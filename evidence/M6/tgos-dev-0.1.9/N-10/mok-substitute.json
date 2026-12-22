@@ -5,7 +5,7 @@
       "step": "mok-substitute: create session",
       "http_status": 200,
       "response": {
-        "session_id": "1612e6ed603148f03ee0852282d764e6",
+        "session_id": "b8eda24f75e03fc8cc4e9f899b267fd3",
         "expires_in": 120,
         "challenge": null,
         "ek_certificate": {
@@ -32,9 +32,9 @@
             "mode": "DEVELOPMENT"
           },
           "disclaimer": "Result of the TGOS DEVELOPMENT verifier. It checks published platform requirements independently; it is NOT an attestation accepted by Epic Games / Easy Anti-Cheat, BattlEye, Activision RICOCHET or any other anti-cheat vendor, whose services make their own decisions.",
-          "issued_at": 1797961523,
-          "expires_at": 1797962123,
-          "session_id": "1612e6ed603148f03ee0852282d764e6",
+          "issued_at": 1797967945,
+          "expires_at": 1797968545,
+          "session_id": "b8eda24f75e03fc8cc4e9f899b267fd3",
           "subject": {
             "ek_pseudonym": "8353521cbe9d996bbc5d031043e65dfd",
             "ak_name": "000b5283d030a2055cfa5684a44e4f8834dbe7ec88c55df66ff7bfc587d66ec05370",
@@ -637,7 +637,7 @@
             }
           }
         },
-        "signature": "nnctAjmvmlQ60WqMcXkKwRWnXYN5AZbSFRpU6S02Ll1f48FPmPf9EgvXbxTAwVGNsM/3GxWwvHDPi79Mg/OkBg==",
+        "signature": "/Xy5SscgBWvyTazmGnV0M4EcNM4qqXEZuNkFAEBciOHQjjZeLWYKJ3+a3Rzgvw2k6MRlVrnTbBpHLlgJY5O+Dw==",
         "verifier_public_key": "TzG0BkFzWYf8Q5QdDpTWJyoADjLHSNeb05kH7/L7hYI=",
         "signature_alg": "Ed25519(canonical-json)"
       },
@@ -685,8 +685,8 @@
         "K-12",
         "SB-3"
       ],
-      "nonce": "374ac2133f432f6e1b4672f9e7f34b5391f7b787313497aa796b703aabf05896",
-      "session_id": "1612e6ed603148f03ee0852282d764e6",
+      "nonce": "c32d2d8ba2174867d80d7ab980d089b7b2ffb17082348acfb4c430464ef93dc4",
+      "session_id": "b8eda24f75e03fc8cc4e9f899b267fd3",
       "tamper": {
         "real_moklistrt_sha256": "05d3d0d151b0ed33da471d3bfbbc7def599cd9abab5d7f992042d189982a58f2",
         "submitted_moklistrt_sha256": "79b5c96061901a32c8999db0d325b3cd41b9090c5d246ea3c0689e4b0a9583f6"

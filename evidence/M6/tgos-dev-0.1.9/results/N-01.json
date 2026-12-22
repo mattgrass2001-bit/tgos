@@ -75,7 +75,7 @@
         "SB-5": "The boot path's GRUB, Fedora 45 grub2-efi-x64 2.12-83.fc45, lacks published security fixes (FEDORA-2026-42f7acc23b: 16 CVE(s) made public on 2026-12-08, fixed in 2.12-84.fc45). A GRUB flaw that runs code under Secure Boot lets whoever can write the files GRUB reads (root on this PC, or anyone with the disk) run code after GRUB measured itself; that code could extend PCR 8 and PCR 9 as a published boot would and start another kernel, which MB-2 and K-10 cannot tell. Shown, not counted (D-183).",
         "K-1": "Secure Boot off; no well-known boot CA (Microsoft UEFI CA) logged as a firmware 'db' authority in PCR 7 - the firmware did not verify the first-stage loader; not every boot-path verifying authority is well-known; boot path: no PCR 4 measurement of a kernel after GRUB: shim measures every image GRUB has it verify (shim_lock Verify()), so GRUB had no kernel verified by shim.",
         "K-10": "no kernel on TGOS's boot path in PCR 4 (shim -> GRUB -> kernel), so no kernel to compare.",
-        "K-11": "K-10 does not pass, so the initrd is not a published release's and PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root; the deployment is mounted as composefs without fs-verity, so its files are not checked when they are read. Shown, not counted (D-121).",
+        "K-11": "K-10 does not pass, so the initrd is not a published release's and PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root; no published list names the deployment f14d6319a3c8b164... (deployments.json (0 entries, SHA-256 e3166c82a17475c6...) + 1 installed deployment list(s) (0 entries in all)). Shown, not counted (D-121).",
         "K-12": "K-10 does not pass, so the kernel is not a published release's and there is no list to compare its modules with; the firmware did not measure Secure Boot as on, and the kernel records module files only under Secure Boot (its IMA architecture policy). Read from this PC's own lists, which root can change, as every local check trusts root. Shown, not counted (D-133).",
         "K-13": "K-10 does not pass, so the initrd is not a published release's and PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root. Shown, not counted (D-180).",
         "VIRT-1": "Running under kvm. Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs."
@@ -143,7 +143,7 @@
         "SB-5": "The boot path's GRUB, Fedora 45 grub2-efi-x64 2.12-83.fc45, lacks published security fixes (FEDORA-2026-42f7acc23b: 16 CVE(s) made public on 2026-12-08, fixed in 2.12-84.fc45). A GRUB flaw that runs code under Secure Boot lets whoever can write the files GRUB reads (root on this PC, or anyone with the disk) run code after GRUB measured itself; that code could extend PCR 8 and PCR 9 as a published boot would and start another kernel, which MB-2 and K-10 cannot tell. Shown, not counted (D-183).",
         "K-1": "Secure Boot off; no well-known boot CA (Microsoft UEFI CA) logged as a firmware 'db' authority in PCR 7 - the firmware did not verify the first-stage loader; not every boot-path verifying authority is well-known; boot path: no PCR 4 measurement of a kernel after GRUB: shim measures every image GRUB has it verify (shim_lock Verify()), so GRUB had no kernel verified by shim.",
         "K-10": "no kernel on TGOS's boot path in PCR 4 (shim -> GRUB -> kernel), so no kernel to compare.",
-        "K-11": "K-10 does not pass, so the initrd is not a published release's and PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root; the deployment is mounted as composefs without fs-verity, so its files are not checked when they are read. Shown, not counted (D-121).",
+        "K-11": "K-10 does not pass, so the initrd is not a published release's and PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root; no published list names the deployment f14d6319a3c8b164... (deployments.json (0 entries, SHA-256 e3166c82a17475c6...)). Shown, not counted (D-121).",
         "K-12": "K-10 does not pass, so the kernel is not a published release's and there is no list to compare its modules with; the firmware did not measure Secure Boot as on, and the kernel records module files only under Secure Boot (its IMA architecture policy). Shown, not counted (D-133).",
         "K-13": "K-10 does not pass, so the initrd is not a published release's and PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root. Shown, not counted (D-180).",
         "K-7": "ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): SELinux mode: enforcing.",
@@ -157,7 +157,7 @@
       "quote_problems": [],
       "boot_mode": "protected",
       "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=<uuid> rootflags=subvol=/root rw boot=UUID=<uuid> lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data",
-      "session_id": "3d7fd03554bc06894d6091cfd1657740",
+      "session_id": "c98bb5d318261cfcaf49ecd804c40ff9",
       "signature": {
         "signature_valid_with_embedded_key": true,
         "verifier_key_pinned": true
@@ -201,7 +201,7 @@
   "notes": [
     "Observed: shim still boots with Secure Boot disabled - PCR 4 records 2 boot applications (\\EFI\\fedora\\shimx64.efi -> \\EFI\\fedora\\grubx64.efi); shim was loaded; verifying authorities measured in PCR 7: ['SbatLevel']. The protected kernel parameters still apply at runtime (lockdown etc.), but the boot chain was not verified, which is what SB-1/K-1 report."
   ],
-  "started": "2026-12-22T17:43:53",
+  "started": "2026-12-22T19:30:54",
   "duration_s": 1.6,
   "precondition_observed": {
     "kernel": "7.3.6-ogc4.1.fc45.x86_64",
@@ -218,7 +218,7 @@
     "mok_enrolled": "C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;",
     "dmesg_security": "Kernel is locked down from command line; see man kernel_lockdown.7;DMAR: IOMMU enabled;Unknown kernel command line parameters \"rhgb boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0\", will be passed to user space.;DMAR-IR: Enabled IRQ remapping in x2apic mode;iommu: Default domain type: Translated (set via kernel command line);iommu: DMA domain TLB invalidation policy: strict mode (set via kernel command line);Lockdown: swapper/0: hibernation is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;",
     "virt": "kvm",
-    "boot_to_ssh_s": 30.4,
+    "boot_to_ssh_s": 35.0,
     "transition": "power cycle (VM configuration {'sb': 'on', 'tpm': 'on', 'iommu': 'on', 'vars': ''} -> {'sb': 'off', 'tpm': 'on', 'iommu': 'on', 'vars': ''})",
     "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data"
   }

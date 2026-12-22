@@ -7,9 +7,9 @@
       "mode": "DEVELOPMENT"
     },
     "disclaimer": "Result of the TGOS DEVELOPMENT verifier. It checks published platform requirements independently; it is NOT an attestation accepted by Epic Games / Easy Anti-Cheat, BattlEye, Activision RICOCHET or any other anti-cheat vendor, whose services make their own decisions.",
-    "issued_at": 1797961435,
-    "expires_at": 1797962035,
-    "session_id": "3d7fd03554bc06894d6091cfd1657740",
+    "issued_at": 1797967855,
+    "expires_at": 1797968455,
+    "session_id": "c98bb5d318261cfcaf49ecd804c40ff9",
     "subject": {
       "ek_pseudonym": "8353521cbe9d996bbc5d031043e65dfd",
       "ak_name": "000b3ba5c8ae80d87b3d87b1d9d78dd25e6cf32ccf028da290fb46deef0e767775fb",
@@ -355,7 +355,7 @@
         "title": "Deployment pinned in PCR 11 (shown, not counted)",
         "status": "fail",
         "basis": "measured",
-        "detail": "K-10 does not pass, so the initrd is not a published release's and PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root; the deployment is mounted as composefs without fs-verity, so its files are not checked when they are read. Shown, not counted (D-121).",
+        "detail": "K-10 does not pass, so the initrd is not a published release's and PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root; no published list names the deployment f14d6319a3c8b164... (deployments.json (0 entries, SHA-256 e3166c82a17475c6...)). Shown, not counted (D-121).",
         "remediation": "Nothing to do for the verdict: K-11 is not counted. A TGOS release that pins its deployment (D-115) is needed first.",
         "requirement": "TGOS-K-11",
         "evidence": {
@@ -364,17 +364,17 @@
           "reference": "deployments.json (0 entries, SHA-256 e3166c82a17475c6...)",
           "problems": [
             "K-10 does not pass, so the initrd is not a published release's and PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root",
-            "the deployment is mounted as composefs without fs-verity, so its files are not checked when they are read"
+            "no published list names the deployment f14d6319a3c8b164... (deployments.json (0 entries, SHA-256 e3166c82a17475c6...))"
           ],
           "words": [
             "enter-initrd",
             "tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,y...",
-            "tgos-deployment:composefs:cfs-sha256:f14d6319a3c8b16445acdee...",
+            "tgos-deployment:composefs-verity:cfs-sha256:f14d6319a3c8b164...",
             "leave-initrd",
             "sysinit",
             "ready"
           ],
-          "mode": "composefs",
+          "mode": "composefs-verity",
           "cfs_sha256": "f14d6319a3c8b16445acdeef74ca6ec5d2c0716cea0f2c971d7a95f4763ce588",
           "matched": null
         }
@@ -593,7 +593,7 @@
       }
     }
   },
-  "signature": "9C3Xxeyt1Z7ZtxZw9C+wpUSgaa24tinTeoJmlA+mIFRWaDYNq3N5SvtUGRJcfx1x03xsH3XXyexY3i1lTwSzCw==",
+  "signature": "nbGo2Ymq2k26OTvdOatF1tVC3tievpXYhg/5nvrBStaat/vttQSyKfFlTNunipe8WyS+A4b8li24L+2M3ck3Dg==",
   "verifier_public_key": "TzG0BkFzWYf8Q5QdDpTWJyoADjLHSNeb05kH7/L7hYI=",
   "signature_alg": "Ed25519(canonical-json)",
   "agent_check": "authenticated",

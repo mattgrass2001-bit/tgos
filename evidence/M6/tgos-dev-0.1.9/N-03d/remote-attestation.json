@@ -7,9 +7,9 @@
       "mode": "DEVELOPMENT"
     },
     "disclaimer": "Result of the TGOS DEVELOPMENT verifier. It checks published platform requirements independently; it is NOT an attestation accepted by Epic Games / Easy Anti-Cheat, BattlEye, Activision RICOCHET or any other anti-cheat vendor, whose services make their own decisions.",
-    "issued_at": 1797961400,
-    "expires_at": 1797962000,
-    "session_id": "be1349447ebd1d45fb883d9fe6d45e36",
+    "issued_at": 1797967816,
+    "expires_at": 1797968416,
+    "session_id": "7235341298e00b987da6166c67ef832b",
     "subject": {
       "ek_pseudonym": "8353521cbe9d996bbc5d031043e65dfd",
       "ak_name": "000b3ba5c8ae80d87b3d87b1d9d78dd25e6cf32ccf028da290fb46deef0e767775fb",
@@ -366,7 +366,7 @@
         "title": "Deployment pinned in PCR 11 (shown, not counted)",
         "status": "fail",
         "basis": "measured",
-        "detail": "the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root; the deployment is mounted as composefs without fs-verity, so its files are not checked when they are read. Shown, not counted (D-121).",
+        "detail": "the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root; no published list names the deployment f14d6319a3c8b164... (deployments.json (0 entries, SHA-256 e3166c82a17475c6...)). Shown, not counted (D-121).",
         "remediation": "Nothing to do for the verdict: K-11 is not counted. A TGOS release that pins its deployment (D-115) is needed first.",
         "requirement": "TGOS-K-11",
         "evidence": {
@@ -375,17 +375,17 @@
           "reference": "deployments.json (0 entries, SHA-256 e3166c82a17475c6...)",
           "problems": [
             "the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root",
-            "the deployment is mounted as composefs without fs-verity, so its files are not checked when they are read"
+            "no published list names the deployment f14d6319a3c8b164... (deployments.json (0 entries, SHA-256 e3166c82a17475c6...))"
           ],
           "words": [
             "enter-initrd",
             "tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,y...",
-            "tgos-deployment:composefs:cfs-sha256:f14d6319a3c8b16445acdee...",
+            "tgos-deployment:composefs-verity:cfs-sha256:f14d6319a3c8b164...",
             "leave-initrd",
             "sysinit",
             "ready"
           ],
-          "mode": "composefs",
+          "mode": "composefs-verity",
           "cfs_sha256": "f14d6319a3c8b16445acdeef74ca6ec5d2c0716cea0f2c971d7a95f4763ce588",
           "matched": null
         }
@@ -609,7 +609,7 @@
       }
     }
   },
-  "signature": "baL3zWOtN/BmM0HVlgEHrtikNRoyuv/4qhNd7KGdjzZqBXjU3i4LprJ6SuvAvZXXjV6UvwBIf53BdNyCwtAfDg==",
+  "signature": "LuKpkK0k28K123fYwDNvZBelR/FX9G+7WZtNxltTCW9fxgQ/K32GG6iwgQZk8aQCR1lneFo3w3XGe3MdpuY0AA==",
   "verifier_public_key": "TzG0BkFzWYf8Q5QdDpTWJyoADjLHSNeb05kH7/L7hYI=",
   "signature_alg": "Ed25519(canonical-json)",
   "agent_check": "authenticated",

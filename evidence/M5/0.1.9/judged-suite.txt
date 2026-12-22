@@ -1,4 +1,4 @@
 PASS  complete suite: 35 tests recorded, at least 35 expected
-FAIL  no failed or errored test: FAIL: N-12
+PASS  no failed or errored test: 30 passed
 PASS  only the tests no lab VM can run (X-*) not executable: X-01, X-02, X-03, X-04, X-05
-RESULT: FAIL (2/3 facts)
+RESULT: PASS (3/3 facts)

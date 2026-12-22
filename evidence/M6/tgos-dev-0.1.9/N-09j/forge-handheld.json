@@ -5,7 +5,7 @@
       "step": "forge-handheld: create session",
       "http_status": 200,
       "response": {
-        "session_id": "b72ad7b1c80e0880bb663c4367e62c0f",
+        "session_id": "6550b16f58aa1bc92c15a34f619b84fa",
         "expires_in": 120,
         "challenge": null,
         "ek_certificate": {
@@ -32,9 +32,9 @@
             "mode": "DEVELOPMENT"
           },
           "disclaimer": "Result of the TGOS DEVELOPMENT verifier. It checks published platform requirements independently; it is NOT an attestation accepted by Epic Games / Easy Anti-Cheat, BattlEye, Activision RICOCHET or any other anti-cheat vendor, whose services make their own decisions.",
-          "issued_at": 1797961326,
-          "expires_at": 1797961926,
-          "session_id": "b72ad7b1c80e0880bb663c4367e62c0f",
+          "issued_at": 1797967736,
+          "expires_at": 1797968336,
+          "session_id": "6550b16f58aa1bc92c15a34f619b84fa",
           "subject": {
             "ek_pseudonym": "8353521cbe9d996bbc5d031043e65dfd",
             "ak_name": "000b5283d030a2055cfa5684a44e4f8834dbe7ec88c55df66ff7bfc587d66ec05370",
@@ -635,7 +635,7 @@
             }
           }
         },
-        "signature": "5kRvTQQJe6YVxvrq+t0z/LBKsYn1PmJF975p5WVUXsYn14DXGNuLDT9s5Wi95Xp4hEWfu/qpCNA3I2TxFpqvDQ==",
+        "signature": "p05PlK4TTyBZCThJwD4Xt1c7vIJBdERmhUW5rAJ5NJlw+kcGq8R4wYg0s3yqQsbXgpAT/qpjmgrqdiP2J2xqBw==",
         "verifier_public_key": "TzG0BkFzWYf8Q5QdDpTWJyoADjLHSNeb05kH7/L7hYI=",
         "signature_alg": "Ed25519(canonical-json)"
       },
@@ -684,8 +684,8 @@
         "K-11",
         "K-6"
       ],
-      "nonce": "8fc707528fa454f8f561266c39f91491531f4ea36f85d4ad3ad78ff59a5fad18",
-      "session_id": "b72ad7b1c80e0880bb663c4367e62c0f",
+      "nonce": "95222c3455376e7ca36aaa28dcc9a84090d084e8e8b38ab127dead0abf537397",
+      "session_id": "6550b16f58aa1bc92c15a34f619b84fa",
       "tamper": {
         "forged_runtime": {
           "chassis_type": 30

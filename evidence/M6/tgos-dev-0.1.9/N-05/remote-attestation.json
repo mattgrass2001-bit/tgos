@@ -7,9 +7,9 @@
       "mode": "DEVELOPMENT"
     },
     "disclaimer": "Result of the TGOS DEVELOPMENT verifier. It checks published platform requirements independently; it is NOT an attestation accepted by Epic Games / Easy Anti-Cheat, BattlEye, Activision RICOCHET or any other anti-cheat vendor, whose services make their own decisions.",
-    "issued_at": 1797961234,
-    "expires_at": 1797961834,
-    "session_id": "86496cbdc9fe529241185d114f335191",
+    "issued_at": 1797967634,
+    "expires_at": 1797968234,
+    "session_id": "b83a992f58d22aab616478920cc17a43",
     "subject": {
       "ek_pseudonym": "8353521cbe9d996bbc5d031043e65dfd",
       "ak_name": "000b3ba5c8ae80d87b3d87b1d9d78dd25e6cf32ccf028da290fb46deef0e767775fb",
@@ -561,7 +561,7 @@
       }
     }
   },
-  "signature": "yIVzX0AfT2Z9b4Q1UmFqgu3xxVZwIdlFdcfIdV0AnjSvY/Ckr7kt78HZVuouvXHV8RPiI0I2VVO03LaknPAJBw==",
+  "signature": "qHvptHDSeYkfuDN/G9Hvq9RI4ppbR7bjpEcRrhBmB/Pirim9G1mTQB4w+L0mhBzQVSp6zpdGSAL0AxWi4u83Cg==",
   "verifier_public_key": "TzG0BkFzWYf8Q5QdDpTWJyoADjLHSNeb05kH7/L7hYI=",
   "signature_alg": "Ed25519(canonical-json)",
   "agent_check": "authenticated",

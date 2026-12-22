@@ -176,3 +176,34 @@ NVIDIA-open image: RESULT: PASS (6/6 facts)
 deployment of the NVIDIA image 0.1.9 read for K-11: RESULT: PASS (2/2 facts)
 RELEASE TEST: FAIL
 ##### 18:19:14 chain exit 1
+##### 19:07:41 start: release-all.sh --start-at 2 --stages suite (commit 36a02f4807e22e2cd213a930d965574ee2eb71d5, the same images as step 1 of eae9c50b46e0aecc1679bf6982331c3ab410effa; the container lab on the development PC, data on its SSD; lab memory 18 GiB for this day (container limit, no swap), LAB_MEM_RESERVE_MB=17600)
+[lab 19:07:42] === TGOS 0.1.9: 2. release test
+[lab 19:07:42] stage suite (complete security suite)
+[lab 19:07:44] reverted tgos-dev to m6-protected-0.1.9
+[lab 19:08:25] ssh is up after ~18s
+system state: running
+[lab 19:08:29] the suite's earlier results are now in evidence/M6/tgos-dev-0.1.9-earlier-1
+PASS  complete suite: 35 tests recorded, at least 35 expected
+PASS  no failed or errored test: 30 passed
+PASS  only the tests no lab VM can run (X-*) not executable: X-01, X-02, X-03, X-04, X-05
+RESULT: PASS (3/3 facts)
+##### security suite: RESULT: PASS (3/3 facts)
+[lab 19:34:18] reverted tgos-dev to m6-protected-0.1.9
+# TGOS 0.1.9 release test on tgos-dev, stages suite, finished 2026-12-22T19:34:18+00:00 (VIRTUAL lab)
+security suite: RESULT: PASS (3/3 facts)
+RELEASE TEST: PASS
+PASS  the build of 0.1.9 has a time: 2026-12-22T16:29:45+00:00
+PASS  stage update: refusals: RESULT: PASS (6/6 facts), run that ended 2026-12-22T18:19:14+00:00
+PASS  stage update: update and rollback: RESULT: PASS (12/12 facts), run that ended 2026-12-22T18:19:14+00:00
+PASS  stage update: deployment read: RESULT: PASS (2/2 facts), run that ended 2026-12-22T18:19:14+00:00
+PASS  stage fallback: back by itself: RESULT: PASS (6/6 facts), run that ended 2026-12-22T18:19:14+00:00
+PASS  stage runtime: no restarting service: RESULT: PASS (4/4 facts), run that ended 2026-12-22T18:19:14+00:00
+PASS  stage runtime: enforcement: RESULT: PASS (every runtime check), run that ended 2026-12-22T18:19:14+00:00
+PASS  stage suite: security suite: RESULT: PASS (3/3 facts), run that ended 2026-12-22T19:34:18+00:00 (run 2 of this stage)
+PASS  stage leave: leaving TGOS: RESULT: PASS (10/10 facts), run that ended 2026-12-22T18:19:14+00:00
+PASS  stage nvidia: NVIDIA-open image: RESULT: PASS (6/6 facts), run that ended 2026-12-22T18:19:14+00:00
+PASS  stage nvidia: deployment read: RESULT: PASS (2/2 facts), run that ended 2026-12-22T18:19:14+00:00
+RESULT: PASS (11/11 facts)
+[lab 19:34:19] === TGOS 0.1.9: 3. ISOs
+[lab 19:34:19] not a released version in this checkout (no /srv/tgos-lab/work/rel019c4-run-src/release/tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.sha256): outputs of 45.20261207-tgos.0.1.9 may be replaced
+[lab 19:34:19] building iso-interactive (anaconda-iso) from localhost/tgos:0.1.9 -> /srv/tgos-lab/images/tgos/tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso (log /srv/tgos-lab/build/logs/bib-iso-interactive-20261222T193419Z.log)

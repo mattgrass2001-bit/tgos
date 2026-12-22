@@ -1,0 +1,10 @@
+device=0000:00:03.0 group=3 type_before=DMA
+driver=virtio-pci
+unbind_rc=0
+write_identity_rc=1 bash: line 9: echo: write error: Permission denied
+type_after=DMA
+dmesg: [   12.555979] EXT4-fs (vda3): re-mounted 87e31328-af85-4586-b4d4-a9b0c601dbd5.
+dmesg: [  121.467977] BTRFS info (device vda4): setting compat-ro feature flag for VERITY (0x4)
+dmesg: [  165.490837] Loading of unsigned module is rejected
+dmesg: [  165.498085] Loading of module with unavailable key is rejected
+dmesg: [  167.653405] ptrace attach of "sleep 60"[5064] was attempted by "/usr/sbin/python3 /var/tmp/tgos-suite/guest/enforce_probe.py ptrace-pid 5064"[5067]

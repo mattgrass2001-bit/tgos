@@ -291,7 +291,7 @@
       "title": "Deployment pinned in PCR 11 (shown, not counted)",
       "status": "fail",
       "basis": "measured",
-      "detail": "the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root; K-6 does not pass: a word on the measured command line can switch systemd's measuring off (SYSTEMD_FORCE_MEASURE=0, a masked pcrphase unit), so PCR 11 proves nothing; the deployment is mounted as composefs without fs-verity, so its files are not checked when they are read. Shown, not counted (D-121).",
+      "detail": "the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root; K-6 does not pass: a word on the measured command line can switch systemd's measuring off (SYSTEMD_FORCE_MEASURE=0, a masked pcrphase unit), so PCR 11 proves nothing; no published list names the deployment f14d6319a3c8b164... (deployments.json (0 entries, SHA-256 e3166c82a17475c6...) + 1 installed deployment list(s) (0 entries in all)). Shown, not counted (D-121).",
       "remediation": "Nothing to do for the verdict: K-11 is not counted. A TGOS release that pins its deployment (D-115) is needed first.",
       "requirement": "TGOS-K-11",
       "evidence": {
@@ -301,17 +301,17 @@
         "problems": [
           "the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root",
           "K-6 does not pass: a word on the measured command line can switch systemd's measuring off (SYSTEMD_FORCE_MEASURE=0, a masked pcrphase unit), so PCR 11 proves nothing",
-          "the deployment is mounted as composefs without fs-verity, so its files are not checked when they are read"
+          "no published list names the deployment f14d6319a3c8b164... (deployments.json (0 entries, SHA-256 e3166c82a17475c6...) + 1 installed deployment list(s) (0 entries in all))"
         ],
         "words": [
           "enter-initrd",
           "tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,y...",
-          "tgos-deployment:composefs:cfs-sha256:f14d6319a3c8b16445acdee...",
+          "tgos-deployment:composefs-verity:cfs-sha256:f14d6319a3c8b164...",
           "leave-initrd",
           "sysinit",
           "ready"
         ],
-        "mode": "composefs",
+        "mode": "composefs-verity",
         "cfs_sha256": "f14d6319a3c8b16445acdeef74ca6ec5d2c0716cea0f2c971d7a95f4763ce588",
         "matched": null
       }
@@ -490,9 +490,9 @@
         "mode": "DEVELOPMENT"
       },
       "disclaimer": "Result of the TGOS DEVELOPMENT verifier. It checks published platform requirements independently; it is NOT an attestation accepted by Epic Games / Easy Anti-Cheat, BattlEye, Activision RICOCHET or any other anti-cheat vendor, whose services make their own decisions.",
-      "issued_at": 1797961293,
-      "expires_at": 1797961893,
-      "session_id": "54ea1439493a839d6577927c769a6253",
+      "issued_at": 1797967694,
+      "expires_at": 1797968294,
+      "session_id": "b83150578f05d70203c01ebdd888b5bd",
       "subject": {
         "ek_pseudonym": "8353521cbe9d996bbc5d031043e65dfd",
         "ak_name": "000b3ba5c8ae80d87b3d87b1d9d78dd25e6cf32ccf028da290fb46deef0e767775fb",
@@ -851,7 +851,7 @@
           "title": "Deployment pinned in PCR 11 (shown, not counted)",
           "status": "fail",
           "basis": "measured",
-          "detail": "the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root; K-6 does not pass: a word on the measured command line can switch systemd's measuring off (SYSTEMD_FORCE_MEASURE=0, a masked pcrphase unit), so PCR 11 proves nothing; the deployment is mounted as composefs without fs-verity, so its files are not checked when they are read. Shown, not counted (D-121).",
+          "detail": "the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root; K-6 does not pass: a word on the measured command line can switch systemd's measuring off (SYSTEMD_FORCE_MEASURE=0, a masked pcrphase unit), so PCR 11 proves nothing; no published list names the deployment f14d6319a3c8b164... (deployments.json (0 entries, SHA-256 e3166c82a17475c6...)). Shown, not counted (D-121).",
           "remediation": "Nothing to do for the verdict: K-11 is not counted. A TGOS release that pins its deployment (D-115) is needed first.",
           "requirement": "TGOS-K-11",
           "evidence": {
@@ -861,17 +861,17 @@
             "problems": [
               "the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root",
               "K-6 does not pass: a word on the measured command line can switch systemd's measuring off (SYSTEMD_FORCE_MEASURE=0, a masked pcrphase unit), so PCR 11 proves nothing",
-              "the deployment is mounted as composefs without fs-verity, so its files are not checked when they are read"
+              "no published list names the deployment f14d6319a3c8b164... (deployments.json (0 entries, SHA-256 e3166c82a17475c6...))"
             ],
             "words": [
               "enter-initrd",
               "tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,y...",
-              "tgos-deployment:composefs:cfs-sha256:f14d6319a3c8b16445acdee...",
+              "tgos-deployment:composefs-verity:cfs-sha256:f14d6319a3c8b164...",
               "leave-initrd",
               "sysinit",
               "ready"
             ],
-            "mode": "composefs",
+            "mode": "composefs-verity",
             "cfs_sha256": "f14d6319a3c8b16445acdeef74ca6ec5d2c0716cea0f2c971d7a95f4763ce588",
             "matched": null
           }
@@ -1099,24 +1099,24 @@
         }
       }
     },
-    "signature": "Kj8SOdwZS4UmKWYj073HCtn1wfyqYn6NDx4zRNqctTQt/o9d4V0WD9ZAyLlZOh94El0BOgess44AA3mAOcZUBQ==",
+    "signature": "tV9CqRM3xDyzJjgIUulDtulhGrUKXI/9V4L6AsDnERHD41+ByaWBndU+6t1IK9w6PGCTarwjcNGFRcYyqbDIBw==",
     "verifier_public_key": "TzG0BkFzWYf8Q5QdDpTWJyoADjLHSNeb05kH7/L7hYI=",
     "signature_alg": "Ed25519(canonical-json)",
     "agent_check": "authenticated",
     "authenticated": true,
-    "boot_id": "3841d7f9-0d9b-4b29-b02e-6d237fd80953",
+    "boot_id": "aa3cc070-2762-48d7-b8af-abdab0788d46",
     "verifier_url": "http://10.0.2.2:8080",
-    "received_at": 1797961293
+    "received_at": 1797967694
   },
   "last_attestation_check": {
     "authenticated": null,
     "signature": "UNAUTHENTICATED (no VERIFIER_PUBLIC_KEY pinned): not authoritative",
     "same_boot": false,
-    "boot": "FROM AN EARLIER BOOT (boot_id 3841d7f9-0d9b-4b29-b02e-6d237fd80953, this boot fa56e074-90b0-42e6-836a-d12c82fa5ef0)",
-    "boot_id": "3841d7f9-0d9b-4b29-b02e-6d237fd80953",
-    "current_boot_id": "fa56e074-90b0-42e6-836a-d12c82fa5ef0",
+    "boot": "FROM AN EARLIER BOOT (boot_id aa3cc070-2762-48d7-b8af-abdab0788d46, this boot 40fd4298-1fa0-4dee-802f-27f9799f8195)",
+    "boot_id": "aa3cc070-2762-48d7-b8af-abdab0788d46",
+    "current_boot_id": "40fd4298-1fa0-4dee-802f-27f9799f8195",
     "lifetime": "valid",
-    "lifetime_text": "valid until 2026-12-22 17:51:33 UTC (569 s left by this machine's clock)",
+    "lifetime_text": "valid until 2026-12-22 19:38:14 UTC (560 s left by this machine's clock)",
     "tpm_answers": true,
     "current": false
   },

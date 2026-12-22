@@ -47,8 +47,8 @@ tgos_counted=running:sha256:89bf8d2aeb4f41322d17ca756ee35492c5c141fe52beb9b698bf
 greenboot_next_deployment_id=sha256:89bf8d2aeb4f41322d17ca756ee35492c5c141fe52beb9b698bf98aeb11f8d70
 boot_counter=4
 # uefi vars: unchanged
-# transition: in-guest reboot: tgos mode general --reboot  (scheduled via systemd-run; ssh back with a new boot_id after 69s; system state running)
-# boot_id before: ce350f3a-a2c0-46bf-8c8a-cfc7a23760a1
+# transition: in-guest reboot: tgos mode general --reboot  (scheduled via systemd-run; ssh back with a new boot_id after 31s; system state running)
+# boot_id before: 9742307b-37ff-4fdb-9927-de96aec3a47b
 
 kernel=7.3.6-ogc4.1.fc45.x86_64
 cmdline=BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb tgos.mode=general
@@ -61,7 +61,7 @@ iommu_groups=0
 iommu_types=
 lockdown=[none] integrity confidentiality
 kexec_load_disabled=0
-boot_id=20b65fc6-80a7-47b4-ad8d-69f658734f9a
+boot_id=4005d377-8ea3-44d3-a7ba-d60571a83c21
 mok_enrolled=C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;O=Universal Blue, OU=kernel signing, CN=ublue kernel/emailAddress=security@universal-blue.org;
 dmesg_security=Unknown kernel command line parameters "rhgb boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0", will be passed to user space.;DMAR-IR: Enabled IRQ remapping in x2apic mode;iommu: Default domain type: Translated;iommu: DMA domain TLB invalidation policy: lazy mode;
 virt=kvm

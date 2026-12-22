@@ -5,7 +5,7 @@
       "step": "mok-omit: create session",
       "http_status": 200,
       "response": {
-        "session_id": "173756c6b0a5432f5148c0309c02987a",
+        "session_id": "80bcf9f1b19465f134488dac6075d77d",
         "expires_in": 120,
         "challenge": null,
         "ek_certificate": {
@@ -32,9 +32,9 @@
             "mode": "DEVELOPMENT"
           },
           "disclaimer": "Result of the TGOS DEVELOPMENT verifier. It checks published platform requirements independently; it is NOT an attestation accepted by Epic Games / Easy Anti-Cheat, BattlEye, Activision RICOCHET or any other anti-cheat vendor, whose services make their own decisions.",
-          "issued_at": 1797961524,
-          "expires_at": 1797962124,
-          "session_id": "173756c6b0a5432f5148c0309c02987a",
+          "issued_at": 1797967946,
+          "expires_at": 1797968546,
+          "session_id": "80bcf9f1b19465f134488dac6075d77d",
           "subject": {
             "ek_pseudonym": "8353521cbe9d996bbc5d031043e65dfd",
             "ak_name": "000b5283d030a2055cfa5684a44e4f8834dbe7ec88c55df66ff7bfc587d66ec05370",
@@ -637,7 +637,7 @@
             }
           }
         },
-        "signature": "HTEtEM21KQhGgoUMkhh2DPk+RAB7JCVaFqEDvw49hyaJjGkRigXDlJobbh4XhhA5s9rTa6h+orfFCA4QEduSDA==",
+        "signature": "O2vpDUSQMgbSzy6zAonFUDr3NqWPgyOxDyyKCl1O9NgHvTmuhv2ppdSqoZbKrOOY5cSkRbDbw09EW/Nu1W4JBA==",
         "verifier_public_key": "TzG0BkFzWYf8Q5QdDpTWJyoADjLHSNeb05kH7/L7hYI=",
         "signature_alg": "Ed25519(canonical-json)"
       },
@@ -685,8 +685,8 @@
         "K-12",
         "SB-3"
       ],
-      "nonce": "a7a4f195e49a59814afcb4c402de8ee9391f4f3c84357f8eacac1aaf699e0c9b",
-      "session_id": "173756c6b0a5432f5148c0309c02987a"
+      "nonce": "6e59451a29ba70b8235e63add8dcb936d0412274f675aa0e8b41d70669aff6ba",
+      "session_id": "80bcf9f1b19465f134488dac6075d77d"
     }
   ]
 }

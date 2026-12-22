@@ -5,7 +5,7 @@
       "step": "eventlog-data-digest: create session",
       "http_status": 200,
       "response": {
-        "session_id": "af0d3cb0acb85fd33cf1f68e52942aeb",
+        "session_id": "a11980bbd141a33a48a0e22f2c9f8091",
         "expires_in": 120,
         "challenge": null,
         "ek_certificate": {
@@ -32,9 +32,9 @@
             "mode": "DEVELOPMENT"
           },
           "disclaimer": "Result of the TGOS DEVELOPMENT verifier. It checks published platform requirements independently; it is NOT an attestation accepted by Epic Games / Easy Anti-Cheat, BattlEye, Activision RICOCHET or any other anti-cheat vendor, whose services make their own decisions.",
-          "issued_at": 1797961239,
-          "expires_at": 1797961839,
-          "session_id": "af0d3cb0acb85fd33cf1f68e52942aeb",
+          "issued_at": 1797967640,
+          "expires_at": 1797968240,
+          "session_id": "a11980bbd141a33a48a0e22f2c9f8091",
           "subject": {
             "ek_pseudonym": "8353521cbe9d996bbc5d031043e65dfd",
             "ak_name": "000b5283d030a2055cfa5684a44e4f8834dbe7ec88c55df66ff7bfc587d66ec05370",
@@ -603,7 +603,7 @@
             }
           }
         },
-        "signature": "1djfOOLC8GBJ74ftlifshRKihWoJIlFKxOZVuoMPRoReEIQlHC0XWUNE8+e4vU202hNFQeGEjPjrBNDH6CDBCA==",
+        "signature": "b+L1hRFfvORQaJ5oYBDqzNRQ0r6Y2MLaXjPNtj3ip2iEOKqXVTBhhaZACDP6mtS44WF5wGMQS8m8VbQKaMX9Cg==",
         "verifier_public_key": "TzG0BkFzWYf8Q5QdDpTWJyoADjLHSNeb05kH7/L7hYI=",
         "signature_alg": "Ed25519(canonical-json)"
       },
@@ -672,8 +672,8 @@
         "MB-2",
         "TPM-1"
       ],
-      "nonce": "dba3c3951c38eb66c74461d3f0d4f5a605a8d92a34888c55d31a181f6f857c3e",
-      "session_id": "af0d3cb0acb85fd33cf1f68e52942aeb",
+      "nonce": "542c3ae73a0fc4e72a682837a776d393395164b530b4c7e6673515971ee53c0b",
+      "session_id": "a11980bbd141a33a48a0e22f2c9f8091",
       "tamper": {
         "old_cmdline": "(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb tgos.mode=general",
         "new_cmdline": "(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data",

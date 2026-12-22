@@ -1,3 +1,4 @@
+[  OK  ] Stopped systemd-tmpfiles-setup-dev…ic Device Nodes in /dev gracefully.
 [  OK  ] Stopped lvm2-monitor.service - Mon…using dmeventd or progress polling.
 [  OK  ] Stopped tgos-protected-hardening.s… lock: no CAP_SYS_RAWIO this boot).
 [  OK  ] Stopped tgos-disk-health.service -…s once, before the capability lock.
@@ -5,22 +6,21 @@
 [  OK  ] Reached target final.target - Late Shutdown Services.
 [  OK  ] Finished systemd-poweroff.service - System Power Off.
 [  OK  ] Reached target poweroff.target - System Power Off.
-]3008;end=f4224aa17407400e8e6e07d7beb9f401\[   15.613798] reboot: Power down
+]3008;end=c322e7064b614fea903bf5aab8637038\[   17.033351] reboot: Power down
 [=3hBdsDxe: loading Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
 BdsDxe: starting Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
 GRUB version 2.12
 ┌────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││└────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘     Use the ▲ and ▼ keys to select which entry is highlighted.                                                                                          
       Press enter to boot the selected OS, `e' to edit the commands before booting or `c' for a command-line. ESC to return previous menu.                 *TGOS (Bazzite-based) (ostree:0)                                                                                                                             TGOS (Bazzite-based) (ostree:1)                                                                                                                             UEFI Firmware Settings                                                                                                                                      TGOS (Bazzite-based) (ostree:0) - General (developer) mode                                                                                                  TGOS (Bazzite-based) (ostree:1) - General (developer) mode                                                                                                  TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 The highlighted entry will be executed automatically in 5s.                                                                                                    The highlighted entry will be executed automatically in 4s.                                                                                                    The highlighted entry will be executed automatically in 3s.                                                                                                    The highlighted entry will be executed automatically in 2s.                                                                                                    The highlighted entry will be executed automatically in 1s.                                                                                                    The highlighted entry will be executed automatically in 0s.                                                                                                   Booting `TGOS (Bazzite-based) (ostree:0)'
-P+q6E616D65\78[!p]104\]3008;start=f8d396d158e242f0b4a29ee28e9f16a8;user=root;hostname=tgos;machineid=a778fae6fb6f4d4ab3485fd0a33550ff;bootid=f7605abbaeb248ad8405a8153febd1cb;pid=1;pidfdid=1;comm=systemd;type=boot\P+q6E616D65\         Expecting device dev-tpm0.device - /dev/tpm0...
-[  OK  ] Started plymouth-start.service - Show Plymouth Boot Screen.
+P+q6E616D65\78[!p]104\]3008;start=677bee006ec54c0dbc81bfefe710ed57;user=root;hostname=tgos;machineid=2b488603aa5545adadf8c89837588ea1;bootid=9d0a10a938804a89bba1eddb6170760b;pid=1;pidfdid=1;comm=systemd;type=boot\P+q6E616D65\[  OK  ] Started plymouth-start.service - Show Plymouth Boot Screen.
 [  OK  ] Started systemd-ask-password-plymo…quests to Plymouth Directory Watch.
 [  OK  ] Reached target cryptsetup.target - Local Encrypted Volumes.
 [  OK  ] Reached target paths.target - Path Units.
 [  OK  ] Reached target sysinit.target - System Initialization.
 [  OK  ] Reached target basic.target - Basic System.
 [  OK  ] Found device dev-disk-by\x2duuid-c…9e9258-69a0-430f-9264-a3178ab59e4c.
-[  OK  ] Reached target initrd-root-device.target - Initrd Root Device.
 [  OK  ] Found device dev-tpm0.device - /dev/tpm0.
+[  OK  ] Reached target initrd-root-device.target - Initrd Root Device.
 [  OK  ] Reached target tpm2.target - Trusted Platform Module.
 [  OK  ] Stopped systemd-vconsole-setup.service - Virtual Console Setup.
          Stopping systemd-vconsole-setup.service - Virtual Console Setup...
@@ -95,13 +95,13 @@ GRUB version 2.12
 [  OK  ] Stopped tgos-panic-restart.service…'s health check has passed (D-130).
 [  OK  ] Stopped tgos-rawio-lock.service - …ock, Protected Gaming Mode; D-129).
 [  OK  ] Stopped tgos-initrd-smart.service …A disks before the capability lock.
-[  OK  ] Stopped systemd-pcrphase-initrd.service - TPM PCR Barrier (initrd).
-[  OK  ] Stopped target tpm2.target - Trusted Platform Module.
 [  OK  ] Finished initrd-udevadm-cleanup-db.service - Cleanup udev Database.
+[  OK  ] Stopped systemd-pcrphase-initrd.service - TPM PCR Barrier (initrd).
 [  OK  ] Reached target initrd-switch-root.target - Switch Root.
+[  OK  ] Stopped target tpm2.target - Trusted Platform Module.
 [  OK  ] Finished plymouth-switch-root.service - Plymouth switch root service.
          Starting initrd-switch-root.service - Switch Root...
-P+q6E616D65\78[!p]104\]3008;start=3e00cb411dd641bb8ae2744d977a8c9b;user=root;hostname=tgos;machineid=b72997aa858a4d10819de8d67d9b45a2;bootid=f7605abbaeb248ad8405a8153febd1cb;pid=1;pidfdid=1;comm=systemd;type=boot\[  OK  ] Stopped initrd-switch-root.service - Switch Root.
+P+q6E616D65\78[!p]104\]3008;start=c93f705dfd4a406faae7dbbef24395c8;user=root;hostname=tgos;machineid=b72997aa858a4d10819de8d67d9b45a2;bootid=9d0a10a938804a89bba1eddb6170760b;pid=1;pidfdid=1;comm=systemd;type=boot\[  OK  ] Stopped initrd-switch-root.service - Switch Root.
 [  OK  ] Created slice system-kmsconvt.slice - Slice /system/kmsconvt.
 [  OK  ] Created slice system-serial\x2dget…slice - Slice /system/serial-getty.
 [  OK  ] Created slice system-sshd\x2dkeygen.slice - Slice /system/sshd-keygen.
@@ -162,33 +162,33 @@ GRUB version 2.12
          Starting systemd-udev-trigger.service - Coldplug All udev Devices...
          Starting tgos-disk-health.service …once, before the capability lock...
 [  OK  ] Stopped tgos-pin-config.service.
+[  OK  ] Finished kmod-static-nodes.service…Create List of Static Device Nodes.
+         Starting systemd-tmpfiles-setup-de… Device Nodes in /dev gracefully...
 [  OK  ] Mounted dev-hugepages.mount - Huge Pages File System.
+[  OK  ] Mounted sys-fs-fuse-connections.mount - FUSE Control File System.
 [  OK  ] Mounted dev-mqueue.mount - POSIX Message Queue File System.
 [  OK  ] Mounted sys-kernel-tracing.mount - Kernel Trace File System.
-[  OK  ] Finished kmod-static-nodes.service…Create List of Static Device Nodes.
-[  OK  ] Mounted sys-fs-fuse-connections.mount - FUSE Control File System.
-         Starting systemd-tmpfiles-setup-de… Device Nodes in /dev gracefully...
-[  OK  ] Finished systemd-network-generator…ork Units from Kernel Command Line.
 [  OK  ] Finished systemd-udev-load-credent…- Load udev Rules from Credentials.
+[  OK  ] Finished systemd-network-generator…ork Units from Kernel Command Line.
 [  OK  ] Started systemd-journald.service - Journal Service.
-[  OK  ] Finished systemd-modules-load.service - Load Kernel Modules.
 [  OK  ] Finished systemd-tmpfiles-setup-de…ic Device Nodes in /dev gracefully.
          Starting bootc-sysusers-shadow-syn…/gshadow before systemd-sysusers...
+[  OK  ] Finished systemd-modules-load.service - Load Kernel Modules.
          Starting systemd-sysctl.service - Apply Kernel Variables...
-[  OK  ] Finished systemd-sysctl.service - Apply Kernel Variables.
+[  OK  ] Finished systemd-udev-trigger.service - Coldplug All udev Devices.
 [  OK  ] Finished bootc-sysusers-shadow-syn…tc/gshadow before systemd-sysusers.
          Starting systemd-journalctl-metric… - Journal Metrics Report Socket...
          Starting systemd-journalctl.socket - Journal Log Access Socket...
-         Starting systemd-resolved.service - Network Name Resolution...
          Starting systemd-tmpfiles-setup-de…eate Static Device Nodes in /dev...
-[  OK  ] Finished systemd-udev-trigger.service - Coldplug All udev Devices.
+[  OK  ] Finished systemd-sysctl.service - Apply Kernel Variables.
 [  OK  ] Listening on systemd-journalctl-me…et - Journal Metrics Report Socket.
 [  OK  ] Listening on systemd-journalctl.socket - Journal Log Access Socket.
+         Starting systemd-resolved.service - Network Name Resolution...
          Starting modprobe@tun.service - Load Kernel Module tun...
          Starting systemd-userdbd.service - User Database Manager...
+[  OK  ] Finished systemd-tmpfiles-setup-de…Create Static Device Nodes in /dev.
 [  OK  ] Finished modprobe@tun.service - Load Kernel Module tun.
          Starting systemd-nsresourced.service - Namespace Resource Manager...
-[  OK  ] Finished systemd-tmpfiles-setup-de…Create Static Device Nodes in /dev.
 [  OK  ] Started systemd-userdbd.service - User Database Manager.
 [  OK  ] Finished tgos-disk-health.service …s once, before the capability lock.
          Starting tgos-protected-hardening.…ock: no CAP_SYS_RAWIO this boot)...
@@ -216,24 +216,21 @@ GRUB version 2.12
 [  OK  ] Stopped systemd-vconsole-setup.service - Virtual Console Setup.
          Starting systemd-vconsole-setup.service - Virtual Console Setup...
 [  OK  ] Finished systemd-vconsole-setup.service - Virtual Console Setup.
-[  OK  ] Started systemd-nsresourced.service - Namespace Resource Manager.
-[  OK  ] Started systemd-resolved.service - Network Name Resolution.
-[  OK  ] Reached target nss-lookup.target - Host and Network Name Lookups.
-[  OK  ] Started systemd-oomd.service - Userspace Out-Of-Memory (OOM) Killer.
          Mounting boot.mount - /boot...
          Mounting tmp.mount - Temporary Directory /tmp...
          Mounting var.mount - /var...
+[  OK  ] Started systemd-nsresourced.service - Namespace Resource Manager.
 [  OK  ] Mounted tmp.mount - Temporary Directory /tmp.
-[  OK  ] Mounted boot.mount - /boot.
 [  OK  ] Mounted var.mount - /var.
 [  OK  ] Listening on systemd-report-sign-p…igning Socket (Local Software Key).
 [  OK  ] Listening on systemd-storage-fs.so…ile System Backed Storage Provider.
-         Mounting boot-efi.mount - /boot/efi...
 [  OK  ] Reached target machines.target - Virtual Machines and Containers.
 [  OK  ] Listening on systemd-importd.socke…Disk Image Download Service Socket.
          Starting ostree-remount.service - OSTree Remount OS/ Bind Mounts...
-[  OK  ] Mounted boot-efi.mount - /boot/efi.
+[  OK  ] Mounted boot.mount - /boot.
+         Mounting boot-efi.mount - /boot/efi...
 [  OK  ] Finished ostree-remount.service - OSTree Remount OS/ Bind Mounts.
+[  OK  ] Mounted boot-efi.mount - /boot/efi.
 [  OK  ] Reached target local-fs.target - Local File Systems.
 [  OK  ] Listening on systemd-bootctl.socke…Boot Loader Control Service Socket.
 [  OK  ] Listening on systemd-sysext.socket… System Extension Image Management.
@@ -246,11 +243,11 @@ GRUB version 2.12
          Starting systemd-journal-flush.ser…sh Journal to Persistent Storage...
          Starting systemd-random-seed.service - Load/Save OS Random Seed...
          Starting systemd-userdb-load-crede…r/group Records from Credentials...
-         Mounting proc-sys-fs-binfmt_misc.m…cutable File Formats File System...
-[  OK  ] Finished plymouth-read-write.servi…Plymouth To Write Out Runtime Data.
+[  OK  ] Started systemd-oomd.service - Userspace Out-Of-Memory (OOM) Killer.
 [  OK  ] Finished systemd-userdb-load-crede…ser/group Records from Credentials.
-[  OK  ] Mounted proc-sys-fs-binfmt_misc.mo…xecutable File Formats File System.
-[  OK  ] Finished systemd-binfmt.service - Set Up Additional Binary Formats.
+[  OK  ] Finished plymouth-read-write.servi…Plymouth To Write Out Runtime Data.
+[  OK  ] Started systemd-resolved.service - Network Name Resolution.
+[  OK  ] Reached target nss-lookup.target - Host and Network Name Lookups.
 [  OK  ] Finished systemd-random-seed.service - Load/Save OS Random Seed.
 [  OK  ] Finished bootc-update-crypto-polic…pto-policies backend configuration.
 [  OK  ] Finished systemd-journal-flush.ser…lush Journal to Persistent Storage.
@@ -259,8 +256,8 @@ GRUB version 2.12
          Starting tgos-count-next-starts.se…vious one after starts that stop...
          Starting tgos-keep-version.service… running one is loaded once more...
 [  OK  ] Finished tgos-bootentries-finalize…ter staged-deployment finalization.
-[  OK  ] Finished tgos-count-next-starts.se…revious one after starts that stop.
 [  OK  ] Finished tgos-keep-version.service…he running one is loaded once more.
+[  OK  ] Finished tgos-count-next-starts.se…revious one after starts that stop.
 [  OK  ] Finished systemd-tmpfiles-setup.se…reate System Files and Directories.
          Starting auditd.service - Security Audit Logging Service...
          Starting tgos-protected-sysctl.ser…kernel parameters after sysctl.d...
@@ -268,9 +265,15 @@ GRUB version 2.12
          Starting audit-rules.service - Load Audit Rules...
          Starting systemd-update-utmp.servi…ord System Boot/Shutdown in UTMP...
 [  OK  ] Finished systemd-update-utmp.servi…ecord System Boot/Shutdown in UTMP.
-[  OK  ] Finished tgos-protected-sysctl.ser…* kernel parameters after sysctl.d.
 [  OK  ] Finished audit-rules.service - Load Audit Rules.
 [  OK  ] Finished bootc-update-ca-trust.ser…enerate CA certificate trust store.
+         Mounting proc-sys-fs-binfmt_misc.m…cutable File Formats File System...
+         Mounting var-lib-nfs-rpc_pipefs.mount - RPC Pipe File System...
+[  OK  ] Mounted proc-sys-fs-binfmt_misc.mo…xecutable File Formats File System.
+[  OK  ] Finished systemd-binfmt.service - Set Up Additional Binary Formats.
+[  OK  ] Mounted var-lib-nfs-rpc_pipefs.mount - RPC Pipe File System.
+[  OK  ] Reached target rpc_pipefs.target.
+[  OK  ] Finished tgos-protected-sysctl.ser…* kernel parameters after sysctl.d.
 [  OK  ] Reached target sysinit.target - System Initialization.
 [  OK  ] Started bootc-status-updated.path - Monitor bootc for status changes.
 [  OK  ] Started cups.path - CUPS Scheduler.
@@ -327,33 +330,29 @@ GRUB version 2.12
 [  OK  ] Finished authselect-apply-changes.service - Apply authselect changes.
 [  OK  ] Finished dracut-shutdown.service - Restore /run/initramfs on shutdown.
 [  OK  ] Finished lvm-devices-import.service - Create lvm system.devices.
-[  OK  ] Reached target nss-user-lookup.target - User and Group Name Lookups.
-         Mounting var-lib-nfs-rpc_pipefs.mount - RPC Pipe File System...
-         Starting accounts-daemon.service - Accounts Service...
-         Starting systemd-logind.service - User Login Management...
+[  OK  ] Finished tgos-update-rule.service … only with the project's signature.
 [  OK  ] Finished lm_sensors.service - Hardware Monitoring Sensors.
 [  OK  ] Started chronyd.service - NTP client/server.
-[  OK  ] Started polkit.service - Authorization Manager.
-[  OK  ] Started systemd-logind.service - User Login Management.
 [  OK  ] Finished tgos-mok-check.service - …wner Key is well-known (read-only).
-[  OK  ] Finished tgos-update-rule.service … only with the project's signature.
-[  OK  ] Mounted var-lib-nfs-rpc_pipefs.mount - RPC Pipe File System.
-[  OK  ] Finished tgos-bootentries.service …ntries for the current deployments.
-[  OK  ] Finished bazzite-iwd-migration.service - Handle IWD migration.
-[  OK  ] Started upower.service - Daemon for power management.
-[  OK  ] Started udisks2.service - Disk Manager.
-[  OK  ] Started accounts-daemon.service - Accounts Service.
 [  OK  ] Started systemd-homed.service - Home Area Manager.
 [  OK  ] Started rtkit-daemon.service - RealtimeKit Scheduling Policy Service.
-[  OK  ] Started avahi-daemon.service - Avahi mDNS/DNS-SD Stack.
 [  OK  ] Started input-remapper.service - S…ycodes without the GUI application.
-[  OK  ] Reached target rpc_pipefs.target.
-         Starting NetworkManager.service - Network Manager...
-         Starting ModemManager.service - Modem Manager...
+[  OK  ] Started avahi-daemon.service - Avahi mDNS/DNS-SD Stack.
+[  OK  ] Reached target nss-user-lookup.target - User and Group Name Lookups.
+         Starting accounts-daemon.service - Accounts Service...
 [  OK  ] Finished systemd-homed-activate.service - Home Area Activation.
-[  OK  ] Started ModemManager.service - Modem Manager.
+         Starting systemd-logind.service - User Login Management...
+[  OK  ] Finished bazzite-iwd-migration.service - Handle IWD migration.
+         Starting NetworkManager.service - Network Manager...
+[  OK  ] Finished tgos-bootentries.service …ntries for the current deployments.
 [  OK  ] Finished bootloader-update.service - Update bootloader on boot.
+[  OK  ] Started systemd-logind.service - User Login Management.
+[  OK  ] Started polkit.service - Authorization Manager.
+[  OK  ] Started accounts-daemon.service - Accounts Service.
+         Starting ModemManager.service - Modem Manager...
          Starting systemd-hostnamed.service - Hostname Service...
+[  OK  ] Started udisks2.service - Disk Manager.
+[  OK  ] Started upower.service - Daemon for power management.
 [  OK  ] Started systemd-hostnamed.service - Hostname Service.
 [  OK  ] Listening on systemd-rfkill.socket…ll Switch Status /dev/rfkill Watch.
          Starting NetworkManager-dispatcher…anager Script Dispatcher Service...
@@ -363,8 +362,9 @@ GRUB version 2.12
          Starting gssproxy.service - GSSAPI Proxy Daemon...
          Starting sshd.service - OpenSSH server daemon...
          Starting tuned.service - Dynamic System Tuning Daemon...
-[  OK  ] Started sshd.service - OpenSSH server daemon.
 [  OK  ] Started NetworkManager-dispatcher.… Manager Script Dispatcher Service.
+[  OK  ] Started sshd.service - OpenSSH server daemon.
+[  OK  ] Started ModemManager.service - Modem Manager.
 [  OK  ] Started gssproxy.service - GSSAPI Proxy Daemon.
 [  OK  ] Reached target nfs-client.target - NFS client services.
 [  OK  ] Reached target remote-fs-pre.targe…reparation for Remote File Systems.
@@ -374,27 +374,27 @@ GRUB version 2.12
 [  OK  ] Reached target remote-veritysetup.… - Remote Verity Protected Volumes.
          Starting systemd-pcrphase.service - TPM PCR Barrier (User)...
 [  OK  ] Finished systemd-pcrphase.service - TPM PCR Barrier (User).
-[  OK  ] Started cardwired.service - Cardwire Daemon.
 [  OK  ] Finished NetworkManager-wait-onlin…vice - Network Manager Wait Online.
 [  OK  ] Reached target network-online.target - Network is Online.
 [  OK  ] Started uupd.timer - Auto Update System Timer For Universal Blue.
 [  OK  ] Reached target timers.target - Timer Units.
          Starting greenboot-healthcheck.ser…- Greenboot Health Checks Runner...
          Starting rpc-statd-notify.service - Notify NFS peers of a restart...
-         Starting rpm-ostreed.service - rpm-ostree System Management Daemon...
 [  OK  ] Started rpc-statd-notify.service - Notify NFS peers of a restart.
+         Starting rpm-ostreed.service - rpm-ostree System Management Daemon...
 [  OK  ] Started rpm-ostreed.service - rpm-ostree System Management Daemon.
+[  OK  ] Started cardwired.service - Cardwire Daemon.
 [  OK  ] Started tuned.service - Dynamic System Tuning Daemon.
          Starting bazzite-hardware-setup.se…ure Bazzite for current hardware...
          Starting tuned-ppd.service - PPD-to-TuneD API Translation Daemon...
 [  OK  ] Finished bazzite-hardware-setup.se…igure Bazzite for current hardware.
          Starting bazzite-flatpak-manager.service - Manage system flatpaks...
          Starting systemd-user-sessions.service - Permit User Sessions...
-[  OK  ] Finished bazzite-flatpak-manager.service - Manage system flatpaks.
 [  OK  ] Finished systemd-user-sessions.service - Permit User Sessions.
          Starting plymouth-quit-wait.servic…d until boot process finishes up...
          Starting plymouth-quit.service - Terminate Plymouth Boot Screen...
-[!p]104\78[!p]104\78]3008;start=b685912733194a3594f63f0112c1e64b;user=root;hostname=tgos;machineid=b72997aa858a4d10819de8d67d9b45a2;bootid=f7605abbaeb248ad8405a8153febd1cb;pid=2415;pidfdid=631;comm=(agetty);servicename=serial-getty@ttyS0.service;invocationid=76ffaecb846a4a888821be44b26b4ccc;type=service\P+q6E616D65\
+[  OK  ] Finished bazzite-flatpak-manager.service - Manage system flatpaks.
+[!p]104\78[!p]104\78]3008;start=d3205db4c0164e07b296cd750ed15626;user=root;hostname=tgos;machineid=b72997aa858a4d10819de8d67d9b45a2;bootid=9d0a10a938804a89bba1eddb6170760b;pid=2411;pidfdid=13143;comm=(agetty);servicename=serial-getty@ttyS0.service;invocationid=67e1af5d18034c008534f54ab9e6d9b4;type=service\P+q6E616D65\
 TGOS (Bazzite-based)
 Kernel 7.3.6-ogc4.1.fc45.x86_64 on x86_64 (ttyS0)
 tgos login: 

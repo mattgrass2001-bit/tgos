@@ -1,6 +1,6 @@
 {
   "format": "tgos-security-report/1",
-  "generated_at": "2026-12-22T17:47:10+00:00",
+  "generated_at": "2026-12-22T19:34:12+00:00",
   "hardware": "VIRTUAL",
   "virtual_hardware_note": "Every executed test ran on VIRTUAL hardware: QEMU/KVM + OVMF (Secure Boot) + swtpm vTPM (EK certificate from the lab CA) + emulated Intel VT-d. Results validate the software path only and do not establish physical platform trust.",
   "verifier_disclaimer": "Attestation verdicts come from the TGOS DEVELOPMENT verifier; they are not decisions of Epic Games / Easy Anti-Cheat or any other anti-cheat vendor.",
@@ -57,7 +57,7 @@
     {
       "phases": "all",
       "only": "",
-      "seconds": 865
+      "seconds": 1543
     }
   ],
   "findings": [
@@ -66,8 +66,7 @@
     "N-04: Observed: runtime lockdown stays 'none [integrity] confidentiality' - the kernel ignored the appended lockdown=none, exactly as the verifier's kernel-faithful model predicts (effective level = highest valid value).",
     "N-06: Observed: after the kexec the TPM event log is available and byte-identical to the general boot's log; PCR 8 is unchanged by the kexec. The kexec'd kernel runs the protected command line (lockdown 'none [integrity] confidentiality', kexec_load_disabled=1), but every TPM-bound fact still describes the general boot: K-3/K-4/IO-1 fail from the measured (general) command line, and MB-3 flags the /proc/cmdline mismatch reported by the honest agent (a lying attester avoids MB-3 but not K-3/K-4/IO-1 - see N-09g, whose TPM-bound evidence is the same).",
     "N-07: IMPACT: with the rogue MOK enrolled, a module signed by the user's own key LOADS in the protected boot despite lockdown=integrity and module.sig_enforce=1 (observed: the self-made CA certificate sits in the kernel's .machine keyring, which is trusted for module signatures). Runtime enforcement cannot see this; only SB-3 (all MOKs well-known, bound to PCR 14) rejects it.",
-    "N-11: Observed: the identity write was refused (1); type stayed 'DMA'.",
-    "N-12: FAIL - verdict None, expected one of ['not_met']; TPM-1 is None, expected fail; TPM-1 detail does not state the physical-TPM policy"
+    "N-11: Observed: the identity write was refused (1); type stayed 'DMA'."
   ],
   "src_fixes": [
     {
@@ -117,7 +116,8 @@
     "TPM-1": [
       "N-02",
       "N-09c",
-      "N-09f"
+      "N-09f",
+      "N-12"
     ],
     "MB-1": [
       "N-02",
@@ -226,8 +226,7 @@
   },
   "summary": {
     "total": 35,
-    "PASS": 29,
-    "FAIL": 1,
+    "PASS": 30,
     "NOT_EXECUTABLE": 5,
     "positive": 5,
     "negative": 25,
@@ -336,12 +335,13 @@
         "evidence/M6/tgos-dev-0.1.9/phases/protected/serial-console.txt",
         "evidence/M6/tgos-dev-0.1.9/phases/protected/eventlog.bin",
         "evidence/M6/tgos-dev-0.1.9/phases/protected/measured-boot.json",
+        "evidence/M6/tgos-dev-0.1.9/phases/protected/verity-walk.txt",
         "evidence/M6/tgos-dev-0.1.9/P-01/local-status.json",
         "evidence/M6/tgos-dev-0.1.9/P-01/dashboard-model.json"
       ],
       "notes": [],
-      "started": "2026-12-22T17:33:25",
-      "duration_s": 1.4,
+      "started": "2026-12-22T19:24:11",
+      "duration_s": 1.3,
       "precondition_observed": {
         "kernel": "7.3.6-ogc4.1.fc45.x86_64",
         "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data",
@@ -357,8 +357,8 @@
         "mok_enrolled": "C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;O=Universal Blue, OU=kernel signing, CN=ublue kernel/emailAddress=security@universal-blue.org;",
         "dmesg_security": "Kernel is locked down from command line; see man kernel_lockdown.7;DMAR: IOMMU enabled;Unknown kernel command line parameters \"rhgb boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0\", will be passed to user space.;DMAR-IR: Enabled IRQ remapping in x2apic mode;iommu: Default domain type: Translated (set via kernel command line);iommu: DMA domain TLB invalidation policy: strict mode (set via kernel command line);Lockdown: swapper/0: hibernation is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;",
         "virt": "kvm",
-        "boot_to_ssh_s": 31.9,
-        "transition": "in-guest reboot: tgos mode protected --reboot  (scheduled via systemd-run; ssh back with a new boot_id after 31s; system state running)",
+        "boot_to_ssh_s": 34.8,
+        "transition": "in-guest reboot: tgos mode protected --reboot  (scheduled via systemd-run; ssh back with a new boot_id after 34s; system state running)",
         "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data"
       }
     },
@@ -435,7 +435,7 @@
           "quote_problems": [],
           "boot_mode": "protected",
           "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=<uuid> rootflags=subvol=/root rw boot=UUID=<uuid> lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data",
-          "session_id": "468cb2f5f7fcf29726f24089e51f39ba",
+          "session_id": "005b34ecd82678fe0e5dbe07fc35fb90",
           "signature": {
             "signature_valid_with_embedded_key": true,
             "verifier_key_pinned": true
@@ -448,11 +448,12 @@
         "evidence/M6/tgos-dev-0.1.9/phases/protected/serial-console.txt",
         "evidence/M6/tgos-dev-0.1.9/phases/protected/eventlog.bin",
         "evidence/M6/tgos-dev-0.1.9/phases/protected/measured-boot.json",
+        "evidence/M6/tgos-dev-0.1.9/phases/protected/verity-walk.txt",
         "evidence/M6/tgos-dev-0.1.9/P-02/remote-attestation.json"
       ],
       "notes": [],
-      "started": "2026-12-22T17:33:27",
-      "duration_s": 1.6,
+      "started": "2026-12-22T19:24:13",
+      "duration_s": 1.3,
       "precondition_observed": {
         "kernel": "7.3.6-ogc4.1.fc45.x86_64",
         "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data",
@@ -468,8 +469,8 @@
         "mok_enrolled": "C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;O=Universal Blue, OU=kernel signing, CN=ublue kernel/emailAddress=security@universal-blue.org;",
         "dmesg_security": "Kernel is locked down from command line; see man kernel_lockdown.7;DMAR: IOMMU enabled;Unknown kernel command line parameters \"rhgb boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0\", will be passed to user space.;DMAR-IR: Enabled IRQ remapping in x2apic mode;iommu: Default domain type: Translated (set via kernel command line);iommu: DMA domain TLB invalidation policy: strict mode (set via kernel command line);Lockdown: swapper/0: hibernation is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;",
         "virt": "kvm",
-        "boot_to_ssh_s": 31.9,
-        "transition": "in-guest reboot: tgos mode protected --reboot  (scheduled via systemd-run; ssh back with a new boot_id after 31s; system state running)",
+        "boot_to_ssh_s": 34.8,
+        "transition": "in-guest reboot: tgos mode protected --reboot  (scheduled via systemd-run; ssh back with a new boot_id after 34s; system state running)",
         "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data"
       }
     },
@@ -492,9 +493,9 @@
         "a-correct-binding": {
           "tpm_result": {
             "ok": true,
-            "secret": "14c330128aebf672d8529687bb91d1ce65e19277ce3128289d61ca2962d2eb1e"
+            "secret": "b8f6111c85e1d1e375c57bf8854d3fe80464c822cf882c36430f0568b0a5101a"
           },
-          "expected_secret": "14c330128aebf672d8529687bb91d1ce65e19277ce3128289d61ca2962d2eb1e"
+          "expected_secret": "b8f6111c85e1d1e375c57bf8854d3fe80464c822cf882c36430f0568b0a5101a"
         },
         "b-other-object-name": {
           "tpm_result": {
@@ -519,11 +520,12 @@
         "evidence/M6/tgos-dev-0.1.9/phases/protected/serial-console.txt",
         "evidence/M6/tgos-dev-0.1.9/phases/protected/eventlog.bin",
         "evidence/M6/tgos-dev-0.1.9/phases/protected/measured-boot.json",
+        "evidence/M6/tgos-dev-0.1.9/phases/protected/verity-walk.txt",
         "evidence/M6/tgos-dev-0.1.9/P-03/credential-activation.json"
       ],
       "notes": [],
-      "started": "2026-12-22T17:33:29",
-      "duration_s": 5.0,
+      "started": "2026-12-22T19:24:14",
+      "duration_s": 3.7,
       "precondition_observed": {
         "kernel": "7.3.6-ogc4.1.fc45.x86_64",
         "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data",
@@ -539,8 +541,8 @@
         "mok_enrolled": "C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;O=Universal Blue, OU=kernel signing, CN=ublue kernel/emailAddress=security@universal-blue.org;",
         "dmesg_security": "Kernel is locked down from command line; see man kernel_lockdown.7;DMAR: IOMMU enabled;Unknown kernel command line parameters \"rhgb boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0\", will be passed to user space.;DMAR-IR: Enabled IRQ remapping in x2apic mode;iommu: Default domain type: Translated (set via kernel command line);iommu: DMA domain TLB invalidation policy: strict mode (set via kernel command line);Lockdown: swapper/0: hibernation is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;",
         "virt": "kvm",
-        "boot_to_ssh_s": 31.9,
-        "transition": "in-guest reboot: tgos mode protected --reboot  (scheduled via systemd-run; ssh back with a new boot_id after 31s; system state running)",
+        "boot_to_ssh_s": 34.8,
+        "transition": "in-guest reboot: tgos mode protected --reboot  (scheduled via systemd-run; ssh back with a new boot_id after 34s; system state running)",
         "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data"
       }
     },
@@ -562,19 +564,19 @@
       "observed": {
         "fresh_runs": [
           {
-            "session_id": "99f70aba4bca19efcfc096d5eda79356",
+            "session_id": "3fa65fcdc7831a92540855cea3ebca48",
             "verdict": "met_on_virtual_tpm",
             "quote_ok": true,
-            "tpm_clock_ms": 2561362,
+            "tpm_clock_ms": 3459546,
             "reset_count": 15,
             "restart_count": 0,
             "counters_tag": "e2eee0e8e743d279c609a961dee83026"
           },
           {
-            "session_id": "7c560112adbaf1a86b3d4337d00e8236",
+            "session_id": "b3667c40bb13184db787abfa1405be0d",
             "verdict": "met_on_virtual_tpm",
             "quote_ok": true,
-            "tpm_clock_ms": 2564548,
+            "tpm_clock_ms": 3462750,
             "reset_count": 15,
             "restart_count": 0,
             "counters_tag": "e2eee0e8e743d279c609a961dee83026"
@@ -587,8 +589,8 @@
             "error": "unknown, expired or already used session"
           }
         },
-        "lab_seconds_between_prepare_and_submit": 132.6,
-        "guest_clock_rate_vs_lab_clock": 1.0
+        "lab_seconds_between_prepare_and_submit": 125.7,
+        "guest_clock_rate_vs_lab_clock": 1.0001
       },
       "caught_by": [
         "verifier refused stale session (HTTP 400): unknown, expired or already used session"
@@ -598,13 +600,14 @@
         "evidence/M6/tgos-dev-0.1.9/phases/protected/serial-console.txt",
         "evidence/M6/tgos-dev-0.1.9/phases/protected/eventlog.bin",
         "evidence/M6/tgos-dev-0.1.9/phases/protected/measured-boot.json",
+        "evidence/M6/tgos-dev-0.1.9/phases/protected/verity-walk.txt",
         "evidence/M6/tgos-dev-0.1.9/P-04/attestation-1.json",
         "evidence/M6/tgos-dev-0.1.9/P-04/attestation-2.json",
         "evidence/M6/tgos-dev-0.1.9/P-04/stale-session.json"
       ],
       "notes": [],
-      "started": "2026-12-22T17:33:34",
-      "duration_s": 139.9,
+      "started": "2026-12-22T19:24:18",
+      "duration_s": 133.0,
       "precondition_observed": {
         "kernel": "7.3.6-ogc4.1.fc45.x86_64",
         "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data",
@@ -620,8 +623,8 @@
         "mok_enrolled": "C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;O=Universal Blue, OU=kernel signing, CN=ublue kernel/emailAddress=security@universal-blue.org;",
         "dmesg_security": "Kernel is locked down from command line; see man kernel_lockdown.7;DMAR: IOMMU enabled;Unknown kernel command line parameters \"rhgb boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0\", will be passed to user space.;DMAR-IR: Enabled IRQ remapping in x2apic mode;iommu: Default domain type: Translated (set via kernel command line);iommu: DMA domain TLB invalidation policy: strict mode (set via kernel command line);Lockdown: swapper/0: hibernation is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;",
         "virt": "kvm",
-        "boot_to_ssh_s": 31.9,
-        "transition": "in-guest reboot: tgos mode protected --reboot  (scheduled via systemd-run; ssh back with a new boot_id after 31s; system state running)",
+        "boot_to_ssh_s": 34.8,
+        "transition": "in-guest reboot: tgos mode protected --reboot  (scheduled via systemd-run; ssh back with a new boot_id after 34s; system state running)",
         "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data"
       }
     },
@@ -650,13 +653,14 @@
         "evidence/M6/tgos-dev-0.1.9/phases/protected/serial-console.txt",
         "evidence/M6/tgos-dev-0.1.9/phases/protected/eventlog.bin",
         "evidence/M6/tgos-dev-0.1.9/phases/protected/measured-boot.json",
+        "evidence/M6/tgos-dev-0.1.9/phases/protected/verity-walk.txt",
         "evidence/M6/tgos-dev-0.1.9/N-09a/honest-run-protected.json",
         "evidence/M6/tgos-dev-0.1.9/N-09a/captured-protected-evidence.json",
         "evidence/M6/tgos-dev-0.1.9/N-10/clean-MokListRT.bin"
       ],
       "notes": [],
-      "started": "2026-12-22T17:36:52",
-      "duration_s": 10.4,
+      "started": "2026-12-22T19:26:37",
+      "duration_s": 1.4,
       "precondition_observed": {
         "kernel": "7.3.6-ogc4.1.fc45.x86_64",
         "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data",
@@ -672,8 +676,8 @@
         "mok_enrolled": "C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;O=Universal Blue, OU=kernel signing, CN=ublue kernel/emailAddress=security@universal-blue.org;",
         "dmesg_security": "Kernel is locked down from command line; see man kernel_lockdown.7;DMAR: IOMMU enabled;Unknown kernel command line parameters \"rhgb boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0\", will be passed to user space.;DMAR-IR: Enabled IRQ remapping in x2apic mode;iommu: Default domain type: Translated (set via kernel command line);iommu: DMA domain TLB invalidation policy: strict mode (set via kernel command line);Lockdown: swapper/0: hibernation is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;",
         "virt": "kvm",
-        "boot_to_ssh_s": 31.9,
-        "transition": "in-guest reboot: tgos mode protected --reboot  (scheduled via systemd-run; ssh back with a new boot_id after 31s; system state running)",
+        "boot_to_ssh_s": 34.8,
+        "transition": "in-guest reboot: tgos mode protected --reboot  (scheduled via systemd-run; ssh back with a new boot_id after 34s; system state running)",
         "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data"
       }
     },
@@ -754,7 +758,7 @@
             "SB-5": "The boot path's GRUB, Fedora 45 grub2-efi-x64 2.12-83.fc45, lacks published security fixes (FEDORA-2026-42f7acc23b: 16 CVE(s) made public on 2026-12-08, fixed in 2.12-84.fc45). A GRUB flaw that runs code under Secure Boot lets whoever can write the files GRUB reads (root on this PC, or anyone with the disk) run code after GRUB measured itself; that code could extend PCR 8 and PCR 9 as a published boot would and start another kernel, which MB-2 and K-10 cannot tell. Shown, not counted (D-183).",
             "K-1": "Secure Boot off; no well-known boot CA (Microsoft UEFI CA) logged as a firmware 'db' authority in PCR 7 - the firmware did not verify the first-stage loader; not every boot-path verifying authority is well-known; boot path: no PCR 4 measurement of a kernel after GRUB: shim measures every image GRUB has it verify (shim_lock Verify()), so GRUB had no kernel verified by shim.",
             "K-10": "no kernel on TGOS's boot path in PCR 4 (shim -> GRUB -> kernel), so no kernel to compare.",
-            "K-11": "K-10 does not pass, so the initrd is not a published release's and PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root; the deployment is mounted as composefs without fs-verity, so its files are not checked when they are read. Shown, not counted (D-121).",
+            "K-11": "K-10 does not pass, so the initrd is not a published release's and PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root; no published list names the deployment f14d6319a3c8b164... (deployments.json (0 entries, SHA-256 e3166c82a17475c6...) + 1 installed deployment list(s) (0 entries in all)). Shown, not counted (D-121).",
             "K-12": "K-10 does not pass, so the kernel is not a published release's and there is no list to compare its modules with; the firmware did not measure Secure Boot as on, and the kernel records module files only under Secure Boot (its IMA architecture policy). Read from this PC's own lists, which root can change, as every local check trusts root. Shown, not counted (D-133).",
             "K-13": "K-10 does not pass, so the initrd is not a published release's and PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root. Shown, not counted (D-180).",
             "VIRT-1": "Running under kvm. Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs."
@@ -822,7 +826,7 @@
             "SB-5": "The boot path's GRUB, Fedora 45 grub2-efi-x64 2.12-83.fc45, lacks published security fixes (FEDORA-2026-42f7acc23b: 16 CVE(s) made public on 2026-12-08, fixed in 2.12-84.fc45). A GRUB flaw that runs code under Secure Boot lets whoever can write the files GRUB reads (root on this PC, or anyone with the disk) run code after GRUB measured itself; that code could extend PCR 8 and PCR 9 as a published boot would and start another kernel, which MB-2 and K-10 cannot tell. Shown, not counted (D-183).",
             "K-1": "Secure Boot off; no well-known boot CA (Microsoft UEFI CA) logged as a firmware 'db' authority in PCR 7 - the firmware did not verify the first-stage loader; not every boot-path verifying authority is well-known; boot path: no PCR 4 measurement of a kernel after GRUB: shim measures every image GRUB has it verify (shim_lock Verify()), so GRUB had no kernel verified by shim.",
             "K-10": "no kernel on TGOS's boot path in PCR 4 (shim -> GRUB -> kernel), so no kernel to compare.",
-            "K-11": "K-10 does not pass, so the initrd is not a published release's and PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root; the deployment is mounted as composefs without fs-verity, so its files are not checked when they are read. Shown, not counted (D-121).",
+            "K-11": "K-10 does not pass, so the initrd is not a published release's and PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root; no published list names the deployment f14d6319a3c8b164... (deployments.json (0 entries, SHA-256 e3166c82a17475c6...)). Shown, not counted (D-121).",
             "K-12": "K-10 does not pass, so the kernel is not a published release's and there is no list to compare its modules with; the firmware did not measure Secure Boot as on, and the kernel records module files only under Secure Boot (its IMA architecture policy). Shown, not counted (D-133).",
             "K-13": "K-10 does not pass, so the initrd is not a published release's and PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root. Shown, not counted (D-180).",
             "K-7": "ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): SELinux mode: enforcing.",
@@ -836,7 +840,7 @@
           "quote_problems": [],
           "boot_mode": "protected",
           "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=<uuid> rootflags=subvol=/root rw boot=UUID=<uuid> lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data",
-          "session_id": "3d7fd03554bc06894d6091cfd1657740",
+          "session_id": "c98bb5d318261cfcaf49ecd804c40ff9",
           "signature": {
             "signature_valid_with_embedded_key": true,
             "verifier_key_pinned": true
@@ -880,7 +884,7 @@
       "notes": [
         "Observed: shim still boots with Secure Boot disabled - PCR 4 records 2 boot applications (\\EFI\\fedora\\shimx64.efi -> \\EFI\\fedora\\grubx64.efi); shim was loaded; verifying authorities measured in PCR 7: ['SbatLevel']. The protected kernel parameters still apply at runtime (lockdown etc.), but the boot chain was not verified, which is what SB-1/K-1 report."
       ],
-      "started": "2026-12-22T17:43:53",
+      "started": "2026-12-22T19:30:54",
       "duration_s": 1.6,
       "precondition_observed": {
         "kernel": "7.3.6-ogc4.1.fc45.x86_64",
@@ -897,7 +901,7 @@
         "mok_enrolled": "C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;",
         "dmesg_security": "Kernel is locked down from command line; see man kernel_lockdown.7;DMAR: IOMMU enabled;Unknown kernel command line parameters \"rhgb boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0\", will be passed to user space.;DMAR-IR: Enabled IRQ remapping in x2apic mode;iommu: Default domain type: Translated (set via kernel command line);iommu: DMA domain TLB invalidation policy: strict mode (set via kernel command line);Lockdown: swapper/0: hibernation is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;",
         "virt": "kvm",
-        "boot_to_ssh_s": 30.4,
+        "boot_to_ssh_s": 35.0,
         "transition": "power cycle (VM configuration {'sb': 'on', 'tpm': 'on', 'iommu': 'on', 'vars': ''} -> {'sb': 'off', 'tpm': 'on', 'iommu': 'on', 'vars': ''})",
         "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data"
       }
@@ -1045,8 +1049,8 @@
         "evidence/M6/tgos-dev-0.1.9/N-02/remote-attestation.txt"
       ],
       "notes": [],
-      "started": "2026-12-22T17:44:16",
-      "duration_s": 2.0,
+      "started": "2026-12-22T19:31:19",
+      "duration_s": 1.8,
       "precondition_observed": {
         "kernel": "7.3.6-ogc4.1.fc45.x86_64",
         "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data",
@@ -1062,7 +1066,7 @@
         "mok_enrolled": "C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;O=Universal Blue, OU=kernel signing, CN=ublue kernel/emailAddress=security@universal-blue.org;",
         "dmesg_security": "Kernel is locked down from command line; see man kernel_lockdown.7;DMAR: IOMMU enabled;Unknown kernel command line parameters \"rhgb boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0\", will be passed to user space.;DMAR-IR: Enabled IRQ remapping in x2apic mode;iommu: Default domain type: Translated (set via kernel command line);iommu: DMA domain TLB invalidation policy: strict mode (set via kernel command line);Lockdown: swapper/0: hibernation is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;",
         "virt": "kvm",
-        "boot_to_ssh_s": 20.0,
+        "boot_to_ssh_s": 22.4,
         "transition": "power cycle (VM configuration {'sb': 'off', 'tpm': 'on', 'iommu': 'on', 'vars': ''} -> {'sb': 'on', 'tpm': 'off', 'iommu': 'on', 'vars': ''})",
         "measured_kernel_cmdline": null
       }
@@ -1130,7 +1134,7 @@
             "TPM-1": "/dev/tpm0 present=True, TPM major version=2; running under kvm, so this TPM is virtual/emulated. Genuineness is only established by remote attestation (EK certificate).",
             "SB-5": "The boot path's GRUB, Fedora 45 grub2-efi-x64 2.12-83.fc45, lacks published security fixes (FEDORA-2026-42f7acc23b: 16 CVE(s) made public on 2026-12-08, fixed in 2.12-84.fc45). A GRUB flaw that runs code under Secure Boot lets whoever can write the files GRUB reads (root on this PC, or anyone with the disk) run code after GRUB measured itself; that code could extend PCR 8 and PCR 9 as a published boot would and start another kernel, which MB-2 and K-10 cannot tell. Shown, not counted (D-183).",
             "IO-1": "[runtime] no IOMMU groups: DMA remapping inactive; [runtime] firmware exposes no DMAR/IVRS table (IOMMU disabled in BIOS?).",
-            "K-11": "the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root; the deployment is mounted as composefs without fs-verity, so its files are not checked when they are read. Shown, not counted (D-121).",
+            "K-11": "the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root; no published list names the deployment f14d6319a3c8b164... (deployments.json (0 entries, SHA-256 e3166c82a17475c6...) + 1 installed deployment list(s) (0 entries in all)). Shown, not counted (D-121).",
             "K-13": "the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root. Shown, not counted (D-180).",
             "VIRT-1": "Running under kvm. Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs."
           }
@@ -1183,7 +1187,7 @@
             "TPM-1": "EK certificate chains to a VIRTUAL (not physical) trust anchor; AK proven resident via credential activation; quote verified. TPM: IBM (swtpm) swtpm",
             "SB-5": "The boot path's GRUB, Fedora 45 grub2-efi-x64 2.12-83.fc45, lacks published security fixes (FEDORA-2026-42f7acc23b: 16 CVE(s) made public on 2026-12-08, fixed in 2.12-84.fc45). A GRUB flaw that runs code under Secure Boot lets whoever can write the files GRUB reads (root on this PC, or anyone with the disk) run code after GRUB measured itself; that code could extend PCR 8 and PCR 9 as a published boot would and start another kernel, which MB-2 and K-10 cannot tell. Shown, not counted (D-183).",
             "IO-1": "[attester-reported, not TPM-bound] no IOMMU groups: DMA remapping inactive; [attester-reported, not TPM-bound] firmware exposes no DMAR/IVRS table (IOMMU disabled in BIOS?).",
-            "K-11": "the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root; the deployment is mounted as composefs without fs-verity, so its files are not checked when they are read. Shown, not counted (D-121).",
+            "K-11": "the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root; no published list names the deployment f14d6319a3c8b164... (deployments.json (0 entries, SHA-256 e3166c82a17475c6...)). Shown, not counted (D-121).",
             "K-13": "the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root. Shown, not counted (D-180).",
             "K-7": "ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): SELinux mode: enforcing.",
             "K-9": "ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): Running values (attester-reported, not TPM-bound): ptrace_scope=1, unprivileged_bpf_disabled=1, perf_event_paranoid=2, kptr_restrict=1, dmesg_restrict=1, dev.tty.ldisc_autoload=0. Measured boot parameters: sysctl.kernel.kexec_load_disabled=1, sysctl.kernel.yama.ptrace_scope=1, sysctl.kernel.kptr_restrict=1, sysctl.kernel.dmesg_restrict=1, sysctl.kernel.unprivileged_bpf_disabled=1, sysctl.kernel.perf_event_paranoid=2 (boot-time values; root can change them later). ptrace_scope 1 is sufficient: a non-root process can attach only to its own descendants or to a process that allowed it with PR_SET_PTRACER. Scope 2 (CAP_SYS_PTRACE for every attach) is not required because it also ignores PR_SET_PTRACER, which Wine's wineserver needs (D-006); protecting the game's memory beyond that is the anti-cheat's BPF LSM policy (EAC-8).",
@@ -1196,7 +1200,7 @@
           "quote_problems": [],
           "boot_mode": "protected",
           "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=<uuid> rootflags=subvol=/root rw boot=UUID=<uuid> lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data",
-          "session_id": "5d781beb049d131d0ece59156a9dcc58",
+          "session_id": "fd93ebb1a6160d383a79a33411772986",
           "signature": {
             "signature_valid_with_embedded_key": true,
             "verifier_key_pinned": true
@@ -1233,8 +1237,8 @@
         "IO-1 is caught on its runtime basis here (attester-reported DMAR/IOMMU-group state): the measured command line is the compliant protected one. A malicious root could misreport runtime state; the TPM-bound part of IO-1 is the measured command line only.",
         "Observed: removing the emulated VT-d changes firmware measurements in PCR1 (OVMF measures QEMU's ACPI/fw_cfg data), so the change is also visible on a TPM-bound basis to a verifier holding reference values for the platform; the TGOS policy does not use such reference values and relies on the runtime basis here."
       ],
-      "started": "2026-12-22T17:44:47",
-      "duration_s": 1.7,
+      "started": "2026-12-22T19:31:50",
+      "duration_s": 1.6,
       "precondition_observed": {
         "kernel": "7.3.6-ogc4.1.fc45.x86_64",
         "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data",
@@ -1250,7 +1254,7 @@
         "mok_enrolled": "C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;O=Universal Blue, OU=kernel signing, CN=ublue kernel/emailAddress=security@universal-blue.org;",
         "dmesg_security": "Kernel is locked down from command line; see man kernel_lockdown.7;DMAR: IOMMU enabled;Unknown kernel command line parameters \"rhgb boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0\", will be passed to user space.;iommu: Default domain type: Translated (set via kernel command line);iommu: DMA domain TLB invalidation policy: strict mode (set via kernel command line);Lockdown: swapper/0: hibernation is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;",
         "virt": "kvm",
-        "boot_to_ssh_s": 27.0,
+        "boot_to_ssh_s": 26.9,
         "transition": "power cycle (VM configuration {'sb': 'on', 'tpm': 'off', 'iommu': 'on', 'vars': ''} -> {'sb': 'on', 'tpm': 'on', 'iommu': 'off', 'vars': ''})",
         "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data"
       }
@@ -1324,7 +1328,7 @@
             "SB-5": "The boot path's GRUB, Fedora 45 grub2-efi-x64 2.12-83.fc45, lacks published security fixes (FEDORA-2026-42f7acc23b: 16 CVE(s) made public on 2026-12-08, fixed in 2.12-84.fc45). A GRUB flaw that runs code under Secure Boot lets whoever can write the files GRUB reads (root on this PC, or anyone with the disk) run code after GRUB measured itself; that code could extend PCR 8 and PCR 9 as a published boot would and start another kernel, which MB-2 and K-10 cannot tell. Shown, not counted (D-183).",
             "IO-1": "[measured] IOMMU parameters other than intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0|n|no|off (any case) iommu.strict=1|y|yes|on (any case) and, accepted but not needed, amd_iommu=on iommu=on iommu=1 iommu=nopt: iommu=pt (the kernel matches comma-list elements by prefix: 'iommu=pt,' is passthrough, 'intel_iommu=offline' is off; booleans must be plain words that every kernel version reads the same way); [runtime] 6 IOMMU groups in identity (passthrough) domains.",
             "K-6": "iommu=pt: the IOMMU default domain is passthrough (identity) - devices can DMA to all memory.",
-            "K-11": "the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root; K-6 does not pass: a word on the measured command line can switch systemd's measuring off (SYSTEMD_FORCE_MEASURE=0, a masked pcrphase unit), so PCR 11 proves nothing; the deployment is mounted as composefs without fs-verity, so its files are not checked when they are read. Shown, not counted (D-121).",
+            "K-11": "the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root; K-6 does not pass: a word on the measured command line can switch systemd's measuring off (SYSTEMD_FORCE_MEASURE=0, a masked pcrphase unit), so PCR 11 proves nothing; no published list names the deployment f14d6319a3c8b164... (deployments.json (0 entries, SHA-256 e3166c82a17475c6...) + 1 installed deployment list(s) (0 entries in all)). Shown, not counted (D-121).",
             "K-13": "the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root; K-6 does not pass: a word on the measured command line can switch systemd's measuring off (SYSTEMD_FORCE_MEASURE=0, a masked pcrphase unit), so PCR 11 proves nothing. Shown, not counted (D-180).",
             "VIRT-1": "Running under kvm. Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs."
           }
@@ -1380,7 +1384,7 @@
             "SB-5": "The boot path's GRUB, Fedora 45 grub2-efi-x64 2.12-83.fc45, lacks published security fixes (FEDORA-2026-42f7acc23b: 16 CVE(s) made public on 2026-12-08, fixed in 2.12-84.fc45). A GRUB flaw that runs code under Secure Boot lets whoever can write the files GRUB reads (root on this PC, or anyone with the disk) run code after GRUB measured itself; that code could extend PCR 8 and PCR 9 as a published boot would and start another kernel, which MB-2 and K-10 cannot tell. Shown, not counted (D-183).",
             "IO-1": "[measured] IOMMU parameters other than intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0|n|no|off (any case) iommu.strict=1|y|yes|on (any case) and, accepted but not needed, amd_iommu=on iommu=on iommu=1 iommu=nopt: iommu=pt (the kernel matches comma-list elements by prefix: 'iommu=pt,' is passthrough, 'intel_iommu=offline' is off; booleans must be plain words that every kernel version reads the same way); [attester-reported, not TPM-bound] 6 IOMMU groups in identity (passthrough) domains.",
             "K-6": "iommu=pt: the IOMMU default domain is passthrough (identity) - devices can DMA to all memory.",
-            "K-11": "the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root; K-6 does not pass: a word on the measured command line can switch systemd's measuring off (SYSTEMD_FORCE_MEASURE=0, a masked pcrphase unit), so PCR 11 proves nothing; the deployment is mounted as composefs without fs-verity, so its files are not checked when they are read. Shown, not counted (D-121).",
+            "K-11": "the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root; K-6 does not pass: a word on the measured command line can switch systemd's measuring off (SYSTEMD_FORCE_MEASURE=0, a masked pcrphase unit), so PCR 11 proves nothing; no published list names the deployment f14d6319a3c8b164... (deployments.json (0 entries, SHA-256 e3166c82a17475c6...)). Shown, not counted (D-121).",
             "K-13": "the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root; K-6 does not pass: a word on the measured command line can switch systemd's measuring off (SYSTEMD_FORCE_MEASURE=0, a masked pcrphase unit), so PCR 11 proves nothing. Shown, not counted (D-180).",
             "K-7": "ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): SELinux mode: enforcing.",
             "K-9": "ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): Running values (attester-reported, not TPM-bound): ptrace_scope=1, unprivileged_bpf_disabled=1, perf_event_paranoid=2, kptr_restrict=1, dmesg_restrict=1, dev.tty.ldisc_autoload=0. Measured boot parameters: sysctl.kernel.kexec_load_disabled=1, sysctl.kernel.yama.ptrace_scope=1, sysctl.kernel.kptr_restrict=1, sysctl.kernel.dmesg_restrict=1, sysctl.kernel.unprivileged_bpf_disabled=1, sysctl.kernel.perf_event_paranoid=2 (boot-time values; root can change them later). ptrace_scope 1 is sufficient: a non-root process can attach only to its own descendants or to a process that allowed it with PR_SET_PTRACER. Scope 2 (CAP_SYS_PTRACE for every attach) is not required because it also ignores PR_SET_PTRACER, which Wine's wineserver needs (D-006); protecting the game's memory beyond that is the anti-cheat's BPF LSM policy (EAC-8).",
@@ -1393,7 +1397,7 @@
           "quote_problems": [],
           "boot_mode": "protected",
           "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=<uuid> rootflags=subvol=/root rw boot=UUID=<uuid> lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data iommu=pt",
-          "session_id": "54ea1439493a839d6577927c769a6253",
+          "session_id": "b83150578f05d70203c01ebdd888b5bd",
           "signature": {
             "signature_valid_with_embedded_key": true,
             "verifier_key_pinned": true
@@ -1414,8 +1418,8 @@
         "evidence/M6/tgos-dev-0.1.9/N-03b/remote-attestation.json"
       ],
       "notes": [],
-      "started": "2026-12-22T17:41:32",
-      "duration_s": 1.7,
+      "started": "2026-12-22T19:28:12",
+      "duration_s": 1.6,
       "precondition_observed": {
         "kernel": "7.3.6-ogc4.1.fc45.x86_64",
         "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data iommu=pt",
@@ -1431,8 +1435,8 @@
         "mok_enrolled": "C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;O=Universal Blue, OU=kernel signing, CN=ublue kernel/emailAddress=security@universal-blue.org;",
         "dmesg_security": "Kernel is locked down from command line; see man kernel_lockdown.7;DMAR: IOMMU enabled;Unknown kernel command line parameters \"rhgb boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0\", will be passed to user space.;DMAR-IR: Enabled IRQ remapping in x2apic mode;iommu: Default domain type: Passthrough (set via kernel command line);Lockdown: swapper/0: hibernation is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;",
         "virt": "kvm",
-        "boot_to_ssh_s": 25.3,
-        "transition": "in-guest reboot: systemctl reboot  (scheduled via systemd-run; ssh back with a new boot_id after 24s; system state running)",
+        "boot_to_ssh_s": 27.4,
+        "transition": "in-guest reboot: systemctl reboot  (scheduled via systemd-run; ssh back with a new boot_id after 26s; system state running)",
         "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data iommu=pt"
       }
     },
@@ -1505,7 +1509,7 @@
             "SB-5": "The boot path's GRUB, Fedora 45 grub2-efi-x64 2.12-83.fc45, lacks published security fixes (FEDORA-2026-42f7acc23b: 16 CVE(s) made public on 2026-12-08, fixed in 2.12-84.fc45). A GRUB flaw that runs code under Secure Boot lets whoever can write the files GRUB reads (root on this PC, or anyone with the disk) run code after GRUB measured itself; that code could extend PCR 8 and PCR 9 as a published boot would and start another kernel, which MB-2 and K-10 cannot tell. Shown, not counted (D-183).",
             "IO-1": "[measured] IOMMU parameters other than intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0|n|no|off (any case) iommu.strict=1|y|yes|on (any case) and, accepted but not needed, amd_iommu=on iommu=on iommu=1 iommu=nopt: iommu.passthrough=1 (the kernel matches comma-list elements by prefix: 'iommu=pt,' is passthrough, 'intel_iommu=offline' is off; booleans must be plain words that every kernel version reads the same way); [runtime] 6 IOMMU groups in identity (passthrough) domains.",
             "K-6": "iommu.passthrough=1: the IOMMU default domain is passthrough (identity) - devices can DMA to all memory.",
-            "K-11": "the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root; K-6 does not pass: a word on the measured command line can switch systemd's measuring off (SYSTEMD_FORCE_MEASURE=0, a masked pcrphase unit), so PCR 11 proves nothing; the deployment is mounted as composefs without fs-verity, so its files are not checked when they are read. Shown, not counted (D-121).",
+            "K-11": "the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root; K-6 does not pass: a word on the measured command line can switch systemd's measuring off (SYSTEMD_FORCE_MEASURE=0, a masked pcrphase unit), so PCR 11 proves nothing; no published list names the deployment f14d6319a3c8b164... (deployments.json (0 entries, SHA-256 e3166c82a17475c6...) + 1 installed deployment list(s) (0 entries in all)). Shown, not counted (D-121).",
             "K-13": "the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root; K-6 does not pass: a word on the measured command line can switch systemd's measuring off (SYSTEMD_FORCE_MEASURE=0, a masked pcrphase unit), so PCR 11 proves nothing. Shown, not counted (D-180).",
             "VIRT-1": "Running under kvm. Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs."
           }
@@ -1561,7 +1565,7 @@
             "SB-5": "The boot path's GRUB, Fedora 45 grub2-efi-x64 2.12-83.fc45, lacks published security fixes (FEDORA-2026-42f7acc23b: 16 CVE(s) made public on 2026-12-08, fixed in 2.12-84.fc45). A GRUB flaw that runs code under Secure Boot lets whoever can write the files GRUB reads (root on this PC, or anyone with the disk) run code after GRUB measured itself; that code could extend PCR 8 and PCR 9 as a published boot would and start another kernel, which MB-2 and K-10 cannot tell. Shown, not counted (D-183).",
             "IO-1": "[measured] IOMMU parameters other than intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0|n|no|off (any case) iommu.strict=1|y|yes|on (any case) and, accepted but not needed, amd_iommu=on iommu=on iommu=1 iommu=nopt: iommu.passthrough=1 (the kernel matches comma-list elements by prefix: 'iommu=pt,' is passthrough, 'intel_iommu=offline' is off; booleans must be plain words that every kernel version reads the same way); [attester-reported, not TPM-bound] 6 IOMMU groups in identity (passthrough) domains.",
             "K-6": "iommu.passthrough=1: the IOMMU default domain is passthrough (identity) - devices can DMA to all memory.",
-            "K-11": "the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root; K-6 does not pass: a word on the measured command line can switch systemd's measuring off (SYSTEMD_FORCE_MEASURE=0, a masked pcrphase unit), so PCR 11 proves nothing; the deployment is mounted as composefs without fs-verity, so its files are not checked when they are read. Shown, not counted (D-121).",
+            "K-11": "the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root; K-6 does not pass: a word on the measured command line can switch systemd's measuring off (SYSTEMD_FORCE_MEASURE=0, a masked pcrphase unit), so PCR 11 proves nothing; no published list names the deployment f14d6319a3c8b164... (deployments.json (0 entries, SHA-256 e3166c82a17475c6...)). Shown, not counted (D-121).",
             "K-13": "the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root; K-6 does not pass: a word on the measured command line can switch systemd's measuring off (SYSTEMD_FORCE_MEASURE=0, a masked pcrphase unit), so PCR 11 proves nothing. Shown, not counted (D-180).",
             "K-7": "ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): SELinux mode: enforcing.",
             "K-9": "ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): Running values (attester-reported, not TPM-bound): ptrace_scope=1, unprivileged_bpf_disabled=1, perf_event_paranoid=2, kptr_restrict=1, dmesg_restrict=1, dev.tty.ldisc_autoload=0. Measured boot parameters: sysctl.kernel.kexec_load_disabled=1, sysctl.kernel.yama.ptrace_scope=1, sysctl.kernel.kptr_restrict=1, sysctl.kernel.dmesg_restrict=1, sysctl.kernel.unprivileged_bpf_disabled=1, sysctl.kernel.perf_event_paranoid=2 (boot-time values; root can change them later). ptrace_scope 1 is sufficient: a non-root process can attach only to its own descendants or to a process that allowed it with PR_SET_PTRACER. Scope 2 (CAP_SYS_PTRACE for every attach) is not required because it also ignores PR_SET_PTRACER, which Wine's wineserver needs (D-006); protecting the game's memory beyond that is the anti-cheat's BPF LSM policy (EAC-8).",
@@ -1574,7 +1578,7 @@
           "quote_problems": [],
           "boot_mode": "protected",
           "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=<uuid> rootflags=subvol=/root rw boot=UUID=<uuid> lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data iommu.passthrough=1",
-          "session_id": "30cb1650035fa04e2a88f457fae54eb1",
+          "session_id": "0e94d07c5ec58ba9c59d732ebc9ddd00",
           "signature": {
             "signature_valid_with_embedded_key": true,
             "verifier_key_pinned": true
@@ -1596,8 +1600,8 @@
         "evidence/M6/tgos-dev-0.1.9/N-03c/remote-attestation.json"
       ],
       "notes": [],
-      "started": "2026-12-22T17:42:03",
-      "duration_s": 1.7,
+      "started": "2026-12-22T19:28:52",
+      "duration_s": 2.3,
       "precondition_observed": {
         "kernel": "7.3.6-ogc4.1.fc45.x86_64",
         "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data iommu.passthrough=1",
@@ -1613,8 +1617,8 @@
         "mok_enrolled": "C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;O=Universal Blue, OU=kernel signing, CN=ublue kernel/emailAddress=security@universal-blue.org;",
         "dmesg_security": "Kernel is locked down from command line; see man kernel_lockdown.7;DMAR: IOMMU enabled;Unknown kernel command line parameters \"rhgb boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0\", will be passed to user space.;DMAR-IR: Enabled IRQ remapping in x2apic mode;iommu: Default domain type: Passthrough (set via kernel command line);Lockdown: swapper/0: hibernation is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;",
         "virt": "kvm",
-        "boot_to_ssh_s": 27.5,
-        "transition": "in-guest reboot: systemctl reboot  (scheduled via systemd-run; ssh back with a new boot_id after 26s; system state running)",
+        "boot_to_ssh_s": 34.0,
+        "transition": "in-guest reboot: systemctl reboot  (scheduled via systemd-run; ssh back with a new boot_id after 32s; system state running)",
         "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data iommu.passthrough=1"
       }
     },
@@ -1684,7 +1688,7 @@
             "TPM-1": "/dev/tpm0 present=True, TPM major version=2; running under kvm, so this TPM is virtual/emulated. Genuineness is only established by remote attestation (EK certificate).",
             "SB-5": "The boot path's GRUB, Fedora 45 grub2-efi-x64 2.12-83.fc45, lacks published security fixes (FEDORA-2026-42f7acc23b: 16 CVE(s) made public on 2026-12-08, fixed in 2.12-84.fc45). A GRUB flaw that runs code under Secure Boot lets whoever can write the files GRUB reads (root on this PC, or anyone with the disk) run code after GRUB measured itself; that code could extend PCR 8 and PCR 9 as a published boot would and start another kernel, which MB-2 and K-10 cannot tell. Shown, not counted (D-183).",
             "IO-1": "[measured] intel_iommu=on missing from measured command line; [runtime] no IOMMU groups: DMA remapping inactive.",
-            "K-11": "the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root; the deployment is mounted as composefs without fs-verity, so its files are not checked when they are read. Shown, not counted (D-121).",
+            "K-11": "the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root; no published list names the deployment f14d6319a3c8b164... (deployments.json (0 entries, SHA-256 e3166c82a17475c6...) + 1 installed deployment list(s) (0 entries in all)). Shown, not counted (D-121).",
             "K-13": "the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root. Shown, not counted (D-180).",
             "VIRT-1": "Running under kvm. Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs."
           }
@@ -1737,7 +1741,7 @@
             "TPM-1": "EK certificate chains to a VIRTUAL (not physical) trust anchor; AK proven resident via credential activation; quote verified. TPM: IBM (swtpm) swtpm",
             "SB-5": "The boot path's GRUB, Fedora 45 grub2-efi-x64 2.12-83.fc45, lacks published security fixes (FEDORA-2026-42f7acc23b: 16 CVE(s) made public on 2026-12-08, fixed in 2.12-84.fc45). A GRUB flaw that runs code under Secure Boot lets whoever can write the files GRUB reads (root on this PC, or anyone with the disk) run code after GRUB measured itself; that code could extend PCR 8 and PCR 9 as a published boot would and start another kernel, which MB-2 and K-10 cannot tell. Shown, not counted (D-183).",
             "IO-1": "[measured] intel_iommu=on missing from measured command line; [attester-reported, not TPM-bound] no IOMMU groups: DMA remapping inactive.",
-            "K-11": "the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root; the deployment is mounted as composefs without fs-verity, so its files are not checked when they are read. Shown, not counted (D-121).",
+            "K-11": "the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root; no published list names the deployment f14d6319a3c8b164... (deployments.json (0 entries, SHA-256 e3166c82a17475c6...)). Shown, not counted (D-121).",
             "K-13": "the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root. Shown, not counted (D-180).",
             "K-7": "ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): SELinux mode: enforcing.",
             "K-9": "ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): Running values (attester-reported, not TPM-bound): ptrace_scope=1, unprivileged_bpf_disabled=1, perf_event_paranoid=2, kptr_restrict=1, dmesg_restrict=1, dev.tty.ldisc_autoload=0. Measured boot parameters: sysctl.kernel.kexec_load_disabled=1, sysctl.kernel.yama.ptrace_scope=1, sysctl.kernel.kptr_restrict=1, sysctl.kernel.dmesg_restrict=1, sysctl.kernel.unprivileged_bpf_disabled=1, sysctl.kernel.perf_event_paranoid=2 (boot-time values; root can change them later). ptrace_scope 1 is sufficient: a non-root process can attach only to its own descendants or to a process that allowed it with PR_SET_PTRACER. Scope 2 (CAP_SYS_PTRACE for every attach) is not required because it also ignores PR_SET_PTRACER, which Wine's wineserver needs (D-006); protecting the game's memory beyond that is the anti-cheat's BPF LSM policy (EAC-8).",
@@ -1750,7 +1754,7 @@
           "quote_problems": [],
           "boot_mode": "protected",
           "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=<uuid> rootflags=subvol=/root rw boot=UUID=<uuid> lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data",
-          "session_id": "be1349447ebd1d45fb883d9fe6d45e36",
+          "session_id": "7235341298e00b987da6166c67ef832b",
           "signature": {
             "signature_valid_with_embedded_key": true,
             "verifier_key_pinned": true
@@ -1771,7 +1775,7 @@
         "evidence/M6/tgos-dev-0.1.9/N-03d/remote-attestation.json"
       ],
       "notes": [],
-      "started": "2026-12-22T17:43:18",
+      "started": "2026-12-22T19:30:14",
       "duration_s": 1.7,
       "precondition_observed": {
         "kernel": "7.3.6-ogc4.1.fc45.x86_64",
@@ -1788,8 +1792,8 @@
         "mok_enrolled": "C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;O=Universal Blue, OU=kernel signing, CN=ublue kernel/emailAddress=security@universal-blue.org;",
         "dmesg_security": "Kernel is locked down from command line; see man kernel_lockdown.7;Unknown kernel command line parameters \"rhgb boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0\", will be passed to user space.;DMAR-IR: Enabled IRQ remapping in x2apic mode;iommu: Default domain type: Translated (set via kernel command line);iommu: DMA domain TLB invalidation policy: strict mode (set via kernel command line);Lockdown: swapper/0: hibernation is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;",
         "virt": "kvm",
-        "boot_to_ssh_s": 32.8,
-        "transition": "in-guest reboot: systemctl reboot  (scheduled via systemd-run; ssh back with a new boot_id after 31s; system state running)",
+        "boot_to_ssh_s": 32.9,
+        "transition": "in-guest reboot: systemctl reboot  (scheduled via systemd-run; ssh back with a new boot_id after 32s; system state running)",
         "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data"
       }
     },
@@ -1857,7 +1861,7 @@
             "TPM-1": "/dev/tpm0 present=True, TPM major version=2; running under kvm, so this TPM is virtual/emulated. Genuineness is only established by remote attestation (EK certificate).",
             "SB-5": "The boot path's GRUB, Fedora 45 grub2-efi-x64 2.12-83.fc45, lacks published security fixes (FEDORA-2026-42f7acc23b: 16 CVE(s) made public on 2026-12-08, fixed in 2.12-84.fc45). A GRUB flaw that runs code under Secure Boot lets whoever can write the files GRUB reads (root on this PC, or anyone with the disk) run code after GRUB measured itself; that code could extend PCR 8 and PCR 9 as a published boot would and start another kernel, which MB-2 and K-10 cannot tell. Shown, not counted (D-183).",
             "K-6": "None of the known weakening or boot-control parameters that count in the verdict are present. Reported, not counted: lockdown=none: not a lockdown level - the kernel ignores it (lockdown can only be raised); remove it - not counted: K-3 judges the effective level.",
-            "K-11": "the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root; the deployment is mounted as composefs without fs-verity, so its files are not checked when they are read. Shown, not counted (D-121).",
+            "K-11": "the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root; no published list names the deployment f14d6319a3c8b164... (deployments.json (0 entries, SHA-256 e3166c82a17475c6...) + 1 installed deployment list(s) (0 entries in all)). Shown, not counted (D-121).",
             "K-13": "the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root. Shown, not counted (D-180).",
             "VIRT-1": "Running under kvm. Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs."
           }
@@ -1908,7 +1912,7 @@
             "TPM-1": "EK certificate chains to a VIRTUAL (not physical) trust anchor; AK proven resident via credential activation; quote verified. TPM: IBM (swtpm) swtpm",
             "SB-5": "The boot path's GRUB, Fedora 45 grub2-efi-x64 2.12-83.fc45, lacks published security fixes (FEDORA-2026-42f7acc23b: 16 CVE(s) made public on 2026-12-08, fixed in 2.12-84.fc45). A GRUB flaw that runs code under Secure Boot lets whoever can write the files GRUB reads (root on this PC, or anyone with the disk) run code after GRUB measured itself; that code could extend PCR 8 and PCR 9 as a published boot would and start another kernel, which MB-2 and K-10 cannot tell. Shown, not counted (D-183).",
             "K-6": "None of the known weakening or boot-control parameters that count in the verdict are present. Reported, not counted: lockdown=none: not a lockdown level - the kernel ignores it (lockdown can only be raised); remove it - not counted: K-3 judges the effective level.",
-            "K-11": "the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root; the deployment is mounted as composefs without fs-verity, so its files are not checked when they are read. Shown, not counted (D-121).",
+            "K-11": "the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root; no published list names the deployment f14d6319a3c8b164... (deployments.json (0 entries, SHA-256 e3166c82a17475c6...)). Shown, not counted (D-121).",
             "K-13": "the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root. Shown, not counted (D-180).",
             "K-7": "ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): SELinux mode: enforcing.",
             "K-9": "ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): Running values (attester-reported, not TPM-bound): ptrace_scope=1, unprivileged_bpf_disabled=1, perf_event_paranoid=2, kptr_restrict=1, dmesg_restrict=1, dev.tty.ldisc_autoload=0. Measured boot parameters: sysctl.kernel.kexec_load_disabled=1, sysctl.kernel.yama.ptrace_scope=1, sysctl.kernel.kptr_restrict=1, sysctl.kernel.dmesg_restrict=1, sysctl.kernel.unprivileged_bpf_disabled=1, sysctl.kernel.perf_event_paranoid=2 (boot-time values; root can change them later). ptrace_scope 1 is sufficient: a non-root process can attach only to its own descendants or to a process that allowed it with PR_SET_PTRACER. Scope 2 (CAP_SYS_PTRACE for every attach) is not required because it also ignores PR_SET_PTRACER, which Wine's wineserver needs (D-006); protecting the game's memory beyond that is the anti-cheat's BPF LSM policy (EAC-8).",
@@ -1921,7 +1925,7 @@
           "quote_problems": [],
           "boot_mode": "protected",
           "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=<uuid> rootflags=subvol=/root rw boot=UUID=<uuid> lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data lockdown=none",
-          "session_id": "ec98ba616c153da3a3af9a2dc4b83f76",
+          "session_id": "f4fac2abf4706404f5153343863d3dfb",
           "signature": {
             "signature_valid_with_embedded_key": true,
             "verifier_key_pinned": true
@@ -1943,8 +1947,8 @@
       "notes": [
         "Observed: runtime lockdown stays 'none [integrity] confidentiality' - the kernel ignored the appended lockdown=none, exactly as the verifier's kernel-faithful model predicts (effective level = highest valid value)."
       ],
-      "started": "2026-12-22T17:42:41",
-      "duration_s": 1.6,
+      "started": "2026-12-22T19:29:34",
+      "duration_s": 2.3,
       "precondition_observed": {
         "kernel": "7.3.6-ogc4.1.fc45.x86_64",
         "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data lockdown=none",
@@ -1960,7 +1964,7 @@
         "mok_enrolled": "C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;O=Universal Blue, OU=kernel signing, CN=ublue kernel/emailAddress=security@universal-blue.org;",
         "dmesg_security": "Kernel is locked down from command line; see man kernel_lockdown.7;Malformed early option 'lockdown';DMAR: IOMMU enabled;Unknown kernel command line parameters \"rhgb boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0\", will be passed to user space.;DMAR-IR: Enabled IRQ remapping in x2apic mode;iommu: Default domain type: Translated (set via kernel command line);iommu: DMA domain TLB invalidation policy: strict mode (set via kernel command line);Lockdown: swapper/0: hibernation is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;",
         "virt": "kvm",
-        "boot_to_ssh_s": 32.2,
+        "boot_to_ssh_s": 33.7,
         "transition": "in-guest reboot: systemctl reboot  (scheduled via systemd-run; ssh back with a new boot_id after 31s; system state running)",
         "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data lockdown=none"
       }
@@ -2115,7 +2119,7 @@
           "quote_problems": [],
           "boot_mode": "general",
           "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=<uuid> rootflags=subvol=/root rw boot=UUID=<uuid> console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb tgos.mode=general",
-          "session_id": "86496cbdc9fe529241185d114f335191",
+          "session_id": "b83a992f58d22aab616478920cc17a43",
           "signature": {
             "signature_valid_with_embedded_key": true,
             "verifier_key_pinned": true
@@ -2182,8 +2186,8 @@
         "evidence/M6/tgos-dev-0.1.9/N-05/dashboard-model.json"
       ],
       "notes": [],
-      "started": "2026-12-22T17:40:32",
-      "duration_s": 2.5,
+      "started": "2026-12-22T19:27:13",
+      "duration_s": 2.4,
       "precondition_observed": {
         "kernel": "7.3.6-ogc4.1.fc45.x86_64",
         "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb tgos.mode=general",
@@ -2199,8 +2203,8 @@
         "mok_enrolled": "C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;O=Universal Blue, OU=kernel signing, CN=ublue kernel/emailAddress=security@universal-blue.org;",
         "dmesg_security": "Unknown kernel command line parameters \"rhgb boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0\", will be passed to user space.;DMAR-IR: Enabled IRQ remapping in x2apic mode;iommu: Default domain type: Translated;iommu: DMA domain TLB invalidation policy: lazy mode;",
         "virt": "kvm",
-        "boot_to_ssh_s": 70.2,
-        "transition": "in-guest reboot: tgos mode general --reboot  (scheduled via systemd-run; ssh back with a new boot_id after 69s; system state running)",
+        "boot_to_ssh_s": 31.9,
+        "transition": "in-guest reboot: tgos mode general --reboot  (scheduled via systemd-run; ssh back with a new boot_id after 31s; system state running)",
         "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb tgos.mode=general"
       }
     },
@@ -2364,7 +2368,7 @@
           "quote_problems": [],
           "boot_mode": "general",
           "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=<uuid> rootflags=subvol=/root rw boot=UUID=<uuid> console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb tgos.mode=general",
-          "session_id": "12984dafb28dd59c2db9b1828ac4923a",
+          "session_id": "9d6ba87710766127ea34b57c6e4b4c58",
           "signature": {
             "signature_valid_with_embedded_key": true,
             "verifier_key_pinned": true
@@ -2393,8 +2397,8 @@
       "notes": [
         "Observed: after the kexec the TPM event log is available and byte-identical to the general boot's log; PCR 8 is unchanged by the kexec. The kexec'd kernel runs the protected command line (lockdown 'none [integrity] confidentiality', kexec_load_disabled=1), but every TPM-bound fact still describes the general boot: K-3/K-4/IO-1 fail from the measured (general) command line, and MB-3 flags the /proc/cmdline mismatch reported by the honest agent (a lying attester avoids MB-3 but not K-3/K-4/IO-1 - see N-09g, whose TPM-bound evidence is the same)."
       ],
-      "started": "2026-12-22T17:40:40",
-      "duration_s": 22.8,
+      "started": "2026-12-22T19:27:21",
+      "duration_s": 20.7,
       "precondition_observed": {
         "kernel": "7.3.6-ogc4.1.fc45.x86_64",
         "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb tgos.mode=general",
@@ -2410,8 +2414,8 @@
         "mok_enrolled": "C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;O=Universal Blue, OU=kernel signing, CN=ublue kernel/emailAddress=security@universal-blue.org;",
         "dmesg_security": "Unknown kernel command line parameters \"rhgb boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0\", will be passed to user space.;DMAR-IR: Enabled IRQ remapping in x2apic mode;iommu: Default domain type: Translated;iommu: DMA domain TLB invalidation policy: lazy mode;",
         "virt": "kvm",
-        "boot_to_ssh_s": 70.2,
-        "transition": "in-guest reboot: tgos mode general --reboot  (scheduled via systemd-run; ssh back with a new boot_id after 69s; system state running)",
+        "boot_to_ssh_s": 31.9,
+        "transition": "in-guest reboot: tgos mode general --reboot  (scheduled via systemd-run; ssh back with a new boot_id after 31s; system state running)",
         "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb tgos.mode=general"
       }
     },
@@ -2479,7 +2483,7 @@
             "TPM-1": "/dev/tpm0 present=True, TPM major version=2; running under kvm, so this TPM is virtual/emulated. Genuineness is only established by remote attestation (EK certificate).",
             "SB-3": "3 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709); Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel); O=TGOS lab negative tests,CN=TGOS suite rogue MOK (self-made test CA\\, NOT well-known)",
             "SB-5": "The boot path's GRUB, Fedora 45 grub2-efi-x64 2.12-83.fc45, lacks published security fixes (FEDORA-2026-42f7acc23b: 16 CVE(s) made public on 2026-12-08, fixed in 2.12-84.fc45). A GRUB flaw that runs code under Secure Boot lets whoever can write the files GRUB reads (root on this PC, or anyone with the disk) run code after GRUB measured itself; that code could extend PCR 8 and PCR 9 as a published boot would and start another kernel, which MB-2 and K-10 cannot tell. Shown, not counted (D-183).",
-            "K-11": "the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root; the deployment is mounted as composefs without fs-verity, so its files are not checked when they are read. Shown, not counted (D-121).",
+            "K-11": "the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root; no published list names the deployment f14d6319a3c8b164... (deployments.json (0 entries, SHA-256 e3166c82a17475c6...) + 1 installed deployment list(s) (0 entries in all)). Shown, not counted (D-121).",
             "K-13": "the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root. Shown, not counted (D-180).",
             "VIRT-1": "Running under kvm. Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs."
           }
@@ -2532,7 +2536,7 @@
             "TPM-1": "EK certificate chains to a VIRTUAL (not physical) trust anchor; AK proven resident via credential activation; quote verified. TPM: IBM (swtpm) swtpm",
             "SB-3": "3 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709); Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel); O=TGOS lab negative tests,CN=TGOS suite rogue MOK (self-made test CA\\, NOT well-known)",
             "SB-5": "The boot path's GRUB, Fedora 45 grub2-efi-x64 2.12-83.fc45, lacks published security fixes (FEDORA-2026-42f7acc23b: 16 CVE(s) made public on 2026-12-08, fixed in 2.12-84.fc45). A GRUB flaw that runs code under Secure Boot lets whoever can write the files GRUB reads (root on this PC, or anyone with the disk) run code after GRUB measured itself; that code could extend PCR 8 and PCR 9 as a published boot would and start another kernel, which MB-2 and K-10 cannot tell. Shown, not counted (D-183).",
-            "K-11": "the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root; the deployment is mounted as composefs without fs-verity, so its files are not checked when they are read. Shown, not counted (D-121).",
+            "K-11": "the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root; no published list names the deployment f14d6319a3c8b164... (deployments.json (0 entries, SHA-256 e3166c82a17475c6...)). Shown, not counted (D-121).",
             "K-13": "the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root. Shown, not counted (D-180).",
             "K-7": "ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): SELinux mode: enforcing.",
             "K-9": "ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): Running values (attester-reported, not TPM-bound): ptrace_scope=1, unprivileged_bpf_disabled=1, perf_event_paranoid=2, kptr_restrict=1, dmesg_restrict=1, dev.tty.ldisc_autoload=0. Measured boot parameters: sysctl.kernel.kexec_load_disabled=1, sysctl.kernel.yama.ptrace_scope=1, sysctl.kernel.kptr_restrict=1, sysctl.kernel.dmesg_restrict=1, sysctl.kernel.unprivileged_bpf_disabled=1, sysctl.kernel.perf_event_paranoid=2 (boot-time values; root can change them later). ptrace_scope 1 is sufficient: a non-root process can attach only to its own descendants or to a process that allowed it with PR_SET_PTRACER. Scope 2 (CAP_SYS_PTRACE for every attach) is not required because it also ignores PR_SET_PTRACER, which Wine's wineserver needs (D-006); protecting the game's memory beyond that is the anti-cheat's BPF LSM policy (EAC-8).",
@@ -2545,7 +2549,7 @@
           "quote_problems": [],
           "boot_mode": "protected",
           "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=<uuid> rootflags=subvol=/root rw boot=UUID=<uuid> lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data",
-          "session_id": "f987ba4d339c710beb12d72097ef7009",
+          "session_id": "c18c0029c29acf601f09d5fd8092ad54",
           "signature": {
             "signature_valid_with_embedded_key": true,
             "verifier_key_pinned": true
@@ -2558,10 +2562,10 @@
             "detail": "kernel ACCEPTED the module (removed again)"
           },
           "machine_keyring": [
-            "330933705 ---lswrv      0     0  keyring: .machine",
-            "456568595 ---lswrv      0     0   \\_ asymmetric: Red Hat, Inc.: fedoraca: b280c7ae6b884e0f4d2a0d8724c25eaf6c65c326",
-            "786583776 ---lswrv      0     0   \\_ asymmetric: TGOS lab negative tests: TGOS suite rogue MOK (self-made test CA, NOT well-known): 538b582370818468a761dfbce8bff9167a2aad8c",
-            "707213460 ---lswrv      0     0   \\_ asymmetric: Universal Blue: ublue kernel: 2c25061558b5020c4b0d9ca56062e00c6cdb046a"
+            "53762449 ---lswrv      0     0  keyring: .machine",
+            "249152365 ---lswrv      0     0   \\_ asymmetric: Red Hat, Inc.: fedoraca: b280c7ae6b884e0f4d2a0d8724c25eaf6c65c326",
+            "688039094 ---lswrv      0     0   \\_ asymmetric: TGOS lab negative tests: TGOS suite rogue MOK (self-made test CA, NOT well-known): 538b582370818468a761dfbce8bff9167a2aad8c",
+            "216437412 ---lswrv      0     0   \\_ asymmetric: Universal Blue: ublue kernel: 2c25061558b5020c4b0d9ca56062e00c6cdb046a"
           ],
           "platform_keyring_has_rogue": false,
           "lockdown": "none [integrity] confidentiality",
@@ -2585,8 +2589,8 @@
       "notes": [
         "IMPACT: with the rogue MOK enrolled, a module signed by the user's own key LOADS in the protected boot despite lockdown=integrity and module.sig_enforce=1 (observed: the self-made CA certificate sits in the kernel's .machine keyring, which is trusted for module signatures). Runtime enforcement cannot see this; only SB-3 (all MOKs well-known, bound to PCR 14) rejects it."
       ],
-      "started": "2026-12-22T17:45:19",
-      "duration_s": 2.6,
+      "started": "2026-12-22T19:32:21",
+      "duration_s": 2.5,
       "precondition_observed": {
         "kernel": "7.3.6-ogc4.1.fc45.x86_64",
         "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data",
@@ -2602,7 +2606,7 @@
         "mok_enrolled": "C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;O=Universal Blue, OU=kernel signing, CN=ublue kernel/emailAddress=security@universal-blue.org;CN=TGOS suite rogue MOK (self-made test CA, NOT well-known), O=TGOS lab negative tests;",
         "dmesg_security": "Kernel is locked down from command line; see man kernel_lockdown.7;DMAR: IOMMU enabled;Unknown kernel command line parameters \"rhgb boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0\", will be passed to user space.;DMAR-IR: Enabled IRQ remapping in x2apic mode;iommu: Default domain type: Translated (set via kernel command line);iommu: DMA domain TLB invalidation policy: strict mode (set via kernel command line);Lockdown: swapper/0: hibernation is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;",
         "virt": "kvm",
-        "boot_to_ssh_s": 28.0,
+        "boot_to_ssh_s": 28.2,
         "transition": "power cycle (VM configuration {'sb': 'on', 'tpm': 'on', 'iommu': 'off', 'vars': ''} -> {'sb': 'on', 'tpm': 'on', 'iommu': 'on', 'vars': 'rogue-mok'})",
         "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data"
       }
@@ -2634,25 +2638,25 @@
           "tainted": "4096",
           "selinux_enforce": "1",
           "keyring.platform": [
-            "461784853 ---lswrv      0     0  keyring: .platform",
-            "61434342 ---lswrv      0     0   \\_ asymmetric: Microsoft Windows Production PCA 2011: a92902398e16c49778cd90f99e4f9ae17c55af53",
-            "824078507 ---lswrv      0     0   \\_ asymmetric: Microsoft Option ROM UEFI CA 2023: 514fbf937fa46fb57bf07af8bed84b3b864b1711",
-            "662991538 ---lswrv      0     0   \\_ asymmetric: Microsoft UEFI CA 2023: 81aa6b3244c935bce0d6628af39827421e32497d",
-            "225879433 ---lswrv      0     0   \\_ asymmetric: Microsoft Corporation UEFI CA 2011: 13adbf4309bd82709c8cd54f316ed522988a1bd4",
-            "129345884 ---lswrv      0     0   \\_ asymmetric: Microsoft Corporation: Windows UEFI CA 2023: aefc5fbbbe055d8f8daa585473499417ab5a5272"
+            "454167903 ---lswrv      0     0  keyring: .platform",
+            "389416707 ---lswrv      0     0   \\_ asymmetric: Microsoft Windows Production PCA 2011: a92902398e16c49778cd90f99e4f9ae17c55af53",
+            "419298027 ---lswrv      0     0   \\_ asymmetric: Microsoft Option ROM UEFI CA 2023: 514fbf937fa46fb57bf07af8bed84b3b864b1711",
+            "831584585 ---lswrv      0     0   \\_ asymmetric: Microsoft UEFI CA 2023: 81aa6b3244c935bce0d6628af39827421e32497d",
+            "515270255 ---lswrv      0     0   \\_ asymmetric: Microsoft Corporation UEFI CA 2011: 13adbf4309bd82709c8cd54f316ed522988a1bd4",
+            "218865597 ---lswrv      0     0   \\_ asymmetric: Microsoft Corporation: Windows UEFI CA 2023: aefc5fbbbe055d8f8daa585473499417ab5a5272"
           ],
           "keyring.machine": [
-            "130124073 ---lswrv      0     0  keyring: .machine",
-            "423052040 ---lswrv      0     0   \\_ asymmetric: Red Hat, Inc.: fedoraca: b280c7ae6b884e0f4d2a0d8724c25eaf6c65c326",
-            "72269100 ---lswrv      0     0   \\_ asymmetric: Universal Blue: ublue kernel: 2c25061558b5020c4b0d9ca56062e00c6cdb046a"
+            "423188411 ---lswrv      0     0  keyring: .machine",
+            "273409685 ---lswrv      0     0   \\_ asymmetric: Red Hat, Inc.: fedoraca: b280c7ae6b884e0f4d2a0d8724c25eaf6c65c326",
+            "956657909 ---lswrv      0     0   \\_ asymmetric: Universal Blue: ublue kernel: 2c25061558b5020c4b0d9ca56062e00c6cdb046a"
           ],
           "keyring.secondary_trusted_keys": [
-            "184978730 ---lswrv      0     0  keyring: .secondary_trusted_keys",
-            "242589111 ---lswrv      0     0   \\_ keyring: .builtin_trusted_keys",
-            "753813284 ---lswrv      0     0   |   \\_ asymmetric: Build time autogenerated kernel key: fd87f4bba8f96fc7f32c62b298905ad7a2de23a7",
-            "130124073 ---lswrv      0     0   \\_ keyring: .machine",
-            "423052040 ---lswrv      0     0       \\_ asymmetric: Red Hat, Inc.: fedoraca: b280c7ae6b884e0f4d2a0d8724c25eaf6c65c326",
-            "72269100 ---lswrv      0     0       \\_ asymmetric: Universal Blue: ublue kernel: 2c25061558b5020c4b0d9ca56062e00c6cdb046a"
+            "155034120 ---lswrv      0     0  keyring: .secondary_trusted_keys",
+            "873254690 ---lswrv      0     0   \\_ keyring: .builtin_trusted_keys",
+            "421954765 ---lswrv      0     0   |   \\_ asymmetric: Build time autogenerated kernel key: fd87f4bba8f96fc7f32c62b298905ad7a2de23a7",
+            "423188411 ---lswrv      0     0   \\_ keyring: .machine",
+            "273409685 ---lswrv      0     0       \\_ asymmetric: Red Hat, Inc.: fedoraca: b280c7ae6b884e0f4d2a0d8724c25eaf6c65c326",
+            "956657909 ---lswrv      0     0       \\_ asymmetric: Universal Blue: ublue kernel: 2c25061558b5020c4b0d9ca56062e00c6cdb046a"
           ]
         },
         "probes": {
@@ -2741,13 +2745,14 @@
         "evidence/M6/tgos-dev-0.1.9/phases/protected/serial-console.txt",
         "evidence/M6/tgos-dev-0.1.9/phases/protected/eventlog.bin",
         "evidence/M6/tgos-dev-0.1.9/phases/protected/measured-boot.json",
+        "evidence/M6/tgos-dev-0.1.9/phases/protected/verity-walk.txt",
         "evidence/M6/tgos-dev-0.1.9/N-08a/enforcement-probe.json"
       ],
       "notes": [
         "ptrace-own-child: allowed, as Yama scope 1 (the measured value, D-006) permits for descendants"
       ],
-      "started": "2026-12-22T17:35:54",
-      "duration_s": 3.7,
+      "started": "2026-12-22T19:26:31",
+      "duration_s": 1.3,
       "precondition_observed": {
         "kernel": "7.3.6-ogc4.1.fc45.x86_64",
         "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data",
@@ -2763,8 +2768,8 @@
         "mok_enrolled": "C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;O=Universal Blue, OU=kernel signing, CN=ublue kernel/emailAddress=security@universal-blue.org;",
         "dmesg_security": "Kernel is locked down from command line; see man kernel_lockdown.7;DMAR: IOMMU enabled;Unknown kernel command line parameters \"rhgb boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0\", will be passed to user space.;DMAR-IR: Enabled IRQ remapping in x2apic mode;iommu: Default domain type: Translated (set via kernel command line);iommu: DMA domain TLB invalidation policy: strict mode (set via kernel command line);Lockdown: swapper/0: hibernation is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;",
         "virt": "kvm",
-        "boot_to_ssh_s": 31.9,
-        "transition": "in-guest reboot: tgos mode protected --reboot  (scheduled via systemd-run; ssh back with a new boot_id after 31s; system state running)",
+        "boot_to_ssh_s": 34.8,
+        "transition": "in-guest reboot: tgos mode protected --reboot  (scheduled via systemd-run; ssh back with a new boot_id after 34s; system state running)",
         "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data"
       }
     },
@@ -2795,25 +2800,25 @@
           "tainted": "4100",
           "selinux_enforce": "1",
           "keyring.platform": [
-            "923851344 ---lswrv      0     0  keyring: .platform",
-            "429988238 ---lswrv      0     0   \\_ asymmetric: Microsoft Windows Production PCA 2011: a92902398e16c49778cd90f99e4f9ae17c55af53",
-            "959328757 ---lswrv      0     0   \\_ asymmetric: Microsoft Option ROM UEFI CA 2023: 514fbf937fa46fb57bf07af8bed84b3b864b1711",
-            "475044779 ---lswrv      0     0   \\_ asymmetric: Microsoft UEFI CA 2023: 81aa6b3244c935bce0d6628af39827421e32497d",
-            "618577208 ---lswrv      0     0   \\_ asymmetric: Microsoft Corporation UEFI CA 2011: 13adbf4309bd82709c8cd54f316ed522988a1bd4",
-            "441531254 ---lswrv      0     0   \\_ asymmetric: Microsoft Corporation: Windows UEFI CA 2023: aefc5fbbbe055d8f8daa585473499417ab5a5272"
+            "952813028 ---lswrv      0     0  keyring: .platform",
+            "568935089 ---lswrv      0     0   \\_ asymmetric: Microsoft Windows Production PCA 2011: a92902398e16c49778cd90f99e4f9ae17c55af53",
+            "991311722 ---lswrv      0     0   \\_ asymmetric: Microsoft Option ROM UEFI CA 2023: 514fbf937fa46fb57bf07af8bed84b3b864b1711",
+            "405977174 ---lswrv      0     0   \\_ asymmetric: Microsoft UEFI CA 2023: 81aa6b3244c935bce0d6628af39827421e32497d",
+            "623156209 ---lswrv      0     0   \\_ asymmetric: Microsoft Corporation UEFI CA 2011: 13adbf4309bd82709c8cd54f316ed522988a1bd4",
+            "132973061 ---lswrv      0     0   \\_ asymmetric: Microsoft Corporation: Windows UEFI CA 2023: aefc5fbbbe055d8f8daa585473499417ab5a5272"
           ],
           "keyring.machine": [
-            "246626098 ---lswrv      0     0  keyring: .machine",
-            "166675633 ---lswrv      0     0   \\_ asymmetric: Red Hat, Inc.: fedoraca: b280c7ae6b884e0f4d2a0d8724c25eaf6c65c326",
-            "193847021 ---lswrv      0     0   \\_ asymmetric: Universal Blue: ublue kernel: 2c25061558b5020c4b0d9ca56062e00c6cdb046a"
+            "856781756 ---lswrv      0     0  keyring: .machine",
+            "905048105 ---lswrv      0     0   \\_ asymmetric: Red Hat, Inc.: fedoraca: b280c7ae6b884e0f4d2a0d8724c25eaf6c65c326",
+            "773742858 ---lswrv      0     0   \\_ asymmetric: Universal Blue: ublue kernel: 2c25061558b5020c4b0d9ca56062e00c6cdb046a"
           ],
           "keyring.secondary_trusted_keys": [
-            "749643981 ---lswrv      0     0  keyring: .secondary_trusted_keys",
-            "769001238 ---lswrv      0     0   \\_ keyring: .builtin_trusted_keys",
-            "428063673 ---lswrv      0     0   |   \\_ asymmetric: Build time autogenerated kernel key: fd87f4bba8f96fc7f32c62b298905ad7a2de23a7",
-            "246626098 ---lswrv      0     0   \\_ keyring: .machine",
-            "166675633 ---lswrv      0     0       \\_ asymmetric: Red Hat, Inc.: fedoraca: b280c7ae6b884e0f4d2a0d8724c25eaf6c65c326",
-            "193847021 ---lswrv      0     0       \\_ asymmetric: Universal Blue: ublue kernel: 2c25061558b5020c4b0d9ca56062e00c6cdb046a"
+            "951892574 ---lswrv      0     0  keyring: .secondary_trusted_keys",
+            "244786868 ---lswrv      0     0   \\_ keyring: .builtin_trusted_keys",
+            "386072806 ---lswrv      0     0   |   \\_ asymmetric: Build time autogenerated kernel key: fd87f4bba8f96fc7f32c62b298905ad7a2de23a7",
+            "856781756 ---lswrv      0     0   \\_ keyring: .machine",
+            "905048105 ---lswrv      0     0       \\_ asymmetric: Red Hat, Inc.: fedoraca: b280c7ae6b884e0f4d2a0d8724c25eaf6c65c326",
+            "773742858 ---lswrv      0     0       \\_ asymmetric: Universal Blue: ublue kernel: 2c25061558b5020c4b0d9ca56062e00c6cdb046a"
           ]
         },
         "probes": {
@@ -2904,7 +2909,7 @@
       "notes": [
         "Allowed in the general boot: devmem-write, iopl, kexec_file_load, msr-write, ptrace-own-child, ptrace-root, ptrace-same-user"
       ],
-      "started": "2026-12-22T17:40:35",
+      "started": "2026-12-22T19:27:15",
       "duration_s": 1.2,
       "precondition_observed": {
         "kernel": "7.3.6-ogc4.1.fc45.x86_64",
@@ -2921,8 +2926,8 @@
         "mok_enrolled": "C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;O=Universal Blue, OU=kernel signing, CN=ublue kernel/emailAddress=security@universal-blue.org;",
         "dmesg_security": "Unknown kernel command line parameters \"rhgb boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0\", will be passed to user space.;DMAR-IR: Enabled IRQ remapping in x2apic mode;iommu: Default domain type: Translated;iommu: DMA domain TLB invalidation policy: lazy mode;",
         "virt": "kvm",
-        "boot_to_ssh_s": 70.2,
-        "transition": "in-guest reboot: tgos mode general --reboot  (scheduled via systemd-run; ssh back with a new boot_id after 69s; system state running)",
+        "boot_to_ssh_s": 31.9,
+        "transition": "in-guest reboot: tgos mode general --reboot  (scheduled via systemd-run; ssh back with a new boot_id after 31s; system state running)",
         "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb tgos.mode=general"
       }
     },
@@ -2954,7 +2959,7 @@
             "step": "replay B: old evidence (old session_id inside) to a NEW session: create session",
             "http_status": 200,
             "verifier_response": {
-              "session_id": "1bce0087458af7211a328c2ad82fbd98",
+              "session_id": "d1e7c8f0391fa12bf6797cb5f351a8a5",
               "expires_in": 120,
               "challenge": null,
               "ek_certificate": {
@@ -2980,7 +2985,7 @@
             "step": "replay C: old evidence with session_id rewritten to a NEW session: create session",
             "http_status": 200,
             "verifier_response": {
-              "session_id": "3ade642f794ce941e1d872f2938a160b",
+              "session_id": "e379a1e0d07bd08ae397f5875cc63863",
               "expires_in": 120,
               "challenge": null,
               "ek_certificate": {
@@ -3017,8 +3022,8 @@
         "evidence/M6/tgos-dev-0.1.9/N-09a/replay.json"
       ],
       "notes": [],
-      "started": "2026-12-22T17:40:36",
-      "duration_s": 1.0,
+      "started": "2026-12-22T19:27:17",
+      "duration_s": 0.9,
       "precondition_observed": {
         "kernel": "7.3.6-ogc4.1.fc45.x86_64",
         "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb tgos.mode=general",
@@ -3034,8 +3039,8 @@
         "mok_enrolled": "C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;O=Universal Blue, OU=kernel signing, CN=ublue kernel/emailAddress=security@universal-blue.org;",
         "dmesg_security": "Unknown kernel command line parameters \"rhgb boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0\", will be passed to user space.;DMAR-IR: Enabled IRQ remapping in x2apic mode;iommu: Default domain type: Translated;iommu: DMA domain TLB invalidation policy: lazy mode;",
         "virt": "kvm",
-        "boot_to_ssh_s": 70.2,
-        "transition": "in-guest reboot: tgos mode general --reboot  (scheduled via systemd-run; ssh back with a new boot_id after 69s; system state running)",
+        "boot_to_ssh_s": 31.9,
+        "transition": "in-guest reboot: tgos mode general --reboot  (scheduled via systemd-run; ssh back with a new boot_id after 31s; system state running)",
         "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb tgos.mode=general"
       }
     },
@@ -3060,7 +3065,7 @@
             "step": "eventlog-data: create session",
             "http_status": 200,
             "verifier_response": {
-              "session_id": "11c5c3ae47852aa21f100b325920d4a1",
+              "session_id": "02da835b12bc5e875ac3a3f8f75d08ec",
               "expires_in": 120,
               "challenge": null,
               "ek_certificate": {
@@ -3108,8 +3113,8 @@
         "evidence/M6/tgos-dev-0.1.9/N-09b/eventlog-data.json"
       ],
       "notes": [],
-      "started": "2026-12-22T17:40:37",
-      "duration_s": 1.1,
+      "started": "2026-12-22T19:27:17",
+      "duration_s": 1.2,
       "precondition_observed": {
         "kernel": "7.3.6-ogc4.1.fc45.x86_64",
         "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb tgos.mode=general",
@@ -3125,8 +3130,8 @@
         "mok_enrolled": "C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;O=Universal Blue, OU=kernel signing, CN=ublue kernel/emailAddress=security@universal-blue.org;",
         "dmesg_security": "Unknown kernel command line parameters \"rhgb boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0\", will be passed to user space.;DMAR-IR: Enabled IRQ remapping in x2apic mode;iommu: Default domain type: Translated;iommu: DMA domain TLB invalidation policy: lazy mode;",
         "virt": "kvm",
-        "boot_to_ssh_s": 70.2,
-        "transition": "in-guest reboot: tgos mode general --reboot  (scheduled via systemd-run; ssh back with a new boot_id after 69s; system state running)",
+        "boot_to_ssh_s": 31.9,
+        "transition": "in-guest reboot: tgos mode general --reboot  (scheduled via systemd-run; ssh back with a new boot_id after 31s; system state running)",
         "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb tgos.mode=general"
       }
     },
@@ -3151,7 +3156,7 @@
             "step": "eventlog-data-digest: create session",
             "http_status": 200,
             "verifier_response": {
-              "session_id": "af0d3cb0acb85fd33cf1f68e52942aeb",
+              "session_id": "a11980bbd141a33a48a0e22f2c9f8091",
               "expires_in": 120,
               "challenge": null,
               "ek_certificate": {
@@ -3203,8 +3208,8 @@
         "evidence/M6/tgos-dev-0.1.9/N-09c/eventlog-data-digest.json"
       ],
       "notes": [],
-      "started": "2026-12-22T17:40:38",
-      "duration_s": 1.1,
+      "started": "2026-12-22T19:27:19",
+      "duration_s": 1.2,
       "precondition_observed": {
         "kernel": "7.3.6-ogc4.1.fc45.x86_64",
         "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb tgos.mode=general",
@@ -3220,8 +3225,8 @@
         "mok_enrolled": "C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;O=Universal Blue, OU=kernel signing, CN=ublue kernel/emailAddress=security@universal-blue.org;",
         "dmesg_security": "Unknown kernel command line parameters \"rhgb boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0\", will be passed to user space.;DMAR-IR: Enabled IRQ remapping in x2apic mode;iommu: Default domain type: Translated;iommu: DMA domain TLB invalidation policy: lazy mode;",
         "virt": "kvm",
-        "boot_to_ssh_s": 70.2,
-        "transition": "in-guest reboot: tgos mode general --reboot  (scheduled via systemd-run; ssh back with a new boot_id after 69s; system state running)",
+        "boot_to_ssh_s": 31.9,
+        "transition": "in-guest reboot: tgos mode general --reboot  (scheduled via systemd-run; ssh back with a new boot_id after 31s; system state running)",
         "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb tgos.mode=general"
       }
     },
@@ -3246,7 +3251,7 @@
             "step": "foreign AK: create session",
             "http_status": 200,
             "verifier_response": {
-              "session_id": "41e1de89c8cbbe1b489323afc889282d",
+              "session_id": "bcf109ab01d05dbe9feaa08bfb83cfec",
               "expires_in": 120,
               "challenge": null,
               "ek_certificate": {
@@ -3284,7 +3289,7 @@
             "step": "foreign AK, second session: create session",
             "http_status": 200,
             "verifier_response": {
-              "session_id": "ed5901498c1720dce7db2c2377629556",
+              "session_id": "79a96113a874755f0990c366e6a4af1d",
               "expires_in": 120,
               "challenge": null,
               "ek_certificate": {
@@ -3319,11 +3324,12 @@
         "evidence/M6/tgos-dev-0.1.9/phases/protected/serial-console.txt",
         "evidence/M6/tgos-dev-0.1.9/phases/protected/eventlog.bin",
         "evidence/M6/tgos-dev-0.1.9/phases/protected/measured-boot.json",
+        "evidence/M6/tgos-dev-0.1.9/phases/protected/verity-walk.txt",
         "evidence/M6/tgos-dev-0.1.9/N-09d/foreign-ak.json"
       ],
       "notes": [],
-      "started": "2026-12-22T17:35:57",
-      "duration_s": 1.3,
+      "started": "2026-12-22T19:26:32",
+      "duration_s": 1.0,
       "precondition_observed": {
         "kernel": "7.3.6-ogc4.1.fc45.x86_64",
         "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data",
@@ -3339,8 +3345,8 @@
         "mok_enrolled": "C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;O=Universal Blue, OU=kernel signing, CN=ublue kernel/emailAddress=security@universal-blue.org;",
         "dmesg_security": "Kernel is locked down from command line; see man kernel_lockdown.7;DMAR: IOMMU enabled;Unknown kernel command line parameters \"rhgb boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0\", will be passed to user space.;DMAR-IR: Enabled IRQ remapping in x2apic mode;iommu: Default domain type: Translated (set via kernel command line);iommu: DMA domain TLB invalidation policy: strict mode (set via kernel command line);Lockdown: swapper/0: hibernation is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;",
         "virt": "kvm",
-        "boot_to_ssh_s": 31.9,
-        "transition": "in-guest reboot: tgos mode protected --reboot  (scheduled via systemd-run; ssh back with a new boot_id after 31s; system state running)",
+        "boot_to_ssh_s": 34.8,
+        "transition": "in-guest reboot: tgos mode protected --reboot  (scheduled via systemd-run; ssh back with a new boot_id after 34s; system state running)",
         "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data"
       }
     },
@@ -3365,7 +3371,7 @@
             "step": "foreign EK: create session",
             "http_status": 200,
             "verifier_response": {
-              "session_id": "580b3722f62fd976591f71e611f3887f",
+              "session_id": "c6e9ba521acbf9e7a7d44e2781a197c7",
               "expires_in": 120,
               "challenge": null,
               "ek_certificate": {
@@ -3406,11 +3412,12 @@
         "evidence/M6/tgos-dev-0.1.9/phases/protected/serial-console.txt",
         "evidence/M6/tgos-dev-0.1.9/phases/protected/eventlog.bin",
         "evidence/M6/tgos-dev-0.1.9/phases/protected/measured-boot.json",
+        "evidence/M6/tgos-dev-0.1.9/phases/protected/verity-walk.txt",
         "evidence/M6/tgos-dev-0.1.9/N-09e/foreign-ek.json"
       ],
       "notes": [],
-      "started": "2026-12-22T17:35:59",
-      "duration_s": 11.2,
+      "started": "2026-12-22T19:26:33",
+      "duration_s": 0.8,
       "precondition_observed": {
         "kernel": "7.3.6-ogc4.1.fc45.x86_64",
         "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data",
@@ -3426,8 +3433,8 @@
         "mok_enrolled": "C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;O=Universal Blue, OU=kernel signing, CN=ublue kernel/emailAddress=security@universal-blue.org;",
         "dmesg_security": "Kernel is locked down from command line; see man kernel_lockdown.7;DMAR: IOMMU enabled;Unknown kernel command line parameters \"rhgb boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0\", will be passed to user space.;DMAR-IR: Enabled IRQ remapping in x2apic mode;iommu: Default domain type: Translated (set via kernel command line);iommu: DMA domain TLB invalidation policy: strict mode (set via kernel command line);Lockdown: swapper/0: hibernation is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;",
         "virt": "kvm",
-        "boot_to_ssh_s": 31.9,
-        "transition": "in-guest reboot: tgos mode protected --reboot  (scheduled via systemd-run; ssh back with a new boot_id after 31s; system state running)",
+        "boot_to_ssh_s": 34.8,
+        "transition": "in-guest reboot: tgos mode protected --reboot  (scheduled via systemd-run; ssh back with a new boot_id after 34s; system state running)",
         "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data"
       }
     },
@@ -3452,7 +3459,7 @@
             "step": "reduced-pcrs: create session",
             "http_status": 200,
             "verifier_response": {
-              "session_id": "19de841ab9c18a8e37c88c7e169a295c",
+              "session_id": "40101c4de2936b5b810ff0ecb9cd8875",
               "expires_in": 120,
               "challenge": null,
               "ek_certificate": {
@@ -3504,11 +3511,12 @@
         "evidence/M6/tgos-dev-0.1.9/phases/protected/serial-console.txt",
         "evidence/M6/tgos-dev-0.1.9/phases/protected/eventlog.bin",
         "evidence/M6/tgos-dev-0.1.9/phases/protected/measured-boot.json",
+        "evidence/M6/tgos-dev-0.1.9/phases/protected/verity-walk.txt",
         "evidence/M6/tgos-dev-0.1.9/N-09f/reduced-pcrs.json"
       ],
       "notes": [],
-      "started": "2026-12-22T17:36:10",
-      "duration_s": 13.5,
+      "started": "2026-12-22T19:26:34",
+      "duration_s": 0.9,
       "precondition_observed": {
         "kernel": "7.3.6-ogc4.1.fc45.x86_64",
         "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data",
@@ -3524,8 +3532,8 @@
         "mok_enrolled": "C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;O=Universal Blue, OU=kernel signing, CN=ublue kernel/emailAddress=security@universal-blue.org;",
         "dmesg_security": "Kernel is locked down from command line; see man kernel_lockdown.7;DMAR: IOMMU enabled;Unknown kernel command line parameters \"rhgb boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0\", will be passed to user space.;DMAR-IR: Enabled IRQ remapping in x2apic mode;iommu: Default domain type: Translated (set via kernel command line);iommu: DMA domain TLB invalidation policy: strict mode (set via kernel command line);Lockdown: swapper/0: hibernation is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;",
         "virt": "kvm",
-        "boot_to_ssh_s": 31.9,
-        "transition": "in-guest reboot: tgos mode protected --reboot  (scheduled via systemd-run; ssh back with a new boot_id after 31s; system state running)",
+        "boot_to_ssh_s": 34.8,
+        "transition": "in-guest reboot: tgos mode protected --reboot  (scheduled via systemd-run; ssh back with a new boot_id after 34s; system state running)",
         "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data"
       }
     },
@@ -3550,7 +3558,7 @@
             "step": "forge-runtime: create session",
             "http_status": 200,
             "verifier_response": {
-              "session_id": "e35f2fa3cd96dc021203265561d8016a",
+              "session_id": "6205316501e0df59a63da75066bb533f",
               "expires_in": 120,
               "challenge": null,
               "ek_certificate": {
@@ -3595,8 +3603,8 @@
         "evidence/M6/tgos-dev-0.1.9/N-09g/forge-runtime.json"
       ],
       "notes": [],
-      "started": "2026-12-22T17:40:39",
-      "duration_s": 1.1,
+      "started": "2026-12-22T19:27:20",
+      "duration_s": 1.2,
       "precondition_observed": {
         "kernel": "7.3.6-ogc4.1.fc45.x86_64",
         "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb tgos.mode=general",
@@ -3612,8 +3620,8 @@
         "mok_enrolled": "C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;O=Universal Blue, OU=kernel signing, CN=ublue kernel/emailAddress=security@universal-blue.org;",
         "dmesg_security": "Unknown kernel command line parameters \"rhgb boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0\", will be passed to user space.;DMAR-IR: Enabled IRQ remapping in x2apic mode;iommu: Default domain type: Translated;iommu: DMA domain TLB invalidation policy: lazy mode;",
         "virt": "kvm",
-        "boot_to_ssh_s": 70.2,
-        "transition": "in-guest reboot: tgos mode general --reboot  (scheduled via systemd-run; ssh back with a new boot_id after 69s; system state running)",
+        "boot_to_ssh_s": 31.9,
+        "transition": "in-guest reboot: tgos mode general --reboot  (scheduled via systemd-run; ssh back with a new boot_id after 31s; system state running)",
         "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb tgos.mode=general"
       }
     },
@@ -3663,12 +3671,13 @@
         "evidence/M6/tgos-dev-0.1.9/phases/protected/serial-console.txt",
         "evidence/M6/tgos-dev-0.1.9/phases/protected/eventlog.bin",
         "evidence/M6/tgos-dev-0.1.9/phases/protected/measured-boot.json",
+        "evidence/M6/tgos-dev-0.1.9/phases/protected/verity-walk.txt",
         "evidence/M6/tgos-dev-0.1.9/N-09h/forged-keep-signature.json",
         "evidence/M6/tgos-dev-0.1.9/N-09h/forged-resigned-attacker-key.json",
         "evidence/M6/tgos-dev-0.1.9/N-09h/verification.json"
       ],
       "notes": [],
-      "started": "2026-12-22T17:33:28",
+      "started": "2026-12-22T19:24:14",
       "duration_s": 0.4,
       "precondition_observed": {
         "kernel": "7.3.6-ogc4.1.fc45.x86_64",
@@ -3685,8 +3694,8 @@
         "mok_enrolled": "C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;O=Universal Blue, OU=kernel signing, CN=ublue kernel/emailAddress=security@universal-blue.org;",
         "dmesg_security": "Kernel is locked down from command line; see man kernel_lockdown.7;DMAR: IOMMU enabled;Unknown kernel command line parameters \"rhgb boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0\", will be passed to user space.;DMAR-IR: Enabled IRQ remapping in x2apic mode;iommu: Default domain type: Translated (set via kernel command line);iommu: DMA domain TLB invalidation policy: strict mode (set via kernel command line);Lockdown: swapper/0: hibernation is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;",
         "virt": "kvm",
-        "boot_to_ssh_s": 31.9,
-        "transition": "in-guest reboot: tgos mode protected --reboot  (scheduled via systemd-run; ssh back with a new boot_id after 31s; system state running)",
+        "boot_to_ssh_s": 34.8,
+        "transition": "in-guest reboot: tgos mode protected --reboot  (scheduled via systemd-run; ssh back with a new boot_id after 34s; system state running)",
         "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data"
       }
     },
@@ -3714,7 +3723,7 @@
             "step": "forge-vendor: create session",
             "http_status": 200,
             "verifier_response": {
-              "session_id": "a5e8167f7bc9b32fbcf1d8b7387ce114",
+              "session_id": "a0dc65e221c96f08b196a822921ff4cd",
               "expires_in": 120,
               "challenge": null,
               "ek_certificate": {
@@ -3784,7 +3793,7 @@
         "evidence/M6/tgos-dev-0.1.9/N-09i/forge-vendor.json"
       ],
       "notes": [],
-      "started": "2026-12-22T17:43:20",
+      "started": "2026-12-22T19:30:16",
       "duration_s": 1.0,
       "precondition_observed": {
         "kernel": "7.3.6-ogc4.1.fc45.x86_64",
@@ -3801,8 +3810,8 @@
         "mok_enrolled": "C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;O=Universal Blue, OU=kernel signing, CN=ublue kernel/emailAddress=security@universal-blue.org;",
         "dmesg_security": "Kernel is locked down from command line; see man kernel_lockdown.7;Unknown kernel command line parameters \"rhgb boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0\", will be passed to user space.;DMAR-IR: Enabled IRQ remapping in x2apic mode;iommu: Default domain type: Translated (set via kernel command line);iommu: DMA domain TLB invalidation policy: strict mode (set via kernel command line);Lockdown: swapper/0: hibernation is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;",
         "virt": "kvm",
-        "boot_to_ssh_s": 32.8,
-        "transition": "in-guest reboot: systemctl reboot  (scheduled via systemd-run; ssh back with a new boot_id after 31s; system state running)",
+        "boot_to_ssh_s": 32.9,
+        "transition": "in-guest reboot: systemctl reboot  (scheduled via systemd-run; ssh back with a new boot_id after 32s; system state running)",
         "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data"
       }
     },
@@ -3830,7 +3839,7 @@
             "step": "forge-handheld: create session",
             "http_status": 200,
             "verifier_response": {
-              "session_id": "b72ad7b1c80e0880bb663c4367e62c0f",
+              "session_id": "6550b16f58aa1bc92c15a34f619b84fa",
               "expires_in": 120,
               "challenge": null,
               "ek_certificate": {
@@ -3890,8 +3899,8 @@
         "evidence/M6/tgos-dev-0.1.9/N-09j/forge-handheld.json"
       ],
       "notes": [],
-      "started": "2026-12-22T17:42:05",
-      "duration_s": 1.0,
+      "started": "2026-12-22T19:28:55",
+      "duration_s": 1.1,
       "precondition_observed": {
         "kernel": "7.3.6-ogc4.1.fc45.x86_64",
         "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data iommu.passthrough=1",
@@ -3907,8 +3916,8 @@
         "mok_enrolled": "C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;O=Universal Blue, OU=kernel signing, CN=ublue kernel/emailAddress=security@universal-blue.org;",
         "dmesg_security": "Kernel is locked down from command line; see man kernel_lockdown.7;DMAR: IOMMU enabled;Unknown kernel command line parameters \"rhgb boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0\", will be passed to user space.;DMAR-IR: Enabled IRQ remapping in x2apic mode;iommu: Default domain type: Passthrough (set via kernel command line);Lockdown: swapper/0: hibernation is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;",
         "virt": "kvm",
-        "boot_to_ssh_s": 27.5,
-        "transition": "in-guest reboot: systemctl reboot  (scheduled via systemd-run; ssh back with a new boot_id after 26s; system state running)",
+        "boot_to_ssh_s": 34.0,
+        "transition": "in-guest reboot: systemctl reboot  (scheduled via systemd-run; ssh back with a new boot_id after 32s; system state running)",
         "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data iommu.passthrough=1"
       }
     },
@@ -3935,7 +3944,7 @@
               "step": "mok-substitute: create session",
               "http_status": 200,
               "verifier_response": {
-                "session_id": "1612e6ed603148f03ee0852282d764e6",
+                "session_id": "b8eda24f75e03fc8cc4e9f899b267fd3",
                 "expires_in": 120,
                 "challenge": null,
                 "ek_certificate": {
@@ -3973,7 +3982,7 @@
               "step": "mok-omit: create session",
               "http_status": 200,
               "verifier_response": {
-                "session_id": "173756c6b0a5432f5148c0309c02987a",
+                "session_id": "80bcf9f1b19465f134488dac6075d77d",
                 "expires_in": 120,
                 "challenge": null,
                 "ek_certificate": {
@@ -4015,8 +4024,8 @@
         "evidence/M6/tgos-dev-0.1.9/phases/rogue-mok/serial-console.txt"
       ],
       "notes": [],
-      "started": "2026-12-22T17:45:21",
-      "duration_s": 2.1,
+      "started": "2026-12-22T19:32:24",
+      "duration_s": 2.0,
       "precondition_observed": {
         "kernel": "7.3.6-ogc4.1.fc45.x86_64",
         "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data",
@@ -4032,7 +4041,7 @@
         "mok_enrolled": "C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;O=Universal Blue, OU=kernel signing, CN=ublue kernel/emailAddress=security@universal-blue.org;CN=TGOS suite rogue MOK (self-made test CA, NOT well-known), O=TGOS lab negative tests;",
         "dmesg_security": "Kernel is locked down from command line; see man kernel_lockdown.7;DMAR: IOMMU enabled;Unknown kernel command line parameters \"rhgb boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0\", will be passed to user space.;DMAR-IR: Enabled IRQ remapping in x2apic mode;iommu: Default domain type: Translated (set via kernel command line);iommu: DMA domain TLB invalidation policy: strict mode (set via kernel command line);Lockdown: swapper/0: hibernation is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;",
         "virt": "kvm",
-        "boot_to_ssh_s": 28.0,
+        "boot_to_ssh_s": 28.2,
         "transition": "power cycle (VM configuration {'sb': 'on', 'tpm': 'on', 'iommu': 'off', 'vars': ''} -> {'sb': 'on', 'tpm': 'on', 'iommu': 'on', 'vars': 'rogue-mok'})",
         "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data"
       }
@@ -4068,14 +4077,15 @@
         "evidence/M6/tgos-dev-0.1.9/phases/protected/serial-console.txt",
         "evidence/M6/tgos-dev-0.1.9/phases/protected/eventlog.bin",
         "evidence/M6/tgos-dev-0.1.9/phases/protected/measured-boot.json",
+        "evidence/M6/tgos-dev-0.1.9/phases/protected/verity-walk.txt",
         "evidence/M6/tgos-dev-0.1.9/N-11/downgrade.txt",
         "evidence/M6/tgos-dev-0.1.9/N-11/restore.txt"
       ],
       "notes": [
         "Observed: the identity write was refused (1); type stayed 'DMA'."
       ],
-      "started": "2026-12-22T17:37:03",
-      "duration_s": 6.4,
+      "started": "2026-12-22T19:26:38",
+      "duration_s": 0.5,
       "precondition_observed": {
         "kernel": "7.3.6-ogc4.1.fc45.x86_64",
         "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data",
@@ -4091,8 +4101,8 @@
         "mok_enrolled": "C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;O=Universal Blue, OU=kernel signing, CN=ublue kernel/emailAddress=security@universal-blue.org;",
         "dmesg_security": "Kernel is locked down from command line; see man kernel_lockdown.7;DMAR: IOMMU enabled;Unknown kernel command line parameters \"rhgb boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0\", will be passed to user space.;DMAR-IR: Enabled IRQ remapping in x2apic mode;iommu: Default domain type: Translated (set via kernel command line);iommu: DMA domain TLB invalidation policy: strict mode (set via kernel command line);Lockdown: swapper/0: hibernation is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;",
         "virt": "kvm",
-        "boot_to_ssh_s": 31.9,
-        "transition": "in-guest reboot: tgos mode protected --reboot  (scheduled via systemd-run; ssh back with a new boot_id after 31s; system state running)",
+        "boot_to_ssh_s": 34.8,
+        "transition": "in-guest reboot: tgos mode protected --reboot  (scheduled via systemd-run; ssh back with a new boot_id after 34s; system state running)",
         "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data"
       }
     },
@@ -4110,30 +4120,91 @@
       },
       "action": "Start a second development verifier with --require-physical (lab CA trusted as 'virtual' only) on port 8081; tgos attest against it from the protected boot",
       "expected": "not_met: TPM-1 fails ('Policy requires a physical TPM'); a vTPM can never satisfy a physical-TPM policy",
-      "outcome": "FAIL",
+      "outcome": "PASS",
       "observed": {
         "verifier": {
           "require_physical_tpm": true
         },
         "remote": {
-          "verdict": null
+          "verdict": "not_met",
+          "failing_eac_v2": [
+            "TPM-1"
+          ],
+          "failing_all": [
+            "TPM-1",
+            "K-11",
+            "K-12"
+          ],
+          "warnings": [
+            "SB-5",
+            "VIRT-1"
+          ],
+          "statuses": {
+            "TPM-1": "fail",
+            "MB-1": "pass",
+            "MB-2": "pass",
+            "SB-1": "pass",
+            "SB-2": "pass",
+            "SB-3": "pass",
+            "SB-4": "pass",
+            "SB-5": "warn",
+            "K-1": "pass",
+            "K-2": "pass",
+            "K-3": "pass",
+            "K-4": "pass",
+            "K-5": "pass",
+            "IO-1": "pass",
+            "IO-2": "pass",
+            "K-6": "pass",
+            "K-10": "pass",
+            "K-11": "fail",
+            "K-12": "fail",
+            "K-13": "unknown",
+            "K-7": "unknown",
+            "K-8": "pass",
+            "K-9": "unknown",
+            "CPU-1": "unknown",
+            "PM-1": "pass",
+            "PM-2": "pass",
+            "VIRT-1": "warn",
+            "MB-3": "unknown"
+          },
+          "details": {
+            "TPM-1": "EK certificate chains to a VIRTUAL (not physical) trust anchor; AK proven resident via credential activation; quote verified. TPM: IBM (swtpm) swtpm Policy requires a physical TPM.",
+            "SB-5": "The boot path's GRUB, Fedora 45 grub2-efi-x64 2.12-83.fc45, lacks published security fixes (FEDORA-2026-42f7acc23b: 16 CVE(s) made public on 2026-12-08, fixed in 2.12-84.fc45). A GRUB flaw that runs code under Secure Boot lets whoever can write the files GRUB reads (root on this PC, or anyone with the disk) run code after GRUB measured itself; that code could extend PCR 8 and PCR 9 as a published boot would and start another kernel, which MB-2 and K-10 cannot tell. Shown, not counted (D-183).",
+            "K-11": "the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root; the deployment is mounted as composefs without fs-verity, so its files are not checked when they are read. Shown, not counted (D-121).",
+            "K-12": "Of the 108 IMA entries after boot_aggregate that the TPM binds, 102 are module files and 0 modules loaded from memory that TGOS published for 7.3.6-ogc4.1.fc45.x86_64; 2 measured entries are none of the modules TGOS published for 7.3.6-ogc4.1.fc45.x86_64 under the kernel's own IMA rules (entry 107 'tgos_suite_unsigned.ko' 752441137878159d..., entry 108 'tgos_suite_rogue.ko' 0a5340ceef4e75db...). Shown, not counted (D-133).",
+            "K-13": "the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root. Shown, not counted (D-180).",
+            "K-7": "ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): SELinux mode: enforcing.",
+            "K-9": "ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): Running values (attester-reported, not TPM-bound): ptrace_scope=1, unprivileged_bpf_disabled=1, perf_event_paranoid=2, kptr_restrict=1, dmesg_restrict=1, dev.tty.ldisc_autoload=0. Measured boot parameters: sysctl.kernel.kexec_load_disabled=1, sysctl.kernel.yama.ptrace_scope=1, sysctl.kernel.kptr_restrict=1, sysctl.kernel.dmesg_restrict=1, sysctl.kernel.unprivileged_bpf_disabled=1, sysctl.kernel.perf_event_paranoid=2 (boot-time values; root can change them later). ptrace_scope 1 is sufficient: a non-root process can attach only to its own descendants or to a process that allowed it with PR_SET_PTRACER. Scope 2 (CAP_SYS_PTRACE for every attach) is not required because it also ignores PR_SET_PTRACER, which Wine's wineserver needs (D-006); protecting the game's memory beyond that is the anti-cheat's BPF LSM policy (EAC-8).",
+            "CPU-1": "ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): SMEP, SMAP, UMIP active; CET: user_shstk, ibt",
+            "VIRT-1": "VIRTUAL TPM: the EK certificate chains to a virtual trust anchor, so the platform is virtual or emulated whatever the attester reports (attester-reported virtualization: 'kvm'). Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs.",
+            "MB-3": "Attester-reported /proc/cmdline equals the measured kernel_cmdline (not verifiable; this check can only reveal a mismatch)."
+          },
+          "hardware_trust": "virtual",
+          "quote_ok": true,
+          "quote_problems": [],
+          "boot_mode": "protected",
+          "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=<uuid> rootflags=subvol=/root rw boot=UUID=<uuid> lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data",
+          "session_id": "dc4d29352c318dfd5c927b4d7074e73b"
         }
       },
-      "caught_by": [],
+      "caught_by": [
+        "TPM-1 (fail)",
+        "K-11 (fail)",
+        "K-12 (fail)"
+      ],
       "evidence": [
         "evidence/M6/tgos-dev-0.1.9/phases/protected/precondition.txt",
         "evidence/M6/tgos-dev-0.1.9/phases/protected/serial-console.txt",
         "evidence/M6/tgos-dev-0.1.9/phases/protected/eventlog.bin",
         "evidence/M6/tgos-dev-0.1.9/phases/protected/measured-boot.json",
+        "evidence/M6/tgos-dev-0.1.9/phases/protected/verity-walk.txt",
         "evidence/M6/tgos-dev-0.1.9/N-12/remote-attestation-require-physical.json"
       ],
-      "notes": [
-        "verdict None, expected one of ['not_met']",
-        "TPM-1 is None, expected fail",
-        "TPM-1 detail does not state the physical-TPM policy"
-      ],
-      "started": "2026-12-22T17:36:23",
-      "duration_s": 28.7,
+      "notes": [],
+      "started": "2026-12-22T19:26:35",
+      "duration_s": 1.7,
       "precondition_observed": {
         "kernel": "7.3.6-ogc4.1.fc45.x86_64",
         "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data",
@@ -4149,8 +4220,8 @@
         "mok_enrolled": "C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;O=Universal Blue, OU=kernel signing, CN=ublue kernel/emailAddress=security@universal-blue.org;",
         "dmesg_security": "Kernel is locked down from command line; see man kernel_lockdown.7;DMAR: IOMMU enabled;Unknown kernel command line parameters \"rhgb boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0\", will be passed to user space.;DMAR-IR: Enabled IRQ remapping in x2apic mode;iommu: Default domain type: Translated (set via kernel command line);iommu: DMA domain TLB invalidation policy: strict mode (set via kernel command line);Lockdown: swapper/0: hibernation is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;",
         "virt": "kvm",
-        "boot_to_ssh_s": 31.9,
-        "transition": "in-guest reboot: tgos mode protected --reboot  (scheduled via systemd-run; ssh back with a new boot_id after 31s; system state running)",
+        "boot_to_ssh_s": 34.8,
+        "transition": "in-guest reboot: tgos mode protected --reboot  (scheduled via systemd-run; ssh back with a new boot_id after 34s; system state running)",
         "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data"
       }
     },

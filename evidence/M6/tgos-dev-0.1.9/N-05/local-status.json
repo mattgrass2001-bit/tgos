@@ -418,12 +418,12 @@
         "mode": "DEVELOPMENT"
       },
       "disclaimer": "Result of the TGOS DEVELOPMENT verifier. It checks published platform requirements independently; it is NOT an attestation accepted by Epic Games / Easy Anti-Cheat, BattlEye, Activision RICOCHET or any other anti-cheat vendor, whose services make their own decisions.",
-      "issued_at": 1797960818,
-      "expires_at": 1797961418,
-      "session_id": "7c560112adbaf1a86b3d4337d00e8236",
+      "issued_at": 1797967597,
+      "expires_at": 1797968197,
+      "session_id": "dc4d29352c318dfd5c927b4d7074e73b",
       "subject": {
-        "ek_pseudonym": "8353521cbe9d996bbc5d031043e65dfd",
-        "ak_name": "000b3ba5c8ae80d87b3d87b1d9d78dd25e6cf32ccf028da290fb46deef0e767775fb",
+        "ek_pseudonym": "8885bf9cf739cb0b10a49236ab459d69",
+        "ak_name": "000b50ded902840ba35a5f3e161c5827afedf5b1132fb36a6d84161025fae6e111f0",
         "ek_pseudonym_bound": true,
         "note": "ek_pseudonym is per-verifier (HMAC of the EK's public key), not the globally unique EK; it identifies one TPM only when ek_pseudonym_bound is true (the quote's qualifiedSigner names the AK under this EK, D-123)"
       },
@@ -471,17 +471,17 @@
           "state": "ok",
           "detail": "IMA boot_aggregate (PCR 0-9 when the kernel started, bound to the TPM through PCR 10) equals the event log's replayed PCR 0-9: no PCR 0-9 extension after the kernel started.",
           "algorithm": "sha256",
-          "ima_entries_bound": 107
+          "ima_entries_bound": 109
         }
       },
       "quote": {
         "ok": true,
         "problems": [],
-        "counters_tag": "e2eee0e8e743d279c609a961dee83026",
+        "counters_tag": "fcdc5c41ecd69a4cba8870e4322b3f73",
         "tpm_firmware": "0x2024012500120000",
         "qualified_signer": {
-          "value": "000bc437ba7c7284e0a333aaf8574ae503b65a068a5f9337b00c1251a3c72fbecb66",
-          "expected": "000bc437ba7c7284e0a333aaf8574ae503b65a068a5f9337b00c1251a3c72fbecb66",
+          "value": "000bbf9c10e1a8f3d72d5c50beb930dcb80eaa66d05554c1ec39d549138534ba010d",
+          "expected": "000bbf9c10e1a8f3d72d5c50beb930dcb80eaa66d05554c1ec39d549138534ba010d",
           "matches": true,
           "enforced": true,
           "rule": "QN(AK) = H(QN(EK) || Name(AK)), QN(EK) = H(TPM_RH_ENDORSEMENT || Name(EK)) (TPM 2.0 Part 1, Qualified Name)"
@@ -491,9 +491,9 @@
         {
           "id": "TPM-1",
           "title": "TPM 2.0 present and genuine",
-          "status": "warn",
+          "status": "fail",
           "basis": "tpm",
-          "detail": "EK certificate chains to a VIRTUAL (not physical) trust anchor; AK proven resident via credential activation; quote verified. TPM: IBM (swtpm) swtpm",
+          "detail": "EK certificate chains to a VIRTUAL (not physical) trust anchor; AK proven resident via credential activation; quote verified. TPM: IBM (swtpm) swtpm Policy requires a physical TPM.",
           "remediation": "VIRTUAL TPM: validates the software path only. Repeat on physical hardware.",
           "requirement": "EAC-2",
           "evidence": {}
@@ -503,7 +503,7 @@
           "title": "Measured boot log bound to TPM",
           "status": "pass",
           "basis": "measured",
-          "detail": "Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest. PCR 10 equals the replay of the first 107 of 107 IMA measurements.",
+          "detail": "Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest. PCR 10 equals the replay of the first 109 of 109 IMA measurements.",
           "remediation": "",
           "requirement": "EAC-4",
           "evidence": {}
@@ -804,10 +804,10 @@
         {
           "id": "K-12",
           "title": "Kernel modules are a release's own (shown, not counted)",
-          "status": "pass",
+          "status": "fail",
           "basis": "measured",
-          "detail": "Of the 106 IMA entries after boot_aggregate that the TPM binds, 102 are module files and 0 modules loaded from memory that TGOS published for 7.3.6-ogc4.1.fc45.x86_64, and no entry is of another module. The start measured critical data (entry 1 is the kernel's version), so modules loaded from memory left entries too, under the kernel's own IMA rules. An entry means a module was read for loading; a module loaded before IMA started is not recorded, and nor is one loaded after a signed IMA policy replaced those rules without recording itself (D-133). Shown, not counted (D-133).",
-          "remediation": "",
+          "detail": "Of the 108 IMA entries after boot_aggregate that the TPM binds, 102 are module files and 0 modules loaded from memory that TGOS published for 7.3.6-ogc4.1.fc45.x86_64; 2 measured entries are none of the modules TGOS published for 7.3.6-ogc4.1.fc45.x86_64 under the kernel's own IMA rules (entry 107 'tgos_suite_unsigned.ko' 752441137878159d..., entry 108 'tgos_suite_rogue.ko' 0a5340ceef4e75db...). Shown, not counted (D-133).",
+          "remediation": "Nothing to do for the verdict: K-12 is not counted. An unlisted entry is a module that is not the release's (for example one built on this PC) or a module of a release whose list this verifier lacks.",
           "requirement": "TGOS-IMA-1",
           "evidence": {
             "applies": true,
@@ -817,12 +817,25 @@
             "skipped": [],
             "problems": [],
             "list": "7.3.6-ogc4.1.fc45.x86_64 (tgos, tgos-nvidia; 0.1.8, 0.1.9; 5140 module files)",
-            "judged": 106,
+            "judged": 108,
             "files_known": 102,
             "buffers_known": 0,
-            "unknown": [],
-            "unknown_count": 0,
-            "unknown_firm": 0,
+            "unknown": [
+              {
+                "index": 107,
+                "kind": "file",
+                "name": "tgos_suite_unsigned.ko",
+                "sha256": "752441137878159d55286a0830ed6948ab1c0edb39403398a1c309de7ab6afc7"
+              },
+              {
+                "index": 108,
+                "kind": "file",
+                "name": "tgos_suite_rogue.ko",
+                "sha256": "0a5340ceef4e75db523d834c62964ebeb7b5c91244b4d07ce7f2d469f561c01f"
+              }
+            ],
+            "unknown_count": 2,
+            "unknown_firm": 2,
             "critical_data": true,
             "kernel_version_seen": [
               "7.3.6-ogc4.1.fc45.x86_64"
@@ -953,8 +966,10 @@
       ],
       "verdicts": {
         "eac_linux_v2_platform_requirements": {
-          "state": "met_on_virtual_tpm",
-          "failing": [],
+          "state": "not_met",
+          "failing": [
+            "TPM-1"
+          ],
           "not_evaluated": [],
           "unverified": [],
           "counted_checks": [
@@ -980,9 +995,13 @@
         "tgos_baseline_v1": {
           "name": "tgos-baseline",
           "version": 1,
-          "state": "met_on_virtual_tpm",
-          "missing": [],
-          "reasons": [],
+          "state": "not_met",
+          "missing": [
+            "TPM-1"
+          ],
+          "reasons": [
+            "TPM-1 is 'fail', and the baseline needs pass or warn"
+          ],
           "criteria": [
             "TPM-1",
             "MB-1",
@@ -1014,24 +1033,24 @@
         }
       }
     },
-    "signature": "VB2vL5M+kMMYjKj2N/FShTaCT3Rb+n3RElZb64RgCnzH7ZD8gDFmXBFIAdsOXI4i8EmKZjNgJC6wf3VPzMqpDw==",
-    "verifier_public_key": "TzG0BkFzWYf8Q5QdDpTWJyoADjLHSNeb05kH7/L7hYI=",
+    "signature": "Jp9ZLTYzqy8omGoNubfFBA79DORrMclxrBREOER5V6N3LaVcX20VIhLheJfKMfhYBEsVNMxBtVpgGuhpbtRvDA==",
+    "verifier_public_key": "uvDhJLXhr/H7N9xcqo8SGi4iwR43ia3M+Jg4l2QMFaI=",
     "signature_alg": "Ed25519(canonical-json)",
     "agent_check": "authenticated",
     "authenticated": true,
-    "boot_id": "ce350f3a-a2c0-46bf-8c8a-cfc7a23760a1",
-    "verifier_url": "http://10.0.2.2:8080",
-    "received_at": 1797960818
+    "boot_id": "9742307b-37ff-4fdb-9927-de96aec3a47b",
+    "verifier_url": "http://10.0.2.2:8081",
+    "received_at": 1797967597
   },
   "last_attestation_check": {
     "authenticated": null,
     "signature": "UNAUTHENTICATED (no VERIFIER_PUBLIC_KEY pinned): not authoritative",
     "same_boot": false,
-    "boot": "FROM AN EARLIER BOOT (boot_id ce350f3a-a2c0-46bf-8c8a-cfc7a23760a1, this boot 20b65fc6-80a7-47b4-ad8d-69f658734f9a)",
-    "boot_id": "ce350f3a-a2c0-46bf-8c8a-cfc7a23760a1",
-    "current_boot_id": "20b65fc6-80a7-47b4-ad8d-69f658734f9a",
+    "boot": "FROM AN EARLIER BOOT (boot_id 9742307b-37ff-4fdb-9927-de96aec3a47b, this boot 4005d377-8ea3-44d3-a7ba-d60571a83c21)",
+    "boot_id": "9742307b-37ff-4fdb-9927-de96aec3a47b",
+    "current_boot_id": "4005d377-8ea3-44d3-a7ba-d60571a83c21",
     "lifetime": "valid",
-    "lifetime_text": "valid until 2026-12-22 17:43:38 UTC (185 s left by this machine's clock)",
+    "lifetime_text": "valid until 2026-12-22 19:36:37 UTC (563 s left by this machine's clock)",
     "tpm_answers": true,
     "current": false
   },

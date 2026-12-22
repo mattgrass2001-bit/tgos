@@ -5,7 +5,7 @@
       "step": "forge-runtime: create session",
       "http_status": 200,
       "response": {
-        "session_id": "e35f2fa3cd96dc021203265561d8016a",
+        "session_id": "6205316501e0df59a63da75066bb533f",
         "expires_in": 120,
         "challenge": null,
         "ek_certificate": {
@@ -32,9 +32,9 @@
             "mode": "DEVELOPMENT"
           },
           "disclaimer": "Result of the TGOS DEVELOPMENT verifier. It checks published platform requirements independently; it is NOT an attestation accepted by Epic Games / Easy Anti-Cheat, BattlEye, Activision RICOCHET or any other anti-cheat vendor, whose services make their own decisions.",
-          "issued_at": 1797961240,
-          "expires_at": 1797961840,
-          "session_id": "e35f2fa3cd96dc021203265561d8016a",
+          "issued_at": 1797967641,
+          "expires_at": 1797968241,
+          "session_id": "6205316501e0df59a63da75066bb533f",
           "subject": {
             "ek_pseudonym": "8353521cbe9d996bbc5d031043e65dfd",
             "ak_name": "000b5283d030a2055cfa5684a44e4f8834dbe7ec88c55df66ff7bfc587d66ec05370",
@@ -588,7 +588,7 @@
             }
           }
         },
-        "signature": "Rmoq9o8macJoRRfz596kjxzeVGQcRK8F0Cq4nbw7ck4xTxIe6AsoVqk9iIB0X0M9l/LDcRTyx79IiWlHE4+SDA==",
+        "signature": "q3ovSzXlQT55XXCJTHLdF14jimfhdSUTRSNVECouQmad3ugc+4lr6QUiAEVh/P6FgFLb78au7Pr079066gIrBQ==",
         "verifier_public_key": "TzG0BkFzWYf8Q5QdDpTWJyoADjLHSNeb05kH7/L7hYI=",
         "signature_alg": "Ed25519(canonical-json)"
       },
@@ -643,8 +643,8 @@
         "K-4",
         "MB-3"
       ],
-      "nonce": "d45ae51aadae7cf4e30e302b3975e1e84f1f8e075972a36bb566d090b4c46e98",
-      "session_id": "e35f2fa3cd96dc021203265561d8016a",
+      "nonce": "d278a15eeefd1b49d6588a07e291f20a3dd67eccbe0cda2dde85f9aa545e328f",
+      "session_id": "6205316501e0df59a63da75066bb533f",
       "tamper": {
         "forged_runtime": true,
         "claimed_proc_cmdline": "root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data"
