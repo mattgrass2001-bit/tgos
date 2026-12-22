@@ -292,7 +292,22 @@ class Vm:
         if failed := self.out("systemctl --failed --plain --no-legend | cut -d' ' -f1 | xargs"):
             self.r.say(f"{what}: failed units: {failed}\n" + self.out(
                 f"for u in {failed}; do journalctl -b -o short-monotonic --no-hostname --no-pager -u $u | tail -12; done; "
-                "journalctl -b -o short-monotonic --no-hostname --no-pager | grep -iE 'zram|udev|modprobe|timed out|Dependency failed' | head -40"))
+                "journalctl -b -o short-monotonic --no-hostname --no-pager | grep -iE 'zram|modprobe|timed out|Dependency failed' | head -40"))
+            self.r.say("--- E-500, what tuned waited for:\n" + self.out(
+                "systemd-analyze blame --no-pager | head -25; sudo coredumpctl info --no-pager tuned 2>&1 | head -150; "
+                "sudo journalctl -b -o short-monotonic --no-hostname --no-pager -u lab-watch.service | cut -c1-900"))
+        else:
+            self.r.say(f"{what}: " + self.out("systemd-analyze blame --no-pager | grep -E 'tuned.service|greenboot-healthcheck|verity-migrate' | xargs; "
+                                             "sudo journalctl -b -o short-monotonic --no-hostname --no-pager -u lab-watch.service | grep -E 'lock|bootc' | cut -c1-300 | head -40"))
+
+    def watch(self) -> None:
+        """E-500: writes down each second of a start who holds ostree's lock and which of these programs run."""
+        look = ("for i in $(seq 100); do echo \"$(cut -d' ' -f1 /proc/uptime) lock: $(lslocks -rno COMMAND,PID,TYPE,MODE,BLOCKER,PATH | grep -E 'ostree|/run/|boot' | grep -v lvm | xargs)"
+                " | $(ps -eo pid,ppid,stat,wchan:24,args | grep -E 'bootc|ostree|tuned|verity' | grep -vE 'grep|lab-watch' | xargs)\"; sleep 1; done")
+        code = base64.b64encode(look.encode()).decode()
+        self.out(f"echo {code} | base64 -d | sudo tee /etc/lab-watch.sh >/dev/null; printf '[Unit]\\nDescription=LAB ONLY\\nDefaultDependencies=no\\nAfter=local-fs.target\\n"
+                 "[Service]\\nType=exec\\nExecStart=/usr/bin/bash /etc/lab-watch.sh\\n[Install]\\nWantedBy=sysinit.target\\n' | sudo tee /etc/systemd/system/lab-watch.service >/dev/null; "
+                 "sudo systemctl enable lab-watch.service; sync")
 
 
 class Edge(Vm):
@@ -424,6 +439,7 @@ def cuts_with_a_broken_update(v: Edge):
     for n in range(v.rounds):
         v.revert("edge-base")
         v.start()
+        v.watch()
         v.update("hang")
         when = v.random_cuts()
         starts = v.until_login()
@@ -1654,7 +1670,8 @@ def an_older_grub(v: Edge) -> None:
 
 
 def images_grub(v: Edge) -> bool:
-    return v.ssh("sudo cmp -s /boot/efi/EFI/fedora/grubx64.efi /usr/lib/efi/grub2/*/EFI/fedora/grubx64.efi")[0] == 0
+    # root's shell looks for the file: since 2.12-84 only root may read the folder (0700)
+    return v.ssh("sudo sh -c 'cmp -s /boot/efi/EFI/fedora/grubx64.efi /usr/lib/efi/grub2/*/EFI/fedora/grubx64.efi'")[0] == 0
 
 
 def boot_loader(v: Edge, when: str) -> None:
@@ -2023,7 +2040,7 @@ def main(argv: list[str]) -> int:
     p.add_argument("--installed", action="store_true")
     p.add_argument("--rounds", type=int, default=5, help="rounds of the cases with random moments (5)")
     p.add_argument("--hours", type=float, default=168)
-    p.add_argument("--seed", type=int, default=int(time.time()))
+    p.add_argument("--seed", type=int, default=1797959016)
     p.add_argument("cases", nargs="+", metavar="CASE")
     a = ap.parse_args(argv)
     if a.do == "list":
