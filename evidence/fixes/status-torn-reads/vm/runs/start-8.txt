@@ -1,0 +1,14 @@
+boot fe6aec2aa1ad4e2db860b015924d4f12 uptime 10.85 tgos.mode=protected
+## tgos-measure-deployment
+[    3.109187] tgos systemd[1]: Starting tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11...
+[    3.184483] tgos tgos-measure-deployment[612]: tgos-measure-deployment: measuring 'tgos-deployment:composefs-verity:cfs-sha256:09569b61898529c2080a1ab46930ccd7574f06f6b5207305c51f1da27284a24c' into PCR 11
+[    3.198865] tgos systemd-pcrextend[612]: Extended PCR index 11 with 'tgos-deployment:composefs-verity:cfs-sha256:09569b61898529c2080a1ab46930ccd7574f06f6b5207305c51f1da27284a24c' (banks sha1, sha256).
+[    3.199552] tgos systemd[1]: Finished tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11.
+[    3.241285] tgos systemd[1]: tgos-measure-deployment.service: Deactivated successfully.
+[    3.241309] tgos systemd[1]: Stopped tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11.
+## tgos-rawio-lock
+[    2.048934] tgos tgos-rawio-lock[255]: tgos-rawio-lock: CAP_SYS_RAWIO left PID 1's bounding set (CapBnd 000001ffffffffff -> 000001fffffdffff)
+[    2.062291] tgos systemd[1]: Finished tgos-rawio-lock.service - TGOS: no CAP_SYS_RAWIO from the initrd on (IOMMU domain type lock, Protected Gaming Mode; D-129).
+[    3.282182] tgos systemd[1]: tgos-rawio-lock.service: Deactivated successfully.
+[    3.282212] tgos systemd[1]: Stopped tgos-rawio-lock.service - TGOS: no CAP_SYS_RAWIO from the initrd on (IOMMU domain type lock, Protected Gaming Mode; D-129).
+## PID 1: CapBnd:	000001fffffdffff

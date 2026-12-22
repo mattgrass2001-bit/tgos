@@ -1,0 +1,22 @@
+== /w/xs-old/hw/xwayland/xwayland-cvt.c
+56028 modes, 24690 cannot fit, 7600 others wrong, 3839 are 0 Hz for RandR 1.1
+refresh rate not known, 3840x2160: clock 712750000 total 5312x2237 -> 59.981 Hz
+refresh rate not known, 10240x4320: clock 3858000000 total 14384x4471 -> 59.990 Hz
+refresh rate not known, 10240x5760: clock 871282704 total 14448x5960 -> 10.118 Hz
+refresh rate not known, 15360x8640: clock 3079315408 total 21760x8938 -> 15.833 Hz
+./cvt.sh: line 4: 39460 Illegal instruction        $t/h1 > /dev/null 2>&1
+undefined conversions: yes, the checking build stops
+== /w/first-cvt.c
+56028 modes, 24690 cannot fit, 0 others wrong, 24745 are 0 Hz for RandR 1.1
+refresh rate not known, 3840x2160: clock 712750000 total 5312x2237 -> 59.981 Hz
+refresh rate not known, 10240x4320: clock 3858000000 total 14384x4471 -> 59.990 Hz
+refresh rate not known, 10240x5760: clock 0 total 10240x5760 -> 0.000 Hz
+refresh rate not known, 15360x8640: clock 0 total 15360x8640 -> 0.000 Hz
+undefined conversions: none
+== /w/xs-new/hw/xwayland/xwayland-cvt.c
+56028 modes, 24690 cannot fit, 0 others wrong, 0 are 0 Hz for RandR 1.1
+refresh rate not known, 3840x2160: clock 712750000 total 5312x2237 -> 59.981 Hz
+refresh rate not known, 10240x4320: clock 3858000000 total 14384x4471 -> 59.990 Hz
+refresh rate not known, 10240x5760: clock 3538944000 total 10240x5760 -> 60.000 Hz
+refresh rate not known, 15360x8640: clock 4228612095 total 15360x8640 -> 31.863 Hz
+undefined conversions: none

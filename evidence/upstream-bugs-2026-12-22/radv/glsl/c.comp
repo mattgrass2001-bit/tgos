@@ -1,0 +1,6 @@
+#version 460
+#extension GL_EXT_buffer_reference : require
+#extension GL_EXT_buffer_reference_uvec2 : require
+layout(constant_id = 0) const int K = 0;
+layout(buffer_reference, std430) buffer B { int x; };
+void main() { B(uvec2(K * 16, 1)).x = K; }

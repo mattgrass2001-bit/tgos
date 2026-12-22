@@ -1,0 +1,61 @@
+free on /srv: 411 GB
+Preparing worktree (detached HEAD c0e5c108)
+HEAD is now at c0e5c108 E-371: the build gate takes a kernel's config file only when it is the config the kernel carries inside (D-132, UNIT) (#208)
+image-build exit 0 after 75 s
+missing: 0
+[lab 02:47:07] built localhost/tgos:pin-c0e5c10 id=2e4d610c895bb2e3b49480cec48e33c85a9da66deb7a1283fbb7900f17a4d710 digest=sha256:3a90e5200fdd6276cd46cf71e58dc291f7efdc0f3c4386a402f7a031e9af025a in 63
+localhost/tgos:pin-c0e5c10 2e4d610c895bb2e3b49480cec48e33c85a9da66deb7a1283fbb7900f17a4d710 sha256:3a90e5200fdd6276cd46cf71e58dc291f7efdc0f3c4386a402f7a031e9af025a
+initramfs-tgos.txt: 6e35deb392e70352a86efa75b76e94c02eb2383104568faa61d4c1bdd46546a7  /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img
+6e35deb392e70352a86efa75b76e94c02eb2383104568faa61d4c1bdd46546a7  /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img
+## versions
+tuned-2.29.0-1.fc45.noarch
+bootc-1.17.1-1.fc45.x86_64
+ostree-2026.4-1.fc45.x86_64
+rpm-ostree-2026.3-2.fc45.x86_64
+greenboot-0.16.6-0.fc45.x86_64
+smartmontools-7.5-11.fc45.x86_64
+VERSION="45.20261207-tgos.0.1.8 (Bazzite 45.20261207, Kinoite)"
+OSTREE_VERSION="45.20261207-tgos.0.1.8"
+## 99tgos-pin in the image
+module-setup.sh
+prepare-root-initrd.conf
+tgos-crash-reboot.conf
+tgos-initrd-smart.service
+tgos-initrd-smart.sh
+tgos-measure-deployment.service
+tgos-measure-deployment.sh
+tgos-panic-restart.service
+tgos-panic-restart.sh
+tgos-pcr-cap.conf
+tgos-pcr-cap.sh
+tgos-pcrphase-initrd.conf
+tgos-pin-config.service
+tgos-pin-config.sh
+tgos-rawio-lock.service
+tgos-rawio-lock.sh
+## the initramfs's TGOS units (lsinitrd)
+/usr/lib/systemd/system/tgos-initrd-smart.service
+/usr/lib/systemd/system/tgos-measure-deployment.service
+/usr/lib/systemd/system/tgos-panic-restart.service
+/usr/lib/systemd/system/tgos-pin-config.service
+/usr/lib/systemd/system/tgos-rawio-lock.service
+tgos-pin
+tgos-pin'
+usr/lib/systemd/system.conf.d/90-tgos-device-timeout.conf
+usr/lib/systemd/system.conf.d/99-tgos-crash-reboot.conf
+usr/lib/systemd/system/dracut-emergency.service.d/tgos-pcr-cap.conf
+usr/lib/systemd/system/emergency.service.d/tgos-pcr-cap.conf
+usr/lib/systemd/system/rescue.service.d/tgos-pcr-cap.conf
+usr/lib/systemd/system/systemd-pcrphase-initrd.service.d/tgos-protected.conf
+usr/lib/systemd/system/tgos-initrd-smart.service
+usr/lib/systemd/system/tgos-measure-deployment.service
+usr/lib/systemd/system/tgos-panic-restart.service
+usr/lib/systemd/system/tgos-pin-config.service
+usr/lib/systemd/system/tgos-rawio-lock.service
+usr/libexec/tgos-initrd-smart
+usr/libexec/tgos-measure-deployment
+usr/libexec/tgos-panic-restart
+usr/libexec/tgos-pcr-cap
+usr/libexec/tgos-pin-config
+usr/libexec/tgos-rawio-lock
+##### lab-build c0e5c10 done 02:47:10

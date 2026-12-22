@@ -1,0 +1,59 @@
+== compute
+compute 0 to 1359: VK_SUCCESS
+compute 1360 to 1399: VK_ERROR_OUT_OF_DEVICE_MEMORY, no handle
+   (requests refused: 40)
+compute 0 to 1399: VK_SUCCESS
+== graphics
+graphics 0 to 452: VK_SUCCESS
+graphics 453 to 499: VK_ERROR_OUT_OF_DEVICE_MEMORY, no handle
+   (requests refused: 47)
+graphics 0 to 499: VK_SUCCESS
+== shader objects, linked
+object 0 to 271: VK_SUCCESS
+object 272 to 299: VK_ERROR_OUT_OF_DEVICE_MEMORY, no handle
+   (requests refused: 84)
+object 0 to 299: VK_SUCCESS
+== shader objects
+object 0 to 225: VK_SUCCESS
+object 226 to 299: VK_ERROR_OUT_OF_DEVICE_MEMORY, no handle
+   (requests refused: 220)
+object 0 to 299: VK_SUCCESS
+== graphics, one refusal
+graphics 0 to 452: VK_SUCCESS
+graphics 453 to 453: VK_ERROR_OUT_OF_DEVICE_MEMORY, no handle
+graphics 454 to 499: VK_SUCCESS
+   (requests refused: 1)
+graphics 0 to 499: VK_SUCCESS
+== geometry shader, GFX12
+graphics 0 to 271: VK_SUCCESS
+graphics 272 to 299: VK_ERROR_OUT_OF_DEVICE_MEMORY, no handle
+   (requests refused: 28)
+graphics 0 to 299: VK_SUCCESS
+== geometry shader, GFX8
+graphics 0 to 39: VK_SUCCESS
+graphics 40 to 299: VK_ERROR_OUT_OF_DEVICE_MEMORY, no handle
+   (requests refused: 260)
+graphics 0 to 299: VK_SUCCESS
+
+#### the same with a leak planted in the test program
+== compute
+SUMMARY: AddressSanitizer: 123 byte(s) leaked in 1 allocation(s).
+SUMMARY: AddressSanitizer: 123 byte(s) leaked in 1 allocation(s).
+== graphics
+SUMMARY: AddressSanitizer: 123 byte(s) leaked in 1 allocation(s).
+SUMMARY: AddressSanitizer: 123 byte(s) leaked in 1 allocation(s).
+== shader objects, linked
+SUMMARY: AddressSanitizer: 123 byte(s) leaked in 1 allocation(s).
+SUMMARY: AddressSanitizer: 123 byte(s) leaked in 1 allocation(s).
+== shader objects
+SUMMARY: AddressSanitizer: 123 byte(s) leaked in 1 allocation(s).
+SUMMARY: AddressSanitizer: 123 byte(s) leaked in 1 allocation(s).
+== graphics, one refusal
+SUMMARY: AddressSanitizer: 123 byte(s) leaked in 1 allocation(s).
+SUMMARY: AddressSanitizer: 123 byte(s) leaked in 1 allocation(s).
+== geometry shader, GFX12
+SUMMARY: AddressSanitizer: 123 byte(s) leaked in 1 allocation(s).
+SUMMARY: AddressSanitizer: 123 byte(s) leaked in 1 allocation(s).
+== geometry shader, GFX8
+SUMMARY: AddressSanitizer: 123 byte(s) leaked in 1 allocation(s).
+SUMMARY: AddressSanitizer: 123 byte(s) leaked in 1 allocation(s).

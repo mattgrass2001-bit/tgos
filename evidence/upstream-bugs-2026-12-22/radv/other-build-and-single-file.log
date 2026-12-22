@@ -1,0 +1,14 @@
+== MESA_DISK_CACHE_SINGLE_FILE=0
+unpatched, memory full: graphics 453: SIGNAL 11
+unpatched, memory free: graphics 453: SIGNAL 11
+patched, same cache, memory free: graphics 0 to 599: VK_SUCCESS
+unpatched again: graphics 453: SIGNAL 11
+mesa_shader_cache
+radv_builtin_shaders
+== MESA_DISK_CACHE_SINGLE_FILE=1
+unpatched, memory full: graphics 453: SIGNAL 11
+unpatched, memory free: graphics 453: SIGNAL 11
+patched, same cache, memory free: graphics 0 to 599: VK_SUCCESS
+unpatched again: graphics 453: SIGNAL 11
+mesa_shader_cache_sf
+radv_builtin_shaders
