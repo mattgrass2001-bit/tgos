@@ -1347,8 +1347,12 @@ def the_ship_of_theseus(v: Edge):
 
 
 def own_verifier(v: Edge):
-    """A verifier for this case alone. What comes back attests a PC to it and gives the subject of the signed result; with SHOW the report gets those checks too."""
-    said = v.lab("verifier-start.sh", "8089", VERIFIER_UNIT="tgos-verifier-edge", VERIFIER_STATE=str(v.dir / "edge-verifier")).splitlines()
+    """A verifier for this case alone, with the lists of the version that runs, as it gets them with each release. What comes back attests a PC to it and gives the
+    subject of the signed result; with SHOW the report gets those checks too."""
+    data = v.dir / "edge-verifier-data"
+    with tarfile.open(fileobj=io.BytesIO(base64.b64decode(v.out("tar -C /usr/lib/tgos/data -c . | base64 -w0")))) as t:
+        t.extractall(data, filter="data")
+    said = v.lab("verifier-start.sh", "8089", VERIFIER_UNIT="tgos-verifier-edge", VERIFIER_STATE=str(v.dir / "edge-verifier"), VERIFIER_DATA=str(data)).splitlines()
     key = json.loads([line for line in said if line.startswith("{")][-1])["public_key"]
 
     def attest(pc: Edge, show: tuple[str, ...] = ()) -> dict:
@@ -1364,7 +1368,8 @@ def own_verifier(v: Edge):
 
 def end_verifier(v: Edge) -> None:
     run("systemctl", "stop", "tgos-verifier-edge.service")
-    shutil.rmtree(v.dir / "edge-verifier", ignore_errors=True)
+    for name in ("edge-verifier", "edge-verifier-data"):
+        shutil.rmtree(v.dir / name, ignore_errors=True)
 
 
 @case("11.3", 25)

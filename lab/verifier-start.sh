@@ -19,6 +19,7 @@
 #   VERIFIER_UNIT        unit name (default tgos-verifier)
 #   VERIFIER_STATE       state directory (default $LAB_ROOT/verifier)
 #   VERIFIER_MEMORY_MAX  MemoryMax (default 2G)
+#   VERIFIER_DATA        a copy of an image's /usr/lib/tgos/data, in place of this checkout's: only a developer build's own list names its initrd (K-10)
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 PORT="${1:-8080}"
 UNIT="${VERIFIER_UNIT:-tgos-verifier}"
@@ -31,6 +32,6 @@ systemd-run --unit="$UNIT" --collect --property=WorkingDirectory="$REPO" --seten
   --property=Restart=on-failure --property=RestartSec=2 \
   python3 -m tgos verifier --host 127.0.0.1 --port "$PORT" --state "$STATE" \
   --trust-virtual "$LAB_CA/state/swtpm-localca-rootca-cert.pem" \
-  --trust-virtual-intermediate "$LAB_CA/state/issuercert.pem"
+  --trust-virtual-intermediate "$LAB_CA/state/issuercert.pem" ${VERIFIER_DATA:+--wellknown "$VERIFIER_DATA/wellknown-keys"}
 for _ in $(seq 30); do curl -fs "http://127.0.0.1:$PORT/healthz" >/dev/null && break; sleep 0.3; done
 curl -fs "http://127.0.0.1:$PORT/v1/verifier" && echo
