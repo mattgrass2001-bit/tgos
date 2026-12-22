@@ -31,7 +31,7 @@ signed boot chain and kernel: Microsoft-signed shim, Fedora-signed GRUB, and a k
 It adds no signing keys of its own to that boot chain. Since 0.1.6 the project has keys of its own, but only for the
 signatures of its update images (§6).
 
-**The installer ISO of 0.1.9 has been public since REL-DATE** ([release `v0.1.9`](https://github.com/mattgrass2001-bit/tgos/releases/tag/v0.1.9), [D-100](decisions.md#d-100)): the
+**The installer ISO of 0.1.9 has been public since 2026-12-22** ([release `v0.1.9`](https://github.com/mattgrass2001-bit/tgos/releases/tag/v0.1.9), [D-100](decisions.md#d-100)): the
 file that the release run built and recorded, in four parts that you join (§2, step 1). Since 0.1.6 an installed TGOS looks once a day for a new
 version and accepts it only with the project's signature (§6; the update images are signed on GitHub and have been public
 since 10 December 2026). But security fixes arrive only when this small project publishes a new

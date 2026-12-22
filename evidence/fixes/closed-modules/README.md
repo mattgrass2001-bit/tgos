@@ -65,8 +65,7 @@ not closed and must come each time. [The run](https://github.com/mattgrass2001-b
 |---|---|---|
 | 0.1.8 ([output](vm/0.1.8-first-version.txt), 6 checks passed) | All eight modules came, `tls` with the network bond | With the two lines that the [guide](../../../docs/install-and-recovery.md#74-close-the-kernels-tls-module-on-018-dirty-wrap) gives, neither `bonding` nor `tls` came. Asked at once, not after a restart |
 | The developer build of 2026-12-22 with this change over it ([output](vm/with-this-change-first-version.txt), 12 checks passed) | None came | NetworkManager made no bond. With an empty file of the same name in `/etc/modprobe.d` it did, and nothing else opened. Root loaded `sctp` by its name. After a restart without that file all were closed again |
-
-A stricter version of the case, which also asks as root and restarts 0.1.8, was started the same day; its result is not in this record yet.
+| **The published 0.1.9** (`sha256:739541a9…`, [run](https://github.com/mattgrass2001-bit/tgos/actions/runs/51176436223), [output](vm/published-0.1.9.txt), 15 checks passed), with the stricter case | None came, neither for a user without root nor for root's nine requests | As above: with the empty file they opened again, root loaded a closed protocol by its name, and after a restart without the file all were closed |
 
 ## Not shown
 

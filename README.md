@@ -16,7 +16,7 @@ Weaknesses go to a private report ([SECURITY.md](SECURITY.md)). The repository i
 
 ## What version 0.1.9 is, and is not
 
-- **0.1.9 is the current version**, released on REL-DATE on the Bazzite base of 0.1.8, 45.20261207 with kernel 7.3.6-ogc4.1
+- **0.1.9 is the current version**, released on 2026-12-22 on the Bazzite base of 0.1.8, 45.20261207 with kernel 7.3.6-ogc4.1
   ([D-225](docs/decisions.md#d-225)). Its release run in lab VMs is E-286 ([judged results](evidence/M5/0.1.9/judged-stages.txt)) (VIRTUAL). 0.1.8 repaired the
   faults that the first real PC showed with 0.1.7 and a critical fault of 0.1.5 to 0.1.7 in how enrolled keys are read
   (KI-47, UNIT). 0.1.8's release run passed every step in the lab (E-144, VIRTUAL). What is shown for it, and at which level:
@@ -100,7 +100,7 @@ Weaknesses go to a private report ([SECURITY.md](SECURITY.md)). The repository i
   let Goose Goose Duck into an online room for seconds, and BattlEye kept the native client of Unturned connected to a
   server of our own for almost 15 minutes ([record](evidence/physical/games-2026-12-11.md), E-065). Every other title is
   unverified ([matrix](docs/game-compatibility-matrix.md)).
-- **The installer ISO of 0.1.9 is published** (since REL-DATE, [release `v0.1.9`](https://github.com/mattgrass2001-bit/tgos/releases/tag/v0.1.9),
+- **The installer ISO of 0.1.9 is published** (since 2026-12-22, [release `v0.1.9`](https://github.com/mattgrass2001-bit/tgos/releases/tag/v0.1.9),
   [D-100](docs/decisions.md#d-100)): `tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso` (SHA-256 `0a4b74371cde190bdd04c80420b1f190b132b2a3726337edcd88d67e352b6633`,
   build record [artifacts.txt](evidence/M4/0.1.9/iso/artifacts.txt)), the file that the release run built and recorded. No real PC has been
   installed from it **[UNTESTED]**. It was installed by hand once in a lab VM before

@@ -69,7 +69,7 @@ evidence format if Epic publishes one.
 - **What Epic's service and servers check is unknown to us** (KI-33). In the lab, the launcher found nothing missing with
   a MOK enrolled that is on nobody's list, which TGOS's SB-3 refuses (VIRTUAL, E-068).
 - **What boots is not pinned** in 0.1.8. An older kernel signed by a well-known key passes, and the initrd, `/usr` and `/etc` are
-  not measured (KI-29; since 0.1.9, released on REL-DATE, a TGOS protected boot needs the kernel and the initrd of a published
+  not measured (KI-29; since 0.1.9, released on 2026-12-22, a TGOS protected boot needs the kernel and the initrd of a published
   release (K-10, UNIT), and `/usr` and `/etc` are still not counted). Loaded modules are measured by IMA and not
   counted in the verdict.
 - **A critical fault in the released versions 0.1.5 to 0.1.7:** a MOK whose owner GUID was chosen as a DER header read as
@@ -78,7 +78,7 @@ evidence format if Epic publishes one.
   19 more faults in TGOS's checks and verifier, two of them critical (KI-60 to KI-69). The fixes are in 0.1.8, released
   on 2026-12-15, at level UNIT; some residuals stay open (KI-62, KI-68). These are faults of TGOS's own check, not of EAC.
 - **Faults found after 0.1.8's release** that it has or may have, among them KI-116 (high, on an update path), KI-96 and
-  KI-97 (medium) and KI-146 (low). Their fixes are in 0.1.9, released on REL-DATE, at the level that
+  KI-97 (medium) and KI-146 (low). Their fixes are in 0.1.9, released on 2026-12-22, at the level that
   each one's row gives ([known-issues.md](../known-issues.md)).
 - **Updates can drop parameters** on the `rpm-ostree` path, which the PC above uses (KI-08; a fix is in 0.1.8, UNIT).
 - **TGOS's update-signing keys** sign update images only, not the boot chain. Both are on the development PC, and the

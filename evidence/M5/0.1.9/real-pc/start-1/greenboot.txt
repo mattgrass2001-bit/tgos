@@ -1,0 +1,40 @@
+active
+success
+[   19.148760] tgos systemd[1]: Starting greenboot-healthcheck.service - Greenboot Health Checks Runner...
+[   19.330821] tgos greenboot[4080]: none
+[   19.400518] tgos greenboot[4078]:  INFO  greenboot::handler > System detected as rpm-ostree (status.booted.image is null or absent)
+[   19.697259] tgos greenboot[4078]:  INFO  greenboot          > Kernel booted successfully, disarming GRUB fallback before healthchecks
+[   19.697340] tgos greenboot[4078]:  INFO  greenboot          > Initial /boot mount state: rw
+[   19.697340] tgos greenboot[4078]:  INFO  greenboot          > /boot is already rw; no remount needed
+[   19.726510] tgos greenboot[4078]:  INFO  greenboot::grub    > Clear grubenv: fallback
+[   19.726793] tgos greenboot[4078]:  INFO  greenboot::greenboot > Skipping disabled script: 01_repository_dns_check.sh
+[   19.726793] tgos greenboot[4078]:  INFO  greenboot::greenboot > running required check /usr/lib/greenboot/check/required.d/02_watchdog.sh
+[   19.751859] tgos greenboot[4078]:  INFO  greenboot::greenboot > required script /usr/lib/greenboot/check/required.d/02_watchdog.sh success!
+[   19.751859] tgos greenboot[4078]:  INFO  greenboot::greenboot > Device:        /dev/watchdog0
+[   19.751859] tgos greenboot[4078]: Identity:      iTCO_wdt [version 6]
+[   19.751859] tgos greenboot[4078]: Timeout:       30 seconds
+[   19.751859] tgos greenboot[4078]: Timeleft:       2 seconds
+[   19.751859] tgos greenboot[4078]: FLAG           DESCRIPTION               STATUS BOOT-STATUS
+[   19.751859] tgos greenboot[4078]: KEEPALIVEPING  Keep alive ping reply          0           0
+[   19.751859] tgos greenboot[4078]: MAGICCLOSE     Supports magic close char      0           0
+[   19.751859] tgos greenboot[4078]: SETTIMEOUT     Set timeout (in seconds)       0           0
+[   19.751859] tgos greenboot[4078]: Device:        /dev/watchdog0
+[   19.751859] tgos greenboot[4078]: Identity:      iTCO_wdt [version 6]
+[   19.751859] tgos greenboot[4078]: Timeout:       30 seconds
+[   19.751859] tgos greenboot[4078]: Timeleft:       2 seconds
+[   19.751859] tgos greenboot[4078]: FLAG           DESCRIPTION               STATUS BOOT-STATUS
+[   19.751859] tgos greenboot[4078]: KEEPALIVEPING  Keep alive ping reply          0           0
+[   19.751859] tgos greenboot[4078]: MAGICCLOSE     Supports magic close char      0           0
+[   19.751859] tgos greenboot[4078]: SETTIMEOUT     Set timeout (in seconds)       0           0
+[   19.752006] tgos greenboot[4078]:  INFO  greenboot::greenboot > Skipping disabled script: 01_update_platforms_check.sh
+[   19.752006] tgos greenboot[4078]:  INFO  greenboot            > greenboot health-check passed.
+[   19.752026] tgos greenboot[4078]:  INFO  greenboot::greenboot > running green check /usr/lib/greenboot/green.d/50-tgos-failed-updates
+[   19.854536] tgos greenboot[4078]:  INFO  greenboot::greenboot > green script /usr/lib/greenboot/green.d/50-tgos-failed-updates success!
+[   19.854665] tgos greenboot[4078]:  INFO  greenboot            > Initial /boot mount state: rw
+[   19.854665] tgos greenboot[4078]:  INFO  greenboot            > /boot is already rw; no remount needed
+[   19.877030] tgos greenboot[4078]:  INFO  greenboot::grub      > Set grubenv: boot_success=1
+[   19.901084] tgos greenboot[4078]:  INFO  greenboot::grub      > Clear grubenv: boot_counter
+[   19.918312] tgos greenboot[4078]:  INFO  greenboot            > Initial /boot mount state: rw
+[   19.918312] tgos greenboot[4078]:  INFO  greenboot            > /boot is already rw; no remount needed
+[   19.947357] tgos greenboot[4078]:  INFO  greenboot::grub      > Clear grubenv: greenboot_next_deployment_id
+[   19.966540] tgos systemd[1]: Finished greenboot-healthcheck.service - Greenboot Health Checks Runner.

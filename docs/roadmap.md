@@ -1,6 +1,6 @@
 # TGOS roadmap
 
-**As of REL-DATE.** This is the list of what comes next, in order of priority. Each task says when it is done. A task
+**As of 2026-12-22.** This is the list of what comes next, in order of priority. Each task says when it is done. A task
 is done only when its acceptance criteria hold and the evidence is linked (see [CLAUDE.md](../CLAUDE.md)). When a task is
 done, record it in [DEVELOPMENT.md](../DEVELOPMENT.md) section 4, update [status.md](status.md), and remove the task
 here or move the next one up. Open problems without a task yet are in [known-issues.md](known-issues.md). Made

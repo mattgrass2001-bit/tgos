@@ -1,0 +1,9 @@
+BLS entries: /boot/loader.1/entries
+  [protected] TGOS (Bazzite-based) (ostree:0)  (ostree-2.conf; TGOS, General entry tgos-general-0)
+  [protected] TGOS (Bazzite-based) (ostree:1)  (ostree-1.conf; TGOS, General entry tgos-general-1)
+/boot/grub2/custom.cfg: TGOS block present, up to date
+  tgos-general-0: TGOS (Bazzite-based) (ostree:0) - General (developer) mode
+  tgos-general-1: TGOS (Bazzite-based) (ostree:1) - General (developer) mode
+  tgos-enroll-key: TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel (shown only under Secure Boot)
+/boot/efi/TGOS-KERNEL-KEY.cer: up to date
+bootentries exit 0

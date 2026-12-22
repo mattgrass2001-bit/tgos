@@ -655,9 +655,11 @@ and `main`: a verifier acts on it once its own list has it, and a PC's `tgos sta
    **[UNTESTED]**: no run of this step is on record.
    Since [D-140](decisions.md#d-140) this PC is the development PC, and `stable` moves only after `tgos attest` there gave K-10's pass
    and `met` on a counted protected start of the version. The restart is the owner's. On a PC with added packages `bootc switch`
-   refuses (KI-08); D-140 gives the `rpm-ostree rebase` there and back **[UNTESTED]**.
-6. "Run workflow" by hand with `version` set to the version. For 0.1.7, run 48602246947 moved `stable` of both images at
-   17:23 UTC.
+   refuses (KI-08); D-140 gives the `rpm-ostree rebase` there (done for 0.1.9, with the new kernel parameters added by hand:
+   [record](../evidence/M5/0.1.9/real-pc/README.md)) and back.
+6. "Run workflow" by hand with `version` set to the version, on the version's tag (the job reads that commit's
+   `release/tested-images.json`). For 0.1.7, run 48602246947 moved `stable` of both images at 17:23 UTC; for 0.1.9, run 51180893573
+   at 22:05 UTC.
 7. In the lab, what a PC gets from GitHub now (VIRTUAL, with GitHub's real registry and keys; both need `stable` to give the
    tested images):
 
