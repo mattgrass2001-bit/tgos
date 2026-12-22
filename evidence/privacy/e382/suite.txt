@@ -1,0 +1,2 @@
+# The whole unit suite on wip/result-linkers at 262ef625 (dev 03a67f47 merged), 2026-12-22 08:48 UTC, Python 3.13.18
+8908 passed, 112 skipped in 586.34s (0:09:46)
