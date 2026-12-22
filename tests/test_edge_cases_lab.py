@@ -1038,10 +1038,10 @@ class Android:
 
     def __init__(self):
         self.guard, self.may, self.old = "active\ntgos-android-driver: only root reaches Android's driver now", "devpts mqueue proc sysfs tmpfs ", "answer -1 1"
-        self.root, self.sandbox = "binder  binder-control  features", "inside"
+        self.root, self.sandbox, self.when = "binder  binder-control  features", "inside", "6100000\n6400000\n"
 
     def ssh(self, command):
-        for words, answer in (("is-active tgos-android-driver", self.guard), ("/proc/filesystems", self.may), ("ctypes", self.old), ("mount -t binder", self.root), ("bwrap", self.sandbox)):
+        for words, answer in (("is-active tgos-android-driver", self.guard), ("TimestampMonotonic", self.when), ("/proc/filesystems", self.may), ("ctypes", self.old), ("mount -t binder", self.root), ("bwrap", self.sandbox)):
             if words in command:
                 return 0, answer
         return None
@@ -1050,7 +1050,8 @@ class Android:
 @pytest.mark.parametrize("change, says", [
     ({}, None), ({"guard": "failed"}, "the guard is in"), ({"may": "binder proc tmpfs"}, "does not get Android's driver"), ({"may": ""}, "what containers and Flatpak need"), ({"old": "answer 0 0"}, "nor by the older way"),
     ({"root": "mount: permission denied"}, "root still mounts it"), ({"sandbox": "bwrap: Can't mount proc"}, "the sandbox of Flatpak and Steam starts"),
-], ids=["healthy", "no guard", "open", "nothing mounts", "open by mount(2)", "not for Waydroid", "no sandbox"])
+    ({"when": "6500000\n6400000\n"}, "before logind"), ({"when": "0\n6400000\n"}, "before logind"), ({"when": "\n6400000\n"}, "before logind"),
+], ids=["healthy", "no guard", "open", "nothing mounts", "open by mount(2)", "not for Waydroid", "no sandbox", "too late", "never", "no time"])
 def test_the_case_of_androids_driver_sees_what_is_wrong(change, says, tmp_path):
     v = Dry(tmp_path)
     v.disks = Android()

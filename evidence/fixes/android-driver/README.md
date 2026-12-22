@@ -22,11 +22,11 @@ The modules that TGOS closes ([D-220](../../../docs/decisions.md#d-220) and afte
 
 ## What was done
 
-`tgos-android-driver.service` puts a guard into the kernel at each start, before anybody can log in: a program of the kind BPF LSM with 11 instructions, at the place that the kernel asks for each new mount. It refuses `binderfs` when the mount
+`tgos-android-driver.service` puts a guard into the kernel at each start, before anybody can log in and before `systemd-logind` starts the services of accounts that linger: a program of the kind BPF LSM with 11 instructions, at the place that the kernel asks for each new mount. It refuses `binderfs` when the mount
 belongs to a user namespace other than the PC's own, and lets everything else go on. A refusal by another guard before it stands. Waydroid mounts its `binderfs` as root, outside of such a namespace, and does not notice.
 
 `tgos-android-driver` is a Python program without a compiler or a library for this. It writes the instructions itself and takes the places of the three values that they read from the kernel's own description of its types
-(`/sys/kernel/btf/vmlinux`), so a new kernel needs no change. If something does not fit, it says "every program can still reach Android's driver", with the reason, and the unit stands as failed; the PC starts as usual. The build stops at a
+(`/sys/kernel/btf/vmlinux`), so a new kernel needs no change. If something does not fit, or the kernel names a kind of type that the program does not know, it says "every program can still reach Android's driver", with the reason, and the unit stands as failed; the PC starts as usual. The build stops at a
 kernel that has the driver and lacks what the guard needs.
 
 ## Seen
@@ -35,7 +35,7 @@ kernel that has the driver and lacks what the guard needs.
 |---|---|---|
 | The instructions, run in a small model of the kernel's machine: `binderfs` in a user namespace is refused at any depth, root and other file systems pass, another guard's no stands | UNIT | `tests/test_android_driver.py` |
 | The places are read from made-up descriptions of a kernel with every kind of entry, and a wrong or short description, a missing place or a refusal by the kernel ends with the message | UNIT | the same |
-| A whole PC | @@VM383@@ | the VM case `androids-driver-and-programs` |
+| A whole PC | VIRTUAL, 2026-12-22: 7 of 7 checks on a build with the new base ([output](vm/new-base.txt)); the kernel took the guard, a program got no `binderfs` by either way to mount, and root did. With 0.1.8 both ways gave it to the program ([output](vm/0.1.8.txt)). In that run the guard still came only before the login; the run with the order of today: @@VM383B@@ | the VM case `androids-driver-and-programs` |
 
 Not shown: Waydroid itself with the guard (its mount as root is shown), a real PC, and the driver's own behaviour: the lab only mounts `binderfs` and never opens the driver.
 
@@ -44,11 +44,19 @@ Not shown: Waydroid itself with the guard (its mount as root is shown), a real P
 - **While Waydroid runs, every program can use its driver:** Waydroid gives its device files to all accounts (mode 666), because its programs need them. A PC on which nobody has set Waydroid up does not have them
   ([D-240](../../../docs/decisions.md#d-240)).
 - Root can take the guard out. It holds back programs without root, not root.
-- Between the kernel's start and the unit only the system's own services run.
+- Between the kernel's start and the unit only the system's own services run (read from the units' order; a program of a person's comes first with `systemd-logind`, for an account that lingers).
 - The guard is refused by a kernel that forbids BPF programs altogether. No TGOS mode does that.
 
 To leave the driver open to every program again: `sudo systemctl mask tgos-android-driver.service`, and restart the PC. **[UNTESTED]**
 
 ## Review
 
-@@REVIEW383@@
+Another agent (Opus 5.6) reviewed the guard on 2026-12-22, by reading, with the unit tests and with the types of the base's real kernel. It found the hook, the instructions, the offsets and the numbers of `bpf(2)` right, and nothing in Flatpak, Steam's runtime
+or Podman that mounts `binderfs`. What it found wrong, and what changed:
+
+- The guard came before the login, but not before `systemd-logind`, which starts the services of accounts that linger. Every program may ask for that for its own account, so it could have been first at the next start. The unit comes before `systemd-logind` now, and the
+  lab compares the two times.
+- The program read the kernel's types by the rules of older kernels (5 bits for the kind, 16 for the number of parts; today 7 and 24). It works with 7.3.9 either way. A later kernel could have been read wrongly, with wrong places and the message of success. It uses today's
+  rules now and ends at a kind that it does not know.
+- Without the kernel's description of its types the unit was passed over without a word, while D-241 says that a failure is shown. The condition is gone.
+- About a dozen of the faults that the review planted passed the tests: a wrong number of the call, swapped addresses, a licence that the kernel does not take, a refusal that nobody looks at, and the build's check that never stops, among others. Each has a test now.
