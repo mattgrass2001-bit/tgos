@@ -4761,8 +4761,8 @@ patched packages (2026-12-22).**
 ### D-190
 **TGOS ships no made-up microphone for games that crash without one (2026-12-22).**
 - **Status:** working default; the owner has not answered.
-- **Situation:** PipeWire 1.6.12, which 0.1.8's base has, no longer names an output's monitor as the default microphone. By a report,
-  games with the FMOD sound library then crash at start on a PC without a microphone (KI-220). A silent virtual source, set up in
+- **Situation:** PipeWire 1.6.12, which 0.1.8's base has, no longer names an output's monitor as the default microphone. By one
+  report, a Linux game with the FMOD sound library then crashes at start on a PC without a microphone (KI-220). A silent virtual source, set up in
   the image for everybody, would probably avoid that.
 - **Decision:** nothing is changed in the image. The ways out for one game are in the list of known issues.
 - **Why:** the crash was not reproduced here, so neither the cause nor the cure is shown. A made-up microphone would appear in the

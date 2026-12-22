@@ -5,6 +5,9 @@ What the bugs are and what to do with the fixes: [docs/upstream/](../../docs/ups
 (4 CPUs, no graphics card, no monitor) in a Fedora 45 container inside it. Nothing ran on the development PC or on TGOS.
 Nothing was sent to anybody.
 
+An independent reviewer, who had not written the changes, tried to break them: [review-REPORT.md](review-REPORT.md).
+[What was done about it](#review) is at the end. The logs are from the changes as they are now, after the review.
+
 In the scripts, `/w` is the working directory: `/w/t` holds the scripts, `/w/xs-old` and `/w/xs-new` are Xwayland without and
 with the change, `/w/mesa-old` and `/w/mesa` are Mesa without and with the change.
 
@@ -22,7 +25,11 @@ against xserver's main at `27f5de44c`.
 - [bxw.sh](xwayland/bxw.sh) builds Xwayland. [xmatrix.sh](xwayland/xmatrix.sh) compares the two builds on 12 made-up monitors.
 - [winmodes.c](xwayland/winmodes.c), built with MinGW, asks Windows' `EnumDisplaySettings`; [wine.sh](xwayland/wine.sh)
   runs it in Wine 11.23 on both builds. (`wineboot` hung in this container, so Wine's prefix is one that it had half made.
-  The program ran in it.)
+The program ran in it.)
+- [rr11.c](xwayland/rr11.c), from the review, prints the refresh rate that the server gives over the old RandR 1.1 requests:
+  [rr11.log](xwayland/rr11.log).
+- [cvt.sh](xwayland/cvt.sh) and [cvt-harness.c](xwayland/cvt-harness.c), from the review, compile the changed file alone and run it
+  over 56,028 modes: [cvt.log](xwayland/cvt.log), for the unpatched file, the first version of the patch, and the patch.
 
 | Monitor | Xwayland without the change | With it | Wine without / with |
 |---|---|---|---|
@@ -34,13 +41,16 @@ against xserver's main at `27f5de44c`.
 | 5120x1440 at 360 Hz | **31.360 Hz** | 360.000 Hz | not run |
 | 7680x2160 at 240 Hz | **81.577 Hz** | 240.000 Hz | not run |
 | 7680x4320 at 120 Hz | **34.703 Hz** | 120.000 Hz | not run |
-| 7680x4320 at 240 Hz | **3.254 Hz** | 129.454 Hz, the most that fits in 32 bits | not run |
+| 7680x4320 at 240 Hz | **3.254 Hz** | 128.954 Hz, the most that fits in 32 bits with room to round | not run |
 | 2560x1440 at 1000 Hz | **265.645 Hz** | 1000.000 Hz | not run |
 
 Logs: [matrix.log](xwayland/matrix.log), [wine.log](xwayland/wine.log). Fedora 45's own Xwayland 24.1.15 has the fault too:
-[fedora-24.1.15.log](xwayland/fedora-24.1.15.log). The patch applies to 24.1.15 and to 26.0.99.903 with `git am`; 24.1.15
-with the patch was built and gives 240.084 Hz at 5120x2160 (this run has no log). TGOS's base has Xwayland 26.0.99.903,
-whose `hw/xwayland/xwayland-cvt.c` is the same file as in 24.1.15 (source read, not run).
+[fedora-24.1.15.log](xwayland/fedora-24.1.15.log); 24.1.15 with the patch: [patched-24.1.15.log](xwayland/patched-24.1.15.log).
+TGOS's base has Xwayland 26.0.99.903, whose `hw/xwayland/xwayland-cvt.c` is the same file as in 24.1.15 and 26.1.0 (source read,
+not run).
+
+Of the 56,028 modes the unpatched file gives a wrong rate for 7,600 that could fit, and 0 Hz over RandR 1.1 for 3,839. The first
+version of the patch had none wrong, but 24,745 with 0 Hz over RandR 1.1. The patch has neither.
 
 ## RADV
 
@@ -56,6 +66,10 @@ the kernel driver of an RX 9070 XT (`AMDGPU_GPU_ID=gfx1201`) or an RX 580 (`pola
   the memory free and the same shader cache. [cachematrix.sh](radv/cachematrix.sh) `DIR` runs all eight cases.
 - [single.sh](radv/single.sh): the single-file cache that Steam asks for, and another build of Mesa on the same cache.
 - [asan.sh](radv/asan.sh): the changed driver with AddressSanitizer, leak check (`LEAKS=1`) and Mesa's assertions.
+- [positions/](radv/positions/), from the review: `xtra.c` fills the shader memory, gives back 0, 1, 2, ... places and then creates
+  one thing, so that the failure moves through every shader of it, then the same with the memory free. `positions.sh` runs it for
+  graphics pipelines, libraries, pipeline binaries, shader objects, ray tracing pipelines and the driver's own copies and clears.
+- [persist.sh](radv/persist.sh): how long the process must live after the crash.
 - [bmesa.sh](radv/bmesa.sh), [bmesa-asan.sh](radv/bmesa-asan.sh): the builds. The shaders are in [glsl/](radv/glsl/).
 
 "Crash" is SIGSEGV. A number is the first pipeline at which it happens: the driver asks for a new buffer only when the last
@@ -72,16 +86,42 @@ one is used up.
 | shader objects | **says success for all** | all made | refused from 226 on | all made |
 | shader objects, linked | **says success for all** | all made | refused from 272 on | all made |
 
-Logs: [main-unpatched.log](radv/main-unpatched.log), [main-patched.log](radv/main-patched.log). Fedora 45's Mesa 26.3.2
-([log](radv/fedora45-26.3.2.log)) crashes at the same places in both starts; for compute it crashes in the first start already,
-for shader objects in the first start only. In one earlier run with the computer under load, the crash of the first start left
-no bad entry behind: Mesa writes its cache in a thread of its own, and whether it still gets to that depends on how the game
-ends. For that reason `cacherepro` waits two seconds after a crash, as a program with a crash handler does.
+Logs: [main-unpatched.log](radv/main-unpatched.log), [main-patched.log](radv/main-patched.log). In the row for `polaris10`,
+unpatched main calls pipeline 40 a success although its shader was refused, and crashes at 41 only.
+
+Released versions, all without the change:
+
+| Mesa | Pipelines, first start | Pipelines, next start | Shader objects, first start |
+|---|---|---|---|
+| 26.0.0, built from its tag ([log](radv/mesa-26.0.0.log)) | crash | **all made** | crash |
+| 26.1.0, built from its tag ([log](radv/mesa-26.1.0.log)) | crash | **crash at the same one** | "success for all" |
+| 26.3.1, the version in TGOS's base, built from its tag ([log](radv/mesa-26.3.1.log)) | crash | **crash at the same one** | crash |
+| 26.3.2, Fedora 45's package ([log](radv/fedora45-26.3.2.log)) | crash | **crash at the same one** | crash |
+
+### How long the process must live
+
+Mesa writes its cache in a thread of its own. `cacherepro` therefore waits two seconds after the crash, as a program with a crash
+handler may do. With shorter times, Mesa 26.3.1, broken second starts out of 20 ([log](radv/persist.log)):
+
+| After the crash the process | files (Mesa's default) | single file (as Steam asks for) |
+|---|---|---|
+| ends by the signal, no handler | 0 | 0 |
+| ends at once in its handler | 2 | 8 |
+| lives for 1 ms more | 18 | 20 |
+| lives for 10 ms more | 20 | 20 |
+
+The numbers vary from run to run; the reviewer's are in the [report](review-REPORT.md).
+
+### More tests of the change
 
 - The single-file cache keeps the bad entry too. Another build of Mesa on the same cache does not read it, and the first
   build crashes again: [other-build-and-single-file.log](radv/other-build-and-single-file.log).
 - With AddressSanitizer: no error and no leak in seven cases. A leak planted in the test program is found in each of them:
   [main-patched-asan.log](radv/main-patched-asan.log).
+- The failure at every position: unpatched main crashes in 13 of 18 groups of cases, among them ray tracing and the driver's own
+  copies and clears ([log](radv/positions/main-unpatched.log)). With the change every one gives an error, or a success when there is
+  room, and always a success with the memory free ([log](radv/positions/main-patched.log)). The same with AddressSanitizer
+  and the leak check: this run is not finished yet.
 
 ## A test that was not made
 
@@ -89,3 +129,26 @@ For the third fault (games with the FMOD sound library crash without a microphon
 program with FMOD's library against PipeWire 1.6.12 in the same container. The safety check of the agent's tools refused to run
 it, twice, so it was not made and not replaced by another one. What the documents say about that fault is read in the source
 (THEORETICAL).
+
+## Review
+
+| Finding | Done |
+|---|---|
+| X1: 0 Hz over RandR 1.1 near the limit of the clock | Changed: room for the rounding. New cases in [rr11.log](xwayland/rr11.log) and [cvt.log](xwayland/cvt.log) |
+| X2: refresh rate not known on a very large output | Changed: 60 Hz, as libxcvt does |
+| X3: "what is left of it" holds on x86-64 only | Said in the commit message and on the page |
+| X4: leased displays have the same multiplication | Named on the page; not touched |
+| R1: copying an image on GFX8 and GFX9 uses memory that was never set | Changed as suggested, tested in [positions](radv/positions/) |
+| R2: ray tracing pipelines crash on a missing prolog | Changed as suggested, tested in the same place; the wrong sentence is gone |
+| R3: the lasting damage is a race | Measured again (above) and said on the page, in KI-222 and in E-401 |
+| R4: a program's own pipeline cache can keep the gap | Said on the page |
+| R5, R6: wording of "before anything gets into the cache"; pipeline 40 on GFX8 | Reworded; said under the table above |
+| P1, P2, P3: one report about one Linux game; which games; a second commit on main | Reworded everywhere; both added |
+| D1: [UNTESTED] missing | Added |
+| D2: no evidence for "since 26.1" | Three released versions were built and run (above) |
+| D3: PipeWire issue 5665 or 5568 | 5665 is the report that was read; the commit names 5568. Both are named now, as far as the commit's message goes |
+| D4: Xwayland 26.1.0 is out | Named on the page; the patch applies to it |
+| D5: the review is not linked | Linked |
+
+The reviewer looked at the first version of both changes. What was changed afterwards is what the reviewer had suggested and tried, except for
+the 60 Hz of X2, which nobody else has looked at.

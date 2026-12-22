@@ -22,7 +22,7 @@ the draft has a placeholder in angle brackets, to be filled in only in the form 
 | [greenboot-rollback-trigger.md](greenboot-rollback-trigger.md) | On systems with layered packages greenboot often cannot take a bad update back, because it asks rpm-ostree's service, which has ended by then; and it never can for the first added package. A patch, tested without a real restart | greenboot-rs: a pull request for [issue 261](https://github.com/fedora-iot/greenboot-rs/issues/261), which somebody else opened | KI-186, KI-192, E-334, [record](../../evidence/upstream-greenboot-2026-12-22/README.md) |
 | [xwayland-refresh-rate.md](xwayland-refresh-rate.md) | On very fast, large monitors (5120x2160 at 240 Hz, 4K at 360 Hz and more) Xwayland tells X11 programs and Proton games a refresh rate of a few Hz. A patch, tested without a monitor | xserver: a merge request for [#1936](https://gitlab.freedesktop.org/xorg/xserver/-/issues/1936), which somebody else opened | KI-221, E-400, [record](../../evidence/upstream-bugs-2026-12-22/README.md#xwayland) |
 | [radv-cache-out-of-memory.md](radv-cache-out-of-memory.md) | If the graphics memory is full at the moment when a game creates a shader pipeline, RADV writes a broken entry to its shader cache, and the game crashes at every later start. Change for main, tested without a card, notes; **no text to paste** | Mesa: a merge request for [#17329](https://gitlab.freedesktop.org/mesa/mesa/-/work_items/17329), in the owner's own words | KI-222, E-401, [record](../../evidence/upstream-bugs-2026-12-22/README.md#radv) |
-| [pipewire-fmod-no-microphone.md](pipewire-fmod-no-microphone.md) | Games with the FMOD sound library crash at start with PipeWire 1.6.12 on a PC without a microphone. Notes from reading; not reproduced, no fix; **no text to paste** | PipeWire: at most a comment on [#5624](https://gitlab.freedesktop.org/pipewire/pipewire/-/issues/5624), in the owner's own words | KI-220, E-402, [D-190](../decisions.md#d-190) |
+| [pipewire-fmod-no-microphone.md](pipewire-fmod-no-microphone.md) | A Linux game with the FMOD sound library (Project Zomboid) is reported to crash at start with PipeWire 1.6.12 on a PC without a microphone. Notes from reading; not reproduced, no fix; **no text to paste** | PipeWire: at most a comment on [#5624](https://gitlab.freedesktop.org/pipewire/pipewire/-/issues/5624), in the owner's own words | KI-220, E-402, [D-190](../decisions.md#d-190) |
 
 ## What each project says about AI
 
@@ -103,8 +103,8 @@ A second search, for reports from October to December 2026. These already have s
 
 - **KWin: the pointer jumps in SDL games** ([KDE bug 528162](https://bugs.kde.org/show_bug.cgi?id=528162)): fixed in 6.8.4, which
   the base has.
-- **PipeWire: unplugging a USB sound device ends the sound of the whole session** (issue 5665): fixed on the 1.6 branch after
-  1.6.12 (`fa192b519`). TGOS gets it with the base's next PipeWire.
+- **PipeWire: unplugging a USB sound device ends the sound of the whole session** (issue 5665): by its message, `fa192b519` on the 1.6 branch,
+  after 1.6.12, cures this kind of fault (it names issue 5568). TGOS gets it with the base's next PipeWire.
 - **Mesa: a game on an RX 9000 card aborts on very large draws** (#17257), **Xwayland: flicker with NVIDIA** (xserver #1953) and
   **Xwayland: a deadlock** (xserver #1924): each has an open merge request.
 - **PipeWire: crackling while the clock is being set** (issue 5675) and **all sound stops after an SDL3 game reopens its stream**

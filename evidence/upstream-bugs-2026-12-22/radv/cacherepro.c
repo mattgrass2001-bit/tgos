@@ -10,13 +10,13 @@
 #include <string.h>
 #include <unistd.h>
 static unsigned cur; static const char *what;
-static void segv(int s){ char b[99]; int n = snprintf(b, 99, "%s %u: SIGNAL %d\n", what, cur, s); (void)!write(1, b, n); sleep(2); _exit(128 + s); } /* the wait: a crash handler, in which Mesa's disk cache thread goes on writing */
+static void segv(int s){ char b[99]; int n = snprintf(b, 99, "%s %u: SIGNAL %d\n", what, cur, s); (void)!write(1, b, n); usleep(getenv("WAIT_US") ? atoi(getenv("WAIT_US")) : 2000000); _exit(128 + s); } /* the wait: a crash handler, in which Mesa's disk cache thread goes on writing */
 static void say(unsigned a, unsigned b, VkResult r, int null){ printf("%s %u to %u: %s%s\n", what, a, b, r == VK_SUCCESS ? "VK_SUCCESS" : r == VK_ERROR_OUT_OF_DEVICE_MEMORY ? "VK_ERROR_OUT_OF_DEVICE_MEMORY" : "another error", null ? ", no handle" : ""); }
 static uint32_t *load(const char *n, size_t *sz){ char p[500]; snprintf(p, 500, "%s/%s.spv", getenv("SPV"), n); FILE *f = fopen(p, "rb"); if (!f) { perror(p); exit(2); }
   uint32_t *b = malloc(1<<20); *sz = fread(b, 1, 1<<20, f); fclose(f); return b; }
 #define OK(x) do { VkResult r_ = (x); if (r_) { printf("%s = %d\n", #x, r_); return 2; } } while (0)
 int main(int c, char **v){
-  setvbuf(stdout, 0, _IONBF, 0); signal(SIGSEGV, segv); signal(SIGABRT, segv); what = v[1]; unsigned count = atoi(v[2]);
+  setvbuf(stdout, 0, _IONBF, 0); if (!getenv("NO_HANDLER")) { signal(SIGSEGV, segv); signal(SIGABRT, segv); } what = v[1]; unsigned count = atoi(v[2]);
   VkInstance in; VkApplicationInfo ai = { VK_STRUCTURE_TYPE_APPLICATION_INFO, .apiVersion = VK_API_VERSION_1_3 };
   OK(vkCreateInstance(&(VkInstanceCreateInfo){ VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO, .pApplicationInfo = &ai }, 0, &in));
   uint32_t n = 1; VkPhysicalDevice pd; vkEnumeratePhysicalDevices(in, &n, &pd); if (!n) { puts("no device"); return 2; }

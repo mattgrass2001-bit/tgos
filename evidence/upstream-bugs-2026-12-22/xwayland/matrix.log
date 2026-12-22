@@ -70,7 +70,7 @@
   the other 40 modes: the same
 == 7680-4320-240000 (mHz)
   old * 7680x4320 clock 177098112 total 10928x4981 sync 8432-9304 4323-4328 flags 6 refresh 3.254
-  new * 7680x4320 clock 4294967295 total 7680x4320 sync 7680-7680 4320-4320 flags 6 refresh 129.454
+  new * 7680x4320 clock 4278378495 total 7680x4320 sync 7680-7680 4320-4320 flags 6 refresh 128.954
 1c1
 <   5120x2880 clock 1495282704 total 7264x3322 sync 5616-6192 2883-2888 flags 6 refresh 61.965
 ---

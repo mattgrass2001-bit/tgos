@@ -1,0 +1,128 @@
+== gfx1201 gfx 
+  ** SIGNAL 11 in: graphics, free places 0
+   exit 139
+== polaris10 gfx 
+  ** SIGNAL 11 in: graphics, free places 0
+   exit 139
+== gfx1201 lib LTO=0
+libraries (no retain, fast link), step pre-raster, 0 free places: success; again with memory free: success
+libraries (no retain, fast link), step pre-raster, 1 free places: success; again with memory free: success
+libraries (no retain, fast link), step pre-raster, 2 free places: success; again with memory free: success
+libraries (no retain, fast link), step fragment, 0 free places: success; again with memory free: success
+libraries (no retain, fast link), step fragment, 1 free places: success; again with memory free: success
+libraries (no retain, fast link), step fragment, 2 free places: success; again with memory free: success
+libraries (no retain, fast link), step output, 0 free places: success; again with memory free: success
+libraries (no retain, fast link), step output, 1 free places: success; again with memory free: success
+libraries (no retain, fast link), step output, 2 free places: success; again with memory free: success
+libraries (no retain, fast link), step link, 0 free places: success; again with memory free: success
+libraries (no retain, fast link), step link, 1 free places: success; again with memory free: success
+libraries (no retain, fast link), step link, 2 free places: success; again with memory free: success
+libraries (no retain, fast link), step link, 3 free places: success; again with memory free: success
+   exit 0
+== gfx1201 lib LTO=1
+libraries (retain, fast link), step pre-raster, 0 free places: success; again with memory free: success
+libraries (retain, fast link), step pre-raster, 1 free places: success; again with memory free: success
+libraries (retain, fast link), step pre-raster, 2 free places: success; again with memory free: success
+libraries (retain, fast link), step fragment, 0 free places: success; again with memory free: success
+libraries (retain, fast link), step fragment, 1 free places: success; again with memory free: success
+libraries (retain, fast link), step fragment, 2 free places: success; again with memory free: success
+libraries (retain, fast link), step output, 0 free places: success; again with memory free: success
+libraries (retain, fast link), step output, 1 free places: success; again with memory free: success
+libraries (retain, fast link), step output, 2 free places: success; again with memory free: success
+libraries (retain, fast link), step link, 0 free places: success; again with memory free: success
+libraries (retain, fast link), step link, 1 free places: success; again with memory free: success
+libraries (retain, fast link), step link, 2 free places: success; again with memory free: success
+libraries (retain, fast link), step link, 3 free places: success; again with memory free: success
+   exit 0
+== gfx1201 lib LTO=2
+libraries (retain, optimised link), step pre-raster, 0 free places: success; again with memory free: success
+libraries (retain, optimised link), step pre-raster, 1 free places: success; again with memory free: success
+libraries (retain, optimised link), step pre-raster, 2 free places: success; again with memory free: success
+libraries (retain, optimised link), step fragment, 0 free places: success; again with memory free: success
+libraries (retain, optimised link), step fragment, 1 free places: success; again with memory free: success
+libraries (retain, optimised link), step fragment, 2 free places: success; again with memory free: success
+libraries (retain, optimised link), step output, 0 free places: success; again with memory free: success
+libraries (retain, optimised link), step output, 1 free places: success; again with memory free: success
+libraries (retain, optimised link), step output, 2 free places: success; again with memory free: success
+  ** SIGNAL 11 in: libraries (retain, optimised link), step link, free places 0
+   exit 139
+== gfx1201 bin 
+import of graphics binaries, 0 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+import of graphics binaries, 1 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+import of graphics binaries, 2 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+import of graphics binaries, 3 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+import of a compute binary, 0 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+import of a compute binary, 1 free places: success; again with memory free: success
+import of a compute binary, 2 free places: success; again with memory free: success
+import of a compute binary, 3 free places: success; again with memory free: success
+   exit 0
+== gfx1201 obj 
+objects, not linked, 0 free places: success, handles xxxxxx; again with memory free: success
+objects, not linked, 1 free places: success, handles xxxxxx; again with memory free: success
+objects, not linked, 2 free places: success, handles xxxxxx; again with memory free: success
+objects, not linked, 3 free places: success, handles xxxxxx; again with memory free: success
+objects, not linked, 4 free places: success, handles xxxxxx; again with memory free: success
+objects, not linked, 5 free places: success, handles xxxxxx; again with memory free: success
+objects, not linked, 6 free places: success, handles xxxxxx; again with memory free: success
+objects, not linked, 7 free places: success, handles xxxxxx; again with memory free: success
+objects, all linked but compute, 0 free places: success, handles xxxxxx; again with memory free: success
+objects, all linked but compute, 1 free places: success, handles xxxxxx; again with memory free: success
+objects, all linked but compute, 2 free places: success, handles xxxxxx; again with memory free: success
+objects, all linked but compute, 3 free places: success, handles xxxxxx; again with memory free: success
+objects, all linked but compute, 4 free places: success, handles xxxxxx; again with memory free: success
+objects, all linked but compute, 5 free places: success, handles xxxxxx; again with memory free: success
+objects, all linked but compute, 6 free places: success, handles xxxxxx; again with memory free: success
+objects, all linked but compute, 7 free places: success, handles xxxxxx; again with memory free: success
+objects, V+F linked, the rest not, 0 free places: success, handles xxx; again with memory free: success
+objects, V+F linked, the rest not, 1 free places: success, handles xxx; again with memory free: success
+objects, V+F linked, the rest not, 2 free places: success, handles xxx; again with memory free: success
+objects, V+F linked, the rest not, 3 free places: success, handles xxx; again with memory free: success
+objects, V+F linked, the rest not, 4 free places: success, handles xxx; again with memory free: success
+objects, V+F linked, the rest not, 5 free places: success, handles xxx; again with memory free: success
+objects, V+F linked, the rest not, 6 free places: success, handles xxx; again with memory free: success
+objects, V+F linked, the rest not, 7 free places: success, handles xxx; again with memory free: success
+   exit 0
+== gfx1201 objbin 
+shader object from a binary, 0 free places: success; again with memory free: success
+shader object from a binary, 1 free places: success; again with memory free: success
+shader object from a binary, 2 free places: success; again with memory free: success
+shader object from a binary, 3 free places: success; again with memory free: success
+   exit 0
+== gfx1201 rt 
+ray tracing pipeline, 0 free places: OUT_OF_HOST_MEMORY; again with memory free: success
+ray tracing pipeline, 1 free places: OUT_OF_HOST_MEMORY; again with memory free: success
+ray tracing pipeline, 2 free places: OUT_OF_HOST_MEMORY; again with memory free: success
+ray tracing pipeline, 3 free places: OUT_OF_HOST_MEMORY; again with memory free: success
+ray tracing pipeline, 4 free places: OUT_OF_HOST_MEMORY; again with memory free: success
+ray tracing pipeline, 5 free places: OUT_OF_HOST_MEMORY; again with memory free: success
+ray tracing pipeline, 6 free places: OUT_OF_HOST_MEMORY; again with memory free: success
+ray tracing pipeline, 7 free places: OUT_OF_HOST_MEMORY; again with memory free: success
+  ** SIGNAL 11 in: ray tracing pipeline, free places 8
+   exit 139
+== polaris10 meta OP=0
+  ** SIGNAL 11 in: blit image, free places 0
+   exit 139
+== polaris10 meta OP=1
+  ** SIGNAL 11 in: clear image, free places 0
+   exit 139
+== polaris10 meta OP=2
+  ** SIGNAL 11 in: copy image to image, free places 0
+   exit 139
+== polaris10 meta OP=3
+  ** SIGNAL 11 in: resolve image, free places 0
+   exit 139
+== polaris10 meta OP=4
+  ** SIGNAL 11 in: fill buffer, free places 0
+   exit 139
+== vega10 meta OP=2
+  ** SIGNAL 11 in: copy image to image, free places 0
+   exit 139
+== gfx1201 meta OP=0
+  ** SIGNAL 11 in: blit image, free places 0
+   exit 139
+== gfx1201 meta OP=2
+  ** SIGNAL 11 in: copy image to image, free places 0
+   exit 139
+== gfx1201 meta OP=3
+  ** SIGNAL 11 in: resolve image, free places 0
+   exit 139

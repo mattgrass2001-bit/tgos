@@ -6,7 +6,3 @@
 3840 2160 360000 mHz, Xwayland new: current mode 3840x2160 at 360 Hz, highest refresh rate offered at that size 360 Hz
 3840 2160 480000 mHz, Xwayland old: current mode 3840x2160 at 212 Hz, highest refresh rate offered at that size 212 Hz
 3840 2160 480000 mHz, Xwayland new: current mode 3840x2160 at 480 Hz, highest refresh rate offered at that size 480 Hz
-
-real	0m16.970s
-user	0m4.639s
-sys	0m0.556s

@@ -9,7 +9,8 @@ name an AI's help with `Assisted-by:` ([the rules](README.md#what-each-project-s
 X11 programs under Wayland, among them Steam and every game that runs under Proton, ask Xwayland which modes the monitor has.
 Xwayland makes the timings of these modes up, and each program works the refresh rate out from them: pixel clock divided by
 the size of a frame. The field for the pixel clock has 32 bits and counts in Hz, so it ends at 4295 MHz. The made-up timings of
-large, fast monitors need more. The field then holds what is left after the overflow, and the refresh rate is nonsense.
+large, fast monitors need more. On x86-64 the field then holds what is
+left after the overflow, and the refresh rate is nonsense. (Other processors may treat the overflow differently; C does not define it.)
 
 | Monitor | X11 programs see |
 |---|---|
@@ -31,12 +32,12 @@ these monitors.
 
 **Who is affected:** every desktop with Xwayland, whatever the graphics card. TGOS's base has Xwayland 26.0.99.903, whose code
 for this is the same as in the version that was tested (source read, KI-221). The way out until it is fixed is a lower refresh
-rate: 200 Hz at 5120x2160, 280 Hz at 3840x2160.
+rate, for example 200 Hz at 5120x2160 or 280 Hz at 3840x2160 (calculated, **[UNTESTED]**).
 
 ## The patch
 
 [0001-xwayland-Keep-…](patches/bugs-2026-12-22/0001-xwayland-Keep-the-refresh-rate-of-modes-with-a-high-.patch), against main at
-`27f5de44c`; it applies to 24.1.15 and 26.0.99.903 too. Nothing is driven with these timings, programs only compute the
+`27f5de44c`; it applies to 24.1.15, 26.0.99.903 and 26.1.0 (released on 2026-12-16) too, whose files are the same. Nothing is driven with these timings, programs only compute the
 refresh rate from them. So where the clock does not fit, the patch leaves out the blanking (the pause between lines and
 frames). That gives the lowest clock that is possible, and the exact refresh rate. Modes whose clock fits stay as they are.
 
@@ -50,6 +51,11 @@ Level: UNIT (weston without a screen, in a cloud container). Record:
 the right refresh rate except 7680x4320 at 240 Hz, which shows 129 Hz, the most that the field can hold. The modes that were
 right before are the same in every number.
 
+An independent reviewer found that the first version of the patch gave programs that use the old RandR 1.1 requests 0 Hz at
+7680x4320 above 128.9 Hz: the server adds half a frame to round, and that overflowed again. The patch now leaves room for it, and
+the case is tested. The reviewer also ran 56,028 modes through the first version, and tried XF86VidMode and a rotated monitor
+([report](../../evidence/upstream-bugs-2026-12-22/review-REPORT.md)).
+
 Not shown: a real monitor of this kind, Steam, Chrome or a game; and whether some program is troubled by a mode without
 blanking. None was found by reading, but only `xrandr`'s way of computing and Wine's were tried.
 
@@ -57,5 +63,7 @@ blanking. None was found by reading, but only `xrandr`'s way of computing and Wi
 
 1. A merge request at [xorg/xserver](https://gitlab.freedesktop.org/xorg/xserver) that refers to #1936. It needs an account
    there. Replace the draft author line and add your `Signed-off-by`.
-2. The question to expect: why not reduced blanking? The answer is above and in the commit message.
+2. Two questions to expect. Why not reduced blanking? The answer is above and in the commit message. And what about
+   `xwayland-drm-lease.c`, which has the same 32-bit multiplication? Those are the real timings of a leased display, such as a VR
+   headset, so blanking must not be left out there. The patch does not touch them.
 3. The patch is under xserver's licence (MIT), not under this repository's Apache-2.0.
