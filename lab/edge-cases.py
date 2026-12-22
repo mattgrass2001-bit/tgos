@@ -900,7 +900,10 @@ def main(argv: list[str]) -> int:
         for name, (f, numbers, p0, minutes) in CASES.items():
             print(f"{name:52} {'P0' if p0 else '  '} {', '.join(numbers) or 'criterion':15} about {minutes or '?'} min")
         return 0
-    names = [n for n, c in CASES.items() if n in a.cases or ("p0" in a.cases and c[2]) or ("all" in a.cases and n != "days-without-a-restart")]
+    names = []                                             # in the order given; p0 and all where they stand (the most useful first)
+    for want in a.cases:
+        names += [n for n, c in CASES.items() if n not in names and (n == want or (want == "p0" and c[2]) or
+                                                                     (want == "all" and n != "days-without-a-restart"))]
     if unknown := set(a.cases) - set(CASES) - {"p0", "all"}:
         raise SystemExit(f"no such case: {', '.join(sorted(unknown))} (lab/edge-cases.py list)")
     if run(REPO / "lab/image-update-test.sh", "registry").returncode:
