@@ -50,6 +50,8 @@ two (which of two builds with one number is kept when updates skip the running o
 
 ## The case for a VM
 
+Run in a lab VM on 2026-12-22 (VIRTUAL): [vm/](vm/README.md). Steps 1 and 2 passed; step 3 passed except its SELinux part, which was not shown.
+
 1. TGOS's image with one older version. `sudo rpm-ostree install PACKAGE`, restart: `sudo ostree admin status` lists three entries, the third one
    is the older version and pinned, and `/var/lib/tgos/kept-version.json` names it.
 2. Load an update, restart: two entries, no pin, no note.

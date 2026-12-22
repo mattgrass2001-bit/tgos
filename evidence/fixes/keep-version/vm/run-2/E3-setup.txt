@@ -1,0 +1,3 @@
+the version without the package: a4c14c04f44e345b8acabcb35efd209051776d71135bfeeafda3deccad0ebd3b
+Created symlink '/etc/systemd/system/sysinit.target.wants/lab-stop-start.service' → '/etc/systemd/system/lab-stop-start.service'.
+-rw-r--r--. 1 root root unconfined_u:object_r:systemd_unit_file_t:s0 433 Dec 22 07:13 /etc/systemd/system/lab-stop-start.service

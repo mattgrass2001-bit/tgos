@@ -147,13 +147,14 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-126](#d-126) | The image build and `tools/bootfiles.py add` refuse a kernel built without an option that a check's PASS takes for granted (module signing, the early lockdown LSM, sysctl, the BPF LSM, both IOMMU drivers, KASLR) | accepted; UNIT; the real configs of 0.1.7, 0.1.8 and the next bases pass | 2026-12-16 |
 | [D-127](#d-127) | A version is released only when the kernel its boot-files entries name has been examined: the early words, the initcalls and the parameter sweep of that very kernel are in `tests/fixtures/kernel/`, so K-6's completeness tests run on it | accepted; UNIT; the kernels of 0.1.6, 0.1.7 and 0.1.8 have them | 2026-12-16 |
 | [D-128](#d-128) | `tgos verify-result --require-met` and `--require-pass CHECK` let a relying party ask for the verdict `met` on a physical TPM and for single checks; a required check counts only as `pass` on a basis the TPM binds, never on the attester's word | accepted; UNIT, also on the real verifier's results for the genuine 0.1.8 boot vectors (VIRTUAL) | 2026-12-16 |
-| [D-129](#d-129) | On protected starts TGOS's initramfs drops `CAP_SYS_RAWIO` from PID 1's bounding set before udev, dracut's hooks and the boot splash, and measures the deployment as pinned only where no process kept it, so K-11's pass shows the IOMMU domain type lock that an `/etc` mask could switch off unseen | accepted; UNIT, lab VM VIRTUAL (E-264's cases on `cb3eb86`); no debugfs, tracefs or configfs in Protected Gaming Mode | 2026-12-16 |
+| [D-129](#d-129) | On protected starts TGOS's initramfs drops `CAP_SYS_RAWIO` from PID 1's bounding set before udev, dracut's hooks and the boot splash, and measures the deployment as pinned only where no process kept it, so K-11's pass shows the IOMMU domain type lock that an `/etc` mask could switch off unseen | accepted; UNIT, lab VM VIRTUAL (E-264's cases on `cb3eb86`); no debugfs or configfs in Protected Gaming Mode | 2026-12-16 |
 | [D-130](#d-130) | From the initramfs until greenboot's check has passed, a kernel panic restarts the PC after 30 s instead of leaving it stopped, so GRUB's count of failed starts (D-135) goes on by itself; after a passed check the system's own setting comes back | accepted; UNIT, lab VM VIRTUAL (four panics restarted after 30 s, on `cb3eb86`) | 2026-12-16 |
 | [D-131](#d-131) | `tgos verify-result --require-min-release VERSION` lets a relying party refuse a PC whose kernel and initrd (K-10's match) only releases older than VERSION shipped, a rollback to a known kernel, without waiting for every verifier's list to withdraw them | accepted; UNIT | 2026-12-16 |
 | [D-132](#d-132) | The image build and `tools/bootfiles.py` take a kernel's config file only when it is byte for byte the config the kernel carries inside (`CONFIG_IKCONFIG=y`), so the options D-125 and D-126 judge are that kernel's | accepted; UNIT, and both published 0.1.8 images read (their kernel passes) | 2026-12-22 |
 | [D-133](#d-133) | Check K-12, shown and not counted, names every kernel module that a protected boot read for loading that is not a file of a TGOS release (IMA's list against a reference list per kernel build, `data/reference/kernel-modules.json`); `ima_policy=critical_data` on the protected entry for `init_module()` | parts 1-3 built (E-374, E-375, UNIT; `warn` on the recorded 0.1.8 boot, VIRTUAL; no start with `ima_policy=critical_data` run) | 2026-12-22 |
 | [D-134](#d-134) | A release can withdraw one of its own kernel modules (`withdrawn_modules`: the SHA-256 of its file and contents, with a reason, written by `tools/kernelmodules.py withdraw`); K-12 then names it where a protected start read it, and a withdrawal in any list wins (`TGOS-REV-1`) | accepted; UNIT; no module withdrawn | 2026-12-22 |
 | [D-135](#d-135) | TGOS counts the next starts of the running version at every shutdown with nothing loaded, so that GRUB starts the previous version after four starts that stop before greenboot's check (a Protected Gaming Mode start that cannot check its files) | accepted; UNIT; a VM run pending | 2026-12-16 |
+| [D-140](#d-140) | A release meets D-135's condition in two steps: K-10's pass and `met_on_virtual_tpm` on a counted protected start of the release build in the lab before the tag, and K-10's pass and `met` on the development PC before `stable` moves | accepted; nothing run yet | 2026-12-22 |
 | [D-145](#d-145) | On mains power TGOS keeps the PC's analog sound chip awake with a script that Bazzite's TuneD profiles include; no profile name of TGOS's own is saved in `/etc`, and HDMI chips are left out | accepted; UNIT, and the base's own TuneD on made-up chips | 2026-12-22 |
 | [D-146](#d-146) | A PlayStation controller's sound devices get a lower priority than every other one; they are not hidden or switched off | accepted; UNIT, and the base's own WirePlumber with made-up devices | 2026-12-22 |
 | [D-147](#d-147) | Mouse acceleration and push-to-talk outside the window stay as KDE sets them; the page says where the switches are, and there is no `ujust` tweak | accepted; the files read in the base | 2026-12-22 |
@@ -4234,7 +4235,8 @@ Open decisions that only the project's owner can take are not recorded here unti
   - Counted starts measure more GRUB commands into PCR 8 (`decrement boot_counter`, `save_env boot_counter`, the expanded
     `[ -n 4 -a 0 = 0 ]`), all before the kernel load. K-10 and MB-2 do not count them (the audit thread read `_pcr8_grammar`). That a
     counted protected start still gives K-10's PASS and the verdict `met` is **[UNTESTED]**: the lab case runs it, and it must pass
-    before a release carries this change, because from then on every protected start is a counted one.
+    before a release carries this change, because from then on every protected start is a counted one. A VM can only give
+    `met_on_virtual_tpm`; how a release meets this is [D-140](#d-140).
   - greenboot's way back after four failed health checks now also works for a version that is not a new update, because its trigger is
     set. Before, greenboot stopped at "Boot counter exhausted but no rollback trigger set - manual intervention required" and stayed on
     the failing version. Such a version is told and not listed (above).
@@ -4335,14 +4337,17 @@ Open decisions that only the project's owner can take are not recorded here unti
     kernel still holds the capability when the deployment is measured, so the start is measured as unpinned (fails closed).
     In the lab VM a disk on an AHCI controller was read in the initrd in 0.10 s, and the result said `"source":
     "initramfs"` (VIRTUAL); a sleeping disk and a PC were not tried.
-  - Protected Gaming Mode has no debugfs, tracefs or configfs. systemd's `sys-kernel-debug.mount`,
+  - Protected Gaming Mode has no debugfs or configfs. systemd's `sys-kernel-debug.mount`,
     `sys-kernel-tracing.mount` and `sys-kernel-config.mount` have `ConditionCapability=CAP_SYS_RAWIO`, which PID 1 no
-    longer has, so they are skipped (seen in the lab VM; new against 0.1.8, where the lock came after them). Kept so: under
-    `lockdown=integrity` debugfs already refuses every file that can be written or has `ioctl` or `mmap`
-    (`LOCKDOWN_DEBUGFS` is an integrity reason), so what is lost is its read-only files, tracefs (`perf trace`, ftrace
-    tools) and configfs (USB gadgets, storage targets), all root's. No game or gaming tool known to TGOS needs them;
-    LACT, CoreCtrl and MangoHud were not checked **[UNTESTED]**. They stay in General mode. The release thread keeps a
-    line for the 0.1.9 release notes.
+    longer has, so they are skipped (seen in the lab VM; new against 0.1.8, where the lock came after them). For these two that is
+    kept: under `lockdown=integrity` debugfs already refuses every file that can be written or has `ioctl` or `mmap`
+    (`LOCKDOWN_DEBUGFS` is an integrity reason), so what is lost is its read-only files and configfs (USB gadgets, storage
+    targets), all root's. No game or gaming tool known to TGOS needs them; LACT, CoreCtrl and MangoHud were not checked
+    **[UNTESTED]**. They stay in General mode. The release thread keeps a line for the 0.1.9 release notes.
+  - tracefs is mounted again since E-358 (KI-228): `sys-kernel-tracing.mount.d/20-tgos-protected.conf` asks for
+    `CAP_SYS_ADMIN` instead, which is what the mount itself needs. Without tracefs Bazzite's graphics card manager
+    (`cardwired.service`) ended at every try and was started again every few seconds. This gives root nothing: only root can enter the
+    folder, root could mount it by itself, and lockdown closes tracefs at `confidentiality` only, as before D-129. TGOS's checks read nothing from it.
   - The real root's `tgos-protected-hardening.service` finds the capability gone and records "not needed (already
     dropped)". Its self-test, its sysctl and its result file are unchanged.
   - The remote residual of R2 closes when K-11 counts.
@@ -4631,6 +4636,46 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Evidence:** E-376, [record](../evidence/ima-modules/e376/README.md), `tests/test_module_withdrawal.py`; the Linux v7.3
   source lines in the record.
 
+### D-140
+
+**A release meets D-135's condition in two steps: in the lab before the tag, and on the development PC before `stable` moves**
+
+- **Status:** accepted; nothing run yet. First used for 0.1.9.
+- **Decided:** 2026-12-22 by the release thread. The coordinator knew of nothing from the owner against it. The owner had asked on
+  2026-12-22 not to be asked for input; tagging and moving `stable` still wait for the owner's word, because moving `stable` reaches
+  every installed PC.
+- **Context:** [D-135](#d-135) says that a counted protected start must still give K-10's PASS and the verdict `met` before a release
+  carries the counting, because from then on every protected start is a counted one. Its lab case gave K-10's pass and
+  `met_on_virtual_tpm` on a counted start (E-273 step 1, VIRTUAL, [records](../evidence/fixes/count-next-starts/vm-e273/README.md)).
+  A VM can never give `met`: a virtual TPM is refused by design (KI-42). That build also had 0.1.8's kernel and initrd, so K-10
+  matched 0.1.8's list; 0.1.9 has TGOS's own initrd ([D-115](#d-115)). [D-176](#d-176) and PR 228 changed the counting and the
+  commands that GRUB measures since.
+- **Decision:**
+  1. **Before the tag**, in the release run: step 1 of the counting case
+     ([lab case](../evidence/fixes/count-next-starts/README.md#lab-case-for-the-release-thread-e-273-lab-virtual)) on the release
+     build. The start must be counted (grubenv and PCR 8's log show the count), and `tgos attest` must give K-10's pass and
+     `met_on_virtual_tpm`. Its records go with the release run's.
+  2. **Before `stable` moves**, at step 5 of [Publishing a version](build-and-test.md#publishing-a-version): the development PC runs
+     the published version, and on a counted protected start (any protected start after one whose check passed, D-176) `tgos attest`
+     gives K-10's pass and `met` (PHYSICAL). The restart is the owner's.
+  3. If either fails, `stable` does not move. A failure in step 2 after the tag needs a new version, because a tag is not moved
+     (Publishing a version, step 3).
+- **Rejected alternatives and why:**
+  1. Treat `met_on_virtual_tpm` in the lab as enough. The TPM, the firmware's log and the firmware's PCR 8 lines of a real PC are
+     not in a VM, and D-135 asks for `met`.
+  2. Move `stable` first and check on the PC with the daily update. Every installed PC would then get the version before the check.
+  3. Wait with the tag until the PC has checked a lab build. A lab build is not the published image; the PC would have to run an
+     image that no PC is meant to keep, and the check would have to be done again on the release.
+- **Consequences:**
+  - A release takes one restart of the development PC by the owner between the tag and the move of `stable`.
+  - The PC is checked with its own state, for example its added packages. On such a PC `bootc switch` refuses (KI-08), and the
+    daily update still follows `stable`, which gives the older version until step 6. There the switch is
+    `sudo rpm-ostree rebase ostree-image-signed:docker://ghcr.io/OWNER/tgos:VERSION`, and after step 6 the same command with
+    `stable` puts the PC back on the published address, which then names the same image (**[UNTESTED]**; 0.1.8 was staged with
+    `rpm-ostree upgrade` after `stable` had moved, E-148).
+  - Until step 2 has passed once, D-135's `met` stays **[UNTESTED]** on a PC.
+- **Evidence:** none yet; the records of 0.1.9's release run and of the PC's start will be linked here.
+
 ### D-145
 
 **On mains power the PC's analog sound chip stays awake, through a script that Bazzite's own TuneD profiles include (2026-12-22)**
@@ -4825,7 +4870,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 
 **An older version is pinned at the shutdown when a change of the running one would push it out**
 
-- **Status:** accepted. UNIT (E-314); the boot menus were made by the real ostree 2026.4 in a chroot.
+- **Status:** accepted. UNIT (E-314); the boot menus were made by the real ostree 2026.4 in a chroot. VIRTUAL: steps 1 and 2 of the
+  VM case passed in a lab VM ([records](../evidence/fixes/keep-version/vm/README.md)).
 - **Context:** ostree keeps the running version, the loaded one and pinned ones, and removes the others when it writes the boot
   menu at the shutdown. After an update that leaves the version before. A local change (`rpm-ostree install`, a kernel parameter)
   loads the RUNNING version once more, and after the restart both entries are that version ([KI-181](known-issues.md), seen on the
@@ -4854,7 +4900,7 @@ Open decisions that only the project's owner can take are not recorded here unti
   - The boot menu can have a third line, `(ostree:2)`. greenboot's way back was not made for three; [D-158](#d-158) is needed with this.
   - The kept version is as old as the last update, with the security holes of its day, as the previous version always was.
   - `ostree admin pin` on the version that TGOS keeps already changes nothing. To keep it for good: `--unpin` it, then pin it again.
-  - UNIT only: no real shutdown was seen. **[UNTESTED]** on a PC and in a VM.
+  - Real shutdowns were seen in a lab VM only (VIRTUAL, [records](../evidence/fixes/keep-version/vm/README.md)). **[UNTESTED]** on a PC.
 - **Evidence:** E-314; `image/files/usr/libexec/tgos/tgos-keep-version`, `image/files/usr/lib/systemd/system/tgos-keep-version.service`,
   `tests/test_keep_version.py`, [record](../evidence/fixes/keep-version/README.md).
 
@@ -4862,7 +4908,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 
 **After GRUB's fallback TGOS itself makes the running version the boot menu's first entry**
 
-- **Status:** accepted. UNIT (E-315); the order was changed by the real ostree 2026.4.
+- **Status:** accepted. UNIT (E-315); the order was changed by the real ostree 2026.4. VIRTUAL: after GRUB's fallback in a lab VM the
+  version that works was the first entry and started again ([records](../evidence/fixes/keep-version/vm/README.md), step 3).
 - **Context:** when a version does not start four times, GRUB starts the second entry, and greenboot is to make that the default
   ([D-112](#d-112)). It runs `bootc rollback` or `rpm-ostree rollback`. bootc refuses if the failed version has local changes, so that version
   stays first ([KI-192](known-issues.md)). rpm-ostree puts the entry after the running one first: right with two entries, an even older
@@ -4884,7 +4931,8 @@ Open decisions that only the project's owner can take are not recorded here unti
   - A choice in the boot menu at the first start after an update becomes the default also on a PC with extra packages, as it did without them
     (greenboot cannot tell it from a fallback).
   - The next start after the fallback is the version that works, also if greenboot's own step failed.
-  - UNIT only. SELinux may see `ostree` started from greenboot's service for the first time: **[UNTESTED]**, a VM has to show it.
+  - SELinux may see `ostree` started from greenboot's service for the first time. In the lab VM the order was changed, but its denials were
+    not recorded: **[UNTESTED]** whether SELinux denied anything ([records](../evidence/fixes/keep-version/vm/README.md), "What this does not show").
 - **Evidence:** E-315; `image/files/usr/libexec/tgos/tgos-failed-updates` (`put_first`, `not_started`, `record`, `plan`), `tests/test_failed_updates.py`,
   [record](../evidence/fixes/keep-version/README.md), cases 12 and 13.
 

@@ -239,6 +239,9 @@ grep -qx 'After=ostree-finalize-staged.service rpm-ostreed.service' "$u" || { ec
 for n in tgos-count-after-check.service tgos-count-next-starts.service; do
   [[ ! -e "/usr/lib/systemd/system/$n.d" && ! -e "/etc/systemd/system/$n.d" ]] || { echo "a drop-in changes $n: read it for D-135 and D-176" >&2; exit 1; }
 done
+# TGOS's drop-in for tracefs (KI-228) resets the conditions of systemd's unit and names them again, so it has to be read again when systemd changes them.
+u=/usr/lib/systemd/system/sys-kernel-tracing.mount
+[[ "$(grep ^Condition "$u" | sort)" == $'ConditionCapability=CAP_SYS_RAWIO\nConditionPathExists=/sys/kernel/tracing\nConditionVirtualization=!lxc' ]] || { echo "$u has other conditions: read it for 20-tgos-protected.conf (KI-228)" >&2; exit 1; }
 # tgos-keep-version.service (D-157) is ordered the same way, and its program reads ostree's list of versions as JSON.
 k=tgos-keep-version.service
 [[ ! -e "/usr/lib/systemd/system/$k.d" && ! -e "/etc/systemd/system/$k.d" ]] || { echo "a drop-in changes $k: read it for D-157" >&2; exit 1; }

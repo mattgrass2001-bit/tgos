@@ -46,6 +46,7 @@ class Dry(ec.Edge):
         self.dir, self.asked, self.now, self.next = tmp, [], "older", "older"
         self.served, self.full, self.mode, self.runs_in = "older", False, "protected", "protected"
         self.slept, self.devices, self.stopped, self.year = 0, ["0000:00:00.0"], [], "2026"
+        self.usb, self.lang, self.window, self.sb = 0, "en_US.UTF-8", False, "on"
         (tmp / "vm.conf").write_text("NAME=x\nMEM=6144\nCPUS=4\n")
         (tmp / "disk.qcow2").write_text("")
         (tmp / "logs").mkdir()
@@ -69,10 +70,25 @@ class Dry(ec.Edge):
             self.next = "older"
         if modes := re.findall(r"tgos mode (general|protected)", command):
             self.mode = modes[-1]
+        if command == "sudo grub2-editenv - list | sort":
+            return 0, "saved_entry=0" + ("\ntgos_mode_once=general" if self.mode == "general" else "")
+        if found := re.search(r"set-locale LANG=(\S+)", command):
+            self.lang = found[1]
+        if "tgos-dashboard" in command:
+            self.window = "cage" in command or self.window and "pkill" not in command
+            return (0 if self.window else 1), ""
+        if command.startswith("udevadm info"):
+            return 0, "E: ID_INPUT_JOYSTICK=1\nE: TAGS=:uaccess:seat:"
+        if "Lab twin pad" in command:
+            return 0, "event5\nevent6"
+        if command.startswith("findmnt /var/mnt/nas"):
+            return 1, ""
+        if self.sb == "off" and command == "sudo tgos status":
+            return 1, "FAIL Secure Boot is off"
         if command == "tgos mode status":
             return 0, f"Current boot: {self.runs_in}"
-        if "systemctl --failed" in command:
-            return 0, ""
+        if "systemctl --failed" in command or command == ec.AGAIN:
+            return 0, self.again if command == ec.AGAIN else ""
         if command.startswith("sudo rtcwake"):
             self.slept += 1
         if command == "ls /sys/bus/pci/devices":
@@ -88,12 +104,18 @@ class Dry(ec.Edge):
                             ("sudo journalctl -b -1 -u ostree-finalize-staged.service -u uupd.service", "No space left on device")):
             if command.startswith(ask):
                 return 0, str(answer)
+        for ask, answer in (("ls /sys/bus/usb/devices", self.usb), ("sudo systemctl show-environment", f"LANG={self.lang}"), ("sudo timeout 5 head -c 24 /dev/input/event5", 24),
+                            ("sudo timeout 5 head -c 24 /dev/input/event6", 0), ("sudo journalctl -k -b --no-pager | grep -c 'I/O error", 7),
+                            ("systemctl list-units --state=active", "tgos-protected-hardening.service")):
+            if command.startswith(ask):
+                return 0, str(answer)
         return (3 if "tgos status" in command else 0), "1"
 
-    clock = 0.0
+    clock, again = 0.0, ""
 
-    def start(self, extra="", wait=True):
-        super().start(extra, wait)
+    def start(self, extra="", wait=True, sb="on", **env):
+        super().start(extra, wait, sb, **env)
+        self.usb, self.sb = 4 if "usb-hub" in extra else 0, sb
         base = re.search(r"-rtc base=(\S+)", extra)
         self.clock = calendar.timegm(time.strptime(base[1], "%Y-%m-%dT%H:%M:%S")) if base else time.time()
         self.year = base[1][:4] if base else "2026"
@@ -124,6 +146,8 @@ class Dry(ec.Edge):
         self.asked.append((command, arguments))
         if command == "device_add":
             self.devices.append("0000:09:00.0")
+        if command == "device_del" and arguments == {"id": "hub"}:
+            self.usb = 0
         return {}
 
     def serve(self, name):
@@ -161,6 +185,14 @@ class Idle(Dry):
             return 0, time.strftime("%Y-%m-%d")
         if command == "systemctl show -P ActiveState systemd-journald.service":
             return 0, "active"
+        if command == "pgrep -f bin/tgos-dashboard" or command.startswith("sudo timeout 5 head -c 24 /dev/input/"):
+            return 0, "24"
+        if command.startswith("sudo journalctl -k -b --no-pager | grep -c 'I/O error") or command.startswith("sudo systemctl show-environment"):
+            return 1, "0"
+        if command == "sudo grub2-editenv - list | sort":
+            return 0, "saved_entry=0"
+        if command == "sudo tgos status" and self.sb == "off":
+            return 3, "met_on_virtual_tpm"
         if command == "systemctl is-active -q tgos-protected-sysctl.service":
             return 3, ""
         if command == "systemctl show -P ActiveState greenboot-healthcheck.service":
@@ -181,10 +213,15 @@ class Idle(Dry):
     ("older-version-chosen-while-the-way-back-is-pending", ["chosen after two stopped starts"]), ("wrong-clocks", ["the clock chip says"]),
     ("full-boot-partition", ["/boot is full but for"]), ("sleep-with-a-loaded-update", ["the kernel says that it slept"]),
     ("services-go-and-come", ["the journal has ended", "tgos-protected-sysctl.service runs again"]), ("fifty-sleeps", ["did not sleep"]),
-    ("a-device-after-the-check", ["one more PCI device: none"]), ("the-worst-possible-tuesday", ["the PC slept while the update came"])])
+    ("a-device-after-the-check", ["one more PCI device: none"]),
+    ("a-disk-with-read-errors", ["the kernel saw read errors: 0"]), ("a-usb-hub-goes", ["all four are gone"]), ("another-language", ["the system's language: 0"]),
+    ("two-controllers-with-the-same-ids", ["only one of the two reports the button"]), ("the-dashboard-ends", ["the dashboard has ended"]),
+    ("general-mode-chosen-and-taken-back", ["General mode is chosen"]), ("a-firmware-update-that-loses-the-settings", ["Secure Boot is named"]), ("the-worst-possible-tuesday", ["the PC slept while the update came"])])
 def test_a_case_that_did_not_happen_does_not_pass(name, words, tmp_path, monkeypatch):
     """Second review of D-176, 6: a check of the end alone is content when nothing was cut off, chosen, filled or put to sleep."""
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    monkeypatch.setattr(ec, "disk", lambda v, name, size: tmp_path / name)                 # no qemu-img needed
+    (tmp_path / "stick").write_text("")
     v = Idle(tmp_path)
     ec.CASES[name][0](v)
     failed = [line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED")]
@@ -219,6 +256,20 @@ def test_an_installed_version_is_tested_without_images(tmp_path, monkeypatch):
     assert not v.r.bad
     with pytest.raises(ec.Failed, match="--installed does not make"):
         ec.CASES["the-memory-changes"][0](v)
+
+
+def test_a_service_that_is_started_again_and_again_fails_the_case(tmp_path):
+    """KI-228: cardwired.service ended every few seconds, and neither `systemctl --failed` nor greenboot's check said a word."""
+    show = ("NRestarts=0\nId=a.service\nSubState=running\n\nNRestarts=16\nId=cardwired.service\nSubState=start\n\nId=b.service\nNRestarts=2\nSubState=running\n\n"
+            "NRestarts=1\nId=slow.service\nSubState=auto-restart\n")
+    awk = ec.AGAIN.split(" | ", 1)[1]
+    assert subprocess.run(["bash", "-c", awk], input=show, capture_output=True, text=True).stdout == "cardwired.service (16 times) slow.service (1 times) "
+    v = Dry(tmp_path)
+    v.runs("older", "a start")
+    assert not v.r.bad
+    v.again = "cardwired.service (16 times)"
+    v.runs("older", "a start")
+    assert v.r.bad == 1
 
 
 def console(tmp_path, parts, monkeypatch):

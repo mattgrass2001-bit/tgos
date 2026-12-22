@@ -1,0 +1,53 @@
+
+=================== [06:51:31Z] E1. one layered package; three entries, the third the older version, pinned?
+[lab 06:51:37] reverted tgos-dev to c0e-ready
+[lab 06:52:18] ssh is up after ~15s
+running
+E1-before: deployments listed: 2
+Pruned images: 1 (layers: 258)
+Freed: 3.4 GB (pkgcache branches: 0)
+Added:
+  hello-2.12.3-2.fc45.x86_64
+  info-7.3-3.fc45.x86_64
+Changes queued for next boot. Run "systemctl reboot" to start a reboot
+E1-layered: a new start answered: 13.56 s of uptime (boot cf0f2065-c266-48a1-8cbe-782465e2e735)
+running
+E1-layered: deployments listed: 3
+hello-2.12.3-2.fc45.x86_64
+
+=================== [07:08:38Z] E2. an update (the e921e7f build), restart: two entries, no pin, no note?
+2026/12/22 07:08:38 INFO Not using native diff for overlay, this may cause degraded performance for building images: kernel has CONFIG_OVERLAY_FS_REDIRECT_DIR enabled
+Running post scripts...done
+Running posttrans scripts...done
+Writing rpmdb...done
+Writing OSTree commit...done
+Staging deployment...done
+Changes queued for next boot. Run "systemctl reboot" to start a reboot
+E2-updated: a new start answered: 13.01 s of uptime (boot 5113c2ec-9ed9-4d96-8089-6afdd442b656)
+running
+E2-updated: deployments listed: 2
+
+=================== [07:12:50Z] E3. from c0e-ready again: the package with a lab-only unit that restarts the PC before greenboot's check in the deployment with it
+[lab 07:12:58] reverted tgos-dev to c0e-ready
+[lab 07:13:39] ssh is up after ~15s
+running
+the version without the package: a4c14c04f44e345b8acabcb35efd209051776d71135bfeeafda3deccad0ebd3b
+Created symlink '/etc/systemd/system/sysinit.target.wants/lab-stop-start.service' → '/etc/systemd/system/lab-stop-start.service'.
+-rw-r--r--. 1 root root unconfined_u:object_r:systemd_unit_file_t:s0 433 Dec 22 07:13 /etc/systemd/system/lab-stop-start.service
+Pruned images: 1 (layers: 258)
+Freed: 3.4 GB (pkgcache branches: 0)
+Added:
+  hello-2.12.3-2.fc45.x86_64
+  info-7.3-3.fc45.x86_64
+Changes queued for next boot. Run "systemctl reboot" to start a reboot
+[07:31:51] a start answered: 38b6d45f3a8d4ace9dfdf0211bd6bae9 a4c14c04f44e345b8acabcb35efd209051776d71135bfeeafda3deccad0ebd3b
+restarts on the console: 5
+running
+[   18.582744] tgos greenboot[2552]:  INFO  greenboot::greenboot > 45.20261207-tgos.0.1.8 (registry.tgos.lab:5000/tgos:devc0e5c10, sha256:7dc7df0037ab), which GRUB started instead of the version that did not start, is the boot menu's first 
+E3-fallback: deployments listed: 3
+E3-next: a new start answered: 13.03 s of uptime (boot 6398a943-0e1b-43f7-8148-6c6c7706eca7)
+running
+the next start runs: a4c14c04f44e345b8acabcb35efd209051776d71135bfeeafda3deccad0ebd3b (the version without the package: a4c14c04f44e345b8acabcb35efd209051776d71135bfeeafda3deccad0ebd3b)
+E3-next-entries: deployments listed: 3
+[lab 07:32:26] tgos-dev stopped
+##### caseE done 07:32:26
