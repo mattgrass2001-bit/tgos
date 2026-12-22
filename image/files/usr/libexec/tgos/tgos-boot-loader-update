@@ -1,0 +1,90 @@
+#!/usr/bin/bash
+# The boot loader update at every start: bootloader-update.service runs this in place of `bootupctl update` (KI-260, docs/decisions.md D-217).
+#
+# bootupd 0.3.2 refuses every update while Secure Boot is on and the firmware's db lacks Microsoft UEFI CA 2023, since a new shim that only that
+# certificate signed would not start there (src/secureboot.rs, evidence/boot-loaders/e381/bootupd-0.3.2-update-gate.txt). It then writes nothing at
+# all, so a GRUB with security fixes does not reach the EFI partition either (SB-5). Of the files that bootupd writes, the firmware checks the shim;
+# shim checks GRUB, MokManager and the fallback program against its own certificates. So bootupd's check is skipped only when the update changes
+# nothing but the GRUB that bootupd itself wrote there: every other file of the update is on the EFI partition already, byte for byte; every file that
+# bootupd's state tracks is in the update, so that it removes none; each GRUB it replaces is still the one its state records, not one put there by
+# hand; and no shim is there that the update does not bring. In every other case bootupd decides, as it did before. Whatever cannot be read here is
+# left to bootupd. Sources of bootupd 0.3.2 for each rule: evidence/boot-loaders/e472/README.md.
+export LC_ALL=C
+esp=${1:-/boot/efi}
+new=${2:-/usr/lib/efi}
+state=${3:-/boot/bootupd-state.json}
+
+only_grub_changes() {
+    # bootupd writes to /boot/efi when a FAT file system is mounted there (ESP_MOUNTS in src/efi.rs), and only then is this the partition it writes.
+    mountpoint -q "$esp" && [[ $(stat -f -c %T -- "$esp" 2>/dev/null) == msdos && -d $new && ! -L $new ]] || return 1
+    bootupctl update --help 2>/dev/null | grep -q -- '--skip-ms-2023-cert-check' || return 1
+    local -A have=() brought=() exact=() dirs=() version=() recorded=()
+    local -a files=() tracked=()
+    local f key comp dir name i
+    # What bootupd's state says it installed (installed.EFI.filetree.children: path under EFI/ -> "sha512:<hex>"). It removes each path there
+    # that the update does not bring, in any folder (filetree.rs, diff_impl).
+    mapfile -d '' -t tracked < <(python3 -I -c '
+import json, re, sys
+kids = json.load(open(sys.argv[1], encoding="utf-8"))["installed"]["EFI"]["filetree"]["children"]
+assert isinstance(kids, dict) and kids
+for k, v in kids.items():
+    assert isinstance(k, str) and re.fullmatch(r"[^/\0]+/[^/\0]+", k) and re.fullmatch(r"sha512:[0-9a-f]{128}", v["sha512"])
+    sys.stdout.write(k + "\0" + v["sha512"] + "\0")
+sys.stdout.write("state:0\0")
+' "$state" 2>/dev/null)
+    [[ ${#tracked[@]} -gt 2 && ${tracked[-1]} == state:0 ]] || return 1
+    for ((i = 0; i + 1 < ${#tracked[@]}; i += 2)); do recorded[${tracked[i]}]=${tracked[i + 1]}; done
+    # The EFI partition's files in EFI/<folder>/, by their path in lower case: FAT does not tell upper and lower case apart.
+    for f in "$esp"/*/*/*; do
+        key=${f#"$esp"/}
+        key=${key,,}
+        [[ $key == efi/*/* ]] || continue
+        [[ -z ${have[$key]+x} ]] || return 1
+        have[$key]=$f
+    done
+    # The update: <component>/<version>/EFI/<folder>/<file>, plain files, one version of each component. A list that find could not
+    # make whole is not used.
+    mapfile -d '' -t files < <(find "$new" -mindepth 1 ! -type d -print0; printf 'find:%d\0' "$?")
+    [[ ${#files[@]} -gt 1 && ${files[-1]} == find:0 ]] || return 1
+    unset 'files[-1]'
+    for f in "${files[@]}"; do
+        [[ -f $f && ! -L $f && ${f#"$new"/} =~ ^([^/]+)/([^/]+)/EFI/([^/]+)/([^/]+)$ ]] || return 1
+        comp=${BASH_REMATCH[1]} dir=${BASH_REMATCH[3],,} name=${BASH_REMATCH[4],,}
+        [[ -z ${version[$comp]+x} || ${version[$comp]} == "${BASH_REMATCH[2]}" ]] || return 1
+        version[$comp]=${BASH_REMATCH[2]}
+        exact[${BASH_REMATCH[3]}/${BASH_REMATCH[4]}]=1
+        key=efi/$dir/$name
+        [[ -z ${brought[$key]+x} ]] || return 1
+        brought[$key]=1
+        dirs[$dir]=1
+        [[ -n ${have[$key]+x} ]] || return 1
+        if [[ $comp == grub2 && $name == grub*.efi && $name != *shim* && $name != boot* ]]; then
+            # GRUB may change, if the one there is the one bootupd's state records: a GRUB put there by hand (signed with an own key, say) is
+            # not replaced.
+            key=${BASH_REMATCH[3]}/${BASH_REMATCH[4]}
+            [[ -n ${recorded[$key]+x} ]] || return 1
+            [[ "sha512:$(sha512sum -- "${have[efi/$dir/$name]}" 2>/dev/null | cut -d ' ' -f 1)" == "${recorded[$key]}" ]] || return 1
+            continue
+        fi
+        cmp -s -- "$f" "${have[$key]}" || return 1
+    done
+    # A path that bootupd's state tracks and the update does not bring: bootupd would remove it.
+    for key in "${!recorded[@]}"; do
+        [[ -n ${exact[$key]+x} ]] || return 1
+    done
+    # A shim on the EFI partition that the update does not bring, in a folder of the update: the firmware may start that one.
+    for key in "${!have[@]}"; do
+        dir=${key#efi/}
+        name=${dir#*/}
+        dir=${dir%%/*}
+        [[ -n ${dirs[$dir]+x} && ($name == shim*.efi || $name == boot*.efi) && -z ${brought[$key]+x} ]] && return 1
+    done
+    return 0
+}
+
+if only_grub_changes; then
+    echo "<6>The update changes nothing, or only GRUB, so no file that the firmware checks: every other file is on the EFI partition" \
+        "already, byte for byte, and bootupd removes none. bootupd's check for Microsoft UEFI CA 2023 in db is therefore skipped (KI-260, D-217)."
+    exec bootupctl update --skip-ms-2023-cert-check
+fi
+exec bootupctl update

@@ -1,0 +1,105 @@
+E-472: tests/test_boot_loader_update.py (as committed) run on dev before the change (8a7ca19d), 2026-12-22.
+Command: PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/test_boot_loader_update.py -rA (with evidence/boot-loaders/e472/ copied in)
+
+PASSED tests/test_boot_loader_update.py::test_the_layout_is_the_one_tgos_018_carries
+PASSED tests/test_boot_loader_update.py::test_the_verdict_does_not_change
+FAILED tests/test_boot_loader_update.py::test_a_new_grub_with_the_same_shim_skips_bootupds_check
+FAILED tests/test_boot_loader_update.py::test_no_change_at_all_skips_it_too
+FAILED tests/test_boot_loader_update.py::test_a_new_shim_is_left_to_bootupd[EFI/BOOT/BOOTX64.EFI]
+FAILED tests/test_boot_loader_update.py::test_a_new_shim_is_left_to_bootupd[EFI/BOOT/BOOTIA32.EFI]
+FAILED tests/test_boot_loader_update.py::test_a_shim_file_on_the_partition_that_differs_is_left_to_bootupd[EFI/fedora/shimx64.efi]
+FAILED tests/test_boot_loader_update.py::test_a_shim_file_on_the_partition_that_differs_is_left_to_bootupd[EFI/fedora/shim.efi]
+FAILED tests/test_boot_loader_update.py::test_a_shim_file_on_the_partition_that_differs_is_left_to_bootupd[EFI/BOOT/BOOTX64.EFI]
+FAILED tests/test_boot_loader_update.py::test_a_shim_file_on_the_partition_that_differs_is_left_to_bootupd[EFI/fedora/mmx64.efi]
+FAILED tests/test_boot_loader_update.py::test_a_shim_file_on_the_partition_that_differs_is_left_to_bootupd[EFI/BOOT/fbx64.efi]
+FAILED tests/test_boot_loader_update.py::test_a_shim_file_on_the_partition_that_differs_is_left_to_bootupd[EFI/fedora/BOOTX64.CSV]
+FAILED tests/test_boot_loader_update.py::test_a_file_of_the_update_missing_from_the_partition_is_left_to_bootupd[EFI/BOOT/BOOTIA32.EFI]
+FAILED tests/test_boot_loader_update.py::test_a_file_of_the_update_missing_from_the_partition_is_left_to_bootupd[EFI/fedora/shimx64.efi]
+FAILED tests/test_boot_loader_update.py::test_a_file_of_the_update_missing_from_the_partition_is_left_to_bootupd[EFI/fedora/mmia32.efi]
+FAILED tests/test_boot_loader_update.py::test_a_shim_on_the_partition_that_the_update_does_not_bring_is_left_to_bootupd[EFI/fedora/shimx64-old.efi]
+FAILED tests/test_boot_loader_update.py::test_a_shim_on_the_partition_that_the_update_does_not_bring_is_left_to_bootupd[EFI/BOOT/BOOTAA64.EFI]
+FAILED tests/test_boot_loader_update.py::test_a_shim_on_the_partition_that_the_update_does_not_bring_is_left_to_bootupd[EFI/fedora/Shim-backup.EFI]
+FAILED tests/test_boot_loader_update.py::test_other_files_and_other_systems_on_the_partition_do_not_matter
+FAILED tests/test_boot_loader_update.py::test_upper_and_lower_case_on_the_partition_are_the_same_file
+FAILED tests/test_boot_loader_update.py::test_two_names_for_one_file_on_a_partition_that_tells_case_apart_are_left_to_bootupd
+FAILED tests/test_boot_loader_update.py::test_without_the_flag_in_bootupctl_bootupd_decides
+FAILED tests/test_boot_loader_update.py::test_without_a_mounted_efi_partition_bootupd_decides
+FAILED tests/test_boot_loader_update.py::test_a_list_of_the_update_that_find_could_not_make_whole_is_not_used
+FAILED tests/test_boot_loader_update.py::test_two_versions_of_a_component_are_left_to_bootupd[EFI/BOOT/BOOTX64.EFI]
+FAILED tests/test_boot_loader_update.py::test_two_versions_of_a_component_are_left_to_bootupd[EFI/BOOT/extra.bin]
+FAILED tests/test_boot_loader_update.py::test_a_file_that_two_components_bring_is_left_to_bootupd
+FAILED tests/test_boot_loader_update.py::test_a_link_in_the_update_is_left_to_bootupd[shim/16.1-7/EFI/BOOT/BOOTX64.EFI]
+FAILED tests/test_boot_loader_update.py::test_a_link_in_the_update_is_left_to_bootupd[grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi]
+FAILED tests/test_boot_loader_update.py::test_a_file_of_the_update_outside_the_layout_is_left_to_bootupd[shim/16.1-7/EFI/BOOT/x/BOOTX64.EFI]
+FAILED tests/test_boot_loader_update.py::test_a_file_of_the_update_outside_the_layout_is_left_to_bootupd[shim/16.1-7/BOOTX64.EFI]
+FAILED tests/test_boot_loader_update.py::test_a_file_of_the_update_outside_the_layout_is_left_to_bootupd[shim/16.1-7/EFI/BOOTX64.EFI]
+FAILED tests/test_boot_loader_update.py::test_a_file_of_the_update_outside_the_layout_is_left_to_bootupd[systemd/258/boot.efi]
+FAILED tests/test_boot_loader_update.py::test_only_grubs_own_programs_may_change[shimx64.efi]
+FAILED tests/test_boot_loader_update.py::test_only_grubs_own_programs_may_change[BOOTX64.EFI]
+FAILED tests/test_boot_loader_update.py::test_only_grubs_own_programs_may_change[mmx64.efi]
+FAILED tests/test_boot_loader_update.py::test_only_grubs_own_programs_may_change[grub.cfg]
+FAILED tests/test_boot_loader_update.py::test_without_a_fat_file_system_at_boot_efi_bootupd_decides
+FAILED tests/test_boot_loader_update.py::test_bootupctls_exit_status_is_the_services[ 2.12-84-0]
+FAILED tests/test_boot_loader_update.py::test_bootupctls_exit_status_is_the_services[ 2.12-84-1]
+FAILED tests/test_boot_loader_update.py::test_bootupctls_exit_status_is_the_services[-0]
+FAILED tests/test_boot_loader_update.py::test_bootupctls_exit_status_is_the_services[-1]
+FAILED tests/test_boot_loader_update.py::test_files_that_cannot_be_compared_are_left_to_bootupd
+FAILED tests/test_boot_loader_update.py::test_a_path_the_state_tracks_and_the_update_lacks_is_left_to_bootupd[centos/shimx64.efi]
+FAILED tests/test_boot_loader_update.py::test_a_path_the_state_tracks_and_the_update_lacks_is_left_to_bootupd[fedora/old.efi]
+FAILED tests/test_boot_loader_update.py::test_a_path_the_state_tracks_and_the_update_lacks_is_left_to_bootupd[BOOT/bootx64.efi]
+FAILED tests/test_boot_loader_update.py::test_a_grub_put_there_by_hand_is_left_to_bootupd
+FAILED tests/test_boot_loader_update.py::test_a_grub_the_state_does_not_track_is_left_to_bootupd
+FAILED tests/test_boot_loader_update.py::test_a_state_that_cannot_be_read_is_left_to_bootupd[None]
+FAILED tests/test_boot_loader_update.py::test_a_state_that_cannot_be_read_is_left_to_bootupd[]
+FAILED tests/test_boot_loader_update.py::test_a_state_that_cannot_be_read_is_left_to_bootupd[{}]
+FAILED tests/test_boot_loader_update.py::test_a_state_that_cannot_be_read_is_left_to_bootupd[[]]
+FAILED tests/test_boot_loader_update.py::test_a_state_that_cannot_be_read_is_left_to_bootupd[{"installed": {}}]
+FAILED tests/test_boot_loader_update.py::test_a_state_that_cannot_be_read_is_left_to_bootupd[{"installed": {"EFI": {"filetree": null}}}]
+FAILED tests/test_boot_loader_update.py::test_a_state_that_cannot_be_read_is_left_to_bootupd[{"installed": {"EFI": {"filetree": {"children": {}}}}}]
+FAILED tests/test_boot_loader_update.py::test_a_state_that_cannot_be_read_is_left_to_bootupd[{"installed": {"EFI": {"filetree": {"children": {"BOOT/BOOTX64.EFI": {"sha512": "sha512:12"}}}}}}]
+FAILED tests/test_boot_loader_update.py::test_a_state_that_cannot_be_read_is_left_to_bootupd[{"installed": {"EFI": {"filetree": {"children": {"BOOTX64.EFI": {"sha512": "sha512:abababababababababababab
+FAILED tests/test_boot_loader_update.py::test_an_update_without_grub_and_with_every_file_there_skips_the_check
+FAILED tests/test_boot_loader_update.py::test_without_grub_a_state_that_cannot_be_read_is_left_to_bootupd[None]
+FAILED tests/test_boot_loader_update.py::test_without_grub_a_state_that_cannot_be_read_is_left_to_bootupd[{}]
+FAILED tests/test_boot_loader_update.py::test_without_grub_a_state_that_cannot_be_read_is_left_to_bootupd[{"installed": {"EFI": {"filetree": {"children": {}}}}}]
+FAILED tests/test_boot_loader_update.py::test_without_grub_a_state_with_one_bad_entry_is_left_to_bootupd[bad0]
+FAILED tests/test_boot_loader_update.py::test_without_grub_a_state_with_one_bad_entry_is_left_to_bootupd[bad1]
+FAILED tests/test_boot_loader_update.py::test_without_grub_a_state_with_one_bad_entry_is_left_to_bootupd[bad2]
+FAILED tests/test_boot_loader_update.py::test_without_grub_a_state_with_one_bad_entry_is_left_to_bootupd[x]
+FAILED tests/test_boot_loader_update.py::test_without_grub_a_malformed_checksum_of_a_path_the_update_brings_is_left_to_bootupd[sha512:12]
+FAILED tests/test_boot_loader_update.py::test_without_grub_a_malformed_checksum_of_a_path_the_update_brings_is_left_to_bootupd[SHA512:ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB
+FAILED tests/test_boot_loader_update.py::test_without_grub_a_malformed_checksum_of_a_path_the_update_brings_is_left_to_bootupd[sha512:ababababababababababababababababababababababababababababababababab
+FAILED tests/test_boot_loader_update.py::test_without_grub_a_malformed_checksum_of_a_path_the_update_brings_is_left_to_bootupd[7]
+FAILED tests/test_boot_loader_update.py::test_a_file_of_grubs_component_that_is_no_grub_program_must_stay_the_same[grub.cfg]
+FAILED tests/test_boot_loader_update.py::test_a_file_of_grubs_component_that_is_no_grub_program_must_stay_the_same[grubshimx64.efi]
+FAILED tests/test_boot_loader_update.py::test_a_file_of_grubs_component_that_is_no_grub_program_must_stay_the_same[BOOTX64.EFI]
+FAILED tests/test_boot_loader_update.py::test_an_empty_update_is_left_to_bootupd
+FAILED tests/test_boot_loader_update.py::test_names_with_spaces_and_newlines_are_read_whole
+FAILED tests/test_boot_loader_update.py::test_the_service_runs_tgos_program_and_then_the_bases_migration
+FAILED tests/test_boot_loader_update.py::test_the_drop_in_waits_for_the_efi_partition
+FAILED tests/test_boot_loader_update.py::test_the_script_is_executable_in_git
+FAILED tests/test_boot_loader_update.py::test_build_checks_pass_on_the_bases_unit
+FAILED tests/test_boot_loader_update.py::test_build_checks_refuse_a_changed_base_unit[[Service]\nExecStart=/usr/bin/bootupctl update --verbose\n]
+FAILED tests/test_boot_loader_update.py::test_build_checks_refuse_a_changed_base_unit[[Service]\nExecStart=/usr/bin/bootupctl update\nExecStart=/usr/bin/bootupctl adopt-and-update\n]
+FAILED tests/test_boot_loader_update.py::test_build_checks_refuse_a_changed_base_unit[[Service]\nExecStart=/usr/bin/bootupd-wrapper\n]
+FAILED tests/test_boot_loader_update.py::test_build_checks_refuse_a_later_drop_in_that_empties_execstart
+FAILED tests/test_boot_loader_update.py::test_build_checks_refuse_a_command_that_tgos_drop_in_would_drop[10-migrate.conf]
+FAILED tests/test_boot_loader_update.py::test_build_checks_refuse_a_command_that_tgos_drop_in_would_drop[29-other.conf]
+FAILED tests/test_boot_loader_update.py::test_build_checks_refuse_a_command_that_tgos_drop_in_would_drop[20-tgos-room.conf]
+FAILED tests/test_boot_loader_update.py::test_build_checks_take_an_earlier_drop_in_without_a_command
+FAILED tests/test_boot_loader_update.py::test_build_checks_refuse_a_missing_tool[cmp]
+FAILED tests/test_boot_loader_update.py::test_build_checks_refuse_a_missing_tool[python3]
+FAILED tests/test_boot_loader_update.py::test_build_checks_refuse_a_missing_tool[sha512sum]
+FAILED tests/test_boot_loader_update.py::test_build_checks_refuse_a_missing_tool[mountpoint]
+FAILED tests/test_boot_loader_update.py::test_build_checks_refuse_a_bootupctl_without_the_flag
+FAILED tests/test_boot_loader_update.py::test_the_image_build_runs_the_checks
+FAILED tests/test_boot_loader_update.py::test_the_genuine_logs_db_holds_the_certificate_and_sb5_says_nothing_more
+FAILED tests/test_boot_loader_update.py::test_a_db_without_the_certificate_makes_sb5_say_why_bootupctl_refuses
+FAILED tests/test_boot_loader_update.py::test_the_certificate_counts_by_its_exact_bytes_also_padded
+FAILED tests/test_boot_loader_update.py::test_a_hash_a_changed_certificate_or_another_2023_certificate_is_not_it[<lambda>0]
+FAILED tests/test_boot_loader_update.py::test_a_hash_a_changed_certificate_or_another_2023_certificate_is_not_it[<lambda>1]
+FAILED tests/test_boot_loader_update.py::test_a_hash_a_changed_certificate_or_another_2023_certificate_is_not_it[<lambda>2]
+FAILED tests/test_boot_loader_update.py::test_a_db_that_cannot_be_read_says_so_and_claims_nothing
+FAILED tests/test_boot_loader_update.py::test_a_db_with_too_many_entries_is_not_read
+FAILED tests/test_boot_loader_update.py::test_without_secure_boot_sb5_says_nothing_of_it
+99 failed, 2 passed in 4.60s
