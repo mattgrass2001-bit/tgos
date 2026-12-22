@@ -23,9 +23,8 @@ machine() {
   step "the machine"
   uname -r; nproc; free -m | sed -n 2p; ls -l /dev/kvm; grep -c -E 'vmx|svm' /proc/cpuinfo || true
   df -h / /mnt; (( $(df --output=avail -BG "$(dirname "$W")" | tail -1 | tr -dc 0-9) > 70 )) || bash "$REPO/.github/scripts/make-room.sh" | tail -4
-  # one store for all the containers and images, on the bigger disk
-  mkdir -p "$W/podman" /etc/containers
-  printf '[storage]\ndriver = "overlay"\ngraphroot = "%s"\nrunroot = "/run/tgos-podman"\n' "$W/podman" >/etc/containers/storage.conf
+  # podman's store lies on the bigger disk, under its usual name: the installer's builder uses it from inside a container and takes no other
+  mkdir -p "$W/podman" /var/lib/containers/storage; mount --bind "$W/podman" /var/lib/containers/storage
   apt-get update -qq
   DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends qemu-system-x86 qemu-utils ovmf swtpm swtpm-tools podman netavark aardvark-dns skopeo gdisk mtools btrfs-progs \
     xorriso isomd5sum squashfs-tools cpio dosfstools ntfs-3g socat openssl openssh-client >/dev/null
@@ -99,13 +98,12 @@ installer() {
   fi
   step "what lab/image-iso.sh needs"
   # It checks every package of the installer with rpmkeys and reads what a new version of it says. Ubuntu's is too old: TGOS's own runs in TGOS's files.
-  mkdir -p "$tools" "$W/tools-changes/upper" "$W/tools-changes/work" /usr/share/pki/rpm-gpg /var/lib/containers/storage
+  mkdir -p "$tools" "$W/tools-changes/upper" "$W/tools-changes/work" /usr/share/pki/rpm-gpg
   mount -t overlay overlay -o "lowerdir=$root,upperdir=$W/tools-changes/upper,workdir=$W/tools-changes/work" "$tools"
   mkdir -p "$tools$W"; mount --bind "$W" "$tools$W"; mount --bind /dev "$tools/dev"; mount -t proc proc "$tools/proc"
   for name in rpm rpmkeys; do printf '#!/bin/sh\nexec chroot "%s" %s "$@"\n' "$tools" "$name" >"/usr/local/bin/$name"; chmod 755 "/usr/local/bin/$name"; done
   cp "$tools/usr/share/pki/rpm-gpg/RPM-GPG-KEY-fedora-45-primary" /usr/share/pki/rpm-gpg/
   rpm --version
-  mount --bind "$W/podman" /var/lib/containers/storage                  # where the builder's container looks for the image
   step "the installer"
   BIB_CPUS=0-$(($(nproc) - 1)) TMPDIR=$W/podman "$REPO/lab/image-iso.sh" --iso --image localhost/tgos:pc
   ls -l "$LAB_ROOT/images/tgos"; df -h "$W" | tail -1
