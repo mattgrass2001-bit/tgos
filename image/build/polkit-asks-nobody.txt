@@ -1,0 +1,200 @@
+# What root does for a program without asking anybody for a password (D-239). image/build/polkit-check.py stops the build when the
+# base's .policy files answer yes to anything, or to anybody, that does not stand here. A person then reads what root does for it, and
+# adds a line, or a question to 49-tgos-ask-first.rules.
+#
+# Each line: the action, and who gets the yes: `active` (a program of the person at the screen), `inactive` (of somebody whose session is
+# in the background) and `any` (of everybody else, a service or somebody who logged in over the network). An action that another one
+# with a yes brings along (org.freedesktop.policykit.imply) counts as answered with yes too.
+#
+# Read on 2026-12-22 on Bazzite 45.20261221: the actions' own descriptions, not each program behind them.
+
+# --- TGOS's own rule asks for the password first: 49-tgos-ask-first.rules
+org.freedesktop.login1.set-reboot-to-boot-loader-entry active
+org.freedesktop.machine1.register-machine active
+org.spice-space.lowlevelusbaccess active
+
+# --- TGOS's own: starts one of the dashboard's two units, by a word (D-073)
+org.tgos.dashboard.trigger active
+
+# --- Bazzite's scripts for Waydroid and the first login. They take no command from the program; the first gives the control of
+# --- Tailscale to the user name that it is told, and Tailscale is not switched on
+org.bazzite.policykit.privileged.user.setup any inactive active
+org.bazzite.policykit.waydroid.container.restart any inactive active
+org.bazzite.policykit.waydroid.container.start any inactive active
+org.bazzite.policykit.waydroid.container.stop any inactive active
+org.bazzite.policykit.waydroid.fix.controllers any inactive active
+
+# --- Reading the firewall's rules
+org.fedoraproject.FirewallD1.config.info any inactive active
+org.fedoraproject.FirewallD1.direct.info any inactive active
+org.fedoraproject.FirewallD1.info any inactive active
+org.fedoraproject.FirewallD1.policies.info any inactive active
+
+# --- Programs from Flathub and their updates, as Discover, Bazaar and the daily update need them. They run in their sandbox as the user
+org.freedesktop.Flatpak.app-update active
+org.freedesktop.Flatpak.metadata-update active
+org.freedesktop.Flatpak.runtime-install active
+org.freedesktop.Flatpak.runtime-update active
+
+# --- Networks: switching them, one's own connections, a hotspot; the modem's clock
+org.freedesktop.ModemManager1.Time active
+org.freedesktop.NetworkManager.network-control inactive active
+org.freedesktop.NetworkManager.settings.modify.own inactive active
+org.freedesktop.NetworkManager.wifi.share.open active
+org.freedesktop.NetworkManager.wifi.share.protected active
+
+# --- Sound and games ask for a higher priority
+org.freedesktop.RealtimeKit1.acquire-high-priority inactive active
+org.freedesktop.RealtimeKit1.acquire-real-time inactive active
+
+# --- Restart, sleep, the screen that is shown, a message to other sessions, charging. The word for the next restart is read by some small computers' firmware, not
+# --- by a PC's
+org.freedesktop.UPower.set-charge-strategy active
+org.freedesktop.login1.chvt inactive active
+org.freedesktop.login1.hibernate-multiple-sessions active
+org.freedesktop.login1.set-reboot-parameter active
+org.freedesktop.login1.set-reboot-to-boot-loader-menu active
+org.freedesktop.login1.set-reboot-to-firmware-setup active
+org.freedesktop.login1.set-wall-message active
+org.kde.powerdevil.wakeupsourcehelper.setwakeupcount active
+
+# --- Disks: their state, their sleep, a new look for partitions; the health report shows a disk's serial number
+org.freedesktop.udisks2.ata-check-power active
+org.freedesktop.udisks2.ata-standby active
+org.freedesktop.udisks2.cancel-job active
+org.freedesktop.udisks2.rescan active
+org.kde.kded.smart.smartctl inactive active
+
+# --- Looking for new firmware, for a company's network, and for updates that systemd-sysupdate would bring (nothing in the image is set up for it)
+org.freedesktop.fwupd.refresh-remote inactive active
+org.freedesktop.realmd.discover-realm any inactive active
+org.freedesktop.sysupdate1.update active
+
+# --- Every rpm-ostree command says hello with it, `rpm-ostree status` too (D-071)
+org.projectatomic.rpmostree1.client-management active
+
+# --- openSUSE's security team reads each action before it lets one in, and gives these to the same people without a password
+# --- (polkit-default-privs 1550+20261208, profile "standard")
+com.redhat.tuned.active_profile any inactive active
+com.redhat.tuned.auto_profile active
+com.redhat.tuned.get_all_plugins active
+com.redhat.tuned.get_instances any inactive active
+com.redhat.tuned.get_plugin_documentation active
+com.redhat.tuned.get_plugin_hints active
+com.redhat.tuned.instance_get_devices any inactive active
+com.redhat.tuned.is_running any inactive active
+com.redhat.tuned.log_capture_finish active
+com.redhat.tuned.log_capture_start active
+com.redhat.tuned.post_loaded_profile any inactive active
+com.redhat.tuned.profile_info any inactive active
+com.redhat.tuned.profile_mode any inactive active
+com.redhat.tuned.profiles any inactive active
+com.redhat.tuned.profiles2 any inactive active
+com.redhat.tuned.recommend_profile any inactive active
+com.redhat.tuned.switch_profile active
+com.redhat.tuned.verify_profile any inactive active
+com.redhat.tuned.verify_profile_ignore_missing any inactive active
+io.systemd.ask-password.ask active
+io.systemd.confext.read any inactive active
+io.systemd.mount-file-system.make-directory any inactive active
+io.systemd.mount-file-system.mount-directory active
+io.systemd.mount-file-system.mount-directory-privately any inactive active
+io.systemd.mount-file-system.mount-image active
+io.systemd.mount-file-system.mount-image-privately any inactive active
+io.systemd.namespace-resource.allocate-user-namespace any inactive active
+io.systemd.namespace-resource.delegate-cgroup any inactive active
+io.systemd.namespace-resource.delegate-mount any inactive active
+io.systemd.namespace-resource.delegate-network-interface any inactive active
+io.systemd.namespace-resource.register-user-namespace any inactive active
+io.systemd.sysext.read any inactive active
+net.hadess.PowerProfiles.hold-profile active
+net.hadess.PowerProfiles.release-profile active
+net.hadess.PowerProfiles.switch-profile active
+net.hadess.SensorProxy.claim-sensor active
+net.reactivated.fprint.device.verify active
+org.a11y.brlapi.write-display active
+org.debian.pcsc-lite.access_card active
+org.debian.pcsc-lite.access_pcsc active
+org.freedesktop.Flatpak.appstream-update active
+org.freedesktop.Flatpak.modify-repo active
+org.freedesktop.Flatpak.override-parental-controls-update active
+org.freedesktop.Flatpak.update-remote active
+org.freedesktop.ModemManager1.CellBroadcast active
+org.freedesktop.ModemManager1.Contacts active
+org.freedesktop.ModemManager1.Device.Control active
+org.freedesktop.ModemManager1.Location active
+org.freedesktop.ModemManager1.Messaging active
+org.freedesktop.ModemManager1.USSD active
+org.freedesktop.ModemManager1.Voice active
+org.freedesktop.NetworkManager.enable-disable-connectivity-check active
+org.freedesktop.NetworkManager.enable-disable-network active
+org.freedesktop.NetworkManager.enable-disable-statistics active
+org.freedesktop.NetworkManager.enable-disable-wifi active
+org.freedesktop.NetworkManager.enable-disable-wimax active
+org.freedesktop.NetworkManager.enable-disable-wwan active
+org.freedesktop.NetworkManager.wifi.scan inactive active
+org.freedesktop.UPower.PowerProfiles.hold-profile active
+org.freedesktop.UPower.PowerProfiles.release-profile active
+org.freedesktop.UPower.PowerProfiles.switch-profile active
+org.freedesktop.UPower.enable-charging-limit active
+org.freedesktop.accounts.change-own-user-data any inactive active
+org.freedesktop.color-manager.create-device active
+org.freedesktop.color-manager.create-profile active
+org.freedesktop.color-manager.delete-device active
+org.freedesktop.color-manager.delete-profile active
+org.freedesktop.color-manager.device-inhibit active
+org.freedesktop.color-manager.modify-device active
+org.freedesktop.color-manager.modify-profile active
+org.freedesktop.color-manager.sensor-lock active
+org.freedesktop.fwupd.clear-results active
+org.freedesktop.fwupd.get-remotes inactive active
+org.freedesktop.fwupd.modify-device active
+org.freedesktop.fwupd.update-hotplug-trusted active
+org.freedesktop.fwupd.update-internal-trusted active
+org.freedesktop.fwupd.verify active
+org.freedesktop.home1.update-home-by-owner active
+org.freedesktop.login1.hibernate active
+org.freedesktop.login1.inhibit-block-idle any inactive active
+org.freedesktop.login1.inhibit-block-shutdown inactive active
+org.freedesktop.login1.inhibit-block-sleep inactive active
+org.freedesktop.login1.inhibit-delay-shutdown any inactive active
+org.freedesktop.login1.inhibit-delay-sleep any inactive active
+org.freedesktop.login1.inhibit-handle-hibernate-key inactive active
+org.freedesktop.login1.inhibit-handle-lid-switch inactive active
+org.freedesktop.login1.inhibit-handle-power-key inactive active
+org.freedesktop.login1.inhibit-handle-reboot-key inactive active
+org.freedesktop.login1.inhibit-handle-suspend-key inactive active
+org.freedesktop.login1.power-off active
+org.freedesktop.login1.power-off-multiple-sessions active
+org.freedesktop.login1.reboot active
+org.freedesktop.login1.reboot-multiple-sessions active
+org.freedesktop.login1.set-self-linger any inactive active
+org.freedesktop.login1.suspend active
+org.freedesktop.login1.suspend-multiple-sessions active
+org.freedesktop.machine1.host-login active
+org.freedesktop.sysupdate1.cancel-check active
+org.freedesktop.sysupdate1.cancel-update active
+org.freedesktop.sysupdate1.cancel-update-to-version active
+org.freedesktop.sysupdate1.cancel-vacuum active
+org.freedesktop.sysupdate1.check active
+org.freedesktop.udisks2.ata-smart-update active
+org.freedesktop.udisks2.eject-media active
+org.freedesktop.udisks2.encrypted-change-passphrase active
+org.freedesktop.udisks2.encrypted-unlock active
+org.freedesktop.udisks2.filesystem-mount active
+org.freedesktop.udisks2.modify-device active
+org.freedesktop.udisks2.nvme-smart-update active
+org.freedesktop.udisks2.power-off-drive active
+org.kde.filesharing.samba.isuserknown inactive active
+org.kde.kameleon.qmk.helper.ApplyColor active
+org.kde.kameleon.qmk.helper.HasDevices active
+org.kde.kameleonhelper.writecolor inactive active
+org.kde.kinfocenter.dmidecode.memoryinformation active
+org.kde.kinfocenter.dmidecode.systeminformation inactive active
+org.kde.powerdevil.backlighthelper.brightness inactive active
+org.kde.powerdevil.backlighthelper.brightnessmax inactive active
+org.kde.powerdevil.backlighthelper.setbrightness active
+org.kde.powerdevil.backlighthelper.syspath inactive active
+org.kde.powerdevil.chargethresholdhelper.getconservationmode inactive active
+org.kde.powerdevil.chargethresholdhelper.getthreshold inactive active
+org.kde.powerdevil.discretegpuhelper.hasdualgpu active

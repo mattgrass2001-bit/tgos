@@ -1,0 +1,44 @@
+// TGOS (KI-266, D-239): an administrator's password before root does six more things for a program.
+//
+// The base answers yes, without a password:
+//   1. to every program of the person at the screen: raw access to any USB device, also a keyboard (a helper of the SPICE
+//      library, for USB devices in the window of a virtual machine). TGOS keeps a keyboard's USB node from programs (KI-83,
+//      D-075); this helper went around that.
+//   2. to every program of the logged-in administrator: every change of the firewall. firewalld's "direct" interface even
+//      hands a program's own words to iptables, as root.
+//   3. to the same: firmware for the PC that its maker did not sign. fwupd refuses it as it is set up; the question is for the
+//      PC whose owner changed that.
+//   4. to every program of everybody: all that systemd can do to the daily update's two services, for example stop them, or cut
+//      them off from the network for good.
+//   5. to every program of the person at the screen: a virtual machine or a container in systemd's list, which root keeps.
+//   6. to the same: the entry of the boot menu that the next start takes, where the boot loader lets systemd choose it. The GRUB
+//      of the base does not. One that does would let a program start an older TGOS, which 49-tgos-rpm-ostree.rules keeps behind the password.
+// polkitd reads the rules files in the order of their names, and the first rule that answers decides: this file is read before
+// the base's. For 2 to 4 it gives back what the programs' own .policy files say. Nothing is forbidden, and root is never asked:
+// NetworkManager and Podman set their firewall rules as before.
+//
+// Left to the base: starting the two update services (the updater app's "Start update", `ujust update`), signed firmware, and
+// reading the firewall. polkitd runs this file with duktape: ECMAScript 5.1 only (no let, const or arrow functions).
+polkit.addRule(function(action, subject) {
+    var here = subject.local && subject.active;
+    if (action.id == "org.spice-space.lowlevelusbaccess") {
+        return here ? polkit.Result.AUTH_ADMIN : polkit.Result.NO;       // no KEEP: a yes for one device is none for the next
+    }
+    if (action.id == "org.fedoraproject.FirewallD1.all" ||
+        action.id == "org.fedoraproject.FirewallD1.config" ||
+        action.id == "org.fedoraproject.FirewallD1.direct" ||
+        action.id == "org.fedoraproject.FirewallD1.policies" ||
+        action.id == "org.freedesktop.machine1.register-machine" ||
+        action.id == "org.freedesktop.login1.set-reboot-to-boot-loader-entry") {
+        return here ? polkit.Result.AUTH_ADMIN_KEEP : polkit.Result.AUTH_ADMIN;
+    }
+    if (action.id == "org.freedesktop.fwupd.update-internal" && here) {
+        return polkit.Result.AUTH_ADMIN_KEEP;                            // for others fwupd's own .policy file is stricter
+    }
+    if (action.id == "org.freedesktop.systemd1.manage-units" && action.lookup("verb") != "start") {
+        var unit = action.lookup("unit");
+        if (unit == "uupd.service" || unit == "uupd-manual.service") {
+            return here ? polkit.Result.AUTH_ADMIN_KEEP : polkit.Result.AUTH_ADMIN;
+        }
+    }
+});

@@ -382,7 +382,7 @@ def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, 
     v = Dry(tmp_path)
     if ec.CASES[name][4]:
         v.now = v.next = v.last = "before"
-    v.disks = {"disks-that-a-person-or-a-program-brings": Disks, "the-mainboards-bus": Bus}.get(name, lambda: None)()
+    v.disks = {"disks-that-a-person-or-a-program-brings": Disks, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks}.get(name, lambda: None)()
     ec.CASES[name][0](v)
     assert v.r.good and not v.r.bad, "a check that a healthy PC does not pass"
     for kind, *rest in v.asked:
@@ -1058,6 +1058,71 @@ def test_the_virtual_drive_of_that_case_answers_as_a_disk_does():
     assert ask(0x12)[1][:2] == b"\0\x80" and len(ask(0x12)[1]) == 36 and ask(0x1A)[1][2] & 0x80 and ask(0x5A)[1][3] & 0x80
     assert ask(0x28, 0, 0, 0, 0, 2, 0, 0, 3) == (0, disk[1024:2560]) and ask(0x88, 0, *[0] * 7, 2, 0, 0, 0, 3) == (0, disk[1024:2560])
     assert [ask(*c)[0] for c in ((0x28, 0, 0, 0, 0, 7, 0, 0, 2), (0x2A,), (0x12, 1), (0xA0,))] == [2, 2, 2, 2] and ask(0x2A)[1][2] == 5
+
+
+class Asks:
+    """What root does for a program without a password (KI-266)."""
+
+    def __init__(self):
+        self.answers = dict(ec.ASKED)
+        self.desktop, self.where, self.udev, self.usb, self.port, self.iptables, self.deny, self.refused, self.starts, self.runs, self.root, self.word, self.log = \
+            True, "1 2", False, False, "no", False, "", 2, True, True, "success\nyes\nsuccess", True, ""
+
+    def ssh(self, command):
+        if "-x plasmashell" in command:
+            return (0, "") if self.desktop else (1, "")
+        if "grep -qs Keyboard" in command:
+            return 0, self.where
+        if command.startswith("getfacl -cp /dev/bus/usb/001/002"):
+            return 0, "user:tgos:rw-\ngroup::rw-" if self.udev else "group::rw-\nother::r--"
+        if (sent := re.match(r"echo (\S+) \| base64 -d > lab-asks.sh; systemd-run --user ", command)):
+            asked = base64.b64decode(sent[1]).decode()
+            assert subprocess.run(["bash", "-n", "-c", asked], capture_output=True).returncode == 0
+            if "pkcheck" in asked:
+                return 0, "\n".join(f"{a} {n}" for a, n in self.answers.items())
+            if "spice-client-glib-usb-acl-helper" in asked:
+                assert "echo '1 2'" in asked and "getfacl -cp /dev/bus/usb/001/002;" in asked
+                return 0, "SUCCESS\nuser::rw-\nuser:tgos:rw-\ngroup::rw-" if self.usb else "user::rw-\ngroup::rw-"
+            if "--passthrough" in asked:
+                return 0, "-P INPUT ACCEPT" if self.iptables else ""
+            if "stop uupd.service" in asked:
+                return 0, "Failed: Interactive authentication required.\n" * self.refused
+            return 0, "started" if self.starts else "Interactive authentication required."
+        if command.startswith("for i in $(seq 9); do said=$(sudo firewall-cmd --query-port=4/tcp"):
+            return 0, self.port
+        if command == "systemctl show -P IPAddressDeny uupd.service":
+            return 0, self.deny
+        if "grep -qx lab-update" in command:
+            return (0, "") if self.runs else (1, "")
+        if command.startswith("sudo firewall-cmd --add-port=4/tcp;"):
+            return 0, self.root
+        if "lab-answer.sh" in command:
+            return 0, "Password: \nanswer-0" if self.word else "Password: \nanswer-1"
+        if "-u polkit.service" in command:
+            return 0, self.log
+        return None
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"desktop": False}, "the desktop is open"),
+    ({"answers": {**ec.ASKED, "org.fedoraproject.FirewallD1.direct": 0}}, "polkit wants the password: org.fedoraproject.FirewallD1.direct (0)"),
+    ({"answers": dict.fromkeys(ec.ASKED, 2)}, "polkit says yes: org.freedesktop.login1.reboot (2)"), ({"answers": {}}, "polkit wants the password: org.spice-space.lowlevelusbaccess"),
+    ({"udev": True}, "the keyboard's USB node belongs to root"), ({"usb": True}, "the USB helper does not give it to a program: SUCCESS"), ({"port": "yes"}, "a program does not open a port"),
+    ({"iptables": True}, "does not have iptables run"), ({"deny": "::/0 0.0.0.0/0", "refused": 1}, "does not cut it off from the network"), ({"refused": 1}, "a program does not stop the daily update"),
+    ({"starts": False}, "a program starts an update"), ({"runs": False}, "a program starts an update"), ({"root": "success\nno\nsuccess"}, "root changes the firewall as before"),
+    ({"word": False}, "with the administrator's password polkit says yes"), ({"log": "Error compiling script /usr/share/polkit-1/rules.d/49-tgos-ask-first.rules"}, "polkit read every rules file"),
+], ids=["healthy", "no desktop", "one yes", "not the person at the screen", "nothing asked", "an open keyboard", "the USB helper", "a port", "iptables", "no network for the update", "a stopped update", "no update by hand",
+        "an update that does not run", "root is asked too", "no way with the password", "a file that polkit cannot run"])
+def test_the_case_of_the_passwords_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    v = Dry(tmp_path)
+    v.disks = Asks()
+    for name, value in change.items():
+        setattr(v.disks, name, value)
+    ec.what_root_does_without_a_password(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert not failed if says is None else any(says in line for line in failed), failed
 
 
 b64 = lambda text: base64.b64encode(text.encode()).decode()

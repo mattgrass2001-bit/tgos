@@ -1634,6 +1634,56 @@ def the_mainboards_bus(v: Edge):
     v.verdict()
 
 
+ASKED = {"org.spice-space.lowlevelusbaccess": 2, "org.fedoraproject.FirewallD1.all": 2, "org.fedoraproject.FirewallD1.config": 2, "org.fedoraproject.FirewallD1.direct": 2, "org.fedoraproject.FirewallD1.policies": 2,
+         "org.freedesktop.fwupd.update-internal": 2, "org.freedesktop.machine1.register-machine": 2, "org.freedesktop.login1.set-reboot-to-boot-loader-entry": 2,
+         "org.freedesktop.login1.reboot": 0, "org.fedoraproject.FirewallD1.config.info": 0, "org.projectatomic.rpmostree1.client-management": 0, "org.freedesktop.fwupd.update-internal-trusted": 0}
+
+
+@case("KI-266", 12)
+def what_root_does_without_a_password(v: Edge):
+    """A program of the logged-in administrator asks root for things that need the password now (D-239): polkit is asked for each, and four are tried for real. The start of an update, and what
+    root itself does, need none. The keyboard is one that the lab plugs in; a program only asks for its node here and reads nothing from it."""
+    def program(command: str) -> str:
+        return v.out(f"echo {base64.b64encode(command.encode()).decode()} | base64 -d > lab-asks.sh; systemd-run --user --pipe --wait -q timeout 90 bash $PWD/lab-asks.sh 2>&1")
+
+    v.out("sudo systemctl unmask plasmalogin.service; printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf; sudo mkdir -p /etc/systemd/system/uupd-manual.service.d; "
+          "printf '[Service]\nExecStart=\nExecStart=/usr/bin/echo lab-update\n' | sudo tee /etc/systemd/system/uupd-manual.service.d/99-lab.conf")
+    v.off()
+    v.start("-device qemu-xhci,id=xhci -device usb-kbd,bus=xhci.0,port=1")
+    v.r.check(v.ssh("for i in $(seq 180); do pgrep -u $USER -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0, "the desktop is open")
+
+    said = program(f"for a in {' '.join(ASKED)}; do pkcheck --action-id $a --process $$ >/dev/null 2>&1; echo \"$a $?\"; done")
+    got = dict(line.split() for line in said.splitlines() if re.fullmatch(r"\S+ \d+", line))
+    for action, want in ASKED.items():
+        v.r.check(got.get(action) == str(want), f"polkit {'wants the password' if want else 'says yes'}: {action} ({got.get(action, said[-200:])})")
+
+    where = v.out("cd /sys/bus/usb/devices; for d in *; do grep -qs Keyboard $d/product && printf '%s %s ' $(cat $d/busnum $d/devnum); done").strip()
+    if not re.fullmatch(r"\d+ \d+", where):
+        raise Failed(f"this PC shows no USB keyboard: {where}")
+    node = "/dev/bus/usb/{:03d}/{:03d}".format(*map(int, where.split()))
+    v.r.check("user:" not in v.out(f"getfacl -cp {node} | grep -v '^user::'"), "the keyboard's USB node belongs to root")
+    said = program(f"(echo '{where}'; sleep 6) | timeout 8 /usr/libexec/spice-gtk-x86_64/spice-client-glib-usb-acl-helper & sleep 4; getfacl -cp {node}; wait")
+    v.r.check("user::" in said and not re.search(r"^user:\w+:", said, re.M), f"and the USB helper does not give it to a program: {' '.join(said.split())}")
+
+    said = program("timeout 10 firewall-cmd --add-port=4/tcp; timeout 10 firewall-cmd --direct --passthrough ipv4 -S")
+    port = v.out("for i in $(seq 9); do said=$(sudo firewall-cmd --query-port=4/tcp 2>&1); case $said in yes|no) break;; esac; sleep 10; done; echo $said")     # firewalld answers nobody while it waits for a password, up to 60 s
+    v.r.check(port == "no" and "-P INPUT" not in said, f"a program does not open a port, and does not have iptables run: {port}, {said[-300:]}")
+    said = program("systemctl --no-ask-password stop uupd.service; systemctl --no-ask-password set-property --runtime uupd.service IPAddressDeny=any")
+    deny = v.out("systemctl show -P IPAddressDeny uupd.service")
+    v.r.check(deny == "" and said.count("nteractive authentication required") == 2, f"a program does not stop the daily update, and does not cut it off from the network: {deny!r}, {said[-400:]}")
+
+    said = program("systemctl --no-ask-password start uupd-manual.service && echo started")
+    v.r.check("started" in said.split() and v.ssh("journalctl -b -o cat --no-pager -u uupd-manual.service | grep -qx lab-update")[0] == 0, f"a program starts an update, as the updater app does: {said}")
+    said = v.out("sudo firewall-cmd --add-port=4/tcp; sudo firewall-cmd --query-port=4/tcp; sudo firewall-cmd --remove-port=4/tcp")
+    v.r.check(said.split() == ["success", "yes", "success"], f"root changes the firewall as before: {said}")
+    answer = base64.b64encode(b"pkcheck --action-id org.fedoraproject.FirewallD1.config --process $$ -u --enable-internal-agent; echo answer-$?").decode()
+    said = v.out(f"echo \"$USER:lab-word\" | sudo chpasswd; echo {answer} | base64 -d > lab-answer.sh; (sleep 5; echo lab-word; sleep 5) | timeout 60 python3 -I -c 'import pty; pty.spawn([\"bash\", \"lab-answer.sh\"])'")
+    v.r.check("answer-0" in said, f"with the administrator's password polkit says yes: {said[-400:]}")
+    said = v.out("journalctl -b -o cat --no-pager -u polkit.service | grep -iE 'error|exception|49-tgos'")
+    v.r.check(not re.search("error|exception", said, re.I), f"polkit read every rules file: {said}")
+    v.verdict()
+
+
 @case("KI-261", 15)
 def networks_that_people_use(v: Edge):
     """Closed modules (D-220 to D-224) must not stop the networks of containers, VPN programs, Waydroid and common firewall scripts. Needs the internet for one small container."""
