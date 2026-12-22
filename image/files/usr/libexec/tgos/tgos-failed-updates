@@ -13,6 +13,7 @@ a list of the versions that failed here, by the digest of their image:
                 loaded one, with both versions. greenboot itself says so only in /etc/motd.d, which a terminal shows and the desktop
                 does not; `tgos-dashboard --update-notice` shows the note at the login. The first healthy start of a newer TGOS version
                 than the last one is told too ("updated"; E-311, D-156), by the version noted in /var/lib/tgos/last-start.json.
+                When GRUB started this version by itself and greenboot could not make it the default one, this does (KI-192, D-158).
   before UNIT   runs before the daily update (uupd) and before an update started in Bazzite's updater app (uupd-manual): it notes,
                 for that unit, what is loaded for the next start.
   after UNIT    runs after them: if that run loaded a listed version for the next start, it is removed again (rpm-ostree cleanup
@@ -111,6 +112,8 @@ BEFORE = Path("/run/tgos")                                 # loaded-before-<unit
 # (BootState::PreviousRollback). image/build/build.sh stops on another greenboot version until a person has read it.
 CAME_BACK = "FALLBACK BOOT DETECTED!"
 GRUB_CHOSE = "GRUB kernel fallback detected"               # the other case: not noted (see above)
+# The rest of that line names the version that should have started, as greenboot names it: "expected deployment ID, booted ID".
+EXPECTED = re.compile(r"expected deployment (?:sha256:)?([0-9a-f]{64}),")
 JOURNAL = ["journalctl", "-q", "-b", "0", "-u", "greenboot-healthcheck.service", "-o", "cat", "--no-pager"]
 FORMAT = "tgos-failed-updates/1"
 KEEP = 20                                                  # the newest entries; older versions are long gone from the registry
@@ -143,7 +146,7 @@ MOUNTS = Path("/proc/mounts")
 EDITENV_WAIT = 10
 SOURCE = Path("/usr/lib/tgos/data/update-source.json")      # TGOS's addresses (data/update-source.json): the tested and the developer ones
 DAILY = ("uupd.timer", "uupd.service")                     # Bazzite's daily update; `systemctl disable --now` of the timer ends it
-SAME = "the same build as now, with another address or other kernel parameters"   # a loaded or next deployment of the running image
+SAME = "the same build as now, with other packages, another address or other kernel parameters"   # a loaded or next deployment of the running image
 # The note for the person's desktop (E-222, D-110): src/tgos/dashboard/notice.py reads this format, and only from a file that root alone
 # can have written, for this start's boot id.
 NOTE_FORMAT = "tgos-update-notice/1"
@@ -263,10 +266,54 @@ def failed_one(deps: list[dict]) -> dict | None:
     return left[1]
 
 
+def not_started(deps: list[dict], grub: str) -> dict | None:
+    """The version that should have started when GRUB started the running one, by greenboot's line GRUB; None if that names none here. The
+    order of the boot menu does not tell it when there are three entries (KI-192)."""
+    m = EXPECTED.search(grub)
+    return next((d for d in deps if m and m[1] in (digest(d)[7:], d.get("checksum")) and not d.get("booted") and not d.get("staged")), None)
+
+
+def put_first() -> None:
+    """GRUB started the running version by itself, and its check has passed now: make it the boot menu's first entry where greenboot's own
+    step did not (KI-192, D-158). greenboot has bootc or rpm-ostree go back. bootc refuses when the version that did not start has local
+    rpm-ostree changes: that version stays first, and the next restart ends in it again. rpm-ostree takes the entry AFTER the running
+    one, which is an even older version when there is one. An error changes nothing else here. The list is read right before, and a second
+    time if the running version is not first afterwards: an update that is loaded while ostree waits for its lock moves every place."""
+    for _ in range(2):
+        try:
+            deps = deployments()
+            i, me = next(((n, d) for n, d in enumerate(deps) if d.get("booted") is True), (0, None))
+            if me is None or next_start(deps) is me:
+                return
+            if loaded(deps) is not None:                    # set-default would drop it, and the shutdown removes the others anyway
+                log(6, f"{name(me)} is not the boot menu's first entry, but a version is loaded for the next start already: left so")
+                return
+            run(["ostree", "admin", "set-default", str(i)], 120)
+            now = next_start(deployments()) or {}
+        except (OSError, subprocess.SubprocessError, ValueError, KeyError) as exc:
+            log(4, f"the running version could not be made the boot menu's first entry ({exc!r}); `ujust tgos-updates status` shows what "
+                   "starts next")
+            return
+        if now.get("booted") is True:
+            log(5, f"{name(me)}, which GRUB started instead of the version that did not start, is the boot menu's first entry now: "
+                   "greenboot's own way back did not make it that (KI-192)")
+            return
+    log(4, f"{name(me)} is still not the boot menu's first entry: the next start runs {name(now)}")
+
+
 def record() -> int:
+    said, grub = greenboot_said()
+    if grub:
+        put_first()
     deps = deployments()
     entries = load()
     running = next((d for d in deps if d.get("booted") is True), None)
+    # The version that should have started instead, if one did not; and the same if no other entry has its image. Of two entries of one image,
+    # one without the extra package or kernel parameter may well work, and the list knows images only.
+    wanted = not_started(deps, grub) if EXPECTED.search(grub) else failed_one(deps)
+    twins = [d for d in deps if digest(d) and digest(d) == digest(wanted) and d is not wanted and d.get("staged") is not True]
+    another = wanted if digest(wanted) and not twins else None
+    who = name(wanted or {}) + (" with other local changes" if wanted and digest(wanted) == digest(running) else "")
     changed = False
     mine = next((e for e in entries if e["digest"] == digest(running)), None)
     gap = unchecked_file().exists()
@@ -281,26 +328,29 @@ def record() -> int:
         entries = [e for e in entries if e["digest"] != digest(running)]
         log(5, f"version {name(running)} started healthy now; updates load it again")
         changed = True
-    said, grub = greenboot_said()
-    which = count_ended(failed_one(deps)) if grub and not said else ""
-    if said and next_starts_counted(failed_one(deps)):
+    which = count_ended(wanted) if grub and not said else ""
+    if said and next_starts_counted(wanted):
         which = "running"                                   # greenboot's own way back ended arm-next's count (review R-1 of E-273)
     ended = which == "update"
     stopped = which == "running"                            # arm-next's count of the version's next starts (KI-151, D-135)
     if stopped and not said:
-        log(4, f"version {name(failed_one(deps) or {})} did not finish starting, several times in a row (no start passed greenboot's "
-               f"check before the count of starts ended), and GRUB started {name(running or {})}, which greenboot made the next start. "
+        log(4, f"version {who} did not finish starting, several times in a row (no start passed greenboot's "
+               f"check before the count of starts ended), and GRUB started {name(running or {})}. "
                "A Protected Gaming Mode start stops so when it cannot check or measure the system's files (KI-151). It is not put on "
                "the list: the next update can load it again (D-135)")
     elif stopped:
-        log(4, f"version {name(failed_one(deps) or {})} failed greenboot's start-up check in each of the counted starts after it had "
+        log(4, f"version {who} failed greenboot's start-up check in each of the counted starts after it had "
                f"passed it on this PC, and greenboot went back to {name(running or {})} at the end of the count ({said!r}). It is not "
                "put on the list, as for a count that ended without a check: the next update can load it again, and if it fails again "
                "as an update, it is put on the list then (D-135)")
     if grub and not said and not which:
         log(6, "greenboot kept the version that GRUB started instead of the loaded one (a version GRUB could not start, or a choice "
                "in the boot menu): not noted on the list; the desktop is told at the login")
-    other = failed_one(deps) if (said and not stopped) or ended else None
+    other = another if (said and not stopped) or ended else None
+    if ended and other is None:
+        log(4, f"version {who} did not finish starting, and GRUB started {name(running or {})}. Nothing is put on the list: "
+               + ("the boot menu has another entry of the same image, without its last change (an extra package, a kernel parameter)" if twins
+                  else "it has no image that updates could skip"))
     if said and not stopped and other is None:
         log(4, f"greenboot went back ({said!r}), but the next start's second choice is no other image: nothing noted")
     if other is not None and digest(other) not in {e["digest"] for e in entries}:
@@ -329,11 +379,11 @@ def record() -> int:
     if other is not None and (unsaved is None or digest(other) in on_disk):
         kind, left = ("count_ended" if ended else "went_back"), other
     elif stopped:
-        kind, left = "start_count_ended", failed_one(deps)
+        kind, left = "start_count_ended", another
     elif said or ended:
         kind, left = ("count_ended_unlisted" if ended else "went_back_unlisted"), other
     elif grub:
-        kind, left = "not_started", failed_one(deps)
+        kind, left = "not_started", another
     older = updated_from(deps, running)                     # also notes this start's version, whatever is told
     if kind == "none" and older is not None:
         kind, left = "updated", older
@@ -1018,7 +1068,7 @@ def plan(doc: dict, skipped: set[str]) -> dict | No:
     """What `back` would do, from rpm-ostree's status and the digests on the list: {"bad": the version to leave, "good": the one to keep or
     start, "restart": whether good starts only after a restart, "moves": whether good must be put first, "drop": whether a loaded copy of
     the bad version is removed}, or why it does nothing. The two versions are the running one and the other one that matters: the
-    one that starts next if that is another, else the next older entry with another image. Of the two, the newer TGOS version is left;
+    one that starts next if that is another image, else the first entry with another image. Of the two, the newer TGOS version is left;
     `back` never goes forward."""
     deps = doc.get("deployments") or []
     if doc.get("transaction") or updating():
@@ -1027,14 +1077,16 @@ def plan(doc: dict, skipped: set[str]) -> dict | No:
     booted = next((d for d in rest if d.get("booted") is True), None)
     if booted is None:
         return No("rpm-ostree names no running version. Nothing changed.", "rpm-ostree names no running version.")
-    if booted is not rest[0]:
+    if booted is not rest[0] and digest(rest[0]) != digest(booted):
         other = rest[0]
-        if digest(other) == digest(booted):
-            return No(f"The next start runs the same version, {name(booted)}, with other kernel parameters. Nothing changed. To remove a kernel "
-                      "parameter you added: sudo rpm-ostree kargs --delete=NAME=VALUE",
-                      f"The next start runs this same version, {short(booted)}, with other kernel parameters. Restart the PC first.")
     else:
-        other = next((d for d in rest[1:] if digest(d) != digest(booted)), None)
+        # Also when the next start is this same image with another package or kernel parameter: the version before it may still be there,
+        # as the third entry (tgos-keep-version, D-157).
+        others = [d for d in rest if digest(d) != digest(booted)]
+        other = next((d for d in others if digest(d) not in skipped), others[0] if others else None)      # one on the list is no way back
+        if other is None and booted is not rest[0]:
+            return No(f"{twin(deps)} There is no other version in the boot menu to go back to. Nothing changed.".strip(),
+                      f"{twin(deps)} There is no other version on this PC to go back to.".strip())
         if other is None:
             return No(f"You run version {name(booted)}, and there is no other version in the boot menu to go back to. Nothing changed.",
                       f"There is no other version on this PC to go back to. After the next update, {short(booted)} stays on the PC as the way back.")
@@ -1057,6 +1109,12 @@ def plan(doc: dict, skipped: set[str]) -> dict | No:
                   f"The other version, {short(other)}, gets its updates from another place than {short(booted)} (a held version, the developer "
                   "builds or the image for other graphics), so going back would change that too. Section 6 of TGOS's guide says how to choose.")
     if digest(good) in skipped:
+        third = next((d for d in rest if digest(d) not in skipped and digest(d) != digest(bad)), None)
+        if third is not None:
+            return No(f"Version {name(good)} is itself on this PC's list of versions that updates skip, so back does not go to it. Nothing "
+                      f"changed. Start version {name(third)} from the boot menu and run `ujust tgos-updates back` there.",
+                      f"{short(good)} is itself one that updates skip on this PC. To go back to {short(third)}, start that one from the boot menu "
+                      "and open this page there.")
         return No(f"Version {name(good)} is itself on this PC's list of versions that updates skip, so back does not go to it. Nothing "
                   "changed. Use `ujust tgos-updates hold` in the version you want to keep instead (see the guide, section 6).",
                   f"The older version, {short(good)}, is itself one that updates skip on this PC, so there is no good version to go back to.")
@@ -1070,7 +1128,24 @@ def plan(doc: dict, skipped: set[str]) -> dict | No:
                   "does not, run `ujust tgos-updates back` again. Nothing changed.",
                   f"{words(staged)} is loaded for the next start. Restart the PC first: it may fix the trouble.")
     return {"bad": bad, "good": good, "restart": good is not booted, "moves": good is not rest[0] or staged is not None,
-            "drop": staged is not None}
+            "drop": staged is not None, "last": staged or bad}
+
+
+def twin(deps: list[dict]) -> str:
+    """What `back` does not do, in words, when the next start is the running image once more with another package or kernel parameter: to go on
+    with the one that runs (it may work where the other did not). "" otherwise."""
+    first = next_start(deps) or {}
+    i = next((n for n, d in enumerate(deps) if d.get("booted") is True), None)
+    if i is None or first is deps[i] or digest(first) != digest(deps[i]) or loaded(deps) is not None:
+        return ""
+    return (f"The next start runs {short(first)} with other packages or kernel parameters than now. If the one that runs now works, "
+            f"`sudo ostree admin set-default {i}` makes it the next start instead.")
+
+
+def missing(p: dict) -> str:
+    """The local rpm-ostree changes (extra packages) that the version to keep does not have, in words (E-314): those of the version that is
+    left, or of its loaded copy, which has the newest ones."""
+    return own_changes(p["last"], p["good"]) if p["restart"] or p["drop"] else ""
 
 
 def reply(question: str) -> bool:
@@ -1234,7 +1309,7 @@ def facts() -> dict:
         return out | {"back": {"possible": False, "why": p.short}}
     by = None if p["moves"] else next((e.get("by") or "greenboot" for e in entries if e["digest"] == digest(p["bad"])), None)
     return out | {"back": {"possible": True, "leave": short(p["bad"]), "keep": short(p["good"]), "restart": p["restart"],
-                           "drop": p["drop"], "done": by == "user", "failed": by not in (None, "user"), "digest": digest(p["bad"]),
+                           "drop": p["drop"], "missing": missing(p), "instead": twin(deps), "done": by == "user", "failed": by not in (None, "user"), "digest": digest(p["bad"]),
                            "checksum": str(p["good"].get("checksum") or "")}}
 
 
@@ -1280,7 +1355,8 @@ def show_status() -> int:
 def back() -> int:
     """As the person: say what `back` does, ask, and run back-now as root."""
     entries = load(quiet=True)                              # the person may not read the list; root reads it again in back-now
-    p = plan(status(), {e["digest"] for e in entries})
+    doc = status()
+    p = plan(doc, {e["digest"] for e in entries})
     if isinstance(p, str):
         print(p)
         return 1
@@ -1296,6 +1372,10 @@ def back() -> int:
     else:
         print(f"You run version {name(bad)}. The older version {name(good)} is in the boot menu.")
         print(f"back makes {short(good)} start from the next restart on, and updates do not load {short(bad)} again.")
+    if twin(doc["deployments"]):
+        print(twin(doc["deployments"]))
+    if missing(p):
+        print(f"Not in {short(good)}: {missing(p)}. Make such a change again there if you need it (`sudo rpm-ostree install NAME` for a package).")
     if p["drop"]:
         print(f"A copy of {short(bad)} that is loaded for the next start is removed.")
     print("Updates go on: the next version that is published is loaded as usual. Your files in your home folder are not touched; system "
@@ -1341,6 +1421,10 @@ def back_now(bad_digest: str, good_checksum: str) -> int:
         print(p)
         return 1
     if digest(p["bad"]) != bad_digest or p["good"].get("checksum") != good_checksum:
+        if digest(next((d for d in deployments() if d.get("checksum") == good_checksum), None)) in {e["digest"] for e in entries}:
+            print(f"Nothing changed. The version you were asked about is one that updates skip on this PC; only an administrator can read that "
+                  f"list. The version to go back to is {name(p['good'])}: run `sudo {SELF} back`.")
+            return 1
         print("The versions in the boot menu changed since the question (an update?). Nothing changed. Run it again.")
         return 1
     bad, good = p["bad"], p["good"]
