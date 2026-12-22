@@ -877,11 +877,17 @@ def deployment_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk
                  "is needed first.", req, evidence)
 
 
-IO1_NOT_PROVABLE = ("Not provable remotely: that the hardware IOMMU is active - only firmware that implements "
-                    "Microsoft's Kernel DMA Protection requirement logs that PCR 7 event, and no TPM measurement "
-                    "records the IOMMU state.")
-STATE_NOT_IN_EFFECT = ("The measured command line asks for this state, and the kernel did not have it when TGOS's initrd looked. "
-                       "Restart into Protected Gaming Mode, the default start of TGOS.")
+LSM_REQUEST_ONLY = ("A measured lsm= proves the request only: the kernel enables bpf only if it was built with "
+                    "CONFIG_BPF_LSM=y (lsm_order_parse() silently skips names that are not built in), and kernel build "
+                    "options are not measured (threat-model R14).")
+# What a remote pass that rests on the request says it cannot show. Where the initrd measured the state, it is not said (D-219).
+NOT_PROVEN = {
+    "K-5": " - the attester's report is not proof that this kernel was built with CONFIG_BPF_LSM. " + LSM_REQUEST_ONLY,
+    "IO-1": (" Not provable remotely: that the hardware IOMMU is active - only firmware that implements Microsoft's Kernel "
+             "DMA Protection requirement logs that PCR 7 event, and no TPM measurement records the IOMMU state."),
+}
+STATE_NOT_IN_EFFECT = ("The measured command line asks for this state, and the kernel did not have it when TGOS's initrd "
+                       "looked. No setting of yours does that: restart, and report it to TGOS if it stays.")
 
 
 def posture_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk: WellKnownKeys, ctx: EvalContext,
@@ -892,8 +898,8 @@ def posture_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk: W
     for. The word proves something only where K-11's words do (pcr11_reading()), whether or not the deployment is listed.
     From word version 2 (E-471, D-216) an identity group that holds an AMD APU's GPU is exempted as IO-1 exempts it, on
     the measured line's amd_iommu=force_isolation and mem_encrypt= (posture.judge). K-13 itself is shown and NOT counted
-    in the verdict (D-180); count_measured_state() counts what a word of version 2 says of the states that K-2 to K-5 and
-    IO-1 ask for (D-219)."""
+    in the verdict (D-180); count_measured_state() counts what a word of version 2 says of the states that K-2 to K-5,
+    IO-1 and IO-2 ask for (D-219)."""
     from .deployment import deployments_for
     from . import posture as ps
     from .posture import AFTER_LOCK, LOCK_MISSING, judge, parse
@@ -931,9 +937,9 @@ def posture_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk: W
     evidence["facts"] = f.facts
     closing = "Shown, not counted (D-180)."
     if p.version >= 2:                                 # version 1 names no device: no exemption of an AMD APU's GPU (D-216)
-        evidence["requirements"] = {c: (FAIL, f.short[c]) if f.short.get(c) else (PASS, []) if f.shows(c)
-                                    else (UNKNOWN, f.open.get(c, [])) for c in ps.STATE_CHECKS}
-        closing = "K-13 itself is shown, not counted (D-180); what it says of a state counts in K-2 to K-5 and IO-1 (D-219)."
+        evidence["requirements"] = {c: [FAIL, f.short[c]] if f.short.get(c) else [PASS, []] if f.shows(c)
+                                    else [UNKNOWN, f.open.get(c, [])] for c in ps.STATE_CHECKS}
+        closing = "K-13 itself is shown, not counted (D-180); what it says of a state counts in K-2 to K-5, IO-1 and IO-2 (D-219)."
     groups = ", ".join(f"{n} {k}" for k, n in sorted((p.groups or {}).items())) or "none"
     ungrouped = ("?" if p.no_group is None else ", ".join(
         f"{n} of class {k}" + (f" ({ps.UNGROUPED_ACCEPTED[k]})" if k in ps.UNGROUPED_ACCEPTED else "")
@@ -966,28 +972,44 @@ def posture_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk: W
 
 def count_measured_state(checks: list[Check], ctx: EvalContext) -> None:
     """D-219 (E-476): the state that the published initrd measured decides the checks that ask for it (posture.STATE_CHECKS:
-    K-2 to K-5 and IO-1), where K-13 reads it from a word of version 2. A measured state that contradicts a check fails
-    it, whatever the attester reports. A measured state that meets it takes the attester's report out of a pass: in
-    remote attestation the pass then rests on the TPM alone (basis "measured"). It never turns a failure into a pass, and
-    where K-13 reads nothing (an older initrd, one that boot-files.json does not mark `pins_deployment`) nothing changes."""
+    K-2 to K-5, IO-1 and IO-2), where K-13 reads it from a word of version 2 and K-10 and K-6 still hold at the end. A
+    measured state that contradicts a check fails it, whatever the attester reports (IO-2, whose own shortfall is a
+    warning, warns). A measured state that meets it takes the attester's report out of a remote pass, whose basis is then
+    "measured". It never turns a failure, a warning or an unknown into a pass, and where K-13 reads nothing (an older
+    initrd, one that boot-files.json does not mark `pins_deployment`) nothing changes."""
+    from .posture import NO_IOMMU
     by = {c.id: c for c in checks}
-    state = by["K-13"].evidence.get("requirements") if "K-13" in by else None
-    for name, (verdict, why) in (state or {}).items():
+    k13, k10, k6 = by.get("K-13"), by.get("K-10"), by.get("K-6")
+    if k13 is None or k10 is None or k10.status != PASS or k6 is None or k6.status not in (PASS, WARN):
+        return
+    for name, (verdict, why) in k13.evidence.get("requirements", {}).items():
         c = by.get(name)
-        if c is None or c.status == NA:                # IO-1 of a handheld that the verifier's own policy exempts
+        if c is None:
             continue
-        if verdict == FAIL:
-            c.detail += f" [measured by the initrd, K-13] {'; '.join(why)}."
-            if c.status != FAIL:
-                c.status, c.basis = FAIL, "measured"
-                c.remediation = REMEDIATION["iommu_fw"] if name == "IO-1" else STATE_NOT_IN_EFFECT
-        elif verdict == PASS and ctx.mode == "remote" and c.status == PASS:
-            c.basis = "measured"
-            c.detail = c.detail.replace(IO1_NOT_PROVABLE, "") + (
-                " The published initrd measured this state into PCR 11 (K-13): the pass does not rest on the attester's report.")
+        c.evidence["measured_state"] = {PASS: "shown", FAIL: "contradicted"}.get(verdict, "not shown")
+        met = verdict == PASS and ctx.mode == "remote" and c.status == PASS
+        if verdict == FAIL or met:
+            c.detail = c.detail.replace(NOT_PROVEN.get(name, "\0"), "." if name == "K-5" else "")
             if "hardware_state_basis" in c.evidence:
                 c.evidence["hardware_state_basis"] = "measured"
-        c.evidence["measured_state"] = {PASS: "shown", FAIL: "contradicted"}.get(verdict, "not shown")
+        if met:
+            c.basis = "measured"
+            c.detail += (" The published initrd measured this state into PCR 11 (K-13): the pass does not rest on the "
+                         "attester's report.")
+            if name == "IO-1":
+                c.detail += (" It holds for the devices that were there when the initrd looked: one that appears later (behind "
+                             "Thunderbolt or USB4, or an Intel VMD whose driver loads later) is only in the attester's report.")
+        elif verdict == FAIL:
+            c.detail += f" [measured by the initrd, K-13] {'; '.join(why)}."
+            if name == "IO-1" and c.evidence.get("handheld"):          # exempted whatever is reported (review RS476-2)
+                if c.status == PASS:
+                    c.status, c.detail = NA, "Handheld exemption applied (Epic exempts handhelds from the IOMMU rule): " + c.detail
+                continue
+            if c.status in (PASS, UNKNOWN):
+                c.status = WARN if name == "IO-2" else FAIL
+                c.remediation = (REMEDIATION["bpf"] if name == "K-5" else
+                                 REMEDIATION["iommu_fw"] if NO_IOMMU in why else STATE_NOT_IN_EFFECT)
+            c.basis = "measured"
 
 
 MAX_SHOWN_K12 = 20
@@ -1602,16 +1624,14 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
         # listed name that is BUILT IN: lsm_order_parse() compares the names with the registered LSMs and silently skips
         # the rest (mainline, checked 2026-12-03). A measured lsm=...,bpf therefore proves the REQUEST only. Whether the
         # kernel has CONFIG_BPF_LSM=y is a build option no measurement shows (threat-model R14), so activation comes from
-        # the running kernel - in remote attestation from the attester, not TPM-bound (review verifier-5).
+        # the running kernel - in remote attestation from the attester, not TPM-bound (review verifier-5) - or, on a start
+        # whose published initrd measured it, from PCR 11 (count_measured_state(), D-219).
         remote = ctx.mode == "remote"
         lsms = [str(x) for x in rt.lsm] if isinstance(rt.lsm, (list, tuple)) else []   # attester JSON: any type
         lsm_param = cmd.last("lsm") if cmd is not None and not cmd_malformed else None
         runtime_bpf = "bpf" in lsms
         active = ",".join(lsms) or "not reported"
         source = "attester-reported, not TPM-bound" if remote else "reported by the running kernel"
-        request_only = ("A measured lsm= proves the request only: the kernel enables bpf only if it was built with "
-                        "CONFIG_BPF_LSM=y (lsm_order_parse() silently skips names that are not built in), and kernel build "
-                        "options are not measured (threat-model R14).")
         unused = f" The measured command line is malformed ({cmd_malformed}): its lsm= is not used." if cmd_malformed else ""
         if lsm_param is not None and "bpf" not in lsm_param.split(","):
             st, basis, why = FAIL, "measured", f"lsm={lsm_param} on the measured command line omits bpf."
@@ -1623,8 +1643,8 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
         elif runtime_bpf and lsm_param is not None:
             st, basis = PASS, ("measured+attester-reported" if remote else "measured+runtime")
             why = (f"Measured (TPM-bound): lsm={lsm_param} requests bpf. Active LSMs {active} ({source})"
-                   + (" - the attester's report is not proof that this kernel was built with CONFIG_BPF_LSM. " if remote
-                      else " - the running kernel confirms the BPF LSM is active. ") + request_only)
+                   + (NOT_PROVEN["K-5"] if remote
+                      else " - the running kernel confirms the BPF LSM is active. " + LSM_REQUEST_ONLY))
         elif runtime_bpf:      # local only: the kernel's default CONFIG_LSM list includes bpf
             st, basis = PASS, "runtime"
             why = f"Active LSMs {active} ({source}; kernel default CONFIG_LSM, no lsm= measured)." + unused
@@ -1635,7 +1655,7 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
                 f"; the measured lsm={lsm_param} requests bpf, but the kernel did not enable it (built without "
                 "CONFIG_BPF_LSM?)." if lsms else
                 f"; the measured lsm={lsm_param} requests bpf, but whether the kernel enabled it is unknown. "
-                + request_only) + unused
+                + LSM_REQUEST_ONLY) + unused
         add(Check("K-5", "BPF LSM loaded and active", st, basis, why, "" if st == PASS else REMEDIATION["bpf"], "EAC-8"))
 
     # --- IOMMU ---------------------------------------------------------------------------------------------------
@@ -1651,8 +1671,9 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
     #  * the IOMMU hardware state (groups, domain types, DMAR/IVRS): reported by the running kernel. In remote
     #    attestation it is attester-reported, not TPM-bound: it can add failures but never make a pass.
     # A remote PASS therefore rests on the measured request and on the absence of the firmware event, which only firmware
-    # implementing Microsoft's requirement logs. No TPM measurement shows that the hardware IOMMU is active, and any
-    # remote verifier (Epic's included) has the same evidence, so the basis and detail say exactly that.
+    # implementing Microsoft's requirement logs. No measurement of the firmware's or the kernel's shows that the hardware
+    # IOMMU is active, so the basis and detail say exactly that. TGOS's published initrd measures it (K-13): there
+    # count_measured_state() puts that in their place (D-219).
     # The SMBIOS chassis type is attester-reported: in remote attestation it must not grant the handheld exemption
     # (only an explicit verifier-side policy can). (M6 N-09j)
     remote = ctx.mode == "remote"
@@ -1756,8 +1777,8 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
             requested = " ".join(k if v is None else f"{k}={v}" for k, v in kcmd.iommu_params(cmd))
             detail = (f"Measured (TPM-bound): the kernel command line requests DMA remapping with translation "
                       f"({requested}) and the firmware logged no 'DMA Protection Disabled' event in PCR 7. "
-                      + (f"IOMMU hardware state, attester-reported and not TPM-bound (it can only add failures): {hw}. "
-                         + IO1_NOT_PROVABLE if remote else
+                      + (f"IOMMU hardware state, attester-reported and not TPM-bound (it can only add failures): {hw}."
+                         + NOT_PROVEN["IO-1"] if remote else
                          f"IOMMU state reported by this machine's running kernel: {hw}."))
         # Remediation by cause (reviews FF3-5, FF3-7): the firmware's own 'DMA Protection Disabled' event is fixed in
         # firmware setup; IOMMU parameters outside the allowlist are removed from the default entry; everything else
@@ -1835,7 +1856,6 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
     add(deployment_check(mb, cmd, wk, ctx, checks))
     add(kernel_modules_check(mb, cmd, wk, ctx, checks))
     add(posture_check(mb, cmd, wk, ctx, checks))
-    count_measured_state(checks, ctx)
     if rt.selinux is not None:
         st = PASS if rt.selinux == "enforcing" else FAIL
         add(Check("K-7", "SELinux enforcing", st, "runtime", f"SELinux mode: {rt.selinux}.",
@@ -1991,6 +2011,7 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
             if c.id != "MB-1" and c.basis.startswith("measured") and c.status in (PASS, WARN, NA):
                 c.status = UNKNOWN
                 c.detail = f"UNVERIFIED: {why}. " + c.detail
+    count_measured_state(checks, ctx)              # after the rules above: it rests on K-10, which they may take back
     for c in checks:
         c.remediation = with_bitlocker_note(c.remediation)
     return checks

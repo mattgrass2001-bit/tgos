@@ -125,8 +125,8 @@ SEVERITY = {"fail": 0, "unknown": 1, "warn": 2, "pass": 3, "n/a": 4}
 BASIS = {
     # raw basis -> (kind used for styling, badge label, explanation); explanations follow tgos.policy.checks
     "measured": ("measured", "MEASURED",
-                 "Derived from the TCG event log after it was bound to the TPM's PCR values (local PCR read, or a "
-                 "TPM-signed quote during remote attestation)."),
+                 "Derived from the measurement logs of this start (the firmware's, and the one of TGOS's first stage) after "
+                 "they were bound to the TPM's PCR values (local PCR read, or a TPM-signed quote during remote attestation)."),
     "tpm": ("tpm", "TPM",
             "Derived from TPM credentials: EK certificate chain, AK credential activation and the quote signature. "
             "Only remote attestation produces this basis."),

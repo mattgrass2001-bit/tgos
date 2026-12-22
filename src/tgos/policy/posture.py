@@ -78,8 +78,10 @@ WORD_V2 = re.compile(
     r";kernel=([0-9A-Za-z._+-]{1,48}|\?)"
     r";mem_encrypt=(0|1|\?)"
     rf";identity=(none|\?|{_DEV}(?:\+{_DEV}){{0,1}}(?:,{_DEV}(?:\+{_DEV}){{0,1}}){{0,1}})")
-# The checks that ask for a state which the word holds (D-219): module signatures, lockdown, kexec, the BPF LSM, the IOMMU.
-STATE_CHECKS = ("K-2", "K-3", "K-4", "K-5", "IO-1")
+# The checks that ask for a state which the word holds (D-219): module signatures, lockdown, kexec, the BPF LSM, the IOMMU,
+# its strict flushing.
+STATE_CHECKS = ("K-2", "K-3", "K-4", "K-5", "IO-1", "IO-2")
+NO_IOMMU = "no IOMMU was running"
 SAFE_GROUPS = ("DMA", "blocked")                # every device's DMA goes through the IOMMU's tables, or nowhere
 # DMA-FQ is translated too, but flushed lazily: the kernel picks it only when iommu.strict is off (drivers/iommu/iommu.c,
 # iommu_subsys_init), and the protected entry sets iommu.strict=1, so a device can reach memory freed a moment ago.
@@ -183,17 +185,20 @@ class PostureFinding:
     short: dict[str, list[str]] = field(default_factory=dict)
     open: dict[str, list[str]] = field(default_factory=dict)
 
-    def falls_short(self, text: str, check: str | None = None, leaves_open: str | None = None) -> None:
-        """A bad state. `check` fails by it; `leaves_open` is a check that it does not contradict, and does not show."""
+    def falls_short(self, text: str, check: str | None = None, leaves_open: tuple[str, ...] = ()) -> None:
+        """A bad state. `check` fails by it; `leaves_open` are checks that it does not contradict, and does not show."""
         self.bad.append(text)
         if check:
             self.short.setdefault(check, []).append(text)
-        if leaves_open:
-            self.open.setdefault(leaves_open, []).append(text)
+        self.does_not_show(text, *leaves_open)
 
-    def not_read(self, text: str, check: str) -> None:
+    def not_read(self, text: str, *checks: str) -> None:
         self.unread.append(text)
-        self.open.setdefault(check, []).append("the initrd could not read " + text)
+        self.does_not_show("the initrd could not read " + text, *checks)
+
+    def does_not_show(self, why: str, *checks: str) -> None:
+        for check in checks:
+            self.open.setdefault(check, []).append(why)
 
     def shows(self, check: str) -> bool:
         """The state that `check` asks for was in effect."""
@@ -292,6 +297,8 @@ def judge(p: Posture, rawio_locked: bool, force_isolation: bool = True,
         f.not_read("the lockdown level", "K-3")
     elif p.lockdown not in LOCKED_DOWN:
         f.falls_short(f"the kernel was not locked down (lockdown {p.lockdown})", "K-3")
+    elif p.lockdown == "confidentiality":              # K-3 asks for integrity mode and says unknown to this one (policy-10)
+        f.does_not_show("the kernel was in confidentiality mode, which K-3 cannot confirm", "K-3")
     if p.lsm is None:
         f.not_read("the security modules", "K-5")
     elif "bpf" not in p.lsm:
@@ -309,9 +316,9 @@ def judge(p: Posture, rawio_locked: bool, force_isolation: bool = True,
     if p.iommus is None:
         f.not_read("the IOMMUs", "IO-1")
     elif p.iommus == 0:
-        f.falls_short("no IOMMU was running", "IO-1")
+        f.falls_short(NO_IOMMU, "IO-1")
     if p.groups is None:
-        f.not_read("the IOMMU groups", "IO-1")
+        f.not_read("the IOMMU groups", "IO-1", "IO-2")
     else:
         lazy = {k: n for k, n in sorted(p.groups.items()) if k in LAZY_GROUPS and n}
         loose = {k: n for k, n in sorted(p.groups.items()) if k not in SAFE_GROUPS + LAZY_GROUPS and n}
@@ -319,12 +326,14 @@ def judge(p: Posture, rawio_locked: bool, force_isolation: bool = True,
         if taken:
             loose["identity"] -= taken
             loose = {k: n for k, n in loose.items() if n}
+        if not sum(p.groups.values()):
+            f.does_not_show("no device was in an IOMMU group", "IO-2")
         if lazy:       # translated, so no passthrough: IO-2 asks for iommu.strict, IO-1 does not
             f.falls_short("IOMMU groups that the IOMMU flushes lazily, so iommu.strict=1 was not in effect and a device can "
-                          "reach memory for a moment after it was freed: " + ", ".join(f"{n} {k}" for k, n in lazy.items()))
+                          "reach memory for a moment after it was freed: " + ", ".join(f"{n} {k}" for k, n in lazy.items()), "IO-2")
         # IO-1's words for passthrough are identity groups; a type this verifier does not know shows neither.
         for kinds, how in (({k: n for k, n in loose.items() if k == "identity"}, {"check": "IO-1"}),
-                           ({k: n for k, n in loose.items() if k != "identity"}, {"leaves_open": "IO-1"})):
+                           ({k: n for k, n in loose.items() if k != "identity"}, {"leaves_open": ("IO-1",)})):
             if kinds:
                 f.falls_short("IOMMU groups whose devices' DMA is not translated: " +
                               ", ".join(f"{n} {k}" for k, n in kinds.items()), **how)
@@ -336,8 +345,8 @@ def judge(p: Posture, rawio_locked: bool, force_isolation: bool = True,
         loose = {k: n for k, n in sorted(p.no_group.items()) if k not in UNGROUPED_ACCEPTED and n}
         if loose:      # IO-1 fails for no such device: the agent reports none
             f.falls_short("PCI devices without an IOMMU group, so the IOMMU does not translate their DMA: " +
-                          ", ".join(f"{n} of class {k}" for k, n in loose.items()), leaves_open="IO-1")
+                          ", ".join(f"{n} of class {k}" for k, n in loose.items()), leaves_open=("IO-1",))
     if not rawio_locked:
         f.falls_short("the deployment word after the posture does not show that D-129's lock held, so a process could "
-                      "have changed an IOMMU group's type", leaves_open="IO-1")
+                      "have changed an IOMMU group's type", leaves_open=("IO-1", "IO-2"))
     return f
