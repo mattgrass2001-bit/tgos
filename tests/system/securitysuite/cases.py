@@ -1462,7 +1462,7 @@ def wait_verity_walk(ctx: Ctx, timeout: int = 900) -> str:
     the first start after the update that brings it, D-115). It reads and marks the whole repository once, and a lab VM answers slowly
     meanwhile: in 0.1.9's release run the cases of these minutes took 10 to 25 times as long, and N-12 got no answer for 20 s. The
     suite is about enforcement, not about these minutes; how slow they are is measured on its own
-    (evidence/fixes/verity-pacing/vm-update-path/). Returns what was seen, for precondition.txt."""
+    (evidence/fixes/verity-pacing/vm-update-path/). Returns what was seen, for verity-walk.txt."""
     t0, seen = time.time(), {}
     while time.time() - t0 < timeout:
         rc, out, _ = ctx.lab.sudo(WALK_PROBE, timeout=120)

@@ -388,39 +388,61 @@ def _stage_lines(new: str) -> dict[str, list[tuple[str, str]]]:
 def judge_stages(summary: str, build: str, new: str) -> Judge:
     """A stage that stopped because of a fault of the test itself can be run again alone on the same images (release-all.sh --start-at 2
     --stages). Then no single run says that step 2 passed, so this reads every run in summary.txt, which release-test.sh only ever
-    appends to. For each stage the LAST run that had it counts, so a later failure takes an earlier pass away. A run from before the
-    build in release.txt tested other images and counts for nothing. That the images are still the build's is release-all.sh's own check."""
+    appends to. For each stage the LAST run that had it counts, so a later failure takes an earlier pass away, and so does a later run
+    that began and never ended. A run from before the build in release.txt tested other images and counts for nothing. The stages after
+    `update` start from the snapshot that `update` makes, which outlives a new build: they count only from the last update run on. That
+    the images are still the build's is release-all.sh's own check."""
     j = Judge()
     when = re.search(rf"^# TGOS {re.escape(new)} release build, (\S+)", build, re.M)
-    try:
-        built = datetime.fromisoformat(when.group(1)) if when else None
-    except ValueError:
-        built = None
-    j.check(f"the build of {new} has a time", built is not None and built.tzinfo is not None, when.group(1) if when else "no 'release build' line")
+
+    def time_of(text: str) -> datetime | None:
+        try:
+            t = datetime.fromisoformat(text)
+        except ValueError:
+            return None
+        return t if t.tzinfo is not None else None
+
+    built = time_of(when.group(1)) if when else None
+    j.check(f"the build of {new} has a time", built is not None, when.group(1) if when else "no 'release build' line")
     if not j.ok:
         return j
-    runs = []
+    runs: list[tuple[datetime, list[str], str, str]] = []       # end (or beginning, when it never ended), stages, block, what it is
+    begun: tuple[datetime, list[str]] | None = None
+
+    def aborted() -> None:
+        if begun:
+            runs.append((*begun, "", f"run that began {begun[0].isoformat()} and never ended"))
+
     for block in re.split(r"^(?=# TGOS )", summary, flags=re.M):
-        head = re.match(rf"# TGOS {re.escape(new)} release test on \S+, stages (\S+), finished (\S+) ", block)
-        if not head:
+        head = re.match(rf"# TGOS {re.escape(new)} release test on \S+, stages (\S+), (started|finished) (\S+) ", block)
+        t = time_of(head.group(3)) if head else None
+        if t is None or t <= built:
             continue
-        try:
-            end = datetime.fromisoformat(head.group(2))
-        except ValueError:
+        stages = head.group(1).split(",")
+        if head.group(2) == "started":
+            aborted()
+            begun = (t, stages)
             continue
-        if end.tzinfo is not None and end > built:
-            runs.append((end, head.group(1).split(","), block))
+        if begun and begun[1] != stages:
+            aborted()
+        begun = None
+        runs.append((t, stages, block, f"run that ended {t.isoformat()}"))
+    aborted()
     runs.sort(key=lambda r: r[0])
+    snapshot = max((t for t, stages, _, _ in runs if "update" in stages), default=None)
     for stage, wanted in _stage_lines(new).items():
-        mine = [(end, block) for end, stages, block in runs if stage in stages]
+        mine = [r for r in runs if stage in r[1]]
         if not mine:
             j.check(f"stage {stage}", False, "never run on this build")
             continue
-        end, block = mine[-1]
+        end, _, block, which = mine[-1]
+        if snapshot is None or (stage != "fallback" and end < snapshot):
+            j.check(f"stage {stage}", False, f"{which}: before the last update run, so from another snapshot")
+            continue
         for name, w in wanted:
             lines = re.findall(rf"^{w}: (RESULT: .*)$", block, re.M)
             j.check(f"stage {stage}: {name}", len(lines) == 1 and lines[0].startswith("RESULT: PASS"),
-                    f"{lines[0] if len(lines) == 1 else f'{len(lines)} results'}, run that ended {end.isoformat()}"
+                    f"{lines[0] if len(lines) == 1 else f'{len(lines)} results'}, {which}"
                     + (f" (run {len(mine)} of this stage)" if len(mine) > 1 else ""))
     return j
 

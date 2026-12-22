@@ -4,6 +4,7 @@ leaving TGOS 0.1.1 (which left the General block behind) and the 0.1.1 security 
 import importlib.util
 import json
 import re
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -337,6 +338,12 @@ def again(stage: str, line: str, end: str = "2026-12-22T19:40:00+00:00") -> str:
     return f"# TGOS 0.1.9 release test on tgos-dev, stages {stage}, finished {end} (VIRTUAL lab)\n{line}\nRELEASE TEST: see above\n"
 
 
+def began(stage: str, at: str = "2026-12-22T20:00:00+00:00") -> str:
+    return f"# TGOS 0.1.9 release test on tgos-dev, stages {stage}, started {at} (VIRTUAL lab)\n"
+
+
+UPDATES = "\n".join(FIRST.splitlines()[1:5])
+REST = "\n".join(FIRST.splitlines()[5:11]).replace("RESULT: FAIL (2/3 facts)", "RESULT: PASS (3/3 facts)")
 SUITE_OK = again("suite", "security suite: RESULT: PASS (3/3 facts)")
 
 
@@ -350,6 +357,14 @@ def test_stages_need_the_failed_stage_to_pass_and_keep_what_passed_on_the_same_b
 @pytest.mark.parametrize("summary,why", [
     (SUITE_OK, "stage update"),                                                                                  # the other stages never ran
     (FIRST + SUITE_OK + again("leave", "leaving TGOS: RESULT: FAIL (9/10 facts)"), "stage leave: leaving TGOS"),  # a later failure takes the pass away
+    # the snapshot is made by the update stage: what ran before the last update run was on another one (the reviewer's sequence)
+    (again("runtime,suite,leave,nvidia", REST, "2026-12-22T17:00:00+00:00") + again("update,fallback", UPDATES, "2026-12-22T19:00:00+00:00"), "stage suite"),
+    # the suite failed, the run died after it, and only the stages after it ran again
+    (FIRST + SUITE_OK + began("suite,leave") + again("leave", "leaving TGOS: RESULT: PASS (10/10 facts)", "2026-12-22T21:00:00+00:00"),
+     "stage suite: security suite"),
+    (FIRST + SUITE_OK + began("suite"), "stage suite: security suite"),
+    (FIRST + began("suite", "2026-12-22T19:00:00+00:00") + SUITE_OK, None),                                      # begun and ended
+    (began("update,fallback", "2026-12-22T17:00:00+00:00") + FIRST + SUITE_OK, None),                            # an aborted try before the whole run
     (SUITE_OK + FIRST, None),                                                                                    # the order in the file does not matter
     (FIRST + again("suite", "security suite: RESULT: PASS (3/3 facts)", "2026-12-22T18:00:00+00:00"), "stage suite: security suite"),
     (FIRST + again("suite", ""), "stage suite: security suite"),                                                 # no judgement is no pass
@@ -378,6 +393,14 @@ def test_stages_know_every_result_line_of_the_release_test():
     assert all(sum(re.fullmatch(w, n) is not None for w in known) == 1 for n in names), names
     default = re.search(r"STAGES=(\S+)$", script, re.M).group(1).split(",")
     assert default == list(rj._stage_lines("0.1.9"))
+
+
+def test_the_release_test_writes_down_its_beginning_and_refuses_an_unknown_stage():
+    script = (REPO / "lab" / "release-test.sh").read_text(encoding="utf-8")
+    assert script.index("release test on $VM, stages $STAGES, started $(date -Is)") < script.index("if want update; then")
+    for stages in ("Suite", "update, suite", "suite,", "none"):
+        p = subprocess.run(["bash", str(REPO / "lab" / "release-test.sh"), "0.1.9", "--vm", "no-such-vm", "--stages", stages], capture_output=True, text=True)
+        assert p.returncode != 0 and ("unknown stage" in p.stderr or "without spaces" in p.stderr), p.stderr
 
 
 def test_the_command_judges_the_stages(tmp_path, capsys):

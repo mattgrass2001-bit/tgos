@@ -496,7 +496,9 @@ bash lab/release-all.sh --start-at STEP          # STEP 3, 4 or 5
 - When one stage of step 2 failed because of a fault of the test itself, `--start-at 2 --stages suite` (or another list of
   stages) runs only that stage again, on the same images. Step 2 has then passed when the last run of every stage on this build
   passed: `lab/release_judge.py stages` reads all runs in `evidence/M5/VERSION/summary.txt` and writes `judged-stages.txt`. Say in the
-  release record which stage ran twice, and why. A stage that failed because of the image needs a new image, so step 1.
+  release record which stage ran twice, and why. A stage that failed because of the image needs a new image, so step 1. After
+  `update` has run again, the stages after it have to run again too (they start from its snapshot). The suite's earlier results are
+  kept in `evidence/M6/VM-VERSION-earlier-N/`.
 - A continuation starts the lab registry again, and the verifier from the code that step 1 froze.
 - The judgement of the installation and steps 5 and 6 run in every continuation.
 
