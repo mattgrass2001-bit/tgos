@@ -767,6 +767,7 @@ class Disks:
         self.type = dict(ec.DRIVES)
         self.said = ""
         self.image, self.parts, self.now, self.second_driver = {"first": False, "open": True, "last": False}, False, "first", False
+        self.walls, self.wall_stops, self.table = True, True, True        # SELinux: on, does it stop the mounter, and does the kernel read a table without it
 
     def ssh(self, command):
         node = "vhba" in self.loaded
@@ -786,8 +787,11 @@ class Disks:
         if (name := re.match(r"sudo modprobe (\w+) && sudo mount", command)):
             return (0, "") if self.by_name else (1, "")
         if "io.systemd.MountFileSystem.MountImage" in command:
-            self.parts = self.image[self.now]
-            return 0, self.said or ("Method call io.systemd.MountFileSystem.MountImage() failed: Interactive authentication required." if self.parts else "Failed to connect to socket: Permission denied")
+            self.parts = self.image[self.now] and not (self.walls and self.wall_stops) and self.table
+            return 0, self.said or ("Method call io.systemd.MountFileSystem.MountImage() failed: Permission denied" if self.image[self.now] else "Failed to connect to socket: Permission denied")
+        if command.startswith("sudo setenforce "):
+            self.walls = command.endswith("1")
+            return 0, ""
         if "loop[0-9]+: p1" in command:
             return (0, " loop0: p1") if self.parts else (1, "")
         if "sudo touch /etc/modprobe.d/tgos-closed-virtual-drives.conf" in command:
@@ -814,14 +818,16 @@ class Disks:
     (lambda d: setattr(d, "second_driver", True), "and that driver was not used"),
     (lambda d: d.image.update(first=True), "a program asks systemd to mount an image file and is not let in"),
     (lambda d: setattr(d, "said", "varlinkctl: unrecognized option"), "a program asks systemd to mount an image file and is not let in"),
-    (lambda d: d.image.update(open=False), "the kernel reads the partition table in a program's file"),
+    (lambda d: d.image.update(open=False), "systemd's image mounter lets the program in"),
+    (lambda d: setattr(d, "wall_stops", False), "and SELinux keeps the kernel from its file"),
+    (lambda d: setattr(d, "table", False), "without SELinux the kernel reads the partition table in the program's file"),
     (lambda d: d.image.update(last=True), "without the files both are closed again"),
     (lambda d: d.closed.discard("minix"), "one with minix does not"),
     (lambda d: setattr(d, "by_name", False), "until root loads nilfs2 by its name"),
     (lambda d: setattr(d, "way_back", False), "with the owner's empty files the driver of virtual drives is loaded"),
     (lambda d: setattr(d, "password", True), "the disk service mounts it without a password"),
     (lambda d: setattr(d, "stays", True), "without the files both are closed again"),
-], ids=["healthy", "no desktop", "loaded at the start", "nobody asks for it", "a drive does not open", "the other NTFS driver", "that driver beside ntfs-3g", "images for programs", "the question was never asked", "no way back for images", "images stay open", "a file system is open", "no way back for one", "no way back", "a password", "not closed again"])
+], ids=["healthy", "no desktop", "loaded at the start", "nobody asks for it", "a drive does not open", "the other NTFS driver", "that driver beside ntfs-3g", "images for programs", "the question was never asked", "no way back for images", "SELinux does not stop it", "the kernel never reads it", "images stay open", "a file system is open", "no way back for one", "no way back", "a password", "not closed again"])
 def test_the_case_of_the_disks_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
     v = Dry(tmp_path)
