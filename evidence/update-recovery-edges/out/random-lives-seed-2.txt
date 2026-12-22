@@ -1,0 +1,151 @@
+random-lives: cases everything at once. UNIT, soft PC (lab/cloud/pc.py). 2026-12-22 08:53:45Z, seed 2
+--- life 1, step 1: another version is published
+    fails
++++ ok: at the login (*older; starts: none)
+--- life 1, step 2: a power cut in the middle of an update
++++ ok: at the login (*older; starts: entry 0)
+--- life 1, step 3: the daily update
+uupd.service: exit 0; {"level":"DEBUG","msg":"Brew driver failed to initialize","error":"stat /home/linuxbrew/.linuxbrew: no such file or directory"}
++++ ok: at the login (+fails | *older; starts: none)
+--- life 1, step 4: a restart
++++ ok: at the login (*older | fails; starts: entry 0, entry 0, entry 0, entry 0, entry 0)
+--- life 1, step 5: a restart
++++ ok: at the login (*older | fails; starts: entry 0)
+--- life 1, step 6: the daily update
+uupd.service: exit 0; {"level":"DEBUG","msg":"Brew driver failed to initialize","error":"stat /home/linuxbrew/.linuxbrew: no such file or directory"}
+the update loaded version 45.20261207-tgos.0.1.12 (ghcr.io/mattgrass2001-bit/tgos:stable, sha256:66e866f73704) again, which failed its start-up health check on this PC on 2026-12-22T09:00:16Z and was taken back by greenboot. It was removed again; the next version that is published is loaded as usual.
++++ ok: at the login (*older | fails; starts: none)
+--- life 1, step 7: a restart
++++ ok: at the login (*older | fails; starts: entry 0)
+--- life 1, step 8: the daily update
+uupd.service: exit 0; {"level":"DEBUG","msg":"Brew driver failed to initialize","error":"stat /home/linuxbrew/.linuxbrew: no such file or directory"}
+the update loaded version 45.20261207-tgos.0.1.12 (ghcr.io/mattgrass2001-bit/tgos:stable, sha256:66e866f73704) again, which failed its start-up health check on this PC on 2026-12-22T09:00:16Z and was taken back by greenboot. It was removed again; the next version that is published is loaded as usual.
++++ ok: at the login (*older | fails; starts: none)
+--- life 1, step 9: bootc upgrade
+    Removed layers:   1     Size: 203.5 kB
+    Added layers:     1     Size: 203.6 kB
++++ ok: at the login (+fails | *older | fails; starts: none)
+--- life 1, step 10: another version is published
+    fails
++++ ok: at the login (+fails | *older | fails; starts: none)
+uupd.service: exit 0; the update loaded version 45.20261207-tgos.0.1.12 (ghcr.io/mattgrass2001-bit/tgos:stable, sha256:66e866f73704) again, which failed its start-up health check on this PC on 2026-12-22T09:00:16Z and was taken back by greenboot. It was removed again; the next version that is published is loaded as usual.
+{"level":"DEBUG","msg":"Brew driver failed to initialize","error":"stat /home/linuxbrew/.linuxbrew: no such file or directory"}
++++ ok: life 1: the next good update arrives (*newer | older)
++++ ok: life 1: and runs: no service is started again and again
++++ ok: life 1: and runs (boot menu: *newer | older; check passed: True; grubenv: boot_success=0 tgos_left=sha256:66e866f73704bb217b6dee8f5126201d1529494e1e81b36de2f1d059fd672742 tgos_counted=running:sha256:c0d95ba200c25176892068bcaf1431631d41061dd771e9202b70cedb2d8c18d5 greenboot_next_deployment_id=sha256:c0d95ba200c25176892068bcaf1431631d41061dd771e9202b70cedb2d8c18d5 boot_counter=4)
+--- life 2, step 1: the second entry is chosen
++++ ok: at the login (*older; starts: entry 0)
+--- life 2, step 2: another version is published
+    good
++++ ok: at the login (*older; starts: none)
+--- life 2, step 3: another version is published
+    fails
++++ ok: at the login (*older; starts: none)
+--- life 2, step 4: another version is published
+    fails
++++ ok: at the login (*older; starts: none)
+--- life 2, step 5: a restart
++++ ok: at the login (*older; starts: entry 0)
+--- life 2, step 6: another version is published
+    fails
++++ ok: at the login (*older; starts: none)
+--- life 2, step 7: a restart
++++ ok: at the login (*older; starts: entry 0)
+--- life 2, step 8: another version is published
+    kernel
++++ ok: at the login (*older; starts: none)
+--- life 2, step 9: power cuts around a restart
+    power cuts after 11.2, 6.7 s
++++ ok: at the login (*older; starts: entry 0, entry 0, entry 0)
+--- life 2, step 10: the disk has room
++++ ok: at the login (*older; starts: none)
+uupd.service: exit 0; {"level":"DEBUG","msg":"Brew driver failed to initialize","error":"stat /home/linuxbrew/.linuxbrew: no such file or directory"}
++++ ok: life 2: the next good update arrives (*newer | older)
++++ ok: life 2: and runs: no service is started again and again
++++ ok: life 2: and runs (boot menu: *newer | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:c0d95ba200c25176892068bcaf1431631d41061dd771e9202b70cedb2d8c18d5 greenboot_next_deployment_id=sha256:c0d95ba200c25176892068bcaf1431631d41061dd771e9202b70cedb2d8c18d5 boot_counter=4)
+--- life 3, step 1: another version is published
+    fails
++++ ok: at the login (*older; starts: none)
+--- life 3, step 2: rpm-ostree install cowsay
+    cowsay-1-1.noarch
+    Changes queued for next boot. Run "systemctl reboot" to start a reboot
++++ ok: at the login (+older(cowsay) | *older; starts: none)
+--- life 3, step 3: tgos-updates back
+    You run version 45.20261207-tgos.0.1.8 (ghcr.io/mattgrass2001-bit/tgos:stable, sha256:421019589e62), and there is no other version in the boot menu to go back to. Nothing changed.
++++ ok: at the login (+older(cowsay) | *older; starts: none)
+--- life 3, step 4: a restart in the middle of an update
++++ ok: at the login (*older(cowsay) | older; starts: entry 0)
+--- life 3, step 5: the disk has room
++++ ok: at the login (*older(cowsay) | older; starts: none)
+--- life 3, step 6: rpm-ostree uninstall cowsay
+    cowsay-1-1.noarch
+    Changes queued for next boot. Run "systemctl reboot" to start a reboot
++++ ok: at the login (+older | *older(cowsay) | older; starts: none)
+--- life 3, step 7: another version is published
+    kernel
++++ ok: at the login (+older | *older(cowsay) | older; starts: none)
+--- life 3, step 8: the second entry is chosen
++++ ok: at the login (*older(cowsay) | older; starts: entry 1)
+--- life 3, step 9: a restart
++++ ok: at the login (*older(cowsay) | older; starts: entry 0)
+--- life 3, step 10: /boot is full
++++ ok: /boot is full but for 104853504 bytes
++++ ok: at the login (*older(cowsay) | older; starts: none)
+--- life 3, step 11: the disk is full
++++ ok: /var is full but for 52367360 bytes
++++ ok: at the login (*older(cowsay) | older; starts: none)
+--- life 3, step 12: another version is published
+    hang
++++ ok: at the login (*older(cowsay) | older; starts: none)
+--- life 3, step 13: power cuts around a restart
+    power cuts after 5.1 s
++++ ok: at the login (*older(cowsay) | older; starts: entry 0, entry 0)
+uupd.service: exit 0; {"level":"DEBUG","msg":"Brew driver failed to initialize","error":"stat /home/linuxbrew/.linuxbrew: no such file or directory"}
+{"level":"WARN","msg":"Failed checking for system updates, running the system update anyway","error":"running skopeo inspect failed: exit status 1"}
++++ ok: life 3: the next good update arrives (*newer(cowsay) | older(cowsay))
++++ ok: life 3: and runs: no service is started again and again
++++ ok: life 3: and runs (boot menu: *newer(cowsay) | older(cowsay); check passed: True; grubenv: boot_success=0 tgos_left=sha256:421019589e62551c27936114b6cf26b3adb0bb66b8d113d2e4c405b372c116fa tgos_counted=running:ae2c2fa617ff5bf000cff39999a6c4953048f89703c5769e433a1aeb7d9bb17b greenboot_next_deployment_id=ae2c2fa617ff5bf000cff39999a6c4953048f89703c5769e433a1aeb7d9bb17b boot_counter=4)
+--- life 4, step 1: another version is published
+    fails
++++ ok: at the login (*older; starts: none)
+--- life 4, step 2: power cuts around a restart
+    power cuts after 5.7, 13.4 s
++++ ok: at the login (*older; starts: entry 0, entry 0, entry 0)
+--- life 4, step 3: a restart in the middle of an update
++++ ok: at the login (*older; starts: entry 0)
+--- life 4, step 4: the disk has room
++++ ok: at the login (*older; starts: none)
+--- life 4, step 5: /boot is full
++++ ok: /boot is full but for 104853504 bytes
++++ ok: at the login (*older; starts: none)
+--- life 4, step 6: a restart in the middle of an update
++++ ok: at the login (*older | fails; starts: entry 0, entry 0, entry 0, entry 0, entry 0)
+--- life 4, step 7: the daily update
+uupd.service: exit 0; {"level":"DEBUG","msg":"Brew driver failed to initialize","error":"stat /home/linuxbrew/.linuxbrew: no such file or directory"}
+the update loaded version 45.20261207-tgos.0.1.12 (ghcr.io/mattgrass2001-bit/tgos:stable, sha256:66e866f73704) again, which failed its start-up health check on this PC on 2026-12-22T09:25:24Z and was taken back by greenboot. It was removed again; the next version that is published is loaded as usual.
++++ ok: at the login (*older | fails; starts: none)
+--- life 4, step 8: the daily update
+uupd.service: exit 0; {"level":"DEBUG","msg":"Brew driver failed to initialize","error":"stat /home/linuxbrew/.linuxbrew: no such file or directory"}
+the update loaded version 45.20261207-tgos.0.1.12 (ghcr.io/mattgrass2001-bit/tgos:stable, sha256:66e866f73704) again, which failed its start-up health check on this PC on 2026-12-22T09:25:24Z and was taken back by greenboot. It was removed again; the next version that is published is loaded as usual.
++++ ok: at the login (*older | fails; starts: none)
+--- life 4, step 9: the daily update
+uupd.service: exit 0; {"level":"DEBUG","msg":"Brew driver failed to initialize","error":"stat /home/linuxbrew/.linuxbrew: no such file or directory"}
+the update loaded version 45.20261207-tgos.0.1.12 (ghcr.io/mattgrass2001-bit/tgos:stable, sha256:66e866f73704) again, which failed its start-up health check on this PC on 2026-12-22T09:25:24Z and was taken back by greenboot. It was removed again; the next version that is published is loaded as usual.
++++ ok: at the login (*older | fails; starts: none)
+--- life 4, step 10: the daily update
+uupd.service: exit 0; {"level":"DEBUG","msg":"Brew driver failed to initialize","error":"stat /home/linuxbrew/.linuxbrew: no such file or directory"}
+the update loaded version 45.20261207-tgos.0.1.12 (ghcr.io/mattgrass2001-bit/tgos:stable, sha256:66e866f73704) again, which failed its start-up health check on this PC on 2026-12-22T09:25:24Z and was taken back by greenboot. It was removed again; the next version that is published is loaded as usual.
++++ ok: at the login (*older | fails; starts: none)
+--- life 4, step 11: a restart
++++ ok: at the login (*older | fails; starts: entry 0)
+--- life 4, step 12: the daily update
+uupd.service: exit 0; {"level":"DEBUG","msg":"Brew driver failed to initialize","error":"stat /home/linuxbrew/.linuxbrew: no such file or directory"}
+the update loaded version 45.20261207-tgos.0.1.12 (ghcr.io/mattgrass2001-bit/tgos:stable, sha256:66e866f73704) again, which failed its start-up health check on this PC on 2026-12-22T09:25:24Z and was taken back by greenboot. It was removed again; the next version that is published is loaded as usual.
++++ ok: at the login (*older | fails; starts: none)
+uupd.service: exit 0; the update loaded version 45.20261207-tgos.0.1.12 (ghcr.io/mattgrass2001-bit/tgos:stable, sha256:66e866f73704) again, which failed its start-up health check on this PC on 2026-12-22T09:25:24Z and was taken back by greenboot. It was removed again; the next version that is published is loaded as usual.
+{"level":"DEBUG","msg":"Brew driver failed to initialize","error":"stat /home/linuxbrew/.linuxbrew: no such file or directory"}
++++ ok: life 4: the next good update arrives (*newer | older)
++++ ok: life 4: and runs: no service is started again and again
++++ ok: life 4: and runs (boot menu: *newer | older; check passed: True; grubenv: boot_success=0 tgos_left=sha256:66e866f73704bb217b6dee8f5126201d1529494e1e81b36de2f1d059fd672742 tgos_counted=running:sha256:c0d95ba200c25176892068bcaf1431631d41061dd771e9202b70cedb2d8c18d5 greenboot_next_deployment_id=sha256:c0d95ba200c25176892068bcaf1431631d41061dd771e9202b70cedb2d8c18d5 boot_counter=4)
+starts: entry 0
+RESULT: PASS (60 checks passed, 0 failed, 2267 s)

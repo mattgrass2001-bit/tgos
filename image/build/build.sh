@@ -194,6 +194,10 @@ bash -n /usr/libexec/tgos/tgos-panic-restart-end
 # KDE's compositors get tgos-desktop-cache before they start (KI-229). A drop-in for a unit that KDE renamed would do nothing, in silence.
 bash -n /usr/libexec/tgos/tgos-desktop-cache; type chattr lsattr >/dev/null
 for u in plasma-kwin_wayland plasma-login-kwin_wayland; do [[ -f /usr/lib/systemd/user/$u.service ]] || { echo "KDE has no user unit $u.service any more: find the compositor's new name (KI-229)" >&2; exit 1; }; done
+# greenboot's line for the login goes to memory, or a full disk ends its check before it began (tmpfiles.d/tgos-greenboot-motd.conf, KI-252). For another
+# path that link would do nothing, in silence, and without /run/motd.d greenboot could not write at all.
+grep -qaF '/etc/motd.d/boot-status' /usr/libexec/greenboot/greenboot || { echo "greenboot writes its line for the login somewhere else: adapt tgos-greenboot-motd.conf (KI-252)" >&2; exit 1; }
+grep -rqsE '^d!?[[:space:]]+/run/motd\.d([[:space:]]|$)' /usr/lib/tmpfiles.d || { echo "nothing makes /run/motd.d any more: tgos-greenboot-motd.conf needs it (KI-252)" >&2; exit 1; }
 for f in /usr/libexec/tgos/tgos-mode /usr/libexec/tgos/tgos-mok-check /usr/libexec/tgos/tgos-protected-sysctl /usr/libexec/tgos/tgos-update-rule /usr/libexec/tgos/tgos-verity-migrate \
          /usr/libexec/tgos/tgos-update-kargs /usr/libexec/tgos/tgos-failed-updates /usr/bin/tgos; do
   python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "$f"; done
