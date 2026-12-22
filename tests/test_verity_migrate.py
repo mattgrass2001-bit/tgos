@@ -1067,6 +1067,19 @@ def test_on_a_quick_disk_the_portions_grow_to_what_they_were():
     assert pace.portions == (m.PACE_LEAST, m.PACE_BYTES) and pace.syncs["own"] < 80 and pace.rested < 5
 
 
+@pytest.mark.parametrize("each, rate, portions, seconds", [(0.05, 100, (8, 32), 110), (0.3, 100, (8, 8), 440), (1.0, 100, (8, 8), 1250)], ids=["a little", "a hard disk's search", "a very slow one"])
+def test_a_sync_that_costs_something_by_itself_ends_with_small_portions_and_the_walk_still_ends(each, rate, portions, seconds):
+    """A sync on a hard disk takes a while however little it writes. Smaller portions do not help there, so the price is the time: 4,608 MiB at `rate` MiB a second."""
+    p, done = Proc(), [0]
+
+    def takes(mine):
+        size, done[0] = mine - done[0], mine
+        return each + size / (rate << 20)
+    p.takes = takes
+    pace = _walk_of(p, 4608 << 20)
+    assert pace.portions == tuple(x << 20 for x in portions) and pace.longest < each + 0.2 and p.now - 100 < seconds
+
+
 def test_a_sync_that_took_long_makes_the_next_portion_smaller_in_that_measure():
     p = Proc(takes=0.0)
     pace = p.pacer(3)

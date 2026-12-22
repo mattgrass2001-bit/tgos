@@ -1,45 +1,59 @@
-# The walk leaves the disk to others (E-487, D-238; KI-270)
+# The walk writes less and leaves the disk to others (E-487, D-238; KI-270)
 
 2026-12-22, for the version after 0.1.9.
 
 After an update `tgos-verity-migrate` gives every file of the system fs-verity. Since E-269 it syncs its filesystem after every 64 MiB that it wrote. The measurement after a failed release run (E-490, `vm-update-path/` beside this folder) showed what that does on a slow disk:
 the work took 631 s, 546 s of them in 72 syncs, and a login meanwhile took 3.2 s at the median and 45.8 s at worst instead of 0.24 s. Whatever another program wants on the disk for good (`fsync`) waits behind such a sync. The unit's idle I/O class does nothing
-under the scheduler `none`.
+under the scheduler `none`, which these VMs have. Bazzite gives SSDs `kyber`, which does not know that class either.
 
 ## What was done
 
-Only the pacing in `tgos-verity-migrate` changed:
+Only `tgos-verity-migrate` changed:
 
-1. **A rest after each sync**, as long as the sync took, 20 s at most. So others have the disk at least half of the time. After the last sync there is no rest.
-2. **Portions that fit the disk.** They begin at 8 MiB instead of 64. A sync that took less than a quarter of a second doubles the next portion, up to the old 64 MiB. One that took longer than half a second makes the next portion smaller in the same measure, down to
-   8 MiB.
-3. The line in the journal also says how large the portions were, how long the longest sync took, and how long the walk rested.
+1. **It goes through the files in the order of their inodes.** This is the main change. btrfs keeps a file's Merkle tree beside its inode, in leaves of 16 KiB that many files share, and writes whole leaves. The files' names are hashes, so in the
+   order of the names each file lies in another leaf, and every sync writes one leaf for a few hundred bytes. Neighbours by inode share a leaf.
+2. **A rest after each sync**, as long as the sync took, 20 s at most. After the last sync there is no rest. The limit is there because the walk must end some day: a sync that takes minutes says that somebody else fills the disk.
+3. **Portions that fit the disk.** They begin at 8 MiB instead of 64. A sync of its own data that took less than a quarter of a second doubles the next portion, up to the old 64 MiB. One that took longer than half a second makes the next portion smaller in the same
+   measure, down to 8 MiB.
+4. The line in the journal also says how large the portions were, how long the longest sync took, and how long the walk rested.
 
-A PC whose disk writes 64 MiB in a quarter of a second is back at the old portions after three syncs, and rests a few seconds in all. On a slow disk the work takes about twice as long, or a little more. It has no deadline: until it is done, a start of Protected Gaming Mode is not pinned
-(K-11), as before. A restart or a shutdown stops it at any time, and the next start goes on where the filesystem had got to.
+The work has no deadline: until it is done, a start of Protected Gaming Mode is not pinned (K-11), as before. A restart or a shutdown stops it at any time, and the next start goes on where the filesystem had got to.
 
-The cost: each sync writes the changed leaves of btrfs's trees again, so smaller portions write more in all.
+## Seen on a whole PC
 
-## Seen
+Three VMs on GitHub's machines on 2026-12-22 (VIRTUAL, one run each), with the image of that day's developer build and one of three programs in it. The case `others-while-the-files-get-fs-verity` copies all files of the system in a mixed order, so that there is work as after a
+new installation, limits the disk to 15 MB/s, and lets another program write and sync a few bytes five times a second while somebody logs in every two seconds.
+
+| | Old program ([output](vm/all-old.txt)) | Rests and portions, by name ([output](vm/all-rests.txt)) | Rests and portions, by inode: this change ([output](vm/all-inode-order.txt)) |
+|---|---|---|---|
+| Files that got fs-verity | 172,266 | @@R1@@ | 172,269 |
+| The device wrote | 4,353 MiB | @@R2@@ | **675 MiB** |
+| The walk | 813 s | @@R3@@ | **422 s** |
+| Its syncs | 64, together 709 s | @@R4@@ | 66, together 137 s, the longest 3.5 s |
+| Its rests | none | @@R5@@ | 136 s |
+| Another program's write: median, 9 of 10 within, worst | 0.25 s, 0.43 s, **10.8 s** | @@R6@@ | 0.00 s, 0.25 s, **2.0 s** |
+| A login: median, 9 of 10 within, worst | 1.22 s, 1.66 s, **10.4 s** | @@R7@@ | 0.19 s, 1.20 s, **2.5 s** |
+
+Before the walk a login took 0.16 to 0.18 s at the median. So the walk can still be felt on such a disk.
+
+An earlier version of the case copied a quarter of the files and compared the old program with the rests and portions alone: a login took 8.0 s at worst with the [old one](vm/walk-old.txt) and 1.5 s with the [new one](vm/walk-new.txt), and the walk 45 and 102 s. The old
+program needed only 3 syncs there, because the copies were new and lay close together.
+
+## Seen beside it
 
 | What | Level | How |
 |---|---|---|
+| 40,000 files on a small btrfs: by name 1,494 MiB reached the device in 125 syncs, by inode 160 MiB in 18, and by inode inside each folder of the repository 1,483 MiB, which gains nothing | a stand-in in a container | [output](order-standin.txt), [tool](tools/order_standin.py) |
+| The same with portions of 64 MiB: 666 MiB by name, 149 MiB by inode | the same | the same |
 | With a disk that writes 8.4 MiB a second no sync takes longer than 1 s, and the rests add up to the syncs; with one that writes 1,000 MiB a second the portions reach 64 MiB and the rests stay under 5 s | UNIT, with a made-up clock | `tests/test_verity_migrate.py` |
-| The same walk with the old and the new program, on a whole PC whose disk writes 15 MB/s | VIRTUAL | below |
-
-Both ran on 2026-12-22 in VMs on GitHub's machines, once each, with the image of that day's developer build. The new one had this branch's program in it. The case copies a quarter of the system's files beforehand, so that there is work, limits the disk to 15 MB/s, and lets another program write and sync a few bytes five times a second while somebody logs in every two seconds.
-
-| | Old program ([output](vm/walk-old.txt)) | New program ([output](vm/walk-new.txt)) |
-|---|---|---|
-| Files that got fs-verity | 42,875 | 42,876 |
-| The walk | 45 s | 102 s |
-| Its syncs | 3, together 20.9 s | 21, together 41.2 s, the longest 2.8 s |
-| Its rests | none | 39.5 s |
-| Another program's write: 9 of 10 within, worst | 0.41 s, **7.01 s** | 0.33 s, **0.85 s** |
-| A login: 9 of 10 within, worst | 1.75 s, **8.04 s** | 0.86 s, **1.48 s** |
-
-Before the walk a login took 0.16 s and a write no time that shows. So the walk still can be felt on such a disk, but it no longer holds others up for seconds. It took a little more than twice as long. The portions stayed at 8 MiB, the smallest. The old program had only three syncs here, against 72 in the release run's walk over all files of a version, so its worst case here is milder than there.
+| On a disk where every sync costs 0.3 s by itself, as a hard disk may, the portions stay at 8 MiB and the walk of 4,608 MiB takes about 440 s, half of them rests. By inode it is about a sixth of that data | the same | the same |
 
 ## Not shown
 
-A PC's own disk, a game that loads while the walk runs, and why the restart in the release run took 165 s (a sync cannot be interrupted, and a shorter one ends sooner; that this was the cause is a guess).
+A PC's own disk, a hard disk, a game that loads while the walk runs, a system whose repository has grown over many updates, and why the restart in the release run took 165 s (a sync cannot be interrupted, and a shorter one ends sooner; that this was the cause is a guess).
+
+## Review
+
+Another agent (Opus 5.6) reviewed the first version, which had the rests and the portions only, on 2026-12-22. It found that the order of the names was what made the syncs large, which led to the main change above. It also found that a sync for the system's own unwritten data
+changed the size of the portions, though it says nothing about them; that a comparison over a quarter of the files, new copies of them, was milder than a real walk; that the lab counted a walk that ended with an error as finished; and that the text promised more for a PC's
+disk than was measured. All of it was changed.
