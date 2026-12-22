@@ -2,12 +2,18 @@
 # TGOS (D-115): measure the deployment that ostree-prepare-root mounted into PCR 11, between systemd's
 # enter-initrd and leave-initrd barriers. Once D-129's check has passed, the start's security state is measured first
 # (E-377, D-180, TGOS-MB-4; the verifier's check K-13 reads it):
-#   tgos-posture:v1;lockdown=<level>;lsm=<list>;sig_enforce=<Y|N>;kexec_load_disabled=<0|1>;iommus=<n>;
-#                   groups=<type>:<n>,...;no_group=<class>:<n>,...                       (one word, no line break)
+#   tgos-posture:v2;lockdown=<level>;lsm=<list>;sig_enforce=<Y|N>;kexec_load_disabled=<0|1>;iommus=<n>;
+#                   groups=<type>:<n>,...;no_group=<class>:<n>,...;kernel=<release>;mem_encrypt=<0|1>;
+#                   identity=<device>+...,...                                             (one word, no line break)
 # lockdown and lsm from securityfs, sig_enforce from the module parameter, the kexec latch from /proc/sys, the IOMMUs in
 # /sys/class/iommu, how many IOMMU groups have each default domain type, and how many PCI devices without a group have
 # each class (base class and subclass, as the device reports it: on AMD the IOMMU's own function 0806 and the host bridge
-# 0600 have none, review RP77-1); `none` for an empty list, `?` for what cannot be read, a missing directory too. Each stays true for the start: lockdown only rises, the security modules are fixed at boot,
+# 0600 have none, review RP77-1); `none` for an empty list, `?` for what cannot be read, a missing directory too.
+# Version 2 (E-471, D-216, KI-210) adds the running kernel's release, whether the CPU flags show memory encryption (sme or
+# sev), and the devices of each identity (passthrough) group, groups separated by `,` and a group's devices by `+`, each
+# <vendor>.<class>.<bridge>.<iommu>.<removable>.<driver>.<drm>: what IO-1 reads to recognise the GPU in an AMD APU, which
+# Linux 7.4's AMD IOMMU driver puts into an identity domain whatever amd_iommu=force_isolation says (identity_device()).
+# Each stays true for the start: lockdown only rises, the security modules are fixed at boot,
 # sig_enforce and kexec_load_disabled cannot be switched off,
 # and a group's type needs CAP_SYS_RAWIO to change, which D-129's lock (checked below) takes from every process. The
 # words measured before or by that check (unpinned:cmdline, unpinned:rawio, unpinned:rawio-holder) have no posture word.
@@ -77,9 +83,82 @@ measure() {
 # characters that the verifier reads of a PCR 11 word (eventlog/systemd_log.py MAX_WORD).
 SYS=/sys
 GROUP_TYPES="DMA DMA-FQ blocked identity unknown unmanaged"   # what iommu_group_show_type() writes (Linux v7.3), in order
-MAX_CLASSES=6                                                  # the word's limit: more classes without a group give `?`
+# The word's limits, which keep it under 512 characters whatever the PC has (tests/test_posture.py): more classes without a
+# group, more devices in identity groups, a longer list of security modules or kernel release, or a count over 9999 give `?`.
+MAX_CLASSES=6
+MAX_IDENTITY=2
+MAX_LSM=96
+MAX_KERNEL=48
+MAX_COUNT=9999
+CPU_FLAGS=$'(^|\n)flags[[:blank:]]*:([^\n]*)'                 # the first `flags` line of /proc/cpuinfo (x86)
+
+# One device of an identity group: what IO-1 needs to recognise the GPU in an AMD APU (src/tgos/policy/checks.py
+# amd_apu_igpu_identity_groups, status/collectors.py iommu_group_identity), read the same way, `?` for what cannot be read:
+#   vendor, class     four hex digits (class: base class and subclass)
+#   bridge            the vendor of the PCI device above it in sysfs (its upstream bridge), or `root` on a root bus
+#   iommu             ivhd (AMD-Vi) or dmar (Intel VT-d), the kind of IOMMU unit its `iommu` link names; `-` without one
+#   removable         f (fixed), r (removable), u (unknown), `-` without the file
+#   driver            the bound driver's name, `-` without one
+#   drm               1 when the device has a drm directory: its GPU driver has registered a card, which it does at the
+#                     end of a probe that went through. The driver link alone appears before the probe (drivers/base/dd.c
+#                     really_probe() adds it, then probes), so a device a GPU driver refuses has one for a moment.
+identity_device() {
+    local real parent v vendor='?' class='?' bridge='?' iommu='?' rem='?' driver='?' drm=0
+    real=$(readlink -f "$1" 2> /dev/null) || real=''
+    if [ -n "$real" ] && [ -d "$real" ]; then
+        if { v=$(< "$real/vendor"); } 2> /dev/null; then
+            case "$v" in 0x[0-9a-f][0-9a-f][0-9a-f][0-9a-f]) vendor=${v:2:4} ;; esac
+        fi
+        if { v=$(< "$real/class"); } 2> /dev/null; then
+            case "$v" in 0x[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]) class=${v:2:4} ;; esac
+        fi
+        parent=${real%/*}
+        case "${parent##*/}" in
+            [0-9a-f][0-9a-f][0-9a-f][0-9a-f]:[0-9a-f][0-9a-f]:[0-9a-f][0-9a-f].[0-7]|\
+            [0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]:[0-9a-f][0-9a-f]:[0-9a-f][0-9a-f].[0-7])
+                if [ -e "$parent/vendor" ]; then
+                    if { v=$(< "$parent/vendor"); } 2> /dev/null; then
+                        case "$v" in 0x[0-9a-f][0-9a-f][0-9a-f][0-9a-f]) bridge=${v:2:4} ;; esac
+                    fi
+                else
+                    bridge=root
+                fi ;;
+            *) bridge=root ;;
+        esac
+        if [ -L "$real/iommu" ]; then
+            v=$(readlink -f "$real/iommu" 2> /dev/null) || v=''
+            case "${v##*/}" in
+                ivhd[0-9]*) iommu=ivhd ;;
+                dmar[0-9]*) iommu=dmar ;;
+            esac
+        else
+            iommu=-
+        fi
+        if [ -e "$real/removable" ]; then
+            if { v=$(< "$real/removable"); } 2> /dev/null; then
+                case "$v" in fixed) rem=f ;; removable) rem=r ;; unknown) rem=u ;; esac
+            fi
+        else
+            rem=-
+        fi
+        if [ -L "$real/driver" ]; then
+            v=$(readlink -f "$real/driver" 2> /dev/null) || v=''
+            v=${v##*/}
+            case "$v" in
+                ""|*[!a-z0-9_-]*) ;;
+                *) [ "${#v}" -le 16 ] && driver=$v ;;
+            esac
+        else
+            driver=-
+        fi
+        [ -d "$real/drm" ] && drm=1
+    fi
+    echo "$vendor.$class.$bridge.$iommu.$rem.$driver.$drm"
+}
+
 posture_word() {
     local v lockdown='?' lsm='?' sig='?' kexec='?' iommus=0 groups='' no_group='' order='' d k n t c
+    local kernel='?' mem='?' identity='' members dev devices=0 over
     local -A count=() ungrouped=()
     if { v=$(< "$SYS/kernel/security/lockdown"); } 2> /dev/null; then
         case "$v" in
@@ -91,7 +170,7 @@ posture_word() {
     if { v=$(< "$SYS/kernel/security/lsm"); } 2> /dev/null; then
         case "$v" in
             ""|*[!a-z0-9_,]*) ;;
-            *) [ "${#v}" -le 200 ] && lsm=$v ;;
+            *) [ "${#v}" -le "$MAX_LSM" ] && lsm=$v ;;
         esac
     fi
     if { v=$(< "$SYS/module/module/parameters/sig_enforce"); } 2> /dev/null; then
@@ -102,6 +181,20 @@ posture_word() {
     if { v=$(< "$PROC/sys/kernel/kexec_load_disabled"); } 2> /dev/null; then
         case "$v" in
             0|1) kexec=$v ;;
+        esac
+    fi
+    if { v=$(< "$PROC/sys/kernel/osrelease"); } 2> /dev/null; then
+        case "$v" in
+            ""|*[!0-9A-Za-z._+-]*) ;;
+            *) [ "${#v}" -le "$MAX_KERNEL" ] && kernel=$v ;;
+        esac
+    fi
+    # The kernel clears the sme flag when SME is not active (arch/x86/kernel/cpu/amd.c early_detect_mem_encrypt); IO-1
+    # takes either flag as memory encryption, which rules the identity domain of an APU's GPU out (CPU flags 'sme'/'sev').
+    if { v=$(< "$PROC/cpuinfo"); } 2> /dev/null && [[ $v =~ $CPU_FLAGS ]]; then
+        case " ${BASH_REMATCH[2]} " in
+            *[[:blank:]]sme[[:blank:]]*|*[[:blank:]]sev[[:blank:]]*) mem=1 ;;
+            *) mem=0 ;;
         esac
     fi
     set +f
@@ -119,6 +212,22 @@ posture_word() {
             *) groups='?'; break ;;
         esac
         count[$t]=$(( ${count[$t]:-0} + 1 ))
+        [ "$t" = identity ] && [ "$identity" != '?' ] || continue
+        members=''
+        for dev in "$d"/devices/*; do
+            [ -e "$dev" ] || continue
+            devices=$((devices + 1))
+            if [ "$devices" -gt "$MAX_IDENTITY" ]; then
+                members=''
+                break
+            fi
+            members="${members:+$members+}$(identity_device "$dev")"
+        done
+        if [ -z "$members" ]; then
+            identity='?'                       # more devices than the word holds, or a group without a device to name
+        else
+            identity="${identity:+$identity,}$members"
+        fi
     done
     for d in "$SYS"/bus/pci/devices/*; do                     # in the order of their addresses
         [ -e "$d" ] || continue
@@ -139,6 +248,7 @@ posture_word() {
     done
     set -f
     [ -d "$SYS/class/iommu" ] || iommus='?'
+    [ "$iommus" = '?' ] || [ "$iommus" -le "$MAX_COUNT" ] || iommus='?'
     [ -d "$SYS/kernel/iommu_groups" ] || groups='?'
     [ -d "$SYS/bus/pci/devices" ] || no_group='?'
     if [ "$no_group" != '?' ]; then
@@ -146,20 +256,31 @@ posture_word() {
         if [ "$#" -gt "$MAX_CLASSES" ]; then
             no_group='?'
         else
+            over=''
             for c in $order; do
                 no_group="${no_group:+$no_group,}$c:${ungrouped[$c]}"
+                [ "${ungrouped[$c]}" -le "$MAX_COUNT" ] || over=1
             done
             no_group=${no_group:-none}
+            [ -z "$over" ] || no_group='?'
         fi
     fi
     if [ "$groups" != '?' ]; then
+        over=''
         for k in $GROUP_TYPES; do
             n=${count[$k]:-0}
             [ "$n" -gt 0 ] && groups="${groups:+$groups,}$k:$n"
+            [ "$n" -le "$MAX_COUNT" ] || over=1
         done
         groups=${groups:-none}
+        [ -z "$over" ] || groups='?'
     fi
-    echo "tgos-posture:v1;lockdown=$lockdown;lsm=$lsm;sig_enforce=$sig;kexec_load_disabled=$kexec;iommus=$iommus;groups=$groups;no_group=$no_group"
+    if [ "$groups" = '?' ]; then
+        identity='?'
+    else
+        identity=${identity:-none}
+    fi
+    echo "tgos-posture:v2;lockdown=$lockdown;lsm=$lsm;sig_enforce=$sig;kexec_load_disabled=$kexec;iommus=$iommus;groups=$groups;no_group=$no_group;kernel=$kernel;mem_encrypt=$mem;identity=$identity"
 }
 
 IFS= read -r cmdline < /proc/cmdline || true
@@ -255,7 +376,7 @@ posture=$(posture_word)
 # A function that stopped early (an unset variable under set -u, say) gives an empty word, which pcrextend refuses: the
 # start would restart every time. Such a word is measured as unreadable instead, and K-13 says so (release thread's note).
 case "$posture" in
-    "tgos-posture:v1;"*) ;;
+    "tgos-posture:v2;"*) ;;
     *) posture="tgos-posture:unreadable" ;;
 esac
 echo "tgos-measure-deployment: measuring '$posture' into PCR 11${GRACEFUL:+ (no TPM 2.0 in the firmware: --graceful)}"

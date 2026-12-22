@@ -41,18 +41,30 @@ def _status(bnd: str | None, caps: dict | None = None) -> str:
     return "Name:\tx\n" + "".join(f"{k}:\t{v}\n" for k, v in sets.items())
 
 
+KERNEL = "7.3.6-ogc4.1.fc45.x86_64"
+# /proc/cpuinfo as Linux writes it on x86: one block per CPU; `vmx flags` is another line that must not count.
+CPUINFO = "".join(f"processor\t: {i}\nvendor_id\t: AuthenticAMD\nflags\t\t: fpu vme de pse tsc msr pae {{flags}}\n"
+                  "vmx flags\t: vnmi sme sev\nbugs\t\t: sysret_ss_attrs\n\n" for i in range(2))
+
+
 def fake_proc(tmp_path: Path, pid1: str | None = CLEAR, umh: str | None = "4294836223 511",
               others: tuple = (), threads: dict | None = None, caps: dict | None = None,
-              kexec: str | None = "1\n") -> Path:
+              kexec: str | None = "1\n", osrelease: str | None = KERNEL + "\n",
+              cpuinfo: str | None = CPUINFO.format(flags="svm smep smap")) -> Path:
     """A /proc with PID 1, the usermode helpers' set and other processes as (pid, state, flags, CapBnd or None). Each
     process has a task list with itself; `threads` adds tasks {pid: [(tid, state, CapBnd)]}; `caps` overrides sets of
-    the other processes. `kexec`: kernel.kexec_load_disabled for E-377's posture word (None: not registered)."""
+    the other processes. `kexec`: kernel.kexec_load_disabled for E-377's posture word (None: not registered);
+    `osrelease` and `cpuinfo` for its version 2 (E-471; None: missing)."""
     proc = tmp_path / "proc"
     (proc / "sys/kernel/usermodehelper").mkdir(parents=True, exist_ok=True)
     if umh is not None:
         (proc / "sys/kernel/usermodehelper/bset").write_text(umh + "\n")
     if kexec is not None:
         (proc / "sys/kernel/kexec_load_disabled").write_text(kexec)
+    if osrelease is not None:
+        (proc / "sys/kernel/osrelease").write_text(osrelease)
+    if cpuinfo is not None:
+        (proc / "cpuinfo").write_text(cpuinfo)
     for pid, state, flags, bnd in ((1, "S", 4194560, pid1),) + tuple(others):
         d = proc / str(pid)
         own = [(pid, state, bnd)] + list((threads or {}).get(pid, []))
@@ -69,17 +81,24 @@ def fake_proc(tmp_path: Path, pid1: str | None = CLEAR, umh: str | None = "42948
 BEFORE_POSTURE = ("tgos-deployment:unpinned:cmdline", "tgos-deployment:unpinned:rawio",
                   "tgos-deployment:unpinned:rawio-holder")
 HEALTHY_LSM = "lockdown,capability,landlock,yama,selinux,bpf,ima,evm"
-HEALTHY_POSTURE = (f"tgos-posture:v1;lockdown=integrity;lsm={HEALTHY_LSM};sig_enforce=N;kexec_load_disabled=1;iommus=2;"
-                   "groups=DMA:3,blocked:1;no_group=none")
+HEALTHY_POSTURE_V1 = (f"tgos-posture:v1;lockdown=integrity;lsm={HEALTHY_LSM};sig_enforce=N;kexec_load_disabled=1;"
+                      "iommus=2;groups=DMA:3,blocked:1;no_group=none")     # what the initrd of E-377 measured
+HEALTHY_POSTURE = HEALTHY_POSTURE_V1.replace(":v1;", ":v2;") + f";kernel={KERNEL};mem_encrypt=0;identity=none"
+# The GPU of an AMD APU as Linux writes it in sysfs: 1002:15bf VGA behind AMD's internal GPP bridge 00:08.1, an AMD-Vi
+# unit, fixed, amdgpu bound and its card registered (evidence/fixes/round4b/verdict/repro/r08_amd_igpu_exemption_premise.py).
+APU_GPU = {"address": "0000:c4:00.0", "vendor": "0x1002\n", "class": "0x030000\n", "bridge": ("0000:00:08.1", "0x1022\n"),
+           "iommu": "ivhd0", "removable": "fixed\n", "driver": "amdgpu", "drm": True}
+APU_GPU_WORD = "1002.0300.1022.ivhd.f.amdgpu.1"
 
 
 def fake_sys(tmp_path: Path, lockdown: str | None = "none [integrity] confidentiality\n",
              lsm: str | None = HEALTHY_LSM, sig: str | None = "N\n", iommus: int = 2,
-             groups: tuple = ("DMA\n", "DMA\n", "blocked\n", "DMA\n"), pci: tuple = (True, True, True, True))\
-        -> Path:
+             groups: tuple = ("DMA\n", "DMA\n", "blocked\n", "DMA\n"), pci: tuple = (True, True, True, True),
+             members: dict | None = None) -> Path:
     """A /sys of the test's own for E-377's posture word (never the host's): the files as Linux v7.3 writes them, None for
     a file that is missing. `groups` are the groups' type files (None: missing); `pci` says for each device whether it
-    has a group, as True/False (class 0x030000) or (grouped, class file or None)."""
+    has a group, as True/False (class 0x030000) or (grouped, class file or None). `members` (E-471) puts devices into
+    groups, {group index: [device]}, each device a dict like APU_GPU (add_device())."""
     sys_ = tmp_path / "fakesys"
     for rel, text in (("kernel/security/lockdown", lockdown), ("kernel/security/lsm", lsm),
                       ("module/module/parameters/sig_enforce", sig)):
@@ -105,7 +124,43 @@ def fake_sys(tmp_path: Path, lockdown: str | None = "none [integrity] confidenti
             (d / "class").write_text(klass)
         if grouped:
             (d / "iommu_group").symlink_to(sys_ / "kernel/iommu_groups/0")
+    for i, devices in (members or {}).items():
+        for dev in devices:
+            add_device(sys_, i, dev)
     return sys_
+
+
+def add_device(sys_: Path, group: int, dev: dict) -> Path:
+    """One PCI device of an IOMMU group, laid out as Linux lays it out: the device under /sys/devices/pci0000:00, below
+    its upstream bridge when it has one (`bridge`: (address, vendor file or None) or None for a root bus), linked from
+    the group's devices/ and from /sys/bus/pci/devices; `iommu` and `driver` are links to the IOMMU unit and the driver
+    (None: no link), `removable` the file (None: missing), `drm` a drm/card1 directory. A key that is absent takes
+    APU_GPU's value."""
+    dev = {**APU_GPU, **dev}
+    top = sys_ / "devices/pci0000:00"
+    if dev["bridge"] is not None:
+        top = top / dev["bridge"][0]
+        top.mkdir(parents=True, exist_ok=True)
+        if dev["bridge"][1] is not None:
+            (top / "vendor").write_text(dev["bridge"][1])
+    d = top / dev["address"]
+    d.mkdir(parents=True)
+    for name in ("vendor", "class", "removable"):
+        if dev[name] is not None:
+            (d / name).write_text(dev[name])
+    for name, where in (("iommu", "devices/virtual/iommu"), ("driver", "bus/pci/drivers")):
+        if dev[name] is not None:
+            (sys_ / where / dev[name]).mkdir(parents=True, exist_ok=True)
+            (d / name).symlink_to(sys_ / where / dev[name])
+    if dev["drm"]:
+        (d / "drm/card1").mkdir(parents=True)
+    g = sys_ / f"kernel/iommu_groups/{group}"
+    (g / "devices").mkdir(parents=True, exist_ok=True)
+    (g / "devices" / dev["address"]).symlink_to(d)
+    (d / "iommu_group").symlink_to(g)
+    (sys_ / "bus/pci/devices").mkdir(parents=True, exist_ok=True)
+    (sys_ / "bus/pci/devices" / dev["address"]).symlink_to(d)
+    return d
 
 
 def run(tmp_path: Path, script: str, cmdline: str, tpm2: bool, rc: int = 0, shell: str | None = None,
@@ -153,7 +208,7 @@ def run(tmp_path: Path, script: str, cmdline: str, tpm2: bool, rc: int = 0, shel
     (tmp_path / "output.txt").write_text(r.stdout + r.stderr)
     calls = log.read_text().splitlines() if log.exists() else []
     if script == "tgos-measure-deployment.sh" and not keep_posture:
-        if calls and calls[0].removeprefix("--graceful ").startswith("tgos-posture:v1;"):
+        if calls and calls[0].removeprefix("--graceful ").startswith("tgos-posture:v2;"):
             (tmp_path / "posture.txt").write_text(calls[0])
             calls = calls[1:]
         else:                                                   # only the words of D-129's check and the one before it
