@@ -200,7 +200,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-221](#d-221) | No program without root brings one of 89 rarely used modules into the kernel, and TLS and bonding stay closed with the fixed kernel too | accepted, for the version after 0.1.9; VIRTUAL | 2026-12-22 |
 | [D-222](#d-222) | Only root may use io_uring, and memory addresses are drawn from the largest range | accepted, for the version after 0.1.9; VIRTUAL on the base with kernel 7.3.9, Steam's start and a Proton among it | 2026-12-22 |
 | [D-223](#d-223) | No program without root brings ESP, AH or IPComp (IPsec) into the kernel | accepted, for the version after 0.1.9; VIRTUAL | 2026-12-22 |
-| [D-224](#d-224) | No program without root brings the firewall's rarely used parts into the kernel | accepted, for the version after 0.1.9; @@LEVEL224@@ | 2026-12-22 |
+| [D-224](#d-224) | No program without root brings the firewall's rarely used parts into the kernel | accepted, for the version after 0.1.9; VIRTUAL | 2026-12-22 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 
 ## Records
@@ -6375,7 +6375,7 @@ does (2026-12-22)**
 
 **No program without root brings the firewall's rarely used parts into the kernel (2026-12-22)**
 
-- **Status:** accepted, for the version after 0.1.9 (E-483). @@LEVEL224@@; **[UNTESTED]** on a PC.
+- **Status:** accepted, for the version after 0.1.9 (E-483). VIRTUAL; **[UNTESTED]** on a PC.
 - **Context:** [D-221](#d-221) left the firewall open as a whole. Each kind of rule is a module of its own, any program can ask for it in a network namespace of its own, and many kinds are made for servers and networks of providers.
 - **Decision:** `tgos-closed-firewall.conf` names 42 modules, with which 142 are closed. What firewalld, Podman, Docker, virtual machines, Waydroid, VPN programs and common firewall scripts normally use stays open, and the
   [record](../evidence/fixes/closed-modules/firewall/README.md) names the exceptions and the parts that looked rare and are not. Five of the 42 the kernel asks for by their own names. They get a line `alias NAME NAME` as well, because a
