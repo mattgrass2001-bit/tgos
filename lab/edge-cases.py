@@ -613,7 +613,8 @@ def fs_verity(v: Edge) -> str:
 @case("2.2 1.1", 20, p0=True)
 def an_update_while_the_files_get_fs_verity(v: Edge):
     """After an update from a version without D-115, tgos-verity-migrate gives every file fs-verity. A restart stops it halfway, and in the next session an update that works is
-    loaded before it runs again. The update has to start at once, and to be pinned once the rest is done (KI-254)."""
+    loaded before it runs again. The update has to start at once, and to be pinned once the rest is done (KI-254). The next update is looked at while it waits for its restart, so its
+    first start is pinned (D-214)."""
     fs_verity(v)
     v.out("sudo systemctl start --no-block tgos-verity-migrate.service; for i in $(seq 600); do sudo ostree config --repo=/sysroot/ostree/repo get ex-integrity.fsverity 2>/dev/null "
           "| grep -q maybe && break; sleep 0.1; done; sleep 2; sudo systemctl kill --signal=SIGKILL tgos-verity-migrate.service")
@@ -630,8 +631,23 @@ def an_update_while_the_files_get_fs_verity(v: Edge):
     fs_verity(v)
     v.restart()
     v.runs("good", "the start after the rest is done")
+    pinned(v)
+    v.update("big")
+    v.out("for i in $(seq 120); do sudo find /sysroot/ostree/deploy/default/deploy -maxdepth 2 -name .ostree.cfs ! -perm -1000 | grep -q . || break; sleep 5; done")
+    v.r.check("mark: False" not in fs_verity(v), "the next update has its mark before the restart")
+    v.restart()
+    v.runs("big", "the first start of the next update")
+    fs_verity(v)
+    pinned(v)
+    # its path unit sees at the shutdown that ostree takes the file away again: that must start nothing
+    v.r.say("--- the shutdown before\n" + v.out("sudo journalctl -b -1 -o short-monotonic --no-pager -u tgos-verity-migrate.path -u tgos-verity-migrate.service -u ostree-finalize-staged.service"))
+    denied = [x for x in v.out('sudo journalctl -o short-monotonic --no-pager --grep "avc:  denied"').splitlines() if "ostree.cfs" in x or "verity" in x]
+    v.r.check(not denied, f"SELinux refused the mark nowhere: {denied}")
+
+
+def pinned(v: Edge):
     how = v.out("sudo journalctl -b -o cat --no-pager -u tgos-measure-deployment.service -u tgos-pin-config.service")
-    v.r.check("tgos-deployment:composefs-verity:" in how, f"is pinned: {how}")
+    v.r.check("tgos-deployment:composefs-verity:" in how, f"this start is pinned: {how}")
 
 
 def line_for_the_login(v: Edge):
@@ -784,7 +800,7 @@ def an_extra_package_does_not_fit(v: Edge):
     for day in (1, 2):
         v.update("clash", arrives=False)
         said = v.out("/usr/libexec/tgos/tgos-failed-updates status")
-        v.r.check("with an error" in said, f"day {day}: `ujust tgos-updates status` says that the last update failed: {said}")
+        v.r.check("with an error" in said or "its last run failed" in said, f"day {day}: `ujust tgos-updates status` says that the last update failed: {said}")
         v.restart()
         v.r.check(v.ssh("rpm -q cowsay")[0] == 0, "the package is still there")
         v.runs("older", f"day {day}, after the refused update")

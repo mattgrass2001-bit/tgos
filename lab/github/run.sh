@@ -8,7 +8,8 @@
 #   lab/github/run.sh cases CASE...        lab/edge-cases.py run --installed on the PC. With the word "updates" in front: the cases that load updates, which are made
 #                                          from the image and served by a registry on this machine. With "installs" in front: lab/install-cases.py with the installer;
 #                                          with "installs-0.1.8", with the published installer of that version. "on-0.1.8" in front: on a PC with that version;
-#                                          "on-dev-COMMIT": with the developer build of that commit ("g" and 7 digits);
+#                                          "on-dev-COMMIT": with the developer build of that commit ("g" and 7 digits); "on-this-checkout": with today's developer
+#                                          build and this checkout's files over it (lab/github/this-checkout.sh), for a change that has no build yet;
 #                                          "keys": lab/key-cases.py, on a PC whose update keys were made here. "from-0.1.6" in front: the cases that begin with
 #                                          an older version (that one) and update it to today's developer build; "from-nvidia": the same with the NVIDIA edition
 #
@@ -59,7 +60,14 @@ image() {  # image TAG: $root is where its files are
   local tag=${1:?TAG} repo=tgos
   case $tag in latest) repo=tgos-dev ;; nvidia) repo=tgos-nvidia-dev; tag=latest ;; dev-*) repo=tgos-dev; tag=${tag#dev-} ;; esac
   step "the image $repo:$tag"
-  python3 "$REPO/lab/cloud/images.py" "$STORE" pull pc "$repo:$tag"
+  if [[ $tag == this-checkout ]]; then
+    python3 "$REPO/lab/cloud/images.py" "$STORE" pull parent tgos-dev:latest
+    unpacked parent >/dev/null; podman image unmount --all >/dev/null
+    "$REPO/lab/github/this-checkout.sh" localhost/tgos:parent localhost/tgos:here
+    python3 "$REPO/lab/cloud/images.py" "$STORE" built pc localhost/tgos:here parent
+  else
+    python3 "$REPO/lab/cloud/images.py" "$STORE" pull pc "$repo:$tag"
+  fi
   root=$(unpacked pc); grep -E '^(OSTREE_VERSION|BUILD_ID)=' "$root/usr/lib/os-release"
   step "keys that exist on this machine only"
   mkdir -p "$LAB_ROOT/keys"; chmod 700 "$LAB_ROOT/keys"
