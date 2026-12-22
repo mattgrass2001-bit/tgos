@@ -1,0 +1,25 @@
+CAUGHT: the result's clock whole  FAILED tests/test_result_linkers.py::test_the_signed_result_keeps_the_reset_counter_and_not_the_clock
+CAUGHT: the clock signed  FAILED tests/test_result_linkers.py::test_the_signed_result_keeps_the_reset_counter_and_not_the_clock
+CAUGHT: the restart counter signed  FAILED tests/test_result_linkers.py::test_the_signed_result_keeps_the_reset_counter_and_not_the_clock
+CAUGHT: the reset counter dropped  FAILED tests/test_result_linkers.py::test_the_signed_result_keeps_the_reset_counter_and_not_the_clock
+CAUGHT: safe dropped  FAILED tests/test_result_linkers.py::test_the_signed_result_keeps_the_reset_counter_and_not_the_clock
+CAUGHT: the reset counter read from the wrong field  FAILED tests/test_result_linkers.py::test_the_signed_result_keeps_the_reset_counter_and_not_the_clock
+CAUGHT: the whole seal signed  FAILED tests/test_result_linkers.py::test_the_signed_result_keeps_the_seal_s_state_and_not_its_digests
+CAUGHT: boot_aggregate signed  FAILED tests/test_result_linkers.py::test_the_signed_result_keeps_the_seal_s_state_and_not_its_digests
+CAUGHT: the replayed digest signed  FAILED tests/test_result_linkers.py::test_the_signed_result_keeps_the_seal_s_state_and_not_its_digests
+CAUGHT: the TPM's digest signed (D-107 gap)  FAILED tests/test_result_linkers.py::test_the_signed_result_keeps_the_seal_s_state_and_not_its_digests
+CAUGHT: the seal's state dropped  FAILED tests/test_result_linkers.py::test_the_signed_result_keeps_the_seal_s_state_and_not_its_digests
+CAUGHT: the bound IMA entries dropped  FAILED tests/test_result_linkers.py::test_the_signed_result_keeps_the_seal_s_state_and_not_its_digests
+CAUGHT: the audit log without the seal's digests  FAILED tests/test_result_linkers.py::test_the_signed_result_keeps_the_seal_s_state_and_not_its_digests
+CAUGHT: the audit log without the clock  FAILED tests/test_result_linkers.py::test_the_verifier_s_audit_log_keeps_the_whole_seal_and_clock_for_its_operator
+CAUGHT: the agent keeps no clock  FAILED tests/test_result_linkers.py::test_the_agent_keeps_its_own_quote_s_clock_next_to_the_result
+CAUGHT: the agent keeps the verifier's clock  FAILED tests/test_result_linkers.py::test_the_agent_s_clock_comes_from_its_own_quote_never_from_the_verifier
+CAUGHT: the agent drops the restart counter  FAILED tests/test_result_linkers.py::test_the_agent_keeps_its_own_quote_s_clock_next_to_the_result
+CAUGHT: the agent raises on a quote it cannot read  FAILED tests/test_result_linkers.py::test_a_quote_the_agent_cannot_read_gives_no_clock_and_no_exception[]
+CAUGHT: P-04 skips the audit log  FAILED tests/test_result_linkers.py::test_p04_takes_the_clock_from_the_verifier_s_audit_record_of_the_session
+CAUGHT: P-04 takes another session's record  FAILED tests/test_result_linkers.py::test_p04_falls_back_to_an_older_verifier_s_result_then_to_the_agent
+CAUGHT: P-04 takes a record that is not an appraisal  FAILED tests/test_result_linkers.py::test_p04_takes_the_clock_from_the_verifier_s_audit_record_of_the_session
+CAUGHT: P-04 prefers the agent's unsigned clock  FAILED tests/test_result_linkers.py::test_p04_takes_the_clock_from_the_verifier_s_audit_record_of_the_session
+CAUGHT: P-04 takes true for a clock  FAILED tests/test_result_linkers.py::test_p04_falls_back_to_an_older_verifier_s_result_then_to_the_agent
+CAUGHT: P-04 without the older verifier's result  FAILED tests/test_result_linkers.py::test_p04_falls_back_to_an_older_verifier_s_result_then_to_the_agent
+24/24 planted faults caught

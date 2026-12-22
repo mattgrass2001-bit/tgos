@@ -22,6 +22,7 @@ from __future__ import annotations
 import pytest
 
 import hashlib
+import json
 import os
 
 from tgos.eventlog import ima, tcg
@@ -184,7 +185,11 @@ def test_remote_a_gap_the_policy_never_reads_keeps_every_other_result(harness, b
     assert changed == {}, changed
     assert "PCR [5]" in c["MB-1"]["detail"] and "D-107" in c["MB-1"]["detail"], c["MB-1"]["detail"]
     assert "came from the attester" in c["MB-1"]["detail"], c["MB-1"]["detail"]          # review RG-2
-    seal = res["boot"]["boot_seal"]                                                        # review RG-4
+    # review RG-4; E-382 (D-184): the digests are in the verifier's audit record, the result has the seal's state only
+    audited = [json.loads(line) for line in (harness[1].state / "audit.jsonl").read_text().splitlines()]
+    seal = next(r["boot_seal"] for r in reversed(audited)
+                if r["event"] == "appraised" and r["session"] == res["session_id"])
+    assert set(res["boot"]["boot_seal"]) == {"state", "detail", "algorithm", "ima_entries_bound"}
     rep = tcg.parse(dropped(log_bytes, without_ebs)).replay("sha256")
     assert seal["tpm_pcr0_9"] == hashlib.sha256(b"".join(pcrs[p] for p in range(10))).hexdigest()
     assert seal["replayed_pcr0_9"] == hashlib.sha256(b"".join(rep[p] for p in range(10))).hexdigest()

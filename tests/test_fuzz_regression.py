@@ -158,6 +158,16 @@ def _seal(result: dict) -> dict:
     return result["result"]["boot"]["boot_seal"]
 
 
+def _audited_seal(live, result: dict) -> dict:
+    """The whole seal, digests too, from the verifier's audit record of this appraisal (E-382: not in the result)."""
+    sid = result["result"]["session_id"]
+    for line in reversed((live.v.state / "audit.jsonl").read_text().splitlines()):
+        rec = json.loads(line)
+        if rec["event"] == "appraised" and rec["session"] == sid:
+            return rec["boot_seal"]
+    raise AssertionError(f"no appraised record for {sid}")
+
+
 def _ima_with(raw: bytes, index: int, *, template: str | None = None, data: bytes | None = None) -> bytes:
     """The IMA list with entry `index` renamed or given other template data (its digest recomputed to match)."""
     out = bytearray()
@@ -208,8 +218,8 @@ def test_a_renamed_ima_template_changes_nothing_the_tpm_binds(live):
     same boot_aggregate: never another value, and never a better verdict."""
     sid, honest = live.honest_evidence()
     status, res = _send(live, sid, honest)
-    base_state, base_seal = _state(res), _seal(res)
-    assert base_seal["state"] == "ok"
+    base_state, base_seal = _state(res), _audited_seal(live, res)
+    assert base_seal["state"] == "ok" and _seal(res)["state"] == "ok"
     ima_raw = base64.b64decode(honest["ima_log"])
     entries = ima.parse(ima_raw).entries
     seen = collections.Counter()
@@ -220,7 +230,8 @@ def test_a_renamed_ima_template_changes_nothing_the_tpm_binds(live):
             body["ima_log"] = base64.b64encode(_ima_with(ima_raw, index, template=name)).decode()
             status, res = _send(live, sid, body)
             assert status == 200, (index, name, status)
-            state, seal = _state(res), _seal(res)
+            state, seal = _state(res), _audited_seal(live, res)
+            assert _seal(res)["state"] == seal["state"], (index, name, seal)
             assert state in (base_state, "not_met"), (index, name, state)
             assert seal["state"] in ("ok", "missing"), (index, name, seal)
             if seal["state"] == "ok":

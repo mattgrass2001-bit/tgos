@@ -287,16 +287,39 @@ def p03(pc: Pc) -> None:
         "the TPM opens only the one that was made for it and its key", probs, caught, seen)
 
 
+def tpm_clock(doc: dict, audit: Path) -> int | None:
+    """The TPM's clock (milliseconds) in the quote of one `tgos attest --json` answer, or None. Since E-382 (D-184) a signed result no longer carries it: the
+    verifier's audit log keeps it for its operator (here: this run's verifier, which read it from a quote whose signature it checked), and the agent keeps its own
+    quote's next to the result, unsigned. A verifier before E-382 has it in the signed result's quote.clock."""
+    result = doc.get("result") or {}
+    sid = result.get("session_id")
+    try:
+        lines = audit.read_text().splitlines()
+    except OSError:
+        lines = []
+    clocks = []
+    for line in reversed(lines):
+        try:
+            rec = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(rec, dict) and rec.get("event") == "appraised" and rec.get("session") == sid:
+            clocks.append((rec.get("quote_clock") or {}).get("clock"))
+            break
+    clocks += [((result.get("quote") or {}).get("clock") or {}).get("clock"), (doc.get("quote_clock") or {}).get("clock")]
+    return next((c for c in clocks if isinstance(c, int) and not isinstance(c, bool)), None)
+
+
 def p04(pc: Pc) -> None:
     probs, caught, clocks = [], [], []
     for i in (1, 2):
         d = pc.attest(f"fresh-{i}"); v = view(d)
-        clocks.append((v.get("session_id"), (((d.get("result") or {}).get("quote") or {}).get("clock") or {}).get("clock"), v["verdict"]))
+        clocks.append((v.get("session_id"), tpm_clock(d, pc.state / "audit.jsonl"), v["verdict"]))
         time.sleep(1)
     if any(c[2] != "met" for c in clocks):
         probs.append(f"the fresh attestations were {[c[2] for c in clocks]}, not met")
-    elif clocks[0][0] == clocks[1][0] or not clocks[1][1] > clocks[0][1]:
-        probs.append("the session repeats or the TPM's clock does not go on")
+    elif clocks[0][0] == clocks[1][0] or None in (clocks[0][1], clocks[1][1]) or not clocks[1][1] > clocks[0][1]:
+        probs.append(f"the session repeats, or the TPM's clock cannot be read or does not go on ({clocks[0][1]}, {clocks[1][1]})")
     else:
         caught.append("two fresh attestations: met, different sessions, the TPM's clock goes on")
     pc.tamper("prepare-session", "--save", pc.raw / "late-evidence.json"); t0 = time.monotonic()

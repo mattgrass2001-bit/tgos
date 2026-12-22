@@ -100,9 +100,9 @@ for strategy in strategies:
     print(f"[verifier] quote ok: {r['quote']['ok']}; bootloader={r['boot']['bootloader']}; measured cmdline: "
           f"{(r['boot']['measured_kernel_cmdline'] or '')[:90]!r}")
     print(f"[verifier] boot_seal: {seal.get('state')} - {seal.get('detail', '')[:200]}")
-    if seal.get("boot_aggregate"):
-        print(f"           boot_aggregate {seal['boot_aggregate'][:32]}... vs replayed PCR 0-9 "
-              f"{seal.get('replayed_pcr0_9', '')[:32]}... ({seal.get('ima_entries_bound')} IMA entries bound)")
+    if seal.get("ima_entries_bound") is not None:
+        # E-382 (D-184): the digests are in the verifier's audit log (event "appraised"), not in the signed result
+        print(f"           {seal['ima_entries_bound']} IMA entries bound")
     for c in r["checks"]:
         if c["id"] in ("MB-1", "MB-2", "SB-2", "SB-3", "K-1", "K-3", "K-4", "K-5", "IO-1", "PM-1", "MB-3"):
             print(f"  {c['id']:5} {c['status'].upper():7} {c['detail'][:200]}")

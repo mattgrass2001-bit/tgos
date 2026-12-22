@@ -999,9 +999,9 @@ class Verifier:
                                                   else a.subject) for a in (mb.authorities if mb else []) if a.is_certificate],
                                                 "authorities"),
                      "sbat_level": mb.sbat_level if mb else None,
-                     "boot_seal": seal.to_dict()},
+                     "boot_seal": seal_for_result(seal)},
             "quote": {"ok": qv.ok, "problems": qv.problems,
-                      "clock": qv.attest.clock_info.__dict__ if qv.attest else None,
+                      "clock": clock_for_result(qv.attest.clock_info) if qv.attest else None,
                       "tpm_firmware": hex(qv.attest.firmware_version) if qv.attest else None,
                       "qualified_signer": {"value": qv.attest.qualified_signer.hex() if qv.attest else None,
                                            "expected": expected_qn.hex(), "matches": qn_matches,
@@ -1020,9 +1020,32 @@ class Verifier:
         evidence_stored = evidence_stored and self.store.holds(f"evidence-{evidence_sha}.json")
         self._audit("appraised", session=sid, ek_pseudonym=result["subject"]["ek_pseudonym"],
                     ak_name=result["subject"]["ak_name"], evidence_sha256=evidence_sha, evidence_stored=evidence_stored,
-                    result_stored=result_stored,
+                    result_stored=result_stored, boot_seal=seal.to_dict(),     # E-382: the digests stay with the operator
+                    quote_clock=qv.attest.clock_info.__dict__ if qv.attest else None,
                     verdict=result["verdicts"]["eac_linux_v2_platform_requirements"]["state"], trust=trust)
         return signed
+
+
+# E-382 (D-184, TGOS-PRIV-1): what a signed result keeps of the quote's clock and of the boot seal. The TPM's clock (the
+# milliseconds it has run since it was last cleared) and the digests over PCR 0-9 are the same for one PC at every
+# verifier, and the digests stay the same from boot to boot while the firmware and its settings do: two relying parties
+# could link a player's results through them although each verifier names the TPM by its own pseudonym. The verifier
+# still checks the seal and reads the clock; its audit log keeps both for its operator.
+RESULT_CLOCK_FIELDS = ("reset_count", "safe")
+RESULT_SEAL_FIELDS = ("state", "detail", "algorithm", "ima_entries_bound")
+
+
+def clock_for_result(clock_info) -> dict:
+    """The quote's TPMS_CLOCK_INFO as a signed result shows it: the reset counter (every start of the PC raises it; a
+    reader compares it with the TPM's own to tell a result of this start from an older one, as the dashboard does) and
+    `safe`. Not the clock, which names the TPM, nor the restart counter."""
+    return {k: getattr(clock_info, k) for k in RESULT_CLOCK_FIELDS}
+
+
+def seal_for_result(seal) -> dict:
+    """The IMA boot_aggregate seal as a signed result shows it: its state and why, without the digests over PCR 0-9."""
+    d = seal.to_dict()
+    return {k: d.get(k) for k in RESULT_SEAL_FIELDS}
 
 
 _UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.I)
