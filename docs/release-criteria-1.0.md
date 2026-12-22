@@ -88,7 +88,7 @@ E- numbers are rows of [DEVELOPMENT.md](../DEVELOPMENT.md) section 4, KI- number
 
 | No. | Case | Run | State |
 |---|---|---|---|
-| 5.1 | The wireless keyboard's battery is empty at the disk password | V | **partly**: as 1.2, the prompt waits without a limit |
+| 5.1 | The wireless keyboard's battery is empty at the disk password | V | **partly** (VIRTUAL, E-353): the prompt has no time limit, and after 90 minutes without a key it took the password |
 | 5.2 | A user name with accents, spaces or other scripts, where supported | U | **shown** (UNIT, E-354): the base refuses such account names (`jürgen`, `max muster`, `юзер`), so nobody can choose one; TGOS's programs work in a home folder with such a name, in three locales |
 | 5.3 | Another keyboard layout, and special characters in the disk password | V | **to run** |
 | 5.4 | The language is changed after the installation | U, V | **partly** (UNIT): every shell script of TGOS reads other programs' output in one fixed language, and a test keeps it so. A changed language in a VM is left |
@@ -163,11 +163,11 @@ E- numbers are rows of [DEVELOPMENT.md](../DEVELOPMENT.md) section 4, KI- number
 | 9.1 | An authentic update that is older than the installed version | U, V | **open**, KI-11: it is accepted, because taking a version back needs it. The publishing run warns (E-149), and a relying party can refuse old releases (E-266) |
 | 9.2 | A correct signature for the other edition | V | **shown** (VIRTUAL, E-037, E-041: a signature counts only for the image name it was made for; both editions are signed under names of their own) |
 | 9.3 | The published image is not the tested one | U, V | **shown** (E-055 to E-059: GitHub's build must have the tested digest, or nothing is published) |
-| 9.4 | The main signing key is lost | V | **partly**: every installed system accepts the spare too ([threat model, R8](threat-model.md)). A version signed with a spare is left, with lab keys |
-| 9.5 | The spare key is used for the first time | V | **to run**, with lab keys. The real keys are the owner's |
-| 9.6 | A key is revoked while an update that it signed is loaded | V | **to run**, with lab keys |
-| 9.7 | A PC was off during several changes of keys | V | **to run**, with lab keys. By the rule, a PC that missed two changes knows neither key any more: **open**. A version of the time between, signed with both the old and the new key, would be a bridge |
-| 9.8 | The registry answers with old data | V | **to run**. It looks like "no update", as 9.1 |
+| 9.4 | The main signing key is lost | U, V | **partly** (UNIT, E-355, test keys, the base's skopeo and bootc's code for signed addresses): a version signed with the spare alone is accepted, and the next one after it too ([D-177](decisions.md#d-177)). A real update in a VM is left |
+| 9.5 | The spare key is used for the first time | U, V | **partly**, as 9.4. The real keys are the owner's |
+| 9.6 | A key is revoked while an update that it signed is loaded | U, V | **partly** (UNIT, E-355): the loaded update starts, takes the next one, and from then on the revoked key is refused. An older version that is started again trusts it again ([R8](threat-model.md)). A VM is left |
+| 9.7 | A PC was off during several changes of keys | U, V | **partly** (UNIT, E-355): after two changes it refuses the newest version, unless the old key signed that one too. By its number it still gets the version between, and from there the newest. The rules for a change of keys follow from that ([D-177](decisions.md#d-177)). A VM is left |
+| 9.8 | The registry answers with old data | U, V | **partly** (UNIT, E-355): an older version signed with a key that the PC trusts is accepted (KI-11, as 9.1), one signed with a revoked key is not; nor is a version without its signature, with another version's, or with half a manifest. A VM is left |
 | 9.9 | GitHub fails halfway through publishing | V | **partly** (the scripts against a local registry, E-054, E-055: images are signed together only after both were built, and PCs follow a version only after a second, separate run) |
 | 9.10 | The desktop edition is published, the NVIDIA one is not | V | **partly**, as 9.9 |
 | 9.11 | A release holds a development credential or a lab setting | U | **shown** for 0.1.8 (UNIT, E-354, [output](../evidence/edge-cases-1.0/out/released-files-0.1.8.txt)): every file that TGOS adds to the base was searched in both published editions, and no key, token, password or lab setting was found. The tool runs again on each release |

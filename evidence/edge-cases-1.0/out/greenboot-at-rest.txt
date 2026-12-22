@@ -1,0 +1,13 @@
+greenboot 0.16.6
+a check that fails, boot_counter none -> boot_success=0 boot_counter=3 | restarts | First health check failure, setting boot counter to 3
+a check that fails, boot_counter 3 -> boot_success=0 boot_counter=3 | restarts | Boot counter is 3, rebooting to try again
+a check that fails, boot_counter 1 -> boot_success=0 boot_counter=1 | restarts | Boot counter is 1, rebooting to try again
+a check that fails, boot_counter 0 -> boot_success=0 boot_counter=0 | no restart | Boot counter exhausted but no rollback trigger set (neither greenboot_next_deployment_id nor greenboot_rollback_trigger) - manual intervention required
+a check that fails, boot_counter -1 -> boot_success=0 boot_counter=-1 | no restart | Boot counter exhausted but no rollback trigger set (neither greenboot_next_deployment_id nor greenboot_rollback_trigger) - manual intervention required
+a check that fails, boot_counter -2 -> boot_success=0 boot_counter=-2 | no restart | Boot counter exhausted but no rollback trigger set (neither greenboot_next_deployment_id nor greenboot_rollback_trigger) - manual intervention required
+a check that fails, boot_counter -3 -> boot_success=0 boot_counter=-3 | no restart | Boot counter exhausted but no rollback trigger set (neither greenboot_next_deployment_id nor greenboot_rollback_trigger) - manual intervention required
+a check that fails, boot_counter -400 -> boot_success=0 boot_counter=-400 | no restart | Boot counter exhausted but no rollback trigger set (neither greenboot_next_deployment_id nor greenboot_rollback_trigger) - manual intervention required
+a check that passes, boot_counter none -> boot_success=1 | no restart | greenboot health-check passed.
+a check that passes, boot_counter 3 -> boot_success=1 | no restart | greenboot health-check passed.
+a check that passes, boot_counter -2 -> boot_success=1 | no restart | greenboot health-check passed.
+a check that passes, boot_counter -400 -> boot_success=1 | no restart | greenboot health-check passed.

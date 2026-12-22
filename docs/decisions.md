@@ -171,6 +171,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-165](#d-165) | Faults of other projects are fixed as patches for those projects; TGOS does not carry the patched packages | accepted | 2026-12-22 |
 | [D-175](#d-175) | A signed result that lies more than five minutes in the reader's future is not current ("early"); the verifier counts a session's age without the wall clock, and gives no result that it cannot record | accepted; UNIT | 2026-12-22 |
 | [D-176](#d-176) | TGOS settles a count of starts at every start, starts the next count right after greenboot's check instead of at the shutdown only, and never lets a count end in a version that never passed the check on this PC | accepted; UNIT, GRUB's part VIRTUAL; a VM run pending | 2026-12-22 |
+| [D-177](#d-177) | A new pair of update keys comes with a version that a key of the pair before signs; an old key that is not stolen signs along; version tags stay | accepted; UNIT with test keys; no real key was changed | 2026-12-22 |
 | [D-180](#d-180) | TGOS's initrd measures the start's security state into PCR 11 (lockdown, security modules, module signatures, the kexec latch, the IOMMU groups' types, PCI devices without a group), once no process can hold CAP_SYS_RAWIO; check K-13 shows it, not counted (`TGOS-MB-4`) | accepted; UNIT; no start has measured it | 2026-12-22 |
 | [D-190](#d-190) | No made-up microphone in the image for games that crash without one | working default; the owner has not answered | 2026-12-22 |
 | [D-200](#d-200) | Games of every launcher are recognised by the store's id, then by their whole name; a Wine prefix is read when a launcher names it | accepted; extends D-046 | 2026-12-22 |
@@ -4965,7 +4966,8 @@ Open decisions that only the project's owner can take are not recorded here unti
     A shutdown without a loaded update asks nothing more than before.
   - With the trigger, these PCs now behave like all others in one more way: who chooses the previous version in the boot menu at an
     update's first start keeps it, because greenboot takes that start for GRUB's way back and makes the previous version the default.
-  - When bootc cannot name the update either, the journal says that this update has no automatic way back.
+  - When bootc cannot name the update either, its starts are counted without a name since [D-176](#d-176) (E-357), so GRUB goes back from it. At
+    first the journal only said that this update had no automatic way back.
   - If greenboot's own step fails or is killed, systemd skips TGOS's step, as before.
 - **Evidence:** E-325, [record](../evidence/fixes/real-systemd/README.md), [lab VM records](../evidence/fixes/real-systemd/vm-ki186/README.md).
 
@@ -5081,7 +5083,10 @@ patched packages (2026-12-22).**
   **[UNTESTED]**. It amends [D-112](#d-112) and [D-135](#d-135).
 - **Decided:** 2026-12-22 (E-352), from the owner's list ([release-criteria-1.0.md](release-criteria-1.0.md), section 1) and its principle to
   test combinations of failures. Two independent reviews found seven faults in the first version and five in
-  the second; each is handled ([review](../evidence/edge-cases-1.0/review.md)).
+  the second; each is handled ([review](../evidence/edge-cases-1.0/review.md)). **Amended** on the same day (E-356): the PC comes to rest with a count of
+  -2 instead of `boot_success=1`, also with a single version, and an update that is loaded after a failed check is counted. **Amended** once
+  more after the review of that change (E-357): a version that used up a whole count gets no further turn, a first entry that nothing speaks
+  against gets one, an update that nothing can name is counted without a name, and a choice by hand does not end another version's count.
 - **Context:** the way back after a failed version has three parts that do not know of each other. GRUB counts starts and, at the end of
   a count, starts the boot menu's **second** entry, at every start until a check passes. greenboot turns the menu round and clears its
   trigger, but not the count. TGOS starts the count. Each part writes several times, and the power can go between any two writes.
@@ -5097,15 +5102,28 @@ patched packages (2026-12-22).**
     that a power cut brings the PC back to this point and not to the broken version. A version that was chosen in the boot menu stays a
     choice for one start, as in D-135. When the counted version itself runs, as the second entry and at the end of its count, the first
     entry is counted: it may be the version that came back, but also one that never starts (the same image with another kernel parameter,
-    or the older version after `ujust tgos-updates back`). An update that takes over a count gets all of its own starts.
+    or the older version after `ujust tgos-updates back`). An update that takes over a count gets all of its own starts. The first entry is
+    counted in the same way when a count has ended, the second entry runs and no note says why: the boot menu was turned round and the power
+    went before the count was cleared. When the start in which a person chose the other version was the last one of a count, the version
+    counted keeps one start.
   - **Count early.** `tgos-count-after-check.service` runs `arm-next` right after greenboot's check has passed, and after each wake-up from a
     hibernation, which passes GRUB and takes one off the count. The run at the shutdown stays, for a menu that changed in between, and
-    `ujust tgos-updates back` runs it as soon as it has turned the menu round.
+    `ujust tgos-updates back` counts the older version right before it turns the menu round.
   - **Remember what was left.** `tgos_left` in GRUB's environment names the version that the PC left before it passed the check. No count is
-    started whose end would be that version, and the count of a single version is not started at all.
-  - **Come to rest.** When a check has failed for good and the only other version is the one in `tgos_left`, `rest` (`ExecStopPost=` of
-    greenboot's check, and before the check of each later start) makes GRUB stay with the running version, whose desktop may well work. An
-    update that is loaded then is counted, although the running version has not passed: without that, one that never starts would hold the PC.
+    started whose end would be that version, and the count of a single version is not started at all. The note also says how it was left: because
+    GRUB ended its count (`ended:`, and `told:` once the person has been told), or because greenboot went back from it after failed checks.
+  - **Come to rest.** When the running version did not pass greenboot's check, and it is the only one or the other one is the one in `tgos_left`,
+    there is nothing better to go to. An older version that worked here once and that greenboot went back from is the exception: it reached the check, may
+    pass it again, and keeps its turn. One that used up a whole count may never start again, and gets none: before, GRUB
+    started such a version at every start, for good, while the other one could be used. `rest` (`ExecStopPost=` of greenboot's check, and before the check of each later start) then sets
+    `boot_counter=-2`. GRUB goes on with the first entry and counts on downwards, whatever is cut off, and greenboot takes the number for an
+    ended count and restarts no more (tried with the real GRUB and the real greenboot). The desktop of that version may well work. Without
+    this, greenboot's own count ended in the second entry, on a PC with a single version the firmware's settings, at every start (KI-227). A check
+    that passes removes the count. When a version that may be better is the other one again, the count is 0, and GRUB goes on to it.
+  - **An update that is loaded after the check has failed for good is counted**, although the running version has not passed. Without that, GRUB
+    passed over it first, and one that never starts then held the PC (KI-227).
+  - **An update that nothing can name at the shutdown is counted without a name** (`tgos_counted=unnamed`): greenboot could not ask
+    rpm-ostree ([D-162](#d-162)), and bootc did not answer in time. At the end of its count it is the boot menu's first entry, and that names it.
   - **Write it where GRUB reads it.** GRUB reads ext4 without its journal. The review measured that a change was not in its place for about
     30 s. Each change of the environment is followed by `sync -f`.
   - A damaged GRUB environment is written anew, empty (KI-225).
@@ -5117,20 +5135,59 @@ patched packages (2026-12-22).**
 - **Consequences:**
   - The cost of D-135 is now paid without a shutdown too: four starts in a row that end before greenboot's check bring the previous
     version, whatever ended them.
+  - When greenboot's own count ends without a count of TGOS's beside it (`arm-next` could not write, for example), nothing says that the first
+    entry does not work. It then gets a second whole count: eight starts instead of four until the previous version is the default. The journal
+    of the start before could tell the two cases apart; it is not read, because it may be missing after a power cut, and the cost is bounded.
   - Between greenboot's passing check and `arm-next` nothing is counted, for a moment. A power cut right there that also damages the
     version is not seen. Apart from the limits below, the simulation finds no other gap.
   - Limits that stay: (a) an update that is loaded while a version runs that was chosen by hand and does not pass the check pushes the last working version off
-    the PC. If that update is broken too, no working version is left; and after more choices by hand and power cuts, a good one may get no start. (b) After `rpm-ostree cleanup -r` in a session and a power cut,
-    four starts that end before `unfinalized` still end in the firmware's settings. (c) When no version passes the check, a power cut
-    between GRUB and `unfinalized` (the kernel's and the initramfs's part of a start) ends the rest: the version left starts from then on. If that
-    one does not come as far as `unfinalized` either, the running one has to be chosen in the boot menu once. (d) With 0.1.8 as the previous version,
-    its own old code settles nothing (KI-207 stays there), and a choice of 0.1.8 in the menu becomes the default (D-135). (e) Between the two
-    writes of `back`, turning the menu round and starting the count, a power cut leaves the older version uncounted. (f) After
+    the PC. If that update is broken too, no working version is left; and a good one that a person passed over in the
+    boot menu gets no start by itself when the version they chose fails the check: the PC rests in their choice. The same holds for a version
+    that works but used up its count in four starts that were cut off, when the other one fails the check: it can be chosen in the boot menu,
+    and the next update is counted as usual. (b) After `rpm-ostree cleanup -r` in a session and a power cut,
+    four starts that end before `unfinalized` still end in the firmware's settings. (c) A PC that
+    came to rest in one version stays there also when that version stops starting later, until the other one is chosen in the boot menu. (d) With 0.1.8 as the previous version,
+    its own old code settles nothing (KI-207 stays there), and a choice of 0.1.8 in the menu becomes the default (D-135). (e) After
     `rpm-ostree kargs` with a parameter that keeps the PC from starting, greenboot sees one image and does not turn the menu round: each restart
     tries the new entry four times and then starts the old one, until the old entry is made the first one again (`ujust tgos-updates
-    back` names the command, `sudo ostree admin set-default`).
+    back` names the command, `sudo ostree admin set-default`). (f) When `arm` cannot write GRUB's environment at a shutdown at all, the update has no
+    count. On a PC at rest it is then started at every start, also when it never works, until the other version is chosen in the boot menu.
   - The first start after an installation is not counted, because there is nothing to go back to. D-135 said that it was.
-- **Evidence:** E-352, `tests/softboot.py`, `tests/test_edge_recovery.py`, `tests/test_unfinalized_trigger.py`.
+- **Evidence:** E-352, E-356, E-357, `tests/softboot.py`, `tests/test_edge_recovery.py`, `tests/test_unfinalized_trigger.py`.
+
+### D-177
+
+**How the update keys are changed: a version ships the next pair, an old key that is not stolen signs along, and version tags stay (2026-12-22)**
+
+- **Status:** accepted. UNIT (E-355, [output](../evidence/edge-cases-1.0/out/key-changes.txt)): test keys, a small registry, the base's own `skopeo` and
+  bootc's own code for signed addresses. No key of TGOS was ever changed, and no PC went through a change: **[UNTESTED]** as a whole. It adds
+  to [D-028](#d-028) and to the steps in `.github/workflows/image.yml`; risk R8 in [threat-model.md](threat-model.md).
+- **Decided:** 2026-12-22, from the owner's cases 9.4 to 9.8 ([release-criteria-1.0.md](release-criteria-1.0.md)).
+- **Context:** each version ships two public keys, the main one and the spare, and a PC accepts an update signed with one of the two that its
+  running version ships. With the pairs AB, BC, CD in a row, each version can follow the one before. A PC that was switched off during two changes
+  knows A and B, and the newest version is signed with C: it refuses every update from then on, and the updater only says "Some System
+  Updates Failed".
+- **Decision:**
+  1. The first version with a new pair is signed with a key of the pair before, as until now. A lost main key: the spare signs, and the version ships a
+     new spare.
+  2. As long as an old key is neither lost nor stolen, it signs each later version too, next to the new main key. Any one valid signature is enough, so
+     PCs with the old pair, the new one and the one between accept that version.
+  3. When the old key cannot sign any more, the release notes name the last version that it signed. A PC that is two changes behind gets
+     there by its number, and from there on by itself ([guide, section 6](install-and-recovery.md#6-updates)).
+  4. So the tag of a published version is never deleted, except for a version that must not run any more.
+- **Rejected alternatives and why:**
+  1. Shipping all former public keys. A stolen key would stay trusted for good.
+  2. Keeping a list of revoked keys in `/var`, so that an older version that is started again does not trust them. Older versions do not read such
+     a list, and a wrong entry would lock a PC out of its updates.
+  3. Signing every version with the spare as well. The spare belongs offline.
+- **Consequences:**
+  - **Going back trusts an old key again.** The keys belong to the version. After `ujust tgos-updates back`, or a start of the older entry, the PC
+    accepts what a revoked key of that version signed, as long as that version runs. A thief also needs the right to publish under the
+    project's address. After a theft the release notes have to say: do not go back past this version.
+  - An update that was signed with a key before its revocation and is loaded already starts: a loaded version is not checked again. It then takes the
+    next version as usual.
+  - Old data in the registry is accepted when it is signed with a key that the PC still trusts ([KI-11](known-issues.md)), and refused when it is not.
+- **Evidence:** E-355, [key_changes.py](../evidence/edge-cases-1.0/tools/key_changes.py).
 
 ### D-180
 
