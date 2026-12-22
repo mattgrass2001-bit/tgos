@@ -1,0 +1,7 @@
+# Whole suite, 2026-12-22, cloud container, Python 3.13, branch on dev a9793fa:
+# PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/ bench/tests/
+7257 passed, 68 skipped in 314.34s (0:05:14)
+
+# tests/test_initramfs_contents.py alone, Python 3.13 (zstd program) and with backports.zstd 1.9.0 (Python's own zstd reader):
+182 passed, 1 skipped in 15.02s
+183 passed in 1.42s

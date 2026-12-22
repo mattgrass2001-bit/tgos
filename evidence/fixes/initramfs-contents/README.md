@@ -1,7 +1,7 @@
 # The image build reads its new initramfs back (E-268)
 
 **Level: UNIT** (build and static checks, and a read of two published images from the registry; nothing was booted and
-nothing from the images was executed). In a cloud container on `dev` at `cb3eb86`, 2026-12-21 and 2026-12-22.
+nothing from the images was executed). In a cloud container on `dev` at `cb3eb86`, rebased on `a9793fa`, 2026-12-21 and 2026-12-22.
 
 ## The problem
 
@@ -56,13 +56,13 @@ problems and dracut's errors, and the build stops. Its log names the systemd set
 | What | Result | File |
 |---|---|---|
 | The published dev build `tgos-dev@sha256:9c3232d7...` (tag `g866747a`), every layer's digest checked | PASS, 0 problems. One plain part and one zstd part, 5311 entries. The real root's half (`tgos-panic-restart-end`, the fs-verity migration) is the same as `image/files` | [tgos-dev-g866747a.txt](tgos-dev-g866747a.txt) |
-| The released 0.1.8 `tgos@sha256:f02beaea...`, which has no pin | FAIL, as it must: 26 problems in the initramfs (every module file, every start link, `lsattr`, `smartctl`, both crash settings), and the real root's half is missing | [tgos-0.1.8.txt](tgos-0.1.8.txt) |
+| The released 0.1.8 `tgos@sha256:f02beaea...`, which has no pin | FAIL, as it must: 26 problems in the initramfs (16 of the module's 17 files; the 17th, `prepare-root.conf`, is the base's own and the same; every start link; `sha256sum`, `lsattr`, `smartctl`; both crash settings), and 6 for the real root's half, which is missing | [tgos-0.1.8.txt](tgos-0.1.8.txt) |
 | Size | TGOS's initramfs is 268,215,567 bytes; 0.1.8's (the base's) is 266,771,319 bytes (+0.5%) | the same two files |
 | Python's own zstd reader, which the image build's Python 3.14 uses (`backports.zstd` 1.9.0 on Python 3.13 here) | the same results for both files | [zstd-module.txt](zstd-module.txt) |
-| `tests/test_initramfs_contents.py` | RESULT_TESTS | [suite.txt](suite.txt) |
+| `tests/test_initramfs_contents.py` | 182 passed and 1 skipped with Python 3.13 (the zstd program); 183 passed with Python's own zstd reader | [suite.txt](suite.txt) |
 | The new tests on the code before | On `dev` `cb3eb86`: the module does not exist, so none can run. On the first version (`63fcc20`), with the new names added: 75 failed, 107 passed | [old-code-new-tests.txt](old-code-new-tests.txt) |
-| Planted faults ([tools/planted_faults.py](tools/planted_faults.py)) | RESULT_FAULTS | [planted-faults.txt](planted-faults.txt) |
-| Whole suite | RESULT_SUITE | [suite.txt](suite.txt) |
+| Planted faults ([tools/planted_faults.py](tools/planted_faults.py)) | 60 of 60 caught. With one of them (a second stream of the same kind not read) the tests never end; the runner counts that as caught after 180 s | [planted-faults.txt](planted-faults.txt) |
+| Whole suite | 7257 passed, 68 skipped (on `dev` `a9793fa`) | [suite.txt](suite.txt) |
 
 [tools/read_initramfs.py](tools/read_initramfs.py) made the two image files: it streams the image, checks each layer's
 digest, saves the initramfs, and runs the check against the module files of a checkout.
