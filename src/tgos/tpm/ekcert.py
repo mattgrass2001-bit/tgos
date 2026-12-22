@@ -616,6 +616,8 @@ class EKCertResult:
     model: str = ""
     version: str = ""
     chain: list[str] = field(default_factory=list)
+    # E-382 (D-184): the chain as a signed result shows it (see shown_chain)
+    chain_shown: list[str] = field(default_factory=list)
     key_matches_ek: bool = False
     problems: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
@@ -984,6 +986,19 @@ def _issuer_problems(name: str, not_before: dt.datetime, not_after: dt.datetime,
     return problems, warnings
 
 
+EK_SHOWN = "EK certificate (its subject is not shown, D-184)"
+TPM_CA_SHOWN = "a CA certificate that the TPM supplied (its subject is not shown, D-184)"
+
+
+def shown_chain(chain: list, store: "TrustStore") -> list[str]:
+    """E-382 (D-184, TGOS-PRIV-1): the path below the anchor as a signed result shows it. A maker may write a serial number
+    or a device's own name into the EK certificate's subject, and a DICE layer CA that the TPM supplies is one device's
+    by design: shown, such a subject is the same at every verifier and names the TPM, whatever pseudonym each verifier
+    gives it. Only the subjects of CA certificates of the verifier's own trust set are shown."""
+    known = store.intermediates
+    return [EK_SHOWN] + [c.subject.rfc4514_string() if any(c == k for k in known) else TPM_CA_SHOWN for c in chain[1:]]
+
+
 def _odca_purpose_only(eku) -> bool:
     """KI-90: does this extendedKeyUsage allow EK certificates only through Intel's on-die purpose 2.23.133.8.12?"""
     return (eku is not None and OID_INTEL_ODCA_EK_ISSUING in eku and OID_TCG_KP_EK_CERTIFICATE.dotted_string not in eku
@@ -1125,6 +1140,7 @@ def _validate_ek_certificate(cert_der: bytes, ek: PublicArea, store: TrustStore,
             final_anchor = anchor
             res.trust, res.anchor = anchor.klass, anchor.label
             res.chain = [c.subject.rfc4514_string() for c in chain] + [anchor.display]
+            res.chain_shown = shown_chain(chain, store) + [anchor.display]
             if anchor.not_before and anchor.not_after and not (anchor.not_before <= now <= anchor.not_after):
                 res.problems.append(f"trust anchor {anchor.label} is not currently valid")
             break
@@ -1173,6 +1189,7 @@ def _validate_ek_certificate(cert_der: bytes, ek: PublicArea, store: TrustStore,
             anchor = final_anchor = parent.verified_by
             res.trust, res.anchor = anchor.klass, anchor.label
             res.chain = [c.subject.rfc4514_string() for c in chain] + [parent.display, anchor.display]
+            res.chain_shown = shown_chain(chain, store) + [parent.display, anchor.display]
             res.warnings.append(f"the chain runs through {parent.subject} ({parent.label}), a non-strict-DER intermediate "
                                 f"CA of the hash-pinned trust set; its signature was verified over its original TBS "
                                 f"bytes with {anchor.label}")
