@@ -1,0 +1,9 @@
+neither-version-passes: cases 1.3. VIRTUAL. 2026-12-22 18:07:29Z, seed 1797959016, bae43d8bfbea1e413e3e82ba506abc22c110fd77
+uupd.service: exit 0
++++ ok: the update "hang" is loaded (+hang | *older | 0.1.9)
++++ ok: the update stopped at each of its four starts (['stopped', 'stopped', 'stopped', 'stopped', 'login'])
++++ ok: greenboot restarts the PC no more
++++ ok: the PC rests in the version that starts (*older | hang; boot_success=0 tgos_left=ended:sha256:8855ec21b6cfd0dcf582f18e13dbb94fd2781ae3853aabd97ff62b61f9f40493 boot_counter=-3)
++++ ok: once its check passes again, it is an ordinary start: no service is started again and again
++++ ok: once its check passes again, it is an ordinary start (boot menu: *older | hang; check passed: True; grubenv: boot_success=1 tgos_left=sha256:8855ec21b6cfd0dcf582f18e13dbb94fd2781ae3853aabd97ff62b61f9f40493)
+RESULT: PASS (6 checks passed, 0 failed)

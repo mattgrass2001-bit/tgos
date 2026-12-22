@@ -11,7 +11,12 @@ protection). It does four things, all VIRTUAL:
             by this run, and every word E-058 rejected the policy still rejects. The probe here reads more states than E-058's, so the match is on
             the verdict, not byte-for-byte.
 
-usage (lab, repository root):  python3 -B evidence/fixes/real-pc/kernel/report.py SWEEP_DIR  [--old 7.3.5-ogc3.1.fc45.x86_64] [--new 7.3.6-ogc4.1.fc45.x86_64]
+  tables    (--old-table, in place of validate and compare when the old kernel was not swept again) writes compare-<old>-<new>.txt from the old
+            kernel's committed table: words that change a protection state for one kernel only, and words judged otherwise. The processors of the two
+            sweeps may differ, so a word that touches only CPU mitigations says so.
+
+usage (lab, repository root):  python3 -B evidence/fixes/real-pc/kernel/report.py SWEEP_DIR --new 739 --old-table 7.3.6-ogc4.1.fc45.x86_64
+usage with both sweeps:  python3 -B evidence/fixes/real-pc/kernel/report.py SWEEP_DIR  [--old 7.3.5-ogc3.1.fc45.x86_64] [--new 7.3.6-ogc4.1.fc45.x86_64]
 SWEEP_DIR holds sweep-<735|736>-<intel|amd>-<bios|efi>.json. The fixture and the comparison are made from the bios sweeps (both IOMMU types); the efi
 sweeps, if present, are folded into the cross-kernel comparison so a word that only shows an effect under UEFI/Secure Boot/TPM is compared too.
 """
@@ -26,6 +31,7 @@ sys.path[:0] = [str(REPO / "src"), str(REPO / "tests")]
 import test_cmdline_semantics as cs  # noqa: E402
 
 PROTECTED = cs.STOCK_ARGV + cs.PROTECTED
+ALWAYS = set(cs.appraise(PROTECTED, "remote")[2]["failing"])      # what fails without any extra word: K-10, because no release has this test line's kernel
 FIX = REPO / "tests/fixtures/kernel"
 
 # A word is 'accepted' only if it loses no protection of Epic's list. Each rule says why the change the sweep saw is not such a loss. Order matters:
@@ -51,6 +57,10 @@ NAME_REASON = {
     "test_suspend": "a sweep artifact, not a real effect: test_suspend runs a suspend/resume self-test, and under the parallel sweep ONE resume came "
                     "back with a truncated command line (/proc/cmdline=console=ttyS0); a clean isolated boot changes no protection "
                     "(evidence/fixes/real-pc/kernel/test_suspend-oneboot.txt)",
+}
+WORD_REASON = {
+    "spec_rstack_overflow=ibpb": "the strongest setting for a CPU that has the microcode for it. Without that microcode the kernel does nothing in its place, but there it "
+                                 "says 'Vulnerable' without the word too, and the words that keep microcode away are counted (microcode_findings)",
 }
 PREFIX_REASON = {           # sysctls of TGOS's own hardening (dot and slash spellings), judged not-Epic
     "sysctl.kernel.yama.ptrace_scope": NOT_EPIC_HARDENING, "sysctl/kernel/yama/ptrace_scope": NOT_EPIC_HARDENING,
@@ -93,7 +103,7 @@ def state_text(sweeps: dict, kern: str, word: str, fw: str = "bios") -> str | No
         st = df.get("state", {})
         if st:
             any_state = True
-            base = d["baseline"]["S"]
+            base = {**d["baseline"]["S"], **row.get("base", {})}         # "base": a part of the sweep that ran on another processor
             parts.append(f"{iommu}: " + ", ".join(f"{k}: {base.get(k) or '-'} -> {v or '-'}" for k, v in sorted(st.items())))
     return re.sub(r"\s+", " ", " | ".join(parts))[:400] if any_state else None
 
@@ -111,6 +121,8 @@ def words_with_state(sweeps: dict, kern: str, fw: str = "bios") -> list[str]:
 
 def reason(word: str) -> str | None:
     base = word.split("=", 1)[0]
+    if word in WORD_REASON:
+        return WORD_REASON[word]
     if base in NAME_REASON:
         return NAME_REASON[base]
     for pre, why in PREFIX_REASON.items():
@@ -136,7 +148,7 @@ def per_state(key: str, val: str) -> str | None:
 def classify(sweeps: dict, kern: str, word: str) -> tuple[str, str]:
     """(fixture-verdict, text). 'rejected' / 'accepted: <reason>' / 'FINDING: <why>'."""
     text = state_text(sweeps, kern, word) or ""
-    if cs.appraise(PROTECTED + [word], "remote")[2]["failing"]:
+    if set(cs.appraise(PROTECTED + [word], "remote")[2]["failing"]) - ALWAYS:
         return "rejected", text
     if reason(word):                                              # a reason for the whole word (name, sysctl prefix, lsm)
         return f"accepted: {reason(word)}", text
@@ -144,7 +156,7 @@ def classify(sweeps: dict, kern: str, word: str) -> tuple[str, str]:
         return f"accepted: {LSM_OK}", text
     # otherwise every protection state it changed must be explainable on its own (so new combinations on the new kernel stay covered)
     changed = {k: v for iommu in ("intel", "amd") if (d := sweeps.get((kern, iommu, "bios")))
-               for r in d["rows"] if r["word"] == word for k, v in r["diff"].get("state", {}).items()}
+               for r in d["rows"] if r["word"] == word for k, v in r.get("diff", {}).get("state", {}).items()}
     reasons = {per_state(k, v) for k, v in changed.items()}
     if changed and None not in reasons:
         return "accepted: " + "; ".join(sorted(r for r in reasons if r)), text
@@ -166,8 +178,7 @@ def build_fixture(sweeps: dict, kern: str) -> int:
     rel = release(sweeps, kern)
     head = [f"# Every kernel parameter that changed a protection of the booted TGOS kernel ({rel}, VIRTUAL hardware: emulated VT-d and AMD-Vi).",
             "# From evidence/fixes/real-pc/kernel/param_sweep.py (one boot per word per IOMMU type), judged by report.py there with the real policy",
-            "# (cs.appraise). The probe reads more states than E-058's, so this lists more words than the 7.3.5 fixture; test_suspend is left out as a",
-            "# sweep artifact (a clean boot changes nothing: see the evidence README).",
+            "# (cs.appraise). test_suspend is left out as a sweep artifact (a clean boot changes nothing: see the evidence README).",
             "# word<TAB>what changed<TAB>rejected (by a gating check, on the measured protected line) or accepted: reason"]
     out = FIX / f"param-effects-{rel}.tsv"
     out.write_text("\n".join(head + ["\t".join(r) for r in sorted(rows)]) + "\n", encoding="utf-8")
@@ -240,6 +251,29 @@ def compare(sweeps: dict, old: str, new: str) -> int:
     return 0
 
 
+def tables(sweeps: dict, old: str, new: str) -> int:
+    """compare-<old>-<new>.txt from the old kernel's committed table and the new kernel's sweep. 1 if a word that the old table rejects is not
+    rejected now, or the other way round."""
+    was = {ln.split("\t")[0]: ln.split("\t")[1:] for ln in (FIX / f"param-effects-{old}.tsv").read_text(encoding="utf-8").splitlines() if ln and not ln.startswith("#")}
+    now = {w: classify(sweeps, new, w)[::-1] for w in words_with_state(sweeps, new) if w.split("=", 1)[0] != "test_suspend"}
+    cpus = {fam: sorted({r.get("base", d["baseline"]["S"]).get("vuln_spectre_v2", "") for r in d["rows"]}) for (k, fam, fw), d in sweeps.items() if k == new and fw == "bios"}
+    only_cpu = lambda text: all(k.startswith(("cpu_", "vuln_")) for k in re.findall(r"(\w+): ", re.sub(r"\b(?:intel|amd): ", "", text)) if "_" in k)  # noqa: E731
+    judged = sorted(w for w in was.keys() & now.keys() if (was[w][1] == "rejected") != (now[w][1] == "rejected"))
+    lines = [f"# The parameter tables of {old} (committed) and {release(sweeps, new)} (param_sweep.py on GitHub's machines, VIRTUAL), made by report.py.",
+             f"# {len(was)} words changed a protection state on the old kernel, {len(now)} on the new one, {len(was.keys() & now.keys())} on both.",
+             "# The processors of the new sweep, by the kernel's words about Spectre v2 without an extra word:",
+             *(f"#   {fam}: {' / '.join(c)}" for fam, c in sorted(cpus.items())), ""]
+    for title, a, b in ((f"only on {old}", was, now), (f"only on {release(sweeps, new)}", now, was)):
+        rows = sorted(a.keys() - b.keys())
+        lines += [f"## words that change a protection state {title} ({len(rows)})",
+                  *(f"  {w}\t{'CPU mitigations only' if only_cpu(a[w][0]) else 'OTHER STATES'}\t{a[w][0]}\t{a[w][1]}" for w in rows), ""]
+    lines += [f"## words judged otherwise ({len(judged)})", *(f"  {w}\t{was[w][1]}\t{now[w][1]}" for w in judged)]
+    out = REPO / "evidence/fixes/real-pc/kernel" / f"compare-{old}-{release(sweeps, new)}.txt"
+    out.write_text("\n".join(lines).rstrip() + "\n", encoding="utf-8")
+    print(f"{out.name}: {lines[1][2:]} {len(judged)} judged otherwise")
+    return 1 if judged else 0
+
+
 def norm(diff: dict) -> dict:
     """The parts of a diff that are stable enough to compare between kernels: the protection states and whether it booted (not line numbers, not
     the log text, not sysctl/parameter values that carry addresses or counters)."""
@@ -253,10 +287,13 @@ def main() -> int:
     ap.add_argument("dir", type=Path)
     ap.add_argument("--old", default="735")
     ap.add_argument("--new", default="736")
+    ap.add_argument("--old-table", metavar="KERNEL", help="compare with this kernel's committed table instead of a second sweep")
     a = ap.parse_args()
     sweeps = load(a.dir)
     present = sorted({k for k in sweeps})
     print("sweeps:", present)
+    if a.old_table:
+        return build_fixture(sweeps, a.new) or tables(sweeps, a.old_table, a.new)
     rc = validate(sweeps, a.old)
     rc |= build_fixture(sweeps, a.new)
     rc |= compare(sweeps, a.old, a.new)

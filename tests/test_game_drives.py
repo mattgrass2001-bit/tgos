@@ -44,9 +44,15 @@ def mount_line(point: str, fstype: str, opts: str = "rw,relatime", super_opts: s
 ROOT_LINE = "36 1 0:30 / / rw,relatime - btrfs /dev/nvme0n1p2 rw,ssd"
 
 
+# The program with 800 GiB free on every drive, however full the disk of whoever runs these tests is.
+WITH_ROOM = ("import runpy, shutil, sys, types; shutil.disk_usage = lambda p: types.SimpleNamespace(total=900 << 30, used=100 << 30, free=800 << 30); "
+             "del sys.argv[0]; runpy.run_path(sys.argv[0], run_name='__main__')")
+
+
 @pytest.fixture
-def box(tmp_path):
+def box(tmp_path, monkeypatch):
     """A home folder, a library folder (a real one, so that the program can look at it), and helpers to write the two files."""
+    monkeypatch.setattr(shutil, "disk_usage", lambda p: SimpleNamespace(total=900 << 30, used=100 << 30, free=800 << 30))
     home = tmp_path / "home"
     lib = tmp_path / "games"
     home.mkdir()
@@ -56,7 +62,7 @@ def box(tmp_path):
     def run(libs, mounts, old=False, extra=()):
         (tmp_path / "l.vdf").write_text(vdf(*[str(l) for l in libs], old=old))
         (tmp_path / "mi").write_text("\n".join([ROOT_LINE, *mounts]) + "\n")
-        return subprocess.run([sys.executable, "-I", str(HELPER), "--vdf", str(tmp_path / "l.vdf"), "--mountinfo", str(tmp_path / "mi"), "--home", str(home), *extra],
+        return subprocess.run([sys.executable, "-I", "-c", WITH_ROOM, str(HELPER), "--vdf", str(tmp_path / "l.vdf"), "--mountinfo", str(tmp_path / "mi"), "--home", str(home), *extra],
                               capture_output=True, text=True, timeout=30, env={"PATH": os.environ["PATH"], "LC_ALL": "C"})
     return SimpleNamespace(home=home, lib=lib, real=real, run=run, tmp=tmp_path)
 
@@ -360,7 +366,7 @@ def test_a_list_with_a_byte_order_mark_and_windows_line_ends_is_read(box):
     text = vdf(str(box.lib)).replace("\n", "\r\n")
     (box.tmp / "l.vdf").write_bytes(b"\xef\xbb\xbf" + text.encode())
     (box.tmp / "mi").write_text("\n".join([ROOT_LINE, mount_line(str(box.real), "ext4")]) + "\n")
-    done = subprocess.run([sys.executable, "-I", str(HELPER), "--vdf", str(box.tmp / "l.vdf"), "--mountinfo", str(box.tmp / "mi"), "--home", str(box.home)], capture_output=True, text=True,
+    done = subprocess.run([sys.executable, "-I", "-c", WITH_ROOM, str(HELPER), "--vdf", str(box.tmp / "l.vdf"), "--mountinfo", str(box.tmp / "mi"), "--home", str(box.home)], capture_output=True, text=True,
                           env={"PATH": os.environ["PATH"]}, timeout=30)
     assert done.returncode == 0 and "Nothing wrong found." in done.stdout, done.stdout + done.stderr
 

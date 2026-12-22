@@ -3,7 +3,7 @@
 #
 #   tools/capped.sh [MIB] COMMAND...      MIB: 200 to 4096, default 1024. No swap. At the limit the kernel ends the command, and nothing else.
 #
-# On 2026-12-22 a script on the owner's PC that was told in words to stay below 1 GB took 27 GB and froze his game. So the limit is the kernel's, not the script's.
+# On 2026-12-22 a script on the owner's PC that was told in words to stay below 1 GB took 27 GB and froze a game. So the limit is the kernel's, not the script's.
 # Without a limit that the kernel confirms, the command does not start. With more than 1024 MiB it does not start while a game runs either.
 # A program that reads the journal gives its filter to journalctl (-u, -t, --since, -n) and reads line by line: a week of a PC's journal is many GB as JSON.
 set -euo pipefail

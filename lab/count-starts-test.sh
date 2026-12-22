@@ -21,7 +21,7 @@
 #   3  the order at the shutdowns of 1 and 2: `arm` runs after greenboot's own ExecStop=, within the unit's stop timeout.
 # Also recorded: greenboot's version, Fedora's grub-boot-success.timer (whether shipped and enabled for user logins), and whether
 # /boot/grub2/grub.cfg holds the lines of greenboot's 08_greenboot fragment.
-# Evidence: evidence/fixes/count-starts/vm-e204/vm.txt, which always ends in RESULT: PASS or FAIL.
+# Evidence: evidence/fixes/count-starts/lab-TAG/vm.txt (TAG: of IMAGE; E-204's output is in vm-e204/), which always ends in RESULT: PASS or FAIL.
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 need podman skopeo python3 curl
 FROM=""; IMAGE=localhost/tgos:dev
@@ -39,7 +39,7 @@ VM=tgos-dev
 REG=registry.tgos.lab:5000
 ADDR="$REG/tgos:count-test"
 KEYS="$LAB_KEYS/image-signing"
-EV="$REPO/evidence/fixes/count-starts/vm-e204"
+EV="$REPO/evidence/fixes/count-starts/lab-${IMAGE##*:}"
 OUT="$EV/vm.txt"
 P=/usr/libexec/tgos/tgos-failed-updates
 DROPIN=/usr/lib/systemd/system/greenboot-set-rollback-trigger.service.d/20-tgos-count-starts.conf

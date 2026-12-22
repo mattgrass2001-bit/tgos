@@ -149,6 +149,11 @@ def pull(s: Store, name: str, what: str) -> None:
     print(name, digest)
 
 
+def named(s: Store, name: str, digest: str) -> None:
+    """An image whose parts lie in the store already."""
+    print(s.name(name, digest), len(s.json(digest)["layers"]), "layers")
+
+
 def shared(ours: list, theirs: list) -> int:
     """How many layers both images begin with; one of them may have more."""
     return next((i for i, (a, b) in enumerate(zip(ours, theirs)) if a != b), min(len(ours), len(theirs)))
@@ -240,4 +245,4 @@ def edges(s: Store, parent: str, root: str, over: str | None = None) -> None:
 
 if __name__ == "__main__":
     store = Store(Path(sys.argv[1]))
-    {"pull": pull, "built": built, "edges": edges}[sys.argv[2]](store, *sys.argv[3:])
+    {"pull": pull, "named": named, "built": built, "edges": edges}[sys.argv[2]](store, *sys.argv[3:])

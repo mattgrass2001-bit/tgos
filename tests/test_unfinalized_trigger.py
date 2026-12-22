@@ -9,6 +9,7 @@ import importlib.machinery
 import importlib.util
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -387,18 +388,45 @@ def test_the_drop_in_runs_it_before_greenboots_check_and_never_stops_the_check()
                      "ExecStopPost=-/usr/libexec/tgos/tgos-failed-updates rest"]
 
 
+def test_greenboots_check_waits_for_tuned_and_does_not_need_it():
+    """KI-281: at the first start after a failed update greenboot's `bootc rollback` holds ostree's lock, for which TuneD's own bootc call waited until systemd gave up. Only the order is
+    set: with a Requires= or BindsTo= a TuneD that fails would take the health check with it, and the update would then count as failed; a Wants= would start a TuneD that somebody switched off."""
+    drop_in = DROPIN.with_name("30-tgos-after-tuned.conf")
+    lines = [ln.strip() for ln in drop_in.read_text().splitlines() if ln.strip() and not ln.startswith("#")]
+    assert lines == ["[Unit]", "After=tuned.service"]
+    assert sorted(f.name for f in DROPIN.parent.iterdir()) == [DROPIN.name, drop_in.name]
+    assert "[[ -f /usr/lib/systemd/system/tuned.service ]] || {" in (REPO / "image/build/build.sh").read_text()      # a base with another name for it stops the build
+
+
 def test_the_command_takes_no_argument(fu):
     assert fu.main(["tgos-failed-updates", "unfinalized", "x"]) == 2
 
 
-def test_the_lab_case_looks_for_words_that_the_program_says(fu):
-    # Case 7 of lab/updates-back-test.sh reads greenboot's journal for this message (its `says` lines are not run by test_failed_updates).
+@pytest.mark.parametrize("counted", [True, False], ids=["the running version is counted", "it is not"])
+@pytest.mark.parametrize("lock_first", [True, False], ids=["locked, then arm", "arm, then locked"])
+def test_the_lab_case_looks_for_words_that_the_program_says(fu, monkeypatch, lock_first, counted):
+    """Case 7 of lab/updates-back-test.sh: a loaded update is locked at the shutdown, and the case looks in the journals of that shutdown and of the next start for one of two sentences.
+    Nothing orders the lock and `arm`, and which sentence comes depends on it and on the running version's own count (D-135). The older version runs on in all four."""
     lab = (REPO / "lab/updates-back-test.sh").read_text()
-    wanted = 'says "$o" "was not written into the boot menu at the last shutdown"'
-    assert wanted in lab
-    on(fu, PC([d(RUNNING, booted=True), d(OLDER)], trigger(LISTED)))
+    words = re.search(r'^has "\$o" "(was not written [^"]*)" "TGOS took greenboot.s trigger back', lab, re.M)[1]
+    pc = on(fu, PC([d(RUNNING, booted=True), d(LISTED)], {"saved_entry": "x", "boot_success": "1"}))
+    monkeypatch.setattr(fu, "stopping", lambda: False)
+    staged(fu)
+    (fu.tmp / "run/ostree/staged-deployment").unlink()                  # only the note that greenboot's check passed
+    if counted:
+        assert fu.main(["tgos-failed-updates", "arm-next"]) == 0
+    pc.deps = [d(LISTED, staged=True), d(RUNNING, booted=True), d(LISTED)]
+    staged(fu, locked=lock_first)
+    monkeypatch.setattr(fu, "stopping", lambda: True)
+    shutdown(fu, pc, LISTED)
+    for mark in ("staged-deployment", "staged-deployment-locked"):
+        (fu.tmp / "run/ostree" / mark).unlink(missing_ok=True)
+    pc.deps = [d(RUNNING, booted=True), d(LISTED)]
+    assert grub(pc.env) == 0
+    monkeypatch.setattr(fu, "stopping", lambda: False)
     fu.main(["tgos-failed-updates", "unfinalized"])
-    assert "was not written into the boot menu at the last shutdown" in fu.logged[-1][1]
+    assert [m for _, m in fu.logged if re.search(words, m)], fu.logged
+    assert pc.greenboot() == RUNNING
 
 
 # --- counting the first starts of an update (KI-10, D-112, E-224) ---------------------------------------------------------------------------

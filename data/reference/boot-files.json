@@ -131,6 +131,44 @@
         "ghcr.io/mattgrass2001-bit/tgos-nvidia@sha256:90dea79ce647222cec51689e31008bd5eb5676207f88a5756dde6601075758bb"
       ],
       "withdrawn": ""
+    },
+    {
+      "image": "tgos",
+      "kernel_version": "7.3.9-ogc1.1.fc45.x86_64",
+      "base": "ghcr.io/ublue-os/bazzite@sha256:f4657136464032661431b24559223ad54e7a1f5181ab5c8718eae0a55259f94c",
+      "vmlinuz_sha256": "6b02d2ff62cacdea186251c09cdf1a93c8bf0247ad533f04b1a0695c67a5f605",
+      "vmlinuz_authenticode_sha256": "b640931871783590c445cb38fd5c684f6d17ca5bb4bf1ecf926fc2cdc53dc546",
+      "vmlinuz_size": 19717136,
+      "initrd": [
+        {
+          "sha256": "abbb448fa489879c1394a141c2b183bbf3e7467b3cb8e121b73f9a69711d36bb",
+          "size": 267912818
+        }
+      ],
+      "releases": [
+        "0.1.10"
+      ],
+      "published_images": [],
+      "withdrawn": ""
+    },
+    {
+      "image": "tgos-nvidia",
+      "kernel_version": "7.3.9-ogc1.1.fc45.x86_64",
+      "base": "ghcr.io/ublue-os/bazzite-nvidia-open@sha256:04f56e1b3dea820a3d93a9c7f592b706a4f8ad8d0a41c1fab4888ab282c15746",
+      "vmlinuz_sha256": "6b02d2ff62cacdea186251c09cdf1a93c8bf0247ad533f04b1a0695c67a5f605",
+      "vmlinuz_authenticode_sha256": "b640931871783590c445cb38fd5c684f6d17ca5bb4bf1ecf926fc2cdc53dc546",
+      "vmlinuz_size": 19717136,
+      "initrd": [
+        {
+          "sha256": "c757ef5bc3fe3ae8799821640aa32472728e371d1e3e5c14fddfcb82262c9ed9",
+          "size": 236818960
+        }
+      ],
+      "releases": [
+        "0.1.10"
+      ],
+      "published_images": [],
+      "withdrawn": ""
     }
   ]
 }
