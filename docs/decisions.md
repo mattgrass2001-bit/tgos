@@ -198,6 +198,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-218](#d-218) | TGOS's evidence goes to other verifiers as tpm2-tools' files, checked by a tool without TGOS's code; a withheld firmware event keeps an empty header that tpm2-tools reads | accepted; UNIT | 2026-12-22 |
 | [D-220](#d-220) | TGOS's image keeps programs from making the kernel load `tls` (CVE-2026-145930, "Dirty Wrap") and the protocols SCTP, RDS, RxRPC and PF_KEY: `blacklist` lines, a check in the build, and `tls.ko` of 7.3.6 withdrawn; a network bond stops working | accepted; VIRTUAL | 2026-12-22 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
+| [D-238](#d-238) | The walk that gives files fs-verity rests after each sync and fits its portions to the disk | accepted, for the version after 0.1.9; @@LEVEL238@@ | 2026-12-22 |
 
 ## Records
 
@@ -3587,7 +3588,7 @@ Open decisions that only the project's owner can take are not recorded here unti
     unit's own memory, page cache included (review RE263-7; the effect on a running game is not measured; its peak was
     512.6 MB in step 11). The idle I/O priority has no effect under the `none` I/O scheduler, which the lab VM's disk
     uses (step 11); NVMe disks commonly use it too (not checked on a PC). So since E-269 the walk syncs its own
-    filesystem (`syncfs`) whenever it has dirtied 64 MiB, when the system's Dirty reaches 128 MiB (at most once a second,
+    filesystem (`syncfs`) whenever it has dirtied 64 MiB (since [D-238](#d-238): 8 to 64 MiB, with a rest after each sync), when the system's Dirty reaches 128 MiB (at most once a second,
     or once in four times as long as the last sync took), and once at its end, before post-copy. In a btrfs stand-in
     without fs-verity (extended attributes in place of Merkle trees; UNIT, [record](../evidence/fixes/verity-pacing/README.md))
     the peak Dirty fell from 692-727 MiB to 106-126 MiB and a remount during the walk from 0.38-0.48 s to 0.11-0.24 s, for
@@ -6323,3 +6324,19 @@ does (2026-12-22)**
   - The kernel's fixes between 7.3.6 and 7.3.9 were not read one by one. When one of them closes a hole that a program without root can use, 0.1.10 becomes urgent.
     *Later (E-478, the same day):* this has happened. 7.3.9 fixes CVE-2026-145930, with which a program without root becomes root, and a program that does it is public ([KI-261](known-issues.md)).
     0.1.9 keeps its base and closes the way to that module ([D-220](#d-220)); 0.1.10 is urgent.
+
+### D-238
+
+**The walk that gives files fs-verity rests after each sync and fits its portions to the disk (2026-12-22)**
+
+- **Status:** accepted, for the version after 0.1.9 (E-487). @@LEVEL238@@; **[UNTESTED]** on a PC.
+- **Context:** `tgos-verity-migrate` gives every file of an updated system fs-verity ([D-115](#d-115)). Since E-269 it syncs its filesystem after every 64 MiB. In the release run of 0.1.9 (E-490, KI-270) those syncs took 546 of the walk's 631 s, and
+  every `fsync` of another program waited behind them: a login took 3.2 s at the median and 45.8 s at worst.
+- **Decision:** after each sync the walk rests as long as the sync took, 20 s at most. Its portions begin at 8 MiB. They double, up to 64 MiB, after a sync of less than a quarter of a second, and shrink in the measure in which one took longer than half a second.
+- **Rejected alternatives and why:**
+  1. Smaller portions alone. The syncs would be shorter, but they would follow each other as closely as before.
+  2. No syncs. Then the filesystem writes all of it at a moment of its own choice. E-231 saw up to 445 MB waiting that way, and a change of the power profile that took 18.6 s.
+  3. A limit in bytes a second for the unit (`IOWriteBandwidthMax`). btrfs writes its trees from kernel threads, outside the unit's cgroup, and one number cannot fit an SSD and a hard disk.
+  4. Walk only while nobody uses the PC. A gaming PC may have no such time, and its protected starts would stay unpinned.
+- **Consequences:** on a slow disk the work takes about twice as long, and it writes more in all, because each sync writes the changed leaves of btrfs's trees again. Until it is done a protected start is not pinned (K-11), as before.
+- **Evidence:** E-487, [record](../evidence/fixes/verity-pacing/rests/README.md), `tests/test_verity_migrate.py`, the VM case `others-while-the-files-get-fs-verity`.
