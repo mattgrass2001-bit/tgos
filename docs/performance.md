@@ -88,7 +88,7 @@ Run the orchestrator on a second Linux machine; the machine under test only need
 2. Tools: `bench/guest/provision.sh --check` lists what is missing. On a bootc TGOS image, layer them into a
    dedicated deployment (`sudo rpm-ostree install stress-ng sysbench fio perf realtime-tests 7zip vkmark glmark2
    vulkan-tools mesa-demos mingw64-gcc ...`), reboot, run the bench, then `sudo rpm-ostree rollback` (without `sudo`
-   both ask for an administrator's password on `dev`, KI-96). Do not use a
+   both ask for an administrator's password since 0.1.9, KI-96). Do not use a
    transient `/usr` overlay: the bench reboots and would lose it.
 3. Network peer: on the second machine `python3 bench/guest/netperf.py server --bind 0.0.0.0 --port 5201`, wired
    1 GbE or faster, same switch, nothing else on the link.

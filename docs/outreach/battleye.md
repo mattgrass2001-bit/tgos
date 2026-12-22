@@ -60,8 +60,8 @@ that such a decision can rest on more than the name "Linux". The decision stays 
   GUID read as the Universal Blue key (KI-47), and 19 found by an audit, two of them critical (KI-60 to KI-69). The fixes
   are in 0.1.8, released on 2026-12-15, at level UNIT; some residuals stay open (KI-62, KI-68).
 - **Faults found after 0.1.8's release** that it has or may have, among them KI-116 (high, on an update path), KI-96 and
-  KI-97 (medium) and KI-146 (low). Their fixes are on the development branch and not released
-  ([known-issues.md](../known-issues.md)).
+  KI-97 (medium) and KI-146 (low). Their fixes are in 0.1.9, released on 2026-12-22, at the level that
+  each one's row gives ([known-issues.md](../known-issues.md)).
 
 ## What we ask
 

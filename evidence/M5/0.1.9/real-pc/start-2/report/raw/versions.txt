@@ -1,0 +1,2 @@
+running: 45.20261207-tgos.0.1.9 (sha256:739541a962cb...), ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:0.1.9, pinned False, local rpm-ostree changes (counted, not named): packages 4, local-packages 1, base-removals 0, base-local-replacements 0
+other entry: 45.20261207-tgos.0.1.8 (sha256:f02beaea5abb...), ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable, pinned False, local rpm-ostree changes (counted, not named): packages 4, local-packages 1, base-removals 0, base-local-replacements 0
