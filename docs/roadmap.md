@@ -59,10 +59,12 @@ with its level today:
   the development PC (E-280, PHYSICAL, [record](../evidence/physical/first-start-0.1.8-2026-12-16/README.md)): exit 0, every checked row PASS, the start's check `met` after waiting 0.11 s
   for `plymouthd`, no warning, the event log 52,528 bytes against a LAML of 65,536. Not checked: the dashboard by eye; this PC's
   Windows was not installed from the 0.1.8 ISO.
-- **Suspend and resume on the real PC, with the monitor off** (needs the owner; THEORETICAL until then). The development PC has
-  never been suspended; its kernel's default sleep is `deep` (S3). After the resume the screen must come back, and the AMD card's
-  `power/control` must still read `on`. The rule of [D-055](decisions.md#d-055) is written for the card's runtime power-down; that it
-  also covers the resume path through ATPX is THEORETICAL ([known-issues.md](known-issues.md), KI-80).
+- **Suspend and resume on the real PC, with the monitor off** (needs the owner). The development PC's journal shows five
+  suspends and resumes on 0.1.8 without an amdgpu or drm error (PHYSICAL, E-340, [record](../evidence/physical/journal-starts-0.1.8-2026-12-22.md)).
+  It does not show whether the monitor was off, whether a picture came back, or what the AMD card's `power/control` read
+  afterwards. After a resume with the monitor off the screen must come back, and `power/control` must still read `on`. The
+  rule of [D-055](decisions.md#d-055) is written for the card's runtime power-down; that it also covers the resume path
+  through ATPX is THEORETICAL ([known-issues.md](known-issues.md), KI-80).
 - **Independent review of what the release run changed.** The final reviews ran up to candidate 3
   ([second review](../evidence/fixes/real-pc/final-review-2/README.md)); the lows KI-91, KI-92 and KI-93 are fixed on `dev` (E-212, E-172, E-171).
 - The status part's report keeps six broken links (its prover's F5): the report is kept word for word.
@@ -173,7 +175,6 @@ Decisions and actions only the owner can take. None of them blocks task 1, excep
 | Record a whole match of more titles: Goose Goose Duck, Enlisted (task 5; Fortnite is done, E-122); and run `sudo tgos status` before and after the next one | Needs accounts and a person | [games record](../evidence/physical/games-2026-12-11.md) |
 | Move the spare update-signing key offline, and both private keys off the development PC | A stolen key is a stolen update channel (threat-model R8) | [known-issues.md](known-issues.md#security-residual-risks), KI-13 |
 | How to protect the signing key on GitHub (for example an environment with a required reviewer) | A push to `dev` runs code from the pushed commit with the key | [known-issues.md](known-issues.md#security-residual-risks), KI-14 |
-| Let the monitor sleep once on the development PC, which runs 0.1.8 without the local workaround `amdgpu.runpm=0` since 2026-12-16 (E-148) | The rule ran at the first start of 0.1.8 ("switched off for this boot", E-280, PHYSICAL); that the screen comes back after a sleep with the rule alone is not seen yet, and the workaround would have hidden a fault of the rule | [known-issues.md](known-issues.md), KI-80; [record](../evidence/fixes/real-pc/display-wake/README.md) |
 | Fedora's and Bazzite's names and logos in the image | Must be settled before TGOS is given to other people | [known-issues.md](known-issues.md#open-decisions), KI-16 |
 | Whether to file the reports and fixes for other projects, and from which account | Drafts, not filed: fixes for Mesa and KWin, for which the owner must write the text (their rules forbid text by an AI); a kernel patch for Bluetooth gamepads, which needs a sign-off; a patch for greenboot, which needs a sign-off; comments on Xwayland and drm/amd issues for KI-80 and KI-82; a report to the board maker. Filing needs accounts | [upstream/README.md](upstream/README.md), E-126, E-330 to E-332, E-334 |
 | Whether to send the three kernel patches of task 8, under your name | Only the sender may add the `Signed-off-by` that certifies the patches, and must be able to answer the maintainers' questions; sending puts the name and address on public lists | [upstream/iommu-lockdown-and-measurement.md](upstream/iommu-lockdown-and-measurement.md), E-109 |
