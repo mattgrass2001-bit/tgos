@@ -106,7 +106,8 @@ an `/etc` mask (only attester-reported facts, which can add a failure but never 
 **Not changed:** kernel, kernel modules (Universal Blue-signed), shim and GRUB binaries (Microsoft ->
 Fedora chain), firmware update payloads, the SELinux policy. `build/build.sh` hashes `/usr/lib/modules`,
 `/usr/lib/efi`, `/usr/lib/bootupd`, `/usr/lib/ostree-boot` and `/boot` before and after the TGOS steps and fails if
-anything differs, except the initramfs: on `dev` (unreleased, D-115) it is TGOS's own, built with the base's dracut procedure plus the module `99tgos-pin` (`build/build-initramfs.sh`, section 7c), and K-10 identifies it by its PCR 9 digest. The build then reads the new initramfs back and stops when a file, start link or program of `99tgos-pin` is missing or changed, or when another unit, drop-in or setting would undo it (E-268, `src/tgos/policy/initramfs.py`). `evidence/M4/image-diff-vs-bazzite.txt` lists every file TGOS adds or changes. No new signing
+anything differs, except the initramfs. Before the first of the two, on `dev` (unreleased, D-230), bootupd writes its two records of the boot loader again when the base's do not name the GRUB
+and shim that the base carries (`build/bootupd-record.py`); no program of the boot chain changes by it. The initramfs: on `dev` (unreleased, D-115) it is TGOS's own, built with the base's dracut procedure plus the module `99tgos-pin` (`build/build-initramfs.sh`, section 7c), and K-10 identifies it by its PCR 9 digest. The build then reads the new initramfs back and stops when a file, start link or program of `99tgos-pin` is missing or changed, or when another unit, drop-in or setting would undo it (E-268, `src/tgos/policy/initramfs.py`). `evidence/M4/image-diff-vs-bazzite.txt` lists every file TGOS adds or changes. No new signing
 keys exist anywhere in the protected boot path.
 
 ## Boot flow

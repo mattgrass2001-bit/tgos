@@ -787,14 +787,19 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   list already holds. That is no release name. TGOS puts no key of its own into `db` or the MOK list: the interactive
   installer only queues Universal Blue's kernel key (`/etc/pki/akmods/certs/akmods-ublue.der`) as a MOK. TGOS's
   update keys only check container images ([INV-16](#inv-16)).
+  One exception since [D-230](decisions.md#d-230): when the base's own record of its boot loader is wrong, the build has bootupd
+  write the two files `/usr/lib/bootupd/updates/EFI.json` and `BIOS.json` again. They hold version numbers and a date, no program
+  and no key, and nothing measures them. Without that a PC never takes the base's newer GRUB.
 - **Why:** [D-002](decisions.md#d-002); [DEVELOPMENT.md section 0](../DEVELOPMENT.md#0-ground-rules-from-the-project-brief)
   (prefer existing distribution signing keys); requirements EAC-1, EAC-3, TGOS-KEY-1.
 - **Enforced in:** `image/build/build.sh` (`boot_path_digest` before and after, every file but `initramfs.img`; the
   build stops if they differ); `lab/release_judge.py` `judge_build` (no change below those paths in the image diff but the
-  one kernel's `initramfs.img`, and only when the image's file has the digest the build recorded, `tgos_initramfs`);
+  one kernel's `initramfs.img`, and only when the image's file has the digest the build recorded, `tgos_initramfs`; and
+  bootupd's two records, only with the check's line that they are right, `bootupd_records`); `image/build/bootupd-record.py` (stops
+  the build when bootupd's command changed any other file below those paths);
   `image/installer/interactive.ks` (the MOK request).
 - **Tests:** `tests/test_release_judge.py::test_build_evidence` and the D-115 cases after it. `tests/test_own_initramfs.py`
-  (the `image build` entry). `build.sh`'s digest check has no unit test; it runs in
+  (the `image build` entry). `tests/test_bootupd_record.py`. `build.sh`'s digest check has no unit test; it runs in
   every image build. No test checks that no TGOS key is enrolled.
 - **Level:** UNIT for the judge's rule. The lab's 0.1.7 image build logged equal digests
   ([build log](../evidence/M4/0.1.7/desktop/image-build.txt)) and the judge passed it

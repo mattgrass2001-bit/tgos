@@ -49,6 +49,7 @@ READ = {
     "usr/bin/unix_chkpwd": (SETUID, "", "pam", "checks the own password, for the lock screen"),
     "usr/bin/vmware-user-suid-wrapper": (SETUID, "", "open-vm-tools-desktop", "in a VMware guest: opens the file system and the clipboard of the host"),
     "usr/lib/polkit-1/polkit-agent-helper-1": (SETUID, "", "polkit", "checks the password that polkit's window asks for"),
+    "usr/libexec/Xorg.wrap": (SETUID, "", "xorg-x11-server-Xorg", "NVIDIA edition: starts an X server for the person at the screen; it gives root back where the card's driver sets the mode in the kernel"),
     "usr/libexec/dbus-1/dbus-daemon-launch-helper": (SETUID, "", "dbus-daemon", "only the group dbus may start it: system services on demand"),
     "usr/libexec/lxc/lxc-user-nic": (SETUID, "", "lxc-libs", "network cards for containers without root (Waydroid), as /etc/lxc/lxc-usernet allows"),
     "usr/libexec/utempter/utempter": (SETGID, "", "libutempter", "group utmp: terminals write who is logged in"),

@@ -1,0 +1,55 @@
+# What was read in the rest of the new base (E-500)
+
+2026-12-22. [README.md](README.md) compares the two bases with a script. Here is what six readers found in what changed: greenboot, the modules beside the kernel, Bazzite's own files,
+the files that TGOS replaces or extends, the kernel's flaws after 7.3.9, and TGOS's known issues and drafts. Three others then tried to refute each finding. What did not hold is not here.
+Everything was read, or tried with the base's own programs in a container (UNIT). No PC and no graphics card was used. The desktop base was unpacked; of the NVIDIA base only bootupd's records
+and GRUB's folder were read, until the image checks built both.
+
+## What had to change in TGOS
+
+| Found | What TGOS does |
+|---|---|
+| bootupd's record names GRUB 2.12-83 in an image that carries 2.12-84, in both editions, so no PC would take the new one | The build has bootupd write it again: [KI-275](../../../../docs/known-issues.md), [D-230](../../../../docs/decisions.md#d-230), [bootupd-record.txt](bootupd-record.txt) ([how](tools/bootupd-record.sh)) |
+| Two more programs run with root's rights for whoever starts them: a helper of the SPICE client that opens any USB device to the person at the screen, and Kerberos' `ksu` | Both lose the bit, and every such program is on a list now: [D-231](../../../../docs/decisions.md#d-231). The first build of the NVIDIA edition [stopped](https://github.com/mattgrass2001-bit/tgos/actions/runs/51117687072) at one that only this edition has, `Xorg.wrap`, which starts an X server for the person at the screen. It is in the base of 0.1.8 too, and is on the list now |
+| The driver of HORI's truck wheel (1.0.0 to 1.1.3) makes a keyboard, and the driver's rule opens its node to every program | A rule after it closes the keyboard and the mouse: [hori-nodes.txt](hori-nodes.txt) ([how](tools/hori-nodes.py)) |
+
+## What a person may notice
+
+| Change | Known issue, decision |
+|---|---|
+| Kernels from 7.3.7 on freeze right after GRUB on some ASUS boards for Ryzen. Read in the machine code of `quirk_usb_handoff_xhci`: the old kernel takes a USB controller over only where the firmware holds it, the new one always | [KI-276](../../../../docs/known-issues.md), [D-233](../../../../docs/decisions.md#d-233) |
+| No driver for Fanatec wheels. The other 33 modules that come beside the kernel fit it, their signatures are valid with Universal Blue's key, and no other hardware number lost its driver | [KI-277](../../../../docs/known-issues.md) |
+| The sound of HDMI and DisplayPort outputs stays awake, so TVs and receivers should no longer swallow the first seconds ([hdmi-sound.txt](hdmi-sound.txt)) | [D-232](../../../../docs/decisions.md#d-232) |
+| Opening a disk image (ISO) from the file manager asks for an administrator's password: udisks 2.12.0 changed the answer for `loop-setup` from "yes" to "auth_admin_keep" | - |
+| Bazzite's updater app is called "System Updater", shows TGOS's own image name, and has a switch that ends the daily update | KI-16 |
+| KDE's settings page "Game Controller" is hidden: Bazzite's `kdeglobals` has `kcm_gamecontroller=false` | - |
+| A new entry in Bazzite's Portal for FSR 4, and one for a program that manages mods. Both do something only when a person chooses them | - |
+| Mesa 26.3.2. By its own notes it repairs the water in Far Cry 6 on Radeon RX 9000 cards and figures in Death Stranding 2 | KI-222 stays |
+| By the kernel's own notes: FreeSync at more than 255 Hz, FreeSync with HDR in KDE, more controllers of GameSir, Hori, 8BitDo and Hyperkin | - |
+| The false "FILE CORRUPTED!" lines in the log end | [KI-279](../../../../docs/known-issues.md) |
+
+## greenboot 0.16.7
+
+Its unit, its program and a list of licences changed, nothing else. The unit now also stops at a shutdown where `/boot` is not a mount of its own ([D-112](../../../../docs/decisions.md#d-112)). A list of
+switched-off checks over several lines in `/etc/greenboot/greenboot.conf` now counts. The faults behind KI-116, KI-186 and KI-252 are still there, so TGOS's ways around them stay. The states of the
+counter at rest, the shutdown of KI-186 and the 146 lines of [the matrix of E-334](../../../upstream-greenboot-2026-12-22/README.md) came out as recorded for 0.16.6 and 0.16.7, with the new base's own program (UNIT).
+
+## The kernel's flaws after 7.3.9
+
+Fixed by 7.3.9 or before, with a program or a description in public: CVE-2026-145930, CVE-2026-143204, CVE-2026-143466, CVE-2026-143532 and CVE-2026-139281. Still open in 7.3.9 and older than 7.3.6:
+[KI-278](../../../../docs/known-issues.md). Closed by [D-221](../../../../docs/decisions.md#d-221)'s list, although 7.3.9 still has them: CVE-2026-157649 (`tls`), CVE-2026-156717 (`6lowpan`), CVE-2026-146375
+(`act_gate`; the fix's own text shows the four commands that stop a processor core) and a fault in `can_bcm`. Bazzite's 7.3.9-ogc2.1, in its testing branch, has the same code in every place that was compared.
+On 2026-12-22 359 changes waited for the version after 7.3.10. Among them is the end of a hang of AMD's processors with GFX 11 graphics; the kernels of 0.1.8 and 0.1.9 have the same code.
+
+## Read, and nothing to do
+
+- **bpfrag** loads BPF programs that sort a game's network packets. It is installed and off in both bases.
+- **intel-lpmd**, on in both bases, no longer keeps programs off some of the cores of Intel's hybrid processors by default. That may change how long a laptop's battery lasts; it was not measured.
+- **`hori-tcs-keymap`**: HORI's rule starts a program of this name from `/usr/local/bin` as root. The base does not bring it, and only root can put one there.
+- **sysin**, a new command, prints a report about the PC for Bazzite's helpers and sends nothing.
+- **KWin 6.8.4-3, PipeWire, Xwayland:** nothing in them touches KI-190, KI-220 or KI-221. The drafts for other projects still describe what the new base has.
+- **The way amdgpu makes room in the card's memory** (KI-82, KI-245) has the same machine code in both kernels, function by function (`ttm_bo_validate`, `ttm_bo_evict_alloc`, `amdgpu_bo_pin` and five more).
+
+## Not shown
+
+A real wheel, a television, a Radeon, an Intel laptop, an ASUS board; what changed inside the modules `hid-logitech-trueforce`, `nct6687d` and `sc0710`; Bazzite's own list of reported faults.
