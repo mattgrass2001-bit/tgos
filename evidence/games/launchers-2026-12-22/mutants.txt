@@ -1,0 +1,62 @@
+the launchers' time limit is 60 s: noticed by test_r1_a_slow_launcher_does_not_cost_steams_games
+Steam's games are not kept when a launcher is slow: noticed by test_r1_a_slow_launcher_does_not_cost_steams_games
+a changed database is copied once only: noticed by test_a_database_that_changes_while_it_is_copied_is_copied_again
+the -journal is not copied: noticed by test_r15_a_journal_that_goes_while_it_is_copied_and_one_that_stays
+the -wal is not copied: noticed by test_itch_reads_what_butler_has_not_yet_moved_out_of_its_write_ahead_log
+no limit for one text of a database: noticed by test_r9_a_database_cannot_fill_the_memory_and_long_lists_are_quick
+PyYAML makes numbers and dates: noticed by test_bottles_programs_count_only_when_the_list_knows_them[.var/app/com.usebottles.bottles/data/bottles]
+true and null in YAML are text: noticed by test_bottles_programs_count_only_when_the_list_knows_them[.var/app/com.usebottles.bottles/data/bottles]
+nesting is not limited in YAML: noticed by test_r9_a_small_yaml_file_cannot_fill_the_memory[too-deep]
+Bottles' umu prefixes are not read: noticed by test_bottles_programs_count_only_when_the_list_knows_them[.var/app/com.usebottles.bottles/data/bottles]
+a moved bottle is not followed: noticed by test_bottles_programs_count_only_when_the_list_knows_them[.var/app/com.usebottles.bottles/data/bottles]
+a removed Bottles program counts: noticed by test_bottles_programs_count_only_when_the_list_knows_them[.var/app/com.usebottles.bottles/data/bottles]
+Heroic's is_installed is not read: noticed by test_heroics_stores_gog_amazon_and_games_added_by_hand[.config/heroic]
+a Heroic game whose program is gone counts: noticed by test_heroics_stores_gog_amazon_and_games_added_by_hand[.config/heroic]
+the prefix of a Heroic game's program is not read: noticed by test_r18_small_things_in_a_prefix
+Heroic's third-party games are not read: noticed by test_r8_epic_games_that_another_launcher_installs_for_heroic
+what Lutris imported counts without its launcher: noticed by test_r3_a_game_that_lutris_imported_is_there_only_if_its_launcher_says_so
+what Lutris imported is always whole: noticed by test_r3_a_game_that_lutris_imported_is_there_only_if_its_launcher_says_so
+Lutris's runners are not looked at: noticed by test_lutris_games_by_store_and_by_name[.local/share/lutris-.config/lutris]
+itch's own folders are not read: noticed by test_r18_heroics_itch_games_and_a_folder_of_ones_own
+a GOG add-on counts as the game: noticed by test_r18_small_things_in_a_prefix
+a program without tasks counts as a GOG game: noticed by test_r18_small_things_in_a_prefix
+GOG Galaxy's folder is not read: noticed by test_r18_small_things_in_a_prefix
+values that Windows expands are not read: noticed by test_r18_small_things_in_a_prefix
+a game whose folder is gone counts in Ubisoft's list: noticed by test_what_windows_launchers_installed_in_a_prefix
+a program whose folder is gone counts in Windows's list: noticed by test_what_windows_launchers_installed_in_a_prefix
+launchers count as games: noticed by test_heroics_stores_gog_amazon_and_games_added_by_hand[.config/heroic]
+a shortcut that streams counts: noticed by test_steam_shortcuts_count_only_when_the_list_knows_them
+prefixes of Steam's own games are read: noticed by test_prefixes_of_steams_shortcuts_are_read_and_those_of_steam_games_are_not
+the newer Epic list in a prefix is not read: noticed by test_r2_the_newer_epic_launcher_for_windows_in_a_prefix
+a removed Epic installation counts: noticed by test_epics_log_counts_the_last_state_of_each_installation
+an update in progress counts as not installed: noticed by test_epics_log_counts_the_last_state_of_each_installation
+Epic's own parts count as games: noticed by test_r2_the_newer_epic_launcher_for_windows_in_a_prefix
+Epic's titles are not read: noticed by test_r2_the_newer_epic_launcher_for_windows_in_a_prefix
+Epic's namespaces are not used: noticed by test_an_epic_product_is_known_by_its_namespace_when_its_app_name_is_not
+a one-word title counts everywhere: noticed by test_lutris_games_by_store_and_by_name[.local/share/lutris-.config/lutris]
+itch's titles count: noticed by test_itch_reads_what_butler_has_not_yet_moved_out_of_its_write_ahead_log
+a doubtful name is called unknown: noticed by test_lutris_games_by_store_and_by_name[.local/share/lutris-.config/lutris]
+a whole copy does not replace a broken one: noticed by test_epics_own_launcher_wins_over_another_one_unless_only_the_other_has_the_whole_game
+an unreadable list contradicts Lutris: noticed by test_s1_whatever_goes_wrong_in_one_launcher_the_others_are_read
+a list without titles contradicts Lutris: noticed by test_s1_whatever_goes_wrong_in_one_launcher_the_others_are_read
+any title in Epic's list makes it doubtful: noticed by test_s1_whatever_goes_wrong_in_one_launcher_the_others_are_read
+a name that no file can have ends a folder's list: noticed by test_s1_an_emoji_in_a_windows_path_and_a_half_one
+such a name ends the way to a Windows path: noticed by test_s1_whatever_goes_wrong_in_one_launcher_the_others_are_read
+a path that leads nowhere is followed to its end: noticed by test_s1_whatever_goes_wrong_in_one_launcher_the_others_are_read
+two halves of a character stay halves: noticed by test_s1_an_emoji_in_a_windows_path_and_a_half_one
+a view counts as a table: noticed by test_s1_whatever_goes_wrong_in_one_launcher_the_others_are_read
+no limit for the text of all rows: noticed by test_s1_whatever_goes_wrong_in_one_launcher_the_others_are_read
+one launcher's error ends all: noticed by test_s1_whatever_goes_wrong_in_one_launcher_the_others_are_read
+no look at the clock between a prefix's entries: noticed by test_s1_whatever_goes_wrong_in_one_launcher_the_others_are_read
+no look at the clock in Epic's titles: noticed by test_s1_whatever_goes_wrong_in_one_launcher_the_others_are_read
+no look at the clock between Epic's files: noticed by test_s1_whatever_goes_wrong_in_one_launcher_the_others_are_read
+Steam's empty list is shown when a launcher is slow: noticed by test_s1_whatever_goes_wrong_in_one_launcher_the_others_are_read
+Steam's games are lost when a launcher's list fails: noticed by test_s1_whatever_goes_wrong_in_one_launcher_the_others_are_read
+the other spelling of the home directory is shown: noticed by test_s1_whatever_goes_wrong_in_one_launcher_the_others_are_read
+an account's name is shown: noticed by test_s1_whatever_goes_wrong_in_one_launcher_the_others_are_read
+'Rust+' is Rust: noticed by test_s1_whatever_goes_wrong_in_one_launcher_the_others_are_read
+no game is on the list, although one may be: noticed by test_s1_whatever_goes_wrong_in_one_launcher_the_others_are_read
+a Steam game is listed twice: noticed by test_r18_each_of_heroics_stores[steam-steam_store/installed.json-steam]
+text that is not Unicode is not replaced: noticed by test_a_folder_name_that_is_no_unicode_is_shown_with_a_sign
+Epic's note is missing for another way: noticed by test_every_program_that_uses_legendary_is_named[.config/heroic/legendaryConfig/legendary/installed.json-heroic]
+61 of 61 changes were noticed.

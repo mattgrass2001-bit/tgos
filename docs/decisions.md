@@ -167,6 +167,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-163](#d-163) | A daily update that `uupd` refused to run is tried again an hour later by a timer of its own | accepted; UNIT | 2026-12-22 |
 | [D-164](#d-164) | When the installer left only the router as time server, Fedora's servers are asked too, without changing `/etc/chrony.conf` | accepted; UNIT | 2026-12-22 |
 | [D-165](#d-165) | Faults of other projects are fixed as patches for those projects; TGOS does not carry the patched packages | accepted | 2026-12-22 |
+| [D-200](#d-200) | Games of every launcher are recognised by the store's id, then by their whole name; a Wine prefix is read when a launcher names it | accepted; extends D-046 | 2026-12-22 |
+| [D-201](#d-201) | A launcher's database is read from a copy, all launchers together get a time limit, and Steam's games never wait for them | accepted | 2026-12-22 |
 
 ## Records
 
@@ -4878,3 +4880,56 @@ patched packages (2026-12-22).**
 - **Consequences:** the owner has to write the text for Mesa and KDE. The drafts from E-126 for Mesa become material, not
   text to paste. The patches age: test them again on the then current source before sending.
 - **Evidence:** E-330, E-331, E-332, E-333, [record](../evidence/upstream-bugs-2026-12-21/README.md).
+
+### D-200
+**Games of every launcher are recognised by the store's id, then by their whole name; a Wine prefix is read when a launcher
+names it (2026-12-22).**
+- **Status:** accepted; `dev` (0.1.9). It extends [D-046](#d-046), whose rules for Heroic, legendary and the Windows pre-check stay.
+- **Situation:** `tgos games` did not see Fortnite in the launcher that Epic names for Linux, nor any game from Lutris, GOG,
+  Battle.net, EA or Ubisoft (KI-70). D-046 had left Wine prefixes out, because they can be anywhere and guessing them reads
+  folders that the player did not point to. Many launchers know a game only by the name that the player or a script typed.
+- **Decision:**
+  1. Order of recognition: the store's id (`launcher_ids`: `epic`, `epic_namespace`, `gog`, `riot`, `ubisoft`; Steam's app id),
+     then the whole name. Case, accents, spaces, punctuation and ™ do not count; every other letter, digit and word does, so
+     "Rust Staging" and "skate 3" are not on the list. A game found by its name says "recognised by its name".
+  2. A listed title of one word (Rust, Squad, Marathon) counts only when a store gave the name. Otherwise the game is shown apart:
+     "A game on TGOS's list has this name, but so do other programs". itch games are never recognised by name.
+  3. A prefix is read when Lutris, Bottles, Faugus Launcher or Heroic names it, when Steam made it for a shortcut, or when it is
+     in the default place of wine, umu or Faugus. The disk is not searched, and the prefix of a Steam game is not read.
+  4. What Lutris or Heroic imported from a Windows launcher counts as gone when that launcher's own list, wholly read, does not
+     have it. When the list does not say enough, the importing program's word counts.
+  5. Programs that may be anything (added by hand in Bottles, as a Steam shortcut, or named only in Windows's list) are shown
+     only when their name is a listed game's.
+- **Why:** an id cannot be confused; a name can, and "Linux path open" under the wrong game would be a false statement.
+- **Rejected alternatives:**
+  1. Names that are only similar. They find more games, and wrong ones.
+  2. Searching all folders for `drive_c`. It is slow on a large disk and reads what no launcher named.
+  3. Asking the launchers (`legendary list-installed`, `lutris -l`, butler's service). That starts other programs, some of them
+     with network access.
+  4. Emulators. Their games have no anti-cheat.
+- **Consequences:** new ids belong into `data/games/games.yaml` with their source; `bench/gen_game_matrix.py --check` refuses an
+  id or a name that two titles have. The launchers' formats can change without notice; then a game is missing, or its file is
+  named under "Could not read".
+- **Evidence:** E-430, E-431, [record](../evidence/games/launchers-2026-12-22/README.md).
+
+### D-201
+**A launcher's database is read from a copy, all launchers together get a time limit, and Steam's games never wait for them
+(2026-12-22).**
+- **Status:** accepted; `dev` (0.1.9).
+- **Situation:** Lutris and itch keep their games in SQLite databases, and the launcher may be writing to them. SQLite creates files
+  beside a database in WAL mode even for reading, and can hold a lock that the launcher waits for. The files belong to the player,
+  and a game or a script can write anything into them. The dashboard's window waits for the reading, at most 3 s.
+- **Decision:** the database and its `-wal` or `-journal` are copied to a temporary folder, again when they changed meanwhile, and
+  only the copy is opened. Only real tables are read, not views, which can hold a query without an end. YAML is read as plain text
+  values. All launchers together get 1.5 s in the dashboard and 20 s in `tgos games`; what was not reached is named. The dashboard
+  shows Steam's games alone when the others are late or fail. `tgos games --find` reads the libraries too, to say whether a game is
+  installed. The output names no account: folders named after a person or an account are shown as `~` or `<name>`.
+- **Why:** reading must not disturb a launcher, and one broken file must not cost the player the whole list.
+- **Rejected alternatives:**
+  1. SQLite's `immutable=1` on the original. It ignores the `-wal` file, where itch's newest games are, and may read a half-written
+     page.
+  2. SQLite's `mode=ro`. It needs the `-shm` file, and creates it when it can.
+  3. No limit in the terminal. A disk that sleeps or a dead network share would look like a program that hangs.
+- **Consequences:** a database over 64 MB is not read. The limit is checked between files and entries, so one blocked read can still
+  hold the terminal command; the dashboard's thread then ends with its read.
+- **Evidence:** E-430, [record](../evidence/games/launchers-2026-12-22/README.md), `tests/test_launchers.py`.

@@ -873,7 +873,7 @@ def test_s2_a_long_path_that_leads_nowhere_costs_no_time(tmp_path):
 
 
 def test_s2_the_clock_is_looked_at_between_a_prefixs_entries(tmp_path, monkeypatch):
-    root = prefix(tmp_path / "p", *(reg_section(UNINSTALL + str(i), DisplayName=f"Game {i}", InstallLocation="C:\\g") for i in range(9)))
+    root = prefix(tmp_path / "p", *(reg_section(UNINSTALL + str(i), InstallLocation="C:\\g") for i in range(9)))
     clock = [0.0]
     monkeypatch.setattr(L.time, "monotonic", lambda: clock[0])
     r = L.Reader(tmp_path, G.Library(), [], 5)
