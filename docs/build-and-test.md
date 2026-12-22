@@ -379,6 +379,8 @@ published, and the workflow has no secrets and read access only. The PC in the V
 
 ### The release run on GitHub's machines
 
+**[UNTESTED]** as a whole; the first trials run since 2026-12-22.
+
 [.github/workflows/lab-release.yml](../.github/workflows/lab-release.yml) makes [the whole release run](#a-release) on one of these machines, in the
 same container that the lab has on a PC (`lab/host-container.sh`), so nobody's PC is needed for it. One line with the version before in
 [lab/github/release.txt](../lab/github/release.txt), pushed on a branch `release/...` or `wip/...`, starts it:
@@ -589,6 +591,7 @@ those digests. The images are at `ghcr.io/OWNER/tgos` and `ghcr.io/OWNER/tgos-nv
 | a pull request into `dev` or `main` from a branch of this repository that changes the image (`image/`, `src/`, `data/`, `packaging/`, the build scripts) | `.github/workflows/image-check.yml`: `build tgos`, `build tgos-nvidia` with every check of the image build (`rollback-check.py`, `udev-check.py`, ...), read access only, no secret, nothing uploaded (since 2026-12-15, E-133) | a pull request whose image does not build shows a failed check |
 | a push to a branch `release/...` (a candidate for a release, pinned at a commit of `dev` for the lab's release run) | `.github/workflows/image-check.yml`: the same two builds with every check, built as the tag will be (build id `release`, not `dev-g...`), read access only, no secret, nothing uploaded (since 2026-12-15) | the candidate's GitHub build; a later push to `dev` cannot cancel it, so `dev` need not be held still while it runs |
 | a push to a branch `claude/...` or `wip/...` that changes `lab/github/request.txt` | `.github/workflows/lab.yml`: one machine for each line, with a TGOS PC in a VM ([The lab on GitHub's machines](#the-lab-on-githubs-machines)); read access only, no secret, nothing uploaded | the cases' output in the log |
+| a push to a branch `release/...` or `wip/...` that changes `lab/github/release.txt` | `.github/workflows/lab-release.yml`: the whole release run and the tests after it, on two machines ([the release run](#the-release-run-on-githubs-machines)); read access only, no secret | the records and the installer, two weeks |
 | a push to any other branch, a pull request from a fork | nothing | |
 
 Runs for tags and runs by hand go one at a time. Pushes to `dev` have a group of their own, in which a newer push cancels

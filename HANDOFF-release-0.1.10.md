@@ -41,10 +41,12 @@ It should follow 0.1.9 soon, so nothing goes into it that does not need to be th
 5. **The TPM makers' revocation lists** again ([before the run](docs/build-and-test.md#before-the-run)).
 6. **The version's boot files and kernel modules** from a lab build of both images
    ([publishing a version](docs/build-and-test.md#publishing-a-version)). The base's kernels are listed for 0.1.10 already; TGOS's own initramfs is not.
-7. **The release run**, from the snapshot of 0.1.9: `bash lab/release-all.sh --from m6-protected-0.1.9`. Plan about four hours: 0.1.9's took 3 h 15 min of work. 0.1.9 goes through all its files
+7. **The release run**, from the snapshot of 0.1.9, on GitHub's machines: a line `0.1.9` in `lab/github/release.txt` on the candidate's branch
+   ([how](docs/build-and-test.md#the-release-run-on-githubs-machines)). It makes the run and, on a second machine, the three tests below, so it needs no hours on
+   the owner's PC. If that does not work, in the lab: `bash lab/release-all.sh --from m6-protected-0.1.9`. Plan about four hours: 0.1.9's took 3 h 15 min of work. 0.1.9 goes through all its files
    two minutes after each start until it is done (KI-270), so if a login or an attestation is slow in the update or the fallback stage, look first at `tgos-verity-migrate` in the VM's journal.
 
-   **After the whole run**, one after the other and never beside it, because they revert `tgos-dev` too: greenboot is a new version (0.16.7), and the way back was seen only with builds of the
+   In the lab, **after the whole run**, one after the other and never beside it, because they revert `tgos-dev` too: greenboot is a new version (0.16.7), and the way back was seen only with builds of the
    branch ([list](evidence/M4/0.1.10/base/reviews.md#what-the-vms-showed)). Name the image, since without a name they take another one. Each output must name `greenboot-0.16.7`.
 
    ```
