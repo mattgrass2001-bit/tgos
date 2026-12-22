@@ -32,6 +32,7 @@ EAC_V2 = ("TPM-1", "MB-1", "MB-2", "SB-1", "SB-2", "SB-3", "K-1", "K-2", "K-3", 
 # enforcement). PM-2 needs the units of the TGOS image; the classic Fedora prototype carries only the parameters, so there
 # PM-2 fails by design and P-01/P-02 cannot pass with tgos 0.1.2 or later.
 COUNTED_BY_TGOS = ("K-6", "PM-2")
+VERIFIER_AUDIT = Path(os.environ.get("VERIFIER_STATE", LAB_ROOT / "verifier")) / "audit.jsonl"      # as lab/verifier-start.sh starts it
 GUEST_DIR = "/var/tmp/tgos-suite"
 GUEST_OUT = f"{GUEST_DIR}/out"
 ROGUE_GUID = "4d4f4b5f-5447-4f53-8000-524f47554521"
@@ -359,6 +360,42 @@ def p03(ctx: Ctx) -> Result:
     return r
 
 
+def quote_clock(doc: dict, audit: Path) -> dict:
+    """The TPM's clock and counters in the quote of one `tgos attest --json` answer; {} when they cannot be read. Since E-382 (D-184) a signed result
+    carries none of them (a tag stands for the counters): the lab verifier's audit log keeps them for its operator, read from a quote whose signature it
+    checked. A verifier before E-382 has them in the signed result's quote.clock."""
+    result = doc.get("result") or {}
+    for f in (audit, audit.with_name(audit.name + ".1")):              # .1: the log may have been rotated in between
+        try:
+            lines = f.read_text(encoding="utf-8").splitlines()
+        except OSError:
+            continue
+        for line in reversed(lines):
+            try:
+                rec = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(rec, dict) and rec.get("event") == "appraised" and rec.get("session") == result.get("session_id"):
+                return rec.get("quote_clock") or {}
+    return (result.get("quote") or {}).get("clock") or {}
+
+
+def fresh_run_problems(runs: list[dict]) -> list[str]:
+    """P-04's two attestations in time: each met on this virtual TPM, each with a session of its own, the TPM's clock going on, and no TPM reset between."""
+    if any(x.get("verdict") != "met_on_virtual_tpm" for x in runs):
+        return ["a fresh attestation was not met_on_virtual_tpm"]
+    a, b = runs
+    if a["session_id"] == b["session_id"]:
+        return ["session reused"]
+    if not all(isinstance(x[k], int) for x in runs for k in ("tpm_clock_ms", "reset_count")):
+        return [f"the quotes' clock is neither in the verifier's audit log nor in the result ({a['tpm_clock_ms']}, {b['tpm_clock_ms']})"]
+    if not (b["tpm_clock_ms"] > a["tpm_clock_ms"] and b["reset_count"] == a["reset_count"]):
+        return ["TPM clock not monotonic within one reset"]
+    if a["restart_count"] == b["restart_count"] and a.get("counters_tag") != b.get("counters_tag"):
+        return ["the results' counters_tag differs although the TPM's counters did not change"]
+    return []
+
+
 @test("P-04", "Quote freshness: every attestation uses a new session nonce; stale sessions are refused", "positive",
       "D-004 (nonce = SHA-256('tgos-attest-v1'||session||activated secret)); replay resistance",
       "Two consecutive honest attestations; then correct evidence for a new session is built at once but submitted 125 s later (measured on the verifier's clock), i.e. after the 120 s session lifetime",
@@ -371,18 +408,14 @@ def p04(ctx: Ctx) -> Result:
         r.evidence.append(ctx.write(r.id, f"attestation-{i}.json", doc if doc else raw))
         s = summarize(doc)
         if doc and "result" in doc:
-            q = doc["result"]["quote"]["clock"] or {}
+            q = quote_clock(doc, VERIFIER_AUDIT)
             runs.append({"session_id": s["session_id"], "verdict": s["verdict"], "quote_ok": s["quote_ok"],
-                         "tpm_clock_ms": q.get("clock"), "reset_count": q.get("reset_count"), "restart_count": q.get("restart_count")})
+                         "tpm_clock_ms": q.get("clock"), "reset_count": q.get("reset_count"), "restart_count": q.get("restart_count"),
+                         "counters_tag": (doc["result"].get("quote") or {}).get("counters_tag")})
         else:
             runs.append({"verdict": None, "raw": raw[-400:]})
         time.sleep(2)
-    if any(x.get("verdict") != "met_on_virtual_tpm" for x in runs):
-        probs.append("a fresh attestation was not met_on_virtual_tpm")
-    elif runs[0]["session_id"] == runs[1]["session_id"]:
-        probs.append("session reused")
-    elif not (runs[1]["tpm_clock_ms"] > runs[0]["tpm_clock_ms"] and runs[1]["reset_count"] == runs[0]["reset_count"]):
-        probs.append("TPM clock not monotonic within one reset")
+    probs += fresh_run_problems(runs)
     # Stale session: correct evidence is built at once but submitted only after the 120 s session lifetime. The wait is
     # measured on the lab clock (= the verifier's clock): the nested guest's monotonic clock does not run at the same
     # rate (measured below), so a guest-side sleep would not be a reliable 125 s for the verifier.
