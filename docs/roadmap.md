@@ -15,8 +15,9 @@ a game account, a signing key, or a decision that is theirs.
 
 The tests of [physical-validation.md](physical-validation.md) that need a restart have not been run on any real PC.
 A tool that runs them all as one command is written but unfinished, on `dev` since 2026-12-15 (`lab/suite/physical_restarts.py`;
-the safety review's findings are changed in code, UNIT, E-175). [HANDOFF-restart-tests.md](../HANDOFF-restart-tests.md) says
-what is left and how to rehearse it in the lab.
+the safety review's findings are changed in code, UNIT, E-175). It was rehearsed once in a lab VM on 0.1.7 and 0.1.8
+(VIRTUAL, E-175, [record](../evidence/fixes/restart-tests/rehearsal-2026-12-15/README.md)), before one later change (E-179,
+UNIT). [HANDOFF-restart-tests.md](../HANDOFF-restart-tests.md) says what is left and how to rehearse it in the lab.
 
 Done when:
 - every finding of the three reviews is applied or answered in the hand-off file, and an independent reviewer who did not
@@ -171,7 +172,7 @@ Decisions and actions only the owner can take. None of them blocks task 1, excep
 | Confirm that K-6 counts `virtio_mmio.device` | The kernel part of 0.1.8 chose it; the owner has not confirmed | [E-071](../DEVELOPMENT.md), [kernel record](../evidence/fixes/real-pc/kernel/README.md) |
 | Confirm that `/dev/uhid` belongs to root only and that `quiet rhgb` stays; confirm that Universal Blue's backup key is not accepted, so that a change of their key stops the build until a person changes `lab/ublue-os.pub` and its hash | Done in 0.1.8; `logi-ffb` then works only as root | [known-issues.md](known-issues.md), KI-25, KI-26 |
 | Keep the status helper's wait while systemd still starts the system (after 180 s of uptime) and PM-2's count of zombies? | The brief did not ask for either | [known-issues.md](known-issues.md), KI-01 |
-| The installer's page: ask for the key check ("View key 0"), and say the page in more than English? Now or after 0.1.8 for KI-50 (write nothing into the chip when its time is within 60 s of the network time)? KI-52 and KI-51 are fixed on `dev`, after 0.1.8 (E-174, E-226) | All are code under `image/installer/` that only an Anaconda VM can test | [known-issues.md](known-issues.md), KI-04, KI-50 to KI-52 |
+| The installer's page: ask for the key check ("View key 0"), and say the page in more than English? For the next release, change KI-50 too (write nothing into the chip when its time is within 60 s of the network time)? KI-52 and KI-51 are fixed on `dev`, after 0.1.8 (E-174, E-226) | All are code under `image/installer/` that only an Anaconda VM can test | [known-issues.md](known-issues.md), KI-04, KI-50 to KI-52 |
 | Keep the words of the key check until a VM has shown MokManager's screen; keep the exit code 1 of `tgos bootentries status` for a missing or different key file | Chosen by the menu part | [known-issues.md](known-issues.md), KI-04, KI-46 |
 | Search every text file in `rollback-check.py` (KI-48), and accept a likely false stop of the stricter udev check at a new base | False stops on a whole image are unknown | [known-issues.md](known-issues.md), KI-48, KI-49 |
 | `docker.io/library/registry:2` from Docker Hub in two lab scripts: acceptable or another source? | A supply-chain question for the lab | [known-issues.md](known-issues.md), KI-27 |
