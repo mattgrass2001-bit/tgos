@@ -1,0 +1,47 @@
+what-a-program-can-make-the-kernel-load: cases KI-261. VIRTUAL. 2026-12-22 15:36:02Z, seed 1797953723, e33b27e47b1259d9c605be8fd6f455793414729d
++++ ok: the start itself loads none of these modules
+--- an image with the two files:
+user 1000 loaded before:
+network bond: Error: Unknown device type.; came:
+kernel TLS: No such file or directory; came:
+SCTP: Protocol not supported; came:
+SCTP list: answers; came:
+RDS: Address family not supported by protocol; came:
+RxRPC: Address family not supported by protocol; came:
+AFS:        dmesg(1) may have more information after failed mount system call.; came:
+PF_KEY: Address family not supported by protocol; came:
+WireGuard: answers; came: ip6_udp_tunnel libcurve25519 udp_tunnel wireguard
++++ ok: an image with the two files: a user without root asked nine times, and WireGuard, which is not closed, comes
++++ ok: none of the closed modules comes
++++ ok: tgos status: exit 3
++++ ok: the cost: NetworkManager makes no bond (exit 4: Error: Connection activation failed: lab-bond failed to create resources: Failed to create bond interface 'lab-bond' for 'lab-bond': Operation not supported)
++++ ok: the way back: with an empty file of the same name in /etc/modprobe.d NetworkManager makes the bond
+--- the same image with that empty file:
+user 1000 loaded before: bonding tls
+network bond: answers; came:
+kernel TLS: answers; came:
+SCTP: Protocol not supported; came:
+SCTP list: answers; came:
+RDS: Address family not supported by protocol; came:
+RxRPC: Address family not supported by protocol; came:
+AFS:        dmesg(1) may have more information after failed mount system call.; came:
+PF_KEY: Address family not supported by protocol; came:
+WireGuard: answers; came:
++++ ok: the same image with that empty file: a user without root asked nine times, and WireGuard, which is not closed, comes
++++ ok: that file opens nothing else (nothing more comes)
++++ ok: root still loads a closed protocol by its name
+--- after a restart without it:
+user 1000 loaded before:
+network bond: Error: Unknown device type.; came:
+kernel TLS: No such file or directory; came:
+SCTP: Protocol not supported; came:
+SCTP list: answers; came:
+RDS: Address family not supported by protocol; came:
+RxRPC: Address family not supported by protocol; came:
+AFS:        dmesg(1) may have more information after failed mount system call.; came:
+PF_KEY: Address family not supported by protocol; came:
+WireGuard: answers; came: ip6_udp_tunnel libcurve25519 udp_tunnel wireguard
++++ ok: after a restart without it: a user without root asked nine times, and WireGuard, which is not closed, comes
++++ ok: closed again
++++ ok: tgos status: exit 3
+RESULT: PASS (12 checks passed, 0 failed)

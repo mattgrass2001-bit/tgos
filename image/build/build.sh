@@ -152,6 +152,9 @@ python3 "$CTX/image/build/dbus-check.py"
 # No polkit rule may decide on rpm-ostree's actions before TGOS's, which asks for an administrator's password before rpm-ostree changes what the next
 # start runs (KI-96, D-071: the base's own rule answers yes for rollback, cleanup, cancel and install without one).
 python3 "$CTX/image/build/polkit-check.py"
+# No program may make the kernel load the modules that TGOS closes: `tls`, whose flaw in kernel 7.3.6 makes any program root (CVE-2026-145930), and four protocols that no game
+# uses (KI-261, D-220).
+python3 "$CTX/image/build/modules-check.py"
 
 # No start may hold an ordering cycle. systemd breaks one by leaving jobs out of the start, says so only in the journal, and chooses the jobs itself: with one wrong
 # After= planted in a TGOS unit it left out NetworkManager, tuned and greenboot's check (E-321). `systemd-analyze verify` names a cycle and still exits with 0. The

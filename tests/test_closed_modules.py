@@ -1,0 +1,155 @@
+"""image/build/modules-check.py and the two modprobe.d files (KI-261, D-220): no program makes the kernel load a module that TGOS closes.
+
+The kernel here is a small one with the lines that matter, as they stand in the module indexes of 7.3.6-ogc4.1.fc45.x86_64 (evidence/fixes/closed-modules/ has the runs on the
+whole base). `modprobe` is a stand-in, a program that answers as kmod does for these lines."""
+import importlib.util
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+REPO = Path(__file__).resolve().parents[1]
+FILES = REPO / "image/files/usr/lib/modprobe.d"
+CHECK = REPO / "image/build/modules-check.py"
+KVER = "7.3.6-ogc4.1.fc45.x86_64"
+spec = importlib.util.spec_from_file_location("modules_check", CHECK)
+mc = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mc)
+
+DEP = {
+    "kernel/net/tls/tls.ko": "", "kernel/drivers/net/bonding/bonding.ko": "kernel/net/tls/tls.ko", "kernel/net/sctp/sctp.ko": "kernel/net/ipv4/udp_tunnel.ko",
+    "kernel/net/ipv4/udp_tunnel.ko": "", "kernel/net/sctp/sctp_diag.ko": "kernel/net/sctp/sctp.ko kernel/net/ipv4/udp_tunnel.ko", "kernel/net/rds/rds.ko": "",
+    "kernel/net/rxrpc/rxrpc.ko": "kernel/net/ipv4/udp_tunnel.ko", "kernel/fs/afs/kafs.ko": "kernel/net/rxrpc/rxrpc.ko kernel/net/ipv4/udp_tunnel.ko", "kernel/net/key/af_key.ko": "",
+    "kernel/drivers/net/wireguard/wireguard.ko": "kernel/net/ipv4/udp_tunnel.ko", "kernel/drivers/net/ethernet/mellanox/mlx5/core/mlx5_core.ko": "kernel/net/tls/tls.ko",
+    "extra/xone/xone-dongle.ko.xz": "",
+}
+ALIAS = """# Aliases extracted from modules themselves.
+alias rtnl-link-bond bonding
+alias tcp-ulp-tls tls
+alias tls tls
+alias net-pf-2-proto-132 sctp
+alias net-pf-10-proto-132 sctp
+alias net-pf-16-proto-4-type-2-132 sctp_diag
+alias net-pf-21 rds
+alias net-pf-33 rxrpc
+alias fs-afs kafs
+alias net-pf-15 af_key
+alias rtnl-link-wireguard wireguard
+alias pci:v000015B3d00001013sv*sd*bc*sc*i* mlx5_core
+alias usb:v045Ep02E6d*dc*dsc*dp*ic*isc*ip*in* xone_dongle
+"""
+HARDWARE = ["mlx5_core (tls)"]
+MODPROBE = '''#!{python}
+# As kmod: an alias of a module that a blacklist line names is not followed, a module's own name is, and what a module needs comes with it.
+import re, sys
+sys.path.insert(0, {folder!r})
+from pathlib import Path
+import importlib.util
+spec = importlib.util.spec_from_file_location("mc", {check!r}); mc = importlib.util.module_from_spec(spec); spec.loader.exec_module(mc)
+root = Path({root!r}); lines = mc.config(root); k = mc.kernels(root, lines)[0]
+paths = {{mc.module_name(l.split(":")[0]): l.split(":")[0] for l in (root / "usr/lib/modules/{kver}/modules.dep").read_text().splitlines()}}
+closed = {{mc.norm(w[1]) for w in lines if w[0] == "blacklist"}}
+assert sys.argv[1:6] == ["-S", "{kver}", "-a", "-D", "--"], sys.argv
+for a in sys.argv[6:]:
+    for m in [a] if a in paths else [m for x, m in k.aliases if x == a and m not in closed]:
+        for n in k.loads(m):
+            print("insmod /lib/modules/{kver}/" + paths[n])
+'''
+
+
+@pytest.fixture
+def image(tmp_path):
+    root = tmp_path / "image"
+    folder = root / "usr/lib/modules" / KVER
+    folder.mkdir(parents=True)
+    (folder / "modules.dep").write_text("".join(f"{m}: {n}".rstrip() + "\n" for m, n in DEP.items()))
+    (folder / "modules.alias").write_text(ALIAS)
+    (folder / "modules.softdep").write_text("# Soft dependencies extracted from modules themselves.\nsoftdep csiostor pre: cxgb4\n")
+    (folder / "modules.builtin").write_text("kernel/fs/ext4/ext4.ko\nkernel/net/ipv6/ipv6.ko\n")
+    (root / "etc/modprobe.d").mkdir(parents=True)
+    shutil.copytree(FILES, root / "usr/lib/modprobe.d")
+    return root
+
+
+def edit(path: Path, old: str, new: str) -> None:
+    text = path.read_text() if path.exists() else ""
+    assert old in text and (old or not text)
+    path.write_text(text.replace(old, new, 1) if old else new)
+
+
+def test_the_files_close_every_module_of_the_check_and_nothing_else(image):
+    lines = [w for f in sorted(FILES.glob("*")) for w in map(str.split, f.read_text().splitlines()) if w and not w[0].startswith("#")]
+    assert {w[0] for w in lines} == {"blacklist"} and sorted(w[1] for w in lines) == sorted(mc.CLOSED)
+    assert mc.judge(image) == ([], HARDWARE)
+
+
+def test_without_the_files_each_request_of_a_program_is_named(image):
+    shutil.rmtree(image / "usr/lib/modprobe.d")
+    bad, _ = mc.judge(image)
+    assert {re.search(r"asks for (\S+)", b)[1] for b in bad} == {a.split()[1] for a in ALIAS.splitlines()[1:]} - {"tls", "rtnl-link-wireguard"} - {
+        a.split()[1] for a in ALIAS.splitlines() if ":" in a}
+    assert f"{KVER}: a program that asks for rtnl-link-bond makes the kernel load bonding, and with it bonding, tls" in bad
+
+
+TLS, PROTOCOLS, INDEX = "usr/lib/modprobe.d/tgos-closed-tls.conf", "usr/lib/modprobe.d/tgos-closed-protocols.conf", f"usr/lib/modules/{KVER}/modules."
+FAULTS = {
+    "bonding is left open": (TLS, "blacklist bonding\n", "", "rtnl-link-bond makes the kernel load bonding, and with it bonding, tls"),
+    "tls is left open": (TLS, "blacklist tls\n", "", "tcp-ulp-tls makes the kernel load tls"),
+    "sctp_diag brings sctp": (PROTOCOLS, "blacklist sctp_diag\n", "", "net-pf-16-proto-4-type-2-132 makes the kernel load sctp_diag, and with it sctp, sctp_diag"),
+    "kafs brings rxrpc": (PROTOCOLS, "blacklist kafs\n", "", "fs-afs makes the kernel load kafs, and with it kafs, rxrpc"),
+    "an empty file in /etc hides TGOS's": ("etc/modprobe.d/tgos-closed-tls.conf", "", "# empty\n", "rtnl-link-bond makes"),
+    "the lines stand in a hidden file": ("usr/lib/modprobe.d/.x.conf", "", "blacklist wireguard\nsoftdep wireguard pre: tls\n", None),
+    "a new alias of a driver": (INDEX + "alias", "alias net-pf-21 rds\n", "alias net-pf-21 rds\nalias net-pf-99 mlx5_core\n", "net-pf-99 makes the kernel load mlx5_core, and with it tls"),
+    "an alias in modprobe.d": ("etc/modprobe.d/a.conf", "", "alias net-pf-98 mlx5_core\n", "net-pf-98 makes the kernel load mlx5_core, and with it tls"),
+    "a softdep in modprobe.d": ("etc/modprobe.d/a.conf", "", "softdep wireguard pre: \\\n  tls post: nothing\n", "rtnl-link-wireguard makes the kernel load wireguard, and with it tls"),
+    "a softdep of the kernel": (INDEX + "softdep", "softdep csiostor pre: cxgb4\n", "softdep wireguard pre: tls\n", "rtnl-link-wireguard makes the kernel load wireguard, and with it tls"),
+    "an install line": ("etc/modprobe.d/a.conf", "", "install wireguard /sbin/modprobe -q tls; /sbin/modprobe --ignore-install wireguard\n", "cannot follow"),
+    "an install line with -": ("etc/modprobe.d/a.conf", "", "install wireguard /sbin/modprobe af-key\n", "cannot follow"),
+    "an install line of another module": ("etc/modprobe.d/a.conf", "", "install wireguard /sbin/modprobe fuse\n", None),
+    "tls is built in": (INDEX + "builtin", "kernel/fs/ext4/ext4.ko\n", "kernel/fs/ext4/ext4.ko\nkernel/net/tls/tls.ko\n", "tls is built into the kernel"),
+    "rds is gone": (INDEX + "dep", "kernel/net/rds/rds.ko:\n", "", "there is no module rds"),
+    "loaded at the start": ("usr/lib/modules-load.d/x.conf", "", "# a comment\nbonding\n", "/usr/lib/modules-load.d/x.conf loads bonding at the start"),
+    "brought at the start": ("etc/modules-load.d/x.conf", "", "mlx5-core\n", "/etc/modules-load.d/x.conf loads mlx5-core at the start"),
+    "something else at the start": ("etc/modules-load.d/x.conf", "", "; bonding\nwireguard\n", None),
+}
+
+
+@pytest.mark.parametrize("path, old, new, says", FAULTS.values(), ids=FAULTS)
+def test_the_check_names_each_fault_and_nothing_harmless(path, old, new, says, image):
+    (image / path).parent.mkdir(parents=True, exist_ok=True)
+    edit(image / path, old, new)
+    bad, _ = mc.judge(image)
+    assert bad == [] if says is None else any(says in b for b in bad), bad
+    r = subprocess.run([sys.executable, "-I", str(CHECK), "--root", str(image)], capture_output=True, text=True)
+    assert r.returncode == (1 if says else 0) and (says or "no program can make the kernel load bonding, tls") in r.stderr + r.stdout
+
+
+def test_no_kernel_is_no_pass(image):
+    shutil.rmtree(image / "usr/lib/modules")
+    assert mc.judge(image)[0] == ["no kernel with a modules.dep in /usr/lib/modules"]
+
+
+def test_the_real_modprobe_is_asked_too(image, tmp_path, monkeypatch):
+    (tmp_path / "bin").mkdir()
+    tool = tmp_path / "bin/modprobe"
+    tool.write_text(MODPROBE.format(python=sys.executable, folder=str(CHECK.parent), check=str(CHECK), root=str(image), kver=KVER))
+    tool.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tool.parent}:{os.environ['PATH']}")
+    assert mc.ask_modprobe(image) == []                                             # `alias tls tls` is no request of a program: root's `modprobe tls` works
+    edit(image / TLS, "blacklist bonding\n", "")
+    assert [b.rpartition("/")[2] for b in mc.ask_modprobe(image)] == ["bonding.ko` for a program", "tls.ko` for a program"]
+    edit(image / PROTOCOLS, "blacklist kafs\n", "blacklist kafs\nblacklist wireguard\n")
+    assert any("prove nothing" in b for b in mc.ask_modprobe(image))
+    tool.write_text("#!/bin/sh\nexit 1\n")
+    assert any("prove nothing" in b for b in mc.ask_modprobe(image))
+
+
+def test_the_build_runs_the_check_on_the_whole_image():
+    build = (REPO / "image/build/build.sh").read_text()
+    assert build.index("# --- 2. ") < build.index('bash "$inst" /') < build.index('\npython3 "$CTX/image/build/modules-check.py"\n') < build.index("# --- 7c. ")
+    main = CHECK.read_text().split("def main()")[1]
+    assert 'default=Path("/")' in main and "bad += ask_modprobe(a.root)" in main
