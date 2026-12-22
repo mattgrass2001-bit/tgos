@@ -188,6 +188,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-206](#d-206) | The desktop gets the same right to the graphics card's memory as the games: a user service writes the whole card into `session.slice/dmem.low` at each login | accepted | 2026-12-22 |
 | [D-210](#d-210) | An update that did not get into the boot menu is told at the login, on the Updates page and in `status`, with the reason | accepted | 2026-12-22 |
 | [D-211](#d-211) | The help screen for the kernel's key opens by itself also while an update is pending: it is GRUB's second fallback, after the other version | accepted | 2026-12-22 |
+| [D-212](#d-212) | greenboot's line for the login is kept in memory, so that a full disk does not end the start-up check before it began | accepted | 2026-12-22 |
 | [D-215](#d-215) | TGOS baseline 1: 19 checks passed on a basis the TPM binds, and no failure the attester reports; every signed result judges it, and `tgos verify-result --require-baseline 1` asks for it; a released version never changes | accepted; `dev` (0.1.9) | 2026-12-22 |
 
 ## Records
@@ -5843,6 +5844,27 @@ names it (2026-12-22).**
   skip the new version, "did not finish starting here", until a newer one comes or `sudo bootc upgrade` loads it. The count cannot tell why a kernel did not start,
   because no program of TGOS ran.
 - **Evidence:** E-451, [record](../evidence/update-recovery-edges/README.md): the real GRUB before and after (VIRTUAL).
+
+### D-212
+**greenboot's line for the login is kept in memory, so that a full disk does not end the start-up check before it began (2026-12-22).**
+- **Status:** accepted; `dev` (0.1.9).
+- **Situation:** the first thing that greenboot's health check does is to write "Greenboot healthcheck is in progress" into
+  `/etc/motd.d/boot-status`, which a login on a terminal shows. When that fails, greenboot ends with the error and runs no check
+  ([source](../evidence/fixes/boot-counting/sources/v0.16.6-main.rs)). On a disk without a free block it always fails, although the PC works. Such a start never passes, so GRUB's
+  count of starts (D-176) goes on. After four of them the PC runs the version before, and updates skip the good one that ran (KI-252).
+- **Decision:** a rule for systemd-tmpfiles makes `/etc/motd.d/boot-status` a link to `/run/motd.d/boot-status`. greenboot writes through the
+  link into memory. `pam_motd` follows links and shows a name that is in both folders once, so the login looks as before.
+- **Why:** a full disk is the PC's state and not the version's fault, and the version before would have the same full disk. The line is about this start
+  only, so memory is the right place for it.
+- **Rejected alternatives:**
+  1. `BindPaths=/run/motd.d:/etc/motd.d` for greenboot's unit. It needs no free block even the first time, but when systemd cannot make the
+     mount, the check does not start at all.
+  2. A file that keeps some room free and is removed when the disk is full. btrfs may need room to remove a file, and the room is gone after the first time.
+  3. A changed greenboot. The change is two lines ([draft](upstream/greenboot-full-disk.md)), but TGOS would have to build a part of the base itself. When greenboot has it,
+     the rule can go; `tests/test_greenboot_motd.py` names the lines.
+- **Consequences:** the link is made at a start with room. A PC whose disk is already full at its first start of 0.1.9 gets it at the first start after room was made. The build stops
+  when greenboot's program no longer has that path or nothing makes `/run/motd.d`.
+- **Evidence:** E-454, [record](../evidence/update-recovery-edges/README.md), `tests/test_greenboot_motd.py`.
 
 ### D-215
 

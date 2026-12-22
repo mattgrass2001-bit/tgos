@@ -435,20 +435,38 @@ def power_button_in_the_first_start_of_an_update(v: SoftEdge):
 
 @case("2.2 5.8 1.7")
 def no_room_for_greenboots_line(v: SoftEdge):
-    """A disk without a free block, as in the VM of E-453: greenboot cannot write its line for the login, so its check ends before it began, without a restart. The
-    count of starts goes on. Here the file refuses every change, because this PC's btrfs still finds room for one line."""
-    line = "/etc/motd.d/boot-status"
-    v.out(f"test -e {line} || echo x >{line}; chattr +i {line}")
-    for n in range(3):
-        v.restart()
-        v.r.say(f"--- start {n + 1}: {v.names()}; check: {v.out('systemctl show -P ActiveState greenboot-healthcheck.service')}; {v.out('grub2-editenv - list | xargs')}")
-        v.r.say(v.out("journalctl -b -o cat --no-pager -u greenboot-healthcheck.service | tail -5"))
-    v.out(f"chattr -i {line}")
+    """On a disk without a free block greenboot cannot write its line for the login, and its check ends before it began (KI-252). This PC's btrfs still
+    finds room for one line, so here the file refuses every change; then with TGOS's link, where the folder takes no new file."""
+    name, line = "tgos-greenboot-motd.conf", "/etc/motd.d/boot-status"
+    v.out(f"ln -sf /dev/null /etc/tmpfiles.d/{name}")
     v.update("good")
     v.restart()
-    v.runs("good", "with room again the update arrives")
+    v.runs("good", "an update that works")
+    v.out(f"[ ! -L {line} ] || rm {line}; echo x >{line}; chattr +i {line}")
+    for n in range(6):
+        v.restart()
+        v.r.say(f"--- without the link, start {n + 1}: {v.names()}; greenboot's check: {v.out('systemctl show -P ActiveState greenboot-healthcheck.service')}; "
+                + v.out("grub2-editenv - list | grep boot_counter"))
+        if not v.names().startswith("*good"):
+            break
+    v.r.check(v.names().startswith("*older"), "without the link the PC goes back to the version before, although the update works")
+    v.revert("base")
+    v.start()
+    v.out(f"rm -f /etc/tmpfiles.d/{name}; cat >/etc/tmpfiles.d/{name} <<'EOF'\n{(ec.REPO / 'image/files/usr/lib/tmpfiles.d' / name).read_text()}EOF")
     v.restart()
-    v.runs("good", "and stays")
+    v.runs("older", "with the link, and with room")
+    v.out("chattr +i /etc/motd.d; echo x >/etc/motd.d/another")
+    for _ in range(5):
+        v.restart()
+        v.runs("older", "with the link, and without room for a file")
+    v.r.say("--- " + v.out("ls -l /etc/motd.d; cat /run/motd.d/boot-status"))
+    # What a person sees who logs in: pam_motd, asked by sshd.
+    said = v.out("mkdir -p -m 700 /root/.ssh /run/lab; ssh-keygen -q -t ed25519 -N '' -f /run/lab/key <<<y >/dev/null; cat /run/lab/key.pub >>/root/.ssh/authorized_keys; "
+                 "systemctl start sshd; ssh -tt -i /run/lab/key -o StrictHostKeyChecking=no root@localhost </dev/null 2>&1 | grep -a -i greenboot")
+    v.r.check(said.count("status is GREEN") == 1, f"the login shows the line once: {said}")
+    v.update("good")
+    v.restart()
+    v.runs("good", "an update arrives")
 
 
 @case("2.2 1.7")
