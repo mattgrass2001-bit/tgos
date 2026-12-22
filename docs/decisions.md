@@ -152,12 +152,19 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-131](#d-131) | `tgos verify-result --require-min-release VERSION` lets a relying party refuse a PC whose kernel and initrd (K-10's match) only releases older than VERSION shipped, a rollback to a known kernel, without waiting for every verifier's list to withdraw them | accepted; UNIT | 2026-12-16 |
 | [D-132](#d-132) | The image build and `tools/bootfiles.py` take a kernel's config file only when it is byte for byte the config the kernel carries inside (`CONFIG_IKCONFIG=y`), so the options D-125 and D-126 judge are that kernel's | accepted; UNIT, and both published 0.1.8 images read (their kernel passes) | 2026-12-22 |
 | [D-135](#d-135) | TGOS counts the next starts of the running version at every shutdown with nothing loaded, so that GRUB starts the previous version after four starts that stop before greenboot's check (a Protected Gaming Mode start that cannot check its files) | accepted; UNIT; a VM run pending | 2026-12-16 |
+| [D-145](#d-145) | On mains power TGOS keeps the PC's analog sound chip awake with a script that Bazzite's TuneD profiles include; no profile name of TGOS's own is saved in `/etc`, and HDMI chips are left out | accepted; UNIT, and the base's own TuneD on made-up chips | 2026-12-22 |
+| [D-146](#d-146) | A PlayStation controller's sound devices get a lower priority than every other one; they are not hidden or switched off | accepted; UNIT, and the base's own WirePlumber with made-up devices | 2026-12-22 |
+| [D-147](#d-147) | Mouse acceleration and push-to-talk outside the window stay as KDE sets them; the page says where the switches are, and there is no `ujust` tweak | accepted; the files read in the base | 2026-12-22 |
 | [D-150](#d-150) | A title that an anti-cheat opens only for Valve's SteamOS stays pending, is named as such, and TGOS never says it is SteamOS to get in | accepted; UNIT | 2026-12-22 |
 | [D-151](#d-151) | An open Linux path needs Valve's newest saved report on SteamOS and a second sign beyond SteamOS; "kernel-level" on a Steam page does not decide; the validator checks what a machine can check | accepted; UNIT | 2026-12-22 |
 | [D-155](#d-155) | The dashboard's page Updates shows what updates do on this PC and goes back to the version before with a button, through the same program and plan as `ujust tgos-updates back` | accepted; UNIT | 2026-12-22 |
 | [D-156](#d-156) | The first healthy start of a newer TGOS version is told in a login notice, and every update notice opens the page Updates | accepted; UNIT | 2026-12-22 |
 | [D-160](#d-160) | A disk or partition gets 90 s to appear at the start, systemd's own default, instead of Fedora's 45 s | accepted; UNIT | 2026-12-22 |
 | [D-161](#d-161) | TGOS ships `/etc/default/grub` with one line, so that a boot menu written by Bazzite's own commands does not name `gfxterm` and keeps the verdict | accepted; UNIT | 2026-12-22 |
+| [D-162](#d-162) | When greenboot names no update at a shutdown although one is loaded, TGOS sets greenboot's trigger with the name that bootc gives | accepted; UNIT | 2026-12-22 |
+| [D-163](#d-163) | A daily update that `uupd` refused to run is tried again an hour later by a timer of its own | accepted; UNIT | 2026-12-22 |
+| [D-164](#d-164) | When the installer left only the router as time server, Fedora's servers are asked too, without changing `/etc/chrony.conf` | accepted; UNIT | 2026-12-22 |
+| [D-165](#d-165) | Faults of other projects are fixed as patches for those projects; TGOS does not carry the patched packages | accepted | 2026-12-22 |
 
 ## Records
 
@@ -1783,7 +1790,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Rejected alternatives and why:** (1) Defaults in the image, with a note on how to turn them off: the headset's microphone is what many people buy a headset for, and the cursor file helps only a few cards. (2) A `ujust` recipe that writes below
   `/etc` with `pkexec`: it would change the system for a trade-off of one person, and it would be a file that an image update has to carry. (3) Only a paragraph of instructions: the files are short, and people copy them wrongly
   (WirePlumber changed its file format between 0.4 and 0.5).
-- **Consequences:** The files live in the person's home, so a new image changes nothing there (KI-75). Whether WirePlumber and KWin read them is [UNTESTED].
+- **Consequences:** The files live in the person's home, so a new image changes nothing there (KI-75). Whether they help on a PC is [UNTESTED]. (Since E-291: the base's WirePlumber reads its two files; KWin has not been tried.)
 - **Evidence:** [docs/linux-annoyances.md](linux-annoyances.md), `tests/test_everyday_tweaks.py`, [record](../evidence/fixes/everyday-tweaks/README.md).
 
 ### D-065
@@ -3491,7 +3498,15 @@ Open decisions that only the project's owner can take are not recorded here unti
     step 8b). It runs at `Nice=19` with idle I/O priority and `MemoryHigh=512M`: above 512 MB the kernel reclaims the
     unit's own memory, page cache included (review RE263-7; the effect on a running game is not measured; its peak was
     512.6 MB in step 11). The idle I/O priority has no effect under the `none` I/O scheduler, which the lab VM's disk
-    uses (step 11); NVMe disks commonly use it too (not checked on a PC).
+    uses (step 11); NVMe disks commonly use it too (not checked on a PC). So since E-269 the walk syncs its own
+    filesystem (`syncfs`) whenever it has dirtied 64 MiB, when the system's Dirty reaches 128 MiB (at most once a second,
+    or once in four times as long as the last sync took), and once at its end, before post-copy. In a btrfs stand-in
+    without fs-verity (extended attributes in place of Merkle trees; UNIT, [record](../evidence/fixes/verity-pacing/README.md))
+    the peak Dirty fell from 692-727 MiB to 106-126 MiB and a remount during the walk from 0.38-0.48 s to 0.11-0.24 s, for
+    about 30 % more writes to the disk. A sync commits the whole filesystem, other programs' dirty data too (on Bazzite
+    `/var` shares it, a Steam download for example): each commit is smaller, but there are more of them, so other writers
+    meet more short commit waits during the walk (not measured). The 18.6 s wait was not reproduced there; a VM run is to
+    come **[UNTESTED]**.
   - The measurement and the shells' cap use `--graceful` only where the firmware has no TPM 2.0 (no ACPI TPM2 table). Where
     it has one, a failed measurement restarts the PC (`FailureAction=reboot-force`) and a failed cap keeps the shell from
     starting, so PCR 11 cannot stay zero for root to extend the whole sequence (review RV40-1). UNIT, in a sandbox: E-231 C
@@ -4449,6 +4464,69 @@ Open decisions that only the project's owner can take are not recorded here unti
   in `boot-files.json` (K-10) pins the file itself.
 - **Evidence:** E-371, [tests/test_kernel_embedded_config.py](../tests/test_kernel_embedded_config.py),
   [record](../evidence/fixes/kernel-embedded-config/README.md).
+### D-145
+
+**On mains power the PC's analog sound chip stays awake, through a script that Bazzite's own TuneD profiles include (2026-12-22)**
+
+- **Status:** accepted. UNIT, and the base's own TuneD and tuned-ppd ran with the files on a made-up `/sys` in a cloud container (E-290). Not run on a PC: **[UNTESTED]**.
+- **Context:** the kernel powers an HD-audio chip down after 1 second without sound (the base's kernel configuration), TuneD's `balanced` profile sets 10 seconds, and the kernel's documentation says that a click or pop may be heard at each change.
+  People report it for TuneD's profiles behind "Balanced" and "Power Saver" ([linux-annoyances.md, item 18](linux-annoyances.md#18-a-pop-when-sound-starts-after-a-pause)). TuneD writes its value whenever a profile starts, so a setting made once at the
+  start of the PC does not last.
+- **Decision:** the build adds `tgos-sound-awake` to the `include` of Bazzite's `balanced-bazzite` and `throughput-performance-bazzite`, the profiles behind "Balanced" and "Performance" (`image/build/sound-profiles.py`). Its script does nothing on
+  battery (`systemd-ac-power`). On mains power it writes `on` to `power/control` of every chip `hdaudioC*` that has a `snd_hda_codec_*` driver, is no HDMI chip and is on `auto`. It notes these chips and puts only them back when the profile ends.
+  The build stops if the base maps the two settings to other profiles or builds these two another way.
+- **Rejected alternatives:**
+  1. TGOS's own profiles `tgos-balanced` and `tgos-performance`, chosen in `/etc/tuned/ppd.conf`. This was the first version. TuneD saves the running profile's name in `/etc/tuned/active_profile`, and a PC takes that file along to another image. On
+     stock Bazzite or an older TGOS the name does not exist: TuneD then applied no profile at any start, while the desktop showed its power setting as normal. The independent review found it and ran it with the base's TuneD.
+  2. TuneD's own option, `[audio] timeout=0`. It sets the module's parameter for every card. The HDMI chip of a graphics card would then stay awake too, except on cards that the kernel handles through vga_switcheroo, and the kernel ties the card's
+     power to it (`quirk_gpu_hda`, a device link). That could keep some desktop graphics cards powered while the monitor sleeps, which is the open question [KI-81](known-issues.md) and not to be settled by a sound fix.
+  3. A `modprobe.d` file or `snd_hda_intel.power_save=0` on the kernel's command line. TuneD overwrites the parameter when its profile starts, and the parameter has the fault of alternative 2.
+  4. `/etc/tuned/post_loaded_profile`, TuneD's own way to add a profile on top of every other. It would also act in "Power Saver", and it is one file of the PC's in `/etc`, which an owner may use for something else.
+  5. A udev rule that writes `on` when the chip appears. It does not know about batteries, and it would never give the chip back in "Power Saver".
+  6. An opt-in tweak, as [D-050](#d-050) made for WirePlumber's sleep (`sound-idle`). That tweak keeps every sound device busy. This change touches the analog chips only and only on mains power, and a person who hears the pops does not know
+     the cause.
+- **Consequences:**
+  - The chip draws power on mains power all the time. How much was not measured. It is not a change to make games faster, so [D-054](#d-054)'s rule does not ask for a measurement, and no gain in speed is claimed.
+  - The gaps are in [KI-170](known-issues.md): "Power Saver", other kinds of sound chips, "Performance" on a PC that is unplugged or plugged in later, a chip that appears late.
+  - Nothing in `/etc` changes. A `ppd.conf` or a TuneD profile that the owner made keeps working; the fix is there whenever one of the two profiles runs, also when it was chosen with `tuned-adm`.
+  - TGOS never gives TuneD a profile name of its own that the desktop could choose ([tests/test_everyday_sound.py](../tests/test_everyday_sound.py) checks it).
+- **Evidence:** E-290, [tests/test_everyday_sound.py](../tests/test_everyday_sound.py), [record](../evidence/fixes/everyday-sound/README.md) with the [review](../evidence/fixes/everyday-sound/review.md).
+
+### D-146
+
+**A PlayStation controller's sound devices get the lowest priority and stay usable (2026-12-22)**
+
+- **Status:** accepted. UNIT, and the base's own WirePlumber and PipeWire ran with the file and made-up devices in a cloud container (E-290). Not run on a PC or with a controller: **[UNTESTED]**.
+- **Context:** a DualSense or DualShock 4 on a USB cable is also a USB sound card, and WirePlumber prefers USB sound devices to the mainboard and the monitor. A person who never chose an output gets the game's sound on the controller, and voice chat gets
+  its microphone ([linux-annoyances.md, item 17](linux-annoyances.md#17-a-playstation-controller-that-takes-over-the-sound)).
+- **Decision:** a file in `/usr/share/wireplumber/wireplumber.conf.d` sets `priority.session` and `priority.driver` of these devices to 100, below every value that WirePlumber gives to other hardware. The base's ALSA profile splits a DualSense into
+  several devices on top of a hidden one (`alsa_output.hw_...`). The rule reaches the visible ones, which are those that can become the default; the hidden one keeps its `priority.driver`.
+- **Rejected alternatives:**
+  1. Switch the devices off (`node.disabled` or `device.disabled`), as guides do. A headset in the controller's socket would then not work, and games that play haptics through the controller's sound device would lose them.
+  2. Match every USB device whose name has "Controller". Other makers' controllers with a headset socket carry the person's headset (an Xbox controller, for example). No report of the same trouble with them was found.
+  3. Raise the mainboard's and the monitor's priority. That would also put them above a USB headset, which people expect to take over.
+- **Consequences:** a person who wants the sound on the controller chooses it once in the sound settings, and WirePlumber keeps that. A choice that was stored before the update stays, so a PC on which the controller was once chosen is not changed.
+- **Evidence:** E-290, [tests/test_everyday_sound.py](../tests/test_everyday_sound.py), [record](../evidence/fixes/everyday-sound/README.md).
+
+### D-147
+
+**Mouse acceleration and push-to-talk outside the window are explained, not changed (2026-12-22)**
+
+- **Status:** accepted. The names, the defaults and KDE's warnings were read in the base's Plasma 6.8.4 (E-291). Nobody has used the switches on a TGOS: **[UNTESTED]**.
+- **Context:** people who come from Windows ask why the mouse speeds up when it is moved fast, and why push-to-talk does not work, or takes its key away from the game. The first is a KDE default with a switch in System Settings. The second depends
+  on the voice program: one that runs on Wayland, as Discord does now, asks KDE for a global shortcut, and one that runs as an X11 program gets what KDE's page "Legacy X11 App Support" allows ([linux-annoyances.md](linux-annoyances.md#settings-that-kde-already-has)).
+- **Decision:** TGOS keeps KDE's defaults and adds no `ujust tgos-tweaks` entry. The annoyances page names the switches, what they cost, and the choice of key that needs no change (for a Wayland program a key that the game does not use, for an X11
+  program Ctrl, Alt or Shift).
+- **Rejected alternatives:**
+  1. A default of no acceleration in the image. KWin reads a default for mice alone (`[Libinput][Defaults][Pointer]` in `kcminputrc`, `src/backends/libinput/connection.cpp` of 6.8.4), so it could be done. But it is a matter of taste, many people are used to
+     the acceleration, and TGOS changes a default only where something is broken.
+  2. An opt-in tweak for either, as [D-050](#d-050) made three. Those are files of their own that one command puts there and takes away. These settings live in KDE's shared files (`kcminputrc`, `kwinrc`), which System Settings writes too, so the
+     tweak would have to edit a file that is not TGOS's and could not take back exactly what it did.
+  3. Taking the KDE change that lets a push-to-talk key reach the game too. There is none to take: by KDE's forum it is planned and needs a change in Discord as well.
+  4. Letting X11 programs hear all keys or the mouse buttons by default. KDE's own text says that listening to all keys can let malicious software steal passwords, and calls the mouse buttons "Moderate security". A system that is about trust does not
+     loosen that for everybody.
+- **Consequences:** a person has to find the page or the switch. If many ask, the login notice or the dashboard could link to it.
+- **Evidence:** E-291, [record](../evidence/fixes/everyday-on-the-base/README.md).
 
 ### D-150
 
@@ -4631,6 +4709,83 @@ Open decisions that only the project's owner can take are not recorded here unti
     [install-and-recovery.md](install-and-recovery.md) section 7 says so. K-10's own message names `gfxterm`, but not this remedy.
   - `grub2-mkconfig` writes its texts in English for the console.
 - **Evidence:** E-323, [record](../evidence/fixes/grub-mkconfig/README.md).
+
+### D-162
+
+**TGOS sets greenboot's trigger when greenboot cannot (2026-12-22)**
+
+- **Status:** accepted. UNIT (`tests/test_unfinalized_trigger.py`, E-325). **[UNTESTED]** at a real update.
+- **Context:** greenboot's shutdown step names the loaded update in GRUB's environment, and only then takes back a version that
+  fails. On a PC with layered packages it asks rpm-ostree, whose service has ended itself by then and cannot be started during a
+  shutdown. It then reports no update and ends well (KI-186, seen on the real PC). TGOS's count of an update's first starts
+  ([D-112](#d-112)) runs right after it and reads its trigger.
+- **Decision:** when the trigger is empty though an update is loaded (`/run/ostree/staged-deployment` exists), the count's step asks
+  `bootc status` for the update's name, by the rule that greenboot itself uses at the next start (the image's digest if bootc names an
+  image, otherwise the deployment's checksum), and writes the trigger, `fallback=1`, the count and TGOS's own note in one write.
+  A locked update ([D-086](#d-086)) and a running count of greenboot are left alone, as before.
+- **Why:** `bootc status` reads the disk itself and needs no service. Everything after the trigger stays greenboot's.
+- **Rejected alternatives:**
+  1. Keeping rpm-ostree's service running until the shutdown, for example with `IdleExitTimeout=0` in `/etc/rpm-ostreed.conf`, which
+     the upstream report names. A service of root would run all day for one question at the shutdown.
+  2. Setting the trigger when the update is loaded. An update that is replaced or dropped before the restart would leave a wrong name.
+  3. Waiting for greenboot. The fault is reported there ([issue 261](https://github.com/fedora-iot/greenboot-rs/issues/261), open on
+     2026-12-22), but installed systems need the way back now.
+- **Consequences:**
+  - The step's limit is 90 s for each of its two commands instead of the base's 15 s, because bootc may take up to 30 s on a busy disk.
+    A shutdown without a loaded update asks nothing more than before.
+  - With the trigger, these PCs now behave like all others in one more way: who chooses the previous version in the boot menu at an
+    update's first start keeps it, because greenboot takes that start for GRUB's way back and makes the previous version the default.
+  - When bootc cannot name the update either, the journal says that this update has no automatic way back.
+  - If greenboot's own step fails or is killed, systemd skips TGOS's step, as before.
+- **Evidence:** E-325, [record](../evidence/fixes/real-systemd/README.md).
+
+### D-163
+
+**A daily update that `uupd` put off is tried again after an hour (2026-12-22)**
+
+- **Status:** accepted. UNIT (`tests/test_real_pc_findings.py`, E-327). **[UNTESTED]** on a PC.
+- **Context:** `uupd` refuses to update while the network is busy, the battery is low or the PC is under load. Its unit tries three
+  times within ten minutes, then not again before the next day or the next start (KI-188). Who downloads games at that time gets
+  security fixes a day later, or later still.
+- **Decision:** a failure of `uupd.service` starts `tgos-update-retry.timer`. An hour later the update is started again if the journal
+  of its last try says "Hardware checks failed", and if the daily update is on, now and after the next start. Each failure starts the
+  timer again, so there is at most one round of tries an hour.
+- **Why an hour:** a large download is often over by then. Why only after a refusal: `uupd` shows nothing when it refuses, but shows
+  "Some System Updates Failed" at every try in which a part failed. A Flatpak that always fails would bring that message all day.
+- **Rejected alternatives:**
+  1. More tries or longer waits in `uupd.service` itself. The unit would stay "activating" for hours, and `ujust tgos-updates`
+     reads and waits for that state.
+  2. Raising the limit for a busy network. The check protects games that run at that moment, and that stays right.
+  3. Asking `uupd hw-check` before each hourly try. It tells whether the PC is busy now, not why the last try ended.
+- **Consequences:**
+  - An update that failed for another reason, for example because the server could not be reached, still waits for the next day or the
+    next start.
+  - The words are `uupd`'s. The image build stops when its program no longer contains them. Its command `hw-check` has the same words, so a
+    change in the update's own line alone is not seen, and the update would then wait for the next day as before.
+  - After a refusal and then a successful `ujust update` by hand, the update still runs once more within the hour and finds nothing to do.
+  - The hour is counted while the PC is awake.
+- **Evidence:** E-327, [record](../evidence/fixes/real-systemd/README.md).
+
+### D-164
+
+**Public time servers next to the router (2026-12-22)**
+
+- **Status:** accepted. UNIT (`tests/test_real_pc_findings.py`, E-328). **[UNTESTED]** on a PC.
+- **Context:** Fedora's installer replaces the public time servers in `/etc/chrony.conf` with the router when the router offers itself
+  over DHCP (KI-189). That is meant for networks with their own time server. A home router may not answer.
+- **Decision:** before `chronyd` starts, `/usr/libexec/tgos/tgos-time-sources` reads `/etc/chrony.conf`. When `server _gateway` is its
+  only time source, it writes Fedora's own line (`pool 2.fedora.pool.ntp.org iburst`) into `/run/chrony-dhcp`, a folder that chronyd
+  reads as well. The router stays a source.
+- **Why:** `_gateway` is a name that the installer writes and hardly anybody types. A server, pool, clock or further folder in the
+  file is somebody's choice and is not touched.
+- **Rejected alternatives:**
+  1. Changing `/etc/chrony.conf`. It is the person's file, and a changed file no longer follows the base's updates.
+  2. A fix in TGOS's installer alone. It does not reach the PCs that are installed already.
+- **Consequences:**
+  - Such a PC now asks public servers of Fedora's pool, as every Fedora PC does that got no time server from its router.
+  - Who wants the router alone types its address instead of `_gateway`, or masks the step with an empty
+    `/etc/systemd/system/chronyd.service.d/20-tgos-sources.conf`.
+- **Evidence:** E-328, [record](../evidence/fixes/real-systemd/README.md).
 
 ### D-165
 **Faults of other projects are fixed as patches for those projects, in the form their rules allow; TGOS does not carry the

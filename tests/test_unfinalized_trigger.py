@@ -587,13 +587,96 @@ def test_on_a_system_that_is_not_ostree_arm_runs_nothing(fu):
     assert fu.main(["tgos-failed-updates", "arm"]) == 0 and pc.calls == []
 
 
-@pytest.mark.parametrize("env", [{"boot_success": "1"}, {"boot_success": "1", "greenboot_next_deployment_id": ""}])
-def test_without_greenboots_trigger_nothing_is_counted(fu, env):
-    # greenboot's ExecStop= failed or named nothing: then the update's id is unknown, and so is whether greenboot will look for it.
+# KI-186, E-325: on a PC with layered packages greenboot asks rpm-ostree which update is loaded. Its service ends itself after a minute and
+# cannot be started while the PC shuts down, so greenboot said "No staged deployment found; nothing to do." (PHYSICAL, 2026-12-18) and set
+# neither its trigger nor fallback. `arm` counted nothing without the trigger. Now it names the update itself, from bootc's status.
+NO_TRIGGER = [{"boot_success": "1"}, {"boot_success": "1", "greenboot_next_deployment_id": ""}]
+
+
+@pytest.mark.parametrize("env", NO_TRIGGER)
+@pytest.mark.parametrize("local_changes", [False, True])
+def test_where_greenboot_set_no_trigger_arm_sets_it_with_the_count(fu, env, local_changes):
     staged(fu)
+    pc = on(fu, PC([d(NEW, staged=True), d(RUNNING, booted=True)], env, local_changes=local_changes))
+    pc.fail.add("rpm-ostree")                                                              # as during a shutdown
+    assert fu.main(["tgos-failed-updates", "arm"]) == 0
+    ident = NEW[7:] if local_changes else NEW
+    assert pc.env == {"boot_success": "0", "boot_counter": "4", "tgos_counted": ident, "greenboot_next_deployment_id": ident, "fallback": "1"}
+    assert [c for c in pc.calls if c[2:3] == ["set"]] == [["grub2-editenv", "/boot/grub2/grubenv", "set", f"greenboot_next_deployment_id={ident}", "fallback=1",
+                                                          "boot_counter=4", "boot_success=0", f"tgos_counted={ident}"]]          # one write: all or nothing
+    assert pc.boot == "ro" and not [c for c in pc.calls if c[0] == "rpm-ostree"] and any("KI-186" in m for _, m in fu.logged)
+
+
+@pytest.mark.parametrize("local_changes", [False, True])
+def test_with_the_trigger_that_arm_set_a_version_that_never_finishes_its_start_is_left(fu, local_changes):
+    """The whole way: the update starts and greenboot knows it by the name that arm wrote; if no start passes, the fifth start runs the
+    previous version and greenboot makes that one the default."""
+    staged(fu)
+    pc = on(fu, PC([d(NEW, staged=True), d(RUNNING, booted=True)], {"boot_success": "1"}, local_changes=local_changes))
+    fu.main(["tgos-failed-updates", "arm"])
+    started = PC([d(NEW, booted=True), d(RUNNING)], pc.env, local_changes=local_changes)
+    on(fu, started)
+    fu.main(["tgos-failed-updates", "unfinalized"])
+    assert started.env == pc.env and started.greenboot() == NEW                              # its own start: nothing is taken for a fallback
+    env = dict(pc.env)
+    assert [grub(env) for _ in range(5)] == [0, 0, 0, 0, 1]
+    back = on(fu, PC([d(NEW), d(RUNNING, booted=True)], env, local_changes=local_changes))
+    fu.main(["tgos-failed-updates", "unfinalized"])
+    assert back.env == env and back.greenboot() == RUNNING
+
+
+@pytest.mark.parametrize("running_is_layered", [True, False])
+def test_the_update_is_named_as_its_own_start_will_name_it(fu, running_is_layered):
+    """The start of an update decides by the update itself whether bootc or rpm-ostree names it: layered packages may come or go with it."""
+    staged(fu)
+    pc = on(fu, PC([d(NEW, staged=True), d(RUNNING, booted=True)], {"boot_success": "1"}, local_changes=running_is_layered))
+    other = PC(pc.deps, {}, local_changes=not running_is_layered).bootc_status()["status"]["staged"]
+    pc.bootc_says = {"staged": other}
+    fu.main(["tgos-failed-updates", "arm"])
+    assert pc.env["greenboot_next_deployment_id"] == pc.env["tgos_counted"] == (NEW if running_is_layered else NEW[7:])
+
+
+@pytest.mark.parametrize("says", ["fails", {"staged": None}, {"staged": {}}, {"staged": {"image": {}, "ostree": {"checksum": NEW[7:]}}},
+                                  {"staged": {"image": None, "ostree": None}}, {"staged": "x"}])
+def test_an_update_that_bootc_cannot_name_is_not_counted_and_the_journal_says_so(fu, says):
+    staged(fu)
+    pc = on(fu, PC([d(NEW, staged=True), d(RUNNING, booted=True)], {"boot_success": "1"}))
+    if says == "fails":
+        pc.fail.add("bootc")
+    else:
+        pc.bootc_says = says
+    assert fu.main(["tgos-failed-updates", "arm"]) == 0
+    assert pc.env == {"boot_success": "1"} and fu.logged[-1][0] == 4 and "greenboot does not go back from it by itself" in fu.logged[-1][1]
+    assert not [c for c in pc.calls if c[0] == "mount"]
+
+
+def test_bootc_gets_half_a_minute_and_words_that_are_not_json_name_nothing(fu):
+    staged(fu)
+    pc, waits = on(fu, PC([d(NEW, staged=True), d(RUNNING, booted=True)], {"boot_success": "1"})), []
+
+    def run(cmd, timeout=30):
+        if cmd[0] == "bootc":
+            waits.append(timeout)
+            return "Loading usr-local.mount\n"
+        return pc.run(cmd, timeout)
+    fu.run = run
+    assert fu.main(["tgos-failed-updates", "arm"]) == 0 and waits == [30]
+    assert pc.env == {"boot_success": "1"} and "bootc cannot name it either" in fu.logged[-1][1]
+
+
+@pytest.mark.parametrize("env, locked, word", [({"boot_success": "1"}, True, "D-086"), ({"boot_success": "0", "boot_counter": "2"}, False, "left to greenboot")])
+def test_without_a_trigger_a_locked_update_or_greenboots_own_count_is_left_alone_too(fu, env, locked, word):
+    staged(fu, locked=locked)
     pc = on(fu, PC([d(NEW, staged=True), d(RUNNING, booted=True)], env))
     assert fu.main(["tgos-failed-updates", "arm"]) == 0
-    assert pc.env == env and fu.logged[-1][0] == 4
+    assert pc.env == env and word in fu.logged[-1][1] and not [c for c in pc.calls if c[0] == "bootc"]
+
+
+def test_with_greenboots_own_trigger_bootc_is_not_asked(fu):
+    staged(fu)
+    pc = on(fu, PC([d(NEW, staged=True), d(RUNNING, booted=True)], {"boot_success": "1"}))
+    shutdown(fu, pc, NEW)
+    assert not [c for c in pc.calls if c[0] == "bootc"]
 
 
 @pytest.mark.parametrize("conf, n", [
@@ -725,7 +808,7 @@ def test_arm_takes_no_argument(fu):
 
 def test_the_drop_in_runs_arm_at_the_shutdown_and_never_fails_it():
     lines = [ln.strip() for ln in ARM_DROPIN.read_text().splitlines() if ln.strip() and not ln.startswith("#")]
-    assert lines == ["[Service]", "ExecStop=-/usr/libexec/tgos/tgos-failed-updates arm"]
+    assert lines == ["[Service]", "ExecStop=-/usr/libexec/tgos/tgos-failed-updates arm", "TimeoutStopSec=90"]     # Bazzite's default is 15 s
 
 
 def test_the_build_checks_what_the_drop_in_relies_on():

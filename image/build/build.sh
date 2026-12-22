@@ -59,6 +59,7 @@ python3 -m compileall -q -j0 --invalidation-mode checked-hash /usr/lib/tgos/src
   case "$f" in
     ./usr/bin/*|./usr/libexec/*) mode=0755 ;;
     ./usr/lib/greenboot/green.d/*) mode=0755 ;;
+    ./usr/lib/tuned/profiles/*/script.sh) mode=0755 ;;          # TuneD starts it as a program
     *) mode=0644 ;;
   esac
   install -m "$mode" "$CTX/image/files/$f" "/${f#./}"
@@ -112,6 +113,9 @@ python3 "$CTX/image/build/branding.py" --tgos-version "$TGOS_VERSION" --image-ve
 
 # --- 6b. where updates come from, and the rule that they must be signed --------------------------------------
 python3 "$CTX/image/build/update-source.py" --source /usr/lib/tgos/data/update-source.json --variant "$TGOS_VARIANT"
+
+# --- 6c. sound: Bazzite's TuneD profiles for "Balanced" and "Performance" also keep the sound chip awake on mains power (D-145) -----
+python3 "$CTX/image/build/sound-profiles.py"
 
 # --- 7. packaging hooks: every packaging/*/install.sh (e.g. the security dashboard) ---------------------------
 shopt -s nullglob
@@ -168,6 +172,11 @@ fi
 if ! grep -q 'ordering cycle.*tgos-planted.service' <<<"$planted"; then
   echo "$planted" >&2; echo "systemd-analyze did not name the planted ordering cycle: the check of the start's order does not work here" >&2; exit 1
 fi
+
+# An hour after a failed daily update TGOS tries it again if uupd had refused to run (KI-188, D-163). tgos-update-retry.service knows that by
+# uupd's own words in the journal, so a base whose uupd words it otherwise must stop the build. (Its command `hw-check` has the same words, so
+# this does not see a change in the update's own line alone.)
+grep -qF 'Hardware checks failed' /usr/bin/uupd || { echo "uupd no longer says \"Hardware checks failed\": adapt tgos-update-retry.service" >&2; exit 1; }
 
 # --- 8. self-checks ------------------------------------------------------------------------------------------
 /usr/bin/tgos --version
@@ -273,7 +282,7 @@ echo "TGOS initramfs (D-115): $(cat "$REPORT_DIR/initramfs-tgos.txt")"
 # initramfs is read back: each of the module's files byte for byte, its start links and programs, that no other unit or
 # drop-in changes its units or the base's units it needs, and the crash restart as the initrd's systemd will read it
 # (tgos.policy.initramfs.pin_problems). Nothing in the initramfs is run.
-if ! python3 -I -B - "$(awk '{print $2}' "$REPORT_DIR/initramfs-tgos.txt")" <<'PY'
+if ! python3 -I -B - "$(tail -n 1 "$REPORT_DIR/initramfs-tgos.txt" | awk '{print $2}')" <<'PY'
 import sys
 from pathlib import Path
 sys.path.insert(0, "/usr/lib/tgos/src")

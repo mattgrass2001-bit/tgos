@@ -371,7 +371,8 @@ def test_the_walk_follows_no_link(tmp_path):
     (repo / "objects").mkdir()
     (repo / "objects" / "ab").symlink_to(real / "ab")                              # a linked fan-out directory: skipped
     counts = m.enable_objects(repo, lambda fd, n: called.append(n) or "enabled")
-    assert called == [] and counts == {"enabled": 0, "had": 0, "skipped": 1, "stop": None}
+    assert called == [] and counts == {"enabled": 0, "had": 0, "skipped": 1, "stop": None,
+                                       "syncs": {"own": 0, "dirty": 0, "end": 0}, "sync_s": 0.0, "pacing_off": None}
 
 
 def test_the_request_is_ostrees():
@@ -534,3 +535,239 @@ def test_each_line_reaches_the_journal_when_it_is_printed():
     text = (FILES / "usr/libexec/tgos/tgos-verity-migrate").read_text()
     tail = text[text.index('if __name__ == "__main__":'):]
     assert tail.index("sys.stdout.reconfigure(line_buffering=True)") < tail.index("sys.exit(main())")
+
+
+
+# --- write-back pacing (E-269) -----------------------------------------------------------------------------------------------
+class Proc:
+    """Stand-ins for /proc/self/io, /proc/meminfo, syncfs and the clock."""
+
+    def __init__(self, written=0, dirty=0, fail=0, takes=0.5):
+        self.mine, self.sys, self.fail, self.takes, self.now, self.synced = written, dirty, fail, takes, 100.0, []
+
+    def written(self):
+        return self.mine
+
+    def dirty(self):
+        return self.sys
+
+    def sync(self, fd):
+        self.synced.append((fd, self.now))
+        if self.fail:
+            return self.fail
+        self.now += self.takes                   # a sync takes time
+        self.sys = 0
+        return 0
+
+    def clock(self):
+        return self.now
+
+    def pacer(self, fd):
+        return m.Pacer(fd, self.written, self.dirty, self.sync, self.clock)
+
+
+def _objects(p: Proc, pace, n: int, per_object: int = 0, dirty_per_object: int = 0, step: float = 0.0):
+    for _ in range(n):
+        p.mine += per_object
+        p.sys += dirty_per_object
+        p.now += step
+        pace.tick()
+
+
+def test_the_walk_syncs_after_dirtying_pace_bytes_of_its_own():
+    p = Proc()
+    pace = p.pacer(7)
+    per = m.PACE_BYTES // (m.PACE_EVERY * 4)                  # PACE_BYTES after 4 looks
+    _objects(p, pace, m.PACE_EVERY * 4 - 1, per)
+    assert p.synced == []
+    _objects(p, pace, 1, per)
+    assert [fd for fd, _ in p.synced] == [7] and pace.syncs == {"own": 1, "dirty": 0, "end": 0} and pace.waited == 0.5
+    _objects(p, pace, m.PACE_EVERY * 3, per)                   # counted again from the sync
+    assert pace.syncs["own"] == 1
+    _objects(p, pace, m.PACE_EVERY, per)
+    assert pace.syncs["own"] == 2
+    _objects(p, pace, 1, 0, step=0.0)
+    assert pace.syncs["own"] == 2                              # its own bytes need no gap, but they need the bytes
+
+
+def test_it_looks_only_every_pace_every_objects():
+    p = Proc()
+    pace = p.pacer(3)
+    _objects(p, pace, m.PACE_EVERY - 1, m.PACE_BYTES)          # far over the limit, but no look yet
+    assert p.synced == []
+    _objects(p, pace, 1)
+    assert len(p.synced) == 1
+
+
+def test_the_systems_dirty_pages_count_too_but_at_most_once_in_pace_gap():
+    """For dirty pages that are not counted to the walk (/proc/self/io), and for other writers on the same filesystem."""
+    p = Proc(dirty=m.PACE_DIRTY, takes=0.1)
+    pace = p.pacer(3)
+    _objects(p, pace, m.PACE_EVERY)
+    assert len(p.synced) == 1 and pace.syncs["dirty"] == 1
+    p.sys = m.PACE_DIRTY * 2
+    _objects(p, pace, m.PACE_EVERY, step=(m.PACE_GAP - 0.1) / m.PACE_EVERY)
+    assert len(p.synced) == 1                                   # too soon after the last one
+    _objects(p, pace, m.PACE_EVERY, step=0.2 / m.PACE_EVERY)
+    assert len(p.synced) == 2
+    p.sys = m.PACE_DIRTY - 1
+    _objects(p, pace, m.PACE_EVERY * 10, step=1.0)
+    assert len(p.synced) == 2
+
+
+def test_after_a_slow_sync_the_systems_dirty_pages_wait_four_times_as_long():
+    """Review L1: another writer on the same filesystem keeps Dirty high; the walk must not spend most of its time syncing
+    that writer's data."""
+    p = Proc(dirty=m.PACE_DIRTY, takes=3.0)
+    pace = p.pacer(3)
+    _objects(p, pace, m.PACE_EVERY)
+    assert len(p.synced) == 1 and pace.gap == 12.0
+    p.sys = m.PACE_DIRTY
+    _objects(p, pace, m.PACE_EVERY * 11, step=1.0 / m.PACE_EVERY)          # 11 s later: still waiting
+    assert len(p.synced) == 1
+    _objects(p, pace, m.PACE_EVERY * 2, step=1.0 / m.PACE_EVERY)
+    assert len(p.synced) == 2
+
+
+def test_a_sync_for_the_systems_dirty_pages_restarts_the_walks_own_count_too():
+    p = Proc(dirty=m.PACE_DIRTY)
+    pace = p.pacer(3)
+    per = m.PACE_BYTES // (m.PACE_EVERY * 2)
+    _objects(p, pace, m.PACE_EVERY, per)                         # half of PACE_BYTES, Dirty over its limit
+    assert pace.syncs == {"own": 0, "dirty": 1, "end": 0}
+    _objects(p, pace, m.PACE_EVERY, per)                         # PACE_BYTES since the start, half since the sync
+    assert pace.syncs == {"own": 0, "dirty": 1, "end": 0}
+    _objects(p, pace, m.PACE_EVERY, per)
+    assert pace.syncs == {"own": 1, "dirty": 1, "end": 0}
+
+
+def test_below_both_limits_or_without_proc_it_never_syncs_during_the_walk():
+    p = Proc()
+    pace = p.pacer(3)
+    _objects(p, pace, m.PACE_EVERY * 100, m.PACE_BYTES // (m.PACE_EVERY * 200), step=0.1)
+    assert p.synced == []
+    q = Proc()
+    blind = m.Pacer(3, lambda: None, lambda: None, q.sync, q.clock)
+    _objects(q, blind, m.PACE_EVERY * 100)
+    assert q.synced == []
+
+
+def test_the_walk_ends_with_a_sync_so_post_copy_starts_clean(tmp_path):
+    """Post-copy holds the sysroot lock; what the walk left dirty would be written while it holds it."""
+    p = Proc()
+    counts = m.enable_objects(_many_objects(tmp_path, 5), lambda fd, n: "enabled", p.pacer)
+    assert len(p.synced) == 1 and counts["syncs"] == {"own": 0, "dirty": 0, "end": 1}
+    answers = iter(["enabled", "stop:Read-only file system"])
+    q = Proc()
+    counts = m.enable_objects(_many_objects(tmp_path / "b", 5), lambda fd, n: next(answers), q.pacer)
+    assert counts["stop"] and counts["syncs"]["end"] == 1                      # also after a walk that stopped early
+    r = Proc()
+    counts = m.enable_objects(_many_objects(tmp_path / "c", 0), lambda fd, n: "enabled", r.pacer)
+    assert r.synced == []                                                      # nothing walked, nothing to sync
+
+
+def test_a_failed_sync_turns_the_pacing_off_and_the_walk_goes_on(tmp_path):
+    p = Proc(written=0, fail=m.errno.ENOSYS)
+    repo = _many_objects(tmp_path, m.PACE_EVERY * 3)
+    called = []
+    counts = m.enable_objects(repo, lambda fd, n: called.append(n) or (p.__setattr__("mine", p.mine + m.PACE_BYTES) or "enabled"),
+                              p.pacer)
+    assert len(called) == m.PACE_EVERY * 3 and len(p.synced) == 1                # no further try, not even at the end
+    assert counts["syncs"] == {"own": 0, "dirty": 0, "end": 0} and counts["stop"] is None
+    assert counts["pacing_off"] == m.os.strerror(m.errno.ENOSYS)
+
+
+def _many_objects(tmp_path: Path, n: int) -> Path:
+    repo = tmp_path / "repo"
+    (repo / "objects").mkdir(parents=True)
+    for i in range(n):
+        d = repo / "objects" / f"{i % 256:02x}"
+        d.mkdir(exist_ok=True)
+        (d / (f"{i:062x}" + ".file")).write_bytes(b"x")
+    return repo
+
+
+def _main_with(tmp_path, p: Proc, n: int):
+    root = _root(tmp_path)
+    base = root / m.REPO.lstrip("/") / "objects"
+    for i in range(n):
+        d = base / f"{i % 256:02x}"
+        d.mkdir(parents=True, exist_ok=True)
+        (d / (f"{i:062x}" + ".file")).write_bytes(b"x")
+    rc = m.main(root, Ostree(value="maybe"), _states("missing", "enabled"), sysroot=lambda r: None,
+                enable=lambda fd, name: "enabled", pacer=p.pacer)
+    return rc
+
+
+def test_the_walk_paces_each_object_and_reports_it(tmp_path, capsys):
+    p = Proc(dirty=m.PACE_DIRTY)
+    assert _main_with(tmp_path, p, m.PACE_EVERY * 2) == 0
+    out = capsys.readouterr().out
+    assert (f"the walk synced its filesystem 2 times in 1.0 s (0 for its own {m.PACE_BYTES >> 20} MiB, 1 for the system's "
+            "Dirty, 1 at its end)\n") in out, out
+
+
+def test_a_pacing_that_failed_is_reported(tmp_path, capsys):
+    p = Proc(dirty=m.PACE_DIRTY, fail=m.errno.EIO)
+    assert _main_with(tmp_path, p, m.PACE_EVERY) == 0
+    out = capsys.readouterr().out
+    assert f"synced its filesystem 0 times in 0.0 s" in out and f"; pacing turned off: syncfs failed ({os.strerror(errno.EIO)})" in out
+
+
+def test_the_proc_readers_and_syncfs_work_here(tmp_path):
+    """On the Linux that runs the tests: the files are there and parse, and syncfs(2) answers 0 for a directory and the
+    error number for a closed descriptor."""
+    assert isinstance(m.own_written(), int) and isinstance(m.system_dirty(), int)
+    fd = os.open(tmp_path, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        assert m.syncfs(fd) == 0
+    finally:
+        os.close(fd)
+    assert m.syncfs(fd) == errno.EBADF
+
+
+def test_syncfs_gives_the_kernels_error_number(monkeypatch):
+    class Libc:
+        def syncfs(self, fd):
+            m.ctypes.set_errno(errno.EROFS)
+            return -1
+    monkeypatch.setattr(m.ctypes, "CDLL", lambda *a, **k: Libc())
+    assert m.syncfs(3) == errno.EROFS
+
+
+def test_the_proc_readers_say_none_rather_than_guess(monkeypatch):
+    def refuse(*a, **k):
+        raise PermissionError(13, "denied")
+    monkeypatch.setattr(m, "open", refuse, raising=False)
+    assert m.own_written() is None and m.system_dirty() is None
+
+
+def test_by_default_the_walk_paces_with_the_real_readers(tmp_path, monkeypatch):
+    made = []
+    real = m.Pacer
+
+    class Spy(real):
+        def __init__(self, fd, *a, **k):
+            made.append((a, k))
+            super().__init__(fd, *a, **k)
+    monkeypatch.setattr(m, "Pacer", Spy)
+    counts = m.enable_objects(_many_objects(tmp_path, 3), lambda fd, n: "enabled")
+    assert made == [((), {})] and counts["enabled"] == 3
+    p = real(5)
+    assert (p.written, p.dirty, p.sync) == (m.own_written, m.system_dirty, m.syncfs)
+
+
+def test_the_proc_readers_read_the_right_lines(monkeypatch):
+    import io
+    files = {"/proc/self/io": b"rchar: 9\nwchar: 8\nsyscr: 1\nsyscw: 1\nread_bytes: 4096\nwrite_bytes: 12288\n"
+                              b"cancelled_write_bytes: 0\n",
+             "/proc/meminfo": b"MemTotal: 8000000 kB\nDirty:          355000 kB\nWriteback:  12 kB\n"}
+    monkeypatch.setattr(m, "open", lambda path, mode="r": io.BytesIO(files[path]), raising=False)
+    assert m.own_written() == 12288 and m.system_dirty() == 355000 * 1024
+
+
+def test_the_limits_keep_what_a_remount_waits_for_small():
+    """E-231 step 11 (VIRTUAL): the walk left up to 355 MB dirty, and a power-profile switch took 18.6 s while a remount
+    waited in its sync. The limits keep the walk's share to a fifth of that or less, and look often enough (a few thousand
+    objects a second in the lab)."""
+    assert m.PACE_BYTES <= 64 << 20 and m.PACE_DIRTY <= 128 << 20 and m.PACE_GAP <= 1.0 and m.PACE_EVERY <= 64
