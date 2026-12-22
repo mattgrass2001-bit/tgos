@@ -142,6 +142,8 @@ FAULTS = {
     "the virtual drives are left open": ("usr/lib/modprobe.d/tgos-closed-virtual-drives.conf", "blacklist vhba\n", "", "/etc/modules-load.d/vhba.conf asks for vhba at the start"),
     "root's way to the processor's registers is left open": ("usr/lib/modprobe.d/tgos-closed-hardware-access.conf", "blacklist ryzen_smu\n", "",
                                                             "/usr/lib/modules-load.d/ryzen_smu.conf asks for ryzen_smu at the start"),
+    "the PC's sockets for virtual machines are left open": ("usr/lib/modprobe.d/tgos-closed-vm-sockets.conf", "blacklist vsock_loopback\n", "", "net-pf-40 makes the kernel load vsock_loopback"),
+    "their list is left open": ("usr/lib/modprobe.d/tgos-closed-vm-sockets.conf", "blacklist vsock_diag\n", "", "net-pf-16-proto-4-type-40 makes the kernel load vsock_diag"),
     "a file system is left open": ("usr/lib/modprobe.d/tgos-closed-file-systems.conf", "blacklist nilfs2\n", "", "fs-nilfs2 makes the kernel load nilfs2"),
     "a cluster's lock manager comes with its file system": ("usr/lib/modprobe.d/tgos-closed-file-systems.conf", "blacklist gfs2\n", "", "fs-gfs2 makes the kernel load gfs2, and with it dlm, gfs2"),
     "brought at the start": ("etc/modules-load.d/x.conf", "", "mlx5-core\n", "/etc/modules-load.d/x.conf asks for mlx5-core at the start"),

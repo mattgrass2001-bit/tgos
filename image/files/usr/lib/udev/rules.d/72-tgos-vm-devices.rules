@@ -1,0 +1,10 @@
+# TGOS: only root and the group kvm open the kernel's helpers for virtual machines (KI-214, D-260).
+#
+# systemd's 50-udev-default.rules gives /dev/vhost-net and /dev/vhost-vsock to every program (Fedora: MODE="0666"), and opening one makes the kernel load the driver behind it.
+# virt-manager's virtual machines get them from libvirt, which is root. A virtual machine that somebody starts without root goes on without vhost-net; its network is slower if it
+# is joined to a bridge, and the usual one (user mode) never uses the file.
+# /dev/kvm stays open: GNOME Boxes, quickemu and Android's emulator need it. An owner who wants the two for programs without root joins the group: `sudo usermod -aG kvm NAME`.
+#
+# The files are there before their drivers are loaded ("static nodes"). tmpfiles.d/60-tgos-vm-devices.conf says the same for systemd-tmpfiles.
+KERNEL=="vhost-net", GROUP="kvm", MODE="0660", OPTIONS+="static_node=vhost-net"
+KERNEL=="vhost-vsock", GROUP="kvm", MODE="0660", OPTIONS+="static_node=vhost-vsock"

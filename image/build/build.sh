@@ -194,6 +194,12 @@ python3 "$CTX/image/build/polkit-check.py"
 python3 "$CTX/image/build/modules-check.py"
 # No file of the base comes after TGOS's kernel settings with another value (D-221, D-222, D-244).
 python3 "$CTX/image/build/sysctl-check.py"
+# --- the devices of virtual machines (KI-214, D-260). Of two lines for one path systemd-tmpfiles takes the first file's, udev the last one's; both must be TGOS's.
+for n in vhost-net vhost-vsock; do
+  t=$(systemd-tmpfiles --cat-config | awk -v p="/dev/$n" '$2 == p && !seen++ {print $3}') u=$(udevadm cat --no-pager | grep -F "\"$n\"" | grep -v '^#' | tail -1) || true
+  [[ $t == 0660 && $u == *'MODE="0660"'* ]] || { echo "every program may open /dev/$n: tmpfiles.d says '$t', udev's last rule '$u' (D-260)" >&2; exit 1; }
+done
+# --- end of the devices
 # Android's driver binder is no module but a part of the kernel, and tgos-android-driver keeps programs away from it (KI-268, D-241). It needs these three of the kernel.
 for c in /usr/lib/modules/*/config; do
   if grep -qE '^CONFIG_ANDROID_BINDER(FS|_IPC_RUST)=y$' "$c"; then
