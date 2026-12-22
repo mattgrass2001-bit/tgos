@@ -6,6 +6,7 @@ labelled as such and are never presented as an anti-cheat vendor's decision.
 from __future__ import annotations
 
 import base64
+import contextlib
 import ctypes
 import hashlib
 import hmac
@@ -18,6 +19,7 @@ import re
 import secrets
 import socket
 import struct
+import sys
 import threading
 import time
 from collections import OrderedDict
@@ -122,6 +124,11 @@ class VerifierBusy(VerifierError):
 
 class VerifierClientLimit(VerifierBusy):
     """Refused because THIS client address is at its own limit (429 + Retry-After); others are still served."""
+
+
+class VerifierStorage(Exception):
+    """The verifier could not write its record (a full or read-only disk). 503 + Retry-After: the request was not wrong, and
+    a result that cannot be recorded is not given (KI-202)."""
 
 
 def client_key(host: str) -> str:
@@ -259,6 +266,9 @@ def parse_request_json(raw: bytes, limits: JsonLimits) -> dict:
 
 # --- signed result lifetime (review PROTO-2) -------------------------------------------------------------------------
 RESULT_MAX_LIFETIME = 24 * 3600      # a result claiming to stay valid longer than this is implausible, never current
+CLOCK_SKEW = 300                     # how far the reader's clock may be behind the verifier's before a result counts as
+                                     # 'early' (D-175). It is also how much longer a result can stay current that way.
+CLOCKS_DIFFER = 60                   # seconds between the attested PC's clock and the verifier's that are worth a word
 
 
 def _finite_number(v) -> float | None:
@@ -282,8 +292,11 @@ def _utc(ts: float) -> str:
 def result_lifetime(result, now: float | None = None) -> tuple[str, str]:
     """How long a signed result may be relied on, by THIS machine's clock. Returns (state, text):
       'valid'   - issued_at and expires_at are finite numbers, 0 < expires_at - issued_at <= RESULT_MAX_LIFETIME, and
-                  `now` is not past expires_at;
+                  `now` is not past expires_at and not before issued_at (but for CLOCK_SKEW);
       'expired' - the same, but `now` is past expires_at;
+      'early'   - the same, but `now` is more than CLOCK_SKEW before issued_at (D-175). One of the two clocks is wrong, so
+                  the age of the result is not known. Without this state a PC whose clock went back to 2001 called every
+                  old result valid, and a verifier ten years ahead gave results that stayed valid for ten years;
       'invalid' - expires_at or issued_at missing, not a finite number, or an impossible lifetime. A result without a valid
                   expires_at (results of older TGOS verifiers, which did not set it, or a malformed one) is NEVER
                   current: 'valid forever' is not a lifetime."""
@@ -303,7 +316,39 @@ def result_lifetime(result, now: float | None = None) -> tuple[str, str]:
                            f"and at most {RESULT_MAX_LIFETIME} s), so it is never current")
     if now > expires:
         return "expired", f"EXPIRED at {_utc(expires)} ({now - expires:.0f} s ago by this machine's clock)"
+    if now < issued - CLOCK_SKEW:
+        return "early", (f"issued at {_utc(issued)}, which is {issued - now:.0f} s in the future by this machine's clock: "
+                         "this clock or the verifier's is wrong, so the age of the result is not known")
     return "valid", f"valid until {_utc(expires)} ({expires - now:.0f} s left by this machine's clock)"
+
+
+def clock_note(signed: dict) -> str:
+    """What to say about the two clocks when a result came in: "" if they agree within CLOCKS_DIFFER seconds, or if the agent
+    recorded no time. For people only: unsigned, and nothing is ever current because of it."""
+    result = signed.get("result")
+    issued = result.get("issued_at") if isinstance(result, dict) else None
+    received = signed.get("received_at")
+    if any(isinstance(v, bool) or not isinstance(v, (int, float)) or not abs(v) < 2 ** 40 for v in (issued, received)):
+        return ""
+    ahead = received - issued
+    if abs(ahead) <= CLOCKS_DIFFER:
+        return ""
+    return (f"when this result arrived, this PC's clock was {_span(abs(ahead))} {'ahead of' if ahead > 0 else 'behind'} the "
+            "verifier's. One of the two is wrong; check this PC's date and time first")
+
+
+def _span(seconds: float) -> str:
+    for size, unit in ((365 * 86400, "years"), (86400, "days"), (3600, "hours"), (60, "minutes")):
+        if seconds >= 2 * size:
+            return f"about {seconds / size:.0f} {unit}"
+    return f"{seconds:.0f} seconds"
+
+
+def _uptime() -> float:
+    """Seconds since the machine started, with the time it slept. The lifetime of a session is counted with it, never with the
+    wall clock: a clock set back kept sessions open for as long as the step, and one set forward ended them all (KI-201).
+    CLOCK_MONOTONIC stands still while the machine sleeps, so a session would outlive the night."""
+    return time.clock_gettime(getattr(time, "CLOCK_BOOTTIME", time.CLOCK_MONOTONIC))
 
 
 @dataclass
@@ -314,7 +359,7 @@ class Session:
     ak_public_raw: bytes
     ek_result: ekcert.EKCertResult
     secret: bytes
-    created: float = field(default_factory=time.time)
+    created: float = field(default_factory=_uptime)      # by _uptime(), not the wall clock
     used: bool = False
     challenge: bytes = b""          # optional relying-party nonce, mixed into the quote nonce
     ek_pseudonym: str = ""          # Verifier.ek_pseudonym(ek), computed once when the session is created
@@ -605,27 +650,56 @@ class Verifier:
         self.lock = threading.Lock()
 
     def _audit(self, event: str, **fields) -> None:
-        """Append-only audit record for every session and appraisal outcome, including refusals (verifier-11)."""
+        """Append-only audit record for every session and appraisal outcome, including refusals (verifier-11). Raises
+        VerifierStorage if it cannot be written; no part of the line stays behind, so the next one starts on its own line."""
         rec = {"time": int(time.time()), "event": event, **{k: _audit_value(v) for k, v in fields.items()}}
         line = json.dumps(rec, sort_keys=True) + "\n"
         path = self.state / "audit.jsonl"
         with self.lock:
             try:
-                size = path.stat().st_size
-            except FileNotFoundError:
-                size = 0
-            # D-108: a line that would take the file past the limit first rotates it, keeping audit_keep old files (.1
-            # is the newest of them); so audit.jsonl always holds the latest record and no file passes the limit, unless
-            # one line alone is longer (a few KiB at most: _audit_value)
-            if size and size + len(line.encode()) > self.audit_limit:
-                for n in range(self.audit_keep, 0, -1):
-                    older = path.with_name(f"audit.jsonl.{n - 1}") if n > 1 else path
-                    if older.exists():
-                        os.replace(older, path.with_name(f"audit.jsonl.{n}"))
-                if self.audit_keep < 1:
-                    path.unlink()
+                self._append(path, line)
+            except OSError as exc:
+                raise VerifierStorage(f"the audit log cannot be written: {exc.strerror or exc}") from exc
+
+    def _append(self, path: Path, line: str) -> None:
+        """Caller holds self.lock."""
+        try:
+            size = path.stat().st_size
+        except FileNotFoundError:
+            size = 0
+        # D-108: a line that would take the file past the limit first rotates it, keeping audit_keep old files (.1
+        # is the newest of them); so audit.jsonl always holds the latest record and no file passes the limit, unless
+        # one line alone is longer (a few KiB at most: _audit_value)
+        if size and size + len(line.encode()) > self.audit_limit:
+            for n in range(self.audit_keep, 0, -1):
+                older = path.with_name(f"audit.jsonl.{n - 1}") if n > 1 else path
+                if older.exists():
+                    os.replace(older, path.with_name(f"audit.jsonl.{n}"))
+            if self.audit_keep < 1:
+                path.unlink()
+        size = path.stat().st_size if path.exists() else 0          # after a rotation the file is new
+        try:
             with open(path, "a", encoding="utf-8") as f:
                 f.write(line)
+        except OSError:
+            with contextlib.suppress(OSError):
+                os.truncate(path, size)
+            raise
+
+    def _store(self, name: str, data: bytes) -> bool:
+        try:
+            return self.store.put(name, data)
+        except OSError as exc:
+            raise VerifierStorage(f"the evidence or the result cannot be stored: {exc.strerror or exc}") from exc
+
+    def audit_refusal(self, event: str, **fields) -> None:
+        """The record of a request that gets nothing. It must not keep the client from its answer: if the audit log cannot be
+        written, the record goes to the standard error output (the journal) instead."""
+        try:
+            self._audit(event, **fields)
+        except VerifierStorage as exc:
+            print(f"[verifier] {exc}; not recorded: {event} {json.dumps({k: _audit_value(v) for k, v in fields.items()}, sort_keys=True)}",
+                  file=sys.stderr, flush=True)
 
     def note_busy(self, client: str, limit: str = "connections") -> None:
         """Count requests refused for capacity (503/429); log/audit at most every 10 s so a flood cannot flood the
@@ -638,8 +712,8 @@ class Verifier:
             n, self._busy_refused, self._busy_logged = self._busy_refused, 0, now
         print(f"[verifier] busy: refused {n} request(s) for capacity (last: {limit}, client {client}; max "
               f"{self.max_connections} concurrent, {self.max_connections_per_client} per client address)", flush=True)
-        self._audit("busy", refused=n, last_client=client, last_limit=limit, max_connections=self.max_connections,
-                    max_connections_per_client=self.max_connections_per_client)
+        self.audit_refusal("busy", refused=n, last_client=client, last_limit=limit, max_connections=self.max_connections,
+                           max_connections_per_client=self.max_connections_per_client)
 
     def ek_pseudonym(self, ek: s.PublicArea | bytes) -> str:
         """How this verifier's results name the TPM without its globally unique EK (review verifier-9): an HMAC, with
@@ -731,8 +805,13 @@ class Verifier:
             self._refuse_if_full(client)        # PROTO-1 / P-SESS: session memory is bounded, globally and per client
             self.sessions[sid] = Session(sid, ek, ak, ak_raw, ek_res, secret, challenge=challenge, ek_pseudonym=pseudonym,
                                          client=client)
-        self._audit("session_created", session=sid, ek_pseudonym=pseudonym, ak_name=ak.name.hex(),
-                    ek_ok=ek_res.ok, ek_trust=ek_res.trust, ek_problems=ek_res.problems)
+        try:
+            self._audit("session_created", session=sid, ek_pseudonym=pseudonym, ak_name=ak.name.hex(),
+                        ek_ok=ek_res.ok, ek_trust=ek_res.trust, ek_problems=ek_res.problems)
+        except VerifierStorage:
+            with self.lock:                     # nobody will hear of this session: it must not take up a place
+                self.sessions.pop(sid, None)
+            raise
         return {"session_id": sid, "expires_in": SESSION_TTL,
                 "challenge": req.get("challenge"),
                 "credential": base64.b64encode(credential.tpm2_tools_credential_file(id_obj, enc_secret)).decode(),
@@ -740,20 +819,20 @@ class Verifier:
                                    "model": ek_res.model, "problems": ek_res.problems, "warnings": ek_res.warnings}}
 
     def _expire(self) -> None:
-        now = time.time()
+        now = _uptime()
         for sid in [k for k, v in self.sessions.items() if now - v.created > SESSION_TTL or v.used]:
             self.sessions.pop(sid, None)
 
     def _open_session(self, sid: str) -> Session:
         with self.lock:
             sess = self.sessions.get(sid)
-            if sess is None or sess.used or time.time() - sess.created > SESSION_TTL:
+            if sess is None or sess.used or _uptime() - sess.created > SESSION_TTL:
                 raise VerifierError("unknown, expired or already used session")
             return sess
 
     def _consume(self, sid: str, sess: Session) -> None:
         with self.lock:
-            if self.sessions.get(sid) is not sess or sess.used or time.time() - sess.created > SESSION_TTL:
+            if self.sessions.get(sid) is not sess or sess.used or _uptime() - sess.created > SESSION_TTL:
                 raise VerifierError("unknown, expired or already used session")
             sess.used = True
 
@@ -802,7 +881,7 @@ class Verifier:
             raise VerifierError(f"evidence is not standard JSON: {exc} (session left open)") from None
         self._consume(sid, sess)
         evidence_sha = hashlib.sha256(evidence_blob).hexdigest()
-        evidence_stored = self.store.put(f"evidence-{evidence_sha}.json", evidence_blob)   # D-108: within the limit
+        evidence_stored = self._store(f"evidence-{evidence_sha}.json", evidence_blob)   # D-108: within the limit
         del evidence_blob
         nonce = derive_nonce(sid, sess.secret, sess.challenge)
         notes: list[str] = []
@@ -934,7 +1013,7 @@ class Verifier:
         }
         signed = {"result": result, "signature": base64.b64encode(self.key.sign(canonical(result))).decode(),
                   "verifier_public_key": self.public_key_b64, "signature_alg": "Ed25519(canonical-json)"}
-        result_stored = self.store.put(f"{int(time.time())}-{sid}.json", json.dumps(signed, indent=2).encode())
+        result_stored = self._store(f"{int(time.time())}-{sid}.json", json.dumps(signed, indent=2).encode())
         # review RD-2: the result may have pushed out the evidence (a limit between the two sizes); say what is kept
         evidence_stored = evidence_stored and self.store.holds(f"evidence-{evidence_sha}.json")
         self._audit("appraised", session=sid, ek_pseudonym=result["subject"]["ek_pseudonym"],
@@ -1076,7 +1155,7 @@ def make_handler(verifier: Verifier):
                 self._discard_body(discard)
             self.close_connection = True
             if audit:
-                verifier._audit("refused", path=self.path[:200], client=self.client_address[0], reason=reason[:300])
+                verifier.audit_refusal("refused", path=self.path[:200], client=self.client_address[0], reason=reason[:300])
             self._send(code, {"error": reason}, headers)
 
         def _capacity_refusal(self, exc: VerifierBusy, discard: int = 0) -> None:
@@ -1146,7 +1225,7 @@ def make_handler(verifier: Verifier):
                 raw = self.rfile.read(length)
             except OSError as exc:            # TimeoutError included: deadline or per-operation timeout
                 self.close_connection = True
-                verifier._audit("refused", path=self.path[:200], client=self.client_address[0],
+                verifier.audit_refusal("refused", path=self.path[:200], client=self.client_address[0],
                                 reason=f"request body not received: {exc}"[:300])
                 return None
             if len(raw) != length:            # client closed the connection early
@@ -1172,11 +1251,15 @@ def make_handler(verifier: Verifier):
                 return self._send(200, answer)
             except VerifierBusy as exc:       # VerifierClientLimit included
                 return self._capacity_refusal(exc)
+            except VerifierStorage as exc:    # not the client's fault, and no result that is not recorded (KI-202)
+                verifier.audit_refusal("error", path=self.path[:200], client=self.client_address[0], reason=str(exc)[:300])
+                return self._send(503, {"error": "this verifier cannot record attestations at the moment (its disk may be full), "
+                                                 "so it gives no result; try again later"}, {"Retry-After": "60"})
             except (VerifierError, ValueError, KeyError, TypeError) as exc:
-                verifier._audit("refused", path=self.path[:200], client=self.client_address[0], reason=str(exc)[:300])
+                verifier.audit_refusal("refused", path=self.path[:200], client=self.client_address[0], reason=str(exc)[:300])
                 return self._send(400, {"error": str(exc)})
             except Exception as exc:  # noqa: BLE001 - never drop the connection without an answer (verifier-10)
-                verifier._audit("error", path=self.path[:200], client=self.client_address[0], reason=repr(exc)[:300])
+                verifier.audit_refusal("error", path=self.path[:200], client=self.client_address[0], reason=repr(exc)[:300])
                 return self._send(500, {"error": "internal error while processing the request (logged)"})
             finally:
                 if slot is not None:

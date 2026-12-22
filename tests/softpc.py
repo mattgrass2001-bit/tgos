@@ -53,6 +53,12 @@ class Maker:
         (base / "options").write_text("--platform-manufacturer Test\n--platform-version 1\n--platform-model Test\n")
         (base / "setup.conf").write_text(f"create_certs_tool = {shutil.which('swtpm_localca')}\ncreate_certs_tool_config = "
                                          f"{base}/localca.conf\ncreate_certs_tool_options = {base}/options\nactive_pcr_banks = sha256\n")
+        self.make(base / "first")                       # the CA's own files come into being with its first certificate
+
+    def make(self, tpm: Path) -> None:
+        tpm.mkdir()
+        subprocess.run(["swtpm_setup", "--tpm2", "--tpmstate", str(tpm), "--create-ek-cert", "--config", str(self.dir / "setup.conf"),
+                        "--overwrite"], check=True, capture_output=True, timeout=60)
 
     @property
     def root(self) -> Path:
@@ -81,9 +87,7 @@ class SoftPC:
         """A TPM fresh from the maker, with its own endorsement seed and certificate (also: another mainboard)."""
         self.power_off()
         self.tpm = self.base / f"tpm-{uuid.uuid4().hex[:8]}"
-        self.tpm.mkdir()
-        subprocess.run(["swtpm_setup", "--tpm2", "--tpmstate", str(self.tpm), "--create-ek-cert", "--config",
-                        str(self.maker.dir / "setup.conf"), "--overwrite"], check=True, capture_output=True, timeout=60)
+        self.maker.make(self.tpm)
         self.sock = self.tpm / "sock"
 
     def _tool(self, *args: str) -> str:
@@ -182,8 +186,8 @@ class SoftPC:
 class SoftVerifier:
     """`tgos verifier` as a process, with a clock and a state directory of its own."""
 
-    def __init__(self, base: Path, maker: Maker, *options: str):
-        self.base, self.maker, self.options = base, maker, options
+    def __init__(self, base: Path, maker: Maker, *options: str, src: Path = SRC):
+        self.base, self.maker, self.options, self.src = base, maker, options, src
         self.state = base / "state"
         self.port, self.time_offset, self.proc = free_port(), 0.0, None
         base.mkdir(parents=True, exist_ok=True)
@@ -195,7 +199,7 @@ class SoftVerifier:
 
     def start(self) -> "SoftVerifier":
         doc = self.base / "state.json"
-        doc.write_text(json.dumps({"src": str(SRC), "time_offset": self.time_offset}))
+        doc.write_text(json.dumps({"src": str(self.src), "time_offset": self.time_offset}))
         argv = [sys.executable, "-I", str(Path(__file__).resolve()), "run", str(doc), "tgos", "verifier", "--port", str(self.port), "--state",
                 str(self.state), "--trust-virtual", str(self.maker.root), "--trust-virtual-intermediate", str(self.maker.issuer),
                 *self.options]

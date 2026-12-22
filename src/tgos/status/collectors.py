@@ -11,6 +11,7 @@ import os
 import re
 import struct
 import subprocess
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -354,13 +355,25 @@ def collect_protected_enforcement(root: str = "/") -> dict:
     return rec
 
 
+PCR_DIR = "/sys/class/tpm/tpm0"
+PCR_TRIES = 4                 # a TPM that is busy (its self-test after a start, another program's key generation) answers later
+PCR_WAIT = 0.5                # seconds between two tries
+
+
 def read_pcrs_sysfs(bank: str = "sha256", pcrs=range(24)) -> dict[int, bytes]:
-    """PCR values straight from the TPM driver (Linux >= 5.12 exposes /sys/class/tpm/tpm0/pcr-<bank>/<n>)."""
+    """PCR values straight from the TPM driver (Linux >= 5.12 exposes /sys/class/tpm/tpm0/pcr-<bank>/<n>). One that cannot be read is
+    asked for again, PCR_TRIES times in all; without a TPM, or without this bank, there is nothing to wait for."""
+    folder = f"{PCR_DIR}/pcr-{bank}"
     out = {}
-    for p in pcrs:
-        v = _read(f"/sys/class/tpm/tpm0/pcr-{bank}/{p}")
-        if v:
-            out[p] = bytes.fromhex(v)
+    for attempt in range(PCR_TRIES):
+        for p in pcrs:
+            v = None if p in out else _read(f"{folder}/{p}")
+            if v:
+                out[p] = bytes.fromhex(v)
+        if len(out) == len(pcrs) or not os.path.isdir(folder):
+            break
+        if attempt < PCR_TRIES - 1:
+            time.sleep(PCR_WAIT)
     return out
 
 
@@ -369,6 +382,12 @@ class LocalMeasuredBoot:
     measured: mbmod.MeasuredBoot | None = None
     context: EvalContext = field(default_factory=EvalContext)
     pcrs: dict[int, bytes] = field(default_factory=dict)
+
+
+def tpm_answers(local: LocalMeasuredBoot) -> bool:
+    """Whether this status check heard from the TPM. The PCRs are read only when there is an event log; without one, the kernel's
+    entry for the TPM decides (the log disappears together with it when the driver loses the chip)."""
+    return bool(local.pcrs) if local.measured is not None else os.path.isdir(PCR_DIR)
 
 
 def collect_local_measured_boot(eventlog_path: str = EVENTLOG, ima_path: str | None = None) -> LocalMeasuredBoot:
@@ -406,6 +425,8 @@ def collect_local_measured_boot(eventlog_path: str = EVENTLOG, ima_path: str | N
         out.context.log_gap = tuple(mismatched)
     out.context.log_detail = ("Event log replay equals the TPM's PCR " + ",".join(map(str, FIRMWARE_PCRS)) + " (SHA-256)."
                               if out.context.log_bound else
+                              "The TPM gave no PCR value at all, so the event log cannot be compared with it. Either the TPM "
+                              "does not answer, or its driver found none." if not out.pcrs else
                               f"Replay mismatch in PCR {mismatched}; unreadable PCR {missing}.")
     mok = {n: _read(f"{MOK_DIR}/{n}", binary=True) for n in ("MokListRT", "MokListXRT", "MokListTrustedRT")}
     mok = {k: v for k, v in mok.items() if v is not None}

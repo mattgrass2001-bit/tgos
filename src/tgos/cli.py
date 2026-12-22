@@ -66,12 +66,14 @@ def _load_last_attestation() -> tuple[dict | None, str]:
         return None, f"last attestation unreadable ({exc.__class__.__name__})"
 
 
-def describe_last_attestation(att: dict, pinned_key: str | None, boot_id: str | None, now: float | None = None) -> dict:
+def describe_last_attestation(att: dict, pinned_key: str | None, boot_id: str | None, now: float | None = None,
+                              tpm_answers: bool = True) -> dict:
     """How far the saved result can be relied on HERE: its signature re-checked with the pinned key (the agent's own
     annotations are unsigned and never trusted), whether the agent recorded it during this boot (agent-10), and its
     signed lifetime (review PROTO-2: a result without a valid expires_at is never current). `current` is true only for
-    an authenticated result of this boot (or of an unknown boot) within its lifetime."""
-    from .verifier.service import result_lifetime, verify_result_signature
+    an authenticated result of this boot (or of an unknown boot) within its lifetime, while the TPM that signed it still
+    answers: `tpm_answers` false means that this status check could read nothing from it (KI-204)."""
+    from .verifier.service import clock_note, result_lifetime, verify_result_signature
 
     if not pinned_key:
         auth, text = None, "UNAUTHENTICATED (no VERIFIER_PUBLIC_KEY pinned): not authoritative"
@@ -87,10 +89,14 @@ def describe_last_attestation(att: dict, pinned_key: str | None, boot_id: str | 
         same, boot_text = None, "boot unknown: no boot_id recorded, may be from an earlier boot"
     lifetime, lifetime_text = result_lifetime(att.get("result"), now)
     if lifetime != "valid":
-        lifetime_text = "NOT CURRENT: " + lifetime_text
+        note = clock_note(att)
+        lifetime_text = "NOT CURRENT: " + lifetime_text + (f"; {note}" if note else "")
+    if not tpm_answers:
+        lifetime_text += "; NOT CURRENT: the TPM that this result is about does not answer now"
     return {"authenticated": auth, "signature": text, "same_boot": same, "boot": boot_text,
             "boot_id": rec, "current_boot_id": boot_id, "lifetime": lifetime, "lifetime_text": lifetime_text,
-            "current": bool(auth and same is not False and lifetime == "valid")}
+            "tpm_answers": tpm_answers,
+            "current": bool(auth and same is not False and lifetime == "valid" and tpm_answers)}
 
 
 def cmd_status(args) -> int:
@@ -115,7 +121,8 @@ def cmd_status(args) -> int:
     att_check = None
     if attestation:
         from .agent.agent import current_boot_id
-        att_check = describe_last_attestation(attestation, _pinned_verifier_key(), current_boot_id())
+        att_check = describe_last_attestation(attestation, _pinned_verifier_key(), current_boot_id(),
+                                              tpm_answers=collectors.tpm_answers(local))
     if args.json:
         print(json.dumps({"checks": [c.to_dict() for c in checks], "verdict": verdict,
                           "last_attestation": attestation, "last_attestation_check": att_check,

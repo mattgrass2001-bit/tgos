@@ -970,11 +970,12 @@ def build_attestation(signed, inp: Inputs, current_mode: str, meta: dict, now: f
     view.issued_at = finite_number(r.get("issued_at"))
     view.issued_at_text = fmt_time(view.issued_at)
     # PROTO-2: the signed lifetime. No valid expires_at (older TGOS verifiers did not set it, or malformed) = never current.
-    from ..verifier.service import result_lifetime
+    from ..verifier.service import clock_note, result_lifetime
     view.lifetime, view.lifetime_text = result_lifetime(r, now)
+    clocks = clock_note(signed) if view.lifetime in ("early", "expired") else ""
     view.expires_at = float(r["expires_at"]) if view.lifetime != "invalid" else None
     view.expires_at_text = fmt_time(view.expires_at)
-    view.lifetime_status = {"valid": "pass", "expired": "warn"}.get(view.lifetime, "fail")
+    view.lifetime_status = {"valid": "pass", "expired": "warn", "early": "warn"}.get(view.lifetime, "fail")
     boot = r.get("boot") or {}
     view.boot_mode = _str(boot.get("mode"), "unknown")
 
@@ -1012,7 +1013,10 @@ def build_attestation(signed, inp: Inputs, current_mode: str, meta: dict, now: f
         view.notes.append("This attestation describes an earlier boot. Run attestation again to attest the current boot.")
 
     stale = view.same_boot is False or view.mode_matches is False
-    view.current = view.lifetime == "valid" and not stale
+    # KI-204: this status check (made in this boot, by root) heard nothing from the TPM whose quote the result stands on
+    checked = inp.status.get("last_attestation_check") if isinstance(inp.status, dict) else None
+    silent = inp.status_source in ("helper", "pkexec") and isinstance(checked, dict) and checked.get("tpm_answers") is False
+    view.current = view.lifetime == "valid" and not stale and not silent
     if view.state == "not_met":
         view.status = "fail"
         view.headline = "NOT MET" + (f" - failing {', '.join(view.failing)}" if view.failing else "")
@@ -1031,6 +1035,11 @@ def build_attestation(signed, inp: Inputs, current_mode: str, meta: dict, now: f
     if stale:
         view.headline += " (describes another boot)"
         view.status = worst([view.status, "warn"])
+    if silent:
+        view.headline += " (NOT CURRENT - the TPM does not answer now)"
+        view.status = worst([view.status, "warn"])
+        view.notes.append("The last status check could read nothing from this PC's TPM, so this result no longer says anything about "
+                          "the PC as it is now. Restart the PC; if that does not help, look at the TPM's setting in the firmware.")
     if view.lifetime == "invalid":       # PROTO-2: a failure - never shown as current
         view.headline += " - NOT CURRENT: the signed result has no valid expiry; run attestation again"
         view.status = "fail"
@@ -1039,6 +1048,12 @@ def build_attestation(signed, inp: Inputs, current_mode: str, meta: dict, now: f
         view.headline += " (EXPIRED - run attestation again)"
         view.status = worst([view.status, "warn"])
         view.notes.append(f"The signed result {view.lifetime_text}; it is shown as history, not as the current state.")
+    elif view.lifetime == "early":       # D-175: the age of the result is not known, so it is not current
+        view.headline += " (NOT CURRENT - the clocks disagree)"
+        view.status = worst([view.status, "warn"])
+        view.notes.append(f"The signed result was {view.lifetime_text}. Check this PC's date and time, then run attestation again.")
+    if clocks:
+        view.notes.append(f"{clocks[0].upper()}{clocks[1:]}.")
     if view.verifier_mode.upper() == "DEVELOPMENT":
         view.notes.append("Issued by a DEVELOPMENT verifier: not an anti-cheat vendor decision.")
     return view
