@@ -22,7 +22,7 @@ entries() { vssh 'echo "## sudo ostree admin status"; sudo ostree admin status; 
   echo "## the boot entries"; sudo grep -h "^title" /boot/loader/entries/*.conf; echo "## tgos-keep-version and arm in this start and the shutdown before"
   sudo journalctl -b -o short-monotonic --no-pager | grep -iE "keep-version|kept|tgos-failed-updates" | head -20; sudo journalctl -b -1 -o short-monotonic --no-pager | grep -iE "keep-version|kept|arm|tgos-failed-updates" | tail -12' >$EV/$1.txt 2>&1
   grep -cE "^\*? *default [0-9a-f]{64}" $EV/$1.txt | sed "s/^/$1: deployments listed: /"; }
-dep() { timeout 15 lab/vm-ssh.sh "$VM" 'd=$(readlink -f /sysroot$(tr " " "\n" </proc/cmdline | sed -n "s/^ostree=//p")); echo "$(tr -d - </proc/sys/kernel/random/boot_id) $(basename "$d" | cut -d. -f1)"' 2>/dev/null; }
+dep() { timeout 20 lab/vm-ssh.sh "$VM" 'echo "$(tr -d - </proc/sys/kernel/random/boot_id) $(sudo ostree admin status 2>/dev/null | sed -n "s/^\* [^ ]* \([0-9a-f]\{64\}\)\.[0-9]*.*/\1/p" | head -1)"' 2>/dev/null; }   # boot id and the booted deployment: the `*` line of ostree admin status (run 1: the ostree= link names the other deployment after greenboot's set-default)
 
 step "E1. one layered package; three entries, the third the older version, pinned?"
 fresh || exit 1; entries E1-before
