@@ -18,7 +18,7 @@ The smallest change is one more name in `propagate_dmem_activation()`: `name == 
 (363 MB on the development PC), which the booster means to push out.
 
 **Measured (E-444, PHYSICAL):** with a program that fills a Radeon RX 9070 XT under Plasma, 153 to 280 refused pictures in each of five turns of 25 s with `session.slice` at 0, and none in five turns with the whole card; the filling program
-ran 8.8 % slower. TGOS sets the value itself ([D-206](../decisions.md#d-206)), and does nothing once the booster does it.
+ran 8.8 % slower. TGOS sets the value itself ([D-206](../decisions.md#d-206)), and normally does nothing once the booster does it.
 
 ## B. amdgpu: the picture's pin does not wait for busy memory
 

@@ -3,7 +3,8 @@ Description=TGOS: protect the desktop's memory on a full graphics card
 Documentation=file:///usr/share/doc/tgos/image-README.md
 # KI-245, D-206. Since Linux 7.3 a game with Bazzite's boost pushes KWin's and Xwayland's pictures off a full card, and the picture stands still.
 # Gives session.slice the same dmem.low that the boost gives app.slice. ExecStopPost= sets it back to 0 when the unit stops, also after a start
-# that failed or was ended half-way (a logout while it waits for the boost, which is no failure: SuccessExitStatus=).
+# that failed or was ended half-way. SuccessExitStatus=: a logout while it waits for the boost is no failure. systemd cannot tell such a SIGTERM from
+# one that somebody else sends: then the unit counts as started, the desktop has no protection, and `restart` repairs it.
 # Static user unit: pulled in by /usr/lib/systemd/user/graphical-session.target.wants/ (part of the immutable image).
 # To switch it off for one user, in this order: systemctl --user stop tgos-desktop-vram.service; systemctl --user mask tgos-desktop-vram.service
 # (mask --now hides ExecStopPost= before it stops the unit, so the setting would stay.)

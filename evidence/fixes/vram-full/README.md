@@ -93,9 +93,9 @@ per turn, the filling program 512 MiB larger than the card. Raw files, reports a
 | the filling program's frames per second while the card is full | 120, 130, 128, 129, 129 | 119, 113, 118, 113, 116 |
 
 - **The cause of section 2 is confirmed on a card, for this load:** without the share KWin loses everything but the picture on the screen, and every refusal of the kernel fell into a turn without it. The groups do not overlap in any row
-  of the table (p = 0.008, the smallest value that five against five can give).
-- **The cost:** the filling program ran 8.8 % slower with the share, and its slowest hundredth of frames took 31 ms instead of 24. Part of that is not the protection's: in turns A the desktop showed fewer than half of its pictures and left
-  that work to the filling program.
+  of the table except KWin's resets, where one turn A had none (p = 0.008 for each other row, the smallest value that five against five can give).
+- **The cost:** the filling program ran 8.8 % slower with the share, and its slowest hundredth of frames took 31 ms instead of 24. Part of that may not be the protection's: in turns A the desktop showed on
+  average less than half of its pictures (39 to 57 %) and left that work to the filling program. Nothing here separates the two.
 - **Section 3's cause is still there.** With the share it had no occasion: nothing was pushed out, so nothing had to come back.
 
 **Not shown:** a real game; the freeze of 26 s and the end of Xwayland (neither happened in any turn); a card with 4 or 8 GB, where the desktop's part is larger; two cards; Intel's and NVIDIA's cards; a turn longer than 25 s. The turns
@@ -103,10 +103,11 @@ are not independent of each other: KWin held 652 MiB before the first turn, and 
 
 **Seen by the way:**
 
-- **KWin seems to keep about 110 MiB of graphics memory for good after each graphics reset (KI-246).** All graphics memory in use, without the filling program's part on the card, grew from 2.1 to 3.2 GiB over 10 resets, in turns A only (r² 0.98
-  for a straight line, about 112 MiB per reset). It was still there five minutes later. KWin's own numbers can be read only as root, so this points at KWin and does not prove it.
+- **KWin seems to keep graphics memory for good after its graphics resets, on average about 110 MiB per reset (KI-246).** All graphics memory in use, without the filling program's part on the card, grew from 2.1 to 3.2 GiB over 10 resets, in turns A only (r² 0.98
+  for a straight line, about 112 MiB per reset; after one of the resets nothing stayed). It was still there five minutes later ([readings](pc-run-2026-12-22/after-the-run.txt)). KWin's own numbers can be read only as root, so this points at KWin and does not prove it.
 - An Electron program's graphics process crashed six times (SIGTRAP), in turns A only, and was started again by its program.
-- The kernel's memory numbers per program (`fdinfo`) were wrong afterwards: 3245 MiB for one program while the whole card had 739 MiB in use. Its own warning "VM memory stats ... is non-zero when fini" came 14 times, in both kinds of turns.
+- The kernel's memory numbers per program (`fdinfo`) were wrong afterwards: 3245 MiB for one program while the whole card had 739 MiB in use
+  ([readings](pc-run-2026-12-22/after-the-run.txt)). Its own warning "VM memory stats ... is non-zero when fini" came 14 times, in both kinds of turns.
 
 ## 6. The change in TGOS (E-445, [D-206](../../../docs/decisions.md#d-206))
 
@@ -115,7 +116,8 @@ A small user service, `tgos-desktop-vram.service`, writes the whole card into `s
 - **UNIT:** `tests/test_desktop_vram.py`; [service/mutate.py](service/mutate.py) plants 45 faults, and the tests notice all of them ([output](service/mutate.txt)).
 - **UNIT, on the image's own systemd:** [service/run.sh](service/run.sh) starts it in a container with a real user manager and Plasma's real targets, and made-up `dmem` files ([output](service/run.txt)): login, logout, a second login while
   the user's systemd lives on, a boost that comes late or never, a value that somebody else has set, a file that cannot be written, no ordering cycle. The login does not wait for it.
-- **PHYSICAL, in part:** an earlier version of the program (commit `22d08d0c`) ran on the development PC with `systemd-run`: `dmem.low` 0, then the whole card (17,095,983,104 bytes) after 24 ms, then 0 again after the stop.
+- **PHYSICAL, in part:** an earlier version of the program (commit `22d08d0c`) ran on the development PC with `systemd-run`: `dmem.low` 0, then the whole card (17,095,983,104 bytes) after 24 ms, then 0 again after the stop
+  ([readings](pc-run-2026-12-22/after-the-run.txt)).
 - **[UNTESTED]:** the installed unit at a real login, and a full card with the service itself on. The test tool wrote the same value to the same file in turns B.
 
 A trap: `systemctl --user mask --now` hides the unit's stop command before it stops the unit, so the value stays until the user's systemd ends. The way to switch it off is `stop`, then `mask`.
@@ -130,3 +132,6 @@ the shell that had started the test, and behind a locked or sleeping screen the 
 
 A third agent looked at the service of section 6 and recomputed section 5's table from the raw files with its own code; the values agree. It found one blocker (the documented way to switch it off did not), five faults (among them: it would have taken back
 a value that a later version of the boost had set, a logout while it waited counted as a failure, and the tests missed 18 of 38 planted faults) and five smaller points. All are corrected, and the faults were planted again.
+
+A fourth agent tried only the corrections, on the image's systemd: it found no way to leave a wrong value behind in a login, logout, restart or stop of the user's systemd, and five sentences here and in the decision that said more than their evidence. They are corrected.
+It also showed that a stray SIGTERM while the service waits ends it as a success without the protection; the unit's comment says so.

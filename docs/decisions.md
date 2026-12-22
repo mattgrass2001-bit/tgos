@@ -5421,7 +5421,7 @@ names it (2026-12-22).**
 - **Why:** it removes the fault under the test's load, on the card on which the fault was seen. It is what
   [gnome-vram-booster](https://github.com/sachesi/gnome-vram-booster/blob/main/docs/usage.md) does on GNOME. `dmem.low` reserves nothing: it protects only what the desktop uses at that
   moment, and memory that must lie on the card may still push it out when nothing else is left ([tried](../evidence/fixes/vram-full/kernel-run/README.md#3-what-a-protected-desktop-can-cost-a-game-by-the-independent-reviewer-736-only) in a user-mode kernel).
-- **The cost:** the filling program ran 8.8 % slower with the share, and its slowest hundredth of frames took longer (31 ms, not 24). A part of that is card time that a desktop
+- **The cost:** the filling program ran 8.8 % slower with the share, and its slowest hundredth of frames took longer (31 ms, not 24). A part of that may be card time that a desktop
   without stalls uses again. With a real game it was not measured. On a card with 4 or 8 GB the desktop's part (about 0.4 to 0.9 GB on the development PC, 4K, `plasmashell`
   included) is a larger share of the card, so the cost may be larger there. That was not measured either.
 - **Rejected alternatives:**
@@ -5430,7 +5430,7 @@ names it (2026-12-22).**
      protected as well.
   3. A start before KWin. The booster itself starts at about the same time as KWin, and no game runs in the first second of a session.
   4. A changed `dmemcg-booster` in the image. The change is one line ([notes](upstream/amdgpu-pin-full-card.md)), but TGOS would have to build and keep a Rust program of the base.
-     If the project takes the change, TGOS's service finds the value set and does nothing.
+     If the project takes the change, TGOS's service normally finds the value set and does nothing.
   5. Switching the boost off, and the others of D-205.
 - **Consequences:** a full card no longer costs the desktop its pictures. amdgpu's second fault (it does not wait for a busy game's memory) stays, but has no occasion while nothing is pushed
   out. The way to switch the service off for one user is `systemctl --user stop tgos-desktop-vram.service`, then `systemctl --user mask tgos-desktop-vram.service`; `mask --now` leaves the value behind.
