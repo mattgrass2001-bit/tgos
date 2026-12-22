@@ -1,0 +1,9 @@
+FAILED tests/test_evidence_files.py::test_a_digest_size_that_is_not_the_algorithms_own_fails
+FAILED tests/test_evidence_files.py::test_data_that_no_digest_covers_is_not_waved_through[secure-boot-variable-as-boot-variable]
+FAILED tests/test_evidence_files.py::test_data_that_no_digest_covers_is_not_waved_through[kernel-command-line-without-its-prefix]
+FAILED tests/test_evidence_files.py::test_data_that_no_digest_covers_is_not_waved_through[grub-command-as-another-type]
+FAILED tests/test_evidence_files.py::test_events_outside_the_quoted_pcrs_are_not_vouched_for[23-PASS]
+FAILED tests/test_evidence_files.py::test_events_outside_the_quoted_pcrs_are_not_vouched_for[30-FAIL]
+FAILED tests/test_evidence_files.py::test_an_event_with_two_digests_of_one_algorithm_or_none_is_refused[two-sha256-digests]
+FAILED tests/test_evidence_files.py::test_an_event_with_two_digests_of_one_algorithm_or_none_is_refused[no-digest]
+8 failed, 14 passed, 163 deselected in 4.35s

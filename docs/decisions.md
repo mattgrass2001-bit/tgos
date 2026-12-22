@@ -196,6 +196,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-216](#d-216) | Version 2 of the initrd's posture word names the devices of identity groups, and K-13 exempts an AMD APU's GPU as IO-1 does, once its driver has registered a card | accepted | 2026-12-22 |
 | [D-217](#d-217) | The boot loader is updated where db lacks Microsoft UEFI CA 2023 when the update changes no file the firmware checks: bootupd's check is skipped only when every file but GRUB is on the EFI partition already, byte for byte | accepted | 2026-12-22 |
 | [D-218](#d-218) | TGOS's evidence goes to other verifiers as tpm2-tools' files, checked by a tool without TGOS's code; a withheld firmware event keeps an empty header that tpm2-tools reads | accepted; UNIT | 2026-12-22 |
+| [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 
 ## Records
 
@@ -6115,7 +6116,7 @@ does (2026-12-22)**
   CA 2023, because a new shim that only that certificate signed would not start there
   ([source](../evidence/boot-loaders/e381/bootupd-0.3.2-update-gate.txt)). Since 2026-06-26 Microsoft signs new shims only with
   that certificate ([D-080](#d-080)), so the fear is real for a new shim. But the check refuses the whole update, and the update
-  is mostly GRUB: TGOS 0.1.9 is to bring GRUB 2.12-84.fc45 with 16 security fixes and keep shim 16.1-7 ([D-183](#d-183); no image carries it yet). On such a
+  is mostly GRUB: Fedora's GRUB 2.12-84.fc45 has 16 security fixes and comes with the same shim, 16.1-7 ([D-183](#d-183); no TGOS image carries it yet, *later:* 0.1.9 does not either, [D-225](#d-225)). On such a
   PC GRUB never reaches the EFI partition, `bootloader-update.service` fails at every start, and SB-5 warns for good
   ([KI-260](known-issues.md)). Of the files bootupd writes (TGOS 0.1.8's update: shim, its fallback program and MokManager, each
   for x64 and ia32, two CSV files and GRUB; [list](../evidence/boot-loaders/e472/tgos-0.1.8/efi-payload.txt)), the firmware
@@ -6175,7 +6176,7 @@ does (2026-12-22)**
     still on the config that `grub2-mkconfig` wrote, that turns on bootupd's static GRUB config for the first time, which
     changes what GRUB runs and measures: K-10's PCR 8 lines, the count of starts (D-176) and the lines of KI-250. Every lab
     VM had the certificate, so all K-10 evidence so far comes after that migration. The lab case
-    `a-firmware-without-the-2023-certificate` on a build with this decision must show it **[UNTESTED]**: GRUB 2.12-84 on the
+    `a-firmware-without-the-2023-certificate` on a build with this decision must show it **[UNTESTED]**: the image's newer GRUB on the
     EFI partition, the migration's journal and `ostree config get sysroot.bootloader`, then K-10 and the count at the next
     protected start. The release thread makes that case a gate before the 0.1.9 tag.
 - **Evidence:** E-472, [record](../evidence/boot-loaders/e472/README.md), `tests/test_boot_loader_update.py`; review RB472-1 to
@@ -6211,7 +6212,8 @@ does (2026-12-22)**
      roots, its chain to those roots alone. It reads each file once, refuses links, FIFOs, devices and files over its
      limit, needs every file that `SHA256SUMS` lists and no other, and runs the programs on copies in a new private
      folder. A part that is missing fails; the chain is skipped only when no roots are given. Exit code 0 all passed, 1 a
-     check failed, 2 it could not run, 3 nothing failed but the freshness was not checked (`--nonce-unknown`).
+     check failed, 2 it could not run, 3 nothing failed but the freshness was not checked (`--nonce-unknown`). Since E-474
+     it also checks each firmware event's data against its digest (see the consequences).
   3. The agent sends a withheld event with the smallest data of its type that tpm2-tools reads (`tcg.WITHHELD_DATA`): a
      boot variable as an empty UEFI_VARIABLE_DATA (32 zero bytes: no GUID, no name, no data, which no firmware measures), a
      firmware blob as base 0 and length 0, an image load event without a device path, and an H-CRTM event as its fixed
@@ -6242,12 +6244,44 @@ does (2026-12-22)**
     version) accepts a genuine TPM's quote of other PCRs labelled as PCRs 0-9; the review showed it with swtpm (RE-1).
     The checker reads the selection itself, and the folder's README says to. TGOS's own verifier labels the values by the
     signed selection (`tpm/quote.py`).
-  - The data of each firmware event is not checked against its digest: the agent withholds some of it (D-181), and a
-    changed Secure Boot variable's data with the old digest would still pass the checker. TGOS's verifier binds the data
-    of the events it reads (`check_event_data`).
+  - Later (E-474): the checker also reads the firmware log itself, beside `tpm2_eventlog`, and binds the data of each
+    event whose digest covers it (separators, actions, Secure Boot variables and keys, GRUB's commands and command lines)
+    with the rules of `check_event_data`. It fails a Secure Boot variable or a PCR 8 event that no digest covers (an
+    event's type is not in its digest), a Spec ID event that gives an algorithm another digest size than its own, and
+    events for PCRs that no TPM has; it does not count events for PCRs the quote does not bind. The review showed why the
+    second reader matters: with a declared SM3 size of 2048 bytes, `tpm2_eventlog` read a forged SecureBoot value from the
+    same event whose real data the digests cover (RD-1, VIRTUAL). TGOS's own parser refuses such a log. The data of a
+    loaded image and the data the agent withholds (D-181) stay unchecked: no digest covers them.
   - `tpm2_eventlog` still warns that the GPT event's digest does not match its data, because the data is withheld, and goes on.
   - The firmware log's other PCRs (11, 12, 13) are not compared with the quote: programs after the boot loader extend them.
   - An agent on `dev` from PR 224 to this change sends logs that `tpm2_eventlog` refuses; TGOS's verifier reads both.
   - No vendor has said that it will read these files.
 - **Evidence:** E-473, [record](../evidence/attestation/e473/README.md), `tests/test_evidence_files.py`,
   `tests/test_firmware_log_privacy.py`; the independent review RE-1 to RE-9 in the record.
+
+### D-225
+
+**0.1.9 keeps the Bazzite base of 0.1.8; the newer base is the first work for 0.1.10 (2026-12-22)**
+
+- **Status:** accepted.
+- **Context:** `lab/bases.sh` pins Bazzite 45.20261207 (kernel 7.3.6-ogc4.1, GRUB 2.12-83). Bazzite's current stable, 45.20261221, has
+  kernel 7.3.9-ogc1.1 and GRUB 2.12-84.fc45, which fixes 16 published flaws that are reachable under Secure Boot
+  ([D-183](#d-183)); shim is 16.1-7 in both ([record](../evidence/boot-loaders/bases-2026-12-22.txt)). The notes and the hand-off of 0.1.9 expected 2.12-84. The build of the
+  last week carries 2.12-83, because the base is pinned.
+- **Decision:** 0.1.9 is released on 45.20261207. The move to 45.20261221 or a newer base starts right after, for 0.1.10, on a branch of its
+  own, and reaches `dev` only when 0.1.9 is tagged: until then `dev` must be able to give the release a fix.
+- **Why:**
+  - A new kernel needs its own tables before a release may name it ([D-127](#d-127)): the words it looks up, its initcalls, and a sweep that boots
+    it once per word. The base's files, keys and rules are compared first ([how it was done for 0.1.8](../evidence/M4/0.1.8/base/README.md)).
+  - Everything seen in VMs for 0.1.9 (the pinned start, the count of starts, updates, power cuts) was seen on kernel 7.3.6. With another kernel
+    and another GRUB it would have to be seen again.
+  - 0.1.9 makes no PC worse: every 0.1.8 has GRUB 2.12-83. It does carry the change that lets a new GRUB reach PCs without Microsoft's 2023
+    certificate ([D-217](#d-217)), so 0.1.10's GRUB reaches them.
+- **Rejected alternatives:**
+  1. Move to 45.20261221 now and delay 0.1.9: PCs would wait longer for the fixes that 0.1.9 has, among them updates that are lost and starts that do not end well.
+  2. Take only GRUB from the newer base: TGOS would ship a mix that neither Bazzite nor Fedora ships and tests, and rpm's list of files in the image would no longer be true.
+- **Consequences:**
+  - SB-5 warns on every PC with 0.1.9, as the notes say. The verdict does not change.
+  - The flaws in GRUB need a crafted file on the disk that GRUB reads, so they matter to whoever already has root on the PC, or the disk. What such a person can
+    do with them against TGOS's checks stands in the [threat model](threat-model.md) (R10).
+  - The kernel's fixes between 7.3.6 and 7.3.9 were not read one by one. When one of them closes a hole that a program without root can use, 0.1.10 becomes urgent.
