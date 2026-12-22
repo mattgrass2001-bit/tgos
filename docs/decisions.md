@@ -151,6 +151,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-130](#d-130) | From the initramfs until greenboot's check has passed, a kernel panic restarts the PC after 30 s instead of leaving it stopped, so GRUB's count of failed starts (D-135) goes on by itself; after a passed check the system's own setting comes back | accepted; UNIT, lab VM case to come | 2026-12-16 |
 | [D-131](#d-131) | `tgos verify-result --require-min-release VERSION` lets a relying party refuse a PC whose kernel and initrd (K-10's match) only releases older than VERSION shipped, a rollback to a known kernel, without waiting for every verifier's list to withdraw them | accepted; UNIT | 2026-12-16 |
 | [D-135](#d-135) | TGOS counts the next starts of the running version at every shutdown with nothing loaded, so that GRUB starts the previous version after four starts that stop before greenboot's check (a Protected Gaming Mode start that cannot check its files) | accepted; UNIT; a VM run pending | 2026-12-16 |
+| [D-150](#d-150) | A title that an anti-cheat opens only for Valve's SteamOS stays pending, is named as such, and TGOS never says it is SteamOS to get in | accepted; UNIT | 2026-12-22 |
+| [D-151](#d-151) | An open Linux path needs Valve's newest saved report on SteamOS and a second sign beyond SteamOS; "kernel-level" on a Steam page does not decide; the validator checks what a machine can check | accepted; UNIT | 2026-12-22 |
 | [D-155](#d-155) | The dashboard's page Updates shows what updates do on this PC and goes back to the version before with a button, through the same program and plan as `ujust tgos-updates back` | accepted; UNIT | 2026-12-22 |
 | [D-156](#d-156) | The first healthy start of a newer TGOS version is told in a login notice, and every update notice opens the page Updates | accepted; UNIT | 2026-12-22 |
 | [D-160](#d-160) | A disk or partition gets 90 s to appear at the start, systemd's own default, instead of Fedora's 45 s | accepted; UNIT | 2026-12-22 |
@@ -4402,6 +4404,66 @@ Open decisions that only the project's owner can take are not recorded here unti
   - Exit 1 now also means "a floor not met" ([attestation-protocol.md](attestation-protocol.md)).
 - **Evidence:** E-266, [tests/test_verify_result_release.py](../tests/test_verify_result_release.py),
   [record](../evidence/fixes/require-min-release/README.md).
+
+### D-150
+
+**A title that an anti-cheat opens only for Valve's SteamOS stays pending, is named as such, and TGOS never says it is SteamOS to get in**
+
+- **Status:** accepted. UNIT.
+- **Decided:** 2026-12-22 (E-300, E-301).
+- **Context:** Anti-Cheat Expert (ACE) lets some titles run on a Steam Deck or SteamOS and refuses other Linux systems. For three
+  titles GamingOnLinux saw both in its own tests (Mecha BREAK, Infinity Nikki, Wuthering Waves). For a fourth, NTE: Neverness to Everness, it saw
+  the refusal on desktop Linux; that the game runs on SteamOS is Valve's rating only. Valve rates such a title Playable on SteamOS, so by
+  Valve's rating alone it would look open for TGOS. Players get past the refusal with a variable that tells the game it runs on SteamOS, or with a modified Proton that sets it.
+- **Decision:**
+  1. Such a title is `pending_publisher_authorization`, with a requirement profile (a Linux path exists) and the new field
+     `steamos_only`: what was seen, by whom, when, and the source. The status's definition says so.
+  2. The matrix lists these titles in a section of their own. `tgos games` and the dashboard say "SteamOS only".
+  3. TGOS is not SteamOS. No variable, launch option or Proton build that claims SteamOS or a Steam Deck is set, shipped or
+     recommended by TGOS (CLAUDE.md, rule 1: never deceive an anti-cheat). The list says that such settings exist where they are the
+     reason for a status, because the trackers count them as "works". It never spells one out. A test searches the advice, the fields
+     `blocker` and `seen`, and the matrix without its addresses for the known settings. A cited page may contain one (Wuthering Waves).
+- **Rejected alternatives and why:** (1) `platform_requirements_satisfied` because Valve rates it Playable: the anti-cheat refuses this very
+  platform. (2) `blocked_proprietary_os_dependency`: the anti-cheat's Linux path exists and works, and the publisher can open it. (3) A sixth
+  status: the player's answer ("the publisher has not let this system in") is the pending status's, and every reader of the statuses
+  would have to learn a new one. (4) Spelling out the workaround with a warning: it is a false statement about the PC to an anti-cheat, and an
+  account may be at risk.
+- **Consequences:** The field rests on dated tests of others, not ours, and must be read again when the title is reviewed. What a player sets by
+  hand is theirs; TGOS does not look for it.
+- **Evidence:** `tests/test_games_library.py` and `bench/tests/test_bench.py` (the `steamos_only` tests),
+  [record](../evidence/games-refresh-2026-12-22/README.md#3-only-on-valves-steamos).
+
+### D-151
+
+**An open Linux path needs Valve's newest saved report on SteamOS and a second sign beyond SteamOS; "kernel-level" on a Steam page does not decide; the validator checks what a machine can check**
+
+- **Status:** accepted. UNIT.
+- **Decided:** 2026-12-22 (E-300, E-301).
+- **Context:** The list grew from 53 to 124 titles in one step. With 53, each case was argued by itself, and two arguments did not hold: Throne and
+  Liberty was left out because its Steam page says "kernel-level", and Delta Force and MapleStory were `blocked` because their
+  anti-cheats were taken for Windows-only while the same anti-cheats ran under Proton in other titles. The field `valve` was typed by hand and could
+  differ from the saved report.
+- **Decision:** A title may be `platform_requirements_satisfied` when
+  1. its anti-cheat is named by its Steam page, its publisher or a named tracker, and the entry says which;
+  2. for a title on Steam, Valve's newest saved report rates it Playable or Verified on SteamOS;
+  3. something says that the path is not for SteamOS alone: a tracker that lists it as working on Linux, the publisher's own words, or a native Linux
+     client.
+
+  Steam's words "kernel-level anti-cheat" describe the Windows component. They stand on the pages of titles whose publishers support
+  Linux, so they do not decide. Where the sources contradict each other and dates do not settle it, or only trackers speak, the title is `not_tested`.
+  `bench/gen_game_matrix.py` enforces rule 2, and that `valve` says what the newest saved raw report says. Rules 1 and 3 are a person's
+  reading, written into the entry.
+- **Rejected alternatives and why:** (1) Valve's rating alone: SteamOS-only titles pass it ([D-150](#d-150)), and Valve tests that a game starts and plays on
+  its hardware, not every online mode. (2) A tracker alone: AreWeAntiCheatYet has entries years older than the present state (For Honor,
+  SCUM). (3) Only titles whose publisher names Linux: most publishers never do, though the path works; the entry
+  says when no statement was found. (4) Leaving titles out when unsure: a player who looks for one then learns nothing; `not_tested` with the
+  reason says more.
+- **Consequences:** "Satisfied" still says only that a path is open and that TGOS meets the requirements it publishes. It promises no match
+  on TGOS. A new raw report that turns a rating around makes the unit tests fail until the entry is read again.
+  Titles without a Steam app (Rocket League's Epic version, Genshin Impact) have no rule 2, so they need a publisher's statement.
+- **Evidence:** `bench/tests/test_bench.py` (`test_every_steam_title_repeats_its_newest_saved_valve_report`, `test_a_rating_that_changed_is_named`,
+  `test_the_report_fetched_last_counts_whatever_folder_it_is_in`),
+  [record](../evidence/games-refresh-2026-12-22/README.md).
 
 ### D-155
 
