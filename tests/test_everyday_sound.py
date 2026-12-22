@@ -1,5 +1,5 @@
-"""Everyday annoyances 17 and 18 of docs/linux-annoyances.md: a PlayStation controller on a USB cable does not take over the PC's sound, and the mainboard's sound chip stays awake on mains power (no pop after a
-pause). UNIT: the script runs on a made-up /sys, and the build step on copies of the base's lines. The base's own TuneD and WirePlumber ran with these files on made-up devices in a cloud container
+"""Everyday annoyances 17 and 18 of docs/linux-annoyances.md: a PlayStation controller on a USB cable does not take over the PC's sound, and the PC's analog sound chip stays awake on mains power, to avoid a pop
+after a pause. UNIT: the script runs on a made-up /sys, and the build step on copies of the base's lines. The base's own TuneD and WirePlumber ran with these files on made-up devices in a cloud container
 (evidence/fixes/everyday-sound/on-the-base.sh, E-290); nothing here ran on a PC."""
 from __future__ import annotations
 
@@ -122,7 +122,7 @@ class Sys:
 
 
 CHIPS = {"hdaudioC0D0": ("snd_hda_codec_alc882", "auto"), "hdaudioC0D2": ("snd_hda_codec_intelhdmi", "auto"), "hdaudioC1D0": ("snd_hda_codec_atihdmi", "auto"),
-         "hdaudioC2D0": ("snd_hda_codec_nvhdmi", "auto"), "hdaudioC3D0": ("snd_hda_codec_generic", "on"), "hdaudioC4D0": ("", "auto"), "hdaudioC5D0": ("another_driver", "auto"), "hdaudioC6D0": ("snd_hda_codec_generic", "auto"), "ehdaudio0D0": ("snd_hda_codec_alc269", "auto")}
+         "hdaudioC2D0": ("snd_hda_codec_nvhdmi", "auto"), "hdaudioC3D0": ("snd_hda_codec_generic", "on"), "hdaudioC4D0": ("", "auto"), "hdaudioC5D0": ("another_driver", "auto"), "hdaudioC6D0": ("snd_hda_codec_cx20751", "auto"), "hdaudioC7D0": ("snd_hda_codec_hdmi", "auto"), "hdaudioC8D0": ("snd_hda_codec_simplehdmi", "auto"), "ehdaudio0D0": ("snd_hda_codec_alc269", "auto")}
 
 
 def test_start_wakes_only_the_analog_chips(tmp_path):
@@ -194,10 +194,13 @@ def test_a_pc_without_such_a_chip_and_a_chip_that_is_gone(tmp_path):
     s = Sys(tmp_path, {})
     assert s.run("start").stderr == "" and s.run("stop").stderr == ""
     assert not s.note.exists()
-    s.note.write_text("hdaudioC9D9\n../../../devices/x\n\n")               # a card that was taken out, and lines that are no chip
-    (s.root / "bus" / "hdaudio" / "devices" / "hdaudioC0D0").mkdir()
+    left = s.root / "bus" / "hdaudio" / "devices" / "hdaudioC9D0" / "power" / "control"
+    left.parent.mkdir(parents=True)
+    left.write_text("on\n")
+    s.note.write_text("hdaudioC8D9\n../../../devices/x\n\nhdaudioC9D0\n")    # a card that was taken out, lines that are no chip, and a chip that is still there
     assert s.run("stop").stderr == ""
-    assert not s.note.exists() and not (s.root / "bus" / "hdaudio" / "devices" / "hdaudioC9D9").exists()
+    assert left.read_text() == "auto\n"
+    assert not s.note.exists() and not (s.root / "bus" / "hdaudio" / "devices" / "hdaudioC8D9").exists()
 
 
 def test_the_script_is_a_program_with_bash():

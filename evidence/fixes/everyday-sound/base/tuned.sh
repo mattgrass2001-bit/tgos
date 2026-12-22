@@ -33,7 +33,8 @@ laptop)                                                       # tuned-ppd learns
   mains 1; begin
   mains 0; tuned-adm profile balanced-battery-bazzite; sleep 1; st "unplugged, the battery's profile"
   choose performance
-  mains 1; choose balanced
+  mains 1; sleep 1; st "plugged in, no change of the setting"
+  choose balanced
   mains 0; st "unplugged, no change of the profile"
   finish; rm -r /sys/class/power_supply ;;
 off)

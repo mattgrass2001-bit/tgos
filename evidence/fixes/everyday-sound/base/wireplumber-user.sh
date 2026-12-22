@@ -13,15 +13,19 @@ one() {  # $1 label, $2 TGOS's rule: on or off, $3 devices, $4 (optional) a name
     wpctl set-default "$id"; sleep .8; echo "   chosen by hand: $4"
   fi
   pw-metadata -n default 0 2>/dev/null | sed -nE "s/.*key:'default\.audio\.(sink|source)' value:'\{\"name\":\"([^\"]*)\"\}'.*/   default \1: \2/p"
+  if [ -n "$check" ]; then                                                    # the check command of docs/linux-annoyances.md, item 17
+    echo "   the documented check command prints:"
+    pw-dump | jq -r '.[].info.props? | select(."node.name"? // "" | test("^alsa_.*usb-Sony_.*(Wireless_Controller|DUALSHOCK)") and (endswith(".split") | not)) | "\(."node.name") \(."priority.session")"' | sed 's/^/      /'
+  fi
   grep -E "^E |rror" /tmp/wp.log | grep -vE "rtkit" | head -5
   kill $b $a; wait 2>/dev/null
 }
 one "the complaint" off "board hdmi dualsense"
 one "with the rule" on "board hdmi dualsense"
 one "the same with the controller's devices as the base's ALSA profile makes them" off "board hdmi dualsense_split"
-one "the same with the controller's devices as the base's ALSA profile makes them" on "board hdmi dualsense_split"
+check=1 one "the same with the controller's devices as the base's ALSA profile makes them" on "board hdmi dualsense_split"
 one "that one chosen by hand" on "board dualsense_split" 'alsa_output.usb-Sony.*Speaker__sink$'
-one "what the rule covers, and what it leaves alone" on "edge ds4 ds4dongle inzone headset"
+check=1 one "what the rule covers, and what it leaves alone" on "edge ds4 ds4dongle inzone headset"
 one "only a monitor" off "hdmi_last dualsense"
 one "only a monitor" on "hdmi_last dualsense"
 one "a headset and the controller" on "board headset dualsense"

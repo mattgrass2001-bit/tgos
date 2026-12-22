@@ -211,6 +211,8 @@ their logs hold the player's name and ids and are never published as they are), 
 | `lab/bazzite-switch-test.sh` | `[STOCK-UNATTENDED-ISO]` | deletes `tgos-iso`, installs a stock Bazzite in it (builds that ISO if none is given) and runs `tools/switch-from-bazzite.py` as guide §2.1 says, with a refused switch under other keys, and back with `bootc rollback`; `evidence/fixes/first-boot/bazzite-switch.txt`; its first run passed (E-147, VIRTUAL) |
 | `lab/updates-back-test.sh` | `--from SNAPSHOT [IMAGE]` | reverts `tgos-dev` to SNAPSHOT (for example `m6-protected-0.1.8`; the snapshot is kept), serves two versions made from IMAGE (default `localhost/tgos:dev`, which must have `back`: 0.1.8's candidate 4 has none; GitHub's developer build has it) one after the other at one lab address, and runs `ujust tgos-updates back` in six cases: the newer version running, the daily update after it (and back while it runs), the older version starting next, the newer one started once from the boot menu, "try it once more", and the older one started from the boot menu; a seventh case restarts the VM while the daily update still runs after bootc loaded the skipped version, with rpm-ostree's service ended (E-173, D-086); an eighth publishes a third version that fails a lab-only health check, lets greenboot go back by itself and checks that the next daily update removes it again (E-087, D-036); `evidence/fixes/updates-back/vm.txt`; ran once on 2026-12-15 (VIRTUAL, E-170): 81 checks ok, 3 failed (case 1's line order, and KI-116 in cases 7 and 8; [record](../evidence/fixes/updates-back/README.md#the-lab-run-virtual-2026-12-15)); again on 2026-12-15 on `dev` at `ca69862` with E-178's fixes (VIRTUAL, E-201): 88 of 88 checks ([record](../evidence/fixes/updates-back/e201/README.md)) |
 | `lab/rpmostree-shutdown-test.sh` | `--from SNAPSHOT [--guide] [IMAGE] [PACKAGE]` | reverts `tgos-dev` to SNAPSHOT, serves two versions made from IMAGE (default `localhost/tgos:0.1.8`) at the lab address `tgos:rpmostree-test`, layers PACKAGE (default `cowsay`) so that the daily update takes rpm-ostree's path, lets greenboot take the later version back, and then restarts the VM while the daily update holds that version loaded, up to four times until greenboot's shutdown unit names it; it watches the next two starts (KI-116, D-089) | `evidence/fixes/rpmostree-shutdown/IMAGE-TAG[-guide]/vm.txt`; ran on 2026-12-15 (VIRTUAL, E-202): 0.1.8 made the failed version the default again, `dev` at `ca69862` passed; with `--guide` it then follows the guide's way out for 0.1.8 (E-203: it worked, [record](../evidence/fixes/rpmostree-shutdown/0.1.8-guide/README.md)) ([record](../evidence/fixes/rpmostree-shutdown/README.md)) |
+| `lab/layered-update-test.sh` | `VERSION [PACKAGE [TAKEBACK]]` | on `tgos-dev` from `m6-protected-0.1.7`, with PACKAGE (default `cowsay`) layered: the daily update from the lab registry's `stable` to VERSION, then `stable` goes back to 0.1.7; with TAKEBACK also to that take-back image; `evidence/M5/VERSION/layered-update/` (or `layered-update-TAKEBACK/`); ran on 2026-12-15 (VIRTUAL, E-145, E-200) |
+| `lab/takeback-image.sh` | `OLD-TAG FLOOR` | builds OLD-TAG's code on its own base, dated FLOOR, and pushes it signed to the lab registry as `tgos:VERSION-floor`; `evidence/M5/takeback/OLD-TAG/`; ran on 2026-12-15 (VIRTUAL, E-200) |
 | `lab/count-starts-test.sh` | `--from SNAPSHOT [IMAGE]` | reverts `tgos-dev` to SNAPSHOT, serves three versions made from IMAGE (default `localhost/tgos:dev`, which must have `tgos-failed-updates arm`) at the lab address `tgos:count-test`: one with, LAB ONLY, `systemd.unit=emergency.target` in its kargs.d, whose every start is reset from outside, and one that a lab-only health check fails; checks greenboot's count of starts with `arm` (KI-10, D-112, E-224) and the order at the shutdowns | `evidence/fixes/count-starts/vm-e204/vm.txt`; ran on 2026-12-15 (VIRTUAL, E-204): PASS, 31 checks ([record](../evidence/fixes/count-starts/vm-e204/README.md)) |
 | `tools/unpack-base.py` | `FOLDER [desktop\|nvidia]` | downloads the base pinned in `lab/bases.sh` from its registry, checks every part against the digest and unpacks it (11 GB, up to 15 GB while it runs, about a minute; in FOLDER.partial until it is complete), so that a check can read or run the base's files without a PC or the lab (E-290). Links that lead out of FOLDER may arrive as plain files, and `tar` says so |
 | `tools/tested-images.py` | `show VERSION NAME`, `keys VERSION`, `before VERSION`, `add VERSION NAME=DIGEST...`, `shipped` | reads and writes `release/tested-images.json` |
@@ -223,8 +225,8 @@ their logs hold the player's name and ids and are never published as they are), 
 ## Unit tests
 
 The unit tests are in `tests/` and `bench/tests/`, 1,753 of them on `main` (5c9b454). GitHub runs them on every pull request and every push to
-`main` (`.github/workflows/tests.yml`: Python 3.13 in the official `python` image, with only pytest, `cryptography` and PyYAML, so the
-tests that need lab tools skip). That run is a check of the code, not a release test. They also run in the release build (step 1) and by hand.
+`main` (`.github/workflows/tests.yml`: Python 3.13 in the official `python` image, with only `jq`, pytest, `cryptography` and PyYAML
+installed, so the tests that need lab tools skip). That run is a check of the code, not a release test. They also run in the release build (step 1) and by hand.
 
 **In the lab**, in the lab shell, the release build's command (`lab/release-build.sh`):
 
@@ -238,7 +240,7 @@ Protected Gaming Mode takes from every process of the PC, one needs the unpacked
 build of 0.1.7 in the old lab: 1,717 passed, 1 skipped, in 112 seconds ([unit-tests.txt](../evidence/M4/0.1.7/unit-tests.txt)).
 
 **Without the lab and without root**, on any Linux PC with Python 3 and its `cryptography` and PyYAML packages; pytest comes
-from a venv. From the repository's root:
+from a venv. The update-source tests skip without `jq`. From the repository's root:
 
 ```
 python3 -m venv --system-site-packages /tmp/tgos-venv && /tmp/tgos-venv/bin/pip install pytest
@@ -247,7 +249,7 @@ cd /tmp/tgos-tests && PYTHONPATH=src PYTHONDONTWRITEBYTECODE=1 /tmp/tgos-venv/bi
 ```
 
 The copy keeps the checkout untouched. `git archive` takes the last commit only: to test changes that are not committed, run
-the last command in the checkout itself. Expected on the development PC, which runs TGOS 0.1.7 (`main` at 5c9b454,
+the last command in the checkout itself. Expected on the development PC, which then ran TGOS 0.1.7 (`main` at 5c9b454,
 2026-12-14): `1 failed, 1715 passed, 37 skipped`, in 37 seconds
 ([record](../evidence/handoff/unit-tests-on-the-development-pc-2026-12-14.txt)).
 
@@ -279,13 +281,12 @@ with the results shown.
 | shim reference list | `python3 -I tools/refvalues.py verify` | `20 allowlisted shim builds`, `OK` |
 | GRUB reference list | `python3 -I tools/refvalues.py verify-grub` | `2 allowlisted GRUB builds`, `OK` |
 | Well-known keys | `python3 -I tools/wellknown_keys.py verify` | `13 keys, 9 Epic owners` and `OK: every SPKI and certificate pin matches; every Epic-listed owner is covered` |
-| Shell syntax | `for f in lab/*.sh lab/*/*.sh lab/suite/guest/*.sh bench/*.sh .github/scripts/*.sh tools/*.sh image/build/*.sh; do bash -n "$f" \|\| echo "FAIL $f"; done` | no output (71 scripts) |
+| Shell syntax | `for f in lab/*.sh lab/*/*.sh lab/suite/guest/*.sh bench/*.sh .github/scripts/*.sh tools/*.sh image/build/*.sh image/files/usr/lib/dracut/modules.d/*/*.sh; do bash -n "$f" \|\| echo "FAIL $f"; done` | no output (88 scripts on `dev`, 2026-12-22; `main` has no dracut module yet, so leave out the last pattern there) |
 | Personal data in a diff | the command in [CLAUDE.md](../CLAUDE.md), rule 4 | no output |
 
 - On 5c9b454, before the documents of the hand-off, the link check without `CLAUDE.md` gave `0 broken links`. Over every
-  Markdown file in git, `python3 -I tools/linkcheck.py . $(git ls-files '*.md')`, it finds 14 broken links there, all in
-  three old review records whose links were written for another folder (`evidence/fixes/round3/doc-changes-proposed.md`,
-  `evidence/fixes/round4b/review-summary.md`, `evidence/fixes/round4c/review-summary.md`). Records are not changed.
+  Markdown file in git, `python3 -I tools/linkcheck.py . $(git ls-files '*.md')`, it found 43 broken links on `dev` on
+  2026-12-22, all in eight old records under `evidence/`. Records are not changed.
 - After a change of `data/games/games.yaml` or `data/games/anticheat-test-environments.yaml`, run
   `python3 -I bench/gen_game_matrix.py` without `--check`: it writes `docs/game-compatibility-matrix.md`.
 - How the reference lists and the key store are kept: [data/reference/README.md](../data/reference/README.md),
@@ -304,7 +305,7 @@ run **[UNTESTED]**.
 
 | VM | Made by | Used by |
 |---|---|---|
-| `tgos-dev` | `lab/image-validate.sh create`, last run for 0.1.0 ([log](../evidence/M5/tgos-dev-create.txt)). Since then it has gone from one version to the next: each release test starts from the previous version's snapshot | the release test, the security suite's TGOS target, `lab/updates-back-test.sh` (from a snapshot) |
+| `tgos-dev` | `lab/image-validate.sh create`, run for 0.1.0 ([log](../evidence/M5/tgos-dev-create.txt)) and last on 2026-12-15, with 0.1.7's code, when the empty lab was set up again ([record](../evidence/M5/0.1.8/lab-rebuild-0.1.7/README.md)). From one version to the next it goes on: each release test starts from the previous version's snapshot | the release test, the security suite's TGOS target, `lab/updates-back-test.sh` (from a snapshot) |
 | `tgos-iso` | `lab/image-install-test.sh`, `lab/github-update-test.sh` and `lab/bazzite-switch-test.sh`, which delete it and install it again | steps 4 and 5 of a release, the GitHub tests, the way from stock Bazzite |
 | `fc45-generic` | Fedora 45's Generic cloud image (E-005, 2026-12-01); no command for it is recorded | the security suite's default target (the Fedora prototype), `lab/xcheck-credential.sh` |
 
@@ -329,10 +330,9 @@ What goes into the image and why: [image/README.md](../image/README.md). How it 
    `ARG TGOS_IMAGE_VERSION` and `ARG TGOS_RELEASED`, the release date), as commit 516ff97 set them for 0.1.7.
    `lab/image-build.sh` reads the version from `src/tgos/__init__.py`; `lab/release-build.sh` stops if the Containerfile
    names another one.
-2. **The base**, pinned by digest. On `main` the desktop base stands in three places, which agree: `BASE_IMAGE` in
-   `lab/image-build.sh` (the lab's and GitHub's builds of the desktop image use it), `DESKTOP_BASE` in `lab/bases.sh` (the
-   image whose tools GitHub's scripts use), and the defaults of `BASE_IMAGE` and the `BASE_*` arguments in
-   `image/Containerfile`. The NVIDIA base is `NVIDIA_BASE` in `lab/bases.sh`. Since 0.1.8 `lab/image-build.sh` is made to take the base from `lab/bases.sh` and build only from a base with Universal Blue's signature.
+2. **The base**, pinned by digest. Both digests stand only in `lab/bases.sh` (`DESKTOP_BASE`, `NVIDIA_BASE`).
+   `lab/image-build.sh` takes the desktop base from there unless `--base` names another, and builds only from a base with
+   Universal Blue's signature. `BASE_IMAGE` in `image/Containerfile` has no default.
 3. **The image**, in the lab shell:
 
    ```
@@ -368,11 +368,10 @@ What goes into the image and why: [image/README.md](../image/README.md). How it 
    hand, and commit the `.sha256` file (`.gitignore` leaves out `release/*.iso`).
 
 Both scripts run in every release, each with a folder of its own for the evidence and with the options in
-[the steps](#the-steps); the last time was 2026-12-10, for 0.1.7, in the old lab. A release builds only the two ISOs; the
-three media of 0.1.0 were built one after the other on 2026-12-03 ([artifacts.txt](../evidence/M4/artifacts.txt)). In the
-container lab, `lab/image-build.sh` built 0.1.7 from its tag on 2026-12-11 with the release's image id `fee3ac3c...`
-(E-066). The same record says that ISO builds work there; no output of `lab/image-iso.sh` from the container lab is on
-record.
+[the steps](#the-steps); the last time was 2026-12-15, for 0.1.8, in the container lab (E-144,
+[artifacts.txt](../evidence/M4/0.1.8/iso/artifacts.txt)). A release builds only the two ISOs; the three media of 0.1.0 were
+built one after the other on 2026-12-03 ([artifacts.txt](../evidence/M4/artifacts.txt)). In the container lab,
+`lab/image-build.sh` built 0.1.7 from its tag on 2026-12-11 with the release's image id `fee3ac3c...` (E-066).
 
 ## The security suite
 
@@ -384,11 +383,11 @@ requirement, which check rejects it. Its options, phases and result format:
 bash lab/suite/run-suite.sh --target tgos-bootc --vm tgos-dev --out evidence/M6/tgos-dev-VERSION --revert-to m6-protected-VERSION
 ```
 
-Last run: 2026-12-10 in the release of 0.1.7 (old lab): 30 pass, 5 cannot run in a VM lab, in about 11 minutes
-([report](../evidence/M6/tgos-dev-0.1.7/security-report.md), [log](../evidence/M5/0.1.7/release-run.log)). By hand, take a
+Last run: 2026-12-15 in the release run of 0.1.8 (container lab, E-144): 30 pass, 5 cannot run in a VM lab, in about 10
+minutes ([report](../evidence/M6/tgos-dev-0.1.8/security-report.md), [log](../evidence/M5/0.1.8/suite.log)). By hand, take a
 snapshot of the stopped VM first and give `--revert-to` that name (the suite reverts the VM to it at the end) and `--out` a
 new folder: the default `--out` is `evidence/M6`, whose files are records of the Fedora prototype. The script needs root; the
-lab shell is root. It has not run in the container lab yet **[UNTESTED]**.
+lab shell is root.
 
 ## A release
 
@@ -399,13 +398,15 @@ lab shell is root. It has not run in the container lab yet **[UNTESTED]**.
   deletes and installs `tgos-iso` again: nothing else may use these two VMs.
 - Note the commit that the run starts from: it goes into the experiment's row. The log of 0.1.7 names none, because the run
   started from a worktree that the lab's git could not read; E-057 names it (d1f3d5d).
+- The TPM makers' revocation lists are added again with `tools/tpm_roots.py add-crl`
+  ([data/tpm-roots/README.md](../data/tpm-roots/README.md)). No release script does it.
 
 ### The run
 
-In the lab shell, for the version after 0.1.7:
+In the lab shell, for the version after 0.1.8:
 
 ```
-bash lab/release-all.sh --from m6-protected-0.1.7
+bash lab/release-all.sh --from m6-protected-0.1.8
 ```
 
 It stops at the first failed step. It writes no log of the whole run: keep its output as `evidence/M5/VERSION/release-run.log`,
@@ -426,15 +427,15 @@ it; no script writes them.
 
 The times are those of 0.1.7, on 2026-12-10 from 09:14 to 10:35, 81 minutes, in the old lab with 16 GB of memory and
 `BIB_CPUS=0-15` ([log](../evidence/M5/0.1.7/release-run.log)). 0.1.6 took 85 minutes
-([log](../evidence/M5/0.1.6/release-run.log)) and 0.1.4 70 minutes (E-050). No release run has been recorded in the container
-lab yet.
+([log](../evidence/M5/0.1.6/release-run.log)) and 0.1.4 70 minutes (E-050). In the container lab, with an 8 GB memory limit,
+0.1.8's run passed every step in 104 minutes (E-144, [log](../evidence/M5/0.1.8/release-run.log)).
 
 ### Continue after a failed step
 
 After fixing the cause, the same version can continue at step 2, 3, 4 or 5, but only without a new build:
 
 ```
-bash lab/release-all.sh --from m6-protected-0.1.7 --start-at 2
+bash lab/release-all.sh --from m6-protected-0.1.8 --start-at 2
 bash lab/release-all.sh --start-at STEP          # STEP 3, 4 or 5
 ```
 
@@ -460,8 +461,9 @@ bash lab/image-validate.sh create
 bash lab/vm-snapshot.sh tgos-dev create m6-protected-VERSION
 ```
 
-**[UNTESTED]** as a sequence. The first two write their records to `evidence/M4`, `lab/image-validate.sh` to `evidence/M5`.
-`lab/image-validate.sh create` last ran for 0.1.0.
+It ran once this way on 2026-12-15, with the code and lab scripts of `v0.1.7` (VIRTUAL,
+[record](../evidence/M5/0.1.8/lab-rebuild-0.1.7/README.md)); not with the current ones **[UNTESTED]**. The first two write
+their records to `evidence/M4`, `lab/image-validate.sh` to `evidence/M5`.
 
 ## Publishing on GitHub
 
@@ -615,8 +617,9 @@ other PCs do go back (`.github/scripts/stable-in-container.sh`; E-149, UNIT, and
 
 ### Changing the base
 
-The two Bazzite bases stand only in `lab/bases.sh`. TGOS boots each base's kernel and initramfs unchanged, and since 0.1.9
-every image lists them in `data/reference/boot-files.json` (K-10, [D-106](decisions.md#d-106)). The image build stops when
+The two Bazzite bases stand only in `lab/bases.sh`. TGOS boots each base's kernel unchanged. It booted the base's initramfs
+too until D-115; on `dev` it builds its own (`image/build/build-initramfs.sh`). Since 0.1.9 every image lists what it boots
+in `data/reference/boot-files.json` (K-10, [D-106](decisions.md#d-106)). The image build stops when
 the image's own kernel or initramfs is not listed for its variant (`image/build/build.sh`, section 8b, report
 `/usr/share/tgos/build/boot-files.txt`). So a base change and its entries land in the same commit:
 
@@ -749,12 +752,13 @@ why, and what was not shown. A choice between alternatives also gets a record in
 | `main` | the default branch: the released version, its documents and evidence, the lab's tools | Cannot be deleted or rewritten (since 2026-12-11). Documents, evidence and lab tools come through pull requests; a new version of the image comes only after a release run and a tag |
 | `dev` | the developer line: every change of the image lands here first | Every push builds and publishes developer images ([above](#developer-builds)). Bring it up to `main` before the next push of work ([roadmap.md](roadmap.md)) |
 | `next` | the developer line's other name while 0.1.7 was made: `main` was merged into it three times (`Merge branch 'main' into next`: 2e44512, f28a325, fe189a8), and 0.1.7's release ran from a worktree of it (E-057; the folder's name is in the first line of [its log](../evidence/M5/0.1.7/release-run.log)) | Unused since; no workflow or script reads it |
-| `vX.Y.Z` | a released version: `v0.1.6` is fc33963, `v0.1.7` is b6a30b4 | Pushing one starts the signing. Never moved or deleted (since 2026-12-11) |
+| `vX.Y.Z` | a released version: `v0.1.6` is fc33963, `v0.1.7` is b6a30b4, `v0.1.8` is 44c552c | Pushing one starts the signing. Never moved or deleted (since 2026-12-11) |
 | `wip/...` | unfinished work, saved before a session can stop | What each holds: [status.md](status.md#branches) |
 | other names | the branches of pull requests | |
 
-`dev` is an ancestor of `main`, so it moves up without a merge. The first push builds and publishes developer images; no
-workflow runs for `next`:
+When `dev` is an ancestor of `main`, it moves up without a merge. When it is not (on 2026-12-22 each held commits that the
+other lacked), `main` is merged into `dev` instead. The first push builds and publishes developer images; no workflow runs
+for `next`:
 
 ```
 git fetch origin

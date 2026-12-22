@@ -117,9 +117,12 @@ def main(argv: list[str]) -> int:
     if len(argv) not in (1, 2) or argv[0].startswith("-") or argv[1:] not in ([], ["desktop"], ["nvidia"]):
         print(__doc__)
         return 2
-    folder = Path(argv[0]).absolute()
-    if folder.exists() and (not folder.is_dir() or any(folder.iterdir())):
-        raise SystemExit(f"unpack-base: {folder} is not an empty folder")
+    folder = Path(argv[0]).resolve()
+    if folder.exists() and (not folder.is_dir() or any(folder.iterdir()) or folder.is_mount()):
+        raise SystemExit(f"unpack-base: {folder} is not an empty folder, or a disk is mounted there: name a new folder in it")
+    work = folder.with_name(folder.name + ".partial")
+    if work.exists():
+        raise SystemExit(f"unpack-base: {work} is there: another run works in it, or a killed run left it (then delete it)")
     repo, digest = pinned(argv[1] if argv[1:] else "desktop")
     reg = Registry(repo)
     m = reg.manifest(digest)
@@ -129,8 +132,7 @@ def main(argv: list[str]) -> int:
     if any(not x["mediaType"].endswith("tar+zstd") for x in layers):
         raise SystemExit("unpack-base: a layer is not tar+zstd")
     print(f"{repo}@{digest}: {len(layers)} layers, {sum(x['size'] for x in layers) / 1e9:.1f} GB", flush=True)
-    work = folder.with_name(folder.name + ".partial")
-    work.mkdir(parents=True)                                                  # an error if it is there: another run, or what a killed run left
+    work.mkdir(parents=True)
     try:
         messages = unpack(reg, layers, work / "parts", work / "root")
         (work / "root").rename(folder)

@@ -1,55 +1,58 @@
 == the new test file on this tree
-tests/test_everyday_sound.py                                 53 passed in 1.17s
+tests/test_everyday_sound.py                                 53 passed in 4.01s
 == the same tests on an image without the new files (the old image), and with a build.sh without the new lines
-tests/test_everyday_sound.py                                 53 failed in 1.77s
+tests/test_everyday_sound.py                                 53 failed in 3.25s
 == mutants
-rule: every Sony device                                      2 failed, 51 passed in 1.24s
-rule: every controller                                       1 failed, 52 passed in 1.19s
-rule: no DualShock adaptor                                   1 failed, 52 passed in 1.24s
-rule: only the DualSense                                     3 failed, 50 passed in 1.24s
-rule: only the speaker                                       18 failed, 35 passed in 1.38s
-rule: only the microphone                                    18 failed, 35 passed in 1.40s
-rule: the dot is any character                               1 failed, 52 passed in 1.36s
-rule: plain text, not a pattern                              18 failed, 35 passed in 1.35s
-rule: priority as high as other USB devices                  1 failed, 52 passed in 1.21s
-rule: no priority.driver                                     1 failed, 52 passed in 1.16s
-rule: the controller is switched off                         1 failed, 52 passed in 1.17s
-script: HDMI chips too                                       2 failed, 51 passed in 1.21s
-script: no HDMI chip of Intel only                           2 failed, 51 passed in 1.26s
-script: every driver                                         2 failed, 51 passed in 1.24s
-script: every kind of controller                             5 failed, 48 passed in 1.21s
-script: also a chip that is on                               5 failed, 48 passed in 1.35s
-script: no note                                              6 failed, 47 passed in 1.23s
-script: writes auto                                          2 failed, 51 passed in 1.23s
-script: stop writes on                                       4 failed, 49 passed in 1.18s
-script: stop puts every chip back                            5 failed, 48 passed in 1.24s
-script: stop keeps the note                                  4 failed, 49 passed in 1.13s
-script: stop needs a note                                    1 failed, 52 passed in 1.12s
-script: stop does not look whether the chip is there         1 failed, 52 passed in 1.07s
-script: any word starts                                      1 failed, 52 passed in 1.24s
-script: the exit code of the last write                      9 failed, 44 passed in 1.16s
-script: sh                                                   4 failed, 49 passed in 1.20s
-script: also on battery                                      1 failed, 52 passed in 1.21s
-script: only on battery                                      3 failed, 50 passed in 1.19s
-script: does not know "stop full_rollback"                   2 failed, 51 passed in 1.19s
-script: the note keeps only the last chip                    5 failed, 48 passed in 1.23s
-script: changes a chip that it could not note                1 failed, 52 passed in 1.24s
+rule: every Sony device                                      2 failed, 51 passed in 1.12s
+rule: every controller                                       1 failed, 52 passed in 1.03s
+rule: no DualShock adaptor                                   1 failed, 52 passed in 1.05s
+rule: only the DualSense                                     3 failed, 50 passed in 1.05s
+rule: only the speaker                                       18 failed, 35 passed in 1.18s
+rule: only the microphone                                    18 failed, 35 passed in 1.18s
+rule: the dot is any character                               1 failed, 52 passed in 1.10s
+rule: plain text, not a pattern                              18 failed, 35 passed in 1.20s
+rule: priority as high as other USB devices                  1 failed, 52 passed in 1.19s
+rule: no priority.driver                                     1 failed, 52 passed in 1.09s
+rule: the controller is switched off                         1 failed, 52 passed in 1.12s
+script: HDMI chips too                                       2 failed, 51 passed in 1.08s
+script: no HDMI chip of Intel only                           2 failed, 51 passed in 1.16s
+script: only the HDMI chips of the big three left out        2 failed, 51 passed in 1.12s
+script: only Realtek and generic chips                       2 failed, 51 passed in 1.21s
+script: stop gives up at a chip that is gone                 1 failed, 52 passed in 1.11s
+script: every driver                                         2 failed, 51 passed in 1.14s
+script: every kind of controller                             5 failed, 48 passed in 1.12s
+script: also a chip that is on                               5 failed, 48 passed in 1.05s
+script: no note                                              6 failed, 47 passed in 1.11s
+script: writes auto                                          2 failed, 51 passed in 1.18s
+script: stop writes on                                       5 failed, 48 passed in 1.17s
+script: stop puts every chip back                            4 failed, 49 passed in 1.16s
+script: stop keeps the note                                  4 failed, 49 passed in 1.24s
+script: stop needs a note                                    1 failed, 52 passed in 1.20s
+script: stop does not look whether the chip is there         1 failed, 52 passed in 1.24s
+script: any word starts                                      1 failed, 52 passed in 1.22s
+script: the exit code of the last write                      9 failed, 44 passed in 1.13s
+script: sh                                                   4 failed, 49 passed in 1.07s
+script: also on battery                                      1 failed, 52 passed in 1.05s
+script: only on battery                                      3 failed, 50 passed in 1.03s
+script: does not know "stop full_rollback"                   2 failed, 51 passed in 1.02s
+script: the note keeps only the last chip                    5 failed, 48 passed in 1.08s
+script: changes a chip that it could not note                1 failed, 52 passed in 1.09s
 script: another /sys                                         1 failed, 52 passed in 1.21s
-script: the note in a folder that nobody makes               1 failed, 52 passed in 1.19s
-script: another program for the battery                      1 failed, 52 passed in 1.18s
-profile: TuneD's own audio option                            1 failed, 52 passed in 1.15s
+script: the note in a folder that nobody makes               1 failed, 52 passed in 1.09s
+script: another program for the battery                      1 failed, 52 passed in 1.07s
+profile: TuneD's own audio option                            1 failed, 52 passed in 1.14s
 profile: a fixed path                                        1 failed, 52 passed in 1.15s
-step: only balanced                                          10 failed, 43 passed in 1.26s
-step: does not compare the setting with the base             4 failed, 49 passed in 1.20s
-step: does not compare the include with the base             7 failed, 46 passed in 1.19s
-step: does not count the includes                            2 failed, 51 passed in 1.18s
-step: drops what the base includes                           1 failed, 52 passed in 1.27s
-step: does not look for TGOS's profile                       1 failed, 52 passed in 1.30s
-step: writes the first before it read the second             9 failed, 44 passed in 1.28s
-step: writes nothing                                         2 failed, 51 passed in 1.18s
-step: another default root                                   1 failed, 52 passed in 1.22s
-build.sh: the script is not a program                        1 failed, 52 passed in 1.16s
-build.sh: does not run the step                              1 failed, 52 passed in 1.20s
-build.sh: the step after the image checks                    1 failed, 52 passed in 1.13s
-a profile name of TGOS's own                                 1 failed, 52 passed in 1.25s
-the script's file mode                                       10 failed, 43 passed in 1.57s
+step: only balanced                                          10 failed, 43 passed in 1.18s
+step: does not compare the setting with the base             4 failed, 49 passed in 1.25s
+step: does not compare the include with the base             7 failed, 46 passed in 1.22s
+step: does not count the includes                            2 failed, 51 passed in 1.24s
+step: drops what the base includes                           1 failed, 52 passed in 1.36s
+step: does not look for TGOS's profile                       1 failed, 52 passed in 1.33s
+step: writes the first before it read the second             9 failed, 44 passed in 1.27s
+step: writes nothing                                         2 failed, 51 passed in 1.29s
+step: another default root                                   1 failed, 52 passed in 1.23s
+build.sh: the script is not a program                        1 failed, 52 passed in 1.07s
+build.sh: does not run the step                              1 failed, 52 passed in 1.07s
+build.sh: the step after the image checks                    1 failed, 52 passed in 0.98s
+a profile name of TGOS's own                                 1 failed, 52 passed in 1.07s
+the script's file mode                                       10 failed, 43 passed in 1.37s

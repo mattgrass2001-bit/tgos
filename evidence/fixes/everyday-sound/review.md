@@ -1,6 +1,6 @@
 # The independent review of the first version, and what was done
 
-A reviewer who had not written the change read commit `10c6225` and ran it with the unpacked base. The report follows below, unchanged. "Now" is the version in this repository.
+A reviewer who had not written the change read commit `10c6225` and ran it with the unpacked base. The report is at the end, unchanged. "Now" is the version in this repository.
 
 | Finding | What was done |
 |---|---|
@@ -21,7 +21,23 @@ A reviewer who had not written the change read commit `10c6225` and ran it with 
 | R-15 note: a half-unpacked folder | FOLDER appears only when it is complete |
 | R-16 note: small things | This file exists; one run time for each script; the NVIDIA base is named in the README |
 
-SECONDLOOK
+## The second look, at the rework
+
+Another reviewer read the rework (commit `d7c53de`) and ran it with the base's TuneD. R-1 is gone: nothing in `/etc` changes, TuneD applied the saved profile over two starts on the base's own profiles, and by TuneD's own loader the merged
+profiles differ from the base's in the added script only. No new blocker. What was found, and what was done:
+
+| Finding | What was done |
+|---|---|
+| S-1 fault: "Performance" started on battery leaves the chip to the kernel after the PC is plugged in; the texts named only the other direction | Both directions are in item 18, KI-170 (d), E-290 and D-145. The gap stays: the base has one profile for "Performance", so TuneD starts nothing when the cable changes |
+| S-2 fault: `unpack-base.py` fails at its last step for a link or a mounted disk | A link is followed first, and a mounted disk is refused before the download |
+| S-3 fault: three planted faults that the tests miss | Tests for a chip of another maker, for the two other HDMI drivers, and for a noted chip that is gone before one that is there; the three faults are in `run.sh` |
+| S-4 wording: item 17's check command | It uses the rule's own names (tried with the made-up devices) |
+| S-5 wording: "the mainboard's sound chip" in two places, a placeholder in this file | Corrected |
+| S-6 note: the profile `tgos-sound-awake` chosen by hand would be saved in `/etc` | Its summary, which `tuned-adm list` shows, says not to choose it |
+| S-7 note: when `systemd-ac-power` is wrong | KI-170 (h) |
+| S-8 note: a `.partial` folder that a killed run left | A message says what to do |
+
+The first review follows, unchanged.
 
 ---
 

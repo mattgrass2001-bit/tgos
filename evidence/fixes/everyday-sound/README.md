@@ -18,7 +18,7 @@ What the two changes do and why is in [linux-annoyances.md](../../../docs/linux-
 | TuneD and tuned-ppd start on a new PC | `balanced-bazzite`; the analog chip `on`; Intel's and AMD's HDMI chips `auto` |
 | "Performance", "Power Saver", "Balanced" chosen over D-Bus, as the desktop does | `on`, `auto`, `on`; HDMI chips always `auto` |
 | TuneD ends | `auto`, and the script's note is gone |
-| A laptop: unplugged with the battery's profile; "Performance" chosen on battery; plugged in with "Balanced" | `auto`, `auto`, `on`. The battery's profile was chosen by its name: UPower, which tells tuned-ppd about the battery, did not run |
+| A laptop: unplugged with the battery's profile; "Performance" chosen on battery; plugged in without a change of the setting (KI-170, d); "Balanced" chosen | `auto`, `auto`, `auto`, `on`. The battery's profile was chosen by its name: UPower, which tells tuned-ppd about the battery, did not run |
 | Unplugged while the profile stays the same (as with "Performance") | the chip stays `on` (KI-170, d) |
 | The owner's empty profile `tgos-sound-awake` in `/etc/tuned/profiles` | the chip stays `auto` |
 | The PC changes to an image without TGOS's profile, with its `/etc` | TuneD applies the saved profile, over two starts. The change of the image was made by hand in the overlay, not by `bootc switch` |
