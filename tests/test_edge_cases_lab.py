@@ -340,7 +340,8 @@ class Idle(Dry):
 @pytest.mark.parametrize("name, words", [
     ("a-single-version-that-fails-its-check", ["the starts that greenboot made: ['firmware page']", "start 1 by hand: firmware page"]),
     ("neither-version-passes", ["stopped at each of its four starts", "still restarts the PC"]),
-    ("older-version-chosen-while-the-way-back-is-pending", ["chosen after two stopped starts"]), ("wrong-clocks", ["the clock chip says"]),
+    ("older-version-chosen-while-the-way-back-is-pending", ["chosen after two stopped starts"]),
+    ("an-old-version-loads-one-that-hangs", ["the update starts five times in a row"]), ("wrong-clocks", ["the clock chip says"]),
     ("a-new-boot-loader-on-a-full-efi-partition", ["MB free on the EFI partition", "was put off", "the next start updates it"]),
     ("full-boot-partition", ["/boot is full but for"]), ("sleep-with-a-loaded-update", ["the kernel says that it slept"]),
     ("services-go-and-come", ["the journal has ended", "tgos-protected-sysctl.service runs again"]), ("fifty-sleeps", ["did not sleep"]),

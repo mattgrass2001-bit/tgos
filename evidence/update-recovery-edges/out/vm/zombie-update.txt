@@ -1,0 +1,28 @@
+zombie-update: cases 2.11, 11.6. VIRTUAL. 2026-12-22 12:00:58Z, seed 1797938246, 7adb14368e9d1a980deec6506c26f52b21e1ea63
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older | 0.1.8)
+/boot is mounted read-only; remounted read-write in a private mount namespace
+next boot (once): tgos-general-0 = TGOS (Bazzite-based) (ostree:0) - General (developer) mode
+Changes queued for next boot. Run "systemctl reboot" to start a reboot
+Changes queued for next boot. Run "systemctl reboot" to start a reboot
+Changes queued for next boot. Run "systemctl reboot" to start a reboot
+Freed: 151.4 MB (pkgcache branches: 1)
+--- *older | 0.1.8
++++ ok: after the changes of mind: no service is started again and again
++++ ok: after the changes of mind (boot menu: *older | 0.1.8; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:fce8339cc44dcbece73675a07d35db517d9832a4f0bc10e7e7c142cce209f835 next_entry= greenboot_next_deployment_id=sha256:fce8339cc44dcbece73675a07d35db517d9832a4f0bc10e7e7c142cce209f835 boot_counter=4)
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older | 0.1.8)
++++ ok: the update runs: no service is started again and again
++++ ok: the update runs (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:c78d4c1d70ca7c454c5f036e126cd2bc8c9576d17d6cf17f98da5cdc2089f396 next_entry= greenboot_next_deployment_id=sha256:c78d4c1d70ca7c454c5f036e126cd2bc8c9576d17d6cf17f98da5cdc2089f396 boot_counter=4)
+Keep 0.1.8 and skip 0.1.9? [y/N] y
+the next starts of sha256:fce8339cc44d (the boot menu's first entry; sha256:c78d4c1d70ca, which runs, was chosen in the boot menu, or `ujust tgos-updates back` made the other one the next start) are counted (boot_counter=4): a start that passes greenboot's check ends the count; if none of 4 starts does (a Protected Gaming Mode start that stops, KI-151), GRUB starts the previous version (D-135)
+Done. Restart the computer now: 45.20261207-tgos.0.1.8 (registry.tgos.lab:5000/tgos:edge-cases, sha256:fce8339cc44d) starts.
+Updates do not load 45.20261207-tgos.0.1.9 (registry.tgos.lab:5000/tgos:edge-cases, sha256:c78d4c1d70ca) again; the next version that is published is loaded as usual. To try it once more later, run in 0.1.8: sudo bootc upgrade (with local rpm-ostree changes: sudo rpm-ostree upgrade), then restart.
++++ ok: taken back by hand: no service is started again and again
++++ ok: taken back by hand (boot menu: *older | good; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:fce8339cc44dcbece73675a07d35db517d9832a4f0bc10e7e7c142cce209f835 next_entry= greenboot_next_deployment_id=sha256:fce8339cc44dcbece73675a07d35db517d9832a4f0bc10e7e7c142cce209f835 boot_counter=4)
+Removed layers:   0     Size: 0 bytes
+Added layers:     0     Size: 0 bytes
++++ ok: loaded once more by hand: no service is started again and again
++++ ok: loaded once more by hand (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:c78d4c1d70ca7c454c5f036e126cd2bc8c9576d17d6cf17f98da5cdc2089f396 next_entry= greenboot_next_deployment_id=sha256:c78d4c1d70ca7c454c5f036e126cd2bc8c9576d17d6cf17f98da5cdc2089f396 boot_counter=4)
++++ ok: tgos status: exit 3
+RESULT: PASS (11 checks passed, 0 failed)

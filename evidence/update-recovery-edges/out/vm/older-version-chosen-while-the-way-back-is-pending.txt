@@ -1,0 +1,9 @@
+older-version-chosen-while-the-way-back-is-pending: cases 1.5. VIRTUAL. 2026-12-22 12:24:29Z, seed 1797938495, 7adb14368e9d1a980deec6506c26f52b21e1ea63
+uupd.service: exit 0
++++ ok: the update "hang" is loaded (+hang | *older | 0.1.8)
++++ ok: the older version was chosen after two stopped starts (['stopped', 'stopped', 'second entry chosen', 'login'])
++++ ok: after two stopped starts the older version was chosen: no service is started again and again
++++ ok: after two stopped starts the older version was chosen (boot menu: *older | hang; check passed: True; grubenv: boot_success=1 tgos_counted=sha256:f2a467c4844e4e2d659bbc34b969d66376aef25db95948e85d675a82c1e928ba tgos_left=sha256:f2a467c4844e4e2d659bbc34b969d66376aef25db95948e85d675a82c1e928ba)
++++ ok: and stays: no service is started again and again
++++ ok: and stays (boot menu: *older | hang; check passed: True; grubenv: boot_success=1 tgos_left=sha256:f2a467c4844e4e2d659bbc34b969d66376aef25db95948e85d675a82c1e928ba)
+RESULT: PASS (6 checks passed, 0 failed)

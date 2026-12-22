@@ -1,0 +1,45 @@
+an-extra-package-does-not-fit: cases 2.5. VIRTUAL. 2026-12-22 13:29:24Z, seed 1797944180, d29a0c50ddbe23d52572028766e76c7ca3e8c1b0
+Added:
+  cowsay-3.8.4-6.fc45.noarch
+Changes queued for next boot. Run "systemctl reboot" to start a reboot
++++ ok: the package is there
++++ ok: with the package: no service is started again and again
++++ ok: with the package (boot menu: *older | older | 0.1.8; check passed: True; grubenv: boot_success=0 tgos_counted=running:9d64cbe26550f06abbb9bb9d2105bed607cf936a557379403f704919f1feb078 greenboot_next_deployment_id=9d64cbe26550f06abbb9bb9d2105bed607cf936a557379403f704919f1feb078 boot_counter=4)
+uupd.service: Job for uupd.service failed because the control process exited with error code.
+See "systemctl status uupd.service" and "journalctl -xeu uupd.service" for details.
+exit 1
++++ ok: the update "clash" is not loaded (*older | older | 0.1.8)
++++ ok: day 1: `ujust tgos-updates status` says that the last update failed: What updates do on this PC. Nothing is changed.
+Running: TGOS 0.1.8
+Updates follow: registry.tgos.lab:5000/tgos:edge-cases, which is not an address that TGOS publishes to; `ujust tgos-updates` brings the PC back to the tested versions.
+Nothing is loaded for the next start.
+An update is running right now.
+Versions that updates skip: none.
+Daily update: switched off (uupd.timer is disabled); `sudo systemctl enable --now uupd.timer` turns it on again; its last run failed, and it tries again within a minute.
+To change it: `ujust tgos-updates back`, `hold`, `dev`, `nvidia` or `desktop`, as section 6 of TGOS's guide "Installing, updating and recovering TGOS" says; `ujust tgos-updates` alone follows the tested versions again.
++++ ok: the package is still there
++++ ok: day 1, after the refused update: no service is started again and again
++++ ok: day 1, after the refused update (boot menu: *older | older | 0.1.8; check passed: True; grubenv: boot_success=0 tgos_counted=running:9d64cbe26550f06abbb9bb9d2105bed607cf936a557379403f704919f1feb078 greenboot_next_deployment_id=9d64cbe26550f06abbb9bb9d2105bed607cf936a557379403f704919f1feb078 boot_counter=4)
+uupd.service: Job for uupd.service failed because the control process exited with error code.
+See "systemctl status uupd.service" and "journalctl -xeu uupd.service" for details.
+exit 1
++++ ok: the update "clash" is not loaded (*older | older | 0.1.8)
++++ ok: day 2: `ujust tgos-updates status` says that the last update failed: What updates do on this PC. Nothing is changed.
+Running: TGOS 0.1.8
+Updates follow: registry.tgos.lab:5000/tgos:edge-cases, which is not an address that TGOS publishes to; `ujust tgos-updates` brings the PC back to the tested versions.
+Nothing is loaded for the next start.
+An update is running right now.
+Versions that updates skip: none.
+Daily update: switched off (uupd.timer is disabled); `sudo systemctl enable --now uupd.timer` turns it on again; its last run failed, and it tries again within a minute.
+To change it: `ujust tgos-updates back`, `hold`, `dev`, `nvidia` or `desktop`, as section 6 of TGOS's guide "Installing, updating and recovering TGOS" says; `ujust tgos-updates` alone follows the tested versions again.
++++ ok: the package is still there
++++ ok: day 2, after the refused update: no service is started again and again
++++ ok: day 2, after the refused update (boot menu: *older | older | 0.1.8; check passed: True; grubenv: boot_success=0 tgos_counted=running:9d64cbe26550f06abbb9bb9d2105bed607cf936a557379403f704919f1feb078 greenboot_next_deployment_id=9d64cbe26550f06abbb9bb9d2105bed607cf936a557379403f704919f1feb078 boot_counter=4)
+Removed:
+  cowsay-3.8.4-6.fc45.noarch
+Changes queued for next boot. Run "systemctl reboot" to start a reboot
+uupd.service: exit 0
++++ ok: the update "clash" is loaded (+clash | *older | older | 0.1.8)
++++ ok: without the package the update arrives: no service is started again and again
++++ ok: without the package the update arrives (boot menu: *clash | older; check passed: True; grubenv: boot_success=0 greenboot_next_deployment_id=sha256:f8386601a4cd3a743d36784e947bdbbbf6d76a95e15994d926844850f1946b2a boot_counter=4 tgos_counted=running:sha256:f8386601a4cd3a743d36784e947bdbbbf6d76a95e15994d926844850f1946b2a)
+RESULT: PASS (16 checks passed, 0 failed)

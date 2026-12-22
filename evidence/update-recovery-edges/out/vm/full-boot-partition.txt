@@ -1,0 +1,59 @@
+full-boot-partition: cases 2.3. VIRTUAL. 2026-12-22 11:41:14Z, seed 1797938262, 7adb14368e9d1a980deec6506c26f52b21e1ea63
++++ ok: /boot is full but for 0 bytes
+uupd exit 0
++++ ok: the update could not be written into the boot menu: no service is started again and again
+the update could not be written into the boot menu: failed units: ostree-boot-complete.service
+[   13.791432] systemd[1]: Starting ostree-boot-complete.service - OSTree Complete Boot...
+[   15.154069] ostree[1978]: error: ostree-finalize-staged.service failed on previous boot: Installing kernel: regfile copy: No space left on device
+[   15.581201] systemd[1]: ostree-boot-complete.service: Main process exited, code=exited, status=1/FAILURE
+[   15.581383] systemd[1]: ostree-boot-complete.service: Failed with result 'exit-code'.
+[   15.581755] systemd[1]: Failed to start ostree-boot-complete.service - OSTree Complete Boot.
+[    2.594906] kernel: clocksource: Watchdog remote CPU 1 read timed out
+[    2.595227] systemd[1]: Listening on systemd-udevd-kernel.socket - udev Kernel Socket.
+[    2.595236] systemd[1]: Listening on systemd-udevd-varlink.socket - udev Varlink Socket.
+[    3.233661] systemd[1]: Starting dracut-pre-udev.service - dracut pre-udev hook...
+[    3.309805] systemd[1]: Finished dracut-pre-udev.service - dracut pre-udev hook.
+[    3.311381] systemd[1]: Starting systemd-udevd.service - Rule-based Manager for Device Events and Files...
+[    3.334273] systemd-udevd[454]: Using default interface naming scheme 'v261'.
+[    3.336256] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:13 Failed to resolve group 'clock', ignoring: Unknown group
+[    3.336601] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:34 Failed to resolve group 'clock', ignoring: Unknown group
+[    3.336830] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:43 Failed to resolve group 'tty', ignoring: Unknown group
+[    3.337121] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:44 Failed to resolve group 'tty', ignoring: Unknown group
+[    3.337312] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:45 Failed to resolve group 'tty', ignoring: Unknown group
+[    3.337494] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:46 Failed to resolve group 'tty', ignoring: Unknown group
+[    3.337878] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:49 Failed to resolve group 'kmem', ignoring: Unknown group
+[    3.338148] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:51 Failed to resolve group 'input', ignoring: Unknown group
+[    3.338332] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:54 Failed to resolve group 'video', ignoring: Unknown group
+[    3.338497] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:55 Failed to resolve group 'video', ignoring: Unknown group
+[    3.338658] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:56 Failed to resolve group 'video', ignoring: Unknown group
+[    3.338815] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:57 Failed to resolve group 'video', ignoring: Unknown group
+[    3.339075] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:58 Failed to resolve group 'video', ignoring: Unknown group
+[    3.339248] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:59 Failed to resolve group 'video', ignoring: Unknown group
+[    3.339410] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:61 Failed to resolve group 'render', ignoring: Unknown group
+[    3.339566] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:62 Failed to resolve group 'render', ignoring: Unknown group
+[    3.339723] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:63 Failed to resolve group 'render', ignoring: Unknown group
+[    3.339882] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:65 Failed to resolve group 'sgx', ignoring: Unknown group
+[    3.340153] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:66 Failed to resolve group 'sgx', ignoring: Unknown group
+[    3.340325] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:71 Failed to resolve group 'audio', ignoring: Unknown group
+[    3.340499] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:82 Failed to resolve group 'audio', ignoring: Unknown group
+[    3.340659] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:83 Failed to resolve group 'audio', ignoring: Unknown group
+[    3.340822] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:84 Failed to resolve group 'video', ignoring: Unknown group
+[    3.341030] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:86 Failed to resolve group 'lp', ignoring: Unknown group
+[    3.341223] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:87 Failed to resolve group 'lp', ignoring: Unknown group
+[    3.341381] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:88 Failed to resolve group 'lp', ignoring: Unknown group
+[    3.341536] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:89 Failed to resolve group 'lp', ignoring: Unknown group
+[    3.341691] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:90 Failed to resolve group 'lp', ignoring: Unknown group
+[    3.341848] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:91 Failed to resolve group 'lp', ignoring: Unknown group
+[    3.342087] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:93 Failed to resolve group 'disk', ignoring: Unknown group
+[    3.342551] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:101 Failed to resolve group 'disk', ignoring: Unknown group
+[    3.342716] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:102 Failed to resolve group 'disk', ignoring: Unknown group
+[    3.342877] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:103 Failed to resolve group 'disk', ignoring: Unknown group
++++ ok: the update could not be written into the boot menu (boot menu: *older | 0.1.8; check passed: True; grubenv: boot_success=0 greenboot_next_deployment_id=sha256:fce8339cc44dcbece73675a07d35db517d9832a4f0bc10e7e7c142cce209f835 boot_counter=4 tgos_counted=running:sha256:fce8339cc44dcbece73675a07d35db517d9832a4f0bc10e7e7c142cce209f835)
++++ ok: and the full partition was the reason: bootfs requires additional space: 287.9 MB
+Disabling auto-prune optimization; insufficient space left in bootfs
+error: Installing kernel: regfile copy: No space left on device
+uupd.service: exit 0
++++ ok: the update "kernel" is loaded (+kernel | *older | 0.1.8)
++++ ok: with room again the update arrives: no service is started again and again
++++ ok: with room again the update arrives (boot menu: *kernel | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:8f8b31633e541bd6781441229a25069c16183e94ec010486e7ba4ee4ccf00387 greenboot_next_deployment_id=sha256:8f8b31633e541bd6781441229a25069c16183e94ec010486e7ba4ee4ccf00387 boot_counter=4)
+RESULT: PASS (7 checks passed, 0 failed)
