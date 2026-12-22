@@ -1,0 +1,87 @@
+cuts-with-a-broken-update: cases 1.1, 1.7. VIRTUAL. 2026-12-22 19:19:21Z, seed 1797959016, d957b05f56178e7e2d790197a813a64083adeb7f
+uupd.service: exit 0
++++ ok: the update "hang" is loaded (+hang | *older | 0.1.9)
++++ ok: round 1, power cuts after 10.3, 38.2, 16.5 s: ['stopped', 'stopped', 'login']: no service is started again and again
+round 1, power cuts after 10.3, 38.2, 16.5 s: ['stopped', 'stopped', 'login']: failed units: tuned.service
+[   74.879365] systemd[1]: tuned.service: Main process exited, code=dumped, status=6/ABRT
+[   74.879631] systemd[1]: tuned.service: Failed with result 'timeout'.
+[   74.880997] systemd[1]: Failed to start tuned.service - Dynamic System Tuning Daemon.
+[   74.881663] systemd[1]: tuned.service: Consumed 2.168s CPU time over 1min 476ms wall clock time, 385.6M memory peak.
+[   59.412397] systemd[1]: tuned.service: start operation timed out. Terminating.
+[   74.412636] systemd[1]: tuned.service: State 'stop-sigterm' timed out. Aborting.
+[   74.881282] systemd[1]: Dependency failed for tuned-ppd.service - PPD-to-TuneD API Translation Daemon.
+--- E-500, what tuned waited for:
+1min 9.459s greenboot-healthcheck.service
+ 1min 476ms tuned.service
+    seconds after the kernel's start: `bootc rollback` runs from 16 to 82; bootc holds /sysroot/ostree/lock from 16 to 82; TuneD's bootc call runs from 19 to 74
+round 1, power cuts after 10.3, 38.2, 16.5 s: ['stopped', 'stopped', 'login']: KI-279, each start's kernel, its lines FILE CORRUPTED, and its read errors: 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 5 0;
++++ ok: round 1, power cuts after 10.3, 38.2, 16.5 s: ['stopped', 'stopped', 'login'] (boot menu: *older | hang; check passed: True; grubenv: boot_success=1 tgos_counted=sha256:4a3a132036691b1f43c35c5e5e7739bb29fd2eb7f0dd7d77f4ebceba632a8855 tgos_left=sha256:4a3a132036691b1f43c35c5e5e7739bb29fd2eb7f0dd7d77f4ebceba632a8855)
++++ ok: round 1, the next start: no service is started again and again
+round 1, the next start: 2.607s greenboot-healthcheck.service 1.664s tuned.service
+round 1, the next start: KI-279, each start's kernel, its lines FILE CORRUPTED, and its read errors: 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 5 0; 7.3.6-ogc4.1.fc45.x86_64 2 0;
++++ ok: round 1, the next start (boot menu: *older | hang; check passed: True; grubenv: boot_success=1 tgos_left=sha256:4a3a132036691b1f43c35c5e5e7739bb29fd2eb7f0dd7d77f4ebceba632a8855)
+uupd.service: exit 0
++++ ok: the update "hang" is loaded (+hang | *older | 0.1.9)
++++ ok: round 2, power cuts after 43.4, 22.2, 3.9 s: ['stopped', 'login']: no service is started again and again
+round 2, power cuts after 43.4, 22.2, 3.9 s: ['stopped', 'login']: 28.941s greenboot-healthcheck.service 27.333s tuned.service
+    seconds after the kernel's start: bootc holds /sysroot/ostree/lock from 19 to 41
+round 2, power cuts after 43.4, 22.2, 3.9 s: ['stopped', 'login']: KI-279, each start's kernel, its lines FILE CORRUPTED, and its read errors: 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 4 0;
++++ ok: round 2, power cuts after 43.4, 22.2, 3.9 s: ['stopped', 'login'] (boot menu: *older | hang; check passed: True; grubenv: boot_success=1 tgos_counted=sha256:4a3a132036691b1f43c35c5e5e7739bb29fd2eb7f0dd7d77f4ebceba632a8855 tgos_left=sha256:4a3a132036691b1f43c35c5e5e7739bb29fd2eb7f0dd7d77f4ebceba632a8855)
++++ ok: round 2, the next start: no service is started again and again
+round 2, the next start: 3.616s greenboot-healthcheck.service 1.505s tuned.service
+round 2, the next start: KI-279, each start's kernel, its lines FILE CORRUPTED, and its read errors: 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 4 0; 7.3.6-ogc4.1.fc45.x86_64 2 0;
++++ ok: round 2, the next start (boot menu: *older | hang; check passed: True; grubenv: boot_success=1 tgos_left=sha256:4a3a132036691b1f43c35c5e5e7739bb29fd2eb7f0dd7d77f4ebceba632a8855)
+uupd.service: exit 0
++++ ok: the update "hang" is loaded (+hang | *older | 0.1.9)
++++ ok: round 3, power cuts after 8.2, 41.9, 39.3 s: ['stopped', 'stopped', 'login']: no service is started again and again
+round 3, power cuts after 8.2, 41.9, 39.3 s: ['stopped', 'stopped', 'login']: failed units: tuned.service
+[   75.116383] systemd[1]: tuned.service: Main process exited, code=dumped, status=6/ABRT
+[   75.116508] systemd[1]: tuned.service: Failed with result 'timeout'.
+[   75.116953] systemd[1]: Failed to start tuned.service - Dynamic System Tuning Daemon.
+[   75.119372] systemd[1]: tuned.service: Consumed 3.037s CPU time over 1min 772ms wall clock time, 385.8M memory peak.
+[   59.383397] systemd[1]: tuned.service: start operation timed out. Terminating.
+[   74.633255] systemd[1]: tuned.service: State 'stop-sigterm' timed out. Aborting.
+[   75.117234] systemd[1]: Dependency failed for tuned-ppd.service - PPD-to-TuneD API Translation Daemon.
+--- E-500, what tuned waited for:
+1min 7.350s greenboot-healthcheck.service
+ 1min 772ms tuned.service
+    seconds after the kernel's start: `bootc rollback` runs from 16 to 80; bootc holds /sysroot/ostree/lock from 16 to 80; TuneD's bootc call runs from 19 to 74
+round 3, power cuts after 8.2, 41.9, 39.3 s: ['stopped', 'stopped', 'login']: KI-279, each start's kernel, its lines FILE CORRUPTED, and its read errors: 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 6 0;
++++ ok: round 3, power cuts after 8.2, 41.9, 39.3 s: ['stopped', 'stopped', 'login'] (boot menu: *older | hang; check passed: True; grubenv: boot_success=1 tgos_counted=sha256:4a3a132036691b1f43c35c5e5e7739bb29fd2eb7f0dd7d77f4ebceba632a8855 tgos_left=sha256:4a3a132036691b1f43c35c5e5e7739bb29fd2eb7f0dd7d77f4ebceba632a8855)
++++ ok: round 3, the next start: no service is started again and again
+round 3, the next start: 2.970s greenboot-healthcheck.service 1.883s tuned.service
+round 3, the next start: KI-279, each start's kernel, its lines FILE CORRUPTED, and its read errors: 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 6 0; 7.3.6-ogc4.1.fc45.x86_64 4 0;
++++ ok: round 3, the next start (boot menu: *older | hang; check passed: True; grubenv: boot_success=1 tgos_left=sha256:4a3a132036691b1f43c35c5e5e7739bb29fd2eb7f0dd7d77f4ebceba632a8855)
+uupd.service: exit 0
++++ ok: the update "hang" is loaded (+hang | *older | 0.1.9)
++++ ok: round 4, power cuts after 25.4, 5 s: ['stopped', 'stopped', 'stopped', 'login']: no service is started again and again
+round 4, power cuts after 25.4, 5 s: ['stopped', 'stopped', 'stopped', 'login']: 32.389s greenboot-healthcheck.service 30.695s tuned.service
+    seconds after the kernel's start: bootc holds /sysroot/ostree/lock from 18 to 45
+round 4, power cuts after 25.4, 5 s: ['stopped', 'stopped', 'stopped', 'login']: KI-279, each start's kernel, its lines FILE CORRUPTED, and its read errors: 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 7 0;
++++ ok: round 4, power cuts after 25.4, 5 s: ['stopped', 'stopped', 'stopped', 'login'] (boot menu: *older | hang; check passed: True; grubenv: boot_success=1 tgos_counted=sha256:4a3a132036691b1f43c35c5e5e7739bb29fd2eb7f0dd7d77f4ebceba632a8855 tgos_left=sha256:4a3a132036691b1f43c35c5e5e7739bb29fd2eb7f0dd7d77f4ebceba632a8855)
++++ ok: round 4, the next start: no service is started again and again
+round 4, the next start: 4.291s greenboot-healthcheck.service 2.110s tuned.service
+round 4, the next start: KI-279, each start's kernel, its lines FILE CORRUPTED, and its read errors: 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 7 0; 7.3.6-ogc4.1.fc45.x86_64 3 0;
++++ ok: round 4, the next start (boot menu: *older | hang; check passed: True; grubenv: boot_success=1 tgos_left=sha256:4a3a132036691b1f43c35c5e5e7739bb29fd2eb7f0dd7d77f4ebceba632a8855)
+uupd.service: exit 0
++++ ok: the update "hang" is loaded (+hang | *older | 0.1.9)
++++ ok: round 5, power cuts after 15.7 s: ['stopped', 'stopped', 'stopped', 'stopped', 'login']: no service is started again and again
+round 5, power cuts after 15.7 s: ['stopped', 'stopped', 'stopped', 'stopped', 'login']: failed units: tuned.service
+[   75.002081] systemd[1]: tuned.service: Main process exited, code=dumped, status=6/ABRT
+[   75.002168] systemd[1]: tuned.service: Failed with result 'timeout'.
+[   75.002494] systemd[1]: Failed to start tuned.service - Dynamic System Tuning Daemon.
+[   75.012768] systemd[1]: tuned.service: Consumed 1.996s CPU time over 1min 754ms wall clock time, 385.7M memory peak.
+[   59.314648] systemd[1]: tuned.service: start operation timed out. Terminating.
+[   74.564498] systemd[1]: tuned.service: State 'stop-sigterm' timed out. Aborting.
+[   75.007921] systemd[1]: Dependency failed for tuned-ppd.service - PPD-to-TuneD API Translation Daemon.
+--- E-500, what tuned waited for:
+1min 6.085s greenboot-healthcheck.service
+ 1min 754ms tuned.service
+    seconds after the kernel's start: `bootc rollback` runs from 16 to 79; bootc holds /sysroot/ostree/lock from 16 to 79; TuneD's bootc call runs from 18 to 74
+round 5, power cuts after 15.7 s: ['stopped', 'stopped', 'stopped', 'stopped', 'login']: KI-279, each start's kernel, its lines FILE CORRUPTED, and its read errors: 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 4 0;
++++ ok: round 5, power cuts after 15.7 s: ['stopped', 'stopped', 'stopped', 'stopped', 'login'] (boot menu: *older | hang; check passed: True; grubenv: boot_success=1 tgos_counted=sha256:4a3a132036691b1f43c35c5e5e7739bb29fd2eb7f0dd7d77f4ebceba632a8855 tgos_left=sha256:4a3a132036691b1f43c35c5e5e7739bb29fd2eb7f0dd7d77f4ebceba632a8855)
++++ ok: round 5, the next start: no service is started again and again
+round 5, the next start: 2.439s greenboot-healthcheck.service 1.684s tuned.service
+round 5, the next start: KI-279, each start's kernel, its lines FILE CORRUPTED, and its read errors: 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 4 0; 7.3.6-ogc4.1.fc45.x86_64 4 0;
++++ ok: round 5, the next start (boot menu: *older | hang; check passed: True; grubenv: boot_success=1 tgos_left=sha256:4a3a132036691b1f43c35c5e5e7739bb29fd2eb7f0dd7d77f4ebceba632a8855)
+RESULT: PASS (25 checks passed, 0 failed)
