@@ -1,0 +1,8 @@
+# image/installer/bib-defs, read by image-builder through IMAGE_BUILDER_EXPERIMENTAL=yamldir (KI-06)
+2d9d54b9965979c85d533a2ddda00bfe2630c6e4617c0a15185fbc748b671b2d  ./bootc-generic/imagetypes.yaml
+6041746fe4c368c8a5214211bdfe227881eb0f3ae52c2c62ae664c72706cf541  ./eln.yaml
+d5972505e21bbaf4a5f966295d205e2d11eba686b52f654037c4939a6de34e4a  ./fedora.yaml
+7b6832206646c2ca291cd5146dcbdd63535feb4eff456844d0645592bce55a1c  ./fedora/imagetypes.yaml
+7dbaf298641d3ec86f02408d9ea75d060a6c9c4b4f3f0e33bdfc6e19df785bbd  ./rhel.yaml
+aeb778576d781d7c274990eb0c6a4c2cd265d8de8fb37b8047c236d085304ac1  ./rhivos.yaml
+total 78ccd15f07b23c6880d088ba3cfd5b61f506d2cd29907acdaf4ad429b37d705b

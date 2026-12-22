@@ -1,0 +1,55 @@
+# tgos-iso, IMAGE_VERSION="45.20261207-tgos.0.1.9", VIRTUAL (lab VM, virtual TPM)
+# 2026-12-22T17:10:50Z as tgos; graphical-session.target: active; plasma-kwin_wayland: active
+## systemctl --user status tgos-desktop-vram
+● tgos-desktop-vram.service - TGOS: protect the desktop's memory on a full graphics card
+     Loaded: loaded (/usr/lib/systemd/user/tgos-desktop-vram.service; static)
+    Drop-In: /usr/lib/systemd/user/service.d
+             └─10-timeout-abort.conf
+     Active: active (exited) since Tue 2026-12-22 18:10:38 CET; 11s ago
+ Invocation: 8577b56117dc43dabda494b1152b172c
+       Docs: file:///usr/share/doc/tgos/image-README.md
+    Process: 3229 ExecStart=/usr/libexec/tgos/tgos-desktop-vram start (code=exited, status=0/SUCCESS)
+   Main PID: 3229 (code=exited, status=0/SUCCESS)
+   Mem peak: 4.4M
+        CPU: 13ms
+
+## lsattr -d ~/.cache
+---------------C------ /home/tgos/.cache
+## sudo lsattr -d /var/lib/plasmalogin/.cache
+---------------C------ /var/lib/plasmalogin/.cache
+## ls -l /etc/motd.d/boot-status
+lrwxrwxrwx. 1 root root 23 22. Dez 16:55 /etc/motd.d/boot-status -> /run/motd.d/boot-status
+## cat /run/motd.d/boot-status
+Greenboot healthcheck passed - status is GREEN.## lsmod | grep -wE 'tls|bonding|sctp|rds|rxrpc|af_key'
+rc=1
+## modinfo -F depends bonding
+tls
+rc=0
+## getenforce: Enforcing; auditd: active
+## sudo ausearch --input-logs -m avc -ts boot (whole; --input-logs: without it ausearch reads its standard input, not the log)
+----
+time->Tue Dec 22 18:10:35 2026
+type=AVC msg=audit(1797959435.342:219): avc:  denied  { mac_admin } for  pid=2393 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+----
+time->Tue Dec 22 18:10:35 2026
+type=AVC msg=audit(1797959435.370:221): avc:  denied  { mac_admin } for  pid=2396 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+----
+time->Tue Dec 22 18:10:37 2026
+type=AVC msg=audit(1797959437.041:274): avc:  denied  { mac_admin } for  pid=2642 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+----
+time->Tue Dec 22 18:10:37 2026
+type=AVC msg=audit(1797959437.060:276): avc:  denied  { mac_admin } for  pid=2680 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+rc=0
+## sudo ausearch --input-logs -m avc -ts boot -i (whole)
+----
+type=AVC msg=audit(22.12.2026 18:10:35.342:219) : avc:  denied  { mac_admin } for  pid=2393 comm=chcon capability=mac_admin  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0 
+----
+type=AVC msg=audit(22.12.2026 18:10:35.370:221) : avc:  denied  { mac_admin } for  pid=2396 comm=chcon capability=mac_admin  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0 
+----
+type=AVC msg=audit(22.12.2026 18:10:37.041:274) : avc:  denied  { mac_admin } for  pid=2642 comm=chcon capability=mac_admin  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0 
+----
+type=AVC msg=audit(22.12.2026 18:10:37.060:276) : avc:  denied  { mac_admin } for  pid=2680 comm=chcon capability=mac_admin  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0 
+rc=0
+## sudo journalctl -b -k --grep 'avc:  denied' (whole)
+-- No entries --
+rc=1

@@ -1,0 +1,39 @@
+# tgos-iso, IMAGE_VERSION="45.20261207-tgos.0.1.9", VIRTUAL (lab VM, virtual TPM)
+# 2026-12-22T17:03:19Z boot 8bf6b19eaa704074ad624cc7097a5aa5 uptime 301.59 tgos.mode=protected
+## ostree admin status
+* default e4771e3e3796f15effba2c72f7f995cec1ee7a060ca2f2fd37c4e4c1467276ca.0
+    origin: <unknown origin type>
+## tgos-measure-deployment (this start)
+[    3.133493] tgos systemd[1]: Starting tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11...
+[    3.176599] tgos tgos-measure-deployment[612]: tgos-measure-deployment: measuring 'tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=1;groups=DMA:6;no_group=none;kernel=7.3.6-ogc4.1.fc45.x86_64;mem_encrypt=0;identity=none' into PCR 11
+[    3.193761] tgos systemd-pcrextend[621]: Extended PCR index 11 with 'tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=1;groups=DMA:6;no_group=none;kernel=7.3.6-ogc4.1.fc45.x86_64;mem_encrypt=0;identity=none' (banks sha1, sha256).
+[    3.296191] tgos tgos-measure-deployment[612]: tgos-measure-deployment: measuring 'tgos-deployment:composefs:cfs-sha256:3149fc9fbec77c1fcf6791eba2289392c147d6207f51b8393012259f95b07cfa' into PCR 11
+[    3.311148] tgos systemd-pcrextend[612]: Extended PCR index 11 with 'tgos-deployment:composefs:cfs-sha256:3149fc9fbec77c1fcf6791eba2289392c147d6207f51b8393012259f95b07cfa' (banks sha1, sha256).
+[    3.311817] tgos systemd[1]: Finished tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11.
+[    3.345302] tgos systemd[1]: tgos-measure-deployment.service: Deactivated successfully.
+[    3.345352] tgos systemd[1]: Stopped tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11.
+## ls -l and stat the running deployment's .ostree.cfs (1644 / T: the sticky bit, D-214's mark)
+-rw-r--r-T. 1 root root 56381440 22. Dez 17:54 /sysroot/ostree/deploy/default/deploy/e4771e3e3796f15effba2c72f7f995cec1ee7a060ca2f2fd37c4e4c1467276ca.0/.ostree.cfs
+1644 -rw-r--r-T /sysroot/ostree/deploy/default/deploy/e4771e3e3796f15effba2c72f7f995cec1ee7a060ca2f2fd37c4e4c1467276ca.0/.ostree.cfs
+## journalctl -b -u tgos-verity-migrate (this start)
+[  127.155713] tgos systemd[1]: Starting tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+[  127.172439] tgos systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[  127.296362] tgos tgos-verity-migrate[3159]: tgos-verity-migrate: ex-integrity.fsverity = maybe (was unset)
+[  275.215719] tgos tgos-verity-migrate[3159]: tgos-verity-migrate: fs-verity switched on for 172264 objects without the sysroot lock (0 had it, 17486 skipped, 0 left without)
+[  275.215719] tgos tgos-verity-migrate[3159]: tgos-verity-migrate: the walk synced its filesystem 67 times in 69.8 s (66 for its own 64 MiB, 0 for the system's Dirty, 1 at its end)
+[  275.215719] tgos tgos-verity-migrate[3159]: tgos-verity-migrate: ostree admin post-copy (fs-verity for any object still without it, then for each composefs image)
+[  279.964300] tgos tgos-verity-migrate[3159]: tgos-verity-migrate: every file of e4771e3e3796 has fs-verity: marked
+[  280.003747] tgos tgos-verity-migrate[3159]: tgos-verity-migrate: done; the next protected start mounts the deployment with fs-verity required
+[  280.007479] tgos systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[  280.007822] tgos systemd[1]: tgos-verity-migrate.service: Consumed 36.491s CPU time over 2min 32.851s wall clock time, 512.7M memory peak.
+## systemctl status tgos-verity-migrate.path
+● tgos-verity-migrate.path - TGOS: look at the files of an update as soon as it is loaded, so that its first start is pinned (D-115, D-214)
+     Loaded: loaded (/usr/lib/systemd/system/tgos-verity-migrate.path; static)
+     Active: active (waiting) since Tue 2026-12-22 16:58:24 CET; 1h 4min ago
+ Invocation: a623a65d061e4786b50450b0527329ba
+   Triggers: ● tgos-verity-migrate.service
+       Docs: file:///usr/share/doc/tgos/image-README.md
+## K-11, K-13 (tgos status --json)
+K-10 pass :: The kernel (PCR 4 Authenticode b063c38eeef0b281...) and its initrd (PCR 9, directly after the kernel file #93, nothing after them) are those of tgos 7.3.6-ogc4.1.fc45.x86_64 (0.1.9), as published in boot-files.json (6 entries, SHA-256 4202067dae43bafb...) + 1 installed deployment list(s) (6 entries 
+K-11 fail :: the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root; the deployment is mounted as composefs without fs-verity, so its files 
+K-13 unknown :: the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root. Shown, not counted (D-180).

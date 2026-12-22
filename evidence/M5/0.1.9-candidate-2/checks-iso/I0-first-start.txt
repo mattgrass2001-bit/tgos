@@ -1,0 +1,34 @@
+## journalctl --list-boots
+IDX BOOT ID                          FIRST ENTRY                 LAST ENTRY
+ -5 55967bed42ed4ef1a23252b684c0b9db Tue 2026-12-22 17:55:30 CET Tue 2026-12-22 17:55:49 CET
+ -4 4739b2130a374e4eade956ec6eb624e6 Tue 2026-12-22 17:55:59 CET Tue 2026-12-22 17:57:09 CET
+ -3 3a1a5f1c706d4a02a1d4d0d297d0e623 Tue 2026-12-22 18:57:22 CET Tue 2026-12-22 17:58:07 CET
+ -2 8bf6b19eaa704074ad624cc7097a5aa5 Tue 2026-12-22 17:58:18 CET Tue 2026-12-22 18:03:23 CET
+ -1 c3ff023f6fad4c15ae431c5d3e28f3fb Tue 2026-12-22 19:03:35 CET Tue 2026-12-22 18:03:57 CET
+  0 21b505150e2344978e31ddc13af1c0fe Tue 2026-12-22 18:05:12 CET Tue 2026-12-22 18:05:27 CET
+## the first start (55967bed42ed4ef1a23252b684c0b9db): tgos-measure-deployment
+[    3.138319] tgos systemd[1]: Starting tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11...
+[    3.191218] tgos tgos-measure-deployment[612]: tgos-measure-deployment: measuring 'tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=1;groups=DMA:6;no_group=none;kernel=7.3.6-ogc4.1.fc45.x86_64;mem_encrypt=0;identity=none' into PCR 11
+[    3.207315] tgos systemd-pcrextend[621]: Extended PCR index 11 with 'tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=1;groups=DMA:6;no_group=none;kernel=7.3.6-ogc4.1.fc45.x86_64;mem_encrypt=0;identity=none' (banks sha1, sha256).
+[    3.296667] tgos tgos-measure-deployment[612]: tgos-measure-deployment: measuring 'tgos-deployment:composefs:cfs-sha256:3149fc9fbec77c1fcf6791eba2289392c147d6207f51b8393012259f95b07cfa' into PCR 11
+[    3.311296] tgos systemd-pcrextend[612]: Extended PCR index 11 with 'tgos-deployment:composefs:cfs-sha256:3149fc9fbec77c1fcf6791eba2289392c147d6207f51b8393012259f95b07cfa' (banks sha1, sha256).
+[    3.311808] tgos systemd[1]: Finished tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11.
+[    3.351418] tgos systemd[1]: tgos-measure-deployment.service: Deactivated successfully.
+[    3.351439] tgos systemd[1]: Stopped tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11.
+## every start: its mode, its deployment word, its tgos-verity-migrate journal, a KI-232 wait
+######## 55967bed42ed4ef1a23252b684c0b9db measuring 'tgos-deployment:composefs:cfs-sha256:3149fc9fbec77c1fcf6791eba2289392c147d6207f51b8393012259f95b07cfa' tgos.mode=protected
+######## 4739b2130a374e4eade956ec6eb624e6 measuring 'tgos-deployment:composefs:cfs-sha256:3149fc9fbec77c1fcf6791eba2289392c147d6207f51b8393012259f95b07cfa' tgos.mode=protected
+######## 3a1a5f1c706d4a02a1d4d0d297d0e623  tgos.mode=general
+######## 8bf6b19eaa704074ad624cc7097a5aa5 measuring 'tgos-deployment:composefs:cfs-sha256:3149fc9fbec77c1fcf6791eba2289392c147d6207f51b8393012259f95b07cfa' tgos.mode=protected
+[  127.155713] tgos systemd[1]: Starting tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+[  127.172439] tgos systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[  127.296362] tgos tgos-verity-migrate[3159]: tgos-verity-migrate: ex-integrity.fsverity = maybe (was unset)
+[  275.215719] tgos tgos-verity-migrate[3159]: tgos-verity-migrate: fs-verity switched on for 172264 objects without the sysroot lock (0 had it, 17486 skipped, 0 left without)
+[  275.215719] tgos tgos-verity-migrate[3159]: tgos-verity-migrate: the walk synced its filesystem 67 times in 69.8 s (66 for its own 64 MiB, 0 for the system's Dirty, 1 at its end)
+[  275.215719] tgos tgos-verity-migrate[3159]: tgos-verity-migrate: ostree admin post-copy (fs-verity for any object still without it, then for each composefs image)
+[  279.964300] tgos tgos-verity-migrate[3159]: tgos-verity-migrate: every file of e4771e3e3796 has fs-verity: marked
+[  280.003747] tgos tgos-verity-migrate[3159]: tgos-verity-migrate: done; the next protected start mounts the deployment with fs-verity required
+[  280.007479] tgos systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[  280.007822] tgos systemd[1]: tgos-verity-migrate.service: Consumed 36.491s CPU time over 2min 32.851s wall clock time, 512.7M memory peak.
+######## c3ff023f6fad4c15ae431c5d3e28f3fb measuring 'tgos-deployment:composefs-verity:cfs-sha256:3149fc9fbec77c1fcf6791eba2289392c147d6207f51b8393012259f95b07cfa' tgos.mode=protected
+######## 21b505150e2344978e31ddc13af1c0fe measuring 'tgos-deployment:composefs-verity:cfs-sha256:3149fc9fbec77c1fcf6791eba2289392c147d6207f51b8393012259f95b07cfa' tgos.mode=protected

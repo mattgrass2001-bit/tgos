@@ -1,0 +1,63 @@
+
+=================== [17:05:02Z] I0. tgos-iso as the release run left it: the installation's first start
+[lab 17:05:27] ssh is up after ~9s
+running
+## the first start (55967bed42ed4ef1a23252b684c0b9db): tgos-measure-deployment
+[    3.191218] tgos tgos-measure-deployment[612]: tgos-measure-deployment: measuring 'tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kex
+[    3.296667] tgos tgos-measure-deployment[612]: tgos-measure-deployment: measuring 'tgos-deployment:composefs:cfs-sha256:3149fc9fbec77c1fcf6791eba2289392c147d6207f51b8393012259f95b07cfa' into PCR 11
+######## 55967bed42ed4ef1a23252b684c0b9db measuring 'tgos-deployment:composefs:cfs-sha256:3149fc9fbec77c1fcf6791eba2289392c147d6207f51b8393012259f95b07cfa' tgos.mode=protected
+######## 4739b2130a374e4eade956ec6eb624e6 measuring 'tgos-deployment:composefs:cfs-sha256:3149fc9fbec77c1fcf6791eba2289392c147d6207f51b8393012259f95b07cfa' tgos.mode=protected
+######## 8bf6b19eaa704074ad624cc7097a5aa5 measuring 'tgos-deployment:composefs:cfs-sha256:3149fc9fbec77c1fcf6791eba2289392c147d6207f51b8393012259f95b07cfa' tgos.mode=protected
+
+=================== [17:05:28Z] I1. this start: wait until it is five minutes old (the mark), then 6.12's records
+# tgos-iso, IMAGE_VERSION="45.20261207-tgos.0.1.9", VIRTUAL (lab VM, virtual TPM)
+# 2026-12-22T17:10:12Z boot 21b505150e2344978e31ddc13af1c0fe uptime 300.71 tgos.mode=protected
+[    3.333648] tgos tgos-measure-deployment[614]: tgos-measure-deployment: measuring 'tgos-deployment:composefs-verity:cfs-sha256:3149fc9fbec77c1fcf6791eba2289392c147d6207f51b8393012259f95b07cfa' into PCR 11
+-rw-r--r-T. 1 root root 56381440 22. Dez 17:54 /sysroot/ostree/deploy/default/deploy/e4771e3e3796f15effba2c72f7f995cec1ee7a060ca2f2fd37c4e4c1467276ca.0/.ostree.cfs
+1644 -rw-r--r-T /sysroot/ostree/deploy/default/deploy/e4771e3e3796f15effba2c72f7f995cec1ee7a060ca2f2fd37c4e4c1467276ca.0/.ostree.cfs
+     Active: active (waiting) since Tue 2026-12-22 17:05:18 CET; 1h 4min ago
+K-10 pass :: The kernel (PCR 4 Authenticode b063c38eeef0b281...) and its initrd (PCR 9, directly after the kernel file #93, nothing after them) are those of tgos 7.3.6-ogc4.1.fc45.x86_64 (0.1.9), as published in boot-fil
+K-11 fail :: the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 
+K-13 unknown :: the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 
+
+=================== [17:10:13Z] a side note: the same checks after an ssh login only
+
+=================== [17:10:13Z] I2. the next protected start, after the mark, with the lab user's desktop login (autologin for this start)
+I2: a new start answered: 11.15 s of uptime (boot af55564a-31b9-4c57-a352-63cfe49c15e0)
+running
+# tgos-iso, IMAGE_VERSION="45.20261207-tgos.0.1.9", VIRTUAL (lab VM, virtual TPM)
+# 2026-12-22T17:10:38Z boot af55564a31b94c57a35263cfe49c15e0 uptime 12.00 tgos.mode=protected
+[    3.305923] tgos tgos-measure-deployment[616]: tgos-measure-deployment: measuring 'tgos-deployment:composefs-verity:cfs-sha256:3149fc9fbec77c1fcf6791eba2289392c147d6207f51b8393012259f95b07cfa' into PCR 11
+-rw-r--r-T. 1 root root 56381440 22. Dez 17:54 /sysroot/ostree/deploy/default/deploy/e4771e3e3796f15effba2c72f7f995cec1ee7a060ca2f2fd37c4e4c1467276ca.0/.ostree.cfs
+1644 -rw-r--r-T /sysroot/ostree/deploy/default/deploy/e4771e3e3796f15effba2c72f7f995cec1ee7a060ca2f2fd37c4e4c1467276ca.0/.ostree.cfs
+     Active: active (waiting) since Tue 2026-12-22 18:10:33 CET; 4s ago
+K-10 pass :: The kernel (PCR 4 Authenticode b063c38eeef0b281...) and its initrd (PCR 9, directly after the kernel file #93, nothing after them) are those of tgos 7.3.6-ogc4.1.fc45.x86_64 (0.1.9), as published in boot-fil
+K-11 fail :: the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 
+K-13 unknown :: the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 
+# tgos-iso, IMAGE_VERSION="45.20261207-tgos.0.1.9", VIRTUAL (lab VM, virtual TPM)
+# 2026-12-22T17:10:50Z as tgos; graphical-session.target: active; plasma-kwin_wayland: active
+## systemctl --user status tgos-desktop-vram
+     Active: active (exited) since Tue 2026-12-22 18:10:38 CET; 11s ago
+## lsattr -d ~/.cache
+---------------C------ /home/tgos/.cache
+## sudo lsattr -d /var/lib/plasmalogin/.cache
+---------------C------ /var/lib/plasmalogin/.cache
+## ls -l /etc/motd.d/boot-status
+lrwxrwxrwx. 1 root root 23 22. Dez 16:55 /etc/motd.d/boot-status -> /run/motd.d/boot-status
+## cat /run/motd.d/boot-status
+rc=1
+## modinfo -F depends bonding
+rc=0
+## getenforce: Enforcing; auditd: active
+## sudo ausearch --input-logs -m avc -ts boot (whole; --input-logs: without it ausearch reads its standard input, not the log)
+time->Tue Dec 22 18:10:35 2026
+time->Tue Dec 22 18:10:35 2026
+time->Tue Dec 22 18:10:37 2026
+time->Tue Dec 22 18:10:37 2026
+rc=0
+## sudo ausearch --input-logs -m avc -ts boot -i (whole)
+rc=0
+## sudo journalctl -b -k --grep 'avc:  denied' (whole)
+rc=1
+[lab 17:10:59] tgos-iso stopped
+##### iso-checks done 17:10:59

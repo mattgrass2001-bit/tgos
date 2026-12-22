@@ -1,0 +1,25 @@
+# tgos-iso, IMAGE_VERSION="45.20261207-tgos.0.1.9", VIRTUAL (lab VM, virtual TPM)
+# 2026-12-22T17:03:19Z as tgos; graphical-session.target: inactive; plasma-kwin_wayland: inactive
+## systemctl --user status tgos-desktop-vram
+○ tgos-desktop-vram.service - TGOS: protect the desktop's memory on a full graphics card
+     Loaded: loaded (/usr/lib/systemd/user/tgos-desktop-vram.service; static)
+    Drop-In: /usr/lib/systemd/user/service.d
+             └─10-timeout-abort.conf
+     Active: inactive (dead)
+       Docs: file:///usr/share/doc/tgos/image-README.md
+## lsattr -d ~/.cache
+---------------------- /home/tgos/.cache
+## sudo lsattr -d /var/lib/plasmalogin/.cache
+---------------C------ /var/lib/plasmalogin/.cache
+## ls -l /etc/motd.d/boot-status
+lrwxrwxrwx. 1 root root 23 22. Dez 16:55 /etc/motd.d/boot-status -> /run/motd.d/boot-status
+## cat /run/motd.d/boot-status
+Greenboot healthcheck passed - status is GREEN.## lsmod | grep -wE 'tls|bonding|sctp|rds|rxrpc|af_key'
+rc=1
+## modinfo -F depends bonding
+tls
+rc=0
+## getenforce: Enforcing; auditd: active
+## sudo ausearch -m avc -ts boot (whole)
+<no matches>
+rc=1

@@ -1,0 +1,6 @@
+PASS  0.1.9-candidate-2/deployments-update.json: booted tgos 0.1.9, build id release, digest read: 20cd1b183ae7890448e6: image 'tgos', version '0.1.9', build id 'release', cfs_sha256 '3149fc9fbec77c1fcf6791eba2289392c147d6207f51b8393012259f95b07cfa'
+PASS  iso/deployments.json: booted tgos 0.1.9, build id release, digest read: e4771e3e3796f15effba: image 'tgos', version '0.1.9', build id 'release', cfs_sha256 '3149fc9fbec77c1fcf6791eba2289392c147d6207f51b8393012259f95b07cfa'
+PASS  0.1.9-candidate-2/deployments-nvidia.json: booted tgos-nvidia 0.1.9, build id release, digest read: e236f14d0ec5fac2eed2: image 'tgos-nvidia', version '0.1.9', build id 'release', cfs_sha256 'cd4a44d2dacda49fcb9f8be81654dfcf272c937a101b0bb1511cfff202b9c59d'
+PASS  tgos: one .ostree.cfs digest in 2 or more reads: cfs_sha256 3149fc9fbec77c1fcf6791eba2289392c147d6207f51b8393012259f95b07cfa (0.1.9-candidate-2/deployments-update.json, iso/deployments.json)
+PASS  tgos-nvidia: one .ostree.cfs digest in 1 or more reads: cfs_sha256 cd4a44d2dacda49fcb9f8be81654dfcf272c937a101b0bb1511cfff202b9c59d (0.1.9-candidate-2/deployments-nvidia.json)
+RESULT: PASS (5/5 facts)

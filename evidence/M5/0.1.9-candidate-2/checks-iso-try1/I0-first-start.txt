@@ -1,0 +1,20 @@
+## journalctl --list-boots
+IDX BOOT ID                          FIRST ENTRY                 LAST ENTRY
+ -3 55967bed42ed4ef1a23252b684c0b9db Tue 2026-12-22 17:55:30 CET Tue 2026-12-22 17:55:49 CET
+ -2 4739b2130a374e4eade956ec6eb624e6 Tue 2026-12-22 17:55:59 CET Tue 2026-12-22 17:57:09 CET
+ -1 3a1a5f1c706d4a02a1d4d0d297d0e623 Tue 2026-12-22 18:57:22 CET Tue 2026-12-22 17:58:07 CET
+  0 8bf6b19eaa704074ad624cc7097a5aa5 Tue 2026-12-22 17:58:18 CET Tue 2026-12-22 17:58:33 CET
+## the first start (55967bed42ed4ef1a23252b684c0b9db): tgos-measure-deployment
+[    3.138319] tgos systemd[1]: Starting tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11...
+[    3.191218] tgos tgos-measure-deployment[612]: tgos-measure-deployment: measuring 'tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=1;groups=DMA:6;no_group=none;kernel=7.3.6-ogc4.1.fc45.x86_64;mem_encrypt=0;identity=none' into PCR 11
+[    3.207315] tgos systemd-pcrextend[621]: Extended PCR index 11 with 'tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=1;groups=DMA:6;no_group=none;kernel=7.3.6-ogc4.1.fc45.x86_64;mem_encrypt=0;identity=none' (banks sha1, sha256).
+[    3.296667] tgos tgos-measure-deployment[612]: tgos-measure-deployment: measuring 'tgos-deployment:composefs:cfs-sha256:3149fc9fbec77c1fcf6791eba2289392c147d6207f51b8393012259f95b07cfa' into PCR 11
+[    3.311296] tgos systemd-pcrextend[612]: Extended PCR index 11 with 'tgos-deployment:composefs:cfs-sha256:3149fc9fbec77c1fcf6791eba2289392c147d6207f51b8393012259f95b07cfa' (banks sha1, sha256).
+[    3.311808] tgos systemd[1]: Finished tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11.
+[    3.351418] tgos systemd[1]: tgos-measure-deployment.service: Deactivated successfully.
+[    3.351439] tgos systemd[1]: Stopped tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11.
+## every start: its mode, its deployment word, its tgos-verity-migrate journal, a KI-232 wait
+######## 55967bed42ed4ef1a23252b684c0b9db measuring 'tgos-deployment:composefs:cfs-sha256:3149fc9fbec77c1fcf6791eba2289392c147d6207f51b8393012259f95b07cfa' tgos.mode=protected
+######## 4739b2130a374e4eade956ec6eb624e6 measuring 'tgos-deployment:composefs:cfs-sha256:3149fc9fbec77c1fcf6791eba2289392c147d6207f51b8393012259f95b07cfa' tgos.mode=protected
+######## 3a1a5f1c706d4a02a1d4d0d297d0e623  tgos.mode=general
+######## 8bf6b19eaa704074ad624cc7097a5aa5 measuring 'tgos-deployment:composefs:cfs-sha256:3149fc9fbec77c1fcf6791eba2289392c147d6207f51b8393012259f95b07cfa' tgos.mode=protected
