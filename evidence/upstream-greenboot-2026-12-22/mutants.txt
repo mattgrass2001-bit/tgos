@@ -1,0 +1,7 @@
+CAUGHT  name chosen by the running version: deployment_id_follows_the_deployment_not_the_booted_system
+CAUGHT  empty status accepted: unreadable_staged_id_is_an_error
+CAUGHT  exit status of bootc ignored: is_booted_default_bootc_reads_bootc_status, unreadable_staged_id_is_an_error
+CAUGHT  no checksum: deployment_id_follows_the_deployment_not_the_booted_system, staged_id_of_layered_deployment_is_read_from_bootc
+CAUGHT  no usable name counts as nothing loaded: unreadable_staged_id_is_an_error
+CAUGHT  bootc's error text dropped: unreadable_staged_id_is_an_error
+CAUGHT  always the staged deployment: deployment_id_follows_the_deployment_not_the_booted_system

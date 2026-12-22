@@ -1,0 +1,134 @@
+AreWeAntiCheatYet games.json: 1167 entries, sha256 0814988b0dee11b00525814cea2fd75be5e61f425834822b688b75f5711ac5ad
+GamingOnLinux page: 296 titles, sha256 259963f6fda1cff7db707df64bf63ea76b62a3b0e0aed80144c037d9d46e7ca7
+TGOS game list: 124 titles
+
+| TGOS id | TGOS status | AreWeAntiCheatYet (name, status, changed) | GamingOnLinux (name, status) | result |
+|---|---|---|---|---|
+| fortnite | fully_verified | Fortnite, Running, 2026-12-03 | Fortnite, Works | agree |
+| rust | pending_publisher_authorization | Rust, Denied, 2024-08-11 | Rust, Broken | agree |
+| goose-goose-duck | platform_requirements_satisfied | Goose Goose Duck, Running, 2024-01-19 | Goose Goose Duck, Works | agree |
+| dead-by-daylight | platform_requirements_satisfied | Dead By Daylight, Supported, 2024-09-01 | Dead by Daylight, Works | agree |
+| elden-ring | platform_requirements_satisfied | Elden Ring, Supported, 2024-09-08 | ELDEN RING, Works | agree |
+| elden-ring-nightreign | platform_requirements_satisfied | Elden Ring: Nightreign, Running, 2025-05-30 | ELDEN RING NIGHTREIGN, Works | agree |
+| halo-infinite | platform_requirements_satisfied | Halo Infinite, Supported, 2024-04-11 | Halo Infinite, Works | agree |
+| hunt-showdown-1896 | platform_requirements_satisfied | Hunt: Showdown 1896, Supported, 2024-09-22 | Hunt: Showdown 1896, Works | agree |
+| lost-ark | platform_requirements_satisfied | Lost Ark, Running, 2025-07-17 | Lost Ark, Works | agree |
+| vrchat | platform_requirements_satisfied | VRChat, Supported, 2024-01-20 | VRChat, Works | agree |
+| smite-2 | platform_requirements_satisfied | Smite 2, Supported, 2024-02-24 | SMITE 2, Works | agree |
+| brawlhalla | platform_requirements_satisfied | Brawlhalla, Supported, 2024-01-19 | - | agree |
+| for-honor | pending_publisher_authorization | For Honor, Supported, 2024-01-19 | FOR HONOR, Broken | CONTRADICTION |
+| rocket-league | platform_requirements_satisfied | Rocket League®, Supported, 2026-04-28 | Rocket League, Works | agree |
+| arc-raiders | platform_requirements_satisfied | ARC Raiders, Running, 2025-11-08 | ARC Raiders, Works | agree |
+| sea-of-thieves | platform_requirements_satisfied | Sea of Thieves, Supported, 2024-03-12 | Sea of Thieves, Works | agree |
+| squad | platform_requirements_satisfied | Squad, Supported, 2024-08-14 | Squad, Works | agree |
+| hell-let-loose | platform_requirements_satisfied | Hell Let Loose, Supported, 2024-01-19 | Hell Let Loose, Works | agree |
+| the-division-2 | platform_requirements_satisfied | Tom Clancy's The Division 2, Supported, 2024-01-19 | Tom Clancy's The Division 2, Works | agree |
+| apex-legends | blocked_proprietary_os_dependency | Apex Legends, Denied, 2024-10-31 | Apex Legends, Broken | agree |
+| battlefield-6 | blocked_proprietary_os_dependency | Battlefield 6, Denied, 2025-07-16 | Battlefield 6, Broken | agree |
+| ea-sports-fc-26 | blocked_proprietary_os_dependency | EA SPORTS FC™ 26, Denied, 2024-10-18 | EA SPORTS FC 26, Broken | agree |
+| rainbow-six-siege-x | pending_publisher_authorization | Tom Clancy's Rainbow Six® Siege X, Denied, 2025-08-07 | Tom Clancy's Rainbow Six Siege X, Broken | agree |
+| destiny-2 | pending_publisher_authorization | Destiny 2, Denied, 2024-01-19 | Destiny 2, Broken | agree |
+| marathon | pending_publisher_authorization | Marathon, Denied, 2024-11-03 | Marathon, Broken | agree |
+| gta-online | pending_publisher_authorization | Grand Theft Auto V, Denied, 2025-08-05 | Grand Theft Auto V Enhanced, Single Player Only | agree |
+| unturned | platform_requirements_satisfied | Unturned, Supported, 2024-01-19 | Unturned, Works | agree |
+| escape-from-tarkov | pending_publisher_authorization | Escape from Tarkov, Planned, 2024-01-19 | Escape from Tarkov, Broken | agree |
+| dune-awakening | platform_requirements_satisfied | Dune: Awakening, Running, 2025-06-26 | Dune: Awakening, Works | agree |
+| arma-reforger | platform_requirements_satisfied | ArmA Reforger, Supported, 2024-01-19 | Arma Reforger, Works | agree |
+| arma-3 | platform_requirements_satisfied | ArmA 3, Supported, 2024-01-19 | Arma 3, Works | agree |
+| war-thunder | platform_requirements_satisfied | War Thunder, Supported, 2024-12-27 | War Thunder, Works | agree |
+| dayz | not_tested | DayZ, Supported, 2024-08-11 | DayZ, Works | not compared (not_tested) |
+| call-of-duty-black-ops-7 | blocked_proprietary_os_dependency | Call of Duty: Black Ops 7, Denied, 2025-11-08 | Call of Duty: Black Ops 7, Broken | agree |
+| call-of-duty-modern-warfare-4 | blocked_proprietary_os_dependency | - | Call of Duty: Modern Warfare 4, Broken | agree |
+| call-of-duty-warzone | blocked_proprietary_os_dependency | Call of Duty: Warzone, Broken, 2024-01-19 | Call of Duty: Warzone, Broken | agree |
+| valorant | blocked_proprietary_os_dependency | Valorant, Denied, 2024-09-02 | VALORANT, Broken | agree |
+| league-of-legends | blocked_proprietary_os_dependency | League of Legends, Denied, 2024-09-16 | League of Legends, Broken | agree |
+| counter-strike-2-faceit | blocked_proprietary_os_dependency | Counter-Strike 2 (FACEIT), Denied, 2024-02-24 | - | agree |
+| counter-strike-2 | platform_requirements_satisfied | Counter-Strike 2, Supported, 2024-01-19 | Counter-Strike 2, Works | agree |
+| dota-2 | platform_requirements_satisfied | DotA 2, Supported, 2024-10-07 | Dota 2, Works | agree |
+| pubg-battlegrounds | blocked_proprietary_os_dependency | PUBG: Battlegrounds, Broken, 2024-01-19 | PUBG: BATTLEGROUNDS, Broken | agree |
+| delta-force | pending_publisher_authorization | Delta Force: Hawk Ops, Denied, 2025-05-26 | Delta Force (2024), Steam Deck / SteamOS only | agree |
+| maplestory | pending_publisher_authorization | MapleStory, Broken, 2024-01-19 | MapleStory, Broken | agree |
+| roblox | blocked_proprietary_os_dependency | Roblox, Denied, 2024-09-08 | Roblox, Broken | agree |
+| helldivers-2 | platform_requirements_satisfied | Helldivers 2, Running, 2024-02-11 | HELLDIVERS 2, Works | agree |
+| soulworker | platform_requirements_satisfied | SoulWorker, Running, 2024-09-14 | SoulWorker, Works | agree |
+| eternal-return | platform_requirements_satisfied | Eternal Return, Supported, 2024-01-19 | Eternal Return, Works | agree |
+| black-desert | not_tested | Black Desert Online, Running, 2024-01-19 | Black Desert, Works | not compared (not_tested) |
+| marvel-rivals | platform_requirements_satisfied | Marvel Rivals, Running, 2025-02-02 | Marvel Rivals, Works | agree |
+| the-finals | platform_requirements_satisfied | THE FINALS, Supported, 2025-11-08 | THE FINALS, Works | agree |
+| naraka-bladepoint | platform_requirements_satisfied | NARAKA: BLADEPOINT, Supported, 2024-01-19 | NARAKA: BLADEPOINT, Works | agree |
+| overwatch | platform_requirements_satisfied | Overwatch 2, Supported, 2024-01-19 | Overwatch, Works | agree |
+| nba-2k27 | platform_requirements_satisfied | - | NBA 2K27, Works | agree |
+| halo-mcc | platform_requirements_satisfied | Halo: The Master Chief Collection, Supported, 2024-01-19 | Halo: The Master Chief Collection, Works | agree |
+| gears-of-war-reloaded | platform_requirements_satisfied | Gears of War: Reloaded, Running, 2025-12-15 | Gears of War: Reloaded, Works | agree |
+| space-marine-2 | platform_requirements_satisfied | Warhammer 40,000: Space Marine 2, Broken, 2024-10-05 | Warhammer 40,000: Space Marine 2, Works | CONTRADICTION |
+| darktide | platform_requirements_satisfied | Warhammer 40,000: Darktide, Running, 2024-12-27 | - | agree |
+| the-outlast-trials | platform_requirements_satisfied | - | The Outlast Trials, Works | agree |
+| killing-floor-3 | platform_requirements_satisfied | Killing Floor 3, Running, 2024-10-28 | Killing Floor 3, Works | agree |
+| insurgency-sandstorm | platform_requirements_satisfied | Insurgency: Sandstorm, Supported, 2024-01-19 | Insurgency: Sandstorm, Works | agree |
+| gray-zone-warfare | platform_requirements_satisfied | Gray Zone Warfare, Running, 2024-09-22 | Gray Zone Warfare, Works | agree |
+| rematch | platform_requirements_satisfied | REMATCH, Running, 2025-05-26 | REMATCH, Works | agree |
+| hell-let-loose-vietnam | platform_requirements_satisfied | - | Hell Let Loose: Vietnam, Works | agree |
+| world-of-tanks-heat | platform_requirements_satisfied | - | World of Tanks: HEAT, Works | agree |
+| off-the-grid | platform_requirements_satisfied | Off The Grid, Running, 2024-11-18 | Off The Grid, Works | agree |
+| predecessor | platform_requirements_satisfied | Predecessor, Supported, 2024-01-19 | Predecessor, Works | agree |
+| chivalry-2 | platform_requirements_satisfied | Chivalry 2, Running, 2024-01-19 | Chivalry 2, Works | agree |
+| battlebit-remastered | platform_requirements_satisfied | BattleBit Remastered, Running, 2024-01-19 | BattleBit Remastered, Works | agree |
+| bodycam | platform_requirements_satisfied | - | Bodycam, Works | agree |
+| starship-troopers-extermination | platform_requirements_satisfied | Starship Troopers: Extermination, Broken, 2024-10-07 | Starship Troopers: Extermination, Works | CONTRADICTION |
+| broken-arrow | platform_requirements_satisfied | - | Broken Arrow, Works | agree |
+| throne-and-liberty | platform_requirements_satisfied | Throne and Liberty, Running, 2024-10-05 | THRONE AND LIBERTY, Works | agree |
+| the-first-descendant | platform_requirements_satisfied | The First Descendant, Running, 2024-07-02 | The First Descendant, Works | agree |
+| 7-days-to-die | platform_requirements_satisfied | 7 Days to Die, Supported, 2024-01-19 | 7 Days to Die, Works | agree |
+| scum | platform_requirements_satisfied | SCUM, Broken, 2024-01-19 | SCUM, Works | CONTRADICTION |
+| ark-survival-ascended | platform_requirements_satisfied | ARK: Survival Ascended, Supported, 2024-02-20 | ARK: Survival Ascended, Works | agree |
+| conan-exiles-enhanced | platform_requirements_satisfied | Conan Exiles, Broken, 2024-01-27 | Conan Exiles Enhanced, Works | CONTRADICTION |
+| enlisted | platform_requirements_satisfied | Enlisted: Reinforced, Supported, 2024-12-07 | Enlisted, Works | agree |
+| bannerlord | platform_requirements_satisfied | Mount & Blade II: Bannerlord, Supported, 2024-01-19 | Mount & Blade II: Bannerlord, Works | agree |
+| planetside-2 | platform_requirements_satisfied | PlanetSide 2, Supported, 2024-01-19 | PlanetSide 2, Works | agree |
+| riders-republic | platform_requirements_satisfied | Riders Republic, Supported, 2024-01-19 | Riders Republic, Works | agree |
+| the-crew-motorfest | platform_requirements_satisfied | The Crew™ Motorfest, Supported, 2025-10-30 | The Crew Motorfest, Works | agree |
+| skull-and-bones | platform_requirements_satisfied | Skull and Bones, Running, 2024-09-01 | Skull and Bones, Works | agree |
+| sand-raiders-of-sophie | platform_requirements_satisfied | SAND, Running, 2024-11-03 | SAND: Raiders of Sophie, Works | agree |
+| active-matter | platform_requirements_satisfied | - | Active Matter, Works | agree |
+| crossout-remastered | platform_requirements_satisfied | Crossout, Supported, 2024-01-19 | Crossout, Works | agree |
+| albion-online | platform_requirements_satisfied | Albion Online, Supported, 2024-09-29 | Albion Online, Works | agree |
+| dark-and-darker | platform_requirements_satisfied | Dark and Darker, Running, 2024-05-23 | Dark and Darker, Works | agree |
+| zenless-zone-zero | platform_requirements_satisfied | Zenless Zone Zero, Running, 2024-07-31 | Zenless Zone Zero, Works | agree |
+| blue-archive | platform_requirements_satisfied | Blue Archive, Running, 2025-08-09 | Blue Archive, Works | agree |
+| efootball | platform_requirements_satisfied | EFootball 2025, Running, 2024-11-10 | eFootball, Works | agree |
+| team-fortress-2 | platform_requirements_satisfied | Team Fortress 2, Supported, 2024-01-19 | Team Fortress 2, Works | agree |
+| left-4-dead-2 | platform_requirements_satisfied | Left 4 Dead 2, Supported, 2024-01-19 | Left 4 Dead 2, Works | agree |
+| arena-breakout-infinite | pending_publisher_authorization | Arena Breakout: Infinite, Denied, 2025-11-08 | Arena Breakout: Infinite, Broken | agree |
+| marvel-tokon | pending_publisher_authorization | - | MARVEL Tōkon: Fighting Souls, Broken | agree |
+| hunger | pending_publisher_authorization | - | HUNGER, Broken | agree |
+| pax-dei | pending_publisher_authorization | Pax Dei, Running, 2025-02-02 | Pax Dei, Broken | CONTRADICTION |
+| le-mans-ultimate | pending_publisher_authorization | - | Le Mans Ultimate, Broken | agree |
+| stalzone | pending_publisher_authorization | - | STALZONE, Broken | agree |
+| the-crew-2 | pending_publisher_authorization | The Crew™ 2, Broken, 2024-10-13 | The Crew 2, Broken | agree |
+| deadside | pending_publisher_authorization | Deadside, Broken, 2024-09-29 | Deadside, Broken | agree |
+| duckside | pending_publisher_authorization | DUCKSIDE, Broken, 2024-09-23 | DUCKSIDE, Broken | agree |
+| mecha-break | pending_publisher_authorization | Mecha BREAK, Broken, 2025-03-02 | Mecha BREAK, Steam Deck / SteamOS only | agree |
+| infinity-nikki | pending_publisher_authorization | Infinity Nikki, Broken, 2024-12-06 | Infinity Nikki, Steam Deck / SteamOS only | agree |
+| wuthering-waves | pending_publisher_authorization | Wuthering Waves, Running, 2025-07-04 | Wuthering Waves, Works | CONTRADICTION |
+| neverness-to-everness | pending_publisher_authorization | Neverness to Everness, Running, 2026-05-01 | NTE: Neverness to Everness, Works | CONTRADICTION |
+| ea-sports-fc-27 | blocked_proprietary_os_dependency | - | EA SPORTS FC 27, Broken | agree |
+| madden-nfl-27 | blocked_proprietary_os_dependency | - | EA SPORTS Madden NFL 27, Broken | agree |
+| ea-college-football-27 | blocked_proprietary_os_dependency | - | EA Sports College Football 27, Broken | agree |
+| f1-25 | blocked_proprietary_os_dependency | F1® 25, Denied, 2024-10-22 | F1 25, Broken | agree |
+| skate | blocked_proprietary_os_dependency | skate., Denied, 2025-12-11 | skate., Broken | agree |
+| battlefield-2042 | blocked_proprietary_os_dependency | Battlefield™ 2042, Denied, 2024-11-04 | Battlefield 2042, Broken | agree |
+| battlefield-redsec | blocked_proprietary_os_dependency | Battlefield REDSEC, Denied, 2025-12-17 | Battlefield REDSEC, Broken | agree |
+| call-of-duty-black-ops-6 | blocked_proprietary_os_dependency | Call of Duty: Black Ops 6, Broken, 2024-12-27 | Call of Duty: Black Ops 6, Broken | agree |
+| wardogs | blocked_proprietary_os_dependency | - | WARDOGS, Broken | agree |
+| teamfight-tactics | blocked_proprietary_os_dependency | Teamfight Tactics, Denied, 2024-02-23 | Teamfight Tactics, Broken | agree |
+| vermintide-2 | not_tested | Warhammer: Vermintide 2, Running, 2025-04-05 | Warhammer: Vermintide 2, Works | not compared (not_tested) |
+| strinova | not_tested | Strinova, Running, 2026-05-01 | Strinova, Works | not compared (not_tested) |
+| once-human | not_tested | Once Human (ROW/INTL), Running, 2024-09-22 | Once Human, Works | not compared (not_tested) |
+| fragpunk | not_tested | FragPunk, Running, 2024-10-13 | FragPunk, Works | not compared (not_tested) |
+| mortal-online-2 | not_tested | Mortal Online 2, Running, 2024-10-25 | Mortal Online 2, Broken | not compared (not_tested) |
+| iracing | not_tested | iRacing, Broken, 2024-09-29 | iRacing, Broken | not compared (not_tested) |
+| genshin-impact | not_tested | Genshin Impact, Running, 2024-09-02 | Genshin Impact, Works | not compared (not_tested) |
+
+agree: 107, CONTRADICTION: 8, not compared (not_tested): 9, in neither: 0
+GamingOnLinux's 'Steam Deck / SteamOS only' and 'Single Player Only' count as no path for TGOS.
+Every text says of the trackers what they say.

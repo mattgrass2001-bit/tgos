@@ -4,12 +4,14 @@ The Steam trees below are written by the tests in the layout and format that Ste
 entries and in the older one where the value is the path; appmanifest_<id>.acf with AppState). No real Steam library was read (UNIT)."""
 from __future__ import annotations
 
+import datetime as dt
 import json
 import os
 import re
 from pathlib import Path
 
 import pytest
+import yaml
 
 from tgos import games as G
 from tgos.dashboard.model import Inputs, build_model
@@ -854,7 +856,7 @@ def test_cli_shows_publisher_statements_and_points_to_tgos_status(user, capsys, 
     d = json.loads(out)
     apex = next(m for m in d["listed"] if m["id"] == "apex-legends")
     assert [t["kind"] for t in apex["trust"]] == ["said_missing_on_linux"] and apex["trust"][0]["date"] == "2024-10-31"
-    assert sum(bool(a["trust"]) for a in d["all"]) == sum(bool(e.get("trust_signals")) for e in real_entries()) == 11
+    assert sum(bool(a["trust"]) for a in d["all"]) == sum(bool(e.get("trust_signals")) for e in real_entries()) == 15
     other = tmp_path / "other"
     manifest(steam(other), 1245620, "ELDEN RING")
     rc, out, _ = run(capsys, "--home", str(other))
@@ -931,3 +933,115 @@ def test_this_pc_is_green_only_on_a_physical_pc_measured_by_the_root_helper():
 def test_the_dashboard_renders_the_publisher_and_this_pc_rows():
     text = (REPO / "src/tgos/dashboard/app.py").read_text(encoding="utf-8")
     assert 'f"Publisher on {' in text and 'f"This PC, for {' in text and "t.this_pc_status" in text
+
+
+# --- titles that run only on Valve's SteamOS (D-150), and looking one game up (--find) ---------------------------------------------------------
+STEAMOS = {"seen": "x", "by": "y", "date": "2025-07-02", "source": "https://example.org/"}
+
+
+def test_a_steamos_only_title_is_pending_and_says_so_plainly():
+    a = G.advice(entry(status="pending_publisher_authorization", ac=("ace",), steamos_only=STEAMOS), "protected")
+    assert (a.kind, a.headline) == ("pending", G.STEAMOS_ONLY)
+    assert "only on Valve's SteamOS" in a.text and "TGOS is not SteamOS and does not say it is" in a.text and "Play it on Windows" in a.text
+    # the field speaks only for a pending title, and only when it is what the list's schema says
+    for e in (entry(status="pending_publisher_authorization"), entry(status="pending_publisher_authorization", steamos_only="yes")):
+        assert G.advice(e).headline == "No Linux path yet"
+    for status, kind in (("platform_requirements_satisfied", "open"), ("blocked_proprietary_os_dependency", "windows"), ("not_tested", "unknown")):
+        a = G.advice(entry(status=status, steamos_only=STEAMOS))
+        assert a.kind == kind and a.headline != G.STEAMOS_ONLY, status
+
+
+def test_no_advice_tells_a_player_to_pretend_to_be_steamos():
+    """CLAUDE.md, rule 1: nothing that tells an anti-cheat something false about the PC. That such settings exist is said as a reason (D-150); no text
+    of the list, the advice or the matrix spells one out. The sources' addresses are left out: they are other people's pages."""
+    trick = re.compile(r"steam(os|deck)\s*=\s*1|%command%|dw-?proton", re.I)
+    for e in real_entries():
+        for text in (G.advice(e).text, str(e.get("blocker") or ""), str((e.get("steamos_only") or {}).get("seen") or "")):
+            assert not trick.search(text), e["id"]
+    matrix = (REPO / "docs/game-compatibility-matrix.md").read_text(encoding="utf-8")
+    assert "Wuthering Waves" in matrix and not trick.search(re.sub(r"https?://[^\s>)]+", "", matrix))
+
+
+def test_the_dashboard_names_the_steamos_only_titles():
+    data = {"schema": "tgos-games/1", "profiles": {"proton-runtime": {"title": "t", "checks": []}}, "games": [
+        entry("only", status="pending_publisher_authorization", steamos_only=STEAMOS), entry("not-yet", status="pending_publisher_authorization")]}
+    only, not_yet = build_model(Inputs(status=None, games=data, games_path="g", now=1796300000.0)).games.items
+    assert only.publisher_status_label.endswith("on Linux it runs only on Valve's SteamOS") and only.advice_headline == "SteamOS only"
+    data["games"] = [entry("open", steamos_only=STEAMOS)]          # the validator refuses this list; the dashboard still must not say so of an open title
+    assert "SteamOS" not in build_model(Inputs(status=None, games=data, games_path="g", now=1796300000.0)).games.items[0].publisher_status_label
+    assert not_yet.publisher_status_label.endswith("Linux not enabled by the publisher") and only.publisher_status_kind == not_yet.publisher_status_kind
+
+
+@pytest.mark.parametrize("text, ids", [
+    ("tokon", {"marvel-tokon"}), ("TŌKON", {"marvel-tokon"}), ("pubg battle", {"pubg-battlegrounds"}), ("7 days", {"7-days-to-die"}),
+    ("krafton", {"pubg-battlegrounds"}), ("riot vanguard", {"valorant", "league-of-legends", "teamfight-tactics"}), ("no such game", set()),
+    ("nte", {"neverness-to-everness"}), ("ironshield", {"dark-and-darker"}), ("counterstrike", {"counter-strike-2", "counter-strike-2-faceit"}),
+    ("faceit", {"counter-strike-2-faceit"}), ("ironmace", {"dark-and-darker"}), ("gta v", {"gta-online"}), ("CS:GO", {"counter-strike-2"}),
+    ("overwatch 2", {"overwatch"}), ("ea fc", {"ea-sports-fc-26", "ea-sports-fc-27"}), ("", set()), ("...", set()), ("\x1b[2J", set())])
+def test_find_looks_in_titles_publishers_and_anti_cheats(text, ids):
+    assert {e["id"] for e in G.find_entries(real_entries(), text)} == ids
+
+
+def test_cli_find_reads_no_library_and_says_what_an_unknown_game_means(user, capsys, tmp_path, monkeypatch):
+    monkeypatch.setattr(G, "read_library", lambda *a, **k: pytest.fail("--find must not read the game libraries"))
+    rc, out, _ = run(capsys, "--find", "mecha")
+    assert rc == 0 and out.startswith("[SteamOS only] Mecha BREAK, anti-cheat: Anti-Cheat Expert\n") and G.NOT_A_PROMISE in out and "Why:" not in out
+    rc, out, _ = run(capsys, "--find", "battlefield 6", "--details")
+    assert rc == 0 and "Why: EA Javelin Anticheat" in out and "'Secure Boot is a requirement to play Battlefield 6 on PC'" in out
+    rc, out, _ = run(capsys, "--find", "no\x1b[31m game")
+    assert rc == 1 and "Try the full title" in out and "TGOS has no information about it" in out and "\x1b" not in out
+    rc, out, _ = run(capsys, "--find", "fortnite", "--json")
+    d = json.loads(out)
+    assert rc == 0 and d["format"] == G.FOUND_FORMAT and [g["id"] for g in d["found"]] == ["fortnite"] and d["found"][0]["advice"]["kind"] == "verified"
+
+
+def write_list(tmp_path, *games):
+    p = tmp_path / "list.yaml"
+    p.write_text(yaml.safe_dump({"schema": "tgos-games/1", "games": list(games)}, allow_unicode=True), encoding="utf-8")
+    return str(p)
+
+
+def test_find_folds_accents_sorts_by_title_and_reads_only_lists():
+    games = [entry("b", title="Zorn"), entry("a", title="Ōkami", aliases=["zorro"]), entry("c", title="zoo", aliases="zorn", ac=("ace",))]
+    assert [e["id"] for e in G.find_entries(games, "okami")] == ["a"] and G.find_entries(games, "kami") == []         # an accent does not start a word
+    assert [e["id"] for e in G.find_entries(games, "zo")] == ["c", "b", "a"]
+    assert [e["id"] for e in G.find_entries(games, "zorn")] == ["b"]
+
+
+def test_a_hostile_list_cannot_steer_the_terminal_through_find(user, capsys, tmp_path):
+    esc = "\x1b]0;x\x07\u202e"
+    bad = entry("evil", title=f"Evil{esc} game", status="pending_publisher_authorization", ac=(f"ac{esc}",), publisher=f"P{esc}", blocker=f"why{esc} not",
+                last_reviewed=f"now{esc}")
+    path = write_list(tmp_path, bad, {"title": f"no id{esc}"})
+    for flags in ((), ("--details",), ("--json",)):
+        rc, out, err = run(capsys, "--find", "evil", "--games", path, *flags)
+        assert rc == 0 and "Evil" in out and not re.search(r"[\x00-\x09\x0b-\x1f\x7f-\x9f\u202a-\u202e]", out + err), (flags, out)
+    assert "Why: why" in run(capsys, "--find", "evil", "--games", path, "--details")[1]
+
+
+def test_find_names_the_entries_it_could_not_read(user, capsys, tmp_path):
+    path = write_list(tmp_path, entry("a", title="Alpha"), {"title": "Beta"})
+    rc, out, _ = run(capsys, "--find", "beta", "--games", path)
+    assert rc == 1 and "Could not read: game entry #2 has no id or title; left out" in out
+    assert json.loads(run(capsys, "--find", "beta", "--games", path, "--json")[1])["problems"] == ["game entry #2 has no id or title; left out"]
+
+
+def test_json_output_survives_a_yaml_date_where_a_number_belongs(user, capsys, tmp_path):
+    path = write_list(tmp_path, entry("a", title="Alpha", steam_appid=dt.date(2026, 12, 22)), entry("b", title="Beta", steam_appid=7))
+    d = json.loads(run(capsys, "--find", "alpha", "--games", path, "--json")[1])
+    assert d["found"][0]["steam_appid"] is None
+    assert json.loads(run(capsys, "--find", "beta", "--games", path, "--json")[1])["found"][0]["steam_appid"] == 7
+
+
+def test_an_installed_steamos_only_game_is_marked_among_the_pending_ones(user, capsys, tmp_path):
+    root = steam(tmp_path)
+    manifest(root, 3513350, "Wuthering Waves")
+    manifest(root, 252490, "Rust")
+    out = run(capsys, "--home", str(tmp_path))[1]
+    assert "Wuthering Waves, anti-cheat: Anti-Cheat Expert  [SteamOS only]\n" in out and "Rust, anti-cheat: Easy Anti-Cheat\n" in out
+
+
+def test_the_windows_precheck_says_that_steamos_only_games_stay_on_windows():
+    pc = precheck()
+    heading = next(h for kinds, h in pc.GAME_GROUPS if kinds == ("pending",))
+    assert "or only for Valve's SteamOS" in heading and heading.startswith("Keep Windows for these too")

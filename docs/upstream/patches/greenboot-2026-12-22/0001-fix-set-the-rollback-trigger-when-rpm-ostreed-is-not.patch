@@ -1,0 +1,362 @@
+From 44dc931f955efefc922d89612988ad0768804c06 Mon Sep 17 00:00:00 2001
+From: TGOS draft <draft@invalid>
+Date: Tue, 22 Dec 2026 01:16:20 +0000
+Subject: [PATCH] fix: set the rollback trigger when rpm-ostreed is not running
+
+On a system with layered packages, set-rollback-trigger asks
+`rpm-ostree status` for the staged deployment. That needs rpm-ostreed,
+which exits after about a minute without work, and systemd starts no
+service during shutdown, which is when the trigger is set. The query
+fails, and the failure is taken for "nothing staged":
+
+  WARN  greenboot::handler > Error parsing rpm-ostree status
+  INFO  greenboot          > No staged deployment found; nothing to do.
+
+The update is then booted without greenboot_next_deployment_id and
+fallback, so it is not rolled back if it fails. After=rpm-ostreed.service
+only orders the two; it does not keep the daemon alive.
+
+- Read the ID from `bootc status --json`, which needs no daemon. Its
+  ostree.checksum is the checksum that rpm-ostree reports, so a trigger
+  that is already set still matches. bootc was needed here before, too.
+- Choose digest or checksum by the deployment itself, not by the booted
+  one. The first `rpm-ostree install` on an image-based system never got
+  a trigger, because the staged deployment has no image digest. When the
+  layered packages go away, the stored checksum was compared with a
+  digest.
+- Report a failed query as an error, so that the unit fails and the
+  journal names the reason. The update is still finalized.
+
+Fixes https://github.com/fedora-iot/greenboot-rs/issues/261
+
+Assisted-by: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ src/lib/handler.rs          | 234 ++++++++++++++++++------------------
+ src/main.rs                 |   4 +-
+ tests/greenboot-ostree.yaml |   5 +
+ 3 files changed, 123 insertions(+), 120 deletions(-)
+
+diff --git a/src/lib/handler.rs b/src/lib/handler.rs
+index 911e474..f05e4eb 100644
+--- a/src/lib/handler.rs
++++ b/src/lib/handler.rs
+@@ -52,24 +52,72 @@ pub fn detect_os_deployment() -> Option<&'static str> {
+     }
+ }
+ 
++fn bootc_status() -> Result<Value> {
++    let output = Command::new("bootc")
++        .args(["status", "--json"])
++        .output()
++        .context("Failed to execute 'bootc status --json'")?;
++    if !output.status.success() {
++        bail!(
++            "'bootc status --json' failed with status: {}: {}",
++            output.status,
++            String::from_utf8_lossy(&output.stderr).trim()
++        );
++    }
++    serde_json::from_slice(&output.stdout)
++        .context("Failed to parse JSON from 'bootc status --json'")
++}
++
+ /// Returns the deployment ID of the currently booted deployment, or None
+ /// if not on an ostree-based system or if the query fails.
+ pub fn get_booted_deployment_id() -> Option<String> {
+-    match detect_os_deployment() {
+-        Some("bootc") => get_bootc_deployment_id("booted"),
+-        Some("rpm-ostree") => get_rpm_ostree_deployment_id("booted"),
+-        _ => None,
+-    }
++    get_deployment_id("booted").unwrap_or_else(|e| {
++        log::warn!("{e:#}");
++        None
++    })
+ }
+ 
+ /// Returns the deployment ID of the staged (pending) deployment, or None
+ /// if not on an ostree-based system or if no deployment is staged.
+-pub fn get_staged_deployment_id() -> Option<String> {
+-    match detect_os_deployment() {
+-        Some("bootc") => get_bootc_deployment_id("staged"),
+-        Some("rpm-ostree") => get_rpm_ostree_deployment_id("staged"),
+-        _ => None,
++/// A failed query is an error: it does not mean that nothing is staged.
++pub fn get_staged_deployment_id() -> Result<Option<String>> {
++    get_deployment_id("staged")
++}
++
++fn get_deployment_id(key: &str) -> Result<Option<String>> {
++    if !Path::new("/run/ostree-booted").exists() {
++        log::info!("'/run/ostree-booted' not found, not an ostree-based system");
++        return Ok(None);
+     }
++    query_deployment_id(key)
++}
++
++/// Reads the ID from bootc also where rpm-ostree manages the system: `rpm-ostree
++/// status` needs rpm-ostreed, which exits when idle and can't be started again
++/// during shutdown, when the rollback trigger is set.
++fn query_deployment_id(key: &str) -> Result<Option<String>> {
++    parse_deployment_id(&bootc_status()?, key)
++}
++
++/// The ID is the image digest, or the ostree checksum of a deployment that bootc
++/// can't describe as an image (e.g. one with layered packages). It depends only on
++/// the deployment itself, so it is the same when staged and once booted.
++fn parse_deployment_id(json: &Value, key: &str) -> Result<Option<String>> {
++    // An empty status means that bootc could not look, not that nothing is staged.
++    let status = json
++        .get("status")
++        .filter(|s| s.get("booted").is_some_and(|b| !b.is_null()))
++        .ok_or_else(|| anyhow!("'bootc status --json' reports no booted deployment"))?;
++    let Some(deployment) = status.get(key).filter(|d| !d.is_null()) else {
++        return Ok(None);
++    };
++    let id = match deployment.get("image").filter(|i| !i.is_null()) {
++        Some(image) => image.get("imageDigest"),
++        None => deployment.pointer("/ostree/checksum"),
++    };
++    id.and_then(Value::as_str)
++        .map(|id| Some(id.to_string()))
++        .ok_or_else(|| anyhow!("'bootc status --json' has no usable ID for the {key} deployment"))
+ }
+ 
+ /// Returns whether the booted deployment is the default (first in boot order).
+@@ -85,19 +133,7 @@ pub fn is_booted_default() -> Result<bool> {
+ /// bootc sets `status.rollbackQueued` when the rollback deployment sorts ahead of
+ /// the booted one, i.e. the booted deployment is not the default.
+ fn is_booted_default_bootc() -> Result<bool> {
+-    let output = Command::new("bootc")
+-        .args(["status", "--json"])
+-        .output()
+-        .context("Failed to execute 'bootc status --json'")?;
+-    if !output.status.success() {
+-        bail!(
+-            "'bootc status --json' failed with status: {}",
+-            output.status
+-        );
+-    }
+-    let json: Value = serde_json::from_slice(&output.stdout)
+-        .context("Failed to parse JSON from 'bootc status --json'")?;
+-    parse_bootc_booted_is_default(&json)
++    parse_bootc_booted_is_default(&bootc_status()?)
+ }
+ 
+ fn parse_bootc_booted_is_default(json: &Value) -> Result<bool> {
+@@ -144,58 +180,6 @@ fn parse_rpm_ostree_booted_is_default(json: &Value) -> Result<bool> {
+     Ok(is_true(default, "booted"))
+ }
+ 
+-fn get_bootc_deployment_id(key: &str) -> Option<String> {
+-    let mut args = vec!["status", "--json"];
+-    if key == "booted" {
+-        args.insert(1, "--booted");
+-    }
+-
+-    let output = Command::new("bootc").args(&args).output().ok()?;
+-
+-    if !output.status.success() {
+-        log::warn!("Error parsing bootc status");
+-        return None;
+-    }
+-
+-    let json: Value = serde_json::from_slice(&output.stdout).ok()?;
+-
+-    json.get("status")
+-        .and_then(|s| s.get(key))
+-        .and_then(|d| d.get("image"))
+-        .and_then(|i| i.get("imageDigest"))
+-        .and_then(|d| d.as_str())
+-        .map(|s| s.to_string())
+-}
+-
+-fn get_rpm_ostree_deployment_id(key: &str) -> Option<String> {
+-    let output = Command::new("rpm-ostree")
+-        .args(["status", "--json"])
+-        .output()
+-        .ok()?;
+-
+-    if !output.status.success() {
+-        log::warn!("Error parsing rpm-ostree status");
+-        return None;
+-    }
+-
+-    let json: Value = serde_json::from_slice(&output.stdout).ok()?;
+-    let deployments = json.get("deployments")?.as_array()?;
+-
+-    for deployment in deployments {
+-        if deployment
+-            .get(key)
+-            .and_then(|v| v.as_bool())
+-            .unwrap_or(false)
+-        {
+-            return deployment
+-                .get("checksum")
+-                .and_then(|c| c.as_str())
+-                .map(|s| s.to_string());
+-        }
+-    }
+-    None
+-}
+-
+ /// reboots the system if boot_counter is greater than 0 or can be forced too
+ pub fn handle_reboot(force: bool) -> Result<()> {
+     if !force {
+@@ -267,8 +251,8 @@ pub fn handle_motd(state: &str) -> Result<()> {
+ #[cfg(test)]
+ mod tests {
+     use super::{
+-        get_bootc_deployment_id, get_rpm_ostree_deployment_id, handle_reboot, is_booted_default,
+-        is_booted_default_bootc, parse_bootc_booted_is_default, parse_rpm_ostree_booted_is_default,
++        handle_reboot, is_booted_default, is_booted_default_bootc, parse_bootc_booted_is_default,
++        parse_deployment_id, parse_rpm_ostree_booted_is_default, query_deployment_id,
+     };
+     use serde_json::json;
+     use std::os::unix::fs::PermissionsExt;
+@@ -361,57 +345,69 @@ mod tests {
+     }
+ 
+     #[test]
+-    fn bootc_deployment_id() {
+-        // `--booted` is only passed for the booted query.
+-        let bootc = r#"if [ "$2" = "--booted" ]; then
+-    printf '%s' '{"status":{"booted":{"image":{"imageDigest":"sha256:booted"}}}}'
+-else
+-    printf '%s' '{"status":{"staged":{"image":{"imageDigest":"sha256:staged"}}}}'
+-fi"#;
+-        with_stubs(&[("bootc", bootc)], || {
+-            assert_eq!(
+-                get_bootc_deployment_id("booted").as_deref(),
+-                Some("sha256:booted")
+-            );
+-            assert_eq!(
+-                get_bootc_deployment_id("staged").as_deref(),
+-                Some("sha256:staged")
+-            );
+-        });
++    fn deployment_id_follows_the_deployment_not_the_booted_system() {
++        // `image` is null once packages are layered; both kinds can be present at once.
++        let image = json!({"image": {"imageDigest": "sha256:abc"}, "ostree": {"checksum": "1"}});
++        let layered = json!({"image": null, "ostree": {"checksum": "2"}});
++        for (booted, staged, booted_id, staged_id) in [
++            (&image, &image, "sha256:abc", "sha256:abc"),
++            (&image, &layered, "sha256:abc", "2"),
++            (&layered, &image, "2", "sha256:abc"),
++            (&layered, &layered, "2", "2"),
++        ] {
++            let json = json!({"status": {"booted": booted, "staged": staged}});
++            for (key, id) in [("booted", booted_id), ("staged", staged_id)] {
++                assert_eq!(
++                    parse_deployment_id(&json, key).unwrap().as_deref(),
++                    Some(id),
++                    "{key} in {json}"
++                );
++            }
++        }
++    }
+ 
+-        for body in [
+-            "exit 1",
+-            "printf 'not json'",
+-            r#"printf '%s' '{"status":{}}'"#,
++    #[test]
++    fn nothing_staged_is_not_an_error() {
++        for json in [
++            json!({"status": {"booted": {}, "staged": null}}),
++            json!({"status": {"booted": {}}}),
+         ] {
+-            with_stubs(&[("bootc", body)], || {
+-                assert_eq!(get_bootc_deployment_id("booted"), None, "{body}");
+-            });
++            assert_eq!(parse_deployment_id(&json, "staged").unwrap(), None);
+         }
+     }
+ 
+     #[test]
+-    fn rpm_ostree_deployment_id() {
+-        let rpm_ostree = r#"printf '%s' '{"deployments":[{"staged":true,"checksum":"staged-sum"},{"booted":true,"checksum":"booted-sum"}]}'"#;
+-        with_stubs(&[("rpm-ostree", rpm_ostree)], || {
+-            assert_eq!(
+-                get_rpm_ostree_deployment_id("booted").as_deref(),
+-                Some("booted-sum")
+-            );
+-            assert_eq!(
+-                get_rpm_ostree_deployment_id("staged").as_deref(),
+-                Some("staged-sum")
+-            );
++    fn staged_id_of_layered_deployment_is_read_from_bootc() {
++        let bootc = r#"[ "$*" = "status --json" ] || exit 9
++printf '%s' '{"status":{"booted":{},"staged":{"image":null,"ostree":{"checksum":"abc"}}}}'"#;
++        with_stubs(&[("bootc", bootc)], || {
++            let id = query_deployment_id("staged").unwrap();
++            assert_eq!(id.as_deref(), Some("abc"));
+         });
++    }
+ 
+-        for body in [
+-            "exit 1",
+-            "printf 'not json'",
+-            r#"printf '%s' '{}'"#,
+-            r#"printf '%s' '{"deployments":[{"booted":false,"checksum":"abc"}]}'"#,
++    #[test]
++    fn unreadable_staged_id_is_an_error() {
++        for (body, message) in [
++            ("echo 'no sysroot' >&2; exit 3", "no sysroot"),
++            ("printf 'not json'", "Failed to parse JSON"),
++            ("printf '{}'", "no booted deployment"),
++            (
++                r#"printf '%s' '{"status":{"booted":null,"staged":null}}'"#,
++                "no booted deployment",
++            ),
++            (
++                r#"printf '%s' '{"status":{"booted":{},"staged":{"image":{}}}}'"#,
++                "no usable ID for the staged deployment",
++            ),
++            (
++                r#"printf '%s' '{"status":{"booted":{},"staged":{"image":null}}}'"#,
++                "no usable ID for the staged deployment",
++            ),
+         ] {
+-            with_stubs(&[("rpm-ostree", body)], || {
+-                assert_eq!(get_rpm_ostree_deployment_id("booted"), None, "{body}");
++            with_stubs(&[("bootc", body)], || {
++                let err = format!("{:#}", query_deployment_id("staged").unwrap_err());
++                assert!(err.contains(message), "{body}: {err}");
+             });
+         }
+     }
+diff --git a/src/main.rs b/src/main.rs
+index 561b908..0fc2039 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -640,7 +640,9 @@ fn main() -> Result<()> {
+                 return Ok(());
+             }
+ 
+-            let deployment_id = match get_staged_deployment_id() {
++            let deployment_id = match get_staged_deployment_id()
++                .context("Rollback trigger not set: cannot read the staged deployment")?
++            {
+                 Some(id) => id,
+                 None => {
+                     log::info!("No staged deployment found; nothing to do.");
+diff --git a/tests/greenboot-ostree.yaml b/tests/greenboot-ostree.yaml
+index 435a3ae..baeb40d 100644
+--- a/tests/greenboot-ostree.yaml
++++ b/tests/greenboot-ostree.yaml
+@@ -473,6 +473,11 @@
+           shell: sed -i 's|vmlinuz-.*|vmlinuz-does-not-exist|' {{ result_bls_entry.stdout }}
+           become: yes
+ 
++        # It exits by itself when idle, and can't be started again during shutdown
++        - name: stop rpm-ostreed, set-rollback-trigger must not need it
++          command: systemctl stop rpm-ostreed
++          become: yes
++
+         - name: reboot to trigger set-rollback-trigger and GRUB fallback
+           reboot:
+             reboot_timeout: 600
+-- 
+2.43.0
+
