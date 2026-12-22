@@ -6,10 +6,12 @@ go between any two of them. `walk` (tests/softboot.py) goes through every state 
 and greenboot by their sources around the real `tgos-failed-updates`.
 """
 import re
+import shutil
+import subprocess
 
 import pytest
 
-from softboot import AFTER_CHECK, COUNT, FILES, ID, PC, REPO, SUCCESS, PowerLoss, digest, walk
+from softboot import AFTER_CHECK, COUNT, FILES, ID, PC, REPO, SUCCESS, PowerLoss, digest, program, walk
 
 BROKEN = ("dies", "fails", "noload")
 
@@ -213,15 +215,28 @@ def test_with_no_version_that_passes_the_check_the_pc_comes_to_rest(kind):
             assert "stays" in (pc.start(), pc.start())
 
 
+def test_hibernating_again_and_again_does_not_end_the_session():
+    """Each wake-up passes GRUB and takes one off the count; without the unit's run after it, the fifth one started the previous version."""
+    pc = PC({"A": "ok", "O": "ok"}, ["A", "O"])
+    assert pc.start() == "healthy"
+    for _ in range(12):
+        assert pc.hibernate() and pc.env[COUNT] == "4" and pc.env[ID] == digest("A")
+    pc.shut_down()
+    assert pc.start() == "healthy" and pc.booted == "A"
+
+
 # --- the unit ---------------------------------------------------------------------------------------------------------------------------
 def test_the_unit_counts_once_the_check_has_passed():
     lines = [ln.strip() for ln in AFTER_CHECK.read_text().splitlines() if ln.strip() and not ln.startswith("#")]
     assert "ExecStart=-/usr/libexec/tgos/tgos-failed-updates arm-next" in lines
     assert {"Requisite=greenboot-success.target", "After=greenboot-success.target", "Type=oneshot", "PrivateMounts=yes",
+            "After=hibernate.target hybrid-sleep.target suspend-then-hibernate.target",
             "RequiresMountsFor=/sysroot /boot", "ConditionPathExists=/run/ostree-booted"} <= set(lines)
     build = (REPO / "image/build/build.sh").read_text()
     assert ("ln -sfn ../tgos-count-after-check.service /usr/lib/systemd/system/greenboot-success.target.wants/tgos-count-after-check.service"
             in build.splitlines())
+    assert "for t in hibernate hybrid-sleep suspend-then-hibernate; do" in build
+    assert 'ln -sfn ../tgos-count-after-check.service "/usr/lib/systemd/system/$t.target.wants/tgos-count-after-check.service"' in build
 
 
 def test_the_simulation_follows_the_sources():
@@ -241,3 +256,35 @@ def test_the_simulation_follows_the_sources():
         assert cfg[at + 1:at + 3] == ["set default=1", "set boot_counter=-1"]
     assert re.search(r"menuentry 'UEFI Firmware Settings'", (REPO / "src/tgos/bootentries.py").read_text())
     assert (FILES / "usr/libexec/tgos/tgos-failed-updates").exists()
+
+
+# --- a damaged environment of GRUB ------------------------------------------------------------------------------------------------------
+GOOD = b"# GRUB Environment Block\nboot_success=1\n".ljust(1024, b"#")
+
+
+@pytest.mark.parametrize("held, anew", [(b"", True), (b"# GRUB Environment Block\nboot_counter=3\n", True), (bytes(1024), True), (GOOD, False), (None, False)])
+def test_a_damaged_environment_is_written_anew_before_greenboots_check(tmp_path, held, anew):
+    """grub2-editenv refuses every change to such a file: greenboot 0.16.7's unit then fails at every start, although the check passes
+    (`with_boot_rw(|| set_boot_status(true))?`), and no update is ever taken back again."""
+    pc = PC({"A": "ok", "O": "ok"}, ["A", "O"])
+    env, ran = tmp_path / "grubenv", []
+    if held is not None:
+        env.write_bytes(held)
+    pc.fu.GRUBENV, real = env, pc.fu.run
+    pc.fu.run = lambda cmd, timeout=30: ran.append(cmd[2]) or "" if cmd[0] == "grub2-editenv" and cmd[2] == "create" else real(cmd, timeout)
+    assert pc.start() == "healthy"
+    assert ran == (["create"] if anew else [])
+    assert any("was damaged" in m for _, m in pc.logged) == anew
+
+
+@pytest.mark.skipif(not shutil.which("grub-editenv") and not shutil.which("grub2-editenv"), reason="needs GRUB's own program")
+def test_grubs_own_program_takes_the_new_environment(tmp_path):
+    tool, env, fu = shutil.which("grub2-editenv") or shutil.which("grub-editenv"), tmp_path / "grubenv", program()
+    env.write_bytes(b"")
+    assert subprocess.run([tool, env, "set", "boot_success=1"], capture_output=True).returncode != 0
+    fu.GRUBENV, fu.boot_writable, fu.log = env, lambda: True, lambda *a: None
+    fu.run = lambda cmd, timeout=30: subprocess.run([tool, *cmd[1:]], check=True, capture_output=True, text=True).stdout
+    fu.make_env_usable()
+    assert env.read_bytes().startswith(fu.ENV_START) and env.stat().st_size == fu.ENV_SIZE
+    fu.edit_env("set", "boot_success=1", "boot_counter=4")
+    assert fu.grub_vars() == {"boot_success": "1", "boot_counter": "4"}

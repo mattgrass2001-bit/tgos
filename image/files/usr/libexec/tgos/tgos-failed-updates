@@ -30,8 +30,13 @@ a list of the versions that failed here, by the digest of their image:
                 entry the next start: after `back`, the very version that was left (E-170's lab run). When the running deployment is
                 the default one, which a real fallback or a choice in the boot menu never is, this clears the two variables first, as
                 greenboot's own main (unreleased) does (BootState::UnfinalizedUpdate). While greenboot counts failed starts
-                (boot_counter is set) it leaves them: greenboot needs the trigger to go back when the count ends. A count that `arm`
-                started for that very update is cleared with them (tgos_counted names it).
+                (boot_counter is set) it leaves them: greenboot needs the trigger to go back when the count ends.
+                A count that TGOS started (tgos_counted) is settled here at every start (`settle`; KI-207, D-176), because greenboot
+                itself ends no count when GRUB went back by one, and GRUB starts the boot menu's second entry for as long as the ended
+                count stands. When another version than the counted one runs and the count has ended, the way back is made whole in one
+                write: greenboot's trigger names the version left, which makes greenboot go back in this start, and the running version's
+                own starts are counted at once. tgos_left names the version left until it passes a check, so that no later count ends in
+                it. A damaged environment of GRUB, which nothing could ever write to again, is made anew first.
   arm           runs at every shutdown right after greenboot has written its trigger (a drop-in of greenboot-set-rollback-trigger
                 .service; KI-10, E-224, D-112). greenboot counts the starts of a new version only after its first failed health check
                 (boot_counter), so a version whose first start never reaches the check (a kernel panic, a root file system that is not
@@ -48,7 +53,8 @@ a list of the versions that failed here, by the digest of their image:
                 switched off at the login screen each time) is left and skipped like a failed one. The limit: an update that changes
                 only kernel parameters has the running version's id for greenboot, so after the count it starts once more and
                 greenboot sees nothing to go back from (as before this count: KI-10).
-  arm-next      runs at every shutdown (tgos-count-next-starts.service, ExecStop=; KI-151, D-135). Since D-115 a Protected Gaming Mode start
+  arm-next      runs once greenboot's check has passed (tgos-count-after-check.service; KI-208, D-176), after each wake-up from a
+                hibernation, and at every shutdown (tgos-count-next-starts.service, ExecStop=; KI-151, D-135). Since D-115 a Protected Gaming Mode start
                 that cannot check or measure the system's files stops in the initrd, and GRUB started the same entry again at every
                 restart: `arm` counts only the first starts of an update. When nothing is loaded for the next start, this starts the
                 same count for the running version's next starts: greenboot's trigger names the running version (greenboot's id), and
@@ -59,7 +65,9 @@ a list of the versions that failed here, by the digest of their image:
                 again, and if its starts fail again then, `arm`'s count of that update ends with it on the list. The same holds
                 when the counted starts reach greenboot's check and fail it: greenboot then goes back by itself at the end of the
                 count (the trigger is set), and the version, which passed the check on this PC before, is told and not listed either.
-                Only after a start whose check passed, and only while no count runs and greenboot's trigger is not set. The version
+                Only after a start whose check passed, and only while no count of greenboot's or `arm`'s runs and greenboot's trigger is
+                not set. Not on a PC with a single version: when a count ends, GRUB starts the boot menu's second entry, which is the
+                firmware's settings there, at every start (KI-209). Not when the other version is the one in tgos_left. The version
                 counted is the one that starts next, the boot menu's first entry: the running one, or the other one when the running
                 one was chosen in the boot menu or `ujust tgos-updates back` made the other one the next start (so that a choice in
                 the menu does not end the protection against the loop). Versions are named from bootc's status alone, as greenboot
@@ -68,7 +76,7 @@ a list of the versions that failed here, by the digest of their image:
                 of another stateroot). The cost is `arm`'s, for every version: four starts in a row that are all switched off before
                 the check passes (or GRUB's menu entry for the firmware's settings chosen four times) end in the previous version. A
                 choice of the previous version in the boot menu while the count runs stays a choice for one start: `unfinalized`
-                clears the count and the trigger, so that greenboot does not make it the default.
+                clears the trigger, so that greenboot does not make it the default. The count goes on until a start passes the check.
 
 Only greenboot's own way back after failed health checks counts, and the end of the count of starts (GRUB set boot_counter=-1 when it
 started the previous version; E-224). When greenboot instead finds that GRUB started another version than the loaded one while no
@@ -127,6 +135,7 @@ CHECKSUM = re.compile(r"[0-9a-f]{64}")
 # where it keeps its update trigger, the trigger's two variables, and the mark of an ostree system. image/build/build.sh stops on another
 # greenboot version until a person has read it again (evidence/fixes/boot-counting/).
 GRUBENV = Path("/boot/grub2/grubenv")
+ENV_START, ENV_SIZE = b"# GRUB Environment Block\n", 1024                 # what grub2-editenv and GRUB take for one (include/grub/lib/envblk.h)
 TRIGGER = ("greenboot_next_deployment_id", "fallback")
 # greenboot's count of starts (src/lib/grub.rs set_boot_counter, set_boot_status; 08_greenboot.cfg: GRUB counts down while boot_counter is
 # set and boot_success=0, and at 0 starts entry 1 and sets boot_counter=-1) and its setting for the count (src/main.rs, GreenbootConfig).
@@ -751,6 +760,7 @@ def unfinalized() -> int:
     that no later start follows an old one (`settle`). Anything unclear leaves it alone: then greenboot does what it did before."""
     if not OSTREE_BOOTED.exists():
         return 0
+    make_env_usable()
     env = grub_vars()
     expected = env.get(TRIGGER[0], "")
     counting, counted = env.get(COUNT[0], ""), env.get(COUNTED, "")
@@ -786,6 +796,24 @@ def unfinalized() -> int:
     clear_trigger()
     log(4, never_written(expected, ident, manager, ""))
     return 0
+
+
+def make_env_usable() -> None:
+    """Write GRUB's environment anew when it is damaged: empty, cut short or something else, as after a crash of the PC while it was written.
+    grub2-editenv then refuses every change for good, so greenboot could not note that this start passed (its unit fails at every start), and
+    no update would ever be taken back again. A missing file is made by grub2-editenv itself. What a damaged one held cannot be read by
+    GRUB either, so nothing is lost with it."""
+    try:
+        data = GRUBENV.read_bytes()
+    except OSError:
+        return
+    if data.startswith(ENV_START) and len(data) >= ENV_SIZE:
+        return
+    try:
+        edit_env("create")
+        log(4, f"{GRUBENV} was damaged ({len(data)} bytes) and is written anew, empty: greenboot can write its count of starts again (D-176)")
+    except (OSError, subprocess.SubprocessError) as exc:
+        log(3, f"{GRUBENV} is damaged ({len(data)} bytes) and could not be written anew ({exc!r}): greenboot cannot take an update back")
 
 
 def version(name: str) -> str:
@@ -1013,7 +1041,23 @@ def arm_next() -> int:
     if not checked_now():
         log(5, "greenboot's check has not passed in this start (no note of `record` for it): the next starts are not counted (D-135)")
         return 0
+    read_afresh(GRUBENV)
     return count_next(grub_vars())
+
+
+def read_afresh(path: Path) -> None:
+    """Take the file out of the kernel's memory, so that it is read from the disk: after a hibernation GRUB has written a lower count there,
+    while the kernel that continues still holds the file as it was before."""
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_CLOEXEC)
+    except OSError:
+        return
+    try:
+        os.posix_fadvise(fd, 0, 0, os.POSIX_FADV_DONTNEED)
+    except OSError:
+        pass
+    finally:
+        os.close(fd)
 
 
 def count_next(env: dict[str, str]) -> int:

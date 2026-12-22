@@ -237,6 +237,14 @@ class PC:
         self.shut_down()                                                                  # greenboot restarts the PC in order
         return said
 
+    def hibernate(self):
+        """The PC hibernates and wakes up again: that passes GRUB, but not greenboot's check. Returns whether the session goes on."""
+        if self.grub() != self.menu.index(self.booted):
+            return False
+        if AFTER_CHECK.exists():
+            self.tgos("arm-next")                                                         # hibernate.target reached
+        return True
+
     def shut_down(self, load=None, written=True, locked=False):
         """A restart in order. load: the version that is loaded (staged) for the next start; written: ostree writes it into the boot menu
         (or that fails); locked: its finalization is locked, as `tgos-failed-updates after` does for a listed version."""

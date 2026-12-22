@@ -84,6 +84,10 @@ install -d -m 0755 /usr/lib/systemd/system/greenboot-success.target.wants
 ln -sfn ../tgos-panic-restart-end.service /usr/lib/systemd/system/greenboot-success.target.wants/tgos-panic-restart-end.service
 # ... and the next starts are counted from then on, so that a power cut leaves none uncounted (D-176).
 ln -sfn ../tgos-count-after-check.service /usr/lib/systemd/system/greenboot-success.target.wants/tgos-count-after-check.service
+for t in hibernate hybrid-sleep suspend-then-hibernate; do   # each wake-up from a hibernation passes GRUB and takes one off the count
+  install -d "/usr/lib/systemd/system/$t.target.wants"
+  ln -sfn ../tgos-count-after-check.service "/usr/lib/systemd/system/$t.target.wants/tgos-count-after-check.service"
+done
 ln -sfn ../tgos-protected-hardening.service /usr/lib/systemd/system/sysinit.target.wants/tgos-protected-hardening.service
 ln -sfn ../tgos-protected-sysctl.service /usr/lib/systemd/system/sysinit.target.wants/tgos-protected-sysctl.service
 ln -sfn ../tgos-disk-health.service /usr/lib/systemd/system/sysinit.target.wants/tgos-disk-health.service
