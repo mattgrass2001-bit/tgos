@@ -9,7 +9,10 @@ set -u
 cache=${XDG_CACHE_HOME:-${HOME:-/nonexistent}/.cache}
 mkdir -p -m 0700 -- "$cache" 2>/dev/null                                     # before the first login there is none
 [[ $(stat -f -c %T -- "$cache" 2>/dev/null) == btrfs ]] || exit 0            # only btrfs has the attribute, and only there it is needed
-chattr +C -- "$cache" 2>/dev/null || echo "tgos-desktop-cache: $cache keeps copy-on-write" >&2
+if ! chattr +C -- "$cache" 2>/dev/null; then
+  echo "tgos-desktop-cache: $cache keeps copy-on-write" >&2                  # then a new file would be no better than the old one: nothing is removed
+  exit 0
+fi
 shopt -s nullglob
 for f in "$cache"/*.kcache; do
   [[ -f $f && ! -L $f ]] || continue

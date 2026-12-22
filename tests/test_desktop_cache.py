@@ -97,6 +97,14 @@ def test_no_failure_stops_the_login(pc, broken):
         assert pc.files() == ["kwinsession.kcache"]
 
 
+def test_where_the_attribute_cannot_be_set_no_cache_is_thrown_away_at_every_login(pc):
+    """The release thread's review of PR 235: KDE would make each file again without the attribute."""
+    pc.cache.mkdir()
+    (pc.cache / "kwinsession.kcache").write_text("copy on write")
+    pc.program("chattr", "exit 1")
+    assert pc.run().returncode == 0 and pc.files() == ["kwinsession.kcache"]
+
+
 def test_without_a_home_folder_it_ends_quietly(pc):
     assert pc.run(HOME=None).returncode == 0
     assert pc.run(HOME="/proc/no").returncode == 0
