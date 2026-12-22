@@ -1,0 +1,107 @@
+<!-- DRAFT for the release page of 0.1.9, not published. Words in CAPITALS with dashes are placeholders that the release run fills;
+     the open points are in HANDOFF-release-0.1.9.md. Raise a level only from the release run's own record. -->
+
+TGOS 0.1.9 is a research prototype: a Linux gaming system built on Bazzite, made to meet the platform requirements that anti-cheat vendors publish, legitimately. Read the [README](https://github.com/mattgrass2001-bit/tgos#readme) and the [install guide](https://github.com/mattgrass2001-bit/tgos/blob/main/docs/install-and-recovery.md) before you install it. Use a spare PC: the installation erases the disk you choose unless TGOS goes into free space next to Windows.
+
+**What was tested.** The results of 0.1.9's release run in lab VMs with a virtual TPM (VIRTUAL) are in its summary (RELEASE-RUN-SUMMARY-LINK). E-208-LIKE-LINE What is shown, and at which level, is in [docs/status.md](https://github.com/mattgrass2001-bit/tgos/blob/main/docs/status.md). The known issues of this version and of its installer are in [docs/known-issues.md](https://github.com/mattgrass2001-bit/tgos/blob/main/docs/known-issues.md).
+
+**What changed since 0.1.8.** The level after each point says how far it was tried. UNIT: tests and build checks only, nothing booted. VIRTUAL: seen in a lab VM. PHYSICAL: seen on one real PC, the development PC. **[UNTESTED]**: nobody has tried it.
+
+**Going back from a bad update, and power cuts**
+
+- `ujust tgos-updates back` goes back to the version before with one command, and updates skip only the version you left. `ujust tgos-updates status` says what updates do on this PC and changes nothing (D-085, D-111; `back` VIRTUAL, `status` UNIT).
+- A version whose starts stop before the start-up check, for example at a hang or an emergency shell, is left after four starts and the one before starts. A kernel panic before that check restarts the PC after 30 seconds (D-112, D-113, D-130, D-135; UNIT, parts VIRTUAL; other hangs **[UNTESTED]**).
+- Power cuts during the way back, also several in a row, should end in a version that works. A PC on which no version passes the check stays in one that can be used (KI-207 to KI-209, KI-227, D-176; UNIT, GRUB's part VIRTUAL; a whole run with power cuts **[UNTESTED]**).
+- A shutdown during an update no longer brings a skipped version back, and the start-up check's own tool no longer undoes `back` (KI-55, KI-116, D-086, D-089; VIRTUAL).
+
+**Updates on PCs with added packages, and who may change them**
+
+- On a PC with packages added by `rpm-ostree install`, a version that fails its start-up check can be taken back again. If GRUB had to fall back, the version that works becomes the default (KI-186, KI-192, D-158, D-162; VIRTUAL; whether SELinux allowed every step after GRUB's fallback was not recorded). This works from 0.1.9 on; see below for the update from 0.1.8.
+- An added package or a kernel setting no longer pushes the older version off the PC: it stays as a third line in the boot menu until the next update, if there is room (KI-180, KI-181, D-157; VIRTUAL, **[UNTESTED]** on a PC). Such a PC also gets a new version's kernel settings without a false error message (KI-165; UNIT).
+- A program on the desktop now needs an administrator's password to change what the next start runs with `rpm-ostree`, or to stop root's update. The update keys and the update rule are put back at every start (KI-96, KI-100, KI-101, D-071, D-072; UNIT).
+- A daily update that was put off, for example during a download, is tried again after an hour. There is now a written way to change the update signing keys (KI-188, D-163, D-177; UNIT, test keys only; no key was ever changed).
+
+**The start of Protected Gaming Mode, and what it measures**
+
+- TGOS now builds its own start image (initramfs). It requires a check of the system's files (fs-verity) once they have it, and reports which system it started. A start that cannot go on restarts instead of freezing or opening a root shell (D-115, KI-151, KI-152; earlier builds VIRTUAL, the root shell fix UNIT). The reported system is shown and not counted (check K-11, D-121).
+- The lock that keeps programs from switching off the IOMMU's protection is now set before the real system starts, and the Protected Gaming Mode entry no longer takes systemd credentials from the firmware or a virtual machine (D-129, D-122; VIRTUAL; **[UNTESTED]** on a PC).
+- New check K-12 names kernel modules that were loaded and are not the release's own, and can name a module that a release withdrew. It is shown and not counted (D-133, D-134; UNIT, no start with the new setting **[UNTESTED]**).
+- New check K-13 reads what was in force at the start (lockdown, module signatures, kexec, IOMMU). It is shown and not counted (D-180; UNIT, no start has measured it **[UNTESTED]**).
+
+**Attestation and the verifier**
+
+- On a Protected Gaming Mode start the verdict now needs the kernel and initrd of a published release (check K-10), and it refuses the known ways around that through GRUB (D-106, D-124, D-125, KI-147, KI-149, KI-150; UNIT; K-10 passed once, PHYSICAL, with 0.1.8's kernel; no failing case on a real PC).
+- A relying party can require the verdict or single checks, and refuse an older release. An empty expected value is no longer skipped (`tgos verify-result --require-met`, `--require-pass`, `--require-min-release`; D-128, D-131, KI-137; UNIT).
+- `tgos attest` no longer sends firmware data that names the PC, and signed results hide file-system identifiers (D-181; UNIT, **[UNTESTED]** on a real firmware log).
+- An old result, one dated in the future or one from a PC whose TPM stopped answering no longer counts. A verifier that cannot write gives no result and limits its disk use. The agent checks who owns a local verifier before it sends anything (D-070, D-108, D-175, KI-200 to KI-206; UNIT).
+
+**Firmware and TPM checks**
+
+- A boot program on Microsoft's list of revoked programs (dbx) now fails check K-1 (D-078; UNIT). `tgos status` and the dashboard also show how the firmware's own list compares, and whether it has Microsoft's 2023 certificates; these two are not part of the verdict (D-080, D-081; UNIT).
+- The verifier refuses TPM certificates that their makers revoked, keys with the ROCA weakness and elliptic-curve attestation keys. A known test platform key gives a warning (D-117 to D-120; UNIT).
+- One TPM now has one identity at a verifier, and the checks of TPM certificate chains are stricter or corrected in several places (D-123, D-105, D-044, KI-91; UNIT).
+
+**The installer ISO**
+
+- The installer now has the firmware for AMD, Intel and NVIDIA graphics cards and for MediaTek Wi-Fi (KI-06, KI-118, D-114; an unattended install VIRTUAL, **[UNTESTED]** on a real PC).
+- With Secure Boot off, the installer says how to turn it on without locking TGOS out. An installation that stops puts Windows' time back into the clock chip (E-137, KI-51; UNIT).
+- Two smaller faults are fixed: the copy of the kernel key, and pages lost when the Fedora installer renames a setting (KI-52, KI-93, D-087; UNIT).
+
+**Games and launchers**
+
+- `tgos games` and the dashboard now find games from Epic's launcher, Lutris, GOG, Bottles, Faugus Launcher, itch and more, not only Steam and Heroic (KI-70, D-200, D-201; UNIT; Fortnite in Epic's launcher PHYSICAL; most other launchers' real files were never read, KI-240).
+- The game list has 124 titles. `tgos games --find TITLE` answers for one title, installed or not. Titles that only Valve's SteamOS may run are named, and so is what publishers say about Secure Boot and TPM (D-095, D-096, D-150; UNIT, from public sources).
+- A game played only with a controller counts as activity, so the desktop should not lock or sleep. A `game-performance` command from online guides now starts the game unchanged instead of being missing (D-057, D-053; UNIT).
+
+**Everyday fixes**
+
+- The picture no longer stalls when a game fills the graphics card's memory (KI-245, D-206). The stall, and that a share for the desktop stops it, were measured with a test program on one Radeon (PHYSICAL). The service that sets the share at each login: UNIT. No game was measured.
+- A PlayStation controller on a cable no longer takes over sound and microphone for someone who chose no device, and some sound chips no longer pop after a pause on mains power (D-145, D-146, KI-170; UNIT, **[UNTESTED]** on a PC).
+- Programs can no longer read keyboards, mice and touchpads through the base's device rules. The cost: OpenRGB and Solaar lose Logitech G mice, and Logitech keyboards behind a receiver or on Bluetooth. `input-remapper`'s window still opens a way to read keys while it runs (KI-83, KI-84, KI-109, D-075 to D-077; KI-110 open; UNIT).
+- A slow disk gets 90 seconds instead of 45, two programs hold up a shutdown for less time, public time servers are used next to the router's, and the disk health check runs once per start (KI-22, KI-187, KI-189, D-160, D-164, E-329; UNIT).
+- `ujust regenerate-grub` and `ujust grub-timeout` now write a boot menu that keeps the verdict, and one crash dump is cut at 2 GiB (KI-185, D-161, D-052; UNIT, no start from such a menu **[UNTESTED]**).
+
+**The dashboard and notices**
+
+- A new page, Updates, shows the running version, a loaded update and skipped versions, and has a button to go back (D-155; UNIT, **[UNTESTED]** on TGOS itself).
+- A notice at the login says that TGOS was updated, that it went back, or that the previous version was started. A click opens the page Updates (D-110, D-156; UNIT).
+- The dashboard starts its tasks in a narrower way, does not trust result files named on its command line, and an open window notices a result that expired (KI-95, KI-98, KI-99, KI-106, KI-205, D-073, D-074; UNIT).
+
+**Things to know before you update.**
+
+- In Protected Gaming Mode the kernel's debugfs and configfs are not mounted (D-129). Tools that read them (for example umr) work in General mode.
+- Protected Gaming Mode now records critical data in IMA's list (D-133): the kernel's version, modules loaded from memory, SELinux's state, and the name and UUID of each device-mapper volume, for example an encrypted disk's LUKS UUID or LVM names. `tgos attest` sends that list to the verifier. No key material is recorded.
+- `tgos attest` now uses its own attestation key for each verifier, so the AK name in a PC's results changes once, at its first attestation with 0.1.9. A verifier URL with a query, a fragment or a port that is no number is refused (D-182).
+- While 0.1.8 is still the other entry in the boot menu: choosing 0.1.8 there makes it the default until the next update brings 0.1.9 back. To stay on 0.1.8, run `ujust tgos-updates hold` there. If 0.1.9 fails its start-up check four times in a row, the PC goes back to 0.1.8, and updates skip that 0.1.9 build until a newer one comes or `sudo bootc upgrade` loads it (on a PC with added packages: `sudo rpm-ostree upgrade`).
+- The update from 0.1.8 to 0.1.9 itself still runs 0.1.8's code: on a PC with packages added by `rpm-ostree install`, a 0.1.9 that fails its start-up check may not be taken back by itself (KI-186). The way out: choose 0.1.8 in the boot menu, then run `ujust tgos-updates hold`.
+- A boot menu rebuilt with `ujust regenerate-grub` before the update must be rebuilt once after it.
+- Signed results now write file-system identifiers as `<uuid>` (D-181), and `tgos attest` sends no firmware data that names the PC.
+- A new check, SB-5, warns that the PC's boot loader (GRUB 2.12-83) lacks 16 security fixes that Fedora published on 2026-12-21 (D-183). It does not change the verdict. 0.1.9 brings GRUB 2.12-84: it is copied to the EFI partition during the first start of 0.1.9 and boots from the next start on, and until then SB-5 warns. `sudo bootupctl status` shows which GRUB the EFI partition holds (from bootupd's source and the image's unit; RELEASE-RUN-SB5-LEVEL).
+- A risk that TGOS shares with Bazzite and Fedora, not seen on any PC (KI-211): Fedora's GRUB, also 2.12-84, still declares SBAT generation `grub,5`. If a shim, firmware or Windows update raises the PC's SBAT level to revoke it, shim refuses Fedora's GRUB and TGOS does not start until Secure Boot is switched off or the level is reset. Nothing in TGOS can change a signed GRUB's SBAT.
+
+**The installer ISO comes in four parts**, because GitHub takes no file of 2 GiB or more. The ISO is ISO-SIZE-GB GB. Download `ISO-NAME.part1`, `.part2`, `.part3` and `.part4` into one folder. Joining needs about JOIN-GB GB of free space; delete the parts afterwards. Join them in order and check the result against the ISO's SHA-256, `ISO-SHA256`:
+
+- **Windows** (PowerShell in that folder; not yet tried on Windows):
+  ```powershell
+  cmd /c copy /b ISO-NAME.part1 + ISO-NAME.part2 + ISO-NAME.part3 + ISO-NAME.part4 ISO-NAME
+  (Get-FileHash ISO-NAME).Hash -eq 'ISO-SHA256'
+  ```
+  The second line must print `True`.
+- **Linux:**
+  ```sh
+  cat ISO-NAME.part1 ISO-NAME.part2 ISO-NAME.part3 ISO-NAME.part4 > ISO-NAME
+  echo "ISO-SHA256  ISO-NAME" | sha256sum -c
+  ```
+  The second line must print `ISO-NAME: OK`.
+
+If the check fails, download the parts again and do not use the file. `SHA256SUMS` lists the ISO's and the parts' checksums, to find a part whose download broke off; the ISO's SHA-256 above, written on this page, is the one that counts. It has been in the repository since the release run ([build record](https://github.com/mattgrass2001-bit/tgos/blob/main/evidence/M4/0.1.9/iso/artifacts.txt)).
+
+**GitHub's signature.** After publication, the project's workflow `iso.yml` joins the parts that this page serves, compares them with that SHA-256 and with the build record, and has GitHub sign the result ([D-100](https://github.com/mattgrass2001-bit/tgos/blob/main/docs/decisions.md#d-100)). With GitHub's command line tool `gh`, signed in to any GitHub account, check it:
+
+```sh
+gh attestation verify ISO-NAME --repo mattgrass2001-bit/tgos --signer-workflow mattgrass2001-bit/tgos/.github/workflows/iso.yml --source-ref refs/heads/main --predicate-type https://github.com/mattgrass2001-bit/tgos/blob/main/docs/decisions.md#d-100
+```
+
+Then write the ISO to a USB stick, boot it in UEFI mode with Secure Boot on, and follow [the guide's section 2](https://github.com/mattgrass2001-bit/tgos/blob/main/docs/install-and-recovery.md#2-install-from-the-iso). At the first start a blue screen (MokManager) asks you to enroll the Universal Blue kernel key; the guide shows which fingerprint to compare.
+
+An installed TGOS updates itself once a day from `ghcr.io/mattgrass2001-bit/tgos:stable`, and only with the project's signature. 0.1.9 fixes KI-116, which could make a failed version the default again on a PC with local rpm-ostree changes (for example a package from `rpm-ostree install`). A PC that still runs 0.1.8, also after going back to it, can meet it; see [docs/known-issues.md](https://github.com/mattgrass2001-bit/tgos/blob/main/docs/known-issues.md). The way out is in [the guide's section 6](https://github.com/mattgrass2001-bit/tgos/blob/main/docs/install-and-recovery.md#6-updates).
