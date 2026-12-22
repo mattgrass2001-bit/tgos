@@ -1,0 +1,72 @@
+# 2026-12-22T05:40:58Z, uptime 13.09, boot 106c34f571cc497d91b13e24b88b1899
+## entry: tgos.mode=protected ostree=/ostree/boot.1/default/910fe3f630d720cc90fe67b12d1e7830f1e7f483d0c0b463af38858ff0b29ee4/0 
+## bootc status: the order of the deployments
+  booted: None ostree 6f8beb8fe154dabf pinned=False
+  rollback: None ostree 1c3d03a9e4f95dd9 pinned=False
+  rollbackQueued: False
+## rpm-ostree status: the order (the first is the default)
+  0: 6f8beb8fe154dabf booted=True sha256:7dc7df0037ab522caa04336a7cc4d683fbc7023d865b379a405d226266fe71c5
+  1: 1c3d03a9e4f95dd9 booted=False sha256:234923bb4e486ba74a68cc2e6cae246f75fc3b4f6dc5d91cea1afcebf868ace1
+## E-273's code in the running deployment: 6 lines
+## tgos-count-next-starts: active
+## grubenv now
+boot_success=1
+## this start's greenboot-healthcheck
+[    8.541898] tgos systemd[1]: Starting greenboot-healthcheck.service - Greenboot Health Checks Runner...
+[    9.225040] tgos greenboot[2617]: none
+[    9.469513] tgos greenboot[2614]:  INFO  greenboot::handler > System detected as rpm-ostree (status.booted.image is null or absent)
+[    9.469513] tgos greenboot[2614]:  INFO  greenboot          > FALLBACK BOOT DETECTED! Default rpm-ostree deployment has been rolled back.
+[    9.496735] tgos greenboot[2614]:  INFO  greenboot::handler > System detected as rpm-ostree (status.booted.image is null or absent)
+[    9.496990] tgos greenboot[2614]:  INFO  greenboot::greenboot > Skipping disabled script: 01_repository_dns_check.sh
+[    9.496990] tgos greenboot[2614]:  INFO  greenboot::greenboot > running required check /usr/lib/greenboot/check/required.d/02_watchdog.sh
+[    9.519971] tgos greenboot[2614]:  INFO  greenboot::greenboot > required script /usr/lib/greenboot/check/required.d/02_watchdog.sh success!
+[    9.520160] tgos greenboot[2614]:  INFO  greenboot::greenboot > running required check /etc/greenboot/check/required.d/99-lab-fail.sh
+[    9.525590] tgos greenboot[2614]:  INFO  greenboot::greenboot > required script /etc/greenboot/check/required.d/99-lab-fail.sh success!
+[    9.525590] tgos greenboot[2614]:  INFO  greenboot::greenboot > Skipping disabled script: 01_update_platforms_check.sh
+[    9.525590] tgos greenboot[2614]:  INFO  greenboot            > greenboot health-check passed.
+[    9.525590] tgos greenboot[2614]:  INFO  greenboot::greenboot > running green check /usr/lib/greenboot/green.d/50-tgos-failed-updates
+[    9.772944] tgos greenboot[2614]:  INFO  greenboot::greenboot > green script /usr/lib/greenboot/green.d/50-tgos-failed-updates success!
+[    9.772944] tgos greenboot[2614]:  INFO  greenboot::greenboot > version 45.20261207-tgos.0.1.8 (registry.tgos.lab:5000/tgos:devf5dfe0e, sha256:234923bb4e48) failed its start-up health check on this PC, and greenboot went back to 45.20261207-tgos.0.1.8 (registry.tgos.lab:5000/tgos:devc0e5c10, sha256:7dc7df0037ab). Updates will not load it again; the next version that is published is loaded as usual. To try it once more: sudo bootc upgrade (with local rpm-ostree changes: sudo rpm-ostree upgrade), then restart.
+[    9.795986] tgos greenboot[2614]:  INFO  greenboot::handler   > System detected as rpm-ostree (status.booted.image is null or absent)
+[    9.796128] tgos greenboot[2614]:  INFO  greenboot            > Initial /boot mount state: rw
+[    9.796128] tgos greenboot[2614]:  INFO  greenboot            > /boot is already rw; no remount needed
+[    9.974167] tgos greenboot[2614]:  INFO  greenboot::grub      > Set grubenv: boot_success=1
+[   10.088024] tgos greenboot[2614]:  INFO  greenboot::grub      > Clear grubenv: boot_counter
+[   10.283404] tgos systemd[1]: Finished greenboot-healthcheck.service - Greenboot Health Checks Runner.
+## tgos-count-next-starts and tgos-failed-updates in this start and the one before
+-- No entries --
+[   16.568682] tgos tgos-failed-updates[3208]: greenboot's check has not passed in this start (no note of `record` for it): the next starts are not counted (D-135)
+## /run/tgos/update-notice.json
+{"format": "tgos-update-notice/1", "boot_id": "106c34f5-71cc-497d-91b1-3e24b88b1899", "kind": "went_back", "left": "0.1.8 (build 234923bb4e48)", "now": "0.1.8 (build 7dc7df0037ab)"}
+
+## /var/lib/tgos/failed-updates.json
+{
+ "format": "tgos-failed-updates/1",
+ "entries": [
+  {
+   "digest": "sha256:234923bb4e486ba74a68cc2e6cae246f75fc3b4f6dc5d91cea1afcebf868ace1",
+   "image": "ostree-image-signed:docker://registry.tgos.lab:5000/tgos:devf5dfe0e",
+   "version": "45.20261207-tgos.0.1.8",
+   "failed_at": "2026-12-22T05:40:55Z",
+   "came_back_to": "45.20261207-tgos.0.1.8",
+   "greenboot": "INFO  greenboot          > FALLBACK BOOT DETECTED! Default rpm-ostree deployment has been rolled back."
+  }
+ ]
+}
+
+## tgos status: the verdict, K-10, K-11, PM-2
+verdict: met_on_virtual_tpm
+K-10 pass The kernel (PCR 4 Authenticode b063c38eeef0b281...) and its initrd (PCR 9, directly after the kernel file #96, nothing after them) are those of tgos 7.3.6-ogc4.1.fc45.x86_64 (image build 45.20261207-tgos.0.1.8), as published in boot-files.json (5 entries, SHA-256 30e8a7196ce07d1a...) + 2 installed deployment list(s) (6 entries in all). | words: None
+K-11 fail the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root; no published list names the deployment f9a60aaf63e5a0bc... (deployments.json (0 entries, SHA-256 e3166c82a17475c6...) + 2 installed deployment list(s) (0 entries in all)). Shown, not counted (D-121). | words: ['enter-initrd', 'tgos-deployment:composefs-verity:cfs-sha256:f9a60aaf63e5a0bc...', 'leave-initrd', 'sysinit', 'ready']
+PM-2 pass Enforcement in force (read from this machine's running kernel and /run/tgos): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither masked nor failed, and the measured sysctl values are unchanged since boot (as measured; see K-9 for TGOS's baseline). | words: None
+## journalctl --list-boots
+ -9 7a06a49a77ab4edb96fd117745a17f52 Tue 2026-12-22 02:48:36 UTC Tue 2026-12-22 03:00:35 UTC
+ -8 216b7a28997d4db59550bc837ad6947e Tue 2026-12-22 03:00:47 UTC Tue 2026-12-22 03:05:33 UTC
+ -7 21f976b4f1d74f3e986703885fe05109 Tue 2026-12-22 03:05:46 UTC Tue 2026-12-22 03:06:00 UTC
+ -6 0c2be107519940619b262dab188a06e7 Tue 2026-12-22 05:16:33 UTC Tue 2026-12-22 05:32:34 UTC
+ -5 6e90211a4a54495ba7fc07cd2f16b35d Tue 2026-12-22 05:32:45 UTC Tue 2026-12-22 05:38:54 UTC
+ -4 5209e661d8344184b44aabcdfb217e81 Tue 2026-12-22 05:39:04 UTC Tue 2026-12-22 05:39:21 UTC
+ -3 4f6bd7735fc840009db52de5f9924d55 Tue 2026-12-22 05:39:33 UTC Tue 2026-12-22 05:39:44 UTC
+ -2 be2ed42a6b4841f3aed77cc5f431bfcc Tue 2026-12-22 05:39:56 UTC Tue 2026-12-22 05:40:07 UTC
+ -1 2e3dae1ef8a44358ab53f141914bd6c9 Tue 2026-12-22 05:40:18 UTC Tue 2026-12-22 05:40:34 UTC
+  0 106c34f571cc497d91b13e24b88b1899 Tue 2026-12-22 05:40:46 UTC Tue 2026-12-22 05:40:58 UTC

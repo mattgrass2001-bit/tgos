@@ -1,0 +1,7 @@
+current: /ostree/deploy/default/deploy/59e9432277d818d8a7b9021b5c058120b812da52e1c8309b164e03f30198d14b.0
+lab: the new deployment: fail
+in this deployment: rc=1
+#!/bin/bash
+# lab (KI-186 case): fails only in the new deployment (59e9432277d818d8a7b9021b5c058120b812da52e1c8309b164e03f30198d14b)
+case "$(ostree admin --print-current-dir 2>/dev/null)" in *59e9432277d818d8a7b9021b5c058120b812da52e1c8309b164e03f30198d14b*) echo "lab: the new deployment: fail"; exit 1 ;; esac
+exit 0
