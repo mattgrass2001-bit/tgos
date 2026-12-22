@@ -191,6 +191,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-211](#d-211) | The help screen for the kernel's key opens by itself also while an update is pending: it is GRUB's second fallback, after the other version | accepted | 2026-12-22 |
 | [D-212](#d-212) | greenboot's line for the login is kept in memory, so that a full disk does not end the start-up check before it began | accepted | 2026-12-22 |
 | [D-213](#d-213) | An update that is loaded in a start whose check did not run gets a count of its own when the running version has one | accepted | 2026-12-22 |
+| [D-214](#d-214) | A protected start requires fs-verity only for a deployment that carries a mark: `tgos-verity-migrate` has seen every file of it with fs-verity. An update gets the mark while it waits for its restart | accepted | 2026-12-22 |
 | [D-215](#d-215) | TGOS baseline 1: 19 checks passed on a basis the TPM binds, and no failure the attester reports; every signed result judges it, and `tgos verify-result --require-baseline 1` asks for it; a released version never changes | accepted; `dev` (0.1.9) | 2026-12-22 |
 | [D-216](#d-216) | Version 2 of the initrd's posture word names the devices of identity groups, and K-13 exempts an AMD APU's GPU as IO-1 does, once its driver has registered a card | accepted | 2026-12-22 |
 | [D-217](#d-217) | The boot loader is updated where db lacks Microsoft UEFI CA 2023 when the update changes no file the firmware checks: bootupd's check is skipped only when every file but GRUB is on the EFI partition already, byte for byte | accepted | 2026-12-22 |
@@ -3544,7 +3545,8 @@ Open decisions that only the project's owner can take are not recorded here unti
     other unit measures or provisions anything, now or in a later systemd. K-11 asks for the whole word
     `tgos.mode=protected` in systemd's own reading of the line, not for the measured-OS word. UNIT (unit files read,
     drop-in rules from `systemd.unit(5)`); the lab's step 8b runs it.
-  - fs-verity is required only once the deployment's `.ostree.cfs` has it (`tgos-pin-config`). It reads the file's
+  - fs-verity is required only once the deployment's `.ostree.cfs` has it (`tgos-pin-config`), and, since [D-214](#d-214), only when
+    `tgos-verity-migrate` has marked the deployment: the image's own fs-verity did not show that its files had it (KI-254). It reads the file's
     `FS_VERITY_FL` with `lsattr` (e2fsprogs, in the base); the base has no `fsverity` program, and the build fetches
     nothing (review B2: the first image checks of PR 167 failed at `dnf install fsverity-utils` without network).
     Requiring it on files without it stopped the start at `/sbin/init` (E-231 A). Until then the word says `composefs`
@@ -5921,6 +5923,45 @@ names it (2026-12-22).**
 - **Consequences:** a locked update (D-086) in such a start changes nothing: the running version's count goes on.
 - **Evidence:** E-454, `tests/test_edge_recovery.py` (every number of starts without a check, four kinds of updates, power cuts at each write of the restart), and the
   image's real programs ([record](../evidence/update-recovery-edges/README.md)).
+
+### D-214
+**A protected start requires fs-verity only for a deployment that carries a mark: `tgos-verity-migrate` has seen every file of it with fs-verity (2026-12-22).**
+- **Status:** accepted; `dev` (0.1.9). It amends [D-115](#d-115). Reviewed by the audit thread and the release thread (PR 249).
+- **Situation:** `tgos-pin-config` required fs-verity as soon as the deployment's composefs image, `.ostree.cfs`, had it. D-115 took that as the sign that the
+  migration had finished, because `ostree admin post-copy` gives it to the images last. But the migration begins with ostree's setting
+  (`ex-integrity.fsverity = maybe`), and from then on ostree writes the image of every new deployment with fs-verity. An update that was loaded while the walk still ran,
+  or after a restart had stopped it, shares most of its files with the version before, and those had none yet. Its protected start required fs-verity for them, no
+  program could be opened, and the start ended in a panic or a frozen systemd. GRUB went back to the version before, and the update was listed as failed (KI-254).
+- **Decision:**
+  1. The mark is the sticky bit (mode 1000) of the deployment's own `.ostree.cfs`, which has no other meaning on a file. fs-verity protects a file's content and lets its mode
+     change. The mark goes with the file, so it cannot be left over for another deployment, and the initramfs reads it with the shell's `[ -k ]`, without another program.
+  2. `tgos-verity-migrate` sets it only for a deployment that was there before a walk began which then saw every object of the repository with fs-verity, when the image has it too,
+     and after `syncfs`. ostree writes a deployment's image after its files are in the repository, so such a walk has seen them all. A file that was open for writing, a directory
+     that could not be read or a walk that ended early leaves everything unmarked until the next run.
+  3. `tgos-pin-config` requires fs-verity only with lsattr's `V` and the mark. Without the mark the start goes on without fs-verity, is measured as `composefs`, and K-11 shows the
+     deployment as not pinned.
+  4. The program is done only when every deployment is marked: the running one, the one before and a loaded one. It used to look at the running one only, by ostree's link, which leads to
+     another deployment once a way back has changed the order of the boot menu in the same start (VIRTUAL, E-455). `tgos-verity-migrate.path` starts it when an update is loaded
+     (`/run/ostree/staged-deployment`), so that the update's first start is pinned. A deployment that comes during a walk gets another walk in the same run, five at most.
+- **Why this weakens nothing:** the mark is not evidence and is not measured. `tgos-measure-deployment` still reads what was mounted. A mark that root sets by hand can only stop a start; one
+  that root takes away gives a start that is measured as not pinned, as removing ostree's setting always did.
+- **Rejected alternatives:**
+  1. One file for the whole system that says "the migration has finished" (this thread's first plan). It would be stale for a deployment that came from a program with the old setting
+     (the audit thread's review).
+  2. Setting `maybe` only after the walk. Files that ostree writes during the walk would have no fs-verity, and post-copy would have to do them under the sysroot lock.
+  3. Looking at a deployment's files in the initramfs. There are about 200,000, before the first program of the system runs.
+  4. No updates while the walk runs. A restart in the middle would still leave the setting without the files.
+- **Consequences:**
+  - A PC whose files got fs-verity from an earlier `dev` build, and a new installation, start once more without the pin, until the timer has set the mark two minutes after a start.
+  - When the PC restarts before an update has its mark, the update's first start works and is not pinned. The same holds when an update is loaded in the moment in which
+    a run of the program ends: systemd does not start a service that still runs. The timer marks it after that start.
+  - A run reads the state of every object once more for each update, at idle priority.
+  - When post-copy says that all is well but gives the image of a deployment that does not run no fs-verity, each start walks and runs post-copy again. The note that prevents this
+    (review RP-3) covers the running deployment only. It has not been seen.
+  - A person who has ostree delete and fetch damaged files again (`ostree fsck --delete`, then a pull) on a disk that is full at that moment can get a file without fs-verity into
+    a marked deployment; a protected start then cannot read that file. The next update's walk repairs it, and General mode does not require fs-verity (the audit thread's review; THEORETICAL).
+- **Evidence:** E-455 (VIRTUAL, before and with the change), [record](../evidence/fixes/verity-mark/README.md); `tests/test_verity_migrate.py` (200 random histories of updates, removals and restarts during the walk),
+  `tests/test_pin_initrd_scripts.py`.
 
 ### D-215
 

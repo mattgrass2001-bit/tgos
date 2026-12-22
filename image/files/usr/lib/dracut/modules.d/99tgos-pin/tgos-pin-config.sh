@@ -8,9 +8,12 @@
 # tgos-verity-migrate.service on the running system has run `ostree admin post-copy` - the initramfs's own
 # configuration stays (composefs without fs-verity), and tgos-measure-deployment measures 'composefs' instead of
 # 'composefs-verity', so K-11 shows the deployment as not pinned. Requiring fs-verity on files that lack it stops the
-# start: PID 1 cannot run /sbin/init (E-231 A, VIRTUAL). post-copy gives every object fs-verity first and each
-# deployment's composefs image last (ostree_sysroot_update_post_copy, ostree 2026.4), so the image's fs-verity is the
-# sign that the migration finished. The measurement reads what was mounted (/proc/self/mountinfo), not this decision.
+# start: PID 1 cannot run /sbin/init (E-231 A, VIRTUAL). The image's own fs-verity is no sign that the files have it:
+# ostree writes the image of a new deployment with fs-verity as soon as the migration has begun, and the files that the
+# deployment shares with older ones get theirs later (KI-254, D-214). So tgos-verity-migrate marks a deployment once it
+# has seen every file of it with fs-verity: the sticky bit of its .ostree.cfs. The mark is no evidence. Without it the
+# start is measured as not pinned, and a mark that somebody sets by hand can only stop the start. The measurement reads
+# what was mounted (/proc/self/mountinfo), not this decision.
 set -u
 set -f                       # no pathname expansion of command-line words
 
@@ -37,6 +40,10 @@ case "${flags%% *}" in
         echo "tgos-pin-config: $cfs has no fs-verity yet (tgos-verity-migrate has not finished): composefs without fs-verity on this start, so the deployment is not pinned (K-11)"
         exit 0 ;;
 esac
+if ! [ -k "$cfs" ]; then
+    echo "tgos-pin-config: tgos-verity-migrate has not marked $cfs: composefs without fs-verity on this start, so the deployment is not pinned (K-11)"
+    exit 0
+fi
 
 mkdir -p /etc/ostree
 cat > /etc/ostree/prepare-root.conf.tmp <<'CONF'
