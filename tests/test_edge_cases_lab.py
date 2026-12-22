@@ -135,19 +135,22 @@ class Crashes:
 
     def __init__(self, folder):
         self.folder, self.here, self.ended, self.stopping, self.early, self.late, self.hangs, self.full, self.fills = folder, True, "shutdown", False, False, False, False, False, False
-        self.oops, self.dumps, self.open, self.reports, self.told, self.on, self.shown = 0, 0, 0, [], 0, False, False
-        self.runtime, self.next_runtime = True, True
+        self.oops, self.dumps, self.open, self.reports, self.told, self.on, self.shown, self.page = 0, 0, 0, [], 0, False, False, False
+        self.runtime, self.next_runtime, self.archived = True, True, 0
         self.begin()
 
     def begin(self):
         how, was_on = self.ended, self.on
-        self.ended, self.on, self.shown, self.allow = "shutdown", False, False, "yes"
+        self.ended, self.on, self.shown, self.page, self.allow = "shutdown", False, False, False, "yes"
         if not self.here:
             self.allow = "No such file or directory"
             return
         if self.oops and was_on:
             self.dumps, self.why = self.dumps or 1, "oops"
         self.oops, self.runtime = 0, self.next_runtime
+        if self.hangs == "it reads":                            # the start is noted, and systemd-pstore takes the dump
+            self.allow, self.archived, self.dumps = "no: the crash of an earlier start could not be read", self.archived + self.dumps, 0
+            return
         if self.hangs:
             self.allow = "No such file or directory"
             return
@@ -166,7 +169,10 @@ class Crashes:
         self.on = self.allow == "yes" and not self.fills and self.runtime
 
     def report(self, title, notice):
-        self.reports.append({"title": title, "time": f"2026-12-22T10:{len(self.reports):02d}:00Z", **({} if notice is None else {"crash": {"notice": notice}})})
+        self.reports.append({"id": f"system-crash-{len(self.reports) + 1}", "title": title, "time": f"2026-12-22T10:{len(self.reports):02d}:00Z", **({} if notice is None else {"crash": {"notice": notice}})})
+
+    def click(self):
+        self.shown, self.page = False, self.shown
 
     def dies(self, how, restarts):
         """The PC has crashed: what the console says of it."""
@@ -179,9 +185,9 @@ class Crashes:
     def ssh(self, command):
         if self.LOOK in command:
             files = {f"system-crash-{n}.{kind}": mode for n, r in enumerate(self.reports) if "crash" in r
-                     for kind, mode in (("json", "644 root"), ("txt", "640 root"), ("raw", "600 root"))}
+                     for kind, mode in (("json", "644 root root"), ("txt", "640 root wheel"), ("raw", "600 root root"))}
             return 0, json.dumps({"kernel.panic": "10" if self.on else "0", "store": "efi_pstore" if self.on else "(null)", "allow": self.allow, "room": 9000 if self.fills else 90000,
-                                  "dumps": {"dump-type0-1": "600 root"} if self.dumps else {}, "files": files, "reports": self.reports})
+                                  "dumps": {"dump-type0-1": "600 root root"} if self.dumps else {}, "files": files, "archived by systemd": {str(n): "" for n in range(self.archived)}, "reports": self.reports})
         if "--unit=lab-crash " in command:
             self.dies("panic", 10 if self.on else 0)
         elif command == "sudo systemctl poweroff" and self.late:
@@ -194,20 +200,25 @@ class Crashes:
         elif "insmod" in command:
             self.oops = 1
             return 0, "BUG: unable to handle page fault for address: ffffffff"
-        elif command.startswith(("cat /sys/firmware/efi/efivars/dump-type", "cat /var/lib/tgos/problems/system-crash-")):
+        elif command.startswith("cat /sys/firmware/efi/efivars/dump-type") or "problems/system-crash-*.raw" in command:
             return 1, ""
-        elif command.endswith("cat ~/.local/state/tgos/crash-told"):
+        elif command.endswith("tail -1 ~/.local/state/tgos/crash-told"):
             self.shown = self.shown or self.told != len(self.reports)
             self.told = len(self.reports)
-            return 0, "system-crash-1" if self.told else ""
-        elif command == "pgrep -u tgos -f 'tgos-dashboard --crash-notice'":
+            return 0, f"system-crash-{self.told}" if self.told else ""
+        elif command == "pgrep -u tgos -f '[t]gos-dashboard --crash-notice'":
             return (0 if self.shown else 1), ""
+        elif command == "pgrep -u tgos -a -f '[t]gos-dashboard --page problems'":
+            return (0, "4321 /usr/bin/python3 /usr/bin/tgos-dashboard --page problems") if self.page else (1, "")
+        elif command.startswith("echo $(($(stat -f"):
+            return 0, "9000" if self.fills else "90000"
         elif command == "true" and self.ended in ("panic", "late"):
             return 255, ""
         else:
             self.early = self.early or "touch /var/tgos-lab-early" in command
             self.late = self.late or "start tgos-lab-late.service" in command
-            self.hangs = "rm -r" not in command if "/tgos-crash-report.service.d" in command else self.hangs
+            if "/tgos-crash-report.service.d" in command:
+                self.hangs = "" if "rm -r" in command else "it reads" if "tgos-lab-hang.py" in command else "it starts"
             self.full = (self.full or "add-wants tgos-crash-report.service tgos-lab-full" in command) and "rm -f /var/tgos-lab-full*" not in command
             self.fills = "rm /sys" not in command if "TgosLab" in command else self.fills
             self.next_runtime = "--delete" in command if "efi=noruntime" in command else self.next_runtime
@@ -390,6 +401,9 @@ class Dry(ec.Edge):
 
     def picture(self, name):
         self.asked.append(("picture", name))
+
+    def click(self, x, y):
+        self.crashes.click()
 
     updates_its_boot_loader = True
 
@@ -980,3 +994,35 @@ def test_a_pc_that_keeps_no_crash_does_not_pass(name, tmp_path, monkeypatch):
     with contextlib.suppress(ec.Failed):
         ec.CASES[name][0](v)
     assert v.r.bad
+
+
+def test_a_dashboard_that_ends_with_the_notice_does_not_pass(tmp_path, monkeypatch):
+    """systemd ends what a unit started when the unit ends: the click opened a window that was gone at once."""
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    v = Dry(tmp_path)
+    monkeypatch.setattr(v.crashes, "click", lambda: vars(v.crashes).update(shown=False))
+    ec.CASES["a-crash-is-kept-and-told"][0](v)
+    assert v.r.bad == 1
+
+
+def test_a_notice_about_an_older_crash_does_not_pass(tmp_path, monkeypatch):
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    v = Dry(tmp_path)
+    real = v.crashes.ssh
+    monkeypatch.setattr(v.crashes, "ssh", lambda c: (0, "system-crash-1") if c.endswith("tail -1 ~/.local/state/tgos/crash-told") and not vars(v.crashes).update(shown=True) else real(c))
+    ec.CASES["a-crash-is-kept-and-told"][0](v)
+    assert v.r.bad >= 2
+
+
+def test_a_restart_after_a_hanging_report_that_is_taken_for_a_crash_does_not_pass(tmp_path, monkeypatch):
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    v = Dry(tmp_path)
+    begin = v.crashes.begin
+
+    def forgets():
+        if v.crashes.archived and not v.crashes.hangs:
+            v.crashes.ended = "not noted"
+        begin()
+    monkeypatch.setattr(v.crashes, "begin", forgets)
+    ec.CASES["the-report-of-a-crash-hangs"][0](v)
+    assert v.r.bad == 1

@@ -89,7 +89,7 @@ def end(tmp_path: Path, value: str, noted: str | None, config: str | None = None
     if fails == "armed":
         (tmp_path / "crash").rmdir()
     log = tmp_path / "steps"
-    for name, body in (("mount", f'echo "mount $*" >> {log}; {"exit 1" if fails == "mount" else "exit 0"}'), ("stat", f'[ "$*" = "-f -c %a %S {tmp_path}/efivars" ] && echo {stat}')):
+    for name, body in (("sync", f'echo "sync $*" >> {log}; exec /usr/bin/sync "$@"'), ("mount", f'echo "mount $*" >> {log}; {"exit 1" if fails == "mount" else "exit 0"}'), ("stat", f'[ "$*" = "-f -c %a %S {tmp_path}/efivars" ] && echo {stat}')):
         (tmp_path / "bin" / name).write_text(f"#!/bin/bash\n{body}\n")
         (tmp_path / "bin" / name).chmod(0o755)
     sysctl.chmod(0o755)
@@ -109,6 +109,8 @@ echo() {{
     return 0
 }}
 """, 1)
+    if fails == "zero":                                     # the write of 0 to kernel.panic
+        text = text.replace('echo 0 > "$PANIC" ||', "false ||")
     copy = tmp_path / END.name
     copy.write_text(text)
     r = subprocess.run(["bash", str(copy), *args], capture_output=True, text=True, timeout=10, env={"PATH": f"{tmp_path}/bin:/usr/bin:/bin"})
@@ -265,7 +267,8 @@ def test_with_the_answer_yes_a_panic_is_kept_and_restarts_the_pc(tmp_path):
     assert panic.read_text().strip() == "10" and (tmp_path / "run/tgos-crash/restart").read_text() == "10\n" and store_on(tmp_path) and not mark.exists()
     assert (tmp_path / "crash/armed").read_text() == "my-boot-id\n" and (tmp_path / "crash/armed").stat().st_mode & 0o777 == 0o600
     # Off and on again, always: the store then stands behind the graphics driver, and the panic screen is drawn before the firmware is called.
-    assert steps(tmp_path) == [f"mount -o remount,kmsg_bytes=4096 {tmp_path}/pstore", "off", "on"]
+    # And the note that a report will be this start's is on the disk before that.
+    assert steps(tmp_path) == [f"sync {tmp_path}/crash/armed.new", f"sync {tmp_path}/crash", f"mount -o remount,kmsg_bytes=4096 {tmp_path}/pstore", "off", "on"]
 
 
 @pytest.mark.parametrize("changed", [{"allow": None}, {"allow": "no: 3 starts in a row ended without a shutdown"}, {"allow": "no: disk"}, {"allow": ""}, {"allow": "yes please"},
@@ -291,7 +294,13 @@ def test_the_firmware_needs_room_for_a_dump(tmp_path, room, on):
 def test_a_store_that_the_collector_left_on_goes_off(tmp_path, value, noted):
     """tgos-crash-report was ended by its time limit while it read a dump: the start goes on, and the store does not stay on without the restart."""
     rc, said, panic, mark, calls = end(tmp_path, value, noted, allow="no: the crash of an earlier start could not be read", backend="efi_pstore")
-    assert not store_on(tmp_path) and panic.read_text().strip() == {"30\n": "0", "x\n": "30"}[noted] if value == "30" else panic.read_text().strip() == "5"
+    assert not store_on(tmp_path)
+    assert panic.read_text().strip() == {("30", "30\n"): "0", ("5", "30\n"): "5", ("30", "x\n"): "30"}[value, noted]
+
+
+def test_a_value_that_cannot_be_set_back_fails_the_unit_and_leaves_no_store_on(tmp_path):
+    rc, said, panic, mark, calls = end(tmp_path, "30", "30\n", allow="yes", backend="efi_pstore", fails="zero")
+    assert rc == 1 and not store_on(tmp_path) and mark.exists() and panic.read_text().strip() == "30" and "could not be set back" in said
 
 
 @pytest.mark.parametrize("allow", ["no: other store", None])
@@ -324,12 +333,22 @@ def test_the_answer_and_the_paths_are_those_of_the_collector():
     assert 'OTHER_STORE = "no: other store"' in collector and "'no: other store'" in here
     assert "/run/tgos-crash/allow" in collector and "\nALLOW=/run/tgos-crash/allow\n" in here
     assert "/var/lib/tgos/crash/armed" in collector and "\nARMED=/var/lib/tgos/crash/armed\n" in here
+    assert re.findall(r"^([A-Z_]+)=(/\S+)$", here, re.M) == [
+        ("PANIC", "/proc/sys/kernel/panic"), ("MARK", "/run/tgos-panic-restart"), ("SYSCTL", "/usr/lib/systemd/systemd-sysctl"), ("ALLOW", "/run/tgos-crash/allow"),
+        ("OURS", "/run/tgos-crash/restart"), ("ARMED", "/var/lib/tgos/crash/armed"), ("BOOT_ID", "/proc/sys/kernel/random/boot_id"),
+        ("DISABLE", "/sys/module/efi_pstore/parameters/pstore_disable"), ("BACKEND", "/sys/module/pstore/parameters/backend"), ("PSTORE", "/sys/fs/pstore"),
+        ("EFIVARS", "/sys/firmware/efi/efivars")]
+    for path in ("/proc/sys/kernel/random/boot_id", "/sys/module/efi_pstore/parameters/pstore_disable", "/sys/module/pstore/parameters/backend", "/sys/fs/pstore", "/sys/firmware/efi/efivars"):
+        assert f'"{path}"' in collector, path
 
 
 def test_the_real_root_part_is_bounded_and_runs_once():
-    s = _settings(END_UNIT)
-    for line in ("RemainAfterExit=yes", "TimeoutStartSec=20", "TimeoutStopSec=5", "ExecStop=/usr/libexec/tgos/tgos-panic-restart-end stop"):
-        assert line in s, line
+    """All of its settings. With DefaultDependencies=no, for example, nothing would stop it at a shutdown, and a panic there would switch the PC on again."""
+    assert sorted(x for x in _settings(END_UNIT) if not x.startswith(("Description=", "Documentation="))) == sorted((
+        "[Unit]", "ConditionPathExists=/run/tgos-panic-restart", "Requisite=greenboot-success.target", "After=greenboot-success.target tgos-crash-report.service", "[Service]", "Type=oneshot",
+        "RemainAfterExit=yes", "ExecStart=/usr/libexec/tgos/tgos-panic-restart-end", "ExecStop=/usr/libexec/tgos/tgos-panic-restart-end stop", "TimeoutStartSec=20", "TimeoutStopSec=20",
+        "ProtectSystem=strict", "ReadWritePaths=/run -/var/lib/tgos/crash", "ProtectHome=yes", "PrivateTmp=yes", "PrivateNetwork=yes", "NoNewPrivileges=yes",
+        "CapabilityBoundingSet=CAP_SYS_ADMIN"))
 
 
 def test_the_real_root_part_runs_only_after_a_passed_check():

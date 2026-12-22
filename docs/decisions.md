@@ -6680,11 +6680,12 @@ does (2026-12-22)**
   1. **Two things together or not at all.** When greenboot's check has passed, `tgos-panic-restart-end` switches on the kernel's store and sets `kernel.panic` to 10. If one of the two cannot be had, both stay off, and a panic stops the PC as before. The
      reasons are in the journal: another store or a setting of the owner (`pstore.`, `efi_pstore.`, `kernel.panic` in sysctl.d), less than 16 KB free in the firmware, no UEFI services, a full disk.
   2. **Not before the check.** A dump needs the firmware's `SetVariable` inside a panic. If a firmware fails there, the PC stops. The way back to the older version ([D-135](#d-135)) must not depend on that, so nothing changes until the check has passed.
-  3. **At most three times.** Each start notes on the disk that it began, and that its shutdown began. After three starts in a row that ended without a shutdown, the next one arms nothing. A power cut and a held power button count like a crash. No clock and no
+  3. **At most three times.** Each start notes on the disk that it began, and that its shutdown began. The second note has a small unit of its own, `tgos-crash-shutdown.service`, which stops before everything else, also where the
+     collector failed: from the collector's own unit it came after all services had stopped, and a crash before that was told as a crash in a game. After three starts in a row that ended without a shutdown, the next one arms nothing. A power cut and a held power button count like a crash. No clock and no
      report is needed for the count. One normal shutdown or restart sets it back.
   4. **The next start makes the report**, in `tgos-crash-report.service`, before systemd-pstore. It makes the dump readable for root only (efivarfs shows it to every user), writes the report with fsync, and only then deletes the dump. On a full disk the
-     dump stays in the firmware for a later start. A program that hangs is ended after 20 s; the PC starts all the same.
-  5. **A panic during the shutdown does not switch the PC on again.** The restart is taken back when the shutdown begins; the store stays on.
+     dump stays in the firmware for a later start. A program that hangs is ended after 20 s; the PC starts all the same. A dump that the firmware lists and the kernel cannot read ends the automatic restarts, because the next one could be lost too.
+  5. **A panic during the shutdown does not switch the PC on again.** The restart is taken back when the shutdown begins; the store stays on. In the first fraction of a second, before the note is on the disk, such a crash is told like any other.
   6. **GRUB's count is not touched.** A crash after a passed check counts nothing against a version, as before (D-135, [D-176](#d-176)). A loaded update that waits for a restart is lost with a crash; the daily update loads it again.
 - **Wear and room of the firmware:** nothing is written unless the kernel crashes. A dump is the last 12 to 15 KB of the log, packed into 7 to 9 variables, 5 to 9 KB. It is deleted at the next start. The kernel keeps 5 KB of the firmware free by itself, and TGOS asks for 16 KB more.
 - **Protected Gaming Mode:** kexec stays off, no kernel parameter changes, the kernel is the base's. The verdict does not look at `kernel.panic` or at the store.
@@ -6708,10 +6709,13 @@ does (2026-12-22)**
 - **Context:** the end of a kernel log can hold names of programs and people, folder names, network addresses and serial numbers, and a program can write lines into it that look like the kernel's.
 - **Decision:**
   1. **One notice for each crash and user.** The user unit `tgos-crash-notice.service` reads the saved reports after the login, also days later, and shows the newest crash that this user has not been told about, up to seven days old. It stays until it is closed,
-     with ordinary urgency, so it does not cover a game in full screen. A click opens the page Problems ([D-255](#d-255)). A second and later crash of the running version is told with their number, and what to look at.
+     with ordinary urgency, so it does not cover a game in full screen. A click opens the page Problems ([D-255](#d-255)) as a unit of its own, because systemd ends everything in the notice's unit when its program ends. A second and later crash of the running version is told with their number, and what to look at.
+     That the next crash will stop the PC is said only while it is so.
   2. **No notice** for an error that the kernel survived when the PC was shut down normally afterwards, for a crash during the shutdown, and for a start that ended without a trace. The page Problems lists them.
   3. **The report for everyone** (`.json`, 0644) holds sentences written in TGOS and names that were checked against the list of this kernel's modules. Never a sentence of the kernel, a program's name, a number of a process, an address or the PC's name.
-  4. **The log for administrators** (`.txt`, 0640 root:wheel) is made from a list of allowed kinds of lines: the error, its trace, and what graphics, disk, PCIe, heat and firmware drivers said before it. Then names, addresses and folders are taken out once more. **The raw log**
+     A program can put its own lines into some of the kernel's messages, through line ends in a file name. All lines of one message have one level and one time, so lines of one level and time count only if every one of them has a shape that the
+     kernel's reports of errors or its hardware drivers have; the first or last line of such a message never does. Messages that begin with a program's name are left out by their words.
+  4. **The log for administrators** (`.txt`, 0640 root:wheel) is made from a list of allowed kinds of lines: the error, its trace, and what graphics, disk, PCIe, heat and firmware drivers said before it. Then names, serial numbers, addresses and folders are taken out once more, by the kernel's words around them, because a program can choose any name of 15 characters. **The raw log**
      (`.raw`, 0600) is for root.
   5. **No cause is claimed.** The report says what the kernel said ("the error came up in the module amdgpu") and that this does not prove the cause.
   6. The newest ten reports are kept, for 90 days at most.

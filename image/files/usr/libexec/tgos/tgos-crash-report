@@ -11,7 +11,9 @@ How. `collect` runs early in every start, before systemd-pstore.service, and doe
   without waiting for the disk and then deletes: in a fast series of crashes each one destroyed the report of the one before.)
 * It counts the starts that ended without a shutdown, one after the other. After three of them the answer in /run/tgos-crash/allow is "no", and
   tgos-panic-restart-end then leaves the PC as it was before: a panic stops it, so a PC that crashes at once does not restart all night. A normal
-  shutdown or restart (`stop`) ends the count. A power cut counts too: nothing tells it from a freeze. No clock is used, and no report is needed.
+  shutdown or restart ends the count. A power cut counts too: nothing tells it from a freeze. No clock is used, and no report is needed.
+
+`stop` runs as the first thing of a shutdown (tgos-crash-shutdown.service) and notes that it began.
 
 This program never leaves the kernel's store on: it needs it only to read. tgos-panic-restart-end switches it on after greenboot's check.
 
@@ -44,8 +46,9 @@ RECORD = re.compile(r"dmesg-efi_pstore-([0-9]{6,25})(\.enc\.z)?")
 FIRST = re.compile(r"(Panic|Oops)#([0-9]{1,9}) Part([0-9]{1,5})")
 LINE = re.compile(r"<([0-9]{1,3})>\[ {0,12}([0-9]{1,12}\.[0-9]{6})\](?:\[ {0,12}[TC][0-9]{1,10}\])? ?(.*)")
 BOOT_ID = re.compile(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
-# Messages in which a program can write its own lines (a file name or an argument with line ends in it). Every line of one message has one time.
-FORGEABLE = ("segfault at", "launched '", "traps:", "trap ", "audit:")
+# Messages in which a program can write its own lines (a file name or an argument with line ends in it), above all those that begin with its name.
+FORGEABLE = ("segfault at", "launched '", "traps:", "trap ", "audit:", "bad frame in", "control protection", "overflowed sigaltstack", "with executable stack",
+             "failed to resolve")
 
 
 class Damaged(Exception):
@@ -119,7 +122,7 @@ def read_session() -> dict:
     ends = data.get("open_ends")
     if type(ends) is not int or not 0 <= ends < 10 ** 6:
         raise Damaged("it has no count")
-    for key in ("version", "kernel", "started"):
+    for key in ("version", "kernel", "started", "stopped"):
         if not isinstance(data.get(key), str):
             data[key] = ""
     return data
@@ -213,21 +216,31 @@ class Line:
         self.level, self.stamp, self.text = level, stamp, text
 
 
+def known_shape(text: str) -> bool:
+    return bool(DRIVERS.match(text) or CPU.fullmatch(text) or REGISTERS.fullmatch(text) or any(p.fullmatch(text) for p in KEPT))
+
+
 def trusted(rows: list[str]) -> list[Line]:
     """The kernel's own lines: with a level and a time, not from a program that writes to /dev/kmsg (its levels are above 7), and no line of a
-    message in which a program can write lines."""
+    message in which a program can write lines. No list of such messages is complete, but all lines of one message have one level and one time, and its
+    first or last line has the kernel's own words around the program's. So lines of one level and time count only if each of them has a known shape."""
     found = []
     for row in rows:
         m = LINE.fullmatch(row)
         if m and int(m[1]) < 8:
             found.append(Line(int(m[1]), m[2], m[3]))
+    together: dict = {}
+    for x in found:
+        together.setdefault((x.level, x.stamp), []).append(x)
     forged = {x.stamp for x in found if any(word in x.text for word in FORGEABLE)}
-    return [x for x in found if x.stamp not in forged]
+    strange = {key for key, group in together.items() if len(group) > 1 and not all(known_shape(x.text) for x in group)}
+    return [x for x in found if x.stamp not in forged and (x.level, x.stamp) not in strange]
 
 
 PANIC = "Kernel panic - not syncing: "
 BUG = re.compile(r"(watchdog: )?BUG: .+")
 END = re.compile(r"(---\[ end |Kernel Offset: ).*")
+END_OF_TRACE = re.compile(rf"{END.pattern}| ?</TASK>")
 SYMBOL = r"[A-Za-z_][A-Za-z0-9_.]{0,200}\+0x[0-9a-f]{1,8}/0x[0-9a-f]{1,8}"
 MODULE = r"(?: \[([A-Za-z0-9_]{1,56})(?: [0-9a-f]{40})?\])?"
 AT = re.compile(rf"RIP: 0010:{SYMBOL}{MODULE}(?: .{{0,60}})?")
@@ -272,15 +285,26 @@ def of_panic(why: str) -> str:
     return "other"
 
 
+OOPS_FOLLOWS = ("BUG: kernel NULL pointer dereference", "BUG: unable to handle page fault", "kernel BUG at ")     # of the same error, at once
+
+
+def goes_on(now: Block, x: Line) -> bool:
+    """Is "Oops:" the second line of the error that "BUG:" began? Only up to the address of that error, and only at once."""
+    first = now.lines[0]
+    return (x.text.startswith("Oops: ") and first.text.startswith(OOPS_FOLLOWS) and float(x.stamp) - float(first.stamp) < 0.1
+            and not any(y.text.startswith(("Oops: ", "RIP: ")) for y in now.lines))
+
+
 def blocks(lines: list[Line]) -> list[Block]:
-    found, now = [], None
+    found, now, end = [], None, END
     for x in lines:
-        if header(x) and (now is None or not x.text.startswith("Oops: ") or any(y.text.startswith("RIP: ") for y in now.lines)):
-            now = Block()                                    # "Oops:" goes on with the block that "BUG:" began, up to the address of that error
+        if header(x) and (now is None or not goes_on(now, x)):
+            now = Block()
             found.append(now)
+            end = END if x.text.startswith((PANIC, "Oops: ", *OOPS_FOLLOWS)) else END_OF_TRACE       # a stuck core has a trace and nothing after it
         if now is not None:
             now.lines.append(x)
-            if END.fullmatch(x.text):
+            if end.fullmatch(x.text):
                 now = None
     return found
 
@@ -297,11 +321,12 @@ def modules_here(lines: list[Line]) -> set[str]:
 
 def facts(found: list[Record]) -> dict:
     """What is known about the last crash in the store, as fixed words and checked names."""
-    last = max((r.count for r in found if r.kind), default=None)
-    group = [r for r in found if r.kind and r.count == last]
+    dumps = {n: [r for r in found if r.kind and r.count == n] for n in {r.count for r in found if r.kind}}
+    last = max(dumps, default=None)
+    group = dumps.get(last, [])
     lines = trusted([row for r in group for row in r.lines])
-    out = {"panic": any(r.kind == "Panic" for r in group), "reason": "other", "module": "", "trace": [], "uptime": 0,
-           "errors_before": len({r.count for r in found if r.kind == "Oops" and r.count != last})}
+    before = [n for n, records in dumps.items() if n != last and records[0].kind == "Oops"]
+    out = {"panic": any(r.kind == "Panic" for r in group), "reason": "other", "module": "", "trace": [], "uptime": 0, "errors_before": len(before)}
     if lines:
         out["uptime"] = int(float(lines[-1].stamp))
     errors = blocks(lines)
@@ -312,9 +337,13 @@ def facts(found: list[Record]) -> dict:
         return out
     main = errors[-1]
     out["reason"] = main.reason()
-    if out["reason"] == "fatal_exception" and len(errors) > 1:       # "Fatal exception" only repeats the error just before it
-        main = errors[-2]
-        out["reason"] = main.reason()
+    if out["reason"] == "fatal_exception":                    # it only repeats the error just before it, which the kernel wrote into the store as well
+        same = trusted([row for r in dumps[last - 1] for row in r.lines]) if last - 1 in before else []
+        out["errors_before"] -= last - 1 in before
+        if earlier := errors[:-1] or blocks(same):
+            main = earlier[-1]
+            out["reason"] = main.reason()
+            lines = lines + same
     known = modules_here(lines)
     for x in main.lines:
         if m := AT.fullmatch(x.text):
@@ -333,7 +362,9 @@ DRIVERS = re.compile(r"(amdgpu|nvidia|NVRM|\[drm[\]:]|xe |i915|nvme|mce|\[Hardwa
 KEPT = (re.compile(r"(Kernel panic - |watchdog: BUG: |BUG: |Oops: |kernel BUG at |RIP: 0010:|Call Trace:|Hardware name: |Workqueue: |Tainted: "
                    r"|Modules linked in: |---\[ end |Kernel Offset: |#PF: |PGD |Shutting down cpus|Rebooting in |------------\[ cut here).*"),
         re.compile(r" ?</?(TASK|IRQ|NMI|SOFTIRQ|#DF|#DB|#MC)>"), CALL)
+REGISTERS = re.compile(r"(Code|R[A-Z0-9]{1,2}|[FCD]S|[CD]R[0-9]|PKRU): [0-9A-Za-z:()<> _]{0,300}")       # known, but left out
 CPU = re.compile(r"CPU: ([0-9]{1,5}) .*(?:Kdump: loaded )?((?:Not tainted|Tainted: [A-Z ]{1,40}) [0-9][\w.+~-]{0,64} .{0,100})")
+ERROR = re.compile(r"Kernel panic - |(watchdog: )?BUG: |Oops: |kernel BUG at ")       # stays only as the head of an error: a warning can name a file
 USER_MODE, KERNEL_AGAIN = "RIP: 0033:", re.compile(r" ?</TASK>|Modules linked in: .*|---\[ .*|Kernel Offset: .*")
 
 
@@ -347,14 +378,25 @@ def people() -> list[str]:
     return sorted((w for w in found if len(w) > 1), key=len, reverse=True)
 
 
+# What goes out of lines that may stay. A program can choose its name freely (15 characters, also spaces, brackets and quotes), so a name is found by the
+# kernel's words around it, up to the end of its place, and not by what it looks like.
+BLANK = [(re.compile(what), instead) for what, instead in (
+    (r"(/var)?/home/[^/\s]+", "/home/..."), (r"/run/media/.*", "/run/media/..."),
+    (r"(stuck for [0-9]+s! )\[.*", r"\1[a program]"), (r"(scheduling while atomic: |in process |, in (?=.*\[[0-9]+\])).*", r"\1..."),
+    (r"\[(?![0-9a-f]{4}:[0-9a-f]{4}\])[^\[\]]{1,20}:[0-9]{1,10}\]", "[a program]"), (r"(\[drm\] ).*(?= context reset due to)", r"\1..."),
+    (r"\b([Pp]rocess|[Tt]hread) .{1,60}? pid [0-9]+", r"\1 ..."), (r"\b([Pp]rocess|[Pp]roc|[Tt]ask|[Tt]hread) .{1,60}?\((pid[: ]?)?[0-9]+\)", r"\1 ..."),
+    (r"\bname=(.{0,15}(?=, |$)|[^,]*)", "name=..."), (r"'.*'", "'...'"), (r"\b([Cc]omm):.*?(?=,? [Pp][Ii][Dd]:|, |$)", r"\1: ..."),
+    (r"\S+\[[0-9]+\]", "..."), (r"\b([Pp][Ii][Dd]|[TU]ID|TGID)([:= ] ?)[0-9]+", r"\1\2..."), (r"(Workqueue: wg-[a-z]+-).*(?= wg_)", r"\1..."),
+    (r"\bPPIN:? ?\S+", "PPIN ..."), (r"\b((?i:serial)|S/N|SN)\b([ _-]?[Nn](umber|o\.?))?( is|[:=])? ?[^\s,]+(, ?0x[0-9a-fA-F]+)*", r"\1 ..."),
+    (r"\bnqn\..*", "(an id)"), (r"\b(eui|naa|wwid|uuid|t10)\.\S+", "(an id)"),
+    (r"\b[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}\b", "(an address)"), (r"\b[0-9]{1,3}(\.[0-9]{1,3}){3}\b", "(an address)"),
+    (r"\b[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}\b", "(an id)"), (r"\b[0-9a-fA-F]{32,}\b", "(an id)"))]
+
+
 def blank(text: str, names: list[str]) -> str:
     """The second layer, over lines that may stay anyway."""
-    for what, instead in ((r"(/var)?/home/[^/\s]+", "/home/..."), (r"/run/media/\S+", "/run/media/..."), (r"\[[^\[\]]{1,20}:[0-9]{1,10}\]", "[a program]"),
-                          (r"(scheduling while atomic: |in process ).*", r"\1..."), (r"\b([Pp]rocess|[Tt]hread) .{1,60}? pid [0-9]+", r"\1 ..."),
-                          (r"\bname=[^,]{1,40}", "name=..."), (r"\bin [^,\[]{1,40} \[[0-9]+\]", "in ..."), (r"(Comm: |UID: |PID: |pid=|PPIN |[Ss]erial(?: [Nn]umber)?[:=] ?)\S+", r"\1..."),
-                          (r"\b[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}\b", "(an address)"), (r"\b[0-9]{1,3}(\.[0-9]{1,3}){3}\b", "(an address)"),
-                          (r"\b[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}\b", "(an id)"), (r"\b[0-9a-fA-F]{32,}\b", "(an id)")):
-        text = re.sub(what, instead, text)
+    for what, instead in BLANK:
+        text = what.sub(instead, text)
     for name in names:
         text = re.sub(rf"(?<![A-Za-z0-9_]){re.escape(name)}(?![A-Za-z0-9_])", "...", text, flags=re.I)
     return text
@@ -385,7 +427,7 @@ def shareable(found: list[Record]) -> list[str]:
                 user = (user or x.text.startswith(USER_MODE)) and not KERNEL_AGAIN.fullmatch(x.text)
                 if m := CPU.fullmatch(x.text):
                     text = f"CPU: {m[1]} {m[2]}"
-                elif not user and any(p.fullmatch(x.text) for p in KEPT):
+                elif not user and any(p.fullmatch(x.text) for p in KEPT) and (header(x) or not ERROR.match(x.text)):
                     text = x.text
             if not text and DRIVERS.match(x.text):
                 text = x.text
@@ -439,8 +481,16 @@ def lasted(seconds: int) -> str:
     return f"about {round(minutes / 60)} hours"
 
 
+def in_the_shutdown(when: float, before: dict) -> bool:
+    try:
+        return before.get("state") == "stopping" and when >= time_of(before.get("stopped", ""))
+    except ValueError:
+        return False
+
+
 def crash_report(f: dict, when: float, before: dict, watched: bool, last_restart: bool) -> dict:
     """The public part: it can be read by every user of the PC. `watched`: the store was on in the start before this one, so its facts are the crash's."""
+    late = watched and in_the_shutdown(when, before)
     state = before.get("state") if watched else ""           # else the note is about a later start than the crash: a full disk kept the dump waiting
     version, kernel = (before.get("version", ""), before.get("kernel", "")) if watched else ("", "")
     if f["panic"] and state == "stopping":
@@ -454,7 +504,7 @@ def crash_report(f: dict, when: float, before: dict, watched: bool, last_restart
     else:
         title = "The system reported an internal error"
         summary = "The core of the system (the kernel) reported an error in itself." + (
-            " The PC went on running and was shut down normally later." if state == "stopping" else "")
+            " That was during a shutdown." if late else " The PC went on running, and a shutdown began later." if state == "stopping" else "")
     if f["reason"] == "machine_check":
         title = "The processor reported a hardware error"
     known = [REASONS[f["reason"]]]
@@ -471,25 +521,34 @@ def crash_report(f: dict, when: float, before: dict, watched: bool, last_restart
         todo = [HARDWARE_HELP if f["reason"] == "machine_check" else SOFTWARE_HELP,
                 "An update that was waiting for a restart may not have been installed. The daily update, if it is on, loads it again."]
     else:
-        todo = ["Nothing needs to be done. If games or the picture misbehaved at that time, this can be why."]
-    if last_restart:
-        todo.append("This PC has now ended several times in a row without a normal shutdown. If it crashes again before one, it will not restart by itself.")
+        todo = ["One such error needs nothing from you. If the PC did not switch itself off at that time, this can be why." if late else
+                "Nothing needs to be done. If games or the picture misbehaved at that time, this can be why."]
+    if last_restart and f["reason"] != "machine_check":      # after a hardware error the kernel restarts the PC in any case
+        todo.append("At that time this PC had ended several times in a row without a normal shutdown. A crash then stops the PC and does not restart it, until a "
+                    "normal shutdown or restart.")
     todo.append("The technical log is for people who look for the cause. TGOS takes out names of programs and people, but read it before you post it.")
     return {"format": "tgos-problem/1", "kind": "system_crash", "id": f"system-crash-{stamp(when)}", "time": utc(when), "boot_id": "", "title": title, "summary": summary,
             "sections": [{"heading": "What is known", "lines": known}, {"heading": "What you can do", "lines": todo}],
             "crash": {"notice": state == "open", "panic": f["panic"], "reason": f["reason"], "version": version, "last_restart": last_restart}}
 
 
-def unclean_end(before: dict, now: float) -> dict | None:
-    """The start before this one ended without a shutdown and without a dump."""
+def time_of(words: str) -> float:
+    return dt.datetime.strptime(words, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.timezone.utc).timestamp()
+
+
+def unclean_end(before: dict, watched: bool) -> dict | None:
+    """The start before this one ended without a shutdown and without a dump. `watched`: a crash of the kernel would have left one."""
     try:
-        began = dt.datetime.strptime(before.get("started", ""), "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.timezone.utc).timestamp()
+        began = time_of(before.get("started", ""))
     except ValueError:
         return None
+    known = ["A freeze, a power cut and a held power button look the same afterwards."]
+    if not watched:
+        known.append("TGOS could not keep a crash report at that time, so it may also have been a crash of the system.")
     return {"format": "tgos-problem/1", "kind": "system_crash", "id": f"unclean-end-{stamp(began)}", "time": utc(began), "boot_id": "",
             "title": "This PC stopped without being shut down",
             "summary": f"The session that began on {on_the_clock(began)} ended without a shutdown, and there is no crash report.",
-            "sections": [{"heading": "What is known", "lines": ["A freeze, a power cut and a held power button look the same afterwards."]}]}
+            "sections": [{"heading": "What is known", "lines": known}]}
 
 
 def as_text(report: dict) -> list[str]:
@@ -539,14 +598,13 @@ def version_here() -> str:
     return m[1] if m else ""
 
 
-def keep_dump(before: dict, armed: str, ends: int, now: float) -> str:
+def keep_dump(before: dict, watched: bool, ends: int, now: float) -> str:
     """Make a report of what is in the store, and empty it. Returns "" when nothing is left in it, else why the PC may not restart by itself."""
     found = records()
     if found:
         when = max(r.when for r in found)
         if not 1577836800 <= when < 4102444800:              # 2020 to 2100: else not the kernel's own number
             when = now
-        watched = bool(armed) and armed == before.get("boot_id")
         try:
             f, log = facts(found), shareable(found)
         except Exception as exc:  # noqa: BLE001 - a log that breaks the reading is still kept, and the PC still starts
@@ -587,6 +645,7 @@ def collect() -> int:
     ended = before.get("state") == "open" and before["boot_id"] != boot      # the same: this program ran twice in one start
     ends = before["open_ends"] + ended if before.get("state") == "open" else 0
     armed = text_of("/var/lib/tgos/crash/armed", 100)
+    watched = bool(armed) and armed == before.get("boot_id")                # the store was on in the start before this one
     mine = {"boot_id": boot, "version": version_here(), "kernel": os.uname().release, "started": utc(now),
             "state": "open", "open_ends": ends}
     try:
@@ -602,11 +661,15 @@ def collect() -> int:
     why, dump = "", waiting()
     if dump:
         switch(True)
-        why = keep_dump(before, armed, ends, now)
-    else:
+        if dump := bool(stored()):
+            why = keep_dump(before, watched, ends, now)
+        else:
+            print("tgos-crash-report: the firmware lists a crash dump that the kernel's store does not show; it stays where it is", flush=True)
+            why = "no: a crash dump in the firmware cannot be read"
+    if not dump:
         if backend():
-            switch(False)                                    # still on after a restart of the system without the kernel
-        if ended and (report := unclean_end(before, now)):
+            switch(False)                                    # also still on after a restart of the system without the kernel
+        if ended and (report := unclean_end(before, watched)):
             try:
                 save(report, [], None)
                 tidy(now, report["id"])
@@ -630,7 +693,7 @@ def stop() -> int:
     if now.get("boot_id") != text_of("/proc/sys/kernel/random/boot_id", 100):
         return 0                                             # the note could not be written at this start; it is still about an earlier one
     try:
-        put(session_file(), json.dumps({**now, "state": "stopping"}).encode(), 0o600)
+        put(session_file(), json.dumps({**now, "state": "stopping", "stopped": utc(time.time())}).encode(), 0o600)
     except OSError as exc:                                   # a full disk: without the note the next start counts nothing and reports no sudden end
         print(f"tgos-crash-report: the shutdown could not be noted ({exc}); the note about this start is deleted", flush=True)
         session_file().unlink(missing_ok=True)
@@ -639,7 +702,7 @@ def stop() -> int:
 
 def main(argv: list[str]) -> int:
     if argv not in (["collect"], ["stop"]):
-        print("usage: tgos-crash-report collect | stop (tgos-crash-report.service runs both)", file=sys.stderr)
+        print("usage: tgos-crash-report collect | stop (tgos-crash-report.service and tgos-crash-shutdown.service run them)", file=sys.stderr)
         return 2
     return collect() if argv[0] == "collect" else stop()
 

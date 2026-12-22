@@ -92,8 +92,9 @@ install -d -m 0755 /usr/lib/systemd/system/timers.target.wants /usr/lib/systemd/
 ln -sfn ../tgos-verity-migrate.timer /usr/lib/systemd/system/timers.target.wants/tgos-verity-migrate.timer
 ln -sfn ../tgos-verity-migrate.path /usr/lib/systemd/system/paths.target.wants/tgos-verity-migrate.path
 # Once greenboot's check has passed, a kernel panic restarts the PC only if a report of it is kept, else it stops the PC (D-130, D-250). The report is
-# made at the next start, and that start also counts the ends without a shutdown.
+# made at the next start, and that start also counts the ends without a shutdown; a unit of its own notes that a shutdown began.
 ln -sfn ../tgos-crash-report.service /usr/lib/systemd/system/sysinit.target.wants/tgos-crash-report.service
+ln -sfn ../tgos-crash-shutdown.service /usr/lib/systemd/system/sysinit.target.wants/tgos-crash-shutdown.service
 install -d -m 0755 /usr/lib/systemd/system/greenboot-success.target.wants
 ln -sfn ../tgos-panic-restart-end.service /usr/lib/systemd/system/greenboot-success.target.wants/tgos-panic-restart-end.service
 # ... and the next starts are counted from then on, so that a power cut leaves none uncounted (D-176).

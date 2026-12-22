@@ -1,0 +1,41 @@
+[Unit]
+Description=TGOS: note that a shutdown began, so that the next start does not count this one as a crash or a power cut
+Documentation=file:///usr/share/doc/tgos/image-README.md
+# E-520, D-250. Static unit, linked into sysinit.target.wants by the image build. Units stop in the opposite order, and nothing is ordered after this one, so its
+# ExecStop= runs as soon as a shutdown begins, together with the end of the desktop: a crash after that is told as a crash during the shutdown.
+# Only After= the collector, neither Requires= nor BindsTo=: where that one failed or hung, a normal shutdown must still be noted.
+DefaultDependencies=no
+RequiresMountsFor=/var/lib/tgos
+After=tgos-crash-report.service
+Before=shutdown.target
+Conflicts=shutdown.target
+RefuseManualStart=yes
+RefuseManualStop=yes
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/true
+ExecStop=/usr/libexec/tgos/tgos-crash-report stop
+# The note waits until it is on the disk, behind all that a game's download has not written yet (seen in a VM with a slow disk: more than 5 s). The
+# shutdown gains nothing from a short limit, because the end of /var waits for the same data.
+TimeoutStopSec=90
+# As tgos-crash-report.service, but it writes only the note.
+UMask=0077
+StateDirectory=tgos/crash
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectKernelTunables=yes
+InaccessiblePaths=-/var/lib/tgos/aks
+ProtectHome=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+MemoryMax=256M
+SystemCallArchitectures=native
+SystemCallFilter=@system-service

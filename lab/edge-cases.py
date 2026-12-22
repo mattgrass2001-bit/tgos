@@ -165,6 +165,10 @@ class Vm:
         p = run(REPO / "lab/vm-display.py", self.name, "shot", folder / f"{name}.png", env={**os.environ, "LAB_ROOT": str(LAB)})
         self.r.say(f"picture: {name}.png" if p.returncode == 0 else f"no picture: {p.stdout[-300:]}")
 
+    def click(self, x: int, y: int) -> None:
+        """With the mouse, at a point of the picture. The VM needs a pointer for it: start(MOUSE)."""
+        run(REPO / "lab/vm-display.py", self.name, "click", f"{x},{y}", env={**os.environ, "LAB_ROOT": str(LAB)})
+
     # --- its system
     def ssh(self, command: str, timeout: float = 900) -> tuple[int, str]:
         # `timeout N` and `for i in $(seq N); do [`: the limits inside the VM
@@ -2180,7 +2184,7 @@ def the_worst_possible_tuesday(v: Edge):
 
 # What TGOS says of the last crash and does about the next one. `modes` are those of the firmware's variables with a dump in them.
 AFTER_A_CRASH = """
-import glob, json, os, pwd, stat
+import glob, grp, json, os, pwd, stat
 def text(path):
     try:
         with open(path) as f:
@@ -2188,7 +2192,8 @@ def text(path):
     except OSError as exc:
         return exc.strerror
 def files(pattern):
-    return {p.rsplit("/", 1)[1]: "%o %s" % (stat.S_IMODE(os.stat(p).st_mode), pwd.getpwuid(os.stat(p).st_uid).pw_name) for p in sorted(glob.glob(pattern))}
+    return {p.rsplit("/", 1)[1]: "%o %s %s" % (stat.S_IMODE((s := os.stat(p)).st_mode), pwd.getpwuid(s.st_uid).pw_name, grp.getgrgid(s.st_gid).gr_name)
+            for p in sorted(glob.glob(pattern))}
 efi = os.statvfs("/sys/firmware/efi/efivars") if os.path.isdir("/sys/firmware/efi/efivars") else None
 print(json.dumps({"kernel.panic": text("/proc/sys/kernel/panic"), "store": text("/sys/module/pstore/parameters/backend"), "allow": text("/run/tgos-crash/allow"),
                   "room": efi.f_bavail * efi.f_bsize if efi else 0, "dumps": files("/sys/firmware/efi/efivars/dump-type*"),
@@ -2196,8 +2201,17 @@ print(json.dumps({"kernel.panic": text("/proc/sys/kernel/panic"), "store": text(
                   "archived by systemd": files("/var/lib/systemd/pstore/*"), "session": text("/var/lib/tgos/crash/session.json"),
                   "reports": [json.loads(text(p)) for p in sorted(glob.glob("/var/lib/tgos/problems/*.json"))]}))
 """
+HANGS_WHILE_IT_READS = """
+import importlib.machinery, importlib.util, sys, time
+loader = importlib.machinery.SourceFileLoader("report", "/usr/libexec/tgos/tgos-crash-report")
+program = importlib.util.module_from_spec(importlib.util.spec_from_loader("report", loader))
+loader.exec_module(program)
+program.records = lambda: time.sleep(100000)
+sys.exit(program.main(["collect"]))
+"""
 CRASHED, HAD_TO_RESTART = "Kernel panic - not syncing: ", "This PC crashed and had to restart"
 NOT_SHUT_DOWN, WHILE_SHUTTING_DOWN = "This PC stopped without being shut down", "This PC crashed while it was shutting down"
+MOUSE, OPEN_THE_DASHBOARD = "-device qemu-xhci -device usb-tablet", (1170, 683)      # the notice's button in a picture of 1280x800 (seen on 2026-12-22)
 
 
 def crash_state(v: Edge, armed: bool, what: str) -> dict:
@@ -2254,7 +2268,7 @@ def report_of(v: Edge, state: dict, number: int, title: str, notice: bool = True
     v.r.say(json.dumps(last, indent=1))
     told = last.get("crash", {}).get("notice", False)
     v.r.check(last["title"] == title and told is notice, f"the newest: \"{last['title']}\", {'with' if told else 'without'} a notice")
-    wrong = {n: m for n, m in state["files"].items() if m != {"json": "644 root", "txt": "640 root", "raw": "600 root"}[n.rsplit(".", 1)[1]] and n.startswith("system-crash")}
+    wrong = {n: m for n, m in state["files"].items() if m != {"json": "644 root root", "txt": "640 root wheel", "raw": "600 root root"}[n.rsplit(".", 1)[1]] and n.startswith("system-crash")}
     v.r.check(not wrong, f"who may read them: {state['files']}" + (f"; wrong: {wrong}" if wrong else ""))
     return last
 
@@ -2264,14 +2278,24 @@ def selinux_let_it(v: Edge) -> None:
     v.r.check(not re.search(r"tgos|pstore|efivarfs|crash|problems", refused), f"SELinux refused none of it; what it refused in this start:\n{refused or 'nothing'}")
 
 
-def notice_of_a_crash(v: Edge, name: str) -> None:
-    """The message on the desktop of the person who is logged in: its program waits for the click, and has noted which report it told."""
-    there = ("for i in $(seq 240); do pgrep -u tgos -x plasmashell >/dev/null && pgrep -u tgos -f 'tgos-dashboard --crash-notice' >/dev/null && "
-             "[ -s ~/.local/state/tgos/crash-told ] && break; sleep 1; done; sleep 6; cat ~/.local/state/tgos/crash-told")
+def notice_of_a_crash(v: Edge, name: str, report: str) -> None:
+    """The message about this report on the desktop of the person who is logged in: its program waits for the click, and has noted which report it told."""
+    there = ("for i in $(seq 240); do pgrep -u tgos -x plasmashell >/dev/null && pgrep -u tgos -f '[t]gos-dashboard --crash-notice' >/dev/null && "
+             f"[ \"$(tail -1 ~/.local/state/tgos/crash-told 2>/dev/null)\" = '{report}' ] && break; sleep 1; done; sleep 25; tail -1 ~/.local/state/tgos/crash-told")
     told = v.out(there)
     v.picture(name)
-    v.r.check(told.startswith("system-crash-") and v.ssh("pgrep -u tgos -f 'tgos-dashboard --crash-notice'")[0] == 0,
-              f"the notice is on the desktop, about {told or 'nothing'}\n" + v.out("journalctl --user -b -o cat --no-pager -u tgos-crash-notice.service | tail -5"))
+    v.r.check(told == report and v.ssh("pgrep -u tgos -f '[t]gos-dashboard --crash-notice'")[0] == 0,
+              f"the notice is on the desktop, about {told or 'nothing'} (the newest is {report})\n" + v.out("journalctl --user -b -o cat --no-pager -u tgos-crash-notice.service | tail -5"))
+
+
+def click_on_the_notice(v: Edge, name: str) -> None:
+    """On its button. The notice's program ends then, and the dashboard that it started must stay."""
+    v.click(*OPEN_THE_DASHBOARD)
+    wait(30)
+    v.picture(name)
+    there = v.out("pgrep -u tgos -a -f '[t]gos-dashboard --page problems'")
+    v.r.check(bool(there) and v.ssh("pgrep -u tgos -f '[t]gos-dashboard --crash-notice'")[0] != 0,
+              f"a click on it opened the dashboard, which stays: {there or 'no dashboard'}\n" + v.out("journalctl --user -b -o cat --no-pager -u tgos-crash-notice.service | tail -5"))
 
 
 @case("D-250 D-251", 25)
@@ -2279,27 +2303,29 @@ def a_crash_is_kept_and_told(v: Edge):
     """First with nobody logged in, and a day later somebody logs in; then on an open desktop, in Protected Gaming Mode and in General mode."""
     crash_state(v, True, "after the health check")
     restarts_itself(v, panic(v))
-    report_of(v, crash_state(v, True, "after the crash"), 1, HAD_TO_RESTART)
-    v.r.check(v.ssh("cat /var/lib/tgos/problems/system-crash-*.raw")[0] != 0, "the whole log is not for an ordinary user")
+    first = report_of(v, crash_state(v, True, "after the crash"), 1, HAD_TO_RESTART)
+    v.r.check(v.ssh("cat /var/lib/tgos/problems/system-crash-*.raw >/dev/null")[0] != 0, "the whole log is not for an ordinary user")
+    v.r.check(v.ssh("cat /var/lib/tgos/problems/system-crash-*.txt >/dev/null")[0] == 0, "an administrator can read the shortened one")
     selinux_let_it(v)
     v.runs("older", "the start after the crash")
     v.verdict()
     v.out("sudo systemctl unmask plasmalogin.service; printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
     v.off()
-    v.start()
-    notice_of_a_crash(v, "crash-nobody-was-there")
+    v.start(MOUSE)
+    notice_of_a_crash(v, "crash-nobody-was-there", first["id"])
+    click_on_the_notice(v, "crash-the-page-problems")
     for number, mode in enumerate(("protected", "general"), 2):
         if mode == "general":
             v.out("sudo tgos mode general")
             v.restart()
             v.r.check(v.ssh("for i in $(seq 180); do pgrep -u tgos -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0, "the desktop is open")
             wait(20)
-            v.r.check(v.ssh("pgrep -u tgos -f 'tgos-dashboard --crash-notice'")[0] != 0, "a crash is told once, not at every login")
+            v.r.check(v.ssh("pgrep -u tgos -f '[t]gos-dashboard --crash-notice'")[0] != 0, "a crash is told once, not at every login")
         v.r.check(f"Current boot: {mode}" in v.out("tgos mode status"), f"this start is in {mode} mode")
         crash_state(v, True, f"in {mode} mode")
         restarts_itself(v, panic(v))
-        report_of(v, crash_state(v, True, "after the crash"), number, HAD_TO_RESTART)
-        notice_of_a_crash(v, f"crash-in-{mode}-mode")
+        newest = report_of(v, crash_state(v, True, "after the crash"), number, HAD_TO_RESTART)
+        notice_of_a_crash(v, f"crash-in-{mode}-mode", newest["id"])
         selinux_let_it(v)
         v.runs("older", f"after the crash in {mode} mode")
         v.verdict()
@@ -2353,7 +2379,7 @@ def a_crash_on_a_full_disk(v: Edge):
     restarts_itself(v, panic(v))
     state = crash_state(v, False, "with no free block")
     v.r.check(state["allow"] == "no: disk" and not state["reports"], f"no report could be saved: {state['allow']}")
-    v.r.check(bool(state["dumps"]) and set(state["dumps"].values()) == {"600 root"}, f"the dump waits in the firmware: {state['dumps']}")
+    v.r.check(bool(state["dumps"]) and set(state["dumps"].values()) == {"600 root root"}, f"the dump waits in the firmware: {state['dumps']}")
     v.r.check(v.ssh("cat /sys/firmware/efi/efivars/dump-type* >/dev/null")[0] != 0, "an ordinary user cannot read it")
     v.runs("older", "the start on a full disk")
     v.empty("/var")
@@ -2368,10 +2394,14 @@ def a_crash_on_a_full_disk(v: Edge):
 @case("D-250", 10)
 def a_firmware_without_room(v: Edge):
     """Its variables take all but 16 KB; then the kernel may not ask the firmware at all (efi=noruntime). In both a panic stops the PC, as before."""
-    fill = ("import os\ne = '/sys/firmware/efi/efivars'\nfor n in range(200):\n    if (s := os.statvfs(e)).f_bavail * s.f_bsize < 16384: break\n"
-            "    with open(f'{e}/TgosLab{n}-5e6a2f4c-3b1d-4c8e-9a70-1f2d3c4b5a69', 'wb', buffering=0) as f: f.write(b'\\7\\0\\0\\0' + bytes(4000))\n")
-    v.r.say(v.out(f"base64 -d <<<{base64.b64encode(fill.encode()).decode()} | sudo python3 -I - 2>&1 | tail -3; ls /sys/firmware/efi/efivars | grep -c TgosLab"))
-    v.restart()
+    fill = ("import os\ne = '/sys/firmware/efi/efivars'\nfor n in range(400):\n    if (s := os.statvfs(e)).f_bavail * s.f_bsize < 16384: break\n"
+            "    p = f'{e}/TgosLab{n}-5e6a2f4c-3b1d-4c8e-9a70-1f2d3c4b5a69'\n    if os.path.exists(p): continue\n"
+            "    with open(p, 'wb', buffering=0) as f: f.write(b'\\7\\0\\0\\0' + bytes(4000))\n")
+    for _ in range(4):                                     # a firmware counts the room of deleted variables as taken until its next start
+        v.r.say(v.out(f"base64 -d <<<{base64.b64encode(fill.encode()).decode()} | sudo python3 -I - 2>&1 | tail -3; ls /sys/firmware/efi/efivars | grep -c TgosLab"))
+        v.restart()
+        if int(v.out("echo $(($(stat -f -c '%a*%S' /sys/firmware/efi/efivars)))")) < 16384:
+            break
     state = crash_state(v, False, "with a full firmware")
     v.r.check(state["room"] < 16384, f"{state['room']} bytes free in the firmware")
     v.r.say(v.out("journalctl -b -o cat --no-pager -u tgos-panic-restart-end.service; sudo chattr -i /sys/firmware/efi/efivars/TgosLab*; sudo rm /sys/firmware/efi/efivars/TgosLab*"))
@@ -2389,7 +2419,8 @@ def a_firmware_without_room(v: Edge):
 
 @case("D-250", 10)
 def the_report_of_a_crash_hangs(v: Edge):
-    """The program that reads the crash never ends. The PC starts all the same, no panic restarts it, and the dump waits for a start in which the program works."""
+    """The program that reads the crash never ends. The PC starts all the same, no panic restarts it, and the dump waits for a start in which the program works.
+    Then it hangs only while it reads the kernel's store, which it has switched on: systemd-pstore keeps the dump, and the shutdown after it is still noted."""
     v.out("sudo mkdir -p /etc/systemd/system/tgos-crash-report.service.d; printf '[Service]\nExecStart=\nExecStart=/usr/bin/sleep infinity\n' "
           "| sudo tee /etc/systemd/system/tgos-crash-report.service.d/90-lab.conf; sync")
     restarts_itself(v, panic(v))
@@ -2400,15 +2431,25 @@ def the_report_of_a_crash_hangs(v: Edge):
     v.out("sudo rm -r /etc/systemd/system/tgos-crash-report.service.d")
     v.restart()
     report_of(v, crash_state(v, True, "when it works again"), 1, HAD_TO_RESTART)
+    v.out(f"echo {base64.b64encode(HANGS_WHILE_IT_READS.encode()).decode()} | base64 -d | sudo tee /etc/tgos-lab-hang.py >/dev/null; "
+          "sudo mkdir -p /etc/systemd/system/tgos-crash-report.service.d; printf '[Service]\nExecStart=\nExecStart=/usr/bin/python3 -I -B /etc/tgos-lab-hang.py\n' "
+          "| sudo tee /etc/systemd/system/tgos-crash-report.service.d/90-lab.conf; sync")
+    restarts_itself(v, panic(v))
+    state = crash_state(v, False, "while the program hangs with the store open")
+    v.r.check(bool(state["archived by systemd"]) and state["allow"].startswith("no: the crash of"), f"systemd-pstore kept the dump: {list(state['archived by systemd'])}; {state['allow']}")
+    v.out("sudo rm -r /etc/systemd/system/tgos-crash-report.service.d")
+    v.restart()
+    state = crash_state(v, True, "when it works again")
+    v.r.check(len(state["reports"]) == 1, f"the ordinary restart after it is not called a sudden end: {[r['title'] for r in state['reports']]}")
     v.runs("older", "an ordinary start after it")
     v.verdict()
 
 
 @case("D-250", 8)
 def a_crash_while_it_shuts_down(v: Edge):
-    """Whoever switched the PC off does not want it on again: the crash screen stays. The next start says what happened."""
+    """While an ordinary service still stops. Whoever switched the PC off does not want it on again: the crash screen stays. The next start says what happened."""
     v.out("printf '[Unit]\nBefore=tgos-panic-restart-end.service\n[Service]\nType=oneshot\nRemainAfterExit=yes\nExecStart=/usr/bin/true\n"
-          "ExecStop=/bin/bash -c \"echo c >/proc/sysrq-trigger\"\n' | sudo tee /etc/systemd/system/tgos-lab-late.service; sudo systemctl daemon-reload; "
+          "ExecStop=/bin/bash -c \"sleep 3; echo c >/proc/sysrq-trigger\"\n' | sudo tee /etc/systemd/system/tgos-lab-late.service; sudo systemctl daemon-reload; "
           "sudo systemctl start tgos-lab-late.service; sync")
     old = v.out(BOOT_ID)
     v.console_from = v.console_length()
@@ -2423,7 +2464,7 @@ def a_crash_while_it_shuts_down(v: Edge):
 def an_error_that_the_kernel_survives(v: Edge):
     """An oops, made with the kernel's own test module: listed after an ordinary restart, and told after a reset. Then a sleep, and a panic after it."""
     oops = ("sudo insmod /usr/lib/modules/$(uname -r)/kernel/lib/test_lockup.ko time_secs=0 lock_spinlock_ptr=0x$(sudo awk '$3 == \"linux_banner\" {print $1}' /proc/kallsyms); "
-            "sleep 3; sudo dmesg | grep -E 'BUG: |Oops: |RIP: ' | tail -4")
+            "sleep 3; sudo dmesg | grep -m 4 -E 'BUG: |Oops: |RIP: '")
     said = v.out(oops)
     v.r.check("BUG: " in said, f"the kernel reported an error and went on: {said}")
     v.restart()

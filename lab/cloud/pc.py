@@ -77,7 +77,7 @@ MASK = """NetworkManager-wait-online.service systemd-udevd.service systemd-udev-
  systemd-hwdb-update.service ldconfig.service systemd-firstboot.service systemd-homed.service systemd-userdbd.service systemd-resolved.service systemd-networkd.service
  systemd-networkd.socket boot-efi.automount boot.automount efi.automount home.mount var-home.mount rpmdb-rebuild.service systemd-machine-id-commit.service systemd-update-done.service
  systemd-journal-catalog-update.service auditd.service audit-rules.service lvm2-monitor.service systemd-binfmt.service proc-sys-fs-binfmt_misc.automount systemd-zram-setup@zram0.service
- dev-zram0.swap tgos-panic-restart-end.service tgos-crash-report.service tgos-disk-health.service tgos-protected-hardening.service tgos-protected-selftest.service tgos-protected-sysctl.service tgos-status.service
+ dev-zram0.swap tgos-panic-restart-end.service tgos-crash-report.service tgos-crash-shutdown.service tgos-disk-health.service tgos-protected-hardening.service tgos-protected-selftest.service tgos-protected-sysctl.service tgos-status.service
  tgos-mok-check.service systemd-tpm2-setup.service systemd-tpm2-setup-early.service systemd-pcrphase.service systemd-pcrphase-sysinit.service systemd-pcrmachine.service systemd-oomd.service
  bootloader-update.service bazzite-hardware-setup.service iscsi-starter.service multipathd.service dracut-shutdown.service plymouth-start.service plymouth-read-write.service cryptsetup.target
  systemd-nsresourced.socket systemd-mountfsd.socket lvm-devices-import.path lvm-devices-import.service"""
