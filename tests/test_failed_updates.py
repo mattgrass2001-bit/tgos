@@ -932,10 +932,10 @@ RAN = TIMER_ON["uupd.service"]
 
 
 @pytest.mark.parametrize("timer, service, says", [
-    # the timer: enabled (on after a restart) and active (on now) are two things; `ujust toggle-updates` changes only the first (review M3)
+    # the timer: enabled (on after a restart) and active (on now) are two things; `systemctl disable` without --now changes only the first (review M3)
     ({**ON, "UnitFileState": "disabled", "ActiveState": "inactive"}, RAN,
-     "switched off (uupd.timer is disabled); `ujust toggle-updates` turns it on again from the next start; last run ended Tue 2026-12-15 "
-     "04:03:12 CST, successfully"),
+     "switched off (uupd.timer is disabled); `sudo systemctl enable --now uupd.timer` turns it on again; last run ended Tue "
+     "2026-12-15 04:03:12 CST, successfully"),
     ({**ON, "UnitFileState": "disabled"}, RAN,
      "on until the next restart, then off (uupd.timer is disabled), next run Wed 2026-12-16 04:00:00 CST; last run ended"),
     ({**ON, "UnitFileState": "", "ActiveState": "inactive"}, RAN, "switched off (uupd.timer is not enabled);"),

@@ -139,7 +139,7 @@ OSTREE_BOOTED = Path("/run/ostree-booted")
 MOUNTS = Path("/proc/mounts")
 EDITENV_WAIT = 10
 SOURCE = Path("/usr/lib/tgos/data/update-source.json")      # TGOS's addresses (data/update-source.json): the tested and the developer ones
-DAILY = ("uupd.timer", "uupd.service")                     # Bazzite's daily update; `ujust toggle-updates` turns the timer off
+DAILY = ("uupd.timer", "uupd.service")                     # Bazzite's daily update; `systemctl disable --now` of the timer ends it
 SAME = "the same build as now, with another address or other kernel parameters"   # a loaded or next deployment of the running image
 # The note for the person's desktop (E-222, D-110): src/tgos/dashboard/notice.py reads this format, and only from a file that root alone
 # can have written, for this start's boot id.
@@ -1119,7 +1119,7 @@ def daily() -> str:
     elif active:
         words = f"on until the next restart, then off ({DAILY[0]} is {state or 'not enabled'}){nxt}"
     else:
-        words = f"switched off ({DAILY[0]} is {state or 'not enabled'}); `ujust toggle-updates` turns it on again from the next start"
+        words = f"switched off ({DAILY[0]} is {state or 'not enabled'}); `sudo systemctl enable --now {DAILY[0]}` turns it on again"
     if run.get("SubState") == "auto-restart":               # uupd.service: Restart=on-failure, RestartSec=60s
         last = "its last run failed, and it tries again within a minute"
     elif run.get("ActiveState") in ("activating", "active", "deactivating", "reloading", "refreshing"):
