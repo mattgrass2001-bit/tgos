@@ -201,6 +201,67 @@ def test_6_4_a_log_cut_between_any_two_events_never_passes():
     assert set(POLICY_PCRS) <= set(FIRMWARE_PCRS)
 
 
+def firmware(what: str):
+    """A change of the genuine event log as another firmware version ("version") or setting ("secure boot off") would make it."""
+    import test_ima_seal as seal
+    from tgos.eventlog import tcg
+
+    def change(raw: bytes) -> bytes:
+        for e in tcg.parse(raw).events:
+            if what == "version" and e.pcr == 0 and e.type != tcg.EV_NO_ACTION:
+                return seal.rewrite(raw, {e.index: seal.tcg_event(0, e.type, e.data, b"another firmware version")})
+            if what == "secure boot off" and e.pcr == 7 and "SecureBoot".encode("utf-16-le") in e.data:
+                return seal.rewrite(raw, {e.index: seal.tcg_event(7, e.type, e.data[:-1] + b"\x00")})
+        raise AssertionError("the event to change is not in the log")
+    return change
+
+
+def test_6_6_a_firmware_update_is_judged_by_what_it_measures(pc, verifier):
+    """Another PCR 0. TGOS keeps no list of good firmware and claims none, so a consistent log passes, and nothing calls it known."""
+    before = json.loads(attest(pc, verifier.url, verifier.key).stdout)["result"]
+    pc.power_on(firmware=firmware("version"))
+    done = attest(pc, verifier.url, verifier.key)
+    assert state(done) == VIRTUAL, done.stderr
+    assert saved(pc)["same_boot"] is True
+    after = json.loads(done.stdout)["result"]
+    assert [c["status"] for c in after["checks"]] == [c["status"] for c in before["checks"]]
+
+
+def test_6_2_and_11_8_the_perfectly_secure_brick(pc, verifier):
+    """A firmware update switched Secure Boot off. The verdict fails, says which setting to change and warns about BitLocker, the PC still
+    starts (the verdict never stops a start), and with the setting back the verdict is what it was."""
+    pc.config(verifier.url, verifier.key)
+    assert pc.helper("attest").returncode == 0
+    pc.power_on(firmware=firmware("secure boot off"))
+    assert pc.helper("status").returncode == 0
+    snap = pc.snapshot()
+    assert snap["verdict"]["state"] == "not_met" and "SB-1" in snap["verdict"]["failing"]
+    assert snap["last_attestation_check"]["current"] is False
+    remedy = next(c for c in snap["checks"] if c["id"] == "SB-1")["remediation"]
+    assert "Enable Secure Boot in firmware setup" in remedy and "BitLocker" in remedy
+    done = attest(pc, verifier.url, verifier.key)
+    assert state(done) == "not_met"
+    pc.power_on()
+    assert pc.helper("attest").returncode == 0 and pc.snapshot()["verdict"]["state"] == VIRTUAL
+
+
+def test_6_11_hundreds_of_enrolled_keys_take_bounded_time(pc, verifier, tmp_path):
+    """500 certificates in shim's list. The list is not the one that was measured, so it is not believed either."""
+    import struct
+    der = (pc.maker.issuer).read_bytes().split(b"-----")[2]
+    cert = base64.b64decode(der)
+    guid = bytes.fromhex("a159c0a5e494a74a87b5ab155c2bf072")      # EFI_CERT_X509_GUID
+    entry = guid + struct.pack("<III", 28 + 16 + len(cert), 0, 16 + len(cert)) + bytes(16) + cert
+    pc.mok = tmp_path / "mok"
+    pc.mok.mkdir()
+    (pc.mok / "MokListRT").write_bytes(entry * 500)
+    began = time.monotonic()
+    out = pc.tgos("status", "--json")
+    done = attest(pc, verifier.url, verifier.key)
+    assert time.monotonic() - began < 20
+    assert json.loads(out.stdout)["verdict"]["state"] == "not_met" and state(done) in ("not_met", None), done.stderr[-300:]
+
+
 def test_6_7_a_software_tpm_never_reads_as_physical_even_when_the_software_says_so(pc, verifier):
     pc.runtime = {"virtualization": "none"}
     assert state(attest(pc, verifier.url, verifier.key)) == VIRTUAL
@@ -343,6 +404,32 @@ def test_8_8_evidence_of_an_earlier_start_is_refused(pc, verifier, net):
     assert answers and answers[0][0] == 400 and b"activation token" in answers[0][1]
     pc.config(net.url, verifier.key)
     assert saved(pc)["same_boot"] is False and saved(pc)["current"] is False
+
+
+def test_8_9_evidence_of_an_unknown_kind_is_refused_and_leaves_the_session_open(pc, verifier, net):
+    answers = []
+
+    def try_first(path, body):
+        if not path.endswith("/evidence"):
+            return
+        good = json.loads(body)
+        for bad in (dict(good, format="tgos-evidence/99"), {"format": good["format"]}, dict(good, quote={}), []):
+            answers.append(net.send(path, json.dumps(bad).encode()))
+    net.before = try_first
+    assert state(attest(pc, net.url, verifier.key)) == VIRTUAL, "the whole evidence, in the same session"
+    assert [code for code, _ in answers] == [400] * 4
+    assert b"unsupported evidence format" in answers[0][1]
+    answers.clear()
+
+    def without_the_log(path, body):
+        if path.endswith("/evidence"):
+            answers.append(net.send(path, json.dumps({k: v for k, v in json.loads(body).items() if k != "event_log"}).encode()))
+    net.before = without_the_log                         # a genuine quote with a part missing: a signed answer, and it is no
+    attest(pc, net.url, verifier.key)
+    code, answer = answers[0]
+    assert code in (200, 400) and b'"state": "met' not in answer
+    if code == 200:
+        assert json.loads(answer)["result"]["verdicts"]["eac_linux_v2_platform_requirements"]["state"] == "not_met"
 
 
 # --- section 11: several failures at once -------------------------------------------------------------------------------

@@ -77,7 +77,8 @@ class SoftPC:
         self.proc: subprocess.Popen | None = None
         self.runtime: dict = {}                         # changes to the good runtime state
         self.time_offset = 0.0                          # seconds this PC's clock is off
-        self.status_exec: list[str] = []
+        self.mok: Path | None = None                    # another directory of shim's variables than the vector's
+        self.src = SRC                                  # the TGOS version this PC runs
         base.mkdir(parents=True)
         (self.disk / "var").mkdir(parents=True)
         self.new_tpm()
@@ -98,9 +99,10 @@ class SoftPC:
     def tcti(self) -> str:
         return f"swtpm:path={self.sock}"
 
-    def power_on(self, vector: str | None = None, edit=None) -> "SoftPC":
+    def power_on(self, vector: str | None = None, edit=None, firmware=None) -> "SoftPC":
         """One start: the TPM is reset, and the firmware, GRUB and IMA of `vector` extend its PCRs. `edit(log bytes) -> bytes` changes
-        what the PC later reports as its event log, not what was measured."""
+        what the PC later reports as its event log, not what was measured. `firmware(log bytes) -> bytes` changes what is measured, as
+        another firmware version or setting does: the TPM, the log and IMA's boot_aggregate all follow it."""
         from tgos.eventlog import ima, tcg
         self.power_off()
         self.vector = vector or self.vector
@@ -110,14 +112,19 @@ class SoftPC:
         self.run_dir.mkdir()
         self.boot_id = str(uuid.uuid4())
         self.start_tpm()
-        raw = (d / "eventlog.bin").read_bytes()
+        raw, ima_list = (d / "eventlog.bin").read_bytes(), (d / "ima.bin").read_bytes()
+        if firmware:
+            sys.path.insert(0, str(ROOT / "tests"))
+            import test_ima_seal as seal
+            raw = firmware(raw)
+            ima_list = seal.ima_with_boot_aggregate(ima_list, seal.aggregate(raw))
         extend = [f"{e.pcr}:sha256={e.digests['sha256'].hex()}" for e in tcg.parse(raw).events if e.type != tcg.EV_NO_ACTION]
-        extend += [f"{e.pcr}:sha256={e.extend_value('sha256').hex()}" for e in ima.parse((d / "ima.bin").read_bytes()).entries]
+        extend += [f"{e.pcr}:sha256={e.extend_value('sha256').hex()}" for e in ima.parse(ima_list).entries]
         for i in range(0, len(extend), 60):
             self._tool("tpm2_pcrextend", *extend[i:i + 60])
         self.log_file, self.ima_file = self.run_dir / "eventlog.bin", self.run_dir / "ima.bin"
         self.log_file.write_bytes(edit(raw) if edit else raw)
-        shutil.copy(d / "ima.bin", self.ima_file)
+        self.ima_file.write_bytes(ima_list)
         return self
 
     def start_tpm(self) -> None:
@@ -154,7 +161,7 @@ class SoftPC:
             for name in TOOLS:
                 (tools / name).write_text(f"#!/bin/sh\n{shutil.which(name)} \"$@\"\nrc=$?\n{flush} -t >/dev/null 2>&1\nexit $rc\n")
                 (tools / name).chmod(0o755)
-        doc = {"src": str(SRC), "log": str(self.log_file), "ima": str(self.ima_file), "mok": str(VEC / self.vector / "mok"),
+        doc = {"src": str(self.src), "log": str(self.log_file), "ima": str(self.ima_file), "mok": str(self.mok or VEC / self.vector / "mok"),
                "vector": str(VEC / self.vector), "boot_id": self.boot_id, "tcti": self.tcti, "tools": str(tools), "runtime": self.runtime,
                "time_offset": self.time_offset, "tgos_state": str(self.disk / "var"), "conf": str(self.disk / "attestation.conf"),
                "run": str(self.run_dir)}
@@ -254,7 +261,7 @@ def _run(state: Path, argv: list[str]) -> int:
         os.environ.update(TPM2TOOLS_TCTI=doc["tcti"], PATH=doc["tools"] + ":" + os.environ["PATH"], TGOS_STATE=doc["tgos_state"],
                           TGOS_ATTESTATION_CONF=doc["conf"])
         from tgos.agent import agent
-        from tgos.eventlog import ima, systemd_log
+        from tgos.eventlog import ima
         from tgos.policy.checks import RuntimeState
         from tgos.status import collectors
         vector = Path(doc["vector"])
@@ -274,8 +281,10 @@ def _run(state: Path, argv: list[str]) -> int:
         agent.read_ima_log.__defaults__ = (doc["ima"],)
         agent.current_boot_id = lambda: doc["boot_id"]
         ima.MEASUREMENTS = doc["ima"]
-        systemd_log.read.__defaults__ = tuple(doc["ima"] + ".no-systemd-log" if isinstance(v, (str, Path)) else v
-                                              for v in (systemd_log.read.__defaults__ or ()))
+        with contextlib.suppress(ImportError):           # versions up to 0.1.8 have no such module
+            from tgos.eventlog import systemd_log
+            systemd_log.read.__defaults__ = tuple(doc["ima"] + ".no-systemd-log" if isinstance(v, (str, Path)) else v
+                                                  for v in (systemd_log.read.__defaults__ or ()))
     if argv[0] == "tgos":
         from tgos import cli
         if "log" in doc:
