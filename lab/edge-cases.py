@@ -1520,6 +1520,18 @@ END""",
 }
 
 
+@case("KI-262", 10)
+def the_installers_account_has_containers(v: Edge):
+    """An account needs a range of numbers in /etc/subuid for containers without root (Podman, distrobox, toolbox). Does the one that the installer made have it, and one that is made later?"""
+    v.out("sudo useradd -M lab-later")
+    for name in ("$USER", "lab-later"):
+        ranges = v.out(f"grep -hs ^{name}: /etc/subuid /etc/subgid")
+        v.r.check(len(re.findall(r":65536$", ranges, re.M)) == 2, f"{name} has a range in both files: {ranges!r}")
+    v.r.check("lab" in v.out("podman run --rm quay.io/prometheus/busybox:latest echo lab", 600), "a container of an ordinary image starts for the user")
+    print(v.out("ls -laZ /etc/subuid /etc/subgid /etc/subuid- /usr/etc/subuid /usr/etc/subgid /etc/login.defs 2>&1; sudo ostree admin config-diff | grep -E 'sub[ug]id|login.defs|nsswitch|passwd'; grep -n subid /etc/nsswitch.conf;"
+                " sudo grep -rhE 'useradd|sub[ug]id' /var/log/anaconda 2>&1 | tail -20; sudo ls /var/log/anaconda"))
+
+
 @case("KI-261", 15)
 def networks_that_people_use(v: Edge):
     """Closed modules (D-220 to D-224) must not stop the networks of containers, VPN programs, Waydroid and common firewall scripts. Needs the internet for one small container."""
