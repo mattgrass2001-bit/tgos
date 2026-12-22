@@ -1,9 +1,4 @@
-_________ test_a_failed_sync_turns_the_pacing_off_and_the_walk_goes_on _________
-tmp_path = PosixPath('/tmp/pytest-of-root/pytest-6411/test_a_failed_sync_turns_the_p0')
-    def test_a_failed_sync_turns_the_pacing_off_and_the_walk_goes_on(tmp_path):
-____________________ test_a_pacing_that_failed_is_reported _____________________
-tmp_path = PosixPath('/tmp/pytest-of-root/pytest-6411/test_a_pacing_that_failed_is_r0')
-    def test_a_pacing_that_failed_is_reported(tmp_path, capsys):
+# tests/test_verity_migrate.py of this change on dev a9793fa (before E-269)
 FAILED tests/test_verity_migrate.py::test_the_walk_follows_no_link - Assertio...
 FAILED tests/test_verity_migrate.py::test_the_walk_syncs_after_dirtying_pace_bytes_of_its_own
 FAILED tests/test_verity_migrate.py::test_it_looks_only_every_pace_every_objects
@@ -21,4 +16,9 @@ FAILED tests/test_verity_migrate.py::test_the_proc_readers_say_none_rather_than_
 FAILED tests/test_verity_migrate.py::test_by_default_the_walk_paces_with_the_real_readers
 FAILED tests/test_verity_migrate.py::test_the_proc_readers_read_the_right_lines
 FAILED tests/test_verity_migrate.py::test_the_limits_keep_what_a_remount_waits_for_small
-17 failed, 48 passed in 1.01s
+17 failed, 48 passed in 0.45s
+
+# tests/test_initramfs_contents.py of this change on dev 31010a6's build.sh (the gate's path from the report's last line)
+FAILED tests/test_initramfs_contents.py::test_the_image_build_reads_its_initramfs_back_and_stops_on_a_problem
+FAILED tests/test_initramfs_contents.py::test_the_gate_reads_the_path_from_the_reports_last_line
+2 failed, 181 passed, 1 skipped in 1.49s

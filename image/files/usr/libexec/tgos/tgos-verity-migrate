@@ -67,7 +67,7 @@ ENABLE_ARG = struct.pack("=IIIIQIIQ88x", 1, FS_VERITY_HASH_ALG_SHA256, 4096, 0, 
 SKIP = (errno.ENOENT, errno.ELOOP, errno.ETXTBSY, errno.EFBIG)
 GREENBOOT_CHECK = "greenboot-healthcheck.service"
 # Write-back pacing (E-269). On btrfs, switching fs-verity on writes each object's Merkle tree into the filesystem's metadata,
-# which waits for the next commit. In lab VMs the walk left up to 355 MB dirty (E-231 step 11, VIRTUAL), and a power-profile
+# which waits for the next commit. In lab VMs the walk left up to 445 MB dirty (E-231 step 11, VIRTUAL), and a power-profile
 # switch took 18.6 s while a remount (TuneD calls bootc) waited in its sync for that write-back. The I/O class idle does
 # nothing under the `none` scheduler. So the walk syncs its own filesystem whenever it has dirtied PACE_BYTES since the last
 # sync (its own count: /proc/self/io write_bytes, counted when a page is dirtied), or when the system's Dirty is above
