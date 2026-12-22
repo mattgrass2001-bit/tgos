@@ -3432,6 +3432,9 @@ Open decisions that only the project's owner can take are not recorded here unti
   - The initramfs comes from the base's dracut procedure plus `tgos-pin` (`image/build/build-initramfs.sh`). It was the
     same in every lab build of one commit (three desktop, two NVIDIA builds); dracut's log stays out of the image, which
     otherwise differed in the name of dracut's temporary folder.
+  - dracut logs a file it cannot install and goes on. So the build reads the new initramfs back and stops when part of
+    `tgos-pin` is missing or changed, or when another unit, drop-in or setting would undo it (E-268, UNIT;
+    `src/tgos/policy/initramfs.py`; the published dev build `g866747a` passes, 0.1.8 fails).
   - **systemd's measured-OS mode stays off** (review B1 by the release thread). With `systemd.tpm2_measured_os=1`,
     systemd v262 also starts `systemd-tpm2-setup-early` and `systemd-tpm2-setup`. They make an SRK (0x81000001) and an EK
     (0x81010001) persistent in the TPM when none is there, and allocate NV indexes for NvPCRs. That happens on a TPM that
