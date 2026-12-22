@@ -1,0 +1,39 @@
+# Publication of the 0.1.9 installer ISO on GitHub (E-494, D-100), 2026-12-22, from the development PC with GitHub's `gh` as the
+# project's account mattgrass2001-bit. Only the four parts and SHA256SUMS were uploaded; the lab's unattended ISO was not.
+# Read back from a cloud container with GitHub's API, 2026-12-22 at about 22:38 UTC.
+
+## The file and the parts
+ISO: tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso, 6958153728 bytes, sha256 0a4b74371cde190bdd04c80420b1f190b132b2a3726337edcd88d67e352b6633
+     (the file of artifacts.txt in this folder; not rebuilt)
+Four parts of 1739538432 bytes each. SHA256SUMS as the release page serves it:
+  0a4b74371cde190bdd04c80420b1f190b132b2a3726337edcd88d67e352b6633  tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso
+  ffbff769377b67fe649b33da1859be8a7754f038e262e0d5a8c3b0421e671439  tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part1
+  116c729478d187273e62e3b58d76f95300881d1d1ea573854ac766b21d3f87f2  tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part2
+  81206cefa4a2031e9630894b3587e325d4f029f752a2a46aab3f084d44629019  tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part3
+  13e186362ba36b21ebc315cc72b9ee8e7a62a811aa228f9ffc0884e628abac28  tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part4
+
+## The release page
+https://github.com/mattgrass2001-bit/tgos/releases/tag/v0.1.9, name "TGOS 0.1.9", a prerelease.
+The files were uploaded to the draft from 20:55:34 to 21:12:28 UTC; GitHub's size and SHA-256 of each part and of SHA256SUMS
+(599 bytes, 3f69823c4b9b70d7dd950c3082e9083709790d8bf7c1e94ec1225f608f657ba5) equal the lines above.
+Published at 22:09:41 UTC, after `stable` had moved (run 51180893573, 22:05 UTC).
+The text is release/notes-0.1.9.md of commit 9066f09c (equal, apart from one empty line at the end).
+
+## GitHub's signature
+Workflow iso.yml by hand on main (d168cf3a) with tag=v0.1.9, 22:25:59 to 22:26:53 UTC:
+  run 51186084713, https://github.com/mattgrass2001-bit/tgos/actions/runs/51186084713, success:
+  "tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso: the 4 published parts joined give
+  0a4b74371cde190bdd04c80420b1f190b132b2a3726337edcd88d67e352b6633, the SHA-256 that the release run of v0.1.9 recorded."
+  Then GitHub's attestation (Sigstore's public instance): https://github.com/mattgrass2001-bit/tgos/attestations/85461454.
+GitHub's API gives one attestation for that SHA-256. Its statement names the ISO, the tag v0.1.9, the four parts in order, and the
+two records that it agrees with (release/ on main, artifacts.txt at the tag).
+In a cloud container (gh 2.89.0, 22:53 UTC) the four parts were downloaded without signing in and joined: 6958153728 bytes, `sha256sum -c`
+with the guide's line "OK". `gh attestation verify` with the guide's flags on that file: exit 0. Two controls failed as they should: another
+signer workflow (image.yml; exit 1, "verifying with issuer sigstore.dev") and another file (its first 1,000,000 bytes; exit 1, HTTP 404: no
+attestation).
+
+## The guide's join lines on the published parts
+Run 51186088709 of guide-join.yml by hand on main (d168cf3a): as the guide says on Windows and on Linux
+(../../../fixes/guide-join/0.1.9-github-windows.txt, ../../../fixes/guide-join/0.1.9-github-linux.txt). The macOS lines
+did not run on these parts: GitHub had no free Mac, neither for this run nor for the one of pull request 266 ("The job was not
+acquired by Runner of type hosted even after multiple attempts"). They are the lines that ran in zsh for 0.1.8 (E-271).

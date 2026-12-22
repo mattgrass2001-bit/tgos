@@ -59,6 +59,15 @@ GitHub's own SHA-256 of the file, and every joined file had 6,214,385,664 bytes.
 - The Windows and Linux logs are from run 49754326536, and the macOS log is from run 49759745499. Each later push to the pull
   request ran all three again.
 
+## 0.1.9 (E-494)
+
+The same check by hand on `main` after 0.1.9's page was public, with its four parts (6,958,153,728 bytes), run
+[51186088709](https://github.com/mattgrass2001-bit/tgos/actions/runs/51186088709) on 2026-12-22: as the guide says in Windows PowerShell
+5.1.26100 and PowerShell 7.6.11 on Windows Server 2025 ([log](0.1.9-github-windows.txt)) and in bash 5.2.21 on Ubuntu 24.04
+([log](0.1.9-github-linux.txt)), with parts 1 and 2 swapped refused each time. The macOS job
+got no machine from GitHub, twice ("The job was not acquired by Runner of type hosted even after multiple attempts"), so the macOS lines
+have run on the parts of 0.1.8 only.
+
 ## Review
 
 An independent agent (Sonnet) tried to break the first version ([review.md](review.md)). Verdict "not ready": 1 high, 3 medium,
