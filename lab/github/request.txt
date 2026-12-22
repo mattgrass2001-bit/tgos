@@ -1,7 +1,4 @@
-# One line for each machine: NAME CASE... (lab/edge-cases.py list; "updates" in front for cases that load updates). A push that changes this file starts them.
-starts fifty-starts
-sleeps fifty-sleeps
-runtime services-go-and-come general-mode-chosen-and-taken-back the-dashboard-ends a-device-after-the-check checks-under-load a-slow-disk
-devices the-game-drive-goes a-usb-hub-goes twelve-more-disks two-controllers-with-the-same-ids a-disk-with-read-errors a-network-folder-that-is-not-there another-language
-parts another-tpm the-memory-changes the-ship-of-theseus a-firmware-update-that-loses-the-settings the-cloned-disk-is-connected-too
-tuesday updates the-worst-possible-tuesday
+# One line for each machine: NAME CASE... (lab/edge-cases.py list; "updates" in front for cases that load updates; "installs" in front for lab/install-cases.py).
+# A push that changes this file starts them; an empty list starts nothing.
+install-stick installs the-stick-is-pulled-out
+install-bitlocker installs bitlocker-on-the-other-disk a-german-keyboard-and-an-encrypted-disk

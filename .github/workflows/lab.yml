@@ -1,6 +1,6 @@
 name: Lab cases
 
-# Runs cases of lab/edge-cases.py on GitHub's machines, which have /dev/kvm: a TGOS PC in a VM with Secure Boot, a TPM in software and an IOMMU, installed from the published
+# Runs cases of lab/edge-cases.py and lab/install-cases.py on GitHub's machines, which have /dev/kvm: a TGOS PC in a VM with Secure Boot, a TPM in software and an IOMMU, installed from the published
 # developer build. It needs no person's PC. Level VIRTUAL. What the cases say is in the run's log. Nothing is uploaded, signed or published, and there are no secrets.
 #
 # It starts when a project branch changes lab/github/request.txt, one line for each machine, or by hand.
@@ -44,6 +44,7 @@ jobs:
   cases:
     name: ${{ matrix.machine.name }}
     needs: plan
+    if: needs.plan.outputs.machines != '[]'
     runs-on: ubuntu-24.04
     timeout-minutes: 355
     strategy:
@@ -57,14 +58,17 @@ jobs:
           persist-credentials: false
       - name: Get the machine ready
         run: sudo bash lab/github/run.sh machine
-      - name: A TGOS PC in a VM
+      - name: A TGOS PC in a VM, or the installation media
         env:
           TAG: ${{ inputs.tag || 'latest' }}
-        run: sudo bash lab/github/run.sh pc "$TAG"
+          WHAT: ${{ startsWith(matrix.machine.cases, 'installs') && 'installer' || 'pc' }}
+        run: sudo bash lab/github/run.sh "$WHAT" "$TAG"
       - name: The cases
         env:
           CASES: ${{ matrix.machine.cases }}
         run: sudo bash lab/github/run.sh cases $CASES
       - name: What the cases said
         if: always()
-        run: tail -n +1 evidence/edge-cases-1.0/vm/*.txt || true
+        run: |
+          tail -n +1 evidence/edge-cases-1.0/vm/*.txt || true
+          for f in evidence/edge-cases-1.0/vm/pictures/*.png; do [ ! -f "$f" ] || { echo "==> picture $(basename "$f") <=="; base64 -w0 "$f"; echo; }; done

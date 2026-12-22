@@ -3,8 +3,9 @@
 #
 #   lab/github/run.sh machine              packages, room on the disk, KVM
 #   lab/github/run.sh pc TAG               a TGOS PC in a VM (tgos-dev) with the published image tgos-dev:TAG or tgos:TAG
-#   lab/github/run.sh cases CASE...        lab/edge-cases.py run --installed on it. With the word "updates" in front: the cases that load updates, which are made from
-#                                          the image and served by a registry on this machine
+#   lab/github/run.sh installer TAG        TGOS's installation media with that image, one that asks and one that does not (LAB ONLY)
+#   lab/github/run.sh cases CASE...        lab/edge-cases.py run --installed on the PC. With the word "updates" in front: the cases that load updates, which are made
+#                                          from the image and served by a registry on this machine. With "installs" in front: lab/install-cases.py with the media
 #
 # The PC is made by lab/cloud/install-disk.sh, as on a cloud machine; its first starts are here. Nothing is uploaded, signed or published, and no secret is used.
 set -euo pipefail
@@ -50,8 +51,8 @@ wait_for() {  # wait_for SECONDS COMMAND: in the PC, until it says yes
   done
 }
 
-pc() {
-  local tag=${1:?TAG} repo=tgos-dev root; [[ $tag == latest ]] || repo=tgos
+image() {  # image TAG: $root is where its files are
+  local tag=${1:?TAG} repo=tgos-dev; [[ $tag == latest ]] || repo=tgos
   step "the image $repo:$tag"
   python3 "$REPO/lab/cloud/images.py" "$STORE" pull pc "$repo:$tag"
   root=$(unpacked pc); grep -E '^(OSTREE_VERSION|BUILD_ID)=' "$root/usr/lib/os-release"
@@ -61,12 +62,16 @@ pc() {
   ( cd "$STORE/ca"; openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj "/CN=TGOS lab" -keyout ca.key -out ca.crt
     openssl req -newkey rsa:2048 -nodes -subj "/CN=ghcr.io" -keyout srv.key -out srv.csr
     openssl x509 -req -in srv.csr -CA ca.crt -CAkey ca.key -CAcreateserial -days 30 -extfile <(echo "subjectAltName=DNS:ghcr.io,DNS:registry.tgos.lab") -out srv.crt ) 2>/dev/null
-  step "the installation"
-  "$REPO/lab/cloud/install-disk.sh" "$STORE" pc "$root" "$W/pc.raw"
-  step "the VM: Secure Boot with Microsoft's keys, and the kernel's key enrolled"
+  step "a firmware with Secure Boot and Microsoft's keys, and the kernel's key enrolled"
   cp /usr/share/OVMF/OVMF_CODE_4M.secboot.fd /usr/share/OVMF/OVMF_VARS_4M.fd "$OVMF_DIR/"
   virt-fw-vars --input /usr/share/OVMF/OVMF_VARS_4M.ms.fd --output "$OVMF_DIR/OVMF_VARS_4M.secboot.fd" \
     --add-mok 605dab50-e046-4300-abb6-3dd810dd8b23 "$root/etc/pki/akmods/certs/akmods-ublue.der"
+}
+
+pc() {
+  local root; image "$1"
+  step "the installation"
+  "$REPO/lab/cloud/install-disk.sh" "$STORE" pc "$root" "$W/pc.raw"
   podman image unmount --all >/dev/null
   "$REPO/lab/vm-create.sh" tgos-dev --base "$W/pc.raw" --size 44G
   step "its first starts"
@@ -79,7 +84,31 @@ pc() {
   "$REPO/lab/vm-snapshot.sh" tgos-dev create installed
 }
 
+installer() {
+  local root name tools=$W/tools; image "$1"
+  bash "$REPO/.github/scripts/make-room.sh" | tail -2
+  step "what lab/image-iso.sh needs"
+  DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends isomd5sum squashfs-tools cpio dosfstools ntfs-3g >/dev/null
+  # It checks every package of the installer with rpmkeys and reads what a new version of it says. Ubuntu's is too old: TGOS's own runs in TGOS's files.
+  mkdir -p "$tools" "$W/tools-changes/upper" "$W/tools-changes/work" /usr/share/pki/rpm-gpg /var/lib/containers/storage
+  mount -t overlay overlay -o "lowerdir=$root,upperdir=$W/tools-changes/upper,workdir=$W/tools-changes/work" "$tools"
+  mkdir -p "$tools$W"; mount --bind "$W" "$tools$W"; mount --bind /dev "$tools/dev"; mount -t proc proc "$tools/proc"
+  for name in rpm rpmkeys; do printf '#!/bin/sh\nexec chroot "%s" %s "$@"\n' "$tools" "$name" >"/usr/local/bin/$name"; chmod 755 "/usr/local/bin/$name"; done
+  cp -L "$tools/etc/pki/rpm-gpg/RPM-GPG-KEY-fedora-45-primary" /usr/share/pki/rpm-gpg/
+  mkdir -p "$tools/usr/share/pki/rpm-gpg"; cp /usr/share/pki/rpm-gpg/RPM-GPG-KEY-fedora-45-primary "$tools/usr/share/pki/rpm-gpg/"
+  rpm --version
+  mount --bind "$W/podman" /var/lib/containers/storage                  # where the builder's container looks for the image
+  step "the installation media"
+  BIB_CPUS=0-$(($(nproc) - 1)) TMPDIR=$W/podman "$REPO/lab/image-iso.sh" --iso --iso-unattended --image localhost/tgos:pc
+  ls -l "$LAB_ROOT/images/tgos"; df -h "$W" | tail -1
+}
+
 cases() {
+  if [[ $1 == installs ]]; then
+    shift; step "installations: $*"
+    python3 "$REPO/lab/install-cases.py" run "$@"
+    return
+  fi
   if [[ $1 != updates ]]; then
     step "cases: $*"
     python3 "$REPO/lab/edge-cases.py" run --installed --from installed "$@"
