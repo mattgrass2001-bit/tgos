@@ -1,0 +1,15 @@
+2026-12-22T17:40:34+00:00 tgos-lab python3[665504]: [verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 200 -
+2026-12-22T17:40:34+00:00 tgos-lab python3[665504]: [verifier] 127.0.0.1 "POST /v1/sessions/86496cbdc9fe529241185d114f335191/evidence HTTP/1.1" 200 -
+2026-12-22T17:40:37+00:00 tgos-lab python3[665504]: [verifier] 127.0.0.1 "POST /v1/sessions/b597f84f6ecaa042da8215c20470058e/evidence HTTP/1.1" 400 -
+2026-12-22T17:40:37+00:00 tgos-lab python3[665504]: [verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 200 -
+2026-12-22T17:40:37+00:00 tgos-lab python3[665504]: [verifier] 127.0.0.1 "POST /v1/sessions/1bce0087458af7211a328c2ad82fbd98/evidence HTTP/1.1" 400 -
+2026-12-22T17:40:37+00:00 tgos-lab python3[665504]: [verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 200 -
+2026-12-22T17:40:37+00:00 tgos-lab python3[665504]: [verifier] 127.0.0.1 "POST /v1/sessions/3ade642f794ce941e1d872f2938a160b/evidence HTTP/1.1" 400 -
+2026-12-22T17:40:38+00:00 tgos-lab python3[665504]: [verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 200 -
+2026-12-22T17:40:38+00:00 tgos-lab python3[665504]: [verifier] 127.0.0.1 "POST /v1/sessions/11c5c3ae47852aa21f100b325920d4a1/evidence HTTP/1.1" 200 -
+2026-12-22T17:40:39+00:00 tgos-lab python3[665504]: [verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 200 -
+2026-12-22T17:40:39+00:00 tgos-lab python3[665504]: [verifier] 127.0.0.1 "POST /v1/sessions/af0d3cb0acb85fd33cf1f68e52942aeb/evidence HTTP/1.1" 200 -
+2026-12-22T17:40:40+00:00 tgos-lab python3[665504]: [verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 200 -
+2026-12-22T17:40:40+00:00 tgos-lab python3[665504]: [verifier] 127.0.0.1 "POST /v1/sessions/e35f2fa3cd96dc021203265561d8016a/evidence HTTP/1.1" 200 -
+2026-12-22T17:41:03+00:00 tgos-lab python3[665504]: [verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 200 -
+2026-12-22T17:41:03+00:00 tgos-lab python3[665504]: [verifier] 127.0.0.1 "POST /v1/sessions/12984dafb28dd59c2db9b1828ac4923a/evidence HTTP/1.1" 200 -

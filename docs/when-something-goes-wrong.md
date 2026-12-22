@@ -99,6 +99,8 @@ Other failed checks: [the table of checks](install-and-recovery.md#7-recovery).
 A click on the notice opens the dashboard's page **Updates**.
 
 - **"TGOS was updated to ..."**: nothing to do. If something stopped working since then, go back as described above.
+  After the update to 0.1.9 the PC can be slow for some minutes, once: 2 to 13 in VMs, not measured on a PC **[UNTESTED]**. Wait with
+  a game until `systemctl status tgos-verity-migrate` says "inactive (dead)" ([KI-270](known-issues.md)).
 - **"TGOS went back to the previous version"** and it says **"Updates skip"**: nothing to do **[UNTESTED]**.
 - The same without "Updates skip": press **Keep TGOS ...** on that page **[UNTESTED]**.
 - **"TGOS started the previous version"**: if you chose it in the boot menu, nothing is wrong. Otherwise the newer version did

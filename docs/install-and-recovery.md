@@ -8,7 +8,7 @@
 > was exercised only on **virtual hardware** in the lab (QEMU/KVM, OVMF Secure Boot, swtpm vTPM). Steps that have not been
 > run anywhere are marked **[UNTESTED]**. The tests of version 0.1.7 are in DEVELOPMENT.md E-057, E-059
 > and E-062 to E-069; those of 0.1.8 in E-144 to E-146 (E-146 PHYSICAL, the others VIRTUAL); the release run of 0.1.9, the
-> current version, is summarised in RUN-SUMMARY (VIRTUAL)
+> current version, is E-286 ([judged results](../evidence/M5/0.1.9/judged-stages.txt)) (VIRTUAL)
 > (numbers such as E-057 and D-006 are entries in that file), those of 0.1.6 in E-054 to E-056. The steps that a person does
 > with mouse and keyboard were done that way with 0.1.4 and 0.1.5, and the installation, the first start, `hold` and the
 > updater app again with 0.1.6; with 0.1.7 the installation, the first start and the updater app, on the physical PC
@@ -142,21 +142,22 @@ was installed, in a VM and without a person ([judgement](../evidence/M5/0.1.7/is
 follows `stable` and is offered 0.1.7 by its daily update (shown in a VM with the lab variant of
 that ISO, §6). The published ISO of 0.1.8 was installed by hand on an empty disk in a VM before its upload: the steps below,
 the key of step 5, `tgos status` and the first update passed ([record](../evidence/M5/0.1.8/iso-by-hand/README.md), E-208,
-VIRTUAL). No real PC has been installed from it. What was tried with the ISO of 0.1.9, which step 1 downloads, is in
-RUN-SUMMARY (VIRTUAL); on a real PC it is **[UNTESTED]**. Set up the firmware (§1) first.
+VIRTUAL). No real PC has been installed from it. The ISO of 0.1.9, which step 1 downloads, was joined from its four parts and
+installed by hand on an empty disk in a VM in the same way ([record](../evidence/M5/0.1.9/iso-by-hand/README.md), E-286, VIRTUAL; its
+first update was not tried); on a real PC it is **[UNTESTED]**. Set up the firmware (§1) first.
 
-1. **Download, join and check the file.** The ISO of 0.1.9 is `tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso` (ISO-SIZE-GB GB;
-   build record `evidence/M4/0.1.9/iso/artifacts.txt`). GitHub takes no file of 2 GiB or more, so the
+1. **Download, join and check the file.** The ISO of 0.1.9 is `tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso` (6.96 GB;
+   build record [artifacts.txt](../evidence/M4/0.1.9/iso/artifacts.txt)). GitHub takes no file of 2 GiB or more, so the
    [release `v0.1.9`](https://github.com/mattgrass2001-bit/tgos/releases/tag/v0.1.9) has it in four parts: `tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part1`, `.part2`, `.part3` and `.part4`.
-   Download the four parts into one folder. Joining needs about JOIN-GB GB of free space; delete the parts afterwards. Then join
-   them in order and check the result against the SHA-256 written here, `ISO-SHA256`:
+   Download the four parts into one folder. Joining needs about 14 GB of free space; delete the parts afterwards. Then join
+   them in order and check the result against the SHA-256 written here, `0a4b74371cde190bdd04c80420b1f190b132b2a3726337edcd88d67e352b6633`:
    - **On Windows:** open the folder in File Explorer, click into the address bar, type `powershell`, press Enter, and run these
      two lines (the same lines for the parts of 0.1.8 were tried in Windows PowerShell 5.1 and PowerShell 7 on GitHub's
      Windows Server 2025 machine, E-271; not yet on a Windows 10 or 11 PC):
 
      ```powershell
      cmd /c copy /b tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part1 + tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part2 + tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part3 + tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part4 tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso
-     (Get-FileHash tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso).Hash -eq 'ISO-SHA256'
+     (Get-FileHash tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso).Hash -eq '0a4b74371cde190bdd04c80420b1f190b132b2a3726337edcd88d67e352b6633'
      ```
 
      After a while the second line must print `True`.
@@ -164,18 +165,18 @@ RUN-SUMMARY (VIRTUAL); on a real PC it is **[UNTESTED]**. Set up the firmware (�
 
      ```sh
      cat tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part1 tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part2 tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part3 tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part4 > tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso
-     echo "ISO-SHA256  tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso" | sha256sum -c
+     echo "0a4b74371cde190bdd04c80420b1f190b132b2a3726337edcd88d67e352b6633  tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso" | sha256sum -c
      ```
    - **On macOS:** open Terminal, type `cd ` (with the space), drag the folder into the window, press Enter **[UNTESTED]**, and
      run these two lines; the second must print `tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso: OK` (the same lines for the parts of 0.1.8 were tried in zsh on GitHub's macOS 15 machine, E-271):
 
      ```sh
      cat tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part1 tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part2 tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part3 tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part4 > tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso
-     echo "ISO-SHA256  tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso" | shasum -a 256 -c
+     echo "0a4b74371cde190bdd04c80420b1f190b132b2a3726337edcd88d67e352b6633  tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso" | shasum -a 256 -c
      ```
 
    If the check fails, download the parts again and do not use the file. The same SHA-256 is in
-   the folder [`release/`](../release/), file `tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.sha256`, and in the release run's build record. GitHub signs it too
+   the folder [`release/`](../release/), file [`tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.sha256`](../release/tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.sha256), and in the release run's build record. GitHub signs it too
    ([D-100](decisions.md#d-100)): after the publication its workflow `iso.yml` joins the parts that the release serves, compares
    them with this SHA-256 and has GitHub sign the result (for 0.1.8: E-209). With GitHub's command line tool `gh`, signed in to any GitHub account, this checks that signature:
    `gh attestation verify tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso --repo mattgrass2001-bit/tgos --signer-workflow mattgrass2001-bit/tgos/.github/workflows/iso.yml --source-ref refs/heads/main --predicate-type https://github.com/mattgrass2001-bit/tgos/blob/main/docs/decisions.md#d-100`.

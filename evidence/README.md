@@ -26,6 +26,16 @@ Not in `M5/0.1.7`:
 - A test by hand in a VM. 0.1.7 was installed by hand only on the real PC, from a USB stick made from its installer ISO (`physical`, above). The installer is built the same way as 0.1.6's: the same builder image and settings (`M4/0.1.7/iso`). What was shown by hand in VMs is in the folders of 0.1.6, 0.1.5 and 0.1.4, each for its own version (below).
 - Parts of the updates from GitHub. As for 0.1.6, the release test used the lab's own registry and the lab's update key, not GitHub's registry and TGOS's own update keys. `M5/0.1.7/github-update.txt` adds the update that an installed 0.1.6 found by itself in GitHub's registry, in a lab VM with commands over ssh as root; its daily update service was started at once, not by its timer at 04:00. `M5/0.1.7/github-nvidia.txt` adds the NVIDIA image loaded from GitHub, in the same VM, without an NVIDIA card. Not shown yet: a version taken back on GitHub (`fixes/updates/taken-back` used a test registry), an NVIDIA card, and a change of version on a physical PC: there the updater app and the daily update, started by its timer, have only found the version that already ran (`physical/first-start-2026-12-10.md`, `physical/first-start-2026-12-10/update-by-timer.txt`).
 
+The release run of 0.1.9 (2026-12-22, VIRTUAL, `DEVELOPMENT.md` E-286), with the same kinds of files as 0.1.7's above:
+
+- `M4/0.1.9`, the build and both ISOs (`iso/artifacts.txt`); `M5/0.1.9`, the release test, the installation (`iso`), the interactive ISO installed
+  by hand (`iso-by-hand`, with pictures), the log of the whole run
+  (`release-run.log`), the result of every stage from both runs of step 2 (`judged-stages.txt`), the digests of the deployments for K-11
+  (`deployments.txt`) and those of the images that GitHub's checks built from the same code (`github-image-checks-candidate-4.txt`);
+  `M6/tgos-dev-0.1.9`, the security suite's run that passed, and `M6/tgos-dev-0.1.9-earlier-1`, the run before it, which failed N-12
+  (E-490); `M7/proton-tgos-0.1.9`; `dashboard/screens/tgos-0.1.9-protected` and `...-general`, the pictures of the dashboard. The four
+  pictures of the whole games page (15 MB each) are left out; they are on the lab's branch, [commit 5b7ebb8](https://github.com/mattgrass2001-bit/tgos/tree/5b7ebb86/evidence/dashboard/screens).
+
 The 0.1.8 work (released on 2026-12-15; its state is in [docs/status.md](../docs/status.md)) has one folder per part
 under `fixes/real-pc`, next to the lead's brief (`BRIEF-0.1.8.md`). In each, `README.md` is the engineer's record of 2026-12-11 (VIRTUAL in the lab
 unless it says otherwise), `REPORT.md` the engineer's report, `prover/PROVER.md` an independent prover's result of 2026-12-15 (UNIT or THEORETICAL, a

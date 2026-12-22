@@ -20,7 +20,7 @@ SCRIPT = ROOT / ".github/scripts/guide-join.py"
 WORKFLOW = ROOT / ".github/workflows/guide-join.yml"
 GUIDE = "docs/install-and-recovery.md"
 NAME = "tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso"
-SHA = "ISO-SHA256"
+SHA = "0a4b74371cde190bdd04c80420b1f190b132b2a3726337edcd88d67e352b6633"
 
 
 def load():
@@ -156,7 +156,7 @@ def release(tmp_path: Path, monkeypatch, iso: bytes = ISO, parts: int = 4, diges
     gb = f"{len(ISO) / 1e9:.2f}"
     root = tree(
         tmp_path,
-        lambda t: t.replace(SHA, sha).replace(f"`{NAME}` (ISO-SIZE-GB GB;", f"`{NAME}` ({gb} GB;"),
+        lambda t: t.replace(SHA, sha).replace(f"`{NAME}` (6.96 GB;", f"`{NAME}` ({gb} GB;"),
         sha_file=f"{sha}  {NAME}\n",
     )
     files = tmp_path / "served"
@@ -239,7 +239,7 @@ def test_more_or_fewer_parts_than_the_step(tmp_path, monkeypatch):
 def test_sizes_in_the_prose_must_fit(tmp_path, monkeypatch):
     root, _ = release(tmp_path, monkeypatch)
     g = root / GUIDE
-    g.write_text(g.read_text().replace(f"({len(ISO) / 1e9:.2f} GB;", "(6.21 GB;").replace("needs about JOIN-GB GB", "needs about 0 GB"))
+    g.write_text(g.read_text().replace(f"({len(ISO) / 1e9:.2f} GB;", "(6.21 GB;").replace("needs about 14 GB", "needs about 0 GB"))
     ok, report = go("linux", root, tmp_path)
     assert not ok
     assert "the step says 6.21 GB" in report and "the step says 0 GB" in report

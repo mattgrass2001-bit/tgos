@@ -33,7 +33,7 @@ The facts below change. Before a brief is sent, check each one against its home 
 
 | Fact in the briefs | Home | As of 2026-12-15 |
 |---|---|---|
-| Released version | [status.md](../status.md#versions) | 0.1.8 released on 2026-12-15 (release run: E-144, VIRTUAL); 0.1.7 before it. The briefs say so since 2026-12-15 evening; 0.1.8 has not yet started on the development PC (E-148). *Later:* it first started there on 2026-12-16 (E-280, KI-01). *Later:* 0.1.9 was released on REL-DATE (release run: RUN-SUMMARY); the briefs still describe 0.1.7 and 0.1.8 |
+| Released version | [status.md](../status.md#versions) | 0.1.8 released on 2026-12-15 (release run: E-144, VIRTUAL); 0.1.7 before it. The briefs say so since 2026-12-15 evening; 0.1.8 has not yet started on the development PC (E-148). *Later:* it first started there on 2026-12-16 (E-280, KI-01). *Later:* 0.1.9 was released on REL-DATE (release run: E-286 ([judged results](../../evidence/M5/0.1.9/judged-stages.txt))); the briefs still describe 0.1.7 and 0.1.8 |
 | Fortnite's status and its record | [game-compatibility-matrix.md](../game-compatibility-matrix.md#summary), E-122 | `fully_verified`, one PC, TGOS 0.1.7 |
 | Games and their status counts | [game-compatibility-matrix.md](../game-compatibility-matrix.md#summary) | 124 titles: 1, 71, 22, 21, 9 (since E-300, 2026-12-22) |
 | The PHYSICAL attestation | E-064, [record](../../evidence/physical/first-start-2026-12-10.md) | one PC, Intel PTT, verifier on the same PC |
