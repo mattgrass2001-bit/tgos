@@ -51,7 +51,9 @@ def deploy(sysroot: Path, commit: str = COMMIT_A, serial: int = 0, *, variant: s
 @pytest.fixture()
 def listfile(tmp_path) -> Path:
     p = tmp_path / "deployments.json"
-    p.write_text((ROOT / "data/reference/deployments.json").read_text())
+    published = json.loads((ROOT / "data/reference/deployments.json").read_text())
+    published["entries"] = []            # the tests start from an empty list, whatever has been published since (0.1.9: E-286)
+    p.write_text(json.dumps(published, indent=2) + "\n")
     return p
 
 

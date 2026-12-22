@@ -1,0 +1,7 @@
+# KWin's lines "Atomic commit failed" during both runs, with CLOCK_MONOTONIC times (PHYSICAL). Command: journalctl _COMM=kwin_wayland -o short-monotonic --no-hostname --since "2026-12-22 19:17:00 UTC" | grep 'Atomic commit failed'
+[70318.134085] kwin_wayland[4401]: Atomic commit failed: EBUSY
+[70330.352665] kwin_wayland[4401]: Atomic commit failed: Invalid argument
+[70343.218232] kwin_wayland[4401]: Atomic commit failed: EBUSY
+[70343.219285] kwin_wayland[4401]: Atomic commit failed: EBUSY
+[71192.231400] kwin_wayland[4401]: Atomic commit failed: EBUSY
+[71192.235318] kwin_wayland[4401]: Atomic commit failed: EBUSY

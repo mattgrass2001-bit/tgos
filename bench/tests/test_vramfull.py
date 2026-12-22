@@ -137,15 +137,20 @@ def test_load_speed_is_taken_while_the_most_memory_is_held(tmp_path):
 def test_the_order_is_balanced():
     assert vramfull.order(5) == "ABBAABBAAB"
     assert all(vramfull.order(n).count("A") == n for n in range(1, 9))
+    assert (vramfull.order(1, "A"), vramfull.order(3, "B"), vramfull.order(2, None)) == ("A", "BBB", "ABBA")          # --only: turns of one setting
 
 
 def test_messages_are_counted_and_not_kept(monkeypatch):
     def fake(cmd, **kw):
         assert "--since=@100" in cmd and "--until=@131" in cmd
-        text = "amdgpu: [drm] *ERROR* Failed to pin framebuffer: -ENOMEM\nother\n" * 2 if "-k" in cmd else "Atomic commit failed: Cannot allocate memory\n"
+        text = ("amdgpu: [drm] *ERROR* Failed to pin framebuffer: -ENOMEM\nother\n" * 2 if "-k" in cmd else
+                "kwin_wayland_drm: Atomic commit failed: Cannot allocate memory\n" + "kwin_wayland_drm: Atomic commit failed: Invalid argument\n" * 2 + "kwin_wayland_drm: Atomic commit failed: Device or resource busy\n")
         return subprocess.CompletedProcess(cmd, 0, text, "")
     monkeypatch.setattr(vramfull.subprocess, "run", fake)
-    assert vramfull.count_messages(100, 130) == {"pin_failed": 2, "commands_refused": 0, "commit_failed": 1, "xwayland_ended": 0}
+    assert vramfull.count_messages(100, 130) == {"pin_failed": 2, "commands_refused": 0, "commit_failed": 4, "xwayland_ended": 0, "commit_invalid": 2, "commit_nomem": 1}          # KWin 6.8.4, drm_commit_thread.cpp
+    # KWin writes the C library's words for the kernel's error number (std::error_code::message()), in English on the development PC
+    assert vramfull.MESSAGES["commit_invalid"] == (("_COMM=kwin_wayland",), "Atomic commit failed: Invalid argument") and os.strerror(22) == "Invalid argument"
+    assert vramfull.MESSAGES["commit_nomem"] == (("_COMM=kwin_wayland",), "Atomic commit failed: Cannot allocate memory") and os.strerror(12) == "Cannot allocate memory"
 
 
 # ------------------------------------------------------------------------------------------------ a whole run with stand-ins
@@ -628,3 +633,158 @@ def test_a_frame_writes_its_blocks_in_16_submissions_and_waits_for_the_third_las
 # ------------------------------------------------------------------------------------------------ the kernel's rules
 def test_the_protection_rules():
     protection.check()
+
+
+# ------------------------------------------------------------------------------------------------ --tearing and --only (KI-82 with a fullscreen window that asks for tearing)
+TEARING_WINDOW = """
+import sys, time
+end, mode = time.monotonic() + float(sys.argv[2]), sys.argv[3]
+if mode == "not offered":
+    sys.exit(3)
+print("# start=0", flush=True)
+print(f"# t=0 fullscreen={int(mode != 'small')} activated={int(mode != 'not active')} width=3840 height=2160", flush=True)
+begin = time.monotonic()
+while time.monotonic() < end:
+    torn = mode == "tears" or mode == "tears late" and time.monotonic() - begin > 1
+    print(f"{time.monotonic():.6f},{6 if torn else 7}", flush=True)
+    time.sleep(0.01)
+"""
+
+
+def tearing_scope(pc, seen, mode, cap=1 << 30):
+    """As stand_in_scope, with a window's program that writes what wlframes writes since --tearing: the window's state, and the flags of each picture (6: shown with
+    tearing, 7: at the monitor's refresh). `seen` gets each program with its arguments."""
+    plain = stand_in_scope(pc, [], cap=cap)
+
+    def scope(name, program, *args):
+        command = plain(name, program, *args)
+        seen.append((program, args))
+        if program == "tgosbench.wlframes":
+            command[4:] = [TEARING_WINDOW, args[0], args[2], mode]
+        return command
+    return scope
+
+
+def test_a_tearing_turn_has_a_fullscreen_window_that_asks_for_tearing_and_counts_the_torn_pictures(pc, stand_ins, tmp_path, monkeypatch, capsys):
+    seen = []
+    monkeypatch.setattr(vramfull, "scope", tearing_scope(pc, seen, "tears late"))                # KWin tears from the second second on: the tool waits for it
+    assert (vramfull.TEARING_WAIT, vramfull.no_tearing.__defaults__) == (5.0, (5.0,))
+    t = time.monotonic()
+    assert vramfull.run(pc, tmp_path / "out", 1, 2, 512, tearing=True, only="A") == 0
+    assert seen[0][0] == "tgosbench.wlframes" and seen[0][1][1:] == ("--seconds", "62", "--fullscreen", "--tearing")
+    assert [program for program, _ in seen] == ["tgosbench.wlframes", "tgosbench.vkload"] and time.monotonic() - t < 8.5          # it did not wait the whole 5 seconds
+    r = json.loads((tmp_path / "out/00-A/result.json").read_text())
+    assert 100 < r["tearing_pictures"] < 250                                  # the pictures of the two seconds of filling, not those of the wait before
+    assert r["window_activated"] is True and r["stopped"] is None and r["load_ended_well"] and (r["commit_invalid"], r["commit_nomem"]) == (0, 0)
+    assert json.loads((tmp_path / "out/setup.json").read_text())["tearing"] is True
+    text = capsys.readouterr().out
+    for row in (f"| tearing_pictures | {r['tearing_pictures']} |  | too few |", "| window_activated | True |  | too few |", "| commit_invalid | 0 |  | too few |", "| commit_nomem | 0 |  | too few |"):
+        assert row in text, text
+
+
+def test_a_run_without_tearing_starts_the_window_as_before_and_needs_no_tearing(pc, stand_ins, tmp_path, monkeypatch):
+    seen = []
+    monkeypatch.setattr(vramfull, "scope", tearing_scope(pc, seen, "not active"))
+    monkeypatch.setattr(vramfull, "no_tearing", lambda *a: pytest.fail("a run without --tearing looked for tearing"))
+    assert vramfull.run(pc, tmp_path / "out", 1, 1, 512, only="A") == 0
+    assert [args[1:] for program, args in seen if program == "tgosbench.wlframes"] == [("--seconds", "61")]
+    r = json.loads((tmp_path / "out/00-A/result.json").read_text())
+    assert (r["tearing_pictures"], r["window_activated"], r["stopped"], r["load_ended_well"]) == (0, False, None, True)
+    assert json.loads((tmp_path / "out/setup.json").read_text())["tearing"] is False
+
+
+@pytest.mark.parametrize("mode, words", [("not active", "no tearing: the test's window is not the active one, and KWin tears only for the active window"),
+                                         ("small", "no tearing: KWin did not make the test's window fullscreen"),
+                                         ("at the refresh", "no tearing: the window is fullscreen and active, and still no picture came without the VSYNC flag in 1 s")])
+def test_a_turn_in_which_kwin_does_not_tear_is_void_and_the_card_is_not_filled(pc, stand_ins, tmp_path, monkeypatch, capsys, mode, words):
+    seen = []
+    monkeypatch.setattr(vramfull, "scope", tearing_scope(pc, seen, mode))
+    monkeypatch.setattr(vramfull.no_tearing, "__defaults__", (0.6,))
+    (pc.session / "dmem.low").write_text(f"{REGION} 4242\n")
+    assert vramfull.run(pc, tmp_path / "out", 2, 2, 512, tearing=True) == 1
+    assert [program for program, _ in seen] == ["tgosbench.wlframes"] and pc.low(pc.session) == 4242                  # the filling program never started, and the setting is back
+    assert [p.name for p in sorted((tmp_path / "out").glob("0*"))] == ["00-A"]                                           # and no further turn
+    r = json.loads((tmp_path / "out/00-A/result.json").read_text())
+    assert r["stopped"] == words and not r["stood_still"] and not r["load_ended_well"] and (r["load_mib"], r["vram_top_share"]) == (0, 0)
+    assert r["window_activated"] is (mode != "not active") and r["tearing_pictures"] == 0
+    text = capsys.readouterr().out
+    assert f"turn 1 was stopped: {words}" in text and "The test stops here." in text and "4242 again" in text
+
+
+def test_a_compositor_that_offers_no_tearing_is_named_when_tearing_was_asked_for(pc, stand_ins, tmp_path, monkeypatch):
+    seen = []
+    monkeypatch.setattr(vramfull, "scope", tearing_scope(pc, seen, "not offered"))               # wlframes ends with 3
+    monkeypatch.setattr(vramfull.comes_true, "__defaults__", (0.7,))
+    with pytest.raises(vramfull.CannotRun, match=r"does not offer tearing to its windows \(wp_tearing_control_manager_v1\)"):
+        vramfull.run(pc, tmp_path / "out", 1, 6, 0, tearing=True)
+    with pytest.raises(vramfull.CannotRun, match="the screen is off or locked"):                # without the option the same end of the window's program is what it was before
+        vramfull.run(pc, tmp_path / "out2", 1, 6, 0)
+    assert [program for program, _ in seen] == ["tgosbench.wlframes"] * 2 and pc.low(pc.session) == 0
+    monkeypatch.setattr(vramfull, "scope", tearing_scope(pc, seen, "not offered", cap="max"))    # it ended so early that its scope was never seen
+    with pytest.raises(vramfull.CannotRun, match="does not offer tearing to its windows"):
+        vramfull.run(pc, tmp_path / "out3", 1, 6, 0, tearing=True)
+    with pytest.raises(vramfull.CannotRun, match="the window's program did not start, or the limit on its memory is not in force"):
+        vramfull.run(pc, tmp_path / "out4", 1, 6, 0)
+
+
+def test_turns_of_one_setting_only(pc, stand_ins, tmp_path, monkeypatch, capsys):
+    assert vramfull.run(pc, tmp_path / "out", 2, 1, 0, only="B") == 0
+    assert [p.name for p in sorted((tmp_path / "out").glob("0*"))] == ["00-B", "01-B"] and [low for _, _, low in stand_ins] == [FULL] * 4 and pc.low(pc.session) == 0
+    text = capsys.readouterr().out
+    assert "1/2 B" in text and "2/2 B" in text and "0 turns A (desktop not protected), 2 turns B (desktop protected)." in text
+    assert json.loads((tmp_path / "out/setup.json").read_text())["order"] == "BB"
+    called = []
+    monkeypatch.setattr(vramfull, "run", lambda *a: called.append(a[1:]) or 0)
+    monkeypatch.setattr(vramfull, "Pc", lambda: pc)
+    monkeypatch.setattr(vramfull.signal, "signal", lambda s, handler: None)
+    assert vramfull.main(["run", "--out", "x", "--runs", "1", "--tearing", "--only", "A"]) == 0 and vramfull.main(["run", "--out", "x"]) == 0
+    assert called == [(Path("x"), 1, 25.0, 512, True, "A"), (Path("x"), 5, 25.0, 512, False, None)]
+    with pytest.raises(SystemExit):
+        vramfull.main(["run", "--out", "x", "--only", "C"])
+
+
+def test_files_with_and_without_flags_are_read(tmp_path):
+    old, new = tmp_path / "old.csv", tmp_path / "new.csv"
+    old.write_text("# start=10.000000\n10.500000\n10.600000\n# end=11.000000 drawn=3 dropped=1 closed=0\n")          # as wlframes wrote it before the flags were recorded
+    new.write_text("# start=10.000000\n# t=10.100000 fullscreen=1 activated=1 width=3840 height=2160\n10.500000,7\n10.600000,6\n10.700000,6\n# t=10.750000 fullscreen=1 activated=0 width=3840 height=2160\n"
+                   "10.800000,7\n# end=11.000000 drawn=5 dropped=1 closed=0 tearing=2 fullscreen=1 activated=0 width=3840 height=2160\n")
+    assert vramfull.read_shown(old) == ([10.5, 10.6], {"start": 10.0, "end": 11.0, "drawn": 3, "dropped": 1, "closed": 0})
+    assert vramfull.read_pictures(old)[0] == [(10.5, None), (10.6, None)]
+    assert vramfull.read_shown(new)[0] == [10.5, 10.6, 10.7, 10.8] and vramfull.read_pictures(new)[0] == [(10.5, 7), (10.6, 6), (10.7, 6), (10.8, 7)]
+    head = vramfull.read_shown(new)[1]
+    assert (head["t"], head["activated"], head["fullscreen"], head["tearing"], head["width"]) == (10.75, 0, 1, 2, 3840)          # of a number that comes twice the last one counts
+    pictures = vramfull.read_pictures(new)[0]
+    assert [vramfull.tearing_pictures(pictures, a, b) for a, b in ((10, 11), (10.65, 11), (10.75, 11), (10, 10.2))] == [2, 1, 0, 0]
+    assert vramfull.tearing_pictures(vramfull.read_pictures(old)[0], 10, 11) is None and vramfull.tearing_pictures([], 10, 11) == 0          # a file without flags does not say
+    assert vramfull.no_tearing(old, 0) == "no tearing: KWin did not make the test's window fullscreen"
+    assert vramfull.no_tearing(new, 0) == "no tearing: the test's window is not the active one, and KWin tears only for the active window"
+    new.write_text(new.read_text().replace("activated=0", "activated=1"))
+    assert vramfull.no_tearing(new, 0) is None
+    new.write_text(new.read_text().replace(",6", ",7"))
+    assert vramfull.no_tearing(new, 0) == "no tearing: the window is fullscreen and active, and still no picture came without the VSYNC flag in 0 s"
+    new.write_text(new.read_text().replace(",7", ",2"))                      # any flags without the VSYNC bit
+    assert vramfull.no_tearing(new, 0) is None and vramfull.tearing_pictures(vramfull.read_pictures(new)[0], 10, 11) == 4
+
+
+def test_the_report_has_the_later_rows_only_where_they_were_recorded(tmp_path):
+    for name in ("00-A", "01-B"):
+        result(tmp_path / "before", name)
+    assert not any(row in vramfull.report(tmp_path / "before") for row in vramfull.LATER) and vramfull.LATER == ("commit_invalid", "commit_nomem", "tearing_pictures", "window_activated")
+    new = {"commit_invalid": 0, "commit_nomem": 0, "tearing_pictures": 4100, "window_activated": True}
+    result(tmp_path / "now", "00-A", **{**new, "commit_invalid": 3, "commit_nomem": 1, "tearing_pictures": 4000})
+    result(tmp_path / "now", "01-B", **new)
+    result(tmp_path / "now", "02-B", **{**new, "tearing_pictures": 0, "window_activated": False}, stopped="no tearing: KWin did not make the test's window fullscreen", load_ended_well=False)
+    result(tmp_path / "now", "03-A", **new)
+    text = vramfull.report(tmp_path / "now")
+    for row in ("| commit_invalid | 3, 0 | 0, 0* | too few |", "| commit_nomem | 1, 0 | 0, 0* | too few |", "| tearing_pictures | 4000, 4100 | 4100, 0* | too few |",
+                "| window_activated | True, True | True, False* | too few |", "turn 3 was stopped: no tearing: KWin did not make the test's window fullscreen"):
+        assert row in text, text
+    assert text.index("| vram_top_share") < text.index("| commit_invalid") < text.index("| window_activated")
+    result(tmp_path / "now", "02-B", **new)
+    assert "| window_activated | True, True | True, True | 1 |" in vramfull.report(tmp_path / "now")
+
+
+def test_the_report_of_the_run_on_the_pc_is_what_was_stored_with_it():
+    """PHYSICAL evidence of 2026-12-22, recorded before the later rows existed: its report must not change."""
+    run = BENCH.parent / "evidence/fixes/vram-full/pc-run-2026-12-22/run"
+    assert vramfull.report(run) + "\n" == (run / "report.txt").read_text()
