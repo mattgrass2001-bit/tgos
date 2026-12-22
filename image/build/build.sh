@@ -59,6 +59,7 @@ python3 -m compileall -q -j0 --invalidation-mode checked-hash /usr/lib/tgos/src
   case "$f" in
     ./usr/bin/*|./usr/libexec/*) mode=0755 ;;
     ./usr/lib/greenboot/green.d/*) mode=0755 ;;
+    ./usr/lib/tuned/profiles/*/script.sh) mode=0755 ;;          # TuneD starts it as a program
     *) mode=0644 ;;
   esac
   install -m "$mode" "$CTX/image/files/$f" "/${f#./}"
@@ -112,6 +113,9 @@ python3 "$CTX/image/build/branding.py" --tgos-version "$TGOS_VERSION" --image-ve
 
 # --- 6b. where updates come from, and the rule that they must be signed --------------------------------------
 python3 "$CTX/image/build/update-source.py" --source /usr/lib/tgos/data/update-source.json --variant "$TGOS_VARIANT"
+
+# --- 6c. sound: Bazzite's TuneD profiles for "Balanced" and "Performance" also keep the sound chip awake on mains power (D-145) -----
+python3 "$CTX/image/build/sound-profiles.py"
 
 # --- 7. packaging hooks: every packaging/*/install.sh (e.g. the security dashboard) ---------------------------
 shopt -s nullglob

@@ -151,6 +151,9 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-130](#d-130) | From the initramfs until greenboot's check has passed, a kernel panic restarts the PC after 30 s instead of leaving it stopped, so GRUB's count of failed starts (D-135) goes on by itself; after a passed check the system's own setting comes back | accepted; UNIT, lab VM case to come | 2026-12-16 |
 | [D-131](#d-131) | `tgos verify-result --require-min-release VERSION` lets a relying party refuse a PC whose kernel and initrd (K-10's match) only releases older than VERSION shipped, a rollback to a known kernel, without waiting for every verifier's list to withdraw them | accepted; UNIT | 2026-12-16 |
 | [D-135](#d-135) | TGOS counts the next starts of the running version at every shutdown with nothing loaded, so that GRUB starts the previous version after four starts that stop before greenboot's check (a Protected Gaming Mode start that cannot check its files) | accepted; UNIT; a VM run pending | 2026-12-16 |
+| [D-145](#d-145) | On mains power TGOS keeps the PC's analog sound chip awake with a script that Bazzite's TuneD profiles include; no profile name of TGOS's own is saved in `/etc`, and HDMI chips are left out | accepted; UNIT, and the base's own TuneD on made-up chips | 2026-12-22 |
+| [D-146](#d-146) | A PlayStation controller's sound devices get a lower priority than every other one; they are not hidden or switched off | accepted; UNIT, and the base's own WirePlumber with made-up devices | 2026-12-22 |
+| [D-147](#d-147) | Mouse acceleration and push-to-talk outside the window stay as KDE sets them; the page says where the switches are, and there is no `ujust` tweak | accepted; the files read in the base | 2026-12-22 |
 | [D-150](#d-150) | A title that an anti-cheat opens only for Valve's SteamOS stays pending, is named as such, and TGOS never says it is SteamOS to get in | accepted; UNIT | 2026-12-22 |
 | [D-151](#d-151) | An open Linux path needs Valve's newest saved report on SteamOS and a second sign beyond SteamOS; "kernel-level" on a Steam page does not decide; the validator checks what a machine can check | accepted; UNIT | 2026-12-22 |
 | [D-155](#d-155) | The dashboard's page Updates shows what updates do on this PC and goes back to the version before with a button, through the same program and plan as `ujust tgos-updates back` | accepted; UNIT | 2026-12-22 |
@@ -1786,7 +1789,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Rejected alternatives and why:** (1) Defaults in the image, with a note on how to turn them off: the headset's microphone is what many people buy a headset for, and the cursor file helps only a few cards. (2) A `ujust` recipe that writes below
   `/etc` with `pkexec`: it would change the system for a trade-off of one person, and it would be a file that an image update has to carry. (3) Only a paragraph of instructions: the files are short, and people copy them wrongly
   (WirePlumber changed its file format between 0.4 and 0.5).
-- **Consequences:** The files live in the person's home, so a new image changes nothing there (KI-75). Whether WirePlumber and KWin read them is [UNTESTED].
+- **Consequences:** The files live in the person's home, so a new image changes nothing there (KI-75). Whether they help on a PC is [UNTESTED]. (Since E-291: the base's WirePlumber reads its two files; KWin has not been tried.)
 - **Evidence:** [docs/linux-annoyances.md](linux-annoyances.md), `tests/test_everyday_tweaks.py`, [record](../evidence/fixes/everyday-tweaks/README.md).
 
 ### D-065
@@ -4408,6 +4411,70 @@ Open decisions that only the project's owner can take are not recorded here unti
   - Exit 1 now also means "a floor not met" ([attestation-protocol.md](attestation-protocol.md)).
 - **Evidence:** E-266, [tests/test_verify_result_release.py](../tests/test_verify_result_release.py),
   [record](../evidence/fixes/require-min-release/README.md).
+
+### D-145
+
+**On mains power the PC's analog sound chip stays awake, through a script that Bazzite's own TuneD profiles include (2026-12-22)**
+
+- **Status:** accepted. UNIT, and the base's own TuneD and tuned-ppd ran with the files on a made-up `/sys` in a cloud container (E-290). Not run on a PC: **[UNTESTED]**.
+- **Context:** the kernel powers an HD-audio chip down after 1 second without sound (the base's kernel configuration), TuneD's `balanced` profile sets 10 seconds, and the kernel's documentation says that a click or pop may be heard at each change.
+  People report it for TuneD's profiles behind "Balanced" and "Power Saver" ([linux-annoyances.md, item 18](linux-annoyances.md#18-a-pop-when-sound-starts-after-a-pause)). TuneD writes its value whenever a profile starts, so a setting made once at the
+  start of the PC does not last.
+- **Decision:** the build adds `tgos-sound-awake` to the `include` of Bazzite's `balanced-bazzite` and `throughput-performance-bazzite`, the profiles behind "Balanced" and "Performance" (`image/build/sound-profiles.py`). Its script does nothing on
+  battery (`systemd-ac-power`). On mains power it writes `on` to `power/control` of every chip `hdaudioC*` that has a `snd_hda_codec_*` driver, is no HDMI chip and is on `auto`. It notes these chips and puts only them back when the profile ends.
+  The build stops if the base maps the two settings to other profiles or builds these two another way.
+- **Rejected alternatives:**
+  1. TGOS's own profiles `tgos-balanced` and `tgos-performance`, chosen in `/etc/tuned/ppd.conf`. This was the first version. TuneD saves the running profile's name in `/etc/tuned/active_profile`, and a PC takes that file along to another image. On
+     stock Bazzite or an older TGOS the name does not exist: TuneD then applied no profile at any start, while the desktop showed its power setting as normal. The independent review found it and ran it with the base's TuneD.
+  2. TuneD's own option, `[audio] timeout=0`. It sets the module's parameter for every card. The HDMI chip of a graphics card would then stay awake too, except on cards that the kernel handles through vga_switcheroo, and the kernel ties the card's
+     power to it (`quirk_gpu_hda`, a device link). That could keep some desktop graphics cards powered while the monitor sleeps, which is the open question [KI-81](known-issues.md) and not to be settled by a sound fix.
+  3. A `modprobe.d` file or `snd_hda_intel.power_save=0` on the kernel's command line. TuneD overwrites the parameter when its profile starts, and the parameter has the fault of alternative 2.
+  4. `/etc/tuned/post_loaded_profile`, TuneD's own way to add a profile on top of every other. It would also act in "Power Saver", and it is one file of the PC's in `/etc`, which an owner may use for something else.
+  5. A udev rule that writes `on` when the chip appears. It does not know about batteries, and it would never give the chip back in "Power Saver".
+  6. An opt-in tweak, as [D-050](#d-050) made for WirePlumber's sleep (`sound-idle`). That tweak keeps every sound device busy. This change touches the analog chips only and only on mains power, and a person who hears the pops does not know
+     the cause.
+- **Consequences:**
+  - The chip draws power on mains power all the time. How much was not measured. It is not a change to make games faster, so [D-054](#d-054)'s rule does not ask for a measurement, and no gain in speed is claimed.
+  - The gaps are in [KI-170](known-issues.md): "Power Saver", other kinds of sound chips, "Performance" on a PC that is unplugged or plugged in later, a chip that appears late.
+  - Nothing in `/etc` changes. A `ppd.conf` or a TuneD profile that the owner made keeps working; the fix is there whenever one of the two profiles runs, also when it was chosen with `tuned-adm`.
+  - TGOS never gives TuneD a profile name of its own that the desktop could choose ([tests/test_everyday_sound.py](../tests/test_everyday_sound.py) checks it).
+- **Evidence:** E-290, [tests/test_everyday_sound.py](../tests/test_everyday_sound.py), [record](../evidence/fixes/everyday-sound/README.md) with the [review](../evidence/fixes/everyday-sound/review.md).
+
+### D-146
+
+**A PlayStation controller's sound devices get the lowest priority and stay usable (2026-12-22)**
+
+- **Status:** accepted. UNIT, and the base's own WirePlumber and PipeWire ran with the file and made-up devices in a cloud container (E-290). Not run on a PC or with a controller: **[UNTESTED]**.
+- **Context:** a DualSense or DualShock 4 on a USB cable is also a USB sound card, and WirePlumber prefers USB sound devices to the mainboard and the monitor. A person who never chose an output gets the game's sound on the controller, and voice chat gets
+  its microphone ([linux-annoyances.md, item 17](linux-annoyances.md#17-a-playstation-controller-that-takes-over-the-sound)).
+- **Decision:** a file in `/usr/share/wireplumber/wireplumber.conf.d` sets `priority.session` and `priority.driver` of these devices to 100, below every value that WirePlumber gives to other hardware. The base's ALSA profile splits a DualSense into
+  several devices on top of a hidden one (`alsa_output.hw_...`). The rule reaches the visible ones, which are those that can become the default; the hidden one keeps its `priority.driver`.
+- **Rejected alternatives:**
+  1. Switch the devices off (`node.disabled` or `device.disabled`), as guides do. A headset in the controller's socket would then not work, and games that play haptics through the controller's sound device would lose them.
+  2. Match every USB device whose name has "Controller". Other makers' controllers with a headset socket carry the person's headset (an Xbox controller, for example). No report of the same trouble with them was found.
+  3. Raise the mainboard's and the monitor's priority. That would also put them above a USB headset, which people expect to take over.
+- **Consequences:** a person who wants the sound on the controller chooses it once in the sound settings, and WirePlumber keeps that. A choice that was stored before the update stays, so a PC on which the controller was once chosen is not changed.
+- **Evidence:** E-290, [tests/test_everyday_sound.py](../tests/test_everyday_sound.py), [record](../evidence/fixes/everyday-sound/README.md).
+
+### D-147
+
+**Mouse acceleration and push-to-talk outside the window are explained, not changed (2026-12-22)**
+
+- **Status:** accepted. The names, the defaults and KDE's warnings were read in the base's Plasma 6.8.4 (E-291). Nobody has used the switches on a TGOS: **[UNTESTED]**.
+- **Context:** people who come from Windows ask why the mouse speeds up when it is moved fast, and why push-to-talk does not work, or takes its key away from the game. The first is a KDE default with a switch in System Settings. The second depends
+  on the voice program: one that runs on Wayland, as Discord does now, asks KDE for a global shortcut, and one that runs as an X11 program gets what KDE's page "Legacy X11 App Support" allows ([linux-annoyances.md](linux-annoyances.md#settings-that-kde-already-has)).
+- **Decision:** TGOS keeps KDE's defaults and adds no `ujust tgos-tweaks` entry. The annoyances page names the switches, what they cost, and the choice of key that needs no change (for a Wayland program a key that the game does not use, for an X11
+  program Ctrl, Alt or Shift).
+- **Rejected alternatives:**
+  1. A default of no acceleration in the image. KWin reads a default for mice alone (`[Libinput][Defaults][Pointer]` in `kcminputrc`, `src/backends/libinput/connection.cpp` of 6.8.4), so it could be done. But it is a matter of taste, many people are used to
+     the acceleration, and TGOS changes a default only where something is broken.
+  2. An opt-in tweak for either, as [D-050](#d-050) made three. Those are files of their own that one command puts there and takes away. These settings live in KDE's shared files (`kcminputrc`, `kwinrc`), which System Settings writes too, so the
+     tweak would have to edit a file that is not TGOS's and could not take back exactly what it did.
+  3. Taking the KDE change that lets a push-to-talk key reach the game too. There is none to take: by KDE's forum it is planned and needs a change in Discord as well.
+  4. Letting X11 programs hear all keys or the mouse buttons by default. KDE's own text says that listening to all keys can let malicious software steal passwords, and calls the mouse buttons "Moderate security". A system that is about trust does not
+     loosen that for everybody.
+- **Consequences:** a person has to find the page or the switch. If many ask, the login notice or the dashboard could link to it.
+- **Evidence:** E-291, [record](../evidence/fixes/everyday-on-the-base/README.md).
 
 ### D-150
 
