@@ -182,10 +182,13 @@ def test_a_bad_withdrawal_makes_the_entry_unreadable_and_k12_judges_nothing(tmp_
     assert k.status == UNKNOWN and "could not read" in k.detail, k.detail
 
 
-def test_the_published_list_withdraws_no_module_and_reads_back_as_written():
-    assert all(not k.withdrawn_modules and not k.withdrawn for k in T.LIST.kernels)
+def test_the_published_list_withdraws_the_tls_module_of_7_3_6_and_reads_back_as_written():
+    """CVE-2026-145930 (KI-261, D-220). A module that is withdrawn later goes in here, so that no withdrawal comes in, or goes, unseen."""
+    withdrawn = {(k.kernel_version, (k.files | k.unpacked)[d]): why for k in T.LIST.kernels for d, why in k.withdrawn_modules.items()}
+    assert set(withdrawn) == {(K736, "kernel/net/tls/tls.ko")} and "CVE-2026-145930" in withdrawn[K736, "kernel/net/tls/tls.ko"]
+    assert not any(k.withdrawn for k in T.LIST.kernels)
     text = km.DEFAULT_LIST.read_text(encoding="utf-8")
-    assert T.tool.canonical(json.loads(text)) == text and "withdrawn_modules" not in text
+    assert T.tool.canonical(json.loads(text)) == text
 
 
 # --- tools/kernelmodules.py withdraw ---------------------------------------------------------------------------------------
