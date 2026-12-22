@@ -192,7 +192,7 @@ kernel modules", and named distribution diversity, VMs and the small number of p
 
 - Boot state, attested by a TPM quote with an EK chain to Intel's CA (PHYSICAL, one PC).
 - The IOMMU translates every device group, in strict mode (PHYSICAL, Intel VT-d only).
-- IMA measures module loads into PCR 10. In 0.1.8 TGOS's verifier ignores those entries (`WIN-17`, `TGOS-IMA-1`). On `dev` (0.1.9, unreleased) K-12 names every module that is not a release's own, and is shown, not counted ([D-133](decisions.md#d-133), E-374; UNIT on VIRTUAL vectors); `init_module()` loads are recorded only with `ima_policy=critical_data`, which no start sets yet.
+- IMA measures module loads into PCR 10. In 0.1.8 TGOS's verifier ignores those entries (`WIN-17`, `TGOS-IMA-1`). On `dev` (0.1.9, unreleased) K-12 names every module that is not a release's own, and is shown, not counted ([D-133](decisions.md#d-133), E-374; UNIT on VIRTUAL vectors); `init_module()` loads are recorded only with `ima_policy=critical_data`, which `dev`'s protected entry carries since E-375 (no such start has run yet).
 - The TPM's type (firmware or discrete) and a BIOS older than the pre-boot DMA fix of a chipset its maker listed are shown as
   warnings, outside the verdict (`VAN-3`, UNIT, E-102, E-103). The makers name chipsets, not BIOS versions (KI-72).
 - No VBS or HVCI (`WIN-7`, `WIN-8`).

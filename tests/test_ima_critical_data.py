@@ -13,7 +13,7 @@ import test_kernel_modules as T
 from test_boot_files import V018
 from test_bootpath_r4 import vfy  # noqa: F401  (module fixture: SimTPM + the real Verifier)
 from tgos.eventlog import ima, tcg
-from tgos.policy import cmdline as kcmd, kernelmodules as km, measured
+from tgos.policy import cmdline as kcmd, kernelmodules as km
 from tgos.policy.checks import PASS, VERDICT_CHECKS
 
 REPO = Path(__file__).resolve().parents[1]
@@ -50,9 +50,14 @@ def test_the_list_carries_the_word_once_and_no_other_ima_word():
     assert km.ima_words(line) == []                     # K-12 does not take the image's own line as changing IMA's rules
 
 
-def test_the_word_weakens_nothing_the_seal_reads():
-    seal = measured.ima_seal_params(kcmd.parse(f"root=UUID=x ro {WORD} tgos.mode=protected"))
-    assert not (seal.disables or seal.weakens or seal.protected_only), seal
+def test_the_word_changes_no_other_check():
+    """Review RV75-6: every check but K-12 gives the same result on the genuine 0.1.8 start with and without the word."""
+    without, with_word = T.run(T.entries()), T.run(T.entries(), log=T.with_words(WORD))
+    changed = {i: (without[i].status, with_word[i].status) for i in without
+               if i not in ("K-12", "verdict") and without[i].status != with_word[i].status}
+    assert not changed and with_word["verdict"]["state"] == without["verdict"]["state"], changed
+    tcb = T.run(T.entries(), log=T.with_words("ima_policy=tcb"))["K-12"]                    # another IMA word does open K-12
+    assert tcb.status == "unknown" and "ima_policy=tcb" in tcb.detail, tcb.detail
 
 
 def test_a_start_with_the_word_passes_k12_and_keeps_the_verdict():
@@ -68,6 +73,31 @@ def test_a_records_contents_never_reach_the_result():
     k = T.run(critical_start(), log=T.with_words(WORD))["K-12"]
     text = json.dumps(k.to_dict())
     assert "CRYPT-LUKS2" not in text and "0f0e0d0c" not in text and "enforcing" not in text
+
+
+def only_kernel_version() -> list:
+    """What IMA holds with the word when its module rule is not in force: boot_aggregate and kernel_version, no module file."""
+    first = T.entries()[0]
+    return ima.parse(S.ima_entry(first.template, first.fields, first.pcr, first.violation)
+                     + T.buf_entry("kernel_version", T.K736.encode())).entries
+
+
+def secure_boot_off(log: bytes) -> bytes:
+    """The log with the firmware's SecureBoot variable measured as 0 (PCR 7)."""
+    ev = next(e for e in tcg.parse(log).events if e.pcr == 7 and "SecureBoot".encode("utf-16-le") in e.data)
+    return S.rewrite(log, replace={ev.index: S.tcg_event(7, ev.type, ev.data[:-1] + b"\x00")})
+
+
+def test_rv75_1_no_module_file_recorded_is_unknown_not_pass():
+    k = T.run(only_kernel_version(), log=T.with_words(WORD))["K-12"]
+    assert k.evidence["files_known"] == 0 and k.evidence["critical_data"]
+    assert k.status == "unknown" and "no module file" in k.detail, k.detail
+
+
+def test_rv75_1_without_secure_boot_k12_judges_nothing():
+    for es in (only_kernel_version(), critical_start()):
+        k = T.run(es, log=secure_boot_off(T.with_words(WORD)))["K-12"]
+        assert k.status == "unknown" and "Secure Boot" in k.detail, k.detail
 
 
 def test_the_genuine_0_1_8_start_without_the_word_still_warns():

@@ -151,7 +151,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-130](#d-130) | From the initramfs until greenboot's check has passed, a kernel panic restarts the PC after 30 s instead of leaving it stopped, so GRUB's count of failed starts (D-135) goes on by itself; after a passed check the system's own setting comes back | accepted; UNIT, lab VM VIRTUAL (four panics restarted after 30 s, on `cb3eb86`) | 2026-12-16 |
 | [D-131](#d-131) | `tgos verify-result --require-min-release VERSION` lets a relying party refuse a PC whose kernel and initrd (K-10's match) only releases older than VERSION shipped, a rollback to a known kernel, without waiting for every verifier's list to withdraw them | accepted; UNIT | 2026-12-16 |
 | [D-132](#d-132) | The image build and `tools/bootfiles.py` take a kernel's config file only when it is byte for byte the config the kernel carries inside (`CONFIG_IKCONFIG=y`), so the options D-125 and D-126 judge are that kernel's | accepted; UNIT, and both published 0.1.8 images read (their kernel passes) | 2026-12-22 |
-| [D-133](#d-133) | Check K-12, shown and not counted, names every kernel module that a protected boot read for loading that is not a file of a TGOS release (IMA's list against a reference list per kernel build, `data/reference/kernel-modules.json`); `ima_policy=critical_data` on the protected entry for `init_module()` | parts 1-2 built (E-374, UNIT; `warn` on the recorded 0.1.8 boot, VIRTUAL); part 3 proposed | 2026-12-22 |
+| [D-133](#d-133) | Check K-12, shown and not counted, names every kernel module that a protected boot read for loading that is not a file of a TGOS release (IMA's list against a reference list per kernel build, `data/reference/kernel-modules.json`); `ima_policy=critical_data` on the protected entry for `init_module()` | parts 1-3 built (E-374, E-375, UNIT; `warn` on the recorded 0.1.8 boot, VIRTUAL; no start with `ima_policy=critical_data` run) | 2026-12-22 |
 | [D-135](#d-135) | TGOS counts the next starts of the running version at every shutdown with nothing loaded, so that GRUB starts the previous version after four starts that stop before greenboot's check (a Protected Gaming Mode start that cannot check its files) | accepted; UNIT; a VM run pending | 2026-12-16 |
 | [D-145](#d-145) | On mains power TGOS keeps the PC's analog sound chip awake with a script that Bazzite's TuneD profiles include; no profile name of TGOS's own is saved in `/etc`, and HDMI chips are left out | accepted; UNIT, and the base's own TuneD on made-up chips | 2026-12-22 |
 | [D-146](#d-146) | A PlayStation controller's sound devices get a lower priority than every other one; they are not hidden or switched off | accepted; UNIT, and the base's own WirePlumber with made-up devices | 2026-12-22 |
@@ -4499,7 +4499,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 
 - **Status:** parts 1 and 2 accepted and built as check K-12 (E-374, UNIT): the list `data/reference/kernel-modules.json`
   (7.3.6, read from both published 0.1.8 images) and the check, shown and not counted. Part 3 (`ima_policy=critical_data`
-  on the protected entry) is still proposed. On the recorded 0.1.8 protected boot (VIRTUAL lab VM) K-12 says `warn`: all
+  on the protected entry) is built on `dev` too (E-375, UNIT; no start with it has run, **[UNTESTED]**). On the recorded 0.1.8 protected boot (VIRTUAL lab VM) K-12 says `warn`: all
   102 module entries are listed, and that start did not record modules loaded from memory. Not run on a PC. The
   feasibility note is E-373 ([research](../research/ima-module-attestation.md)): on the four recorded TGOS boots the IMA
   list held only module reads, and each one matched a module file of the published image with the same kernel, and none
@@ -4527,9 +4527,12 @@ Open decisions that only the project's owner can take are not recorded here unti
      entry need not be a module (review RK12-1). `pass` only when every entry is listed and entry 1 is the kernel's own
      `kernel_version` record, which ima_init writes only with a critical-data rule; otherwise `warn`. A result names at
      most 20 entries, each by its file name only (RK12-2, RK12-7).
-  3. (Proposed) The protected entry gains `ima_policy=critical_data`, so `init_module()` buffers are recorded too, and
-     K-12 can say `pass`. An image change (release thread), which changes the measured command line; its own record when
-     it is made.
+  3. The protected entry carries `ima_policy=critical_data` (`data/protected-kargs.conf`, E-375), so `init_module()`
+     buffers are recorded too, and K-12 can say `pass`. It adds one CRITICAL_DATA rule and keeps the Secure Boot rules.
+     K-12 judges nothing when the firmware did not measure Secure Boot as on, and says `unknown` when IMA recorded no
+     module file: without the architecture policy (Secure Boot off, or shim's validation off, which the kernel reads as
+     off) only critical data is recorded, and that list would otherwise pass (review RV75-1). A written IMA policy
+     (`ima_policy_written`) and a kexec record (`kexec_load`, `kexec_execute`) also leave the result open.
 - **Why:** the list already exists on every TGOS protected boot, and a digest names the module's exact bytes, which a
   signature does not. Being shown first keeps a missed case from turning a good PC's verdict into `not_met`. Root on the
   PC can extend PCR 10 after the kernel's entries, never remove or reorder them: what root appends can turn `fail` into
@@ -4550,8 +4553,13 @@ Open decisions that only the project's owner can take are not recorded here unti
   the quote, whether an entry was loaded or refused, and loads after a signed IMA policy replaced the kernel's rules
   without recording itself. Whether TGOS's own initramfs (D-115) keeps module files byte for byte is not shown: the
   recorded boots used the base's initramfs **[UNTESTED]**; lab case G, queued with the release thread, will show it.
+  With part 3 the kernel also records SELinux's state and each device-mapper mapping's name and UUID (an encrypted
+  volume's LUKS UUID, LVM names the owner chose, disks unlocked later) in plain text, and `tgos attest` sends them with
+  the IMA list: no key material, and the EK and `root=UUID=` already identify the PC to a verifier
+  ([threat model §4.7](threat-model.md#47-privacy-a6)). An IMA list from a real PC with the word must be read for these
+  before it is committed under `evidence/`.
 - **Evidence:** E-373, E-374, [research](../research/ima-module-attestation.md), [record](../evidence/ima-modules/README.md),
-  [E-374 record](../evidence/ima-modules/e374/README.md).
+  [E-374 record](../evidence/ima-modules/e374/README.md), [E-375 record](../evidence/ima-modules/e375/README.md).
 
 ### D-145
 

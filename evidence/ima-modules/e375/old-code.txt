@@ -1,0 +1,12 @@
+# E-375: the E-375 tests on dev before the change (f8f373b, E-374 merged), with only the four test files copied in
+FAILED tests/test_ima_critical_data.py::test_the_list_carries_the_word_once_and_no_other_ima_word
+FAILED tests/test_ima_critical_data.py::test_rv75_1_no_module_file_recorded_is_unknown_not_pass
+FAILED tests/test_ima_critical_data.py::test_rv75_1_without_secure_boot_k12_judges_nothing
+FAILED tests/test_kernel_modules.py::test_what_cannot_be_compared_leaves_the_result_open[policy-written]
+FAILED tests/test_kernel_modules.py::test_what_cannot_be_compared_leaves_the_result_open[kexec-load]
+FAILED tests/test_kernel_modules.py::test_what_cannot_be_compared_leaves_the_result_open[kexec-execute]
+FAILED tests/test_update_kargs.py::test_every_protected_name_is_read_from_the_list[layered]
+FAILED tests/test_update_kargs.py::test_every_protected_name_is_read_from_the_list[plain]
+FAILED tests/test_update_kargs.py::test_a_parameter_change_of_the_same_version_is_left_alone[layered]
+FAILED tests/test_honest_machines.py::test_the_restore_recipe_adds_exactly_the_parameters_of_the_image[True]
+10 failed, 254 passed in 5.10s

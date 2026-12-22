@@ -898,6 +898,10 @@ def kernel_modules_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None
         # a skipped entry may have carried a withdrawal (review RK12-3): nothing is judged against a partial list
         problems.append(f"the module lists hold {len(reference.skipped)} part(s) this verifier could not read "
                         f"({'; '.join(reference.skipped[:2])}), which may withdraw a kernel's list")
+    if not mb.secure_boot:
+        # Without Secure Boot the kernel loads no IMA architecture policy, so no rule records module files (review RV75-1)
+        problems.append("the firmware did not measure Secure Boot as on, and the kernel records module files only under "
+                        "Secure Boot (its IMA architecture policy)")
     if not ctx.ima_entries or ctx.boot_seal != imamod.SEAL_OK:
         problems.append("the IMA measurement list is not bound to the TPM with an intact boot_aggregate seal" +
                         (f": {ctx.boot_seal_detail}" if ctx.boot_seal_detail else ""))
@@ -940,6 +944,12 @@ def kernel_modules_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None
         extra = f"; {unknown_text(f.unknown_count, ', after the first of these')}" if f.unknown_count else ""
         return Check("K-12", title, UNKNOWN, "measured", f"{counts}; {open_text}{extra}." + local +
                      " Shown, not counted (D-133).", "", req, evidence)
+    if not f.files_known:
+        # A start whose kernel did not run its module rule (shim's validation off: the kernel then sees Secure Boot as off)
+        # records no module file at all; an empty or critical-data-only list shows nothing about modules (review RV75-1).
+        return Check("K-12", title, UNKNOWN, "measured", f"{counts}: IMA recorded no module file, so the kernel's rule "
+                     "that records them was not in force and nothing shows which modules were loaded." + local +
+                     " Shown, not counted (D-133).", "", req, evidence)
     if not f.critical_data:
         return Check("K-12", title, WARN, "measured", f"{counts}, and no entry is of another module. This start did not "
                      "measure critical data (its entry 1 is not the kernel's version), so a module loaded from memory "
@@ -948,9 +958,10 @@ def kernel_modules_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None
                      "Nothing to do for the verdict: K-12 is not counted. A start with ima_policy=critical_data on its "
                      "command line also records modules loaded from memory (D-133).", req, evidence)
     return Check("K-12", title, PASS, "measured", f"{counts}, and no entry is of another module. The start measured "
-                 "critical data (entry 1 is the kernel's version), so modules loaded from memory are covered too, under "
+                 "critical data (entry 1 is the kernel's version), so modules loaded from memory left entries too, under "
                  "the kernel's own IMA rules. An entry means a module was read for loading; a module loaded before IMA "
-                 "started is not recorded." + local + " Shown, not counted (D-133).", "", req, evidence)
+                 "started is not recorded, and nor is one loaded after a signed IMA policy replaced those rules without "
+                 "recording itself (D-133)." + local + " Shown, not counted (D-133).", "", req, evidence)
 
 
 def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys, ctx: EvalContext) -> list[Check]:
