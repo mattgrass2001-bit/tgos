@@ -166,7 +166,8 @@ kick; nobody played (PHYSICAL, E-065, [record](../evidence/physical/games-2026-1
 never run on TGOS. The Linux counterparts of `BE-2`, kernel lockdown and signed modules only, pass on the real PC
 (PHYSICAL, K-1 to K-3). For `BE-3`, on `dev` a release can withdraw one of its own kernel modules (a known flaw), and K-12
 names it, with the reason, where a protected start read it (UNIT, E-376, [D-134](decisions.md#d-134)); K-12 is shown, not
-counted, no module is withdrawn, and nothing refuses the module when it loads. For boot programs, since E-155 (on `dev`) K-1
+counted, one module is withdrawn (`tls.ko` of kernel 7.3.6, CVE-2026-145930), and nothing refuses a module when it loads. On `dev`, programs can no
+longer make the kernel load that one and four protocol modules by asking for them ([D-220](decisions.md#d-220)). For boot programs, since E-155 (on `dev`) K-1
 refuses a PCR 2 or PCR 4 digest on Microsoft's dbx list (UNIT, [D-078](decisions.md#d-078)); `WIN-6`: SBAT covers boot
 loaders only.
 
@@ -359,7 +360,7 @@ The effect on titles is our estimate (**Assumption**).
 4. **Pin what boots, and attest kernel code loaded at run time.** Publish reference digests of the kernel and initrd per
    release and check them (roadmap task 6, risk R10; on `dev`, unreleased, K-10 does this on protected boots). Let the verifier judge IMA's module entries (`TGOS-IMA-1`; on `dev` K-12, shown and not counted, [D-133](decisions.md#d-133): on the four recorded TGOS boots every entry matched a module file of the published image, VIRTUAL, [E-373](../research/ima-module-attestation.md), E-374). Keep
    a deny-list of vulnerable signed kernels and modules (`TGOS-REV-1`; on `dev` a release can withdraw a kernel, K-10, or one
-   of its modules, K-12, [D-134](decisions.md#d-134); none is withdrawn). An attested kernel version also gives
+   of its modules, K-12, [D-134](decisions.md#d-134); one is withdrawn, [D-220](decisions.md#d-220)). An attested kernel version also gives
    the OS version floor that Activision, Riot and FACEIT use. Together this answers the half of Riot's 2024 reason that
    boot-state attestation leaves open, and BattlEye's rule on vulnerable drivers.
 5. **Evidence that any vendor can check.** A documented, versioned bundle: the quote, the firmware event log, the IMA

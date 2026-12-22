@@ -259,7 +259,7 @@ from the TPM to the verdict, not a judgement by a separate machine (§9). TGOS w
 - **Which kernel modules were loaded after boot.** IMA records each module file in PCR 10; 0.1.8's verifier does not judge
   those entries. On `dev`, K-12 compares them with the modules the release published (`data/reference/kernel-modules.json`);
   it is shown, not counted (D-133, E-374, UNIT on VIRTUAL vectors). A release can withdraw one of its modules with a known
-  flaw; K-12 then names it, with the reason, where a start read it (D-134, E-376; no module withdrawn). A module loaded
+  flaw; K-12 then names it, with the reason, where a start read it (D-134, E-376; one is withdrawn, `tls.ko` of kernel 7.3.6, D-220). A module loaded
   from memory (`init_module`) is recorded only with `ima_policy=critical_data`, which `dev`'s protected entry carries since
   E-375; a lab VM has started with it once (VIRTUAL: K-12 passed, also after such a load), a PC has not. With it the IMA list also names each device-mapper mapping (for example an encrypted volume) by name and UUID (threat model §4.7).
 - **The IOMMU's actual state, and kernel build options** (§6, findings 10 and 11).
