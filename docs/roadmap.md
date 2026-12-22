@@ -168,9 +168,9 @@ graphics memory, KI-222), both tested without hardware. Next for the Mesa one, t
 ([D-220](decisions.md#d-220)), but not on PCs whose network card needs it, and not the flaws in the kernel's built-in part.
 Work on a branch of its own until 0.1.9 is tagged. Done when:
 
-- both new bases are compared with the old ones as for 0.1.8 ([record](../evidence/M4/0.1.8/base/README.md)), and pinned in `lab/bases.sh` with their
-  entries in `data/reference/boot-files.json` and `kernel-modules.json` ([Changing the base](build-and-test.md#changing-the-base));
-- the new kernel's three tables exist ([D-127](decisions.md#d-127)); the sweep needs VMs with KVM, in the lab or on GitHub's machines;
+- both new bases are compared with the old ones as for 0.1.8, and pinned in `lab/bases.sh` with their
+  entries in `data/reference/boot-files.json` and `kernel-modules.json` ([Changing the base](build-and-test.md#changing-the-base)): **done** (E-479, [record](../evidence/M4/0.1.10/base/README.md));
+- the new kernel's three tables exist ([D-127](decisions.md#d-127)): **done** (E-479, the sweep in VMs on GitHub's machines);
 - the wider list of modules that no program can bring into the kernel is in the image, and `tgos-closed-tls.conf` stays with the fixed kernel too ([D-221](decisions.md#d-221), E-480);
 - a VM went from 0.1.9 to a build on the new base: GRUB 2.12-84 on the EFI partition after its first start, SB-5 passes at the next one, and K-10 passes (VIRTUAL).
 

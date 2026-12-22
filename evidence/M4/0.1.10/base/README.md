@@ -1,0 +1,59 @@
+# The Bazzite base for the version after 0.1.9, compared with the old one (E-479)
+
+2026-12-22. TGOS 0.1.8 and 0.1.9 stand on Bazzite 45.20261207 (kernel 7.3.6-ogc4.1, GRUB 2.12-83). The version after 0.1.9 is to stand on Bazzite 45.20261221 (kernel 7.3.9-ogc1.1,
+GRUB 2.12-84), desktop and NVIDIA (open modules). [D-225](../../../../docs/decisions.md#d-225) says why 0.1.9 does not wait for it. This is the comparison that
+[Changing the base](../../../../docs/build-and-test.md#changing-the-base) asks for. It was made on a machine of GitHub, in containers. Nothing was started as a PC.
+
+| File | What it holds |
+|---|---|
+| `identity.txt` | The four bases, pulled by digest, with Universal Blue's signature checked |
+| `packages-desktop.txt` | Every package that came, went or changed, desktop |
+| `kernel-config.diff` | The kernel's configuration, old against new |
+| `comparison.tar.xz` | The full output: one file for each section, both package lists, the modules with their signers, the kernel's functions and symbols (SHA-256 `a6404edda61cd3de15d0928c2d7a6b23f30a195cae8147408b24dba6cbc5e55b`) |
+
+To run it again, write `bases compare-bases 0.1.8` into `lab/github/request.txt` on a `wip/` branch
+([how](../../../../docs/build-and-test.md#the-lab-on-githubs-machines)). This output is from [run 51108617820](https://github.com/mattgrass2001-bit/tgos/actions/runs/51108617820).
+
+## What is the same
+
+- shim (16.1-7), MokManager, fallback, the key that signs Universal Blue's kernels, and the signer of the modules. Users keep their enrolled key.
+- systemd, bootc, ostree, rpm-ostree, bootupd, dracut, podman and uupd, with the units, timers and uupd's files that TGOS steers.
+- The policy for signed images, greenboot's own files, the kernel parameters that the base brings (`quiet rhgb`), and the parameters that TGOS's build makes from the kernel.
+- The kernel's configuration, except its version and one line about a USB part of Google's chips.
+- The machine code for lockdown, module signatures, kexec, IMA, the command line's parser and AMD's IOMMU. Of 92,453 functions that both kernels have, 88,446 have the same code,
+  1,493 differ only in offsets and 2,514 changed. In `intel_iommu_init` only an offset changed. Linux 7.4's change for AMD's graphics chips (`bf5bdfd1f8d4`) is not in it.
+
+## What changed, and what it means
+
+| Change | What it means |
+|---|---|
+| Kernel 7.3.6 to 7.3.9 | Has the fix for CVE-2026-145930 ("Dirty Wrap", [KI-261](../../../../docs/known-issues.md)), read in `tls.ko` ([E-478](../../../fixes/closed-modules/README.md)) |
+| GRUB 2.12-83 to 2.12-84 | Fedora's fixes for 16 published flaws ([D-183](../../../../docs/decisions.md#d-183)). Both builds stand in `data/reference` already |
+| **The driver for Fanatec wheels is gone** (`kmod-hid-fanatecff`) | The new kernel has nothing in its place. Whoever has such a wheel loses the driver that TGOS 0.1.8 and 0.1.9 bring for it. No wheel was tried. The release notes must say it |
+| **Bazzite's updater keeps its settings elsewhere**: `/usr/share/bazzite-updater/config.ini`, before `/etc/bazzite-updater/` | TGOS turns two of its pages off there. The build stopped. `update-source.py` now looks in every folder that the updater reads, and stops unless exactly one has the file |
+| greenboot 0.16.6 to 0.16.7 | It decides whether a start was good and goes back after four bad ones. The cases about updates must run on it before a release |
+| 2,638 packages to 2,451: 16 came, 203 went, 503 changed | Most that went are the C++ compiler and packaging macros. OpenSSL, curl, glibc, nss, sudo, shadow-utils, Python and SELinux's policy have newer builds |
+| `bazzite-hardware-setup` 91 to 93 | One more handheld (OneXPlayer F1 Pro) gets the parameters for its screen; `thermald` is off on handhelds; a fix for AMD's BC-250. None of its words breaks a rule of K-6 |
+| `/usr/lib/kernel/install.conf` has no `layout=ostree` | TGOS does not use `kernel-install` for its boot entries |
+| ujust: the two recipes for "global FSR 4" went, one for Amethyst came | TGOS replaces none of them |
+
+## The kernel's tables
+
+[D-127](../../../../docs/decisions.md#d-127) asks for three, in `tests/fixtures/kernel/`: the words that the kernel looks up outside its parameter tables, its initcalls, and every word
+that changed a protection when the kernel was started with it. The last one is the sweep: one start for each word and each kind of IOMMU, in VMs on GitHub's machines (VIRTUAL).
+158 words changed something, 151 on the old kernel, and 150 on both. No word is judged otherwise than before, and none needed a new rule
+([the comparison](../../../fixes/real-pc/kernel/compare-7.3.6-ogc4.1.fc45.x86_64-7.3.9-ogc1.1.fc45.x86_64.txt)). All eight that are new concern the processor's own protections: GitHub's
+machines have other processors than the lab. The one that is gone, `ima_policy=critical_data`, stands on the protected line now, so adding it changes nothing.
+
+## The first run, and what it missed
+
+The [first comparison](https://github.com/mattgrass2001-bit/tgos/actions/runs/51103205249) ended with success although the image could not be built on the new bases: its output had
+"No such file or directory" for the updater's settings, in the middle of 1,800 lines. The build in a VM found it. The parameters came out empty for three of the four bases,
+because the comparison wrote all four files into one folder, where `gen-kargs.py` reads the others as the base's own. Both are repaired, and the comparison now ends
+with an error when it finds something that stops the build.
+
+## Not shown
+
+- No PC has run this base. What was seen in VMs with kernel 7.3.9 stands in the row of E-479.
+- The change logs were read for flaws that a program without root can use (E-478), not commit by commit.
+- NVIDIA: compared as files only, not started.
