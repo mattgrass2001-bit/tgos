@@ -6316,7 +6316,7 @@ does (2026-12-22)**
   3. `dev.tty.ldisc_autoload=0`: a program without root has no line discipline of a serial port loaded either.
   4. A module goes on the list when no game, no service of the image and no ordinary use of a gaming PC is known to ask for it. The number of its flaws decides nothing alone:
      `qrtr` stays open because Wi-Fi 7 cards need it, `ib_core` because many names bring it and an RDMA card's parts would no longer load.
-  5. `image/build/modules-check.py` holds the same names (with [D-223](#d-223) and [D-224](#d-224) 136) and stops a build in which an alias, a need of another module or a line in modules-load.d still brings one.
+  5. `image/build/modules-check.py` holds the same names (with [D-223](#d-223) and [D-224](#d-224) 142) and stops a build in which an alias, a need of another module or a line in modules-load.d still brings one.
 - **Rejected alternatives and why:**
   1. A list of what may be loaded instead of what may not. Every controller, card and file system that Bazzite supports would have to be on it, and one forgotten name breaks a PC.
   2. `install NAME /bin/false`. It also stops drivers that need the module (as in D-220), and root's own `modprobe`.
@@ -6377,15 +6377,16 @@ does (2026-12-22)**
 
 - **Status:** accepted, for the version after 0.1.9 (E-483). @@LEVEL224@@; **[UNTESTED]** on a PC.
 - **Context:** [D-221](#d-221) left the firewall open as a whole. Each kind of rule is a module of its own, any program can ask for it in a network namespace of its own, and many kinds are made for servers and networks of providers.
-- **Decision:** `tgos-closed-firewall.conf` names 36 modules, with which 136 are closed. What firewalld, Podman, Docker, virtual machines, Waydroid, VPN programs and common firewall scripts use stays open, and the
-  [record](../evidence/fixes/closed-modules/firewall/README.md) says which parts looked rare and are not. `lab/ask-for-modules.py` now asks for the firewall's parts too.
+- **Decision:** `tgos-closed-firewall.conf` names 42 modules, with which 142 are closed. What firewalld, Podman, Docker, virtual machines, Waydroid, VPN programs and common firewall scripts normally use stays open, and the
+  [record](../evidence/fixes/closed-modules/firewall/README.md) names the exceptions and the parts that looked rare and are not. Five of the 42 the kernel asks for by their own names. They get a line `alias NAME NAME` as well, because a
+  `blacklist` line stops only aliases, and the build's check insists on it. `lab/ask-for-modules.py` now asks for the firewall's parts too.
 - **Rejected alternatives and why:**
   1. Close only the ones with records of flaws. The next flaw is as likely in a part without one, and closing a part that nobody uses costs nothing.
   2. Close the parts for bridges as well. `ebtables` and the filters of virtual networks need `nft_meta_bridge` for every rule that names a network card.
-  3. Take the right to change networks from ordinary programs with SELinux. Podman's domain needs the right and every program may enter it, and Bubblewrap needs it for each Flatpak without network
+  3. Take the right to change networks from ordinary programs with SELinux. Podman's domain, among others, needs the right and every program may enter it, and Bubblewrap needs it for each Flatpak without network
      ([what was read](../evidence/fixes/closed-modules/firewall/README.md#another-way-that-was-looked-at-and-rejected)).
-- **Consequences:** a rule with one of these parts fails, also when root sets it, until the module is loaded by its name or its line is taken away
-  ([how](when-something-goes-wrong.md#a-vpn-a-network-bond-or-a-special-program-stopped-working)). `nf_tables` and `nf_conntrack`, where most of the firewall's flaws were, stay within reach of every program.
+- **Consequences:** a rule with one of these parts fails, also when root sets it, and the rules that are applied together with it fail too, until the module is loaded by its name or its line is taken away
+  ([how](when-something-goes-wrong.md#a-vpn-a-network-bond-or-a-special-program-stopped-working)). `nf_tables` and `nf_conntrack`, the two parts of the firewall with the most records of flaws, stay within reach of every program.
 - **Evidence:** E-483, [record](../evidence/fixes/closed-modules/firewall/README.md), `tests/test_closed_modules.py`, the VM case `what-a-program-can-make-the-kernel-load`.
 
 ### D-225

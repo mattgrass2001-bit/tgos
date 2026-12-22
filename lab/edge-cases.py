@@ -1432,6 +1432,7 @@ def steam_and_a_windows_program_start(v: Edge):
     v.r.check(v.ssh(f"sudo sh -c 'echo 1 >{tracer}enter_io_uring_setup/enable && echo 1 >{tracer}exit_io_uring_setup/enable'")[0] == 0, "the kernel writes down who asks for io_uring")
     v.r.say(v.out("sysctl kernel.io_uring_disabled dev.tty.ldisc_autoload; sudo sysctl vm.mmap_rnd_bits; df -h --output=avail /var | tail -1; free -m | sed -n 2p"))
 
+    v.out("sudo loginctl enable-linger $USER")                 # or the person's services end ten seconds after each command
     v.out(f"systemd-run --user --unit=lab-steam env {SCREEN} cage -- /usr/bin/steam")
     shown: list[str] = []
     for _ in range(60):                                    # it fetches its own newest version first
@@ -1471,7 +1472,7 @@ def steam_and_a_windows_program_start(v: Edge):
     v.verdict()
 
 
-# Rules of the firewall as people's programs set them: Docker and Podman (address translation), VPN programs (marks, locks for one program), Waydroid, libvirt, ufw, fail2ban.
+# Rules of the firewall as people's programs set them: Docker and Podman (address translation), VPN programs (marks, locks for one program), Android in Waydroid, libvirt, ufw, fail2ban.
 RULES = {
     "iptables and ip6tables": """for t in iptables ip6tables; do
         $t -t nat -A POSTROUTING -m comment --comment lab -j MASQUERADE
@@ -1488,6 +1489,11 @@ RULES = {
         $t -A FORWARD -m physdev --physdev-is-bridged -j ACCEPT
         $t -A OUTPUT -p udp -m policy --dir out --pol ipsec -j ACCEPT
         $t -A OUTPUT -p udp -m u32 --u32 0x0=0x0 -j NFQUEUE --queue-num 1
+        $t -t raw -A PREROUTING -m rpfilter --loose -j ACCEPT
+        $t -t raw -A OUTPUT -o lo -j CT --notrack
+        $t -t mangle -A PREROUTING -p tcp -m socket --transparent -j ACCEPT
+        $t -A OUTPUT -m quota --quota 1000000 -m state --state NEW -j NFLOG --nflog-group 1
+        $t -A OUTPUT -m bpf --bytecode '1,6 0 0 1,' -j ACCEPT
         $t -A INPUT -j REJECT
         done; ipset create lab hash:ip; iptables -A INPUT -m set --match-set lab src -j DROP""",
     "ebtables, by the name of a card": "ebtables -A FORWARD -i lab0 -p IPv4 --ip-proto udp -j DROP",
@@ -1525,7 +1531,13 @@ def networks_that_people_use(v: Edge):
     for what, rules in RULES.items():
         code, said = v.ssh(f"echo {base64.b64encode(('set -e' + chr(10) + rules).encode()).decode()} | base64 -d | sudo ip netns exec lab bash -x 2>&1")
         v.r.check(code == 0, f"rules of {what} can be set" + ("" if code == 0 else f": {said[-800:]}"))
-    v.r.check(v.ssh("sudo ip netns exec lab iptables -t mangle -A PREROUTING -j TEE --gateway 192.0.2.1")[0] != 0, "and a rule with a closed part (TEE) is refused, for root too")
+    tee = "sudo ip netns exec lab iptables -t mangle -A PREROUTING -j TEE --gateway 192.0.2.1"
+    v.r.check(v.ssh(tee)[0] != 0 and v.ssh(f"sudo modprobe xt_TEE && {tee} && sudo ip netns exec lab iptables -t mangle -F && sudo rmmod xt_TEE")[0] == 0,
+              "and a rule with a closed part (TEE) is refused, for root too, until root loads the part by its name")
+    v.out("sudo nmcli con add type dummy ifname lab1 con-name lab1 ipv4.method shared ipv4.addresses 10.77.0.1/24 ipv6.method disabled")
+    code, said = v.ssh("sudo nmcli con up lab1 2>&1 && sleep 2 && sudo nft list ruleset | grep -A9 nm-shared-lab1")
+    v.r.check(code == 0 and "masquerade" in said, "NetworkManager shares the internet with another device, as a hotspot does" + ("" if code == 0 else f": {said[-800:]}"))
+    v.out("sudo nmcli con delete lab1")
     wire = "[Interface]\nPrivateKey = KEY\nAddress = 10.9.0.2/24\n[Peer]\nPublicKey = PEER\nAllowedIPs = 0.0.0.0/0\nEndpoint = 192.0.2.1:51820\n"
     v.out(f"printf '{wire}' | sed \"s|KEY|$(wg genkey)|; s|PEER|$(wg genkey | wg pubkey)|\" | sudo install -m 600 /dev/stdin /etc/wireguard/lab.conf")
     code, said = v.ssh("sudo ip netns exec lab wg-quick up lab 2>&1")

@@ -25,7 +25,7 @@ spec.loader.exec_module(mc)
 ALIAS = (INDEXES / "modules.alias").read_text()
 HARDWARE = ["csiostor (tls)", "cxgb4 (tls)", "mlx5_core (tls)"]
 MODPROBE = '''#!{python}
-# As kmod: an alias of a module that a blacklist line names is not followed, a module's own name is, and what a module needs comes with it.
+# As kmod: an alias of a module that a blacklist line names is not followed, a module's own name is (if no line makes it an alias), and what a module needs comes with it.
 import re, sys
 sys.path.insert(0, {folder!r})
 from pathlib import Path
@@ -36,7 +36,7 @@ paths = {{mc.module_name(l.split(":")[0]): l.split(":")[0] for l in (root / "usr
 closed = {{mc.norm(w[1]) for w in lines if w[0] == "blacklist"}}
 assert sys.argv[1:6] == ["-S", "{kver}", "-a", "-D", "--"], sys.argv
 for a in sys.argv[6:]:
-    for m in [a] if a in paths else [m for x, m in k.aliases if x == a and m not in closed]:
+    for m in [a] if a in paths and ['alias', a, a] not in lines else [m for x, m in k.aliases if x == a and m not in closed]:
         for n in k.loads(m):
             print("insmod /lib/modules/{kver}/" + paths[n])
 '''
@@ -63,7 +63,8 @@ def edit(path: Path, old: str, new: str) -> None:
 
 def test_the_files_close_every_module_of_the_check_and_nothing_else(image):
     lines = [w for f in sorted(FILES.glob("*")) for w in map(str.split, f.read_text().splitlines()) if w and not w[0].startswith("#")]
-    assert {w[0] for w in lines} == {"blacklist"} and sorted(w[1] for w in lines) == sorted(mc.CLOSED)
+    assert {w[0] for w in lines} == {"blacklist", "alias"} and sorted(w[1] for w in lines if w[0] == "blacklist") == sorted(mc.CLOSED)
+    assert [w[1:] for w in lines if w[0] == "alias"] == [[m, m] for m in mc.CLOSED if mc.OWN_NAMES.fullmatch(m)]
     assert mc.judge(image) == ([], HARDWARE)
 
 
@@ -72,15 +73,16 @@ def test_without_the_files_each_request_of_a_program_is_named(image):
     bad, _ = mc.judge(image)
     needs = {mc.module_name(m): {mc.module_name(n) for n in n.split()} | {mc.module_name(m)} for m, n in (line.split(":") for line in (INDEXES / "modules.dep").read_text().splitlines())}
     asked = {a: m for _, a, m in map(str.split, ALIAS.splitlines()[1:]) if ":" not in a and a != m}
-    assert {re.search(r"asks for (\S+)", b)[1] for b in bad} == {a for a, m in asked.items() if needs[m] & set(mc.CLOSED)} and len(bad) > 80
+    own = {m for m in mc.CLOSED if mc.OWN_NAMES.fullmatch(m)}
+    assert {re.search(r"asks for (\S+)", b)[1] for b in bad} == {a for a, m in asked.items() if needs[m] & set(mc.CLOSED)} | own and len(bad) > 80 and len(own) == 5
     assert f"{KVER}: a program that asks for rtnl-link-bond makes the kernel load bonding, and with it bonding, tls" in bad
 
 
 # What programs without root, or parts of the kernel, ask for by such a name and people use: Qualcomm's Wi-Fi 6 and 7 cards (their driver opens a socket of qrtr), VPNs, containers,
 # virtual machines, Waydroid, game streaming. The reasons are in D-221.
 KEPT = """qrtr l2tp_ppp pppox ppp_generic wireguard xfrm_user ovpn tun veth bridge macvlan ipvlan vxlan vrf ip_gre ip6_gre vsock nf_tables nft_ct nft_nat nft_masq nft_fib_inet nft_reject_inet nft_meta_bridge nft_compat nft_queue nft_socket nft_flow_offload nfnetlink nfnetlink_queue ip_set
-    xt_MASQUERADE xt_addrtype xt_conntrack xt_mark xt_connmark xt_multiport xt_CHECKSUM xt_TCPMSS xt_u32 xt_policy xt_bpf xt_owner xt_cgroup xt_IDLETIMER xt_physdev
-    can_raw uhid rfcomm bnep hidp sch_cake sch_fq_codel sch_fq_pie sch_dualpi2 sch_htb sch_tbf sch_ingress cls_u32 cls_fw cls_flower cls_bpf cls_matchall act_mirred act_police act_gact act_bpf overlay fuse nf_conntrack_ftp nf_conntrack_sip nf_conntrack_netbios_ns nf_conntrack_pptp""".split()
+    xt_MASQUERADE xt_addrtype xt_conntrack xt_mark xt_connmark xt_multiport xt_CHECKSUM xt_TCPMSS xt_u32 xt_policy xt_bpf xt_owner xt_cgroup xt_physdev ipt_ah
+    can_raw uhid rfcomm bnep hidp sch_cake sch_fq_codel sch_fq_pie sch_dualpi2 sch_htb sch_tbf sch_ingress cls_u32 cls_fw cls_flower cls_bpf cls_matchall act_mirred act_police act_gact act_bpf overlay fuse nf_conntrack_ftp nf_conntrack_netbios_ns nf_conntrack_pptp""".split()
 
 
 def test_what_people_use_stays_open():
@@ -106,6 +108,7 @@ FAULTS = {
     "a part of an action is left open": (TRAFFIC, "blacklist act_meta_mark\n", "", "ife-meta-skbmark makes the kernel load act_meta_mark, and with it act_ife, act_meta_mark"),
     "a virtual switch is left open": (PROTOCOLS, "blacklist openvswitch\n", "", "net-pf-16-proto-16-family-ovs_flow makes the kernel load openvswitch"),
     "one of the firewall's parts is left open": ("usr/lib/modprobe.d/tgos-closed-firewall.conf", "blacklist nfnetlink_osf\n", "", "nfnetlink-subsys-5 makes the kernel load nfnetlink_osf"),
+    "a module that the kernel asks for by its own name is closed by one line only": ("usr/lib/modprobe.d/tgos-closed-firewall.conf", "alias ip6t_hbh ip6t_hbh\n", "", "asks for ip6t_hbh makes the kernel load ip6t_hbh"),
     "ESP is left open": ("usr/lib/modprobe.d/tgos-closed-ipsec.conf", "blacklist esp4\n", "", "xfrm-type-2-50 makes the kernel load esp4"),
     "an empty file in /etc hides TGOS's": ("etc/modprobe.d/tgos-closed-tls.conf", "", "# empty\n", "rtnl-link-bond makes"),
     "the lines stand in a hidden file": ("usr/lib/modprobe.d/.x.conf", "", "blacklist wireguard\nsoftdep wireguard pre: tls\n", None),
@@ -151,6 +154,9 @@ def test_the_real_modprobe_is_asked_too(image, tmp_path, monkeypatch):
     assert [b.rpartition("/")[2] for b in mc.ask_modprobe(image)] == ["bonding.ko` for a program", "tls.ko` for a program"]
     edit(image / PROTOCOLS, "blacklist kafs\n", "blacklist kafs\nblacklist wireguard\n")
     assert any("prove nothing" in b for b in mc.ask_modprobe(image))
+    edit(image / PROTOCOLS, "blacklist wireguard\n", "")
+    edit(image / "usr/lib/modprobe.d/tgos-closed-firewall.conf", "alias ipt_SYNPROXY ipt_SYNPROXY\n", "")
+    assert any("ipt_SYNPROXY.ko` for a program" in b for b in mc.ask_modprobe(image))
     tool.write_text("#!/bin/sh\nexit 1\n")
     assert any("prove nothing" in b for b in mc.ask_modprobe(image))
 

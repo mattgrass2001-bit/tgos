@@ -216,3 +216,9 @@ alias nft-expr-10-dup nft_dup_ipv6
 alias ip6t_dst ip6t_hbh
 alias ip6t_DNPT ip6t_NPT
 alias ip6t_SNPT ip6t_NPT
+alias nfct-helper-sip nf_conntrack_sip
+alias ip_conntrack_sip nf_conntrack_sip
+alias ip_nat_sip nf_nat_sip
+alias ip6t_IDLETIMER xt_IDLETIMER
+alias ipt_IDLETIMER xt_IDLETIMER
+alias nf_conntrack-7 nf_conntrack_bridge

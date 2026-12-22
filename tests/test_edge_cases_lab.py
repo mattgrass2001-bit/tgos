@@ -133,7 +133,7 @@ class Dry(ec.Edge):
 
     programs = {"xwininfo -root -tree": '0x20000a "Sign in to Steam": ("steamwebhelper" "steam")', "pgrep -c steamwebhelper": "7",
                 "cat $HOME/lab-prefix/drive_c/said.txt": "Microsoft Windows 10.0.19045", "podman run --rm quay.io/podman/hello": "!... Hello Podman World ...!",
-                "firewall-cmd --state": "running\nsuccess", "curl -s -m 20": "lab-page", "wget -T 20": "lab-page", "-j TEE": (1, "Extension TEE revision 0 not supported"), "ip -br link": "waydroid0 UP"}
+                "firewall-cmd --state": "running\nsuccess", "curl -s -m 20": "lab-page", "wget -T 20": "lab-page", "modprobe xt_TEE": "", "-j TEE": (1, "Extension TEE revision 0 not supported"), "nmcli con up lab1": "table ip nm-shared-lab1 masquerade", "ip -br link": "waydroid0 UP"}
 
     def second(self, name):
         (self.dir / name).mkdir()
@@ -730,8 +730,8 @@ def test_the_program_of_that_case_knows_how_to_ask():
     assert kind("net-pf-16-proto-4-type-2-132").endswith(r"type-(\d+)-(\d+)") and kind("net-pf-16-proto-4-type-43").startswith("net-pf-16-proto-4-type")
     assert all(kind(a) for a in ("ematch-kind-3", "rtnl-lwt-MPLS", "nfct-helper-h323", "nfct-helper-Q.931")) and kind("rtnl-lwt-SEG6") is None
     assert kind("xfrm-type-10-50") == r"xfrm-type-(\d+)-(50|51|108)" and kind("xfrm-type-2-4") is None and kind("xfrm-offload-2-50") == r"xfrm-offload-(\d+)-(\d+)"
-    assert kind("ipt_TEE") == "ipt_(.+)" and kind("ip6t_hbh") == "ip6t_(.+)" and kind("nfnetlink-subsys-5") and kind("nft-obj-10") == r"nft-obj-(\d+)"
-    assert kind("nft-expr-5-fwd") == r"nft-expr-(\d+)-(.+)" and kind("nft-expr-synproxy") == r"nft-expr-(\D.*)" and kind("ebt_AUDIT") is None
+    assert {kind(a) for a in ("ipt_TEE", "ip6t_hbh", "ebt_AUDIT", "arpt_AUDIT")} == {"(ipt|ip6t|ebt|arpt)_(.+)"} and kind("nf_conntrack_bridge") and kind("nfnetlink-subsys-5") and kind("nft-obj-10") == r"nft-obj-(\d+)"
+    assert kind("nft-expr-5-fwd") == r"nft-expr-(\d+)-(.+)" and kind("nft-expr-synproxy") == r"nft-expr-(\D.*)"
     assert kind("net-pf-16-proto-16-family-ovs_meter").endswith("family-(.+)") and kind("net-pf-2-proto-132") == r"net-pf-(\d+)-proto-(\d+)" and kind("net-pf-21") == r"net-pf-(\d+)"
     assert all(kind(a) for a in ("rtnl-link-bond", "net-sch-hfsc", "net-cls-route", "net-act-ct", "can-proto-2", "tcp-ulp-tls", "fs-afs")) and kind("pci:v000015B3d*") is None
 
@@ -768,10 +768,12 @@ b64 = lambda text: base64.b64encode(text.encode()).decode()
     (b64("set -e\n" + ec.RULES["nftables"]), (1, "Error: Could not process rule"), "rules of nftables can be set: Error: Could not process rule"),
     (b64("set -e\n" + ec.RULES["ebtables, by the name of a card"]), (4, "Invalid argument"), "rules of ebtables, by the name of a card can be set"),
     ("-j TEE", "", "a rule with a closed part (TEE) is refused"),
+    ("modprobe xt_TEE", (1, "No such file"), "until root loads the part by its name"),
+    ("nmcli con up lab1", "Connection successfully activated", "NetworkManager shares the internet"),
     ("wg-quick up", (1, "Error"), "WireGuard takes the whole traffic, with its firewall rules: Error"),
     ("ip -br link", "lo UNKNOWN", "Waydroid's network starts"),
     ("--unshare-net", (1, "bwrap: loopback: Failed RTM_NEWADDR"), "a sandbox without network"),
-], ids=["healthy", "no firewall", "no port", "no name", "no nftables", "no ebtables", "nothing is closed", "no WireGuard", "no Waydroid", "no sandbox"])
+], ids=["healthy", "no firewall", "no port", "no name", "no nftables", "no ebtables", "nothing is closed", "no way back", "no hotspot", "no WireGuard", "no Waydroid", "no sandbox"])
 def test_the_case_of_the_networks_sees_one_that_does_not_work(ask, answer, says, tmp_path, monkeypatch):
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
     v = Dry(tmp_path)
