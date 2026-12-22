@@ -1790,6 +1790,36 @@ def an_old_boot_menu_and_the_2011_certificates(v: Edge):
         end_verifier(v)
 
 
+BOOTUPD_041 = ("https://kojipkgs.fedoraproject.org/packages/rust-bootupd/0.4.1/1.fc45/x86_64/bootupd-0.4.1-1.fc45.x86_64.rpm",
+               "f94d8a28f71a29992148f31d5e97ab158ec93ff70becd9a59dc82ada687710dc")
+
+
+@case("KI-233 KI-260", 15)
+def an_old_boot_menu_and_a_newer_bootupd(v: Edge):
+    """bootupd 0.3.2 stops at the old menu's link; 0.4.1 has upstream's repair. It runs here from an overlay that the next start does not have, so that start also
+    shows whether 0.3.2 can go on with what 0.4.1 wrote, as after a way back."""
+    url, sha256 = BOOTUPD_041
+    certificates_of_2011(v)
+    an_older_grub(v)
+    menu_of_an_old_installation(v)
+    boot_loader(v, "before")
+    v.r.say(v.out(f"cd /var/tmp; curl -sSfL --retry 5 -o lab-bootupd.rpm {url}; echo '{sha256}  lab-bootupd.rpm' | sha256sum -c && "
+                  "sudo rpm-ostree usroverlay && sudo rpm -U lab-bootupd.rpm; rpm -q bootupd", 300))
+    v.r.check((new := v.out("rpm -q --qf '%{VERSION}' bootupd")) == "0.4.1", f"the newer bootupd is there ({new})")
+    v.out(f"sudo systemctl daemon-reload; sudo systemctl restart {BOOT_LOADER}", 300)
+    updated_boot_loader(v, "with bootupd 0.4.1")
+    v.r.check((menu := v.out(MENU)) == "none file", f"the menu is bootupd's own now ({menu})")
+    boot_loader(v, "after")
+    attest = own_verifier(v)
+    try:
+        v.restart()
+        v.runs("older", "the next start, with the image's bootupd again")
+        updated_boot_loader(v, "with the image's bootupd again")
+        attest(v, ("K-10", "SB-5"))
+    finally:
+        end_verifier(v)
+
+
 @case("KI-233", 20)
 def an_old_boot_menu_and_new_kernel_arguments(v: Edge):
     """An update whose kernel arguments differ gets a new folder of entries, and the old menu's link leads into it. ostree has to write the menu there again."""

@@ -213,6 +213,10 @@ class Dry(ec.Edge):
         self.spaced = self.spaced or '"static-configs": null/' in command
         if command == "sudo test -s /boot/grub2/grub.cfg":
             return int(self.spaced), ""
+        if command == "rpm -q --qf '%{VERSION}' bootupd":
+            return 0, "0.4.1"
+        if "systemctl restart bootloader-update.service" in command:
+            self.older_grub = self.old_menu = not self.updates_its_boot_loader
         if "kargs --append=lab.old=1" in command:
             self.words = "lab.old=1"
         if command == "cat /proc/cmdline":
@@ -368,6 +372,7 @@ class Idle(Dry):
     ("an-old-version-loads-one-that-hangs", ["the update starts five times in a row"]), ("wrong-clocks", ["the clock chip says"]),
     ("a-new-boot-loader-on-a-full-efi-partition", ["MB free on the EFI partition", "was put off", "the next start updates it"]),
     ("a-firmware-without-the-2023-certificate", ["at this start: the boot loader's update service", "at this start: the image's GRUB", "at the next start: the image's GRUB"]),
+    ("an-old-boot-menu-and-a-newer-bootupd", ["with bootupd 0.4.1: the image's GRUB", "the menu is bootupd's own now"]),
     ("an-old-boot-menu-and-the-2011-certificates", ["at this start: the boot loader's update service", "at this start: the image's GRUB", "the menu is bootupd's own now", "stops at each of its four starts"]),
     ("full-boot-partition", ["/boot is full but for"]), ("sleep-with-a-loaded-update", ["the kernel says that it slept"]),
     ("services-go-and-come", ["the journal has ended", "tgos-protected-sysctl.service runs again"]), ("fifty-sleeps", ["did not sleep"]),
