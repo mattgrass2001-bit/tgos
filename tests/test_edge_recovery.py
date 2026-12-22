@@ -11,7 +11,7 @@ import subprocess
 
 import pytest
 
-from softboot import AFTER_CHECK, COUNT, FILES, ID, PC, REPO, SUCCESS, PowerLoss, checksum, digest, program, walk
+from softboot import AFTER_CHECK, COUNT, FILES, ID, PC, REPO, SUCCESS, PowerLoss, checksum, chosen_by_hand, digest, program, walk
 
 BROKEN = ("dies", "fails", "noload")
 
@@ -42,6 +42,7 @@ def test_a_version_that_stops_working_later_never_keeps_the_pc_from_the_previous
 @pytest.mark.parametrize("kind", BROKEN)
 def test_a_broken_update_followed_by_a_good_one(kind):
     states, bad, worst = walk({"A": "ok", "O": "ok", "N": kind, "M": "ok"}, ["A", "O"], ["N", "M"], cuts=1, failing_writes=False)
+    bad = [b for b in bad if not chosen_by_hand(b, "M")]
     assert not bad, told(bad)
     assert len(states) > 300 and worst <= 6
 
@@ -86,6 +87,35 @@ def test_a_pc_with_a_single_version_always_starts_it(saves_success):
     states, bad, worst = walk({"A": "ok"}, ["A"], saves_success=saves_success, cuts=6)
     assert not bad, told(bad)
     assert worst == 1
+
+
+@pytest.mark.parametrize("kind", ["ok", *BROKEN])
+def test_an_installed_pc_whose_check_fails_from_the_start_can_always_be_used(kind):
+    """The only version fails greenboot's check, but its desktop works. Before, the count ended in the firmware's settings, at every start from
+    then on, and an update that never starts held the PC (KI-227). Now the PC starts that version each time, and the next update is
+    counted: a good one stays, and after any other the PC comes to rest in a version that can be used."""
+    states, bad, worst = walk({"A": "fails", "N": kind}, ["A"], ["N"])
+    bad = [b for b in bad if kind != "ok" or not chosen_by_hand(b, "N")]
+    assert not bad, told(bad)
+    assert len(states) > 80 and worst <= 9
+
+
+@pytest.mark.parametrize("kind", ["ok", *BROKEN])
+def test_two_versions_that_fail_the_check_and_an_update(kind):
+    """The same with an older version that fails the check too: a fault of the PC, for example."""
+    states, bad, worst = walk({"A": "fails", "O": "fails", "N": kind}, ["A", "O"], ["N"], cuts=2, failing_writes=False)
+    bad = [b for b in bad if kind != "ok" or not chosen_by_hand(b, "N")]
+    assert not bad, told(bad)
+    assert len(states) > 80 and worst <= 9
+
+
+@pytest.mark.parametrize("kind", ["ok", *BROKEN])
+def test_an_update_that_turns_bad_and_another_one_after_it(kind):
+    """The release thread's finding W-1 (review of PR 216): the older version is gone, the running one never passed the check, and the update
+    after it never starts. The PC comes to rest in the one that can be used."""
+    states, bad, worst = walk({"A": "ok", "O": "ok", "N": "dies", "M": kind}, ["A", "O"], ["N", "M"], turns={"N": "dies"}, cuts=2, failing_writes=False)
+    assert not bad, told(bad)
+    assert len(states) > 500 and worst <= 6
 
 
 def test_the_moment_without_a_count_is_the_only_gap_left():
@@ -254,9 +284,9 @@ def test_an_older_version_that_passed_here_once_keeps_its_turn():
     assert said == ["again"] * 3 + ["stays", "healthy"] and pc.booted == "O"
 
 
-def test_an_update_loaded_after_three_starts_that_were_cut_off_is_not_listed():
-    """The count of the running version has ended when the update takes its place in the boot menu, so GRUB starts the running version again.
-    That says nothing about the update: it never got a start (review of D-176, 1)."""
+def test_an_update_loaded_after_three_starts_that_were_cut_off_starts_next():
+    """The count of the running version has ended when the update takes its place in the boot menu. The update gets a count of its own: before,
+    GRUB passed over it once (and in the first form of D-176 it was listed as failed without ever having had a start: its review, 1)."""
     pc = PC({"A": "ok", "O": "ok", "M": "ok"}, ["A", "O"])
     assert pc.start() == "healthy"
     for _ in range(4):
@@ -264,11 +294,9 @@ def test_an_update_loaded_after_three_starts_that_were_cut_off_is_not_listed():
     assert pc.booted == "A" and pc.env[COUNT] == "0"
     pc.checked = False
     pc.shut_down("M")                                                          # restarted before greenboot's check has passed
-    assert pc.menu == ["M", "A"]
-    assert pc.start() == "healthy" and pc.booted == "A" and not pc.listed and "count_ended" not in pc.told
+    assert pc.menu == ["M", "A"] and pc.env[COUNT] == "4" and pc.env["tgos_counted"] == digest("M")
+    assert pc.start() == "healthy" and pc.booted == "M" and not pc.listed and "count_ended" not in pc.told
     assert not pc.env.get("tgos_left") and not any("because the count of its starts ended" in m for _, m in pc.logged)
-    pc.shut_down("M")
-    assert pc.start() == "healthy" and pc.booted == "M"
 
 
 @pytest.mark.parametrize("cut", range(12))
@@ -383,9 +411,9 @@ def test_a_resting_pc_stays_when_the_power_goes_during_the_check():
         said.append(pc.start())
         assert len(said) < 20
     pc.shut_down()
-    for _ in range(5):
-        cut_off(pc, 2)                                                         # GRUB writes once, `unfinalized` once, then the check begins
-        assert pc.booted == "A" and pc.env[SUCCESS] == "1"
+    for n in (0, 1, 2) * 2:
+        cut_off(pc, n)                                                         # in GRUB, between GRUB and `unfinalized`, during the check
+        assert pc.booted in (None, "A") and int(pc.env[COUNT]) < -1
     assert pc.start() == "stays" and pc.booted == "A"
 
 

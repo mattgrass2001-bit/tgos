@@ -574,12 +574,44 @@ def test_a_locked_update_is_not_counted(fu):
     assert not [c for c in pc.calls if c[0] == "mount" or c[2] == "set"] and "D-086" in fu.logged[-1][1]
 
 
-@pytest.mark.parametrize("counter", ["2", "0", "-1"])
-def test_while_greenboot_counts_failed_starts_of_the_running_version_nothing_is_counted(fu, counter):
+def test_while_greenboot_counts_failed_starts_of_the_running_version_nothing_is_counted(fu):
     staged(fu)
+    pc = on(fu, PC([d(NEW, staged=True), d(RUNNING, booted=True)], {"boot_success": "0", "boot_counter": "2"}))
+    shutdown(fu, pc, NEW)
+    assert pc.env["boot_counter"] == "2" and "tgos_counted" not in pc.env and "left to greenboot" in fu.logged[-1][1]
+
+
+@pytest.mark.parametrize("counter", ["0", "-1", "-2", "-9"])
+def test_an_update_loaded_after_the_check_failed_for_good_is_counted(fu, counter):
+    """The running version fails greenboot's check, and a person uses it all the same. With the ended count GRUB would pass over the update that
+    may repair the PC, and one that never starts would hold it (KI-227)."""
+    staged(fu)
+    fu.checked_now = lambda: False
     pc = on(fu, PC([d(NEW, staged=True), d(RUNNING, booted=True)], {"boot_success": "0", "boot_counter": counter}))
     shutdown(fu, pc, NEW)
-    assert pc.env["boot_counter"] == counter and "tgos_counted" not in pc.env and "left to greenboot" in fu.logged[-1][1]
+    assert pc.env["boot_counter"] == "4" and pc.env["boot_success"] == "0" and pc.env["tgos_counted"] == NEW == pc.env["greenboot_next_deployment_id"]
+
+
+@pytest.mark.parametrize("left, menu, counter", [
+    (None, None, "0"),                                                                    # an older version that may work
+    ("running:" + OLDER, None, "0"),                                                      # it passed the check here once
+    (RUNNING, None, "0"),                                                                 # the running one is the one that was left: a choice in the menu
+    (OLDER, None, "-5"), (None, [d(RUNNING, booted=True)], "-5"),                         # still nothing better
+    (None, [d(OLDER), d(RUNNING, booted=True)], "-5"),                                    # chosen in the menu: the first entry's turn is next
+])
+def test_a_pc_leaves_its_rest_when_there_is_a_better_version(fu, left, menu, counter):
+    pc = on(fu, PC(menu or [d(RUNNING, booted=True), d(OLDER)], {"boot_success": "0", "boot_counter": "-5"} | ({"tgos_left": left} if left else {})))
+    assert fu.main(["tgos-failed-updates", "unfinalized"]) == 0
+    assert pc.env["boot_counter"] == counter
+
+
+def test_at_rest_a_trigger_for_an_update_that_was_never_written_is_cleared(fu):
+    """The power went after greenboot had named the update and before `arm`: greenboot would take the next start for GRUB's fallback and make the
+    other entry, an update that never starts, the first one, uncounted."""
+    env = {"boot_success": "0", "boot_counter": "-3", "tgos_left": OLDER}
+    pc = on(fu, PC([d(RUNNING, booted=True), d(OLDER)], env | {"greenboot_next_deployment_id": OLDER, "fallback": "1"}))
+    assert fu.main(["tgos-failed-updates", "unfinalized"]) == 0
+    assert pc.env == env and "D-089" in fu.logged[-1][1]
 
 
 def test_without_a_loaded_update_nothing_is_asked(fu):
@@ -1293,21 +1325,33 @@ def test_a_damaged_environment_that_cannot_be_written_stops_nothing(fu, monkeypa
 FAILED_FOR_GOOD = {"boot_success": "0", "boot_counter": "0", "tgos_left": OLDER}
 
 
-def test_after_a_check_that_failed_for_good_grub_stays_with_the_running_version(fu):
-    pc = on(fu, PC([d(RUNNING, booted=True), d(OLDER)], FAILED_FOR_GOOD))
+@pytest.mark.parametrize("counter", ["3", "0", "-1"])
+def test_after_a_failed_check_grub_stays_with_the_running_version(fu, counter):
+    pc = on(fu, PC([d(RUNNING, booted=True), d(OLDER)], FAILED_FOR_GOOD | {"boot_counter": counter}))
     assert fu.main(["tgos-failed-updates", "rest"]) == 0
-    assert pc.env == FAILED_FOR_GOOD | {"boot_success": "1"} and "GRUB stays with the running one" in fu.logged[-1][1]
+    assert pc.env == FAILED_FOR_GOOD | {"boot_counter": "-2"} and "GRUB stays with the running one" in fu.logged[-1][1]
+
+
+@pytest.mark.parametrize("counter", ["3", "1", "0", "-1"])
+def test_a_check_that_fails_on_the_only_version_never_ends_in_the_firmwares_settings(fu, counter):
+    """After an installation the boot menu's second entry is "UEFI Firmware Settings": greenboot's own count would end there (KI-227)."""
+    pc = on(fu, PC([d(RUNNING, booted=True)], {"boot_success": "0", "boot_counter": counter}))
+    assert fu.main(["tgos-failed-updates", "rest"]) == 0
+    assert pc.env == {"boot_success": "0", "boot_counter": "-2"} and "the only version" in fu.logged[-1][1]
 
 
 @pytest.mark.parametrize("env, menu", [
-    (FAILED_FOR_GOOD | {"boot_counter": "2"}, None),                                     # greenboot restarts the PC: not for good
+    ({"boot_success": "0", "boot_counter": "2"}, None),                                  # greenboot restarts the PC, and no version was left
     ({"boot_success": "1", "tgos_left": OLDER}, None),                                   # the check passed (ExecStopPost= runs then too)
     (FAILED_FOR_GOOD | {"greenboot_next_deployment_id": RUNNING}, None),                 # greenboot goes back by itself
     ({"boot_success": "0", "boot_counter": "0"}, None),                                  # no version was left
     (FAILED_FOR_GOOD | {"tgos_left": "running:" + OLDER}, None),                         # that one passed the check here once
     (FAILED_FOR_GOOD | {"tgos_left": NEW}, None),                                        # another version than the one in the menu
     (FAILED_FOR_GOOD, [d(OLDER), d(RUNNING, booted=True)]),                              # the running one is GRUB's second entry
-    (FAILED_FOR_GOOD, [d(RUNNING, booted=True)]),                                        # the only version
+    (FAILED_FOR_GOOD | {"boot_counter": "-2"}, None),                                    # at rest already: GRUB counts on downwards
+    ({"boot_success": "0", "boot_counter": "-7"}, [d(RUNNING, booted=True)]),
+    ({"boot_success": "1"}, [d(RUNNING, booted=True)]),                                  # the only version, and its check passed
+    ({"boot_success": "0", "boot_counter": "2", "greenboot_next_deployment_id": NEW}, [d(RUNNING, booted=True)]),   # an update to be written
 ])
 def test_rest_changes_nothing_else(fu, env, menu):
     pc = on(fu, PC(menu or [d(RUNNING, booted=True), d(OLDER)], env))

@@ -20,6 +20,7 @@ import io
 import itertools
 import json
 import os
+import re
 import subprocess
 import sys
 from collections import deque
@@ -114,7 +115,10 @@ class PC:
         self.checked, self.journal, self.logged, self.told = False, [], [], []
 
     def state(self):
-        return (tuple(self.menu), tuple(sorted(self.env.items())),
+        env = dict(self.env)
+        if env.get(COUNT, "").startswith("-") and env[COUNT] != "-1":
+            env[COUNT] = "-2"                                                             # a PC at rest: GRUB counts on downwards, and nothing reads how far
+        return (tuple(self.menu), tuple(sorted(env.items())),
                 tuple(tuple(sorted(e.items())) for e in sorted(self.listed, key=lambda e: e["digest"])), self.rolled_back)
 
     # --- the disk -------------------------------------------------------------------------------------------------------------------
@@ -175,11 +179,14 @@ class PC:
         raise AssertionError(f"unexpected command {cmd}")
 
     def tgos(self, word):
-        """One run of the program as its unit runs it ("-": a failure is only logged)."""
+        """One run of the program as its unit runs it ("-": a failure is only logged). A mistake in the program itself ends the test."""
+        said = len(self.logged)
         try:
             self.fu.main(["tgos-failed-updates", word])
         except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
             self.logged.append((3, repr(exc)))
+        wrong = [m for _, m in self.logged[said:] if re.search(r"\b(NameError|UnboundLocalError|AttributeError|TypeError|IndexError|AssertionError)\(", m)]
+        assert not wrong, wrong
 
     def tgos_if_there(self, word):
         if hasattr(self.fu, word.replace("-", "_")):
@@ -261,17 +268,19 @@ class PC:
         elif int(env[COUNT]) > 0:
             said = "again"
         elif not env.get(ID):
-            self.tgos_if_there("rest")                                                    # ExecStopPost= of greenboot's check
-            return "stays"
+            said = "stays"
         else:
             try:
                 self.rollback()
+                self.rolled_back = True
+                self.unset(COUNT)
+                self.unset(ID)
+                said = "back"
             except subprocess.CalledProcessError:
-                return "stays"
-            self.rolled_back = True
-            self.unset(COUNT)
-            self.unset(ID)
-            said = "back"
+                said = "stays"
+        self.tgos_if_there("rest")                                                        # ExecStopPost= of greenboot's check, which failed
+        if said == "stays":
+            return said
         self.shut_down()                                                                  # greenboot restarts the PC in order
         return said
 
@@ -322,10 +331,12 @@ def walk(kinds, menu, updates=(), turns=None, saves_success=True, cuts=3, failin
     back: a person goes back to the older version in any healthy session (`ujust tgos-updates back`).
     window: also cut the power between greenboot's passing check, which clears the count, and `arm-next`, which starts it again.
 
-    Returns (states, bad, worst): bad has (the way there, the state, what the next 16 starts did) for each state from which the PC does not
-    reach a healthy version without a person; worst is the largest number of starts that any other state needed."""
+    Returns (states, bad, worst): bad has (the way there, the state, what the next starts did) for each state from which the PC does not
+    reach a healthy version without a person; worst is the largest number of starts that any other state needed. With no healthy version in
+    the boot menu, the PC must come to rest in a version that can be used (one that "stays"), always the same one."""
     pc = PC(kinds, menu, saves_success=saves_success)
-    assert pc.start() == "healthy"
+    while pc.start() not in ("healthy", "stays"):
+        pass
     pc.rollback_fails, pc.names_updates = rollback_fails, names_updates
 
     def restore(s, writes_left=None):
@@ -341,14 +352,24 @@ def walk(kinds, menu, updates=(), turns=None, saves_success=True, cuts=3, failin
     def finds_back(s):
         restore(s)
         said = []
-        for _ in range(16):
+        for _ in range(24):
             r = pc.start()
             said.append((pc.booted, r))
             if r == "healthy":
                 return True, said
+            if len(said) > 5 and nothing_better() and at_rest(said[-6:]):
+                return True, said[:-5]
             if r == "stays":
                 pc.shut_down()
         return False, said
+
+    def at_rest(last):
+        """Always the same version can be used, at once or after one restart (an older version that worked here once is tried first)."""
+        kinds = [r for _, r in last]
+        return len({v for v, r in last if r == "stays"}) == 1 and set(kinds) <= {"stays", "again"} and ("again", "again") not in zip(kinds, kinds[1:])
+
+    def nothing_better():
+        return not any(pc.kinds[v[0]] == "ok" for v in pc.menu)
 
     first = now(0)
     came_from, queue, bad, worst = {first: None}, deque([first]), [], 0
@@ -383,7 +404,8 @@ def walk(kinds, menu, updates=(), turns=None, saves_success=True, cuts=3, failin
                     if (window or not (pc.checked and pc.env.get(SUCCESS) == "1")) and s[2] < cuts:
                         reach(f"{how}: power loss in {pc.booted or 'GRUB'} before write {n + 1}", now(s[2] + 1))
                     continue
-                cut = 0 if r == "healthy" else s[2] + (choice is not None)
+                rested = r == "healthy" or r == "stays" and nothing_better()
+                cut = 0 if rested else s[2] + (choice is not None)
                 if cut <= cuts:
                     reach(f"{how}: {pc.booted} {r}", now(cut))
                 break
@@ -399,9 +421,9 @@ def walk(kinds, menu, updates=(), turns=None, saves_success=True, cuts=3, failin
                 try:
                     pc.shut_down(load, **x)
                 except PowerLoss:
-                    reach(f"{how}: {running} {r}; restart with {load} loaded {x or ''}: power loss before write {n + 1}", now(0 if r == "healthy" else s[2]))
+                    reach(f"{how}: {running} {r}; restart with {load} loaded {x or ''}: power loss before write {n + 1}", now(0 if rested else s[2]))
                     continue
-                reach(f"{how}: {running} {r}; restart with {load} loaded {x or ''}", now(0 if r == "healthy" else s[2]))
+                reach(f"{how}: {running} {r}; restart with {load} loaded {x or ''}", now(0 if rested else s[2]))
             for n in range(20) if back and checked else ():
                 restore(session, n)
                 pc.booted, pc.checked = running, checked
@@ -420,3 +442,12 @@ def walk(kinds, menu, updates=(), turns=None, saves_success=True, cuts=3, failin
                 pc.kinds[v] = kind
                 reach(f"{v} does not work any more ({kind})", now(s[2]))
     return came_from, bad, worst
+
+
+def chosen_by_hand(b, good):
+    """Whether an entry of `walk`'s BAD is no more than D-176's limit (a): the person took the other version in the boot menu, which can be used but fails the check, before GOOD had its starts.
+    The PC stays with their choice. GOOD can be chosen in the menu, and the next update is counted as usual."""
+    steps, state, said = b
+    rests = [v for v, r in said if r == "stays"]
+    return (any("chosen in the menu" in x for x in steps) and dict(state[0][1]).get("tgos_left") == digest(good) and
+            len(rests) > 18 and set(rests) == {state[0][0][0]} and good not in rests)

@@ -1,33 +1,33 @@
 arm-next after the check: yes
-  states  stuck  starts  case
-     399      0       5  an update that dies, GRUB saves boot_success (1 s)
-     361      0       5  an update that dies, GRUB does not save boot_success (1 s)
-    1537      0       6  an update that fails, GRUB saves boot_success (4 s)
-    1471      0       6  an update that fails, GRUB does not save boot_success (4 s)
-     217      0       1  an update that noload, GRUB saves boot_success (1 s)
-     187      0       1  an update that noload, GRUB does not save boot_success (1 s)
-     104      0       5  the running version later dies, GRUB saves boot_success (0 s)
-     100      0       5  the running version later dies, GRUB does not save boot_success (0 s)
-     154      0       6  the running version later fails, GRUB saves boot_success (0 s)
-     152      0       6  the running version later fails, GRUB does not save boot_success (0 s)
-     104      0       5  the running version later noload, GRUB saves boot_success (0 s)
-     100      0       5  the running version later noload, GRUB does not save boot_success (0 s)
-     905      0       5  an update that dies, and /boot is full (3 s)
-     735      0       5  an update that fails, and /boot is full (2 s)
-     331      0       5  an update that noload, and /boot is full (1 s)
-     323      0       5  an update that dies, on a PC with layered packages (KI-186) (1 s)
-     921      0       6  an update that fails, on a PC with layered packages (KI-186) (3 s)
-     141      0       1  an update that noload, on a PC with layered packages (KI-186) (1 s)
-     676      0       5  an update that dies, then a good one, one cut (2 s)
-    2619      0       6  an update that fails, then a good one, one cut (7 s)
-     404      0       1  an update that noload, then a good one, one cut (1 s)
-     459      0       5  the running version once more with a kernel parameter with which it dies (2 s)
-    1110      0       6  the running version once more with a kernel parameter with which it fails (4 s)
-     341      0       5  the running version once more with a kernel parameter with which it noload (2 s)
-     863      0       5  an update that dies, and `ujust tgos-updates back` in any session (3 s)
-    3274      0       6  an update that fails, and `ujust tgos-updates back` in any session (9 s)
-     487      0       1  an update that noload, and `ujust tgos-updates back` in any session (2 s)
-     338      2       5  back to an older version that later dies (1 s)
+  states  stuck  chosen  starts  case
+     399      0       0       5  an update that dies, GRUB saves boot_success (1 s)
+     361      0       0       5  an update that dies, GRUB does not save boot_success (1 s)
+    1549      0       0       6  an update that fails, GRUB saves boot_success (5 s)
+    1483      0       0       6  an update that fails, GRUB does not save boot_success (4 s)
+     217      0       0       1  an update that noload, GRUB saves boot_success (1 s)
+     187      0       0       1  an update that noload, GRUB does not save boot_success (1 s)
+     104      0       0       5  the running version later dies, GRUB saves boot_success (0 s)
+     100      0       0       5  the running version later dies, GRUB does not save boot_success (0 s)
+     154      0       0       6  the running version later fails, GRUB saves boot_success (0 s)
+     152      0       0       6  the running version later fails, GRUB does not save boot_success (0 s)
+     104      0       0       5  the running version later noload, GRUB saves boot_success (0 s)
+     100      0       0       5  the running version later noload, GRUB does not save boot_success (0 s)
+     905      0       0       5  an update that dies, and /boot is full (4 s)
+     735      0       0       5  an update that fails, and /boot is full (3 s)
+     331      0       0       5  an update that noload, and /boot is full (2 s)
+     323      0       0       5  an update that dies, on a PC with layered packages (KI-186) (1 s)
+     933      0       0       6  an update that fails, on a PC with layered packages (KI-186) (4 s)
+     141      0       0       1  an update that noload, on a PC with layered packages (KI-186) (1 s)
+     676      0       0       5  an update that dies, then a good one, one cut (3 s)
+    2302      0      12       5  an update that fails, then a good one, one cut (8 s)
+     404      0       0       1  an update that noload, then a good one, one cut (2 s)
+     459      0       0       5  the running version once more with a kernel parameter with which it dies (3 s)
+    1118      0       0       6  the running version once more with a kernel parameter with which it fails (5 s)
+     341      0       0       5  the running version once more with a kernel parameter with which it noload (2 s)
+     863      0       0       5  an update that dies, and `ujust tgos-updates back` in any session (3 s)
+    3306      0       0       6  an update that fails, and `ujust tgos-updates back` in any session (11 s)
+     487      0       0       1  an update that noload, and `ujust tgos-updates back` in any session (2 s)
+     338      2       0       5  back to an older version that later dies (1 s)
           the shortest way to a state that the PC does not leave by itself:
             start: N healthy; back; restart: power loss before write 3
             start: power loss in GRUB before write 2
@@ -36,9 +36,9 @@ arm-next after the check: yes
             A does not work any more (dies)
             start: A dies
             start: N healthy; back; restart: power loss before write 2
-            then: A dies, A dies, A dies, A dies, A dies, ... (16 starts)
-     512      0       6  back to an older version that later fails (1 s)
-     338      2       5  back to an older version that later noload (1 s)
+            then: A dies, A dies, A dies, A dies, A dies, ... (24 starts)
+     512      0       0       6  back to an older version that later fails (1 s)
+     338      2       0       5  back to an older version that later noload (1 s)
           the shortest way to a state that the PC does not leave by itself:
             start: N healthy; back; restart: power loss before write 3
             start: power loss in GRUB before write 2
@@ -47,43 +47,18 @@ arm-next after the check: yes
             A does not work any more (noload)
             start: None menu
             start: N healthy; back; restart: power loss before write 2
-            then: - menu, - menu, - menu, - menu, - menu, ... (16 starts)
-      13      0       1  a single version, six cuts in a row (0 s)
-    2126      0       5  an update that dies, then a good one, three cuts, every failing write (11 s)
-    1293      0       1  an update that noload, then a good one, three cuts, every failing write (8 s)
-    5271      9       6  an update that fails, then a good one, two cuts, every failing write (19 s)
-          the shortest way to a state that the PC does not leave by itself:
-            start: A healthy; restart with N loaded 
-            start, the other version chosen in the menu: A healthy; restart with M loaded : power loss before write 2
-            start, the other version chosen in the menu: power loss in N before write 5
-            start, the other version chosen in the menu: A healthy; restart with M loaded : power loss before write 2
-            start: N again
-            start: N again
-            start: N again
-            start: N stays; restart with M loaded 
-            start: power loss in N before write 4
-            start, the other version chosen in the menu: power loss in N before write 5
-            then: N again, N again, N again, N stays, N stays, ... (16 starts)
-    4759     48       5  two broken updates (dies, fails), two cuts (9 s)
-          the shortest way to a state that the PC does not leave by itself:
-            start: A healthy; restart with M loaded 
-            start, the other version chosen in the menu: A healthy; restart with N loaded : power loss before write 2
-            start, the other version chosen in the menu: M again
-            start: power loss in GRUB before write 2
-            start: M again
-            start: M stays; restart with N loaded 
-            then: M stays, N dies, N dies, N dies, N dies, ... (16 starts)
-    3479     48       5  two broken updates (fails, noload), two cuts (6 s)
-          the shortest way to a state that the PC does not leave by itself:
-            start: A healthy; restart with N loaded 
-            start, the other version chosen in the menu: A healthy; restart with M loaded : power loss before write 2
-            start, the other version chosen in the menu: N again
-            start: power loss in GRUB before write 2
-            start: N again
-            start: N stays; restart with M loaded 
-            then: N stays, - menu, - menu, - menu, - menu, ... (16 starts)
-   36604    109          in all. stuck: from there 16 starts reach no version that passes the check; starts: the most that any other state needed
-
-real	1m50.489s
-user	1m46.802s
-sys	0m2.939s
+            then: - menu, - menu, - menu, - menu, - menu, ... (24 starts)
+      13      0       0       1  a single version, six cuts in a row (0 s)
+     382      0      14       6  a single version that fails the check, and an update that is ok (1 s)
+     193      0       0       6  a single version that fails the check, and an update that is dies (0 s)
+    1929      0       0       9  a single version that fails the check, and an update that is fails (3 s)
+      98      0       0       2  a single version that fails the check, and an update that is noload (0 s)
+     138      0      18       5  two versions that fail the check, and an update that is ok, two cuts (0 s)
+     290      0       0       6  two versions that fail the check, and an update that is dies, two cuts (0 s)
+    1334      0       0       9  two versions that fail the check, and an update that is fails, two cuts (2 s)
+     156      0       0       5  two versions that fail the check, and an update that is noload, two cuts (0 s)
+    1323      0       0       5  an update that later dies, and another one that is ok, two cuts (4 s)
+    1235      0       0       5  an update that later dies, and another one that is dies, two cuts (3 s)
+    5110      0       0       6  an update that later dies, and another one that is fails, two cuts (12 s)
+     693      0       0       5  an update that later dies, and another one that is noload, two cuts (2 s)
+   32316      4      44          in all. stuck: from there 24 starts reach no version that passes the check or, when the boot menu has none, no rest in one that can be used; chosen: it stays in a version that can be used and that the person took in the boot menu instead of a good update; starts: the most that any other state needed

@@ -6,7 +6,7 @@ starts and the environment afterwards are compared.
   PYTHONPATH=src python3 evidence/edge-cases-1.0/tools/grub_real.py /tmp/base/root     (tools/unpack-base.py unpacks the base)
 
 VIRTUAL for GRUB itself: no TGOS system starts here; the kernel's first line on the serial port names the entry and QEMU is stopped.
-JOBS=n starts n at a time (4); FIRST=n goes on at case n, after a run that was stopped.
+JOBS=n starts n at a time (4); FIRST=n goes on at case n, after a run that was stopped; COUNTS=-2,-3 takes these values of boot_counter instead.
 Needs qemu-system-x86_64, OVMF, mtools and e2fsprogs. No root. Writes only into a new folder in /tmp.
 """
 import concurrent.futures
@@ -25,6 +25,7 @@ from softboot import COUNT, FALLBACK, PC, SUCCESS  # noqa: E402
 BASE = Path(sys.argv[1])
 STATIC = BASE / "usr/lib/bootupd/grub2-static"
 OVMF = Path("/usr/share/OVMF")
+COUNTS = os.environ["COUNTS"].split(",") if "COUNTS" in os.environ else (None, "4", "1", "0", "-1")
 WORK = Path(tempfile.mkdtemp(prefix="grub-real-"))
 
 
@@ -101,7 +102,7 @@ def main():
     prepare()
     cases = []
     for menu, kind, count, success, fallback, glued in itertools.product(
-            (["A", "B"], ["A"]), ("ok", "noload"), (None, "4", "1", "0", "-1"), (None, "0", "1"), (None, "1"), (False, True)):
+            (["A", "B"], ["A"]), ("ok", "noload"), COUNTS, (None, "0", "1"), (None, "1"), (False, True)):
         env = {k: v for k, v in ((COUNT, count), (SUCCESS, success), (FALLBACK, fallback)) if v is not None}
         cases.append(({"A": kind, "B": "ok"}, menu, env, glued))
     cases, wrong = cases[int(os.environ.get("FIRST", "0")):], 0

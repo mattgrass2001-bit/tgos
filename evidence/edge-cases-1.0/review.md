@@ -10,7 +10,7 @@ were confirmed and handled before the pull request. The reviewer's scenarios wer
 
 | No. | Finding | What was done |
 |---|---|---|
-| 1 | An update that is loaded after three starts that were cut off inherits a count that is nearly at its end, and is listed as failed after one start | `settle` tells whether the count's end was taken by GRUB (`taken`) and lists only the version that was counted. Test: `test_an_update_loaded_after_three_starts_that_were_cut_off_is_not_listed` |
+| 1 | An update that is loaded after three starts that were cut off inherits a count that is nearly at its end, and is listed as failed after one start | `settle` tells whether the count's end was taken by GRUB (`taken`) and lists only the version that was counted. Test: `test_an_update_loaded_after_three_starts_that_were_cut_off_starts_next` |
 | 2 | A name in `tgos_counted` that an older TGOS left behind makes a healthy version one that "was left before it passed" | `went_back` asks the journal of the start before for greenboot's own line, and does not conclude it from names alone. Test: `test_a_name_that_an_older_tgos_left_behind_is_no_failed_version` |
 | 3 | After `rpm-ostree cleanup -r` in a session the count goes on although only one version is left; its end is the firmware's settings | The count is taken back at the shutdown (`arm-next`) and at the next start (`settle`). What is left: a cleanup, then a power cut, then four starts that die before `unfinalized` (limit (b) of D-176). Test: `test_the_only_version_left_is_not_counted_any_more` |
 | 4 | When no version passes the check, the PC changes from one to the other for ever, with four restarts each time | `rest`, from `ExecStopPost=` of greenboot's check: GRUB stays with the running version. Tests: `test_with_no_version_that_passes_the_check_the_pc_comes_to_rest`, `test_rest_changes_nothing_else` |
@@ -38,3 +38,11 @@ real words in the journal. Verdict: "ready after fixes". Handled before the pull
 
 The simulation has two deployments of one image, `back` and greenboot's real words now. The reviewer also noted two rare ways to the version that
 does not start which need restarts before the check has passed and a choice in the boot menu that is cut off; they are as before D-176.
+
+## The release thread's review of pull request 216
+
+It read the change to the image, ran the tests and added walks with a second update of each kind. "OK to merge", with one finding that did not stop it:
+
+| No. | Finding | What was done (E-356) |
+|---|---|---|
+| W-1 | A version that a person chose in the boot menu fails the check, and the next update never starts: the older version is gone, and the PC does not come to rest in the one that can be used | The walk now knows PCs on which no version passes, and asks for rest there. That showed KI-227, which needs no power cut: greenboot's own count of a single version that fails the check ends in the firmware's settings. Both are fixed. Tests: `test_an_update_that_turns_bad_and_another_one_after_it`, `test_an_installed_pc_whose_check_fails_from_the_start_can_always_be_used`, `test_two_versions_that_fail_the_check_and_an_update` |
