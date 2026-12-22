@@ -6,7 +6,7 @@ image. It is about everyday use, not about platform trust. The anti-cheat side i
 [anti-cheat-trust-gap.md](anti-cheat-trust-gap.md).
 
 No fix here was tried on a TGOS that was started on a PC. Item 16's service ran on the development PC with a made-up controller, the effect of item 14's limit was tried there with a made-up crashing program (E-117), and readings of that PC are labelled PHYSICAL (the KWin plugin, E-127; memory settings and `ds-inhibit`, E-118 and E-119); some statements cite TGOS's own earlier VM runs and are labelled VIRTUAL. Every change listed as done is **UNIT**: a test reads the file that goes into
-the image (or runs the helper program; for items 17 and 18 the base's own WirePlumber and TuneD also ran with the files, on made-up devices) ([status.md](status.md#verification-levels)). Whether the fix works on a PC is **[UNTESTED]** and each item
+the image (or runs the helper program; the base's own programs also read the files of most items in a cloud container, for items 6, 10, 17 and 18 with made-up devices: E-290, E-291) ([status.md](status.md#verification-levels)). Whether the fix works on a PC is **[UNTESTED]** and each item
 says how to check it.
 
 **Before a default here is changed to make games faster, measure it.** The rule, and the tool that measures frame times,
@@ -25,12 +25,12 @@ every entry there is a problem that users hit often enough for the maintainers t
 
 - No complaints were counted. The rank is a judgement from how often a problem shows up in those places, how badly it
   spoils a game session, and how small the fix is.
-- For items 1 to 13 only the base's documentation was read, not its files; for the DualSense and memory-pressure notes and items 14 and 16, Bazzite's build scripts, systemd's source and TGOS's own records of the base were read as well; for item 15 and the notes of round 4, the CachyOS script, Flatpak's source and manual, the Flathub pages of Heroic and Discord, Bazzite's own sysctl file, and TGOS's own records of this PC (E-125) were read as well; for section C (E-115), Bazzite's page, Fedora's `rawhide` policy source, the package source of the base's SELinux workaround and openSUSE's article; for the notes added in E-116 (item 1, the memory maps, the shutdown wait and section D), the package lists of the base of 0.1.8, Bazzite's `timeout.conf` and systemd v262's `50-default.conf`. Where this page says "the base does not do it", it means that
+- In that research, for items 1 to 13 only the base's documentation was read, not its files; for the DualSense and memory-pressure notes and items 14 and 16, Bazzite's build scripts, systemd's source and TGOS's own records of the base were read as well; for item 15 and the notes of round 4, the CachyOS script, Flatpak's source and manual, the Flathub pages of Heroic and Discord, Bazzite's own sysctl file, and TGOS's own records of this PC (E-125) were read as well; for section C (E-115), Bazzite's page, Fedora's `rawhide` policy source, the package source of the base's SELinux workaround and openSUSE's article; for the notes added in E-116 (item 1, the memory maps, the shutdown wait and section D), the package lists of the base of 0.1.8, Bazzite's `timeout.conf` and systemd v262's `50-default.conf`. Where this page says "the base does not do it", it means that
   its documentation lists the fix as something the user must do. Each item gives a command that checks it on a running TGOS.
 - Problems that need a particular GPU, board or headset cannot be settled in a cloud container. They are listed below,
   under "Not done".
 - **Since E-291 (2026-12-22) the base's own files were read** for the statements marked E-291: the pinned base of 0.1.8 (45.20261207) was unpacked in a cloud container, and its own programs read the files of items 1 to 6, 10, 11, 14 and 15
-  ([record](../evidence/fixes/everyday-on-the-base/README.md)). That shows that a file is found and understood, not that the symptom goes away on a PC.
+  ([record](../evidence/fixes/everyday-on-the-base/README.md)). That shows that a file is found and gives the intended value (for item 14 only that it is found: systemd-coredump itself did not run), not that the symptom goes away on a PC.
 
 ## Ranking
 
@@ -93,7 +93,8 @@ These came up in the research and need nothing from TGOS. "Seen" means TGOS has 
   Nothing to do, except that a unit with its own longer limit keeps it: `uupd` and `uupd-manual` have 600 s and `tgos-bootentries-finalize` 2 minutes, on purpose
   (`image/files/usr/lib/systemd/system/`). Check on a running TGOS: `systemctl show -p DefaultTimeoutStopUSec`. [UNTESTED]
 - **The file indexer (Baloo) reading the whole home folder.** Fedora's package narrows the default folders to Documents, Music, Pictures, Videos and Downloads (a participant in
-  [KDE's forum](https://discuss.kde.org/t/discussion-on-baloo-defaults/39526); their role is not named there). Bazzite goes further: its `baloofilerc` excludes the whole home folder (`exclude folders[$e]=$HOME`, `usr/share/kde-settings/kde-profile/default/xdg/` in the base, E-291).
+  [KDE's forum](https://discuss.kde.org/t/discussion-on-baloo-defaults/39526); their role is not named there). In the base KDE's own default (`usr/share/config.kcfg/baloosettings.kcfg`) is
+  the same four without Downloads, and the rest of the home folder is left out; Bazzite's `baloofilerc` only repeats that. The reviewer of E-291 ran the base's indexer: a file in `~/Documents` was indexed, one in `~` was not.
 - **A PlayStation controller's touchpad that moves the desktop pointer.** Handled in Steam, as far as one forum answer says; not known elsewhere (KI-77, c). Bazzite's build script installs the package `ds-inhibit` and enables `ds-inhibit.service` in the desktop build
   (`build_files/bazzite/07-install-packages.sh` and `12-finalize.sh` on the `main` branch, read on 2026-12-15). TGOS has seen it: the package is in the base's list of packages
   ([manifest](../evidence/fixes/real-pc/base/prover/logs/desktop-manifest.json)) and a process `ds-inhibit` runs in the runtime checks of 0.1.3 to 0.1.5 (VIRTUAL, for example
@@ -114,7 +115,8 @@ These came up in the research and need nothing from TGOS. "Seen" means TGOS has 
   `flatpak override --user --filesystem=/games com.heroicgameslauncher.hgl`. Check: `flatpak info --show-permissions com.heroicgameslauncher.hgl`. [UNTESTED] Steam is another case ([item 12](#12-a-game-drive-that-is-not-mounted-read-only-without-permission-or-full)).
 - **Games and programs cannot tell Discord what a person does (Rich Presence), because its Flatpak keeps the socket to itself.** Flathub's page asks for a link made by hand ([below](#needs-hardware-or-work-upstream)). Bazzite puts it in the settings of every
   new account (`/etc/skel/.config/user-tmpfiles.d/discord-rpc.conf`, E-291). An account that is older than that file does not get it; then copy the file to `~/.config/user-tmpfiles.d/` and log in again. [UNTESTED]
-- **`switcherooctl launch %command%` from guides for laptops with two graphics cards.** Bazzite's `/usr/bin/switcherooctl` is a script that says it was replaced by `cardwire` and starts the program with `cardwire launch` (E-291, read, not run).
+- **`switcherooctl launch %command%` from guides for laptops with two graphics cards.** Bazzite's `/usr/bin/switcherooctl` is a script that says it was replaced by `cardwire` and starts the program with `cardwire launch` (E-291, read, not run). In Protected Gaming Mode one part of `cardwire`,
+  blocking a graphics card, may not work ([protected-gaming-mode.md](protected-gaming-mode.md)). [UNTESTED]
 - **A slowdown from the kernel's split-lock handling.** Unless `kernel.split_lock_mitigate` is 0, the kernel makes a program that does a split lock wait and lets one core at a time do it; the kernel's text adds that 0 "will also
   increase system exposure to denial of service attacks from split lock users" ([sysctl text](https://github.com/torvalds/linux/blob/master/Documentation/admin-guide/sysctl/kernel.rst)). A player on Fedora 44 reports 60 to 80
   jittery frames per second in The Division 2 that rose "to the 180's" with `sudo sysctl -w kernel.split_lock_mitigate=0` (one poster, no logs, nobody else tried it: [thread](https://discussion.fedoraproject.org/t/poor-performance-in-just-one-game/197907)). Bazzite already sets it:
@@ -366,7 +368,7 @@ folder where games are kept. The helper is `image/files/usr/libexec/tgos/tgos-ga
   This is a default although it gives something up (D-050): what goes is the stack trace of the biggest crashes, which a player rarely needs (not measured), and the way back is one file. Storage, compression and the other limits are not touched.
   The way back: a file of the same name (or an empty one) in `/etc/systemd/coredump.conf.d`. A developer who needs the stack of a big program raises the limit that way for the run.
 - **Not known.** That this removes the freeze (the thread's cause is not known, and on the development PC a running Vulkan program did not stall during a dump, with or without the limit, but the desktop was not watched), how a dump of more than 4 GiB or one on a smaller PC behaves, and how often a cut core matters. The file itself was not booted on a PC. [UNTESTED]
-- **Seen with the base's systemd (E-291).** `systemd-analyze cat-config systemd/coredump.conf` lists the file, and no other file of the base sets a limit.
+- **Seen with the base's systemd (E-291).** `systemd-analyze cat-config systemd/coredump.conf` lists the file, and no other file of the base sets a limit. That command joins the files and does not judge them; systemd-coredump did not run.
 - **Check on a running TGOS.** `systemd-analyze cat-config systemd/coredump.conf` lists the file; `coredumpctl list` and `du -sh /var/lib/systemd/coredump` show what a crash left; after a crash of a big program `journalctl -t systemd-coredump -o verbose | grep COREDUMP_TRUNCATED` shows `COREDUMP_TRUNCATED=1` when the limit worked. [UNTESTED]
 - **Test.** `tests/test_coredump_limit.py` (the file is read byte by byte, and the real `systemd-analyze` is asked which files it reads for the whole image tree), [record](../evidence/fixes/memory-and-cores/README.md).
 
@@ -532,17 +534,22 @@ Both items are defaults of the image. For both, the base's own programs were run
 
 ## Settings that KDE already has
 
-Two complaints that people bring from Windows have a switch in System Settings. TGOS changes neither by itself and has no `ujust` tweak for them: the switch is one click, and a tweak would have to edit a file that KDE writes too
+Mouse acceleration and push-to-talk are two things that people miss from Windows. What can be set is in System Settings. TGOS changes neither by itself and has no `ujust` tweak for them: the switch is one click, and a tweak would have to edit a file that KDE writes too
 ([D-147](decisions.md#d-147)). The names are from the base's Plasma 6.8.4 (E-291); nobody has clicked through them on a TGOS. [UNTESTED]
 
 - **The mouse feels different from Windows, or speeds up when it is moved fast** (threads: [Universal Blue](https://universal-blue.discourse.group/t/why-is-mouse-acceleration-enabled-by-default/10954),
   [Fedora](https://discussion.fedoraproject.org/t/mouse-pointer-acceleration-defaults-under-plasma-wayland-on-install/179313)). System Settings, Mouse: turn off "Enable pointer acceleration". It counts for one mouse at a time (KWin stores it by the
   mouse's name and ids), so do it again for a new mouse.
-- **Push-to-talk works in Discord's window but not in the game.** On Wayland a program hears keys only while it is in front. For programs that run through XWayland KWin passes on the modifier keys and combinations with them, not mouse buttons
-  (`kwin.kcfg`: `XwaylandEavesdrops` is `Combinations`, `XwaylandEavesdropsMouse` is `false`). System Settings, Legacy X11 App Support: "Listening for mouse buttons: Allowed" lets a side button work (KDE calls it "Moderate security"; it fixed it for
-  one poster, and not the middle button for another: [CachyOS forum](https://discuss.cachyos.org/t/wayland-global-hotkeys-for-ptt-and-the-middle-mouse-button/13437)). The simplest way that changes nothing: use Ctrl, Alt or Shift as the
-  push-to-talk key. "Always allowed" for keystrokes lets every such program read what is typed in any other; KDE's own text there warns of stolen passwords, so do not use it. None of this reaches a Discord that runs as a Wayland program: these
-  settings are for X11 programs only.
+- **Push-to-talk during a game.** On Wayland a program hears keys only while it is in front, so a voice program has to ask KDE for a global shortcut. Discord does that now: its [post of 2026-11-12](https://discord.com/blog/discord-linux-a-year-of-upgrades)
+  says that push-to-talk works on Linux when Discord is not in front. Two faults were reported with it that autumn:
+  - *Talking stops when another key is pressed* ([CachyOS forum](https://discuss.cachyos.org/t/discord-ptt-broken/38786)). KDE fixed it in `kglobalacceld` 6.8.4 ([change](https://invent.kde.org/plasma/kglobalacceld/-/merge_requests/130)), the version that
+    the base of 0.1.8 has; the new function is in the base's library (E-291).
+  - *The key does nothing in the game any more.* KDE keeps a key that is a global shortcut to itself, so a letter that is push-to-talk cannot be typed or used in a game while Discord runs
+    ([KDE's forum](https://discuss.kde.org/t/allow-letters-to-be-used-as-single-key-global-shortcuts-without-disabling-input-globally/47045)). It was open at KDE in November 2026 (bug 527548, by that thread). Choose a key that the game does not use.
+- **Push-to-talk in a voice program that still runs as an X11 program.** This is for such programs only, not for a Discord that runs on Wayland ([its Flatpak does by default](#needs-hardware-or-work-upstream)). KWin passes on Ctrl, Alt, Shift and Meta, and keys pressed
+  together with Ctrl, Alt or Meta, but no mouse buttons (`kwin.kcfg`: `XwaylandEavesdrops` is `Combinations`, `XwaylandEavesdropsMouse` is `false`). So a push-to-talk key of Ctrl, Alt or Shift needs no change. For a side button of the mouse: System Settings,
+  Legacy X11 App Support, "Listening for mouse buttons": "Allowed" (KDE calls it "Moderate security"; it fixed it for one poster, and not the middle button for another: [CachyOS forum](https://discuss.cachyos.org/t/wayland-global-hotkeys-for-ptt-and-the-middle-mouse-button/13437)).
+  "Always allowed" for keystrokes lets every X11 program read what is typed in any other; KDE's own text there warns of stolen passwords, so do not use it.
 
 ## Not done
 

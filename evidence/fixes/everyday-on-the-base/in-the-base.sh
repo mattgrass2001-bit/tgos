@@ -14,7 +14,7 @@ as /usr/lib/systemd/user-environment-generators/30-systemd-environment-d-generat
 echo "-- items 4 and 5: NetworkManager --print-config"
 NetworkManager --print-config 2>/dev/null | grep -E "^\[main\]|^\[connection|hostname-mode|wifi\.powersave" | sed 's/^/   /'
 echo "-- item 14: systemd-coredump's settings"
-systemd-analyze cat-config systemd/coredump.conf | grep -E "^# /|^[A-Z]" | sed 's/^/   /'
+systemd-analyze cat-config systemd/coredump.conf | grep -E "^# /|^[A-Z[]" | sed 's/^/   /'
 echo "-- items 2, 9 and 15: commands from guides"
 for c in gamemoderun game-performance prime-run powerprofilesctl; do p=$(command -v $c) && echo "   $c: $p, runs a program: $(as $c bash -c 'echo "yes, exit status 7 is kept"; exit 7' 2>/dev/null; echo $?)" | paste -sd' ' || echo "   $c: not there"; done
 echo "-- already handled: what the last file in systemd's order sets"
@@ -28,6 +28,7 @@ if [ "$1" = base ]; then
   # Not `systemctl is-enabled`: tar wrote the absolute links in /etc/systemd/system as plain files that hold their target.
   for u in cardwired switcheroo-control; do echo "   $u.service: $(ls /usr/lib/systemd/system/$u.service /etc/systemd/system/*.wants/$u.service 2>/dev/null | paste -sd' ' | grep . || echo 'not there')"; done
   echo "   kwin.kcfg: $(grep -A7 'name="XwaylandEavesdrops"' /usr/share/config.kcfg/kwin.kcfg | grep -c 'choice name') choices for XwaylandEavesdrops, default $(grep -A9 'name="XwaylandEavesdrops"' /usr/share/config.kcfg/kwin.kcfg | grep -o '<default>.*</default>'); XwaylandEavesdropsMouse $(grep -A2 'name="XwaylandEavesdropsMouse"' /usr/share/config.kcfg/kwin.kcfg | grep -o '<default>.*</default>')"
+  echo "   kglobalacceld: $(ls /usr/lib64/libKGlobalAccelD.so.*.*), releaseHeldKey in it: $(grep -c releaseHeldKey /usr/lib64/libKGlobalAccelD.so.0)"
   echo "   KDE's words in System Settings (the English side of the German catalogues):"
   python3 - <<'P'
 import gettext

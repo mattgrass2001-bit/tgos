@@ -13,6 +13,7 @@
 -- item 14: systemd-coredump's settings
    # /usr/lib/systemd/coredump.conf
    # /etc/ if the original file is shipped in /usr/), or by creating "drop-ins" in
+   [Coredump]
 -- items 2, 9 and 15: commands from guides
    gamemoderun: not there
    game-performance: not there
@@ -41,6 +42,7 @@
    cardwired.service: /etc/systemd/system/multi-user.target.wants/cardwired.service /usr/lib/systemd/system/cardwired.service
    switcheroo-control.service: not there
    kwin.kcfg: 4 choices for XwaylandEavesdrops, default <default>Combinations</default>; XwaylandEavesdropsMouse <default>false</default>
+   kglobalacceld: /usr/lib64/libKGlobalAccelD.so.6.8.4, releaseHeldKey in it: 1
    KDE's words in System Settings (the English side of the German catalogues):
       @option:check: Enable pointer acceleration
       @info:usagetip: High security; push-to-talk and other modifier-only global shortcuts will work in X11 apps
@@ -73,7 +75,9 @@
 -- item 14: systemd-coredump's settings
    # /usr/lib/systemd/coredump.conf
    # /etc/ if the original file is shipped in /usr/), or by creating "drop-ins" in
+   [Coredump]
    # /usr/lib/systemd/coredump.conf.d/90-tgos-core-size.conf
+   [Coredump]
    ProcessSizeMax=2G
    ExternalSizeMax=2G
 -- items 2, 9 and 15: commands from guides

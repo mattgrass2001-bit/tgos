@@ -272,7 +272,7 @@ was started as an image or on a PC. They are in 0.1.8.
 
 Three more are opt-in, because each gives something up: `ujust tgos-tweaks` turns on a Bluetooth headset that keeps its music quality when a program opens a
 microphone, sound devices that do not go to sleep after 5 seconds (no pop after a pause), and a software mouse cursor. Each is one file in the person's own
-settings folder (D-050, E-110). UNIT only: no WirePlumber or KWin has read the files. They are in 0.1.8.
+settings folder (D-050, E-110). UNIT; the base's own WirePlumber read its two files on a made-up device (E-291), KWin has not, and nothing ran on a PC. They are in 0.1.8.
 
 `ujust check-game-drives` is a read-only check of the folders where Steam keeps games: a drive that is not mounted, NTFS or FAT, read-only, `noexec`, no permission to write, little space (D-051, E-111). UNIT only: it has run on made-up lists and mount tables, not on a PC.
 
@@ -300,7 +300,7 @@ A harness for measuring game performance, `bench/gameperf.py` ([D-054](decisions
 
 Game controller input counts as desktop activity, so that Plasma does not lock the screen or sleep during a game played only with a controller where Steam, the launcher or the game hold nothing: a small user service, `tgos-controller-activity` (D-057, E-127). KWin's own plugin for this is off by default in the base's Plasma. UNIT; the service also ran on the development PC with a made-up controller, and KWin's idle notifications resumed at each of its calls (PHYSICAL); not with a real controller, and not started by an image. The same sweep recorded two base rules that open keyboard input more widely than the desktop does (KI-83, KI-84).
 
-The earlier everyday defaults and opt-in files (items 1 to 6, 10, 11, 14 and 15 of [linux-annoyances.md](linux-annoyances.md)) were read by the base's own programs in a cloud container, and each was found and understood as intended (E-291, [record](../evidence/fixes/everyday-on-the-base/README.md)). That is no run on a PC: that the symptoms go away stays [UNTESTED]. Two settings that KDE already has, mouse acceleration and push-to-talk in games, are explained there and not changed ([D-147](decisions.md#d-147)).
+The earlier everyday defaults and opt-in files (items 1 to 6, 10, 11, 14 and 15 of [linux-annoyances.md](linux-annoyances.md)) were read by the base's own programs in a cloud container, and each gave the intended value; for item 14 only that the file is found was seen (E-291, [record](../evidence/fixes/everyday-on-the-base/README.md)). That is no run on a PC: that the symptoms go away stays [UNTESTED]. Two settings that KDE already has, mouse acceleration and push-to-talk in games, are explained there and not changed ([D-147](decisions.md#d-147)).
 
 Two sound defaults (E-290, KI-170). On mains power the PC's analog HD-audio chip stays awake in the desktop's settings "Balanced" and "Performance", to avoid the pop that some chips make when they power down and up: Bazzite's TuneD profiles include one script of TGOS's, which looks at the power supply when a profile starts ([D-145](decisions.md#d-145)). A PlayStation controller on a USB cable no longer becomes the default speaker and microphone of a person who chose none ([D-146](decisions.md#d-146)). UNIT; the base's own TuneD and WirePlumber also ran with the files on made-up devices in a cloud container. Nothing of it ran on a PC. `tools/unpack-base.py` unpacks the pinned base for such runs.
 

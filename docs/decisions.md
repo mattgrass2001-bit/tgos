@@ -1783,7 +1783,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Rejected alternatives and why:** (1) Defaults in the image, with a note on how to turn them off: the headset's microphone is what many people buy a headset for, and the cursor file helps only a few cards. (2) A `ujust` recipe that writes below
   `/etc` with `pkexec`: it would change the system for a trade-off of one person, and it would be a file that an image update has to carry. (3) Only a paragraph of instructions: the files are short, and people copy them wrongly
   (WirePlumber changed its file format between 0.4 and 0.5).
-- **Consequences:** The files live in the person's home, so a new image changes nothing there (KI-75). Whether WirePlumber and KWin read them is [UNTESTED].
+- **Consequences:** The files live in the person's home, so a new image changes nothing there (KI-75). Whether they help on a PC is [UNTESTED]. (Since E-291: the base's WirePlumber reads its two files; KWin has not been tried.)
 - **Evidence:** [docs/linux-annoyances.md](linux-annoyances.md), `tests/test_everyday_tweaks.py`, [record](../evidence/fixes/everyday-tweaks/README.md).
 
 ### D-065
@@ -4452,14 +4452,17 @@ Open decisions that only the project's owner can take are not recorded here unti
 **Mouse acceleration and push-to-talk outside the window are explained, not changed (2026-12-22)**
 
 - **Status:** accepted. The names, the defaults and KDE's warnings were read in the base's Plasma 6.8.4 (E-291). Nobody has used the switches on a TGOS: **[UNTESTED]**.
-- **Context:** people who come from Windows ask why the mouse speeds up when it is moved fast, and why push-to-talk works in Discord's window but not in the game. Both follow from KDE's defaults, which the base does not change, and System Settings has a
-  switch for each ([linux-annoyances.md](linux-annoyances.md#settings-that-kde-already-has)).
-- **Decision:** TGOS keeps KDE's defaults and adds no `ujust tgos-tweaks` entry. The annoyances page names the switch, what it costs, and the way that needs no change (a modifier key for push-to-talk).
+- **Context:** people who come from Windows ask why the mouse speeds up when it is moved fast, and why push-to-talk does not work, or takes its key away from the game. The first is a KDE default with a switch in System Settings. The second depends
+  on the voice program: one that runs on Wayland, as Discord does now, asks KDE for a global shortcut, and one that runs as an X11 program gets what KDE's page "Legacy X11 App Support" allows ([linux-annoyances.md](linux-annoyances.md#settings-that-kde-already-has)).
+- **Decision:** TGOS keeps KDE's defaults and adds no `ujust tgos-tweaks` entry. The annoyances page names the switches, what they cost, and the choice of key that needs no change (for a Wayland program a key that the game does not use, for an X11
+  program Ctrl, Alt or Shift).
 - **Rejected alternatives:**
-  1. A default of no acceleration in the image. It is a matter of taste, it also reaches people with a touchpad or an office mouse, and KWin keeps the setting for each device in the person's own file.
+  1. A default of no acceleration in the image. KWin reads a default for mice alone (`[Libinput][Defaults][Pointer]` in `kcminputrc`, `src/backends/libinput/connection.cpp` of 6.8.4), so it could be done. But it is a matter of taste, many people are used to
+     the acceleration, and TGOS changes a default only where something is broken.
   2. An opt-in tweak for either, as [D-050](#d-050) made three. Those are files of their own that one command puts there and takes away. These settings live in KDE's shared files (`kcminputrc`, `kwinrc`), which System Settings writes too, so the
      tweak would have to edit a file that is not TGOS's and could not take back exactly what it did.
-  3. Letting X11 programs hear all keys or the mouse buttons by default. KDE's own text says that listening to all keys can let malicious software steal passwords, and calls the mouse buttons "Moderate security". A system that is about trust does not
+  3. Taking the KDE change that lets a push-to-talk key reach the game too. There is none to take: by KDE's forum it is planned and needs a change in Discord as well.
+  4. Letting X11 programs hear all keys or the mouse buttons by default. KDE's own text says that listening to all keys can let malicious software steal passwords, and calls the mouse buttons "Moderate security". A system that is about trust does not
      loosen that for everybody.
 - **Consequences:** a person has to find the page or the switch. If many ask, the login notice or the dashboard could link to it.
 - **Evidence:** E-291, [record](../evidence/fixes/everyday-on-the-base/README.md).
