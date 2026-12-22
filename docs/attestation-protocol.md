@@ -146,7 +146,7 @@ needs a proxy with its own limits ([threat-model.md §4.5](threat-model.md#45-de
    A restricted signing key whose private part can never leave the TPM is what guarantees the TPM only signs
    structures it generated itself (magic `TPM_GENERATED_VALUE`).
    On `dev` the EK must also be exactly the TCG RSA 2048 template L-1, so that one TPM has one EK and one pseudonym
-   (`check_endorsement_key`, [D-123](decisions.md#d-123)). Any problem with either key is a `400`: no session is created.
+   where the quote's qualifiedSigner is checked (`check_endorsement_key`, [D-123](decisions.md#d-123)). Any problem with either key is a `400`: no session is created.
 3. **EK certificate validation** (`ekcert.validate_ek_certificate`, never raises): chain to a trusted anchor; the certificate's
    public key must equal the supplied EK (`_same_key`); on `dev` an RSA EK with ROCA's fingerprint is a problem (E-236,
    [D-118](decisions.md#d-118)); classify the anchor `physical` or `virtual`. A chain that does
@@ -573,7 +573,7 @@ or 0x01; its value is informational. Any further PCR 14 event fails MB-2 and K-1
 - **A log with a gap** (on `dev`, [D-107](decisions.md#d-107)): when only PCRs that no check reads fail to replay and the
   IMA seal holds against the TPM's own PCR 0-9, MB-1 fails and the other checks are judged on the PCRs that replay. MB-2
   and K-1 can then fail or be `unknown`, not pass.
-- **SB-1** (on `dev`) is `warn`, not `fail`, when the platform key is a known test key (PKfail,
+- **SB-1** (on `dev`) is `warn` where it would pass, never `fail` for this alone, when the platform key is a known test key (PKfail,
   [D-117](decisions.md#d-117)).
 - **K-11** (on `dev`) reads which deployment the initrd measured into PCR 11, on TGOS protected boots. It is shown and
   not counted ([D-121](decisions.md#d-121)).

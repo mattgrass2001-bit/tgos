@@ -183,7 +183,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
 
 - **Rule:** a fact read from the event log counts only if each event's data hashes to its digest and the log's replay
   equals the TPM's PCR values (read locally, or quoted). Otherwise MB-1 or MB-2 fails and every other measured row
-  becomes UNKNOWN. One narrower case ([D-107](decisions.md#d-107)): when every PCR the policy reads (2, 4, 7, 8, 9, 14)
+  becomes UNKNOWN. One narrower case (on `dev`, [D-107](decisions.md#d-107)): when every PCR the policy reads (2, 4, 7, 8, 9, 14)
   replays and IMA's `boot_aggregate` equals the TPM's own PCR 0 to 9, MB-1 still fails, the rows that read only those
   PCRs keep their results, and MB-2 and K-1 (which read every PCR) can fail but not pass. In remote attestation a measured row other than MB-1 can pass only when IMA's `boot_aggregate`, bound
   through PCR 10, equals the replayed PCR 0 to 9 (the seal). A seal that contradicts the log makes those rows UNKNOWN
@@ -270,13 +270,13 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   have `keyCertSign`; and a critical extension that TGOS does not know makes a certificate unusable. These are problems,
   no longer warnings. Since the second round (E-095): an intermediate that has an EKU must name `tcg-kp-EKCertificate` or
   `anyExtendedKeyUsage` (EKU chaining, RE-1: a DICE Embedded CA cannot issue an EK leaf; a CA with no EKU at all is not
-  restricted, [KI-62](known-issues.md), unless it carries DICE evidence: then it needs the EK purpose or a chain that
+  restricted, [KI-62](known-issues.md), unless, on `dev`, it carries DICE evidence: then it needs the EK purpose or a chain that
   ends at one of Intel's own anchors, [D-105](decisions.md#d-105); `2.23.133.8.12`, the purpose of Intel's on-die PTT CAs, counts only in a
   chain that ends at a key of Intel's On-Die CA, [D-066](decisions.md#d-066)); an intermediate that expired after it issued the certificate below it is used with
   a warning, and one that expired before, or is not yet valid, is refused ([D-043](decisions.md#d-043)); and the unsigned
-  EK certificate is read in bounded time (INV-20, INV-21). Since E-236 ([D-118](decisions.md#d-118)): an RSA EK whose
+  EK certificate is read in bounded time (INV-20, INV-21). Since E-236 (on `dev`, [D-118](decisions.md#d-118)): an RSA EK whose
   modulus has ROCA's fingerprint (CVE-2017-15361) is a problem, because its private key can be computed. Since E-237
-  ([D-119](decisions.md#d-119)): a certificate on the path (the EK certificate, a stored intermediate, one the TPM sends,
+  (on `dev`, [D-119](decisions.md#d-119)): a certificate on the path (the EK certificate, a stored intermediate, one the TPM sends,
   or a pinned non-strict one) that the trust set's revocation list (`data/tpm-roots/revoked.json`) names is a problem; a
   strict anchor that it names is not used; and a list that exists but cannot be read is a problem for every EK
   certificate.
@@ -438,7 +438,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   shim fails closed). Since the second round (E-095, RP-1): SB-2 and K-1 also fail on a PCR 7 configuration event for a
   variable other than `SecureBoot`, `PK`, `KEK`, `db`, `dbx`, `dbt` and `dbr`, on shim's `SbatLevel` before the PCR 7
   separator (the separator must come before shim's `SbatLevel`), and on a log with PCR 7 events and no PCR 7 separator;
-  an option ROM's authority before the separator still only warns. Since E-155 ([D-078](decisions.md#d-078)): K-1
+  an option ROM's authority before the separator still only warns. Since E-155 (on `dev`, [D-078](decisions.md#d-078)): K-1
   fails, whatever the PC's own dbx holds, if any PCR 2 or PCR 4 extension (any logged type except `EV_NO_ACTION`) has the
   SHA-256 digest of a program on Microsoft's dbx list for 64-bit x86 PCs, the optional revocations included (`X64` and
   `X64_OPTIONAL` in `src/tgos/status/dbxlist.py`); the appraiser's own copy of the list decides, never one the attester
@@ -758,7 +758,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
 
 - **Rule:** the TGOS build changes nothing below the boot payload paths (`/usr/lib/modules`, `/usr/lib/efi`,
   `/usr/lib/bootupd`, `/usr/lib/ostree-boot`, `/boot`) except the kernel's `initramfs.img`, so shim, GRUB, the kernel and
-  its modules stay the base's, signed by Microsoft, Fedora and Universal Blue. Since [D-115](decisions.md#d-115) the
+  its modules stay the base's, signed by Microsoft, Fedora and Universal Blue. Since [D-115](decisions.md#d-115) (on `dev`) the
   initramfs is TGOS's own: the base's dracut procedure with the base's packages plus the dracut module `tgos-pin`
   (`image/build/build-initramfs.sh`). No signature covers an initramfs in the base either; GRUB measures it into PCR 9, and
   K-10 accepts only the digests that the list of a release names (`data/reference/boot-files.json`, added before the
@@ -851,7 +851,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   A signed result names the TPM by a pseudonym, an HMAC of the EK's public key with a secret of that verifier,
   never by the EK. Since 0.1.8 (version 2, [D-041](decisions.md#d-041)) the HMAC input is a label and the DER
   SubjectPublicKeyInfo of the key, so one TPM has one pseudonym whatever the encoding of its request, and every pseudonym
-  changed value once. Since E-246 ([D-123](decisions.md#d-123)) the verifier takes only the RSA 2048 EK of the TCG template
+  changed value once. Since E-246 (on `dev`, [D-123](decisions.md#d-123)) the verifier takes only the RSA 2048 EK of the TCG template
   L-1, so a TPM with several certified EKs still has one pseudonym where the quote's qualifiedSigner is checked (the
   default of `tgos verifier`; E-251, `subject.ek_pseudonym_bound`). The verifier creates its state directory with mode 0700 and its two secret keys (signing and
   pseudonym) with mode 0600; about an existing signing key that others can read it only warns. Evidence is redacted

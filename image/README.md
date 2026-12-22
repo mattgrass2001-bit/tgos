@@ -116,7 +116,7 @@ booted (`tgos.mode=` marker plus the parameters themselves).
 
 On `dev` (unreleased) the initramfs is TGOS's own ("TGOS's own initramfs" above). On a protected start it takes
 `CAP_SYS_RAWIO` away, reads the SATA disks' health, requires fs-verity for the deployment's files once they have it, and
-measures the mounted deployment into PCR 11. On every start a kernel panic or a crash of its systemd restarts the PC.
+measures the mounted deployment into PCR 11. On every start a crash of the initramfs's systemd restarts the PC, and so does a kernel panic until the start's health check has passed (D-130).
 
 ## IOMMU domain type lock: mechanism, proof and limits
 

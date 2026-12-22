@@ -118,7 +118,7 @@ flowchart LR
 | **8** | GRUB | Every GRUB command (`grub_cmd:`) and the **kernel command line** (`kernel_cmdline:`). This is where the Protected-Gaming-Mode parameters are measured. |
 | 9 | GRUB | Files GRUB read (grub.cfg, kernel, initrd). Up to 0.1.8 the kernel and initrd digests are not compared with a reference; on `dev`, K-10 compares them on TGOS protected boots (§9). |
 | **10** | IMA (kernel) | The IMA list. Its first entry, `boot_aggregate`, is the hash of PCR 0-9 at kernel start. The quote covers PCR 10, the verifier replays the list, and `boot_aggregate` must match the replayed PCR 0-9: this seals them against later extension (decision **D-007**). |
-| **11** | systemd; TGOS's initramfs | On `dev`, on protected boots only: systemd's boot phases and, between `enter-initrd` and `leave-initrd`, TGOS's word for the mounted deployment (K-11; [D-115](decisions.md#d-115)). |
+| **11** | systemd; TGOS's initramfs | On `dev`: on protected boots, systemd's boot phases and, between `enter-initrd` and `leave-initrd`, TGOS's word for the mounted deployment (K-11; [D-115](decisions.md#d-115)). On any boot, another word before an emergency shell of the initramfs. |
 | **14** | shim | `MokList` and `MokListX` digests, then `MokListTrusted` and `MokPolicy` if they have data. The raw lists are supplied out-of-band and bound to these digests. |
 
 **The accepted boot path.** K-1 accepts one path, judged on the order in PCR 4: a Microsoft-signed shim, then GRUB, then
@@ -526,8 +526,8 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   rule for users and a page of its own in text mode, a page before the restart with the questions and answers of the blue
   screen (on `dev`, with Secure Boot off, the order in which to turn it on instead, E-137, UNIT), the kernel's key as `TGOS-KERNEL-KEY.cer` on the EFI partition, and `xconfig --startxonboot`. Shown with the 0.1.7
   ISOs and the changed files put in, in the lab **[VERIFIED, virtual]** (E-075,
-  [record](../evidence/fixes/real-pc/installer/README.md)). The 0.1.8 ISO was built and installed in its release run and is
-  not published ([status.md](status.md#versions)). On `dev` the ISO builds add graphics and MediaTek Wi-Fi firmware
+  [record](../evidence/fixes/real-pc/installer/README.md)). The 0.1.8 ISO was built in its release run and has been published
+  since 2026-12-16 ([release `v0.1.8`](https://github.com/mattgrass2001-bit/tgos/releases/tag/v0.1.8); recorded on `main`). On `dev` the ISO builds add graphics and MediaTek Wi-Fi firmware
   ([D-114](decisions.md#d-114), [image/README.md](../image/README.md#installation-media)).
   The lab installed the unattended variant of 0.1.7 without a person, in German and with the real MokManager step:
   `met_on_virtual_tpm` locally and remotely **[VERIFIED, virtual]** (E-057,
@@ -582,7 +582,7 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
 - **Revocation** — "signed by a well-known key" also admits *old, vulnerable* signed kernels
   ([research/R3 §2.12](../research/R3-windows-platform-security-and-maa.md), SBAT cannot revoke a kernel without
   SBAT metadata). Up to 0.1.8 TGOS compares neither the kernel nor the initrd with a reference value, and it does not judge
-  the parameters that select the deployment (`ostree=`, `roothash=`, `usrhash=`, `systemd.verity_*`). The deployment is
+  the parameters that select the deployment (`ostree=`, `roothash=`, `usrhash=`, `systemd.verity_*`; nor does `dev`). The deployment is
   therefore not pinned ([threat-model.md](threat-model.md), R10). On `dev`, K-10 compares the kernel and the initrd with
   each release's on TGOS protected boots ([D-106](decisions.md#d-106)), `tgos verify-result --require-min-release` can
   refuse an older release's ([D-131](decisions.md#d-131)), and K-11 shows the deployment that the initramfs measured,
