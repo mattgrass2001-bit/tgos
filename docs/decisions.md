@@ -201,8 +201,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-222](#d-222) | Only root may use io_uring, and memory addresses are drawn from the largest range | accepted, for the version after 0.1.9; VIRTUAL on the base with kernel 7.3.9, Steam's start and a Proton among it | 2026-12-22 |
 | [D-223](#d-223) | No program without root brings ESP, AH or IPComp (IPsec) into the kernel | accepted, for the version after 0.1.9; VIRTUAL | 2026-12-22 |
 | [D-224](#d-224) | No program without root brings the firewall's rarely used parts into the kernel | accepted, for the version after 0.1.9; VIRTUAL | 2026-12-22 |
-| [D-235](#d-235) | The driver of CDEmu's virtual drives, with which any program could make up a disk, and 12 rare file systems stay out of the kernel | accepted, for the version after 0.1.9; @@LEVEL235@@ | 2026-12-22 |
-| [D-236](#d-236) | Only root asks systemd's image mounter | accepted, for the version after 0.1.9; @@LEVEL236@@ | 2026-12-22 |
+| [D-235](#d-235) | The driver of CDEmu's virtual drives, with which any program could make up a disk, and 12 rare file systems stay out of the kernel | accepted, for the version after 0.1.9; VIRTUAL | 2026-12-22 |
+| [D-236](#d-236) | Only root asks systemd's image mounter | accepted, for the version after 0.1.9; VIRTUAL | 2026-12-22 |
 | [D-237](#d-237) | The mainboard's I2C and SMBus buses belong to root, until the owner opens them or has OpenRGB | accepted, for the version after 0.1.9; VIRTUAL | 2026-12-22 |
 | [D-239](#d-239) | An administrator's password before root opens USB devices, changes the firewall, or stops the daily update for a program | accepted, for the version after 0.1.9; @@LEVEL239@@ | 2026-12-22 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
@@ -6397,7 +6397,7 @@ does (2026-12-22)**
 
 **The driver of CDEmu's virtual drives and 12 rare file systems stay out of the kernel (2026-12-22)**
 
-- **Status:** accepted, for the version after 0.1.9 (E-484). @@LEVEL235@@; **[UNTESTED]** on a PC.
+- **Status:** accepted, for the version after 0.1.9 (E-484). VIRTUAL; **[UNTESTED]** on a PC.
 - **Context:** Bazzite loads the driver `vhba` at every start and lets every program of the person at the screen use it. It is made for CDEmu's virtual CD drives, which the image does not have, and a program can answer through it as any
   disk ([KI-263](known-issues.md)). The desktop's disk service mounts such a drive without a password. The build's check of udev rules had passed the rule. The kernel also loads a file system for every program that asks, and the one that
   a stick wants.
@@ -6418,14 +6418,16 @@ does (2026-12-22)**
 
 **Only root asks systemd's image mounter (2026-12-22)**
 
-- **Status:** accepted, for the version after 0.1.9 (E-485). @@LEVEL236@@; **[UNTESTED]** on a PC.
-- **Context:** `systemd-mountfsd` mounts disk images for programs without root. It makes a disk of the program's file and lets the kernel read its partition table before it asks for the administrator's password
-  ([KI-264](known-issues.md), [what was read](../evidence/fixes/closed-modules/disks/README.md#systemds-image-mounter-ki-264)). Nothing that a player uses needs it.
+- **Status:** accepted, for the version after 0.1.9 (E-485). VIRTUAL; **[UNTESTED]** on a PC.
+- **Context:** `systemd-mountfsd` mounts disk images for programs without root. It makes a disk of the program's file and lets the kernel read its partition table before it asks for the administrator's password.
+  On TGOS SELinux refuses the service that disk, in 0.1.8 too, so this was seen only with SELinux switched off ([KI-264](known-issues.md), [what was read](../evidence/fixes/closed-modules/disks/README.md#systemds-image-mounter-ki-264)). Nothing that a player uses needs it. A later policy of Fedora's that lets the service
+  do its work would open the way without a word.
 - **Decision:** a drop-in gives its socket the mode 0600. An empty file of the same name in `/etc/systemd/system/systemd-mountfsd.socket.d` takes that back.
 - **Rejected alternatives and why:**
   1. Switch the socket off. It stands in systemd's list of units that a preset switches on, so `systemctl preset-all` would bring it back without a word. The mode holds in both cases.
   2. A polkit rule that asks for the password at the first question. It would have to name each action, and a later version can bring a new one. The socket is the one door.
-  3. Close `systemd-nsresourced` too, which hands out ranges of user numbers. It reads no disk, and what it does for a program without root was not studied yet.
+  3. Leave it to SELinux. It holds today, but by a gap in the policy and not by a decision about this service, and the second lock costs nothing.
+  4. Close `systemd-nsresourced` too, which hands out ranges of user numbers. It reads no disk, and what it does for a program without root was not studied yet.
 - **Consequences:** `systemd-nspawn`, `systemd-vmspawn`, `importctl` and `systemd-dissect --mount` no longer work without root. With `sudo` they work as before.
 - **Evidence:** E-485, [record](../evidence/fixes/closed-modules/disks/README.md), `tests/test_closed_modules.py`, the VM case `disks-that-a-person-or-a-program-brings`.
 

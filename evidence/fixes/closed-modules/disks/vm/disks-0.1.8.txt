@@ -1,0 +1,42 @@
+disks-that-a-person-or-a-program-brings: cases KI-263. VIRTUAL. 2026-12-22 19:48:33Z, seed 1797968876, ec135823b9f38ee42ca932c0eadeb9c8fe8eb30b
++++ ok: the desktop is open
++++ FAILED: Bazzite's line asks for the driver of virtual drives at the start, and it is not loaded
+active
+Inserted module 'vhba'
++++ FAILED: a program asks systemd to mount an image file and is not let in, and the kernel does not read the file's partition table: Method call io.systemd.MountFileSystem.MountImage() failed: Permission denied
+{"origin":"linux","errno":13,"errnoName":"EACCES"}
++++ ok: a drive with ext4 opens
++++ ok: a drive with btrfs opens
++++ ok: a drive with xfs opens
++++ ok: a drive with f2fs opens
++++ ok: a drive with vfat opens
++++ ok: a drive with exfat opens
++++ ok: a drive with ntfs opens
++++ ok: a drive with hfsplus opens
++++ ok: a drive with jfs opens
++++ ok: a drive with udf opens
++++ FAILED: one with nilfs2 does not: Mounted /dev/loop0 at /run/media/root/f61deb42-b20a-4c73-8f3a-bb51a17d05e8
++++ ok: until root loads nilfs2 by its name
++++ FAILED: one with minix does not: Mounted /dev/loop1 at /run/media/root/disk
++++ ok: until root loads minix by its name
++++ ok: tgos status: exit 3
++++ ok: the desktop is open
++++ ok: with the owner's empty files the driver of virtual drives is loaded at the start
++++ ok: systemd's image mounter lets the program in, and SELinux keeps the kernel from its file: Method call io.systemd.MountFileSystem.MountImage() failed: Permission denied
+{"origin":"linux","errno":13,"errnoName":"EACCES"}
+AVC avc:  denied  { open } for  pid=3115 comm="systemd-mountwo" path="/var/tmp/lab-parts" dev="vda3" ino=1107988 scontext=system_u:system_r:systemd_mountfsd_t:s0 tcontext=unconfined_u:object_r:user_tmp_t:s0 tclass=file permissive=0
+AVC avc:  denied  { read write } for  pid=3115 comm="systemd-mountwo" name="loop-control" dev="devtmpfs" ino=176 scontext=system_u:system_r:systemd_mountfsd_t:s0 tcontext=system_u:object_r:loop_control_device_t:s0 tclass=chr_file permissive=0
++++ ok: without SELinux the kernel reads the partition table in the program's file: Method call io.systemd.MountFileSystem.MountImage() failed: io.systemd.InteractiveAuthenticationRequired
+{}
++++ ok: a drive with ntfs opens, also where the kernel's second driver for Windows disks is open
++++ ok: and that driver was not used
++++ ok: a program without root shows a disk, and the disk service mounts it without a password:
+brw-rw----. 1 root disk 8, 0 Dec 22 19:50 /dev/sda
+Mounted /dev/sda at /run/media/tgos/lab-shown
+/dev/sda ext4 ro,nosuid,nodev,relatime,seclabel,errors=remount-ro
+Unmounted /dev/sda.
+/dev/sda
++++ ok: the desktop is open
++++ FAILED: without the files both are closed again
++++ ok: tgos status: exit 3
+RESULT: FAIL (23 checks passed, 5 failed)
