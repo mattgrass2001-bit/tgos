@@ -1,2 +1,3 @@
 # One line for each machine: NAME CASE... (lab/edge-cases.py list; "updates" in front for cases that load updates). A push that changes this file starts them.
 full-disk-before the-desktop-on-a-full-disk
+flatpak sleep-while-a-flatpak-is-installed

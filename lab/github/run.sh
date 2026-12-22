@@ -32,10 +32,12 @@ machine() {
   df -h "$W" | tail -1
 }
 
-unpacked() {  # unpacked NAME: where the image's files are
-  local d=$STORE/oci/$1
-  mkdir -p "$d/blobs"; [[ -e $d/blobs/sha256 ]] || ln -s ../../../blobs/sha256 "$d/blobs/sha256"
-  [[ -f $d/oci-layout ]] || echo '{"imageLayoutVersion": "1.0.0"}' >"$d/oci-layout"
+unpacked() {  # unpacked NAME: the image as localhost/tgos:NAME; prints where its files are
+  local d=$W/$1-oci digest
+  digest=$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))[sys.argv[2]])' "$STORE/names.json" "$1")
+  mkdir -p "$d/blobs"; ln -sfn "$STORE/blobs/sha256" "$d/blobs/sha256"; echo '{"imageLayoutVersion": "1.0.0"}' >"$d/oci-layout"
+  printf '{"schemaVersion":2,"manifests":[{"mediaType":"application/vnd.oci.image.manifest.v1+json","digest":"%s","size":%s,"annotations":{"org.opencontainers.image.ref.name":"x"}}]}' \
+    "$digest" "$(stat -c %s "$STORE/blobs/sha256/${digest#sha256:}")" >"$d/index.json"
   podman tag "$(podman pull -q "oci:$d:x")" "localhost/tgos:$1"
   podman image mount "localhost/tgos:$1"
 }
