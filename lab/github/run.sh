@@ -10,10 +10,13 @@
 #                                          with "installs-0.1.8", with the published installer of that version. "on-0.1.8" in front: on a PC with that version;
 #                                          "on-dev-COMMIT": with the developer build of that commit ("g" and 7 digits); "on-this-checkout": with today's developer
 #                                          build and this checkout's files over it (lab/github/this-checkout.sh), for a change that has no build yet;
+#                                          "on-this-build": with the whole image built here on the Bazzite base of lab/bases.sh, for a new base;
+#                                          "to-this-build": the cases that begin with an older version, from today's developer build to that image;
 #                                          "keys": lab/key-cases.py, on a PC whose update keys were made here. "from-0.1.6" in front: the cases that begin with
 #                                          an older version (that one) and update it to today's developer build; "from-nvidia": the same with the NVIDIA edition
 #                                          "sweep DIGEST intel|amd I N": part I of N of the kernel's parameter sweep (D-127) for the kernel of the Bazzite base
 #                                          with that sha256 digest; there is no TGOS PC then, and the result is in the log, packed
+#                                          "compare-bases VERSION": the Bazzite bases of that version against those of this checkout (lab/compare-bases/), packed in the log too
 #
 # The PC is made by lab/cloud/install-disk.sh, as on a cloud machine; its first starts are here. Nothing is uploaded, signed or published, and no secret is used.
 set -euo pipefail
@@ -58,11 +61,25 @@ wait_for() {  # wait_for SECONDS COMMAND: in the PC, until it says yes
   done
 }
 
+this_build() {  # this_build NAME: the whole image, built from this checkout on the desktop base of lab/bases.sh, which comes in with Universal Blue's signature only
+  local rule=$W/rule dir=$STORE/oci/parent
+  step "the base, and TGOS built on it"
+  source "$REPO/lab/bases.sh"; base_rule "$rule"
+  skopeo --policy "$rule/policy.json" --registries.d "$rule/registries.d" copy --quiet --retry-times 3 --preserve-digests --remove-signatures \
+    --dest-shared-blob-dir "$STORE/blobs" "docker://$DESKTOP_BASE" "oci:$dir:x"
+  python3 "$REPO/lab/cloud/images.py" "$STORE" named parent "${DESKTOP_BASE#*@}"
+  unpacked parent >/dev/null; podman image unmount --all >/dev/null
+  "$REPO/lab/github/this-checkout.sh" build localhost/tgos:parent localhost/tgos:here "$DESKTOP_BASE"
+  python3 "$REPO/lab/cloud/images.py" "$STORE" built "$1" localhost/tgos:here parent
+}
+
 image() {  # image TAG: $root is where its files are
   local tag=${1:?TAG} repo=tgos
   case $tag in latest) repo=tgos-dev ;; nvidia) repo=tgos-nvidia-dev; tag=latest ;; dev-*) repo=tgos-dev; tag=${tag#dev-} ;; esac
   step "the image $repo:$tag"
-  if [[ $tag == this-checkout ]]; then
+  if [[ $tag == this-build ]]; then
+    this_build pc
+  elif [[ $tag == this-checkout ]]; then
     python3 "$REPO/lab/cloud/images.py" "$STORE" pull parent tgos-dev:latest
     unpacked parent >/dev/null; podman image unmount --all >/dev/null
     "$REPO/lab/github/this-checkout.sh" localhost/tgos:parent localhost/tgos:here
@@ -131,11 +148,15 @@ ready() {
       step "the version that it gets: tgos-dev:$1"
       python3 "$REPO/lab/cloud/images.py" "$STORE" pull new "tgos-dev:$1"
       unpacked new >/dev/null; podman image unmount --all >/dev/null ;;
+    to-this-build)
+      pc "$1"
+      this_build new
+      unpacked new >/dev/null; podman image unmount --all >/dev/null ;;
     installs) installer "$1" ;;
     installs-*) installer "${2#installs-}" ;;
     on-*) pc "${2#on-}" ;;
     keys) pc "$1" keys ;;
-    sweep) ;;                      # its kernel comes from the base image, and it starts a VM of its own for each word
+    sweep | compare-bases) ;;      # no TGOS PC: a kernel from the base image and a VM of its own for each word, or files only
     *) pc "$1" ;;
   esac
 }
@@ -155,8 +176,25 @@ sweep() {  # sweep DIGEST intel|amd I N: evidence/fixes/real-pc/kernel/param_swe
   echo "==> $out, xz and base64 <=="; xz -9 -c "$W/sweep/$out" | base64 -w0; echo; echo "==> end of $out, SHA-256 $(sha256sum "$W/sweep/$out" | cut -d' ' -f1) <=="
 }
 
+compare_bases() {  # compare_bases VERSION
+  local ref out=$W/compare/logs
+  mkdir -p "$out"; curl -fsS --retry 5 -o "$W/compare/bases.sh" "https://raw.githubusercontent.com/mattgrass2001-bit/tgos/v$1/lab/bases.sh"
+  DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends binutils sbsigntool kmod jq zstd file >/dev/null
+  source "$REPO/lab/bases.sh"
+  step "the four bases, only with Universal Blue's signature"
+  for ref in $( (unset DESKTOP_BASE NVIDIA_BASE; source "$W/compare/bases.sh"; echo "$DESKTOP_BASE $NVIDIA_BASE") ) "$DESKTOP_BASE" "$NVIDIA_BASE"; do
+    checked_base "$ref"; echo "$ref: signed by Universal Blue's key (lab/ublue-os.pub), id $(podman image inspect "$ref" --format '{{.Id}}')"
+  done | tee "$out/identity.txt"
+  df -h "$W" | tail -1
+  step "the bases of $1 against those of this checkout"
+  OLD_BASES="$W/compare/bases.sh" LOGS=$out W=$W/compare/work bash "$REPO/lab/compare-bases/compare.sh"
+  ls -l "$out"
+  echo "==> compare-bases.tar.xz, base64 <=="; tar -C "$out" -cJf - . | tee "$W/compare/all.tar.xz" | base64 -w0; echo; echo "==> end of compare-bases.tar.xz, SHA-256 $(sha256sum "$W/compare/all.tar.xz" | cut -d' ' -f1) <=="
+}
+
 cases() {
   if [[ $1 == sweep ]]; then shift; sweep "$@"; return; fi
+  if [[ $1 == compare-bases ]]; then compare_bases "$2"; return; fi
   if [[ $1 == installs* ]]; then
     shift; step "installations: $*"
     python3 "$REPO/lab/install-cases.py" run "$@"
@@ -169,8 +207,8 @@ cases() {
   fi
   [[ $1 != on-* ]] || shift
   local from=(--image localhost/tgos:pc)
-  [[ $1 != from-* ]] || from=(--image localhost/tgos:new --before localhost/tgos:pc)
-  if [[ $1 != updates && $1 != from-* ]]; then
+  [[ $1 != from-* && $1 != to-* ]] || from=(--image localhost/tgos:new --before localhost/tgos:pc)
+  if [[ $1 != updates && $1 != from-* && $1 != to-* ]]; then
     step "cases: $*"
     python3 "$REPO/lab/edge-cases.py" run --installed --from installed "$@"
     return
