@@ -105,7 +105,7 @@ def comes_true(what, seconds: float = 5) -> bool:
     end = time.monotonic() + seconds
     while not what():
         if time.monotonic() > end:
-            return False
+            return bool(what())                             # asked once more: this program may have stood still since its last question
         time.sleep(0.05)
     return True
 

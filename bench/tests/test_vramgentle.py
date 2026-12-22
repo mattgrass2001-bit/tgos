@@ -1483,6 +1483,40 @@ def test_a_slow_pass_is_not_added_to_the_hold_a_second_time(pc, root, monkeypatc
     put_back_in_order(world, "B")
 
 
+def test_the_first_eviction_s_level_and_time_are_those_of_the_moment_it_was_seen(pc, root, monkeypatch, tmp_path):
+    """The driver stands still between its look and the sample that shows that session.slice lost memory, and the balloon logs more lines in that time."""
+    world = install(monkeypatch, World(pc, root, speed=2))                    # no event: the balloon grows to its cap, and nothing is a sign
+    monkeypatch.setattr(vramgentle, "SAMPLE", 0)                              # a sample in every pass, so also in the one that stands still
+    lost = lambda watch: watch.row is not None and vramfull.region_value(pc.session / "dmem.current", REGION) <= SESSION - (8 << 20)          # noqa: E731
+    noted = stand_still_after_a_look(monkeypatch, lost, until=lambda noted: rows_of(tmp_path / "out")[-1]["asked_mib"] > noted["asked_mib"])
+    assert vramgentle.run(pc, tmp_path / "out", options(cap_mib=FREE + 200)) == 0
+    r = result(tmp_path / "out")
+    evicted = r["first_eviction"]
+    by_then = [x["asked_mib"] for x in rows_of(tmp_path / "out") if x["t"] <= evicted["monotonic"] + 0.001]          # 0.001: the result's times are rounded
+    assert r["first_sign"] is None and noted["asked_mib"] < evicted["asked_mib"] <= by_then[-1] and evicted["asked_mib"] in by_then
+    assert evicted["monotonic"] >= round(noted["until"], 3) and r["pictures"]["squeeze_and_hold"]["begin_monotonic"] == evicted["monotonic"]
+    put_back_in_order(world)
+
+
+def test_children_that_end_because_somebody_ended_the_test_are_no_alarm(pc, root, monkeypatch, tmp_path):
+    """Ctrl+C reaches the test's children too. Here it comes after the look has asked "did somebody end the test?" and before it asks whether its children live."""
+    world = install(monkeypatch, World(pc, root, speed=0.5))
+    alive, came = vramgentle.Follower.alive, []
+
+    def asked(self):
+        if not came and vramfull.region_value(pc.user / "tgosvramtest.slice/tgos-ki82-balloon.scope/dmem.current", REGION):
+            came.append(True)
+            self.child.terminate()                                            # what the signal does to the journal's follower
+            self.child.wait(10)
+            vramfull.Asked.stop = True                                        # and what this program's own handler does at the same signal
+        return alive(self)
+    monkeypatch.setattr(vramgentle.Follower, "alive", asked)
+    assert vramgentle.run(pc, tmp_path / "out", options(hold=30)) == 130
+    r = result(tmp_path / "out")
+    assert came and (r["stopped"], r["alarm"], r["balloon"]["exit_code"]) == ("somebody ended the test", None, 0)
+    assert pc.low(pc.session) == 0 and not world.slice.exists() and all(k.poll() is not None for k in (world.kids["balloon"], world.kids["window"]))
+
+
 def test_the_growth_after_the_sign_ends_by_time_or_at_the_balloon_s_own_level(pc, root, monkeypatch, tmp_path):
     """The driver stands still for 0.2 s after the look that reads the sign: the second of growth counts from the time written down for the sign, not from the pass's begin."""
     install(monkeypatch, World(pc, root, at=[[FILL_TO, {"journal": INVALID}, None]], speed=0.01))          # so slow that it never gets there: 2 x 100 / 200 = 1 s

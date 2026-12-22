@@ -788,3 +788,12 @@ def test_the_report_of_the_run_on_the_pc_is_what_was_stored_with_it():
     """PHYSICAL evidence of 2026-12-22, recorded before the later rows existed: its report must not change."""
     run = BENCH.parent / "evidence/fixes/vram-full/pc-run-2026-12-22/run"
     assert vramfull.report(run) + "\n" == (run / "report.txt").read_text()
+
+
+def test_a_wait_asks_once_more_when_its_time_is_over(monkeypatch):
+    """A program that stood still past the limit of its wait: what came true in that time counts."""
+    import types
+    for answers, expected in (([False, True], True), ([False, False], False), ([True], True)):
+        clock, said = iter([0.0, 10.0]), iter(answers)                        # the limit of 5 s is over at the second reading
+        monkeypatch.setattr(vramfull, "time", types.SimpleNamespace(monotonic=lambda: next(clock), sleep=lambda s: None))
+        assert vramfull.comes_true(lambda: next(said), 5) is expected

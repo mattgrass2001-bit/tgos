@@ -731,23 +731,28 @@ class Watch:
             elif still > SIGN_STILL and self.sign is None:
                 self.sign = f"no new picture for {SIGN_STILL:g} s"
         if not Asked.stop:                                                    # what ends this test (Ctrl+C, a closed terminal) ends its programs too; that is no alarm
+            gone, cannot, ended = [], None, False                             # what the children say; it counts only if nobody has ended the test by then (below)
             if not self.follower.alive():
-                self.alarmed("cannot watch the journal: the program that follows it ended; see journal-errors.txt")
+                gone.append("cannot watch the journal: the program that follows it ended; see journal-errors.txt")
             if self.window.poll() is not None:
-                self.alarmed("the window's program ended; see programs.txt")
+                gone.append("the window's program ended; see programs.txt")
             if self.balloon is not None:
                 code = self.balloon.poll()                                    # asked once: it may end between two questions, and then each would hear something else
                 if code == 4 and self.row is None:
-                    self.cannot = NOT_COUNTED
+                    cannot = NOT_COUNTED
                 elif code == 0:
-                    self.ended = True
+                    ended = True
                 elif code is not None:
-                    self.alarmed(f"the balloon ended by itself with exit code {code}; see programs.txt")
+                    gone.append(f"the balloon ended by itself with exit code {code}; see programs.txt")
                 elif self.row is None:
                     if now - self.started > WAIT_CHARGE + BALLOON_SILENT:
-                        self.cannot = f"the balloon did not begin within {WAIT_CHARGE + BALLOON_SILENT:g} s; see programs.txt and balloon.csv"
+                        cannot = f"the balloon did not begin within {WAIT_CHARGE + BALLOON_SILENT:g} s; see programs.txt and balloon.csv"
                 elif now - self.row_at > BALLOON_SILENT:
-                    self.alarmed(f"the balloon wrote no line into its log for {BALLOON_SILENT:g} s")
+                    gone.append(f"the balloon wrote no line into its log for {BALLOON_SILENT:g} s")
+            if not Asked.stop:                                                # asked again: Ctrl+C may have come between the first question and the children's answers
+                for text in gone:
+                    self.alarmed(text)
+                self.cannot, self.ended = cannot or self.cannot, ended or self.ended
         if now - self.who_at >= WHO:
             self.who_at = now
             kwin, xwayland, wine = who(self.pc)
@@ -847,8 +852,10 @@ def turn(pc: Pc, n: int, mode: str, arm: str, folder: Path, o: argparse.Namespac
         out.write(",".join("" if s[k] is None else str(s[k]) for k in SAMPLES) + "\n")
         if (first_eviction is None and watch.started is not None and watch.balloon is not None and s["session"] is not None and start_sample["session"] is not None
                 and s["session"] <= start_sample["session"] - EVICTED):
-            first_eviction = {"monotonic": s["t"], "seconds_after_balloon_start": round(now - watch.started, 3), "asked_mib": s["asked_mib"],
-                              "session_mib": s["session"] >> 20}
+            watch.read_log(time.monotonic())                                  # as for the first sign: the balloon's level by now, and the time of this moment and
+            seen = time.monotonic()                                           # not of the pass's begin (`now` and the sample's own row are older by the look)
+            first_eviction = {"monotonic": round(seen, 3), "seconds_after_balloon_start": round(seen - watch.started, 3),
+                              "asked_mib": watch.row["asked_mib"] if watch.row else None, "session_mib": s["session"] >> 20}
 
     def watch_for(seconds: float, out, whatever: bool = False) -> None:
         """Look and sample for so long. An alarm ends it early (not with `whatever`), and so does a request to stop."""
