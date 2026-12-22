@@ -207,6 +207,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-239](#d-239) | An administrator's password before root opens USB devices, changes the firewall, or stops the daily update for a program | accepted, for the version after 0.1.9; VIRTUAL for the whole PC, UNIT for the rules | 2026-12-22 |
 | [D-240](#d-240) | Waydroid's service of root waits until the owner has set Waydroid up, only root and `wheel` call `ratbagd` or change something at `cardwired`, and the build stops at a service on the bus that nobody has read | accepted, for the version after 0.1.9; @@LEVEL240@@ | 2026-12-22 |
 | [D-241](#d-241) | A small guard in the kernel leaves Android's driver `binder` to root and Waydroid | accepted for the version after 0.1.10 |
+| [D-243](#d-243) | Protected Gaming Mode refuses `ryzen_smu`, a signed driver that hands root the processor's registers, by a measured word; nothing loads it by itself any more | accepted for the version after 0.1.10 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 | [D-230](#d-230) | The build has bootupd write its record of the boot loader again when the base's record does not name the GRUB and shim that the base carries, so that the newer GRUB reaches PCs | accepted, for the version after 0.1.9 | 2026-12-22 |
 | [D-231](#d-231) | Every program that runs with root's rights for whoever starts it is on a list that was read; two of the base's lose those rights, and a new one stops the build | accepted, for the version after 0.1.9; UNIT | 2026-12-22 |
@@ -6520,6 +6521,25 @@ does (2026-12-22)**
 - **Consequences:** one more thing that runs as root at each start, for a moment. The guard is not measured and no check of a verifier looks at it, so nothing claims it to others. More file systems could be refused in the same place, each with a
   reason of its own.
 - **Evidence:** E-383, [record](../evidence/fixes/android-driver/README.md), `tests/test_android_driver.py`, the VM case `androids-driver-and-programs`.
+
+### D-243
+
+**Protected Gaming Mode refuses `ryzen_smu`, a signed driver that hands root the processor's registers, by a measured word; nothing loads it by itself any more (2026-12-22)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-385). @@LEVEL243@@; **[UNTESTED]** on a PC with an AMD processor.
+- **Context:** Bazzite loads its driver `ryzen_smu` at every start. Through it root reads and writes the registers of an AMD processor's internal network, which the lockdown refuses on the other ways that are known here. The driver has the
+  kernel's signature, so neither `lockdown=integrity` nor `module.sig_enforce=1` keeps it out, and it does not ask the lockdown ([KI-212](known-issues.md), [record](../evidence/fixes/raw-hardware/README.md)).
+- **Decision:**
+  1. `data/protected-kargs.conf` gains `module_blacklist=ryzen_smu`. The kernel compares the name inside the signed file. The word is measured, and an update adds it to PCs that are installed already.
+  2. `tgos-closed-hardware-access.conf` in `/usr/lib/modprobe.d` takes it from the start of General Mode too, as [D-235](#d-235) does with `vhba`. Without this, `systemd-modules-load.service` would fail at each protected start.
+  3. K-12 withdraws the driver ([D-134](#d-134)) 30 days after the version with this change is out, and not before: versions up to 0.1.10 load it at every start.
+- **Rejected alternatives and why:**
+  1. Remove the file from the image. The kernel's modules are the base's, and a build that takes one out would have to make the lists of modules again. A person who needs it in General Mode would have no way back.
+  2. The line in modprobe.d alone. It holds back everybody but root, and root is the one who matters in Protected Gaming Mode.
+  3. Refuse the whole folder of Bazzite's own drivers in Protected Gaming Mode. Wheels, controllers and wireless cards need them there.
+  4. Count it in the verdict now. The word is missing on every PC with 0.1.8 to 0.1.10.
+- **Consequences:** `ryzenadj` works in General Mode only, after `sudo modprobe ryzen_smu`. The next signed driver of this kind goes on the same word.
+- **Evidence:** E-385, [record](../evidence/fixes/raw-hardware/README.md), `tests/test_closed_modules.py`, `tests/test_update_kargs.py`, the VM case `a-driver-that-hands-out-the-processor`.
 
 ### D-225
 

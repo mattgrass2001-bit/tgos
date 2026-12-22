@@ -183,6 +183,11 @@ the steps from there are in [HANDOFF-release-0.1.10.md](../HANDOFF-release-0.1.1
 fixes of 7.3.10. If it has the repair for AMD's built-in graphics too (`8125240b6d69`, [KI-280](known-issues.md)), so much the better. Look for it before the tag of 0.1.10, and each week after it: Bazzite's `build.py` names its kernel, and the kernel's change log names the change.
 Done when such a base is pinned by the steps of task 9, or 0.1.10 already stands on one.
 
+### 11. Name `ryzen_smu` as withdrawn in K-12
+
+Protected Gaming Mode refuses this driver in the version after 0.1.10 ([D-243](decisions.md#d-243)). Every PC with an older version loads it at each start, so K-12 must not name it before those PCs had time to update.
+Done when, 30 days after that version is out, `tools/kernelmodules.py withdraw` has written the driver's digests of every listed kernel into `data/reference/kernel-modules.json`, with a test and an experiment row.
+
 ## What version 1.0 needs
 
 The owner set a list of about 145 edge cases and ten release criteria on 2026-12-22: 1.0 is not released before they are met. The list, the
