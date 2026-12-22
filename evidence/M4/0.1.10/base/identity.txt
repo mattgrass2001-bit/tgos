@@ -1,0 +1,4 @@
+ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f: signed by Universal Blue's key (lab/ublue-os.pub), id 9ccc06b04974988e1a40e9aec3d5ad1634b6454a0132c89df043546336b7e78c
+ghcr.io/ublue-os/bazzite-nvidia-open@sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07: signed by Universal Blue's key (lab/ublue-os.pub), id 01b4e4971855662cbdcc2e736106e7139b17b4137115e4d81eb3e9b20e560307
+ghcr.io/ublue-os/bazzite@sha256:f4657136464032661431b24559223ad54e7a1f5181ab5c8718eae0a55259f94c: signed by Universal Blue's key (lab/ublue-os.pub), id 0e570b6d85ebb2b55d09a9781d3b2281e61db92e0eed494cb45df85a3ad1b474
+ghcr.io/ublue-os/bazzite-nvidia-open@sha256:04f56e1b3dea820a3d93a9c7f592b706a4f8ad8d0a41c1fab4888ab282c15746: signed by Universal Blue's key (lab/ublue-os.pub), id 9758880b5fa4cad771d3fb61fd3960b59788e0e87aa762f8b2af862cf80b3850

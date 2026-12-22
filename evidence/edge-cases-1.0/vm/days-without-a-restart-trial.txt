@@ -1,0 +1,13 @@
+days-without-a-restart: cases 5.13. VIRTUAL, in parts (lab/long-run.py). 2026-12-22 19:10:18Z, b5ef7adc7558002a7e5257bde3e96777003b694d
+the installed version: sha256:304c78ce2e759447e722dc8c3f8656e253d4ad1ae93c3cc9e16a47947fd9ffe3
++++ ok: the version under test runs: no service is started again and again
++++ ok: the version under test runs (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: tgos status: exit 3
++++ ok: the desktop is open
+at the start: MemAvailable: 5047 MB; Slab: 132 MB; open files: 1508; processes: 242; plasmashell: 46972 kB; Archived and active journals take up 24M in the file system.; failed: 0
++++ ok: hour 1: tgos status exit 3; MemAvailable: 3956 MB; Slab: 494 MB; open files: 2445; processes: 250; plasmashell: 566824 kB; Archived and active journals take up 24M in the file system.; failed: 0
++++ ok: hour 2: tgos status exit 3; MemAvailable: 3917 MB; Slab: 649 MB; open files: 2428; processes: 239; plasmashell: 567204 kB; Archived and active journals take up 24M in the file system.; failed: 0
+--- part 2: the VM stood still for 5 minutes and runs on another machine
++++ ok: it is the same start
++++ ok: hour 3: tgos status exit 3; MemAvailable: 3935 MB; Slab: 649 MB; open files: 2427; processes: 236; plasmashell: 567204 kB; Archived and active journals take up 24M in the file system.; failed: 0
++++ ok: hour 4: tgos status exit 3; MemAvailable: 3930 MB; Slab: 649 MB; open files: 2426; processes: 234; plasmashell: 567304 kB; Archived and active journals take up 24M in the file system.; failed: 0

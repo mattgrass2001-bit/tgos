@@ -77,22 +77,18 @@ would never reach the EFI partition, `bootloader-update.service` would fail at e
 
 ## Not shown
 
-- No lab VM and no PC ran it **[UNTESTED]**. The lab case that would show it is the edge-case lab's
-  `a-firmware-without-the-2023-certificate` (lab/edge-cases.py, on GitHub's machines), on a `dev` build with this change. On
+- No PC ran it **[UNTESTED]**. After this record a lab VM with the certificates of 2011 only ran it: GRUB 2.12-81 on the EFI partition
+  became the image's 2.12-83 at the next start (E-419, VIRTUAL, [result](../../edge-cases-1.0/vm/a-firmware-without-the-2023-certificate.txt)). On
   0.1.8 and an older `dev` build that case showed KI-260 itself (E-369, VIRTUAL,
-  [result](../../edge-cases-1.0/vm/a-firmware-without-the-2023-certificate.txt)).
-- bootupd's option was read in its program's strings and source, not run.
+  [result](../../edge-cases-1.0/vm/a-firmware-without-the-2023-certificate-before-d-217.txt)).
+- bootupd's option was read in its program's strings and source, not run here; the VM of E-419 ran it.
 - Whether `/boot/efi` is mounted when `bootloader-update.service` runs on a TGOS PC: the drop-in asks for it
   (`WantsMountsFor=/boot/efi`); where it is not, bootupd refuses as before.
 - A new shim is still refused on such a PC, and the GRUB of that update with it, until db holds the certificate.
 - KI-211 (a GRUB that a later SBAT level revokes) is not touched: bootupd's check does not look at it either.
 - bootupd's own static GRUB config migration (`bootupctl migrate-static-grub-config`, which the base's
-  `migrate-static-grub-config.conf` runs in the same unit after the update) has never run on such a PC: the update before
-  it failed at every start. With this decision it runs at the first start of the version that carries it. On an install
-  still on the config that `grub2-mkconfig` wrote, that turns on bootupd's static GRUB config for the first time, which
-  changes what GRUB runs and measures: K-10's PCR 8 lines, the count of starts (D-176) and the lines of KI-250. Every lab
-  VM had the certificate, so all K-10 evidence so far comes after that migration. The lab case
-  `a-firmware-without-the-2023-certificate` on a build with this decision must show it **[UNTESTED]**: GRUB 2.12-84 on the
-  EFI partition, the migration's journal and `ostree config get sysroot.bootloader`, then K-10 and the count at the next
-  protected start. The release thread makes that case a gate before the 0.1.9 tag.
+  `migrate-static-grub-config.conf` runs in the same unit after the update) had never run on such a PC: the update before
+  it failed at every start. Later VMs showed both kinds of installation. On TGOS's own the migration finds nothing to do, and the next
+  protected start passes K-10 (E-419). On one still on the config that `grub2-mkconfig` wrote, bootupd's update stops before
+  it, with or without this change (KI-233, E-420, [result](../../edge-cases-1.0/vm/an-old-boot-menu-and-the-2011-certificates.txt)).
   The release thread's review of the image part found this (2026-12-22).

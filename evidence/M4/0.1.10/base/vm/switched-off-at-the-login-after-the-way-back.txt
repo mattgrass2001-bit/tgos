@@ -1,0 +1,53 @@
+switched-off-at-the-login-after-the-way-back: cases 1.1, 1.3. VIRTUAL. 2026-12-22 20:58:44Z, seed 1797959016, 46618e45680b9c72c6d803b2d8ef1bda1747f3b3
+uupd.service: exit 0
++++ ok: the update "hang" is loaded (+hang | *older | 0.1.9)
++++ ok: round 1, power cuts 12.6 s after the restart (['stopped', 'stopped', 'stopped', 'stopped', 'login']) and 0 s after that login (['login']): no service is started again and again
+round 1, power cuts 12.6 s after the restart (['stopped', 'stopped', 'stopped', 'stopped', 'login']) and 0 s after that login (['login']): 1.883s tuned.service 1.717s greenboot-healthcheck.service
+round 1, power cuts 12.6 s after the restart (['stopped', 'stopped', 'stopped', 'stopped', 'login']) and 0 s after that login (['login']): KI-279, each start's kernel, its lines FILE CORRUPTED, and its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 1, power cuts 12.6 s after the restart (['stopped', 'stopped', 'stopped', 'stopped', 'login']) and 0 s after that login (['login']) (boot menu: *older | hang; check passed: True; grubenv: boot_success=1 tgos_left=sha256:89686209667f58a65d9e5a3ab46677280fe5cf20d703c952ee8b3f6df0280f75)
++++ ok: round 1, the next start: no service is started again and again
+round 1, the next start: 1.857s tuned.service 1.504s greenboot-healthcheck.service
+round 1, the next start: KI-279, each start's kernel, its lines FILE CORRUPTED, and its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 1, the next start (boot menu: *older | hang; check passed: True; grubenv: boot_success=1 tgos_left=sha256:89686209667f58a65d9e5a3ab46677280fe5cf20d703c952ee8b3f6df0280f75)
+uupd.service: exit 0
++++ ok: the update "hang" is loaded (+hang | *older | 0.1.9)
++++ ok: round 2, power cuts 18 s after the restart (['stopped', 'stopped', 'stopped', 'stopped', 'login']) and 2 s after that login (['login']): no service is started again and again
+round 2, power cuts 18 s after the restart (['stopped', 'stopped', 'stopped', 'stopped', 'login']) and 2 s after that login (['login']): 1.865s tuned.service 1.801s greenboot-healthcheck.service
+round 2, power cuts 18 s after the restart (['stopped', 'stopped', 'stopped', 'stopped', 'login']) and 2 s after that login (['login']): KI-279, each start's kernel, its lines FILE CORRUPTED, and its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 2, power cuts 18 s after the restart (['stopped', 'stopped', 'stopped', 'stopped', 'login']) and 2 s after that login (['login']) (boot menu: *older | hang; check passed: True; grubenv: boot_success=1 tgos_left=sha256:89686209667f58a65d9e5a3ab46677280fe5cf20d703c952ee8b3f6df0280f75)
++++ ok: round 2, the next start: no service is started again and again
+round 2, the next start: 1.786s tuned.service 1.728s greenboot-healthcheck.service
+round 2, the next start: KI-279, each start's kernel, its lines FILE CORRUPTED, and its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 2, the next start (boot menu: *older | hang; check passed: True; grubenv: boot_success=1 tgos_left=sha256:89686209667f58a65d9e5a3ab46677280fe5cf20d703c952ee8b3f6df0280f75)
+uupd.service: exit 0
++++ ok: the update "hang" is loaded (+hang | *older | 0.1.9)
++++ ok: round 3, power cuts 13.6 s after the restart (['stopped', 'stopped', 'stopped', 'stopped', 'login']) and 5 s after that login (['login']): no service is started again and again
+round 3, power cuts 13.6 s after the restart (['stopped', 'stopped', 'stopped', 'stopped', 'login']) and 5 s after that login (['login']): 1.953s greenboot-healthcheck.service 1.805s tuned.service
+round 3, power cuts 13.6 s after the restart (['stopped', 'stopped', 'stopped', 'stopped', 'login']) and 5 s after that login (['login']): KI-279, each start's kernel, its lines FILE CORRUPTED, and its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 3, power cuts 13.6 s after the restart (['stopped', 'stopped', 'stopped', 'stopped', 'login']) and 5 s after that login (['login']) (boot menu: *older | hang; check passed: True; grubenv: boot_success=1 tgos_left=sha256:89686209667f58a65d9e5a3ab46677280fe5cf20d703c952ee8b3f6df0280f75)
++++ ok: round 3, the next start: no service is started again and again
+round 3, the next start: 1.827s tuned.service 1.630s greenboot-healthcheck.service
+round 3, the next start: KI-279, each start's kernel, its lines FILE CORRUPTED, and its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 3, the next start (boot menu: *older | hang; check passed: True; grubenv: boot_success=1 tgos_left=sha256:89686209667f58a65d9e5a3ab46677280fe5cf20d703c952ee8b3f6df0280f75)
+uupd.service: exit 0
++++ ok: the update "hang" is loaded (+hang | *older | 0.1.9)
++++ ok: round 4, power cuts 15.2 s after the restart (['stopped', 'stopped', 'stopped', 'stopped', 'login']) and 10 s after that login (['login']): no service is started again and again
+round 4, power cuts 15.2 s after the restart (['stopped', 'stopped', 'stopped', 'stopped', 'login']) and 10 s after that login (['login']): 1.895s greenboot-healthcheck.service 1.721s tuned.service
+round 4, power cuts 15.2 s after the restart (['stopped', 'stopped', 'stopped', 'stopped', 'login']) and 10 s after that login (['login']): KI-279, each start's kernel, its lines FILE CORRUPTED, and its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 4, power cuts 15.2 s after the restart (['stopped', 'stopped', 'stopped', 'stopped', 'login']) and 10 s after that login (['login']) (boot menu: *older | hang; check passed: True; grubenv: boot_success=1 tgos_left=sha256:89686209667f58a65d9e5a3ab46677280fe5cf20d703c952ee8b3f6df0280f75)
++++ ok: round 4, the next start: no service is started again and again
+round 4, the next start: 1.896s tuned.service 1.621s greenboot-healthcheck.service
+round 4, the next start: KI-279, each start's kernel, its lines FILE CORRUPTED, and its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 4, the next start (boot menu: *older | hang; check passed: True; grubenv: boot_success=1 tgos_left=sha256:89686209667f58a65d9e5a3ab46677280fe5cf20d703c952ee8b3f6df0280f75)
+uupd.service: exit 0
++++ ok: the update "hang" is loaded (+hang | *older | 0.1.9)
++++ ok: round 5, power cuts 13.8 s after the restart (['stopped', 'stopped', 'stopped', 'stopped', 'login']) and 20 s after that login (['login']): no service is started again and again
+round 5, power cuts 13.8 s after the restart (['stopped', 'stopped', 'stopped', 'stopped', 'login']) and 20 s after that login (['login']): 1.836s greenboot-healthcheck.service 1.733s tuned.service
+round 5, power cuts 13.8 s after the restart (['stopped', 'stopped', 'stopped', 'stopped', 'login']) and 20 s after that login (['login']): KI-279, each start's kernel, its lines FILE CORRUPTED, and its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 5, power cuts 13.8 s after the restart (['stopped', 'stopped', 'stopped', 'stopped', 'login']) and 20 s after that login (['login']) (boot menu: *older | hang; check passed: True; grubenv: boot_success=1 tgos_left=sha256:89686209667f58a65d9e5a3ab46677280fe5cf20d703c952ee8b3f6df0280f75)
++++ ok: round 5, the next start: no service is started again and again
+round 5, the next start: 1.854s tuned.service 1.652s greenboot-healthcheck.service
+round 5, the next start: KI-279, each start's kernel, its lines FILE CORRUPTED, and its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 5, the next start (boot menu: *older | hang; check passed: True; grubenv: boot_success=1 tgos_left=sha256:89686209667f58a65d9e5a3ab46677280fe5cf20d703c952ee8b3f6df0280f75)
++++ ok: GRUB went back in 5 of 5 rounds
+RESULT: PASS (26 checks passed, 0 failed)

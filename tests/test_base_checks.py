@@ -247,6 +247,7 @@ def test_the_rule_on_github_is_tried_with_a_foreign_key(tmp_path, podman, rc, sa
 uc = module("udev_check", REPO / "image" / "build" / "udev-check.py")
 OURS = "usr/lib/udev/rules.d/71-logi-ffb-uhid.rules"
 TAKER = "usr/lib/udev/rules.d/72-tgos-input-access.rules"                     # TGOS's: udev-check stops the build without it (KI-83)
+HORI_TAKER = "usr/lib/udev/rules.d/99-tgos-hori-keyboard.rules"               # ... and without this one, if the base opens HORI's wheel (D-231)
 BASE_RULES = {"50-udev-default.rules": 'SUBSYSTEM=="input", IMPORT{builtin}="input_id"\nSUBSYSTEM=="input", GROUP="input"\nSUBSYSTEM=="input", KERNEL=="js[0-9]*", MODE="0664"\n',
               "60-steam-input.rules": 'KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"\n'
                                       'KERNEL=="hidraw*", ATTRS{idVendor}=="28de", MODE="0660", TAG+="uaccess"\n'}
@@ -258,8 +259,9 @@ def udev_root(root: Path, **rules) -> Path:
         f = root / "usr/lib/udev/rules.d" / name
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_text(text)
-    if not (root / TAKER).exists():
-        shutil.copy(FILES / TAKER, root / TAKER)
+    for ours in (TAKER, HORI_TAKER):
+        if not (root / ours).exists():
+            shutil.copy(FILES / ours, root / ours)
     return root
 
 
@@ -540,7 +542,8 @@ def record_of_the_base(root: Path) -> Path:
     record = (REPO / "evidence/fixes/real-pc/base/wheel-package.txt").read_text().split("=================== the base of 0.1.7")[0]
     rules = root / "usr/lib/udev/rules.d"
     rules.mkdir(parents=True)
-    shutil.copy(FILES / TAKER, root / TAKER)                                    # (TGOS's own, which the base does not have)
+    for ours in (TAKER, HORI_TAKER):                                            # (TGOS's own, which the base does not have)
+        shutil.copy(FILES / ours, root / ours)
     for name, body in re.findall(r"^--- /usr/lib/udev/rules\.d/(\S+)\n(.*?)(?=^--- |^## )", record, re.M | re.S):
         (rules / name).write_text(body)
     for name, line in re.findall(r"^/usr/lib/udev/rules\.d/(\S+?):\d+:(.*uinput.*)$", record, re.M):

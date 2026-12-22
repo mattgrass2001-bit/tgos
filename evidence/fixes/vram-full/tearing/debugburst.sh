@@ -90,7 +90,9 @@ guard=$!
 changed=yes
 printf '%s\n' "$ATOMIC" >"$DRM_DEBUG_FILE" || fail 4 "$ATOMIC could not be written to $DRM_DEBUG_FILE"
 began=$(date +%s.%N)
-sleep "$seconds" &                       # in the background: a signal is acted on at once, not after the sleep
+# In the background: a signal is acted on at once, not after the sleep. Without this program's output: a signal between the next two lines leaves the sleep running, and
+# whoever reads the output through a pipe would wait for its end.
+sleep "$seconds" >/dev/null 2>&1 &
 nap=$!
 wait "$nap"
 nap=""

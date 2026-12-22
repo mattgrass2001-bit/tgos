@@ -1,0 +1,133 @@
+the-login-screen-on-a-full-disk: cases 5.8, KI-229. VIRTUAL. 2026-12-22 18:59:33Z, seed 1797965936, 60a173658707d2f5371e10b1a16255e91b272a69
++++ ok: round 1: with room the login screen opens
++++ ok: /var is full but for 1654784 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 47 s, the end of the first login screen 0 s, filling the disk and the start of the second 5 s
++++ ok: round 1: with no free block the login screen opens
++++ ok: round 2: with room the login screen opens
++++ ok: /var is full but for 724992 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 51 s, the end of the first login screen 0 s, filling the disk and the start of the second 5 s
++++ ok: round 2: with no free block the login screen opens
++++ ok: round 3: with room the login screen opens
++++ ok: /var is full but for 1654784 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 51 s, the end of the first login screen 0 s, filling the disk and the start of the second 5 s
++++ ok: round 3: with no free block the login screen opens
++++ ok: round 4: with room the login screen opens
++++ ok: /var is full but for 749568 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 51 s, the end of the first login screen 0 s, filling the disk and the start of the second 5 s
++++ ok: round 4: with no free block the login screen opens
++++ ok: round 5: with room the login screen opens
++++ ok: /var is full but for 749568 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 51 s, the end of the first login screen 0 s, filling the disk and the start of the second 6 s
++++ ok: round 5: with no free block the login screen opens
++++ ok: round 6: with room the login screen opens
++++ ok: /var is full but for 749568 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 51 s, the end of the first login screen 0 s, filling the disk and the start of the second 5 s
++++ ok: round 6: with no free block the login screen opens
++++ ok: round 7: with room the login screen opens
++++ ok: /var is full but for 1716224 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 47 s, the end of the first login screen 0 s, filling the disk and the start of the second 5 s
++++ ok: round 7: with no free block the login screen opens
++++ ok: round 8: with room the login screen opens
++++ ok: /var is full but for 1355776 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 130 s, the end of the first login screen 0 s, filling the disk and the start of the second 36 s
+1min 30.094s systemd-journal-flush.service
+systemd-journal-flush.service        loaded failed failed Flush Journal to Persistent Storage
++++ FAILED: round 8: with no free block the login screen opens
++++ ok: round 9: with room the login screen opens
++++ ok: /var is full but for 139264 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 51 s, the end of the first login screen 0 s, filling the disk and the start of the second 5 s
++++ ok: round 9: with no free block the login screen opens
++++ ok: round 10: with room the login screen opens
++++ ok: /var is full but for 720896 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 51 s, the end of the first login screen 0 s, filling the disk and the start of the second 5 s
++++ ok: round 10: with no free block the login screen opens
++++ ok: round 11: with room the login screen opens
++++ ok: /var is full but for 720896 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 51 s, the end of the first login screen 0 s, filling the disk and the start of the second 6 s
++++ ok: round 11: with no free block the login screen opens
++++ ok: round 12: with room the login screen opens
++++ ok: /var is full but for 1708032 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 131 s, the end of the first login screen 0 s, filling the disk and the start of the second 37 s
+1min 30.202s systemd-journal-flush.service
+systemd-journal-flush.service        loaded failed failed Flush Journal to Persistent Storage
++++ FAILED: round 12: with no free block the login screen opens
++++ ok: round 13: with room the login screen opens
++++ ok: /var is full but for 147456 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 51 s, the end of the first login screen 0 s, filling the disk and the start of the second 5 s
++++ ok: round 13: with no free block the login screen opens
++++ ok: round 14: with room the login screen opens
++++ ok: /var is full but for 696320 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 51 s, the end of the first login screen 0 s, filling the disk and the start of the second 5 s
++++ ok: round 14: with no free block the login screen opens
++++ ok: round 15: with room the login screen opens
++++ ok: /var is full but for 696320 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 51 s, the end of the first login screen 0 s, filling the disk and the start of the second 5 s
++++ ok: round 15: with no free block the login screen opens
++++ ok: round 16: with room the login screen opens
++++ ok: /var is full but for 1683456 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 51 s, the end of the first login screen 0 s, filling the disk and the start of the second 5 s
++++ ok: round 16: with no free block the login screen opens
++++ ok: round 17: with room the login screen opens
++++ ok: /var is full but for 696320 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 51 s, the end of the first login screen 0 s, filling the disk and the start of the second 5 s
++++ ok: round 17: with no free block the login screen opens
++++ ok: round 18: with room the login screen opens
++++ ok: /var is full but for 688128 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 51 s, the end of the first login screen 0 s, filling the disk and the start of the second 5 s
++++ ok: round 18: with no free block the login screen opens
++++ ok: round 19: with room the login screen opens
++++ ok: /var is full but for 663552 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 51 s, the end of the first login screen 0 s, filling the disk and the start of the second 5 s
++++ ok: round 19: with no free block the login screen opens
++++ ok: round 20: with room the login screen opens
++++ ok: /var is full but for 651264 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 51 s, the end of the first login screen 0 s, filling the disk and the start of the second 6 s
++++ ok: round 20: with no free block the login screen opens
++++ ok: round 21: with room the login screen opens
++++ ok: /var is full but for 655360 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 51 s, the end of the first login screen 0 s, filling the disk and the start of the second 5 s
++++ ok: round 21: with no free block the login screen opens
++++ ok: round 22: with room the login screen opens
++++ ok: /var is full but for 663552 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 51 s, the end of the first login screen 0 s, filling the disk and the start of the second 5 s
++++ ok: round 22: with no free block the login screen opens
++++ ok: round 23: with room the login screen opens
++++ ok: /var is full but for 651264 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 51 s, the end of the first login screen 0 s, filling the disk and the start of the second 5 s
++++ ok: round 23: with no free block the login screen opens
++++ ok: round 24: with room the login screen opens
++++ ok: /var is full but for 643072 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 139 s, the end of the first login screen 0 s, filling the disk and the start of the second 6 s
+1min 30.215s systemd-journal-flush.service
+systemd-journal-flush.service        loaded failed failed Flush Journal to Persistent Storage
++++ ok: round 24: with no free block the login screen opens
++++ ok: round 25: with room the login screen opens
++++ ok: /var is full but for 167936 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 51 s, the end of the first login screen 0 s, filling the disk and the start of the second 5 s
++++ ok: round 25: with no free block the login screen opens
+RESULT: FAIL (98 checks passed, 2 failed)
