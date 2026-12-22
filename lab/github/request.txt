@@ -1,9 +1,9 @@
 # One line for each machine: NAME CASE... (lab/edge-cases.py list). In front of the cases: "updates" for cases that load updates, "installs" for lab/install-cases.py,
-# "keys" for lab/key-cases.py, "on-0.1.8" or "installs-0.1.8" for a published version instead of today's developer build.
+# "keys" for lab/key-cases.py, "on-0.1.8" or "installs-0.1.8" for a published version instead of today's developer build,
+# "from-0.1.6" or "from-nvidia" for a PC that has that version or edition before and gets today's build (the cases marked --before).
 # A push that changes this file starts them; an empty list starts nothing.
-broken-update updates cuts-with-a-broken-update
-good-update updates cuts-with-a-good-update older-version-chosen-while-the-way-back-is-pending
-health updates neither-version-passes general-right-after-the-update power-button-at-every-stage
-room updates full-disk full-boot-partition three-updaters-at-once
-network updates network-goes-at-99-percent a-release-during-a-download zombie-update
-clock updates wrong-clocks a-month-without-the-internet sleep-with-a-loaded-update
+package updates an-extra-package-does-not-fit another-network-card-in-the-middle
+twins updates two-identical-computers
+before-0.1.6 from-0.1.6 an-old-version-takes-the-newest an-old-version-loads-one-that-hangs
+before-0.1.8 from-0.1.8 an-old-version-takes-the-newest an-old-version-loads-one-that-hangs
+before-nvidia from-nvidia to-the-other-edition-with-an-update-pending
