@@ -18,6 +18,9 @@ spec = importlib.util.spec_from_file_location("edge_cases", REPO / "lab/edge-cas
 ec = importlib.util.module_from_spec(spec)
 sys.modules["edge_cases"] = ec
 spec.loader.exec_module(ec)
+spec = importlib.util.spec_from_file_location("install_cases", REPO / "lab/install-cases.py")
+ic = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(ic)
 IMAGES = {n: "sha256:" + str(i) * 64 for i, n in enumerate(("older", "good", "hang", "big", "kernel"), 1)}
 
 
@@ -32,7 +35,7 @@ def rows():
 def test_every_case_that_the_page_leaves_to_a_vm_has_a_place():
     page = {no: (where, state) for no, where, state in rows()}
     assert len(page) > 90
-    here = {no for _, numbers, _, _ in ec.CASES.values() for no in numbers}
+    here = {no for _, numbers, *_ in [*ec.CASES.values(), *ic.CASES.values()] for no in numbers}
     assert here <= set(page) and set(ec.BY_HAND) <= set(page), "a number that the page does not have"
     assert not here & set(ec.BY_HAND)
     left = {no for no, (where, state) in page.items() if "V" in where and not state.startswith(("**shown**", "**open**"))}
@@ -141,6 +144,12 @@ class Dry(ec.Edge):
         self.restart()
         return ["stopped"] * stops + ["login"] if choose_at is None else ["stopped"] * choose_at + ["second entry chosen", "login"]
 
+    ends = "system"
+
+    def start_ends_in(self, limit=420):
+        self.again_now = not getattr(self, "again_now", False)
+        return "restarted" if self.again_now and self.ends == "system" and not self.r.good else self.ends
+
     def revert(self, snapshot):
         self.now = self.next = "older"
 
@@ -180,6 +189,7 @@ def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, 
 
 class Idle(Dry):
     """The same PC, on which what the case is about does not happen."""
+    ends = "firmware page"
 
     def ssh(self, command, timeout=900):
         rc, text = super().ssh(command, timeout)
@@ -217,6 +227,7 @@ class Idle(Dry):
 
 
 @pytest.mark.parametrize("name, words", [
+    ("a-single-version-that-fails-its-check", ["the starts that greenboot made: ['firmware page']", "start 1 by hand: firmware page"]),
     ("neither-version-passes", ["stopped at each of its four starts", "still restarts the PC"]),
     ("older-version-chosen-while-the-way-back-is-pending", ["chosen after two stopped starts"]), ("wrong-clocks", ["the clock chip says"]),
     ("full-boot-partition", ["/boot is full but for"]), ("sleep-with-a-loaded-update", ["the kernel says that it slept"]),
@@ -343,3 +354,56 @@ def test_the_qmp_socket_s_events_are_passed_over(tmp_path):
     with pytest.raises(ec.Failed, match="no such device"):
         ec.Vm.qmp(v, "device_del", id="x")
     server.close()
+
+
+def test_where_a_start_ends(tmp_path, monkeypatch):
+    """The firmware's page is read from the console; a system has to stay for a while, and a restart shows as another boot id."""
+    (tmp_path / "logs").mkdir()
+    log = tmp_path / "logs/serial.log"
+    log.write_text("Boot Manager Device Manager of an earlier start")
+    v = Dry.__new__(Dry)
+    ec.Vm.__init__(v, ec.Report(tmp_path / "case.txt"))
+    v.dir, clock = tmp_path, [0.0]
+    monkeypatch.setattr(ec.time, "time", lambda: clock[0])
+    monkeypatch.setattr(ec.time, "sleep", lambda s: clock.__setitem__(0, clock[0] + s))
+    v.ssh = lambda command, timeout=0: (0, "a")
+    assert ec.Vm.start_ends_in(v) == "system" and clock[0] > 90
+    clock[0] = 0.0
+    v.ssh = lambda command, timeout=0: (0, "a" if clock[0] < 40 else "b")
+    assert ec.Vm.start_ends_in(v) == "restarted"
+    v.ssh = lambda command, timeout=0: (255, log.open("a").write("> Device Manager\n> Boot Manager") and "")
+    assert ec.Vm.start_ends_in(v) == "firmware page"
+    v.ssh, clock[0] = lambda command, timeout=0: (255, ""), 0.0
+    assert ec.Vm.start_ends_in(v) == "nothing seen"
+
+
+@pytest.mark.parametrize("partitions", [ic.WHOLE_DISK.format("vda"), ic.FREE_SPACE])
+def test_the_answers_for_the_installer(partitions, tmp_path, monkeypatch):
+    """lab/install-cases.py: the lab's login, the partitions of the case and the stick's own text, and nothing left to fill in. The stick itself is not changed."""
+    lab, asked = tmp_path / "lab", []
+    (lab / "keys").mkdir(parents=True)
+    (lab / "keys/lab_ed25519.pub").write_text("ssh-ed25519 AAAA lab\n")
+
+    def run(*cmd, **kw):
+        asked.append(cmd)
+        if "-extract" in cmd:
+            Path(cmd[-1]).write_text("%include /run/install/repo/osbuild-base.ks\nxconfig --startxonboot\n" if cmd[-2] == "/osbuild.ks" else "ostreecontainer --url=/x\n")
+        return subprocess.CompletedProcess(cmd, 0, "$6$hash\n")
+    monkeypatch.setattr(ic, "LAB", lab)
+    monkeypatch.setattr(ic, "run", run)
+    v = ic.Pc(ec.Report(tmp_path / "case.txt"), tmp_path / "x.iso")
+    v.work = tmp_path
+    v.answers(partitions)
+    ks = (tmp_path / "oemdrv/ks.cfg").read_text()
+    commands = [line.split()[0] for line in re.sub(r"^%.*?^%end$", "", ks, flags=re.S | re.M).splitlines() if line and not line.startswith("#")]
+    assert commands.count("ignoredisk") == commands.count("autopart") == commands.count("clearpart") == 1
+    assert ks.count("ostreecontainer --url=/x") == 1 and "%include" not in ks and "ssh-ed25519 AAAA lab" in ks and "$6$hash" in ks
+    assert not re.search(r"@[A-Z_]+@", ks) and "LAB-ONERROR" in ks
+    assert not [c for c in asked if str(tmp_path / "x.iso") in map(str, c) and "-extract" not in c]
+
+
+def test_the_typed_password_is_the_one_of_the_installation():
+    """The keys of the German keyboard, by the names of the same places on an American one, as lab/vm-display.py wants them."""
+    places = {"bracket_left": "\u00fc", "minus": "\u00df", "slash": "-", "y": "z", "z": "y", "alt_r-q": "@", "alt_r-e": "\u20ac", "shift-g": "G"}
+    password, keys = ic.GERMAN
+    assert "".join(places.get(k, k) for k in keys) == password

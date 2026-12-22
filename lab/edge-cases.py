@@ -57,7 +57,7 @@ AGAIN = ("systemctl show '*.service' -p Id -p NRestarts -p SubState | awk -v RS=
 AS_BEFORE = "[ \"$ro\" != 1 ] || sudo mount -o remount,bind,ro {0}"
 CASES: dict[str, tuple] = {}                               # name: (function, numbers in the list, P0?, about how long)
 
-# Cases of the list that need a VM and are not here, and why. The page says the same (tests/test_edge_cases_lab.py compares the two).
+# Cases of the list that need a VM and are neither here nor in lab/install-cases.py, and why. The page says the same (tests/test_edge_cases_lab.py compares the two).
 BY_HAND = {
     "1.2": "hours of waiting; evidence/edge-cases-1.0/tools/password_prompt.py HOURS does it",
     "1.6": "the way back needs MokManager's screen: lab/mokmanager-enroll.py",
@@ -65,12 +65,11 @@ BY_HAND = {
     "2.5": "needs a package that the next base refuses",
     "2.6": "starts from the oldest published version: lab/github-update-test.sh",
     "2.9": "needs a VM with two network cards", "2.10": "needs both editions: lab/image-nvidia-test.sh",
-    "3.1": "an installation", "3.2": "an installation", "3.3": "an installation", "3.5": "an installation: lab/beside-windows-test.sh",
-    "5.1": "as 1.2", "5.3": "an installation with another keyboard", "5.5": "needs a desktop",
+    "5.1": "as 1.2", "5.5": "needs a desktop",
     "5.9": "needs a desktop",
     "9.4": "with lab keys, a script of its own", "9.5": "as 9.4", "9.6": "as 9.4", "9.7": "as 9.4", "9.8": "as 9.4",
-    "9.9": "lab/github-scripts-test.sh", "9.10": "as 9.9", "9.12": "an installation",
-    "11.3": "two VMs, which do not fit the lab's memory at once", "11.7": "as 1.2", "11.9": "back to Bazzite: lab/image-leave-test.sh", "11.10": "an installation",
+    "9.9": "lab/github-scripts-test.sh", "9.10": "as 9.9",
+    "11.3": "two VMs, which do not fit the lab's memory at once", "11.7": "as 1.2", "11.9": "back to Bazzite: lab/image-leave-test.sh",
 }
 
 
@@ -222,6 +221,25 @@ class Vm:
             text = ""
             log.seek(0, 2)
         raise Failed(f"more than {most} starts stopped")
+
+    def start_ends_in(self, limit: float = 420) -> str:
+        """Where the start that is under way ends: "system" (and it stays for 90 s), "restarted", or "firmware page"."""
+        log = (self.dir / "logs/serial.log").open(errors="replace")
+        log.seek(0, 2)
+        text, end, since, boot = "", time.time() + limit * SLOWER, None, ""
+        while time.time() < end:
+            text = (text + log.read())[-20000:]
+            if "Device Manager" in text and "Boot Manager" in text:
+                return "firmware page"
+            rc, now = self.ssh("cat /proc/sys/kernel/random/boot_id", 10)
+            if rc == 0 and now:
+                if boot and now != boot:
+                    return "restarted"
+                boot, since = now, since or time.time()
+                if time.time() - since > 90 * SLOWER:
+                    return "system"
+            time.sleep(2)
+        return "nothing seen"
 
     def type(self, keys: str) -> None:
         with socket.socket(socket.AF_UNIX) as s:
@@ -376,6 +394,29 @@ def neither_version_passes(v: Edge):
     v.out("sudo rm /etc/greenboot/check/required.d/50-lab-fails.sh; sync")
     v.restart()
     v.runs("older", "once its check passes again, it is an ordinary start")
+
+
+@case("1.3", 15, p0=True)
+def a_single_version_that_fails_its_check(v: Edge):
+    """KI-227, as after an installation: one version, and a required check that always fails. The PC has to stay with that version instead of opening the firmware's page."""
+    if len(v.menu()) != 1:
+        raise Failed("this PC has more than one version")
+    v.out("sudo mkdir -p /etc/greenboot/check/required.d; printf '#!/bin/bash\\n# LAB ONLY\\nexit 1\\n' | sudo tee "
+          "/etc/greenboot/check/required.d/50-lab-fails.sh; sudo chmod 755 /etc/greenboot/check/required.d/50-lab-fails.sh; sync")
+    v.ssh("sudo systemctl reboot --no-block", 30)
+    seen = []
+    for _ in range(8):                                     # greenboot may restart the PC a few times by itself
+        seen.append(v.start_ends_in())
+        if seen[-1] != "restarted":
+            break
+    v.r.check(seen[-1] == "system", f"the starts that greenboot made: {seen}")
+    for n in range(3):
+        v.cut()
+        v.start(wait=False)
+        end = v.start_ends_in()
+        v.r.check(end == "system", f"start {n + 1} by hand: {end}")
+        if end == "system":
+            v.r.say(v.out("sudo grub2-editenv - list | tr '\\n' ' '; systemctl show -P ActiveState greenboot-healthcheck.service"))
 
 
 @case("1.4 7.9", 15, p0=True)

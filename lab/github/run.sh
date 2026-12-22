@@ -7,7 +7,7 @@
 #   lab/github/run.sh ready TAG CASE...    what these cases need: pc or installer
 #   lab/github/run.sh cases CASE...        lab/edge-cases.py run --installed on the PC. With the word "updates" in front: the cases that load updates, which are made
 #                                          from the image and served by a registry on this machine. With "installs" in front: lab/install-cases.py with the installer;
-#                                          with "installs-0.1.8", with the published installer of that version
+#                                          with "installs-0.1.8", with the published installer of that version. "on-0.1.8" in front: on a PC with that version
 #
 # The PC is made by lab/cloud/install-disk.sh, as on a cloud machine; its first starts are here. Nothing is uploaded, signed or published, and no secret is used.
 set -euo pipefail
@@ -115,6 +115,7 @@ ready() {
   case "$2" in
     installs) installer "$1" ;;
     installs-*) installer "${2#installs-}" ;;
+    on-*) pc "${2#on-}" ;;
     *) pc "$1" ;;
   esac
 }
@@ -125,6 +126,7 @@ cases() {
     python3 "$REPO/lab/install-cases.py" run "$@"
     return
   fi
+  [[ $1 != on-* ]] || shift
   if [[ $1 != updates ]]; then
     step "cases: $*"
     python3 "$REPO/lab/edge-cases.py" run --installed --from installed "$@"

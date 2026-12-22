@@ -1,4 +1,5 @@
-# One line for each machine: NAME CASE... (lab/edge-cases.py list; "updates" in front for cases that load updates; "installs" in front for lab/install-cases.py).
-# A push that changes this file starts them; an empty list starts nothing.
-full-disk-after the-desktop-on-a-full-disk
-install-older installs-0.1.8 an-older-installer
+# One line for each machine: NAME CASE... (lab/edge-cases.py list). In front of the cases: "updates" for cases that load updates, "installs" for lab/install-cases.py,
+# "on-0.1.8" or "installs-0.1.8" for a published version instead of today's developer build. A push that changes this file starts them; an empty list starts nothing.
+efi-before installs-0.1.8 a-nearly-full-efi-partition
+single-before on-0.1.8 a-single-version-that-fails-its-check
+single-after a-single-version-that-fails-its-check

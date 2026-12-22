@@ -81,6 +81,12 @@ podman image exists "$IMAGE" || die "$IMAGE not in root container storage (run l
 IMAGE_ID=$(podman image inspect "$IMAGE" --format '{{.Id}}')
 VERSION=$(podman image inspect "$IMAGE" --format '{{ index .Labels "org.opencontainers.image.version" }}')
 [[ -n "$VERSION" ]] || die "$IMAGE has no org.opencontainers.image.version label"
+# The installer stops when the EFI partition has less room than NEEDS_MB of shared-efi.ks: this image's boot files have to fit into it.
+if (( ! STOCK && DO_ISO + DO_ISO_U )); then
+  boot_mb=$(podman run --rm --pull=never --network=none "$IMAGE" du -s -B1M /usr/lib/efi | cut -f1)
+  needs_mb=$(sed -n 's/^NEEDS_MB=//p' "$REPO/image/installer/shared-efi.ks")
+  (( boot_mb > 0 && boot_mb < needs_mb )) || die "the image's boot files take $boot_mb MB, and image/installer/shared-efi.ks asks for $needs_mb MB on the EFI partition"
+fi
 
 # A released version's outputs are never written over by accident. On 2026-12-15 (E-206) a developer build that still called
 # itself 0.1.8 wrote under 0.1.8's names: it replaced the 0.1.8 LAB ISO's .osbuild-manifest.json, and SHA256SUMS then listed

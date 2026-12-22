@@ -8,6 +8,9 @@
 # "init-fs" (the same command) and "config set" afterwards keep the setting.
 #
 # The installation replaces the folder EFI/fedora. If a Linux that is still on this PC starts from it, stop here, before anything of it is touched.
+#
+# TGOS's boot files take 14 MB on that partition. bootupd, which copies them at the very end, does not look whether they fit. So look here, before anything on
+# the partition is touched (lab/image-iso.sh checks that they still fit into NEEDS_MB).
 %pre-install --erroronfail --log=/tmp/tgos-ks-pre-install.log
 set -eu
 for u in $(cat /mnt/sysimage/boot/efi/EFI/fedora/*.cfg 2>/dev/null | grep -oE '[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}' | sort -u); do
@@ -18,6 +21,16 @@ for u in $(cat /mnt/sysimage/boot/efi/EFI/fedora/*.cfg 2>/dev/null | grep -oE '[
   fi
   echo "TGOS: the boot partition has files of a Linux that is no longer on this PC ($u); TGOS replaces them"
 done
+NEEDS_MB=16
+if mountpoint -q /mnt/sysimage/boot/efi; then
+  free=$(df --output=avail -k /mnt/sysimage/boot/efi | tail -n 1)
+  ours=$(du -sk /mnt/sysimage/boot/efi/EFI/fedora 2>/dev/null | cut -f1) || true       # is replaced, so its room counts
+  if [ $((free + ${ours:-0})) -lt $((NEEDS_MB * 1024)) ]; then
+    echo "TGOS: the boot partition (EFI) of this disk has only $((free / 1024)) MB free, and TGOS's boot files need $NEEDS_MB MB."
+    echo "TGOS: no file on it was changed. Give TGOS a disk of its own (installation guide, section 1), or make room on that partition first."
+    exit 1
+  fi
+fi
 ostree admin --sysroot=/mnt/sysimage init-fs /mnt/sysimage
 ostree config --repo=/mnt/sysimage/ostree/repo set sysroot.bootloader none
 echo "TGOS: ostree leaves the boot loader configuration to bootupd (sysroot.bootloader=$(ostree config --repo=/mnt/sysimage/ostree/repo get sysroot.bootloader))"

@@ -176,3 +176,22 @@ def test_a_dead_linux_on_the_boot_partition_does_not_stop_the_installation_and_a
     assert r.returncode == 0 and f"no longer on this PC ({uuid})" in r.stdout and "set sysroot.bootloader none" in log
     r, log = run(living=uuid)
     assert r.returncode == 1 and "another Linux on this PC (/dev/sdx2)" in r.stdout and log == ""      # stopped before anything was changed
+
+
+@pytest.mark.parametrize("free_kb, ours_kb, goes_on", [(3 * 1024, 0, False), (16 * 1024 - 1, 0, False), (16 * 1024, 0, True), (62 * 1024, 0, True), (3 * 1024, 14 * 1024, True)])
+def test_a_boot_partition_without_room_stops_the_installation_before_it_is_touched(free_kb, ours_kb, goes_on, tmp_path):
+    """The owner's edge case 3.2: bootupd copies TGOS's boot files at the very end and does not look whether they fit. Room that an earlier TGOS takes counts, because it is replaced."""
+    ks = (REPO / "image/installer/shared-efi.ks").read_text(encoding="utf-8")
+    script = ks[ks.index("\nset -eu\n"):ks.index("\n%end")].replace("/mnt/sysimage", str(tmp_path / "sys"))
+    efi, b = tmp_path / "sys/boot/efi/EFI", tmp_path / "bin"
+    (efi / "Microsoft/Boot").mkdir(parents=True); b.mkdir()
+    if ours_kb:
+        (efi / "fedora").mkdir()
+        (efi / "fedora/grubx64.efi").write_bytes(b"\1" * (ours_kb * 1024))
+    for name, text in {"ostree": 'echo "$@" >>"$LOG"', "mountpoint": "exit 0", "df": f"echo Avail; echo {free_kb}"}.items():
+        (b / name).write_text(f"#!/bin/sh\n{text}\n")
+        (b / name).chmod(0o755)
+    log = tmp_path / "log"; log.write_text("")
+    r = subprocess.run(["bash", "-c", script], capture_output=True, text=True, env={"PATH": f"{b}:/usr/bin:/bin", "LOG": str(log)})
+    assert (r.returncode == 0) is goes_on and bool(log.read_text()) is goes_on, r.stdout + r.stderr
+    assert (f"has only {free_kb // 1024} MB free" in r.stdout) is not goes_on
