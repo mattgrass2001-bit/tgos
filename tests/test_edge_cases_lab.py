@@ -25,7 +25,7 @@ spec.loader.exec_module(ic)
 spec = importlib.util.spec_from_file_location("key_cases", REPO / "lab/key-cases.py")
 kc = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(kc)
-IMAGES = {n: "sha256:" + str(i) * 64 for i, n in enumerate(("older", "good", "hang", "big", "kernel"), 1)}
+IMAGES = {n: "sha256:" + str(i) * 64 for i, n in enumerate(("older", "good", "hang", "big", "kernel", "clash", "before", "before-next"), 1)}
 
 
 def rows():
@@ -51,10 +51,10 @@ class Dry(ec.Edge):
 
     def __init__(self, tmp):
         super().__init__(ec.Report(tmp / "case.txt"), IMAGES, 1, 1, random.Random(1))
-        self.dir, self.asked, self.now, self.next = tmp, [], "older", "older"
+        self.dir, self.asked, self.now, self.next, self.last = tmp, [], "older", "older", "older"
         self.served, self.full, self.mode, self.runs_in = "older", False, "protected", "protected"
         self.slept, self.devices, self.stopped, self.year = 0, ["0000:00:00.0"], [], "2026"
-        self.usb, self.lang, self.window, self.sb = 0, "en_US.UTF-8", False, "on"
+        self.usb, self.lang, self.window, self.sb, self.package = 0, "en_US.UTF-8", False, "on", False
         (tmp / "vm.conf").write_text("NAME=x\nMEM=6144\nCPUS=4\n")
         (tmp / "disk.qcow2").write_text("")
         (tmp / "logs").mkdir()
@@ -62,18 +62,38 @@ class Dry(ec.Edge):
     def lab(self, script, *args, **kw):
         assert (REPO / "lab" / script).exists()
         self.asked.append((script, *args))
-        return ""
+        return 'Running\n{"public_key": "x"}\n' if script == "verifier-start.sh" else ""
+
+    def second(self, name):
+        (self.dir / name).mkdir()
+        pc = Dry(self.dir / name)
+        pc.name, pc.r = name, self.r
+        return pc
 
     def ssh(self, command, timeout=900):
         """A healthy PC: an update that is asked for is loaded, but on a full disk."""
         self.asked.append(("ssh", command))
         if command == "rpm-ostree status --json":
             return 0, json.dumps({"deployments": [
-                {"version": "45-tgos.0.1.9", "container-image-reference-digest": IMAGES[n], "booted": n == self.now, "staged": n != self.now}
-                for n in dict.fromkeys((self.next, self.now))]})
+                {"version": "45-tgos.0.1.9", "container-image-reference-digest": IMAGES[n], "booted": n == self.now, "staged": n == self.next != self.now}
+                for n in dict.fromkeys((self.next, self.now, self.last))]})
         self.full = "fallocate" in command or (self.full and "rm -f" not in command)
-        if ("uupd.service" in command and " start " in command or "bootc upgrade" in command) and not self.full and "lab-cut" not in command:
+        if " cowsay" in command and "rpm-ostree" in command:
+            self.package = "uninstall" not in command.rsplit("rpm-ostree", 1)[1]
+        if ("uupd.service" in command and " start " in command or "bootc upgrade" in command) and not self.full and "lab-cut" not in command and not (self.package and self.served == "clash"):
             self.next = self.served
+        if "tgos-updates desktop" in command:
+            self.next = self.served
+        if "nmcli dev disconnect" in command:
+            self.awake = False
+        if command.endswith("tgos-failed-updates status"):
+            return 0, "The last update ended with an error"
+        if "tgos attest" in command:
+            return 3, json.dumps({"result": {"subject": {"ak_name": self.name, "ek_pseudonym": self.name}}})
+        if command.startswith("sudo ostree fsck"):
+            return 0, "fsck exit 0"
+        if "last_attestation_check" in command:
+            return 0, "False"
         if "tgos-updates back" in command:
             self.next = "older"
         if modes := re.findall(r"tgos mode (general|protected)", command):
@@ -146,9 +166,12 @@ class Dry(ec.Edge):
         return ""
 
     def restart(self):
-        self.now = self.next if self.next != "hang" else self.now
+        self.last, self.now = (self.now, self.next) if self.next not in (self.now, "hang") else (self.last, self.now)
         self.next = self.now
         self.runs_in, self.mode = self.mode, "protected"                          # General is a choice for one start
+
+    def another_start(self, old, limit=360):
+        self.restart()
 
     def off(self):
         self.restart()                                                            # an ordinary shutdown writes a loaded update into the menu
@@ -165,21 +188,21 @@ class Dry(ec.Edge):
         return "restarted" if self.again_now and self.ends == "system" and not self.r.good else self.ends
 
     def revert(self, snapshot):
-        self.now = self.next = "older"
+        self.now = self.next = self.last = "older"
 
     def running(self):
         return False
 
     def qmp(self, command, **arguments):
         self.asked.append((command, arguments))
-        self.awake = self.awake or command == "send-key"
+        self.awake = self.awake or command in ("send-key", "set_link")
         if command == "device_add":
             self.devices.append("0000:09:00.0")
         if command == "device_del" and arguments == {"id": "hub"}:
             self.usb = 0
         return {}
 
-    def serve(self, name):
+    def serve(self, name, address=""):
         self.served = name
         return IMAGES[name]
 
@@ -190,6 +213,8 @@ def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, 
     layers = json.dumps({"layers": [{"size": 5}, {"size": 1 << 30}, {"size": 34}]})
     monkeypatch.setattr(ec, "run", lambda *a, **kw: (Path(a[5]).write_text("") if a[0] == "qemu-img" else None) or subprocess.CompletedProcess(a, 0, layers))
     v = Dry(tmp_path)
+    if ec.CASES[name][4]:
+        v.now = v.next = v.last = "before"
     ec.CASES[name][0](v)
     assert v.r.good and not v.r.bad, "a check that a healthy PC does not pass"
     for kind, *rest in v.asked:
@@ -455,6 +480,35 @@ def test_versions_with_other_keys(tmp_path):
             assert (json.loads(said.read_text())["critical"]["image"]["docker-manifest-digest"] == digest) == (name != "mixed-up")
         assert found == (signed or ("C" if name == "mixed-up" else ""))
     assert len(set(numbers)) == len(kc.VERSIONS) and numbers[0] == "45.1-tgos.0.1.10"
+
+
+def test_the_console_is_shown_without_what_systemd_repeats(tmp_path):
+    v = Dry(tmp_path)
+    log = v.dir / "logs/serial.log"
+    assert v.console() == ""
+    log.write_text("an earlier start\n")
+    v.console_from = v.console_length()
+    with log.open("a") as f:
+        f.write("BdsDxe: starting Boot0001\r\n" + "".join(f"\x1b[K[{'*' * (n % 3)}   ] Job dev-zram0.device/start running ({n}s / 1min 30s)\r\n" for n in range(60))
+                + "\x1b[0;1;31mFAILED\x1b[0m zram\r\n[  *** ] M\r\n")
+    assert v.console().splitlines() == ["BdsDxe: starting Boot0001", "[   ] Job dev-zram0.device/start running (0s / 1min 30s)", "FAILED", "zram", "[  *** ] M"]
+
+
+@pytest.mark.parametrize("hosts", ["10.0.2.2 registry.tgos.lab\n", None])
+def test_a_month_without_the_internet_cuts_the_registry_off_on_both_kinds_of_disk(hosts, tmp_path, monkeypatch):
+    """The registry's line in /etc/hosts as lab/image-update-test.sh writes it, and as lab/cloud/install-disk.sh does."""
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    line = hosts or re.search(r'printf "(10\.0\.2\.2 [^"]*)" >>\$E/hosts', (REPO / "lab/cloud/install-disk.sh").read_text())[1].replace("\\n", "\n")
+    f = tmp_path / "hosts"
+    f.write_text("127.0.0.1 localhost\n" + line)
+    seen = []
+    v = Dry(tmp_path)
+    ec.CASES["a-month-without-the-internet"][0](v)
+    for _, command, *_ in (x for x in v.asked if x[0] == "ssh" and "/etc/hosts" in x[1]):
+        sed = re.search(r"sed -i '[^']+' /etc/hosts", command)[0].replace("/etc/hosts", str(f))
+        subprocess.run(["bash", "-c", sed], check=True)
+        seen.append(re.search(r"(\S+) .*registry\.tgos\.lab", f.read_text())[1])
+    assert seen == ["10.0.2.99", "10.0.2.2"]
 
 
 @pytest.mark.parametrize("name", kc.CASES)

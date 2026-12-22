@@ -488,15 +488,15 @@ def test_the_version_that_came_back_is_not_counted_towards_the_one_that_was_left
 
 
 def test_an_update_gets_all_its_starts_after_starts_that_were_cut_off():
-    """Two starts of the running version were cut off, and in the third the person restarts early, into an update that works. It takes over
-    the count, but not what the running version used up of it: one start cut off is no reason to list it (second review of D-176, 2)."""
+    """Two starts of the running version were cut off, and in the third the person restarts early, into an update that works. It gets a
+    count of its own, and not what the running version left of its count: one start cut off is no reason to list it (second review of D-176, 2; KI-253)."""
     pc = PC({"A": "ok", "O": "ok", "M": "ok"}, ["A", "O"])
     assert pc.start() == "healthy"
     for _ in range(3):
         cut_off(pc, 2)
     pc.checked = False
     pc.shut_down("M")
-    assert pc.menu == ["M", "A"] and pc.env[COUNT] == "1" and pc.env["tgos_counted"] == "running:" + digest("A")
+    assert pc.menu == ["M", "A"] and pc.env[COUNT] == "4" and pc.env["tgos_counted"] == digest("M")
     for _ in range(3):
         cut_off(pc, 4)                                                         # each after `unfinalized`
         assert pc.booted == "M"
@@ -530,6 +530,80 @@ def test_an_update_that_never_starts_does_not_hold_a_pc_that_rests(kind):
     assert pc.menu == ["M", "A"] and pc.env[COUNT] == "4" and pc.env["tgos_counted"] == digest("M")
     said = [pc.start() for _ in range(14)]
     assert said[-3:] == ["stays"] * 3 and pc.booted == "A" and pc.menu == ["A", "M"]
+
+
+def loaded_unchecked(kind, unchecked=1, left=None):
+    """A worked, then UNCHECKED starts of A ended without a check (a full disk, KI-252), and in the last one the update N is loaded. LEFT: the power goes
+    at the restart after so many writes; None when that was not reached."""
+    pc = PC({"A": "ok", "O": "ok", "N": kind}, ["A", "O"])
+    assert pc.start() == "healthy" and pc.env[COUNT] == "4"
+    pc.shut_down()
+    pc.kinds["A"] = "unchecked"
+    for n in range(unchecked):
+        assert pc.start() == "unchecked" and pc.booted == "A" and pc.env[COUNT] == str(3 - n)
+        if n + 1 < unchecked:
+            pc.shut_down()
+    pc.writes_left = left
+    try:
+        pc.shut_down("N")
+        reached = True
+    except PowerLoss:
+        reached = False
+    pc.writes_left = None
+    pc.kinds["A"] = "ok"                                                       # there is room again
+    return pc if left is None or not reached else None
+
+
+@pytest.mark.parametrize("unchecked", [1, 2, 3, 4])
+@pytest.mark.parametrize("kind", ["ok", "dies", "fails", "noload"])
+def test_an_update_after_a_start_without_a_check_gets_its_own_count(kind, unchecked):
+    """KI-253. Before, it got what was left of the running version's count: one to three starts. When it used them up, it was not listed, and the next
+    daily update loaded it again."""
+    pc = loaded_unchecked(kind, unchecked)
+    assert pc.menu == ["N", "A"] and pc.env[COUNT] == "4" and pc.env["tgos_counted"] == digest("N")
+    said = [pc.start()]
+    while said[-1] != "healthy":
+        said.append(pc.start())
+        assert len(said) < 9
+    if kind == "ok":
+        assert said == ["healthy"] and pc.booted == "N" and pc.menu == ["N", "A"] and not pc.listed
+        return
+    assert pc.booted == "A" and pc.menu == ["A", "N"]
+    if kind != "noload":                                                       # GRUB's own choice at once: told, and not listed (D-036)
+        assert len(said) == 5 and [e["digest"] for e in pc.listed] == [digest("N")]
+        assert pc.told[-1] == {"dies": "count_ended", "fails": "went_back"}[kind]
+
+
+@pytest.mark.parametrize("kind", ["ok", "dies", "fails", "noload"])
+def test_a_power_cut_at_that_restart_leaves_a_pc_that_finds_back(kind):
+    for unchecked in (1, 2, 3, 4):
+        cuts = 0
+        while (pc := loaded_unchecked(kind, unchecked, cuts)) is not None:
+            cuts += 1
+            said = [pc.start() for _ in range(10)]
+            # Four starts of A without a check, and a power cut before the update got its count: the version before, as after any four such starts.
+            assert said[-3:] == ["healthy"] * 3 and pc.booted in ("A", "N", "O")[:2 + (unchecked == 4)], (unchecked, cuts, said)
+        assert cuts >= 3
+
+
+def test_a_locked_update_after_a_start_without_a_check_changes_no_count():
+    """It is not written into the boot menu (D-086). The running version's count goes on, or a version that never passes again would never be left."""
+    pc = PC({"A": "ok", "O": "ok", "N": "ok"}, ["A", "O"])
+    assert pc.start() == "healthy"
+    pc.kinds["A"] = "unchecked"
+    said = []
+    while len(said) < 9 and (not said or said[-1] != "healthy"):
+        pc.shut_down("N", locked=True)
+        said.append(pc.start())
+    assert said == ["unchecked"] * 4 + ["healthy"] and pc.booted == "O"
+
+
+def test_an_update_after_a_failed_check_without_any_count_is_not_counted():
+    """D-112 stands where no start of the running version ever passed: its count, if there is one, is greenboot's own."""
+    pc = PC({"A": "unchecked", "O": "ok", "N": "ok"}, ["A", "O"])
+    assert pc.start() == "unchecked"
+    pc.shut_down("N")
+    assert COUNT not in pc.env and "has not passed in this start" in pc.logged[-1][1]
 
 
 def test_a_resting_pc_stays_when_the_power_goes_during_the_check():

@@ -8,7 +8,8 @@
 #   lab/github/run.sh cases CASE...        lab/edge-cases.py run --installed on the PC. With the word "updates" in front: the cases that load updates, which are made
 #                                          from the image and served by a registry on this machine. With "installs" in front: lab/install-cases.py with the installer;
 #                                          with "installs-0.1.8", with the published installer of that version. "on-0.1.8" in front: on a PC with that version;
-#                                          "keys": lab/key-cases.py, on a PC whose update keys were made here
+#                                          "keys": lab/key-cases.py, on a PC whose update keys were made here. "from-0.1.6" in front: the cases that begin with
+#                                          an older version (that one) and update it to today's developer build; "from-nvidia": the same with the NVIDIA edition
 #
 # The PC is made by lab/cloud/install-disk.sh, as on a cloud machine; its first starts are here. Nothing is uploaded, signed or published, and no secret is used.
 set -euo pipefail
@@ -28,7 +29,7 @@ machine() {
   apt-get update -qq
   DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends qemu-system-x86 qemu-utils ovmf swtpm swtpm-tools podman netavark aardvark-dns skopeo gdisk mtools btrfs-progs \
     xorriso isomd5sum squashfs-tools cpio dosfstools ntfs-3g socat openssl openssh-client >/dev/null
-  pip3 install -q --break-system-packages virt-firmware==26.12.1
+  pip3 install -q --break-system-packages --ignore-installed "cryptography>=43" virt-firmware==26.12.1      # Ubuntu's own is too old for the verifier
   # Ubuntu's AppArmor profile keeps swtpm in libvirt's folders
   [[ ! -e /etc/apparmor.d/usr.bin.swtpm ]] || apparmor_parser -R /etc/apparmor.d/usr.bin.swtpm || true
   mkdir -p "$LAB_ROOT" "$OVMF_DIR" "$STORE/ca" "$STORE/oci"
@@ -54,7 +55,8 @@ wait_for() {  # wait_for SECONDS COMMAND: in the PC, until it says yes
 }
 
 image() {  # image TAG: $root is where its files are
-  local tag=${1:?TAG} repo=tgos-dev; [[ $tag == latest ]] || repo=tgos
+  local tag=${1:?TAG} repo=tgos
+  case $tag in latest) repo=tgos-dev ;; nvidia) repo=tgos-nvidia-dev; tag=latest ;; esac
   step "the image $repo:$tag"
   python3 "$REPO/lab/cloud/images.py" "$STORE" pull pc "$repo:$tag"
   root=$(unpacked pc); grep -E '^(OSTREE_VERSION|BUILD_ID)=' "$root/usr/lib/os-release"
@@ -111,6 +113,11 @@ installer() {
 
 ready() {
   case "$2" in
+    from-*)
+      pc "${2#from-}"
+      step "the version that it gets: tgos-dev:$1"
+      python3 "$REPO/lab/cloud/images.py" "$STORE" pull new "tgos-dev:$1"
+      unpacked new >/dev/null; podman image unmount --all >/dev/null ;;
     installs) installer "$1" ;;
     installs-*) installer "${2#installs-}" ;;
     on-*) pc "${2#on-}" ;;
@@ -131,14 +138,16 @@ cases() {
     return
   fi
   [[ $1 != on-* ]] || shift
-  if [[ $1 != updates ]]; then
+  local from=(--image localhost/tgos:pc)
+  [[ $1 != from-* ]] || from=(--image localhost/tgos:new --before localhost/tgos:pc)
+  if [[ $1 != updates && $1 != from-* ]]; then
     step "cases: $*"
     python3 "$REPO/lab/edge-cases.py" run --installed --from installed "$@"
     return
   fi
   shift; step "the registry, and cases with updates: $*"
   podman pull -q mirror.gcr.io/library/registry:2 >/dev/null; podman tag mirror.gcr.io/library/registry:2 docker.io/library/registry:2      # Docker Hub refuses GitHub's machines
-  python3 "$REPO/lab/edge-cases.py" run --image localhost/tgos:pc --from installed "$@"
+  python3 "$REPO/lab/edge-cases.py" run "${from[@]}" --from installed "$@"
 }
 
 "$@"
