@@ -1012,7 +1012,7 @@ class Verifier:
             "verdicts": {"eac_linux_v2_platform_requirements": eac_v2_verdict(checks),
                          "hardware_trust": trust},
         }
-        result = without_file_system_ids(result, mb.kernel_cmdline.raw if mb and mb.kernel_cmdline else "")
+        result = without_file_system_ids(result, grub_text(log, mb))
         signed = {"result": result, "signature": base64.b64encode(self.key.sign(canonical(result))).decode(),
                   "verifier_public_key": self.public_key_b64, "signature_alg": "Ed25519(canonical-json)"}
         result_stored = self._store(f"{int(time.time())}-{sid}.json", json.dumps(signed, indent=2).encode())
@@ -1026,21 +1026,45 @@ class Verifier:
 
 
 _UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.I)
+_NAMED = re.compile(r"(?:\bUUID=|\bPARTUUID=|\bmachine_id=)([0-9A-Za-z-]{8,64})", re.I)
+_VOLUME_ID = re.compile(r"(?=.*[0-9])[0-9A-Fa-f][0-9A-Fa-f-]{6,62}[0-9A-Fa-f]")   # 1234-ABCD, 01D9A1B2C3D4E5F6
 HIDDEN_UUID = "<uuid>"
 
 
-def without_file_system_ids(result: dict, cmdline: str) -> dict:
-    """The result with every UUID that the measured kernel command line names shown as HIDDEN_UUID, wherever it appears
-    (E-379, D-181). The line names the PC's file systems by UUID (root=UUID=..., boot=UUID=..., rd.luks.uuid=...): the
-    checks read the line, the relying party that gets the result does not need those values, and they would let it
-    link the PC's results. The stored evidence keeps the line: GRUB's PCR 8 digest is the digest of its text."""
-    ids = {u.lower() for u in _UUID.findall(cmdline or "")}
+def file_system_ids(text: str) -> set[str]:
+    """The values in GRUB's PCR 8 text (its commands and the kernel's command line) that name the PC's file systems,
+    partitions or installation: every UUID, the value of UUID=, PARTUUID= and systemd.machine_id=, and the name that a
+    GRUB `search --fs-uuid` looks for (a FAT volume id such as 1234-ABCD). Lower case; at least 8 characters."""
+    ids = {m[0].lower() for m in _UUID.finditer(text)} | {m[1].lower() for m in _NAMED.finditer(text)}
+    for line in text.splitlines():
+        words = line.split()
+        if "search" in words[:2] and "--fs-uuid" in words:            # GRUB: "grub_cmd: search --fs-uuid NAME --set x"
+            ids |= {w.lower() for w in words if _VOLUME_ID.fullmatch(w)}
+    return {i for i in ids if 8 <= len(i) <= 64}
+
+
+def grub_text(log, mb) -> str:
+    """Every string in PCR 8 (GRUB's commands and the command lines it measured) and the kernel's command line as
+    measured.interpret read it: where file_system_ids() looks."""
+    texts = [e.data.decode("utf-8", "replace") for e in (log.events if log is not None else []) if e.pcr == 8]
+    return "\n".join(texts + [mb.kernel_cmdline.raw if mb is not None and mb.kernel_cmdline else ""])
+
+
+def without_file_system_ids(result: dict, text: str) -> dict:
+    """The result with each value of file_system_ids(text) shown as HIDDEN_UUID wherever it appears, also cut short
+    (a check cuts a long word before it shows it: the value's first 8 characters and what follows them go) (E-379,
+    D-181). The checks read those values (K-10's D-125 rule asks for root=UUID=); the relying party that gets the result
+    does not need them, and they would let it link the PC's results. The stored evidence keeps them: GRUB's PCR 8 digest
+    is the digest of its text. Names chosen by people (LABEL=, a volume group, a host name) and device names
+    (/dev/disk/by-id/..., ifname=) are not hidden; TGOS's lines carry none."""
+    ids = file_system_ids(text or "")
     if not ids:
         return result
+    pattern = re.compile("|".join(re.escape(i[:8]) + "[0-9a-z-]*" for i in sorted(ids)), re.I)
 
     def hide(v):
         if isinstance(v, str):
-            return _UUID.sub(lambda m: HIDDEN_UUID if m[0].lower() in ids else m[0], v)
+            return pattern.sub(HIDDEN_UUID, v)
         if isinstance(v, dict):
             return {hide(k): hide(x) for k, x in v.items()}
         if isinstance(v, list):
