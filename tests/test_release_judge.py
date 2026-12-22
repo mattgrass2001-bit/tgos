@@ -5,6 +5,7 @@ import importlib.util
 import json
 import re
 import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -410,3 +411,98 @@ def test_release_test_reads_the_restarts_in_the_runtime_stage_before_its_checks(
     assert count == "1", r.stdout
     assert '[ "$up" -ge 300 ] || sleep $((300 - up))' in cmd and 'echo "uptime: ' in cmd
     assert 'systemctl show "*.service" -p Id -p NRestarts -p ActiveState -p SubState' in cmd
+
+
+# --- stages: step 2 of a release run, a stage of which was run again (E-286) ---------------------------------------------------------------
+BUILD = "# TGOS 0.1.9 release build, 2026-12-22T16:29:45+00:00 (lab/release-build.sh; LAB registry and LAB signing key)\nRESULT: PASS\n"
+# the first summary of 0.1.9 candidate 4, word for word: only the suite failed
+FIRST = """# TGOS 0.1.9 release test on tgos-dev, stages update,fallback,runtime,suite,leave,nvidia, finished 2026-12-22T18:19:14+00:00 (VIRTUAL lab)
+unsigned and foreign-signed images refused: RESULT: PASS (6/6 facts)
+update 0.1.8 -> 0.1.9, rollback, roll-forward: RESULT: PASS (12/12 facts)
+deployment of 0.1.9 read for K-11 (updated VM): RESULT: PASS (2/2 facts)
+0.1.9 does not come up: back to 0.1.8 by itself: RESULT: PASS (6/6 facts)
+no service started again and again: RESULT: PASS (4/4 facts)
+runtime enforcement: RESULT: PASS (every runtime check)
+security suite: RESULT: FAIL (2/3 facts)
+leaving TGOS: RESULT: PASS (10/10 facts)
+NVIDIA-open image: RESULT: PASS (6/6 facts)
+deployment of the NVIDIA image 0.1.9 read for K-11: RESULT: PASS (2/2 facts)
+RELEASE TEST: FAIL
+"""
+
+
+def again(stage: str, line: str, end: str = "2026-12-22T19:40:00+00:00") -> str:
+    return f"# TGOS 0.1.9 release test on tgos-dev, stages {stage}, finished {end} (VIRTUAL lab)\n{line}\nRELEASE TEST: see above\n"
+
+
+def began(stage: str, at: str = "2026-12-22T20:00:00+00:00") -> str:
+    return f"# TGOS 0.1.9 release test on tgos-dev, stages {stage}, started {at} (VIRTUAL lab)\n"
+
+
+UPDATES = "\n".join(FIRST.splitlines()[1:5])
+REST = "\n".join(FIRST.splitlines()[5:11]).replace("RESULT: FAIL (2/3 facts)", "RESULT: PASS (3/3 facts)")
+SUITE_OK = again("suite", "security suite: RESULT: PASS (3/3 facts)")
+
+
+def test_stages_need_the_failed_stage_to_pass_and_keep_what_passed_on_the_same_build():
+    assert failed(rj.judge_stages(FIRST, BUILD, "0.1.9")) == ["stage suite: security suite"]
+    j = rj.judge_stages(FIRST + SUITE_OK, BUILD, "0.1.9")
+    assert j.ok, j.report()
+    assert len(j.rows) == 11 and "run 2 of this stage" in j.report()
+
+
+@pytest.mark.parametrize("summary,why", [
+    (SUITE_OK, "stage update"),                                                                                  # the other stages never ran
+    (FIRST + SUITE_OK + again("leave", "leaving TGOS: RESULT: FAIL (9/10 facts)"), "stage leave: leaving TGOS"),  # a later failure takes the pass away
+    # the snapshot is made by the update stage: what ran before the last update run was on another one (the reviewer's sequence)
+    (again("runtime,suite,leave,nvidia", REST, "2026-12-22T17:00:00+00:00") + again("update,fallback", UPDATES, "2026-12-22T19:00:00+00:00"), "stage suite"),
+    # the suite failed, the run died after it, and only the stages after it ran again
+    (FIRST + SUITE_OK + began("suite,leave") + again("leave", "leaving TGOS: RESULT: PASS (10/10 facts)", "2026-12-22T21:00:00+00:00"),
+     "stage suite: security suite"),
+    (FIRST + SUITE_OK + began("suite"), "stage suite: security suite"),
+    (FIRST + began("suite", "2026-12-22T19:00:00+00:00") + SUITE_OK, None),                                      # begun and ended
+    (began("update,fallback", "2026-12-22T17:00:00+00:00") + FIRST + SUITE_OK, None),                            # an aborted try before the whole run
+    (SUITE_OK + FIRST, None),                                                                                    # the order in the file does not matter
+    (FIRST + again("suite", "security suite: RESULT: PASS (3/3 facts)", "2026-12-22T18:00:00+00:00"), "stage suite: security suite"),
+    (FIRST + again("suite", ""), "stage suite: security suite"),                                                 # no judgement is no pass
+    (FIRST + again("suite", "security suite: RESULT: PASS (3/3 facts)\nsecurity suite: RESULT: PASS (3/3 facts)"), "stage suite: security suite"),
+    (FIRST.replace("0.1.9 release test", "0.1.8 release test") + SUITE_OK, "stage nvidia"),                      # another version's run
+    (FIRST.replace("T18:19:14", "T16:00:00") + SUITE_OK, "stage fallback"),                                      # before this build: other images
+    ("", "stage suite"),
+])
+def test_stages_count_only_the_last_run_of_each_stage_after_the_build(summary, why):
+    j = rj.judge_stages(summary, BUILD, "0.1.9")
+    assert (why in failed(j)) if why else j.ok, j.report()
+
+
+@pytest.mark.parametrize("build", ["", BUILD.replace("0.1.9", "0.1.8"), BUILD.replace("2026-12-22T16:29:45+00:00", "today"),
+                                   BUILD.replace("+00:00", "")])
+def test_stages_need_the_time_of_the_build(build):
+    assert failed(rj.judge_stages(FIRST + SUITE_OK, build, "0.1.9")) == ["the build of 0.1.9 has a time"]
+
+
+def test_stages_know_every_result_line_of_the_release_test():
+    """A result line that release-test.sh gets later must be judged here too."""
+    script = (REPO / "lab" / "release-test.sh").read_text(encoding="utf-8")
+    names = [n.replace("$OLD", "0.1.8").replace("$VER", "0.1.9") for n in re.findall(r'^\s+result "([^"]+)"', script, re.M)]
+    known = [w for lines in rj._stage_lines("0.1.9").values() for _, w in lines]
+    assert len(names) == len(known) == 10
+    assert all(sum(re.fullmatch(w, n) is not None for w in known) == 1 for n in names), names
+    default = re.search(r"STAGES=(\S+)$", script, re.M).group(1).split(",")
+    assert default == list(rj._stage_lines("0.1.9"))
+
+
+def test_the_release_test_writes_down_its_beginning_and_refuses_an_unknown_stage():
+    script = (REPO / "lab" / "release-test.sh").read_text(encoding="utf-8")
+    assert script.index("release test on $VM, stages $STAGES, started $(date -Is)") < script.index("if want update; then")
+    for stages in ("Suite", "update, suite", "suite,", "none"):
+        p = subprocess.run(["bash", str(REPO / "lab" / "release-test.sh"), "0.1.9", "--vm", "no-such-vm", "--stages", stages], capture_output=True, text=True)
+        assert p.returncode != 0 and ("unknown stage" in p.stderr or "without spaces" in p.stderr), p.stderr
+
+
+def test_the_command_judges_the_stages(tmp_path, capsys):
+    (tmp_path / "summary.txt").write_text(FIRST + SUITE_OK)
+    (tmp_path / "release.txt").write_text(BUILD)
+    assert rj.main(["stages", str(tmp_path / "summary.txt"), "--to", "0.1.9", "--build", str(tmp_path / "release.txt")]) == 0
+    assert capsys.readouterr().out.rstrip().endswith("RESULT: PASS (11/11 facts)")
+    assert rj.main(["stages", str(tmp_path / "none.txt"), "--to", "0.1.9", "--build", str(tmp_path / "release.txt")]) == 1

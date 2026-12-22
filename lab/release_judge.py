@@ -21,6 +21,9 @@ fact that cannot be found is a FAIL, never a skip.
                                                             one image has the same .ostree.cfs digest
   release_judge.py restarts LOG                             no service that systemd starts again and again, read at least
                                                             five minutes into a protected start (E-285, KI-228)
+  release_judge.py stages   summary.txt --to 0.1.2 --build release.txt
+                                                            every stage of the release test has passed on this build: the last
+                                                            run of each stage counts, and only runs after the build
 """
 from __future__ import annotations
 
@@ -28,6 +31,7 @@ import argparse
 import json
 import re
 import sys
+from datetime import datetime
 from pathlib import Path
 
 RESTARTS_AFTER = 300          # seconds of uptime before the restarts are read: a service that fails takes a while each time
@@ -404,6 +408,81 @@ def judge_restarts(text: str) -> Judge:
     return j
 
 
+def _stage_lines(new: str) -> dict[str, list[tuple[str, str]]]:
+    """lab/release-test.sh's `result` lines of each stage: a name, and the pattern of the text before ": RESULT: "."""
+    v = re.escape(new)
+    return {"update": [("refusals", "unsigned and foreign-signed images refused"),
+                       ("update and rollback", rf"update \S+ -> {v}, rollback, roll-forward"),
+                       ("deployment read", rf"deployment of {v} read for K-11 \(updated VM\)")],
+            "fallback": [("back by itself", rf"{v} does not come up: back to \S+ by itself")],
+            "runtime": [("no restarting service", "no service started again and again"), ("enforcement", "runtime enforcement")],
+            "suite": [("security suite", "security suite")],
+            "leave": [("leaving TGOS", "leaving TGOS")],
+            "nvidia": [("NVIDIA-open image", "NVIDIA-open image"), ("deployment read", rf"deployment of the NVIDIA image {v} read for K-11")]}
+
+
+def judge_stages(summary: str, build: str, new: str) -> Judge:
+    """A stage that stopped because of a fault of the test itself can be run again alone on the same images (release-all.sh --start-at 2
+    --stages). Then no single run says that step 2 passed, so this reads every run in summary.txt, which release-test.sh only ever
+    appends to. For each stage the LAST run that had it counts, so a later failure takes an earlier pass away, and so does a later run
+    that began and never ended. A run from before the build in release.txt tested other images and counts for nothing. The stages after
+    `update` start from the snapshot that `update` makes, which outlives a new build: they count only from the last update run on. That
+    the images are still the build's is release-all.sh's own check."""
+    j = Judge()
+    when = re.search(rf"^# TGOS {re.escape(new)} release build, (\S+)", build, re.M)
+
+    def time_of(text: str) -> datetime | None:
+        try:
+            t = datetime.fromisoformat(text)
+        except ValueError:
+            return None
+        return t if t.tzinfo is not None else None
+
+    built = time_of(when.group(1)) if when else None
+    j.check(f"the build of {new} has a time", built is not None, when.group(1) if when else "no 'release build' line")
+    if not j.ok:
+        return j
+    runs: list[tuple[datetime, list[str], str, str]] = []       # end (or beginning, when it never ended), stages, block, what it is
+    begun: tuple[datetime, list[str]] | None = None
+
+    def aborted() -> None:
+        if begun:
+            runs.append((*begun, "", f"run that began {begun[0].isoformat()} and never ended"))
+
+    for block in re.split(r"^(?=# TGOS )", summary, flags=re.M):
+        head = re.match(rf"# TGOS {re.escape(new)} release test on \S+, stages (\S+), (started|finished) (\S+) ", block)
+        t = time_of(head.group(3)) if head else None
+        if t is None or t <= built:
+            continue
+        stages = head.group(1).split(",")
+        if head.group(2) == "started":
+            aborted()
+            begun = (t, stages)
+            continue
+        if begun and begun[1] != stages:
+            aborted()
+        begun = None
+        runs.append((t, stages, block, f"run that ended {t.isoformat()}"))
+    aborted()
+    runs.sort(key=lambda r: r[0])
+    snapshot = max((t for t, stages, _, _ in runs if "update" in stages), default=None)
+    for stage, wanted in _stage_lines(new).items():
+        mine = [r for r in runs if stage in r[1]]
+        if not mine:
+            j.check(f"stage {stage}", False, "never run on this build")
+            continue
+        end, _, block, which = mine[-1]
+        if snapshot is None or (stage != "fallback" and end < snapshot):
+            j.check(f"stage {stage}", False, f"{which}: before the last update run, so from another snapshot")
+            continue
+        for name, w in wanted:
+            lines = re.findall(rf"^{w}: (RESULT: .*)$", block, re.M)
+            j.check(f"stage {stage}: {name}", len(lines) == 1 and lines[0].startswith("RESULT: PASS"),
+                    f"{lines[0] if len(lines) == 1 else f'{len(lines)} results'}, {which}"
+                    + (f" (run {len(mine)} of this stage)" if len(mine) > 1 else ""))
+    return j
+
+
 def _need(text: str) -> tuple[str, int]:
     image, sep, n = text.partition("=")
     if not sep or image not in DEPLOYMENT_IMAGES or not n.isdigit() or int(n) < 1:
@@ -430,12 +509,18 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("files", type=Path, nargs="+")
     p.add_argument("--to", dest="new", required=True)
     p.add_argument("--need", type=_need, action="append", default=[], help="IMAGE=N: N reads of IMAGE must agree")
+    p = sub.add_parser("stages")
+    p.add_argument("path", type=Path)
+    p.add_argument("--to", dest="new", required=True)
+    p.add_argument("--build", type=Path, required=True, help="release.txt of step 1")
     a = ap.parse_args(argv)
     try:
         if a.stage == "deployments":
             j = judge_deployments(a.files, a.new, dict(a.need))
         elif a.stage == "build":
             j = judge_build(a.path, a.repro)
+        elif a.stage == "stages":
+            j = judge_stages(a.path.read_text(encoding="utf-8"), a.build.read_text(encoding="utf-8"), a.new)
         else:
             text = a.path.read_text(encoding="utf-8", errors="replace")
             j = {"update": lambda: judge_update(text, a.old, a.new), "negative": lambda: judge_negative(text),
