@@ -9,12 +9,15 @@ OLDER.raw is a disk of lab/cloud/install-disk.sh with the version "older" of lab
 Level: UNIT with real programs (pc.py says what is not real). Results: $LAB_OUT, else ./lab-out/soft/.
 """
 import argparse
+import fcntl
+import hashlib
 import importlib.util
 import json
 import os
 import random
 import re
 import signal
+import struct
 import subprocess
 import sys
 import threading
@@ -25,7 +28,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from pc import Pc, cable, control, network, sh  # noqa: E402
+from pc import Pc, cable, control, drop, network, sh  # noqa: E402
 
 spec = importlib.util.spec_from_file_location("edge_cases", HERE.parent / "edge-cases.py")
 ec = importlib.util.module_from_spec(spec)
@@ -136,7 +139,7 @@ class SoftEdge(ec.Edge):
     # --- what the cases have in common
     def pending(self, name: str) -> None:
         """The PC is off, and the next start is the first one of the update NAME. Made once and kept beside the installed disk."""
-        kept = self.base.with_name(f"{self.base.stem}-{self.images['older'][7:15]}-{self.images[name][7:15]}.raw")
+        kept = self.base.with_name(f"{self.base.stem}-{self.images['older'][7:15]}-{self.images[name][7:15]}")
         with LOCKS.setdefault(name, threading.Lock()):
             if not kept.exists():
                 self.revert("base")
@@ -431,11 +434,20 @@ def cuts_while_the_update_loads(v: SoftEdge):
     v.r.say(v.out("ostree admin status; ls /boot/ostree /ostree/deploy/default/deploy; df -h /boot | tail -1"))
 
 
-def boot_blocks(path: Path) -> str:
+def boot_blocks(disk: Path) -> bytes:
     """Where the /boot partition's data lies on this machine's disk: the same for two copies when /boot is the same in both."""
-    last = 5425151 // 8                                     # the end of partition 2 in 4 KiB blocks (install-disk.sh)
-    return "".join(line.split(":", 1)[1] for line in sh("filefrag", "-v", path).splitlines()
-                   if re.match(r"\s*\d+:", line) and int(line.split(":")[1].split("..")[0]) <= last)
+    end, at, found = 5425152 * 512, 0, []                   # the end of partition 2 (install-disk.sh)
+    with (disk / "disk.raw").open("rb") as f:
+        while at < end:
+            answer = bytearray(struct.pack("=QQIIII", at, end - at, 0, 0, 2000, 0) + bytes(2000 * 56))
+            fcntl.ioctl(f, 0xC020660B, answer)              # FS_IOC_FIEMAP
+            count = struct.unpack_from("=I", answer, 20)[0]
+            if not count:
+                break
+            found.append(bytes(answer[32:32 + count * 56]))
+            logical, _, length = struct.unpack_from("=QQQ", answer, 32 + (count - 1) * 56)
+            at = logical + length
+    return hashlib.sha256(b"".join(found)).digest()
 
 
 def film(v: SoftEdge, act, every: float = 0.1, at_least: float = 1.5) -> list[tuple[float, Path]]:
@@ -447,7 +459,7 @@ def film(v: SoftEdge, act, every: float = 0.1, at_least: float = 1.5) -> list[tu
         nonlocal seen
         was = None
         while not done.is_set():
-            path = v.pc.disk.with_name(f"{v.pc.disk.stem}-shot{seen:04d}.raw")
+            path = v.pc.disk.with_name(f"{v.pc.disk.stem}-shot{seen:04d}")
             t = time.time() - begin
             v.pc.copy_now(path)
             seen, now = seen + 1, boot_blocks(path)
@@ -455,7 +467,7 @@ def film(v: SoftEdge, act, every: float = 0.1, at_least: float = 1.5) -> list[tu
                 shots.append((t, path))
                 was = now
             else:
-                path.unlink()
+                drop(path)
             done.wait(max(0.0, every - (time.time() - begin - t)))
     thread = threading.Thread(target=shoot)
     thread.start()
@@ -474,7 +486,7 @@ def judge(v: SoftEdge, shots: list[tuple[float, Path]], works: set[str], second_
     bad = 0
     for t, path in shots:
         v.pc.back_to(path)
-        path.unlink()
+        drop(path)
         v.pc.starts.clear()
         how = v.pc.start()
         if second_cut and how == "runs":
@@ -608,7 +620,7 @@ def one(a, name: str, slot: int, base: Path, store: Path) -> tuple[str, bool, fl
     begin, netns = time.time(), f"tgospc{slot}"
     MINE.add(netns)
     r = ec.Report(OUT / f"{name}.txt")
-    pc = Pc(base.parent / f"pc{slot}.raw", a.initrd, network(store, netns), netns)
+    pc = Pc(base.parent / f"pc{slot}", a.initrd, network(store, netns), netns)
     v = SoftEdge(r, pc, base, a.rounds, random.Random(f"{a.seed}-{name}"))
     r.say(f"{name}: cases {numbers}. UNIT, soft PC (lab/cloud/pc.py). {time.strftime('%F %TZ', time.gmtime())}, seed {a.seed}")
     try:
@@ -622,7 +634,7 @@ def one(a, name: str, slot: int, base: Path, store: Path) -> tuple[str, bool, fl
         r.say(f"starts: {', '.join(pc.starts)}")
         r.say(f"RESULT: {'FAIL' if r.bad or not r.good else 'PASS'} ({r.good} checks passed, {r.bad} failed, {time.time() - begin:.0f} s)")
         if not (r.bad and a.keep):
-            pc.disk.unlink(missing_ok=True)
+            drop(pc.disk)
     return name, bool(r.good and not r.bad), time.time() - begin
 
 
@@ -657,7 +669,7 @@ def main() -> int:
     if a.do == "shell":
         MINE.add(f"tgospc{a.slot}")
         store = network(a.store, f"tgospc{a.slot}")
-        pc = Pc(a.disk.parent / f"pc{a.slot}.raw", a.initrd, store, f"tgospc{a.slot}")
+        pc = Pc(a.disk.parent / f"pc{a.slot}", a.initrd, store, f"tgospc{a.slot}")
         pc.back_to(a.disk)
         t = time.time()
         print(pc.start(), pc.settle(), f"{time.time() - t:.1f} s", pc.menu(), f"nsenter -t {pc.pid} -m -p -u -i -n --root --wdns=/ bash", flush=True)

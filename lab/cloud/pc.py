@@ -15,8 +15,8 @@ What is NOT real:
   - systemd-detect-virt says "none", because greenboot does nothing in a container; sudo and pkexec ask nothing.
 Level: UNIT, with real programs.
 
-A power cut (cut()) is a copy of the disk at one moment, taken while the system runs (a reflink, which is one step for the file system): what the
-system had not sent to its disk is lost, as on a real PC.
+A power cut (cut()) is a btrfs snapshot of the folder with the disk, taken while the system runs. What the system had not sent to its disk is lost, and
+of the last writes some may be there and others not, unless the system had waited for them (a flush): as on a real disk with a cache.
 """
 import json
 import os
@@ -89,6 +89,20 @@ def sh(*cmd, check=True, **kw) -> str:
     return p.stdout
 
 
+def copy(src: Path, dst: Path) -> None:
+    """A disk is a raw file (as lab/cloud/install-disk.sh makes it) or a btrfs subvolume with disk.raw in it, which is copied in one step."""
+    if src.is_dir():
+        sh("btrfs", "subvolume", "snapshot", src, dst)
+    else:
+        sh("btrfs", "subvolume", "create", dst)
+        sh("cp", "--reflink=always", src, dst / "disk.raw")
+
+
+def drop(disk: Path) -> None:
+    if disk.is_dir():
+        sh("btrfs", "subvolume", "delete", disk)
+
+
 def free(loop: str) -> None:
     for i in (1, 2, 3):
         sh("delpart", loop, i, check=False)
@@ -97,11 +111,11 @@ def free(loop: str) -> None:
 
 class Pc:
     def __init__(self, disk: Path, image: Path, store: Path, netns: str):
-        """disk: a raw file on a file system with reflinks. image: an unpacked image with ostree-prepare-root (the "initramfs")."""
+        """disk: a folder's name on a btrfs, for the PC's own disk. image: an unpacked image with ostree-prepare-root (the "initramfs")."""
         self.disk, self.image, self.store, self.netns = disk, image, store, netns
         self.work = disk.with_suffix(".run")
         self.loop = self.outer = self.pid = None
-        for line in sh("losetup", "-j", disk).splitlines():  # left by a run that was killed; network() has ended its programs
+        for line in sh("losetup", "-j", disk / "disk.raw", check=False).splitlines():  # left by a run that was killed; network() has ended its programs
             self.loop = line.split(":")[0]
             self.detach()
         self.starts: list[str] = []                         # what happened at each start since the last look
@@ -112,14 +126,14 @@ class Pc:
         for line in sh("losetup", "-a").splitlines():      # disks of ended PCs whose partitions were in use a moment too long: they hold their space
             if str(self.disk.parent) in line and line.endswith("(deleted))"):
                 free(line.split(":")[0])
-        self.loop, passed = sh("losetup", "-f", "--show", self.disk).strip(), []
+        self.loop, passed = sh("losetup", "-f", "--show", self.disk / "disk.raw").strip(), []
         while list(Path("/sys/class/block").glob(Path(self.loop).name + "p*")):         # partitions of an earlier disk are still in use
             passed.append(self.loop)
-            self.loop = sh("losetup", "-f", "--show", self.disk).strip()
+            self.loop = sh("losetup", "-f", "--show", self.disk / "disk.raw").strip()
         for loop in passed:
             free(loop)
         for i in (1, 2, 3):
-            a, b = (int(re.search(rf"{w} sector: (\d+)", sh("sgdisk", f"-i{i}", self.disk))[1]) for w in ("First", "Last"))
+            a, b = (int(re.search(rf"{w} sector: (\d+)", sh("sgdisk", f"-i{i}", self.disk / "disk.raw"))[1]) for w in ("First", "Last"))
             sh("addpart", self.loop, i, a, b - a + 1)
 
     def detach(self) -> None:
@@ -330,23 +344,25 @@ class Pc:
 
     def copy_now(self, path: Path) -> None:
         """What the disk holds at this moment, while the system runs."""
-        sh("cp", "--reflink=always", self.disk, path)
+        copy(self.disk, path)
 
     def cut(self) -> None:
         """The power goes now."""
         now = self.disk.with_suffix(".cut")
         self.copy_now(now)
         self.kill()
-        now.replace(self.disk)
+        drop(self.disk)
+        now.rename(self.disk)
 
     def copy_to(self, path: Path) -> None:
         assert self.outer is None
-        sh("cp", "--reflink=always", self.disk, path)
+        copy(self.disk, path)
 
     def back_to(self, path: Path) -> None:
         if self.outer is not None:
             self.kill()
-        sh("cp", "--reflink=always", path, self.disk)
+        drop(self.disk)
+        copy(path, self.disk)
 
     # --- what is on it
     def menu(self) -> str:
