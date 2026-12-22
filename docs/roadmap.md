@@ -164,7 +164,7 @@ The owner set a list of about 145 edge cases and ten release criteria on 2026-12
 state of each case and the criteria have their home in [release-criteria-1.0.md](release-criteria-1.0.md). The cases that need no VM were run
 (E-350 to E-354, UNIT). Next:
 
-- run the VM cases with [lab/edge-cases-test.sh](../lab/edge-cases-test.sh) in the lab's queue, the P0 cases first;
+- run the VM cases with [lab/edge-cases.py](../lab/edge-cases.py) in the lab's queue, the P0 cases first;
 - the changes of signing keys (cases 9.4 to 9.8) with lab keys and a local registry.
 
 Done when: every case that the project can run says **shown**, and every release criterion that the project can meet holds. Nobody is asked to

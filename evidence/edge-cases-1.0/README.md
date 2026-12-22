@@ -60,7 +60,7 @@ does not bring the previous version.
 ## Not shown
 
 - **A whole PC, in a VM or real.** The simulation knows greenboot, bootc and rpm-ostree only from their sources and from recorded starts. A cut
-  "before a write" is exact there; a real disk can also lose or tear a write. `lab/edge-cases-test.sh` has the VM cases.
+  "before a write" is exact there; a real disk can also lose or tear a write. `lab/edge-cases.py` has the VM cases.
 - **A broken file system.** A power cut that damages files is only "this version does not start any more" here.
 - **Limits that stay**: they are listed in [D-176](../../docs/decisions.md#d-176).
 - The random histories leave one kind of history in which `back` refuses, as before (E-314, [KI-180](../../docs/known-issues.md)), and one in
