@@ -1,0 +1,146 @@
+greenboot 0.16.7
+== running: with added packages; update: with added packages; rpm-ostree's service runs
+  shutdown: exit 0, trigger 'checksum-new', fallback '1'
+  the update runs and is healthy: exit 0, trigger '', fallback ''
+      login message: Greenboot healthcheck passed - status is GREEN.
+  the update runs, its check fails, the last try: exit 1, trigger '', fallback ''
+      ERROR greenboot::greenboot > required script error:
+      ERROR greenboot::greenboot > required script /etc/greenboot/check/required.d/01-check.sh failed!
+      ERROR greenboot            > Greenboot error: required health-check failed, skipping remaining scripts
+      INFO  greenboot            > Rollback successful
+      Error: greenboot healthcheck failed
+      CALLED rpm-ostree rollback
+      CALLED systemctl reboot
+      login message: Greenboot healthcheck failed - status is RED.
+  the update's kernel does not start, GRUB started the old version: exit 0, trigger '', fallback ''
+      WARN  greenboot          > GRUB kernel fallback detected: expected deployment checksum-new, booted checksum-old
+      INFO  greenboot          > Rollback to previous deployment completed successfully
+      CALLED rpm-ostree rollback
+      login message: FALLBACK BOOT DETECTED! Default rpm-ostree deployment has been rolled back.
+      login message: Greenboot healthcheck passed - status is GREEN.
+== running: with added packages; update: with added packages; rpm-ostree's service has ended
+  shutdown: exit 0, trigger '', fallback ''
+      WARN  greenboot::handler > Error parsing rpm-ostree status
+      INFO  greenboot          > No staged deployment found; nothing to do.
+  the update runs and is healthy: exit 0, trigger '', fallback ''
+      login message: Greenboot healthcheck passed - status is GREEN.
+  the update runs, its check fails, the last try: exit 1, trigger '', fallback ''
+      ERROR greenboot::greenboot > required script error:
+      ERROR greenboot::greenboot > required script /etc/greenboot/check/required.d/01-check.sh failed!
+      ERROR greenboot            > Greenboot error: required health-check failed, skipping remaining scripts
+      WARN  greenboot            > Boot counter exhausted but no rollback trigger set (neither greenboot_next_deployment_id nor greenboot_rollback_trigger) - manual intervention required
+      Error: Manual intervention required - no rollback trigger
+      login message: Greenboot healthcheck failed - status is RED.
+  the update's kernel does not start: GRUB has no fallback, the PC stays there
+== running: an image; update: with added packages; rpm-ostree's service runs
+  shutdown: exit 0, trigger '', fallback ''
+      INFO  greenboot          > No staged deployment found; nothing to do.
+  the update runs and is healthy: exit 0, trigger '', fallback ''
+      login message: Greenboot healthcheck passed - status is GREEN.
+  the update runs, its check fails, the last try: exit 1, trigger '', fallback ''
+      ERROR greenboot::greenboot > required script error:
+      ERROR greenboot::greenboot > required script /etc/greenboot/check/required.d/01-check.sh failed!
+      ERROR greenboot            > Greenboot error: required health-check failed, skipping remaining scripts
+      WARN  greenboot            > Boot counter exhausted but no rollback trigger set (neither greenboot_next_deployment_id nor greenboot_rollback_trigger) - manual intervention required
+      Error: Manual intervention required - no rollback trigger
+      login message: Greenboot healthcheck failed - status is RED.
+  the update's kernel does not start: GRUB has no fallback, the PC stays there
+== running: an image; update: with added packages; rpm-ostree's service has ended
+  shutdown: exit 0, trigger '', fallback ''
+      INFO  greenboot          > No staged deployment found; nothing to do.
+  the update runs and is healthy: exit 0, trigger '', fallback ''
+      login message: Greenboot healthcheck passed - status is GREEN.
+  the update runs, its check fails, the last try: exit 1, trigger '', fallback ''
+      ERROR greenboot::greenboot > required script error:
+      ERROR greenboot::greenboot > required script /etc/greenboot/check/required.d/01-check.sh failed!
+      ERROR greenboot            > Greenboot error: required health-check failed, skipping remaining scripts
+      WARN  greenboot            > Boot counter exhausted but no rollback trigger set (neither greenboot_next_deployment_id nor greenboot_rollback_trigger) - manual intervention required
+      Error: Manual intervention required - no rollback trigger
+      login message: Greenboot healthcheck failed - status is RED.
+  the update's kernel does not start: GRUB has no fallback, the PC stays there
+== running: with added packages; update: an image; rpm-ostree's service runs
+  shutdown: exit 0, trigger 'checksum-new', fallback '1'
+  the update runs and is healthy: exit 0, trigger '', fallback '1'
+      WARN  greenboot          > GRUB kernel fallback detected: expected deployment checksum-new, booted sha256:digest-new
+      ERROR greenboot          > Failed to make GRUB fallback permanent: Rollback with 'bootc' failed with status: exit status: 1
+      CALLED bootc rollback
+      login message: FALLBACK BOOT DETECTED! Default bootc deployment has been rolled back.
+      login message: Greenboot healthcheck passed - status is GREEN.
+  the update runs, its check fails, the last try: exit 1, trigger 'checksum-new', fallback '1'
+      WARN  greenboot          > GRUB kernel fallback detected: expected deployment checksum-new, booted sha256:digest-new
+      ERROR greenboot          > Failed to make GRUB fallback permanent: Rollback with 'bootc' failed with status: exit status: 1
+      ERROR greenboot::greenboot > required script error:
+      ERROR greenboot::greenboot > required script /etc/greenboot/check/required.d/01-check.sh failed!
+      ERROR greenboot            > Greenboot error: required health-check failed, skipping remaining scripts
+      Error: Manual intervention required - rollback failed
+      CALLED bootc rollback
+      CALLED bootc rollback
+      login message: FALLBACK BOOT DETECTED! Default bootc deployment has been rolled back.
+      login message: Greenboot healthcheck failed - status is RED.
+  the update's kernel does not start, GRUB started the old version: exit 0, trigger '', fallback ''
+      WARN  greenboot          > GRUB kernel fallback detected: expected deployment checksum-new, booted checksum-old
+      INFO  greenboot          > Rollback to previous deployment completed successfully
+      CALLED rpm-ostree rollback
+      login message: FALLBACK BOOT DETECTED! Default rpm-ostree deployment has been rolled back.
+      login message: Greenboot healthcheck passed - status is GREEN.
+== running: with added packages; update: an image; rpm-ostree's service has ended
+  shutdown: exit 0, trigger '', fallback ''
+      WARN  greenboot::handler > Error parsing rpm-ostree status
+      INFO  greenboot          > No staged deployment found; nothing to do.
+  the update runs and is healthy: exit 0, trigger '', fallback ''
+      login message: Greenboot healthcheck passed - status is GREEN.
+  the update runs, its check fails, the last try: exit 1, trigger '', fallback ''
+      ERROR greenboot::greenboot > required script error:
+      ERROR greenboot::greenboot > required script /etc/greenboot/check/required.d/01-check.sh failed!
+      ERROR greenboot            > Greenboot error: required health-check failed, skipping remaining scripts
+      WARN  greenboot            > Boot counter exhausted but no rollback trigger set (neither greenboot_next_deployment_id nor greenboot_rollback_trigger) - manual intervention required
+      Error: Manual intervention required - no rollback trigger
+      login message: Greenboot healthcheck failed - status is RED.
+  the update's kernel does not start: GRUB has no fallback, the PC stays there
+== running: an image; update: an image; rpm-ostree's service runs
+  shutdown: exit 0, trigger 'sha256:digest-new', fallback '1'
+  the update runs and is healthy: exit 0, trigger '', fallback ''
+      login message: Greenboot healthcheck passed - status is GREEN.
+  the update runs, its check fails, the last try: exit 1, trigger '', fallback ''
+      ERROR greenboot::greenboot > required script error:
+      ERROR greenboot::greenboot > required script /etc/greenboot/check/required.d/01-check.sh failed!
+      ERROR greenboot            > Greenboot error: required health-check failed, skipping remaining scripts
+      INFO  greenboot            > Rollback successful
+      Error: greenboot healthcheck failed
+      CALLED bootc rollback
+      CALLED systemctl reboot
+      login message: Greenboot healthcheck failed - status is RED.
+  the update's kernel does not start, GRUB started the old version: exit 0, trigger '', fallback ''
+      WARN  greenboot          > GRUB kernel fallback detected: expected deployment sha256:digest-new, booted sha256:digest-old
+      INFO  greenboot          > Rollback to previous deployment completed successfully
+      CALLED bootc rollback
+      login message: FALLBACK BOOT DETECTED! Default bootc deployment has been rolled back.
+      login message: Greenboot healthcheck passed - status is GREEN.
+== running: an image; update: an image; rpm-ostree's service has ended
+  shutdown: exit 0, trigger 'sha256:digest-new', fallback '1'
+  the update runs and is healthy: exit 0, trigger '', fallback ''
+      login message: Greenboot healthcheck passed - status is GREEN.
+  the update runs, its check fails, the last try: exit 1, trigger '', fallback ''
+      ERROR greenboot::greenboot > required script error:
+      ERROR greenboot::greenboot > required script /etc/greenboot/check/required.d/01-check.sh failed!
+      ERROR greenboot            > Greenboot error: required health-check failed, skipping remaining scripts
+      INFO  greenboot            > Rollback successful
+      Error: greenboot healthcheck failed
+      CALLED bootc rollback
+      CALLED systemctl reboot
+      login message: Greenboot healthcheck failed - status is RED.
+  the update's kernel does not start, GRUB started the old version: exit 0, trigger '', fallback ''
+      WARN  greenboot          > GRUB kernel fallback detected: expected deployment sha256:digest-new, booted sha256:digest-old
+      INFO  greenboot          > Rollback to previous deployment completed successfully
+      CALLED bootc rollback
+      login message: FALLBACK BOOT DETECTED! Default bootc deployment has been rolled back.
+      login message: Greenboot healthcheck passed - status is GREEN.
+== nothing loaded
+  shutdown: exit 0, trigger '', fallback ''
+      INFO  greenboot          > No staged deployment found; nothing to do.
+== bootc cannot answer
+  shutdown: exit 0, trigger '', fallback ''
+      ERROR greenboot::handler > 'bootc status --booted --json' exited with non-zero status
+      INFO  greenboot          > No staged deployment found; nothing to do.
+== bootc answers with an empty status
+  shutdown: exit 0, trigger 'checksum-new', fallback '1'
