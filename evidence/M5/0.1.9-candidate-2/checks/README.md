@@ -1,4 +1,4 @@
-# 0.1.9 release run: checks of HANDOFF-release-0.1.9.md step 6 on a VM next to the run (VIRTUAL, 2026-12-22)
+# 0.1.9 candidate 2 (b31e299): checks of HANDOFF-release-0.1.9.md step 6 on a VM next to the run (VIRTUAL, 2026-12-22)
 
 Raw records. The VM `c019-checks` is a copy of `tgos-dev`'s snapshot `m6-protected-0.1.8` ([c019-make.sh](c019-make.sh): its disk an
 overlay on the same base image, its own firmware variables, TPM state, folder and ssh port), updated to the release image that step 1 of
