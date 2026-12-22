@@ -55,6 +55,9 @@ class Dry(ec.Edge):
         self.dir, self.asked, self.now, self.next, self.last = tmp, [], "older", "older", "older"
         self.served, self.full, self.mode, self.runs_in = "older", False, "protected", "protected"
         self.slept, self.devices, self.stopped, self.year = 0, ["0000:00:00.0"], [], "2026"
+        self.due_in = 40000
+        self.failing = []
+        self.refused = 'avc:  denied  { read } for comm="other" name="x"'
         self.usb, self.lang, self.window, self.sb, self.package = 0, "en_US.UTF-8", False, "on", False
         self.older_grub = self.old_menu = False
         (tmp / "vm.conf").write_text("NAME=x\nMEM=6144\nCPUS=4\n")
@@ -91,7 +94,20 @@ class Dry(ec.Edge):
         if command.endswith("tgos-failed-updates status"):
             return 0, "The last update ended with an error"
         if "tgos attest" in command:
-            return 3, json.dumps({"result": {"subject": {"ak_name": self.name, "ek_pseudonym": self.name}}})
+            verdict = {"eac_linux_v2_platform_requirements": {"failing": self.failing}}
+            return 1 if self.failing else 3, json.dumps({"result": {"subject": {"ak_name": self.name, "ek_pseudonym": self.name}, "verdicts": verdict}})
+        if "/etc/motd.d/boot-status" in command:
+            return 0, "Enforcing\nlrwxrwxrwx. 1 root root system_u:object_r:etc_t:s0 23 /etc/motd.d/boot-status -> /run/motd.d/boot-status\nGreenboot healthcheck passed - status is GREEN."
+        if "-u tgos-lab-full.service" in command:
+            return 0, "bash: line 3: echo: write error: No space left on device\nno room for one line"
+        if "sudo python3 -I -" in command and "https://" not in command:
+            return 0, "3 of 9 files of the repository have no fs-verity; ostree's setting: maybe"
+        if "tgos-measure-deployment.service" in command:
+            return 0, "tgos-measure-deployment: measuring 'tgos-deployment:composefs-verity:cfs-sha256:00' into PCR 11"
+        if "NextElapseUSecRealtime uupd.timer" in command:
+            return 0, f"Wed 2026-12-23 04:00:00 UTC\ninactive\n1797940000\n{1797940000 + self.due_in}"
+        if "avc: +denied" in command:
+            return 0, self.refused
         if command.startswith("sudo ostree fsck"):
             return 0, "fsck exit 0"
         if "last_attestation_check" in command:
@@ -584,3 +600,42 @@ def test_the_cases_of_the_keys_hold_together(name, tmp_path, monkeypatch):
     v.careful = False
     kc.CASES[name][0](v)
     assert (v.r.bad > 0) == (name not in ("the-main-key-is-lost", "an-old-key-signs-along"))
+
+
+@pytest.mark.parametrize("refused, passes", [
+    ("", True), ('avc:  denied  { read } for comm="other" name="x"', True),
+    ('avc:  denied  { write } for comm="greenboot" name="motd.d"', False), ('avc:  denied  { read } for comm="sshd" name="boot-status"', False)])
+def test_a_line_that_selinux_refuses_fails_the_full_disk(refused, passes, tmp_path):
+    v = Dry(tmp_path)
+    v.refused = refused
+    ec.line_for_the_login(v)
+    assert bool(v.r.bad) == (not passes)
+    assert (refused or "nothing") in (tmp_path / "case.txt").read_text()
+
+
+def test_a_daily_update_that_waits_until_2035_fails_the_wrong_clocks(tmp_path):
+    v = Dry(tmp_path)
+    v.due_in = 8 * 365 * 86400
+    ec.wrong_clocks(v)
+    assert v.r.bad == 1 and "FAILED: the daily update that ran last in 2035" in (tmp_path / "case.txt").read_text()
+
+
+@pytest.mark.parametrize("failing, bad", [([], 0), (["K-10"], 3), (["K-6"], 3)])
+def test_the_cases_verifier_has_the_lists_of_the_version_that_runs_and_may_refuse_nothing(failing, bad, tmp_path, monkeypatch):
+    monkeypatch.setattr(ec, "run", lambda *a, **k: None)
+    v = Dry(tmp_path)
+    v.failing = failing
+    given = []
+    lab = v.lab
+    v.lab = lambda script, *a, **kw: given.append(kw.get("VERIFIER_DATA")) or lab(script, *a, **kw)
+    ec.two_identical_computers(v)
+    assert v.r.bad == bad and str(tmp_path / "edge-verifier-data") in given
+
+
+def test_an_image_that_has_only_one_layer_more_shares_all_the_others():
+    """lab/cloud/images.py built: an image made on another one's layers. The first VM with this checkout's files ran the developer build without them."""
+    spec = importlib.util.spec_from_file_location("lab_images", REPO / "lab/cloud/images.py")
+    images = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(images)
+    assert images.shared(["a", "b", "c"], ["a", "b"]) == 2 and images.shared(["a", "b"], ["a", "b", "c"]) == 2
+    assert images.shared(["a", "x"], ["a", "b", "c"]) == 1 and images.shared(["x"], ["a"]) == 0

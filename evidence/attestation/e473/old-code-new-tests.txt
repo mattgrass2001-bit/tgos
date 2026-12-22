@@ -1,0 +1,3 @@
+FAILED tests/test_firmware_log_privacy.py::test_the_sent_log_keeps_every_event_and_digest_and_drops_the_data_of_pcr_1_and_5[tgos-dev-general]
+FAILED tests/test_firmware_log_privacy.py::test_the_sent_log_keeps_every_event_and_digest_and_drops_the_data_of_pcr_1_and_5[tgos-dev-protected]
+88 failed, 154 passed in 14.38s
