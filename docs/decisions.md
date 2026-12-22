@@ -205,7 +205,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-236](#d-236) | Only root asks systemd's image mounter | accepted, for the version after 0.1.9; VIRTUAL | 2026-12-22 |
 | [D-237](#d-237) | The mainboard's I2C and SMBus buses belong to root, until the owner opens them or has OpenRGB | accepted, for the version after 0.1.9; VIRTUAL | 2026-12-22 |
 | [D-239](#d-239) | An administrator's password before root opens USB devices, changes the firewall, or stops the daily update for a program | accepted, for the version after 0.1.9; @@LEVEL239@@ | 2026-12-22 |
-| [D-240](#d-240) | Waydroid's service of root waits until the owner has set Waydroid up, only root and `wheel` call `ratbagd`, and the build stops at a service on the bus that nobody has read | accepted, for the version after 0.1.9; @@LEVEL240@@ | 2026-12-22 |
+| [D-240](#d-240) | Waydroid's service of root waits until the owner has set Waydroid up, only root and `wheel` call `ratbagd` or change something at `cardwired`, and the build stops at a service on the bus that nobody has read | accepted, for the version after 0.1.9; @@LEVEL240@@ | 2026-12-22 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 
 ## Records
@@ -6473,20 +6473,21 @@ does (2026-12-22)**
 
 ### D-240
 
-**Waydroid's service of root waits until the owner has set Waydroid up, and only root and `wheel` call `ratbagd` (2026-12-22)**
+**Waydroid's service of root waits until the owner has set Waydroid up, and only root and `wheel` call `ratbagd` or change something at `cardwired` (2026-12-22)**
 
 - **Status:** accepted, for the version after 0.1.9 (E-489). @@LEVEL240@@; **[UNTESTED]** on a PC.
-- **Context:** two services of root on the base's system bus answer every program of every account and ask nobody for a password. Waydroid's loads Android's images and builds a container from what the caller tells it, also on a PC on which nobody
-  uses Android apps. `ratbagd` writes into a mouse what its buttons type ([KI-267](known-issues.md), [record](../evidence/fixes/open-services/README.md)).
-- **Decision:** a drop-in lets Waydroid's service start only when `/var/lib/waydroid/waydroid.cfg` is there, which root writes during `ujust configure-waydroid`. TGOS replaces `ratbagd`'s bus file as it does for `input-remapper` ([D-076](#d-076)).
-  `dbus-check.py` stops a build in which programs may ask a name on the bus for more than reading and the name does not stand in `bus-answers.txt`.
+- **Context:** three services of root on the base's system bus answer every program of every account and ask nobody for a password. Waydroid's loads Android's images and builds a container from what the caller tells it, also on a PC on which
+  nobody uses Android apps. `ratbagd` writes into a mouse what its buttons type. `cardwired` hides graphics cards from programs, for the whole PC ([KI-267](known-issues.md), [record](../evidence/fixes/open-services/README.md)).
+- **Decision:** a drop-in lets Waydroid's service start only when `/var/lib/waydroid/waydroid.cfg` is there, which `ujust configure-waydroid` makes as root; Waydroid's menu entry says so where it is missing. TGOS replaces the bus files of
+  `ratbagd` and `cardwired` as it does for `input-remapper` ([D-076](#d-076)); reading `cardwired`'s state stays open to all, because Bazzite's start of Steam does it. `dbus-check.py` stops a build in which programs may ask a name on the bus
+  for more than reading and the name does not stand in `bus-answers.txt`.
 - **Rejected alternatives and why:**
   1. Remove Waydroid. Its users are among those who want one PC for everything.
   2. Mask its service. `ujust configure-waydroid` would then fail, and its users would have to know the word "mask".
   3. Only root and `wheel` may call Waydroid's service. Every program of the person at the screen would still be let in, which is the case that matters here, and a second account could not use Android apps.
-  4. A question from polkit. Neither service can ask one, and patches to them would be lost with every update of the base.
-  5. The same for `cardwired`. It types nothing, loads nothing and is shut in by systemd's settings; its program is used by every account.
-- **Consequences:** the menu entry "Initialize Waydroid" fails before `ujust configure-waydroid`. A second account needs `wheel` for Piper. A new base with a new open service stops the build until somebody has read it.
+  4. A question from polkit. None of the services can ask one, and patches to them would be lost with every update of the base.
+  5. Let the menu entry set Waydroid up itself. A click that loads a gigabyte and asks for the password says less than the command, and Bazzite's guide names the command.
+- **Consequences:** Waydroid is set up in a terminal only. A second account needs `wheel` for Piper and for switching graphics cards. A new base with a new open service, or with another Waydroid, stops the build until somebody has read it.
 - **Evidence:** E-489, [record](../evidence/fixes/open-services/README.md), `tests/test_open_services.py`, the VM case `services-of-root-that-ask-nobody`.
 
 ### D-225

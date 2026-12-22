@@ -56,7 +56,7 @@ of their own with a name that sorts before `49`, for example `/etc/polkit-1/rule
 ## What stays open
 
 - NetworkManager lets a program of the administrator change the networks of the whole PC, and with them the firewall's zone of a connection. Wi-Fi in the desktop's menu needs that.
-- Two services of root answer every program and were not found to ask polkit: `ratbagd` (mice with settings of their own) and `cardwired` (which graphics card a program uses). The check does not see such services, and not the base's 22 setuid programs.
+- Services of root that do not know polkit answer without asking it. The check does not see them; E-489 [read those on the system bus](../open-services/README.md) and closed three. It does not see the base's 22 setuid programs either.
 - Three actions are content with the password of one's own account: a new fingerprint, one's own networks, and KDE's wallet at login.
 - Tailscale is off. Once its owner switches it on, the script of Bazzite's first login lets a program give the control of it to any user name.
 - Thunderbolt devices are let in without a password for the administrator. Somebody has to plug one in for that. openSUSE asks.

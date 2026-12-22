@@ -1761,8 +1761,8 @@ def starts_until_one_waits(v: Edge):
 
 @case("KI-267", 10)
 def services_of_root_that_ask_nobody(v: Edge):
-    """Two services of root that the bus starts for whoever calls them, and that ask nobody for a password (D-240): Waydroid's, on a PC without Waydroid, and ratbagd, which writes into
-    mice. They are only asked how they are; nothing is loaded from the internet, and the VM has no such mouse."""
+    """Three services of root that ask nobody for a password (D-240): Waydroid's, on a PC without Waydroid, ratbagd, which writes into mice, and cardwired, which hides graphics cards from
+    programs. They are only asked how they are, and cardwired is given a setting that it has already; nothing is loaded from the internet, and the VM has no such mouse."""
     waydroid = "busctl --system --timeout=60 call id.waydro.Container /ContainerManager id.waydro.ContainerManager GetSession 2>&1; systemctl show -P ActiveState waydroid-container.service"
     said = v.out(waydroid)
     v.r.check(said.split()[-1:] == ["inactive"] and "not initialized" not in said, f"a program does not get Waydroid's service started on a PC without Waydroid: {said[-300:]}")
@@ -1770,7 +1770,18 @@ def services_of_root_that_ask_nobody(v: Edge):
     said = v.out(f"sudo -u nobody {ratbag}")
     v.r.check("ccess denied" in said, f"an account that is not in wheel does not reach ratbagd: {said[-300:]}")
     said = v.out(ratbag)
-    v.r.check(re.fullmatch(r"i \d+", said.strip()) is not None, f"the administrator's programs do, for Piper: {said[-300:]}")
+    v.r.check(re.fullmatch(r"i \d+", said.strip()) is not None, f"the administrator's programs reach it, for Piper: {said[-300:]}")
+    bus, setting = "busctl --system --timeout=60", "org.opengamingcollective.cardwire /org/opengamingcollective/cardwire org.opengamingcollective.cardwire.Config AutoApplyGpuState"
+    said = v.out("sudo -u nobody cardwire list 2>&1; echo ended $?")
+    v.r.check(said.split()[-2:] == ["ended", "0"], f"an account that is not in wheel sees the graphics cards: {said[-300:]}")
+    now = v.out(f"sudo -u nobody {bus} get-property {setting} 2>&1").strip()
+    if v.r.check(re.fullmatch("b (true|false)", now) is not None, f"and cardwired's settings: {now[-300:]}"):
+        said = v.out(f"sudo -u nobody {bus} set-property {setting} {now} 2>&1; echo ended $?")
+        v.r.check("ccess denied" in said, f"but it does not change them: {said[-300:]}")
+        said = v.out(f"{bus} set-property {setting} {now} 2>&1; echo ended $?")
+        v.r.check(said.split()[-2:] == ["ended", "0"], f"the administrator's programs do: {said[-300:]}")
+    entry = v.out("grep ^Exec= /usr/share/applications/Waydroid.desktop; ls -l /usr/libexec/tgos/tgos-waydroid 2>&1")
+    v.r.check("Exec=/usr/libexec/tgos/tgos-waydroid\n" in entry and "-rwxr-xr-x" in entry, f"Waydroid's menu entry says how to set it up: {entry[-300:]}")
     v.out("sudo mkdir -p /var/lib/waydroid; sudo touch /var/lib/waydroid/waydroid.cfg")
     said = v.out(waydroid)
     v.r.check(said.split()[-1:] == ["active"] and "not initialized" in said, f"once root has made Waydroid's settings, its service starts and answers: {said[-300:]}")

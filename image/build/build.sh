@@ -127,6 +127,9 @@ python3 "$CTX/image/build/update-source.py" --source /usr/lib/tgos/data/update-s
 # --- 6c. sound: Bazzite's TuneD profiles for "Balanced" and "Performance" also keep the sound chip awake on mains power (D-145) -----
 python3 "$CTX/image/build/sound-profiles.py"
 
+# --- 6d. Waydroid: its service of root waits until the owner has set it up; the menu entry says how (KI-267, D-240) --------------------------
+python3 "$CTX/image/build/waydroid-menu.py"
+
 # --- 7. packaging hooks: every packaging/*/install.sh (e.g. the security dashboard) ---------------------------
 shopt -s nullglob
 for inst in "$CTX"/packaging/*/install.sh; do
@@ -147,7 +150,8 @@ python3 "$CTX/image/build/udev-check.py"
 # yet (a new device, every device at boot), so the rule would do nothing there (KI-83, D-075, E-154).
 udev_version=$(udevadm --version || true)
 [ "${udev_version%%[!0-9]*}" -ge 261 ] 2>/dev/null || { echo "udev '$udev_version' is older than 261: 72-tgos-input-access.rules would not work (D-075)" >&2; exit 1; }
-# Only root and the group wheel may call or own input-remapper's service, which runs as root (KI-84, D-076).
+# Only root and the group wheel may call or own the services of input-remapper, ratbagd and (but for reading) cardwired, which run as root and ask nobody (KI-84, D-076; KI-267,
+# D-240), and no other name on the bus may be open to programs that nobody has read.
 python3 "$CTX/image/build/dbus-check.py"
 # No polkit rule may decide on rpm-ostree's actions before TGOS's, which asks for an administrator's password before rpm-ostree changes what the next
 # start runs (KI-96, D-071: the base's own rule answers yes for rollback, cleanup, cancel and install without one), nor on the firewall, USB devices and the daily update's
@@ -217,6 +221,8 @@ grep -q -- '--skip-ms-2023-cert-check' <<< "$(/usr/bin/bootupctl update --help)"
 # KDE's compositors get tgos-desktop-cache before they start (KI-229). A drop-in for a unit that KDE renamed would do nothing, in silence.
 bash -n /usr/libexec/tgos/tgos-desktop-cache; type chattr lsattr >/dev/null
 for u in plasma-kwin_wayland plasma-login-kwin_wayland; do [[ -f /usr/lib/systemd/user/$u.service ]] || { echo "KDE has no user unit $u.service any more: find the compositor's new name (KI-229)" >&2; exit 1; }; done
+# Waydroid's menu entry runs this where Waydroid is not set up (D-240).
+bash -n /usr/libexec/tgos/tgos-waydroid; type kdialog >/dev/null
 # greenboot's line for the login goes to memory, or a full disk ends its check before it began (tmpfiles.d/tgos-greenboot-motd.conf, KI-252). For another
 # path that link would do nothing, in silence, and without /run/motd.d greenboot could not write at all.
 grep -qaF '/etc/motd.d/boot-status' /usr/libexec/greenboot/greenboot || { echo "greenboot writes its line for the login somewhere else: adapt tgos-greenboot-motd.conf (KI-252)" >&2; exit 1; }

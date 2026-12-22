@@ -1,11 +1,14 @@
 # The names on the system bus that an ordinary program may ask for more than reading, by the bus's policy files, and who decides there what
 # it gets (D-240). image/build/dbus-check.py stops the build when a program may ask a name that does not stand here. A person then reads
-# who may ask it for what, and adds a line, or closes it as inputremapper.Control and org.freedesktop.ratbag1 are.
+# who may ask it for what, and adds a line, or closes it as inputremapper.Control, org.freedesktop.ratbag1 and
+# org.opengamingcollective.cardwire are.
 #
 # Read on 2026-12-22 on Bazzite 45.20261221. The list says who decides, not that the service does it right.
 
 # --- The service asks polkit; what polkit then answers without a password stands in polkit-asks-nobody.txt
 com.redhat.tuned
+net.hadess.PowerProfiles
+net.hadess.SensorProxy
 net.reactivated.Fprint
 org.fedoraproject.FirewallD1
 org.fedoraproject.FirewallD1.config
@@ -35,11 +38,11 @@ org.freedesktop.timesync1
 org.freedesktop.UDisks2
 org.freedesktop.UPower
 org.freedesktop.UPower.Device
-org.freedesktop.UPower.KbdBacklight
+org.freedesktop.UPower.PowerProfiles
 org.projectatomic.rpmostree1
 org.scx.Loader
 
-# --- KDE's helpers: KDE's library asks polkit before a helper does anything
+# --- KDE's helpers: KDE's library asks polkit before a helper does anything (kio.admin asks it itself)
 interface:org.kde.kf6auth
 org.kde.filesharing.samba
 org.kde.fontinst
@@ -63,26 +66,24 @@ org.freedesktop.DBus
 org.freedesktop.DisplayManager
 org.freedesktop.PolicyKit1
 
-# --- Everybody may, in every distribution: Bluetooth's devices, names on the local network, sensors, the place on the map (a window asks),
-# --- the power profile, a service that shares firmware lists on the local network and has no root
-net.hadess.PowerProfiles
-net.hadess.SensorProxy
+# --- Everybody may, in every distribution: Bluetooth's devices, names on the local network, the place on the map (a window asks for Flatpak's
+# --- programs only), the light of the keyboard, a service that shares firmware lists on the local network and has no root
 org.bluez
 org.freedesktop.Avahi
 org.freedesktop.GeoClue2
 org.freedesktop.Passim
-org.freedesktop.UPower.PowerProfiles
+org.freedesktop.UPower.KbdBacklight
 
-# --- Small hints to the scheduler: which program is in front
+# --- Small things: which program is in front (a hint to the scheduler), and what systemd-oomd watches (oom1 prints it)
 org.freedesktop.intel_lpmd
 org.freedesktop.oom1
 org.freedesktop.UResourced
 
-# --- Runs as root and asks nobody. cardwired: which graphics card programs may use, and its settings. Waydroid: starts only on a PC whose
-# --- owner has set it up (waydroid-container.service.d/50-tgos-only-when-set-up.conf). Snapper: its settings name who may; the image has none
+# --- Runs as root and asks nobody. Waydroid: starts only on a PC whose owner has set it up
+# --- (waydroid-container.service.d/50-tgos-only-when-set-up.conf). SwitcherooControl: cardwired's second name, which tells which graphics
+# --- cards there are. Snapper: its settings name who may, and the image has none
 id.waydro.Container
 net.hadess.SwitcherooControl
-org.opengamingcollective.cardwire
 org.opensuse.Snapper
 
 # --- A policy file without a service in the image
