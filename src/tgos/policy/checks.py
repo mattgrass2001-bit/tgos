@@ -796,22 +796,13 @@ def systemd_reads_protected(cmd: kcmd.KernelCmdline) -> bool:
     return all(PROTECTED_WORD in kcmd.systemd_split(line, retain_escape=keep) for keep in (True, False))
 
 
-def deployment_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk: WellKnownKeys, ctx: EvalContext,
-                     earlier: list[Check]) -> Check:
-    """K-11 (D-115, D-121, E-240): on a measured TGOS Protected Gaming Mode boot, PCR 11 shows which deployment the
-    initrd reported it mounted, with fs-verity (deployment.judge() for the rule). n/a on every other boot, as K-10 is.
-    The order in PCR 11 proves something only if the initrd measured from the start: so K-10 must match an initrd that
-    a lab run showed to measure the deployment (boot-files.json `pins_deployment`, review RV40-1), K-6 must pass (no
-    word that stops the measuring, such as a masked pcrphase unit, RV40-2), and systemd's own reading of the line must
-    hold the word tgos.mode=protected, the condition of the barriers and the measurement (review B1: systemd's
-    measured-OS mode, systemd.tpm2_measured_os, stays off). Shown and NOT counted in the verdict (D-121): it has not run on a real PC, and
-    no release measures it yet. `earlier` are the checks evaluate() made before it (K-6 and K-10 are read by id)."""
-    from .deployment import deployments_for, judge
-    title, req = "Deployment pinned in PCR 11 (shown, not counted)", "TGOS-K-11"
-    if mb is None or cmd is None or not cmd.protected:
-        return Check("K-11", title, NA, "measured", "Not a measured TGOS Protected Gaming Mode boot: TGOS's deployment "
-                     "pin does not apply.", "", req, {"applies": False, "counted": False})
-    reference = deployments_for(wk)
+def pcr11_reading(cmd: kcmd.KernelCmdline, ctx: EvalContext, earlier: list[Check], reference):
+    """What K-11 and K-13 need before PCR 11's words prove anything, and deployment.judge()'s reading of them: (problems,
+    finding). The order in PCR 11 proves something only if the initrd measured from the start: so K-10 must match an
+    initrd that a lab run showed to measure the deployment (boot-files.json `pins_deployment`, review RV40-1), K-6 must
+    pass (no word that stops the measuring, such as a masked pcrphase unit, RV40-2), and systemd's own reading of the line
+    must hold the word tgos.mode=protected (review B1). The finding's own problems are not in the list."""
+    from .deployment import judge
     by = {c.id: c for c in earlier}
     k6, k10 = by.get("K-6"), by.get("K-10")
     problems: list[str] = []
@@ -838,7 +829,27 @@ def deployment_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk
                                              else "systemd's measurement log was not read"))
     else:
         finding = judge(ctx.pcr11, ctx.pcr11_log, reference)
-        problems += finding.problems
+    return problems, finding
+
+
+def deployment_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk: WellKnownKeys, ctx: EvalContext,
+                     earlier: list[Check]) -> Check:
+    """K-11 (D-115, D-121, E-240): on a measured TGOS Protected Gaming Mode boot, PCR 11 shows which deployment the
+    initrd reported it mounted, with fs-verity (deployment.judge() for the rule). n/a on every other boot, as K-10 is.
+    The order in PCR 11 proves something only if the initrd measured from the start: so K-10 must match an initrd that
+    a lab run showed to measure the deployment (boot-files.json `pins_deployment`, review RV40-1), K-6 must pass (no
+    word that stops the measuring, such as a masked pcrphase unit, RV40-2), and systemd's own reading of the line must
+    hold the word tgos.mode=protected, the condition of the barriers and the measurement (review B1: systemd's
+    measured-OS mode, systemd.tpm2_measured_os, stays off). Shown and NOT counted in the verdict (D-121): it has not run on a real PC, and
+    no release measures it yet. `earlier` are the checks evaluate() made before it (K-6 and K-10 are read by id)."""
+    from .deployment import deployments_for
+    title, req = "Deployment pinned in PCR 11 (shown, not counted)", "TGOS-K-11"
+    if mb is None or cmd is None or not cmd.protected:
+        return Check("K-11", title, NA, "measured", "Not a measured TGOS Protected Gaming Mode boot: TGOS's deployment "
+                     "pin does not apply.", "", req, {"applies": False, "counted": False})
+    reference = deployments_for(wk)
+    problems, finding = pcr11_reading(cmd, ctx, earlier, reference)
+    problems = problems + (finding.problems if finding else [])
     evidence = {"applies": True, "counted": False, "reference": reference.label, "problems": problems,
                 "words": finding.words if finding else [], "mode": finding.mode if finding else None,
                 "cfs_sha256": finding.cfs_sha256 if finding else None, "matched": None}
@@ -863,6 +874,69 @@ def deployment_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk
                  "" if status == UNKNOWN else
                  "Nothing to do for the verdict: K-11 is not counted. A TGOS release that pins its deployment (D-115) "
                  "is needed first.", req, evidence)
+
+
+def posture_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk: WellKnownKeys, ctx: EvalContext,
+                  earlier: list[Check]) -> Check:
+    """K-13 (TGOS-MB-4, D-180, E-377): on a measured TGOS Protected Gaming Mode boot, the security state that the
+    published initrd read and measured into PCR 11 (posture.py): lockdown, the running security modules (the BPF LSM),
+    enforced module signatures and the IOMMU's groups. States, where K-3, K-5 and IO-1 see what the command line asked
+    for. The word proves something only where K-11's words do (pcr11_reading()), whether or not the deployment is listed.
+    Shown and NOT counted in the verdict (D-180): no start has measured it yet."""
+    from .deployment import deployments_for
+    from . import posture as ps
+    from .posture import AFTER_LOCK, LOCK_MISSING, judge, parse
+    title, req = "Security state measured by the initrd (shown, not counted)", "TGOS-MB-4"
+    if mb is None or cmd is None or not cmd.protected:
+        return Check("K-13", title, NA, "measured", "Not a measured TGOS Protected Gaming Mode boot: TGOS's initrd does "
+                     "not measure its state.", "", req, {"applies": False, "counted": False})
+    problems, finding = pcr11_reading(cmd, ctx, earlier, deployments_for(wk))
+    evidence: dict = {"applies": True, "counted": False, "problems": problems, "word": None, "facts": None}
+    reason = finding.unpinned_reason if finding is not None and finding.mode == "unpinned" else None
+    if finding is not None and not finding.sequence_ok:
+        problems = problems + finding.problems
+    elif not problems and reason in LOCK_MISSING and finding.posture is None:
+        evidence["problems"] = [f"the initrd measured the deployment as unpinned ({reason})"]
+        return Check("K-13", title, FAIL, "measured", f"The initrd measured the deployment as unpinned ({reason}): a "
+                     "process still had or could get CAP_SYS_RAWIO (D-129), so it measured no security state, and a "
+                     "process could change an IOMMU group's type. Shown, not counted (D-180).",
+                     "Nothing to do for the verdict: K-13 is not counted. K-11 names the same word.", req, evidence)
+    elif finding is not None and finding.posture is None:
+        problems = problems + (
+            [f"the initrd measured the deployment as unpinned ({reason}) before D-129's check, so it measured no "
+             "security state"] if reason is not None and reason not in AFTER_LOCK else
+            ["PCR 11 holds no posture word after enter-initrd: the initrd is older than E-377"])
+    if problems:
+        evidence["problems"] = problems
+        return Check("K-13", title, UNKNOWN, "measured", "; ".join(problems) + ". Shown, not counted (D-180).", "", req,
+                     evidence)
+    evidence["word"] = finding.posture
+    p = parse(finding.posture)
+    if p is None:
+        return Check("K-13", title, UNKNOWN, "measured", "the posture word in PCR 11 is not one this verifier reads "
+                     "(tgos-posture:v1). Shown, not counted (D-180).", "", req, evidence)
+    f = judge(p, rawio_locked=reason is None or reason in AFTER_LOCK)
+    evidence["facts"] = f.facts
+    groups = ", ".join(f"{n} {k}" for k, n in sorted((p.groups or {}).items())) or "none"
+    ungrouped = ("?" if p.no_group is None else ", ".join(
+        f"{n} of class {k}" + (f" ({ps.UNGROUPED_ACCEPTED[k]})" if k in ps.UNGROUPED_ACCEPTED else "")
+        for k, n in sorted(p.no_group.items())) or "none")
+    seen = (f"In PCR 11, before leave-initrd, the published initrd measured lockdown {p.lockdown}, security modules "
+            f"{','.join(p.lsm) if p.lsm else '?'}, sig_enforce {p.sig_enforce}, kexec_load_disabled {p.kexec_load_disabled}, "
+            f"{p.iommus if p.iommus is not None else '?'} IOMMU(s) with groups {groups if p.groups is not None else '?'}, "
+            f"and PCI devices without a group: {ungrouped}")
+    if f.bad:
+        return Check("K-13", title, FAIL, "measured", f"{seen}; " + "; ".join(f.bad) + ". Shown, not counted (D-180).",
+                     "Nothing to do for the verdict: K-13 is not counted. Compare with K-3, K-5 and IO-1, which judge "
+                     "what the command line asked for.", req, evidence)
+    if f.unread:
+        return Check("K-13", title, UNKNOWN, "measured", f"{seen}; the initrd could not read " + ", ".join(f.unread) +
+                     ". Shown, not counted (D-180).", "", req, evidence)
+    return Check("K-13", title, PASS, "measured", f"{seen}. These states hold for the rest of the start: lockdown only "
+                 "rises, the security modules are fixed at boot, signatures stay enforced, kexec stays disabled, and "
+                 "D-129's lock keeps every process from changing a group's type. A device that appears later is not "
+                 "covered: its group gets the type the kernel and the IOMMU driver choose then. Shown, not counted "
+                 "(D-180).", "", req, evidence)
 
 
 MAX_SHOWN_K12 = 20
@@ -914,34 +988,54 @@ def kernel_modules_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None
     words = ima_words(cmd)
     # With an IMA word on the measured line the kernel's rules are not its own from the start: no unknown entry is firm.
     firm = 0 if words else f.unknown_firm
+    firm_withdrawn = 0 if words else f.withdrawn_firm           # D-134: the same rule for a withdrawn module
     opened = ([f"the measured command line sets what IMA measures ({', '.join(words)}): which files leave an entry "
                "may differ from the kernel's own policy"] if words else []) + f.open
     evidence.update({"list": kernel.label, "judged": f.judged, "files_known": f.files_known,
                      "buffers_known": f.buffers_known, "unknown": f.unknown, "unknown_count": f.unknown_count,
                      "unknown_firm": firm, "critical_data": f.critical_data, "kernel_version_seen": f.kernel_version_seen,
                      "other_buffers": f.other_buffers, "open": opened, "open_count": f.open_count + bool(words),
-                     "ima_words": words, "wrong": f.wrong})
+                     "ima_words": words, "wrong": f.wrong, "withdrawn_modules": f.withdrawn,
+                     "withdrawn_count": f.withdrawn_count, "withdrawn_firm": firm_withdrawn})
     counts = (f"Of the {f.judged} IMA entries after boot_aggregate that the TPM binds, {f.files_known} are module "
-              f"files and {f.buffers_known} modules loaded from memory that TGOS published for {kver}")
+              f"files and {f.buffers_known} modules loaded from memory that TGOS published for {kver}" +
+              (" and has not withdrawn" if f.withdrawn_count else ""))
     n_open = f.open_count + bool(words)
     open_text = "; ".join(opened[:3]) + (f"; and {n_open - 3} more" if n_open > 3 else "")
 
+    # The firm entries come first in each list, so the first n of them are the ones counted (review RW76-3).
     def unknown_text(n: int, which: str) -> str:
-        first = ", ".join(f"entry {u['index']} {u['name']!r} {u['sha256'][:16]}..." for u in f.unknown[:3])
+        first = ", ".join(f"entry {u['index']} {u['name']!r} {u['sha256'][:16]}..." for u in f.unknown[:min(3, n)])
         return (f"{n} measured {'entry is' if n == 1 else 'entries are'} none of the modules TGOS published for "
-                f"{kver}{which} ({first}{', ...' if f.unknown_count > 3 else ''})")
+                f"{kver}{which} ({first}{', ...' if n > 3 else ''})")
 
-    if withdrawn or f.wrong or firm:
+    def withdrawn_text(n: int, which: str, skip: int = 0) -> str:
+        """The n withdrawn entries after the first `skip` (those already named)."""
+        first = "; ".join(f"entry {w['index']} {w['module']!r}: {w['reason']}" for w in f.withdrawn[skip:skip + min(3, n)])
+        return (f"{n} measured {'entry is a module' if n == 1 else 'entries are modules'} that TGOS withdrew for {kver} "
+                f"after publishing {'it' if n == 1 else 'them'}{which} ({first or 'not listed'}{'; ...' if n > 3 else ''})")
+
+    if withdrawn or f.wrong or firm or firm_withdrawn:
         why = ([f"the list for {kver} is withdrawn: {withdrawn}"] if withdrawn else []) + f.wrong
+        if firm_withdrawn:
+            why.append(withdrawn_text(firm_withdrawn, ", read for loading under the kernel's own IMA rules"))
         if firm:
             why.append(unknown_text(firm, " under the kernel's own IMA rules"))
+        if f.withdrawn_count > firm_withdrawn:          # also named when the check fails for another reason (RW76-4)
+            why.append(withdrawn_text(f.withdrawn_count - firm_withdrawn, ", after the first entry that leaves the result "
+                                      "open" if not words else ", with an IMA word on the measured line",
+                                      skip=firm_withdrawn))
         return Check("K-12", title, FAIL, "measured", f"{counts}; " + "; ".join(why) + "." + local +
                      " Shown, not counted (D-133).",
                      "Nothing to do for the verdict: K-12 is not counted. An unlisted entry is a module that is not "
                      "the release's (for example one built on this PC) or a module of a release whose list this "
-                     "verifier lacks.", req, evidence)
+                     "verifier lacks." + (" A withdrawn module is one of a release's own that has a known flaw (the "
+                     "reason says which): update to a release that replaces it, or keep user space from loading it "
+                     "(D-134)." if f.withdrawn_count else ""), req, evidence)
     if n_open:
         extra = f"; {unknown_text(f.unknown_count, ', after the first of these')}" if f.unknown_count else ""
+        if f.withdrawn_count:
+            extra += f"; {withdrawn_text(f.withdrawn_count, ', after the first of these')}"
         return Check("K-12", title, UNKNOWN, "measured", f"{counts}; {open_text}{extra}." + local +
                      " Shown, not counted (D-133).", "", req, evidence)
     if not f.files_known:
@@ -1690,6 +1784,7 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
     add(boot_files_check(mb, cmd, wk))
     add(deployment_check(mb, cmd, wk, ctx, checks))
     add(kernel_modules_check(mb, cmd, wk, ctx, checks))
+    add(posture_check(mb, cmd, wk, ctx, checks))
     if rt.selinux is not None:
         st = PASS if rt.selinux == "enforcing" else FAIL
         add(Check("K-7", "SELinux enforcing", st, "runtime", f"SELinux mode: {rt.selinux}.",

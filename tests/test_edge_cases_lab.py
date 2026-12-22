@@ -207,6 +207,20 @@ def test_a_slower_vm_gets_longer_limits_here_and_inside(slower, tmp_path, monkey
     assert slept == [5 * slower]
 
 
+def test_an_installed_version_is_tested_without_images(tmp_path, monkeypatch):
+    """--installed: the VM's own version is "older", and a case that loads an update says why it cannot go on."""
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    v = Dry(tmp_path)
+    v.images, v.serve = {}, lambda name: ec.Edge.serve(v, name)
+    ec.as_installed(v, "installed")
+    assert v.images == {"older": IMAGES["older"]} and not v.r.bad
+    assert [a[:4] for a in v.asked if a[0] == "vm-snapshot.sh"] == [("vm-snapshot.sh", "tgos-dev", "create", "edge-base")]
+    ec.CASES["checks-under-load"][0](v)
+    assert not v.r.bad
+    with pytest.raises(ec.Failed, match="--installed does not make"):
+        ec.CASES["the-memory-changes"][0](v)
+
+
 def console(tmp_path, parts, monkeypatch):
     """A Vm whose console says PARTS, one after each reset."""
     (tmp_path / "logs").mkdir()

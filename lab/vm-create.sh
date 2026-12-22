@@ -6,7 +6,7 @@ need qemu-img swtpm_setup xorriso ssh-keygen
 usage() {
   cat <<EOF
 usage: vm-create.sh NAME [options]
-  --base IMAGE      qcow2 base image (path, or file name in $LAB_IMAGES). Omit for an empty disk (installer VMs).
+  --base IMAGE      qcow2 base image, or a raw one named *.raw (path, or file name in $LAB_IMAGES). Omit for an empty disk (installer VMs).
   --size SIZE       disk size (default 40G)
   --mem MIB         memory in MiB (default 6144)
   --cpus N          vCPUs (default 4)
@@ -51,7 +51,8 @@ if [[ -n "$BASE" ]]; then
   [[ -f "$BASE" ]] || BASE="$LAB_IMAGES/$BASE"
   [[ -f "$BASE" ]] || die "base image not found: $BASE"
   BASE="$(readlink -f "$BASE")"
-  qemu-img create -q -f qcow2 -F qcow2 -b "$BASE" "$VM_DIR/disk.qcow2" "$SIZE"
+  fmt=qcow2; [[ "$BASE" == *.raw ]] && fmt=raw          # lab/cloud/install-disk.sh makes raw disks
+  qemu-img create -q -f qcow2 -F "$fmt" -b "$BASE" "$VM_DIR/disk.qcow2" "$SIZE"
 else
   qemu-img create -q -f qcow2 "$VM_DIR/disk.qcow2" "$SIZE"
 fi

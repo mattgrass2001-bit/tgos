@@ -266,7 +266,7 @@ elif [[ "$first" == *" ${DC} fail "* ]]; then
   bad "the start after it ran the failing version $SC again: greenboot's forced way back at the start before swapped the boot menu (KI-116 on rpm-ostree's path)"
   # greenboot cleared its trigger after that way back, so it cannot go back from the failing version by itself: wait until it gives up
   t0=$SECONDS
-  until gssh "systemctl is-failed -q greenboot-healthcheck.service && sudo grub2-editenv - list | grep -qE '^boot_counter=(0|-1)$'" >/dev/null 2>&1; do
+  until gssh "systemctl is-failed -q greenboot-healthcheck.service && sudo grub2-editenv - list | grep -qE '^boot_counter=(0|-[0-9]+)$'" >/dev/null 2>&1; do
     (( SECONDS - t0 < 1500 )) || { echo "--- greenboot did not give up within 1500 s"; break; }
     sleep 10
   done

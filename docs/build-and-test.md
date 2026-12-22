@@ -218,7 +218,7 @@ their logs hold the player's name and ids and are never published as they are), 
 | `tools/unpack-base.py` | `FOLDER [desktop\|nvidia]` | downloads the base pinned in `lab/bases.sh` from its registry, checks every part against the digest and unpacks it (11 GB, up to 15 GB while it runs, about a minute; in FOLDER.partial until it is complete), so that a check can read or run the base's files without a PC or the lab (E-290). Links that lead out of FOLDER may arrive as plain files, and `tar` says so |
 | `tools/tested-images.py` | `show VERSION NAME`, `keys VERSION`, `before VERSION`, `add VERSION NAME=DIGEST...`, `shipped` | reads and writes `release/tested-images.json` |
 | `tools/deployments.py` | `read [--sysroot DIR]`, `add --image NAME --release VERSION (--sysroot DIR [--deployment ID] \| --cfs-sha256 HEX)`, `verify` | reads the deployments of a system; writes `data/reference/deployments.json` ([Publishing a version](#publishing-a-version) step 4) |
-| `tools/kernelmodules.py` | `read IMAGE@sha256:... \| --root DIR`, `add --image NAME [--release VERSION] (IMAGE@sha256:... \| --root DIR)`, `verify` | reads every kernel module of an image (registry layers checked against their digests, or a mounted build); writes `data/reference/kernel-modules.json` for K-12 ([Publishing a version](#publishing-a-version), [D-133](decisions.md#d-133)) |
+| `tools/kernelmodules.py` | `read IMAGE@sha256:... \| --root DIR`, `add --image NAME [--release VERSION] (IMAGE@sha256:... \| --root DIR)`, `withdraw --kernel KERNEL [--module PATH] --reason TEXT`, `verify` | reads every kernel module of an image (registry layers checked against their digests, or a mounted build); writes `data/reference/kernel-modules.json` for K-12 ([Publishing a version](#publishing-a-version), [D-133](decisions.md#d-133)); `withdraw` marks one listed module (or a kernel's whole list) as withdrawn, with the reason ([D-134](decisions.md#d-134)) |
 
 `lab/lib.sh` holds the helpers that every script sources; `lab/bases.sh` pins the two Bazzite bases. The bench (`bench/run.py`,
 `bench/lab-prepare.sh`, `bench/lab-scratch-disk.sh`, `bench/update_reliability.sh`, `bench/valve_compat.py`) is described in
@@ -539,6 +539,12 @@ ghcr.io/OWNER/tgos@sha256:...`) records it under `sources` and must find no new 
 list already holds every module, and `add` only names the release. Without a list for its kernel, K-12 says `unknown`; it
 is not counted. **[UNTESTED]**: no release has been listed this way yet; the 7.3.6 list was read from the published 0.1.8
 images (E-374).
+
+When a module of a published kernel turns out to have a flaw, withdraw it rather than delete it: `python3 -I
+tools/kernelmodules.py withdraw --kernel KERNEL --module PATH --reason "CVE-... : what it allows"`, with PATH as the list names
+it, then `verify`. It withdraws the digests the path has in the list then; a fixed build that `add` lists later is not
+withdrawn. K-12 names the module and the reason wherever a start read it ([D-134](decisions.md#d-134)). Commit it to `dev`
+and `main`: a verifier acts on it once its own list has it, and a PC's `tgos status` with its next update.
 
 1. Commit the evidence of the release run and `release/tested-images.json` (for 0.1.7: 09bf0bb). From then until the tag is
    pushed, change nothing that goes into the images or their build (`image/`, `src/`, `data/`, `packaging/`,

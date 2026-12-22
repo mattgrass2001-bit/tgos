@@ -2,7 +2,7 @@
 """The edge cases for 1.0 that need a VM (docs/release-criteria-1.0.md). [UNTESTED]: written without a lab, not run yet.
 
   lab/edge-cases.py list
-  lab/edge-cases.py run --from SNAPSHOT [--image IMAGE] [--rounds N] [--hours H] [--seed N] CASE... | p0 | all
+  lab/edge-cases.py run --from SNAPSHOT [--image IMAGE | --installed] [--rounds N] [--hours H] [--seed N] CASE... | p0 | all
 
 IMAGE (default localhost/tgos:dev, from lab/image-build.sh) must have D-176. Images are made from it, LAB ONLY, and served signed with the
 lab's key at registry.tgos.lab:5000/tgos:edge-cases: "older" (IMAGE itself), "good" and "kernel" (newer numbers, "kernel" with other boot
@@ -10,6 +10,9 @@ files), "hang" (each start stops in the emergency shell) and "big" (1 GB more). 
 m6-protected-0.1.8), follows that address with its daily timer off, and gets the snapshot `edge-base`, from which each case begins and
 which is deleted at the end. One VM runs at a time, with the memory that vm-start.sh gives it; nothing but tgos-dev and new files under
 its folder is changed. `cut` ends QEMU at once, as a power cut does: what the guest had not written to its disk is lost.
+
+--installed: SNAPSHOT runs the version under test already, as a disk of lab/cloud/install-disk.sh does. No image is made or served, and a case that
+loads an update fails at that point.
 
 LAB_SLOWER=10 in the environment makes every wait, time limit and moment ten times as long, for a VM without KVM.
 
@@ -239,6 +242,8 @@ class Edge(Vm):
 
     def serve(self, name: str) -> str:
         """The address leads to image NAME from now on."""
+        if name not in self.images:
+            raise Failed(f"this case loads the update \"{name}\", which --installed does not make")
         run("skopeo", "copy", "--quiet", "--src-tls-verify=false", "--dest-tls-verify=false", "--preserve-digests",
             f"docker://{REGISTRY}/tgos:edge-{name}", f"docker://{ADDRESS}", check=True)
         return self.images[name]
@@ -825,6 +830,20 @@ def prepare(v: Edge, snapshot: str) -> None:
     v.lab("vm-snapshot.sh", v.name, "create", "edge-base")
 
 
+def as_installed(v: Edge, snapshot: str) -> None:
+    """--installed: the version that SNAPSHOT runs is the one under test."""
+    v.revert(snapshot)
+    v.start()
+    v.images["older"] = next(e["digest"] for e in v.menu() if e["booted"])
+    v.out("sudo systemctl disable --now uupd.timer")
+    v.r.say(f"the installed version: {v.images['older']}")
+    if not v.runs("older", "the version under test runs"):
+        raise SystemExit("the installed version is not healthy")
+    v.verdict()
+    v.off()
+    v.lab("vm-snapshot.sh", v.name, "create", "edge-base")
+
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="do", required=True)
@@ -832,6 +851,7 @@ def main(argv: list[str]) -> int:
     p = sub.add_parser("run")
     p.add_argument("--from", dest="snapshot", required=True)
     p.add_argument("--image", default="localhost/tgos:dev")
+    p.add_argument("--installed", action="store_true")
     p.add_argument("--rounds", type=int, default=5, help="rounds of the cases with random moments (5)")
     p.add_argument("--hours", type=float, default=168)
     p.add_argument("--seed", type=int, default=int(time.time()))
@@ -844,13 +864,13 @@ def main(argv: list[str]) -> int:
     names = [n for n, c in CASES.items() if n in a.cases or ("p0" in a.cases and c[2]) or ("all" in a.cases and n != "days-without-a-restart")]
     if unknown := set(a.cases) - set(CASES) - {"p0", "all"}:
         raise SystemExit(f"no such case: {', '.join(sorted(unknown))} (lab/edge-cases.py list)")
-    if run(REPO / "lab/image-update-test.sh", "registry").returncode:
+    if not a.installed and run(REPO / "lab/image-update-test.sh", "registry").returncode:
         raise SystemExit("the lab registry does not start")
-    images, failed = make_images(a.image), []
+    images, failed = {} if a.installed else make_images(a.image), []
     head = run("git", "-C", REPO, "rev-parse", "HEAD").stdout.strip()
     first = Edge(Report(OUT / "prepare.txt"), images, a.rounds, a.hours, random.Random(a.seed))
-    first.r.say(f"checkout {head}, {a.image}, snapshot {a.snapshot}, seed {a.seed}, LAB_SLOWER {SLOWER:g}, images {json.dumps(images, indent=1)}")
-    prepare(first, a.snapshot)
+    first.r.say(f"checkout {head}, {'as installed' if a.installed else a.image}, snapshot {a.snapshot}, seed {a.seed}, LAB_SLOWER {SLOWER:g}, images {json.dumps(images, indent=1)}")
+    (as_installed if a.installed else prepare)(first, a.snapshot)
     try:
         for name in names:
             f = CASES[name][0]

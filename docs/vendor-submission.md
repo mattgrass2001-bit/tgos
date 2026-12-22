@@ -158,7 +158,8 @@ below is decided from **TPM-bound evidence**: the EK certificate and credential 
 log that replays to it. What the attesting machine reports about its running state can add a failure and is never
 enough for a pass. Rows 5 and 8 prove the measured *request* only: the state of the IOMMU hardware and the kernel
 option `CONFIG_BPF_LSM` are not measured, and both checks say so in their result (basis
-`measured+attester-reported`; threat-model R14).
+`measured+attester-reported`; threat-model R14). On `dev` (0.1.9, unreleased) TGOS's initrd also measures the states
+into PCR 11 and K-13 shows them, not counted (D-180, E-377, UNIT; no start has measured it yet).
 
 | # | Requirement | TGOS mechanism | Where it is measured | Check | Lab result (virtual) |
 |---|---|---|---|---|---|
@@ -257,9 +258,10 @@ from the TPM to the verdict, not a judgement by a separate machine (§9). TGOS w
   not counted, and no release measures it yet (D-121).
 - **Which kernel modules were loaded after boot.** IMA records each module file in PCR 10; 0.1.8's verifier does not judge
   those entries. On `dev`, K-12 compares them with the modules the release published (`data/reference/kernel-modules.json`);
-  it is shown, not counted (D-133, E-374, UNIT on VIRTUAL vectors). A module loaded from memory (`init_module`) is recorded
-  only with `ima_policy=critical_data`, which `dev`'s protected entry carries since E-375; no such start has run yet. With it the
-  IMA list also names each device-mapper mapping (for example an encrypted volume) by name and UUID (threat model §4.7).
+  it is shown, not counted (D-133, E-374, UNIT on VIRTUAL vectors). A release can withdraw one of its modules with a known
+  flaw; K-12 then names it, with the reason, where a start read it (D-134, E-376; no module withdrawn). A module loaded
+  from memory (`init_module`) is recorded only with `ima_policy=critical_data`, which `dev`'s protected entry carries since
+  E-375; no such start has run yet. With it the IMA list also names each device-mapper mapping (for example an encrypted volume) by name and UUID (threat model §4.7).
 - **The IOMMU's actual state, and kernel build options** (§6, findings 10 and 11).
 - **Runtime enforcement.** A root user who masks a TGOS unit in `/etc` and then changes the attester can report that all
   is well.
@@ -363,6 +365,9 @@ TGOS still accepts is in §5.1. The details are in [DEVELOPMENT.md](../DEVELOPME
 10. **IOMMU evidence is a request.**
     - No TPM measurement records that DMA remapping is active. The command line proves what the kernel was asked to
       do. IOMMU groups, domain types and the presence of a DMAR or IVRS table are reported by the attester.
+    - On `dev` (0.1.9, unreleased) TGOS's initrd measures the IOMMUs, each IOMMU group's type and the PCI devices
+      without a group into PCR 11, after the check that no process holds `CAP_SYS_RAWIO`, and K-13 shows them, not
+      counted (D-180, E-377, UNIT). It says nothing about a device that appears later. No start has measured it yet.
     - Firmware that follows Microsoft's Kernel DMA Protection requirement logs `DMA Protection Disabled` in PCR 7, and
       TGOS fails IO-1 on it. The TCG profile (PFP 1.06) defines no such event, so its absence proves nothing.
     - The same line can cancel the request: `acpi=off`, `nolapic` or `initcall_blacklist=pci_iommu_init`.

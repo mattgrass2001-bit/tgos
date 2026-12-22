@@ -12,6 +12,9 @@ an `ok` boot_aggregate seal):
 - an entry is judged by its template and digest, never by its name: a name can be a bare file name (ima_d_path falls
   back to the dentry name) and an entry of another kind can carry any name;
 - a file entry (no buffer field) must be the SHA-256 of a module file listed for the kernel K-10 matched;
+- a module that a release withdrew afterwards (`withdrawn_modules`: the SHA-256 of its file and of its contents, with a
+  reason, for a known flaw: TGOS-REV-1, D-134) is named as withdrawn, with the reason, in any list and whatever path a list
+  gives it, and fails the check like an unknown module: firm only before anything opens the result;
 - a buffer entry named `init_module` must hold the SHA-256 of a listed module as the kernel received it (the
   decompressed module for a compressed file), and its digest field must be the SHA-256 of that buffer;
 - `kernel_version` must be entry 1 (where ima_init writes it) and name the kernel K-10 matched;
@@ -51,10 +54,10 @@ POLICY_WRITTEN, KEXEC_EVENTS = "ima_policy_written", ("kexec_load", "kexec_execu
 SHOWN = 80                       # characters of an entry's name a result shows
 
 
-def shown(name: str) -> str:
-    """A name as a result may show it: printable ASCII, at most SHOWN characters."""
-    text = "".join(c if " " <= c <= "~" else "?" for c in name[:SHOWN])
-    return text + ("..." if len(name) > SHOWN else "")
+def shown(name: str, limit: int = SHOWN) -> str:
+    """A name as a result may show it: printable ASCII, at most `limit` characters."""
+    text = "".join(c if " " <= c <= "~" else "?" for c in name[:limit])
+    return text + ("..." if len(name) > limit else "")
 
 
 @dataclass(frozen=True)
@@ -66,6 +69,10 @@ class KernelModules:
     images: tuple[str, ...] = ()
     releases: tuple[str, ...] = ()
     withdrawn: str = ""
+    # SHA-256 of a withdrawn module's file or contents -> why TGOS withdrew it (TGOS-REV-1, D-134): a module of a release
+    # with a known flaw. By digest, not by path: a fixed build of the module at the same path is not withdrawn (review
+    # RW76-1), and no list can take a withdrawal back by naming the same bytes under another path (RW76-2).
+    withdrawn_modules: dict[str, str] = field(default_factory=dict)
 
     @property
     def label(self) -> str:
@@ -75,6 +82,14 @@ class KernelModules:
     def received(self, digest: str) -> str | None:
         """Path of the module whose contents, as init_module receives them, have this SHA-256."""
         return self.unpacked.get(digest) or self.files.get(digest)
+
+    def withdrawal(self, digest: str) -> str | None:
+        """Why the module file or contents with this SHA-256 was withdrawn, or None if it was not."""
+        return self.withdrawn_modules.get(digest)
+
+    def path_of(self, digest: str) -> str:
+        """The path a list gives to this digest, for showing only."""
+        return self.files.get(digest) or self.unpacked.get(digest) or "(a digest no list names)"
 
 
 def _digests(raw: object, what: str) -> dict[str, str]:
@@ -88,6 +103,26 @@ def _digests(raw: object, what: str) -> dict[str, str]:
     return dict(raw)
 
 
+def _withdrawn_modules(raw: object) -> dict[str, str]:
+    """'withdrawn_modules': SHA-256 of a module file or of its contents -> a reason that is not empty. The digests are not
+    checked against the entry's modules here (another list for the same kernel may list the module); tools/kernelmodules.py
+    verify does that for TGOS's list."""
+    if not isinstance(raw, dict) or len(raw) > 2 * MAX_MODULES:
+        raise ValueError(f"'withdrawn_modules' is not an object of at most {2 * MAX_MODULES} entries")
+    for digest, why in raw.items():
+        if not _HEX64.fullmatch(digest):
+            raise ValueError("'withdrawn_modules' has a key that is not 64 lower-case hex digits")
+        if not isinstance(why, str) or not why.strip() or len(why) > _TEXT_LIMIT:
+            raise ValueError("'withdrawn_modules' has a reason that is empty or not a short string")
+    return dict(raw)
+
+
+# Every key an entry may have. An unknown one (a misspelled "withdrawn_module", say) makes the entry unreadable, so K-12
+# judges nothing rather than miss a withdrawal it cannot read (review RW76-6).
+ENTRY_KEYS = frozenset(("kernel_version", "images", "releases", "sources", "withdrawn", "withdrawn_modules", "modules",
+                        "unpacked"))
+
+
 def _short_strings(raw: object, what: str) -> tuple[str, ...]:
     if not isinstance(raw, list) or not all(isinstance(r, str) and 0 < len(r) <= _TEXT_LIMIT for r in raw):
         raise ValueError(f"'{what}' must be a list of short strings")
@@ -97,6 +132,9 @@ def _short_strings(raw: object, what: str) -> tuple[str, ...]:
 def _kernel(raw: object) -> KernelModules:
     if not isinstance(raw, dict):
         raise ValueError("an entry is not an object")
+    unknown = sorted(str(k)[:40] for k in raw if k not in ENTRY_KEYS)
+    if unknown:
+        raise ValueError(f"unknown key(s) {', '.join(map(repr, unknown[:3]))}")
     kver, withdrawn = raw.get("kernel_version"), raw.get("withdrawn", "")
     if not isinstance(kver, str) or not _KVER.fullmatch(kver):
         raise ValueError("'kernel_version' is missing or not a kernel release")
@@ -104,7 +142,8 @@ def _kernel(raw: object) -> KernelModules:
         raise ValueError("'withdrawn' is not a short string")
     return KernelModules(kver, _digests(raw.get("modules"), "modules"), _digests(raw.get("unpacked", {}), "unpacked"),
                          _short_strings(raw.get("images", []), "images"),
-                         _short_strings(raw.get("releases", []), "releases"), withdrawn)
+                         _short_strings(raw.get("releases", []), "releases"), withdrawn,
+                         _withdrawn_modules(raw.get("withdrawn_modules", {})))
 
 
 @dataclass
@@ -154,18 +193,21 @@ class KernelModulesList:
 
     def for_kernel(self, kernel_version: str) -> tuple[KernelModules | None, str]:
         """The union of every entry for `kernel_version`, and the reason of a withdrawal ("" if none). A withdrawal in
-        any list wins, as in boot-files.json."""
+        any list wins, as in boot-files.json, and so does a module's withdrawal (D-134): a list that still names the
+        module without it cannot take it back."""
         found = [k for k in self.kernels if k.kernel_version == kernel_version]
         if not found:
             return None, ""
         withdrawn = next((k.withdrawn for k in found if k.withdrawn), "")
-        files, unpacked = {}, {}
+        files, unpacked, pulled = {}, {}, {}
         for k in found:
             files.update(k.files)
             unpacked.update(k.unpacked)
+            for digest, why in k.withdrawn_modules.items():
+                pulled.setdefault(digest, why)
         images = tuple(dict.fromkeys(i for k in found for i in k.images))
         releases = tuple(dict.fromkeys(r for k in found for r in k.releases))
-        return KernelModules(kernel_version, files, unpacked, images, releases, withdrawn), withdrawn
+        return KernelModules(kernel_version, files, unpacked, images, releases, withdrawn, pulled), withdrawn
 
 
 def kernel_modules_for(wk) -> KernelModulesList:
@@ -213,6 +255,9 @@ class ModuleFinding:
     open: list[str] = field(default_factory=list)              # what leaves the result open (UNKNOWN)
     open_count: int = 0
     wrong: list[str] = field(default_factory=list)             # what makes it fail, besides unknown modules
+    withdrawn: list[dict] = field(default_factory=list)        # {"index", "kind", "module", "sha256", "reason"} (D-134)
+    withdrawn_count: int = 0
+    withdrawn_firm: int = 0                                    # withdrawn modules before anything left the result open
 
     def add_unknown(self, index: int, kind: str, name: str, digest: str) -> None:
         self.unknown_count += 1
@@ -222,6 +267,17 @@ class ModuleFinding:
             # the file name only: a path can hold a user's name (a module built in a home directory, review RK12-7)
             self.unknown.append({"index": index, "kind": kind, "name": shown(name.rsplit("/", 1)[-1]),
                                  "sha256": digest})
+
+    def add_withdrawn(self, index: int, kind: str, path: str, digest: str, reason: str) -> None:
+        """A module that TGOS withdrew (TGOS-REV-1, D-134). Firm only before the first opener, as an unknown entry: after it
+        a file entry need not be a module read for loading. The firm ones therefore come first in `withdrawn`."""
+        self.withdrawn_count += 1
+        if not self.open_count:
+            self.withdrawn_firm += 1
+        if len(self.withdrawn) < MAX_SHOWN:
+            # the reason whole, as the tool takes it (review RW76-5); the path up to the list's limit for a path
+            self.withdrawn.append({"index": index, "kind": kind, "module": shown(path, _PATH_LIMIT), "sha256": digest,
+                                   "reason": shown(reason, _TEXT_LIMIT)})
 
     def add_open(self, why: str) -> None:
         self.open_count += 1
@@ -294,8 +350,11 @@ def judge(entries: list, kernel: KernelModules) -> ModuleFinding:
             f.add_open(f"entry {e.index} records a {shown(algo)} digest, and the lists hold SHA-256 digests")
             continue
         if buf is None:
-            if kernel.files.get(digest.hex()) is None:
-                f.add_unknown(e.index, "file", e.name, digest.hex())
+            d = digest.hex()
+            if kernel.withdrawal(d) is not None:          # withdrawn wins, also over a list that names the digest
+                f.add_withdrawn(e.index, "file", kernel.path_of(d), d, kernel.withdrawal(d))
+            elif kernel.files.get(d) is None:
+                f.add_unknown(e.index, "file", e.name, d)
             else:
                 f.files_known += 1
             continue
@@ -306,6 +365,8 @@ def judge(entries: list, kernel: KernelModules) -> ModuleFinding:
         elif name == INIT_MODULE:
             if len(buf) != 32:
                 f.add_open(f"entry {e.index} (init_module) holds {len(buf)} bytes, not a SHA-256 digest")
+            elif kernel.withdrawal(buf.hex()) is not None:
+                f.add_withdrawn(e.index, "init_module", kernel.path_of(buf.hex()), buf.hex(), kernel.withdrawal(buf.hex()))
             elif kernel.received(buf.hex()) is None:
                 f.add_unknown(e.index, "init_module", name, buf.hex())
             else:

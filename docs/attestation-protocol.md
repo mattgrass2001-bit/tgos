@@ -587,8 +587,15 @@ or 0x01; its value is informational. Any further PCR 14 event fails MB-2 and K-1
   `boot_aggregate` seal, and only when the firmware measured Secure Boot as on. The verifier already receives the IMA
   list. Since E-375 `dev`'s protected entry carries `ima_policy=critical_data`, so the list also holds the kernel's
   version, modules loaded from memory, SELinux's state, and the name and UUID of each device-mapper mapping (for example
-  an encrypted volume) set up after IMA started ([threat model §4.7](threat-model.md#47-privacy-a6)). It is shown and
-  not counted ([D-133](decisions.md#d-133)).
+  an encrypted volume) set up after IMA started ([threat model §4.7](threat-model.md#47-privacy-a6)). A module that a
+  release withdrew after publishing it (`withdrawn_modules`, for example for a known flaw) is named with the reason and
+  fails K-12 ([D-134](decisions.md#d-134), E-376). It is shown and not counted ([D-133](decisions.md#d-133)); a relying
+  party can require it with `tgos verify-result --require-pass K-12`.
+- **K-13** (on `dev`) reads the posture word that TGOS's initrd measured into PCR 11 right after `enter-initrd`, on TGOS
+  protected boots: the lockdown level, the running security modules, `sig_enforce`, `kexec_load_disabled`, the IOMMUs,
+  the IOMMU groups' types and the PCI devices without a group by class. It needs K-11's preconditions and a deployment
+  word that shows D-129's lock held. The agent sends nothing new: the word is a record of the PCR 11 log that agents
+  from 0.1.9 send. It is shown and not counted ([D-180](decisions.md#d-180), E-377).
 - **K-5 (remote)** passes if the measured `lsm=` requests bpf and the attester reports bpf as active. Only the request is
   proven; whether the kernel has `CONFIG_BPF_LSM` is attester-reported (threat-model R14). Without a measured `lsm=` or
   without the report K-5 is `unknown`.

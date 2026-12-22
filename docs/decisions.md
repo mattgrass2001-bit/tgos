@@ -152,6 +152,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-131](#d-131) | `tgos verify-result --require-min-release VERSION` lets a relying party refuse a PC whose kernel and initrd (K-10's match) only releases older than VERSION shipped, a rollback to a known kernel, without waiting for every verifier's list to withdraw them | accepted; UNIT | 2026-12-16 |
 | [D-132](#d-132) | The image build and `tools/bootfiles.py` take a kernel's config file only when it is byte for byte the config the kernel carries inside (`CONFIG_IKCONFIG=y`), so the options D-125 and D-126 judge are that kernel's | accepted; UNIT, and both published 0.1.8 images read (their kernel passes) | 2026-12-22 |
 | [D-133](#d-133) | Check K-12, shown and not counted, names every kernel module that a protected boot read for loading that is not a file of a TGOS release (IMA's list against a reference list per kernel build, `data/reference/kernel-modules.json`); `ima_policy=critical_data` on the protected entry for `init_module()` | parts 1-3 built (E-374, E-375, UNIT; `warn` on the recorded 0.1.8 boot, VIRTUAL; no start with `ima_policy=critical_data` run) | 2026-12-22 |
+| [D-134](#d-134) | A release can withdraw one of its own kernel modules (`withdrawn_modules`: the SHA-256 of its file and contents, with a reason, written by `tools/kernelmodules.py withdraw`); K-12 then names it where a protected start read it, and a withdrawal in any list wins (`TGOS-REV-1`) | accepted; UNIT; no module withdrawn | 2026-12-22 |
 | [D-135](#d-135) | TGOS counts the next starts of the running version at every shutdown with nothing loaded, so that GRUB starts the previous version after four starts that stop before greenboot's check (a Protected Gaming Mode start that cannot check its files) | accepted; UNIT; a VM run pending | 2026-12-16 |
 | [D-145](#d-145) | On mains power TGOS keeps the PC's analog sound chip awake with a script that Bazzite's TuneD profiles include; no profile name of TGOS's own is saved in `/etc`, and HDMI chips are left out | accepted; UNIT, and the base's own TuneD on made-up chips | 2026-12-22 |
 | [D-146](#d-146) | A PlayStation controller's sound devices get a lower priority than every other one; they are not hidden or switched off | accepted; UNIT, and the base's own WirePlumber with made-up devices | 2026-12-22 |
@@ -164,12 +165,14 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-158](#d-158) | After GRUB's fallback TGOS itself makes the running version the boot menu's first entry, and takes the failed version's name from greenboot's line | accepted; UNIT | 2026-12-22 |
 | [D-160](#d-160) | A disk or partition gets 90 s to appear at the start, systemd's own default, instead of Fedora's 45 s | accepted; UNIT | 2026-12-22 |
 | [D-161](#d-161) | TGOS ships `/etc/default/grub` with one line, so that a boot menu written by Bazzite's own commands does not name `gfxterm` and keeps the verdict | accepted; UNIT | 2026-12-22 |
-| [D-162](#d-162) | When greenboot names no update at a shutdown although one is loaded, TGOS sets greenboot's trigger with the name that bootc gives | accepted; UNIT | 2026-12-22 |
+| [D-162](#d-162) | When greenboot names no update at a shutdown although one is loaded, TGOS sets greenboot's trigger with the name that bootc gives | accepted; UNIT; VIRTUAL in a lab VM | 2026-12-22 |
 | [D-163](#d-163) | A daily update that `uupd` refused to run is tried again an hour later by a timer of its own | accepted; UNIT | 2026-12-22 |
 | [D-164](#d-164) | When the installer left only the router as time server, Fedora's servers are asked too, without changing `/etc/chrony.conf` | accepted; UNIT | 2026-12-22 |
 | [D-165](#d-165) | Faults of other projects are fixed as patches for those projects; TGOS does not carry the patched packages | accepted | 2026-12-22 |
 | [D-175](#d-175) | A signed result that lies more than five minutes in the reader's future is not current ("early"); the verifier counts a session's age without the wall clock, and gives no result that it cannot record | accepted; UNIT | 2026-12-22 |
 | [D-176](#d-176) | TGOS settles a count of starts at every start, starts the next count right after greenboot's check instead of at the shutdown only, and never lets a count end in a version that never passed the check on this PC | accepted; UNIT, GRUB's part VIRTUAL; a VM run pending | 2026-12-22 |
+| [D-177](#d-177) | A new pair of update keys comes with a version that a key of the pair before signs; an old key that is not stolen signs along; version tags stay | accepted; UNIT with test keys; no real key was changed | 2026-12-22 |
+| [D-180](#d-180) | TGOS's initrd measures the start's security state into PCR 11 (lockdown, security modules, module signatures, the kexec latch, the IOMMU groups' types, PCI devices without a group), once no process can hold CAP_SYS_RAWIO; check K-13 shows it, not counted (`TGOS-MB-4`) | accepted; UNIT; no start has measured it | 2026-12-22 |
 | [D-190](#d-190) | No made-up microphone in the image for games that crash without one | working default; the owner has not answered | 2026-12-22 |
 | [D-200](#d-200) | Games of every launcher are recognised by the store's id, then by their whole name; a Wine prefix is read when a launcher names it | accepted; extends D-046 | 2026-12-22 |
 | [D-201](#d-201) | A launcher's database is read from a copy, all launchers together get a time limit, and Steam's games never wait for them | accepted | 2026-12-22 |
@@ -4564,6 +4567,66 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Evidence:** E-373, E-374, [research](../research/ima-module-attestation.md), [record](../evidence/ima-modules/README.md),
   [E-374 record](../evidence/ima-modules/e374/README.md), [E-375 record](../evidence/ima-modules/e375/README.md).
 
+### D-134
+
+**A release can withdraw one of its own kernel modules, and K-12 then names it where a protected start read it (2026-12-22)**
+
+- **Status:** accepted and built (E-376, UNIT). No module is withdrawn. K-12 stays shown and not counted ([D-133](#d-133)).
+- **Context:** BattlEye refuses software that uses known-vulnerable, validly signed kernel drivers (`BE-3`), and Windows has
+  Microsoft's driver blocklist (`WIN-6`). TGOS had nothing of the kind for Linux modules (`TGOS-REV-1`). K-12 accepted
+  every module that a release published for its kernel, so a module of the release with a flaw found later passed. A list
+  could only be withdrawn for a whole kernel.
+- **Decision:**
+  - A kernel's entry in `data/reference/kernel-modules.json` may carry `withdrawn_modules`, a map from the SHA-256 of a
+    module's file, and of a compressed module's contents, to the reason, for example the flaw's CVE.
+    `tools/kernelmodules.py withdraw --kernel K --module PATH --reason TEXT` writes every digest that the entry gives the
+    path (as the entry names it, under `/usr/lib/modules/<kernel>/`). The tool refuses a path the list does not name, a
+    reason it cannot show (not printable ASCII, empty, over 300 characters), and a second withdrawal. `verify` refuses a
+    withdrawn digest that is no module of the entry. `add` says so when it lists a new build of a withdrawn module.
+  - The module stays listed. An entry with its file's digest, or with its contents in an `init_module` record, is
+    named as withdrawn, with its path and the reason, and not as unknown. One withdrawal covers a compressed module
+    loaded from its file and from memory.
+  - A withdrawal in any list wins. The union of the verifier's own list and every installed deployment's list keeps
+    it, even where another list names the same bytes without it, or under another path.
+  - An entry with a key the reader does not know (a misspelled `withdrawn_module`, say) is unreadable, so K-12 judges
+    nothing, and the tool refuses to rewrite the file.
+  - A withdrawn module fails K-12 under the rule for an unknown module (review RK12-1): firm only before anything
+    leaves the result open, and never with an IMA word on the measured line. After such an entry it is named, and the
+    result is `unknown`.
+  - A relying party that wants a withdrawn module to refuse the PC can ask for it with
+    `tgos verify-result --require-pass K-12` ([D-128](#d-128)). Whether a vendor uses it is the vendor's choice.
+- **Rejected alternatives and why:**
+  1. Delete the module from the list. The union would bring it back from an older deployment's list. An entry would
+     read as a module TGOS never published, and give no reason.
+  2. Key the withdrawal by path. A path names both digests of a module, but also a fixed build of it that a later
+     release lists for the same kernel (an out-of-tree module can be rebuilt without a new kernel), which would then
+     fail. Another list could also name the withdrawn bytes under another path and take the withdrawal back (review
+     RW76-1, RW76-2).
+  3. Make the kernel refuse the module. Linux v7.3 checks a module's signature against blocked certificates only
+     (`crypto/asymmetric_keys/pkcs7_verify.c`), never against blocked file hashes. IMA checks the hash blocklist
+     (`ima_check_blacklist`) only in an appraisal rule for modules. Fedora's kernel signs modules (`CONFIG_MODULE_SIG`),
+     so the architecture policy adds no such rule. `ima_policy=secure_boot` adds one, but checks each module against
+     the `.ima` keyring, which does not hold the key that signs Fedora's modules: every module would be refused. The
+     blocklist is filled from dbx, MOK's deny list and the kernel's build. User space can add to it only with a
+     signature of a key built into the kernel, which is Fedora's.
+  4. A BPF LSM program that hashes each module (`bpf_ima_file_hash`) and refuses withdrawn ones. It is possible, but
+     TGOS has no BPF LSM program of its own yet (`TGOS-BPF-1`). It is a candidate for later.
+  5. A `modprobe.d` rule. It works in user space, so root can go around it, and it proves nothing to a verifier. A
+     release may still add one beside the withdrawal.
+  6. `module_blacklist=` on the protected entry's command line. The kernel refuses a module of that name
+     (`kernel/module/main.c`, `early_mod_check`), but after reading the file, which IMA has then recorded, so K-12 still
+     sees it. It goes by name, so it also refuses a fixed build, and each withdrawal would change the measured command
+     line. A release may add it beside a withdrawal where the module is not needed.
+- **Consequences:**
+  - A withdrawal reaches a remote verifier when that verifier's list is updated. A PC's own `tgos status` learns of it
+    with the next update, whose list is an installed deployment's list.
+  - Only a protected start that recorded the module can show it: a module loaded before IMA started leaves no entry
+    (D-133).
+  - A module withdrawn for a kernel says nothing about another kernel's build of it, nor about a later build for the
+    same kernel. Each needs its own withdrawal.
+- **Evidence:** E-376, [record](../evidence/ima-modules/e376/README.md), `tests/test_module_withdrawal.py`; the Linux v7.3
+  source lines in the record.
+
 ### D-145
 
 **On mains power the PC's analog sound chip stays awake, through a script that Bazzite's own TuneD profiles include (2026-12-22)**
@@ -4881,7 +4944,9 @@ Open decisions that only the project's owner can take are not recorded here unti
 
 **TGOS sets greenboot's trigger when greenboot cannot (2026-12-22)**
 
-- **Status:** accepted. UNIT (`tests/test_unfinalized_trigger.py`, E-325). **[UNTESTED]** at a real update.
+- **Status:** accepted. UNIT (`tests/test_unfinalized_trigger.py`, E-325). VIRTUAL: in a lab VM with one layered package an
+  update that failed its check was taken back by greenboot after four starts, and without the fix it was not
+  ([records](../evidence/fixes/real-systemd/vm-ki186/README.md)). Not at an update of a PC.
 - **Context:** greenboot's shutdown step names the loaded update in GRUB's environment, and only then takes back a version that
   fails. On a PC with layered packages it asks rpm-ostree, whose service has ended itself by then and cannot be started during a
   shutdown. It then reports no update and ends well (KI-186, seen on the real PC). TGOS's count of an update's first starts
@@ -4902,9 +4967,10 @@ Open decisions that only the project's owner can take are not recorded here unti
     A shutdown without a loaded update asks nothing more than before.
   - With the trigger, these PCs now behave like all others in one more way: who chooses the previous version in the boot menu at an
     update's first start keeps it, because greenboot takes that start for GRUB's way back and makes the previous version the default.
-  - When bootc cannot name the update either, the journal says that this update has no automatic way back.
+  - When bootc cannot name the update either, its starts are counted without a name since [D-176](#d-176) (E-357), so GRUB goes back from it. At
+    first the journal only said that this update had no automatic way back.
   - If greenboot's own step fails or is killed, systemd skips TGOS's step, as before.
-- **Evidence:** E-325, [record](../evidence/fixes/real-systemd/README.md).
+- **Evidence:** E-325, [record](../evidence/fixes/real-systemd/README.md), [lab VM records](../evidence/fixes/real-systemd/vm-ki186/README.md).
 
 ### D-163
 
@@ -5018,7 +5084,10 @@ patched packages (2026-12-22).**
   **[UNTESTED]**. It amends [D-112](#d-112) and [D-135](#d-135).
 - **Decided:** 2026-12-22 (E-352), from the owner's list ([release-criteria-1.0.md](release-criteria-1.0.md), section 1) and its principle to
   test combinations of failures. Two independent reviews found seven faults in the first version and five in
-  the second; each is handled ([review](../evidence/edge-cases-1.0/review.md)).
+  the second; each is handled ([review](../evidence/edge-cases-1.0/review.md)). **Amended** on the same day (E-356): the PC comes to rest with a count of
+  -2 instead of `boot_success=1`, also with a single version, and an update that is loaded after a failed check is counted. **Amended** once
+  more after the review of that change (E-357): a version that used up a whole count gets no further turn, a first entry that nothing speaks
+  against gets one, an update that nothing can name is counted without a name, and a choice by hand does not end another version's count.
 - **Context:** the way back after a failed version has three parts that do not know of each other. GRUB counts starts and, at the end of
   a count, starts the boot menu's **second** entry, at every start until a check passes. greenboot turns the menu round and clears its
   trigger, but not the count. TGOS starts the count. Each part writes several times, and the power can go between any two writes.
@@ -5034,15 +5103,28 @@ patched packages (2026-12-22).**
     that a power cut brings the PC back to this point and not to the broken version. A version that was chosen in the boot menu stays a
     choice for one start, as in D-135. When the counted version itself runs, as the second entry and at the end of its count, the first
     entry is counted: it may be the version that came back, but also one that never starts (the same image with another kernel parameter,
-    or the older version after `ujust tgos-updates back`). An update that takes over a count gets all of its own starts.
+    or the older version after `ujust tgos-updates back`). An update that takes over a count gets all of its own starts. The first entry is
+    counted in the same way when a count has ended, the second entry runs and no note says why: the boot menu was turned round and the power
+    went before the count was cleared. When the start in which a person chose the other version was the last one of a count, the version
+    counted keeps one start.
   - **Count early.** `tgos-count-after-check.service` runs `arm-next` right after greenboot's check has passed, and after each wake-up from a
     hibernation, which passes GRUB and takes one off the count. The run at the shutdown stays, for a menu that changed in between, and
-    `ujust tgos-updates back` runs it as soon as it has turned the menu round.
+    `ujust tgos-updates back` counts the older version right before it turns the menu round.
   - **Remember what was left.** `tgos_left` in GRUB's environment names the version that the PC left before it passed the check. No count is
-    started whose end would be that version, and the count of a single version is not started at all.
-  - **Come to rest.** When a check has failed for good and the only other version is the one in `tgos_left`, `rest` (`ExecStopPost=` of
-    greenboot's check, and before the check of each later start) makes GRUB stay with the running version, whose desktop may well work. An
-    update that is loaded then is counted, although the running version has not passed: without that, one that never starts would hold the PC.
+    started whose end would be that version, and the count of a single version is not started at all. The note also says how it was left: because
+    GRUB ended its count (`ended:`, and `told:` once the person has been told), or because greenboot went back from it after failed checks.
+  - **Come to rest.** When the running version did not pass greenboot's check, and it is the only one or the other one is the one in `tgos_left`,
+    there is nothing better to go to. An older version that worked here once and that greenboot went back from is the exception: it reached the check, may
+    pass it again, and keeps its turn. One that used up a whole count may never start again, and gets none: before, GRUB
+    started such a version at every start, for good, while the other one could be used. `rest` (`ExecStopPost=` of greenboot's check, and before the check of each later start) then sets
+    `boot_counter=-2`. GRUB goes on with the first entry and counts on downwards, whatever is cut off, and greenboot takes the number for an
+    ended count and restarts no more (tried with the real GRUB and the real greenboot). The desktop of that version may well work. Without
+    this, greenboot's own count ended in the second entry, on a PC with a single version the firmware's settings, at every start (KI-227). A check
+    that passes removes the count. When a version that may be better is the other one again, the count is 0, and GRUB goes on to it.
+  - **An update that is loaded after the check has failed for good is counted**, although the running version has not passed. Without that, GRUB
+    passed over it first, and one that never starts then held the PC (KI-227).
+  - **An update that nothing can name at the shutdown is counted without a name** (`tgos_counted=unnamed`): greenboot could not ask
+    rpm-ostree ([D-162](#d-162)), and bootc did not answer in time. At the end of its count it is the boot menu's first entry, and that names it.
   - **Write it where GRUB reads it.** GRUB reads ext4 without its journal. The review measured that a change was not in its place for about
     30 s. Each change of the environment is followed by `sync -f`.
   - A damaged GRUB environment is written anew, empty (KI-225).
@@ -5054,20 +5136,129 @@ patched packages (2026-12-22).**
 - **Consequences:**
   - The cost of D-135 is now paid without a shutdown too: four starts in a row that end before greenboot's check bring the previous
     version, whatever ended them.
+  - When greenboot's own count ends without a count of TGOS's beside it (`arm-next` could not write, for example), nothing says that the first
+    entry does not work. It then gets a second whole count: eight starts instead of four until the previous version is the default. The journal
+    of the start before could tell the two cases apart; it is not read, because it may be missing after a power cut, and the cost is bounded.
   - Between greenboot's passing check and `arm-next` nothing is counted, for a moment. A power cut right there that also damages the
     version is not seen. Apart from the limits below, the simulation finds no other gap.
   - Limits that stay: (a) an update that is loaded while a version runs that was chosen by hand and does not pass the check pushes the last working version off
-    the PC. If that update is broken too, no working version is left; and after more choices by hand and power cuts, a good one may get no start. (b) After `rpm-ostree cleanup -r` in a session and a power cut,
-    four starts that end before `unfinalized` still end in the firmware's settings. (c) When no version passes the check, a power cut
-    between GRUB and `unfinalized` (the kernel's and the initramfs's part of a start) ends the rest: the version left starts from then on. If that
-    one does not come as far as `unfinalized` either, the running one has to be chosen in the boot menu once. (d) With 0.1.8 as the previous version,
-    its own old code settles nothing (KI-207 stays there), and a choice of 0.1.8 in the menu becomes the default (D-135). (e) Between the two
-    writes of `back`, turning the menu round and starting the count, a power cut leaves the older version uncounted. (f) After
+    the PC. If that update is broken too, no working version is left; and a good one that a person passed over in the
+    boot menu gets no start by itself when the version they chose fails the check: the PC rests in their choice. The same holds for a version
+    that works but used up its count in four starts that were cut off, when the other one fails the check: it can be chosen in the boot menu,
+    and the next update is counted as usual. (b) After `rpm-ostree cleanup -r` in a session and a power cut,
+    four starts that end before `unfinalized` still end in the firmware's settings. (c) A PC that
+    came to rest in one version stays there also when that version stops starting later, until the other one is chosen in the boot menu. (d) With 0.1.8 as the previous version,
+    its own old code settles nothing (KI-207 stays there), and a choice of 0.1.8 in the menu becomes the default (D-135). (e) After
     `rpm-ostree kargs` with a parameter that keeps the PC from starting, greenboot sees one image and does not turn the menu round: each restart
     tries the new entry four times and then starts the old one, until the old entry is made the first one again (`ujust tgos-updates
-    back` names the command, `sudo ostree admin set-default`).
+    back` names the command, `sudo ostree admin set-default`). (f) When `arm` cannot write GRUB's environment at a shutdown at all, the update has no
+    count. On a PC at rest it is then started at every start, also when it never works, until the other version is chosen in the boot menu.
   - The first start after an installation is not counted, because there is nothing to go back to. D-135 said that it was.
-- **Evidence:** E-352, `tests/softboot.py`, `tests/test_edge_recovery.py`, `tests/test_unfinalized_trigger.py`.
+- **Evidence:** E-352, E-356, E-357, `tests/softboot.py`, `tests/test_edge_recovery.py`, `tests/test_unfinalized_trigger.py`.
+
+### D-177
+
+**How the update keys are changed: a version ships the next pair, an old key that is not stolen signs along, and version tags stay (2026-12-22)**
+
+- **Status:** accepted. UNIT (E-355, [output](../evidence/edge-cases-1.0/out/key-changes.txt)): test keys, a small registry, the base's own `skopeo` and
+  bootc's own code for signed addresses. No key of TGOS was ever changed, and no PC went through a change: **[UNTESTED]** as a whole. It adds
+  to [D-028](#d-028) and to the steps in `.github/workflows/image.yml`; risk R8 in [threat-model.md](threat-model.md).
+- **Decided:** 2026-12-22, from the owner's cases 9.4 to 9.8 ([release-criteria-1.0.md](release-criteria-1.0.md)).
+- **Context:** each version ships two public keys, the main one and the spare, and a PC accepts an update signed with one of the two that its
+  running version ships. With the pairs AB, BC, CD in a row, each version can follow the one before. A PC that was switched off during two changes
+  knows A and B, and the newest version is signed with C: it refuses every update from then on, and the updater only says "Some System
+  Updates Failed".
+- **Decision:**
+  1. The first version with a new pair is signed with a key of the pair before, as until now. A lost main key: the spare signs, and the version ships a
+     new spare.
+  2. As long as an old key is neither lost nor stolen, it signs each later version too, next to the new main key. Any one valid signature is enough, so
+     PCs with the old pair, the new one and the one between accept that version.
+  3. When the old key cannot sign any more, the release notes name the last version that it signed. A PC that is two changes behind gets
+     there by its number, and from there on by itself ([guide, section 6](install-and-recovery.md#6-updates)).
+  4. So the tag of a published version is never deleted, except for a version that must not run any more.
+- **Rejected alternatives and why:**
+  1. Shipping all former public keys. A stolen key would stay trusted for good.
+  2. Keeping a list of revoked keys in `/var`, so that an older version that is started again does not trust them. Older versions do not read such
+     a list, and a wrong entry would lock a PC out of its updates.
+  3. Signing every version with the spare as well. The spare belongs offline.
+- **Consequences:**
+  - **Going back trusts an old key again.** The keys belong to the version. After `ujust tgos-updates back`, or a start of the older entry, the PC
+    accepts what a revoked key of that version signed, as long as that version runs. A thief also needs the right to publish under the
+    project's address. After a theft the release notes have to say: do not go back past this version.
+  - An update that was signed with a key before its revocation and is loaded already starts: a loaded version is not checked again. It then takes the
+    next version as usual.
+  - Old data in the registry is accepted when it is signed with a key that the PC still trusts ([KI-11](known-issues.md)), and refused when it is not.
+- **Evidence:** E-355, [key_changes.py](../evidence/edge-cases-1.0/tools/key_changes.py).
+
+### D-180
+
+**TGOS's initrd measures the start's security state into PCR 11, and K-13 shows it (2026-12-22)**
+
+- **Status:** accepted and built (E-377, UNIT). No start has measured it: no PC, no lab VM. K-13 is shown and not
+  counted.
+- **Context:** Epic asks for an IOMMU, the BPF LSM, enforced module signatures, lockdown and no kexec (EAC v2), and
+  Vanguard and FACEIT ask for an IOMMU. TGOS proved only what the measured command line asked for (K-3, K-4, K-5, IO-1).
+  Whether the kernel did it came from the attester's report, which can add a failure but never prove a pass (KI-30,
+  [D-023](#d-023)). The trust gap's row "States at run time" and `TGOS-MB-4` asked for a measured record of the states.
+  [D-097](#d-097) proposed such a record in the kernel (IMA critical data `iommu`, patch 3, not sent) and rejected a
+  user-space event for that proposal, because a program reads the state once and cannot see a change after boot. Since
+  [D-129](#d-129) no process can change a group's type after the initrd's check, so one reading holds for what it
+  covers; the kernel's record would still cover what it cannot (below). D-180 does not replace D-097's proposal.
+- **Decision:**
+  - `tgos-measure-deployment` (`99tgos-pin`, D-115) measures one more word into PCR 11, after D-129's check found no
+    process with `CAP_SYS_RAWIO` and before the deployment word:
+    `tgos-posture:v1;lockdown=..;lsm=..;sig_enforce=..;kexec_load_disabled=..;iommus=N;groups=TYPE:n,...;no_group=CLASS:n,...`.
+    It reads the lockdown level and the running security modules from securityfs, `sig_enforce`, the kexec latch from
+    `/proc/sys`, the IOMMUs, each IOMMU group's default type, and the PCI devices without a group by the class they
+    report. A part it cannot read is `?`, a missing directory too. A word the script could not make at all is measured
+    as `tgos-posture:unreadable`, so that a fault in it does not restart every start (the release thread's review). A
+    failed measurement stops the start, as a failed deployment word does.
+  - The words that D-129's check and the check before it measure (`unpinned:cmdline`, `unpinned:rawio`,
+    `unpinned:rawio-holder`) come without a posture word.
+  - K-11 accepts the posture word in one place only, right after `enter-initrd`.
+  - K-13 judges the word where K-11's words prove something: K-10 matched an initrd marked `pins_deployment`, K-6
+    passes, systemd's own reading of the line holds `tgos.mode=protected`, and PCR 11 replays (`pcr11_reading()` in
+    `checks.py`). It does so whether or not the deployment is listed. It passes when the kernel is locked down
+    (integrity or confidentiality), the BPF LSM runs, module signatures are enforced (`sig_enforce` Y, or lockdown,
+    which also refuses unsigned modules: `module_sig_check()`), kexec is disabled, at least one IOMMU runs, every group
+    is `DMA` or `blocked`, no PCI device is without a group except the IOMMU's own function (class `0806`)
+    and a host bridge (`0600`), and the deployment word after the posture shows that D-129's lock held. A field read as
+    `?` makes it `unknown`; a state that falls short makes it `fail`. `unpinned:rawio` and `unpinned:rawio-holder` fail it.
+    A `DMA-FQ` group falls short: the kernel picks it only when `iommu.strict` is off (`iommu_subsys_init`), and the
+    protected entry sets `iommu.strict=1`, so it shows lazy flushing, in which a device can reach memory freed a moment
+    ago (the release thread's review).
+  - The states hold for the rest of the start (Linux v7.3): lockdown only rises (`lock_kernel_down`), the list of
+    security modules is fixed at boot, `sig_enforce` and `kexec_load_disabled` only switch on, and a group's type
+    changes only with `CAP_SYS_ADMIN` and `CAP_SYS_RAWIO` (`iommu_group_store_type`), which D-129's lock takes from
+    every process.
+- **Rejected alternatives and why:**
+  1. Trust the attester's report of the states (today's K-3, K-5, IO-1 remote path). Root writes that report.
+  2. Measure the state from the system's root after the switch, for example in a unit of its own. Root can extend PCR
+     11 after the initrd, so the word would prove nothing; between the initrd's barriers only the pinned initrd runs.
+  3. Read the state before D-129's check. A process that still holds `CAP_SYS_RAWIO` could change a group's type
+     after the read (review of E-377).
+  4. Count every PCI device without a group as bad. On AMD PCs the IOMMU's own function and often the host bridge have
+     no group, so K-13 would fail on healthy PCs (review RP77-1).
+  5. Systemd's measured-OS mode or an NvPCR. Measured-OS mode starts `systemd-tpm2-setup`, which makes keys persistent
+     in a TPM that Windows shares (D-115, review B1, CLAUDE.md rule 5).
+  6. Count K-13 in the verdict now. It has not run on a start; [D-121](#d-121)'s reason for K-11 applies.
+- **Consequences:**
+  - A verifier from before E-377 reads an E-377 initrd's PCR 11 as "an initrd without TGOS's module": K-11 fails there.
+    K-11 is not counted, and no release marks its initrd `pins_deployment` yet.
+  - The word is one reading. It says nothing about a device that appears later: Thunderbolt or USB4 tunnels, children of
+    Intel's VMD when its driver loads later, SR-IOV virtual functions. Their groups get the type the kernel and the IOMMU
+    driver choose then (`iommu_get_default_domain_type()`), not only the command line's default (review RP77-2). `type` is
+    a group's default domain, so a later bind to VFIO does not show either. D-097's kernel record would follow these.
+  - A device reports its class itself. One that reports a false class to hide without a group is not caught.
+  - The word counts group types and names no device. From Linux 7.4 the AMD IOMMU driver gives the GPU in an APU an
+    `identity` group whatever `amd_iommu=force_isolation` says; IO-1 exempts exactly that group, K-13 cannot (KI-210).
+    Before TGOS boots such a kernel, the word must name the devices of each `identity` group.
+  - The word does not say whether the kernel has `CONFIG_BPF_LSM`: the list of running modules shows whether bpf runs,
+    which is the state K-5 asks for.
+  - Later, after a start has measured it, IO-1, K-3, K-4 and K-5 could take the word as proof on the remote path. That
+    needs its own decision, because it changes [D-023](#d-023).
+- **Evidence:** E-377, [record](../evidence/posture/e377/README.md), `tests/test_posture.py`, `tests/test_pin_initrd_scripts.py`;
+  the Linux v7.3 source lines in the record.
 
 ### D-190
 **TGOS ships no made-up microphone for games that crash without one (2026-12-22).**
