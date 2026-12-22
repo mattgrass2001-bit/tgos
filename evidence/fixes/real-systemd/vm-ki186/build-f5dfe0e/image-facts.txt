@@ -1,0 +1,53 @@
+initramfs-tgos.txt: a89448cf6e4bda7a1b5f850408003f0b0d7ec2b12006a975a1d3bf9f865f3a5e  /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img
+a89448cf6e4bda7a1b5f850408003f0b0d7ec2b12006a975a1d3bf9f865f3a5e  /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img
+## versions
+tuned-2.29.0-1.fc45.noarch
+bootc-1.17.1-1.fc45.x86_64
+ostree-2026.4-1.fc45.x86_64
+rpm-ostree-2026.3-2.fc45.x86_64
+greenboot-0.16.6-0.fc45.x86_64
+smartmontools-7.5-11.fc45.x86_64
+VERSION="45.20261207-tgos.0.1.8 (Bazzite 45.20261207, Kinoite)"
+OSTREE_VERSION="45.20261207-tgos.0.1.8"
+## 99tgos-pin in the image
+module-setup.sh
+prepare-root-initrd.conf
+tgos-crash-reboot.conf
+tgos-initrd-smart.service
+tgos-initrd-smart.sh
+tgos-measure-deployment.service
+tgos-measure-deployment.sh
+tgos-panic-restart.service
+tgos-panic-restart.sh
+tgos-pcr-cap.conf
+tgos-pcr-cap.sh
+tgos-pcrphase-initrd.conf
+tgos-pin-config.service
+tgos-pin-config.sh
+tgos-rawio-lock.service
+tgos-rawio-lock.sh
+## the initramfs's TGOS units (lsinitrd)
+/usr/lib/systemd/system/tgos-initrd-smart.service
+/usr/lib/systemd/system/tgos-measure-deployment.service
+/usr/lib/systemd/system/tgos-panic-restart.service
+/usr/lib/systemd/system/tgos-pin-config.service
+/usr/lib/systemd/system/tgos-rawio-lock.service
+tgos-pin
+tgos-pin'
+usr/lib/systemd/system.conf.d/90-tgos-device-timeout.conf
+usr/lib/systemd/system.conf.d/99-tgos-crash-reboot.conf
+usr/lib/systemd/system/dracut-emergency.service.d/tgos-pcr-cap.conf
+usr/lib/systemd/system/emergency.service.d/tgos-pcr-cap.conf
+usr/lib/systemd/system/rescue.service.d/tgos-pcr-cap.conf
+usr/lib/systemd/system/systemd-pcrphase-initrd.service.d/tgos-protected.conf
+usr/lib/systemd/system/tgos-initrd-smart.service
+usr/lib/systemd/system/tgos-measure-deployment.service
+usr/lib/systemd/system/tgos-panic-restart.service
+usr/lib/systemd/system/tgos-pin-config.service
+usr/lib/systemd/system/tgos-rawio-lock.service
+usr/libexec/tgos-initrd-smart
+usr/libexec/tgos-measure-deployment
+usr/libexec/tgos-panic-restart
+usr/libexec/tgos-pcr-cap
+usr/libexec/tgos-pin-config
+usr/libexec/tgos-rawio-lock
