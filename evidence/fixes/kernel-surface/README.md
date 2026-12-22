@@ -1,6 +1,6 @@
 # E-481: io_uring only for root, and the longest address randomization
 
-2026-12-22, [D-222](../../../docs/decisions.md#d-222), for the version after 0.1.9. **Seen:** UNIT, and SDL3 in a cloud container. **In a VM:** @@VM@@ **On a PC: [UNTESTED].**
+2026-12-22, [D-222](../../../docs/decisions.md#d-222), for the version after 0.1.9. **Seen:** UNIT, and SDL3 in a cloud container. **In a VM (VIRTUAL):** both settings, Steam's start and Windows programs in a Proton ([below](#in-a-vm)). **On a PC: [UNTESTED].**
 
 ## Why io_uring
 
@@ -29,7 +29,8 @@ SDL3 is the library that games use for files, windows and controllers. The base'
 where it was allowed ([output](sdl3.txt), [program](tools/sdl-load.c)). `libuv` 1.52.1 asked for a file's size under every value, and it too used the interface only where it was allowed; `libev` takes `epoll` in every case ([output](libuv-libev.txt), [program](tools/uv-ev.c)). All of it ran on the
 container's kernel 6.18, not on the image's.
 
-**Not known:** Proton, the games themselves, and what Flatpak, Lutris and Heroic download. Valve gives Proton only to signed-in accounts, so its files were not read. A search found `io_uring` in Wine only in experiments outside the main line
+**Not known:** Valve's own Proton, the games themselves, and what Flatpak, Lutris and Heroic download. Valve gives its Proton only to signed-in accounts, so its files were not read; the
+one that `umu-run` fetches was tried ([below](#in-a-vm)). A search found `io_uring` in Wine only in experiments outside the main line
 ([one](https://nine7nine.github.io/Wine-NSPA/io_uring-architecture.gen.html)), which go on without it. A program that calls the kernel by number and names the interface nowhere is not found this way.
 
 ## The longest address randomization
@@ -38,6 +39,19 @@ The kernel puts a program's libraries and memory at a random place, so that an a
 cases, but also 16 times as much as before. No cost in speed is known; it was not measured here. Ubuntu [proposed the maximum in 2023](https://lists.ubuntu.com/archives/kernel-team/2023-October/146337.html) and has it since
 its kernel 6.5.0-25, for 32-bit programs too. Programs built with the [address sanitizer of an old compiler](https://llbit.github.io/posts/2024-03-19-aslr-asan-problem.html)
 crashed there at the start; these are test builds of developers. 32-bit programs keep the default, because the maximum could take 256 MB of the 4 GB that an old game has.
+
+## In a VM
+
+On images built from this change on the base with kernel 7.3.9 (2026-12-22, GitHub's machines, VIRTUAL).
+
+- **The settings** ([output](../closed-modules/wider/vm/case-7.3.9.txt) of `what-a-program-can-make-the-kernel-load`). A user gets no ring ("not permitted"), root gets one, and a 64-bit program starts at one of 2^32 places. With the kernel's
+  own values in `/etc/sysctl.d` the user gets a ring and the places are 2^28. After a restart without those files the image's values hold again.
+- **Programs** ([output](vm/steam-and-proton-7.3.9.txt) of `steam-and-a-windows-program-start`; that image had 142 closed modules, those of D-223 and D-224 too). Steam's client opened its window,
+  asked for an account, and still ran a minute later. `umu-run` fetched the Proton `UMU-Proton-11.0-2e` with Valve's runtime of 2026-12-09, and a 64-bit and a 32-bit Windows program each copied a file of 200 MB with it. Both copies were equal to the
+  file. In Proton and its runtime `libSDL3` uses `io_uring`, and `libaudit` and `libseccomp` hold its name in their lists of system calls. The kernel wrote down every request for
+  the interface, and nobody made one. No program was ended by the kernel.
+
+No game was started, and nobody was signed in to Steam.
 
 ## What was looked at and left alone
 

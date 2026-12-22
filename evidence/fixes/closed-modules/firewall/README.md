@@ -74,7 +74,20 @@ and firewalld's uses, the whole set that one rule takes with it, SIP and the two
 
 ## In a VM
 
-@@VM483@@
+[Output](vm/case-7.3.9.txt) of the case `what-a-program-can-make-the-kernel-load`, on an image built from this change on the base with kernel 7.3.9 (2026-12-22, one of GitHub's machines, all 22 checks passed, VIRTUAL). 142 modules were closed.
+
+| The image | A program asked for 482 aliases | Closed modules that came |
+|---|---|---|
+| as it is | without root | none; 241 others did |
+| as it is | with root (its own namespaces, and kernel TLS with root's real rights) | none |
+| with empty files of the same names in `/etc/modprobe.d` | without root | 133 of the 142 |
+| after a restart without those files | without root | none |
+
+No request is known for the other nine: `act_meta_mark`, `act_meta_skbprio`, `act_meta_skbtcindex`, `l2tp_eth`, `nf_nat_amanda`, `nf_nat_h323`, `nf_nat_sip`, `tipc` and `tipc_diag`.
+
+[Output](vm/networks-7.3.9.txt) of the case `networks-that-people-use` (all 13 checks passed, VIRTUAL; this image also had the 13 modules of [D-235](../../../../docs/decisions.md) closed): containers of root and of the user in networks of their own, common
+rules of iptables, ip6tables, ebtables and nftables, a hotspot of NetworkManager, WireGuard for the whole traffic, Waydroid's network and a sandbox without network all worked, and none of them brought a closed module. A rule with a closed part (`TEE`)
+was refused until root loaded the module by its name. In an earlier run the user's container did not start. The reason was the lab's own account, which had no ranges of user numbers; an account made with `useradd` has them, and the lab's has them now.
 
 ## Not shown
 
