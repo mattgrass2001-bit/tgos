@@ -6570,7 +6570,7 @@ does (2026-12-22)**
 
 **`ptrace_scope=1` in General Mode too: a program attaches only to programs that it started (2026-12-22)**
 
-- **Status:** accepted, for the version after 0.1.10 (E-386). @@LEVEL244@@; **[UNTESTED]** on a PC in General Mode.
+- **Status:** accepted, for the version after 0.1.10 (E-386). VIRTUAL: 14 of 14 checks; **[UNTESTED]** on a PC in General Mode.
 - **Context:** [D-006](#d-006) set 1 for Protected Gaming Mode. In General Mode the 0 of Fedora's package `yama-ptrace-enable` stayed, which is made for debuggers. There every program of a person can read and change the memory of the person's other programs ([KI-213](known-issues.md),
   [record](../evidence/fixes/reading-other-programs/README.md)). 1 is the kernel's own default, and Fedora's since Fedora 45. Nothing in the base but debuggers and tools of that kind attaches to a program that it did not start.
 - **Decision:**

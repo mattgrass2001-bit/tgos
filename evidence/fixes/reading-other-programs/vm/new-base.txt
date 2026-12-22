@@ -1,0 +1,20 @@
+programs-that-read-each-other: cases KI-213. VIRTUAL. 2026-12-22 22:12:36Z, seed 1797977509, 18546ad13a91b21fd6cbb00ddda71e5627c27756
++++ ok: Protected Gaming Mode
++++ ok: Protected Gaming Mode: ptrace_scope is 1, and for a program of the same person: PermissionError: [Errno 13] Permission denied: '/proc/1541/mem'
+/boot is mounted read-only; remounted read-write in a private mount namespace
+next boot (once): tgos-general-0 = TGOS (Bazzite-based) (ostree:0) - General (developer) mode
++++ ok: General Mode
++++ ok: General Mode: ptrace_scope is 1, and for a program of the same person: PermissionError: [Errno 13] Permission denied: '/proc/1399/mem'
++++ ok: root reads it: it reads
++++ ok: a debugger runs a program that it starts: Program stopped.
+0x00007ffff7fee9e0 in _start () from /lib64/ld-linux-x86-64.so.2
+rip            0x7ffff7fee9e0      0x7ffff7fee9e0 <_start>
++++ ok: General Mode with the owner's file
++++ ok: General Mode with the owner's file: ptrace_scope is 0, and for a program of the same person: it reads
++++ ok: Protected Gaming Mode with the owner's file
++++ ok: Protected Gaming Mode with the owner's file: ptrace_scope is 1, and for a program of the same person: PermissionError: [Errno 13] Permission denied: '/proc/1547/mem'
++++ ok: TuneD goes to Performance and reads the owner's files again: ['Current active profile: throughput-performance-bazzite', '2']
++++ ok: Protected Gaming Mode with the owner's file, and Performance
++++ ok: Protected Gaming Mode with the owner's file, and Performance: ptrace_scope is 1, and for a program of the same person: PermissionError: [Errno 13] Permission denied: '/proc/1639/mem'
++++ ok: tgos status: exit 3
+RESULT: PASS (14 checks passed, 0 failed)
