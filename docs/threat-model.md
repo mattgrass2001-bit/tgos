@@ -387,7 +387,7 @@ Since 0.1.8 TGOS's boot menu has an entry that starts MokManager, and the public
 on the EFI partition for it (E-072, [record](../evidence/fixes/real-pc/menu/README.md)). It still needs a person at the PC,
 MokManager asks before it adds a key, a GRUB password (if one is set) is asked for first, and SB-3 fails for every key that
 does not belong. The entry's text and the guide ask the person to compare the key's name and fingerprint before it is
-enrolled (UNIT; read in shim's source, not yet seen on a screen, E-076).
+enrolled (E-076; seen in a VM, E-144 and E-451, VIRTUAL).
 
 ### R10 — The deployment is not pinned, and userspace and `/etc` are not measured · **[OPEN]**
 

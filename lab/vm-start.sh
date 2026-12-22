@@ -65,9 +65,14 @@ rm -f "$RUN_DIR"/*.sock
 VARS="$VM_DIR/vars-sb.$VARS_EXT"; [[ "$SB" == off ]] && VARS="$VM_DIR/vars-nosb.$VARS_EXT"
 
 args=(-name "tgos-$NAME,process=tgos-$NAME")
-machine="q35,smm=on,accel=kvm"
-[[ "$IOMMU" == on ]] && machine+=",kernel-irqchip=split"
-args+=(-machine "$machine" -cpu host -smp "$CPUS" -m "$MEM")
+# LAB_ACCEL=tcg: no /dev/kvm, as in a cloud container (lab/cloud): QEMU computes every instruction, about ten times slower.
+if [[ "${LAB_ACCEL:-kvm}" == tcg ]]; then
+  args+=(-machine q35,smm=on -accel tcg,thread=multi,tb-size=1024 -cpu max -smp "$CPUS" -m "$MEM")
+else
+  machine="q35,smm=on,accel=kvm"
+  [[ "$IOMMU" == on ]] && machine+=",kernel-irqchip=split"
+  args+=(-machine "$machine" -cpu host -smp "$CPUS" -m "$MEM")
+fi
 args+=(-global driver=cfi.pflash01,property=secure,value=on -global ICH9-LPC.disable_s3=1)
 args+=(-drive "if=pflash,format=$OVMF_FMT,unit=0,file=$OVMF_CODE_SB,readonly=on")
 args+=(-drive "if=pflash,format=$OVMF_FMT,unit=1,file=$VARS")
@@ -91,7 +96,9 @@ if [[ -n "$CDROM" ]]; then
   [[ "$BOOT" == cdrom ]] && { cd_boot=1; disk_boot=2; }
   [[ -z "$BOOT" && "$(qemu-img info --output=json "$VM_DIR/disk.qcow2" | jq '.["actual-size"]')" -lt 1048576 ]] && { cd_boot=1; disk_boot=2; }
 fi
-if [[ -n "${LAB_DISK_ERRORS:-}" ]]; then        # QEMU's blkdebug rules: which reads or writes fail
+if [[ -n "${LAB_DISK_LOG:-}" ]]; then           # every write to the disk goes into this file too, for lab/cloud/cutpoints.py
+  args+=(-drive "driver=blklogwrites,file.driver=qcow2,file.file.driver=file,file.file.filename=$VM_DIR/disk.qcow2,file.discard=unmap,log.driver=file,log.filename=$LAB_DISK_LOG,log-sector-size=512,if=none,id=disk0,discard=unmap,cache=writeback")
+elif [[ -n "${LAB_DISK_ERRORS:-}" ]]; then      # QEMU's blkdebug rules: which reads or writes fail
   args+=(-drive "driver=blkdebug,config=$LAB_DISK_ERRORS,image.driver=qcow2,image.file.driver=file,image.file.filename=$VM_DIR/disk.qcow2,if=none,id=disk0,discard=unmap,cache=writeback")
 else
   args+=(-drive "file=$VM_DIR/disk.qcow2,if=none,id=disk0,format=qcow2,discard=unmap,cache=writeback")

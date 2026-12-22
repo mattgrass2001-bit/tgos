@@ -1,0 +1,49 @@
+every-moment-of-kernel-and-again: cases 1.1 1.7. UNIT, soft PC (lab/cloud/pc.py). 2026-12-22 08:02:53Z, seed 1
+uupd.service: exit 0
++++ ok: the update "kernel" is loaded (+kernel | *older)
+--- 271 looks in 35 s, 42 moments kept
+ok  cut at   0.00 s: starts entry 0, entry 0: *older; the next start: *older
+ok  cut at   1.40 s: starts entry 0, entry 0: *older; the next start: *older
+ok  cut at   1.59 s: starts entry 0, entry 0: *older; the next start: *older
+ok  cut at   3.10 s: starts entry 0, entry 0: *older; the next start: *older
+ok  cut at   4.66 s: starts entry 0, entry 0: *older; the next start: *older
+ok  cut at   6.18 s: starts entry 0, entry 0: *older; the next start: *older
+ok  cut at   7.75 s: starts entry 0, entry 0: *older; the next start: *older
+ok  cut at   7.95 s: starts entry 0, entry 0: *older; the next start: *older
+ok  cut at   8.05 s: starts entry 0, entry 0: *older; the next start: *older
+ok  cut at   8.85 s: starts entry 0, entry 0: *older; the next start: *older
+ok  cut at   8.95 s: starts entry 0, entry 0: *older; the next start: *older
+ok  cut at   9.14 s: starts entry 0, entry 0: *older; the next start: *older
+ok  cut at   9.36 s: starts entry 0, entry 0: *older; the next start: *older
+ok  cut at  10.20 s: starts entry 0, entry 0: *older; the next start: *older
+ok  cut at  10.72 s: starts entry 0, entry 0: *kernel | older; the next start: *kernel | older
+ok  cut at  11.16 s: starts entry 0, entry 0: *kernel | older; the next start: *kernel | older
+ok  cut at  11.26 s: starts entry 0, entry 0: *kernel | older; the next start: *kernel | older
+ok  cut at  12.33 s: starts entry 0, entry 0: *kernel | older; the next start: *kernel | older
+ok  cut at  13.84 s: starts entry 0, entry 0: *kernel | older; the next start: *kernel | older
+ok  cut at  15.35 s: starts entry 0, entry 0: *kernel | older; the next start: *kernel | older
+ok  cut at  16.92 s: starts entry 0, entry 0: *kernel | older; the next start: *kernel | older
+ok  cut at  18.44 s: starts entry 0, entry 0: *kernel | older; the next start: *kernel | older
+ok  cut at  19.75 s: starts entry 0, entry 0: *kernel | older; the next start: *kernel | older
+ok  cut at  20.14 s: starts entry 0, entry 0: *kernel | older; the next start: *kernel | older
+ok  cut at  20.24 s: starts entry 0, entry 0: *kernel | older; the next start: *kernel | older
+ok  cut at  20.73 s: starts entry 0, entry 0: *kernel | older; the next start: *kernel | older
+ok  cut at  20.85 s: starts entry 0, entry 0: *kernel | older; the next start: *kernel | older
+ok  cut at  21.66 s: starts entry 0, entry 0: *kernel | older; the next start: *kernel | older
+ok  cut at  23.25 s: starts entry 0, entry 0: *kernel | older; the next start: *kernel | older
+ok  cut at  24.31 s: starts entry 0, entry 0: *kernel | older; the next start: *kernel | older
+ok  cut at  25.01 s: starts entry 0, entry 0: *kernel | older; the next start: *kernel | older
+ok  cut at  27.01 s: starts entry 0, entry 0: *kernel | older; the next start: *kernel | older
+ok  cut at  28.51 s: starts entry 0, entry 0: *kernel | older; the next start: *kernel | older
+ok  cut at  30.03 s: starts entry 0, entry 0: *kernel | older; the next start: *kernel | older
+ok  cut at  31.54 s: starts entry 0, entry 0: *kernel | older; the next start: *kernel | older
+ok  cut at  31.93 s: starts entry 0, entry 0: *kernel | older; the next start: *kernel | older
+ok  cut at  32.55 s: starts entry 0, entry 0: *kernel | older; the next start: *kernel | older
+ok  cut at  32.65 s: starts entry 0, entry 0: *kernel | older; the next start: *kernel | older
+ok  cut at  32.75 s: starts entry 0, entry 0: *kernel | older; the next start: *kernel | older
+ok  cut at  33.05 s: starts entry 0, entry 0: *kernel | older; the next start: *kernel | older
+ok  cut at  33.24 s: starts entry 0, entry 0: *kernel | older; the next start: *kernel | older
+ok  cut at  34.87 s: starts entry 0, entry 0: *kernel | older; the next start: *kernel | older
++++ ok: 42 moments of a power cut, each with a second one: 0 end badly
+starts: entry 0
+RESULT: PASS (2 checks passed, 0 failed, 1728 s)

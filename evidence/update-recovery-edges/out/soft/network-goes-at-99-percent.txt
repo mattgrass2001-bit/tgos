@@ -1,0 +1,19 @@
+network-goes-at-99-percent: cases 2.1. UNIT, soft PC (lab/cloud/pc.py). 2026-12-22 08:54:18Z, seed 1
+--- the update stopped at 99 %, then a restart: 13 s to the next login
++++ ok: 99 %, then a restart: no service is started again and again
++++ ok: 99 %, then a restart (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: nothing of the update is in the boot menu
+--- the update stopped at 99 %, then a power cut: 15 s to the next login
++++ ok: 99 %, then a power cut: no service is started again and again
++++ ok: 99 %, then a power cut (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: nothing of the update is in the boot menu
+--- the update stopped at 99 %, then silence, then a restart: 14 s to the next login
++++ ok: 99 %, then silence, then a restart: no service is started again and again
++++ ok: 99 %, then silence, then a restart (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: nothing of the update is in the boot menu
+uupd.service: exit 0
++++ ok: the update "big" is loaded (+big | *older)
++++ ok: the update arrives at the next try: no service is started again and again
++++ ok: the update arrives at the next try (boot menu: *big | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:8017b2e888977ecb599736a38bcb3e6c65cf1ee59409aae434afa633ca7a21ab greenboot_next_deployment_id=sha256:8017b2e888977ecb599736a38bcb3e6c65cf1ee59409aae434afa633ca7a21ab boot_counter=4)
+starts: entry 0, entry 0, entry 0, entry 0, entry 0
+RESULT: PASS (12 checks passed, 0 failed, 416 s)

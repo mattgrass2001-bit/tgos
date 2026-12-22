@@ -64,8 +64,10 @@ to GRUB on the EFI partition), where "Enroll key from disk" adds the key without
     README.md, case missed-request). Upstream GRUB 2.12 reads ``fallback`` as entry numbers only (grub-core/normal/
     menu.c get_and_remove_first_entry_number): with an id it gives up without a message, and the PC is back at 0.1.7's
     dead end. No unit test can see this; the release run checks it on the real image (evidence/fixes/real-pc/menu/
-    FIXES.md, F5). A key pressed in the menu switches GRUB's automatic start and with it the fallback off, so the title
-    has to speak for itself, too.
+    FIXES.md, F5). While an update waits for its first good start, greenboot has set ``fallback=1``, the other version,
+    which does not start without the key either. ``fallback`` is a list, so the entry comes after it (KI-251). A key
+    pressed in the menu switches GRUB's automatic start and with it the fallback off, so the title has to speak for
+    itself, too.
   * The text asks the person to check the key before it is enrolled ("View key 0": the subject's CN and MokManager's
     SHA-1 [Fingerprint] of the file), computed from the same certificate that `regenerate` writes as the key file, so it
     follows a change of the base's key. An EFI partition can be written from Windows, too, and a wrong key that is
@@ -623,6 +625,8 @@ def _key_entry(cert: bytes) -> list[str]:
         "}",
         'if [ -z "${fallback}" ]; then',
         f"  set fallback={KEY_ENTRY_ID}",
+        'elif [ "${fallback}" = "1" ]; then',               # greenboot's, while an update is pending (KI-251); the owner's own words stay
+        f'  set fallback="1 {KEY_ENTRY_ID}"',
         "fi",
         "fi",
     ]

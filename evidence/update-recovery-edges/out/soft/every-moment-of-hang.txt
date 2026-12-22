@@ -1,0 +1,51 @@
+every-moment-of-hang: cases 1.1 1.7. UNIT, soft PC (lab/cloud/pc.py). 2026-12-22 07:36:17Z, seed 1
+uupd.service: exit 0
++++ ok: the update "hang" is loaded (+hang | *older)
+--- 384 looks in 44 s, 44 moments kept
+ok  cut at   0.00 s: starts entry 0: *older; the next start: *older
+ok  cut at   0.67 s: starts entry 0: *older; the next start: *older
+ok  cut at   1.05 s: starts entry 0: *older; the next start: *older
+ok  cut at   2.63 s: starts entry 0: *older; the next start: *older
+ok  cut at   4.18 s: starts entry 0: *older; the next start: *older
+ok  cut at   5.73 s: starts entry 0: *older; the next start: *older
+ok  cut at   6.82 s: starts stopped, stopped, stopped, stopped, entry 1: *older | hang; the next start: *older | hang
+ok  cut at   7.40 s: starts stopped, stopped, stopped, stopped, entry 1: *older | hang; the next start: *older | hang
+ok  cut at   7.50 s: starts stopped, stopped, stopped, stopped, entry 1: *older | hang; the next start: *older | hang
+ok  cut at   9.04 s: starts stopped, stopped, stopped, stopped, entry 1: *older | hang; the next start: *older | hang
+ok  cut at   9.15 s: starts stopped, stopped, entry 1: *older | hang; the next start: *older | hang
+ok  cut at   9.25 s: starts stopped, entry 1: *older | hang; the next start: *older | hang
+ok  cut at   9.35 s: starts entry 1: *older | hang; the next start: *older | hang
+ok  cut at   9.45 s: starts entry 1: *older | hang; the next start: *older | hang
+ok  cut at  10.97 s: starts entry 1: *older | hang; the next start: *older | hang
+ok  cut at  12.50 s: starts entry 1: *older | hang; the next start: *older | hang
+ok  cut at  14.04 s: starts entry 1: *older | hang; the next start: *older | hang
+ok  cut at  15.56 s: starts entry 1: *older | hang; the next start: *older | hang
+ok  cut at  16.87 s: starts stopped, stopped, stopped, stopped, entry 1: *older | hang; the next start: *older | hang
+ok  cut at  18.36 s: starts entry 0: *older | hang; the next start: *older | hang
+ok  cut at  19.93 s: starts entry 0: *older | hang; the next start: *older | hang
+ok  cut at  21.44 s: starts entry 0: *older | hang; the next start: *older | hang
+ok  cut at  22.95 s: starts entry 0: *older | hang; the next start: *older | hang
+ok  cut at  24.46 s: starts entry 0: *older | hang; the next start: *older | hang
+ok  cut at  24.56 s: starts entry 0: *older | hang; the next start: *older | hang
+ok  cut at  26.08 s: starts entry 0: *older | hang; the next start: *older | hang
+ok  cut at  27.58 s: starts entry 0: *older | hang; the next start: *older | hang
+ok  cut at  28.59 s: starts entry 0: *older | hang; the next start: *older | hang
+ok  cut at  30.12 s: starts entry 0: *older | hang; the next start: *older | hang
+ok  cut at  30.63 s: starts entry 0: *older | hang; the next start: *older | hang
+ok  cut at  31.03 s: starts entry 0: *older | hang; the next start: *older | hang
+ok  cut at  31.13 s: starts entry 0: *older | hang; the next start: *older | hang
+ok  cut at  31.23 s: starts entry 0: *older | hang; the next start: *older | hang
+ok  cut at  32.83 s: starts entry 0: *older | hang; the next start: *older | hang
+ok  cut at  33.43 s: starts entry 0: *older | hang; the next start: *older | hang
+ok  cut at  33.75 s: starts entry 0: *older | hang; the next start: *older | hang
+ok  cut at  34.55 s: starts entry 0: *older | hang; the next start: *older | hang
+ok  cut at  36.06 s: starts entry 0: *older | hang; the next start: *older | hang
+ok  cut at  37.58 s: starts entry 0: *older | hang; the next start: *older | hang
+ok  cut at  39.10 s: starts entry 0: *older | hang; the next start: *older | hang
+ok  cut at  40.66 s: starts entry 0: *older | hang; the next start: *older | hang
+ok  cut at  41.25 s: starts entry 0: *older | hang; the next start: *older | hang
+ok  cut at  41.65 s: starts entry 0: *older | hang; the next start: *older | hang
+ok  cut at  43.20 s: starts entry 0: *older | hang; the next start: *older | hang
++++ ok: 44 moments of a power cut: 0 end badly
+starts: entry 0
+RESULT: PASS (2 checks passed, 0 failed, 1339 s)

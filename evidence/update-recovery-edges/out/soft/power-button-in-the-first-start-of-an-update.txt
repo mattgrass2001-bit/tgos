@@ -1,0 +1,32 @@
+power-button-in-the-first-start-of-an-update: cases 1.12 1.1. UNIT, soft PC (lab/cloud/pc.py). 2026-12-22 07:47:51Z, seed 1
++++ ok: the button 0 s after systemd began; the start after it: no service is started again and again
++++ ok: the button 0 s after systemd began; the start after it (boot menu: *kernel | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:97ed0277ab245d6c32941bfa10c362908075ee3ac6c30dd795d5e33e94b13954 greenboot_next_deployment_id=sha256:97ed0277ab245d6c32941bfa10c362908075ee3ac6c30dd795d5e33e94b13954 boot_counter=4)
++++ ok: the button 0.3 s after systemd began; the start after it: no service is started again and again
++++ ok: the button 0.3 s after systemd began; the start after it (boot menu: *kernel | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:97ed0277ab245d6c32941bfa10c362908075ee3ac6c30dd795d5e33e94b13954 greenboot_next_deployment_id=sha256:97ed0277ab245d6c32941bfa10c362908075ee3ac6c30dd795d5e33e94b13954 boot_counter=4)
++++ ok: the button 0.7 s after systemd began; the start after it: no service is started again and again
++++ ok: the button 0.7 s after systemd began; the start after it (boot menu: *kernel | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:97ed0277ab245d6c32941bfa10c362908075ee3ac6c30dd795d5e33e94b13954 greenboot_next_deployment_id=sha256:97ed0277ab245d6c32941bfa10c362908075ee3ac6c30dd795d5e33e94b13954 boot_counter=4)
++++ ok: the button 1.2 s after systemd began; the start after it: no service is started again and again
++++ ok: the button 1.2 s after systemd began; the start after it (boot menu: *kernel | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:97ed0277ab245d6c32941bfa10c362908075ee3ac6c30dd795d5e33e94b13954 greenboot_next_deployment_id=sha256:97ed0277ab245d6c32941bfa10c362908075ee3ac6c30dd795d5e33e94b13954 boot_counter=4)
++++ ok: the button 1.8 s after systemd began; the start after it: no service is started again and again
++++ ok: the button 1.8 s after systemd began; the start after it (boot menu: *kernel | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:97ed0277ab245d6c32941bfa10c362908075ee3ac6c30dd795d5e33e94b13954 greenboot_next_deployment_id=sha256:97ed0277ab245d6c32941bfa10c362908075ee3ac6c30dd795d5e33e94b13954 boot_counter=4)
++++ ok: the button 2.5 s after systemd began; the start after it: no service is started again and again
++++ ok: the button 2.5 s after systemd began; the start after it (boot menu: *kernel | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:97ed0277ab245d6c32941bfa10c362908075ee3ac6c30dd795d5e33e94b13954 greenboot_next_deployment_id=sha256:97ed0277ab245d6c32941bfa10c362908075ee3ac6c30dd795d5e33e94b13954 boot_counter=4)
++++ ok: the button 3.5 s after systemd began; the start after it: no service is started again and again
++++ ok: the button 3.5 s after systemd began; the start after it (boot menu: *kernel | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:97ed0277ab245d6c32941bfa10c362908075ee3ac6c30dd795d5e33e94b13954 greenboot_next_deployment_id=sha256:97ed0277ab245d6c32941bfa10c362908075ee3ac6c30dd795d5e33e94b13954 boot_counter=4)
++++ ok: the button 5 s after systemd began; the start after it: no service is started again and again
++++ ok: the button 5 s after systemd began; the start after it (boot menu: *kernel | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:97ed0277ab245d6c32941bfa10c362908075ee3ac6c30dd795d5e33e94b13954 greenboot_next_deployment_id=sha256:97ed0277ab245d6c32941bfa10c362908075ee3ac6c30dd795d5e33e94b13954 boot_counter=4)
++++ ok: the button 7 s after systemd began; the start after it: no service is started again and again
++++ ok: the button 7 s after systemd began; the start after it (boot menu: *kernel | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:97ed0277ab245d6c32941bfa10c362908075ee3ac6c30dd795d5e33e94b13954 greenboot_next_deployment_id=sha256:97ed0277ab245d6c32941bfa10c362908075ee3ac6c30dd795d5e33e94b13954 boot_counter=4)
++++ ok: four starts of an update, all switched off at once: the version before runs (*older | kernel)
+ujust tgos-updates status:
+    What updates do on this PC. Nothing is changed.
+    Running: TGOS 0.1.8
+    Updates follow: the tested versions of the desktop image.
+    Nothing is loaded for the next start.
+    Versions that updates skip:
+      - 0.1.14 (97ed0277ab24), did not finish starting here on 2026-12-22
+    Daily update: on from the next start (it is not running now); no run since the PC started (`journalctl -u uupd.service` lists earlier ones).
+    To change it: `ujust tgos-updates back`, `hold`, `dev`, `nvidia` or `desktop`, as section 6 of TGOS's guide "Installing, updating and recovering TGOS" says; `ujust tgos-updates` alone follows the tested versions again.
+    notice: {"format": "tgos-update-notice/1", "boot_id": "ab5e5233-94d6-4ed5-bd2b-5fe237a94452", "kind": "count_ended", "left": "0.1.14", "now": "0.1.8"}
+starts: entry 0, entry 0, entry 0, entry 0, entry 0, entry 0, entry 0, entry 0, entry 0, entry 0, entry 0, entry 0, entry 0, entry 0, entry 0, entry 0, entry 0, entry 0, entry 0, entry 0, entry 0, entry 0, entry 0, entry 1
+RESULT: PASS (19 checks passed, 0 failed, 211 s)

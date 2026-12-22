@@ -185,6 +185,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-201](#d-201) | A launcher's database is read from a copy, all launchers together get a time limit, and Steam's games never wait for them | accepted | 2026-12-22 |
 | [D-205](#d-205) | The image leaves the desktop without a share of the graphics card's memory until a test on a real card has shown what a share does | done: the test ran (E-444), and D-206 follows from it | 2026-12-22 |
 | [D-206](#d-206) | The desktop gets the same right to the graphics card's memory as the games: a user service writes the whole card into `session.slice/dmem.low` at each login | accepted | 2026-12-22 |
+| [D-210](#d-210) | An update that did not get into the boot menu is told at the login, on the Updates page and in `status`, with the reason | accepted | 2026-12-22 |
+| [D-211](#d-211) | The help screen for the kernel's key opens by itself also while an update is pending: it is GRUB's second fallback, after the other version | accepted | 2026-12-22 |
 
 ## Records
 
@@ -5752,3 +5754,54 @@ names it (2026-12-22).**
   out. The way to switch the service off for one user is `systemctl --user stop tgos-desktop-vram.service`, then `systemctl --user mask tgos-desktop-vram.service`; `mask --now` leaves the value behind.
 - **Evidence:** E-444, E-445, [record](../evidence/fixes/vram-full/README.md#5-the-run-on-the-development-pc-e-444-physical), `tests/test_desktop_vram.py`. Not seen yet: the installed
   service at a real login, and a full card with it on.
+
+### D-210
+**An update that did not get into the boot menu is told at the login, on the Updates page and in `status`, with the reason (2026-12-22).**
+- **Status:** accepted; `dev` (0.1.9).
+- **Situation:** ostree writes a loaded version into the boot menu at the very end of the shutdown. When that fails, for example because `/boot`
+  or the disk is full, the PC starts the version it had. The next daily update loads the same version again and ends successfully, the next
+  shutdown fails again, and so on every day. TGOS said "last run ended successfully" and "Nothing is loaded for the next start"
+  (KI-250). A PC could stay on an old version for months, and nobody would know.
+- **Decision:** `tgos-failed-updates record`, which runs at every healthy start, asks ostree's own unit for it: `ostree-boot-complete.service` fails at
+  the first start after such a shutdown and names the reason in the journal. The note for the desktop gets the kind `not_written` and the
+  reason in plain words. The login notice, the dashboard's page Updates and `ujust tgos-updates status` read that note, so they tell it from the healthy
+  start on until the next one. Nothing is told when another version runs than at the last healthy start, or when ostree's error is one of its clearing up:
+  then the boot menu was written, and the update runs.
+  When something else is to be told at the same start (the way back from a failed update), the notice tells that, and the page and `status` tell both.
+- **Why:** the daily update cannot see the failure, because it happens after the update has ended. ostree's unit is the only place where the reason is
+  kept, and it clears the mark when it has told it once.
+- **Rejected alternatives:**
+  1. Making room in `/boot` automatically. ostree already removes the oldest version by itself when that helps. What is left are versions that somebody pinned
+     and files that TGOS does not know.
+  2. Refusing to load the update when `/boot` has too little room. How much is needed is known only when the new boot files are there, and ostree's own clearing up
+     comes later.
+  3. greenboot's trigger as the sign (`never_written`). It is also there after a power cut in the shutdown, which the next daily update repairs by itself.
+- **Consequences:** nothing is told, and only the journal knows, when no reason is left: after a power cut before the writing (the next daily update loads the
+  version again), when `/boot` has no room even for ostree's mark, and when the first start after it does not pass greenboot's check (ostree tells
+  its reason once). When `/boot` or the disk has little room, the one with less of it is named; the C library's words for "no space" are known in the
+  system's language too.
+- **Evidence:** E-450, [record](../evidence/update-recovery-edges/README.md), `tests/test_update_not_written.py`.
+
+### D-211
+**The help screen for the kernel's key opens by itself also while an update is pending: it is GRUB's second fallback, after the other version
+(2026-12-22).**
+- **Status:** accepted; `dev` (0.1.9).
+- **Situation:** when a PC does not trust the TGOS kernel's key, GRUB opens the entry `tgos-enroll-key` by itself, and it says what to do. TGOS's block
+  in `custom.cfg` set it as `fallback` only when nothing else was set. While an update waits for its first good start, greenboot has set
+  `fallback=1`, the other version. A BIOS update that forgets the keys and a loaded TGOS update can arrive with the same restart. Then GRUB
+  tried both versions, said "Failed to boot both default and fallback entries." and stayed in the menu without a word of help (KI-251).
+- **Decision:** when `fallback` is greenboot's `1`, the block makes it `1 tgos-enroll-key`. GRUB tries the entries one after the other.
+- **Why:** the other version keeps its turn first. A new version whose kernel this PC cannot start, while the old one's is trusted, still starts
+  the old one (KI-115).
+- **Rejected alternatives:**
+  1. The help screen before the other version. It would hold up every PC whose update brings a kernel that does not start, although the
+     version before works.
+  2. Adding the entry to any `fallback` that is set. An owner's own `fallback` can be a title with spaces, and GRUB would then find neither.
+  3. Leaving it to the entry's title in the menu, as before. A person who has just seen "bad shim signature" twice does not look at the last line.
+- **Consequences:** an ordinary start measures the same commands as before. A start with an update pending measures `[ 1 = 1 ]` and `set fallback=1
+  tgos-enroll-key` in PCR 8, and no check changes its result for that (`test_the_new_lines_change_no_verdict`). With a `fallback` of the owner's own the
+  entry does not open by itself, as before.
+- **Not solved:** the starts without the key are counted as starts of the update. After four of them the PC runs the version before once the key is enrolled, and updates
+  skip the new version, "did not finish starting here", until a newer one comes or `sudo bootc upgrade` loads it. The count cannot tell why a kernel did not start,
+  because no program of TGOS ran.
+- **Evidence:** E-451, [record](../evidence/update-recovery-edges/README.md): the real GRUB before and after (VIRTUAL).

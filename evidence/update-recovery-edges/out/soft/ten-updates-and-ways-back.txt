@@ -1,0 +1,73 @@
+ten-updates-and-ways-back: cases criterion. UNIT, soft PC (lab/cloud/pc.py). 2026-12-22 08:19:39Z, seed 1
+Added layers:     1     Size: 203.6 kB
++++ ok: cycle 1: updated: no service is started again and again
++++ ok: cycle 1: updated (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:4186c4b8c171d9e8604dbcd856f89fdad6e420991f690d304db4edfbcbe287c2 greenboot_next_deployment_id=sha256:4186c4b8c171d9e8604dbcd856f89fdad6e420991f690d304db4edfbcbe287c2 boot_counter=4)
+Done. Restart the computer now: 45.20261207-tgos.0.1.8 (ghcr.io/mattgrass2001-bit/tgos:stable, sha256:421019589e62) starts.
+Updates do not load 45.20261207-tgos.0.1.9 (ghcr.io/mattgrass2001-bit/tgos:stable, sha256:4186c4b8c171) again; the next version that is published is loaded as usual. To try it once more later, run in 0.1.8: sudo bootc upgrade (with local rpm-ostree changes: sudo rpm-ostree upgrade), then restart.
++++ ok: cycle 1: back: no service is started again and again
++++ ok: cycle 1: back (boot menu: *older | good; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:421019589e62551c27936114b6cf26b3adb0bb66b8d113d2e4c405b372c116fa greenboot_next_deployment_id=sha256:421019589e62551c27936114b6cf26b3adb0bb66b8d113d2e4c405b372c116fa boot_counter=4)
+Added layers:     1     Size: 203.6 kB
++++ ok: cycle 2: updated: no service is started again and again
++++ ok: cycle 2: updated (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:4186c4b8c171d9e8604dbcd856f89fdad6e420991f690d304db4edfbcbe287c2 greenboot_next_deployment_id=sha256:4186c4b8c171d9e8604dbcd856f89fdad6e420991f690d304db4edfbcbe287c2 boot_counter=4)
+Done. Restart the computer now: 45.20261207-tgos.0.1.8 (ghcr.io/mattgrass2001-bit/tgos:stable, sha256:421019589e62) starts.
+Updates do not load 45.20261207-tgos.0.1.9 (ghcr.io/mattgrass2001-bit/tgos:stable, sha256:4186c4b8c171) again; the next version that is published is loaded as usual. To try it once more later, run in 0.1.8: sudo bootc upgrade (with local rpm-ostree changes: sudo rpm-ostree upgrade), then restart.
++++ ok: cycle 2: back: no service is started again and again
++++ ok: cycle 2: back (boot menu: *older | good; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:421019589e62551c27936114b6cf26b3adb0bb66b8d113d2e4c405b372c116fa greenboot_next_deployment_id=sha256:421019589e62551c27936114b6cf26b3adb0bb66b8d113d2e4c405b372c116fa boot_counter=4)
+Added layers:     1     Size: 203.6 kB
++++ ok: cycle 3: updated: no service is started again and again
++++ ok: cycle 3: updated (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:4186c4b8c171d9e8604dbcd856f89fdad6e420991f690d304db4edfbcbe287c2 greenboot_next_deployment_id=sha256:4186c4b8c171d9e8604dbcd856f89fdad6e420991f690d304db4edfbcbe287c2 boot_counter=4)
+Done. Restart the computer now: 45.20261207-tgos.0.1.8 (ghcr.io/mattgrass2001-bit/tgos:stable, sha256:421019589e62) starts.
+Updates do not load 45.20261207-tgos.0.1.9 (ghcr.io/mattgrass2001-bit/tgos:stable, sha256:4186c4b8c171) again; the next version that is published is loaded as usual. To try it once more later, run in 0.1.8: sudo bootc upgrade (with local rpm-ostree changes: sudo rpm-ostree upgrade), then restart.
++++ ok: cycle 3: back: no service is started again and again
++++ ok: cycle 3: back (boot menu: *older | good; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:421019589e62551c27936114b6cf26b3adb0bb66b8d113d2e4c405b372c116fa greenboot_next_deployment_id=sha256:421019589e62551c27936114b6cf26b3adb0bb66b8d113d2e4c405b372c116fa boot_counter=4)
+Added layers:     1     Size: 203.6 kB
++++ ok: cycle 4: updated: no service is started again and again
++++ ok: cycle 4: updated (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:4186c4b8c171d9e8604dbcd856f89fdad6e420991f690d304db4edfbcbe287c2 greenboot_next_deployment_id=sha256:4186c4b8c171d9e8604dbcd856f89fdad6e420991f690d304db4edfbcbe287c2 boot_counter=4)
+Done. Restart the computer now: 45.20261207-tgos.0.1.8 (ghcr.io/mattgrass2001-bit/tgos:stable, sha256:421019589e62) starts.
+Updates do not load 45.20261207-tgos.0.1.9 (ghcr.io/mattgrass2001-bit/tgos:stable, sha256:4186c4b8c171) again; the next version that is published is loaded as usual. To try it once more later, run in 0.1.8: sudo bootc upgrade (with local rpm-ostree changes: sudo rpm-ostree upgrade), then restart.
++++ ok: cycle 4: back: no service is started again and again
++++ ok: cycle 4: back (boot menu: *older | good; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:421019589e62551c27936114b6cf26b3adb0bb66b8d113d2e4c405b372c116fa greenboot_next_deployment_id=sha256:421019589e62551c27936114b6cf26b3adb0bb66b8d113d2e4c405b372c116fa boot_counter=4)
+Added layers:     1     Size: 203.6 kB
++++ ok: cycle 5: updated: no service is started again and again
++++ ok: cycle 5: updated (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:4186c4b8c171d9e8604dbcd856f89fdad6e420991f690d304db4edfbcbe287c2 greenboot_next_deployment_id=sha256:4186c4b8c171d9e8604dbcd856f89fdad6e420991f690d304db4edfbcbe287c2 boot_counter=4)
+Done. Restart the computer now: 45.20261207-tgos.0.1.8 (ghcr.io/mattgrass2001-bit/tgos:stable, sha256:421019589e62) starts.
+Updates do not load 45.20261207-tgos.0.1.9 (ghcr.io/mattgrass2001-bit/tgos:stable, sha256:4186c4b8c171) again; the next version that is published is loaded as usual. To try it once more later, run in 0.1.8: sudo bootc upgrade (with local rpm-ostree changes: sudo rpm-ostree upgrade), then restart.
++++ ok: cycle 5: back: no service is started again and again
++++ ok: cycle 5: back (boot menu: *older | good; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:421019589e62551c27936114b6cf26b3adb0bb66b8d113d2e4c405b372c116fa greenboot_next_deployment_id=sha256:421019589e62551c27936114b6cf26b3adb0bb66b8d113d2e4c405b372c116fa boot_counter=4)
+Added layers:     1     Size: 203.6 kB
++++ ok: cycle 6: updated: no service is started again and again
++++ ok: cycle 6: updated (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:4186c4b8c171d9e8604dbcd856f89fdad6e420991f690d304db4edfbcbe287c2 greenboot_next_deployment_id=sha256:4186c4b8c171d9e8604dbcd856f89fdad6e420991f690d304db4edfbcbe287c2 boot_counter=4)
+Done. Restart the computer now: 45.20261207-tgos.0.1.8 (ghcr.io/mattgrass2001-bit/tgos:stable, sha256:421019589e62) starts.
+Updates do not load 45.20261207-tgos.0.1.9 (ghcr.io/mattgrass2001-bit/tgos:stable, sha256:4186c4b8c171) again; the next version that is published is loaded as usual. To try it once more later, run in 0.1.8: sudo bootc upgrade (with local rpm-ostree changes: sudo rpm-ostree upgrade), then restart.
++++ ok: cycle 6: back: no service is started again and again
++++ ok: cycle 6: back (boot menu: *older | good; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:421019589e62551c27936114b6cf26b3adb0bb66b8d113d2e4c405b372c116fa greenboot_next_deployment_id=sha256:421019589e62551c27936114b6cf26b3adb0bb66b8d113d2e4c405b372c116fa boot_counter=4)
+Added layers:     1     Size: 203.6 kB
++++ ok: cycle 7: updated: no service is started again and again
++++ ok: cycle 7: updated (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:4186c4b8c171d9e8604dbcd856f89fdad6e420991f690d304db4edfbcbe287c2 greenboot_next_deployment_id=sha256:4186c4b8c171d9e8604dbcd856f89fdad6e420991f690d304db4edfbcbe287c2 boot_counter=4)
+Done. Restart the computer now: 45.20261207-tgos.0.1.8 (ghcr.io/mattgrass2001-bit/tgos:stable, sha256:421019589e62) starts.
+Updates do not load 45.20261207-tgos.0.1.9 (ghcr.io/mattgrass2001-bit/tgos:stable, sha256:4186c4b8c171) again; the next version that is published is loaded as usual. To try it once more later, run in 0.1.8: sudo bootc upgrade (with local rpm-ostree changes: sudo rpm-ostree upgrade), then restart.
++++ ok: cycle 7: back: no service is started again and again
++++ ok: cycle 7: back (boot menu: *older | good; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:421019589e62551c27936114b6cf26b3adb0bb66b8d113d2e4c405b372c116fa greenboot_next_deployment_id=sha256:421019589e62551c27936114b6cf26b3adb0bb66b8d113d2e4c405b372c116fa boot_counter=4)
+Added layers:     1     Size: 203.6 kB
++++ ok: cycle 8: updated: no service is started again and again
++++ ok: cycle 8: updated (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:4186c4b8c171d9e8604dbcd856f89fdad6e420991f690d304db4edfbcbe287c2 greenboot_next_deployment_id=sha256:4186c4b8c171d9e8604dbcd856f89fdad6e420991f690d304db4edfbcbe287c2 boot_counter=4)
+Done. Restart the computer now: 45.20261207-tgos.0.1.8 (ghcr.io/mattgrass2001-bit/tgos:stable, sha256:421019589e62) starts.
+Updates do not load 45.20261207-tgos.0.1.9 (ghcr.io/mattgrass2001-bit/tgos:stable, sha256:4186c4b8c171) again; the next version that is published is loaded as usual. To try it once more later, run in 0.1.8: sudo bootc upgrade (with local rpm-ostree changes: sudo rpm-ostree upgrade), then restart.
++++ ok: cycle 8: back: no service is started again and again
++++ ok: cycle 8: back (boot menu: *older | good; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:421019589e62551c27936114b6cf26b3adb0bb66b8d113d2e4c405b372c116fa greenboot_next_deployment_id=sha256:421019589e62551c27936114b6cf26b3adb0bb66b8d113d2e4c405b372c116fa boot_counter=4)
+Added layers:     1     Size: 203.6 kB
++++ ok: cycle 9: updated: no service is started again and again
++++ ok: cycle 9: updated (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:4186c4b8c171d9e8604dbcd856f89fdad6e420991f690d304db4edfbcbe287c2 greenboot_next_deployment_id=sha256:4186c4b8c171d9e8604dbcd856f89fdad6e420991f690d304db4edfbcbe287c2 boot_counter=4)
+Done. Restart the computer now: 45.20261207-tgos.0.1.8 (ghcr.io/mattgrass2001-bit/tgos:stable, sha256:421019589e62) starts.
+Updates do not load 45.20261207-tgos.0.1.9 (ghcr.io/mattgrass2001-bit/tgos:stable, sha256:4186c4b8c171) again; the next version that is published is loaded as usual. To try it once more later, run in 0.1.8: sudo bootc upgrade (with local rpm-ostree changes: sudo rpm-ostree upgrade), then restart.
++++ ok: cycle 9: back: no service is started again and again
++++ ok: cycle 9: back (boot menu: *older | good; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:421019589e62551c27936114b6cf26b3adb0bb66b8d113d2e4c405b372c116fa greenboot_next_deployment_id=sha256:421019589e62551c27936114b6cf26b3adb0bb66b8d113d2e4c405b372c116fa boot_counter=4)
+Added layers:     1     Size: 203.6 kB
++++ ok: cycle 10: updated: no service is started again and again
++++ ok: cycle 10: updated (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:4186c4b8c171d9e8604dbcd856f89fdad6e420991f690d304db4edfbcbe287c2 greenboot_next_deployment_id=sha256:4186c4b8c171d9e8604dbcd856f89fdad6e420991f690d304db4edfbcbe287c2 boot_counter=4)
+Done. Restart the computer now: 45.20261207-tgos.0.1.8 (ghcr.io/mattgrass2001-bit/tgos:stable, sha256:421019589e62) starts.
+Updates do not load 45.20261207-tgos.0.1.9 (ghcr.io/mattgrass2001-bit/tgos:stable, sha256:4186c4b8c171) again; the next version that is published is loaded as usual. To try it once more later, run in 0.1.8: sudo bootc upgrade (with local rpm-ostree changes: sudo rpm-ostree upgrade), then restart.
++++ ok: cycle 10: back: no service is started again and again
++++ ok: cycle 10: back (boot menu: *older | good; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:421019589e62551c27936114b6cf26b3adb0bb66b8d113d2e4c405b372c116fa greenboot_next_deployment_id=sha256:421019589e62551c27936114b6cf26b3adb0bb66b8d113d2e4c405b372c116fa boot_counter=4)
+starts: entry 0, entry 0, entry 0, entry 0, entry 0, entry 0, entry 0, entry 0, entry 0, entry 0, entry 0, entry 0, entry 0, entry 0, entry 0, entry 0, entry 0, entry 0, entry 0, entry 0, entry 0
+RESULT: PASS (40 checks passed, 0 failed, 1894 s)

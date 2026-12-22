@@ -1,0 +1,10 @@
+older-version-chosen-while-the-way-back-is-pending: cases 1.5. UNIT, soft PC (lab/cloud/pc.py). 2026-12-22 07:59:34Z, seed 1
+uupd.service: exit 0
++++ ok: the update "hang" is loaded (+hang | *older)
++++ ok: the older version was chosen after two stopped starts (['stopped', 'stopped', 'second entry chosen', 'login'])
++++ ok: after two stopped starts the older version was chosen: no service is started again and again
++++ ok: after two stopped starts the older version was chosen (boot menu: *older | hang; check passed: True; grubenv: boot_success=1 tgos_counted=sha256:2c0ebacd32ce43a6911f2b2b6fd370cb4b9b7840d56f0afe7f15b182d3105985 tgos_left=sha256:2c0ebacd32ce43a6911f2b2b6fd370cb4b9b7840d56f0afe7f15b182d3105985)
++++ ok: and stays: no service is started again and again
++++ ok: and stays (boot menu: *older | hang; check passed: True; grubenv: boot_success=1 tgos_left=sha256:2c0ebacd32ce43a6911f2b2b6fd370cb4b9b7840d56f0afe7f15b182d3105985)
+starts: entry 0, stopped, stopped, entry 1, entry 0
+RESULT: PASS (6 checks passed, 0 failed, 458 s)

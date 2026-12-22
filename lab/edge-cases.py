@@ -55,11 +55,12 @@ CASES: dict[str, tuple] = {}                               # name: (function, nu
 # Cases of the list that need a VM and are not here, and why. The page says the same (tests/test_edge_cases_lab.py compares the two).
 BY_HAND = {
     "1.2": "hours of waiting; evidence/edge-cases-1.0/tools/password_prompt.py HOURS does it",
-    "1.6": "the way back needs MokManager's screen: lab/mokmanager-enroll.py",
-    "1.8": "MokManager's screen again and again: lab/mokmanager-enroll.py",
-    "2.5": "needs a package that the next base refuses",
-    "2.6": "starts from the oldest published version: lab/github-update-test.sh",
-    "2.9": "needs a VM with two network cards", "2.10": "needs both editions: lab/image-nvidia-test.sh",
+    "1.6": "the way back needs MokManager's screen: lab/cloud/key-screen.py",
+    "1.8": "MokManager's screen again and again: lab/cloud/key-screen.py",
+    "2.5": "needs a package that the next base refuses; without a VM: lab/cloud/soft-edge.py",
+    "2.6": "starts from the oldest published version: lab/github-update-test.sh; without a VM: lab/cloud/soft-edge.py",
+    "2.9": "needs a VM with two network cards; without a VM: lab/cloud/soft-edge.py",
+    "2.10": "needs both editions: lab/image-nvidia-test.sh; without a VM: lab/cloud/soft-edge.py",
     "3.1": "an installation", "3.2": "an installation", "3.3": "an installation", "3.5": "an installation: lab/beside-windows-test.sh",
     "5.1": "as 1.2", "5.3": "an installation with another keyboard", "5.5": "needs a desktop",
     "5.7": "needs a desktop", "5.9": "needs a desktop",
@@ -276,13 +277,16 @@ class Edge(Vm):
 
     def fill(self, folder: str, leave: int) -> None:
         """All of FOLDER's file system but LEAVE bytes is taken. `/boot` is mounted read-only (E-207)."""
-        self.out(f"{WRITABLE.format(folder)}; free=$(df --output=avail -B1 {folder} | tail -1); [ $free -le {leave} ] || "
-                 f"sudo fallocate -l $((free - {leave})) {folder}/tgos-lab-full; sync; {AS_BEFORE.format(folder)}")
+        # btrfs does not give all that df says in one piece (seen with an update loaded): what is refused is tried again in halves.
+        self.out(f"{WRITABLE.format(folder)}; free=$(df --output=avail -B1 {folder} | tail -1); left=$((free - {leave})); step=$left; n=0; "
+                 f"while [ $step -gt 1048576 ]; do f={folder}/tgos-lab-full$n; if sudo fallocate -l $step $f; then left=$((left - step)); "
+                 "n=$((n + 1)); [ $step -le $left ] || step=$left; else sudo rm -f $f; step=$((step / 2)); fi; done; "
+                 f"sync; {AS_BEFORE.format(folder)}")
         free = self.out(f"df --output=avail -B1 {folder} | tail -1")
         self.r.check(free.isdigit() and int(free) <= leave + (32 << 20), f"{folder} is full but for {free} bytes")
 
     def empty(self, folder: str) -> None:
-        self.out(f"{WRITABLE.format(folder)}; sudo rm -f {folder}/tgos-lab-full; sync; {AS_BEFORE.format(folder)}")
+        self.out(f"{WRITABLE.format(folder)}; sudo rm -f {folder}/tgos-lab-full*; sync; {AS_BEFORE.format(folder)}")
 
     def sleep(self, seconds: int) -> bool:
         """To sleep (suspend-to-idle) and back by the clock chip. Whether the kernel says that it slept."""

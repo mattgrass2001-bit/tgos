@@ -1,0 +1,24 @@
+full-disk-at-the-restart: cases 2.2 1.7. UNIT, soft PC (lab/cloud/pc.py). 2026-12-22 07:30:40Z, seed 1
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older)
++++ ok: /var is full but for 1753088 bytes
++++ ok: older runs
++++ ok: after a restart with a full disk (boot menu: *older; check passed: True; grubenv: boot_success=1)
+ujust tgos-updates status:
+    What updates do on this PC. Nothing is changed.
+    Running: TGOS 0.1.8
+    Updates follow: the tested versions of the desktop image.
+    Nothing is loaded for the next start.
+    The update that was loaded at the last shutdown did not get into the boot menu: Finalizing deployment: Finalizing SELinux policy: Child process exited with code 1. This PC stays on its version until that works.
+    Versions that updates skip: none.
+    Daily update: on from the next start (it is not running now); no run since the PC started (`journalctl -u uupd.service` lists earlier ones).
+    To change it: `ujust tgos-updates back`, `hold`, `dev`, `nvidia` or `desktop`, as section 6 of TGOS's guide "Installing, updating and recovering TGOS" says; `ujust tgos-updates` alone follows the tested versions again.
+    notice: {"format": "tgos-update-notice/1", "boot_id": "a2a7ddae-c25c-4706-bd30-eb852ea0ae1c", "kind": "not_written", "left": "", "now": "0.1.8", "why": "Finalizing deployment: Finalizing SELinux policy: Child process exited with code 1"}
+● bootc-update-ca-trust.service loaded failed failed Regenerate CA certificate trust store
+● ostree-boot-complete.service  loaded failed failed OSTree Complete Boot
++++ ok: the login notice and `status` say that the update did not arrive: {'format': 'tgos-update-notice/1', 'boot_id': 'a2a7ddae-c25c-4706-bd30-eb852ea0ae1c', 'kind': 'not_written', 'left': '', 'now': '0.1.8', 'why': 'Finalizing deployment: Finalizing SELinux policy: Child process exited with code 1'}
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older)
++++ ok: with room again the update runs (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:4186c4b8c171d9e8604dbcd856f89fdad6e420991f690d304db4edfbcbe287c2 greenboot_next_deployment_id=sha256:4186c4b8c171d9e8604dbcd856f89fdad6e420991f690d304db4edfbcbe287c2 boot_counter=4)
+starts: entry 0, entry 0, entry 0
+RESULT: PASS (7 checks passed, 0 failed, 337 s)

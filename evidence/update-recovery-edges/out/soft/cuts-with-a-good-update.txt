@@ -1,0 +1,18 @@
+cuts-with-a-good-update: cases 1.1 1.7. UNIT, soft PC (lab/cloud/pc.py). 2026-12-22 07:51:33Z, seed 1
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older)
++++ ok: round 1, power cuts after 8.2, 8.0 s: ['login'], good runs
++++ ok: round 1 (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:4186c4b8c171d9e8604dbcd856f89fdad6e420991f690d304db4edfbcbe287c2 greenboot_next_deployment_id=sha256:4186c4b8c171d9e8604dbcd856f89fdad6e420991f690d304db4edfbcbe287c2 boot_counter=4)
++++ ok: round 1, the next start (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:4186c4b8c171d9e8604dbcd856f89fdad6e420991f690d304db4edfbcbe287c2 greenboot_next_deployment_id=sha256:4186c4b8c171d9e8604dbcd856f89fdad6e420991f690d304db4edfbcbe287c2 boot_counter=4)
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older)
++++ ok: round 2, power cuts after 3.4 s: ['login'], older runs
++++ ok: round 2 (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: round 2, the next start (boot menu: *older; check passed: True; grubenv: boot_success=1)
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older)
++++ ok: round 3, power cuts after 8.9, 0.8 s: ['login'], good runs
++++ ok: round 3 (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:4186c4b8c171d9e8604dbcd856f89fdad6e420991f690d304db4edfbcbe287c2 greenboot_next_deployment_id=sha256:4186c4b8c171d9e8604dbcd856f89fdad6e420991f690d304db4edfbcbe287c2 boot_counter=4)
++++ ok: round 3, the next start (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:4186c4b8c171d9e8604dbcd856f89fdad6e420991f690d304db4edfbcbe287c2 greenboot_next_deployment_id=sha256:4186c4b8c171d9e8604dbcd856f89fdad6e420991f690d304db4edfbcbe287c2 boot_counter=4)
+starts: entry 0, entry 0, entry 0, entry 0, entry 0, entry 0, entry 0, entry 0, entry 0, entry 0, entry 0, entry 0, entry 0
+RESULT: PASS (12 checks passed, 0 failed, 679 s)
