@@ -237,8 +237,9 @@ def own(word: str, d: dict) -> bool:
 
 
 def merge(parts: list[Path], out: Path) -> int:
-    """One sweep from its parts, in the word list's order. The parts must be of one kernel, line and list, and their boots without an extra word
-    must show the same protection states: otherwise a difference would come from the machine and not from the word."""
+    """One sweep from its parts, in the word list's order. The parts must be of one kernel, line and list. Each word was compared with the boots
+    without an extra word of its own machine, so the machines may have different processors: a row then names its part's states ("base"). Any other
+    difference between the machines' states stops the merge, because it would show that they did not start the same system."""
     got = {}
     for p in parts:
         d = json.loads(p.read_text())
@@ -250,8 +251,10 @@ def merge(parts: list[Path], out: Path) -> int:
     for i, d in got.items():
         assert all(d["head"][k] == first["head"][k] for k in ("kernel", "iommu", "firmware", "line", "words_sha256")), f"part {i} is of another sweep"
         assert d["head"]["part"].endswith(f"/{n}"), f"part {i} is of another division"
-        assert d["baseline"]["S"] == first["baseline"]["S"], f"part {i}'s machine shows other states without an extra word: " + str(
-            {k: (first["baseline"]["S"].get(k), v) for k, v in d["baseline"]["S"].items() if first["baseline"]["S"].get(k) != v})
+        other = {k: (a, b) for k in {**first["baseline"]["S"], **d["baseline"]["S"]} if (a := first["baseline"]["S"].get(k)) != (b := d["baseline"]["S"].get(k))}
+        assert all(k.startswith(("cpu_", "vuln_")) for k in other), f"part {i}'s machine shows other states without an extra word: {other}"
+        for r in d["rows"] if other else ():
+            r["base"] = {k: b for k, (_, b) in other.items()}
     rows = [r for group in itertools.zip_longest(*(got[i]["rows"] for i in range(1, n + 1))) for r in group if r]
     assert len(rows) == first["head"]["words"] and len({r["word"] for r in rows}) == len(rows), "a word is missing or there twice"
     head = {**first["head"], "part": f"all {n} parts", "seconds": max(d["head"]["seconds"] for d in got.values())}
