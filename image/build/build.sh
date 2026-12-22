@@ -150,7 +150,8 @@ udev_version=$(udevadm --version || true)
 # Only root and the group wheel may call or own input-remapper's service, which runs as root (KI-84, D-076).
 python3 "$CTX/image/build/dbus-check.py"
 # No polkit rule may decide on rpm-ostree's actions before TGOS's, which asks for an administrator's password before rpm-ostree changes what the next
-# start runs (KI-96, D-071: the base's own rule answers yes for rollback, cleanup, cancel and install without one).
+# start runs (KI-96, D-071: the base's own rule answers yes for rollback, cleanup, cancel and install without one), nor on the firewall, USB devices and the daily update's
+# units; and the base may answer yes to nothing that nobody has read (KI-266, D-239).
 python3 "$CTX/image/build/polkit-check.py"
 # No program may make the kernel load the modules that TGOS closes: `tls`, whose flaw in kernel 7.3.6 makes any program root (CVE-2026-145930), and four protocols that no game
 # uses (KI-261, D-220).

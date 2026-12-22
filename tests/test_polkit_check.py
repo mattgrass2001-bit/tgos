@@ -155,3 +155,16 @@ def test_the_list_of_what_was_read(pc):
 
 def test_the_files_that_the_check_has_read_are_the_bases(pc):
     assert {f.name: pc.fingerprint(f.read_text()) for f in BASE.glob("*.rules")} == {n: pc.YES_RULES[n] for n in (f.name for f in BASE.glob("*.rules"))}
+
+
+@needs_node
+def test_the_advice_for_older_versions():
+    """KI-266 tells people with 0.1.8 to write a small rules file by hand: run as it is written, before the base's files."""
+    row = re.search(r"^\| KI-266 .*$", (REPO / "docs/known-issues.md").read_text(), re.M)[0].replace("\\|", "|")
+    line = re.search(r"`printf '%s\\n' '([^']*)' \| sudo tee /etc/polkit-1/rules\.d/(\S+)`", row)
+    files = {**rules(False), line[2]: line[1]}
+    assert line[2] < "49" and set(evaluate(files, [SPICE, FIREWALL[1], FIREWALL[2], FIRMWARE]).values()) == {"auth_admin"}
+    for name in ("uupd.service", "uupd-manual.service"):
+        assert [evaluate(files, [UNITS], NOBODY, {"unit": name, "verb": verb})[UNITS] for verb in ("stop", "set-property", "start")] == ["auth_admin", "auth_admin", "yes"]
+    assert evaluate(files, [UNITS, FIREWALL[1] + ".info", "org.freedesktop.fwupd.update-internal-trusted"], details={"unit": "sshd.service", "verb": "stop"}) == {
+        a: OPEN for a in (UNITS, FIREWALL[1] + ".info", "org.freedesktop.fwupd.update-internal-trusted")}
