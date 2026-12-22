@@ -41,6 +41,7 @@ was started for this record, and nothing ran on a PC.
 | E-355 | [key_changes.py](tools/key_changes.py): a lost, a revoked and twice changed update keys, and a registry that answers with old, foreign or cut data, with test keys ([output](out/key-changes.txt)) | see [below](#changed-update-keys) |
 | E-356 | The same walk with PCs on which no version passes the check ([with D-176](out/recovery-walk-216.txt), [now](out/recovery-walk-new.txt)); [greenboot_at_rest.sh](tools/greenboot_at_rest.sh), the base's own greenboot with a failing check at each count ([output](out/greenboot-at-rest.txt)); [grub_real.py](tools/grub_real.py) with counts of -2 and -3 ([output](out/grub-real-at-rest.txt)) | see [below](#a-pc-on-which-no-version-passes-the-check) |
 | E-357 | The same walk with 27 more cases, 24 of them without any choice in the boot menu, after the review of E-356 ([now](out/recovery-walk-new.txt)) | five more orders of failures were found and fixed; none of 97,694 states is stuck. See [below](#a-pc-on-which-no-version-passes-the-check) |
+| E-358 | A whole virtual PC with `dev` in the cloud container, without KVM; Bazzite's graphics card manager with and without tracefs ([output](out/cardwire-tracefs.txt)) | a fault that every protected start of `dev` had (KI-228), fixed. See [below](#the-virtual-pc-in-the-cloud) |
 
 **On the code before.** 64 of the 119 new tests that can be loaded there fail, and `tests/test_edge_units.py` asks for names that did not exist
 ([list](old-code/dev-before.txt)). Of the tests for the seven programs without a journal, 14 of 16 fail. The tests that came with the review fail on
@@ -94,6 +95,24 @@ in the boot menu before the update had its starts (limit (a) of [D-176](../../do
 in the boot menu there is no such exception, and nothing is stuck either.
 
 32 of the 80 faults of [faults.py](tools/faults.py) belong to these two changes ([output](out/faults.txt)).
+
+### The virtual PC in the cloud
+
+A disk with `dev` (built from 6b947a8b) was made with the image's own `bootc install` and started in QEMU without KVM, with OVMF, Secure Boot and a
+software TPM, by the tools that the thread for updates and recovery is writing. A start takes 6 to 10 minutes. The first one ended in Protected Gaming
+Mode with `tgos status` at `met_on_virtual_tpm` (exit 3), 22 checks passed, and greenboot's check passed.
+
+**What it showed (KI-228).** `cardwired.service`, Bazzite's graphics card manager, ended with "tracefs not found" at every try, 45 s after its first start and then
+again and again: 10 times in 9 minutes on this slow PC. systemd starts it again 5 s after each end, without a limit. The cause is
+[D-129](../../docs/decisions.md#d-129): TGOS's initramfs takes `CAP_SYS_RAWIO` from the system's first process, and systemd mounts tracefs only
+while it has that capability itself. Neither `systemctl --failed` nor `systemctl is-system-running` nor greenboot's check says a word about such
+a service, which is why the lab's earlier runs on `dev` did not show it.
+
+With TGOS's drop-in, which asks for `CAP_SYS_ADMIN` instead, tracefs was mounted at the next start, the service started once and stayed, and
+`tgos status` said the same as before ([output](out/cardwire-tracefs.txt)). The capability stays gone, debugfs and configfs stay unmounted, and only root
+can enter the folder. The drop-in lay in `/etc` for this run; the image has it in `/usr/lib`.
+
+[lab/edge-cases.py](../../lab/edge-cases.py) now fails a case when a service was started again more than twice.
 
 ### Changed update keys
 

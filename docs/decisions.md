@@ -147,7 +147,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-126](#d-126) | The image build and `tools/bootfiles.py add` refuse a kernel built without an option that a check's PASS takes for granted (module signing, the early lockdown LSM, sysctl, the BPF LSM, both IOMMU drivers, KASLR) | accepted; UNIT; the real configs of 0.1.7, 0.1.8 and the next bases pass | 2026-12-16 |
 | [D-127](#d-127) | A version is released only when the kernel its boot-files entries name has been examined: the early words, the initcalls and the parameter sweep of that very kernel are in `tests/fixtures/kernel/`, so K-6's completeness tests run on it | accepted; UNIT; the kernels of 0.1.6, 0.1.7 and 0.1.8 have them | 2026-12-16 |
 | [D-128](#d-128) | `tgos verify-result --require-met` and `--require-pass CHECK` let a relying party ask for the verdict `met` on a physical TPM and for single checks; a required check counts only as `pass` on a basis the TPM binds, never on the attester's word | accepted; UNIT, also on the real verifier's results for the genuine 0.1.8 boot vectors (VIRTUAL) | 2026-12-16 |
-| [D-129](#d-129) | On protected starts TGOS's initramfs drops `CAP_SYS_RAWIO` from PID 1's bounding set before udev, dracut's hooks and the boot splash, and measures the deployment as pinned only where no process kept it, so K-11's pass shows the IOMMU domain type lock that an `/etc` mask could switch off unseen | accepted; UNIT, lab VM VIRTUAL (E-264's cases on `cb3eb86`); no debugfs, tracefs or configfs in Protected Gaming Mode | 2026-12-16 |
+| [D-129](#d-129) | On protected starts TGOS's initramfs drops `CAP_SYS_RAWIO` from PID 1's bounding set before udev, dracut's hooks and the boot splash, and measures the deployment as pinned only where no process kept it, so K-11's pass shows the IOMMU domain type lock that an `/etc` mask could switch off unseen | accepted; UNIT, lab VM VIRTUAL (E-264's cases on `cb3eb86`); no debugfs or configfs in Protected Gaming Mode | 2026-12-16 |
 | [D-130](#d-130) | From the initramfs until greenboot's check has passed, a kernel panic restarts the PC after 30 s instead of leaving it stopped, so GRUB's count of failed starts (D-135) goes on by itself; after a passed check the system's own setting comes back | accepted; UNIT, lab VM VIRTUAL (four panics restarted after 30 s, on `cb3eb86`) | 2026-12-16 |
 | [D-131](#d-131) | `tgos verify-result --require-min-release VERSION` lets a relying party refuse a PC whose kernel and initrd (K-10's match) only releases older than VERSION shipped, a rollback to a known kernel, without waiting for every verifier's list to withdraw them | accepted; UNIT | 2026-12-16 |
 | [D-132](#d-132) | The image build and `tools/bootfiles.py` take a kernel's config file only when it is byte for byte the config the kernel carries inside (`CONFIG_IKCONFIG=y`), so the options D-125 and D-126 judge are that kernel's | accepted; UNIT, and both published 0.1.8 images read (their kernel passes) | 2026-12-22 |
@@ -4334,14 +4334,17 @@ Open decisions that only the project's owner can take are not recorded here unti
     kernel still holds the capability when the deployment is measured, so the start is measured as unpinned (fails closed).
     In the lab VM a disk on an AHCI controller was read in the initrd in 0.10 s, and the result said `"source":
     "initramfs"` (VIRTUAL); a sleeping disk and a PC were not tried.
-  - Protected Gaming Mode has no debugfs, tracefs or configfs. systemd's `sys-kernel-debug.mount`,
+  - Protected Gaming Mode has no debugfs or configfs. systemd's `sys-kernel-debug.mount`,
     `sys-kernel-tracing.mount` and `sys-kernel-config.mount` have `ConditionCapability=CAP_SYS_RAWIO`, which PID 1 no
-    longer has, so they are skipped (seen in the lab VM; new against 0.1.8, where the lock came after them). Kept so: under
-    `lockdown=integrity` debugfs already refuses every file that can be written or has `ioctl` or `mmap`
-    (`LOCKDOWN_DEBUGFS` is an integrity reason), so what is lost is its read-only files, tracefs (`perf trace`, ftrace
-    tools) and configfs (USB gadgets, storage targets), all root's. No game or gaming tool known to TGOS needs them;
-    LACT, CoreCtrl and MangoHud were not checked **[UNTESTED]**. They stay in General mode. The release thread keeps a
-    line for the 0.1.9 release notes.
+    longer has, so they are skipped (seen in the lab VM; new against 0.1.8, where the lock came after them). For these two that is
+    kept: under `lockdown=integrity` debugfs already refuses every file that can be written or has `ioctl` or `mmap`
+    (`LOCKDOWN_DEBUGFS` is an integrity reason), so what is lost is its read-only files and configfs (USB gadgets, storage
+    targets), all root's. No game or gaming tool known to TGOS needs them; LACT, CoreCtrl and MangoHud were not checked
+    **[UNTESTED]**. They stay in General mode. The release thread keeps a line for the 0.1.9 release notes.
+  - tracefs is mounted again since E-358 (KI-228): `sys-kernel-tracing.mount.d/20-tgos-protected.conf` asks for
+    `CAP_SYS_ADMIN` instead, which is what the mount itself needs. Without tracefs Bazzite's graphics card manager
+    (`cardwired.service`) ended at every try and was started again every few seconds. This gives root nothing: only root can enter the
+    folder, root could mount it by itself, and lockdown closes tracefs at `confidentiality` only, as before D-129. TGOS's checks read nothing from it.
   - The real root's `tgos-protected-hardening.service` finds the capability gone and records "not needed (already
     dropped)". Its self-test, its sysctl and its result file are unchanged.
   - The remote residual of R2 closes when K-11 counts.
