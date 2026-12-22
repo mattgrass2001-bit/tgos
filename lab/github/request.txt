@@ -7,3 +7,7 @@
 # "from-0.1.6" or "from-nvidia" for a PC that has that version or edition before and gets today's build (the cases marked --before).
 # "sweep DIGEST intel|amd I N" for part I of N of a kernel's parameter sweep (docs/build-and-test.md, "Changing the base").
 # A push that changes this file starts them; an empty list starts nothing.
+from019 from-0.1.9 a-new-grub-with-the-update a-new-grub-with-the-update-and-the-2011-certificates an-old-version-takes-the-newest an-old-version-loads-one-that-hangs
+cuts updates cuts-with-a-broken-update cuts-with-a-good-update neither-version-passes a-single-version-that-fails-its-check general-right-after-the-update older-version-chosen-while-the-way-back-is-pending switched-off-at-the-login-after-the-way-back
+disks updates full-disk full-boot-partition a-new-boot-loader-on-a-full-efi-partition an-update-while-the-files-get-fs-verity network-goes-at-99-percent three-updaters-at-once an-extra-package-does-not-fit the-game-drive-goes zombie-update
+starts updates the-worst-possible-tuesday fifty-starts ten-updates-and-ways-back the-ship-of-theseus wrong-clocks power-button-at-every-stage
