@@ -1,0 +1,10 @@
+uptime 122.66: the walk's checks begin
+uptime 122.69: walk-ostree-admin-status: rc=0, 0.01 s (began at uptime 122.69)
+uptime 122.97: dd-walk: rc=0, 0.27 s (began at uptime 122.69)
+uptime 124.77: walk-bootc-status: rc=0, 2.08 s (began at uptime 122.69)
+uptime 124.81: power profile (walk): it is 'balanced'; via busctl (no powerprofilesctl in the image)
+uptime 125.19: ppd-walk-to-performance: rc=0, 0.36 s (began at uptime 124.83)
+uptime 125.21: power profile now 'performance'
+uptime 126.23: ppd-walk-back-to-balanced: rc=0, 1.00 s (began at uptime 125.23)
+uptime 126.24: power profile now 'balanced'
+uptime 126.29: the walk's checks end

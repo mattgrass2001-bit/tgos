@@ -3461,8 +3461,12 @@ Open decisions that only the project's owner can take are not recorded here unti
     update ended degraded (E-231 step 8b on `c4ebea4`, VIRTUAL, [records](../evidence/pinning/E-231/README.md)). Step 10 showed the
     lock: post-copy held an OFD write lock on `/sysroot/ostree/lock`; `ostree config` calls also waited in the kernel, in a
     remount and behind btrfs's write-back throttling, not on the lock. Post-copy now holds the lock only for what the walk left and for the
-    composefs images; it still looks at every object, so that this is short is expected, not shown: the lab repeats step
-    8b's timing on the new build **[UNTESTED]**. If the namespace or the remount fails, post-copy does all of it, as before.
+    composefs images. In lab VMs on `e921e7f` (E-231 step 11, VIRTUAL, one update and one ISO install;
+    [records](../evidence/pinning/E-231/step11/README.md)) it held the lock about 4 to 5 s, after a walk of 97.6 s and 69.1 s,
+    and the first start was left alone: logins at 13 to 14 s, the system `running` before the timer fired, no `bootc` call
+    timed out. A power-profile switch made during post-copy waited for it (4.9 s). During the install's walk one switch took
+    18.6 s while `mount` processes waited in a remount's `sync_filesystem` for the walk's write-back (Dirty up to 445 MB;
+    that they were `bootc`'s is likely, not shown). If the namespace or the remount fails, post-copy does all of it, as before.
     A PC that is always shut down within 2 minutes of starting never migrates, and its protected starts stay unpinned; a
     shutdown during the walk or post-copy stops them, and the next start goes on from what the filesystem had written. On the old build
     (post-copy only, E-231 step 10, VIRTUAL, one run each) a clean reboot 10 s into the migration stopped the unit in 5 ms;
@@ -3474,7 +3478,9 @@ Open decisions that only the project's owner can take are not recorded here unti
     without fs-verity (ext4 without its feature, xfs) answers so at once, and nothing runs. In a lab VM the first run took
     2 minutes and 27.8 s of CPU, with a memory peak of 2.4 GB as the unit's cgroup counts it, page cache included (E-231
     step 8b). It runs at `Nice=19` with idle I/O priority and `MemoryHigh=512M`: above 512 MB the kernel reclaims the
-    unit's own memory, page cache included (review RE263-7; the effect on a running game is not measured).
+    unit's own memory, page cache included (review RE263-7; the effect on a running game is not measured; its peak was
+    512.6 MB in step 11). The idle I/O priority has no effect under the `none` I/O scheduler, which the lab VM's disk
+    uses (step 11); NVMe disks commonly use it too (not checked on a PC).
   - The measurement and the shells' cap use `--graceful` only where the firmware has no TPM 2.0 (no ACPI TPM2 table). Where
     it has one, a failed measurement restarts the PC (`FailureAction=reboot-force`) and a failed cap keeps the shell from
     starting, so PCR 11 cannot stay zero for root to extend the whole sequence (review RV40-1). UNIT, in a sandbox: E-231 C

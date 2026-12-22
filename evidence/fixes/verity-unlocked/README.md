@@ -6,7 +6,7 @@ left everything to `ostree admin post-copy`, which holds ostree's sysroot lock w
 
 ## What the lab saw
 
-E-231 step 8b on `c4ebea4` (VIRTUAL, one run; records on the lab branch `wip/lab-pinning-e231-2026-12-16`, to be merged)
+E-231 step 8b on `c4ebea4` (VIRTUAL, one run; [records](../../pinning/E-231/step8b/))
 reported this in its records review. At the first start after the update, while post-copy held the lock:
 
 - `bootc` calls waited for the lock. greenboot's check ran `tgos-failed-updates unfinalized` and hit its 30-second limit.
@@ -43,7 +43,8 @@ objects; the walk skips those (`ENOENT`).
   filesystem with fs-verity, runs the program's own walk on it, and compares the kernel's digest of each object with one
   computed for version 1, SHA-256, 4096-byte blocks and no salt. The container's kernel has no `CONFIG_FS_VERITY`, so the
   walk got `EOPNOTSUPP` on the first object and stopped, leaving the rest to post-copy, as designed
-  ([kernel-check.txt](kernel-check.txt)). The lab is asked to run the tool in a TGOS VM **[UNTESTED]**.
+  ([kernel-check.txt](kernel-check.txt)). In a TGOS VM (E-231 step 11, VIRTUAL, on a 64 MiB ext4 scratch filesystem with
+  fs-verity) it said "all checks hold" and exited 0 ([B2-kernel-check.txt](../../pinning/E-231/step11/B2-kernel-check.txt)).
 - **Whole suite:** [suite.txt](suite.txt).
 
 ## Review
@@ -64,6 +65,11 @@ The tests after these fixes, run on the program before them (`ea8e36f`): 6 faile
 
 ## Not shown
 
-- That greenboot's check, `tuned` and `bootc` no longer time out at the first start after the update, and how long
-  post-copy still holds the lock. The lab repeats step 8b's timing on this change's build **[UNTESTED]**.
+- On a PC. In lab VMs (E-231 step 11, VIRTUAL, on `e921e7f`, one run each of an update and an ISO install;
+  [records](../../pinning/E-231/step11/README.md)) the first start was left alone: logins at 13 to 14 s, greenboot's check
+  and `tuned` done by 9 to 13 s, the system `running` before the timer fired at 120 s, no `bootc` call timed out. The walk
+  took 97.6 s (update) and 69.1 s (install), post-copy held the lock about 4 to 5 s, and a power-profile switch made then
+  waited for it (4.9 s). During the install's walk one switch took 18.6 s while `mount` processes waited in a remount's
+  `sync_filesystem` for the walk's write-back (Dirty up to 445 MB); that they are `bootc`'s is likely, not shown. The VM's
+  disk uses the `none` I/O scheduler, under which `IOSchedulingClass=idle` has no effect.
 - How long the walk takes on a real PC's repository. In the VM, post-copy did 245,935 objects in 7.6 minutes (E-231 B).

@@ -1,0 +1,1 @@
+B2: the first ssh login answered at uptime 13.73 s (boot faedd802-5eb5-4478-a236-46b7b525272d; host 23:45:01)

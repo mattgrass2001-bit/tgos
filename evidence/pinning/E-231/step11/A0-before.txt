@@ -1,0 +1,101 @@
+# 2026-12-16T23:11:58Z
+## entry
+tgos.mode=protected
+ostree=/ostree/boot.1/default/b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/0
+boot id: 6701afff-6663-4cd3-937e-c6a66af24490
+## / mount
+overlay ro,relatime,seclabel,lowerdir+=/run/ostree/.private/cfsroot-lower,datadir+=/sysroot/ostree/repo/objects,redirect_dir=on,metacopy=on
+## the booted deployment's .ostree.cfs
+deployment: cba976f517d8fd7d0881da7165efc7adc410b387d0a6b6cbf29b51721730eead.0
+sha256: c98ad545df683a88acd82a148b6c14c8d305c0363bb805e6a29a2bebb50b2665
+lsattr flags: ----------------------
+## repository config [ex-integrity]
+(none)
+## TPM persistent handles
+- 0x81010001
+- 0x81010016
+## TPM NV indexes
+- 0x1C00002
+- 0x1C00016
+- 0x1C08000
+## SRK public key files
+ls: cannot access '/var/lib/systemd/tpm2-srk-public-key.*': No such file or directory
+ls: cannot access '/run/systemd/tpm2-srk-public-key.*': No such file or directory
+## PCR 11: the log replayed against tpm2_pcrread
+records: 0; each digest is the SHA-256 of its string: True; replay 0000000000000000000000000000000000000000000000000000000000000000; tpm2_pcrread 0000000000000000000000000000000000000000000000000000000000000000; equal: True
+## PCR 0-7 and 9: the firmware's event log replayed against tpm2_pcrread
+  PCR 0: replay dd6f2aaa932eba7a... pcrread dd6f2aaa932eba7a... equal: True
+  PCR 1: replay 05614d8d67935099... pcrread 05614d8d67935099... equal: True
+  PCR 2: replay 2ef8e58d741c2bb0... pcrread 2ef8e58d741c2bb0... equal: True
+  PCR 3: replay 3d458cfe55cc03ea... pcrread 3d458cfe55cc03ea... equal: True
+  PCR 4: replay d5017b178ed0ff8b... pcrread d5017b178ed0ff8b... equal: True
+  PCR 5: replay 81e5fc60d8171d2c... pcrread 81e5fc60d8171d2c... equal: True
+  PCR 6: replay 3d458cfe55cc03ea... pcrread 3d458cfe55cc03ea... equal: True
+  PCR 7: replay eadc303c7bee3566... pcrread eadc303c7bee3566... equal: True
+  PCR 9: replay 0397c31d4df2a54b... pcrread 0397c31d4df2a54b... equal: True
+## units of the running system (systemctl show: LoadState ActiveState SubState ConditionResult Result ExecMainStatus)
+systemd-tpm2-setup: loaded inactive dead no success 0 
+systemd-pcrproduct: loaded inactive dead no success 0 
+systemd-pcrphase-sysinit: loaded inactive dead no success 0 
+systemd-pcrphase: loaded inactive dead no success 0 
+tgos-verity-migrate: not-found inactive dead no success 0 
+## the initrd's and early units, from PID 1's journal (ran: a Finished line; skipped: 'skipped, unmet condition'; absent: no line)
+[    5.642143] tgos systemd[1]: systemd-pcrproduct.service - TPM NvPCR Product ID Measurement skipped, unmet condition check ConditionSecurity=measured-os
+[    5.642203] tgos systemd[1]: systemd-tpm2-setup.service - TPM SRK Setup skipped, unmet condition check ConditionSecurity=measured-os
+[   10.775130] tgos systemd[1]: systemd-pcrphase-sysinit.service - TPM PCR Barrier (Initialization) skipped, unmet condition check ConditionSecurity=measured-os
+[   20.505302] tgos systemd[1]: systemd-pcrphase.service - TPM PCR Barrier (User) skipped, unmet condition check ConditionSecurity=measured-os
+## this start's journal: the pin, the measurement, the migration, SRK/NvPCR
+[    5.642203] tgos systemd[1]: systemd-tpm2-setup.service - TPM SRK Setup skipped, unmet condition check ConditionSecurity=measured-os
+[    2.702144] bazzite ostree-prepare-root[531]: composefs: mounted successfully (verity=false)
+[    4.777093] tgos systemd[1]: systemd-tpm2-setup-early.service - Early TPM SRK Setup skipped, unmet condition check ConditionSecurity=measured-os
+[    4.777098] tgos systemd[1]: systemd-pcrnvdone.service - TPM PCR NvPCR Initialization Separator skipped, unmet condition check ConditionPathExists=/etc/initrd-release
+[    5.642143] tgos systemd[1]: systemd-pcrproduct.service - TPM NvPCR Product ID Measurement skipped, unmet condition check ConditionSecurity=measured-os
+[    5.642203] tgos systemd[1]: systemd-tpm2-setup.service - TPM SRK Setup skipped, unmet condition check ConditionSecurity=measured-os
+## local verdict
+verdict: met_on_virtual_tpm
+K-6 pass None of the known weakening or boot-control parameters that count in the verdict are present. | mode: None | words: None
+PM-1 pass Measured boot entry marker tgos.mode=protected. | mode: protected | words: None
+## the start-up's state
+uptime: 711.01 s; is-system-running: running
+Startup finished in 574ms (kernel) + 2.389s (initrd) + 28.081s (userspace) = 31.045s 
+graphical.target reached after 28.081s in userspace.
+## units (ActiveState SubState Result ExecMainStatus)
+tgos-verity-migrate: inactive dead success 0 
+greenboot-healthcheck: active exited success 0 
+tuned: active running success 0 
+tuned-ppd: active running success 0 
+bazzite-hardware-setup: active exited success 0 
+rpm-ostreed: inactive dead success 0 
+rpm-ostree-fix-shadow-mode: inactive dead success 0 
+systemd-user-sessions: active exited success 0 
+## systemd's jobs
+No jobs running.
+## greenboot-healthcheck in this start (without the watchdog's table)
+[   20.907344] tgos systemd[1]: Starting greenboot-healthcheck.service - Greenboot Health Checks Runner...
+[   20.961426] tgos greenboot[2268]: none
+[   26.381847] tgos greenboot[2264]:  INFO  greenboot::greenboot > Skipping disabled script: 01_repository_dns_check.sh
+[   26.381847] tgos greenboot[2264]:  INFO  greenboot::greenboot > running required check /usr/lib/greenboot/check/required.d/02_watchdog.sh
+[   26.412743] tgos greenboot[2264]:  INFO  greenboot::greenboot > required script /usr/lib/greenboot/check/required.d/02_watchdog.sh success!
+[   26.412842] tgos greenboot[2264]:  INFO  greenboot::greenboot > Skipping disabled script: 01_update_platforms_check.sh
+[   26.412868] tgos greenboot[2264]:  INFO  greenboot            > greenboot health-check passed.
+[   26.412896] tgos greenboot[2264]:  INFO  greenboot::greenboot > running green check /usr/lib/greenboot/green.d/50-tgos-failed-updates
+[   26.459536] tgos greenboot[2264]:  INFO  greenboot::greenboot > green script /usr/lib/greenboot/green.d/50-tgos-failed-updates success!
+[   26.459737] tgos greenboot[2264]:  INFO  greenboot            > Initial /boot mount state: ro
+[   26.459737] tgos greenboot[2264]:  INFO  greenboot            > Remounting /boot as rw for operation
+[   27.988140] tgos greenboot[2264]:  INFO  greenboot::grub      > Set grubenv: boot_success=1
+[   29.271734] tgos greenboot[2264]:  INFO  greenboot::grub      > Clear grubenv: boot_counter
+[   29.271734] tgos greenboot[2264]:  INFO  greenboot            > Restoring /boot mount to ro
+[   31.044854] tgos systemd[1]: Finished greenboot-healthcheck.service - Greenboot Health Checks Runner.
+## tuned and tuned-ppd in this start
+[   20.435329] tgos systemd[1]: Starting tuned.service - Dynamic System Tuning Daemon...
+[   25.743086] tgos bootc[2319]: No changes needed for source 'tuned'
+[   25.748428] tgos systemd[1]: Started tuned.service - Dynamic System Tuning Daemon.
+[   25.750709] tgos systemd[1]: Starting tuned-ppd.service - PPD-to-TuneD API Translation Daemon...
+[   26.198772] tgos systemd[1]: Started tuned-ppd.service - PPD-to-TuneD API Translation Daemon.
+## coredumpctl list
+No coredumps found.
+## grubenv
+boot_success=1
+## /run/nologin
+ls: cannot access '/run/nologin': No such file or directory
+boot_success=1

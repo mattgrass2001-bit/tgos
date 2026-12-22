@@ -1,0 +1,2 @@
+# git diff --stat 2b029a7 (PR 177's head) e921e7f -- the migration's program, service, timer, build.sh, kernel_check.py (empty: the same; run in a clone that has PR 177's head)
+(end; 0 lines of differences)

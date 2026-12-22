@@ -1,0 +1,2 @@
+boot_success=1
+tgos_counted=running:sha256:86589dc726c0659074f28d9099fe374a1bf02d643d0aebb8cd2359350e4bdaa5
