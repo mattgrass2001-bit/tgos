@@ -35,7 +35,8 @@ of the run).
     argument" in a tearing:B turn while the card was full. A tearing:A turn without a refusal in which the balloon only reached its cap refutes nothing: "not reached".
     At the first sign --at-first-sign is started once and the balloon is told to stop growing, with --after-sign-mib N only when it has grown N MiB further (or is at
     its level, or 2 x N / --step-mib-per-s seconds have passed). From then on the turn holds for --hold seconds. No sign is not an error: the turn
-    holds for --hold seconds once the balloon is at its level, and the run goes on.
+    holds for --hold seconds once the balloon is at its level, and the run goes on. The seconds count from the moment the balloon was told, or was seen at its
+    level, and never from a clock reading of before: on a busy PC the turn holds longer than --hold, not shorter.
   An ALARM is what must not happen: a refused command submission, a failed amdgpu_vm_validate(), a GPU reset or ring timeout, KWin losing its graphics context, a core
     dump of ANY program, kwin_wayland or Xwayland gone, Wine or Proton started, the window's program or the balloon ending by itself, a journal that can no longer be
     followed, app.slice's part of the card more than 64 MiB below what it was at the balloon's start, one program's part of it more than 16 MiB below while that program still
@@ -65,8 +66,10 @@ result.json, every field. Times named ..._monotonic are seconds of CLOCK_MONOTON
   arm                   "A" or "B"
   fill_to_mib           the level to which the balloon filled fast
   cap_mib               the level above which it never asked
-  first_sign            null, or {kind: commit_failed, pin_failed or "no new picture for 2 s"; monotonic; seconds_after_balloon_start; asked_mib, resident_mib: the balloon's
-                        level then (asked for, and really on the card)}
+  first_sign            null, or {kind: commit_failed, pin_failed or "no new picture for 2 s"; monotonic: when this program saw it; seconds_after_balloon_start;
+                        asked_mib, resident_mib: the balloon's level then (asked for, and really on the card), from the last line of its log at that moment. The
+                        balloon logs a level only when it has the blocks, up to one of its ticks after it took them: the blocks that caused the sign can be in
+                        the line after this one}
   after_sign_mib        the option --after-sign-mib
   asked_mib_at_signal   what the balloon had asked for when it was told to stop growing; null: there was no sign, so it was not told
   alarm                 null, or what the alarm was, in words; "after the turn: ..." if it was found only after the last turn
@@ -683,13 +686,9 @@ class Watch:
         elif self.sign is None:
             self.sign = text
 
-    def look(self, now: float) -> None:
-        for line in self.pictures.lines():
-            if line and not line.startswith("#"):
-                try:
-                    self.last_picture = float(line.partition(",")[0])
-                except ValueError:
-                    pass
+    def read_log(self, now: float) -> None:
+        """The balloon's new lines. `look` reads them before the journal's. The turn reads them once more when it has seen the first sign, so that the level it writes
+        down is the last one that the balloon had logged at that moment."""
         for line in self.log.lines():
             if line.startswith("#"):
                 if "saturated" in line:                                       # the level is in the balloon's next line; until that comes, its last one
@@ -703,6 +702,15 @@ class Watch:
                 for key in self.top:
                     if row[key] is not None:
                         self.top[key] = max(row[key], self.top[key] or 0)
+
+    def look(self, now: float) -> None:
+        for line in self.pictures.lines():
+            if line and not line.startswith("#"):
+                try:
+                    self.last_picture = float(line.partition(",")[0])
+                except ValueError:
+                    pass
+        self.read_log(now)
         for entry in self.follower.new():
             if found := classify(entry):
                 name, kind = found
@@ -913,17 +921,21 @@ def turn(pc: Pc, n: int, mode: str, arm: str, folder: Path, o: argparse.Namespac
                     if watch.row is None:
                         switch_on(pc)                                     # in force already, unless the slice came only with the scope or somebody changed it
                     if first_sign is None and watch.sign:
-                        first_sign = {"kind": watch.sign, "monotonic": round(now, 3), "seconds_after_balloon_start": round(now - watch.started, 3),
+                        watch.read_log(time.monotonic())                  # the look read the balloon's log before the journal: its level by now, not the one of a moment before
+                        seen = time.monotonic()                           # not `now`: the look and the sample above took their time, on a busy PC much of it
+                        first_sign = {"kind": watch.sign, "monotonic": round(seen, 3), "seconds_after_balloon_start": round(seen - watch.started, 3),
                                       "asked_mib": watch.row["asked_mib"], "resident_mib": watch.row["resident_mib"]}
-                        signal_at = watch.row["asked_mib"] + o.after_sign_mib, now + further
+                        signal_at = watch.row["asked_mib"] + o.after_sign_mib, seen + further
                         if o.at_first_sign:
                             hook = start_at_first_sign(o.at_first_sign, folder)
                     if signal_at and (watch.row["asked_mib"] >= signal_at[0] or now >= signal_at[1] or watch.row["phase"] == "hold"):
                         kids["balloon"].send_signal(signal.SIGUSR1)       # stop growing
+                        told = time.monotonic()                           # the hold counts from here and not from `now`, which is older by the look and the sample
                         signal_at, at_signal = None, watch.row["asked_mib"]
-                        hold_at, hold_end = hold_at or now, now + o.hold
+                        hold_at, hold_end = hold_at or told, told + o.hold
                     elif hold_end is None and watch.row and watch.row["phase"] == "hold":
-                        hold_at, hold_end = now, now + o.hold            # at its level, or saturated: no sign so far
+                        hold_at = time.monotonic()                        # at its level, or saturated: no sign so far
+                        hold_end = hold_at + o.hold
                     if hold_end is not None and now >= hold_end:
                         break
                     if watch.ended:                                       # as the look above saw it: a balloon that ended since then may have ended with an alarm's code

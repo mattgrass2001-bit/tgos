@@ -85,8 +85,18 @@ The tests of `run-on-pc.sh` stand in for `vramgentle.py` with a program that wri
 
 ## 3. The gentle plan (PHYSICAL, E-446: run on the development PC with commit `480e0558`)
 
-**Not tried on the PC, and still [UNTESTED] there:** the commands that put things back by hand, the debug burst (no debug turn had a first sign), an end by a signal or a kill, and three changes made after the run: the
-check for other runs, the publish step's check for names, and how the script checks `THROUGH_MIB`.
+**Not tried on the PC, and still [UNTESTED] there:** the commands that put things back by hand, the debug burst (no debug turn had a first sign), an end by a signal or a kill, and four changes made after the run: the
+check for other runs, the publish step's check for names, how the script checks `THROUGH_MIB`, and the driver's clock readings at the first sign and at the hold (below).
+
+**The driver's clock readings (changed on 2026-12-22 after the run; UNIT; on the PC [UNTESTED]).** Two unit tests failed by chance on a busy GitHub runner, where single
+processes stood still for about 0.13 s. One of the two faults was in the driver. In each pass of its loop it read the clock first, then looked at the pictures, the balloon's log
+and the journal and took a sample, and then used that first reading as the time of what it did afterwards. So the hold after the signal was shorter than `--hold` by the time
+the look and the sample had taken (0.17 s instead of 0.3 s in the failed test), and the time of the first sign was early by the same amount. The level written down for the first
+sign came from the log as it was read before the journal. Now the driver reads the balloon's log once more when it has seen the first sign and takes the time after that, and the
+hold counts from a reading taken after the signal was sent, or after the balloon was seen at its level. On the PC a pass takes milliseconds and `--hold` was 4 s, so the numbers
+of E-446 are not in doubt. Four unit tests make the driver stand still at these places; they fail on the driver of the run.
+The other fault was in a test, which took for granted that the balloon's log already shows a level when KWin's line about it is read. It does not: the balloon logs a level
+only when it has the blocks. `first_sign.asked_mib` can therefore be one line of the balloon's log older than the blocks that caused the sign, on the PC too.
 
 ### First, one turn by hand
 
