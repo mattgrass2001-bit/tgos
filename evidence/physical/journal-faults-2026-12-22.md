@@ -10,12 +10,13 @@ was read, nothing on the PC was changed, and the lines are not kept here, becaus
 |---|---|
 | Message | `snd_hda_intel 0000:03:00.1: stream N dma error: 0x28` |
 | When | only in the start of 2026-12-16 14:41 to 2026-12-17 05:00; none in the other starts since 2026-12-16 |
-| How many | 15,434, of which the kernel printed 4,249; at most 1,089 in a minute |
+| How many | 4,249 printed, and with those that the kernel only counted (it limits how many it prints) 15,434; at most 1,089 in a minute |
 | Beside them | no error of the IOMMU, of PCIe or of amdgpu; none while the monitor was disconnected |
 | Read on 2026-12-22 | the card's sound function was suspended (`power/control` `auto`, `power_save` 1 s) |
 
 **What the number means** (`include/sound/hda_register.h`): 0x08 is a FIFO error, 0x20 says that the FIFO is ready again. The
-sound function ran out of data for a moment and went on. 0x10, a broken descriptor, never came.
+sound function ran out of data for a moment and went on. No line
+with 0x10, a broken descriptor, was seen.
 
 **The message is new, the fault may not be.** Kernel 7.3 is the first that prints it (`dc9edf587828`, "ALSA: hda/core: Log
 stream DMA errors on interrupt"). Older kernels cleared the error silently. The commit's text says that it was "observed on
@@ -37,14 +38,14 @@ game's process, which the core dump does not name, ran into an illegal instructi
 `ntdll.so` followed, and the game was gone. amdgpu reported no reset and no timeout. It is the only one of five sleeps since
 2026-12-16 during which a game was open.
 
-**A lead, THEORETICAL.** At all five wake-ups the kernel logged `TSC ADJUST differs ... Restoring`. The processor's time
-counter (TSC) starts again near zero after this kind of sleep. The firmware sets it forward again, and Linux
-(`arch/x86/kernel/tsc_sync.c`) takes the firmware's correction back. Linux's own clocks allow for that. A program that reads
-the counter directly would have seen time go back by almost four hours. Nobody has shown that this library reads the counter,
-or that this ended it.
+**A lead, THEORETICAL.** At all five wake-ups the kernel logged `TSC ADJUST differs ... Restoring`. The line says that
+Linux put a processor register back to its value from before the sleep (`arch/x86/kernel/tsc_sync.c`). Inferred from it: the
+processor's time counter (TSC) starts again near zero after this kind of sleep, the firmware sets it forward, and Linux takes
+that correction back. Linux's own clocks allow for that. A program that reads the counter directly would have seen time go
+back by almost four hours. Nobody has shown that this library reads the counter, or that this ended it.
 
-**What would settle it:** the same sleep again with a game open, once with each of two games. Nothing in TGOS touches the
-game or its anti-cheat, and nothing should.
+**What would settle it:** the same sleep again with a game open, once with the game that ended and once with another.
+Nothing in TGOS touches the game or its anti-cheat, and nothing should.
 
 ## Looked at and explained
 
