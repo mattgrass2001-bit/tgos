@@ -311,7 +311,8 @@ def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, 
     if ec.CASES[name][4]:
         v.now = v.next = v.last = "before"
     v.disks = {"disks-that-a-person-or-a-program-brings": Disks, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
-               "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "what-another-computer-reaches": Ports, "a-driver-that-hands-out-the-processor": lambda: Driver(v)}.get(name, lambda: None)()
+               "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "what-another-computer-reaches": Ports, "a-driver-that-hands-out-the-processor": lambda: Driver(v),
+               "programs-that-read-each-other": lambda: Attach(v)}.get(name, lambda: None)()
     ec.CASES[name][0](v)
     assert v.r.good and not v.r.bad, "a check that a healthy PC does not pass"
     for kind, *rest in v.asked:
@@ -1140,6 +1141,42 @@ def test_the_case_of_the_driver_sees_what_is_wrong(change, says, tmp_path):
     v = Dry(tmp_path)
     v.disks = Driver(v, **change)
     ec.a_driver_that_hands_out_the_processor(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert not failed if says is None else any(says in line for line in failed), failed
+
+
+class Attach:
+    """Who opens another program's memory, by the mode of the start and the owner's file (KI-213)."""
+
+    def __init__(self, v, **change):
+        self.v, self.owners, self.general, self.general_way_back, self.protected, self.root, self.debugger = v, False, "1", "0", "1", True, True
+        self.__dict__.update(change)
+
+    def ssh(self, command):
+        scope = self.protected if self.v.runs_in == "protected" else self.general_way_back if self.owners else self.general
+        if command == "cat /proc/sys/kernel/yama/ptrace_scope":
+            return 0, scope
+        if command.startswith("sleep 60 & "):
+            can = self.root if "sudo python3" in command else scope == "0"
+            return 0, "it reads" if can else "PermissionError: [Errno 13] Permission denied: '/proc/4711/mem'"
+        if " gdb " in command:
+            return 0, "rip            0x7ffff7fe4540      0x7ffff7fe4540 <_start>" if self.debugger else "warning: ptrace: Operation not permitted"
+        if "tee /etc/sysctl.d/60-tgos-attach.conf" in command:
+            self.owners = True
+        if "rm /etc/sysctl.d/60-tgos-attach.conf" in command:
+            self.owners = False
+        return None
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"general": "0"}, "General Mode: ptrace_scope is 0"), ({"protected": "0"}, "Protected Gaming Mode: ptrace_scope is 0"), ({"general_way_back": "1"}, "General Mode with the owner's file: ptrace_scope is 1"),
+    ({"root": False}, "root reads it"), ({"debugger": False}, "a debugger runs a program that it starts"),
+], ids=["healthy", "as before", "not protected", "no way back", "not even root", "no debugger"])
+def test_the_case_of_programs_that_read_each_other_sees_what_is_wrong(change, says, tmp_path):
+    v = Dry(tmp_path)
+    v.disks = Attach(v, **change)
+    ec.programs_that_read_each_other(v)
     v.r.file.flush()
     failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
     assert not failed if says is None else any(says in line for line in failed), failed
