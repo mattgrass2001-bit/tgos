@@ -414,6 +414,28 @@ def general_first_for_an_update_that_fails(v: SoftEdge):
     v.update("fails", arrives=False)
 
 
+@case("1.12 1.1")
+def power_button_in_the_first_start_of_an_update(v: SoftEdge):
+    """The power button at ever later moments of an update's first start. The start after it is an ordinary one. Then four times in a row, which counts as an update that
+    does not start (D-112), and the PC goes back."""
+    for t in (0, 0.3, 0.7, 1.2, 1.8, 2.5, 3.5, 5, 7):
+        v.pending("kernel")
+        v.pc.start()
+        time.sleep(t)
+        v.pc.button()
+        v.pc.start()
+        v.until_login()
+        v.runs("kernel", f"the button {t} s after systemd began; the start after it")
+    v.pending("kernel")
+    for _ in range(4):
+        v.pc.start()
+        v.pc.button()
+    v.pc.start()
+    v.until_login()
+    v.r.check(v.names().startswith("*older"), f"four starts of an update, all switched off at once: the version before runs ({v.names()})")
+    person_sees(v)
+
+
 @case("2.2 1.7")
 def full_disk_at_the_restart(v: SoftEdge):
     """The disk fills up after the update is loaded: writing it into the boot menu happens at the shutdown."""

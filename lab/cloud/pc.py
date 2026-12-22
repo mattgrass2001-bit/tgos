@@ -18,6 +18,7 @@ Level: UNIT, with real programs.
 A power cut (cut()) is a btrfs snapshot of the folder with the disk, taken while the system runs. What the system had not sent to its disk is lost, and
 of the last writes some may be there and others not, unless the system had waited for them (a flush): as on a real disk with a cache.
 """
+import contextlib
 import json
 import os
 import re
@@ -329,6 +330,12 @@ class Pc:
 
     def off(self) -> None:
         self.sh("systemctl poweroff --no-block", 30)
+        self.ended()
+
+    def button(self) -> None:
+        """An orderly power-off at any moment, also before systemd takes commands: the signal that systemd-logind's work comes down to."""
+        with contextlib.suppress(ProcessLookupError):
+            os.kill(self.pid, signal.SIGRTMIN + 4)
         self.ended()
 
     def kill(self) -> None:
