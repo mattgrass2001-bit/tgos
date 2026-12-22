@@ -283,7 +283,7 @@ nothing and K-10 fails (fail closed); a bad entry is skipped and named. A verifi
 shim allowlist reads only that copy. The image build checks its own files against the installed copy
 (`image/build/build.sh`, section 8b); a base change adds its entries first ([build-and-test.md](../../docs/build-and-test.md#changing-the-base)).
 
-On `dev` TGOS builds its own initramfs ([D-115](../../docs/decisions.md#d-115)), which the repository's list cannot hold
+Since 0.1.9 TGOS builds its own initramfs ([D-115](../../docs/decisions.md#d-115)), which the repository's list cannot hold
 before the build. So the image build first adds it to the image's own copy of the list, only for a kernel that the list
 already holds, with `image build VERSION` as its only release name, which is no version number. A remote verifier gets the
 release's entry at release step 4 ([build-and-test.md](../../docs/build-and-test.md#publishing-a-version)). The image
@@ -298,7 +298,7 @@ writes it. K-11 passes only for such an initrd ([D-121](../../docs/decisions.md#
 
 Format `tgos-deployments/1`. Each entry names an `image`, the `releases`, `cfs_sha256` (the SHA-256 of the deployment's
 `.ostree.cfs`, which D-115's initrd module measures into PCR 11 as `tgos-deployment:composefs-verity:cfs-sha256:<hex>`)
-and `withdrawn` (non-empty: refused, in any list). Empty today: no release measures its deployment yet. A release cannot
+and `withdrawn` (non-empty: refused, in any list). Empty today: no release's deployment is listed yet. A release cannot
 name its own deployment here, because this file is one of the files the digest covers; the release steps add it to a
 later list (`tools/deployments.py`: `read`, `add`, `verify`), and `tgos status` shows such a deployment as `unknown`.
 `tgos.policy.deployment.DeploymentList` loads it as
