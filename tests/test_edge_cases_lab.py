@@ -1310,17 +1310,24 @@ class Attach:
 
     def __init__(self, v, **change):
         self.v, self.owners, self.general, self.general_way_back, self.protected, self.root, self.debugger = v, False, "1", "0", "1", True, True
+        self.owners_wins, self.tuned, self.reads = "1", "1", None                # ptrace_scope of a protected start with the owner's file, and after TuneD; what the memory does whatever the value is
+        self.performance = False
         self.__dict__.update(change)
 
     def ssh(self, command):
-        scope = self.protected if self.v.runs_in == "protected" else self.general_way_back if self.owners else self.general
+        scope = self.general_way_back if self.owners else self.general
+        if self.v.runs_in == "protected":
+            scope = self.protected if not self.owners else self.tuned if self.performance else self.owners_wins
         if command == "cat /proc/sys/kernel/yama/ptrace_scope":
             return 0, scope
         if command.startswith("sleep 60 & "):
-            can = self.root if "sudo python3" in command else scope == "0"
+            can = self.root if "sudo python3" in command else scope == "0" if self.reads is None else self.reads
             return 0, "it reads" if can else "PermissionError: [Errno 13] Permission denied: '/proc/4711/mem'"
         if " gdb " in command:
             return 0, "rip            0x7ffff7fe4540      0x7ffff7fe4540 <_start>" if self.debugger else "warning: ptrace: Operation not permitted"
+        if "tuned-adm profile throughput-performance-bazzite" in command:
+            self.performance = True
+            return 0, "Current active profile: throughput-performance-bazzite\n1"
         if "tee /etc/sysctl.d/60-tgos-attach.conf" in command:
             self.owners = True
         if "rm /etc/sysctl.d/60-tgos-attach.conf" in command:
@@ -1331,7 +1338,10 @@ class Attach:
 @pytest.mark.parametrize("change, says", [
     ({}, None), ({"general": "0"}, "General Mode: ptrace_scope is 0"), ({"protected": "0"}, "Protected Gaming Mode: ptrace_scope is 0"), ({"general_way_back": "1"}, "General Mode with the owner's file: ptrace_scope is 1"),
     ({"root": False}, "root reads it"), ({"debugger": False}, "a debugger runs a program that it starts"),
-], ids=["healthy", "as before", "not protected", "no way back", "not even root", "no debugger"])
+    ({"owners_wins": "0"}, "Protected Gaming Mode with the owner's file: ptrace_scope is 0"), ({"tuned": "0"}, "Protected Gaming Mode with the owner's file, and Performance: ptrace_scope is 0"),
+    ({"reads": True}, "General Mode: ptrace_scope is 1, and for a program of the same person: it reads"), ({"reads": False}, "General Mode with the owner's file: ptrace_scope is 0, and for a program of the same person: PermissionError"),
+], ids=["healthy", "as before", "not protected", "no way back", "not even root", "no debugger", "the owner's file wins", "TuneD brings it back", "the value is right and the memory open",
+        "the value is right and the memory closed"])
 def test_the_case_of_programs_that_read_each_other_sees_what_is_wrong(change, says, tmp_path):
     v = Dry(tmp_path)
     v.disks = Attach(v, **change)

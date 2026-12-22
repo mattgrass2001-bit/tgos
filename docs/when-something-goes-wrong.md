@@ -104,7 +104,8 @@ From version 0.1.9 on, TGOS keeps programs away from parts of the kernel that ga
 | A disk or stick with a rare file system (NILFS2, HFS of old Macs, Minix, UFS, Amiga, BeOS, OCFS2, GFS2): "unknown filesystem type" | `sudo modprobe nilfs2` (or `hfs`, `minix`, `ufs`, `affs`, `befs`, `ocfs2`, `gfs2`) until the next restart, or `sudo touch /etc/modprobe.d/tgos-closed-file-systems.conf` for good. If such a disk has a line in `/etc/fstab`, make that file before the update, or the PC may not start with the new version and goes back to the old one |
 | An uncommon queue or filter for network traffic (`tc`) | the same, in `/usr/lib/modprobe.d/tgos-closed-traffic-control.conf` |
 | A program that names `io_uring`, or a virtual machine that is set to `io='io_uring'` | `echo 'kernel.io_uring_disabled = 0' \| sudo tee /etc/sysctl.d/60-tgos-io-uring.conf` |
-| A debugger does not attach to a program that runs already, or a tool for changing a running game does not find it | start it with `sudo`; for General Mode also `echo 'kernel.yama.ptrace_scope = 0' \| sudo tee /etc/sysctl.d/60-tgos-attach.conf` |
+| A debugger does not attach to a program that runs already | start it with `sudo` |
+| A tool that reads a running game does not find it (automatic splits, positional audio, some overlays), from the version after 0.1.10 on | `echo 'kernel.yama.ptrace_scope = 0' \| sudo tee /etc/sysctl.d/60-tgos-attach.conf`. It counts in General Mode only |
 
 To close it again, delete the file and restart.
 

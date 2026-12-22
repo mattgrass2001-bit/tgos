@@ -1,0 +1,41 @@
+what-another-computer-reaches: cases KI-269. VIRTUAL. 2026-12-22 21:48:03Z, seed 1797975864, b706d5e1ed2d0ecd160f2a02e4460014282d73b9
++++ ok: the desktop is open
++++ ok: fwupd gets its new lists: ng…: 83.0%
+Downloading…: 83.8%
+Downloading…: 84.6%
+Downloading…: 85.5%
+Downloading…: 86.3%
+Downloading…: 87.6%
+Downloading…: 94.9%
+Downloading…: 94.9%
+Downloading…: 94.9%
+Downloading…: 94.9%
+Downloading…: 94.9%
+Downloading…: 94.9%
+Downloading…: 94.9%
+Downloading…: 94.9%
+Downloading…: 94.9%
+Downloading…: 95.7%
+Downloading…: 99.0%
+Downloading…: 99.0%
+Downloading…: 99.0%
+Downloading…: 99.0%
+Downloading…: 100.0%
+Downloading…: 100.0%
+Successfully downloaded new metadata:
+ • 6 devices are updatable
+ • 3 devices are supported in the enabled remotes (an update has been published)
+ended 0
+active
+active
+a program asks for Passim: s "0.1.13"
+waits for other computers: avahi-daemon: udp 5353
+waits for other computers: kdeconnectd: tcp 1716, udp 1716
+waits for other computers: passimd: tcp 27500
+waits for other computers: sshd: tcp 22
+waits for other computers: systemd-resolve: tcp 5355, udp 5355
+another computer reaches over TCP: sshd at 22, kdeconnectd at 1716, systemd-resolve at 5355, passimd at 27500
++++ ok: the way from there to the PC is open (the lab's own sshd answers): 22 open 1716 open 5355 open 27500 open
++++ FAILED: nothing waits for other computers but avahi-daemon, systemd-resolve, NetworkManager, dhcpcd, chronyd, kdeconnectd, sshd: passimd
++++ ok: tgos status: exit 3
+RESULT: FAIL (4 checks passed, 1 failed)

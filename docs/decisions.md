@@ -209,7 +209,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-241](#d-241) | A small guard in the kernel leaves Android's driver `binder` to root and Waydroid | accepted for the version after 0.1.10 |
 | [D-242](#d-242) | No program shares files with the other computers of a network by itself: Passim is off and fwupd does not ask for it | accepted for the version after 0.1.10 |
 | [D-243](#d-243) | Protected Gaming Mode refuses `ryzen_smu`, a signed driver that hands root the processor's registers, by a measured word; nothing loads it by itself any more | accepted for the version after 0.1.10 |
-| [D-244](#d-244) | `ptrace_scope=1` in General Mode too: a program reads the memory of its own programs only | accepted for the version after 0.1.10 |
+| [D-244](#d-244) | `ptrace_scope=1` in General Mode too: a program attaches only to programs that it started | accepted for the version after 0.1.10 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 | [D-230](#d-230) | The build has bootupd write its record of the boot loader again when the base's record does not name the GRUB and shim that the base carries, so that the newer GRUB reaches PCs | accepted, for the version after 0.1.9 | 2026-12-22 |
 | [D-231](#d-231) | Every program that runs with root's rights for whoever starts it is on a list that was read; two of the base's lose those rights, and a new one stops the build | accepted, for the version after 0.1.9; UNIT | 2026-12-22 |
@@ -6528,7 +6528,7 @@ does (2026-12-22)**
 
 **No program shares files with the other computers of a network by itself: Passim is off, and fwupd does not ask for it (2026-12-22)**
 
-- **Status:** accepted, for the version after 0.1.10 (E-384). @@LEVEL242@@; **[UNTESTED]** on a PC.
+- **Status:** accepted, for the version after 0.1.10 (E-384). VIRTUAL: with an open desktop and after fwupd's look for new lists nothing of the base waits for other computers but the two services that find names, and KDE Connect; **[UNTESTED]** on a PC.
 - **Context:** the firewall's default zone lets everything in from port 1025 up. Passim answers there on port 27500 of every network. fwupd starts it by default to share its lists of firmware, and any program can start it by a call on the
   system bus ([KI-269](known-issues.md), [record](../evidence/fixes/open-ports/README.md)).
 - **Decision:** the build sets `P2pPolicy=nothing` in `/etc/fwupd/fwupd.conf` and masks `passim.service`. A base that sets something for either of them itself stops the build.
@@ -6545,7 +6545,7 @@ does (2026-12-22)**
 
 **Protected Gaming Mode refuses `ryzen_smu`, a signed driver that hands root the processor's registers, by a measured word; nothing loads it by itself any more (2026-12-22)**
 
-- **Status:** accepted, for the version after 0.1.10 (E-385). @@LEVEL243@@; **[UNTESTED]** on a PC with an AMD processor.
+- **Status:** accepted, for the version after 0.1.10 (E-385). VIRTUAL: refused in Protected Gaming Mode, for root too, and not loaded by itself in General Mode; **[UNTESTED]** on a PC with an AMD processor.
 - **Context:** Bazzite loads its driver `ryzen_smu` at every start. Through it root reads and writes the registers of an AMD processor's internal network, which the lockdown refuses on the other ways that are known here. It has a
   signature that the kernel trusts, Universal Blue's, so neither `lockdown=integrity` nor `module.sig_enforce=1` keeps it out, and it does not ask the lockdown ([KI-212](known-issues.md), [record](../evidence/fixes/raw-hardware/README.md)).
 - **Decision:**
@@ -6567,18 +6567,22 @@ does (2026-12-22)**
 
 ### D-244
 
-**`ptrace_scope=1` in General Mode too: a program reads the memory of its own programs only (2026-12-22)**
+**`ptrace_scope=1` in General Mode too: a program attaches only to programs that it started (2026-12-22)**
 
 - **Status:** accepted, for the version after 0.1.10 (E-386). @@LEVEL244@@; **[UNTESTED]** on a PC in General Mode.
-- **Context:** [D-006](#d-006) set 1 for Protected Gaming Mode. In General Mode Fedora's 0 stayed, for debuggers. There every program of a person can read and change the memory of the person's other programs ([KI-213](known-issues.md), [record](../evidence/fixes/reading-other-programs/README.md)).
-  1 is the kernel's own default, and nothing in the base but debuggers and tools of that kind attaches to a program that it did not start.
-- **Decision:** `/usr/lib/sysctl.d/60-tgos-attach.conf` sets `kernel.yama.ptrace_scope = 1` in every mode. A file of the same name in `/etc/sysctl.d` with 0 gives Bazzite's value back in General Mode; in Protected Gaming Mode the measured command line decides.
+- **Context:** [D-006](#d-006) set 1 for Protected Gaming Mode. In General Mode the 0 of Fedora's package `yama-ptrace-enable` stayed, which is made for debuggers. There every program of a person can read and change the memory of the person's other programs ([KI-213](known-issues.md),
+  [record](../evidence/fixes/reading-other-programs/README.md)). 1 is the kernel's own default, and Fedora's since Fedora 45. Nothing in the base but debuggers and tools of that kind attaches to a program that it did not start.
+- **Decision:**
+  1. `/usr/lib/sysctl.d/60-tgos-attach.conf` sets `kernel.yama.ptrace_scope = 1` in every mode. A file of the same name in `/etc/sysctl.d` with 0 gives Bazzite's value back in General Mode.
+  2. In Protected Gaming Mode the measured value stays, also after TuneD has applied the owner's files again: `tgos-protected-sysctl` writes each value once with systemd's `-` and once without, for TuneD.
+  3. `image/build/sysctl-check.py` stops a build in which a later file sets one of TGOS's kernel settings again.
 - **Rejected alternatives and why:**
   1. 2 (only root attaches). It breaks Wine ([D-006](#d-006)).
-  2. Leave General Mode as Bazzite has it. That is where unknown programs are tried out, and the price is one `sudo` for a person who debugs.
-  3. SELinux's switch `deny_ptrace`. It also refuses a debugger the program that it started, and breaks more.
-- **Consequences:** `gdb -p`, "attach" in an editor and programs that change a running game's memory need `sudo` in both modes. A verifier does not see the setting in General Mode, where the verdict is `not_met` anyway.
-- **Evidence:** E-386, [record](../evidence/fixes/reading-other-programs/README.md), `tests/test_closed_modules.py`, the VM case `programs-that-read-each-other`.
+  2. Leave General Mode as Bazzite has it. That is where unknown programs are tried out.
+  3. Take the package `yama-ptrace-enable` out of the image. The value would be the same, but the next package that recommends it would bring it back without a word, and the owner would have no file that says how to change it.
+  4. SELinux's switch `deny_ptrace`. It also refuses a debugger the program that it started, and breaks more.
+- **Consequences:** `gdb -p` and "attach" in an editor need `sudo` in both modes. Programs that read a running game (LibreSplit, tosu, Dolphin Memory Engine, Mumble's positional audio) need the owner's file in General Mode. A verifier does not see the setting in General Mode, where the verdict is `not_met` anyway.
+- **Evidence:** E-386, [record](../evidence/fixes/reading-other-programs/README.md), `tests/test_closed_modules.py`, `tests/test_sysctl_check.py`, `tests/test_image_runtime.py`, the VM case `programs-that-read-each-other`.
 
 ### D-225
 

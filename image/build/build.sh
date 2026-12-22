@@ -192,6 +192,8 @@ python3 "$CTX/image/build/polkit-check.py"
 # No program may make the kernel load the modules that TGOS closes: `tls`, whose flaw in kernel 7.3.6 makes any program root (CVE-2026-145930), and four protocols that no game
 # uses (KI-261, D-220).
 python3 "$CTX/image/build/modules-check.py"
+# No file of the base comes after TGOS's kernel settings with another value (D-221, D-222, D-244).
+python3 "$CTX/image/build/sysctl-check.py"
 # Android's driver binder is no module but a part of the kernel, and tgos-android-driver keeps programs away from it (KI-268, D-241). It needs these three of the kernel.
 for c in /usr/lib/modules/*/config; do
   if grep -qE '^CONFIG_ANDROID_BINDER(FS|_IPC_RUST)=y$' "$c"; then
