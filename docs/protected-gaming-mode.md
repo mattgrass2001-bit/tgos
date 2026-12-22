@@ -72,7 +72,7 @@ counts (decision D-009):
   published TGOS release (§3.3).
 
 One counted check that fails, or that cannot be decided, makes the verdict `NOT_MET`. The other rows (for example K-7,
-K-9, IO-2, and on `dev` K-11, the pinned deployment of §2) are information. The dashboard marks the counted rows `COUNTS IN VERDICT`.
+K-9, IO-2, and on `dev` K-11, the pinned deployment of §2, and K-12, the kernel modules IMA recorded) are information. The dashboard marks the counted rows `COUNTS IN VERDICT`.
 
 ---
 

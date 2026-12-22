@@ -956,6 +956,7 @@ class Verifier:
                           tpm_detail=tpm_detail(sess.ek_result),
                           mok_binding=mok_binding, mok_variables=ev.uefi_variables,
                           boot_seal=seal.state, boot_seal_detail=seal.detail,
+                          ima_entries=seal.entries if seal.state == imamod.SEAL_OK and seal.entries else None,
                           pcr11=pcr11, pcr11_detail=pcr11_detail, pcr11_log=ev.pcr11_log)
         checks = evaluate(mb, rt, self.wk, ctx)
         if self.require_physical and trust != "physical":

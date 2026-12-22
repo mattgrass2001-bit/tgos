@@ -2,7 +2,7 @@
 
 In a cloud container on `dev` at `c0e5c10`, 2026-12-22. The question, the reading and the proposal are in
 [research/ima-module-attestation.md](../../research/ima-module-attestation.md); the decision is
-[D-133](../../docs/decisions.md#d-133) (proposed).
+[D-133](../../docs/decisions.md#d-133). Its list and check K-12 were built in E-374: [e374/README.md](e374/README.md).
 
 ## What was done
 

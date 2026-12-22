@@ -195,6 +195,12 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   (`deployment_check` in `checks.py`, `judge` in `src/tgos/policy/deployment.py`; `tests/test_deployment_pin.py`, for
   example `::test_a_log_that_does_not_replay_fails`, `::test_pcr_11_counts_only_from_a_verified_quote_that_covers_it`,
   `::test_without_k10_pcr_11_proves_nothing`, `::test_a_published_initrd_not_shown_to_measure_proves_nothing`).
+- **K-12** (on `dev`, not counted in the verdict) reads only the entries of the IMA list that PCR 10 binds, and only
+  with an `ok` seal: the seal carries those entries (`BootSeal.entries`, never in a result), and the verifier replaces a
+  seal whose quote did not verify ([D-133](decisions.md#d-133); `kernel_modules_check` in `checks.py`, `judge` in
+  `src/tgos/policy/kernelmodules.py`; `tests/test_kernel_modules.py`, for example
+  `::test_k12_is_unknown_without_a_bound_list_and_an_intact_seal`,
+  `::test_k12_through_the_real_verifier_needs_an_intact_seal`, `::test_the_local_collector_passes_the_bound_entries`).
 - **Why:** [D-007](decisions.md#d-007);
   [R1](threat-model.md#r1--post-boot-pcr-8--pcr-14-append--mitigated-e-018-e-020-e-034-live-proofs-e-023-e-036),
   [threat model §4.3](threat-model.md#43-measured-boot-event-log); requirements EAC-4 and TGOS-LOG-1.

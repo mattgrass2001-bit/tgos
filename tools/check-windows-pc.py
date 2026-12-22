@@ -283,7 +283,8 @@ GAME_GROUPS = (   # (advice kinds, heading): the games one keeps on Windows firs
 
 
 def read_games(places: dict, home: Path) -> games.Library:
-    """`places`: {"steam": Steam's folder or None, "epic": the Epic Games Launcher's Manifests folder or None, "riot": the Riot Client's Metadata
+    """`places`: {"steam": Steam's folder or None, "epic": the Epic Games Launcher's Manifests folder or None, "epic_log": the folder where a newer
+    version of it keeps installations.jsonl or None, "riot": the Riot Client's Metadata
     folder or None}. Nothing else is read: no Heroic and no legendary on Windows. A Steam folder without steamapps (the registry still names it
     after Steam was removed) is not read."""
     steam = Path(places["steam"]) if places.get("steam") else None
@@ -291,6 +292,8 @@ def read_games(places: dict, home: Path) -> games.Library:
     problems: list[str] = []
     if places.get("epic"):
         games.read_epic_manifests(Path(places["epic"]), lib, problems)
+    if places.get("epic_log"):
+        games.read_epic_log(Path(places["epic_log"]), lib, problems, local=Path)
     if places.get("riot"):
         games.read_riot_metadata(Path(places["riot"]), lib, problems)
     lib.problems += [games.clean(p) for p in problems]
@@ -309,10 +312,12 @@ def assess_games(rep: games.Report) -> tuple[list[str], dict]:
             lines.append(f"{heading}:")
             for m in group:
                 ac = ", ".join(games.ANTI_CHEAT_NAMES.get(a.lower(), a) for a in m.anti_cheat) or "not named"
-                via = f", played through {m.steam_name}" if m.via else ""
+                via = f", played through {m.steam_name}" if m.via else ", recognised by its name" if m.by_name else ""
                 lines.append(f"    {m.title} (anti-cheat: {ac}{via})")
-    if not rep.listed:
+    if not rep.listed and not rep.unsure:
         lines.append("None of your installed games is on TGOS's list of games with an anti-cheat.")
+    if rep.unsure:
+        lines.append(f"{games.UNSURE}: {', '.join(rep.unsure)}.")
     if rep.not_listed:
         lines.append(f"{len(rep.not_listed)} other installed game(s) are not on TGOS's list: TGOS has no information about them.")
     if any(m.advice.kind in ("windows", "pending") for m in rep.listed):
@@ -341,6 +346,7 @@ def collect_games() -> dict:
     data = os.environ.get("ProgramData") or r"C:\ProgramData"
     epic = value(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Epic Games\EpicGamesLauncher", "AppDataPath") or str(Path(data, "Epic", "EpicGamesLauncher", "Data"))
     return {"steam": value(winreg.HKEY_CURRENT_USER, r"Software\Valve\Steam", "SteamPath"), "epic": str(Path(epic, "Manifests")),
+            "epic_log": str(Path(os.environ["LOCALAPPDATA"], "com.epicgames.eglv2")) if os.environ.get("LOCALAPPDATA") else None,     # NonSteamLaunchers' place for it
             "riot": str(Path(data, "Riot Games", "Metadata"))}
 
 

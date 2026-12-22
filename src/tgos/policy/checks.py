@@ -192,6 +192,9 @@ class EvalContext:
     pcr11: bytes | None = None
     pcr11_detail: str = ""
     pcr11_log: object | None = None
+    # K-12 (D-133): the IMA entries the TPM's PCR 10 binds (eventlog.ima.ImaEntry, boot_aggregate first). Set only with
+    # an `ok` boot_aggregate seal (BootSeal.entries); None otherwise.
+    ima_entries: list | None = None
 
 
 # Changing a setting in firmware setup can make Windows ask for its BitLocker recovery key at its next start, and many
@@ -860,6 +863,94 @@ def deployment_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk
                  "" if status == UNKNOWN else
                  "Nothing to do for the verdict: K-11 is not counted. A TGOS release that pins its deployment (D-115) "
                  "is needed first.", req, evidence)
+
+
+MAX_SHOWN_K12 = 20
+
+
+def kernel_modules_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk: WellKnownKeys, ctx: EvalContext,
+                         earlier: list[Check]) -> Check:
+    """K-12 (D-133, E-374): on a measured TGOS Protected Gaming Mode boot, whether the kernel modules that IMA recorded
+    in PCR 10 are modules a TGOS release published for the kernel that K-10 matched (kernelmodules.judge() for the rule).
+    n/a on every other boot, as K-10 is. Shown and NOT counted in the verdict (D-133): it has not run on a real PC, and
+    a module loaded from memory is recorded only when the start measures critical data. `earlier` are the checks
+    evaluate() made before it (K-10 is read by id)."""
+    from ..eventlog import ima as imamod
+    from .kernelmodules import ima_words, judge, kernel_modules_for
+    title, req = "Kernel modules are a release's own (shown, not counted)", "TGOS-IMA-1"
+    if mb is None or cmd is None or not cmd.protected:
+        return Check("K-12", title, NA, "measured", "Not a measured TGOS Protected Gaming Mode boot: TGOS's list of "
+                     "kernel modules does not apply.", "", req, {"applies": False, "counted": False})
+    reference = kernel_modules_for(wk)
+    k10 = next((c for c in earlier if c.id == "K-10"), None)
+    matched = (k10.evidence.get("matched") or {}) if k10 is not None and k10.status == PASS else None
+    kver = matched.get("kernel_version") if matched else None
+    evidence: dict = {"applies": True, "counted": False, "reference": reference.label, "kernel_version": kver,
+                      "skipped": reference.skipped[:MAX_SHOWN_K12], "problems": []}
+    problems: list[str] = evidence["problems"]
+    kernel, withdrawn = reference.for_kernel(kver) if isinstance(kver, str) else (None, "")
+    if not isinstance(kver, str):
+        problems.append("K-10 does not pass, so the kernel is not a published release's and there is no list to "
+                        "compare its modules with")
+    elif kernel is None:
+        problems.append(f"{reference.label} has no list for the kernel {kver}")
+    if reference.skipped:
+        # a skipped entry may have carried a withdrawal (review RK12-3): nothing is judged against a partial list
+        problems.append(f"the module lists hold {len(reference.skipped)} part(s) this verifier could not read "
+                        f"({'; '.join(reference.skipped[:2])}), which may withdraw a kernel's list")
+    if not ctx.ima_entries or ctx.boot_seal != imamod.SEAL_OK:
+        problems.append("the IMA measurement list is not bound to the TPM with an intact boot_aggregate seal" +
+                        (f": {ctx.boot_seal_detail}" if ctx.boot_seal_detail else ""))
+    local = (" Read from this PC's own lists, which root can change, as every local check trusts root."
+             if ctx.mode == "local" else "")
+    if problems:
+        return Check("K-12", title, UNKNOWN, "measured", "; ".join(problems) + "." + local + " Shown, not counted "
+                     "(D-133).", "", req, evidence)
+    f = judge(ctx.ima_entries, kernel)
+    words = ima_words(cmd)
+    # With an IMA word on the measured line the kernel's rules are not its own from the start: no unknown entry is firm.
+    firm = 0 if words else f.unknown_firm
+    opened = ([f"the measured command line sets what IMA measures ({', '.join(words)}): which files leave an entry "
+               "may differ from the kernel's own policy"] if words else []) + f.open
+    evidence.update({"list": kernel.label, "judged": f.judged, "files_known": f.files_known,
+                     "buffers_known": f.buffers_known, "unknown": f.unknown, "unknown_count": f.unknown_count,
+                     "unknown_firm": firm, "critical_data": f.critical_data, "kernel_version_seen": f.kernel_version_seen,
+                     "other_buffers": f.other_buffers, "open": opened, "open_count": f.open_count + bool(words),
+                     "ima_words": words, "wrong": f.wrong})
+    counts = (f"Of the {f.judged} IMA entries after boot_aggregate that the TPM binds, {f.files_known} are module "
+              f"files and {f.buffers_known} modules loaded from memory that TGOS published for {kver}")
+    n_open = f.open_count + bool(words)
+    open_text = "; ".join(opened[:3]) + (f"; and {n_open - 3} more" if n_open > 3 else "")
+
+    def unknown_text(n: int, which: str) -> str:
+        first = ", ".join(f"entry {u['index']} {u['name']!r} {u['sha256'][:16]}..." for u in f.unknown[:3])
+        return (f"{n} measured {'entry is' if n == 1 else 'entries are'} none of the modules TGOS published for "
+                f"{kver}{which} ({first}{', ...' if f.unknown_count > 3 else ''})")
+
+    if withdrawn or f.wrong or firm:
+        why = ([f"the list for {kver} is withdrawn: {withdrawn}"] if withdrawn else []) + f.wrong
+        if firm:
+            why.append(unknown_text(firm, " under the kernel's own IMA rules"))
+        return Check("K-12", title, FAIL, "measured", f"{counts}; " + "; ".join(why) + "." + local +
+                     " Shown, not counted (D-133).",
+                     "Nothing to do for the verdict: K-12 is not counted. An unlisted entry is a module that is not "
+                     "the release's (for example one built on this PC) or a module of a release whose list this "
+                     "verifier lacks.", req, evidence)
+    if n_open:
+        extra = f"; {unknown_text(f.unknown_count, ', after the first of these')}" if f.unknown_count else ""
+        return Check("K-12", title, UNKNOWN, "measured", f"{counts}; {open_text}{extra}." + local +
+                     " Shown, not counted (D-133).", "", req, evidence)
+    if not f.critical_data:
+        return Check("K-12", title, WARN, "measured", f"{counts}, and no entry is of another module. This start did not "
+                     "measure critical data (its entry 1 is not the kernel's version), so a module loaded from memory "
+                     "(init_module) left no entry: only modules loaded from files are covered." + local +
+                     " Shown, not counted (D-133).",
+                     "Nothing to do for the verdict: K-12 is not counted. A start with ima_policy=critical_data on its "
+                     "command line also records modules loaded from memory (D-133).", req, evidence)
+    return Check("K-12", title, PASS, "measured", f"{counts}, and no entry is of another module. The start measured "
+                 "critical data (entry 1 is the kernel's version), so modules loaded from memory are covered too, under "
+                 "the kernel's own IMA rules. An entry means a module was read for loading; a module loaded before IMA "
+                 "started is not recorded." + local + " Shown, not counted (D-133).", "", req, evidence)
 
 
 def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys, ctx: EvalContext) -> list[Check]:
@@ -1587,6 +1678,7 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
                   {"counted": [], "not_counted": []}))
     add(boot_files_check(mb, cmd, wk))
     add(deployment_check(mb, cmd, wk, ctx, checks))
+    add(kernel_modules_check(mb, cmd, wk, ctx, checks))
     if rt.selinux is not None:
         st = PASS if rt.selinux == "enforcing" else FAIL
         add(Check("K-7", "SELinux enforcing", st, "runtime", f"SELinux mode: {rt.selinux}.",

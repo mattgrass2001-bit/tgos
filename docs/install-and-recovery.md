@@ -427,18 +427,22 @@ Windows expects
 
 **Your games.** Since 0.1.8, `ujust tgos-games` (or `tgos games`, without `sudo`) reads your Steam libraries and the Epic games
 you installed with Heroic or legendary, and says for each installed game that is on TGOS's [game list](game-compatibility-matrix.md) what that list knows: "Linux path open", "No Linux path
-yet" or "Needs Windows" (play those on Windows), with the anti-cheat. `ujust tgos-games all` also lists every game on the list, for
-games from other launchers (the Epic Games Launcher run through Wine or Proton, Lutris), which are not read yet
-([known-issues.md](known-issues.md), KI-70). For Fortnite from Heroic it adds that Epic names its own launcher as the way. On `dev` (not in a released
-version yet), where the game's publisher has said
+yet" or "Needs Windows" (play those on Windows), with the anti-cheat. `ujust tgos-games all` also lists every game on the list. 0.1.8 does
+not read other launchers. On `dev` (not in a released version yet, E-430) it also reads the Epic Games Launcher for Linux, Lutris, Bottles, Faugus
+Launcher, Minigalaxy and GOG's installers, the itch app, Heroic's other stores, the programs you added to Steam, and what the Windows launchers of
+Epic, Riot, Battle.net, Ubisoft, EA and GOG installed in the Wine prefixes of those programs. It says which launcher has the game, and "recognised by
+its name" when it had no better sign. A name that other programs have too, such as "Rust", is listed apart: check that one yourself. What it does not find:
+[known-issues.md](known-issues.md), KI-241. For Fortnite from another launcher than Epic's own for Linux it adds that Epic names its own launcher as the way.
+Also on `dev`, where the game's publisher has said
 something about Secure Boot, a TPM or attestation, a line under the game names it, and `tgos games --details` gives the words and the
-source; `tgos games --find TITLE` answers for one game of the list, installed or not (on `dev`, E-301). "SteamOS only" (also on `dev`) means that the
+source; `tgos games --find TITLE` answers for one game of the list and says whether it is installed (on `dev`, E-301, E-430). "SteamOS only" (also on `dev`) means that the
 anti-cheat was seen to let the game run on Valve's SteamOS and to refuse other Linux systems, TGOS among them ([D-150](decisions.md#d-150)).
 `tgos games` measures nothing, so it points to `ujust tgos-status` for what your PC proves. The dashboard's Games page shows the
 same list, your games first; on `dev` it also puts your PC's own Secure Boot, TPM and measured-boot checks next to each such
 statement (E-108). None of this is a promise that a game lets you in: its publisher and its anti-cheat decide that on their
-servers. Nothing is sent anywhere, but `tgos games --json` contains your game names: think before you share it. Unit-tested only,
-with libraries written by the tests (E-100, E-101); **[UNTESTED]** on a PC.
+servers. Nothing is sent anywhere, but `tgos games --json` contains your game names: think before you share it. Seen on one PC: Steam's
+games and Fortnite in Epic's launcher for Linux (PHYSICAL, E-431). The other launchers are unit-tested only, with files written by the tests, and
+**[UNTESTED]** on a PC.
 
 **Remote attestation: players do not need it.** `sudo tgos attest --verifier URL --verifier-key KEY` talks to TGOS's
 development verifier, not to Epic's. Use an `https://` URL: plain `http://` is accepted only to the same machine, written

@@ -1,0 +1,14 @@
+# E-374: data/reference/kernel-modules.json read again from both published 0.1.8 images with the final reader
+# (cloud container, 2026-12-22 03:24-03:28 UTC; tools/kernelmodules.py as committed in E-374)
+$ python3 -I tools/kernelmodules.py add --image tgos --release 0.1.8 --list NEW.json ghcr.io/mattgrass2001-bit/tgos@sha256:f02beaea5abbe18fb79657f3aa23b8f1a8ecaf6edfc7a9f42f4219ee3829ae73
+7.3.6-ogc4.1.fc45.x86_64: 5135 module files of tgos (34 compressed); 5135 new digests, 5135 in the list
+7.3.6-ogc4.1.fc45.x86_64 (tgos; 0.1.8; 5135 module files)
+exit 0 after 126 s
+$ python3 -I tools/kernelmodules.py add --image tgos-nvidia --release 0.1.8 --list NEW.json ghcr.io/mattgrass2001-bit/tgos-nvidia@sha256:c0022207d58f9f22c6ecf0041f5bbcf9562b0e7ce608ce0c585a6ebba4da6f6a
+7.3.6-ogc4.1.fc45.x86_64: 5140 module files of tgos-nvidia (39 compressed); 5 new digests, 5140 in the list
+7.3.6-ogc4.1.fc45.x86_64 (tgos, tgos-nvidia; 0.1.8; 5140 module files)
+exit 0 after 132 s
+$ cmp data/reference/kernel-modules.json NEW.json && echo SAME
+SAME
+$ sha256sum data/reference/kernel-modules.json
+eaeb7165a79c9de5eb25b3cb3b64e5d15f955263332dd1fa5232dcbc05761f65  data/reference/kernel-modules.json

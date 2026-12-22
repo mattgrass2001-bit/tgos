@@ -452,4 +452,5 @@ def collect_local_measured_boot(eventlog_path: str = EVENTLOG, ima_path: str | N
             seal = imamod.check_boot_aggregate(ima_log, ima_log.bound_prefix(out.pcrs[imamod.IMA_PCR]), log,
                                                tpm_pcrs=out.pcrs if out.context.log_gap else None)
     out.context.boot_seal, out.context.boot_seal_detail = seal.state, seal.detail
+    out.context.ima_entries = seal.entries if seal.state == imamod.SEAL_OK and seal.entries else None   # K-12
     return out

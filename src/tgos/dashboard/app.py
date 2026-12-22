@@ -20,6 +20,7 @@ gi.require_version("Pango", "1.0")
 from gi.repository import Adw, Gdk, Gio, GLib, Graphene, Gtk, Pango  # noqa: E402
 
 from .. import __version__  # noqa: E402
+from .. import games as _games  # noqa: E402
 from . import actions as act  # noqa: E402
 from . import updates as upd  # noqa: E402
 from .model import (BASIS, GATING_TEXT, PROVENANCE, STATUS_LABEL, CheckRow, DashboardModel, build_model,  # noqa: E402
@@ -578,7 +579,7 @@ class DashboardWindow(Adw.ApplicationWindow):
         box.append(label(gv.message, "dim-label"))
         for p in gv.problems:
             box.append(label(f"Game list problem: {p}", "warning"))
-        # Your games first: the listed games of this user's libraries (Steam, Heroic, legendary), with the same advice as `tgos games` (tgos.games.advice).
+        # Your games first: the listed games of this user's libraries (Steam and the other launchers), with the same advice as `tgos games` (tgos.games.advice).
         lib = gv.library
         if lib.read:
             # the same colours as the review status below: only a recorded whole match is green
@@ -587,7 +588,10 @@ class DashboardWindow(Adw.ApplicationWindow):
             mine = [gm for gm in gv.items if gm.on_this_pc]
             for gm in mine:
                 via = f" (played through {gm.played_through})" if gm.played_through else ""
-                yours.add(action_row(f"{gm.title}{via}: {gm.advice_headline}", gm.advice, advice_status.get(gm.advice_kind, "unknown")))
+                how = "".join(f" ({x})" for x in (gm.installed_as, "" if gm.whole else _games.NOT_WHOLE) if x)
+                yours.add(action_row(f"{gm.title}{via}{how}: {gm.advice_headline}", gm.advice, advice_status.get(gm.advice_kind, "unknown")))
+            if lib.unsure:
+                yours.add(action_row(_games.UNSURE, "; ".join(lib.unsure), "unknown"))
             if lib.not_listed:
                 yours.add(action_row("Not on TGOS's list", "TGOS has no information about these: " + "; ".join(lib.not_listed)))
             for p in lib.problems:
