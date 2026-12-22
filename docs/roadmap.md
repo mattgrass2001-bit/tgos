@@ -161,6 +161,16 @@ a real restart. A second round (E-400 to E-402) adds a patch for
 Xwayland (very fast, large monitors, KI-221) and a change for Mesa's Vulkan driver (a game that crashes at every start after full
 graphics memory, KI-222), both tested without hardware. Next for the Mesa one, too: a run on the Radeon with full memory.
 
+### 9. A newer Bazzite base for 0.1.10
+
+0.1.9 keeps the base of 0.1.8 ([D-225](decisions.md#d-225)). Bazzite's stable of 2026-12-21 has kernel 7.3.9 and GRUB 2.12-84 with 16 security fixes.
+Work on a branch of its own until 0.1.9 is tagged. Done when:
+
+- both new bases are compared with the old ones as for 0.1.8 ([record](../evidence/M4/0.1.8/base/README.md)), and pinned in `lab/bases.sh` with their
+  entries in `data/reference/boot-files.json` and `kernel-modules.json` ([Changing the base](build-and-test.md#changing-the-base));
+- the new kernel's three tables exist ([D-127](decisions.md#d-127)); the sweep needs VMs with KVM, in the lab or on GitHub's machines;
+- a VM went from 0.1.9 to a build on the new base: GRUB 2.12-84 on the EFI partition after its first start, SB-5 passes at the next one, and K-10 passes (VIRTUAL).
+
 ## What version 1.0 needs
 
 The owner set a list of about 145 edge cases and ten release criteria on 2026-12-22: 1.0 is not released before they are met. The list, the

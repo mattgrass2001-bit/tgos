@@ -1,0 +1,33 @@
+# The Bazzite bases that 0.1.9 could be built on, read from ghcr.io's registry on 2026-12-22 (D-225). Nothing was built or booted.
+# Read in a cloud container: each image's config labels, then the file names in its layers (as streams, not stored) until the
+# folders usr/lib/efi/grub2/* and usr/lib/efi/shim/* were found. "done N of 256": the other layers were not read.
+# The digests of 45.20261207 are those of lab/bases.sh; those of 45.20261221 were what ghcr.io's "stable" tags gave that day.
+
+## Labels
+== ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f created 2026-12-07T04:54:35Z
+   org.opencontainers.image.version 45.20261207
+   ostree.linux 7.3.6-ogc4.1.fc45.x86_64
+== ghcr.io/ublue-os/bazzite@sha256:f4657136464032661431b24559223ad54e7a1f5181ab5c8718eae0a55259f94c created 2026-12-21T04:52:51Z
+   org.opencontainers.image.version 45.20261221
+   ostree.linux 7.3.9-ogc1.1.fc45.x86_64
+== ghcr.io/ublue-os/bazzite-nvidia-open@sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07 created 2026-12-07T04:56:56Z
+   org.opencontainers.image.version 45.20261207
+   ostree.linux 7.3.6-ogc4.1.fc45.x86_64
+== ghcr.io/ublue-os/bazzite-nvidia-open@sha256:04f56e1b3dea820a3d93a9c7f592b706a4f8ad8d0a41c1fab4888ab282c15746 created 2026-12-21T04:52:54Z
+   org.opencontainers.image.version 45.20261221
+   ostree.linux 7.3.9-ogc1.1.fc45.x86_64
+
+## Boot loaders in the layers
+== bazzite 45.20261207 (the desktop base of 0.1.8 and 0.1.9)
+256 layers 4272 MiB application/vnd.oci.image.layer.v1.tar+zstd
+layer 202 usr/lib/efi/shim/16.1-7
+layer 56 usr/lib/efi/grub2/1:2.12-83.fc45
+done 167 of 256 found {'grub', 'shim'}
+== bazzite 45.20261221
+usr/lib/efi/grub2/1:2.12-84.fc45 and usr/lib/efi/shim/16.1-7 (the same reading, earlier that day)
+== bazzite-nvidia-open 45.20261221
+256 layers 4680 MiB application/vnd.oci.image.layer.v1.tar+zstd
+layer 140 usr/lib/efi/grub2/1:2.12-84.fc45
+layer 210 usr/lib/efi/shim/16.1-7
+done 208 of 256 found {'shim', 'grub'}
+== bazzite-nvidia-open 45.20261207: its layers were not read

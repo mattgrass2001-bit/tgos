@@ -365,6 +365,17 @@ class Edge(Vm):
         free = self.out(f"df --output=avail -B1 {folder} | tail -1")
         self.r.check(free.isdigit() and int(free) <= leave + (64 << 20), f"{folder} is full but for {free} bytes")
 
+    def fill_to_the_last_block(self) -> None:
+        """Not one block of /var is free, in this start and in the next ones. A restart gives a few MB back, so a unit takes them again before
+        greenboot's check, for as long as `empty` has not run."""
+        unit = "\n".join(("[Unit]", "ConditionPathExists=/var/tgos-lab-full-last", "Before=greenboot-healthcheck.service", "[Service]", "Type=oneshot",
+                          "ExecStart=/bin/bash /etc/tgos-lab-full.sh"))
+        self.out("printf 'for n in 1 2 3; do dd if=/dev/urandom bs=4k status=none >>/var/tgos-lab-full-last; sync; done\\necho x >/var/tgos-lab-full-line || echo no room for one line\\n' | sudo tee /etc/tgos-lab-full.sh; "
+                 f"printf '{unit}\\n' | sudo tee /etc/systemd/system/tgos-lab-full.service; sudo systemctl daemon-reload; "
+                 "sudo systemctl add-wants greenboot-healthcheck.service tgos-lab-full.service")
+        self.fill("/var", 0)
+        self.out("sudo touch /var/tgos-lab-full-last; sudo systemctl start tgos-lab-full.service")
+
     def empty(self, folder: str) -> None:
         self.out(f"{WRITABLE.format(folder)}; sudo rm -f {folder}/tgos-lab-full*; sync; {AS_BEFORE.format(folder)}")
 
@@ -513,9 +524,13 @@ def older_version_chosen_while_the_way_back_is_pending(v: Edge):
     v.runs("older", "and stays")
 
 
+STAMP = "/var/lib/systemd/timers/stamp-uupd.timer"
+
+
 @case("1.10 11.1 11.5", 30)
 def wrong_clocks(v: Edge):
-    """A start in 2001 and one in 2035, without anything that sets the clock, then the right time again."""
+    """A start in 2001 and one in 2035, without anything that sets the clock, then the right time again. The daily update leaves the time of its last run on the disk: a run in
+    2035 must not keep it away until then."""
     v.out("sudo systemctl disable --now chronyd.service; sync")
     for year in ("2001", "2035"):
         v.off()
@@ -532,6 +547,11 @@ def wrong_clocks(v: Edge):
     left = v.out("systemctl list-timers --all --no-legend --no-pager uupd.timer tgos-verity-migrate.timer; systemctl --failed --no-legend")
     v.r.say(left)
     v.update("good")
+    v.out(f"sudo touch -d 2035-01-01 {STAMP}; sudo systemctl start uupd.timer")
+    due = v.out("systemctl show -P NextElapseUSecRealtime uupd.timer; systemctl show -P ActiveState uupd.service; date -u +%s; date -u -d \"$(systemctl show -P NextElapseUSecRealtime "
+                "uupd.timer)\" +%s; sudo journalctl -b --no-pager -o cat -u uupd.timer | tail -3; sudo systemctl stop uupd.timer")
+    numbers = [int(x) for x in due.splitlines() if x.isdigit()]
+    v.r.check(len(numbers) == 2 and 0 <= numbers[1] - numbers[0] < 2 * 86400, f"the daily update that ran last in 2035 is due within two days: {due}")
 
 
 @case("1.12", 30)
@@ -572,15 +592,105 @@ sudo systemctl start --no-block uupd.service""")
     v.runs("big", "the update arrives at the next try")
 
 
+# For each deployment: whether its composefs image has fs-verity and tgos-verity-migrate's mark, and how many of its files have no fs-verity. Those do not
+# open in a start that requires it (KI-254).
+FS_VERITY = r"""
+import collections, ctypes, fcntl, os, re, struct
+def verity(path):
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+    try:
+        fcntl.ioctl(fd, 0xc0046686, bytearray(struct.pack("HH", 0, 64) + bytes(64)), True)
+        return True
+    except OSError:
+        return False
+    finally:
+        os.close(fd)
+top, without = "/sysroot/ostree/repo/objects", set()
+objects = [e for d in os.scandir(top) for e in os.scandir(d.path) if e.name.endswith(".file") and e.is_file(follow_symlinks=False)]
+without = {e.inode() for e in objects if not verity(e.path)}
+print(f"{len(without)} of {len(objects)} files of the repository have no fs-verity; ostree's setting:", os.popen("ostree config --repo=/sysroot/ostree/repo get ex-integrity.fsverity 2>&1").read().strip())
+for base, dirs, _ in os.walk("/sysroot/ostree/deploy/default/deploy"):
+    for d in sorted(x for x in dirs if re.fullmatch(r"[0-9a-f]{64}[.][0-9]+", x)):
+        cfs = f"{base}/{d}/.ostree.cfs"
+        found = [os.path.join(b, f)[len(base) + len(d) + 2:] for b, _, fs in os.walk(f"{base}/{d}/usr") for f in fs if os.lstat(os.path.join(b, f)).st_ino in without]
+        print(f"{d[:12]}{d[64:]}: the image has fs-verity: {verity(cfs)}, the mark: {bool(os.stat(cfs).st_mode & 0o1000)}, files of it without fs-verity: {len(found)} {found[:4]}")
+    break
+"""
+
+
+def fs_verity(v: Edge) -> str:
+    said = v.out(f"base64 -d <<<{base64.b64encode(FS_VERITY.encode()).decode()} | sudo python3 -I -")
+    v.r.say("--- " + said)
+    return said
+
+
+@case("2.2 1.1", 20, p0=True)
+def an_update_while_the_files_get_fs_verity(v: Edge):
+    """After an update from a version without D-115, tgos-verity-migrate gives every file fs-verity. A restart stops it halfway, and in the next session an update that works is
+    loaded before it runs again. The update has to start at once, and to be pinned once the rest is done (KI-254). The next update is looked at while it waits for its restart, so its
+    first start is pinned (D-214)."""
+    fs_verity(v)
+    v.out("sudo systemctl start --no-block tgos-verity-migrate.service; for i in $(seq 600); do sudo ostree config --repo=/sysroot/ostree/repo get ex-integrity.fsverity 2>/dev/null "
+          "| grep -q maybe && break; sleep 0.1; done; sleep 2; sudo systemctl kill --signal=SIGKILL tgos-verity-migrate.service")
+    v.r.check("maybe" in fs_verity(v), "it has begun")
+    v.restart()
+    v.out("sudo systemctl stop tgos-verity-migrate.timer tgos-verity-migrate.path 2>&1")
+    v.update("good")
+    fs_verity(v)
+    v.restart()
+    v.runs("good", "the update that was loaded meanwhile")
+    fs_verity(v)
+    v.r.say("--- " + v.out("sudo systemctl start tgos-verity-migrate.service; while systemctl is-active -q tgos-verity-migrate.service; do sleep 1; done; "
+                           "sudo journalctl -b -o cat --no-pager -u tgos-verity-migrate.service", 1800))
+    fs_verity(v)
+    v.restart()
+    v.runs("good", "the start after the rest is done")
+    pinned(v)
+    v.update("big")
+    v.out("for i in $(seq 120); do sudo find /sysroot/ostree/deploy/default/deploy -maxdepth 2 -name .ostree.cfs ! -perm -1000 | grep -q . || break; sleep 5; done")
+    v.r.check("mark: False" not in fs_verity(v), "the next update has its mark before the restart")
+    v.restart()
+    v.runs("big", "the first start of the next update")
+    fs_verity(v)
+    pinned(v)
+    # its path unit sees at the shutdown that ostree takes the file away again: that must start nothing
+    v.r.say("--- the shutdown before\n" + v.out("sudo journalctl -b -1 -o short-monotonic --no-pager -u tgos-verity-migrate.path -u tgos-verity-migrate.service -u ostree-finalize-staged.service"))
+    denied = [x for x in v.out('sudo journalctl -o short-monotonic --no-pager --grep "avc:  denied"').splitlines() if "ostree.cfs" in x or "verity" in x]
+    v.r.check(not denied, f"SELinux refused the mark nowhere: {denied}")
+
+
+def pinned(v: Edge):
+    how = v.out("sudo journalctl -b -o cat --no-pager -u tgos-measure-deployment.service -u tgos-pin-config.service")
+    v.r.check("tgos-deployment:composefs-verity:" in how, f"this start is pinned: {how}")
+
+
+def line_for_the_login(v: Edge):
+    """greenboot's line is in memory (KI-252), and SELinux refused no program the link or the line."""
+    said = v.out("sudo getenforce; ls -lZ /etc/motd.d/boot-status; sudo ls -lLZ /etc/motd.d/boot-status; sudo cat /run/motd.d/boot-status")
+    v.r.check("-> /run/motd.d/boot-status" in said and "healthcheck" in said, f"greenboot's line for the login is in memory: {said}")
+    # auditd starts late: what was refused before it is in the journal alone. Every line is shown.
+    refused = v.out("{ sudo ausearch -m avc -ts boot 2>/dev/null; sudo journalctl -b --no-pager -o cat; } | grep -E 'avc: +denied' | sort -u")
+    v.r.check(not re.search(r"motd|boot-status", refused), f"SELinux refused neither the link nor the line; what it refused in this start:\n{refused or 'nothing'}")
+
+
 @case("2.2 5.8", 30, p0=True)
 def full_disk(v: Edge):
-    """1 GB of update with 700 MB, 50 MB and nothing free."""
+    """1 GB of update with 700 MB, 50 MB and not one block free."""
     for leave in (700 << 20, 50 << 20, 0):
-        v.fill("/var", leave)
+        if leave:
+            v.fill("/var", leave)
+        else:
+            v.fill_to_the_last_block()                     # greenboot's check cannot write a line then (KI-252)
         v.update("big", arrives=False)
         v.restart()
+        if not leave:
+            # when greenboot's check began; a few KB come back later in the start
+            said = v.out("journalctl -b -o cat --no-pager -u tgos-lab-full.service | sort -u")
+            v.r.check("no room for one line" in said, f"a file of one line had no room when greenboot's check began: {said}")
         v.runs("older", f"with {leave >> 20} MB free")
         v.verdict()
+        if not leave:
+            line_for_the_login(v)
         v.empty("/var")
     v.update("big")
     # A download that ended for want of room must not leave half a file that the next one takes for a whole one.
@@ -707,7 +817,7 @@ def an_extra_package_does_not_fit(v: Edge):
     for day in (1, 2):
         v.update("clash", arrives=False)
         said = v.out("/usr/libexec/tgos/tgos-failed-updates status")
-        v.r.check("with an error" in said, f"day {day}: `ujust tgos-updates status` says that the last update failed: {said}")
+        v.r.check("with an error" in said or "its last run failed" in said, f"day {day}: `ujust tgos-updates status` says that the last update failed: {said}")
         v.restart()
         v.r.check(v.ssh("rpm -q cowsay")[0] == 0, "the package is still there")
         v.runs("older", f"day {day}, after the refused update")
@@ -1430,6 +1540,14 @@ def a_firmware_update_that_loses_the_settings(v: Edge):
     v.verdict()
 
 
+NO_STATIC_MENU = """
+import json
+note = "/boot/bootupd-state.json"
+state = json.load(open(note))
+print("bootupd's note about a menu of its own:", state.get("static-configs"), "-> none")
+state["static-configs"] = None
+json.dump(state, open(note, "w"), separators=(",", ":"))   # ostree looks for these characters, not for the value
+"""
 OLDER_GRUB = """
 import hashlib, json, os, subprocess, sys, tempfile
 url, path, sha256, evr = sys.argv[1:]
@@ -1456,7 +1574,7 @@ efi["meta"].update(timestamp="2025-01-01T00:00:00Z", version="grub2-" + evr + ",
 for part in efi["meta"].get("versions") or []:
     if part["name"] == "grub2":
         part["rpm_evr"] = evr
-json.dump(state, open(note, "w"))
+json.dump(state, open(note, "w"), separators=(",", ":"))
 print("on the EFI partition, and in bootupd's note:", efi["meta"]["version"], "instead of", was)
 """
 BOOT_LOADER = "bootloader-update.service"
@@ -1494,6 +1612,22 @@ def boot_loader(v: Edge, when: str) -> None:
     v.r.say(f"--- {when}:\n" + v.out(
         "ls /usr/lib/efi/grub2; sudo bootupctl status; sudo sha512sum /boot/efi/EFI/fedora/grubx64.efi; sudo grep -oE '\"fedora/grubx64.efi\":\\{[^}]*' /boot/bootupd-state.json; "
         f"echo \"sysroot.bootloader, and where grub.cfg leads: $({MENU})\"; sudo ls -l /boot/grub2; sudo grub2-editenv - list | xargs"))
+
+
+def menu_of_an_old_installation(v: Edge) -> None:
+    """ostree and grub2-mkconfig wrote the menu before bootupd had one of its own (Fedora's image-based systems until 2024): a link leads to it, in the folder of the entries.
+    bootupd's note says who writes the menu, and ostree reads it: with "static-configs":null it is ostree (Fedora's bug 2312453)."""
+    v.r.say(v.out(f"{WRITABLE.format('/sysroot')}; sudo ostree config --repo=/ostree/repo unset sysroot.bootloader; {AS_BEFORE.format('/sysroot')}"))
+    code = base64.b64encode(NO_STATIC_MENU.encode()).decode()
+    v.r.say(v.out(f"{WRITABLE.format('/boot')}; echo {code} | base64 -d | sudo python3 -I -; sudo cp -a /boot/grub2/grub.cfg /boot/grub2/grub.cfg.lab; "
+                  f"sudo ln -sfn ../loader/grub.cfg /boot/grub2/grub.cfg; sudo grub2-mkconfig -o /boot/loader/grub.cfg 2>&1 | tail -5; sync; {AS_BEFORE.format('/boot')}"))
+    v.r.check((menu := v.out(MENU)) == "unset ../loader/grub.cfg", f"the menu is the one of an old installation ({menu})")
+
+
+def loader_folders(v: Edge, when: str) -> str:
+    """Which folder of entries is in force, and what is in both."""
+    v.r.say(f"--- {when}:\n" + (seen := v.out("cd /boot; sudo ls -ld loader*; sudo ls -lR loader.0 loader.1 2>&1; sudo ls -l grub2; sudo grep -H ^options loader/entries/*.conf | cut -c1-600")))
+    return seen
 
 
 def updated_boot_loader(v: Edge, what: str) -> None:
@@ -1579,10 +1713,7 @@ def an_old_boot_menu_and_the_2011_certificates(v: Edge):
     ran there. It runs at the first start of a version with D-217, and GRUB's count of starts and K-10 must hold after it."""
     certificates_of_2011(v)
     an_older_grub(v)
-    v.r.say(v.out(f"{WRITABLE.format('/sysroot')}; sudo ostree config --repo=/ostree/repo unset sysroot.bootloader; {AS_BEFORE.format('/sysroot')}"))
-    v.r.say(v.out(f"{WRITABLE.format('/boot')}; sudo cp -a /boot/grub2/grub.cfg /boot/grub2/grub.cfg.lab; "
-                  f"sudo ln -sfn ../loader/grub.cfg /boot/grub2/grub.cfg; sudo grub2-mkconfig -o /boot/loader/grub.cfg 2>&1 | tail -5; sync; {AS_BEFORE.format('/boot')}"))
-    v.r.check((menu := v.out(MENU)) == "unset ../loader/grub.cfg", f"the menu is the one of an old installation ({menu})")
+    menu_of_an_old_installation(v)
     v.r.say(v.out("sudo grep -vE '^ *(#|$)' /boot/loader/grub.cfg"))
     boot_loader(v, "before")
     attest = own_verifier(v)
@@ -1612,6 +1743,46 @@ def an_old_boot_menu_and_the_2011_certificates(v: Edge):
         attest(v, ("K-10",))
     finally:
         end_verifier(v)
+
+
+@case("KI-233", 20)
+def an_old_boot_menu_and_new_kernel_arguments(v: Edge):
+    """An update whose kernel arguments differ gets a new folder of entries, and the old menu's link leads into it. ostree has to write the menu there again."""
+    def change(what: str) -> None:
+        v.r.say(v.out("sudo rpm-ostree kargs --append=lab.old=1 2>&1 | tail -3"))
+        v.r.say("ostree-finalize-staged, as at the shutdown: " + v.out(
+            "sudo systemctl stop ostree-finalize-staged.service; journalctl -b -o cat --no-pager -u ostree-finalize-staged.service | tail -25", 600))
+        loader_folders(v, f"{what}, after ostree")
+        v.out("sudo systemctl stop tgos-bootentries-finalize.service")
+        loader_folders(v, f"{what}, after TGOS's own entries")
+        v.r.check(v.ssh("sudo test -s /boot/grub2/grub.cfg")[0] == 0, f"{what}: the link leads to a menu")
+
+    def starts_again(what: str) -> None:
+        v.console_from = v.console_length()
+        v.ssh("sudo systemctl reboot", 30)
+        try:
+            v.r.say(f"{what}: " + str(v.until_login(limit=240)))
+            v.runs("older", what)
+            v.r.check("lab.old=1" in v.out("cat /proc/cmdline"), f"{what}: with the new arguments")
+        except Failed as exc:
+            for line in ("set pager=0", "echo $root $prefix $config_directory", "ls ($root)/", "ls ($root)/loader.0/", "ls ($root)/loader.1/", "ls ($root)/grub2/", "cat ($root)/grub2/grub.cfg"):
+                v.type(line + "\r")
+                wait(3)
+            v.r.check(False, f"{what}: {exc}")
+            v.r.say(v.console())
+            v.cut()
+
+    menu_of_an_old_installation(v)
+    loader_folders(v, "before")
+    change("the old menu")
+    starts_again("the old menu")
+    v.revert("edge-base")
+    v.start()
+    menu_of_an_old_installation(v)
+    v.r.say("bootupctl migrate-static-grub-config: " + v.out("sudo bootupctl migrate-static-grub-config 2>&1; echo exit $?"))
+    v.r.check((menu := v.out(MENU)) == "none file", f"bootupd's own command moves the old menu ({menu})")
+    change("the moved menu")
+    starts_again("the moved menu")
 
 
 @case("11.4", 30, p0=True)

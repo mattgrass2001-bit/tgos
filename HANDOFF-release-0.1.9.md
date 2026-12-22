@@ -6,26 +6,25 @@ repeat them. Delete it when 0.1.9 is released.
 
 ## Where it stands
 
-- **Code:** `dev` at or after `44da939` holds what 0.1.9 has so far. It includes GRUB 2.12-84 on the GRUB list and the shown check
-  SB-5 (E-381, `87e7b650`), tracefs on protected starts (KI-228, `672b188`), one attestation key per verifier (D-182, `ca72ef4`) and
+- **Code:** `dev` at or after `44da939` holds what 0.1.9 has so far. It includes the shown check SB-5 and the fixed GRUB on the GRUB list
+  (E-381, `87e7b650`; the image itself keeps 2.12-83, [D-225](docs/decisions.md#d-225)), tracefs on protected starts (KI-228, `672b188`), one attestation key per verifier (D-182, `ca72ef4`) and
   the desktop's share of graphics memory (KI-245, `4d19dd0`). PR 228 (KI-250, KI-251, `a9a7836`), PR 243 (KI-230,
-  `fec1ff47`) and PR 245 (KI-252, KI-253, `565a0e2`) are in too. Still open: PR 200 (D-135's documents).
+  `fec1ff47`), PR 245 (KI-252, KI-253, `565a0e2`), PR 248 (posture word v2, D-216, `e902c0f7`), PR 246 (KI-231, `033a7b00`),
+  PR 250 (KI-260, D-217, `366fb07a`), PR 252 (D-218, `9855188f`) and PR 249 (KI-254, D-214, `6525fdd9`) are in too. Still open: PR 200 (D-135's documents).
 - **`main`:** it has no commit that `dev` lacks since PR 232 merged it in, so the release can bring `main` forward to the tagged
   commit.
-- **Version:** `dev` still says 0.1.8 (`src/tgos/__init__.py`, `image/Containerfile`). `data/reference/boot-files.json` has no
-  0.1.9 entry yet.
 - **Lab:** the batch of 2026-12-22 ran on the development PC and stopped at 11:28 UTC. Cases A to I have their records on `dev`,
   in a VM (VIRTUAL). The edge cases of the 1.0 list run on GitHub's machines now (`lab/github/`), not on the PC. The release run
-  is planned for the next lab window.
+  is planned for the lab window of 2026-12-22, 14:10 to 21:30 UTC.
 - **Release notes:** draft in [release/notes-0.1.9.md](release/notes-0.1.9.md). Its placeholders are in capitals with dashes.
 
 ## Steps, in order
 
-1. **Choose the commit** of `dev` and push it as `release/0.1.9-candidate` ([D-065](docs/decisions.md#d-065),
-   [what starts what](docs/build-and-test.md#what-starts-what)). The build must be at or after `565a0e2`, which has PR 228 (`a9a7836`), PR 243
-   (`fec1ff47`, KI-230) and PR 245 (`565a0e2`, KI-252, KI-253).
-2. **Raise the version** to 0.1.9 ([the image and the ISOs](docs/build-and-test.md#the-image-and-the-isos), item 1).
-3. **Add the TPM makers' revocation lists** again ([before the run](docs/build-and-test.md#before-the-run)).
+1. **Choose the commit** of `dev` and push it as `release/0.1.9-candidate-2` (the first candidate, `f241ead5`, lacks KI-254's fix) ([D-065](docs/decisions.md#d-065),
+   [what starts what](docs/build-and-test.md#what-starts-what)). The build must be at or after `6525fdd9`, which has every pull request named
+   above.
+2. **Done:** the version is raised to 0.1.9 ([the image and the ISOs](docs/build-and-test.md#the-image-and-the-isos), item 1).
+3. **Done:** the TPM makers' revocation lists were added again on 2026-12-22 ([files](evidence/fetched/tpm-crls-2026-12-22/README.md), [before the run](docs/build-and-test.md#before-the-run)).
 4. **List 0.1.9's boot files and kernel modules** before the release build: build both images once, mount them, `add --root`,
    `verify`, commit ([publishing a version](docs/build-and-test.md#publishing-a-version), the paragraphs before step 1). The lab
    host needs Python's zstd module or the `zstd` program.
@@ -36,16 +35,14 @@ repeat them. Delete it when 0.1.9 is released.
       [counting case](evidence/fixes/count-next-starts/README.md#lab-case-for-the-release-thread-e-273-lab-virtual) on the
       release build. The start is counted (grubenv and PCR 8's log), and `tgos attest` gives K-10's pass and `met_on_virtual_tpm`.
    2. SB-5 and the EFI partition's GRUB (the audit thread's case): update a VM from 0.1.8 to the release, restart twice, and
-      record `sudo bootupctl status` and SB-5 after each start. Expected from bootupd's source and the image's units: 2.12-83 boots
-      the first start, `bootloader-update.service` copies 2.12-84, and 2.12-84 boots the second start **[UNTESTED]**. The results
-      go to the audit thread. `journalctl -b -u bootloader-update.service` must not say "was not updated" (D-179's room check), and
+      record `sudo bootupctl status` and SB-5 after each start. Expected: GRUB stays 2.12-83 and SB-5 warns at every start
+      ([D-225](docs/decisions.md#d-225)), and `bootloader-update.service` ends without a failure. The results go to the audit thread. `journalctl -b -u bootloader-update.service` must not say "was not updated" (D-179's room check), and
       `findmnt /boot/efi` must show the EFI partition. Record too whether the VM's db holds Microsoft UEFI CA 2023 (`tgos status`, D-080) and
-      `journalctl -b -u bootloader-update.service`: bootupd 0.3.2 refuses every update without that certificate when Secure
-      Boot is on ([source](evidence/boot-loaders/e381/bootupd-0.3.2-update-gate.txt), KI-260), and then 2.12-83 stays. If the run shows
-      something else, the audit thread corrects KI-260's row.
+      `journalctl -b -u bootloader-update.service`. The lab's OVMF holds that certificate (KI-73), so this VM takes bootupd's own
+      path; the case without it is step 11.
    3. After a login on the installed VM, `systemctl --user status tgos-desktop-vram` is active (KI-245; in a VM without a
       graphics card's memory it says "Nothing to do").
-   4. The build's log names `grub2-2.12-84.fc45`, or the SB-5 line in the notes is dropped.
+   4. The build's log names GRUB 2.12-83 and shim 16.1-7, as in 0.1.8 ([D-225](docs/decisions.md#d-225)).
    5. PR 228 is in the build: the fallback stage attests after the new PCR 8 lines of a start with a loaded update.
    6. A full disk's fix ([D-178](docs/decisions.md#d-178)): after a login on the installed VM, `lsattr -d ~/.cache` and
       `sudo lsattr -d /var/lib/plasmalogin/.cache` show the attribute `C`, and `sudo ausearch -m avc -ts boot`, not filtered,
@@ -66,10 +63,24 @@ repeat them. Delete it when 0.1.9 is released.
       `/run/motd.d/boot-status`, and that file holds greenboot's line of this start. `sudo ausearch -m avc -ts boot -i` and
       `sudo journalctl -b -k --grep "avc:  denied"`, both kept whole, show no denial that names `motd` or `boot-status`
       **[UNTESTED]** with SELinux. The results go to the recovery thread (the owner's update and recovery edge cases).
+   10. Posture word v2 ([D-216](docs/decisions.md#d-216)): `lsinitrd` of the TGOS initramfs lists `amdgpu.ko`, and on a protected
+       start `journalctl -b -u tgos-measure-deployment` shows `tgos-posture:v2;`. Record K-13's status. The results go to the
+       audit thread.
+   11. **Before the tag:** the case a-firmware-without-the-2023-certificate on GitHub's machines (the 1.0 edge-case thread) on a
+       developer build at or after `366fb07a` ([D-217](docs/decisions.md#d-217), KI-260): the image's GRUB on the EFI partition in place of an older one, the unit's
+       journal with bootupd's static-config migration, `ostree config get sysroot.bootloader` before and after, and on the next
+       protected start K-10 and the count. Its result fills RELEASE-RUN-KI260-LEVEL. If K-10 or the count fails there, 0.1.9 is
+       not tagged with PR 250. The first half passed on `366fb07a` (VIRTUAL): 2.12-81 became 2.12-83, and the next protected start gave K-10's pass and
+       `met_on_virtual_tpm`. Left: a PC with an older installation's boot menu, and a counted start.
+   12. The mark for fs-verity ([D-214](docs/decisions.md#d-214)): on the installed VM, two to five minutes after a start, `ls -l` of the running
+       deployment's `.ostree.cfs` shows a `t` in its mode and `journalctl -u tgos-verity-migrate` says "marked"; `systemctl status
+       tgos-verity-migrate.path` is active. The first start of an update from 0.1.8 or of a new installation is measured as `composefs` (K-11: not
+       pinned), and a protected start after the mark as `composefs-verity`. So step 7 above needs the second protected start.
 7. **Records:** experiment row E-286 (the release thread's block), `evidence/M5/0.1.9/`, [docs/status.md](docs/status.md), and
    the notes' placeholders.
 8. **Publishing** ([publishing a version](docs/build-and-test.md#publishing-a-version)):
-   - Tagging and moving `stable` wait for the owner's word. The coordinator puts them in its report to the owner.
+   - The owner said on 2026-12-22 that 0.1.9 may be released once it passes all relevant tests and is stable. So the tag waits for steps 5 to 7,
+     and `stable` also for the next point.
    - Step 5 there needs the owner, too: the development PC runs the published 0.1.9 and gives K-10's pass and `met` on a counted
      protected start before `stable` moves ([D-140](docs/decisions.md#d-140)). It has added packages, so D-140's
      `rpm-ostree rebase` applies.
@@ -79,10 +90,10 @@ repeat them. Delete it when 0.1.9 is released.
 
 ## Open points of the release notes
 
-- SB-5: keep the line only if step 6.4 holds. Its timing sentence needs step 6.2's result; until then the placeholder
-  RELEASE-RUN-SB5-LEVEL stands.
+- KI-260: RELEASE-RUN-KI260-LEVEL becomes "VIRTUAL, a VM with the 2011 certificates only" if step 6.11 holds.
+- SB-5: 0.1.9 keeps GRUB 2.12-83 ([D-225](docs/decisions.md#d-225)); the notes say so. Step 6.2 checks it.
 - D-135's `met` on a PC: only after step 8's PC start. Until then the notes say nothing about it.
-- The IMA line (D-133): lab case G of 2026-12-22 started with `ima_policy=critical_data` (VIRTUAL, `c49ddf4`; its records PR follows). The device-mapper part stays from the kernel's source.
+- The IMA line (D-133): lab case G of 2026-12-22 started with `ima_policy=critical_data` (VIRTUAL, `c49ddf4`; records merged in PR 239). The device-mapper part stays from the kernel's source.
 - The `<uuid>` line has limits that it does not name: a configuration variable in PCR 1 is still sent whole, the verifier's stored
   evidence still holds the UUIDs, and no real firmware log was tried.
 - K-11 and K-13: the notes say "shown and not counted" and nothing more until step 6.7's first judged start.

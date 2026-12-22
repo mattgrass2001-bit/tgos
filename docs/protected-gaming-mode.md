@@ -144,8 +144,8 @@ R5](threat-model.md). Integrity does not block `/proc/kcore` either, but opening
 above takes away. On 0.1.7 root cannot open it in protected mode and can in General mode **[VERIFIED, virtual]**
 ([protected](../evidence/M7/proton-tgos-0.1.7/protected.txt), [General](../evidence/M7/proton-tgos-0.1.7/general.txt), E-057).
 
-**The deployment is pinned** (on `dev`, unreleased, [D-115](decisions.md#d-115)). Once the system's files have fs-verity,
-which `tgos-verity-migrate` gives them after a start, a protected start mounts the system with fs-verity required: a file
+**The deployment is pinned** (on `dev`, unreleased, [D-115](decisions.md#d-115)). Once all of a version's files have fs-verity,
+which `tgos-verity-migrate` gives them after a start or while an update waits for its restart ([D-214](decisions.md#d-214)), a protected start mounts the system with fs-verity required: a file
 behind `/usr` that was changed cannot be read, and a start that cannot run the system's init restarts (§6). TGOS's
 initramfs measures the mounted deployment into PCR 11. K-11 shows it and does not count ([D-121](decisions.md#d-121)).
 Before that word it measures the start's security state (lockdown, security modules, module signatures, kexec, the
