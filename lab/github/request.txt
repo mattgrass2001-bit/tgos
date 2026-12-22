@@ -3,3 +3,8 @@
 # "on-this-checkout" for today's developer build with this branch's files over it,
 # "from-0.1.6" or "from-nvidia" for a PC that has that version or edition before and gets today's build (the cases marked --before).
 # A push that changes this file starts them; an empty list starts nothing.
+crash-told on-this-checkout a-crash-is-kept-and-told
+crash-row on-this-checkout crashes-in-a-row a-crash-before-the-health-check a-crash-while-it-shuts-down
+crash-room on-this-checkout a-crash-on-a-full-disk a-firmware-without-room
+crash-hang on-this-checkout the-report-of-a-crash-hangs an-error-that-the-kernel-survives
+crash-update on-this-checkout updates a-crash-with-an-update

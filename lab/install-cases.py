@@ -140,12 +140,6 @@ class Pc(edge.Vm):
             raise Failed("no installation")
         return done, log
 
-    def picture(self, name: str) -> None:
-        folder = edge.OUT / "pictures"
-        folder.mkdir(parents=True, exist_ok=True)
-        p = run(REPO / "lab/vm-display.py", self.name, "shot", folder / f"{name}.png", env={**os.environ, "LAB_ROOT": str(LAB)})
-        self.r.say(f"picture: {name}.png" if p.returncode == 0 else f"no picture: {p.stdout[-300:]}")
-
     def hand(self, *commands) -> None:
         run(REPO / "lab/vm-display.py", self.name, *commands, check=True, env={**os.environ, "LAB_ROOT": str(LAB)})
 

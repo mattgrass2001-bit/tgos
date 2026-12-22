@@ -1,6 +1,7 @@
 """lab/edge-cases.py without a lab: it covers what docs/release-criteria-1.0.md says is left for a VM, and its cases hold together."""
 import base64
 import calendar
+import contextlib
 import importlib.util
 import json
 import random
@@ -39,7 +40,7 @@ def rows():
 def test_every_case_that_the_page_leaves_to_a_vm_has_a_place():
     page = {no: (where, state) for no, where, state in rows()}
     assert len(page) > 90
-    here = {no for _, numbers, *_ in [*ec.CASES.values(), *ic.CASES.values(), *kc.CASES.values()] for no in numbers if not no.startswith("KI-")}
+    here = {no for _, numbers, *_ in [*ec.CASES.values(), *ic.CASES.values(), *kc.CASES.values()] for no in numbers if not no.startswith(("KI-", "D-"))}
     assert here <= set(page) and set(ec.BY_HAND) <= set(page), "a number that the page does not have"
     assert not here & set(ec.BY_HAND)
     left = {no for no, (where, state) in page.items() if "V" in where and not state.startswith(("**shown**", "**open**"))}
@@ -114,6 +115,92 @@ class Walk:
         return None
 
 
+class Crashes:
+    """D-250 on a PC as it should be: what a start says, by how the one before it ended. `here` is False for a PC without D-250."""
+    LOOK = base64.b64encode(ec.AFTER_A_CRASH.encode()).decode()
+
+    def __init__(self, folder):
+        self.folder, self.here, self.ended, self.stopping, self.early, self.late, self.hangs, self.full, self.fills = folder, True, "shutdown", False, False, False, False, False, False
+        self.oops, self.dumps, self.open, self.reports, self.told, self.on, self.shown = 0, 0, 0, [], 0, False, False
+        self.runtime, self.next_runtime = True, True
+        self.begin()
+
+    def begin(self):
+        how, was_on = self.ended, self.on
+        self.ended, self.on, self.shown, self.allow = "shutdown", False, False, "yes"
+        if not self.here:
+            self.allow = "No such file or directory"
+            return
+        if self.oops and was_on:
+            self.dumps, self.why = self.dumps or 1, "oops"
+        self.oops, self.runtime = 0, self.next_runtime
+        if self.hangs:
+            self.allow = "No such file or directory"
+            return
+        if self.full:
+            self.allow = "no: disk"
+            return
+        self.open = self.open + 1 if how != "shutdown" else 0
+        if self.dumps:
+            title = {"panic": ec.HAD_TO_RESTART, "late": ec.WHILE_SHUTTING_DOWN, "oops": ec.NOT_SHUT_DOWN if how != "shutdown" else "The system reported an internal error"}[self.why]
+            self.report(title, self.why != "late" and (self.why == "panic" or how != "shutdown"))
+        elif how != "shutdown":
+            self.report(ec.NOT_SHUT_DOWN, None)
+        self.dumps = 0
+        if self.open >= 3:
+            self.allow = f"no: {self.open} starts in a row ended without a shutdown"
+        self.on = self.allow == "yes" and not self.fills and self.runtime
+
+    def report(self, title, notice):
+        self.reports.append({"title": title, "time": f"2026-12-22T10:{len(self.reports):02d}:00Z", **({} if notice is None else {"crash": {"notice": notice}})})
+
+    def dies(self, how, restarts):
+        """The PC has crashed: what the console says of it."""
+        if self.on:
+            self.dumps, self.why = 1, how
+        self.ended = "panic"
+        with (self.folder / "logs/serial.log").open("a") as f:
+            f.write("Kernel panic - not syncing: sysrq triggered crash\n" + (f"Rebooting in {restarts} seconds..\n" if restarts else ""))
+
+    def ssh(self, command):
+        if self.LOOK in command:
+            files = {f"system-crash-{n}.{kind}": mode for n, r in enumerate(self.reports) if "crash" in r
+                     for kind, mode in (("json", "644 root"), ("txt", "640 root"), ("raw", "600 root"))}
+            return 0, json.dumps({"kernel.panic": "10" if self.on else "0", "store": "efi_pstore" if self.on else "(null)", "allow": self.allow, "room": 9000 if self.fills else 90000,
+                                  "dumps": {"dump-type0-1": "600 root"} if self.dumps else {}, "files": files, "reports": self.reports})
+        if "--unit=lab-crash " in command:
+            self.dies("panic", 10 if self.on else 0)
+        elif command == "sudo systemctl poweroff" and self.late:
+            self.dies("late", 0)
+        elif command == "sudo systemctl reboot" and self.early:
+            self.begin()
+            self.on = False
+            self.dies("panic", 30)
+            self.begin()
+        elif "insmod" in command:
+            self.oops = 1
+            return 0, "BUG: unable to handle page fault for address: ffffffff"
+        elif command.startswith(("cat /sys/firmware/efi/efivars/dump-type", "cat /var/lib/tgos/problems/system-crash-")):
+            return 1, ""
+        elif command.endswith("cat ~/.local/state/tgos/crash-told"):
+            self.shown = self.shown or self.told != len(self.reports)
+            self.told = len(self.reports)
+            return 0, "system-crash-1" if self.told else ""
+        elif command == "pgrep -u tgos -f 'tgos-dashboard --crash-notice'":
+            return (0 if self.shown else 1), ""
+        elif command == "true" and self.ended in ("panic", "late"):
+            return 255, ""
+        else:
+            self.early = self.early or "touch /var/tgos-lab-early" in command
+            self.late = self.late or "start tgos-lab-late.service" in command
+            self.hangs = "rm -r" not in command if "/tgos-crash-report.service.d" in command else self.hangs
+            self.full = (self.full or "add-wants tgos-crash-report.service tgos-lab-full" in command) and "rm -f /var/tgos-lab-full*" not in command
+            self.fills = "rm /sys" not in command if "TgosLab" in command else self.fills
+            self.next_runtime = "--delete" in command if "efi=noruntime" in command else self.next_runtime
+            return None
+        return 0, ""
+
+
 class Dry(ec.Edge):
     """No VM: the commands are kept, and the answers are those of a healthy PC."""
 
@@ -123,12 +210,13 @@ class Dry(ec.Edge):
         self.served, self.full, self.mode, self.runs_in = "older", False, "protected", "protected"
         self.slept, self.devices, self.stopped, self.year = 0, ["0000:00:00.0"], [], "2026"
         self.due_in, self.modules, self.walk = 40000, Modules(), Walk()
+        (tmp / "logs").mkdir()
+        self.crashes = Crashes(tmp)
         self.failing = []
         self.refused = 'avc:  denied  { read } for comm="other" name="x"'
         self.usb, self.lang, self.window, self.sb, self.package = 0, "en_US.UTF-8", False, "on", False
         (tmp / "vm.conf").write_text("NAME=x\nMEM=6144\nCPUS=4\n")
         (tmp / "disk.qcow2").write_text("")
-        (tmp / "logs").mkdir()
 
     def lab(self, script, *args, **kw):
         assert (REPO / "lab" / script).exists()
@@ -144,7 +232,7 @@ class Dry(ec.Edge):
     def ssh(self, command, timeout=900):
         """A healthy PC: an update that is asked for is loaded, but on a full disk."""
         self.asked.append(("ssh", command))
-        for part in (self.modules, self.walk):
+        for part in (self.modules, self.walk, self.crashes):
             if (answer := part.ssh(command)) is not None:
                 return answer
         if command == "rpm-ostree status --json":
@@ -252,7 +340,13 @@ class Dry(ec.Edge):
     def up(self, limit=600):
         return ""
 
+    def picture(self, name):
+        self.asked.append(("picture", name))
+
     def restart(self):
+        if self.crashes.ended != "shutdown":
+            self.next = self.now                                                 # only a shutdown writes a loaded update into the menu
+        self.crashes.begin()
         self.modules.loaded, self.modules.bond = set(self.modules.at_start), False
         self.last, self.now = (self.now, self.next) if self.next not in (self.now, "hang") else (self.last, self.now)
         self.next = self.now
@@ -284,6 +378,8 @@ class Dry(ec.Edge):
     def qmp(self, command, **arguments):
         self.asked.append((command, arguments))
         self.awake = self.awake or command in ("send-key", "set_link")
+        if command == "system_reset" and self.crashes.ended == "shutdown":
+            self.crashes.ended = "reset"
         if command == "device_add":
             self.devices.append("0000:09:00.0")
         if command == "device_del" and arguments == {"id": "hub"}:
@@ -749,3 +845,14 @@ def test_the_case_of_the_walk_ends_when_nothing_was_measured(change, says, tmp_p
     vars(v.walk).update(change)
     with pytest.raises(ec.Failed, match=says):
         ec.others_while_the_files_get_fs_verity(v)
+
+
+@pytest.mark.parametrize("name", [n for n, c in ec.CASES.items() if "D-250" in c[1]])
+def test_a_pc_that_keeps_no_crash_does_not_pass(name, tmp_path, monkeypatch):
+    """0.1.10 and before: a panic after the health check stops the PC, and nothing says so afterwards."""
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    v = Dry(tmp_path)
+    v.crashes.here = v.crashes.on = False
+    with contextlib.suppress(ec.Failed):
+        ec.CASES[name][0](v)
+    assert v.r.bad

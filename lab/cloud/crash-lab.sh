@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+# Crash the image's kernel in QEMU without KVM, in about 30 s per start, with its systemd, the crash report's own programs and units, and UEFI firmware
+# whose variables outlive the crash (E-520). Not the image: a small system in one initramfs with the base's files, without SELinux, without greenboot
+# (a one-second stand-in passes its check) and without a desktop. The whole image is tried by lab/edge-cases.py.
+#
+#   lab/cloud/crash-lab.sh BASE WORK CASE      BASE = the unpacked base image (tools/unpack-base.py); needs qemu-system-x86, ovmf, btrfs-progs, busybox-static
+#
+# CASE   loop      a panic 5 s after each healthy start, until the PC no longer restarts by itself; then a normal restart; then power off
+#        shutdown  a panic while the PC switches off; then a start by hand
+#        full      a panic, then /var is full at the next start, then there is room again
+# Each start prints lines that begin with LAB to WORK/CASE.log.
+set -euo pipefail
+base=$(realpath "$1") work=$2 case=$3
+repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+mkdir -p "$work"; cd "$work"
+kernel=$(basename "$(echo "$base"/usr/lib/modules/*)")
+r=$PWD/root
+if [[ ! -e ird.gz || -n ${REBUILD:-} ]]; then
+  rm -rf "$r"; mkdir -p "$r"/{dev,etc/systemd,proc,root,run,sys,tmp,var,usr/{bin,lib64,libexec/tgos,lib/{systemd/system,sysctl.d}}}
+  ln -s usr/bin "$r/bin"; ln -s usr/bin "$r/sbin"; ln -s usr/lib "$r/lib"; ln -s usr/lib64 "$r/lib64"; ln -s usr/lib/systemd/systemd "$r/init"
+  take() {  # a program of the base and the libraries it names
+    local f=$1 l; install -D "$base/$f" "$r/$f"
+    for l in $(chroot "$base" /usr/bin/bash -c "LD_TRACE_LOADED_OBJECTS=1 /usr/lib64/ld-linux-x86-64.so.2 '/$f'" 2>/dev/null | grep -oE '/[^ ]+\.so[^ ]*'); do
+      [[ -e $r/usr/lib64/$(basename "$l") ]] || cp -L "$base/$l" "$r/usr/lib64/"; done; }
+  for f in bash cat chmod cp date dd df echo find grep head id journalctl ls mkdir mount mv od rm sleep stat sync systemctl true umount; do take usr/bin/$f; done
+  for f in systemd systemd-executor systemd-journald systemd-pstore systemd-shutdown systemd-sysctl; do take usr/lib/systemd/$f; done
+  cp -L "$base"/usr/lib64/ld-linux-x86-64.so.2 "$r/usr/lib64/"; ln -sf bash "$r/usr/bin/sh"
+  py=$(cd "$base/usr/bin" && ls python3.* | grep -xE 'python3\.[0-9]+' | head -1); take usr/bin/$py; ln -sf "$py" "$r/usr/bin/python3"
+  mkdir -p "$r/usr/lib64/$py"; (cd "$base/usr/lib64/$py" && find . -name __pycache__ -prune -o \( -name test -o -name idlelib -o -name ensurepip -o -name site-packages \) -prune -o -type f -print0 | cpio -0pdm --quiet "$r/usr/lib64/$py")
+  for l in "$r/usr/lib64/$py"/lib-dynload/*.so; do :; done
+  cp -L "$base"/usr/lib64/{libz.so.1,libcrypto.so.*,libexpat.so.1,libseccomp.so.2} "$r/usr/lib64/" 2>/dev/null || true
+  for u in basic.target emergency.target final.target local-fs-pre.target local-fs.target modprobe@.service multi-user.target paths.target poweroff.target reboot.target rescue.target \
+           shutdown.target slices.target sockets.target swap.target sysinit.target timers.target umount.target systemd-journald{.service,.socket,-dev-log.socket} systemd-poweroff.service \
+           systemd-reboot.service systemd-pstore.service; do cp "$base/usr/lib/systemd/system/$u" "$r/usr/lib/systemd/system/"; done
+  ln -s multi-user.target "$r/usr/lib/systemd/system/default.target"
+  install -D -m 0644 "$base/usr/lib/modules/$kernel/modules.dep" "$r/usr/lib/modules/$kernel/modules.dep"
+  printf 'NAME="TGOS"\nTGOS_VERSION="0.1.99"\n' >"$r/etc/os-release"; echo 0123456789abcdef0123456789abcdef >"$r/etc/machine-id"; echo annas-pc >"$r/etc/hostname"
+  printf 'root:x:0:0::/root:/usr/bin/bash\nanna:x:1000:1000:Anna:/home/anna:/usr/bin/bash\n' >"$r/etc/passwd"; printf 'root:x:0:\nwheel:x:10:anna\nanna:x:1000:\n' >"$r/etc/group"
+
+  # TGOS's own files, as they are in this checkout
+  install -m 0755 "$repo"/image/files/usr/libexec/tgos/{tgos-crash-report,tgos-panic-restart-end} "$r/usr/libexec/tgos/"
+  install -m 0644 "$repo"/image/files/usr/lib/systemd/system/{tgos-crash-report,tgos-panic-restart-end}.service "$r/usr/lib/systemd/system/"
+  install -m 0755 "$repo/image/files/usr/lib/dracut/modules.d/99tgos-pin/tgos-panic-restart.sh" "$r/usr/libexec/tgos-panic-restart"
+  sys=$r/usr/lib/systemd/system
+  unit() { printf '%b' "$2" >"$sys/$1"; }
+  unit tgos-panic-restart.service '[Unit]\nDefaultDependencies=no\nBefore=sysinit.target\n[Service]\nType=oneshot\nRemainAfterExit=yes\nExecStart=/usr/libexec/tgos-panic-restart\n'
+  # Not a mount unit: it would wait for udev, which is not here.
+  unit lab-var.service '[Unit]\nDefaultDependencies=no\nBefore=local-fs.target tgos-crash-report.service systemd-pstore.service\n[Service]\nType=oneshot\nRemainAfterExit=yes\nExecStart=/usr/bin/mount -t btrfs /dev/vda /var\n'
+  unit greenboot-healthcheck.service '[Unit]\nBefore=greenboot-success.target\n[Service]\nType=oneshot\nRemainAfterExit=yes\nExecStart=/usr/bin/sleep 1\n'
+  unit greenboot-success.target '[Unit]\nRequires=greenboot-healthcheck.service\nAfter=greenboot-healthcheck.service\n'
+  unit lab.service '[Unit]\nAfter=tgos-panic-restart-end.service greenboot-success.target\n[Service]\nExecStart=/usr/bin/lab\nStandardOutput=tty\nStandardError=tty\nTTYPath=/dev/ttyS0\n'
+  # Late in a shutdown, after both of TGOS's stops
+  unit lab-late.service '[Unit]\nBefore=tgos-crash-report.service tgos-panic-restart-end.service\n[Service]\nType=oneshot\nRemainAfterExit=yes\nExecStart=/usr/bin/true\nExecStop=/usr/bin/lab late\nStandardOutput=tty\nTTYPath=/dev/ttyS0\nDefaultDependencies=no\n'
+  sed -i '/^DefaultDependencies/d; s/^Before=.*/&\nDefaultDependencies=no\nConflicts=shutdown.target\nBefore=shutdown.target/' "$sys/lab-late.service"
+  for u in tgos-crash-report tgos-panic-restart-end; do mkdir -p "$sys/$u.service.d"; printf '[Service]\nStandardOutput=tty\nStandardError=tty\nTTYPath=/dev/ttyS0\n' >"$sys/$u.service.d/lab.conf"; done
+  for t in sysinit.target:systemd-journald.service sysinit.target:systemd-pstore.service sysinit.target:tgos-crash-report.service sysinit.target:tgos-panic-restart.service sysinit.target:lab-late.service \
+           local-fs.target:lab-var.service greenboot-success.target:tgos-panic-restart-end.service multi-user.target:greenboot-success.target multi-user.target:lab.service; do
+    mkdir -p "$sys/${t%%:*}.wants"; ln -sf "../${t#*:}" "$sys/${t%%:*}.wants/"; done
+  cat >"$r/usr/bin/lab" <<'LAB'
+#!/usr/bin/bash
+# What this start does. /dev/vdb's first byte counts the starts.
+name=$(grep -oE 'lab=[a-z]+' /proc/cmdline); name=${name#lab=}
+say() { echo "LAB $(cut -d' ' -f1 /proc/uptime 2>/dev/null || head -c 6 /proc/uptime) $*"; }
+n=$(od -An -tu1 -N1 /dev/vdb); n=$((n))
+crash() { say "start $n: panic"; echo 1 >/proc/sys/kernel/sysrq; echo c >/proc/sysrq-trigger; }
+if [[ ${1:-} == late ]]; then
+  say "start $n: shutdown, kernel.panic=$(cat /proc/sys/kernel/panic) store=$(cat /sys/module/pstore/parameters/backend)"
+  [[ $name == shutdown && $n == 1 ]] && crash
+  exit 0
+fi
+n=$((n + 1)); printf "\\x$(printf %02x $n)" | dd of=/dev/vdb conv=notrunc bs=1 count=1 status=none; sync /dev/vdb
+for u in tgos-crash-report systemd-pstore tgos-panic-restart-end; do say "start $n: $u $(systemctl show -P Result -P ActiveState -P ExecMainStatus $u.service | head -c 60 | while read -r x; do echo -n "$x "; done)"; done
+say "start $n: allow='$(cat /run/tgos-crash/allow)' kernel.panic=$(cat /proc/sys/kernel/panic) store=$(cat /sys/module/pstore/parameters/backend) kmsg_bytes=$(cat /sys/module/pstore/parameters/kmsg_bytes) room=$(stat -f -c '%a*%S' /sys/firmware/efi/efivars)"
+ls -la /var/lib/tgos /var/lib/tgos/crash /var/lib/tgos/problems /run/tgos-crash | while read -r x; do say "  $x"; done
+cat /var/lib/tgos/crash/session.json; echo
+for f in /var/lib/tgos/problems/*.json; do [[ -e $f ]] && { say "== $f"; cat "$f"; echo; }; done
+[[ $n == 2 ]] && for f in /var/lib/tgos/problems/*.txt; do [[ -e $f ]] && { say "== $f"; cat "$f"; }; done
+sleep 3
+case $name:$n in
+  loop:[123]) crash ;;
+  loop:4) say "start 4: a normal restart"; systemctl reboot ;;
+  shutdown:1) systemctl poweroff ;;
+  full:1) dd if=/dev/urandom of=/var/fill bs=1M status=none; dd if=/dev/urandom of=/var/fill2 bs=4k status=none; sync; df /var | while read -r x; do say "$x"; done; crash ;;
+  full:2) rm -f /var/fill /var/fill2; sync; systemctl reboot ;;
+  *) say "start $n: power off"; systemctl poweroff ;;
+esac
+LAB
+  sed -i 's/cut -d. . -f1 \/proc\/uptime 2>\/dev\/null || //' "$r/usr/bin/lab"; chmod 755 "$r/usr/bin/lab"
+  (cd "$r" && find . -print0 | cpio -0o -H newc --quiet) | gzip -1 >ird.gz
+fi
+cp /usr/share/OVMF/OVMF_VARS_4M.fd "$case.vars"; rm -f "$case.disk" "$case.log"; truncate -s 300M "$case.disk"; mkfs.btrfs -q -f "$case.disk"; truncate -s 1M "$case.count"; printf '\0' | dd of="$case.count" conv=notrunc bs=1 status=none
+run() {  # SECONDS: until the machine switches itself off, or is taken for stopped
+  timeout "$1" qemu-system-x86_64 -machine q35 -accel tcg -cpu max -m 1900 -nographic -nodefaults -serial "file:$case.part" -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
+    -drive if=pflash,format=raw,file="$case.vars" -drive if=virtio,format=raw,file="$case.disk" -drive if=virtio,format=raw,file="$case.count" -kernel "$base/usr/lib/modules/$kernel/vmlinuz" \
+    -initrd ird.gz -append "console=ttyS0 loglevel=4 selinux=0 systemd.show_status=0 lab=$case" && echo "LAB the machine is off" >>"$case.part" || echo "LAB still not off after $1 s" >>"$case.part"
+  tr -d '\r' <"$case.part" >>"$case.log"; rm "$case.part"; }
+run "${SECONDS_MAX:-400}"
+[[ $case != shutdown ]] || run 200
+grep -a 'LAB' "$case.log"
