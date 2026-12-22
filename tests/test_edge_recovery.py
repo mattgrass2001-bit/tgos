@@ -11,7 +11,7 @@ import subprocess
 
 import pytest
 
-from softboot import AFTER_CHECK, COUNT, FILES, ID, PC, REPO, SUCCESS, PowerLoss, digest, program, walk
+from softboot import AFTER_CHECK, COUNT, FILES, ID, PC, REPO, SUCCESS, PowerLoss, checksum, digest, program, walk
 
 BROKEN = ("dies", "fails", "noload")
 
@@ -52,6 +52,31 @@ def test_a_boot_menu_that_cannot_be_written_does_not_end_the_way_back(kind):
     states, bad, worst = walk({"A": "ok", "O": "ok", "N": kind}, ["A", "O"], ["N"], rollback_fails=True, failing_writes=False)
     assert not bad, told(bad)
     assert len(states) > 80 and worst <= 6
+
+
+@pytest.mark.parametrize("kind", BROKEN)
+def test_the_same_version_with_another_kernel_parameter_that_never_starts(kind):
+    """`rpm-ostree kargs` makes a second deployment of the running image, A'. greenboot names both alike, so its way back does nothing, and A'
+    stays the boot menu's first entry. Each count ends in A: no order of power cuts makes A' start for good (second review of D-176, 1)."""
+    states, bad, worst = walk({"A": "ok", "O": "ok", "A'": kind}, ["A", "O"], ["A'"])
+    assert not bad, told(bad)
+    assert len(states) > 300 and worst <= 6
+
+
+@pytest.mark.parametrize("kind", BROKEN)
+def test_an_older_version_that_a_person_went_back_to_and_that_stops_working(kind):
+    """`ujust tgos-updates back` turns the boot menu round. The older version is counted from that moment on, and not from the shutdown only.
+    What is left is a power cut right between those two writes, while the older version is one that no longer starts."""
+    states, bad, worst = walk({"N": "ok", "A": "ok"}, ["N", "A"], turns={"A": kind}, back=True)
+    assert len(states) > 250 and worst <= 6
+    assert all(steps[-1].endswith("back; restart: power loss before write 2") for steps, _, _ in bad), told(bad)
+
+
+@pytest.mark.parametrize("kind", BROKEN)
+def test_a_broken_update_while_the_person_goes_back_by_hand_too(kind):
+    states, bad, worst = walk({"A": "ok", "O": "ok", "N": kind}, ["A", "O"], ["N"], back=True, cuts=2, failing_writes=False)
+    assert not bad, told(bad)
+    assert len(states) > 150 and worst <= 6
 
 
 @pytest.mark.parametrize("saves_success", [True, False])
@@ -246,6 +271,110 @@ def test_an_update_loaded_after_three_starts_that_were_cut_off_is_not_listed():
     assert pc.start() == "healthy" and pc.booted == "M"
 
 
+@pytest.mark.parametrize("cut", range(12))
+def test_a_power_cut_after_a_kernel_parameter_that_does_not_start(cut):
+    """The shortest way of the second review's first finding: A' never starts, GRUB goes back to A, and the power goes in that start."""
+    pc = PC({"A": "ok", "O": "ok", "A'": "dies"}, ["A", "O"])
+    assert pc.start() == "healthy"
+    pc.shut_down("A'")
+    assert pc.menu == ["A'", "A"] and [pc.start() for _ in range(4)] == ["dies"] * 4
+    pc.writes_left = cut
+    try:
+        assert pc.start() == "healthy"
+    except PowerLoss:
+        pass
+    pc.writes_left = None
+    if pc.env.get(SUCCESS) == "1" and COUNT not in pc.env:
+        return                                                                 # the moment without a count (D-176)
+    assert ("healthy", "A") in [(pc.start(), pc.booted) for _ in range(6)]
+
+
+@pytest.mark.parametrize("cut", range(9))
+def test_back_and_a_power_cut_instead_of_a_restart(cut):
+    """The older version does not start any more. The person went back to it, and the power went before the restart."""
+    pc = PC({"N": "ok", "A": "ok"}, ["N", "A"])
+    assert pc.start() == "healthy" and pc.back() and pc.menu == ["A", "N"]
+    assert pc.env[COUNT] == "4" and pc.env["tgos_counted"] == "running:" + digest("A")
+    pc.kinds["A"] = "dies"
+    assert [pc.start() for _ in range(4)] == ["dies"] * 4
+    try:
+        cut_off(pc, cut)
+    except pytest.fail.Exception:
+        pass                                                                   # fewer writes than that: a whole start
+    pc.writes_left = None
+    if pc.env.get(SUCCESS) == "1" and COUNT not in pc.env:
+        return                                                                 # the moment without a count (D-176)
+    assert ("healthy", "N") in [(pc.start(), pc.booted) for _ in range(6)]
+
+
+def test_an_update_gets_all_its_starts_after_starts_that_were_cut_off():
+    """Two starts of the running version were cut off, and in the third the person restarts early, into an update that works. It takes over
+    the count, but not what the running version used up of it: one start cut off is no reason to list it (second review of D-176, 2)."""
+    pc = PC({"A": "ok", "O": "ok", "M": "ok"}, ["A", "O"])
+    assert pc.start() == "healthy"
+    for _ in range(3):
+        cut_off(pc, 2)
+    pc.checked = False
+    pc.shut_down("M")
+    assert pc.menu == ["M", "A"] and pc.env[COUNT] == "1" and pc.env["tgos_counted"] == "running:" + digest("A")
+    for _ in range(3):
+        cut_off(pc, 4)                                                         # each after `unfinalized`
+        assert pc.booted == "M"
+    assert pc.start() == "healthy" and pc.booted == "M" and pc.menu == ["M", "A"] and not pc.listed
+
+
+def test_a_choice_in_the_menu_after_an_update_whose_clearing_was_cut_stays_a_choice():
+    """As the test below for the running version, here for an update's first passing start (second review of D-176, 3)."""
+    pc = after_update("ok")
+    for n in range(12):
+        before = pc.state()
+        cut_off(pc, n)
+        if pc.env.get(SUCCESS) == "1" and COUNT not in pc.env and pc.env.get(ID) == digest("N"):
+            break
+        pc.menu, pc.env = list(before[0]), dict(before[1])
+    assert pc.booted == "N" and pc.env["tgos_counted"] == digest("N") and COUNT not in pc.env and pc.env[ID] == digest("N")
+    assert pc.start(1) == "healthy" and pc.booted == "A" and pc.menu == ["N", "A"]
+
+
+@pytest.mark.parametrize("kind", ["dies", "noload"])
+def test_an_update_that_never_starts_does_not_hold_a_pc_that_rests(kind):
+    """No version passes the check, and the PC rests in the one that can be used. The next update never starts: its starts are counted although
+    the check of the running one has not passed, and the PC rests again where it was (second review of D-176, 4)."""
+    pc = after_update("dies")
+    pc.kinds |= {"A": "fails", "M": kind}
+    said = [pc.start()]
+    while said[-1] != "stays":
+        said.append(pc.start())
+        assert len(said) < 20
+    pc.shut_down("M")
+    assert pc.menu == ["M", "A"] and pc.env[COUNT] == "4" and pc.env["tgos_counted"] == digest("M")
+    said = [pc.start() for _ in range(14)]
+    assert said[-3:] == ["stays"] * 3 and pc.booted == "A" and pc.menu == ["A", "M"]
+
+
+def test_a_resting_pc_stays_when_the_power_goes_during_the_check():
+    """The check takes a while. Before, a power cut during it started the update that was left, at every start (second review of D-176, 4)."""
+    pc = after_update("dies")
+    pc.kinds["A"] = "fails"
+    said = [pc.start()]
+    while said[-1] != "stays":
+        said.append(pc.start())
+        assert len(said) < 20
+    pc.shut_down()
+    for _ in range(5):
+        cut_off(pc, 2)                                                         # GRUB writes once, `unfinalized` once, then the check begins
+        assert pc.booted == "A" and pc.env[SUCCESS] == "1"
+    assert pc.start() == "stays" and pc.booted == "A"
+
+
+def test_greenboots_line_about_grubs_choice_is_read_as_it_is_written():
+    """The simulation writes the line as greenboot does ("expected deployment ID, booted ID"), so that `record` takes the version from it."""
+    pc = after_update("noload")
+    assert pc.start() == "healthy" and pc.booted == "A"
+    assert pc.fu.EXPECTED.search(pc.journal[0])[1] == digest("N")[7:]
+    assert pc.fu.not_started(pc.fu.deployments(), pc.journal[0])["checksum"] == checksum("N")
+
+
 def test_a_name_that_an_older_tgos_left_behind_is_no_failed_version():
     """0.1.8 counts nothing and removes no name. Coming back from it must not make 0.1.8's own version one that "was left before it passed",
     or the next starts would not be counted (review of D-176, 2)."""
@@ -292,7 +421,7 @@ def test_an_update_that_greenboot_took_back_is_no_end_for_a_later_count():
     cut_off(pc, 2)
     pc.checked = False
     pc.shut_down("N")
-    assert [pc.start() for _ in range(4)] == ["again", "again", "back", "healthy"] and pc.booted == "A"
+    assert [pc.start() for _ in range(4)] == ["again"] * 3 + ["back"] and pc.start() == "healthy" and pc.booted == "A"
     assert [e["digest"] for e in pc.listed] == [digest("N")] and pc.env["tgos_left"] == digest("N")
     for _ in range(9):
         cut_off(pc, 1)

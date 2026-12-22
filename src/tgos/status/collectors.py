@@ -385,9 +385,13 @@ class LocalMeasuredBoot:
 
 
 def tpm_answers(local: LocalMeasuredBoot) -> bool:
-    """Whether this status check heard from the TPM. The PCRs are read only when there is an event log; without one, the kernel's
-    entry for the TPM decides (the log disappears together with it when the driver loses the chip)."""
-    return bool(local.pcrs) if local.measured is not None else os.path.isdir(PCR_DIR)
+    """Whether this status check heard from the TPM. The PCRs were read only when there is an event log that can be read; otherwise one is
+    read here. Where the driver shows no SHA-256 PCRs, its entry for the TPM decides (it goes when the driver loses the chip)."""
+    if local.measured is not None:
+        return bool(local.pcrs)
+    if os.path.isdir(f"{PCR_DIR}/pcr-sha256"):
+        return bool(read_pcrs_sysfs(pcrs=range(1)))
+    return os.path.isdir(PCR_DIR)
 
 
 def collect_local_measured_boot(eventlog_path: str = EVENTLOG, ima_path: str | None = None) -> LocalMeasuredBoot:

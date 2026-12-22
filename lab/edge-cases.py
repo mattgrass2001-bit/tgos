@@ -37,6 +37,8 @@ ADDRESS = f"{REGISTRY}/tgos:edge-cases"
 PROGRAM = "/usr/libexec/tgos/tgos-failed-updates"
 EMERGENCY, LOGIN = "You are in emergency mode", "login: "
 MET_IN_A_VM = 3                                            # `tgos status`: met_on_virtual_tpm
+WRITABLE = "ro=$(findmnt -no OPTIONS {0} | grep -cE '^ro(,|$)'); [ \"$ro\" != 1 ] || sudo mount -o remount,rw {0}"
+AS_BEFORE = "[ \"$ro\" != 1 ] || sudo mount -o remount,bind,ro {0}"
 CASES: dict[str, tuple] = {}                               # name: (function, numbers in the list, P0?, about how long)
 
 # Cases of the list that need a VM and are not here, and why. The page says the same (tests/test_edge_cases_lab.py compares the two).
@@ -255,13 +257,22 @@ class Edge(Vm):
         self.r.check(rc == want, f"tgos status: exit {rc}" + ("" if rc == want else "\n" + text[-1500:]))
 
     def fill(self, folder: str, leave: int) -> None:
-        """All of FOLDER's file system but LEAVE bytes is taken."""
-        self.out(f"free=$(df --output=avail -B1 {folder} | tail -1); [ $free -le {leave} ] || sudo fallocate -l $((free - {leave})) "
-                 f"{folder}/tgos-lab-full; sync")
-        self.r.say(f"--- {folder}: " + self.out(f"df -h {folder} | tail -1"))
+        """All of FOLDER's file system but LEAVE bytes is taken. `/boot` is mounted read-only (E-207)."""
+        self.out(f"{WRITABLE.format(folder)}; free=$(df --output=avail -B1 {folder} | tail -1); [ $free -le {leave} ] || "
+                 f"sudo fallocate -l $((free - {leave})) {folder}/tgos-lab-full; sync; {AS_BEFORE.format(folder)}")
+        free = self.out(f"df --output=avail -B1 {folder} | tail -1")
+        self.r.check(free.isdigit() and int(free) <= leave + (32 << 20), f"{folder} is full but for {free} bytes")
 
     def empty(self, folder: str) -> None:
-        self.out(f"sudo rm -f {folder}/tgos-lab-full; sync")
+        self.out(f"{WRITABLE.format(folder)}; sudo rm -f {folder}/tgos-lab-full; sync; {AS_BEFORE.format(folder)}")
+
+    def sleep(self, seconds: int) -> bool:
+        """To sleep (suspend-to-idle) and back by the clock chip. Whether the kernel says that it slept."""
+        count = "cat /sys/power/suspend_stats/success"
+        before = self.out(count)
+        rc = self.ssh(f"sudo rtcwake -m freeze -s {seconds}", 300)[0]
+        after = self.out(count)
+        return rc == 0 and before.isdigit() and after.isdigit() and int(after) > int(before)
 
     def random_cuts(self, most: int = 3) -> str:
         """The restart into a loaded update, with up to MOST power cuts at random moments."""
@@ -313,12 +324,16 @@ def neither_version_passes(v: Edge):
           "/etc/greenboot/check/required.d/50-lab-fails.sh; sudo chmod 755 /etc/greenboot/check/required.d/50-lab-fails.sh; sync")
     v.update("hang")
     v.ssh("sudo systemctl reboot --no-block", 30)
-    v.r.say(f"--- {v.until_login()}")
+    starts = v.until_login()
+    v.r.check(starts.count("stopped") == 4, f"the update stopped at each of its four starts ({starts})")
     for _ in range(8):                                     # greenboot restarts the PC after each failed check, as long as it counts
         time.sleep(45)
         v.up()
         if v.out("systemctl show -P ActiveState greenboot-healthcheck.service") == "failed" and int(v.out("cut -d. -f1 /proc/uptime") or 0) > 90:
+            v.r.check(True, "greenboot restarts the PC no more")
             break
+    else:
+        v.r.check(False, "greenboot still restarts the PC, or its check did not fail")
     m = v.names()
     v.r.check(m.split(" | ")[0] == "*older", f"the PC rests in the version that starts ({m}; {v.out('sudo grub2-editenv - list | tr -s "\\n" " "')})")
     v.out("sudo rm /etc/greenboot/check/required.d/50-lab-fails.sh; sync")
@@ -348,7 +363,8 @@ def general_right_after_the_update(v: Edge):
 def older_version_chosen_while_the_way_back_is_pending(v: Edge):
     v.update("hang")
     v.ssh("sudo systemctl reboot --no-block", 30)
-    v.r.say(f"--- {v.until_login(choose_at=2)}")
+    starts = v.until_login(choose_at=2)
+    v.r.check(starts == ["stopped", "stopped", "second entry chosen", "login"], f"the older version was chosen after two stopped starts ({starts})")
     v.runs("older", "after two stopped starts the older version was chosen")
     v.restart()
     v.runs("older", "and stays")
@@ -361,7 +377,8 @@ def wrong_clocks(v: Edge):
     for year in ("2001", "2035"):
         v.off()
         v.start(f"-rtc base={year}-01-01T00:00:00")
-        v.r.say(f"--- clock chip {year}: the system says {v.out('date -u')}")
+        chip = v.out("cat /sys/class/rtc/rtc0/date")
+        v.r.check(chip.startswith(year), f"the clock chip says {chip}, the system {v.out('date -u')}")
         v.runs("older", f"clock chip {year}")
         v.verdict()
     v.out("sudo systemctl enable chronyd.service; sync")
@@ -433,7 +450,8 @@ def full_boot_partition(v: Edge):
     v.r.say(v.out("sudo timeout 1800 systemctl start uupd.service; echo uupd exit $?", 2000))
     v.restart()
     v.runs("older", "the update could not be written into the boot menu")
-    v.r.say(v.out("sudo journalctl -b -1 -u ostree-finalize-staged.service -o cat --no-pager | tail -4"))
+    why = v.out("sudo journalctl -b -1 -u ostree-finalize-staged.service -u uupd.service -o cat --no-pager | grep -iE 'space|ENOSPC' | tail -4")
+    v.r.check(bool(why), f"and the full partition was the reason: {why}")
     v.empty("/boot")
     v.update("kernel")
     v.restart()
@@ -459,6 +477,9 @@ def a_month_without_the_internet(v: Edge):
           f"sudo nmcli con mod \"{c}\" ipv4.never-default yes ipv4.ignore-auto-dns yes ipv6.method disabled; sudo systemctl disable chronyd; sync")
     v.off()
     v.start(time.strftime("-rtc base=%Y-%m-%dT%H:%M:%S", time.gmtime(time.time() + 31 * 86400)))
+    now = v.out("date +%s")
+    v.r.check(now.isdigit() and int(now) > time.time() + 30 * 86400, f"the clock is a month ahead: {v.out('date -u')}")
+    v.r.check(v.ssh("timeout 10 bash -c '</dev/tcp/registry.tgos.lab/5000'")[0] != 0, "the registry cannot be reached")
     v.runs("older", "a start after a month without the internet")
     v.verdict()
     v.r.say("uupd.service: " + v.out("sudo timeout 1800 systemctl start uupd.service; echo exit $?", 2000))
@@ -499,8 +520,8 @@ def zombie_update(v: Edge):
 @case("2.12", 15)
 def sleep_with_a_loaded_update(v: Edge):
     v.update("good")
-    for _ in range(3):
-        v.out("sudo rtcwake -m freeze -s 60", 300)
+    for n in range(3):
+        v.r.check(v.sleep(60), f"sleep {n + 1}: the kernel says that it slept")
     v.r.check("+good" in v.names(), f"after three sleeps the update is still loaded ({v.names()})")
     v.restart()
     v.runs("good", "and starts")
@@ -620,10 +641,11 @@ def twelve_more_disks(v: Edge):
 @case("7.2 7.4 7.14", 15, p0=True)
 def services_go_and_come(v: Edge):
     """The journal ends, and the protections' services run again without it."""
-    v.out("sudo systemctl stop systemd-journald.socket systemd-journald-dev-log.socket systemd-journald.service")
-    rc, text = v.ssh("sudo systemctl restart tgos-protected-hardening.service tgos-protected-sysctl.service; "
-                     "systemctl is-active tgos-protected-hardening.service tgos-protected-sysctl.service")
-    v.r.check(rc == 0, f"both services run again without a journal: {text}")
+    v.out("sudo systemctl stop systemd-journald.socket systemd-journald-dev-log.socket systemd-journald-audit.socket systemd-journald.service")
+    v.ssh("sudo systemctl restart tgos-protected-hardening.service tgos-protected-sysctl.service")
+    v.r.check(v.out("systemctl show -P ActiveState systemd-journald.service") != "active", "the journal has ended")
+    for unit in ("tgos-protected-hardening", "tgos-protected-sysctl"):               # `is-active A B` is content with one of the two
+        v.r.check(v.ssh(f"systemctl is-active -q {unit}.service")[0] == 0, f"{unit}.service runs again without a journal")
     v.verdict()
     v.out("sudo systemctl start systemd-journald.service")
     v.verdict()
@@ -638,12 +660,13 @@ def services_go_and_come(v: Edge):
 def fifty_sleeps(v: Edge):
     """50 times to sleep and back (suspend-to-idle, by the clock chip)."""
     for n in range(1, max(v.rounds, 50) + 1):
-        v.out("sudo rtcwake -m freeze -s 15", 300)
+        slept = v.sleep(15)
         time.sleep(8)
         age = v.out("echo $(( $(date +%s) - $(stat -c %Y /run/tgos/status.json) ))")
         rc = v.ssh("sudo tgos status >/dev/null")[0]
-        if rc != MET_IN_A_VM or not age.isdigit() or int(age) > 60 or n % 10 == 0:
-            v.r.check(rc == MET_IN_A_VM and age.isdigit() and int(age) <= 60, f"sleep {n}: tgos status exit {rc}, the last check is {age} s old")
+        good = slept and rc == MET_IN_A_VM and age.isdigit() and int(age) <= 60
+        if not good or n % 10 == 0:
+            v.r.check(good, f"sleep {n}: {'slept' if slept else 'did not sleep'}, tgos status exit {rc}, the last check is {age} s old")
     v.restart()
     v.runs("older", "an ordinary start after them")
 
@@ -654,10 +677,14 @@ def a_device_after_the_check(v: Edge):
     v.off()
     v.start("-device pcie-root-port,id=rp1,chassis=9,slot=9")
     v.verdict()
+    devices = "ls /sys/bus/pci/devices"
+    before = set(v.out(devices).split())
     v.qmp("device_add", driver="virtio-net-pci", id="late", bus="rp1")
     time.sleep(5)
-    v.r.say(v.out("for g in /sys/kernel/iommu_groups/*; do echo $(basename $g) $(cat $g/type) $(ls $g/devices | tr '\\n' ' '); done | sort -n | tail -4"))
-    v.r.check("DMA" in v.out("cat $(ls -td /sys/kernel/iommu_groups/*/ | head -1)type"), "the new device is behind the IOMMU")
+    late = set(v.out(devices).split()) - before
+    if v.r.check(len(late) == 1, f"one more PCI device: {' '.join(late) or 'none'}"):
+        kind = v.out(f"cat /sys/bus/pci/devices/{late.pop()}/iommu_group/type")
+        v.r.check(kind.startswith("DMA"), f"the new device is behind the IOMMU ({kind})")
     v.verdict()
 
 
@@ -690,7 +717,8 @@ def the_worst_possible_tuesday(v: Edge):
         v.fill("/var", v.rng.choice([300, 900, 2500]) << 20)
         v.serve(v.rng.choice(["hang", "big"]))
         v.out("sudo systemd-run --unit=lab-load python3 -c 'm = bytearray(1500 << 20); import time; time.sleep(600)'; "
-              "sudo systemctl start --no-block uupd.service; sleep 2; sudo rtcwake -m freeze -s 10", 120)
+              "sudo systemctl start --no-block uupd.service; sleep 2", 120)
+        v.r.check(v.sleep(10), f"round {n + 1}: the PC slept while the update came")
         time.sleep(v.rng.uniform(0, 20))
         v.ssh("sudo ip link set $(ip -o route show default | sed -E 's/.* dev ([^ ]+).*/\\1/') down", 10)
         time.sleep(v.rng.uniform(0, 5))
@@ -825,6 +853,10 @@ def main(argv: list[str]) -> int:
                 r.check(False, f"the case ended early: {exc}\n{traceback.format_exc(limit=-3)}")
                 if v.running():
                     r.say("--- the end of the console:\n" + (v.dir / "logs/serial.log").read_text(errors="replace")[-3000:])
+            if left := list(v.dir.glob("edge-*.qcow2")):   # a case that ended early
+                v.cut()
+                for disk_file in left:
+                    disk_file.unlink()
             r.say(f"RESULT: {'FAIL' if r.bad or not r.good else 'PASS'} ({r.good} checks passed, {r.bad} failed)")
             if r.bad or not r.good:
                 failed.append(name)

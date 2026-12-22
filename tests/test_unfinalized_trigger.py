@@ -539,12 +539,13 @@ def test_a_name_without_a_count_is_removed_at_the_next_start(fu, env, left):
 
 
 def test_a_stale_name_does_not_make_greenboots_later_trigger_ours(fu):
-    # The name of an earlier count is removed before the trigger is judged; then the KI-116 case is handled as before.
+    # A name without a count is an earlier count's, which ended with a passing check. The trigger that names the same version is then left
+    # over too (second review of D-176, 3). Both go.
     env = trigger(LISTED) | {"tgos_counted": LISTED}
     pc = on(fu, PC([d(RUNNING, booted=True), d(OLDER)], env))
     fu.main(["tgos-failed-updates", "unfinalized"])
     assert pc.env == {"saved_entry": "x", "boot_success": "1"}
-    assert [c[3:] for c in pc.calls if c[2] == "unset"] == [["tgos_counted"], ["greenboot_next_deployment_id", "fallback"]]
+    assert [c[3:] for c in pc.calls if c[2] == "unset"] == [["greenboot_next_deployment_id", "fallback"], ["tgos_counted"]]
 
 
 def test_a_name_that_cannot_be_removed_does_not_stop_the_rest(fu):
@@ -766,7 +767,7 @@ def test_without_a_passing_check_in_this_start_nothing_is_counted(fu, note):
         (fu.tmp / "run/tgos/update-notice.json").write_text(note if isinstance(note, str) else json.dumps(note))
     pc = on(fu, PC([d(NEW, staged=True), d(RUNNING, booted=True)], {"boot_success": "1"}))
     assert shutdown(fu, pc, NEW) == 0
-    assert "boot_counter" not in pc.env and pc.calls == [] and "has not passed in this start" in fu.logged[-1][1]
+    assert "boot_counter" not in pc.env and [c[2] for c in pc.calls] == ["list"] and "has not passed in this start" in fu.logged[-1][1]
 
 
 def test_without_this_starts_id_nothing_is_counted(fu):

@@ -1,6 +1,10 @@
-# Independent review of D-176
+# Independent reviews of D-176
 
-2026-12-22. The reviewer (a separate agent that did not write the change) had the diff, the program and the simulation, wrote programs of its own,
+Both on 2026-12-22, by separate agents that had not written the change.
+
+## First review
+
+The reviewer had the diff, the program and the simulation, wrote programs of its own,
 ran the program in a mount namespace with a real ext4 `/boot`, and was asked to break it. Verdict: "not ready", no blocker, seven findings. All
 were confirmed and handled before the pull request. The reviewer's scenarios were run again on the new code, and behaved as wanted.
 
@@ -16,3 +20,21 @@ were confirmed and handled before the pull request. The reviewer's scenarios wer
 
 Also noted, and left as it is: a GRUB environment whose 1,024 bytes are full and hold no `#` takes no further value. TGOS writes four short names,
 greenboot three; the block is not close to full.
+
+## Second review
+
+Of the whole branch, after the first review's faults were handled. The reviewer wrote a second walk on top of the simulation: three entries in the
+boot menu, both ways back (bootc's and rpm-ostree's), restarts before the check has passed, two deployments of one image, `back`, and greenboot's
+real words in the journal. Verdict: "ready after fixes". Handled before the pull request:
+
+| No. | Finding | What was done |
+|---|---|---|
+| 1 | `settle` cleared the count when the counted version ran as the second entry. (a) `rpm-ostree kargs` makes a second deployment of the same image, which greenboot cannot tell from the first. If it never starts and the power goes in the start that came back, it started for good. (b) The same after `ujust tgos-updates back` with a power cut instead of a restart, when the older version no longer starts | The boot menu's first entry is counted instead. `back` starts that count itself, right after it has turned the menu round. Tests: `test_the_same_version_with_another_kernel_parameter_that_never_starts`, `test_a_power_cut_after_a_kernel_parameter_that_does_not_start`, `test_an_older_version_that_a_person_went_back_to_and_that_stops_working`, `test_back_and_a_power_cut_instead_of_a_restart` |
+| 2 | An update that took over the running version's count also took over its low number, so one start that was cut off could list it | It gets all of its own starts. Test: `test_an_update_gets_all_its_starts_after_starts_that_were_cut_off` |
+| 3 | Finding 7 (b) of the first review was handled for the running version's count only, not for an update's first passing start | Both. Test: `test_a_choice_in_the_menu_after_an_update_whose_clearing_was_cut_stays_a_choice` |
+| 4 | Limit (c) of D-176 said less than is true: a power cut during the check ended the rest for good, and so did a second update that never starts | The rest is written before the check too, and an update that is loaded meanwhile is counted. The limit that is left is described as it is. Tests: `test_a_resting_pc_stays_when_the_power_goes_during_the_check`, `test_an_update_that_never_starts_does_not_hold_a_pc_that_rests` |
+| 5 | Without an event log that can be read, a TPM that hangs counted as one that answers | One PCR is read then. Test: `test_without_an_event_log_one_pcr_is_read` |
+| 6 | Seven checks of `lab/edge-cases.py` could pass although the case had not happened (no sleep, a full `/boot` that was mounted read-only, another device looked at) | Each case now checks that it happened. Test: `test_a_case_that_did_not_happen_does_not_pass` |
+
+The simulation has two deployments of one image, `back` and greenboot's real words now. The reviewer also noted two rare ways to the version that
+does not start which need restarts before the check has passed and a choice in the boot menu that is cut off; they are as before D-176.

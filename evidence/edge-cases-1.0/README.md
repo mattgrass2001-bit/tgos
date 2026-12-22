@@ -57,6 +57,12 @@ PLACEHOLDER-PROMPT
 GRUB's count goes down once, before the prompt, and nothing behind the prompt has a time limit. So a prompt that waits for hours is one start, and
 does not bring the previous version.
 
+### A start without the internet
+
+Read in the pinned base (`/etc/greenboot/greenboot.conf`): the two checks of greenboot that need a network, `01_repository_dns_check.sh` and
+`01_update_platforms_check.sh`, are switched off there (`DISABLED_HEALTHCHECKS`). So a PC without the internet passes greenboot's check, and its starts are
+not counted as failed. It was not tried in a VM (`a-month-without-the-internet` in `lab/edge-cases.py`).
+
 ## Not shown
 
 - **A whole PC, in a VM or real.** The simulation knows greenboot, bootc and rpm-ostree only from their sources and from recorded starts. A cut

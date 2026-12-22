@@ -40,6 +40,7 @@ a list of the versions that failed here, by the digest of their image:
                 it. A damaged environment of GRUB, which nothing could ever write to again, is made anew first.
   rest          runs after greenboot's health check has failed for good (the same drop-in; D-176): when the only other version is an update
                 that never passed the check here, GRUB stays with the running one instead of starting that one at every start.
+                `unfinalized` does the same before the check of each later start, and `arm` counts an update that is loaded meanwhile.
   arm           runs at every shutdown right after greenboot has written its trigger (a drop-in of greenboot-set-rollback-trigger
                 .service; KI-10, E-224, D-112). greenboot counts the starts of a new version only after its first failed health check
                 (boot_counter), so a version whose first start never reaches the check (a kernel panic, a root file system that is not
@@ -97,7 +98,8 @@ usual. This program never stops a start or an update: whatever goes wrong in it 
                 matters, the newer TGOS version is left and the older one starts next (after a restart, if the newer one runs). It names
                 both versions and asks first, then runs itself again as root (pkexec) for `back-now`. Such an entry ("by": "user") comes
                 off the list when that version starts as the next start, after it was loaded again by hand, not when it is started once
-                from the boot menu: a person who left it did not leave it for a failed health check.
+                from the boot menu: a person who left it did not leave it for a failed health check. The starts of the version that is first in
+                the boot menu now are counted at once (`arm-next`), also when a power cut comes before the restart.
 
   status        `ujust tgos-updates status` (E-223, D-111): what updates do on this PC, in words, and nothing is changed. The running
                 version and the address it follows (the tested versions, the developer builds, or held on one version or build), a
@@ -836,7 +838,7 @@ def unfinalized() -> int:
     counting, counted = env.get(COUNT[0], ""), env.get(COUNTED, "")
     if not counting:
         try:
-            if expected and counted == RUNNING + expected:
+            if expected and version(counted) == expected:
                 edit_env("unset", *TRIGGER)                 # that version passed: greenboot cleared the count, and the power went before it
                 expected = ""                               # cleared its trigger, which would make a choice in the boot menu the default
             went_back(counted)
@@ -844,8 +846,9 @@ def unfinalized() -> int:
             log(4, f"GRUB's environment could not be written, or bootc's status or the journal not read ({exc!r})")
     if counting and counted and (expected in ("", version(counted)) or counted.startswith(RUNNING)):
         return settle(expected, counting, counted, env.get(LEFT, ""))
-    if counting == "-1" and not expected and env.get(LEFT, ""):
-        return left_again(version(env[LEFT]))
+    if counting in ("0", "-1") and not expected and env.get(LEFT, ""):
+        rest()                                              # before the check already: it takes a while, and the power can go during it
+        return left_again(version(env[LEFT])) if counting == "-1" else 0
     if not expected:
         return 0
     if counting:
@@ -927,11 +930,12 @@ def left_again(left: str) -> int:
 
 
 def rest() -> int:
-    """After greenboot's check has failed for good ("manual intervention required"), as ExecStopPost= of its unit: stay with the running
-    version. greenboot leaves its ended count, and by that GRUB starts the boot menu's second entry from then on. When that one is an update
-    that never passed the check on this PC, it may not even reach this program, and the running version, whose desktop may well work,
-    would never be started again by itself (D-176). boot_success=1 ends GRUB's way to the second entry; greenboot reads its count only,
-    so it does not begin a new round of restarts. An older version that did pass here once keeps its turn."""
+    """After greenboot's check has failed for good ("manual intervention required"), as ExecStopPost= of its unit, and before the check of
+    each later start: stay with the running version. greenboot leaves its ended count, and by that GRUB starts the boot menu's second entry
+    from then on. When that one is an update that never passed the check on this PC, it may not even reach this program, and the running
+    version, whose desktop may well work, would never be started again by itself (D-176). boot_success=1 ends GRUB's way to the second
+    entry; greenboot reads its count only, so it does not begin a new round of restarts. An older version that did pass here once keeps
+    its turn."""
     if not OSTREE_BOOTED.exists():
         return 0
     env = grub_vars()
@@ -959,8 +963,8 @@ def settle(expected: str, counting: str, counted: str, left: str) -> int:
     makes the running version the first entry and leaves the count, so without this a power cut before the check passed made GRUB
     start the version that does not work again, at every start, for good (KI-207).
 
-    The version counted runs: nothing to do, except when GRUB's count had ended and it runs all the same, because the boot menu was
-    turned round before the count was cleared. Another one runs as the boot menu's first entry: the way back is done, or the update was
+    The version counted runs: nothing to do, except when GRUB's count had ended and it runs all the same, as the second entry, because the
+    boot menu was turned round before the count was cleared: then the first entry is counted. Another one runs as the boot menu's first entry: the way back is done, or the update was
     never written into the menu; the trigger and the count go, in one write. Another one runs as the second entry: greenboot makes it
     the first one next, when its trigger is set. Until that is done the count must bring the PC back here, and once it is done it must
     not count against this version: both hold when the count starts again now. GRUB then starts the first entry that many times
@@ -989,15 +993,22 @@ def settle(expected: str, counting: str, counted: str, left: str) -> int:
             clear_trigger(True)
             log(5, f"{ident[:19]} is the only version left: the count of its starts is cleared, because GRUB would start \"UEFI Firmware "
                    "Settings\" at its end (KI-209, D-176)")
-            return 0
-        if counting == "-1" and default is False:
-            edit_env("set", f"{LEFT}={counted}")
-            clear_trigger(True)
+        elif default is True and other == version(left):
+            clear_trigger(True)                             # as in `count_next`: this count came from the branch below
+            log(5, f"{ident[:19]} runs again: the count of its starts is cleared, because GRUB would start {other[:19]}, which this PC left "
+                   "before it passed greenboot's check, at its end (D-176)")
+        elif counting == "-1" and default is False and first is not None:
+            # The first entry starts next. It may be the version that came back, or one that never starts: another deployment of the same
+            # image (a kernel parameter), or the older version after `ujust tgos-updates back`. Counted, it cannot hold the PC either way.
+            n = attempts() + 1
+            edit_env("unset", *TRIGGER)                     # greenboot must not make this version the default
+            edit_env("set", f"{COUNT[0]}={n}", f"{COUNT[1]}=0", f"{COUNTED}={RUNNING}{first}")
             log(4, f"{ident[:19]} runs as the boot menu's second entry, although the count of its starts had ended: the boot menu was turned "
-                   f"round, and the power went before the count was cleared. The count and the trigger ({', '.join(TRIGGER)}, {COUNT[0]}, "
-                   f"{COUNTED}) are cleared, so that the next start is the boot menu's first entry (D-176)")
+                   f"round, and the power went before the count was cleared. The trigger ({', '.join(TRIGGER)}) is cleared, and the count "
+                   f"starts again for the boot menu's first entry, {first[:19]}, which starts next ({COUNT[0]}={n}; D-176)")
         elif taken:
-            edit_env("set", f"{COUNTED}={counted}")         # the count is this version's now, and so is its end
+            # The count is this version's now, and so are its end and a first start with greenboot's attempts after it.
+            edit_env("set", f"{COUNT[0]}={attempts()}", f"{COUNTED}={counted}")
         return 0
     if default is None:
         log(4, f"GRUB counts the starts of {whose[:19]} ({COUNT[0]}={counting}) and {ident[:19]} runs, but bootc cannot tell whether it is "
@@ -1071,11 +1082,13 @@ def arm() -> int:
     into the boot menu. Anything unclear leaves GRUB's environment as it is: then greenboot does what it did before."""
     if not OSTREE_BOOTED.exists() or not STAGED.exists():
         return 0                                            # nothing is loaded: nothing is written into the boot menu
-    if not checked_now():
+    env = grub_vars()
+    # `rest` ended GRUB's way back, so an update that never starts would hold this PC, whose running version fails the check but runs.
+    resting = env.get(COUNT[0]) in ("0", "-1") and env.get(COUNT[1]) == "1" and env.get(LEFT, "") != ""
+    if not checked_now() and not resting:
         log(5, "greenboot's check has not passed in this start (no note of `record` for it): the starts of the loaded update are not "
                "counted, as before (D-112)")
         return 0
-    env = grub_vars()
     expected = env.get(TRIGGER[0], "")
     counted = env.get(COUNTED, "")
     ours = counted.startswith(RUNNING)                      # `arm-next` counted from this start's check on (D-176): the update takes over
@@ -1085,7 +1098,7 @@ def arm() -> int:
     if LOCKED.exists():
         log(6, f"the loaded update {who} is locked and will not be written into the boot menu (D-086): its starts are not counted")
         return count_next(env) if ours else 0
-    if env.get(COUNT[0], "") != "" and not ours:
+    if env.get(COUNT[0], "") != "" and not ours and not resting:
         log(5, f"greenboot counts failed starts of the running version (boot_counter={env[COUNT[0]]}): left to greenboot; the starts "
                f"of {who} are not counted")
         return 0
@@ -1690,6 +1703,10 @@ def back_now(bad_digest: str, good_checksum: str) -> int:
         if (first or {}).get("checksum") != good_checksum or loaded(after_deps) is not None:
             print(f"{name(good)} could not be made the next start. {now_starts()} The list of skipped versions was not changed.")
             return 1
+        try:
+            arm_next()                                      # count the starts of the version that is first now, before a power cut (D-176)
+        except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
+            log(4, f"the next starts could not be counted ({exc!r}); the shutdown tries it again")
     mine = next((e for e in entries if e["digest"] == bad_digest), None)
     if mine is None:
         entries.append({"digest": bad_digest, "image": str(bad.get("container-image-reference") or ""), "version": str(bad.get("version") or ""),

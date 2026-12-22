@@ -218,6 +218,15 @@ def test_when_the_tpm_counts_as_silent(tmp_path, monkeypatch, measured, pcrs, ch
     assert collectors.tpm_answers(types.SimpleNamespace(measured=measured, pcrs=pcrs, context=EvalContext())) is answers
 
 
+@pytest.mark.parametrize("answers", [True, False])
+def test_without_an_event_log_one_pcr_is_read(tmp_path, monkeypatch, answers):
+    """The driver keeps its entry for a TPM that hangs, so the entry alone does not say that it answers (second review of D-176, 5)."""
+    fs = Sysfs(tmp_path, monkeypatch, lambda n: 1 if answers else None)
+    (fs.dir / "pcr-sha256").mkdir(parents=True)
+    assert collectors.tpm_answers(types.SimpleNamespace(measured=None, pcrs={}, context=EvalContext())) is answers
+    assert set(fs.looks) == {0}
+
+
 def test_a_result_is_not_current_while_its_tpm_is_silent():
     signed = {"result": RESULT, "boot_id": "b"}
     ok = lambda **k: cli.describe_last_attestation(signed, None, "b", T + 1, **k)   # noqa: E731

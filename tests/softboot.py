@@ -13,8 +13,10 @@ What stands in for the other programs follows their sources, which are kept in e
 
 UNIT: no kernel, no GRUB and no greenboot run here.
 """
+import contextlib
 import importlib.machinery
 import importlib.util
+import io
 import itertools
 import json
 import os
@@ -58,7 +60,20 @@ def program():
 
 
 def digest(name):
-    return "sha256:" + name.encode().hex().ljust(64, "0")
+    """The image's digest, which is greenboot's id of a version. "A'" is A's image once more, with another kernel parameter: the same id."""
+    return "sha256:" + name.rstrip("'").encode().hex().ljust(64, "0")
+
+
+def checksum(name):
+    """ostree's name of the deployment: its own for A and for A'."""
+    return name.encode().hex().ljust(64, "0")
+
+
+NUMBER = {"O": 7, "A": 8, "N": 9, "M": 10}                     # which TGOS version is the newer one, for `back`
+
+
+def digest_of(row):
+    return row["container-image-reference-digest"]
 
 
 class PC:
@@ -135,18 +150,24 @@ class PC:
             return ""
         if cmd[:2] == ["bootc", "status"]:
             other = next((v for v in self.menu if v != self.booted), None)
-            entry = lambda v: None if v is None else {"image": {"imageDigest": digest(v)}, "ostree": {"checksum": digest(v)[7:],
-                                                                                                    "stateroot": "default"}}
+            entry = lambda v: None if v is None else {"image": {"imageDigest": digest(v)}, "ostree": {"checksum": checksum(v), "stateroot": "default"}}
             return json.dumps({"status": {"staged": entry(self.staged), "booted": entry(self.booted), "rollback": entry(other),
                                           "rollbackQueued": other is not None and self.menu.index(other) < self.menu.index(self.booted)}})
         if cmd[:2] == ["bootc", "rollback"]:
             self.rollback()
             return ""
         if cmd[:2] == ["rpm-ostree", "status"]:
-            row = lambda v, staged: {"booted": v == self.booted and not staged, "staged": staged, "checksum": digest(v)[7:],
-                                     "container-image-reference-digest": digest(v), "version": v}
+            row = lambda v, staged: {"booted": v == self.booted and not staged, "staged": staged, "checksum": checksum(v),
+                                     "container-image-reference": "ostree-image-signed:docker://registry/tgos:stable",
+                                     "container-image-reference-digest": digest(v), "version": f"45.1-tgos.0.1.{NUMBER.get(v[0], 0)}"}
             return json.dumps({"deployments": ([row(self.staged, True)] if self.staged else []) + [row(v, False) for v in self.menu],
                                "transaction": None})
+        if cmd[:3] == ["ostree", "admin", "set-default"]:
+            if self.rollback_fails:
+                raise subprocess.CalledProcessError(1, cmd)
+            self.write()
+            self.menu.insert(0, self.menu.pop(int(cmd[3])))
+            return ""
         if cmd[0] == "journalctl":
             return "\n".join(self.journal) if cmd[3] == "0" else self.last_said
         if cmd[0] == "sync":
@@ -212,7 +233,7 @@ class PC:
     def check(self, rolled_back_before):
         env, mine = self.env, digest(self.booted)
         if env.get(ID) and env[ID] != mine:                                                # BootState::GrubFallback
-            self.journal.append("GRUB kernel fallback detected: expected deployment, booted")
+            self.journal.append(f"GRUB kernel fallback detected: expected deployment {env[ID]}, booted {mine}")
             try:
                 self.rollback()
                 self.unset(ID)
@@ -265,6 +286,12 @@ class PC:
         self.staged, self.fu.STAGED.there = None, False
         return True
 
+    def back(self):
+        """`ujust tgos-updates back`, confirmed: its part that runs as root. Returns whether the older version is the next start now."""
+        with contextlib.redirect_stdout(io.StringIO()):
+            what = self.fu.plan(self.fu.status(), {e["digest"] for e in self.listed})
+            return isinstance(what, dict) and self.fu.back_now(digest_of(what["bad"]), what["good"]["checksum"]) == 0
+
     def shut_down(self, load=None, written=True, locked=False):
         """A restart in order. load: the version that is loaded (staged) for the next start; written: ostree writes it into the boot menu
         (or that fails); locked: its finalization is locked, as `tgos-failed-updates after` does for a listed version."""
@@ -282,7 +309,8 @@ class PC:
         self.staged, self.fu.STAGED.there, self.fu.LOCKED.there, self.stops = None, False, False, False
 
 
-def walk(kinds, menu, updates=(), turns=None, saves_success=True, cuts=3, failing_writes=True, window=False, rollback_fails=False, names_updates=True):
+def walk(kinds, menu, updates=(), turns=None, saves_success=True, cuts=3, failing_writes=True, window=False, rollback_fails=False, names_updates=True,
+         back=False):
     """Every state that a PC can be left in, from a first healthy start on, and from each of them whether it finds back by itself.
 
     What can happen: a start, by itself or with the other version chosen in the boot menu, whole or with the power gone before any one of
@@ -291,6 +319,7 @@ def walk(kinds, menu, updates=(), turns=None, saves_success=True, cuts=3, failin
     finalization is locked; and with TURNS a version that worked and stops working ({"N": "dies"}).
     cuts: how many starts in a row may be cut off, or spent by hand on a version that does not work, before one passes the check. Four of
     them end a count, whatever version runs (D-112, D-135).
+    back: a person goes back to the older version in any healthy session (`ujust tgos-updates back`).
     window: also cut the power between greenboot's passing check, which clears the count, and `arm-next`, which starts it again.
 
     Returns (states, bad, worst): bad has (the way there, the state, what the next 16 starts did) for each state from which the PC does not
@@ -373,6 +402,16 @@ def walk(kinds, menu, updates=(), turns=None, saves_success=True, cuts=3, failin
                     reach(f"{how}: {running} {r}; restart with {load} loaded {x or ''}: power loss before write {n + 1}", now(0 if r == "healthy" else s[2]))
                     continue
                 reach(f"{how}: {running} {r}; restart with {load} loaded {x or ''}", now(0 if r == "healthy" else s[2]))
+            for n in range(20) if back and checked else ():
+                restore(session, n)
+                pc.booted, pc.checked = running, checked
+                try:
+                    if pc.back():
+                        pc.shut_down()
+                        reach(f"{how}: {running} {r}; back; restart", now(0))
+                    break
+                except PowerLoss:
+                    reach(f"{how}: {running} {r}; back; restart: power loss before write {n + 1}", now(0))
         env = dict(s[0][1])
         for v, kind in (turns or {}).items():
             # Only while GRUB counts: the moment without a count is the window above.

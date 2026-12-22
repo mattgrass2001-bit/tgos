@@ -1,0 +1,241 @@
+same  menu A/B, saved, nothing set -> A {'boot_success': '0'}
+same  menu A/B, glued, nothing set -> A {}
+same  menu A/B, saved, {'fallback': '1'} -> A {'fallback': '1', 'boot_success': '0'}
+same  menu A/B, glued, {'fallback': '1'} -> A {'fallback': '1'}
+same  menu A/B, saved, {'boot_success': '0'} -> A {'boot_success': '0'}
+same  menu A/B, glued, {'boot_success': '0'} -> A {'boot_success': '0'}
+same  menu A/B, saved, {'boot_success': '0', 'fallback': '1'} -> A {'boot_success': '0', 'fallback': '1'}
+same  menu A/B, glued, {'boot_success': '0', 'fallback': '1'} -> A {'boot_success': '0', 'fallback': '1'}
+same  menu A/B, saved, {'boot_success': '1'} -> A {'boot_success': '0'}
+same  menu A/B, glued, {'boot_success': '1'} -> A {'boot_success': '1'}
+same  menu A/B, saved, {'boot_success': '1', 'fallback': '1'} -> A {'boot_success': '0', 'fallback': '1'}
+same  menu A/B, glued, {'boot_success': '1', 'fallback': '1'} -> A {'boot_success': '1', 'fallback': '1'}
+same  menu A/B, saved, {'boot_counter': '4'} -> A {'boot_counter': '4', 'boot_success': '0'}
+same  menu A/B, glued, {'boot_counter': '4'} -> A {'boot_counter': '4'}
+same  menu A/B, saved, {'boot_counter': '4', 'fallback': '1'} -> A {'boot_counter': '4', 'fallback': '1', 'boot_success': '0'}
+same  menu A/B, glued, {'boot_counter': '4', 'fallback': '1'} -> A {'boot_counter': '4', 'fallback': '1'}
+same  menu A/B, saved, {'boot_counter': '4', 'boot_success': '0'} -> A {'boot_counter': '3', 'boot_success': '0'}
+same  menu A/B, glued, {'boot_counter': '4', 'boot_success': '0'} -> A {'boot_counter': '3', 'boot_success': '0'}
+same  menu A/B, saved, {'boot_counter': '4', 'boot_success': '0', 'fallback': '1'} -> A {'boot_counter': '3', 'boot_success': '0', 'fallback': '1'}
+same  menu A/B, glued, {'boot_counter': '4', 'boot_success': '0', 'fallback': '1'} -> A {'boot_counter': '3', 'boot_success': '0', 'fallback': '1'}
+same  menu A/B, saved, {'boot_counter': '4', 'boot_success': '1'} -> A {'boot_counter': '4', 'boot_success': '0'}
+same  menu A/B, glued, {'boot_counter': '4', 'boot_success': '1'} -> A {'boot_counter': '4', 'boot_success': '1'}
+same  menu A/B, saved, {'boot_counter': '4', 'boot_success': '1', 'fallback': '1'} -> A {'boot_counter': '4', 'boot_success': '0', 'fallback': '1'}
+same  menu A/B, glued, {'boot_counter': '4', 'boot_success': '1', 'fallback': '1'} -> A {'boot_counter': '4', 'boot_success': '1', 'fallback': '1'}
+same  menu A/B, saved, {'boot_counter': '1'} -> A {'boot_counter': '1', 'boot_success': '0'}
+same  menu A/B, glued, {'boot_counter': '1'} -> A {'boot_counter': '1'}
+same  menu A/B, saved, {'boot_counter': '1', 'fallback': '1'} -> A {'boot_counter': '1', 'fallback': '1', 'boot_success': '0'}
+same  menu A/B, glued, {'boot_counter': '1', 'fallback': '1'} -> A {'boot_counter': '1', 'fallback': '1'}
+same  menu A/B, saved, {'boot_counter': '1', 'boot_success': '0'} -> A {'boot_counter': '0', 'boot_success': '0'}
+same  menu A/B, glued, {'boot_counter': '1', 'boot_success': '0'} -> A {'boot_counter': '0', 'boot_success': '0'}
+same  menu A/B, saved, {'boot_counter': '1', 'boot_success': '0', 'fallback': '1'} -> A {'boot_counter': '0', 'boot_success': '0', 'fallback': '1'}
+same  menu A/B, glued, {'boot_counter': '1', 'boot_success': '0', 'fallback': '1'} -> A {'boot_counter': '0', 'boot_success': '0', 'fallback': '1'}
+same  menu A/B, saved, {'boot_counter': '1', 'boot_success': '1'} -> A {'boot_counter': '1', 'boot_success': '0'}
+same  menu A/B, glued, {'boot_counter': '1', 'boot_success': '1'} -> A {'boot_counter': '1', 'boot_success': '1'}
+same  menu A/B, saved, {'boot_counter': '1', 'boot_success': '1', 'fallback': '1'} -> A {'boot_counter': '1', 'boot_success': '0', 'fallback': '1'}
+same  menu A/B, glued, {'boot_counter': '1', 'boot_success': '1', 'fallback': '1'} -> A {'boot_counter': '1', 'boot_success': '1', 'fallback': '1'}
+same  menu A/B, saved, {'boot_counter': '0'} -> A {'boot_counter': '0', 'boot_success': '0'}
+same  menu A/B, glued, {'boot_counter': '0'} -> A {'boot_counter': '0'}
+same  menu A/B, saved, {'boot_counter': '0', 'fallback': '1'} -> A {'boot_counter': '0', 'fallback': '1', 'boot_success': '0'}
+same  menu A/B, glued, {'boot_counter': '0', 'fallback': '1'} -> A {'boot_counter': '0', 'fallback': '1'}
+same  menu A/B, saved, {'boot_counter': '0', 'boot_success': '0'} -> B {'boot_counter': '-1', 'boot_success': '0'}
+same  menu A/B, glued, {'boot_counter': '0', 'boot_success': '0'} -> B {'boot_counter': '-1', 'boot_success': '0'}
+same  menu A/B, saved, {'boot_counter': '0', 'boot_success': '0', 'fallback': '1'} -> B {'boot_counter': '-1', 'boot_success': '0', 'fallback': '1'}
+same  menu A/B, glued, {'boot_counter': '0', 'boot_success': '0', 'fallback': '1'} -> B {'boot_counter': '-1', 'boot_success': '0', 'fallback': '1'}
+same  menu A/B, saved, {'boot_counter': '0', 'boot_success': '1'} -> A {'boot_counter': '0', 'boot_success': '0'}
+same  menu A/B, glued, {'boot_counter': '0', 'boot_success': '1'} -> A {'boot_counter': '0', 'boot_success': '1'}
+same  menu A/B, saved, {'boot_counter': '0', 'boot_success': '1', 'fallback': '1'} -> A {'boot_counter': '0', 'boot_success': '0', 'fallback': '1'}
+same  menu A/B, glued, {'boot_counter': '0', 'boot_success': '1', 'fallback': '1'} -> A {'boot_counter': '0', 'boot_success': '1', 'fallback': '1'}
+same  menu A/B, saved, {'boot_counter': '-1'} -> A {'boot_counter': '-1', 'boot_success': '0'}
+same  menu A/B, glued, {'boot_counter': '-1'} -> A {'boot_counter': '-1'}
+same  menu A/B, saved, {'boot_counter': '-1', 'fallback': '1'} -> A {'boot_counter': '-1', 'fallback': '1', 'boot_success': '0'}
+same  menu A/B, glued, {'boot_counter': '-1', 'fallback': '1'} -> A {'boot_counter': '-1', 'fallback': '1'}
+same  menu A/B, saved, {'boot_counter': '-1', 'boot_success': '0'} -> B {'boot_counter': '-1', 'boot_success': '0'}
+same  menu A/B, glued, {'boot_counter': '-1', 'boot_success': '0'} -> B {'boot_counter': '-1', 'boot_success': '0'}
+same  menu A/B, saved, {'boot_counter': '-1', 'boot_success': '0', 'fallback': '1'} -> B {'boot_counter': '-1', 'boot_success': '0', 'fallback': '1'}
+same  menu A/B, glued, {'boot_counter': '-1', 'boot_success': '0', 'fallback': '1'} -> B {'boot_counter': '-1', 'boot_success': '0', 'fallback': '1'}
+same  menu A/B, saved, {'boot_counter': '-1', 'boot_success': '1'} -> A {'boot_counter': '-1', 'boot_success': '0'}
+same  menu A/B, glued, {'boot_counter': '-1', 'boot_success': '1'} -> A {'boot_counter': '-1', 'boot_success': '1'}
+same  menu A/B, saved, {'boot_counter': '-1', 'boot_success': '1', 'fallback': '1'} -> A {'boot_counter': '-1', 'boot_success': '0', 'fallback': '1'}
+same  menu A/B, glued, {'boot_counter': '-1', 'boot_success': '1', 'fallback': '1'} -> A {'boot_counter': '-1', 'boot_success': '1', 'fallback': '1'}
+same  menu A/B (A cannot be loaded), saved, nothing set -> menu {'boot_success': '0'}
+same  menu A/B (A cannot be loaded), glued, nothing set -> menu {}
+same  menu A/B (A cannot be loaded), saved, {'fallback': '1'} -> B {'fallback': '1', 'boot_success': '0'}
+same  menu A/B (A cannot be loaded), glued, {'fallback': '1'} -> B {'fallback': '1'}
+same  menu A/B (A cannot be loaded), saved, {'boot_success': '0'} -> menu {'boot_success': '0'}
+same  menu A/B (A cannot be loaded), glued, {'boot_success': '0'} -> menu {'boot_success': '0'}
+same  menu A/B (A cannot be loaded), saved, {'boot_success': '0', 'fallback': '1'} -> B {'boot_success': '0', 'fallback': '1'}
+same  menu A/B (A cannot be loaded), glued, {'boot_success': '0', 'fallback': '1'} -> B {'boot_success': '0', 'fallback': '1'}
+same  menu A/B (A cannot be loaded), saved, {'boot_success': '1'} -> menu {'boot_success': '0'}
+same  menu A/B (A cannot be loaded), glued, {'boot_success': '1'} -> menu {'boot_success': '1'}
+same  menu A/B (A cannot be loaded), saved, {'boot_success': '1', 'fallback': '1'} -> B {'boot_success': '0', 'fallback': '1'}
+same  menu A/B (A cannot be loaded), glued, {'boot_success': '1', 'fallback': '1'} -> B {'boot_success': '1', 'fallback': '1'}
+same  menu A/B (A cannot be loaded), saved, {'boot_counter': '4'} -> menu {'boot_counter': '4', 'boot_success': '0'}
+same  menu A/B (A cannot be loaded), glued, {'boot_counter': '4'} -> menu {'boot_counter': '4'}
+same  menu A/B (A cannot be loaded), saved, {'boot_counter': '4', 'fallback': '1'} -> B {'boot_counter': '4', 'fallback': '1', 'boot_success': '0'}
+same  menu A/B (A cannot be loaded), glued, {'boot_counter': '4', 'fallback': '1'} -> B {'boot_counter': '4', 'fallback': '1'}
+same  menu A/B (A cannot be loaded), saved, {'boot_counter': '4', 'boot_success': '0'} -> menu {'boot_counter': '3', 'boot_success': '0'}
+same  menu A/B (A cannot be loaded), glued, {'boot_counter': '4', 'boot_success': '0'} -> menu {'boot_counter': '3', 'boot_success': '0'}
+same  menu A/B (A cannot be loaded), saved, {'boot_counter': '4', 'boot_success': '0', 'fallback': '1'} -> B {'boot_counter': '3', 'boot_success': '0', 'fallback': '1'}
+same  menu A/B (A cannot be loaded), glued, {'boot_counter': '4', 'boot_success': '0', 'fallback': '1'} -> B {'boot_counter': '3', 'boot_success': '0', 'fallback': '1'}
+same  menu A/B (A cannot be loaded), saved, {'boot_counter': '4', 'boot_success': '1'} -> menu {'boot_counter': '4', 'boot_success': '0'}
+same  menu A/B (A cannot be loaded), glued, {'boot_counter': '4', 'boot_success': '1'} -> menu {'boot_counter': '4', 'boot_success': '1'}
+same  menu A/B (A cannot be loaded), saved, {'boot_counter': '4', 'boot_success': '1', 'fallback': '1'} -> B {'boot_counter': '4', 'boot_success': '0', 'fallback': '1'}
+same  menu A/B (A cannot be loaded), glued, {'boot_counter': '4', 'boot_success': '1', 'fallback': '1'} -> B {'boot_counter': '4', 'boot_success': '1', 'fallback': '1'}
+same  menu A/B (A cannot be loaded), saved, {'boot_counter': '1'} -> menu {'boot_counter': '1', 'boot_success': '0'}
+same  menu A/B (A cannot be loaded), glued, {'boot_counter': '1'} -> menu {'boot_counter': '1'}
+same  menu A/B (A cannot be loaded), saved, {'boot_counter': '1', 'fallback': '1'} -> B {'boot_counter': '1', 'fallback': '1', 'boot_success': '0'}
+same  menu A/B (A cannot be loaded), glued, {'boot_counter': '1', 'fallback': '1'} -> B {'boot_counter': '1', 'fallback': '1'}
+same  menu A/B (A cannot be loaded), saved, {'boot_counter': '1', 'boot_success': '0'} -> menu {'boot_counter': '0', 'boot_success': '0'}
+same  menu A/B (A cannot be loaded), glued, {'boot_counter': '1', 'boot_success': '0'} -> menu {'boot_counter': '0', 'boot_success': '0'}
+same  menu A/B (A cannot be loaded), saved, {'boot_counter': '1', 'boot_success': '0', 'fallback': '1'} -> B {'boot_counter': '0', 'boot_success': '0', 'fallback': '1'}
+same  menu A/B (A cannot be loaded), glued, {'boot_counter': '1', 'boot_success': '0', 'fallback': '1'} -> B {'boot_counter': '0', 'boot_success': '0', 'fallback': '1'}
+same  menu A/B (A cannot be loaded), saved, {'boot_counter': '1', 'boot_success': '1'} -> menu {'boot_counter': '1', 'boot_success': '0'}
+same  menu A/B (A cannot be loaded), glued, {'boot_counter': '1', 'boot_success': '1'} -> menu {'boot_counter': '1', 'boot_success': '1'}
+same  menu A/B (A cannot be loaded), saved, {'boot_counter': '1', 'boot_success': '1', 'fallback': '1'} -> B {'boot_counter': '1', 'boot_success': '0', 'fallback': '1'}
+same  menu A/B (A cannot be loaded), glued, {'boot_counter': '1', 'boot_success': '1', 'fallback': '1'} -> B {'boot_counter': '1', 'boot_success': '1', 'fallback': '1'}
+same  menu A/B (A cannot be loaded), saved, {'boot_counter': '0'} -> menu {'boot_counter': '0', 'boot_success': '0'}
+same  menu A/B (A cannot be loaded), glued, {'boot_counter': '0'} -> menu {'boot_counter': '0'}
+same  menu A/B (A cannot be loaded), saved, {'boot_counter': '0', 'fallback': '1'} -> B {'boot_counter': '0', 'fallback': '1', 'boot_success': '0'}
+same  menu A/B (A cannot be loaded), glued, {'boot_counter': '0', 'fallback': '1'} -> B {'boot_counter': '0', 'fallback': '1'}
+same  menu A/B (A cannot be loaded), saved, {'boot_counter': '0', 'boot_success': '0'} -> B {'boot_counter': '-1', 'boot_success': '0'}
+same  menu A/B (A cannot be loaded), glued, {'boot_counter': '0', 'boot_success': '0'} -> B {'boot_counter': '-1', 'boot_success': '0'}
+same  menu A/B (A cannot be loaded), saved, {'boot_counter': '0', 'boot_success': '0', 'fallback': '1'} -> B {'boot_counter': '-1', 'boot_success': '0', 'fallback': '1'}
+same  menu A/B (A cannot be loaded), glued, {'boot_counter': '0', 'boot_success': '0', 'fallback': '1'} -> B {'boot_counter': '-1', 'boot_success': '0', 'fallback': '1'}
+same  menu A/B (A cannot be loaded), saved, {'boot_counter': '0', 'boot_success': '1'} -> menu {'boot_counter': '0', 'boot_success': '0'}
+same  menu A/B (A cannot be loaded), glued, {'boot_counter': '0', 'boot_success': '1'} -> menu {'boot_counter': '0', 'boot_success': '1'}
+same  menu A/B (A cannot be loaded), saved, {'boot_counter': '0', 'boot_success': '1', 'fallback': '1'} -> B {'boot_counter': '0', 'boot_success': '0', 'fallback': '1'}
+same  menu A/B (A cannot be loaded), glued, {'boot_counter': '0', 'boot_success': '1', 'fallback': '1'} -> B {'boot_counter': '0', 'boot_success': '1', 'fallback': '1'}
+same  menu A/B (A cannot be loaded), saved, {'boot_counter': '-1'} -> menu {'boot_counter': '-1', 'boot_success': '0'}
+same  menu A/B (A cannot be loaded), glued, {'boot_counter': '-1'} -> menu {'boot_counter': '-1'}
+same  menu A/B (A cannot be loaded), saved, {'boot_counter': '-1', 'fallback': '1'} -> B {'boot_counter': '-1', 'fallback': '1', 'boot_success': '0'}
+same  menu A/B (A cannot be loaded), glued, {'boot_counter': '-1', 'fallback': '1'} -> B {'boot_counter': '-1', 'fallback': '1'}
+same  menu A/B (A cannot be loaded), saved, {'boot_counter': '-1', 'boot_success': '0'} -> B {'boot_counter': '-1', 'boot_success': '0'}
+same  menu A/B (A cannot be loaded), glued, {'boot_counter': '-1', 'boot_success': '0'} -> B {'boot_counter': '-1', 'boot_success': '0'}
+same  menu A/B (A cannot be loaded), saved, {'boot_counter': '-1', 'boot_success': '0', 'fallback': '1'} -> B {'boot_counter': '-1', 'boot_success': '0', 'fallback': '1'}
+same  menu A/B (A cannot be loaded), glued, {'boot_counter': '-1', 'boot_success': '0', 'fallback': '1'} -> B {'boot_counter': '-1', 'boot_success': '0', 'fallback': '1'}
+same  menu A/B (A cannot be loaded), saved, {'boot_counter': '-1', 'boot_success': '1'} -> menu {'boot_counter': '-1', 'boot_success': '0'}
+same  menu A/B (A cannot be loaded), glued, {'boot_counter': '-1', 'boot_success': '1'} -> menu {'boot_counter': '-1', 'boot_success': '1'}
+same  menu A/B (A cannot be loaded), saved, {'boot_counter': '-1', 'boot_success': '1', 'fallback': '1'} -> B {'boot_counter': '-1', 'boot_success': '0', 'fallback': '1'}
+same  menu A/B (A cannot be loaded), glued, {'boot_counter': '-1', 'boot_success': '1', 'fallback': '1'} -> B {'boot_counter': '-1', 'boot_success': '1', 'fallback': '1'}
+same  menu A, saved, nothing set -> A {'boot_success': '0'}
+same  menu A, glued, nothing set -> A {}
+same  menu A, saved, {'fallback': '1'} -> A {'fallback': '1', 'boot_success': '0'}
+same  menu A, glued, {'fallback': '1'} -> A {'fallback': '1'}
+same  menu A, saved, {'boot_success': '0'} -> A {'boot_success': '0'}
+same  menu A, glued, {'boot_success': '0'} -> A {'boot_success': '0'}
+same  menu A, saved, {'boot_success': '0', 'fallback': '1'} -> A {'boot_success': '0', 'fallback': '1'}
+same  menu A, glued, {'boot_success': '0', 'fallback': '1'} -> A {'boot_success': '0', 'fallback': '1'}
+same  menu A, saved, {'boot_success': '1'} -> A {'boot_success': '0'}
+same  menu A, glued, {'boot_success': '1'} -> A {'boot_success': '1'}
+same  menu A, saved, {'boot_success': '1', 'fallback': '1'} -> A {'boot_success': '0', 'fallback': '1'}
+same  menu A, glued, {'boot_success': '1', 'fallback': '1'} -> A {'boot_success': '1', 'fallback': '1'}
+same  menu A, saved, {'boot_counter': '4'} -> A {'boot_counter': '4', 'boot_success': '0'}
+same  menu A, glued, {'boot_counter': '4'} -> A {'boot_counter': '4'}
+same  menu A, saved, {'boot_counter': '4', 'fallback': '1'} -> A {'boot_counter': '4', 'fallback': '1', 'boot_success': '0'}
+same  menu A, glued, {'boot_counter': '4', 'fallback': '1'} -> A {'boot_counter': '4', 'fallback': '1'}
+same  menu A, saved, {'boot_counter': '4', 'boot_success': '0'} -> A {'boot_counter': '3', 'boot_success': '0'}
+same  menu A, glued, {'boot_counter': '4', 'boot_success': '0'} -> A {'boot_counter': '3', 'boot_success': '0'}
+same  menu A, saved, {'boot_counter': '4', 'boot_success': '0', 'fallback': '1'} -> A {'boot_counter': '3', 'boot_success': '0', 'fallback': '1'}
+same  menu A, glued, {'boot_counter': '4', 'boot_success': '0', 'fallback': '1'} -> A {'boot_counter': '3', 'boot_success': '0', 'fallback': '1'}
+same  menu A, saved, {'boot_counter': '4', 'boot_success': '1'} -> A {'boot_counter': '4', 'boot_success': '0'}
+same  menu A, glued, {'boot_counter': '4', 'boot_success': '1'} -> A {'boot_counter': '4', 'boot_success': '1'}
+same  menu A, saved, {'boot_counter': '4', 'boot_success': '1', 'fallback': '1'} -> A {'boot_counter': '4', 'boot_success': '0', 'fallback': '1'}
+same  menu A, glued, {'boot_counter': '4', 'boot_success': '1', 'fallback': '1'} -> A {'boot_counter': '4', 'boot_success': '1', 'fallback': '1'}
+same  menu A, saved, {'boot_counter': '1'} -> A {'boot_counter': '1', 'boot_success': '0'}
+same  menu A, glued, {'boot_counter': '1'} -> A {'boot_counter': '1'}
+same  menu A, saved, {'boot_counter': '1', 'fallback': '1'} -> A {'boot_counter': '1', 'fallback': '1', 'boot_success': '0'}
+same  menu A, glued, {'boot_counter': '1', 'fallback': '1'} -> A {'boot_counter': '1', 'fallback': '1'}
+same  menu A, saved, {'boot_counter': '1', 'boot_success': '0'} -> A {'boot_counter': '0', 'boot_success': '0'}
+same  menu A, glued, {'boot_counter': '1', 'boot_success': '0'} -> A {'boot_counter': '0', 'boot_success': '0'}
+same  menu A, saved, {'boot_counter': '1', 'boot_success': '0', 'fallback': '1'} -> A {'boot_counter': '0', 'boot_success': '0', 'fallback': '1'}
+same  menu A, glued, {'boot_counter': '1', 'boot_success': '0', 'fallback': '1'} -> A {'boot_counter': '0', 'boot_success': '0', 'fallback': '1'}
+same  menu A, saved, {'boot_counter': '1', 'boot_success': '1'} -> A {'boot_counter': '1', 'boot_success': '0'}
+same  menu A, glued, {'boot_counter': '1', 'boot_success': '1'} -> A {'boot_counter': '1', 'boot_success': '1'}
+same  menu A, saved, {'boot_counter': '1', 'boot_success': '1', 'fallback': '1'} -> A {'boot_counter': '1', 'boot_success': '0', 'fallback': '1'}
+same  menu A, glued, {'boot_counter': '1', 'boot_success': '1', 'fallback': '1'} -> A {'boot_counter': '1', 'boot_success': '1', 'fallback': '1'}
+same  menu A, saved, {'boot_counter': '0'} -> A {'boot_counter': '0', 'boot_success': '0'}
+same  menu A, glued, {'boot_counter': '0'} -> A {'boot_counter': '0'}
+same  menu A, saved, {'boot_counter': '0', 'fallback': '1'} -> A {'boot_counter': '0', 'fallback': '1', 'boot_success': '0'}
+same  menu A, glued, {'boot_counter': '0', 'fallback': '1'} -> A {'boot_counter': '0', 'fallback': '1'}
+same  menu A, saved, {'boot_counter': '0', 'boot_success': '0'} -> firmware {'boot_counter': '-1', 'boot_success': '0'}
+same  menu A, glued, {'boot_counter': '0', 'boot_success': '0'} -> firmware {'boot_counter': '-1', 'boot_success': '0'}
+same  menu A, saved, {'boot_counter': '0', 'boot_success': '0', 'fallback': '1'} -> firmware {'boot_counter': '-1', 'boot_success': '0', 'fallback': '1'}
+same  menu A, glued, {'boot_counter': '0', 'boot_success': '0', 'fallback': '1'} -> firmware {'boot_counter': '-1', 'boot_success': '0', 'fallback': '1'}
+same  menu A, saved, {'boot_counter': '0', 'boot_success': '1'} -> A {'boot_counter': '0', 'boot_success': '0'}
+same  menu A, glued, {'boot_counter': '0', 'boot_success': '1'} -> A {'boot_counter': '0', 'boot_success': '1'}
+same  menu A, saved, {'boot_counter': '0', 'boot_success': '1', 'fallback': '1'} -> A {'boot_counter': '0', 'boot_success': '0', 'fallback': '1'}
+same  menu A, glued, {'boot_counter': '0', 'boot_success': '1', 'fallback': '1'} -> A {'boot_counter': '0', 'boot_success': '1', 'fallback': '1'}
+same  menu A, saved, {'boot_counter': '-1'} -> A {'boot_counter': '-1', 'boot_success': '0'}
+same  menu A, glued, {'boot_counter': '-1'} -> A {'boot_counter': '-1'}
+same  menu A, saved, {'boot_counter': '-1', 'fallback': '1'} -> A {'boot_counter': '-1', 'fallback': '1', 'boot_success': '0'}
+same  menu A, glued, {'boot_counter': '-1', 'fallback': '1'} -> A {'boot_counter': '-1', 'fallback': '1'}
+same  menu A, saved, {'boot_counter': '-1', 'boot_success': '0'} -> firmware {'boot_counter': '-1', 'boot_success': '0'}
+same  menu A, glued, {'boot_counter': '-1', 'boot_success': '0'} -> firmware {'boot_counter': '-1', 'boot_success': '0'}
+same  menu A, saved, {'boot_counter': '-1', 'boot_success': '0', 'fallback': '1'} -> firmware {'boot_counter': '-1', 'boot_success': '0', 'fallback': '1'}
+same  menu A, glued, {'boot_counter': '-1', 'boot_success': '0', 'fallback': '1'} -> firmware {'boot_counter': '-1', 'boot_success': '0', 'fallback': '1'}
+same  menu A, saved, {'boot_counter': '-1', 'boot_success': '1'} -> A {'boot_counter': '-1', 'boot_success': '0'}
+same  menu A, glued, {'boot_counter': '-1', 'boot_success': '1'} -> A {'boot_counter': '-1', 'boot_success': '1'}
+same  menu A, saved, {'boot_counter': '-1', 'boot_success': '1', 'fallback': '1'} -> A {'boot_counter': '-1', 'boot_success': '0', 'fallback': '1'}
+same  menu A, glued, {'boot_counter': '-1', 'boot_success': '1', 'fallback': '1'} -> A {'boot_counter': '-1', 'boot_success': '1', 'fallback': '1'}
+same  menu A (A cannot be loaded), saved, nothing set -> menu {'boot_success': '0'}
+same  menu A (A cannot be loaded), glued, nothing set -> menu {}
+same  menu A (A cannot be loaded), saved, {'fallback': '1'} -> firmware {'fallback': '1', 'boot_success': '0'}
+same  menu A (A cannot be loaded), glued, {'fallback': '1'} -> firmware {'fallback': '1'}
+same  menu A (A cannot be loaded), saved, {'boot_success': '0'} -> menu {'boot_success': '0'}
+same  menu A (A cannot be loaded), glued, {'boot_success': '0'} -> menu {'boot_success': '0'}
+same  menu A (A cannot be loaded), saved, {'boot_success': '0', 'fallback': '1'} -> firmware {'boot_success': '0', 'fallback': '1'}
+same  menu A (A cannot be loaded), glued, {'boot_success': '0', 'fallback': '1'} -> firmware {'boot_success': '0', 'fallback': '1'}
+same  menu A (A cannot be loaded), saved, {'boot_success': '1'} -> menu {'boot_success': '0'}
+same  menu A (A cannot be loaded), glued, {'boot_success': '1'} -> menu {'boot_success': '1'}
+same  menu A (A cannot be loaded), saved, {'boot_success': '1', 'fallback': '1'} -> firmware {'boot_success': '0', 'fallback': '1'}
+same  menu A (A cannot be loaded), glued, {'boot_success': '1', 'fallback': '1'} -> firmware {'boot_success': '1', 'fallback': '1'}
+same  menu A (A cannot be loaded), saved, {'boot_counter': '4'} -> menu {'boot_counter': '4', 'boot_success': '0'}
+same  menu A (A cannot be loaded), glued, {'boot_counter': '4'} -> menu {'boot_counter': '4'}
+same  menu A (A cannot be loaded), saved, {'boot_counter': '4', 'fallback': '1'} -> firmware {'boot_counter': '4', 'fallback': '1', 'boot_success': '0'}
+same  menu A (A cannot be loaded), glued, {'boot_counter': '4', 'fallback': '1'} -> firmware {'boot_counter': '4', 'fallback': '1'}
+same  menu A (A cannot be loaded), saved, {'boot_counter': '4', 'boot_success': '0'} -> menu {'boot_counter': '3', 'boot_success': '0'}
+same  menu A (A cannot be loaded), glued, {'boot_counter': '4', 'boot_success': '0'} -> menu {'boot_counter': '3', 'boot_success': '0'}
+same  menu A (A cannot be loaded), saved, {'boot_counter': '4', 'boot_success': '0', 'fallback': '1'} -> firmware {'boot_counter': '3', 'boot_success': '0', 'fallback': '1'}
+same  menu A (A cannot be loaded), glued, {'boot_counter': '4', 'boot_success': '0', 'fallback': '1'} -> firmware {'boot_counter': '3', 'boot_success': '0', 'fallback': '1'}
+same  menu A (A cannot be loaded), saved, {'boot_counter': '4', 'boot_success': '1'} -> menu {'boot_counter': '4', 'boot_success': '0'}
+same  menu A (A cannot be loaded), glued, {'boot_counter': '4', 'boot_success': '1'} -> menu {'boot_counter': '4', 'boot_success': '1'}
+same  menu A (A cannot be loaded), saved, {'boot_counter': '4', 'boot_success': '1', 'fallback': '1'} -> firmware {'boot_counter': '4', 'boot_success': '0', 'fallback': '1'}
+same  menu A (A cannot be loaded), glued, {'boot_counter': '4', 'boot_success': '1', 'fallback': '1'} -> firmware {'boot_counter': '4', 'boot_success': '1', 'fallback': '1'}
+same  menu A (A cannot be loaded), saved, {'boot_counter': '1'} -> menu {'boot_counter': '1', 'boot_success': '0'}
+same  menu A (A cannot be loaded), glued, {'boot_counter': '1'} -> menu {'boot_counter': '1'}
+same  menu A (A cannot be loaded), saved, {'boot_counter': '1', 'fallback': '1'} -> firmware {'boot_counter': '1', 'fallback': '1', 'boot_success': '0'}
+same  menu A (A cannot be loaded), glued, {'boot_counter': '1', 'fallback': '1'} -> firmware {'boot_counter': '1', 'fallback': '1'}
+same  menu A (A cannot be loaded), saved, {'boot_counter': '1', 'boot_success': '0'} -> menu {'boot_counter': '0', 'boot_success': '0'}
+same  menu A (A cannot be loaded), glued, {'boot_counter': '1', 'boot_success': '0'} -> menu {'boot_counter': '0', 'boot_success': '0'}
+same  menu A (A cannot be loaded), saved, {'boot_counter': '1', 'boot_success': '0', 'fallback': '1'} -> firmware {'boot_counter': '0', 'boot_success': '0', 'fallback': '1'}
+same  menu A (A cannot be loaded), glued, {'boot_counter': '1', 'boot_success': '0', 'fallback': '1'} -> firmware {'boot_counter': '0', 'boot_success': '0', 'fallback': '1'}
+same  menu A (A cannot be loaded), saved, {'boot_counter': '1', 'boot_success': '1'} -> menu {'boot_counter': '1', 'boot_success': '0'}
+same  menu A (A cannot be loaded), glued, {'boot_counter': '1', 'boot_success': '1'} -> menu {'boot_counter': '1', 'boot_success': '1'}
+same  menu A (A cannot be loaded), saved, {'boot_counter': '1', 'boot_success': '1', 'fallback': '1'} -> firmware {'boot_counter': '1', 'boot_success': '0', 'fallback': '1'}
+same  menu A (A cannot be loaded), glued, {'boot_counter': '1', 'boot_success': '1', 'fallback': '1'} -> firmware {'boot_counter': '1', 'boot_success': '1', 'fallback': '1'}
+same  menu A (A cannot be loaded), saved, {'boot_counter': '0'} -> menu {'boot_counter': '0', 'boot_success': '0'}
+same  menu A (A cannot be loaded), glued, {'boot_counter': '0'} -> menu {'boot_counter': '0'}
+same  menu A (A cannot be loaded), saved, {'boot_counter': '0', 'fallback': '1'} -> firmware {'boot_counter': '0', 'fallback': '1', 'boot_success': '0'}
+same  menu A (A cannot be loaded), glued, {'boot_counter': '0', 'fallback': '1'} -> firmware {'boot_counter': '0', 'fallback': '1'}
+same  menu A (A cannot be loaded), saved, {'boot_counter': '0', 'boot_success': '0'} -> firmware {'boot_counter': '-1', 'boot_success': '0'}
+same  menu A (A cannot be loaded), glued, {'boot_counter': '0', 'boot_success': '0'} -> firmware {'boot_counter': '-1', 'boot_success': '0'}
+same  menu A (A cannot be loaded), saved, {'boot_counter': '0', 'boot_success': '0', 'fallback': '1'} -> firmware {'boot_counter': '-1', 'boot_success': '0', 'fallback': '1'}
+same  menu A (A cannot be loaded), glued, {'boot_counter': '0', 'boot_success': '0', 'fallback': '1'} -> firmware {'boot_counter': '-1', 'boot_success': '0', 'fallback': '1'}
+same  menu A (A cannot be loaded), saved, {'boot_counter': '0', 'boot_success': '1'} -> menu {'boot_counter': '0', 'boot_success': '0'}
+same  menu A (A cannot be loaded), glued, {'boot_counter': '0', 'boot_success': '1'} -> menu {'boot_counter': '0', 'boot_success': '1'}
+same  menu A (A cannot be loaded), saved, {'boot_counter': '0', 'boot_success': '1', 'fallback': '1'} -> firmware {'boot_counter': '0', 'boot_success': '0', 'fallback': '1'}
+same  menu A (A cannot be loaded), glued, {'boot_counter': '0', 'boot_success': '1', 'fallback': '1'} -> firmware {'boot_counter': '0', 'boot_success': '1', 'fallback': '1'}
+same  menu A (A cannot be loaded), saved, {'boot_counter': '-1'} -> menu {'boot_counter': '-1', 'boot_success': '0'}
+same  menu A (A cannot be loaded), glued, {'boot_counter': '-1'} -> menu {'boot_counter': '-1'}
+same  menu A (A cannot be loaded), saved, {'boot_counter': '-1', 'fallback': '1'} -> firmware {'boot_counter': '-1', 'fallback': '1', 'boot_success': '0'}
+same  menu A (A cannot be loaded), glued, {'boot_counter': '-1', 'fallback': '1'} -> firmware {'boot_counter': '-1', 'fallback': '1'}
+same  menu A (A cannot be loaded), saved, {'boot_counter': '-1', 'boot_success': '0'} -> firmware {'boot_counter': '-1', 'boot_success': '0'}
+same  menu A (A cannot be loaded), glued, {'boot_counter': '-1', 'boot_success': '0'} -> firmware {'boot_counter': '-1', 'boot_success': '0'}
+same  menu A (A cannot be loaded), saved, {'boot_counter': '-1', 'boot_success': '0', 'fallback': '1'} -> firmware {'boot_counter': '-1', 'boot_success': '0', 'fallback': '1'}
+same  menu A (A cannot be loaded), glued, {'boot_counter': '-1', 'boot_success': '0', 'fallback': '1'} -> firmware {'boot_counter': '-1', 'boot_success': '0', 'fallback': '1'}
+same  menu A (A cannot be loaded), saved, {'boot_counter': '-1', 'boot_success': '1'} -> menu {'boot_counter': '-1', 'boot_success': '0'}
+same  menu A (A cannot be loaded), glued, {'boot_counter': '-1', 'boot_success': '1'} -> menu {'boot_counter': '-1', 'boot_success': '1'}
+same  menu A (A cannot be loaded), saved, {'boot_counter': '-1', 'boot_success': '1', 'fallback': '1'} -> firmware {'boot_counter': '-1', 'boot_success': '0', 'fallback': '1'}
+same  menu A (A cannot be loaded), glued, {'boot_counter': '-1', 'boot_success': '1', 'fallback': '1'} -> firmware {'boot_counter': '-1', 'boot_success': '1', 'fallback': '1'}
+55 starts, 0 not as simulated

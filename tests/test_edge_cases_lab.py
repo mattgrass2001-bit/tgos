@@ -1,4 +1,5 @@
 """lab/edge-cases.py without a lab: it covers what docs/release-criteria-1.0.md says is left for a VM, and its cases hold together."""
+import calendar
 import importlib.util
 import json
 import random
@@ -44,6 +45,7 @@ class Dry(ec.Edge):
         super().__init__(ec.Report(tmp / "case.txt"), IMAGES, 1, 1, random.Random(1))
         self.dir, self.asked, self.now, self.next = tmp, [], "older", "older"
         self.served, self.full, self.mode, self.runs_in = "older", False, "protected", "protected"
+        self.slept, self.devices, self.stopped, self.year = 0, ["0000:00:00.0"], [], "2026"
         (tmp / "vm.conf").write_text("NAME=x\nMEM=6144\nCPUS=4\n")
         (tmp / "disk.qcow2").write_text("")
         (tmp / "logs").mkdir()
@@ -71,9 +73,30 @@ class Dry(ec.Edge):
             return 0, f"Current boot: {self.runs_in}"
         if "systemctl --failed" in command:
             return 0, ""
-        if command.startswith("cat $(ls -td /sys/kernel/iommu_groups"):
-            return 0, "DMA-FQ"
+        if command.startswith("sudo rtcwake"):
+            self.slept += 1
+        if command == "ls /sys/bus/pci/devices":
+            return 0, "\n".join(self.devices)
+        if command.startswith("sudo systemctl stop systemd-journald"):
+            self.stopped = ["systemd-journald.service"]
+        if "/dev/tcp/" in command:
+            return 1, ""
+        for ask, answer in (("cat /sys/power/suspend_stats/success", self.slept), ("cat /sys/bus/pci/devices/0000:09:00.0/iommu_group/type", "DMA-FQ"),
+                            ("df --output=avail", 4096), ("cat /sys/class/rtc/rtc0/date", f"{self.year}-01-01"), ("date +%s", int(self.clock)),
+                            ("systemctl show -P ActiveState greenboot-healthcheck.service", "failed"), ("cut -d. -f1 /proc/uptime", 200),
+                            ("systemctl show -P ActiveState systemd-journald.service", "inactive" if self.stopped else "active"),
+                            ("sudo journalctl -b -1 -u ostree-finalize-staged.service -u uupd.service", "No space left on device")):
+            if command.startswith(ask):
+                return 0, str(answer)
         return (3 if "tgos status" in command else 0), "1"
+
+    clock = 0.0
+
+    def start(self, extra="", wait=True):
+        super().start(extra, wait)
+        base = re.search(r"-rtc base=(\S+)", extra)
+        self.clock = calendar.timegm(time.strptime(base[1], "%Y-%m-%dT%H:%M:%S")) if base else time.time()
+        self.year = base[1][:4] if base else "2026"
 
     def up(self, limit=600):
         return ""
@@ -86,9 +109,10 @@ class Dry(ec.Edge):
     def off(self):
         self.restart()                                                            # an ordinary shutdown writes a loaded update into the menu
 
-    def until_login(self, *a, **kw):
+    def until_login(self, *a, choose_at=None, **kw):
+        stops = 4 if self.next == "hang" else 0
         self.restart()
-        return ["login"]
+        return ["stopped"] * stops + ["login"] if choose_at is None else ["stopped"] * choose_at + ["second entry chosen", "login"]
 
     def revert(self, snapshot):
         self.now = self.next = "older"
@@ -98,6 +122,8 @@ class Dry(ec.Edge):
 
     def qmp(self, command, **arguments):
         self.asked.append((command, arguments))
+        if command == "device_add":
+            self.devices.append("0000:09:00.0")
         return {}
 
     def serve(self, name):
@@ -122,6 +148,50 @@ def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, 
     assert "MEM=6144" in (tmp_path / "vm.conf").read_text()                       # what a case changes in the VM's settings goes back
 
 
+class Idle(Dry):
+    """The same PC, on which what the case is about does not happen."""
+
+    def ssh(self, command, timeout=900):
+        rc, text = super().ssh(command, timeout)
+        if command.startswith("sudo rtcwake"):
+            return 1, "rtcwake: write error"
+        if command.startswith("df --output=avail"):
+            return 0, str(300 << 20)
+        if command.startswith("cat /sys/class/rtc/rtc0/date"):
+            return 0, time.strftime("%Y-%m-%d")
+        if command == "systemctl show -P ActiveState systemd-journald.service":
+            return 0, "active"
+        if command == "systemctl is-active -q tgos-protected-sysctl.service":
+            return 3, ""
+        if command == "systemctl show -P ActiveState greenboot-healthcheck.service":
+            return 0, "active"
+        return rc, text
+
+    def qmp(self, command, **arguments):
+        return {}
+
+    def until_login(self, *a, **kw):
+        self.now = self.next if self.next != "hang" else self.now
+        self.next = self.now
+        return ["login"]
+
+
+@pytest.mark.parametrize("name, words", [
+    ("neither-version-passes", ["stopped at each of its four starts", "still restarts the PC"]),
+    ("older-version-chosen-while-the-way-back-is-pending", ["chosen after two stopped starts"]), ("wrong-clocks", ["the clock chip says"]),
+    ("full-boot-partition", ["/boot is full but for"]), ("sleep-with-a-loaded-update", ["the kernel says that it slept"]),
+    ("services-go-and-come", ["the journal has ended", "tgos-protected-sysctl.service runs again"]), ("fifty-sleeps", ["did not sleep"]),
+    ("a-device-after-the-check", ["one more PCI device: none"]), ("the-worst-possible-tuesday", ["the PC slept while the update came"])])
+def test_a_case_that_did_not_happen_does_not_pass(name, words, tmp_path, monkeypatch):
+    """Second review of D-176, 6: a check of the end alone is content when nothing was cut off, chosen, filled or put to sleep."""
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    v = Idle(tmp_path)
+    ec.CASES[name][0](v)
+    failed = [line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED")]
+    for w in words:
+        assert any(w in line for line in failed), failed
+
+
 def console(tmp_path, parts, monkeypatch):
     """A Vm whose console says PARTS, one after each reset."""
     (tmp_path / "logs").mkdir()
@@ -130,15 +200,15 @@ def console(tmp_path, parts, monkeypatch):
     v = Dry.__new__(Dry)
     ec.Vm.__init__(v, ec.Report(tmp_path / "case.txt"))
     v.dir, v.typed, resets = tmp_path, [], []
+    real = time.sleep
 
     def write():
-        time.sleep(0.2)
+        real(0.4)                                                                 # after until_login has gone to the end of the log
         with log.open("a") as f:
             f.write(parts.pop(0))
     v.qmp = lambda c, **kw: (resets.append(c), threading.Thread(target=write).start())
     v.type = v.typed.append
     v.resets = resets
-    real = time.sleep
     monkeypatch.setattr(ec.time, "sleep", lambda s: real(min(s, 0.05)))
     threading.Thread(target=write).start()
     return v

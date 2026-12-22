@@ -16,7 +16,7 @@ arm-next after the check: no
             start: N dies
             start, the other version chosen in the menu: power loss in A before write 3
             then: N dies, N dies, N dies, N dies, N dies, ... (16 starts)
-    1422     48       6  an update that fails, GRUB saves boot_success (2 s)
+    1434     48       6  an update that fails, GRUB saves boot_success (3 s)
           the shortest way to a state that the PC does not leave by itself:
             start: A healthy; restart with N loaded 
             start: power loss in GRUB before write 2
@@ -24,7 +24,7 @@ arm-next after the check: no
             start: N again
             start, the other version chosen in the menu: power loss in A before write 5
             then: N stays, N stays, N stays, N stays, N stays, ... (16 starts)
-    1306     48       6  an update that fails, GRUB does not save boot_success (2 s)
+    1302     48       6  an update that fails, GRUB does not save boot_success (2 s)
           the shortest way to a state that the PC does not leave by itself:
             start: A healthy; restart with N loaded 
             start: power loss in N before write 2
@@ -32,7 +32,7 @@ arm-next after the check: no
             start: N again
             start, the other version chosen in the menu: power loss in A before write 4
             then: N stays, N stays, N stays, N stays, N stays, ... (16 starts)
-     460      0       1  an update that noload, GRUB saves boot_success (1 s)
+     460      0       1  an update that noload, GRUB saves boot_success (2 s)
      346      0       1  an update that noload, GRUB does not save boot_success (1 s)
       81     10       5  the running version later dies, GRUB saves boot_success (0 s)
           the shortest way to a state that the PC does not leave by itself:
@@ -56,7 +56,7 @@ arm-next after the check: no
             start: power loss in GRUB before write 2
             start: power loss in A before write 5
             then: N stays, N stays, N stays, N stays, N stays, ... (16 starts)
-     169      5       6  the running version later fails, GRUB does not save boot_success (0 s)
+     167      5       6  the running version later fails, GRUB does not save boot_success (0 s)
           the shortest way to a state that the PC does not leave by itself:
             start: N healthy; restart with None loaded 
             start: power loss in N before write 2
@@ -78,7 +78,7 @@ arm-next after the check: no
             N does not work any more (noload)
             start, the other version chosen in the menu: power loss in A before write 3
             then: - menu, - menu, - menu, - menu, - menu, ... (16 starts)
-     262     24       5  an update that dies, and /boot is full (0 s)
+     262     24       5  an update that dies, and /boot is full (1 s)
           the shortest way to a state that the PC does not leave by itself:
             start: A healthy; restart with N loaded 
             start, the other version chosen in the menu: A healthy
@@ -90,7 +90,25 @@ arm-next after the check: no
             start: A healthy
             start: power loss in A before write 4
             then: - menu, - menu, - menu, - menu, - menu, ... (16 starts)
-     981     21       5  an update that dies, then a good one, one cut (2 s)
+      28      4       1  an update that dies, on a PC with layered packages (KI-186) (0 s)
+          the shortest way to a state that the PC does not leave by itself:
+            start: A healthy; restart with N loaded 
+            then: N dies, N dies, N dies, N dies, N dies, ... (16 starts)
+     410     10       6  an update that fails, on a PC with layered packages (KI-186) (1 s)
+          the shortest way to a state that the PC does not leave by itself:
+            start: A healthy; restart with N loaded 
+            start, the other version chosen in the menu: A healthy; restart with None loaded 
+            start: power loss in GRUB before write 2
+            start: N again
+            start: N again
+            start: power loss in GRUB before write 2
+            start: power loss in A before write 5
+            then: N stays, N stays, N stays, N stays, N stays, ... (16 starts)
+      28      4       1  an update that noload, on a PC with layered packages (KI-186) (0 s)
+          the shortest way to a state that the PC does not leave by itself:
+            start: A healthy; restart with N loaded 
+            then: - menu, - menu, - menu, - menu, - menu, ... (16 starts)
+     981     21       5  an update that dies, then a good one, one cut (3 s)
           the shortest way to a state that the PC does not leave by itself:
             start: A healthy; restart with N loaded 
             start: N dies
@@ -98,7 +116,7 @@ arm-next after the check: no
             start: N dies
             start, the other version chosen in the menu: power loss in A before write 4
             then: N dies, N dies, N dies, N dies, N dies, ... (16 starts)
-    2849     47       6  an update that fails, then a good one, one cut (4 s)
+    2849     47       6  an update that fails, then a good one, one cut (6 s)
           the shortest way to a state that the PC does not leave by itself:
             start: A healthy; restart with N loaded 
             start: N again
@@ -106,7 +124,63 @@ arm-next after the check: no
             start: N again
             start, the other version chosen in the menu: power loss in A before write 5
             then: N stays, N stays, N stays, N stays, N stays, ... (16 starts)
-     690      0       1  an update that noload, then a good one, one cut (1 s)
+     690      0       1  an update that noload, then a good one, one cut (2 s)
+     463     27       5  the running version once more with a kernel parameter with which it dies (1 s)
+          the shortest way to a state that the PC does not leave by itself:
+            start: A healthy; restart with A' loaded 
+            start, the other version chosen in the menu: A healthy
+            then: A' dies, A' dies, A' dies, A' dies, A' dies, ... (16 starts)
+    1147     26       6  the running version once more with a kernel parameter with which it fails (3 s)
+          the shortest way to a state that the PC does not leave by itself:
+            start, the other version chosen in the menu: O healthy; restart with A' loaded 
+            start: power loss in GRUB before write 2
+            start: power loss in GRUB before write 2
+            start: A' again
+            start, the other version chosen in the menu: power loss in O before write 5
+            then: A' stays, A' stays, A' stays, A' stays, A' stays, ... (16 starts)
+     402     12       5  the running version once more with a kernel parameter with which it noload (2 s)
+          the shortest way to a state that the PC does not leave by itself:
+            start: A healthy; restart with A' loaded 
+            start: A healthy
+            then: - menu, - menu, - menu, - menu, - menu, ... (16 starts)
+    1293     81       5  an update that dies, and `ujust tgos-updates back` in any session (4 s)
+          the shortest way to a state that the PC does not leave by itself:
+            start: A healthy; restart with N loaded 
+            start: power loss in GRUB before write 2
+            start: power loss in GRUB before write 2
+            start: N dies
+            start, the other version chosen in the menu: power loss in A before write 4
+            then: N dies, N dies, N dies, N dies, N dies, ... (16 starts)
+    2904    100       6  an update that fails, and `ujust tgos-updates back` in any session (7 s)
+          the shortest way to a state that the PC does not leave by itself:
+            start: A healthy; restart with N loaded 
+            start: power loss in GRUB before write 2
+            start: power loss in GRUB before write 2
+            start: N again
+            start, the other version chosen in the menu: power loss in A before write 5
+            then: N stays, N stays, N stays, N stays, N stays, ... (16 starts)
+     938      0       1  an update that noload, and `ujust tgos-updates back` in any session (3 s)
+     180     24       5  back to an older version that later dies (0 s)
+          the shortest way to a state that the PC does not leave by itself:
+            start: N healthy; restart with None loaded 
+            A does not work any more (dies)
+            start: N healthy; back; restart: power loss before write 2
+            then: A dies, A dies, A dies, A dies, A dies, ... (16 starts)
+     405      8       6  back to an older version that later fails (1 s)
+          the shortest way to a state that the PC does not leave by itself:
+            start: N healthy; restart with None loaded 
+            A does not work any more (fails)
+            start, the other version chosen in the menu: A again
+            start: power loss in GRUB before write 2
+            start: power loss in GRUB before write 2
+            start, the other version chosen in the menu: A stays; restart with None loaded 
+            then: A stays, A stays, A stays, A stays, A stays, ... (16 starts)
+     180     24       5  back to an older version that later noload (0 s)
+          the shortest way to a state that the PC does not leave by itself:
+            start: N healthy; restart with None loaded 
+            A does not work any more (noload)
+            start: N healthy; back; restart: power loss before write 2
+            then: - menu, - menu, - menu, - menu, - menu, ... (16 starts)
       51      3       1  a single version, six cuts in a row (0 s)
           the shortest way to a state that the PC does not leave by itself:
             start: A healthy; restart with None loaded 
@@ -115,4 +189,4 @@ arm-next after the check: no
             start: power loss in GRUB before write 2
             start: power loss in GRUB before write 2
             then: - firmware, - firmware, - firmware, - firmware, - firmware, ... (16 starts)
-   10888    345          in all. stuck: from there 16 starts reach no version that passes the check; starts: the most that any other state needed
+   19272    665          in all. stuck: from there 16 starts reach no version that passes the check; starts: the most that any other state needed

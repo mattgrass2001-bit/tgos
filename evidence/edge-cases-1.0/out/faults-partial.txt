@@ -1,0 +1,38 @@
+ 0 found by test_starts_that_stop_end_in_the_previous_version_which_greenboot_makes_the_default[False-True] | the version left is not noted with the new count
+ 1 found by test_only_arm_nexts_name_for_this_trigger_makes_the_count_arm_nexts[running:sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaa | an update that took over another count is noted as left
+ 2 found by test_starts_that_stop_end_in_the_previous_version_which_greenboot_makes_the_default[False-True] | the new count is one start short
+ 3 found by test_the_end_of_a_count_is_remembered_when_the_power_goes_and_a_person_helps | the note of an earlier end is ignored
+ 4 found by test_an_update_loaded_after_three_starts_that_were_cut_off_is_not_listed | another version's end is charged to the update
+ 5 found by test_an_update_that_greenboot_took_back_is_no_end_for_a_later_count | the count that is taken over keeps its old name
+ 6 found by test_an_update_gets_all_its_starts_after_starts_that_were_cut_off | the count that is taken over keeps its old number
+ 7 found by test_an_older_version_that_a_person_went_back_to_and_that_stops_working[fails] | a count that ended with its own version as second entry stays
+ 8 found by test_the_same_version_with_another_kernel_parameter_that_never_starts[noload] | the first entry is not counted after that
+ 9 SURVIVES | the trigger stays after that
+10 SURVIVES | the count goes on although it would end in the version left
+11 found by test_only_arm_nexts_name_for_this_trigger_makes_the_count_arm_nexts[running:sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaa | greenboot's trigger for another update is not taken over
+12 found by test_a_broken_update_followed_by_a_good_one[fails] | the first entry is not compared
+13 found by test_where_bootc_cannot_tell_the_default_a_count_is_left_alone | goes on where bootc cannot tell the default
+14 found by test_the_only_version_left_is_not_counted_any_more | the only version left stays counted at a start
+15 found by test_a_stale_name_does_not_make_greenboots_later_trigger_ours | a trigger without its count makes a menu choice the default
+16 found by test_a_stale_name_does_not_make_greenboots_later_trigger_ours | the same for an update's first passing start
+17 found by test_an_older_version_that_a_person_went_back_to_and_that_stops_working[fails] | greenboot's own ended count is not looked at
+18 found by test_a_resting_pc_stays_when_the_power_goes_during_the_check | a PC that rests is not looked at before the check
+19 found by test_a_name_that_cannot_be_removed_does_not_stop_the_rest | the last start is not looked at
+20 found by test_a_left_version_that_is_the_first_entry_gets_no_second_round | a left version that is the first entry gets a second round
+21 found by test_a_name_that_an_older_tgos_left_behind_is_no_failed_version | a version is left without greenboot's word for it
+22 found by test_a_version_whose_check_fails_goes_back_after_four_starts_where_it_stayed_before[True] | a version is never left by greenboot's word
+23 found by test_only_the_version_that_greenboot_went_back_from_is_noted_as_left | any version is noted as left
+24 found by test_a_start_that_passes_the_check_ends_the_count_and_the_next_shutdown_starts_it_again | arm-next's name is removed
+25 found by test_a_damaged_environment_is_written_anew_before_greenboots_check[# GRUB Environment Block\nboot_counter=3\n- | a short environment counts as whole
+26 found by test_a_damaged_environment_that_cannot_be_written_stops_nothing | an environment that cannot be written stops the program
+27 found by test_every_change_of_grubs_environment_goes_to_the_place_where_grub_reads_it | the environment is not written through to the disk
+28 found by test_a_sync_that_fails_stops_nothing | a sync that fails stops the program
+29 found by test_after_a_check_that_failed_for_good_grub_stays_with_the_running_version | rest does nothing
+30 found by test_rest_changes_nothing_else[env4-None] | rest also for a version that passed here once
+31 found by test_rest_changes_nothing_else[env0-None] | rest also while greenboot goes on
+32 found by test_rest_changes_nothing_else[env2-None] | rest also when greenboot goes back
+33 found by test_rest_changes_nothing_else[env6-menu6] | rest also when the running version is the second entry
+34 found by test_a_left_version_that_is_the_first_entry_gets_no_second_round | rest whatever the other version is
+35 found by test_the_drop_in_runs_it_before_greenboots_check_and_never_stops_the_check | rest is not run
+36 found by test_an_update_that_never_starts_does_not_hold_a_pc_that_rests[dies] | an update that is loaded while the PC rests is not counted
+37 found by test_an_update_that_never_starts_does_not_hold_a_pc_that_rests[dies] | the ended count keeps it from being counted

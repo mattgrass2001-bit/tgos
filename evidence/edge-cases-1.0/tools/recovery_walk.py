@@ -24,6 +24,11 @@ CASES += [(f"an update that {k}, on a PC with layered packages (KI-186)", dict(k
           for k in ("dies", "fails", "noload")]
 CASES += [(f"an update that {k}, then a good one, one cut", dict(kinds=TWO | {"N": k, "M": "ok"}, menu=["A", "O"], updates=["N", "M"], cuts=1,
                                                                  failing_writes=False)) for k in ("dies", "fails", "noload")]
+CASES += [(f"the running version once more with a kernel parameter with which it {k}", dict(kinds=TWO | {"A'": k}, menu=["A", "O"], updates=["A'"]))
+          for k in ("dies", "fails", "noload")]
+CASES += [(f"an update that {k}, and `ujust tgos-updates back` in any session", dict(kinds=TWO | {"N": k}, menu=["A", "O"], updates=["N"], back=True))
+          for k in ("dies", "fails", "noload")]
+CASES += [(f"back to an older version that later {k}", dict(kinds=NEW, menu=["N", "A"], turns={"A": k}, back=True)) for k in ("dies", "fails", "noload")]
 CASES += [("a single version, six cuts in a row", dict(kinds={"A": "ok"}, menu=["A"], cuts=6))]
 if "--wide" in sys.argv:
     CASES += [(f"an update that {k}, then a good one, three cuts, every failing write",
