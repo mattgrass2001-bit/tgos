@@ -20,7 +20,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {part: run, name: release run}
           - {part: after, name: the tests after it}      # they need the new version and its VM, not the run's results, so they have a machine of their own and nothing waits
     name: ${{ matrix.name }}
     runs-on: ubuntu-24.04
