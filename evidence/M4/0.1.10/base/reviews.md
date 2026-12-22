@@ -90,6 +90,17 @@ VIRTUAL, on GitHub's machines, with images built there from this branch. The fir
 
 The outputs with the broken update are shortened by [tools/waits.py](tools/waits.py): the lab had written down each second of a start who held a lock.
 
+## A last look before the merge
+
+Four readers who had written none of it looked at the whole once more, and four others tried to refute what they found (2026-12-22). They read the last two merges of `dev`, the release run's scripts
+against the new base, the notes against these records, and the image's files. Nothing stood against the merge. All 18 findings held and are corrected:
+
+- **Eleven in the notes.** Among them: two kinds of PCs keep the old GRUB; the list of boards that freeze is open; `hold` and `bootc switch` do not take added packages along; 81 modules are new, not 89.
+- **One that could have failed a test of a good image:** case 7 of `lab/updates-back-test.sh` waited for a sentence that the program does not write when the update was locked first and the running
+  version's own starts are counted (since [D-135](../../../../docs/decisions.md#d-135)). `tests/test_unfinalized_trigger.py` now plays both orders. That a VM has that order was not seen.
+- **Six smaller ones:** two lab scripts wrote over the outputs of E-170 and E-204; the hand-off named three of them without the image to test; a comment of the setting for line disciplines said more than a protected start
+  does; the list of GRUB versions said that 2.12-84 was in no TGOS image; and two gaps in the documents.
+
 ## Not shown
 
 A real wheel, a television, a Radeon, an Intel laptop, an ASUS board; what changed inside the modules `hid-logitech-trueforce`, `nct6687d` and `sc0710`; Bazzite's own list of reported faults.
