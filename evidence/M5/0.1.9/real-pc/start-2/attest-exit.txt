@@ -1,0 +1,1 @@
+tgos attest exit 0
