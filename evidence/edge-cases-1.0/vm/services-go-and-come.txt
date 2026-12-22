@@ -1,0 +1,9 @@
+services-go-and-come: cases 7.2, 7.4, 7.14. VIRTUAL. 2026-12-22 09:30:09Z, seed 1797931769, 4fcf1cf242491fdb448e2d41736e7a8223a9319c
++++ ok: the journal has ended
++++ ok: tgos-protected-hardening.service runs again without a journal
++++ ok: tgos-protected-sysctl.service runs again without a journal
++++ ok: tgos status: exit 3
++++ ok: tgos status: exit 3
+--- one setting undone: tgos status exit 1
++++ ok: tgos status: exit 3
+RESULT: PASS (6 checks passed, 0 failed)

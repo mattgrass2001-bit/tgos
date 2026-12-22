@@ -1,0 +1,40 @@
+no-room-for-greenboots-line: cases 2.2 5.8 1.7. UNIT, soft PC (lab/cloud/pc.py). 2026-12-22 11:18:50Z, seed 1
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older)
++++ ok: an update that works: no service is started again and again
++++ ok: an update that works (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:4186c4b8c171d9e8604dbcd856f89fdad6e420991f690d304db4edfbcbe287c2 greenboot_next_deployment_id=sha256:4186c4b8c171d9e8604dbcd856f89fdad6e420991f690d304db4edfbcbe287c2 boot_counter=4)
+--- without the link, start 1: *good | older; greenboot's check: failed; boot_counter=3
+--- without the link, start 2: *good | older; greenboot's check: failed; boot_counter=2
+--- without the link, start 3: *good | older; greenboot's check: failed; boot_counter=1
+--- without the link, start 4: *good | older; greenboot's check: failed; boot_counter=0
+--- without the link, start 5: *older | good; greenboot's check: active; 
++++ ok: without the link the PC goes back to the version before, although the update works
+--- What updates do on this PC. Nothing is changed.
+Running: TGOS 0.1.8
+Updates follow: the tested versions of the desktop image.
+Nothing is loaded for the next start.
+Versions that updates skip: none.
+Daily update: on from the next start (it is not running now); no run since the PC started (`journalctl -u uupd.service` lists earlier ones).
+To change it: `ujust tgos-updates back`, `hold`, `dev`, `nvidia` or `desktop`, as section 6 of TGOS's guide "Installing, updating and recovering TGOS" says; `ujust tgos-updates` alone follows the tested versions again.
++++ ok: with the link, and with room: no service is started again and again
++++ ok: with the link, and with room (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: with the link, and without room for a file: no service is started again and again
++++ ok: with the link, and without room for a file (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: with the link, and without room for a file: no service is started again and again
++++ ok: with the link, and without room for a file (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: with the link, and without room for a file: no service is started again and again
++++ ok: with the link, and without room for a file (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: with the link, and without room for a file: no service is started again and again
++++ ok: with the link, and without room for a file (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: with the link, and without room for a file: no service is started again and again
++++ ok: with the link, and without room for a file (boot menu: *older; check passed: True; grubenv: boot_success=1)
+--- total 4
+lrwxrwxrwx 1 root root 23 Dec 22 11:22 boot-status -> /run/motd.d/boot-status
+Greenboot healthcheck passed - status is GREEN.
++++ ok: the login shows the line once: Greenboot healthcheck passed - status is GREEN.
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older)
++++ ok: an update arrives: no service is started again and again
++++ ok: an update arrives (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:4186c4b8c171d9e8604dbcd856f89fdad6e420991f690d304db4edfbcbe287c2 greenboot_next_deployment_id=sha256:4186c4b8c171d9e8604dbcd856f89fdad6e420991f690d304db4edfbcbe287c2 boot_counter=4)
+starts: entry 0, entry 0, entry 0, entry 0, entry 0, entry 0, entry 1, entry 0, entry 0, entry 0, entry 0, entry 0, entry 0, entry 0, entry 0
+RESULT: PASS (20 checks passed, 0 failed, 388 s)

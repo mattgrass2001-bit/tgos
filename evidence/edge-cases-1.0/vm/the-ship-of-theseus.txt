@@ -1,0 +1,38 @@
+the-ship-of-theseus: cases 11.2. VIRTUAL. 2026-12-22 09:32:23Z, seed 1797931727, 4fcf1cf242491fdb448e2d41736e7a8223a9319c
+Mem:            5888         745        4600          12         783        5142
+sr0   1024M
+zram0  2.9G
+vda     44G
+enp0s2
+lo
++++ ok: a start with another network card: no service is started again and again
++++ ok: a start with another network card (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: tgos status: exit 3
+Mem:            3878         713        2615          12         783        3165
+sr0   1024M
+zram0  1.9G
+vda     44G
+enp0s2
+lo
++++ ok: a start with another memory: no service is started again and again
++++ ok: a start with another memory (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: tgos status: exit 3
+Mem:            3878         710        2619          12         782        3168
+sr0     1024M
+zram0    1.9G
+nvme0n1   44G
+enp0s2
+lo
++++ ok: a start with another disk: no service is started again and again
++++ ok: a start with another disk (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: tgos status: exit 3
+Mem:            3878         709        2613          12         788        3168
+sr0     1024M
+zram0    1.9G
+nvme0n1   44G
+enp0s2
+lo
++++ ok: a start with another TPM: no service is started again and again
++++ ok: a start with another TPM (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: tgos status: exit 3
+RESULT: PASS (12 checks passed, 0 failed)

@@ -1,0 +1,6 @@
+twelve-more-disks: cases 3.12. VIRTUAL. 2026-12-22 09:39:11Z, seed 1797931852, 4fcf1cf242491fdb448e2d41736e7a8223a9319c
+--- 15 disks
++++ ok: a start with twelve more disks: no service is started again and again
++++ ok: a start with twelve more disks (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: tgos status: exit 3
+RESULT: PASS (3 checks passed, 0 failed)
