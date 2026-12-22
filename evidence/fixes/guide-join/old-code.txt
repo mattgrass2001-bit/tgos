@@ -1,0 +1,20 @@
+# main at baf9f14 (before E-271) with only guide-join.py, guide-join.yml and the tests added: the guide's macOS step is prose, not two lines
+FAILED tests/test_guide_join.py::test_the_real_step_is_consistent
+FAILED tests/test_guide_join.py::test_the_real_step_as_read
+FAILED tests/test_guide_join.py::test_an_inconsistent_step_is_refused[macos check with another SHA-256]
+FAILED tests/test_guide_join.py::test_an_inconsistent_step_is_refused[no macOS bullet]
+FAILED tests/test_guide_join.py::test_linux_lines_as_the_guide_says
+FAILED tests/test_guide_join.py::test_a_release_whose_parts_do_not_give_the_iso
+FAILED tests/test_guide_join.py::test_more_or_fewer_parts_than_the_step
+FAILED tests/test_guide_join.py::test_sizes_in_the_prose_must_fit
+FAILED tests/test_guide_join.py::test_a_digest_that_differs_stops_the_run
+FAILED tests/test_guide_join.py::test_a_missing_shell_stops_the_run
+FAILED tests/test_guide_join.py::test_macos_lines_with_shasum
+FAILED tests/test_guide_join.py::test_main_writes_the_summary
+FAILED tests/test_guide_join.py::test_the_last_line_and_the_exit_code_both_count[bash -s; exit 1-exit 1]
+FAILED tests/test_guide_join.py::test_the_last_line_and_the_exit_code_both_count[bash -s >/dev/null-last line '']
+FAILED tests/test_guide_join.py::test_main_exits_1_when_not_as_the_guide_says
+FAILED tests/test_guide_join.py::test_a_guide_with_windows_line_ends
+FAILED tests/test_guide_join.py::test_a_release_in_four_parts
+FAILED tests/test_guide_join.py::test_main_writes_the_summary_when_it_cannot_run
+18 failed, 36 passed in 0.30s

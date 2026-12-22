@@ -165,7 +165,7 @@ PROVENANCE = {
 }
 
 GROUPS = (
-    ("boot", "Secure Boot and boot chain", ("SB-1", "SB-2", "SB-3", "SB-4")),
+    ("boot", "Secure Boot and boot chain", ("SB-1", "SB-2", "SB-3", "SB-4", "SB-5")),
     ("tpm", "TPM and measured boot", ("TPM-1", "MB-1", "MB-2", "MB-3")),
     ("kernel", "Kernel integrity", ("K-1", "K-2", "K-3", "K-4", "K-5", "K-6", "K-10")),
     ("dma", "DMA protection (IOMMU)", ("IO-1", "IO-2")),

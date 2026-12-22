@@ -1338,6 +1338,7 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
             add(Check("SB-4", "SBAT revocation level current", st, "measured",
                       f"SbatLevel {mb.sbat_level.splitlines()[0] if mb.sbat_level else ''} (minimum {ctx.minimum_sbat}).",
                       "" if st == PASS else "Apply shim/SBAT updates (fwupd / distro updates).", "TGOS-SB-4"))
+        add(grub_fixes_check(mb, boot_path))
 
     # --- Kernel ------------------------------------------------------------------------------------------------------
     if mb is not None:
@@ -1943,6 +1944,60 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
     for c in checks:
         c.remediation = with_bitlocker_note(c.remediation)
     return checks
+
+
+SB5_CVES_LISTED = 20           # CVE ids SB-5's evidence lists per fix
+SB5_FLAWS_LISTED = 8           # fixes (advisories) SB-5's evidence lists (review RG81-5)
+
+
+
+def grub_fixes_check(mb, boot_path) -> Check:
+    """SB-5 (TGOS-SB-5, D-183, E-381): whether the GRUB build in the TPM-bound PCR 4 boot path lacks security fixes that
+    were published after it was built, as data/reference/grub-allowlist.json records them (`lacks_fixes`). K-1 accepts
+    such a build all the same (withdrawing it would fail every PC that boots it); SB-5 shows it and is not counted.
+    What it means: a GRUB flaw that runs code under Secure Boot lets whoever can write the files GRUB reads (root on
+    the PC, or anyone with the disk) run code after GRUB measured itself, and that code could extend PCR 8 and PCR 9 as
+    a published boot would while starting another kernel. MB-2 and K-10 cannot tell such a start from an honest one."""
+    title, req = "Boot loader has the published security fixes (shown, not counted)", "TGOS-SB-5"
+    grub = getattr(boot_path, "grub", None)
+    if grub is None:
+        why = ("not a GRUB boot" if mb.bootloader != "grub" else
+               "the boot path holds no GRUB build of TGOS's GRUB list (K-1 and MB-2 judge the path)")
+        return Check("SB-5", title, NA, "measured", f"No listed GRUB build to look up: {why}. Shown, not counted "
+                     "(D-183).", "", req)
+    flaws, unread = grub.lacks_fixes, getattr(grub, "fixes_unread", ())
+    evidence = {"grub": grub.label,
+                "lacks_fixes": [{"advisory": f.advisory, "fixed_in": f.fixed_in, "published": f.published,
+                                 "cves": list(f.cves[:SB5_CVES_LISTED]), "cve_count": len(f.cves)}
+                                for f in flaws[:SB5_FLAWS_LISTED]],
+                "advisory_count": len(flaws)}
+    if unread:
+        evidence["lacks_fixes_unread_in"] = [measured.cut(u) for u in unread[:SB5_FLAWS_LISTED]]
+    unread_note = (f" A further GRUB list ({measured.cut(unread[0])}{' and others' if len(unread) > 1 else ''}) names "
+                   "fixes for this build in a form this version cannot read." if unread else "")
+    if not flaws:
+        if unread:
+            return Check("SB-5", title, UNKNOWN, "measured", f"The boot path's GRUB, {grub.label}, lacks none of the "
+                         "security fixes that the GRUB lists this version can read record." + unread_note +
+                         " Shown, not counted (D-183).", "", req, evidence)
+        return Check("SB-5", title, PASS, "measured", f"The boot path's GRUB, {grub.label}, lacks none of the security "
+                     "fixes that TGOS's GRUB list records. Shown, not counted (D-183).", "", req, evidence)
+    named = "; ".join(f"{f.advisory}: {len(f.cves)} CVE(s) made public on {f.published}, fixed in {f.fixed_in}"
+                      for f in flaws[:3]) + (f"; and {len(flaws) - 3} more advisories" if len(flaws) > 3 else "")
+    if len(flaws) > 1:
+        named = f"{sum(len(f.cves) for f in flaws)} CVE(s) in all; {named}"
+    fixed_names = ", ".join(sorted({f.fixed_in for f in flaws})[:3])
+    return Check("SB-5", title, WARN, "measured",
+                 f"The boot path's GRUB, {grub.label}, lacks published security fixes ({named}). A GRUB flaw "
+                 "that runs code under Secure Boot lets whoever can write the files GRUB reads (root on this PC, or "
+                 "anyone with the disk) run code after GRUB measured itself; that code could extend PCR 8 and PCR 9 as a "
+                 "published boot would and start another kernel, which MB-2 and K-10 cannot tell. Shown, not counted "
+                 "(D-183)." + unread_note,
+                 f"Nothing is needed for the verdict: SB-5 is not counted. Once an update of this system carries a GRUB "
+                 f"with these fixes (the list names {fixed_names}), install it, then make sure the EFI partition holds "
+                 "that GRUB: `sudo bootupctl status` shows the build there, and `sudo bootupctl update` copies the "
+                 "running version's GRUB to it. On another distribution, install its GRUB update and update the EFI "
+                 "partition's copy the same way.", req, evidence)
 
 
 # --- The verdict (decision D-009, round 4) --------------------------------------------------------------------------

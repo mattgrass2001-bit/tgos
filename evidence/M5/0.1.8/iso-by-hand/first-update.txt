@@ -1,0 +1,63 @@
+E208-U-BEGIN
+2026-12-16T00:41:46Z
+enp0s2:   18917     139    0    0    0     0          0         0    19628     188    0    0    0     0       0          0
+/dev/vda3      65940750336 12023468032 50513670144  20% /sysroot
+oci:/run/install/repo/container
+uupd-1.5.10-1.fc45.x86_64
+bootc-1.17.1-1.fc45.x86_64
+⠁ Waiting for sysroot lock...                                                   ⠁ Waiting for sysroot lock...                                                   No update available.
+bootc upgrade exit 0 after 28 s
+2026-12-16T00:42:14Z
+enp0s2:  166241     271    0    0    0     0          0         0    30218     248    0    0    0     0       0          0
+/dev/vda3      65940750336 12074598400 50513297408  20% /sysroot
+oci:/run/install/repo/container
+docker://ghcr.io/mattgrass2001-bit/tgos:stable
+⠁ Waiting for sysroot lock...                                                   ⠁ Waiting for sysroot lock...                                                   ● Booted image: ghcr.io/mattgrass2001-bit/tgos:stable
+        Digest: sha256:f02beaea5abbe18fb79657f3aa23b8f1a8ecaf6edfc7a9f42f4219ee3829ae73 (amd64)
+       Version: 45.20261207-tgos.0.1.8 (2026-12-15T00:00:00Z)
+State: idle
+Deployments:
+● ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable
+                   Digest: sha256:f02beaea5abbe18fb79657f3aa23b8f1a8ecaf6edfc7a9f42f4219ee3829ae73
+                  Version: 45.20261207-tgos.0.1.8 (2026-12-07T04:43:55Z)
+2026-12-15T18:37:13-06:00 tgos systemd[1]: Starting bootc-update-ca-trust.service - Regenerate CA certificate trust store...
+2026-12-15T18:37:13-06:00 tgos systemd[1]: Starting bootc-update-crypto-policies.service - Regenerate crypto-policies backend configuration...
+2026-12-15T18:37:13-06:00 tgos bash[960]: Setting system policy to DEFAULT
+2026-12-15T18:37:13-06:00 tgos systemd[1]: Finished bootc-update-crypto-policies.service - Regenerate crypto-policies backend configuration.
+2026-12-15T18:37:13-06:00 tgos audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=bootc-update-crypto-policies comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+2026-12-15T18:37:14-06:00 tgos systemd[1]: Finished bootc-update-ca-trust.service - Regenerate CA certificate trust store.
+2026-12-15T18:37:14-06:00 tgos audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=bootc-update-ca-trust comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+2026-12-15T18:37:14-06:00 tgos systemd[1]: Started bootc-status-updated.path - Monitor bootc for status changes.
+2026-12-15T18:37:14-06:00 tgos systemd[1]: Reached target bootc-status-updated-onboot.target - Bootc status trigger state sync.
+2026-12-15T18:37:14-06:00 tgos systemd[1]: Starting rtkit-daemon.service - RealtimeKit Scheduling Policy Service...
+2026-12-15T18:37:14-06:00 tgos systemd[1]: Starting tgos-update-rule.service - TGOS: updates are accepted only with the project's signature...
+2026-12-15T18:37:14-06:00 tgos tgos-update-rule[1995]: updates are accepted only with TGOS's signature
+2026-12-15T18:37:14-06:00 tgos systemd[1]: Finished tgos-update-rule.service - TGOS: updates are accepted only with the project's signature.
+2026-12-15T18:37:14-06:00 tgos systemd[1]: Started rtkit-daemon.service - RealtimeKit Scheduling Policy Service.
+2026-12-15T18:37:14-06:00 tgos NetworkManager[2168]: <info>  [1797381434.7246] policy: auto-activating connection 'Wired connection 1' (000844f7-3151-3a14-b9f3-2dc41c75af02)
+2026-12-15T18:37:14-06:00 tgos cardwired[1972]: [WARN ] the BPF_PROG_LOAD syscall returned Invalid argument (os error 22). Verifier output: 0: R1=ctx() R10=fp0
+2026-12-15T18:37:14-06:00 tgos cardwired[1972]:     Verification failed: Policy: Operation is not allowed
+2026-12-15T18:37:14-06:00 tgos cardwired[1972]:               |     ^-- error: policy check failed for helper bpf_probe_write_user#36
+2026-12-15T18:37:14-06:00 tgos cardwired[1972]:     verification time 8071 usec
+2026-12-15T18:37:14-06:00 tgos audit[1980]: NETFILTER_CFG table=firewalld_policy_drop:6 family=1 entries=2 op=nft_unregister_table pid=1980 subj=system_u:system_r:firewalld_t:s0 comm="firewalld"
+2026-12-15T18:37:14-06:00 tgos NetworkManager[2168]: <info>  [1797381434.8640] policy: set 'Wired connection 1' (enp0s2) as default for IPv4 routing and DNS
+2026-12-15T18:37:15-06:00 tgos audit: SELINUX_ERR op=setxattr invalid_context="system_u:object_r:invalid_bootcinstall_testlabel_t:s0"
+2026-12-15T18:37:15-06:00 tgos audit: SELINUX_ERR op=setxattr invalid_context="system_u:object_r:invalid_bootcinstall_testlabel_t:s0"
+2026-12-15T18:37:15-06:00 tgos bootc[2332]: No changes needed for source 'tuned'
+2026-12-15T18:37:15-06:00 tgos systemd[1]: Starting tgos-status.service - TGOS platform status snapshot (policy engine, for the security dashboard)...
+2026-12-15T18:37:15-06:00 tgos systemd[1]: Finished tgos-status.service - TGOS platform status snapshot (policy engine, for the security dashboard).
+2026-12-15T18:37:15-06:00 tgos dbus-broker-launch[2459]: Policy to allow eavesdropping in /usr/share/dbus-1/session.conf +31: Eavesdropping is deprecated and ignored
+2026-12-15T18:37:15-06:00 tgos dbus-broker-launch[2459]: Policy to allow eavesdropping in /usr/share/dbus-1/session.conf +33: Eavesdropping is deprecated and ignored
+2026-12-15T18:37:16-06:00 tgos NetworkManager[2168]: <info>  [1797381436.3890] policy: set 'Wired connection 1' (enp0s2) as default for IPv6 routing and DNS
+2026-12-15T18:38:36-06:00 tgos dbus-broker-launch[2744]: Policy to allow eavesdropping in /usr/share/dbus-1/session.conf +31: Eavesdropping is deprecated and ignored
+2026-12-15T18:38:36-06:00 tgos dbus-broker-launch[2744]: Policy to allow eavesdropping in /usr/share/dbus-1/session.conf +33: Eavesdropping is deprecated and ignored
+2026-12-15T18:41:46-06:00 tgos sudo[2874]:  ltester : TTY=pts/0 ; PWD=/var/home/ltester ; USER=root ; COMMAND=/usr/sbin/sh -c '{ echo E208-U-BEGIN; date -u +%FT%TZ; grep -E "enp|eth" /proc/net/dev; df -B1 /sysroot | tail -1; ostree container image list --repo=/sysroot/ostree/repo; rpm -q uupd bootc; s=$(date +%s); bootc upgrade --quiet; echo "bootc upgrade exit $? after $(( $(date +%s) - s )) s"; date -u +%FT%TZ; grep -E "enp|eth" /proc/net/dev; df -B1 /sysroot | tail -1; ostree container image list --repo=/sysroot/ostree/repo; bootc status; rpm-ostree status; journalctl -b --since -60min --no-pager -o short-iso | grep -i -E "signature|sigstore|policy|verif|bootc|ostree-ext" | tail -40; echo E208-U-END; } >/dev/ttyS0 2>&1; echo done3'
+2026-12-15T18:41:46-06:00 tgos kernel: SELinux:  Context unconfined_u:object_r:invalid_bootcinstall_testlabel_t:s0 is not valid (left unmapped).
+2026-12-15T18:41:46-06:00 tgos systemd[1]: Reached target bootc-status-updated.target - Target for bootc status changes.
+2026-12-15T18:41:46-06:00 tgos systemd[1]: Stopped target bootc-status-updated.target - Target for bootc status changes.
+2026-12-15T18:41:47-06:00 tgos bootc[2894]: Fetching ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable
+2026-12-15T18:41:48-06:00 tgos bootc[2894]: Pulling new image: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable
+2026-12-15T18:42:12-06:00 tgos bootc[2894]: Starting syncfs for system repo
+2026-12-15T18:42:12-06:00 tgos bootc[2894]: Completed syncfs() for system repo in 252 ms
+2026-12-15T18:42:14-06:00 tgos bootc[2894]: Successfully imported image: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable
+E208-U-END

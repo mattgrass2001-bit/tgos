@@ -1,0 +1,35 @@
+Source: https://bodhi.fedoraproject.org/updates/FEDORA-2026-42f7acc23b (JSON, fetched 2026-12-22 from the cloud; fields below copied as served)
+alias: FEDORA-2026-42f7acc23b
+title: grub2-2.12-84.fc45
+status: stable
+date_submitted: 2026-12-19 00:17:49
+date_stable: 2026-12-21 01:06:28
+type: security
+severity: high
+release: F45
+builds: grub2-2.12-84.fc45
+notes:
+Port the upstream fixes for the CVEs listed on the grub-2.18-rc1
+release notes[1,2] to grub 2.12, and bump release to 84.
+
+Resolves: CVE-2026-13017
+Resolves: CVE-2026-92728
+Resolves: CVE-2026-103945
+Resolves: CVE-2026-112713
+Resolves: CVE-2026-112817
+Resolves: CVE-2026-113747
+Resolves: CVE-2026-115872
+Resolves: CVE-2026-128418
+Resolves: CVE-2026-128419
+Resolves: CVE-2026-128421
+Resolves: CVE-2026-128422
+Resolves: CVE-2026-136524
+Resolves: CVE-2026-136678
+Resolves: CVE-2026-138620
+Resolves: CVE-2026-138623
+Resolves: CVE-2026-138643
+
+[1] https://lists.gnu.org/archive/html/grub-devel/2026-12/msg00005.html
+[2] https://gitlab.freedesktop.org/gnu-grub/grub/-/releases/grub-2.18-rc1
+
+

@@ -557,7 +557,7 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   since 2026-12-11 ([state](../evidence/M4/0.1.7/github-protections-2026-12-11.txt)). There is no
   fixed schedule: Bazzite's security fixes reach a TGOS PC only when the project publishes a version with them. 0.1.7, like 0.1.6, was built on
   45.20261125; 0.1.8 moved to 45.20261207 with kernel 7.3.6-ogc4.1 (§2).
-  The installer ISO of 0.1.8 has been published since 2026-12-16, in three parts ([D-100](https://github.com/mattgrass2001-bit/tgos/blob/13a974169a5308a5f385a90b2559ca41dfb85686/docs/decisions.md#d-100)). The repository is under Apache-2.0 since 2026-12-15 ([D-098](decisions.md#d-098)).
+  The installer ISO of 0.1.8 has been published since 2026-12-16, in three parts ([D-100](decisions.md#d-100)). The repository is under Apache-2.0 since 2026-12-15 ([D-098](decisions.md#d-098)).
 - **GRUB after a rollback** — bootupd updates GRUB on the EFI partition but never downgrades it, so an older deployment may
   run with a newer GRUB than its own reference list knows. Local status therefore also accepts GRUB builds listed by any
   installed TGOS deployment, or in `/etc/tgos/grub-allowlist.d/*.json`. A remote verifier uses only its own list, which its
@@ -656,8 +656,9 @@ The verdict `eac_linux_v2_platform_requirements` (decision **D-009**) counts `VE
 | `not_met` | at least one fails, is **unknown** or is **missing** | 1 |
 
 All other checks (MB-3, SB-4, K-7, K-8, K-9, IO-2, CPU-1, PM-1, VIRT-1, and on `dev` K-11, the deployment in PCR 11,
-[D-121](decisions.md#d-121), K-12, the kernel modules in IMA's list, [D-133](decisions.md#d-133), and K-13, the security
-state the initrd measured, [D-180](decisions.md#d-180)) are informational.
+[D-121](decisions.md#d-121), K-12, the kernel modules in IMA's list, [D-133](decisions.md#d-133), K-13, the security
+state the initrd measured, [D-180](decisions.md#d-180), and SB-5, the published fixes the boot path's GRUB build lacks,
+[D-183](decisions.md#d-183)) are informational.
 
 | EAC req | TGOS checks | Basis | Status on the protected boot |
 |---|---|---|---|

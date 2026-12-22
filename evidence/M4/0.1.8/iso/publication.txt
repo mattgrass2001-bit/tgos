@@ -1,0 +1,53 @@
+# Publication of the 0.1.8 installer ISO on GitHub (E-208/E-209 step 3b, D-100), 2026-12-16, from the lab PC with GitHub's `gh`
+# as the project's account mattgrass2001-bit. Only the three parts and SHA256SUMS were uploaded; the lab's unattended ISO was not.
+
+## The file and the parts (step 3a)
+ISO: tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso, 6214385664 bytes, sha256 84d4999516961606bf7b9a962fd7936f8fd8a6a849fe54b363fc2c32f206a2a2
+     (the file of artifacts.txt in this folder; not rebuilt)
+split -n 3 --numeric-suffixes=1 -a 1 FILE FILE.part -> .part1 .part2 .part3, 2071461888 bytes each
+cat FILE.part1 FILE.part2 FILE.part3 | sha256sum -> 84d4999516961606bf7b9a962fd7936f8fd8a6a849fe54b363fc2c32f206a2a2 (the recorded ISO)
+SHA256SUMS (uploaded as it is):
+  84d4999516961606bf7b9a962fd7936f8fd8a6a849fe54b363fc2c32f206a2a2  tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso
+  6abc05fb410ed1c0cd54f4852223807942edb0766f43a28b5015ce53eb856a85  tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part1
+  cbd40aa424d03f75570500f03f063e130c8655e56acbb8958f7cf6325c04f7b6  tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part2
+  6635e255f3bfd3182e1d3c975e87a2563ab58c6b540a6f7b0849b6bbf3db86da  tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part3
+
+## The notes
+git show 00df4df39cff02e318fbdab4113e4dce4f86584d:release/notes-0.1.8.md (branch claude/main-iso-published-179737884629659): 30 lines,
+4516 bytes, sha256 9f8f6e649bd574287c06897baf97a62a4dde2d0c0c5aaa9ea4282c589b7b8061, git blob 9e0310831a6672ea7b08ad087dc1d07a5ee24420;
+none of the words PUBDATE, E209TAG, E208LINE in it.
+
+## The tag before
+git ls-remote https://github.com/mattgrass2001-bit/tgos refs/tags/v0.1.8 'refs/tags/v0.1.8^{}' (2026-12-16T00:54Z):
+  44c552c2b448e963f69a2448a38bd7bdfcab1957  refs/tags/v0.1.8   (a lightweight tag: no ^{} line)
+
+## The draft
+gh release view v0.1.8 before: release not found
+gh release create v0.1.8 --repo mattgrass2001-bit/tgos --verify-tag --draft --prerelease --title "TGOS 0.1.8" --notes-file notes-0.1.8.md
+  (2026-12-16T00:54:23Z)
+gh release upload v0.1.8 --repo mattgrass2001-bit/tgos <dir>/...part1 <dir>/...part2 <dir>/...part3 <dir>/SHA256SUMS --clobber
+  2026-12-16T00:54:29Z start, 2026-12-16T00:57:09Z end, upload exit 0 (try 1)
+gh release view v0.1.8 --json assets,isDraft,isPrerelease,tagName (the draft):
+  tagName v0.1.8, name TGOS 0.1.8, isDraft True, isPrerelease True; 4 assets:
+  SHA256SUMS  478 bytes  sha256:f1c53923bfea087ce64888afc103e0da209859e8c80a1c6f60fdb3db3284c332  uploaded
+  tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part1  2071461888 bytes  sha256:6abc05fb410ed1c0cd54f4852223807942edb0766f43a28b5015ce53eb856a85  uploaded
+  tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part2  2071461888 bytes  sha256:cbd40aa424d03f75570500f03f063e130c8655e56acbb8958f7cf6325c04f7b6  uploaded
+  tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part3  2071461888 bytes  sha256:6635e255f3bfd3182e1d3c975e87a2563ab58c6b540a6f7b0849b6bbf3db86da  uploaded
+  Each part: 2071461888 bytes and GitHub's digest equal to its line in SHA256SUMS; SHA256SUMS: 478 bytes, GitHub's digest equal
+  to the local file's sha256.
+
+## Publication
+gh release edit v0.1.8 --repo mattgrass2001-bit/tgos --draft=false   (prerelease kept)
+  run at 2026-12-16T00:57:23Z; GitHub's publishedAt 2026-12-16T00:57:24Z; isDraft false, isPrerelease true
+  https://github.com/mattgrass2001-bit/tgos/releases/tag/v0.1.8
+
+## The tag after
+git ls-remote https://github.com/mattgrass2001-bit/tgos refs/tags/v0.1.8 'refs/tags/v0.1.8^{}' (2026-12-16T00:57Z):
+  44c552c2b448e963f69a2448a38bd7bdfcab1957  refs/tags/v0.1.8   (unchanged)
+
+## GitHub's signature
+gh workflow run iso.yml --repo mattgrass2001-bit/tgos --ref main -f tag=v0.1.8   (2026-12-16T00:57:33Z)
+  run 49688295856 (workflow_dispatch on main), https://github.com/mattgrass2001-bit/tgos/actions/runs/49688295856; its result is not
+  in this file.
+
+The parts are kept on the lab PC until the attestation is confirmed.

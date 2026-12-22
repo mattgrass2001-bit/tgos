@@ -1,0 +1,5 @@
+MARK a1f4e105059c2816e6f1a3a961fb66ae8ad273fe6cbbb04b37053f7b7949ff78  grub2-efi-x64 2.12-81.fc45 lacks the fixes of FEDORA-2026-42f7acc23b (16 CVEs, published 2026-12-08, fixed in 2.12-84.fc45)
+MARK f29ae65741d350a1d73be8230dbfda62c6c63bcb00992f9b36931340ab5448be  grub2-efi-x64 2.12-83.fc45 lacks the fixes of FEDORA-2026-42f7acc23b (16 CVEs, published 2026-12-08, fixed in 2.12-84.fc45)
+2 GRUB build(s) marked in /tmp/wt-380/data/reference/grub-allowlist.json
+3 allowlisted GRUB builds
+OK

@@ -1,0 +1,3 @@
+# Whole unit suite on the E-381 change (base dev ca72ef4f), cloud container, 2026-12-22T08:04Z
+# command: PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider -x tests/ bench/tests/
+8790 passed, 112 skipped in 563.20s (0:09:23)

@@ -1,0 +1,25 @@
+# The lab's console lines of the two VMs' starts (copied from the terminal of the run; the commands are in e208-start.sh and e208-win-start.sh)
+
+## Run 1: e208-start.sh (2026-12-15)
+##### 23:57:45 ISO tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso: 6214385664 bytes, sha256 84d4999516961606bf7b9a962fd7936f8fd8a6a849fe54b363fc2c32f206a2a2
+[lab 23:57:47] vTPM provisioned (EK certificate issuer: lab CA in /srv/tgos-lab/swtpm-ca)
+[lab 23:57:47] created VM iso-hand at /srv/tgos-lab/vms/iso-hand (ssh port 2226)
+[lab 23:57:47] started iso-hand (pid 711520; 4096 MiB; sb=on tpm=on iommu=on; ssh 127.0.0.1:2226)
+##### 23:57:47 started
+# After MokManager's Reboot (picture 19) the stick was taken out: lab/vm-stop.sh iso-hand --force, then
+#   lab/vm-start.sh iso-hand --sb on --tpm on --iommu on --extra "-device qemu-xhci -device usb-tablet"   (no --cdrom)
+[lab 00:23:22] iso-hand stopped
+[lab 00:23:26] started iso-hand (pid 719345; 4096 MiB; sb=on tpm=on iommu=on; ssh 127.0.0.1:2226)
+# For the first update the same command again (no --cdrom):
+[lab 00:37:00] started iso-hand (pid 723756; 4096 MiB; sb=on tpm=on iommu=on; ssh 127.0.0.1:2226)
+
+## Run 2: e208-win-start.sh made the disk and the VM and started it the first time
+[lab 00:33:57] vTPM provisioned (EK certificate issuer: lab CA in /srv/tgos-lab/swtpm-ca)
+[lab 00:33:57] created VM iso-hand-win at /srv/tgos-lab/vms/iso-hand-win (ssh port 2227)
+[lab 00:33:57] started iso-hand-win (pid 722781; 4096 MiB; sb=on tpm=on iommu=on; ssh 127.0.0.1:2227)
+##### 00:33:57 started
+# Stopped while the installer was still loading (lab/vm-stop.sh iso-hand-win --force), then started for the run itself with
+#   lab/vm-start.sh iso-hand-win --sb on --tpm on --iommu on --cdrom <the ISO above> --extra "-device qemu-xhci -device usb-tablet"
+[lab 00:36:19] iso-hand-win stopped
+[lab 00:51:39] started iso-hand-win (pid 728391; 4096 MiB; sb=on tpm=on iommu=on; ssh 127.0.0.1:2227)
+# The same file was read again at 00:51:05 for the release parts: 6214385664 bytes, sha256 84d49995...a2a2 (../../M4/0.1.8/iso/publication.txt).

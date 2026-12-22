@@ -124,6 +124,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-096](#d-096) | `tgos games` shows the publishers' statements and points to `tgos status`; the dashboard puts this PC's checks next to each, never green unless measured here on a physical PC | accepted | 2026-12-15 |
 | [D-097](#d-097) | The upstream proposals of roadmap task 8 are RFC kernel patches: a lockdown gate on switching IOMMU groups to identity, and an IMA record of the IOMMU state, after a fix for a crash that their tests found | accepted | 2026-12-15 |
 | [D-098](#d-098) | The repository is under the Apache License 2.0, copyright "The TGOS Authors"; other people's files keep their own terms | accepted (the owner's choice) | 2026-12-15 |
+| [D-100](#d-100) | The installer ISO that the release run of 0.1.8 recorded is published on GitHub in parts, and GitHub's attestation signs that the joined parts are that file | accepted | 2026-12-15 |
 | [D-105](#d-105) | A CA that carries DICE evidence issues EK certificates only with the EK purpose, or under Intel's own anchors | accepted (narrows D-042's accepted risk 1); UNIT | 2026-12-15 |
 | [D-106](#d-106) | The verdict counts K-10 on TGOS protected boots: the kernel and the initrd of a published release, by PCR 4 and PCR 9 digests | accepted; UNIT and VIRTUAL vectors | 2026-12-15 |
 | [D-107](#d-107) | A firmware log that does not replay in a PCR the policy never reads still fails MB-1, but no longer hides the other checks | accepted; UNIT | 2026-12-15 |
@@ -176,6 +177,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-180](#d-180) | TGOS's initrd measures the start's security state into PCR 11 (lockdown, security modules, module signatures, the kexec latch, the IOMMU groups' types, PCI devices without a group), once no process can hold CAP_SYS_RAWIO; check K-13 shows it, not counted (`TGOS-MB-4`) | accepted; UNIT; no start has measured it | 2026-12-22 |
 | [D-181](#d-181) | `tgos attest` sends the firmware's events that name the PC without their data (GPT, boot entries, handoff tables, PCR 1, 3, 5 and 6), and an image's device path only as far as the checks show it; signed results hide the file-system identifiers of GRUB's text (`TGOS-PRIV-1`) | accepted; `dev` (0.1.9) | 2026-12-22 |
 | [D-182](#d-182) | `tgos attest` keeps one attestation key per verifier, so the results of two verifiers name two AKs (`TGOS-PRIV-1`) | accepted; `dev` (0.1.9) | 2026-12-22 |
+| [D-183](#d-183) | A listed GRUB build that lacks published security fixes stays accepted by K-1; SB-5 shows what it lacks, not counted | accepted; `dev` (0.1.9) | 2026-12-22 |
 | [D-190](#d-190) | No made-up microphone in the image for games that crash without one | working default; the owner has not answered | 2026-12-22 |
 | [D-200](#d-200) | Games of every launcher are recognised by the store's id, then by their whole name; a Wine prefix is read when a launcher names it | accepted; extends D-046 | 2026-12-22 |
 | [D-201](#d-201) | A launcher's database is read from a copy, all launchers together get a time limit, and Steam's games never wait for them | accepted | 2026-12-22 |
@@ -874,7 +876,7 @@ Open decisions that only the project's owner can take are not recorded here unti
     it in MokManager.
   - The installer's packages come from Fedora 45's repositories, and every RPM is checked against the Fedora 45 key
     after each ISO build.
-  - The installer ISO is not published; only the update images are public (README.md).
+  - The installer ISO is not published; only the update images are public (README.md). *Later:* the ISO of 0.1.8 is published since 2026-12-16 ([D-100](#d-100)).
 - **Rejected alternatives and why:** relying on `ostreecontainer` for kargs.d: it does not read them. `rpm-ostree
   rebase` from Bazzite: it does not read kargs.d either; `bootc switch` does. Why the ISO is not published is not
   recorded beyond "Only the updates are meant to be public".
@@ -1884,7 +1886,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 
 - **Status:** accepted. **[UNTESTED]** on a PC and in a VM.
 - **Decided:** 2026-12-15 (E-136).
-- **Context:** the installer ISO is not published ([D-027](#d-027)), so a player cannot install TGOS
+- **Context:** the installer ISO is not published ([D-027](#d-027); *later:* the ISO of 0.1.8 is, since 2026-12-16, [D-100](#d-100)), so a player cannot install TGOS
   ([newcomer's reading](../evidence/fixes/first-boot/README.md), row 1). A PC with Bazzite's KDE desktop has the same boot chain
   and kernel key as TGOS. `bootc switch` applies a new image's kargs.d (D-027), and TGOS writes its General entries, its key file
   (since 0.1.8) and its update rule at every start. But Bazzite's `/etc/containers/policy.json` accepts any image from a registry it has no rule
@@ -3135,6 +3137,59 @@ Open decisions that only the project's owner can take are not recorded here unti
   repository the licence can grant, not whether it may be used.
 - **Evidence:** [LICENSE](../LICENSE), [NOTICE](../NOTICE); the owner's answer of 2026-12-15 is outside the repository.
 
+### D-100
+
+**The installer ISO that the release run of 0.1.8 built and recorded is published on GitHub in parts, and GitHub's attestation signs that the joined parts are that file**
+
+- **Status:** accepted, carried out step by step: the check and its workflow first, then the installation by hand (E-208), then
+  the upload and the attestation (E-209). It changes [D-027](#d-027)'s "The installer ISO is not published". *Later:* all three
+  done; the release `v0.1.8` has been public since 2026-12-16 00:57 UTC, and GitHub's attestation of the joined parts verifies
+  ([record](../evidence/fixes/iso-publication/README.md#publication-e-209)).
+- **Decided:** 2026-12-15, by the owner ("publish the ISO", in the project's chat), after the install work named the unpublished
+  ISO as the first place where a newcomer gets stuck ([newcomer's reading](../evidence/fixes/first-boot/README.md), row 1).
+- **Context:** without a published ISO a player cannot install TGOS ([D-063](#d-063)'s context). The release run of 0.1.8 built
+  and recorded the interactive ISO `tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso` (6,214,385,664 bytes, SHA-256 `84d49995...`,
+  [build record](../evidence/M4/0.1.8/iso/artifacts.txt), committed before the tag `v0.1.8`). The release run installed only the
+  unattended lab ISO, built from the same image (E-144, [step 8 (a)](../evidence/M5/0.1.8/handoff-8a/README.md)); the interactive
+  file itself was never installed (step 8 (b), [roadmap.md](roadmap.md) task 2). *Later, 2026-12-15:* installed by hand in lab VMs, on an empty
+  disk and next to Windows' partitions (E-208, VIRTUAL, [record](../evidence/M5/0.1.8/iso-by-hand/README.md)). ISOs are not reproducible (KI-40), so a new build
+  would not be the recorded file. GitHub takes no release file of 2 GiB or more
+  ([GitHub's documentation](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases)).
+- **Decision:**
+  1. The release `v0.1.8` on GitHub carries that file, cut by `split -n 3` into `tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part1` to `.part3`, and a file
+     `SHA256SUMS` with the ISO's line and one line per part. The lab's unattended ISO, which erases a disk without asking, is
+     never published.
+  2. Before the upload, the file is installed by hand once in a lab VM, because the release run installed only the unattended
+     variant (E-208).
+  3. The workflow `.github/workflows/iso.yml`, started by hand on `main` after the release is public, downloads the parts as
+     anybody would, joins them in order and computes the SHA-256 (`.github/scripts/iso-check.sh`). Only if it equals both
+     `release/tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.sha256` on `main` and the release run's record at the tag does GitHub's artifact attestation (Sigstore) sign
+     "this name has this SHA-256". The job holds no secret and uses no key of the project; it runs only on `main`.
+  4. The guide ([install-and-recovery.md](install-and-recovery.md) §2, step 1) says how to download, join (Windows `copy /b`,
+     Linux and macOS `cat`) and check the file against the SHA-256 written in the guide itself, not against a file from the
+     release page. `.github/workflows/guide-join.yml` runs those lines, as the guide gives them, on GitHub's Windows, Linux
+     and macOS machines when a pull request into `main` changes the step (E-271). `gh attestation verify` checks the signature; it must name the workflow and `main` (`--signer-workflow`,
+     `--source-ref`), because the predicate type is only a name that any workflow of the repository could use.
+- **Rejected alternatives and why:**
+  1. One file on another host (a download service, SourceForge, the project's own storage): each needs an account of the
+     owner's, and agents create none (CLAUDE.md rule 6). It stays a follow-up: one file is easier for players than three.
+  2. A new ISO built for the upload: it would not be the recorded file (KI-40).
+  3. A small network installer that loads the image during the installation: not built and not tested.
+  4. Signing the ISO with the update-signing key: that key signs only update images, in the job `sign` of `image.yml`, and is the
+     owner's; a second use would widen what a stolen key could sign.
+  5. Only the checksum: a person can check the file with it, but nothing shows that the parts on GitHub are the recorded file
+     without trusting the page they came from; the attestation is made by GitHub's machine from the parts that GitHub serves.
+- **Consequences:** once it is published, players can install TGOS without building it, but must join three parts (about
+  12.5 GB of free space for a moment). The ISO is the release run's, with 0.1.8's known issues of the installer (KI-50, KI-51,
+  KI-52 in [known-issues.md](known-issues.md)); no real PC has been installed from it. Each later version's ISO needs the same
+  steps: installed by hand in a VM, uploaded in parts, then `iso.yml`. GitHub's immutable releases, a setting of the owner's,
+  would keep the parts from being replaced after the check. The guide's join lines ran on GitHub's Windows Server, Ubuntu and
+  macOS machines (E-271); no person has joined the parts on a Windows 10 or 11 PC or on a Mac yet.
+- **Evidence:** `tests/test_iso_check.py` (25 tests; 24 fail without the script, [output](../evidence/fixes/iso-publication/old-code.txt);
+  13 of 13 planted faults caught, [output](../evidence/fixes/iso-publication/mutants.txt)), an independent review
+  ([review](../evidence/fixes/iso-publication/review.md)),
+  [record of the publication](../evidence/fixes/iso-publication/README.md) (E-208, E-209).
+
 ### D-105
 
 **A CA that carries DICE evidence issues EK certificates only with the EK purpose, or under Intel's own anchors**
@@ -3521,8 +3576,8 @@ Open decisions that only the project's owner can take are not recorded here unti
     the peak Dirty fell from 692-727 MiB to 106-126 MiB and a remount during the walk from 0.38-0.48 s to 0.11-0.24 s, for
     about 30 % more writes to the disk. A sync commits the whole filesystem, other programs' dirty data too (on Bazzite
     `/var` shares it, a Steam download for example): each commit is smaller, but there are more of them, so other writers
-    meet more short commit waits during the walk (not measured). The 18.6 s wait was not reproduced there; a VM run is to
-    come **[UNTESTED]**.
+    meet more short commit waits during the walk (not measured). The 18.6 s wait was not reproduced there. In a lab VM (VIRTUAL, one run, [records](../evidence/fixes/verity-pacing/vm/README.md))
+    the six power-profile switch calls during the paced walk took 0.68 to 2.07 s, and the peak Dirty was 68 MB. E-231's one slow switch without pacing (run B1, another build) took 18.6 s, but its run A1 had 1.0 s, so whether the pacing made the difference is not shown: one run each. The cost: the walk took 130.8 s against 69.1 s, 68.6 s of it (52 %) in its 68 syncs, about 1.9 times as long. That is an estimate: the comparison is with E-231 five days earlier, and no run without the change was made the same night. Not on a PC.
   - The measurement and the shells' cap use `--graceful` only where the firmware has no TPM 2.0 (no ACPI TPM2 table). Where
     it has one, a failed measurement restarts the PC (`FailureAction=reboot-force`) and a failed cap keeps the shell from
     starting, so PCR 11 cannot stay zero for root to extend the whole sequence (review RV40-1). UNIT, in a sandbox: E-231 C
@@ -5408,6 +5463,54 @@ patched packages (2026-12-22).**
   - `TGOS-PRIV-1` stays partly built: no consent step, and those linkers.
 - **Evidence:** E-380, [record](../evidence/privacy/e380/README.md), `tests/test_ak_per_verifier.py`; review RA80-1 to
   RA80-8 in the record.
+
+### D-183
+
+**A listed GRUB build that lacks published security fixes stays accepted; SB-5 shows what it lacks (2026-12-22)**
+
+- **Status:** accepted and built (E-381, UNIT). Not seen on a PC or in a lab VM.
+- **Context:** on 2026-12-08 the GRUB 2.18~rc1 announcement listed 16 CVEs, in file systems (XFS, ZFS, Btrfs, HFS+),
+  LUKS, the network stack, the xz decoder and the graphical menu. For two of them the announcement says that they run
+  code under Secure Boot. Fedora ported the fixes as grub2-2.12-84.fc45 (update FEDORA-2026-42f7acc23b, stable
+  2026-12-21). K-1 and MB-2 accepted only 2.12-81 and 2.12-83, which lack them. Every installed TGOS PC boots 2.12-83
+  today (the 0.1.8 and `dev` images carry it), so a K-1 that refused it would turn every TGOS and Fedora 45 PC
+  `not_met` at once, with no update to install. But a GRUB that runs code under Secure Boot can extend PCR 8 and PCR 9
+  as a published boot would and then start another kernel. MB-2 and K-10 cannot tell, and a verdict that says nothing
+  about it claims more than it shows. The flaws need input that GRUB reads: its configuration, a file system, a
+  crypto disk header or network packets. Root on the PC, or anyone with the disk, can write those.
+- **Decision:**
+  1. 2.12-84 is added to `data/reference/grub-allowlist.json` from Fedora's signed package (OpenPGP signature checked
+     against only Fedora 45's key, payload digest checked), so that a TGOS image that carries it passes the build's
+     reference-list step and K-1.
+  2. An entry of the list can name the published fixes that its build lacks (`lacks_fixes`: the advisory, the
+     version of the listed build that has them, the day they were made public, the CVE ids, the source). 2.12-81 and
+     2.12-83 name FEDORA-2026-42f7acc23b. `tools/refvalues.py grub-lacks-fixes` writes the field, and `verify-grub`
+     requires that `fixed_in` names another listed build of the same package that does not lack the same fixes.
+  3. K-1 keeps accepting such a build. A new check, **SB-5**, shows it: WARN when the GRUB in the TPM-bound PCR 4
+     boot path lacks fixes, PASS when it lacks none, n/a without a listed GRUB, and UNKNOWN when another installed list
+     names fixes for it in a form this version cannot read. SB-5 is not counted (not in `VERDICT_CHECKS`).
+  4. In local appraisal, where every installed deployment's list and `/etc/tgos/grub-allowlist.d` are joined, the
+     fixes a build lacks are those of every list, and an advisory's CVE ids are joined too: an older list cannot hide
+     what a newer one records. An extra list whose field cannot be read keeps its builds for K-1.
+- **Why:** the list already says which GRUB builds are Fedora's; saying which published fixes each lacks is a fact
+  of the same kind, checked when it is written. Showing it now, and counting it later, warns relying parties without
+  failing PCs that have nothing to install.
+- **Rejected alternatives:**
+  1. Withdraw 2.12-81 and 2.12-83 from K-1 now: every installed PC would fail until it starts a version with 2.12-84.
+  2. Count SB-5 now: the same.
+  3. Read the GRUB's SBAT generation instead: Fedora's fixed GRUB declares `grub,5` like the old ones (KI-211), so
+     SBAT cannot tell them apart.
+  4. Keep the flaws in a list of their own: each flaw belongs to builds, and the join across installed lists already
+     exists for builds.
+- **Consequences:**
+  - Every current TGOS PC, and every Fedora 45 PC on 2.12-81 or 2.12-83, shows SB-5 as a warning until it starts a
+    version whose GRUB is 2.12-84 and the EFI partition holds that GRUB. The verdict does not change.
+  - Counting SB-5, or withdrawing a build from K-1, needs a new decision. The earliest is when a released TGOS version
+    with GRUB 2.12-84 has been the stable version for 30 days.
+  - The shim list has no such field yet.
+  - Somebody must add the field when Fedora publishes the next GRUB fix; nothing does it by itself.
+- **Evidence:** E-381, [record](../evidence/boot-loaders/e381/README.md), `tests/test_grub_fixes.py`; review RG81-1 to
+  RG81-9 in the record.
 
 ### D-190
 **TGOS ships no made-up microphone for games that crash without one (2026-12-22).**

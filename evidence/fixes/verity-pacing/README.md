@@ -1,12 +1,12 @@
 # E-269: the fs-verity walk syncs its filesystem as it goes
 
 **Level: UNIT.** Seen in a cloud container (kernel 6.18.44, which has no fs-verity) on `dev` at `a9793fa`. The stand-in
-below runs on btrfs with extended attributes in place of Merkle trees. The change has not run in a VM or on a PC
-**[UNTESTED]**.
+below runs on btrfs with extended attributes in place of Merkle trees. *Later:* it ran once in a lab VM
+(VIRTUAL, [vm/](vm/README.md)); not on a PC **[UNTESTED]**.
 
 ## Why
 
-In E-231 step 11 (lab VM, VIRTUAL), `tgos-verity-migrate` walked the deployment's objects and left up to 355 MB dirty. A
+In E-231 step 11 (lab VM, VIRTUAL), `tgos-verity-migrate` walked the deployment's objects and left up to 445 MB dirty (run B1; 355 MB in run A2, corrected by the lab's records review). A
 power-profile switch during the walk took 18.6 s. TuneD calls bootc, which remounts `/sysroot`, and the remount waited in
 its sync for that write-back. The walk already runs in the I/O class idle, which does nothing under the `none` scheduler.
 
@@ -83,8 +83,9 @@ An independent review (Sonnet) found no HIGH problem ([review/REPORT.md](review/
 ## Not shown
 
 - fs-verity itself: the container's kernel has none, so extended attributes stand in for Merkle trees.
-- The walk on a real deployment in a VM, with a power-profile switch during it. The release thread's VM case: E-231
-  step 11's run B again, with timed profile switches, on a build with this change.
+- The walk on a real deployment in a VM, with a power-profile switch during it. *Later:* run once in a lab VM on 2026-12-22
+  (VIRTUAL, [vm/](vm/README.md)): switches of at most 2.07 s, the walk 130.8 s instead of 69.1 s; one run each, so whether
+  the pacing made the switches faster is not shown.
 - The effect on a PC's SSD and on the time to first login.
 - What the extra commits cost other programs that write to the same filesystem during the walk (on Bazzite `/var` shares
   it, so a Steam download does). Each sync commits the whole filesystem, so they meet more, shorter commit waits (the

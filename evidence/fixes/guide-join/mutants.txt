@@ -1,0 +1,41 @@
+without a fault: 54 passed in 0.41s
+caught       .github/scripts/guide-join.py: the parts of a join line are not compared: FAILED tests/test_guide_join.py::test_an_inconsistent_step_is_refused[linux join without part 3]
+caught       .github/scripts/guide-join.py: the parts are compared as a set, not in order: FAILED tests/test_guide_join.py::test_an_inconsistent_step_is_refused[windows join out of order]
+caught       .github/scripts/guide-join.py: the join line may end with another name: FAILED tests/test_guide_join.py::test_an_inconsistent_step_is_refused[join into another name]
+caught       .github/scripts/guide-join.py: the check line's SHA-256 is not compared: FAILED tests/test_guide_join.py::test_an_inconsistent_step_is_refused[macos check with another SHA-256]
+caught       .github/scripts/guide-join.py: the number words are not compared: FAILED tests/test_guide_join.py::test_an_inconsistent_step_is_refused[prose names four parts]
+caught       .github/scripts/guide-join.py: a gap in the list of parts passes: FAILED tests/test_guide_join.py::test_an_inconsistent_step_is_refused[a part skipped in the list]
+caught       .github/scripts/guide-join.py: the release link may name another version: FAILED tests/test_guide_join.py::test_an_inconsistent_step_is_refused[release link of another version]
+caught       .github/scripts/guide-join.py: a block may have more lines: FAILED tests/test_guide_join.py::test_an_inconsistent_step_is_refused[three lines in a block]
+caught       .github/scripts/guide-join.py: what the check must print is not compared: FAILED tests/test_guide_join.py::test_an_inconsistent_step_is_refused[windows must print False]
+caught       .github/scripts/guide-join.py: a missing bullet passes: FAILED tests/test_guide_join.py::test_an_inconsistent_step_is_refused[no macOS bullet]
+caught       .github/scripts/guide-join.py: release/ is not compared: FAILED tests/test_guide_join.py::test_release_file_must_agree
+caught       .github/scripts/guide-join.py: a missing release/ file passes: FAILED tests/test_guide_join.py::test_release_file_must_agree
+caught       .github/scripts/guide-join.py: the release may serve other parts: FAILED tests/test_guide_join.py::test_more_or_fewer_parts_than_the_step
+caught       .github/scripts/guide-join.py: the ISO's size in the prose is not compared: FAILED tests/test_guide_join.py::test_sizes_in_the_prose_must_fit
+caught       .github/scripts/guide-join.py: a size as printed is compared to the byte: FAILED tests/test_guide_join.py::test_linux_lines_as_the_guide_says
+caught       .github/scripts/guide-join.py: a size as printed is compared to the whole number: FAILED tests/test_guide_join.py::test_sizes_as_printed[6.22-False]
+caught       .github/scripts/guide-join.py: the space the prose asks for is not compared: FAILED tests/test_guide_join.py::test_sizes_in_the_prose_must_fit
+caught       .github/scripts/guide-join.py: GitHub's digest is not compared: FAILED tests/test_guide_join.py::test_a_digest_that_differs_stops_the_run
+caught       .github/scripts/guide-join.py: the swapped run is left out: FAILED tests/test_guide_join.py::test_linux_lines_as_the_guide_says
+caught       .github/scripts/guide-join.py: the swapped run swaps nothing: FAILED tests/test_guide_join.py::test_linux_lines_as_the_guide_says
+caught       .github/scripts/guide-join.py: the exit code is not judged: FAILED tests/test_guide_join.py::test_the_last_line_and_the_exit_code_both_count[bash -s; exit 1-exit 1]
+caught       .github/scripts/guide-join.py: the last line is not judged: FAILED tests/test_guide_join.py::test_the_last_line_and_the_exit_code_both_count[bash -s >/dev/null-last line '']
+caught       .github/scripts/guide-join.py: the size of the joined file is not judged: FAILED tests/test_guide_join.py::test_how_a_run_is_judged[macos-True-x: OK-x: OK-0-9-False]
+caught       .github/scripts/guide-join.py: Windows' swapped run must end with an error (review 1): FAILED tests/test_guide_join.py::test_how_a_run_is_judged[windows-False-False-False-0-10-True]
+caught       .github/scripts/guide-join.py: the summary is not written when the run cannot be done: FAILED tests/test_guide_join.py::test_main_writes_the_summary_when_it_cannot_run
+caught       .github/scripts/guide-join.py: the parts stay when the run stops early (review 6): FAILED tests/test_guide_join.py::test_linux_lines_as_the_guide_says
+caught       .github/scripts/guide-join.py: a failure of the guide's prose is forgotten: FAILED tests/test_guide_join.py::test_a_release_whose_parts_do_not_give_the_iso
+caught       .github/scripts/guide-join.py: the parts are left on the disk: FAILED tests/test_guide_join.py::test_linux_lines_as_the_guide_says
+caught       .github/scripts/guide-join.py: the home folder is not a candidate on macOS: FAILED tests/test_guide_join.py::test_the_folder
+caught       .github/scripts/guide-join.py: a CRLF guide is not read: FAILED tests/test_guide_join.py::test_a_guide_with_windows_line_ends
+caught       .github/scripts/guide-join.py: swapped() swaps inside longer names: FAILED tests/test_guide_join.py::test_swapped_exchanges_whole_words_only
+caught       .github/scripts/guide-join.py: PowerShell 7 is not tried: FAILED tests/test_guide_join.py::test_windows_lines_are_typed_into_both_powershells
+caught       .github/scripts/guide-join.py: the Mac's lines run in bash, not zsh: FAILED tests/test_guide_join.py::test_windows_lines_are_typed_into_both_powershells
+caught       .github/scripts/guide-join.py: a failed run exits 0: FAILED tests/test_guide_join.py::test_main_exits_1_when_not_as_the_guide_says
+caught       .github/workflows/guide-join.yml: pull requests into dev run it too: FAILED tests/test_guide_join.py::test_the_workflow
+caught       .github/workflows/guide-join.yml: a change of the guide does not run it: FAILED tests/test_guide_join.py::test_the_workflow
+caught       .github/workflows/guide-join.yml: one failing system cancels the others: FAILED tests/test_guide_join.py::test_the_workflow
+caught       .github/workflows/guide-join.yml: macOS is left out: FAILED tests/test_guide_join.py::test_the_workflow
+caught       .github/workflows/guide-join.yml: the workflow may write to the repository: FAILED tests/test_guide_join.py::test_the_workflow
+39 of 39 planted faults caught, 0 void
