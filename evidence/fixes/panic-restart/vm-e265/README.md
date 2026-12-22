@@ -9,11 +9,11 @@ run of each.
 
 | Case | Result | Pass or fail |
 |---|---|---|
-| 1. `libsystemd-shared`'s object moved aside, a General start | 4 panics, each a restart about 30 s later, then a 5th start (the previous version) that panicked and stayed (panic 0) | **pass** for the restarts and the count; the fall back could not run (the object is shared) |
+| 1. `libsystemd-shared`'s object moved aside, a General start | 4 panics, each a restart about 30 s later, then a 5th start that panicked and stayed (inferred: the previous version) | **pass** for the four restarts after 30 s; the count inferred; the previous version running not shown (the object is shared) |
 | 2. kernel.panic before and after greenboot's check | 30, then 0 (protected and General starts) | **pass** |
 | 2. a failing check: the end unit not run, panic stays 30, not degraded | greenboot restarted the VM at once after the failed check, also with the count and the trigger taken away | **not shown** |
 | 3. `panic=5` on the command line | kernel.panic 5, no note, `tgos-panic-restart` skipped by its condition | **pass** |
-| 4. `ls -Z` of the note, SELinux denials | `system_u:object_r:var_run_t:s0`; no denial about the note or its units | **pass** |
+| 4. `ls -Z` of the note, SELinux denials | `system_u:object_r:var_run_t:s0`; the denials listed only for a start without the note | **pass** for the label; the denials of a start with the note not shown |
 
 ## 1. The object behind libsystemd-shared moved aside, then a General start
 
@@ -21,11 +21,13 @@ From a protected start, the object behind `/usr/lib64/systemd/libsystemd-shared-
 aside, `next_entry=tgos-general-0`, restart ([p1-move.txt](p1-move.txt), [p1-console.txt](p1-console.txt), [p1-times.txt](p1-times.txt)):
 
 - "**Kernel panic - not syncing: Attempted to kill init! exitcode=0x00007f00**" at 2.75 s, then "**Rebooting in 30 seconds..**"; four
-  such starts. The lab host saw the panics at 01:23:22.8, 01:24:05.0, 01:24:48.3, 01:25:31.6: one every 42 to 43 s, that is the 30 s
-  wait plus the firmware and about 3 s to the panic.
-- The fifth start panicked the same way and **did not restart** ("---[ end Kernel panic ...]---" without "Rebooting in"): kernel.panic
-  was 0 there, so that start had no `tgos-panic-restart`: it was the previous deployment (0.1.8, whose initramfs has none), which GRUB
-  started after the four counted starts. It could not run either: **0.1.8 and cb3eb86 share the very object**
+  such starts. The lab host saw the panics at 01:23:22.8, 01:24:05.0, 01:24:48.3, 01:25:31.6 and the fifth at 01:26:14.0: one every 42 to
+  43 s, that is the 30 s wait plus the firmware and about 3 s to the panic ([p1-times.txt](p1-times.txt) numbers the fifth "#6": its
+  panic printed the words "Kernel panic" twice, the second in its "end Kernel panic" line).
+- The fifth start panicked the same way and **did not restart** ("---[ end Kernel panic ...]---" without "Rebooting in"), and its console
+  has no "Stopped tgos-panic-restart" line, which starts 1 to 4 have: consistent with the previous deployment (0.1.8, whose initramfs has
+  no `tgos-panic-restart`), started by GRUB after the four counted starts. Inferred: the entry, the command line and grubenv of that start
+  were not recorded. It could not run either: **0.1.8 and cb3eb86 share the very object**
   (`1bb9c61e7289906f...` in both commits, and `00f2b218a9c9...` for `/usr/lib/systemd/systemd` too; [p1-shared-objects.txt](p1-shared-objects.txt)).
   So moving the object breaks both deployments; the case cannot show the previous version running. The object came back with the snapshot.
 
@@ -39,9 +41,11 @@ until this start's health check has passed" in the initrd (1.60 s).
 
 **With a failing check** ([p2-setup.txt](p2-setup.txt), [p2-failing-console.txt](p2-failing-console.txt); first try in
 [../../initrd-rawio-lock/vm-e264/runs/try1/](../../initrd-rawio-lock/vm-e264/runs/try1/)): a required check `99-lab-fail.sh` (`exit 1`)
-and a lab unit before greenboot's check that took the count (and in the second try greenboot's trigger, `fallback` and `tgos_counted`)
-out of grubenv. Both times greenboot restarted the VM at once after the failed check, so the state after it (kernel.panic, the end unit,
-`is-system-running`) could not be read. **Not shown.**
+and a lab unit before greenboot's check meant to take the count (and in the second try greenboot's trigger, `fallback` and
+`tgos_counted`) out of grubenv. Both times the VM restarted right after greenboot's check had started (the console: the check's start,
+then a reboot), so the state after the failed check (kernel.panic, the end unit, `is-system-running`) could not be read. That greenboot
+caused the restart, and that the lab unit took the values out, are inferred from the console's order: its own line was not recorded.
+**Not shown.**
 
 ## 3. panic=5 on the command line
 
@@ -52,11 +56,16 @@ ConditionKernelCommandLine=..." (1.65 s) and `tgos-panic-restart-end` skipped (i
 
 ## 4. The note's label and SELinux denials
 
-`/run/tgos-panic-restart`: `-rw-r--r--. root root system_u:object_r:var_run_t:s0` (3 bytes, `30`), in every start recorded. The
-denials of a start (11; [p3-panic5-boot.txt](p3-panic5-boot.txt)): `chcon` `mac_admin` by TuneD (2) and by `unconfined_service_t` (6),
-`wayland-session` (`xdm_t`) on `home_root_t` (3); none about the note or TGOS's panic units.
+`/run/tgos-panic-restart`: `-rw-r--r--. root root system_u:object_r:var_run_t:s0` (3 bytes, `30`), in every start that wrote it. The
+denials are listed only for the `panic=5` start ([p3-panic5-boot.txt](p3-panic5-boot.txt): 11; `chcon` `mac_admin` by TuneD (2) and by
+`unconfined_service_t` (6), `wayland-session` (`xdm_t`) on `home_root_t` (3)), a start in which the note was not written and both panic
+units were skipped, so it says nothing about them; the starts that wrote the note recorded only the count (11). **Not shown** for a start
+with the note.
 
 ## Not shown
 
-The previous version running after the four panics (the moved object is shared); the state after a failed check; a sleeping disk
+The previous version running after the four panics (the moved object is shared); grubenv and the entry of case 1's starts; the state
+after a failed check; SELinux denials of a start with the note; a sleeping disk
 (case 5; QEMU's disks never sleep); a PC; the NVIDIA image.
+
+An independent review of these records found 13 points over this folder and its sibling, all acted on ([review](review-records.md)).
