@@ -1,0 +1,19 @@
+uptime 120.55: the walk's switches begin (the walk seen from uptime 120.55)
+uptime 125.05: power profile (walk1): it is 'balanced'; via busctl (no powerprofilesctl in the image)
+uptime 125.75: ppd-walk1-to-performance: rc=0, 0.68 s (began at uptime 125.07)
+uptime 125.77: power profile now 'performance'
+uptime 126.90: ppd-walk1-back-to-balanced: rc=0, 1.12 s (began at uptime 125.78)
+uptime 126.92: power profile now 'balanced'
+uptime 145.12: power profile (walk2): it is 'balanced'; via busctl (no powerprofilesctl in the image)
+uptime 146.25: ppd-walk2-to-performance: rc=0, 1.06 s (began at uptime 145.19)
+uptime 146.35: power profile now 'performance'
+uptime 148.53: ppd-walk2-back-to-balanced: rc=0, 2.07 s (began at uptime 146.46)
+uptime 148.61: power profile now 'balanced'
+uptime 165.05: power profile (walk3): it is 'balanced'; via busctl (no powerprofilesctl in the image)
+uptime 167.03: ppd-walk3-to-performance: rc=0, 1.94 s (began at uptime 165.08)
+uptime 167.08: power profile now 'performance'
+uptime 168.61: ppd-walk3-back-to-balanced: rc=0, 1.50 s (began at uptime 167.10)
+uptime 168.63: power profile now 'balanced'
+uptime 168.67: the walk's switches end
+uptime 254.65: post-copy: first seen at uptime 251.33, last seen at 254.41; the power-profile switch during it: not done
+uptime 254.68: MemoryPeak: 537657344
