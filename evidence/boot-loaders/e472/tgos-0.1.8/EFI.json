@@ -1,0 +1,1 @@
+{"timestamp":"2026-12-07T02:11:10.442881708Z","version":"grub2-1:2.12-83.fc45,shim-16.1-7","versions":[{"name":"grub2","rpm_evr":"1:2.12-83.fc45"},{"name":"shim","rpm_evr":"16.1-7"}],"default-bootloader":null}

@@ -1,0 +1,8 @@
+Strings of /usr/libexec/bootupd (bootupctl links to it) in TGOS 0.1.8 (ghcr.io/mattgrass2001-bit/tgos@sha256:f02beaea5abbe18fb79657f3aa23b8f1a8ecaf6edfc7a9f42f4219ee3829ae73), layer 196, file sha256 9cb24c34270ed565f05404d4c9489cea4426b22cf105a62c5485a09c60bfe2e5.
+Made with: strings -n 8 bootupd | grep -o -E '.{0,60}(skip.ms.2023.cert.check|SKIP_MS_2023_CERT_CHECK|Microsoft UEFI CA 2023 certificate was not found).{0,80}'
+(The program itself does not run in the cloud container: it needs OpenSSL 4's libssl.so.4.)
+
+Secure Boot certificate checkSecure Boot is enabled but the Microsoft UEFI CA 2023 certificate was not found in the firmware's signature database. Updating the shim could render this syste
+the following required argument was not provided: bootloaderskip_ms_2023_cert_checkthe following required argument was not provided: skip_ms_2023_cert_checkDefault
+tloaderOptsThe bootloader to be set as the defaultUpdateOptsSKIP_MS_2023_CERT_CHECKWhether to skip the check for the Microsoft 2023 CA UEFI certificate when updati
+mmended to only use this flag if you know what you're doing.skip-ms-2023-cert-check()with_static_configthe following required argument was not provided: with_stati

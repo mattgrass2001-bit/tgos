@@ -147,9 +147,11 @@ def counted_entries(monkeypatch) -> list[int]:
     return built
 
 
-# E-235 (D-117): interpret() reads the platform key, and the genuine log's PK holds one entry. A count above this means
-# that entries of the huge list were built.
-PK_ENTRIES = 1
+# E-235 (D-117): interpret() reads the platform key, and the genuine log's PK holds one entry. E-472 (KI-260): it reads db
+# too, for SB-5, and the genuine logs' db holds five (Microsoft's two certificates of 2011 and three of 2023). A count above
+# this means that entries of the huge list were built.
+PK_ENTRIES, DB_ENTRIES = 1, 5
+READ_ENTRIES = PK_ENTRIES + DB_ENTRIES
 
 
 def minimal_entries(n: int, lists: int = 1) -> bytes:
@@ -405,7 +407,7 @@ def test_log1_the_real_verifier_answers_a_huge_bound_moklist_with_a_short_signed
     sb3 = checks["SB-3"]
     assert sb3["status"] == FAIL and state == "not_met"
     assert "100000 entries in MokListRT" in sb3["detail"] and len(sb3["detail"]) < 1024, sb3["detail"][:300]
-    assert built[0] == PK_ENTRIES
+    assert built[0] == READ_ENTRIES
     assert len(json.dumps(res)) < len(json.dumps(genuine)) + 4096
 
 
@@ -429,7 +431,7 @@ def test_log1_a_huge_devdb_policy_is_counted_without_building_its_entries(monkey
     event = S.tcg_event(7, EV_SPDM_POLICY, B.var_data(DEVDB_GUID, "devdb", minimal_entries(100_000)))
     log = S.rewrite(GENUINE, insert_before={first7(tcg.EV_SEPARATOR): event})
     mb = B.interp(log)
-    assert built[0] == PK_ENTRIES
+    assert built[0] == READ_ENTRIES
     assert len(mb.spdm_device_policy) == 1 and "100000 signature entries" in mb.spdm_device_policy[0], mb.spdm_device_policy
 
 

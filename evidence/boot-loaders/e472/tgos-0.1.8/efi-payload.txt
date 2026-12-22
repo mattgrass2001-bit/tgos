@@ -1,0 +1,48 @@
+56 dir usr/lib/efi/grub2
+56 dir usr/lib/efi/grub2/1:2.12-83.fc45
+56 dir usr/lib/efi/grub2/1:2.12-83.fc45/EFI
+56 dir usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora
+56 file usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubia32.efi 3088808 ab494bf007ea0bf7cb4435d39e80ba80f8de57f59ff7b30f5b41a5e2eafb7cce
+56 file usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi 4157864 49ae82fcf7137d84919ccb00f910f29ca284c1f2cf7de21532d714ac3647912f
+196 link->../libexec/bootupd usr/bin/bootupctl
+196 dir usr/lib/bootupd/grub2-static
+196 dir usr/lib/bootupd/grub2-static/configs.d
+196 file usr/lib/bootupd/grub2-static/configs.d/01_users.cfg 277 7ddc3ae2fc2c194867d615c5c3f16730b77c43d3cf52708b7966a44d171b4576
+196 file usr/lib/bootupd/grub2-static/configs.d/10_blscfg.cfg 7 144c31cba8db987535e50829d1b9cb172f9c94cdeba59b6b796d475fd7d2b224
+196 file usr/lib/bootupd/grub2-static/configs.d/14_menu_show_once.cfg 321 f062a550a9c7e75a528db0c117928df30ecacda319d44f1333335002f22cf2a3
+196 file usr/lib/bootupd/grub2-static/configs.d/30_uefi-firmware.cfg 157 044fc92a02196382e0131ca09fb4a65bedaf326b7548014408f3ba407c576bb3
+196 file usr/lib/bootupd/grub2-static/configs.d/41_custom.cfg 66 dd1db3dd9153efc25f2d25e75694fe61230ba4bbe002613b9c361e61c00aa7d8
+196 file usr/lib/bootupd/grub2-static/grub-static-efi.cfg 657 713311575e97fe8dadac271459455ea1a23df5b11189f7ab3c2d836c37dc01ce
+196 file usr/lib/bootupd/grub2-static/grub-static-pre.cfg 1995 29beb11fa38453b76d092996dff91c64b7cab5158f4bba1d9b50f5752145f580
+196 file usr/lib/systemd/system/bootloader-update.service 564 70464b4dd0d2de7e4673b903ee3e3c3465b705d733d901eabae4b52e1ff52627
+196 file usr/libexec/bootupd 3380096 9cb24c34270ed565f05404d4c9489cea4426b22cf105a62c5485a09c60bfe2e5
+202 dir usr/lib/efi/shim
+202 dir usr/lib/efi/shim/16.1-7
+202 dir usr/lib/efi/shim/16.1-7/EFI
+202 dir usr/lib/efi/shim/16.1-7/EFI/BOOT
+202 file usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTIA32.EFI 806195 f18994c84f8191b0bda4e504b9e028bc2f428f45ca3e543dcddc6294277808f9
+202 file usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTX64.EFI 1036008 351e131d3c4a636704e9cae7d1296baf8a05beca9922cfebbfa48933c9bf1ad3
+202 file usr/lib/efi/shim/16.1-7/EFI/BOOT/fbia32.efi 91584 b813d2547c9809b146daf6805ae8305054f1aee9a5086f62ece3cf3054179695
+202 file usr/lib/efi/shim/16.1-7/EFI/BOOT/fbx64.efi 119288 73c123a0ae3b91d8e9410e0c194bf25dbcc71dbd44a97ee2b169a90b2f7dc6df
+202 dir usr/lib/efi/shim/16.1-7/EFI/fedora
+202 file usr/lib/efi/shim/16.1-7/EFI/fedora/BOOTIA32.CSV 112 43f8aba93558f40b14e10d2cace57111014b041b40e3f57344e40681cfde4fd5
+202 file usr/lib/efi/shim/16.1-7/EFI/fedora/BOOTX64.CSV 110 282a3b2872bebcf3d1ba42fe17c17ebe32a60759a20f058b5e960e542785fe82
+202 file usr/lib/efi/shim/16.1-7/EFI/fedora/mmia32.efi 695024 1a84728114e7768654a85074ede9fb5ad018e1b0585aab6c05a78a43fbd39c6c
+202 file usr/lib/efi/shim/16.1-7/EFI/fedora/mmx64.efi 874360 ed4442fa88cccba3a9e6a32d21a8f4c56bf5aab184f1fb9aadde8d3a9d04dc27
+202 link->usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTX64.EFI usr/lib/efi/shim/16.1-7/EFI/fedora/shim.efi
+202 link->usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTIA32.EFI usr/lib/efi/shim/16.1-7/EFI/fedora/shimia32.efi
+202 link->usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTX64.EFI usr/lib/efi/shim/16.1-7/EFI/fedora/shimx64.efi
+218 dir usr/lib/bootupd/grub2-static
+218 dir usr/lib/bootupd/grub2-static/configs.d
+218 file usr/lib/bootupd/grub2-static/configs.d/08_greenboot.cfg 658 ad9a4f4e3030f517076732547faf804320cc2fcd6824689fcc8f673f7555bee8
+235 dir usr/lib/bootupd/updates
+235 file usr/lib/bootupd/updates/BIOS.json 165 4cef2140cb15edaebac80f8ca04110579e2ed56b7d4957ae927c35e75dee3be6
+235 file usr/lib/bootupd/updates/EFI.json 209 8248aef2306b75274c81036fdd3b5cdd4813c11961837915f165b38da406a9a8
+235 dir usr/lib/efi/shim
+235 dir usr/lib/efi/shim/16.1-7
+235 dir usr/lib/efi/shim/16.1-7/EFI
+235 dir usr/lib/efi/shim/16.1-7/EFI/BOOT
+235 dir usr/lib/efi/shim/16.1-7/EFI/fedora
+235 dir usr/lib/systemd/system/bootloader-update.service.d
+235 file usr/lib/systemd/system/bootloader-update.service.d/migrate-static-grub-config.conf 66 e6f927b9639bcd15733062b14d4c3400eed4003027a7c1131ddf85fc93d262fa
+done 258 layers
