@@ -191,10 +191,11 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
 - **K-11** (since 0.1.9, not counted in the verdict) reads another log: PCR 11 and systemd's measurement log
   ([D-115](decisions.md#d-115), [D-121](decisions.md#d-121)). It passes only if PCR 11 is TPM-bound (remotely, only
   from a verified quote that covers it) and the log replays to it. The IMA seal does not cover PCR 11, so it also needs
-  K-10 on an initrd marked `pins_deployment`, K-6, and `tgos.mode=protected` in systemd's reading of the command line
+  K-10 on an initrd marked `pins_deployment`, K-6, and the words `tgos.mode=protected` and `systemd.import_credentials=no` in systemd's reading of the command line
   (`deployment_check` in `checks.py`, `judge` in `src/tgos/policy/deployment.py`; `tests/test_deployment_pin.py`, for
   example `::test_a_log_that_does_not_replay_fails`, `::test_pcr_11_counts_only_from_a_verified_quote_that_covers_it`,
-  `::test_without_k10_pcr_11_proves_nothing`, `::test_a_published_initrd_not_shown_to_measure_proves_nothing`).
+  `::test_without_k10_pcr_11_proves_nothing`, `::test_a_published_initrd_not_shown_to_measure_proves_nothing`,
+  `::test_without_the_word_that_keeps_credentials_out_pcr_11_proves_nothing`). An initrd gets the mark only after a lab run of the published images ([D-261](decisions.md#d-261)).
 - **K-12** (since 0.1.9, not counted in the verdict) reads only the entries of the IMA list that PCR 10 binds, only when
   the firmware measured Secure Boot as on and IMA recorded at least one module file, and only with an `ok` seal: the seal carries those entries (`BootSeal.entries`, never in a result), and the verifier replaces a
   seal whose quote did not verify ([D-133](decisions.md#d-133); `kernel_modules_check` in `checks.py`, `judge` in
@@ -205,7 +206,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   list wins ([D-134](decisions.md#d-134); `tests/test_module_withdrawal.py`).
 - **K-13** (since 0.1.9, not counted in the verdict) judges the initrd's posture word only where K-11's words prove something
   (`pcr11_reading()` in `checks.py`: K-10 matched a `pins_deployment` initrd, K-6 passes, systemd's own reading holds
-  `tgos.mode=protected`, PCR 11 is TPM-bound and its log replays), only in the place right after `enter-initrd`, and
+  `tgos.mode=protected` and `systemd.import_credentials=no`, PCR 11 is TPM-bound and its log replays), only in the place right after `enter-initrd`, and
   proves the IOMMU groups' types only with a deployment word measured after D-129's check (`posture.AFTER_LOCK`). The
   initrd measures the word only after that check ([D-180](decisions.md#d-180); `tests/test_posture.py`, for example
   `::test_k13_needs_k11s_preconditions`, `::test_a_posture_proves_the_lock_only_with_a_word_from_after_the_check`,
@@ -634,7 +635,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   ([report](../evidence/M6/tgos-dev-0.1.7/security-report.md)); a masked unit gives `not_met`
   ([log](../evidence/M5/0.1.7/runtime-checks.txt), step a1, E-057). Needs physical: N-08a, which on the owner's PC may
   run only right before a restart ([D-016](decisions.md#d-016)). Cannot be proven remotely: the drop is not measured.
-  Since D-129, K-11's pass shows it (UNIT), and K-11 is not counted yet.
+  Since D-129, K-11's pass shows it (UNIT; the published 0.1.9 passes in lab VMs, E-388), and K-11 is not counted yet.
 - **If broken:** root, or a process from before the drop, switches an IOMMU group to an identity domain or lowers a sysctl
   while the verdict says `met`.
 

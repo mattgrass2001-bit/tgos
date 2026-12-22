@@ -14,7 +14,7 @@ The lab case `what-a-protected-start-proves` (`lab/edge-cases.py`), on GitHub's 
 software and an IOMMU. On the branch the two entries had the mark already, so that the verifier judged with the list as it was to become. `.github/workflows/lab.yml` runs it again: `NAME on-0.1.9 what-a-protected-start-proves`,
 or `on-nvidia-0.1.9`, as a line in `lab/github/request.txt`.
 
-[lab/tpm-between.py](../../../../lab/tpm-between.py) sits between QEMU and the TPM. It writes down every word that is given to PCR 11, and each start of the machine. So the TPM's side says what a start measured, also when the
+[lab/tpm-between.py](../../../../lab/tpm-between.py) sits between QEMU and the TPM. It writes down every word that `TPM2_PCR_Extend` gives to PCR 11, the only command that systemd and TGOS use for it, and each start of the machine. So the TPM's side says what a start measured, also when the
 start ended before it had a journal. When asked, it answers the N-th measurement of each start as a broken TPM would (`TPM_RC_FAILURE`), and the TPM never gets it.
 
 ## What was seen
@@ -26,9 +26,11 @@ start ended before it had a journal. When asked, it answers the N-th measurement
 - A real PC. The development PC's second start of 0.1.9 measured a word of the same kind (E-492), with a digest that no list names.
 - A process that keeps `CAP_SYS_RAWIO` through the initrd's lock ([D-129](../../../../docs/decisions.md#d-129)): it needs another initrd. It was seen on developer builds (E-264, E-273), and the published initrd holds the same script.
 - A TPM that does not answer at all, or answers late. Here it answered with an error.
+- An exchanged `.ostree.cfs`, the image that names all files of a deployment, and the word `tgos-emergency` that comes before an emergency shell of the initrd. Both have tests of their own (UNIT, [the record of K-11](../README.md)), and neither was tried here.
+- A start whose command line lacks `systemd.import_credentials=no`. K-11 and K-13 do not pass there ([D-261](../../../../docs/decisions.md#d-261), point 5).
 - That the running system is still the one that was measured: nothing looks at that after the start.
 
 ## Files
 
 - [vm/desktop.txt](vm/desktop.txt), [vm/nvidia.txt](vm/nvidia.txt): what the case printed.
-- `tests/test_edge_cases_lab.py` (each check of the case fails for a PC that proves less), `tests/test_tpm_between.py` (the program in front of the TPM), `tests/test_deployment_pin.py` (the entries with the mark, and which entry counts).
+- `tests/test_edge_cases_lab.py` (stand-ins for PCs that prove less, 23 of them, each of which has to fail the case at the check that is about it), `tests/test_tpm_between.py` (the program in front of the TPM), `tests/test_deployment_pin.py` (the entries with the mark, and which entry counts).

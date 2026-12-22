@@ -3515,7 +3515,7 @@ Open decisions that only the project's owner can take are not recorded here unti
   `tgos-verity-migrate` ran on its first start (E-231 steps 8b and 9, VIRTUAL, one run each). In both cases the ostree
   commits differed in metadata: so K-11 keys on the `.ostree.cfs`
   digest, one per image. Not shown: a physical PC, GitHub's runners building the same initramfs. K-11 stays
-  shown and not counted ([D-121](#d-121)), and `pins_deployment` stays false until a lab run of a release build.
+  shown and not counted ([D-121](#d-121)), and `pins_deployment` stays false until a lab run of a release build (done for 0.1.9: [D-261](#d-261)).
 - **Decided:** 2026-12-15 (E-230), after the owner asked for a way around the upstream gaps of R10.
 - **Context:** K-10 pins the kernel and the initrd on TGOS protected boots ([D-106](#d-106)), but not what the initrd
   mounts. The 0.1.8 initrd mounts composefs without fs-verity, and the command line cannot switch verity on
@@ -3884,7 +3884,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 
 - **Status:** accepted. UNIT: systemd's log records built as systemd 262 writes them, and a simulated TPM through the real
   verifier (`tests/test_deployment_pin.py`, E-240). No real PC and no lab VM has booted an initrd that measures a
-  deployment, so K-11 has never passed on a boot.
+  deployment, so K-11 has never passed on a boot. *Later:* it passed for the published 0.1.9 in lab VMs (E-388, [D-261](#d-261)).
 - **Context:** [D-115](#d-115) (proposed) has TGOS's own initrd measure the deployment it mounted into PCR 11, between
   systemd's `enter-initrd` and `leave-initrd`; its prototype measures `tgos-deployment:composefs-verity:cfs-sha256:<hex>`,
   the SHA-256 of the deployment's `.ostree.cfs` (D-115's text still says `sha256:`; the image has no `fsverity` program).
@@ -4396,7 +4396,7 @@ Open decisions that only the project's owner can take are not recorded here unti
   - A failed drop does not stop the start: the real root's unit tries again, and K-11 shows the deployment as unpinned.
   - Every boot-files entry marked `pins_deployment` must come from an initramfs with this check. K-11 cannot tell the
     difference, because the pinned word is the same, so this is a rule for the lab run that sets the mark (D-121's point
-    4 names it). No entry is marked yet.
+    4 names it). No entry is marked yet. *Later:* 0.1.9's are ([D-261](#d-261)).
 - **Why:** the initramfs is TGOS's own and K-10 identifies it by its PCR 9 digest, while the real root's `/etc` is
   measured nowhere. The check sits in the measurement that K-11 already reads, so the verifier needs no new rule and no
   new PCR 11 word.
@@ -5470,7 +5470,7 @@ patched packages (2026-12-22).**
   6. Count K-13 in the verdict now. It has not run on a start; [D-121](#d-121)'s reason for K-11 applies.
 - **Consequences:**
   - A verifier from before E-377 reads an E-377 initrd's PCR 11 as "an initrd without TGOS's module": K-11 fails there.
-    K-11 is not counted, and no release marks its initrd `pins_deployment` yet.
+    K-11 is not counted, and no release marks its initrd `pins_deployment` yet. *Later:* 0.1.9's are marked ([D-261](#d-261)).
   - The word is one reading. It says nothing about a device that appears later: Thunderbolt or USB4 tunnels, children of
     Intel's VMD when its driver loads later, SR-IOV virtual functions. Their groups get the type the kernel and the IOMMU
     driver choose then (`iommu_get_default_domain_type()`), not only the command line's default (review RP77-2). `type` is
@@ -6680,14 +6680,17 @@ does (2026-12-22)**
   3. K-11 still does not count. On a PC with added packages `tgos status` says now that they are the reason, and that programs from Flatpak or Homebrew leave the system as it was published. It gives their number and not their
      names, because its output is meant to be shown to others. Before K-11 ever counts, the dashboard has to say the same.
   4. Where several lists name one initrd, as on a PC with several versions, the entry with the mark is the one that K-10 and K-11 use.
+  5. K-11 and K-13 also need the word `systemd.import_credentials=no` in systemd's reading of the measured command line. Without it the firmware's tables, or a VM's host, can give the initrd units of its own ([KI-146](known-issues.md)), which could measure in place of
+     TGOS's; the mark says nothing about such a start. The review of E-388 found this. K-6 goes on to pass a line without the word ([D-122](#d-122)), so the verdict does not change.
 - **Why:** an added package makes rpm-ostree build a new system on that PC. The files of the published one are in it, but so may be anything else: a package's scripts run as root, and a changed system looks the same from outside, a digest that
   nobody published. A verifier that let it pass would let every changed system pass. The PC's owner loses nothing by it, because K-11 is shown and not counted.
 - **Rejected alternatives:**
-  1. A list of the packages in the evidence, so that a verifier can build the same system and compare. Two PCs with the same package have different digests when they added it on different days, and the verifier would run foreign packages' scripts.
+  1. A list of the packages in the evidence, so that a verifier can build the same system and compare. The verifier would have to build a system for each PC and run foreign packages' scripts; whether two PCs that add the same package get the same digest at all was not looked at.
   2. The mark for every initrd that this repository's `image/build` makes, without a run. K-10 compares digests; that the initrd in the published image measures, and stops when it cannot, was not seen with it before this case.
   3. `unknown` instead of `fail` at a verifier. It is a check that the PC does not pass, and a verifier that counts it ([`--require-pass`](attestation-protocol.md)) must not have to know a second word for that.
 - **Consequences:**
   - A verifier with this list can judge K-11 and K-13 for 0.1.9. That version's own `tgos status` cannot: its list was made before the mark, and it takes the first entry that names its initrd. From the version with point 4 on, a PC judges
     the version that it runs once a later one, whose list names it, is on the disk too.
+  - The mark cannot be taken back on a PC that keeps an older list, by point 4. If one of these initrds turns out not to measure, the entries of its deployments are withdrawn in `deployments.json`: a withdrawal in any list wins. That stops K-11; K-13 has nothing of the kind.
   - A PC on which the walk of `tgos-verity-migrate` has not ended yet fails K-11 for that start, as before.
 - **Evidence:** E-388, [record](../evidence/fixes/deployment-pin/published-0.1.9/README.md), `tests/test_edge_cases_lab.py`, `tests/test_tpm_between.py`, `tests/test_deployment_pin.py`.
