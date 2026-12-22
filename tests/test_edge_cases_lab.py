@@ -90,6 +90,8 @@ class Dry(ec.Edge):
             return 0, "The last update ended with an error"
         if "tgos attest" in command:
             return 3, json.dumps({"result": {"subject": {"ak_name": self.name, "ek_pseudonym": self.name}}})
+        if command.startswith("sudo ostree fsck"):
+            return 0, "fsck exit 0"
         if "last_attestation_check" in command:
             return 0, "False"
         if "tgos-updates back" in command:
@@ -167,6 +169,9 @@ class Dry(ec.Edge):
         self.last, self.now = (self.now, self.next) if self.next not in (self.now, "hang") else (self.last, self.now)
         self.next = self.now
         self.runs_in, self.mode = self.mode, "protected"                          # General is a choice for one start
+
+    def another_start(self, old, limit=360):
+        self.restart()
 
     def off(self):
         self.restart()                                                            # an ordinary shutdown writes a loaded update into the menu
@@ -475,6 +480,35 @@ def test_versions_with_other_keys(tmp_path):
             assert (json.loads(said.read_text())["critical"]["image"]["docker-manifest-digest"] == digest) == (name != "mixed-up")
         assert found == (signed or ("C" if name == "mixed-up" else ""))
     assert len(set(numbers)) == len(kc.VERSIONS) and numbers[0] == "45.1-tgos.0.1.10"
+
+
+def test_the_console_is_shown_without_what_systemd_repeats(tmp_path):
+    v = Dry(tmp_path)
+    log = v.dir / "logs/serial.log"
+    assert v.console() == ""
+    log.write_text("an earlier start\n")
+    v.console_from = v.console_length()
+    with log.open("a") as f:
+        f.write("BdsDxe: starting Boot0001\r\n" + "".join(f"\x1b[K[{'*' * (n % 3)}   ] Job dev-zram0.device/start running ({n}s / 1min 30s)\r\n" for n in range(60))
+                + "\x1b[0;1;31mFAILED\x1b[0m zram\r\n[  *** ] M\r\n")
+    assert v.console().splitlines() == ["BdsDxe: starting Boot0001", "[   ] Job dev-zram0.device/start running (0s / 1min 30s)", "FAILED", "zram", "[  *** ] M"]
+
+
+@pytest.mark.parametrize("hosts", ["10.0.2.2 registry.tgos.lab\n", None])
+def test_a_month_without_the_internet_cuts_the_registry_off_on_both_kinds_of_disk(hosts, tmp_path, monkeypatch):
+    """The registry's line in /etc/hosts as lab/image-update-test.sh writes it, and as lab/cloud/install-disk.sh does."""
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    line = hosts or re.search(r'printf "(10\.0\.2\.2 [^"]*)" >>\$E/hosts', (REPO / "lab/cloud/install-disk.sh").read_text())[1].replace("\\n", "\n")
+    f = tmp_path / "hosts"
+    f.write_text("127.0.0.1 localhost\n" + line)
+    seen = []
+    v = Dry(tmp_path)
+    ec.CASES["a-month-without-the-internet"][0](v)
+    for _, command, *_ in (x for x in v.asked if x[0] == "ssh" and "/etc/hosts" in x[1]):
+        sed = re.search(r"sed -i '[^']+' /etc/hosts", command)[0].replace("/etc/hosts", str(f))
+        subprocess.run(["bash", "-c", sed], check=True)
+        seen.append(re.search(r"(\S+) .*registry\.tgos\.lab", f.read_text())[1])
+    assert seen == ["10.0.2.99", "10.0.2.2"]
 
 
 @pytest.mark.parametrize("name", kc.CASES)

@@ -51,6 +51,7 @@ ADDRESS = f"{REGISTRY}/tgos:edge-cases"
 PROGRAM = "/usr/libexec/tgos/tgos-failed-updates"
 SLOWER = float(os.environ.get("LAB_SLOWER", "1"))
 EMERGENCY, LOGIN = "You are in emergency mode", "login: "
+BOOT_ID = "cat /proc/sys/kernel/random/boot_id"
 MET_IN_A_VM = 3                                            # `tgos status`: met_on_virtual_tpm
 WRITABLE = "ro=$(findmnt -no OPTIONS {0} | grep -cE '^ro(,|$)'); [ \"$ro\" != 1 ] || sudo mount -o remount,rw {0}"
 # Services that systemd started again more than twice, or that wait for another try. systemd prints the properties in its own order.
@@ -111,7 +112,7 @@ class Vm:
     name = "tgos-dev"
 
     def __init__(self, report: Report):
-        self.r, self.dir = report, LAB / "vms" / self.name
+        self.r, self.dir, self.console_from = report, LAB / "vms" / self.name, 0
 
     # --- the machine
     def lab(self, script: str, *args, timeout: float = 1800, **env) -> str:
@@ -181,11 +182,16 @@ class Vm:
                         "for i in $(seq 60); do [ \"$(systemctl show -P ActiveState $u)\" = activating ] || break; sleep 2; done; done")
 
     def restart(self) -> None:
-        old = self.out("cat /proc/sys/kernel/random/boot_id")
+        old = self.out(BOOT_ID)
+        self.console_from = self.console_length()
         self.ssh("sudo systemctl reboot", 60)
-        for _ in range(120):
+        self.another_start(old)
+
+    def another_start(self, old: str, limit: float = 360) -> None:
+        """Until a start other than OLD has ended. The console cannot tell: its login prompt comes again whenever an address of the PC changes."""
+        for _ in range(int(limit / 3)):
             wait(3)
-            rc, new = self.ssh("cat /proc/sys/kernel/random/boot_id", 15)
+            rc, new = self.ssh(BOOT_ID, 15)
             if rc == 0 and new and new != old:
                 break
         else:
@@ -194,7 +200,7 @@ class Vm:
                     self.failed_units("a start that took too long")
                     break
                 wait(3)
-            raise Failed(f"no new start within {360 * SLOWER:.0f} s")
+            raise Failed(f"no new start within {limit * SLOWER:.0f} s")
         self.up()
 
     def until_login(self, most: int = 9, limit: float = 600, choose_at: int | None = None) -> list[str]:
@@ -298,7 +304,35 @@ class Edge(Vm):
         again = self.out(AGAIN)                            # `systemctl --failed` does not list a service that systemd starts again and again (KI-228)
         self.r.check(not again, f"{what}: no service is started again and again" + (f", but {again}" if again else ""))
         self.failed_units(what)
-        return self.r.check(ok and rc == 0, f"{what} (boot menu: {m}; check passed: {rc == 0}; grubenv: {env})")
+        if not self.r.check(ok and rc == 0, f"{what} (boot menu: {m}; check passed: {rc == 0}; grubenv: {env})"):
+            self.earlier_starts()
+        return ok and rc == 0
+
+    def earlier_starts(self) -> None:
+        """What greenboot and TGOS said in this start and the two before it, and the console since the last restart: a start may end before it has a journal."""
+        for b in (-2, -1, 0):
+            self.r.say(f"--- start {b}:\n" + self.out(
+                f"sudo journalctl -b {b} -o short-monotonic --no-hostname --no-pager -u 'greenboot*' -u 'tgos-*' -u ostree-finalize-staged.service | tail -45"))
+        self.r.say("--- the console since the last restart:\n" + self.console())
+
+    def console_length(self) -> int:
+        log = self.dir / "logs/serial.log"
+        return log.stat().st_size if log.exists() else 0
+
+    def console(self, most: int = 150) -> str:
+        """What came on the serial console since the last `restart`, without colours, and without the lines that systemd repeats while it waits."""
+        if not self.console_length():
+            return ""
+        with (self.dir / "logs/serial.log").open("rb") as f:
+            f.seek(min(self.console_from, self.console_length()))
+            text = re.sub(r"\x1b\[[0-9;?]*[A-Za-z]|\x1b[()=>78][0-9A-Z]?", "\n", f.read().decode(errors="replace"))
+        lines, last = [], ""
+        for x in (x.strip() for x in re.split(r"[\r\n]+", text)):
+            alike = re.sub(r"\d+|^[\[\] *]+", "", x)
+            if len(x) > 3 and alike != last:
+                lines.append(x[:300])
+                last = alike
+        return "\n".join(lines[-most:])
 
     def failed_units(self, what: str) -> None:
         """No check, for a VM lacks things that some units want: which ones failed, and what the journal says of them and of devices that did not come."""
@@ -519,10 +553,12 @@ def network_goes_at_99_percent(v: Edge):
     v.serve("big")
     manifest = json.loads(run("skopeo", "inspect", "--tls-verify=false", "--raw", f"docker://{ADDRESS}", check=True).stdout)
     size = max(x["size"] for x in manifest["layers"][-3:])                     # the 1 GB of random data
+    old = v.out(BOOT_ID)
     v.out(f"""sudo systemd-run --unit=lab-cut bash -c 'c=$(ip -o route show default | sed -E "s/.* dev ([^ ]+).*/\\1/"); f=/sys/class/net/$c/statistics/rx_bytes
 a=$(cat $f); while [ $(( $(cat $f) - a )) -lt {size * 99 // 100} ]; do sleep 0.01; done; ip link set $c down; echo cut at $(( $(cat $f) - a )) bytes; sleep 5; systemctl reboot'
 sudo systemctl start --no-block uupd.service""")
-    v.r.say(f"--- the layer that is new has {size} bytes; {v.until_login()}")
+    v.another_start(old, 1800)
+    v.r.say(f"--- the layer that is new has {size} bytes")
     v.r.say("--- " + v.out("sudo journalctl -b -1 -u lab-cut -o cat --no-pager | grep cut"))
     v.runs("older", "the network went at 99 % of the download, then a restart")
     v.r.check(len(v.menu()) <= 2 and "big" not in v.names(), "nothing of the update is in the boot menu")
@@ -542,6 +578,9 @@ def full_disk(v: Edge):
         v.verdict()
         v.empty("/var")
     v.update("big")
+    # A download that ended for want of room must not leave half a file that the next one takes for a whole one.
+    said = v.out("sudo ostree fsck --quiet 2>&1 | tail -5; echo fsck exit ${PIPESTATUS[0]}", 1800)
+    v.r.check(said.endswith("fsck exit 0"), f"every file of every version is whole: {said}")
     v.restart()
     v.runs("big", "with room again the update arrives")
 
@@ -630,7 +669,7 @@ def three_updaters_at_once(v: Edge):
 def a_month_without_the_internet(v: Edge):
     """Only the lab's own network is left, without a way out, a name server or the registry, and the clock goes on by 31 days."""
     c = "$(nmcli -g NAME con show --active | head -1)"
-    v.out("sudo sed -i 's/^10.0.2.2 registry/10.0.2.99 registry/' /etc/hosts; "
+    v.out("sudo sed -i 's/^10.0.2.2 /10.0.2.99 /' /etc/hosts; "
           f"sudo nmcli con mod \"{c}\" ipv4.never-default yes ipv4.ignore-auto-dns yes ipv6.method disabled; sudo systemctl disable chronyd; sync")
     v.off()
     v.start(time.strftime("-rtc base=%Y-%m-%dT%H:%M:%S", time.gmtime(time.time() + 31 * 86400)))
@@ -642,7 +681,7 @@ def a_month_without_the_internet(v: Edge):
     v.r.say("uupd.service: " + v.out("sudo timeout 1800 systemctl start uupd.service; echo exit $?", 2000))
     v.restart()
     v.runs("older", "and one after an update that could not be asked for")
-    v.out("sudo sed -i 's/^10.0.2.99 registry/10.0.2.2 registry/' /etc/hosts; "
+    v.out("sudo sed -i 's/^10.0.2.99 /10.0.2.2 /' /etc/hosts; "
           f"sudo nmcli con mod \"{c}\" ipv4.never-default no ipv4.ignore-auto-dns no ipv6.method auto; sudo systemctl enable chronyd; sync")
     v.off()
     v.start()
@@ -1487,7 +1526,7 @@ def main(argv: list[str]) -> int:
             except (Failed, subprocess.SubprocessError, OSError) as exc:
                 r.check(False, f"the case ended early: {exc}\n{traceback.format_exc(limit=-3)}")
                 if v.running():
-                    r.say("--- the end of the console:\n" + (v.dir / "logs/serial.log").read_text(errors="replace")[-3000:])
+                    r.say("--- the console since the last restart:\n" + v.console())
             if left := list(v.dir.glob("edge-*.qcow2")):   # a case that ended early
                 v.cut()
                 for disk_file in left:

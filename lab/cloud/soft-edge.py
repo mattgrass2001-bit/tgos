@@ -149,11 +149,8 @@ class SoftEdge(ec.Edge):
                 self.pc.copy_to(kept)
         self.pc.back_to(kept)
 
-    def runs(self, name: str, what: str) -> bool:
-        ok = super().runs(name, what)
-        if not ok:
-            self.r.say(self.out("journalctl -b --no-pager -o short-monotonic -u 'greenboot*' -u 'tgos-*' | grep -vE 'pids.max|disk does not exist' | tail -60"))
-        return ok
+    def earlier_starts(self) -> None:
+        self.r.say(self.out("journalctl -b --no-pager -o short-monotonic -u 'greenboot*' -u 'tgos-*' | grep -vE 'pids.max|disk does not exist' | tail -60"))
 
     def runs_now(self, what: str) -> None:
         """What runs is the next start too, and its start passed the check."""
@@ -434,6 +431,24 @@ def power_button_in_the_first_start_of_an_update(v: SoftEdge):
     v.until_login()
     v.r.check(v.names().startswith("*older"), f"four starts of an update, all switched off at once: the version before runs ({v.names()})")
     person_sees(v)
+
+
+@case("2.2 5.8 1.7")
+def no_room_for_greenboots_line(v: SoftEdge):
+    """A disk without a free block, as in the VM of E-453: greenboot cannot write its line for the login, so its check ends before it began, without a restart. The
+    count of starts goes on. Here the file refuses every change, because this PC's btrfs still finds room for one line."""
+    line = "/etc/motd.d/boot-status"
+    v.out(f"test -e {line} || echo x >{line}; chattr +i {line}")
+    for n in range(3):
+        v.restart()
+        v.r.say(f"--- start {n + 1}: {v.names()}; check: {v.out('systemctl show -P ActiveState greenboot-healthcheck.service')}; {v.out('grub2-editenv - list | xargs')}")
+        v.r.say(v.out("journalctl -b -o cat --no-pager -u greenboot-healthcheck.service | tail -5"))
+    v.out(f"chattr -i {line}")
+    v.update("good")
+    v.restart()
+    v.runs("good", "with room again the update arrives")
+    v.restart()
+    v.runs("good", "and stays")
 
 
 @case("2.2 1.7")
