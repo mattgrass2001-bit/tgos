@@ -1,0 +1,19 @@
+CAUGHT: no restart: the unit succeeds  FAILED tests/test_pin_initrd_scripts.py::test_a_system_whose_init_does_not_open_is_not_pinned_and_restarts[missing]
+CAUGHT: no restart: measure goes on to its exec  FAILED tests/test_pin_initrd_scripts.py::test_a_system_whose_init_does_not_open_is_not_pinned_and_restarts[missing]
+CAUGHT: restart without the word  FAILED tests/test_pin_initrd_scripts.py::test_a_system_whose_init_does_not_open_is_not_pinned_and_restarts[missing]
+CAUGHT: restart before the word  FAILED tests/test_pin_initrd_scripts.py::test_a_system_whose_init_does_not_open_is_not_pinned_and_restarts[missing]
+CAUGHT: the word without --graceful where the firmware has no TPM  FAILED tests/test_pin_initrd_scripts.py::test_a_missing_init_restarts_whether_or_not_its_word_was_measured[0-False]
+CAUGHT: only the init's own word restarts (the first version, RE372-1)  FAILED tests/test_pin_initrd_scripts.py::test_every_word_sees_the_init_check[missing-cmdline]
+CAUGHT: a pinned word measured for a missing init  FAILED tests/test_pin_initrd_scripts.py::test_a_system_whose_init_does_not_open_is_not_pinned_and_restarts[missing]
+CAUGHT: another word for a missing init  FAILED tests/test_pin_initrd_scripts.py::test_a_system_whose_init_does_not_open_is_not_pinned_and_restarts[missing]
+CAUGHT: only systemd's own file checked  FAILED tests/test_pin_initrd_scripts.py::test_a_system_whose_init_does_not_open_is_not_pinned_and_restarts[dangling]
+CAUGHT: a directory taken for the init  FAILED tests/test_pin_initrd_scripts.py::test_a_system_whose_init_does_not_open_is_not_pinned_and_restarts[dir]
+CAUGHT: only the file type checked, not the open  FAILED tests/test_pin_initrd_scripts.py::test_a_system_whose_init_does_not_open_is_not_pinned_and_restarts[unopenable]
+CAUGHT: no FailureAction  FAILED tests/test_pin_initrd_scripts.py::test_with_a_tpm_in_the_firmware_a_failed_measurement_fails_the_unit
+CAUGHT: a FailureAction that does not restart  FAILED tests/test_pin_initrd_scripts.py::test_with_a_tpm_in_the_firmware_a_failed_measurement_fails_the_unit
+CAUGHT: the unit runs on General starts too  FAILED tests/test_pin_initrd_scripts.py::test_with_a_tpm_in_the_firmware_a_failed_measurement_fails_the_unit
+CAUGHT: the program's failure ignored  FAILED tests/test_pin_initrd_scripts.py::test_the_measuring_unit_ends_before_the_switch_and_its_failure_counts
+CAUGHT: not a oneshot  FAILED tests/test_pin_initrd_scripts.py::test_the_measuring_unit_ends_before_the_switch_and_its_failure_counts
+CAUGHT: the switch does not wait for it  FAILED tests/test_pin_initrd_scripts.py::test_the_measuring_unit_ends_before_the_switch_and_its_failure_counts
+CAUGHT: nothing starts it  FAILED tests/test_pin_initrd_scripts.py::test_the_install_step_installs_and_starts_every_piece
+18/18 planted faults caught
