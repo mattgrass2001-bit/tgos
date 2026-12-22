@@ -45,6 +45,7 @@ import re
 import shutil
 import struct
 import subprocess
+import tempfile
 import zlib
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -622,19 +623,39 @@ def _zstd_module():
     return None
 
 
+def _zstd_program(data: bytes, limit: int) -> bytes:
+    """_inflate() for zstd by the zstd program, where Python has no zstd module. Its output is read in pieces and the
+    program stopped past `limit` bytes. The program refuses the size the kernel appends after the stream, so the stream
+    is tried without its last 4 bytes first, then whole."""
+    if not shutil.which("zstd"):
+        raise ValueError("it is zstd, and neither Python's zstd module nor the zstd program is here")
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "payload.zst"
+        for part in (data[:-4], data):
+            path.write_bytes(part)
+            out = bytearray()
+            with subprocess.Popen(["zstd", "-dcq", "--", str(path)], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                  stderr=subprocess.DEVNULL) as proc:
+                while len(out) <= limit and (piece := proc.stdout.read(min(1 << 20, limit + 1 - len(out)))):
+                    out += piece
+                if len(out) > limit:
+                    proc.kill()
+                    raise ValueError(f"its zstd stream is larger than {limit} bytes")
+                try:
+                    code = proc.wait(timeout=120)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    raise ValueError("the zstd program did not finish in 120 s") from None
+            if code == 0:
+                return bytes(out)
+    raise ValueError("its zstd stream is damaged (the zstd program refused it)")
+
+
 def _inflate(data: bytes, kind: str, limit: int) -> bytes:
     """One stream of `kind` at the start of `data`, decompressed whole, at most `limit` bytes; ValueError otherwise.
     What follows the stream (the kernel's appended size) is not read."""
     if kind == "zstd" and _zstd_module() is None:
-        if not shutil.which("zstd"):
-            raise ValueError("it is zstd, and neither Python's zstd module nor the zstd program is here")
-        for part in (data, data[:-4]):                       # the zstd program refuses the size the kernel appends
-            r = subprocess.run(["zstd", "-dcq"], input=part, capture_output=True, timeout=120)
-            if r.returncode == 0:
-                if len(r.stdout) > limit:
-                    break
-                return r.stdout
-        raise ValueError(f"its zstd stream does not decompress to at most {limit} bytes")
+        return _zstd_program(data, limit)
     d = {"gzip": lambda: zlib.decompressobj(31), "xz": lambda: lzma.LZMADecompressor(lzma.FORMAT_XZ),
          "zstd": lambda: _zstd_module().ZstdDecompressor()}[kind]()
     try:
@@ -693,13 +714,18 @@ def kernel_config_match_problems(vmlinuz: bytes, config: bytes) -> list[str]:
     if inside == config:
         return []
     mine, theirs = config.decode("utf-8", "replace").splitlines(), inside.decode("utf-8", "replace").splitlines()
-    differ = sorted(set(mine) ^ set(theirs))
-    if not differ:
+    mine_set, theirs_set = set(mine), set(theirs)
+    extra = [line for line in mine if line not in theirs_set]           # in file order
+    missing = [line for line in theirs if line not in mine_set]
+    if not extra and not missing:
         return ["the config file is not the config the kernel carries inside (CONFIG_IKCONFIG): the same lines in another "
                 "order or with other line ends; the options judged would not be this kernel's (E-371)"]
-    first = differ[0] if len(differ[0]) <= 80 else differ[0][:80] + " ..."
-    return [f"the config file is not the config the kernel carries inside (CONFIG_IKCONFIG): {len(differ)} lines "
-            f"differ, first {first!r}; the options judged would not be this kernel's (E-371)"]
+
+    def lines(found: list[str]) -> str:
+        first = f", first {found[0][:80] + (' ...' if len(found[0]) > 80 else '')!r}" if found else ""
+        return f"{len(found)} line{'' if len(found) == 1 else 's'}{first}"
+    return [f"the config file is not the config the kernel carries inside (CONFIG_IKCONFIG): only the file has "
+            f"{lines(extra)}; only the kernel's has {lines(missing)}; the options judged would not be this kernel's (E-371)"]
 
 
 def kernel_config_file_problems(path: Path, vmlinuz: bytes | None = None) -> list[str]:

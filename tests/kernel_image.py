@@ -34,11 +34,13 @@ def vmlinux(config: bytes | None, *, markers: tuple[bytes, bytes] = (b"IKCFG_ST"
 
 
 def bzimage(config: bytes | None, kind: str = "gzip", *, payload: bytes | None = None, version: int = 0x020F,
-            magic: bytes = b"HdrS", length: int | None = None, offset: int = 0, **inner) -> bytes:
-    """The whole vmlinuz. `payload` replaces the compressed kernel (with the kernel's 4-byte size appended otherwise)."""
+            magic: bytes = b"HdrS", length: int | None = None, offset: int = 0, setup_sects: int = SETUP_SECTS,
+            **inner) -> bytes:
+    """The whole vmlinuz. `payload` replaces the compressed kernel (with the kernel's 4-byte size appended otherwise).
+    A setup_sects of 0 means 4, as the boot protocol says."""
     image = vmlinux(config, **inner)
     data = payload if payload is not None else compress(image, kind) + struct.pack("<I", len(image))
-    headers = (SETUP_SECTS + 1) * 512
+    headers = ((setup_sects or 4) + 1) * 512
     raw = bytes(offset) + data
     raw += bytes(-len(raw) % 512)
     nsec, opt_size, pe_off = 1, 112 + 8 * 6, 0x40
@@ -54,7 +56,7 @@ def bzimage(config: bytes | None, kind: str = "gzip", *, payload: bytes | None =
     table = opt + opt_size
     struct.pack_into("<8sIIII", out, table, b".text", len(raw), headers, len(raw), headers)
     assert table + 40 * nsec <= 0x1F1
-    out[0x1F1] = SETUP_SECTS
+    out[0x1F1] = setup_sects
     out[0x202:0x206] = magic
     struct.pack_into("<H", out, 0x206, version)
     struct.pack_into("<II", out, 0x248, offset, len(data) if length is None else length)

@@ -1,0 +1,18 @@
+# the same with Python's zstd module (Python 3.13.18, backports.zstd 1.9.0)
+ghcr.io/mattgrass2001-bit/tgos@sha256:f02beaea5abbe18fb79657f3aa23b8f1a8ecaf6edfc7a9f42f4219ee3829ae73
+  vmlinuz 19680272 bytes sha256 bdf8e89daa152f482a73aadff4878cf89fe05e6ceab6716de732fe0fe7381562
+  config file 303749 bytes sha256 c81f25ce06d2f142d20932c71a1eaa943b707181024c14b63a8e2be145f0d3f4
+  config inside 303749 bytes sha256 c81f25ce06d2f142d20932c71a1eaa943b707181024c14b63a8e2be145f0d3f4
+  zstd by Python module backports.zstd
+  problems [] (0.87 s for both readings)
+  control, one line changed: ["the config file is not the config the kernel carries inside (CONFIG_IKCONFIG): only the file has 1 line, first '# CONFIG_IKCONFIG_PROC is not set'; only the kernel's has 1 line, first 'CONFIG_IKCONFIG_PROC=y'; the options judged would not be this kernel's (E-371)"]
+  -> 7.3.6-ogc4.1.fc45.x86_64: kernel_config_problems []
+ghcr.io/mattgrass2001-bit/tgos-nvidia@sha256:c0022207d58f9f22c6ecf0041f5bbcf9562b0e7ce608ce0c585a6ebba4da6f6a
+  vmlinuz 19680272 bytes sha256 bdf8e89daa152f482a73aadff4878cf89fe05e6ceab6716de732fe0fe7381562
+  config file 303749 bytes sha256 c81f25ce06d2f142d20932c71a1eaa943b707181024c14b63a8e2be145f0d3f4
+  config inside 303749 bytes sha256 c81f25ce06d2f142d20932c71a1eaa943b707181024c14b63a8e2be145f0d3f4
+  zstd by Python module backports.zstd
+  problems [] (0.83 s for both readings)
+  control, one line changed: ["the config file is not the config the kernel carries inside (CONFIG_IKCONFIG): only the file has 1 line, first '# CONFIG_IKCONFIG_PROC is not set'; only the kernel's has 1 line, first 'CONFIG_IKCONFIG_PROC=y'; the options judged would not be this kernel's (E-371)"]
+  -> 7.3.6-ogc4.1.fc45.x86_64: kernel_config_problems []
+exit 0

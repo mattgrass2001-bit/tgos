@@ -69,10 +69,12 @@ def test_the_published_kernels_config_passes():
     (swap("# CONFIG_BOOT_CONFIG_EMBED is not set", ""), "CONFIG_BOOT_CONFIG_EMBED is not named"),
     ("", "CONFIG_X86_64 is not named"),
     ("not a kernel config\n", "CONFIG_INITRAMFS_SOURCE is not named"),
+    (swap("CONFIG_IKCONFIG=y", "CONFIG_IKCONFIG=m"), "CONFIG_IKCONFIG"),                 # E-371: a module holds it,
+    (swap("CONFIG_IKCONFIG=y", ""), "CONFIG_IKCONFIG is not named"),                     # vmlinuz does not
 ], ids=["initramfs-source", "initramfs-space", "initramfs-missing", "no-initrd-support", "not-x86-64",
         "cmdline-bool+cmdline", "cmdline-value", "cmdline-bool", "cmdline-bool-missing", "cmdline-empty-alone",
         "cmdline-override", "bootconfig-embed", "bootconfig-embed-file", "twice-set", "twice-same", "twice-off-then-on",
-        "twice-off", "embed-not-named", "empty", "garbage"])
+        "twice-off", "embed-not-named", "empty", "garbage", "ikconfig-module", "ikconfig-missing"])
 def test_a_kernel_built_otherwise_is_refused(text, key):
     got = problems(text)
     assert any(key in p for p in got), got

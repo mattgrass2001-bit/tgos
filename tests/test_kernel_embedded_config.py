@@ -6,11 +6,14 @@ from __future__ import annotations
 
 import gzip
 import json
+import lzma
 import os
 import shutil
 import struct
 import subprocess
 import sys
+import tracemalloc
+import zlib
 from pathlib import Path
 
 import pytest
@@ -46,12 +49,52 @@ def test_without_pythons_zstd_module_the_zstd_program_reads_it(monkeypatch):
     image = bzimage(CONFIG, "zstd")
     if shutil.which("zstd"):
         assert embedded_kernel_config(image) == CONFIG
+        assert embedded_kernel_config(bzimage(CONFIG, payload=compress(vmlinux(CONFIG), "zstd"))) == CONFIG  # no size
+        assert "zstd stream is damaged" in reason(bzimage(CONFIG, payload=compress(vmlinux(CONFIG), "zstd")[:-300]))
     else:
         assert "neither Python's zstd module nor the zstd program" in reason(image)
 
 
 def test_the_payload_can_start_after_the_setup_sectors():
     assert embedded_kernel_config(bzimage(CONFIG, offset=1024)) == CONFIG
+
+
+@pytest.mark.parametrize("sects", [0, 4, 7])
+def test_a_setup_sector_count_of_0_means_4(sects):
+    image = bzimage(CONFIG, setup_sects=sects)
+    assert image[0x1F1] == sects and embedded_kernel_config(image) == CONFIG
+
+
+def _zeros(kind: str, size: int) -> bytes:
+    """A small stream that decompresses to `size` zero bytes, made without holding them."""
+    piece = bytes(1 << 20)
+    if kind == "zstd":
+        return subprocess.run(f"head -c {size} /dev/zero | zstd -q -c", shell=True, capture_output=True, check=True).stdout
+    c = zlib.compressobj(9, zlib.DEFLATED, 31) if kind == "gzip" else lzma.LZMACompressor(lzma.FORMAT_XZ, preset=0)
+    return b"".join(c.compress(piece) for _ in range(size >> 20)) + c.flush()
+
+
+@pytest.mark.parametrize("kind, program", [("gzip", False), ("xz", False), ("zstd", False), ("zstd", True)],
+                         ids=["gzip", "xz", "zstd-module", "zstd-program"])
+def test_a_payload_that_grows_too_large_stops_while_it_is_unpacked(monkeypatch, kind, program):
+    """A small file that would grow to 64 MiB is stopped just past the limit (1 MiB here, 512 MiB in use): not unpacked
+    whole and then measured."""
+    if kind == "zstd" and not shutil.which("zstd"):
+        pytest.skip("the test makes its zstd stream with the zstd program")
+    if kind == "zstd" and not program and bootfiles._zstd_module() is None:
+        pytest.skip("no Python zstd module here (CI installs backports.zstd)")
+    if program:
+        monkeypatch.setattr(bootfiles, "_zstd_module", lambda: None)
+    image = bzimage(CONFIG, payload=_zeros(kind, 64 << 20))
+    monkeypatch.setattr(bootfiles, "VMLINUX_LIMIT", 1 << 20)
+    tracemalloc.start()
+    try:
+        why = reason(image)
+        peak = tracemalloc.get_traced_memory()[1]
+    finally:
+        tracemalloc.stop()
+    assert "larger than 1048576 bytes" in why, why
+    assert peak < 16 << 20, f"{peak} bytes held while reading"
 
 
 @pytest.mark.parametrize("change, why", [
@@ -95,8 +138,11 @@ def test_a_config_inside_that_grows_too_large_is_not_unpacked(monkeypatch):
 # --- comparing it with the file --------------------------------------------------------------------------------------------
 def test_a_config_file_that_is_not_the_kernels_is_named():
     got = kernel_config_match_problems(bzimage(CONFIG), OTHER)
-    assert len(got) == 1 and "is not the config the kernel carries inside" in got[0] and "2 lines differ" in got[0], got
-    assert "first '# CONFIG_CMDLINE_BOOL is not set'" in got[0], got
+    assert len(got) == 1 and "is not the config the kernel carries inside" in got[0], got
+    assert ("only the file has 1 line, first 'CONFIG_CMDLINE_BOOL=y'; only the kernel's has 1 line, first "
+            "'# CONFIG_CMDLINE_BOOL is not set';") in got[0], got
+    two = kernel_config_match_problems(bzimage(CONFIG), OTHER + b"CONFIG_X=y\n")
+    assert "only the file has 2 lines, first 'CONFIG_CMDLINE_BOOL=y'; only the kernel's has 1 line" in two[0], two
 
 
 def test_the_same_lines_with_other_line_ends_are_not_the_same_file():
