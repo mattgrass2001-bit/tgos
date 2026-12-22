@@ -718,7 +718,7 @@ def main() -> int:
     for line in bad:
         print("udev-check:", line, file=sys.stderr)
     if not bad:
-        print(f"udev-check: no rule gives input away or runs a program for a made-up device, except the {len(KNOWN) + len(KNOWN_LINES) + len(KNOWN_HWDB) + len(KNOWN_GDU)} that were read")
+        print(f"udev-check: no rule gives input or a maker of disks away, or runs a program for a made-up device, except the {len(KNOWN) + len(KNOWN_LINES) + len(KNOWN_HWDB) + len(KNOWN_GDU)} that were read")
     return 1 if bad else 0
 
 
