@@ -1,0 +1,21 @@
+[lab 07:51:47] building iso-unattended (anaconda-iso) from localhost/tgos:pin-c0e5c10 -> /srv/tgos-lab/images/caseB-c0e5c10/tgos-45.20261207-tgos.0.1.8-x86_64-LAB-unattended.iso (log /srv/tgos-lab/build/logs/bib-iso-unattended-20261222T075147Z.log)
+RESULT: PASS, the installer has the graphics firmware of AMD, Intel and NVIDIA cards and MediaTek's Wi-Fi firmware
+[lab 07:56:21] iso-unattended done in 274s: /srv/tgos-lab/images/caseB-c0e5c10/tgos-45.20261207-tgos.0.1.8-x86_64-LAB-unattended.iso
+iso-unattended   /srv/tgos-lab/images/caseB-c0e5c10/tgos-45.20261207-tgos.0.1.8-x86_64-LAB-unattended.iso
+  sha256 b3d9f6ad6f52ef00efa52d9c46d8d0d594ab33f67d5fa3aa179a099c5e303f80
+  size   6957518848 bytes (6.5G)
+  image  localhost/tgos:pin-c0e5c10 (id 2e4d610c895bb2e3b49480cec48e33c85a9da66deb7a1283fbb7900f17a4d710)
+  built  2026-12-22T07:56:24Z with quay.io/centos-bootc/bootc-image-builder@sha256:851523884a476a8131415c07084bd73d8d7d9ed084e3d3faf210feda59b64332
+  anaconda-core anaconda-core-45.30-1.fc45.x86_64 RSA/SHA256, Fri Oct 16 12:50:30 2026, Key ID 655a4b02f577861e
+  bootc bootc-1.17.1-1.fc45.x86_64 RSA/SHA256, Thu Oct  8 23:32:00 2026, Key ID 655a4b02f577861e
+  grub2-efi-x64 grub2-efi-x64-2.12-83.fc45.x86_64 RSA/SHA256, Wed Oct 14 19:23:55 2026, Key ID 655a4b02f577861e
+  grub2-efi-x64 grub2-efi-x64-2.12-84.fc45.x86_64 RSA/SHA256, Sat Dec 19 00:18:13 2026, Key ID 655a4b02f577861e
+  grub2-efi-x64-cdboot grub2-efi-x64-cdboot-2.12-83.fc45.x86_64 RSA/SHA256, Wed Oct 14 19:23:56 2026, Key ID 655a4b02f577861e
+  grub2-efi-x64-cdboot grub2-efi-x64-cdboot-2.12-84.fc45.x86_64 RSA/SHA256, Sat Dec 19 00:18:14 2026, Key ID 655a4b02f577861e
+  kernel-core kernel-core-7.3.10-300.fc45.x86_64 RSA/SHA256, Sat Dec 19 23:13:29 2026, Key ID 655a4b02f577861e
+  kernel-core kernel-core-7.3.8-300.fc45.x86_64 RSA/SHA256, Sun Dec  6 20:33:52 2026, Key ID 655a4b02f577861e
+  kernel-core kernel-core-7.3.9-300.fc45.x86_64 RSA/SHA256, Tue Dec 15 02:05:14 2026, Key ID 655a4b02f577861e
+  lorax lorax-45.4-1.fc45.x86_64 RSA/SHA256, Tue Sep 22 21:27:42 2026, Key ID 655a4b02f577861e
+  shim-x64 shim-x64-16.1-7.x86_64 RSA/SHA256, Tue Mar 31 19:44:12 2026, Key ID 655a4b02f577861e
+  skopeo skopeo-1.25.1-2.fc45.x86_64 RSA/SHA256, Mon Nov 16 02:05:34 2026, Key ID 655a4b02f577861e
+[lab 07:56:44] done; artifacts in /srv/tgos-lab/images/caseB-c0e5c10 (SHA256SUMS), summary in /srv/tgos-lab/work/dev-c0e5c10-evidence/caseB/new-iso-evidence/artifacts.txt

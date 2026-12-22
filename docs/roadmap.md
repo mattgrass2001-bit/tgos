@@ -121,7 +121,7 @@ VM answered the [feasibility note](../research/deployment-pinning.md)'s five que
 UNIT), which ran in two lab VMs (E-231 steps 8b and 9, VIRTUAL). The first start that runs the fs-verity migration waits for it and
 ends `degraded` (E-231 steps 8b and 9); with the fix, E-263, the first start was usable in lab VMs (E-231 step 11, VIRTUAL: logins at 13 to 14 s,
 no `bootc` timeout), but the migration's write-back still delayed one power-profile switch by 18.6 s. Since E-269 the walk syncs its
-filesystem as it goes (UNIT, a btrfs stand-in: peak Dirty about six times lower, remounts about three times faster); a VM run is next. Left:
+filesystem as it goes (UNIT, a btrfs stand-in: peak Dirty about six times lower, remounts about three times faster); in a lab VM the profile switches during the walk then took at most 2.07 s, and the walk about 1.9 times as long (VIRTUAL, one run; whether the pacing made the switches faster is not shown, [records](../evidence/fixes/verity-pacing/vm/README.md)). Left:
 listing the first release that way; a lab run of the first release build, then `pins_deployment`; a physical protected start (in lab VMs a stopped start ended in the previous version after four counted starts, E-273's lab case,
 [KI-151](known-issues.md), and a start that panics restarted after 30 s, E-265's, [D-130](decisions.md#d-130), both VIRTUAL); what a protected
 start should do when the system's init is missing (it stops at a shell prompt and does not restart, [KI-152](known-issues.md), VIRTUAL); what a choice of 0.1.8 in the boot menu during a count should do (it makes 0.1.8 the default, E-273's

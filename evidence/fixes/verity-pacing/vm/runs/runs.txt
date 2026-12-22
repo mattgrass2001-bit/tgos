@@ -1,0 +1,9 @@
+new: ISO tgos-45.20261207-tgos.0.1.8-x86_64-LAB-unattended.iso, 6957518848 bytes, 298 s
+P: installed in 1211 s
+P: the first ssh login at 15.33 s
+P: E231WATCH P start 1 uptime 254.76: the migration has ended (timer fired; migrate inactive/success; greenboot active/success; tuned active; tuned-ppd active; phase none; system running)
+[  251.231436] tgos tgos-verity-migrate[8919]: tgos-verity-migrate: fs-verity switched on for 172241 objects without the sysroot lock (0 had it, 17482 skipped)
+[  251.231436] tgos tgos-verity-migrate[8919]: tgos-verity-migrate: the walk synced its filesystem 68 times in 68.6 s (67 for its own 64 MiB, 0 for the system's Dirty, 1 at its end)
+[  254.485179] tgos systemd[1]: tgos-verity-migrate.service: Consumed 30.272s CPU time over 2min 14.345s wall clock time, 512.7M memory peak.
+P-watch: the walk from 120.54 to 251.31 s (130.8 s); post-copy to 254.63 s; the timer's start 120.15 s
+P: peak Dirty 68320 kB

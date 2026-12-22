@@ -3576,8 +3576,8 @@ Open decisions that only the project's owner can take are not recorded here unti
     the peak Dirty fell from 692-727 MiB to 106-126 MiB and a remount during the walk from 0.38-0.48 s to 0.11-0.24 s, for
     about 30 % more writes to the disk. A sync commits the whole filesystem, other programs' dirty data too (on Bazzite
     `/var` shares it, a Steam download for example): each commit is smaller, but there are more of them, so other writers
-    meet more short commit waits during the walk (not measured). The 18.6 s wait was not reproduced there; a VM run is to
-    come **[UNTESTED]**.
+    meet more short commit waits during the walk (not measured). The 18.6 s wait was not reproduced there. In a lab VM (VIRTUAL, one run, [records](../evidence/fixes/verity-pacing/vm/README.md))
+    the six power-profile switch calls during the paced walk took 0.68 to 2.07 s, and the peak Dirty was 68 MB. E-231's one slow switch without pacing (run B1, another build) took 18.6 s, but its run A1 had 1.0 s, so whether the pacing made the difference is not shown: one run each. The cost: the walk took 130.8 s against 69.1 s, 68.6 s of it (52 %) in its 68 syncs, about 1.9 times as long. That is an estimate: the comparison is with E-231 five days earlier, and no run without the change was made the same night. Not on a PC.
   - The measurement and the shells' cap use `--graceful` only where the firmware has no TPM 2.0 (no ACPI TPM2 table). Where
     it has one, a failed measurement restarts the PC (`FailureAction=reboot-force`) and a failed cap keeps the shell from
     starting, so PCR 11 cannot stay zero for root to extend the whole sequence (review RV40-1). UNIT, in a sandbox: E-231 C
