@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Stop the build if a program can still make the kernel load a module that TGOS closes (KI-212, KI-261, KI-263; D-220, D-221, D-223 to D-235, D-243).
+"""Stop the build if a program can still make the kernel load a module that TGOS closes (KI-212, KI-214, KI-261, KI-263; D-220, D-221, D-223 to D-235, D-243, D-260).
 
 A program without root can make the kernel load a module: it opens a socket of a family that no loaded module handles, or asks for a kind of network device in a network
 namespace of its own, and the kernel starts `modprobe` with an alias, for example `net-pf-21` for RDS. A line `blacklist NAME` in modprobe.d takes NAME's aliases away. It does
@@ -40,6 +40,7 @@ CLOSED = tuple("""
     em_canid em_cmp em_ipset em_ipt em_meta em_nbyte em_text em_u32 act_connmark act_ct act_ctinfo act_gate act_ife act_meta_mark act_meta_skbprio
     act_meta_skbtcindex act_mpls act_nat act_sample act_simple act_skbmod act_tunnel_key
     ntfs ocfs2 ocfs2_dlmfs gfs2 dlm nilfs2 hfs minix ufs affs befs romfs vhba
+    vsock_loopback vmw_vsock_vmci_transport hv_sock vsock_diag
     ryzen_smu
 """.split())
 MODPROBE_DIRS = ("etc/modprobe.d", "run/modprobe.d", "usr/local/lib/modprobe.d", "usr/lib/modprobe.d", "lib/modprobe.d")       # kmod's order: the first file of a name wins

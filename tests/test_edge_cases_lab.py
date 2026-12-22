@@ -388,7 +388,7 @@ def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, 
         v.now = v.next = v.last = "before"
     v.disks = {"disks-that-a-person-or-a-program-brings": Disks, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
                "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "what-another-computer-reaches": Ports, "a-driver-that-hands-out-the-processor": lambda: Driver(v),
-               "programs-that-read-each-other": lambda: Attach(v)}.get(name, lambda: None)()
+               "programs-that-read-each-other": lambda: Attach(v), "what-programs-get-of-virtual-machines": lambda: Machines()}.get(name, lambda: None)()
     ec.CASES[name][0](v)
     assert v.r.good and not v.r.bad, "a check that a healthy PC does not pass"
     for kind, *rest in v.asked:
@@ -1346,6 +1346,49 @@ def test_the_case_of_programs_that_read_each_other_sees_what_is_wrong(change, sa
     v = Dry(tmp_path)
     v.disks = Attach(v, **change)
     ec.programs_that_read_each_other(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert not failed if says is None else any(says in line for line in failed), failed
+
+
+class Machines:
+    """What the kernel gives a program of the helpers for virtual machines (KI-214)."""
+
+    def __init__(self, **change):
+        self.modules, self.owners, self.at_start, self.rights, self.group, self.way_back, self.after_the_driver, self.closes = set(), False, set(), ("660", "660"), True, True, "660", True
+        self.__dict__.update(change)
+        self.modules |= self.at_start
+
+    def ssh(self, command):
+        if command == "cut -d' ' -f1 /proc/modules":
+            return 0, "\n".join({"fuse"} | self.modules)
+        if "socket.socket(40" in command:
+            if self.owners and self.way_back or not self.closes:
+                self.modules |= {"vsock", "vsock_loopback"}
+            return 0, "a socket" if "vsock" in self.modules else "OSError: [Errno 97] Address family not supported by protocol"
+        if "os.open(" in command:
+            net = "/dev/vhost-net" in command
+            may = self.group if "setpriv" in command else self.rights[0 if net else 1] == "666"
+            if may:
+                self.modules |= {"vhost", "vhost_net"} if net else {"vhost", "vhost_vsock", "vsock"}
+                self.rights = self.rights[0], self.after_the_driver
+            return 0, "open" if may else "PermissionError: [Errno 13] Permission denied: '/dev/vhost'"
+        if command.startswith("stat -c"):
+            return 0, "/dev/kvm 666 kvm\n/dev/vhost-net {} kvm\n/dev/vhost-vsock {} kvm".format(*self.rights)
+        if "tgos-closed-vm-sockets.conf" in command:
+            self.owners = "touch" in command
+            self.modules = set(self.at_start)                                   # the case restarts the PC after each
+        return None
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"at_start": {"vsock"}}, "the start loads nothing of it"), ({"closes": False}, "the image as it is"), ({"rights": ("666", "660")}, "who may open what"), ({"rights": ("660", "666")}, "the image as it is"),
+    ({"group": False}, "the group kvm opens it"), ({"after_the_driver": "666"}, "and it stays closed to others"), ({"way_back": False}, "with the owner's empty file"),
+], ids=["healthy", "loaded at the start", "sockets for all", "vhost-net for all", "vhost-vsock for all", "not even for the group", "open once the driver is there", "no way back"])
+def test_the_case_of_virtual_machines_sees_what_is_wrong(change, says, tmp_path):
+    v = Dry(tmp_path)
+    v.disks = Machines(**change)
+    ec.what_programs_get_of_virtual_machines(v)
     v.r.file.flush()
     failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
     assert not failed if says is None else any(says in line for line in failed), failed

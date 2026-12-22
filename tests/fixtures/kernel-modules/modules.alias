@@ -247,3 +247,12 @@ alias pci:v00001022d00001630sv*sd*bc*sc*i* ryzen_smu
 alias pci:v00001022d00001480sv*sd*bc*sc*i* ryzen_smu
 alias pci:v00001022d000015D0sv*sd*bc*sc*i* ryzen_smu
 alias pci:v00001022d00001450sv*sd*bc*sc*i* ryzen_smu
+alias devname:vhost-net vhost_net
+alias char-major-10-238 vhost_net
+alias devname:vhost-vsock vhost_vsock
+alias char-major-10-241 vhost_vsock
+alias net-pf-16-proto-4-type-40 vsock_diag
+alias net-pf-40 vmw_vsock_vmci_transport
+alias vmware_vsock vmw_vsock_vmci_transport
+alias net-pf-40 hv_sock
+alias net-pf-40 vsock_loopback

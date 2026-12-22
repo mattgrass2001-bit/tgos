@@ -1453,9 +1453,9 @@ def what_a_program_can_make_the_kernel_load(v: Edge):
     came("the same image with empty files of the same names")
     old = loaded()
     unknown = closed & cannot - old
-    v.r.check(closed <= old | cannot and unknown <= UNASKED,
+    v.r.check(closed <= old | cannot | HYPER_V and unknown <= UNASKED,
               f"the way back works, and {len(old & closed)} of the {len(closed)} came. No request is known for {', '.join(sorted(unknown)) or 'none'}"
-              + (f"; asked for and not here: {', '.join(sorted(left))}" if (left := closed - old - cannot) else ""))
+              + (f"; asked for and not here: {', '.join(sorted(left))}" if (left := closed - old - cannot - HYPER_V) else ""))
     v.r.check(v.ssh("sudo ip link add lab-bond type bond && sudo ip link delete lab-bond")[0] == 0, "and so does a network bond")
     v.out("cd /etc/modprobe.d && sudo rm " + " ".join(files))
     v.restart()
@@ -1561,6 +1561,7 @@ END""",
 }
 
 
+HYPER_V = {"hv_sock"}                                       # asked for, but it loads only in a virtual machine of Hyper-V
 # Closed modules that no request of this case brings: no alias, or only a rule, a call or a tunnel that it does not make
 UNASKED = {"act_meta_mark", "act_meta_skbprio", "act_meta_skbtcindex", "l2tp_eth", "tipc", "tipc_diag", "dlm", "vhba", "nf_nat_sip", "nf_nat_amanda", "nf_nat_h323"}
 DRIVES = {"ext4": "ext4", "btrfs": "btrfs", "xfs": "xfs", "f2fs": "f2fs", "vfat": "vfat", "exfat": "exfat", "ntfs": "fuseblk", "hfsplus": "hfsplus", "jfs": "jfs", "udf": "udf"}
@@ -1916,6 +1917,38 @@ def programs_that_read_each_other(v: Edge):
     v.r.check(said[-2:-1] == ["Current active profile: throughput-performance-bazzite"] and said[-1] != "0", f"TuneD goes to Performance and reads the owner's files again: {said}")
     state("Protected Gaming Mode with the owner's file, and Performance", True, False)
     v.out(f"sudo rm {owners}")
+    v.verdict()
+
+
+@case("KI-214", 12)
+def what_programs_get_of_virtual_machines(v: Edge):
+    """The kernel's helpers for virtual machines on a PC that runs none (D-260): a program without root gets no socket of theirs (AF_VSOCK) and does not open /dev/vhost-net and /dev/vhost-vsock,
+    so it does not load the drivers behind them either. The group kvm opens them, and the owner's empty file brings the sockets back."""
+    socket = "python3 -I -c 'import socket; socket.socket(40, 1, 0); print(\"a socket\")' 2>&1 | tail -1"
+    opens = "python3 -I -c 'import os, sys; os.open(sys.argv[1], os.O_RDWR); print(\"open\")' /dev/{} 2>&1 | tail -1"
+    here = lambda: sorted(m for m in v.out("cut -d' ' -f1 /proc/modules").split() if "vsock" in m or m.startswith("vhost"))
+    owners = "/etc/modprobe.d/tgos-closed-vm-sockets.conf"
+
+    def closed(name: str) -> None:
+        said = [v.out(socket).strip(), *(v.out(opens.format(d)).strip() for d in ("vhost-net", "vhost-vsock"))]
+        v.r.check("not supported" in said[0] and all("Permission denied" in s for s in said[1:]) and not here(), f"{name}: a program asks for a socket and for the two devices: {said}; loaded: {here()}")
+
+    v.r.check(not (at_start := here()), f"the start loads nothing of it: {at_start}")
+    closed("the image as it is")
+    rights = "stat -c '%n %a %G' /dev/kvm /dev/vhost-net /dev/vhost-vsock"
+    v.r.check((said := v.out(rights).splitlines()) == ["/dev/kvm 666 kvm", "/dev/vhost-net 660 kvm", "/dev/vhost-vsock 660 kvm"], f"who may open what: {said}")
+    said = v.out(f"sudo setpriv --reuid=$(id -u) --regid=$(getent group kvm | cut -d: -f3) --clear-groups {opens.format('vhost-vsock')}").strip()
+    v.r.check(said == "open" and "vhost_vsock" in here(), f"the group kvm opens it, and the kernel loads the driver: {said}, {here()}")
+    said = [v.out(opens.format("vhost-vsock")).strip(), v.out(rights).splitlines()[-1]]
+    v.r.check("Permission denied" in said[0] and said[1].endswith(" 660 kvm"), f"and it stays closed to others with the driver there: {said}")
+    v.r.say(f"a program asks for a socket while the driver is there: {v.out(socket).strip()}")
+    v.out(f"sudo touch {owners}")
+    v.restart()
+    said = v.out(socket).strip()
+    v.r.check(said == "a socket" and "vsock_loopback" in here(), f"with the owner's empty file a program gets a socket: {said}, {here()}")
+    v.out(f"sudo rm {owners}")
+    v.restart()
+    closed("without the file")
     v.verdict()
 
 
