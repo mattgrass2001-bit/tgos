@@ -71,17 +71,17 @@ E- numbers are rows of [DEVELOPMENT.md](../DEVELOPMENT.md) section 4, KI- number
 
 | No. | Pri. | Case | Run | State |
 |---|---|---|---|---|
-| 3.1 | P0 | Two equal disks during the installation | V | **to run**. Two different disks: VIRTUAL (E-052) |
+| 3.1 | P0 | Two equal disks during the installation | V | **shown** (VIRTUAL, E-418, [VM](../evidence/edge-cases-1.0/vm/README.md)): the installer marks no disk by itself, and shows each one's free space, and its serial number when the pointer rests on it. An installation on the second leaves every byte of the first as it was, and the PC starts healthy when the two change places. Two different disks: VIRTUAL (E-052) |
 | 3.2 | P0 | A shared EFI partition that is nearly full | U, V | **shown** (VIRTUAL, E-365, E-368, [VM](../evidence/edge-cases-1.0/vm/README.md), KI-230): with 3 MB free the installer of 0.1.8 broke off at the very end; the one of `dev` stops before it changes a file there and says how much is missing. A later boot loader that does not fit is put off, and the PC goes on with the one it has. An old Linux's folder on that partition: UNIT, E-226 |
 | 3.3 | P0 | The installation stick is pulled out halfway | V | **to run** |
 | 3.4 | P0 | The drive with the games disappears | V | **shown** (VIRTUAL, E-362, [VM](../evidence/edge-cases-1.0/vm/README.md)), without a game: a drive in `/etc/fstab` goes while a program reads it; the system, `tgos status` and the next start without the drive go on |
-| 3.5 | P0 | A Windows with BitLocker on another disk | V | **partly**: every advice that touches firmware settings warns about BitLocker (UNIT, E-134); an installation next to a Windows-like disk leaves it alone (VIRTUAL, E-052) |
-| 3.6 | P1 | The installation was cloned to a larger disk, and both are connected | V | **to run** |
+| 3.5 | P0 | A Windows with BitLocker on another disk | V | **shown** (VIRTUAL, E-417, [VM](../evidence/edge-cases-1.0/vm/README.md)): an installation on another disk and three starts, one of them in General mode, leave every byte of a disk with a BitLocker partition as it was. Every advice that touches firmware settings warns about BitLocker (UNIT, E-134). Whether Windows asks for its recovery key afterwards needs a Windows, and is not shown |
+| 3.6 | P1 | The installation was cloned to a larger disk, and both are connected | V | **shown** (VIRTUAL, E-410, [VM](../evidence/edge-cases-1.0/vm/README.md)), with a flaw that stays (KI-231): the starts and an update work with both disks and then without the copy, but in some starts `/boot` came from the copy. `dev` says so at each login (UNIT, D-195) |
 | 3.7 | P1 | A new motherboard with the old TGOS disk | U, V | **shown** (UNIT: another TPM and another board are judged anew, nothing is inherited, E-350; VIRTUAL, E-362, [VM](../evidence/edge-cases-1.0/vm/README.md): with another TPM the next start is healthy and is judged anew) |
-| 3.8 | P1 | The memory size changes between loading and starting an update | V | **to run** |
+| 3.8 | P1 | The memory size changes between loading and starting an update | V | **shown** (VIRTUAL, E-411, [VM](../evidence/edge-cases-1.0/vm/README.md)): loaded with 6 GB, started with 3 GB, and back |
 | 3.9 | P1 | A disk returns read errors now and then | V | **shown** (VIRTUAL, E-362, [VM](../evidence/edge-cases-1.0/vm/README.md)): 4,000 places of the system's disk that fail once each: the PC works on, `tgos status` too, and btrfs counts the errors. The disk check that would warn is UNIT (E-124) and PHYSICAL for good disks (E-340) |
 | 3.10 | P1 | A USB hub with keyboard, mouse, sound and storage goes at once | V | **shown** (VIRTUAL, E-362, [VM](../evidence/edge-cases-1.0/vm/README.md)): the hub goes while the stick is written to, and the system goes on, also at the next start without it |
-| 3.11 | P1 | 8 GB of memory and no swap | V | **to run**, with 6 GB (the lab's limit is 8 GB in all) |
+| 3.11 | P1 | 8 GB of memory and no swap | V | **shown** with even less (VIRTUAL, E-411, [VM](../evidence/edge-cases-1.0/vm/README.md)): an update starts with 3 GB of memory, and the next one loads there without swap. No game was run in it |
 | 3.12 | P2 | More than ten disks | V | **shown** (VIRTUAL, E-362, [VM](../evidence/edge-cases-1.0/vm/README.md)): a healthy start with twelve more disks |
 
 ## 5. Everyday use
@@ -117,7 +117,7 @@ E- numbers are rows of [DEVELOPMENT.md](../DEVELOPMENT.md) section 4, KI- number
 | 6.8 | P1 | The TPM is busy during the start | a few tries, and an honest state | U | **shown** (UNIT, E-350, KI-204) |
 | 6.9 | P1 | The maker's certificate service is down | the missing check is explained | U | **shown** (UNIT, E-350, KI-203) |
 | 6.10 | P1 | Hundreds of enrolled certificates | bounded time and memory | U | **shown** (UNIT, E-350) |
-| 6.11 | P1 | The TPM's firmware is updated | read again | U | **partly** (UNIT: nothing about a TPM is kept from one start to the next; versions with known faults are named, E-102) |
+| 6.11 | P1 | The TPM's firmware is updated | read again | U | **shown** (UNIT): the version is read anew at each look, the notes of the old one go and nothing of it stays; versions with known faults are named (E-102). An update that also gives the TPM new keys is a new TPM (3.7) |
 | 6.12 | P1 | Certificates cannot be judged because the clock is wrong | the doubt is named | U | **shown** for the PC's clock (UNIT, E-350, KI-200). A verifier cannot tell that its own clock is wrong (D-175) |
 
 ## 7. Protected Gaming Mode while it runs
@@ -126,7 +126,7 @@ E- numbers are rows of [DEVELOPMENT.md](../DEVELOPMENT.md) section 4, KI- number
 |---|---|---|---|---|
 | 7.1 | P0 | The dashboard ends while a game runs | U, V | **shown** (VIRTUAL, E-362, [VM](../evidence/edge-cases-1.0/vm/README.md)): the dashboard is killed, and the same units and the same verdict stay. It only reads |
 | 7.2 | P0 | A hardening service fails during the start | U, V | **shown** (UNIT, E-350): a protection that failed or was undone makes PM-2 fail in the snapshot, in `tgos status` (exit code 1) and at the verifier. VIRTUAL for single protections (E-023, E-038) |
-| 7.3 | P0 | Sleep after a good result | U, V | **partly** (UNIT with the real systemd, E-351: the checks run again after every kind of sleep, KI-206). A VM is left |
+| 7.3 | P0 | Sleep after a good result | U, V | **shown** (UNIT with the real systemd, E-351: the checks run again after every kind of sleep, KI-206; VIRTUAL, E-414, [VM](../evidence/edge-cases-1.0/vm/README.md): 50 of 50 sleeps, each followed by a new check within seconds). The VM sleeps with suspend-to-idle only |
 | 7.4 | P0 | A security service restarts during a game | U, V | **shown** (UNIT, E-350, as 7.2: the next check says what is no longer in force; VIRTUAL, E-362, [VM](../evidence/edge-cases-1.0/vm/README.md): the protections' services run again, and an undone setting makes `tgos status` fail) |
 | 7.5 | P0 | Settings change while the dashboard shows a good result | U | **shown** (UNIT, E-351, KI-205: an open window looks again every ten seconds) |
 | 7.6 | P0 | Checks run while the settings change | U | **shown** (UNIT, E-350): four checks at once, again and again, while a protection goes and comes back: every snapshot that a reader finds is whole, and its verdict is the one of its own checks |
@@ -160,18 +160,18 @@ E- numbers are rows of [DEVELOPMENT.md](../DEVELOPMENT.md) section 4, KI- number
 
 | No. | Case | Run | State |
 |---|---|---|---|
-| 9.1 | An authentic update that is older than the installed version | U, V | **open**, KI-11: it is accepted, because taking a version back needs it. The publishing run warns (E-149), and a relying party can refuse old releases (E-266) |
+| 9.1 | An authentic update that is older than the installed version | U, V | **open**, KI-11: it is accepted, because taking a version back needs it (seen in a VM too, E-412). The publishing run warns (E-149), and a relying party can refuse old releases (E-266) |
 | 9.2 | A correct signature for the other edition | V | **shown** (VIRTUAL, E-037, E-041: a signature counts only for the image name it was made for; both editions are signed under names of their own) |
 | 9.3 | The published image is not the tested one | U, V | **shown** (E-055 to E-059: GitHub's build must have the tested digest, or nothing is published) |
-| 9.4 | The main signing key is lost | U, V | **partly** (UNIT, E-355, test keys, the base's skopeo and bootc's code for signed addresses): a version signed with the spare alone is accepted, and the next one after it too ([D-177](decisions.md#d-177)). A real update in a VM is left |
-| 9.5 | The spare key is used for the first time | U, V | **partly**, as 9.4. The real keys are the owner's |
-| 9.6 | A key is revoked while an update that it signed is loaded | U, V | **partly** (UNIT, E-355): the loaded update starts, takes the next one, and from then on the revoked key is refused. An older version that is started again trusts it again ([R8](threat-model.md)). A VM is left |
-| 9.7 | A PC was off during several changes of keys | U, V | **partly** (UNIT, E-355): after two changes it refuses the newest version, unless the old key signed that one too. By its number it still gets the version between, and from there the newest. The rules for a change of keys follow from that ([D-177](decisions.md#d-177)). A VM is left |
-| 9.8 | The registry answers with old data | U, V | **partly** (UNIT, E-355): an older version signed with a key that the PC trusts is accepted (KI-11, as 9.1), one signed with a revoked key is not; nor is a version without its signature, with another version's, or with half a manifest. A VM is left |
-| 9.9 | GitHub fails halfway through publishing | V | **partly** (the scripts against a local registry, E-054, E-055: images are signed together only after both were built, and PCs follow a version only after a second, separate run) |
-| 9.10 | The desktop edition is published, the NVIDIA one is not | V | **partly**, as 9.9 |
+| 9.4 | The main signing key is lost | U, V | **shown** (UNIT, E-355; VIRTUAL with test keys, E-412, [VM](../evidence/edge-cases-1.0/vm/README.md)): the daily update takes a version signed with the spare alone, and the next one after it too ([D-177](decisions.md#d-177)) |
+| 9.5 | The spare key is used for the first time | U, V | **shown**, as 9.4. The real keys are the owner's, and none was used |
+| 9.6 | A key is revoked while an update that it signed is loaded | U, V | **shown** (UNIT, E-355; VIRTUAL with test keys, E-412, [VM](../evidence/edge-cases-1.0/vm/README.md)): the loaded update starts, takes the next one, and from then on the revoked key is refused. An older version that is started again trusts it again ([R8](threat-model.md)) |
+| 9.7 | A PC was off during several changes of keys | U, V | **shown** (UNIT, E-355; VIRTUAL with test keys, E-412, [VM](../evidence/edge-cases-1.0/vm/README.md)): after two changes the PC refuses the newest version, unless the old key signed that one too. By its number it still gets the version between, and from there the newest. The rules for a change of keys follow from that ([D-177](decisions.md#d-177)) |
+| 9.8 | The registry answers with old data | U, V | **shown** (UNIT, E-355; VIRTUAL with test keys, E-412, [VM](../evidence/edge-cases-1.0/vm/README.md)): an older version signed with a revoked key is refused, and so is a version without its signature or with another version's; the PC then takes the right answer. An older version signed with a key that the PC trusts is accepted (KI-11, as 9.1). Half a manifest: UNIT only |
+| 9.9 | GitHub fails halfway through publishing | V | **shown**: images are signed together only after both were built, and PCs follow a version only after a second, separate run (the scripts against a local registry, E-054, E-055). A PC that meets a version without its signature refuses it and takes the next good one (VIRTUAL, E-412) |
+| 9.10 | The desktop edition is published, the NVIDIA one is not | V | **shown**, as 9.9. A PC follows the address of its own edition only (9.2), so the one without a new version stays as it is |
 | 9.11 | A release holds a development credential or a lab setting | U | **shown** for 0.1.8 (UNIT, E-354, [output](../evidence/edge-cases-1.0/out/released-files-0.1.8.txt)): every file that TGOS adds to the base was searched in both published editions, and no key, token, password or lab setting was found. The tool runs again on each release |
-| 9.12 | A new installation from an ISO that is several versions old | V | **partly** (VIRTUAL, one version old, E-059) |
+| 9.12 | A new installation from an ISO that is several versions old | V | **shown** for the oldest ISO there is, 0.1.8 (VIRTUAL, E-415, [VM](../evidence/edge-cases-1.0/vm/README.md)): installed from the published files, it takes today's developer build, signed with the real keys, and two starts are healthy. An ISO several versions old does not exist yet |
 | 9.13 | The lab's build and GitHub's build differ | U | **shown** (E-055, E-059: then nothing is published) |
 | 9.14 | The release server is gone for good, and the PC goes back to Bazzite | V | **shown** (VIRTUAL, E-039, E-144). Bazzite's images are on GitHub's registry too. If GitHub itself is gone, a Bazzite installer is the way, which is no work of TGOS's |
 
@@ -188,7 +188,7 @@ project's own work: comparing the cost of TGOS with stock Bazzite (VIRTUAL, E-04
 | 11.1 | **The forgotten computer:** six months offline, a wrong clock, expired data, missed versions, a new signing key | U, V | **partly** (UNIT with the image's real programs, E-450, with test keys): after one change of the signing key the PC takes the new version with its spare key; a version from after a second change is refused until the one in between has brought that key (as E-355 says). Skipped versions are 2.6. The attestation's part is UNIT, E-350. A wrong clock in a start is 1.10. A VM is left |
 | 11.2 | **The ship of Theseus:** network card, memory, disk and at last the board are replaced, one per start | V | **shown** (VIRTUAL, E-362, [VM](../evidence/edge-cases-1.0/vm/README.md)): another network card, less memory, another disk controller and another TPM, one at each start: every start healthy, every verdict anew. The graphics card stays |
 | 11.3 | **Two identical computers:** a cloned disk in a second PC of the same kind | U, V | **partly** (UNIT, E-350: two PCs with the same disk are two identities, and neither takes the other's result) |
-| 11.4 | **The worst possible Tuesday:** many failures in one moment | U, V | **partly** (UNIT for the attestation's side, E-350). Update, network loss, full memory and sleep at once are left; the graphics card's part is left out |
+| 11.4 | **The worst possible Tuesday:** many failures in one moment | U, V | **shown** but for the graphics card's part, which is left out (UNIT for the attestation's side, E-350; VIRTUAL, E-413, [VM](../evidence/edge-cases-1.0/vm/README.md)): five times an update came while the disk was nearly full and the memory busy, the PC slept in the middle against the updater's lock, the network went, and then the power: the version before started healthy each time, and the next good update arrived. In an earlier run one start waited for a device (KI-232) |
 | 11.5 | **The time traveler:** years ahead, then the right date again | U, V | **partly** (UNIT, E-350). Timers and logs in a VM are left |
 | 11.6 | **The zombie update:** load an update, General mode, a package, cancel, an older version, the update again | U, V | **partly** (UNIT, random histories, E-314; this very order with the image's real programs, E-450). A VM is left |
 | 11.7 | **The infinitely patient user:** twelve hours at every prompt | V | **partly**, as 1.2 |
@@ -205,7 +205,7 @@ The owner's proposal of 2026-12-22, "engineering targets, not official certifica
 | Confirmed P0 defects | 0 unresolved | Open: 6.7's local half (KI-42). The other P0 cases have no known defect, but many are not shown yet |
 | Starts in a row without a fault | 50 | **shown** (VIRTUAL, E-364, [output](../evidence/edge-cases-1.0/vm/fifty-starts.txt)): 50 of 50 protected starts, 36 minutes, each with the expected verdict and no failed unit. No real PC did 50 in a row |
 | Cycles of update and way back | 10 | Ten of ten with the image's real programs (UNIT, E-450). To run in a VM |
-| Cycles of sleep and wake-up | 50 | To run in a VM. The development PC: five of five (PHYSICAL, E-340) |
+| Cycles of sleep and wake-up | 50 | **shown** (VIRTUAL, E-414, [output](../evidence/edge-cases-1.0/vm/fifty-sleeps.txt)): 50 of 50 without a restart between them, each with the expected verdict. A VM has no graphics card and no S3 sleep; the development PC did five of five (PHYSICAL, E-340) |
 | Days without a restart | 7 | To run in a VM, on a PC that stays on |
 | Protected matches per title that is called supported | 10 | Not something the project can run. So no title is called supported on the project's word; [the matrix](game-compatibility-matrix.md) says what was seen |
 | Physical PCs | at least 3 | One. The project has no others, so 1.0 has to say on how many PCs it was seen |

@@ -1,0 +1,15 @@
+#!/usr/bin/bash
+# Tells the person at the screen when a copy of the disk that TGOS runs from is connected too (KI-231, docs/decisions.md D-195).
+export LC_ALL=C
+#
+# A disk that was copied to a larger one, block by block, has the same UUIDs on both. Nothing in a Linux system can tell the two apart: the files, /boot and the
+# EFI partition may each come from either disk, and from another one at the next start. Seen in a VM: the system from the one disk and /boot from the other, where
+# the next update would then write its kernel. So say it, at each login, until one of them is gone.
+#
+# /boot's UUID decides: its file system is on one partition only, while a btrfs may be on several disks that rightly share one UUID. Only partitions count: lsblk names
+# a RAID once below each of its disks.
+uuid=$(findmnt -no UUID /boot) && [[ -n $uuid ]] || exit 0
+mapfile -t disks < <(lsblk -rno UUID,PKNAME,TYPE | awk -v uuid="$uuid" '$1 == uuid && $3 == "part" { print $2 }' | sort -u)
+((${#disks[@]} > 1)) || exit 0
+notify-send --app-name=TGOS --icon=drive-harddisk --urgency=critical "Two disks hold the same TGOS" \
+  "$(printf '/dev/%s and ' "${disks[@]::${#disks[@]}-1}")/dev/${disks[-1]} are copies of each other, and the PC cannot tell them apart: files and updates may go to either one. Shut down and unplug the disk that you do not want to use."

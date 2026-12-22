@@ -1,0 +1,11 @@
+[Unit]
+Description=TGOS: tell the person at the screen if a copy of the system's disk is connected too
+Documentation=file:///usr/share/doc/tgos/image-README.md
+# KI-231, D-195. Reads the names and UUIDs of the disks and shows a desktop notification when two of them hold the same /boot. Changes nothing.
+# Static user unit: pulled in by /usr/lib/systemd/user/graphical-session.target.wants/ (part of the immutable image).
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/tgos/tgos-twin-disk

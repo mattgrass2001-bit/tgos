@@ -55,9 +55,10 @@ BOOT_ID = "cat /proc/sys/kernel/random/boot_id"
 MET_IN_A_VM = 3                                            # `tgos status`: met_on_virtual_tpm
 WRITABLE = "ro=$(findmnt -no OPTIONS {0} | grep -cE '^ro(,|$)'); [ \"$ro\" != 1 ] || sudo mount -o remount,rw {0}"
 # Services that systemd started again more than twice, or that wait for another try. systemd prints the properties in its own order.
+# uupd waits a minute for another try after each failure, as upstream means it (at most three): only more than two tries count for it.
 AGAIN = ("systemctl show '*.service' -p Id -p NRestarts -p SubState | awk -v RS= -F'\\n' '{id = n = s = \"\"; for (i = 1; i <= NF; i++) {"
          "if ($i ~ /^Id=/) id = substr($i, 4); if ($i ~ /^NRestarts=/) n = substr($i, 11) + 0; if ($i ~ /^SubState=/) s = substr($i, 10)} "
-         "if (n > 2 || s ~ /^auto-restart/) printf \"%s (%s times) \", id, n}'")
+         "if (n > 2 || (s ~ /^auto-restart/ && id != \"uupd.service\")) printf \"%s (%s times) \", id, n}'")
 AS_BEFORE = "[ \"$ro\" != 1 ] || sudo mount -o remount,bind,ro {0}"
 CASES: dict[str, tuple] = {}                               # name: (function, numbers in the list, P0?, about how long, needs --before?)
 
@@ -375,14 +376,15 @@ class Edge(Vm):
     def empty(self, folder: str) -> None:
         self.out(f"{WRITABLE.format(folder)}; sudo rm -f {folder}/tgos-lab-full*; sync; {AS_BEFORE.format(folder)}")
 
-    def sleep(self, seconds: int) -> bool:
+    def sleep(self, seconds: int, whatever_objects: bool = False) -> bool:
         """To sleep as the menu's "Sleep" does it (logind and systemd; suspend-to-idle, for the VM's firmware has no other), and back by a key. Whether the
-        kernel says that it slept. The clock chip does not wake this VM (seen once), so somebody has to press a key whatever happens."""
+        kernel says that it slept. WHATEVER_OBJECTS: also against a program's lock, as an administrator can. The clock chip does not wake this VM (seen once), so somebody has to press a key whatever happens."""
         count = "cat /sys/power/suspend_stats/success"
         before, after = self.out(count), ""
         # A unit of its own, and two seconds for the answer to get here: `systemctl suspend` may answer only after the sleep.
         self.out("sudo systemctl stop lab-sleep.service 2>/dev/null; sudo systemctl reset-failed lab-sleep.service 2>/dev/null; "
-                 "sudo systemd-run --quiet --unit=lab-sleep --property=RemainAfterExit=yes bash -c 'sleep 2; exec systemctl suspend'")
+                 "sudo systemd-run --quiet --unit=lab-sleep --property=RemainAfterExit=yes bash -c 'sleep 2; exec systemctl suspend"
+                 + (" --check-inhibitors=no'" if whatever_objects else "'"))
         end = time.time() + (seconds + 120) * SLOWER
         while self.ssh("true", 5)[0] == 0 and time.time() < end:                             # until it answers no more
             if self.ssh("systemctl is-failed -q lab-sleep.service", 10)[0] == 0:
@@ -997,14 +999,25 @@ def the_game_drive_goes(v: Edge):
 
 @case("3.6", 25)
 def the_cloned_disk_is_connected_too(v: Edge):
+    """Both disks have the same UUIDs everywhere, so nothing in the system can tell them apart: shown is which one each part comes from (KI-231)."""
+    def parts(what: str) -> list[str]:
+        disks = v.out("for d in /sysroot /boot; do lsblk -no PKNAME $(findmnt -no SOURCE $d | cut -d[ -f1) | head -1; done").split()
+        v.r.say(f"{what}: the system is on {disks[0]}, /boot on {disks[1]}" if len(disks) == 2 else f"{what}: lsblk names {disks}")
+        return disks
+
     v.off()
     clone = v.dir / "edge-clone.qcow2"
     shutil.copyfile(v.dir / "disk.qcow2", clone)
     v.start(f"-drive file={clone},if=none,id=clone,format=qcow2 -device virtio-blk-pci,drive=clone,bootindex=9")
-    v.r.say(v.out("lsblk -o NAME,SIZE,MOUNTPOINTS; findmnt -no SOURCE /sysroot /boot"))
+    v.r.say(v.out("lsblk -o NAME,SIZE,MOUNTPOINTS"))
+    parts("start 1")
     v.runs("older", "a start with both disks")
+    for n in range(2, 7):
+        v.restart()
+        parts(f"start {n}")
     v.update("good")
     v.restart()
+    parts("the start after the update")
     v.runs("good", "an update with both disks")
     v.off()
     clone.unlink()
@@ -1309,6 +1322,62 @@ def fifty_sleeps(v: Edge):
     v.runs("older", "an ordinary start after them")
 
 
+# Runs beside the start. When a device has not come 35 s after the kernel: what systemd, udev and the kernel each know of it, and what makes it come.
+BLACK_BOX = r"""#!/usr/bin/bash
+waits() { systemctl list-jobs --no-legend --no-pager | awk '$3 == "start" && $2 ~ /\.device$/ {print $2}'; }
+for ((i = 0; i < 60; i++)); do
+  read -r up _ </proc/uptime
+  if [ "${up%.*}" -ge 35 ] && [ -n "$(waits)" ]; then
+    echo "LAB-BLACK-BOX at $up s, waiting for: $(waits | xargs)"
+    systemctl list-jobs --no-pager
+    for d in $(waits); do
+      name=$(systemd-escape -u "${d%.device}"); name=${name#dev/}
+      systemctl show "$d" -p ActiveState -p SubState -p SysFSPath -p Following -p Job
+      ls -l "/dev/$name" "/sys/class/block/$name"; cat "/sys/class/block/$name/uevent"
+      echo "--- udev's data"; udevadm info "/sys/class/block/$name"; ls -l /run/udev/data | grep "b$(cat "/sys/class/block/$name/dev")\$"
+      echo "--- another event (change)"; udevadm trigger --action=change "/sys/class/block/$name"; udevadm settle -t 5; sleep 2
+      udevadm info "/sys/class/block/$name"; systemctl show "$d" -p ActiveState -p SubState; echo "still waiting for: $(waits | xargs)"
+      [ -n "$(waits)" ] || break
+      echo "--- another event (add)"; udevadm trigger --action=add "/sys/class/block/$name"; udevadm settle -t 5; sleep 2
+      systemctl show "$d" -p ActiveState -p SubState; echo "still waiting for: $(waits | xargs)"
+      [ -n "$(waits)" ] || break
+      echo "--- systemd reads all devices anew (daemon-reload)"; systemctl daemon-reload; sleep 2; echo "still waiting for: $(waits | xargs)"
+    done
+    journalctl -b -o short-monotonic --no-hostname --no-pager | head -1500 >/var/lib/lab-black-box.journal
+    echo "LAB-BLACK-BOX end"; exit
+  fi
+  sleep 1
+done
+"""
+
+
+@case("KI-232", 0)
+def starts_until_one_waits(v: Edge):
+    """About one start in a few hundred waits for a device that is there (/dev/zram0 in E-413): starts for --hours, and a black box in the first that waits."""
+    unit = ("[Unit]\nDefaultDependencies=no\nBefore=shutdown.target\nConflicts=shutdown.target\n[Service]\nExecStart=/usr/bin/bash /etc/lab-black-box.sh\n"
+            "[Install]\nWantedBy=sysinit.target\n")
+    for name, text in (("/etc/lab-black-box.sh", BLACK_BOX), ("/etc/systemd/system/lab-black-box.service", unit),
+                       ("/etc/systemd/system.conf.d/99-lab-device.conf", "[Manager]\nDefaultDeviceTimeoutSec=90s\n")):      # as on a PC; the lab's 15 minutes hide what follows
+        v.out(f"sudo mkdir -p {name.rsplit('/', 1)[0]}; echo {base64.b64encode(text.encode()).decode()} | base64 -d | sudo tee {name} >/dev/null")
+    v.out("sudo restorecon -R /etc/lab-black-box.sh /etc/systemd; sudo systemctl daemon-reload; sudo systemctl enable lab-black-box.service")
+    end, times, box = time.time() + v.hours * 3600, [], ""
+    for _ in range(int(v.hours * 120)):                    # a start takes more than half a minute
+        if time.time() > end or box:
+            break
+        v.restart()
+        times.append(float(v.out("systemctl show -P UserspaceTimestampMonotonic") or 0) / 1e6)
+        times[-1] = float(v.out("systemctl show -P FinishTimestampMonotonic") or 0) / 1e6 - times[-1]
+        if len(times) == 1:
+            v.r.check(v.out("systemctl show -P ActiveEnterTimestampMonotonic lab-black-box") not in ("", "0"), "the black box runs at each start")
+        box = v.out("journalctl -b -o cat --no-pager -u lab-black-box.service | sed -n '/^LAB-BLACK-BOX at/,/^LAB-BLACK-BOX end/p' | grep .")
+        box = box if "BLACK-BOX at" in box else ""
+    times.sort()
+    v.r.say(f"{len(times)} starts; from systemd's beginning to the end: {times[0]:.0f} s at least, {times[len(times) // 2]:.0f} s in the middle, {times[-1]:.0f} s at most")
+    if box:
+        v.r.say(box + "\n--- the journal of this start\n" + v.out("sudo cat /var/lib/lab-black-box.journal"))
+    v.r.check(not box, "no start waited for a device")
+
+
 @case("7.7", 10, p0=True)
 def a_device_after_the_check(v: Edge):
     """A PCIe device is plugged in while the protected system runs."""
@@ -1467,8 +1536,10 @@ def the_worst_possible_tuesday(v: Edge):
         v.out("sudo systemd-run --unit=lab-load python3 -c 'm = bytearray(1500 << 20); import time; time.sleep(600)'; "
               "sudo systemctl start --no-block uupd.service; sleep 2", 120)
         # uupd holds systemd's lock against sleep while it works, so the menu's "Sleep" is refused then. Both are right; a PC that hangs is not.
-        slept, busy = v.sleep(10), "systemctl is-active uupd.service"
-        v.r.check(slept or v.out(busy) in ("active", "activating"), f"round {n + 1}: the PC {'slept' if slept else 'was not let to sleep'} while the update came")
+        slept, busy = v.sleep(10), v.out("systemctl is-active uupd.service")
+        v.r.check(slept or busy in ("active", "activating"), f"round {n + 1}: the PC {'slept' if slept else 'was not let to sleep'} while the update came (uupd: {busy})")
+        if not slept:
+            v.r.check(v.sleep(10, whatever_objects=True), f"round {n + 1}: and it slept when nobody asked uupd")
         wait(v.rng.uniform(0, 20))
         v.ssh("sudo ip link set $(ip -o route show default | sed -E 's/.* dev ([^ ]+).*/\\1/') down", 10)
         wait(v.rng.uniform(0, 5))

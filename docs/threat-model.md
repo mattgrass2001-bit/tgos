@@ -365,7 +365,7 @@ file in `/etc/pki/containers` was ever changed keeps its own file across updates
 KI-101); on `dev` `tgos-update-rule` puts the running version's keys back at every start (D-072, UNIT). The keys belong to the version, so a PC
 that goes back to an older version trusts that version's keys again, a stolen one too, as long as it runs; the thief would also need the right to
 publish under the project's address. A PC that was off during two changes of keys refuses the newest version and gets there by the number of a
-version between them. These cases were tried with test keys, the base's own skopeo and bootc's code (E-355, UNIT); how keys are
+version between them. These cases were tried with test keys, the base's own skopeo and bootc's code (E-355, UNIT) and by a PC in a VM (E-412, VIRTUAL); how keys are
 changed is [D-177](decisions.md#d-177). The spare and its passphrase
 belong offline (a USB stick in a drawer), never on the build PC or in the lab: a copy there would be stolen together with the main
 key. **State on 11 December 2026:** both private keys are still on the development PC (the project lead's folder; the lab's copy was deleted, DEVELOPMENT.md section 5a); moving

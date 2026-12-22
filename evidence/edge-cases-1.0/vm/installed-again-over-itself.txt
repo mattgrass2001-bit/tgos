@@ -1,0 +1,85 @@
+installed-again-over-itself: cases 11.10. VIRTUAL. 2026-12-22 11:38:09Z, tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso (sha256 07ef2163f4face1da8fecc328c33fc00a70a6b80bbd76ffa37641eebe68a51c1), 45f8149437c976aeb5c8a51d16ab29d4f7759d05
+    TGOS: ostree leaves the boot loader configuration to bootupd (sysroot.bootloader=none)
+the first installation: the installer has finished after 540 s
++++ ok: the first installation: the installation goes through
++++ ok: the first installation, the first start: the start is healthy
++++ ok: the first installation, the first start: tgos status: exit 3
++++ ok: the first installation, the next start: the start is healthy
++++ ok: the first installation, the next start: tgos status: exit 3
+NAME    SIZE FSTYPE LABEL MOUNTPOINTS
+sr0    1024M
+zram0   2,9G swap   zram0 [SWAP]
+vda      44G
+├─vda1  600M vfat         /boot/efi
+├─vda2    2G ext4         /boot
+├─vda3 29,3G btrfs  tgos  /var
+│                         /sysroot/ostree/deploy/default/var
+│                         /sysroot
+│                         /etc
+└─vda4 12,1G ext4         /var/home
+vdb       8G ext4   GAMES
+/dev/vda4 ext4
+BootCurrent: 0003
+Timeout: 0 seconds
+BootOrder: 0003,0002,0000
+Boot0000* UiApp	FvVol(7cb8bdc9-f8eb-4f34-aaea-3ee4af6516a1)/FvFile(462caa21-7614-4503-836e-8ab6f4662331)
+Boot0002* UEFI Misc Device	PciRoot(0x0)/Pci(0x1,0x0){auto_created_boot_option}
+Boot0003* Bazzite	HD(1,GPT,1baf90a6-c0c4-4534-be52-159758eb7404,0x800,0x12c000)/\EFI\fedora\shimx64.efi
+7ef0fc1bbf6e21d68f7b5edd813af08cf529ec95dd1a9bb4b7e2e4ac5c6f0bfb  /home/tgos/save-game
+LABEL=GAMES /var/mnt/games ext4 defaults,nofail 0 2
+a-game
+/boot is mounted read-only; remounted read-write in a private mount namespace
+next boot (once): tgos-general-0 = TGOS (Bazzite-based) (ostree:0) - General (developer) mode
++++ ok: the first installation was left in General mode
+    TGOS: the boot partition has files of a Linux that is no longer on this PC (fb6e349e-5dd7-462d-a201-fc1a9fe8e2a4); TGOS replaces them
+    TGOS: ostree leaves the boot loader configuration to bootupd (sysroot.bootloader=none)
+the second installation, over the first: the installer has finished after 543 s
++++ ok: the second installation, over the first: the installation goes through
++++ ok: the second installation, the first start: the start is healthy
++++ ok: the second installation, the first start: tgos status: exit 3
++++ ok: the second installation, the next start: the start is healthy
++++ ok: the second installation, the next start: tgos status: exit 3
+before: ['7ef0fc1bbf6e21d68f7b5edd813af08cf529ec95dd1a9bb4b7e2e4ac5c6f0bfb  /home/tgos/save-game', '5a7c7e5c420d43d7993e66a6c1e12dc7', 'AAAAC3NzaC1lZDI1NTE5AAAAIOYju7zTjDgolGGGUrTRuyIbkYouUEVzAbDqdDqQiGSI', '3']
+after:  ['7ef0fc1bbf6e21d68f7b5edd813af08cf529ec95dd1a9bb4b7e2e4ac5c6f0bfb  /home/tgos/save-game', '7742aa538af342a49c4e946f324eb782', 'AAAAC3NzaC1lZDI1NTE5AAAAIKpFC8Vkx/dXsI6wmqxq4VgEeQ1iAid4Q4id/X2s4iKX', '3']
+BootCurrent: 0003
+Timeout: 0 seconds
+BootOrder: 0003,0002,0000
+Boot0000* UiApp	FvVol(7cb8bdc9-f8eb-4f34-aaea-3ee4af6516a1)/FvFile(462caa21-7614-4503-836e-8ab6f4662331)
+Boot0002* UEFI Misc Device	PciRoot(0x0)/Pci(0x1,0x0){auto_created_boot_option}
+Boot0003* Bazzite	HD(1,GPT,1baf90a6-c0c4-4534-be52-159758eb7404,0x800,0x12c000)/\EFI\fedora\shimx64.efi
+/boot/efi/EFI:
+BOOT
+fedora
+
+/boot/efi/EFI/BOOT:
+BOOTIA32.EFI
+BOOTX64.EFI
+fbia32.efi
+fbx64.efi
+
+/boot/efi/EFI/fedora:
+BOOTIA32.CSV
+bootuuid.cfg
+BOOTX64.CSV
+grub.cfg
+grubia32.efi
+grubx64.efi
+mmia32.efi
+mmx64.efi
+shim.efi
+shimia32.efi
+shimx64.efi
+insgesamt 4
+-rw-r--r--. 1 root root 1074 22. Dez 12:59 ostree-1.conf
+usage: tgos bootentries [-h] [--boot BOOT] [--sysroot SYSROOT] [--dry-run]
+                        [--json] [--quiet]
+                        {regenerate,status,remove}
+tgos bootentries: error: argument action: invalid choice: 'list' (choose from 'regenerate', 'status', 'remove')
++++ ok: the files at home are there, with their owner
++++ ok: the PC has a new machine number and new ssh keys
++++ ok: no more firmware entries than before (['3'], ['3'])
++++ ok: nothing of the first system's settings is left
++++ ok: it starts in Protected Gaming Mode, whatever the first was left in
++++ ok: one version is in the boot menu
++++ ok: the disk with games is untouched
+RESULT: PASS (18 checks passed, 0 failed)
