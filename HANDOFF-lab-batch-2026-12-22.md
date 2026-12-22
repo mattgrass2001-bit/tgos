@@ -13,7 +13,7 @@ no VM, no software TPM, no build.
 ## Stopped in the middle
 
 Case C (KI-186), on `c0e5c10`: the partial records are in
-[evidence/fixes/real-systemd/vm-ki186/runs-partial/](evidence/fixes/real-systemd/vm-ki186/runs-partial/).
+[evidence/fixes/real-systemd/vm-ki186/run-1-paused/](evidence/fixes/real-systemd/vm-ki186/run-1-paused/).
 
 - C1 is done: `hello` layered on the snapshot `cb3-ready`; the older deployment with it is `c887ba23…`.
 - C2 is done: the build loaded by `rpm-ostree rebase`, the failing check for its starts, 2 minutes, `poweroff`.
