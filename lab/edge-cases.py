@@ -285,6 +285,8 @@ class Edge(Vm):
         rc = self.ssh("systemctl is-active -q greenboot-success.target")[0]
         again = self.out(AGAIN)                            # `systemctl --failed` does not list a service that systemd starts again and again (KI-228)
         self.r.check(not again, f"{what}: no service is started again and again" + (f", but {again}" if again else ""))
+        if failed := self.out("systemctl --failed --plain --no-legend | cut -d' ' -f1 | xargs"):
+            self.r.say(f"{what}: failed units: {failed}")
         return self.r.check(ok and rc == 0, f"{what} (boot menu: {m}; check passed: {rc == 0}; grubenv: {env})")
 
     def update(self, name: str, arrives: bool = True) -> None:

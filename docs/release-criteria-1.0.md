@@ -74,15 +74,15 @@ E- numbers are rows of [DEVELOPMENT.md](../DEVELOPMENT.md) section 4, KI- number
 | 3.1 | P0 | Two equal disks during the installation | V | **to run**. Two different disks: VIRTUAL (E-052) |
 | 3.2 | P0 | A shared EFI partition that is nearly full | U, V | **partly** (UNIT for the key file, KI-51, E-226). An installation is left |
 | 3.3 | P0 | The installation stick is pulled out halfway | V | **to run** |
-| 3.4 | P0 | The drive with the games disappears | V | **to run**, without a game: the desktop and TGOS's programs stay usable |
+| 3.4 | P0 | The drive with the games disappears | V | **shown** (VIRTUAL, E-362, [VM](../evidence/edge-cases-1.0/vm/README.md)), without a game: a drive in `/etc/fstab` goes while a program reads it; the system, `tgos status` and the next start without the drive go on |
 | 3.5 | P0 | A Windows with BitLocker on another disk | V | **partly**: every advice that touches firmware settings warns about BitLocker (UNIT, E-134); an installation next to a Windows-like disk leaves it alone (VIRTUAL, E-052) |
 | 3.6 | P1 | The installation was cloned to a larger disk, and both are connected | V | **to run** |
-| 3.7 | P1 | A new motherboard with the old TGOS disk | U, V | **partly** (UNIT: another TPM and another board are judged anew, nothing is inherited, E-350). A VM with new firmware and a new TPM is left |
+| 3.7 | P1 | A new motherboard with the old TGOS disk | U, V | **shown** (UNIT: another TPM and another board are judged anew, nothing is inherited, E-350; VIRTUAL, E-362, [VM](../evidence/edge-cases-1.0/vm/README.md): with another TPM the next start is healthy and is judged anew) |
 | 3.8 | P1 | The memory size changes between loading and starting an update | V | **to run** |
-| 3.9 | P1 | A disk returns read errors now and then | V | **to run**. The disk check that would warn is UNIT (E-124) and PHYSICAL for good disks (E-340) |
-| 3.10 | P1 | A USB hub with keyboard, mouse, sound and storage goes at once | V | **to run** |
+| 3.9 | P1 | A disk returns read errors now and then | V | **shown** (VIRTUAL, E-362, [VM](../evidence/edge-cases-1.0/vm/README.md)): 4,000 places of the system's disk that fail once each: the PC works on, `tgos status` too, and btrfs counts the errors. The disk check that would warn is UNIT (E-124) and PHYSICAL for good disks (E-340) |
+| 3.10 | P1 | A USB hub with keyboard, mouse, sound and storage goes at once | V | **shown** (VIRTUAL, E-362, [VM](../evidence/edge-cases-1.0/vm/README.md)): the hub goes while the stick is written to, and the system goes on, also at the next start without it |
 | 3.11 | P1 | 8 GB of memory and no swap | V | **to run**, with 6 GB (the lab's limit is 8 GB in all) |
-| 3.12 | P2 | More than ten disks | V | **to run** |
+| 3.12 | P2 | More than ten disks | V | **shown** (VIRTUAL, E-362, [VM](../evidence/edge-cases-1.0/vm/README.md)): a healthy start with twelve more disks |
 
 ## 5. Everyday use
 
@@ -91,16 +91,16 @@ E- numbers are rows of [DEVELOPMENT.md](../DEVELOPMENT.md) section 4, KI- number
 | 5.1 | The wireless keyboard's battery is empty at the disk password | V | **partly** (VIRTUAL, E-353): the prompt has no time limit, and after 90 minutes without a key it took the password |
 | 5.2 | A user name with accents, spaces or other scripts, where supported | U | **shown** (UNIT, E-354): the base refuses such account names (`jürgen`, `max muster`, `юзер`), so nobody can choose one; TGOS's programs work in a home folder with such a name, in three locales |
 | 5.3 | Another keyboard layout, and special characters in the disk password | V | **shown** for the prompt (VIRTUAL, E-361): with a German, a French and an American keyboard, in Plymouth's picture and in text, a password with `ä`, `€`, `@` and `é` typed by the keys' places opens the disk; the keys of the wrong layout do not |
-| 5.4 | The language is changed after the installation | U, V | **partly** (UNIT): every shell script of TGOS reads other programs' output in one fixed language, and a test keeps it so. A changed language in a VM is left |
+| 5.4 | The language is changed after the installation | U, V | **shown** (UNIT: every shell script of TGOS reads other programs' output in one fixed language, and a test keeps it so; VIRTUAL, E-362, [VM](../evidence/edge-cases-1.0/vm/README.md): starts in German and in Turkish are healthy, with the same verdict) |
 | 5.5 | Two desktop sessions at once | U | **shown** (UNIT, the image's own systemd and Plasma, E-359): both desktops, their TGOS programs and dashboards run side by side, and one goes on when the other logs out. Switching at one screen is left out (5.6) |
-| 5.7 | Sleep while a Flatpak is installed | V | **to run** |
+| 5.7 | Sleep while a Flatpak is installed | V | **shown** (VIRTUAL, E-362, [VM](../evidence/edge-cases-1.0/vm/README.md)): the PC sleeps in the middle of the download of a Flatpak of 40 MB, and it is there with every file afterwards |
 | 5.8 | The home folder is full | U, V | **partly** (UNIT, the image's own Plasma on a real btrfs, E-360, KI-229): before, the desktop crashed and neither it nor the login screen opened again; now both open with no free block, the running desktop goes on when the disk becomes full, and every setting is there again once there is room. On TGOS the home folder shares one file system with the system, so the whole PC is case 2.2 |
 | 5.9 | KDE's compositor restarts behind a full-screen program | U | **shown** with a program drawn in software (UNIT, the image's own Plasma, E-359): another compositor after 0.3 to 0.4 s, three times, in the same session. The X11 program in front ends, and so does the dashboard; both can be opened again. A real graphics card is left out (4.3) |
-| 5.11 | Two controllers with the same identifiers | V | **to run**, with made-up controllers |
+| 5.11 | Two controllers with the same identifiers | V | **shown** with made-up controllers (VIRTUAL, E-362, [VM](../evidence/edge-cases-1.0/vm/README.md)): both are there, the person may read both, and a button belongs to one of them only |
 | 5.12 | No internet in the first week | U, V | **partly**: as 2.8 |
 | 5.13 | Seven days without a restart | V | **to run** |
 | 5.14 | The time zone changes while an update is scheduled | U | **shown** (UNIT, the image's own systemd, E-354): the timer moves to 4 o'clock of the new zone without a restart |
-| 5.15 | A network folder with games that cannot be reached at the start | V | **to run** |
+| 5.15 | A network folder with games that cannot be reached at the start | V | **shown** (VIRTUAL, E-362, [VM](../evidence/edge-cases-1.0/vm/README.md)): with an NFS and a Windows share that do not answer, both without `nofail`, the desktop's target is reached after 18 s and the start is healthy. systemd tries the NFS share for two minutes more in the background |
 | 5.16 | The dashboard is started 30 times at once | U | **shown** (UNIT, real GTK, E-351): one window, one process at the end |
 
 ## 6. Secure Boot and TPM
@@ -124,20 +124,20 @@ E- numbers are rows of [DEVELOPMENT.md](../DEVELOPMENT.md) section 4, KI- number
 
 | No. | Pri. | Case | Run | State |
 |---|---|---|---|---|
-| 7.1 | P0 | The dashboard ends while a game runs | U, V | **partly**: the dashboard only reads, and no unit or program that enforces anything needs it (read). A check in a VM is left |
+| 7.1 | P0 | The dashboard ends while a game runs | U, V | **shown** (VIRTUAL, E-362, [VM](../evidence/edge-cases-1.0/vm/README.md)): the dashboard is killed, and the same units and the same verdict stay. It only reads |
 | 7.2 | P0 | A hardening service fails during the start | U, V | **shown** (UNIT, E-350): a protection that failed or was undone makes PM-2 fail in the snapshot, in `tgos status` (exit code 1) and at the verifier. VIRTUAL for single protections (E-023, E-038) |
 | 7.3 | P0 | Sleep after a good result | U, V | **partly** (UNIT with the real systemd, E-351: the checks run again after every kind of sleep, KI-206). A VM is left |
-| 7.4 | P0 | A security service restarts during a game | U, V | **partly** (UNIT, E-350, as 7.2: the next check says what is no longer in force). A service that restarts in a VM is left |
+| 7.4 | P0 | A security service restarts during a game | U, V | **shown** (UNIT, E-350, as 7.2: the next check says what is no longer in force; VIRTUAL, E-362, [VM](../evidence/edge-cases-1.0/vm/README.md): the protections' services run again, and an undone setting makes `tgos status` fail) |
 | 7.5 | P0 | Settings change while the dashboard shows a good result | U | **shown** (UNIT, E-351, KI-205: an open window looks again every ten seconds) |
 | 7.6 | P0 | Checks run while the settings change | U | **shown** (UNIT, E-350): four checks at once, again and again, while a protection goes and comes back: every snapshot that a reader finds is whole, and its verdict is the one of its own checks |
-| 7.7 | P0 | A device is plugged in after the DMA check | V | **to run** |
+| 7.7 | P0 | A device is plugged in after the DMA check | V | **shown** (VIRTUAL, E-362, [VM](../evidence/edge-cases-1.0/vm/README.md)): a PCIe device that is plugged in later is behind the IOMMU with a domain of the kind `DMA` |
 | 7.8 | P0 | A check that passed can no longer be made | U | **shown** (UNIT, E-350, E-351: an old or missing answer is never green) |
-| 7.9 | P0 | General mode is chosen and then cancelled before the restart | U, V | **partly** (UNIT, E-350): choosing General and then Protected again leaves GRUB's environment as it was. A VM is left |
+| 7.9 | P0 | General mode is chosen and then cancelled before the restart | U, V | **shown** (UNIT, E-350, and VIRTUAL, E-362, [VM](../evidence/edge-cases-1.0/vm/README.md)): choosing General and then Protected again leaves GRUB's environment as it was, and the next start is protected |
 | 7.10 | P0 | An older version has another policy than the dashboard | U | **shown** by design: the dashboard, the policy and the checks are one image, and a result is kept for one start only (UNIT, E-350: evidence of an earlier start is refused) |
 | 7.11 | P1 | The clock jumps in a protected session | U | **shown** (UNIT, E-350, KI-200, KI-201) |
-| 7.12 | P1 | Services start in another order because the disk is slow | U, V | **partly** (UNIT: the build refuses an ordering cycle, E-321; disks get 90 s, E-322). A slowed disk in a VM is left |
-| 7.13 | P1 | Checks under full load of processor and memory | U | **partly** (UNIT for the verifier and the agent, edge record). The local checks in a VM are left |
-| 7.14 | P1 | The log cannot be written while the enforcement goes on | U, V | **partly** (UNIT, E-354, KI-226): the programs go on without a journal. Before, seven of them stopped in the middle. A VM is left |
+| 7.12 | P1 | Services start in another order because the disk is slow | U, V | **shown** (UNIT: the build refuses an ordering cycle, E-321; disks get 90 s, E-322; VIRTUAL, E-362, [VM](../evidence/edge-cases-1.0/vm/README.md): a disk with 8 MB/s makes the start 115 s long, and it is healthy with every protection) |
+| 7.13 | P1 | Checks under full load of processor and memory | U | **shown** (UNIT for the verifier and the agent, edge record; VIRTUAL, E-362, [VM](../evidence/edge-cases-1.0/vm/README.md): with 32 busy processes and a full memory `tgos status` took a second and gave the same verdict) |
+| 7.14 | P1 | The log cannot be written while the enforcement goes on | U, V | **shown** (UNIT, E-354, KI-226: the programs go on without a journal. Before, seven of them stopped in the middle; VIRTUAL, E-362, [VM](../evidence/edge-cases-1.0/vm/README.md): the protections' services start again while the journal is stopped) |
 
 ## 8. Remote attestation and the verifier
 
@@ -186,13 +186,13 @@ project's own work: comparing the cost of TGOS with stock Bazzite (VIRTUAL, E-04
 | No. | Case | Run | State |
 |---|---|---|---|
 | 11.1 | **The forgotten computer:** six months offline, a wrong clock, expired data, missed versions, a new signing key | U, V | **partly** (UNIT with the image's real programs, E-450, with test keys): after one change of the signing key the PC takes the new version with its spare key; a version from after a second change is refused until the one in between has brought that key (as E-355 says). Skipped versions are 2.6. The attestation's part is UNIT, E-350. A wrong clock in a start is 1.10. A VM is left |
-| 11.2 | **The ship of Theseus:** network card, memory, disk and at last the board are replaced, one per start | V | **to run**. The graphics card stays |
+| 11.2 | **The ship of Theseus:** network card, memory, disk and at last the board are replaced, one per start | V | **shown** (VIRTUAL, E-362, [VM](../evidence/edge-cases-1.0/vm/README.md)): another network card, less memory, another disk controller and another TPM, one at each start: every start healthy, every verdict anew. The graphics card stays |
 | 11.3 | **Two identical computers:** a cloned disk in a second PC of the same kind | U, V | **partly** (UNIT, E-350: two PCs with the same disk are two identities, and neither takes the other's result) |
 | 11.4 | **The worst possible Tuesday:** many failures in one moment | U, V | **partly** (UNIT for the attestation's side, E-350). Update, network loss, full memory and sleep at once are left; the graphics card's part is left out |
 | 11.5 | **The time traveler:** years ahead, then the right date again | U, V | **partly** (UNIT, E-350). Timers and logs in a VM are left |
 | 11.6 | **The zombie update:** load an update, General mode, a package, cancel, an older version, the update again | U, V | **partly** (UNIT, random histories, E-314; this very order with the image's real programs, E-450). A VM is left |
 | 11.7 | **The infinitely patient user:** twelve hours at every prompt | V | **partly**, as 1.2 |
-| 11.8 | **The perfectly secure brick:** a real firmware update makes the PC fail its verdict | U, V | **partly** (UNIT, E-350: the failing check says why, and General mode is untouched by it) |
+| 11.8 | **The perfectly secure brick:** a real firmware update makes the PC fail its verdict | U, V | **shown** (UNIT, E-350: the failing check says why, and General mode is untouched by it; VIRTUAL, E-362, [VM](../evidence/edge-cases-1.0/vm/README.md): a firmware that forgot its keys and Secure Boot: the PC starts, `tgos status` names Secure Boot, and all is as before when it is on again) |
 | 11.9 | **The abandoned distribution:** GitHub and the verifier are gone | V | **partly** (VIRTUAL, E-039, E-144: back to Bazzite with files kept, while GitHub's registry answers; without any answer the PC keeps working, UNIT, E-450, case 2.8) |
 | 11.10 | **The clean reinstall that is not clean:** home, firmware entries, keys and game drives are kept | V | **partly** (VIRTUAL, E-452): firmware entries and the enrolled key of an earlier installation do not stand in the way: the PC repairs its boot entry and starts TGOS without the key screen. Leftovers of another Linux are PHYSICAL (E-062, E-063). A kept `/home` is left |
 

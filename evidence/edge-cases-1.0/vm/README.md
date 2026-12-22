@@ -1,0 +1,33 @@
+# Edge cases on a whole PC in a VM (E-362 to E-368)
+
+Level: **VIRTUAL**. A PC in QEMU/KVM with OVMF, Secure Boot, a TPM in software and an emulated Intel VT-d IOMMU, on GitHub's machines
+([how](../../../docs/build-and-test.md#the-lab-on-githubs-machines)). It was installed with `bootc install` from a published image, except in the cases that
+use the installer. The best verdict there is `met_on_virtual_tpm` (exit code 3 of `tgos status`). No real PC was used.
+
+Each file is what its case said: one line for each check, and `RESULT` at the end. "no service is started again and again" and "check passed" stand for a
+healthy start: systemd starts no service again and again (KI-228), greenboot's check passed, and the expected version runs and is the next one. A service that
+failed once was not looked for in the runs of E-362.
+
+<!-- table -->
+| Case of the list | File | Image | Result |
+|---|---|---|---|
+| 1.3 | [a-single-version-that-fails-its-check-0.1.8](a-single-version-that-fails-its-check-0.1.8.txt) | 0.1.8 | **failed**, 1 of 4 checks |
+| 1.3 | [a-single-version-that-fails-its-check](a-single-version-that-fails-its-check.txt) | dev-g0c2a0a4 | passed, 4 of 4 checks |
+| 3.4 | [the-game-drive-goes](the-game-drive-goes.txt) | dev-g0349400 | passed, 5 of 5 checks |
+| 3.7, 6.3 | [another-tpm](another-tpm.txt) | dev-g0349400 | passed, 3 of 3 checks |
+| 3.9 | [a-disk-with-read-errors](a-disk-with-read-errors.txt) | dev-g0349400 | passed, 5 of 5 checks |
+| 3.10 | [a-usb-hub-goes](a-usb-hub-goes.txt) | dev-g0349400 | passed, 6 of 6 checks |
+| 3.12 | [twelve-more-disks](twelve-more-disks.txt) | dev-g0349400 | passed, 3 of 3 checks |
+| 5.4 | [another-language](another-language.txt) | dev-g0349400 | passed, 8 of 8 checks |
+| 5.7 | [sleep-while-a-flatpak-is-installed](sleep-while-a-flatpak-is-installed.txt) | dev-g0349400 | passed, 7 of 7 checks |
+| 5.11 | [two-controllers-with-the-same-ids](two-controllers-with-the-same-ids.txt) | dev-g0349400 | passed, 5 of 5 checks |
+| 5.15 | [a-network-folder-that-is-not-there](a-network-folder-that-is-not-there.txt) | dev-g0349400 | passed, 4 of 4 checks |
+| 7.1 | [the-dashboard-ends](the-dashboard-ends.txt) | dev-g0349400 | passed, 5 of 5 checks |
+| 7.2, 7.4, 7.14 | [services-go-and-come](services-go-and-come.txt) | dev-g0349400 | passed, 6 of 6 checks |
+| 7.7 | [a-device-after-the-check](a-device-after-the-check.txt) | dev-g0349400 | passed, 4 of 4 checks |
+| 7.9 | [general-mode-chosen-and-taken-back](general-mode-chosen-and-taken-back.txt) | dev-g0349400 | passed, 5 of 5 checks |
+| 7.12 | [a-slow-disk](a-slow-disk.txt) | dev-g0349400 | passed, 3 of 3 checks |
+| 7.13 | [checks-under-load](checks-under-load.txt) | dev-g0349400 | passed, 2 of 2 checks |
+| 11.2 | [the-ship-of-theseus](the-ship-of-theseus.txt) | dev-g0349400 | passed, 12 of 12 checks |
+| 11.8 | [a-firmware-update-that-loses-the-settings](a-firmware-update-that-loses-the-settings.txt) | dev-g0349400 | passed, 6 of 6 checks |
+<!-- end of the table -->

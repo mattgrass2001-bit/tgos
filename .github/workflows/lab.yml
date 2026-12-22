@@ -70,5 +70,5 @@ jobs:
       - name: What the cases said
         if: always()
         run: |
-          tail -n +1 evidence/edge-cases-1.0/vm/*.txt || true
+          tail -v -n +1 evidence/edge-cases-1.0/vm/*.txt || true
           for f in evidence/edge-cases-1.0/vm/pictures/*.png; do [ ! -f "$f" ] || { echo "==> picture $(basename "$f") <=="; base64 -w0 "$f"; echo; }; done

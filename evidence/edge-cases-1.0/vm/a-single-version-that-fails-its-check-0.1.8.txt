@@ -1,0 +1,6 @@
+a-single-version-that-fails-its-check: cases 1.3. VIRTUAL. 2026-12-22 09:36:42Z, seed 1797932165, 36b53dec34315aeb4b900da459bd79474bd48f40
++++ ok: the starts that greenboot made: ['restarted', 'system']
++++ FAILED: start 1 by hand: firmware page
++++ FAILED: start 2 by hand: firmware page
++++ FAILED: start 3 by hand: firmware page
+RESULT: FAIL (1 checks passed, 3 failed)
