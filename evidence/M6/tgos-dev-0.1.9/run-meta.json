@@ -1,0 +1,58 @@
+{
+  "target": {
+    "adapter": "tgos-bootc",
+    "vm": "tgos-dev",
+    "kernel": "7.3.6-ogc4.1.fc45.x86_64"
+  },
+  "verifier": {
+    "url": "http://10.0.2.2:8080",
+    "public_key": "TzG0BkFzWYf8Q5QdDpTWJyoADjLHSNeb05kH7/L7hYI=",
+    "name": "tgos-dev-verifier",
+    "version": "0.1.9"
+  },
+  "setup": {
+    "deploy": "using the image's tgos 0.1.9",
+    "guest_packages": [
+      "tpm2-tools-5.8-1.fc45.x86_64",
+      "mokutil-0.7.2-7.fc45.x86_64",
+      "package msr-tools is not installed",
+      "keyutils-1.6.3-8.fc45.x86_64",
+      "python3-pyyaml-6.0.3-6.fc45.x86_64",
+      "python3-cryptography-50.0.0-1.fc45.x86_64",
+      "gcc-16.2.1-3.fc45.x86_64",
+      "make-4.4.1-13.fc45.x86_64"
+    ],
+    "rogue_mok": {
+      "subject": "O=TGOS lab negative tests,CN=TGOS suite rogue MOK (self-made test CA\\, NOT well-known)",
+      "spki_sha256": "9265776a5b87b9fa151fc07e3fdc8edfe13ea8b9a28d714f8ca4b2babf2fb3cd",
+      "owner_guid": "4d4f4b5f-5447-4f53-8000-524f47554521"
+    },
+    "modules": {
+      "rc": 0,
+      "output": "unsigned /var/tmp/tgos-suite/modules/7.3.6-ogc4.1.fc45.x86_64/tgos_suite_unsigned.ko\nrogue-signed /var/tmp/tgos-suite/modules/7.3.6-ogc4.1.fc45.x86_64/tgos_suite_rogue.ko"
+    },
+    "kernel": "7.3.6-ogc4.1.fc45.x86_64"
+  },
+  "final_state": {
+    "mode": "protected",
+    "ok": true,
+    "rogue_mok_left_in_vars": false,
+    "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data"
+  },
+  "final_state_after_revert": {
+    "reverted_to_snapshot": "m6-protected-0.1.9",
+    "mode": "protected",
+    "ok": true,
+    "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data",
+    "secure_boot": "1",
+    "tpm": "yes",
+    "dmar": "yes"
+  },
+  "runs": [
+    {
+      "phases": "all",
+      "only": "",
+      "seconds": 1543
+    }
+  ]
+}

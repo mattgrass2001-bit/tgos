@@ -1,0 +1,427 @@
+##### 16:09:29 start: release-all.sh --from m6-protected-0.1.8 (commit eae9c50b46e0aecc1679bf6982331c3ab410effa; the container lab on the development PC, data on its SSD; lab memory 18 GiB for this day (container limit, no swap), LAB_MEM_RESERVE_MB=17600)
+[lab 16:09:29] === TGOS 0.1.9: 1. build
+
+=================== [16:09:29Z] local registry
+{}registry up at http://registry.tgos.lab:5000
+key tgos-lab-updates: public 14807ba5f568ebbd…
+key foreign: public 2044ee74c3c6cd6e…
+[lab 16:09:29] TGOS 0.1.9: release build
+[lab 16:09:29] unit tests
+10351 passed, 30 skipped in 507.07s (0:08:27)
+[lab 16:17:57] freezing the code in /srv/tgos-lab/snap/release-0.1.9 and restarting the lab verifier from it
+[lab 16:17:58] building the desktop image (with a bit-identical rebuild check)
+missing: 0
+[lab 16:19:13] reproducibility check: rebuilding with --no-cache as localhost/tgos:0.1.9-repro, from a context with other file times (a month older than the base, like an old working tree)
+[lab 16:20:09] built localhost/tgos:0.1.9 id=99fa998a3dac528a5e0ee6d8d54c5c4df48de6b6158d9233f7f616e22ead2526 digest=sha256:565b64d67068ab4d6f5d411fa72c5e298063c497efdfa175cca600cfff8c5cf8 in 63s; evidence in /srv/tgos-lab/work/rel019c4-run-src/evidence/M4/0.1.9/desktop
+localhost/tgos:0.1.9 99fa998a3dac528a5e0ee6d8d54c5c4df48de6b6158d9233f7f616e22ead2526 sha256:565b64d67068ab4d6f5d411fa72c5e298063c497efdfa175cca600cfff8c5cf8
+PASS  bootc container lint: /srv/tgos-lab/work/rel019c4-run-src/evidence/M4/0.1.9/desktop/bootc-lint.txt
+PASS  kernel, shim, GRUB and modules unchanged from Bazzite: no change below the boot payload paths; the initramfs is TGOS's, as the build recorded it (D-115)
+PASS  shim and GRUB builds are in the reference lists: /srv/tgos-lab/work/rel019c4-run-src/evidence/M4/0.1.9/desktop/boot-path-refcheck.txt
+PASS  bit-identical rebuild: RESULT: identical image id (config + layer digests)
+RESULT: PASS (4/4 facts)
+[lab 16:20:09] the update helper of the image against the real bootc, ostree and rpm-ostree daemon
+RESULT: PASS (241 facts in 28 scenarios, each with at least its number)
+evidence: /srv/tgos-lab/work/rel019c4-run-src/evidence/M4/0.1.9/helper.txt
+[lab 16:21:10] the signing and publishing scripts of GitHub with the real skopeo, against a throw-away registry
+RESULT: PASS (39 facts)
+[lab 16:21:32] building the NVIDIA-open image
+missing: 0
+[lab 16:23:03] built localhost/tgos-nvidia:0.1.9 id=5394be8fc717858499b8ca9878f6979d0e93e5f1ee2f3c7b695c3c88f5b92ffe digest=sha256:46723b4fee64422d9e9c267859801cefd267dfb4bed49b5e58b1169399fa97a2 in 79s; evidence in /srv/tgos-lab/work/rel019c4-run-src/evidence/M4/0.1.9/nvidia-open
+localhost/tgos-nvidia:0.1.9 5394be8fc717858499b8ca9878f6979d0e93e5f1ee2f3c7b695c3c88f5b92ffe sha256:46723b4fee64422d9e9c267859801cefd267dfb4bed49b5e58b1169399fa97a2
+PASS  bootc container lint: /srv/tgos-lab/work/rel019c4-run-src/evidence/M4/0.1.9/nvidia-open/bootc-lint.txt
+PASS  kernel, shim, GRUB and modules unchanged from Bazzite: no change below the boot payload paths; the initramfs is TGOS's, as the build recorded it (D-115)
+PASS  shim and GRUB builds are in the reference lists: /srv/tgos-lab/work/rel019c4-run-src/evidence/M4/0.1.9/nvidia-open/boot-path-refcheck.txt
+RESULT: PASS (3/3 facts)
+[lab 16:23:03] publishing to registry.tgos.lab:5000 (lab update key)
+
+=================== [16:23:03Z] publish localhost/tgos:0.1.9 (tgos 0.1.9) to registry.tgos.lab:5000
+tgos:0.1.9 signed with the lab update key (200s)
+tgos:unsigned pushed without a signature (localhost/tgos-update-test:unsigned)
+tgos:foreign signed with the untrusted key (localhost/tgos-update-test:foreign)
+--- digests: 0.1.9 sha256:89bf8d2aeb4f41322d17ca756ee35492c5c141fe52beb9b698bf98aeb11f8d70 | unsigned sha256:4ead0e2eea263ed4fd55782a9773a1c9df99f0e2ba874fbd68bdce46ce93a576 | foreign sha256:ef7899b2832909d6ac7b918f81f59271447ff746dc8a6cd15c2bdc9ca630042f
+--- tags: {"name":"tgos","tags":["0.1.8","sha256-e8d7ea6fdf59357c8aaae4d18ea965105f3098247404bd0075377a0b9e108ebc.sig","unsigned","foreign","sha256-376f6a892e12de6226c03718c896af9d799b13c307ee804cea8b4df83cf0bb55.sig","sha256-734b1f42e1d4e91bd7a1a3a86d49521f93b5199c14933e1911b3970c2b4febc1.sig","sha256-00dd62333e07c05117ba2e259840a479557ee896166fe4c9e7a5f1c7d4daa6b9.sig","sha256-9a5aacfd78cf2a841f8342c0c31efd38d27112e08e313de96237e6bcc66eec74.sig","sha256-fd83bbbfc3a8d956fdfa481d241390b12dfb9956f7c5088a383d88276831578a.sig","0.1.7","sha256-2393aa9d5ede8f4c06b48632bbb2c56fcac71fbcf9d648e8d638e25053067600.sig","stable","back-test","sha256-281381ca53df4878ec2c5d563c17dc07a5e526a3b82c14a2190fd0a16fc15a3f.sig","sha256-fe1bff60fdd5be583e863f66789c1efa889580453ae103fd6bf89c8545d3bdeb.sig","sha256-72f7e5386bc270dcbc2e59c7e2e5d5acf0294ed60d00f41209e1ec3bae7e3bb7.sig","0.1.7-floor","sha256-c8d4fe7f81f67c6299cb56e8d71a3871d23ac736699cdc601d815f2c36b06387.sig","sha256-a9becb5fb985557c59c6fc625d97d4eebb05d135e3e306e6be7ceabf3d74aaa8.sig","sha256-20f775eaccd5eb2700807928ea0b23f14587af6389311fb05b669e803d7b042c.sig","sha256-4410331546cdc3cf41b145f0dd37119ac582401154c2696ba09334b4c643ecff.sig","rpmostree-test","sha256-4f6d749e5f321dafe2edd5026a8a52657ed66c38f61ad04e1de4cc2d48b952d5.sig","sha256-9480983663201e4ed0485162e70534b3214c4d6367e37ecbb7d348945a4e73c7.sig","sha256-56c6e40cf4d7f1ba1453e32206e861c2bd87047cfe6ab0fe42ff2efb0a6fc93f.sig","sha256-a47164b368f4515e4916281f916eb1ff2344fe562fb56cea9a8b5cd31525d12f.sig","count-test","sha256-cbdd62d1d889dfe4c6c5b5c940c2aa1675418a8914eef1bb12d5dff7a3bb5f20.sig","sha256-54d55f0b4ecbe6850da9f069d3ef24ef69aacfe3f394e83b1cb4f7f7733d5db5.sig","sha256-55e2f59f76012ae3e707bf3916e76e989a2f3f6798b4ca6b29ba8dc685d3a203.sig","e207-a","sha256-6310ddf3f430c8d17973769487a7afd2d2528842e6eefb0e4449972112b3adbd.sig","e207-b","sha256-0f971dff222240b578154bd6a0aa089d724efb65cac832b034ca3aecfeeee799.sig","e231","sha256-018f39fa74cc2adad17288e428cfbd8a71ab1c000b43b80098882ac10c844f14.sig","e242","sha256-4ece4dc178401dbba82a186ea398c2a0da8a2d840c0fe2ba96110becc391804a.sig","e231b","sha256-e3d0deeff428a66d747268991480ca0d4785b9df9ce1142f13d8a555817c75d1.sig","e231c","sha256-e7d76f618550165d558a5ac14b6be5fc518150cea7a676400bf7318b55108b81.sig","e231c4","sha256-67754528584dc3f8c795d28e8444d28ade35a5624b7a04a66d0d69ad00c0cc8d.sig","e263","sha256-86589dc726c0659074f28d9099fe374a1bf02d643d0aebb8cd2359350e4bdaa5.sig","devcb3eb86","sha256-8d5ac94c33f69eb0c3578e96ce12cdc69b90cb4cced4ee52cf2cebc0b970f997.sig","devc0e5c10","sha256-7dc7df0037ab522caa04336a7cc4d683fbc7023d865b379a405d226266fe71c5.sig","devf5dfe0e","sha256-234923bb4e486ba74a68cc2e6cae246f75fc3b4f6dc5d91cea1afcebf868ace1.sig","sha256-10713deadc01dd6a1b7223a0e1261cc483f29c99c0bd8dcb0183f6577c8f32d8.sig","devc49ddf4","sha256-612163aefddb1d9b9863002dbfb115fc0cf5f021add213791a182d47c1582f00.sig","0.1.9","sha256-a63121e692636f915bf27a7bebe000b83ebd364da5170fabf267b54eb7a6e061.sig","sha256-385ffb665e38bf50379f1c45388f82ee80924dc8aced6652298af167469e9e15.sig","sha256-89bf8d2aeb4f41322d17ca756ee35492c5c141fe52beb9b698bf98aeb11f8d70.sig","sha256-ef7899b2832909d6ac7b918f81f59271447ff746dc8a6cd15c2bdc9ca630042f.sig"]}
+# TGOS 0.1.9 release build, 2026-12-22T16:29:45+00:00 (lab/release-build.sh; LAB registry and LAB signing key)
+verifier code: /srv/tgos-lab/snap/release-0.1.9
+update helper with the real programs: RESULT: PASS (241 facts in 28 scenarios, each with at least its number)
+desktop:     localhost/tgos:0.1.9 id 99fa998a3dac528a5e0ee6d8d54c5c4df48de6b6158d9233f7f616e22ead2526 registry sha256:89bf8d2aeb4f41322d17ca756ee35492c5c141fe52beb9b698bf98aeb11f8d70
+nvidia-open: localhost/tgos-nvidia:0.1.9 id 5394be8fc717858499b8ca9878f6979d0e93e5f1ee2f3c7b695c3c88f5b92ffe registry sha256:f6b1600b2d064a10a531ed860ecb9ccfd04dfc6d913d292f57f24a4ac034503d
+unit tests:  10351 passed, 30 skipped in 507.07s (0:08:27)
+RESULT: PASS
+[lab 16:29:45] === TGOS 0.1.9: 2. release test
+[lab 16:29:45] stage update: tgos-dev from m6-protected-0.1.8 to 0.1.9
+[lab 16:29:50] reverted tgos-dev to m6-protected-0.1.8
+[lab 16:31:17] ssh is up after ~48s
+system state: running
+PASS  unsigned image: bootc switch failed: rc=1
+PASS  unsigned image: refused because of its signature: A signature was required, but no signature exists
+PASS  unsigned image: nothing staged: None
+PASS  foreign image: bootc switch failed: rc=1
+PASS  foreign image: refused because of its signature: cryptographic signature verification failed
+PASS  foreign image: nothing staged: None
+RESULT: PASS (6/6 facts)
+##### unsigned and foreign-signed images refused: RESULT: PASS (6/6 facts)
+PASS  before: booted tgos 0.1.8: 45.20261207-tgos.0.1.8
+PASS  before: attestation: met_on_virtual_tpm, trust virtual, authenticated, mode protected, seal ok
+PASS  signed switch accepted: rc=0
+PASS  after update: booted tgos 0.1.9: 45.20261207-tgos.0.1.9
+PASS  after update: attestation: met_on_virtual_tpm, trust virtual, authenticated, mode protected, seal ok
+PASS  after update: updates accepted only with TGOS's signature: in force
+PASS  rolled back: booted tgos 0.1.8: 45.20261207-tgos.0.1.8
+PASS  rolled back: attestation: met_on_virtual_tpm, trust virtual, authenticated, mode protected, seal ok
+PASS  rolled back: updates accepted only with TGOS's signature: in force
+PASS  rolled forward: booted tgos 0.1.9: 45.20261207-tgos.0.1.9
+PASS  rolled forward: attestation: met_on_virtual_tpm, trust virtual, authenticated, mode protected, seal ok
+PASS  rolled forward: updates accepted only with TGOS's signature: in force
+RESULT: PASS (12/12 facts)
+##### update 0.1.8 -> 0.1.9, rollback, roll-forward: RESULT: PASS (12/12 facts)
+deployments of tgos-dev (/srv/tgos-lab/work/rel019c4-run-src/evidence/M5/0.1.9/deployments-update.json), exit 0:
+         tgos 0.1.8 build id release cfs_sha256 c98ad545df683a88acd82a148b6c14c8d305c0363bb805e6a29a2bebb50b2665
+  booted tgos 0.1.9 build id release cfs_sha256 f14d6319a3c8b16445acdeef74ca6ec5d2c0716cea0f2c971d7a95f4763ce588
+PASS  0.1.9/deployments-update.json: booted tgos 0.1.9, build id release, digest read: f51c096570c6839553ca: image 'tgos', version '0.1.9', build id 'release', cfs_sha256 'f14d6319a3c8b16445acdeef74ca6ec5d2c0716cea0f2c971d7a95f4763ce588'
+PASS  tgos: one .ostree.cfs digest in 1 or more reads: cfs_sha256 f14d6319a3c8b16445acdeef74ca6ec5d2c0716cea0f2c971d7a95f4763ce588 (0.1.9/deployments-update.json)
+RESULT: PASS (2/2 facts)
+##### deployment of 0.1.9 read for K-11 (updated VM): RESULT: PASS (2/2 facts)
+[lab 16:57:17] snapshot m6-protected-0.1.9 deleted
+[lab 16:57:18] snapshot m6-protected-0.1.9 created
+[lab 16:57:18] stage fallback (an update that does not come up)
+[lab 16:57:20] reverted tgos-dev to m6-protected-0.1.8
+[lab 16:58:01] ssh is up after ~15s
+system state: running
+PASS  before: booted tgos 0.1.8: 45.20261207-tgos.0.1.8
+PASS  signed switch accepted: rc=0
+PASS  0.1.9 started and failed its health check: 4 start(s)
+PASS  0.1.8 came back without a person: 0.1.8 pass
+PASS  after: booted tgos 0.1.8: 45.20261207-tgos.0.1.8
+PASS  after: attestation: met_on_virtual_tpm, trust virtual, authenticated, mode protected, seal ok
+RESULT: PASS (6/6 facts)
+##### 0.1.9 does not come up: back to 0.1.8 by itself: RESULT: PASS (6/6 facts)
+[lab 17:15:09] stage runtime
+[lab 17:15:13] reverted tgos-dev to m6-protected-0.1.9
+[lab 17:15:52] ssh is up after ~18s
+system state: running
+PASS  read at least 300 s into the start: 300 s
+PASS  the restarts of the services were read: 82 services (at least 20 expected)
+PASS  no service was started again more than 2 times: highest 1
+PASS  no service that was started again is still waiting for its next try or starting: none
+RESULT: PASS (4/4 facts)
+##### no service started again and again: RESULT: PASS (4/4 facts)
+>>> 0 baseline: PASS - local met_on_virtual_tpm with PM-2 pass, remote met_on_virtual_tpm
+>>> d (baseline): PASS - tgos bootentries status: up to date, key file and key entry included (exit 0)
+>>> a1 masked: PASS - local not_met with PM-2 failing
+>>> d (a-masked): PASS - tgos bootentries status: up to date, key file and key entry included (exit 0)
+>>> a2 unmasked: PASS - local met_on_virtual_tpm with PM-2 pass (remote: met_on_virtual_tpm)
+>>> d (a-unmasked): PASS - tgos bootentries status: up to date, key file and key entry included (exit 0)
+>>> b sysctl restart: PASS - ptrace_scope stays 1, PM-2 pass, K-9 pass (verdict met_on_virtual_tpm)
+>>> c1 karg remote: PASS - remote attestation not_met naming K-6
+>>> c1 karg local: PASS - local status not_met naming K-6 (PM-2 fail)
+>>> d (c-karg): PASS - tgos bootentries status: up to date, key file and key entry included (exit 0)
+>>> c2 karg deleted: PASS - remote and local met_on_virtual_tpm
+>>> d (c-clean): PASS - tgos bootentries status: up to date, key file and key entry included (exit 0)
+##### runtime enforcement: RESULT: PASS (every runtime check)
+[lab 17:31:53] stage suite (complete security suite)
+[lab 17:31:58] reverted tgos-dev to m6-protected-0.1.9
+[lab 17:32:40] ssh is up after ~18s
+system state: running
+PASS  complete suite: 35 tests recorded, at least 35 expected
+FAIL  no failed or errored test: FAIL: N-12
+PASS  only the tests no lab VM can run (X-*) not executable: X-01, X-02, X-03, X-04, X-05
+RESULT: FAIL (2/3 facts)
+##### security suite: RESULT: FAIL (2/3 facts)
+[lab 17:47:10] stage leave (stock Bazzite)
+[lab 17:47:17] reverted tgos-dev to m6-protected-0.1.9
+[lab 17:47:55] ssh is up after ~18s
+system state: running
+PASS  switch to stock Bazzite accepted: rc=0
+PASS  stock Bazzite booted: NAME="Bazzite" VERSION="45.20261207 (Kinoite)" BUILD_ID="Sta
+PASS  no TGOS protected parameter on the command line: none left
+PASS  General-mode block removed from custom.cfg: no TGOS block
+PASS  no TGOS software or units: tgos=absent; units: 
+PASS  back: rollback accepted: rc=0
+PASS  back: TGOS booted: NAME="TGOS" VERSION="45.20261207-tgos.0.1.9 (Bazzite 45.2026
+PASS  back: Protected Gaming Mode: protected parameters present
+PASS  back: General-mode entries written again: TGOS block present
+PASS  back: verdict: MET_ON_VIRTUAL_TPM
+RESULT: PASS (10/10 facts)
+##### leaving TGOS: RESULT: PASS (10/10 facts)
+[lab 18:00:53] stage nvidia (NVIDIA-open image, no GPU)
+[lab 18:00:57] reverted tgos-dev to m6-protected-0.1.9
+[lab 18:02:09] ssh is up after ~45s
+system state: running
+PASS  NVIDIA image 0.1.9 booted: registry.tgos.lab:5000/tgos-nvidia:0.1.9 45.20261207-tgos.0.1.9
+PASS  NVIDIA variant: VARIANT_ID bazzite-nvidia-open
+PASS  all five NVIDIA modules signed by Universal Blue: nvidia: ublue kernel, nvidia_drm: ublue kernel, nvidia_modeset: ublue kernel, nvidia_peermem: ublue kernel, nvidia_uvm: ublue kernel
+PASS  kernel accepted the driver's signature in Protected Gaming Mode: No such device
+PASS  local status: met_on_virtual_tpm []
+PASS  NVIDIA image: attestation: met_on_virtual_tpm, trust virtual, authenticated, mode protected, seal ok
+RESULT: PASS (6/6 facts)
+##### NVIDIA-open image: RESULT: PASS (6/6 facts)
+deployments of tgos-dev (/srv/tgos-lab/work/rel019c4-run-src/evidence/M5/0.1.9/deployments-nvidia.json), exit 0:
+  booted tgos-nvidia 0.1.9 build id release cfs_sha256 190b201c304165c13f179ad3c483993c96170316862aa1a04960a0ef6307e1c4
+         tgos 0.1.9 build id release cfs_sha256 f14d6319a3c8b16445acdeef74ca6ec5d2c0716cea0f2c971d7a95f4763ce588
+PASS  0.1.9/deployments-nvidia.json: booted tgos-nvidia 0.1.9, build id release, digest read: 4bbade5658a7d0b2fcd2: image 'tgos-nvidia', version '0.1.9', build id 'release', cfs_sha256 '190b201c304165c13f179ad3c483993c96170316862aa1a04960a0ef6307e1c4'
+PASS  tgos-nvidia: one .ostree.cfs digest in 1 or more reads: cfs_sha256 190b201c304165c13f179ad3c483993c96170316862aa1a04960a0ef6307e1c4 (0.1.9/deployments-nvidia.json)
+RESULT: PASS (2/2 facts)
+##### deployment of the NVIDIA image 0.1.9 read for K-11: RESULT: PASS (2/2 facts)
+[lab 18:19:14] reverted tgos-dev to m6-protected-0.1.9
+# TGOS 0.1.9 release test on tgos-dev, stages update,fallback,runtime,suite,leave,nvidia, finished 2026-12-22T18:19:14+00:00 (VIRTUAL lab)
+unsigned and foreign-signed images refused: RESULT: PASS (6/6 facts)
+update 0.1.8 -> 0.1.9, rollback, roll-forward: RESULT: PASS (12/12 facts)
+deployment of 0.1.9 read for K-11 (updated VM): RESULT: PASS (2/2 facts)
+0.1.9 does not come up: back to 0.1.8 by itself: RESULT: PASS (6/6 facts)
+no service started again and again: RESULT: PASS (4/4 facts)
+runtime enforcement: RESULT: PASS (every runtime check)
+security suite: RESULT: FAIL (2/3 facts)
+leaving TGOS: RESULT: PASS (10/10 facts)
+NVIDIA-open image: RESULT: PASS (6/6 facts)
+deployment of the NVIDIA image 0.1.9 read for K-11: RESULT: PASS (2/2 facts)
+RELEASE TEST: FAIL
+##### 18:19:14 chain exit 1
+##### 19:07:41 start: release-all.sh --start-at 2 --stages suite (commit 36a02f4807e22e2cd213a930d965574ee2eb71d5, the same images as step 1 of eae9c50b46e0aecc1679bf6982331c3ab410effa; the container lab on the development PC, data on its SSD; lab memory 18 GiB for this day (container limit, no swap), LAB_MEM_RESERVE_MB=17600)
+[lab 19:07:42] === TGOS 0.1.9: 2. release test
+[lab 19:07:42] stage suite (complete security suite)
+[lab 19:07:44] reverted tgos-dev to m6-protected-0.1.9
+[lab 19:08:25] ssh is up after ~18s
+system state: running
+[lab 19:08:29] the suite's earlier results are now in evidence/M6/tgos-dev-0.1.9-earlier-1
+PASS  complete suite: 35 tests recorded, at least 35 expected
+PASS  no failed or errored test: 30 passed
+PASS  only the tests no lab VM can run (X-*) not executable: X-01, X-02, X-03, X-04, X-05
+RESULT: PASS (3/3 facts)
+##### security suite: RESULT: PASS (3/3 facts)
+[lab 19:34:18] reverted tgos-dev to m6-protected-0.1.9
+# TGOS 0.1.9 release test on tgos-dev, stages suite, finished 2026-12-22T19:34:18+00:00 (VIRTUAL lab)
+security suite: RESULT: PASS (3/3 facts)
+RELEASE TEST: PASS
+PASS  the build of 0.1.9 has a time: 2026-12-22T16:29:45+00:00
+PASS  stage update: refusals: RESULT: PASS (6/6 facts), run that ended 2026-12-22T18:19:14+00:00
+PASS  stage update: update and rollback: RESULT: PASS (12/12 facts), run that ended 2026-12-22T18:19:14+00:00
+PASS  stage update: deployment read: RESULT: PASS (2/2 facts), run that ended 2026-12-22T18:19:14+00:00
+PASS  stage fallback: back by itself: RESULT: PASS (6/6 facts), run that ended 2026-12-22T18:19:14+00:00
+PASS  stage runtime: no restarting service: RESULT: PASS (4/4 facts), run that ended 2026-12-22T18:19:14+00:00
+PASS  stage runtime: enforcement: RESULT: PASS (every runtime check), run that ended 2026-12-22T18:19:14+00:00
+PASS  stage suite: security suite: RESULT: PASS (3/3 facts), run that ended 2026-12-22T19:34:18+00:00 (run 2 of this stage)
+PASS  stage leave: leaving TGOS: RESULT: PASS (10/10 facts), run that ended 2026-12-22T18:19:14+00:00
+PASS  stage nvidia: NVIDIA-open image: RESULT: PASS (6/6 facts), run that ended 2026-12-22T18:19:14+00:00
+PASS  stage nvidia: deployment read: RESULT: PASS (2/2 facts), run that ended 2026-12-22T18:19:14+00:00
+RESULT: PASS (11/11 facts)
+[lab 19:34:19] === TGOS 0.1.9: 3. ISOs
+[lab 19:34:19] not a released version in this checkout (no /srv/tgos-lab/work/rel019c4-run-src/release/tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.sha256): outputs of 45.20261207-tgos.0.1.9 may be replaced
+[lab 19:34:19] building iso-interactive (anaconda-iso) from localhost/tgos:0.1.9 -> /srv/tgos-lab/images/tgos/tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso (log /srv/tgos-lab/build/logs/bib-iso-interactive-20261222T193419Z.log)
+interactive ISO: defaults and 6 more files in images/product.img (13781 bytes), no kickstart file in the boot menu; start records, EFI programs, installer system and 260 container parts unchanged
+RESULT: PASS, the installer has the graphics firmware of AMD, Intel and NVIDIA cards and MediaTek's Wi-Fi firmware
+[lab 19:39:30] iso-interactive done in 311s: /srv/tgos-lab/images/tgos/tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso
+iso-interactive  /srv/tgos-lab/images/tgos/tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso
+  sha256 0a4b74371cde190bdd04c80420b1f190b132b2a3726337edcd88d67e352b6633
+  size   6958153728 bytes (6.5G)
+  image  localhost/tgos:0.1.9 (id 99fa998a3dac528a5e0ee6d8d54c5c4df48de6b6158d9233f7f616e22ead2526)
+  built  2026-12-22T19:39:31Z with quay.io/centos-bootc/bootc-image-builder@sha256:851523884a476a8131415c07084bd73d8d7d9ed084e3d3faf210feda59b64332
+  anaconda-core anaconda-core-45.30-1.fc45.x86_64 RSA/SHA256, Fri Oct 16 12:50:30 2026, Key ID 655a4b02f577861e
+  bootc bootc-1.17.1-1.fc45.x86_64 RSA/SHA256, Thu Oct  8 23:32:00 2026, Key ID 655a4b02f577861e
+  grub2-efi-x64 grub2-efi-x64-2.12-83.fc45.x86_64 RSA/SHA256, Wed Oct 14 19:23:55 2026, Key ID 655a4b02f577861e
+  grub2-efi-x64 grub2-efi-x64-2.12-84.fc45.x86_64 RSA/SHA256, Sat Dec 19 00:18:13 2026, Key ID 655a4b02f577861e
+  grub2-efi-x64-cdboot grub2-efi-x64-cdboot-2.12-83.fc45.x86_64 RSA/SHA256, Wed Oct 14 19:23:56 2026, Key ID 655a4b02f577861e
+  grub2-efi-x64-cdboot grub2-efi-x64-cdboot-2.12-84.fc45.x86_64 RSA/SHA256, Sat Dec 19 00:18:14 2026, Key ID 655a4b02f577861e
+  kernel-core kernel-core-7.3.10-300.fc45.x86_64 RSA/SHA256, Sat Dec 19 23:13:29 2026, Key ID 655a4b02f577861e
+  kernel-core kernel-core-7.3.8-300.fc45.x86_64 RSA/SHA256, Sun Dec  6 20:33:52 2026, Key ID 655a4b02f577861e
+  kernel-core kernel-core-7.3.9-300.fc45.x86_64 RSA/SHA256, Tue Dec 15 02:05:14 2026, Key ID 655a4b02f577861e
+  lorax lorax-45.4-1.fc45.x86_64 RSA/SHA256, Tue Sep 22 21:27:42 2026, Key ID 655a4b02f577861e
+  shim-x64 shim-x64-16.1-7.x86_64 RSA/SHA256, Tue Mar 31 19:44:12 2026, Key ID 655a4b02f577861e
+  skopeo skopeo-1.25.1-2.fc45.x86_64 RSA/SHA256, Mon Nov 16 02:05:34 2026, Key ID 655a4b02f577861e
+[lab 19:39:50] building iso-unattended (anaconda-iso) from localhost/tgos:0.1.9 -> /srv/tgos-lab/images/tgos/tgos-45.20261207-tgos.0.1.9-x86_64-LAB-unattended.iso (log /srv/tgos-lab/build/logs/bib-iso-unattended-20261222T193950Z.log)
+RESULT: PASS, the installer has the graphics firmware of AMD, Intel and NVIDIA cards and MediaTek's Wi-Fi firmware
+[lab 19:43:44] iso-unattended done in 234s: /srv/tgos-lab/images/tgos/tgos-45.20261207-tgos.0.1.9-x86_64-LAB-unattended.iso
+iso-unattended   /srv/tgos-lab/images/tgos/tgos-45.20261207-tgos.0.1.9-x86_64-LAB-unattended.iso
+  sha256 1a19de568f42d259000e3a4893f07f37f22da7c25b1dce673c1193728e654467
+  size   6957991936 bytes (6.5G)
+  image  localhost/tgos:0.1.9 (id 99fa998a3dac528a5e0ee6d8d54c5c4df48de6b6158d9233f7f616e22ead2526)
+  built  2026-12-22T19:43:47Z with quay.io/centos-bootc/bootc-image-builder@sha256:851523884a476a8131415c07084bd73d8d7d9ed084e3d3faf210feda59b64332
+  anaconda-core anaconda-core-45.30-1.fc45.x86_64 RSA/SHA256, Fri Oct 16 12:50:30 2026, Key ID 655a4b02f577861e
+  bootc bootc-1.17.1-1.fc45.x86_64 RSA/SHA256, Thu Oct  8 23:32:00 2026, Key ID 655a4b02f577861e
+  grub2-efi-x64 grub2-efi-x64-2.12-83.fc45.x86_64 RSA/SHA256, Wed Oct 14 19:23:55 2026, Key ID 655a4b02f577861e
+  grub2-efi-x64 grub2-efi-x64-2.12-84.fc45.x86_64 RSA/SHA256, Sat Dec 19 00:18:13 2026, Key ID 655a4b02f577861e
+  grub2-efi-x64-cdboot grub2-efi-x64-cdboot-2.12-83.fc45.x86_64 RSA/SHA256, Wed Oct 14 19:23:56 2026, Key ID 655a4b02f577861e
+  grub2-efi-x64-cdboot grub2-efi-x64-cdboot-2.12-84.fc45.x86_64 RSA/SHA256, Sat Dec 19 00:18:14 2026, Key ID 655a4b02f577861e
+  kernel-core kernel-core-7.3.10-300.fc45.x86_64 RSA/SHA256, Sat Dec 19 23:13:29 2026, Key ID 655a4b02f577861e
+  kernel-core kernel-core-7.3.8-300.fc45.x86_64 RSA/SHA256, Sun Dec  6 20:33:52 2026, Key ID 655a4b02f577861e
+  kernel-core kernel-core-7.3.9-300.fc45.x86_64 RSA/SHA256, Tue Dec 15 02:05:14 2026, Key ID 655a4b02f577861e
+  lorax lorax-45.4-1.fc45.x86_64 RSA/SHA256, Tue Sep 22 21:27:42 2026, Key ID 655a4b02f577861e
+  shim-x64 shim-x64-16.1-7.x86_64 RSA/SHA256, Tue Mar 31 19:44:12 2026, Key ID 655a4b02f577861e
+  skopeo skopeo-1.25.1-2.fc45.x86_64 RSA/SHA256, Mon Nov 16 02:05:34 2026, Key ID 655a4b02f577861e
+[lab 19:44:18] done; artifacts in /srv/tgos-lab/images/tgos (SHA256SUMS), summary in /srv/tgos-lab/work/rel019c4-run-src/evidence/M4/0.1.9/iso/artifacts.txt
+[lab 19:44:18] === TGOS 0.1.9: 4. installation
+
+=================== [19:44:18Z] installer media: /srv/tgos-lab/images/tgos/tgos-45.20261207-tgos.0.1.9-x86_64-LAB-unattended.iso (6.5G), sha256 1a19de568f42d259000e3a4893f07f37f22da7c25b1dce673c1193728e654467
+[lab 19:44:20] vTPM provisioned (EK certificate issuer: lab CA in /srv/tgos-lab/swtpm-ca)
+[lab 19:44:20] created VM tgos-iso at /srv/tgos-lab/vms/tgos-iso (ssh port 2223)
+
+=================== [19:44:20Z] unattended installation (Secure Boot ON, Microsoft keys only, no MOK pre-enrolled; vTPM; vIOMMU)
+[lab 19:44:20] started tgos-iso (pid 852616; 6144 MiB; sb=on tpm=on iommu=on; ssh 127.0.0.1:2223)
+installer powered the VM off after 2411s
+
+=================== [20:24:31Z] first boot from disk: shim -> MokManager (queued Universal Blue key), confirmed over the serial console
+[lab 20:24:31] started tgos-iso (pid 865511; 6144 MiB; sb=on tpm=on iommu=on; ssh 127.0.0.1:2223)
+MokManager detected: ────────────────────────────────────────────────────────────────────┘┘┌───────────────────────┐│ Continue boot ││ Enroll MOK ││ Enroll key from disk ││ Enroll hash from disk │└───────────────────────┘
+[any key] screen: ┘┌───────────────────────┐│ Continue boot ││ Enroll MOK ││ Enroll key from disk ││ Enroll hash from disk │└───────────────────────┘
+[down] screen: ┘┌───────────────────────┐│ Continue boot ││ Enroll MOK ││ Enroll key from disk ││ Enroll hash from disk │└───────────────────────┘
+[select Enroll MOK] screen: ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ │└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘┘┌────────────┐│ View key 0 ││ Continue │└────────────┘
+[down] screen: ┘┌────────────┐│ View key 0 ││ Continue │└────────────┘
+[select Continue] screen: ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ │└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘┘┌─────┐│ No ││ Yes │└─────┘
+[down] screen: ┘┌─────┐│ No ││ Yes │└─────┘
+[select Yes] screen: ┘┌─────┐│ No ││ Yes │└─────┘┘┌───────────────────────┐│ Password: │└───────────────────────┘
+[password entered] screen: │ ││ ││ ││ ││ ││ ││ ││ ││ ││ │└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘┘┌───────────────────────┐│ Reboot ││ Enroll key from disk ││ Enroll hash from disk │└───────────────────────┘
+[select Reboot] screen: zzite-based) (ostree:0) UEFI Firmware Settings TGOS (Bazzite-based) (ostree:0) - General (developer) mode TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel The highlighted entry will be executed automatically in 5s. The highlighted entry will be executed automatically in 4s.
+enrollment confirmed; VM rebooting
+
+=================== [20:24:57Z] installed system: wait for SSH (Bazzite's first boot may reboot once for hardware kargs)
+ssh up after 26s
+
+=================== [20:25:23Z] what the installer produced
+--- /proc/cmdline
+BOOT_IMAGE=(hd0,gpt2)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 ostree=/ostree/boot.1/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 systemd.import_credentials=no ima_policy=critical_data tgos.mode=protected console=tty0 console=ttyS0,115200n8 rhgb quiet root=UUID=b7e73a4d-d1cf-4eb5-b798-aa48a444a669 vconsole.keymap=de-nodeadkeys rootflags=subvol=root rw bluetooth.disable_ertm=1
+--- lockdown none [integrity] confidentiality | kexec_load_disabled=1 | iommu groups 6:       6 DMA 
+--- mokutil --sb-state: SecureBoot enabled 
+--- enrolled MOKs:
+SHA1 Fingerprint: 2b:b0:10:e2:4d:94:c6:32:24:58:89:ba:aa:9e:d0:f3:d5:ef:1f:68
+Subject: C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca
+SHA1 Fingerprint: 2b:e9:91:e3:b1:b5:40:70:f4:3d:80:bb:13:eb:c6:57:e5:a3:78:0d
+Subject: O=Universal Blue, OU=kernel signing, CN=ublue kernel/emailAddress=security@universal-blue.org
+--- language: LANG="de_DE.UTF-8"  keyboard: KEYMAP="de-nodeadkeys" FONT="eurlatgr"  time zone: Europe/Berlin
+--- failed services: 
+--- installer logs
+input password: 
+input password again: 
+TGOS: MOK enrollment of the Universal Blue kernel key queued - confirm it in MokManager at the next boot (password: universalblue)
+/boot/grub2/custom.cfg: updated; tgos-general-0 <- ostree-1.conf
+/boot/efi/TGOS-KERNEL-KEY.cer: written
+TGOS: the General (developer) mode entry is in the boot menu from the first start on
++ echo '== installed BLS entries'
+== installed BLS entries
++ cat /boot/loader/entries/ostree-1.conf
+title TGOS (Bazzite-based) (ostree:0)
+version 1
+options ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 systemd.import_credentials=no ima_policy=critical_data tgos.mode=protected console=tty0 console=ttyS0,115200n8 rhgb quiet root=UUID=b7e73a4d-d1cf-4eb5-b798-aa48a444a669 vconsole.keymap=de-nodeadkeys rootflags=subvol=root rw
+linux /boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64
+initrd /boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/initramfs-7.3.6-ogc4.1.fc45.x86_64.img
++ echo '== kargs.d in the deployed image'
+== kargs.d in the deployed image
++ cat /usr/lib/bootc/kargs.d/10-bazzite-plymouth.toml /usr/lib/bootc/kargs.d/10-tgos-protected.toml
+# Suppress console output and enable Plymouth
+# This might be able to be upstreamed into Fedora https://forge.fedoraproject.org/atomic-desktops/config
+kargs = ["quiet rhgb"]
+# Generated at image build time by image/build/gen-kargs.py from data/protected-kargs.conf - do not edit.
+# TGOS Protected Gaming Mode: bootc applies these to every deployment (default boot entry); the
+# 'General (developer) mode' GRUB entries are generated without them (tgos bootentries).
+# Kernel 7.3.6-ogc4.1.fc45.x86_64: CONFIG_LSM="yama,integrity,selinux,bpf,landlock,ipe" -> lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe (lockdown prepended (absent from CONFIG_LSM; kernel initialises it early anyway))
+kargs = [
+  "lockdown=integrity",
+  "module.sig_enforce=1",
+  "sysctl.kernel.kexec_load_disabled=1",
+  "intel_iommu=on",
+  "amd_iommu=force_isolation",
+  "iommu.passthrough=0",
+  "iommu.strict=1",
+  "efi=disable_early_pci_dma",
+  "lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe",
+  "sysctl.kernel.yama.ptrace_scope=1",
+  "sysctl.kernel.kptr_restrict=1",
+--- the clock chip (installer log)
+TGOS: the new system takes the clock chip for LOCAL, its time zone is Europe/Berlin
+TGOS: now the installer's clock says 2026-12-22 20:24:24 UTC and the chip says 2026-12-22 20:24:24
+Leap status     : Normal
+TGOS: is the installer's clock right? it comes from the network
+TGOS: the chip says 2026-12-22 21:24:25 now, as the new system expects it
+--- the key file (installer log)
+TGOS: the kernel key is on the EFI partition as TGOS-KERNEL-KEY.cer
+--- the key file now
+-rwx------. 1 root root 1466 22. Dez 20:24 /boot/efi/TGOS-KERNEL-KEY.cer
+TGOS-KERNEL-KEY.cer is the kernel key
+--- tgos mode status
+Current boot: protected
+Next boot:    the boot menu settings are readable by root only here: run `sudo tgos mode status`
+--- bootc status
+apiVersion: org.containers.bootc/v1
+kind: BootcHost
+metadata:
+  name: host
+spec:
+  image:
+    image: ghcr.io/mattgrass2001-bit/tgos:stable
+    transport: registry
+    signature: containerPolicy
+  bootOrder: default
+status:
+  staged: null
+  booted:
+    image:
+      image:
+        image: ghcr.io/mattgrass2001-bit/tgos:stable
+        transport: registry
+        signature: containerPolicy
+      version: 45.20261207-tgos.0.1.9
+      timestamp: 2026-12-22T00:00:00Z
+
+=================== [20:25:24Z] the installed deployment for K-11 (tools/deployments.py read)
+deployments of tgos-iso (/srv/tgos-lab/work/rel019c4-run-src/evidence/M5/0.1.9/iso/deployments.json), exit 0:
+  booted tgos 0.1.9 build id release cfs_sha256 f14d6319a3c8b16445acdeef74ca6ec5d2c0716cea0f2c971d7a95f4763ce588
+
+=================== [20:25:24Z] where the installed system gets its updates from
+TGOS: updates come from ghcr.io/mattgrass2001-bit/tgos:stable, signed
+Updated c6c990a9bd5da6e1a86469e153114d0671fb39753f5787de82d2694967abf41a.0 to pull from ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable
+update source: ghcr.io/mattgrass2001-bit/tgos:stable | transport: registry | signature: containerPolicy | installed image: sha256:739541a962cbec927c2d5f45e79c84da82e792b11db83acda05d406ea607ea9c
+{"ghcr.io/mattgrass2001-bit": [{"type": "sigstoreSigned", "keyPaths": ["/etc/pki/containers/tgos-updates.pub", "/etc/pki/containers/tgos-updates-backup.pub"], "signedIdentity": {"type": "matchRepository"}}]}
+
+=================== [20:25:25Z] status + remote attestation of the installed system
+tgos status rc=3
+tgos attest rc=3
+EAC v2 platform requirements: met_on_virtual_tpm | trust: virtual | authenticated: authenticated | measured mode: protected | seal: ok
+    TPM-1   warn     EK certificate chains to a VIRTUAL (not physical) trust anchor; AK proven resident via credential activation; quote verified. TPM: IBM (swtpm) swtpm
+    MB-1    pass     Quote verified; event log replay of PCR 0,1,2,3,4,5,6,7,8,9,14 matches the TPM-signed PCR digest. PCR 10 equals the replay of the first 107 of 107 IMA
+    MB-2    pass     3 boot applications measured; boot loader: grub. Boot path: shim (PCR 4 #31) -> Fedora 45 grub2-efi-x64 2.12-83.fc45 (#37) -> kernel (#94). IMA boot_a
+    SB-1    pass     SecureBoot=1, PK=set, KEK=set, db=set, dbx=set (PCR 7). Runtime efivar SecureBoot=1.
+    SB-2    pass     Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709); MokListRT: Universal Blue kernel/akmods
+    SB-3    pass     2 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709); Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel)
+    SB-4    pass     SbatLevel sbat,1,2024040900 (minimum 2024040900).
+    SB-5    warn     The boot path's GRUB, Fedora 45 grub2-efi-x64 2.12-83.fc45, lacks published security fixes (FEDORA-2026-42f7acc23b: 16 CVE(s) made public on 2026-12-0
+    K-1     pass     Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' autho
+    K-2     pass     Measured command line: effective lockdown=integrity, module.sig_enforce enabled (values ['1']; enable-only, kstrtobool); measured SecureBoot=1; runtim
+    K-3     pass     Measured command line: effective lockdown=integrity (values ['integrity']; the kernel takes the highest valid level and ignores others); runtime /sys/
+    K-4     pass     Measured sysctl kernel.kexec_load_disabled values ['1'] (sysctl.kernel.kexec_load_disabled or the '/' form, exact name); runtime kernel.kexec_load_dis
+    K-5     pass     Measured (TPM-bound): lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe requests bpf. Active LSMs lockdown,capability,yama,selinux,bpf,landlock,ipe
+    IO-1    pass     Measured (TPM-bound): the kernel command line requests DMA remapping with translation (intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 io
+    IO-2    pass     iommu.strict values ['1']: strict invalidation (lazy invalidation leaves a short window for stale DMA mappings).
+    K-6     pass     None of the known weakening or boot-control parameters that count in the verdict are present.
+    K-10    pass     The kernel (PCR 4 Authenticode b063c38eeef0b281...) and its initrd (PCR 9, directly after the kernel file #93, nothing after them) are those of tgos 7
+    K-11    fail     the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 prove
+    K-12    pass     Of the 106 IMA entries after boot_aggregate that the TPM binds, 102 are module files and 0 modules loaded from memory that TGOS published for 7.3.6-og
+    K-13    unknown  the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 prove
+    K-7     unknown  ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): SELinux mode: enforcing.
+    K-8     pass     nokaslr on measured command line: False; randomize_va_space=2 (attester-reported, not TPM-bound).
+    K-9     unknown  ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): Running values (attester-reported, not TPM-bound): ptrace_scope=1, unprivileged_bpf_disabled=
+    CPU-1   unknown  ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): SMEP, SMAP, UMIP active; CET: user_shstk, ibt
+    PM-1    pass     Measured boot entry marker tgos.mode=protected.
+    PM-2    pass     Enforcement in force (attester-reported, not TPM-bound): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the use
+    VIRT-1  warn     VIRTUAL TPM: the EK certificate chains to a virtual trust anchor, so the platform is virtual or emulated whatever the attester reports (attester-repor
+    MB-3    unknown  Attester-reported /proc/cmdline equals the measured kernel_cmdline (not verifiable; this check can only reveal a mismatch).
+[lab 20:25:29] tgos-iso stopped
+installed system: local met_on_virtual_tpm, remote met_on_virtual_tpm (authenticated), measured mode protected, system language German, updates signed, from ghcr.io/mattgrass2001-bit/tgos, key file on the EFI partition, clock chip as the new system expects it
+RESULT: PASS
+PASS  0.1.9/deployments-update.json: booted tgos 0.1.9, build id release, digest read: f51c096570c6839553ca: image 'tgos', version '0.1.9', build id 'release', cfs_sha256 'f14d6319a3c8b16445acdeef74ca6ec5d2c0716cea0f2c971d7a95f4763ce588'
+PASS  iso/deployments.json: booted tgos 0.1.9, build id release, digest read: c6c990a9bd5da6e1a864: image 'tgos', version '0.1.9', build id 'release', cfs_sha256 'f14d6319a3c8b16445acdeef74ca6ec5d2c0716cea0f2c971d7a95f4763ce588'
+PASS  0.1.9/deployments-nvidia.json: booted tgos-nvidia 0.1.9, build id release, digest read: 4bbade5658a7d0b2fcd2: image 'tgos-nvidia', version '0.1.9', build id 'release', cfs_sha256 '190b201c304165c13f179ad3c483993c96170316862aa1a04960a0ef6307e1c4'
+PASS  tgos: one .ostree.cfs digest in 2 or more reads: cfs_sha256 f14d6319a3c8b16445acdeef74ca6ec5d2c0716cea0f2c971d7a95f4763ce588 (0.1.9/deployments-update.json, iso/deployments.json)
+PASS  tgos-nvidia: one .ostree.cfs digest in 1 or more reads: cfs_sha256 190b201c304165c13f179ad3c483993c96170316862aa1a04960a0ef6307e1c4 (0.1.9/deployments-nvidia.json)
+RESULT: PASS (5/5 facts)
+[lab 20:25:29] === TGOS 0.1.9: 5. Proton and dashboard on the installed system
+[lab 20:25:53] ssh is up after ~9s
+running
+RESULT: PASS | mode protected | GE-Proton11-19-x86_64 | d3d9_tri pass; d3d10_tri pass; d3d11_tri pass; d3d12_tri pass; xproc_mem pass
+running
+RESULT: PASS | mode general | GE-Proton11-19-x86_64 | d3d9_tri pass; d3d10_tri pass; d3d11_tri pass; d3d12_tri pass; xproc_mem pass
+[lab 20:27:51] tgos-iso stopped
+[lab 20:27:51] === TGOS 0.1.9: 6. the digests for GitHub
+2026/12/22 20:27:51 INFO Not using native diff for overlay, this may cause degraded performance for building images: kernel has CONFIG_OVERLAY_FS_REDIRECT_DIR enabled
+2026/12/22 20:28:27 INFO Not using native diff for overlay, this may cause degraded performance for building images: kernel has CONFIG_OVERLAY_FS_REDIRECT_DIR enabled
+tgos=sha256:739541a962cbec927c2d5f45e79c84da82e792b11db83acda05d406ea607ea9c
+tgos-nvidia=sha256:90dea79ce647222cec51689e31008bd5eb5676207f88a5756dde6601075758bb
+[lab 20:29:11] === TGOS 0.1.9: every step passed
+##### 20:29:11 chain exit 0
