@@ -83,8 +83,8 @@ sys.stdout.write("state:0\0")
 }
 
 if only_grub_changes; then
-    echo "<6>The update changes no file that the firmware checks: every file but GRUB is on the EFI partition already, byte for byte, and bootupd" \
-        "removes none. bootupd's check for Microsoft UEFI CA 2023 in db is therefore skipped (KI-260, D-217)."
+    echo "<6>The update changes nothing, or only GRUB, so no file that the firmware checks: every other file is on the EFI partition" \
+        "already, byte for byte, and bootupd removes none. bootupd's check for Microsoft UEFI CA 2023 in db is therefore skipped (KI-260, D-217)."
     exec bootupctl update --skip-ms-2023-cert-check
 fi
 exec bootupctl update

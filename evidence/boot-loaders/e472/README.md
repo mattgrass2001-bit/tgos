@@ -86,3 +86,13 @@ would never reach the EFI partition, `bootloader-update.service` would fail at e
   (`WantsMountsFor=/boot/efi`); where it is not, bootupd refuses as before.
 - A new shim is still refused on such a PC, and the GRUB of that update with it, until db holds the certificate.
 - KI-211 (a GRUB that a later SBAT level revokes) is not touched: bootupd's check does not look at it either.
+- bootupd's own static GRUB config migration (`bootupctl migrate-static-grub-config`, which the base's
+  `migrate-static-grub-config.conf` runs in the same unit after the update) has never run on such a PC: the update before
+  it failed at every start. With this decision it runs at the first start of the version that carries it. On an install
+  still on the config that `grub2-mkconfig` wrote, that turns on bootupd's static GRUB config for the first time, which
+  changes what GRUB runs and measures: K-10's PCR 8 lines, the count of starts (D-176) and the lines of KI-250. Every lab
+  VM had the certificate, so all K-10 evidence so far comes after that migration. The lab case
+  `a-firmware-without-the-2023-certificate` on a build with this decision must show it **[UNTESTED]**: GRUB 2.12-84 on the
+  EFI partition, the migration's journal and `ostree config get sysroot.bootloader`, then K-10 and the count at the next
+  protected start. The release thread makes that case a gate before the 0.1.9 tag.
+  The release thread's review of the image part found this (2026-12-22).
