@@ -91,6 +91,7 @@ class PC:
         self.menu, self.env = list(menu), dict(env)
         self.listed, self.rolled_back = [dict(e) for e in listed], rolled_back
         self.names_updates = True                           # greenboot can ask rpm-ostree at a shutdown (not with layered packages: KI-186)
+        self.bootc_silent = False                           # bootc does not answer while the PC shuts down
         self.rollback_fails = False                         # ostree cannot write the boot menu (/boot is full, for one)
         self.writes_left = None                             # the power goes before the write after this many; None: it stays on
         self.off()
@@ -153,6 +154,8 @@ class PC:
                 self.set(**dict(kv.split("=", 1) for kv in cmd[3:]))
             return ""
         if cmd[:2] == ["bootc", "status"]:
+            if self.bootc_silent and self.stops:
+                raise subprocess.TimeoutExpired(cmd, timeout)
             other = next((v for v in self.menu if v != self.booted), None)
             entry = lambda v: None if v is None else {"image": {"imageDigest": digest(v)}, "ostree": {"checksum": checksum(v), "stateroot": "default"}}
             return json.dumps({"status": {"staged": entry(self.staged), "booted": entry(self.booted), "rollback": entry(other),
@@ -319,7 +322,7 @@ class PC:
 
 
 def walk(kinds, menu, updates=(), turns=None, saves_success=True, cuts=3, failing_writes=True, window=False, rollback_fails=False, names_updates=True,
-         back=False):
+         back=False, by_hand=True, bootc_silent=False):
     """Every state that a PC can be left in, from a first healthy start on, and from each of them whether it finds back by itself.
 
     What can happen: a start, by itself or with the other version chosen in the boot menu, whole or with the power gone before any one of
@@ -329,6 +332,7 @@ def walk(kinds, menu, updates=(), turns=None, saves_success=True, cuts=3, failin
     cuts: how many starts in a row may be cut off, or spent by hand on a version that does not work, before one passes the check. Four of
     them end a count, whatever version runs (D-112, D-135).
     back: a person goes back to the older version in any healthy session (`ujust tgos-updates back`).
+    by_hand: a person also chooses the other version in the boot menu.
     window: also cut the power between greenboot's passing check, which clears the count, and `arm-next`, which starts it again.
 
     Returns (states, bad, worst): bad has (the way there, the state, what the next starts did) for each state from which the PC does not
@@ -337,7 +341,7 @@ def walk(kinds, menu, updates=(), turns=None, saves_success=True, cuts=3, failin
     pc = PC(kinds, menu, saves_success=saves_success)
     while pc.start() not in ("healthy", "stays"):
         pass
-    pc.rollback_fails, pc.names_updates = rollback_fails, names_updates
+    pc.rollback_fails, pc.names_updates, pc.bootc_silent = rollback_fails, names_updates, bootc_silent
 
     def restore(s, writes_left=None):
         (order, env, listed, rolled_back), k, _ = s
@@ -394,7 +398,7 @@ def walk(kinds, menu, updates=(), turns=None, saves_success=True, cuts=3, failin
                 came_from[s2] = (s, step)
                 queue.append(s2)
 
-        for choice in (None, 1) if len(s[0][0]) > 1 else (None,):
+        for choice in (None, 1) if by_hand and len(s[0][0]) > 1 else (None,):
             how = "start" if choice is None else "start, the other version chosen in the menu"
             for n in itertools.count():
                 restore(s, n)
@@ -445,9 +449,13 @@ def walk(kinds, menu, updates=(), turns=None, saves_success=True, cuts=3, failin
 
 
 def chosen_by_hand(b, good):
-    """Whether an entry of `walk`'s BAD is no more than D-176's limit (a): the person took the other version in the boot menu, which can be used but fails the check, before GOOD had its starts.
-    The PC stays with their choice. GOOD can be chosen in the menu, and the next update is counted as usual."""
+    """Whether an entry of `walk`'s BAD is no more than D-176's limit (a): after GOOD was written into the boot menu and before it had its starts,
+    the person took the other version there, which can be used but fails the check. The PC stays with their choice. GOOD can be chosen in the
+    menu, and the next update is counted as usual. The walks without a choice by hand (by_hand=False) have no such exception."""
     steps, state, said = b
-    rests = [v for v, r in said if r == "stays"]
-    return (any("chosen in the menu" in x for x in steps) and dict(state[0][1]).get("tgos_left") == digest(good) and
-            len(rests) > 18 and set(rests) == {state[0][0][0]} and good not in rests)
+    rests = {v for v, r in said[6:] if r == "stays"}
+    if len(rests) != 1 or good in rests or good not in state[0][0]:
+        return False
+    written = [i for i, x in enumerate(steps) if x.endswith(f"restart with {good} loaded ")]
+    return written != [] and any(re.match(f"start, the other version chosen in the menu: (power loss in )?{re.escape(*rests)}\\b", x)
+                                 for x in steps[written[-1] + 1:])

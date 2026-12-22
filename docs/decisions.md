@@ -4902,7 +4902,8 @@ Open decisions that only the project's owner can take are not recorded here unti
     A shutdown without a loaded update asks nothing more than before.
   - With the trigger, these PCs now behave like all others in one more way: who chooses the previous version in the boot menu at an
     update's first start keeps it, because greenboot takes that start for GRUB's way back and makes the previous version the default.
-  - When bootc cannot name the update either, the journal says that this update has no automatic way back.
+  - When bootc cannot name the update either, its starts are counted without a name since [D-176](#d-176) (E-357), so GRUB goes back from it. At
+    first the journal only said that this update had no automatic way back.
   - If greenboot's own step fails or is killed, systemd skips TGOS's step, as before.
 - **Evidence:** E-325, [record](../evidence/fixes/real-systemd/README.md).
 
@@ -5019,7 +5020,9 @@ patched packages (2026-12-22).**
 - **Decided:** 2026-12-22 (E-352), from the owner's list ([release-criteria-1.0.md](release-criteria-1.0.md), section 1) and its principle to
   test combinations of failures. Two independent reviews found seven faults in the first version and five in
   the second; each is handled ([review](../evidence/edge-cases-1.0/review.md)). **Amended** on the same day (E-356): the PC comes to rest with a count of
-  -2 instead of `boot_success=1`, also with a single version, and an update that is loaded after a failed check is counted.
+  -2 instead of `boot_success=1`, also with a single version, and an update that is loaded after a failed check is counted. **Amended** once
+  more after the review of that change (E-357): a version that used up a whole count gets no further turn, a first entry that nothing speaks
+  against gets one, an update that nothing can name is counted without a name, and a choice by hand does not end another version's count.
 - **Context:** the way back after a failed version has three parts that do not know of each other. GRUB counts starts and, at the end of
   a count, starts the boot menu's **second** entry, at every start until a check passes. greenboot turns the menu round and clears its
   trigger, but not the count. TGOS starts the count. Each part writes several times, and the power can go between any two writes.
@@ -5035,20 +5038,28 @@ patched packages (2026-12-22).**
     that a power cut brings the PC back to this point and not to the broken version. A version that was chosen in the boot menu stays a
     choice for one start, as in D-135. When the counted version itself runs, as the second entry and at the end of its count, the first
     entry is counted: it may be the version that came back, but also one that never starts (the same image with another kernel parameter,
-    or the older version after `ujust tgos-updates back`). An update that takes over a count gets all of its own starts.
+    or the older version after `ujust tgos-updates back`). An update that takes over a count gets all of its own starts. The first entry is
+    counted in the same way when a count has ended, the second entry runs and no note says why: the boot menu was turned round and the power
+    went before the count was cleared. When the start in which a person chose the other version was the last one of a count, the version
+    counted keeps one start.
   - **Count early.** `tgos-count-after-check.service` runs `arm-next` right after greenboot's check has passed, and after each wake-up from a
     hibernation, which passes GRUB and takes one off the count. The run at the shutdown stays, for a menu that changed in between, and
-    `ujust tgos-updates back` runs it as soon as it has turned the menu round.
+    `ujust tgos-updates back` counts the older version right before it turns the menu round.
   - **Remember what was left.** `tgos_left` in GRUB's environment names the version that the PC left before it passed the check. No count is
-    started whose end would be that version, and the count of a single version is not started at all.
+    started whose end would be that version, and the count of a single version is not started at all. The note also says how it was left: because
+    GRUB ended its count (`ended:`, and `told:` once the person has been told), or because greenboot went back from it after failed checks.
   - **Come to rest.** When the running version did not pass greenboot's check, and it is the only one or the other one is the one in `tgos_left`,
-    there is nothing better to go to. `rest` (`ExecStopPost=` of greenboot's check, and before the check of each later start) then sets
+    there is nothing better to go to. An older version that worked here once and that greenboot went back from is the exception: it reached the check, may
+    pass it again, and keeps its turn. One that used up a whole count may never start again, and gets none: before, GRUB
+    started such a version at every start, for good, while the other one could be used. `rest` (`ExecStopPost=` of greenboot's check, and before the check of each later start) then sets
     `boot_counter=-2`. GRUB goes on with the first entry and counts on downwards, whatever is cut off, and greenboot takes the number for an
     ended count and restarts no more (tried with the real GRUB and the real greenboot). The desktop of that version may well work. Without
     this, greenboot's own count ended in the second entry, on a PC with a single version the firmware's settings, at every start (KI-227). A check
     that passes removes the count. When a version that may be better is the other one again, the count is 0, and GRUB goes on to it.
   - **An update that is loaded after the check has failed for good is counted**, although the running version has not passed. Without that, GRUB
     passed over it first, and one that never starts then held the PC (KI-227).
+  - **An update that nothing can name at the shutdown is counted without a name** (`tgos_counted=unnamed`): greenboot could not ask
+    rpm-ostree ([D-162](#d-162)), and bootc did not answer in time. At the end of its count it is the boot menu's first entry, and that names it.
   - **Write it where GRUB reads it.** GRUB reads ext4 without its journal. The review measured that a change was not in its place for about
     30 s. Each change of the environment is followed by `sync -f`.
   - A damaged GRUB environment is written anew, empty (KI-225).
@@ -5064,16 +5075,18 @@ patched packages (2026-12-22).**
     version is not seen. Apart from the limits below, the simulation finds no other gap.
   - Limits that stay: (a) an update that is loaded while a version runs that was chosen by hand and does not pass the check pushes the last working version off
     the PC. If that update is broken too, no working version is left; and a good one that a person passed over in the
-    boot menu gets no start by itself when the version they chose fails the check: the PC rests in their choice. (b) After `rpm-ostree cleanup -r` in a session and a power cut,
+    boot menu gets no start by itself when the version they chose fails the check: the PC rests in their choice. The same holds for a version
+    that works but used up its count in four starts that were cut off, when the other one fails the check: it can be chosen in the boot menu,
+    and the next update is counted as usual. (b) After `rpm-ostree cleanup -r` in a session and a power cut,
     four starts that end before `unfinalized` still end in the firmware's settings. (c) A PC that
     came to rest in one version stays there also when that version stops starting later, until the other one is chosen in the boot menu. (d) With 0.1.8 as the previous version,
-    its own old code settles nothing (KI-207 stays there), and a choice of 0.1.8 in the menu becomes the default (D-135). (e) Between the two
-    writes of `back`, turning the menu round and starting the count, a power cut leaves the older version uncounted. (f) After
+    its own old code settles nothing (KI-207 stays there), and a choice of 0.1.8 in the menu becomes the default (D-135). (e) After
     `rpm-ostree kargs` with a parameter that keeps the PC from starting, greenboot sees one image and does not turn the menu round: each restart
     tries the new entry four times and then starts the old one, until the old entry is made the first one again (`ujust tgos-updates
-    back` names the command, `sudo ostree admin set-default`).
+    back` names the command, `sudo ostree admin set-default`). (f) When `arm` cannot write GRUB's environment at a shutdown at all, the update has no
+    count. On a PC at rest it is then started at every start, also when it never works, until the other version is chosen in the boot menu.
   - The first start after an installation is not counted, because there is nothing to go back to. D-135 said that it was.
-- **Evidence:** E-352, E-356, `tests/softboot.py`, `tests/test_edge_recovery.py`, `tests/test_unfinalized_trigger.py`.
+- **Evidence:** E-352, E-356, E-357, `tests/softboot.py`, `tests/test_edge_recovery.py`, `tests/test_unfinalized_trigger.py`.
 
 ### D-177
 

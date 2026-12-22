@@ -36,13 +36,20 @@ CASES += [(f"two versions that fail the check, and an update that is {k}, two cu
                                                                                         updates=["N"], cuts=2, failing_writes=False)) for k in KINDS]
 CASES += [(f"an update that later dies, and another one that is {k}, two cuts", dict(kinds=TWO | {"N": "dies", "M": k}, menu=["A", "O"], updates=["N", "M"],
                                                                                     turns={"N": "dies"}, cuts=2, failing_writes=False)) for k in KINDS]
+CASES += [(f"the running version later {k}, and the older one fails the check", dict(kinds={"N": "ok", "A": "fails"}, menu=["N", "A"], turns={"N": k}))
+          for k in ("dies", "fails", "noload")]
+CASES += [(f"an update that {k} and that nothing can name at the shutdown, {'an older version' if o else 'a single version'} that {a}, no choice in the menu",
+           dict(kinds={"A": a, "N": k} | ({"O": a} if o else {}), menu=["A", *o], updates=["N"], names_updates=False, bootc_silent=True, by_hand=False))
+          for a, o in (("ok", ["O"]), ("fails", []), ("fails", ["O"])) for k in KINDS]
+CASES += [(f"two updates ({a}, {b}), two cuts, no choice in the menu", dict(kinds=TWO | {"N": a, "M": b}, menu=["A", "O"], updates=["N", "M"], cuts=2, by_hand=False))
+          for a in ("dies", "fails", "noload") for b in KINDS]
 if "--wide" in sys.argv:
     CASES += [(f"an update that {k}, then a good one, three cuts, every failing write",
                dict(kinds=TWO | {"N": k, "M": "ok"}, menu=["A", "O"], updates=["N", "M"])) for k in ("dies", "noload")]
     CASES += [("an update that fails, then a good one, two cuts, every failing write",
                dict(kinds=TWO | {"N": "fails", "M": "ok"}, menu=["A", "O"], updates=["N", "M"], cuts=2))]
-    CASES += [(f"two broken updates ({a}, {b}), two cuts", dict(kinds=TWO | {"N": a, "M": b}, menu=["A", "O"], updates=["N", "M"], cuts=2, failing_writes=False))
-              for a, b in (("dies", "fails"), ("fails", "noload"))]
+    CASES += [(f"two broken updates ({a}, {b}), two cuts, every failing write", dict(kinds=TWO | {"N": a, "M": b}, menu=["A", "O"], updates=["N", "M"], cuts=2))
+              for a, b in (("dies", "fails"), ("fails", "noload"), ("fails", "fails"))]
 
 print(f"arm-next after the check: {'yes' if AFTER_CHECK.exists() else 'no'}")
 print("  states  stuck  chosen  starts  case")

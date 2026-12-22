@@ -686,7 +686,7 @@ def test_the_count_of_the_running_version_is_not_taken_for_greenboots_word_about
     fu.main(["tgos-failed-updates", "arm"])
     fu.main(["tgos-failed-updates", "arm-next"])
     assert pc.env == ({"boot_success": "0", "boot_counter": "4", "tgos_counted": ident, "greenboot_next_deployment_id": ident, "fallback": "1"}
-                      if bootc_names_it else {"boot_success": "0"})
+                      if bootc_names_it else {"boot_success": "0", "boot_counter": "4", "tgos_counted": "unnamed"})
 
 
 @pytest.mark.parametrize("running_is_layered", [True, False])
@@ -702,7 +702,7 @@ def test_the_update_is_named_as_its_own_start_will_name_it(fu, running_is_layere
 
 @pytest.mark.parametrize("says", ["fails", {"staged": None}, {"staged": {}}, {"staged": {"image": {}, "ostree": {"checksum": NEW[7:]}}},
                                   {"staged": {"image": None, "ostree": None}}, {"staged": "x"}])
-def test_an_update_that_bootc_cannot_name_is_not_counted_and_the_journal_says_so(fu, says):
+def test_an_update_that_bootc_cannot_name_is_counted_without_its_name_and_the_journal_says_so(fu, says):
     staged(fu)
     pc = on(fu, PC([d(NEW, staged=True), d(RUNNING, booted=True)], {"boot_success": "1"}))
     if says == "fails":
@@ -710,8 +710,8 @@ def test_an_update_that_bootc_cannot_name_is_not_counted_and_the_journal_says_so
     else:
         pc.bootc_says = says
     assert fu.main(["tgos-failed-updates", "arm"]) == 0
-    assert pc.env == {"boot_success": "1"} and fu.logged[-1][0] == 4 and "greenboot does not go back from it by itself" in fu.logged[-1][1]
-    assert not [c for c in pc.calls if c[0] == "mount"]
+    assert pc.env == {"boot_success": "0", "boot_counter": "4", "tgos_counted": "unnamed"}
+    assert fu.logged[-1][0] == 4 and "counted without its name (boot_counter=4)" in fu.logged[-1][1]
 
 
 def test_bootc_gets_half_a_minute_and_words_that_are_not_json_name_nothing(fu):
@@ -725,7 +725,7 @@ def test_bootc_gets_half_a_minute_and_words_that_are_not_json_name_nothing(fu):
         return pc.run(cmd, timeout)
     fu.run = run
     assert fu.main(["tgos-failed-updates", "arm"]) == 0 and waits == [30]
-    assert pc.env == {"boot_success": "1"} and "bootc cannot name it either" in fu.logged[-1][1]
+    assert pc.env["tgos_counted"] == "unnamed" and "bootc cannot name it either" in fu.logged[-1][1]
 
 
 @pytest.mark.parametrize("env, locked, word", [({"boot_success": "1"}, True, "D-086"), ({"boot_success": "0", "boot_counter": "2"}, False, "left to greenboot")])
@@ -998,12 +998,13 @@ def test_the_counted_version_starting_is_left_alone(fu):
 def test_the_previous_version_chosen_in_the_boot_menu_stays_a_choice_for_one_start(fu, local_changes, counter):
     """While the count runs GRUB starts another entry by itself only at its end (-1). Any other start of the previous version is a choice in
     the boot menu: greenboot would take it for GRUB's fallback and make it the default. The count stays until this start passes the check
-    (D-176; before, it went with the trigger, and a power cut in this start left the next ones uncounted)."""
+    (D-176; before, it went with the trigger, and a power cut in this start left the next ones uncounted). When this start was the last one
+    of the count, the version that was not chosen keeps one: otherwise the choice would have ended its count."""
     ident = RUNNING[7:] if local_changes else RUNNING
     env = {"saved_entry": "x"} | counted_for(ident) | {"boot_counter": counter}
     pc = on(fu, PC([d(RUNNING), d(OLDER, booted=True)], env, local_changes=local_changes))
     assert fu.main(["tgos-failed-updates", "unfinalized"]) == 0
-    assert pc.env == {"saved_entry": "x", "boot_success": "0", "boot_counter": counter, "tgos_counted": "running:" + ident}
+    assert pc.env == {"saved_entry": "x", "boot_success": "0", "boot_counter": max(counter, "1"), "tgos_counted": "running:" + ident}
     assert [c for c in pc.calls if c[2:3] == ["unset"]] == [
         ["grub2-editenv", "/boot/grub2/grubenv", "unset", "greenboot_next_deployment_id", "fallback"]]
     assert pc.boot == "ro" and "chosen in the boot menu" in fu.logged[-1][1] and "D-135" in fu.logged[-1][1]
@@ -1273,7 +1274,7 @@ def test_the_environment_is_read_from_the_disk_and_not_from_the_kernels_memory(f
     monkeypatch.setattr(fu, "GRUBENV", env)
     monkeypatch.setattr(fu.os, "posix_fadvise", lambda fd, at, n, advice: did.append((advice, at, n)))
     monkeypatch.setattr(fu, "grub_vars", lambda: did.append("read") or dict(pc.env))
-    monkeypatch.setattr(fu, "count_next", lambda env: 0)
+    monkeypatch.setattr(fu, "count_next", lambda env, turning_to=None: 0)
     assert after_the_check(fu) == 0 and did == [(fu.os.POSIX_FADV_DONTNEED, 0, 0), "read"]
 
 

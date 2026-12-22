@@ -46,3 +46,17 @@ It read the change to the image, ran the tests and added walks with a second upd
 | No. | Finding | What was done (E-356) |
 |---|---|---|
 | W-1 | A version that a person chose in the boot menu fails the check, and the next update never starts: the older version is gone, and the PC does not come to rest in the one that can be used | The walk now knows PCs on which no version passes, and asks for rest there. That showed KI-227, which needs no power cut: greenboot's own count of a single version that fails the check ends in the firmware's settings. Both are fixed. Tests: `test_an_update_that_turns_bad_and_another_one_after_it`, `test_an_installed_pc_whose_check_fails_from_the_start_can_always_be_used`, `test_two_versions_that_fail_the_check_and_an_update` |
+
+## The release thread's review of pull request 219
+
+That is the change for W-1 and KI-227. It wrote tests and walks of its own again. Two findings and a remark, and two more faults that turned up while they
+were handled (E-357):
+
+| No. | Finding | What was done |
+|---|---|---|
+| R219-1 | The boot menu is turned round, and the power goes before the ended count is cleared, when no note says whose count it was. GRUB then starts the second entry at every start; when that one fails the check, the first one, which works, never runs again | The first entry gets its starts again, counted. Test: `test_the_first_entry_gets_its_turn_when_nothing_says_that_it_does_not_work` |
+| R219-2 | On a PC at rest, an update that never starts holds the PC when `arm` could not name it at the shutdown | It is counted without a name, on every PC. Test: `test_an_update_that_nothing_can_name_at_the_shutdown_is_counted_all_the_same`. When nothing can be written at all, it stays so: limit (f) of D-176 |
+| | `chosen_by_hand`, the walk's one exception, excused a PC after any choice in the boot menu | It asks for a choice of just that version after the good update was written into the menu. Walks without any choice by hand have no exception: `test_without_a_choice_in_the_boot_menu_there_is_no_exception` |
+| own | The running version worked and never starts again, and the older one fails the check. One damaged disk can cause both. The older version gave the other one its turn, and GRUB started it at every start, for good | A version that used up a whole count gets no further turn. Tests: `test_a_version_that_worked_and_never_starts_again_does_not_hold_a_pc_whose_older_one_fails_the_check`, `test_the_running_version_later_breaks_and_the_older_one_fails_the_check` |
+| own | A person takes the older version at the last start of a count: the running version's count ended with that | It keeps one start. Test: `test_a_choice_in_the_boot_menu_does_not_end_the_count_of_the_other_version` |
+| own | The limit that was written down for `ujust tgos-updates back`: a power cut between turning the menu round and starting the count left the older version uncounted | It is counted before the menu is turned round. Tests: `test_an_older_version_that_a_person_went_back_to_and_that_stops_working`, `test_a_boot_menu_that_back_cannot_turn_round_leaves_the_running_version_counted` |
