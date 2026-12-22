@@ -196,6 +196,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-216](#d-216) | Version 2 of the initrd's posture word names the devices of identity groups, and K-13 exempts an AMD APU's GPU as IO-1 does, once its driver has registered a card | accepted | 2026-12-22 |
 | [D-217](#d-217) | The boot loader is updated where db lacks Microsoft UEFI CA 2023 when the update changes no file the firmware checks: bootupd's check is skipped only when every file but GRUB is on the EFI partition already, byte for byte | accepted | 2026-12-22 |
 | [D-218](#d-218) | TGOS's evidence goes to other verifiers as tpm2-tools' files, checked by a tool without TGOS's code; a withheld firmware event keeps an empty header that tpm2-tools reads | accepted; UNIT | 2026-12-22 |
+| [D-219](#d-219) | The state that the published initrd measured into PCR 11 decides K-2 to K-5, IO-1 and IO-2: one that contradicts a check fails it whatever is reported, one that meets it takes the attester's report out of a remote pass | accepted; UNIT | 2026-12-22 |
 
 ## Records
 
@@ -789,6 +790,8 @@ Open decisions that only the project's owner can take are not recorded here unti
   the running command line differs from the measured one, never that it matches ([architecture.md](architecture.md)
   §4.1). Handhelds are never exempted in remote attestation ([threat-model.md](threat-model.md) R12). A virtual TPM
   never gives `met` (D-004).
+- *Later (E-476, [D-219](#d-219)):* where the published initrd measured a state into PCR 11, the state is measured, not
+  reported, and it decides K-2 to K-5, IO-1 and IO-2. This record stands for everything the attester reports.
 - **Evidence:** E-021; [security report](../evidence/M6/security-report.md) (FIX-5, FIX-6);
   [checks.py](../src/tgos/policy/checks.py) (module docstring and IO-1).
 - Written down on 2026-12-14 from: DEVELOPMENT.md E-021, D-009; evidence/M6/security-report.md lines 102-103;
@@ -5460,7 +5463,7 @@ patched packages (2026-12-22).**
   - The word does not say whether the kernel has `CONFIG_BPF_LSM`: the list of running modules shows whether bpf runs,
     which is the state K-5 asks for.
   - Later, after a start has measured it, IO-1, K-3, K-4 and K-5 could take the word as proof on the remote path. That
-    needs its own decision, because it changes [D-023](#d-023).
+    needs its own decision, because it changes [D-023](#d-023). *Later (E-476):* [D-219](#d-219) is that decision.
 - **Evidence:** E-377, [record](../evidence/posture/e377/README.md), `tests/test_posture.py`, `tests/test_pin_initrd_scripts.py`;
   the Linux v7.3 source lines in the record.
 
@@ -6103,6 +6106,7 @@ does (2026-12-22)**
   - On an AMD APU PC with Linux 7.4 whose GPU driver is slow, a protected start can take up to five seconds longer.
 - **Not solved:** an Intel or other GPU that a future kernel puts into an identity domain; the word names it, and K-13
   fails it. A device that appears later is still not covered (D-180).
+- *Later (E-476, [D-219](#d-219)):* K-2 to K-5, IO-1 and IO-2 take a version 2 word's states; K-13 stays shown.
 - **Evidence:** E-471, [record](../evidence/posture/e471/README.md), `tests/test_posture.py` (section 4, and the same
   decision as IO-1 on the same `/sys`), `tests/test_pin_initrd_scripts.py`; review RV471-1 to RV471-6 in the record.
 
@@ -6251,3 +6255,61 @@ does (2026-12-22)**
   - No vendor has said that it will read these files.
 - **Evidence:** E-473, [record](../evidence/attestation/e473/README.md), `tests/test_evidence_files.py`,
   `tests/test_firmware_log_privacy.py`; the independent review RE-1 to RE-9 in the record.
+
+### D-219
+
+**The state that the initrd measured decides the checks that ask for it: K-2 to K-5, IO-1 and IO-2 (2026-12-22)**
+
+- **Status:** accepted and built (E-476, UNIT), for the version after 0.1.9. It reaches no released PC yet: it needs a
+  word of version 2 ([D-216](#d-216)) from an initrd that `boot-files.json` marks `pins_deployment`, and no release's
+  initrd is marked.
+- **Context:** a remote pass of IO-1 or K-5 proved what the measured command line asked for. Whether the kernel did it
+  came from the attester's report, which root writes (KI-30, [D-023](#d-023)). K-2, K-3 and K-4 rest on the line alone. So
+  a PC whose IOMMU was off, with a report that says it was on, passed IO-1. Since [D-180](#d-180) the published initrd
+  measures the states themselves into PCR 11, after [D-129](#d-129)'s check and before any program of the installed
+  system runs. K-13 showed them and nothing else read them. D-180 left the use of the word as proof to a decision of its
+  own, after a start had measured it. Lab VMs have (VIRTUAL): version 1 in E-377, version 2 in E-475.
+- **Decision:**
+  1. `count_measured_state()` in `checks.py` runs at the end of the evaluation. It acts only where K-13 read a word of
+     version 2, K-10 still passes and K-6 passes or warns. Nothing changes anywhere else: older initrds, version 1, a word
+     in the wrong place, a PCR 11 that the quote does not cover, a log that does not replay.
+  2. **A measured state that contradicts a check fails it**, locally and remotely, whatever the attester reports, and the
+     check says so. Then the basis is `measured`. The states: no lockdown (K-3), no lockdown and unenforced signatures
+     (K-2), kexec not disabled (K-4), no BPF LSM (K-5), no IOMMU, IOMMUs without a group, or an `identity` group that is
+     not an AMD APU's GPU (IO-1). A group that flushes lazily (`DMA-FQ`) gives IO-2 its own warning: IO-1 asks for
+     translation, and EAC v2 does not name `iommu.strict`.
+  3. **A measured state that meets a check takes the attester's report out of a remote pass.** The basis becomes
+     `measured` instead of `measured+attester-reported`, and the check no longer says that the state is not proven.
+  4. **It never turns a fail, a warning or an unknown into a pass.** The measured command line must still ask for the
+     state, and a failure that the attester reports still counts.
+  5. A state that the word leaves open decides nothing: a field read as `?`, lockdown `confidentiality` for K-3 (which
+     asks for `integrity`), a device without a group or an unknown kind of group for IO-1, a deployment word that does not
+     show D-129's lock for IO-1 and IO-2.
+  6. IO-1's pass says what the word cannot cover: devices that appear after the initrd looked.
+  7. A handheld that the verifier's own policy exempts from the IOMMU rule stays exempted, and the text names the
+     measured state.
+  8. K-13 itself is still shown and not counted. It also fails on things that no counted check asks for.
+- **Why this does not break [D-023](#d-023):** the word is not a report. It is a measurement made by a program whose digest
+  K-10 found in a release's list, at a point where nothing of the installed system has run. D-023 stands for everything the
+  attester reports.
+- **Rejected alternatives and why:**
+  1. Count K-13 in the verdict. A device without a group or a lazily flushing one would then refuse a PC that meets every
+     requirement Epic publishes, and the player would read one failed row for five different causes.
+  2. Let the measured state alone give a pass, without the request on the command line. The line is what the firmware's
+     and GRUB's log proves for every start, and a kernel default can change with an update.
+  3. Read version 1 too. It names no device of an `identity` group, so an AMD APU on Linux 7.4 would fail ([D-216](#d-216)).
+  4. Fail IO-1 on lazy flushing. The device is still translated; TGOS baseline 1 asks for IO-2 and so refuses it.
+  5. Decide while the rows are made. The rules at the end of `evaluate()` can still take K-10 back (an unbound log, a
+     broken seal), and PCR 11 proves nothing without K-10 (review RS476-1).
+- **Consequences:**
+  - A root that starts an older published kernel and initrd, which measure version 1 or nothing, still passes IO-1 and
+    K-5 on its report, with the basis `measured+attester-reported`. A relying party closes this by reading the basis or
+    with `tgos verify-result --require-min-release` (review RS476-9). TGOS baseline 1 accepts both bases
+    ([D-215](#d-215)) and does not change; a baseline 2 can ask for `measured`.
+  - A PC where the state in the initrd differs from the state later can lose a `met`: another driver holds an APU's GPU
+    in the initrd, or an IOMMU whose groups appear later. The review built both by hand and knows no PC that does
+    either.
+  - What it does not cover stays with the report: devices that appear later, a device that gives a false class to hide
+    without a group ([D-180](#d-180)), and K-8's `randomize_va_space`.
+- **Evidence:** E-476, [record](../evidence/posture/e476/README.md), `tests/test_measured_state.py`; the independent
+  review RS476-1 to RS476-10 in the record.
