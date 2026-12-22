@@ -11,10 +11,10 @@ zstd, xz or gzip, or not). It executes nothing from the archive and keeps only t
 
 from __future__ import annotations
 
-import gzip
 import lzma
 import os
 import subprocess
+import zlib
 from dataclasses import dataclass
 from pathlib import Path
 from typing import BinaryIO, Callable
@@ -52,6 +52,8 @@ BASE_WANTS: tuple[tuple[str, str], ...] = (
     ("initrd.target", "systemd-pcrphase-initrd.service"),
     ("initrd-root-fs.target", "ostree-prepare-root.service"),
 )
+# The targets that start them, kept like the base's units (second review, "not covered").
+TARGETS = tuple(sorted({t for t, _ in WANTS + BASE_WANTS}))
 # The programs the module's scripts run (its check() and inst_multiple); their interpreters are read from the scripts.
 PROGRAMS = ("sha256sum", "readlink", "lsattr", "sleep", "systemctl", "smartctl", "systemd-pcrextend")
 # Programs the scripts run that the module leaves to dracut's base modules (review RI8-6).
@@ -195,37 +197,98 @@ def read_cpio(f: BinaryIO, entries: dict[str, Entry], keep: Callable[[str], bool
             raise ValueError(f"more than {MAX_ENTRIES} entries")
 
 
-def _decompressed(magic: bytes, f: BinaryIO) -> tuple[str, BinaryIO, Callable[[], None]]:
-    """A reader of the compressed part that starts at `f`'s position."""
-    if magic.startswith(b"\x1f\x8b"):
-        g = gzip.GzipFile(fileobj=f)
-        return "gzip", g, g.close
-    if magic.startswith(b"\xfd7zXZ\x00"):
-        x = lzma.LZMAFile(f)
-        return "xz", x, x.close
-    if magic.startswith(b"\x28\xb5\x2f\xfd"):
-        try:
-            from compression import zstd                      # Python 3.14
-        except ImportError:
-            # The program reads the file descriptor itself: put its position where the part starts (a buffered
-            # seek may leave it further on).
-            os.lseek(f.fileno(), f.tell(), os.SEEK_SET)
-            proc = subprocess.Popen(["zstd", "-dcq"], stdin=f.fileno(), stdout=subprocess.PIPE)
+def _zstd():
+    """Python's own zstd module (3.14), or None: then the zstd program reads the part."""
+    try:
+        from compression import zstd
+    except ImportError:
+        return None
+    return zstd
 
-            def done() -> None:
-                proc.stdout.close()
-                if proc.wait() != 0:
-                    raise ValueError(f"zstd exited with {proc.returncode}")
-            return "zstd", proc.stdout, done
-        z = zstd.ZstdFile(f)
-        return "zstd", z, z.close
-    raise ValueError(f"unknown data: {magic[:6].hex()}")
+
+_MAGIC = {"gzip": b"\x1f\x8b", "xz": b"\xfd7zXZ\x00", "zstd": b"\x28\xb5\x2f\xfd"}
+
+
+class _Part:
+    """A compressed part, read with decompressor objects so that its end in the file is known. Streams of the same kind
+    that follow each other directly are read as one (as gzip, xz and zstd do). After the last one, `rest()` reads what
+    the file holds after the part: the kernel would unpack it too (second review N5)."""
+
+    def __init__(self, f: BinaryIO, kind: str) -> None:
+        self.f, self.kind, self.out, self.tail, self.moved = f, kind, b"", b"", False
+        self.dec = self._new()
+
+    def _new(self):
+        if self.kind == "gzip":
+            return zlib.decompressobj(31)
+        if self.kind == "xz":
+            return lzma.LZMADecompressor(lzma.FORMAT_XZ)
+        return _zstd().ZstdDecompressor()
+
+    def _input(self) -> bytes:
+        data, self.tail = self.tail or self.f.read(1 << 16), b""
+        if not data:
+            raise EOFError("the file ends inside the compressed part")
+        return data
+
+    def _step(self, want: int) -> bytes:
+        d = self.dec
+        if d.eof:                                           # the stream ended: does another one of the same kind follow?
+            if not self.moved:
+                self.tail, self.moved = d.unused_data + self.tail, True
+            if len(self.tail) < 6:
+                self.tail += self.f.read(6)
+            if not self.tail.startswith(_MAGIC[self.kind]):
+                return b""
+            self.dec, self.moved = self._new(), False
+            d = self.dec
+        if self.kind == "gzip":
+            return d.decompress(d.unconsumed_tail or self._input(), want)
+        return d.decompress(self._input() if d.needs_input else b"", want)
+
+    def read(self, n: int) -> bytes:
+        while len(self.out) < n:
+            got = self._step(n - len(self.out))
+            if not got and self.dec.eof and not self.tail.startswith(_MAGIC[self.kind]):
+                break
+            self.out += got
+        out, self.out = self.out[:n], self.out[n:]
+        return out
+
+    def rest(self):
+        """The file's bytes after the part, in pieces."""
+        first = self.tail if self.moved else (self.dec.unused_data if self.dec.eof else b"") + self.tail
+        if first:
+            yield first
+        while chunk := self.f.read(1 << 20):
+            yield chunk
+
+
+def _decompressed(magic: bytes, f: BinaryIO) -> tuple[str, BinaryIO, Callable[[], None], Callable[[], object]]:
+    """A reader of the compressed part that starts at `f`'s position, what to call when it has been read, and the bytes
+    of the file after the part (none where the zstd program reads it: it refuses anything but zstd data itself)."""
+    kind = next((k for k, m in _MAGIC.items() if magic.startswith(m)), None)
+    if kind is None:
+        raise ValueError(f"unknown data: {magic[:6].hex()}")
+    if kind != "zstd" or _zstd() is not None:
+        part = _Part(f, kind)
+        return kind, part, lambda: None, part.rest
+    # The program reads the file descriptor itself: put its position where the part starts (a buffered seek may leave it
+    # further on).
+    os.lseek(f.fileno(), f.tell(), os.SEEK_SET)
+    proc = subprocess.Popen(["zstd", "-dcq"], stdin=f.fileno(), stdout=subprocess.PIPE)
+
+    def done() -> None:
+        proc.stdout.close()
+        if proc.wait() != 0:
+            raise ValueError(f"zstd exited with {proc.returncode}")
+    return kind, proc.stdout, done, lambda: ()
 
 
 def read(path: Path, keep: Callable[[str], bool] = wanted) -> tuple[dict[str, Entry], list[str]]:
     """The initramfs at `path` as one tree (a later part's entry replaces an earlier one's, as the kernel unpacks them),
     and the parts it read, in order: dracut writes uncompressed parts first (the early microcode), then one part that
-    may be compressed."""
+    may be compressed, and nothing after it."""
     entries: dict[str, Entry] = {}
     parts: list[str] = []
     with open(path, "rb") as f:
@@ -246,7 +309,7 @@ def read(path: Path, keep: Callable[[str], bool] = wanted) -> tuple[dict[str, En
                 offset += read_cpio(f, entries, keep)
                 parts.append("plain")
                 continue
-            kind, stream, done = _decompressed(magic, f)
+            kind, stream, done, rest = _decompressed(magic, f)
             try:
                 read_cpio(stream, entries, keep)
                 # The rest of the part, to its end: a damaged end is found, and the zstd program is not cut off while it
@@ -255,6 +318,9 @@ def read(path: Path, keep: Callable[[str], bool] = wanted) -> tuple[dict[str, En
                     if chunk.strip(b"\0"):
                         raise ValueError(f"the {kind} part holds more than one archive")
                 done()
+                for chunk in rest():
+                    if chunk.strip(b"\0"):
+                        raise ValueError(f"the file holds more after the {kind} part")
             except ValueError:
                 raise
             except Exception as exc:                            # EOFError, zlib.error, lzma.LZMAError, ZstdError ...
@@ -267,7 +333,7 @@ def _manager_settings(text: str) -> list[tuple[str, str]]:
     """The [Manager] assignments of one file, in order, for MANAGER's keys, normalised as systemd v262 parses them;
     a value systemd would refuse is left out (it keeps the earlier setting)."""
     out, section, carried = [], None, ""
-    for line in text.splitlines():
+    for line in text.removeprefix("\ufeff").splitlines() + [""]:     # a continued last line counts too
         if line.lstrip()[:1] in ("#", ";"):                  # a comment, also inside a continued line
             continue
         escaped = False
@@ -310,6 +376,9 @@ def manager_settings(entries: dict[str, Entry]) -> tuple[dict[str, str], list[st
     for path in order:
         real = resolve(entries, path)
         if real == "dev/null":
+            # systemd v262 opens each file as a regular file before it reads any (conf-parser.c, CHASE_MUST_BE_REGULAR):
+            # a masked one may stop it from reading all of them (second review N4).
+            problems.append(f"/{path} leads to /dev/null: systemd may then read none of its configuration files")
             continue
         e = entries.get(real) if real is not None else None
         if e is None or e.kind != "file" or e.data is None:
@@ -336,7 +405,8 @@ def _start_link_problem(entries: dict[str, Entry], target: str, unit: str) -> st
         name = f"{d}/{target}.wants/{unit}"
         if name in entries:
             real = resolve(entries, name)
-            if real is None or real.rsplit("/", 1)[-1] != unit or entries.get(real) is None:
+            if (entries[name].kind != "link" or real is None or real.rsplit("/", 1)[-1] != unit
+                    or entries.get(real) is None):
                 return f"/{name} does not lead to {unit}: {target} would not start it"
             return None
     return f"no link {target}.wants/{unit}: {target} would not start it"
@@ -372,16 +442,24 @@ def pin_problems(entries: dict[str, Entry], module: Path) -> list[str]:
             real = resolve(entries, n)
             if real and real.rsplit("/", 1)[-1] != name:
                 aliases.setdefault(real.rsplit("/", 1)[-1], []).append(name)
-    for unit in ours + list(BASE_UNITS):
+    # A link where systemd looks for units, drop-ins, start links or its configuration: systemd follows it, and this
+    # check reads names (second review N1). The published build has none.
+    places = {"/".join(d.split("/")[:k]) for d in _UNIT_DIRS + _CONF_DIRS for k in range(1, d.count("/") + 2)}
+    for n, e in sorted(entries.items()):
+        d, _, name = n.rpartition("/")
+        if e.kind == "link" and (n in places or (d in _UNIT_DIRS and name.endswith((".d", ".wants", ".requires")))):
+            problems.append(f"/{n} is a link to {e.data.decode('utf-8', 'replace')}, where systemd reads a directory")
+    for unit in ours + list(BASE_UNITS) + list(TARGETS):
         # A unit of the same name earlier in systemd's path, or a drop-in that is not the module's own, would change what
         # runs: a same-named /etc copy of the module's drop-in replaces it, a later one can reset ExecStartPre=.
         for d in _UNIT_DIRS[:_UNIT_DIRS.index(UNITS)]:
             if f"{d}/{unit}" in entries:
                 problems.append(f"/{d}/{unit} replaces the unit {unit}")
-        if unit in BASE_UNITS:
+        if unit not in ours:
             e = entries.get(f"{UNITS}/{unit}")
-            if e is None or e.kind != "file":
-                problems.append(f"/{UNITS}/{unit} is {'missing' if e is None else 'a ' + e.kind}: the pin needs the base's unit")
+            if e is None or e.kind != "file" or e.data == b"":       # an empty unit file is a mask (second review N6)
+                what = "missing" if e is None else "empty" if e.kind == "file" else "a " + e.kind
+                problems.append(f"/{UNITS}/{unit} is {what}: the pin needs the base's unit")
         dirs = [f"{d}/{x}/" for d in _UNIT_DIRS for name in [unit, *aliases.get(unit, ())] for x in _dropin_dirs(name)]
         for n in sorted(entries):
             if any(n.startswith(x) for x in dirs) and n not in FILES and entries[n].kind != "dir":

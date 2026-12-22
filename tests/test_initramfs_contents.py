@@ -10,6 +10,7 @@ build g866747a passes the same check: evidence/fixes/initramfs-contents/.
 from __future__ import annotations
 
 import gzip
+import importlib
 import lzma
 import os
 import re
@@ -52,7 +53,7 @@ def good_tree() -> dict[str, tuple[int, bytes]]:
     for prog in ir.PROGRAMS:
         where = "usr/lib/systemd" if prog.startswith("systemd-") else "usr/bin"
         t[f"{where}/{prog}"] = (FILE | 0o755, b"\x7fELF program")
-    for unit in ir.BASE_UNITS:
+    for unit in ir.BASE_UNITS + ir.TARGETS:
         t[f"{ir.UNITS}/{unit}"] = (FILE | 0o644, b"[Unit]\nDescription=the base's unit\n")
     for target, unit in ir.BASE_WANTS:
         t[f"{ir.UNITS}/{target}.wants/{unit}"] = (LINK | 0o777, f"../{unit}".encode())
@@ -396,7 +397,6 @@ def test_links_crash_reboot_and_every_main_file_are_read_as_systemd_reads_them(t
     {"usr/lib/systemd/system.conf.d/zz.conf": b"[Manager]\nCrashShell=maybe\nCrashAction=explode\n"},   # refused values
     {"usr/lib/systemd/system.conf.d/zz.txt": b"[Manager]\nCrashAction=freeze\n"},                         # not a .conf
     {"etc/systemd/system.conf.d/99-tgos-crash-reboot.conf": "/usr/lib/systemd/system.conf.d/99-tgos-crash-reboot.conf"},
-    {"etc/systemd/system.conf.d/01-steam.conf": "/dev/null"},                                              # a mask
     {"usr/bin/sleep": "coreutils", "usr/bin/coreutils": b"\x7fELF coreutils"},                             # RI8-7
 ])
 def test_spellings_systemd_accepts_and_links_to_programs_pass(tmp_path, extra):
@@ -564,3 +564,114 @@ def test_the_scripts_run_no_other_program_from_outside_the_shell():
                 unknown.add((script.name, word))
     allowed = set(ir.PROGRAMS) | set(ir.BASE_PROGRAMS)
     assert {(n, w) for n, w in unknown if w not in allowed} == set()
+
+
+
+# --- second review (evidence/fixes/initramfs-contents/review2/REPORT.md) -----------------------------------------------------
+@pytest.mark.parametrize("extra, said", [
+    ({"etc/systemd/system/emergency.service.d": "/usr/share/x", "usr/share/x/zz.conf": b"[Service]\nExecStartPre=\n"},
+     "/etc/systemd/system/emergency.service.d is a link to /usr/share/x"),
+    ({f"{ir.UNITS}/service.d": "/usr/share/x", "usr/share/x/zz.conf": b"[Unit]\nConditionPathExists=/no\n"},
+     f"/{ir.UNITS}/service.d is a link"),
+    ({"etc/systemd/system.conf.d": "/usr/share/c", "usr/share/c/zz.conf": b"[Manager]\nCrashAction=freeze\n"},
+     "/etc/systemd/system.conf.d is a link to /usr/share/c"),
+    ({"usr/local/lib/systemd/system": "/usr/share/u", "usr/share/u/emergency.service": b"[Service]\nExecStart=/bin/sh\n"},
+     "/usr/local/lib/systemd/system is a link"),
+    ({"run/systemd": "/usr/share/r"}, "/run/systemd is a link"),
+    ({"etc/systemd/system/sysinit.target.wants": "/usr/share/w"}, "sysinit.target.wants is a link"),
+    ({"etc/systemd/system.conf.d/01-steam.conf": "/dev/null"}, "01-steam.conf leads to /dev/null: systemd may then read none"),
+    ({"etc/systemd/system.conf": "/dev/null"}, "/etc/systemd/system.conf leads to /dev/null"),
+    ({f"{ir.UNITS}/emergency.service": b""}, f"/{ir.UNITS}/emergency.service is empty"),
+    ({f"{ir.UNITS}/systemd-pcrphase-initrd.service": b""}, "systemd-pcrphase-initrd.service is empty"),
+    ({f"{ir.UNITS}/initrd.target": "/dev/null"}, f"/{ir.UNITS}/initrd.target is a link"),
+    ({"etc/systemd/system/sysinit.target": "/dev/null"}, "/etc/systemd/system/sysinit.target replaces the unit sysinit.target"),
+    ({"etc/systemd/system/sysinit.target.wants/tgos-panic-restart.service": b""},
+     "/etc/systemd/system/sysinit.target.wants/tgos-panic-restart.service does not lead to tgos-panic-restart.service"),
+    ({"etc/systemd/system/rd-shell.service": f"/{ir.UNITS}/rescue.service",
+      "run/systemd/system/rd-shell.service.d/x.conf": b"[Service]\nExecStartPre=\n"}, "changes the unit rescue.service"),
+    ({"usr/lib/systemd/system.conf.d/zz.conf": "zz.conf"}, "zz.conf leads to a loop of links"),
+])
+def test_what_the_second_review_found_stops_the_build(tmp_path, extra, said):
+    """N1 linked directories, N4 a masked configuration file, N6 empty files that mask, a masked target, an alias in
+    /etc, a link loop."""
+    got = problems(tmp_path, _with(good_tree(), extra))
+    assert any(said in p for p in got), got
+
+
+@pytest.mark.parametrize("text, want", [
+    ("[Manager]\nCrashShell=yes \\", [("CrashShell", "yes")]),               # N2: a continued last line
+    ("\ufeff[Manager]\nCrashShell=yes\n", [("CrashShell", "yes")]),           # N3: a byte-order mark
+    ("[Manager]\nCrashAction=freeze\\\\\n", []),                           # an even count of backslashes
+    ("[Manager]\nCrashAction=free\\\nze\n", []),                            # joined with a space: "free ze", refused
+])
+def test_file_edges_are_read_as_systemd_reads_them(text, want):
+    assert ir._manager_settings(text) == want
+
+
+def test_the_first_main_file_counts_and_a_nested_file_does_not(tmp_path):
+    tree = _with(good_tree(), {"etc/systemd/system.conf": b"[Manager]\nCrashShell=yes\n",
+                               "usr/lib/systemd/system.conf.d/sub/zz.conf": b"[Manager]\nCrashAction=freeze\n"})
+    found, sources, unread = ir.manager_settings(_entries(tmp_path, tree))
+    assert found == ir.MANAGER and unread == []
+    assert sources[0].startswith("etc/systemd/system.conf: ") and len(sources) == 2
+    tree["etc/systemd/system.conf.d/99-tgos-crash-reboot.conf"] = (FILE | 0o644, b"")
+    found, _, _ = ir.manager_settings(_entries(tmp_path, tree))
+    assert found == {"CrashShell": "yes"}
+
+
+def _entries(tmp_path: Path, tree: dict) -> dict:
+    p = image(tmp_path, tree, name="e.img")
+    return ir.read(p)[0]
+
+
+@pytest.mark.parametrize("compress", ["gzip", "xz"])
+def test_anything_after_the_compressed_part_is_refused(tmp_path, compress):
+    """N5: the kernel unpacks what follows the compressed part too."""
+    main = newc([(n, m, d) for n, (m, d) in sorted(good_tree().items())])
+    packed = {"gzip": gzip.compress, "xz": lzma.compress}[compress](main)
+    after = newc([("usr/libexec/tgos-rawio-lock", FILE | 0o755, b"#!/bin/sh\nexit 0\n")])
+    for tail in (after, bytes(512) + after, bytes(4096)):
+        (tmp_path / "i.img").write_bytes(packed + tail)
+        if tail.strip(b"\0"):
+            with pytest.raises(ValueError, match=f"the file holds more after the {compress} part"):
+                ir.read(tmp_path / "i.img")
+        else:
+            assert ir.read(tmp_path / "i.img")[1] == [compress]
+
+
+@pytest.mark.parametrize("compress", ["gzip", "xz"])
+def test_streams_of_one_kind_that_follow_each_other_are_one_part(tmp_path, compress):
+    main = newc([(n, m, d) for n, (m, d) in sorted(good_tree().items())])
+    c = {"gzip": gzip.compress, "xz": lzma.compress}[compress]
+    (tmp_path / "i.img").write_bytes(c(main[:3000]) + c(main[3000:]))
+    entries, parts = ir.read(tmp_path / "i.img")
+    assert parts == [compress] and ir.pin_problems(entries, MODULE) == []
+
+
+def _zstd_module():
+    for name in ("compression.zstd", "backports.zstd"):
+        try:
+            return importlib.import_module(name)
+        except ImportError:
+            pass
+    return None
+
+
+@pytest.mark.skipif(_zstd_module() is None or not shutil.which("zstd"), reason="no zstd module (Python 3.14) or program")
+def test_pythons_zstd_module_reads_the_part_and_what_follows(tmp_path, monkeypatch):
+    """The image build's Python 3.14 reads zstd with its own module: the part's end is known, and what follows is judged."""
+    monkeypatch.setattr(ir, "_zstd", _zstd_module)
+    main = newc([(n, m, d) for n, (m, d) in sorted(good_tree().items())])
+    z = lambda b: subprocess.run(["zstd", "-q", "-c"], input=b, capture_output=True, check=True).stdout  # noqa: E731
+    early = newc([("kernel/x86/microcode/AuthenticAMD.bin", FILE | 0o644, b"ucode")])
+    (tmp_path / "i.img").write_bytes(early + bytes(512 - len(early) % 512) + z(main) + bytes(100))
+    entries, parts = ir.read(tmp_path / "i.img")
+    assert parts == ["plain", "zstd"] and ir.pin_problems(entries, MODULE) == []
+    (tmp_path / "i.img").write_bytes(z(main[:5000]) + z(main[5000:]))
+    assert ir.read(tmp_path / "i.img")[1] == ["zstd"]
+    (tmp_path / "i.img").write_bytes(z(main) + newc([("x", FILE | 0o644, b"x")]))
+    with pytest.raises(ValueError, match="the file holds more after the zstd part"):
+        ir.read(tmp_path / "i.img")
+    (tmp_path / "i.img").write_bytes(z(main)[:-8])
+    with pytest.raises(ValueError, match="the zstd part cannot be read"):
+        ir.read(tmp_path / "i.img")
