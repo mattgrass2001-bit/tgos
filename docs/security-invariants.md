@@ -796,9 +796,12 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   that is already queued and never opens systemd's tty password agent as root for the caller's terminal (RD-3). No polkit rule of TGOS
   answers for systemd's `manage-units`: systemd gives polkit no job mode, so such a rule would also allow
   `--job-mode=flush` (KI-95, [D-073](decisions.md#d-073)). Everything else that needs root asks for an administrator's
-  password through pkexec: `tgos` itself (`auth_admin`, not kept; the dialog shows the whole command line, KI-99) and the
+  password through pkexec: `tgos` itself (`auth_admin`, not kept; the dialog shows the whole command line, KI-99), the
   mode helper `/usr/libexec/tgos/tgos-mode` (`auth_admin_keep`), which accepts only `status`, `protected` or `general`
-  with `--reboot` and `--json`.
+  with `--reboot` and `--json`, and, since E-310, `/usr/libexec/tgos/tgos-failed-updates back-now DIGEST CHECKSUM` (`auth_admin`,
+  not kept, polkit action `org.tgos.updates.back` for that first word only; the program goes back only if its own plan names these
+  two versions, [D-155](decisions.md#d-155)). Its page reads what `tgos-failed-updates status --json` says as the user, and restarts
+  with the user's own `systemctl reboot`.
 - **Details:** this rule holds on `dev`. Up to 0.1.8 a TGOS polkit rule answered `manage-units` for the two units
   (KI-95), forged test files were not marked untrusted (KI-98, KI-106) and the window found its programs through `PATH`
   (KI-99, [known issues](known-issues.md)). The attestation unit takes its verifier address and key from the root-owned
@@ -821,6 +824,8 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
 - **Enforced in:** `packaging/dashboard/tgos-dashboard-trigger` `command`, `packaging/dashboard/org.tgos.dashboard.policy`,
   `packaging/dashboard/tgos-status.service`, `packaging/dashboard/tgos-attest.service`;
   `image/files/usr/share/polkit-1/actions/org.tgos.mode.policy`; `image/files/usr/libexec/tgos/tgos-mode` `main`;
+  `image/files/usr/share/polkit-1/actions/org.tgos.updates.policy`; `image/files/usr/libexec/tgos/tgos-failed-updates` `back_now`;
+  `src/tgos/dashboard/updates.py` `back_command`;
   `src/tgos/dashboard/helper.py` `_require_root`; `src/tgos/dashboard/sources.py` `read_root_json`, `gather`,
   `tgos_command`; `src/tgos/dashboard/actions.py` (`PKEXEC`, `TRIGGER`); `src/tgos/dashboard/model.py`
   `build_attestation`, `build_actions`; `src/tgos/cli.py` `cmd_status`.
@@ -830,7 +835,8 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `tests/test_dashboard_helper.py::test_helper_refuses_unprivileged_runs`,
   `tests/test_review_regressions.py::test_agent6_status_refuses_to_guess_without_root`,
   `tests/test_round4_protocol.py::test_the_status_snapshot_is_used_only_when_root_owned_and_not_writable_by_others`
-  (runs only as root), `tests/test_round4_protocol.py::test_tgos_run_dir_is_ignored_without_the_testing_flag`,
+  (runs only as root), `tests/test_dashboard_updates.py` (the action and the command of the way back),
+  `tests/test_dashboard_window.py`, `tests/test_round4_protocol.py::test_tgos_run_dir_is_ignored_without_the_testing_flag`,
   `tests/test_round4_protocol.py::test_the_testing_flag_shows_tgos_run_dir_as_untrusted`. No test covers the grammar of
   `tgos-mode` (the image build only checks that `tgos-mode --bogus` fails) or the defaults of `org.tgos.mode.switch`.
 - **Level:** UNIT. The files of 0.1.7 are in its image

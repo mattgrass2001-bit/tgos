@@ -16,7 +16,7 @@ session ends, and which is taken back if the desktop's notification service neve
 /etc/motd.d, which a terminal shows and the desktop does not, that it took a new version back after failed start-up checks, or that
 GRUB started the previous version instead of the loaded one. tgos-failed-updates notes at every healthy start which of the two
 happened, or that neither did (/run/tgos/update-notice.json, root's only, with this start's boot id), and this shows one notice
-with both versions. It has no button: there is nothing in the dashboard about updates.
+with both versions. The first start of a newer TGOS version is told too (E-311, D-156). A click opens the dashboard's Updates page.
 
 Seen only with stand-ins for the desktop's notification service and for greenboot (UNIT)."""
 from __future__ import annotations
@@ -48,7 +48,7 @@ UPDATE_FORMAT = "tgos-update-notice/1"
 class LoginNotice:
     title: str
     body: str
-    opens_dashboard: bool = True
+    page: str = "overview"            # the dashboard's page that a click opens
 
 
 def notice_for(status: dict) -> LoginNotice | None:
@@ -87,33 +87,37 @@ def update_notice_for(note: dict) -> LoginNotice | None:
     kind = note.get("kind")
     went = (f"The update {left or 'that was loaded'} did not pass its checks at the start, so this PC runs "
             f"{now or 'the previous version'} again.")
+    if kind == "updated":                                   # the first healthy start of a newer version (E-311)
+        return LoginNotice(f"TGOS was updated{f' to {now}' if now else ''}",
+                           f"This PC ran {left or 'an older version'} before. If something stopped working since then, open the page Updates "
+                           "of the TGOS Security Dashboard: it says whether this PC can go back, and does it.", page="updates")
     if kind == "went_back":                                 # the version left is on the list of versions that updates skip
         return LoginNotice("TGOS went back to the previous version",
-                           f"{went} Updates skip {left or 'that version'}; the next version comes as usual.", opens_dashboard=False)
+                           f"{went} Updates skip {left or 'that version'}; the next version comes as usual.", page="updates")
     if kind == "went_back_unlisted":                        # greenboot went back, but nothing could be put on that list
-        return LoginNotice("TGOS went back to the previous version", went, opens_dashboard=False)
+        return LoginNotice("TGOS went back to the previous version", went, page="updates")
     ended = (f"The update {left or 'that was loaded'} did not finish starting, several times in a row, so this PC runs "
              f"{now or 'the previous version'} again.")
     if kind == "count_ended":                               # GRUB started the previous version when the count of starts ended (D-112)
         return LoginNotice("TGOS went back to the previous version",
-                           f"{ended} Updates skip {left or 'that version'}; the next version comes as usual.", opens_dashboard=False)
+                           f"{ended} Updates skip {left or 'that version'}; the next version comes as usual.", page="updates")
     if kind == "count_ended_unlisted":
-        return LoginNotice("TGOS went back to the previous version", ended, opens_dashboard=False)
+        return LoginNotice("TGOS went back to the previous version", ended, page="updates")
     if kind == "start_count_ended":                         # the count of the running version's next starts ended (KI-151, D-135)
         return LoginNotice("TGOS started the previous version",
                            f"{f'Version {left}' if left else 'The version that ran before'} did not finish starting, or did not pass its "
                            f"checks at the start, several times in a row, so this PC now runs {now or 'the previous version'}. That happens, for example, when a start in Protected "
                            "Gaming Mode cannot check or measure the system's files. Updates can load "
                            f"{left or 'that version'} again. If this happens again, see section 7 of TGOS's guide \"Installing, updating "
-                           "and recovering TGOS\".", opens_dashboard=False)
+                           "and recovering TGOS\".", page="updates")
     if kind == "not_started":
         return LoginNotice("TGOS started the previous version",
                            f"This start runs {now or 'the previous version'} instead of the update {left or 'that was loaded'}. "
                            "Either the update could not start, or the previous version was chosen in the boot menu. The daily "
                            "update can load it again. If the screen said \"bad shim signature\" at the start, see section 7.2 of "
                            "TGOS's guide \"Installing, updating and recovering TGOS\". To keep the older of the two versions and "
-                           "skip the newer one, run: ujust tgos-updates back (it says what it will do and asks first)",
-                           opens_dashboard=False)
+                           "skip the newer one, open the TGOS Security Dashboard's page Updates, or run: ujust tgos-updates back (both ask first)",
+                           page="updates")
     return None
 
 
@@ -173,16 +177,17 @@ def first_time(mark: Path | None) -> bool:
         return True                                         # no mark possible: the notice matters more than a second one
 
 
-def open_dashboard() -> None:
+def open_dashboard(page: str = "overview") -> None:
     exe = shutil.which("tgos-dashboard") or "/usr/bin/tgos-dashboard"
-    subprocess.Popen([exe], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    subprocess.Popen([exe, "--page", page], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                      start_new_session=True)
 
 
-def show(notice: LoginNotice, gi_modules=None, seconds: int = SHOWN, on_open=open_dashboard) -> bool:
+def show(notice: LoginNotice, gi_modules=None, seconds: int = SHOWN, on_open=None) -> bool:
     """Send the notice over the desktop's notification service (org.freedesktop.Notifications) and open the dashboard if it is
-    clicked, or its button pressed, within `seconds`. False if the notice could not be sent (no PyGObject, no service yet). A notice
-    that opens nothing has no actions and returns as soon as it is sent."""
+    clicked, or its button pressed, within `seconds`, on the notice's page. False if the notice could not be sent (no PyGObject, no
+    service yet)."""
+    on_open = on_open or (lambda: open_dashboard(notice.page))
     name, path = "org.freedesktop.Notifications", "/org/freedesktop/Notifications"
     try:
         if gi_modules is None:
@@ -204,7 +209,7 @@ def show(notice: LoginNotice, gi_modules=None, seconds: int = SHOWN, on_open=ope
 
         # Subscribed before the notice exists, so that no answer to it can come first. GDBus delivers only signals from the
         # current owner of the service's name.
-        for member in ("ActionInvoked", "NotificationClosed") if notice.opens_dashboard else ():
+        for member in ("ActionInvoked", "NotificationClosed"):
             bus.signal_subscribe(name, name, member, path, None, Gio.DBusSignalFlags.NONE, signal)
         caps = bus.call_sync(name, path, name, "GetCapabilities", None, GLib.VariantType("(as)"), Gio.DBusCallFlags.NONE,
                              10000, None).unpack()[0]
@@ -212,15 +217,13 @@ def show(notice: LoginNotice, gi_modules=None, seconds: int = SHOWN, on_open=ope
         hints = {"desktop-entry": GLib.Variant("s", "org.tgos.Dashboard"), "urgency": GLib.Variant("y", 1)}
         # "default" is a click on the notice itself (KDE Plasma shows no button for it); "open" is a button where the service
         # shows buttons. -1: the service's own time on the screen, after which Plasma keeps the notice in its history.
-        actions = ["default", "Open the dashboard", "open", "Open the dashboard"] if notice.opens_dashboard else []
+        actions = ["default", "Open the dashboard", "open", "Open the dashboard"]
         args = GLib.Variant("(susssasa{sv}i)", (APP, 0, ICON, notice.title, body, actions, hints, -1))
         sent.append(bus.call_sync(name, path, name, "Notify", args, GLib.VariantType("(u)"), Gio.DBusCallFlags.NONE, 10000,
                                   None).unpack()[0])
     except Exception as exc:  # noqa: BLE001 - no PyGObject or no notification service: nothing to show, nothing to break
         print(f"tgos login notice: could not show the notice ({exc})", file=sys.stderr)
         return False
-    if not notice.opens_dashboard:
-        return True
     GLib.timeout_add_seconds(seconds, lambda: (loop.quit(), False)[1])
     loop.run()
     return True
@@ -252,7 +255,8 @@ def tell(notice: LoginNotice, mark: Path | None, sleep=time.sleep) -> int:
 
 
 def update_main(env=os.environ, sleep=time.sleep) -> int:
-    """`tgos-dashboard --update-notice`: one notice per start and login if greenboot went back or GRUB started the previous version."""
+    """`tgos-dashboard --update-notice`: one notice per start and login if TGOS was updated, greenboot went back or GRUB started
+    the previous version."""
     note = wait_for_update_note()
     notice = update_notice_for(note) if note is not None else None
     if notice is None:

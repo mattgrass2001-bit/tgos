@@ -1,0 +1,126 @@
+
+=================== [00:30:03Z] 1. a counted start: the count's arming, grubenv, PCR 8, K-10 and the verdict
+[lab 00:30:05] reverted tgos-dev to cb3-ready
+[lab 00:30:48] ssh is up after ~15s
+running
+1-S2: a new start answered: 17.30 s of uptime (boot 143f91e1-1b8d-46fa-b32a-4b9ec610fcf6)
+running
+PCR 8 events naming boot_counter: 2
+   "grub_cmd: decrement boot_counter\0"
+   "grub_cmd: save_env boot_counter\0"
+[   43.097270] tgos tgos-failed-updates[3736]: the next starts of sha256:8d5ac94c33f6 are counted (boot_counter=4): a start that passes greenboot's check ends the count; if none of 4 starts does (a Protected Gaming Mode start that stops, KI-151), GRUB starts t
+## tgos status: the verdict, K-10, K-11, PM-2
+verdict: met_on_virtual_tpm
+K-10 pass The kernel (PCR 4 Authenticode b063c38eeef0b281...) and its initrd (PCR 9, directly after the kernel file #99, nothing after them) are those of tgos 7.3.6-ogc4.1.fc45.x86_64 (image build 45.20261207-tgos.0.1.8), as published in boot-files.json (5 ent
+K-11 fail the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root; the initrd measured t
+
+=================== [00:31:33Z] 2. a counted version whose protected starts stop: 0.1.8's .ostree.cfs in the new deployment's place, with fs-verity
+[lab 00:31:38] reverted tgos-dev to cb3-ready
+[lab 00:32:19] ssh is up after ~15s
+running
+the new deployment's entry: /ostree/boot.0/default/8ceec6817b6ef067e8d8ebd9779ffe1e211d367c644386324806c894a5a7496b/0
+booted: /sysroot/ostree/deploy/default/deploy/189a7e3c390c4d41bb94c5cb3c137d2faa6392e6e6af3e36763703c75c8f8234.0
+other: /sysroot/ostree/deploy/default/deploy/cba976f517d8fd7d0881da7165efc7adc410b387d0a6b6cbf29b51721730eead.0
+5b952df2ad2f31aeefd6a30e12cd8d4eed6054dfbaa1eaa0aa8f3cb786fda4f8  /sysroot/ostree/deploy/default/deploy/189a7e3c390c4d41bb94c5cb3c137d2faa6392e6e6af3e36763703c75c8f8234.0/.ostree.cfs
+c98ad545df683a88acd82a148b6c14c8d305c0363bb805e6a29a2bebb50b2665  /sysroot/ostree/deploy/default/deploy/cba976f517d8fd7d0881da7165efc7adc410b387d0a6b6cbf29b51721730eead.0/.ostree.cfs
+--------------------V- /sysroot/ostree/deploy/default/deploy/189a7e3c390c4d41bb94c5cb3c137d2faa6392e6e6af3e36763703c75c8f8234.0/.ostree.cfs
+--------------------V- /sysroot/ostree/deploy/default/deploy/cba976f517d8fd7d0881da7165efc7adc410b387d0a6b6cbf29b51721730eead.0/.ostree.cfs
+fs-verity switched on for /sysroot/ostree/deploy/default/deploy/189a7e3c390c4d41bb94c5cb3c137d2faa6392e6e6af3e36763703c75c8f8234.0/.ostree.cfs
+after:
+c98ad545df683a88acd82a148b6c14c8d305c0363bb805e6a29a2bebb50b2665  /sysroot/ostree/deploy/default/deploy/189a7e3c390c4d41bb94c5cb3c137d2faa6392e6e6af3e36763703c75c8f8234.0/.ostree.cfs
+--------------------V- /sysroot/ostree/deploy/default/deploy/189a7e3c390c4d41bb94c5cb3c137d2faa6392e6e6af3e36763703c75c8f8234.0/.ostree.cfs
+-rw-r--r--. 1 root root 56360960 Dec 22 00:24 /sysroot/ostree/deploy/default/deploy/189a7e3c390c4d41bb94c5cb3c137d2faa6392e6e6af3e36763703c75c8f8234.0/.ostree.cfs.lab-orig
+2: another deployment's start answered (boot af3c77f70e6845d7afd2834793eaad2a)
+running
+[00:34:44] a start answered: af3c77f70e6845d7afd2834793eaad2a /ostree/boot.0/default/b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/0
+148:[   48.075050] reboot: Restarting system
+149:BdsDxe: loading Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+150:BdsDxe: starting Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+248:78[!p[!!!!!!] Failed to execute /sbin/init.
+249:systemd[1]: Failed to execute /sbin/init, giving up: Input/output error
+250:[   14.031799] reboot: Restarting system
+251:BdsDxe: loading Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+252:BdsDxe: starting Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+350:78[!p[!!!!!!] Failed to execute /sbin/init.
+351:systemd[1]: Failed to execute /sbin/init, giving up: Input/output error
+352:[   14.025958] reboot: Restarting system
+353:BdsDxe: loading Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+354:BdsDxe: starting Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+452:78[!p[!!!!!!] Failed to execute /sbin/init.
+453:systemd[1]: Failed to execute /sbin/init, giving up: Input/output error
+454:[   14.004321] reboot: Restarting system
+455:BdsDxe: loading Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+456:BdsDxe: starting Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+554:78[!p[!!!!!!] Failed to execute /sbin/init.
+555:systemd[1]: Failed to execute /sbin/init, giving up: Input/output error
+556:[   13.955332] reboot: Restarting system
+557:BdsDxe: loading Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+558:BdsDxe: starting Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+
+=================== [00:34:46Z] 3. a counted version whose check fails: a required greenboot check that fails
+[lab 00:34:50] reverted tgos-dev to cb3-ready
+[lab 00:35:29] ssh is up after ~15s
+running
+total 4
+-rwxr-xr-x. 1 root root unconfined_u:object_r:etc_t:s0 69 Dec 22 00:35 99-lab-fail.sh
+3: another deployment's start answered (boot 1eaddabd103d421e88d6b93dc1cd995c)
+running
+[00:37:19] a start answered: 9a0f6d2b14fa4900bba69ce1f3d4099d /ostree/boot.0/default/8ceec6817b6ef067e8d8ebd9779ffe1e211d367c644386324806c894a5a7496b/0
+[00:37:50] a start answered: 1eaddabd103d421e88d6b93dc1cd995c /ostree/boot.1/default/b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/0
+151:[   42.136949] reboot: Restarting system
+152:BdsDxe: loading Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+153:BdsDxe: starting Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+679:[   13.809589] reboot: Restarting system
+680:BdsDxe: loading Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+681:BdsDxe: starting Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+1207:[   14.093006] reboot: Restarting system
+1208:BdsDxe: loading Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+1209:BdsDxe: starting Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+1736:[   12.576208] reboot: Restarting system
+1737:BdsDxe: loading Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+1738:BdsDxe: starting Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+2266:[   17.771117] reboot: Restarting system
+2267:BdsDxe: loading Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+2268:BdsDxe: starting Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+
+=================== [00:37:51Z] 4. a menu choice during a count: the second entry once (grub2-reboot 1), then the first again
+[lab 00:37:57] reverted tgos-dev to cb3-ready
+[lab 00:38:36] ssh is up after ~18s
+running
+4-S2-second-entry: a new start answered: 19.54 s of uptime (boot 386e50ee-72c7-476f-aaa9-bf32f8e89491)
+running
+4-S3: a new start answered: 11.35 s of uptime (boot a515060e-c1d8-4a76-8d9e-f36329d08101)
+running
+/srv/tgos-lab/work/dev-cb3eb86-evidence/e273/4-S2-state.txt:## entry: tgos.mode=protected ostree=/ostree/boot.0/default/b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/0 
+/srv/tgos-lab/work/dev-cb3eb86-evidence/e273/4-S2-state.txt:tgos_counted=running:sha256:8d5ac94c33f69eb0c3578e96ce12cdc69b90cb4cced4ee52cf2cebc0b970f997
+/srv/tgos-lab/work/dev-cb3eb86-evidence/e273/4-S2-state.txt:[   38.939009] tgos tgos-failed-updates[3831]: the next starts of sha256:8d5ac94c33f6 are counted (boot_counter=4): a start that passes greenboot's check ends the count; if none of
+/srv/tgos-lab/work/dev-cb3eb86-evidence/e273/4-S3-state.txt:## entry: tgos.mode=protected ostree=/ostree/boot.1/default/b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/0 
+/srv/tgos-lab/work/dev-cb3eb86-evidence/e273/4-S3-state.txt:tgos_counted=running:sha256:8d5ac94c33f69eb0c3578e96ce12cdc69b90cb4cced4ee52cf2cebc0b970f997
+
+=================== [00:39:48Z] 4b. step 4 with E-273's code in both entries: the e921e7f build first, cb3eb86 second
+[lab 00:39:52] reverted tgos-dev to cb3-ready
+[lab 00:40:32] ssh is up after ~18s
+running
+2026/12/22 00:40:32 INFO Not using native diff for overlay, this may cause degraded performance for building images: kernel has CONFIG_OVERLAY_FS_REDIRECT_DIR enabled
+Queued for next boot: ostree-image-signed:docker://registry.tgos.lab:5000/tgos:e263
+  Version: 45.20261207-tgos.0.1.8
+  Digest: sha256:86589dc726c0659074f28d9099fe374a1bf02d643d0aebb8cd2359350e4bdaa5
+4b-S1: a new start answered: 11.86 s of uptime (boot ff79a909-5e34-45a3-b7fd-a354fb60109e)
+running
+4b-S2-second-entry: a new start answered: 11.80 s of uptime (boot 89628910-5c5b-4050-a4c0-cdf9c577ebda)
+running
+4b-S3: a new start answered: 11.59 s of uptime (boot 28c50c41-361c-4402-93b9-15357a9c1da6)
+running
+/srv/tgos-lab/work/dev-cb3eb86-evidence/e273/4b-S2-state.txt:## entry: tgos.mode=protected ostree=/ostree/boot.1/default/8ceec6817b6ef067e8d8ebd9779ffe1e211d367c644386324806c894a5a7496b/0 
+/srv/tgos-lab/work/dev-cb3eb86-evidence/e273/4b-S2-state.txt:## E-273's code in the running deployment: 5 lines
+/srv/tgos-lab/work/dev-cb3eb86-evidence/e273/4b-S2-state.txt:[    9.519103] tgos tgos-failed-updates[2499]: sha256:8d5ac94c33f6 runs while the next starts of sha256:86589dc726c0 are counted (D-135): chosen in the boot menu. The trigger and 
+/srv/tgos-lab/work/dev-cb3eb86-evidence/e273/4b-S2-state.txt:[    9.519103] tgos tgos-failed-updates[2499]: sha256:8d5ac94c33f6 runs while the next starts of sha256:86589dc726c0 are counted (D-135): chosen in the boot menu. The trigger and 
+/srv/tgos-lab/work/dev-cb3eb86-evidence/e273/4b-S2-state.txt:[   16.756563] tgos tgos-failed-updates[3709]: the next starts of sha256:86589dc726c0 are counted (boot_counter=4): a start that passes greenboot's check ends the count; if none o
+/srv/tgos-lab/work/dev-cb3eb86-evidence/e273/4b-S2-state.txt:K-11 fail the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initr
+/srv/tgos-lab/work/dev-cb3eb86-evidence/e273/4b-S3-state.txt:## entry: tgos.mode=protected ostree=/ostree/boot.1/default/342681a858e7d8cf62c86c603b8ae249857710430430bbcb1718713aca437533/0 
+/srv/tgos-lab/work/dev-cb3eb86-evidence/e273/4b-S3-state.txt:## E-273's code in the running deployment: 5 lines
+/srv/tgos-lab/work/dev-cb3eb86-evidence/e273/4b-S3-state.txt:tgos_counted=running:sha256:86589dc726c0659074f28d9099fe374a1bf02d643d0aebb8cd2359350e4bdaa5
+/srv/tgos-lab/work/dev-cb3eb86-evidence/e273/4b-S3-state.txt:[   15.109369] tgos tgos-failed-updates[3610]: the next starts of sha256:86589dc726c0 (the boot menu's first entry; sha256:8d5ac94c33f6, which runs, was chosen in the boot menu, o
+/srv/tgos-lab/work/dev-cb3eb86-evidence/e273/4b-S3-state.txt:K-11 fail the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initr
+[lab 00:57:47] tgos-dev stopped
+##### cb3-e273 done 00:57:47
