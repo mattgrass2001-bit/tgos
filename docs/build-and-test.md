@@ -697,7 +697,8 @@ and `main`: a verifier acts on it once its own list has it, and a PC's `tgos sta
 
    Or on one of GitHub's machines, which needs nobody's PC and no ISO: "Lab cases" (`lab.yml`), "Run workflow" on a branch that has
    the released version, with `cases` set to `published-0.1.8` (the previous version; [The lab on GitHub's
-   machines](#the-lab-on-githubs-machines)).
+   machines](#the-lab-on-githubs-machines)). For 0.1.9 both passed there, 33 and 17 checks in 48 minutes (E-495). Copy the output
+   from the job's log into `evidence/M5/VERSION/`.
 
    OLD-UNATTENDED-ISO is the previous version's `…-LAB-unattended.iso`; `--by-itself` is for a previous version that already
    follows the published address (0.1.6 and later). For 0.1.7 both passed, 33 and 17 checks, from 17:23 UTC on (E-059 c and d).
