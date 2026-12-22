@@ -146,7 +146,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-124](#d-124) | K-10 fails when PCR 8 names `gfxterm` or `normal_exit`, and when an initrd file is not on the kernel's local device | accepted; UNIT on VIRTUAL vectors; GRUB's side read in its source (THEORETICAL); PHYSICAL once: K-10 passed on the development PC's real GRUB configuration (E-282) | 2026-12-16 |
 | [D-125](#d-125) | K-10 requires a command line on which a kernel without its initrd cannot reach user space: every `root=` by UUID or label, `rootfstype=` only btrfs, xfs or ext4, no `initrd=` or `initrdmem=` | accepted; UNIT on VIRTUAL vectors; GRUB's and the kernel's side read in their sources (THEORETICAL); PHYSICAL once: K-10 passed on the development PC's measured command line (E-282) | 2026-12-16 |
 | [D-126](#d-126) | The image build and `tools/bootfiles.py add` refuse a kernel built without an option that a check's PASS takes for granted (module signing, the early lockdown LSM, sysctl, the BPF LSM, both IOMMU drivers, KASLR) | accepted; UNIT; the real configs of 0.1.7, 0.1.8 and the next bases pass | 2026-12-16 |
-| [D-127](#d-127) | A version is released only when the kernel its boot-files entries name has been examined: the early words, the initcalls and the parameter sweep of that very kernel are in `tests/fixtures/kernel/`, so K-6's completeness tests run on it | accepted; UNIT; the kernels of 0.1.6, 0.1.7 and 0.1.8 have them | 2026-12-16 |
+| [D-127](#d-127) | A version is released only when the kernel its boot-files entries name has been examined: the early words, the initcalls and the parameter sweep of that very kernel are in `tests/fixtures/kernel/`, so K-6's completeness tests run on it | accepted; UNIT; the kernels of 0.1.6, 0.1.7 and 0.1.8 have them, and 7.3.9-ogc1.1 for the version after 0.1.9 | 2026-12-16 |
 | [D-128](#d-128) | `tgos verify-result --require-met` and `--require-pass CHECK` let a relying party ask for the verdict `met` on a physical TPM and for single checks; a required check counts only as `pass` on a basis the TPM binds, never on the attester's word | accepted; UNIT, also on the real verifier's results for the genuine 0.1.8 boot vectors (VIRTUAL) | 2026-12-16 |
 | [D-129](#d-129) | On protected starts TGOS's initramfs drops `CAP_SYS_RAWIO` from PID 1's bounding set before udev, dracut's hooks and the boot splash, and measures the deployment as pinned only where no process kept it, so K-11's pass shows the IOMMU domain type lock that an `/etc` mask could switch off unseen | accepted; UNIT, lab VM VIRTUAL (E-264's cases on `cb3eb86`); no debugfs or configfs in Protected Gaming Mode | 2026-12-16 |
 | [D-130](#d-130) | From the initramfs until greenboot's check has passed, a kernel panic restarts the PC after 30 s instead of leaving it stopped, so GRUB's count of failed starts (D-135) goes on by itself; after a passed check the system's own setting comes back | accepted; UNIT, lab VM VIRTUAL (four panics restarted after 30 s, on `cb3eb86`) | 2026-12-16 |
@@ -202,8 +202,15 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-217](#d-217) | The boot loader is updated where db lacks Microsoft UEFI CA 2023 when the update changes no file the firmware checks: bootupd's check is skipped only when every file but GRUB is on the EFI partition already, byte for byte | accepted | 2026-12-22 |
 | [D-218](#d-218) | TGOS's evidence goes to other verifiers as tpm2-tools' files, checked by a tool without TGOS's code; a withheld firmware event keeps an empty header that tpm2-tools reads | accepted; UNIT | 2026-12-22 |
 | [D-220](#d-220) | TGOS's image keeps programs from making the kernel load `tls` (CVE-2026-145930, "Dirty Wrap") and the protocols SCTP, RDS, RxRPC and PF_KEY: `blacklist` lines, a check in the build, and `tls.ko` of 7.3.6 withdrawn; a network bond stops working | accepted; VIRTUAL | 2026-12-22 |
+| [D-221](#d-221) | No program without root brings one of 89 rarely used modules into the kernel, and TLS and bonding stay closed with the fixed kernel too | accepted, for the version after 0.1.9; VIRTUAL | 2026-12-22 |
+| [D-222](#d-222) | Only root may use io_uring, and memory addresses are drawn from the largest range | accepted, for the version after 0.1.9; VIRTUAL on the base with kernel 7.3.9, Steam's start and a Proton among it | 2026-12-22 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 | [D-226](#d-226) | 0.1.9 is released with the slow minutes of its first start (fs-verity for every file); the development PC's first start says whether `stable` may move | accepted | 2026-12-22 |
+| [D-230](#d-230) | The build has bootupd write its record of the boot loader again when the base's record does not name the GRUB and shim that the base carries, so that the newer GRUB reaches PCs | accepted, for the version after 0.1.9 | 2026-12-22 |
+| [D-231](#d-231) | Every program that runs with root's rights for whoever starts it is on a list that was read; two of the base's lose those rights, and a new one stops the build | accepted, for the version after 0.1.9; UNIT | 2026-12-22 |
+| [D-232](#d-232) | The base's rule that keeps HDMI and DisplayPort sound awake stays as Bazzite has it | accepted, for the version after 0.1.9 | 2026-12-22 |
+| [D-233](#d-233) | 0.1.10 is made on Bazzite 45.20261221 with kernel 7.3.9 now: without the driver for Fanatec wheels, and with a freeze on some ASUS boards named at the top of its notes | accepted | 2026-12-22 |
+| [D-234](#d-234) | greenboot's health check starts after TuneD, so that TuneD does not wait for the lock of greenboot's way back | accepted, for the version after 0.1.9 | 2026-12-22 |
 | [D-238](#d-238) | The walk that gives files fs-verity goes by inode, rests after each sync and fits its portions to the disk | accepted, for the version after 0.1.9; VIRTUAL | 2026-12-22 |
 
 ## Records
@@ -2966,6 +2973,8 @@ Open decisions that only the project's owner can take are not recorded here unti
     **[UNTESTED]**: no VM has run it ([record](../evidence/fixes/count-starts/README.md), "Not shown"). *Later, 2026-12-15:* seen in a
     lab VM (E-204, VIRTUAL, [record](../evidence/fixes/count-starts/vm-e204/README.md)): `arm` ran after greenboot's `ExecStop=` within the 15 s stop timeout, four starts that
     stopped in the emergency shell were counted, and a failed check kept its four starts. Not on a PC.
+  - *Later (E-500):* on a PC whose `/boot` is not a mount of its own, greenboot's unit up to 0.16.6 was not stopped at a shutdown at all, so there was neither a count nor a way back.
+    greenboot 0.16.7, in the base of 0.1.10, stops its unit there too, and TGOS's count follows it (UNIT, each base's own systemd in namespaces). TGOS asks for a separate `/boot`.
 - **Evidence:** E-224; `image/files/usr/libexec/tgos/tgos-failed-updates`,
   `image/files/usr/lib/systemd/system/greenboot-set-rollback-trigger.service.d/20-tgos-count-starts.conf`, `image/build/build.sh`,
   `tests/test_unfinalized_trigger.py`, `tests/test_failed_updates.py`, [record](../evidence/fixes/count-starts/README.md),
@@ -4171,6 +4180,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 
 - **Status:** accepted. UNIT (`tests/test_examined_kernels.py`, E-256). The kernels of 0.1.6, 0.1.7 (7.3.5-ogc3.1) and
   0.1.8 (7.3.6-ogc4.1) have their three tables, and their headers name the listed kernels.
+  So has the kernel of the version after 0.1.9 (7.3.9-ogc1.1, E-479).
 - **Context:** K-6 is a reject list: a command-line word TGOS has not reviewed passes. Its completeness rests on three
   examinations of the kernel itself, kept as fixtures in `tests/fixtures/kernel/`: the words the kernel looks up outside
   its parameter tables (`early-words-<kver>.tsv`), its initcalls, for `initcall_blacklist=` (`initcalls-<kver>.tsv`), and
@@ -4752,8 +4762,8 @@ Open decisions that only the project's owner can take are not recorded here unti
      image that no PC is meant to keep, and the check would have to be done again on the release.
 - **Consequences:**
   - A release takes one restart of the development PC by the owner between the tag and the move of `stable`.
-  - The PC is checked with its own state, for example its added packages. On such a PC `bootc switch` refuses (KI-08), and the
-    daily update still follows `stable`, which gives the older version until step 6. There the switch is
+  - The PC is checked with its own state, for example its added packages. On such a PC `bootc switch` drops the added packages (E-203, VIRTUAL; corrected on 2026-12-22, this record said
+    that it refuses, but that is `bootc upgrade`, KI-08), and the daily update still follows `stable`, which gives the older version until step 6. There the switch is
     `sudo rpm-ostree rebase ostree-image-signed:docker://ghcr.io/OWNER/tgos:VERSION`, and after step 6 the same command with
     `stable` puts the PC back on the published address, which then names the same image (**[UNTESTED]**; 0.1.8 was staged with
     `rpm-ostree upgrade` after `stable` had moved, E-148).
@@ -4786,6 +4796,7 @@ Open decisions that only the project's owner can take are not recorded here unti
   - The gaps are in [KI-170](known-issues.md): "Power Saver", other kinds of sound chips, "Performance" on a PC that is unplugged or plugged in later, a chip that appears late.
   - Nothing in `/etc` changes. A `ppd.conf` or a TuneD profile that the owner made keeps working; the fix is there whenever one of the two profiles runs, also when it was chosen with `tuned-adm`.
   - TGOS never gives TuneD a profile name of its own that the desktop could choose ([tests/test_everyday_sound.py](../tests/test_everyday_sound.py) checks it).
+  - *Later (E-500):* the base of 0.1.10 keeps the HDMI and DisplayPort outputs awake by a rule for WirePlumber. This decision still leaves their chips alone; that rule stays as Bazzite has it ([D-232](#d-232)).
 - **Evidence:** E-290, [tests/test_everyday_sound.py](../tests/test_everyday_sound.py), [record](../evidence/fixes/everyday-sound/README.md) with the [review](../evidence/fixes/everyday-sound/review.md).
 
 ### D-146
@@ -6416,6 +6427,7 @@ does (2026-12-22)**
   3. `tls.ko` of 7.3.6 is withdrawn in `data/reference/kernel-modules.json` ([D-134](#d-134)), so K-12 names it, with the CVE, where a protected start loaded it. K-12 stays shown and
      not counted.
   4. The file for `tls` goes away with the base that has kernel 7.3.9 ([roadmap, task 9](roadmap.md#9-a-newer-bazzite-base-for-0110)). The file for the protocols stays.
+     *Later (E-480, the same day):* it stays as well ([D-221](#d-221)).
 - **Rejected alternatives and why:**
   1. `install tls /bin/false`, the way out that the finder and the news give. It also stops the drivers of some network cards that need `tls` (`mlx5_core`, `cxgb4`, `csiostor`, `nfp`, `funeth`):
      a PC with such a card would have no network after the update, and could not get the next one.
@@ -6431,6 +6443,60 @@ does (2026-12-22)**
     packet marks), which the kernel project's records say a program without root reaches. So 0.1.10 is urgent.
   - The files prove nothing to a verifier. A remote verifier sees the kernel's version (K-10), and with K-12 which modules were loaded.
 - **Evidence:** E-478, [record](../evidence/fixes/closed-modules/README.md), `tests/test_closed_modules.py`, the VM case `what-a-program-can-make-the-kernel-load`.
+
+### D-221
+
+**No program without root brings one of 89 rarely used modules into the kernel, and TLS and bonding stay closed with the fixed kernel too (2026-12-22)**
+
+- **Status:** accepted, for the version after 0.1.9 (E-480). VIRTUAL; **[UNTESTED]** on a PC.
+- **Context:** [D-220](#d-220) closed eight modules because of one flaw with a public program. That flaw was not the first of its kind and will not be the last: any program can ask this
+  kernel for 493 modules, and the kernel project published 11,679 records of flaws in 2026. A flaw in a module that is not in the kernel harms nobody. So the question is which modules a
+  gaming PC does without ([the numbers and what each module is for](../evidence/fixes/closed-modules/wider/README.md)).
+- **Decision:**
+  1. `tgos-closed-protocols.conf` names 48 modules: protocols and tunnels of data centres, mobile networks, cars and radios, disks over a network, firewall helpers for H.323, SNMP, Amanda
+     and SANE, and devices made for tests. `tgos-closed-traffic-control.conf` names 39 queues, filters, matches and actions.
+  2. `tgos-closed-tls.conf` stays with kernel 7.3.9, which has the fix for "Dirty Wrap". `tls` had 23 records in 2026 and `bonding` 22. A program that can use kernel TLS goes on without it, and
+     two network cards joined into one are rare on a PC for games.
+  3. `dev.tty.ldisc_autoload=0`: a program without root has no line discipline of a serial port loaded either.
+  4. A module goes on the list when no game, no service of the image and no ordinary use of a gaming PC is known to ask for it. The number of its flaws decides nothing alone:
+     `qrtr` stays open because Wi-Fi 7 cards need it, `ib_core` because many names bring it and an RDMA card's parts would no longer load.
+  5. `image/build/modules-check.py` holds the same 89 names and stops a build in which an alias, a need of another module or a line in modules-load.d still brings one.
+- **Rejected alternatives and why:**
+  1. A list of what may be loaded instead of what may not. Every controller, card and file system that Bazzite supports would have to be on it, and one forgotten name breaks a PC.
+  2. `install NAME /bin/false`. It also stops drivers that need the module (as in D-220), and root's own `modprobe`.
+  3. A small service that loads `bonding` when a connection needs it, so that bonds keep working. Fedora lets every user at the PC add a connection for the whole system, so any program of theirs
+     could ask that service, and the way to `tls` would be open again.
+  4. Closing `sch_fq_pie` and `sch_dualpi2` too. The first version did. Players set them to lower the network's delay, and `net.core.default_qdisc` fails with a closed queue.
+- **Consequences:**
+  - Network bonds do not start. A few uncommon programs need one command first: Docker Swarm (`xt_ipvs`), python-can's periodic sending (`can_bcm`), MACsec networks, CAN tests with `vcan`,
+    `nbd-client`, HFSC and other queues for traffic shaping. `sudo modprobe NAME` works until the next restart; a copy of the file in `/etc/modprobe.d` without the module's line works for good.
+    A line in `/etc/modules-load.d` does not, because systemd obeys `blacklist` lines.
+  - The lists prove nothing to a verifier, as in D-220.
+  - A new base can bring new modules. The build says when a closed one opens; it does not say which new ones should be closed. `tools/surface.py` in the record lists them again.
+- **Evidence:** E-480, [record](../evidence/fixes/closed-modules/wider/README.md), `tests/test_closed_modules.py`, the VM case `what-a-program-can-make-the-kernel-load`.
+
+### D-222
+
+**Only root may use io_uring, and memory addresses are drawn from the largest range (2026-12-22)**
+
+- **Status:** accepted, for the version after 0.1.9 (E-481). VIRTUAL on the base with kernel 7.3.9, Steam's start and a Proton among it; **[UNTESTED]** on a PC.
+- **Context:** After the modules ([D-221](#d-221)) come the parts of the kernel that are always there. `io_uring` is the one with the best ratio: 73 published flaws in two years, a public
+  program of 2026 that uses it to exploit a flaw elsewhere, a switch in the kernel, and few programs found that need it ([record](../evidence/fixes/kernel-surface/README.md)).
+- **Decision:**
+  1. `kernel.io_uring_disabled = 1` in `/usr/lib/sysctl.d/60-tgos-io-uring.conf`, in every mode. Programs with `CAP_SYS_ADMIN` keep it, and so does a group that the player names in `kernel.io_uring_group`.
+  2. `vm.mmap_rnd_bits = 32`, the kernel's maximum, in `60-tgos-address-layout.conf`. 32-bit programs keep the default.
+  3. Each file names its way back: a file of the same name in `/etc/sysctl.d` with the kernel's own value. An empty file is not enough, because dracut copies the image's file into the
+     initrd, which sets the value first (found in the review).
+- **Rejected alternatives and why:**
+  1. The value 2, which takes `io_uring` from root too. Services such as `qemu-ga` may use it, and root has other ways into the kernel.
+  2. Only in Protected Gaming Mode. A flaw that gives a program root in General mode can change what the next protected start finds on the disk.
+  3. `net.core.bpf_jit_harden=2`, no user namespaces, and `proc_mem.force_override`: the record says why each was left out.
+- **Consequences:**
+  - A program that insists on `io_uring` fails. Known: Ghostty before 1.2.0, and a virtual machine whose disk is set to `io='io_uring'`. Programs in distrobox and toolbox lose it as well.
+    SDL3, libuv and libev go on without it, and so do Steam's client and a Proton (seen); what a game brings itself is not known.
+  - Test builds with the address sanitizer of an old compiler may not start.
+  - A verifier does not see either setting.
+- **Evidence:** E-481, [record](../evidence/fixes/kernel-surface/README.md), `tests/test_closed_modules.py`, the VM case `what-a-program-can-make-the-kernel-load`.
 
 ### D-225
 
@@ -6450,6 +6516,8 @@ does (2026-12-22)**
     and another GRUB it would have to be seen again.
   - 0.1.9 makes no PC worse: every 0.1.8 has GRUB 2.12-83. It does carry the change that lets a new GRUB reach PCs without Microsoft's 2023
     certificate ([D-217](#d-217)), so 0.1.10's GRUB reaches them.
+    *Later (E-500, the same day):* not by that change alone. The newer base's own record named the old GRUB, so no PC would have taken the new one; the build now
+    corrects the record ([D-230](#d-230)).
 - **Rejected alternatives:**
   1. Move to 45.20261221 now and delay 0.1.9: PCs would wait longer for the fixes that 0.1.9 has, among them updates that are lost and starts that do not end well.
   2. Take only GRUB from the newer base: TGOS would ship a mix that neither Bazzite nor Fedora ships and tests, and rpm's list of files in the image would no longer be true.
@@ -6482,6 +6550,129 @@ does (2026-12-22)**
   2. Do the work during the start, before the login. The start would take those minutes, and E-231 step 8b saw other parts of the start fail meanwhile.
 - **Consequences:** the release notes and [KI-270](known-issues.md) say it. A gentler walk is work for 0.1.10.
 - **Evidence:** E-490, [record](../evidence/fixes/verity-pacing/vm-update-path/README.md).
+
+### D-230
+
+**The build has bootupd write its record again when the base's record does not name the base's own boot loader (2026-12-22)**
+
+- **Status:** accepted, for the version after 0.1.9 (E-500). UNIT with the base's own programs; VIRTUAL from 0.1.8 to a build with this change, with both of Microsoft's certificates and with only the 2011 ones; **[UNTESTED]** on a PC. It makes one exception to [INV-17](security-invariants.md#inv-17).
+- **Context:** Bazzite 45.20261221 carries GRUB 2.12-84 with 16 security fixes, and that is one of the two reasons for 0.1.10. But `/usr/lib/bootupd/updates/EFI.json` in the same image names 2.12-83:
+  Fedora's image build writes the file, and Universal Blue's image between Fedora's and Bazzite's then installs `grub2-tools-extra`, which brought the newer GRUB along (inferred from the rpm database, where all of them have one transaction; [draft of a report](upstream/universal-blue-bootupd-record.md)). bootupd 0.3.2 compares only this record with its note about the PC (`can_upgrade_to`
+  in its source), never the files. So every PC would hear "At latest version" and keep the old GRUB ([KI-275](known-issues.md)). A test of the image, which has the new GRUB, does not show it.
+- **Decision:**
+  1. `image/build/bootupd-record.py` reads the versions from the folders `/usr/lib/efi/<component>/<version>` and from the package that owns `grub2-install`. If a record says something else, it runs
+     `bootupctl backend generate-update-metadata`, the command that made the record in the first place, with the build date of the newest of these packages, so that two builds give the same bytes.
+  2. It stops the build if a record is still wrong, if anything but the two records changed below `/usr/lib/modules`, `/usr/lib/efi`, `/usr/lib/bootupd`, `/usr/lib/ostree-boot` and `/boot` (content, mode, owner,
+     folders and links), or if the base chose another boot loader for its users (`default-bootloader`), which the command would forget.
+  3. The build takes the first digest of those folders before it, without the two records, and a digest of the records after it. Both have to be the same at the end of the build. `lab/release_judge.py` wants the
+     program's line that the records are right, with the versions of the shim and the GRUB that the check of the boot files read from the image.
+  4. A base whose records are right is left as it is.
+- **Rejected alternatives:**
+  1. Wait until Universal Blue repairs it. The fix would then come with some later base, and nobody would notice if it did not.
+  2. Write the versions into the two files ourselves. Then TGOS states what bootupd should find out.
+  3. Have `tgos-boot-loader-update` on the PC compare the files. It would have to do bootupd's work with the EFI partition by itself, in the one place where a mistake leaves a PC that does not start.
+  4. `bootupctl update` with force, at every start: it writes to the EFI partition every time.
+- **Consequences:**
+  - The two records are no program, no key and no code, and nothing measures them. shim, GRUB and the kernel stay the base's, byte for byte.
+  - A PC should take the new GRUB at its first start of 0.1.10, by the ways of [D-217](#d-217), and measures it from the next start on.
+  - Whoever changes the base sees in the build's `bootupd-record.txt` whether it was needed, and `lab/compare-bases` says it before the build.
+- **Evidence:** E-500, [output with the base's own programs](../evidence/M4/0.1.10/base/bootupd-record.txt), `tests/test_bootupd_record.py`, the VM cases `a-new-grub-with-the-update` and `a-new-grub-with-the-update-and-the-2011-certificates`.
+
+### D-231
+
+**Every program that runs with root's rights for whoever starts it is on a list that was read (2026-12-22)**
+
+- **Status:** accepted, for the version after 0.1.9 (E-500); UNIT. **[UNTESTED]** on a PC.
+- **Context:** a setuid program runs as root whoever starts it, so a flaw in one gives any program root, and some hand out rights by design. The base of 0.1.10 brings two new ones, as needs of other
+  packages. `spice-client-glib-usb-acl-helper` gives the person at the screen write access to any USB device, without a password and without a look at what it is. Any of their programs could
+  ask it for the keyboard's USB node, which `72-tgos-input-access.rules` had just taken away ([D-075](#d-075), [KI-83](known-issues.md)), or for a disk or a security key. `ksu` is Kerberos' `su`.
+  Neither the build nor the comparison of the bases looked at such programs.
+- **Decision:**
+  1. `image/build/root-programs.py` holds the setuid and setgid programs and the programs with file capabilities that were read, each with its mode, its owner and group, its capabilities and the reason why it stays.
+     Whatever differs from the list stops the build, a right that is gone too, and so does a program whose rights cannot be read. The image check asks the same of the finished image (`--check`), and
+     `lab/release_judge.py` wants its line.
+  2. The two new ones lose the setuid bit. The programs stay, so nothing that needs their packages breaks.
+  3. `99-tgos-hori-keyboard.rules` closes the keyboard and the mouse that the driver of HORI's truck wheel makes, by what they are and not only by their names. The build also takes one word out of the base's
+     own rule: `keymap`, the driver's setting that says what key a button of the wheel types. The wheel and its other settings stay open to games as before. `udev-check.py` stops the build when the
+     base's rule opens a setting or runs a program that nobody has read.
+- **Rejected alternatives:**
+  1. A polkit rule that refuses the SPICE helper's question. It would still be one more program that runs as root.
+  2. Removing the packages. KDE's remote desktop client is linked against the SPICE library.
+  3. Taking the bit from more of the old programs in the same step. Each of them has users (`sudo`, `mount`, containers without root); that needs its own look. The NVIDIA edition has two of its own, `nvidia-modprobe` and `Xorg.wrap`, which were in the base of 0.1.8 too.
+  4. A rule of TGOS that closes `keymap` again after the base's rule opened it. Between the two a program that keeps trying gets the file open, and keeps it (seen by a reviewer with the same
+     commands on ordinary files, 20 of 20 times).
+- **Consequences:**
+  - KDE's remote desktop client cannot hand a USB device of this PC to a virtual machine over SPICE. The client of the base before had no SPICE, so nobody loses it.
+  - `ksu` works only for root. Nobody is known to use it on a gaming PC.
+  - Giving a button of HORI's wheel another key needs `sudo` now.
+  - A new base stops the build more often, also at a change that is harmless. Somebody then reads it and changes the list.
+  - A person can still type into the session by other ways that games need, `/dev/uinput` among them (KI-83).
+- **Evidence:** E-500, `tests/test_root_programs.py`, `tests/test_input_access.py`, [udev's answers with and without the rule](../evidence/M4/0.1.10/base/hori-nodes.txt).
+
+### D-232
+
+**The base's rule that keeps HDMI and DisplayPort sound awake stays (2026-12-22)**
+
+- **Status:** accepted, for the version after 0.1.9 (E-500). Read, and seen with WirePlumber on a made-up output (UNIT); not heard on a PC.
+- **Context:** the base of 0.1.10 has a new file, `/usr/share/wireplumber/wireplumber.conf.d/51-disable-suspension.conf`: outputs with "hdmi" in their name are never put to sleep, so that TVs and receivers do not
+  swallow the first seconds of a sound. [D-145](#d-145) had left HDMI out, because the kernel keeps a graphics card powered while its sound part is awake, and whether that is good is open ([KI-81](known-issues.md)).
+- **Decision:** TGOS keeps the rule.
+- **Why:** it cures something that people hear. Bazzite ships it to all its users, so a fault would be noticed and repaired there. What speaks against it is only power, which nobody measured. And for the
+  open question of KI-81, a card that stays powered cannot miss the monitor's return; that is inferred, not seen.
+- **Rejected alternative:** a TGOS file that sets the timeout back to 5 seconds. It works (tried with the base's WirePlumber on a made-up output), and a person can write it for themselves
+  ([item 18](linux-annoyances.md#18-a-pop-when-sound-starts-after-a-pause)).
+- **Consequences:** a graphics card may draw more power while the monitor sleeps, after a sound was played on it. A test of KI-81 on a PC has to look at `power/runtime_status` of the card with this in mind.
+- **Evidence:** E-500, [what was read](../evidence/M4/0.1.10/base/reviews.md).
+
+### D-233
+
+**0.1.10 is made on Bazzite 45.20261221 now, with three known costs (2026-12-22)**
+
+- **Status:** accepted. Looked at again before the tag: a newer stable Bazzite whose kernel has the two things below is taken instead if one exists then.
+- **Context:** 45.20261221 has the fixes that 0.1.10 is for: kernel 7.3.9 against "Dirty Wrap", whose exploit is public, and GRUB 2.12-84. Reading the rest of it found three costs: some ASUS boards freeze at
+  the start with any kernel from 7.3.7 on ([KI-276](known-issues.md)); the driver for Fanatec wheels is missing ([KI-277](known-issues.md)); and 7.3.10, which no Bazzite has, fixes more flaws that a program without
+  root can reach ([KI-278](known-issues.md)).
+- **Decision:**
+  1. 0.1.10 is made on this base and does not wait.
+  2. Its notes name the boards at the top, with the way to stay on 0.1.9, and the Fanatec wheels below it.
+  3. The next base is the first stable Bazzite whose kernel has both: the change to the USB controllers taken back (`b8aedefa151e`), and the fixes of 7.3.10. It is not tied to the number 7.3.10,
+     which still has the freeze. Before it is pinned, its change log is read for `tun` (6.18.70 took such a change back), and its packages for `hid-fanatecff`.
+- **Why:** 0.1.9 closes the way to "Dirty Wrap" only where no network card needs the module `tls`, and it leaves GRUB's flaws open everywhere. The freeze is reported for four models of ASUS boards; how many others it
+  concerns is not known. It leaves a way back in the boot menu. The flaws of KI-278 are in 0.1.8 and 0.1.9 too, so waiting does not protect from them.
+- **Rejected alternatives:**
+  1. Wait for a Bazzite with 7.3.10 or later. Its date is not known, and 7.3.10 itself still freezes on those boards.
+  2. A kernel of TGOS's own with the change taken back. It would need a key of TGOS's own in the boot chain ([INV-17](security-invariants.md#inv-17), [D-002](#d-002)).
+  3. The Fanatec driver from the old base. Its module is made for kernel 7.3.6, and a new kernel refuses it. One of our own would have no signature that the kernel accepts.
+  4. Hold the update back on the boards that freeze. The programs that decide it are those of the old version, which is already on the PCs.
+  5. A kernel parameter that leaves the step out. None does (`drivers/usb/host/pci-quirks.c` of 7.3.9, read): the function has no switch. `initcall_blacklist=pci_apply_final_quirks` would leave out all the late
+     corrections for PCI devices with it, on every PC, because an image cannot set a parameter for some boards only.
+- **Consequences:** the notes carry more warnings than usual. A person with such a board who does not read them finds a dark screen. If the update came from 0.1.8, they have to choose the previous version in the boot menu at
+  every start until they run `hold`. If it came from 0.1.9, the PC should go back after four such starts, and does the same again with each later version that has this kernel.
+- **Evidence:** E-500, [what was read](../evidence/M4/0.1.10/base/reviews.md).
+
+### D-234
+
+**greenboot's health check starts after TuneD, so that TuneD does not wait for the lock of greenboot's way back (2026-12-22)**
+
+- **Status:** accepted, for the version after 0.1.9 (E-501). VIRTUAL; **[UNTESTED]** on a PC.
+- **Context:** when GRUB has gone back to the previous version, greenboot's check runs `bootc rollback`, so that this version stays. In VMs that held ostree's lock for 18 to 66 s, longest where a power cut had come
+  within about 16 s of the restart; ostree then seems to have more to clean up (inferred). TuneD starts at the same time and asks bootc for its kernel arguments (`bootc loader-entries set-options-for-source`, at every
+  start), which waits for the same lock. systemd had given up on TuneD in 12 of 20 such starts, all after power cuts. By the units' order the login waits for `bazzite-hardware-setup.service`, and that for TuneD
+  ([KI-281](known-issues.md)). So whoever just had a failed update waits longest.
+- **Decision:** a drop-in of `greenboot-healthcheck.service` (`30-tgos-after-tuned.conf`) with one line, `After=tuned.service`. TuneD then has the lock first and is done after one to three seconds. The check does not need TuneD, and runs
+  also when TuneD fails, is switched off or is not there. The build stops if the base has no `tuned.service`, because systemd would ignore the line without a word.
+- **Rejected alternatives:**
+  1. More time for TuneD (`TimeoutStartSec=`). It would not fail any more, and the login would wait for the whole way back.
+  2. The way back later, after the login. greenboot's own program does it, and until it is written the failed version is still the first in the boot menu.
+  3. Leave it, because the next start is as always. It is one line, and it concerns the moment in which a person looks whether the PC still works.
+- **Consequences:**
+  - The check begins one to three seconds later at an ordinary start, as long as TuneD needs. Through TuneD it now also comes after `polkit.service`. If TuneD hangs, the check waits until systemd has ended it: 45 s, then up to
+    15 s after each of three signals. A start that is switched off before the check has passed counts as a failed one ([D-176](#d-176)).
+  - The login comes while the way back still works on the disk. By ostree's current source (not compared with the version in the base) the boot menu is written first, and the long part is the cleaning up after it. VIRTUAL: a PC was switched off 0, 2, 5, 10 and 20 s
+    after that login, five times in all. Each next start went straight into the version before, and that one stayed the first in the boot menu. How far the way back had come at each cut was not recorded.
+  - With a TuneD profile of one's own that sets kernel arguments (`cmdline`; none that TGOS or Bazzite chooses does), TuneD now always writes them before the way back, where it was chance before **[UNTESTED]**.
+- **Evidence:** E-501, [the old base](../evidence/M4/0.1.10/base/vm/cuts-with-a-broken-update-old-base.txt), [the new base without the change](../evidence/M4/0.1.10/base/vm/cuts-with-a-broken-update.txt) and [an earlier run on it](../evidence/M4/0.1.10/base/vm/cuts-with-a-broken-update-first-run.txt), [with it](../evidence/M4/0.1.10/base/vm/cuts-with-a-broken-update-after-tuned.txt), [with it and the times](../evidence/M4/0.1.10/base/vm/cuts-with-a-broken-update-after-tuned-with-times.txt), [the old base beside that](../evidence/M4/0.1.10/base/vm/cuts-with-a-broken-update-old-base-with-times.txt), [switched off at the login](../evidence/M4/0.1.10/base/vm/switched-off-at-the-login-after-the-way-back.txt),
+  `tests/test_unfinalized_trigger.py`, `tests/test_edge_cases_lab.py`; the build's check for ordering cycles. An independent review tried the order on both bases and found no start in which the check would not run.
 
 ### D-238
 

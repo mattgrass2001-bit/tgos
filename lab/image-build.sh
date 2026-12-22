@@ -118,8 +118,8 @@ else
   secs=$(( $(date +%s) - start ))
   if [[ $rc -ne 0 ]]; then
     # Every line of the image's own checks, then the end of the log: a long list of findings would push the first ones out of the tail (the first build on GitHub, 2026-12-15).
-    { if grep -qE '^(udev|rollback)-check: ' "$LOG"; then
-        echo "## every line of the image's checks (udev-check.py, rollback-check.py)"; grep -E '^(udev|rollback)-check: ' "$LOG"; echo "## the end of the build log"
+    { if grep -qE '^((udev|rollback)-check|root-programs|bootupd-record): ' "$LOG"; then
+        echo "## every line of the image's checks (udev-check.py, rollback-check.py, root-programs.py, bootupd-record.py)"; grep -E '^((udev|rollback)-check|root-programs|bootupd-record): ' "$LOG"; echo "## the end of the build log"
       fi
       tail -60 "$LOG"; } | tee "$EVID/image-build-FAILED.txt"
     die "podman build failed (rc=$rc) after ${secs}s; see $LOG"
@@ -224,15 +224,20 @@ podman run --rm --network=none -v "$EVS:/ev.sh:ro" --entrypoint /bin/bash "$TAG"
 } >"$EVID/kargs-and-kernel.txt" 2>&1
 podman run --rm --network=none -v "$EVS:/ev.sh:ro" --entrypoint /bin/bash "$TAG" /ev.sh contents >"$EVID/image-contents.txt" 2>&1 || true
 podman run --rm --network=none -v "$EVS:/ev.sh:ro" --entrypoint /bin/bash "$TAG" /ev.sh initramfs >"$EVID/initramfs.txt" 2>&1 || true
+# D-230: bootupd's records in the finished image, against the shim and GRUB in it. release_judge.py judge_build asks for this line.
+podman run --rm --network=none -v "$REPO/image/build/bootupd-record.py:/bootupd-record.py:ro" --entrypoint /usr/bin/python3 "$TAG" -I -B /bootupd-record.py --check >"$EVID/bootupd-record.txt" 2>&1 || true
+# D-231: once more in the finished image, with the folders that are hidden during the build: no program may have more rights than the list says.
+podman run --rm --network=none -v "$REPO/image/build/root-programs.py:/root-programs.py:ro" --entrypoint /usr/bin/python3 "$TAG" -I -B /root-programs.py --check >"$EVID/root-programs.txt" 2>&1 || true
 
-# File-level difference between the Bazzite base and TGOS (A = added, C = changed, D = deleted).
+# File-level difference between the Bazzite base and TGOS (A = added, C = changed, D = deleted). A list that podman could not make is no "nothing changed".
+changes=$(podman image diff "$BASE_IMAGE" "$TAG") || die "podman could not compare $TAG with $BASE_IMAGE"
 {
   echo "# podman image diff $BASE_IMAGE $TAG ($(date -u +%Y-%m-%dT%H:%M:%SZ))"
-  echo "# Directories whose metadata changed are listed as C. Nothing under /usr/lib/modules, /usr/lib/efi,"
-  echo "# /usr/lib/bootupd or /boot may appear (kernel, shim, GRUB untouched)."
-  podman image diff "$BASE_IMAGE" "$TAG" | LC_ALL=C sort -k2
+  echo "# Directories whose metadata changed are listed as C. Under /usr/lib/modules, /usr/lib/efi, /usr/lib/bootupd and /boot only"
+  echo "# TGOS's initramfs (D-115) and bootupd's records EFI.json and BIOS.json (D-230) may appear (kernel, shim, GRUB untouched)."
+  LC_ALL=C sort -k2 <<<"$changes"
 } >"$EVID/image-diff-vs-bazzite.txt" 2>&1
-bad=$(grep -E '^[ACD] /(usr/lib/modules|usr/lib/efi|usr/lib/bootupd|usr/lib/ostree-boot|boot)/' "$EVID/image-diff-vs-bazzite.txt" || true)
+bad=$(grep -E '^([ACD] /(usr/lib/(modules|efi|bootupd|ostree-boot)|boot)/|[AD] /usr/lib/modules$|[ACD] /(usr/lib/(efi|bootupd|ostree-boot)|boot)$)' "$EVID/image-diff-vs-bazzite.txt" || true)
 [[ -z "$bad" ]] || log "WARNING: boot payload paths differ from the base: $bad"
 
 # Boot-path reference values (round 3, K-1/MB-2): the verifier accepts only shim and GRUB builds whose Authenticode

@@ -48,51 +48,64 @@ def test_every_case_that_the_page_leaves_to_a_vm_has_a_place():
 
 
 class Modules:
-    """What a PC's kernel loads when a program asks, in an image that closes some modules (KI-261). `closed` holds what its modprobe.d files name."""
-    COMES = {"network bond": {"bonding", "tls"}, "kernel TLS": {"tls"}, "SCTP": {"sctp"}, "SCTP list": {"sctp", "sctp_diag"}, "RDS": {"rds"}, "RxRPC": {"rxrpc"},
-             "AFS": {"kafs", "rxrpc"}, "PF_KEY": {"af_key"}, "WireGuard": {"wireguard"}}
-    ASKED = {"network bond": "bonding", "SCTP list": "sctp_diag", "AFS": "kafs"}                              # the module that the request itself names; the others come with it
+    """What a PC's kernel loads when a program asks for everything, in an image that closes some modules (KI-261)."""
     MARK = base64.b64encode(ec.ASK_FOR_MODULES.encode()).decode()
+    FILES = {"tgos-closed-protocols.conf": {"sctp", "sctp_diag", "rds"}, "tgos-closed-traffic-control.conf": {"sch_hfsc", "act_meta_mark"}, "tgos-closed-tls.conf": {"bonding", "tls"}}
+    BRINGS = {"bonding": {"bonding", "tls"}, "tls": {"tls"}, "sctp": {"sctp"}, "sctp_diag": {"sctp", "sctp_diag"}, "rds": {"rds"}, "sch_hfsc": {"sch_hfsc"}, "wireguard": {"wireguard"}, "vxlan": {"vxlan"}, "sch_htb": {"sch_htb"}}
 
     def __init__(self):
-        self.tls_file, self.protocols, self.lines, self.way_back = {"bonding", "tls"}, set(ec.CLOSED_MODULES) - {"bonding", "tls"}, set(), False
-        self.at_start, self.bond, self.user, self.way_back_works, self.nm_asks_by_name = set(), False, 1000, True, False
-        self.loaded = set()
-
-    def closed(self):
-        return (set() if self.way_back else self.tls_file) | self.protocols | self.lines
-
-    def ask(self, name, root):
-        if self.ASKED.get(name, min(self.COMES[name], default="")) in self.closed() or (name == "kernel TLS" and not root):
-            return set()
-        new = self.COMES[name] - self.loaded
-        self.loaded |= new
-        return new
+        self.files, self.empty, self.loaded, self.at_start = {f: set(m) for f, m in self.FILES.items()}, set(), set(), set()
+        self.user, self.asked, self.ldisc, self.way_back_works, self.by_name, self.left_behind = 1000, 198, "0", True, True, False
+        self.ring, self.bits, self.sysctl, self.now, self.sysctl_works, self.settings_stay = ("1", "ring"), "32", {}, {}, True, False
+        self.aliases = sorted(set().union(*self.FILES.values()) | {"wireguard", "xt-u32"})
+        self.cannot, self.bond, self.copy, self.copy_works, self.copy_opens = "9pnet act_meta_mark", False, False, True, {"sctp"}
 
     def ssh(self, command):
         if command == "cut -d' ' -f1 /proc/modules":
-            return 0, "\n".join(sorted(self.loaded | {"amdgpu"}))
+            return 0, "\n".join(sorted(self.loaded | self.at_start | {"amdgpu"}))
         if self.MARK in command:
-            root = "| sudo python3" in command
-            return 0, "\n".join([f"user {0 if root else self.user} loaded before:", *(f"{n}: answers; came: {' '.join(sorted(self.ask(n, root)))}" for n in self.COMES)])
-        if command == "sudo modprobe -r wireguard":
-            self.loaded -= {"wireguard"}
-        elif command == "test -e /usr/lib/modprobe.d/tgos-closed-tls.conf":
-            return (0 if self.protocols else 1), ""
-        elif command == ec.WAY_OUT_OF_0_1_8:
-            self.lines = {"bonding", "tls"}
-        elif command == "sudo touch /etc/modprobe.d/tgos-closed-tls.conf":
-            self.way_back = self.way_back_works
-        elif command.startswith("sudo nmcli connection delete lab-bond"):
-            self.way_back = self.bond = False
-        elif "connection up lab-bond" in command:
-            if "bonding" not in self.closed() or self.nm_asks_by_name:
-                self.bond, self.loaded = True, self.loaded | {"bonding", "tls"}
-            return (0 if self.bond else 4), ""
-        elif command == "test -e /sys/class/net/lab-bond":
-            return (0 if self.bond else 1), ""
-        elif command == "sudo modprobe sctp":
-            self.loaded.add("sctp")
+            closed = set().union(*(m for f, m in self.files.items() if f not in self.empty), set())
+            new = set().union(*(b for m, b in self.BRINGS.items() if m not in closed)) - self.loaded
+            self.loaded |= new
+            return 0, f"user {0 if '| sudo python3' in command else self.user} asks for what x lists\ncannot ask for: {self.cannot}\nasked {self.asked} aliases; came in all: {' '.join(sorted(new))}"
+        if command.startswith("ls /usr/lib/modprobe.d/"):
+            return 0, "\n".join(self.files)
+        if command.startswith("cat /usr/lib/modprobe.d/tgos-closed-"):
+            return 0, "".join(f"# {f}\n" + "".join(f"blacklist {m}\n" for m in sorted(names)) for f, names in {**self.FILES, **self.files}.items() if f in self.files)
+        if command == "cat /proc/sys/dev/tty/ldisc_autoload":
+            return 0, self.ldisc + "\n"
+        if command == "sudo cat /proc/sys/vm/mmap_rnd_bits":                      # only root may read it
+            return 0, self.now.get("60-tgos-address-layout.conf", self.bits) + "\n"
+        if "c.syscall(425, 1, " in command:
+            return 0, ("ring" if self.now.get("60-tgos-io-uring.conf") == "0" else self.ring[command.startswith("sudo ")]) + "\n"
+        if command.startswith("sed -n 's/^alias .* //p' /usr/lib/modules/"):
+            return 0, "\n".join(self.aliases)
+        if (line := re.fullmatch("echo '[a-z_.]+ = ([0-9]+)' \\| sudo tee /etc/sysctl.d/([a-z0-9.-]+) >/dev/null", command)):
+            self.sysctl[line[2]] = line[1]
+            return 0, ""
+        if command.startswith("cd /etc/sysctl.d && sudo rm "):
+            self.sysctl = self.sysctl if self.settings_stay else {}
+            return 0, ""
+        if command.startswith("cd /etc/modprobe.d && sudo touch "):
+            self.empty = set(command.split("touch ")[1].split()) if self.way_back_works else set()
+        elif command.startswith("cd /etc/modprobe.d && sudo rm "):
+            self.empty = self.empty if self.left_behind else set()
+        elif command.startswith("sudo ip link add lab-bond type bond"):
+            if "tgos-closed-tls.conf" not in self.empty and not self.bond:
+                return 2, "Error: Unknown device type."
+            self.loaded |= {"bonding", "tls"}
+        elif command.startswith("sed '/^blacklist sctp$/d' "):
+            self.copy = self.copy_works
+        elif command == "sudo rm /etc/modprobe.d/tgos-closed-protocols.conf":
+            self.copy = False
+        elif command.startswith("python3 -c 'import socket; socket.socket(2, 1, 132)'"):
+            self.loaded |= {"sctp"} if self.copy else set()
+            return (0, "") if self.copy else (1, "OSError")
+        elif command.startswith("python3 -c 'import socket; socket.socket(21, 5, 0)'"):
+            self.loaded |= self.copy_opens & {"rds"}
+            return (0, "") if "rds" in self.copy_opens else (1, "OSError")
+        elif command == "sudo modprobe sctp && sudo modprobe sch_hfsc":
+            self.loaded |= {"sctp", "sch_hfsc"} if self.by_name else set()
         else:
             return None
         return 0, ""
@@ -127,15 +140,20 @@ class Dry(ec.Edge):
         self.failing = []
         self.refused = 'avc:  denied  { read } for comm="other" name="x"'
         self.usb, self.lang, self.window, self.sb, self.package = 0, "en_US.UTF-8", False, "on", False
-        self.older_grub, self.old_menu, self.spaced, self.words = False, False, False, "1"
+        self.older_grub, self.old_menu, self.spaced, self.words, self.grub = False, False, False, "1", "a"
         (tmp / "vm.conf").write_text("NAME=x\nMEM=6144\nCPUS=4\n")
         (tmp / "disk.qcow2").write_text("")
         (tmp / "logs").mkdir()
+
+    order = "12000000\n12000001\n60000000\n13000000"                             # TuneD up, greenboot's check begun and ended, logins allowed
 
     def lab(self, script, *args, **kw):
         assert (REPO / "lab" / script).exists()
         self.asked.append((script, *args))
         return 'Running\n{"public_key": "x"}\n' if script == "verifier-start.sh" else ""
+
+    programs = {"xwininfo -root -tree": '0x20000a "Sign in to Steam": ("steamwebhelper" "steam")', "pgrep -c steamwebhelper": "7",
+                "cat $HOME/lab-prefix/drive_c/said.txt": "Microsoft Windows 10.0.19045", "podman run --rm quay.io/podman/hello": "!... Hello Podman World ...!"}
 
     def second(self, name):
         (self.dir / name).mkdir()
@@ -146,6 +164,9 @@ class Dry(ec.Edge):
     def ssh(self, command, timeout=900):
         """A healthy PC: an update that is asked for is loaded, but on a full disk."""
         self.asked.append(("ssh", command))
+        for ask, answer in self.programs.items():
+            if ask in command:
+                return answer if isinstance(answer, tuple) else (0, answer)
         for part in (self.modules, self.walk):
             if (answer := part.ssh(command)) is not None:
                 return answer
@@ -188,7 +209,7 @@ class Dry(ec.Edge):
         if "last_attestation_check" in command:
             return 0, "False"
         if "tgos-updates back" in command:
-            self.next = "older"
+            self.next = self.last
         if modes := re.findall(r"tgos mode (general|protected)", command):
             self.mode = modes[-1]
         if command == "sudo grub2-editenv - list | sort":
@@ -208,6 +229,8 @@ class Dry(ec.Edge):
             return 1, "FAIL Secure Boot is off"
         if command == "tgos mode status":
             return 0, f"Current boot: {self.runs_in}"
+        if "ActiveEnterTimestampMonotonic tuned.service" in command:
+            return 0, self.order
         if "systemctl --failed" in command or command == ec.AGAIN:
             return 0, self.again if command == ec.AGAIN else ""
         if "exec systemctl suspend" in command:
@@ -226,7 +249,9 @@ class Dry(ec.Edge):
             return (0 if self.awake else 255), ""
         if "sudo python3 -I - 'https://" in command:
             self.older_grub = True
-        if command.startswith("sudo cmp -s /boot/efi/EFI/fedora/grubx64.efi"):
+        if command.startswith("sudo sha256sum /boot/efi/EFI/fedora/grubx64.efi"):
+            return 0, self.grub * 64
+        if command.startswith("sudo sh -c 'cmp -s /boot/efi/EFI/fedora/grubx64.efi"):
             return int(self.older_grub), ""
         if "unset sysroot.bootloader" in command:
             self.old_menu, self.spaced = True, False
@@ -284,9 +309,11 @@ class Dry(ec.Edge):
     def restart(self):
         if self.updates_its_boot_loader:
             self.older_grub = self.old_menu = False
-        self.modules.loaded, self.modules.bond = set(self.modules.at_start), False
+        self.modules.loaded, self.modules.now = set(), dict(self.modules.sysctl) if self.modules.sysctl_works else {}
         self.last, self.now = (self.now, self.next) if self.next not in (self.now, "hang") else (self.last, self.now)
         self.next = self.now
+        if self.updates_its_boot_loader and self.now != "before":
+            self.grub = "b"                                                       # and an older version leaves it there
         self.runs_in, self.mode = self.mode, "protected"                          # General is a choice for one start
 
     def another_start(self, old, limit=360):
@@ -345,6 +372,16 @@ def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, 
     assert "MEM=6144" in (tmp_path / "vm.conf").read_text()                       # what a case changes in the VM's settings goes back
 
 
+@pytest.mark.parametrize("order", ["0\n12000001\n80000000\n75000000", "42000000\n12000001\n60000000\n43000000"], ids=["TuneD gave up", "TuneD waited"])
+def test_the_lab_notices_a_tuned_that_waited_for_the_way_back(order, tmp_path, monkeypatch):
+    """KI-281: a TuneD that waits and does not give up counts too, because the login waited with it."""
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    v = Dry(tmp_path)
+    v.order = order
+    ec.CASES["cuts-with-a-broken-update"][0](v)
+    assert v.r.bad == 1 and "FAILED: round 1, the start that made the way back permanent: TuneD was up before greenboot's check began" in (tmp_path / "case.txt").read_text()
+
+
 class Idle(Dry):
     """The same PC, on which what the case is about does not happen."""
     ends = "firmware page"
@@ -395,6 +432,8 @@ class Idle(Dry):
     ("a-new-boot-loader-on-a-full-efi-partition", ["MB free on the EFI partition", "was put off", "the next start updates it"]),
     ("a-firmware-without-the-2023-certificate", ["at this start: the boot loader's update service", "at this start: the image's GRUB", "at the next start: the image's GRUB"]),
     ("an-old-boot-menu-and-a-newer-bootupd", ["with bootupd 0.4.1: the image's GRUB", "the menu is bootupd's own now"]),
+    ("a-new-grub-with-the-update", ["at this start: the boot loader's update service", "the update brought another GRUB"]),
+    ("a-new-grub-with-the-update-and-the-2011-certificates", ["at this start: the boot loader's update service", "the update brought another GRUB"]),
     ("an-old-boot-menu-and-the-2011-certificates", ["at this start: the boot loader's update service", "at this start: the image's GRUB", "the menu is bootupd's own now", "stops at each of its four starts"]),
     ("full-boot-partition", ["/boot is full but for"]), ("sleep-with-a-loaded-update", ["the kernel says that it slept"]),
     ("services-go-and-come", ["the journal has ended", "tgos-protected-sysctl.service runs again"]), ("fifty-sleeps", ["did not sleep"]),
@@ -749,45 +788,71 @@ def test_an_image_that_has_only_one_layer_more_shares_all_the_others():
     assert images.shared(["a", "x"], ["a", "b", "c"]) == 1 and images.shared(["x"], ["a"]) == 0
 
 
-def of_0_1_8(m):
-    m.tls_file, m.protocols = set(), set()
-
-
 @pytest.mark.parametrize("change, says", [
     (lambda m: None, None),
-    (of_0_1_8, None),
-    (lambda m: m.tls_file.remove("bonding"), "none of the closed modules comes: bonding, tls"),
-    (lambda m: m.tls_file.remove("tls"), "none of the closed modules comes: tls"),                         # only a program with root shows this one
-    (lambda m: m.protocols.remove("sctp_diag"), "none of the closed modules comes: sctp, sctp_diag"),
-    (lambda m: m.protocols.remove("kafs"), "none of the closed modules comes: kafs, rxrpc"),
-    (lambda m: setattr(m, "user", 0), "a program without root asked nine times"),
-    (lambda m: m.COMES.pop("WireGuard"), "a program without root asked nine times"),
-    (lambda m: m.protocols.add("wireguard"), "WireGuard, which is not closed, came"),
-    (lambda m: (m.at_start.add("tls"), m.loaded.add("tls")), "the start itself loads none of these modules: tls"),
-    (lambda m: setattr(m, "nm_asks_by_name", True), "NetworkManager makes no bond"),
-    (lambda m: setattr(m, "way_back_works", False), "the way back"),
-    (lambda m: (of_0_1_8(m), m.COMES.update({"AFS": set()})), "the fault"),
-    (lambda m: (of_0_1_8(m), setattr(m, "lines", {"bonding", "tls"})), "the fault"),
-    (lambda m: (of_0_1_8(m), m.ASKED.update({"network bond": "bond_of_another_name"})), "the way out: neither"),
-], ids=["with the files", "0.1.8", "bond open", "tls open", "sctp_diag open", "afs open", "asked as root", "no control", "control closed", "loaded at the start",
-        "NetworkManager by name", "no way back", "0.1.8 without afs", "0.1.8 without the fault", "0.1.8 with a way out that does nothing"])
+    (lambda m: m.files.clear(), "the image closes 0 modules"),
+    (lambda m: m.BRINGS.update(gone={"rds"}), "none of the closed modules came, and 3 others did: rds"),
+    (lambda m: setattr(m, "user", 0), "without root: a program without root asked 198 times"),
+    (lambda m: setattr(m, "asked", 20), "a program without root asked 20 times"),
+    (lambda m: m.BRINGS.pop("wireguard"), "modules that are not closed came"),
+    (lambda m: m.at_start.add("sch_hfsc"), "the start itself loads none of them: sch_hfsc"),
+    (lambda m: setattr(m, "ldisc", "1"), "dev.tty.ldisc_autoload = 1"),
+    (lambda m: setattr(m, "ring", ("ring", "ring")), "FAILED: without root io_uring says ring, with root ring"),
+    (lambda m: setattr(m, "ring", ("1", "1")), "FAILED: without root io_uring says 1, with root 1"),
+    (lambda m: setattr(m, "bits", "28"), "one of 2^28 places"),
+    (lambda m: setattr(m, "sysctl_works", False), "with the kernel's own values in /etc/sysctl.d: without root io_uring says 1"),
+    (lambda m: setattr(m, "settings_stay", True), "and so are the settings: without root io_uring says ring"),
+    (lambda m: setattr(m, "by_name", False), "root still loads closed modules by their names"),
+    (lambda m: setattr(m, "way_back_works", False), "the way back works"),
+    (lambda m: setattr(m, "left_behind", True), "closed again: bonding, rds, sch_hfsc, sctp, sctp_diag, tls"),
+    (lambda m: setattr(m, "bond", True), "a network bond is refused, for root too"),
+    (lambda m: setattr(m, "copy_works", False), "with a copy of the file in /etc without its line, it does"),
+    (lambda m: setattr(m, "copy", True), "a program gets no SCTP socket"),
+    (lambda m: setattr(m, "copy_opens", {"sctp", "rds"}), "and the other lines of the copy still hold"),
+    (lambda m: setattr(m, "cannot", "9pnet"), "asked for and not here: act_meta_mark"),
+    (lambda m: (setattr(m, "cannot", "9pnet"), m.aliases.remove("act_meta_mark")), None),                             # a module without any alias, like tipc
+], ids=["healthy", "no files", "another way in", "asked as root", "hardly asked", "no control", "loaded at the start", "line disciplines", "io_uring for all", "io_uring for nobody", "few places", "no way back for the settings", "settings stay open", "not by name", "no way back", "left open", "a bond", "no way back for one", "an SCTP socket", "a copy that opens all", "an unknown request", "no alias at all"])
 def test_the_case_of_closed_modules_sees_a_module_that_comes(change, says, tmp_path, monkeypatch):
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
     v = Dry(tmp_path)
-    v.modules.COMES, v.modules.ASKED = dict(Modules.COMES), dict(Modules.ASKED)
+    v.modules.BRINGS = dict(Modules.BRINGS)
     change(v.modules)
-    try:
-        ec.what_a_program_can_make_the_kernel_load(v)
-    except KeyError as e:
-        v.r.say(f"+++ FAILED: no row {e}")
+    ec.what_a_program_can_make_the_kernel_load(v)
     failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
     assert not failed if says is None else any(says in line for line in failed), failed
 
 
-def test_the_program_of_that_case_asks_what_the_case_reads():
-    """It is only read here: run on the PC of whoever runs these tests, it would load the modules there."""
-    compile(ec.ASK_FOR_MODULES, "ask", "exec")
-    assert re.findall(r'\("([A-Za-z_ ]+)", (?:lambda|kernel_tls)', ec.ASK_FOR_MODULES) == list(Modules.COMES)
+def test_the_program_of_that_case_knows_how_to_ask():
+    """It is only read here, never run: on the PC of whoever runs these tests it would load the modules there."""
+    module = {}
+    exec(compile(ec.ASK_FOR_MODULES.replace("ctypes.CDLL(None, use_errno=True)", "None"), "ask", "exec"), {"__name__": "ask"}, module)
+    def kind(alias):
+        return next((p for p in module["ASK"] if re.fullmatch(p, alias)), None)
+    assert kind("net-pf-16-proto-4-type-2-132").endswith(r"type-(\d+)-(\d+)") and kind("net-pf-16-proto-4-type-43").startswith("net-pf-16-proto-4-type")
+    assert all(kind(a) for a in ("ematch-kind-3", "rtnl-lwt-MPLS", "nfct-helper-h323", "nfct-helper-Q.931")) and kind("rtnl-lwt-SEG6") is None
+    assert kind("net-pf-16-proto-16-family-ovs_meter").endswith("family-(.+)") and kind("net-pf-2-proto-132") == r"net-pf-(\d+)-proto-(\d+)" and kind("net-pf-21") == r"net-pf-(\d+)"
+    assert all(kind(a) for a in ("rtnl-link-bond", "net-sch-hfsc", "net-cls-route", "net-act-ct", "can-proto-2", "tcp-ulp-tls", "fs-afs")) and kind("pci:v000015B3d*") is None
+
+
+@pytest.mark.parametrize("ask, answer, says", [
+    ("nothing", "", None),
+    ("xwininfo -root -tree", '0x20000a "Steam - Fatal Error": ("steam" "steam")', "Steam asks for an account: windows ['Steam - Fatal Error', 'steam'], 7 processes"),
+    ("pgrep -c steamwebhelper", "0", "0 processes of its browser"),
+    ("pgrep -x steam", (1, ""), "and it still runs a minute later"),
+    ("windows/system32/ntdll.dll", (1, ""), "umu-run fetched a Proton"),
+    ("cmp $HOME/lab-prefix/", (1, ""), "a 32-bit Windows program copied 200 MB"),
+    ("cat $HOME/lab-prefix/drive_c/said.txt", "", "a 64-bit Windows program copied 200 MB"),
+    ("podman run --rm quay.io/podman/hello", "Error: crun", "a container of Podman runs"),
+    ("enter_io_uring_setup/enable", (1, ""), "the kernel writes down who asks for io_uring"),
+], ids=["healthy", "a message in place of the window", "no browser", "Steam ends", "no Proton", "a bad copy", "nothing said", "no container", "no tracer"])
+def test_the_case_of_steam_and_proton_sees_a_program_that_does_not_start(ask, answer, says, tmp_path, monkeypatch):
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    v = Dry(tmp_path)
+    v.programs = {**Dry.programs, ask: answer}
+    ec.steam_and_a_windows_program_start(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert not failed if says is None else any(says in line for line in failed), failed
 
 
 @pytest.mark.parametrize("change, says", [

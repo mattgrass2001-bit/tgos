@@ -1,0 +1,4 @@
+# Soft dependencies extracted from modules themselves.
+softdep csiostor pre: cxgb4
+softdep act_mpls post: mpls_gso
+softdep mpls_iptunnel post: mpls_gso
