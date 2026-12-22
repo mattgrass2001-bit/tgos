@@ -35,7 +35,7 @@ Start 1's `met` and K-10 pass are on an **uncounted** start; D-140 asks for them
 
 ## Start 2 ([start-2/](start-2/)): D-140's counted protected start
 
-The owner restarted the PC himself at 21:55 UTC; the record was read from 21:57 UTC.
+The PC was restarted at 21:55 UTC, not by this session; the record was read from 21:57 UTC.
 
 | | Seen |
 |---|---|
