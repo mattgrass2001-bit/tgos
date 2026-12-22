@@ -166,10 +166,12 @@ def test_a_genuine_bundle_passes_every_check(tmp_path, name):
     seen = lines(text)
     uki = name == "fc45-uki"            # its stub and systemd extended PCR 11, and the vector has no records of systemd's
     assert rc == (1 if uki else 0), text
-    for what in ("SHA256SUMS", "attestation key", "qualified signer", "quote", "firmware log", "IMA list", "boot_aggregate",
-                 "PCR 11 records", "EK certificate's key", "EK certificate's chain"):
+    for what in ("SHA256SUMS", "attestation key", "qualified signer", "quote", "firmware log", "firmware event data", "IMA list",
+                 "boot_aggregate", "PCR 11 records", "EK certificate's key", "EK certificate's chain"):
         want = "SKIP" if what == "EK certificate's chain" else "FAIL" if (uki and what == "PCR 11 records") else "PASS"
         assert seen.get(what) == want, (what, text)
+    bound = int(re.search(r"^PASS firmware event data: the data of (\d+) events", text, re.M).group(1))
+    assert bound >= 10, text
 
 
 @needs_tools
@@ -806,3 +808,98 @@ def test_the_last_line_says_what_the_files_cannot_show(tmp_path):
     assert rc == 0, text
     last = text.strip().splitlines()[-1]
     assert last.startswith("NOTE") and "cannot show that a TPM made" in last and "credential activation" in last, last
+
+
+# --- E-474: the data of each event whose digest covers it -------------------------------------------------------------------
+def events_of(raw: bytes):
+    """(index, pcr, type, offset of data, length of data) of each event of a crypto-agile log after the Spec ID event."""
+    pos = 32 + struct.unpack_from("<I", raw, 28)[0]
+    spec = raw[32:pos]
+    sizes = {struct.unpack_from("<H", spec, 28 + 4 * i)[0]: struct.unpack_from("<H", spec, 30 + 4 * i)[0]
+             for i in range(struct.unpack_from("<I", spec, 24)[0])}
+    k = 0
+    while pos < len(raw):
+        pcr, etype, count = struct.unpack_from("<III", raw, pos)
+        p = pos + 12
+        for _ in range(count):
+            p += 2 + sizes[struct.unpack_from("<H", raw, p)[0]]
+        size = struct.unpack_from("<I", raw, p)[0]
+        yield k, pcr, etype, p + 4, size
+        pos, k = p + 4 + size, k + 1
+
+
+def with_data_changed(pick):
+    """Change one byte of the data of the first event that `pick(pcr, type, data)` chooses; its digest stays."""
+    def change(b):
+        raw = bytearray(base64.b64decode(b["event_log"]))
+        k, pcr, etype, at, size = next(e for e in events_of(bytes(raw)) if pick(e[1], e[2], bytes(raw[e[3]:e[3] + e[4]])))
+        raw[at + size - 1] ^= 0x01
+        b["event_log"] = b64(bytes(raw))
+    return change
+
+
+EVENT_DATA_CASES = {
+    "secure-boot-variable": lambda pcr, t, d: t == tcg.EV_EFI_VARIABLE_DRIVER_CONFIG and "SecureBoot".encode("utf-16-le") in d,
+    "db-or-dbx-authority": lambda pcr, t, d: t == tcg.EV_EFI_VARIABLE_AUTHORITY,
+    "separator": lambda pcr, t, d: t == tcg.EV_SEPARATOR,
+    "firmware-action": lambda pcr, t, d: t == tcg.EV_EFI_ACTION,
+    "grub-command": lambda pcr, t, d: t == tcg.EV_IPL and pcr == 8 and d.startswith(b"grub_cmd: "),
+}
+
+
+@needs_tools
+@pytest.mark.parametrize("case", sorted(EVENT_DATA_CASES))
+def test_event_data_that_its_digest_does_not_cover_fails(tmp_path, case):
+    """E-474. The replay uses only digests, so changed data with the old digest replays the same: a Secure Boot variable that
+    says "on" while the TPM measured "off" would pass. The checker hashes the data of every event whose digest covers it."""
+    rc, seen, text = changed(tmp_path, with_data_changed(EVENT_DATA_CASES[case]))
+    assert rc == 1 and seen["firmware event data"] == "FAIL" and seen["firmware log"] == "PASS", text
+
+
+@needs_tools
+def test_the_log_is_read_the_same_by_tpm2_eventlog_and_the_checker(tmp_path):
+    """E-474. The checker replays the log itself too, and a tpm2_eventlog that prints another value is seen."""
+    import os
+    out = genuine(tmp_path)
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    (bin_dir / "tpm2_eventlog").write_text(f"#!/bin/sh\n{shutil.which('tpm2_eventlog')} \"$@\" | "
+                                           "sed 's/^\\(    7 *: 0x\\)../\\1ff/'\n")
+    (bin_dir / "tpm2_eventlog").chmod(0o755)
+    r = subprocess.run([sys.executable, "-I", str(CHECK), str(out), "--nonce", nonce(NAME)], capture_output=True, text=True,
+                       env={**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}"}, timeout=300)
+    assert r.returncode == 1 and "tpm2_eventlog replays PCR 7 otherwise than this tool" in r.stdout, r.stdout + r.stderr
+
+
+@pytest.mark.parametrize("name", VECTORS)
+def test_the_checkers_own_reading_of_the_log_agrees_with_tgos(name):
+    """Its replay and its list of events whose data the digest covers are TGOS's (tcg.check_event_data), for every vector."""
+    for raw in ((VEC / name / "eventlog.bin").read_bytes(), tcg.without_private_data((VEC / name / "eventlog.bin").read_bytes())):
+        events, replay = checker.firmware_events(raw)
+        ours = tcg.parse(raw)
+        assert replay == ours.replay("sha256")
+        want = {"bound": True, "mismatch": False}
+        assert [e["bound"] for e in events] == [want.get(tcg.check_event_data(ev)) for ev in ours.events]
+        assert sum(e["bound"] is True for e in events) >= 10 and False not in [e["bound"] for e in events]
+
+
+@needs_tools
+def test_a_startup_locality_of_3_starts_pcr0_as_tgos_and_tpm2_eventlog_start_it():
+    """A firmware that starts in locality 3 (an H-CRTM) logs a StartupLocality event; PCR 0 then starts at 0...03."""
+    raw = (VEC / NAME / "eventlog.bin").read_bytes()
+    at = 32 + struct.unpack_from("<I", raw, 28)[0]
+    event = (struct.pack("<III", 0, tcg.EV_NO_ACTION, 2) + struct.pack("<H", 0x0004) + bytes(20) + struct.pack("<H", 0x000B)
+             + bytes(32) + struct.pack("<I", 17) + b"StartupLocality\0\x03")
+    log = raw[:at] + event + raw[at:]
+    _events, mine = checker.firmware_events(log)
+    r = subprocess.run(["tpm2_eventlog", "/dev/stdin"], input=log, capture_output=True, timeout=60)
+    assert r.returncode == 0 and mine[0] == tcg.parse(log).replay("sha256")[0] == checker.sha256_pcrs(r.stdout.decode())[0]
+    assert mine[0] != tcg.parse(raw).replay("sha256")[0]
+
+
+@needs_tools
+def test_a_log_that_this_tool_cannot_read_fails_its_event_data(tmp_path):
+    def cut(b):
+        b["event_log"] = b64(base64.b64decode(b["event_log"])[:-3])
+    rc, seen, text = changed(tmp_path, cut)
+    assert rc == 1 and seen["firmware event data"] == "FAIL" and "cannot read the log" in text, text
