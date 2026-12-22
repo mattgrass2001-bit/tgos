@@ -526,11 +526,12 @@ def undoes_taker(root: Path, all_rules, hwdb, wide) -> dict:
     return out
 
 
-HORI, HORI_TAKER = "99-hori-wheel.rules", "99-tgos-hori-keyboard.rules"         # the base's, and TGOS's, which takes the keyboard, the mouse and `keymap` back (D-231)
+HORI, HORI_TAKER = "99-hori-wheel.rules", "99-tgos-hori-keyboard.rules"         # the base's, and TGOS's, which takes the keyboard and the mouse back (D-231)
 # Files of the wheel's driver that the base's rule opens to every account, read in hid-hori 1.1.3: numbers for the wheel, its pedals and its motors, the order of the axes, and
-# whether the stick moves a pointer. None says what is typed. `keymap` does, and HORI_TAKER closes it.
+# whether the stick moves a pointer. None says what is typed. `keymap` does, and build.sh takes it out of the base's rule. ("swapp" is a typing error in the rule of driver 1.0.0,
+# in the base of 0.1.8 and 0.1.9: there is no such file. A build on that base has to stay possible, D-088.)
 HORI_FILES = {"range", "wheel_deadzone", "wheel_sensitivity", "throttle_sensitivity", "brake_sensitivity", "clutch_sensitivity", "ffb_strength", "ffb_vibration", "stick_level",
-              "swap", "virtual_mouse", "keymap"}
+              "swap", "swapp", "virtual_mouse"}
 HORI_RUN = re.compile(r"/bin/sh -c 'cd /sys%p && chmod 666((?: [a-z_]+)+)'|/usr/local/bin/hori-tcs-keymap apply")      # (the second: the base has no such program)
 
 

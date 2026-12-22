@@ -1,8 +1,8 @@
 # The driver of HORI's truck wheel and shifter (USB 0f0d:017a and 0f0d:0186) also makes a keyboard and a mouse of its own, for the keys that a person puts on the wheel's
-# buttons. The base's 99-hori-wheel.rules opens every input node below the wheel to every account (MODE="0666"), so these too, and the driver's file `keymap`, which says what
-# key a button types: a program of another account could type into the session of the person at the screen (KI-83, D-231). Here all three get the rights back that every other
-# keyboard and the driver's own file have. The desktop opens a keyboard through systemd-logind, which does not use these rights. The wheel's own nodes, which games read, and
-# its other settings stay as the base sets them.
+# buttons. The base's 99-hori-wheel.rules opens every input node below the wheel to every account (MODE="0666"), so these too: a program of another account could type into the
+# session of the person at the screen (KI-83, D-231). Here both get the rights back that every other keyboard has. The desktop opens a keyboard through systemd-logind, which
+# does not use these rights. The wheel's own nodes, which games read, stay as the base sets them. That rule opens the driver's settings too; the TGOS build takes `keymap` out of
+# it, which says what key a button types, because a rule that closes the file again would come a moment too late. To change a key: echo "BUTTON KEY MODIFIERS" | sudo tee .../keymap
 # Read after 99-hori-wheel.rules; image/build/udev-check.py stops the build if that file opens anything else, or if this one is missing.
 
 # By the names that the driver gives (hid-hori.c 1.1.3), and once more by what udev's input_id says of the node, should a later driver choose other names. (The base's rule calls
@@ -10,6 +10,3 @@
 ACTION!="remove", SUBSYSTEM=="input", KERNEL=="event*|mouse*", ATTRS{name}=="HORI Truck Control System *Keyboard|HORI Truck Control System Virtual Mouse", MODE="0660", TAG-="uaccess"
 ACTION!="remove", SUBSYSTEM=="input", KERNEL=="event*|mouse*", ENV{ID_INPUT_KEYBOARD}=="1", ATTRS{idVendor}=="0f0d", ATTRS{idProduct}=="017a|0186", MODE="0660", TAG-="uaccess"
 ACTION!="remove", SUBSYSTEM=="input", KERNEL=="event*|mouse*", ENV{ID_INPUT_MOUSE}=="1", ATTRS{idVendor}=="0f0d", ATTRS{idProduct}=="017a|0186", MODE="0660", TAG-="uaccess"
-
-# udev runs the programs of all rules in the order of the rules, so this comes after the base's chmod 666. To change a key: echo "BUTTON KEY MODIFIERS" | sudo tee .../keymap
-ACTION!="remove", SUBSYSTEM=="hid", DRIVER=="hid-hori-control-systems", ATTRS{idVendor}=="0f0d", ATTRS{idProduct}=="017a|0186", RUN+="/bin/chmod 0644 /sys%p/keymap"

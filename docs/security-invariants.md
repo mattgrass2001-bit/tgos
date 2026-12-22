@@ -794,7 +794,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   (prefer existing distribution signing keys); requirements EAC-1, EAC-3, TGOS-KEY-1.
 - **Enforced in:** `image/build/build.sh` (`boot_path_digest` before and after: every file, folder and link with its mode and
   owner, but `initramfs.img` and bootupd's two records; `records_digest` for those two, from D-230's step to the end; the
-  build stops if one of them differs); `lab/release_judge.py` `judge_build` (no change below those paths in the image diff but the
+  build stops if one of them differs); `lab/release_judge.py` `judge_build` (the whole image diff, with no change below those paths but the
   one kernel's `initramfs.img`, and only when the image's file has the digest the build recorded, `tgos_initramfs`; and
   bootupd's two records, only with the check's line that they are right and the versions of the image's own shim and GRUB,
   `right_records`); `image/build/bootupd-record.py` (stops the build when bootupd's command changed anything else below those paths);

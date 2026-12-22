@@ -6408,12 +6408,15 @@ does (2026-12-22)**
      Whatever differs from the list stops the build, a right that is gone too, and so does a program whose rights cannot be read. The image check asks the same of the finished image (`--check`), and
      `lab/release_judge.py` wants its line.
   2. The two new ones lose the setuid bit. The programs stay, so nothing that needs their packages breaks.
-  3. `99-tgos-hori-keyboard.rules` closes the keyboard and the mouse that the driver of HORI's truck wheel makes, by what they are and not only by their names, and the driver's setting `keymap`, which says what
-     key a button of the wheel types. The wheel and its other settings stay open to games as before. `udev-check.py` stops the build when the base's rule opens a setting or runs a program that nobody has read.
+  3. `99-tgos-hori-keyboard.rules` closes the keyboard and the mouse that the driver of HORI's truck wheel makes, by what they are and not only by their names. The build also takes one word out of the base's
+     own rule: `keymap`, the driver's setting that says what key a button of the wheel types. The wheel and its other settings stay open to games as before. `udev-check.py` stops the build when the
+     base's rule opens a setting or runs a program that nobody has read.
 - **Rejected alternatives:**
   1. A polkit rule that refuses the SPICE helper's question. It would still be one more program that runs as root.
   2. Removing the packages. KDE's remote desktop client is linked against the SPICE library.
   3. Taking the bit from more of the old programs in the same step. Each of them has users (`sudo`, `mount`, containers without root); that needs its own look. The NVIDIA edition has two of its own, `nvidia-modprobe` and `Xorg.wrap`, which were in the base of 0.1.8 too.
+  4. A rule of TGOS that closes `keymap` again after the base's rule opened it. Between the two a program that keeps trying gets the file open, and keeps it (seen by a reviewer with the same
+     commands on ordinary files, 20 of 20 times).
 - **Consequences:**
   - KDE's remote desktop client cannot hand a USB device of this PC to a virtual machine over SPICE any more.
   - `ksu` works only for root. Nobody is known to use it on a gaming PC.

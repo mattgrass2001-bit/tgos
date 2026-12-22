@@ -1,5 +1,5 @@
 udevadm --version: 262
---- without 99-tgos-hori-keyboard.rules
+--- the rules of the base
 HORI Truck Control System Wheel            exit 0  mode 0666  group 104  ID_INPUT=1 ID_INPUT_JOYSTICK=1
 HORI Truck Control System Virtual Mouse    exit 0  mode 0666  group 104  ID_INPUT=1 ID_INPUT_JOYSTICK=1 ID_INPUT_MOUSE=1
 HORI Truck Control System Wheel Keyboard   exit 0  mode 0666  group 104  ID_INPUT=1 ID_INPUT_JOYSTICK=1 ID_INPUT_KEY=1 ID_INPUT_KEYBOARD=1
@@ -7,12 +7,11 @@ A name of a later driver                   exit 0  mode 0666  group 104  ID_INPU
 runs: /bin/sh -c 'cd /sys/devices/pci0000:00/0000:00:14.0/usb1/1-1/1-1:1.0/0003:0F0D:017A.0001 && chmod 666 range wheel_deadzone wheel_sensitivity throttle_sensitivity brake_sensitivity clutch_sensitivity ffb_strength ffb_vibration stick_level swap keymap virtual_mouse'
 runs: /usr/local/bin/hori-tcs-keymap apply
 afterwards: range 666 wheel_deadzone 666 wheel_sensitivity 666 throttle_sensitivity 666 brake_sensitivity 666 clutch_sensitivity 666 ffb_strength 666 ffb_vibration 666 stick_level 666 swap 666 virtual_mouse 666 keymap 666
---- with 99-tgos-hori-keyboard.rules
+--- the same with what the TGOS build does: 99-tgos-hori-keyboard.rules, and no keymap in the rule of the base
 HORI Truck Control System Wheel            exit 0  mode 0666  group 104  ID_INPUT=1 ID_INPUT_JOYSTICK=1
 HORI Truck Control System Virtual Mouse    exit 0  mode 0660  group 104  ID_INPUT=1 ID_INPUT_JOYSTICK=1 ID_INPUT_MOUSE=1
 HORI Truck Control System Wheel Keyboard   exit 0  mode 0660  group 104  ID_INPUT=1 ID_INPUT_JOYSTICK=1 ID_INPUT_KEY=1 ID_INPUT_KEYBOARD=1
 A name of a later driver                   exit 0  mode 0660  group 104  ID_INPUT=1 ID_INPUT_JOYSTICK=1 ID_INPUT_KEY=1 ID_INPUT_KEYBOARD=1
-runs: /bin/sh -c 'cd /sys/devices/pci0000:00/0000:00:14.0/usb1/1-1/1-1:1.0/0003:0F0D:017A.0001 && chmod 666 range wheel_deadzone wheel_sensitivity throttle_sensitivity brake_sensitivity clutch_sensitivity ffb_strength ffb_vibration stick_level swap keymap virtual_mouse'
+runs: /bin/sh -c 'cd /sys/devices/pci0000:00/0000:00:14.0/usb1/1-1/1-1:1.0/0003:0F0D:017A.0001 && chmod 666 range wheel_deadzone wheel_sensitivity throttle_sensitivity brake_sensitivity clutch_sensitivity ffb_strength ffb_vibration stick_level swap virtual_mouse'
 runs: /usr/local/bin/hori-tcs-keymap apply
-runs: /bin/chmod 0644 /sys/devices/pci0000:00/0000:00:14.0/usb1/1-1/1-1:1.0/0003:0F0D:017A.0001/keymap
 afterwards: range 666 wheel_deadzone 666 wheel_sensitivity 666 throttle_sensitivity 666 brake_sensitivity 666 clutch_sensitivity 666 ffb_strength 666 ffb_vibration 666 stick_level 666 swap 666 virtual_mouse 666 keymap 644

@@ -11,7 +11,7 @@ and GRUB's folder were read, until the image checks built both.
 |---|---|
 | bootupd's record names GRUB 2.12-83 in an image that carries 2.12-84, in both editions, so no PC would take the new one | The build has bootupd write it again: [KI-275](../../../../docs/known-issues.md), [D-230](../../../../docs/decisions.md#d-230), [bootupd-record.txt](bootupd-record.txt) ([how](tools/bootupd-record.sh)) |
 | Two more programs run with root's rights for whoever starts them: a helper of the SPICE client that opens any USB device to the person at the screen, and Kerberos' `ksu` | Both lose the bit, and every such program is on a list now: [D-231](../../../../docs/decisions.md#d-231). The first build of the NVIDIA edition [stopped](https://github.com/mattgrass2001-bit/tgos/actions/runs/51117687072) at one that only this edition has, `Xorg.wrap`, which starts an X server for the person at the screen. It is in the base of 0.1.8 too, and is on the list now |
-| The driver of HORI's truck wheel, 1.1.3 in place of 1.0.0, now makes a keyboard, and the driver's rule opens its node to every program. A virtual mouse, open in the same way, was in 1.0.0 already | A rule after it closes both, and the driver's setting `keymap`, which says what key a button types: [hori-nodes.txt](hori-nodes.txt) ([how](tools/hori-nodes.py)) |
+| The driver of HORI's truck wheel, 1.1.3 in place of 1.0.0, now makes a keyboard, and the driver's rule opens its node to every program. A virtual mouse, open in the same way, was in 1.0.0 already | A rule after it closes both. The build takes the setting `keymap`, which says what key a button types, out of the base's rule: [hori-nodes.txt](hori-nodes.txt) ([how](tools/hori-nodes.py)) |
 
 ## What a person may notice
 
@@ -52,14 +52,14 @@ On 2026-12-22 359 changes waited for the version after 7.3.10. Among them is the
 
 ## The review of these changes
 
-Two reviewers who had written none of it looked at the first version of this work. One read the documents against the files and the base: 12 corrections, all taken over. The other tried to break the
+Three reviewers who had written none of it looked at this work. One read the documents against the files and the base: 12 corrections, all taken over. The other tried to break the
 checks. It planted 37 faults in them, and the tests noticed 15. It found no way to a wrong image, but these holes, all closed since:
 
 | Found | Now |
 |---|---|
-| HORI's setting `keymap` stayed open, and the rule knew the keyboard only by its name | Closed too, and once more by what udev says of the node |
+| HORI's setting `keymap` stayed open, and the rule knew the keyboard only by its name | The build takes `keymap` out of the base's rule, and the rule also goes by what udev says of the node |
 | A program whose capabilities could not be read counted as one that has none | The build stops |
-| The list knew only a program's path. Another mode, owner or group passed | Mode, owner, group and capabilities are compared, and a right that is gone is a difference too |
+| The list knew a program's path, the bits that give rights, and the capabilities. Another owner, group or mode passed, and so did a right that was gone | All of them are compared |
 | The digest of the boot files saw their content only, not folders, links, modes and owners. Nothing watched bootupd's two records after they were written | It sees all of them. The records have a digest of their own until the build's end |
 | The judge believed "the records are right" without the versions | It compares them with the shim and the GRUB that were read from the image |
 | Nothing looked at the programs with root's rights after the build's own check | The image check reads them again in the finished image |
@@ -68,6 +68,10 @@ checks. It planted 37 faults in them, and the tests noticed 15. It found no way 
 Then 73 faults were planted in the new version, the 37 among them. The tests noticed 69. The other four showed gaps in the tests, not in the checks. With better tests all 73 are noticed.
 On the real base the new checks give the same results as before (36 programs, the same two records). They stop when a capability is missing, when bootupd's record has no date, and when HORI's rule opens
 one more file.
+
+The third reviewer looked at these repairs and found four more points, all closed: the new check of HORI's rule stopped every build on the older base, 45.20261207, which is the way back when a base is bad
+([D-088](../../../../docs/decisions.md#d-088)); the first way of closing `keymap` left it open for one or two thousandths of a second at each start; a comparison of the images that podman could not make
+counted as "unchanged"; and one failed `find` could leave modes and folders out of the digest without a word. Both bases' udev rules pass the check now (the real files, UNIT).
 
 ## Not shown
 

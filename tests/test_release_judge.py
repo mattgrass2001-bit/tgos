@@ -4,6 +4,7 @@ leaving TGOS 0.1.1 (which left the General block behind) and the 0.1.1 security 
 import importlib.util
 import json
 import re
+import shutil
 from pathlib import Path
 
 import pytest
@@ -182,16 +183,35 @@ def _finished_image(tmp_path, records: str | None = RIGHT, programs: str | None 
             (tmp_path / name).write_text(text)
 
 
+DIFF = "# podman image diff\nA /usr/bin/tgos\nA /usr/lib/tgos\n"
+
+
+@pytest.mark.parametrize("diff", [None, "", "# podman image diff\n", "# podman image diff\nError: layer not known\n", DIFF.replace("A /usr/lib/tgos\n", "A /usr/lib/tgos-x\n")])
+def test_a_difference_that_podman_could_not_read_is_not_an_unchanged_boot_path(tmp_path, diff):
+    _finished_image(tmp_path)
+    if diff is not None:
+        (tmp_path / "image-diff-vs-bazzite.txt").write_text(diff)
+    assert failed(rj.judge_build(tmp_path, repro=False)) == ["kernel, shim, GRUB and modules unchanged from Bazzite"]
+
+
+@pytest.mark.parametrize("version", ["0.1.7", "0.1.8"])
+@pytest.mark.parametrize("edition", ["desktop", "nvidia-open"])
+def test_the_differences_of_real_builds_are_whole(tmp_path, version, edition):
+    _finished_image(tmp_path)
+    shutil.copy(Path(__file__).resolve().parents[1] / f"evidence/M4/{version}/{edition}/image-diff-vs-bazzite.txt", tmp_path)
+    assert failed(rj.judge_build(tmp_path, repro=False)) == []
+
+
 def test_build_evidence(tmp_path):
     _finished_image(tmp_path)
-    (tmp_path / "image-diff-vs-bazzite.txt").write_text("# diff\nA /usr/bin/tgos\n")
+    (tmp_path / "image-diff-vs-bazzite.txt").write_text(DIFF)
     (tmp_path / "reproducibility.txt").write_text("RESULT: identical image id (config + layer digests)\n")
     assert rj.judge_build(tmp_path, repro=True).ok
-    (tmp_path / "image-diff-vs-bazzite.txt").write_text("C /usr/lib/modules/7.3.5/vmlinuz\n")
+    (tmp_path / "image-diff-vs-bazzite.txt").write_text(DIFF + "C /usr/lib/modules/7.3.5/vmlinuz\n")
     (tmp_path / "reproducibility.txt").write_text("RESULT: image ids DIFFER; differing layer content follows\n")
     assert failed(rj.judge_build(tmp_path, repro=True)) == ["kernel, shim, GRUB and modules unchanged from Bazzite", "bit-identical rebuild"]
     # the judge names no kernel version: 0.1.8's kernel 7.3.6 is judged the same way (kernel part's needs)
-    (tmp_path / "image-diff-vs-bazzite.txt").write_text("C /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/vmlinuz\n")
+    (tmp_path / "image-diff-vs-bazzite.txt").write_text(DIFF + "C /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/vmlinuz\n")
     assert failed(rj.judge_build(tmp_path, repro=True)) == ["kernel, shim, GRUB and modules unchanged from Bazzite", "bit-identical rebuild"]
 
 
@@ -202,7 +222,7 @@ D1, D2 = "a" * 64, "b" * 64
 
 def _initramfs_build(tmp_path, diff: str, evidence: str | None, records: str | None = RIGHT, programs: str | None = ALL_READ, refcheck: str = REFCHECK):
     _finished_image(tmp_path, records, programs, refcheck)
-    (tmp_path / "image-diff-vs-bazzite.txt").write_text("# diff\nA /usr/bin/tgos\n" + diff)
+    (tmp_path / "image-diff-vs-bazzite.txt").write_text(DIFF + diff)
     if evidence is not None:
         (tmp_path / "initramfs.txt").write_text(evidence)
     return failed(rj.judge_build(tmp_path, repro=False))
