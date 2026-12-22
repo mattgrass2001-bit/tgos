@@ -153,7 +153,8 @@ class Dry(ec.Edge):
         return 'Running\n{"public_key": "x"}\n' if script == "verifier-start.sh" else ""
 
     programs = {"xwininfo -root -tree": '0x20000a "Sign in to Steam": ("steamwebhelper" "steam")', "pgrep -c steamwebhelper": "7",
-                "cat $HOME/lab-prefix/drive_c/said.txt": "Microsoft Windows 10.0.19045", "podman run --rm quay.io/podman/hello": "!... Hello Podman World ...!"}
+                "cat $HOME/lab-prefix/drive_c/said.txt": "Microsoft Windows 10.0.19045", "podman run --rm quay.io/podman/hello": "!... Hello Podman World ...!",
+                "for u in app-steam-app236390-4711.scope ": "active\nactive\ninactive"}
 
     def second(self, name):
         (self.dir / name).mkdir()
@@ -354,6 +355,7 @@ def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, 
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
     layers = json.dumps({"layers": [{"size": 5}, {"size": 1 << 30}, {"size": 34}]})
     monkeypatch.setattr(ec, "run", lambda *a, **kw: (Path(a[5]).write_text("") if a[0] == "qemu-img" else None) or subprocess.CompletedProcess(a, 0, layers))
+    monkeypatch.setattr(ec, "compiled", lambda name: b"a program")
     v = Dry(tmp_path)
     if ec.CASES[name][4]:
         v.now = v.next = v.last = "before"

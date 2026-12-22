@@ -26,6 +26,7 @@ from __future__ import annotations
 import argparse
 import base64
 import functools
+import gzip
 import http.server
 import io
 import json
@@ -2199,6 +2200,89 @@ def the_desktop_stays_open(v: Edge) -> dict:
     v.r.check(v.ssh("for i in $(seq 180); do pgrep -u tgos -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0, "the desktop is open")
     v.r.say("at the start: " + v.out(GROWS))
     return {"boot": v.out(BOOT_ID), "hours": 0}
+
+
+SHORT = "~/lab-short"
+GAME_UNIT = "app-steam-app236390-4711.scope"
+IN_A_SCOPE = "(setsid systemd-run --user --quiet --scope --slice=app.slice --unit={0} {1} >" + SHORT + "/{2}.txt 2>&1 </dev/null &)"
+# Settings as they were until 0.1.9, for a comparison in the same VM.
+UNTIL_019 = ("mkdir -p ~/.config/systemd/user/app.slice.d ~/.config/systemd/user/app-steam-.scope.d; printf '[Slice]\nManagedOOMSwap=auto\n' >~/.config/systemd/user/app.slice.d/99-lab.conf; "
+             "printf '[Scope]\nManagedOOMPreference=none\nOOMPolicy=stop\n' >~/.config/systemd/user/app-steam-.scope.d/99-lab.conf")
+AS_SHIPPED = "rm -f ~/.config/systemd/user/app.slice.d/99-lab.conf ~/.config/systemd/user/app-steam-.scope.d/99-lab.conf; sudo rm -f /etc/systemd/oomd.conf.d/99-lab.conf"
+SHORTAGES = {"until-0.1.9": UNTIL_019, "shipped": AS_SHIPPED}
+for percent in (60, 75):        # EXPERIMENT, on this branch only: systemd-oomd acts sooner than at 90 % of the swap
+    SHORTAGES[f"at-{percent}"] = AS_SHIPPED + f"; sudo mkdir -p /etc/systemd/oomd.conf.d; printf '[OOM]\\nSwapUsedLimit={percent}%%\\n' | sudo tee /etc/systemd/oomd.conf.d/99-lab.conf"
+
+
+def compiled(name: str) -> bytes:
+    """A program of bench/memshort, made here, so that the VM needs no compiler."""
+    with tempfile.TemporaryDirectory() as folder:
+        run("gcc", "-O2", "-s", "-static", "-o", f"{folder}/{name}", REPO / f"bench/memshort/{name}.c", check=True)
+        return Path(folder, name).read_bytes()
+
+
+def put(v: Edge, name: str, content: bytes) -> None:
+    """A file of the lab for ~/lab-short in the VM."""
+    packed = base64.b64encode(gzip.compress(content)).decode()
+    v.out(f"mkdir -p {SHORT}; rm -f {SHORT}/{name} {SHORT}/{name}.b64")
+    for i in range(0, len(packed), 90_000):
+        v.out(f"echo {packed[i:i + 90_000]} >>{SHORT}/{name}.b64")
+    v.out(f"base64 -di {SHORT}/{name}.b64 | gzip -d >{SHORT}/{name}; rm {SHORT}/{name}.b64; chmod 755 {SHORT}/{name}")
+
+
+def shortage(v: Edge, what: str) -> dict:
+    """One shortage, right after a start with an open desktop: a game's stand-in in the group that Steam gives a game, a browser's in its own, and then a program that keeps a journal in memory."""
+    desktop = "pgrep -u tgos -x plasmashell; pgrep -u tgos -x kwin_wayland; systemctl show -P NRestarts plasmalogin"
+    v.ssh("for i in $(seq 180); do pgrep -u tgos -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")
+    v.out(f"sleep 25; rm -f {SHORT}/*.txt; total=$(awk '/^MemTotal/ {{print int($2 / 102400)}}' /proc/meminfo); [ -s {SHORT}/game.bin ] || head -c $((total * 5))M /dev/urandom >{SHORT}/game.bin; sync; "
+          + IN_A_SCOPE.format(GAME_UNIT, f"{SHORT}/frames game 60 900 $((total * 3)) $((total * 3)) $((total * 4)) {SHORT}/game.bin", "game") + "; "
+          + IN_A_SCOPE.format("app-org.example.Browser-1.scope", f"{SHORT}/frames browser 10 900 $((total * 2)) $((total * 3)) $((total * 5)) -", "browser") + "; "
+          f"sudo systemd-run --quiet --collect --unit=lab-probe --uid=tgos -p LimitMEMLOCK=infinity -E DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus bash -c 'exec python3 $HOME/lab-short/probe.py 900 >$HOME/lab-short/probe.txt 2>&1'; "
+          f"for i in $(seq 90); do [ \"$(cat {SHORT}/*.txt | grep -c ready)\" = 3 ] && break; sleep 1; done")
+    before = v.out(desktop)
+    group = f"/sys/fs/cgroup/user.slice/user-$(id -u).slice/user@$(id -u).service/app.slice/{GAME_UNIT}"
+    v.r.say(f"{what}: " + v.out(f"systemctl --user show app.slice {GAME_UNIT} -p Id -p ManagedOOMSwap -p ManagedOOMPreference -p OOMPolicy | xargs; oomctl | sed -n '1,/Swap Monitored/p' | xargs; free -m | tail -2 | xargs"))
+    said = v.out(IN_A_SCOPE.format("app-org.example.Hog-1.scope", f"python3 {SHORT}/journal_hog.py 220", "hog") + "; sleep 3; most=0; for n in $(seq 1200); do "
+                 f"set -- $(awk '/^(MemAvailable|SwapFree):/ {{printf \"%d \", $2 / 1024}}' /proc/meminfo) $(($(cat {group}/memory.swap.current) >> 20)); [ $((n % 10)) = 1 ] && echo \"$(cut -d' ' -f1 /proc/uptime) free $1 swap $2 game $3\"; "
+                 "[ \"$3\" -gt $most ] && most=$3; systemctl --user is-active -q app-org.example.Hog-1.scope || break; sleep 0.5; done; echo \"gone $(cut -d' ' -f1 /proc/uptime) most $most\"", 1500)
+    alive = v.out(f"sleep 5; for u in {GAME_UNIT} app-org.example.Browser-1.scope app-org.example.Hog-1.scope; do systemctl --user is-active $u; done").split()
+    v.out(f"pkill -TERM -x frames; sudo systemctl kill -s TERM lab-probe; for i in $(seq 60); do pgrep -x frames >/dev/null || systemctl is-active -q lab-probe || break; sleep 1; done; sleep 2")
+    texts = v.out(f"tail -n +1 {SHORT}/*.txt | cut -c1-300 | tail -400")
+    r = {d.pop("name"): d for d in (json.loads(line) for line in texts.splitlines() if line.startswith("{"))}
+    r |= {"alive": dict(zip(("game", "browser", "hog"), alive)), "same_desktop": v.out(desktop) == before, "last": said.splitlines()[-1] if said else ""}
+    r["ended_by"] = v.out("sudo journalctl -b -k --no-pager -o cat | grep -oE 'Killed process [0-9]+ \\([^)]*\\)'; sudo journalctl -b --no-pager -o cat -u systemd-oomd | grep -i killed | cut -c1-300")
+    v.r.say(f"{what}: {json.dumps(r)}\n{said}\n{texts}")
+    return r
+
+
+@case("KI-325", 60)
+def a_program_takes_all_the_memory(v: Edge):
+    """E-560 again, on a PC with 12 GB: a game plays, and a script keeps a journal in memory, 220 MiB more each second. With this version's settings and with those until 0.1.9, --rounds times in turns."""
+    conf = v.dir / "vm.conf"
+    was = conf.read_text()
+    v.off()
+    try:
+        conf.write_text(re.sub(r"(?m)^MEM=.*$", "MEM=12288", was))
+        v.start()
+        put(v, "frames", compiled("frames"))
+        for name in ("journal_hog.py", "probe.py"):
+            put(v, name, (REPO / "bench/memshort" / name).read_bytes())
+        the_desktop_stays_open(v)
+        for n in range(1, v.rounds + 1):
+            for name, settings in SHORTAGES.items():
+                v.out(settings)
+                v.restart()
+                r = shortage(v, f"round {n}, {name}")
+                if name == "until-0.1.9":
+                    continue
+                v.r.check(r["alive"] == {"game": "active", "browser": "active", "hog": "inactive"}, f"round {n}, {name}: the program that took the memory ended, the game and the browser did not ({r['alive']})")
+                v.r.check(r["same_desktop"], f"round {n}, {name}: the desktop is the same as before")
+        v.out(f"rm -r {SHORT}")
+        v.verdict()
+        v.off()
+    finally:
+        conf.write_text(was)
+    v.start()
 
 
 def hour_without_a_restart(v: Edge, since: dict) -> None:
