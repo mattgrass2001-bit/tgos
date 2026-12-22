@@ -82,6 +82,8 @@ ln -sfn ../tgos-verity-migrate.timer /usr/lib/systemd/system/timers.target.wants
 # Once greenboot's check has passed, a kernel panic stops the PC again (D-130; the initramfs made it restart).
 install -d -m 0755 /usr/lib/systemd/system/greenboot-success.target.wants
 ln -sfn ../tgos-panic-restart-end.service /usr/lib/systemd/system/greenboot-success.target.wants/tgos-panic-restart-end.service
+# ... and the next starts are counted from then on, so that a power cut leaves none uncounted (D-176).
+ln -sfn ../tgos-count-after-check.service /usr/lib/systemd/system/greenboot-success.target.wants/tgos-count-after-check.service
 ln -sfn ../tgos-protected-hardening.service /usr/lib/systemd/system/sysinit.target.wants/tgos-protected-hardening.service
 ln -sfn ../tgos-protected-sysctl.service /usr/lib/systemd/system/sysinit.target.wants/tgos-protected-sysctl.service
 ln -sfn ../tgos-disk-health.service /usr/lib/systemd/system/sysinit.target.wants/tgos-disk-health.service
@@ -220,8 +222,9 @@ grep -qx 'After=ostree-finalize-staged.service rpm-ostreed.service' "$u" || { ec
 # `tgos-failed-updates arm-next` (KI-151, D-135) runs as the ExecStop= of TGOS's own tgos-count-next-starts.service. No drop-in may
 # change that unit either (review R-4 of E-273). It stops before ostree's and bootc's finalizing units because it is ordered After=
 # them, which holds without a cycle only while they have no default dependencies, as in the sources read (ostree v2026.4, bootc v1.17.1).
-n=tgos-count-next-starts.service
-[[ ! -e "/usr/lib/systemd/system/$n.d" && ! -e "/etc/systemd/system/$n.d" ]] || { echo "a drop-in changes $n: read it for D-135" >&2; exit 1; }
+for n in tgos-count-after-check.service tgos-count-next-starts.service; do
+  [[ ! -e "/usr/lib/systemd/system/$n.d" && ! -e "/etc/systemd/system/$n.d" ]] || { echo "a drop-in changes $n: read it for D-135 and D-176" >&2; exit 1; }
+done
 grep -qx 'DefaultDependencies=no' /usr/lib/systemd/system/ostree-finalize-staged.service || { echo "ostree-finalize-staged.service has default dependencies now: read it again for $n (D-135)" >&2; exit 1; }
 f=/usr/lib/systemd/system/bootc-finalize-staged.service
 [[ ! -e "$f" ]] || grep -qx 'DefaultDependencies=no' "$f" || { echo "$f has default dependencies now: read it again for $n (D-135)" >&2; exit 1; }
