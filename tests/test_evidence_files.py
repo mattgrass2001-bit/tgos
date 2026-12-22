@@ -365,3 +365,139 @@ def _with_event(raw: bytes, pcr: int, etype: int, data: bytes) -> bytes:
     sys.path.insert(0, str(ROOT / "tests"))
     import test_ima_seal as seal
     return raw + seal.tcg_event(pcr, etype, data)
+
+
+# --- what the first planted-fault run missed (evidence/attestation/e473/planted-faults-run1.txt) ------------------------------
+@pytest.mark.parametrize("etype", [tcg.EV_EFI_VARIABLE_BOOT, tcg.EV_EFI_VARIABLE_BOOT2])
+def test_a_withheld_variable_is_an_empty_variable_data(etype):
+    """tpm2-tools 5.6 parses only EV_EFI_VARIABLE_BOOT's data, but BOOT2 has the same UEFI_VARIABLE_DATA (TCG PFP)."""
+    from tgos.eventlog import uefi
+    sys.path.insert(0, str(ROOT / "tests"))
+    import test_ima_seal as seal
+    raw = (VEC / NAME / "eventlog.bin").read_bytes() + seal.tcg_event(1, etype, b"\x01" * 120)
+    ev = tcg.parse(tcg.without_private_data(raw)).events[-1]
+    var = uefi.parse_variable_data(ev.data)
+    assert ev.type == etype and ev.data == bytes(32) and var.name == "" and var.data == b""
+
+
+def test_write_never_writes_into_a_folder_that_is_there(tmp_path):
+    (tmp_path / "there").mkdir()
+    with pytest.raises(FileExistsError):
+        export.write(tmp_path / "there", {"ak.pub": b"x"})
+    assert not (tmp_path / "there" / "ak.pub").exists()
+
+
+def test_a_bundle_with_a_key_twice_is_refused_as_the_verifier_refuses_it(tmp_path):
+    text = json.dumps(bundle(NAME))
+    src = tmp_path / "twice.json"
+    src.write_text(text[:-1] + ', "session_id": "other"}')
+    r = subprocess.run([sys.executable, "-I", str(EXPORT), str(src), str(tmp_path / "out")], capture_output=True, text=True)
+    assert r.returncode == 1 and "not a valid tgos-evidence/1 bundle" in r.stderr and not (tmp_path / "out").exists()
+
+
+def with_attributes(b64text: str, set_bits: int = 0, clear_bits: int = 0) -> str:
+    raw = bytearray(base64.b64decode(b64text))
+    attrs = (struct.unpack_from(">I", raw, 6)[0] | set_bits) & ~clear_bits
+    struct.pack_into(">I", raw, 6, attrs)
+    return b64(bytes(raw))
+
+
+@needs_tools
+@pytest.mark.parametrize("set_bits, clear_bits", [(0x20000, 0), (0, 0x10000)], ids=["may-decrypt", "unrestricted"])
+def test_an_attestation_key_that_could_sign_anything_fails(tmp_path, set_bits, clear_bits):
+    """An unrestricted key, or one that also decrypts, could sign a message that only looks like a TPM's quote."""
+    rc, seen, text = changed(tmp_path, lambda b: b.__setitem__("ak_public", with_attributes(b["ak_public"], set_bits, clear_bits)))
+    assert rc == 1 and seen["attestation key"] == "FAIL", text
+
+
+def fake_tools(tmp_path: Path, failing: str) -> dict:
+    """PATH with a `failing` that runs the real program and then exits 1, keeping what it printed."""
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir(exist_ok=True)
+    real = shutil.which(failing)
+    (bin_dir / failing).write_text(f"#!/bin/sh\n{real} \"$@\"\nexit 1\n")
+    (bin_dir / failing).chmod(0o755)
+    import os
+    return {**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}"}
+
+
+@needs_tools
+@pytest.mark.parametrize("tool, what", [("tpm2_checkquote", "quote"), ("tpm2_eventlog", "firmware log")])
+def test_a_tool_that_fails_after_printing_fails_its_check(tmp_path, tool, what):
+    rc, out, _ = write(tmp_path, bundle(NAME))
+    r = subprocess.run([sys.executable, "-I", str(CHECK), str(out), "--nonce", nonce(NAME)], capture_output=True, text=True,
+                       env=fake_tools(tmp_path, tool), timeout=300)
+    assert r.returncode == 1 and lines(r.stdout)[what] == "FAIL", r.stdout
+
+
+def without_pcr(b64text: str, pcr: int) -> str:
+    sys.path.insert(0, str(ROOT / "tests"))
+    import test_ima_seal as seal
+    raw = base64.b64decode(b64text)
+    keep = [raw[start:end] for _i, start, end in seal.records(raw) if struct.unpack_from("<I", raw, start)[0] != pcr]
+    return b64(raw[:32 + struct.unpack_from("<I", raw, 28)[0]] + b"".join(keep))
+
+
+@needs_tools
+def test_a_log_that_never_extends_a_quoted_pcr_fails(tmp_path):
+    """The log must explain PCR 14 too (shim's MOK lists); a PCR it never extends is compared as zero."""
+    rc, seen, text = changed(tmp_path, lambda b: b.__setitem__("event_log", without_pcr(b["event_log"], 14)))
+    assert rc == 1 and seen["firmware log"] == "FAIL" and "PCR 14" in text, text
+
+
+@needs_tools
+def test_an_ima_entry_whose_sha1_does_not_fit_its_data_fails(tmp_path):
+    def wrong_sha1(b):
+        raw = bytearray(base64.b64decode(b["ima_log"]))
+        raw[ima_entry_at(raw, 3) + 4] ^= 1
+        b["ima_log"] = b64(bytes(raw))
+    rc, seen, text = changed(tmp_path, wrong_sha1)
+    assert rc == 1 and seen["IMA list"] == "FAIL" and "SHA-1" in text, text
+
+
+def ima_entry(name: bytes, digest: bytes, *, violation: bool = False) -> bytes:
+    data = b"".join(struct.pack("<I", len(f)) + f for f in (b"sha256:\0" + digest, name + b"\0"))
+    template = b"ima-ng"
+    sha1 = bytes(20) if violation else hashlib.sha1(data).digest()
+    return struct.pack("<I", 10) + sha1 + struct.pack("<I", len(template)) + template + struct.pack("<I", len(data)) + data
+
+
+def ima_check(tmp_path, entries: list[bytes], quoted: dict[int, bytes], capsys) -> str:
+    (tmp_path / "ima.bin").write_bytes(b"".join(entries))
+    report = checker.Report()
+    checker.check_ima(tmp_path, quoted, report)
+    return capsys.readouterr().out
+
+
+def pcr10(entries: list[bytes]) -> bytes:
+    value = bytes(32)
+    for pcr, digest, _t, data in checker.ima_entries(b"".join(entries)):
+        value = hashlib.sha256(value + (b"\xff" * 32 if digest == bytes(20) else hashlib.sha256(data).digest())).digest()
+    return value
+
+
+def test_an_ima_violation_is_extended_as_all_ones(tmp_path, capsys):
+    pcrs = {p: bytes([p]) * 32 for p in range(10)}
+    entries = [ima_entry(b"boot_aggregate", hashlib.sha256(b"".join(pcrs[p] for p in range(10))).digest()),
+               ima_entry(b"/usr/bin/x", b"\x02" * 32, violation=True)]
+    expected = hashlib.sha256(hashlib.sha256(bytes(32) + hashlib.sha256(checker.ima_entries(entries[0])[0][3]).digest()).digest()
+                              + b"\xff" * 32).digest()
+    assert pcr10(entries) == expected
+    out = ima_check(tmp_path, entries, {**pcrs, 10: expected}, capsys)
+    assert "PASS IMA list: its first 2 of 2" in out and "PASS boot_aggregate" in out, out
+
+
+def test_a_boot_aggregate_of_other_pcrs_fails(tmp_path, capsys):
+    pcrs = {p: bytes([p]) * 32 for p in range(10)}
+    entries = [ima_entry(b"boot_aggregate", hashlib.sha256(b"other").digest())]
+    out = ima_check(tmp_path, entries, {**pcrs, 10: pcr10(entries)}, capsys)
+    assert "PASS IMA list" in out and "FAIL boot_aggregate" in out, out
+
+
+def test_a_pcr11_record_whose_word_does_not_hash_to_it_fails(tmp_path, capsys):
+    digest = hashlib.sha256(b"enter-initrd").digest()
+    (tmp_path / "pcr11.json").write_text(json.dumps({"records": [{"sha256": digest.hex(), "string": "leave-initrd"}]}))
+    report = checker.Report()
+    checker.check_pcr11(tmp_path, {11: hashlib.sha256(bytes(32) + digest).digest()}, report)
+    out = capsys.readouterr().out
+    assert report.failed and "does not hash to its sha256" in out, out

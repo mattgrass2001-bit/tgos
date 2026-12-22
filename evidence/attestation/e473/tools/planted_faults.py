@@ -43,7 +43,6 @@ FAULTS = [
     ("any UEFI variable name is taken", one(E, "    if unknown:\n        raise ExportError", "    if False:\n        raise ExportError")),
     ("a key that is no TPM2B_PUBLIC is taken", one(E, "        if len(blob) < 4 or struct.unpack(\">H\", blob[:2])[0] != len(blob) - 2:\n", "        if False:\n")),
     ("an existing folder is written into", one(E, "    folder.mkdir(mode=0o755)            # FileExistsError", "    folder.mkdir(mode=0o755, exist_ok=True)  # FileExistsError")),
-    ("a link is followed", one(E, "        if os.path.lexists(a.folder):", "        if os.path.exists(a.folder) and not os.path.islink(a.folder):")),
     ("the bundle is not read as the verifier reads it", one(E, "            ev = Evidence.from_json(raw)", "            ev = Evidence.from_dict(json.loads(raw))")),
     ("the sums are not written", one(E, '        sums.append(f"{hashlib.sha256(files[name]).hexdigest()}  {name}\\n")\n', "")),
     ("the EK certificate is not written", one(E, '        out["ek.der"], out["ek.pem"] = ev.ek_certificate, pem(ev.ek_certificate)\n', "        pass\n")),
@@ -78,6 +77,8 @@ FAULTS = [
     ("stored evidence exits 0", one(K, "    return 3 if a.nonce_unknown else 0", "    return 0")),
     ("a failure exits 0", one(K, "    if r.failed:\n        return 1\n", "")),
 ]
+# Left out as equivalent: "a link is followed" (lexists() replaced by exists() and not islink()): write() then calls mkdir() on
+# the link's path, which the kernel refuses with EEXIST, so the link is not followed and nothing is written; no test can tell.
 TESTS = ["tests/test_evidence_files.py", "tests/test_firmware_log_privacy.py"]
 ONLY = sys.argv[2:]
 FAULTS = [f for f in FAULTS if not ONLY or any(w in f[0] for w in ONLY)]

@@ -728,7 +728,8 @@ and the details name the word and the unit ([evidence/M5/0.1.7/runtime-checks.tx
   `tcg.without_private_data()`. Every event keeps its PCR, type and digests, in order, so the log replays the same; the
   firmware's padding is dropped. The data is left out for GPT, boot variables, handoff tables, platform configuration
   flags, the table of devices and non-host records in every PCR, and for every type in PCR 1, 3, 5 and 6 but separators,
-  action strings and configuration variables, whose data the parser binds to the digest. An image load event keeps its
+  action strings and configuration variables, whose data the parser binds to the digest. Such an event keeps only an
+  empty header where tpm2-tools reads one (a boot variable, a firmware blob, an image load event; D-218). An image load event keeps its
   header and only the device-path parts that the checks show (PCI, ACPI, the file path, a firmware volume, a hard
   drive's partition number); the rest is zeros. The agent reads and rebuilds the log before its first request and sends
   nothing when the parser refuses it. Up to 0.1.8 it sends the whole log. The systemd log is sent for PCR 11 only, so
@@ -768,8 +769,13 @@ them; the dev verifier is not privileged.
   §1.2](../research/R1-eac-linux-v2.md)); EAC Linux v2's "secure boot with attestation" plausibly plugs into it.
 - **Consume the evidence.** The quote and the logs are standard formats, which Keylime and Microsoft Azure Attestation
   also replay ([research/R9 §I](../research/R9-attestation-prior-art.md), [research/R3
-  §3](../research/R3-windows-platform-security-and-maa.md)). The JSON bundle around them is TGOS's own, so another
-  verifier needs a converter; none has been written or tested. The dev verifier exists so a vendor can **audit** the
+  §3](../research/R3-windows-platform-security-and-maa.md)). The JSON bundle around them is TGOS's own. On `dev`
+  ([D-218](decisions.md#d-218), E-473, UNIT) `tools/evidence-files.py` writes a bundle as the files of tpm2-tools, and
+  `tools/check-evidence-files.py FOLDER --nonce HEX` checks them with `tpm2_checkquote`, `tpm2_eventlog`, `tpm2_print` and
+  OpenSSL alone: the attestation key's attributes and qualified name, the quote, the firmware log's replay of PCR 0-9 and
+  14, IMA's list and `boot_aggregate`, PCR 11's records and the EK certificate. It cannot show that the key lives in the
+  TPM; only an activation in the vendor's own session does (§4). Keylime, Microsoft Azure Attestation and vendors' own
+  verifiers were not tried. The dev verifier exists so a vendor can **audit** the
   reference appraisal (about 11,000 lines of Python with comments on `dev`), not so TGOS makes the accept/reject decision.
 - **What TGOS never does:** produce an artifact shaped like a vendor token, use vendor names/logos as issuers, or imply
   acceptance. Every result says that it comes from the TGOS DEVELOPMENT verifier and that it is "NOT an attestation
