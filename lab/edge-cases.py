@@ -1886,6 +1886,36 @@ def a_driver_that_hands_out_the_processor(v: Edge):
     v.verdict()
 
 
+@case("KI-213", 15)
+def programs_that_read_each_other(v: Edge):
+    """A program without root opens the memory of another program of the same person, which it did not start (D-244): refused in both modes. Root and a debugger's own program go on, and the owner's
+    file gives General Mode Bazzite's value back, but not Protected Gaming Mode, whose command line is measured."""
+    def reads(who: str = "") -> str:
+        return v.out(f"sleep 60 & {who}python3 -I -c 'import sys; open(\"/proc/\" + sys.argv[1] + \"/mem\", \"rb\"); print(\"it reads\")' $! 2>&1 | tail -1; kill $!").strip()
+
+    def state(name: str, protected: bool, can: bool) -> None:
+        v.r.check(("Current boot: protected" in v.out("tgos mode status")) == protected, name)
+        value = v.out("cat /proc/sys/kernel/yama/ptrace_scope").strip()
+        said = reads()
+        v.r.check(value == str(int(not can)) and ("it reads" == said if can else "Permission denied" in said), f"{name}: ptrace_scope is {value}, and for a program of the same person: {said}")
+
+    owners = "/etc/sysctl.d/60-tgos-attach.conf"
+    state("Protected Gaming Mode", True, False)
+    v.r.say(v.out("sudo tgos mode general"))
+    v.restart()
+    state("General Mode", False, False)
+    v.r.check((said := reads("sudo ")) == "it reads", f"root reads it: {said}")
+    said = v.out("env -u DEBUGINFOD_URLS gdb -nx -batch -ex starti -ex 'info registers rip' /usr/bin/true </dev/null 2>&1 | tail -3")
+    v.r.check("rip " in said, f"a debugger runs a program that it starts: {said}")
+    v.out(f"echo 'kernel.yama.ptrace_scope = 0' | sudo tee {owners} >/dev/null; sudo tgos mode general")
+    v.restart()
+    state("General Mode with the owner's file", False, True)
+    v.restart()
+    state("Protected Gaming Mode with the owner's file", True, False)
+    v.out(f"sudo rm {owners}")
+    v.verdict()
+
+
 # Who may wait for other computers: programs that every PC of this kind runs, and why. (sshd is the lab's own.)
 WAITS = {"avahi-daemon": "names of printers and other devices", "systemd-resolve": "the same, by an older way", "NetworkManager": "the network's address", "dhcpcd": "the network's address", "chronyd": "the time",
          "kdeconnectd": "the owner's phone", "sshd": "the lab"}

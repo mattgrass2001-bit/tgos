@@ -207,7 +207,9 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-239](#d-239) | An administrator's password before root opens USB devices, changes the firewall, or stops the daily update for a program | accepted, for the version after 0.1.9; VIRTUAL for the whole PC, UNIT for the rules | 2026-12-22 |
 | [D-240](#d-240) | Waydroid's service of root waits until the owner has set Waydroid up, only root and `wheel` call `ratbagd` or change something at `cardwired`, and the build stops at a service on the bus that nobody has read | accepted, for the version after 0.1.9; VIRTUAL (10 of 10 checks in a VM; with 0.1.8 four of them fail) | 2026-12-22 |
 | [D-241](#d-241) | A small guard in the kernel leaves Android's driver `binder` to root and Waydroid | accepted for the version after 0.1.10 |
+| [D-242](#d-242) | No program shares files with the other computers of a network by itself: Passim is off and fwupd does not ask for it | accepted for the version after 0.1.10 |
 | [D-243](#d-243) | Protected Gaming Mode refuses `ryzen_smu`, a signed driver that hands root the processor's registers, by a measured word; nothing loads it by itself any more | accepted for the version after 0.1.10 |
+| [D-244](#d-244) | `ptrace_scope=1` in General Mode too: a program reads the memory of its own programs only | accepted for the version after 0.1.10 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 | [D-230](#d-230) | The build has bootupd write its record of the boot loader again when the base's record does not name the GRUB and shim that the base carries, so that the newer GRUB reaches PCs | accepted, for the version after 0.1.9 | 2026-12-22 |
 | [D-231](#d-231) | Every program that runs with root's rights for whoever starts it is on a list that was read; two of the base's lose those rights, and a new one stops the build | accepted, for the version after 0.1.9; UNIT | 2026-12-22 |
@@ -6522,6 +6524,23 @@ does (2026-12-22)**
   reason of its own.
 - **Evidence:** E-383, [record](../evidence/fixes/android-driver/README.md), `tests/test_android_driver.py`, the VM case `androids-driver-and-programs`.
 
+### D-242
+
+**No program shares files with the other computers of a network by itself: Passim is off, and fwupd does not ask for it (2026-12-22)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-384). @@LEVEL242@@; **[UNTESTED]** on a PC.
+- **Context:** the firewall's default zone lets everything in from port 1025 up. Passim answers there on port 27500 of every network. fwupd starts it by default to share its lists of firmware, and any program can start it by a call on the
+  system bus ([KI-269](known-issues.md), [record](../evidence/fixes/open-ports/README.md)).
+- **Decision:** the build sets `P2pPolicy=nothing` in `/etc/fwupd/fwupd.conf` and masks `passim.service`. A base that sets something for either of them itself stops the build.
+- **Rejected alternatives and why:**
+  1. `P2pPolicy=nothing` alone. Any program could still start the service.
+  2. The mask alone. fwupd would try to reach the service at each look for new lists.
+  3. Remove the package. fwupd is linked against its library, and the mask does the same without a change to the base's packages.
+  4. A firewall that lets nothing in. Games that are played over the home network, Steam's Remote Play and KDE Connect would stop, each without saying why.
+  5. Closing Avahi and KDE Connect too. People use both, and KDE Connect asks its owner before it trusts a device.
+- **Consequences:** several PCs in one network each load fwupd's lists themselves.
+- **Evidence:** E-384, [record](../evidence/fixes/open-ports/README.md), `tests/test_open_ports.py`, the VM case `what-another-computer-reaches`.
+
 ### D-243
 
 **Protected Gaming Mode refuses `ryzen_smu`, a signed driver that hands root the processor's registers, by a measured word; nothing loads it by itself any more (2026-12-22)**
@@ -6545,6 +6564,21 @@ does (2026-12-22)**
 - **Consequences:** `ryzenadj` works in General Mode only, after `sudo modprobe ryzen_smu`. The next signed driver of this kind goes on the same word. Whoever adds a `module_blacklist=` of their own behind it lets the driver in again, on their
   own PC, and K-6 says so. A Framework laptop with an Intel processor restarts once more after the update.
 - **Evidence:** E-385, [record](../evidence/fixes/raw-hardware/README.md), `tests/test_closed_modules.py`, `tests/test_update_kargs.py`, `tests/test_framework_keyboard.py`, the VM case `a-driver-that-hands-out-the-processor`.
+
+### D-244
+
+**`ptrace_scope=1` in General Mode too: a program reads the memory of its own programs only (2026-12-22)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-386). @@LEVEL244@@; **[UNTESTED]** on a PC in General Mode.
+- **Context:** [D-006](#d-006) set 1 for Protected Gaming Mode. In General Mode Fedora's 0 stayed, for debuggers. There every program of a person can read and change the memory of the person's other programs ([KI-213](known-issues.md), [record](../evidence/fixes/reading-other-programs/README.md)).
+  1 is the kernel's own default, and nothing in the base but debuggers and tools of that kind attaches to a program that it did not start.
+- **Decision:** `/usr/lib/sysctl.d/60-tgos-attach.conf` sets `kernel.yama.ptrace_scope = 1` in every mode. A file of the same name in `/etc/sysctl.d` with 0 gives Bazzite's value back in General Mode; in Protected Gaming Mode the measured command line decides.
+- **Rejected alternatives and why:**
+  1. 2 (only root attaches). It breaks Wine ([D-006](#d-006)).
+  2. Leave General Mode as Bazzite has it. That is where unknown programs are tried out, and the price is one `sudo` for a person who debugs.
+  3. SELinux's switch `deny_ptrace`. It also refuses a debugger the program that it started, and breaks more.
+- **Consequences:** `gdb -p`, "attach" in an editor and programs that change a running game's memory need `sudo` in both modes. A verifier does not see the setting in General Mode, where the verdict is `not_met` anyway.
+- **Evidence:** E-386, [record](../evidence/fixes/reading-other-programs/README.md), `tests/test_closed_modules.py`, the VM case `programs-that-read-each-other`.
 
 ### D-225
 
