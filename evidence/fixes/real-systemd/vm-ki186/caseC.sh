@@ -65,6 +65,6 @@ FIRST=$(vssh "sudo journalctl --list-boots --no-pager | awk -v b=${B2//-/} 'f{pr
 vssh "sudo journalctl -b ${B2//-/} -o short-monotonic --no-pager" >$EV/C2-shutdown-journal.txt 2>&1
 vssh "sudo journalctl -b ${B2//-/} -o short-monotonic --no-pager -t tgos-failed-updates; sudo journalctl -b ${B2//-/} -o short-monotonic --no-pager -u tgos-count-next-starts -u greenboot-rpm-ostree-grub2-check-fallback" >$EV/C2-shutdown-tgos.txt 2>&1
 echo "GRUB kernel fallback detected in the first start: $(grep -c 'GRUB kernel fallback detected' $EV/C3-first-start-journal.txt 2>/dev/null)" | tee -a $EV/C3-starts.txt
-grep -E "trigger|KI-186|arm|names none" $EV/C2-shutdown-journal.txt | cut -c1-240 | tee $EV/C2-arm.txt
+grep -E "tgos-failed-updates\[" $EV/C2-shutdown-journal.txt | cut -c1-240 | tee $EV/C2-arm.txt
 vssh 'sudo bash -s' <$RUN/cb3-state.sh >$EV/C3-fallback-state.txt 2>&1
 lab/vm-stop.sh "$VM" 2>&1 | tail -1; trap - EXIT; echo "##### caseC done $(date -u +%T)"

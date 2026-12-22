@@ -12,7 +12,7 @@ So the older version must contain PR 195.
 
 | Run | Older version | Update | Result |
 |---|---|---|---|
-| 1 ([run-1-paused/](run-1-paused/)) | `cb3eb86` + `hello` | `c0e5c10` | Stopped at the update's first start by the owner's pause (03:59 UTC); not used |
+| 1 ([run-1-paused/](run-1-paused/)) | `cb3eb86` + `hello` | `c0e5c10` | Stopped after the update's first start answered (03:39:04) by the owner's pause (the stop time was not recorded); not used |
 | 2 ([run-2-older-without-pr195/](run-2-older-without-pr195/)) | `cb3eb86` + `hello` | `c0e5c10` | The older version has no PR 195. The fault itself shows: no rollback, "manual intervention required" |
 | 3 ([run-3/](run-3/)) | `c0e5c10` + `hello` (from the snapshot `c0e-ready`) | `f5dfe0e` | The fix: greenboot's own rollback after four starts |
 
@@ -40,9 +40,11 @@ The script is [caseC.sh](caseC.sh) (run 3's form: `FROM=c0e-ready SHA=f5dfe0e…
   - `tgos-failed-updates`: "an update is loaded, but greenboot's trigger names none (greenboot could not ask rpm-ostree?):
     set here for 1c3d03a9e4f95dd9e4c, as bootc names it (KI-186, D-162)"
   - then "the update 1c3d03a9e4f95dd9e4c is written into the boot menu now: greenboot counts its starts (boot_counter=4)".
+  - Both lines: [run-3/C2-arm.txt](run-3/C2-arm.txt).
 - The update's first start, before greenboot's check ([run-3/C3-journals.txt](run-3/C3-journals.txt)):
-  `greenboot_next_deployment_id=1c3d03a9…` (the staged checksum), `fallback=1`, `boot_counter=3`. The probe reads grubenv
-  after GRUB has taken one off the 4 that `arm` set.
+  `greenboot_next_deployment_id=1c3d03a9…` (the staged checksum), `fallback=1`, `boot_counter=3`. The task expected 4, the number `arm` wrote. The probe reads grubenv after GRUB's
+  menu script has run; that GRUB takes one off at each start is inferred from `tgos-failed-updates` (the comment on
+  `08_greenboot.cfg`) and from the counts 3, 2, 1, 0 over the four starts. GRUB's own output was not recorded.
 - Greenboot disarmed GRUB's fallback ("Kernel booted successfully, disarming GRUB fallback before healthchecks"). Then the
   lab check failed, and greenboot said "Boot counter is 3, rebooting to try again".
 - Starts 2 and 3 of the update: `boot_counter` 2 and 1, "rebooting to try again".
@@ -67,7 +69,11 @@ The same steps with `cb3eb86` + `hello` as the older version ([run-2-older-witho
   "First health check failure, setting boot counter to 3" and restarted.
 - Starts 2 and 3: "Boot counter is 2 / 1, rebooting to try again".
 - Start 4, at `boot_counter=0`: "Boot counter exhausted but no rollback trigger set (neither greenboot_next_deployment_id nor
-  greenboot_rollback_trigger) - manual intervention required". The VM stayed in the failed update with a login prompt.
+  greenboot_rollback_trigger) - manual intervention required". getty started, and the VM stayed in the failed update.
+
+The script stopped run 2 at its 30-minute wait for the older version, before it kept the journals. I kept them by hand
+with the same commands while the VM still ran (the `C3-*` files; `C3-per-start.txt` is a summary of each start). Since
+then `caseC.sh` keeps its records when no rollback comes.
 
 That is KI-186 as it was reported, seen in a VM. It is the "before" case for run 3.
 
