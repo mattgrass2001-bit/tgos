@@ -15,6 +15,8 @@ import test_ima_seal as S
 import test_verifier_disk as V
 from tgos import cli
 from tgos.agent import agent
+from tgos.dashboard import model as dash
+from tgos.dashboard import sources
 from tgos.policy.checks import EvalContext
 from tgos.status import collectors
 from tgos.verifier import service
@@ -241,3 +243,56 @@ def test_the_maker_s_service_has_less_time_than_the_unit(tmp_path, monkeypatch):
     limit = int(next(ln for ln in unit.read_text().splitlines() if ln.startswith("TimeoutStartSec=")).split("=")[1])
     assert seen["tpm2_getekcertificate"] <= limit / 4
     assert "did not finish within 30 s" in (tmp_path / agent.NO_ONLINE_CERT).read_text()
+
+
+# --- an open window (KI-205) ----------------------------------------------------------------------------------------------
+def window_model(now=D.NOW, generated=D.NOW - 10, **kw):
+    st = D.with_lifetime(D.status("dash-fc45-protected-attested"), **kw)
+    return D.make(st, source="helper", cfg=D.pinned_test_key(), now=now, meta={"generated_at": generated})
+
+
+def test_when_an_open_window_must_be_built_again():
+    m = window_model(issued_ago=60)                       # expires in 540 s, stale in 890 s
+    assert dash.next_change(m) == D.NOW + 540
+    assert not dash.outdated(m, D.NOW, D.NOW + 540, False) and dash.outdated(m, D.NOW, D.NOW + 541, False)
+    assert dash.outdated(m, D.NOW, D.NOW + 1, True), "a file of root was replaced"
+    assert dash.outdated(m, D.NOW, D.NOW - 1, False), "the clock was set back"
+    expired = window_model(issued_ago=700)
+    assert dash.next_change(expired) == D.NOW - 10 + dash.STALE_AFTER_SECONDS
+    old = window_model(issued_ago=700, generated=D.NOW - 1000)
+    assert old.source.stale and dash.next_change(old) is None and not dash.outdated(old, D.NOW, D.NOW + 10 ** 6, False)
+
+
+def test_the_ages_in_an_open_window_go_on():
+    m = window_model(issued_ago=60)
+    assert "(10 s ago)" in dash.source_text(m.source, D.NOW) and "(5 min ago)" in dash.source_text(m.source, D.NOW + 290)
+    assert "(540 s left" in dash.lifetime_now(m.attestation, D.NOW) and "(40 s left" in dash.lifetime_now(m.attestation, D.NOW + 500)
+    assert "EXPIRED" in dash.lifetime_now(m.attestation, D.NOW + 541)
+
+
+@pytest.mark.parametrize("state, status", [("met", "warn"), ("met_on_virtual_tpm", "warn"), ("not_met", "fail")])
+def test_a_verdict_of_an_old_snapshot_is_never_green_and_says_when(state, status):
+    st = D.status("dash-fc45-protected-attested")
+    st["verdict"]["state"] = state
+    st["checks"] = [dict(c, status="pass", detail="none (bare metal)") if c["id"] == "VIRT-1" else c for c in st["checks"]]
+    fresh = D.make(st, source="helper", now=D.NOW, meta={"generated_at": D.NOW - 5}).verdict
+    old = D.make(st, source="helper", now=D.NOW, meta={"generated_at": D.NOW - 1000}).verdict
+    assert "when last measured" not in fresh.label and old.label == fresh.label + " (when last measured)"
+    assert old.status == status
+
+
+def test_root_s_files_seen_from_outside(tmp_path, monkeypatch):
+    names = ("STATUS_SNAPSHOT", "ATTESTATION_LATEST", "ATTEST_RUN", "ATTESTATION_CONF")
+    for n in names:
+        monkeypatch.setattr(sources, n, tmp_path / n)
+    before = sources.root_files()
+    assert before == (None,) * 4
+    for n in names:
+        (tmp_path / "new").write_text("{}")
+        (tmp_path / "new").rename(tmp_path / n)
+        now = sources.root_files()
+        assert now != before, n
+        before = now
+    (tmp_path / "new").write_text("{}")                 # as long as before, written in the same moment: another file all the same
+    (tmp_path / "new").rename(tmp_path / names[0])
+    assert sources.root_files() != before and sources.root_files() == sources.root_files()
