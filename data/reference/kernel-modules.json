@@ -17,6 +17,9 @@
     "ghcr.io/mattgrass2001-bit/tgos-nvidia@sha256:c0022207d58f9f22c6ecf0041f5bbcf9562b0e7ce608ce0c585a6ebba4da6f6a"
    ],
    "withdrawn": "",
+   "withdrawn_modules": {
+    "6f8d1323246909b531af99ffab176568096f4e5b4ceaab4ac08e42dcc8fbc5df": "CVE-2026-145930 (Dirty Wrap): a program without root can change the cached contents of files it can only read, and so become root; fixed in Linux 7.3.9"
+   },
    "modules": {
     "f2fe661c9cf13142ebe3d76b781b00d9fb2426d80a56e17318a2ce90ec7c8fe4": "extra/ayaneo-platform/ayaneo-platform.ko.xz",
     "900fb57efa456885d5811d83df9fc186c07c719d0a0b74cc62e5c3fe7620bdb6": "extra/evdi/evdi.ko.xz",
