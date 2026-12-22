@@ -39,7 +39,7 @@ def module(name: str, path: Path):
 us = module("update_source", REPO / "image/build/update-source.py")
 rc = module("rollback_check", REPO / "image/build/rollback-check.py")
 SRC = us.load_source(REPO / "data/update-source.json")
-COPY = tuple(rc.SCAN) + ("etc/bazzite-updater", "etc/containers", "etc/pki/containers")
+COPY = tuple(rc.SCAN) + (*(str(Path(f).parent).lstrip("/") for f in us.UPDATER_CONFIGS), "etc/containers", "etc/pki/containers")
 LIMIT = 4 << 20                       # rollback-check reads no file above 4 MiB (text_of), so bigger files are not copied
 
 
@@ -90,6 +90,7 @@ def commands(root: Path) -> list[str]:
 def main() -> int:
     work = Path(sys.argv[1])
     work.mkdir(parents=True, exist_ok=True)
+    stops = 0
     print(f"# bazzite_sim.py with {sys.executable} {sys.version.split()[0]}; repo {REPO}; update-source.json namespace {SRC['namespace']}")
     for arg in sys.argv[2:]:
         name, root = arg.split("=", 1)
@@ -115,7 +116,10 @@ def main() -> int:
             view = Path(tmp)
             copy_view(root, view)
             print("c) update-source.py on copies (TGOS's files laid over the base first, as in build.sh):")
-            cfg = view / "etc/bazzite-updater/config.ini"
+            places = [f for f in us.UPDATER_CONFIGS if (view / f.lstrip("/")).is_file()]
+            print(f"   the updater's config.ini: {', '.join(places) or 'in none of the places that update-source.py knows'}")
+            cfg = view / (places or us.UPDATER_CONFIGS)[0].lstrip("/")
+            stops += len(places) != 1
             try:
                 before = cfg.read_text()
                 after = us.without_rebase(before)
@@ -123,6 +127,7 @@ def main() -> int:
                 changed = [f"{a!r} -> {b!r}" for a, b in zip(before.splitlines(), after.splitlines()) if a != b]
                 print(f"   without_rebase(config.ini): ok, {len(changed)} line(s) changed: {'; '.join(changed)}")
             except SystemExit as exc:
+                stops += 1
                 print(f"   without_rebase(config.ini): FAILS: {exc}")
             except OSError as exc:
                 print(f"   config.ini: {exc}")
@@ -134,6 +139,7 @@ def main() -> int:
                 print(f"   with_rules(policy.json): ok, rules for {len(policy['transports']['docker'])} docker scopes before, {len(out['transports']['docker'])} after; "
                       f"default {policy.get('default')}")
             except SystemExit as exc:
+                stops += 1
                 print(f"   with_rules(policy.json): FAILS: {exc}")
             tips = view / "usr/share/ublue-os/motd/tips"
             print(f"   tgos_tips: {us.tgos_tips(tips) if tips.is_dir() else 'no tips folder'} line(s) replaced or removed")
@@ -153,7 +159,10 @@ def main() -> int:
             print(f"   on the copy with TGOS's files and update-source.py's changes (what the build checks): {len(sim)} finding(s)")
             for f in sim:
                 print(f"     {f}")
-    return 0
+            stops += len(sim)
+    if stops:
+        print(f"\nSTOPS THE BUILD: {stops} of these results")
+    return stops > 0
 
 
 if __name__ == "__main__":

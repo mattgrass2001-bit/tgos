@@ -298,16 +298,17 @@ s_kargs() {
   show python3 -B -I "$HERE/k6_probe.py"
   py "$HERE/k6_probe.py" 2>&1
   section "4g. the protected parameters the TGOS build would generate from each base's kernel (image/build/gen-kargs.py, output into the lab folder only)"
-  for n in "${NAMES[@]}"; do
+  for n in "${NAMES[@]}"; do                                             # a folder each: gen-kargs.py also reads the other files beside its own, the base's parameters
+    rm -rf "$W/gen-kargs-$n"; cp -r "${MNT[$n]}/usr/lib/bootc/kargs.d" "$W/gen-kargs-$n"
     run python3 -B -I "$REPO/image/build/gen-kargs.py" --conf "$REPO/data/protected-kargs.conf" --modules "${MNT[$n]}/usr/lib/modules" \
-      --out "$W/gen-kargs-$n.toml" --report "$W/gen-kargs-$n.json" >"$W/gen-kargs-$n.log"
-    echo "--- <$n>: $(grep -m1 '^# Kernel' "$W/gen-kargs-$n.toml")"
+      --out "$W/gen-kargs-$n/10-tgos-protected.toml" --report "$W/gen-kargs-$n.json" >"$W/gen-kargs-$n.log"
+    echo "--- <$n>: $(grep -m1 '^# Kernel' "$W/gen-kargs-$n/10-tgos-protected.toml" || echo "STOPS THE BUILD: $(tail -n 2 "$W/gen-kargs-$n.log")")"
   done
   for p in "${PAIRS[@]}" "new-desktop new-nvidia"; do
     read -r a b <<<"$p"; echo "--- generated file <$a> -> <$b>:"
-    diff "$W/gen-kargs-$a.toml" "$W/gen-kargs-$b.toml" | sed 's/^/  /' || true
+    diff "$W/gen-kargs-$a/10-tgos-protected.toml" "$W/gen-kargs-$b/10-tgos-protected.toml" | sed 's/^/  /' || true
   done
-  echo "--- the file for <new-desktop>:"; sed 's/^/  | /' "$W/gen-kargs-new-desktop.toml"
+  echo "--- the file for <new-desktop>:"; sed 's/^/  | /' "$W/gen-kargs-new-desktop/10-tgos-protected.toml"
 }
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -334,7 +335,7 @@ s_userspace() {
 s_bazzite() {
   local n p a b f u
   local paths=(usr/share/ublue-os/just usr/share/ublue-os/justfile usr/share/ublue-os/motd usr/share/yafti usr/share/applications/io.github.ublue_os.yafti_gtk.desktop
-    usr/bin/yafti_gtk.py etc/bazzite-updater usr/bin/bazzite-rollback-helper usr/bin/brh usr/bin/bruh usr/share/ublue-os/update-services etc/containers
+    usr/bin/yafti_gtk.py etc/bazzite-updater usr/share/bazzite-updater usr/bin/bazzite-rollback-helper usr/bin/brh usr/bin/bruh usr/share/ublue-os/update-services etc/containers
     etc/pki/containers usr/share/containers usr/lib/os-release usr/share/ublue-os/image-info.json
     usr/bin/uupd usr/lib/uupd usr/libexec/uupd-update usr/share/polkit-1/rules.d/uupd.rules etc/uupd
     usr/lib/systemd/system/uupd.service usr/lib/systemd/system/uupd.timer usr/lib/systemd/system/uupd-manual.service
@@ -349,7 +350,7 @@ s_bazzite() {
     for f in "${paths[@]}"; do same_or_diff "$a" "$b" "$f"; done
   done
   echo "--- the same files, <new-desktop> -> <new-nvidia> (what the NVIDIA base has of its own)"
-  for f in usr/share/ublue-os/just usr/share/yafti etc/bazzite-updater usr/bin/bazzite-rollback-helper etc/containers usr/lib/bootc/kargs.d usr/lib/os-release; do
+  for f in usr/share/ublue-os/just usr/share/yafti etc/bazzite-updater usr/share/bazzite-updater usr/bin/bazzite-rollback-helper etc/containers usr/lib/bootc/kargs.d usr/lib/os-release; do
     same_or_diff new-desktop new-nvidia "$f"
   done
   section "6b. the units behind TGOS's drop-ins, and the update timers that are switched on"
@@ -464,3 +465,4 @@ for s in "${SECTIONS[@]}"; do
   ( set +e; legend; echo "# lab/compare-bases/compare.sh $s"; "s_$s"; true ) 2>&1 | tidy >"$LOGS/$s.txt" || echo "section $s: exit status $?" >&2
 done
 echo "[$(date -u +%H:%M:%SZ)] done"
+! grep -n "STOPS THE BUILD" "$LOGS"/*.txt                                 # exit status 1 if the image could not be built on one of the bases

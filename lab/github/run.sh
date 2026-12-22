@@ -177,7 +177,7 @@ sweep() {  # sweep DIGEST intel|amd I N: evidence/fixes/real-pc/kernel/param_swe
 }
 
 compare_bases() {  # compare_bases VERSION
-  local ref out=$W/compare/logs
+  local ref rc=0 out=$W/compare/logs
   mkdir -p "$out"; curl -fsS --retry 5 -o "$W/compare/bases.sh" "https://raw.githubusercontent.com/mattgrass2001-bit/tgos/v$1/lab/bases.sh"
   DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends binutils sbsigntool kmod jq zstd file >/dev/null
   source "$REPO/lab/bases.sh"
@@ -187,9 +187,10 @@ compare_bases() {  # compare_bases VERSION
   done | tee "$out/identity.txt"
   df -h "$W" | tail -1
   step "the bases of $1 against those of this checkout"
-  OLD_BASES="$W/compare/bases.sh" LOGS=$out W=$W/compare/work bash "$REPO/lab/compare-bases/compare.sh"
+  OLD_BASES="$W/compare/bases.sh" LOGS=$out W=$W/compare/work bash "$REPO/lab/compare-bases/compare.sh" || rc=$?
   ls -l "$out"
   echo "==> compare-bases.tar.xz, base64 <=="; tar -C "$out" -cJf - . | tee "$W/compare/all.tar.xz" | base64 -w0; echo; echo "==> end of compare-bases.tar.xz, SHA-256 $(sha256sum "$W/compare/all.tar.xz" | cut -d' ' -f1) <=="
+  return $rc
 }
 
 cases() {
