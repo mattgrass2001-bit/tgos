@@ -1142,6 +1142,8 @@ def build_library(inp: Inputs, entries: list[dict], mode: str) -> tuple[LibraryV
         msg = f"{n} of the {n + other} games found on this PC " + ("is" if n == 1 else "are") + " on TGOS's list of games with an anti-cheat."
     elif rep.listed:
         msg = f"None of the {other} games found on this PC is on TGOS's list itself, but a way of playing one of them is."
+    elif rep.unsure:
+        msg = f"None of the {other} games found on this PC is on TGOS's list for sure; {len(rep.unsure)} of them may be."
     else:
         msg = f"None of the {other} games found on this PC is on TGOS's list of games with an anti-cheat."
     view = LibraryView(True, rep.steam_found, msg, [m.id for m in rep.listed], n, list(rep.not_listed), list(rep.unsure), list(rep.problems), rep.note)

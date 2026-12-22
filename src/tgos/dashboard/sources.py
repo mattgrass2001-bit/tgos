@@ -252,11 +252,13 @@ def read_library_in_time(library_home: str | None = None, seconds: float = LIBRA
     t = threading.Thread(target=work, name="tgos-games-library", daemon=True)
     t.start()
     t.join(seconds)
-    if t.is_alive() and "steam" in box:
-        return box["steam"], (f"Only Steam's games are shown: reading the lists of the other launchers took longer than {seconds:g} s "
+    steam = box["steam"] if "steam" in box and box["steam"].folders else None       # without Steam it would say that no game was found
+    if t.is_alive() and steam:
+        return steam, (f"Only Steam's games are shown: reading the lists of the other launchers took longer than {seconds:g} s "
                               "(a disk that sleeps or is gone?). `ujust tgos-games` waits longer.")
     if t.is_alive():
         return None, f"Your game libraries were not read: reading them took longer than {seconds:g} s (a disk that sleeps or is gone?)."
     if "err" in box:
-        return None, f"Your game libraries could not be read: {box['err']}"
+        return (steam, f"Only Steam's games are shown: the lists of the other launchers could not be read: {box['err']}") if steam else (
+            None, f"Your game libraries could not be read: {box['err']}")
     return box.get("lib"), ""

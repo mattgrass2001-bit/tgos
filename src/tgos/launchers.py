@@ -38,6 +38,7 @@ from .games import Library, OtherApp, VdfError, clean
 READ_SECONDS = 1.5                      # for everything in read_all(): the dashboard gives all libraries 3 s (tgos.dashboard.sources)
 MAX_DB_BYTES = 64 * 1024 * 1024
 MAX_DB_VALUE = 1024 * 1024              # one text or row of a database
+MAX_ROWS_TEXT = 16 * 1024 * 1024        # characters in all rows taken from one
 MAX_REG_BYTES = 32 * 1024 * 1024        # a real system.reg is 3 to 6 MB
 MAX_YAML_BYTES = 256 * 1024
 MAX_PREFIXES = 500
@@ -79,6 +80,7 @@ class Reader:
         self.prefixes: dict[str, Path] = {}          # resolved path -> the prefix (the folder that holds drive_c)
         self.claims: list[tuple[OtherApp, str]] = []   # a game that Lutris imported from a Windows launcher, and the key of its prefix
         self.found_in: dict[str, list[OtherApp]] = {}  # the key of a prefix that was read -> the games of the launchers in it
+        self.partly: set[str] = set()                # the keys of prefixes with a list that could not be read
 
     def tick(self) -> None:
         if time.monotonic() > self.end:
@@ -119,12 +121,20 @@ class Reader:
             self.claims.append((app, key))
 
     def settle(self) -> None:
-        for app, key in self.claims:
-            games = self.found_in.get(key)                      # None: the prefix was not read, so the program's word counts
-            if games is None:
-                G._add_other(self.lib, app, self.problems)
-            elif not any(o.launcher == app.launcher and (o.id == app.id or G.name_key(o.name) == G.name_key(app.name)) for o in games):
-                G._add_other(self.lib, replace(app, fully_installed=False), self.problems)
+        """A claimed game that its launcher lists under the same id or name is there already. One that it does not list is gone, unless the
+        launcher's list does not say that much: then the program's word counts. That is so when the prefix was not or not wholly read, and
+        when the launcher lists a game that no claim names. That one may be the claimed game: Lutris takes its ids for Ubisoft and EA games
+        from the shops, which are not the ones in the prefix, and Epic's log has no titles."""
+        same = lambda o, app: o.launcher == app.launcher and (o.id == app.id or G.name_key(o.name) == G.name_key(app.name))  # noqa: E731
+        for key in dict.fromkeys(key for _, key in self.claims):
+            claims, games = [app for app, k in self.claims if k == key], self.found_in.get(key)
+            named = {(app.launcher, x) for app in claims for x in (app.id, G.name_key(app.name))}
+            unnamed = {o.launcher for o in games or () if not {(o.launcher, o.id), (o.launcher, G.name_key(o.name))} & named
+                       and not (o.launcher == "epic" and o.store_title)}
+            for app in claims:
+                if games is None or not any(same(o, app) for o in games):
+                    sure = games is not None and key not in self.partly and app.launcher not in unnamed
+                    G._add_other(self.lib, replace(app, fully_installed=False) if sure else app, self.problems)
 
     def json(self, path: Path):
         """The file's JSON, or None when it is not there (or, with a problem, when it cannot be read)."""
@@ -150,7 +160,7 @@ class Reader:
         self.tick()
         try:
             return [path / n for n in sorted(e.name for e in os.scandir(path) if e.is_dir())][:G.MAX_OTHER]
-        except (FileNotFoundError, NotADirectoryError):
+        except (FileNotFoundError, NotADirectoryError, ValueError):       # ValueError: a name that no file can have
             return []
         except OSError as exc:
             self.problem(path, exc.strerror or exc)
@@ -175,7 +185,7 @@ def local_path(value) -> Path | None:
 def is_dir(path: Path | None) -> bool:
     try:
         return path is not None and path.is_dir()
-    except OSError:
+    except (OSError, ValueError):
         return False
 
 
@@ -190,7 +200,7 @@ def exists(value) -> bool:
     path = value if isinstance(value, Path) else local_path(value)
     try:
         return path is None or path.exists()
-    except OSError:
+    except (OSError, ValueError):
         return False
 
 
@@ -220,43 +230,53 @@ def windows_path(root: Path, value) -> Path | None:
     if m is None or "\0" in value or ".." in parts:
         return None
     path = root / "drive_c" if m[1].lower() == "c" else root / "dosdevices" / f"{m[1].lower()}:"
-    for part in parts:
-        exact = path / part
+    for i, part in enumerate(parts):
         try:
+            exact = path / part
             if not exact.exists():
-                exact = next((path / e.name for e in os.scandir(path) if e.name.lower() == part.lower()), exact)
-        except OSError:
-            pass
+                exact = next((path / e.name for e in os.scandir(path) if e.name.lower() == part.lower()), None)
+        except (OSError, ValueError):
+            exact = None
+        if exact is None:
+            return path.joinpath(*parts[i:])                    # not there; nor is anything below it
         path = exact
     return path
 
 
 def read_yaml(path: Path):
-    """A launcher's small YAML file. PyYAML builds nested values with recursion, and its fast C loader ends the whole program when they are
-    nested tens of thousands deep; and it copies what a merge key ("<<") names, so a few hundred bytes can fill the memory. So both are
-    looked for first, on the parser's events, which needs no recursion."""
+    """A launcher's small YAML file, with every value as text, except true, false and null. PyYAML's usual loaders also make dates and numbers,
+    which can fail in many ways and take seconds for a number such as 1:1:1:..., and copy what a merge key ("<<") names, so that a few
+    hundred bytes can fill the memory. All of them build nested values with recursion, and the fast C loader ends the whole program when they
+    are nested tens of thousands deep, so the depth is counted first, on the parser's events."""
     try:
         import yaml
     except ImportError:
         raise VdfError("PyYAML is not installed") from None
     raw = G.read_small(path, MAX_YAML_BYTES)
-    loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+    base = getattr(yaml, "CBaseLoader", yaml.BaseLoader)
+
+    class Loader(base):
+        def construct_scalar(self, node):
+            value = super().construct_scalar(node)
+            return value if node.style else YAML_WORDS.get(value, value)        # a quoted "true" is text
+
     depth = 0
     try:
-        for event in yaml.parse(raw, Loader=loader):
+        for event in yaml.parse(raw, Loader=base):
             if isinstance(event, (yaml.MappingStartEvent, yaml.SequenceStartEvent)):
                 depth += 1
                 if depth > MAX_YAML_DEPTH:
                     raise VdfError(f"nested deeper than {MAX_YAML_DEPTH} levels")
             elif isinstance(event, (yaml.MappingEndEvent, yaml.SequenceEndEvent)):
                 depth -= 1
-            elif isinstance(event, yaml.ScalarEvent) and (event.value == "<<" or (event.tag or "").endswith("merge")):
-                raise VdfError("uses merge keys, which no launcher writes")
-        return yaml.load(raw, Loader=loader)
-    except (yaml.YAMLError, ValueError, TypeError, RecursionError, MemoryError) as exc:      # ValueError: a date such as 2026-13-45
+        return yaml.load(raw, Loader=Loader)
+    except (yaml.YAMLError, ValueError, TypeError, RecursionError, MemoryError) as exc:      # TypeError: a list as a key
         if isinstance(exc, VdfError):
             raise
         raise VdfError(f"not YAML: {G._short(' '.join(str(exc).split()))}") from None
+
+
+YAML_WORDS = {"": None, "~": None, "null": None, "true": True, "false": False}
 
 
 def _stamp(path: Path) -> tuple:
@@ -308,12 +328,22 @@ def database(path: Path, seconds: float):
             raise VdfError(f"not a readable database: {G._short(str(exc))}") from None
 
 
+def real_table(con, name: str) -> bool:
+    """Is it a table, as the launchers make it? A view with that name can hold a query that never ends and fills the disk with its own
+    temporary files."""
+    row = con.execute("SELECT substr(sql, 1, 100) AS sql FROM sqlite_master WHERE type = 'table' AND name = ?", (name,)).fetchone()
+    return row is not None and re.match(r"\s*CREATE\s+TABLE\b", text(row["sql"]), re.I) is not None
+
+
 def table(r: Reader, con, query: str) -> list[dict]:
     """The rows of a query, at most MAX_OTHER, with a look at the clock at each."""
-    rows = []
+    rows, size = [], 0
     for row in con.execute(query):
         r.tick()
         rows.append(dict(row))
+        size += sum(len(v) for v in rows[-1].values() if isinstance(v, (str, bytes)))
+        if size > MAX_ROWS_TEXT:
+            raise VdfError("too much text for a list of games")
         if len(rows) >= G.MAX_OTHER:
             break
     return rows
@@ -344,7 +374,7 @@ def read_legendary_lists(r: Reader) -> None:
     for rel, program in G.LEGENDARY_FILES:
         r.tick()
         before = len(r.lib.other_sources)
-        G.read_legendary(r.home / rel, r.lib, r.problems, program)
+        G.read_legendary(r.home / rel, r.lib, r.problems, program, r.tick)
         if len(r.lib.other_sources) > before and program not in r.lib.programs:
             r.lib.programs.append(program)
 
@@ -447,7 +477,7 @@ def read_lutris(r: Reader) -> None:
             if not path.is_file():
                 continue
             with database(path, max(0.1, r.end - time.monotonic())) as con:
-                cols = {row["name"] for row in con.execute("PRAGMA table_info(games)")}
+                cols = {row["name"] for row in con.execute("PRAGMA table_info(games)")} if real_table(con, "games") else set()
                 if not {"name", "installed"} <= cols:
                     raise VdfError("no table of games")
                 want = [c for c in ("id", "name", "slug", "installer_slug", "runner", "directory", "executable", "configpath", "service", "service_id") if c in cols]
@@ -529,15 +559,16 @@ def added_program(r: Reader, program: str, exe, name: str, root: Path | None) ->
 GOG_INFO = re.compile(r"goggame-(\d{1,12})\.info", re.I | re.ASCII)
 
 
-def gog_game(folder: Path) -> tuple[str, str] | None:
+def gog_game(folder: Path, tick) -> tuple[str, str] | None:
     """(GOG's id, name) of the game in a folder. GOG puts goggame-<id>.info (JSON: gameId, rootGameId, name, playTasks) next to a Windows
     game, one more for each DLC, and its Linux installers write `gameinfo` (lines: name, version, version, language, id), which Minigalaxy
     writes too (minigalaxy/game.py, launcher.py; Heroic's storeManagers/gog/library.ts reads the .info file)."""
     try:
         names = sorted(e.name for e in os.scandir(folder) if GOG_INFO.fullmatch(e.name) or e.name == "gameinfo")
-    except OSError:
+    except (OSError, ValueError):
         return None
     for name in names[:200]:
+        tick()
         try:
             if name == "gameinfo":
                 lines = [x.strip() for x in G.read_small(folder / name).decode("utf-8", "replace").splitlines()]
@@ -551,7 +582,7 @@ def gog_game(folder: Path) -> tuple[str, str] | None:
 
 
 def add_gog(r: Reader, folder: Path, through: str) -> bool:
-    found = gog_game(folder)
+    found = gog_game(folder, r.tick)
     if found is None:
         return False
     game_id, name = found
@@ -587,6 +618,8 @@ def read_itch_database(r: Reader, path: Path, program: str) -> None:
         if not path.is_file():
             return
         with database(path, max(0.1, r.end - time.monotonic())) as con:
+            if not all(real_table(con, t) for t in ("caves", "games", "install_locations")):
+                raise VdfError("no tables of games")
             cols = {"game_id": "c.game_id", "title": "g.title", "classification": "g.classification", "custom": "c.custom_install_folder",
                     "folder": "c.install_folder_name", "location": "l.path"}
             rows = table(r, con, "SELECT " + ", ".join(f"substr({c}, 1, {MAX_NAME * 4}) AS {n}" for n, c in cols.items()) + " FROM caves c LEFT JOIN games g "
@@ -717,8 +750,10 @@ EA_NOT_GAMES = re.compile(r"\bea app\b|\borigin\b|visual c|directx|redistributab
 
 
 def reg_text(value: str) -> str:
-    r"""Wine writes a backslash and a quote with a backslash before them, and other characters than ASCII as \x and up to four hex digits."""
-    return REG_ESCAPE.sub(lambda m: chr(int(m[1], 16)) if m[1] else {"n": "\n", "r": "\r", "t": "\t", "0": ""}.get(m[2], m[2]), value)
+    r"""Wine writes a backslash and a quote with a backslash before them, and other characters than ASCII as \x and up to four hex digits, a
+    character beyond U+FFFF (an emoji) as two of them."""
+    value = REG_ESCAPE.sub(lambda m: chr(int(m[1], 16)) if m[1] else {"n": "\n", "r": "\r", "t": "\t", "0": ""}.get(m[2], m[2]), value)
+    return value.encode("utf-16-le", "surrogatepass").decode("utf-16-le", "replace")
 
 
 def reg_sections(data: bytes):
@@ -766,10 +801,12 @@ def read_prefix(r: Reader, root: Path) -> None:
     """What the Windows launchers in one prefix installed. Epic's and Riot's own files are the ones that tgos.games reads on Windows; the others are
     found as Heroic finds them (src/backend/storeManagers/sideload/scan.ts): Ubisoft Connect enters each game's folder under
     Launcher\\Installs\\<id>, and Battle.net, the EA app and GOG enter their games in Windows's list of installed programs."""
-    all_games, r.lib = r.lib, Library()
+    all_games, r.lib, before = r.lib, Library(), len(r.problems)
     try:
         read_prefix_lists(r, root)
     finally:
+        if len(r.problems) > before:
+            r.partly.add(G._key(root))
         here, r.lib = r.lib, all_games
         r.lib.other_sources += [p for p in here.other_sources if p not in r.lib.other_sources]
         r.lib.programs += [p for p in here.programs if p not in r.lib.programs]
@@ -787,13 +824,14 @@ def read_prefix_lists(r: Reader, root: Path) -> None:
         r.tick()
         if is_dir(folder):
             r.source(folder, program)
-            read(folder, r.lib, r.problems, program, lambda value: windows_path(root, value))
+            read(folder, r.lib, r.problems, program, lambda value: windows_path(root, value), r.tick)
     for person in r.folders(root / "drive_c/users"):            # where the Epic Games Launcher keeps its list now
         if is_dir(person / EPIC_WINDOWS):
             read_epic_log(r, person / EPIC_WINDOWS, "epic-wine", lambda value: windows_path(root, value))
     entries = registry(root, r)
     ubisoft = {}
     for kind, key, values in entries:
+        r.tick()
         folder = windows_path(root, values.get("installdir" if kind == "installs" else "installlocation"))
         if kind == "installs":
             if is_dir(folder):
@@ -827,12 +865,22 @@ def read_all(home: Path, steam_roots: list[Path], steam_folders: list[Path], lib
     """Every launcher besides Steam, the quick lists first and the prefixes last. `seconds` is for all of them: what was not reached by then
     is named as a problem, and what was read before counts."""
     r = Reader(home, lib, problems, seconds)
+
+    def guarded(name: str, step, *args) -> None:
+        """One launcher's files never cost the player the games of the others."""
+        try:
+            step(*args)
+        except OutOfTime:
+            raise
+        except Exception as exc:              # noqa: BLE001 - whatever a file can hold that no reader above expects
+            problems.append(f"{name}: not (or not wholly) read: {exc.__class__.__name__}: {G._short(str(exc))}")
+
     steps = [("the Epic Games Launcher", read_epic_linux), ("Heroic, legendary and Rare", read_legendary_lists), ("Heroic", read_heroic),
              ("Lutris", read_lutris), ("Faugus Launcher", read_faugus), ("GOG", read_gog_folders), ("itch", read_itch), ("Bottles", read_bottles),
              ("Steam's shortcuts", lambda r: read_steam_shortcuts(r, steam_roots))]
     for i, (name, step) in enumerate(steps):
         try:
-            step(r)
+            guarded(name, step, r)
         except OutOfTime:
             left = ", ".join([n for n, _ in steps[i:]] + ["Wine prefixes"])
             problems.append(f"Reading the launchers' lists took longer than {seconds:g} s; not (or not wholly) read: {left}")
@@ -840,13 +888,13 @@ def read_all(home: Path, steam_roots: list[Path], steam_folders: list[Path], lib
             return
     done = 0
     try:
-        add_steam_prefixes(r, steam_folders)
+        guarded("Steam's folders of shortcuts", add_steam_prefixes, r, steam_folders)
         r.add_prefix(home / ".wine")
         for rel in PREFIX_FOLDERS:
             for folder in r.folders(home / rel):
                 r.add_prefix(folder)
         for root in list(r.prefixes.values()):
-            read_prefix(r, root)
+            guarded(str(root), read_prefix, r, root)
             done += 1
     except OutOfTime:
         problems.append(f"Reading the launchers' lists took longer than {seconds:g} s; {len(r.prefixes) - done} of {len(r.prefixes)} Wine prefixes were not read")

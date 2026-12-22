@@ -495,9 +495,13 @@ def test_a_database_whose_view_never_ends_is_given_up(tmp_path):
     con.execute("CREATE VIEW games AS WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n) SELECT i AS name, i < 0 AS installed FROM n")
     con.commit()
     con.close()
-    start = time.monotonic()
     lib = read(tmp_path, seconds=0.5)
-    assert time.monotonic() - start < 10 and lib.others == [] and "not a readable database" in lib.problems[0]
+    assert lib.others == [] and lib.problems == ["~/.local/share/lutris/pga.db: no table of games"]
+    with L.database(db, 0.3) as con:                                         # and a query that never ends is stopped, whatever it is
+        start = time.monotonic()
+        with pytest.raises(sqlite3.OperationalError, match="interrupted"):
+            con.execute("SELECT * FROM games WHERE installed = 1").fetchone()
+        assert time.monotonic() - start < 5
 
 
 def test_when_the_time_is_over_the_rest_is_named_and_what_was_read_counts(tmp_path, monkeypatch):
@@ -661,8 +665,8 @@ def test_r8_epic_games_that_another_launcher_installs_for_heroic(tmp_path):
 
 
 @pytest.mark.parametrize("content, why", [
-    (b"a: &a {x: 1}\nb: {<<: [*a, *a]}", "merge keys"), (b"External_Programs: {" + b"a: 1, " * 60000 + b"}", "too large"), (b"[" * 500, "nested deeper")],
-    ids=["merge-keys", "too-large", "too-deep"])
+    (b"External_Programs: {" + b"a: 1, " * 60000 + b"}", "too large"), (b"[" * 500, "nested deeper")],
+    ids=["too-large", "too-deep"])
 def test_r9_a_small_yaml_file_cannot_fill_the_memory(tmp_path, content, why):
     p = put(tmp_path / "x.yml", content)
     with pytest.raises(G.VdfError, match=why):
@@ -670,10 +674,11 @@ def test_r9_a_small_yaml_file_cannot_fill_the_memory(tmp_path, content, why):
 
 
 def test_r9_a_database_cannot_fill_the_memory_and_long_lists_are_quick(tmp_path):
-    db = tmp_path / L.LUTRIS_DATA[0] / "pga.db"
-    db.parent.mkdir(parents=True)
-    con = sqlite3.connect(db)
-    con.execute("CREATE VIEW games AS SELECT printf('%.*c', 200000000, 'x') AS name, 1 AS installed, 'wine' AS runner")
+    db = tmp_path / L.ITCH[0] / "db/butler.db"
+    con = butler(db, (1, "x", "game", tmp_path))
+    con.execute("DROP TABLE games")
+    con.execute("CREATE TABLE games (id INTEGER PRIMARY KEY, classification, title AS (printf('%.*c', 200000000, 'x')))")
+    con.execute("INSERT INTO games VALUES (1, 'game')")
     con.commit()
     con.close()
     lib = read(tmp_path)
@@ -807,3 +812,166 @@ def test_the_windows_precheck_reads_epics_newer_list(tmp_path):
     rep = G.match(M.read_games({"epic_log": str(tmp_path / "eglv2")}, tmp_path), real_entries())
     lines, counts = M.assess_games(rep)
     assert counts["verified"] == 1 and any("Fortnite (anti-cheat" in x for x in lines) and "another way" not in rep.listed[0].advice.text
+
+
+# --- the second look at the fixes (review.md, part 2) ----------------------------------------------------------------------------------------------
+def test_s1_an_emoji_in_a_windows_path_and_a_half_one(tmp_path):
+    """Wine writes a character beyond U+FFFF as two \\x parts; a half one is no file name of this system, and no reason to stop."""
+    section = lambda key, name, where: reg_section(UNINSTALL + key, DisplayName=name, UninstallString="Blizzard Uninstaller.exe --uid=" + key).replace(  # noqa: E731
+        '"Version"', f'"InstallLocation"="C:\\\\Games\\\\{where}"\n"Version"')
+    root = prefix(tmp_path / ".wine", section("a", "One", "\\xd83d\\xde00\\\\One"), section("b", "Two", "\\xd83d\\\\Two"))
+    folder(root / "drive_c/Games/\U0001f600/One")
+    item = put(root / "drive_c/ProgramData/Epic/EpicGamesLauncher/Data/Manifests/a.item",
+               '{"AppName": "X", "DisplayName": "Y", "InstallLocation": "C:\\\\\\ud800\\\\x"}')
+    put(tmp_path / L.MINIGALAXY[0] / "config.json", '{"install_dir": "/\\ud800"}')
+    epic_linux(tmp_path, epic_record(1, "Fortnite", "/\ud800/x"))
+    lib = read(tmp_path)
+    assert item.is_file() and lib.problems == []
+    assert others(lib) == [("battlenet", "a", "One", True, "battlenet-wine"), ("epic", "Fortnite", "x", False, "epic-linux"), ("epic", "X", "Y", False, "epic-wine")]
+
+
+@pytest.mark.parametrize("value", ["!!bool foo", '!!int ""', "!!timestamp foo", ":".join("1" * 300) + ".5", ":".join("1" * 100000), "9" * 5000, "2026-13-45"],
+                         ids=["bool", "int", "timestamp", "sexagesimal", "long-sexagesimal", "long-number", "date"])
+def test_s1_a_yaml_value_of_a_wrong_type_is_text(tmp_path, value):
+    start = time.monotonic()
+    assert L.read_yaml(put(tmp_path / "a.yml", f"a: {value}\nb: true\nc: null\nd: 'true'\ne:\n")) == {
+        "a": value.split(" ")[-1].strip('"'), "b": True, "c": None, "d": "true", "e": None}
+    assert time.monotonic() - start < 1
+
+
+def test_s1_a_merge_key_copies_nothing(tmp_path):
+    assert L.read_yaml(put(tmp_path / "a.yml", "a: &a {x: 1}\nb: {<<: [*a, *a]}")) == {"a": {"x": "1"}, "b": {"<<": [{"x": "1"}] * 2}}
+
+
+def test_s1_whatever_goes_wrong_in_one_launcher_the_others_are_read(tmp_path, monkeypatch):
+    from tgos.dashboard import sources as S
+    manifest(steam(tmp_path), 1245620, "ELDEN RING")
+    prefix(tmp_path / ".wine")
+    lutris(tmp_path, {"name": "League of Legends"})
+
+    def broken(*a):
+        raise KeyError(f"{tmp_path}/x\x1b[2J")
+
+    monkeypatch.setattr(L, "read_heroic", broken)
+    monkeypatch.setattr(L, "read_prefix", broken)
+    lib = read(tmp_path)
+    assert [a.name for a in lib.apps] == ["ELDEN RING"] and [o.name for o in lib.others] == ["League of Legends"]
+    assert [p.split(": not")[0] for p in lib.problems] == ["Heroic", "~/.wine"] and "\x1b" not in str(lib.problems) and str(tmp_path) not in str(lib.problems)
+    monkeypatch.setattr(L, "read_all", broken)
+    lib, note = S.read_library_in_time(str(tmp_path), seconds=30)
+    assert [a.name for a in lib.apps] == ["ELDEN RING"] and note.startswith("Only Steam's games are shown: the lists of the other launchers could not be read: KeyError")
+
+
+def test_s2_a_long_path_that_leads_nowhere_costs_no_time(tmp_path):
+    where = "C:" + "\\a" * 20000
+    prefix(tmp_path / ".wine", *(reg_section(UNINSTALL + str(i), DisplayName=f"Game {i}", InstallLocation=where) for i in range(100)))
+    start = time.monotonic()
+    lib = read(tmp_path, seconds=1.5)
+    assert lib.others == [] and time.monotonic() - start < 2.5
+    root = prefix(tmp_path / "x")
+    assert L.windows_path(root, "C:\\WINDOWS\\Gone\\a") == root / "drive_c/windows/Gone/a"
+
+
+def test_s2_the_clock_is_looked_at_between_a_prefixs_entries(tmp_path, monkeypatch):
+    root = prefix(tmp_path / "p", *(reg_section(UNINSTALL + str(i), DisplayName=f"Game {i}", InstallLocation="C:\\g") for i in range(9)))
+    clock = [0.0]
+    monkeypatch.setattr(L.time, "monotonic", lambda: clock[0])
+    r = L.Reader(tmp_path, G.Library(), [], 5)
+    looked = []
+    monkeypatch.setattr(L, "windows_path", lambda *a: looked.append(clock.__setitem__(0, clock[0] + 2)))
+    with pytest.raises(L.OutOfTime):
+        L.read_prefix_lists(r, root)
+    assert len(looked) == 3
+
+
+@pytest.mark.parametrize("name", ["games", "caves", "install_locations"])
+def test_s3_a_view_in_place_of_a_table_is_refused(tmp_path, name):
+    """A view can hold an endless query, which filled the disk with SQLite's own temporary file."""
+    con = butler(tmp_path / L.ITCH[0] / "db/butler.db", (1, "A Game", "game", tmp_path))
+    con.execute(f"ALTER TABLE {name} RENAME TO t")
+    con.execute(f"CREATE VIEW {name} AS SELECT * FROM t")
+    con.commit()
+    con.close()
+    lib = read(tmp_path)
+    assert lib.others == [] and lib.problems == ["~/.config/itch/db/butler.db: no tables of games"]
+
+
+def test_s9_a_table_with_too_much_text_is_given_up(tmp_path):
+    lutris(tmp_path, *({"name": f"Game {i}", **{c: "x" * 4000 for c in ("slug", "directory", "executable")}} for i in range(1500)))
+    lib = read(tmp_path)
+    assert lib.others == [] and "too much text" in lib.problems[0]
+
+
+def test_s4_a_list_that_does_not_say_enough_does_not_contradict_lutris(tmp_path):
+    row = lambda root, name, service, sid: {"name": name, "service": service, "service_id": sid, "directory": str(root), "config": json.dumps({"game": {"prefix": str(root)}})}  # noqa: E731
+    big, broken, untitled = prefix(tmp_path / "big"), prefix(tmp_path / "broken"), prefix(tmp_path / "untitled")
+    (big / "system.reg").rename(big / "x")
+    (big / "system.reg").symlink_to("x")
+    put(broken / "drive_c/ProgramData/Epic/EpicGamesLauncher/Data/Manifests/a.item", "{")
+    where = folder(untitled / "drive_c/OutlastTrials")
+    put(untitled / "drive_c/users/u" / L.EPIC_WINDOWS / "installations.jsonl", json.dumps(epic_record(1, "f" * 32, "Z:" + where)) + "\n")
+    lutris(tmp_path, row(big, "Riders Republic", "ubisoft", "space"), row(broken, "Rocket League", "egs", "Sugar"), row(untitled, "The Outlast Trials", "egs", "Other"),
+           row(untitled, "FOR HONOR", "ubisoft", "space2"))
+    rep = report(tmp_path)
+    assert {(m.id, m.fully_installed) for m in rep.listed} == {("riders-republic", True), ("rocket-league", True), ("the-outlast-trials", True), ("for-honor", False)}
+
+
+def test_s5_without_steam_a_slow_launcher_does_not_mean_that_there_are_no_games(tmp_path, monkeypatch):
+    from tgos.dashboard import sources as S
+    monkeypatch.setattr(L, "read_all", lambda *a: time.sleep(1))
+    lib, note = S.read_library_in_time(str(tmp_path), seconds=0.2)
+    assert lib is None and "were not read" in note
+
+
+def test_s6_the_clock_is_looked_at_while_epics_titles_are_read(tmp_path):
+    base = epic_linux(tmp_path, epic_record(1, "Fortnite", str(tmp_path))).parent / "cache/prod/account"
+    put(base / "a/library-cache.json", {"items": [[]] * 50})
+    put(base / "b/library-cache.json", b'{"items": [' + b"[]," * 1500000 + b"[]]}")                          # larger than any real one: not read
+    looks = []
+    assert G.epic_titles(base.parents[2], lambda: looks.append(1)) == {} and 50 < len(looks) < 70
+
+
+def test_s8_the_clock_is_looked_at_between_files(tmp_path):
+    looks = []
+    tick = lambda: looks.append(1)  # noqa: E731
+    for i in range(5):
+        epic_item(tmp_path / "epic", str(i), AppName=f"a{i}")
+        put(tmp_path / f"gog/goggame-{i}.info", {})
+        riot_product(tmp_path / "riot", f"p{i}.live")
+    put(tmp_path / "installed.json", {f"x{i}": {"app_name": f"x{i}"} for i in range(5)})
+    for read_one in (lambda: G.read_epic_manifests(tmp_path / "epic", G.Library(), [], tick=tick), lambda: L.gog_game(tmp_path / "gog", tick),
+                     lambda: G.read_riot_metadata(tmp_path / "riot", G.Library(), [], tick=tick),
+                     lambda: G.read_legendary(tmp_path / "installed.json", G.Library(), [], tick=tick)):
+        looks.clear()
+        read_one()
+        assert len(looks) == 5
+
+
+def test_s7_and_s12_a_name_that_may_be_a_listed_game(user, capsys, tmp_path):  # noqa: F811
+    from test_games_library import dashboard
+    lutris(tmp_path, {"name": "Rust"})
+    out = run(capsys, "--home", str(tmp_path))[1]
+    assert G.UNSURE in out and "None of your installed games" not in out
+    assert dashboard(read(tmp_path)).games.library.message == "None of the 1 games found on this PC is on TGOS's list for sure; 1 of them may be."
+    (found,) = [e for e in json.loads(run(capsys, "--home", str(tmp_path), "--find", "rust", "--json")[1])["found"] if e["title"] == "Rust"]
+    assert found["installed"] is None and found["installed_unsure"] is True
+
+
+def test_s10_and_s11_what_is_shown_names_no_account(tmp_path):
+    home = tmp_path / "home/someone"
+    put(steam(home) / "userdata/76561190000000000/config/shortcuts.vdf", b"\x00")
+    root = prefix(home / ".wine")
+    put(root / "drive_c/users/someone else" / L.EPIC_WINDOWS / "installations.jsonl", json.dumps(epic_record(1, "Fortnite", "C:\\x")) + "\n")
+    put(home / L.MINIGALAXY[0] / "config.json", {"install_dir": str(home / "a\u009b\u202eb")})
+    put(home / "a\u009b\u202eb/x/goggame-5.info", {"gameId": "5", "name": "x", "playTasks": [{}]})
+    lib = read(home)
+    assert lib.problems == ["~/.local/share/Steam/userdata/<name>/config/shortcuts.vdf: unterminated string"]
+    assert f"~/.wine/drive_c/users/<name>/{L.EPIC_WINDOWS}/installations.jsonl" in lib.other_sources
+    assert not any(x in s for s in lib.other_sources for x in ("someone", "\u009b", "\u202e"))
+    for base in ("/home/", "/var/home/"):
+        assert G.shown_path("/var/home/me/a and /home/me/b, /home/meg/c", Path(base + "me")) == "~/a and ~/b, /home/meg/c"
+    assert G.shown_path("/run/media/me/disk/Games: gone", Path("/root")) == "/run/media/<name>/disk/Games: gone"
+
+
+def test_s14_a_plus_is_part_of_a_name():
+    assert G.name_key("Rust+") != G.name_key("Rust") and G.name_key("Rust +") == G.name_key("RUST plus")

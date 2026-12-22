@@ -410,7 +410,20 @@ def library_folders(root: Path, problems: list[str], home: Path | None = None) -
 def _tilde(text: str, home: Path) -> str:
     """The home directory as ~, with either separator (Windows paths may use both)."""
     h = str(home).rstrip("/\\")
-    return text.replace(h + "/", "~/").replace(h + "\\", "~\\") if h else text
+    # On Fedora's image systems /home is a link to /var/home, and a launcher may write either.
+    both = [h] + [b + h[len(a):] for a, b in (("/home/", "/var/home/"), ("/var/home/", "/home/")) if h.startswith(a)] if h else []
+    for one in sorted(both, key=len, reverse=True):
+        text = text.replace(one + "/", "~/").replace(one + "\\", "~\\")
+    return text
+
+
+# Folders named after a person or an account: Steam's per account, a Wine prefix's or Windows's per user, a removable disk's per user.
+_PERSONAL = re.compile(r"((?:^|[/\\])(?:userdata|drive_c/users|run/media|cache/prod/account)[/\\])[^/\\:]+(?=[/\\:]|$)", re.I)
+
+
+def shown_path(text: str, home: Path) -> str:
+    """A path, or a message that begins with one, as it is shown: without the names of the home directory and of accounts, and printable."""
+    return clean(_PERSONAL.sub(r"\1<name>", _tilde(text, home)))
 
 
 def read_library(home: Path, roots: list[Path] | None = None, other_launchers: bool = True, seconds: float | None = None,
@@ -472,18 +485,18 @@ def read_library(home: Path, roots: list[Path] | None = None, other_launchers: b
                 lib.tools += 1
                 continue
             flags = number(get_ci(state, "StateFlags"))
-            lib.apps.append(SteamApp(appid, app_name, flags is not None and bool(flags & STATE_FULLY_INSTALLED), _tilde(str(folder), home)))
+            lib.apps.append(SteamApp(appid, app_name, flags is not None and bool(flags & STATE_FULLY_INSTALLED), shown_path(str(folder), home)))
     if len(folders) > MAX_LIBRARIES:
         problems.append(f"{len(folders)} library folders; only the first {MAX_LIBRARIES} were read")
-    lib.roots = [_tilde(str(r), home) for r in roots]
-    lib.folders = [_tilde(str(f), home) for f in read]
+    lib.roots = [shown_path(str(r), home) for r in roots]
+    lib.folders = [shown_path(str(f), home) for f in read]
     if steam_read:
-        steam_read(replace(lib, apps=list(lib.apps), problems=[clean(_tilde(p, home)) for p in problems], others=[], other_sources=[], programs=[]))
+        steam_read(replace(lib, apps=list(lib.apps), problems=[shown_path(p, home) for p in problems], others=[], other_sources=[], programs=[]))
     if other_launchers:
         from . import launchers              # it imports this module; the Windows pre-check does without it
         launchers.read_all(home, roots, read, lib, problems, launchers.READ_SECONDS if seconds is None else seconds)
-    lib.other_sources = [_tilde(p, home) for p in lib.other_sources]
-    lib.problems = [clean(_tilde(p, home)) for p in problems]
+    lib.other_sources = list(dict.fromkeys(shown_path(p, home) for p in lib.other_sources))
+    lib.problems = [shown_path(p, home) for p in problems]
     return lib
 
 
@@ -522,7 +535,7 @@ def _add_other(lib: Library, app: OtherApp, problems: list[str]) -> None:
     lib.others.append(app)
 
 
-def read_legendary(path: Path, lib: Library, problems: list[str], program: str = "legendary") -> None:
+def read_legendary(path: Path, lib: Library, problems: list[str], program: str = "legendary", tick=lambda: None) -> None:
     """Epic games installed with legendary, or with a program that uses it (Heroic, Rare, Faugus Launcher). DLC is left out: it is no game of its own. A game whose install_path is gone (an
     old copy of the file, after Heroic moved legendary's folder to its own) counts as not fully installed."""
     try:
@@ -537,6 +550,7 @@ def read_legendary(path: Path, lib: Library, problems: list[str], program: str =
         return
     lib.other_sources.append(str(path))
     for key, game in data.items():
+        tick()
         if not isinstance(game, dict) or game.get("is_dlc") is True:
             continue
         app = game.get("app_name") if isinstance(game.get("app_name"), str) else key
@@ -570,7 +584,7 @@ def epic_item_is_game(item: dict) -> bool:
     return True
 
 
-def read_epic_manifests(folder: Path, lib: Library, problems: list[str], program: str = "", local=None) -> None:
+def read_epic_manifests(folder: Path, lib: Library, problems: list[str], program: str = "", local=None, tick=lambda: None) -> None:
     """The Epic Games Launcher's own list on Windows: one JSON file per game in <AppDataPath>/Manifests/*.item, with AppName,
     DisplayName and bIsIncompleteInstall (read the same way by the crate game-scanner 1.1.1, src/epicgames). In a Wine prefix `local`
     turns InstallLocation into a path of this system: a game whose folder is gone counts as not fully installed."""
@@ -583,6 +597,7 @@ def read_epic_manifests(folder: Path, lib: Library, problems: list[str], program
         return
     lib.other_sources.append(str(folder))
     for name in names[:MAX_OTHER]:
+        tick()
         try:
             item = read_json(folder / name)
         except VdfError as exc:
@@ -597,7 +612,7 @@ def read_epic_manifests(folder: Path, lib: Library, problems: list[str], program
         where = local(item.get("InstallLocation")) if local else None
         try:
             there = where is None or where.is_dir()
-        except OSError:
+        except (OSError, ValueError):
             there = False
         space = item.get("CatalogNamespace") if isinstance(item.get("CatalogNamespace"), str) else ""
         _add_other(lib, OtherApp("epic", clean(item["AppName"], 120), clean(title, 120) or clean(item["AppName"], 120),
@@ -610,7 +625,10 @@ MAX_LOG_LINE = 1024 * 1024
 EPIC_NOT_GAMES = ("overlay", "service", "support")      # installationIds of the launcher's own parts
 
 
-def epic_titles(folder: Path) -> dict[tuple[str, str], tuple[str, str]]:
+MAX_TITLES_BYTES = 4 * 1024 * 1024                       # one real record is 800 bytes
+
+
+def epic_titles(folder: Path, tick=lambda: None) -> dict[tuple[str, str], tuple[str, str]]:
     """(namespace, artifactId) -> (title, AppName), from the launcher's copy of the account's library, cache/prod/account/<account>/.../
     library-cache.json: records with recordType "APPLICATION", relationshipId "namespace:itemId:artifactId", title and appId.appName. Empty
     when it is not there: the titles are only nicer names, and an AppName that differs from the artifactId another way to know a game."""
@@ -618,11 +636,13 @@ def epic_titles(folder: Path) -> dict[tuple[str, str], tuple[str, str]]:
     base = folder / "cache/prod/account"
     files = [p for depth in ("*", "*/*", "*/*/*") for p in islice(base.glob(f"{depth}/library-cache.json"), 8)]
     for path in files[:8]:
+        tick()
         try:
-            todo = [json.loads(read_small(path, MAX_LOG_BYTES))]
+            todo = [json.loads(read_small(path, MAX_TITLES_BYTES))]
         except (VdfError, ValueError, RecursionError):
             continue
         while todo:
+            tick()
             x = todo.pop()
             if isinstance(x, list):
                 todo += x
@@ -674,7 +694,7 @@ def read_epic_log(folder: Path, lib: Library, problems: list[str], program: str 
             state[key] = {**state.get(key, {}), **record}
     if broken:
         problems.append(f"{path}: {broken} lines are not JSON; the others were read")
-    titles = epic_titles(folder) if state else {}
+    titles = epic_titles(folder, tick) if state else {}
     for game in state.values():
         tick()
         app, space, where = (game.get(k) if isinstance(game.get(k), str) else "" for k in ("artifactId", "namespace", "dir"))
@@ -694,7 +714,7 @@ def read_epic_log(folder: Path, lib: Library, problems: list[str], program: str 
 RIOT_SUFFIX = ".product_settings.yaml"
 
 
-def read_riot_metadata(folder: Path, lib: Library, problems: list[str], program: str = "", local=None) -> None:
+def read_riot_metadata(folder: Path, lib: Library, problems: list[str], program: str = "", local=None, tick=lambda: None) -> None:
     """The Riot Client's products on Windows: C:\\ProgramData\\Riot Games\\Metadata\\<product>\\<product>.product_settings.yaml, where
     <product> is valorant.live, league_of_legends.live or bacon.live (Legends of Runeterra); a test version has another ending (.pbe).
     Only the file names are read; the crate game-scanner 1.1.1 (src/riotgames) finds the same files and also reads RiotClientInstalls.json,
@@ -708,6 +728,7 @@ def read_riot_metadata(folder: Path, lib: Library, problems: list[str], program:
         return
     lib.other_sources.append(str(folder))
     for sub in sorted(subs, key=lambda e: e.name)[:MAX_OTHER]:
+        tick()
         try:
             files = [e.name for e in os.scandir(sub.path) if e.name.endswith(RIOT_SUFFIX) and e.is_file(follow_symlinks=False)]
         except OSError as exc:
@@ -817,8 +838,9 @@ def steam_index(entries: list[dict]) -> tuple[dict[int, list[dict]], list[str]]:
 
 
 def name_key(text: str) -> str:
-    """A title without what stores write differently: trademark signs, accents, case, spaces and punctuation; '&' is 'and'."""
-    return "".join(_words(re.sub("[\u2122\u00ae\u00a9\u2120]", "", text).replace("&", " and ")))
+    """A title without what stores write differently: trademark signs, accents, case, spaces and punctuation; '&' is 'and'. A '+' is kept as
+    a word: "Rust+" is the phone app of Rust, not the game."""
+    return "".join(_words(re.sub("[\u2122\u00ae\u00a9\u2120]", "", text).replace("&", " and ").replace("+", " plus ")))
 
 
 def name_index(entries: list[dict]) -> dict[str, list[tuple[dict, bool]]]:
@@ -1128,7 +1150,7 @@ def _print_report(rep: Report, entries: list[dict], show_all: bool, details: boo
         w(f"  {WHERE_IT_LOOKS}.")
         w("See the whole list with: tgos games --all, or look a game up with: tgos games --find TITLE")
     else:
-        if not rep.listed:
+        if not rep.listed and not rep.unsure:
             w("None of your installed games is on TGOS's list of games with an anti-cheat.")
             w()
         for kind in ORDER:
@@ -1217,6 +1239,11 @@ def find_not_listed(rep: Report, text: str) -> list[str]:
     return [n for n in rep.not_listed if _matches(want, n)]
 
 
+def may_be(entry: dict, rep: Report) -> bool:
+    """Is something with this game's name installed that may be another program (Report.unsure)?"""
+    return name_key(str(entry["title"])) in {name_key(n) for n in rep.unsure}
+
+
 def _print_found(found: list[dict], text: str, mode: str | None, details: bool, rep: Report, out=None) -> None:
     out = out or sys.stdout
     w = lambda s="": print(s, file=out)  # noqa: E731
@@ -1232,7 +1259,7 @@ def _print_found(found: list[dict], text: str, mode: str | None, details: bool, 
             state = ("On this PC" if m.via or m.through == PROGRAMS["steam-shortcut"] else        # a shortcut does not say that the game is there
                      "Installed on this PC" if m.fully_installed else f"On this PC, {NOT_WHOLE}")
             w(f"    {state}: {how}.")
-        elif name_key(str(e["title"])) in {name_key(n) for n in rep.unsure}:
+        elif may_be(e, rep):
             w("    You installed something with this name; other programs have it too, and TGOS cannot tell whether it is this game.")
         w(f"    {clean(a.text)}")
         for t in trust_statements(e):
@@ -1270,7 +1297,8 @@ def cli_main(args) -> int:
             here = {m.id: {"fully_installed": m.fully_installed, "launcher": m.launcher, "through": m.through, "name": m.steam_name, "by_name": m.by_name,
                            "via": m.via} for m in rep.listed}
             print(json.dumps({"format": FOUND_FORMAT, "game_list": path, "find": args.find, "mode": mode, "found": [
-                _entry_dict(e, mode) | {"installed": here.get(str(e["id"]))} for e in found], "installed_not_listed": find_not_listed(rep, args.find),
+                _entry_dict(e, mode) | {"installed": here.get(str(e["id"])), "installed_unsure": may_be(e, rep)} for e in found],
+                "installed_not_listed": find_not_listed(rep, args.find),
                 "problems": rep.problems, "note": promise_note(entries)}, indent=2, ensure_ascii=False))
         else:
             _print_found(found, args.find, mode, args.details, rep)
