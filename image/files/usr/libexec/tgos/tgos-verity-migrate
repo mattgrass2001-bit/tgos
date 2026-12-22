@@ -226,9 +226,9 @@ class Pacer:
         self.syncs[why] += 1
         self.waited += took
         self.longest = max(self.longest, took)
-        if took > PACE_LONG:
+        if why == "own" and took > PACE_LONG:              # any other sync says nothing about a portion's time
             self.portion = max(PACE_LEAST, int(self.portion * PACE_LONG / took))
-        elif took < PACE_LONG / 2:
+        elif why == "own" and took < PACE_LONG / 2:
             self.portion = min(PACE_BYTES, self.portion * 2)
         if why != "end":                       # after the last one there is nothing left to hold back
             self.rest(min(took, PACE_REST))

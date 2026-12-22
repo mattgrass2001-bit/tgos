@@ -3,4 +3,5 @@
 # "on-this-checkout" for today's developer build with this branch's files over it,
 # "from-0.1.6" or "from-nvidia" for a PC that has that version or edition before and gets today's build (the cases marked --before).
 # A push that changes this file starts them; an empty list starts nothing.
-# others while an updated deployment's files get fs-verity on a slow disk (KI-270): with the walk of today's developer build, and with this branch's
+walk-old others-while-the-files-get-fs-verity
+walk-rests on-this-checkout others-while-the-files-get-fs-verity
