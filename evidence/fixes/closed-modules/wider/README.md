@@ -31,6 +31,7 @@ The 89 closed modules had 548 records in 2026 and 121 in 2025. SCTP, `batman_adv
 - `systemd-modules-load`, `modprobe@.service` and NetworkManager obey these lines for names too. So a line in `/etc/modules-load.d` does not bring a closed module back. The files say what does:
   `sudo modprobe NAME` until the next restart, or a copy of the file in `/etc/modprobe.d` without that module's line.
 - `dev.tty.ldisc_autoload=0` does the same for line disciplines of serial ports (`n_gsm`, `slip`, `ppp_async` and others): only a program with `CAP_SYS_MODULE` can have one loaded. The kernel's default is 1.
+  To take it back, a file of the same name in `/etc/sysctl.d` must say so; an empty one is not enough ([E-481](../../kernel-surface/README.md), point 1 of its review).
 - Whoever already has root loads what they want. The lists keep a program from getting root; they do not hold somebody who has it.
 
 ## The independent review

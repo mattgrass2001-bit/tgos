@@ -6335,17 +6335,19 @@ does (2026-12-22)**
 
 - **Status:** accepted, for the version after 0.1.9 (E-481). @@LEVEL222@@; **[UNTESTED]** on a PC and with Proton.
 - **Context:** After the modules ([D-221](#d-221)) come the parts of the kernel that are always there. `io_uring` is the one with the best ratio: 73 published flaws in two years, a public
-  program of 2026 that uses it to exploit a flaw elsewhere, a switch in the kernel, and few programs that need it ([record](../evidence/fixes/kernel-surface/README.md)).
+  program of 2026 that uses it to exploit a flaw elsewhere, a switch in the kernel, and few programs found that need it ([record](../evidence/fixes/kernel-surface/README.md)).
 - **Decision:**
   1. `kernel.io_uring_disabled = 1` in `/usr/lib/sysctl.d/60-tgos-io-uring.conf`, in every mode. Programs with `CAP_SYS_ADMIN` keep it, and so does a group that the player names in `kernel.io_uring_group`.
   2. `vm.mmap_rnd_bits = 32`, the kernel's maximum, in `60-tgos-address-layout.conf`. 32-bit programs keep the default.
-  3. Each file has a way back in its first lines: a file of the same name in `/etc/sysctl.d`.
+  3. Each file names its way back: a file of the same name in `/etc/sysctl.d` with the kernel's own value. An empty file is not enough, because dracut copies the image's file into the
+     initrd, which sets the value first (found in the review).
 - **Rejected alternatives and why:**
-  1. The value 2, which takes `io_uring` from root too. A service such as `qemu-ga` may use it, and root has other ways into the kernel.
+  1. The value 2, which takes `io_uring` from root too. Services such as `qemu-ga` may use it, and root has other ways into the kernel.
   2. Only in Protected Gaming Mode. A flaw that gives a program root in General mode can change what the next protected start finds on the disk.
   3. `net.core.bpf_jit_harden=2`, no user namespaces, and `proc_mem.force_override`: the record says why each was left out.
 - **Consequences:**
-  - A program that insists on `io_uring` stops with "Operation not permitted". Known: Ghostty before 1.2.0. SDL3, libuv and libev go on without it (seen); what a game brings itself is not known.
+  - A program that insists on `io_uring` fails. Known: Ghostty before 1.2.0, and a virtual machine whose disk is set to `io='io_uring'`. Programs in distrobox and toolbox lose it as well.
+    SDL3, libuv and libev go on without it (seen); what a game brings itself is not known.
   - Test builds with the address sanitizer of an old compiler may not start.
   - A verifier does not see either setting.
 - **Evidence:** E-481, [record](../evidence/fixes/kernel-surface/README.md), `tests/test_closed_modules.py`, the VM case `what-a-program-can-make-the-kernel-load`.

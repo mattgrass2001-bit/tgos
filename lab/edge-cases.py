@@ -1371,10 +1371,10 @@ def what_a_program_can_make_the_kernel_load(v: Edge):
         cannot.update(re.search("^cannot ask for:(.*)$", said, re.M)[1].split() if asked else ())
         return set(asked[2].split()) if asked else set()
 
-    cannot: set[str] = set()
     files = v.out("ls /usr/lib/modprobe.d/ | grep ^tgos-closed-").split()
     closed = set(re.findall("^blacklist ([a-z0-9_]+)$", v.out("cat /usr/lib/modprobe.d/tgos-closed-*.conf"), re.M))
     v.r.check(bool(closed), f"the image closes {len(closed)} modules, in {', '.join(files)}")
+    cannot = closed - {name.replace("-", "_") for name in v.out("sed -n 's/^alias .* //p' /usr/lib/modules/$(uname -r)/modules.alias | sort -u").split()}      # no alias at all
     v.r.check(not (at_start := loaded() & closed), f"the start itself loads none of them{': ' + ', '.join(sorted(at_start)) if at_start else ''}")
     for root in (False, True):
         new = came(f"the image as it is, {'with' if root else 'without'} root", root)
@@ -1382,12 +1382,20 @@ def what_a_program_can_make_the_kernel_load(v: Edge):
     ldisc = v.out("cat /proc/sys/dev/tty/ldisc_autoload").strip()
     v.r.check(ldisc == "0", f"a program without root cannot have a line discipline loaded either (dev.tty.ldisc_autoload = {ldisc})")
     ring = "python3 -I -c 'import ctypes; c = ctypes.CDLL(None, use_errno=True); print(\"ring\" if c.syscall(425, 1, ctypes.create_string_buffer(120)) >= 0 else ctypes.get_errno())'"
-    v.r.check((asked := (v.out(ring).strip(), v.out(f"sudo {ring}").strip())) == ("1", "ring"), f"io_uring is refused without root (1 = not permitted), and root has it: {', '.join(asked)}")
-    v.r.check((bits := v.out("cat /proc/sys/vm/mmap_rnd_bits").strip()) == "32", f"a 64-bit program's memory starts at one of 2^{bits} places")
+    def settings() -> tuple[str, str, str]:
+        return v.out(ring).strip(), v.out(f"sudo {ring}").strip(), v.out("sudo cat /proc/sys/vm/mmap_rnd_bits").strip()
+
+    is_set = "without root io_uring says {}, with root {} (1 = not permitted); a 64-bit program's memory starts at one of 2^{} places"
+    v.r.check((now := settings()) == ("1", "ring", "32"), is_set.format(*now))
     v.verdict()
     v.r.check(v.ssh("sudo modprobe sctp && sudo modprobe sch_hfsc")[0] == 0 and {"sctp", "sch_hfsc"} <= loaded(), "root still loads closed modules by their names")
     v.r.check(v.ssh("sudo ip link add lab-bond type bond")[0] != 0 and "bonding" not in loaded(), "a network bond is refused, for root too")
+    ways_back = {"60-tgos-io-uring.conf": "kernel.io_uring_disabled = 0", "60-tgos-address-layout.conf": "vm.mmap_rnd_bits = 28"}
+    for name, line in ways_back.items():                   # the initrd has set the image's values by then, so a file without a line would change nothing
+        v.out(f"echo '{line}' | sudo tee /etc/sysctl.d/{name} >/dev/null")
     v.restart()
+    v.r.check((now := settings()) == ("ring", "ring", "28"), "with the kernel's own values in /etc/sysctl.d: " + is_set.format(*now))
+    v.out("cd /etc/sysctl.d && sudo rm " + " ".join(ways_back))
     protocols, sctp = "/etc/modprobe.d/tgos-closed-protocols.conf", "python3 -c 'import socket; socket.socket(2, 1, 132)'"
     v.r.check(v.ssh(sctp)[0] != 0 and not loaded() & {"sctp", "rds"}, "a program gets no SCTP socket")
     v.out(f"sed '/^blacklist sctp$/d' /usr/lib/modprobe.d/tgos-closed-protocols.conf | sudo tee {protocols} >/dev/null")
@@ -1397,14 +1405,16 @@ def what_a_program_can_make_the_kernel_load(v: Edge):
     v.out("cd /etc/modprobe.d && sudo touch " + " ".join(files))
     came("the same image with empty files of the same names")
     old = loaded()
-    v.r.check(closed <= old | cannot and len(closed & cannot) < 10,
-              f"the way back works, and {len(old & closed)} of the {len(closed)} came. No request is known for {', '.join(sorted(closed & cannot)) or 'none'}"
+    unknown = closed & cannot - old
+    v.r.check(closed <= old | cannot and len(unknown) < 10,
+              f"the way back works, and {len(old & closed)} of the {len(closed)} came. No request is known for {', '.join(sorted(unknown)) or 'none'}"
               + (f"; asked for and not here: {', '.join(sorted(left))}" if (left := closed - old - cannot) else ""))
     v.r.check(v.ssh("sudo ip link add lab-bond type bond && sudo ip link delete lab-bond")[0] == 0, "and so does a network bond")
     v.out("cd /etc/modprobe.d && sudo rm " + " ".join(files))
     v.restart()
     new = came("after a restart without those files")
     v.r.check(not new & closed, f"closed again{': ' + ', '.join(sorted(new & closed)) if new & closed else ''}")
+    v.r.check((now := settings()) == ("1", "ring", "32"), "and so are the settings: " + is_set.format(*now))
     v.verdict()
 
 
