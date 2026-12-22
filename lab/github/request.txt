@@ -3,3 +3,7 @@
 # "on-this-checkout" for today's developer build with this branch's files over it,
 # "from-0.1.6" or "from-nvidia" for a PC that has that version or edition before and gets today's build (the cases marked --before).
 # A push that changes this file starts them; an empty list starts nothing.
+shortage-hog memory --rounds 3 hog.as-it-is hog.swap60 hog.swap180 hog.ttl hog.low hog.low-ttl hog.low-swap100 hog.low-swap100-ttl hog.low-each
+shortage-hog-gc memory --rounds 3 hog-gc.as-it-is hog-gc.swap60 hog-gc.swap180 hog-gc.ttl hog-gc.low hog-gc.low-ttl hog-gc.low-swap100 hog-gc.low-swap100-ttl hog-gc.low-each
+shortage-big-game memory --rounds 3 big-game.as-it-is big-game.swap60 big-game.swap180 big-game.ttl big-game.low big-game.low-ttl big-game.low-swap100 big-game.low-swap100-ttl big-game.low-each
+shortage-tight memory --rounds 3 tight.as-it-is tight.swap60 tight.swap180 tight.ttl tight.low tight.low-ttl tight.low-swap100 tight.low-swap100-ttl tight.low-each

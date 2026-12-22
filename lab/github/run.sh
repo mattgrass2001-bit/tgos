@@ -136,6 +136,7 @@ ready() {
     installs-*) installer "${2#installs-}" ;;
     on-*) pc "${2#on-}" ;;
     keys) pc "$1" keys ;;
+    memory) step "the base's kernel"; apt-get install -y -qq --no-install-recommends busybox-static gcc libc6-dev >/dev/null; python3 -I "$REPO/tools/unpack-base.py" "$W/base" | tail -1 ;;
     *) pc "$1" ;;
   esac
 }
@@ -149,6 +150,12 @@ cases() {
   if [[ $1 == keys ]]; then
     shift; step "changes of keys: $*"
     python3 "$REPO/lab/key-cases.py" run "$STORE" "$@"
+    return
+  fi
+  if [[ $1 == memory ]]; then
+    shift; step "a memory shortage: $*"
+    python3 "$REPO/bench/memshort/run.py" --kernel "$W"/base/usr/lib/modules/*/ --out "$W/memory" "$@"
+    tail -v -n +1 "$W"/memory/*.txt | grep -vE '^(events|workingset)' | cut -c1-1500
     return
   fi
   [[ $1 != on-* ]] || shift
