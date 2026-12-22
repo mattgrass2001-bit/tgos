@@ -8,6 +8,7 @@
 #   lab/github/run.sh cases CASE...        lab/edge-cases.py run --installed on the PC. With the word "updates" in front: the cases that load updates, which are made
 #                                          from the image and served by a registry on this machine. With "installs" in front: lab/install-cases.py with the installer;
 #                                          with "installs-0.1.8", with the published installer of that version. "on-0.1.8" in front: on a PC with that version;
+#                                          "on-nvidia-0.1.9": the same with the NVIDIA edition;
 #                                          "on-dev-COMMIT": with the developer build of that commit ("g" and 7 digits); "on-this-checkout": with today's developer
 #                                          build and this checkout's files over it (lab/github/this-checkout.sh), for a change that has no build yet;
 #                                          "keys": lab/key-cases.py, on a PC whose update keys were made here. "from-0.1.6" in front: the cases that begin with
@@ -61,7 +62,7 @@ wait_for() {  # wait_for SECONDS COMMAND: in the PC, until it says yes
 
 image() {  # image TAG: $root is where its files are
   local tag=${1:?TAG} repo=tgos
-  case $tag in latest) repo=tgos-dev ;; nvidia) repo=tgos-nvidia-dev; tag=latest ;; dev-*) repo=tgos-dev; tag=${tag#dev-} ;; esac
+  case $tag in latest) repo=tgos-dev ;; nvidia) repo=tgos-nvidia-dev; tag=latest ;; nvidia-*) repo=tgos-nvidia; tag=${tag#nvidia-} ;; dev-*) repo=tgos-dev; tag=${tag#dev-} ;; esac
   step "the image $repo:$tag"
   if [[ $tag == this-checkout ]]; then
     python3 "$REPO/lab/cloud/images.py" "$STORE" pull parent tgos-dev:latest

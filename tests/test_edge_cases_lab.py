@@ -4,6 +4,7 @@ import calendar
 import importlib.util
 import inspect
 import json
+import os
 import random
 import re
 import subprocess
@@ -115,6 +116,67 @@ class Walk:
         return None
 
 
+class Proof:
+    """A PC whose initrd measures what it starts (D-115), with lab/tpm-between.py in front of its TPM. `reads`, `stops`, `refuses`: what a worse one does not do."""
+    MARK = base64.b64encode(ec.CHANGE_A_FILE.encode()).decode()
+
+    def __init__(self):
+        self.file, self.refuse, self.number, self.reads, self.stops, self.tells = None, 0, 0, True, True, True
+        self.k11, self.leaves = {False: "pass", True: "fail"}, True
+        self.anew()
+
+    def anew(self):
+        self.changed, self.package, self.up = {}, False, True
+
+    def words(self):
+        init = "/usr/lib/systemd/systemd" not in self.changed
+        deployment = f"composefs-verity:cfs-sha256:{'e' if self.package else 'f'}{'0' * 63}" if init else "unpinned:init"
+        return ["enter-initrd", "tgos-posture:v2;lockdown=integrity", f"tgos-deployment:{deployment}", *(["leave-initrd", "sysinit", "ready"] if init or not self.stops else [])]
+
+    def start(self, env):
+        self.file, self.refuse, self.number = Path(env["LAB_TPM_LOG"]) if "LAB_TPM_LOG" in env else None, int(env.get("LAB_TPM_REFUSE", 0)), 0
+        self.next()
+
+    def next(self):
+        """One start of the machine; one that stops is followed by the next one."""
+        for _ in range(3):
+            self.number += 1
+            words, self.up = self.words(), True
+            if self.refuse and self.stops:
+                words = words[:self.refuse]
+            self.up = words[-1] == "ready"
+            if self.file:
+                self.file.parent.mkdir(exist_ok=True)
+                with self.file.open("a") as f:
+                    f.write(json.dumps({"start": self.number}) + "\n")
+                    for n, w in enumerate(words, 1):
+                        f.write(json.dumps({"start": self.number, "extend": n, "sha256": ec.sha256(w), "refused": n == self.refuse}) + "\n")
+            if self.up:
+                return
+        with self.file.open("a") as f:
+            f.write(json.dumps({"start": self.number + 1}) + "\n")
+
+    def ssh(self, command):
+        if not self.up:
+            return 255, ""
+        if self.MARK in command:
+            how, path, n = command.split(" - ")[1].split()
+            path = path if path.endswith("systemd") else f"{path}/a licence {n}"
+            self.changed[path] = how
+            return 0, path
+        if command.startswith("sudo cat '/usr/share/licenses"):
+            return (1, "cat: Input/output error") if self.reads and command.split("'")[1] in self.changed else (0, "")
+        if command == "sudo cat /run/log/systemd/tpm2-measure.log":
+            return 0, "".join("\x1e" + json.dumps({"pcr": 11, "digests": [{"hashAlg": "sha256", "digest": ec.sha256(w)}], "content": {"string": w}}) + "\n" for w in self.words())
+        if "-m tgos status --json" in command:
+            return 3, json.dumps({"checks": [{"id": i, "status": "unknown" if self.package else "pass", "detail": "x"} for i in ("K-11", "K-13")]})
+        if command.startswith("sudo lsinitrd -f "):
+            return 0, "aa  -\naa  -"
+        if "rpm-ostree install cowsay" in command or "rpm-ostree uninstall cowsay" in command:
+            self.package = "uninstall" not in command
+        return None
+
+
 class Dry(ec.Edge):
     """No VM: the commands are kept, and the answers are those of a healthy PC."""
 
@@ -123,7 +185,7 @@ class Dry(ec.Edge):
         self.dir, self.asked, self.now, self.next, self.last = tmp, [], "older", "older", "older"
         self.served, self.full, self.mode, self.runs_in = "older", False, "protected", "protected"
         self.slept, self.devices, self.stopped, self.year = 0, ["0000:00:00.0"], [], "2026"
-        self.due_in, self.modules, self.walk = 40000, Modules(), Walk()
+        self.due_in, self.modules, self.walk, self.proof = 40000, Modules(), Walk(), Proof()
         self.failing = []
         self.refused = 'avc:  denied  { read } for comm="other" name="x"'
         self.usb, self.lang, self.window, self.sb, self.package = 0, "en_US.UTF-8", False, "on", False
@@ -143,10 +205,10 @@ class Dry(ec.Edge):
         pc.name, pc.r = name, self.r
         return pc
 
-    def ssh(self, command, timeout=900):
+    def ssh(self, command, timeout=900, given=None):
         """A healthy PC: an update that is asked for is loaded, but on a full disk."""
         self.asked.append(("ssh", command))
-        for part in (self.modules, self.walk):
+        for part in (self.modules, self.walk, self.proof):
             if (answer := part.ssh(command)) is not None:
                 return answer
         if command == "rpm-ostree status --json":
@@ -166,7 +228,8 @@ class Dry(ec.Edge):
             return 0, "The last update ended with an error"
         if "tgos attest" in command:
             verdict = {"eac_linux_v2_platform_requirements": {"failing": self.failing}}
-            return 1 if self.failing else 3, json.dumps({"result": {"subject": {"ak_name": self.name, "ek_pseudonym": self.name}, "verdicts": verdict}})
+            checks = [{"id": i, "status": s, "basis": "measured", "detail": "x"} for i, s in (("K-10", "pass"), ("K-11", self.proof.k11[self.proof.package]), ("K-13", "pass"))]
+            return 1 if self.failing else 3, json.dumps({"result": {"subject": {"ak_name": self.name, "ek_pseudonym": self.name}, "verdicts": verdict, "checks": checks}})
         if "/etc/motd.d/boot-status" in command:
             return 0, "Enforcing\nlrwxrwxrwx. 1 root root system_u:object_r:etc_t:s0 23 /etc/motd.d/boot-status -> /run/motd.d/boot-status\nGreenboot healthcheck passed - status is GREEN."
         if command == "cat /run/tgos-lab-full-said":
@@ -267,6 +330,7 @@ class Dry(ec.Edge):
 
     def start(self, extra="", wait=True, sb="on", **env):
         super().start(extra, wait, sb, **env)
+        self.proof.start(env)
         self.usb, self.sb = 4 if "usb-hub" in extra else 0, sb
         base = re.search(r"-rtc base=(\S+)", extra)
         self.clock = calendar.timegm(time.strptime(base[1], "%Y-%m-%dT%H:%M:%S")) if base else time.time()
@@ -278,6 +342,7 @@ class Dry(ec.Edge):
     updates_its_boot_loader = True
 
     def restart(self):
+        self.proof.next()
         if self.updates_its_boot_loader:
             self.older_grub = self.old_menu = False
         self.modules.loaded, self.modules.bond = set(self.modules.at_start), False
@@ -304,6 +369,7 @@ class Dry(ec.Edge):
 
     def revert(self, snapshot):
         self.now = self.next = self.last = "older"
+        self.proof.anew()
 
     def running(self):
         return False
@@ -346,7 +412,7 @@ class Idle(Dry):
     ends = "firmware page"
     updates_its_boot_loader = False
 
-    def ssh(self, command, timeout=900):
+    def ssh(self, command, timeout=900, given=None):
         if command.startswith("systemctl is-failed") or "exec systemctl suspend" in command:       # the sleep is refused
             return 0, ""
         if command.startswith("df --output=avail -B1M /boot/efi") or command == "systemctl show -P Result bootloader-update.service":
@@ -722,6 +788,55 @@ def test_a_daily_update_that_waits_until_2035_fails_the_wrong_clocks(tmp_path):
     v.due_in = 8 * 365 * 86400
     ec.wrong_clocks(v)
     assert v.r.bad == 1 and "FAILED: the daily update that ran last in 2035" in (tmp_path / "case.txt").read_text()
+
+
+def left_out(what):
+    """The initrd goes on although the TPM refused the word or the init does not open."""
+    what.stops = False
+
+
+def shifted(what):
+    """The TPM gets other words than the log of systemd holds."""
+    words = Proof.words
+    what.words = lambda: ["enter-initrd", *words(what)] if sys._getframe(1).f_code.co_name == "next" else words(what)
+
+
+@pytest.mark.parametrize("change, says", [
+    (lambda p: setattr(p, "reads", False), "whoever reads it gets an error"), (left_out, "the TPM refuses the word for the deployment, start 1"), (left_out, "the system's init is gone"),
+    (lambda p: p.k11.update({False: "fail"}), "an ordinary start: K-11 is"), (lambda p: p.k11.update({True: "pass"}), "a PC with an added package"),
+    (shifted, "the TPM was given these words")])
+def test_the_case_of_the_proof_sees_a_pc_that_proves_less(change, says, tmp_path, monkeypatch):
+    """Each thing that lets K-11 count on this initrd (D-121 point 4) fails the case when it is not so."""
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    monkeypatch.setattr(ec, "run", lambda *a, **k: None)
+    v = Dry(tmp_path)
+    change(v.proof)
+    ec.what_a_protected_start_proves(v)
+    failed = [line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED")]
+    assert any(says in line for line in failed), failed
+
+
+def test_the_program_of_that_case_changes_one_file(tmp_path):
+    """CHANGE_A_FILE itself, below a folder that stands for / : one bit of the object, the other files as they were, and nothing for a file that is in no object."""
+    root, repo = tmp_path / "sysroot/ostree/deploy/x/deploy/y.0", tmp_path / "sysroot/ostree/repo/objects/ab"
+    (root / "usr/share/licenses/a").mkdir(parents=True)
+    repo.mkdir(parents=True)
+    for n in range(3):
+        (repo / f"{n}.file").write_bytes(bytes([n]) * 5000)
+        os.link(repo / f"{n}.file", root / f"usr/share/licenses/a/{n}")
+    (repo / "small.file").write_bytes(b"x")
+    os.link(repo / "small.file", root / "usr/share/licenses/0")
+    program = (ec.CHANGE_A_FILE.replace('subprocess.run(["mount", "-o", "remount,rw", "/sysroot"], check=True)', "").replace("/proc/cmdline", str(tmp_path / "cmdline"))
+               .replace('"/sysroot', f'"{tmp_path}/sysroot'))
+    (tmp_path / "cmdline").write_text("quiet ostree=/ostree/deploy/x/deploy/y.0 rw")
+
+    def change(how, path, n):
+        return subprocess.run([sys.executable, "-I", "-", how, path, str(n)], input=program, text=True, capture_output=True)
+    assert change("plain", "/usr/share/licenses", 1).stdout == "/usr/share/licenses/a/1\n"
+    assert (repo / "1.file").read_bytes() == b"\1" * 4999 + b"\0" and sorted(x.name for x in repo.iterdir()) == ["0.file", "1.file", "2.file", "small.file"]
+    assert change("gone", "/usr/share/licenses/a/2", 0).stdout == "/usr/share/licenses/a/2\n"
+    assert not (repo / "2.file").exists() and (repo / "0.file").read_bytes() == b"\0" * 5000
+    assert change("plain", "/usr/share/licenses/a/1", 0).returncode                        # its object is another file now
 
 
 @pytest.mark.parametrize("failing, bad", [([], 0), (["K-10"], 3), (["K-6"], 3)])

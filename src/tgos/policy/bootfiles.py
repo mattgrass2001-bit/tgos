@@ -439,7 +439,10 @@ def boot_files_finding(pcr9: list[tuple[int, str]], kernel_authenticode: str | N
     after = [d for _, d in pcr9[pos + 1:]]
     f.pcr9_initrd = after
     kernel_digest = pcr9[pos][1]
-    match = next((e for e in accepted if e.vmlinuz_sha256 == kernel_digest and list(e.initrd_sha256) == after), None)
+    same = [e for e in accepted if e.vmlinuz_sha256 == kernel_digest and list(e.initrd_sha256) == after]
+    # On a PC the lists of all its versions count. The one that runs names its own initrd before anybody could try it in the lab ("image build ..."), a later
+    # one names the same initrd with the mark that K-11 needs: the entry with the mark is the one that says more (E-388).
+    match = next((e for e in same if e.pins_deployment), same[0] if same else None)
     if match is None:
         wanted = sorted({e.initrd_sha256 for e in accepted if e.vmlinuz_sha256 == kernel_digest})
         if not after:

@@ -90,7 +90,15 @@ if [[ "$TPM" == on ]]; then
     --log "file=$LOG_DIR/swtpm.log,level=1" --pid "file=$RUN_DIR/swtpm.pid" --daemon 9>&-
   for _ in $(seq 50); do [[ -S "$RUN_DIR/swtpm.sock" ]] && break; sleep 0.1; done
   [[ -S "$RUN_DIR/swtpm.sock" ]] || die "swtpm did not start (see $LOG_DIR/swtpm.log)"
-  args+=(-chardev "socket,id=chrtpm,path=$RUN_DIR/swtpm.sock" -tpmdev emulator,id=tpm0,chardev=chrtpm -device tpm-crb,tpmdev=tpm0)
+  tpm_socket="$RUN_DIR/swtpm.sock"
+  # LAB_TPM_LOG: a program between QEMU and the TPM writes there what goes into PCR 11. LAB_TPM_REFUSE=N: it refuses the N-th extend of each start.
+  if [[ -n "${LAB_TPM_LOG:-}" ]]; then
+    tpm_socket="$RUN_DIR/tpm-between.sock"
+    setsid python3 -I "$REPO/lab/tpm-between.py" "$RUN_DIR/swtpm.sock" "$tpm_socket" "$LAB_TPM_LOG" "${LAB_TPM_REFUSE:-0}" </dev/null >"$LOG_DIR/tpm-between.log" 2>&1 9>&- &
+    for _ in $(seq 50); do [[ -S "$tpm_socket" ]] && break; sleep 0.1; done
+    [[ -S "$tpm_socket" ]] || die "lab/tpm-between.py did not start (see $LOG_DIR/tpm-between.log)"
+  fi
+  args+=(-chardev "socket,id=chrtpm,path=$tpm_socket" -tpmdev emulator,id=tpm0,chardev=chrtpm -device tpm-crb,tpmdev=tpm0)
 fi
 disk_boot=1; cd_boot=2
 if [[ -n "$CDROM" ]]; then

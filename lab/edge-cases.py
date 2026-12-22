@@ -26,6 +26,7 @@ from __future__ import annotations
 import argparse
 import base64
 import functools
+import hashlib
 import http.server
 import io
 import json
@@ -160,11 +161,11 @@ class Vm:
         return answer
 
     # --- its system
-    def ssh(self, command: str, timeout: float = 900) -> tuple[int, str]:
+    def ssh(self, command: str, timeout: float = 900, given: str | None = None) -> tuple[int, str]:
         # `timeout N` and `for i in $(seq N); do [`: the limits inside the VM
         command = re.sub(r"(?<=\btimeout )\d+|(?<=\$\(seq )\d+(?=\); do \[)", lambda m: str(int(int(m[0]) * SLOWER)), command)
         try:
-            p = run(REPO / "lab/vm-ssh.sh", self.name, command, timeout=timeout * SLOWER)
+            p = run(REPO / "lab/vm-ssh.sh", self.name, command, timeout=timeout * SLOWER, **({"input": given} if given else {}))
         except subprocess.TimeoutExpired:
             return 124, ""
         return p.returncode, p.stdout.strip()
@@ -1717,21 +1718,27 @@ def the_ship_of_theseus(v: Edge):
         conf.write_text(was)
 
 
-def own_verifier(v: Edge):
-    """A verifier for this case alone, with the lists of the version that runs, as it gets them with each release. What comes back attests a PC to it and gives the
-    subject of the signed result; with SHOW the report gets those checks too."""
-    data = v.dir / "edge-verifier-data"
-    with tarfile.open(fileobj=io.BytesIO(base64.b64decode(v.out("tar -C /usr/lib/tgos/data -c . | base64 -w0")))) as t:
-        t.extractall(data, filter="data")
-    said = v.lab("verifier-start.sh", "8089", VERIFIER_UNIT="tgos-verifier-edge", VERIFIER_STATE=str(v.dir / "edge-verifier"), VERIFIER_DATA=str(data)).splitlines()
+def own_verifier(v: Edge, published: bool = False):
+    """A verifier for this case alone, with the lists of the version that runs, as it gets them with each release, or with this checkout's (PUBLISHED), as it has them
+    once the release is listed. What comes back attests a PC to it and gives the subject of the signed result; with SHOW the report gets those checks too, and
+    attest.status holds what they came to."""
+    lists = {}
+    if not published:
+        data = v.dir / "edge-verifier-data"
+        with tarfile.open(fileobj=io.BytesIO(base64.b64decode(v.out("tar -C /usr/lib/tgos/data -c . | base64 -w0")))) as t:
+            t.extractall(data, filter="data")
+        lists = {"VERIFIER_DATA": str(data)}
+    said = v.lab("verifier-start.sh", "8089", VERIFIER_UNIT="tgos-verifier-edge", VERIFIER_STATE=str(v.dir / "edge-verifier"), **lists).splitlines()
     key = json.loads([line for line in said if line.startswith("{")][-1])["public_key"]
 
     def attest(pc: Edge, show: tuple[str, ...] = ()) -> dict:
+        attest.status = {}
         rc, text = pc.ssh(f"sudo tgos attest --verifier http://10.0.2.2:8089 --verifier-key {key} --allow-insecure-http --json")
         v.r.check(rc == MET_IN_A_VM, f"{pc.name}: tgos attest: exit {rc}" + ("" if rc == MET_IN_A_VM else "\n" + text[-1500:]))
         result = json.loads(text[text.index("{"):])["result"] if "{" in text else {}
         for c in result.get("checks", []):
             if c["id"] in show:
+                attest.status[c["id"]] = c["status"]
                 v.r.say(f"{c['id']} {c['status']} ({c['basis']}): {c['detail']}")
         return result.get("subject", {})
     return attest
@@ -1741,6 +1748,181 @@ def end_verifier(v: Edge) -> None:
     run("systemctl", "stop", "tgos-verifier-edge.service")
     for name in ("edge-verifier", "edge-verifier-data"):
         shutil.rmtree(v.dir / name, ignore_errors=True)
+
+
+# One object of the repository, behind a file of the version that runs, is changed in one bit (with fs-verity turned on for the new file or not) or taken away.
+# PATH may be a folder: then the N-th file of at least 4 KB below it. Prints the file.
+CHANGE_A_FILE = r"""
+import fcntl, os, shutil, stat, struct, subprocess, sys
+how, path, n = sys.argv[1], sys.argv[2], int(sys.argv[3])
+subprocess.run(["mount", "-o", "remount,rw", "/sysroot"], check=True)
+target = next(w for w in open("/proc/cmdline").read().split() if w.startswith("ostree="))[7:]
+root = os.path.realpath("/sysroot" + target)
+if os.path.isdir(root + path):
+    files = [os.path.join(b, f) for b, _, fs in os.walk(root + path) for f in fs]
+    path = sorted(f for f in files if stat.S_ISREG(os.lstat(f).st_mode) and os.lstat(f).st_size >= 4096)[n][len(root):]
+inode, top = os.lstat(root + path).st_ino, "/sysroot/ostree/repo/objects"
+found = next(e.path for d in os.scandir(top) for e in os.scandir(d.path) if e.name.endswith(".file") and e.inode() == inode)
+if how == "gone":
+    os.unlink(found)
+else:
+    new = found + ".lab"
+    shutil.copy2(found, new)
+    with open(new, "r+b") as f:
+        f.seek(-1, 2)
+        last = f.read(1)[0]
+        f.seek(-1, 2)
+        f.write(bytes([last ^ 1]))
+        f.flush()
+        os.fsync(f.fileno())
+    if how == "verity":
+        fd = os.open(new, os.O_RDONLY)
+        fcntl.ioctl(fd, 0x40806685, struct.pack("IIIIQII", 1, 1, 4096, 0, 0, 0, 0) + bytes(96))
+        os.close(fd)
+    os.rename(new, found)
+os.sync()
+print(path)
+"""
+
+
+def change_a_file(v: Edge, how: str, path: str, n: int = 0) -> str:
+    rc, said = v.ssh(f"base64 -d <<<{base64.b64encode(CHANGE_A_FILE.encode()).decode()} | sudo python3 -I - {how} {path} {n}")
+    if rc or not said.split("\n")[-1].startswith("/usr/"):
+        raise Failed(f"no file below {path} was changed ({how}): {said}")
+    return said.split("\n")[-1]
+
+
+def sha256(word: str) -> str:
+    return hashlib.sha256(word.encode()).hexdigest()
+
+
+def pcr_11_by_start(log: Path) -> list[list[dict]]:
+    """What lab/tpm-between.py saw go to PCR 11, for each start of the machine in which something did, and an empty list at the end once another one has begun."""
+    starts: dict[int, list[dict]] = {}
+    for line in log.read_text().splitlines() if log.exists() else []:
+        said = json.loads(line)
+        starts.setdefault(said["start"], []).extend([said] if "extend" in said else [])
+    last = max(starts, default=0)
+    return [x for n, x in sorted(starts.items()) if x or n == last]
+
+
+def starts_that_stop(v: Edge, log: Path, what: str, want: list[str | None], refused: bool) -> None:
+    """Two starts in a row put exactly WANT into PCR 11 (None: the posture word, whose text the case does not know), the last one refused by the TPM or not, and
+    the machine starts again each time without anybody. The TPM's side says so: nothing of such a start is ever in a journal."""
+    end = time.time() + 420 * SLOWER
+    while len(pcr_11_by_start(log)) < 3 and time.time() < end:
+        if v.ssh("true", 5)[0] == 0:
+            break
+        time.sleep(2)
+    seen = pcr_11_by_start(log)
+    v.r.say("\n".join(f"start {n}: " + ("; ".join(f"{e['sha256'][:16]}{' REFUSED' if e['refused'] else ''}" for e in x) or "(under way)") for n, x in enumerate(seen, 1)))
+    v.r.check(len(seen) >= 3, f"{what}: the PC started again by itself, twice ({len(seen) - 1} starts ended)")
+    for n, x in enumerate(seen[:2], 1):
+        as_wanted = len(x) == len(want) and all(w in (None, e["sha256"]) for w, e in zip(want, x)) and [e["refused"] for e in x] == [False] * (len(x) - 1) + [refused]
+        v.r.check(as_wanted, f"{what}, start {n}: PCR 11 was given {len(x)} words, and nothing after the {'refused' if refused else 'last'} one")
+    v.r.check(v.ssh("true", 5)[0] != 0, f"{what}: its system was not reached")
+    v.cut()
+
+
+def local_checks(v: Edge, *ids: str) -> dict[str, str]:
+    """What `tgos status` of this checkout, with its lists, says on the PC. The version's own lists cannot name the version."""
+    pack = io.BytesIO()
+    with tarfile.open(fileobj=pack, mode="w:gz") as t:
+        for name in ("src", "data"):
+            t.add(REPO / name, name, filter=lambda x: None if "__pycache__" in x.name else x)
+    said = v.ssh("sudo rm -rf /var/tmp/lab-tgos; mkdir /var/tmp/lab-tgos; base64 -d | tar -xz -C /var/tmp/lab-tgos; cd /var/tmp/lab-tgos; "
+                 "sudo env PYTHONPATH=/var/tmp/lab-tgos/src PYTHONDONTWRITEBYTECODE=1 python3 -m tgos status --json", given=base64.b64encode(pack.getvalue()).decode())[1]
+    try:
+        checks = {c["id"]: c for c in json.loads(said[said.index("{"):])["checks"]}
+    except (ValueError, KeyError) as exc:
+        raise Failed(f"tgos status --json of this checkout: {exc}: {said[-600:]}") from exc
+    for i in ids:
+        v.r.say(f"on the PC itself: {i} {checks[i]['status']}: {checks[i]['detail']}")
+    return {i: checks[i]["status"] for i in ids}
+
+
+@case("", 40)
+def what_a_protected_start_proves(v: Edge):
+    """Whether this version's initrd may be marked `pins_deployment` in data/reference/boot-files.json (D-121 point 4, D-261): set the mark on a branch, with the
+    release's other entries, and run this case on the published version. The initrd measures the system files that it starts, one changed file of them is refused when
+    it is read, and a start that cannot measure, or whose init is changed, never gets to its login."""
+    walk = ("sudo systemctl start tgos-verity-migrate.service; while systemctl is-active -q tgos-verity-migrate.service; do sleep 1; done; "
+            "sudo journalctl -b -o cat --no-pager -u tgos-verity-migrate.service")
+    v.r.say("--- " + v.out(walk, 1800))
+    fs_verity(v)
+    v.r.say(v.out("rpm-ostree status --booted; sha256sum /usr/lib/modules/$(uname -r)/initramfs.img"))
+    for kept, own in (("usr/libexec/tgos-measure-deployment", "tgos-measure-deployment.sh"), ("usr/lib/systemd/system/tgos-measure-deployment.service", "tgos-measure-deployment.service"),
+                      ("usr/libexec/tgos-rawio-lock", "tgos-rawio-lock.sh"), ("usr/lib/systemd/system/systemd-pcrphase-initrd.service.d/tgos-protected.conf", "tgos-pcrphase-initrd.conf")):
+        sums = v.out(f"sudo lsinitrd -f {kept} /usr/lib/modules/$(uname -r)/initramfs.img | sha256sum; sha256sum < /usr/lib/dracut/modules.d/99tgos-pin/{own}").replace(" -", "").split()
+        v.r.check(len(sums) == 2 and sums[0] == sums[1], f"the initrd holds the image's {own}: {sums}")
+    v.off()
+    v.lab("vm-snapshot.sh", v.name, "create", "edge-proof")
+    log = v.dir / "logs/tpm-pcr11.jsonl"
+    attest = own_verifier(v, published=True)
+
+    def again(**env) -> None:
+        v.revert("edge-proof")
+        log.unlink(missing_ok=True)
+        v.start(wait="LAB_TPM_REFUSE" not in env, LAB_TPM_LOG=str(log), **env)
+
+    def judged(want: str, what: str) -> None:
+        attest(v, ("K-10", "K-11", "K-13"))
+        v.r.check(attest.status.get("K-11") == want, f"{what}: K-11 is \"{want}\" at the verifier ({attest.status})")
+
+    try:
+        again()
+        words = []
+        for x in v.out("sudo cat /run/log/systemd/tpm2-measure.log").split("\x1e")[1:]:
+            x = json.loads(x)
+            if x.get("pcr") == 11:
+                words.append((x["content"]["string"], next(d["digest"] for d in x["digests"] if d["hashAlg"] == "sha256")))
+        v.r.say("systemd's log of PCR 11:\n" + "\n".join(f"  {d[:16]} {w}" for w, d in words))
+        kinds = ["enter-initrd", "tgos-posture:v", "tgos-deployment:composefs-verity:cfs-sha256:", "leave-initrd"]
+        v.r.check(len(words) > 4 and all(w.startswith(k) for (w, _), k in zip(words, kinds)), "an ordinary start measures the barrier, its security state, its deployment and the barrier again")
+        tpm = next((x for x in reversed(pcr_11_by_start(log)) if x), [])
+        v.r.check([d for _, d in words] == [e["sha256"] for e in tpm] == [sha256(w) for w, _ in words], "and the TPM was given these words, in this order, and no other")
+        judged("pass", "an ordinary start")
+        v.r.check(attest.status.get("K-10") == "pass", "the verifier's list names this kernel and initrd")
+        here = local_checks(v, "K-11", "K-13")
+        v.r.check(here["K-11"] == "pass", f"and so it is on the PC itself with the same lists ({here})")
+
+        changed = [change_a_file(v, "plain", "/usr/share/licenses", 0), change_a_file(v, "verity", "/usr/share/licenses", 1)]
+        v.restart()
+        for how, path in zip(("without fs-verity", "with fs-verity of its own"), changed):
+            rc, said = v.ssh(f"sudo cat '{path}' >/dev/null")
+            v.r.check(rc != 0 and "Input/output error" in said, f"one bit of {path} is changed, {how}: whoever reads it gets an error ({said})")
+        judged("pass", "what was measured is still the published system: the changed files are not part of what runs")
+
+        gone = [sha256("enter-initrd"), None, sha256("tgos-deployment:unpinned:init")]
+        for how, what in (("verity", "one bit of the system's init is changed"), ("gone", "the system's init is gone")):
+            again()
+            change_a_file(v, how, "/usr/lib/systemd/systemd")
+            v.cut()
+            log.unlink()
+            v.start(wait=False, LAB_TPM_LOG=str(log))
+            starts_that_stop(v, log, what, gone, refused=False)
+
+        for n, what in enumerate(("the start of the initrd", "the security state", "the deployment"), 1):
+            again(LAB_TPM_REFUSE=str(n))
+            starts_that_stop(v, log, f"the TPM refuses the word for {what}", [sha256("enter-initrd"), None, sha256(words[2][0]) if len(words) > 2 else ""][:n], refused=True)
+
+        again()
+        rc, said = v.ssh("sudo rpm-ostree install cowsay", 1800)
+        v.r.check(rc == 0, "an added package: " + said[-300:])
+        v.restart()
+        v.r.say("--- " + v.out(walk, 1800))
+        v.restart()
+        judged("fail", "a PC with an added package (D-261)")
+        here = local_checks(v, "K-11", "K-13")
+        v.r.check(here["K-11"] == "unknown", f"and on the PC itself it is \"unknown\" ({here})")
+        v.r.check(v.ssh("sudo rpm-ostree uninstall cowsay", 1800)[0] == 0, "the package is taken out again")
+        v.restart()
+        v.restart()
+        judged("pass", "the same PC without the package")
+    finally:
+        end_verifier(v)
+        v.cut()
+        v.lab("vm-snapshot.sh", v.name, "delete", "edge-proof")
 
 
 @case("11.3", 25)

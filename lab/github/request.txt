@@ -3,3 +3,5 @@
 # "on-this-checkout" for today's developer build with this branch's files over it,
 # "from-0.1.6" or "from-nvidia" for a PC that has that version or edition before and gets today's build (the cases marked --before).
 # A push that changes this file starts them; an empty list starts nothing.
+proof019 on-0.1.9 what-a-protected-start-proves
+proof019nv on-nvidia-0.1.9 what-a-protected-start-proves
