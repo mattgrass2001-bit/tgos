@@ -1415,6 +1415,10 @@ def a_firmware_without_the_2023_certificate(v: Edge):
     v.verdict()
 
 
+JUDGE = ("import dataclasses, json, sys; from tgos.policy import posture; p = posture.parse(sys.argv[1]); "
+         "print(json.dumps(dataclasses.asdict(posture.judge(p, True))) if p else 'not a posture word')")
+
+
 @case("KI-210", 15)
 def a_protected_start_judged_by_two_verifiers(v: Edge):
     """A protected start is attested. TGOS's verifier judges it, K-13 by the posture word that the initrd measured (version 2,
@@ -1436,7 +1440,12 @@ def a_protected_start_judged_by_two_verifiers(v: Edge):
         checks = {c.get("id"): c for c in (json.loads(text[text.index("{"):]).get("result", {}).get("checks", []) if "{" in text else [])}
         for name in ("K-10", "K-11", "K-12", "K-13"):
             v.r.say(f"{name} {checks.get(name, {}).get('status')}: {checks.get(name, {}).get('detail')}")
-        v.r.check(checks.get("K-13", {}).get("status") == "pass", "K-13 passes on the word of this start")
+        # K-13 judges the word only where K-10 matched an initrd that boot-files.json marks pins_deployment (D-180), which no
+        # developer build is. So the word is also judged here by this checkout's posture.judge(), as K-13 would judge it.
+        p = run("python3", "-c", JUDGE, words[0] if words else "", env={**os.environ, "PYTHONPATH": str(REPO / "src")})
+        v.r.say("posture.judge(): " + p.stdout.strip())
+        found = json.loads(p.stdout) if p.stdout.strip().startswith("{") else {}
+        v.r.check(found.get("bad") == [] and found.get("unread") == [], "nothing in the word falls short, and nothing is unread")
         stored = sorted((state / "results").glob("evidence-*.json"))
         v.r.check(len(stored) == 1, f"the verifier kept the evidence it judged ({len(stored)} files)")
         files = state / "files"

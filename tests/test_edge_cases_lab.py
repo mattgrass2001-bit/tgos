@@ -94,9 +94,9 @@ class Dry(ec.Edge):
         if "tgos attest" in command:
             return 3, json.dumps({"result": {"subject": {"ak_name": self.name, "ek_pseudonym": self.name}, "checks": [{"id": "K-13", "status": "pass"}]}})
         if "tpm2-measure.log" in command:
-            return 0, "tgos-posture:v2;lockdown=integrity;lsm=lockdown,bpf;sig_enforce=Y;kexec_load_disabled=1;iommus=1;identity_groups=0;kernel=1;mem_encrypt=0;identity="
+            return 0, self.word
         if "check.py files" in command:
-            return 3, "PASS firmware event data: 30 events' data fit their digests\nNOTE freshness: not checked (--nonce-unknown)"
+            return self.checked
         if command.startswith("sudo ostree fsck"):
             return 0, "fsck exit 0"
         if "last_attestation_check" in command:
@@ -161,6 +161,9 @@ class Dry(ec.Edge):
         return (3 if "tgos status" in command else 0), "1"
 
     clock, again, awake, efi_full = 0.0, "", True, False
+    word = ("tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;"
+            "iommus=1;groups=DMA:6;no_group=none;kernel=1;mem_encrypt=0;identity=none")
+    checked = 3, "PASS firmware event data: 30 events' data fit their digests\nNOTE freshness: not checked (--nonce-unknown)"
 
     def start(self, extra="", wait=True, sb="on", **env):
         super().start(extra, wait, sb, **env)
@@ -214,21 +217,29 @@ class Dry(ec.Edge):
         return IMAGES[name]
 
 
-@pytest.mark.parametrize("name", ec.CASES)
-def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, tmp_path, monkeypatch):
+def without_a_vm(tmp_path, monkeypatch):
+    """What a case asks of the lab's own machine: images have sizes, the lab's TPM CA has its files, and the tools write theirs."""
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
     layers = json.dumps({"layers": [{"size": 5}, {"size": 1 << 30}, {"size": 34}]})
+
     def run(*a, **kw):
         if a[0] == "qemu-img":
             Path(a[5]).write_text("")
-        if len(a) > 3 and str(a[-3]).endswith("tools/evidence-files.py"):               # it writes the folder
+        if a[:3] == ("python3", "-I", REPO / "tools/evidence-files.py"):
             Path(a[-1]).mkdir()
+        if a[:3] == ("python3", "-c", ec.JUDGE):                                         # this one runs: it is the check of the word
+            return subprocess.run(a, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, **kw)
         return subprocess.CompletedProcess(a, 0, layers)
     monkeypatch.setattr(ec, "run", run)
+    (tmp_path / "ca/state").mkdir(parents=True)
     for pem in ("swtpm-localca-rootca-cert.pem", "issuercert.pem"):
-        (tmp_path / "ca" / "state").mkdir(parents=True, exist_ok=True)
-        (tmp_path / "ca" / "state" / pem).write_text("")
+        (tmp_path / "ca/state" / pem).write_text("")
     monkeypatch.setenv("LAB_CA", str(tmp_path / "ca"))
+
+
+@pytest.mark.parametrize("name", ec.CASES)
+def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
     v = Dry(tmp_path)
     if ec.CASES[name][4]:
         v.now = v.next = v.last = "before"
@@ -241,6 +252,29 @@ def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, 
         if kind == "vm-start.sh" and "--extra" in rest:
             assert "'" not in rest[-1] and '"' not in rest[-1]                    # vm-start.sh splits it at spaces
     assert "MEM=6144" in (tmp_path / "vm.conf").read_text()                       # what a case changes in the VM's settings goes back
+
+
+GOOD = Dry.word
+
+
+@pytest.mark.parametrize("word, checked, said", [
+    (GOOD.replace("v2", "v1").split(";kernel=")[0], Dry.checked, "of version 2"),
+    (GOOD.replace("kernel=1", "kernel=7.3.5"), Dry.checked, "with this kernel"),
+    (GOOD + "\n" + GOOD, Dry.checked, "one posture word"),
+    ("", Dry.checked, "one posture word"),
+    (GOOD.replace("iommus=1;groups=DMA:6", "iommus=0;groups=none"), Dry.checked, "nothing in the word falls short"),
+    (GOOD.replace("sig_enforce=Y;kexec_load_disabled=1", "sig_enforce=Y;kexec_load_disabled=?"), Dry.checked, "nothing is unread"),
+    (GOOD, (1, Dry.checked[1] + "\nFAIL signature: not the AK's"), "nothing failed"),
+    (GOOD, (2, "tpm2_checkquote is missing"), "nothing failed"),
+    (GOOD, (3, "NOTE freshness: not checked (--nonce-unknown)"), "the firmware events' data"),
+])
+def test_a_word_or_evidence_that_falls_short_fails_the_case_of_two_verifiers(word, checked, said, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.word, v.checked = word, checked
+    ec.CASES["a-protected-start-judged-by-two-verifiers"][0](v)
+    v.r.file.flush()
+    assert v.r.bad and any(said in line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED"))
 
 
 class Idle(Dry):
