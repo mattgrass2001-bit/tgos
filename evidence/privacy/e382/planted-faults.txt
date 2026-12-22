@@ -25,10 +25,15 @@ CAUGHT: the EK certificate's subject shown (RL-2)  FAILED tests/test_result_link
 CAUGHT: every CA's subject shown (RL-2)  FAILED tests/test_result_linkers.py::test_only_the_trust_set_s_own_cas_are_shown_by_name
 CAUGHT: a CA known by its subject only (RL-2)  FAILED tests/test_result_linkers.py::test_only_the_trust_set_s_own_cas_are_shown_by_name
 CAUGHT: the agent saves its quote's clock (RL-1)  FAILED tests/test_result_linkers.py::test_the_result_that_is_saved_and_printed_carries_no_clock
+CAUGHT: the whole saved file printed (boot_id, received_at)  FAILED tests/test_result_linkers.py::test_the_result_that_is_saved_and_printed_carries_no_clock
+CAUGHT: the start's boot_id printed  FAILED tests/test_result_linkers.py::test_the_result_that_is_saved_and_printed_carries_no_clock
+CAUGHT: the time of arrival printed  FAILED tests/test_result_linkers.py::test_the_result_that_is_saved_and_printed_carries_no_clock
+CAUGHT: the printed answer without its signature  FAILED tests/test_result_linkers.py::test_the_result_that_is_saved_and_printed_carries_no_clock
+CAUGHT: the saved file without the boot_id  FAILED tests/test_result_linkers.py::test_the_result_that_is_saved_and_printed_carries_no_clock
 CAUGHT: P-04 skips the audit log  FAILED tests/test_result_linkers.py::test_p04_takes_the_clock_from_the_verifier_s_audit_record_of_the_session
 CAUGHT: P-04 takes another session's record  FAILED tests/test_result_linkers.py::test_p04_falls_back_to_an_older_verifier_s_result
 CAUGHT: P-04 takes a record that is not an appraisal  FAILED tests/test_result_linkers.py::test_p04_takes_the_clock_from_the_verifier_s_audit_record_of_the_session
 CAUGHT: P-04 prefers the older result's clock  FAILED tests/test_result_linkers.py::test_p04_takes_the_clock_from_the_verifier_s_audit_record_of_the_session
 CAUGHT: P-04 takes true for a clock  FAILED tests/test_result_linkers.py::test_p04_falls_back_to_an_older_verifier_s_result
 CAUGHT: P-04 without the older verifier's result  FAILED tests/test_result_linkers.py::test_p04_falls_back_to_an_older_verifier_s_result
-33/33 planted faults caught
+38/38 planted faults caught

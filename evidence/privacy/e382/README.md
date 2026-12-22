@@ -34,6 +34,8 @@ The result that `tgos attest` saves (`latest.json`) and prints with `--json` is 
   - `seal_for_result()`: the seal's `state`, `detail`, `algorithm` and `ima_entries_bound`.
   - the audit record `appraised` keeps the whole seal (`boot_seal`) and the quote's clock (`quote_clock`).
   - `platform.ek_chain` is `EKCertResult.chain_shown`.
+- `src/tgos/agent/agent.py` `for_relying_party()` and `src/tgos/cli.py`: `tgos attest --json` prints the signed result
+  with `agent_check`, `authenticated` and `verifier_url`, without `boot_id` and `received_at`.
 - `src/tgos/tpm/ekcert.py` `shown_chain()`: "EK certificate (its subject is not shown, D-184)", then each CA certificate by
   its subject when the same certificate is in the verifier's trust set, else "a CA certificate that the TPM supplied ...",
   then the anchor as before.
@@ -57,9 +59,10 @@ The result that `tgos attest` saves (`latest.json`) and prints with `--json` is 
   and `quote.clock.restart_count`.
 - A second test looks for long hex texts and large numbers that two verifiers see the same; only the build's values are
   allowed (the kernel's line with its ostree boot checksum, digests of the build's boot files, the dbx list's source).
-- The saved `latest.json` and the printed `--json` hold no clock and no counter. An EK certificate with a serial number in
+- The saved `latest.json` and the printed `--json` hold no clock and no counter; the printed one has no `boot_id` and no
+  `received_at`, and its signature still checks. An EK certificate with a serial number in
   its subject leaves no trace in the result. The tag is one for one start and changes with a reset or a restart.
-- [planted-faults.txt](planted-faults.txt): 33 of 33 planted faults caught ([tools/planted_faults.py](tools/planted_faults.py)),
+- [planted-faults.txt](planted-faults.txt): 38 of 38 planted faults caught ([tools/planted_faults.py](tools/planted_faults.py)),
   among them the six that the review planted against the first version's tests (a part of a digest, base64, the clock in
   hex, seconds or minutes, a UUID-shaped digest), which all passed those tests.
 - The whole unit suite: see [suite.txt](suite.txt).
@@ -71,8 +74,9 @@ agent save its quote's clock next to the result. Eight points ([review.md](revie
 [review-tests/](review-tests/)):
 
 - **RL-1 (taken):** the agent's unsigned `quote_clock` put the clock back into the file a relying party gets. Removed;
-  P-04 reads the verifier's audit record. The saved file's unsigned `boot_id` links results of one start: recorded in
-  D-184.
+  P-04 reads the verifier's audit record. The reviewer also named the unsigned `boot_id` next to the result, the same at
+  every verifier during one start: `tgos attest --json` no longer prints it or `received_at`; `latest.json` keeps both
+  for `tgos status` and the dashboard (recorded in D-184).
 - **RL-2 (taken):** `platform.ek_chain` copied the EK certificate's subject and those of CA certificates the TPM supplied.
   Only the trust set's own CAs are named now.
 - **RL-3 (taken):** the first tests looked for values by their shape and missed short or re-encoded ones (six faults).

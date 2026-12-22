@@ -15,4 +15,4 @@ FAILED tests/test_result_linkers.py::test_p04_falls_back_to_an_older_verifier_s_
 PASSED tests/test_result_linkers.py::test_the_build_wide_exceptions_are_all_seen
 PASSED tests/test_result_linkers.py::test_the_dashboard_tells_a_result_of_this_start_by_the_boot_id[False]
 PASSED tests/test_result_linkers.py::test_the_dashboard_tells_a_result_of_this_start_by_the_boot_id[True]
-13 failed, 3 passed in 4.98s
+13 failed, 3 passed in 3.97s

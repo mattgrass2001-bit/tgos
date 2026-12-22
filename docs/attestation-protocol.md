@@ -392,8 +392,9 @@ that failed,
 `unverified` those that are `unknown`, and `not_evaluated` those that are missing. The verdict is `not_met` if any of the
 three lists has an entry.
 
-A real signed example (TGOS 0.1.7, protected boot, virtual TPM), as `tgos attest --json` prints it, with the agent's
-annotations of §7b:
+A real signed example (TGOS 0.1.7, protected boot, virtual TPM), as `tgos attest --json` printed it, with the agent's
+annotations of §7b (a result of a verifier since E-382 has no `quote.clock` and no seal digests, and the printed answer
+no `boot_id`, D-184):
 [evidence/M5/0.1.7/update-after-0.1.7-attest.json](../evidence/M5/0.1.7/update-after-0.1.7-attest.json). The
 `issued_at` and `expires_at` in the format above are taken from it.
 
@@ -493,8 +494,9 @@ Redirects are never followed. A malformed self-signed answer is refused before i
 answer is read up to 4 MiB, a refusal text is cut to 300 characters, and a result that would make `latest.json` larger
 than 4 MiB is refused and not saved; `tgos status` reads no more than that (audit L-2).
 
-`/var/lib/tgos/attestation/latest.json` carries the unsigned agent annotations `agent_check`, `authenticated`, `boot_id`
-and `verifier_url`. `tgos status` and the dashboard re-verify the signature with their own pinned key and check the signed
+`/var/lib/tgos/attestation/latest.json` carries the unsigned agent annotations `agent_check`, `authenticated`, `boot_id`,
+`verifier_url` and `received_at`. What `tgos attest --json` prints has only the first two and `verifier_url` beside the
+signed result (on `dev`, [D-184](decisions.md#d-184)): give a relying party that, not `latest.json`. `tgos status` and the dashboard re-verify the signature with their own pinned key and check the signed
 lifetime. They compare the result's boot with the running one: `tgos status` by the recorded `boot_id`, the dashboard
 by the TPM reset counter in the signed quote where a result of a verifier up to 0.1.8 has one, else by `boot_id` too
 ([D-184](decisions.md#d-184)). They never trust `agent_check` or `authenticated`.
@@ -732,8 +734,8 @@ and the details name the word and the unit ([evidence/M5/0.1.7/runtime-checks.tx
   §5. Results are still not unlinkable. They show the TPM's maker, model and firmware version, the IMA entries the TPM
   binds (a count that changes during a start), the words a user added to the kernel's line, and, where the checks show
   them, the subjects of the user's own MOK certificates, unknown modules, processes, devices and device paths. The saved
-  file adds the unsigned `boot_id`, the same at every verifier during one start; a relying party should get the signed
-  result alone where it can. Verifiers that compare what they were sent also have the EK certificate, the quote with its
+  `latest.json` adds the unsigned `boot_id`, the same at every verifier during one start; what `tgos attest --json`
+  prints does not, so a relying party should get that. Verifiers that compare what they were sent also have the EK certificate, the quote with its
   clock, the PCR values and the event digests, the MOK lists and the IMA list.
 - **Planned:** SRK-parented AKs so the quote's counters and firmware version are obfuscated per key (no longer in results
   since E-382, but in the evidence that a verifier receives) (this needs the SRK public area in the

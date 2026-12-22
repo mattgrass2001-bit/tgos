@@ -31,6 +31,7 @@ from cryptography.x509.oid import NameOID
 import test_ima_seal as seal
 from test_protocol_hardening import QNTPM, _server, _tpm2b, verifier_for, wire_agent
 from tgos import cli
+from tgos.agent import agent
 from tgos.eventlog import ima, tcg
 from tgos.evidence import QUOTE_PCRS, REQUIRED_BOUND_PCRS
 from tgos.tpm import ekcert
@@ -298,17 +299,28 @@ def live(tmp_path):
 
 
 def test_the_result_that_is_saved_and_printed_carries_no_clock(live, tmp_path, monkeypatch, capsys):
-    """latest.json and `tgos attest --json` are what a player hands to a relying party (`tgos verify-result FILE`): the
-    agent adds no clock of its own quote either."""
+    """`tgos attest --json` prints what a launcher or a player hands to a relying party (`tgos verify-result FILE`), and
+    latest.json may be handed on too: the agent adds no clock of its own quote to either, and prints no boot_id."""
     tpm, v, url = live
     log_bytes, ima_bytes, pcrs, cmd = seal.protected_boot()
     latest = wire_agent(monkeypatch, tmp_path, tpm, log_bytes, pcrs, ima_bytes, seal.protected_runtime(cmd))
     capsys.readouterr()
     assert cli.main(["attest", "--verifier", url, "--verifier-key", v.public_key_b64, "--json"]) == 3
-    for text in (latest.read_text(), capsys.readouterr().out):
+    out = capsys.readouterr().out          # the verifier's access lines come first: it runs in this process
+    start = out.index("{\n")
+    shown, end = json.JSONDecoder().raw_decode(out, start)
+    printed = out[start:end]
+    for text in (latest.read_text(), printed):
         assert not re.search(rf"(?<![0-9]){CLOCK}(?![0-9])", text)
         assert "restart_count" not in text and "reset_count" not in text and "quote_clock" not in text
-    assert json.loads(latest.read_text())["authenticated"] is True
+    saved = json.loads(latest.read_text())
+    assert saved["authenticated"] is True and shown["authenticated"] is True
+    # the start's boot_id and the PC's time of arrival stay in latest.json for `tgos status` and the dashboard
+    assert saved["boot_id"] == agent.current_boot_id() and isinstance(saved["received_at"], int)
+    assert "boot_id" not in shown and "received_at" not in shown, sorted(shown)
+    assert shown["result"] == saved["result"] and shown["signature"] == saved["signature"]
+    assert shown["verifier_url"] == url and shown["agent_check"] == "authenticated"
+    assert service.verify_result_signature(shown, v.public_key_b64)
 
 
 @pytest.mark.parametrize("later", [False, True])

@@ -5541,7 +5541,9 @@ patched packages (2026-12-22).**
      supplied is "a CA certificate that the TPM supplied". The anchor is named as before.
   4. The verifier's audit record of an appraisal (`appraised` in `audit.jsonl`) keeps the whole seal and the quote's
      clock, for its operator, who receives the whole evidence anyway.
-  5. The agent adds nothing of its own quote's clock to the result it saves or prints.
+  5. The agent adds nothing of its own quote's clock to the result it saves or prints. `tgos attest --json` prints the
+     signed result with `agent_check`, `authenticated` and `verifier_url` only, not the start's `boot_id` or the time of
+     arrival by the PC's clock (`received_at`), which stay in `latest.json`.
   6. The lab's P-04 (`lab/suite/physical.py`), which checks that the TPM's clock goes on between two attestations, reads
      the clock from the audit record of the verifier it starts, or from the signed result of a verifier before E-382.
 - **Why:** none of the removed values is needed by a relying party to judge a result: the verdict and the checks are
@@ -5573,8 +5575,11 @@ patched packages (2026-12-22).**
     during a start); the words that the user added to the kernel's line (UUIDs are `<uuid>`, D-181); the subjects of the
     user's own MOK certificates (SB-2, SB-3, `boot.authorities`), which a locally made key can make unique for years;
     K-12's unknown modules with their digests, PM-2's processes, IO-1's devices and MB-2's device paths when those checks
-    fail; and, when the EK certificate's chain cannot be established, TPM-1's detail with the issuer it could not find. The file that `tgos attest` saves also carries the unsigned `boot_id` (the same at every verifier during one
-    start) and `verifier_url`: a relying party should be given the signed result alone where it can be.
+    fail; and, when the EK certificate's chain cannot be established, TPM-1's detail with the issuer it could not find.
+    The file that `tgos attest` saves (`latest.json`) also carries the unsigned `boot_id`, the same at every verifier
+    during one start, and `received_at` by the PC's clock; `tgos status` and the dashboard read them there. What
+    `tgos attest --json` prints, the answer a launcher hands on, has neither: a relying party should be given that, not
+    `latest.json`.
   - Only against parties that receive results. A verifier's operator still gets the EK certificate, which names the
     TPM, the quote with its clock, the PCR values, the event log and the IMA list; two relying parties that each run a
     verifier can link a player through those (review RL-6).

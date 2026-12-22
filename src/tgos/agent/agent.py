@@ -363,6 +363,17 @@ def latest_path() -> Path:
     return Path(os.path.join(str(STATE), "attestation", "latest.json"))
 
 
+# E-382 (D-184): what `tgos attest --json` prints, the answer that a launcher or a player hands to a relying party. The
+# start's boot_id is the same at every verifier during one start, and received_at by this PC's clock shows how far its
+# clock is from the verifier's; both stay in latest.json for `tgos status` and the dashboard, and are not printed.
+PRINTED = ("result", "signature", "verifier_public_key", "signature_alg", "agent_check", "authenticated", "verifier_url")
+
+
+def for_relying_party(signed: dict) -> dict:
+    """The signed result and the annotations that name no PC, in that order."""
+    return {k: signed[k] for k in PRINTED if k in signed}
+
+
 def current_boot_id() -> str | None:
     try:
         return Path("/proc/sys/kernel/random/boot_id").read_text().strip() or None
