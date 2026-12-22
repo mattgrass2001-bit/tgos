@@ -1196,13 +1196,22 @@ class Machines:
     """What the kernel gives a program of the helpers for virtual machines (KI-214)."""
 
     def __init__(self, **change):
-        self.modules, self.owners, self.at_start, self.rights, self.group, self.way_back, self.after_the_driver, self.closes = set(), False, set(), ("660", "660"), True, True, "660", True
+        self.owners, self.rights, self.group, self.way_back, self.after_the_driver, self.closes, self.stuck, self.loopback = False, ("660", "660"), True, True, "660", True, False, False
         self.__dict__.update(change)
-        self.modules |= self.at_start
+        self.start()
+
+    def start(self):
+        """The lab's PC is a virtual machine: systemd loads the sockets for its device, and the way to itself where no file keeps it out."""
+        self.listens = True
+        self.modules = {"vsock", "vmw_vsock_virtio_transport"} | ({"vsock_loopback"} if self.owners or self.loopback else set())
 
     def ssh(self, command):
         if command == "cut -d' ' -f1 /proc/modules":
             return 0, "\n".join({"fuse"} | self.modules)
+        if "modprobe -r" in command:
+            self.listens = self.listens and "stop sshd-vsock.socket" not in command
+            if not self.listens and not self.stuck:
+                self.modules -= {"vsock", "vmw_vsock_virtio_transport", "vsock_loopback", "vsock_diag"}
         if "socket.socket(40" in command:
             if self.owners and self.way_back or not self.closes:
                 self.modules |= {"vsock", "vsock_loopback"}
@@ -1218,14 +1227,14 @@ class Machines:
             return 0, "/dev/kvm 666 kvm\n/dev/vhost-net {} kvm\n/dev/vhost-vsock {} kvm".format(*self.rights)
         if "tgos-closed-vm-sockets.conf" in command:
             self.owners = "touch" in command
-            self.modules = set(self.at_start)                                   # the case restarts the PC after each
+            self.start()                                   # the case restarts the PC after each
         return None
 
 
 @pytest.mark.parametrize("change, says", [
-    ({}, None), ({"at_start": {"vsock"}}, "the start loads nothing of it"), ({"closes": False}, "the image as it is"), ({"rights": ("666", "660")}, "who may open what"), ({"rights": ("660", "666")}, "the image as it is"),
+    ({}, None), ({"stuck": True}, "taken out, as on a PC"), ({"loopback": True}, "not even systemd loads"), ({"closes": False}, "the image as it is"), ({"rights": ("666", "660")}, "who may open what"), ({"rights": ("660", "666")}, "the image as it is"),
     ({"group": False}, "the group kvm opens it"), ({"after_the_driver": "666"}, "and it stays closed to others"), ({"way_back": False}, "with the owner's empty file"),
-], ids=["healthy", "loaded at the start", "sockets for all", "vhost-net for all", "vhost-vsock for all", "not even for the group", "open once the driver is there", "no way back"])
+], ids=["healthy", "not taken out", "loopback at the start", "sockets for all", "vhost-net for all", "vhost-vsock for all", "not even for the group", "open once the driver is there", "no way back"])
 def test_the_case_of_virtual_machines_sees_what_is_wrong(change, says, tmp_path):
     v = Dry(tmp_path)
     v.disks = Machines(**change)
