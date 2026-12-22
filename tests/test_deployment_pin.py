@@ -380,17 +380,17 @@ def test_local_appraisal_adds_every_installed_deployments_list(tmp_path, monkeyp
 
 # === 5. K-11 in the appraisal ========================================================================================
 def appraise(argv=ARGV, mode="remote", words=BOOT, *, pcr11="replay", log="words", reference=LISTED, log_bound=True,
-             pins=True):
+             pins=True, rt=None, **context):
     wk = keys(reference, pins)
     parsed = tcg.parse(cs.log_for(argv))
     mb = measured.interpret(parsed, bound_pcrs=set(REQUIRED_BOUND_PCRS))
     common = dict(log_bound=log_bound, mok_binding=measured.bind_mok_variables(mb, cs.MOK), mok_variables=cs.MOK,
                   boot_seal="ok", pcr11=pcr11_of(words) if pcr11 == "replay" else pcr11,
-                  pcr11_log=log_of(words) if log == "words" else log)
+                  pcr11_log=log_of(words) if log == "words" else log, **context)
     ctx = (EvalContext(mode="remote", tpm_trust="physical", ek_ok=True, ak_bound=True, quote_ok=True, **common)
            if mode == "remote" else EvalContext(mode="local", **common))
     facts = enforcement_ok(mb.kernel_cmdline.raw) if mode == "local" else {}
-    checks = evaluate(mb, RuntimeState(**dict(cs.CLEAN_RUNTIME, **facts)), wk, ctx)
+    checks = evaluate(mb, RuntimeState(**dict(cs.CLEAN_RUNTIME, **facts, **(rt or {}))), wk, ctx)
     by = {c.id: c for c in checks}
     return by, eac_v2_verdict(checks)
 
