@@ -17,7 +17,7 @@ Both files are also in the base of 0.1.8 (`waydroid` and `libratbag-ratbagd` sta
 
 ## What was done
 
-- **Waydroid's service runs only on a PC whose owner has set Waydroid up**: a drop-in with `ConditionPathExists=/var/lib/waydroid/waydroid.cfg`. Root writes this file when Waydroid is set up with `ujust setup-waydroid`, which asks for the
+- **Waydroid's service runs only on a PC whose owner has set Waydroid up**: a drop-in with `ConditionPathExists=/var/lib/waydroid/waydroid.cfg`. Root writes this file when Waydroid is set up with `ujust configure-waydroid`, which asks for the
   password. From then on the service works as before, for every program.
 - **Only root and the group `wheel` may call `ratbagd`**, by a file that replaces its own, as for `input-remapper`.
 - **The build stops at a new service of this kind.** `image/build/dbus-check.py` reads the bus's whole configuration and stops if a program may ask a name for more than reading, and the name does not stand in the list.
@@ -34,7 +34,7 @@ Not shown: Waydroid itself after the change, Piper, a mouse with such settings.
 
 ## What it costs
 
-- "Initialize Waydroid", an entry in the menu of Waydroid's icon, does its work through the service, so it fails before `ujust setup-waydroid`. Bazzite's guide names only the `ujust` command.
+- "Initialize Waydroid", an entry in the menu of Waydroid's icon, does its work through the service, so it fails before `ujust configure-waydroid`. Bazzite's guide names only the `ujust` command.
 - A second account that should use Piper has to be in `wheel`.
 
 ## What stays open
