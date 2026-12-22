@@ -1089,7 +1089,7 @@ class Asks:
             if "passthrough sas" in asked:
                 return 0, 's "-P INPUT ACCEPT\\n"' if self.iptables else "Call failed: Connection timed out"
             if "stop uupd.service" in asked:
-                return 0, "Failed: Interactive authentication required.\n" * self.refused
+                return 0, "Failed: Interactive authentication required.\n" * self.refused + "cut-off" * (self.refused == 1)
             if "Unit Ref" in asked:
                 return 0, "free\n" * self.starts + "stopped" * (self.refused == 0)
             assert "/usr/libexec/uupd-update" in asked
