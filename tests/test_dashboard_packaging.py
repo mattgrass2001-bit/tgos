@@ -46,13 +46,21 @@ def dest(tmp_path_factory):
     return d
 
 
+SLEEPS = ("suspend", "hibernate", "hybrid-sleep", "suspend-then-hibernate")
+
+
 def test_files_and_modes(dest):
     for rel, mode in EXPECTED.items():
         p = dest / rel
         assert p.is_file(), rel
         assert p.stat().st_mode & 0o777 == mode, rel
-    link = dest / "usr/lib/systemd/system/multi-user.target.wants/tgos-status.service"
-    assert link.is_symlink() and os.readlink(link) == "../tgos-status.service"
+    unit = (dest / "usr/lib/systemd/system/tgos-status.service").read_text()
+    wanted_by = next(ln for ln in unit.splitlines() if ln.startswith("WantedBy=")).split("=")[1].split()
+    assert wanted_by == [f"{t}.target" for t in ("multi-user", *SLEEPS)]        # KI-206: at the start, and after every sleep
+    for target in wanted_by:
+        link = dest / "usr/lib/systemd/system" / f"{target}.wants/tgos-status.service"
+        assert link.is_symlink() and os.readlink(link) == "../tgos-status.service", target
+    assert f"After={' '.join(f'{t}.target' for t in SLEEPS)}" in unit.splitlines(), "without it the check runs before the sleep"
 
 
 def test_no_placeholders_left(dest):
@@ -113,7 +121,7 @@ def test_the_boot_snapshot_waits_for_the_splash_without_depending_on_plymouth(de
                 "OnSuccess", "PropagatesStopTo", "StopPropagatedFrom", "JoinsNamespaceOf"):
         assert key not in unit["Unit"], key
     assert unit["Unit"].get("DefaultDependencies", ["yes"]) == ["yes"]
-    assert unit["Service"]["Type"] == ["oneshot"] and unit["Install"]["WantedBy"] == ["multi-user.target"]
+    assert unit["Service"]["Type"] == ["oneshot"] and unit["Install"]["WantedBy"][0].split()[0] == "multi-user.target"
     attest = unit_entries(dest / "usr/lib/systemd/system/tgos-attest.service")
     assert not any("plymouth" in v for vals in attest["Unit"].values() for v in vals)   # on demand, after login
 

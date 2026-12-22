@@ -59,8 +59,10 @@ subst "$HERE/launcher.py.in" "$DESTDIR$LIBEXECDIR/tgos/tgos-dashboard-helper" 07
 sed -i -e 's|@MODULE@|tgos.dashboard.helper|' "$DESTDIR$LIBEXECDIR/tgos/tgos-dashboard-helper"
 subst "$HERE/tgos-status.service" "$DESTDIR$UNITDIR/tgos-status.service" 0644
 subst "$HERE/tgos-attest.service" "$DESTDIR$UNITDIR/tgos-attest.service" 0644
-install -d -m 0755 "$DESTDIR$UNITDIR/multi-user.target.wants"
-ln -sfn ../tgos-status.service "$DESTDIR$UNITDIR/multi-user.target.wants/tgos-status.service"
+for target in multi-user suspend hibernate hybrid-sleep suspend-then-hibernate; do      # as [Install] of the unit says
+  install -d -m 0755 "$DESTDIR$UNITDIR/$target.target.wants"
+  ln -sfn ../tgos-status.service "$DESTDIR$UNITDIR/$target.target.wants/tgos-status.service"
+done
 install -D -m 0644 "$HERE/80-tgos-dashboard.preset" "$DESTDIR$PREFIX/lib/systemd/system-preset/80-tgos-dashboard.preset"
 install -D -m 0644 "$HERE/tgos-dashboard.tmpfiles" "$DESTDIR$PREFIX/lib/tmpfiles.d/tgos-dashboard.conf"
 
