@@ -33,10 +33,27 @@ and the kargs.d file's comment holds a quoted word). The restart at 21:46 UTC wa
 
 Start 1's `met` and K-10 pass are on an **uncounted** start; D-140 asks for them on a counted one, which is start 2.
 
-## Start 2
+## Start 2 ([start-2/](start-2/)): D-140's counted protected start
 
-To come (the owner's second restart).
+The owner restarted the PC himself at 21:55 UTC; the record was read from 21:57 UTC.
+
+| | Seen |
+|---|---|
+| Version and mode | 0.1.9, `sha256:739541a9...`, `tgos.mode=protected`, the default entry ([version.txt](start-2/version.txt), [mode.txt](start-2/mode.txt)) |
+| greenboot, units | the check passed; 0 failed units ([greenboot.txt](start-2/greenboot.txt), [failed.txt](start-2/failed.txt)) |
+| Counted? | **yes**: PCR 8 holds `[ -n 4 -a 0 = 0 ]`, `decrement boot_counter`, `save_env boot_counter`, and no `set default=1` ([counted.txt](start-2/counted.txt), [pcr8-commands.txt](start-2/pcr8-commands.txt)); start 3 is armed the same way |
+| `tgos attest` (as in start 1) | exit 0, **`met`**, hardware trust physical, boot mode protected; **`verify-result --require-met --require-pass K-10` exit 0**; **K-10 pass**; MB-1 pass (the replay of PCR 8 with GRUB's counting lines matches the quote); PM-2 pass; **SB-5 warn** ([attest-summary.txt](start-2/attest-summary.txt), [verify-result.txt](start-2/verify-result.txt)) |
+| K-11, K-13 | **K-11 fail, K-13 unknown, both not counted.** The mode is `composefs-verity` (the root is mounted with `verity=require`, ostree-prepare-root: "composefs: mounted successfully (verity=true)"), and PCR 11 holds `tgos-deployment:composefs-verity:cfs-sha256:633c474d1edd3106cc1d01b54f1024f2d7b2fc396ffc629d1c858d68578b5a1a`. K-11's problems: 0.1.9's initrd is not listed with `pins_deployment`, and no list names this deployment (the v0.1.9 verifier's `deployments.json` has no entry). The release's listed deployment of `tgos` 0.1.9 on `dev` is `f14d6319a3c8...`: this PC's differs, most likely because rpm-ostree made a deployment of its own with the PC's added packages (not shown) |
+| `tgos status` | exit 0, **`met`** ([status-exit.txt](start-2/status-exit.txt)) |
+| The walk | 0.1 s, nothing to do: start 1 marked both deployments ([walk.txt](start-2/walk.txt)) |
+| First-start report | PASS except "first start of this version", NOT SEEN as it should be on a second start ([report/report.md](start-2/report/report.md)) |
+| TPM | the same before and after; lockout counter 0x0, not in lockout ([tpm-state.txt](start-2/tpm-state.txt)) |
+| Closed modules | none loaded ([modules.txt](start-2/modules.txt)) |
+
+So D-140 step 2 is met on this PC: on a counted protected start of the published 0.1.9, `tgos attest` gave K-10's pass and `met`
+(PHYSICAL, one start).
 
 ## Not shown
 
-Start 2. Other PCs, a hard disk, an NVIDIA card. A start that does not pass greenboot's check.
+Other PCs, a hard disk, an NVIDIA card. A start that does not pass greenboot's check, and the way back to 0.1.8. Why this PC's deployment
+digest differs from the listed one. A verifier on another machine (the verifier ran on the PC it judged, as in E-282).
