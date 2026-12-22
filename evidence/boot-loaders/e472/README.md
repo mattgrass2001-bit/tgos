@@ -78,7 +78,9 @@ would never reach the EFI partition, `bootloader-update.service` would fail at e
 ## Not shown
 
 - No lab VM and no PC ran it **[UNTESTED]**. The lab case that would show it is the edge-case lab's
-  `a-firmware-without-the-2023-certificate` (PR 243), on a `dev` build with this change.
+  `a-firmware-without-the-2023-certificate` (lab/edge-cases.py, on GitHub's machines), on a `dev` build with this change. On
+  0.1.8 and an older `dev` build that case showed KI-260 itself (E-369, VIRTUAL,
+  [result](../../edge-cases-1.0/vm/a-firmware-without-the-2023-certificate.txt)).
 - bootupd's option was read in its program's strings and source, not run.
 - Whether `/boot/efi` is mounted when `bootloader-update.service` runs on a TGOS PC: the drop-in asks for it
   (`WantsMountsFor=/boot/efi`); where it is not, bootupd refuses as before.

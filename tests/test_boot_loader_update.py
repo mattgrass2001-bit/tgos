@@ -378,10 +378,11 @@ def exec_start(files: list[Path]) -> list[str]:
 
 
 def test_the_service_runs_tgos_program_and_then_the_bases_migration():
+    """With every drop-in of TGOS's (D-179's room check too) and the base's."""
     base, migrate = E472 / "bootloader-update.service", E472 / "migrate-static-grub-config.conf"
     assert exec_start([base]) == ["/usr/bin/bootupctl update"]
-    dropins = sorted([DROPIN, migrate], key=lambda p: p.name)
-    assert dropins == [DROPIN, migrate]
+    dropins = sorted([*DROPIN.parent.glob("*.conf"), migrate], key=lambda p: p.name)
+    assert dropins[-2:] == [DROPIN, migrate]
     assert exec_start([base, *dropins]) == ["/usr/libexec/tgos/tgos-boot-loader-update",
                                             "/usr/bin/bootupctl migrate-static-grub-config"]
 
@@ -409,7 +410,7 @@ def run_build_checks(tmp_path: Path, unit: str | None = None, later: str | None 
     sysd = tmp_path / "system"
     (sysd / "bootloader-update.service.d").mkdir(parents=True)
     (sysd / "bootloader-update.service").write_text(unit or (E472 / "bootloader-update.service").read_text())
-    for f in (DROPIN, E472 / "migrate-static-grub-config.conf"):
+    for f in (*DROPIN.parent.glob("*.conf"), E472 / "migrate-static-grub-config.conf"):
         (sysd / "bootloader-update.service.d" / f.name).write_text(f.read_text())
     if later is not None:
         (sysd / "bootloader-update.service.d/90-other.conf").write_text(later)
