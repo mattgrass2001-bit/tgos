@@ -1,0 +1,19 @@
+the-desktop-on-a-full-disk: cases 5.8. VIRTUAL. 2026-12-22 10:01:17Z, seed 1797933629, 874e5103d7d2f46ea26587fb6e7d031bb9faf52b
++++ ok: with room the login screen opens
++++ ok: /var is full but for 237568 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
++++ ok: with no free block the login screen opens
+---------------C------ /var/lib/plasmalogin/.cache
+SELinux refused none of its steps
++++ ok: with room the desktop opens
++++ ok: /var is full but for 233472 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
++++ ok: with no free block the desktop opens
+---------------C------ /var/home/tgos/.cache
+Tue 2026-12-22 10:07:08 UTC 2349 1000 1000 SIGABRT none /usr/bin/ksecretd                            -
+Tue 2026-12-22 10:07:13 UTC 2567 1000 1000 SIGABRT none /usr/libexec/plasma-fallback-session-restore -
+Tue 2026-12-22 10:07:13 UTC 2557 1000 1000 SIGABRT none /usr/bin/ksplashqml                          -
++++ ok: with room again: no service is started again and again
++++ ok: with room again (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: tgos status: exit 3
+RESULT: PASS (11 checks passed, 0 failed)

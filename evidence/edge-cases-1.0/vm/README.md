@@ -13,6 +13,8 @@ failed once was not looked for in the runs of E-362.
 |---|---|---|---|
 | 1.3 | [a-single-version-that-fails-its-check-0.1.8](a-single-version-that-fails-its-check-0.1.8.txt) | 0.1.8 | **failed**, 1 of 4 checks |
 | 1.3 | [a-single-version-that-fails-its-check](a-single-version-that-fails-its-check.txt) | dev-g0c2a0a4 | passed, 4 of 4 checks |
+| 3.2 | [a-nearly-full-efi-partition-0.1.8](a-nearly-full-efi-partition-0.1.8.txt) | 0.1.8 | **failed**, 11 of 13 checks |
+| 3.2 | [a-nearly-full-efi-partition-16-mb](a-nearly-full-efi-partition-16-mb.txt) | dev-g0c2a0a4,with-this-check | passed, 10 of 10 checks |
 | 3.4 | [the-game-drive-goes](the-game-drive-goes.txt) | dev-g0349400 | passed, 5 of 5 checks |
 | 3.7, 6.3 | [another-tpm](another-tpm.txt) | dev-g0349400 | passed, 3 of 3 checks |
 | 3.9 | [a-disk-with-read-errors](a-disk-with-read-errors.txt) | dev-g0349400 | passed, 5 of 5 checks |
@@ -20,6 +22,8 @@ failed once was not looked for in the runs of E-362.
 | 3.12 | [twelve-more-disks](twelve-more-disks.txt) | dev-g0349400 | passed, 3 of 3 checks |
 | 5.4 | [another-language](another-language.txt) | dev-g0349400 | passed, 8 of 8 checks |
 | 5.7 | [sleep-while-a-flatpak-is-installed](sleep-while-a-flatpak-is-installed.txt) | dev-g0349400 | passed, 7 of 7 checks |
+| 5.8 | [the-desktop-on-a-full-disk-0.1.8](the-desktop-on-a-full-disk-0.1.8.txt) | 0.1.8 | **failed**, 9 of 11 checks |
+| 5.8 | [the-desktop-on-a-full-disk](the-desktop-on-a-full-disk.txt) | dev-g0c2a0a4 | passed, 11 of 11 checks |
 | 5.11 | [two-controllers-with-the-same-ids](two-controllers-with-the-same-ids.txt) | dev-g0349400 | passed, 5 of 5 checks |
 | 5.15 | [a-network-folder-that-is-not-there](a-network-folder-that-is-not-there.txt) | dev-g0349400 | passed, 4 of 4 checks |
 | 7.1 | [the-dashboard-ends](the-dashboard-ends.txt) | dev-g0349400 | passed, 5 of 5 checks |
