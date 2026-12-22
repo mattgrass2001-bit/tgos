@@ -106,7 +106,8 @@ an `/etc` mask (only attester-reported facts, which can add a failure but never 
 **Not changed:** kernel, kernel modules (Universal Blue-signed), shim and GRUB binaries (Microsoft ->
 Fedora chain), firmware update payloads, the SELinux policy. `build/build.sh` hashes `/usr/lib/modules`,
 `/usr/lib/efi`, `/usr/lib/bootupd`, `/usr/lib/ostree-boot` and `/boot` before and after the TGOS steps and fails if
-anything differs, except the initramfs: on `dev` (unreleased, D-115) it is TGOS's own, built with the base's dracut procedure plus the module `99tgos-pin` (`build/build-initramfs.sh`, section 7c), and K-10 identifies it by its PCR 9 digest. The build then reads the new initramfs back and stops when a file, start link or program of `99tgos-pin` is missing or changed, or when another unit, drop-in or setting would undo it (E-268, `src/tgos/policy/initramfs.py`). `evidence/M4/image-diff-vs-bazzite.txt` lists every file TGOS adds or changes. No new signing
+anything differs, except the initramfs. Before the first of the two, on `dev` (unreleased, D-230), bootupd writes its two records of the boot loader again when the base's do not name the GRUB
+and shim that the base carries (`build/bootupd-record.py`); no program of the boot chain changes by it. The initramfs: on `dev` (unreleased, D-115) it is TGOS's own, built with the base's dracut procedure plus the module `99tgos-pin` (`build/build-initramfs.sh`, section 7c), and K-10 identifies it by its PCR 9 digest. The build then reads the new initramfs back and stops when a file, start link or program of `99tgos-pin` is missing or changed, or when another unit, drop-in or setting would undo it (E-268, `src/tgos/policy/initramfs.py`). `evidence/M4/image-diff-vs-bazzite.txt` lists every file TGOS adds or changes. No new signing
 keys exist anywhere in the protected boot path.
 
 ## Boot flow
@@ -288,7 +289,7 @@ Details that matter:
 
 ## Reproducibility
 
-* Inputs pinned by digest: the two bases in `lab/bases.sh` (Bazzite 45.20261207; who made them: `evidence/M4/0.1.8/base`), bootc-image-builder
+* Inputs pinned by digest: the two bases in `lab/bases.sh` (Bazzite 45.20261221; who made them, and what changed: `evidence/M4/0.1.10/base`), bootc-image-builder
   `@sha256:851523884a476a8131415c07084bd73d8d7d9ed084e3d3faf210feda59b64332`.
   Use digests, never tags: `:stable` and `:latest` move.
 * No network during the image build; RPM versions are those of the pinned base.

@@ -4,10 +4,12 @@
     hori-nodes.py REPO        as root, inside a throw-away copy of the base (chroot in a mount namespace of its own: it mounts empty file systems over /sys, /run and /dev)
 
 The /sys holds one USB device 0f0d:017a with one HID device and the three input devices that hid-hori 1.1.3 makes for it (hid-hori.c 1383-1448, 1593-1605): the wheel, a virtual
-mouse and a virtual keyboard. All rules are the base's own; TGOS's files are copied from REPO. "udevadm test" prints what it would do and does nothing.
+mouse and a virtual keyboard, and a keyboard under a name that the driver does not use today. All rules are the base's own; TGOS's files are copied from REPO. "udevadm test"
+prints what it would do and does nothing; the programs that it names for the HID device are then run here, in its order, on that device's made-up files.
 """
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -17,6 +19,8 @@ RULES = Path("/usr/lib/udev/rules.d")
 WHEEL = {"name": "HORI Truck Control System Wheel", "ev": "20000b", "key": "ffff00000000 0 0 0 0", "rel": "0", "abs": "1003f", "properties": "0"}
 MOUSE = {"name": "HORI Truck Control System Virtual Mouse", "ev": "7", "key": "30000 0 0 0 0", "rel": "3", "abs": "0", "properties": "1"}
 KEYBOARD = {"name": "HORI Truck Control System Wheel Keyboard", "ev": "100003", "key": "ffffffffffffffff ffffffffffffffff ffffffffffffffff fffffffffffffffe", "rel": "0", "abs": "0", "properties": "0"}
+
+RENAMED = {**KEYBOARD, "name": "A name of a later driver"}
 
 
 def write(path: Path, text: str) -> None:
@@ -46,8 +50,14 @@ def main() -> int:
     hid = intf / "0003:0F0D:017A.0001"
     write(hid / "uevent", "DRIVER=hid-hori-control-systems\nHID_ID=0003:00000F0D:0000017A\nHID_NAME=HORI\n")
     link("/sys/bus/hid", hid / "subsystem")
+    Path("/sys/bus/hid/drivers/hid-hori-control-systems").mkdir(parents=True)
+    link("/sys/bus/hid/drivers/hid-hori-control-systems", hid / "driver")
+    settings = ("range", "wheel_deadzone", "wheel_sensitivity", "throttle_sensitivity", "brake_sensitivity", "clutch_sensitivity", "ffb_strength", "ffb_vibration", "stick_level",
+                "swap", "virtual_mouse", "keymap")
+    for name in settings:
+        write(hid / name, "0\n")
     nodes = []
-    for n, dev in enumerate((WHEEL, MOUSE, KEYBOARD)):
+    for n, dev in enumerate((WHEEL, MOUSE, KEYBOARD, RENAMED)):
         inp = hid / f"input/input{n}"
         write(inp / "uevent", f'PRODUCT=3/f0d/17a/111\nNAME="{dev["name"]}"\nEV={dev["ev"]}\nKEY={dev["key"]}\n')
         write(inp / "name", dev["name"] + "\n")
@@ -79,6 +89,16 @@ def main() -> int:
             print(f"{name:42} exit {p.returncode}  mode {(mode or ['?'])[-1]}  group {(group or ['?'])[-1]}  {' '.join(props)}")
             if "-v" in sys.argv:
                 print(text)
+        for name in settings:
+            (hid / name).chmod(0o644)                                        # as the driver makes them (DEVICE_ATTR_RW, 0664 for some)
+        p = subprocess.run(["udevadm", "test", "--action=add", str(hid)], env=env, capture_output=True, text=True)
+        programs = re.findall(r"^\s*RUN\{program\}\s*:\s*(.+)$", p.stdout + p.stderr, re.M)
+        for line in programs:
+            print("runs:", line)
+            subprocess.run(shlex.split(line), capture_output=True) if "/usr/local/" not in line else None
+        if not programs or "-v" in sys.argv:
+            print(p.stdout + p.stderr)
+        print("afterwards:", " ".join(f"{name} {(hid / name).stat().st_mode & 0o777:o}" for name in settings))
     return 0
 
 

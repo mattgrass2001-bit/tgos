@@ -224,8 +224,10 @@ podman run --rm --network=none -v "$EVS:/ev.sh:ro" --entrypoint /bin/bash "$TAG"
 } >"$EVID/kargs-and-kernel.txt" 2>&1
 podman run --rm --network=none -v "$EVS:/ev.sh:ro" --entrypoint /bin/bash "$TAG" /ev.sh contents >"$EVID/image-contents.txt" 2>&1 || true
 podman run --rm --network=none -v "$EVS:/ev.sh:ro" --entrypoint /bin/bash "$TAG" /ev.sh initramfs >"$EVID/initramfs.txt" 2>&1 || true
-# D-230: bootupd's records in the finished image, against the shim and GRUB in it. release_judge.py judge_build accepts changed records only with this line.
+# D-230: bootupd's records in the finished image, against the shim and GRUB in it. release_judge.py judge_build asks for this line.
 podman run --rm --network=none -v "$REPO/image/build/bootupd-record.py:/bootupd-record.py:ro" --entrypoint /usr/bin/python3 "$TAG" -I -B /bootupd-record.py --check >"$EVID/bootupd-record.txt" 2>&1 || true
+# D-231: once more in the finished image, with the folders that are hidden during the build: no program may have more rights than the list says.
+podman run --rm --network=none -v "$REPO/image/build/root-programs.py:/root-programs.py:ro" --entrypoint /usr/bin/python3 "$TAG" -I -B /root-programs.py --check >"$EVID/root-programs.txt" 2>&1 || true
 
 # File-level difference between the Bazzite base and TGOS (A = added, C = changed, D = deleted).
 {
@@ -234,7 +236,7 @@ podman run --rm --network=none -v "$REPO/image/build/bootupd-record.py:/bootupd-
   echo "# TGOS's initramfs (D-115) and bootupd's records EFI.json and BIOS.json (D-230) may appear (kernel, shim, GRUB untouched)."
   podman image diff "$BASE_IMAGE" "$TAG" | LC_ALL=C sort -k2
 } >"$EVID/image-diff-vs-bazzite.txt" 2>&1
-bad=$(grep -E '^[ACD] /(usr/lib/modules|usr/lib/efi|usr/lib/bootupd|usr/lib/ostree-boot|boot)/' "$EVID/image-diff-vs-bazzite.txt" || true)
+bad=$(grep -E '^([ACD] /(usr/lib/(modules|efi|bootupd|ostree-boot)|boot)/|[AD] /usr/lib/modules$|[ACD] /(usr/lib/(efi|bootupd|ostree-boot)|boot)$)' "$EVID/image-diff-vs-bazzite.txt" || true)
 [[ -z "$bad" ]] || log "WARNING: boot payload paths differ from the base: $bad"
 
 # Boot-path reference values (round 3, K-1/MB-2): the verifier accepts only shim and GRUB builds whose Authenticode

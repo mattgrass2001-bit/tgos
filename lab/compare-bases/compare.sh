@@ -62,11 +62,16 @@ s_bootchain() {
   for n in "${NAMES[@]}"; do
     for f in "${MNT[$n]}"/usr/lib/bootupd/updates/*.json; do echo "--- <$n> ${f#"${MNT[$n]}"/}"; cat "$f"; echo; done
     # bootupd compares the record alone. The build has it written again where it is behind (image/build/bootupd-record.py, KI-275, D-230).
-    for f in "${MNT[$n]}"/usr/lib/efi/*/*/; do
-      f=${f%/}; b=${f##*/}; a=${f%/*}; a=${a##*/}
-      grep -qF "\"$a-$b" "${MNT[$n]}/usr/lib/bootupd/updates/EFI.json" || grep -qF ",$a-$b" "${MNT[$n]}/usr/lib/bootupd/updates/EFI.json" \
-        || echo "RECORD IS BEHIND: <$n> carries $a $b, and EFI.json does not name it: the TGOS build corrects that"
-    done
+    py - "${MNT[$n]}" "$n" <<'PY'
+import json, sys
+from pathlib import Path
+root, name = Path(sys.argv[1]), sys.argv[2]
+carried = {(v.parent.name, v.name) for v in (root / "usr/lib/efi").glob("*/*")}
+for record, want in (("EFI.json", carried), ("BIOS.json", {c for c in carried if c[0] == "grub2"})):        # (BIOS.json names grub2-tools, which comes from the same source)
+    named = {(m["name"], m["rpm_evr"]) for m in json.loads((root / "usr/lib/bootupd/updates" / record).read_text())["versions"]}
+    for component, version in sorted(want - named):
+        print(f"RECORD IS BEHIND: <{name}> carries {component} {version}, and {record} does not name it: the TGOS build corrects that")
+PY
   done
   section "1c. old against new, and desktop against NVIDIA: diff -r of usr/lib/efi and usr/lib/bootupd"
   for p in "${PAIRS[@]}" "old-desktop old-nvidia" "new-desktop new-nvidia"; do
@@ -147,7 +152,7 @@ s_keys() {
     comm -23 <(cut -d'|' -f1 "$W/census-$a.txt" | sed -E 's/\.ko(\.xz|\.zst|\.gz)?$//' | sort) <(cut -d'|' -f1 "$W/census-$b.txt" | sed -E 's/\.ko(\.xz|\.zst|\.gz)?$//' | sort) | sed 's/^/  only old: /'
     comm -13 <(cut -d'|' -f1 "$W/census-$a.txt" | sed -E 's/\.ko(\.xz|\.zst|\.gz)?$//' | sort) <(cut -d'|' -f1 "$W/census-$b.txt" | sed -E 's/\.ko(\.xz|\.zst|\.gz)?$//' | sort) | sed 's/^/  only new: /'
     echo "--- hardware ids that a module of <$a> takes and none of <$b> does (modules.alias; a driver may be gone, as hid-fanatecff in 45.20261221, KI-277):"
-    comm -23 <(cut -d' ' -f2,3 "${MNT[$a]}/usr/lib/modules/$(kver "$a")/modules.alias" | sort -u) <(cut -d' ' -f2,3 "${MNT[$b]}/usr/lib/modules/$(kver "$b")/modules.alias" | sort -u) | sed 's/^/  id gone: /'
+    awk 'NR == FNR { there[$2]; next } $1 == "alias" && !($2 in there) { print "  id gone: " $2, $3 }' "${MNT[$b]}/usr/lib/modules/$(kver "$b")/modules.alias" "${MNT[$a]}/usr/lib/modules/$(kver "$a")/modules.alias" | LC_ALL=C sort -u
   done
   section "2e. the NVIDIA modules of the NVIDIA bases (lab/release_judge.py wants nvidia, nvidia_drm, nvidia_modeset, nvidia_peermem, nvidia_uvm, signer 'ublue kernel')"
   for n in old-nvidia new-nvidia old-desktop new-desktop; do

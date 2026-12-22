@@ -18,29 +18,36 @@ It should follow 0.1.9 soon, so nothing goes into it that does not need to be th
 
 - **Pull request 260** into `dev` holds the base and what it needs. It is merged only after 0.1.9 is tagged and the release thread
   says that `dev` need not stay still.
-- **Branches in it:** `wip/base-45.20261221` (E-479) and `wip/closed-rare-modules` (E-480, D-221).
+- **Branches in it:** `wip/base-45.20261221` (E-479) and `wip/closed-rare-modules` (E-480, D-221). The second gets one more merge when its VM runs are through; it then also brings
+  E-481 (D-222 there, `io_uring` only for root), which goes into 0.1.10 only if Steam and a Windows program through Proton were seen to run with it.
+- **Its own work** (E-500): bootupd's record, the programs with root's rights, HORI's keyboard ([record](evidence/M4/0.1.10/base/reviews.md), [D-230](docs/decisions.md#d-230) to [D-233](docs/decisions.md#d-233)).
+- **The notes** are drafted in [release/notes-0.1.10.md](release/notes-0.1.10.md). The warning about ASUS boards stays at their top ([KI-276](docs/known-issues.md)).
 - **Waiting for the same moment, on their own:** `wip/lying-report-vm` (E-475 to E-477, D-219).
 
 ## Steps, in order
 
-1. **After the tag of 0.1.9:** merge `dev` into the branch of pull request 260, run the unit tests, wait for the image checks of both
+1. **Look once more for a better base** ([D-233](docs/decisions.md#d-233)): the kernel that Bazzite's stable has on that day (`build.py` in its repository names it) against `b8aedefa151e`
+   ("usb: pci-quirks", the freeze of KI-276) and the fixes of 7.3.10 (KI-278). If a stable Bazzite has both, compare it and take it; otherwise go on with 45.20261221. At the same time look for `hid-fanatecff` in its packages (KI-277).
+2. **After the tag of 0.1.9:** merge `dev` into the branch of pull request 260, run the unit tests, wait for the image checks of both
    editions, merge. The push to `dev` gives the first developer builds on the new base.
-2. **The cases of the 1.0 list that touch the base again**, on GitHub's machines with that developer build, because a result counts for the
+3. **The cases of the 1.0 list that touch the base again**, on GitHub's machines with that developer build, because a result counts for the
    version that it was seen with ([release-criteria-1.0.md](docs/release-criteria-1.0.md)): the count of starts, power cuts, a full disk,
    sleep, both updates across the base (from 0.1.8 and from 0.1.9), the installer.
-3. **The version:** raise it to 0.1.10 in the places that [the image and the ISOs](docs/build-and-test.md#the-image-and-the-isos), item 1, names.
-4. **The TPM makers' revocation lists** again ([before the run](docs/build-and-test.md#before-the-run)).
-5. **The version's boot files and kernel modules** from a lab build of both images
+4. **The version:** raise it to 0.1.10 in the places that [the image and the ISOs](docs/build-and-test.md#the-image-and-the-isos), item 1, names.
+5. **The TPM makers' revocation lists** again ([before the run](docs/build-and-test.md#before-the-run)).
+6. **The version's boot files and kernel modules** from a lab build of both images
    ([publishing a version](docs/build-and-test.md#publishing-a-version)). The base's kernels are listed for 0.1.10 already; TGOS's own initramfs is not.
-6. **The release run**, from the snapshot of 0.1.9: `bash lab/release-all.sh --from m6-protected-0.1.9`.
-7. **Checks that the run does not make:**
+7. **The release run**, from the snapshot of 0.1.9: `bash lab/release-all.sh --from m6-protected-0.1.9`. Beside it, because greenboot is a new version (0.16.7) and no VM has shown its way back yet:
+   `lab/count-starts-test.sh`, `lab/updates-back-test.sh`, and `lab/rpmostree-shutdown-test.sh` for a PC with an added package (KI-186). The version that runs in the VM must already stand on the new base.
+8. **Checks that the run does not make:**
    1. A VM that comes from the published 0.1.9, and one that comes from 0.1.8 without 0.1.9 between: after the first start
       `sudo bootupctl status` names GRUB 2.12-84, and at the next protected start SB-5 and K-10 pass.
    2. The case `what-a-program-can-make-the-kernel-load` on the release build.
-   3. `lsmod | grep -w tls` prints nothing after a start on a PC without one of the network cards that need it.
-8. **Publishing**, as for 0.1.9: the tag, the lists for K-10, K-11 and K-12, the start on the development PC ([D-140](docs/decisions.md#d-140)),
+   3. The journal of each VM run has no line "FILE CORRUPTED" (KI-279). With this kernel one would be a real finding.
+   4. `lsmod | grep -w tls` prints nothing after a start on a PC without one of the network cards that need it.
+9. **Publishing**, as for 0.1.9: the tag, the lists for K-10, K-11 and K-12, the start on the development PC ([D-140](docs/decisions.md#d-140)),
    `stable`, the ISO, `main`.
-9. **After `stable` has moved:** the guide's way out for 0.1.8 ([install-and-recovery.md](docs/install-and-recovery.md), §7.4) says "until
+10. **After `stable` has moved:** the guide's way out for 0.1.8 ([install-and-recovery.md](docs/install-and-recovery.md), §7.4) says "until
    0.1.10"; [KI-261](docs/known-issues.md) gets its last line; decide whether the kernels 7.3.5 and 7.3.6 are withdrawn from the lists
    ([changing the base](docs/build-and-test.md#changing-the-base), last paragraph). A withdrawn kernel gives `not_met` to every PC that has
    not updated yet, so not on the first day.

@@ -4,20 +4,23 @@
 /usr/lib/bootupd/updates/EFI.json and BIOS.json say which versions of shim and GRUB an image brings. bootupd compares only this record
 with what it installed on the PC (model.rs, can_upgrade_to), never the files. Bazzite 45.20261221 took GRUB 2.12-84 after Fedora's step
 that writes the record, which still says 2.12-83: bootupd then answers "At latest version" on every PC, and the new GRUB never reaches
-the EFI partition. So before the build takes the first fingerprint of the boot path, this program
+the EFI partition. So this program, the first step of the build,
 
   * reads the versions from the folders /usr/lib/efi/<component>/<version>/ and from the package that owns grub2-install,
   * and, only if a record says something else, has bootupd write both records again (`bootupctl backend generate-update-metadata`, the
     command that Fedora's own image build uses), with the build time of the newest of these packages as the date, so that two builds
     give the same bytes.
 
-It stops the build if a record is still wrong after that, or if that command changed any other file in the folders it works on. No shim and
+It stops the build if a record is still wrong after that, or if that command changed anything else in the folders it works on: a file, a
+folder, a link, an owner or a mode. build.sh compares the kernel's modules too, from before this program to the end of the build. No shim and
 no GRUB is touched. A base whose records are right is left as it is. (--root is for the tests: the real bootupctl refuses any folder but /.)
 """
 import argparse
 import hashlib
 import json
 import os
+import re
+import stat
 import subprocess
 import sys
 from pathlib import Path
@@ -54,8 +57,16 @@ def rpm(root: Path, tag: str, *files: str) -> list[str]:
 
 
 def recorded(root: Path, name: str) -> dict[str, str]:
+    """{component: version}. The record says each version twice: in `versions`, and in the text `version`, with which bootupd compares a PC whose own record is from before it
+    had `versions`. Without a `timestamp` bootupd cannot read the record at all."""
     data = json.loads((root / RECORDS / name).read_text())
-    return {m["name"]: m["rpm_evr"] for m in data["versions"]}
+    if not isinstance(data["timestamp"], str) or not data["timestamp"]:
+        raise ValueError("no timestamp")
+    versions = {m["name"]: m["rpm_evr"] for m in data["versions"]}
+    text = [re.sub(r"\.(x86_64|noarch)$", "", part) for part in data["version"].split(",")]
+    if len(versions) != len(data["versions"]) or len(text) != len(versions) or not all(any(t.endswith(f"-{v}") for t in text) for v in versions.values()):
+        raise ValueError(f"its text says {data['version']!r}, its list {versions}")
+    return versions
 
 
 def differences(root: Path, efi: dict[str, str], bios: str) -> list[str]:
@@ -63,7 +74,7 @@ def differences(root: Path, efi: dict[str, str], bios: str) -> list[str]:
     for name, want in (("EFI.json", efi), ("BIOS.json", {"grub2": bios})):
         try:
             have = recorded(root, name)
-        except (OSError, ValueError, KeyError, TypeError) as exc:
+        except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
             said.append(f"{name} cannot be read ({type(exc).__name__}: {exc})")
             continue
         if have != want:
@@ -72,14 +83,28 @@ def differences(root: Path, efi: dict[str, str], bios: str) -> list[str]:
 
 
 def boot_path(root: Path) -> dict[str, str]:
-    """Every file and link of those folders but the two records."""
+    """Everything in those folders, and the folders themselves: mode with the kind of file, owner, group, and the content or the link's target. Of the two records only the
+    first three."""
     seen = {}
     for top in BOOT_PATH:
-        for f in sorted((root / top).rglob("*")):
-            rel = str(f.relative_to(root))
-            if rel not in OURS and (f.is_symlink() or f.is_file()):
-                seen[rel] = f"-> {os.readlink(f)}" if f.is_symlink() else hashlib.sha256(f.read_bytes()).hexdigest()
+        for f in [root / top, *(root / top).rglob("*")]:
+            if not os.path.lexists(f):
+                continue
+            rel, st = str(f.relative_to(root)), f.lstat()
+            holds = os.readlink(f) if stat.S_ISLNK(st.st_mode) else hashlib.sha256(f.read_bytes()).hexdigest() if stat.S_ISREG(st.st_mode) and rel not in OURS else ""
+            seen[rel] = f"{st.st_mode:o} {st.st_uid}:{st.st_gid} {holds}"
     return seen
+
+
+def standing_loader(root: Path) -> None:
+    """The command writes `default-bootloader: null` whatever stood there (efi.rs). Every base so far has null; another value would be lost."""
+    for name in ("EFI.json", "BIOS.json"):
+        try:
+            loader = json.loads((root / RECORDS / name).read_text()).get("default-bootloader")
+        except (OSError, ValueError, AttributeError):
+            continue
+        if loader is not None:
+            raise Wrong(f"{name} names a default boot loader ({loader!r}), which `bootupctl backend generate-update-metadata` would take away: read bootupd's efi.rs again")
 
 
 def main() -> int:
@@ -98,6 +123,7 @@ def main() -> int:
             raise Wrong("; ".join(wrong))
         for w in wrong:
             print(f"bootupd-record: {w}", flush=True)
+        standing_loader(root)
         files = [str(f.relative_to(root)) for f in sorted((root / EFI).rglob("*")) if f.is_file() and not f.is_symlink()]
         date = max(int(t) for t in rpm(root, "%{BUILDTIME}", GRUB_INSTALL, *files))
         before = boot_path(root)

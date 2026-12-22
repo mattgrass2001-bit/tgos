@@ -737,6 +737,18 @@ build before the release run ([Publishing a version](#publishing-a-version)). Un
 initramfs to the image's copy of the list, under the name `image build VERSION`, and only for a kernel that the list
 already holds for the image.
 
+Before the entries, compare the two bases: a line `NAME compare-bases VERSION` in `lab/github/request.txt` on a `wip/` branch does it on
+GitHub's machines ([the lab there](#the-lab-on-githubs-machines)), and `lab/compare-bases/compare.sh` holds the steps. It ends with an error when something would stop the
+build. Four of its findings need a person, because the build passes with them (E-500):
+
+- "only old: extra/..." or "hardware ids gone": a driver dropped out of the base. Say so in the notes, and look why ([KI-277](known-issues.md)).
+- "RECORD IS BEHIND": bootupd's record names another boot loader than the base has. The build corrects it ([D-230](decisions.md#d-230)).
+- A new program under "programs that run with more rights than the person who starts them": the build stops until somebody has read it and put it on the list in `image/build/root-programs.py` ([D-231](decisions.md#d-231)).
+- The change logs of the kernel between the two versions, for faults that came as well as for those that went ([KI-276](known-issues.md)). Bazzite's kernel is not the kernel project's:
+  a change that is missing in the change log may be in Bazzite's kernel all the same ([KI-191](known-issues.md)).
+
+When the driver for Fanatec wheels comes back, `udev-check.py` will stop at two lines of `71-fanatec.rules`: read them, then add them to its list.
+
 To refuse a released kernel (a vulnerable one, threat-model R10), set `withdrawn` of its entries to the reason by hand,
 run `tools/bootfiles.py verify`, and publish a version and a verifier with the changed list.
 

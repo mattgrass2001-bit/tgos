@@ -255,17 +255,31 @@ def tgos_initramfs(touched: list[str], evidence: str) -> list[str]:
     return [t for t in touched if t in own]
 
 
-_RECORDS_RIGHT = re.compile(r"bootupd-record: bootupd's records are right: \{'grub2': '[0-9A-Za-z.:~^+_-]+', 'shim': '[0-9A-Za-z.:~^+_-]+'\}")
+_RECORDS_RIGHT = re.compile(r"bootupd-record: bootupd's records are right: \{'grub2': '([0-9A-Za-z.:~^+_-]+)', 'shim': '([0-9A-Za-z.:~^+_-]+)'\}")
+_LOADER = re.compile(r"^(?:OK|MISSING) +[0-9a-f]{64}  efi/(grub2|shim)/([^/\s]+)/\S+  \(", re.M)
 
 
-def bootupd_records(touched: list[str], evidence: str) -> list[str]:
-    """D-230: the lines of `touched` that are bootupd's two records, which say the versions of the shim and GRUB that the image carries and hold no
-    code. Accepted only as changes ('C') and only if the check in the finished image said once that they are right, and nothing else."""
+def right_records(evidence: str, refcheck: str) -> dict[str, str]:
+    """D-230: {component: version} if the check in the finished image said one thing, that bootupd's records are right, and the versions it names are
+    the ones of the image's shim and GRUB in boot-path-refcheck.txt, which another program wrote. Else {}. (podman may write lines of its own.)"""
     lines = [ln for ln in evidence.splitlines() if "bootupd-record" in ln]
-    if len(lines) != 1 or not _RECORDS_RIGHT.fullmatch(lines[0]):
-        return []
-    own = {"C /usr/lib/bootupd/updates", "C /usr/lib/bootupd/updates/EFI.json", "C /usr/lib/bootupd/updates/BIOS.json"}
-    return [t for t in touched if t in own]
+    said = _RECORDS_RIGHT.fullmatch(lines[0]) if len(lines) == 1 else None
+    if said is None:
+        return {}
+    versions = {"grub2": said[1], "shim": said[2]}
+    return versions if set(_LOADER.findall(refcheck)) == set(versions.items()) else {}
+
+
+def bootupd_records(touched: list[str], records: dict[str, str]) -> list[str]:
+    """D-230: the lines of `touched` that are bootupd's two records, which hold versions and no code. Accepted only as changes ('C') and only if they are right."""
+    own = {"C /usr/lib/bootupd", "C /usr/lib/bootupd/updates", "C /usr/lib/bootupd/updates/EFI.json", "C /usr/lib/bootupd/updates/BIOS.json"}
+    return [t for t in touched if t in own] if records else []
+
+
+_ALL_READ = re.compile(r"root-programs: (\d+) programs run with more rights than the person who starts them \((\d+) with file capabilities\), and all of them were read")
+# The folders of the boot payload. "C" is a folder with something changed in it, or with another mode, so the folder itself counts too; only the two in which the build may
+# write (D-115, D-230) are named by what they hold.
+_PAYLOAD = re.compile(r"^(?:[ACD] /(?:usr/lib/(?:modules|efi|bootupd|ostree-boot)|boot)/.*|[AD] /usr/lib/modules|[ACD] /(?:usr/lib/(?:efi|bootupd|ostree-boot)|boot))$", re.M)
 
 
 def judge_build(d: Path, repro: bool) -> Judge:
@@ -277,9 +291,10 @@ def judge_build(d: Path, repro: bool) -> Judge:
 
     j.check("bootc container lint", "lint exit code: 0" in read("bootc-lint.txt"), str(d / "bootc-lint.txt"))
     diff = read("image-diff-vs-bazzite.txt")
-    touched = re.findall(r"^[ACD] /(?:usr/lib/modules|usr/lib/efi|usr/lib/bootupd|usr/lib/ostree-boot|boot)/.*$", diff, re.M)
+    touched = _PAYLOAD.findall(diff)
     own = tgos_initramfs(touched, read("initramfs.txt"))       # D-115: kernel, modules, shim, GRUB stay the base's
-    records = bootupd_records(touched, read("bootupd-record.txt"))
+    versions = right_records(read("bootupd-record.txt"), read("boot-path-refcheck.txt"))
+    records = bootupd_records(touched, versions)
     rest = [t for t in touched if t not in own and t not in records]
     j.check("kernel, shim, GRUB and modules unchanged from Bazzite", bool(diff) and not rest,
             "; ".join(rest[:3]) or ("no change below the boot payload paths"
@@ -288,6 +303,10 @@ def judge_build(d: Path, repro: bool) -> Judge:
                                     if diff else "diff missing"))
     j.check("shim and GRUB builds are in the reference lists", re.search(r"^missing: 0$", read("boot-path-refcheck.txt"), re.M),
             str(d / "boot-path-refcheck.txt"))
+    # Without these two the records in the image could be as wrong as the base's (KI-275), or a program could run as root that nobody read, and the image would pass.
+    j.check("bootupd's records name the image's shim and GRUB (D-230)", bool(versions), ", ".join(f"{k} {v}" for k, v in versions.items()) or str(d / "bootupd-record.txt"))
+    programs = [ln for ln in read("root-programs.txt").splitlines() if "root-programs" in ln]
+    j.check("every program with root's rights was read (D-231)", len(programs) == 1 and bool(_ALL_READ.fullmatch(programs[0])), (programs or ["root-programs.txt says nothing"])[0][:160])
     if repro:
         r = read("reproducibility.txt")
         j.check("bit-identical rebuild", "RESULT: identical image id" in r, (r.strip().splitlines() or ["missing"])[-1][:100])
