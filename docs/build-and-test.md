@@ -507,6 +507,11 @@ commit, and the default token reads only. No rule requires a pull request
 
 As for 0.1.7 on 2026-12-10 ([record](../evidence/M4/0.1.7/github-publish.txt), E-059):
 
+The machine that runs `tools/bootfiles.py add` or `read` (with `--root` or `--registry`) needs Python's zstd module
+(`compression.zstd` in Python 3.14, or `backports.zstd`) or the `zstd` command. Since E-371 ([D-132](decisions.md#d-132)) the tool
+unpacks each kernel to compare its config file with the config inside it. Without either, it names the kernel's problem
+"neither Python's zstd module nor the zstd program is here" and adds nothing. `--registry` already needed the `zstd` command for Bazzite's layers.
+
 Before the release run builds its images, the list `data/reference/boot-files.json` must name the version for both images,
 because the list is inside the image and the unit tests of step 1 check it
 (`test_every_tested_release_is_listed_for_both_images`). On a new base, the commands of [Changing the base](#changing-the-base)
