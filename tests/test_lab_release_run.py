@@ -30,6 +30,7 @@ def copy(tmp_path):
     (top / "evidence").mkdir()
     (top / "evidence/old.txt").write_text("as it was\n")
     (top / "evidence/changed.txt").write_text("as it was\n")
+    (top / "evidence/gone.txt").write_text("as it was\n")
     git = ("git", "-c", "user.name=x", "-c", "user.email=x@x.invalid", "-c", "init.defaultBranch=x")
     for words in (("init", "-q"), ("add", "-A"), ("commit", "-qm", "x")):
         subprocess.run([*git, *words], cwd=top, check=True)
@@ -58,6 +59,7 @@ def test_the_run_ends_as_the_release_script_did_and_its_whole_output_is_kept(cop
 @needs_tools
 def test_the_records_hold_every_new_and_changed_file_and_the_installer_comes_in_parts(copy, tmp_path):
     (copy / "evidence/changed.txt").write_text("other\n")
+    (copy / "evidence/gone.txt").unlink()                                 # release-build.sh deletes an earlier candidate's release.txt before it starts
     (copy / "evidence/new folder").mkdir()
     (copy / "evidence/new folder/a.txt").write_text("new\n")
     images = tmp_path / "lab/images/tgos"
@@ -70,7 +72,7 @@ def test_the_records_hold_every_new_and_changed_file_and_the_installer_comes_in_
     assert r.returncode == 0, r.stderr
     kept = tmp_path / "kept"
     names = subprocess.run(f"zstd -dc '{kept}/evidence.tar.zst' | tar -tf -", shell=True, capture_output=True, text=True, check=True).stdout.split("\n")
-    assert sorted(filter(None, names)) == ["evidence/changed.txt", "evidence/new folder/a.txt"]
+    assert sorted(filter(None, names)) == ["evidence/changed.txt", "evidence/new folder/a.txt"] and (kept / "deleted.txt").read_text() == "evidence/gone.txt\n"
     assert sorted(p.name for p in kept.glob("*.iso*")) == [f"{iso.name}.part1", f"{iso.name}.sha256"]               # and not the one that wipes a disk without asking
     assert b"".join(p.read_bytes() for p in sorted(kept.glob("*.part*"))) == iso.read_bytes()
 
@@ -79,8 +81,43 @@ def test_the_workflow_reads_only_and_takes_a_version_and_nothing_else():
     assert re.search(r"^permissions:\n  contents: read\n\njobs:", WORKFLOW, re.M) and "secrets." not in WORKFLOW and "persist-credentials: false" in WORKFLOW
     assert all(re.fullmatch(r"actions/[a-z-]+@[0-9a-f]{40}", x) for x in re.findall(r"uses: (\S+)", WORKFLOW))
     assert 'branches: ["wip/**", "release/**"]' in WORKFLOW and "${{" not in "".join(re.findall(r"^ +run: (?!\|)(.*)$", WORKFLOW, re.M))      # names go in through the environment
-    body = re.search(r"name: The version before\n.*?run: \|\n(.*?)\n      - name", WORKFLOW, re.S)[1]
+    assert "    needs: plan\n    if: needs.plan.outputs.old != ''\n" in WORKFLOW                    # with comments only the run is shown as skipped, and not as passed
+    body = re.search(r"name: The version before\n.*?run: \|\n(.*?)\n  release-run:", WORKFLOW, re.S)[1]
     for text, rc, out in (("# a comment\n", 0, "old=\n"), ("# a comment\n0.1.9\n", 0, "old=0.1.9\n"), ("0.1.9; id\n", 1, ""), ("0.1.8\n0.1.9\n", 1, "")):
         with_file = f"d=$(mktemp -d); cd $d; mkdir -p lab/github; printf %s {json.dumps(text)} | sed 's/\\\\n/\\n/g' >lab/github/release.txt; export GITHUB_OUTPUT=$d/out; touch out\n"
         r = subprocess.run(["bash", "-e", "-o", "pipefail", "-c", with_file + re.sub(r"^          ", "", body, flags=re.M) + "\ncat out"], capture_output=True, text=True)
         assert r.returncode == rc and (rc or r.stdout == out), (text, r.stdout, r.stderr)
+
+
+@needs_tools
+@pytest.mark.parametrize("broken, says", [("", ""), ("mark", "NOT READY: the files have no fs-verity"), ("greenboot", "NOT READY: the first start did not pass its check"),
+                                          ("status", "NOT READY: not met_on_virtual_tpm")])
+def test_the_pc_before_the_run_is_ready_or_the_job_fails(copy, broken, says):
+    """The first version of the script took the snapshot in any state."""
+    lab = copy / "lab"
+    (lab / "host-container.sh").write_text('#!/bin/bash\ncd "${0%/lab/*}"; shift; export PATH="$PWD/lab/bin:$PATH"; exec "$@"\n')
+    (lab / "bin").mkdir()
+    for name in ("podman", "nproc", "sleep"):
+        (lab / "bin" / name).write_text("#!/bin/bash\necho 4\n")
+    for name in ("image-iso.sh", "image-validate.sh", "verifier-start.sh", "vm-start.sh", "vm-stop.sh"):
+        (lab / name).write_text(f'#!/bin/bash\necho "{name} $*" >>"$PWD/did"\n')
+    (lab / "vm-snapshot.sh").write_text('#!/bin/bash\necho "snapshot $*" >>"$PWD/did"\n')
+    (lab / "vm-ssh.sh").write_text(f"""#!/bin/bash
+case "$2" in
+  *ostree.cfs*) echo "-rw-r--r-{'-' if broken == 'mark' else 'T'}. 1 root root 5 Dec 1 00:00 /ostree/deploy/default/deploy/x.0/.ostree.cfs" ;;
+  *greenboot-success*) exit {3 if broken == 'greenboot' else 0} ;;
+  *boot_id*) cat "$PWD/boots" 2>/dev/null || echo first ;;
+  *reboot*) echo second >"$PWD/boots" ;;
+  *"tgos status"*) exit {1 if broken == 'status' else 3} ;;
+esac
+""")
+    for f in (*lab.glob("*.sh"), *(lab / "bin").iterdir()):
+        f.chmod(0o755)
+    (copy / "release").mkdir()
+    (copy / "release/tested-images.json").write_text(json.dumps({"9.8.6": {"tgos": "sha256:" + "a" * 64}}))
+    r = script(copy, "previous", "9.8.6")
+    did = (copy / "did").read_text()
+    assert says in r.stdout and (r.returncode == 0) == (not broken), r.stdout + r.stderr
+    assert ("snapshot tgos-dev create m6-protected-9.8.6\n" in did) == (not broken)
+    assert did.index("image-validate.sh create") < did.index("verifier-start.sh 8080")                 # the verifier trusts certificates that come with the first VM's TPM
+    assert "the published 9.8.6 (sha256:aaaa" in (copy.parent / "lab/installed.log").read_text()

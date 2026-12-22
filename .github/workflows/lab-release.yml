@@ -15,7 +15,24 @@ permissions:
   contents: read
 
 jobs:
+  plan:
+    name: is a run asked for
+    runs-on: ubuntu-24.04
+    outputs:
+      old: ${{ steps.old.outputs.old }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The version before
+        id: old
+        run: |
+          old=$(grep -v '^#' lab/github/release.txt | grep . || true)
+          [[ -z $old || $old =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "lab/github/release.txt: one line with a version"; exit 1; }
+          echo "old=$old" >>"$GITHUB_OUTPUT"
   release-run:
+    needs: plan
+    if: needs.plan.outputs.old != ''
     strategy:
       fail-fast: false
       matrix:
@@ -31,48 +48,42 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: The version before
-        id: old
-        run: |
-          old=$(grep -v '^#' lab/github/release.txt | grep . || true)
-          [[ -z $old || $old =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "lab/github/release.txt: one line with a version"; exit 1; }
-          echo "old=$old" >>"$GITHUB_OUTPUT"
       - name: Get the machine and the lab ready
-        if: steps.old.outputs.old
         run: sudo bash lab/github/release-run.sh machine
       - name: A PC with the version before
-        if: steps.old.outputs.old && matrix.part == 'run'
+        if: matrix.part == 'run'
         env:
-          OLD: ${{ steps.old.outputs.old }}
+          OLD: ${{ needs.plan.outputs.old }}
         run: sudo bash lab/github/release-run.sh previous "$OLD"
       - name: A PC with the new version
-        if: steps.old.outputs.old && matrix.part == 'after'
+        if: matrix.part == 'after'
         run: sudo bash lab/github/release-run.sh fresh
       - name: The tests after a release run
-        if: steps.old.outputs.old && matrix.part == 'after'
+        if: matrix.part == 'after'
         timeout-minutes: 240
         run: sudo bash lab/github/release-run.sh after
       - name: The release run
-        if: steps.old.outputs.old && matrix.part == 'run'
+        if: matrix.part == 'run'
         env:
-          OLD: ${{ steps.old.outputs.old }}
+          OLD: ${{ needs.plan.outputs.old }}
         timeout-minutes: 300
         run: sudo bash lab/github/release-run.sh run "$OLD"
       - name: What it made
-        if: always() && steps.old.outputs.old
+        if: always()
         run: sudo bash lab/github/release-run.sh keep "$KEPT"; sudo chown -R "$USER" "$KEPT"
       - name: Keep the records
-        if: always() && steps.old.outputs.old
+        if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: records-${{ matrix.part }}
           path: |
             /home/runner/kept/evidence.tar.zst
+            /home/runner/kept/deleted.txt
             /home/runner/kept/lab-logs.tar.zst
           compression-level: 0
           retention-days: 14
       - name: Keep the installer
-        if: steps.old.outputs.old && matrix.part == 'run'
+        if: matrix.part == 'run'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: installer
