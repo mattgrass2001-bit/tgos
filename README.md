@@ -14,11 +14,12 @@ for a public service. What each anti-cheat asks of a PC, and what TGOS still lac
 Weaknesses go to a private report ([SECURITY.md](SECURITY.md)). The repository is under the Apache License 2.0
 ([licence](#licence)).
 
-## What version 0.1.8 is, and is not
+## What version 0.1.9 is, and is not
 
-- **0.1.8 is the current version**, released on 2026-12-15 on Bazzite 45.20261207 with kernel 7.3.6-ogc4.1. It repairs the
+- **0.1.9 is the current version**, released on 2026-12-22 on the Bazzite base of 0.1.8, 45.20261207 with kernel 7.3.6-ogc4.1
+  ([D-225](docs/decisions.md#d-225)). Its release run in lab VMs is E-286 ([judged results](evidence/M5/0.1.9/judged-stages.txt)) (VIRTUAL). 0.1.8 repaired the
   faults that the first real PC showed with 0.1.7 and a critical fault of 0.1.5 to 0.1.7 in how enrolled keys are read
-  (KI-47, UNIT). Its release run passed every step in the lab (E-144, VIRTUAL). What is shown for it, and at which level:
+  (KI-47, UNIT). 0.1.8's release run passed every step in the lab (E-144, VIRTUAL). What is shown for it, and at which level:
   [docs/status.md](docs/status.md#versions). Releasing raises no level. The next bullets were written for 0.1.7 and name the
   version where it matters; 0.1.8's run is recorded in [evidence/M4/0.1.8](evidence/M4/0.1.8) and
   [evidence/M5/0.1.8](evidence/M5/0.1.8/summary.txt).
@@ -99,10 +100,11 @@ Weaknesses go to a private report ([SECURITY.md](SECURITY.md)). The repository i
   let Goose Goose Duck into an online room for seconds, and BattlEye kept the native client of Unturned connected to a
   server of our own for almost 15 minutes ([record](evidence/physical/games-2026-12-11.md), E-065). Every other title is
   unverified ([matrix](docs/game-compatibility-matrix.md)).
-- **The installer ISO of 0.1.8 is published** (since 2026-12-16, [release `v0.1.8`](https://github.com/mattgrass2001-bit/tgos/releases/tag/v0.1.8),
-  [D-100](docs/decisions.md#d-100)): `tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso` (SHA-256 `84d4999516961606bf7b9a962fd7936f8fd8a6a849fe54b363fc2c32f206a2a2`,
-  [build record](evidence/M4/0.1.8/iso/artifacts.txt)), the file that the release run built and recorded. It was installed by
-  hand once in a lab VM before the upload (E-208, VIRTUAL, [record](evidence/M5/0.1.8/iso-by-hand/README.md)); no real PC has been installed from it. It comes in three parts,
+- **The installer ISO of 0.1.9 is published** (since 2026-12-22, [release `v0.1.9`](https://github.com/mattgrass2001-bit/tgos/releases/tag/v0.1.9),
+  [D-100](docs/decisions.md#d-100)): `tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso` (SHA-256 `0a4b74371cde190bdd04c80420b1f190b132b2a3726337edcd88d67e352b6633`,
+  build record [artifacts.txt](evidence/M4/0.1.9/iso/artifacts.txt)), the file that the release run built and recorded. No real PC has been
+  installed from it **[UNTESTED]**. It was installed by hand once in a lab VM before
+  its upload (E-286, VIRTUAL, [record](evidence/M5/0.1.9/iso-by-hand/README.md)). It comes in four parts,
   because GitHub takes no file of 2 GiB or more; the guide says how to join and check them
   ([§2](docs/install-and-recovery.md#2-install-from-the-iso)). The ISOs of 0.1.7 and 0.1.6 are not published; git has their
   checksum files in `release/`. A PC with stock
@@ -112,7 +114,7 @@ Weaknesses go to a private report ([SECURITY.md](SECURITY.md)). The repository i
 ## What it consists of
 - **Base:** a bootc image derived from Bazzite (Universal Blue), pinned by digest. Microsoft UEFI CA → Fedora shim →
   Fedora-signed GRUB → Universal-Blue-signed kernel and modules, all byte-for-byte unchanged ([image/](image/README.md)).
-  On `dev` (unreleased), TGOS builds its own initramfs, with a dracut module of its own ([D-115](docs/decisions.md#d-115)).
+  Since 0.1.9 TGOS builds its own initramfs, with a dracut module of its own ([D-115](docs/decisions.md#d-115)).
 - **Protected Gaming Mode (default boot):** kernel parameters for lockdown, module signatures, kexec, the IOMMU and the
   BPF LSM, shipped in the image and measured into the TPM at every boot. A separate **General (developer) mode** entry
   starts the same system without them, for hardware tuning, kexec and debugging. The measurements tell the two apart.
@@ -120,13 +122,13 @@ Weaknesses go to a private report ([SECURITY.md](SECURITY.md)). The repository i
   ([docs/protected-gaming-mode.md](docs/protected-gaming-mode.md)).
 - **Status check:** `sudo tgos status` judges this boot and says what to change. The verdict counts 12 checks for
   Epic's eight published requirements, the measured kernel command line (K-6) and, in Protected Gaming Mode, its
-  runtime enforcement (PM-2). On `dev` (unreleased), a Protected Gaming Mode boot also counts K-10: the kernel and initrd
+  runtime enforcement (PM-2). Since 0.1.9 a Protected Gaming Mode boot also counts K-10: the kernel and initrd
   must be those of a published release ([D-106](docs/decisions.md#d-106)).
 - **Attestation:** `tgos attest` sends TPM-signed evidence to a separate pure-Python **development verifier**
   (`tgos verifier`), which checks the TPM's certificate, the quote and the boot log and signs its result
   ([docs/attestation-protocol.md](docs/attestation-protocol.md)).
-- **Dashboard:** a GTK4/libadwaita app that shows the same checks ([src/tgos/dashboard](src/tgos/dashboard)). On `dev`, not
-  released yet, it also has a page that shows what updates do on the PC and goes back to the version before with a button (E-310).
+- **Dashboard:** a GTK4/libadwaita app that shows the same checks ([src/tgos/dashboard](src/tgos/dashboard)). Since 0.1.9
+  it also has a page that shows what updates do on the PC and goes back to the version before with a button (E-310).
 - **Updates (since 0.1.6):** the installer sets `ghcr.io/mattgrass2001-bit/tgos:stable` as the update source, and the image
   has one signature rule for the project's namespace with two public keys
   ([unattended installation in a VM](evidence/M5/0.1.7/iso/tgos-iso-install.txt), [image/](image/README.md)). They are
@@ -159,7 +161,7 @@ Weaknesses go to a private report ([SECURITY.md](SECURITY.md)). The repository i
 | Path | Contents |
 |---|---|
 | [src/tgos/](src/tgos) | Agent, verifier, policy engine, TPM/event-log parsers, collectors, dashboard, mode/boot-entry tools, games check |
-| [data/](data) | Protected kernel parameters, well-known Secure Boot keys, shim/GRUB reference digests, TPM manufacturer roots, the update source, game matrix data; on `dev` also kernel/initrd reference values, a still empty list of deployment values, and revoked TPM certificates |
+| [data/](data) | Protected kernel parameters, well-known Secure Boot keys, shim/GRUB reference digests, TPM manufacturer roots, the update source, game matrix data; since 0.1.9 also kernel/initrd reference values, a still empty list of deployment values, and revoked TPM certificates |
 | [image/](image), [packaging/](packaging) | bootc Containerfile, build and installer configuration; dashboard packaging |
 | [lab/](lab) | The test lab, in one container: QEMU/KVM with OVMF Secure Boot and software TPMs; VM lifecycle, snapshots, verifier, image and ISO builds, release build and test; tests with real games |
 | [tools/](tools) | Tools for a user's PC (`check-windows-pc.py`, `switch-from-bazzite.py`, `write-usb.ps1`, `first-start-report.py` and others) and for the maintainers (reference values, TPM roots, key lists, name redaction, the link check), and for other verifiers (`evidence-files.py`, `check-evidence-files.py`: TGOS's evidence as tpm2-tools' files, checked without TGOS's code) |
