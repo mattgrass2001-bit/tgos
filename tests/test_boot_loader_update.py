@@ -392,9 +392,10 @@ def test_the_drop_in_waits_for_the_efi_partition():
     assert "\n[Unit]\nWantsMountsFor=/boot/efi\n" in text and "\n[Service]\nExecStart=\nExecStart=/usr/libexec/tgos/tgos-boot-loader-update\n" in text
 
 
-def test_the_script_is_executable_in_git():
-    out = subprocess.run(["git", "ls-files", "-s", str(SCRIPT.relative_to(ROOT))], cwd=ROOT, capture_output=True, text=True).stdout
-    assert out.startswith("100755 ")
+def test_the_script_is_executable_in_the_checkout():
+    """The checkout's own mode, not `git ls-files`: CI runs the tests as root in a container, where git refuses the runner's
+    checkout (dubious ownership). build.sh's mode for it is test_failed_updates' test of every file kept executable."""
+    assert SCRIPT.stat().st_mode & 0o111 == 0o111
 
 
 # --- build.sh's checks ----------------------------------------------------------------------------------------------------
