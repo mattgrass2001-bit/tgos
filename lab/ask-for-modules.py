@@ -19,6 +19,19 @@ def netlink(protocol, kind, flags, body):
             if code:
                 raise OSError(code, os.strerror(code))
 
+def nf_table_object(name):                                           # nftables: a table with a "ct helper" object of this name, in one batch
+    number = lambda n: struct.pack(">I", n)
+    def message(kind, flags, body, family=2, subsystem=10):
+        return struct.pack("=IHHIIBBH", 20 + len(body), subsystem << 8 | kind if subsystem else kind, 1 | flags, 1, 0, family, 0, 0 if subsystem else 10 << 8) + body
+    helper = attr(1, text(name)) + attr(2, struct.pack(">H", 0x0800)) + attr(3, b"\x11")
+    with socket.socket(socket.AF_NETLINK, socket.SOCK_RAW, 12) as s:
+        s.settimeout(20)
+        s.sendto(message(16, 0, b"", 0, 0) + message(0, 0x400, attr(1, text("lab"))) + message(18, 0x404, attr(1, text("lab")) + attr(2, text("lab")) + attr(3, number(3)) + attr(4 | 0x8000, helper))
+                 + message(17, 0, b"", 0, 0), (0, 0))
+        code = -struct.unpack_from("=i", s.recv(65536), 16)[0]
+        if code:
+            raise OSError(code, os.strerror(code))
+
 def text(s):
     return s.encode() + b"\0"
 
@@ -51,6 +64,15 @@ def queue(name):                                                     # a new han
 
 def action(name):                                                    # an action alone is for the PC's own root; as part of a filter anybody may ask for it
     netlink(0, 44, 0x600, FILTER + attr(1, text("matchall")) + attr(2, attr(2, attr(1, attr(1, text(name))))))
+
+def match(kind):                                                     # an extended match, in a filter of the kind cgroup, which is part of the kernel
+    tree = attr(1, struct.pack("=HH", 1, 0)) + attr(2, attr(1, struct.pack("=HHHH", 0, int(kind), 0, 0)))
+    netlink(0, 44, 0x600, struct.pack("=BxxxiIII", 0, 1, 1, 0x10000, 1 << 16 | 8) + attr(1, text("cgroup")) + attr(2, attr(3, tree)))
+
+def route(encapsulation):                                            # a route that wraps its packets
+    kind = {"MPLS": 1, "ILA": 3}[encapsulation]
+    netlink(0, 24, 0x600, struct.pack("=BBBBBBBBI", 2, 32, 0, 0, 254, 4, 0, 1, 0) + attr(1, bytes((192, 0, 2, 1))) + attr(4, struct.pack("=i", 1)) + attr(21, struct.pack("=H", kind)) + attr(22, b""))
+
 ANY = (1, 2, 3, 5)                                                   # stream, datagram, raw, packets in order
 ASK = {                                                              # how a program asks for an alias. The first pattern that fits is used
     r"net-pf-16-proto-4-type-(\d+)": lambda f: netlink(4, 20, 0x300, struct.pack("=BB62x", int(f), 0)),
@@ -64,28 +86,38 @@ ASK = {                                                              # how a pro
     r"net-sch-(.+)": queue,
     r"net-cls-(.+)": lambda n: netlink(0, 44, 0x600, FILTER + attr(1, text(n))),
     r"net-act-(.+)": action,
-    r"tcp-ulp-(.+)": kernel_tcp,
+    r"ematch-kind-(\d+)": match,
+    r"rtnl-lwt-(MPLS|ILA)": route,
+    r"nfct-helper-(.+)": nf_table_object,
+    r"tcp-ulp-(.+)": kernel_tcp,                                     # the kernel asks for these only if the PC's own root wants them
     r"fs-(.+)": mount,
 }
 
-def main(path, own=True):
+def main(path):
     uid, gid = os.getuid(), os.getgid()
-    if own:                                                          # what every program may have: namespaces of its own, with root's rights inside them only
-        os.unshare(os.CLONE_NEWUSER | os.CLONE_NEWNET | os.CLONE_NEWNS)
-        for name, line in (("setgroups", "deny"), ("uid_map", f"0 {uid} 1"), ("gid_map", f"0 {gid} 1")):
-            with open(f"/proc/self/{name}", "w") as f:
-                f.write(line)
-        netlink(0, 16, 0, struct.pack("=BxHiII", 0, 0, 1, 1, 1))     # the loopback device up
-        netlink(0, 36, 0x600, TC + attr(1, text("fq_codel")))        # and a queue that takes filters
     with open(path) as f:
-        aliases = sorted({w[1] for w in map(str.split, f) if len(w) == 3 and w[0] == "alias"})
+        aliases = {(w[1], w[2].replace("-", "_")) for w in map(str.split, f) if len(w) == 3 and w[0] == "alias" and ":" not in w[1]}
     print("user", uid, "asks for what", path, "lists")
     start, asked = modules(), 0
     todo = {}
-    for a in aliases:
+    for a in sorted({a for a, _ in aliases}):
         if (pattern := next((p for p in ASK if re.fullmatch(p, a)), None)):
             todo.setdefault(pattern, []).append(a)
-    for pattern, mine in sorted(todo.items()):                       # filters and actions come before the queues, which take the place of theirs
+    print("cannot ask for:", *sorted({m for _, m in aliases} - {m for a, m in aliases if any(a in mine for mine in todo.values())}))
+    if uid == 0:                                                     # with the rights of the PC's own root
+        for a in todo.get(r"tcp-ulp-(.+)", []):
+            try:
+                kernel_tcp(a[8:])
+            except OSError as e:
+                print(f"{a} with root's rights: {e.strerror}")
+    # what every program may have: namespaces of its own, with root's rights inside them only
+    os.unshare(os.CLONE_NEWUSER | os.CLONE_NEWNET | os.CLONE_NEWNS)
+    for name, line in (("setgroups", "deny"), ("uid_map", f"0 {uid} 1"), ("gid_map", f"0 {gid} 1")):
+        with open(f"/proc/self/{name}", "w") as f:
+            f.write(line)
+    netlink(0, 16, 0, struct.pack("=BxHiII", 0, 0, 1, 1, 1))         # the loopback device up
+    netlink(0, 36, 0x600, TC + attr(1, text("fq_codel")))            # and a queue that takes filters
+    for pattern, mine in sorted(todo.items(), key=lambda p: (p[0].startswith("net-sch-"), p[0])):      # filters and actions before the queues, which take the place of theirs
         before, said = modules(), collections.Counter()
         for a in mine:
             try:

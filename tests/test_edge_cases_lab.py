@@ -52,12 +52,13 @@ def test_every_case_that_the_page_leaves_to_a_vm_has_a_place():
 class Modules:
     """What a PC's kernel loads when a program asks for everything, in an image that closes some modules (KI-261)."""
     MARK = base64.b64encode(ec.ASK_FOR_MODULES.encode()).decode()
-    FILES = {"tgos-closed-protocols.conf": {"sctp", "sctp_diag", "rds"}, "tgos-closed-traffic-control.conf": {"sch_hfsc", "act_ife"}}
-    BRINGS = {"sctp": {"sctp"}, "sctp_diag": {"sctp", "sctp_diag"}, "rds": {"rds"}, "sch_hfsc": {"sch_hfsc"}, "wireguard": {"wireguard"}, "vxlan": {"vxlan"}, "sch_htb": {"sch_htb"}}
+    FILES = {"tgos-closed-protocols.conf": {"sctp", "sctp_diag", "rds"}, "tgos-closed-traffic-control.conf": {"sch_hfsc", "act_meta_mark"}, "tgos-closed-tls.conf": {"bonding", "tls"}}
+    BRINGS = {"bonding": {"bonding", "tls"}, "tls": {"tls"}, "sctp": {"sctp"}, "sctp_diag": {"sctp", "sctp_diag"}, "rds": {"rds"}, "sch_hfsc": {"sch_hfsc"}, "wireguard": {"wireguard"}, "vxlan": {"vxlan"}, "sch_htb": {"sch_htb"}}
 
     def __init__(self):
         self.files, self.empty, self.loaded, self.at_start = {f: set(m) for f, m in self.FILES.items()}, set(), set(), set()
         self.user, self.asked, self.ldisc, self.way_back_works, self.by_name, self.left_behind = 1000, 198, "0", True, True, False
+        self.cannot, self.bond, self.copy, self.copy_works, self.copy_opens = "9pnet act_meta_mark", False, False, True, {"sctp"}
 
     def ssh(self, command):
         if command == "cut -d' ' -f1 /proc/modules":
@@ -66,7 +67,7 @@ class Modules:
             closed = set().union(*(m for f, m in self.files.items() if f not in self.empty), set())
             new = set().union(*(b for m, b in self.BRINGS.items() if m not in closed)) - self.loaded
             self.loaded |= new
-            return 0, f"user {0 if '| sudo python3' in command else self.user} asks for what x lists\nasked {self.asked} aliases; came in all: {' '.join(sorted(new))}"
+            return 0, f"user {0 if '| sudo python3' in command else self.user} asks for what x lists\ncannot ask for: {self.cannot}\nasked {self.asked} aliases; came in all: {' '.join(sorted(new))}"
         if command.startswith("ls /usr/lib/modprobe.d/"):
             return 0, "\n".join(self.files)
         if command.startswith("cat /usr/lib/modprobe.d/tgos-closed-"):
@@ -77,6 +78,20 @@ class Modules:
             self.empty = set(command.split("touch ")[1].split()) if self.way_back_works else set()
         elif command.startswith("cd /etc/modprobe.d && sudo rm "):
             self.empty = self.empty if self.left_behind else set()
+        elif command.startswith("sudo ip link add lab-bond type bond"):
+            if "tgos-closed-tls.conf" not in self.empty and not self.bond:
+                return 2, "Error: Unknown device type."
+            self.loaded |= {"bonding", "tls"}
+        elif command.startswith("sed '/^blacklist sctp$/d' "):
+            self.copy = self.copy_works
+        elif command == "sudo rm /etc/modprobe.d/tgos-closed-protocols.conf":
+            self.copy = False
+        elif command.startswith("python3 -c 'import socket; socket.socket(2, 1, 132)'"):
+            self.loaded |= {"sctp"} if self.copy else set()
+            return (0, "") if self.copy else (1, "OSError")
+        elif command.startswith("python3 -c 'import socket; socket.socket(21, 5, 0)'"):
+            self.loaded |= self.copy_opens & {"rds"}
+            return (0, "") if "rds" in self.copy_opens else (1, "OSError")
         elif command == "sudo modprobe sctp && sudo modprobe sch_hfsc":
             self.loaded |= {"sctp", "sch_hfsc"} if self.by_name else set()
         else:
@@ -805,8 +820,13 @@ def test_an_image_that_has_only_one_layer_more_shares_all_the_others():
     (lambda m: setattr(m, "ldisc", "1"), "dev.tty.ldisc_autoload = 1"),
     (lambda m: setattr(m, "by_name", False), "root still loads closed modules by their names"),
     (lambda m: setattr(m, "way_back_works", False), "the way back works"),
-    (lambda m: setattr(m, "left_behind", True), "closed again: rds, sch_hfsc, sctp, sctp_diag"),
-], ids=["healthy", "no files", "another way in", "asked as root", "hardly asked", "no control", "loaded at the start", "line disciplines", "not by name", "no way back", "left open"])
+    (lambda m: setattr(m, "left_behind", True), "closed again: bonding, rds, sch_hfsc, sctp, sctp_diag, tls"),
+    (lambda m: setattr(m, "bond", True), "a network bond is refused, for root too"),
+    (lambda m: setattr(m, "copy_works", False), "with a copy of the file in /etc without its line, it does"),
+    (lambda m: setattr(m, "copy", True), "a program gets no SCTP socket"),
+    (lambda m: setattr(m, "copy_opens", {"sctp", "rds"}), "and the other lines of the copy still hold"),
+    (lambda m: setattr(m, "cannot", "9pnet"), "asked for and not here: act_meta_mark"),
+], ids=["healthy", "no files", "another way in", "asked as root", "hardly asked", "no control", "loaded at the start", "line disciplines", "not by name", "no way back", "left open", "a bond", "no way back for one", "an SCTP socket", "a copy that opens all", "an unknown request"])
 def test_the_case_of_closed_modules_sees_a_module_that_comes(change, says, tmp_path, monkeypatch):
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
     v = Dry(tmp_path)
@@ -824,5 +844,6 @@ def test_the_program_of_that_case_knows_how_to_ask():
     def kind(alias):
         return next((p for p in module["ASK"] if re.fullmatch(p, alias)), None)
     assert kind("net-pf-16-proto-4-type-2-132").endswith(r"type-(\d+)-(\d+)") and kind("net-pf-16-proto-4-type-43").startswith("net-pf-16-proto-4-type")
+    assert all(kind(a) for a in ("ematch-kind-3", "rtnl-lwt-MPLS", "nfct-helper-h323", "nfct-helper-Q.931")) and kind("rtnl-lwt-SEG6") is None
     assert kind("net-pf-16-proto-16-family-ovs_meter").endswith("family-(.+)") and kind("net-pf-2-proto-132") == r"net-pf-(\d+)-proto-(\d+)" and kind("net-pf-21") == r"net-pf-(\d+)"
     assert all(kind(a) for a in ("rtnl-link-bond", "net-sch-hfsc", "net-cls-route", "net-act-ct", "can-proto-2", "tcp-ulp-tls", "fs-afs")) and kind("pci:v000015B3d*") is None

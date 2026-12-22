@@ -3,6 +3,7 @@ kernel/fs/afs/kafs.ko: kernel/net/rxrpc/rxrpc.ko kernel/net/ipv6/ip6_udp_tunnel.
 kernel/crypto/krb5/krb5.ko:
 kernel/lib/crypto/libcurve25519.ko:
 kernel/lib/crypto/libdes.ko:
+kernel/drivers/block/nbd.ko:
 kernel/drivers/scsi/scsi_transport_fc.ko:
 kernel/drivers/scsi/csiostor/csiostor.ko: kernel/drivers/scsi/scsi_transport_fc.ko
 kernel/drivers/net/can/vcan.ko:
@@ -13,13 +14,19 @@ kernel/drivers/net/ethernet/mellanox/mlxfw/mlxfw.ko:
 kernel/drivers/net/wireless/virtual/virt_wifi.ko: kernel/net/wireless/cfg80211.ko kernel/net/rfkill/rfkill.ko
 kernel/drivers/net/bonding/bonding.ko: kernel/net/tls/tls.ko
 kernel/drivers/net/wireguard/wireguard.ko: kernel/lib/crypto/libcurve25519.ko kernel/net/ipv6/ip6_udp_tunnel.ko kernel/net/ipv4/udp_tunnel.ko
+kernel/drivers/net/macsec.ko:
 kernel/drivers/net/amt.ko: kernel/net/ipv4/udp_tunnel.ko
+kernel/drivers/net/geneve.ko: kernel/net/ipv6/ip6_udp_tunnel.ko kernel/net/ipv4/udp_tunnel.ko
 kernel/drivers/net/bareudp.ko: kernel/net/ipv6/ip6_udp_tunnel.ko kernel/net/ipv4/udp_tunnel.ko
 kernel/drivers/net/gtp.ko: kernel/net/ipv6/ip6_udp_tunnel.ko kernel/net/ipv4/udp_tunnel.ko
+kernel/drivers/net/nlmon.ko:
 kernel/drivers/net/pfcp.ko: kernel/net/ipv4/udp_tunnel.ko
+kernel/drivers/net/vsockmon.ko: kernel/net/vmw_vsock/vsock.ko
 kernel/drivers/net/ppp/ppp_generic.ko: kernel/drivers/net/slip/slhc.ko
 kernel/drivers/net/ppp/pppox.ko: kernel/drivers/net/ppp/ppp_generic.ko kernel/drivers/net/slip/slhc.ko
 kernel/drivers/net/slip/slhc.ko:
+kernel/drivers/net/netdevsim/netdevsim.ko: kernel/drivers/ptp/ptp_mock.ko kernel/net/psample/psample.ko
+kernel/drivers/ptp/ptp_mock.ko:
 kernel/drivers/infiniband/core/ib_core.ko:
 kernel/drivers/dibs/dibs.ko:
 kernel/net/802/stp.ko: kernel/net/llc/llc.ko
@@ -58,14 +65,31 @@ kernel/net/sched/sch_dualpi2.ko:
 kernel/net/sched/cls_route.ko:
 kernel/net/sched/cls_basic.ko:
 kernel/net/sched/cls_flow.ko:
+kernel/net/sched/em_cmp.ko:
+kernel/net/sched/em_nbyte.ko:
+kernel/net/sched/em_u32.ko:
+kernel/net/sched/em_meta.ko:
+kernel/net/sched/em_text.ko:
+kernel/net/sched/em_canid.ko:
+kernel/net/sched/em_ipset.ko: kernel/net/netfilter/ipset/ip_set.ko
+kernel/net/sched/em_ipt.ko:
 kernel/net/netfilter/nf_conntrack.ko: kernel/net/ipv6/netfilter/nf_defrag_ipv6.ko kernel/net/ipv4/netfilter/nf_defrag_ipv4.ko
+kernel/net/netfilter/nf_conntrack_amanda.ko: kernel/net/netfilter/nf_conntrack.ko kernel/net/ipv6/netfilter/nf_defrag_ipv6.ko kernel/net/ipv4/netfilter/nf_defrag_ipv4.ko
+kernel/net/netfilter/nf_conntrack_h323.ko: kernel/net/netfilter/nf_conntrack.ko kernel/net/ipv6/netfilter/nf_defrag_ipv6.ko kernel/net/ipv4/netfilter/nf_defrag_ipv4.ko
+kernel/net/netfilter/nf_conntrack_broadcast.ko: kernel/net/netfilter/nf_conntrack.ko kernel/net/ipv6/netfilter/nf_defrag_ipv6.ko kernel/net/ipv4/netfilter/nf_defrag_ipv4.ko
+kernel/net/netfilter/nf_conntrack_snmp.ko: kernel/net/netfilter/nf_conntrack_broadcast.ko kernel/net/netfilter/nf_conntrack.ko kernel/net/ipv6/netfilter/nf_defrag_ipv6.ko kernel/net/ipv4/netfilter/nf_defrag_ipv4.ko
+kernel/net/netfilter/nf_conntrack_sane.ko: kernel/net/netfilter/nf_conntrack.ko kernel/net/ipv6/netfilter/nf_defrag_ipv6.ko kernel/net/ipv4/netfilter/nf_defrag_ipv4.ko
 kernel/net/netfilter/nf_nat.ko: kernel/net/netfilter/nf_conntrack.ko kernel/net/ipv6/netfilter/nf_defrag_ipv6.ko kernel/net/ipv4/netfilter/nf_defrag_ipv4.ko
+kernel/net/netfilter/nf_nat_amanda.ko: kernel/net/netfilter/nf_conntrack_amanda.ko kernel/net/netfilter/nf_nat.ko kernel/net/netfilter/nf_conntrack.ko kernel/net/ipv6/netfilter/nf_defrag_ipv6.ko kernel/net/ipv4/netfilter/nf_defrag_ipv4.ko
 kernel/net/netfilter/nf_conncount.ko: kernel/net/netfilter/nf_conntrack.ko kernel/net/ipv6/netfilter/nf_defrag_ipv6.ko kernel/net/ipv4/netfilter/nf_defrag_ipv4.ko
 kernel/net/netfilter/nf_tables.ko:
 kernel/net/netfilter/nf_flow_table.ko: kernel/net/netfilter/nf_tables.ko kernel/net/netfilter/nf_conntrack.ko kernel/net/ipv6/netfilter/nf_defrag_ipv6.ko kernel/net/ipv4/netfilter/nf_defrag_ipv4.ko
 kernel/net/netfilter/xt_ipvs.ko: kernel/net/netfilter/ipvs/ip_vs.ko kernel/net/netfilter/nf_conntrack.ko kernel/net/ipv6/netfilter/nf_defrag_ipv6.ko kernel/net/ipv4/netfilter/nf_defrag_ipv4.ko
+kernel/net/netfilter/ipset/ip_set.ko:
 kernel/net/netfilter/ipvs/ip_vs.ko: kernel/net/netfilter/nf_conntrack.ko kernel/net/ipv6/netfilter/nf_defrag_ipv6.ko kernel/net/ipv4/netfilter/nf_defrag_ipv4.ko
 kernel/net/ipv4/netfilter/nf_defrag_ipv4.ko:
+kernel/net/ipv4/netfilter/nf_nat_h323.ko: kernel/net/netfilter/nf_conntrack_h323.ko kernel/net/netfilter/nf_nat.ko kernel/net/netfilter/nf_conntrack.ko kernel/net/ipv6/netfilter/nf_defrag_ipv6.ko kernel/net/ipv4/netfilter/nf_defrag_ipv4.ko
+kernel/net/ipv4/netfilter/nf_nat_snmp_basic.ko: kernel/net/netfilter/nf_conntrack_snmp.ko kernel/net/netfilter/nf_conntrack_broadcast.ko kernel/net/netfilter/nf_conntrack.ko kernel/net/ipv6/netfilter/nf_defrag_ipv6.ko kernel/net/ipv4/netfilter/nf_defrag_ipv4.ko
 kernel/net/ipv4/ip_tunnel.ko:
 kernel/net/ipv4/udp_tunnel.ko:
 kernel/net/ipv6/netfilter/nf_defrag_ipv6.ko:
@@ -108,6 +132,7 @@ kernel/net/nfc/nfc.ko: kernel/net/rfkill/rfkill.ko
 kernel/net/psample/psample.ko:
 kernel/net/ife/ife.ko:
 kernel/net/openvswitch/openvswitch.ko: kernel/net/nsh/nsh.ko kernel/net/netfilter/nf_conncount.ko kernel/net/netfilter/nf_nat.ko kernel/net/netfilter/nf_conntrack.ko kernel/net/ipv6/netfilter/nf_defrag_ipv6.ko kernel/net/ipv4/netfilter/nf_defrag_ipv4.ko kernel/net/psample/psample.ko
+kernel/net/vmw_vsock/vsock.ko:
 kernel/net/nsh/nsh.ko:
 kernel/net/hsr/hsr.ko:
 kernel/net/qrtr/qrtr.ko:
