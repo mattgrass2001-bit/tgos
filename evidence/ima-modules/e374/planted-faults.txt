@@ -1,0 +1,67 @@
+# E-374 planted faults, second run (after the tests the first run asked for), cloud container 2026-12-22
+$ PYTHONPATH=src python3 evidence/ima-modules/e374/tools/planted_faults.py .
+CAUGHT: a file entry known by its name  FAILED tests/test_kernel_modules.py::test_no_module_entry_of_a_7_3_5_start_is_in_the_7_3_6_list[protected]
+CAUGHT: a file entry known by a compressed module's contents  FAILED tests/test_kernel_modules.py::test_a_compressed_modules_contents_count_only_from_memory
+CAUGHT: a buffer's digest not checked against the buffer  FAILED tests/test_kernel_modules.py::test_a_buffer_entry_whose_digest_is_not_its_buffers_leaves_the_result_open
+CAUGHT: init_module's buffer length not checked  FAILED tests/test_kernel_modules.py::test_a_buffer_entry_whose_digest_is_not_its_buffers_leaves_the_result_open
+CAUGHT: the kernel's version taken at any entry  FAILED tests/test_kernel_modules.py::test_the_kernels_version_counts_only_as_entry_1_and_only_if_it_is_k10s_kernel
+CAUGHT: another kernel's version accepted  FAILED tests/test_kernel_modules.py::test_the_kernels_version_counts_only_as_entry_1_and_only_if_it_is_k10s_kernel
+CAUGHT: a loaded policy taken for any other buffer  FAILED tests/test_kernel_modules.py::test_what_cannot_be_compared_leaves_the_result_open[policy-loaded]
+CAUGHT: a violation passed over  FAILED tests/test_kernel_modules.py::test_what_cannot_be_compared_leaves_the_result_open[violation]
+CAUGHT: entries in another PCR judged  FAILED tests/test_kernel_modules.py::test_what_cannot_be_compared_leaves_the_result_open[other-pcr]
+CAUGHT: a SHA-1 digest compared  FAILED tests/test_kernel_modules.py::test_what_cannot_be_compared_leaves_the_result_open[sm3]
+CAUGHT: an fs-verity digest compared  FAILED tests/test_kernel_modules.py::test_what_cannot_be_compared_leaves_the_result_open[verity]
+CAUGHT: boot_aggregate judged as a module  FAILED tests/test_kernel_modules.py::test_every_module_entry_of_the_0_1_8_starts_is_a_listed_module[protected]
+CAUGHT: an empty buffer taken for a buffer  FAILED tests/test_kernel_modules.py::test_an_ima_buf_entry_with_an_empty_buffer_is_a_file_measurement
+CAUGHT: unknown entries past the cap not counted  FAILED tests/test_kernel_modules.py::test_no_module_entry_of_a_7_3_5_start_is_in_the_7_3_6_list[protected]
+CAUGHT: an unknown entry after an opener taken as firm (RK12-1)  FAILED tests/test_kernel_modules.py::test_rk1_after_a_loaded_policy_another_file_leaves_k12_open
+CAUGHT: openers not capped (RK12-2)  FAILED tests/test_kernel_modules.py::test_rk2_many_violations_keep_the_result_small
+CAUGHT: an unknown entry's whole path shown (RK12-7)  FAILED tests/test_kernel_modules.py::test_other_buffers_are_shown_and_names_are_cleaned_and_unknowns_capped
+CAUGHT: names shown as they are  FAILED tests/test_kernel_modules.py::test_other_buffers_are_shown_and_names_are_cleaned_and_unknowns_capped
+CAUGHT: ima_tcb matched as a whole name only (RK12-6)  FAILED tests/test_kernel_modules.py::test_rk6_ima_tcb_is_matched_by_prefix_as_setup_does[ima_tcbx]
+CAUGHT: ima_policy=tcb taken for critical_data  FAILED tests/test_kernel_modules.py::test_the_ima_words_that_may_change_what_is_measured[ima_policy=critical_data|tcb-li
+CAUGHT: a withdrawal in one list lost in the union  FAILED tests/test_kernel_modules.py::test_a_withdrawal_in_any_list_wins_and_lists_are_merged
+CAUGHT: an upper-case digest key accepted  FAILED tests/test_kernel_modules.py::test_a_list_that_is_not_the_format_is_empty_and_a_bad_kernel_is_skipped
+CAUGHT: no limit on a kernel's modules  FAILED tests/test_kernel_modules.py::test_the_list_limits - AssertionError: [...
+CAUGHT: installed deployments' lists not read  FAILED tests/test_kernel_modules.py::test_a_withdrawal_in_an_installed_deployments_list_wins
+CAUGHT: K-12 counted in the verdict  FAILED tests/test_kernel_modules.py::test_k12_warns_on_the_genuine_0_1_8_protected_start_and_is_not_counted
+CAUGHT: no intact seal needed  FAILED tests/test_kernel_modules.py::test_k12_is_unknown_without_a_bound_list_and_an_intact_seal[genuine-missing]
+CAUGHT: K-12 runs without K-10's kernel  FAILED tests/test_kernel_modules.py::test_k12_is_unknown_when_k10_does_not_pass
+CAUGHT: a partly unreadable list judged (RK12-3)  FAILED tests/test_kernel_modules.py::test_rk3_a_list_with_an_unreadable_part_is_not_judged[no-modules]
+CAUGHT: IMA words on the line ignored  FAILED tests/test_kernel_modules.py::test_k12_passes_with_ima_policy_critical_data_and_is_open_with_another_ima_policy
+CAUGHT: unknown entries firm despite IMA words (RK12-1)  FAILED tests/test_kernel_modules.py::test_rk1_with_ima_policy_tcb_another_file_leaves_k12_open
+CAUGHT: a pass without critical data  FAILED tests/test_kernel_modules.py::test_k12_warns_on_the_genuine_0_1_8_protected_start_and_is_not_counted
+CAUGHT: an unlisted module only leaves the result open  FAILED tests/test_kernel_modules.py::test_k12_fails_on_an_unlisted_module_and_the_verdict_does_not_change
+CAUGHT: a withdrawn list not refused  FAILED tests/test_kernel_modules.py::test_k12_fails_when_the_kernels_list_is_withdrawn
+CAUGHT: another kernel's version not refused  FAILED tests/test_kernel_modules.py::test_k12_fails_when_entry_1_names_another_kernel
+CAUGHT: an open result passes  FAILED tests/test_kernel_modules.py::test_k12_passes_with_ima_policy_critical_data_and_is_open_with_another_ima_policy
+CAUGHT: every opener in the detail (RK12-2)  FAILED tests/test_kernel_modules.py::test_rk2_many_violations_keep_the_result_small
+CAUGHT: K-12 applies to a General start  FAILED tests/test_kernel_modules.py::test_k12_does_not_apply_to_a_general_start
+CAUGHT: no local note  FAILED tests/test_kernel_modules.py::test_k12_warns_on_the_genuine_0_1_8_protected_start_and_is_not_counted
+CAUGHT: a mismatched seal carries entries  FAILED tests/test_kernel_modules.py::test_a_seal_checked_against_the_tpms_own_pcrs_carries_entries_only_when_ok
+CAUGHT: a mismatched seal carries entries (replay)  FAILED tests/test_kernel_modules.py::test_an_ok_seal_carries_the_bound_entries_and_never_shows_them
+CAUGHT: entries past the bound prefix (TPM's PCRs)  FAILED tests/test_kernel_modules.py::test_a_seal_checked_against_the_tpms_own_pcrs_carries_entries_only_when_ok
+CAUGHT: entries past the bound prefix (replay)  FAILED tests/test_kernel_modules.py::test_an_ok_seal_carries_the_bound_entries_and_never_shows_them
+CAUGHT: the entries in the result  FAILED tests/test_kernel_modules.py::test_an_ok_seal_carries_the_bound_entries_and_never_shows_them
+CAUGHT: the verifier does not pass the entries  FAILED tests/test_kernel_modules.py::test_k12_through_the_real_verifier - Ass...
+CAUGHT: the verifier passes the entries of any seal  FAILED tests/test_kernel_modules.py::test_k12_through_the_real_verifier_judges_only_what_the_quote_binds
+CAUGHT: the local collector does not pass the entries  FAILED tests/test_kernel_modules.py::test_the_local_collector_passes_the_bound_entries
+CAUGHT: a whiteout ignored  FAILED tests/test_kernel_modules.py::test_the_registry_reader_applies_whiteouts_opaque_directories_and_links
+CAUGHT: a whiteout deletes in its own layer (RK12-5)  FAILED tests/test_kernel_modules.py::test_rk5_a_whiteout_applies_to_lower_layers_only
+CAUGHT: an opaque directory hides its own layer's files  FAILED tests/test_kernel_modules.py::test_the_registry_reader_applies_whiteouts_opaque_directories_and_links
+CAUGHT: an opaque directory ignored  FAILED tests/test_kernel_modules.py::test_the_registry_reader_applies_whiteouts_opaque_directories_and_links
+CAUGHT: an opaque root ignored (RK12-4)  FAILED tests/test_kernel_modules.py::test_rk4_no_digest_of_a_removed_module_is_listed[root-opaque]
+CAUGHT: the directories above a path not kept  FAILED tests/test_kernel_modules.py::test_the_registry_reader_applies_whiteouts_opaque_directories_and_links
+CAUGHT: a file or link over a directory keeps its contents (RK12-4)  FAILED tests/test_kernel_modules.py::test_rk4_no_digest_of_a_removed_module_is_listed[dir-to-link]
+CAUGHT: writes through links not checked (RK12-4)  FAILED tests/test_kernel_modules.py::test_rk4b_a_write_through_a_link_near_the_modules_is_refused[to-modules]
+CAUGHT: link chains not followed  FAILED tests/test_kernel_modules.py::test_rk4b_a_write_through_a_link_near_the_modules_is_refused[chain]
+CAUGHT: a link above the modules not seen  FAILED tests/test_kernel_modules.py::test_rk4b_a_write_through_a_link_near_the_modules_is_refused[above-relative]
+CAUGHT: a hard link to a file that is no module followed blindly  FAILED tests/test_kernel_modules.py::test_the_registry_reader_refuses_what_it_cannot_follow[link-to-no-module]
+CAUGHT: a layer's digest not checked  FAILED tests/test_kernel_modules.py::test_the_registry_reader_checks_each_layers_digest
+CAUGHT: a member below /lib read as usual  FAILED tests/test_kernel_modules.py::test_the_registry_reader_refuses_what_it_cannot_follow[lib]
+CAUGHT: a symbolic link followed under --root  FAILED tests/test_kernel_modules.py::test_add_reads_a_root_merges_a_second_image_and_verify_accepts_it
+CAUGHT: contents recorded for an uncompressed module  FAILED tests/test_kernel_modules.py::test_add_reads_a_root_merges_a_second_image_and_verify_accepts_it
+CAUGHT: verify takes any order  FAILED tests/test_kernel_modules.py::test_verify_refuses_a_list_not_written_as_add_writes_it
+CAUGHT: verify takes a kernel named twice  FAILED tests/test_kernel_modules.py::test_verify_refuses_a_list_not_written_as_add_writes_it
+CAUGHT: a second image's modules replace the first's  FAILED tests/test_kernel_modules.py::test_add_reads_a_root_merges_a_second_image_and_verify_accepts_it
+64/64 planted faults caught

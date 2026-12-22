@@ -1,0 +1,36 @@
+# E-374: the final tests/test_kernel_modules.py (82 tests) on the code before E-374 (dev at d1cdf4b, the E-373 commit)
+# 1) with only the four new files copied in (kernelmodules.py, tools/kernelmodules.py, the list, the tests):
+#    every test of the check K-12, the seal's entries, the verifier and the local collector fails; the tests of the
+#    new list module and tool pass, as they test only the copied files.
+FAILED tests/test_kernel_modules.py::test_k12_warns_on_the_genuine_0_1_8_protected_start_and_is_not_counted
+FAILED tests/test_kernel_modules.py::test_k12_passes_when_the_start_measured_critical_data
+FAILED tests/test_kernel_modules.py::test_k12_fails_on_an_unlisted_module_and_the_verdict_does_not_change
+FAILED tests/test_kernel_modules.py::test_k12_fails_when_entry_1_names_another_kernel
+FAILED tests/test_kernel_modules.py::test_k12_fails_when_the_kernels_list_is_withdrawn
+FAILED tests/test_kernel_modules.py::test_k12_is_unknown_without_a_bound_list_and_an_intact_seal[None-ok]
+FAILED tests/test_kernel_modules.py::test_k12_is_unknown_without_a_bound_list_and_an_intact_seal[es1-ok]
+FAILED tests/test_kernel_modules.py::test_k12_is_unknown_without_a_bound_list_and_an_intact_seal[genuine-mismatch]
+FAILED tests/test_kernel_modules.py::test_k12_is_unknown_without_a_bound_list_and_an_intact_seal[genuine-missing]
+FAILED tests/test_kernel_modules.py::test_k12_is_unknown_without_a_list_for_the_kernel
+FAILED tests/test_kernel_modules.py::test_k12_is_unknown_when_k10_does_not_pass
+FAILED tests/test_kernel_modules.py::test_k12_does_not_apply_to_a_general_start
+FAILED tests/test_kernel_modules.py::test_k12_passes_with_ima_policy_critical_data_and_is_open_with_another_ima_policy
+FAILED tests/test_kernel_modules.py::test_k12_shows_the_local_note_only_in_local_mode
+FAILED tests/test_kernel_modules.py::test_an_ok_seal_carries_the_bound_entries_and_never_shows_them
+FAILED tests/test_kernel_modules.py::test_a_seal_checked_against_the_tpms_own_pcrs_carries_entries_only_when_ok
+FAILED tests/test_kernel_modules.py::test_the_local_collector_passes_the_bound_entries
+FAILED tests/test_kernel_modules.py::test_k12_through_the_real_verifier
+FAILED tests/test_kernel_modules.py::test_rk1_after_a_loaded_policy_another_file_leaves_k12_open
+FAILED tests/test_kernel_modules.py::test_rk1_with_ima_policy_tcb_another_file_leaves_k12_open
+FAILED tests/test_kernel_modules.py::test_rk1_an_unlisted_module_before_anything_opens_the_result_still_fails[policy-loaded]
+FAILED tests/test_kernel_modules.py::test_rk1_an_unlisted_module_before_anything_opens_the_result_still_fails[violation]
+FAILED tests/test_kernel_modules.py::test_rk1_an_unlisted_module_before_anything_opens_the_result_still_fails[other-pcr]
+FAILED tests/test_kernel_modules.py::test_rk2_many_violations_keep_the_result_small
+FAILED tests/test_kernel_modules.py::test_rk3_a_list_with_an_unreadable_part_is_not_judged[no-modules]
+FAILED tests/test_kernel_modules.py::test_rk3_a_list_with_an_unreadable_part_is_not_judged[long-reason]
+FAILED tests/test_kernel_modules.py::test_a_withdrawal_in_an_installed_deployments_list_wins
+FAILED tests/test_kernel_modules.py::test_rk7_a_home_path_does_not_reach_the_result
+FAILED tests/test_kernel_modules.py::test_k12_through_the_real_verifier_judges_only_what_the_quote_binds
+FAILED tests/test_kernel_modules.py::test_k12_through_the_real_verifier_needs_an_intact_seal
+30 failed, 52 passed in 2.31s
+# 2) without the new files: collection fails (ModuleNotFoundError for tgos.policy.kernelmodules), 0 tests run.

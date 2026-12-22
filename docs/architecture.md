@@ -272,7 +272,7 @@ flowchart TB
 
 | Component | Path | Status |
 |---|---|---|
-| **Policy engine** — the 25 check IDs on `dev` (23 in 0.1.8; K-10 and K-11 are new); local and remote paths share all but MB-3, which is remote only | [policy/checks.py](../src/tgos/policy/checks.py), `cmdline.py`, `measured.py`, `wellknown.py`; on `dev` also `bootfiles.py`, `deployment.py`, `authenticode.py` | **[VERIFIED]** unit suite: 1,717 passed, 1 skipped ([0.1.7](../evidence/M4/0.1.7/unit-tests.txt)) |
+| **Policy engine** — the 26 check IDs on `dev` (23 in 0.1.8; K-10, K-11 and K-12 are new); local and remote paths share all but MB-3, which is remote only | [policy/checks.py](../src/tgos/policy/checks.py), `cmdline.py`, `measured.py`, `wellknown.py`; on `dev` also `bootfiles.py`, `deployment.py`, `authenticode.py`, `kernelmodules.py` | **[VERIFIED]** unit suite: 1,717 passed, 1 skipped ([0.1.7](../evidence/M4/0.1.7/unit-tests.txt)) |
 | **Collectors** — runtime security state from kernel interfaces, plus the state of TGOS's enforcement units | [status/collectors.py](../src/tgos/status/collectors.py) | **[VERIFIED, virtual]** on the TGOS image (E-028, E-052, E-054) |
 | **TPM type** — the TPM's maker and firmware (one TPM2_GetCapability) and firmware on a list of faulty versions; faulTPM by processor; ROCA in an Infineon TPM's EK certificate (NV_ReadPublic, NV_Read only without lockout counting); shown by `tgos status`, the dashboard and the Windows pre-check, never part of the verdict | [status/tpminfo.py](../src/tgos/status/tpminfo.py), [status/ekroca.py](../src/tgos/status/ekroca.py) | UNIT only (E-102, E-103, [D-047](decisions.md#d-047), [D-048](decisions.md#d-048)) |
 | **Board and BIOS** — the board's maker and model, the BIOS's version and date, the chipset, the Kernel DMA Protection flag, and the pre-boot DMA flaw (CERT VU#382314) by the makers' chipset lists; shown the same way, never part of the verdict | [status/boardinfo.py](../src/tgos/status/boardinfo.py) | UNIT only (E-103, [D-048](decisions.md#d-048)) |
@@ -654,7 +654,7 @@ The verdict `eac_linux_v2_platform_requirements` (decision **D-009**) counts `VE
 | `not_met` | at least one fails, is **unknown** or is **missing** | 1 |
 
 All other checks (MB-3, SB-4, K-7, K-8, K-9, IO-2, CPU-1, PM-1, VIRT-1, and on `dev` K-11, the deployment in PCR 11,
-[D-121](decisions.md#d-121)) are informational.
+[D-121](decisions.md#d-121), and K-12, the kernel modules in IMA's list, [D-133](decisions.md#d-133)) are informational.
 
 | EAC req | TGOS checks | Basis | Status on the protected boot |
 |---|---|---|---|

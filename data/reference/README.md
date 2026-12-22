@@ -296,3 +296,18 @@ later list (`tools/deployments.py`: `read`, `add`, `verify`), and `tgos status` 
 `tgos.policy.deployment.DeploymentList` loads it as
 K-10 loads `boot-files.json`: a missing or unreadable file lists nothing, a bad entry is skipped, a verifier with a copy
 next to its shim allowlist reads only that, and local status adds every installed deployment's list.
+
+## `kernel-modules.json`: the kernel modules a release published (K-12, D-133)
+
+Format `tgos-kernel-modules/1`. One entry per kernel build (`kernel_version`, the directory name under `/usr/lib/modules`)
+names the `images` and `releases` that carry it, the `sources` it was read from (registry references pinned by digest),
+`withdrawn` (non-empty: the kernel's list is refused, in any list), and two maps from a SHA-256 to the module's path under
+`/usr/lib/modules/<kernel_version>/`: `modules`, the digest of each module file as stored (what IMA records when a module
+is loaded from its file, so the compressed file for a `.ko.xz`), and `unpacked`, the digest of a compressed module's
+contents (what IMA records, as critical data, for a module loaded from memory). The images and releases of one kernel share
+one entry. Written and checked by `tools/kernelmodules.py` (`read`, `add`, `verify`; [build-and-test.md](../../docs/build-and-test.md#publishing-a-version)).
+On 2026-12-22 (E-374): 7.3.6-ogc4.1.fc45.x86_64 from the published 0.1.8 images (`tgos` 5,135 module files, `tgos-nvidia`
+5,140; 39 compressed), 602 KB. Older kernels are not listed: K-12 says `unknown` for them.
+`tgos.policy.kernelmodules.KernelModulesList` loads it as K-10 loads `boot-files.json`: a missing or unreadable file lists
+nothing, a bad entry is skipped (and K-12 then judges nothing, since the skipped entry may have withdrawn a kernel), a
+verifier with a copy next to its shim allowlist reads only that, and local status adds every installed deployment's list.
