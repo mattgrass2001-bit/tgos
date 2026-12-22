@@ -203,6 +203,13 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `::test_k12_through_the_real_verifier_needs_an_intact_seal`, `::test_the_local_collector_passes_the_bound_entries`).
   A module that a release withdrew (`withdrawn_modules`) fails K-12 by the rule of an unknown module, and a withdrawal in any
   list wins ([D-134](decisions.md#d-134); `tests/test_module_withdrawal.py`).
+- **K-13** (on `dev`, not counted in the verdict) judges the initrd's posture word only where K-11's words prove something
+  (`pcr11_reading()` in `checks.py`: K-10 matched a `pins_deployment` initrd, K-6 passes, systemd's own reading holds
+  `tgos.mode=protected`, PCR 11 is TPM-bound and its log replays), only in the place right after `enter-initrd`, and
+  proves the IOMMU groups' types only with a deployment word measured after D-129's check (`posture.AFTER_LOCK`). The
+  initrd measures the word only after that check ([D-180](decisions.md#d-180); `tests/test_posture.py`, for example
+  `::test_k13_needs_k11s_preconditions`, `::test_a_posture_proves_the_lock_only_with_a_word_from_after_the_check`,
+  `::test_the_lock_words_after_the_posture_are_the_verifiers_list`).
 - **Why:** [D-007](decisions.md#d-007);
   [R1](threat-model.md#r1--post-boot-pcr-8--pcr-14-append--mitigated-e-018-e-020-e-034-live-proofs-e-023-e-036),
   [threat model §4.3](threat-model.md#43-measured-boot-event-log); requirements EAC-4 and TGOS-LOG-1.

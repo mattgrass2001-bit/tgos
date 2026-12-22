@@ -158,7 +158,8 @@ below is decided from **TPM-bound evidence**: the EK certificate and credential 
 log that replays to it. What the attesting machine reports about its running state can add a failure and is never
 enough for a pass. Rows 5 and 8 prove the measured *request* only: the state of the IOMMU hardware and the kernel
 option `CONFIG_BPF_LSM` are not measured, and both checks say so in their result (basis
-`measured+attester-reported`; threat-model R14).
+`measured+attester-reported`; threat-model R14). On `dev` (0.1.9, unreleased) TGOS's initrd also measures the states
+into PCR 11 and K-13 shows them, not counted (D-180, E-377, UNIT; no start has measured it yet).
 
 | # | Requirement | TGOS mechanism | Where it is measured | Check | Lab result (virtual) |
 |---|---|---|---|---|---|
@@ -364,6 +365,9 @@ TGOS still accepts is in §5.1. The details are in [DEVELOPMENT.md](../DEVELOPME
 10. **IOMMU evidence is a request.**
     - No TPM measurement records that DMA remapping is active. The command line proves what the kernel was asked to
       do. IOMMU groups, domain types and the presence of a DMAR or IVRS table are reported by the attester.
+    - On `dev` (0.1.9, unreleased) TGOS's initrd measures the IOMMUs, each IOMMU group's type and the PCI devices
+      without a group into PCR 11, after the check that no process holds `CAP_SYS_RAWIO`, and K-13 shows them, not
+      counted (D-180, E-377, UNIT). It says nothing about a device that appears later. No start has measured it yet.
     - Firmware that follows Microsoft's Kernel DMA Protection requirement logs `DMA Protection Disabled` in PCR 7, and
       TGOS fails IO-1 on it. The TCG profile (PFP 1.06) defines no such event, so its absence proves nothing.
     - The same line can cancel the request: `acpi=off`, `nolapic` or `initcall_blacklist=pci_iommu_init`.
