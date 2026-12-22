@@ -23,6 +23,7 @@ from .. import __version__  # noqa: E402
 from .. import games as _games  # noqa: E402
 from .. import problems, whygame  # noqa: E402
 from . import actions as act  # noqa: E402
+from . import plain  # noqa: E402
 from . import updates as upd  # noqa: E402
 from .model import (BASIS, GATING_TEXT, PROVENANCE, STATUS_LABEL, CheckRow, DashboardModel, build_model,  # noqa: E402
                     lifetime_now, look_again, outdated, source_text)
@@ -192,10 +193,32 @@ def group(title: str, description: str = "") -> Adw.PreferencesGroup:
     return g
 
 
-def check_row(r: CheckRow) -> Adw.ActionRow:
+def details_row(title: str, text: str, status: str | None = None) -> Adw.ExpanderRow:
+    """A row in plain words. The caller adds the technical text to it: it opens with a click."""
+    row = Adw.ExpanderRow()
+    row.set_use_markup(False)
+    row.set_title(title)
+    row.set_subtitle(text)
+    row.set_subtitle_lines(0)
+    row.set_title_lines(0)
+    if status is not None:
+        row.add_prefix(status_icon(status, 20))
+    return row
+
+
+def check_row(r: CheckRow) -> Adw.ActionRow | Adw.ExpanderRow:
     sub = r.detail
     if r.remediation and r.status != "pass":
         sub += f"\nRemediation: {r.remediation}"
+    if r.plain:                          # shown and not counted: plain words first, the technical text one click away (D-258)
+        row = details_row(r.plain_title, r.plain, r.shown)
+        row.add_suffix(flag_badge("DOES NOT COUNT", "tgos-basis-other", plain.NOTES_TEXT))      # an ExpanderRow puts the last one first
+        row.add_suffix(status_word(r.shown, r.shown_label))
+        inner = action_row(f"{r.id}  {r.title}", f"Technical result: {r.status_label}. {sub}")
+        inner.add_suffix(basis_badge(r.basis_kind, r.basis_label, BASIS.get(r.basis, ("", "", ""))[2]))
+        inner.add_suffix(provenance_badge(r.provenance))
+        row.add_row(inner)
+        return row
     row = action_row(f"{r.id}  {r.title}", sub, r.status)
     row.add_suffix(status_word(r.status))
     row.add_suffix(basis_badge(r.basis_kind, r.basis_label, BASIS.get(r.basis, ("", "", ""))[2]))
@@ -534,14 +557,22 @@ class DashboardWindow(Adw.ApplicationWindow):
 
         # problems
         g = group("Failed and warning checks", "Every check that did not pass, with the remediation reported by the policy engine.")
-        if not m.problems:
-            g.add(action_row("No failed or warning checks", "" if m.groups else "No status data.", "pass" if m.groups else "unknown"))
-        for r in m.problems:
+        notes = [r for r in m.problems if r.plain]
+        failed = [r for r in m.problems if not r.plain]
+        if not failed:
+            g.add(action_row("No failed or warning checks" + (", apart from the notes below" if notes else ""), "" if m.groups else "No status data.",
+                             "pass" if m.groups else "unknown"))
+        for r in failed:
             row = check_row(r)
             if r.status != "pass" and not r.remediation:
                 row.set_subtitle(r.detail + "\nRemediation: none needed (informational).")
             g.add(row)
         box.append(g)
+        if notes:
+            g = group(plain.NOTES_TITLE, plain.NOTES_TEXT)
+            for r in notes:
+                g.add(check_row(r))
+            box.append(g)
         self.add_legend(box)
 
     def add_legend(self, box: Gtk.Box):
@@ -764,23 +795,29 @@ class DashboardWindow(Adw.ApplicationWindow):
         m = self.model
         a = m.attestation
         head = hbox(10, status_icon(a.status, 32),
-                    vbox(2, label("Last remote attestation", "tgos-tile-title"), label(a.headline, "title-3", STATUS_CSS.get(a.status, ""))))
+                    vbox(2, label("Remote attestation" if a.not_set_up else "Last remote attestation", "tgos-tile-title"), label(a.headline, "title-3", STATUS_CSS.get(a.status, ""))))
         head.append(Gtk.Box(hexpand=True))
-        head.append(provenance_badge("verifier"))
+        if not a.not_set_up:
+            head.append(provenance_badge("verifier"))
         if a.verifier_mode:
             head.append(flag_badge(a.verifier_mode.upper(), "tgos-dev", "Verifier mode reported in the signed result"))
         if a.tpm_virtual:
             head.append(flag_badge("VIRTUAL TPM", "tgos-virtual", a.tpm_label))
         parts = [head]
+        if a.explanation:
+            parts.append(label(a.explanation))
         st = self.action_state("attest")
         btn = Gtk.Button(label="Run attestation")
         btn.set_sensitive(bool(st and st.enabled) and not self.busy)
         btn.set_tooltip_text(st.reason if st else "")
         btn.connect("clicked", lambda *_: self.on_attest())
-        parts.append(hbox(10, btn, label(st.reason if st else "", "dim-label")))
+        if not a.not_set_up:             # without a verifier the button could never work
+            parts.append(hbox(10, btn, label(st.reason if st else "", "dim-label")))
         box.append(card(*parts, spacing=8, css="tgos-verdict"))
+        if a.not_set_up:
+            box.append(self.no_verifier_details(a, st.reason if st else ""))
 
-        if a.present:
+        if a.present and not a.not_set_up:
             g = group("Result")
             # PASS only when the PINNED verifier key verified the signature (model.signature_status; review verifier-4)
             g.add(action_row("Signature", f"{a.signature_text}. {a.key_text}"
@@ -828,6 +865,19 @@ class DashboardWindow(Adw.ApplicationWindow):
             for r in a.checks:
                 g.add(check_row(r))
             box.append(g)
+
+    def no_verifier_details(self, a, reason: str) -> Adw.PreferencesGroup:
+        """What the page says to a person who wants to know more, on a PC without a verifier (D-258)."""
+        g = group("")
+        row = details_row("Technical details", "For people who run a verifier of their own.")
+        row.add_row(action_row("Verifier", f"{reason} To use a verifier of your own, set VERIFIER_URL and VERIFIER_PUBLIC_KEY there."))
+        if a.present:
+            row.add_row(action_row("Signature of the saved result", f"{a.signature_text}. {a.key_text}"
+                                   + (f" Key fingerprint (SHA-256): {a.key_fingerprint}" if a.key_fingerprint else ""), a.signature_status))
+            if a.path:
+                row.add_row(action_row("Result file", a.path))
+        g.add(row)
+        return g
 
     # ---- actions ----------------------------------------------------------------------------------------------
     def set_busy(self, busy: bool):

@@ -205,6 +205,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-255](#d-255) | One saved format and one page of the dashboard, Problems, for everything that went wrong: a game that closed, a crash of the PC | accepted, for the version after 0.1.10; UNIT | 2026-12-22 |
 | [D-256](#d-256) | Why a game closed is read from log files after its end; no process of a game or an anti-cheat is opened, watched or changed | accepted, for the version after 0.1.10; UNIT | 2026-12-22 |
 | [D-257](#d-257) | The explanation says how it knows: written down, known about the game, likely, or not known; TGOS's checks are never shown as the game's, and a likely reason gets a notice only in the first two minutes | accepted, for the version after 0.1.10; UNIT | 2026-12-22 |
+| [D-258](#d-258) | The dashboard shows checks that do not count, and a PC without a verifier, in plain words: grey only where no PC can pass the check yet, a note for a real gap; the results themselves do not change | accepted, for the version after 0.1.10; UNIT, the pages drawn with GTK 4.14 | 2026-12-22 |
 
 ## Records
 
@@ -6486,3 +6487,23 @@ does (2026-12-22)**
   3. Notices for every game that closes early. Most of those are closed by the player.
 - **Consequences:** a wrong entry in the game list gives a wrong likely reason; the report says when the entry was last checked. `ujust tgos-why notices-off` or the page's button stops the notices; the reports stay.
 - **Evidence:** E-530, `tests/test_why_game.py`.
+
+### D-258
+
+**Checks that do not count, and a PC without a verifier, are shown in plain words (2026-12-22)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-531). UNIT; the three pages were drawn with real GTK 4.14 in a container, with made-up results.
+- **Context:** the owner sent two pictures of 0.1.9's dashboard without a word: K-11 as a red FAIL, K-13 UNKNOWN and SB-5 WARNING, each "shown, not counted", and the page Attestation with a large yellow "UNAUTHENTICATED" on a PC that never had a
+  verifier. A player reads both as a fault of the PC.
+- **Decision:**
+  1. K-11, K-12, K-13 and SB-5 start with a title and a text in plain words: what the check is, that it does not change the PC's result, and what to do. They carry DOES NOT COUNT. The check's own title, status, text and basis are one click below. The
+     Overview lists them under "Good to know", below the failed checks.
+  2. K-11 and K-13 are grey ("NOT PROVEN YET") only when nothing but the missing lab run of this version keeps them open: the policy engine says so itself in the evidence (`only_unproven`), and the dashboard matches no text. K-11 is an amber note when the
+     system's files have no fs-verity yet and nothing else is wrong (`only_unsealed`), as on the first start of every new version. Any other problem beside these keeps the red FAIL.
+  3. SB-5's missing fixes stay an amber note: it is a real gap.
+  4. With no `VERIFIER_URL`, no `VERIFIER_PUBLIC_KEY` and no fault in `attestation.conf`, the page Attestation says in grey that no remote check is set up and that this is normal. A saved result that nobody can authenticate is called unused, and its verdict
+     is not shown. Once either value is set, UNAUTHENTICATED stays as it was, and a result with a broken signature is a failure on every PC.
+- **What does not change:** the status of every check, the verdict, the exit codes of `tgos`, and what a verifier counts. `tgos status --json` and a verifier's result get two new keys in the evidence of K-11 and one in K-13's.
+- **Rejected:** hiding the four checks (SB-5 is a real gap, and K-11 is how a tester sees that pinning works). Grey for every K-11 failure on a version without the mark: another problem beside it, such as a PCR 11 log that does not fit, would be hidden (the
+  audit thread's review).
+- **Evidence:** E-531, `tests/test_dashboard_plain.py`.

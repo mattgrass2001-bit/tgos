@@ -1,0 +1,84 @@
+"""Plain words for the checks that are shown and do not count (K-11, K-12, K-13, SB-5), and for a PC without a verifier.
+
+Only words and the look of a row: a check's status, its technical text, the verdict and what a verifier reports stay as they are (D-258).
+Two rows can look milder than their status, and only where the policy engine's own evidence says why, never by a text: K-11 and K-13 are grey
+when nothing but the missing lab run of this TGOS version keeps them open (`only_unproven`), and K-11 is a note when the system's files have no
+fs-verity yet and nothing else is wrong (`only_unsealed`)."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+NOT_PROVEN = "NOT PROVEN YET"
+NO_EFFECT = "It does not change this PC's result"
+NOTHING_TO_DO = "You do not need to do anything."
+
+
+@dataclass(frozen=True)
+class Plain:
+    title: str
+    text: str
+    shown: str              # the look of the row: a status of the policy engine; "n/a" is grey
+    word: str               # the word at the end of the row
+
+
+TITLES = {
+    "K-11": "Proof of which system files were started",
+    "K-12": "Kernel modules (drivers) come from this TGOS version",
+    "K-13": "Security settings recorded while the PC started",
+    "SB-5": "Security fixes of the boot loader",
+}
+TEXTS = {
+    ("K-11", "pass"): "The PC's security chip (TPM) recorded that the system files of a published TGOS version were started.",
+    ("K-11", "fail"): "TGOS could not prove from the PC's security chip (TPM) which system files were started. The details say what was missing.",
+    ("K-11", "unknown"): "This PC cannot judge it alone: a TGOS version does not hold the record of its own system files.",
+    ("K-12", "pass"): "Every kernel module that the PC's security chip (TPM) recorded is one that TGOS published.",
+    ("K-12", "fail"): "A kernel module was loaded that TGOS did not publish for this version, or that it has withdrawn since. It can be a driver that was "
+                      "built on this PC. The details name it.",
+    ("K-12", "warn"): "Every recorded kernel module is one that TGOS published. A module that was loaded without a file leaves no record, so this check cannot "
+                      "say more.",
+    ("K-12", "unknown"): "TGOS could not compare the loaded kernel modules with its own list.",
+    ("K-13", "pass"): "The PC's security chip (TPM) recorded that the kernel's protections were on when the system started.",
+    ("K-13", "fail"): "The record from the start of the PC shows a kernel protection that was not on. The details name it.",
+    ("K-13", "unknown"): "TGOS could not read this record. The settings themselves are also judged by other checks (K-3, K-5 and IO-1).",
+    ("SB-5", "pass"): "The boot loader (GRUB) has every security fix that TGOS's list knows.",
+    ("SB-5", "warn"): "The boot loader (GRUB) lacks published security fixes. This is a real gap: somebody who already controls this PC, or has its disk in "
+                      "their hands, could use it to start changed software without these checks noticing.",
+    ("SB-5", "unknown"): "TGOS could not read its whole list of boot loader fixes.",
+}
+UNPROVEN = ("TGOS records this at every protected start, but the project has not proven the record in a test yet. Until then this check cannot pass here, "
+            "on any PC. It says nothing about your PC, good or bad.")
+UNSEALED = ("On this start the system's files were not sealed yet, so a changed file would not be noticed when it is read. TGOS seals them by itself, "
+            "beginning a few minutes after a start, and a later restart uses the seal.")
+TO_DO = {
+    ("SB-5", "warn"): "What to do: install TGOS's updates when they come. If this note stays after an update, the details say how to look further.",
+    ("K-12", "fail"): "What to do: install TGOS's updates. If you added a driver yourself, that is the likely reason.",
+}
+
+
+def explain(row) -> Plain | None:
+    """The plain words for one row, None for a check that has none."""
+    if row.id not in TITLES or row.eac_v2:
+        return None
+    title = f"{TITLES[row.id]} ({row.id})"
+    if row.status == "n/a":
+        return Plain(title, "It does not apply to this start of the PC. " + NOTHING_TO_DO, "n/a", "N/A")
+    if row.status in ("fail", "unknown") and row.id in ("K-11", "K-13") and row.evidence.get("only_unproven") is True:
+        return Plain(title, f"{UNPROVEN} {NO_EFFECT}. {NOTHING_TO_DO}", "n/a", NOT_PROVEN)
+    if row.status == "fail" and row.id == "K-11" and row.evidence.get("only_unsealed") is True:
+        return Plain(title, f"{UNSEALED} {NO_EFFECT}. {NOTHING_TO_DO}", "warn", "NOTE")
+    text = TEXTS.get((row.id, row.status))
+    if text is None:
+        return None
+    if row.status == "pass":
+        return Plain(title, text, "pass", row.status_label)
+    todo = TO_DO.get((row.id, row.status), NOTHING_TO_DO)
+    return Plain(title, f"{text} {NO_EFFECT}. {todo}", row.status, "NOTE" if row.status == "warn" else row.status_label)
+
+
+NOTES_TITLE = "Good to know"
+NOTES_TEXT = "These checks are shown for information. They do not count, and none of them changes the result at the top of this page."
+
+NO_VERIFIER = "No remote check is set up. That is normal."
+NO_VERIFIER_TEXT = ("In a remote check, a server judges proof from this PC's security chip (TPM). TGOS comes without such a server, and no game uses this page. "
+                    "What TGOS measured on this PC itself is on the page Overview.")
+OLD_RESULT = ("A result of an earlier remote check is still saved on this PC. TGOS cannot tell who made it, so it does not use it, whatever it says.")
