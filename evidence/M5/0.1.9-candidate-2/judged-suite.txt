@@ -1,0 +1,4 @@
+PASS  complete suite: 35 tests recorded, at least 35 expected
+FAIL  no failed or errored test: ERROR: P-04
+PASS  only the tests no lab VM can run (X-*) not executable: X-01, X-02, X-03, X-04, X-05
+RESULT: FAIL (2/3 facts)

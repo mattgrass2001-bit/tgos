@@ -1,0 +1,73 @@
+# phase no-tpm: Protected entry, no vTPM
+# declared: {"boot_mode": "protected", "secure_boot": "on", "vtpm": "off", "viommu": "on"}
+# boot selection: {"mechanism": "tgos mode protected (one-shot selection)", "output": "next boot: default entry = TGOS (Bazzite-based) (ostree:0) (Protected Gaming Mode)", "reboot_cmd": "tgos mode protected --reboot"}
+# target boot state after selection:
+{
+  "current_mode": "protected",
+  "kernel_cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-12b6c61e922271068743ec241386152137df73e27d8cad7ba87b8fffb78ac911/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/12b6c61e922271068743ec241386152137df73e27d8cad7ba87b8fffb78ac911/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data",
+  "next_boot": {
+    "mode": "protected",
+    "entry": "default",
+    "note": ""
+  },
+  "next_entry": null,
+  "default_entry": {
+    "file": "ostree-2.conf",
+    "title": "TGOS (Bazzite-based) (ostree:0)",
+    "version": "2",
+    "ostree_index": 0,
+    "tgos_mode": "protected",
+    "options": "root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/12b6c61e922271068743ec241386152137df73e27d8cad7ba87b8fffb78ac911/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data",
+    "tgos_deployment": true,
+    "general_id": "tgos-general-0",
+    "no_general_entry_reason": null
+  },
+  "general_entries": [
+    {
+      "id": "tgos-general-0",
+      "title": "TGOS (Bazzite-based) (ostree:0) - General (developer) mode"
+    },
+    {
+      "id": "tgos-general-1",
+      "title": "TGOS (Bazzite-based) (ostree:1) - General (developer) mode"
+    }
+  ],
+  "general_entries_up_to_date": true,
+  "root_only": false,
+  "grubenv": "/boot/grub2/grubenv",
+  "switch": {
+    "polkit_action": "org.tgos.mode.switch",
+    "general": "pkexec /usr/libexec/tgos/tgos-mode general [--reboot]",
+    "protected": "pkexec /usr/libexec/tgos/tgos-mode protected [--reboot]"
+  },
+  "errors": []
+}
+# cleanup: boot_success=0
+tgos_counted=running:sha256:a63121e692636f915bf27a7bebe000b83ebd364da5170fabf267b54eb7a6e061
+greenboot_next_deployment_id=sha256:a63121e692636f915bf27a7bebe000b83ebd364da5170fabf267b54eb7a6e061
+boot_counter=4
+# uefi vars: nothing to restore
+# transition: power cycle (VM configuration {'sb': 'off', 'tpm': 'on', 'iommu': 'on', 'vars': ''} -> {'sb': 'on', 'tpm': 'off', 'iommu': 'on', 'vars': ''})
+# vm-stop: [lab 15:38:35] tgos-dev stopped
+# vm-start: [lab 15:38:35] started tgos-dev (pid 584219; 6144 MiB; sb=on tpm=off iommu=on; ssh 127.0.0.1:2222)
+[lab 15:38:52] ssh is up after ~6s
+system state: running
+# boot_id before: 5706ecdd-df42-4b8f-a9fb-a4f411248874
+
+kernel=7.3.6-ogc4.1.fc45.x86_64
+cmdline=BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-12b6c61e922271068743ec241386152137df73e27d8cad7ba87b8fffb78ac911/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/12b6c61e922271068743ec241386152137df73e27d8cad7ba87b8fffb78ac911/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data
+sb_state=SecureBoot enabled 
+secureboot_efivar=1
+setupmode_efivar=0
+tpm_dev=no
+dmar_table=yes
+iommu_groups=6
+iommu_types=DMAx6,
+lockdown=none [integrity] confidentiality
+kexec_load_disabled=1
+boot_id=3b7858ed-94b6-4bf0-b28d-b6048f0cff2f
+mok_enrolled=C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;O=Universal Blue, OU=kernel signing, CN=ublue kernel/emailAddress=security@universal-blue.org;
+dmesg_security=Kernel is locked down from command line; see man kernel_lockdown.7;DMAR: IOMMU enabled;Unknown kernel command line parameters "rhgb boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 ostree=/ostree/boot.0/default/12b6c61e922271068743ec241386152137df73e27d8cad7ba87b8fffb78ac911/0", will be passed to user space.;DMAR-IR: Enabled IRQ remapping in x2apic mode;iommu: Default domain type: Translated (set via kernel command line);iommu: DMA domain TLB invalidation policy: strict mode (set via kernel command line);Lockdown: swapper/0: hibernation is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;
+virt=kvm
+
+# precondition problems: none

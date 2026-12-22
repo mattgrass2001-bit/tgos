@@ -1,0 +1,2 @@
+image: de600677805bf09ab53fb3f6f8e7c6e0035c5320735847e41ef89243f33689e7  /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img
+record: de600677805bf09ab53fb3f6f8e7c6e0035c5320735847e41ef89243f33689e7  /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img

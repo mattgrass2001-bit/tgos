@@ -1,0 +1,41 @@
+##### 14:20:12 start: release-all.sh --from m6-protected-0.1.8 (commit 604381eea4eb4d85fbb34fef8c28ddf5b309bee3; the container lab on the development PC, data on its SSD; lab memory 18 GiB for this day (container limit, no swap), LAB_MEM_RESERVE_MB=17600)
+[lab 14:20:12] === TGOS 0.1.9: 1. build
+
+=================== [14:20:12Z] local registry
+{}registry up at http://registry.tgos.lab:5000
+key tgos-lab-updates: public 14807ba5f568ebbd…
+key foreign: public 2044ee74c3c6cd6e…
+[lab 14:20:12] TGOS 0.1.9: release build
+[lab 14:20:12] unit tests
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-0/test_execute_alternating_varia0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f4743e483d0>
+vm_setup = None
+
+    def test_execute_alternating_variants_end_to_end(tmp_path, monkeypatch, vm_setup):
+        monkeypatch.setenv("HOME", "/home/alice")
+        monkeypatch.setenv("DXVK_HUD", "fps")
+        orderfile = tmp_path / "order"
+        spec = _spec(tmp_path, runs=5, env={"FAKE_ORDERFILE": str(orderfile)},
+                     variants=[("A", {"FAKE_FRAME_MS": "8.0", "FAKE_ID": "A"}), ("B", {"FAKE_FRAME_MS": "7.0", "FAKE_ID": "B"})])
+        res = capture.execute(spec, say=lambda s: None)
+        a, b = res["groups"]["A"], res["groups"]["B"]
+        ga, gb = gpreport.load_group(a), gpreport.load_group(b)
+        assert len(ga["runs"]) == len(gb["runs"]) == 5 and ga["meta"]["env"]["FAKE_FRAME_MS"] == "8.0"
+        assert ga["meta"]["inherited_env"] == {"DXVK_HUD": "fps"} and ga["meta"]["settings"] == {"vsync": "off"}
+        assert ga["runs"][0]["avg_fps"] == pytest.approx(125, rel=0.03) and gb["runs"][0]["avg_fps"] == pytest.approx(142.9, rel=0.03)
+        assert ga["meta"]["design"]["memory_cap_how"].startswith("none")
+        # the raw logs are kept, the run records say how each ended and how much memory the harness used
+        r1 = json.loads(Path(a, "runs/run-01/run.json").read_text())
+>       assert (Path(a) / "runs/run-01/mangohud.csv").is_file() and r1["peak_rss_mib"]["harness"] < 500
+E       AssertionError: assert (True and 528.3 < 500)
+E        +  where True = is_file()
+E        +    where is_file = (PosixPath('/tmp/pytest-of-root/pytest-0/test_execute_alternating_varia0/out/t/A') / 'runs/run-01/mangohud.csv').is_file
+E        +      where PosixPath('/tmp/pytest-of-root/pytest-0/test_execute_alternating_varia0/out/t/A') = Path('/tmp/pytest-of-root/pytest-0/test_execute_alternating_varia0/out/t/A')
+
+bench/tests/test_gameperf.py:725: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_coredump_limit.py::test_a_file_of_the_same_name_in_etc_replaces_ours_and_an_empty_one_goes_back_to_the_defaults
+FAILED bench/tests/test_gameperf.py::test_execute_alternating_variants_end_to_end
+2 failed, 10282 passed, 30 skipped in 493.43s (0:08:13)
+error: unit tests failed (/srv/tgos-lab/work/rel019c2-run-src/evidence/M4/0.1.9/unit-tests.txt)
+##### 14:28:26 chain exit 1

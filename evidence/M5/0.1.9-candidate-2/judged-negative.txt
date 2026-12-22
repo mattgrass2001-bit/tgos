@@ -1,0 +1,7 @@
+PASS  unsigned image: bootc switch failed: rc=1
+PASS  unsigned image: refused because of its signature: A signature was required, but no signature exists
+PASS  unsigned image: nothing staged: None
+PASS  foreign image: bootc switch failed: rc=1
+PASS  foreign image: refused because of its signature: cryptographic signature verification failed
+PASS  foreign image: nothing staged: None
+RESULT: PASS (6/6 facts)

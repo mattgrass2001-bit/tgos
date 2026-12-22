@@ -1,0 +1,4 @@
+# reproducibility check (2026-12-22T14:41:24Z): same context with other file times, --no-cache rebuild
+first build:  id b5d4b00d3a937fec9ef8b24147c0d5b9ffb40109419db9e718054dcf5304ca12
+second build: id b5d4b00d3a937fec9ef8b24147c0d5b9ffb40109419db9e718054dcf5304ca12
+RESULT: identical image id (config + layer digests)

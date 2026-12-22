@@ -1,0 +1,2 @@
+2026-12-22T15:37:15+00:00 tgos-lab python3[487345]: [verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 200 -
+2026-12-22T15:37:15+00:00 tgos-lab python3[487345]: [verifier] 127.0.0.1 "POST /v1/sessions/09c554b0b615caf24ada56b6d3f4f407/evidence HTTP/1.1" 200 -
