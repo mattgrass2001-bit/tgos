@@ -306,7 +306,7 @@ def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, 
     v = Dry(tmp_path)
     if ec.CASES[name][4]:
         v.now = v.next = v.last = "before"
-    v.disks = Disks() if name == "disks-that-a-person-or-a-program-brings" else None
+    v.disks = {"disks-that-a-person-or-a-program-brings": Disks, "the-mainboards-bus": Bus}.get(name, lambda: None)()
     ec.CASES[name][0](v)
     assert v.r.good and not v.r.bad, "a check that a healthy PC does not pass"
     for kind, *rest in v.asked:
@@ -829,6 +829,54 @@ def test_the_case_of_the_disks_sees_what_is_wrong(change, says, tmp_path, monkey
     v.r.file.flush()
     failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
     assert not failed if says is None else any(says in line for line in failed), failed
+
+
+class Bus:
+    """Who may open the mainboard's bus (KI-265)."""
+
+    def __init__(self):
+        self.name, self.open, self.on, self.off, self.openrgb, self.desktop = "i2c-0", False, True, True, True, True
+
+    def ssh(self, command):
+        if "-x plasmashell" in command:
+            return (0, "") if self.desktop else (1, "")
+        if "/sys/class/i2c-dev/" in command:
+            return 0, self.name + "\n"
+        if command.startswith("systemd-run --user --pipe --wait -q python3 -I -c"):
+            return 0, "opened\nuser::rw- user:tgos:rw-" if self.open else "PermissionError: [Errno 13] Permission denied: '/dev/i2c-0'\nuser::rw-"
+        if "tgos-mainboard-bus on " in command:
+            self.open = self.on
+        elif command.endswith("tgos-mainboard-bus off"):
+            self.open = not self.off
+        elif "OpenRGB_1.0_x86_64.AppImage" in command:
+            self.open = self.openrgb
+        else:
+            return None
+        return 0, ""
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"desktop": False}, "the desktop is open"), ({"open": True}, "a program may not open the memory modules' bus: opened"), ({"on": False}, "a program may, without a restart"),
+    ({"off": False}, "after `off` and a restart it may not"), ({"openrgb": False}, "on a PC with OpenRGB the first start"),
+], ids=["healthy", "no desktop", "open to programs", "on does nothing", "off does nothing", "OpenRGB is not seen"])
+def test_the_case_of_the_mainboards_bus_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    v = Dry(tmp_path)
+    v.disks = Bus()
+    vars(v.disks).update(change)
+    ec.the_mainboards_bus(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert not failed if says is None else any(says in line for line in failed), failed
+
+
+def test_a_pc_without_such_a_bus_is_not_taken_for_a_closed_one(tmp_path, monkeypatch):
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    v = Dry(tmp_path)
+    v.disks = Bus()
+    v.disks.name = "basename: missing operand"
+    with pytest.raises(ec.Failed, match="this PC shows no SMBus"):
+        ec.the_mainboards_bus(v)
 
 
 def test_the_virtual_drive_of_that_case_answers_as_a_disk_does():

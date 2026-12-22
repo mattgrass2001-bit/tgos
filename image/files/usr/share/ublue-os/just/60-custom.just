@@ -91,6 +91,16 @@ tgos-tweaks $NAME="" $ACTION="":
     [[ -z $ACTION ]] || args+=("$ACTION")
     exec /usr/libexec/tgos/tgos-tweak "${args[@]}"
 
+# Let OpenRGB light memory modules and the mainboard: gives every program of yours the mainboard's bus (on), or takes it back (off)
+[group("hardware")]
+tgos-mainboard-bus ACTION="status":
+    #!/usr/bin/bash
+    case {{ quote(ACTION) }} in
+        status) exec /usr/libexec/tgos/tgos-mainboard-bus status ;;
+        on|off) SHELL=/usr/bin/bash exec pkexec /usr/libexec/tgos/tgos-mainboard-bus {{ quote(ACTION) }} ;;
+        *) echo "usage: ujust tgos-mainboard-bus [on|off]"; exit 2 ;;
+    esac
+
 # Check, without changing anything, the folders where Steam keeps games: a drive that is not mounted, a Windows (NTFS) drive, read-only, no permission to write, little space
 [group("gaming")]
 [no-exit-message]

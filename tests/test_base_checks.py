@@ -301,6 +301,8 @@ def udev_root(root: Path, **rules) -> Path:
     ('SUBSYSTEM=="vduse", KERNEL=="control", GROUP="kvm"', "/dev/vduse/control"),
     ('KERNEL=="loop[0-9]*", SUBSYSTEM=="block", TAG+="uaccess"', "/dev/loop*"),                                                # a file of the program's own behind each of them
     ('SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", MODE="0666"', "/dev/loop*"),
+    ('KERNEL=="i2c-[0-99]*", TAG+="uaccess"', "/dev/i2c-*"),                                                                  # OpenRGB's rule under another file name (KI-265)
+    ('SUBSYSTEM=="i2c-dev", GROUP="i2c", MODE="0660"', "/dev/i2c-*"),
     ('SUBSYSTEM=="block", RUN+="/usr/bin/setfacl -m g:games:rw $devnode"', "/dev/loop*"),
     ('KERNEL=="uinput", MODE="0660", GROUP="input", TAG+="uaccess"', "/dev/uinput"),
     ('KERNEL=="uinput", GROUP="wheel"', "/dev/uinput"),
@@ -666,12 +668,13 @@ def test_a_hardware_database_that_sets_a_command_stops_the_build(tmp_path):
 @linux
 def test_every_rule_that_was_read_is_named_as_it_stands_there(tmp_path):
     """KNOWN holds the whole text of a rule. If a later base changes it, somebody has to read it again."""
-    assert len(uc.KNOWN) == 45 and {f for f, _ in uc.KNOWN} == {
+    assert len(uc.KNOWN) == 47 and {f for f, _ in uc.KNOWN} == {
         "50-udev-default.rules", "99-fanatec-wheel-perms.rules", "99-hori-wheel.rules", "60-steam-input.rules", "71-powera-gdu.rules", "71-seat.rules", "80-iio-sensor-proxy.rules",
         "80-libinput-device-groups.rules", "90-libinput-fuzz-override.rules", "99-input-remapper.rules", "70-logitech-trueforce.rules", "60-fido-id.rules", "99-systemd.rules",
         # read on 2026-12-15, from the first builds on GitHub
         "11-dm-lvm.rules", "95-dm-notify.rules", "70-uaccess.rules", "80-stelladaptor-joystick.rules", "90-dolphin-motion.rules", "99-fanatec.rules", "99-razer.rules",
         "80-gpu-reset.rules",
+        "60-openrgb.rules", "60-ddcutil-i2c.rules",                                                     # 2026-12-22: the I2C buses (KI-265)
         "69-vhba.rules",                                                                                # 2026-12-22: its driver is closed (KI-263)
         "72-tgos-input-access.rules"}                                                                   # TGOS's own (KI-83)
     assert all(reason for reason in uc.KNOWN.values())

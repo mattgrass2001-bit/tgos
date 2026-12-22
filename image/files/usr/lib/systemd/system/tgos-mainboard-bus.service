@@ -1,0 +1,16 @@
+# Once on each PC: whoever has OpenRGB keeps the mainboard's bus for it (72-tgos-mainboard-bus.rules, D-237).
+[Unit]
+Description=TGOS: keep the mainboard's bus open where OpenRGB is installed
+Documentation=file:///usr/share/doc/tgos/image-README.md
+ConditionPathExists=!/var/lib/tgos/mainboard-bus-asked
+RequiresMountsFor=/var/home /var/lib/tgos
+After=systemd-udevd.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/tgos/tgos-mainboard-bus first
+TimeoutStartSec=30
+ProtectHome=read-only
+PrivateNetwork=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
