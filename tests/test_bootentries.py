@@ -898,7 +898,7 @@ def test_the_guide_names_the_key_that_the_image_writes():
         assert "**View key 0**" in flat and f"`{UB_CN}`" in flat and UB_ROW1 in flat and UB_ROW2 in flat, flat
         assert "**No** (not Esc: there Esc counts as yes), then **Continue boot**" in flat
         assert flat.index("**View key 0**") < flat.index("**Continue**, **Yes** and **Reboot**")
-        assert "[UNTESTED]" not in flat[flat.index("**View key 0**"):flat.index("**Continue**, **Yes** and **Reboot**")] and "evidence/fixes/real-pc/menu/FIXES.md" in flat
+        assert "Seen on the screen in lab VMs" in flat and "**[UNTESTED]** on a PC" in flat and "evidence/fixes/real-pc/menu/FIXES.md" in flat
     assert "**[VERIFIED, virtual]** ([record](../evidence/fixes/real-pc/menu/README.md))" in s72
     assert (be.certificate_subject_cn(CERT), *be.mokmanager_fingerprint(CERT)) == ("ublue kernel", UB_ROW1, UB_ROW2)
 
