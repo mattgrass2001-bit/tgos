@@ -278,7 +278,7 @@ with the results shown.
 | Check | Command | Expected |
 |---|---|---|
 | Links and heading anchors in Markdown | `python3 -I tools/linkcheck.py . README.md CLAUDE.md DEVELOPMENT.md docs/*.md evidence/README.md` | last line `0 broken links` and exit status 0; a broken link gives 1 (E-221). The unit tests check the main documents with it (`tests/test_linkcheck.py`) |
-| The game matrix is valid and up to date | `python3 -I bench/gen_game_matrix.py --check` | `OK: 53 games valid, docs/game-compatibility-matrix.md up to date`; exit code 1 if it is out of date |
+| The game matrix is valid and up to date | `python3 -I bench/gen_game_matrix.py --check` | `OK: 124 games valid, docs/game-compatibility-matrix.md up to date`; exit code 1 if it is out of date |
 | shim reference list | `python3 -I tools/refvalues.py verify` | `20 allowlisted shim builds`, `OK` |
 | GRUB reference list | `python3 -I tools/refvalues.py verify-grub` | `2 allowlisted GRUB builds`, `OK` |
 | Well-known keys | `python3 -I tools/wellknown_keys.py verify` | `13 keys, 9 Epic owners` and `OK: every SPKI and certificate pin matches; every Epic-listed owner is covered` |
@@ -290,6 +290,15 @@ with the results shown.
   2026-12-22, all in eight old records under `evidence/`. Records are not changed.
 - After a change of `data/games/games.yaml` or `data/games/anticheat-test-environments.yaml`, run
   `python3 -I bench/gen_game_matrix.py` without `--check`: it writes `docs/game-compatibility-matrix.md`.
+- To refresh the game list (E-300, [D-151](decisions.md#d-151)), from the repository's root, with network access to Steam:
+  1. `python3 bench/valve_compat.py --games data/games/games.yaml --out evidence/games-refresh-DATE/valve` saves Valve's raw reports.
+     `bench/gen_game_matrix.py` then names every title whose `valve` field no longer matches its newest report.
+  2. `python3 bench/steam_news.py scan --games data/games/games.yaml --since DATE` lists the titles' own announcements that name Linux, Proton,
+     anti-cheat, Secure Boot or a TPM. A quote taken from one goes into `evidence/games-refresh-DATE/steam-announcements.json`, and
+     `python3 bench/steam_news.py check` on that file finds it again word for word.
+  3. `tracker-compare.py` of the [last refresh](../evidence/games-refresh-2026-12-22/README.md) compares the list with AreWeAntiCheatYet and
+     GamingOnLinux.
+  4. Change the entries, their `last_reviewed` and the numbers in the documents that repeat them (search for the old count), and write the matrix.
 - How the reference lists and the key store are kept: [data/reference/README.md](../data/reference/README.md),
   [evidence/keys/provenance.md](../evidence/keys/provenance.md).
 - ShellCheck is installed in the lab container, but no test or release step runs it.

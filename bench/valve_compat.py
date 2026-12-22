@@ -6,8 +6,9 @@ title is unsupported (e.g. ``UnsupportedAntiCheatConfiguration`` = the publisher
 Proton runtime; ``UnsupportedAntiCheat_Other`` = anti-cheat without a Linux path). A Valve rating is about Valve
 hardware running SteamOS; it is evidence about the anti-cheat's Linux path, never proof that a title works on TGOS.
 
-usage: valve_compat.py --out DIR APPID [APPID ...]
-Writes DIR/valve-<appid>.json (raw responses + fetch metadata) and prints a one-line summary per app.
+usage: valve_compat.py --out DIR (--games data/games/games.yaml | APPID [APPID ...])
+Writes DIR/valve-<appid>.json (raw responses + fetch metadata) and prints a one-line summary per app. With --games it fetches every Steam title
+of the list. Save a refresh under evidence/<name>/valve/: `bench/gen_game_matrix.py --check` then names each title whose rating changed.
 """
 from __future__ import annotations
 
@@ -78,11 +79,17 @@ def summarize(appid: int, compat: dict, details: dict) -> dict:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", required=True, type=Path)
-    ap.add_argument("appids", nargs="+", type=int)
+    ap.add_argument("--games", type=Path, help="take the Steam app ids from this game list")
+    ap.add_argument("appids", nargs="*", type=int)
     a = ap.parse_args()
+    if a.games:
+        import yaml
+        a.appids += [g["steam_appid"] for g in yaml.safe_load(a.games.read_text(encoding="utf-8"))["games"] if g.get("steam_appid")]
+    if not a.appids:
+        ap.error("name app ids or --games")
     a.out.mkdir(parents=True, exist_ok=True)
     rc = 0
-    for appid in a.appids:
+    for appid in dict.fromkeys(a.appids):
         when = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
         try:
             compat = fetch(COMPAT_URL.format(appid=appid))

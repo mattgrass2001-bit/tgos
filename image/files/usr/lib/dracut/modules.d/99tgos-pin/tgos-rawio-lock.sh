@@ -21,11 +21,12 @@ DROPIN=$DROPIN_DIR/40-tgos-initrd-rawio.conf
 PID1_STATUS=/proc/1/status
 CAP_SYS_RAWIO=17
 
-capbnd() {
-    local key value
+capbnd() {                                       # read in one go: line by line, the lines can tear (E-370)
+    local status key value
+    { status=$(< "$1"); } 2> /dev/null || return 1
     while read -r key value; do
         [ "$key" = CapBnd: ] && { echo "$value"; return 0; }
-    done < "$1"
+    done <<< "$status"
     return 1
 }
 has_rawio() {

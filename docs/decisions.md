@@ -154,10 +154,16 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-145](#d-145) | On mains power TGOS keeps the PC's analog sound chip awake with a script that Bazzite's TuneD profiles include; no profile name of TGOS's own is saved in `/etc`, and HDMI chips are left out | accepted; UNIT, and the base's own TuneD on made-up chips | 2026-12-22 |
 | [D-146](#d-146) | A PlayStation controller's sound devices get a lower priority than every other one; they are not hidden or switched off | accepted; UNIT, and the base's own WirePlumber with made-up devices | 2026-12-22 |
 | [D-147](#d-147) | Mouse acceleration and push-to-talk outside the window stay as KDE sets them; the page says where the switches are, and there is no `ujust` tweak | accepted; the files read in the base | 2026-12-22 |
+| [D-150](#d-150) | A title that an anti-cheat opens only for Valve's SteamOS stays pending, is named as such, and TGOS never says it is SteamOS to get in | accepted; UNIT | 2026-12-22 |
+| [D-151](#d-151) | An open Linux path needs Valve's newest saved report on SteamOS and a second sign beyond SteamOS; "kernel-level" on a Steam page does not decide; the validator checks what a machine can check | accepted; UNIT | 2026-12-22 |
 | [D-155](#d-155) | The dashboard's page Updates shows what updates do on this PC and goes back to the version before with a button, through the same program and plan as `ujust tgos-updates back` | accepted; UNIT | 2026-12-22 |
 | [D-156](#d-156) | The first healthy start of a newer TGOS version is told in a login notice, and every update notice opens the page Updates | accepted; UNIT | 2026-12-22 |
 | [D-160](#d-160) | A disk or partition gets 90 s to appear at the start, systemd's own default, instead of Fedora's 45 s | accepted; UNIT | 2026-12-22 |
 | [D-161](#d-161) | TGOS ships `/etc/default/grub` with one line, so that a boot menu written by Bazzite's own commands does not name `gfxterm` and keeps the verdict | accepted; UNIT | 2026-12-22 |
+| [D-162](#d-162) | When greenboot names no update at a shutdown although one is loaded, TGOS sets greenboot's trigger with the name that bootc gives | accepted; UNIT | 2026-12-22 |
+| [D-163](#d-163) | A daily update that `uupd` refused to run is tried again an hour later by a timer of its own | accepted; UNIT | 2026-12-22 |
+| [D-164](#d-164) | When the installer left only the router as time server, Fedora's servers are asked too, without changing `/etc/chrony.conf` | accepted; UNIT | 2026-12-22 |
+| [D-165](#d-165) | Faults of other projects are fixed as patches for those projects; TGOS does not carry the patched packages | accepted | 2026-12-22 |
 
 ## Records
 
@@ -4295,8 +4301,11 @@ Open decisions that only the project's owner can take are not recorded here unti
   - The real root's `tgos-protected-hardening.service` finds the capability gone and records "not needed (already
     dropped)". Its self-test, its sysctl and its result file are unchanged.
   - The remote residual of R2 closes when K-11 counts.
+- **As built:** both scripts read each `/proc` status file whole and then take it apart (E-370, [KI-153](known-issues.md)).
+  Read line by line, bash seeks back after each line, the kernel writes the file anew, and a line that changed length
+  in between tore the capability lines: about 1 good start in 22 was measured as `rawio-holder` in the lab (VIRTUAL).
 - **Evidence:** E-264, [tests/test_pin_initrd_scripts.py](../tests/test_pin_initrd_scripts.py),
-  [record](../evidence/fixes/initrd-rawio-lock/README.md).
+  [record](../evidence/fixes/initrd-rawio-lock/README.md), E-370 ([record](../evidence/fixes/status-torn-reads/README.md)).
 
 ### D-130
 
@@ -4467,6 +4476,66 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Consequences:** a person has to find the page or the switch. If many ask, the login notice or the dashboard could link to it.
 - **Evidence:** E-291, [record](../evidence/fixes/everyday-on-the-base/README.md).
 
+### D-150
+
+**A title that an anti-cheat opens only for Valve's SteamOS stays pending, is named as such, and TGOS never says it is SteamOS to get in**
+
+- **Status:** accepted. UNIT.
+- **Decided:** 2026-12-22 (E-300, E-301).
+- **Context:** Anti-Cheat Expert (ACE) lets some titles run on a Steam Deck or SteamOS and refuses other Linux systems. For three
+  titles GamingOnLinux saw both in its own tests (Mecha BREAK, Infinity Nikki, Wuthering Waves). For a fourth, NTE: Neverness to Everness, it saw
+  the refusal on desktop Linux; that the game runs on SteamOS is Valve's rating only. Valve rates such a title Playable on SteamOS, so by
+  Valve's rating alone it would look open for TGOS. Players get past the refusal with a variable that tells the game it runs on SteamOS, or with a modified Proton that sets it.
+- **Decision:**
+  1. Such a title is `pending_publisher_authorization`, with a requirement profile (a Linux path exists) and the new field
+     `steamos_only`: what was seen, by whom, when, and the source. The status's definition says so.
+  2. The matrix lists these titles in a section of their own. `tgos games` and the dashboard say "SteamOS only".
+  3. TGOS is not SteamOS. No variable, launch option or Proton build that claims SteamOS or a Steam Deck is set, shipped or
+     recommended by TGOS (CLAUDE.md, rule 1: never deceive an anti-cheat). The list says that such settings exist where they are the
+     reason for a status, because the trackers count them as "works". It never spells one out. A test searches the advice, the fields
+     `blocker` and `seen`, and the matrix without its addresses for the known settings. A cited page may contain one (Wuthering Waves).
+- **Rejected alternatives and why:** (1) `platform_requirements_satisfied` because Valve rates it Playable: the anti-cheat refuses this very
+  platform. (2) `blocked_proprietary_os_dependency`: the anti-cheat's Linux path exists and works, and the publisher can open it. (3) A sixth
+  status: the player's answer ("the publisher has not let this system in") is the pending status's, and every reader of the statuses
+  would have to learn a new one. (4) Spelling out the workaround with a warning: it is a false statement about the PC to an anti-cheat, and an
+  account may be at risk.
+- **Consequences:** The field rests on dated tests of others, not ours, and must be read again when the title is reviewed. What a player sets by
+  hand is theirs; TGOS does not look for it.
+- **Evidence:** `tests/test_games_library.py` and `bench/tests/test_bench.py` (the `steamos_only` tests),
+  [record](../evidence/games-refresh-2026-12-22/README.md#3-only-on-valves-steamos).
+
+### D-151
+
+**An open Linux path needs Valve's newest saved report on SteamOS and a second sign beyond SteamOS; "kernel-level" on a Steam page does not decide; the validator checks what a machine can check**
+
+- **Status:** accepted. UNIT.
+- **Decided:** 2026-12-22 (E-300, E-301).
+- **Context:** The list grew from 53 to 124 titles in one step. With 53, each case was argued by itself, and two arguments did not hold: Throne and
+  Liberty was left out because its Steam page says "kernel-level", and Delta Force and MapleStory were `blocked` because their
+  anti-cheats were taken for Windows-only while the same anti-cheats ran under Proton in other titles. The field `valve` was typed by hand and could
+  differ from the saved report.
+- **Decision:** A title may be `platform_requirements_satisfied` when
+  1. its anti-cheat is named by its Steam page, its publisher or a named tracker, and the entry says which;
+  2. for a title on Steam, Valve's newest saved report rates it Playable or Verified on SteamOS;
+  3. something says that the path is not for SteamOS alone: a tracker that lists it as working on Linux, the publisher's own words, or a native Linux
+     client.
+
+  Steam's words "kernel-level anti-cheat" describe the Windows component. They stand on the pages of titles whose publishers support
+  Linux, so they do not decide. Where the sources contradict each other and dates do not settle it, or only trackers speak, the title is `not_tested`.
+  `bench/gen_game_matrix.py` enforces rule 2, and that `valve` says what the newest saved raw report says. Rules 1 and 3 are a person's
+  reading, written into the entry.
+- **Rejected alternatives and why:** (1) Valve's rating alone: SteamOS-only titles pass it ([D-150](#d-150)), and Valve tests that a game starts and plays on
+  its hardware, not every online mode. (2) A tracker alone: AreWeAntiCheatYet has entries years older than the present state (For Honor,
+  SCUM). (3) Only titles whose publisher names Linux: most publishers never do, though the path works; the entry
+  says when no statement was found. (4) Leaving titles out when unsure: a player who looks for one then learns nothing; `not_tested` with the
+  reason says more.
+- **Consequences:** "Satisfied" still says only that a path is open and that TGOS meets the requirements it publishes. It promises no match
+  on TGOS. A new raw report that turns a rating around makes the unit tests fail until the entry is read again.
+  Titles without a Steam app (Rocket League's Epic version, Genshin Impact) have no rule 2, so they need a publisher's statement.
+- **Evidence:** `bench/tests/test_bench.py` (`test_every_steam_title_repeats_its_newest_saved_valve_report`, `test_a_rating_that_changed_is_named`,
+  `test_the_report_fetched_last_counts_whatever_folder_it_is_in`),
+  [record](../evidence/games-refresh-2026-12-22/README.md).
+
 ### D-155
 
 **The dashboard's page Updates shows what updates do on this PC and goes back to the version before with a button**
@@ -4588,6 +4657,83 @@ Open decisions that only the project's owner can take are not recorded here unti
     [install-and-recovery.md](install-and-recovery.md) section 7 says so. K-10's own message names `gfxterm`, but not this remedy.
   - `grub2-mkconfig` writes its texts in English for the console.
 - **Evidence:** E-323, [record](../evidence/fixes/grub-mkconfig/README.md).
+
+### D-162
+
+**TGOS sets greenboot's trigger when greenboot cannot (2026-12-22)**
+
+- **Status:** accepted. UNIT (`tests/test_unfinalized_trigger.py`, E-325). **[UNTESTED]** at a real update.
+- **Context:** greenboot's shutdown step names the loaded update in GRUB's environment, and only then takes back a version that
+  fails. On a PC with layered packages it asks rpm-ostree, whose service has ended itself by then and cannot be started during a
+  shutdown. It then reports no update and ends well (KI-186, seen on the real PC). TGOS's count of an update's first starts
+  ([D-112](#d-112)) runs right after it and reads its trigger.
+- **Decision:** when the trigger is empty though an update is loaded (`/run/ostree/staged-deployment` exists), the count's step asks
+  `bootc status` for the update's name, by the rule that greenboot itself uses at the next start (the image's digest if bootc names an
+  image, otherwise the deployment's checksum), and writes the trigger, `fallback=1`, the count and TGOS's own note in one write.
+  A locked update ([D-086](#d-086)) and a running count of greenboot are left alone, as before.
+- **Why:** `bootc status` reads the disk itself and needs no service. Everything after the trigger stays greenboot's.
+- **Rejected alternatives:**
+  1. Keeping rpm-ostree's service running until the shutdown, for example with `IdleExitTimeout=0` in `/etc/rpm-ostreed.conf`, which
+     the upstream report names. A service of root would run all day for one question at the shutdown.
+  2. Setting the trigger when the update is loaded. An update that is replaced or dropped before the restart would leave a wrong name.
+  3. Waiting for greenboot. The fault is reported there ([issue 261](https://github.com/fedora-iot/greenboot-rs/issues/261), open on
+     2026-12-22), but installed systems need the way back now.
+- **Consequences:**
+  - The step's limit is 90 s for each of its two commands instead of the base's 15 s, because bootc may take up to 30 s on a busy disk.
+    A shutdown without a loaded update asks nothing more than before.
+  - With the trigger, these PCs now behave like all others in one more way: who chooses the previous version in the boot menu at an
+    update's first start keeps it, because greenboot takes that start for GRUB's way back and makes the previous version the default.
+  - When bootc cannot name the update either, the journal says that this update has no automatic way back.
+  - If greenboot's own step fails or is killed, systemd skips TGOS's step, as before.
+- **Evidence:** E-325, [record](../evidence/fixes/real-systemd/README.md).
+
+### D-163
+
+**A daily update that `uupd` put off is tried again after an hour (2026-12-22)**
+
+- **Status:** accepted. UNIT (`tests/test_real_pc_findings.py`, E-327). **[UNTESTED]** on a PC.
+- **Context:** `uupd` refuses to update while the network is busy, the battery is low or the PC is under load. Its unit tries three
+  times within ten minutes, then not again before the next day or the next start (KI-188). Who downloads games at that time gets
+  security fixes a day later, or later still.
+- **Decision:** a failure of `uupd.service` starts `tgos-update-retry.timer`. An hour later the update is started again if the journal
+  of its last try says "Hardware checks failed", and if the daily update is on, now and after the next start. Each failure starts the
+  timer again, so there is at most one round of tries an hour.
+- **Why an hour:** a large download is often over by then. Why only after a refusal: `uupd` shows nothing when it refuses, but shows
+  "Some System Updates Failed" at every try in which a part failed. A Flatpak that always fails would bring that message all day.
+- **Rejected alternatives:**
+  1. More tries or longer waits in `uupd.service` itself. The unit would stay "activating" for hours, and `ujust tgos-updates`
+     reads and waits for that state.
+  2. Raising the limit for a busy network. The check protects games that run at that moment, and that stays right.
+  3. Asking `uupd hw-check` before each hourly try. It tells whether the PC is busy now, not why the last try ended.
+- **Consequences:**
+  - An update that failed for another reason, for example because the server could not be reached, still waits for the next day or the
+    next start.
+  - The words are `uupd`'s. The image build stops when its program no longer contains them. Its command `hw-check` has the same words, so a
+    change in the update's own line alone is not seen, and the update would then wait for the next day as before.
+  - After a refusal and then a successful `ujust update` by hand, the update still runs once more within the hour and finds nothing to do.
+  - The hour is counted while the PC is awake.
+- **Evidence:** E-327, [record](../evidence/fixes/real-systemd/README.md).
+
+### D-164
+
+**Public time servers next to the router (2026-12-22)**
+
+- **Status:** accepted. UNIT (`tests/test_real_pc_findings.py`, E-328). **[UNTESTED]** on a PC.
+- **Context:** Fedora's installer replaces the public time servers in `/etc/chrony.conf` with the router when the router offers itself
+  over DHCP (KI-189). That is meant for networks with their own time server. A home router may not answer.
+- **Decision:** before `chronyd` starts, `/usr/libexec/tgos/tgos-time-sources` reads `/etc/chrony.conf`. When `server _gateway` is its
+  only time source, it writes Fedora's own line (`pool 2.fedora.pool.ntp.org iburst`) into `/run/chrony-dhcp`, a folder that chronyd
+  reads as well. The router stays a source.
+- **Why:** `_gateway` is a name that the installer writes and hardly anybody types. A server, pool, clock or further folder in the
+  file is somebody's choice and is not touched.
+- **Rejected alternatives:**
+  1. Changing `/etc/chrony.conf`. It is the person's file, and a changed file no longer follows the base's updates.
+  2. A fix in TGOS's installer alone. It does not reach the PCs that are installed already.
+- **Consequences:**
+  - Such a PC now asks public servers of Fedora's pool, as every Fedora PC does that got no time server from its router.
+  - Who wants the router alone types its address instead of `_gateway`, or masks the step with an empty
+    `/etc/systemd/system/chronyd.service.d/20-tgos-sources.conf`.
+- **Evidence:** E-328, [record](../evidence/fixes/real-systemd/README.md).
 
 ### D-165
 **Faults of other projects are fixed as patches for those projects, in the form their rules allow; TGOS does not carry the

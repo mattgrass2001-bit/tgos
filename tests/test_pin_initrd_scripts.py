@@ -16,6 +16,7 @@ import hashlib
 import os
 import re
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -395,6 +396,90 @@ def test_a_holder_is_named_in_the_log(tmp_path):
     rc, calls = run(tmp_path, "tgos-measure-deployment.sh", NO_OSTREE, tpm2=True, proc=proc)
     assert calls == ["tgos-deployment:unpinned:rawio-holder"] and log.exists()
     assert "CAP_SYS_RAWIO held by pid 612, thread 612 (worker?one)" in (tmp_path / "output.txt").read_text()
+
+
+# --- E-370: a status file that changes while it is read -------------------------------------------------------------------
+_TARGET = """
+import time
+print("ready", flush=True)
+while True:                                                          # State flips between R (running) and S (sleeping),
+    for _ in range(3000):                                            # whose lines differ in length
+        pass
+    time.sleep(0.0002)
+"""
+
+
+def _function(text: str, name: str) -> str:
+    m = re.search(rf"^{name}\(\) \{{.*?^\}}\n", text, re.M | re.S)
+    assert m, name
+    return m.group(0)
+
+
+@pytest.fixture
+def changing_status():
+    """A running process whose /proc status file changes length all the time, as PID 1's does while it starts units: the
+    status path and its CapBnd. Needs no privilege, so it never skips."""
+    target = subprocess.Popen([sys.executable, "-I", "-c", _TARGET], stdout=subprocess.PIPE, text=True)
+    try:
+        assert target.stdout.readline() == "ready\n"
+        status = Path(f"/proc/{target.pid}/status")
+        capbnd = next(ln.split(":\t", 1)[1] for ln in status.read_text().splitlines() if ln.startswith("CapBnd:"))
+        yield status, capbnd.strip()
+    finally:
+        target.kill()
+        target.wait()
+
+
+def _hammer(body: str, check: str) -> tuple[int, int]:
+    """Run `check` (a shell condition that is true on a wrong answer) up to 3000 times in 6 s; the counts of runs and
+    wrong answers."""
+    script = body + (f"n=0; bad=0; end=$((SECONDS + 6))\n"
+                     f"while (( n < 3000 && SECONDS < end )); do n=$((n + 1)); if {check}; then bad=$((bad + 1)); fi; done\n"
+                     f'echo "$n $bad"\n')
+    r = subprocess.run(["bash", "-c", script], capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0, r.stderr
+    n, bad = map(int, r.stdout.split())
+    return n, bad
+
+
+def test_a_status_file_that_changes_while_it_is_read_gives_the_right_answer(changing_status):
+    """E-370: E-273's VM case (VIRTUAL) measured rawio-holder on a good start, naming PID 1, which held no CAP_SYS_RAWIO.
+    Read line by line, bash seeks back after each line and the kernel writes the file anew; a line before the capability
+    sets that changed length tears the rest, and the reader counts that as holding. The function runs here with the
+    capability's bit number set to 63, which no set has, so that a process of any privilege stands in for one without
+    the capability: it must never count as a holder."""
+    status, _ = changing_status
+    text = (PIN / "tgos-measure-deployment.sh").read_text()
+    assert "\nCAP_SYS_RAWIO=17\n" in text
+    n, bad = _hammer("CAP_SYS_RAWIO=63\n" + _function(text, "holds_rawio"), f'holds_rawio "{status}"')
+    assert n >= 200 and bad == 0, f"{bad} of {n} reads counted a process without the capability as a holder"
+
+
+def test_the_lock_reads_pid_1s_bounding_set_whole(changing_status):
+    """E-370: tgos-rawio-lock reads CapBnd the same way; a torn read failed the unit after a lock that took."""
+    status, capbnd = changing_status
+    n, bad = _hammer(_function(LOCK.read_text(), "capbnd"), f'[ "$(capbnd "{status}")" != {capbnd} ]')
+    assert n >= 200 and bad == 0, f"{bad} of {n} reads gave another CapBnd than {capbnd}"
+
+
+def test_no_pin_script_reads_a_changing_file_line_by_line():
+    """E-370: a `while read` loop over a file reads it in pieces and seeks back after each line, and the kernel writes a
+    /proc file anew at each seek. Only /proc/cmdline, which does not change, is read that way; status files and the mount
+    table are read from start to end first and then taken apart. The test sees `done ... < file` only (not `read -u` on an
+    opened descriptor or a `{ read; read; } < file` group), in the initrd's scripts."""
+    for script in sorted(PIN.glob("*.sh")):
+        for no, line in enumerate(script.read_text().splitlines(), 1):
+            code = line.split("#", 1)[0]
+            if re.match(r"\s*done\b", code) and "<" in code:
+                assert "<<<" in code or re.search(r"<\s*/proc/cmdline\s*$", code), f"{script.name}:{no}: {line}"
+
+
+def test_a_mount_table_that_cannot_be_read_is_not_pinned(tmp_path):
+    """A guard for the new read (it passes on the old code too): no table, no pinned word."""
+    root = fake_sysroot(tmp_path)
+    (root.parent / "mountinfo").unlink()
+    rc, calls = run(tmp_path, "tgos-measure-deployment.sh", PROTECTED_LINE, tpm2=True, sysroot=root)
+    assert rc == 0 and calls == ["tgos-deployment:unpinned:not-composefs"], calls
 
 
 def test_k11_reads_the_lock_words_as_unpinned():
