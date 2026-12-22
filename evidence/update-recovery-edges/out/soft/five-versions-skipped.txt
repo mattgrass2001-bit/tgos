@@ -1,0 +1,40 @@
+five-versions-skipped: cases 2.6. UNIT, soft PC (lab/cloud/pc.py). 2026-12-22 07:57:54Z, seed 1
+uupd.service: exit 0
++++ ok: the update "first" is loaded (+first | *older)
++++ ok: the oldest version (boot menu: *first | older; check passed: True; grubenv: boot_success=1 tgos_counted=sha256:7022cbeac3380d30852372dec9807265b6fdf2c72f246fbd5928acd6577bf3cc)
+{
+  "name": "TGOS",
+  "tgos_version": "0.1.6",
+  "image_version": "45.20261125-tgos.0.1.6",
+  "build_id": "release",
+  "base_image": "ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d",
+  "base_name": "Bazzite",
+  "base_version": "45.20261125",
+  "base_variant": "Kinoite",
+  "fedora_version": "45",
+  "variant": "desktop",
+  "update_source": "ghcr.io/mattgrass2001-bit/tgos:stable"
+}
+tgos-dashboard-helper
+tgos-mode
+tgos-mok-check
+tgos-protected-hardening
+tgos-protected-sysctl
+tgos-update-rule
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *first | older)
++++ ok: straight to the newest (boot menu: *good | first; check passed: True; grubenv: boot_success=0 greenboot_next_deployment_id=sha256:4186c4b8c171d9e8604dbcd856f89fdad6e420991f690d304db4edfbcbe287c2 boot_counter=4 tgos_counted=running:sha256:4186c4b8c171d9e8604dbcd856f89fdad6e420991f690d304db4edfbcbe287c2)
+total 4
+drwxr-xr-x 1 root root  52 Dec 22 08:14 .
+drwxr-xr-x 1 root root 706 Dec 22 07:58 ..
+drwxr-xr-x 1 root root   0 Dec 22 06:19 attestation
+-rw-r--r-- 1 root root 154 Dec 22 08:14 last-start.json
+* default 255c33d6ed3a0a450d91e392a42105cabe4109bbf7c00c9e1d56c434197eccc9.0
+    origin: <unknown origin type>
+  default aa1ddc65a3f2cfacfe498658d78e44b2c953241465babc1d1d3b39e7890cac43.0 (rollback)
+    origin: <unknown origin type>
+uupd.service: exit 0
++++ ok: the update "newer" is loaded (+newer | *good | first)
++++ ok: and the one after it (boot menu: *newer | good; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:c0d95ba200c25176892068bcaf1431631d41061dd771e9202b70cedb2d8c18d5 greenboot_next_deployment_id=sha256:c0d95ba200c25176892068bcaf1431631d41061dd771e9202b70cedb2d8c18d5 boot_counter=4)
+starts: entry 0, entry 0, entry 0, entry 0
+RESULT: PASS (6 checks passed, 0 failed, 1331 s)

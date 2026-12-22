@@ -261,7 +261,7 @@ from the TPM to the verdict, not a judgement by a separate machine (§9). TGOS w
   it is shown, not counted (D-133, E-374, UNIT on VIRTUAL vectors). A release can withdraw one of its modules with a known
   flaw; K-12 then names it, with the reason, where a start read it (D-134, E-376; no module withdrawn). A module loaded
   from memory (`init_module`) is recorded only with `ima_policy=critical_data`, which `dev`'s protected entry carries since
-  E-375; no such start has run yet. With it the IMA list also names each device-mapper mapping (for example an encrypted volume) by name and UUID (threat model §4.7).
+  E-375; a lab VM has started with it once (VIRTUAL: K-12 passed, also after such a load), a PC has not. With it the IMA list also names each device-mapper mapping (for example an encrypted volume) by name and UUID (threat model §4.7).
 - **The IOMMU's actual state, and kernel build options** (§6, findings 10 and 11).
 - **Runtime enforcement.** A root user who masks a TGOS unit in `/etc` and then changes the attester can report that all
   is well.
@@ -367,7 +367,7 @@ TGOS still accepts is in §5.1. The details are in [DEVELOPMENT.md](../DEVELOPME
       do. IOMMU groups, domain types and the presence of a DMAR or IVRS table are reported by the attester.
     - On `dev` (0.1.9, unreleased) TGOS's initrd measures the IOMMUs, each IOMMU group's type and the PCI devices
       without a group into PCR 11, after the check that no process holds `CAP_SYS_RAWIO`, and K-13 shows them, not
-      counted (D-180, E-377, UNIT). It says nothing about a device that appears later. No start has measured it yet.
+      counted (D-180, E-377, UNIT). It says nothing about a device that appears later. A lab VM has measured it once (VIRTUAL), a PC has not.
     - Firmware that follows Microsoft's Kernel DMA Protection requirement logs `DMA Protection Disabled` in PCR 7, and
       TGOS fails IO-1 on it. The TCG profile (PFP 1.06) defines no such event, so its absence proves nothing.
     - The same line can cancel the request: `acpi=off`, `nolapic` or `initcall_blacklist=pci_iommu_init`.
@@ -489,7 +489,7 @@ TGOS still accepts is in §5.1. The details are in [DEVELOPMENT.md](../DEVELOPME
     back; after a kernel that GRUB cannot start, the daily update loads the same version again. A new version whose first
     start hangs, and a black screen on a running system, do not trigger it (KI-10). On `dev` a first start that hangs is
     counted too (E-224, D-112, UNIT; seen in a lab VM, E-204, VIRTUAL), and so are any version's later starts that stop
-    before that check (D-135, UNIT; no lab VM run yet, [UNTESTED] on a PC).
+    before that check (D-135, UNIT; seen in a lab VM, E-273 and again with D-176, VIRTUAL; [UNTESTED] on a PC).
   - When the project gives all PCs an older version back, a PC with local rpm-ostree changes gets it only within the
     same Bazzite base, and a PC that has already loaded the bad version starts it once.
   - The helper `ujust tgos-updates` had known issues in 0.1.6, found by the project's own fourth and fifth reviews of

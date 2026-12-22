@@ -60,11 +60,12 @@ CASES: dict[str, tuple] = {}                               # name: (function, nu
 # Cases of the list that need a VM and are neither here nor in lab/install-cases.py or lab/key-cases.py, and why. The page says the same (tests/test_edge_cases_lab.py compares the two).
 BY_HAND = {
     "1.2": "hours of waiting; evidence/edge-cases-1.0/tools/password_prompt.py HOURS does it",
-    "1.6": "the way back needs MokManager's screen: lab/mokmanager-enroll.py",
-    "1.8": "MokManager's screen again and again: lab/mokmanager-enroll.py",
-    "2.5": "needs a package that the next base refuses",
-    "2.6": "starts from the oldest published version: lab/github-update-test.sh",
-    "2.9": "needs a VM with two network cards", "2.10": "needs both editions: lab/image-nvidia-test.sh",
+    "1.6": "the way back needs MokManager's screen: lab/cloud/key-screen.py",
+    "1.8": "MokManager's screen again and again: lab/cloud/key-screen.py",
+    "2.5": "needs a package that the next base refuses; without a VM: lab/cloud/soft-edge.py",
+    "2.6": "starts from the oldest published version: lab/github-update-test.sh; without a VM: lab/cloud/soft-edge.py",
+    "2.9": "needs a VM with two network cards; without a VM: lab/cloud/soft-edge.py",
+    "2.10": "needs both editions: lab/image-nvidia-test.sh; without a VM: lab/cloud/soft-edge.py",
     "5.1": "as 1.2", "5.5": "needs a desktop",
     "5.9": "needs a desktop",
     "9.9": "lab/github-scripts-test.sh", "9.10": "as 9.9",

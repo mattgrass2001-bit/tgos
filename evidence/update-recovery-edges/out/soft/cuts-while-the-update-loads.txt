@@ -1,0 +1,33 @@
+cuts-while-the-update-loads: cases 1.1 2.1. UNIT, soft PC (lab/cloud/pc.py). 2026-12-22 08:07:12Z, seed 1
++++ ok: cut 1, 58 s into the update: no service is started again and again
++++ ok: cut 1, 58 s into the update (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: cut 2, 115 s into the update: no service is started again and again
++++ ok: cut 2, 115 s into the update (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: cut 3, 12 s into the update: no service is started again and again
++++ ok: cut 3, 12 s into the update (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: cut 4, 107 s into the update: no service is started again and again
++++ ok: cut 4, 107 s into the update (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: cut 5, 41 s into the update: no service is started again and again
++++ ok: cut 5, 41 s into the update (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: cut 6, 38 s into the update: no service is started again and again
++++ ok: cut 6, 38 s into the update (boot menu: *older; check passed: True; grubenv: boot_success=1)
+uupd.service: exit 0
++++ ok: the update "kernel" is loaded (+kernel | *older)
++++ ok: the update arrives after all: no service is started again and again
++++ ok: the update arrives after all (boot menu: *kernel | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:97ed0277ab245d6c32941bfa10c362908075ee3ac6c30dd795d5e33e94b13954 greenboot_next_deployment_id=sha256:97ed0277ab245d6c32941bfa10c362908075ee3ac6c30dd795d5e33e94b13954 boot_counter=4)
+* default de799e30ccbe9b54e3630e395312d6194baba3c67d043787e64f6041fbe0c75f.0
+    origin: <unknown origin type>
+  default 7015ecc661017eb020531a3ba8be4fceb2f0ae0d526731a151ce0263f50f4a8e.0 (rollback)
+    origin: <unknown origin type>
+/boot/ostree:
+default-37c9aadc4d1e1381a08c8a7da4cce360da28e10ff387bc381c6c3c35961a6a64
+default-9a5d6a188cc1692b2a764cd5c2a8af7dad1b5263163ebadd2480a4ddc12f6e85
+
+/ostree/deploy/default/deploy:
+7015ecc661017eb020531a3ba8be4fceb2f0ae0d526731a151ce0263f50f4a8e.0
+7015ecc661017eb020531a3ba8be4fceb2f0ae0d526731a151ce0263f50f4a8e.0.origin
+de799e30ccbe9b54e3630e395312d6194baba3c67d043787e64f6041fbe0c75f.0
+de799e30ccbe9b54e3630e395312d6194baba3c67d043787e64f6041fbe0c75f.0.origin
+/dev/loop5p2    2.0G  550M  1.3G  31% /boot
+starts: entry 0, entry 0, entry 0, entry 0, entry 0, entry 0, entry 0, entry 0
+RESULT: PASS (15 checks passed, 0 failed, 747 s)

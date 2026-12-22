@@ -1,0 +1,14 @@
+08:44:43.963 firmware start #1
+08:44:57.176 the measurement's line #1
+08:45:02.260 restart #1
+08:45:03.277 firmware start #2
+08:45:16.508 the measurement's line #2
+08:45:21.598 restart #2
+08:45:22.616 firmware start #3
+08:45:35.863 the measurement's line #3
+08:45:40.959 restart #3
+08:45:41.977 firmware start #4
+08:45:55.253 the measurement's line #4
+08:46:00.358 restart #4
+08:46:01.381 firmware start #5
+08:46:14.165 a shell prompt

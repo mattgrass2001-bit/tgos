@@ -379,6 +379,8 @@ PCR_BANKS = (QUOTE_BANK,)   # the banks the verifier takes PCR values for; a quo
 # subject.ek_pseudonym, version 2 (audit TPM-2): an HMAC of this label and the EK's DER SubjectPublicKeyInfo. Version 1
 # (up to dev 37794b8) was an HMAC of the ek_public bytes of the request, so every pseudonym changed value with version 2.
 EK_PSEUDONYM_LABEL = b"tgos-ek-pseudonym-v2\x00"
+# quote.counters_tag (E-382, D-184): an HMAC of this label, the TPM's pseudonym and the quote's reset and restart counters
+TPM_COUNTERS_LABEL = b"tgos-tpm-counters-v1\x00"
 
 
 def _write_private(path: Path, data: bytes) -> None:
@@ -715,6 +717,15 @@ class Verifier:
         self.audit_refusal("busy", refused=n, last_client=client, last_limit=limit, max_connections=self.max_connections,
                            max_connections_per_client=self.max_connections_per_client)
 
+    def counters_tag(self, ek_pseudonym: str, clock_info) -> str:
+        """E-382 (D-184): the quote's reset and restart counters as this verifier shows them in a result. A TPM reset (a
+        new start) or restart (a resume from sleep, also one where the firmware starts the TPM afresh, CVE-2018-6622)
+        changes the tag, so a relying party sees whether one happened between two of its results. The counters
+        themselves, the same for one TPM at every verifier, are not shown; two verifiers' tags of one TPM differ."""
+        data = (TPM_COUNTERS_LABEL + bytes.fromhex(ek_pseudonym)
+                + struct.pack(">II", clock_info.reset_count, clock_info.restart_count))
+        return hmac.new(self.pseudonym_key, data, hashlib.sha256).hexdigest()[:32]
+
     def ek_pseudonym(self, ek: s.PublicArea | bytes) -> str:
         """How this verifier's results name the TPM without its globally unique EK (review verifier-9): an HMAC, with
         this verifier's secret key, of EK_PSEUDONYM_LABEL and the EK's public key as DER SubjectPublicKeyInfo. It is
@@ -982,7 +993,7 @@ class Verifier:
             "platform": {"tpm_trust": trust,
                          "tpm_manufacturer": sess.ek_result.manufacturer if tpm_verified else None,
                          "tpm_model": sess.ek_result.model if tpm_verified else None,
-                         "ek_chain": sess.ek_result.chain if tpm_verified else [],
+                         "ek_chain": sess.ek_result.chain_shown if tpm_verified else [],
                          "virtualization": rt.virtualization, "kernel": rt.kernel_release,
                          "os": f"{rt.os_id} {rt.os_version}".strip(),
                          "basis": {"tpm_trust": "tpm", "tpm_manufacturer": "tpm", "tpm_model": "tpm", "ek_chain": "tpm",
@@ -999,9 +1010,9 @@ class Verifier:
                                                   else a.subject) for a in (mb.authorities if mb else []) if a.is_certificate],
                                                 "authorities"),
                      "sbat_level": mb.sbat_level if mb else None,
-                     "boot_seal": seal.to_dict()},
+                     "boot_seal": seal_for_result(seal)},
             "quote": {"ok": qv.ok, "problems": qv.problems,
-                      "clock": qv.attest.clock_info.__dict__ if qv.attest else None,
+                      "counters_tag": self.counters_tag(sess.ek_pseudonym, qv.attest.clock_info) if qv.attest else None,
                       "tpm_firmware": hex(qv.attest.firmware_version) if qv.attest else None,
                       "qualified_signer": {"value": qv.attest.qualified_signer.hex() if qv.attest else None,
                                            "expected": expected_qn.hex(), "matches": qn_matches,
@@ -1020,9 +1031,26 @@ class Verifier:
         evidence_stored = evidence_stored and self.store.holds(f"evidence-{evidence_sha}.json")
         self._audit("appraised", session=sid, ek_pseudonym=result["subject"]["ek_pseudonym"],
                     ak_name=result["subject"]["ak_name"], evidence_sha256=evidence_sha, evidence_stored=evidence_stored,
-                    result_stored=result_stored,
+                    result_stored=result_stored, boot_seal=seal.to_dict(),     # E-382: the digests stay with the operator
+                    quote_clock=qv.attest.clock_info.__dict__ if qv.attest else None,
                     verdict=result["verdicts"]["eac_linux_v2_platform_requirements"]["state"], trust=trust)
         return signed
+
+
+# E-382 (D-184, TGOS-PRIV-1): what a signed result keeps of the quote's clock and of the boot seal. The TPM's clock (the
+# milliseconds it has run since it was last cleared), its reset and restart counters and the digests over PCR 0-9 are the
+# same for one PC at every verifier (the counters for a whole start, the digests from start to start while the firmware and
+# its settings stay), and they differ between PCs of one build: two relying parties could link a player's results through
+# them although each verifier names the TPM by its own pseudonym (D-123) and gets its own AK (D-182). The result carries no
+# clock at all, and of the seal its state and why. The verifier still checks both; its audit log keeps them for its
+# operator, who has the whole evidence anyway.
+RESULT_SEAL_FIELDS = ("state", "detail", "algorithm", "ima_entries_bound")
+
+
+def seal_for_result(seal) -> dict:
+    """The IMA boot_aggregate seal as a signed result shows it: its state and why, without the digests over PCR 0-9."""
+    d = seal.to_dict()
+    return {k: d.get(k) for k in RESULT_SEAL_FIELDS}
 
 
 _UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.I)

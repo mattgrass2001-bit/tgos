@@ -1,0 +1,7 @@
+## nlmon: /lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/net/nlmon.ko
+xz: /tmp/nlmon.ko: File format not recognized
+3a3dee628dd2005a0876f8f797de98bf221219019282b4e3e47965cf0da3ba9a  /lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/net/nlmon.ko
+3a3dee628dd2005a0876f8f797de98bf221219019282b4e3e47965cf0da3ba9a  /tmp/nlmon.ko
+## insmod /tmp/nlmon.ko
+rc=0
+nlmon 12288 0 - Live 0xffffffffc0b43000

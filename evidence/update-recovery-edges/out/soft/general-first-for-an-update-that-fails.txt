@@ -1,0 +1,23 @@
+general-first-for-an-update-that-fails: cases 1.4 1.1. UNIT, soft PC (lab/cloud/pc.py). 2026-12-22 07:30:40Z, seed 1
+uupd.service: exit 0
++++ ok: the update "fails" is loaded (+fails | *older)
+/boot is mounted read-only; remounted read-write in a private mount namespace
+next boot (once): tgos-general-0 = TGOS (Bazzite-based) (ostree:0) - General (developer) mode
+starts: entry 0, entry 0, entry 0, entry 0, entry 0
++++ ok: the first of them, and no other, was General mode
++++ ok: the way back after a first start in General mode (boot menu: *older | fails; check passed: True; grubenv: boot_success=1 next_entry= tgos_left=sha256:66e866f73704bb217b6dee8f5126201d1529494e1e81b36de2f1d059fd672742)
++++ ok: and the start that stays is protected
+ujust tgos-updates status:
+    What updates do on this PC. Nothing is changed.
+    Running: TGOS 0.1.8
+    Updates follow: the tested versions of the desktop image.
+    Nothing is loaded for the next start.
+    Versions that updates skip:
+      - 0.1.12 (66e866f73704), failed its start-up checks here on 2026-12-22
+    Daily update: on from the next start (it is not running now); no run since the PC started (`journalctl -u uupd.service` lists earlier ones).
+    To change it: `ujust tgos-updates back`, `hold`, `dev`, `nvidia` or `desktop`, as section 6 of TGOS's guide "Installing, updating and recovering TGOS" says; `ujust tgos-updates` alone follows the tested versions again.
+    notice: {"format": "tgos-update-notice/1", "boot_id": "9d49373b-5536-422d-b6b7-1817c01d5018", "kind": "went_back", "left": "0.1.12", "now": "0.1.8"}
+uupd.service: exit 0
++++ ok: the update "fails" is not loaded (*older | fails)
+starts: entry 0, entry 0, entry 0, entry 0, entry 0, entry 0
+RESULT: PASS (5 checks passed, 0 failed, 424 s)

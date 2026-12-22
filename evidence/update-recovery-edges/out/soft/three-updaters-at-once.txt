@@ -1,0 +1,10 @@
+three-updaters-at-once: cases 2.4. UNIT, soft PC (lab/cloud/pc.py). 2026-12-22 08:53:37Z, seed 1
+No changes in ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable => sha256:4186c4b8c171d9e8604dbcd856f89fdad6e420991f690d304db4edfbcbe287c2
+Staged update present, not changed
+Staging deployment...done
+Run "systemctl reboot" to start a reboot
++++ ok: the update is there once (+good | *older)
++++ ok: and runs: no service is started again and again
++++ ok: and runs (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:4186c4b8c171d9e8604dbcd856f89fdad6e420991f690d304db4edfbcbe287c2 greenboot_next_deployment_id=sha256:4186c4b8c171d9e8604dbcd856f89fdad6e420991f690d304db4edfbcbe287c2 boot_counter=4)
+starts: entry 0, entry 0
+RESULT: PASS (3 checks passed, 0 failed, 246 s)

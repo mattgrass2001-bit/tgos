@@ -165,7 +165,8 @@ def cmd_attest(args) -> int:
     r = signed["result"]
     authenticated = signed.get("agent_check") == "authenticated"
     if args.json:
-        print(json.dumps(signed, indent=2))
+        from .agent.agent import for_relying_party
+        print(json.dumps(for_relying_party(signed), indent=2))     # no boot_id or received_at (D-184)
         if not authenticated:
             print(UNAUTHENTICATED_BANNER, file=sys.stderr)
     else:

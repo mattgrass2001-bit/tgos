@@ -1,0 +1,25 @@
+to-the-other-edition-with-an-update-pending: cases 2.10. UNIT, soft PC (lab/cloud/pc.py). 2026-12-22 07:58:36Z, seed 1
+Updates come from ghcr.io/mattgrass2001-bit/tgos-nvidia:stable and must be signed with TGOS's key.
+layers already present: 258; layers needed: 1 (203.6 kB)
+Deploying...done (87 seconds)
+Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-nvidia:stable
+  Version: 45.20261207-tgos.0.1.16
+  Digest: sha256:3a18a76b5cba3775eabce372125353ea85666c55559f7f7aa02ca947a5cda197
+Restart the computer now.
++++ ok: the NVIDIA edition (boot menu: *nvidia | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:3a18a76b5cba3775eabce372125353ea85666c55559f7f7aa02ca947a5cda197 greenboot_next_deployment_id=sha256:3a18a76b5cba3775eabce372125353ea85666c55559f7f7aa02ca947a5cda197 boot_counter=4)
+uupd.service: exit 0; {"level":"DEBUG","msg":"Brew driver failed to initialize","error":"stat /home/linuxbrew/.linuxbrew: no such file or directory"}
++++ ok: its next update is loaded (+nvidia-newer | *nvidia | older)
+Updates come from ghcr.io/mattgrass2001-bit/tgos:stable and must be signed with TGOS's key.
+layers already present: 258; layers needed: 1 (203.6 kB)
+Deploying...done (52 seconds)
+Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable
+  Version: 45.20261207-tgos.0.1.9
+  Digest: sha256:4186c4b8c171d9e8604dbcd856f89fdad6e420991f690d304db4edfbcbe287c2
+Restart the computer now.
++++ ok: the desktop edition (boot menu: *good | nvidia; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:4186c4b8c171d9e8604dbcd856f89fdad6e420991f690d304db4edfbcbe287c2 greenboot_next_deployment_id=sha256:4186c4b8c171d9e8604dbcd856f89fdad6e420991f690d304db4edfbcbe287c2 boot_counter=4)
++++ ok: with the NVIDIA edition that ran to go back to (*good | nvidia)
+uupd.service: exit 0
++++ ok: the update "newer" is loaded (+newer | *good | nvidia)
++++ ok: and its updates arrive (boot menu: *newer | good; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:c0d95ba200c25176892068bcaf1431631d41061dd771e9202b70cedb2d8c18d5 greenboot_next_deployment_id=sha256:c0d95ba200c25176892068bcaf1431631d41061dd771e9202b70cedb2d8c18d5 boot_counter=4)
+starts: entry 0, entry 0, entry 0, entry 0
+RESULT: PASS (6 checks passed, 0 failed, 1217 s)

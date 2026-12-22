@@ -1,0 +1,17 @@
+general-right-after-the-update: cases 1.4 7.9. UNIT, soft PC (lab/cloud/pc.py). 2026-12-22 07:30:40Z, seed 1
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older)
+/boot is mounted read-only; remounted read-write in a private mount namespace
+next boot (once): tgos-general-0 = TGOS (Bazzite-based) (ostree:0) - General (developer) mode
++++ ok: the first start of the update is General mode
++++ ok: the update runs (boot menu: *good | older; check passed: True; grubenv: boot_success=0 next_entry= tgos_counted=running:sha256:4186c4b8c171d9e8604dbcd856f89fdad6e420991f690d304db4edfbcbe287c2 greenboot_next_deployment_id=sha256:4186c4b8c171d9e8604dbcd856f89fdad6e420991f690d304db4edfbcbe287c2 boot_counter=4)
++++ ok: the start after it is protected
++++ ok: and healthy (boot menu: *good | older; check passed: True; grubenv: boot_success=0 next_entry= tgos_counted=running:sha256:4186c4b8c171d9e8604dbcd856f89fdad6e420991f690d304db4edfbcbe287c2 greenboot_next_deployment_id=sha256:4186c4b8c171d9e8604dbcd856f89fdad6e420991f690d304db4edfbcbe287c2 boot_counter=4)
+/boot is mounted read-only; remounted read-write in a private mount namespace
+next boot (once): tgos-general-0 = TGOS (Bazzite-based) (ostree:0) - General (developer) mode
+/boot is mounted read-only; remounted read-write in a private mount namespace
+pending one-shot selection cleared
+next boot: default entry = TGOS (Bazzite-based) (ostree:0) (Protected Gaming Mode)
++++ ok: General chosen and taken back: the start is protected
+starts: entry 0, entry 0, entry 0, entry 0
+RESULT: PASS (6 checks passed, 0 failed, 281 s)

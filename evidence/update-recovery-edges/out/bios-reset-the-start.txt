@@ -1,0 +1,50 @@
+# After the key's enrolment (bios-reset.txt): the first start, 52 minutes long under emulation, looked at over SSH; then a restart. VIRTUAL, 2026-12-22
+
+$ cat /proc/uptime
+3117.82 8.03
+
+$ ostree admin status
+* default c62a1f22e3f5fa6ff30461035d644e90fea8bc8c0fd7ce1ffd93dc3293234e32.0
+    origin: <unknown origin type>
+  default 76a1d40d331d19167ed37adec6fc64a198b074ab4b1735b6ab7edff03e95c739.0 (rollback)
+    origin: <unknown origin type>
+
+$ grep -h ^title /boot/loader/entries/ostree-2.conf /boot/loader/entries/ostree-1.conf
+title TGOS (Bazzite-based) (ostree:0)
+title TGOS (Bazzite-based) (ostree:1)
+
+$ grub2-editenv list
+boot_success=1
+tgos_counted=sha256:be4006e23da42e8db2d71b89d800acccc63042979f99cc743b23c33dea8d15eb
+
+$ systemctl show -P ActiveState -P Result greenboot-healthcheck.service
+active
+success
+
+$ cat /run/tgos/update-notice.json
+{"format": "tgos-update-notice/1", "boot_id": "076dd26a-3c80-44cf-a0a7-08e3e4cc5721", "kind": "count_ended", "left": "0.1.14", "now": "0.1.8"}
+
+$ /usr/libexec/tgos/tgos-failed-updates status
+What updates do on this PC. Nothing is changed.
+Running: TGOS 0.1.8
+Updates follow: the tested versions of the desktop image.
+Nothing is loaded for the next start.
+Versions that updates skip:
+  - 0.1.14 (be4006e23da4), did not finish starting here on 2026-12-22
+Daily update: on, next run Wed 2026-12-23 04:10:58 UTC; no run since the PC started (`journalctl -u uupd.service` lists earlier ones).
+To change it: `ujust tgos-updates back`, `hold`, `dev`, `nvidia` or `desktop`, as section 6 of TGOS's guide "Installing, updating and recovering TGOS" says; `ujust tgos-updates` alone follows the tested versions again.
+
+$ mokutil --sb-state
+SecureBoot enabled
+
+$ efibootmgr
+BootCurrent: 0002
+Timeout: 0 seconds
+BootOrder: 0002,0001,0000
+Boot0000* UiApp	FvVol(7cb8bdc9-f8eb-4f34-aaea-3ee4af6516a1)/FvFile(462caa21-7614-4503-836e-8ab6f4662331)
+Boot0001* UEFI Misc Device	PciRoot(0x0)/Pci(0x1,0x0){auto_created_boot_option}
+Boot0002* Fedora	HD(1,GPT,95d71cf1-9a5f-4d20-a28e-f857f4d649bd,0x800,0x12c000)/\EFI\fedora\shimx64.efi
+
+# the restart (serial console)
+[ 3406.979832] reboot: Restarting system
+  Booting `TGOS (Bazzite-based) (ostree:0)'

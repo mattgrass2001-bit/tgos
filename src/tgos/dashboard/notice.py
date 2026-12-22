@@ -16,7 +16,8 @@ session ends, and which is taken back if the desktop's notification service neve
 /etc/motd.d, which a terminal shows and the desktop does not, that it took a new version back after failed start-up checks, or that
 GRUB started the previous version instead of the loaded one. tgos-failed-updates notes at every healthy start which of the two
 happened, or that neither did (/run/tgos/update-notice.json, root's only, with this start's boot id), and this shows one notice
-with both versions. The first start of a newer TGOS version is told too (E-311, D-156). A click opens the dashboard's Updates page.
+with both versions. The first start of a newer TGOS version is told too (E-311, D-156), and an update that could not be written into the boot
+menu at the last shutdown (KI-250). A click opens the dashboard's Updates page.
 
 Seen only with stand-ins for the desktop's notification service and for greenboot (UNIT)."""
 from __future__ import annotations
@@ -91,6 +92,13 @@ def update_notice_for(note: dict) -> LoginNotice | None:
         return LoginNotice(f"TGOS was updated{f' to {now}' if now else ''}",
                            f"This PC ran {left or 'an older version'} before. If something stopped working since then, open the page Updates "
                            "of the TGOS Security Dashboard: it says whether this PC can go back, and does it.", page="updates")
+    if kind == "not_written":                               # ostree could not write it at the shutdown, a full /boot for example (KI-250)
+        why = note.get("why")
+        why = why if isinstance(why, str) and 0 < len(why) <= 300 and why.isprintable() else "the journal says why"
+        return LoginNotice("TGOS could not install the last update",
+                           f"This PC still runs {now or 'the version before'}, and the update that was loaded at the last shutdown did not get into the boot "
+                           f"menu: {why}. The daily update, if it is on, loads the next one; a change that you made yourself has to be made again. See section 7 "
+                           "of TGOS's guide \"Installing, updating and recovering TGOS\".", page="updates")
     if kind == "went_back":                                 # the version left is on the list of versions that updates skip
         return LoginNotice("TGOS went back to the previous version",
                            f"{went} Updates skip {left or 'that version'}; the next version comes as usual.", page="updates")
