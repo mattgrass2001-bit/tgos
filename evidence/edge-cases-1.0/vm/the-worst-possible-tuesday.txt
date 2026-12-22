@@ -1,114 +1,126 @@
-the-worst-possible-tuesday: cases 11.4. VIRTUAL. 2026-12-22 10:27:43Z, seed 1797934083, 56f2f61fc99e034fc75c692cf2efb1184eed32c4
-+++ ok: /var is full but for 943681536 bytes
-systemctl suspend: exit 1: rtcwake: assuming RTC uses UTC ...
-rtcwake: wakeup using /dev/rtc0 at Tue Dec 22 10:30:11 2026
+the-worst-possible-tuesday: cases 11.4. VIRTUAL. 2026-12-22 11:54:09Z, seed 1797938621, 45f8149437c976aeb5c8a51d16ab29d4f7759d05
++++ ok: /var is full but for 2621321216 bytes
+the sleep was refused: Started lab-sleep.service - [systemd-run] /usr/sbin/bash -c "sleep 2; exec systemctl suspend".
 Call to Suspend failed: Operation denied due to active block inhibitor
+lab-sleep.service: Main process exited, code=exited, status=1/FAILURE
+lab-sleep.service: Failed with result 'exit-code'.
 WHO            UID USER PID  COMM           WHAT              WHY                                         MODE
-ModemManager   0   root 2152 ModemManager   sleep             ModemManager needs to reset devices         delay
-NetworkManager 0   root 2150 NetworkManager sleep             NetworkManager needs to turn off networks   delay
-Realtime Kit   0   root 1991 rtkit-daemon   sleep             Demote realtime scheduling and stop canary. delay
-UPower         0   root 2009 upowerd        sleep             Pause device polling                        delay
-uupd           0   root 2573 uupd           handle-lid-switch System update in progress                   block
-uupd           0   root 2573 uupd           sleep             System update in progress                   block
+ModemManager   0   root 2154 ModemManager   sleep             ModemManager needs to reset devices         delay
+NetworkManager 0   root 2155 NetworkManager sleep             NetworkManager needs to turn off networks   delay
+Realtime Kit   0   root 1993 rtkit-daemon   sleep             Demote realtime scheduling and stop canary. delay
+UPower         0   root 2004 upowerd        sleep             Pause device polling                        delay
+uupd           0   root 2589 uupd           handle-lid-switch System update in progress                   block
+uupd           0   root 2589 uupd           sleep             System update in progress                   block
 
 6 inhibitors listed.
-+++ FAILED: round 1: the PC slept while the update came
++++ ok: round 1: the PC was not let to sleep while the update came (uupd: activating)
++++ ok: round 1: and it slept when nobody asked uupd
 --- round 1: ['login']
 +++ ok: round 1: older runs
 +++ ok: round 1: no service is started again and again
-+++ ok: round 1 (boot menu: *older | 0.1.8; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:27be008c50e83cfbc0664a2dfe0f894b6f5e94cb283013c41f93d59b7dc26d3b greenboot_next_deployment_id=sha256:27be008c50e83cfbc0664a2dfe0f894b6f5e94cb283013c41f93d59b7dc26d3b boot_counter=4)
++++ ok: round 1 (boot menu: *older | 0.1.8; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:fce8339cc44dcbece73675a07d35db517d9832a4f0bc10e7e7c142cce209f835 greenboot_next_deployment_id=sha256:fce8339cc44dcbece73675a07d35db517d9832a4f0bc10e7e7c142cce209f835 boot_counter=4)
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older | 0.1.8)
++++ ok: round 1: the next good update arrives: no service is started again and again
++++ ok: round 1: the next good update arrives (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:c78d4c1d70ca7c454c5f036e126cd2bc8c9576d17d6cf17f98da5cdc2089f396 greenboot_next_deployment_id=sha256:c78d4c1d70ca7c454c5f036e126cd2bc8c9576d17d6cf17f98da5cdc2089f396 boot_counter=4)
++++ ok: /var is full but for 943722496 bytes
+the sleep was refused: Started lab-sleep.service - [systemd-run] /usr/sbin/bash -c "sleep 2; exec systemctl suspend".
+Call to Suspend failed: Operation denied due to active block inhibitor
+lab-sleep.service: Main process exited, code=exited, status=1/FAILURE
+lab-sleep.service: Failed with result 'exit-code'.
+WHO            UID USER PID  COMM           WHAT              WHY                                         MODE
+ModemManager   0   root 2178 ModemManager   sleep             ModemManager needs to reset devices         delay
+NetworkManager 0   root 2177 NetworkManager sleep             NetworkManager needs to turn off networks   delay
+Realtime Kit   0   root 2000 rtkit-daemon   sleep             Demote realtime scheduling and stop canary. delay
+UPower         0   root 2017 upowerd        sleep             Pause device polling                        delay
+uupd           0   root 2583 uupd           handle-lid-switch System update in progress                   block
+uupd           0   root 2583 uupd           sleep             System update in progress                   block
+
+6 inhibitors listed.
++++ ok: round 2: the PC was not let to sleep while the update came (uupd: activating)
++++ ok: round 2: and it slept when nobody asked uupd
+--- round 2: ['login']
++++ ok: round 2: older runs
++++ ok: round 2: no service is started again and again
++++ ok: round 2 (boot menu: *older | 0.1.8; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:fce8339cc44dcbece73675a07d35db517d9832a4f0bc10e7e7c142cce209f835 greenboot_next_deployment_id=sha256:fce8339cc44dcbece73675a07d35db517d9832a4f0bc10e7e7c142cce209f835 boot_counter=4)
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older | 0.1.8)
++++ ok: round 2: the next good update arrives: no service is started again and again
++++ ok: round 2: the next good update arrives (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:c78d4c1d70ca7c454c5f036e126cd2bc8c9576d17d6cf17f98da5cdc2089f396 greenboot_next_deployment_id=sha256:c78d4c1d70ca7c454c5f036e126cd2bc8c9576d17d6cf17f98da5cdc2089f396 boot_counter=4)
++++ ok: /var is full but for 314572800 bytes
+the sleep was refused: Started lab-sleep.service - [systemd-run] /usr/sbin/bash -c "sleep 2; exec systemctl suspend".
+Call to Suspend failed: Operation denied due to active block inhibitor
+lab-sleep.service: Main process exited, code=exited, status=1/FAILURE
+lab-sleep.service: Failed with result 'exit-code'.
+WHO            UID USER PID  COMM           WHAT              WHY                                         MODE
+ModemManager   0   root 2149 ModemManager   sleep             ModemManager needs to reset devices         delay
+NetworkManager 0   root 2150 NetworkManager sleep             NetworkManager needs to turn off networks   delay
+Realtime Kit   0   root 1988 rtkit-daemon   sleep             Demote realtime scheduling and stop canary. delay
+UPower         0   root 2003 upowerd        sleep             Pause device polling                        delay
+uupd           0   root 2586 uupd           handle-lid-switch System update in progress                   block
+uupd           0   root 2586 uupd           sleep             System update in progress                   block
+
+6 inhibitors listed.
++++ ok: round 3: the PC was not let to sleep while the update came (uupd: activating)
++++ ok: round 3: and it slept when nobody asked uupd
+--- round 3: ['login']
++++ ok: round 3: older runs
++++ ok: round 3: no service is started again and again
++++ ok: round 3 (boot menu: *older | 0.1.8; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:fce8339cc44dcbece73675a07d35db517d9832a4f0bc10e7e7c142cce209f835 greenboot_next_deployment_id=sha256:fce8339cc44dcbece73675a07d35db517d9832a4f0bc10e7e7c142cce209f835 boot_counter=4)
 uupd.service: Job for uupd.service failed because the control process exited with error code.
 See "systemctl status uupd.service" and "journalctl -xeu uupd.service" for details.
 exit 1
 +++ ok: the update "good" is loaded (+good | *older | 0.1.8)
-+++ ok: round 1: the next good update arrives: no service is started again and again
-+++ ok: round 1: the next good update arrives (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:225c5d78f4c379fa055db3ebb29c92204c1093c1fc5395806ea06bdbb076484f greenboot_next_deployment_id=sha256:225c5d78f4c379fa055db3ebb29c92204c1093c1fc5395806ea06bdbb076484f boot_counter=4)
-+++ ok: /var is full but for 2621407232 bytes
-systemctl suspend: exit 1: rtcwake: assuming RTC uses UTC ...
-rtcwake: wakeup using /dev/rtc0 at Tue Dec 22 10:37:25 2026
-Call to Suspend failed: Operation denied due to active block inhibitor
-WHO            UID USER PID  COMM           WHAT              WHY                                         MODE
-ModemManager   0   root 2180 ModemManager   sleep             ModemManager needs to reset devices         delay
-NetworkManager 0   root 2129 NetworkManager sleep             NetworkManager needs to turn off networks   delay
-Realtime Kit   0   root 1998 rtkit-daemon   sleep             Demote realtime scheduling and stop canary. delay
-UPower         0   root 2013 upowerd        sleep             Pause device polling                        delay
-uupd           0   root 2580 uupd           handle-lid-switch System update in progress                   block
-uupd           0   root 2580 uupd           sleep             System update in progress                   block
-
-6 inhibitors listed.
-+++ FAILED: round 2: the PC slept while the update came
---- round 2: ['login']
-+++ ok: round 2: older runs
-+++ ok: round 2: no service is started again and again
-+++ ok: round 2 (boot menu: *older | 0.1.8; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:27be008c50e83cfbc0664a2dfe0f894b6f5e94cb283013c41f93d59b7dc26d3b greenboot_next_deployment_id=sha256:27be008c50e83cfbc0664a2dfe0f894b6f5e94cb283013c41f93d59b7dc26d3b boot_counter=4)
-uupd.service: exit 0
-+++ ok: the update "good" is loaded (+good | *older | 0.1.8)
-+++ ok: round 2: the next good update arrives: no service is started again and again
-+++ ok: round 2: the next good update arrives (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:225c5d78f4c379fa055db3ebb29c92204c1093c1fc5395806ea06bdbb076484f greenboot_next_deployment_id=sha256:225c5d78f4c379fa055db3ebb29c92204c1093c1fc5395806ea06bdbb076484f boot_counter=4)
-+++ ok: /var is full but for 2621431808 bytes
-systemctl suspend: exit 1: rtcwake: assuming RTC uses UTC ...
-rtcwake: wakeup using /dev/rtc0 at Tue Dec 22 10:43:58 2026
-Call to Suspend failed: Operation denied due to active block inhibitor
-WHO            UID USER PID  COMM           WHAT              WHY                                         MODE
-ModemManager   0   root 2157 ModemManager   sleep             ModemManager needs to reset devices         delay
-NetworkManager 0   root 2154 NetworkManager sleep             NetworkManager needs to turn off networks   delay
-Realtime Kit   0   root 1996 rtkit-daemon   sleep             Demote realtime scheduling and stop canary. delay
-UPower         0   root 2007 upowerd        sleep             Pause device polling                        delay
-uupd           0   root 2572 uupd           handle-lid-switch System update in progress                   block
-uupd           0   root 2572 uupd           sleep             System update in progress                   block
-
-6 inhibitors listed.
-+++ FAILED: round 3: the PC slept while the update came
---- round 3: ['login']
-+++ ok: round 3: older runs
-+++ ok: round 3: no service is started again and again
-+++ ok: round 3 (boot menu: *older | 0.1.8; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:27be008c50e83cfbc0664a2dfe0f894b6f5e94cb283013c41f93d59b7dc26d3b greenboot_next_deployment_id=sha256:27be008c50e83cfbc0664a2dfe0f894b6f5e94cb283013c41f93d59b7dc26d3b boot_counter=4)
-uupd.service: exit 0
-+++ ok: the update "good" is loaded (+good | *older | 0.1.8)
 +++ ok: round 3: the next good update arrives: no service is started again and again
-+++ ok: round 3: the next good update arrives (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:225c5d78f4c379fa055db3ebb29c92204c1093c1fc5395806ea06bdbb076484f greenboot_next_deployment_id=sha256:225c5d78f4c379fa055db3ebb29c92204c1093c1fc5395806ea06bdbb076484f boot_counter=4)
-+++ ok: /var is full but for 2621407232 bytes
-systemctl suspend: exit 1: rtcwake: assuming RTC uses UTC ...
-rtcwake: wakeup using /dev/rtc0 at Tue Dec 22 10:50:34 2026
++++ ok: round 3: the next good update arrives (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:c78d4c1d70ca7c454c5f036e126cd2bc8c9576d17d6cf17f98da5cdc2089f396 greenboot_next_deployment_id=sha256:c78d4c1d70ca7c454c5f036e126cd2bc8c9576d17d6cf17f98da5cdc2089f396 boot_counter=4)
++++ ok: /var is full but for 2621460480 bytes
+the sleep was refused: Started lab-sleep.service - [systemd-run] /usr/sbin/bash -c "sleep 2; exec systemctl suspend".
 Call to Suspend failed: Operation denied due to active block inhibitor
+lab-sleep.service: Main process exited, code=exited, status=1/FAILURE
+lab-sleep.service: Failed with result 'exit-code'.
 WHO            UID USER PID  COMM           WHAT              WHY                                         MODE
-ModemManager   0   root 2152 ModemManager   sleep             ModemManager needs to reset devices         delay
-NetworkManager 0   root 2149 NetworkManager sleep             NetworkManager needs to turn off networks   delay
-Realtime Kit   0   root 1993 rtkit-daemon   sleep             Demote realtime scheduling and stop canary. delay
-UPower         0   root 2001 upowerd        sleep             Pause device polling                        delay
-uupd           0   root 2576 uupd           handle-lid-switch System update in progress                   block
-uupd           0   root 2576 uupd           sleep             System update in progress                   block
+ModemManager   0   root 2154 ModemManager   sleep             ModemManager needs to reset devices         delay
+NetworkManager 0   root 2151 NetworkManager sleep             NetworkManager needs to turn off networks   delay
+Realtime Kit   0   root 1990 rtkit-daemon   sleep             Demote realtime scheduling and stop canary. delay
+UPower         0   root 2007 upowerd        sleep             Pause device polling                        delay
+uupd           0   root 2584 uupd           handle-lid-switch System update in progress                   block
+uupd           0   root 2584 uupd           sleep             System update in progress                   block
 
 6 inhibitors listed.
-+++ FAILED: round 4: the PC slept while the update came
++++ ok: round 4: the PC was not let to sleep while the update came (uupd: activating)
++++ ok: round 4: and it slept when nobody asked uupd
 --- round 4: ['login']
 +++ ok: round 4: older runs
 +++ ok: round 4: no service is started again and again
-+++ ok: round 4 (boot menu: *older | 0.1.8; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:27be008c50e83cfbc0664a2dfe0f894b6f5e94cb283013c41f93d59b7dc26d3b greenboot_next_deployment_id=sha256:27be008c50e83cfbc0664a2dfe0f894b6f5e94cb283013c41f93d59b7dc26d3b boot_counter=4)
++++ ok: round 4 (boot menu: *older | 0.1.8; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:fce8339cc44dcbece73675a07d35db517d9832a4f0bc10e7e7c142cce209f835 greenboot_next_deployment_id=sha256:fce8339cc44dcbece73675a07d35db517d9832a4f0bc10e7e7c142cce209f835 boot_counter=4)
 uupd.service: exit 0
 +++ ok: the update "good" is loaded (+good | *older | 0.1.8)
 +++ ok: round 4: the next good update arrives: no service is started again and again
-+++ ok: round 4: the next good update arrives (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:225c5d78f4c379fa055db3ebb29c92204c1093c1fc5395806ea06bdbb076484f greenboot_next_deployment_id=sha256:225c5d78f4c379fa055db3ebb29c92204c1093c1fc5395806ea06bdbb076484f boot_counter=4)
-+++ ok: /var is full but for 2621431808 bytes
-systemctl suspend: exit 1: rtcwake: assuming RTC uses UTC ...
-rtcwake: wakeup using /dev/rtc0 at Tue Dec 22 10:57:24 2026
++++ ok: round 4: the next good update arrives (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:c78d4c1d70ca7c454c5f036e126cd2bc8c9576d17d6cf17f98da5cdc2089f396 greenboot_next_deployment_id=sha256:c78d4c1d70ca7c454c5f036e126cd2bc8c9576d17d6cf17f98da5cdc2089f396 boot_counter=4)
++++ ok: /var is full but for 943820800 bytes
+the sleep was refused: Started lab-sleep.service - [systemd-run] /usr/sbin/bash -c "sleep 2; exec systemctl suspend".
 Call to Suspend failed: Operation denied due to active block inhibitor
+lab-sleep.service: Main process exited, code=exited, status=1/FAILURE
+lab-sleep.service: Failed with result 'exit-code'.
 WHO            UID USER PID  COMM           WHAT              WHY                                         MODE
-ModemManager   0   root 2158 ModemManager   sleep             ModemManager needs to reset devices         delay
-NetworkManager 0   root 2155 NetworkManager sleep             NetworkManager needs to turn off networks   delay
-Realtime Kit   0   root 2001 rtkit-daemon   sleep             Demote realtime scheduling and stop canary. delay
-UPower         0   root 2010 upowerd        sleep             Pause device polling                        delay
-uupd           0   root 2579 uupd           handle-lid-switch System update in progress                   block
-uupd           0   root 2579 uupd           sleep             System update in progress                   block
+ModemManager   0   root 2173 ModemManager   sleep             ModemManager needs to reset devices         delay
+NetworkManager 0   root 2142 NetworkManager sleep             NetworkManager needs to turn off networks   delay
+Realtime Kit   0   root 1999 rtkit-daemon   sleep             Demote realtime scheduling and stop canary. delay
+UPower         0   root 2014 upowerd        sleep             Pause device polling                        delay
+uupd           0   root 2590 uupd           handle-lid-switch System update in progress                   block
+uupd           0   root 2590 uupd           sleep             System update in progress                   block
 
 6 inhibitors listed.
-+++ FAILED: round 5: the PC slept while the update came
++++ ok: round 5: the PC was not let to sleep while the update came (uupd: activating)
++++ ok: round 5: and it slept when nobody asked uupd
 --- round 5: ['login']
 +++ ok: round 5: older runs
 +++ ok: round 5: no service is started again and again
-+++ ok: round 5 (boot menu: *older | 0.1.8; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:27be008c50e83cfbc0664a2dfe0f894b6f5e94cb283013c41f93d59b7dc26d3b greenboot_next_deployment_id=sha256:27be008c50e83cfbc0664a2dfe0f894b6f5e94cb283013c41f93d59b7dc26d3b boot_counter=4)
-uupd.service: exit 0
++++ ok: round 5 (boot menu: *older | 0.1.8; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:fce8339cc44dcbece73675a07d35db517d9832a4f0bc10e7e7c142cce209f835 greenboot_next_deployment_id=sha256:fce8339cc44dcbece73675a07d35db517d9832a4f0bc10e7e7c142cce209f835 boot_counter=4)
+uupd.service: Job for uupd.service failed because the control process exited with error code.
+See "systemctl status uupd.service" and "journalctl -xeu uupd.service" for details.
+exit 1
 +++ ok: the update "good" is loaded (+good | *older | 0.1.8)
 +++ ok: round 5: the next good update arrives: no service is started again and again
-+++ ok: round 5: the next good update arrives (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:225c5d78f4c379fa055db3ebb29c92204c1093c1fc5395806ea06bdbb076484f greenboot_next_deployment_id=sha256:225c5d78f4c379fa055db3ebb29c92204c1093c1fc5395806ea06bdbb076484f boot_counter=4)
-RESULT: FAIL (35 checks passed, 5 failed)
++++ ok: round 5: the next good update arrives (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:c78d4c1d70ca7c454c5f036e126cd2bc8c9576d17d6cf17f98da5cdc2089f396 greenboot_next_deployment_id=sha256:c78d4c1d70ca7c454c5f036e126cd2bc8c9576d17d6cf17f98da5cdc2089f396 boot_counter=4)
+RESULT: PASS (45 checks passed, 0 failed)
