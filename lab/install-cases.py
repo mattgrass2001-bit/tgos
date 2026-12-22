@@ -195,7 +195,8 @@ def other_disk(v: Pc, name: str, size: int, bitlocker: bool = False) -> Path:
         f.write(first + os.urandom(65536 - 512))
         for n in range(3):
             f.seek(start + 0x2000000 * (n + 1))
-            f.write(b"-FVE-FS-" + (64).to_bytes(2, "little") + (2).to_bytes(2, "little") + os.urandom(65536 - 12))
+            f.write(b"-FVE-FS-" + (64).to_bytes(2, "little") + (2).to_bytes(2, "little") + bytes(52))                 # the block's header: 64 bytes
+            f.write(b"".join(x.to_bytes(4, "little") for x in (48, 1, 48, 48)) + os.urandom(16) + bytes(16) + os.urandom(65536 - 112))      # the metadata's: no entry follows
     return disk
 
 

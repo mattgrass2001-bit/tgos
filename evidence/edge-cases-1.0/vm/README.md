@@ -20,6 +20,7 @@ failed once was not looked for in the runs of E-362.
 | 3.9 | [a-disk-with-read-errors](a-disk-with-read-errors.txt) | dev-g0349400 | passed, 5 of 5 checks |
 | 3.10 | [a-usb-hub-goes](a-usb-hub-goes.txt) | dev-g0349400 | passed, 6 of 6 checks |
 | 3.12 | [twelve-more-disks](twelve-more-disks.txt) | dev-g0349400 | passed, 3 of 3 checks |
+| 5.3 | [a-german-keyboard-and-an-encrypted-disk](a-german-keyboard-and-an-encrypted-disk.txt) | dev-g0c2a0a4,installer | passed, 4 of 4 checks |
 | 5.4 | [another-language](another-language.txt) | dev-g0349400 | passed, 8 of 8 checks |
 | 5.7 | [sleep-while-a-flatpak-is-installed](sleep-while-a-flatpak-is-installed.txt) | dev-g0349400 | passed, 7 of 7 checks |
 | 5.8 | [the-desktop-on-a-full-disk-0.1.8](the-desktop-on-a-full-disk-0.1.8.txt) | 0.1.8 | **failed**, 9 of 11 checks |
@@ -36,3 +37,6 @@ failed once was not looked for in the runs of E-362.
 | 11.8 | [a-firmware-update-that-loses-the-settings](a-firmware-update-that-loses-the-settings.txt) | dev-g0349400 | passed, 6 of 6 checks |
 | of the release criteria | [fifty-starts](fifty-starts.txt) | dev-g0349400 | passed, 50 of 50 checks |
 <!-- end of the table -->
+
+Pictures: the password's prompt of the encrypted disk ([before](pictures/german-keyboard-1-the-prompt.png), [after](pictures/german-keyboard-2-after-the-password.png)). It is
+in text there because the lab's kernel parameters send the start's messages to the serial console; a PC shows Plymouth's picture (E-361).
