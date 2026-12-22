@@ -577,8 +577,9 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   ([D-130](decisions.md#d-130), UNIT). Since 0.1.8 (E-087,
   [D-036](decisions.md#d-036)) `tgos-failed-updates` remembers a version that greenboot took back, so that the daily update does not
   load it again the next day; up to 0.1.7 it does (KI-55). A person who finds that a new version causes trouble runs `ujust tgos-updates
-  back` (on `dev`, E-170, [D-085](decisions.md#d-085)): the previous version becomes the next start, and the version left goes on the
-  same list, so that later versions still come.
+  back` (on `dev`, E-170, [D-085](decisions.md#d-085)) or uses the button on the dashboard's page Updates (on `dev`, E-310,
+  [D-155](decisions.md#d-155)): the previous version becomes the next start, and the version left goes on the same list, so that later
+  versions still come.
 - **Revocation** — "signed by a well-known key" also admits *old, vulnerable* signed kernels
   ([research/R3 §2.12](../research/R3-windows-platform-security-and-maa.md), SBAT cannot revoke a kernel without
   SBAT metadata). Up to 0.1.8 TGOS compares neither the kernel nor the initrd with a reference value, and it does not judge
