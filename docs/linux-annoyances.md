@@ -1,12 +1,12 @@
 # Everyday Linux gaming annoyances, ranked
 
-**As of 2026-12-15.** This page lists the complaints that Linux desktop and gaming users repeat most, says which ones the
+**As of 2026-12-22.** This page lists the complaints that Linux desktop and gaming users repeat most, says which ones the
 base (Bazzite) already handles, and ranks the rest by how many people they hit and how easily TGOS can fix them in its
 image. It is about everyday use, not about platform trust. The anti-cheat side is in
 [anti-cheat-trust-gap.md](anti-cheat-trust-gap.md).
 
 No fix here was tried on a TGOS that was started on a PC. Item 16's service ran on the development PC with a made-up controller, the effect of item 14's limit was tried there with a made-up crashing program (E-117), and readings of that PC are labelled PHYSICAL (the KWin plugin, E-127; memory settings and `ds-inhibit`, E-118 and E-119); some statements cite TGOS's own earlier VM runs and are labelled VIRTUAL. Every change listed as done is **UNIT**: a test reads the file that goes into
-the image (or runs the helper program) ([status.md](status.md#verification-levels)). Whether the fix works on a PC is **[UNTESTED]** and each item
+the image (or runs the helper program; for items 17 and 18 the base's own WirePlumber and TuneD also ran with the files, on made-up devices) ([status.md](status.md#verification-levels)). Whether the fix works on a PC is **[UNTESTED]** and each item
 says how to check it.
 
 **Before a default here is changed to make games faster, measure it.** The rule, and the tool that measures frame times,
@@ -16,7 +16,7 @@ measured and are not shown to help; the harness is how to find out.
 
 ## How the list was made, and what it cannot show
 
-The research was done on 2026-12-15 from public pages: Bazzite's own documentation of known problems, Universal Blue's
+The research was done on 2026-12-15 (items 17 and 18: 2026-12-21 and 22) from public pages: Bazzite's own documentation of known problems, Universal Blue's
 forum, KDE's forum and bug tracker, Fedora's forum, NVIDIA's developer forum, Arch and Manjaro forums, GamingOnLinux and
 Mesa's documentation. Bazzite's page of
 [common issues and resolutions](https://docs.bazzite.gg/General/issues_and_resolutions/index.html) and
@@ -45,13 +45,15 @@ Impact is how many users meet it and how much it spoils a session. Effort is the
 | 7 | A game library on a Windows (NTFS) drive: Bazzite calls it unsupported, with compatibility problems or data loss | Medium: dual-boot users | A read-only check and a message | On `dev`, UNIT: [7](#7-games-on-a-windows-drive) |
 | 8 | Source engine games: missing sound and custom maps, from an SELinux denial (one post says `execheap`; that MP3 decoding is the cause was not shown) | Low to medium | An SELinux policy: touches a security boundary | Not done, decided: no module ([D-090](decisions.md#d-090), a working default that the owner can overrule): [C](#c-source-engine-games-and-selinux) |
 | 9 | Commands from guides that the image does not have (`prime-run` and others) | Low | Needs an NVIDIA laptop to check | Not done: [D](#d-other-commands-from-guides) |
-| 10 | Sound pops, crackles or starts late after a pause, because WirePlumber puts a sound device to sleep after 5 seconds | Medium: some hardware, TVs in particular | One small file, a trade-off: opt-in | On `dev`, opt-in, UNIT: [10](#10-sound-that-pops-after-a-pause) |
+| 10 | Sound pops, crackles or starts late after a pause, because WirePlumber puts a sound device to sleep after 5 seconds (for the mainboard's own sound see 18) | Medium: some hardware, TVs in particular | One small file, a trade-off: opt-in | On `dev`, opt-in, UNIT: [10](#10-sound-that-pops-after-a-pause) |
 | 11 | The mouse cursor flickers or disappears on some graphics cards (Plasma) | Low to medium: depends on the card | One small file, may cost power: opt-in | On `dev`, opt-in, UNIT: [11](#11-a-cursor-that-flickers-or-disappears) |
 | 12 | A second game drive that is not mounted at login, is read-only, belongs to root or is full: Steam cannot install there (the person's own words are in threads that were not read) | Medium to high: everybody with a second drive | The same read-only check | On `dev`, UNIT: [12](#12-a-game-drive-that-is-not-mounted-read-only-without-permission-or-full) |
 | 13 | A game library under `/var`, which Steam's container may not see (one news report) | Low: one report, not tried on TGOS | A note in the same check | On `dev`, UNIT: [13](#13-a-library-under-var) |
 | 14 | A desktop that stands still for a while after a program crashes, while systemd-coredump copies, compresses and reads its memory (one thread: Brave or Kodi; a native game's core on the development PC was 1.86 GiB; Windows games under Proton usually leave none) | Low to medium: one thread, cause not found | One small config file | On `dev`, UNIT; the limit's effect tried on the development PC (E-117): [14](#14-a-desktop-that-stands-still-after-a-program-crashes) |
 | 15 | A guide for CachyOS puts `game-performance %command%` in a game's launch options; Bazzite has no such command, so the game does not start | Low: one forum thread found in which a mistyped copy of the line stopped a game; no report of the CachyOS line itself | One small script that only starts the game | On `dev`, UNIT: [15](#15-game-performance-from-cachyos-guides) |
 | 16 | The screen locks, dims or the PC sleeps during a game played only with a controller: Plasma counts only keyboards, mice and touch as activity, and KWin's controller plugin is off by default (on only in 6.7.0) | Low to medium: controller play where neither Steam, the launcher nor the game holds the screen awake | A small user service | On `dev`, UNIT; the service also tried on the development PC with a made-up controller: [16](#16-the-screen-locks-during-a-game-played-with-a-controller) |
+| 17 | A PlayStation controller on a USB cable takes over the sound: the game plays through the controller, and voice chat hears its microphone | Medium: everybody who plays with a DualSense or DualShock 4 on a cable and never chose an output | One small file | On `dev`, UNIT; the base's own WirePlumber tried with made-up devices: [17](#17-a-playstation-controller-that-takes-over-the-sound) |
+| 18 | A pop or click from the speakers or headphones each time sound starts after a pause: the kernel powers the mainboard's sound chip down after 1 to 10 seconds | Medium: many mainboards, all day | A TuneD profile with a small script | On `dev`, UNIT; the base's own TuneD tried with made-up chips: [18](#18-a-pop-when-sound-starts-after-a-pause) |
 
 ## Already handled by the base or by Fedora
 
@@ -466,6 +468,51 @@ each program does was read in its sources, not run. [UNTESTED]
 - **Test.** `tests/test_controller_activity.py`; 50 of 50 planted faults caught
   ([planted-faults.py](../evidence/fixes/controller-activity/planted-faults.py)).
 
+## Sound
+
+Both items are defaults of the image. For both, the base's own programs were run in a cloud container on the unpacked base (45.20261207), with TGOS's files and with devices that do not exist
+([record](../evidence/fixes/everyday-sound/README.md), E-290). No sound was played and no PC was used.
+
+### 17. A PlayStation controller that takes over the sound
+
+- **What people see.** A DualSense, DualSense Edge or DualShock 4 on a USB cable is also a USB sound card: a small speaker or headphone socket, and a microphone. A person who never chose an output gets the game's sound on the
+  controller when it is plugged in, and voice chat hears the controller's microphone. A Bazzite user asks "How do I prevent my audio output from defaulting to my Dualsense controller?"
+  ([question](https://answeroverflow.com/m/1348401980351189182), no answer on the page); a Steam Deck owner writes "I noticed the audio settings defaulted to the Dualsense"
+  ([thread](https://steamcommunity.com/discussions/forum/11/4406291330027169590), 2024). Two reports; how many people meet it was not counted.
+- **Why.** WirePlumber gives a USB sound device a higher priority than the mainboard or the monitor (`scripts/monitors/alsa.lua` in the base: 1100 for the controller's speaker, 1009 for the mainboard's output, 696 for a monitor; 2100
+  against 2009 for the microphones). With no choice by the person, the highest wins. Reproduced with the base's WirePlumber 0.5.18.
+- **The fix.** `image/files/usr/share/wireplumber/wireplumber.conf.d/60-tgos-controller-sound.conf` gives the sound devices of these controllers the priority 100, below every other device. The names are Sony's controllers and the DualShock 4 USB
+  adaptor only; Sony's headsets and other makers' controllers and headsets are not touched. [D-146](decisions.md#d-146).
+- **What stays.** The controller can still be chosen: a choice in the sound settings wins over every priority (tried with `wpctl set-default`, speaker and microphone). When it is the only sound device, it is used. A PC with no other
+  microphone still gets the controller's.
+- **Who sees a difference.** A person who wants the sound on the controller and never chose it must choose it once.
+- **Not covered.** A person who chose the controller once, on purpose or not, keeps that choice. A controller on Bluetooth has no sound device of this kind. The device names are from public reports of these controllers, not from a TGOS PC. [UNTESTED]
+- **Way back.** An empty file of the same name in `~/.config/wireplumber/wireplumber.conf.d` (tried).
+- **Check on a running TGOS.** With the controller on a cable: `wpctl status` shows the star at another output, and `pw-dump | grep -A40 usb-Sony | grep priority.session` shows 100. [UNTESTED]
+- **Test.** `tests/test_everyday_sound.py`.
+
+### 18. A pop when sound starts after a pause
+
+- **What people see.** A pop or click from speakers or headphones when a sound starts after a pause, or a few seconds after it ended. Posters in
+  [KDE's forum](https://discuss.kde.org/t/popping-clicking-sound-when-using-balanced-power-saving-profile/28081) (January 2025) traced it to TuneD's "balanced" profile, and removing that profile's audio part fixed it for two of them; a
+  [Fedora thread](https://discussion.fedoraproject.org/t/unable-to-automatically-set-snd-hda-intel-power-save-to-0/141784) ends at TuneD too. Universal Blue's forum has a
+  [Bazzite thread](https://universal-blue.discourse.group/t/bazzite-audio-crackling/4682) that names the chip's power saving.
+- **Why.** The kernel powers an HD-audio chip down when it was not used for a while; its [text on power saving](https://docs.kernel.org/sound/designs/powersave.html) says that "you might hear click noise/pop when changing the
+  power state". The base's kernel does it after 1 second (`CONFIG_SND_HDA_POWER_SAVE_DEFAULT=1`), TuneD's `balanced` sets 10 seconds, and the performance profile sets nothing, so there it is 1 second.
+- **The fix.** On mains power the desktop's settings "Balanced" and "Performance" start TGOS's TuneD profiles `tgos-balanced` and `tgos-performance`. Each includes Bazzite's own profile and one script, `tgos-sound-awake/script.sh`, which
+  writes `on` to the `power/control` of the mainboard's sound chip. "Power Saver" and "Balanced" on battery stay Bazzite's, and the script then gives the chip back to the kernel. The sound part of a graphics card or of a processor's
+  graphics (HDMI, DisplayPort) is left out, because keeping it awake can keep the graphics card awake while the monitor sleeps (KI-81). [D-145](decisions.md#d-145).
+- **Seen with the base's TuneD 2.29.0 and tuned-ppd:** the chip is `on` after the start, after "Performance" and after "Balanced", `auto` in "Power Saver" and after TuneD ends; both HDMI chips stay `auto`. A PC that comes from an older version
+  with "Performance" chosen gets `tgos-performance` at the next start. The base's SELinux policy allows TuneD each step.
+- **Cost.** The chip and its controller draw power all the time on mains power. That was not measured.
+- **Not covered.** (KI-170) A pop with another cause, such as an amplifier in the speakers; HDMI, TVs and USB sound devices (for those the opt-in tweak of [item 10](#10-sound-that-pops-after-a-pause)); "Performance" on battery keeps the chip
+  awake too, because the base has no battery profile for it; a sound card added while the PC runs is seen at the next change of the power setting.
+- **Way back.** `sudo mkdir -p /etc/tuned/profiles/tgos-sound-awake && echo '[main]' | sudo tee /etc/tuned/profiles/tgos-sound-awake/tuned.conf`, then restart: TuneD takes this empty profile instead of the image's, and the chip stays `auto`
+  (tried with the base's TuneD, not on a PC).
+- **Check on a running TGOS.** `tuned-adm active` names `tgos-balanced` or `tgos-performance`; `grep . /sys/bus/hdaudio/devices/hdaudioC*/power/control` shows `on` for the mainboard's chip; a sound after 30 seconds of silence starts without the
+  pop. [UNTESTED]
+- **Test.** `tests/test_everyday_sound.py`; the build stops if a later base gives the two settings other profiles (`image/build/power-profiles.py`).
+
 ## Not done
 
 (Items A and B, the Bluetooth headset and the Windows drive, are now items 6 and 7 above. The letters C and D stay as they were, because other pages link to them.)
@@ -529,7 +576,7 @@ A `prime-run` would not have helped the people in those threads, and it could br
   a larger PipeWire buffer (`pulse.min.req`, `pulse.min.quantum`) in a Fedora thread whose moderator called it "very likely hardware-specific"
   ([thread](https://discussion.fedoraproject.org/t/wine-proton-with-pipewire-sound-stutters-pipewire/126047)); `PULSE_LATENCY_MSEC` in the same thread; the CPU governor and energy setting at "performance"
   in a post to the PipeWire developers' list, which also says that a larger quantum "almost gets rid of it" ([post](https://lists.freedesktop.org/archives/pipewire-devel/2023-September/000029.html));
-  the sound codec's power saving in a Bazzite thread (one poster, no file contents given, [thread](https://universal-blue.discourse.group/t/bazzite-audio-crackling/4682)); and a package that is Arch's
+  the sound codec's power saving in a Bazzite thread (item 18 since then keeps it awake; one poster, no file contents given, [thread](https://universal-blue.discourse.group/t/bazzite-audio-crackling/4682)); and a package that is Arch's
   ([EndeavourOS](https://forum.endeavouros.com/t/solved-crackling-sound-in-proton-games-pipewire/51173)). An opt-in file with a bigger buffer was considered and not made: no source says which key helps, and every one
   of them adds delay. What a run needs: `pw-top` and `pw-metadata -n settings` while it crackles, the governor and `energy_performance_preference` of the processor, and the same game with one change at a time.
 - A system that freezes when memory runs out. What ships, as far as it could be read: the base's service `systemd-oomd` with Fedora's configuration (a Bazzite maintainer in

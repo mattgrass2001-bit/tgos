@@ -151,6 +151,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-130](#d-130) | From the initramfs until greenboot's check has passed, a kernel panic restarts the PC after 30 s instead of leaving it stopped, so GRUB's count of failed starts (D-135) goes on by itself; after a passed check the system's own setting comes back | accepted; UNIT, lab VM case to come | 2026-12-16 |
 | [D-131](#d-131) | `tgos verify-result --require-min-release VERSION` lets a relying party refuse a PC whose kernel and initrd (K-10's match) only releases older than VERSION shipped, a rollback to a known kernel, without waiting for every verifier's list to withdraw them | accepted; UNIT | 2026-12-16 |
 | [D-135](#d-135) | TGOS counts the next starts of the running version at every shutdown with nothing loaded, so that GRUB starts the previous version after four starts that stop before greenboot's check (a Protected Gaming Mode start that cannot check its files) | accepted; UNIT; a VM run pending | 2026-12-16 |
+| [D-145](#d-145) | On mains power TGOS keeps the mainboard's sound chip awake with TuneD profiles that include Bazzite's own and add one script; HDMI chips are left out | accepted; UNIT, and the base's own TuneD on made-up chips | 2026-12-22 |
+| [D-146](#d-146) | A PlayStation controller's sound devices get a lower priority than every other one; they are not hidden or switched off | accepted; UNIT, and the base's own WirePlumber with made-up devices | 2026-12-22 |
 
 ## Records
 
@@ -4389,3 +4391,43 @@ Open decisions that only the project's owner can take are not recorded here unti
   - Exit 1 now also means "a floor not met" ([attestation-protocol.md](attestation-protocol.md)).
 - **Evidence:** E-266, [tests/test_verify_result_release.py](../tests/test_verify_result_release.py),
   [record](../evidence/fixes/require-min-release/README.md).
+
+### D-145
+
+**On mains power the mainboard's sound chip stays awake, through TuneD profiles that include Bazzite's own (2026-12-22)**
+
+- **Status:** accepted. UNIT, and the base's own TuneD and tuned-ppd ran with the files on a made-up `/sys` in a cloud container (E-290). Not run on a PC: **[UNTESTED]**.
+- **Context:** the kernel powers an HD-audio chip down after 1 second without sound (the base's kernel configuration), TuneD's `balanced` profile sets 10 seconds, and the kernel's documentation says that a click or pop may be heard at each change.
+  People report it for exactly these profiles ([linux-annoyances.md, item 18](linux-annoyances.md#18-a-pop-when-sound-starts-after-a-pause)). TuneD writes its value whenever a profile starts, so a setting made once at the start of the PC does not last.
+- **Decision:** `/etc/tuned/ppd.conf` gives the desktop's settings "Balanced" and "Performance" on mains power the profiles `tgos-balanced` and `tgos-performance`. Each includes the base's profile and `tgos-sound-awake`, whose script writes `on` to
+  `power/control` of every chip `hdaudioC*` that has a `snd_hda_codec_*` driver, is no HDMI chip and is on `auto`. It notes these chips and puts only them back when the profile ends. "Power Saver" and battery use stay the base's.
+  `image/build/power-profiles.py` changes the two lines at the build and stops it if the base maps the two settings to anything else.
+- **Rejected alternatives:**
+  1. TuneD's own option, `[audio] timeout=0`. It sets the module's parameter for every card. The HDMI chip of a graphics card would then stay awake too, and the kernel ties the card's power to it (`quirk_gpu_hda`, a device link). That would keep some
+     desktop graphics cards powered while the monitor sleeps, which is the open question [KI-81](known-issues.md) and not to be settled by a sound fix.
+  2. A `modprobe.d` file or `snd_hda_intel.power_save=0` on the kernel's command line. TuneD overwrites the parameter when its profile starts, and the parameter has the fault of alternative 1.
+  3. A udev rule that writes `on` when the chip appears. It does not know about batteries, and it would never give the chip back in "Power Saver".
+  4. An opt-in tweak, as [D-050](#d-050) made for WirePlumber's sleep (`sound-idle`). That tweak keeps every sound device busy. This change touches one chip on mains power, so its cost is smaller and the person hears the pops without knowing the cause.
+  5. Copies of the base's profiles with one more line. A change of Bazzite's profiles would then not reach TGOS.
+- **Consequences:**
+  - The chip draws power on mains power all the time. How much was not measured. It is not a change to make games faster, so [D-054](#d-054)'s rule does not ask for a measurement, and no gain in speed is claimed.
+  - "Performance" on battery keeps the chip awake too: the base has no battery profile for that setting. A chip that appears after TuneD's start is missed until the next change of the setting ([KI-170](known-issues.md)).
+  - `tuned-adm active` shows TGOS's names. A TuneD profile chosen by hand (`tuned-adm profile`) lasts, as before, only until tuned-ppd starts again, because it then sets the
+    profile of the desktop's setting (its `controller.py`, `initialize`). In that time the fix is off.
+  - A PC whose `/etc/tuned/ppd.conf` was changed by hand keeps its own file, as for every file in `/etc`, and does not get the fix.
+- **Evidence:** E-290, [tests/test_everyday_sound.py](../tests/test_everyday_sound.py), [record](../evidence/fixes/everyday-sound/README.md).
+
+### D-146
+
+**A PlayStation controller's sound devices get the lowest priority and stay usable (2026-12-22)**
+
+- **Status:** accepted. UNIT, and the base's own WirePlumber and PipeWire ran with the file and made-up devices in a cloud container (E-290). Not run on a PC or with a controller: **[UNTESTED]**.
+- **Context:** a DualSense or DualShock 4 on a USB cable is also a USB sound card, and WirePlumber prefers USB sound devices to the mainboard and the monitor. A person who never chose an output gets the game's sound on the controller, and voice chat gets
+  its microphone ([linux-annoyances.md, item 17](linux-annoyances.md#17-a-playstation-controller-that-takes-over-the-sound)).
+- **Decision:** a file in `/usr/share/wireplumber/wireplumber.conf.d` sets `priority.session` and `priority.driver` of these devices to 100, below every value that WirePlumber gives to other hardware.
+- **Rejected alternatives:**
+  1. Switch the devices off (`node.disabled` or `device.disabled`), as guides do. A headset in the controller's socket would then not work, and games that play haptics through the controller's sound device would lose them.
+  2. Match every USB device whose name has "Controller". Other makers' controllers with a headset socket carry the person's headset (an Xbox controller, for example). No report of the same trouble with them was found.
+  3. Raise the mainboard's and the monitor's priority. That would also put them above a USB headset, which people expect to take over.
+- **Consequences:** a person who wants the sound on the controller chooses it once in the sound settings, and WirePlumber keeps that. A choice that was stored before the update stays, so a PC on which the controller was once chosen is not changed.
+- **Evidence:** E-290, [tests/test_everyday_sound.py](../tests/test_everyday_sound.py), [record](../evidence/fixes/everyday-sound/README.md).
