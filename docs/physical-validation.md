@@ -99,7 +99,7 @@ without explicit permission. For that first PC the project lead gave it.
        --json > attest-protected.json; echo "exit $?"
    ```
    Expected: TPM-1 `pass` with a physical trust anchor, every check listed in `counted_checks` `pass` (SB-2 may be `warn`
-   for a graphics card's option ROM), verdict `met`, exit code 0. Record `platform.ek_chain` from the result (on `dev` it names the EK certificate and a CA
+   for a graphics card's option ROM), verdict `met`, exit code 0. Record `platform.ek_chain` from the result (since 0.1.9 it names the EK certificate and a CA
    certificate that only the TPM supplied without their subjects, [D-184](decisions.md#d-184); the verifier's stored evidence
    has the certificates).
    - If `tgos attest` cannot reach the verifier (exit code 2), run `curl http://<verifier>:8080/v1/verifier` on the test

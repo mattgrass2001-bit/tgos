@@ -90,7 +90,7 @@ The repository map is in the [README](README.md#repository-map). The evidence is
   other documents for the old wording. Many of them repeat the current state, and E-069 had to change twelve documents.
 - **Tests and checks before every commit:** see [docs/build-and-test.md](docs/build-and-test.md). In short, from the
   repository's root: `PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/ bench/tests/` (pytest from a venv
-  outside the lab; on the development PC `main` has one failing test, KI-20, fixed on `dev`). The unit tests take
+  outside the lab; the test that failed on the development PC, KI-20, is fixed since 0.1.8). The unit tests take
   under a minute on the development PC and about two in the lab. The link check is
   `python3 -I tools/linkcheck.py . <files>`; it exits with 1 when a link is broken and ends with "0 broken links" when none is.
   `tests/test_linkcheck.py` checks the main documents (README, CLAUDE.md, DEVELOPMENT.md, SECURITY.md, the hand-off files, `docs/` and the
