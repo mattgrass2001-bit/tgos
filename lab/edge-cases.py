@@ -21,6 +21,7 @@ Output: evidence/edge-cases-1.0/vm/CASE.txt, each ending in RESULT: PASS or FAIL
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import os
 import random
@@ -44,6 +45,7 @@ SLOWER = float(os.environ.get("LAB_SLOWER", "1"))
 EMERGENCY, LOGIN = "You are in emergency mode", "login: "
 MET_IN_A_VM = 3                                            # `tgos status`: met_on_virtual_tpm
 WRITABLE = "ro=$(findmnt -no OPTIONS {0} | grep -cE '^ro(,|$)'); [ \"$ro\" != 1 ] || sudo mount -o remount,rw {0}"
+AGAIN = ("systemctl show '*.service' -p Id -p NRestarts | awk -F= '$1 == \"Id\" {id = $2} $1 == \"NRestarts\" && $2 > 2 {printf \"%s (%s times) \", id, $2}'")
 AS_BEFORE = "[ \"$ro\" != 1 ] || sudo mount -o remount,bind,ro {0}"
 CASES: dict[str, tuple] = {}                               # name: (function, numbers in the list, P0?, about how long)
 
@@ -56,14 +58,11 @@ BY_HAND = {
     "2.6": "starts from the oldest published version: lab/github-update-test.sh",
     "2.9": "needs a VM with two network cards", "2.10": "needs both editions: lab/image-nvidia-test.sh",
     "3.1": "an installation", "3.2": "an installation", "3.3": "an installation", "3.5": "an installation: lab/beside-windows-test.sh",
-    "3.9": "needs a disk with read errors", "3.10": "needs USB devices",
-    "5.1": "as 1.2", "5.3": "an installation with another keyboard", "5.4": "needs a desktop", "5.5": "needs a desktop",
-    "5.7": "needs a desktop", "5.9": "needs a desktop", "5.11": "needs made-up controllers", "5.15": "needs a network folder",
-    "7.1": "needs a desktop",
+    "5.1": "as 1.2", "5.3": "an installation with another keyboard", "5.5": "needs a desktop",
+    "5.7": "needs a desktop", "5.9": "needs a desktop",
     "9.4": "with lab keys, a script of its own", "9.5": "as 9.4", "9.6": "as 9.4", "9.7": "as 9.4", "9.8": "as 9.4",
     "9.9": "lab/github-scripts-test.sh", "9.10": "as 9.9", "9.12": "an installation",
-    "11.2": "3.7, 3.8 and 3.12 one after the other", "11.3": "two VMs, which do not fit the lab's memory at once",
-    "11.7": "as 1.2", "11.8": "as 1.6", "11.9": "back to Bazzite: lab/image-leave-test.sh", "11.10": "an installation",
+    "11.3": "two VMs, which do not fit the lab's memory at once", "11.7": "as 1.2", "11.9": "back to Bazzite: lab/image-leave-test.sh", "11.10": "an installation",
 }
 
 
@@ -115,8 +114,8 @@ class Vm:
             raise Failed(f"{script} {' '.join(map(str, args))}: {p.stdout[-600:]}")
         return p.stdout
 
-    def start(self, extra: str = "", wait: bool = True) -> None:
-        self.lab("vm-start.sh", self.name, "--sb", "on", "--tpm", "on", "--iommu", "on", *(["--extra", extra] if extra else []))
+    def start(self, extra: str = "", wait: bool = True, sb: str = "on", **env) -> None:
+        self.lab("vm-start.sh", self.name, "--sb", sb, "--tpm", "on", "--iommu", "on", *(["--extra", extra] if extra else []), **env)
         if wait:
             self.up()
 
@@ -258,6 +257,8 @@ class Edge(Vm):
         ok = m.split(" | ")[0] == "*" + name
         env = self.out("sudo grub2-editenv - list | tr '\\n' ' '")
         rc = self.ssh("systemctl is-active -q greenboot-success.target")[0]
+        again = self.out(AGAIN)                            # `systemctl --failed` does not list a service that systemd starts again and again (KI-228)
+        self.r.check(not again, f"{what}: no service is started again and again" + (f", but {again}" if again else ""))
         return self.r.check(ok and rc == 0, f"{what} (boot menu: {m}; check passed: {rc == 0}; grubenv: {env})")
 
     def update(self, name: str, arrives: bool = True) -> None:
@@ -600,14 +601,17 @@ def the_cloned_disk_is_connected_too(v: Edge):
     v.runs("good", "and without the clone")
 
 
+def new_tpm(v: Edge) -> None:
+    run("swtpm_setup", "--tpm2", "--tpmstate", v.dir / "tpm", "--config", LAB / "swtpm-ca/swtpm_setup.conf", "--create-ek-cert", "--create-platform-cert",
+        "--lock-nvram", "--pcr-banks", "sha1,sha256", "--overwrite", check=True)
+
+
 @case("3.7 6.3", 10)
 def another_tpm(v: Edge):
     """As after a new board: the TPM is another one."""
     before = v.out("sudo tgos status --json | python3 -c 'import json, sys; print(json.load(sys.stdin)[\"verdict\"][\"state\"])'")
     v.off()
-    lab = LAB / "swtpm-ca/swtpm_setup.conf"
-    run("swtpm_setup", "--tpm2", "--tpmstate", v.dir / "tpm", "--config", lab, "--create-ek-cert", "--create-platform-cert", "--lock-nvram",
-        "--pcr-banks", "sha1,sha256", "--overwrite", check=True)
+    new_tpm(v)
     v.start()
     v.r.say(f"--- before: {before}")
     v.runs("older", "a start with another TPM")
@@ -637,6 +641,54 @@ def the_memory_changes(v: Edge):
     v.runs("big", "the old memory again")
 
 
+@case("3.9", 20)
+def a_disk_with_read_errors(v: Edge):
+    """4,000 sectors of the system's own partition cannot be read once each, spread by chance: a read that is tried again succeeds."""
+    v.off()
+    bad = v.dir / "edge-errors.conf"
+    sectors = sorted(v.rng.sample(range(3 << 21, 40 << 21), 4000))              # behind the EFI partition and /boot
+    bad.write_text("".join(f'[inject-error]\nevent = "none"\niotype = "read"\nerrno = "5"\nonce = "on"\nsector = "{n}"\n\n' for n in sectors))
+    v.start(wait=False, LAB_DISK_ERRORS=str(bad))
+    try:
+        v.up()
+    except Failed as exc:
+        v.r.say(f"--- {exc}")
+    errors = v.out("sudo journalctl -k -b --no-pager | grep -c 'I/O error, dev'")
+    v.r.check(errors.isdigit() and int(errors) > 0, f"the kernel saw read errors: {errors or 'the PC did not start'}")
+    rc, text = v.ssh("sudo tgos status")
+    v.r.check(rc != 0, f"tgos status with a disk that fails: exit {rc}")
+    v.r.say(v.out("sudo btrfs device stats /sysroot; sudo btrfs scrub start -B /sysroot 2>&1 | tail -9; systemctl --failed --no-legend"))
+    v.cut()
+    bad.unlink()
+    v.start()
+    v.runs("older", "the next start, without errors")
+    v.verdict()
+
+
+@case("3.10", 10)
+def a_usb_hub_goes(v: Edge):
+    """Keyboard, mouse, sound and a stick behind one USB hub, which goes while the stick is written to."""
+    v.off()
+    stick = disk(v, "stick", "256M")
+    v.start("-device qemu-xhci,id=xhci -device usb-hub,id=hub,bus=xhci.0,port=1 -device usb-kbd,bus=xhci.0,port=1.1 -device usb-mouse,bus=xhci.0,port=1.2 "
+            "-audiodev none,id=snd -device usb-audio,audiodev=snd,bus=xhci.0,port=1.3 "
+            f"-drive file={stick},if=none,id=stick,format=qcow2 -device usb-storage,drive=stick,bus=xhci.0,port=1.4")
+    count = "ls /sys/bus/usb/devices | grep -c '^[0-9]*-1[.][1-4]$'"
+    v.r.check(v.out(count) == "4", "keyboard, mouse, sound and a stick are there")
+    v.r.say(v.out("d=$(ls /dev/disk/by-id/usb-*0:0 | head -1); sudo mkfs.vfat $d; sudo mkdir -p /var/mnt/stick; sudo mount $d /var/mnt/stick; "
+                  "sudo systemd-run --unit=lab-use bash -c 'while :; do date >>/var/mnt/stick/x; sync; sleep 0.2; done'; sleep 3; cat /proc/asound/cards"))
+    v.qmp("device_del", id="hub")
+    wait(20)
+    v.r.check(v.out(count) == "0", "all four are gone")
+    v.r.check(v.ssh("timeout 20 ls / >/dev/null && systemctl is-active -q tgos-protected-hardening.service", 60)[0] == 0, "the system goes on without them")
+    v.r.say(v.out("systemctl --failed --no-legend"))
+    v.verdict()
+    v.off()
+    v.start()
+    v.runs("older", "a start without the hub")
+    stick.unlink()
+
+
 @case("3.12", 10)
 def twelve_more_disks(v: Edge):
     v.off()
@@ -648,6 +700,66 @@ def twelve_more_disks(v: Edge):
     v.off()
     for d in disks:
         d.unlink()
+
+
+# --- 5: the desktop, as far as it needs no screen ------------------------------------------------------------------------------------
+
+@case("5.4", 20)
+def another_language(v: Edge):
+    """German writes numbers with a comma, and Turkish has two letters i, which programs that change the case of a text trip over."""
+    for lang in ("de_DE.UTF-8", "tr_TR.UTF-8"):
+        v.out(f"sudo localectl set-locale LANG={lang}")
+        v.restart()
+        now = v.out("sudo systemctl show-environment | grep ^LANG=")
+        v.r.check(now == f"LANG={lang}", f"the system's language: {now}")
+        v.runs("older", f"a start in {lang}")
+        v.verdict()
+        v.r.say(v.out(f"LANG={lang} tgos --version; LANG={lang} {PROGRAM} status --json | head -c 300; systemctl --failed --no-legend"))
+
+
+PADS = """import fcntl, os, struct, time
+def pad():
+    fd = os.open("/dev/uinput", os.O_WRONLY | os.O_NONBLOCK)
+    for bit, codes in ((0x40045564, (1, 3)), (0x40045565, (304, 305, 307, 308, 315)), (0x40045567, (0, 1))):
+        for c in codes: fcntl.ioctl(fd, bit, c)
+    for axis in (0, 1): fcntl.ioctl(fd, 0x401c5504, struct.pack("<Hxx6i", axis, 0, -32768, 32767, 16, 128, 0))
+    fcntl.ioctl(fd, 0x405c5503, struct.pack("<4H80sI", 3, 0x45e, 0x28e, 0x114, b"Lab twin pad", 0))
+    fcntl.ioctl(fd, 0x5501)
+    return fd
+pads = [pad(), pad()]
+while True:
+    for value in (1, 0):
+        os.write(pads[0], struct.pack("<qqHHi", 0, 0, 1, 304, value) + struct.pack("<qqHHi", 0, 0, 0, 0, 0))
+        time.sleep(0.5)
+"""
+
+
+@case("5.11", 5)
+def two_controllers_with_the_same_ids(v: Edge):
+    """Made-up controllers with the same name and numbers, without a serial number. The first one's button is pressed again and again."""
+    v.out(f"sudo modprobe uinput; echo {base64.b64encode(PADS.encode()).decode()} | base64 -d | sudo tee /var/lab-pads.py >/dev/null; "
+          "sudo systemd-run --unit=lab-pads python3 /var/lab-pads.py; sleep 5")
+    nodes = v.out("grep -l 'Lab twin pad' /sys/class/input/event*/device/name | cut -d/ -f5").split()
+    v.r.check(len(nodes) == 2, f"two controllers: {' '.join(nodes)}")
+    pressed = []
+    for n in nodes:
+        info = v.out(f"udevadm info /dev/input/{n}")
+        v.r.check("ID_INPUT_JOYSTICK=1" in info and ":uaccess:" in info, f"{n} is a controller that the person at the screen may read")
+        pressed.append(v.out(f"sudo timeout 5 head -c 24 /dev/input/{n} | wc -c"))
+    v.r.check(sorted(pressed) == ["0", "24"], f"only one of the two reports the button ({' and '.join(pressed)} bytes)")
+    v.verdict()
+
+
+@case("5.15", 20)
+def a_network_folder_that_is_not_there(v: Edge):
+    """As people write it into /etc/fstab, without `nofail`: an NFS and a Windows share on an address where nothing answers."""
+    v.out("sudo mkdir -p /var/mnt/nas /var/mnt/share; printf '10.0.2.77:/games /var/mnt/nas nfs defaults 0 0\\n"
+          "//10.0.2.77/games /var/mnt/share cifs guest 0 0\\n' | sudo tee -a /etc/fstab")
+    v.restart()
+    v.r.say(v.out("systemd-analyze; systemd-analyze blame | head -4; systemctl --failed --no-legend"))
+    v.r.check(v.ssh("findmnt /var/mnt/nas || findmnt /var/mnt/share")[0] != 0, "the folders are not there")
+    v.runs("older", "a start without the network folders")
+    v.verdict()
 
 
 # --- 7: Protected Gaming Mode while it runs ----------------------------------------------------------------------------------------
@@ -667,6 +779,23 @@ def services_go_and_come(v: Edge):
     rc, text = v.ssh("sudo tgos status")
     v.r.say(f"--- one setting undone: tgos status exit {rc}")
     v.restart()
+    v.verdict()
+
+
+@case("7.1", 10, p0=True)
+def the_dashboard_ends(v: Edge):
+    """The dashboard, in a compositor without a screen, is killed. It only reads: nothing that protects may go with it."""
+    units = "systemctl list-units --state=active --plain --no-legend 'tgos-*' | cut -d' ' -f1 | grep -v dashboard"
+    before = v.out(units)
+    v.out("sudo loginctl enable-linger $(id -un); sleep 5; export XDG_RUNTIME_DIR=/run/user/$(id -u); systemd-run --user --unit=lab-window -E WLR_BACKENDS=headless "
+          "-E WLR_RENDERER=pixman -E WLR_LIBINPUT_NO_DEVICES=1 -E GSK_RENDERER=cairo cage -- tgos-dashboard")
+    wait(20)
+    v.r.check(v.ssh("pgrep -f bin/tgos-dashboard")[0] == 0, "the dashboard runs")
+    v.verdict()
+    v.out("pkill -9 -f bin/tgos-dashboard; sleep 5")
+    v.r.check(v.ssh("pgrep -f bin/tgos-dashboard")[0] != 0, "the dashboard has ended")
+    after = v.out(units)
+    v.r.check(bool(before) and after == before, f"the same units of TGOS are active as before: {' '.join(after.split())}")
     v.verdict()
 
 
@@ -702,6 +831,20 @@ def a_device_after_the_check(v: Edge):
     v.verdict()
 
 
+@case("7.9", 15, p0=True)
+def general_mode_chosen_and_taken_back(v: Edge):
+    env = "sudo grub2-editenv - list | sort"
+    before = v.out(env)
+    v.r.say(v.out("sudo tgos mode general"))
+    v.r.check(v.out(env) != before, "General mode is chosen for the next start")
+    v.verdict()
+    v.r.say(v.out("sudo tgos mode protected"))
+    v.r.check(v.out(env) == before, "taken back: GRUB's environment is as before")
+    v.restart()
+    v.r.check("Current boot: protected" in v.out("tgos mode status"), "the next start is protected")
+    v.verdict()
+
+
 @case("7.12", 15)
 def a_slow_disk(v: Edge):
     v.off()
@@ -720,6 +863,46 @@ def checks_under_load(v: Edge):
     start = time.time()
     v.verdict()
     v.r.check(time.time() - start < 120 * SLOWER, f"tgos status took {time.time() - start:.0f} s with 32 busy processes and a full memory")
+
+
+@case("11.2", 45)
+def the_ship_of_theseus(v: Edge):
+    """One part is another one at each start, and stays so: the network card, the memory, the disk with its controller, and at last the board's TPM."""
+    conf = v.dir / "vm.conf"
+    was, parts = conf.read_text(), {}
+    try:
+        for part in ("network card", "memory", "disk", "TPM"):
+            v.off()
+            if part == "network card":
+                parts["LAB_NIC"] = "e1000e,mac=52:54:00:00:00:77"
+            if part == "memory":
+                conf.write_text(re.sub(r"(?m)^MEM=.*$", "MEM=4096", was))
+            if part == "disk":
+                parts["LAB_DISK_DEVICE"] = "nvme,serial=lab-new-disk"
+            if part == "TPM":
+                new_tpm(v)
+            v.start(**parts)
+            v.r.say(v.out("free -m | sed -n 2p; lsblk -dno NAME,SIZE; ls /sys/class/net"))
+            v.runs("older", f"a start with another {part}")
+            v.verdict()
+        v.off()
+    finally:
+        conf.write_text(was)
+
+
+@case("11.8", 30)
+def a_firmware_update_that_loses_the_settings(v: Edge):
+    """Secure Boot is off after the firmware's update. The PC must start, say why it does not meet the requirements, and be as before when it is on again."""
+    v.off()
+    v.start(sb="off")
+    v.runs("older", "a start with Secure Boot off")
+    rc, text = v.ssh("sudo tgos status")
+    v.r.check(rc == 1 and "Secure Boot" in text, f"tgos status: exit {rc}, and Secure Boot is named")
+    v.r.say(text[-3000:])
+    v.off()
+    v.start()
+    v.runs("older", "Secure Boot is on again")
+    v.verdict()
 
 
 @case("11.4", 30, p0=True)
