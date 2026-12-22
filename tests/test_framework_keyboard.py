@@ -42,7 +42,7 @@ OLD, NEW, OURS = "module_blacklist=hid_sensor_hub", "modprobe.blacklist=hid_sens
 
 
 def step(root: Path, script: str) -> subprocess.CompletedProcess:
-    text = re.search(r"^# --- 6f\. .*?(?=^# --- 7\.)", (REPO / "image/build/build.sh").read_text(), re.M | re.S)[0]
+    text = re.search(r"^# --- 6f\. .*?(?=^# --- )", (REPO / "image/build/build.sh").read_text(), re.M | re.S)[0]
     (root / "usr/libexec").mkdir(parents=True)
     (root / "usr/libexec/bazzite-hardware-setup").write_text(script)
     return subprocess.run(["bash", "-euo", "pipefail", "-c", text.replace("setup=/usr/", f"setup={root}/usr/")], capture_output=True, text=True, timeout=20)
