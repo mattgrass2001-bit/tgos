@@ -11,7 +11,8 @@
 #                                          "on-dev-COMMIT": with the developer build of that commit ("g" and 7 digits); "on-this-checkout": with today's developer
 #                                          build and this checkout's files over it (lab/github/this-checkout.sh), for a change that has no build yet;
 #                                          "on-this-build": with the whole image built here on the Bazzite base of lab/bases.sh, for a new base;
-#                                          "to-this-build": the cases that begin with an older version, from today's developer build to that image;
+#                                          "to-this-build": the cases that begin with an older version, from today's developer build to that image,
+#                                          and "to-this-build-from-0.1.8" from that published version;
 #                                          "keys": lab/key-cases.py, on a PC whose update keys were made here. "from-0.1.6" in front: the cases that begin with
 #                                          an older version (that one) and update it to today's developer build; "from-nvidia": the same with the NVIDIA edition
 #                                          "sweep DIGEST intel|amd I N": part I of N of the kernel's parameter sweep (D-127) for the kernel of the Bazzite base
@@ -148,8 +149,8 @@ ready() {
       step "the version that it gets: tgos-dev:$1"
       python3 "$REPO/lab/cloud/images.py" "$STORE" pull new "tgos-dev:$1"
       unpacked new >/dev/null; podman image unmount --all >/dev/null ;;
-    to-this-build)
-      pc "$1"
+    to-this-build | to-this-build-from-*)
+      if [[ $2 == *-from-* ]]; then pc "${2#to-this-build-from-}"; else pc "$1"; fi
       this_build new
       unpacked new >/dev/null; podman image unmount --all >/dev/null ;;
     installs) installer "$1" ;;
