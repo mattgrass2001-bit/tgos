@@ -1,0 +1,28 @@
+=== 0 submissions in a row fail with ENOMEM, robust context: 0
+OpenGL ES 3.2 Mesa 25.2.8-0ubuntu0.24.04.5; AMD Radeon RX 9070 XT (radeonsi, gfx1201, LLVM 20.1.2, DRM 3.59, 6.18.44-fc-v3140)
+frames: 20, 34 ms, longest frame 33 ms, reset status: 0x0, GL error 0x0
+[fail.so] CS ioctls: 22, made to fail: 0
+exit status 0
+=== 1 submissions in a row fail with ENOMEM, robust context: 0
+OpenGL ES 3.2 Mesa 25.2.8-0ubuntu0.24.04.5; AMD Radeon RX 9070 XT (radeonsi, gfx1201, LLVM 20.1.2, DRM 3.59, 6.18.44-fc-v3140)
+frames: 20, 59 ms, longest frame 57 ms, reset status: 0x0, GL error 0x0
+[fail.so] CS ioctls: 23, made to fail: 1
+exit status 0
+=== 50 submissions in a row fail with ENOMEM, robust context: 0
+OpenGL ES 3.2 Mesa 25.2.8-0ubuntu0.24.04.5; AMD Radeon RX 9070 XT (radeonsi, gfx1201, LLVM 20.1.2, DRM 3.59, 6.18.44-fc-v3140)
+frames: 20, 98 ms, longest frame 75 ms, reset status: 0x0, GL error 0x0
+[fail.so] CS ioctls: 72, made to fail: 50
+exit status 0
+=== 100000 submissions in a row fail with ENOMEM, robust context: 0
+OpenGL ES 3.2 Mesa 25.2.8-0ubuntu0.24.04.5; AMD Radeon RX 9070 XT (radeonsi, gfx1201, LLVM 20.1.2, DRM 3.59, 6.18.44-fc-v3140)
+(Killed)
+exit status 137 (killed after 5 s: hangs)
+=== 1 submissions in a row fail with ENOMEM, robust context: 1
+OpenGL ES 3.2 Mesa 25.2.8-0ubuntu0.24.04.5; AMD Radeon RX 9070 XT (radeonsi, gfx1201, LLVM 20.1.2, DRM 3.59, 6.18.44-fc-v3140)
+frames: 20, 49 ms, longest frame 48 ms, reset status: 0x0, GL error 0x0
+[fail.so] CS ioctls: 23, made to fail: 1
+exit status 0
+=== 100000 submissions in a row fail with ENOMEM, robust context: 1
+OpenGL ES 3.2 Mesa 25.2.8-0ubuntu0.24.04.5; AMD Radeon RX 9070 XT (radeonsi, gfx1201, LLVM 20.1.2, DRM 3.59, 6.18.44-fc-v3140)
+(Killed)
+exit status 137 (killed after 5 s: hangs)

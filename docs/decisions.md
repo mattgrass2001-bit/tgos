@@ -156,6 +156,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-162](#d-162) | When greenboot names no update at a shutdown although one is loaded, TGOS sets greenboot's trigger with the name that bootc gives | accepted; UNIT | 2026-12-22 |
 | [D-163](#d-163) | A daily update that `uupd` refused to run is tried again an hour later by a timer of its own | accepted; UNIT | 2026-12-22 |
 | [D-164](#d-164) | When the installer left only the router as time server, Fedora's servers are asked too, without changing `/etc/chrony.conf` | accepted; UNIT | 2026-12-22 |
+| [D-165](#d-165) | Faults of other projects are fixed as patches for those projects; TGOS does not carry the patched packages | accepted | 2026-12-22 |
 
 ## Records
 
@@ -3435,6 +3436,9 @@ Open decisions that only the project's owner can take are not recorded here unti
   - The initramfs comes from the base's dracut procedure plus `tgos-pin` (`image/build/build-initramfs.sh`). It was the
     same in every lab build of one commit (three desktop, two NVIDIA builds); dracut's log stays out of the image, which
     otherwise differed in the name of dracut's temporary folder.
+  - dracut logs a file it cannot install and goes on. So the build reads the new initramfs back and stops when part of
+    `tgos-pin` is missing or changed, or when another unit, drop-in or setting would undo it (E-268, UNIT;
+    `src/tgos/policy/initramfs.py`; the published dev build `g866747a` passes, 0.1.8 fails).
   - **systemd's measured-OS mode stays off** (review B1 by the release thread). With `systemd.tpm2_measured_os=1`,
     systemd v262 also starts `systemd-tpm2-setup-early` and `systemd-tpm2-setup`. They make an SRK (0x81000001) and an EK
     (0x81010001) persistent in the TPM when none is there, and allocate NV indexes for NvPCRs. That happens on a TPM that
@@ -4526,3 +4530,25 @@ Open decisions that only the project's owner can take are not recorded here unti
   - Who wants the router alone types its address instead of `_gateway`, or masks the step with an empty
     `/etc/systemd/system/chronyd.service.d/20-tgos-sources.conf`.
 - **Evidence:** E-328, [record](../evidence/fixes/real-systemd/README.md).
+
+### D-165
+**Faults of other projects are fixed as patches for those projects, in the form their rules allow; TGOS does not carry the
+patched packages (2026-12-22).**
+- **Situation:** the owner asked to fix general Linux faults too, not only TGOS's own (2026-12-21). E-330 to E-332 found
+  three and wrote a fix for each: Mesa, KWin, the kernel. Mesa and KWin do not accept text written by an AI, and none of
+  the three accepts a submission by one ([rules](upstream/README.md#what-each-project-says-about-ai)).
+- **Decision:** each fix is kept in `docs/upstream/patches/` with a page that says what was tested. For Mesa and KWin it is
+  a plain change without a commit message, and the page says that its text must not be pasted. For the kernel it is a
+  complete patch without a sign-off. The image keeps the base's own Mesa, KWin and kernel.
+- **Why:** a fix upstream reaches every Linux gamer and needs no upkeep here. None of the three has run on a real card, a
+  real monitor or a real gamepad, and a graphics driver that nobody has tried on hardware does not belong in an image.
+- **Rejected alternatives:**
+  1. A patched Mesa in the image, because KI-82 ended a game on the owner's PC. TGOS would have to rebuild Mesa for every
+     update of the base, and it is not shown that the change would have saved that session. It can be looked at again after
+     a run on the development PC.
+  2. Ready-made texts for Mesa and KDE. They would break those projects' rules, and it is the owner's name on them.
+  3. Only bug reports. The faults are known upstream already (Mesa #16098, KDE bug 530267); what was missing is the cause
+     and a fix.
+- **Consequences:** the owner has to write the text for Mesa and KDE. The drafts from E-126 for Mesa become material, not
+  text to paste. The patches age: test them again on the then current source before sending.
+- **Evidence:** E-330, E-331, E-332, E-333, [record](../evidence/upstream-bugs-2026-12-21/README.md).

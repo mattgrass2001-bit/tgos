@@ -1,0 +1,18 @@
+PASS   : X11WindowTest::initTestCase()
+PASS   : X11WindowTest::testDesktopAreaFractionalScale(normal:scale 2.2)
+PASS   : X11WindowTest::testDesktopAreaFractionalScale(normal:scale 1.85)
+PASS   : X11WindowTest::testDesktopAreaFractionalScale(normal:scale 1.55)
+PASS   : X11WindowTest::testDesktopAreaFractionalScale(normal:scale 2)
+FAIL!  : X11WindowTest::testDesktopAreaFractionalScale(normal:scales 1.65 and 1.3) Compared values are not the same
+   Actual   (QSize(desktopGeometry.width, desktopGeometry.height)): QSize(8713x2742)
+   Expected (nativeSize)                                          : QSize(8714x2742)
+PASS   : X11WindowTest::testDesktopAreaFractionalScale(scaled2x:scale 2.2)
+PASS   : X11WindowTest::testDesktopAreaFractionalScale(scaled2x:scale 1.85)
+PASS   : X11WindowTest::testDesktopAreaFractionalScale(scaled2x:scale 1.55)
+PASS   : X11WindowTest::testDesktopAreaFractionalScale(scaled2x:scale 2)
+FAIL!  : X11WindowTest::testDesktopAreaFractionalScale(scaled2x:scales 1.65 and 1.3) Compared values are not the same
+   Actual   (QSize(desktopGeometry.width, desktopGeometry.height)): QSize(8713x2742)
+   Expected (nativeSize)                                          : QSize(8714x2742)
+PASS   : X11WindowTest::cleanupTestCase()
+Totals: 10 passed, 2 failed, 0 skipped, 0 blacklisted, 774ms
+exit 2

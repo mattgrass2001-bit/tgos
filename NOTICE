@@ -36,6 +36,8 @@ source, and the README or record next to it names that source.
 - docs/upstream/patches/: drafts of patches for other projects. A patch for
   the Linux kernel is under the kernel's licence, GPL-2.0-only, and so is the
   kernel test change evidence/upstream-iommu-2026-12-15/test-only-sleep.diff.
+  The change for Mesa is under Mesa's licence, MIT, and the change for KWin
+  under KWin's, GPL-2.0-or-later.
 
 TGOS's images are built on Bazzite and Fedora, and hold their software under
 its own licences. This notice covers the repository, not those images.

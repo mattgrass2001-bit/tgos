@@ -1,0 +1,61 @@
+CAUGHT: bytes not compared  FAILED tests/test_initramfs_contents.py::test_a_later_part_replaces_an_earlier_ones_file
+CAUGHT: mode not compared  FAILED tests/test_initramfs_contents.py::test_a_script_that_cannot_run_stops_the_build[usr/libexec/tgos-initrd-smart]
+CAUGHT: a link taken for a file  FAILED tests/test_initramfs_contents.py::test_a_link_where_a_file_belongs_stops_the_build
+CAUGHT: a too large file taken as read  FAILED tests/test_initramfs_contents.py::test_a_file_too_large_to_read_stops_the_build
+CAUGHT: any start link counts  FAILED tests/test_initramfs_contents.py::test_a_start_link_in_usr_lib_counts_and_one_to_another_unit_does_not
+CAUGHT: start links not checked  FAILED tests/test_initramfs_contents.py::test_each_missing_start_link_stops_the_build[initrd-root-fs.target-tgos-pin-config.service]
+CAUGHT: the lowest start link wins  FAILED tests/test_initramfs_contents.py::test_a_start_link_hidden_in_etc_stops_the_build_though_usr_lib_has_one
+CAUGHT: programs not checked  FAILED tests/test_initramfs_contents.py::test_each_missing_program_stops_the_build[sha256sum]
+CAUGHT: a directory taken for a program  FAILED tests/test_initramfs_contents.py::test_a_directory_is_no_program - ass...
+CAUGHT: links not followed  FAILED tests/test_initramfs_contents.py::test_a_whole_module_passes[True-gzip]
+CAUGHT: interpreters not checked  FAILED tests/test_initramfs_contents.py::test_the_scripts_interpreters_must_be_there[usr/bin/bash-starts with /bin/bash, which is missing]
+CAUGHT: /etc prepare-root.conf allowed  FAILED tests/test_initramfs_contents.py::test_the_bases_etc_prepare_root_conf_stops_the_build
+CAUGHT: the first setting wins  FAILED tests/test_initramfs_contents.py::test_a_later_setting_that_undoes_the_crash_restart_stops_the_build[extra0-CrashAction=freeze]
+CAUGHT: usr/lib wins over /etc  FAILED tests/test_initramfs_contents.py::test_a_later_setting_that_undoes_the_crash_restart_stops_the_build[extra1-CrashAction=(unset)]
+CAUGHT: settings of any section  FAILED tests/test_initramfs_contents.py::test_settings_that_systemd_reads_before_ours_do_not_count[extra2]
+CAUGHT: the main file read last  FAILED tests/test_initramfs_contents.py::test_a_later_setting_that_undoes_the_crash_restart_stops_the_build[extra3-CrashAction=freeze]
+CAUGHT: the main file only in usr/lib  FAILED tests/test_initramfs_contents.py::test_links_crash_reboot_and_every_main_file_are_read_as_systemd_reads_them[extra3-CrashAction=freeze]
+CAUGHT: an unreadable conf file passes  FAILED tests/test_initramfs_contents.py::test_links_crash_reboot_and_every_main_file_are_read_as_systemd_reads_them[extra0-/usr/lib/systemd/system.con
+CAUGHT: CrashReboot not read  FAILED tests/test_initramfs_contents.py::test_links_crash_reboot_and_every_main_file_are_read_as_systemd_reads_them[extra2-CrashAction=freeze]
+CAUGHT: CrashShell spellings refused  FAILED tests/test_initramfs_contents.py::test_settings_are_read_as_systemd_v262_reads_them[[Manager]\nCrashShell=\nCrashShell=ON\n-want5]
+CAUGHT: CrashAction case ignored  FAILED tests/test_initramfs_contents.py::test_settings_are_read_as_systemd_v262_reads_them[[Manager]\nCrashAction=Reboot\n-want2]
+CAUGHT: empty CrashAction ignored  FAILED tests/test_initramfs_contents.py::test_settings_are_read_as_systemd_v262_reads_them[[Manager]\nCrashAction=\n-want3]
+CAUGHT: continued lines not joined  FAILED tests/test_initramfs_contents.py::test_settings_are_read_as_systemd_v262_reads_them[[Manager]\nCrashAction=\\\n  freeze\n-want0]
+CAUGHT: unit replacements allowed  FAILED tests/test_initramfs_contents.py::test_a_unit_or_drop_in_that_changes_the_modules_units_stops_the_build[etc/systemd/system/tgos-rawio-lock.serv
+CAUGHT: drop-ins allowed  FAILED tests/test_initramfs_contents.py::test_a_unit_or_drop_in_that_changes_the_modules_units_stops_the_build[usr/lib/systemd/system/tgos-panic-resta
+CAUGHT: base units not protected  FAILED tests/test_initramfs_contents.py::test_what_would_undo_the_modules_drop_ins_or_the_base_units_it_needs_stops_the_build[extra0-/etc/systemd/syst
+CAUGHT: base units not required  FAILED tests/test_initramfs_contents.py::test_each_base_unit_the_pin_needs_must_be_there[emergency.service]
+CAUGHT: base start links not required  FAILED tests/test_initramfs_contents.py::test_each_base_start_link_the_pin_needs_must_be_there[initrd.target-systemd-pcrphase-initrd.service]
+CAUGHT: prefix drop-ins allowed  FAILED tests/test_initramfs_contents.py::test_a_unit_or_drop_in_that_changes_the_modules_units_stops_the_build[usr/lib/systemd/system/tgos-.service.d/
+CAUGHT: type drop-ins allowed  FAILED tests/test_initramfs_contents.py::test_what_would_undo_the_modules_drop_ins_or_the_base_units_it_needs_stops_the_build[extra7-changes the unit 
+CAUGHT: aliases not read  FAILED tests/test_initramfs_contents.py::test_every_directory_of_systemds_unit_path_and_aliases_count[extra0-/usr/lib/systemd/system/rd-shell.service.
+CAUGHT: only the old four unit directories  FAILED tests/test_initramfs_contents.py::test_every_directory_of_systemds_unit_path_and_aliases_count[extra1-changes the unit rescue.service]
+CAUGHT: hard links not shared  FAILED tests/test_initramfs_contents.py::test_hard_links_get_their_bytes_from_the_last_name
+CAUGHT: hard links without bytes forgotten  FAILED tests/test_initramfs_contents.py::test_hard_links_whose_bytes_never_came_are_still_named
+CAUGHT: a later part does not replace  FAILED tests/test_initramfs_contents.py::test_a_later_part_replaces_an_earlier_ones_file
+CAUGHT: only the first part read  FAILED tests/test_initramfs_contents.py::test_a_whole_module_passes[True-gzip]
+CAUGHT: no entry limit  FAILED tests/test_initramfs_contents.py::test_too_many_entries_are_refused - ...
+CAUGHT: zstd's position not set  FAILED tests/test_initramfs_contents.py::test_a_whole_module_passes[True-zstd]
+CAUGHT: a part not read to its end  FAILED tests/test_initramfs_contents.py::test_much_data_after_the_trailer_of_a_zstd_part_is_read_through
+CAUGHT: a second archive in the compressed part allowed  FAILED tests/test_initramfs_contents.py::test_a_second_archive_after_the_trailer_of_the_compressed_part_is_refused[gzip]
+CAUGHT: base programs not required  FAILED tests/test_initramfs_contents.py::test_the_base_programs_the_scripts_run_must_be_there[mkdir]
+CAUGHT: a program the scripts run left out  FAILED tests/test_initramfs_contents.py::test_the_scripts_run_no_other_program_from_outside_the_shell
+CAUGHT: zstd's exit status ignored  FAILED tests/test_initramfs_contents.py::test_a_part_whose_end_is_cut_after_the_trailer_is_refused[zstd]
+CAUGHT: 070702 refused  FAILED tests/test_initramfs_contents.py::test_a_newc_archive_with_checksums_is_read_too
+CAUGHT: header digits not checked  FAILED tests/test_initramfs_contents.py::test_a_damaged_initramfs_is_refused_not_misread[<lambda>-not hexadecimal]
+CAUGHT: a short skip taken as whole  FAILED tests/test_initramfs_contents.py::test_an_archive_cut_inside_a_file_it_skips_is_refused
+CAUGHT: a file of the module left out of the list  FAILED tests/test_initramfs_contents.py::test_the_files_are_those_module_setup_installs
+CAUGHT: linked directories allowed  FAILED tests/test_initramfs_contents.py::test_what_the_second_review_found_stops_the_build[extra0-/etc/systemd/system/emergency.service.d is a link to
+CAUGHT: a continued last line dropped  FAILED tests/test_initramfs_contents.py::test_file_edges_are_read_as_systemd_reads_them[[Manager]\nCrashShell=yes \\-want0]
+CAUGHT: a byte-order mark kept  FAILED tests/test_initramfs_contents.py::test_file_edges_are_read_as_systemd_reads_them[\ufeff[Manager]\nCrashShell=yes\n-want1]
+CAUGHT: a masked configuration file allowed  FAILED tests/test_initramfs_contents.py::test_what_the_second_review_found_stops_the_build[extra6-01-steam.conf leads to /dev/null: systemd may then r
+CAUGHT: an empty base unit allowed  FAILED tests/test_initramfs_contents.py::test_what_the_second_review_found_stops_the_build[extra8-/usr/lib/systemd/system/emergency.service is empty]
+CAUGHT: a file taken for a start link  FAILED tests/test_initramfs_contents.py::test_what_the_second_review_found_stops_the_build[extra12-/etc/systemd/system/sysinit.target.wants/tgos-panic
+CAUGHT: targets not protected  FAILED tests/test_initramfs_contents.py::test_what_the_second_review_found_stops_the_build[extra10-/usr/lib/systemd/system/initrd.target is a link]
+CAUGHT: data after the compressed part allowed  FAILED tests/test_initramfs_contents.py::test_anything_after_the_compressed_part_is_refused[gzip]
+CAUGHT: a second stream of the same kind not read  FAILED (the tests did not end within 180 s)
+CAUGHT: the bytes after the stream's end dropped  FAILED tests/test_initramfs_contents.py::test_anything_after_the_compressed_part_is_refused[gzip]
+CAUGHT: the build goes on after a problem  FAILED tests/test_initramfs_contents.py::test_the_image_build_reads_its_initramfs_back_and_stops_on_a_problem
+CAUGHT: the gate not run  FAILED tests/test_initramfs_contents.py::test_the_image_build_reads_its_initramfs_back_and_stops_on_a_problem
+CAUGHT: the gate judges the module with no files  FAILED tests/test_initramfs_contents.py::test_the_builds_own_code_passes_a_whole_module_and_stops_on_a_missing_file
+60/60 planted faults caught
