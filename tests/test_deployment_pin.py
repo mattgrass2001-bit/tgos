@@ -335,9 +335,23 @@ def test_a_shown_word_is_short_printable_ascii():
 
 
 # === 4. The published list ===========================================================================================
-def test_the_repositorys_list_is_empty_and_readable():
+def test_the_repositorys_list_names_what_the_release_runs_read():
+    """Each listed deployment is one that the release run of its version read on a lab VM and judged (E-284, E-286), of a version
+    whose images the run recorded; and both images of a listed version are there."""
     lst = dp.DeploymentList.load(dp.DEFAULT_LIST)
-    assert lst.entries == [] and lst.skipped == [] and lst.label.startswith("deployments.json (0 entries, SHA-256 ")
+    assert lst.entries and lst.skipped == [] and lst.label.startswith(f"deployments.json ({len(lst.entries)} entries, SHA-256 ")
+    tested = json.loads((ROOT / "release" / "tested-images.json").read_text())
+    listed = set()
+    for e in lst.entries:
+        assert e.releases, e
+        for version in e.releases:
+            judged = (ROOT / "evidence" / "M5" / version / "deployments.txt").read_text()
+            assert version in tested and judged.rstrip().endswith("facts)") and "RESULT: PASS" in judged.splitlines()[-1]
+            assert any(ln.startswith(f"PASS  {e.image}: one .ostree.cfs digest") and f"cfs_sha256 {e.cfs_sha256} " in ln
+                       for ln in judged.splitlines()), e
+            assert (e.image, version) not in listed
+            listed.add((e.image, version))
+    assert listed == {(image, v) for _, v in listed for image in ("tgos", "tgos-nvidia")}
 
 
 @pytest.mark.parametrize("change, why", [({"cfs_sha256": CFS.upper()}, "cfs_sha256"), ({"image": ""}, "image"),
@@ -374,8 +388,10 @@ def test_local_appraisal_adds_every_installed_deployments_list(tmp_path, monkeyp
     (ref / "deployments.json").write_text(json.dumps(
         {"format": dp.FORMAT, "entries": [{"image": "tgos", "cfs_sha256": CFS}]}))
     monkeypatch.setattr(bootfiles, "local_boot_files_sources", lambda: [ref / "boot-files.json"])
+    published = [e.cfs_sha256 for e in dp.DeploymentList.load(dp.DEFAULT_LIST).entries]
     got = dp.deployments_for(WellKnownKeys.load())
-    assert [e.cfs_sha256 for e in got.entries] == [CFS] and "1 installed deployment list" in got.label
+    assert CFS not in published
+    assert [e.cfs_sha256 for e in got.entries] == [*published, CFS] and "1 installed deployment list" in got.label
 
 
 # === 5. K-11 in the appraisal ========================================================================================
