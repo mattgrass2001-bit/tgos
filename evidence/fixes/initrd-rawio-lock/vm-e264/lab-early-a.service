@@ -1,0 +1,14 @@
+[Unit]
+Description=Lab probe A: early facts of the start (lab VM only)
+DefaultDependencies=no
+After=local-fs.target systemd-journald.service
+RequiresMountsFor=/var /boot
+Before=greenboot-healthcheck.service sysinit.target shutdown.target
+Conflicts=shutdown.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/bash /etc/lab-early/lab-early-a.sh
+
+[Install]
+WantedBy=sysinit.target
