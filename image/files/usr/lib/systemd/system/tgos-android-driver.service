@@ -3,9 +3,9 @@
 [Unit]
 Description=TGOS: keep programs away from Android's kernel driver
 Documentation=file:///usr/share/doc/tgos/image-README.md
-ConditionPathExists=/sys/kernel/btf/vmlinux
 RequiresMountsFor=/sys/fs/bpf
-Before=systemd-user-sessions.service
+# logind starts the services of accounts that linger, before anybody logs in; every program may ask for that for its own account.
+Before=systemd-logind.service systemd-user-sessions.service
 
 [Service]
 Type=oneshot

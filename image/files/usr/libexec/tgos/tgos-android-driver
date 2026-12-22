@@ -31,6 +31,7 @@ SYS_BPF, PROG_LOAD, OBJ_PIN, LINK_CREATE, PROG_TYPE_LSM, LSM_MAC = 321, 5, 6, 28
 class Btf:
     """The kernel's own description of its types (Documentation/bpf/btf.rst): just enough of it to find a function and the place of a member in a structure."""
     INT, ARRAY, STRUCT, UNION, ENUM, FUNC, FUNC_PROTO, VAR, DATASEC, DECL_TAG, ENUM64 = 1, 3, 4, 5, 6, 12, 13, 14, 15, 17, 19
+    LAST = ENUM64                                                              # a later kernel may have more kinds: what comes behind an entry of one is not known here
 
     def __init__(self, raw: bytes):
         magic, _, _, head, types, types_len, names, names_len = struct.unpack_from("<HBBIIIII", raw)
@@ -43,7 +44,9 @@ class Btf:
         while at < end:
             number += 1
             name_at, info, size = struct.unpack_from("<III", raw, at)
-            kind, count, big = info >> 24 & 31, info & 0xFFFF, info >> 31
+            kind, count, big = info >> 24 & 0x7F, info & 0xFFFFFF, info >> 31
+            if not 0 < kind <= self.LAST:
+                raise ValueError(f"entry {number} of the kernel's type information is of the kind {kind}, which this program does not know")
             at += 12
             if kind == self.FUNC:
                 self.functions[name(name_at)] = number

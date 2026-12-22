@@ -205,7 +205,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-236](#d-236) | Only root asks systemd's image mounter | accepted, for the version after 0.1.9; VIRTUAL | 2026-12-22 |
 | [D-237](#d-237) | The mainboard's I2C and SMBus buses belong to root, until the owner opens them or has OpenRGB | accepted, for the version after 0.1.9; VIRTUAL | 2026-12-22 |
 | [D-239](#d-239) | An administrator's password before root opens USB devices, changes the firewall, or stops the daily update for a program | accepted, for the version after 0.1.9; VIRTUAL for the whole PC, UNIT for the rules | 2026-12-22 |
-| [D-240](#d-240) | Waydroid's service of root waits until the owner has set Waydroid up, only root and `wheel` call `ratbagd` or change something at `cardwired`, and the build stops at a service on the bus that nobody has read | accepted, for the version after 0.1.9; @@LEVEL240@@ | 2026-12-22 |
+| [D-240](#d-240) | Waydroid's service of root waits until the owner has set Waydroid up, only root and `wheel` call `ratbagd` or change something at `cardwired`, and the build stops at a service on the bus that nobody has read | accepted, for the version after 0.1.9; VIRTUAL (10 of 10 checks in a VM; with 0.1.8 four of them fail) | 2026-12-22 |
 | [D-241](#d-241) | A small guard in the kernel leaves Android's driver `binder` to root and Waydroid | accepted for the version after 0.1.10 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 | [D-230](#d-230) | The build has bootupd write its record of the boot loader again when the base's record does not name the GRUB and shim that the base carries, so that the newer GRUB reaches PCs | accepted, for the version after 0.1.9 | 2026-12-22 |
@@ -6486,7 +6486,7 @@ does (2026-12-22)**
 
 **Waydroid's service of root waits until the owner has set Waydroid up, and only root and `wheel` call `ratbagd` or change something at `cardwired` (2026-12-22)**
 
-- **Status:** accepted, for the version after 0.1.9 (E-489). @@LEVEL240@@; **[UNTESTED]** on a PC.
+- **Status:** accepted, for the version after 0.1.9 (E-489). VIRTUAL (10 of 10 checks in a VM; with 0.1.8 four of them fail); **[UNTESTED]** on a PC.
 - **Context:** three services of root on the base's system bus answer every program of every account and ask nobody for a password. Waydroid's loads Android's images and builds a container from what the caller tells it, also on a PC on which
   nobody uses Android apps. `ratbagd` writes into a mouse what its buttons type. `cardwired` hides graphics cards from programs, for the whole PC ([KI-267](known-issues.md), [record](../evidence/fixes/open-services/README.md)).
 - **Decision:** a drop-in lets Waydroid's service start only when `/var/lib/waydroid/waydroid.cfg` is there, which `ujust configure-waydroid` makes as root; Waydroid's menu entry says so where it is missing. TGOS replaces the bus files of
@@ -6505,10 +6505,10 @@ does (2026-12-22)**
 
 **A small guard in the kernel leaves Android's driver `binder` to root and Waydroid (2026-12-22)**
 
-- **Status:** accepted, for the version after 0.1.10 (E-383). @@LEVEL241@@; **[UNTESTED]** on a PC.
+- **Status:** accepted, for the version after 0.1.10 (E-383). VIRTUAL; **[UNTESTED]** on a PC.
 - **Context:** Fedora's kernel has the driver built in, and every program can reach it by mounting `binderfs` in a user namespace of its own. 26 CVE records name the driver since 2021. On a gaming PC only Waydroid needs it. It is no module, so
   the way of [D-220](#d-220) does not reach it ([KI-268](known-issues.md), [record](../evidence/fixes/android-driver/README.md)).
-- **Decision:** `tgos-android-driver.service` puts a BPF LSM program of 11 instructions into the kernel at each start, before the login. It refuses `binderfs` in a user namespace other than the PC's own and nothing else. The program that does it
+- **Decision:** `tgos-android-driver.service` puts a BPF LSM program of 11 instructions into the kernel at each start, before `systemd-logind`. It refuses `binderfs` in a user namespace other than the PC's own and nothing else. The program that does it
   is Python without further libraries, and reads the places it needs from the running kernel. When it fails, the unit is failed, the reason is in the journal and the PC starts as usual. A kernel that has the driver and lacks BPF LSM stops the
   build.
 - **Rejected alternatives and why:**

@@ -1837,6 +1837,9 @@ def androids_driver_and_programs(v: Edge):
     ways of mounting, and never opened."""
     state = v.out("systemctl is-active tgos-android-driver.service; journalctl -b -o cat -u tgos-android-driver.service")
     v.r.check(state.split()[:1] == ["active"], f"the guard is in: {state[-600:]}")
+    said = v.out("systemctl show -P ActiveEnterTimestampMonotonic tgos-android-driver.service; systemctl show -P ExecMainStartTimestampMonotonic systemd-logind.service")
+    when = [int(x) for x in said.split() if x.isdecimal()]
+    v.r.check(len(when) == 2 and 0 < when[0] <= when[1], f"and it was before logind, which starts what lingering accounts have: {' '.join(said.split())} microseconds after the kernel")
     may = v.out(MOUNTS).split()
     v.r.say(f"a program without root mounts, in a user namespace of its own: {' '.join(may)}")
     v.r.check("tmpfs" in may and "proc" in may, "what containers and Flatpak need is among them")
