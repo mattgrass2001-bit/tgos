@@ -9,10 +9,14 @@
   A  dmem.low = 0                  as Bazzite and TGOS are: a program with the focus may push the desktop's pictures off the card
   B  dmem.low = the whole card     the desktop's pictures stay, like those of the program with the focus
 In each turn it fills the card (tgosbench/vkload.py), asks the compositor when it showed each picture of a small window (tgosbench/wlframes.py), and counts the
-kernel's and KWin's messages. It needs no root, installs nothing and puts the old setting back.
+kernel's and KWin's messages. It needs no root and installs nothing. It puts the old setting back, also when it is stopped, its terminal is closed or it is killed; if
+that fails it says so. The setting is gone after a restart of the PC in any case.
 
 **The picture may freeze for some seconds, and Xwayland may end, with Steam and every X11 program (KI-82).** Save everything first. A turn is stopped when the picture
-stands still for 15 seconds. It refuses to start while Wine or Proton runs or when the card is in use already.
+stands still for 15 seconds. It refuses to go on while Wine or Proton runs or when the card is in use already. Leave the small window in view and the screen unlocked:
+a hidden window looks like a picture that stands still.
+
+Memory: what does not fit on the card goes into the PC's memory. At most 6 GiB may (OFF_CARD), and the two programs get 1 GiB each, without swap: 8 GiB in all.
 """
 from __future__ import annotations
 
@@ -30,15 +34,38 @@ BENCH = Path(__file__).resolve().parent
 sys.path.insert(0, str(BENCH))
 from tgosbench import abtest  # noqa: E402
 
+GIB = 1 << 30
 STILL_LIMIT = 15.0                      # seconds without a new picture that end a turn
+OFF_CARD = 6 * GIB                      # the most that may be pushed off the card into the PC's memory
+TOO_LONG = 45                           # seconds that the filling program may need beyond its time
+PROGRAM_CAP = GIB                       # the most that each of the two programs may take of the PC's memory
 GAP = 0.1                               # a picture that stays longer than this counts as standing still (the monitor shows one every 4 to 17 ms)
-WINE = {"wineserver", "wine64-preloader", "wine-preloader", "wineserver64"}
+WINE = {name[:15] for name in ("wineserver", "wineserver64", "wine-preloader", "wine64-preloader")}          # the kernel keeps 15 characters of a program's name
 MESSAGES = {"pin_failed": (("-k",), "Failed to pin framebuffer"), "commands_refused": (("-k",), "Not enough memory for command submission"),
             "commit_failed": (("_COMM=kwin_wayland",), "Atomic commit failed"), "xwayland_ended": (("_COMM=kwin_wayland",), "The X11 connection broke")}
 
 
+# The program that puts the setting back when this one cannot. It waits until the pipe from this program closes, which the kernel does at any end, also at a kill.
+GUARD = "import sys; path, old = sys.argv[1:]; sys.stdin.read(); open(path, 'w').write(old)"
+
+
 class CannotRun(RuntimeError):
     pass
+
+
+class Asked:
+    """Ctrl+C, a closed terminal or a kill set `stop`. It is looked at between the steps, so no step is cut in half, however many signals come."""
+    stop = False
+
+
+def ask_to_stop(signum, frame):
+    Asked.stop = True
+
+
+def pause(seconds: float) -> None:
+    end = time.monotonic() + seconds
+    while not Asked.stop and (left := end - time.monotonic()) > 0:
+        time.sleep(min(left, 0.25))
 
 
 def number(path: Path) -> int | None:
@@ -78,19 +105,25 @@ class Pc:
     def low(self, group: Path) -> int | None:
         return region_value(group / "dmem.low", self.region)
 
-    def set_low(self, group: Path, value: int) -> None:
-        (group / "dmem.low").write_text(f"{self.region} {value if value >= 0 else 'max'}")
+    def low_line(self, value: int) -> str:
+        return f"{self.region} {value if value >= 0 else 'max'}"
+
+    def low_is(self, group: Path, value: int) -> bool:
         got = self.low(group)
-        if got != value and not (value == self.capacity and got == -1):
-            raise CannotRun(f"dmem.low of {group.name} is {got} after writing {value}")
+        return got == value or {got, value} == {self.capacity, -1}
+
+    def set_low(self, group: Path, value: int) -> None:
+        (group / "dmem.low").write_text(self.low_line(value))
+        if not self.low_is(group, value):
+            raise CannotRun(f"dmem.low of {group.name} is {self.low(group)} after writing {value}")
 
     def sample(self, scope: Path | None = None) -> dict:
         used = {n: region_value(g / "dmem.current", self.region) for n, g in (("session", self.session), ("kwin", self.kwin), ("app", self.app))}
         return {"vram": number(self.card / "mem_info_vram_used"), "gtt": number(self.card / "mem_info_gtt_used"), **used,
                 "load": region_value(scope / "dmem.current", self.region) if scope else None}
 
-    def problems(self) -> list[str]:
-        """Why a run cannot start, in sentences. Empty: it can."""
+    def problems(self, over_mib: int = 512) -> list[str]:
+        """Why a turn cannot start, in sentences. Empty: it can."""
         if not self.card:
             return ["No AMD graphics card with its own memory was found (mem_info_vram_total)."]
         out = []
@@ -99,6 +132,8 @@ class Pc:
             out.append(f"The card has only {total >> 20} MiB of its own memory; this looks like a graphics unit inside the processor.")
         if used is None or used > total * 0.35:
             out.append(f"{'An unknown part' if used is None else f'{used / total:.0%}'} of the card's memory is in use already. Close games and large programs.")
+        elif used + (over_mib << 20) > OFF_CARD:
+            out.append(f"Up to {(used >> 20) + over_mib} MiB could be pushed into the PC's memory, and at most {OFF_CARD >> 20} may. Close programs, or give a smaller --over-mib.")
         if self.capacity is None:
             out.append("The kernel does not offer video memory as a cgroup setting (dmem.capacity).")
         elif self.low(self.session) is None or self.low(self.app) is None:
@@ -165,14 +200,30 @@ def count_messages(since: float, until: float) -> dict:
     """How many lines of each kind the journal has. The lines are not kept: a journal holds private things."""
     out = {}
     for name, (match, text) in MESSAGES.items():
-        r = subprocess.run(["journalctl", "-q", "-o", "cat", f"--since=@{since:.0f}", f"--until=@{until + 1:.0f}", *match], capture_output=True, text=True, errors="replace")
+        r = subprocess.run(["journalctl", "-q", "-o", "cat", f"--since=@{since:.0f}", f"--until=@{until + 1:.0f}", *match],
+                           capture_output=True, text=True, errors="replace", timeout=60)
         out[name] = sum(text in line for line in r.stdout.splitlines()) if r.returncode == 0 else None
     return out
 
 
 def scope(name: str, *command: str) -> list[str]:
-    return ["systemd-run", "--user", "--scope", "--quiet", "--collect", "--slice=app.slice", f"--unit={name}", "-p", "MemoryMax=6G", "--",
-            sys.executable, "-m", *command]
+    return ["systemd-run", "--user", "--scope", "--quiet", "--collect", "--slice=app.slice", f"--unit={name}", "-p", f"MemoryMax={PROGRAM_CAP}",
+            "-p", "MemorySwapMax=0", "--", sys.executable, "-m", *command]
+
+
+def end_programs(children: list) -> None:
+    for c in children:
+        if c.poll() is None:
+            c.terminate()
+    for c in children:
+        for last in (False, True):
+            try:
+                c.wait(10)
+                break
+            except subprocess.TimeoutExpired:
+                if last:
+                    raise CannotRun(f"program {c.pid} of this test did not end after SIGKILL; it may still hold the card's memory") from None
+                c.kill()
 
 
 def turn(pc: Pc, n: int, arm: str, folder: Path, seconds: float, mib: int) -> dict:
@@ -183,42 +234,39 @@ def turn(pc: Pc, n: int, arm: str, folder: Path, seconds: float, mib: int) -> di
     began, children, samples, stopped = time.time(), [], [], None
     try:
         with open(folder / "programs.txt", "w") as out:
-            children.append(subprocess.Popen(scope(name + "-window", "tgosbench.wlframes", str(shown), "--seconds", str(seconds + 4)), env=env, stdout=out, stderr=out))
-            time.sleep(2)
+            children.append(subprocess.Popen(scope(name + "-window", "tgosbench.wlframes", str(shown), "--seconds", str(seconds + 60)), env=env, stdout=out, stderr=out))
+            pause(2)
             start = time.monotonic()
             children.append(subprocess.Popen(scope(name, "tgosbench.vkload", "--mib", str(mib), "--seconds", str(seconds), "--log", str(load)), env=env, stdout=out, stderr=out))
             group, favoured = pc.app / f"{name}.scope", False
             while children[1].poll() is None:
                 if not favoured and pc.low(group) is not None:           # what plasma-foreground-booster does for the window with the focus
+                    if number(group / "memory.max") != PROGRAM_CAP:
+                        raise CannotRun("the limit on the filling program's memory is not in force (memory.max)")
                     pc.set_low(group, pc.capacity)
                     favoured = True
                 now = time.monotonic()
                 samples.append({"t": round(now, 3), **pc.sample(group)})
                 last = read_shown(shown)[0][-1:] or [start]
-                if children[0].poll() is not None:
+                if Asked.stop:
+                    stopped = "somebody ended the test"
+                elif children[0].poll() is not None:
                     stopped = "the window's program ended"
                 elif now - max(last[0], start) > STILL_LIMIT:
                     stopped = f"the picture stood still for {STILL_LIMIT:.0f} s"
-                elif now - start > seconds + 45:
+                elif now - start > seconds + TOO_LONG:
                     stopped = "the filling program did not end"
                 if stopped:
                     break
                 time.sleep(0.25)
             end = time.monotonic()
     finally:
-        for c in children:
-            if c.poll() is None:
-                c.terminate()
-        for c in children:
-            try:
-                c.wait(10)
-            except subprocess.TimeoutExpired:
-                c.kill()
+        end_programs(children)
     with open(folder / "samples.jsonl", "w") as f:
         f.writelines(json.dumps(s) + "\n" for s in samples)
     top = max((s["vram"] or 0 for s in samples), default=0)
     kwin = [s["kwin"] for s in samples if s["kwin"] is not None]
-    r = {"arm": arm, "stopped": stopped, "load_ended_well": children[1].returncode == 0, "load_was_favoured": favoured, "vram_top_share": round(top / pc.capacity, 4),
+    r = {"arm": arm, "stopped": stopped, "stood_still": bool(stopped and stopped.startswith("the picture")), "load_ended_well": children[1].returncode == 0, "load_was_favoured": favoured, "vram_top_share": round(top / pc.capacity, 4),
          "gtt_top_mib": max((s["gtt"] or 0 for s in samples), default=0) >> 20, "kwin_first_mib": kwin[0] >> 20 if kwin else None, "kwin_least_mib": min(kwin) >> 20 if kwin else None,
          **stillness(read_shown(shown)[0], start, end), **load_speed(load), **count_messages(began, time.time())}
     (folder / "result.json").write_text(json.dumps(r, indent=1) + "\n")
@@ -226,50 +274,86 @@ def turn(pc: Pc, n: int, arm: str, folder: Path, seconds: float, mib: int) -> di
 
 
 def run(pc: Pc, out: Path, runs: int, seconds: float, over_mib: int) -> int:
-    if p := pc.problems():
+    if p := pc.problems(over_mib):
         raise CannotRun(" ".join(p))
     out.mkdir(parents=True)
-    before = pc.low(pc.session)
+    before, setting = pc.low(pc.session), pc.session / "dmem.low"
     mib = (pc.capacity >> 20) + over_mib
     (out / "setup.json").write_text(json.dumps({"made": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "kernel": os.uname().release, "capacity": pc.capacity,
                                                 "session_low_before": before, "load_mib": mib, "seconds": seconds, "runs": runs, "order": order(runs)}, indent=1) + "\n")
+    guard = subprocess.Popen([sys.executable, "-I", "-c", GUARD, str(setting), pc.low_line(before)], stdin=subprocess.PIPE, start_new_session=True)
     try:
         for n, arm in enumerate(order(runs)):
+            if n and (p := pc.problems(over_mib)):
+                print("The test stops here. " + " ".join(p), flush=True)
+                break
             r = turn(pc, n, arm, out / f"{n:02d}-{arm}", seconds, mib)
             print(f"{n + 1}/{2 * runs} {arm}: longest still {r['longest_still_s']} s, pin failures {r['pin_failed']}, KWin's memory {r['kwin_first_mib']} -> {r['kwin_least_mib']} MiB"
                   + (f", stopped: {r['stopped']}" if r["stopped"] else ""), flush=True)
             if r["xwayland_ended"]:
                 print("Xwayland ended, and every X11 program with it. The test stops here.", flush=True)
                 break
-            time.sleep(5)
+            pause(5)
+            if Asked.stop:
+                break
     finally:
-        pc.set_low(pc.session, before)
-        print(f"dmem.low of session.slice is {before} again, as before.", flush=True)
+        put_back(pc, before, guard)
     print(report(out))
-    return 0
+    return 130 if Asked.stop else 0
+
+
+def put_back(pc: Pc, before: int, guard: subprocess.Popen) -> None:
+    """The old setting, written by this program and once more by the guard, then read back. Says so if it is not there."""
+    try:
+        pc.set_low(pc.session, before)
+    except (OSError, CannotRun):
+        pass                                                                  # the guard tries too, and the reading below decides
+    guard.stdin.close()
+    try:
+        guard.wait(10)
+    except subprocess.TimeoutExpired:
+        guard.kill()
+    if not pc.low_is(pc.session, before):
+        raise CannotRun(f"the old setting could NOT be put back: dmem.low of session.slice is {pc.low(pc.session)}, it was {before}. It is gone after a restart of the PC, or with: "
+                        f"echo '{pc.low_line(before)}' > {pc.session / 'dmem.low'}")
+    print(f"dmem.low of session.slice is {before} again, as before.", flush=True)
 
 
 # ------------------------------------------------------------------------------------------------ the report
-METRICS = (("longest_still_s", False), ("still_s", False), ("still_over_1s", False), ("pictures_per_s", True), ("pin_failed", False), ("commands_refused", False), ("commit_failed", False),
-           ("kwin_least_mib", None), ("load_frames_per_s", True), ("vram_top_share", None))
+METRICS = ("longest_still_s", "still_s", "still_over_1s", "pictures_per_s", "pin_failed", "commands_refused", "commit_failed", "xwayland_ended", "kwin_least_mib",
+           "load_frames_per_s", "vram_top_share")
+
+
+def counts(r: dict, name: str) -> bool:
+    """May this number of this turn be compared? Only from a turn that ran to its end; the longest standstill also when it was what ended the turn (it is then at least so long)."""
+    return bool(r["load_was_favoured"] and (r["load_ended_well"] and not r["stopped"] or r["stood_still"] and name == "longest_still_s"))
 
 
 def report(folder: Path) -> str:
-    results = [json.loads(p.read_text()) for p in sorted(folder.glob("[0-9][0-9]-[AB]/result.json"))]
-    a, b = ([r for r in results if r["arm"] == x] for x in "AB")
+    results = [(int(p.parent.name[:2]) + 1, json.loads(p.read_text())) for p in sorted(folder.glob("[0-9][0-9]-[AB]/result.json"))]
+    a, b = ([r for _, r in results if r["arm"] == x] for x in "AB")
     L = [f"{len(a)} turns A (desktop not protected), {len(b)} turns B (desktop protected).", "", "| Per turn | A | B | p (permutation test, two-sided) |", "|---|---|---|---|"]
-    for name, _ in METRICS:
-        xa, xb = ([r[name] for r in g if r.get(name) is not None] for g in (a, b))
-        p = f"{abtest.perm_p(xa, xb):.3g}" if len(xa) > 1 and len(xb) > 1 else "too few"
-        L.append(f"| {name} | {', '.join(map(str, xa))} | {', '.join(map(str, xb))} | {p} |")
-    odd = [f"turn {i}: {r['stopped']}" for i, r in enumerate(results, 1) if r["stopped"]]
-    odd += [f"turn {i}: the filling program had no protection, so this turn says nothing about a game with the focus" for i, r in enumerate(results, 1) if not r["load_was_favoured"]]
-    odd += [f"turn {i}: the card was never full ({r['vram_top_share']:.0%})" for i, r in enumerate(results, 1) if r["vram_top_share"] < 0.95]
-    return "\n".join(L + (["", "Notes: " + "; ".join(odd) + "."] if odd else [])) + "\n"
-
-
-def stop(signum, frame):
-    raise KeyboardInterrupt
+    for name in METRICS:
+        cells = [", ".join(f"{r.get(name)}{'' if counts(r, name) else '*'}" for r in g) for g in (a, b)]
+        xa, xb = ([r[name] for r in g if r.get(name) is not None and counts(r, name)] for g in (a, b))
+        L.append(f"| {name} | {cells[0]} | {cells[1]} | {f'{abtest.perm_p(xa, xb):.3g}' if len(xa) > 1 and len(xb) > 1 else 'too few'} |")
+    notes = []
+    for i, r in results:
+        if r["stopped"]:
+            notes.append(f"turn {i} was stopped: {r['stopped']}")
+        elif not r["load_ended_well"]:
+            notes.append(f"turn {i}: the filling program failed (see its programs.txt)")
+        if r["xwayland_ended"]:
+            notes.append(f"turn {i}: Xwayland ended, and every X11 program with it")
+        if not r["load_was_favoured"]:
+            notes.append(f"turn {i}: the filling program had no protection, so this turn says nothing about a game with the focus")
+        if r["vram_top_share"] < 0.95:
+            notes.append(f"turn {i}: the card was never full ({r['vram_top_share']:.0%})")
+    if any(not counts(r, "still_s") for _, r in results):
+        L += ["", "\\* This turn did not run to its end. The number is shown and not compared."]
+    if results and not any(r["pin_failed"] for _, r in results):
+        L += ["", "**No picture was refused in any turn. The fault of KI-82 did not happen here, so this run does not say whether the setting helps against it.**"]
+    return "\n".join(L + (["", "Notes: " + "; ".join(notes) + "."] if notes else [])) + "\n"
 
 
 def main(argv=None) -> int:
@@ -296,15 +380,12 @@ def main(argv=None) -> int:
             return 1 if p else 0
         if a.runs < 1 or a.seconds < 6 or not 0 <= a.over_mib <= 4096:
             raise CannotRun("give at least 1 run, 6 seconds, and 0 to 4096 MiB")
-        for s in (signal.SIGTERM, signal.SIGHUP):
-            signal.signal(s, stop)
+        for s in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+            signal.signal(s, ask_to_stop)
         return run(pc, a.out, a.runs, a.seconds, a.over_mib)
-    except (CannotRun, OSError) as e:
+    except (CannotRun, OSError, subprocess.SubprocessError) as e:
         print(f"vramfull: {e}", file=sys.stderr)
         return 2
-    except KeyboardInterrupt:
-        print("vramfull: stopped; the old setting is back.", file=sys.stderr)
-        return 130
 
 
 if __name__ == "__main__":

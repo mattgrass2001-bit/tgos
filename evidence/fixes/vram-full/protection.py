@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Whose pictures may be pushed off a full graphics card? The kernel's rules, applied to a tree of video-memory cgroups (E-440).
+"""Whose pictures may be pushed off a full graphics card? The kernel's rules, applied to a tree of video-memory cgroups (E-441).
 
     python3 -I protection.py            the numbers read on the development PC (pc-reading-2026-12-22.txt), and the same tree with a game that fills the card
     python3 -I protection.py --check    the checks of this file against cases worked out by hand
@@ -7,7 +7,8 @@
 THEORETICAL: the arithmetic is copied by hand from Linux v7.3.6-ogc4 and runs here, not in a kernel. The functions keep the kernel's names:
   mm/page_counter.c     propagate_protected_usage(), effective_protection(), page_counter_calculate_protection()
   kernel/cgroup/dmem.c  dmem_cgroup_calculate_protection(), dmem_cgroup_state_evict_valuable(), dmem_cgroup_below_low()
-  drivers/gpu/drm/ttm/ttm_bo.c  ttm_bo_evict_cb() and ttm_bo_evict_alloc(): the first round spares what `dmem.low` protects, the second does not
+  drivers/gpu/drm/ttm/ttm_bo.c  ttm_bo_evict_cb() and ttm_bo_evict_alloc(): the first round spares what `dmem.low` protects, the last does not
+These rules decide about a new buffer since Linux 7.3 only (README.md, section 2).
 Not in it: which buffers are locked or pinned, their order in the list, their size and place on the card.
 """
 import sys
@@ -89,7 +90,7 @@ def desktop(session_low=0, kwin_low=0, game=0):
     return Group("root", 0, 0, [Group("user.slice", FULL, 0, [Group("user-N.slice", FULL, 38850560, [user])]), Group("system.slice", FULL, 24576)])
 
 
-GAME = 15 * 1000 ** 3 - 100 * 1000 ** 2         # with the desktop's and the apps' use this fills the card to about 99 %
+GAME = 15 * 1000 ** 3 - 100 * 1000 ** 2         # with the desktop's and the apps' use this fills the card to about 98 %
 
 
 def table():

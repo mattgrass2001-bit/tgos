@@ -5044,23 +5044,23 @@ names it (2026-12-22).**
 - **Status:** working default; the owner has been asked for the test.
 - **Situation:** on the development PC the picture stood still twice because the kernel could not place it on the card (KI-82). Bazzite's
   base protects the memory of the program with the focus and of `app.slice`, but not of `session.slice`, where KWin and Xwayland run
-  (KI-245). By the kernel's rules a game that fills the card may therefore push out the desktop's pictures before its own memory. Whether
-  that happened in the two cases is not known.
+  (KI-245). Since Linux 7.3 a game that fills the card may therefore push out the desktop's pictures before its own memory goes to the
+  PC's. Whether that happened in the two cases is not known.
 - **Decision:** nothing is changed in the image. `bench/vramfull.py` compares `session.slice` without a share (as today) and with the whole
   card on a real, full card. A share is built in when that test shows fewer or shorter stalls and names the cost.
 - **Why:** the rule of this project is no tuning without a measurement ([game-performance-measurement.md](game-performance-measurement.md#1-the-rule)).
-  The reading explains why the picture can be pushed out, not how often it is. The kernel's refusal to wait for a busy card is a second cause
-  that a share does not remove.
+  The reading explains why the picture can be pushed out, not how often it is. That the kernel does not wait for a busy game's memory is a
+  second cause, and a share does not remove it.
 - **Rejected alternatives:**
   1. A share of the whole card for `session.slice` now, as gnome-vram-booster does on GNOME. It probably helps, but it also keeps
      `plasmashell` on the card (363 MB on the development PC), which the game then lacks, and nobody has measured either side.
   2. A share of 1 GiB. By the kernel's arithmetic it protects KWin as well as the whole card does, as long as the group stays below it; its peak on
      the development PC was 1.07 GB (0.9997 GiB), so the number would be a guess.
-  3. Switching the base's boost off. The game would then lose its own protection, which is what the boost is for, and the fault also occurs
-     on GNOME without it.
+  3. Switching the base's boost off. By the source this too would bring back how 7.2 behaved. But the game would lose its own protection
+     against the programs in the background, which is what the boost is for.
   4. A program that warns when the card is nearly full. A full card is normal for a game that uses what it gets, so it would warn
      all the time, and the player can do little during a match.
   5. The parameters `ttm.pages_limit` and `amdgpu.gttsize`. They set how much of the PC's memory the card may use, not who keeps the card's own.
-  6. A kernel with a changed amdgpu. TGOS uses the base's signed kernel (D-002), and the change has not been compiled.
+  6. A kernel with a changed amdgpu, or without 7.3's change. TGOS uses the base's signed kernel (D-002), and nothing has been compiled.
 - **Consequences:** the picture can stand still again on a full card. What a player can do is in KI-245 and KI-82.
 - **Evidence:** E-440 to E-442, [record](../evidence/fixes/vram-full/README.md), [notes for the kernel and the booster](upstream/amdgpu-pin-full-card.md).

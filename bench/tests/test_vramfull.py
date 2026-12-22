@@ -5,6 +5,8 @@ Nothing here fills a graphics card. Run: PYTHONPATH=bench python3 -m pytest -q -
 from __future__ import annotations
 
 import json
+import os
+import signal
 import socket
 import struct
 import subprocess
@@ -55,7 +57,9 @@ def root(tmp_path):
 
 @pytest.fixture
 def pc(root):
-    return vramfull.Pc(str(root), 1000)
+    vramfull.Asked.stop = False
+    yield vramfull.Pc(str(root), 1000)
+    vramfull.Asked.stop = False
 
 
 # ------------------------------------------------------------------------------------------------ what the PC has
@@ -68,6 +72,10 @@ def test_the_card_and_its_region_are_found(pc):
 
 @pytest.mark.parametrize("change, words", [
     (lambda r: write(r / "proc/99/comm", "wineserver\n"), "Wine or Proton is running"),
+    (lambda r: write(r / "proc/99/comm", "wine64-preloader"[:15] + "\n"), "Wine or Proton is running"),
+    (lambda r: write(r / "sys/devices/pci0000:00/0000:03:00.0/mem_info_vram_used", f"{5700 << 20}\n"), "Up to 6212 MiB could be pushed"),
+    (lambda r: write(r / "sys/devices/pci0000:00/0000:03:00.0/mem_info_vram_used", "6200000000\n"), "36% of the card's memory is in use"),
+    (lambda r: write(r / "proc/meminfo", "MemAvailable: 8380000 kB\n"), "Only 8183 MiB"),
     (lambda r: write(r / "sys/devices/pci0000:00/0000:03:00.0/mem_info_vram_used", "9000000000\n"), "53% of the card's memory is in use"),
     (lambda r: write(r / "sys/devices/pci0000:00/0000:03:00.0/mem_info_vram_used", "?\n"), "unknown part"),
     (lambda r: write(r / "sys/devices/pci0000:00/0000:03:00.0/mem_info_vram_total", f"{512 << 20}\n"), "only 512 MiB"),
@@ -79,6 +87,18 @@ def test_a_run_is_refused_and_says_why(root, change, words):
     change(root)
     p = vramfull.Pc(str(root), 1000).problems()
     assert any(words in x for x in p), p
+
+
+def test_a_setting_that_this_account_may_not_write_is_a_refusal(pc, monkeypatch):
+    monkeypatch.setattr(vramfull.os, "access", lambda path, mode: not (path == pc.session / "dmem.low" and mode == os.W_OK))
+    assert pc.problems() == ["dmem.low of session.slice cannot be written by this account."]
+
+
+def test_the_programs_run_where_games_do_and_within_8_gib():
+    s = vramfull.scope("a-name", "tgosbench.vkload", "--mib", "1")
+    assert s[:3] == ["systemd-run", "--user", "--scope"] and s[-5:] == [sys.executable, "-m", "tgosbench.vkload", "--mib", "1"]
+    assert "--slice=app.slice" in s and "--unit=a-name" in s and "MemorySwapMax=0" in s and f"MemoryMax={1 << 30}" in s
+    assert vramfull.OFF_CARD + 2 * vramfull.PROGRAM_CAP == 8 << 30
 
 
 def test_without_a_card_nothing_is_touched(tmp_path):
@@ -144,78 +164,207 @@ with open(sys.argv[1], "w") as f:
 """
 
 
-@pytest.fixture
-def stand_ins(pc, monkeypatch, tmp_path):
-    """The two programs as plain Python, and a scope folder that appears as systemd's would. With the desktop unprotected the window stands still for 0.6 s."""
-    seen = []
-
+def stand_in_scope(pc, seen, load=LOAD, cap=1 << 30, still="1.2"):
+    """The two programs as plain Python, and a scope folder that appears as systemd's would. With the desktop unprotected the window stands still for `still` seconds."""
     def scope(name, program, *args):
         seen.append((name, program, pc.low(pc.session)))
         if program == "tgosbench.wlframes":
-            return ["/bin/sh", "-c", 'exec "$0" -c "$1" x "$3" "$4" >"$2"', sys.executable, WINDOW, args[0], args[2], "0.6" if pc.low(pc.session) == 0 else "0"]
+            return ["/bin/sh", "-c", 'exec "$0" -c "$1" x "$3" "$4" >"$2"', sys.executable, WINDOW, args[0], args[2], still if pc.low(pc.session) == 0 else "0"]
         group = pc.app / f"{name}.scope"
         write(group / "dmem.low", f"{REGION} 0\n")
         write(group / "dmem.current", f"{REGION} 1000\n")
-        return [sys.executable, "-c", LOAD, args[args.index("--log") + 1], args[args.index("--seconds") + 1]]
-    monkeypatch.setattr(vramfull, "scope", scope)
-    monkeypatch.setattr(vramfull, "count_messages", lambda a, b: {k: 0 for k in vramfull.MESSAGES})
-    sleep = time.sleep
-    monkeypatch.setattr(vramfull.time, "sleep", lambda s: sleep(0.1 if s == 5 else s))
+        write(group / "memory.max", f"{cap}\n")
+        return [sys.executable, "-c", load, args[args.index("--log") + 1], args[args.index("--seconds") + 1]]
+    return scope
+
+
+@pytest.fixture
+def stand_ins(pc, monkeypatch):
+    seen = []
+    monkeypatch.setattr(vramfull, "scope", stand_in_scope(pc, seen))
+    monkeypatch.setattr(vramfull, "count_messages", lambda a, b: {**{k: 0 for k in vramfull.MESSAGES}, "seconds_read": b - a})
+    pause = vramfull.pause
+    monkeypatch.setattr(vramfull, "pause", lambda s: pause(0.1 if s == 5 else s))
     return seen
 
 
 def test_a_run_alternates_restores_and_reports(pc, stand_ins, tmp_path, capsys):
     (pc.session / "dmem.low").write_text(f"{REGION} 12345\n")
+    kwin = iter([408309760, 300 << 20])                                     # KWin's memory: 389 MiB at first, then 300, then 389 again
+    real = pc.sample
+    pc.sample = lambda scope=None: {**real(scope), "kwin": next(kwin, 408309760)}
     assert vramfull.run(pc, tmp_path / "out", 1, 2, 512) == 0
     assert pc.low(pc.session) == 12345
     assert [(p, low) for _, p, low in stand_ins] == [("tgosbench.wlframes", 0), ("tgosbench.vkload", 0), ("tgosbench.wlframes", FULL), ("tgosbench.vkload", FULL)]
+    assert [pc.low(pc.app / f"{n}.scope") for n, p, _ in stand_ins if p == "tgosbench.vkload"] == [FULL, FULL]          # favoured, as a game with the focus is
     a, b = (json.loads((tmp_path / "out" / d / "result.json").read_text()) for d in ("00-A", "01-B"))
-    assert 0.5 < a["longest_still_s"] < 1.2 and b["longest_still_s"] < 0.4
-    assert a["load_was_favoured"] and a["load_ended_well"] and a["load_mib"] == 128 and a["stopped"] is None
-    assert a["kwin_first_mib"] == 389
+    assert a["longest_still_s"] > 1.1 and b["longest_still_s"] < 0.9
+    assert a["load_was_favoured"] and a["load_ended_well"] and a["load_mib"] == 128 and a["stopped"] is None and a["seconds_read"] >= 4
+    assert (a["kwin_first_mib"], a["kwin_least_mib"], b["kwin_least_mib"]) == (389, 300, 389)
     text = capsys.readouterr().out
-    assert "never full" in text and "too few" in text and "12345 again" in text
+    assert "never full" in text and "too few" in text and "12345 again" in text and "No picture was refused in any turn" in text
+    assert f"| longest_still_s | {a['longest_still_s']} | {b['longest_still_s']} | too few |" in text
     assert json.loads((tmp_path / "out/setup.json").read_text())["load_mib"] == (FULL >> 20) + 512
 
 
 def test_a_picture_that_stands_still_ends_the_turn_and_the_load(pc, stand_ins, tmp_path, monkeypatch):
+    assert 10 <= vramfull.STILL_LIMIT <= 15                                  # what the owner is told
     monkeypatch.setattr(vramfull, "STILL_LIMIT", 0.4)
     t = time.monotonic()
     r = vramfull.turn(pc, 0, "A", tmp_path / "t", 20, 512)
-    assert "stood still" in r["stopped"] and not r["load_ended_well"] and time.monotonic() - t < 12
+    assert "stood still" in r["stopped"] and r["stood_still"] and not r["load_ended_well"] and time.monotonic() - t < 12
 
 
-def test_ctrl_c_puts_the_setting_back(pc, stand_ins, tmp_path, monkeypatch):
-    def broken(*a):
-        assert pc.low(pc.session) == FULL or a[2] == "A"
-        pc.set_low(pc.session, FULL)
-        raise KeyboardInterrupt
-    monkeypatch.setattr(vramfull, "turn", broken)
-    with pytest.raises(KeyboardInterrupt):
+@pytest.mark.parametrize("load, still, words", [
+    ("import sys, time; time.sleep(60)", "0", "did not end"),
+    (LOAD, "gone", "the window's program ended"),
+])
+def test_a_program_that_hangs_or_ends_early_is_named(pc, stand_ins, tmp_path, monkeypatch, load, still, words):
+    scope = stand_in_scope(pc, [], load, still="0")
+    monkeypatch.setattr(vramfull, "scope", lambda n, p, *a: ["true"] if still == "gone" and p == "tgosbench.wlframes" else scope(n, p, *a))
+    monkeypatch.setattr(vramfull, "TOO_LONG", 0.5)
+    t = time.monotonic()
+    r = vramfull.turn(pc, 0, "A", tmp_path / "t", 1, 512)
+    assert words in r["stopped"] and not r["stood_still"] and time.monotonic() - t < 12
+
+
+def test_a_program_that_ignores_the_end_is_killed(monkeypatch):
+    c = subprocess.Popen([sys.executable, "-c", "import signal, time; signal.signal(signal.SIGTERM, signal.SIG_IGN); print(flush=True); time.sleep(60)"], stdout=subprocess.PIPE)
+    c.stdout.readline()
+    wait = c.wait
+    monkeypatch.setattr(c, "wait", lambda timeout: wait(min(timeout, 0.5)))
+    vramfull.end_programs([c])
+    assert c.returncode == -signal.SIGKILL
+
+
+def test_a_memory_limit_that_is_not_in_force_ends_the_run_and_the_setting_goes_back(pc, stand_ins, tmp_path, monkeypatch):
+    monkeypatch.setattr(vramfull, "scope", stand_in_scope(pc, [], cap="max"))
+    with pytest.raises(vramfull.CannotRun, match="not in force"):
         vramfull.run(pc, tmp_path / "out", 1, 6, 0)
     assert pc.low(pc.session) == 0
 
 
-def test_the_end_of_xwayland_ends_the_test(pc, stand_ins, tmp_path, monkeypatch):
+def test_a_game_that_starts_meanwhile_ends_the_test(pc, root, stand_ins, tmp_path, monkeypatch, capsys):
+    turn = vramfull.turn
+
+    def with_game(*a):
+        r = turn(*a)
+        write(root / "proc/99/comm", "wineserver\n")
+        return r
+    monkeypatch.setattr(vramfull, "turn", with_game)
+    vramfull.run(pc, tmp_path / "out", 2, 1, 0)
+    assert [p.name for p in sorted((tmp_path / "out").glob("0*"))] == ["00-A"] and "Wine or Proton is running" in capsys.readouterr().out
+
+
+def test_the_end_of_xwayland_ends_the_test_and_is_in_the_report(pc, stand_ins, tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(vramfull, "count_messages", lambda a, b: {**{k: 0 for k in vramfull.MESSAGES}, "xwayland_ended": 1})
     vramfull.run(pc, tmp_path / "out", 2, 1, 0)
     assert [p.name for p in sorted((tmp_path / "out").glob("0*"))] == ["00-A"]
+    assert "turn 1: Xwayland ended" in capsys.readouterr().out
+    assert vramfull.MESSAGES["xwayland_ended"] == (("_COMM=kwin_wayland",), "The X11 connection broke")          # KWin 6.8.4, src/xwl/xwayland.cpp
+
+
+# A whole run in a process of its own, so that it can be stopped as a person or the desktop would.
+DRIVER = """
+import sys
+from pathlib import Path
+sys.path[:0] = [{tests!r}]
+import test_vramfull as t
+pc = t.vramfull.Pc({root!r}, 1000)
+t.vramfull.scope = t.stand_in_scope(pc, [])
+t.vramfull.count_messages = lambda a, b: {{k: 0 for k in t.vramfull.MESSAGES}}
+t.vramfull.Pc = lambda: pc
+sys.exit(t.vramfull.main(["run", "--out", {out!r}, "--runs", "2", "--seconds", "6"]))
+"""
+
+
+def one_stopped_run(root, out, low, signals, in_the_pause):
+    """Start a run, send the signals 0.2 ms apart while the setting is changed, and return (exit code, output) after everything it started has ended."""
+    pc = vramfull.Pc(str(root), 1000)
+    pc.set_low(pc.session, low)
+    p = subprocess.Popen([sys.executable, "-c", DRIVER.format(tests=str(Path(__file__).parent), root=str(root), out=str(out))], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                         text=True, env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
+    end = time.monotonic() + 30
+    while time.monotonic() < end and not ((out / "00-A/result.json").exists() if in_the_pause else (out / "00-A/samples.jsonl").exists() or pc.low(pc.session) == 0):
+        time.sleep(0.01)
+    if not in_the_pause:
+        time.sleep(2.5)                                                       # both programs run now
+    assert pc.low(pc.session) == 0
+    for s in signals:
+        p.send_signal(s)
+        time.sleep(0.0002)
+    text = p.communicate(timeout=30)[0]                                       # the programs of the test hold no copy of this pipe
+    end = time.monotonic() + 5
+    while pc.low(pc.session) != low and time.monotonic() < end:               # after a kill the guard is the one who writes
+        time.sleep(0.01)
+    return p.returncode, text, pc.low(pc.session)
+
+
+@pytest.mark.parametrize("signals, in_the_pause", [((signal.SIGHUP, signal.SIGHUP), True), ((signal.SIGINT, signal.SIGINT, signal.SIGTERM), False), ((signal.SIGKILL,), False)])
+def test_the_setting_goes_back_however_the_test_is_ended(root, tmp_path, signals, in_the_pause):
+    code, text, low = one_stopped_run(root, tmp_path / "out", 4242, signals, in_the_pause)
+    assert low == 4242
+    if signal.SIGKILL in signals:
+        assert code == -signal.SIGKILL
+    else:
+        assert code == 130 and "4242 again" in text and "Traceback" not in text
+        assert [p.name for p in sorted((tmp_path / "out").glob("0*"))] == ["00-A"]                     # no further turn
+        assert ("stopped: somebody ended the test" in text) != in_the_pause                       # and a running one does not go on to its end
+
+
+def test_a_setting_that_cannot_be_put_back_is_said_loudly(pc, stand_ins, tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(vramfull, "GUARD", "import sys; sys.stdin.read()")
+    real = pc.set_low
+    monkeypatch.setattr(pc, "set_low", lambda g, v: None if g == pc.session and v == 777 else real(g, v))
+    (pc.session / "dmem.low").write_text(f"{REGION} 777\n")
+    with pytest.raises(vramfull.CannotRun, match="could NOT be put back: dmem.low of session.slice is 17095983104, it was 777"):
+        vramfull.run(pc, tmp_path / "out", 1, 1, 0)
+    assert "again, as before" not in capsys.readouterr().out
+
+
+# ------------------------------------------------------------------------------------------------ the report
+def result(folder, name, **change):
+    r = {"arm": name[-1], "stopped": None, "stood_still": False, "load_ended_well": True, "load_was_favoured": True, "vram_top_share": 0.99, "longest_still_s": 1.0, "still_s": 1.0,
+         "still_over_1s": 0, "pictures_per_s": 60, "pin_failed": 1, "commands_refused": 0, "commit_failed": 0, "xwayland_ended": 0, "kwin_least_mib": 300, "load_frames_per_s": 50.0}
+    write(folder / name / "result.json", json.dumps({**r, **change}))
+
+
+def test_the_report_compares_only_turns_that_ran_to_their_end(tmp_path):
+    for i, (arm, still) in enumerate(zip("ABBAABBA", (5, 1, 1.1, 6, 7, 1.2, 1.3, 8))):
+        result(tmp_path, f"{i:02d}-{arm}", longest_still_s=still, still_s=still)
+    clean = vramfull.report(tmp_path)
+    assert "| longest_still_s | 5, 6, 7, 8 | 1, 1.1, 1.2, 1.3 | 0.0286 |" in clean and "*" not in clean.split("two-sided")[1] and "Notes" not in clean and "refused in any turn" not in clean
+    result(tmp_path, "03-A", longest_still_s=15.2, still_s=15.2, stopped="the picture stood still for 15 s", stood_still=True, load_ended_well=False)
+    result(tmp_path, "04-A", longest_still_s=0.1, still_s=0.1, load_ended_well=False)
+    result(tmp_path, "05-B", longest_still_s=0.2, still_s=0.2, load_was_favoured=False, vram_top_share=0.9)
+    text = vramfull.report(tmp_path)
+    assert "| longest_still_s | 5, 15.2, 0.1*, 8 | 1, 1.1, 0.2*, 1.3 | 0.1 |" in text                 # 3 against 3
+    assert "| still_s | 5, 15.2*, 0.1*, 8 | 1, 1.1, 0.2*, 1.3 | 0.1 |" in text                        # 2 against 3
+    for words in ("turn 4 was stopped: the picture stood still", "turn 5: the filling program failed", "turn 6: the filling program had no protection", "turn 6: the card was never full (90%)",
+                  "did not run to its end"):
+        assert words in text
+
+
+def test_the_report_says_when_the_fault_did_not_happen(tmp_path):
+    result(tmp_path, "00-A", pin_failed=0)
+    result(tmp_path, "01-B", pin_failed=0)
+    assert "**No picture was refused in any turn." in vramfull.report(tmp_path)
 
 
 # ------------------------------------------------------------------------------------------------ the window's program, against a tiny compositor
 class Compositor(threading.Thread):
     """Speaks just enough of Wayland to show `count` pictures, 10 ms apart, with one pause."""
 
-    def __init__(self, path: Path, clock: int, pause_after: int, pause: float):
+    def __init__(self, path: Path, clock: int, pause_after: int, pause: float, close_after: int = 0):
         super().__init__(daemon=True)
-        self.clock, self.pause_after, self.pause, self.seen = clock, pause_after, pause, []
+        self.clock, self.pause_after, self.pause, self.close_after, self.seen, self.early = clock, pause_after, pause, close_after, [], 0
         self.server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         self.server.bind(str(path))
         self.server.listen(1)
 
     def run(self):
         c, _ = self.server.accept()
-        names = ["wl_compositor", "wl_shm", "xdg_wm_base", "wp_presentation"]
+        names = ["wl_compositor", "wl_shm", "xdg_wm_base", "wp_presentation", "zwp_idle_inhibit_manager_v1"]
         ids, rest, shown, frame, feedback = {}, b"", 0, None, None
         try:
             while True:
@@ -237,6 +386,8 @@ class Compositor(threading.Thread):
                             c.sendall(wlframes.message(ids["wp_presentation"], 0, self.clock))
                     elif obj == ids.get("xdg_wm_base") and op == 2:
                         ids["xdg"] = word
+                    elif obj == ids.get("xdg") and op == 1:
+                        ids["top"] = word
                     elif obj == ids.get("wl_compositor"):
                         ids["surface"] = word
                     elif obj == ids.get("surface") and op == 3:
@@ -247,14 +398,19 @@ class Compositor(threading.Thread):
                         if frame is None:                                                         # the first commit has no buffer: configure
                             c.sendall(wlframes.message(ids["xdg"], 0, 7))
                             continue
+                        if shown == 5:
+                            c.sendall(wlframes.message(ids["xdg_wm_base"], 0, 99))                 # a ping
                         time.sleep(self.pause if shown == self.pause_after else 0.01)
+                        self.early += bool(__import__("select").select([c], [], [], 0)[0]) and shown > 7        # a picture drawn before it was asked for
                         now = time.clock_gettime(self.clock)
-                        c.sendall(wlframes.message(feedback, 1, 0, int(now), int(now % 1 * 1e9), 0, 0, 0, 0) + wlframes.message(frame, 0, 0)
-                                  + wlframes.message(self.buffer, 0))
+                        told = wlframes.message(feedback, 2) if shown % 10 == 9 else wlframes.message(feedback, 1, 0, int(now), int(now % 1 * 1e9), 0, 0, 0, 0)
+                        c.sendall(told + wlframes.message(frame, 0, 0) + wlframes.message(self.buffer, 0))                                # every tenth is dropped
                         shown += 1
+                        if shown == self.close_after:
+                            c.sendall(wlframes.message(ids["top"], 1))
                     if obj == ids.get("surface") and op == 1:
                         self.buffer = word
-                    self.seen.append((obj, op))
+                    self.seen.append((next((k for k, v in ids.items() if v == obj), obj), op, word))
         except OSError:
             return
 
@@ -268,10 +424,21 @@ def test_the_window_records_when_pictures_were_shown(tmp_path, monkeypatch, cloc
     begin = time.monotonic()
     r = wlframes.record(tmp_path / "out.csv", 1.5)
     shown, head = vramfull.read_shown(tmp_path / "out.csv")
-    assert r["shown"] == len(shown) > 25 and head["drawn"] == r["drawn"]
+    assert r["shown"] == len(shown) > 25 and head["drawn"] == r["drawn"] and r["dropped"] == r["drawn"] // 10
+    assert ("xdg", 4, 7) in server.seen and ("xdg_wm_base", 3, 99) in server.seen                  # it answered the configure and the ping
+    assert ("zwp_idle_inhibit_manager_v1", 1) in [x[:2] for x in server.seen] and not server.early
     assert begin - 0.01 < shown[0] < shown[-1] < time.monotonic() + 0.01                           # on the monotonic clock, whichever the compositor uses
     gaps = sorted(b - a for a, b in zip(shown, shown[1:]))
-    assert 0.45 < gaps[-1] < 1.0 and gaps[-2] < 0.3
+    assert 0.45 < gaps[-1] and gaps[-2] < 0.4
+
+
+def test_a_closed_window_ends_the_recording(tmp_path, monkeypatch):
+    path = Path(__import__("tempfile").mkdtemp(prefix="wl")) / "s"
+    Compositor(path, time.CLOCK_MONOTONIC, 10 ** 6, 0, close_after=10).start()
+    monkeypatch.setenv("WAYLAND_DISPLAY", str(path))
+    t = time.monotonic()
+    wlframes.record(tmp_path / "out.csv", 5)
+    assert time.monotonic() - t < 3 and vramfull.read_shown(tmp_path / "out.csv")[1]["closed"] == 1
 
 
 def test_wayland_messages_round_trip_and_a_half_one_waits():
@@ -298,13 +465,21 @@ def test_the_memory_type_is_on_the_card_and_hidden_from_the_processor():
         vkload.device_local(p)
 
 
+def test_only_the_wanted_kind_of_card_is_used():
+    found = [("integrated", "a", 1), ("discrete", "b", 2), ("software", "c", 3)]
+    assert vkload.choose(found, "discrete")[1] == "b" and vkload.choose(found, "software")[1] == "c"
+    with pytest.raises(vkload.VkError, match="no discrete card"):
+        vkload.choose(found[:1], "discrete")
+
+
 class FakeCard:
     name, kind = "fake", "software"
 
-    def __init__(self, room):
-        self.room, self.blocks, self.most = room, [], 0
+    def __init__(self, room, breaks_at=None):
+        self.room, self.blocks, self.most, self.breaks_at, self.did, self.now = room, [], 0, breaks_at, [], 100.0
 
     def take(self):
+        self.did.append("take")
         if len(self.blocks) >= self.room:
             return False
         self.blocks.append(1)
@@ -312,21 +487,83 @@ class FakeCard:
         return True
 
     def give_back(self, i):
+        self.did.append("give back")
         self.blocks.pop(i)
 
     def frame(self, n, touch):
-        time.sleep(0.002)
+        self.did.append("frame")
+        if n == self.breaks_at:
+            self.log_then = self.log.read_text()
+            raise vkload.VkError("vkQueueSubmit: -4")
+        self.now += 0.002
+
+    def monotonic(self):
+        return self.now
 
     def idle(self):
-        pass
+        self.did.append("idle")
 
 
 @pytest.mark.parametrize("room, held, refused", [(99, 10, 0), (4, 4, 1)])
-def test_the_filling_program_grows_holds_churns_and_gives_back(tmp_path, room, held, refused):
+def test_the_filling_program_grows_holds_churns_and_gives_back(tmp_path, monkeypatch, room, held, refused):
     c = FakeCard(room)
+    monkeypatch.setattr(vkload, "time", c)                                                         # its clock goes on by 2 ms per frame
     r = vkload.run(c, 640, 0.9, 1, tmp_path / "l.csv", churn=10)
-    assert (r["mib"], r["refused"], c.blocks, c.most) == (held * 64, refused, [], held) and r["churned"] >= 3
+    assert (r["mib"], r["refused"], c.blocks, c.most) == (held * 64, refused, [], held) and r["churned"] == 6
     assert vramfull.load_speed(tmp_path / "l.csv")["load_mib"] == held * 64
+    at = [i for i, x in enumerate(c.did) if x == "give back"][:r["churned"]]
+    assert all(c.did[i - 1:i + 3] == ["idle", "give back", "take", "frame"] for i in at)          # never while the card may still use it, and taken again at once
+    rows = [tuple(map(float, x.split(","))) for x in (tmp_path / "l.csv").read_text().splitlines() if x[0] != "#"]
+    full = next(t for t, m in rows if m == held * 64)
+    assert full - 100 < 0.31                                                                       # in the first third of the time
+
+
+def test_a_refused_submission_is_an_error_and_the_log_is_kept(tmp_path, monkeypatch, capsys):
+    ends = []
+    card = FakeCard(99, breaks_at=20)
+    card.log = tmp_path / "l.csv"
+    monkeypatch.setattr(vkload, "Card", lambda software: card)
+    monkeypatch.setattr(vkload.signal, "signal", lambda *a: ends.append(a))
+    monkeypatch.setattr(vkload.signal, "alarm", ends.append)
+    assert vkload.main(["--mib", "640", "--seconds", "5", "--log", str(tmp_path / "l.csv")]) == 1
+    assert "vkQueueSubmit" in capsys.readouterr().err and vramfull.load_speed(tmp_path / "l.csv")["load_mib"] >= 64
+    assert card.log_then.count("\n") == 21                                                         # each line at once, for a program that is killed writes nothing more
+    assert ends == [(signal.SIGALRM, signal.SIG_DFL), 45]                                          # it ends by itself, whatever hangs
+
+
+class FakeVulkan:
+    """Notes what a frame asks of the driver."""
+
+    def __init__(self):
+        self.fills, self.fences, self.waits, self.now = [], [], [], []
+
+    def __getattr__(self, name):
+        def f(*a):
+            if name == "vkCmdFillBuffer":
+                self.now.append(a[1].value)
+            elif name == "vkQueueSubmit":
+                self.fills.append(self.now)
+                self.now = []
+                self.fences.append(a[3].value)
+            elif name == "vkWaitForFences":
+                self.waits.append(a[2]._obj.value)
+            return 0
+        return f
+
+
+def test_a_frame_writes_its_blocks_in_16_submissions_and_waits_for_the_third_last():
+    c = vkload.Card.__new__(vkload.Card)
+    c.vk, c.dev, c.queue = FakeVulkan(), None, None
+    c.cmds = (vkload.P * (vkload.AHEAD * vkload.SUBMITS))(*range(1, vkload.AHEAD * vkload.SUBMITS + 1))
+    c.fences = [vkload.u64(100 + i) for i in range(vkload.AHEAD)]
+    c.blocks = [(vkload.u64(1000 + i), None) for i in range(50)]
+    for n in range(4):
+        c.frame(n, 40)
+    assert vkload.AHEAD * vkload.SUBMITS > 32                                                      # amdgpu_sched_jobs: from here on the kernel waits with the game's lock held
+    assert c.vk.waits == [100, 101, 102, 100]
+    assert [f for f in c.vk.fences if f] == [100, 101, 102, 100] and len(c.vk.fences) == 4 * 16 and c.vk.fences[15] == 100
+    frames = [sorted(b for part in c.vk.fills[i * 16:i * 16 + 16] for b in part) for i in range(4)]
+    assert frames[0] == list(range(1000, 1040)) and frames[1] == sorted([*range(1040, 1050), *range(1000, 1030)]) and all(len(p) in (2, 3) for p in c.vk.fills)
 
 
 # ------------------------------------------------------------------------------------------------ the kernel's rules

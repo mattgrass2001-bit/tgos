@@ -76,10 +76,13 @@ class Window:
         self.shm = self.bind("wl_shm", 1)
         self.wm = self.bind("xdg_wm_base", 1)
         self.presentation = self.bind("wp_presentation", 1)
+        awake = self.bind("zwp_idle_inhibit_manager_v1", 1) if "zwp_idle_inhibit_manager_v1" in self.globals else None
         self.roundtrip()                                                     # its clock's number comes now
         self.surface, self.xdg, self.top = self.new(), self.new(), self.new()
         self.send(message(self.compositor, 0, self.surface) + message(self.wm, 2, self.xdg, self.surface) + message(self.xdg, 1, self.top)
                   + message(self.top, 2, "TGOS video memory test") + message(self.top, 3, "org.tgos.vramfull") + message(self.surface, 6))
+        if awake:                                                            # while the window is in view the screen neither locks nor sleeps; both would look like a standstill
+            self.send(message(awake, 1, self.new(), self.surface))
         size = W * H * 4
         fd = os.memfd_create("tgos-wlframes", os.MFD_CLOEXEC)
         os.ftruncate(fd, size * BUFFERS)

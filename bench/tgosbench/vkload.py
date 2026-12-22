@@ -1,8 +1,9 @@
 """Fill the graphics card's memory and keep it in use, as a large game does. Plain Python over libvulkan; nothing to install.
 
 It takes video memory in blocks of 64 MB up to the size it is told, and then submits "frames": each one writes to a part of its blocks, up to three frames ahead of the
-card. RADV names all of a program's memory in every submission, and the kernel keeps all of it locked while it takes the submission in, as with a game (KI-82, E-441).
-It ends by itself after --seconds, also when the program that started it is gone, and gives everything back.
+card, in 16 submissions. All of a game's own memory shares one lock with RADV, and the kernel holds that lock while it takes a submission in. amdgpu then also waits for the
+submission 32 places back, with the lock held, so a program that is 48 submissions ahead of the card should hold it most of the time (KI-82, E-441). Whether a given game
+is that far ahead is not known. It ends by itself after --seconds, also when the program that started it is gone, and gives everything back.
 
     python3 -m tgosbench.vkload --mib 16800 --seconds 45 --log OUT.csv
 """
@@ -17,7 +18,8 @@ import time
 from pathlib import Path
 
 BLOCK = 64 << 20
-AHEAD = 3
+AHEAD = 3                               # frames
+SUBMITS = 16                            # submissions per frame; AHEAD * SUBMITS has to be more than the 32 of amdgpu_sched_jobs
 u32, u64, P = C.c_uint32, C.c_uint64, C.c_void_p
 
 
@@ -57,6 +59,14 @@ def device_local(p: MemProps) -> int:
     return min(good, key=lambda i: (bool(p.types[i].flags & 2), i))
 
 
+def choose(found: list[tuple], want: str) -> tuple:
+    """The first card of the wanted kind. Never another one: a test on the wrong card says nothing."""
+    card = next((f for f in found if f[0] == want), None)
+    if card is None:
+        raise VkError(f"no {want} card among {[(kind, name) for kind, name, _ in found]}")
+    return card
+
+
 class Card:
     def __init__(self, software: bool = False):
         self.vk = C.CDLL(ctypes.util.find_library("vulkan") or "libvulkan.so.1")
@@ -73,11 +83,7 @@ class Card:
             self.vk.vkGetPhysicalDeviceProperties(P(c), raw)
             kind = KINDS.get(u32.from_buffer(raw, 16).value, "other")
             found.append((kind, bytes(raw[20:276]).split(b"\0")[0].decode(), P(c)))
-        want = "software" if software else "discrete"
-        card = next((f for f in found if f[0] == want), None)
-        if card is None:
-            raise VkError(f"no {want} card among {[(k, name) for k, name, _ in found]}")
-        self.kind, self.name, self.phys = card
+        self.kind, self.name, self.phys = choose(found, "software" if software else "discrete")
         self.mem = MemProps()
         self.vk.vkGetPhysicalDeviceMemoryProperties(self.phys, C.byref(self.mem))
         self.type = device_local(self.mem)
@@ -95,8 +101,8 @@ class Card:
         self.blocks: list[tuple[u64, u64]] = []
         pool = u64()
         self.call("vkCreateCommandPool", self.dev, C.byref(PoolInfo(39, None, 2, self.family)), None, C.byref(pool))
-        self.cmds = (P * AHEAD)()
-        self.call("vkAllocateCommandBuffers", self.dev, C.byref(CmdInfo(40, None, pool, 0, AHEAD)), self.cmds)
+        self.cmds = (P * (AHEAD * SUBMITS))()
+        self.call("vkAllocateCommandBuffers", self.dev, C.byref(CmdInfo(40, None, pool, 0, AHEAD * SUBMITS)), self.cmds)
         self.fences = []
         for _ in range(AHEAD):
             f = u64()
@@ -126,18 +132,20 @@ class Card:
         self.vk.vkFreeMemory(self.dev, mem, None)
 
     def frame(self, n: int, touch: int) -> None:
-        """Wait for the frame AHEAD places back, then submit one that writes to `touch` blocks."""
+        """Wait for the frame AHEAD places back, then submit one that writes to `touch` blocks, in SUBMITS parts. The fence is on the last part."""
         i = n % AHEAD
         fence = C.byref(self.fences[i])
         self.call("vkWaitForFences", self.dev, 1, fence, 1, u64(30 * 10 ** 9))
         self.call("vkResetFences", self.dev, 1, fence)
-        cmd = P(self.cmds[i])
-        self.call("vkBeginCommandBuffer", cmd, C.byref(BeginInfo(42, None, 1)))
-        for k in range(min(touch, len(self.blocks))):
-            self.vk.vkCmdFillBuffer(cmd, self.blocks[(n * touch + k) % len(self.blocks)][0], u64(0), u64(BLOCK), u32(n))
-        self.call("vkEndCommandBuffer", cmd)
-        one = P(cmd.value)
-        self.call("vkQueueSubmit", self.queue, 1, C.byref(SubmitInfo(4, None, 0, None, None, 1, C.cast(C.pointer(one), P))), self.fences[i])
+        for part in range(SUBMITS):
+            cmd = P(self.cmds[i * SUBMITS + part])
+            self.call("vkBeginCommandBuffer", cmd, C.byref(BeginInfo(42, None, 1)))
+            for k in range(part, min(touch, len(self.blocks)), SUBMITS):
+                self.vk.vkCmdFillBuffer(cmd, self.blocks[(n * touch + k) % len(self.blocks)][0], u64(0), u64(BLOCK), u32(n))
+            self.call("vkEndCommandBuffer", cmd)
+            one = P(cmd.value)
+            self.call("vkQueueSubmit", self.queue, 1, C.byref(SubmitInfo(4, None, 0, None, None, 1, C.cast(C.pointer(one), P))),
+                      self.fences[i] if part == SUBMITS - 1 else u64(0))
 
     def idle(self) -> None:
         self.vk.vkDeviceWaitIdle(self.dev)
@@ -146,29 +154,29 @@ class Card:
 def run(card: Card, mib: int, seconds: float, touch: int, log: Path, churn: int = 0) -> dict:
     """Grow to `mib` in the first third, then hold it. `churn`: blocks per second given back and taken again, as a game that streams textures does."""
     start = time.monotonic()
-    want, rows, n, refused, churned = max(1, (mib << 20) // BLOCK), [], 0, 0, 0
-    while (now := time.monotonic() - start) < seconds:
-        target = min(want, 1 + int(want * now / (seconds / 3)))
-        while len(card.blocks) < target:
-            if not card.take():
-                refused += 1
-                want = len(card.blocks)
-                break
-        if churn and len(card.blocks) >= want and churned < (now - seconds / 3) * churn:
-            card.idle()
-            card.give_back(0)
-            card.take()
-            churned += 1
-        card.frame(n, touch)
-        rows.append((time.monotonic(), len(card.blocks) * BLOCK >> 20))
-        n += 1
-    card.idle()
-    held = len(card.blocks) * BLOCK >> 20
+    want, n, refused, churned = max(1, (mib << 20) // BLOCK), 0, 0, 0
+    with open(log, "w", buffering=1) as f:                   # line by line: if the driver refuses a submission, what was seen until then is kept
+        f.write(f"# card={card.name} kind={card.kind}\n")
+        while (now := time.monotonic() - start) < seconds:
+            target = min(want, 1 + int(want * now / (seconds / 3)))
+            while len(card.blocks) < target:
+                if not card.take():
+                    refused += 1
+                    want = len(card.blocks)
+                    break
+            if churn and len(card.blocks) >= want and churned < (now - seconds / 3) * churn:
+                card.idle()
+                card.give_back(0)
+                card.take()
+                churned += 1
+            card.frame(n, touch)
+            f.write(f"{time.monotonic():.6f},{len(card.blocks) * BLOCK >> 20}\n")
+            n += 1
+        card.idle()
+        held = len(card.blocks) * BLOCK >> 20
+        f.write(f"# mib={held} refused={refused} churned={churned}\n")
     while card.blocks:
         card.give_back(-1)
-    with open(log, "w") as f:
-        f.write(f"# card={card.name} kind={card.kind} mib={held} refused={refused} churned={churned}\n")
-        f.writelines(f"{t:.6f},{m}\n" for t, m in rows)
     return {"frames": n, "mib": held, "refused": refused, "churned": churned}
 
 
