@@ -16,7 +16,10 @@ Conflicts=shutdown.target
 RefuseManualStart=yes
 
 [Service]
+# RemainAfterExit=yes: once per start. Without it the unit was inactive again after its program ended, and every later start of a unit that needs
+# sysinit.target ran it again, 3 to 5 times per start on a real PC, too late to read anything (E-329).
 Type=oneshot
+RemainAfterExit=yes
 ExecStart=/usr/libexec/tgos/tgos-disk-health check
 TimeoutStartSec=20
 TimeoutStopSec=5

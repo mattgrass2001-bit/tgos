@@ -10,6 +10,7 @@ test runs as if the machine were no ostree system, so a TGOS PC's installed list
 """
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import pytest
@@ -35,6 +36,15 @@ def _fedora_vector_entries() -> bootfiles.BootFilesList:
 
 
 FEDORA_VECTOR_KERNELS = _fedora_vector_entries()
+
+
+@pytest.fixture(autouse=True)
+def _umask_ends_with_the_test():
+    """A program that a test runs in this process may set its umask (lab/suite/physical_restarts.py: 077). Left behind, it changes the
+    modes of the files that later tests look at, in whichever test ran next in the same process (E-324)."""
+    before = os.umask(0o022)
+    yield
+    os.umask(before)
 
 
 def pytest_configure(config):
