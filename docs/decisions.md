@@ -4287,8 +4287,11 @@ Open decisions that only the project's owner can take are not recorded here unti
   - The real root's `tgos-protected-hardening.service` finds the capability gone and records "not needed (already
     dropped)". Its self-test, its sysctl and its result file are unchanged.
   - The remote residual of R2 closes when K-11 counts.
+- **As built:** both scripts read each `/proc` status file whole and then take it apart (E-370, [KI-153](known-issues.md)).
+  Read line by line, bash seeks back after each line, the kernel writes the file anew, and a line that changed length
+  in between tore the capability lines: about 1 good start in 22 was measured as `rawio-holder` in the lab (VIRTUAL).
 - **Evidence:** E-264, [tests/test_pin_initrd_scripts.py](../tests/test_pin_initrd_scripts.py),
-  [record](../evidence/fixes/initrd-rawio-lock/README.md).
+  [record](../evidence/fixes/initrd-rawio-lock/README.md), E-370 ([record](../evidence/fixes/status-torn-reads/README.md)).
 
 ### D-130
 

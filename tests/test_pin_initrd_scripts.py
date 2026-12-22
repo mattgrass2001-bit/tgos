@@ -400,10 +400,7 @@ def test_a_holder_is_named_in_the_log(tmp_path):
 
 # --- E-370: a status file that changes while it is read -------------------------------------------------------------------
 _TARGET = """
-import ctypes, os, sys, time
-if sys.argv[1:] != ["run"]:
-    ctypes.CDLL(None, use_errno=True).prctl(24, 17, 0, 0, 0)        # PR_CAPBSET_DROP CAP_SYS_RAWIO; execve then leaves it
-    os.execv(sys.executable, [sys.executable, "-I", "-c", sys.argv[1], "run"])   # out of the permitted and effective sets
+import time
 print("ready", flush=True)
 while True:                                                          # State flips between R (running) and S (sleeping),
     for _ in range(3000):                                            # whose lines differ in length
@@ -420,17 +417,14 @@ def _function(text: str, name: str) -> str:
 
 @pytest.fixture
 def changing_status():
-    """A running process without CAP_SYS_RAWIO in any set whose /proc status file changes length all the time, as PID 1's
-    does while it starts units: the status path and its CapBnd."""
-    target = subprocess.Popen([sys.executable, "-I", "-c", _TARGET, _TARGET], stdout=subprocess.PIPE, text=True)
+    """A running process whose /proc status file changes length all the time, as PID 1's does while it starts units: the
+    status path and its CapBnd. Needs no privilege, so it never skips."""
+    target = subprocess.Popen([sys.executable, "-I", "-c", _TARGET], stdout=subprocess.PIPE, text=True)
     try:
         assert target.stdout.readline() == "ready\n"
         status = Path(f"/proc/{target.pid}/status")
-        sets = dict(ln.split(":\t", 1) for ln in status.read_text().splitlines()
-                    if ln[:6] in ("CapInh", "CapPrm", "CapEff", "CapBnd", "CapAmb"))
-        if len(sets) != 5 or any(int(v, 16) >> 17 & 1 for v in sets.values()):
-            pytest.skip(f"cannot start a process without CAP_SYS_RAWIO here: {sets}")
-        yield status, sets["CapBnd"].strip()
+        capbnd = next(ln.split(":\t", 1)[1] for ln in status.read_text().splitlines() if ln.startswith("CapBnd:"))
+        yield status, capbnd.strip()
     finally:
         target.kill()
         target.wait()
@@ -449,14 +443,16 @@ def _hammer(body: str, check: str) -> tuple[int, int]:
 
 
 def test_a_status_file_that_changes_while_it_is_read_gives_the_right_answer(changing_status):
-    """E-370: E-273's VM case measured rawio-holder on a good start, naming PID 1, which held no CAP_SYS_RAWIO. Read line
-    by line, bash seeks back after each line and the kernel writes the file anew; a line before the capability sets that
-    changed length tears the rest. A process whose file changes like that must never count as a holder."""
+    """E-370: E-273's VM case (VIRTUAL) measured rawio-holder on a good start, naming PID 1, which held no CAP_SYS_RAWIO.
+    Read line by line, bash seeks back after each line and the kernel writes the file anew; a line before the capability
+    sets that changed length tears the rest, and the reader counts that as holding. The function runs here with the
+    capability's bit number set to 63, which no set has, so that a process of any privilege stands in for one without
+    the capability: it must never count as a holder."""
     status, _ = changing_status
     text = (PIN / "tgos-measure-deployment.sh").read_text()
-    defs = "".join(ln + "\n" for ln in text.splitlines() if re.match(r"(CAP_SYS_RAWIO|NL|TAB)=", ln))
-    n, bad = _hammer(defs + _function(text, "holds_rawio"), f'holds_rawio "{status}"')
-    assert n >= 200 and bad == 0, f"{bad} of {n} reads counted a process without CAP_SYS_RAWIO as a holder"
+    assert "\nCAP_SYS_RAWIO=17\n" in text
+    n, bad = _hammer("CAP_SYS_RAWIO=63\n" + _function(text, "holds_rawio"), f'holds_rawio "{status}"')
+    assert n >= 200 and bad == 0, f"{bad} of {n} reads counted a process without the capability as a holder"
 
 
 def test_the_lock_reads_pid_1s_bounding_set_whole(changing_status):
@@ -467,8 +463,10 @@ def test_the_lock_reads_pid_1s_bounding_set_whole(changing_status):
 
 
 def test_no_pin_script_reads_a_changing_file_line_by_line():
-    """E-370: a `while read` loop over a file reads it in pieces, each written anew by the kernel. Only /proc/cmdline, which
-    does not change, is read that way; status files and the mount table are read in one go and taken apart."""
+    """E-370: a `while read` loop over a file reads it in pieces and seeks back after each line, and the kernel writes a
+    /proc file anew at each seek. Only /proc/cmdline, which does not change, is read that way; status files and the mount
+    table are read from start to end first and then taken apart. The test sees `done ... < file` only (not `read -u` on an
+    opened descriptor or a `{ read; read; } < file` group), in the initrd's scripts."""
     for script in sorted(PIN.glob("*.sh")):
         for no, line in enumerate(script.read_text().splitlines(), 1):
             code = line.split("#", 1)[0]
@@ -477,6 +475,7 @@ def test_no_pin_script_reads_a_changing_file_line_by_line():
 
 
 def test_a_mount_table_that_cannot_be_read_is_not_pinned(tmp_path):
+    """A guard for the new read (it passes on the old code too): no table, no pinned word."""
     root = fake_sysroot(tmp_path)
     (root.parent / "mountinfo").unlink()
     rc, calls = run(tmp_path, "tgos-measure-deployment.sh", PROTECTED_LINE, tpm2=True, sysroot=root)
