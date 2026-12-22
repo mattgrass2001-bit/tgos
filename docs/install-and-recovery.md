@@ -500,6 +500,7 @@ start: the following one is protected again. There are three ways:
 | TGOS (Bazzite-based) (ostree:0) | **Protected Gaming Mode**, the normal start (the menu does not call it that) |
 | TGOS (Bazzite-based) (ostree:0) - General (developer) mode | **General mode** |
 | TGOS (Bazzite-based) (ostree:1), with and without "General" | The same two modes of the previous version. These entries appear after the first change, such as an update or a new kernel parameter |
+| TGOS (Bazzite-based) (ostree:2), with and without "General" | An older version that stays because `(ostree:1)` is the same version as `(ostree:0)`, for example after you installed a package (on `dev`, not released yet; §6), or one that you pinned |
 | TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel | Not a system: the way back to the blue screen about the kernel's key ([§7.2](#72-bad-shim-signature-the-kernels-key-is-missing)). Since 0.1.8, only with Secure Boot on. Opened by mistake it does no harm: "Continue boot" on the blue screen restarts the PC |
 | UEFI Firmware Settings | The firmware setup of the PC (§1) |
 
@@ -564,13 +565,14 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
 
 - **A new version causes trouble:** **on `dev` since 2026-12-15, not in a released version yet** (E-170, E-201: UNIT, and a lab VM run without local rpm-ostree changes that passed after two fixes; **[UNTESTED]** on a
   PC): run `ujust tgos-updates back` in a terminal and restart, or use the button on the dashboard's page Updates, which runs the same
-  program (E-310, UNIT). Restart before the next daily update: a newer version that is loaded first starts instead, and the version
-  you went back to is then no longer on the PC ([KI-180](known-issues.md)). It names the version you run and the older one in the boot
+  program (E-310, UNIT). If the daily update loads a newer version before that restart, the newer one starts instead, and the version you went
+  back to stays in the boot menu ([D-157](decisions.md#d-157), if there is room). It names the version you run and the older one in the boot
   menu and asks first; then it asks for your password. The older version starts from the next restart on, and the daily update does
   not load the newer one again; the next version that is published is loaded as usual. If the new version does not get as far as the
   desktop, start the previous version from the boot menu (the entries with `ostree:1`) and run `ujust tgos-updates back` there: it
-  keeps that version for the next starts, and no restart is needed. It looks at two versions only, the one you run and the next older
-  one (or the one that starts next), and never goes to a newer version. It changes nothing, and says why, while an update runs (the
+  keeps that version for the next starts, and no restart is needed. If `ostree:1` has the same trouble and the menu has `ostree:2`, do the
+  same with that one: after an installed package `ostree:1` is the same version without the package. `back` looks at two versions only, the one you
+  run and the next older one (or the one that starts next), and never goes to a newer version. It changes nothing, and says why, while an update runs (the
   daily update or the updater app), when another update is loaded for the next start already (restart into that one first: it may fix
   the trouble), when the two versions follow different addresses (a held version, the developer builds, or the other image: going back
   would change where updates come from), and when it cannot tell which version is newer (two developer builds of one version). Use
@@ -603,6 +605,18 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   answer no if you are in the bad version ([log](../evidence/M4/0.1.7/helper.txt), scenarios answers and newest). 0.1.6 asks
   only if the next start would run another version (§8). If the version you run was held before, the other one stays as
   the previous version.
+- **Extra packages and the version to go back to.** Bazzite's system keeps two versions: the one that runs and the one before. After
+  `sudo rpm-ostree install NAME`, a kernel parameter or another change of that kind, both are the version you run, once with and once
+  without the change, and the older one is gone ([KI-181](known-issues.md), seen on a PC with 0.1.8).
+  - On `dev` since 2026-12-22, not released yet: TGOS keeps the older one as a third entry in the boot menu, `(ostree:2)`, until the next
+    update ([D-157](decisions.md#d-157), E-314; tried with the real ostree in a container, **[UNTESTED]** on a PC). It does not when `/boot` or the disk
+    is short of space (`journalctl -b -1 -u tgos-keep-version.service` says why). On a disk that is nearly full TGOS
+    removes that version again, so that updates still fit.
+  - In 0.1.8 and older: run `sudo ostree admin pin 1` **before** you install the package, with no update loaded; `sudo ostree admin status` lists the
+    versions, and the pinned one stays until you remove the pin with `sudo ostree admin pin --unpin 2` (its number then, `ostree:2` in the boot
+    menu) **[UNTESTED]** on a PC. Do not keep many: each needs space on `/boot`, and an update fails when that is full.
+  - On `dev`, to keep the version that TGOS keeps already for as long as you like, remove the pin and set it again:
+    `sudo ostree admin pin --unpin 2`, then `sudo ostree admin pin 2`. TGOS never removes a pin of yours.
 - **If the NVIDIA image does not start** after `ujust tgos-updates nvidia`: choose the previous entry in the boot menu, run
   `ujust tgos-updates desktop`, and restart. Since 0.1.7 `nvidia` and `desktop` keep a hold: a PC that is held on a version
   stays on that version of the other image ([log](../evidence/M4/0.1.7/helper.txt), scenario images). In 0.1.6 they end the

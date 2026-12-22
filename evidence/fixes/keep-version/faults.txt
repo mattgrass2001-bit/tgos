@@ -1,0 +1,151 @@
+tgos-keep-version: if d["stateroot"] == here]  ->  if True]
+    found by tests/test_keep_version.py::test_another_system_on_the_same_disk_is_left_alone
+tgos-keep-version: except subprocess.CalledProcessError: # no such key  ->  except KeyError: # no such key
+    found by tests/test_keep_version.py::test_a_package_does_not_push_the_version_before_out
+tgos-keep-version: timeout: int = 20  ->  timeout: int = 2000
+    found by tests/test_keep_version.py::test_a_command_that_hangs_is_stopped
+tgos-keep-version: BOOT_MARGIN = 64 << 20  ->  BOOT_MARGIN = 0
+    found by tests/test_keep_version.py::test_a_loaded_version_without_an_image_keeps_the_pin_that_is_there_if_it_has_room
+tgos-keep-version: for n in ("vmlinuz", "initramfs.img")  ->  for n in ("vmlinuz",)
+    found by tests/test_keep_version.py::test_nothing_is_kept_where_space_is_short[space4-own-False]
+tgos-keep-version: if any(len(have) == len(files) and all(  ->  if any(all(
+    found by tests/test_keep_version.py::test_a_version_with_only_some_of_the_kernels_files_does_not_count_as_the_same_kernel
+tgos-keep-version: if at is None or at["staged"]:  ->  if at is None:
+    found by tests/test_keep_version.py::test_a_loaded_version_is_never_pinned
+tgos-keep-version: if d["booted"] or deployments()[0]["id"] == d["id"] or not pin(d, False)  ->  if deployments()[0]["id"] == d["id"] or not pin(d, False)
+    found by tests/test_keep_version.py::test_a_full_disk_never_removes_the_running_the_next_or_somebody_elses_version[runs]
+tgos-keep-version: if d["booted"] or deployments()[0]["id"] == d["id"] or not pin(d, False)  ->  if d["booted"] or not pin(d, False)
+    found by tests/test_keep_version.py::test_a_full_disk_never_removes_the_running_the_next_or_somebody_elses_version[starts next]
+tgos-keep-version: in (0, written(d))]  ->  is not None]
+    found by tests/test_keep_version.py::test_random_histories_always_leave_a_version_to_go_back_to
+tgos-keep-version: in (0, written(d))]  ->  in (written(d),)]
+    found by tests/test_keep_version.py::test_a_pin_that_was_cut_short_is_still_tgos_own
+tgos-keep-version: if k in pins}  ->  if True}
+    found by tests/test_keep_version.py::test_a_note_without_a_pin_does_not_take_a_persons_later_pin
+tgos-keep-version: if noted_ != was:  ->  if False:
+    found by tests/test_keep_version.py::test_a_note_without_a_pin_does_not_take_a_persons_later_pin
+tgos-keep-version: disk_short(DISK // 2)  ->  disk_short(DISK)
+    found by tests/test_keep_version.py::test_with_nothing_loaded_a_full_disk_takes_the_kept_version_off_again
+tgos-keep-version: del noted_[d["id"]]  ->  pass
+    found by tests/test_keep_version.py::test_with_nothing_loaded_a_full_disk_takes_the_kept_version_off_again
+tgos-keep-version: no = {"", digest[new["id"]], *skip}  ->  no = {digest[new["id"]], *skip}
+    found by tests/test_keep_version.py::test_a_version_without_an_image_is_nothing_to_go_back_to
+tgos-keep-version: no = {"", digest[new["id"]], *skip}  ->  no = {"", *skip}
+    found by tests/test_keep_version.py::test_a_package_does_not_push_the_version_before_out
+tgos-keep-version: no = {"", digest[new["id"]], *skip}  ->  no = {"", digest[new["id"]]}
+    found by tests/test_keep_version.py::test_after_going_back_a_newer_update_does_not_push_the_good_version_out
+tgos-keep-version: if d["booted"] or (d["pinned"] and d not in mine)]  ->  if d["booted"] or d["pinned"]]
+    found by tests/test_keep_version.py::test_a_package_does_not_push_the_version_before_out
+tgos-keep-version: if d["booted"] or (d["pinned"] and d not in mine)]  ->  if d["booted"]]
+    found by tests/test_keep_version.py::test_somebody_elses_pin_counts_and_stays
+tgos-keep-version: keep = next(iter(mine), None)  ->  keep = None
+    found by tests/test_keep_version.py::test_a_loaded_version_without_an_image_keeps_the_pin_that_is_there_if_it_has_room
+tgos-keep-version: if digest[running["id"]] in skip else  ->  if False else
+    found by tests/test_keep_version.py::test_of_two_builds_with_one_number_the_first_is_kept_when_updates_skip_the_running_one   (in the first run no test found it; the test was written then, and this fault run again)
+tgos-keep-version: good(d) and not newer(d, running) and  ->  good(d) and
+    found by tests/test_keep_version.py::test_random_histories_always_leave_a_version_to_go_back_to
+tgos-keep-version: (d in after or newer(running, d))  ->  (d in after)
+    found by tests/test_keep_version.py::test_an_older_version_before_the_running_one_in_the_menu_is_kept
+tgos-keep-version: (d in after or newer(running, d))  ->  True
+    found by tests/test_keep_version.py::test_of_two_builds_with_one_number_only_the_one_after_the_running_one_is_kept
+tgos-keep-version: note({d["id"]: 0 for d in (*mine, keep)})  ->  note({d["id"]: written(d) for d in (*mine, keep)})
+    found by tests/test_keep_version.py::test_the_note_is_written_before_the_pin
+tgos-keep-version: if d is not keep and pin(d, False) and not why  ->  if d is not keep and pin(d, False)
+    found by tests/test_keep_version.py::test_the_journal_says_why_a_pin_goes
+tgos-keep-version: if d is not keep and pin(d, False) and not why  ->  if False
+    found by tests/test_keep_version.py::test_a_package_does_not_push_the_version_before_out
+tgos-keep-version: if d["pinned"] and d["id"] in ours})  ->  if d["id"] in ours})
+    found by tests/test_keep_version.py::test_a_package_does_not_push_the_version_before_out
+tgos-keep-version: and new["finalization-locked"])  ->  and False)
+    found by tests/test_keep_version.py::test_without_a_change_of_the_boot_menu_nothing_is_done[locked]
+tgos-keep-version: RESERVE = 0.03  ->  RESERVE = 0.02
+    found by tests/test_keep_version.py::test_nothing_is_kept_where_space_is_short[space7--False]
+tgos-keep-version: except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError) as exc: said  ->  except (OSError, subprocess.SubprocessError, ValueError, KeyError) as exc: said
+    found by tests/test_keep_version.py::test_every_error_is_only_said[exc3]
+tgos-keep-version: if doc["format"] == FORMAT else {}  ->  if True else {}
+    found by tests/test_keep_version.py::test_a_damaged_note_makes_the_pin_somebody_elses[]
+tgos-failed-updates: m[1] in (digest(d)[7:], d.get("checksum"))  ->  m[1] in (digest(d)[7:],)
+    found by tests/test_failed_updates.py::test_after_bootcs_refusal_the_version_that_works_is_made_the_first_entry
+tgos-failed-updates: m[1] in (digest(d)[7:], d.get("checksum"))  ->  m[1] in (d.get("checksum"),)
+    found by tests/test_failed_updates.py::test_with_three_entries_the_one_that_did_not_start_is_listed_and_not_the_oldest[sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb]
+tgos-failed-updates: and not d.get("booted") and not d.get("staged")), None)  ->  and not d.get("booted")), None)
+    found by tests/test_failed_updates.py::test_a_version_that_greenboots_line_names_and_that_is_gone_is_not_guessed
+tgos-failed-updates: and not d.get("booted") and not d.get("staged")), None)  ->  and not d.get("staged")), None)
+    found by tests/test_failed_updates.py::test_a_version_that_greenboots_line_names_and_that_is_gone_is_not_guessed
+tgos-failed-updates: for _ in range(2): try: deps  ->  for _ in range(1): try: deps
+    found by tests/test_failed_updates.py::test_an_update_loaded_while_ostree_waited_moves_the_places_and_the_order_is_set_again
+tgos-failed-updates: if me is None or next_start(deps) is me:  ->  if me is None:
+    found by tests/test_failed_updates.py::test_the_order_is_left_alone_without_greenboots_line_or_with_a_version_loaded
+tgos-failed-updates: if loaded(deps) is not None: # set-default would drop it  ->  if False: # set-default would drop it
+    found by tests/test_failed_updates.py::test_an_error_while_the_order_is_set_changes_nothing_else[exc0]
+tgos-failed-updates: "set-default", str(i)], 120) now  ->  "set-default", str(i)], 5) now
+    found by tests/test_failed_updates.py::test_an_update_loaded_while_ostree_waited_moves_the_places_and_the_order_is_set_again
+tgos-failed-updates: except (OSError, subprocess.SubprocessError, ValueError, KeyError) as exc: log(4, f"the running  ->  except (OSError, subprocess.SubprocessError) as exc: log(4, f"the running
+    found by tests/test_failed_updates.py::test_an_error_while_the_order_is_set_changes_nothing_else[exc1]
+tgos-failed-updates: if grub: put_first()  ->  if True: put_first()
+    found by tests/test_failed_updates.py::test_nothing_is_noted_when_the_running_version_does_not_start_next
+tgos-failed-updates: if grub: put_first()  ->  if False: put_first()
+    found by tests/test_failed_updates.py::test_the_desktop_is_told_that_grub_started_the_previous_version
+tgos-failed-updates: if EXPECTED.search(grub) else failed_one(deps)  ->  or failed_one(deps)
+    found by tests/test_failed_updates.py::test_a_version_that_greenboots_line_names_and_that_is_gone_is_not_guessed
+tgos-failed-updates: if EXPECTED.search(grub) else failed_one(deps)  ->  if grub else failed_one(deps)
+    found by tests/test_failed_updates.py::test_the_desktop_is_told_that_grub_started_the_previous_version
+tgos-failed-updates: and d is not wanted and d.get("staged") is not True]  ->  and d is not wanted]
+    found by tests/test_failed_updates.py::test_a_version_is_not_listed_while_another_entry_has_its_image
+tgos-failed-updates: and d is not wanted and d.get("staged") is not True]  ->  and d.get("booted")]
+    found by tests/test_failed_updates.py::test_a_version_is_not_listed_while_another_entry_has_its_image
+tgos-failed-updates: another = wanted if digest(wanted) and not twins else None  ->  another = wanted if not twins else None
+    found by tests/test_failed_updates.py::test_a_version_without_an_image_is_not_listed_and_said_so
+tgos-failed-updates: another = wanted if digest(wanted) and not twins else None  ->  another = wanted if digest(wanted) else None
+    found by tests/test_failed_updates.py::test_a_package_that_does_not_start_lists_nothing_and_is_undone
+tgos-failed-updates: if said and next_starts_counted(wanted)  ->  if next_starts_counted(wanted)
+    found by tests/test_failed_updates.py::test_grubs_environment_is_read_only_after_grubs_choice_or_greenboots_way_back[INFO  greenboot            > greenboot health-check passed.]
+tgos-failed-updates: kind, left = "start_count_ended", another  ->  kind, left = "start_count_ended", wanted
+    found by tests/test_failed_updates.py::test_a_version_without_an_image_is_not_listed_and_said_so
+tgos-failed-updates: kind, left = "not_started", another  ->  kind, left = "not_started", wanted
+    found by tests/test_failed_updates.py::test_a_version_without_an_image_is_not_listed_and_said_so
+tgos-failed-updates: if ended and other is None:  ->  if other is None and grub:
+    found by tests/test_failed_updates.py::test_a_version_without_an_image_is_not_listed_and_said_so
+tgos-failed-updates: if booted is not rest[0] and digest(rest[0]) != digest(booted):  ->  if booted is not rest[0]:
+    found by tests/test_failed_updates.py::test_back_finds_the_third_entry_when_the_first_is_the_running_version_with_a_package
+tgos-failed-updates: next((d for d in others if digest(d) not in skipped), others[0] if others else None)  ->  (others[0] if others else None)
+    found by tests/test_failed_updates.py::test_a_listed_version_does_not_hide_an_older_one_that_is_not
+tgos-failed-updates: others[0] if others else None) # one  ->  None) # one
+    found by tests/test_failed_updates.py::test_a_listed_version_does_not_hide_an_older_one_that_is_not
+tgos-failed-updates: if other is None and booted is not rest[0]:  ->  if other is None and False:
+    found by tests/test_failed_updates.py::test_back_says_how_to_keep_the_running_one_of_two_entries_of_one_version
+tgos-failed-updates: digest(first) != digest(deps[i]) or loaded(deps) is not None:  ->  digest(first) != digest(deps[i]):
+    found by tests/test_failed_updates.py::test_back_says_how_to_keep_the_running_one_of_two_entries_of_one_version
+tgos-failed-updates: third = next((d for d in rest if digest(d) not in skipped and  ->  third = next((d for d in rest if
+    found by tests/test_failed_updates.py::test_the_page_hears_of_a_skipped_older_version_and_of_a_running_update
+tgos-failed-updates: "last": staged or bad}  ->  "last": bad}
+    found by tests/test_failed_updates.py::test_back_names_the_packages_of_a_loaded_copy_too
+tgos-failed-updates: if p["restart"] or p["drop"] else ""  ->  if p["restart"] else ""
+    found by tests/test_failed_updates.py::test_back_names_the_packages_of_a_loaded_copy_too
+tgos-failed-updates: if twin(doc["deployments"]):  ->  if False:
+    found by tests/test_failed_updates.py::test_back_says_how_to_keep_the_running_one_of_two_entries_of_one_version
+tgos-failed-updates: "instead": twin(deps)  ->  "instead": ""
+    found by tests/test_failed_updates.py::test_back_says_how_to_keep_the_running_one_of_two_entries_of_one_version
+tgos-failed-updates: None)) in {e["digest"] for e in entries}:  ->  None)) in {}:
+    found by tests/test_failed_updates.py::test_a_listed_version_does_not_hide_an_older_one_that_is_not
+60-custom.just: .[([.[] | .booted] | index(true)):]  ->  .[0:]
+    found by tests/test_update_source.py::test_the_helper_for_updates[hold-desktop-deployments20-y\n-0-want20-says20-never20]
+60-custom.just: if any($o[]; .pinned == true) then empty  ->  if false then empty
+    found by tests/test_update_source.py::test_the_helper_for_updates[hold-desktop-deployments18-y\n-0-want18-says18-never18]
+60-custom.just: map(select(IN($o[])))  ->  map(.)
+    found by tests/test_update_source.py::test_the_helper_for_updates[hold-desktop-deployments17-y\n-0-want17-says17-never17]
+updates.py: if v.back_missing else ""  ->  if False else ""
+    found by tests/test_dashboard_updates.py::test_what_the_older_version_does_not_have_is_part_of_the_question
+updates.py: if back.get("instead") else ""  ->  if False else ""
+    found by tests/test_dashboard_updates.py::test_the_page_says_how_to_go_on_with_the_running_one_of_two_entries_of_one_version
+updates.py: do it again with \"(ostree:2)\"  ->  do it again with \"(ostree:1)\"
+    found by tests/test_dashboard_updates.py::test_the_boot_menus_line_is_the_one_the_guide_names   (in the first run no test found it; the test was written then, and this fault run again)
+tgos-keep-version.service: TimeoutStopSec=90  ->  TimeoutStopSec=9
+    found by tests/test_keep_version.py::test_the_unit_runs_right_before_ostree_writes_the_boot_menu
+tgos-keep-version.service: PrivateMounts=yes  ->  (removed)
+    found by tests/test_keep_version.py::test_the_unit_runs_right_before_ostree_writes_the_boot_menu
+tgos-keep-version.service: RequiresMountsFor=/sysroot /boot /var/lib/tgos  ->  RequiresMountsFor=/sysroot /boot
+    found by tests/test_keep_version.py::test_the_unit_runs_right_before_ostree_writes_the_boot_menu
+build.sh: tgos-count-next-starts.service tgos-keep-version.service  ->  tgos-count-next-starts.service
+    found by tests/test_keep_version.py::test_the_build_links_the_unit_and_checks_what_it_needs
+73 of 75 faults found in the first run, the other two after two tests were added

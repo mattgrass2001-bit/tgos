@@ -188,10 +188,14 @@ tgos-updates WHAT="":
         fi
         next=$(q 'if $n.checksum == $b.checksum then "" elif $n.staged == true then "the loaded update " + ($n | name) else "version " + ($n | name) end')
         # "hold" keeps the running version, and the next restart removes every other one that is not pinned: never without a question, if another version goes.
+        # tgos-keep-version (D-157) keeps the next one after the running one if there is room, when it has another image: the question says so.
         gone=$(q '[.deployments[] | select((.booted or .pinned == true) | not) | select(.checksum != $b.checksum) | name] | unique | join(", ")')
         if [[ -n $hold && ( -n $next || -n $gone ) ]]; then
             [[ -z $next ]] || echo "You run version $now. Without hold, the next start would run $next."
             echo "hold keeps the version you run now${gone:+. The next restart removes: $gone}."
+            kept=$(q '.deployments | map(select(."container-image-reference-digest" != $b."container-image-reference-digest")) as $o
+                | if any($o[]; .pinned == true) then empty else .[([.[] | .booted] | index(true)):] | map(select(IN($o[]))) | first // empty | name end')
+            [[ -z $kept ]] || echo "But $kept stays, to go back to, if it is the older version, updates do not skip it, and there is room for it."
             [[ -n $next ]] || echo "If $now is the version that causes trouble, answer no: start the previous version from the boot menu (ostree:1) and run hold there."
             ask "Keep $now?"
         fi

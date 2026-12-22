@@ -1,0 +1,115 @@
+
+=================== [00:58:17Z] (b) a protected start with a scratch disk on an AHCI controller (ich9-ahci, ide-hd)
+[lab 00:58:23] reverted tgos-dev to cb3-ready
+[lab 00:58:23] started tgos-dev (pid 32465; 6144 MiB; sb=on tpm=on iommu=on; ssh 127.0.0.1:2222)
+/srv/tgos-lab/work/dev-cb3eb86-evidence/audit/b-screen-3s.png 1280x800
+/srv/tgos-lab/work/dev-cb3eb86-evidence/audit/b-screen-6s.png 1280x800
+/srv/tgos-lab/work/dev-cb3eb86-evidence/audit/b-screen-9s.png 1280x800
+running
+## entry: tgos.mode=protected ostree=/ostree/boot.0/default/8ceec6817b6ef067e8d8ebd9779ffe1e211d367c644386324806c894a5a7496b/0 
+## PID 1: CapPrm:	000001fffffdffff CapEff:	000001fffffdffff CapBnd:	000001fffffdffff ; CAP_SYS_RAWIO (17) in CapBnd: 0
+## processes with CAP_SYS_RAWIO in CapBnd or CapEff now: 10/kworker/0:0-events 100/kworker/u16:13-scsi_tmf_7 101/scsi_eh_6 102/kworker/R-scsi_tmf_6 103/scsi_eh_7 104/kworker/R-scsi_tmf_7 105/scsi_eh_8 106/kworker/R-scsi_
+## kernel.panic: 0; /run/tgos-panic-restart: ls: cannot access '/run/tgos-panic-restart': No such file or directory
+[    1.597681] tgos systemd[1]: Starting tgos-initrd-smart.service - TGOS: read the health of SATA disks before the capability lock...
+[    1.698787] tgos tgos-initrd-smart[260]: tgos-initrd-smart: /dev/sda read (smartctl exit status 0)
+[    1.699029] tgos systemd[1]: Finished tgos-initrd-smart.service - TGOS: read the health of SATA disks before the capability lock.
+[    1.699483] tgos systemd[1]: Starting tgos-rawio-lock.service - TGOS: no CAP_SYS_RAWIO from the initrd on (IOMMU domain type lock, Protected Gaming Mode; D-129)...
+[    1.709494] tgos systemd[1]: Reexecution requested from client PID 312 ('systemctl') (unit tgos-rawio-lock.service)...
+[    1.709697] tgos systemd[1]: Reexecuting.
+[    2.138230] tgos tgos-rawio-lock[308]: tgos-rawio-lock: CAP_SYS_RAWIO left PID 1's bounding set (CapBnd 000001ffffffffff -> 000001fffffdffff)
+[    2.138509] tgos systemd[1]: Finished tgos-rawio-lock.service - TGOS: no CAP_SYS_RAWIO from the initrd on (IOMMU domain type lock, Protected Gaming Mode; D-129).
+[    3.409705] tgos systemd[1]: tgos-rawio-lock.service: Deactivated successfully.
+[    3.409711] tgos systemd[1]: Stopped tgos-rawio-lock.service - TGOS: no CAP_SYS_RAWIO from the initrd on (IOMMU domain type lock, Protected Gaming Mode; D-129).
+[    3.409778] tgos systemd[1]: tgos-initrd-smart.service: Deactivated successfully.
+[    3.409784] tgos systemd[1]: Stopped tgos-initrd-smart.service - TGOS: read the health of SATA disks before the capability lock.
+[    1.698787] tgos tgos-initrd-smart[260]: tgos-initrd-smart: /dev/sda read (smartctl exit status 0)
+[    1.699029] tgos systemd[1]: Finished tgos-initrd-smart.service - TGOS: read the health of SATA disks before the capability lock.
+[    1.699483] tgos systemd[1]: Starting tgos-rawio-lock.service - TGOS: no CAP_SYS_RAWIO from the initrd on (IOMMU domain type lock, Protected Gaming Mode; D-129)...
+[    2.138230] tgos tgos-rawio-lock[308]: tgos-rawio-lock: CAP_SYS_RAWIO left PID 1's bounding set (CapBnd 000001ffffffffff -> 000001fffffdffff)
+[    2.138509] tgos systemd[1]: Finished tgos-rawio-lock.service - TGOS: no CAP_SYS_RAWIO from the initrd on (IOMMU domain type lock, Protected Gaming Mode; D-129).
+[    3.409705] tgos systemd[1]: tgos-rawio-lock.service: Deactivated successfully.
+[    3.409711] tgos systemd[1]: Stopped tgos-rawio-lock.service - TGOS: no CAP_SYS_RAWIO from the initrd on (IOMMU domain type lock, Protected Gaming Mode; D-129).
+[    3.409778] tgos systemd[1]: tgos-initrd-smart.service: Deactivated successfully.
+[    3.409784] tgos systemd[1]: Stopped tgos-initrd-smart.service - TGOS: read the health of SATA disks before the capability lock.
+ "source": "initramfs",
+## /run/tgos-initrd-smart
+--- /run/tgos-initrd-smart/done
+--- /run/tgos-initrd-smart/sda.json
+--- /run/tgos-initrd-smart/sda.status
+--- /run/tgos-initrd-smart/started
+## the disks: sda   sata      1G QEMU HARDDISK;zram0         2.9G ;vda   virtio   64G ;
+K-11 fail the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to 
+
+=================== [00:59:37Z] (c) tgos-protected-hardening masked in /etc, then a protected start
+[lab 00:59:42] reverted tgos-dev to cb3-ready
+[lab 00:59:42] started tgos-dev (pid 34980; 6144 MiB; sb=on tpm=on iommu=on; ssh 127.0.0.1:2222)
+/srv/tgos-lab/work/dev-cb3eb86-evidence/audit/c-S1-screen-3s.png 1280x800
+/srv/tgos-lab/work/dev-cb3eb86-evidence/audit/c-S1-screen-6s.png 1280x800
+/srv/tgos-lab/work/dev-cb3eb86-evidence/audit/c-S1-screen-9s.png 1280x800
+running
+Created symlink '/etc/systemd/system/tgos-protected-hardening.service' → '/dev/null'.
+masked
+c-masked: a new start answered: 18.34 s of uptime (boot 29a1aed1-8c80-470e-83dc-8d4983b7b8e1)
+running
+Removed '/etc/systemd/system/tgos-protected-hardening.service'.
+static
+/srv/tgos-lab/work/dev-cb3eb86-evidence/audit/c-masked-boot.txt:## PID 1: CapPrm:	000001fffffdffff CapEff:	000001fffffdffff CapBnd:	000001fffffdffff ; CAP_SYS_RAWIO (17) in CapBnd: 0
+/srv/tgos-lab/work/dev-cb3eb86-evidence/audit/c-masked-boot.txt:[    3.177444] tgos tgos-measure-deployment[609]: tgos-measure-deployment: measuring 'tgos-deployment:composefs-verity:cfs-sha256:5b952df2ad2f31aeefd6a30e12
+/srv/tgos-lab/work/dev-cb3eb86-evidence/audit/c-masked-boot.txt:K-11 fail the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 p
+/srv/tgos-lab/work/dev-cb3eb86-evidence/audit/c-masked-boot.txt:PM-2 fail Protected Gaming Mode enforcement not proven in force (read from this machine's running kernel and /run/tgos): /run/tgos/protected-hardening.json 
+/srv/tgos-lab/work/dev-cb3eb86-evidence/audit/c-masked.txt:  tgos-deployment:composefs-verity:cfs-sha256:5b952df2ad2f31aeefd6a30e12cd8d4eed6054dfbaa1eaa0aa8f3cb786fda4f8  sha256=3b4f4e27dfa2d2d222e6cb121256a8bf7b6e0367f7
+/srv/tgos-lab/work/dev-cb3eb86-evidence/audit/c-masked.txt:[    3.177444] tgos tgos-measure-deployment[609]: tgos-measure-deployment: measuring 'tgos-deployment:composefs-verity:cfs-sha256:5b952df2ad2f31aeefd6a30e12cd8d4
+/srv/tgos-lab/work/dev-cb3eb86-evidence/audit/c-masked.txt:[    3.192867] tgos systemd-pcrextend[609]: Extended PCR index 11 with 'tgos-deployment:composefs-verity:cfs-sha256:5b952df2ad2f31aeefd6a30e12cd8d4eed6054dfbaa1e
+/srv/tgos-lab/work/dev-cb3eb86-evidence/audit/c-masked.txt:K-11 fail the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves
+
+=================== [01:01:35Z] (d) a General start
+[lab 01:01:45] reverted tgos-dev to cb3-ready
+[lab 01:01:45] started tgos-dev (pid 37929; 6144 MiB; sb=on tpm=on iommu=on; ssh 127.0.0.1:2222)
+/srv/tgos-lab/work/dev-cb3eb86-evidence/audit/d-S1-screen-3s.png 1280x800
+/srv/tgos-lab/work/dev-cb3eb86-evidence/audit/d-S1-screen-6s.png 1280x800
+/srv/tgos-lab/work/dev-cb3eb86-evidence/audit/d-S1-screen-9s.png 1280x800
+running
+d-general: a new start answered: 11.21 s of uptime (boot ab6fb3b6-1c53-4268-8d45-7a8b2996638d)
+running
+## entry: ostree=/ostree/boot.0/default/8ceec6817b6ef067e8d8ebd9779ffe1e211d367c644386324806c894a5a7496b/0 tgos.mode=general 
+## PID 1: CapPrm:	000001ffffffffff CapEff:	000001ffffffffff CapBnd:	000001ffffffffff ; CAP_SYS_RAWIO (17) in CapBnd: 1
+[    1.608980] tgos systemd[1]: tgos-initrd-smart.service - TGOS: read the health of SATA disks before the capability lock skipped, unmet condition check ConditionKernelCommandLine=tgos.mode=protected
+[    1.608987] tgos systemd[1]: tgos-rawio-lock.service - TGOS: no CAP_SYS_RAWIO from the initrd on (IOMMU domain type lock, Protected Gaming Mode; D-129) skipped, unmet condition check ConditionKernelCommandLine=tgos.mo
+[    1.795189] tgos systemd[1]: systemd-ask-password-console.path - Dispatch Password Requests to Console Directory Watch skipped, unmet condition check ConditionPathExists=!/run/plymouth/pid
+[    2.613982] tgos systemd[1]: tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode) skipped, unmet condition check ConditionKernelCommandLine=tgos.mode=prot
+[    2.639567] tgos systemd[1]: tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11 skipped, unmet condition check ConditionKernelCommandLine=tgos.mode=protected
+[    2.687378] tgos systemd[1]: tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode) skipped, unmet condition check ConditionKernelCommandLine=tgos.mode=prot
+[    4.213811] tgos systemd[1]: systemd-ask-password-console.path - Dispatch Password Requests to Console Directory Watch skipped, unmet condition check ConditionPathExists=!/run/plymouth/pid
+[    1.608975] tgos systemd[1]: systemd-pcrphase-initrd.service - TPM PCR Barrier (initrd) skipped, unmet condition check ConditionKernelCommandLine=tgos.mode=protected
+[    1.608980] tgos systemd[1]: tgos-initrd-smart.service - TGOS: read the health of SATA disks before the capability lock skipped, unmet condition check ConditionKernelCommandLine=tgos.mode=protected
+[    1.608987] tgos systemd[1]: tgos-rawio-lock.service - TGOS: no CAP_SYS_RAWIO from the initrd on (IOMMU domain type lock, Protected Gaming Mode; D-129) skipped, unmet condition check ConditionKernelCommandLine=tgos.mo
+[    1.767732] tgos systemd[1]: modprobe@configfs.service - Load Kernel Module configfs skipped, unmet condition check ConditionKernelModuleLoaded=!configfs
+[    1.795189] tgos systemd[1]: systemd-ask-password-console.path - Dispatch Password Requests to Console Directory Watch skipped, unmet condition check ConditionPathExists=!/run/plymouth/pid
+[    1.795996] tgos systemd[1]: systemd-battery-check.service - Early Battery Level Check skipped, unmet condition check ConditionDirectoryNotEmpty=/sys/class/power_supply
+[    2.613982] tgos systemd[1]: tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode) skipped, unmet condition check ConditionKernelCommandLine=tgos.mode=prot
+[    2.639567] tgos systemd[1]: tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11 skipped, unmet condition check ConditionKernelCommandLine=tgos.mode=protected
+[    2.687378] tgos systemd[1]: tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode) skipped, unmet condition check ConditionKernelCommandLine=tgos.mode=prot
+[    4.213811] tgos systemd[1]: systemd-ask-password-console.path - Dispatch Password Requests to Console Directory Watch skipped, unmet condition check ConditionPathExists=!/run/plymouth/pid
+[    4.213966] tgos systemd[1]: systemd-pcrextend.socket - TPM PCR Measurements skipped, unmet condition check ConditionSecurity=measured-os
+[    4.213972] tgos systemd[1]: systemd-pcrlock.socket - Make TPM PCR Policy skipped, unmet condition check ConditionSecurity=measured-uki
+[    4.213996] tgos systemd[1]: systemd-report-sign-tsm.socket - Report Signing Socket (configfs-tsm) skipped, unmet condition check ConditionSecurity=cvm
+[    4.214032] tgos systemd[1]: systemd-sysupdate-notify-pcrlock.socket - Recompute TPM PCR Policy on Completed System Update skipped, unmet condition check ConditionSecurity=measured-uki
+[    4.214056] tgos systemd[1]: dev-hugepages1G.mount - 1GB Huge Pages File System skipped, unmet condition check ConditionKernelCommandLine=hugepagesz=1G
+[    4.214075] tgos systemd[1]: auth-rpcgss-module.service - Kernel Module supporting RPCSEC_GSS skipped, unmet condition check ConditionPathExists=/etc/krb5.keytab
+[    4.214080] tgos systemd[1]: fips-crypto-policy-overlay.service - Bind-mount FIPS crypto-policy in FIPS mode skipped, unmet condition check ConditionKernelCommandLine=fips=1
+[    4.214090] tgos systemd[1]: modprobe@configfs.service - Load Kernel Module configfs skipped, unmet condition check ConditionKernelModuleLoaded=!configfs
+[    4.214097] tgos systemd[1]: modprobe@drm.service - Load Kernel Module drm skipped, unmet condition check ConditionKernelModuleLoaded=!drm
+[    4.214102] tgos systemd[1]: modprobe@efi_pstore.service - Load Kernel Module efi_pstore skipped, unmet condition check ConditionKernelModuleLoaded=!efi_pstore
+K-11 n/a Not a measured TGOS Protected Gaming Mode boot: TGOS's deployment pin does not apply. | words: None
+
+=================== [01:03:35Z] (e) from the General start: the object behind /usr/lib/systemd/systemd moved aside; then a protected start
+the object: /sysroot/ostree/repo/objects/00/f2b218a9c9ba09ece7947e43f655b3689c5c480ac189037daef19aa93dcf96.file
+the new deployment: 189a7e3c390c4d41bb94c5cb3c137d2faa6392e6e6af3e36763703c75c8f8234
+-rwxr-xr-x. 3 root root 192048 Jan  1  1970 /sysroot/ostree/lab-e-systemd.file
+moved
+!! e: no start answered within 15 minutes; the VM is stopped and the case ends here (the snapshot cb3-ready is untouched)
+/srv/tgos-lab/work/dev-cb3eb86-evidence/audit/e-screen.png 1280x800
+[lab 01:18:39] tgos-dev stopped
+
+STOPPED EARLY
+[lab 01:18:39] tgos-dev stopped

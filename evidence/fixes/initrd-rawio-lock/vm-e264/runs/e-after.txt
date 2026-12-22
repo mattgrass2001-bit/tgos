@@ -1,0 +1,1 @@
+!! e: no start answered within 15 minutes; the VM is stopped and the case ends here (the snapshot cb3-ready is untouched)

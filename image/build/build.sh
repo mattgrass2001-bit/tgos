@@ -75,7 +75,7 @@ python3 "$CTX/image/build/gen-kargs.py" --conf /usr/lib/tgos/data/protected-karg
 # disable` cannot switch the protected-mode hardening off (only an explicit mask can). `systemctl is-enabled`
 # reports these units as "static".
 install -d -m 0755 /usr/lib/systemd/system/multi-user.target.wants /usr/lib/systemd/system/sysinit.target.wants
-for u in tgos-bootentries.service tgos-bootentries-finalize.service tgos-count-next-starts.service tgos-mok-check.service tgos-update-rule.service; do
+for u in tgos-bootentries.service tgos-bootentries-finalize.service tgos-count-next-starts.service tgos-keep-version.service tgos-mok-check.service tgos-update-rule.service; do
   ln -sfn "../$u" "/usr/lib/systemd/system/multi-user.target.wants/$u"; done
 # The fs-verity migration starts two minutes into the start, after greenboot's check (E-263), by its timer.
 install -d -m 0755 /usr/lib/systemd/system/timers.target.wants
@@ -231,6 +231,10 @@ grep -qx 'After=ostree-finalize-staged.service rpm-ostreed.service' "$u" || { ec
 # them, which holds without a cycle only while they have no default dependencies, as in the sources read (ostree v2026.4, bootc v1.17.1).
 n=tgos-count-next-starts.service
 [[ ! -e "/usr/lib/systemd/system/$n.d" && ! -e "/etc/systemd/system/$n.d" ]] || { echo "a drop-in changes $n: read it for D-135" >&2; exit 1; }
+# tgos-keep-version.service (D-157) is ordered the same way, and its program reads ostree's list of versions as JSON.
+k=tgos-keep-version.service
+[[ ! -e "/usr/lib/systemd/system/$k.d" && ! -e "/etc/systemd/system/$k.d" ]] || { echo "a drop-in changes $k: read it for D-157" >&2; exit 1; }
+grep -q -- --json <<<"$(ostree admin status --help)" || { echo "ostree admin status has no --json: tgos-keep-version cannot read the versions (D-157)" >&2; exit 1; }
 grep -qx 'DefaultDependencies=no' /usr/lib/systemd/system/ostree-finalize-staged.service || { echo "ostree-finalize-staged.service has default dependencies now: read it again for $n (D-135)" >&2; exit 1; }
 f=/usr/lib/systemd/system/bootc-finalize-staged.service
 [[ ! -e "$f" ]] || grep -qx 'DefaultDependencies=no' "$f" || { echo "$f has default dependencies now: read it again for $n (D-135)" >&2; exit 1; }

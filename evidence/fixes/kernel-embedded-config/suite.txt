@@ -1,0 +1,2 @@
+# PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/ bench/tests/   (cloud container, Python 3.13.18, no Python zstd module: the 2 tests of the module path skip here; CI installs backports.zstd; on wip/kernel-embedded-config at 136e643 plus this record, 2026-12-22)
+7506 passed, 70 skipped in 313.41s (0:05:13)

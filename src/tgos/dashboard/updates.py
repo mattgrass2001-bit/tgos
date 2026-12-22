@@ -30,12 +30,12 @@ MAX_TEXT = 1000
 LEFT = "left with `ujust tgos-updates back`"     # the terminal's words for a version that a person left, there or on this page
 
 NOT_STARTING = ("Restart the PC. At every start the boot menu is on the screen for five seconds: press an arrow key, and it waits. "
-                "Choose \"TGOS (Bazzite-based) (ostree:1)\", the previous version, and press Enter. When it has started, open this "
-                "page again and keep that version.")
+                "Choose \"TGOS (Bazzite-based) (ostree:1)\", the one before, and press Enter. If that one has the same trouble, "
+                "do it again with \"(ostree:2)\", if the menu has it. When one has started, open this page again: it says what to keep.")
 KEPT = ("Your files, games and saves in your home folder stay. System settings that changed since the update are as they were in "
         "{keep}: a password you changed since then is the old one again, and Wi-Fi networks saved for all users since then are gone.")
-# ostree keeps the running version and the one loaded last, so an update loaded before that restart takes the place of the version to keep (KI-180).
-SOON = "Restart before the next daily update: a newer version that it loads takes the place of {keep} on this PC."
+# An update loaded before that restart starts instead. tgos-keep-version then keeps the version to go back to, if there is room (KI-180, D-157).
+SOON = "If an update loads a newer version before you restart, that one starts instead; {keep} normally stays on this PC, to go back to."
 BUSY = "Nothing was changed: the dashboard is still busy with something else. Try again in a moment."
 ON_HOLD = "nothing newer: "                      # tgos-failed-updates, follows(): how the words for a held version or build begin
 
@@ -59,6 +59,7 @@ class UpdatesView:
     back_text: str = ""
     keep: str = ""
     leave: str = ""
+    back_missing: str = ""           # extra packages and other rpm-ostree changes that the older version does not have, in words
     back_drop: bool = False          # a loaded copy of the version to leave (a kernel parameter added by hand, for example) goes
     back_restart: bool = False       # the older version starts only after a restart (the newer one runs now)
     digest: str = ""
@@ -109,7 +110,7 @@ def view(res: CommandResult) -> UpdatesView:
     elif isinstance(nxt, dict):
         what = "" if nxt.get("same") is True else _text(nxt.get("version")) or "another version"
         v.next_start = (f"The next start runs {what}, not the version that runs now." if what else
-                        "The next start runs this version with another address or other kernel parameters.")
+                        "The next start runs this version with other packages, another address or other kernel parameters.")
         v.restart = f"{_sentence(what)} starts then." if what else "This version starts again then, with those changes."
     skipped = doc.get("skipped")
     v.skipped = [t for t in (_sentence(_text(e)).replace(LEFT, "left") for e in skipped) if t] if isinstance(skipped, list) else []
@@ -140,7 +141,7 @@ def _back(v: UpdatesView, back) -> None:
         v.back_text = "Which version this PC would go back to could not be read."
         return
     v.keep, v.leave, v.digest, v.checksum = keep, leave, digest, checksum
-    v.back_restart, v.back_drop = back.get("restart") is True, back.get("drop") is True
+    v.back_restart, v.back_drop, v.back_missing = back.get("restart") is True, back.get("drop") is True, _text(back.get("missing"))
     if back.get("done") is True:
         v.back = "done"
         v.back_text = (f"Done already: {keep} starts next, and updates skip {leave}. The next version that is published comes as usual."
@@ -154,7 +155,8 @@ def _back(v: UpdatesView, back) -> None:
     v.back = "possible"
     v.back_text = ((f"This PC can go back to TGOS {keep}, the older version that is still on it." if v.back_restart else
                     f"This PC runs TGOS {keep} now, and the newer {leave} is on it too. You can keep {keep}.")
-                   + f" Updates then skip {leave}, and the next version that is published comes as usual.")
+                   + f" Updates then skip {leave}, and the next version that is published comes as usual."
+                   + (f" {_text(back.get('instead'))}" if back.get("instead") else ""))
 
 
 def question(v: UpdatesView) -> tuple[str, str, str]:
@@ -162,6 +164,8 @@ def question(v: UpdatesView) -> tuple[str, str, str]:
     first = (f"TGOS {v.keep} starts from the next restart on, and updates skip {v.leave}." if v.back_restart else
              f"TGOS {v.keep}, which runs now, also starts from now on, and updates skip {v.leave}. No restart is needed.")
     first += f" The change of {v.leave} that is loaded for the next start is dropped." if v.back_drop else ""
+    first += (f" TGOS {v.keep} does not have what you changed with rpm-ostree since: {v.back_missing}. Make such a change again there if you "
+              "need it.") if v.back_missing else ""
     heading = f"Go back to TGOS {v.keep}?" if v.back_restart else f"Keep TGOS {v.keep}?"
     return heading, f"{first} The next version that is published comes as usual.\n\n{KEPT.format(keep=v.keep)}", \
         "Go back" if v.back_restart else "Keep it"
