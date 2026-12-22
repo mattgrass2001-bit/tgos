@@ -280,3 +280,84 @@ def check_event_data(ev: Event) -> str:
 def check_all(log: EventLog) -> list[Event]:
     """Run data/digest binding on every event; return the events whose data contradicts their digest."""
     return [ev for ev in log.events if check_event_data(ev) == "mismatch"]
+
+
+# --- What leaves the machine (E-379, D-181, TGOS-PRIV-1) ------------------------------------------------------------
+# Some firmware events name the PC: PCR 5's GPT event holds the disk's GUID and each partition's GUID and name, PCR 1's
+# boot variables the firmware's boot entries with their device paths, and the handoff tables, platform configuration
+# flags and non-host records what the firmware chose to describe. A verifier replays a PCR from the digests alone, and no
+# check reads that data (tests/test_firmware_log_privacy.py), so `tgos attest` sends those events without it: the types
+# in PRIVATE_TYPES in every PCR, and every type in PRIVATE_PCRS except those in DATA_KEPT. DATA_KEPT are the types whose
+# data check_event_data binds to the digest: MB-2 fails an event whose data contradicts its digest, so their data must
+# stay. In PCR 1, 3, 5 and 6 that means the separators, the firmware's fixed action strings and, if a firmware measures
+# one there, a configuration variable (UEFI_VARIABLE_DATA): such a variable is sent whole (none of the vectors has one).
+# In every PCR an image load event (shim, GRUB, a driver) names its file by a device path, and its digest is the image's
+# Authenticode hash, not the event data. Only the parts that describe_device_path shows are sent (PCI and ACPI nodes, a
+# file path, a firmware volume, a hard drive's partition number); every other byte of the path is sent as zero, so a
+# hard drive's GUID, start and size, a messaging node's MAC address, USB serial or NVMe EUI-64, and vendor-defined data
+# do not leave the PC. The node types and lengths stay, so the checks read the same path.
+PRIVATE_PCRS = (1, 3, 5, 6)
+PRIVATE_TYPES = frozenset({EV_EFI_GPT_EVENT, EV_EFI_GPT_EVENT2, EV_EFI_VARIABLE_BOOT, EV_EFI_VARIABLE_BOOT2,
+                           EV_EFI_HANDOFF_TABLES, EV_EFI_HANDOFF_TABLES2, EV_PLATFORM_CONFIG_FLAGS, EV_TABLE_OF_DEVICES,
+                           EV_NONHOST_CONFIG, EV_NONHOST_INFO})
+DATA_KEPT = frozenset({EV_SEPARATOR, EV_ACTION, EV_EFI_ACTION, EV_EFI_VARIABLE_DRIVER_CONFIG, EV_EFI_VARIABLE_AUTHORITY,
+                       EV_EFI_SPDM_DEVICE_POLICY, EV_EFI_SPDM_DEVICE_AUTHORITY})
+IMAGE_LOAD_TYPES = frozenset({EV_EFI_BOOT_SERVICES_APPLICATION, EV_EFI_BOOT_SERVICES_DRIVER, EV_EFI_RUNTIME_SERVICES_DRIVER})
+_PATH_NODES_SHOWN = frozenset({(1, 1), (2, 1), (4, 4), (4, 6), (4, 7)})
+_ALG_IDS = {name: alg for alg, name in HASH_ALGS.items()}
+
+
+def withheld(ev: Event, pcrs: tuple[int, ...] = PRIVATE_PCRS) -> bool:
+    """Whether `tgos attest` sends this event without its data."""
+    return ev.type in PRIVATE_TYPES or (ev.pcr in pcrs and ev.type not in DATA_KEPT)
+
+
+def _without_device_ids(data: bytes) -> bytes:
+    """An UEFI_IMAGE_LOAD_EVENT of the same length with only its header and the shown parts of its device path (see
+    above); every other byte is zero, also data after the path, after its end node or after a node that runs past it."""
+    data = bytes(data)
+    if len(data) < 32:
+        return bytes(len(data))
+    dp_len = struct.unpack_from("<Q", data, 24)[0]
+    out = bytearray(data[:32]) + bytearray(len(data) - 32)
+    if dp_len > len(data) - 32:                     # describe_device_path shows no path then: none is sent
+        return bytes(out)
+    end = 32 + dp_len
+    pos = 32
+    while pos + 4 <= end:
+        typ, sub, length = data[pos], data[pos + 1], struct.unpack_from("<H", data, pos + 2)[0]
+        if length < 4 or pos + length > end:
+            break
+        out[pos:pos + 4] = data[pos:pos + 4]
+        if (typ, sub) in _PATH_NODES_SHOWN:
+            out[pos + 4:pos + length] = data[pos + 4:pos + length]
+        elif (typ, sub) == (4, 1) and length >= 42:   # hard drive: the number and the two type bytes, not GUID, start, size
+            out[pos + 4:pos + 8] = data[pos + 4:pos + 8]
+            out[pos + 40:pos + 42] = data[pos + 40:pos + 42]
+        if typ == 0x7F and sub == 0xFF:
+            break
+        pos += length
+    return bytes(out)
+
+
+def without_private_data(raw: bytes, pcrs: tuple[int, ...] = PRIVATE_PCRS) -> bytes:
+    """The firmware log as `tgos attest` sends it: every event with its PCR, type and digests, in the same order, with
+    no data where withheld() says so, and with an image load event's device identifiers set to zero
+    (_without_device_ids). The Spec ID event is copied as it is; the
+    padding some firmware leaves after the last event is not. It replays to the same PCRs. A log that parse() refuses
+    raises EventLogError, so nothing of it is sent."""
+    raw = bytes(raw)
+    log = parse(raw)
+    out = bytearray(raw[:32 + struct.unpack_from("<I", raw, 28)[0]])
+    for ev in log.events:
+        if withheld(ev, pcrs):
+            data = b""
+        elif ev.type in IMAGE_LOAD_TYPES:
+            data = _without_device_ids(ev.data)
+        else:
+            data = ev.data
+        out += struct.pack("<III", ev.pcr, ev.type, len(ev.digests))
+        for name, digest in ev.digests.items():
+            out += struct.pack("<H", _ALG_IDS[name] if name in _ALG_IDS else int(name, 16)) + digest
+        out += struct.pack("<I", len(data)) + data
+    return bytes(out)

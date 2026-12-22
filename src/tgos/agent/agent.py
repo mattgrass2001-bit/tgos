@@ -22,7 +22,7 @@ from pathlib import Path
 import yaml
 
 from .. import __version__, attestconf
-from ..eventlog import ima, systemd_log
+from ..eventlog import ima, systemd_log, tcg
 from ..evidence import (QUOTE_BANK, QUOTE_PCRS, Evidence, b64, derive_nonce, runtime_to_dict, strict_b64decode,
                         strict_json_loads, unb64, verifier_url_problem)
 from ..status import collectors
@@ -470,6 +470,20 @@ def check_result_shape(result: dict) -> None:
                          "not text)")
 
 
+def firmware_log_to_send(path: str | None = None) -> bytes:
+    """The firmware's event log as the verifier gets it: without the data that names this PC, which no check reads
+    (tcg.without_private_data: PCR 1 and 5 events, an image's device identifiers; E-379, D-181, TGOS-PRIV-1)."""
+    path = path or collectors.EVENTLOG
+    try:
+        raw = Path(path).read_bytes()
+    except OSError as exc:
+        raise AgentError(f"cannot read the firmware's event log {path}: {exc.strerror or exc}") from exc
+    try:
+        return tcg.without_private_data(raw)
+    except tcg.EventLogError as exc:
+        raise AgentError(f"the firmware's event log {path} cannot be read ({exc}); nothing was sent") from exc
+
+
 def attest(verifier: str, save: bool = True, pinned_key: str | None = None, challenge: bytes | None = None,
            allow_insecure_http: bool | None = None) -> dict:
     """Attest this machine to `verifier`. Returns the signed result plus unsigned agent annotations: agent_check
@@ -493,6 +507,7 @@ def attest(verifier: str, save: bool = True, pinned_key: str | None = None, chal
         w = Path(tmp)
         ek_pub, ek_cert, ak_pub = prepare_keys(w)
         chain = read_ek_chain(w)
+        event_log = firmware_log_to_send()       # before anything is sent: a log it cannot read sends nothing (E-379)
         request = {"ek_public": b64(ek_pub), "ek_certificate": b64(ek_cert),
                    "ek_chain": [b64(c) for c in chain], "ak_public": b64(ak_pub)}
         if challenge:
@@ -525,7 +540,7 @@ def attest(verifier: str, save: bool = True, pinned_key: str | None = None, chal
                 mok[name] = p.read_bytes()
         ev = Evidence(session_id=sess["session_id"], ek_public=ek_pub, ek_certificate=ek_cert, ak_public=ak_pub,
                       quote_message=msg, quote_signature=sig, quoted_pcrs=pcrs,
-                      event_log=Path(collectors.EVENTLOG).read_bytes(), uefi_variables=mok,
+                      event_log=event_log, uefi_variables=mok,
                       runtime=runtime_to_dict(collectors.collect_runtime()),
                       agent={"name": "tgos-agent", "version": __version__, "time": int(time.time())}, ima_log=ima_log,
                       pcr11_log=pcr11_log)

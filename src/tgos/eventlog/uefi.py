@@ -178,7 +178,9 @@ def describe_device_path(raw: bytes) -> str:
         if typ == 4 and sub == 4:
             parts.append(ucs2(node))
         elif typ == 4 and sub == 1 and len(node) >= 38:
-            parts.append(f"HD({struct.unpack_from('<I', node, 0)[0]},GPT,{guid_str(node[24:40]) if len(node) >= 40 else '?'})")
+            # The partition's GUID is not shown: it names the disk (E-379, D-181). (Until then the code read it from the
+            # wrong offset and wrote '?' for every real node.)
+            parts.append(f"HD({struct.unpack_from('<I', node, 0)[0]},GPT)")
         elif typ == 4 and sub == 6 and len(node) >= 16:
             parts.append(f"FvFile({guid_str(node[:16])})")
         elif typ == 4 and sub == 7 and len(node) >= 16:
