@@ -77,9 +77,11 @@ python3 "$CTX/image/build/gen-kargs.py" --conf /usr/lib/tgos/data/protected-karg
 install -d -m 0755 /usr/lib/systemd/system/multi-user.target.wants /usr/lib/systemd/system/sysinit.target.wants
 for u in tgos-bootentries.service tgos-bootentries-finalize.service tgos-count-next-starts.service tgos-keep-version.service tgos-mok-check.service tgos-update-rule.service; do
   ln -sfn "../$u" "/usr/lib/systemd/system/multi-user.target.wants/$u"; done
-# The fs-verity migration starts two minutes into the start, after greenboot's check (E-263), by its timer.
-install -d -m 0755 /usr/lib/systemd/system/timers.target.wants
+# The fs-verity migration starts two minutes into the start, after greenboot's check (E-263), by its timer, and again when an
+# update is loaded, by its path unit, so that the update's first start is pinned already (D-214).
+install -d -m 0755 /usr/lib/systemd/system/timers.target.wants /usr/lib/systemd/system/paths.target.wants
 ln -sfn ../tgos-verity-migrate.timer /usr/lib/systemd/system/timers.target.wants/tgos-verity-migrate.timer
+ln -sfn ../tgos-verity-migrate.path /usr/lib/systemd/system/paths.target.wants/tgos-verity-migrate.path
 # Once greenboot's check has passed, a kernel panic stops the PC again (D-130; the initramfs made it restart).
 install -d -m 0755 /usr/lib/systemd/system/greenboot-success.target.wants
 ln -sfn ../tgos-panic-restart-end.service /usr/lib/systemd/system/greenboot-success.target.wants/tgos-panic-restart-end.service
@@ -98,7 +100,7 @@ ln -sfn ../tgos-controller-activity.service /usr/lib/systemd/user/graphical-sess
 ln -sfn ../tgos-desktop-vram.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-desktop-vram.service
 # Unit syntax check: fail only on diagnostics about our own unit files. (/run is a tmpfs during this RUN step, so
 # the state systemd-analyze leaves in /run never reaches the image; bootc lint: nonempty-run-tmp.)
-systemd-analyze verify --man=no /usr/lib/systemd/system/tgos-*.service /usr/lib/systemd/system/tgos-*.timer >"$REPORT_DIR/systemd-analyze-verify.txt" 2>&1 \
+systemd-analyze verify --man=no /usr/lib/systemd/system/tgos-*.service /usr/lib/systemd/system/tgos-*.{timer,path} >"$REPORT_DIR/systemd-analyze-verify.txt" 2>&1 \
   || echo "systemd-analyze verify exit $? (see report)" >>"$REPORT_DIR/systemd-analyze-verify.txt"
 cat "$REPORT_DIR/systemd-analyze-verify.txt"
 # --user needs a runtime directory, which a build step does not have; without one it checks nothing ("Failed to initialize manager").

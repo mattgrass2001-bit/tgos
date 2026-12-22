@@ -15,6 +15,7 @@ from __future__ import annotations
 import hashlib
 import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -351,10 +352,39 @@ def test_every_shell_of_the_initrd_runs_the_cap_and_its_failure_counts():
 
 # --- tgos-pin-config: fs-verity read from lsattr's V flag (review B2: no fsverity program, no download at build time) ------
 TARGET = "/ostree/boot.1/default/0123abcd/0"
+V_FLAG = "--------------------V- {cfs}"
+
+
+def _pin_config(tmp_path, answer, rc, mode, shell="sh"):
+    """tgos-pin-config with a stand-in for lsattr and a composefs image of this `mode` (None: no image). `asks` is whether the
+    start would require fs-verity."""
+    cfs = f"{tmp_path}/sysroot{TARGET}/.ostree.cfs"
+    if mode is not None:
+        Path(cfs).parent.mkdir(parents=True)
+        Path(cfs).write_text("x")
+        os.chmod(cfs, mode)
+    fake = tmp_path / "lsattr"
+    fake.write_text(f"#!/bin/sh\n[ \"$1\" = -- ] && [ \"$2\" = \"{cfs}\" ] || exit 9\necho '{answer.format(cfs=cfs)}'\nexit {rc}\n")
+    fake.chmod(0o755)
+    (tmp_path / "cmdline").write_text(f"BOOT_IMAGE=/vmlinuz root=UUID=x ostree={TARGET} rw tgos.mode=protected\n")
+    text = (PIN / "tgos-pin-config.sh").read_text()
+    for old, new in (("/proc/cmdline", str(tmp_path / "cmdline")), ("/etc/ostree", str(tmp_path / "etc-ostree")),
+                     ("lsattr -- ", f"{fake} -- "), ('cfs="/sysroot', f'cfs="{tmp_path}/sysroot')):
+        assert old in text, old
+        text = text.replace(old, new)
+    copy = tmp_path / "pin-config.sh"
+    copy.write_text(text)
+    r = subprocess.run([shell, str(copy)], capture_output=True, text=True, env={"PATH": os.environ.get("PATH", "/usr/bin:/bin")})
+    conf = tmp_path / "etc-ostree/prepare-root.conf"
+    assert r.returncode == 0, r.stderr
+    r.asks = conf.exists()
+    if r.asks:
+        assert conf.read_text() == "[composefs]\nenabled = verity\n[sysroot]\nreadonly = true\n"
+    return r
 
 
 @pytest.mark.parametrize("answer, rc, verity", [
-    ("--------------------V- {cfs}", 0, True),                      # btrfs/ext4: FS_VERITY_FL
+    (V_FLAG, 0, True),                                               # btrfs/ext4: FS_VERITY_FL
     ("-----------------------e----V----- {cfs}", 0, True),
     ("---------------------- {cfs}", 0, False),                      # no fs-verity
     ("-------------e-------- /sysroot/V/x/.ostree.cfs", 0, False),   # a V only in the name
@@ -362,24 +392,23 @@ TARGET = "/ostree/boot.1/default/0123abcd/0"
     ("--------------------V- {cfs}", 1, False),                      # failed: its output is not trusted
 ])
 def test_the_initrd_asks_for_verity_only_when_lsattr_shows_it(tmp_path, answer, rc, verity):
-    cfs = f"/sysroot{TARGET}/.ostree.cfs"
-    fake = tmp_path / "lsattr"
-    fake.write_text(f"#!/bin/sh\n[ \"$1\" = -- ] && [ \"$2\" = \"{cfs}\" ] || exit 9\necho '{answer.format(cfs=cfs)}'\nexit {rc}\n")
-    fake.chmod(0o755)
-    (tmp_path / "cmdline").write_text(f"BOOT_IMAGE=/vmlinuz root=UUID=x ostree={TARGET} rw tgos.mode=protected\n")
-    text = (PIN / "tgos-pin-config.sh").read_text()
-    for old, new in (("/proc/cmdline", str(tmp_path / "cmdline")), ("/etc/ostree", str(tmp_path / "etc-ostree")),
-                     ("lsattr -- ", f"{fake} -- ")):
-        assert old in text, old
-        text = text.replace(old, new)
-    copy = tmp_path / "pin-config.sh"
-    copy.write_text(text)
-    r = subprocess.run(["sh", str(copy)], capture_output=True, text=True, env={"PATH": os.environ.get("PATH", "/usr/bin:/bin")})
-    conf = tmp_path / "etc-ostree/prepare-root.conf"
-    assert r.returncode == 0, r.stderr
-    assert conf.exists() is verity, r.stdout
-    if verity:
-        assert conf.read_text() == "[composefs]\nenabled = verity\n[sysroot]\nreadonly = true\n"
+    r = _pin_config(tmp_path, answer, rc, mode=0o1644)
+    assert r.asks is verity, r.stdout
+
+
+@pytest.mark.parametrize("shell", ["sh", "bash", "dash"])
+@pytest.mark.parametrize("mode, verity", [(0o1644, True), (0o1600, True), (0o644, False), (0o600, False), (0o2644, False),
+                                          (0o4755, False), (None, False)])
+def test_the_initrd_asks_for_verity_only_for_a_marked_deployment(tmp_path, mode, verity, shell):
+    """KI-254, D-214: ostree writes the image of every new deployment with fs-verity from the moment the migration has begun, so
+    that image says nothing about the files that the deployment shares with older ones. Such an update did not start (VIRTUAL,
+    E-453). Only tgos-verity-migrate's mark, the sticky bit, says that all of them have it. `None`: no image at all."""
+    if not shutil.which(shell):
+        pytest.skip(f"no {shell} here")
+    r = _pin_config(tmp_path, V_FLAG, 0, mode, shell)
+    assert r.asks is verity, r.stdout
+    if not verity:
+        assert "has not marked" in r.stdout and "not pinned (K-11)" in r.stdout
 
 
 @pytest.mark.parametrize("shell", ["sh", "bash"])

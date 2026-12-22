@@ -1,0 +1,10 @@
+[Unit]
+Description=TGOS: look at the files of an update as soon as it is loaded, so that its first start is pinned (D-115, D-214)
+Documentation=file:///usr/share/doc/tgos/image-README.md
+# Static unit: pulled in by /usr/lib/systemd/system/paths.target.wants/ (part of the immutable image). ostree writes this file when a
+# deployment is loaded for the next start, whoever loads it (uupd, bootc, rpm-ostree). A restart before the service has finished costs
+# one start without the pin, no more.
+ConditionPathExists=/run/ostree-booted
+
+[Path]
+PathChanged=/run/ostree/staged-deployment
