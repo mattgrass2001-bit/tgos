@@ -14,7 +14,7 @@ TGOS records: [KI-212](../known-issues.md), [KI-265, KI-266, KI-267](../known-is
 | [Cardwire](#cardwire) | Any account can change which graphics cards everybody's programs see | `cardwire` |
 | [Universal Blue: uupd](#universal-blue-uupd) | A program without root can switch the daily update off for good | `uupd` |
 | [OpenRGB's udev rules](#openrgbs-udev-rules) | Every program of the person at the screen can write to the mainboard's service buses | `openrgb-udev-rules` |
-| [Bazzite: `ryzen_smu`](#bazzite-ryzen_smu) | A driver that hands root the processor's registers is loaded on every PC | `ryzen_smu-akmod-modules` |
+| [Bazzite](#bazzite-a-driver-for-the-processor) | A driver that hands root the processor's registers is loaded on every PC | `ryzen_smu-akmod-modules` |
 
 ## Waydroid
 
@@ -69,7 +69,7 @@ TGOS records: [KI-212](../known-issues.md), [KI-265, KI-266, KI-267](../known-is
 
 There is a second draft for OpenRGB, about keyboards and mice: [openrgb-uaccess.md](../../evidence/input-devices-2026-12-15/upstream-drafts/openrgb-uaccess.md). One report can carry both.
 
-## Bazzite: `ryzen_smu`
+## Bazzite: a driver for the processor
 
 > **Title:** Load ryzen_smu only where something uses it
 >

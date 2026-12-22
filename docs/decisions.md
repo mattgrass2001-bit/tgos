@@ -207,6 +207,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-239](#d-239) | An administrator's password before root opens USB devices, changes the firewall, or stops the daily update for a program | accepted, for the version after 0.1.9; VIRTUAL for the whole PC, UNIT for the rules | 2026-12-22 |
 | [D-240](#d-240) | Waydroid's service of root waits until the owner has set Waydroid up, only root and `wheel` call `ratbagd` or change something at `cardwired`, and the build stops at a service on the bus that nobody has read | accepted, for the version after 0.1.9; VIRTUAL (10 of 10 checks in a VM; with 0.1.8 four of them fail) | 2026-12-22 |
 | [D-241](#d-241) | A small guard in the kernel leaves Android's driver `binder` to root and Waydroid | accepted for the version after 0.1.10 |
+| [D-242](#d-242) | No program shares files with the other computers of a network by itself: Passim is off and fwupd does not ask for it | accepted for the version after 0.1.10 |
 | [D-243](#d-243) | Protected Gaming Mode refuses `ryzen_smu`, a signed driver that hands root the processor's registers, by a measured word; nothing loads it by itself any more | accepted for the version after 0.1.10 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 | [D-230](#d-230) | The build has bootupd write its record of the boot loader again when the base's record does not name the GRUB and shim that the base carries, so that the newer GRUB reaches PCs | accepted, for the version after 0.1.9 | 2026-12-22 |
@@ -6521,6 +6522,23 @@ does (2026-12-22)**
 - **Consequences:** one more thing that runs as root at each start, for a moment. The guard is not measured and no check of a verifier looks at it, so nothing claims it to others. More file systems could be refused in the same place, each with a
   reason of its own.
 - **Evidence:** E-383, [record](../evidence/fixes/android-driver/README.md), `tests/test_android_driver.py`, the VM case `androids-driver-and-programs`.
+
+### D-242
+
+**No program shares files with the other computers of a network by itself: Passim is off, and fwupd does not ask for it (2026-12-22)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-384). @@LEVEL242@@; **[UNTESTED]** on a PC.
+- **Context:** the firewall's default zone lets everything in from port 1025 up. Passim answers there on port 27500 of every network. fwupd starts it by default to share its lists of firmware, and any program can start it by a call on the
+  system bus ([KI-269](known-issues.md), [record](../evidence/fixes/open-ports/README.md)).
+- **Decision:** the build sets `P2pPolicy=nothing` in `/etc/fwupd/fwupd.conf` and masks `passim.service`. A base that sets something for either of them itself stops the build.
+- **Rejected alternatives and why:**
+  1. `P2pPolicy=nothing` alone. Any program could still start the service.
+  2. The mask alone. fwupd would try to reach the service at each look for new lists.
+  3. Remove the package. fwupd is linked against its library, and the mask does the same without a change to the base's packages.
+  4. A firewall that lets nothing in. Games that are played over the home network, Steam's Remote Play and KDE Connect would stop, each without saying why.
+  5. Closing Avahi and KDE Connect too. People use both, and KDE Connect asks its owner before it trusts a device.
+- **Consequences:** several PCs in one network each load fwupd's lists themselves.
+- **Evidence:** E-384, [record](../evidence/fixes/open-ports/README.md), `tests/test_open_ports.py`, the VM case `what-another-computer-reaches`.
 
 ### D-243
 
