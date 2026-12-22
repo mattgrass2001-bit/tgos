@@ -1964,6 +1964,17 @@ SB5_FLAWS_LISTED = 8           # fixes (advisories) SB-5's evidence lists (revie
 
 
 
+# KI-260 (E-472, D-217): why `sudo bootupctl update` refuses on such a PC, and what still updates GRUB there
+SB5_NO_UEFI_CA_2023 = (
+    " This PC's firmware db (as the TPM measured it) lacks Microsoft UEFI CA 2023. While Secure Boot is on, bootupd 0.3.2 then "
+    "refuses `bootupctl update`, because a new shim that only that certificate signed would not start here, and it writes no "
+    "new GRUB either (KI-260). From the TGOS version that carries D-217 on, bootloader-update.service still updates GRUB at the "
+    "next start when every other boot file stays the same [UNTESTED]; on older versions and on other systems nothing updates "
+    "it here until db holds the certificate. Windows Update adds it on many PCs that also run Windows, a firmware update from "
+    "the PC's maker may add it, and fwupd can install Microsoft's signed update of db (`fwupdmgr refresh`, then "
+    "`fwupdmgr update`) where it offers one [UNTESTED].")
+
+
 def grub_fixes_check(mb, boot_path) -> Check:
     """SB-5 (TGOS-SB-5, D-183, E-381): whether the GRUB build in the TPM-bound PCR 4 boot path lacks security fixes that
     were published after it was built, as data/reference/grub-allowlist.json records them (`lacks_fixes`). K-1 accepts
@@ -1984,6 +1995,11 @@ def grub_fixes_check(mb, boot_path) -> Check:
                                  "cves": list(f.cves[:SB5_CVES_LISTED]), "cve_count": len(f.cves)}
                                 for f in flaws[:SB5_FLAWS_LISTED]],
                 "advisory_count": len(flaws)}
+    if mb.secure_boot:
+        # KI-260 (E-472): bootupd refuses to update the boot loader while Secure Boot is on and db lacks this certificate
+        evidence["db_holds_microsoft_uefi_ca_2023"] = mb.db_uefi_ca_2023
+        if mb.db_unread:
+            evidence["db_not_read"] = mb.db_unread
     if unread:
         evidence["lacks_fixes_unread_in"] = [measured.cut(u) for u in unread[:SB5_FLAWS_LISTED]]
     unread_note = (f" A further GRUB list ({measured.cut(unread[0])}{' and others' if len(unread) > 1 else ''}) names "
@@ -2010,7 +2026,8 @@ def grub_fixes_check(mb, boot_path) -> Check:
                  f"with these fixes (the list names {fixed_names}), install it, then make sure the EFI partition holds "
                  "that GRUB: `sudo bootupctl status` shows the build there, and `sudo bootupctl update` copies the "
                  "running version's GRUB to it. On another distribution, install its GRUB update and update the EFI "
-                 "partition's copy the same way.", req, evidence)
+                 "partition's copy the same way." + (SB5_NO_UEFI_CA_2023 if mb.secure_boot and mb.db_uefi_ca_2023 is False
+                                                      else ""), req, evidence)
 
 
 # --- The verdict (decision D-009, round 4) --------------------------------------------------------------------------
