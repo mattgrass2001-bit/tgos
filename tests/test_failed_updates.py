@@ -554,13 +554,12 @@ def test_an_unreadable_grub_environment_counts_as_no_ended_count(desk):
 
 
 @pytest.mark.parametrize("journal", [NORMAL, BACK])
-def test_grubs_environment_is_read_only_after_grubs_choice_or_greenboots_way_back(desk, journal):
+def test_grubs_minus_one_counts_only_after_grubs_choice(desk, journal):
     """boot_counter=-1 without greenboot's GRUB line: nothing new (greenboot's own way back, or a start without a trigger). After
     greenboot's own way back only tgos_counted is read (review R-1 of E-273), never the count."""
     pc = on(desk, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=journal))
     pc.grubenv = {"boot_counter": "-1"}
     desk.main(["x", "record"])
-    assert (["grub2-editenv", "/boot/grub2/grubenv", "list"] in pc.calls) == (journal == BACK)
     assert told(desk)["kind"] == ("went_back" if journal == BACK else "none")
     assert "why" not in (desk.load() or [{}])[0]
 
@@ -661,7 +660,7 @@ def test_the_end_of_a_count_of_next_starts_without_greenboots_grub_line_is_not_r
     pc = on(desk, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)]))
     pc.grubenv = {"boot_counter": "-1", "tgos_counted": "running:" + BAD}
     desk.main(["x", "record"])
-    assert told(desk)["kind"] == "none" and ["grub2-editenv", "/boot/grub2/grubenv", "list"] not in pc.calls
+    assert told(desk)["kind"] == "none" and listed(desk) == []
 
 
 def test_the_count_of_next_starts_ending_is_what_the_notice_reads(desk):
@@ -700,12 +699,11 @@ def test_greenboots_way_back_from_anything_but_a_count_of_next_starts_lists_the_
     assert (grubenv is None) == any("whether greenboot's way back ended a count of next starts is not known" in m for _, m in desk.logged)
 
 
-def test_greenboots_way_back_from_the_same_image_says_so_and_reads_no_name(desk):
+def test_greenboots_way_back_from_the_same_image_says_so(desk):
     pc = on(desk, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.8", GOOD, checksum="other")], journal=BACK))
     pc.grubenv = {"tgos_counted": "running:" + GOOD}
     desk.main(["x", "record"])
     assert listed(desk) == [] and told(desk)["kind"] == "went_back_unlisted"
-    assert ["grub2-editenv", "/boot/grub2/grubenv", "list"] not in pc.calls
 
 
 # --- what updates do on this PC: ujust tgos-updates status (E-223, D-111) -----------------------------------------------------------------------------------------------------

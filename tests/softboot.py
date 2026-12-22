@@ -14,15 +14,19 @@ UNIT: no kernel, no GRUB and no greenboot run here.
 """
 import importlib.machinery
 import importlib.util
+import itertools
 import json
 import os
 import subprocess
 import sys
+from collections import deque
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 FILES = Path(os.environ.get("TGOS_TEST_IMAGE_FILES") or REPO / "image" / "files")
 SCRIPT = FILES / "usr/libexec/tgos/tgos-failed-updates"
+
+AFTER_CHECK = FILES / "usr/lib/systemd/system/tgos-count-after-check.service"             # `arm-next` once the check has passed (D-176)
 
 ID, FALLBACK, COUNT, SUCCESS = "greenboot_next_deployment_id", "fallback", "boot_counter", "boot_success"
 
@@ -210,7 +214,8 @@ class PC:
             self.unset(COUNT)
             if ID in env:
                 self.unset(ID)
-            self.tgos("arm-next")                                                         # greenboot-success.target reached
+            if AFTER_CHECK.exists():
+                self.tgos("arm-next")                                                     # greenboot-success.target reached
             return "healthy"
         self.set(**{SUCCESS: "0"})
         if env.get(COUNT, "") == "":
@@ -245,3 +250,104 @@ class PC:
             self.write()
             self.menu = [load, self.booted]
         self.staged, self.fu.STAGED.there, self.fu.LOCKED.there = None, False, False
+
+
+def walk(kinds, menu, updates=(), turns=None, saves_success=True, cuts=3, failing_writes=True, window=False, rollback_fails=False):
+    """Every state that a PC can be left in, from a first healthy start on, and from each of them whether it finds back by itself.
+
+    What can happen: a start, by itself or with the other version chosen in the boot menu, whole or with the power gone before any one of
+    its writes; in a session that came that far, a restart with nothing loaded or with any of UPDATES that TGOS's list does not refuse,
+    again with the power gone before any write, and with failing_writes also with an update that ostree does not write or whose
+    finalization is locked; and with TURNS a version that worked and stops working ({"N": "dies"}).
+    cuts: how many starts in a row may be cut off, or spent by hand on a version that does not work, before one passes the check. Four of
+    them end a count, whatever version runs (D-112, D-135).
+    window: also cut the power between greenboot's passing check, which clears the count, and `arm-next`, which starts it again.
+
+    Returns (states, bad, worst): bad has (the way there, the state, what the next 16 starts did) for each state from which the PC does not
+    reach a healthy version without a person; worst is the largest number of starts that any other state needed."""
+    pc = PC(kinds, menu, saves_success=saves_success)
+    assert pc.start() == "healthy"
+    pc.rollback_fails = rollback_fails
+
+    def restore(s, writes_left=None):
+        (order, env, listed, rolled_back), k, _ = s
+        pc.off()
+        pc.menu, pc.env, pc.listed, pc.rolled_back = list(order), dict(env), [dict(x) for x in listed], rolled_back
+        pc.kinds, pc.writes_left = dict(k), writes_left
+        pc.fu.STAGED.there = pc.fu.LOCKED.there = False
+
+    def now(cut):
+        return pc.state(), tuple(sorted(pc.kinds.items())), cut
+
+    def finds_back(s):
+        restore(s)
+        said = []
+        for _ in range(16):
+            r = pc.start()
+            said.append((pc.booted, r))
+            if r == "healthy":
+                return True, said
+            if r == "stays":
+                pc.shut_down()
+        return False, said
+
+    first = now(0)
+    came_from, queue, bad, worst = {first: None}, deque([first]), [], 0
+
+    def way(s):
+        steps = []
+        while came_from[s]:
+            s, step = came_from[s]
+            steps.append(step)
+        return steps[::-1]
+
+    while queue:
+        s = queue.popleft()
+        ok, said = finds_back(s)
+        if not ok:
+            bad.append((way(s), s, said))
+            continue
+        worst = max(worst, len(said))
+
+        def reach(step, s2):
+            if s2 not in came_from:
+                came_from[s2] = (s, step)
+                queue.append(s2)
+
+        for choice in (None, 1) if len(s[0][0]) > 1 else (None,):
+            how = "start" if choice is None else "start, the other version chosen in the menu"
+            for n in itertools.count():
+                restore(s, n)
+                try:
+                    r = pc.start(choice)
+                except PowerLoss:
+                    if (window or not (pc.checked and pc.env.get(SUCCESS) == "1")) and s[2] < cuts:
+                        reach(f"{how}: power loss in {pc.booted or 'GRUB'} before write {n + 1}", now(s[2] + 1))
+                    continue
+                cut = 0 if r == "healthy" else s[2] + (choice is not None)
+                if cut <= cuts:
+                    reach(f"{how}: {pc.booted} {r}", now(cut))
+                break
+            if r not in ("healthy", "stays"):
+                continue
+            running, refused = pc.booted, {e["digest"] for e in pc.listed}
+            session, checked = now(0), pc.checked
+            sessions = [(None, {})] + [(u, x) for u in updates if u != running and digest(u) not in refused
+                                       for x in ([{}, {"written": False}, {"locked": True}] if failing_writes else [{}])]
+            for (load, x), n in ((c, n) for c in sessions for n in range(20)):
+                restore(session, n)
+                pc.booted, pc.checked = running, checked
+                try:
+                    pc.shut_down(load, **x)
+                except PowerLoss:
+                    reach(f"{how}: {running} {r}; restart with {load} loaded {x or ''}: power loss before write {n + 1}", now(0 if r == "healthy" else s[2]))
+                    continue
+                reach(f"{how}: {running} {r}; restart with {load} loaded {x or ''}", now(0 if r == "healthy" else s[2]))
+        env = dict(s[0][1])
+        for v, kind in (turns or {}).items():
+            # Only while GRUB counts: the moment without a count is the window above.
+            if dict(s[1])[v] == "ok" and (window or env.get(COUNT, "") != "" and env.get(SUCCESS) == "0"):
+                restore(s)
+                pc.kinds[v] = kind
+                reach(f"{v} does not work any more ({kind})", now(s[2]))
+    return came_from, bad, worst
