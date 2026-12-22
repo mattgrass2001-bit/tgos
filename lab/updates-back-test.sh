@@ -196,7 +196,7 @@ step "tgos-dev from the snapshot $FROM, with the lab's rule for $REG/tgos and wi
 "$REPO/lab/vm-stop.sh" "$VM" >/dev/null 2>&1 || true
 "$REPO/lab/vm-snapshot.sh" "$VM" revert "$FROM" 2>&1 | tail -1
 "$REPO/lab/vm-start.sh" "$VM" --sb on --tpm on --iommu on --wait-ssh 600 2>&1 | tail -1
-for p in $(pgrep -f "process=tgos-$VM"); do echo -900 >"/proc/$p/oom_score_adj"; done
+vm_oom "$VM"
 echo "--- system state: $(gssh 'timeout 300 systemctl is-system-running --wait' 2>&1 | tail -1)"
 VM=$VM "$REPO/lab/image-update-test.sh" guest-trust
 gssh 'sudo systemctl disable --now uupd.timer 2>&1 | tail -1; true'

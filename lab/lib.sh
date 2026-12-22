@@ -28,6 +28,11 @@ need() { for c in "$@"; do command -v "$c" >/dev/null 2>&1 || die "missing comma
 
 vm_dir() { echo "$LAB_VMS/$1"; }
 
+# Which program the kernel ends when the memory is used up (the VM's oom_score_adj). In the lab's container on a PC that people use: a VM before any program of theirs
+# (KI-326: until E-560 it was the other way round). On a machine of our own: anything before the VM in the middle of a test.
+LAB_PC=0; [[ ! -e "${LAB_CONTAINER_MARK:-/run/.containerenv}" ]] || LAB_PC=1
+vm_oom() { local p; for p in $(pgrep -f "process=tgos-$1"); do echo $(( LAB_PC ? 1000 : -900 )) >"/proc/$p/oom_score_adj"; done 2>/dev/null || true; }
+
 load_vm() {
   local name="$1"
   VM_DIR="$(vm_dir "$name")"

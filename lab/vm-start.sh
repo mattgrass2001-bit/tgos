@@ -51,12 +51,15 @@ min_mb="${LAB_VM_MIN_MB:-2048}"; max_wait="${LAB_VM_WAIT:-2400}"
 vm_list() { { pgrep -af '^qemu-system-x86_64 -name tgos-' || true; } | sed -nE 's/^[0-9]+ .* -name (tgos-)?([^ ,]+).* -m ([0-9]+).*/\2 \3/p'; }
 vm_mem_used() { vm_list | awk '{s += $2} END {print s + 0}'; }
 exec 9>"$LAB_ROOT/vm-start.lock"; flock 9
+# On a PC that people use, the VM starts only while enough is left for them: what the PC has free now, less the VM, stays above LAB_KEEP_FREE_MB. It waits for that too.
+keep=$(( LAB_PC ? ${LAB_KEEP_FREE_MB:-8192} : 0 ))
 waited=0
 while :; do
   left=$(( budget - $(vm_mem_used) ))
+  if (( keep )); then free=$(( $(awk '/^MemAvailable:/ {print int($2 / 1024)}' /proc/meminfo) - keep )); (( free >= left )) || left=$free; fi
   (( MEM <= left )) && break
   if (( left >= min_mb )); then log "lab memory limit: $NAME starts with $left MiB instead of $MEM"; MEM=$left; break; fi
-  (( waited > 0 )) || log "lab memory limit ($budget MiB for VMs): $NAME needs $MEM MiB, waiting up to ${max_wait}s for a VM to stop; running: $(vm_list | tr '\n' ';')"
+  (( waited > 0 )) || log "lab memory limit ($budget MiB for VMs, and $keep MiB of the PC stay free): $NAME needs $MEM MiB, waiting up to ${max_wait}s for a VM to stop; running: $(vm_list | tr '\n' ';')"
   (( waited < max_wait )) || die "no memory for $NAME after ${max_wait}s; running: $(vm_list | tr '\n' ';')"
   sleep 10; waited=$((waited + 10))
 done
@@ -130,8 +133,7 @@ if ! qemu-system-x86_64 "${args[@]}" 9>&-; then
   die "qemu failed to start $NAME"
 fi
 exec 9>&-                                       # memory is accounted for now: let the next start proceed
-# If the lab runs out of memory all the same, the kernel shall end something else first, not a VM in the middle of a test (it did so in the first try of the 0.1.5 installation).
-echo -900 >"/proc/$(cat "$RUN_DIR/qemu.pid")/oom_score_adj" 2>/dev/null || true
+vm_oom "$NAME"
 log "started $NAME (pid $(cat "$RUN_DIR/qemu.pid"); $MEM MiB; sb=$SB tpm=$TPM iommu=$IOMMU; ssh 127.0.0.1:$SSH_PORT)"
 
 if [[ "$WAIT_SSH" -gt 0 ]]; then
