@@ -2,6 +2,8 @@
 import base64
 import calendar
 import importlib.util
+import inspect
+import io
 import json
 import random
 import re
@@ -55,6 +57,7 @@ class Dry(ec.Edge):
         self.served, self.full, self.mode, self.runs_in = "older", False, "protected", "protected"
         self.slept, self.devices, self.stopped, self.year = 0, ["0000:00:00.0"], [], "2026"
         self.usb, self.lang, self.window, self.sb, self.package = 0, "en_US.UTF-8", False, "on", False
+        self.older_grub = self.old_menu = False
         (tmp / "vm.conf").write_text("NAME=x\nMEM=6144\nCPUS=4\n")
         (tmp / "disk.qcow2").write_text("")
         (tmp / "logs").mkdir()
@@ -62,6 +65,10 @@ class Dry(ec.Edge):
     def lab(self, script, *args, **kw):
         assert (REPO / "lab" / script).exists()
         self.asked.append((script, *args))
+        if script == "vm-start.sh":
+            self.iommu = "off" not in args[-2:]
+        if script == "verifier-start.sh" and "VERIFIER_DATA" in kw:
+            self.pinned = [e["releases"] for e in json.loads((Path(kw["VERIFIER_DATA"]) / "reference/boot-files.json").read_text())["entries"] if e["pins_deployment"]]
         if script == "verifier-start.sh" and "VERIFIER_STATE" in kw:                   # the evidence that it will keep
             (Path(kw["VERIFIER_STATE"]) / "results").mkdir(parents=True, exist_ok=True)
             (Path(kw["VERIFIER_STATE"]) / "results" / "evidence-0.json").write_text("{}")
@@ -92,7 +99,8 @@ class Dry(ec.Edge):
         if command.endswith("tgos-failed-updates status"):
             return 0, "The last update ended with an error"
         if "tgos attest" in command:
-            return 3, json.dumps({"result": {"subject": {"ak_name": self.name, "ek_pseudonym": self.name}, "checks": [{"id": "K-13", "status": "pass"}]}})
+            rc, status, detail = self.judged[self.iommu]
+            return rc, json.dumps({"result": {"subject": {"ak_name": self.name, "ek_pseudonym": self.name}, "checks": [{"id": "K-13", "status": status, "basis": "measured", "detail": detail}]}})
         if "tpm2-measure.log" in command:
             return 0, self.word
         if "check.py files" in command:
@@ -138,6 +146,20 @@ class Dry(ec.Edge):
             return 0, ""
         if command == "true":
             return (0 if self.awake else 255), ""
+        if "sudo python3 -I - 'https://" in command:
+            self.older_grub = True
+        if command.startswith("sudo cmp -s /boot/efi/EFI/fedora/grubx64.efi"):
+            return int(self.older_grub), ""
+        if "unset sysroot.bootloader" in command:
+            self.old_menu = True
+        if command == ec.MENU:
+            return 0, "unset ../loader/grub.cfg" if self.old_menu else "none file"
+        if command == "tar -C /usr/lib/tgos/data -c . | base64 -w0":
+            with tarfile.open(fileobj=(data := io.BytesIO()), mode="w") as t:
+                text = json.dumps({"entries": [{"releases": [r], "pins_deployment": False} for r in self.listed]}).encode()
+                (member := tarfile.TarInfo("./reference/boot-files.json")).size = len(text)
+                t.addfile(member, io.BytesIO(text))
+            return 0, base64.b64encode(data.getvalue()).decode()
         if command.endswith("base64 -w0"):
             return 0, base64.b64encode(b"\0" * 10240).decode()                      # an empty folder
         if command == "ls /sys/bus/pci/devices":
@@ -161,6 +183,8 @@ class Dry(ec.Edge):
         return (3 if "tgos status" in command else 0), "1"
 
     clock, again, awake, efi_full = 0.0, "", True, False
+    iommu, listed = True, ("0.1.8", "image build 45-tgos.0.1.9")
+    judged = {True: (3, "pass", "all measured"), False: (1, "fail", "no IOMMU was running")}
     word = ("tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;"
             "iommus=1;groups=DMA:6;no_group=none;kernel=1;mem_encrypt=0;identity=none")
     checked = 3, "PASS firmware event data: 30 events' data fit their digests\nNOTE freshness: not checked (--nonce-unknown)"
@@ -175,7 +199,11 @@ class Dry(ec.Edge):
     def up(self, limit=600):
         return ""
 
+    updates_its_boot_loader = True
+
     def restart(self):
+        if self.updates_its_boot_loader:
+            self.older_grub = self.old_menu = False
         self.last, self.now = (self.now, self.next) if self.next not in (self.now, "hang") else (self.last, self.now)
         self.next = self.now
         self.runs_in, self.mode = self.mode, "protected"                          # General is a choice for one start
@@ -227,8 +255,6 @@ def without_a_vm(tmp_path, monkeypatch):
             Path(a[5]).write_text("")
         if a[:3] == ("python3", "-I", REPO / "tools/evidence-files.py"):
             Path(a[-1]).mkdir()
-        if a[:3] == ("python3", "-c", ec.JUDGE):                                         # this one runs: it is the check of the word
-            return subprocess.run(a, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, **kw)
         return subprocess.CompletedProcess(a, 0, layers)
     monkeypatch.setattr(ec, "run", run)
     (tmp_path / "ca/state").mkdir(parents=True)
@@ -257,29 +283,43 @@ def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, 
 GOOD = Dry.word
 
 
-@pytest.mark.parametrize("word, checked, said", [
-    (GOOD.replace("v2", "v1").split(";kernel=")[0], Dry.checked, "of version 2"),
-    (GOOD.replace("kernel=1", "kernel=7.3.5"), Dry.checked, "with this kernel"),
-    (GOOD + "\n" + GOOD, Dry.checked, "one posture word"),
-    ("", Dry.checked, "one posture word"),
-    (GOOD.replace("iommus=1;groups=DMA:6", "iommus=0;groups=none"), Dry.checked, "nothing in the word falls short"),
-    (GOOD.replace("sig_enforce=Y;kexec_load_disabled=1", "sig_enforce=Y;kexec_load_disabled=?"), Dry.checked, "nothing is unread"),
-    (GOOD, (1, Dry.checked[1] + "\nFAIL signature: not the AK's"), "nothing failed"),
-    (GOOD, (2, "tpm2_checkquote is missing"), "nothing failed"),
-    (GOOD, (3, "NOTE freshness: not checked (--nonce-unknown)"), "the firmware events' data"),
+@pytest.mark.parametrize("answers, said", [
+    ({"word": GOOD.replace("v2", "v1").split(";kernel=")[0]}, "of version 2"),
+    ({"word": GOOD.replace("kernel=1", "kernel=7.3.5")}, "with this kernel"),
+    ({"word": GOOD + "\n" + GOOD}, "one posture word"),
+    ({"word": ""}, "one posture word"),
+    ({"judged": {**Dry.judged, True: (3, "unknown", "")}}, "a start with an IOMMU: K-13 says unknown"),
+    ({"judged": {**Dry.judged, False: (3, "pass", "")}}, "a start without an IOMMU: K-13 says pass"),
+    ({"judged": {**Dry.judged, False: (1, "fail", "a group was identity")}}, "and it says why"),
+    ({"listed": ("0.1.8",)}, "own list names its initrd"),
+    ({"checked": (1, Dry.checked[1] + "\nFAIL signature: not the AK's")}, "nothing failed"),
+    ({"checked": (3, Dry.checked[1] + "\nFAIL signature: not the AK's")}, "nothing failed"),
+    ({"checked": (2, "tpm2_checkquote is missing")}, "nothing failed"),
+    ({"checked": (3, "NOTE freshness: not checked (--nonce-unknown)")}, "the data of the firmware's events"),
 ])
-def test_a_word_or_evidence_that_falls_short_fails_the_case_of_two_verifiers(word, checked, said, tmp_path, monkeypatch):
+def test_an_answer_that_falls_short_fails_the_case_of_two_verifiers(answers, said, tmp_path, monkeypatch):
     without_a_vm(tmp_path, monkeypatch)
     v = Dry(tmp_path)
-    v.word, v.checked = word, checked
+    for name, answer in answers.items():
+        setattr(v, name, answer)
     ec.CASES["a-protected-start-judged-by-two-verifiers"][0](v)
     v.r.file.flush()
-    assert v.r.bad and any(said in line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED"))
+    assert any(said in line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED"))
+
+
+def test_only_the_case_that_shows_what_the_initrd_measures_marks_it_and_only_its_own(tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    ec.own_verifier(v)
+    assert v.pinned == []
+    ec.own_verifier(v, measures=True)
+    assert v.pinned == [["image build 45-tgos.0.1.9"]]
 
 
 class Idle(Dry):
     """The same PC, on which what the case is about does not happen."""
     ends = "firmware page"
+    updates_its_boot_loader = False
 
     def ssh(self, command, timeout=900):
         if command.startswith("systemctl is-failed") or "exec systemctl suspend" in command:       # the sleep is refused
@@ -323,6 +363,8 @@ class Idle(Dry):
     ("neither-version-passes", ["stopped at each of its four starts", "still restarts the PC"]),
     ("older-version-chosen-while-the-way-back-is-pending", ["chosen after two stopped starts"]), ("wrong-clocks", ["the clock chip says"]),
     ("a-new-boot-loader-on-a-full-efi-partition", ["MB free on the EFI partition", "was put off", "the next start updates it"]),
+    ("a-firmware-without-the-2023-certificate", ["at this start: the boot loader's update service", "at this start: the image's GRUB", "at the next start: the image's GRUB"]),
+    ("an-old-boot-menu-and-the-2011-certificates", ["at this start: the boot loader's update service", "at this start: the image's GRUB", "the menu is bootupd's own now", "stops at each of its four starts"]),
     ("full-boot-partition", ["/boot is full but for"]), ("sleep-with-a-loaded-update", ["the kernel says that it slept"]),
     ("services-go-and-come", ["the journal has ended", "tgos-protected-sysctl.service runs again"]), ("fifty-sleeps", ["did not sleep"]),
     ("sleep-while-a-flatpak-is-installed", ["the download runs", "the PC slept"]),
@@ -334,12 +376,20 @@ def test_a_case_that_did_not_happen_does_not_pass(name, words, tmp_path, monkeyp
     """Second review of D-176, 6: a check of the end alone is content when nothing was cut off, chosen, filled or put to sleep."""
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
     monkeypatch.setattr(ec, "disk", lambda v, name, size: tmp_path / name)                 # no qemu-img needed
+    monkeypatch.setattr(ec, "run", lambda *a, **kw: subprocess.CompletedProcess(a, 0, ""))                    # and no virt-fw-vars
     (tmp_path / "stick").write_text("")
     v = Idle(tmp_path)
     ec.CASES[name][0](v)
     failed = [line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED")]
     for w in words:
         assert any(w in line for line in failed), failed
+
+
+def test_a_vm_of_the_installer_has_all_that_a_restart_needs():
+    """The installer's PC is a Vm and no Edge: a restart that asked for the console's length ended its cases with an AttributeError (E-417, first run)."""
+    used = set(re.findall(r"self\.(\w+)", inspect.getsource(ec.Vm)))
+    pc = ic.Pc(ec.Report(Path("/dev/null")), Path("x.iso"))
+    assert "console_length" in used and [n for n in sorted(used) if not hasattr(pc, n)] == []
 
 
 @pytest.mark.parametrize("slower", [1.0, 10.0])

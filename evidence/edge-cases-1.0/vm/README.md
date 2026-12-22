@@ -19,6 +19,7 @@ failed once was not looked for in the runs of E-362.
 | 3.2 | [a-nearly-full-efi-partition](a-nearly-full-efi-partition.txt) | dev-ga9a7836,with-this-check | passed, 11 of 11 checks |
 | 3.2 | [a-new-boot-loader-on-a-full-efi-partition-1](a-new-boot-loader-on-a-full-efi-partition-1.txt) | dev-ga9a7836,first-check | **failed**, 8 of 10 checks |
 | 3.2 | [a-new-boot-loader-on-a-full-efi-partition](a-new-boot-loader-on-a-full-efi-partition.txt) | dev-ga9a7836,final-check | passed, 10 of 10 checks |
+| 3.3 | [the-stick-is-pulled-out](the-stick-is-pulled-out.txt) | dev-g033a7b0 | **failed**, 9 of 10 checks |
 | 3.4 | [the-game-drive-goes](the-game-drive-goes.txt) | dev-g0349400 | passed, 5 of 5 checks |
 | 3.5 | [bitlocker-on-the-other-disk](bitlocker-on-the-other-disk.txt) | dev-g8a7ca19 | passed, 9 of 9 checks |
 | 3.6 | [the-cloned-disk-is-connected-too-2](the-cloned-disk-is-connected-too-2.txt) | dev-g8a7ca19 | passed, 7 of 7 checks |
@@ -54,7 +55,8 @@ failed once was not looked for in the runs of E-362.
 | 11.4 | [the-worst-possible-tuesday](the-worst-possible-tuesday.txt) | dev-g8a7ca19 | passed, 45 of 45 checks |
 | 11.8 | [a-firmware-update-that-loses-the-settings](a-firmware-update-that-loses-the-settings.txt) | dev-g0349400 | passed, 6 of 6 checks |
 | 11.10 | [installed-again-over-itself](installed-again-over-itself.txt) | dev-g8a7ca19 | passed, 18 of 18 checks |
-| KI-73 | [a-firmware-without-the-2023-certificate](a-firmware-without-the-2023-certificate.txt) | dev-ga9a7836 | **failed**, 3 of 4 checks |
+| KI-73 | [a-firmware-without-the-2023-certificate-before-d-217](a-firmware-without-the-2023-certificate-before-d-217.txt) | dev-ga9a7836 | **failed**, 3 of 4 checks |
+| KI-73, KI-260 | [a-firmware-without-the-2023-certificate](a-firmware-without-the-2023-certificate.txt) | dev-g366fb07 | passed, 11 of 11 checks |
 | of the release criteria | [fifty-starts](fifty-starts.txt) | dev-g0349400 | passed, 50 of 50 checks |
 <!-- end of the table -->
 
