@@ -5,13 +5,15 @@
 #   lab/github/release-run.sh machine            packages, room on the disk, the lab's container
 #   lab/github/release-run.sh previous VERSION   the VM tgos-dev with that published version, installed anew, and its snapshot m6-protected-VERSION
 #   lab/github/release-run.sh run VERSION        lab/release-all.sh --from m6-protected-VERSION; its whole output is kept as evidence/M5/NEW/release-run.log
-#   lab/github/release-run.sh keep DIR           what the run made, for the workflow to keep: evidence.tar.zst (every file of the repository that is new or changed), and the
-#                                                installer for users in parts of less than 2 GiB with its SHA-256
+#   lab/github/release-run.sh fresh              the checkout's own version, built as the release run builds it, on tgos-dev, installed anew, and its snapshot m6-protected-NEW
+#   lab/github/release-run.sh after              the three tests that follow a release run and revert the same VM (greenboot's count, the way back, rpm-ostree at a shutdown)
+#   lab/github/release-run.sh keep DIR           what the run made, for the workflow to keep: lab-logs.tar.zst, evidence.tar.zst (every file of the repository that is new or
+#                                                changed), deleted.txt (those that are gone), and the installer for users in parts of less than 2 GiB with its SHA-256
 #
 # The keys of the lab (updates, the TPMs' certificates, the login) are made here and are gone with the machine. Nothing is signed for anybody or published, and no secret is used.
 set -euo pipefail
 REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
-DIR=/var/tgos-lab
+DIR=${TGOS_LAB_DIR:-/var/tgos-lab}
 VER=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' "$REPO/src/tgos/__init__.py")
 MEM=$(awk '/^MemTotal:/ {print int($2 / 1024)}' /proc/meminfo)
 # The machine has nothing else to do, so the lab gets all but 1.5 GB of its memory (lab/host-container.sh takes 70 % on a PC that people use), and VMs that less 5 GB for the builds.
@@ -35,6 +37,7 @@ machine() {
   step "the lab's container"
   for try in 1 2 3; do "$REPO/lab/host-container.sh" build >"/tmp/lab-container.log" 2>&1 && break; tail -5 /tmp/lab-container.log; sleep $((try * 20)); done
   mkdir -p "$DIR"; "$REPO/lab/host-container.sh" start "$DIR"
+  lab git config --system --add safe.directory /work/tgos       # the checkout belongs to another user; without this the records say "commit unknown"
   lab bash -c 'grep PRETTY_NAME= /etc/os-release; rpm -q systemd podman qemu-system-x86-core edk2-ovmf swtpm; ls -l /dev/kvm; df -h /srv/tgos-lab | tail -1; free -m | sed -n 2p'
   step "containers from elsewhere that the run needs"
   # Docker Hub refuses GitHub's machines now and then, and quay.io breaks off
@@ -43,40 +46,73 @@ machine() {
   lab lab/host-container/test-files.sh | tail -3 || echo "without the test files some unit tests are skipped"
 }
 
-previous() {
-  local old=$1 digest
-  digest=$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))[sys.argv[2]]["tgos"])' "$REPO/release/tested-images.json" "$old")
-  step "the published $old ($digest), installed on tgos-dev"
+# The image localhost/tgos:dev on the VM tgos-dev, installed anew, and after two good starts the snapshot m6-protected-VERSION.
+install() {
   lab bash -euc '
-    for try in 1 2 3; do podman pull -q "ghcr.io/mattgrass2001-bit/tgos@$2" && break; sleep $((try * 20)); done
-    podman tag "ghcr.io/mattgrass2001-bit/tgos@$2" localhost/tgos:dev
-    EVID=/srv/tgos-lab/previous BIB_CPUS=0-$(($(nproc) - 1)) lab/image-iso.sh --qcow2 --image localhost/tgos:dev
-    lab/verifier-start.sh 8080 >/dev/null
-    lab/image-validate.sh create' x "$old" "$digest"
+    EVID=/srv/tgos-lab/installed BIB_CPUS=0-$(($(nproc) - 1)) lab/image-iso.sh --qcow2 --image localhost/tgos:dev
+    lab/image-validate.sh create
+    lab/verifier-start.sh 8080 >/dev/null'      # after the first VM: the verifier trusts the certificates that are made with its TPM
   # a first start in which nothing else happens: the files get fs-verity (KI-270), and the start passes its check
   step "its first starts, until its files have fs-verity"
   lab bash -euc '
     lab/vm-start.sh tgos-dev --sb on --tpm on --iommu on --wait-ssh 600
     g() { lab/vm-ssh.sh tgos-dev "$@"; }
-    g "timeout 300 systemctl is-system-running --wait" || true
-    for i in $(seq 120); do g "sudo sh -c '\''ls -l /ostree/deploy/default/deploy/*/.ostree.cfs'\''" | grep -qE "^[-rwx]{9}[tT]" && break; sleep 10; done      # the mark of D-214
+    within() { local n=$1 what=$2; shift 2; while ((n--)); do "$@" >/dev/null 2>&1 && return 0; sleep 10; done; echo "NOT READY: $what"; exit 1; }
+    marked() { g "sudo sh -c '\''ls -l /ostree/deploy/default/deploy/*/.ostree.cfs'\''" | grep -qE "^[-rwx]{9}[tT]"; }      # the mark of D-214
+    good() { g "timeout 300 systemctl is-system-running --wait; systemctl is-active -q greenboot-success.target"; }
+    within 60 "the first start did not pass its check" good
+    within 120 "the files have no fs-verity" marked
     g "journalctl -b -u tgos-verity-migrate.service -o cat --no-pager | tail -5"
-    g "sudo systemctl reboot" || true; sleep 20
-    for i in $(seq 100); do g "timeout 300 systemctl is-system-running --wait; systemctl is-active -q greenboot-success.target" && break; sleep 5; done
-    g "grep -E \"^(OSTREE_VERSION|BUILD_ID)=\" /etc/os-release; systemctl --failed --no-legend; cat /proc/cmdline; sudo tgos status; echo exit \$?" | tail -45
+    first=$(g "cat /proc/sys/kernel/random/boot_id"); g "sudo systemctl reboot" || true
+    again() { [[ $(g "cat /proc/sys/kernel/random/boot_id") != "$first" ]] && good; }
+    within 60 "the second start did not pass its check" again
+    g "grep -E \"^(OSTREE_VERSION|BUILD_ID)=\" /etc/os-release; systemctl --failed --no-legend; cat /proc/cmdline"
+    rc=0; g "sudo tgos status" || rc=$?; echo "tgos status: exit $rc"; ((rc == 3)) || { echo "NOT READY: not met_on_virtual_tpm"; exit 1; }
     lab/vm-stop.sh tgos-dev
     lab/vm-snapshot.sh tgos-dev create "m6-protected-$1"
-    podman rmi -f localhost/tgos:dev >/dev/null; df -h /srv/tgos-lab | tail -1' x "$old"
+    df -h /srv/tgos-lab | tail -1' x "$1"
+}
+
+previous() { prepare "$1" 2>&1 | tee "$DIR/installed.log"; }
+prepare() {
+  local old=$1 digest
+  digest=$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))[sys.argv[2]]["tgos"])' "$REPO/release/tested-images.json" "$old")
+  step "the published $old ($digest), installed on tgos-dev"
+  lab bash -euc 'for try in 1 2 3; do podman pull -q "$1" && break; sleep $((try * 20)); done; podman tag "$1" localhost/tgos:dev' x "ghcr.io/mattgrass2001-bit/tgos@$digest"
+  install "$old"
+  lab podman rmi -f localhost/tgos:dev >/dev/null
   # what these scripts wrote into the checkout is about the old version
   git -C "$REPO" -c safe.directory="$REPO" checkout -q -- evidence; git -C "$REPO" -c safe.directory="$REPO" clean -fdq evidence
+}
+
+fresh() { build 2>&1 | tee "$DIR/installed.log"; }
+build() {
+  step "$VER from this checkout, with the options of lab/release-build.sh, installed on tgos-dev"
+  lab bash -euo pipefail -c '
+    lab/image-update-test.sh registry
+    lab/image-build.sh --tag "localhost/tgos:$1" --build-id release --no-cache --evidence /srv/tgos-lab/build/evidence 2>&1 | tail -5
+    podman tag "localhost/tgos:$1" localhost/tgos:dev; podman image inspect "localhost/tgos:$1" --format "{{.Digest}}  image id {{.Id}}"' x "$VER"
+  install "$VER"
+  git -C "$REPO" -c safe.directory="$REPO" checkout -q -- evidence; git -C "$REPO" -c safe.directory="$REPO" clean -fdq evidence
+}
+
+after() {
+  local t bad=""
+  # one after the other: each reverts tgos-dev; and all three, also when one of them finds something
+  for t in count-starts-test updates-back-test rpmostree-shutdown-test; do
+    step "lab/$t.sh"
+    lab bash "lab/$t.sh" --from "m6-protected-$VER" "localhost/tgos:$VER" || bad+=" $t"
+  done
+  [[ -z $bad ]] || { echo "FAILED:$bad"; return 1; }
 }
 
 run() {
   local old=$1 log="$REPO/evidence/M5/$VER/release-run.log" rc=0 watch
   mkdir -p "${log%/*}"
-  ( while sleep 300; do echo "[$(date -u +%T)] disk $(df --output=used,avail -BG / | tail -1 | xargs), memory $(free -m | sed -n 2p | awk '{print $3 " of " $2 " MB"}')"; done ) >"$DIR/room.log" & watch=$!
+  ( while sleep 300; do echo "[$(date -u +%T)] disk $(df --output=used,avail -BG / | tail -1 | xargs), memory $(free -m | sed -n 2p | awk '{print $3 " of " $2 " MB"}')"; done ) >"$DIR/room.log" 2>&1 & watch=$!
   {
     echo "##### TIME start: release-all.sh --from m6-protected-$old, $(date -Is), on GitHub's machine (commit $(git -C "$REPO" -c safe.directory="$REPO" rev-parse HEAD))"
+    echo "##### m6-protected-$old is the published image, installed anew on this machine for the run: $(grep -o 'the published .*), installed' "$DIR/installed.log" 2>/dev/null || echo "see installed.log")"
     lab env BIB_CPUS="0-$(($(nproc) - 1))" lab/release-all.sh --from "m6-protected-$old" 2>&1 || rc=$?
     echo "##### $(date -u +%T) chain exit $rc"
   } | tee "$log"
@@ -86,14 +122,17 @@ run() {
 
 keep() {
   local out=$1 iso; mkdir -p "$out"
+  # the journals of the VM and of the lab say why a run stopped, so they come first
+  (cd "$DIR"; find . -path './vms/*/logs' -print0 -o -path ./build/logs -print0 -o -path ./room.log -print0 -o -path ./installed.log -print0) \
+    | tar -C "$DIR" --null -T - -cf - | zstd -q -10 -o "$out/lab-logs.tar.zst"
   cd "$REPO"
-  git -c safe.directory="$REPO" ls-files -z --modified --others --exclude-standard | tar --null -T - -cf - | zstd -q -10 -o "$out/evidence.tar.zst"
+  files() { git -c safe.directory="$REPO" ls-files -z "$@" | sort -zu; }
+  files --deleted | tr '\0' '\n' >"$out/deleted.txt"
+  comm -z -23 <(files --modified --others --exclude-standard) <(files --deleted) | tar --null -T - -cf - | zstd -q -10 -o "$out/evidence.tar.zst"
   iso=$(ls "$DIR"/images/tgos/*-tgos."$VER"-x86_64-installer.iso 2>/dev/null || true)
   if [[ -n $iso ]]; then
     cp "$iso.sha256" "$out/"; split -b 1900M -d -a 1 --numeric-suffixes=1 "$iso" "$out/$(basename "$iso").part"
   fi
-  # the journals of the VM and of the lab say why a run stopped
-  tar -C "$DIR" -cf - $(cd "$DIR" && ls -d vms/*/logs build/logs room.log 2>/dev/null) | zstd -q -10 -o "$out/lab-logs.tar.zst"
   ls -l "$out"
 }
 
