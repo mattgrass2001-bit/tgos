@@ -198,6 +198,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-218](#d-218) | TGOS's evidence goes to other verifiers as tpm2-tools' files, checked by a tool without TGOS's code; a withheld firmware event keeps an empty header that tpm2-tools reads | accepted; UNIT | 2026-12-22 |
 | [D-220](#d-220) | TGOS's image keeps programs from making the kernel load `tls` (CVE-2026-145930, "Dirty Wrap") and the protocols SCTP, RDS, RxRPC and PF_KEY: `blacklist` lines, a check in the build, and `tls.ko` of 7.3.6 withdrawn; a network bond stops working | accepted; VIRTUAL | 2026-12-22 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
+| [D-226](#d-226) | 0.1.9 is released with the slow minutes of its first start (fs-verity for every file); the development PC's first start says whether `stable` may move | accepted | 2026-12-22 |
 
 ## Records
 
@@ -6324,3 +6325,26 @@ does (2026-12-22)**
   - The kernel's fixes between 7.3.6 and 7.3.9 were not read one by one. When one of them closes a hole that a program without root can use, 0.1.10 becomes urgent.
     *Later (E-478, the same day):* this has happened. 7.3.9 fixes CVE-2026-145930, with which a program without root becomes root, and a program that does it is public ([KI-261](known-issues.md)).
     0.1.9 keeps its base and closes the way to that module ([D-220](#d-220)); 0.1.10 is urgent.
+
+### D-226
+
+**0.1.9 is released with the slow minutes of its first start; its first real PC says whether `stable` may move (2026-12-22)**
+
+- **Status:** accepted.
+- **Context:** once, two minutes into the first start after the update, a program in the background gives every file of the system
+  fs-verity ([D-115](#d-115), E-263). In the release run's VM this made everything that writes to the disk slow, and one security test got no answer
+  for 20 s. Measured on its own (E-490, VIRTUAL): the work took 631 s, a login meanwhile 3.2 s at the median and 45.8 s at worst, against 0.24 s without it.
+  An earlier VM, freshly installed, took 131 s (E-269). No real PC has run it.
+- **Decision:** the tag does not wait for a change. The development PC's first start of the published 0.1.9 ([D-140](#d-140)) is also the first
+  measurement on real hardware: the unit's lines (`journalctl -b -u tgos-verity-migrate`: when it began and ended, and how long it waited for its syncs).
+  `stable` does not move if that start shows the VM's slowness, that is, if the work takes more than five minutes or a sync takes more than a second at the average.
+- **Why:**
+  - It happens once on a PC. Nothing fails, nothing is lost, and a restart in the middle of it is safe (VIRTUAL: E-231 step 10, [D-214](#d-214)).
+  - The VM's disk is a file on another btrfs and tells the kernel that it is a spinning disk, so each sync costs far more than an NVMe SSD's. How much more is not known **[UNTESTED]**.
+  - A change to the walk is a change to the image: a new candidate, and the whole run again. The fixes that wait in 0.1.9 (KI-254, [KI-261](known-issues.md)) matter more than some slow minutes.
+- **Rejected alternatives:**
+  1. Take the pacing of E-269 out before the release. Without it the work was shorter, but up to 445 MB of written data then waited at once, and one switch of the power profile took 18.6 s.
+  2. Do the work during the start, before the login. The start would take those minutes, and E-231 step 8b saw other parts of the start fail meanwhile.
+- **Consequences:** the release notes and [KI-270](known-issues.md) say it. A gentler walk is work for 0.1.10.
+- **Evidence:** E-490, [record](../evidence/fixes/verity-pacing/vm-update-path/README.md).
+
