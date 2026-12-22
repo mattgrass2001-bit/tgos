@@ -1,8 +1,9 @@
 #!/usr/bin/python3
-"""Stop the build if a udev rule of the base gives input devices or a maker of disks away, or runs a program as root for a device that any program can make up.
+"""Stop the build if a udev rule of the base gives input devices, a maker of disks or a helper for virtual machines away, or runs a program as root for a device that any program can make up.
 
 A program that may open /dev/uhid or /dev/uinput can type, aim and click as if a keyboard or a mouse did it, under any name. One that may read other devices can log what is typed.
 One that may open an I2C bus can write into the mainboard's devices and memory modules (KI-265). One that may open a loop device or one of the makers of DISKS below shows the kernel a disk with contents of its own choice (KI-263).
+One that may open /dev/vhost-net or /dev/vhost-vsock has the kernel load drivers that only virtual machines need (MACHINES, KI-214); systemd's own rule does that, and TGOS's takes it back (TAKEN_BACK).
 The base of 0.1.8 brought a rule that gave /dev/uhid to every user, for one racing wheel (TGOS replaces that file, 71-logi-ffb-uhid.rules). So a person has to read
 
   * a rule (or a line in tmpfiles.d) that lets everybody read or write a device that makes input or hands it out, gives it to a user or a group other than root, or runs a
@@ -83,7 +84,9 @@ def numbered(name):
 # They make whole HID devices, the Bluetooth adapter to which such a device would be connected, or whole disks
 # (/dev/ublk-control makes disks that belong to who asked; /dev/nbd* and /dev/mapper/control ask for CAP_SYS_ADMIN, whoever may open them. Read in Linux 7.3.9)
 DISKS = ("/dev/vhba_ctl", "/dev/loop-control", "/dev/ublk-control", "/dev/zloop-control", "/dev/nvme-fabrics", "/dev/vduse/control")
-PRIVATE = ("/dev/uhid", "/dev/vhci", *DISKS)
+# The kernel's helpers for virtual machines. Opening one loads its driver and the sockets between a PC and its virtual machines (KI-214)
+MACHINES = ("/dev/vhost-net", "/dev/vhost-vsock")
+PRIVATE = ("/dev/uhid", "/dev/vhci", *DISKS, *MACHINES)
 LOOP = "/dev/loop*"                                             # who may write to one puts a file of their own behind it; a program that root runs for one reads the disk
 I2C = "/dev/i2c-*"                                             # the mainboard's buses among them, which 72-tgos-mainboard-bus.rules keeps for root
 TYPING = ("/dev/hidraw*", "/dev/usb/hiddev*", "/dev/usbmon*", "/dev/input/event*")
@@ -98,7 +101,7 @@ BUSES, HID_MAKERS = ("0003", "0005", "0006", "0018", "001F"), ("1A2B:3C4D.0001",
 COMMON = ("ACTION", "DEV*", "DRIVER", "SUBSYSTEM", "MAJOR", "MINOR", "TAGS", "*SEAT", "ID_BUS", "ID_TYPE", "ID_PATH*", "ID_INPUT", "ID_INPUT_KEY*", "ID_INTEGRATION",
           "ID_USB_DRIVER", "ID_USB_INTERFACE*", "ID_USB_TYPE")
 NODES = [Device("/dev/uhid", ["uhid"], "misc", "", []), Device("/dev/vhci", ["vhci"], "misc", "", []), Device("/dev/uinput", ["uinput"], "misc", "", []),
-         *(Device(f"/dev/{n}", [n], "misc", "", []) for n in ("vhba_ctl", "loop-control", "ublk-control", "zloop-control", "nvme-fabrics")),
+         *(Device(f"/dev/{n}", [n], "misc", "", []) for n in ("vhba_ctl", "loop-control", "ublk-control", "zloop-control", "nvme-fabrics", "vhost-net", "vhost-vsock")),
          Device("/dev/vduse/control", ["control"], "vduse", "vduse/", []),
          Device(LOOP, numbered("loop"), "block", "", [], ("size", "ro", "removable", "partition", "diskseq", "loop/backing_file", "loop/autoclear", "loop/partscan"), ["DISKSEQ"]),
          Device(I2C, numbered("i2c-"), "i2c-dev", "", attrs=("name",)),
@@ -431,7 +434,7 @@ def without_removal(tokens, fixed: bool):
 
 # A program that root runs for some other device can still open an input node by its path: "chmod 0666 /dev/hidraw*" in a rule for a USB device. Which device a rule is for
 # does not matter then, so the programs of every rule are searched for the input nodes and for uaccess (second prover, F5). What a script does inside is not read (KI-49).
-NAMES_INPUT = re.compile(r"/dev/(?:uhid|uinput|vhci|hidraw|usb/hiddev|usbmon|input)|hidraw|hiddev|usbmon|uaccess|xaccess")
+NAMES_INPUT = re.compile(r"/dev/(?:uhid|uinput|vhci|vhost-|hidraw|usb/hiddev|usbmon|input)|hidraw|hiddev|usbmon|uaccess|xaccess")
 
 
 def names_input(tokens) -> bool:
@@ -628,6 +631,10 @@ KNOWN = {
        for f, start in (("60-steam-input.rules", ""), ("71-powera-gdu.rules", 'ACTION!="remove", '))},
     ("71-seat.rules", 'SUBSYSTEM=="input", ATTR{name}=="Wiebetech LLC Wiebetech", RUN+="/usr/bin/loginctl lock-sessions"'):
         "systemd's own: locks the screen, which a program may do anyway",
+    **{("50-udev-default.rules", f'KERNEL=="{n}", GROUP="kvm", MODE="0666", OPTIONS+="static_node={n}"'): "systemd's own, as Fedora sets it: 72-tgos-vm-devices.rules, read later, "
+       "gives the device to root and the group kvm only (D-260)" for n in ("vhost-net", "vhost-vsock")},
+    **{("72-tgos-vm-devices.rules", f'KERNEL=="{n}", GROUP="kvm", MODE="0660", OPTIONS+="static_node={n}"'): "TGOS's own (KI-214, D-260): nobody is in the group kvm until the "
+       "owner says so" for n in ("vhost-net", "vhost-vsock")},
     ("80-iio-sensor-proxy.rules", 'TAG+="systemd", ENV{SYSTEMD_WANTS}+="iio-sensor-proxy.service"'):
         "starts the service that reads the sensors for turning the screen; it gets no more than numbers",
     ("80-libinput-device-groups.rules", 'ATTRS{phys}=="?*", IMPORT{program}="/usr/lib/udev/libinput-device-group %S%p"'):
@@ -732,21 +739,33 @@ KNOWN_HWDB = {("60-input-id.hwdb", f"{m}: {s}"): why for m, s, why in (
 
 # Lines of tmpfiles.d that were read: (file, the line with single spaces): why it is all right. The four of CUPS were found by the first build on GitHub (2026-12-15).
 LP = "the parallel port's printers: character major 6 is theirs in Linux's list of fixed device numbers (devices.txt), and no input device has it; group lp"
-TAKEN_BACK = {("60-openrgb.rules", 'KERNEL=="i2c-[0-99]*", TAG+="uaccess"'): "72-tgos-mainboard-bus.rules"}           # all right only while this file of TGOS's takes it back
+# All right only while this file of TGOS's, read later, has this line
+TAKEN_BACK = {("60-openrgb.rules", 'KERNEL=="i2c-[0-99]*", TAG+="uaccess"'): ("72-tgos-mainboard-bus.rules", 'TAG-="uaccess"'),
+              **{("50-udev-default.rules", f'KERNEL=="{n}", GROUP="kvm", MODE="0666", OPTIONS+="static_node={n}"'):
+                 ("72-tgos-vm-devices.rules", f'KERNEL=="{n}", GROUP="kvm", MODE="0660", OPTIONS+="static_node={n}"') for n in ("vhost-net", "vhost-vsock")},
+              **{("static-nodes-permissions.conf", f"z /dev/{n} 0666 - kvm -"): ("zz-tgos-vm-devices.conf", f"z /dev/{n} 0660 - kvm -") for n in ("vhost-net", "vhost-vsock")}}
 
 
-def still_taken_back(file: Path, text: str) -> bool:
-    other = TAKEN_BACK.get((file.name, text))
-    return other is None or (file.parent / other).is_file() and '\nTAG-="uaccess"\n' in (file.parent / other).read_text()
+def still_taken_back(root: Path, file: Path, text: str) -> bool:
+    """Is TGOS's file there, not masked or hidden by another of its name, and does it still have the line?"""
+    if (file.name, text) not in TAKEN_BACK:
+        return True
+    name, line = TAKEN_BACK[file.name, text]
+    folders = RULES if name.endswith(".rules") else TMPFILES
+    other = {f.name: f for f in files(root, folders, Path(name).suffix)}.get(name)
+    return other == root / folders[-1] / name and line in [" ".join(x.split()) for x in other.read_text().splitlines()]
 
 
 KNOWN_LINES = {**{("cups-lp.conf", f"c /dev/lp{n} 0660 root lp - 6:{n}"): LP for n in range(4)},
-               ("static-nodes-permissions.conf", "z /dev/loop-control 0660 - disk -"): "systemd's own: the group disk may use every disk anyway"}
+               ("static-nodes-permissions.conf", "z /dev/loop-control 0660 - disk -"): "systemd's own: the group disk may use every disk anyway",
+               **{("static-nodes-permissions.conf", f"z /dev/{n} 0666 - kvm -"): "systemd's own, as Fedora sets it: zz-tgos-vm-devices.conf, read last, takes it back (D-260)"
+                  for n in ("vhost-net", "vhost-vsock")},
+               **{("zz-tgos-vm-devices.conf", f"z /dev/{n} 0660 - kvm -"): "TGOS's own (KI-214, D-260)" for n in ("vhost-net", "vhost-vsock")}}
 
 
 def check(root: Path) -> list[str]:
     return [f"{f.relative_to(root)}:{n} {what}: {text}" for f, n, text, what in found(root)
-            if ((f.name, text) not in KNOWN or not still_taken_back(f, text)) and (f.name, text) not in KNOWN_LINES and (f.name, text) not in KNOWN_HWDB
+            if (not ((f.name, text) in KNOWN or (f.name, text) in KNOWN_LINES or (f.name, text) in KNOWN_HWDB) or not still_taken_back(root, f, text))
             and not ((f.name, text) in KNOWN_GDU and what.startswith(f"changes a property that {TAKER} reads"))]
 
 
@@ -758,7 +777,7 @@ def main() -> int:
     for line in bad:
         print("udev-check:", line, file=sys.stderr)
     if not bad:
-        print(f"udev-check: no rule gives input or a maker of disks away, or runs a program for a made-up device, except the {len(KNOWN) + len(KNOWN_LINES) + len(KNOWN_HWDB) + len(KNOWN_GDU)} that were read")
+        print(f"udev-check: no rule gives input, a maker of disks or a helper for virtual machines away, or runs a program for a made-up device, except the {len(KNOWN) + len(KNOWN_LINES) + len(KNOWN_HWDB) + len(KNOWN_GDU)} that were read")
     return 1 if bad else 0
 
 
