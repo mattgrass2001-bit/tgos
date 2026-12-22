@@ -22,6 +22,8 @@ Weaknesses go to a private report ([SECURITY.md](SECURITY.md)). The repository i
   [docs/status.md](docs/status.md#versions). Releasing raises no level. The next bullets were written for 0.1.7 and name the
   version where it matters; 0.1.8's run is recorded in [evidence/M4/0.1.8](evidence/M4/0.1.8) and
   [evidence/M5/0.1.8](evidence/M5/0.1.8/summary.txt).
+- **0.1.8 has a kernel flaw with a public exploit** (CVE-2026-145930, "Dirty Wrap"): a program that runs on the PC can take it over.
+  Close it by hand with one command: [guide, §7.4](docs/install-and-recovery.md#74-close-the-kernels-tls-module-on-018-dirty-wrap).
 - **It is a research prototype, tested mostly on virtual hardware.** Its release run tried signed updates, rollback, the way
   back to stock Bazzite, an unattended installation from its ISO and the dashboard in VMs with a *virtual* TPM, and every
   step passed. The result is `met_on_virtual_tpm`:
