@@ -56,6 +56,7 @@ reset button, as a person would do. The parts that TGOS adds ran in the versions
 | 11.1, 2.6 | The signing key changes once, then twice, while the PC is off | 14 | [text](out/soft/forgotten-while-the-key-changed.txt) |
 | criterion | Ten updates, each with a way back | 40 | [text](out/soft/ten-updates-and-ways-back.txt) |
 | combined | Random lives: updates that work and do not, packages, full disks, lost networks, restarts, power cuts, in any order | 39 | [text](out/soft/random-lives.txt) |
+| combined | The same with other random numbers (seed 2), after the pass | 60 | [text](out/random-lives-seed-2.txt) |
 
 337 of the power cuts are copies of the disk that were taken while the PC restarted: whenever `/boot` had changed, and at least every 1.5 seconds. Each was started, and
 restarted once more. In three of the six cases the power went a second time, within 7 seconds of the start after the first cut.
