@@ -1,0 +1,10 @@
+7680 4320 120000 mHz, Xwayland old: RandR 1.1: current size 7680x4320 rate 35 Hz;RandR 1.2: 7680x4320 clock 1747782704 -> 34.703 Hz, rounded in 32 bits 35 Hz;
+7680 4320 120000 mHz, Xwayland new: RandR 1.1: current size 7680x4320 rate 120 Hz;RandR 1.2: 7680x4320 clock 3981312000 -> 120.000 Hz, rounded in 32 bits 120 Hz;
+7680 4320 129000 mHz, Xwayland old: RandR 1.1: current size 7680x4320 rate 44 Hz;RandR 1.2: 7680x4320 clock 2235782704 -> 44.154 Hz, rounded in 32 bits 44 Hz;
+7680 4320 129000 mHz, Xwayland new: RandR 1.1: current size 7680x4320 rate 129 Hz;RandR 1.2: 7680x4320 clock 4278378495 -> 128.954 Hz, rounded in 32 bits 129 Hz;
+7680 4320 240000 mHz, Xwayland old: RandR 1.1: current size 7680x4320 rate 3 Hz;RandR 1.2: 7680x4320 clock 177098112 -> 3.254 Hz, rounded in 32 bits 3 Hz;
+7680 4320 240000 mHz, Xwayland new: RandR 1.1: current size 7680x4320 rate 129 Hz;RandR 1.2: 7680x4320 clock 4278378495 -> 128.954 Hz, rounded in 32 bits 129 Hz;
+5120 2160 240084 mHz, Xwayland old: RandR 1.1: current size 5120x2160 rate 2 Hz;RandR 1.2: 5120x2160 clock 41532704 -> 2.299 Hz, rounded in 32 bits 2 Hz;
+5120 2160 240084 mHz, Xwayland new: RandR 1.1: current size 5120x2160 rate 240 Hz;RandR 1.2: 5120x2160 clock 2655136968 -> 240.084 Hz, rounded in 32 bits 240 Hz;
+3840 2160 240000 mHz, Xwayland old: RandR 1.1: current size 3840x2160 rate 240 Hz;RandR 1.2: 3840x2160 clock 3253250000 -> 239.977 Hz, rounded in 32 bits 240 Hz;
+3840 2160 240000 mHz, Xwayland new: RandR 1.1: current size 3840x2160 rate 240 Hz;RandR 1.2: 3840x2160 clock 3253250000 -> 239.977 Hz, rounded in 32 bits 240 Hz;

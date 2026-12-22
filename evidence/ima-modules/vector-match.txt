@@ -1,0 +1,25 @@
+# E-373: the module entries of TGOS's recorded IMA lists against the module files of published images
+# Images (every layer's digest checked; tools/modules_scan.py):
+#   0.1.8 tgos        ghcr.io/mattgrass2001-bit/tgos@sha256:f02beaea5abbe18fb79657f3aa23b8f1a8ecaf6edfc7a9f42f4219ee3829ae73
+#   0.1.8 tgos-nvidia ghcr.io/mattgrass2001-bit/tgos-nvidia@sha256:c0022207d58f9f22c6ecf0041f5bbcf9562b0e7ce608ce0c585a6ebba4da6f6a
+#   0.1.7 tgos        ghcr.io/mattgrass2001-bit/tgos@sha256:2f3b51216dadbe918aed5335729beeba2026ec08b0cd77e66478d166a19b3822
+
+## against 0.1.8 tgos (7.3.6-ogc4.1)
+tgos-0.1.8-general: 103 entries, first 'boot_aggregate'; of the other 102: 102 equal a module file's SHA-256, 0 only a decompressed module's, 0 neither
+tgos-0.1.8-protected: 103 entries, first 'boot_aggregate'; of the other 102: 102 equal a module file's SHA-256, 0 only a decompressed module's, 0 neither
+tgos-dev-general: 103 entries, first 'boot_aggregate'; of the other 102: 0 equal a module file's SHA-256, 0 only a decompressed module's, 102 neither (/usr/lib/modules/7.3.5-ogc3.1.fc45.x86_64/kernel/fs/fuse/fuse.ko, /usr/lib/modules/7.3.5-ogc3.1.fc45.x86_64/kernel/fs/fuse/virtiofs.ko, /usr/lib/modules/7.3.5-ogc3.1.fc45.x86_64/kernel/drivers/firmware/qemu_fw_cfg.ko, /usr/lib/modules/7.3.5-ogc3.1.fc45.x86_64/kernel/drivers/i2c/i2c-dev.ko, /usr/lib/modules/7.3.5-ogc3.1.fc45.x86_64/kernel/drivers/input/misc/uinput.ko)
+tgos-dev-protected: 103 entries, first 'boot_aggregate'; of the other 102: 0 equal a module file's SHA-256, 0 only a decompressed module's, 102 neither (/usr/lib/modules/7.3.5-ogc3.1.fc45.x86_64/kernel/fs/fuse/fuse.ko, /usr/lib/modules/7.3.5-ogc3.1.fc45.x86_64/kernel/fs/fuse/virtiofs.ko, /usr/lib/modules/7.3.5-ogc3.1.fc45.x86_64/kernel/drivers/firmware/qemu_fw_cfg.ko, /usr/lib/modules/7.3.5-ogc3.1.fc45.x86_64/kernel/drivers/i2c/i2c-dev.ko, /usr/lib/modules/7.3.5-ogc3.1.fc45.x86_64/kernel/drivers/input/misc/uinput.ko)
+
+## against 0.1.7 tgos (7.3.5-ogc3.1)
+tgos-0.1.8-general: 103 entries, first 'boot_aggregate'; of the other 102: 0 equal a module file's SHA-256, 0 only a decompressed module's, 102 neither (/usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/fs/fuse/fuse.ko, /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/fs/fuse/virtiofs.ko, /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/firmware/qemu_fw_cfg.ko, /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/i2c/i2c-dev.ko, /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/input/misc/uinput.ko)
+tgos-0.1.8-protected: 103 entries, first 'boot_aggregate'; of the other 102: 0 equal a module file's SHA-256, 0 only a decompressed module's, 102 neither (/usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/fs/fuse/fuse.ko, /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/fs/fuse/virtiofs.ko, /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/firmware/qemu_fw_cfg.ko, /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/i2c/i2c-dev.ko, /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/input/misc/uinput.ko)
+tgos-dev-general: 103 entries, first 'boot_aggregate'; of the other 102: 102 equal a module file's SHA-256, 0 only a decompressed module's, 0 neither
+tgos-dev-protected: 103 entries, first 'boot_aggregate'; of the other 102: 102 equal a module file's SHA-256, 0 only a decompressed module's, 0 neither
+
+## the images' module sets
+0.1.8 tgos: 5135 module files, 5101 under kernel/ (the kernel package), 34 others, 34 compressed
+0.1.8 tgos-nvidia: 5140 module files, 5101 under kernel/ (the kernel package), 39 others, 39 compressed
+0.1.7 tgos: 5134 module files, 5101 under kernel/ (the kernel package), 33 others, 33 compressed
+0.1.8: tgos-nvidia's files are tgos's plus ['nvidia-drm.ko.xz', 'nvidia-modeset.ko.xz', 'nvidia-peermem.ko.xz', 'nvidia-uvm.ko.xz', 'nvidia.ko.xz'] ; every shared path has the same digest: True
+digests shared by 0.1.7's and 0.1.8's module files: 0
+a 7.3.6 reference list for both 0.1.8 images: distinct digests (files and unpacked modules): 5179

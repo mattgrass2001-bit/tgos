@@ -1,0 +1,116 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: TGOS draft <draft@invalid>
+Date: Tue, 22 Dec 2026 01:55:11 +0000
+Subject: [PATCH] xwayland: Keep the refresh rate of modes with a high pixel
+ clock
+
+RandR has 32 bits for the pixel clock of a mode in Hz. The CVT timings
+that Xwayland makes up for its modes need more than that on large monitors
+with a high refresh rate: 4335 MHz for 5120x2160 at 240 Hz, 5297 MHz for
+3840x2160 at 360 Hz, 4705 MHz for 5120x1440 at 360 Hz. The conversion of
+such a value to dotClock is undefined. On x86-64 the low 32 bits are left,
+and clients compute refresh rates of 2, 68 and 31 Hz. Steam's client and
+Chrome are reported to become sluggish, and Wine tells Windows programs
+that the monitor runs at that rate.
+
+Reduced blanking would help only some of these modes: 3840x2160 at 480 Hz
+still needs 5322 MHz with it. Nothing is driven with these timings, clients
+only compute the refresh rate from them. So leave out the blanking where
+the clock does not fit. The clock is then as low as it can be for the
+refresh rate, and the refresh rate is exact. Where even that is too much
+(7680x4320 from 129 Hz) advertise the highest refresh rate that fits.
+
+RRVerticalRefresh() adds half a frame to the clock to round the refresh
+rate, also in 32 bits, and RandR 1.1 clients would get 0 Hz from a clock
+just below the limit. So leave room for that.
+
+Modes whose clock fits keep their timings.
+
+Closes: https://gitlab.freedesktop.org/xorg/xserver/-/issues/1936
+Assisted-by: Claude:claude-opus-5-6
+---
+ hw/xwayland/xwayland-cvt.c | 38 +++++++++++++++++++++++++++++++++++---
+ 1 file changed, 35 insertions(+), 3 deletions(-)
+
+diff --git a/hw/xwayland/xwayland-cvt.c b/hw/xwayland/xwayland-cvt.c
+index 80c67e97f..6e1cf75c9 100644
+--- a/hw/xwayland/xwayland-cvt.c
++++ b/hw/xwayland/xwayland-cvt.c
+@@ -32,7 +32,7 @@
+ static Bool
+ xwayland_modeinfo_from_cvt(xRRModeInfo *modeinfo,
+                            int hdisplay, int vdisplay, float vrefresh,
+-                           Bool reduced, Bool interlaced)
++                           Bool reduced, Bool interlaced, uint64_t *dot_clock)
+ {
+     struct libxcvt_mode_info *libxcvt_mode_info;
+ 
+@@ -44,7 +44,8 @@ xwayland_modeinfo_from_cvt(xRRModeInfo *modeinfo,
+ 
+     modeinfo->width      = libxcvt_mode_info->hdisplay;
+     modeinfo->height     = libxcvt_mode_info->vdisplay;
+-    modeinfo->dotClock   = libxcvt_mode_info->dot_clock * 1000.0;
++    *dot_clock           = libxcvt_mode_info->dot_clock * 1000;
++    modeinfo->dotClock   = *dot_clock;
+     modeinfo->hSyncStart = libxcvt_mode_info->hsync_start;
+     modeinfo->hSyncEnd   = libxcvt_mode_info->hsync_end;
+     modeinfo->hTotal     = libxcvt_mode_info->htotal;
+@@ -58,6 +59,25 @@ xwayland_modeinfo_from_cvt(xRRModeInfo *modeinfo,
+     return TRUE;
+ }
+ 
++static void
++xwayland_modeinfo_drop_blanking(xRRModeInfo *modeinfo,
++                                int hdisplay, int vdisplay, float vrefresh)
++{
++    double dots = (double) hdisplay * vdisplay;
++
++    /* Like libxcvt, use 60 Hz if the refresh rate isn't known */
++    if (!vrefresh)
++        vrefresh = 60;
++
++    modeinfo->dotClock   = min(dots * vrefresh, UINT32_MAX - dots / 2);
++    modeinfo->hSyncStart = hdisplay;
++    modeinfo->hSyncEnd   = hdisplay;
++    modeinfo->hTotal     = hdisplay;
++    modeinfo->vSyncStart = vdisplay;
++    modeinfo->vSyncEnd   = vdisplay;
++    modeinfo->vTotal     = vdisplay;
++}
++
+ RRModePtr
+ xwayland_cvt(int hdisplay, int vdisplay, float vrefresh, Bool reduced,
+              Bool interlaced)
+@@ -65,16 +85,28 @@ xwayland_cvt(int hdisplay, int vdisplay, float vrefresh, Bool reduced,
+     char name[128];
+     xRRModeInfo modeinfo = { 0, };
+     Bool valid_mode;
++    uint64_t dot_clock;
+ 
+     valid_mode = xwayland_modeinfo_from_cvt(&modeinfo,
+                                             hdisplay, vdisplay, vrefresh,
+-                                            reduced, interlaced);
++                                            reduced, interlaced, &dot_clock);
+ 
+     if (!valid_mode) {
+         DebugF("XWAYLAND: Warning, invalid mode: %ix%i@%.2f\n", hdisplay, vdisplay, vrefresh);
+         return NULL;
+     }
+ 
++    /* The pixel clock in Hz of large modes with a high refresh rate doesn't
++     * fit in the 32 bits that RandR has for it. Clients would compute a wrong
++     * refresh rate, down to a few Hz, from it. Nothing is driven with these
++     * timings, so leave out the blanking, which brings the clock down without
++     * changing the refresh rate. If that isn't enough, advertise the highest
++     * refresh rate that fits. Leave room for half a frame, which is added to
++     * round the refresh rate, for instance in RRVerticalRefresh().
++     */
++    if (dot_clock + (uint64_t) modeinfo.hTotal * modeinfo.vTotal / 2 > UINT32_MAX)
++        xwayland_modeinfo_drop_blanking(&modeinfo, hdisplay, vdisplay, vrefresh);
++
+     /* Horizontal granularity in libxcvt is 8, so if our horizontal size is not
+      * divisible by 8, libxcvt will round it up, and we will advertise a wrong
+      * size to our XRandR clients.
+-- 
+2.43.0
+

@@ -147,10 +147,11 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-126](#d-126) | The image build and `tools/bootfiles.py add` refuse a kernel built without an option that a check's PASS takes for granted (module signing, the early lockdown LSM, sysctl, the BPF LSM, both IOMMU drivers, KASLR) | accepted; UNIT; the real configs of 0.1.7, 0.1.8 and the next bases pass | 2026-12-16 |
 | [D-127](#d-127) | A version is released only when the kernel its boot-files entries name has been examined: the early words, the initcalls and the parameter sweep of that very kernel are in `tests/fixtures/kernel/`, so K-6's completeness tests run on it | accepted; UNIT; the kernels of 0.1.6, 0.1.7 and 0.1.8 have them | 2026-12-16 |
 | [D-128](#d-128) | `tgos verify-result --require-met` and `--require-pass CHECK` let a relying party ask for the verdict `met` on a physical TPM and for single checks; a required check counts only as `pass` on a basis the TPM binds, never on the attester's word | accepted; UNIT, also on the real verifier's results for the genuine 0.1.8 boot vectors (VIRTUAL) | 2026-12-16 |
-| [D-129](#d-129) | On protected starts TGOS's initramfs drops `CAP_SYS_RAWIO` from PID 1's bounding set before udev, dracut's hooks and the boot splash, and measures the deployment as pinned only where no process kept it, so K-11's pass shows the IOMMU domain type lock that an `/etc` mask could switch off unseen | accepted; UNIT, lab VM case to come | 2026-12-16 |
-| [D-130](#d-130) | From the initramfs until greenboot's check has passed, a kernel panic restarts the PC after 30 s instead of leaving it stopped, so GRUB's count of failed starts (D-135) goes on by itself; after a passed check the system's own setting comes back | accepted; UNIT, lab VM case to come | 2026-12-16 |
+| [D-129](#d-129) | On protected starts TGOS's initramfs drops `CAP_SYS_RAWIO` from PID 1's bounding set before udev, dracut's hooks and the boot splash, and measures the deployment as pinned only where no process kept it, so K-11's pass shows the IOMMU domain type lock that an `/etc` mask could switch off unseen | accepted; UNIT, lab VM VIRTUAL (E-264's cases on `cb3eb86`); no debugfs, tracefs or configfs in Protected Gaming Mode | 2026-12-16 |
+| [D-130](#d-130) | From the initramfs until greenboot's check has passed, a kernel panic restarts the PC after 30 s instead of leaving it stopped, so GRUB's count of failed starts (D-135) goes on by itself; after a passed check the system's own setting comes back | accepted; UNIT, lab VM VIRTUAL (four panics restarted after 30 s, on `cb3eb86`) | 2026-12-16 |
 | [D-131](#d-131) | `tgos verify-result --require-min-release VERSION` lets a relying party refuse a PC whose kernel and initrd (K-10's match) only releases older than VERSION shipped, a rollback to a known kernel, without waiting for every verifier's list to withdraw them | accepted; UNIT | 2026-12-16 |
 | [D-132](#d-132) | The image build and `tools/bootfiles.py` take a kernel's config file only when it is byte for byte the config the kernel carries inside (`CONFIG_IKCONFIG=y`), so the options D-125 and D-126 judge are that kernel's | accepted; UNIT, and both published 0.1.8 images read (their kernel passes) | 2026-12-22 |
+| [D-133](#d-133) | A verifier report, shown and not counted, names every kernel module that a protected boot read for loading that is not a file of a TGOS release (IMA's list against a reference list per kernel build), with `ima_policy=critical_data` on the protected entry for `init_module()` | proposed; E-373 research, nothing built | 2026-12-22 |
 | [D-135](#d-135) | TGOS counts the next starts of the running version at every shutdown with nothing loaded, so that GRUB starts the previous version after four starts that stop before greenboot's check (a Protected Gaming Mode start that cannot check its files) | accepted; UNIT; a VM run pending | 2026-12-16 |
 | [D-145](#d-145) | On mains power TGOS keeps the PC's analog sound chip awake with a script that Bazzite's TuneD profiles include; no profile name of TGOS's own is saved in `/etc`, and HDMI chips are left out | accepted; UNIT, and the base's own TuneD on made-up chips | 2026-12-22 |
 | [D-146](#d-146) | A PlayStation controller's sound devices get a lower priority than every other one; they are not hidden or switched off | accepted; UNIT, and the base's own WirePlumber with made-up devices | 2026-12-22 |
@@ -169,6 +170,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-165](#d-165) | Faults of other projects are fixed as patches for those projects; TGOS does not carry the patched packages | accepted | 2026-12-22 |
 | [D-175](#d-175) | A signed result that lies more than five minutes in the reader's future is not current ("early"); the verifier counts a session's age without the wall clock, and gives no result that it cannot record | accepted; UNIT | 2026-12-22 |
 | [D-176](#d-176) | TGOS settles a count of starts at every start, starts the next count right after greenboot's check instead of at the shutdown only, and never lets a count end in a version that never passed the check on this PC | accepted; UNIT, GRUB's part VIRTUAL; a VM run pending | 2026-12-22 |
+| [D-190](#d-190) | No made-up microphone in the image for games that crash without one | working default; the owner has not answered | 2026-12-22 |
 
 ## Records
 
@@ -3539,8 +3541,13 @@ Open decisions that only the project's owner can take are not recorded here unti
     and GRUB keeps its count itself. The setting covers every crash of the initrd's PID 1, and General starts too, which use
     the same initramfs: a General start that fails there now restarts every 10 s instead of freezing, and it is counted
     like the others. Not covered: a missing `/sbin/init` (`ENOENT`), where systemd starts `/bin/sh` from the system as
-    PID 1 instead (`do_reexecute`); since E-262's review (RC-2, [KI-152](known-issues.md)) `tgos-measure-deployment`
-    measures such a start as `unpinned:init`, because it opens the system's init before it measures a pinned word. Nor a
+    PID 1 instead (`do_reexecute`); nothing crashes, and in a lab VM such a start waited at the shell's prompt (VIRTUAL,
+    [KI-152](known-issues.md)). Since E-262's review (RC-2) `tgos-measure-deployment` measures such a start as
+    `unpinned:init`, because it opens the system's init before it measures a pinned word, and since E-372 it then fails,
+    so its `FailureAction=reboot-force` restarts a protected start before the switch, and the start is counted. A General
+    start keeps the shell: nothing is measured there, and when both versions share the broken file it is the last way
+    in (ostree versions share every object whose content is the same, and 0.1.8 and `cb3eb86` shared systemd's). Then
+    the previous version's protected start restarts too, or, before E-372, ends at the shell. Nor a
     system's own systemd that fails after the switch: it reads the system's configuration, not the initrd's. Nor an init
     whose library is missing: the new PID 1 ends and the kernel panics; since [D-130](#d-130) that panic restarts the PC
     after 30 s.
@@ -4257,7 +4264,11 @@ Open decisions that only the project's owner can take are not recorded here unti
 
 **The IOMMU domain type lock is set in TGOS's initramfs, and K-11 shows it (2026-12-16)**
 
-- **Status:** accepted. UNIT (`tests/test_pin_initrd_scripts.py`, E-264). The lab VM case is to come **[UNTESTED]**.
+- **Status:** accepted. UNIT (`tests/test_pin_initrd_scripts.py`, E-264). VIRTUAL: in a lab VM on `cb3eb86` (one run of
+  each case, [records](../evidence/fixes/initrd-rawio-lock/vm-e264/README.md)) the initrd dropped the capability from
+  PID 1 (re-exec 0.43 s), no user-space process had it early in the real root, the lock held with the real root's unit
+  masked (PM-2 fails, `not_met`), and General starts kept it. One start of the same build in E-273's case measured
+  `unpinned:rawio-holder`, a torn read of `/proc` fixed by E-370 ([KI-153](known-issues.md)). Not on a PC.
 - **Context:** on a Protected Gaming Mode start, `tgos-protected-hardening.service` removes `CAP_SYS_RAWIO` from PID 1's
   capability bounding set right after the switch to the real root. Without that capability, nobody can give an IOMMU
   group an identity domain at runtime, so a device without a driver, such as a DMA card, cannot read memory past the
@@ -4299,7 +4310,7 @@ Open decisions that only the project's owner can take are not recorded here unti
      PM-2 stays as it is until K-11 counts.
 - **Consequences:**
   - The boot splash (`plymouthd`), which lives on into the real root, now starts without the capability. That removes
-    PM-2's one regular holder, once a lab run shows it.
+    PM-2's one regular holder (seen in the lab VM: `plymouthd` ran without it; the splash on screen was not captured).
   - Programs in the initrd that send raw SCSI or ATA commands lose them on protected starts. udev in the real root
     already runs without them there. udev's `ata_id` in the initrd may then give SATA disks no serial, and so no
     `/dev/disk/by-id/ata-*` names there **[UNTESTED]**. The protected entry names its root by UUID or label (D-125).
@@ -4311,7 +4322,16 @@ Open decisions that only the project's owner can take are not recorded here unti
     probing before it runs the initrd's init. A disk behind a controller that only udev loads is not read ("unknown"). The
     reads delay udev and the boot splash, at most about 12.5 s when disks do not answer. A `smartctl` left waiting in the
     kernel still holds the capability when the deployment is measured, so the start is measured as unpinned (fails closed).
-    **[UNTESTED]** in a VM and on a PC.
+    In the lab VM a disk on an AHCI controller was read in the initrd in 0.10 s, and the result said `"source":
+    "initramfs"` (VIRTUAL); a sleeping disk and a PC were not tried.
+  - Protected Gaming Mode has no debugfs, tracefs or configfs. systemd's `sys-kernel-debug.mount`,
+    `sys-kernel-tracing.mount` and `sys-kernel-config.mount` have `ConditionCapability=CAP_SYS_RAWIO`, which PID 1 no
+    longer has, so they are skipped (seen in the lab VM; new against 0.1.8, where the lock came after them). Kept so: under
+    `lockdown=integrity` debugfs already refuses every file that can be written or has `ioctl` or `mmap`
+    (`LOCKDOWN_DEBUGFS` is an integrity reason), so what is lost is its read-only files, tracefs (`perf trace`, ftrace
+    tools) and configfs (USB gadgets, storage targets), all root's. No game or gaming tool known to TGOS needs them;
+    LACT, CoreCtrl and MangoHud were not checked **[UNTESTED]**. They stay in General mode. The release thread keeps a
+    line for the 0.1.9 release notes.
   - The real root's `tgos-protected-hardening.service` finds the capability gone and records "not needed (already
     dropped)". Its self-test, its sysctl and its result file are unchanged.
   - The remote residual of R2 closes when K-11 counts.
@@ -4325,7 +4345,10 @@ Open decisions that only the project's owner can take are not recorded here unti
 
 **A kernel panic restarts the PC until the start has passed its health check (2026-12-16)**
 
-- **Status:** accepted. UNIT (`tests/test_panic_restart.py`, E-265). The lab VM case is to come **[UNTESTED]**.
+- **Status:** accepted. UNIT (`tests/test_panic_restart.py`, E-265). VIRTUAL: in a lab VM on `cb3eb86`
+  ([records](../evidence/fixes/panic-restart/vm-e265/README.md)) four panics each restarted after 30 s, `kernel.panic` was
+  30 before greenboot's check and 0 after it passed, and `panic=5` was left alone. Not shown: the end unit after a
+  failed check, the previous version after the count. Not on a PC.
 - **Context:** GRUB counts every start, and after four counted starts that do not pass greenboot's check it starts the
   previous version ([D-135](#d-135)). A count goes on only when the PC starts again. A start that ends in a kernel panic
   stays on the panic: the kernel's default `kernel.panic` is 0, which means "wait for ever", and neither the base nor
@@ -4468,6 +4491,46 @@ Open decisions that only the project's owner can take are not recorded here unti
   in `boot-files.json` (K-10) pins the file itself.
 - **Evidence:** E-371, [tests/test_kernel_embedded_config.py](../tests/test_kernel_embedded_config.py),
   [record](../evidence/fixes/kernel-embedded-config/README.md).
+
+### D-133
+
+**A verifier report names every kernel module that a protected boot read for loading that is not one of a TGOS release's own (2026-12-22)**
+
+- **Status:** proposed. The feasibility note is E-373 ([research](../research/ima-module-attestation.md)); nothing is built
+  yet. On the four recorded TGOS boots (VIRTUAL lab VMs) the IMA list held only module reads, and each one matched a
+  module file of the published image with the same kernel, and none of the other kernel's (UNIT,
+  [record](../evidence/ima-modules/README.md)).
+- **Context:** EAC-1 asks that every loaded module be signed by a trusted key. K-2 shows the signature policy, and the
+  MOK list is shown, but no check says which modules ran: a module signed by an enrolled key, or an older module of the
+  same key with a known flaw, passes the policy (TGOS-IMA-1, WIN-17; rank 4 of the
+  [trust-gap list](anti-cheat-trust-gap.md)). Under Secure Boot the kernel's IMA architecture policy already records
+  every module file read for loading in PCR 10 (path and SHA-256 of the file as read), and the verifier binds that list
+  to the quote, but reads only its first entry, `boot_aggregate` ([D-007](#d-007)).
+- **Decision (proposed):**
+  1. A reference list per kernel build: the SHA-256 of every module file of each published TGOS image with that kernel,
+     and for compressed files also of the unpacked module (what an `init_module()` buffer carries). A tool makes it from
+     the registry, as `tools/bootfiles.py` makes the boot-file list; it lives in `data/reference/`, never in what the
+     judged system reports.
+  2. A verifier report, shown and not counted (as K-11, [D-121](#d-121)), judges the TPM-bound part of the IMA list on a
+     protected boot: each entry after `boot_aggregate` whose digest is not in the list is named with its path. It passes
+     only when every module read and every `init_module()` buffer is in the list, the measured command line carries
+     `ima_policy=critical_data` and no other `ima_policy` word that the verifier has not read, and no IMA policy was
+     loaded (`ima_policy_loaded`).
+  3. The protected entry gains `ima_policy=critical_data`, so `init_module()` buffers are recorded too. An image change
+     (release thread), which changes the measured command line; its own record when it is made.
+- **Why:** the list already exists on every TGOS protected boot, and a digest names the module's exact bytes, which a
+  signature does not. Being shown first keeps a missed case from turning a good PC's verdict into `not_met`.
+- **Rejected alternatives:**
+  1. Blocking `init_module()` instead of measuring it: LoadPin would, but the kernel is built without it; IPE could, but
+     its policy must be signed by a key in the secondary or platform keyring, which TGOS does not hold.
+  2. The `ima-modsig` template with a signature check: it proves who signed a module, not which module, and it changes
+     the template the seal reads.
+  3. A module list inside the image: the system being judged cannot vouch for itself.
+- **Consequences:** a new kernel in the base needs a new list (about 340 KB of digests for 0.1.8's two images), made
+  before the release build like the boot-file entries. What the report cannot see: modules loaded before IMA starts (a
+  `request_module()` between the initramfs unpacking and IMA's late start; whether TGOS's kernel does that is not known
+  **[UNTESTED]**), loads after the quote, and whether an entry was loaded or refused.
+- **Evidence:** E-373, [research](../research/ima-module-attestation.md), [record](../evidence/ima-modules/README.md).
 
 ### D-145
 
@@ -4964,3 +5027,22 @@ patched packages (2026-12-22).**
     its own old code settles nothing (KI-207 stays there), and a choice of 0.1.8 in the menu becomes the default (D-135).
   - The first start after an installation is not counted, because there is nothing to go back to. D-135 said that it was.
 - **Evidence:** E-352, `tests/softboot.py`, `tests/test_edge_recovery.py`, `tests/test_unfinalized_trigger.py`.
+
+### D-190
+**TGOS ships no made-up microphone for games that crash without one (2026-12-22).**
+- **Status:** working default; the owner has not answered.
+- **Situation:** PipeWire 1.6.12, which 0.1.8's base has, no longer names an output's monitor as the default microphone. By one
+  report, a Linux game with the FMOD sound library then crashes at start on a PC without a microphone (KI-220). A silent virtual source, set up in
+  the image for everybody, would probably avoid that.
+- **Decision:** nothing is changed in the image. The ways out for one game are in the list of known issues.
+- **Why:** the crash was not reproduced here, so neither the cause nor the cure is shown. A made-up microphone would appear in the
+  device list of every program, and voice chat would pick it on a PC without a real one: the others hear nothing, and nothing says why.
+- **Rejected alternatives:**
+  1. The virtual source, for the reasons above.
+  2. The variable `FMOD_ALSA_DEVICE=pipewire` for every program. It changes the sound path of all games with FMOD, also of those that
+     work, and nobody has tried that.
+  3. Going back to PipeWire 1.6.11, or taking the change out. It was made on purpose: a program that asks for the microphone should not get a
+     recording of what is being played.
+- **Consequences:** a player with such a game has to find the way out in the documents. Look at it again when PipeWire or FMOD
+  answers, or when the crash is seen on a TGOS PC.
+- **Evidence:** E-402, [notes](upstream/pipewire-fmod-no-microphone.md).

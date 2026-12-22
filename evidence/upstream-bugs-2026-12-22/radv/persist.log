@@ -1,0 +1,10 @@
+== /w/mesa-26.3.1, MESA_DISK_CACHE_SINGLE_FILE=0
+no handler, ends by the signal: the second start is broken in 0 of 20
+lives for 0 ms more: the second start is broken in 2 of 20
+lives for 1 ms more: the second start is broken in 18 of 20
+lives for 10 ms more: the second start is broken in 20 of 20
+== /w/mesa-26.3.1, MESA_DISK_CACHE_SINGLE_FILE=1
+no handler, ends by the signal: the second start is broken in 0 of 20
+lives for 0 ms more: the second start is broken in 8 of 20
+lives for 1 ms more: the second start is broken in 20 of 20
+lives for 10 ms more: the second start is broken in 20 of 20

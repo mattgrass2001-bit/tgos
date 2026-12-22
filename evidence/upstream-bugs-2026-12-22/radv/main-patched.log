@@ -1,0 +1,74 @@
+== graphics pipelines, vertex and fragment shader
+-- 1st start, memory full
+graphics 0 to 452: VK_SUCCESS
+graphics 453 to 599: VK_ERROR_OUT_OF_DEVICE_MEMORY, no handle
+   (requests refused: 147)
+   exit 0
+-- 2nd start, memory free
+graphics 0 to 599: VK_SUCCESS
+   exit 0
+== the same, only one request refused
+-- 1st start, memory full
+graphics 0 to 452: VK_SUCCESS
+graphics 453 to 453: VK_ERROR_OUT_OF_DEVICE_MEMORY, no handle
+graphics 454 to 599: VK_SUCCESS
+   (requests refused: 1)
+   exit 0
+-- 2nd start, memory free
+graphics 0 to 599: VK_SUCCESS
+   exit 0
+== graphics pipelines with a geometry shader (GFX8, with a GS copy shader)
+-- 1st start, memory full
+graphics 0 to 39: VK_SUCCESS
+graphics 40 to 599: VK_ERROR_OUT_OF_DEVICE_MEMORY, no handle
+   (requests refused: 560)
+   exit 0
+-- 2nd start, memory free
+graphics 0 to 599: VK_SUCCESS
+   exit 0
+== graphics pipelines with a geometry shader (GFX12)
+-- 1st start, memory full
+graphics 0 to 271: VK_SUCCESS
+graphics 272 to 599: VK_ERROR_OUT_OF_DEVICE_MEMORY, no handle
+   (requests refused: 328)
+   exit 0
+-- 2nd start, memory free
+graphics 0 to 599: VK_SUCCESS
+   exit 0
+== compute pipelines
+-- 1st start, memory full
+compute 0 to 1359: VK_SUCCESS
+compute 1360 to 1999: VK_ERROR_OUT_OF_DEVICE_MEMORY, no handle
+   (requests refused: 640)
+   exit 0
+-- 2nd start, memory free
+compute 0 to 1999: VK_SUCCESS
+   exit 0
+== the same, only one request refused
+-- 1st start, memory full
+compute 0 to 1359: VK_SUCCESS
+compute 1360 to 1360: VK_ERROR_OUT_OF_DEVICE_MEMORY, no handle
+compute 1361 to 1999: VK_SUCCESS
+   (requests refused: 1)
+   exit 0
+-- 2nd start, memory free
+compute 0 to 1999: VK_SUCCESS
+   exit 0
+== shader objects
+-- 1st start, memory full
+object 0 to 225: VK_SUCCESS
+object 226 to 999: VK_ERROR_OUT_OF_DEVICE_MEMORY, no handle
+   (requests refused: 2320)
+   exit 0
+-- 2nd start, memory free
+object 0 to 999: VK_SUCCESS
+   exit 0
+== shader objects, linked
+-- 1st start, memory full
+object 0 to 271: VK_SUCCESS
+object 272 to 999: VK_ERROR_OUT_OF_DEVICE_MEMORY, no handle
+   (requests refused: 2184)
+   exit 0
+-- 2nd start, memory free
+object 0 to 999: VK_SUCCESS
+   exit 0
