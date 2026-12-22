@@ -11,7 +11,7 @@
 # The keys of the lab (updates, the TPMs' certificates, the login) are made here and are gone with the machine. Nothing is signed for anybody or published, and no secret is used.
 set -euo pipefail
 REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
-DIR=/var/tgos-lab
+DIR=${TGOS_LAB_DIR:-/var/tgos-lab}
 VER=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' "$REPO/src/tgos/__init__.py")
 MEM=$(awk '/^MemTotal:/ {print int($2 / 1024)}' /proc/meminfo)
 # The machine has nothing else to do, so the lab gets all but 1.5 GB of its memory (lab/host-container.sh takes 70 % on a PC that people use), and VMs that less 5 GB for the builds.
@@ -74,7 +74,7 @@ previous() {
 run() {
   local old=$1 log="$REPO/evidence/M5/$VER/release-run.log" rc=0 watch
   mkdir -p "${log%/*}"
-  ( while sleep 300; do echo "[$(date -u +%T)] disk $(df --output=used,avail -BG / | tail -1 | xargs), memory $(free -m | sed -n 2p | awk '{print $3 " of " $2 " MB"}')"; done ) >"$DIR/room.log" & watch=$!
+  ( while sleep 300; do echo "[$(date -u +%T)] disk $(df --output=used,avail -BG / | tail -1 | xargs), memory $(free -m | sed -n 2p | awk '{print $3 " of " $2 " MB"}')"; done ) >"$DIR/room.log" 2>&1 & watch=$!
   {
     echo "##### TIME start: release-all.sh --from m6-protected-$old, $(date -Is), on GitHub's machine (commit $(git -C "$REPO" -c safe.directory="$REPO" rev-parse HEAD))"
     lab env BIB_CPUS="0-$(($(nproc) - 1))" lab/release-all.sh --from "m6-protected-$old" 2>&1 || rc=$?
@@ -93,7 +93,7 @@ keep() {
     cp "$iso.sha256" "$out/"; split -b 1900M -d -a 1 --numeric-suffixes=1 "$iso" "$out/$(basename "$iso").part"
   fi
   # the journals of the VM and of the lab say why a run stopped
-  tar -C "$DIR" -cf - $(cd "$DIR" && ls -d vms/*/logs build/logs room.log 2>/dev/null) | zstd -q -10 -o "$out/lab-logs.tar.zst"
+  (cd "$DIR"; find . -path './vms/*/logs' -print0 -o -path ./build/logs -print0 -o -path ./room.log -print0) | tar -C "$DIR" --null -T - -cf - | zstd -q -10 -o "$out/lab-logs.tar.zst"
   ls -l "$out"
 }
 

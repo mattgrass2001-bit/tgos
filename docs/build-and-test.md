@@ -377,6 +377,28 @@ published, and the workflow has no secrets and read access only. The PC in the V
 (`lab/cloud/install-disk.sh`), so it did not go through Anaconda, except in the `installs` cases. Before a branch is merged,
 `request.txt` goes back to its comments only.
 
+### The release run on GitHub's machines
+
+[.github/workflows/lab-release.yml](../.github/workflows/lab-release.yml) makes [the whole release run](#a-release) on one of these machines, in the
+same container that the lab has on a PC (`lab/host-container.sh`), so nobody's PC is needed for it. One line with the version before in
+[lab/github/release.txt](../lab/github/release.txt), pushed on a branch `release/...` or `wip/...`, starts it:
+
+```
+0.1.9
+```
+
+[lab/github/release-run.sh](../lab/github/release-run.sh) builds the container, installs the published image of that version on `tgos-dev` (by its digest in
+`release/tested-images.json`), waits until its files have fs-verity, takes the snapshot `m6-protected-VERSION`, and runs `lab/release-all.sh`
+from it. The lab's keys are made there and go with the machine. Two artifacts of the run stay for two weeks:
+
+| Artifact | What it holds |
+|---|---|
+| `records` | `evidence.tar.zst`, every file of the repository that the run made or changed (`evidence/`, `release/tested-images.json`), and `lab-logs.tar.zst`, the logs of the VMs and builds, also of a run that stopped |
+| `installer` | the installer for users in parts of less than 2 GiB, with its SHA-256; only of a run in which every step passed |
+
+Unpack `evidence.tar.zst` in a checkout of the same commit, look at it, scan it for personal data ([recording results](#recording-results)), and
+commit it. A run that stopped begins again from the start, on a new machine.
+
 ### Runs longer than a job
 
 GitHub ends a job after six hours. [.github/workflows/lab-long.yml](../.github/workflows/lab-long.yml) carries a VM from one machine to the next:
@@ -479,7 +501,7 @@ lab shell is root.
 
 ### The run
 
-In the lab shell, for the version after 0.1.8:
+On one of GitHub's machines ([how](#the-release-run-on-githubs-machines)), or in the lab shell, for the version after 0.1.8:
 
 ```
 bash lab/release-all.sh --from m6-protected-0.1.8
