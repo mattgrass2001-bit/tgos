@@ -33,6 +33,7 @@ On Windows, Microsoft and the makers of anti-cheat software keep lists of signed
 |---|---|---|
 | An update adds the word to the protected entry of a PC with 0.1.8, after its own words | UNIT | `tests/test_update_kargs.py` |
 | The build stops when the line is missing, and the driver comes by no number of an AMD processor | UNIT | `tests/test_closed_modules.py`, with the module lists of the base's own kernel |
+| K-6 finds nothing wrong with the new protected line, neither this version's nor 0.1.8's, whose verifiers are in use | UNIT, by hand on 2026-12-22 for 0.1.8 | `k6_findings()` of both on the line made from `data/protected-kargs.conf` |
 | A whole PC | @@VM385@@ | the VM case `a-driver-that-hands-out-the-processor` |
 
 Not shown: a PC with an AMD processor. In the VM the driver finds no processor of its kind and hands out nothing; the case shows whether it is loaded.
