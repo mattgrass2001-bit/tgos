@@ -4,9 +4,9 @@
     python3 -I tools/unpack-base.py FOLDER            the desktop base (the digest in lab/bases.sh)
     python3 -I tools/unpack-base.py FOLDER nvidia     the NVIDIA base
 
-FOLDER must not exist or must be empty. It needs about 11 GB (4.5 GB are downloaded) and about a minute on a fast line. Every part is checked against the pinned digest, so
-the files are the pinned base's; whether Universal Blue signed that digest is checked by the image build (lab/bases.sh), not here. No password and no account is used.
-Run it as root to keep the owners of the files. Nothing is started and nothing outside FOLDER is written. Needs `tar`, and zstd as Python's module
+FOLDER must not exist or must be empty. The work is done in FOLDER.partial, which becomes FOLDER at the end, so a FOLDER with files in it is complete; nothing else is written. It needs up to
+15 GB (4.5 GB are downloaded, 11 GB stay) and about a minute on a fast line. Every part is checked against the pinned digest before it is unpacked, so the files are the pinned base's; whether Universal Blue signed that digest is checked by the image build (lab/bases.sh), not here. No password and no account is used.
+Run it as root to keep the owners of the files. Nothing is started. Needs `tar`, and zstd as Python's module
 `compression.zstd` (3.14), the module `zstandard`, or the program `zstd`.
 Some versions of `tar` do not make a link that leads out of FOLDER (an absolute one) and write its target into a plain file instead; tar's message is then shown. A program that
 is run with FOLDER as its root (chroot) may trip over such a file: /etc/nsswitch.conf and the files of /etc/crypto-policies/back-ends are links like that.
@@ -86,11 +86,38 @@ def decompress(path: Path, out) -> None:
         subprocess.run(["zstd", "-dc", str(path)], stdout=out, check=True)
 
 
+def unpack(reg: Registry, layers: list[dict], parts: Path, root: Path) -> list[str]:
+    """The layers, in order, into the new folder ROOT; what tar said is the result."""
+    parts.mkdir()
+    root.mkdir()
+    messages: list[str] = []
+    with concurrent.futures.ThreadPoolExecutor(8) as pool:
+        jobs = [pool.submit(reg.blob, x["digest"], parts / f"{i}") for i, x in enumerate(layers)]
+        try:
+            for job in jobs:                                                  # in order: a later layer replaces files of an earlier one
+                part = job.result()
+                with tempfile.TemporaryFile("w+") as said:
+                    tar = subprocess.Popen(["tar", "-x", "-p", "--numeric-owner", "--overwrite", "-C", str(root), "-f", "-"], stdin=subprocess.PIPE, stderr=said)
+                    decompress(part, tar.stdin)
+                    tar.stdin.close()
+                    failed = tar.wait()
+                    said.seek(0)
+                    messages += said.read().splitlines()
+                if failed:
+                    raise SystemExit("unpack-base: tar failed: " + " / ".join(messages[-3:]))
+                part.unlink()
+        finally:
+            pool.shutdown(wait=False, cancel_futures=True)
+    if gone := list(root.rglob(".wh.*")):
+        raise SystemExit(f"unpack-base: the image deletes files by whiteouts, which this tool does not apply: {gone[:3]}")
+    return messages
+
+
 def main(argv: list[str]) -> int:
     if len(argv) not in (1, 2) or argv[0].startswith("-") or argv[1:] not in ([], ["desktop"], ["nvidia"]):
         print(__doc__)
         return 2
-    folder = Path(argv[0])
+    folder = Path(argv[0]).absolute()
     if folder.exists() and (not folder.is_dir() or any(folder.iterdir())):
         raise SystemExit(f"unpack-base: {folder} is not an empty folder")
     repo, digest = pinned(argv[1] if argv[1:] else "desktop")
@@ -102,25 +129,13 @@ def main(argv: list[str]) -> int:
     if any(not x["mediaType"].endswith("tar+zstd") for x in layers):
         raise SystemExit("unpack-base: a layer is not tar+zstd")
     print(f"{repo}@{digest}: {len(layers)} layers, {sum(x['size'] for x in layers) / 1e9:.1f} GB", flush=True)
-    folder.mkdir(parents=True, exist_ok=True)
-    messages: list[str] = []
-    with tempfile.TemporaryDirectory(dir=folder.resolve().parent) as tmp, concurrent.futures.ThreadPoolExecutor(8) as pool:
-        jobs = [pool.submit(reg.blob, x["digest"], Path(tmp) / f"{i}") for i, x in enumerate(layers)]
-        for job in jobs:                                                      # in order: a later layer replaces files of an earlier one
-            part = job.result()
-            with tempfile.TemporaryFile("w+") as said:
-                tar = subprocess.Popen(["tar", "-x", "-p", "--numeric-owner", "--overwrite", "-C", str(folder), "-f", "-"], stdin=subprocess.PIPE, stderr=said)
-                decompress(part, tar.stdin)
-                tar.stdin.close()
-                failed = tar.wait()
-                said.seek(0)
-                messages += said.read().splitlines()
-            if failed:
-                raise SystemExit("unpack-base: tar failed: " + " / ".join(messages[-3:]))
-            part.unlink()
-    gone = [p for p in folder.rglob(".wh.*")]
-    if gone:
-        raise SystemExit(f"unpack-base: the image deletes files by whiteouts, which this tool does not apply: {gone[:3]}")
+    work = folder.with_name(folder.name + ".partial")
+    work.mkdir(parents=True)                                                  # an error if it is there: another run, or what a killed run left
+    try:
+        messages = unpack(reg, layers, work / "parts", work / "root")
+        (work / "root").rename(folder)
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
     for text in sorted(set(m for m in messages if "saved as a file: " not in m)):
         print(text)
     print("unpacked into", folder)

@@ -114,8 +114,8 @@ python3 "$CTX/image/build/branding.py" --tgos-version "$TGOS_VERSION" --image-ve
 # --- 6b. where updates come from, and the rule that they must be signed --------------------------------------
 python3 "$CTX/image/build/update-source.py" --source /usr/lib/tgos/data/update-source.json --variant "$TGOS_VARIANT"
 
-# --- 6c. the desktop's power settings: TGOS's TuneD profiles on mains power, which keep the sound chip awake (D-145) -----
-python3 "$CTX/image/build/power-profiles.py"
+# --- 6c. sound: Bazzite's TuneD profiles for "Balanced" and "Performance" also keep the sound chip awake on mains power (D-145) -----
+python3 "$CTX/image/build/sound-profiles.py"
 
 # --- 7. packaging hooks: every packaging/*/install.sh (e.g. the security dashboard) ---------------------------
 shopt -s nullglob

@@ -1,45 +1,55 @@
 == the new test file on this tree
-tests/test_everyday_sound.py                                 38 passed in 5.05s
+tests/test_everyday_sound.py                                 53 passed in 1.17s
 == the same tests on an image without the new files (the old image), and with a build.sh without the new lines
-tests/test_everyday_sound.py                                 38 failed in 1.08s
+tests/test_everyday_sound.py                                 53 failed in 1.77s
 == mutants
-rule: every Sony device                                      2 failed, 36 passed in 1.89s
-rule: every controller                                       1 failed, 37 passed in 1.68s
-rule: no DualShock adaptor                                   1 failed, 37 passed in 1.88s
-rule: only the DualSense                                     3 failed, 35 passed in 1.66s
-rule: only the speaker                                       18 failed, 20 passed in 0.80s
-rule: only the microphone                                    18 failed, 20 passed in 0.75s
-rule: the dot is any character                               1 failed, 37 passed in 0.81s
-rule: plain text, not a pattern                              18 failed, 20 passed in 0.80s
-rule: priority as high as other USB devices                  1 failed, 37 passed in 0.75s
-rule: no priority.driver                                     1 failed, 37 passed in 0.72s
-rule: the controller is switched off                         1 failed, 37 passed in 0.64s
-script: HDMI chips too                                       2 failed, 36 passed in 0.68s
-script: no HDMI chip of Intel only                           2 failed, 36 passed in 0.71s
-script: every driver                                         2 failed, 36 passed in 0.76s
-script: every kind of controller                             3 failed, 35 passed in 0.70s
-script: also a chip that is on                               3 failed, 35 passed in 0.65s
-script: no note                                              3 failed, 35 passed in 0.75s
-script: writes auto                                          2 failed, 36 passed in 0.76s
-script: stop writes on                                       2 failed, 36 passed in 0.73s
-script: stop puts every chip back                            3 failed, 35 passed in 0.67s
-script: stop keeps the note                                  2 failed, 36 passed in 0.70s
-script: stop needs a note                                    1 failed, 37 passed in 0.71s
-script: stop does not look whether the chip is there         1 failed, 37 passed in 0.67s
-script: any word starts                                      1 failed, 37 passed in 0.69s
-script: the exit code of the last write                      6 failed, 32 passed in 0.59s
-script: sh                                                   4 failed, 34 passed in 0.61s
-profile: balanced without the base's                         1 failed, 37 passed in 2.05s
-profile: balanced without the script                         1 failed, 37 passed in 1.85s
-profile: performance includes balanced                       1 failed, 37 passed in 1.12s
-profile: TuneD's own audio option                            1 failed, 37 passed in 0.97s
-profile: a fixed path                                        1 failed, 37 passed in 0.57s
-step: changes [battery] too                                  1 failed, 37 passed in 0.57s
-step: only balanced                                          7 failed, 31 passed in 0.56s
-step: does not compare with the base                         2 failed, 36 passed in 0.56s
-step: does not count the lines                               3 failed, 35 passed in 0.53s
-step: does not look for the profiles                         4 failed, 34 passed in 0.53s
-step: writes nothing                                         1 failed, 37 passed in 0.52s
-build.sh: the script is not a program                        1 failed, 37 passed in 0.53s
-build.sh: does not run the step                              1 failed, 37 passed in 0.50s
-the script's file mode                                       7 failed, 31 passed in 0.67s
+rule: every Sony device                                      2 failed, 51 passed in 1.24s
+rule: every controller                                       1 failed, 52 passed in 1.19s
+rule: no DualShock adaptor                                   1 failed, 52 passed in 1.24s
+rule: only the DualSense                                     3 failed, 50 passed in 1.24s
+rule: only the speaker                                       18 failed, 35 passed in 1.38s
+rule: only the microphone                                    18 failed, 35 passed in 1.40s
+rule: the dot is any character                               1 failed, 52 passed in 1.36s
+rule: plain text, not a pattern                              18 failed, 35 passed in 1.35s
+rule: priority as high as other USB devices                  1 failed, 52 passed in 1.21s
+rule: no priority.driver                                     1 failed, 52 passed in 1.16s
+rule: the controller is switched off                         1 failed, 52 passed in 1.17s
+script: HDMI chips too                                       2 failed, 51 passed in 1.21s
+script: no HDMI chip of Intel only                           2 failed, 51 passed in 1.26s
+script: every driver                                         2 failed, 51 passed in 1.24s
+script: every kind of controller                             5 failed, 48 passed in 1.21s
+script: also a chip that is on                               5 failed, 48 passed in 1.35s
+script: no note                                              6 failed, 47 passed in 1.23s
+script: writes auto                                          2 failed, 51 passed in 1.23s
+script: stop writes on                                       4 failed, 49 passed in 1.18s
+script: stop puts every chip back                            5 failed, 48 passed in 1.24s
+script: stop keeps the note                                  4 failed, 49 passed in 1.13s
+script: stop needs a note                                    1 failed, 52 passed in 1.12s
+script: stop does not look whether the chip is there         1 failed, 52 passed in 1.07s
+script: any word starts                                      1 failed, 52 passed in 1.24s
+script: the exit code of the last write                      9 failed, 44 passed in 1.16s
+script: sh                                                   4 failed, 49 passed in 1.20s
+script: also on battery                                      1 failed, 52 passed in 1.21s
+script: only on battery                                      3 failed, 50 passed in 1.19s
+script: does not know "stop full_rollback"                   2 failed, 51 passed in 1.19s
+script: the note keeps only the last chip                    5 failed, 48 passed in 1.23s
+script: changes a chip that it could not note                1 failed, 52 passed in 1.24s
+script: another /sys                                         1 failed, 52 passed in 1.21s
+script: the note in a folder that nobody makes               1 failed, 52 passed in 1.19s
+script: another program for the battery                      1 failed, 52 passed in 1.18s
+profile: TuneD's own audio option                            1 failed, 52 passed in 1.15s
+profile: a fixed path                                        1 failed, 52 passed in 1.15s
+step: only balanced                                          10 failed, 43 passed in 1.26s
+step: does not compare the setting with the base             4 failed, 49 passed in 1.20s
+step: does not compare the include with the base             7 failed, 46 passed in 1.19s
+step: does not count the includes                            2 failed, 51 passed in 1.18s
+step: drops what the base includes                           1 failed, 52 passed in 1.27s
+step: does not look for TGOS's profile                       1 failed, 52 passed in 1.30s
+step: writes the first before it read the second             9 failed, 44 passed in 1.28s
+step: writes nothing                                         2 failed, 51 passed in 1.18s
+step: another default root                                   1 failed, 52 passed in 1.22s
+build.sh: the script is not a program                        1 failed, 52 passed in 1.16s
+build.sh: does not run the step                              1 failed, 52 passed in 1.20s
+build.sh: the step after the image checks                    1 failed, 52 passed in 1.13s
+a profile name of TGOS's own                                 1 failed, 52 passed in 1.25s
+the script's file mode                                       10 failed, 43 passed in 1.57s

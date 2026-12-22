@@ -53,7 +53,7 @@ Impact is how many users meet it and how much it spoils a session. Effort is the
 | 15 | A guide for CachyOS puts `game-performance %command%` in a game's launch options; Bazzite has no such command, so the game does not start | Low: one forum thread found in which a mistyped copy of the line stopped a game; no report of the CachyOS line itself | One small script that only starts the game | On `dev`, UNIT: [15](#15-game-performance-from-cachyos-guides) |
 | 16 | The screen locks, dims or the PC sleeps during a game played only with a controller: Plasma counts only keyboards, mice and touch as activity, and KWin's controller plugin is off by default (on only in 6.7.0) | Low to medium: controller play where neither Steam, the launcher nor the game holds the screen awake | A small user service | On `dev`, UNIT; the service also tried on the development PC with a made-up controller: [16](#16-the-screen-locks-during-a-game-played-with-a-controller) |
 | 17 | A PlayStation controller on a USB cable takes over the sound: the game plays through the controller, and voice chat hears its microphone | Medium: everybody who plays with a DualSense or DualShock 4 on a cable and never chose an output | One small file | On `dev`, UNIT; the base's own WirePlumber tried with made-up devices: [17](#17-a-playstation-controller-that-takes-over-the-sound) |
-| 18 | A pop or click from the speakers or headphones each time sound starts after a pause: the kernel powers the mainboard's sound chip down after 1 to 10 seconds | Medium: many mainboards, all day | A TuneD profile with a small script | On `dev`, UNIT; the base's own TuneD tried with made-up chips: [18](#18-a-pop-when-sound-starts-after-a-pause) |
+| 18 | A pop or click from the speakers or headphones when sound starts after a pause: the kernel powers the PC's analog sound chip down after 1 to 10 seconds | Medium: some mainboards and laptops, all day | A small script in Bazzite's TuneD profiles | On `dev`, UNIT; the base's own TuneD tried with made-up chips: [18](#18-a-pop-when-sound-starts-after-a-pause) |
 
 ## Already handled by the base or by Fedora
 
@@ -480,7 +480,7 @@ Both items are defaults of the image. For both, the base's own programs were run
   ([question](https://answeroverflow.com/m/1348401980351189182), no answer on the page); a Steam Deck owner writes "I noticed the audio settings defaulted to the Dualsense"
   ([thread](https://steamcommunity.com/discussions/forum/11/4406291330027169590), 2024). Two reports; how many people meet it was not counted.
 - **Why.** WirePlumber gives a USB sound device a higher priority than the mainboard or the monitor (`scripts/monitors/alsa.lua` in the base: 1100 for the controller's speaker, 1009 for the mainboard's output, 696 for a monitor; 2100
-  against 2009 for the microphones). With no choice by the person, the highest wins. Reproduced with the base's WirePlumber 0.5.18.
+  against 2009 for the microphones). With no choice by the person, the highest wins. Reproduced with the base's WirePlumber 0.5.18, with a plain device and with the split devices that the base's ALSA profile makes of a DualSense.
 - **The fix.** `image/files/usr/share/wireplumber/wireplumber.conf.d/60-tgos-controller-sound.conf` gives the sound devices of these controllers the priority 100, below every other device. The names are Sony's controllers and the DualShock 4 USB
   adaptor only; Sony's headsets and other makers' controllers and headsets are not touched. [D-146](decisions.md#d-146).
 - **What stays.** The controller can still be chosen: a choice in the sound settings wins over every priority (tried with `wpctl set-default`, speaker and microphone). When it is the only sound device, it is used. A PC with no other
@@ -488,30 +488,32 @@ Both items are defaults of the image. For both, the base's own programs were run
 - **Who sees a difference.** A person who wants the sound on the controller and never chose it must choose it once.
 - **Not covered.** A person who chose the controller once, on purpose or not, keeps that choice. A controller on Bluetooth has no sound device of this kind. The device names are from public reports of these controllers, not from a TGOS PC. [UNTESTED]
 - **Way back.** An empty file of the same name in `~/.config/wireplumber/wireplumber.conf.d` (tried).
-- **Check on a running TGOS.** With the controller on a cable: `wpctl status` shows the star at another output, and `pw-dump | grep -A40 usb-Sony | grep priority.session` shows 100. [UNTESTED]
+- **Check on a running TGOS.** With the controller on a cable, `wpctl status` shows the star at another output, and this shows 100 for each of the controller's devices:
+  `pw-dump | jq -r '.[].info.props? | select(."node.name"? // "" | test("^alsa_.*usb-Sony.*(sink|source)$")) | "\(."node.name") \(."priority.session")"'`. [UNTESTED]
 - **Test.** `tests/test_everyday_sound.py`.
 
 ### 18. A pop when sound starts after a pause
 
 - **What people see.** A pop or click from speakers or headphones when a sound starts after a pause, or a few seconds after it ended. Posters in
-  [KDE's forum](https://discuss.kde.org/t/popping-clicking-sound-when-using-balanced-power-saving-profile/28081) (January 2025) traced it to TuneD's "balanced" profile, and removing that profile's audio part fixed it for two of them; a
-  [Fedora thread](https://discussion.fedoraproject.org/t/unable-to-automatically-set-snd-hda-intel-power-save-to-0/141784) ends at TuneD too. Universal Blue's forum has a
-  [Bazzite thread](https://universal-blue.discourse.group/t/bazzite-audio-crackling/4682) that names the chip's power saving.
+  [KDE's forum](https://discuss.kde.org/t/popping-clicking-sound-when-using-balanced-power-saving-profile/28081) (January 2025) traced it to TuneD's profiles for "Balanced" and "Power Saver", and taking the audio part out of the profile fixed it
+  for two of them; a [Fedora thread](https://discussion.fedoraproject.org/t/unable-to-automatically-set-snd-hda-intel-power-save-to-0/141784) ends at TuneD too. Universal Blue's forum has a
+  [Bazzite thread](https://universal-blue.discourse.group/t/bazzite-audio-crackling/4682) that names the chip's power saving. No report names "Performance"; it is included because the kernel's own delay there is shorter.
 - **Why.** The kernel powers an HD-audio chip down when it was not used for a while; its [text on power saving](https://docs.kernel.org/sound/designs/powersave.html) says that "you might hear click noise/pop when changing the
   power state". The base's kernel does it after 1 second (`CONFIG_SND_HDA_POWER_SAVE_DEFAULT=1`), TuneD's `balanced` sets 10 seconds, and the performance profile sets nothing, so there it is 1 second.
-- **The fix.** On mains power the desktop's settings "Balanced" and "Performance" start TGOS's TuneD profiles `tgos-balanced` and `tgos-performance`. Each includes Bazzite's own profile and one script, `tgos-sound-awake/script.sh`, which
-  writes `on` to the `power/control` of the mainboard's sound chip. "Power Saver" and "Balanced" on battery stay Bazzite's, and the script then gives the chip back to the kernel. The sound part of a graphics card or of a processor's
-  graphics (HDMI, DisplayPort) is left out, because keeping it awake can keep the graphics card awake while the monitor sleeps (KI-81). [D-145](decisions.md#d-145).
-- **Seen with the base's TuneD 2.29.0 and tuned-ppd:** the chip is `on` after the start, after "Performance" and after "Balanced", `auto` in "Power Saver" and after TuneD ends; both HDMI chips stay `auto`. A PC that comes from an older version
-  with "Performance" chosen gets `tgos-performance` at the next start. The base's SELinux policy allows TuneD each step.
+- **The fix.** Bazzite's TuneD profiles for the desktop's settings "Balanced" and "Performance" also include `tgos-sound-awake`. Its script writes `on` to the `power/control` of the PC's analog HD-audio chips when the PC runs on mains power (or has no
+  battery), and gives them back to the kernel when the profile ends. "Power Saver" and battery use stay as Bazzite has them. The sound part of a graphics card or of a processor's graphics (HDMI, DisplayPort) is left out, because keeping it
+  awake can keep the graphics card awake while the monitor sleeps (KI-81). [D-145](decisions.md#d-145).
+- **Seen with the base's TuneD 2.29.0 and tuned-ppd:** the chip is `on` after the start, after "Performance" and after "Balanced", and `auto` in "Power Saver", in the battery profile and after TuneD ends; both HDMI chips stay `auto`. The base's
+  SELinux policy allows TuneD each step. A PC that changes to an image without TGOS's profile keeps working power settings.
 - **Cost.** The chip and its controller draw power all the time on mains power. That was not measured.
-- **Not covered.** (KI-170) A pop with another cause, such as an amplifier in the speakers; HDMI, TVs and USB sound devices (for those the opt-in tweak of [item 10](#10-sound-that-pops-after-a-pause)); "Performance" on battery keeps the chip
-  awake too, because the base has no battery profile for it; a sound card added while the PC runs is seen at the next change of the power setting.
+- **Not covered.** (KI-170) "Power Saver", where the pop can stay; chips that the kernel drives another way (Intel's SOF driver in many laptops, a mainboard whose sound is a USB device inside); HDMI, TVs and USB sound devices (for these the opt-in
+  tweak of [item 10](#10-sound-that-pops-after-a-pause)); a pop with another cause, such as an amplifier in the speakers. "Performance" keeps the chip awake when the PC is unplugged afterwards. A sound chip that appears late is seen at the next
+  change of the power setting, and each change lets the chip go for a moment, so one pop is possible there.
 - **Way back.** `sudo mkdir -p /etc/tuned/profiles/tgos-sound-awake && echo '[main]' | sudo tee /etc/tuned/profiles/tgos-sound-awake/tuned.conf`, then restart: TuneD takes this empty profile instead of the image's, and the chip stays `auto`
   (tried with the base's TuneD, not on a PC).
-- **Check on a running TGOS.** `tuned-adm active` names `tgos-balanced` or `tgos-performance`; `grep . /sys/bus/hdaudio/devices/hdaudioC*/power/control` shows `on` for the mainboard's chip; a sound after 30 seconds of silence starts without the
-  pop. [UNTESTED]
-- **Test.** `tests/test_everyday_sound.py`; the build stops if a later base gives the two settings other profiles (`image/build/power-profiles.py`).
+- **Check on a running TGOS.** `grep . /sys/bus/hdaudio/devices/hdaudioC*/power/control` shows `on` for the analog chip and `auto` for the others (no line for it: the PC's sound is not such a chip); a sound after 30 seconds of silence starts
+  without the pop. [UNTESTED]
+- **Test.** `tests/test_everyday_sound.py`; the build stops if a later base changes these profiles or the settings that use them (`image/build/sound-profiles.py`).
 
 ## Not done
 

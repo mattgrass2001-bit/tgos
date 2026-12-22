@@ -1,5 +1,5 @@
 #!/bin/bash
-# Runs the programs of the unpacked base with TGOS's files of items 17 and 18 (docs/linux-annoyances.md) on made-up hardware: its TuneD with tuned-ppd, and its PipeWire with WirePlumber. About 30 seconds.
+# Runs the programs of the unpacked base with TGOS's files of items 17 and 18 (docs/linux-annoyances.md) on made-up hardware: its TuneD with tuned-ppd, and its PipeWire with WirePlumber. About 50 seconds.
 #
 #     python3 -I tools/unpack-base.py /some/folder        # once: 11 GB
 #     sudo evidence/fixes/everyday-sound/on-the-base.sh /some/folder
@@ -7,7 +7,7 @@
 # It needs root and `unshare` and is meant for a throwaway container, not for a PC that somebody uses. The base's folder is not changed: everything is written to an overlay in FOLDER.work, which is
 # removed at the end. The programs run in their own namespaces (mounts, processes, network) with a made-up /sys and a /dev of seven files, so they reach no device of this machine; /proc/sys is read-only.
 set -eu
-[ $# = 1 ] && [ -f "$1/usr/lib/os-release" ] && [ "$(id -u)" = 0 ] || { sed -n '2,8p' "$0"; exit 2; }
+[ $# = 1 ] && [ -f "$1/usr/lib/os-release" ] && [ "$(id -u)" = 0 ] || { sed -n '2,9p' "$0"; exit 2; }
 here=$(cd "$(dirname "$0")" && pwd); image=$here/../../../image; base=$(cd "$1" && pwd); work=$base.work; R=$work/root
 mkdir "$work"
 trap 'umount "$R" 2>/dev/null; rm -rf -- "$work"' EXIT
@@ -31,10 +31,10 @@ echo "== the base: $(sed -n 's/^OSTREE_VERSION=//p' "$R/usr/lib/os-release")"
   mode=644; [ "${f##*/}" != script.sh ] || mode=755
   install -D -m $mode "$image/files/$f" "$R/$f"
 done
-cp "$R/etc/tuned/ppd.conf" "$work/ppd.conf"
-python3 -I "$image/build/power-profiles.py" --root "$R"
-diff "$work/ppd.conf" "$R/etc/tuned/ppd.conf" | grep '^[<>]' || true
 mkdir "$R/wptest"
+cp -a "$base/usr/lib/tuned/profiles" "$R/wptest/base-profiles"
+python3 -I "$image/build/sound-profiles.py" --root "$R"
+diff -r "$R/wptest/base-profiles" "$R/usr/lib/tuned/profiles" | grep '^[<>O]' || true
 cp "$here"/base/*.sh "$here"/base/*.py "$R/wptest/"
 cat "$here/base/fake-devices-head.lua" "$R/usr/share/wireplumber/scripts/monitors/alsa.lua" "$here/base/fake-devices-tail.lua" >"$R/wptest/fake-alsa.lua"
 bash "$here/base/fake-sys.sh" "$R/sys"
@@ -42,9 +42,7 @@ bash "$here/base/fake-sys.sh" "$R/sys"
 chroot "$R" systemd-sysusers >/dev/null 2>&1 || true                                          # the users of dbus-daemon and polkit
 chroot "$R" useradd -M -u 1000 gamer 2>/dev/null
 inside /wptest/wireplumber.sh >"$work/wireplumber.txt" & sound=$!                              # at the same time as TuneD: they share nothing but read-only files
-inside /wptest/tuned.sh new
-inside /wptest/tuned.sh update
-inside /wptest/tuned.sh off
+for x in new laptop off leave; do inside /wptest/tuned.sh $x; done
 inside /wptest/selinux.py
 wait $sound
 cat "$work/wireplumber.txt"

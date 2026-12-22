@@ -19,9 +19,9 @@ BUILD = Path(os.environ.get("TGOS_TEST_IMAGE_BUILD") or REPO / "image" / "build"
 RULE = FILES / "usr" / "share" / "wireplumber" / "wireplumber.conf.d" / "60-tgos-controller-sound.conf"
 PROFILES = FILES / "usr" / "lib" / "tuned" / "profiles"
 SCRIPT = PROFILES / "tgos-sound-awake" / "script.sh"
-STEP = BUILD / "power-profiles.py"
+STEP = BUILD / "sound-profiles.py"
 
-# The base's /etc/tuned/ppd.conf (Bazzite 45.20261207), without its comments
+# The base's /etc/tuned/ppd.conf and two of its profiles (Bazzite 45.20261207), without their comments
 PPD = """[main]
 default=balanced
 battery_detection=true
@@ -36,6 +36,18 @@ performance=throughput-performance-bazzite
 balanced=balanced-battery-bazzite
 power-saver=powersave-battery-bazzite
 """
+BASE = """#
+# tuned configuration
+#
+
+[main]
+summary = General non-specialized tuned profile with added Bazzite tweaks
+include = {}
+
+[script]
+script=${{i:PROFILE_DIR}}/script.sh
+"""
+INCLUDES = {"balanced-bazzite": "balanced", "throughput-performance-bazzite": "throughput-performance"}
 
 
 # --- 17: the controller's sound ----------------------------------------------------------------------------------------------------------
@@ -99,9 +111,9 @@ class Sys:
                 (d / "driver").symlink_to(self.bus / "drivers" / driver)
             (self.bus / "devices" / name).symlink_to(d)
 
-    def run(self, *args: str) -> subprocess.CompletedProcess:
+    def run(self, *args: str, on_mains: bool = True) -> subprocess.CompletedProcess:
         done = subprocess.run([str(SCRIPT), *args], capture_output=True, text=True, timeout=30,
-                              env={"PATH": os.environ["PATH"], "TGOS_SYSFS": str(self.root), "TGOS_SOUND_STATE": str(self.note)})
+                              env={"PATH": os.environ["PATH"], "TGOS_SYSFS": str(self.root), "TGOS_SOUND_STATE": str(self.note), "TGOS_ON_MAINS": "/bin/true" if on_mains else "/bin/false"})
         assert done.returncode == 0, done.stderr
         return done
 
@@ -110,24 +122,52 @@ class Sys:
 
 
 CHIPS = {"hdaudioC0D0": ("snd_hda_codec_alc882", "auto"), "hdaudioC0D2": ("snd_hda_codec_intelhdmi", "auto"), "hdaudioC1D0": ("snd_hda_codec_atihdmi", "auto"),
-         "hdaudioC2D0": ("snd_hda_codec_nvhdmi", "auto"), "hdaudioC3D0": ("snd_hda_codec_generic", "on"), "hdaudioC4D0": ("", "auto"), "hdaudioC5D0": ("another_driver", "auto"), "ehdaudio0D0": ("snd_hda_codec_alc269", "auto")}
+         "hdaudioC2D0": ("snd_hda_codec_nvhdmi", "auto"), "hdaudioC3D0": ("snd_hda_codec_generic", "on"), "hdaudioC4D0": ("", "auto"), "hdaudioC5D0": ("another_driver", "auto"), "hdaudioC6D0": ("snd_hda_codec_generic", "auto"), "ehdaudio0D0": ("snd_hda_codec_alc269", "auto")}
 
 
-def test_start_wakes_only_the_mainboards_chip(tmp_path):
+def test_start_wakes_only_the_analog_chips(tmp_path):
     s = Sys(tmp_path, CHIPS)
     before = s.state()
     s.run("start")
-    assert s.state() == {**before, "hdaudioC0D0": "on"}                    # no HDMI chip (KI-81), none without a driver or with an unknown one, none of another kind of controller
-    assert s.note.read_text() == "hdaudioC0D0\n"                          # the chip that was "on" is the kernel's or the person's, so it is not noted
+    assert s.state() == {**before, "hdaudioC0D0": "on", "hdaudioC6D0": "on"}                    # no HDMI chip (KI-81), none without a driver or with an unknown one, none of another kind of controller
+    assert s.note.read_text() == "hdaudioC0D0\nhdaudioC6D0\n"                          # the chip that was "on" is the kernel's or the person's, so it is not noted
 
 
-def test_stop_puts_back_only_what_start_changed(tmp_path):
+@pytest.mark.parametrize("args", [["stop"], ["stop", "full_rollback"]])
+def test_stop_puts_back_only_what_start_changed(tmp_path, args):
+    """TuneD calls the script with "stop full_rollback" when it changes the profile and when it ends."""
     s = Sys(tmp_path, CHIPS)
     before = s.state()
     s.run("start")
-    s.run("stop")
+    s.run(*args)
     assert s.state() == before                                            # hdaudioC3D0 is still "on"
     assert not s.note.exists()
+
+
+def test_on_battery_the_chip_is_left_to_the_kernel(tmp_path):
+    """Bazzite's balanced-battery-bazzite includes balanced-bazzite, so TuneD starts the script on battery too."""
+    s = Sys(tmp_path, CHIPS)
+    before = s.state()
+    s.run("start", on_mains=False)
+    assert s.state() == before and not s.note.exists()
+    s.run("start")
+    s.run("stop", "full_rollback", on_mains=False)                        # unplugged: the old profile ends while the PC is on battery already
+    assert s.state() == before and not s.note.exists()
+
+
+def test_a_chip_that_cannot_be_noted_is_not_changed(tmp_path):
+    s = Sys(tmp_path, CHIPS)
+    before = s.state()
+    s.note.parent.rmdir()
+    s.run("start")
+    assert s.state() == before
+
+
+def test_the_defaults_are_the_real_places():
+    text = SCRIPT.read_text()
+    assert re.search(r"^sysfs=\$\{TGOS_SYSFS:-/sys\}$", text, re.M)
+    assert re.search(r"^changed=\$\{TGOS_SOUND_STATE:-/run/tuned/tgos-sound-awake\} ", text, re.M)       # TuneD's own folder: it exists while TuneD runs
+    assert re.search(r"^on_mains=\$\{TGOS_ON_MAINS:-/usr/bin/systemd-ac-power\} ", text, re.M)
 
 
 def test_two_starts_and_one_stop(tmp_path):
@@ -136,7 +176,7 @@ def test_two_starts_and_one_stop(tmp_path):
     before = s.state()
     s.run("start")
     s.run("start")
-    assert s.note.read_text() == "hdaudioC0D0\n"
+    assert s.note.read_text() == "hdaudioC0D0\nhdaudioC6D0\n"
     s.run("stop")
     assert s.state() == before
 
@@ -165,67 +205,84 @@ def test_the_script_is_a_program_with_bash():
     assert SCRIPT.read_text().startswith("#!/usr/bin/bash\n")
 
 
-def profile(name: str) -> configparser.ConfigParser:
+def test_the_profile_is_only_the_script():
     c = configparser.ConfigParser(interpolation=None)
-    c.read_string((PROFILES / name / "tuned.conf").read_text())
-    return c
-
-
-def test_the_profiles_are_the_bases_plus_the_script():
-    for ours, base in (("tgos-balanced", "balanced-bazzite"), ("tgos-performance", "throughput-performance-bazzite")):
-        c = profile(ours)
-        assert c.sections() == ["main"] and c["main"]["include"] == f"{base},tgos-sound-awake"
-    c = profile("tgos-sound-awake")
+    c.read_string((PROFILES / "tgos-sound-awake" / "tuned.conf").read_text())
     assert c.sections() == ["main", "script"] and "include" not in c["main"]
     assert dict(c["script"]) == {"script": "${i:PROFILE_DIR}/script.sh"}
 
 
 # --- the build step ---------------------------------------------------------------------------------------------------------------------
 
-def image(root: Path, ppd: str = PPD, without: str = "") -> Path:
-    for name in ("balanced-bazzite", "throughput-performance-bazzite", "tgos-balanced", "tgos-performance"):
-        if name != without:
-            (root / "usr/lib/tuned/profiles" / name).mkdir(parents=True)
-            (root / "usr/lib/tuned/profiles" / name / "tuned.conf").write_text("[main]\n")
-    (root / "etc/tuned").mkdir(parents=True)
-    (root / "etc/tuned/ppd.conf").write_text(ppd)
+def image(root: Path, ppd: str = PPD, profiles: dict[str, str] | None = None) -> Path:
+    files = {f"usr/lib/tuned/profiles/{name}/tuned.conf": BASE.format(includes) for name, includes in INCLUDES.items()}
+    files |= {"usr/lib/tuned/profiles/tgos-sound-awake/tuned.conf": "[main]\n", "etc/tuned/ppd.conf": ppd}
+    files |= {f"usr/lib/tuned/profiles/{name}/tuned.conf": text for name, text in (profiles or {}).items()}
+    for name, text in files.items():
+        (root / name).parent.mkdir(parents=True, exist_ok=True)
+        (root / name).write_text(text)
     return root
+
+
+def tree(root: Path) -> dict[str, str]:
+    return {str(p.relative_to(root)): p.read_text() for p in root.rglob("*") if p.is_file()}
 
 
 def step(root: Path) -> subprocess.CompletedProcess:
     return subprocess.run([sys.executable, "-I", str(STEP), "--root", str(root)], capture_output=True, text=True, timeout=30)
 
 
-def test_the_build_step_changes_two_lines_on_mains_power_only(tmp_path):
+def test_the_build_step_adds_the_profile_to_the_two_includes_and_changes_nothing_else(tmp_path):
+    """No new profile names and no change in /etc: TuneD saves the running profile's name in /etc, and on an image without that name it would apply no profile (the review of E-290)."""
     root = image(tmp_path)
+    before = tree(root)
     done = step(root)
     assert done.returncode == 0, done.stderr
-    assert (root / "etc/tuned/ppd.conf").read_text() == PPD.replace("\nbalanced=balanced-bazzite\n", "\nbalanced=tgos-balanced\n").replace("=throughput-performance-bazzite\n", "=tgos-performance\n")
+    want = dict(before)
+    for name, includes in INCLUDES.items():
+        want[f"usr/lib/tuned/profiles/{name}/tuned.conf"] = BASE.format(f"{includes},tgos-sound-awake")
+    assert tree(root) == want
+
+
+def refused(root: Path) -> None:
+    before = tree(root)
+    done = step(root)
+    assert done.returncode == 1 and "D-145" in done.stderr, done.stderr
+    assert tree(root) == before
 
 
 @pytest.mark.parametrize("change", [("balanced=balanced-bazzite", "balanced=balanced"), ("performance=throughput-performance-bazzite", "performance=latency-performance"),
-                                    ("performance=throughput-performance-bazzite\n", ""), ("[profiles]", "[profile]"),
-                                    ("performance=throughput-performance-bazzite\n", "performance=throughput-performance-bazzite\nperformance=throughput-performance-bazzite\n")])
+                                    ("performance=throughput-performance-bazzite\n", ""), ("[profiles]", "[profile]")])
 def test_the_build_stops_when_the_base_changed_its_mapping(tmp_path, change):
-    ppd = PPD.replace(*change)
-    assert ppd != PPD
-    root = image(tmp_path, ppd)
-    done = step(root)
-    assert done.returncode == 1 and "D-145" in done.stderr
-    assert (root / "etc/tuned/ppd.conf").read_text() == ppd
+    assert PPD.replace(*change) != PPD
+    refused(image(tmp_path, PPD.replace(*change)))
 
 
-@pytest.mark.parametrize("name", ["balanced-bazzite", "throughput-performance-bazzite", "tgos-balanced", "tgos-performance"])
-def test_the_build_stops_when_a_profile_is_missing(tmp_path, name):
-    done = step(image(tmp_path, without=name))
-    assert done.returncode == 1 and name in done.stderr
+@pytest.mark.parametrize("name", INCLUDES)
+@pytest.mark.parametrize("line", ["include = other", "include = balanced, other", "", "include = {0}\ninclude = {0}", "#include = {0}", "include = {0}-x", "include = {0}\n[x]\ninclude=y"])
+def test_the_build_stops_when_a_profile_of_the_base_is_built_in_another_way(tmp_path, name, line):
+    text = BASE.format(INCLUDES[name]).replace(f"include = {INCLUDES[name]}", line.format(INCLUDES[name]))
+    refused(image(tmp_path, profiles={name: text}))
 
 
-def test_the_step_fits_the_files_and_the_build_runs_it():
-    """The names in the build step, in the profiles of image/files and in the base's lines are the same, and build.sh installs the script as a program before it runs the step."""
-    text = STEP.read_text()
-    for ours, base in (("tgos-balanced", "balanced-bazzite"), ("tgos-performance", "throughput-performance-bazzite")):
-        assert f'("{base}", "{ours}")' in text and (PROFILES / ours / "tuned.conf").is_file()
+def test_the_build_stops_when_it_ran_already_or_the_profile_is_missing(tmp_path):
+    root = image(tmp_path)
+    assert step(root).returncode == 0
+    refused(root)
+    root = image(tmp_path / "2")
+    (root / "usr/lib/tuned/profiles/tgos-sound-awake/tuned.conf").unlink()
+    refused(root)
+
+
+def test_the_build_runs_the_step_between_the_files_and_the_image_checks():
+    """build.sh installs the script as a program, then runs the step, and only then the checks that read the image's TuneD files (rollback-check.py)."""
     build = (BUILD / "build.sh").read_text()
-    mode = build.index("./usr/lib/tuned/profiles/*/script.sh) mode=0755 ;;")
-    assert mode < build.index("*) mode=0644 ;;") < build.index('\npython3 "$CTX/image/build/power-profiles.py"\n')
+    places = [build.index(x) for x in ("./usr/lib/tuned/profiles/*/script.sh) mode=0755 ;;", "*) mode=0644 ;;", '\npython3 "$CTX/image/build/sound-profiles.py"\n', '\npython3 "$CTX/image/build/rollback-check.py"\n')]
+    assert places == sorted(places)
+    assert 'add_argument("--root", default="/", type=Path)' in STEP.read_text()
+
+
+def test_the_image_has_no_tuned_profile_name_that_a_pc_would_save():
+    """Only the part that Bazzite's profiles include: a profile of TGOS's own that the desktop chooses would be saved in /etc/tuned/active_profile and be missing on every other image."""
+    assert sorted(p.name for p in PROFILES.iterdir()) == ["tgos-sound-awake"]
+    assert not (FILES / "etc" / "tuned").exists()

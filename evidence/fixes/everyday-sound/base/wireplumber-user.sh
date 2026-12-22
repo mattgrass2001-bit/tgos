@@ -4,7 +4,7 @@ one() {  # $1 label, $2 TGOS's rule: on or off, $3 devices, $4 (optional) a name
   local a b id
   rm -rf ~/.config ~/.local; mkdir -p $conf ~/.local/share/wireplumber/scripts
   cp /wptest/fake-alsa.lua ~/.local/share/wireplumber/scripts/
-  printf 'wireplumber.components = [ { name = fake-alsa.lua, type = script/lua, provides = tgos.fake } ]\nwireplumber.profiles = { main = { tgos.fake = required, hardware.audio = disabled, hardware.bluetooth = disabled, hardware.video-capture = disabled } }\ntgos.test = { devices = "%s" }\n' "$3" >$conf/99-test.conf
+  printf 'wireplumber.components = [ { name = fake-alsa.lua, type = script/lua, provides = tgos.fake } ]\nwireplumber.profiles = { main = { tgos.fake = required, pw.node-factory.adapter = required, hardware.audio = disabled, hardware.bluetooth = disabled, hardware.video-capture = disabled } }\ntgos.test = { devices = "%s" }\n' "$3" >$conf/99-test.conf
   [ "$2" = on ] || : >$conf/60-tgos-controller-sound.conf                       # an empty file of the same name is the documented way to turn the rule off
   pipewire >/tmp/pw.log 2>&1 & a=$!; sleep .6; wireplumber >/tmp/wp.log 2>&1 & b=$!; sleep 2.2
   echo "== $1 (TGOS's rule $2; devices: $3)"; grep NODE /tmp/wp.log | sed -E 's/^NODE +/   /; s/ +priority/ priority/'
@@ -18,6 +18,9 @@ one() {  # $1 label, $2 TGOS's rule: on or off, $3 devices, $4 (optional) a name
 }
 one "the complaint" off "board hdmi dualsense"
 one "with the rule" on "board hdmi dualsense"
+one "the same with the controller's devices as the base's ALSA profile makes them" off "board hdmi dualsense_split"
+one "the same with the controller's devices as the base's ALSA profile makes them" on "board hdmi dualsense_split"
+one "that one chosen by hand" on "board dualsense_split" 'alsa_output.usb-Sony.*Speaker__sink$'
 one "what the rule covers, and what it leaves alone" on "edge ds4 ds4dongle inzone headset"
 one "only a monitor" off "hdmi_last dualsense"
 one "only a monitor" on "hdmi_last dualsense"
