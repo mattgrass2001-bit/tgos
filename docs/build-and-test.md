@@ -217,6 +217,7 @@ their logs hold the player's name and ids and are never published as they are), 
 | `tools/unpack-base.py` | `FOLDER [desktop\|nvidia]` | downloads the base pinned in `lab/bases.sh` from its registry, checks every part against the digest and unpacks it (11 GB, up to 15 GB while it runs, about a minute; in FOLDER.partial until it is complete), so that a check can read or run the base's files without a PC or the lab (E-290). Links that lead out of FOLDER may arrive as plain files, and `tar` says so |
 | `tools/tested-images.py` | `show VERSION NAME`, `keys VERSION`, `before VERSION`, `add VERSION NAME=DIGEST...`, `shipped` | reads and writes `release/tested-images.json` |
 | `tools/deployments.py` | `read [--sysroot DIR]`, `add --image NAME --release VERSION (--sysroot DIR [--deployment ID] \| --cfs-sha256 HEX)`, `verify` | reads the deployments of a system; writes `data/reference/deployments.json` ([Publishing a version](#publishing-a-version) step 4) |
+| `tools/kernelmodules.py` | `read IMAGE@sha256:... \| --root DIR`, `add --image NAME [--release VERSION] (IMAGE@sha256:... \| --root DIR)`, `verify` | reads every kernel module of an image (registry layers checked against their digests, or a mounted build); writes `data/reference/kernel-modules.json` for K-12 ([Publishing a version](#publishing-a-version), [D-133](decisions.md#d-133)) |
 
 `lab/lib.sh` holds the helpers that every script sources; `lab/bases.sh` pins the two Bazzite bases. The bench (`bench/run.py`,
 `bench/lab-prepare.sh`, `bench/lab-scratch-disk.sh`, `bench/update_reliability.sh`, `bench/valve_compat.py`) is described in
@@ -527,6 +528,16 @@ initramfs (E-231: three of the desktop image, two of the NVIDIA image; GitHub's 
 entry of its own (`image build ...`, image/build/build.sh section 8b), because the list already holds it.
 `lab/release_judge.py` `judge_build` accepts the changed initramfs only when the image's file has the digest that the build
 recorded. **[UNTESTED]**: no release has been made this way yet.
+
+The same lab builds give the version's kernel modules for check K-12 ([D-133](decisions.md#d-133), E-374), which
+`data/reference/kernel-modules.json` lists per kernel: run `python3 -I tools/kernelmodules.py add --image tgos --release
+VERSION --root MOUNTED_ROOT`, the same for `tgos-nvidia`, then `python3 -I tools/kernelmodules.py verify`, and commit the
+list with the boot-file entries. TGOS's build writes only the initramfs under `/usr/lib/modules`, so a rebuild of the
+commit holds the same module files. After step 4, reading each published image again (`add --image tgos --release VERSION
+ghcr.io/OWNER/tgos@sha256:...`) records it under `sources` and must find no new digest. On an unchanged kernel and base the
+list already holds every module, and `add` only names the release. Without a list for its kernel, K-12 says `unknown`; it
+is not counted. **[UNTESTED]**: no release has been listed this way yet; the 7.3.6 list was read from the published 0.1.8
+images (E-374).
 
 1. Commit the evidence of the release run and `release/tested-images.json` (for 0.1.7: 09bf0bb). From then until the tag is
    pushed, change nothing that goes into the images or their build (`image/`, `src/`, `data/`, `packaging/`,

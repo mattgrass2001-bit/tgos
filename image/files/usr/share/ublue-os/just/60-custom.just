@@ -13,7 +13,7 @@ tgos-status:
     rc=$?
     [[ $rc == 1 || $rc == 3 ]] || exit $rc
 
-# Which of your installed games have a Linux path, and which need Windows: "all" also lists every game TGOS knows (reads your Steam libraries and Heroic's Epic games; no password, sends nothing)
+# Which of your installed games have a Linux path, and which need Windows: "all" also lists every game TGOS knows (reads the lists of Steam, the Epic Games Launcher, Heroic, Lutris and other launchers; no password, sends nothing)
 [group("tgos")]
 tgos-games WHAT="":
     #!/usr/bin/bash

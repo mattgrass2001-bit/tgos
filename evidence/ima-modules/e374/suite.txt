@@ -1,0 +1,3 @@
+# E-374: the whole unit suite in a cloud container, 2026-12-22, on the final E-374 tree (before the rebase onto dev)
+$ PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/ bench/tests/
+7828 passed, 70 skipped in 376.27s (0:06:16)

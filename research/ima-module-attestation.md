@@ -1,6 +1,6 @@
 # Which kernel modules did a protected boot load? (feasibility)
 
-Date: 2026-12-22. Experiment E-373, decision [D-133](../docs/decisions.md#d-133) (proposed). Level: **UNIT** for the
+Date: 2026-12-22. Experiment E-373, decision [D-133](../docs/decisions.md#d-133) (its list and report built on `dev` in E-374). Level: **UNIT** for the
 match of recorded IMA lists with published images (the lists are VIRTUAL lab recordings), **THEORETICAL** for the kernel's
 behaviour (read in Linux v7.3's source). Evidence: [evidence/ima-modules/](../evidence/ima-modules/README.md).
 
@@ -98,11 +98,11 @@ published images, never from the system being judged.
 ## Size
 
 A list for one kernel build holds about 5,100 in-tree modules plus each image's add-on modules: for 0.1.8's two images
-5,179 distinct digests (files and unpacked modules), about 340 KB as text, or half that compressed. A new kernel in the base needs a new list, as it needs new boot-file entries.
+5,179 distinct digests (files and unpacked modules), about 340 KB as text, or half that compressed. The list E-374 published, with each module's path, is 602 KB (`data/reference/kernel-modules.json`). A new kernel in the base needs a new list, as it needs new boot-file entries.
 
 ## Next
 
 1. Lab case on a protected boot: `/proc/modules` against the list's module names (item 4), and the list with
    `ima_policy=critical_data` (which entries appear, and how many).
-2. The reference list tool and the verifier report (D-133).
+2. The reference list tool and the verifier report (D-133): built on `dev` as `tools/kernelmodules.py` and check K-12, shown and not counted (E-374, [record](../evidence/ima-modules/e374/README.md)).
 3. `ima_policy=critical_data` on the protected entry, with the release thread.

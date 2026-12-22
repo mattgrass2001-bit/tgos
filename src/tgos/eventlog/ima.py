@@ -31,7 +31,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import struct
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass, field, fields
 
 from . import tcg
 
@@ -235,9 +235,11 @@ class BootSeal:
     replayed_pcr0_9: str = ""        # hex H(replayed PCR 0..9) of the TCG event log
     ima_entries_bound: int | None = None   # leading IMA entries proven by the TPM's PCR 10
     tpm_pcr0_9: str = ""             # D-107: hex H(the TPM's own PCR 0..9), set when the seal is compared with those
+    # K-12 (D-133): the entries PCR 10 binds (boot_aggregate first), only in an `ok` seal; never in to_dict()
+    entries: list = field(default_factory=list, repr=False, compare=False)
 
     def to_dict(self) -> dict:
-        return asdict(self)
+        return {f.name: getattr(self, f.name) for f in fields(self) if f.name != "entries"}
 
 
 def check_boot_aggregate(log: ImaLog, bound_entries: int | None, event_log: tcg.EventLog | None,
@@ -289,6 +291,7 @@ def check_boot_aggregate(log: ImaLog, bound_entries: int | None, event_log: tcg.
                 pass
         seal = BootSeal(SEAL_OK, "", algo, digest.hex(), replayed, bound_entries, tpm_pcr0_9=expected.hex())
         if hmac.compare_digest(expected, digest):
+            seal.entries = log.entries[:bound_entries]
             seal.detail = ("IMA boot_aggregate (PCR 0-9 when the kernel started, bound to the TPM through PCR 10) "
                            "equals the TPM's own PCR 0-9: no PCR 0-9 extension after the kernel started. The event "
                            "log does not replay all of them (see MB-1).")
@@ -306,6 +309,7 @@ def check_boot_aggregate(log: ImaLog, bound_entries: int | None, event_log: tcg.
     expected = hashlib.new(algo, b"".join(replay[p] for p in SEALED_PCRS)).digest()
     seal = BootSeal(SEAL_OK, "", algo, digest.hex(), expected.hex(), bound_entries)
     if hmac.compare_digest(expected, digest):
+        seal.entries = log.entries[:bound_entries]
         seal.detail = ("IMA boot_aggregate (PCR 0-9 when the kernel started, bound to the TPM through PCR 10) equals "
                        "the event log's replayed PCR 0-9: no PCR 0-9 extension after the kernel started.")
     else:
