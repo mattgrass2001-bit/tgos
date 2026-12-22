@@ -36,7 +36,8 @@ of the run).
     At the first sign --at-first-sign is started once and the balloon is told to stop growing, with --after-sign-mib N only when it has grown N MiB further (or is at
     its level, or 2 x N / --step-mib-per-s seconds have passed). From then on the turn holds for --hold seconds. No sign is not an error: the turn
     holds for --hold seconds once the balloon is at its level, and the run goes on. The seconds count from the moment the balloon was told, or was seen at its
-    level, and never from a clock reading of before: on a busy PC the turn holds longer than --hold, not shorter.
+    level, and never from a clock reading of before: unless an alarm, a request to stop or the balloon's own end cuts the turn short, it holds at least --hold
+    seconds, and on a busy PC longer.
   An ALARM is what must not happen: a refused command submission, a failed amdgpu_vm_validate(), a GPU reset or ring timeout, KWin losing its graphics context, a core
     dump of ANY program, kwin_wayland or Xwayland gone, Wine or Proton started, the window's program or the balloon ending by itself, a journal that can no longer be
     followed, app.slice's part of the card more than 64 MiB below what it was at the balloon's start, one program's part of it more than 16 MiB below while that program still
@@ -66,10 +67,12 @@ result.json, every field. Times named ..._monotonic are seconds of CLOCK_MONOTON
   arm                   "A" or "B"
   fill_to_mib           the level to which the balloon filled fast
   cap_mib               the level above which it never asked
-  first_sign            null, or {kind: commit_failed, pin_failed or "no new picture for 2 s"; monotonic: when this program saw it; seconds_after_balloon_start;
-                        asked_mib, resident_mib: the balloon's level then (asked for, and really on the card), from the last line of its log at that moment. The
-                        balloon logs a level only when it has the blocks, up to one of its ticks after it took them: the blocks that caused the sign can be in
-                        the line after this one}
+  first_sign            null, or {kind: commit_failed, pin_failed or "no new picture for 2 s"; monotonic: when this program wrote it down, after the look and the
+                        sample of that pass, so later than KWin's or the kernel's line; seconds_after_balloon_start; asked_mib, resident_mib: the balloon's level
+                        then (asked for, and really on the card), from the last line of its log at that moment. It is not exactly the level at which the sign
+                        came. The balloon takes the blocks of one tick and then writes its line, on a busy PC some time later, so the blocks that caused the
+                        sign can be in the line after this one. And this program reads the journal's line later than it was written, so the level can be newer
+                        too (on the PC in E-446: 16022 MiB written down, 15974 MiB in the log when KWin's line came)}
   after_sign_mib        the option --after-sign-mib
   asked_mib_at_signal   what the balloon had asked for when it was told to stop growing; null: there was no sign, so it was not told
   alarm                 null, or what the alarm was, in words; "after the turn: ..." if it was found only after the last turn
@@ -936,7 +939,7 @@ def turn(pc: Pc, n: int, mode: str, arm: str, folder: Path, o: argparse.Namespac
                     elif hold_end is None and watch.row and watch.row["phase"] == "hold":
                         hold_at = time.monotonic()                        # at its level, or saturated: no sign so far
                         hold_end = hold_at + o.hold
-                    if hold_end is not None and now >= hold_end:
+                    if hold_end is not None and time.monotonic() >= hold_end:          # asked anew: with `now` a slow pass would add its look and sample to the hold a second time
                         break
                     if watch.ended:                                       # as the look above saw it: a balloon that ended since then may have ended with an alarm's code
                         note = "the balloon ended by itself before the hold was over"

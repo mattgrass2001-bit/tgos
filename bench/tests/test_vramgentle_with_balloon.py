@@ -337,8 +337,13 @@ def test_the_driver_and_the_balloon_together(pc, tmp_path, monkeypatch, stall):
     root, out = tmp_path / "root", tmp_path / "out"
     if stall:
         write(root / "stand-still", str(stall))
-    told, send = [], subprocess.Popen.send_signal          # when the driver, which runs in this process, tells the balloon to stop growing
-    monkeypatch.setattr(subprocess.Popen, "send_signal", lambda self, sig: (told.append(time.monotonic()) if sig == signal.SIGUSR1 else None, send(self, sig))[1])
+    told, send = [], subprocess.Popen.send_signal          # when the driver, which runs in this process, has told the balloon to stop growing
+
+    def spy(self, sig):
+        send(self, sig)
+        if sig == signal.SIGUSR1:
+            told.append(time.monotonic())                   # after the signal is sent: every line of the balloon that is later than this was written with the signal there
+    monkeypatch.setattr(subprocess.Popen, "send_signal", spy)
     assert vramgentle.run(pc, out, options(plan="tearing:A,tearing:B")) == 0
     a, held_a, events_a = turn_files(out / "00-tearing-A")
     b, ticks_b, events_b = turn_files(out / "01-tearing-B")
@@ -357,7 +362,10 @@ def test_the_driver_and_the_balloon_together(pc, tmp_path, monkeypatch, stall):
     assert {t["asked_mib"] for t in held} == {a["balloon"]["top_asked_mib"]} and a["balloon"]["top_asked_mib"] < CAP          # it stopped growing, and not because it was at its level
     assert a["asked_mib_at_signal"] == sign["asked_mib"] and a["after_sign_mib"] == 0          # it was told at the sign
     assert len(told) == 1 and a["times"]["balloon"]["end_monotonic"] - told[0] >= 1.0 - 0.001          # the hold of 1 s counts from the signal (0.001: the result's times are rounded)
+    grew_on = [t for t in held_a if t["phase"] != "hold" and t["t"] > told[0] + 0.001]          # counted and not timed, so that a busy machine changes nothing (0.001: the log's times are rounded)
+    assert len(grew_on) <= 1                                # the balloon obeys at once: at most the line of the tick in which the signal came
     assert held and a["balloon"]["exit_code"] == 0 and a["balloon"]["last_phase"] == "hold"
+    assert max(y["t"] - x["t"] for x, y in zip(held_a, held_a[1:])) >= stall - 0.001          # and with `stall` it did stand still
     assert all(t["card_used_mib"] == TOTAL for t in held)
     assert a["counts"]["commit_invalid"] == a["counts"]["commit_failed"] >= 3 and a["counts"]["pin_failed"] == 0 and a["seen_live"]["commit_failed"] >= 3
     assert a["first_eviction"]["asked_mib"] >= FREE and a["memory"]["session"]["least_mib"] <= SESSION - FAILS_AT and a["memory"]["session"]["after_mib"] == SESSION

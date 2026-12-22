@@ -317,6 +317,19 @@ def install(monkeypatch, world):
         kids["journal"] = self
         return stop(self)
 
+    look = vramgentle.Watch.look
+
+    def patient(self, now):
+        """Before the balloon is started, a look waits until the window has shown a picture since the first such look. The driver asks whether the pictures stopped in
+        the BEFORE seconds, and here these are 0.2 s and not 2: a window whose process gets no time for 0.2 s on a busy machine would read like a locked screen. A
+        window that has ended, or that a test makes stand still (the file `still`), is not waited for, so the driver's rule itself stays under test."""
+        if self.started is None:
+            first, give_up = vars(self).setdefault("first_look_before_the_balloon", time.monotonic()), time.monotonic() + 30
+            while (self.window.poll() is None and not (world.root / "still").exists() and time.monotonic() < give_up
+                   and not any(t > first for t in vramfull.read_shown(self.pictures.path)[0][-1:])):
+                time.sleep(0.002)
+        return look(self, now)
+    monkeypatch.setattr(vramgentle.Watch, "look", patient)
     follower = vramgentle.Follower.__init__
     monkeypatch.setattr(vramgentle.Follower, "__init__", lambda self, *a: (follower(self, *a), kids.__setitem__("journal", self))[1])
     monkeypatch.setattr(vramgentle, "end_balloon", balloon)
@@ -360,14 +373,16 @@ def rows_of(out, name="00-tearing-A"):
     return [vramgentle.balloon_row(x) for x in (out / name / "balloon.csv").read_text().splitlines() if not x.startswith("#")]
 
 
-def signals_sent(monkeypatch, stall=0.0):
+def signals_sent(monkeypatch, stall=0.0, order=None):
     """Every signal that this process sends to a child, as (the signal, the monotonic clock just before it is sent). `stall`: the driver stands still for so long right
-    before SIGUSR1. Call it before install(), which puts a function in the place of subprocess.Popen."""
+    before SIGUSR1. `order`: a list that gets "signal" for each SIGUSR1. Call it before install(), which puts a function in the place of subprocess.Popen."""
     sent, send = [], subprocess.Popen.send_signal
 
     def spy(self, sig):
         if sig == signal.SIGUSR1 and stall:
             time.sleep(stall)
+        if sig == signal.SIGUSR1 and order is not None:
+            order.append("signal")
         sent.append((sig, time.monotonic()))
         return send(self, sig)
     monkeypatch.setattr(subprocess.Popen, "send_signal", spy)
@@ -1046,6 +1061,17 @@ def test_a_sign_before_the_balloon_holds_anything_is_counted_and_not_acted_on(pc
     assert "# signal" not in (tmp_path / "out/00-vsync-B/balloon.csv").read_text()
 
 
+def test_pictures_that_stop_before_the_balloon_mean_that_it_never_starts(pc, root, monkeypatch, tmp_path):
+    """The window stands still from the moment the driver begins to watch, as behind a locked screen."""
+    world = install(monkeypatch, World(pc, root))
+    command = vramgentle.journal_command                                      # the driver asks for it right before its watch begins
+    monkeypatch.setattr(vramgentle, "journal_command", lambda: ((root / "still").touch(), command())[1])
+    with pytest.raises(vramfull.CannotRun, match="the pictures of the test's window stopped before the balloon was started: is the screen locked, or the window hidden"):
+        vramgentle.run(pc, tmp_path / "out", options())
+    assert world.args("tgosbench.vramballoon") == [] and not (tmp_path / "out/00-tearing-A/result.json").exists()
+    assert world.kids["window"].poll() is not None and not world.kids["journal"].alive() and pc.low(pc.session) == 0 and not world.slice.exists()
+
+
 def test_an_alarm_before_the_balloon_starts_means_that_it_never_starts(pc, root, monkeypatch, tmp_path, capsys):
     world = install(monkeypatch, World(pc, root))
     monkeypatch.setattr(vramgentle, "BEFORE", 0.6)
@@ -1360,19 +1386,26 @@ def test_a_kernel_s_log_that_cannot_be_read_is_refused(pc, root, monkeypatch, tm
 @pytest.mark.parametrize("stall", [0, 0.2])
 def test_with_after_sign_mib_the_balloon_grows_on_before_it_is_told_to_stop(pc, root, monkeypatch, tmp_path, stall):
     """`stall`: the driver stands still for so long on its way to the signal, as on a busy machine. The hold counts from the signal all the same."""
-    sent = signals_sent(monkeypatch, stall)
+    order = []                                                                # the driver's looks, the start of --at-first-sign's command and SIGUSR1, as they came
+    sent = signals_sent(monkeypatch, stall, order)
     world = install(monkeypatch, World(pc, root, at=claim(root), speed=6))
     monkeypatch.setattr(vramgentle, "ALARM_STILL", 60)
+    look, command = vramgentle.Watch.look, vramgentle.start_at_first_sign
+    monkeypatch.setattr(vramgentle.Watch, "look", lambda self, now: (order.append("look"), look(self, now))[1])
+    monkeypatch.setattr(vramgentle, "start_at_first_sign", lambda *a: (order.append("command"), command(*a))[1])
     assert vramgentle.run(pc, tmp_path / "out", options(after_sign_mib=150, step_mib_per_s=128, at_first_sign="true")) == 0
     r = result(tmp_path / "out")
     sign, at = r["first_sign"], r["asked_mib_at_signal"]
     assert r["after_sign_mib"] == 150 and sign["asked_mib"] + 150 <= at <= r["cap_mib"] and at <= r["balloon"]["top_asked_mib"]
     log = (tmp_path / "out/00-tearing-A/balloon.csv").read_text().partition("# signal SIGUSR1")
     before = [vramgentle.balloon_row(x) for x in log[0].splitlines() if not x.startswith("#")]
-    assert log[1] and before[-1]["asked_mib"] >= sign["asked_mib"] + 150      # the signal came only then
+    # The signal came only then. The stand-in writes the signal down only while it grows: on a machine so busy that the balloon is at its cap before the driver gets to
+    # the signal, the line is missing, and the last level before it is the cap.
+    assert (log[1] or r["balloon"]["top_asked_mib"] == r["cap_mib"]) and before[-1]["asked_mib"] >= sign["asked_mib"] + 150
     [told] = [t for sig, t in sent if sig == signal.SIGUSR1]
     assert r["times"]["balloon"]["end_monotonic"] - told >= 0.3 - 0.001       # and the hold of 0.3 s counts from it (0.001: the result's times are rounded)
-    assert sign["monotonic"] <= r["at_first_sign"]["started_monotonic"] < told          # the command still starts at the sign
+    assert sign["monotonic"] <= r["at_first_sign"]["started_monotonic"] < told
+    assert order.count("command") == 1 == order.count("signal") and "look" in order[order.index("command"):order.index("signal")]          # the command starts at the sign, passes before the signal
     put_back_in_order(world)
 
 
@@ -1403,12 +1436,39 @@ def test_the_hold_of_a_balloon_at_its_level_counts_from_the_moment_it_was_seen_t
     put_back_in_order(world, arm)
 
 
+def test_a_slow_pass_is_not_added_to_the_hold_a_second_time(pc, root, monkeypatch, tmp_path):
+    """From the look that sees the balloon at its level on, every look takes 0.3 s, as on a very busy machine, and the hold is 0.3 s. The next pass ends the hold: when
+    it has looked, more than 0.3 s are over. A driver that compares the hold's end with the clock reading of the pass's begin goes through one more pass with the card
+    full. Counted are looks and not seconds, so a machine that is busier still cannot make this fail: it can only make the looks fewer."""
+    world = install(monkeypatch, World(pc, root))
+    look, end_balloon, seen = vramgentle.Watch.look, vramgentle.end_balloon, []
+
+    def slow(self, now):
+        look(self, now)
+        if "the balloon is ended" not in seen and (seen or (self.row is not None and self.row["phase"] == "hold")):
+            seen.append("look")
+            time.sleep(0.3)
+
+    def ended(child):
+        seen.append("the balloon is ended")
+        return end_balloon(child)
+    monkeypatch.setattr(vramgentle.Watch, "look", slow)
+    monkeypatch.setattr(vramgentle, "end_balloon", ended)
+    assert vramgentle.run(pc, tmp_path / "out", options(plan="tearing:B", cap_mib=14200)) == 0
+    r = result(tmp_path / "out", "00-tearing-B")
+    assert r["first_sign"] is None and r["alarm"] is None and r["hold_s"] == 0.3
+    assert 2 <= seen.index("the balloon is ended") <= 3          # the look that saw the level, the one of the next pass, and the one after the loop; never a fourth
+    put_back_in_order(world, "B")
+
+
 def test_the_growth_after_the_sign_ends_by_time_or_at_the_balloon_s_own_level(pc, root, monkeypatch, tmp_path):
+    """The driver stands still for 0.2 s after the look that reads the sign: the second of growth counts from the time written down for the sign, not from the pass's begin."""
     install(monkeypatch, World(pc, root, at=[[FILL_TO, {"journal": INVALID}, None]], speed=0.01))          # so slow that it never gets there: 2 x 100 / 200 = 1 s
+    noted = stand_still_after_a_look(monkeypatch, lambda watch: watch.sign, seconds=0.2)
     assert vramgentle.run(pc, tmp_path / "out", options(after_sign_mib=100, step_mib_per_s=200, hold=0.2)) == 0
     r = result(tmp_path / "out")
-    assert r["asked_mib_at_signal"] < r["first_sign"]["asked_mib"] + 100 and r["alarm"] is None
-    assert r["times"]["balloon"]["end_monotonic"] - r["first_sign"]["monotonic"] >= 1.2          # 1 s of growth and 0.2 s of hold
+    assert r["asked_mib_at_signal"] < r["first_sign"]["asked_mib"] + 100 and r["alarm"] is None and r["first_sign"]["monotonic"] >= round(noted["until"], 3)
+    assert r["times"]["balloon"]["end_monotonic"] - r["first_sign"]["monotonic"] >= 1.2 - 0.001          # 1 s of growth and 0.2 s of hold (0.001: the result's times are rounded)
 
 
 def test_a_balloon_at_its_level_is_not_waited_for_after_the_sign(pc, root, monkeypatch, tmp_path):
