@@ -183,6 +183,7 @@ same  menu A (A cannot be loaded), glued, nothing set -> menu {}
 same  menu A (A cannot be loaded), saved, {'fallback': '1'} -> firmware {'fallback': '1', 'boot_success': '0'}
 same  menu A (A cannot be loaded), glued, {'fallback': '1'} -> firmware {'fallback': '1'}
 same  menu A (A cannot be loaded), saved, {'boot_success': '0'} -> menu {'boot_success': '0'}
+--- second run, FIRST=185 (the container restarted after the 185th start)
 same  menu A (A cannot be loaded), glued, {'boot_success': '0'} -> menu {'boot_success': '0'}
 same  menu A (A cannot be loaded), saved, {'boot_success': '0', 'fallback': '1'} -> firmware {'boot_success': '0', 'fallback': '1'}
 same  menu A (A cannot be loaded), glued, {'boot_success': '0', 'fallback': '1'} -> firmware {'boot_success': '0', 'fallback': '1'}

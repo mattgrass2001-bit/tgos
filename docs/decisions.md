@@ -5046,9 +5046,9 @@ patched packages (2026-12-22).**
   - The cost of D-135 is now paid without a shutdown too: four starts in a row that end before greenboot's check bring the previous
     version, whatever ended them.
   - Between greenboot's passing check and `arm-next` nothing is counted, for a moment. A power cut right there that also damages the
-    version is not seen. The simulation finds this gap and no other one.
-  - Limits that stay: (a) two broken updates in a row can push the last working version off the PC, when the second one is loaded while a
-    version runs that was chosen by hand and does not pass the check. (b) After `rpm-ostree cleanup -r` in a session and a power cut,
+    version is not seen. Apart from the limits below, the simulation finds no other gap.
+  - Limits that stay: (a) an update that is loaded while a version runs that was chosen by hand and does not pass the check pushes the last working version off
+    the PC. If that update is broken too, no working version is left; and after more choices by hand and power cuts, a good one may get no start. (b) After `rpm-ostree cleanup -r` in a session and a power cut,
     four starts that end before `unfinalized` still end in the firmware's settings. (c) When no version passes the check, a power cut
     between GRUB and `unfinalized` (the kernel's and the initramfs's part of a start) ends the rest: the version left starts from then on. If that
     one does not come as far as `unfinalized` either, the running one has to be chosen in the boot menu once. (d) With 0.1.8 as the previous version,

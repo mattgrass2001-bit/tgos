@@ -29,13 +29,13 @@ was started for this record, and nothing ran on a PC.
 |---|---|---|
 | E-350 | `tests/test_edge_attestation.py`: the real agent, verifier (HTTP) and software TPMs in the cases of sections 6, 7, 8 and 11. `tests/test_edge_units.py`: clocks, a full disk, a silent TPM. [versions_and_load.py](tools/versions_and_load.py): TGOS 0.1.6, 0.1.7, 0.1.8 and this tree as agent and verifier in all pairs ([output](out/versions.txt)) | all as wanted |
 | E-351 | [open_window.py](tools/open_window.py): the dashboard's window with the real GTK stays open while its result expires, its snapshot grows old and a new one arrives ([before](out/open-window-old.txt), [now](out/open-window-new.txt)). [after_sleep.sh](tools/after_sleep.sh): the real systemd and the real unit around four kinds of sleep ([before](out/after-sleep-old.txt), [now](out/after-sleep-new.txt)). [thirty_dashboards.sh](tools/thirty_dashboards.sh): 30 starts at once ([output](out/thirty-dashboards.txt)) | the window tells the truth within 10 s; one check after each sleep; one window |
-| E-352 | [recovery_walk.py](tools/recovery_walk.py): every order of power cuts before each single write, broken versions, choices in the menu and a full `/boot`, around the real `tgos-failed-updates` ([before](out/recovery-walk-old.txt), [now](out/recovery-walk-new.txt)) | before: 345 of 10,888 states never left a broken version. Now: 0 of 11,583, and at most 6 starts |
+| E-352 | [recovery_walk.py](tools/recovery_walk.py): every order of power cuts before each single write, broken versions, choices in the menu, `back`, a second entry of the same image and a full `/boot`, around the real `tgos-failed-updates` ([before](out/recovery-walk-old.txt), [now](out/recovery-walk-new.txt)) | before: 665 of 19,272 states never left a broken version. Now: 4 of 19,676, all from a power cut between the two writes of `ujust tgos-updates back`; from every other state at most 6 starts. With `--wide`, 16,928 more states: 105 are stuck, all with a broken version that a person chose in the boot menu again and again (limits (a) and (e) of [D-176](../../docs/decisions.md#d-176)) |
 | | [grub_real.py](tools/grub_real.py): the simulation's GRUB against the base's own GRUB, menu file and kernel in QEMU ([output](out/grub-real.txt)) | see [below](#the-real-grub) |
 | | [histories_d176.py](tools/histories_d176.py): E-314's random histories with extra packages, pins and three versions ([output](out/histories.txt)) | the same kinds of history are left as before D-176 |
 | | [hibernation_cache.sh](tools/hibernation_cache.sh): what a woken kernel reads of a file that GRUB changed meanwhile ([output](out/hibernation-cache.txt)) | the old value, until `read_afresh` |
-| | [faults.py](tools/faults.py): 50 faults, one at a time, in the program and its units ([output](out/faults.txt)) | all found. The first run missed two, and each got a test |
-| | An independent review that ran the program: [review.md](review.md) | seven findings, all handled |
-| E-353 | [password_prompt.py](tools/password_prompt.py): TGOS's own kernel and initramfs wait at the disk password ([output](out/password-prompt.txt)) | see [below](#the-disk-passwords-prompt) |
+| | [faults.py](tools/faults.py): 60 faults, one at a time, in the program and its units ([output](out/faults.txt)) | all found. The first runs of the two versions of the program missed two each, and each of the four got a test |
+| | Two independent reviews that ran the program: [review.md](review.md) | seven findings and six, all handled |
+| E-353 | [password_prompt.py](tools/password_prompt.py): TGOS's own kernel and initramfs wait at the disk password ([output](out/password-prompt-short.txt)) | see [below](#the-disk-passwords-prompt) |
 | E-354 | Everyday cases: [names.sh](tools/names.sh), user names and home folders with accents, spaces and other scripts ([output](out/names.txt)). [timezone.sh](tools/timezone.sh), a new time zone while the daily update is scheduled, with the image's own systemd ([output](out/timezone.txt)). [older_reads_newer.py](tools/older_reads_newer.py), what older versions read of the files that this one writes ([output](out/older-reads-newer.txt)). [released_files.py](tools/released_files.py), a search of both published 0.1.8 images for keys, tokens and lab settings ([output](out/released-files-0.1.8.txt)). Programs without a journal: `tests/test_edge_units.py` | as wanted; the programs without a journal after KI-226 |
 
 **On the code before.** 64 of the 119 new tests that can be loaded there fail, and `tests/test_edge_units.py` asks for names that did not exist
@@ -45,14 +45,16 @@ the program as it was at the review ([list](old-code/before-the-review.txt)).
 ### The real GRUB
 
 240 states of GRUB's environment: one or two entries, a first entry that starts or cannot be loaded, every value of the count, `boot_success` and
-`fallback`, and greenboot's fragment with and without a line end. Each was started once. PLACEHOLDER-GRUB
+`fallback`, and greenboot's fragment with and without a line end. Each was started once. The simulation gives the same entry and the
+same environment in all 240 ([output](out/grub-real.txt), two runs).
 
 The first run differed in 29 of 240: 26 times the simulation said "menu" where the real GRUB starts the only other entry, the firmware's settings
 (the simulation was corrected, and the walk run again), and three starts did not finish within 45 s.
 
 ### The disk password's prompt
 
-PLACEHOLDER-PROMPT
+TGOS's own kernel and initramfs, started in QEMU with a small encrypted disk, asked for the password, waited, took it, and mounted the file system behind it
+5 s later. In the first run the prompt waited for a little over a minute ([output](out/password-prompt-short.txt)). A run that waits for 90 minutes is under way.
 
 GRUB's count goes down once, before the prompt, and nothing behind the prompt has a time limit. So a prompt that waits for hours is one start, and
 does not bring the previous version.

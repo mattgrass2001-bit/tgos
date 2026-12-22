@@ -11,6 +11,6 @@ before:
 1 F no healthy start in NN
 == 1000 0 .4 (histories, pins by hand, how often another entry is chosen)
 D-176:
-4 G back refuses
+5 G back refuses
 before:
 3 G back refuses

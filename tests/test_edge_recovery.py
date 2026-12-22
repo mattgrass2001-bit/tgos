@@ -307,6 +307,28 @@ def test_back_and_a_power_cut_instead_of_a_restart(cut):
     assert ("healthy", "N") in [(pc.start(), pc.booted) for _ in range(6)]
 
 
+def test_the_version_that_came_back_is_not_counted_towards_the_one_that_was_left():
+    """The boot menu is turned round already, and four starts in a row are cut off before `unfinalized`, so GRUB starts the broken version once
+    more. From the first start of the working one that comes as far as `unfinalized`, no number of cuts ends in the broken one again."""
+    pc = after_update("dies")
+    assert [pc.start() for _ in range(4)] == ["dies"] * 4
+    for n in range(12):
+        before = pc.state()
+        cut_off(pc, n)
+        if pc.menu == ["A", "N"]:
+            break
+        pc.menu, pc.env = list(before[0]), dict(before[1])
+    assert pc.menu == ["A", "N"] and pc.env[COUNT] == "4"
+    for _ in range(4):
+        cut_off(pc, 2)                                                         # GRUB's two writes only
+    pc.kinds["N"] = "fails"
+    assert pc.start() == "again" and pc.booted == "N" and pc.env["tgos_counted"] == "running:" + digest("A") and ID not in pc.env
+    for writes in [3] + [1] * 8:                                               # GRUB's two and the one of `unfinalized`; then GRUB's only
+        cut_off(pc, writes)
+        assert pc.booted == "A" and COUNT not in pc.env and ID not in pc.env
+    assert pc.start() == "healthy" and pc.booted == "A"
+
+
 def test_an_update_gets_all_its_starts_after_starts_that_were_cut_off():
     """Two starts of the running version were cut off, and in the third the person restarts early, into an update that works. It takes over
     the count, but not what the running version used up of it: one start cut off is no reason to list it (second review of D-176, 2)."""

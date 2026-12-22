@@ -192,6 +192,21 @@ def test_a_case_that_did_not_happen_does_not_pass(name, words, tmp_path, monkeyp
         assert any(w in line for line in failed), failed
 
 
+@pytest.mark.parametrize("slower", [1.0, 10.0])
+def test_a_slower_vm_gets_longer_limits_here_and_inside(slower, tmp_path, monkeypatch):
+    seen, slept = [], []
+    monkeypatch.setattr(ec, "SLOWER", slower)
+    monkeypatch.setattr(ec, "run", lambda *a, timeout, **kw: seen.append((a[-1], timeout)) or subprocess.CompletedProcess(a, 0, "7"))
+    monkeypatch.setattr(ec.time, "sleep", slept.append)
+    v = Dry.__new__(Dry)
+    ec.Vm.__init__(v, ec.Report(tmp_path / "case.txt"))
+    assert ec.Vm.ssh(v, "for i in $(seq 200); do [ x ] || sleep 3; done; sudo timeout 300 y; for i in $(seq 32); do z; done", 60) == (0, "7")
+    n = int(slower)
+    assert seen == [(f"for i in $(seq {200 * n}); do [ x ] || sleep 3; done; sudo timeout {300 * n} y; for i in $(seq 32); do z; done", 60 * slower)]
+    ec.wait(5)
+    assert slept == [5 * slower]
+
+
 def console(tmp_path, parts, monkeypatch):
     """A Vm whose console says PARTS, one after each reset."""
     (tmp_path / "logs").mkdir()

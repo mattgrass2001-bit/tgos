@@ -11,6 +11,8 @@ m6-protected-0.1.8), follows that address with its daily timer off, and gets the
 which is deleted at the end. One VM runs at a time, with the memory that vm-start.sh gives it; nothing but tgos-dev and new files under
 its folder is changed. `cut` ends QEMU at once, as a power cut does: what the guest had not written to its disk is lost.
 
+LAB_SLOWER=10 in the environment makes every wait, time limit and moment ten times as long, for a VM without KVM.
+
 Output: evidence/edge-cases-1.0/vm/CASE.txt, each ending in RESULT: PASS or FAIL. A case that fails does not stop the others.
 """
 from __future__ import annotations
@@ -35,6 +37,7 @@ OUT = REPO / "evidence/edge-cases-1.0/vm"
 REGISTRY = "registry.tgos.lab:5000"
 ADDRESS = f"{REGISTRY}/tgos:edge-cases"
 PROGRAM = "/usr/libexec/tgos/tgos-failed-updates"
+SLOWER = float(os.environ.get("LAB_SLOWER", "1"))
 EMERGENCY, LOGIN = "You are in emergency mode", "login: "
 MET_IN_A_VM = 3                                            # `tgos status`: met_on_virtual_tpm
 WRITABLE = "ro=$(findmnt -no OPTIONS {0} | grep -cE '^ro(,|$)'); [ \"$ro\" != 1 ] || sudo mount -o remount,rw {0}"
@@ -76,6 +79,10 @@ def run(*cmd, timeout: float = 1800, **kw) -> subprocess.CompletedProcess:
     return subprocess.run([str(c) for c in cmd], text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=timeout, **kw)
 
 
+def wait(seconds: float) -> None:
+    time.sleep(seconds * SLOWER)
+
+
 class Report:
     def __init__(self, path: Path):
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -100,7 +107,7 @@ class Vm:
 
     # --- the machine
     def lab(self, script: str, *args, timeout: float = 1800, **env) -> str:
-        p = run(REPO / "lab" / script, *args, timeout=timeout, env={**os.environ, **env})
+        p = run(REPO / "lab" / script, *args, timeout=timeout * SLOWER, env={**os.environ, **env})
         if p.returncode:
             raise Failed(f"{script} {' '.join(map(str, args))}: {p.stdout[-600:]}")
         return p.stdout
@@ -144,8 +151,10 @@ class Vm:
 
     # --- its system
     def ssh(self, command: str, timeout: float = 900) -> tuple[int, str]:
+        # `timeout N` and `for i in $(seq N); do [`: the limits inside the VM
+        command = re.sub(r"(?<=\btimeout )\d+|(?<=\$\(seq )\d+(?=\); do \[)", lambda m: str(int(int(m[0]) * SLOWER)), command)
         try:
-            p = run(REPO / "lab/vm-ssh.sh", self.name, command, timeout=timeout)
+            p = run(REPO / "lab/vm-ssh.sh", self.name, command, timeout=timeout * SLOWER)
         except subprocess.TimeoutExpired:
             return 124, ""
         return p.returncode, p.stdout.strip()
@@ -155,10 +164,10 @@ class Vm:
 
     def up(self, limit: float = 600) -> str:
         """Until this start has ended: ssh answers, systemd is done, and greenboot's check and what follows it have run."""
-        end = time.time() + limit
+        end = time.time() + limit * SLOWER
         while self.ssh("true", 15)[0]:
             if time.time() > end or not self.running():
-                raise Failed(f"no ssh within {limit:.0f} s, QEMU {'runs' if self.running() else 'has ended'}")
+                raise Failed(f"no ssh within {limit * SLOWER:.0f} s, QEMU {'runs' if self.running() else 'has ended'}")
             time.sleep(3)
         return self.out("timeout 300 systemctl is-system-running --wait; for u in greenboot-healthcheck tgos-count-after-check; do "
                         "for i in $(seq 60); do [ \"$(systemctl show -P ActiveState $u)\" = activating ] || break; sleep 2; done; done")
@@ -167,12 +176,12 @@ class Vm:
         old = self.out("cat /proc/sys/kernel/random/boot_id")
         self.ssh("sudo systemctl reboot", 60)
         for _ in range(120):
-            time.sleep(3)
+            wait(3)
             rc, new = self.ssh("cat /proc/sys/kernel/random/boot_id", 15)
             if rc == 0 and new and new != old:
                 break
         else:
-            raise Failed("no new start within 6 minutes")
+            raise Failed(f"no new start within {360 * SLOWER:.0f} s")
         self.up()
 
     def until_login(self, most: int = 9, limit: float = 600, choose_at: int | None = None) -> list[str]:
@@ -182,7 +191,7 @@ class Vm:
         log.seek(0, 2)
         seen, text, chosen = [], "", False
         while len(seen) <= most:
-            end, hit = time.time() + limit, None
+            end, hit = time.time() + limit * SLOWER, None
             while hit is None and time.time() < end:
                 text += log.read()
                 if choose_at == len(seen) and not chosen and "GRUB" in text:
@@ -192,7 +201,7 @@ class Vm:
                 hit = next((w for w in (EMERGENCY, LOGIN) if w in text), None)
                 time.sleep(0.3)
             if hit is None:
-                raise Failed(f"neither the login nor the emergency shell within {limit:.0f} s, after: {seen}")
+                raise Failed(f"neither the login nor the emergency shell within {limit * SLOWER:.0f} s, after: {seen}")
             if hit == LOGIN:
                 self.up()
                 return [*seen, "login"]
@@ -279,10 +288,10 @@ class Edge(Vm):
         cuts = [round(self.rng.uniform(0.5, 45), 1) for _ in range(self.rng.randint(1, most))]
         self.ssh("sudo systemctl reboot --no-block", 30)
         for t in cuts:
-            time.sleep(t)
+            wait(t)
             self.cut()
             self.start(wait=False)
-        return f"power cuts after {', '.join(map(str, cuts))} s"
+        return f"power cuts after {', '.join(f'{t * SLOWER:g}' for t in cuts)} s"
 
 
 # --- 1: starts and recovery ---------------------------------------------------------------------------------------------------------
@@ -327,9 +336,9 @@ def neither_version_passes(v: Edge):
     starts = v.until_login()
     v.r.check(starts.count("stopped") == 4, f"the update stopped at each of its four starts ({starts})")
     for _ in range(8):                                     # greenboot restarts the PC after each failed check, as long as it counts
-        time.sleep(45)
+        wait(45)
         v.up()
-        if v.out("systemctl show -P ActiveState greenboot-healthcheck.service") == "failed" and int(v.out("cut -d. -f1 /proc/uptime") or 0) > 90:
+        if v.out("systemctl show -P ActiveState greenboot-healthcheck.service") == "failed" and int(v.out("cut -d. -f1 /proc/uptime") or 0) > 90 * SLOWER:
             v.r.check(True, "greenboot restarts the PC no more")
             break
     else:
@@ -397,15 +406,15 @@ def power_button_at_every_stage(v: Edge):
     for t in (0.5, 2, 4, 8, 12, 16, 20, 25, 30):
         v.off()
         v.start(wait=False)
-        time.sleep(t)
+        wait(t)
         v.qmp("system_powerdown")
-        end = time.time() + 90
+        end = time.time() + 90 * SLOWER
         while v.running() and time.time() < end:
             time.sleep(1)
-        how = "went off by itself" if not v.running() else "still ran after 90 s and was switched off"
+        how = "went off by itself" if not v.running() else f"still ran after {90 * SLOWER:g} s and was switched off"
         v.cut()
         v.start()
-        v.runs("older", f"the button after {t} s: the PC {how}; the next start")
+        v.runs("older", f"the button after {t * SLOWER:g} s: the PC {how}; the next start")
 
 
 # --- 2: updates -----------------------------------------------------------------------------------------------------------------------
@@ -559,7 +568,7 @@ def the_game_drive_goes(v: Edge):
                   "echo \"LABEL=games /var/mnt/games ext4 nofail,x-systemd.device-timeout=10 0 0\" | sudo tee -a /etc/fstab; sudo e2label $d games; "
                   "sudo mount /var/mnt/games; sudo systemd-run --unit=lab-use bash -c 'while :; do date >>/var/mnt/games/x; sync; sleep 0.2; done'; sleep 3"))
     v.qmp("device_del", id="gdev")
-    time.sleep(20)
+    wait(20)
     v.r.check(v.ssh("timeout 20 ls / >/dev/null && systemctl is-active -q tgos-protected-hardening.service", 60)[0] == 0, "the system goes on without the drive")
     v.verdict()
     v.off()
@@ -661,10 +670,10 @@ def fifty_sleeps(v: Edge):
     """50 times to sleep and back (suspend-to-idle, by the clock chip)."""
     for n in range(1, max(v.rounds, 50) + 1):
         slept = v.sleep(15)
-        time.sleep(8)
+        wait(8)
         age = v.out("echo $(( $(date +%s) - $(stat -c %Y /run/tgos/status.json) ))")
         rc = v.ssh("sudo tgos status >/dev/null")[0]
-        good = slept and rc == MET_IN_A_VM and age.isdigit() and int(age) <= 60
+        good = slept and rc == MET_IN_A_VM and age.isdigit() and int(age) <= 60 * SLOWER
         if not good or n % 10 == 0:
             v.r.check(good, f"sleep {n}: {'slept' if slept else 'did not sleep'}, tgos status exit {rc}, the last check is {age} s old")
     v.restart()
@@ -680,7 +689,7 @@ def a_device_after_the_check(v: Edge):
     devices = "ls /sys/bus/pci/devices"
     before = set(v.out(devices).split())
     v.qmp("device_add", driver="virtio-net-pci", id="late", bus="rp1")
-    time.sleep(5)
+    wait(5)
     late = set(v.out(devices).split()) - before
     if v.r.check(len(late) == 1, f"one more PCI device: {' '.join(late) or 'none'}"):
         kind = v.out(f"cat /sys/bus/pci/devices/{late.pop()}/iommu_group/type")
@@ -705,7 +714,7 @@ def checks_under_load(v: Edge):
           "python3 -c \"import mmap, time, os; n = os.sysconf(\\\"SC_AVPHYS_PAGES\\\") * 4096 * 8 // 10; m = bytearray(n); time.sleep(600)\"'; sleep 15")
     start = time.time()
     v.verdict()
-    v.r.check(time.time() - start < 120, f"tgos status took {time.time() - start:.0f} s with 32 busy processes and a full memory")
+    v.r.check(time.time() - start < 120 * SLOWER, f"tgos status took {time.time() - start:.0f} s with 32 busy processes and a full memory")
 
 
 @case("11.4", 30, p0=True)
@@ -719,9 +728,9 @@ def the_worst_possible_tuesday(v: Edge):
         v.out("sudo systemd-run --unit=lab-load python3 -c 'm = bytearray(1500 << 20); import time; time.sleep(600)'; "
               "sudo systemctl start --no-block uupd.service; sleep 2", 120)
         v.r.check(v.sleep(10), f"round {n + 1}: the PC slept while the update came")
-        time.sleep(v.rng.uniform(0, 20))
+        wait(v.rng.uniform(0, 20))
         v.ssh("sudo ip link set $(ip -o route show default | sed -E 's/.* dev ([^ ]+).*/\\1/') down", 10)
-        time.sleep(v.rng.uniform(0, 5))
+        wait(v.rng.uniform(0, 5))
         v.cut()
         v.start(wait=False)
         v.r.say(f"--- round {n + 1}: {v.until_login()}")
@@ -837,7 +846,7 @@ def main(argv: list[str]) -> int:
     images, failed = make_images(a.image), []
     head = run("git", "-C", REPO, "rev-parse", "HEAD").stdout.strip()
     first = Edge(Report(OUT / "prepare.txt"), images, a.rounds, a.hours, random.Random(a.seed))
-    first.r.say(f"checkout {head}, {a.image}, snapshot {a.snapshot}, seed {a.seed}, images {json.dumps(images, indent=1)}")
+    first.r.say(f"checkout {head}, {a.image}, snapshot {a.snapshot}, seed {a.seed}, LAB_SLOWER {SLOWER:g}, images {json.dumps(images, indent=1)}")
     prepare(first, a.snapshot)
     try:
         for name in names:

@@ -7,8 +7,8 @@
  6 found by test_an_update_gets_all_its_starts_after_starts_that_were_cut_off | the count that is taken over keeps its old number
  7 found by test_an_older_version_that_a_person_went_back_to_and_that_stops_working[fails] | a count that ended with its own version as second entry stays
  8 found by test_the_same_version_with_another_kernel_parameter_that_never_starts[noload] | the first entry is not counted after that
- 9 SURVIVES | the trigger stays after that
-10 SURVIVES | the count goes on although it would end in the version left
+ 9 found by test_the_version_that_came_back_is_not_counted_towards_the_one_that_was_left | the trigger stays after that
+10 found by test_the_version_that_came_back_is_not_counted_towards_the_one_that_was_left | the count goes on although it would end in the version left
 11 found by test_only_arm_nexts_name_for_this_trigger_makes_the_count_arm_nexts[running:sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaa | greenboot's trigger for another update is not taken over
 12 found by test_a_broken_update_followed_by_a_good_one[fails] | the first entry is not compared
 13 found by test_where_bootc_cannot_tell_the_default_a_count_is_left_alone | goes on where bootc cannot tell the default
@@ -36,3 +36,26 @@
 35 found by test_the_drop_in_runs_it_before_greenboots_check_and_never_stops_the_check | rest is not run
 36 found by test_an_update_that_never_starts_does_not_hold_a_pc_that_rests[dies] | an update that is loaded while the PC rests is not counted
 37 found by test_an_update_that_never_starts_does_not_hold_a_pc_that_rests[dies] | the ended count keeps it from being counted
+38 found by test_a_broken_update_followed_by_a_good_one[fails] | greenboot's own ended count is taken for a PC that rests
+39 found by test_an_older_version_that_a_person_went_back_to_and_that_stops_working[dies] | the version that a person went back to is counted at the shutdown only
+40 found by test_the_version_left_is_listed_although_the_power_went_before_the_list_was_written | the end that was noted is not told
+41 found by test_the_version_left_is_listed_although_the_power_went_before_the_list_was_written | the end is told at every start
+42 found by test_the_count_of_the_running_version_is_not_taken_for_greenboots_word_about_the_update[True-False] | arm-next's trigger counts as greenboot's word
+43 found by test_an_update_that_is_not_written_leaves_the_running_version_counted_and_first[how0] | a locked update leaves its trigger
+44 found by test_the_count_of_the_running_version_is_not_taken_for_greenboots_word_about_the_update[False-False] | an update that nobody can name keeps the running version's count
+45 found by test_the_environment_is_read_from_the_disk_and_not_from_the_kernels_memory | GRUB's environment is read from the kernel's memory
+46 found by test_hibernating_with_an_update_loaded_does_not_end_the_session_either | a wake-up with an update loaded is not looked at
+47 found by test_a_shutdown_with_an_update_loaded_is_left_to_arm | a shutdown with an update loaded is taken for a wake-up
+48 found by test_without_a_passing_check_in_this_start_the_next_starts_are_not_counted | counts without a passing check
+49 found by test_a_pc_with_a_single_version_always_starts_it[True] | the only version is counted
+50 found by test_the_only_version_left_is_not_counted_any_more | the only version left stays counted in the session
+51 found by test_a_broken_update_followed_by_a_good_one[fails] | a version that passes stays a left one
+52 found by test_a_count_whose_end_would_be_a_left_version_is_taken_away | a count may end in a left version
+53 found by test_a_count_whose_end_would_be_a_left_version_is_taken_away | a count that would end in a left version goes on
+54 found by test_an_update_that_is_not_written_leaves_the_running_version_counted_and_first[how0] | greenboot's `fallback` for an update that is not written stays
+55 found by test_a_count_that_is_there_already_is_not_written_again | the count is written again at each shutdown
+56 found by test_the_unit_counts_once_the_check_has_passed | the unit also runs after a failed check
+57 found by test_the_unit_counts_once_the_check_has_passed | the unit is not ordered after a sleep
+58 found by test_the_unit_counts_once_the_check_has_passed | the unit runs once in a session
+59 found by test_the_unit_counts_once_the_check_has_passed | the unit leaves /boot writable for all
+60 faults, 0 survive (three runs: 0 to 37; 38 to 59; 9 and 10 again, which had survived the first run, with their test)
