@@ -1,0 +1,154 @@
+# lab/github-update-test.sh --installed tgos-dev --by-itself: a PC with the published 0.1.8 gets 0.1.9 from `stable`
+# On one of GitHub's machines (VIRTUAL), https://github.com/mattgrass2001-bit/tgos/actions/runs/51188255187, 2026-12-22, case published-0.1.8 of lab/github/run.sh;
+# the job's log without its time stamps. GitHub's real registry, signed images and keys; no login.
+=================== [22:52:36Z] the published images, read without a login as a PC does
+ghcr.io/mattgrass2001-bit/tgos:stable sha256:739541a962cbec927c2d5f45e79c84da82e792b11db83acda05d406ea607ea9c, tested sha256:739541a962cbec927c2d5f45e79c84da82e792b11db83acda05d406ea607ea9c
++++ ok: ghcr.io/mattgrass2001-bit/tgos:stable is the image that passed the release test
+ghcr.io/mattgrass2001-bit/tgos-nvidia:stable sha256:90dea79ce647222cec51689e31008bd5eb5676207f88a5756dde6601075758bb, tested sha256:90dea79ce647222cec51689e31008bd5eb5676207f88a5756dde6601075758bb
++++ ok: ghcr.io/mattgrass2001-bit/tgos-nvidia:stable is the image that passed the release test
+
+=================== [22:52:37Z] the previous version is installed already in the VM tgos-dev
+[lab 22:53:18] ssh is up after ~15s
+--- running: 45.20261207-tgos.0.1.8 sha256:f02beaea5abb | origin: ghcr.io/mattgrass2001-bit/tgos:stable containerPolicy | staged: None
+--- update rule: in force
+--- tgos status: exit 3 (3 = met on a virtual TPM)
++++ ok: the previous version runs
++++ ok: the previous version already follows ghcr.io/mattgrass2001-bit/tgos:stable, and its updates must be signed
++++ ok: the previous version's rule for TGOS's namespace is in force
+
+=================== [22:53:19Z] the daily update: uupd.service, which uupd.timer starts every day at 04:00, started at once instead of at 04:00 (no switch, no helper)
+uupd.service: exit 0
+{"level":"INFO","msg":"Hardware checks passed"}
+{"level":"DEBUG","msg":"Executed update check","module":"system","output":"Update available for: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable\n  Version: 45.20261207-tgos.0.1.9\n  Digest: sha256:739541a962cbec927c2d5f45e79c84da82e792b11db83acda05d406ea607ea9c\nTotal new layers: 258   Size: 5.2 GB\nRemoved layers:   1     Size: 1.6 MB\nAdded layers:     1     Size: 270.6 MB\n","update":true}
+{"level":"DEBUG","msg":"System module","module":"system","module_configuration":{"Title":"System","Description":"Bootc","Enabled":true,"MultiUser":false,"DryRun":false,"UserDescription":null}}
+{"level":"INFO","msg":"Updating","module":"system","status":"starting","output":"System module is starting.","title":"System","description":"Bootc","progress":0,"total":3,"step_progress":0,"overall":0}
+{"level":"DEBUG","msg":"Executing update","module":"system","cli":["/usr/bin/bootc","upgrade","--quiet","--progress-fd","3"]}
+{"level":"INFO","msg":"Updating","module":"system","status":"running","output":"Updating System (Downloading)","title":"System","description":"Downloading","progress":0,"total":3,"step_progress":0.0024222249382204034,"overall":0}
+{"level":"INFO","msg":"Command output","module":"system","status":"running","output":"{\"bytes\":8193,\"bytesCached\":4966503719,\"bytesTotal\":270594192,\"description\":\"Pulling Image: sha256:739541a962cbec927c2d5f45e79c84da82e792b11db83acda05d406ea607ea9c\",\"id\":\"sha256:739541a962cbec927c2d5f45e79c84da82e792b11db83acda05d406ea607ea9c\",\"steps\":0,\"stepsCached\":257,\"stepsTotal\":1,\"subtasks\":[{\"bytes\":8193,\"bytesCached\":0,\"bytesTotal\":270594192,\"description\":\"layer: d5fbd802893050221088a\",\"id\":\"d5fbd802893050221088a\",\"subtask\":\"layer\"}],\"task\":\"pulling\",\"type\
+{"level":"INFO","msg":"Updating","module":"system","status":"running","output":"Updating System (Downloading)","title":"System","description":"Downloading","progress":0,"total":3,"step_progress":30.246922964259333,"overall":10}
+{"level":"INFO","msg":"Command output","module":"system","status":"running","output":"{\"bytes\":102308021,\"bytesCached\":4966503719,\"bytesTotal\":270594192,\"description\":\"Pulling Image: sha256:739541a962cbec927c2d5f45e79c84da82e792b11db83acda05d406ea607ea9c\",\"id\":\"sha256:739541a962cbec927c2d5f45e79c84da82e792b11db83acda05d406ea607ea9c\",\"steps\":0,\"stepsCached\":257,\"stepsTotal\":1,\"subtasks\":[{\"bytes\":102308021,\"bytesCached\":0,\"bytesTotal\":270594192,\"description\":\"layer: d5fbd802893050221088a\",\"id\":\"d5fbd802893050221088a\",\"subtask\":\"layer\"}],\"task\":\"pulling
+{"level":"INFO","msg":"Updating","module":"system","status":"running","output":"Updating System (Downloading)","title":"System","description":"Downloading","progress":0,"total":3,"step_progress":58.90374261987116,"overall":20}
+{"level":"INFO","msg":"Command output","module":"system","status":"running","output":"{\"bytes\":199237633,\"bytesCached\":4966503719,\"bytesTotal\":270594192,\"description\":\"Pulling Image: sha256:739541a962cbec927c2d5f45e79c84da82e792b11db83acda05d406ea607ea9c\",\"id\":\"sha256:739541a962cbec927c2d5f45e79c84da82e792b11db83acda05d406ea607ea9c\",\"steps\":0,\"stepsCached\":257,\"stepsTotal\":1,\"subtasks\":[{\"bytes\":199237633,\"bytesCached\":0,\"bytesTotal\":270594192,\"description\":\"layer: d5fbd802893050221088a\",\"id\":\"d5fbd802893050221088a\",\"subtask\":\"layer\"}],\"task\":\"pulling
+{"level":"INFO","msg":"Updating","module":"system","status":"running","output":"Updating System (Importing)","title":"System","description":"Importing","progress":0,"total":3,"step_progress":80,"overall":27}
+{"level":"INFO","msg":"Command output","module":"system","status":"running","output":"{\"description\":\"Importing Image\",\"id\":\"sha256:739541a962cbec927c2d5f45e79c84da82e792b11db83acda05d406ea607ea9c\",\"steps\":0,\"stepsCached\":0,\"stepsTotal\":1,\"subtasks\":[{\"completed\":false,\"description\":\"Importing Image\",\"id\":\"importing\",\"subtask\":\"importing\"}],\"task\":\"importing\",\"type\":\"ProgressSteps\"}"}
+{"level":"INFO","msg":"Updating","module":"system","status":"running","output":"Updating System (Importing)","title":"System","description":"Importing","progress":0,"total":3,"step_progress":85,"overall":28}
+{"level":"INFO","msg":"Command output","module":"system","status":"running","output":"{\"description\":\"Importing Image\",\"id\":\"sha256:739541a962cbec927c2d5f45e79c84da82e792b11db83acda05d406ea607ea9c\",\"steps\":1,\"stepsCached\":0,\"stepsTotal\":1,\"subtasks\":[{\"completed\":true,\"description\":\"Importing Image\",\"id\":\"importing\",\"subtask\":\"importing\"}],\"task\":\"importing\",\"type\":\"ProgressSteps\"}"}
+{"level":"INFO","msg":"Updating","module":"system","status":"running","output":"Updating System (Deploying)","title":"System","description":"Deploying","progress":0,"total":3,"step_progress":90,"overall":30}
+{"level":"INFO","msg":"Command output","module":"system","status":"running","output":"{\"description\":\"Deploying Image\",\"id\":\"sha256:739541a962cbec927c2d5f45e79c84da82e792b11db83acda05d406ea607ea9c\",\"steps\":0,\"stepsCached\":0,\"stepsTotal\":3,\"subtasks\":[{\"completed\":false,\"description\":\"Merging Image\",\"id\":\"fetching\",\"subtask\":\"merging\"}],\"task\":\"staging\",\"type\":\"ProgressSteps\"}"}
+{"level":"INFO","msg":"Updating","module":"system","status":"running","output":"Updating System (Deploying)","title":"System","description":"Deploying","progress":0,"total":3,"step_progress":92.5,"overall":31}
+{"level":"INFO","msg":"Command output","module":"system","status":"running","output":"{\"description\":\"Deploying Image\",\"id\":\"sha256:739541a962cbec927c2d5f45e79c84da82e792b11db83acda05d406ea607ea9c\",\"steps\":1,\"stepsCached\":0,\"stepsTotal\":3,\"subtasks\":[{\"completed\":true,\"description\":\"Merging Image\",\"id\":\"fetching\",\"subtask\":\"merging\"},{\"completed\":true,\"description\":\"Pulling Bound Images\",\"id\":\"bound_images\",\"subtask\":\"bound_images\"},{\"completed\":false,\"description\":\"Deploying Image\",\"id\":\"deploying\",\"subtask\":\"deploying\"}],\"task\":\"st
+{"level":"INFO","msg":"Updating","module":"system","status":"running","output":"Updating System (Deploying)","title":"System","description":"Deploying","progress":0,"total":3,"step_progress":95,"overall":32}
+{"level":"INFO","msg":"Command output","module":"system","status":"running","output":"{\"description\":\"Deploying Image\",\"id\":\"sha256:739541a962cbec927c2d5f45e79c84da82e792b11db83acda05d406ea607ea9c\",\"steps\":2,\"stepsCached\":0,\"stepsTotal\":3,\"subtasks\":[{\"completed\":true,\"description\":\"Merging Image\",\"id\":\"fetching\",\"subtask\":\"merging\"},{\"completed\":true,\"description\":\"Pulling Bound Images\",\"id\":\"bound_images\",\"subtask\":\"bound_images\"},{\"completed\":true,\"description\":\"Deploying Image\",\"id\":\"deploying\",\"subtask\":\"deploying\"},{\"completed\":
+{"level":"INFO","msg":"System module has completed.","module":"system","status":"finished","exit_code":0,"output":"System module has completed."}
+{"level":"INFO","msg":"Updates Completed Successfully"}
+--- running: 45.20261207-tgos.0.1.8 sha256:f02beaea5abb | origin: ghcr.io/mattgrass2001-bit/tgos:stable containerPolicy | staged: 45.20261207-tgos.0.1.9
+--- update rule: in force
+--- tgos status: exit 3 (3 = met on a virtual TPM)
++++ ok: the daily update ends without an error
++++ ok: the daily update's bootc upgrade loaded the new version under the rule
++++ ok: version 0.1.9 waits for the next start
+
+=================== [22:58:46Z] restart into the new version
+running
+--- running: 45.20261207-tgos.0.1.9 sha256:739541a962cb | origin: ghcr.io/mattgrass2001-bit/tgos:stable containerPolicy | staged: None
+--- update rule: in force
+--- tgos status: exit 3 (3 = met on a virtual TPM)
++++ ok: version 0.1.9 runs, and its updates must be signed
++++ ok: the rule for TGOS's namespace is in force
++++ ok: the verdict: met on a virtual TPM
+
+=================== [22:59:49Z] hold asks when the next start would run another version (bootc rollback queues the previous one); the answer is no
+Next boot: rollback deployment
+You run version 45.20261207-tgos.0.1.9 (ghcr.io/mattgrass2001-bit/tgos:stable). Without hold, the next start would run version 45.20261207-tgos.0.1.8 (ghcr.io/mattgrass2001-bit/tgos:stable).
+hold keeps the version you run now. The next restart removes: 45.20261207-tgos.0.1.8 (ghcr.io/mattgrass2001-bit/tgos:stable).
+Keep 45.20261207-tgos.0.1.9 (ghcr.io/mattgrass2001-bit/tgos:stable)? [y/N] n
+Nothing changed.
+error: recipe `tgos-updates` failed with exit code 1
+rc=1
+--- running: 45.20261207-tgos.0.1.9 sha256:739541a962cb | origin: ghcr.io/mattgrass2001-bit/tgos:stable containerPolicy | staged: None
+--- update rule: in force
+--- tgos status: exit 3 (3 = met on a virtual TPM)
++++ ok: hold names both versions and asks
++++ ok: after the answer no, nothing changes
++++ ok: hold ends with an error status
++++ ok: the PC still follows ghcr.io/mattgrass2001-bit/tgos:stable, and nothing waits for the next start
+Next boot: current deployment
+first entry booted: true
++++ ok: a second bootc rollback restores the order
+
+=================== [23:00:26Z] from now on: the helper sets the address again, an update finds nothing new
+Updates come from ghcr.io/mattgrass2001-bit/tgos:stable and must be signed with TGOS's key.
+Image specification is unchanged.
+Nothing had to be loaded, and no restart is needed.
+helper=0
+No changes in ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable => sha256:739541a962cbec927c2d5f45e79c84da82e792b11db83acda05d406ea607ea9c
+No update available.
+rc=0
+--- running: 45.20261207-tgos.0.1.9 sha256:739541a962cb | origin: ghcr.io/mattgrass2001-bit/tgos:stable containerPolicy | staged: None
+--- update rule: in force
+--- tgos status: exit 3 (3 = met on a virtual TPM)
++++ ok: the helper succeeds on a PC that already follows ghcr.io/mattgrass2001-bit/tgos:stable
++++ ok: bootc upgrade works
++++ ok: the PC follows ghcr.io/mattgrass2001-bit/tgos:stable
+
+=================== [23:00:29Z] a signature by another key is refused
+error: Switching: Switching (ostree): Preparing import: Fetching manifest: failed to invoke method OpenImage: cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature, invalid signature when validating ASN.1 encoded signature
+rc=1
+staged after refusal: None
++++ ok: the image is refused
++++ ok: refused because of its signature, not for another reason
++++ ok: nothing waits for the next start
+
+=================== [23:00:31Z] hold this version: the PC follows :0.1.9 instead of :stable
+This PC stays on version 0.1.9 until you run: ujust tgos-updates
+Restart the computer now.
+No changes in ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:0.1.9 => sha256:739541a962cbec927c2d5f45e79c84da82e792b11db83acda05d406ea607ea9c
+Staged update present, not changed
+--- running: 45.20261207-tgos.0.1.9 sha256:739541a962cb | origin: ghcr.io/mattgrass2001-bit/tgos:0.1.9 containerPolicy | staged: 45.20261207-tgos.0.1.9
+--- update rule: in force
+--- tgos status: exit 3 (3 = met on a virtual TPM)
++++ ok: held: the PC follows ghcr.io/mattgrass2001-bit/tgos:0.1.9
+
+=================== [23:06:03Z] restart into the held version, queue the other entry with bootc rollback, and hold again in the held version: bootc switch would change nothing, so the helper makes the running version the next start (third review, HOLD-NOOP)
+running
+Next boot: rollback deployment
+You run version 45.20261207-tgos.0.1.9 (ghcr.io/mattgrass2001-bit/tgos:0.1.9), which already follows ghcr.io/mattgrass2001-bit/tgos:0.1.9. The next start would run version 45.20261207-tgos.0.1.9 (ghcr.io/mattgrass2001-bit/tgos:stable).
+Make 45.20261207-tgos.0.1.9 (ghcr.io/mattgrass2001-bit/tgos:0.1.9) the next start, and keep it? [y/N] y
+Transaction complete; bootconfig swap: no; bootversion: boot.1.1, deployment count change: 0
+45.20261207-tgos.0.1.9 (ghcr.io/mattgrass2001-bit/tgos:0.1.9) starts next; 45.20261207-tgos.0.1.9 (ghcr.io/mattgrass2001-bit/tgos:stable) stays as the previous version.
+This PC stays on version 0.1.9 until you run: ujust tgos-updates
+Nothing had to be loaded, and no restart is needed.
+rc=0
+first entry booted: true
+--- running: 45.20261207-tgos.0.1.9 sha256:739541a962cb | origin: ghcr.io/mattgrass2001-bit/tgos:0.1.9 containerPolicy | staged: None
+--- update rule: in force
+--- tgos status: exit 3 (3 = met on a virtual TPM)
++++ ok: hold sees that the running version already follows ghcr.io/mattgrass2001-bit/tgos:0.1.9
++++ ok: the other version stays as the previous one
++++ ok: hold succeeds
++++ ok: the running, held version starts next
++++ ok: held version 0.1.9 runs and follows ghcr.io/mattgrass2001-bit/tgos:0.1.9
+Restart the computer now.
+--- running: 45.20261207-tgos.0.1.9 sha256:739541a962cb | origin: ghcr.io/mattgrass2001-bit/tgos:stable containerPolicy | staged: 45.20261207-tgos.0.1.9
+--- update rule: in force
+--- tgos status: exit 3 (3 = met on a virtual TPM)
++++ ok: the hold is ended: the PC follows ghcr.io/mattgrass2001-bit/tgos:stable again
+
+=================== [23:10:30Z] Bazzite's updater (uupd), started by hand
+uupd-manual.service: exit 0
+{"level":"DEBUG","msg":"Executed update check","module":"system","output":"No changes in: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable\n","update":false}
+{"level":"DEBUG","msg":"System update check reported no updates, running the system update to verify","module":"system"}
+{"level":"DEBUG","msg":"System module","module":"system","module_configuration":{"Title":"System","Description":"Bootc","Enabled":true,"MultiUser":false,"DryRun":false,"UserDescription":null}}
+{"level":"INFO","msg":"Updating","module":"system","status":"starting","output":"System module is starting.","title":"System","description":"Bootc","progress":0,"total":3,"step_progress":0,"overall":0}
+{"level":"DEBUG","msg":"Executing update","module":"system","cli":["/usr/bin/bootc","upgrade","--quiet","--progress-fd","3"]}
+{"level":"INFO","msg":"System module has completed.","module":"system","status":"finished","exit_code":0,"output":"System module has completed."}
+{"level":"INFO","msg":"Updates Completed Successfully"}
+--- running: 45.20261207-tgos.0.1.9 sha256:739541a962cb | origin: ghcr.io/mattgrass2001-bit/tgos:stable containerPolicy | staged: 45.20261207-tgos.0.1.9
+--- update rule: in force
+--- tgos status: exit 3 (3 = met on a virtual TPM)
++++ ok: the updater's own check asked ghcr.io/mattgrass2001-bit/tgos:stable and found nothing new
++++ ok: the updater's own bootc upgrade accepted the image under the rule
++++ ok: after the updater: still version 0.1.9, following ghcr.io/mattgrass2001-bit/tgos:stable
++++ ok: the rule is still in force
+[lab 23:11:08] tgos-dev stopped
+RESULT: PASS (33 checks)
