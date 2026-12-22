@@ -19,6 +19,8 @@ fact that cannot be found is a FAIL, never a skip.
                                                             output of `tools/deployments.py read` on a VM of the release run;
                                                             its booted deployment is the release's, and every deployment of
                                                             one image has the same .ostree.cfs digest
+  release_judge.py restarts LOG                             no service that systemd starts again and again, read at least
+                                                            five minutes into a protected start (E-285, KI-228)
 """
 from __future__ import annotations
 
@@ -28,6 +30,9 @@ import re
 import sys
 from pathlib import Path
 
+RESTARTS_AFTER = 300          # seconds of uptime before the restarts are read: a service that fails takes a while each time
+RESTARTS_MAX = 2              # restarts that a service may have (as lab/edge-cases.py's AGAIN); more is a loop
+RESTARTS_MIN_SERVICES = 20    # fewer services in the read means that the read itself went wrong
 SUITE_TESTS = 35              # tests/system/securitysuite: P-01..P-04, S-01, N-*, X-01..X-05
 SECTION = re.compile(r"^={10,} \[\d\d:\d\d:\d\dZ\] (.*)$")
 ATTEST = re.compile(r"^--- (?:remote )?attestation: (\S+) \| trust: (\S+) \| authenticated: (.*?) \| measured mode: (\S+) \| seal: (\S+)",
@@ -333,6 +338,27 @@ def judge_deployments(files: list[Path], new: str, need: dict[str, int]) -> Judg
     return j
 
 
+def judge_restarts(text: str) -> Judge:
+    """`systemctl --failed` never lists a service that systemd starts again and again: it is "activating" between its tries. On every
+    protected start of `dev` Bazzite's graphics card manager did that for as long as the PC ran (KI-228), and no stage of the release
+    test noticed. LOG: a line `uptime: SECONDS`, then `systemctl show '*.service' -p Id -p NRestarts` (a block for each service)."""
+    j = Judge()
+    up = re.search(r"^uptime: (\d+)\s*$", text, re.M)
+    j.check(f"read at least {RESTARTS_AFTER} s into the start", up is not None and int(up.group(1)) >= RESTARTS_AFTER,
+            f"{up.group(1)} s" if up else "no 'uptime:' line")
+    services: dict[str, int] = {}
+    for block in re.split(r"\n\s*\n", text):
+        props = dict(line.split("=", 1) for line in block.splitlines() if re.fullmatch(r"(Id|NRestarts)=.*", line))
+        if props.get("Id", "").endswith(".service") and props.get("NRestarts", "").isdigit():
+            services[props["Id"]] = int(props["NRestarts"])
+    j.check("the restarts of the services were read", len(services) >= RESTARTS_MIN_SERVICES,
+            f"{len(services)} services (at least {RESTARTS_MIN_SERVICES} expected)")
+    loops = {s: n for s, n in sorted(services.items()) if n > RESTARTS_MAX}
+    j.check(f"no service was started again more than {RESTARTS_MAX} times", not loops,
+            ", ".join(f"{s} ({n} times)" for s, n in loops.items()) or f"highest {max(services.values(), default=0)}")
+    return j
+
+
 def _need(text: str) -> tuple[str, int]:
     image, sep, n = text.partition("=")
     if not sep or image not in DEPLOYMENT_IMAGES or not n.isdigit() or int(n) < 1:
@@ -343,7 +369,7 @@ def _need(text: str) -> tuple[str, int]:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="stage", required=True)
-    for name in ("update", "negative", "fallback", "leave", "nvidia", "suite", "build"):
+    for name in ("update", "negative", "fallback", "leave", "nvidia", "suite", "build", "restarts"):
         p = sub.add_parser(name)
         p.add_argument("path", type=Path)
         if name in ("update", "fallback"):
@@ -370,7 +396,7 @@ def main(argv: list[str] | None = None) -> int:
             j = {"update": lambda: judge_update(text, a.old, a.new), "negative": lambda: judge_negative(text),
                  "fallback": lambda: judge_fallback(text, a.old, a.new),
                  "leave": lambda: judge_leave(text), "nvidia": lambda: judge_nvidia(text, a.new),
-                 "suite": lambda: judge_suite(json.loads(text), a.min_total)}[a.stage]()
+                 "suite": lambda: judge_suite(json.loads(text), a.min_total), "restarts": lambda: judge_restarts(text)}[a.stage]()
     except (OSError, ValueError) as e:
         print(f"FAIL  {a.stage}: cannot judge {getattr(a, 'path', None) or ' '.join(map(str, a.files))}: {e}\nRESULT: FAIL")
         return 1
