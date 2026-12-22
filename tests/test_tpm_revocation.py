@@ -6,8 +6,8 @@ The revocation list is made from the makers' CRLs (each checked with a stored CA
 from the trust set it loads, without a flag. A certificate on an EK path counts as revoked only if an entry has its
 serial number and the revoking key verifies its signature. A list that cannot be read refuses every EK certificate.
 
-UNIT level: throw-away keys for the behaviour; the real list was made from 122 CRLs fetched on 2026-12-16
-(evidence/fetched/tpm-crls-2026-12-16/). Record: evidence/fixes/tpm-revocation/README.md.
+UNIT level: throw-away keys for the behaviour; the real list was made from 122 CRLs fetched on 2026-12-22
+(evidence/fetched/tpm-crls-2026-12-22/, for 0.1.9; first on 2026-12-16). Record: evidence/fixes/tpm-revocation/README.md.
 """
 from __future__ import annotations
 
@@ -34,8 +34,8 @@ from tgos.tpm import ekcert  # noqa: E402
 from tgos.tpm import structures as s  # noqa: E402
 
 ROOTS = REPO / "data" / "tpm-roots"
-EVIDENCE = REPO / "evidence" / "fetched" / "tpm-crls-2026-12-16"
-FETCHED = "2026-12-16"
+EVIDENCE = REPO / "evidence" / "fetched" / "tpm-crls-2026-12-22"
+FETCHED = "2026-12-22"
 DER = serialization.Encoding.DER
 SPKI = serialization.PublicFormat.SubjectPublicKeyInfo
 NOW = dt.datetime.now(dt.timezone.utc)
