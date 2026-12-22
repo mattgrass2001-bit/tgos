@@ -139,6 +139,20 @@ python3 "$CTX/image/build/dbus-check.py"
 # start runs (KI-96, D-071: the base's own rule answers yes for rollback, cleanup, cancel and install without one).
 python3 "$CTX/image/build/polkit-check.py"
 
+# No start may hold an ordering cycle. systemd breaks one by leaving jobs out of the start, says so only in the journal, and chooses the jobs itself: with one wrong
+# After= planted in a TGOS unit it left out NetworkManager, tuned and greenboot's check (E-321). `systemd-analyze verify` names a cycle and still exits with 0. The
+# mounts of an installed PC come from /etc/fstab, so a made-up one takes part: a unit that needs /boot and must run before the local file systems is such a cycle.
+printf '%s\n' 'UUID=0-1 / btrfs subvol=root 0 0' 'UUID=0-2 /boot ext4 defaults 1 2' 'UUID=0-3 /boot/efi vfat defaults 0 2' 'UUID=0-1 /var btrfs subvol=var 0 0' >/tmp/tgos-fstab
+install -d -m 0755 /run/systemd/generator /run/systemd/generator.early /run/systemd/generator.late
+SYSTEMD_FSTAB=/tmp/tgos-fstab /usr/lib/systemd/system-generators/systemd-fstab-generator /run/systemd/generator /run/systemd/generator.early /run/systemd/generator.late
+[[ -e /run/systemd/generator/boot.mount ]] || { echo "systemd-fstab-generator made no boot.mount for the check of the start's order" >&2; exit 1; }
+order=$(systemd-analyze verify --man=no graphical.target reboot.target 2>&1) || true
+rm -rf /run/systemd/generator /run/systemd/generator.early /run/systemd/generator.late /tmp/tgos-fstab
+echo "$order"                              # in the log only: the text depends on the build machine (IPv6), and the image must not
+if grep -E 'ordering cycle|Failed to initialize manager' <<<"$order" >&2; then
+  echo "the start of this image has an ordering cycle, or systemd-analyze could not look for one" >&2; exit 1
+fi
+
 # --- 8. self-checks ------------------------------------------------------------------------------------------
 /usr/bin/tgos --version
 /usr/bin/tgos bootentries --help >/dev/null

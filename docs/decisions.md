@@ -151,6 +151,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-130](#d-130) | From the initramfs until greenboot's check has passed, a kernel panic restarts the PC after 30 s instead of leaving it stopped, so GRUB's count of failed starts (D-135) goes on by itself; after a passed check the system's own setting comes back | accepted; UNIT, lab VM case to come | 2026-12-16 |
 | [D-131](#d-131) | `tgos verify-result --require-min-release VERSION` lets a relying party refuse a PC whose kernel and initrd (K-10's match) only releases older than VERSION shipped, a rollback to a known kernel, without waiting for every verifier's list to withdraw them | accepted; UNIT | 2026-12-16 |
 | [D-135](#d-135) | TGOS counts the next starts of the running version at every shutdown with nothing loaded, so that GRUB starts the previous version after four starts that stop before greenboot's check (a Protected Gaming Mode start that cannot check its files) | accepted; UNIT; a VM run pending | 2026-12-16 |
+| [D-160](#d-160) | A disk or partition gets 90 s to appear at the start, systemd's own default, instead of Fedora's 45 s | accepted; UNIT | 2026-12-22 |
 
 ## Records
 
@@ -4382,3 +4383,30 @@ Open decisions that only the project's owner can take are not recorded here unti
   - Exit 1 now also means "a floor not met" ([attestation-protocol.md](attestation-protocol.md)).
 - **Evidence:** E-266, [tests/test_verify_result_release.py](../tests/test_verify_result_release.py),
   [record](../evidence/fixes/require-min-release/README.md).
+
+### D-160
+
+**A disk gets 90 s to appear at the start instead of 45 s (2026-12-22)**
+
+- **Status:** accepted. UNIT (`tests/test_device_timeout.py`, E-322). No slow start was run with it **[UNTESTED]**.
+- **Context:** a start waits for every device of `/etc/fstab` that has no `nofail`. Fedora builds systemd with 45 s for every
+  timeout without a value of its own, and this wait takes it too; systemd's own default is 90 s. udev, which finds the disks,
+  starts in a Protected Gaming Mode start only after `tgos-protected-hardening.service`. In one lab VM with an overloaded disk
+  that service took 26 s, the wait for `/boot` ended 10 s after udev was started, and the start ended in emergency mode (KI-22,
+  VIRTUAL, E-073). The longer limit was left to the owner. The owner asked on 2026-12-21 for a stable TGOS without questions
+  about single changes, and this one is a line that is easy to take back.
+- **Decision:** `DefaultDeviceTimeoutSec=90s` in `/usr/lib/systemd/system.conf.d/90-tgos-device-timeout.conf`. Only the wait
+  for devices changes.
+- **Why:** nothing is lost on a healthy PC, where the disks appear within a second or two. A start that gives up 45 s early
+  leaves the person in a shell that says "root account is locked".
+- **Rejected alternatives:**
+  1. No limit. A drive that was taken out of the PC and left in `/etc/fstab` would hold the start up for good.
+  2. Starting udev before the hardening unit. The unit closes a capability before the first program an administrator can
+     choose runs, and udev's rules start such programs ([D-129](#d-129), PM-2).
+  3. A higher `DefaultTimeoutStartSec=`. It would double the wait for every service that hangs.
+- **Consequences:**
+  - An `/etc/fstab` line without `nofail` for a missing drive leads to emergency mode after 90 s, not 45 s.
+  - dracut copies `system.conf.d` into the initramfs, so the initramfs of the next release differs by this file. Its digest is
+    recorded with the release as always ([D-106](#d-106), [D-115](#d-115)).
+  - udev's own start limit is still 45 s. In the recorded VM udev ran into it as well, so 90 s might not have been enough there.
+- **Evidence:** E-322, [the journal of that start](../evidence/fixes/real-pc/status/11-emergency.txt).
