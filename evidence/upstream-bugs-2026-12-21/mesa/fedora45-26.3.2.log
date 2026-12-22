@@ -1,0 +1,31 @@
+mesa-dri-drivers-26.3.2-2.fc45.x86_64
+=== 0 submissions in a row fail with ENOMEM, robust context: 0
+OpenGL ES 3.2 Mesa 26.3.2; AMD Radeon RX 9070 XT (radeonsi, gfx1201, ACO, DRM 3.59, 6.18.44-fc-v3140)
+frames: 20, 17 ms, longest frame 16 ms, reset status: 0x0, GL error 0x0
+[fail.so] CS ioctls: 22, made to fail: 0
+exit status 0
+=== 1 submissions in a row fail with ENOMEM, robust context: 0
+OpenGL ES 3.2 Mesa 26.3.2; AMD Radeon RX 9070 XT (radeonsi, gfx1201, ACO, DRM 3.59, 6.18.44-fc-v3140)
+amdgpu: The CS has been rejected, see dmesg for more information (-12).
+(Aborted)
+exit status 134 (SIGABRT)
+=== 50 submissions in a row fail with ENOMEM, robust context: 0
+OpenGL ES 3.2 Mesa 26.3.2; AMD Radeon RX 9070 XT (radeonsi, gfx1201, ACO, DRM 3.59, 6.18.44-fc-v3140)
+amdgpu: The CS has been rejected, see dmesg for more information (-12).
+(Aborted)
+exit status 134 (SIGABRT)
+=== 100000 submissions in a row fail with ENOMEM, robust context: 0
+OpenGL ES 3.2 Mesa 26.3.2; AMD Radeon RX 9070 XT (radeonsi, gfx1201, ACO, DRM 3.59, 6.18.44-fc-v3140)
+amdgpu: The CS has been rejected, see dmesg for more information (-12).
+(Aborted)
+exit status 134 (SIGABRT)
+=== 1 submissions in a row fail with ENOMEM, robust context: 1
+OpenGL ES 3.2 Mesa 26.3.2; AMD Radeon RX 9070 XT (radeonsi, gfx1201, ACO, DRM 3.59, 6.18.44-fc-v3140)
+frames: 20, 5 ms, longest frame 5 ms, reset status: 0x8255, GL error 0x0
+[fail.so] CS ioctls: 5, made to fail: 1
+exit status 0
+=== 100000 submissions in a row fail with ENOMEM, robust context: 1
+OpenGL ES 3.2 Mesa 26.3.2; AMD Radeon RX 9070 XT (radeonsi, gfx1201, ACO, DRM 3.59, 6.18.44-fc-v3140)
+frames: 20, 18 ms, longest frame 8 ms, reset status: 0x8255, GL error 0x0
+[fail.so] CS ioctls: 5, made to fail: 1
+exit status 0

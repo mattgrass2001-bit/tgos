@@ -1,0 +1,48 @@
+== scale 2.2
+randr        3840x2160+0+0
+desktop      1745x982
+workarea     (not set)
+normal       800x600+1518+818
+fullscreen   3840x2160+0+0
+fs+monitors  3839x2160+0+0
+restored     800x600+1518+818
+== scale 1.85
+randr        3840x2160+0+0
+desktop      4567x2570
+workarea     4567x2570+0+0
+normal       800x600+1519+812
+fullscreen   3840x2160+0+0
+fs+monitors  3841x2161+0+0
+restored     800x600+1519+812
+== scale 1.8
+randr        3840x2160+0+0
+desktop      3946x2220
+workarea     3946x2220+0+0
+normal       800x600+1519+812
+fullscreen   3840x2160+0+0
+fs+monitors  3839x2160+0+0
+restored     800x600+1519+812
+== scale 1.55
+randr        3840x2160+0+0
+desktop      4459x2509
+workarea     4459x2509+0+0
+normal       800x600+1519+807
+fullscreen   3840x2160+0+0
+fs+monitors  3839x2161+0+0
+restored     800x600+1519+807
+== scale 2
+randr        3840x2160+0+0
+desktop      2976x1674
+workarea     2976x1674+0+0
+normal       800x600+1520+816
+fullscreen   3840x2160+0+0
+fs+monitors  3840x2160+0+0
+restored     800x600+1520+816
+== scale 1
+randr        3840x2160+0+0
+desktop      7680x4320
+workarea     7680x4320+0+0
+normal       800x600+1520+798
+fullscreen   3840x2160+0+0
+fs+monitors  3840x2160+0+0
+restored     800x600+1520+798

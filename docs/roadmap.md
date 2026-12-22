@@ -147,6 +147,11 @@ the tests found in unpatched Linux, the lockdown gate, and the IMA record), trie
 (VIRTUAL): [upstream/iommu-lockdown-and-measurement.md](upstream/iommu-lockdown-and-measurement.md). Sending is the
 owner's (table below): it needs the sender's name and sign-off.
 
+**Faults that every Linux gamer can meet (owner, 2026-12-21; E-330 to E-333, [D-165](decisions.md#d-165)), not sent:** a fix
+each for Mesa (the abort behind KI-82), KWin (fullscreen games at fractional scales, KI-190) and the kernel (Bluetooth
+gamepads with short reports), tested without hardware: [upstream/README.md](upstream/README.md). Next for Mesa's: a run on the
+development PC's Radeon with full memory.
+
 ## Housekeeping
 
 - Bring `dev` (and `next`) up to `main` after the release of 0.1.8 is merged.
@@ -166,7 +171,7 @@ Decisions and actions only the owner can take. None of them blocks task 1, excep
 | How to protect the signing key on GitHub (for example an environment with a required reviewer) | A push to `dev` runs code from the pushed commit with the key | [known-issues.md](known-issues.md#security-residual-risks), KI-14 |
 | Let the monitor sleep once on the development PC, which runs 0.1.8 without the local workaround `amdgpu.runpm=0` since 2026-12-16 (E-148) | The rule ran at the first start of 0.1.8 ("switched off for this boot", E-280, PHYSICAL); that the screen comes back after a sleep with the rule alone is not seen yet, and the workaround would have hidden a fault of the rule | [known-issues.md](known-issues.md), KI-80; [record](../evidence/fixes/real-pc/display-wake/README.md) |
 | Fedora's and Bazzite's names and logos in the image | Must be settled before TGOS is given to other people | [known-issues.md](known-issues.md#open-decisions), KI-16 |
-| Whether to file the reports for other projects, and from which account | Drafts, not filed: comments on Mesa, Xwayland and drm/amd issues for KI-80 and KI-82, and a report to the board maker; filing needs accounts | [upstream/README.md](upstream/README.md), E-126 |
+| Whether to file the reports and fixes for other projects, and from which account | Drafts, not filed: fixes for Mesa and KWin, for which the owner must write the text (their rules forbid text by an AI); a kernel patch for Bluetooth gamepads, which needs a sign-off; comments on Xwayland and drm/amd issues for KI-80 and KI-82; a report to the board maker. Filing needs accounts | [upstream/README.md](upstream/README.md), E-126, E-330 to E-332 |
 | Whether to send the three kernel patches of task 8, under your name | Only the sender may add the `Signed-off-by` that certifies the patches, and must be able to answer the maintainers' questions; sending puts the name and address on public lists | [upstream/iommu-lockdown-and-measurement.md](upstream/iommu-lockdown-and-measurement.md), E-109 |
 | Whether to send the vendor submission | Draft, not sent | [vendor-submission.md](vendor-submission.md), KI-17 |
 | Confirm that K-6 counts `virtio_mmio.device` | The kernel part of 0.1.8 chose it; the owner has not confirmed | [E-071](../DEVELOPMENT.md), [kernel record](../evidence/fixes/real-pc/kernel/README.md) |

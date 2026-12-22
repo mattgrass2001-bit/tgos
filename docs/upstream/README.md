@@ -1,7 +1,7 @@
 # Reports for other projects (drafts, not filed)
 
 **Status: nothing here has been filed or sent.** These are drafts of bug reports, comments and patches for projects
-that TGOS builds on.
+that TGOS builds on, also for faults that every Linux gamer can meet.
 The owner decides whether to file each one, from which account, and under whose name. Filing needs an account on the
 other project's tracker, which agents do not create (CLAUDE.md, rule 6). Each draft says where it would go, what was
 already reported there, and which TGOS record holds the evidence.
@@ -16,6 +16,22 @@ the draft has a placeholder in angle brackets, to be filled in only in the form 
 | [iommu-lockdown-and-measurement.md](iommu-lockdown-and-measurement.md) | Three kernel patches (RFC): a fix for a crash when the type of a group is written while its last device is removed, lockdown refuses switching an IOMMU group to identity, and IMA records which PCI devices the IOMMU translates (roadmap task 8) | The `iommu` list and `linux-security-module`, with `linux-integrity` and the VFIO maintainer in Cc; the patches carry no sign-off, which only the sender may add | E-109, [D-097](../decisions.md#d-097) |
 | [openrgb-uaccess.md](../../evidence/input-devices-2026-12-15/upstream-drafts/openrgb-uaccess.md) | OpenRGB's udev rules (`SUBSYSTEMS=="usb\|hidraw"`) give every node of a keyboard or mouse, its input events included, to the person at the screen; where a mouse's lighting interface also declares keys (Logitech's G mice), no rule can give one without the other | A new OpenRGB issue | KI-83, E-154, D-075, [record](../../evidence/input-devices-2026-12-15/README.md) |
 | [input-remapper-dbus.md](../../evidence/input-devices-2026-12-15/upstream-drafts/input-remapper-dbus.md) | input-remapper's D-Bus policy lets any local account call its root service and own its name; its root reader-service uses pipes under `/tmp` that another account can make first | A private security report to input-remapper, otherwise an issue | KI-84, KI-110, E-154, D-076, [record](../../evidence/input-devices-2026-12-15/README.md) |
+
+| [mesa-enomem-retry.md](mesa-enomem-retry.md) | The cause of the row above, and a fix: since Mesa 26.0 radeonsi gives up after one `-ENOMEM` instead of trying again. Change of a few lines, notes; **no text to paste** | Mesa: a comment on #16098, or a merge request, in the owner's own words | KI-82, E-330, [D-165](../decisions.md#d-165), [record](../../evidence/upstream-bugs-2026-12-21/README.md#mesa) |
+| [kwin-x11-desktop-size.md](kwin-x11-desktop-size.md) | At many scale settings (220 % at 4K, 150 % at 1440p) KWin makes the fullscreen window of a Proton game one pixel too small or large, and the game jumps in and out of fullscreen. Change with a test, notes; **no text to paste** | KDE: a merge request for [bug 530267](https://bugs.kde.org/show_bug.cgi?id=530267), in the owner's own words | KI-190, E-331, [D-165](../decisions.md#d-165), [record](../../evidence/upstream-bugs-2026-12-21/README.md#kwin) |
+| [hidp-short-reports.md](hidp-short-reports.md) | Bluetooth gamepads that send a byte less than they declare connect, but no input arrives, where the kernel handles the connection (BlueZ up to 5.72). A patch of one call, ready for a sign-off | `linux-bluetooth` | E-332, [record](../../evidence/upstream-bugs-2026-12-21/README.md#hidp) |
+
+## What each project says about AI
+
+Read on 2026-12-21 in each project's own repository. These drafts are written by an AI, so the rules decide in what form
+they can be used. Read them again before filing: they are new and change.
+
+| Project | Rule | What follows for the drafts here |
+|---|---|---|
+| Mesa ([submittingpatches.rst](https://gitlab.freedesktop.org/mesa/mesa/-/blob/main/docs/submittingpatches.rst)) | An AI should not write code comments, commit messages or GitLab comments: "all text should be their own words". No tool may submit anything on its own. Code made with an AI is accepted if that is disclosed (`Assisted-by: LLM` or `Generated-by: LLM`, without the model's name and without `Co-authored-by`), and the sender must understand it. | The code can be used. The text of [ki-82-xwayland-abort.md](ki-82-xwayland-abort.md) for #16098 **must not be pasted**; it is material for a comment that the owner writes |
+| KWin (`AGENTS.md` in [its repository](https://invent.kde.org/plasma/kwin/-/blob/master/AGENTS.md)) | An AI must never submit a bug report or a merge request, and must not write commit messages, descriptions of merge requests, analyses for bug reports, or answers in a review. | The code is a plain diff without a message. The owner writes everything else, and answers the reviewers |
+| Linux kernel (`Documentation/process/coding-assistants.rst` and `generated-content.rst`) | An AI may help, with a reproducer, a fix, a `Fixes:` tag and a detailed message. It must not add `Signed-off-by` and must never send anything. The use of a tool is to be named. | The patches are complete except for the sender's `Signed-off-by` |
+| Others (Xwayland, OpenRGB, input-remapper, drm/amd's tracker, board makers) | Not looked up yet. | Look before filing |
 
 ## What was already reported upstream (checked on 2026-12-15, E-126)
 
@@ -52,3 +68,21 @@ Read through GitLab's public API and `gh`, without signing in. Other people's co
 - **[drm/amd #5980](https://gitlab.freedesktop.org/drm/amd/-/work_items/5980)** (closed) is a different case: a hybrid
   ATPX and an external card without `_PR3`. Its fix, mainline commit `28f3d169f162` ("drm/amdgpu: require _PR3 for
   BOCO", now in mainline), does not change the choice of ATPX on this PC, where amdgpu logs no hybrid ATPX.
+
+## Looked at on 2026-12-21 and left alone (E-333)
+
+A search for faults that hit many gamers and that nobody has fixed yet. These already have somebody or something:
+
+- **Logitech G920 and other HID++ wheels, no force feedback since Linux 7.3**
+  ([kernel bug 222286](https://bugzilla.kernel.org/show_bug.cgi?id=222286), caused by `544315e40172`): fixed in the HID
+  maintainers' tree as `ef8cb92017fa`, on its way to 7.4. TGOS's base gets it with a later kernel (KI-191).
+- **The Radeon's memory is full and the kernel refuses to pin the screen's picture**:
+  [drm/amd #6239](https://gitlab.freedesktop.org/drm/amd/-/work_items/6239) (2026-12-03, RX 9070 XT, open, no answer yet) has
+  the measurements that TGOS lacks for KI-82. It names 7.1.3 as affected too, which speaks against a fault that came only
+  with 7.3, as [Bazzite issue 6388](https://github.com/ublue-os/bazzite/issues/6388) suggests (7.2.9 good, 7.3.4 bad).
+  Nothing to add without a run on a card.
+- **Brook fighting board** ([kernel bug 221812](https://bugzilla.kernel.org/show_bug.cgi?id=221812)): a maintainer's test
+  patch waits for the reporter.
+- **KWin's pointer at the screen's edge** ([KDE bug 528076](https://bugs.kde.org/show_bug.cgi?id=528076)): fixed by a merge
+  request on 2026-12-14.
+- **Razer Leviathan V2 X** ([kernel bug 221728](https://bugzilla.kernel.org/show_bug.cgi?id=221728)): fixed in 7.3.
