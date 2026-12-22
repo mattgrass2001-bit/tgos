@@ -1,0 +1,101 @@
+bootupd v0.3.2 (the image's version, evidence/M4/0.1.8/base/diff.txt): what `bootupctl update` checks before it updates anything.
+Read on 2026-12-22 from https://raw.githubusercontent.com/coreos/bootupd/v0.3.2/<path> (THEORETICAL: source only, nothing run).
+
+sha256 70464b4dd0d2de7e4673b903ee3e3c3465b705d733d901eabae4b52e1ff52627  systemd/bootloader-update.service
+sha256 72232c0da77c9d0a98bc9d000bb3a8f1040e8bddffe9d6b73fb3d0f13436d60a  src/cli/bootupctl.rs
+sha256 3e3b8f1b38bd698b6dc0633d468a692268223cc2037d5bd7c5f8d72215554fa4  src/secureboot.rs
+
+== systemd/bootloader-update.service
+[Unit]
+Description=Update bootloader on boot
+Documentation=https://github.com/coreos/bootupd
+
+[Service]
+Type=oneshot
+# It doesn't make sense to update bootloader in "Live" environments.
+# https://github.com/coreos/fedora-coreos-tracker/issues/2136
+ExecCondition=/bin/bash -c '[[ ! $(findmnt -n -o FSTYPE /sysroot) =~ ^(erofs|squashfs)$ ]]'
+ExecStart=/usr/bin/bootupctl update
+RemainAfterExit=yes
+# Keep this stuff in sync with SYSTEMD_ARGS_BOOTUPD in general
+PrivateNetwork=yes
+ProtectHome=yes
+KillMode=mixed
+MountFlags=slave
+
+[Install]
+WantedBy=multi-user.target
+
+== src/cli/bootupctl.rs, lines 96-107 and 157-168
+#[derive(Debug, Parser)]
+pub struct UpdateOpts {
+    /// Whether to skip the check for the Microsoft 2023 CA UEFI certificate
+    /// when updating if Secure Boot is enabled.
+    ///
+    /// This is a safety feature intended to prevent users from breaking
+    /// Secure Boot. Therefore, it's recommended to only use this flag
+    /// if you know what you're doing.
+    #[cfg(efi_arch)]
+    #[clap(long, action)]
+    skip_ms_2023_cert_check: bool,
+}
+...
+        Ok(())
+    }
+
+    /// Runner for `update` verb.
+    fn run_update(_opts: UpdateOpts) -> Result<()> {
+        ensure_running_in_systemd()?;
+        #[cfg(efi_arch)]
+        if !_opts.skip_ms_2023_cert_check {
+            validate_secureboot_for_update()?;
+        }
+        bootupd::client_run_update()
+    }
+
+== src/secureboot.rs, lines 31-75
+/// Check whether the firmware's signature database contains the Microsoft UEFI CA 2023 certificate.
+fn db_contains_ms_2023_cert() -> Result<bool> {
+    let Some(var) = sysfs::varstore_read(ids::DB.name, ids::DB.guid) else {
+        // At this stage, we'll have confirmed the user does have Secure Boot enabled.
+        // Best to be safe and abort any updates if we can't even read the EFI variable.
+        bail!("Could not read the signature database variable. Assuming it is not safe to update.");
+    };
+    let Some(sigdb) = EfiSigDB::new_from_bytes(var.data()) else {
+        bail!("Failed to parse Secure Boot signature database (unknown layout). Assuming it is not safe to update.");
+    };
+
+    Ok(sigdb
+        .get_x509_list()
+        .contains(&certs::MICROSOFT_DB_UEFI_2023))
+}
+
+/// Attempt to validate that the system can safely accept an EFI bootloader update (if EFI-booted).
+///
+/// If Secure Boot is enabled, we can't allow updates if the signature database doesn't contain
+/// the Microsoft UEFI CA 2023 certificate.
+#[context("Validating Secure Boot certificate compatibility")]
+pub(crate) fn validate_secureboot_for_update() -> Result<()> {
+    if !crate::efi::is_efi_booted()? {
+        info!("Not EFI-booted, skipping Secure Boot certificate check");
+        return Ok(());
+    }
+
+    if !is_secureboot_enabled() {
+        info!("Secure Boot not enabled, skipping Secure Boot certificate check");
+        return Ok(());
+    };
+
+    match db_contains_ms_2023_cert() {
+        Ok(true) => {
+            info!("Secure Boot DB contains Microsoft UEFI CA 2023 certificate. Safe to update.");
+            Ok(())
+        }
+        Ok(false) => bail!(
+            "Secure Boot is enabled but the Microsoft UEFI CA 2023 certificate was not \
+             found in the firmware's signature database. Updating the shim could render this system \
+             unbootable. Please update your system firmware by using, for example, fwupd."
+        ),
+        Err(e) => Err(e),
+    }
+}
