@@ -37,6 +37,8 @@ All three are in the base of 0.1.8, too (`waydroid`, `libratbag-ratbagd` and `ca
 Not shown: Waydroid itself after the change, the message on a screen, Piper, a mouse with such settings, a PC with two graphics cards. The Nvidia edition has another package for Waydroid (`waydroid-nvidia`); whether the build passes there
 shows the image check of the pull request.
 
+The first try in a VM with `cardwired` closed failed at one check: `cardwire list` also asks for `Status`, which TGOS's file did not let through, so a second account saw no graphics cards. It does now, and the lab checks it.
+
 ## What it costs
 
 - Waydroid is set up in a terminal, with `ujust configure-waydroid`, and no longer from its menu entry.
