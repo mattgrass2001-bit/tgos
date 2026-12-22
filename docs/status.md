@@ -204,7 +204,8 @@ Radeon down through ATPX, a laptop's switch that this board's BIOS offers and ca
 `amdgpu.runpm=0` was staged for the next start. Since then the screen came back twice, after 7 h 26 min and 57 min
 (PHYSICAL). The fix is in 0.1.8 (D-055). At the first start of 0.1.8 it kept the card powered: "runtime power management
 switched off for this boot", `power/control` `on`, and no `amdgpu.runpm=0` on the command line (E-148 removed it; PHYSICAL,
-E-280). That the screen comes back after a monitor sleep with the fix alone has not been seen yet.
+E-280). On 2026-12-22 the owner reported that the monitor now wakes properly after a long sleep on 0.1.8 (PHYSICAL, the
+owner's report, E-129): the fix alone keeps the screen coming back on this PC.
 
 ## The lab
 
@@ -278,7 +279,7 @@ settings folder (D-050, E-110). UNIT only: no WirePlumber or KWin has read the f
 | Fix | Highest level | Record |
 |---|---|---|
 | The dashboard test that failed on every PC that runs TGOS (KI-20) | UNIT | E-080 |
-| An AMD card that amdgpu would power down through ATPX on a desktop stays powered, so that the screen comes back (KI-80, D-055) | The fault and the workaround's effect PHYSICAL; the rule UNIT, and udev's test mode on the PC | E-120, [record](../evidence/fixes/real-pc/display-wake/README.md) |
+| An AMD card that amdgpu would power down through ATPX on a desktop stays powered, so that the screen comes back (KI-80, D-055) | PHYSICAL on the development PC: the rule kept the card powered at the first start of 0.1.8 (E-280), and the owner reports the monitor waking after a long sleep (E-129); the rule UNIT on other PCs | E-120, E-280, E-129, [record](../evidence/fixes/real-pc/display-wake/README.md) |
 | The health of SATA disks is read once at each start of Protected Gaming Mode, before the capability lock, with a desktop warning (KI-34, D-056) | UNIT; not started anywhere | E-124 |
 
 ## On `dev`, not yet released
