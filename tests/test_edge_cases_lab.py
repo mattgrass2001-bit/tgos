@@ -151,8 +151,8 @@ class Dry(ec.Edge):
             return 1 if self.failing else 3, json.dumps({"result": {"subject": {"ak_name": self.name, "ek_pseudonym": self.name}, "verdicts": verdict}})
         if "/etc/motd.d/boot-status" in command:
             return 0, "Enforcing\nlrwxrwxrwx. 1 root root system_u:object_r:etc_t:s0 23 /etc/motd.d/boot-status -> /run/motd.d/boot-status\nGreenboot healthcheck passed - status is GREEN."
-        if "-u tgos-lab-full.service" in command:
-            return 0, "bash: line 3: echo: write error: No space left on device\nno room for one line"
+        if command == "cat /run/tgos-lab-full-said":
+            return 0, "no room for one line"
         if "sudo python3 -I -" in command and "https://" not in command:
             return 0, "3 of 9 files of the repository have no fs-verity; ostree's setting: maybe"
         if "tgos-measure-deployment.service" in command:

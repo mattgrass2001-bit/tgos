@@ -370,7 +370,7 @@ class Edge(Vm):
         greenboot's check, for as long as `empty` has not run."""
         unit = "\n".join(("[Unit]", "ConditionPathExists=/var/tgos-lab-full-last", "Before=greenboot-healthcheck.service", "[Service]", "Type=oneshot",
                           "ExecStart=/bin/bash /etc/tgos-lab-full.sh"))
-        self.out("printf 'for n in 1 2 3; do dd if=/dev/urandom bs=4k status=none >>/var/tgos-lab-full-last; sync; done\\necho x >/var/tgos-lab-full-line || echo no room for one line\\n' | sudo tee /etc/tgos-lab-full.sh; "
+        self.out("printf 'for n in 1 2 3; do dd if=/dev/urandom bs=4k status=none >>/var/tgos-lab-full-last; sync; done\\nif echo x >/var/tgos-lab-full-line; then echo room; else echo no room for one line; fi >/run/tgos-lab-full-said\\n' | sudo tee /etc/tgos-lab-full.sh; "
                  f"printf '{unit}\\n' | sudo tee /etc/systemd/system/tgos-lab-full.service; sudo systemctl daemon-reload; "
                  "sudo systemctl add-wants greenboot-healthcheck.service tgos-lab-full.service")
         self.fill("/var", 0)
@@ -692,7 +692,7 @@ def full_disk(v: Edge):
         v.restart()
         if not leave:
             # when greenboot's check began; a few KB come back later in the start
-            said = v.out("journalctl -b -o cat --no-pager -u tgos-lab-full.service | sort -u")
+            said = v.out("cat /run/tgos-lab-full-said")        # not in the journal: on this disk it loses lines (seen in E-424)
             v.r.check("no room for one line" in said, f"a file of one line had no room when greenboot's check began: {said}")
         v.runs("older", f"with {leave >> 20} MB free")
         v.verdict()
@@ -1180,18 +1180,27 @@ OPENS = ("for i in $(seq 180); do [ -n \"$(pgrep -u {0} -f {1})\" ] && break; sl
 
 
 def nothing_free_at_the_login(v: Edge) -> None:
-    """The next start has a full disk, and the login screen comes up when not one block is free."""
+    """The next start has a full disk, and the login screen comes up when not one block is free. Says what took long: most of these starts are up in 25 seconds, a few needed two minutes more."""
     rest = "for n in 1 2 3; do sudo dd if=/dev/urandom of=/var/tgos-lab-full-{0}$n bs=4k status=none; sync; done"
     v.fill("/var", 0)
     v.out(rest.format("a"))
+    began = time.time()
     v.restart()                                            # which gives a few MB back
-    v.out(f"sudo systemctl stop plasmalogin.service; sleep 5; {rest.format('b')}; sudo systemctl start plasmalogin.service")
+    up = time.time()
+    v.out("sudo systemctl stop plasmalogin.service")
+    stopped = time.time()
+    v.out(f"sleep 5; {rest.format('b')}; sudo systemctl start plasmalogin.service")
     free = v.out("df --output=avail -B1 /var | tail -1")
     v.r.check(free.isdigit() and int(free) < 1 << 20, f"free on /var while the screen comes up: {free} bytes")
+    v.r.say(f"the restart took {up - began:.0f} s, the end of the first login screen {stopped - up:.0f} s, filling the disk and the start of the second {time.time() - stopped:.0f} s")
+    if time.time() - began > 90 * SLOWER:
+        v.r.say(v.out("systemd-analyze; systemd-analyze blame --no-pager | head -12; systemctl --failed --no-legend --plain; systemctl list-jobs --no-pager; "
+                      "echo '--- what waited or gave up'; sudo journalctl -b -o short-monotonic --no-hostname --no-pager | "
+                      "grep -iE 'timed out|timeout|SIGKILL|SIGABRT|watchdog|no space|failed|dumped' | head -60"))
 
 
 def why_no_login_screen(v: Edge) -> None:
-    v.r.say(v.out("systemctl status plasmalogin.service --no-pager -l | head -40; ps -o pid,etimes,stat,args -u plasmalogin; coredumpctl --no-pager --no-legend 2>&1 | tail -8; "
+    v.r.say(v.out("systemctl status plasmalogin.service --no-pager -l | head -40; ps -o pid,etimes,stat,wchan:30,args -u plasmalogin; coredumpctl --no-pager --no-legend 2>&1 | tail -8; "
                   "sudo ls -la /var/lib/plasmalogin /var/lib/plasmalogin/.cache; sudo lsattr /var/lib/plasmalogin/.cache; "
                   "echo '--- its journal'; sudo journalctl -b -o short-monotonic --no-hostname --no-pager _UID=$(id -u plasmalogin) + _SYSTEMD_UNIT=plasmalogin.service | tail -90"))
 
