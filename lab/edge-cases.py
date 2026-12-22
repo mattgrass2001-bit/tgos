@@ -1547,8 +1547,9 @@ def disks_that_a_person_or_a_program_brings(v: Edge):
 
     def image() -> tuple[str, bool]:
         """A program of the person at the screen asks systemd to mount a file with a partition table: what it is told, and whether the kernel read that table (it writes ` loop0: p1`)."""
-        said = v.out("cd /var/tmp && truncate -s 64M lab-parts && printf 'label: gpt\n,,linux-root-x86-64\n' | sfdisk -q lab-parts && mkdir -p lab-here && systemd-run --user --pipe --wait -q "
-                     "timeout 60 systemd-dissect --no-ask-password --mount /var/tmp/lab-parts /var/tmp/lab-here 2>&1 | tail -3")
+        said = v.out("cd /var/tmp && truncate -s 64M lab-parts && printf 'label: gpt\n,,linux-root-x86-64\n' | sfdisk -q lab-parts && systemd-run --user --pipe --wait -q "
+                     "timeout 60 varlinkctl --no-ask-password --push-fd=/var/tmp/lab-parts call /run/systemd/io.systemd.MountFileSystem io.systemd.MountFileSystem.MountImage "
+                     "'{\"imageFileDescriptor\":0}' 2>&1 | tail -3")
         return said.strip(), v.ssh("journalctl -k -b --no-pager -o cat | grep -E '^ ?loop[0-9]+: p1'")[0] == 0
 
     v.out("sudo systemctl unmask plasmalogin.service; printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
@@ -1557,7 +1558,7 @@ def disks_that_a_person_or_a_program_brings(v: Edge):
               "Bazzite's line asks for the driver of virtual drives at the start, and it is not loaded")
     v.r.say(v.out("systemctl is-active systemd-modules-load; journalctl -b --no-pager -o cat -u systemd-modules-load | grep -i vhba"))
     said, read = image()
-    v.r.check(not read, f"a program asks systemd to mount an image file, and the kernel does not read the file's partition table: {said}")
+    v.r.check(not read and "Failed to connect" in said, f"a program asks systemd to mount an image file and is not let in, and the kernel does not read the file's partition table: {said}")
     for kind in DRIVES:
         opens(kind)
     for kind in ("nilfs2", "minix"):

@@ -765,6 +765,7 @@ class Disks:
     def __init__(self):
         self.closed, self.opened, self.loaded, self.desktop, self.by_name, self.asks, self.password, self.way_back, self.stays = {"nilfs2", "minix", "vhba"}, set(), set(), True, True, True, False, True, False
         self.type = dict(ec.DRIVES)
+        self.said = ""
         self.image, self.parts, self.now, self.second_driver = {"first": False, "open": True, "last": False}, False, "first", False
 
     def ssh(self, command):
@@ -784,9 +785,9 @@ class Disks:
             return 0, f"Mounted\n{self.type.get(asked[1], asked[1])}\nUnmounted"
         if (name := re.match(r"sudo modprobe (\w+) && sudo mount", command)):
             return (0, "") if self.by_name else (1, "")
-        if "systemd-dissect --no-ask-password --mount" in command:
+        if "io.systemd.MountFileSystem.MountImage" in command:
             self.parts = self.image[self.now]
-            return 0, "Failed to mount image: Permission denied"
+            return 0, self.said or ("Method call io.systemd.MountFileSystem.MountImage() failed: Interactive authentication required." if self.parts else "Failed to connect to socket: Permission denied")
         if "loop[0-9]+: p1" in command:
             return (0, " loop0: p1") if self.parts else (1, "")
         if "sudo touch /etc/modprobe.d/tgos-closed-virtual-drives.conf" in command:
@@ -811,7 +812,8 @@ class Disks:
     (lambda d: d.type.update(exfat="?"), "a drive with exfat opens: Mounted"),
     (lambda d: d.type.update(ntfs="ntfs"), "a drive with ntfs opens: Mounted"),
     (lambda d: setattr(d, "second_driver", True), "and that driver was not used"),
-    (lambda d: d.image.update(first=True), "a program asks systemd to mount an image file, and the kernel does not read"),
+    (lambda d: d.image.update(first=True), "a program asks systemd to mount an image file and is not let in"),
+    (lambda d: setattr(d, "said", "varlinkctl: unrecognized option"), "a program asks systemd to mount an image file and is not let in"),
     (lambda d: d.image.update(open=False), "the kernel reads the partition table in a program's file"),
     (lambda d: d.image.update(last=True), "without the files both are closed again"),
     (lambda d: d.closed.discard("minix"), "one with minix does not"),
@@ -819,7 +821,7 @@ class Disks:
     (lambda d: setattr(d, "way_back", False), "with the owner's empty files the driver of virtual drives is loaded"),
     (lambda d: setattr(d, "password", True), "the disk service mounts it without a password"),
     (lambda d: setattr(d, "stays", True), "without the files both are closed again"),
-], ids=["healthy", "no desktop", "loaded at the start", "nobody asks for it", "a drive does not open", "the other NTFS driver", "that driver beside ntfs-3g", "images for programs", "no way back for images", "images stay open", "a file system is open", "no way back for one", "no way back", "a password", "not closed again"])
+], ids=["healthy", "no desktop", "loaded at the start", "nobody asks for it", "a drive does not open", "the other NTFS driver", "that driver beside ntfs-3g", "images for programs", "the question was never asked", "no way back for images", "images stay open", "a file system is open", "no way back for one", "no way back", "a password", "not closed again"])
 def test_the_case_of_the_disks_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
     v = Dry(tmp_path)
