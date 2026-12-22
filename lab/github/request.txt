@@ -3,3 +3,8 @@
 # "on-this-checkout" for today's developer build with this branch's files over it,
 # "from-0.1.6" or "from-nvidia" for a PC that has that version or edition before and gets today's build (the cases marked --before).
 # A push that changes this file starts them; an empty list starts nothing.
+verity-build on-dev-g6525fdd updates an-update-while-the-files-get-fs-verity a-month-without-the-internet wrong-clocks
+twins on-dev-g6525fdd updates two-identical-computers full-disk
+before-0.1.6 from-0.1.6 an-old-version-takes-the-newest an-old-version-loads-one-that-hangs
+before-0.1.8 from-0.1.8 an-old-version-takes-the-newest an-old-version-loads-one-that-hangs
+before-nvidia from-nvidia to-the-other-edition-with-an-update-pending
