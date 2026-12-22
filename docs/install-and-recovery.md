@@ -152,8 +152,8 @@ first update was not tried); on a real PC it is **[UNTESTED]**. Set up the firmw
    Download the four parts into one folder. Joining needs about 14 GB of free space; delete the parts afterwards. Then join
    them in order and check the result against the SHA-256 written here, `0a4b74371cde190bdd04c80420b1f190b132b2a3726337edcd88d67e352b6633`:
    - **On Windows:** open the folder in File Explorer, click into the address bar, type `powershell`, press Enter, and run these
-     two lines (the same lines for the parts of 0.1.8 were tried in Windows PowerShell 5.1 and PowerShell 7 on GitHub's
-     Windows Server 2025 machine, E-271; not yet on a Windows 10 or 11 PC):
+     two lines (they were tried on these parts in Windows PowerShell 5.1 and PowerShell 7 on GitHub's
+     Windows Server 2025 machine, E-494; not yet on a Windows 10 or 11 PC):
 
      ```powershell
      cmd /c copy /b tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part1 + tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part2 + tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part3 + tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part4 tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso
@@ -161,7 +161,7 @@ first update was not tried); on a real PC it is **[UNTESTED]**. Set up the firmw
      ```
 
      After a while the second line must print `True`.
-   - **On Linux:** run these two lines in that folder; the second must print `tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso: OK` (the same lines were tried on the published parts of 0.1.8, E-209 and E-271):
+   - **On Linux:** run these two lines in that folder; the second must print `tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso: OK` (tried on these parts on GitHub's Ubuntu machine, E-494):
 
      ```sh
      cat tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part1 tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part2 tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part3 tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part4 > tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso
@@ -178,7 +178,7 @@ first update was not tried); on a real PC it is **[UNTESTED]**. Set up the firmw
    If the check fails, download the parts again and do not use the file. The same SHA-256 is in
    the folder [`release/`](../release/), file [`tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.sha256`](../release/tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.sha256), and in the release run's build record. GitHub signs it too
    ([D-100](decisions.md#d-100)): after the publication its workflow `iso.yml` joins the parts that the release serves, compares
-   them with this SHA-256 and has GitHub sign the result (for 0.1.8: E-209). With GitHub's command line tool `gh`, signed in to any GitHub account, this checks that signature:
+   them with this SHA-256 and has GitHub sign the result (done on 2026-12-22, E-494). With GitHub's command line tool `gh`, signed in to any GitHub account, this checks that signature:
    `gh attestation verify tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso --repo mattgrass2001-bit/tgos --signer-workflow mattgrass2001-bit/tgos/.github/workflows/iso.yml --source-ref refs/heads/main --predicate-type https://github.com/mattgrass2001-bit/tgos/blob/main/docs/decisions.md#d-100`.
 2. **Write it to a USB stick** of 8 GB or more. This erases the stick. Copying the file onto the stick is not
    enough. Use Fedora Media Writer (free, from `fedoraproject.org`, for Windows, macOS and Linux): choose **Select .iso
