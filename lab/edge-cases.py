@@ -22,6 +22,9 @@ from __future__ import annotations
 
 import argparse
 import base64
+import functools
+import http.server
+import io
 import json
 import os
 import random
@@ -30,7 +33,9 @@ import shutil
 import socket
 import subprocess
 import sys
+import tarfile
 import tempfile
+import threading
 import time
 import traceback
 from pathlib import Path
@@ -62,7 +67,7 @@ BY_HAND = {
     "2.9": "needs a VM with two network cards", "2.10": "needs both editions: lab/image-nvidia-test.sh",
     "3.1": "an installation", "3.2": "an installation", "3.3": "an installation", "3.5": "an installation: lab/beside-windows-test.sh",
     "5.1": "as 1.2", "5.3": "an installation with another keyboard", "5.5": "needs a desktop",
-    "5.7": "needs a desktop", "5.9": "needs a desktop",
+    "5.9": "needs a desktop",
     "9.4": "with lab keys, a script of its own", "9.5": "as 9.4", "9.6": "as 9.4", "9.7": "as 9.4", "9.8": "as 9.4",
     "9.9": "lab/github-scripts-test.sh", "9.10": "as 9.9", "9.12": "an installation",
     "11.3": "two VMs, which do not fit the lab's memory at once", "11.7": "as 1.2", "11.9": "back to Bazzite: lab/image-leave-test.sh", "11.10": "an installation",
@@ -285,12 +290,23 @@ class Edge(Vm):
         self.out(f"{WRITABLE.format(folder)}; sudo rm -f {folder}/tgos-lab-full; sync; {AS_BEFORE.format(folder)}")
 
     def sleep(self, seconds: int) -> bool:
-        """To sleep (suspend-to-idle) and back by the clock chip. Whether the kernel says that it slept."""
+        """To sleep as the menu's "Sleep" does it (logind and systemd; suspend-to-idle, for the VM's firmware has no other), and back by a key, or
+        at the latest by the clock chip. Whether the kernel says that it slept."""
         count = "cat /sys/power/suspend_stats/success"
         before = self.out(count)
-        rc = self.ssh(f"sudo rtcwake -m freeze -s {seconds}", 300)[0]
-        after = self.out(count)
-        return rc == 0 and before.isdigit() and after.isdigit() and int(after) > int(before)
+        if self.ssh(f"sudo rtcwake -m no -s {int((seconds + 60) * SLOWER)} && sudo systemctl suspend", 60)[0]:
+            return False
+        end = time.time() + (seconds + 120) * SLOWER
+        while self.ssh("true", 5)[0] == 0 and time.time() < end:                             # until it answers no more
+            time.sleep(1)
+        time.sleep(seconds)
+        while time.time() < end:
+            self.qmp("send-key", keys=[{"type": "qcode", "data": "shift"}])
+            after = self.ssh(count, 10)[1]
+            if before.isdigit() and after.isdigit() and int(after) > int(before):
+                return True
+            time.sleep(2)
+        return False
 
     def random_cuts(self, most: int = 3) -> str:
         """The restart into a loaded update, with up to MOST power cuts at random moments."""
@@ -735,6 +751,88 @@ while True:
         os.write(pads[0], struct.pack("<qqHHi", 0, 0, 1, 304, value) + struct.pack("<qqHHi", 0, 0, 0, 0, 0))
         time.sleep(0.5)
 """
+
+
+@case("5.8", 15)
+def the_desktop_on_a_full_disk(v: Edge):
+    """KI-229 on a whole PC, with SELinux: not one block is free when it starts. First its login screen, then the desktop of a person who is
+    logged in by plasmalogin itself. (lab/cloud/install-disk.sh switches plasmalogin off.)"""
+    opens = ("for i in $(seq 180); do [ -n \"$(pgrep -u {0} -f {1})\" ] && break; sleep 1; done; sleep 20; "
+             "[ -n \"$(pgrep -u {0} -f '^/usr/bin/kwin_wayland')\" ] && [ -n \"$(pgrep -u {0} -f {1})\" ]")
+    screen, desktop = opens.format("plasmalogin", "plasma-login-greeter"), opens.format("tgos", "/usr/bin/plasmashell")
+
+    def full() -> None:
+        v.fill("/var", 0)
+        v.out("for n in 1 2 3; do sudo dd if=/dev/urandom of=/var/tgos-lab-full-$n bs=4k status=none; sync; done")
+        v.restart()
+        v.r.say("free: " + v.out("df -h /var | tail -1"))
+
+    v.out("sudo systemctl unmask plasmalogin.service")
+    v.restart()
+    v.r.check(v.ssh(screen)[0] == 0, "with room the login screen opens")
+    full()
+    v.r.check(v.ssh(screen)[0] == 0, "with no free block the login screen opens")
+    v.r.say(v.out("sudo lsattr -d /var/lib/plasmalogin/.cache; sudo ausearch -m avc -ts boot 2>&1 | grep -E 'chattr|lsattr|tgos-desktop' || echo 'SELinux refused none of its steps'"))
+    v.out("sudo rm -f /var/tgos-lab-full-*")
+    v.empty("/var")
+    v.out("printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
+    v.restart()
+    v.r.check(v.ssh(desktop)[0] == 0, "with room the desktop opens")
+    full()
+    v.r.check(v.ssh(desktop)[0] == 0, "with no free block the desktop opens")
+    v.r.say(v.out("lsattr -d ~/.cache; coredumpctl --no-pager --no-legend 2>&1 | tail -5"))
+    v.out("sudo rm -f /var/tgos-lab-full-*")
+    v.empty("/var")
+    v.restart()
+    v.runs("older", "with room again")
+    v.verdict()
+
+
+class Slowly(http.server.SimpleHTTPRequestHandler):
+    """A folder, at a megabyte a second for all its readers together."""
+    turn = threading.Lock()
+
+    def copyfile(self, source, outputfile):
+        while part := source.read(65536):
+            with self.turn:
+                time.sleep(len(part) / (1 << 20))
+            outputfile.write(part)
+
+    def log_message(self, *args):
+        pass
+
+
+@case("5.7", 15)
+def sleep_while_a_flatpak_is_installed(v: Edge):
+    """A Flatpak of 40 MB made here, from a slow repository on this machine; the PC sleeps after a few seconds of the download."""
+    v.out("mkdir -p /var/tmp/lab-fp/pak/files /var/tmp/lab-fp/pak/usr && cd /var/tmp/lab-fp && printf '[Runtime]\nname=org.example.Slow\n' >pak/metadata && "
+          "for i in $(seq 40); do head -c 1M /dev/urandom >pak/usr/$i; done; (cd pak/usr && sha256sum [0-9]* >sums); "
+          "flatpak build-export --runtime --disable-sandbox repo pak master && flatpak build-update-repo repo", 300)
+    packed = base64.b64decode(v.out("tar -C /var/tmp/lab-fp/repo -c . | base64 -w0", 300))
+    ref, there = "runtime/org.example.Slow/$(uname -m)/master", "flatpak info org.example.Slow//master >/dev/null"
+    whole = "cd \"$(flatpak info --show-location org.example.Slow//master)/files\" && sha256sum -c --quiet sums"
+    with tempfile.TemporaryDirectory() as folder:
+        with tarfile.open(fileobj=io.BytesIO(packed)) as t:
+            t.extractall(folder, filter="data")
+        with http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Slowly, directory=folder)) as shop:
+            threading.Thread(target=shop.serve_forever, daemon=True).start()
+            v.out(f"sudo flatpak remote-add --system --no-gpg-verify lab http://10.0.2.2:{shop.server_port}")
+            v.out(f"sudo systemd-run --unit=lab-flatpak --property=RemainAfterExit=yes flatpak install --system -y --noninteractive lab {ref}")
+            wait(8)
+            v.r.check(v.out("systemctl show -P SubState lab-flatpak") == "running", "the download runs when the PC goes to sleep")
+            v.r.check(v.sleep(30), "the PC slept while the Flatpak came")
+            v.r.say(v.out("for i in $(seq 600); do [ \"$(systemctl show -P SubState lab-flatpak)\" = running ] || break; sleep 1; done; "
+                          "systemctl show -P Result lab-flatpak; journalctl -b -u lab-flatpak -o cat --no-pager | tail -4", 900))
+            came = v.ssh(there)[0] == 0
+            v.r.check(not came or v.ssh(whole)[0] == 0, f"after the sleep the Flatpak is {'there with every file' if came else 'not there at all'}")
+            if not came:
+                v.r.say(v.out(f"sudo flatpak install --system -y --noninteractive lab {ref} 2>&1 | tail -2", 900))
+                v.r.check(v.ssh(whole)[0] == 0, "the next try brings it with every file")
+            v.r.check(v.ssh("sudo flatpak repair --system --dry-run")[0] == 0, "Flatpak finds nothing to repair")
+            shop.shutdown()
+    v.restart()
+    v.runs("older", "an ordinary start after it")
+    v.verdict()
 
 
 @case("5.11", 5)

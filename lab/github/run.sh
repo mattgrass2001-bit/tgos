@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+# The lab's cases on one of GitHub's machines (.github/workflows/lab.yml): Ubuntu 24.04 with /dev/kvm. LAB ONLY, runs as root, changes this machine.
+#
+#   lab/github/run.sh machine              packages, room on the disk, KVM
+#   lab/github/run.sh pc TAG               a TGOS PC in a VM (tgos-dev) with the published image tgos-dev:TAG or tgos:TAG
+#   lab/github/run.sh cases CASE...        lab/edge-cases.py run --installed on it. With the word "updates" in front: the cases that load updates, which are made from
+#                                          the image and served by a registry on this machine
+#
+# The PC is made by lab/cloud/install-disk.sh, as on a cloud machine; its first starts are here. Nothing is uploaded, signed or published, and no secret is used.
+set -euo pipefail
+REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+# the bigger one of the machine's two disks, chosen once
+if [[ -d /var/tgos ]]; then W=/var/tgos; elif [[ -d /mnt/tgos || $(df --output=avail /mnt | tail -1) -gt $(df --output=avail / | tail -1) ]]; then W=/mnt/tgos; else W=/var/tgos; fi
+export LAB_ROOT=$W/lab OVMF_DIR=$W/ovmf
+STORE=$W/store
+step() { echo; echo "=== [$(date -u +%T)] $*"; }
+
+machine() {
+  step "the machine"
+  uname -r; nproc; free -m | sed -n 2p; ls -l /dev/kvm; grep -c -E 'vmx|svm' /proc/cpuinfo || true
+  bash "$REPO/.github/scripts/make-room.sh" | tail -4
+  # one store for all the containers and images, on the bigger disk
+  mkdir -p "$W/podman" /etc/containers
+  printf '[storage]\ndriver = "overlay"\ngraphroot = "%s"\nrunroot = "/run/tgos-podman"\n' "$W/podman" >/etc/containers/storage.conf
+  apt-get update -qq
+  DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends qemu-system-x86 qemu-utils ovmf swtpm swtpm-tools podman netavark aardvark-dns skopeo gdisk mtools btrfs-progs \
+    xorriso socat openssl openssh-client >/dev/null
+  pip3 install -q --break-system-packages virt-firmware==26.12.1
+  # Ubuntu's AppArmor profile keeps swtpm in libvirt's folders
+  [[ ! -e /etc/apparmor.d/usr.bin.swtpm ]] || apparmor_parser -R /etc/apparmor.d/usr.bin.swtpm || true
+  mkdir -p "$LAB_ROOT" "$OVMF_DIR" "$STORE/ca"
+  df -h "$W" | tail -1
+}
+
+unpacked() {  # unpacked NAME: where the image's files are
+  local d=$STORE/oci/$1
+  mkdir -p "$d/blobs"; [[ -e $d/blobs/sha256 ]] || ln -s ../../../blobs/sha256 "$d/blobs/sha256"
+  [[ -f $d/oci-layout ]] || echo '{"imageLayoutVersion": "1.0.0"}' >"$d/oci-layout"
+  podman tag "$(podman pull -q "oci:$d:x")" "localhost/tgos:$1"
+  podman image mount "localhost/tgos:$1"
+}
+
+wait_for() {  # wait_for SECONDS COMMAND: in the PC, until it says yes
+  local end=$((SECONDS + $1)); shift
+  until "$REPO/lab/vm-ssh.sh" tgos-dev "$@" >/dev/null 2>&1; do
+    (( SECONDS < end )) || { echo "not within its time: $*"; tail -c 3000 "$LAB_ROOT/vms/tgos-dev/logs/serial.log" | tr -d '\r'; return 1; }
+    sleep 5
+  done
+}
+
+pc() {
+  local tag=${1:?TAG} repo=tgos-dev root; [[ $tag == latest ]] || repo=tgos
+  step "the image $repo:$tag"
+  python3 "$REPO/lab/cloud/images.py" "$STORE" pull pc "$repo:$tag"
+  root=$(unpacked pc); grep -E '^(OSTREE_VERSION|BUILD_ID)=' "$root/usr/lib/os-release"
+  step "keys that exist on this machine only"
+  mkdir -p "$LAB_ROOT/keys"; chmod 700 "$LAB_ROOT/keys"
+  ssh-keygen -q -t ed25519 -N '' -C tgos-lab -f "$LAB_ROOT/keys/lab_ed25519"
+  ( cd "$STORE/ca"; openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj "/CN=TGOS lab" -keyout ca.key -out ca.crt
+    openssl req -newkey rsa:2048 -nodes -subj "/CN=ghcr.io" -keyout srv.key -out srv.csr
+    openssl x509 -req -in srv.csr -CA ca.crt -CAkey ca.key -CAcreateserial -days 30 -extfile <(echo "subjectAltName=DNS:ghcr.io,DNS:registry.tgos.lab") -out srv.crt ) 2>/dev/null
+  step "the installation"
+  "$REPO/lab/cloud/install-disk.sh" "$STORE" pc "$root" "$W/pc.raw"
+  step "the VM: Secure Boot with Microsoft's keys, and the kernel's key enrolled"
+  cp /usr/share/OVMF/OVMF_CODE_4M.secboot.fd /usr/share/OVMF/OVMF_VARS_4M.fd "$OVMF_DIR/"
+  virt-fw-vars --input /usr/share/OVMF/OVMF_VARS_4M.ms.fd --output "$OVMF_DIR/OVMF_VARS_4M.secboot.fd" \
+    --add-mok 605dab50-e046-4300-abb6-3dd810dd8b23 "$root/etc/pki/akmods/certs/akmods-ublue.der"
+  podman image unmount --all >/dev/null
+  "$REPO/lab/vm-create.sh" tgos-dev --base "$W/pc.raw" --size 44G
+  step "its first starts"
+  "$REPO/lab/vm-start.sh" tgos-dev --sb on --tpm on --iommu on
+  wait_for 900 "timeout 300 systemctl is-system-running --wait; systemctl is-active -q greenboot-success.target"
+  "$REPO/lab/vm-ssh.sh" tgos-dev "sudo systemctl reboot" || true; sleep 20
+  wait_for 600 "timeout 300 systemctl is-system-running --wait; systemctl is-active -q greenboot-success.target"
+  "$REPO/lab/vm-ssh.sh" tgos-dev "systemd-analyze; systemctl --failed --no-legend; systemd-detect-virt; sudo tgos status; echo exit \$?" | tail -40
+  "$REPO/lab/vm-stop.sh" tgos-dev
+  "$REPO/lab/vm-snapshot.sh" tgos-dev create installed
+}
+
+cases() {
+  if [[ $1 != updates ]]; then
+    step "cases: $*"
+    python3 "$REPO/lab/edge-cases.py" run --installed --from installed "$@"
+    return
+  fi
+  shift; step "the registry, and cases with updates: $*"
+  podman pull -q mirror.gcr.io/library/registry:2 >/dev/null; podman tag mirror.gcr.io/library/registry:2 docker.io/library/registry:2      # Docker Hub refuses GitHub's machines
+  python3 "$REPO/lab/edge-cases.py" run --image localhost/tgos:pc --from installed "$@"
+}
+
+"$@"

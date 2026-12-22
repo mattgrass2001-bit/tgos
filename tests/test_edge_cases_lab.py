@@ -1,4 +1,5 @@
 """lab/edge-cases.py without a lab: it covers what docs/release-criteria-1.0.md says is left for a VM, and its cases hold together."""
+import base64
 import calendar
 import importlib.util
 import json
@@ -90,7 +91,11 @@ class Dry(ec.Edge):
         if "systemctl --failed" in command or command == ec.AGAIN:
             return 0, self.again if command == ec.AGAIN else ""
         if command.startswith("sudo rtcwake"):
-            self.slept += 1
+            self.slept, self.awake = self.slept + 1, False
+        if command == "true":
+            return (0 if self.awake else 255), ""
+        if command.endswith("base64 -w0"):
+            return 0, base64.b64encode(b"\0" * 10240).decode()                      # an empty folder
         if command == "ls /sys/bus/pci/devices":
             return 0, "\n".join(self.devices)
         if command.startswith("sudo systemctl stop systemd-journald"):
@@ -99,7 +104,7 @@ class Dry(ec.Edge):
             return 1, ""
         for ask, answer in (("cat /sys/power/suspend_stats/success", self.slept), ("cat /sys/bus/pci/devices/0000:09:00.0/iommu_group/type", "DMA-FQ"),
                             ("df --output=avail", 4096), ("cat /sys/class/rtc/rtc0/date", f"{self.year}-01-01"), ("date +%s", int(self.clock)),
-                            ("systemctl show -P ActiveState greenboot-healthcheck.service", "failed"), ("cut -d. -f1 /proc/uptime", 200),
+                            ("systemctl show -P ActiveState greenboot-healthcheck.service", "failed"), ("cut -d. -f1 /proc/uptime", 200), ("systemctl show -P SubState lab-flatpak", "running"),
                             ("systemctl show -P ActiveState systemd-journald.service", "inactive" if self.stopped else "active"),
                             ("sudo journalctl -b -1 -u ostree-finalize-staged.service -u uupd.service", "No space left on device")):
             if command.startswith(ask):
@@ -111,7 +116,7 @@ class Dry(ec.Edge):
                 return 0, str(answer)
         return (3 if "tgos status" in command else 0), "1"
 
-    clock, again = 0.0, ""
+    clock, again, awake = 0.0, "", True
 
     def start(self, extra="", wait=True, sb="on", **env):
         super().start(extra, wait, sb, **env)
@@ -144,6 +149,7 @@ class Dry(ec.Edge):
 
     def qmp(self, command, **arguments):
         self.asked.append((command, arguments))
+        self.awake = self.awake or command == "send-key"
         if command == "device_add":
             self.devices.append("0000:09:00.0")
         if command == "device_del" and arguments == {"id": "hub"}:
@@ -179,6 +185,8 @@ class Idle(Dry):
         rc, text = super().ssh(command, timeout)
         if command.startswith("sudo rtcwake"):
             return 1, "rtcwake: write error"
+        if command == "systemctl show -P SubState lab-flatpak":
+            return 0, "exited"
         if command.startswith("df --output=avail"):
             return 0, str(300 << 20)
         if command.startswith("cat /sys/class/rtc/rtc0/date"):
@@ -213,6 +221,7 @@ class Idle(Dry):
     ("older-version-chosen-while-the-way-back-is-pending", ["chosen after two stopped starts"]), ("wrong-clocks", ["the clock chip says"]),
     ("full-boot-partition", ["/boot is full but for"]), ("sleep-with-a-loaded-update", ["the kernel says that it slept"]),
     ("services-go-and-come", ["the journal has ended", "tgos-protected-sysctl.service runs again"]), ("fifty-sleeps", ["did not sleep"]),
+    ("sleep-while-a-flatpak-is-installed", ["the download runs", "the PC slept"]),
     ("a-device-after-the-check", ["one more PCI device: none"]),
     ("a-disk-with-read-errors", ["the kernel saw read errors: 0"]), ("a-usb-hub-goes", ["all four are gone"]), ("another-language", ["the system's language: 0"]),
     ("two-controllers-with-the-same-ids", ["only one of the two reports the button"]), ("the-dashboard-ends", ["the dashboard has ended"]),

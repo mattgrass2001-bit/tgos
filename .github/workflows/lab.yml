@@ -1,0 +1,74 @@
+name: Lab cases
+
+# Runs cases of lab/edge-cases.py on GitHub's machines, which have /dev/kvm: a TGOS PC in a VM with Secure Boot, a TPM in software and an IOMMU, installed from the published
+# developer build. It needs no person's PC. Level VIRTUAL. What the cases say is in the run's log. Nothing is uploaded, signed or published, and there are no secrets.
+#
+# It starts when a project branch changes lab/github/request.txt, one line for each machine, or by hand.
+on:
+  push:
+    branches: ["claude/**", "wip/**"]
+    paths: ["lab/github/request.txt"]
+  workflow_dispatch:
+    inputs:
+      cases:
+        description: "Cases, as lab/edge-cases.py run takes them (for example: p0, or fifty-starts)"
+        required: true
+      tag:
+        description: "The image: latest (the developer build), or a version, for example 0.1.8"
+        default: latest
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tgos-lab-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      machines: ${{ steps.plan.outputs.machines }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: plan
+        env:
+          CASES: ${{ inputs.cases }}
+        run: |
+          python3 -I - <<'EOF' >>"$GITHUB_OUTPUT"
+          import json, os, re
+          lines = ["by-hand " + os.environ["CASES"]] if os.environ["CASES"] else open("lab/github/request.txt").read().splitlines()
+          wanted = [line.split() for line in lines if line.strip() and not line.startswith("#")]
+          assert all(re.fullmatch(r"[a-z0-9.-]+", word) for words in wanted for word in words), "names of cases and numbers only"
+          print("machines=" + json.dumps([{"name": name, "cases": " ".join(cases)} for name, *cases in wanted]))
+          EOF
+  cases:
+    name: ${{ matrix.machine.name }}
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        machine: ${{ fromJSON(needs.plan.outputs.machines) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Get the machine ready
+        run: sudo bash lab/github/run.sh machine
+      - name: A TGOS PC in a VM
+        env:
+          TAG: ${{ inputs.tag || 'latest' }}
+        run: sudo bash lab/github/run.sh pc "$TAG"
+      - name: The cases
+        env:
+          CASES: ${{ matrix.machine.cases }}
+        run: sudo bash lab/github/run.sh cases $CASES
+      - name: What the cases said
+        if: always()
+        run: tail -n +1 evidence/edge-cases-1.0/vm/*.txt
