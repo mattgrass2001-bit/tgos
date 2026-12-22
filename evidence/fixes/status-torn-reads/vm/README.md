@@ -21,8 +21,8 @@ a build with the change.
    - a protected start that measured `tgos-deployment:composefs-verity:cfs-sha256:09569b61…` with `verity=require`
      ([base/4-protected.txt](base/4-protected.txt));
    - a clean shutdown and the snapshot `c0e-ready`.
-3. [caseA.sh](caseA.sh) reverted to `c0e-ready` and made 20 protected starts in a row with `systemctl reboot`
-   (`restart` in [cb3-lib.sh](cb3-lib.sh)). In each start, as root, it kept `journalctl -b -u tgos-measure-deployment`,
+3. [caseA.sh](caseA.sh) reverted to `c0e-ready` and made 20 protected starts in a row. Start 1 is the first start of
+   the reverted snapshot; starts 2 to 20 each follow `systemctl reboot` (`restart` in [cb3-lib.sh](cb3-lib.sh)). In each start, as root, it kept `journalctl -b -u tgos-measure-deployment`,
    `journalctl -b -u tgos-rawio-lock` and PID 1's `CapBnd` ([runs/start-N.txt](runs/)). The serial console of each
    restart is in `runs/start-N-console.txt` (start 1 is the snapshot's own start, so it has none). The whole log:
    [runs/caseA.log](runs/caseA.log).
@@ -36,9 +36,13 @@ a build with the change.
 | PCR 11 word | `composefs-verity:cfs-sha256:09569b61…` in 20 of 20 starts |
 | `rawio-holder` (or any `unpinned:` word) | 0 of 20 |
 | `tgos-rawio-lock` | "CAP_SYS_RAWIO left PID 1's bounding set (CapBnd 000001ffffffffff -> 000001fffffdffff)" in 20 of 20, at 2.03–2.09 s |
-| The measurement | at 3.15–3.22 s |
+| The measurement | the "measuring" line at 3.15–3.22 s; "Extended PCR index 11" by 3.24 s |
 | PID 1's `CapBnd` after the start | `000001fffffdffff` in 20 of 20 |
 | "held by pid …" | in none |
+
+The records do not name the image of each start. That all 20 ran `c0e5c10` rests on the snapshot and on the PCR 11
+word: its composefs digest `09569b61…` is the one [base/4-protected.txt](base/4-protected.txt) measured. The default GRUB
+entry can be read in the console files of starts 2 to 20 only.
 
 ## What this shows, and what it does not
 
