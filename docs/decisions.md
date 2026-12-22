@@ -152,6 +152,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-131](#d-131) | `tgos verify-result --require-min-release VERSION` lets a relying party refuse a PC whose kernel and initrd (K-10's match) only releases older than VERSION shipped, a rollback to a known kernel, without waiting for every verifier's list to withdraw them | accepted; UNIT | 2026-12-16 |
 | [D-132](#d-132) | The image build and `tools/bootfiles.py` take a kernel's config file only when it is byte for byte the config the kernel carries inside (`CONFIG_IKCONFIG=y`), so the options D-125 and D-126 judge are that kernel's | accepted; UNIT, and both published 0.1.8 images read (their kernel passes) | 2026-12-22 |
 | [D-133](#d-133) | Check K-12, shown and not counted, names every kernel module that a protected boot read for loading that is not a file of a TGOS release (IMA's list against a reference list per kernel build, `data/reference/kernel-modules.json`); `ima_policy=critical_data` on the protected entry for `init_module()` | parts 1-3 built (E-374, E-375, UNIT; `warn` on the recorded 0.1.8 boot, VIRTUAL; no start with `ima_policy=critical_data` run) | 2026-12-22 |
+| [D-134](#d-134) | A release can withdraw one of its own kernel modules (`withdrawn_modules`: the SHA-256 of its file and contents, with a reason, written by `tools/kernelmodules.py withdraw`); K-12 then names it where a protected start read it, and a withdrawal in any list wins (`TGOS-REV-1`) | accepted; UNIT; no module withdrawn | 2026-12-22 |
 | [D-135](#d-135) | TGOS counts the next starts of the running version at every shutdown with nothing loaded, so that GRUB starts the previous version after four starts that stop before greenboot's check (a Protected Gaming Mode start that cannot check its files) | accepted; UNIT; a VM run pending | 2026-12-16 |
 | [D-145](#d-145) | On mains power TGOS keeps the PC's analog sound chip awake with a script that Bazzite's TuneD profiles include; no profile name of TGOS's own is saved in `/etc`, and HDMI chips are left out | accepted; UNIT, and the base's own TuneD on made-up chips | 2026-12-22 |
 | [D-146](#d-146) | A PlayStation controller's sound devices get a lower priority than every other one; they are not hidden or switched off | accepted; UNIT, and the base's own WirePlumber with made-up devices | 2026-12-22 |
@@ -4560,6 +4561,66 @@ Open decisions that only the project's owner can take are not recorded here unti
   before it is committed under `evidence/`.
 - **Evidence:** E-373, E-374, [research](../research/ima-module-attestation.md), [record](../evidence/ima-modules/README.md),
   [E-374 record](../evidence/ima-modules/e374/README.md), [E-375 record](../evidence/ima-modules/e375/README.md).
+
+### D-134
+
+**A release can withdraw one of its own kernel modules, and K-12 then names it where a protected start read it (2026-12-22)**
+
+- **Status:** accepted and built (E-376, UNIT). No module is withdrawn. K-12 stays shown and not counted ([D-133](#d-133)).
+- **Context:** BattlEye refuses software that uses known-vulnerable, validly signed kernel drivers (`BE-3`), and Windows has
+  Microsoft's driver blocklist (`WIN-6`). TGOS had nothing of the kind for Linux modules (`TGOS-REV-1`). K-12 accepted
+  every module that a release published for its kernel, so a module of the release with a flaw found later passed. A list
+  could only be withdrawn for a whole kernel.
+- **Decision:**
+  - A kernel's entry in `data/reference/kernel-modules.json` may carry `withdrawn_modules`, a map from the SHA-256 of a
+    module's file, and of a compressed module's contents, to the reason, for example the flaw's CVE.
+    `tools/kernelmodules.py withdraw --kernel K --module PATH --reason TEXT` writes every digest that the entry gives the
+    path (as the entry names it, under `/usr/lib/modules/<kernel>/`). The tool refuses a path the list does not name, a
+    reason it cannot show (not printable ASCII, empty, over 300 characters), and a second withdrawal. `verify` refuses a
+    withdrawn digest that is no module of the entry. `add` says so when it lists a new build of a withdrawn module.
+  - The module stays listed. An entry with its file's digest, or with its contents in an `init_module` record, is
+    named as withdrawn, with its path and the reason, and not as unknown. One withdrawal covers a compressed module
+    loaded from its file and from memory.
+  - A withdrawal in any list wins. The union of the verifier's own list and every installed deployment's list keeps
+    it, even where another list names the same bytes without it, or under another path.
+  - An entry with a key the reader does not know (a misspelled `withdrawn_module`, say) is unreadable, so K-12 judges
+    nothing, and the tool refuses to rewrite the file.
+  - A withdrawn module fails K-12 under the rule for an unknown module (review RK12-1): firm only before anything
+    leaves the result open, and never with an IMA word on the measured line. After such an entry it is named, and the
+    result is `unknown`.
+  - A relying party that wants a withdrawn module to refuse the PC can ask for it with
+    `tgos verify-result --require-pass K-12` ([D-128](#d-128)). Whether a vendor uses it is the vendor's choice.
+- **Rejected alternatives and why:**
+  1. Delete the module from the list. The union would bring it back from an older deployment's list. An entry would
+     read as a module TGOS never published, and give no reason.
+  2. Key the withdrawal by path. A path names both digests of a module, but also a fixed build of it that a later
+     release lists for the same kernel (an out-of-tree module can be rebuilt without a new kernel), which would then
+     fail. Another list could also name the withdrawn bytes under another path and take the withdrawal back (review
+     RW76-1, RW76-2).
+  3. Make the kernel refuse the module. Linux v7.3 checks a module's signature against blocked certificates only
+     (`crypto/asymmetric_keys/pkcs7_verify.c`), never against blocked file hashes. IMA checks the hash blocklist
+     (`ima_check_blacklist`) only in an appraisal rule for modules. Fedora's kernel signs modules (`CONFIG_MODULE_SIG`),
+     so the architecture policy adds no such rule. `ima_policy=secure_boot` adds one, but checks each module against
+     the `.ima` keyring, which does not hold the key that signs Fedora's modules: every module would be refused. The
+     blocklist is filled from dbx, MOK's deny list and the kernel's build. User space can add to it only with a
+     signature of a key built into the kernel, which is Fedora's.
+  4. A BPF LSM program that hashes each module (`bpf_ima_file_hash`) and refuses withdrawn ones. It is possible, but
+     TGOS has no BPF LSM program of its own yet (`TGOS-BPF-1`). It is a candidate for later.
+  5. A `modprobe.d` rule. It works in user space, so root can go around it, and it proves nothing to a verifier. A
+     release may still add one beside the withdrawal.
+  6. `module_blacklist=` on the protected entry's command line. The kernel refuses a module of that name
+     (`kernel/module/main.c`, `early_mod_check`), but after reading the file, which IMA has then recorded, so K-12 still
+     sees it. It goes by name, so it also refuses a fixed build, and each withdrawal would change the measured command
+     line. A release may add it beside a withdrawal where the module is not needed.
+- **Consequences:**
+  - A withdrawal reaches a remote verifier when that verifier's list is updated. A PC's own `tgos status` learns of it
+    with the next update, whose list is an installed deployment's list.
+  - Only a protected start that recorded the module can show it: a module loaded before IMA started leaves no entry
+    (D-133).
+  - A module withdrawn for a kernel says nothing about another kernel's build of it, nor about a later build for the
+    same kernel. Each needs its own withdrawal.
+- **Evidence:** E-376, [record](../evidence/ima-modules/e376/README.md), `tests/test_module_withdrawal.py`; the Linux v7.3
+  source lines in the record.
 
 ### D-145
 

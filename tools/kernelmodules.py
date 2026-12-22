@@ -8,8 +8,15 @@ which check K-12 compares IMA's module entries with (D-133, E-374; src/tgos/poli
       Add every module file of the image to the list, under its kernel: the SHA-256 of the file (what IMA records for
       a module loaded from a file) and, for a compressed one, the SHA-256 of its contents (what IMA records for a module
       loaded from memory). An entry for the same kernel is merged; a registry reference is kept in "sources".
+  tools/kernelmodules.py withdraw --kernel KERNEL_VERSION [--module PATH] --reason TEXT [--list FILE]
+      Withdraw one listed module of a kernel (its path under /usr/lib/modules/<kernel>/, as the list names it), or with
+      no --module the kernel's whole list: K-12 then fails where a start read it for loading, and names the reason
+      (TGOS-REV-1, D-134). What is withdrawn are the digests the path has in the list now (the file's and, for a
+      compressed module, its contents'): a fixed build that `add` lists later at the same path is not. Not undone by
+      `add`.
   tools/kernelmodules.py verify [--list FILE]
-      Check that the list is readable, every kernel named once, and written as `add` writes it.
+      Check that the list is readable, every kernel named once, every withdrawn module a listed one, and the file
+      written as `add` writes it.
 
 A registry image is streamed layer by layer, each layer checked against its digest; whiteouts and opaque directories of
 later layers apply, and a hard link to a module file is followed. A member that would make the merged file system differ
@@ -37,7 +44,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "tools"))
 
-from tgos.policy.kernelmodules import DEFAULT_LIST, FORMAT, KernelModulesList  # noqa: E402
+from tgos.policy.kernelmodules import DEFAULT_LIST, ENTRY_KEYS, FORMAT, KernelModulesList  # noqa: E402
 
 SUFFIXES = (".ko", ".ko.xz", ".ko.gz", ".ko.zst")
 MODULES_DIR = "usr/lib/modules/"
@@ -46,7 +53,8 @@ DESCRIPTION = ("Kernel modules of TGOS releases, per kernel build, for check K-1
                ".ko.xz), under 'unpacked' the SHA-256 of a compressed module's contents (what IMA records, as critical "
                "data, for a module loaded from memory). Each digest names the module's path under "
                "/usr/lib/modules/<kernel_version>/. Written by tools/kernelmodules.py add; a non-empty 'withdrawn' "
-               "refuses the kernel's list, in any list.")
+               "refuses the kernel's list, in any list, and 'withdrawn_modules' (SHA-256 -> reason, written by "
+               "tools/kernelmodules.py withdraw) names module files and contents with a known flaw, in any list (D-134).")
 
 
 def is_module(name: str) -> bool:
@@ -249,6 +257,10 @@ def _load_raw(path: Path) -> dict:
     data = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(data, dict) or data.get("format") != FORMAT or not isinstance(data.get("kernels"), list):
         raise SystemExit(f"{path}: not a {FORMAT} file")
+    for k in data["kernels"]:                # canonical() would drop an unknown key, a misspelled withdrawal say (RW76-6)
+        unknown = sorted(set(k) - ENTRY_KEYS) if isinstance(k, dict) else ["(not an object)"]
+        if unknown:
+            raise SystemExit(f"{path}: an entry has unknown key(s) {unknown[:3]}; correct it by hand first")
     return data
 
 
@@ -257,6 +269,8 @@ def canonical(data: dict) -> str:
     kernels = []
     for k in data["kernels"]:
         out = {key: k[key] for key in ("kernel_version", "images", "releases", "sources", "withdrawn") if key in k}
+        if k.get("withdrawn_modules"):
+            out["withdrawn_modules"] = dict(sorted(k["withdrawn_modules"].items()))
         for key in ("modules", "unpacked"):
             out[key] = dict(sorted(k.get(key, {}).items(), key=lambda kv: (kv[1], kv[0])))
         kernels.append(out)
@@ -279,13 +293,47 @@ def add(args) -> int:
             entry[key] = list(dict.fromkeys(list(entry.get(key, [])) + new))
         files, unpacked = entry.setdefault("modules", {}), entry.setdefault("unpacked", {})
         before = len(files)
+        pulled = entry.get("withdrawn_modules", {})
+        withdrawn_paths = {p for table in (files, unpacked) for d, p in table.items() if d in pulled}
         for rel, (fd, pd) in found.items():
+            if rel in withdrawn_paths and fd not in pulled and fd not in files:
+                print(f"{kver}: {rel} is a new build of a withdrawn module; this build is not withdrawn")
             files.setdefault(fd, rel)
             if pd:
                 unpacked.setdefault(pd, rel)
         print(f"{kver}: {len(found)} module files of {args.image} "
               f"({sum(1 for v in found.values() if v[1])} compressed); {len(files) - before} new digests, "
               f"{len(files)} in the list")
+    path.write_text(canonical(data), encoding="utf-8")
+    return _verify(path)
+
+
+def withdraw(args) -> int:
+    path = Path(args.list)
+    data = _load_raw(path)
+    reason = " ".join(args.reason.split())
+    if not reason or len(reason) > 300 or not all(" " <= c <= "~" for c in reason):
+        raise SystemExit("--reason must be printable ASCII text of 1 to 300 characters (a result shows it)")
+    entry = next((k for k in data["kernels"] if k.get("kernel_version") == args.kernel), None)
+    if entry is None:
+        raise SystemExit(f"{path}: no list for the kernel {args.kernel}")
+    if args.module is None:
+        if entry.get("withdrawn"):
+            raise SystemExit(f"{args.kernel}: already withdrawn ({entry['withdrawn']})")
+        entry["withdrawn"] = reason
+        print(f"{args.kernel}: the whole list withdrawn: {reason}")
+    else:
+        digests = sorted({d for key in ("modules", "unpacked") for d, p in entry.get(key, {}).items() if p == args.module})
+        if not digests:
+            raise SystemExit(f"{args.kernel}: {args.module!r} is not a module path of this list (paths are relative to "
+                             f"/usr/lib/modules/{args.kernel}/, as `read` and the list name them)")
+        pulled = entry.setdefault("withdrawn_modules", {})
+        new = [d for d in digests if d not in pulled]
+        if not new:
+            raise SystemExit(f"{args.kernel}: {args.module} is already withdrawn ({pulled[digests[0]]})")
+        for d in new:
+            pulled[d] = reason
+        print(f"{args.kernel}: {args.module} withdrawn ({len(new)} digest(s)): {reason}")
     path.write_text(canonical(data), encoding="utf-8")
     return _verify(path)
 
@@ -297,6 +345,9 @@ def _verify(path: Path) -> int:
         problems.append(f"{path}: {lst.label}")
     names = [k.kernel_version for k in lst.kernels]
     problems += [f"{v}: named {names.count(v)} times" for v in sorted(set(names)) if names.count(v) > 1]
+    for k in lst.kernels:                  # a withdrawal that names no listed module would withdraw nothing (D-134)
+        problems += [f"{k.kernel_version}: withdrawn digest {d[:16]}... is no module of this list"
+                     for d in sorted(k.withdrawn_modules) if d not in k.files and d not in k.unpacked]
     if not problems:
         try:
             if path.read_text(encoding="utf-8") != canonical(json.loads(path.read_text(encoding="utf-8"))):
@@ -307,6 +358,8 @@ def _verify(path: Path) -> int:
         print(f"problem: {p}")
     for k in lst.kernels:
         print(f"{k.label}{' WITHDRAWN: ' + k.withdrawn if k.withdrawn else ''}")
+        for d, why in sorted(k.withdrawn_modules.items(), key=lambda kv: (k.path_of(kv[0]), kv[0])):
+            print(f"  withdrawn module {k.path_of(d)} ({d[:16]}...): {why}")
     return 1 if problems else 0
 
 
@@ -322,11 +375,18 @@ def main(argv: list[str] | None = None) -> int:
             p.add_argument("--image", required=True, help="the image's name, e.g. tgos or tgos-nvidia")
             p.add_argument("--release", action="append", help="a release that ships these modules (repeatable)")
             p.add_argument("--list", default=str(DEFAULT_LIST))
+    w = sub.add_parser("withdraw")
+    w.add_argument("--kernel", required=True, help="the kernel_version of a list entry")
+    w.add_argument("--module", help="a module's path as the list names it; without it, the kernel's whole list")
+    w.add_argument("--reason", required=True, help="why, for example the flaw's CVE; results show it")
+    w.add_argument("--list", default=str(DEFAULT_LIST))
     v = sub.add_parser("verify")
     v.add_argument("--list", default=str(DEFAULT_LIST))
     args = ap.parse_args(argv)
     if args.cmd == "verify":
         return _verify(Path(args.list))
+    if args.cmd == "withdraw":
+        return withdraw(args)
     if args.cmd == "add":
         return add(args)
     for kver, found in sorted(_source(args).items()):
