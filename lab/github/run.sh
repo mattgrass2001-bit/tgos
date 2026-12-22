@@ -8,7 +8,7 @@
 #   lab/github/run.sh cases CASE...        lab/edge-cases.py run --installed on the PC. With the word "updates" in front: the cases that load updates, which are made
 #                                          from the image and served by a registry on this machine. With "installs" in front: lab/install-cases.py with the installer;
 #                                          with "installs-0.1.8", with the published installer of that version. "on-0.1.8" in front: on a PC with that version;
-#                                          "on-dev-COMMIT": with the developer build of that commit (40 digits);
+#                                          "on-dev-COMMIT": with the developer build of that commit ("g" and 7 digits);
 #                                          "keys": lab/key-cases.py, on a PC whose update keys were made here. "from-0.1.6" in front: the cases that begin with
 #                                          an older version (that one) and update it to today's developer build; "from-nvidia": the same with the NVIDIA edition
 #

@@ -95,6 +95,10 @@ class Dry(ec.Edge):
             return 0, "Enforcing\nlrwxrwxrwx. 1 root root system_u:object_r:etc_t:s0 23 /etc/motd.d/boot-status -> /run/motd.d/boot-status\nGreenboot healthcheck passed - status is GREEN."
         if "/var/tgos-lab-full-line" in command:
             return 0, "tee: /var/tgos-lab-full-line: No space left on device\n0"
+        if "sudo python3 -I -" in command:
+            return 0, "3 of 9 files of the repository have no fs-verity; ostree's setting: maybe"
+        if "tgos-measure-deployment.service" in command:
+            return 0, "tgos-measure-deployment: measuring 'tgos-deployment:composefs-verity:cfs-sha256:00' into PCR 11"
         if "avc: +denied" in command:
             return 0, self.refused
         if command.startswith("sudo ostree fsck"):

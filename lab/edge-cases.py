@@ -578,6 +578,62 @@ sudo systemctl start --no-block uupd.service""")
     v.runs("big", "the update arrives at the next try")
 
 
+# For each deployment: whether its composefs image has fs-verity and tgos-verity-migrate's mark, and how many of its files have no fs-verity. Those do not
+# open in a start that requires it (KI-254).
+FS_VERITY = r"""
+import collections, ctypes, fcntl, os, re, struct
+def verity(path):
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+    try:
+        fcntl.ioctl(fd, 0xc0046686, bytearray(struct.pack("HH", 0, 64) + bytes(64)), True)
+        return True
+    except OSError:
+        return False
+    finally:
+        os.close(fd)
+top, without = "/sysroot/ostree/repo/objects", set()
+objects = [e for d in os.scandir(top) for e in os.scandir(d.path) if e.name.endswith(".file") and e.is_file(follow_symlinks=False)]
+without = {e.inode() for e in objects if not verity(e.path)}
+print(f"{len(without)} of {len(objects)} files of the repository have no fs-verity; ostree's setting:", os.popen("ostree config --repo=/sysroot/ostree/repo get ex-integrity.fsverity 2>&1").read().strip())
+for base, dirs, _ in os.walk("/sysroot/ostree/deploy/default/deploy"):
+    for d in sorted(x for x in dirs if re.fullmatch(r"[0-9a-f]{64}[.][0-9]+", x)):
+        cfs = f"{base}/{d}/.ostree.cfs"
+        found = [os.path.join(b, f)[len(base) + len(d) + 2:] for b, _, fs in os.walk(f"{base}/{d}/usr") for f in fs if os.lstat(os.path.join(b, f)).st_ino in without]
+        print(f"{d[:12]}{d[64:]}: the image has fs-verity: {verity(cfs)}, the mark: {bool(os.stat(cfs).st_mode & 0o1000)}, files of it without fs-verity: {len(found)} {found[:4]}")
+    break
+"""
+
+
+def fs_verity(v: Edge) -> str:
+    said = v.out(f"base64 -d <<<{base64.b64encode(FS_VERITY.encode()).decode()} | sudo python3 -I -")
+    v.r.say("--- " + said)
+    return said
+
+
+@case("2.2 1.1", 20, p0=True)
+def an_update_while_the_files_get_fs_verity(v: Edge):
+    """After an update from a version without D-115, tgos-verity-migrate gives every file fs-verity. A restart stops it halfway, and in the next session an update that works is
+    loaded before it runs again. The update has to start at once, and to be pinned once the rest is done (KI-254)."""
+    fs_verity(v)
+    v.out("sudo systemctl start --no-block tgos-verity-migrate.service; for i in $(seq 600); do sudo ostree config --repo=/sysroot/ostree/repo get ex-integrity.fsverity 2>/dev/null "
+          "| grep -q maybe && break; sleep 0.1; done; sleep 2; sudo systemctl kill --signal=SIGKILL tgos-verity-migrate.service")
+    v.r.check("maybe" in fs_verity(v), "it has begun")
+    v.restart()
+    v.out("sudo systemctl stop tgos-verity-migrate.timer tgos-verity-migrate.path 2>&1")
+    v.update("good")
+    fs_verity(v)
+    v.restart()
+    v.runs("good", "the update that was loaded meanwhile")
+    fs_verity(v)
+    v.r.say("--- " + v.out("sudo systemctl start tgos-verity-migrate.service; while systemctl is-active -q tgos-verity-migrate.service; do sleep 1; done; "
+                           "sudo journalctl -b -o cat --no-pager -u tgos-verity-migrate.service", 1800))
+    fs_verity(v)
+    v.restart()
+    v.runs("good", "the start after the rest is done")
+    how = v.out("sudo journalctl -b -o cat --no-pager -u tgos-measure-deployment.service -u tgos-pin-config.service")
+    v.r.check("tgos-deployment:composefs-verity:" in how, f"is pinned: {how}")
+
+
 def line_for_the_login(v: Edge):
     """greenboot's line is in memory (KI-252), and SELinux refused no program the link or the line."""
     said = v.out("sudo getenforce; ls -lZ /etc/motd.d/boot-status; sudo ls -lLZ /etc/motd.d/boot-status; sudo cat /run/motd.d/boot-status")
