@@ -43,18 +43,35 @@ WANTS: tuple[tuple[str, str], ...] = (
     ("sysinit.target", "tgos-initrd-smart.service"),
     ("sysinit.target", "tgos-panic-restart.service"),
 )
-# The programs the module's scripts run (its check() and inst_multiple).
+# The base's units that the module changes with a drop-in or needs: each must be the base's file under usr/lib, and no
+# drop-in but the module's own may change them, nor the module's units (review RI8-1, RI8-2).
+BASE_UNITS = ("emergency.service", "rescue.service", "dracut-emergency.service", "systemd-pcrphase-initrd.service",
+              "ostree-prepare-root.service")
+# The base's start links that the pin needs: systemd's barrier in PCR 11, and ostree's mount of the deployment.
+BASE_WANTS: tuple[tuple[str, str], ...] = (
+    ("initrd.target", "systemd-pcrphase-initrd.service"),
+    ("initrd-root-fs.target", "ostree-prepare-root.service"),
+)
+# The programs the module's scripts run (its check() and inst_multiple); their interpreters are read from the scripts.
 PROGRAMS = ("sha256sum", "readlink", "lsattr", "sleep", "systemctl", "smartctl", "systemd-pcrextend")
 _PROGRAM_DIRS = ("usr/bin", "usr/sbin", "bin", "sbin", "usr/lib/systemd")
 # The base's /etc copy would win over the initrd's usr/lib file, and install() removes it.
 ABSENT = ("etc/ostree/prepare-root.conf",)
-# What tgos-crash-reboot.conf sets, and what the initrd's systemd must end up with (E-262).
+# What tgos-crash-reboot.conf sets, and what the initrd's systemd must end up with (E-262). systemd v262 also reads the
+# older CrashReboot= (a boolean) into CrashAction (review RI8-4).
 MANAGER = {"CrashAction": "reboot", "CrashShell": "no"}
-# Where systemd reads unit files and its own configuration, by priority (the first wins for one name).
-_UNIT_DIRS = ("etc/systemd/system", "run/systemd/system", "usr/local/lib/systemd/system", "usr/lib/systemd/system")
+_CRASH_ACTIONS = ("freeze", "reboot", "poweroff")
+_TRUE, _FALSE = ("1", "yes", "y", "true", "t", "on"), ("0", "no", "n", "false", "f", "off")
+# Where systemd v262 reads unit files (src/shared/path-lookup.c, the system manager's list) and its own configuration,
+# by priority: the first wins for one name. In the initrd only the module's and the base's directories hold files.
+_UNIT_DIRS = ("etc/systemd/system.control", "run/systemd/system.control", "run/systemd/transient",
+              "run/systemd/generator.early", "etc/systemd/system", "etc/systemd/system.attached", "run/systemd/system",
+              "run/systemd/system.attached", "run/systemd/generator", "usr/local/lib/systemd/system", UNITS,
+              "run/systemd/generator.late")
 _CONF_DIRS = ("etc/systemd/system.conf.d", "run/systemd/system.conf.d", "usr/local/lib/systemd/system.conf.d",
               "usr/lib/systemd/system.conf.d")
-_MAIN_CONF = ("etc/systemd/system.conf", "usr/lib/systemd/system.conf")
+_MAIN_CONF = ("etc/systemd/system.conf", "run/systemd/system.conf", "usr/local/lib/systemd/system.conf",
+              "usr/lib/systemd/system.conf")
 
 MAX_ENTRIES = 500_000
 MAX_KEPT = 4 << 20                                       # bytes of one file the check reads
@@ -80,21 +97,49 @@ def wanted(name: str) -> bool:
             or any(name.startswith(d + "/") for d in _UNIT_DIRS + _CONF_DIRS))
 
 
-def _read_exact(f: BinaryIO, n: int) -> bytes:
+_LINK_HOPS = 16
+
+
+def resolve(entries: dict[str, Entry], path: str) -> str | None:
+    """`path` with every link in it followed inside the tree, as the initrd sees it (an absolute target from the tree's
+    root, a relative one from the link's directory); None after too many links."""
+    todo, done, hops = [x for x in path.strip("/").split("/") if x not in ("", ".")], [], 0
+    while todo:
+        part = todo.pop(0)
+        if part == "..":
+            if done:
+                done.pop()
+            continue
+        here = "/".join(done + [part])
+        e = entries.get(here)
+        if e is not None and e.kind == "link" and e.data is not None:
+            hops += 1
+            if hops > _LINK_HOPS:
+                return None
+            target = e.data.decode("utf-8", "replace")
+            if target.startswith("/"):
+                done = []
+            todo = [x for x in target.split("/") if x not in ("", ".")] + todo
+            continue
+        done.append(part)
+    return "/".join(done)
+
+
+def _read_exact(f: BinaryIO, n: int, what: str) -> bytes:
     out = bytearray()
     while len(out) < n:
         chunk = f.read(n - len(out))
         if not chunk:
-            raise ValueError("the archive ends in the middle of an entry")
+            raise ValueError(f"the archive ends inside {what}")
         out += chunk
     return bytes(out)
 
 
-def _skip(f: BinaryIO, n: int) -> None:
+def _skip(f: BinaryIO, n: int, what: str) -> None:
     while n > 0:
         chunk = f.read(min(n, 1 << 20))
         if not chunk:
-            raise ValueError("the archive ends in the middle of an entry")
+            raise ValueError(f"the archive ends inside {what}")
         n -= len(chunk)
 
 
@@ -104,7 +149,7 @@ def read_cpio(f: BinaryIO, entries: dict[str, Entry], keep: Callable[[str], bool
     pos = 0
     links: dict[int, tuple[int, list[str]]] = {}
     while True:
-        head = _read_exact(f, 110)
+        head = _read_exact(f, 110, f"the header at byte {pos}")
         if head[:6] not in _NEWC:
             raise ValueError(f"no cpio header at byte {pos} of the archive")
         try:
@@ -115,11 +160,11 @@ def read_cpio(f: BinaryIO, entries: dict[str, Entry], keep: Callable[[str], bool
         if namesize < 1 or namesize > 4096:
             raise ValueError(f"a cpio name at byte {pos} is {namesize} bytes long")
         name_pad = (-(110 + namesize)) % 4
-        name = _read_exact(f, namesize + name_pad)[:namesize - 1].decode("utf-8", "replace")
+        name = _read_exact(f, namesize + name_pad, f"the name at byte {pos}")[:namesize - 1].decode("utf-8", "replace")
         pos += 110 + namesize + name_pad
         data_pad = (-size) % 4
         if name == "TRAILER!!!":
-            _skip(f, size + data_pad)
+            _skip(f, size + data_pad, "the trailer")
             for lmode, names in links.values():               # hard links whose last name never came with bytes
                 for other in names:
                     entries[other] = Entry(lmode, b"" if keep(other) else None)
@@ -128,11 +173,11 @@ def read_cpio(f: BinaryIO, entries: dict[str, Entry], keep: Callable[[str], bool
         kind = mode & _S_IFMT
         linked = links.get(ino, (mode, []))[1] if kind == _S_IFREG and nlink > 1 else []
         if kind == _S_IFLNK or (kind == _S_IFREG and size <= MAX_KEPT and any(map(keep, [name, *linked]))):
-            data = _read_exact(f, size)
-            _skip(f, data_pad)
+            data = _read_exact(f, size, "/" + name)
+            _skip(f, data_pad, "/" + name)
         else:
             data = None
-            _skip(f, size + data_pad)
+            _skip(f, size + data_pad, "/" + name)
         pos += size + data_pad
         if kind == _S_IFREG and nlink > 1:
             # newc keeps a hard-linked file's bytes on its last name only: the earlier names get them then.
@@ -202,58 +247,101 @@ def read(path: Path, keep: Callable[[str], bool] = wanted) -> tuple[dict[str, En
             kind, stream, done = _decompressed(magic, f)
             try:
                 read_cpio(stream, entries, keep)
-            finally:
+                # The rest of the part, to its end: a damaged end is found, and the zstd program is not cut off while it
+                # writes (review RI8-7).
+                while stream.read(1 << 20):
+                    pass
                 done()
+            except ValueError:
+                raise
+            except Exception as exc:                            # EOFError, zlib.error, lzma.LZMAError, ZstdError ...
+                raise ValueError(f"the {kind} part cannot be read: {type(exc).__name__}: {exc}") from None
             parts.append(kind)
             return entries, parts
 
 
-def _effective(entries: dict[str, Entry], dirs: tuple[str, ...], rel: str) -> tuple[str, Entry] | None:
-    for d in dirs:
-        e = entries.get(f"{d}/{rel}")
-        if e is not None:
-            return f"{d}/{rel}", e
-    return None
-
-
-def _manager_settings(text: str) -> dict[str, str]:
-    out, section = {}, None
+def _manager_settings(text: str) -> list[tuple[str, str]]:
+    """The [Manager] assignments of one file, in order, for MANAGER's keys, normalised as systemd v262 parses them;
+    a value systemd would refuse is left out (it keeps the earlier setting)."""
+    out, section, carried = [], None, ""
     for line in text.splitlines():
-        s = line.strip()
-        if not s or s[0] in "#;":
+        if line.lstrip()[:1] in ("#", ";"):                  # a comment, also inside a continued line
+            continue
+        escaped = False
+        for c in line:
+            escaped = not escaped if c == "\\" else False
+        if escaped:                                          # a line that ends in one backslash goes on in the next
+            carried += line[:-1] + " "
+            continue
+        s, carried = (carried + line).strip(), ""
+        if not s:
             continue
         if s.startswith("[") and s.endswith("]"):
             section = s[1:-1]
-        elif section == "Manager" and "=" in s:
-            k, v = s.split("=", 1)
-            out[k.strip()] = v.strip()
+            continue
+        if section != "Manager" or "=" not in s:
+            continue
+        k, v = (x.strip() for x in s.split("=", 1))
+        low = v.lower()
+        if k == "CrashAction" and v in _CRASH_ACTIONS + ("",):           # names as written; empty is the default
+            out.append(("CrashAction", v or "freeze"))
+        elif k == "CrashReboot" and low in _TRUE + _FALSE + ("",):
+            out.append(("CrashAction", "freeze" if low in _FALSE else "reboot"))
+        elif k == "CrashShell" and low in _TRUE + _FALSE:
+            out.append(("CrashShell", "no" if low in _FALSE else "yes"))
     return out
 
 
-def manager_settings(entries: dict[str, Entry]) -> tuple[dict[str, str], list[str]]:
-    """What the initrd's systemd reads for MANAGER's keys, in its order: the main file, then every system.conf.d file by
-    its name (for one name the first directory of _CONF_DIRS wins); and the files that set them."""
+def manager_settings(entries: dict[str, Entry]) -> tuple[dict[str, str], list[str], list[str]]:
+    """What the initrd's systemd reads for MANAGER's keys, in its order: the main file (the first directory of
+    _MAIN_CONF that has one), then every system.conf.d file by its name (for one name the first directory of _CONF_DIRS
+    wins, and a link to /dev/null hides it). Returns the result, the files that set the keys, and problems: a file the
+    check could not read, which systemd would."""
     found: dict[str, str] = {}
     sources: list[str] = []
-    order: list[tuple[str, Entry]] = []
-    main = _effective(entries, ("etc/systemd", "usr/lib/systemd"), "system.conf")
-    if main:
-        order.append(main)
+    problems: list[str] = []
+    order = [p for p in _MAIN_CONF if p in entries][:1]
     names = sorted({n.rsplit("/", 1)[1] for n in entries for d in _CONF_DIRS
                     if n.startswith(d + "/") and n.endswith(".conf") and "/" not in n[len(d) + 1:]})
-    for name in names:
-        got = _effective(entries, _CONF_DIRS, name)
-        if got:
-            order.append(got)
-    for path, e in order:
-        if e.kind != "file" or e.data is None:
+    order += [next(f"{d}/{name}" for d in _CONF_DIRS if f"{d}/{name}" in entries) for name in names]
+    for path in order:
+        real = resolve(entries, path)
+        if real == "dev/null":
             continue
-        s = _manager_settings(e.data.decode("utf-8", "replace"))
-        hit = {k: s[k] for k in MANAGER if k in s}
+        e = entries.get(real) if real is not None else None
+        if e is None or e.kind != "file" or e.data is None:
+            problems.append(f"/{path} leads to {('/' + real) if real else 'a loop of links'}, which systemd reads and this "
+                            "check cannot")
+            continue
+        hit = _manager_settings(e.data.decode("utf-8", "replace"))
         if hit:
             found.update(hit)
-            sources.append(path + ": " + ", ".join(f"{k}={v}" for k, v in hit.items()))
-    return found, sources
+            sources.append(path + ": " + ", ".join(f"{k}={v}" for k, v in hit))
+    return found, sources, problems
+
+
+def _dropin_dirs(unit: str) -> list[str]:
+    """The drop-in directories systemd v262 reads for `unit`: its own, one per prefix ending in a dash, and its type's."""
+    stem, suffix = unit.rsplit(".", 1)
+    pieces = stem.split("-")
+    return ([f"{unit}.d"] + [f"{'-'.join(pieces[:k])}-.{suffix}.d" for k in range(1, len(pieces))] + [f"{suffix}.d"])
+
+
+def _start_link_problem(entries: dict[str, Entry], target: str, unit: str) -> str | None:
+    """The link of the highest directory wins for one name (a link to /dev/null there hides a lower one)."""
+    for d in _UNIT_DIRS:
+        name = f"{d}/{target}.wants/{unit}"
+        if name in entries:
+            real = resolve(entries, name)
+            if real is None or real.rsplit("/", 1)[-1] != unit or entries.get(real) is None:
+                return f"/{name} does not lead to {unit}: {target} would not start it"
+            return None
+    return f"no link {target}.wants/{unit}: {target} would not start it"
+
+
+def _program(entries: dict[str, Entry], path: str) -> bool:
+    real = resolve(entries, path)
+    return real is not None and entries.get(real) is not None and entries[real].kind == "file"
 
 
 def pin_problems(entries: dict[str, Entry], module: Path) -> list[str]:
@@ -273,29 +361,46 @@ def pin_problems(entries: dict[str, Entry], module: Path) -> list[str]:
         elif mode is not None and e.mode & 0o7777 != mode:
             problems.append(f"/{path} has mode {e.mode & 0o7777:04o}, not {mode:04o}")
     ours = sorted({u for _, u in WANTS} | {p.rsplit("/", 1)[1] for p in FILES if p.startswith(UNITS + "/tgos-")})
-    for unit in ours:
-        # A unit of the same name earlier in systemd's path, or a drop-in for it, would change what runs.
-        for d in _UNIT_DIRS[:-1]:
+    # Another name linked to a unit is an alias, and systemd reads the alias's drop-ins for the unit too.
+    aliases: dict[str, list[str]] = {}
+    for n, e in entries.items():
+        d, _, name = n.rpartition("/")
+        if d in _UNIT_DIRS and e.kind == "link":
+            real = resolve(entries, n)
+            if real and real.rsplit("/", 1)[-1] != name:
+                aliases.setdefault(real.rsplit("/", 1)[-1], []).append(name)
+    for unit in ours + list(BASE_UNITS):
+        # A unit of the same name earlier in systemd's path, or a drop-in that is not the module's own, would change what
+        # runs: a same-named /etc copy of the module's drop-in replaces it, a later one can reset ExecStartPre=.
+        for d in _UNIT_DIRS[:_UNIT_DIRS.index(UNITS)]:
             if f"{d}/{unit}" in entries:
-                problems.append(f"/{d}/{unit} replaces the module's unit")
-        stem, suffix = unit.rsplit(".", 1)
-        dropins = [f"{unit}.d/"] + [f"{'-'.join(stem.split('-')[:k])}-.{suffix}.d/" for k in range(1, stem.count("-") + 1)]
-        for n in entries:
-            if any(n.startswith(f"{d}/{x}") for d in _UNIT_DIRS for x in dropins):
-                problems.append(f"/{n} changes the module's unit")
-    for target, unit in WANTS:
-        links = [n for d in _UNIT_DIRS for n in [f"{d}/{target}.wants/{unit}"] if n in entries]
-        good = [n for n in links if entries[n].kind == "link" and entries[n].data is not None
-                and entries[n].data.decode("utf-8", "replace").rsplit("/", 1)[-1] == unit]
-        if not good:
-            problems.append(f"no link {target}.wants/{unit}: {target} would not start it")
+                problems.append(f"/{d}/{unit} replaces the unit {unit}")
+        if unit in BASE_UNITS:
+            e = entries.get(f"{UNITS}/{unit}")
+            if e is None or e.kind != "file":
+                problems.append(f"/{UNITS}/{unit} is {'missing' if e is None else 'a ' + e.kind}: the pin needs the base's unit")
+        dirs = [f"{d}/{x}/" for d in _UNIT_DIRS for name in [unit, *aliases.get(unit, ())] for x in _dropin_dirs(name)]
+        for n in sorted(entries):
+            if any(n.startswith(x) for x in dirs) and n not in FILES and entries[n].kind != "dir":
+                problems.append(f"/{n} changes the unit {unit}")
+    for target, unit in WANTS + BASE_WANTS:
+        p = _start_link_problem(entries, target, unit)
+        if p:
+            problems.append(p)
     for prog in PROGRAMS:
-        if not any(entries.get(f"{d}/{prog}") is not None and entries[f"{d}/{prog}"].kind == "file" for d in _PROGRAM_DIRS):
+        if not any(_program(entries, f"{d}/{prog}") for d in _PROGRAM_DIRS):
             problems.append(f"the program {prog} is missing")
+    for path, (src, mode) in sorted(FILES.items()):
+        first = (module / src).read_bytes().split(b"\n", 1)[0]
+        if mode == 0o755 and first.startswith(b"#!"):
+            interp = first[2:].strip().split()[0].decode("utf-8", "replace")
+            if not _program(entries, interp):
+                problems.append(f"/{path} starts with {interp}, which is missing")
     for path in ABSENT:
         if path in entries:
             problems.append(f"/{path} is there: it would replace the initrd's own /usr/lib/ostree/prepare-root.conf")
-    found, sources = manager_settings(entries)
+    found, sources, unread = manager_settings(entries)
+    problems += unread
     for key, want in MANAGER.items():
         if found.get(key) != want:
             problems.append(f"the initrd's systemd reads {key}={found.get(key, '(unset)')}, not {want}"

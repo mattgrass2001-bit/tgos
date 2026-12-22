@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import gzip
 import lzma
+import os
 import re
 import shutil
 import subprocess
@@ -27,14 +28,14 @@ BUILD = ROOT / "image/build/build.sh"
 FILE, LINK, DIR = 0o100000, 0o120000, 0o040000
 
 
-def newc(entries: list[tuple], pad_to: int = 512) -> bytes:
+def newc(entries: list[tuple], pad_to: int = 512, magic: bytes = b"070701") -> bytes:
     """A cpio newc archive of (name, mode, data[, ino, nlink]) as GNU cpio writes it (data of hard links on the last name)."""
     out = bytearray()
     for i, e in enumerate(entries + [("TRAILER!!!", 0, b"")]):
         name, mode, data = e[0], e[1], e[2]
         ino, nlink = (e[3], e[4]) if len(e) > 3 else (i + 1, 1)
         raw = name.encode() + b"\0"
-        out += b"070701" + b"".join(b"%08X" % v for v in (ino, mode, 0, 0, nlink, 0, len(data), 0, 0, 0, 0, len(raw), 0))
+        out += magic + b"".join(b"%08X" % v for v in (ino, mode, 0, 0, nlink, 0, len(data), 0, 0, 0, 0, len(raw), 0))
         out += raw + b"\0" * ((-(110 + len(raw))) % 4)
         out += data + b"\0" * ((-len(data)) % 4)
     out += b"\0" * ((-len(out)) % pad_to)
@@ -51,7 +52,17 @@ def good_tree() -> dict[str, tuple[int, bytes]]:
     for prog in ir.PROGRAMS:
         where = "usr/lib/systemd" if prog.startswith("systemd-") else "usr/bin"
         t[f"{where}/{prog}"] = (FILE | 0o755, b"\x7fELF program")
+    for unit in ir.BASE_UNITS:
+        t[f"{ir.UNITS}/{unit}"] = (FILE | 0o644, b"[Unit]\nDescription=the base's unit\n")
+    for target, unit in ir.BASE_WANTS:
+        t[f"{ir.UNITS}/{target}.wants/{unit}"] = (LINK | 0o777, f"../{unit}".encode())
+    t["usr/bin/bash"] = (FILE | 0o755, b"\x7fELF bash")
+    t["usr/bin/sh"] = (LINK | 0o777, b"bash")
+    # As in the published dev build: systemd's own file, the base's drop-in for another unit, Steam's limit.
+    t["usr/lib/systemd/system.conf"] = (FILE | 0o644, b"[Manager]\n#CrashAction=freeze\n")
     t["usr/lib/systemd/system.conf.d/01-steam.conf"] = (FILE | 0o644, b"[Manager]\nDefaultLimitNOFILE=1024:1048576\n")
+    t[f"{ir.UNITS}/systemd-udev-trigger.service.d/systemd-udev-trigger-no-reload.conf"] = (FILE | 0o644,
+                                                                                         b"[Unit]\nRefuseManualStop=true\n")
     t["usr/lib/systemd/system/sysinit.target"] = (FILE | 0o644, b"[Unit]\nDescription=System Initialization\n")
     t["bin"] = (LINK | 0o777, b"usr/bin")
     t["init"] = (LINK | 0o777, b"usr/lib/systemd/systemd")
@@ -117,7 +128,7 @@ def test_the_programs_are_those_check_and_install_name():
 
 
 def test_the_crash_restart_is_what_the_module_file_says():
-    assert ir._manager_settings((MODULE / "tgos-crash-reboot.conf").read_text()) == ir.MANAGER
+    assert dict(ir._manager_settings((MODULE / "tgos-crash-reboot.conf").read_text())) == ir.MANAGER
 
 
 # --- the reader --------------------------------------------------------------------------------------------------------
@@ -167,7 +178,7 @@ def test_a_later_part_replaces_an_earlier_ones_file(tmp_path):
 @pytest.mark.parametrize("damage, said", [
     (lambda b: b"070799" + b[6:], "unknown data"),
     (lambda b: b[:b.index(b"070701", 110)] + b"070799" + b[b.index(b"070701", 110) + 6:], "no cpio header at byte"),
-    (lambda b: b[:200], "ends in the middle"),
+    (lambda b: b[:200], "the archive ends inside the header at byte"),
     (lambda b: b[:6] + b"ZZZZZZZZ" + b[14:], "not hexadecimal"),
     (lambda b: b"PK\x03\x04" + b[4:], "unknown data"),
 ])
@@ -296,3 +307,212 @@ def test_the_report_line_the_gate_reads_names_the_initramfs():
     """build-initramfs.sh's last line is `sha256sum "$out"`: the hash, two spaces, the path the gate reads."""
     text = (ROOT / "image/build/build-initramfs.sh").read_text().rstrip().splitlines()
     assert text[-1] == 'sha256sum "$out"' and "out=/usr/lib/modules/$KVER/initramfs.img" in "\n".join(text)
+
+
+# --- review RI8 (evidence/fixes/initramfs-contents/review/REPORT.md) ------------------------------------------------------
+def _with(tree: dict, extra: dict) -> dict:
+    out = dict(tree)
+    for n, v in extra.items():
+        if v is None:
+            out.pop(n, None)
+        elif isinstance(v, str):
+            out[n] = (LINK | 0o777, v.encode())
+        else:
+            out[n] = (FILE | 0o644, v)
+    return out
+
+
+@pytest.mark.parametrize("extra, said", [
+    ({"etc/systemd/system/emergency.service.d/tgos-pcr-cap.conf": "/dev/null"},
+     "/etc/systemd/system/emergency.service.d/tgos-pcr-cap.conf changes the unit emergency.service"),
+    ({"run/systemd/system/rescue.service.d/tgos-pcr-cap.conf": b""},
+     "/run/systemd/system/rescue.service.d/tgos-pcr-cap.conf changes the unit rescue.service"),
+    ({f"{ir.UNITS}/emergency.service.d/zz.conf": b"[Service]\nExecStartPre=\n"}, "emergency.service.d/zz.conf changes"),
+    ({f"{ir.UNITS}/dracut-.service.d/zz.conf": b"[Service]\nExecStartPre=\n"}, "changes the unit dracut-emergency.service"),
+    ({"etc/systemd/system/systemd-pcrphase-initrd.service.d/tgos-protected.conf": b""}, "systemd-pcrphase-initrd.service"),
+    ({f"{ir.UNITS}/systemd-.service.d/zz.conf": b"[Unit]\nConditionPathExists=/nowhere\n"}, "systemd-.service.d/zz.conf"),
+    ({f"{ir.UNITS}/systemd-pcrphase-.service.d/zz.conf": b"[Unit]\nConditionPathExists=/nowhere\n"}, "pcrphase-.service.d"),
+    ({f"{ir.UNITS}/service.d/zz.conf": b"[Unit]\nConditionPathExists=/nowhere\n"}, "changes the unit tgos-rawio-lock.service"),
+    ({f"{ir.UNITS}/ostree-prepare-root.service.d/x.conf": b"[Service]\nExecStart=\n"}, "ostree-prepare-root.service"),
+    ({"etc/systemd/system/systemd-pcrphase-initrd.service": "/dev/null"},
+     "/etc/systemd/system/systemd-pcrphase-initrd.service replaces the unit systemd-pcrphase-initrd.service"),
+    ({"usr/local/lib/systemd/system/emergency.service": b"[Service]\nExecStart=/bin/sh\n"}, "replaces the unit emergency"),
+])
+def test_what_would_undo_the_modules_drop_ins_or_the_base_units_it_needs_stops_the_build(tmp_path, extra, said):
+    """RI8-1 and RI8-2: an /etc copy of a drop-in replaces it, a later one can reset ExecStartPre=, a prefix or type
+    drop-in applies too, and a mask removes systemd's barrier. The published dev build has no such file (README)."""
+    assert any(said in p for p in problems(tmp_path, _with(good_tree(), extra))), problems(tmp_path, _with(good_tree(), extra))
+
+
+@pytest.mark.parametrize("unit", ir.BASE_UNITS)
+def test_each_base_unit_the_pin_needs_must_be_there(tmp_path, unit):
+    tree = _with(good_tree(), {f"{ir.UNITS}/{unit}": None})
+    assert f"/{ir.UNITS}/{unit} is missing: the pin needs the base's unit" in problems(tmp_path, tree)
+    tree = _with(good_tree(), {f"{ir.UNITS}/{unit}": "/dev/null"})
+    assert f"/{ir.UNITS}/{unit} is a link: the pin needs the base's unit" in problems(tmp_path, tree)
+
+
+@pytest.mark.parametrize("target, unit", ir.BASE_WANTS)
+def test_each_base_start_link_the_pin_needs_must_be_there(tmp_path, target, unit):
+    tree = _with(good_tree(), {f"{ir.UNITS}/{target}.wants/{unit}": None})
+    assert f"no link {target}.wants/{unit}: {target} would not start it" in problems(tmp_path, tree)
+
+
+def test_a_start_link_hidden_in_etc_stops_the_build_though_usr_lib_has_one(tmp_path):
+    """RI8-6: for one name the highest directory's link wins, and a link to /dev/null there hides the lower one."""
+    tree = _with(good_tree(), {"etc/systemd/system/sysinit.target.wants/tgos-panic-restart.service": "/dev/null",
+                               f"{ir.UNITS}/sysinit.target.wants/tgos-panic-restart.service": "../tgos-panic-restart.service"})
+    assert ("/etc/systemd/system/sysinit.target.wants/tgos-panic-restart.service does not lead to tgos-panic-restart.service: "
+            "sysinit.target would not start it") in problems(tmp_path, tree)
+
+
+@pytest.mark.parametrize("d", ["run/systemd/system", "usr/local/lib/systemd/system"])
+def test_start_links_in_every_unit_directory_count(tmp_path, d):
+    tree = good_tree()
+    link = tree.pop("etc/systemd/system/initrd.target.wants/tgos-measure-deployment.service")
+    tree[f"{d}/initrd.target.wants/tgos-measure-deployment.service"] = link
+    assert problems(tmp_path, tree) == []
+
+
+@pytest.mark.parametrize("extra, said", [
+    ({"usr/lib/systemd/system.conf.d/zz.conf": "/usr/share/x.conf", "usr/share/x.conf": b"[Manager]\nCrashShell=yes\n"},
+     "/usr/lib/systemd/system.conf.d/zz.conf leads to /usr/share/x.conf, which systemd reads and this check cannot"),
+    ({"etc/systemd/system.conf.d/99-tgos-crash-reboot.conf": "/dev/null"}, "CrashAction=(unset)"),
+    ({"usr/lib/systemd/system.conf.d/zz.conf": b"[Manager]\nCrashReboot=no\n"}, "CrashAction=freeze"),
+    ({"etc/systemd/system.conf.d/99-tgos-crash-reboot.conf": b"",
+      "usr/local/lib/systemd/system.conf": b"[Manager]\nCrashAction=freeze\n"}, "CrashAction=freeze"),
+    ({"etc/systemd/system.conf.d/99-tgos-crash-reboot.conf": b"", "usr/lib/systemd/system.conf": None,
+      "run/systemd/system.conf": "../../usr/share/s.conf"}, "leads to /usr/share/s.conf"),
+])
+def test_links_crash_reboot_and_every_main_file_are_read_as_systemd_reads_them(tmp_path, extra, said):
+    """RI8-3 to RI8-5."""
+    assert any(said in p for p in problems(tmp_path, _with(good_tree(), extra)))
+
+
+@pytest.mark.parametrize("extra", [
+    {"usr/lib/systemd/system.conf.d/zz.conf": b"[Manager]\nCrashShell=false\nCrashReboot=yes\n"},
+    {"usr/lib/systemd/system.conf.d/zz.conf": b"[Manager]\nCrashShell=maybe\nCrashAction=explode\n"},   # refused values
+    {"usr/lib/systemd/system.conf.d/zz.txt": b"[Manager]\nCrashAction=freeze\n"},                         # not a .conf
+    {"etc/systemd/system.conf.d/99-tgos-crash-reboot.conf": "/usr/lib/systemd/system.conf.d/99-tgos-crash-reboot.conf"},
+    {"etc/systemd/system.conf.d/01-steam.conf": "/dev/null"},                                              # a mask
+    {"usr/bin/sleep": "coreutils", "usr/bin/coreutils": b"\x7fELF coreutils"},                             # RI8-7
+])
+def test_spellings_systemd_accepts_and_links_to_programs_pass(tmp_path, extra):
+    assert problems(tmp_path, _with(good_tree(), extra)) == []
+
+
+@pytest.mark.parametrize("gone, said", [("usr/bin/bash", "starts with /bin/bash, which is missing"),
+                                        ("usr/bin/sh", "starts with /bin/sh, which is missing")])
+def test_the_scripts_interpreters_must_be_there(tmp_path, gone, said):
+    assert any(said in p for p in problems(tmp_path, _with(good_tree(), {gone: None})))
+
+
+def test_a_directory_is_no_program(tmp_path):
+    tree = _with(good_tree(), {"usr/bin/smartctl": None})
+    tree["usr/bin/smartctl"] = (DIR | 0o755, b"")
+    assert "the program smartctl is missing" in problems(tmp_path, tree)
+
+
+def test_a_newc_archive_with_checksums_is_read_too(tmp_path):
+    (tmp_path / "i.img").write_bytes(newc([(n, m, d) for n, (m, d) in sorted(good_tree().items())], magic=b"070702"))
+    entries, parts = ir.read(tmp_path / "i.img")
+    assert parts == ["plain"] and ir.pin_problems(entries, MODULE) == []
+
+
+def test_hard_links_whose_bytes_never_came_are_still_named(tmp_path):
+    (tmp_path / "i.img").write_bytes(newc([("usr/libexec/tgos-x", FILE | 0o755, b"", 77, 2),
+                                           ("usr/libexec/tgos-y", FILE | 0o755, b"", 77, 2)]))
+    entries, _ = ir.read(tmp_path / "i.img")
+    assert entries["usr/libexec/tgos-x"].data == b"" and entries["usr/libexec/tgos-y"].data == b""
+
+
+def test_an_archive_cut_inside_a_file_it_skips_is_refused(tmp_path):
+    raw = newc([("usr/lib/firmware/big.bin", FILE | 0o644, b"x" * 9000)])
+    (tmp_path / "i.img").write_bytes(raw[:5000])
+    with pytest.raises(ValueError, match="the archive ends inside /usr/lib/firmware/big.bin"):
+        ir.read(tmp_path / "i.img")
+
+
+@pytest.mark.parametrize("compress", ["gzip", "xz", pytest.param("zstd", marks=pytest.mark.skipif(
+    not shutil.which("zstd"), reason="no zstd program"))])
+def test_a_damaged_compressed_part_is_refused_not_misread(tmp_path, compress):
+    p = image(tmp_path, good_tree(), compress=compress)
+    raw = p.read_bytes()
+    p.write_bytes(raw[:len(raw) // 2] + bytes(64) + raw[len(raw) // 2 + 64:len(raw) - 3000])
+    with pytest.raises(ValueError):
+        ir.read(p)
+
+
+@pytest.mark.skipif(not shutil.which("zstd"), reason="no zstd program")
+def test_much_data_after_the_trailer_of_a_zstd_part_is_read_through(tmp_path):
+    """RI8-7: the program is read to its end before it is closed, or it dies of SIGPIPE and a good file is refused."""
+    main = newc([(n, m, d) for n, (m, d) in sorted(good_tree().items())]) + bytes(1 << 20)
+    (tmp_path / "i.img").write_bytes(subprocess.run(["zstd", "-q", "-c"], input=main, capture_output=True, check=True).stdout)
+    entries, parts = ir.read(tmp_path / "i.img")
+    assert parts == ["zstd"] and ir.pin_problems(entries, MODULE) == []
+
+
+def _gate(tmp_path: Path, img: Path) -> subprocess.CompletedProcess:
+    """RI8-9: the build's own heredoc, run on a test image (its two paths pointed at this checkout)."""
+    text = BUILD.read_text()
+    gate = text[text.index("# E-268"):]
+    code = gate[gate.index("<<'PY'\n") + 7:gate.index("\nPY\n")]
+    assert code.count('"/usr/lib/tgos/src"') == 1 and code.count('Path("/") / initramfs.MODULE') == 1
+    code = code.replace('"/usr/lib/tgos/src"', repr(str(ROOT / "src")))
+    code = code.replace('Path("/") / initramfs.MODULE', f"Path({str(ROOT / 'image/files')!r}) / initramfs.MODULE")
+    return subprocess.run(["python3", "-I", "-B", "-", str(img)], input=code, capture_output=True, text=True)
+
+
+def test_the_builds_own_code_passes_a_whole_module_and_stops_on_a_missing_file(tmp_path):
+    ok = _gate(tmp_path, image(tmp_path, good_tree()))
+    assert ok.returncode == 0, ok.stderr
+    assert "0 problems" in ok.stdout and "CrashAction=reboot, CrashShell=no" in ok.stdout
+    tree = _with(good_tree(), {"usr/libexec/tgos-rawio-lock": None})
+    bad = _gate(tmp_path, image(tmp_path, tree, name="bad.img"))
+    assert bad.returncode == 1 and "TGOS initramfs: /usr/libexec/tgos-rawio-lock is missing" in bad.stderr
+
+
+@pytest.mark.parametrize("extra, said", [
+    ({f"{ir.UNITS}/rd-shell.service": "emergency.service", f"{ir.UNITS}/rd-shell.service.d/x.conf": b"[Service]\nExecStartPre=\n"},
+     "/usr/lib/systemd/system/rd-shell.service.d/x.conf changes the unit emergency.service"),
+    ({"run/systemd/generator/rescue.service.d/x.conf": b"[Service]\nExecStartPre=\n"}, "changes the unit rescue.service"),
+    ({"run/systemd/generator.late/emergency.service.d/x.conf": b""}, "changes the unit emergency.service"),
+    ({"etc/systemd/system.control/systemd-pcrphase-initrd.service": "/dev/null"}, "replaces the unit systemd-pcrphase-initrd"),
+    ({"run/systemd/transient/tgos-rawio-lock.service": b"[Service]\nExecStart=/bin/true\n"}, "replaces the unit tgos-rawio-lock"),
+])
+def test_every_directory_of_systemds_unit_path_and_aliases_count(tmp_path, extra, said):
+    """systemd v262 src/shared/path-lookup.c lists twelve unit directories for the system manager, and reads the drop-ins
+    of every name of a unit (src/core/unit.c, unit_load_dropin)."""
+    assert any(said in p for p in problems(tmp_path, _with(good_tree(), extra)))
+
+
+def test_a_unit_in_the_late_generator_directory_does_not_replace_the_base_one(tmp_path):
+    assert problems(tmp_path, _with(good_tree(), {"run/systemd/generator.late/emergency.service": b"[Unit]\n"})) == []
+
+
+@pytest.mark.parametrize("text, want", [
+    ("[Manager]\nCrashAction=\\\n  freeze\n", [("CrashAction", "freeze")]),        # a continued line
+    ("[Manager]\nCrashAction=\\\n# note\nfreeze\n", [("CrashAction", "freeze")]),  # a comment inside it is dropped
+    ("[Manager]\nCrashAction=Reboot\n", []),                                       # names are exact: systemd ignores it
+    ("[Manager]\nCrashAction=\n", [("CrashAction", "freeze")]),                     # empty is the default
+    ("[Manager]\nCrashReboot=\n", [("CrashAction", "reboot")]),
+    ("[Manager]\nCrashShell=\nCrashShell=ON\n", [("CrashShell", "yes")]),
+    ("[Manager]\n  ; CrashAction=freeze\nCrashAction=reboot\\\\\n", []),            # ends in an escaped backslash
+])
+def test_settings_are_read_as_systemd_v262_reads_them(text, want):
+    """src/shared/conf-parser.c (continuations, config_parse_bool), src/core/main.c (CrashReboot, CrashAction with the
+    default freeze), src/basic/parse-util.c (parse_boolean ignores case)."""
+    assert ir._manager_settings(text) == want
+
+
+@pytest.mark.parametrize("compress", ["gzip", "xz", pytest.param("zstd", marks=pytest.mark.skipif(
+    not shutil.which("zstd"), reason="no zstd program"))])
+def test_a_part_whose_end_is_cut_after_the_trailer_is_refused(tmp_path, compress):
+    """The compressed part is read to its end: a cut end, which the kernel would refuse, is found even when the archive's
+    trailer came before it."""
+    main = newc([(n, m, d) for n, (m, d) in sorted(good_tree().items())]) + os.urandom(1 << 18)
+    packed = {"gzip": lambda b: gzip.compress(b), "xz": lambda b: lzma.compress(b),
+              "zstd": lambda b: subprocess.run(["zstd", "-q", "-c"], input=b, capture_output=True, check=True).stdout}[compress](main)
+    (tmp_path / "i.img").write_bytes(packed[:-4096])
+    with pytest.raises(ValueError, match=f"zstd exited with|the {compress} part cannot be read"):
+        ir.read(tmp_path / "i.img")

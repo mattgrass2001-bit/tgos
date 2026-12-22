@@ -231,8 +231,9 @@ fi
 cat /var/tmp/tgos-initramfs/programs.txt
 echo "TGOS initramfs (D-115): $(cat "$REPORT_DIR/initramfs-tgos.txt")"
 # E-268: when dracut cannot install one of tgos-pin's files or links, it writes a line to its log and goes on. So the new
-# initramfs is read back: each of the module's files byte for byte, its start links and programs, and the crash restart as
-# the initrd's systemd will read it (tgos.policy.initramfs.pin_problems). Nothing in the initramfs is run.
+# initramfs is read back: each of the module's files byte for byte, its start links and programs, that no other unit or
+# drop-in changes its units or the base's units it needs, and the crash restart as the initrd's systemd will read it
+# (tgos.policy.initramfs.pin_problems). Nothing in the initramfs is run.
 if ! python3 -I -B - "$(awk '{print $2}' "$REPORT_DIR/initramfs-tgos.txt")" <<'PY'
 import sys
 from pathlib import Path
@@ -250,7 +251,7 @@ sys.exit(1 if problems else 0)
 PY
 then
   set +x
-  echo "## the TGOS initramfs lacks part of tgos-pin; dracut's errors and warnings:"
+  echo "## the TGOS initramfs could not be read, or lacks part of tgos-pin; dracut's errors and warnings:"
   grep -E 'dracut\[(E|F|W)\]|rror|cannot|No such' /var/tmp/tgos-initramfs/dracut.log | head -n 20 | cut -c1-300
   exit 1
 fi
