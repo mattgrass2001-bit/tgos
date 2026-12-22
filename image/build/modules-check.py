@@ -7,7 +7,8 @@ not stop another module that needs NAME, so that one must be closed too. CLOSED 
   * each closed module is a module of every kernel in the image. One that is built in cannot be closed by a file, and one that is gone was renamed or is no longer needed here;
   * no alias that a program can ask for loads a closed module, by itself or as what another module needs. Aliases and needs (softdep) in modprobe.d count too;
   * no `install` line of modprobe.d names a closed module: such a line runs a command in place of loading a module, and this check does not follow commands;
-  * nothing in modules-load.d asks for one at the start of the PC.
+  * nothing in modules-load.d brings one at the start of the PC as what another module needs. A line with a closed module's own name does nothing: systemd obeys `blacklist` there
+    too. Bazzite has such a line for vhba, and with it the owner's empty file in /etc/modprobe.d is enough to have the virtual drives back;
 Some modules the kernel asks for by their own names (OWN_NAMES): the firewall puts `ip6t_` before what a program wrote, for example. `blacklist` does not stop a name, but it does stop an
 alias, so such a module needs the line `alias NAME NAME` as well.
 An alias with a colon (pci:..., usb:...) stands for hardware. A driver that needs a closed module still loads it, or the network card would stop working; those are printed.
@@ -34,6 +35,7 @@ CLOSED = tuple("""
     sch_sfb sch_taprio cls_basic cls_flow cls_route
     em_canid em_cmp em_ipset em_ipt em_meta em_nbyte em_text em_u32 act_connmark act_ct act_ctinfo act_gate act_ife act_meta_mark act_meta_skbprio
     act_meta_skbtcindex act_mpls act_nat act_sample act_simple act_skbmod act_tunnel_key
+    ntfs ocfs2 ocfs2_dlmfs gfs2 dlm nilfs2 hfs minix ufs affs befs romfs vhba
 """.split())
 MODPROBE_DIRS = ("etc/modprobe.d", "run/modprobe.d", "usr/local/lib/modprobe.d", "usr/lib/modprobe.d", "lib/modprobe.d")       # kmod's order: the first file of a name wins
 LOAD_DIRS = ("etc/modules-load.d", "run/modules-load.d", "usr/local/lib/modules-load.d", "usr/lib/modules-load.d")
@@ -122,7 +124,7 @@ def judge(root: Path) -> tuple[list[str], list[str]]:
     for d in LOAD_DIRS:
         for f in sorted((root / d).glob("*.conf")):
             for line in f.read_text(encoding="utf-8", errors="replace").splitlines():
-                if re.match(r"\s*[^#;\s]", line) and any(closed & k.loads(norm(line.strip())) for k in found):
+                if re.match(r"\s*[^#;\s]", line) and norm(line.strip()) not in listed and any(closed & k.loads(norm(line.strip())) for k in found):
                     bad.append(f"/{f.relative_to(root)} asks for {line.strip()} at the start of the PC")
     return sorted(set(bad)), sorted(drivers)
 

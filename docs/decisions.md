@@ -199,8 +199,9 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-220](#d-220) | TGOS's image keeps programs from making the kernel load `tls` (CVE-2026-145930, "Dirty Wrap") and the protocols SCTP, RDS, RxRPC and PF_KEY: `blacklist` lines, a check in the build, and `tls.ko` of 7.3.6 withdrawn; a network bond stops working | accepted; VIRTUAL | 2026-12-22 |
 | [D-221](#d-221) | No program without root brings one of 89 rarely used modules into the kernel, and TLS and bonding stay closed with the fixed kernel too | accepted, for the version after 0.1.9; VIRTUAL | 2026-12-22 |
 | [D-222](#d-222) | Only root may use io_uring, and memory addresses are drawn from the largest range | accepted, for the version after 0.1.9; @@LEVEL222@@ | 2026-12-22 |
-| [D-223](#d-223) | No program without root brings ESP, AH or IPComp (IPsec) into the kernel | accepted, for the version after 0.1.9; @@LEVEL223@@ | 2026-12-22 |
+| [D-223](#d-223) | No program without root brings ESP, AH or IPComp (IPsec) into the kernel | accepted, for the version after 0.1.9; VIRTUAL | 2026-12-22 |
 | [D-224](#d-224) | No program without root brings the firewall's rarely used parts into the kernel | accepted, for the version after 0.1.9; @@LEVEL224@@ | 2026-12-22 |
+| [D-235](#d-235) | No program shows the kernel a disk of its own making (the driver of CDEmu's virtual drives is closed), and 12 rare file systems stay out of it | accepted, for the version after 0.1.9; @@LEVEL235@@ | 2026-12-22 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 
 ## Records
@@ -6316,7 +6317,7 @@ does (2026-12-22)**
   3. `dev.tty.ldisc_autoload=0`: a program without root has no line discipline of a serial port loaded either.
   4. A module goes on the list when no game, no service of the image and no ordinary use of a gaming PC is known to ask for it. The number of its flaws decides nothing alone:
      `qrtr` stays open because Wi-Fi 7 cards need it, `ib_core` because many names bring it and an RDMA card's parts would no longer load.
-  5. `image/build/modules-check.py` holds the same names (with [D-223](#d-223) and [D-224](#d-224) 142) and stops a build in which an alias, a need of another module or a line in modules-load.d still brings one.
+  5. `image/build/modules-check.py` holds the same names (with [D-223](#d-223), [D-224](#d-224) and [D-235](#d-235) 155) and stops a build in which an alias, a need of another module or a line in modules-load.d still brings one.
 - **Rejected alternatives and why:**
   1. A list of what may be loaded instead of what may not. Every controller, card and file system that Bazzite supports would have to be on it, and one forgotten name breaks a PC.
   2. `install NAME /bin/false`. It also stops drivers that need the module (as in D-220), and root's own `modprobe`.
@@ -6358,7 +6359,7 @@ does (2026-12-22)**
 
 **No program without root brings ESP, AH or IPComp (IPsec) into the kernel (2026-12-22)**
 
-- **Status:** accepted, for the version after 0.1.9 (E-482). @@LEVEL223@@; **[UNTESTED]** on a PC.
+- **Status:** accepted, for the version after 0.1.9 (E-482). VIRTUAL; **[UNTESTED]** on a PC.
 - **Context:** [D-221](#d-221) left the modules of IPsec open for VPNs. Then the public programs of 2026 were compared with the list: two of them ("Dirty Frag", "Fragnesia") become root through `esp4` or `esp6`. The
   advice against them was to close these two and `rxrpc`, which [D-220](#d-220) had closed. The image has no program that uses IPsec ([record](../evidence/fixes/closed-modules/ipsec/README.md)).
 - **Decision:** `tgos-closed-ipsec.conf` names 11 modules: ESP, AH and IPComp for IPv4 and IPv6, and the network devices that lead into IPsec. With the 89 of D-221 there are 100. A file of its own, so that
@@ -6388,6 +6389,25 @@ does (2026-12-22)**
 - **Consequences:** a rule with one of these parts fails, also when root sets it, and the rules that are applied together with it fail too, until the module is loaded by its name or its line is taken away
   ([how](when-something-goes-wrong.md#a-vpn-a-network-bond-or-a-special-program-stopped-working)). `nf_tables` and `nf_conntrack`, the two parts of the firewall with the most records of flaws, stay within reach of every program.
 - **Evidence:** E-483, [record](../evidence/fixes/closed-modules/firewall/README.md), `tests/test_closed_modules.py`, the VM case `what-a-program-can-make-the-kernel-load`.
+
+### D-235
+
+**No program shows the kernel a disk of its own making, and rare file systems stay out of it (2026-12-22)**
+
+- **Status:** accepted, for the version after 0.1.9 (E-484). @@LEVEL235@@; **[UNTESTED]** on a PC.
+- **Context:** Bazzite loads the driver `vhba` at every start and lets every program of the person at the screen use it. It is made for CDEmu's virtual CD drives, which the image does not have, and a program can answer through it as any
+  disk ([KI-263](known-issues.md)). The desktop's disk service mounts such a drive without a password. The build's check of udev rules had passed the rule. The kernel also loads a file system for every program that asks, and the one that
+  a stick wants.
+- **Decision:** `tgos-closed-virtual-drives.conf` closes `vhba`. `tgos-closed-file-systems.conf` closes `ntfs` (the kernel's second driver for Windows disks, which the image does not use), `ocfs2`, `ocfs2_dlmfs`, `gfs2`, `dlm`, `nilfs2`, `hfs`,
+  `minix`, `ufs`, `affs`, `befs` and `romfs`. With them 155 modules are closed. `image/build/udev-check.py` now looks for makers of disks as well.
+- **Rejected alternatives and why:**
+  1. Take the driver's file out of the image. The way back would be a new package instead of one empty file.
+  2. Take only the udev rule away. The driver would still be loaded at every start for nobody.
+  3. Close `hfsplus` and `jfs` too. People have disks that a Mac wrote, and a JFS disk in `/etc/fstab` that does not open keeps the PC from starting.
+  4. Stop SD cards from being mounted by themselves. That is how games on a card work in the Steam Deck's way of using the PC.
+- **Consequences:** CDEmu needs one empty file and a restart ([how](when-something-goes-wrong.md#a-vpn-a-network-bond-or-a-special-program-stopped-working)); a disk with a closed file system says "unknown filesystem type" until root loads the module. A crafted disk still
+  reaches the kernel through a stick or a card in somebody's hand, and through the file systems that stay open.
+- **Evidence:** E-484, [record](../evidence/fixes/closed-modules/disks/README.md), `tests/test_closed_modules.py`, `tests/test_base_checks.py`, the VM case `disks-that-a-person-or-a-program-brings`.
 
 ### D-225
 
