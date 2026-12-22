@@ -73,7 +73,7 @@ with 0.1.8 ([D-041](decisions.md#d-041)).
 | Branch | What it holds |
 |---|---|
 | `main` | Released 0.1.8, with the documents, evidence and lab tools added after each release. |
-| `dev` | The development line. 0.1.8 was built from its commit `ec446e5` (release candidate 4; the tag `v0.1.8` is on `44c552c`, which adds only the release run's records). A push to `dev` builds both images on GitHub and publishes them as untested developer builds (`tgos-dev`, `tgos-nvidia-dev`) ([build-and-test.md](build-and-test.md#branches)). |
+| `dev` | The development line. 0.1.8 was built from its commit `ec446e5` (release candidate 4; the tag `v0.1.8` is on `44c552c`, which adds only the release run's records). A push to `dev` builds both images on GitHub and publishes them as untested developer builds (`tgos-dev`, `tgos-nvidia-dev`) ([build-and-test.md](build-and-test.md#branches)). What is left before 0.1.9 is released: [HANDOFF-release-0.1.9.md](../HANDOFF-release-0.1.9.md). |
 | `next` | Commit `224162a` of 2026-12-10, behind `main`. Not used since. |
 | `wip/0.1.8` | Superseded: its work is in 0.1.8. Kept for its history; merged `wip/` branches are to be deleted ([roadmap](roadmap.md#housekeeping)). |
 | `wip/restart-tests` | Superseded: its work is on `dev` since 2026-12-15 (E-175), with [HANDOFF-restart-tests.md](../HANDOFF-restart-tests.md). Delete the branch after the E-070 record. |

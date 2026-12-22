@@ -1,0 +1,68 @@
+# Hand-off: the release of 0.1.9
+
+Written by the release thread on 2026-12-22, 08:30 UTC. This file says what is left before 0.1.9 is released and in which order.
+The rules and commands are in [docs/build-and-test.md](docs/build-and-test.md#a-release); this file links to them and does not
+repeat them. Delete it when 0.1.9 is released.
+
+## Where it stands
+
+- **Code:** `dev` at or after `44da939` holds what 0.1.9 has so far. It includes GRUB 2.12-84 on the GRUB list and the shown check
+  SB-5 (E-381, `87e7b650`), tracefs on protected starts (KI-228, `672b188`), one attestation key per verifier (D-182, `ca72ef4`) and
+  the desktop's share of graphics memory (KI-245, `4d19dd0`). Still open: PR 228 (KI-250, KI-251) and PR 200 (D-135's documents).
+- **`main`:** it has no commit that `dev` lacks since PR 232 merged it in, so the release can bring `main` forward to the tagged
+  commit.
+- **Version:** `dev` still says 0.1.8 (`src/tgos/__init__.py`, `image/Containerfile`). `data/reference/boot-files.json` has no
+  0.1.9 entry yet.
+- **Lab:** the batch of 2026-12-22 ran on the development PC until 12:00 UTC. Cases A, C and E have records on `dev`. The others
+  (B, D, F to I, the edge cases) have their records on the lab's `wip/` branches; their records PRs follow. The release run is
+  planned for the next lab window after that.
+- **Release notes:** draft in [release/notes-0.1.9.md](release/notes-0.1.9.md). Its placeholders are in capitals with dashes.
+
+## Steps, in order
+
+1. **Choose the commit** of `dev` and push it as `release/0.1.9-candidate` ([D-065](docs/decisions.md#d-065),
+   [what starts what](docs/build-and-test.md#what-starts-what)). The build must be at or after `87e7b650`. Decide about PR 228
+   first: in the build or not.
+2. **Raise the version** to 0.1.9 ([the image and the ISOs](docs/build-and-test.md#the-image-and-the-isos), item 1).
+3. **Add the TPM makers' revocation lists** again ([before the run](docs/build-and-test.md#before-the-run)).
+4. **List 0.1.9's boot files and kernel modules** before the release build: build both images once, mount them, `add --root`,
+   `verify`, commit ([publishing a version](docs/build-and-test.md#publishing-a-version), the paragraphs before step 1). The lab
+   host needs Python's zstd module or the `zstd` program.
+5. **The release run:** `bash lab/release-all.sh --from m6-protected-0.1.8` ([the run](docs/build-and-test.md#the-run)). New
+   since 0.1.8 in it: the deployments for K-11 (E-284) and the check that no service starts again and again (E-285).
+6. **Checks for 0.1.9 that no script makes yet.** Each goes into the release run's records:
+   1. [D-140](docs/decisions.md#d-140), step 1: step 1 of the
+      [counting case](evidence/fixes/count-next-starts/README.md#lab-case-for-the-release-thread-e-273-lab-virtual) on the
+      release build. The start is counted (grubenv and PCR 8's log), and `tgos attest` gives K-10's pass and `met_on_virtual_tpm`.
+   2. SB-5 and the EFI partition's GRUB (the audit thread's case): update a VM from 0.1.8 to the release, restart twice, and
+      record `sudo bootupctl status` and SB-5 after each start. Expected from bootupd's source and the image's units: 2.12-83 boots
+      the first start, `bootloader-update.service` copies 2.12-84, and 2.12-84 boots the second start **[UNTESTED]**. The results
+      go to the audit thread.
+   3. After a login on the installed VM, `systemctl --user status tgos-desktop-vram` is active (KI-245; in a VM without a
+      graphics card's memory it says "Nothing to do").
+   4. The build's log names `grub2-2.12-84.fc45`, or the SB-5 line in the notes is dropped.
+   5. If PR 228 is in the build: the fallback stage attests after the new PCR 8 lines of a start with a loaded update.
+7. **Records:** experiment row E-286 (the release thread's block), `evidence/M5/0.1.9/`, [docs/status.md](docs/status.md), and
+   the notes' placeholders.
+8. **Publishing** ([publishing a version](docs/build-and-test.md#publishing-a-version)):
+   - Tagging and moving `stable` wait for the owner's word. The coordinator puts them in its report to the owner.
+   - Step 5 there needs the owner, too: the development PC runs the published 0.1.9 and gives K-10's pass and `met` on a counted
+     protected start before `stable` moves ([D-140](docs/decisions.md#d-140)). It has added packages, so D-140's
+     `rpm-ostree rebase` applies.
+   - The ISO comes in four parts: 0.1.9's ISO with the graphics firmware was 6,685,982,720 bytes in E-283, too big for three parts
+     under 2 GiB. The guide's §2 on `main` needs four parts in every line, then `python3 -I .github/scripts/guide-join.py check`.
+9. **Bring `main` to the release** ([branches](docs/build-and-test.md#branches)).
+
+## Open points of the release notes
+
+- SB-5: keep the line only if step 6.4 holds. Its timing sentence needs step 6.2's result; until then the placeholder
+  RELEASE-RUN-SB5-LEVEL stands.
+- PR 228: add a line under "Going back from a bad update" if it is in the build.
+- D-135's `met` on a PC: only after step 8's PC start. Until then the notes say nothing about it.
+- The IMA line (D-133): no start with `ima_policy=critical_data` is recorded on `dev` yet (lab case G of 2026-12-22).
+- The `<uuid>` line has limits that it does not name: a configuration variable in PCR 1 is still sent whole, the verifier's stored
+  evidence still holds the UUIDs, and no real firmware log was tried.
+- KI-192's VIRTUAL level leaves out SELinux: whether it denied anything after GRUB's fallback was not recorded
+  ([records](evidence/fixes/keep-version/vm/README.md)).
+- Raise a level only from the release run's own record. The build record that the notes link, `evidence/M4/0.1.9/iso/artifacts.txt`,
+  must be on `main` before the page is published.
