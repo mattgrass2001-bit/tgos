@@ -4570,8 +4570,10 @@ Open decisions that only the project's owner can take are not recorded here unti
 
 - **Status:** parts 1 and 2 accepted and built as check K-12 (E-374, UNIT): the list `data/reference/kernel-modules.json`
   (7.3.6, read from both published 0.1.8 images) and the check, shown and not counted. Part 3 (`ima_policy=critical_data`
-  on the protected entry) is built on `dev` too (E-375, UNIT; no start with it has run, **[UNTESTED]**). On the recorded 0.1.8 protected boot (VIRTUAL lab VM) K-12 says `warn`: all
-  102 module entries are listed, and that start did not record modules loaded from memory. Not run on a PC. The
+  on the protected entry) is built on `dev` too (E-375, UNIT; in a lab VM, below). On the recorded 0.1.8 protected boot (VIRTUAL lab VM) K-12 says `warn`: all
+  102 module entries are listed, and that start did not record modules loaded from memory. In a lab VM with part 3 (VIRTUAL,
+  `c49ddf4`, one run, [records](../evidence/ima-modules/vm/README.md)) K-12 passed on a protected start, after `modprobe` and after an `init_module()` load of a
+  listed module; its `fail` on an unlisted module rests on the unit tests (`tests/test_kernel_modules.py::test_k12_fails_on_an_unlisted_module_and_the_verdict_does_not_change`) **[UNTESTED]** in a VM. Not run on a PC. The
   feasibility note is E-373 ([research](../research/ima-module-attestation.md)): on the four recorded TGOS boots the IMA
   list held only module reads, and each one matched a module file of the published image with the same kernel, and none
   of the other kernel's (UNIT, [record](../evidence/ima-modules/README.md)).
@@ -4623,7 +4625,8 @@ Open decisions that only the project's owner can take are not recorded here unti
   initramfs unpacking and IMA's late start; whether TGOS's kernel does that is not known **[UNTESTED]**), loads after
   the quote, whether an entry was loaded or refused, and loads after a signed IMA policy replaced the kernel's rules
   without recording itself. Whether TGOS's own initramfs (D-115) keeps module files byte for byte is not shown: the
-  recorded boots used the base's initramfs **[UNTESTED]**; lab case G, queued with the release thread, will show it.
+  recorded boots used the base's initramfs. Lab case G ran on a build with TGOS's own initramfs, and every module file in IMA's
+  list was a listed one (VIRTUAL); which of them the initramfs loaded was not recorded.
   With part 3 the kernel also records SELinux's state and each device-mapper mapping's name and UUID (an encrypted
   volume's LUKS UUID, LVM names the owner chose, disks unlocked later) in plain text, and `tgos attest` sends them with
   the IMA list: no key material, and the EK and `root=UUID=` already identify the PC to a verifier
@@ -4637,6 +4640,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 **A release can withdraw one of its own kernel modules, and K-12 then names it where a protected start read it (2026-12-22)**
 
 - **Status:** accepted and built (E-376, UNIT). No module is withdrawn. K-12 stays shown and not counted ([D-133](#d-133)).
+  Lab case G ran K-12 with this reader and no withdrawal (VIRTUAL, [records](../evidence/ima-modules/vm/README.md)); a withdrawn module was not tried in a VM
+  **[UNTESTED]**.
 - **Context:** BattlEye refuses software that uses known-vulnerable, validly signed kernel drivers (`BE-3`), and Windows has
   Microsoft's driver blocklist (`WIN-6`). TGOS had nothing of the kind for Linux modules (`TGOS-REV-1`). K-12 accepted
   every module that a release published for its kernel, so a module of the release with a flaw found later passed. A list
@@ -5330,8 +5335,10 @@ patched packages (2026-12-22).**
 
 **TGOS's initrd measures the start's security state into PCR 11, and K-13 shows it (2026-12-22)**
 
-- **Status:** accepted and built (E-377, UNIT). No start has measured it: no PC, no lab VM. K-13 is shown and not
-  counted.
+- **Status:** accepted and built (E-377, UNIT). A lab VM's protected start measured it (VIRTUAL, `c49ddf4`, one run,
+  [records](../evidence/posture/e377/vm/README.md)), with an emulated IOMMU (`iommus=1;groups=DMA:6`) and without one (`iommus=0`). K-13 said `unknown` in
+  both, because the published initrd that K-10 matched has no `pins_deployment: true`, so its own verdict is **[UNTESTED]**.
+  No PC has measured it. K-13 is shown and not counted.
 - **Context:** Epic asks for an IOMMU, the BPF LSM, enforced module signatures, lockdown and no kexec (EAC v2), and
   Vanguard and FACEIT ask for an IOMMU. TGOS proved only what the measured command line asked for (K-3, K-4, K-5, IO-1).
   Whether the kernel did it came from the attester's report, which can add a failure but never prove a pass (KI-30,
