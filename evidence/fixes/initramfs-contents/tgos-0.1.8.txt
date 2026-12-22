@@ -1,0 +1,104 @@
+image ghcr.io/mattgrass2001-bit/tgos@sha256:f02beaea5abbe18fb79657f3aa23b8f1a8ecaf6edfc7a9f42f4219ee3829ae73
+initramfs usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img: 266771319 bytes, sha256 25cacde12b1dd17406dd8765d910ce4db7485e4c606f6a37d937d1506b2f3553
+parts: plain, zstd; 5279 entries
+
+tgos-pin files (initramfs path, mode, sha256 of the initramfs's copy, the module's file):
+  same /usr/lib/ostree/prepare-root.conf 0644 06e212012ede5dfe prepare-root-initrd.conf
+  MISSING /usr/lib/systemd/system.conf.d/99-tgos-crash-reboot.conf
+  MISSING /usr/lib/systemd/system/dracut-emergency.service.d/tgos-pcr-cap.conf
+  MISSING /usr/lib/systemd/system/emergency.service.d/tgos-pcr-cap.conf
+  MISSING /usr/lib/systemd/system/rescue.service.d/tgos-pcr-cap.conf
+  MISSING /usr/lib/systemd/system/systemd-pcrphase-initrd.service.d/tgos-protected.conf
+  MISSING /usr/lib/systemd/system/tgos-initrd-smart.service
+  MISSING /usr/lib/systemd/system/tgos-measure-deployment.service
+  MISSING /usr/lib/systemd/system/tgos-panic-restart.service
+  MISSING /usr/lib/systemd/system/tgos-pin-config.service
+  MISSING /usr/lib/systemd/system/tgos-rawio-lock.service
+  MISSING /usr/libexec/tgos-initrd-smart
+  MISSING /usr/libexec/tgos-measure-deployment
+  MISSING /usr/libexec/tgos-panic-restart
+  MISSING /usr/libexec/tgos-pcr-cap
+  MISSING /usr/libexec/tgos-pin-config
+  MISSING /usr/libexec/tgos-rawio-lock
+
+start links (the module's, then the base's that the pin needs):
+  MISSING initrd-root-fs.target.wants/tgos-pin-config.service
+  MISSING initrd.target.wants/tgos-measure-deployment.service
+  MISSING sysinit.target.wants/tgos-rawio-lock.service
+  MISSING sysinit.target.wants/tgos-initrd-smart.service
+  MISSING sysinit.target.wants/tgos-panic-restart.service
+  /usr/lib/systemd/system/initrd.target.wants/systemd-pcrphase-initrd.service -> ../systemd-pcrphase-initrd.service
+  /usr/lib/systemd/system/initrd-root-fs.target.wants/ostree-prepare-root.service -> ../ostree-prepare-root.service
+
+programs (the module's, then the base's that its scripts run), each as the initrd finds it:
+  sha256sum: MISSING
+  readlink: /usr/bin/readlink -> /usr/bin/readlink, /usr/sbin/readlink -> /usr/bin/readlink, /bin/readlink -> /usr/bin/readlink, /sbin/readlink -> /usr/bin/readlink
+  lsattr: MISSING
+  sleep: /usr/bin/sleep -> /usr/bin/sleep, /usr/sbin/sleep -> /usr/bin/sleep, /bin/sleep -> /usr/bin/sleep, /sbin/sleep -> /usr/bin/sleep
+  systemctl: /usr/bin/systemctl -> /usr/bin/systemctl, /usr/sbin/systemctl -> /usr/bin/systemctl, /bin/systemctl -> /usr/bin/systemctl, /sbin/systemctl -> /usr/bin/systemctl
+  smartctl: MISSING
+  systemd-pcrextend: /usr/lib/systemd/systemd-pcrextend -> /usr/lib/systemd/systemd-pcrextend
+  mkdir: /usr/bin/mkdir -> /usr/bin/mkdir, /usr/sbin/mkdir -> /usr/bin/mkdir, /bin/mkdir -> /usr/bin/mkdir, /sbin/mkdir -> /usr/bin/mkdir
+  cat: /usr/bin/cat -> /usr/bin/cat, /usr/sbin/cat -> /usr/bin/cat, /bin/cat -> /usr/bin/cat, /sbin/cat -> /usr/bin/cat
+  mv: /usr/bin/mv -> /usr/bin/mv, /usr/sbin/mv -> /usr/bin/mv, /bin/mv -> /usr/bin/mv, /sbin/mv -> /usr/bin/mv
+  bash: /usr/bin/bash -> /usr/bin/bash, /usr/sbin/bash -> /usr/bin/bash, /bin/bash -> /usr/bin/bash, /sbin/bash -> /usr/bin/bash
+  sh: /usr/bin/sh -> /usr/bin/bash, /usr/sbin/sh -> /usr/bin/bash, /bin/sh -> /usr/bin/bash, /sbin/sh -> /usr/bin/bash
+
+the base's units that the pin needs, under /usr/lib/systemd/system:
+  /usr/lib/systemd/system/emergency.service: file
+  /usr/lib/systemd/system/rescue.service: file
+  /usr/lib/systemd/system/dracut-emergency.service: file
+  /usr/lib/systemd/system/systemd-pcrphase-initrd.service: file
+  /usr/lib/systemd/system/ostree-prepare-root.service: file
+
+every drop-in in systemd's unit directories (the module's are marked):
+  other  /usr/lib/systemd/system/systemd-udev-trigger.service.d/systemd-udev-trigger-no-reload.conf (file)
+
+systemd's configuration files:
+  /usr/lib/systemd/system.conf (file)
+  /usr/lib/systemd/system.conf.d/01-steam.conf (file)
+
+the initrd's systemd reads, in order:
+  result: {}
+
+the real root's half (image path, same as image/files?):
+  MISSING /usr/libexec/tgos/tgos-panic-restart-end
+  MISSING /usr/lib/systemd/system/tgos-panic-restart-end.service
+  MISSING /usr/lib/systemd/system/tgos-verity-migrate.service
+  MISSING /usr/lib/systemd/system/tgos-verity-migrate.timer
+  MISSING /usr/libexec/tgos/tgos-verity-migrate
+  MISSING /usr/lib/systemd/system/greenboot-success.target.wants/tgos-panic-restart-end.service -> -
+
+RESULT: FAIL (32 problems)
+  /usr/lib/systemd/system.conf.d/99-tgos-crash-reboot.conf is missing
+  /usr/lib/systemd/system/dracut-emergency.service.d/tgos-pcr-cap.conf is missing
+  /usr/lib/systemd/system/emergency.service.d/tgos-pcr-cap.conf is missing
+  /usr/lib/systemd/system/rescue.service.d/tgos-pcr-cap.conf is missing
+  /usr/lib/systemd/system/systemd-pcrphase-initrd.service.d/tgos-protected.conf is missing
+  /usr/lib/systemd/system/tgos-initrd-smart.service is missing
+  /usr/lib/systemd/system/tgos-measure-deployment.service is missing
+  /usr/lib/systemd/system/tgos-panic-restart.service is missing
+  /usr/lib/systemd/system/tgos-pin-config.service is missing
+  /usr/lib/systemd/system/tgos-rawio-lock.service is missing
+  /usr/libexec/tgos-initrd-smart is missing
+  /usr/libexec/tgos-measure-deployment is missing
+  /usr/libexec/tgos-panic-restart is missing
+  /usr/libexec/tgos-pcr-cap is missing
+  /usr/libexec/tgos-pin-config is missing
+  /usr/libexec/tgos-rawio-lock is missing
+  no link initrd-root-fs.target.wants/tgos-pin-config.service: initrd-root-fs.target would not start it
+  no link initrd.target.wants/tgos-measure-deployment.service: initrd.target would not start it
+  no link sysinit.target.wants/tgos-rawio-lock.service: sysinit.target would not start it
+  no link sysinit.target.wants/tgos-initrd-smart.service: sysinit.target would not start it
+  no link sysinit.target.wants/tgos-panic-restart.service: sysinit.target would not start it
+  the program sha256sum is missing
+  the program lsattr is missing
+  the program smartctl is missing
+  the initrd's systemd reads CrashAction=(unset), not reboot
+  the initrd's systemd reads CrashShell=(unset), not no
+  root file: /usr/libexec/tgos/tgos-panic-restart-end
+  root file: /usr/lib/systemd/system/tgos-panic-restart-end.service
+  root file: /usr/lib/systemd/system/tgos-verity-migrate.service
+  root file: /usr/lib/systemd/system/tgos-verity-migrate.timer
+  root file: /usr/libexec/tgos/tgos-verity-migrate
+  root link: /usr/lib/systemd/system/greenboot-success.target.wants/tgos-panic-restart-end.service

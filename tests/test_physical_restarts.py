@@ -128,6 +128,7 @@ def pr(tmp_path, monkeypatch):
     monkeypatch.setattr(m, "target", lambda: Target(fake))
     monkeypatch.setattr(m, "boot_id", lambda: "boot-now")
     monkeypatch.setattr(m, "FREE", 0, raising=False)                             # the test machine's own /var does not count
+    monkeypatch.setenv("SUDO_USER", "root")                                      # each test has it, and what the program sets ends with the test
 
     def sleep(s):                                                                # only restart() waits; on the PC the shutdown ends it there
         if fake.snapshots:

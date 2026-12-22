@@ -1,0 +1,78 @@
+image ghcr.io/mattgrass2001-bit/tgos-dev@sha256:9c3232d7ca5f6dd55c15a4e92293f38cf87846e58828cc0c36b4b0dbbc7d4889
+initramfs usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img: 268215567 bytes, sha256 567aa485ee16fed7dda624e73bc75b9b330e2f582e673af343ce994b58cd17af
+parts: plain, zstd; 5311 entries
+
+tgos-pin files (initramfs path, mode, sha256 of the initramfs's copy, the module's file):
+  same /usr/lib/ostree/prepare-root.conf 0644 06e212012ede5dfe prepare-root-initrd.conf
+  same /usr/lib/systemd/system.conf.d/99-tgos-crash-reboot.conf 0644 df1af6961250cffd tgos-crash-reboot.conf
+  same /usr/lib/systemd/system/dracut-emergency.service.d/tgos-pcr-cap.conf 0644 652dc945238230e2 tgos-pcr-cap.conf
+  same /usr/lib/systemd/system/emergency.service.d/tgos-pcr-cap.conf 0644 652dc945238230e2 tgos-pcr-cap.conf
+  same /usr/lib/systemd/system/rescue.service.d/tgos-pcr-cap.conf 0644 652dc945238230e2 tgos-pcr-cap.conf
+  same /usr/lib/systemd/system/systemd-pcrphase-initrd.service.d/tgos-protected.conf 0644 4f411ba81baa10cb tgos-pcrphase-initrd.conf
+  same /usr/lib/systemd/system/tgos-initrd-smart.service 0644 51bc877216ed5930 tgos-initrd-smart.service
+  same /usr/lib/systemd/system/tgos-measure-deployment.service 0644 5407372e5a930901 tgos-measure-deployment.service
+  same /usr/lib/systemd/system/tgos-panic-restart.service 0644 ba613de1c268ecbc tgos-panic-restart.service
+  same /usr/lib/systemd/system/tgos-pin-config.service 0644 45ba7676517bd6d6 tgos-pin-config.service
+  same /usr/lib/systemd/system/tgos-rawio-lock.service 0644 efaed0472fc367ee tgos-rawio-lock.service
+  same /usr/libexec/tgos-initrd-smart 0755 18a125ea16b2e26d tgos-initrd-smart.sh
+  same /usr/libexec/tgos-measure-deployment 0755 77fa700b07831163 tgos-measure-deployment.sh
+  same /usr/libexec/tgos-panic-restart 0755 4ea830b9d9b382d9 tgos-panic-restart.sh
+  same /usr/libexec/tgos-pcr-cap 0755 2d5d3d494d236dd4 tgos-pcr-cap.sh
+  same /usr/libexec/tgos-pin-config 0755 be967567338558cf tgos-pin-config.sh
+  same /usr/libexec/tgos-rawio-lock 0755 5931525da33cd993 tgos-rawio-lock.sh
+
+start links (the module's, then the base's that the pin needs):
+  /etc/systemd/system/initrd-root-fs.target.wants/tgos-pin-config.service -> /usr/lib/systemd/system/tgos-pin-config.service
+  /etc/systemd/system/initrd.target.wants/tgos-measure-deployment.service -> /usr/lib/systemd/system/tgos-measure-deployment.service
+  /etc/systemd/system/sysinit.target.wants/tgos-rawio-lock.service -> /usr/lib/systemd/system/tgos-rawio-lock.service
+  /etc/systemd/system/sysinit.target.wants/tgos-initrd-smart.service -> /usr/lib/systemd/system/tgos-initrd-smart.service
+  /etc/systemd/system/sysinit.target.wants/tgos-panic-restart.service -> /usr/lib/systemd/system/tgos-panic-restart.service
+  /usr/lib/systemd/system/initrd.target.wants/systemd-pcrphase-initrd.service -> ../systemd-pcrphase-initrd.service
+  /usr/lib/systemd/system/initrd-root-fs.target.wants/ostree-prepare-root.service -> ../ostree-prepare-root.service
+
+programs (the module's, then the base's that its scripts run), each as the initrd finds it:
+  sha256sum: /usr/bin/sha256sum -> /usr/bin/sha256sum, /usr/sbin/sha256sum -> /usr/bin/sha256sum, /bin/sha256sum -> /usr/bin/sha256sum, /sbin/sha256sum -> /usr/bin/sha256sum
+  readlink: /usr/bin/readlink -> /usr/bin/readlink, /usr/sbin/readlink -> /usr/bin/readlink, /bin/readlink -> /usr/bin/readlink, /sbin/readlink -> /usr/bin/readlink
+  lsattr: /usr/bin/lsattr -> /usr/bin/lsattr, /usr/sbin/lsattr -> /usr/bin/lsattr, /bin/lsattr -> /usr/bin/lsattr, /sbin/lsattr -> /usr/bin/lsattr
+  sleep: /usr/bin/sleep -> /usr/bin/sleep, /usr/sbin/sleep -> /usr/bin/sleep, /bin/sleep -> /usr/bin/sleep, /sbin/sleep -> /usr/bin/sleep
+  systemctl: /usr/bin/systemctl -> /usr/bin/systemctl, /usr/sbin/systemctl -> /usr/bin/systemctl, /bin/systemctl -> /usr/bin/systemctl, /sbin/systemctl -> /usr/bin/systemctl
+  smartctl: /usr/bin/smartctl -> /usr/bin/smartctl, /usr/sbin/smartctl -> /usr/bin/smartctl, /bin/smartctl -> /usr/bin/smartctl, /sbin/smartctl -> /usr/bin/smartctl
+  systemd-pcrextend: /usr/lib/systemd/systemd-pcrextend -> /usr/lib/systemd/systemd-pcrextend
+  mkdir: /usr/bin/mkdir -> /usr/bin/mkdir, /usr/sbin/mkdir -> /usr/bin/mkdir, /bin/mkdir -> /usr/bin/mkdir, /sbin/mkdir -> /usr/bin/mkdir
+  cat: /usr/bin/cat -> /usr/bin/cat, /usr/sbin/cat -> /usr/bin/cat, /bin/cat -> /usr/bin/cat, /sbin/cat -> /usr/bin/cat
+  mv: /usr/bin/mv -> /usr/bin/mv, /usr/sbin/mv -> /usr/bin/mv, /bin/mv -> /usr/bin/mv, /sbin/mv -> /usr/bin/mv
+  bash: /usr/bin/bash -> /usr/bin/bash, /usr/sbin/bash -> /usr/bin/bash, /bin/bash -> /usr/bin/bash, /sbin/bash -> /usr/bin/bash
+  sh: /usr/bin/sh -> /usr/bin/bash, /usr/sbin/sh -> /usr/bin/bash, /bin/sh -> /usr/bin/bash, /sbin/sh -> /usr/bin/bash
+
+the base's units that the pin needs, under /usr/lib/systemd/system:
+  /usr/lib/systemd/system/emergency.service: file
+  /usr/lib/systemd/system/rescue.service: file
+  /usr/lib/systemd/system/dracut-emergency.service: file
+  /usr/lib/systemd/system/systemd-pcrphase-initrd.service: file
+  /usr/lib/systemd/system/ostree-prepare-root.service: file
+
+every drop-in in systemd's unit directories (the module's are marked):
+  module /usr/lib/systemd/system/dracut-emergency.service.d/tgos-pcr-cap.conf (file)
+  module /usr/lib/systemd/system/emergency.service.d/tgos-pcr-cap.conf (file)
+  module /usr/lib/systemd/system/rescue.service.d/tgos-pcr-cap.conf (file)
+  module /usr/lib/systemd/system/systemd-pcrphase-initrd.service.d/tgos-protected.conf (file)
+  other  /usr/lib/systemd/system/systemd-udev-trigger.service.d/systemd-udev-trigger-no-reload.conf (file)
+
+systemd's configuration files:
+  /usr/lib/systemd/system.conf (file)
+  /usr/lib/systemd/system.conf.d/01-steam.conf (file)
+  /usr/lib/systemd/system.conf.d/99-tgos-crash-reboot.conf (file)
+
+the initrd's systemd reads, in order:
+  usr/lib/systemd/system.conf.d/99-tgos-crash-reboot.conf: CrashAction=reboot, CrashShell=no
+  result: {'CrashAction': 'reboot', 'CrashShell': 'no'}
+
+the real root's half (image path, same as image/files?):
+  same /usr/libexec/tgos/tgos-panic-restart-end
+  same /usr/lib/systemd/system/tgos-panic-restart-end.service
+  same /usr/lib/systemd/system/tgos-verity-migrate.service
+  same /usr/lib/systemd/system/tgos-verity-migrate.timer
+  same /usr/libexec/tgos/tgos-verity-migrate
+  same /usr/lib/systemd/system/greenboot-success.target.wants/tgos-panic-restart-end.service -> ../tgos-panic-restart-end.service
+
+RESULT: PASS (0 problems)
