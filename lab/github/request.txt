@@ -1,6 +1,9 @@
 # One line for each machine: NAME CASE... (lab/edge-cases.py list). In front of the cases: "updates" for cases that load updates, "installs" for lab/install-cases.py,
 # "keys" for lab/key-cases.py, "on-0.1.8" or "installs-0.1.8" for a published version instead of today's developer build.
 # A push that changes this file starts them; an empty list starts nothing.
-install-efi installs a-nearly-full-efi-partition
-install-stick installs the-stick-is-pulled-out
-install-bitlocker installs bitlocker-on-the-other-disk a-german-keyboard-and-an-encrypted-disk
+broken-update updates cuts-with-a-broken-update
+good-update updates cuts-with-a-good-update older-version-chosen-while-the-way-back-is-pending
+health updates neither-version-passes general-right-after-the-update power-button-at-every-stage
+room updates full-disk full-boot-partition three-updaters-at-once
+network updates network-goes-at-99-percent a-release-during-a-download zombie-update
+clock updates wrong-clocks a-month-without-the-internet sleep-with-a-loaded-update
