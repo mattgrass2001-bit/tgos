@@ -1,0 +1,12 @@
+general-mode-chosen-and-taken-back: cases 7.9. VIRTUAL. 2026-12-22 09:33:43Z, seed 1797931769, 4fcf1cf242491fdb448e2d41736e7a8223a9319c
+/boot is mounted read-only; remounted read-write in a private mount namespace
+next boot (once): tgos-general-0 = TGOS (Bazzite-based) (ostree:0) - General (developer) mode
++++ ok: General mode is chosen for the next start
++++ ok: tgos status: exit 3
+/boot is mounted read-only; remounted read-write in a private mount namespace
+pending one-shot selection cleared
+next boot: default entry = TGOS (Bazzite-based) (ostree:0) (Protected Gaming Mode)
++++ ok: taken back: GRUB's environment is as before
++++ ok: the next start is protected
++++ ok: tgos status: exit 3
+RESULT: PASS (5 checks passed, 0 failed)

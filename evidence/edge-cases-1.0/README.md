@@ -1,7 +1,8 @@
 # Edge cases for 1.0 (E-350 to E-356, D-175 to D-177)
 
 The project's owner sent a list of about 145 edge cases on 2026-12-22 that TGOS has to pass before 1.0. The list, the state of each case and the
-release criteria are in [docs/release-criteria-1.0.md](../../docs/release-criteria-1.0.md). This folder holds what was tried without the lab.
+release criteria are in [docs/release-criteria-1.0.md](../../docs/release-criteria-1.0.md). This page holds what was tried without a whole PC. What ran on a
+whole PC in a VM, on GitHub's machines, is in [vm/](vm/README.md).
 
 Level: **UNIT**, with two parts that are **VIRTUAL** (the real GRUB, and the disk password's prompt, both in QEMU without KVM). No TGOS system
 was started for this record, and nothing ran on a PC.
@@ -181,8 +182,8 @@ not counted as failed. It was not tried in a VM (`a-month-without-the-internet` 
 
 ## Not shown
 
-- **A whole PC, in a VM or real.** The simulation knows greenboot, bootc and rpm-ostree only from their sources and from recorded starts. A cut
-  "before a write" is exact there; a real disk can also lose or tear a write. `lab/edge-cases.py` has the VM cases.
+- **A real PC**; a whole one in a VM is in [vm/](vm/README.md). The simulation knows greenboot, bootc and rpm-ostree only from their sources and from recorded starts. A cut
+  "before a write" is exact there; a real disk can also lose or tear a write.
 - **A broken file system.** A power cut that damages files is only "this version does not start any more" here.
 - **Limits that stay**: they are listed in [D-176](../../docs/decisions.md#d-176).
 - The random histories leave one kind of history in which `back` refuses, as before (E-314, [KI-180](../../docs/known-issues.md)), and one in

@@ -1,0 +1,21 @@
+the-desktop-on-a-full-disk: cases 5.8. VIRTUAL. 2026-12-22 10:00:20Z, seed 1797933573, 874e5103d7d2f46ea26587fb6e7d031bb9faf52b
++++ ok: with room the login screen opens
++++ ok: /var is full but for 37441536 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
++++ FAILED: with no free block the login screen opens
+---------------------- /var/lib/plasmalogin/.cache
+SELinux refused none of its steps
++++ ok: with room the desktop opens
++++ ok: /var is full but for 1572864 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
++++ FAILED: with no free block the desktop opens
+---------------------- /var/home/tgos/.cache
+Tue 2026-12-22 10:08:47 UTC 3107 1000 1000 SIGABRT none /usr/bin/xembedsniproxy                      -
+Tue 2026-12-22 10:08:47 UTC 3104 1000 1000 SIGABRT none /usr/bin/gmenudbusmenuproxy                  -
+Tue 2026-12-22 10:08:47 UTC 3106 1000 1000 SIGABRT none /usr/bin/kaccess                             -
+Tue 2026-12-22 10:08:47 UTC 3133 1000 1000 SIGABRT none /usr/bin/foreground_booster                  -
+Tue 2026-12-22 10:08:47 UTC 3135 1000 1000 SIGABRT none /usr/libexec/org_kde_powerdevil              -
++++ ok: with room again: no service is started again and again
++++ ok: with room again (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: tgos status: exit 3
+RESULT: FAIL (9 checks passed, 2 failed)

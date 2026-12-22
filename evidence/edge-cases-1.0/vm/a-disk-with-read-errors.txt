@@ -1,0 +1,21 @@
+a-disk-with-read-errors: cases 3.9. VIRTUAL. 2026-12-22 09:33:49Z, seed 1797931852, 4fcf1cf242491fdb448e2d41736e7a8223a9319c
++++ ok: the kernel saw read errors: 31
++++ ok: tgos status with a disk that fails: exit 3
+[/dev/vda3].write_io_errs    0
+[/dev/vda3].read_io_errs     54
+[/dev/vda3].flush_io_errs    0
+[/dev/vda3].corruption_errs  0
+[/dev/vda3].generation_errs  0
+Scrub started:    Tue Dec 22 09:35:02 2026
+Status:           finished
+Duration:         0:01:19
+Total to scrub:   11.60GiB
+Rate:             150.38MiB/s
+Error summary:    read=194752
+  Corrected:      191102
+  Uncorrectable:  3650
+  Unverified:     0
++++ ok: the next start, without errors: no service is started again and again
++++ ok: the next start, without errors (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: tgos status: exit 3
+RESULT: PASS (5 checks passed, 0 failed)

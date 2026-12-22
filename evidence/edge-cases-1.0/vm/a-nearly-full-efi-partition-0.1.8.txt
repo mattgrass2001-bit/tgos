@@ -1,0 +1,79 @@
+a-nearly-full-efi-partition: cases 3.2. VIRTUAL. 2026-12-22 09:30:52Z, tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso (sha256 84d4999516961606bf7b9a962fd7936f8fd8a6a849fe54b363fc2c32f206a2a2), 36b53dec34315aeb4b900da459bd79474bd48f40
+    TGOS: ostree leaves the boot loader configuration to bootupd (sysroot.bootloader=none)
+3 MB free: the installer stopped with an error after 519 s
+LAB-ONERROR
+NAME     SIZE FSTYPE PARTLABEL            MOUNTPOINTS
+loop0  996.3M squash                      /run/rootfsbase
+sda      5.8G iso966                      /run/install/repo
+|-sda1   5.8G iso966 ISO9660
+`-sda2    20M vfat   Appended2
+sr0     1024M
+zram0    5.8G swap                        [SWAP]
+vda       54G
+|-vda1   100M vfat   EFI System Partition /mnt/sysimage/boot/efi
+|                                         /mnt/sysimage/ostree/deploy/default/deploy/48c2f4e3d528252627ad68b6c4b7240fe1e961c041a902548e83fefa188ef426.0/boot/efi
+|                                         /mnt/sysroot/boot/efi
+|                                         /mnt/sysimage/boot/efi
+|-vda2    16M
+|-vda3     8G
+|-vda4     2G ext4                        /mnt/sysimage/ostree/deploy/default/deploy/48c2f4e3d528252627ad68b6c4b7240fe1e961c041a902548e83fefa188ef426.0/boot
+|                                         /mnt/sysroot/boot
+|                                         /mnt/sysimage/boot
+`-vda5  43.9G btrfs                       /mnt/sysimage/ostree/deploy/default/deploy/48c2f4e3d528252627ad68b6c4b7240fe1e961c041a902548e83fefa188ef426.0/sysroot
+                                          /mnt/sysroot/sysroot
+                                          /mnt/sysimage/ostree/deploy/default/var/home
+                                          /mnt/sysimage/ostree/deploy/default/deploy/48c2f4e3d528252627ad68b6c4b7240fe1e961c041a902548e83fefa188ef426.0/var/home
+                                          /mnt/sysroot/var/home
+                                          /mnt/sysimage/ostree/deploy/default/deploy/48c2f4e3d528252627ad68b6c4b7240fe1e961c041a902548e83fefa188ef426.0/var
+                                          /mnt/sysroot/var
+                                          /mnt/sysimage/ostree/deploy/default/deploy/48c2f4e3d528252627ad68b6c4b7240fe1e961c041a902548e83fefa188ef426.0/usr
+                                          /mnt/sysroot/usr
+                                          /mnt/sysroot
+                                          /mnt/sysimage/home
+                                          /mnt/sysimage
+vdb      386K iso966
+Filesystem     1M-blocks  Used Available Use% Mounted on
+LiveOS_rootfs       1178    40      1138   4% /
+devtmpfs               4     0         4   0% /dev
+tmpfs               2945     1      2945   1% /dev/shm
+efivarfs               1     1         1  12% /sys/firmware/efi/efivars
+tmpfs               1178    40      1138   4% /run
+/dev/sda            5927  5927         0 100% /run/install/repo
+/dev/loop0           997   997         0 100% /run/rootfsbase
+none                   1     0         1   0% /run/credentials/systemd-journald.service
+none                   1     0         1   0% /run/credentials/systemd-resolved.service
+tmpfs               2945     2      2944   1% /tmp
+tmpfs                  1     0         1   0% /run/stratisd/ns_mounts
+/dev/vda5          44938 11157     31542  27% /mnt/sysimage
+/dev/vda4           1946   274      1554  15% /mnt/sysroot/boot
+/dev/vda1             99    99         1 100% /mnt/sysroot/boot/efi
+tmpfs               2945     0      2945   0% /mnt/sysroot/dev/shm
+/dev/vda5          44938 11157     31542  27% /mnt/sysimage/home
+tmpfs               2945     0      2945   0% /mnt/sysimage/tmp
+TGOS: ostree leaves the boot loader configuration to bootupd (sysroot.bootloader=none)
+/tmp/anaconda.log:09:32:44,922 DBG ui.lib.storage: Validation has been completed: ValidationReport(error_messages=[], warning_messages=['Ihre /boot/efi-Partition ist kleiner als 500 MiB, dies ist weniger als die empfohlene Größe für eine normale TGOS-Installation.'])
+/tmp/anaconda.log:    return self._handle_method_error(error)
+/tmp/anaconda.log:  File "/usr/lib/python3.15/site-packages/dasbus/client/handler.py", line 509, in _handle_method_error
+/tmp/anaconda.log:pyanaconda.modules.common.errors.installation.BootloaderInstallationError: failed to write boot loader configuration
+LAB-ONERROR-END
+3 MB free: files of Windows that are gone or changed: none; new: efi/fedora/grubia32.efi, efi/fedora/grubx64.efi
++++ FAILED: 3 MB free: the EFI partition is as before
++++ FAILED: 3 MB free: the installer says what is wrong
+    TGOS: ostree leaves the boot loader configuration to bootupd (sysroot.bootloader=none)
+12 MB free: the installer has finished after 501 s
+12 MB free: files of Windows that are gone or changed: EFI/Boot/bootx64.efi; new: efi/boot/bootia32.efi, efi/boot/fbia32.efi, efi/boot/fbx64.efi, efi/fedora/bootia32.csv, efi/fedora/bootuuid.cfg, efi/fedora/bootx64.csv, efi/fedora/grub.cfg, efi/fedora/grubia32.efi, efi/fedora/grubx64.efi, efi/fedora/mmia32.efi, efi/fedora/mmx64.efi, efi/fedora/shim.efi, efi/fedora/shimia32.efi, efi/fedora/shimx64.efi, tgos-kernel-key.cer
++++ ok: 12 MB free: Windows' own files are as before
++++ ok: 12 MB free, the first start: the start is healthy
++++ ok: 12 MB free, the first start: tgos status: exit 3
++++ ok: 12 MB free, the next start: the start is healthy
++++ ok: 12 MB free, the next start: tgos status: exit 3
+    TGOS: ostree leaves the boot loader configuration to bootupd (sysroot.bootloader=none)
+40 MB free: the installer has finished after 495 s
++++ ok: 40 MB free: the installation goes through
+40 MB free: files of Windows that are gone or changed: EFI/Boot/bootx64.efi; new: efi/boot/bootia32.efi, efi/boot/fbia32.efi, efi/boot/fbx64.efi, efi/fedora/bootia32.csv, efi/fedora/bootuuid.cfg, efi/fedora/bootx64.csv, efi/fedora/grub.cfg, efi/fedora/grubia32.efi, efi/fedora/grubx64.efi, efi/fedora/mmia32.efi, efi/fedora/mmx64.efi, efi/fedora/shim.efi, efi/fedora/shimia32.efi, efi/fedora/shimx64.efi, tgos-kernel-key.cer
++++ ok: 40 MB free: Windows' own files are as before
++++ ok: 40 MB free, the first start: the start is healthy
++++ ok: 40 MB free, the first start: tgos status: exit 3
++++ ok: 40 MB free, the next start: the start is healthy
++++ ok: 40 MB free, the next start: tgos status: exit 3
+RESULT: FAIL (11 checks passed, 2 failed)
