@@ -6527,19 +6527,24 @@ does (2026-12-22)**
 **Protected Gaming Mode refuses `ryzen_smu`, a signed driver that hands root the processor's registers, by a measured word; nothing loads it by itself any more (2026-12-22)**
 
 - **Status:** accepted, for the version after 0.1.10 (E-385). @@LEVEL243@@; **[UNTESTED]** on a PC with an AMD processor.
-- **Context:** Bazzite loads its driver `ryzen_smu` at every start. Through it root reads and writes the registers of an AMD processor's internal network, which the lockdown refuses on the other ways that are known here. The driver has the
-  kernel's signature, so neither `lockdown=integrity` nor `module.sig_enforce=1` keeps it out, and it does not ask the lockdown ([KI-212](known-issues.md), [record](../evidence/fixes/raw-hardware/README.md)).
+- **Context:** Bazzite loads its driver `ryzen_smu` at every start. Through it root reads and writes the registers of an AMD processor's internal network, which the lockdown refuses on the other ways that are known here. It has a
+  signature that the kernel trusts, Universal Blue's, so neither `lockdown=integrity` nor `module.sig_enforce=1` keeps it out, and it does not ask the lockdown ([KI-212](known-issues.md), [record](../evidence/fixes/raw-hardware/README.md)).
 - **Decision:**
   1. `data/protected-kargs.conf` gains `module_blacklist=ryzen_smu`. The kernel compares the name inside the signed file. The word is measured, and an update adds it to PCs that are installed already.
-  2. `tgos-closed-hardware-access.conf` in `/usr/lib/modprobe.d` takes it from the start of General Mode too, as [D-235](#d-235) does with `vhba`. Without this, `systemd-modules-load.service` would fail at each protected start.
-  3. K-12 withdraws the driver ([D-134](#d-134)) 30 days after the version with this change is out, and not before: versions up to 0.1.10 load it at every start.
+  2. `tgos-closed-hardware-access.conf` in `/usr/lib/modprobe.d` takes it from the start of General Mode too, as [D-235](#d-235) does with `vhba`.
+  3. The kernel keeps only the last `module_blacklist=` of its line. So the image uses the word once, and other names would go into it with a comma. Bazzite's fix for the keyboard of Framework laptops with an Intel processor
+     (`module_blacklist=hid_sensor_hub`) becomes `modprobe.blacklist=hid_sensor_hub` in the build; laptops that have the old word get the new one from Bazzite's own setup, with one more restart. K-6 notes a later word that takes a name away, and does
+     not count it.
+  4. K-12 withdraws the driver ([D-134](#d-134)) 30 days after the version with this change is out, and not before: versions up to 0.1.10 load it at every start.
 - **Rejected alternatives and why:**
   1. Remove the file from the image. The kernel's modules are the base's, and a build that takes one out would have to make the lists of modules again. A person who needs it in General Mode would have no way back.
   2. The line in modprobe.d alone. It holds back everybody but root, and root is the one who matters in Protected Gaming Mode.
   3. Refuse the whole folder of Bazzite's own drivers in Protected Gaming Mode. Wheels, controllers and wireless cards need them there.
-  4. Count it in the verdict now. The word is missing on every PC with 0.1.8 to 0.1.10.
-- **Consequences:** `ryzenadj` works in General Mode only, after `sudo modprobe ryzen_smu`. The next signed driver of this kind goes on the same word.
-- **Evidence:** E-385, [record](../evidence/fixes/raw-hardware/README.md), `tests/test_closed_modules.py`, `tests/test_update_kargs.py`, the VM case `a-driver-that-hands-out-the-processor`.
+  4. Both names in one word on every PC. `hid_sensor_hub` drives the sensors that turn the screen of handhelds and convertibles.
+  5. Count it in the verdict now. The word is missing on every PC with 0.1.8 to 0.1.10.
+- **Consequences:** `ryzenadj` works in General Mode only, after `sudo modprobe ryzen_smu`. The next signed driver of this kind goes on the same word. Whoever adds a `module_blacklist=` of their own behind it lets the driver in again, on their
+  own PC, and K-6 says so. A Framework laptop with an Intel processor restarts once more after the update.
+- **Evidence:** E-385, [record](../evidence/fixes/raw-hardware/README.md), `tests/test_closed_modules.py`, `tests/test_update_kargs.py`, `tests/test_framework_keyboard.py`, the VM case `a-driver-that-hands-out-the-processor`.
 
 ### D-225
 

@@ -2,7 +2,7 @@
 
 2026-12-22, for the version after 0.1.10.
 
-Bazzite adds about thirty drivers of its own to Fedora's kernel. They carry the kernel's own signature, so the kernel takes them in Protected Gaming Mode as well. This looked for drivers among them that give root something that the
+Bazzite adds about thirty drivers of its own to Fedora's kernel. They are signed with Universal Blue's key, which the kernel trusts, so it takes them in Protected Gaming Mode as well. This looked for drivers among them that give root something that the
 kernel's lockdown (`lockdown=integrity`) refuses.
 
 ## What was found
@@ -23,8 +23,12 @@ On Windows, Microsoft and the makers of anti-cheat software keep lists of signed
 
 - **Protected Gaming Mode refuses the driver.** Its kernel command line carries `module_blacklist=ryzen_smu` (`data/protected-kargs.conf`). The kernel compares the name inside the signed file, so another file name does not help, and root cannot
   change the word before the next start. GRUB measures the line into the TPM, so a verifier can see the word.
-- **The driver is no longer loaded by itself in General Mode**: `tgos-closed-hardware-access.conf` in `/usr/lib/modprobe.d`. systemd then passes over Bazzite's line. Without this, `systemd-modules-load.service` would fail at each
-  protected start.
+- **The driver is no longer loaded by itself in General Mode**: `tgos-closed-hardware-access.conf` in `/usr/lib/modprobe.d`. systemd then passes over Bazzite's line. (In Protected Gaming Mode systemd reads `module_blacklist=` itself and
+  passes over the line anyway.)
+- **Bazzite's fix for the keyboard of Framework laptops with an Intel processor uses another word.** The kernel keeps only the last `module_blacklist=` of its line, and Bazzite's `bazzite-hardware-setup` puts `module_blacklist=hid_sensor_hub`
+  on such laptops. Behind TGOS's word it would let `ryzen_smu` in again, and before it the keyboard's brightness keys would stop working. The build makes `modprobe.blacklist=hid_sensor_hub` of it. All words of that name count, and it does the
+  same here: the driver comes only by the keyboard's number. A laptop that has the old word goes through Bazzite's setup once more after the update, which changes the word and restarts the PC once.
+- **K-6 says it when a later `module_blacklist=` takes a name away again**, as a note that is not counted.
 - `image/build/modules-check.py` stops a build in which the driver comes by itself again.
 
 ## Seen
@@ -32,11 +36,13 @@ On Windows, Microsoft and the makers of anti-cheat software keep lists of signed
 | What | Level | How |
 |---|---|---|
 | An update adds the word to the protected entry of a PC with 0.1.8, after its own words | UNIT | `tests/test_update_kargs.py` |
+| On made-up Framework laptops the changed script asks for the new word and the end of the old one, once; on other PCs, and when the owner took the word away, it does nothing. A script that differs from the one that was read stops the build | UNIT | `tests/test_framework_keyboard.py`; the step was run by hand on the base's own script |
+| K-6 names what a later word of the same name takes away, and nothing for the cases in which the kernel keeps the word before | UNIT | `tests/test_closed_modules.py` |
 | The build stops when the line is missing, and the driver comes by no number of an AMD processor | UNIT | `tests/test_closed_modules.py`, with the module lists of the base's own kernel |
 | K-6 finds nothing wrong with the new protected line, neither this version's nor 0.1.8's, whose verifiers are in use | UNIT, by hand on 2026-12-22 for 0.1.8 | `k6_findings()` of both on the line made from `data/protected-kargs.conf` |
 | A whole PC | @@VM385@@ | the VM case `a-driver-that-hands-out-the-processor` |
 
-Not shown: a PC with an AMD processor. In the VM the driver finds no processor of its kind and hands out nothing; the case shows whether it is loaded.
+Not shown: a Framework laptop, and a PC with an AMD processor. In the VM the driver finds no processor of its kind and hands out nothing; the case shows whether it is loaded.
 
 ## What it costs
 
@@ -51,4 +57,10 @@ Not shown: a PC with an AMD processor. In the VM the driver finds no processor o
 
 ## Review
 
-@@REVIEW385@@
+Another agent (Opus 5.6) reviewed the change on 2026-12-22, by reading and with the unit tests and the base's files. The first VM had stopped at the same time at what was its first finding: the build refused the image, because a program of the base sets another value
+for a protected word. What it found, and what changed:
+
+- The kernel keeps only the last `module_blacklist=`. So the word clashed with Bazzite's fix for Framework laptops, in both directions, and "a verifier can see the word" was not enough. Bazzite's fix uses the other word now, the build stops at a second word of that name in the
+  image's parameters, K-6 notes a later one, and the lab reads which word the kernel took.
+- The reason for the line in modprobe.d was wrong: systemd reads the kernel's word itself, and nothing would have failed in Protected Gaming Mode. The line is for General Mode.
+- The driver does not have the kernel's own signature, but Universal Blue's.

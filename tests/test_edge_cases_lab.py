@@ -1104,7 +1104,7 @@ class Driver:
 
     def __init__(self, v, **change):
         self.v, self.open, self.by_hand = v, False, ""                          # by_hand: the mode of the start in which root loaded it
-        self.word, self.closed, self.unit, self.protected_refuses, self.by_name = True, True, "active", True, True
+        self.word, self.closed, self.unit, self.protected_refuses, self.by_name, self.taken = True, True, "active", True, True, "ryzen_smu"
         self.__dict__.update(change)
 
     def loaded(self):
@@ -1116,6 +1116,8 @@ class Driver:
             return 0, "fuse\nryzen_smu" if self.loaded() else "fuse"
         if command == "cat /proc/cmdline":
             return 0, "rw" + (" module_blacklist=ryzen_smu" if self.word and self.v.runs_in == "protected" else "")
+        if command == "sudo cat /sys/module/kernel/parameters/module_blacklist":
+            return 0, self.taken if self.word else "(null)"
         if command.startswith("cat /usr/lib/modules-load.d/ryzen_smu.conf"):
             return 0, f"ryzen_smu\n{self.unit}"
         if command.startswith("sudo modprobe ryzen_smu"):
@@ -1130,8 +1132,8 @@ class Driver:
 
 @pytest.mark.parametrize("change, says", [
     ({}, None), ({"word": False}, "its kernel command line refuses the driver"), ({"closed": False}, "the start does not load it"), ({"unit": "failed"}, "Bazzite's line asks for it"),
-    ({"protected_refuses": False}, "root does not load it either"), ({"by_name": False}, "without the file root loads it by its name"),
-], ids=["healthy", "no word", "loaded at the start", "a failed unit", "not refused", "not even for root"])
+    ({"protected_refuses": False}, "root does not load it either"), ({"by_name": False}, "without the file root loads it by its name"), ({"taken": "hid_sensor_hub"}, "and the kernel took that word"),
+], ids=["healthy", "no word", "loaded at the start", "a failed unit", "not refused", "not even for root", "another word came later"])
 def test_the_case_of_the_driver_sees_what_is_wrong(change, says, tmp_path):
     v = Dry(tmp_path)
     v.disks = Driver(v, **change)

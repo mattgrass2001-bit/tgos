@@ -1855,11 +1855,13 @@ def androids_driver_and_programs(v: Edge):
 
 @case("KI-212", 15)
 def a_driver_that_hands_out_the_processor(v: Edge):
-    """Bazzite loads ryzen_smu at every start, with which root writes registers that the kernel's lockdown refuses on every other way (D-243). Protected Gaming Mode refuses the driver, for root too;
+    """Bazzite loads ryzen_smu at every start, with which root writes registers that the kernel's lockdown refuses on the other ways that are known here (D-243). Protected Gaming Mode refuses the driver, for root too;
     General Mode loads it only when root says so. (On this PC the driver finds no AMD processor of its kind and has nothing to hand out: this shows whether it is loaded.)"""
     here = lambda: "ryzen_smu" in v.out("cut -d' ' -f1 /proc/modules").split()
     v.r.check("Current boot: protected" in v.out("tgos mode status"), "the PC runs in Protected Gaming Mode")
     v.r.check("module_blacklist=ryzen_smu" in v.out("cat /proc/cmdline").split(), "its kernel command line refuses the driver")
+    said = v.out("sudo cat /sys/module/kernel/parameters/module_blacklist").strip()
+    v.r.check(said == "ryzen_smu", f"and the kernel took that word, not another of the same name: {said[-200:]}")
     start = v.out("cat /usr/lib/modules-load.d/ryzen_smu.conf; systemctl is-active systemd-modules-load.service").split()
     v.r.check(start == ["ryzen_smu", "active"] and not here(), f"Bazzite's line asks for it at the start, systemd passes the line over, and it is not loaded: {start}")
     said = v.out("sudo modprobe ryzen_smu 2>&1; xz -dc /usr/lib/modules/$(uname -r)/extra/ryzen_smu/ryzen_smu.ko.xz >/var/tmp/lab.ko; sudo insmod /var/tmp/lab.ko 2>&1; rm /var/tmp/lab.ko")

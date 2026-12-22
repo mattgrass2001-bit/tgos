@@ -9,6 +9,7 @@ not stop another module that needs NAME, so that one must be closed too. CLOSED 
   * no `install` line of modprobe.d names a closed module: such a line runs a command in place of loading a module, and this check does not follow commands;
   * nothing in modules-load.d brings one at the start of the PC as what another module needs. A line with a closed module's own name does nothing: systemd obeys `blacklist` there
     too. Bazzite has such a line for vhba, and with it the owner's empty file in /etc/modprobe.d is enough to have the virtual drives back;
+  * the image's kernel parameters name `module_blacklist=` once at most: the kernel keeps only the last word of that name, and Protected Gaming Mode uses it (D-243);
   * no unit and no udev rule runs `modprobe` or `insmod` with a closed module's own name, which `blacklist` does not stop. (`modprobe -b` obeys it, and so does modprobe@.service. What a
     script does inside is not read: os-prober's loads ntfs, minix, hfs and ufs when root makes a new boot menu.)
 Some modules the kernel asks for by their own names (OWN_NAMES): the firewall puts `ip6t_` before what a program wrote, for example. `blacklist` does not stop a name, but it does stop an
@@ -132,6 +133,9 @@ def judge(root: Path) -> tuple[list[str], list[str]]:
             for line in f.read_text(encoding="utf-8", errors="replace").splitlines():
                 if re.match(r"\s*[^#;\s]", line) and norm(line.strip()) not in listed and any(closed & k.loads(norm(line.strip())) for k in found):
                     bad.append(f"/{f.relative_to(root)} asks for {line.strip()} at the start of the PC")
+    words = [w for f in sorted((root / "usr/lib/bootc/kargs.d").glob("*.toml")) for w in re.findall(r"\bmodule[-_]blacklist=[^\s\"',\]]*", re.sub(r"(?m)^\s*#.*", "", f.read_text()))]
+    if len(words) > 1:
+        bad.append(f"/usr/lib/bootc/kargs.d has {' and '.join(words)}; the kernel keeps only the last")
     for d in RUN_DIRS:
         for f in sorted(p for p in (root / d).rglob("*") if p.is_file()):
             for line in f.read_text(encoding="utf-8", errors="replace").replace("\\\n", " ").splitlines():
