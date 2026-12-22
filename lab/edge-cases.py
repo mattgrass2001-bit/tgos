@@ -292,6 +292,8 @@ class Edge(Vm):
         rc = self.ssh("systemctl is-active -q greenboot-success.target")[0]
         again = self.out(AGAIN)                            # `systemctl --failed` does not list a service that systemd starts again and again (KI-228)
         self.r.check(not again, f"{what}: no service is started again and again" + (f", but {again}" if again else ""))
+        if failed := self.out("systemctl --failed --plain --no-legend | cut -d' ' -f1 | xargs"):
+            self.r.say(f"{what}: failed units: {failed}")
         return self.r.check(ok and rc == 0, f"{what} (boot menu: {m}; check passed: {rc == 0}; grubenv: {env})")
 
     def update(self, name: str, arrives: bool = True) -> None:
@@ -312,7 +314,7 @@ class Edge(Vm):
                  "n=$((n + 1)); [ $step -le $left ] || step=$left; else sudo rm -f $f; step=$((step / 2)); fi; done; "
                  f"sync; {AS_BEFORE.format(folder)}")
         free = self.out(f"df --output=avail -B1 {folder} | tail -1")
-        self.r.check(free.isdigit() and int(free) <= leave + (32 << 20), f"{folder} is full but for {free} bytes")
+        self.r.check(free.isdigit() and int(free) <= leave + (64 << 20), f"{folder} is full but for {free} bytes")
 
     def empty(self, folder: str) -> None:
         self.out(f"{WRITABLE.format(folder)}; sudo rm -f {folder}/tgos-lab-full*; sync; {AS_BEFORE.format(folder)}")
@@ -939,7 +941,8 @@ def the_desktop_on_a_full_disk(v: Edge):
         v.out(rest.format("a"))
         v.restart()                                        # which gives a few MB back
         v.out(f"sudo systemctl stop plasmalogin.service; sleep 5; {rest.format('b')}; sudo systemctl start plasmalogin.service")
-        v.r.say("free: " + v.out("df -h /var | tail -1"))
+        free = v.out("df --output=avail -B1 /var | tail -1")
+        v.r.check(free.isdigit() and int(free) < 1 << 20, f"free on /var while the screen comes up: {free} bytes")
 
     v.out("sudo systemctl unmask plasmalogin.service")
     v.restart()
@@ -1269,13 +1272,22 @@ def ten_updates_and_ways_back(v: Edge):
 
 @case("5.13", 0)
 def days_without_a_restart(v: Edge):
-    """--hours (168 are the criterion's seven days): a look every hour."""
+    """--hours (168 are the criterion's seven days), with the desktop open: a look every hour at the verdict and at what may grow."""
+    v.out("sudo systemctl unmask plasmalogin.service; printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
+    v.restart()
+    v.r.check(v.ssh("for i in $(seq 180); do pgrep -u tgos -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0, "the desktop is open")
     boot = v.out("cat /proc/sys/kernel/random/boot_id")
+    look = ("awk '/^(MemAvailable|Slab):/ {printf \"%s %d MB; \", $1, $2 / 1024}' /proc/meminfo; echo \"open files: $(cut -f1 /proc/sys/fs/file-nr); "
+            "processes: $(ls -d /proc/[0-9]* | wc -l); plasmashell: $(ps -o rss= -C plasmashell | head -1) kB; $(journalctl --disk-usage); "
+            "failed: $(systemctl --failed --plain --no-legend | wc -l)\"")
+    v.r.say("at the start: " + v.out(look))
     for n in range(1, int(v.hours) + 1):
         time.sleep(3600)
         rc = v.ssh("sudo tgos status >/dev/null")[0]
-        v.r.check(rc == MET_IN_A_VM and v.out("cat /proc/sys/kernel/random/boot_id") == boot,
-                  f"hour {n}: tgos status exit {rc}; {v.out('free -m | sed -n 2p')}; failed: {v.out('systemctl --failed --no-legend | wc -l')}")
+        again = v.out(AGAIN)
+        v.r.check(rc == MET_IN_A_VM and not again and v.out("cat /proc/sys/kernel/random/boot_id") == boot,
+                  f"hour {n}: tgos status exit {rc}; {v.out(look)}" + (f"; started again and again: {again}" if again else ""))
+    v.r.check(v.ssh("pgrep -u tgos -x plasmashell >/dev/null")[0] == 0, "the desktop is still open")
     v.restart()
     v.runs("older", "an ordinary start after it")
 

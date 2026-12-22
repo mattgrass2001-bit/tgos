@@ -418,14 +418,15 @@ def an_older_installer(v: Pc):
     """The published installer of an older version (--iso), and then today's developer build from GitHub, with the real keys."""
     v.install("the older version", WHOLE_DISK.format("vda"))
     v.settled("the older version")
-    old = v.out("grep ^OSTREE_VERSION= /etc/os-release")
-    v.r.say(old + "\n" + v.out("yes | sudo ujust tgos-updates dev 2>&1 | tail -15; sudo bootc status 2>&1 | head -20", 2400))
+    # Developer builds keep the released version's number, so the build is what tells them apart.
+    which = "grep -E '^(OSTREE_VERSION|BUILD_ID)=' /etc/os-release"
+    old = v.out(which)
+    v.r.say(old + "\n" + v.out("yes | sudo ujust tgos-updates dev 2>&1 | tail -15", 2400))
     v.restart()
     v.healthy("the newer version")
     v.restart()
-    new = v.out("grep ^OSTREE_VERSION= /etc/os-release; sudo bootc status 2>&1 | head -20")
-    v.r.say(new)
-    v.r.check(new.splitlines()[0] != old and "tgos-dev" in new, "the PC runs the newer version")
+    new = v.out(which)
+    v.r.check(new != old and "dev-g" in new, "the PC runs the newer version: " + new.replace("\n", " "))
     v.healthy("the newer version, the next start")
 
 

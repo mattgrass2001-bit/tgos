@@ -1,0 +1,7 @@
+the-dashboard-ends: cases 7.1. VIRTUAL. 2026-12-22 09:31:22Z, seed 1797931769, 4fcf1cf242491fdb448e2d41736e7a8223a9319c
++++ ok: the dashboard runs
++++ ok: tgos status: exit 3
++++ ok: the dashboard has ended
++++ ok: the same units of TGOS are active as before: tgos-bootentries-finalize.service tgos-count-next-starts.service tgos-disk-health.service tgos-keep-version.service tgos-protected-hardening.service tgos-protected-sysctl.service tgos-verity-migrate.timer
++++ ok: tgos status: exit 3
+RESULT: PASS (5 checks passed, 0 failed)

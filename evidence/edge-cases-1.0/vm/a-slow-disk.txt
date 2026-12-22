@@ -1,0 +1,7 @@
+a-slow-disk: cases 7.12. VIRTUAL. 2026-12-22 09:35:00Z, seed 1797931769, 4fcf1cf242491fdb448e2d41736e7a8223a9319c
+Startup finished in 1.087s (kernel) + 8.888s (initrd) + 1min 44.852s (userspace) = 1min 54.828s
+graphical.target reached after 1min 42.979s in userspace.
++++ ok: a start with 8 MB/s: no service is started again and again
++++ ok: a start with 8 MB/s (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: tgos status: exit 3
+RESULT: PASS (3 checks passed, 0 failed)
