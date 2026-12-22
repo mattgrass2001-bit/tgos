@@ -255,6 +255,19 @@ def tgos_initramfs(touched: list[str], evidence: str) -> list[str]:
     return [t for t in touched if t in own]
 
 
+_RECORDS_RIGHT = re.compile(r"bootupd-record: bootupd's records are right: \{'grub2': '[0-9A-Za-z.:~^+_-]+', 'shim': '[0-9A-Za-z.:~^+_-]+'\}")
+
+
+def bootupd_records(touched: list[str], evidence: str) -> list[str]:
+    """D-230: the lines of `touched` that are bootupd's two records, which say the versions of the shim and GRUB that the image carries and hold no
+    code. Accepted only as changes ('C') and only if the check in the finished image said once that they are right, and nothing else."""
+    lines = [ln for ln in evidence.splitlines() if "bootupd-record" in ln]
+    if len(lines) != 1 or not _RECORDS_RIGHT.fullmatch(lines[0]):
+        return []
+    own = {"C /usr/lib/bootupd/updates", "C /usr/lib/bootupd/updates/EFI.json", "C /usr/lib/bootupd/updates/BIOS.json"}
+    return [t for t in touched if t in own]
+
+
 def judge_build(d: Path, repro: bool) -> Judge:
     j = Judge()
 
@@ -266,10 +279,12 @@ def judge_build(d: Path, repro: bool) -> Judge:
     diff = read("image-diff-vs-bazzite.txt")
     touched = re.findall(r"^[ACD] /(?:usr/lib/modules|usr/lib/efi|usr/lib/bootupd|usr/lib/ostree-boot|boot)/.*$", diff, re.M)
     own = tgos_initramfs(touched, read("initramfs.txt"))       # D-115: kernel, modules, shim, GRUB stay the base's
-    rest = [t for t in touched if t not in own]
+    records = bootupd_records(touched, read("bootupd-record.txt"))
+    rest = [t for t in touched if t not in own and t not in records]
     j.check("kernel, shim, GRUB and modules unchanged from Bazzite", bool(diff) and not rest,
-            "; ".join(rest[:3]) or ("no change below the boot payload paths" + ("; the initramfs is TGOS's, as the "
-                                                                                 "build recorded it (D-115)" if own else "")
+            "; ".join(rest[:3]) or ("no change below the boot payload paths"
+                                    + ("; the initramfs is TGOS's, as the build recorded it (D-115)" if own else "")
+                                    + ("; bootupd's records name the image's shim and GRUB (D-230)" if records else "")
                                     if diff else "diff missing"))
     j.check("shim and GRUB builds are in the reference lists", re.search(r"^missing: 0$", read("boot-path-refcheck.txt"), re.M),
             str(d / "boot-path-refcheck.txt"))

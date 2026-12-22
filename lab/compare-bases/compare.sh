@@ -61,6 +61,12 @@ s_bootchain() {
   section "1b. bootupd's own record of the payload (usr/lib/bootupd/updates/*.json)"
   for n in "${NAMES[@]}"; do
     for f in "${MNT[$n]}"/usr/lib/bootupd/updates/*.json; do echo "--- <$n> ${f#"${MNT[$n]}"/}"; cat "$f"; echo; done
+    # bootupd compares the record alone. The build has it written again where it is behind (image/build/bootupd-record.py, KI-275, D-230).
+    for f in "${MNT[$n]}"/usr/lib/efi/*/*/; do
+      f=${f%/}; b=${f##*/}; a=${f%/*}; a=${a##*/}
+      grep -qF "\"$a-$b" "${MNT[$n]}/usr/lib/bootupd/updates/EFI.json" || grep -qF ",$a-$b" "${MNT[$n]}/usr/lib/bootupd/updates/EFI.json" \
+        || echo "RECORD IS BEHIND: <$n> carries $a $b, and EFI.json does not name it: the TGOS build corrects that"
+    done
   done
   section "1c. old against new, and desktop against NVIDIA: diff -r of usr/lib/efi and usr/lib/bootupd"
   for p in "${PAIRS[@]}" "old-desktop old-nvidia" "new-desktop new-nvidia"; do
@@ -140,6 +146,8 @@ s_keys() {
     echo "--- module files, <$a> -> <$b> (paths without the .ko suffix kind): only in <$a> | only in <$b>"
     comm -23 <(cut -d'|' -f1 "$W/census-$a.txt" | sed -E 's/\.ko(\.xz|\.zst|\.gz)?$//' | sort) <(cut -d'|' -f1 "$W/census-$b.txt" | sed -E 's/\.ko(\.xz|\.zst|\.gz)?$//' | sort) | sed 's/^/  only old: /'
     comm -13 <(cut -d'|' -f1 "$W/census-$a.txt" | sed -E 's/\.ko(\.xz|\.zst|\.gz)?$//' | sort) <(cut -d'|' -f1 "$W/census-$b.txt" | sed -E 's/\.ko(\.xz|\.zst|\.gz)?$//' | sort) | sed 's/^/  only new: /'
+    echo "--- hardware ids that a module of <$a> takes and none of <$b> does (modules.alias; a driver may be gone, as hid-fanatecff in 45.20261221, KI-277):"
+    comm -23 <(cut -d' ' -f2,3 "${MNT[$a]}/usr/lib/modules/$(kver "$a")/modules.alias" | sort -u) <(cut -d' ' -f2,3 "${MNT[$b]}/usr/lib/modules/$(kver "$b")/modules.alias" | sort -u) | sed 's/^/  id gone: /'
   done
   section "2e. the NVIDIA modules of the NVIDIA bases (lab/release_judge.py wants nvidia, nvidia_drm, nvidia_modeset, nvidia_peermem, nvidia_uvm, signer 'ublue kernel')"
   for n in old-nvidia new-nvidia old-desktop new-desktop; do
@@ -343,7 +351,9 @@ s_bazzite() {
     usr/lib/systemd/system/rpm-ostreed.service usr/lib/systemd/system/rpm-ostreed-automatic.service usr/lib/systemd/system/rpm-ostreed-automatic.timer
     usr/lib/systemd/system/ostree-finalize-staged.service usr/lib/systemd/system/bootc-finalize-staged.service usr/lib/systemd/system/bootloader-update.service
     etc/rpm-ostreed.conf usr/lib/systemd/system-preset etc/systemd/system-preset usr/lib/systemd/system/timers.target.wants etc/systemd/system/timers.target.wants
-    etc/systemd/system/multi-user.target.wants usr/share/ublue-os/signing usr/lib/greenboot etc/greenboot usr/share/ublue-os/bazzite)
+    etc/systemd/system/multi-user.target.wants usr/share/ublue-os/signing usr/lib/greenboot etc/greenboot usr/share/ublue-os/bazzite
+    usr/lib/systemd/system/greenboot-healthcheck.service usr/lib/systemd/system/greenboot-set-rollback-trigger.service usr/lib/systemd/system/greenboot-success.target
+    usr/share/wireplumber/wireplumber.conf.d usr/share/polkit-1/actions etc/xdg/kdeglobals)
   section "6a. Bazzite's files that TGOS replaces, rewrites, checks or depends on: old -> new, per variant (diff -ru --no-dereference)"
   for p in "${PAIRS[@]}"; do
     read -r a b <<<"$p"; echo "--- <$a> -> <$b>"
@@ -364,6 +374,11 @@ s_bazzite() {
     echo "  presets naming them: $(grep -rhE 'uupd|bootc|rpm-ostree' "${MNT[$n]}"/usr/lib/systemd/system-preset "${MNT[$n]}"/etc/systemd/system-preset 2>/dev/null | tr '\n' ';')"
     echo "  ExecStart of uupd.service: $(grep -h '^ExecStart' "${MNT[$n]}/usr/lib/systemd/system/uupd.service" 2>/dev/null)"
     echo "  uupd config: $(ls "${MNT[$n]}"/etc/uupd "${MNT[$n]}"/usr/lib/uupd 2>/dev/null | tr '\n' ' ')"
+  done
+  section "6b2. programs that run with more rights than the person who starts them (image/build/root-programs.py stops the build at one that nobody read, D-231)"
+  for p in "${PAIRS[@]}"; do
+    read -r a b <<<"$p"; echo "--- <$a> -> <$b>"
+    diff <(cd "${MNT[$a]}" && find . -xdev -type f -perm /6000 -printf '%m %p\n' | sort -k2) <(cd "${MNT[$b]}" && find . -xdev -type f -perm /6000 -printf '%m %p\n' | sort -k2) || true
   done
   section "6c. uupd (the daily update that TGOS's drop-ins steer) and Bazzite's updater: versions, flags, effective configuration (inside a container of each)"
   for n in "${NAMES[@]}"; do

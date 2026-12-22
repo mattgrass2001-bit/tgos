@@ -1,0 +1,6 @@
+# The driver of HORI's truck wheel and shifter (USB 0f0d:017a and 0f0d:0186) also makes a keyboard and a mouse of its own, for the keys that a person puts on the wheel's
+# buttons. The base's 99-hori-wheel.rules opens every input node below the wheel to every account (MODE="0666"), so these too: a program of another account could type
+# into the session of the person at the screen (KI-83, D-231). They get the mode of every other keyboard and mouse back; the group is still input. The desktop opens them through
+# systemd-logind, which does not use these rights. The wheel's own nodes, which games read, stay as the base sets them.
+# Read after 99-hori-wheel.rules. It asks for the names that the driver gives (hid-hori.c 1.1.3), because the base's rule calls these two joysticks as well.
+ACTION!="remove", SUBSYSTEM=="input", KERNEL=="event*|mouse*", ATTRS{name}=="HORI Truck Control System *Keyboard|HORI Truck Control System Virtual Mouse", MODE="0660", TAG-="uaccess"
