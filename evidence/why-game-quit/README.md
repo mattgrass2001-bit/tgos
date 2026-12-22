@@ -152,7 +152,8 @@ game's, and a crash of a process whose name begins with the game's counts in any
 
 On 2026-12-22 three reviewers tried to break commit `18942d44`: one the order and the times of starts, one every sentence with states of a PC that TGOS's real policy had judged (95,565 random cases, 430 different sentences), one the documents, the tests (158 changes of the code, of which
 the tests noticed 94) and hostile files. They reported 52 points; some were found twice. A fourth reviewer ran them again: 49 hold; of the other three, one rests on an assumption about Fortnite's logs, and two are
-improvements. All 52 were taken in (the hour that comes twice only in part: see the limits), and changes of the code that the tests had not noticed got tests. The ones that matter most:
+improvements. All 52 were taken in (the hour that comes twice only in part: see the limits), and changes of the code that the tests had not noticed got tests. A run then changed the new code in 443 small ways, one at a time: 31 of
+them no test notices. They were read through: most only turn off a second safeguard, or change an order or a wording. The ones that matter most:
 
 - **Secure Boot, or the anti-cheat, was named as the reason when Proton was simply missing** (code 127 after a second): nothing of the game had run.
 - **With Easy Anti-Cheat's number 206, what Epic's launcher had found was left out** ("Secure Boot is off"), and the report said that the number does not say why.

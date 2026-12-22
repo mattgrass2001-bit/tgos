@@ -1182,7 +1182,7 @@ def test_small_things_that_only_a_changed_program_would_show(pc):
     w, _ = of([entry()], checks=general)
     assert W.MODE_FIX not in w.summary and w.title.endswith("this is a virtual machine")
     assert not any("Proton" in t for t in of(OPEN, code=127, lasted=1, proton=False)[0].todo) and not any("in Steam" in t for t in of([entry()], code=127, lasted=1, launcher="epic", proton=True)[0].todo)
-    assert "could not be started" not in of(OPEN, code=127, clock_moved=True, crash=None)[1]
+    assert "could not be started" in of(OPEN, code=127, lasted=1)[1] and "could not be started" not in of(OPEN, code=127, lasted=1, clock_moved=True, crash=None)[1]
     assert "Another Proton version" in " ".join(of(OPEN, said=[L.Said("Easy Anti-Cheat", False, "x", 206)], proton=True)[0].todo)
     assert "Another Proton version" not in " ".join(of([entry()], said=[L.Said("Easy Anti-Cheat", False, "x", 206)], proton=True, checks=failing("SB-1"))[0].todo)
     vm = W.Checks(list(ALL), mode="protected", virtual=True)
@@ -1195,6 +1195,61 @@ def test_small_things_that_only_a_changed_program_would_show(pc):
     for status, kind in (("fully_verified", "verified"), ("platform_requirements_satisfied", "open")):
         e = entry(profile="proton-runtime", status=status)
         assert G.advice(e).kind == kind and "TGOS's list says that this game's publisher had turned Linux on." in of([e], said=[L.Said("Easy Anti-Cheat", False, "x", 204)])[0].todo[0]
+
+
+def test_small_things_that_only_a_changed_program_would_show_too():
+    """The same for the final version."""
+    assert not W.only_valves(W.Facts(L.Session("steam", "5", T0, T0 + 9), "X", [entry(anti_cheat=["vac", "battleye"])]))
+    assert W.only_valves(W.Facts(L.Session("steam", "5", T0, T0 + 9), "X", [entry(anti_cheat=None), entry(anti_cheat=["vac"])]))
+    assert "the memory was full" in W.in_a_line(*_told(by_signal=9)) and "the memory was full" not in W.in_a_line(*_told(by_signal=15))
+    assert "A Windows game can crash without such a record." in of(OPEN, proton=True)[1] and "A Windows game can crash" not in of(OPEN, proton=True, shut=T0 + 15.0)[1]
+    # Epic's launcher found one thing missing and TGOS another: both are said.
+    w, text = of([entry()], launcher="epic", code=None, checks=failing("IO-1", "K-2"), ready=L.Readiness(T0 - 3, ["IommuDisabled"]))
+    assert "the memory protection IOMMU" in w.summary and "Only signed drivers" not in w.summary and "K-2" in text
+    w, _ = of([entry()], launcher="epic", code=None, checks=failing("IO-1"), ready=L.Readiness(T0 - 3, []))                    # it found nothing missing
+    assert w.cause == "unknown"
+
+
+def _told(**k):
+    s = L.Session("epic", "5", T0, T0 + 900, None, signal=k["by_signal"])
+    f = W.Facts(s, "X", OPEN, checks=W.Checks(list(ALL)))
+    return f, W.explain(f)
+
+
+def test_the_next_start_of_another_game_silences_nothing(pc, capsys):
+    pc.game("1938090", "Call of Duty")
+    pc.ran("1938090")
+    pc.ran("5", start=T0 + 30, lasted=5)
+    assert W.check(f"steam-1938090-{T0}", pc.home, ENTRIES, None, journal()) == 0 and "Call of Duty closed after 14 seconds" in capsys.readouterr().out
+    pc.ran("1938090", start=T0 + 60)
+    assert W.check(f"steam-1938090-{T0}", pc.home, ENTRIES, None, journal()) == 0 and "has been started again" in capsys.readouterr().out
+
+
+def test_the_end_of_fortnite_is_the_end_that_its_own_log_names(pc, monkeypatch, capsys):
+    logs = pc.home / L.EPIC_HOMES[0] / L.FORTNITE_LOGS
+    logs.mkdir(parents=True)
+    (logs / "FortniteGame.log").write_text(unreal(T0 + 1790, "LogExit: Game engine shut down") + "\n" + unreal(T0 + 1800, "LogExit: Game engine shut down") + "\n")
+    (logs / "Other.log").write_text(unreal(T0 + 30, "LogExit: Game engine shut down") + "\n")
+    os.utime(logs / "FortniteGame.log", (T0 + 1801, T0 + 1801))
+    os.utime(logs / "Other.log", (T0 + 31, T0 + 31))                            # no log of the game: not read
+    pc.epic_ran(lasted=5000)
+    monkeypatch.setattr(W.look_into, "__defaults__", (journal(), ()))
+    base = ("--home", str(pc.home), "--games", str(REPO / "data/games/games.yaml"))
+    assert json.loads(why(monkeypatch, capsys, *base, "--json")[1].out)["ended"] == P.utc(T0 + 1800)
+    out = why(monkeypatch, capsys, *base)[1].out
+    assert out.startswith("Fortnite ended after 30 minutes, at " + P.local_time(P.utc(T0 + 1800))), out
+
+
+def test_which_crash_record_belongs_to_a_game_of_epics_launcher():
+    s = lambda app="Fortnite", launcher="epic": L.Session(launcher, app, T0, T0 + 60, pids={9})                       # noqa: E731
+    row = (77, 11, "app-org.kde.konsole@0a1b.service", T0 + 59.0)
+    assert L.crash_of(s(), journal((*row, "FortniteClient-"))).signal == 11
+    assert L.crash_of(s("Fox"), journal((*row, "foxglove"))).signal == 0           # three letters name nothing
+    assert L.crash_of(s("4711", "steam"), journal((*row, "4711"))).signal == 0     # Steam's number is no name of a program
+    early = L.crash_of(L.Session("epic", "Fortnite", T0, T0 + 900, pids={9}), journal((9, 11, "", T0 + 300.0), (9, 11, "", T0 + 100.0)))
+    assert (early.signal, early.earlier) == (0, T0 + 300.0)                        # the newest one is named
+    cut = lambda argv, **k: L.Output(None, "")                                     # noqa: E731
+    assert L.crash_of(s(), cut).signal is None                                     # more than TGOS reads: it cannot say that there was none
 
 
 def test_the_row_ends_where_a_start_says_nothing_about_the_next():
