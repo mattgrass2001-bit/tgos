@@ -25,7 +25,7 @@
 #      lab/dashboard-shots.sh                                                                            evidence/M7, evidence/dashboard
 #   6. release/tested-images.json: the digests of both images, now that everything has passed. GitHub publishes exactly these
 #      (.github/workflows/image.yml). The installer ISO contains the same image.
-# Takes about 90 minutes and stays within the lab's 8 GB. Nothing else may need much memory in the lab at the same time.
+# Takes 80 to 105 minutes (0.1.7, 0.1.8) or more (0.1.9: about 3 h 15 min, because the first start of a version goes through all its files) and stays within the lab's 8 GB. Nothing else may need much memory in the lab at the same time.
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 need python3
 FROM=""; START=1; STAGES=""

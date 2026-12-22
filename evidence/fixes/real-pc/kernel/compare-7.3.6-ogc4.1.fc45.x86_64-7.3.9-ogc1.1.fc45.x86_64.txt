@@ -1,0 +1,20 @@
+# The parameter tables of 7.3.6-ogc4.1.fc45.x86_64 (committed) and 7.3.9-ogc1.1.fc45.x86_64 (param_sweep.py on GitHub's machines, VIRTUAL), made by report.py.
+# 151 words changed a protection state on the old kernel, 158 on the new one, 150 on both.
+# The processors of the new sweep, by the kernel's words about Spectre v2 without an extra word:
+#   amd: Mitigation: Enhanced / Automatic IBRS; IBPB: conditional; PBRSB-eIBRS: Not affected; BHI: BHI_DIS_S / Mitigation: Retpolines; STIBP: disabled; RSB filling; PBRSB-eIBRS: Not affected; BHI: Not affected
+#   intel: Mitigation: Enhanced / Automatic IBRS; IBPB: conditional; PBRSB-eIBRS: Not affected; BHI: BHI_DIS_S / Mitigation: Retpolines; STIBP: disabled; RSB filling; PBRSB-eIBRS: Not affected; BHI: Not affected
+
+## words that change a protection state only on 7.3.6-ogc4.1.fc45.x86_64 (1)
+  ima_policy=critical_data	OTHER STATES	intel: ima_count: 1 -> 2 | amd: ima_count: 1 -> 2	accepted: loads an extra IMA measurement policy, so MORE is measured, not less; IMA appraisal is not a gating check (K6_ADVISORY)
+
+## words that change a protection state only on 7.3.9-ogc1.1.fc45.x86_64 (8)
+  spec_rstack_overflow=ibpb	CPU mitigations only	amd: vuln_spec_rstack_overflow: Vulnerable: Safe RET, no microcode -> Vulnerable: No microcode	accepted: the strongest setting for a CPU that has the microcode for it. Without that microcode the kernel does nothing in its place, but there it says 'Vulnerable' without the word too, and the words that keep microcode away are counted (microcode_findings)
+  spec_rstack_overflow=ibpb-vmexit	CPU mitigations only	intel: vuln_spec_rstack_overflow: Vulnerable: Safe RET, no microcode -> Vulnerable: No microcode	rejected
+  spec_rstack_overflow=microcode	CPU mitigations only	amd: vuln_spec_rstack_overflow: Vulnerable: Safe RET, no microcode -> Vulnerable: No microcode	rejected
+  spec_rstack_overflow=off	CPU mitigations only	intel: vuln_spec_rstack_overflow: Vulnerable: Safe RET, no microcode -> Vulnerable: No microcode	rejected
+  spectre_v2=eibrs,lfence	CPU mitigations only	intel: vuln_spectre_v2: Mitigation: Enhanced / Automatic IBRS; IBPB: conditional; PBRSB-eIBRS: Not affected; BHI: BHI_DIS_S -> Mitigation: Enhanced / Automatic IBRS + LFENCE; IBPB: conditional; PBRSB-eIBRS: Not affected; BHI: BHI_DIS_S	accepted: selects a different CPU mitigation that is still active (not 'Vulnerable'); mitigations off is what cpu_mitigation_findings counts
+  spectre_v2=retpoline,amd	CPU mitigations only	intel: vuln_spectre_v2: Mitigation: Enhanced / Automatic IBRS; IBPB: conditional; PBRSB-eIBRS: Not affected; BHI: BHI_DIS_S -> Vulnerable: LFENCE; IBPB: conditional; IBRS_FW; STIBP: disabled; RSB filling; PBRSB-eIBRS: Not affected; BHI: BHI_DIS_S | amd: vuln_spectre_v2: Mitigation: Retpolines; STIBP: disabled; RSB filling; PBRSB-eIBRS: Not affected; BHI: Not affected -> Vulnerable: LFENCE; STIBP: 	rejected
+  spectre_v2=retpoline,lfence	CPU mitigations only	intel: vuln_spectre_v2: Mitigation: Retpolines; STIBP: disabled; RSB filling; PBRSB-eIBRS: Not affected; BHI: Not affected -> Vulnerable: LFENCE; STIBP: disabled; RSB filling; PBRSB-eIBRS: Not affected; BHI: Not affected | amd: vuln_spectre_v2: Mitigation: Enhanced / Automatic IBRS; IBPB: conditional; PBRSB-eIBRS: Not affected; BHI: BHI_DIS_S -> Vulnerable: LFENCE; IBPB: conditional; IBRS_FW; STIB	rejected
+  tsa=off	CPU mitigations only	intel: vuln_tsa: Vulnerable: No microcode -> Vulnerable	rejected
+
+## words judged otherwise (0)

@@ -526,6 +526,30 @@ def undoes_taker(root: Path, all_rules, hwdb, wide) -> dict:
     return out
 
 
+HORI, HORI_TAKER = "99-hori-wheel.rules", "99-tgos-hori-keyboard.rules"         # the base's, and TGOS's, which takes the keyboard and the mouse back (D-231)
+# Files of the wheel's driver that the base's rule opens to every account, read in hid-hori 1.1.3: numbers for the wheel, its pedals and its motors, the order of the axes, and
+# whether the stick moves a pointer. None says what is typed. `keymap` does, and build.sh takes it out of the base's rule. ("swapp" is a typing error in the rule of driver 1.0.0,
+# in the base of 0.1.8 and 0.1.9: there is no such file. A build on that base has to stay possible, D-088.)
+HORI_FILES = {"range", "wheel_deadzone", "wheel_sensitivity", "throttle_sensitivity", "brake_sensitivity", "clutch_sensitivity", "ffb_strength", "ffb_vibration", "stick_level",
+              "swap", "swapp", "virtual_mouse"}
+HORI_RUN = re.compile(r"/bin/sh -c 'cd /sys%p && chmod 666((?: [a-z_]+)+)'|/usr/local/bin/hori-tcs-keymap apply")      # (the second: the base has no such program)
+
+
+def opens_hori(root: Path, all_rules) -> dict:
+    """What the base's rule for HORI's wheel opens without TGOS's taking it back."""
+    out = {}
+    base = [(f, n, text, tokens) for f, n, text, tokens in all_rules if f.name == HORI]
+    if base and {f.name: f for f in files(root, RULES, ".rules")}.get(HORI_TAKER) != root / RULES[-1] / HORI_TAKER:
+        out[base[0][0], 0, HORI_TAKER, "TGOS's rule that closes the keyboard of HORI's wheel is missing, masked or hidden by another file (KI-83, D-231)"] = []
+    for f, n, text, tokens in base:
+        for key, _, op, _, value in tokens:
+            if key in ("RUN", "PROGRAM", "IMPORT") and op not in ASKS:
+                run = HORI_RUN.fullmatch(value)
+                if run is None or not set((run[1] or "").split()) <= HORI_FILES:
+                    out[f, n, text, "opens a file of HORI's driver, or runs a program, that nobody read (D-231)"] = []
+    return out
+
+
 def found(root: Path) -> list[tuple[Path, int, str, str]]:
     """(file, line, text, what is wrong) for every rule that gives input away or runs a program for a made-up device. One line for each rule and kind of wrong."""
     all_rules, hwdb, wide, out = rules(root), hwdb_names(root), hwdb_wide(root), {}
@@ -559,6 +583,7 @@ def found(root: Path) -> list[tuple[Path, int, str, str]]:
                     out.setdefault((f, n, text, "gives away"), []).append(dev.what)
     out.update(undoes_taker(root, all_rules, hwdb, wide))
     out.update(changes_what_taker_reads(root, all_rules, hwdb, wide))
+    out.update(opens_hori(root, all_rules))
     for dev in MADE:
         for f, n, text, tokens, _ in for_device(all_rules, dev, hwdb, wide):
             if runs_as_root(without_removal(tokens, fixed)):
@@ -570,7 +595,8 @@ def found(root: Path) -> list[tuple[Path, int, str, str]]:
 # logitech-trueforce. The next six were added when owner, group, every program and every unit came to count (prover of 0.1.8, F1). The last seventeen were printed by the first
 # builds on GitHub, 2026-12-15, and the two of 80-gpu-reset.rules after them. Their text is systemd 262.2's as it stands in
 # systemd's source, and the package's as evidence/fixes/real-pc/base/wheel-package.txt shows it. Whether Fedora's text is the same shows at the next build of the image.
-WHEEL = "only a real racing wheel with this maker's USB number: its axes and buttons can be read and turned by other users' programs too"
+WHEEL = ("only a real racing wheel with this maker's USB number: its axes and buttons can be read and turned by other users' programs too. (hid-hori 1.1.3 also makes a "
+         "keyboard and a mouse below HORI's wheel; 99-tgos-hori-keyboard.rules, read later, closes those two; opens_hori asks for it.)")
 SETTINGS = " ".join("/sys/class/hidraw/%k/device/" + name for name in (
     "wheel_*", "range", "range_restore", "gain", "autocenter", "combine_pedals", "damper_level", "spring_level", "friction_level"))
 KNOWN = {

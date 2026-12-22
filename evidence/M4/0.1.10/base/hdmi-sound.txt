@@ -1,0 +1,31 @@
+# evidence/fixes/everyday-on-the-base/wireplumber.sh with a made-up HDMI output, on each base's own PipeWire and WirePlumber (UNIT, in a container)
+
+## the base of 0.1.8 and 0.1.9
+== the base: '45.20261207'
+== the two tweaks off
+   bluetooth.autoswitch-to-headset-profile: Value: true
+   session.suspend-timeout-seconds of alsa_output.pci-0000_03_00.1.hdmi-stereo: not set
+   while a sound plays: running
+   2 s after it ended: idle
+   7 s after it ended: suspended
+   10 s after it ended: suspended
+
+## the base of 0.1.10
+== the base: '45.20261221'
+== the two tweaks off
+   bluetooth.autoswitch-to-headset-profile: Value: true
+   session.suspend-timeout-seconds of alsa_output.pci-0000_03_00.1.hdmi-stereo: 0
+   while a sound plays: running
+   2 s after it ended: idle
+   7 s after it ended: idle
+   10 s after it ended: idle
+
+## the base of 0.1.10 with a file 61-test-hdmi.conf in the same folder, which sets session.suspend-timeout-seconds = 5 for the same names
+== the base: '45.20261221'
+== the two tweaks off
+   bluetooth.autoswitch-to-headset-profile: Value: true
+   session.suspend-timeout-seconds of alsa_output.pci-0000_03_00.1.hdmi-stereo: 5
+   while a sound plays: running
+   2 s after it ended: idle
+   7 s after it ended: suspended
+   10 s after it ended: suspended

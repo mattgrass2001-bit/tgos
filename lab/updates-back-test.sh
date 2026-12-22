@@ -31,7 +31,7 @@
 #      the next daily update loads it again and removes it (E-087, D-036; KI-55's way back in a VM)
 # A choice in the boot menu is made as grub2-reboot makes it: GRUB's next_entry names the entry for one start (TGOS's block in custom.cfg
 # reads it; `tgos mode general` uses the same), the entry of ostree:1 by its id, the name of its file in /boot/loader/entries.
-# Evidence: evidence/fixes/updates-back/vm.txt, which always ends in RESULT: PASS or FAIL.
+# Evidence: evidence/fixes/updates-back/lab-TAG/vm.txt (TAG: of IMAGE; E-170's output is beside the README, E-201's in e201/), which always ends in RESULT: PASS or FAIL.
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 need podman skopeo python3 curl
 FROM=""; IMAGE=localhost/tgos:dev
@@ -49,7 +49,7 @@ VM=tgos-dev
 REG=registry.tgos.lab:5000
 ADDR="$REG/tgos:back-test"
 KEYS="$LAB_KEYS/image-signing"
-EV="$REPO/evidence/fixes/updates-back"
+EV="$REPO/evidence/fixes/updates-back/lab-${IMAGE##*:}"
 OUT="$EV/vm.txt"
 P=/usr/libexec/tgos/tgos-failed-updates
 podman image exists "$IMAGE" || die "no image $IMAGE (lab/image-build.sh builds localhost/tgos:dev from this checkout)"
@@ -381,7 +381,10 @@ says "$o" "the note: gone" "the note of the shutdown (D-085) was used at this st
 # entries (E-170's first lab run): the boot menu above would begin with the newer version, the start after this one would run it, and
 # that start would take it off the list.
 o=$(gssh 'sudo journalctl -b -u greenboot-healthcheck.service -o cat --no-pager 2>&1 | grep -E "tgos-failed-updates|greenboot.s trigger|was not written into the boot menu|GRUB kernel fallback|FALLBACK BOOT|rollback" | cut -c1-600' 2>&1 || true); echo "$o"
-says "$o" "was not written into the boot menu at the last shutdown" "TGOS cleared greenboot's trigger before greenboot's check (KI-116, D-089)"
+# Since D-135 the running version's own next starts are counted too. If the lock was there first, `arm` gave the trigger back to that count at the shutdown,
+# and this start had nothing to clear.
+o+=$'\n'$(gssh 'sudo journalctl -b -1 -u greenboot-set-rollback-trigger.service -o cat --no-pager 2>&1 | grep -F "is locked and will not be written into the boot menu" | cut -c1-600' 2>&1 || true); echo "$o"
+has "$o" "was not written into the boot menu at the last shutdown|is locked and will not be written into the boot menu" "TGOS took greenboot's trigger back, at the shutdown or before greenboot's check (KI-116, D-089, D-135)"
 lacks "$o" "GRUB kernel fallback detected" "greenboot did not take this start for GRUB's fallback"
 reboot_wait
 expect_state "*$A | $B" "after one more restart the older version still runs: greenboot did not start the version that was left"

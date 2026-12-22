@@ -1,0 +1,14 @@
+an-old-version-loads-one-that-hangs: cases 2.6, 1.1. VIRTUAL. 2026-12-22 17:42:26Z, seed 1797958754, bae43d8bfbea1e413e3e82ba506abc22c110fd77
+uupd.service: exit 0
++++ ok: the update "hang" is loaded (+hang | *before | 0.1.8)
++++ ok: the update starts five times in a row, then the older version is chosen (['stopped', 'stopped', 'stopped', 'stopped', 'stopped', 'second entry chosen', 'login'])
++++ ok: after the choice in the boot menu: no service is started again and again
++++ ok: after the choice in the boot menu (boot menu: *before | hang; check passed: True; grubenv: boot_success=1)
++++ ok: and it stays: no service is started again and again
++++ ok: and it stays (boot menu: *before | hang; check passed: True; grubenv: boot_success=1)
+uupd.service: exit 0
++++ ok: the update "older" is loaded (+older | *before | hang)
++++ ok: the next version arrives: no service is started again and again
++++ ok: the next version arrives (boot menu: *older | before; check passed: True; grubenv: boot_success=0 greenboot_next_deployment_id=sha256:ee444d61d9885b13f96feaaa321832d29bfe2c7094ae12ee339a7557830c12e0 boot_counter=4 tgos_counted=running:sha256:ee444d61d9885b13f96feaaa321832d29bfe2c7094ae12ee339a7557830c12e0)
++++ ok: tgos status: exit 3
+RESULT: PASS (10 checks passed, 0 failed)

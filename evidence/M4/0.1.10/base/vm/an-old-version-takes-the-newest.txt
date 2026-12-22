@@ -1,0 +1,40 @@
+an-old-version-takes-the-newest: cases 2.6, 11.1. VIRTUAL. 2026-12-22 17:15:35Z, seed 1797958754, bae43d8bfbea1e413e3e82ba506abc22c110fd77
++++ ok: the clock chip says 2001-01-01, the system Thu Nov  5 00:00:18 UTC 2026; {
+  "name": "TGOS",
+  "tgos_version": "0.1.8",
+  "image_version": "45.20261207-tgos.0.1.8",
+  "build_id": "release",
+  "base_image": "ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f",
+  "base_name": "Bazzite",
+  "base_version": "45.20261207",
+  "base_variant": "Kinoite",
+  "fedora_version": "45",
+  "variant": "desktop",
+  "update_source": "ghcr.io/mattgrass2001-bit/tgos:stable"
+}
+uupd.service: exit 0
++++ ok: the update "older" is loaded (+older | *before | 0.1.8)
++++ ok: straight to the newest, with the clock in 2001: no service is started again and again
++++ ok: straight to the newest, with the clock in 2001 (boot menu: *older | before; check passed: True; grubenv: boot_success=0 greenboot_next_deployment_id=sha256:ee444d61d9885b13f96feaaa321832d29bfe2c7094ae12ee339a7557830c12e0 boot_counter=4 tgos_counted=running:sha256:ee444d61d9885b13f96feaaa321832d29bfe2c7094ae12ee339a7557830c12e0)
++++ ok: the right time again: no service is started again and again
++++ ok: the right time again (boot menu: *older | before; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:ee444d61d9885b13f96feaaa321832d29bfe2c7094ae12ee339a7557830c12e0 greenboot_next_deployment_id=sha256:ee444d61d9885b13f96feaaa321832d29bfe2c7094ae12ee339a7557830c12e0 boot_counter=4)
++++ ok: tgos status: exit 3
+total 4
+drwxr-xr-x. 1 root root  52 Nov  5 00:00 .
+drwxr-xr-x. 1 root root 822 Dec 22 16:54 ..
+drwxr-xr-x. 1 root root   0 Dec 22 16:53 attestation
+-rw-r--r--. 1 root root 154 Nov  5 00:00 last-start.json
+* default a6f6c257f8a8faaf010bae96700357594dae7012c3c759bdead781bdf397d3c6.0
+    origin: <unknown origin type>
+  default 7fa929b54b91c173d84901a4288e3a0375b43d1db72f3be8fe7a6c8395a5bbe5.0 (rollback)
+    origin: <unknown origin type>
+uupd.service: exit 0
++++ ok: the update "hang" is loaded (+hang | *older | before)
++++ ok: the next update stopped at each of its four starts (['stopped', 'stopped', 'stopped', 'stopped', 'login'])
++++ ok: after an update that never starts: no service is started again and again
++++ ok: after an update that never starts (boot menu: *older | hang; check passed: True; grubenv: boot_success=1 tgos_counted=sha256:ed4625c834d49e6509f800bfa6ab5d0eeac559f895f192b815090d1e1c3cf8ab tgos_left=sha256:ed4625c834d49e6509f800bfa6ab5d0eeac559f895f192b815090d1e1c3cf8ab)
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older | hang)
++++ ok: and the one after it: no service is started again and again
++++ ok: and the one after it (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:8db3bc418a00f18b6bdf423cade1ad539000b2b886eff06b3988b54ea605bccd tgos_left=sha256:ed4625c834d49e6509f800bfa6ab5d0eeac559f895f192b815090d1e1c3cf8ab greenboot_next_deployment_id=sha256:8db3bc418a00f18b6bdf423cade1ad539000b2b886eff06b3988b54ea605bccd boot_counter=4)
+RESULT: PASS (14 checks passed, 0 failed)

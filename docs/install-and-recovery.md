@@ -579,6 +579,7 @@ nothing is loaded over a metered connection. A new TGOS on the same Bazzite is 1
 - **Automatic updates off or on.** `sudo systemctl disable --now uupd.timer` ends the daily update, and
   `sudo systemctl enable --now uupd.timer` starts it again (both **[UNTESTED]** on TGOS). Without the daily update no fix arrives by
   itself: look for one with `sudo bootc upgrade`. `ujust tgos-updates status` and the dashboard's page Updates say which it is.
+  From 0.1.10 on, Bazzite's updater app ("System Updater") has a switch "Automatic updates" for the same timer **[UNTESTED]**.
   Universal Blue's `ujust toggle-updates`, which other guides name, is not in Bazzite's image and so not in TGOS (E-313).
 
 ```sh

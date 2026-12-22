@@ -750,6 +750,8 @@ def test_debugburst_puts_the_value_back_at_once_when_it_is_stopped(tmp_path, sig
     b = Burst(tmp_path, "0x2")
     p = b.start("5")
     assert until(b.is_set)
+    naps = lambda: subprocess.run(["pgrep", "-P", str(p.pid), "-x", "sleep"], capture_output=True, text=True).stdout.split()
+    assert until(naps) and all(os.readlink(f"/proc/{n}/fd/1") == os.readlink(f"/proc/{n}/fd/2") == "/dev/null" for n in naps())      # one left over holds no pipe open
     began = time.monotonic()
     os.kill(p.pid, sig)
     out, err = p.communicate(timeout=10)

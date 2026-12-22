@@ -1,7 +1,7 @@
 # The two Bazzite images that TGOS is built on, pinned by digest, and the check that Universal Blue made them. The digests stand only here: lab/image-build.sh, lab/release-build.sh and
-# the scripts of the workflow on GitHub source this file, and image/Containerfile has no base of its own. (Bazzite 45.20261207, kernel 7.3.6-ogc4.1: evidence/M4/0.1.8/base.)
-DESKTOP_BASE=ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f
-NVIDIA_BASE="${NVIDIA_BASE:-ghcr.io/ublue-os/bazzite-nvidia-open@sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07}"
+# the scripts of the workflow on GitHub source this file, and image/Containerfile has no base of its own. (Bazzite 45.20261221, kernel 7.3.9-ogc1.1: evidence/M4/0.1.10/base.)
+DESKTOP_BASE=ghcr.io/ublue-os/bazzite@sha256:f4657136464032661431b24559223ad54e7a1f5181ab5c8718eae0a55259f94c
+NVIDIA_BASE="${NVIDIA_BASE:-ghcr.io/ublue-os/bazzite-nvidia-open@sha256:04f56e1b3dea820a3d93a9c7f592b706a4f8ad8d0a41c1fab4888ab282c15746}"
 
 # The earliest date that an image may carry (KI-09, D-088). Empty: an image's date is its base's creation time, as it always was. rpm-ostree refuses an image whose date is
 # older than the one it runs ("chronologically older"), and a PC with local rpm-ostree changes is updated by rpm-ostree. So a version that is to take such PCs back from a

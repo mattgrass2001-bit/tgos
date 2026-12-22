@@ -1,0 +1,64 @@
+what-a-program-can-make-the-kernel-load: cases KI-261. VIRTUAL. 2026-12-22 15:44:56Z, seed 1797954258, 563c81b4b906621b0efe651ae6b03bb3d0571711
++++ ok: the start itself loads none of these modules
+--- an image with the two files, without root:
+user 1000 loaded before:
+network bond: Error: Unknown device type.; came:
+kernel TLS: No such file or directory; came:
+SCTP: Protocol not supported; came:
+SCTP list: answers; came:
+RDS: Address family not supported by protocol; came:
+RxRPC: Address family not supported by protocol; came:
+AFS:        dmesg(1) may have more information after failed mount system call.; came:
+PF_KEY: Address family not supported by protocol; came:
+WireGuard: answers; came: ip6_udp_tunnel libcurve25519 udp_tunnel wireguard
++++ ok: an image with the two files, without root: a program without root asked nine times, and WireGuard, which is not closed, came
++++ ok: none of the closed modules comes
+--- an image with the two files, with root:
+user 0 loaded before:
+network bond: Error: Unknown device type.; came:
+kernel TLS: No such file or directory; came:
+SCTP: Protocol not supported; came:
+SCTP list: answers; came:
+RDS: Address family not supported by protocol; came:
+RxRPC: Address family not supported by protocol; came:
+AFS:        dmesg(1) may have more information after failed mount system call.; came:
+PF_KEY: Address family not supported by protocol; came:
+WireGuard: answers; came: ip6_udp_tunnel libcurve25519 udp_tunnel wireguard
++++ ok: an image with the two files, with root: a program with root asked nine times, and WireGuard, which is not closed, came
++++ ok: none of the closed modules comes
++++ ok: tgos status: exit 3
+--- nmcli connection up: exit 4: Error: Connection activation failed: Not authorized to control networking.; the device is not there
+--- sudo nmcli connection up: exit 4: Error: Connection activation failed: lab-bond failed to create resources: Failed to create bond interface 'lab-bond' for 'lab-bond': Operation not supported; the device is not there
++++ ok: the cost: NetworkManager makes no bond, asked by a user or by root
++++ ok: NetworkManager loaded none of the closed modules either
+--- sudo nmcli connection up: exit 0: Connection successfully activated (controller waiting for ports) (D-Bus active path: /org/freedesktop/NetworkManager/ActiveConnection/3); the device is there
++++ ok: the way back: with an empty file of the same name in /etc/modprobe.d NetworkManager makes the bond, without a restart
+--- the same image with that empty file:
+user 1000 loaded before: bonding tls
+network bond: answers; came:
+kernel TLS: answers; came:
+SCTP: Protocol not supported; came:
+SCTP list: answers; came:
+RDS: Address family not supported by protocol; came:
+RxRPC: Address family not supported by protocol; came:
+AFS:        dmesg(1) may have more information after failed mount system call.; came:
+PF_KEY: Address family not supported by protocol; came:
+WireGuard: answers; came: ip6_udp_tunnel libcurve25519 udp_tunnel wireguard
++++ ok: the same image with that empty file: a program without root asked nine times, and WireGuard, which is not closed, came
++++ ok: that file opens nothing else (nothing more comes)
++++ ok: root still loads a closed protocol by its name
+--- after a restart without that file:
+user 1000 loaded before:
+network bond: Error: Unknown device type.; came:
+kernel TLS: No such file or directory; came:
+SCTP: Protocol not supported; came:
+SCTP list: answers; came:
+RDS: Address family not supported by protocol; came:
+RxRPC: Address family not supported by protocol; came:
+AFS:        dmesg(1) may have more information after failed mount system call.; came:
+PF_KEY: Address family not supported by protocol; came:
+WireGuard: answers; came: ip6_udp_tunnel libcurve25519 udp_tunnel wireguard
++++ ok: after a restart without that file: a program without root asked nine times, and WireGuard, which is not closed, came
++++ ok: closed again
++++ ok: tgos status: exit 3
+RESULT: PASS (15 checks passed, 0 failed)
