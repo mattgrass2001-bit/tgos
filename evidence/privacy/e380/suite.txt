@@ -1,0 +1,3 @@
+E-380: whole unit suite on wip/ak-per-verifier at the E-380 commit, 2026-12-22, cloud container (Python 3.13.18).
+PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/ bench/tests/
+8620 passed, 112 skipped in 520.90s (0:08:40)
