@@ -1,4 +1,5 @@
 CAUGHT: no posture measured  FAILED tests/test_posture.py::test_control_a_healthy_start_measures_its_state_before_the_deployment_word
+CAUGHT: an empty posture word measured  FAILED tests/test_posture.py::test_a_posture_function_that_stops_early_is_measured_as_unreadable_and_the_start_goes_on[p
 CAUGHT: a failed posture measurement ignored  FAILED tests/test_posture.py::test_with_a_tpm_a_failed_posture_measurement_stops_before_the_deployment_word
 CAUGHT: the posture read before D-129's check  FAILED tests/test_posture.py::test_control_a_healthy_start_measures_its_state_before_the_deployment_word
 CAUGHT: any bracketed word is integrity  FAILED tests/test_posture.py::test_the_lockdown_level_is_the_bracketed_one_or_unread[none integrity [confidentiality]\n-
@@ -14,17 +15,18 @@ CAUGHT: a class read unchecked  FAILED tests/test_posture.py::test_devices_witho
 CAUGHT: more classes than the word holds  FAILED tests/test_posture.py::test_devices_without_a_group_are_counted_by_their_class_or_unread[pci6-?]
 CAUGHT: a missing directory read as empty  FAILED tests/test_posture.py::test_review_rp77_3_a_missing_directory_is_unread_not_empty
 CAUGHT: an empty IOMMU list counted as one  FAILED tests/test_posture.py::test_iommus_and_devices_without_a_group_are_counted
-CAUGHT: the posture word left in the sequence  FAILED tests/test_posture.py::test_k11_reads_the_deployment_word_after_the_posture_word
+CAUGHT: the posture word left in the sequence  FAILED tests/test_posture.py::test_a_posture_function_that_stops_early_is_measured_as_unreadable_and_the_start_goes_on[p
 CAUGHT: a sequence with any word after the posture  FAILED tests/test_posture.py::test_a_posture_word_anywhere_else_fails_k11[words6]
 CAUGHT: a name counted twice  FAILED tests/test_posture.py::test_a_word_not_written_by_this_initrd_version_is_not_read[tgos-posture:v1;lockdown=integr
 CAUGHT: identity groups counted as translated  FAILED tests/test_posture.py::test_each_state_that_falls_short_is_named[change2-1 identity]
+CAUGHT: lazily flushed groups accepted  FAILED tests/test_posture.py::test_each_state_that_falls_short_is_named[change6-2 DMA-FQ]
 CAUGHT: signatures enforced without lockdown  FAILED tests/test_posture.py::test_signatures_count_as_enforced_under_lockdown_or_with_sig_enforce
 CAUGHT: no lockdown accepted  FAILED tests/test_posture.py::test_signatures_count_as_enforced_under_lockdown_or_with_sig_enforce
 CAUGHT: no BPF LSM accepted  FAILED tests/test_posture.py::test_each_state_that_falls_short_is_named[change0-BPF LSM]
-CAUGHT: kexec enabled accepted  FAILED tests/test_posture.py::test_each_state_that_falls_short_is_named[change8-kexec]
+CAUGHT: kexec enabled accepted  FAILED tests/test_posture.py::test_each_state_that_falls_short_is_named[change9-kexec]
 CAUGHT: no IOMMU accepted  FAILED tests/test_posture.py::test_each_state_that_falls_short_is_named[change1-no IOMMU]
-CAUGHT: devices without a group accepted  FAILED tests/test_posture.py::test_each_state_that_falls_short_is_named[change6-3 of class 0300]
-CAUGHT: a display controller may have no group  FAILED tests/test_posture.py::test_each_state_that_falls_short_is_named[change6-3 of class 0300]
+CAUGHT: devices without a group accepted  FAILED tests/test_posture.py::test_each_state_that_falls_short_is_named[change7-3 of class 0300]
+CAUGHT: a display controller may have no group  FAILED tests/test_posture.py::test_each_state_that_falls_short_is_named[change7-3 of class 0300]
 CAUGHT: the lock not required  FAILED tests/test_posture.py::test_without_the_lock_the_groups_types_are_not_proven
 CAUGHT: a word from before the check proves the lock  FAILED tests/test_posture.py::test_the_lock_words_after_the_posture_are_the_verifiers_list
 CAUGHT: K-13 without K-11's preconditions  FAILED tests/test_posture.py::test_k13_needs_k11s_preconditions - AssertionEr...
@@ -34,4 +36,4 @@ CAUGHT: an unread field passes  FAILED tests/test_posture.py::test_an_unread_fie
 CAUGHT: a bad state passes  FAILED tests/test_posture.py::test_k13_is_not_counted_in_the_verdict - Assert...
 CAUGHT: K-13 counted in the verdict  FAILED tests/test_posture.py::test_k13_is_not_counted_in_the_verdict - Assert...
 CAUGHT: K-11 drops the deployment's own problems  FAILED tests/test_deployment_pin.py::test_an_unlisted_deployment_fails_remotely_and_is_unknown_locally
-36/36 planted faults caught
+38/38 planted faults caught

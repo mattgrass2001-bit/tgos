@@ -148,6 +148,17 @@ def test_review_rp77_3_a_missing_directory_is_unread_not_empty(tmp_path):
         assert f";{field}=?" in calls[0] and calls[0].count("=?") == 1, calls[0]
 
 
+@pytest.mark.parametrize("fault", ["posture_word() {\n    return 1\n}\n_unused() {", "posture_word() {\n    exit 3\n}\n_unused() {",
+                                   "posture_word() {\n    echo half\n    return 1\n}\n_unused() {"])
+def test_a_posture_function_that_stops_early_is_measured_as_unreadable_and_the_start_goes_on(tmp_path, fault):
+    """The release thread's note: an empty word would make pcrextend refuse it, and every protected start restart."""
+    rc, calls = run(tmp_path, "tgos-measure-deployment.sh", PROTECTED_LINE, tpm2=True, sysroot=fake_sysroot(tmp_path),
+                    keep_posture=True, change=("posture_word() {", fault))
+    assert rc == 0 and calls[0] == "tgos-posture:unreadable" and calls[1].startswith("tgos-deployment:composefs-verity:")
+    c, _ = T.appraise(words=["enter-initrd", calls[0], T.PIN, "leave-initrd", "sysinit", "ready"])
+    assert c["K-11"].status == PASS and c["K-13"].status == UNKNOWN, c["K-13"].detail
+
+
 def test_a_system_without_the_directories_is_unread(tmp_path):
     sys_ = tmp_path / "empty-sys"
     sys_.mkdir()
@@ -182,7 +193,7 @@ GOOD = ps.parse(HEALTHY_POSTURE)
 
 
 @pytest.mark.parametrize("word", [
-    HEALTHY_POSTURE.replace("v1", "v2"), HEALTHY_POSTURE + ";x=1", HEALTHY_POSTURE.replace("groups=DMA-FQ:3,", "groups=DMA-FQ:3,DMA-FQ:1,"),
+    HEALTHY_POSTURE.replace("v1", "v2"), HEALTHY_POSTURE + ";x=1", HEALTHY_POSTURE.replace("groups=DMA:3,", "groups=DMA:3,DMA:1,"),
     HEALTHY_POSTURE.replace(f"lsm={HEALTHY_LSM}", "lsm=Selinux"), HEALTHY_POSTURE.replace("no_group=none", "no_group=0"),
     HEALTHY_POSTURE.replace("no_group=none", "no_group=0600:1,0600:1"), HEALTHY_POSTURE.replace("no_group=none", "no_group=06A0:1"),
     HEALTHY_POSTURE.replace("no_group=none", "no_group=" + ",".join(f"0{i}00:1" for i in range(7))), HEALTHY_POSTURE.replace(";sig_enforce=N", ";sig_enforce=1"),
@@ -194,7 +205,7 @@ def test_a_word_not_written_by_this_initrd_version_is_not_read(word):
 
 def test_control_the_healthy_word_is_read_field_by_field():
     assert GOOD.lockdown == "integrity" and "bpf" in GOOD.lsm and GOOD.sig_enforce == "N" and GOOD.iommus == 2
-    assert GOOD.groups == {"DMA-FQ": 3, "blocked": 1} and GOOD.no_group == {}
+    assert GOOD.groups == {"DMA": 3, "blocked": 1} and GOOD.no_group == {}
 
 
 def judged(word: str, locked: bool = True) -> ps.PostureFinding:
@@ -205,11 +216,12 @@ def judged(word: str, locked: bool = True) -> ps.PostureFinding:
 
 @pytest.mark.parametrize("change, bad", [
     ((",bpf,", ","), "BPF LSM"),
-    (("iommus=2;groups=DMA-FQ:3,blocked:1", "iommus=0;groups=none"), "no IOMMU"),
-    (("groups=DMA-FQ:3,blocked:1", "groups=DMA-FQ:3,identity:1"), "1 identity"),
-    (("groups=DMA-FQ:3,blocked:1", "groups=unmanaged:2"), "2 unmanaged"),
-    (("groups=DMA-FQ:3,blocked:1", "groups=unknown:1,DMA:1"), "1 unknown"),
-    (("groups=DMA-FQ:3,blocked:1", "groups=none"), "no group"),
+    (("iommus=2;groups=DMA:3,blocked:1", "iommus=0;groups=none"), "no IOMMU"),
+    (("groups=DMA:3,blocked:1", "groups=DMA:3,identity:1"), "1 identity"),
+    (("groups=DMA:3,blocked:1", "groups=unmanaged:2"), "2 unmanaged"),
+    (("groups=DMA:3,blocked:1", "groups=unknown:1,DMA:1"), "1 unknown"),
+    (("groups=DMA:3,blocked:1", "groups=none"), "no group"),
+    (("groups=DMA:3,blocked:1", "groups=DMA:1,DMA-FQ:2,blocked:1"), "2 DMA-FQ"),     # lazy: iommu.strict not in effect
     (("no_group=none", "no_group=0300:3"), "3 of class 0300"),
     (("no_group=none", "no_group=0806:1,0c03:2"), "2 of class 0c03"),
     (("kexec_load_disabled=1", "kexec_load_disabled=0"), "kexec"),
@@ -338,7 +350,7 @@ def test_a_posture_this_verifier_cannot_read_leaves_k13_unknown():
 
 
 def test_an_unread_field_leaves_k13_unknown_and_a_bad_one_fails_it():
-    unread = HEALTHY_POSTURE.replace("groups=DMA-FQ:3,blocked:1", "groups=?")
+    unread = HEALTHY_POSTURE.replace("groups=DMA:3,blocked:1", "groups=?")
     c, _ = T.appraise(words=[unread if w == HEALTHY_POSTURE else w for w in WITH])
     assert c["K-13"].status == UNKNOWN and "the IOMMU groups" in c["K-13"].detail
     both = unread.replace("no_group=none", "no_group=0200:1")
@@ -349,7 +361,7 @@ def test_an_unread_field_leaves_k13_unknown_and_a_bad_one_fails_it():
 def test_k13_shows_what_was_measured():
     c, _ = T.appraise(words=WITH)
     d = c["K-13"].detail
-    for part in ("lockdown integrity", HEALTHY_LSM, "sig_enforce N", "kexec_load_disabled 1", "2 IOMMU(s)", "3 DMA-FQ", "1 blocked",
+    for part in ("lockdown integrity", HEALTHY_LSM, "sig_enforce N", "kexec_load_disabled 1", "2 IOMMU(s)", "3 DMA", "1 blocked",
                  "PCI devices without a group: none", "not covered"):
         assert part in d, (part, d)
     amd = HEALTHY_POSTURE.replace("no_group=none", "no_group=0600:1,0806:1")
@@ -371,3 +383,21 @@ def test_k13_needs_systemds_own_protected_word():
 def test_review_rp77_5_a_posture_word_without_a_deployment_word_says_so():
     f = T.judged(["enter-initrd", HEALTHY_POSTURE, "leave-initrd", "sysinit", "ready"])
     assert f.problems == ["no TGOS deployment measurement follows the posture word"], f.problems
+
+
+def test_ki210_no_released_kernel_is_74_or_newer_while_k13_cannot_take_io1s_apu_exemption():
+    """KI-210: since Linux 7.4 the AMD IOMMU driver gives the GPU in an APU an identity group whatever
+    amd_iommu=force_isolation says. IO-1 exempts that group (RuntimeState.amd_apu_igpu_identity_groups); the posture word
+    counts group types and names no device, so K-13 would fail every AMD APU PC. The entries held to D-127's rule (released,
+    tested or unnamed; test_examined_kernels.held_to_the_rule) must keep to kernels before 7.4 until the word names the
+    devices of identity groups (D-180)."""
+    import json
+    from test_examined_kernels import LIST, TESTED, _tested_versions, held_to_the_rule
+    tested = _tested_versions(json.loads(TESTED.read_text()))
+    newer = []
+    for e in json.loads(LIST.read_text())["entries"]:
+        m = re.match(r"(\d+)\.(\d+)\.", str(e.get("kernel_version")))
+        assert m, e.get("kernel_version")
+        if held_to_the_rule(e, tested) and (int(m[1]), int(m[2])) >= (7, 4):
+            newer.append(f"{e.get('image')} {e['kernel_version']}")
+    assert not newer, f"KI-210: K-13 cannot take IO-1's AMD APU exemption on {newer}"

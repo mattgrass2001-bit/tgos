@@ -70,12 +70,12 @@ BEFORE_POSTURE = ("tgos-deployment:unpinned:cmdline", "tgos-deployment:unpinned:
                   "tgos-deployment:unpinned:rawio-holder")
 HEALTHY_LSM = "lockdown,capability,landlock,yama,selinux,bpf,ima,evm"
 HEALTHY_POSTURE = (f"tgos-posture:v1;lockdown=integrity;lsm={HEALTHY_LSM};sig_enforce=N;kexec_load_disabled=1;iommus=2;"
-                   "groups=DMA-FQ:3,blocked:1;no_group=none")
+                   "groups=DMA:3,blocked:1;no_group=none")
 
 
 def fake_sys(tmp_path: Path, lockdown: str | None = "none [integrity] confidentiality\n",
              lsm: str | None = HEALTHY_LSM, sig: str | None = "N\n", iommus: int = 2,
-             groups: tuple = ("DMA-FQ\n", "DMA-FQ\n", "blocked\n", "DMA-FQ\n"), pci: tuple = (True, True, True, True))\
+             groups: tuple = ("DMA\n", "DMA\n", "blocked\n", "DMA\n"), pci: tuple = (True, True, True, True))\
         -> Path:
     """A /sys of the test's own for E-377's posture word (never the host's): the files as Linux v7.3 writes them, None for
     a file that is missing. `groups` are the groups' type files (None: missing); `pci` says for each device whether it
@@ -110,7 +110,7 @@ def fake_sys(tmp_path: Path, lockdown: str | None = "none [integrity] confidenti
 
 def run(tmp_path: Path, script: str, cmdline: str, tpm2: bool, rc: int = 0, shell: str | None = None,
         proc: Path | None = None, sysroot: Path | None = None, sys_: Path | None = None,
-        keep_posture: bool = False) -> tuple[int, list[str]]:
+        keep_posture: bool = False, change: tuple[str, str] | None = None) -> tuple[int, list[str]]:
     """Run a copy of the script whose fixed paths point into tmp_path; return its exit code and pcrextend's arguments.
     The shell is the script's own (its #! line) unless the test names one. The measuring script's /sysroot and
     /proc/self/mountinfo are a system root the test made (fake_sysroot), or a healthy one made here; its /sys is one the
@@ -125,6 +125,9 @@ def run(tmp_path: Path, script: str, cmdline: str, tpm2: bool, rc: int = 0, shel
     if tpm2:
         table.write_bytes(b"TPM2")
     text = (PIN / script).read_text()
+    if change is not None:                                            # a fault of the test's own, in its copy only
+        assert text.count(change[0]) == 1, change[0]
+        text = text.replace(*change)
     for old, new in (("/usr/lib/systemd/systemd-pcrextend", str(fake)), ("/sys/firmware/acpi/tables/TPM2", str(table)),
                      ("/proc/cmdline", str(tmp_path / "cmdline"))):
         assert old in text, old

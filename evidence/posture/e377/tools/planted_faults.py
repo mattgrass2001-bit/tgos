@@ -11,6 +11,7 @@ PS, DP, CHK = "src/tgos/policy/posture.py", "src/tgos/policy/deployment.py", "sr
 FAULTS = [
     # the initrd's script
     (SH, "no posture measured", '"$PCREXTEND" ${GRACEFUL:+"$GRACEFUL"} "$posture" || exit 1', ': "$posture"'),
+    (SH, "an empty posture word measured", '*) posture="tgos-posture:unreadable" ;;', "*) ;;"),
     (SH, "a failed posture measurement ignored", '"$posture" || exit 1', '"$posture" || true'),
     (SH, "the posture read before D-129's check",
      "set -f\n\n# E-377: no process holds CAP_SYS_RAWIO now", "set -f\n\nposture=$(posture_word); \"$PCREXTEND\" ${GRACEFUL:+\"$GRACEFUL\"} \"$posture\" || exit 1\n# E-377: no process holds CAP_SYS_RAWIO now"),
@@ -33,7 +34,8 @@ FAULTS = [
     (DP, "a sequence with any word after the posture", "    if m or u:\n        f.sequence_ok", "    if True:\n        f.sequence_ok"),
     # posture.py
     (PS, "a name counted twice", "            return False\n        table[name] = int(n)", "            pass\n        table[name] = int(n)"),
-    (PS, "identity groups counted as translated", 'SAFE_GROUPS = ("DMA", "DMA-FQ", "blocked")', 'SAFE_GROUPS = ("DMA", "DMA-FQ", "blocked", "identity")'),
+    (PS, "identity groups counted as translated", 'SAFE_GROUPS = ("DMA", "blocked")', 'SAFE_GROUPS = ("DMA", "blocked", "identity")'),
+    (PS, "lazily flushed groups accepted", "        if lazy:\n", "        if False:\n"),
     (PS, "signatures enforced without lockdown", 'if p.sig_enforce == "Y" or p.lockdown in LOCKED_DOWN:', "if True:"),
     (PS, "no lockdown accepted", "elif p.lockdown not in LOCKED_DOWN:", "elif False:"),
     (PS, "no BPF LSM accepted", 'elif "bpf" not in p.lsm:', "elif False:"),

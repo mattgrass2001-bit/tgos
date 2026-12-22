@@ -252,6 +252,12 @@ set -f
 # E-377: no process holds CAP_SYS_RAWIO now, and none can get it (PID 1's bounding set and the usermode helpers' set lack
 # it), so no IOMMU group's type can change from here on (iommu_group_store_type). The state is read now and measured.
 posture=$(posture_word)
+# A function that stopped early (an unset variable under set -u, say) gives an empty word, which pcrextend refuses: the
+# start would restart every time. Such a word is measured as unreadable instead, and K-13 says so (release thread's note).
+case "$posture" in
+    "tgos-posture:v1;"*) ;;
+    *) posture="tgos-posture:unreadable" ;;
+esac
 echo "tgos-measure-deployment: measuring '$posture' into PCR 11${GRACEFUL:+ (no TPM 2.0 in the firmware: --graceful)}"
 "$PCREXTEND" ${GRACEFUL:+"$GRACEFUL"} "$posture" || exit 1     # a failed measurement stops the start, as measure()'s does
 

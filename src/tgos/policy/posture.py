@@ -52,7 +52,10 @@ WORD = re.compile(
     r";iommus=([0-9]{1,4}|\?)"
     r";groups=((?:[A-Za-z-]{1,16}:[0-9]{1,5})(?:,[A-Za-z-]{1,16}:[0-9]{1,5}){0,7}|none|\?)"
     r";no_group=((?:[0-9a-f]{4}:[0-9]{1,5})(?:,[0-9a-f]{4}:[0-9]{1,5}){0,5}|none|\?)")
-SAFE_GROUPS = ("DMA", "DMA-FQ", "blocked")      # every device's DMA goes through the IOMMU's tables, or nowhere
+SAFE_GROUPS = ("DMA", "blocked")                # every device's DMA goes through the IOMMU's tables, or nowhere
+# DMA-FQ is translated too, but flushed lazily: the kernel picks it only when iommu.strict is off (drivers/iommu/iommu.c,
+# iommu_subsys_init), and the protected entry sets iommu.strict=1, so a device can reach memory freed a moment ago.
+LAZY_GROUPS = ("DMA-FQ",)
 LOCKED_DOWN = ("integrity", "confidentiality")
 # PCI classes (base class, subclass) that may have no IOMMU group: the IOMMU's own function and the host bridge.
 UNGROUPED_ACCEPTED = {"0806": "the IOMMU itself", "0600": "host bridge"}
@@ -112,7 +115,8 @@ class PostureFinding:
 def judge(p: Posture, rawio_locked: bool) -> PostureFinding:
     """Measured lockdown at least integrity, the BPF LSM among the running security modules, module signatures enforced
     (sig_enforce Y, or lockdown, which refuses unsigned modules as well), kexec disabled,
-    at least one IOMMU, every IOMMU group translated (DMA, DMA-FQ) or blocked, no PCI device without a group, and the
+    at least one IOMMU, every IOMMU group translated with strict flushing (DMA) or blocked, no PCI device without a group
+    but the IOMMU's own function and a host bridge, and the
     groups' types locked for the rest of the start (D-129; `rawio_locked`)."""
     f = PostureFinding()
     f.facts = {"lockdown": p.lockdown, "lsm": list(p.lsm) if p.lsm is not None else None,
@@ -143,11 +147,15 @@ def judge(p: Posture, rawio_locked: bool) -> PostureFinding:
     if p.groups is None:
         f.unread.append("the IOMMU groups")
     else:
-        loose = {k: n for k, n in sorted(p.groups.items()) if k not in SAFE_GROUPS and n}
+        lazy = {k: n for k, n in sorted(p.groups.items()) if k in LAZY_GROUPS and n}
+        loose = {k: n for k, n in sorted(p.groups.items()) if k not in SAFE_GROUPS + LAZY_GROUPS and n}
+        if lazy:
+            f.bad.append("IOMMU groups that the IOMMU flushes lazily, so iommu.strict=1 was not in effect and a device can "
+                         "reach memory for a moment after it was freed: " + ", ".join(f"{n} {k}" for k, n in lazy.items()))
         if loose:
             f.bad.append("IOMMU groups whose devices' DMA is not translated: " +
                          ", ".join(f"{n} {k}" for k, n in loose.items()))
-        elif not sum(p.groups.values()) and p.iommus:
+        if not sum(p.groups.values()) and p.iommus:
             f.bad.append("the IOMMUs had no group")
     if p.no_group is None:
         f.unread.append("the PCI devices without an IOMMU group")

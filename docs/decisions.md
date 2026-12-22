@@ -5140,14 +5140,19 @@ patched packages (2026-12-22).**
   Vanguard and FACEIT ask for an IOMMU. TGOS proved only what the measured command line asked for (K-3, K-4, K-5, IO-1).
   Whether the kernel did it came from the attester's report, which can add a failure but never prove a pass (KI-30,
   [D-023](#d-023)). The trust gap's row "States at run time" and `TGOS-MB-4` asked for a measured record of the states.
+  [D-097](#d-097) proposed such a record in the kernel (IMA critical data `iommu`, patch 3, not sent) and rejected a
+  user-space event for that proposal, because a program reads the state once and cannot see a change after boot. Since
+  [D-129](#d-129) no process can change a group's type after the initrd's check, so one reading holds for what it
+  covers; the kernel's record would still cover what it cannot (below). D-180 does not replace D-097's proposal.
 - **Decision:**
   - `tgos-measure-deployment` (`99tgos-pin`, D-115) measures one more word into PCR 11, after D-129's check found no
     process with `CAP_SYS_RAWIO` and before the deployment word:
     `tgos-posture:v1;lockdown=..;lsm=..;sig_enforce=..;kexec_load_disabled=..;iommus=N;groups=TYPE:n,...;no_group=CLASS:n,...`.
     It reads the lockdown level and the running security modules from securityfs, `sig_enforce`, the kexec latch from
     `/proc/sys`, the IOMMUs, each IOMMU group's default type, and the PCI devices without a group by the class they
-    report. A part it cannot read is `?`, a missing directory too. A failed measurement stops the start, as a failed
-    deployment word does.
+    report. A part it cannot read is `?`, a missing directory too. A word the script could not make at all is measured
+    as `tgos-posture:unreadable`, so that a fault in it does not restart every start (the release thread's review). A
+    failed measurement stops the start, as a failed deployment word does.
   - The words that D-129's check and the check before it measure (`unpinned:cmdline`, `unpinned:rawio`,
     `unpinned:rawio-holder`) come without a posture word.
   - K-11 accepts the posture word in one place only, right after `enter-initrd`.
@@ -5156,9 +5161,12 @@ patched packages (2026-12-22).**
     `checks.py`). It does so whether or not the deployment is listed. It passes when the kernel is locked down
     (integrity or confidentiality), the BPF LSM runs, module signatures are enforced (`sig_enforce` Y, or lockdown,
     which also refuses unsigned modules: `module_sig_check()`), kexec is disabled, at least one IOMMU runs, every group
-    is `DMA`, `DMA-FQ` or `blocked`, no PCI device is without a group except the IOMMU's own function (class `0806`)
+    is `DMA` or `blocked`, no PCI device is without a group except the IOMMU's own function (class `0806`)
     and a host bridge (`0600`), and the deployment word after the posture shows that D-129's lock held. A field read as
     `?` makes it `unknown`; a state that falls short makes it `fail`. `unpinned:rawio` and `unpinned:rawio-holder` fail it.
+    A `DMA-FQ` group falls short: the kernel picks it only when `iommu.strict` is off (`iommu_subsys_init`), and the
+    protected entry sets `iommu.strict=1`, so it shows lazy flushing, in which a device can reach memory freed a moment
+    ago (the release thread's review).
   - The states hold for the rest of the start (Linux v7.3): lockdown only rises (`lock_kernel_down`), the list of
     security modules is fixed at boot, `sig_enforce` and `kexec_load_disabled` only switch on, and a group's type
     changes only with `CAP_SYS_ADMIN` and `CAP_SYS_RAWIO` (`iommu_group_store_type`), which D-129's lock takes from
@@ -5177,9 +5185,14 @@ patched packages (2026-12-22).**
 - **Consequences:**
   - A verifier from before E-377 reads an E-377 initrd's PCR 11 as "an initrd without TGOS's module": K-11 fails there.
     K-11 is not counted, and no release marks its initrd `pins_deployment` yet.
-  - The word says nothing about a device that appears later: its group gets the type the kernel and the IOMMU driver
-    choose then (`iommu_get_default_domain_type()`), not only the command line's default (review RP77-2).
+  - The word is one reading. It says nothing about a device that appears later: Thunderbolt or USB4 tunnels, children of
+    Intel's VMD when its driver loads later, SR-IOV virtual functions. Their groups get the type the kernel and the IOMMU
+    driver choose then (`iommu_get_default_domain_type()`), not only the command line's default (review RP77-2). `type` is
+    a group's default domain, so a later bind to VFIO does not show either. D-097's kernel record would follow these.
   - A device reports its class itself. One that reports a false class to hide without a group is not caught.
+  - The word counts group types and names no device. From Linux 7.4 the AMD IOMMU driver gives the GPU in an APU an
+    `identity` group whatever `amd_iommu=force_isolation` says; IO-1 exempts exactly that group, K-13 cannot (KI-210).
+    Before TGOS boots such a kernel, the word must name the devices of each `identity` group.
   - The word does not say whether the kernel has `CONFIG_BPF_LSM`: the list of running modules shows whether bpf runs,
     which is the state K-5 asks for.
   - Later, after a start has measured it, IO-1, K-3, K-4 and K-5 could take the word as proof on the remote path. That
