@@ -190,7 +190,7 @@ def case(numbers: str, name: str | None = None):
     return add
 
 
-for _name in ("cuts-with-a-broken-update", "cuts-with-a-good-update", "neither-version-passes", "older-version-chosen-while-the-way-back-is-pending", "full-disk",
+for _name in ("cuts-with-a-broken-update", "cuts-with-a-good-update", "neither-version-passes", "general-right-after-the-update", "older-version-chosen-while-the-way-back-is-pending", "full-disk",
               "full-boot-partition", "three-updaters-at-once", "zombie-update", "a-release-during-a-download", "ten-updates-and-ways-back"):
     CASES[_name] = (ec.CASES[_name][0], " ".join(ec.CASES[_name][1]) or "criterion")
 
@@ -397,6 +397,21 @@ def full_boot_partition_for_days(v: SoftEdge):
     v.update("kernel")
     v.restart()
     v.runs("kernel", "with room again the update arrives")
+
+
+@case("1.4 1.1")
+def general_first_for_an_update_that_fails(v: SoftEdge):
+    """The first start of an update is General mode, and the update never passes its check: the way back counts the versions' starts, whatever their mode."""
+    v.update("fails")
+    v.r.say(v.out("tgos mode general"))
+    n = len(v.pc.starts)
+    v.restart()
+    v.r.say(f"starts: {', '.join(v.pc.starts[n:])}")
+    v.r.check(["tgos.mode=general" in c for c in v.pc.modes[n:]].count(True) == 1 and "tgos.mode=general" in v.pc.modes[n], "the first of them, and no other, was General mode")
+    v.runs("older", "the way back after a first start in General mode")
+    v.r.check("Current boot: protected" in v.out("tgos mode status"), "and the start that stays is protected")
+    person_sees(v)
+    v.update("fails", arrives=False)
 
 
 @case("2.2 1.7")

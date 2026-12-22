@@ -119,6 +119,7 @@ class Pc:
             self.loop = line.split(":")[0]
             self.detach()
         self.starts: list[str] = []                         # what happened at each start since the last look
+        self.modes: list[str] = []                          # the kernel parameters of every start that reached the kernel
         self.entry, self.boot_id = None, None
 
     # --- the disk
@@ -240,6 +241,7 @@ class Pc:
         if choice is None and (other := self.general()):
             options, entry = other, next(n for n, e in enumerate(menu) if re.search(r"ostree=(\S+)", e["options"])[1] in other)
         self.entry = entry
+        self.modes.append(options)
         if "systemd.unit=emergency.target" in options or not menu[entry]["loads"]:
             self.detach()
             return self.note("stopped")
