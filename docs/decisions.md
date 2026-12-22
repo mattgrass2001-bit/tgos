@@ -4470,10 +4470,11 @@ Open decisions that only the project's owner can take are not recorded here unti
   A locked update ([D-086](#d-086)) and a running count of greenboot are left alone, as before.
 - **Why:** `bootc status` reads the disk itself and needs no service. Everything after the trigger stays greenboot's.
 - **Rejected alternatives:**
-  1. Keeping rpm-ostree's service running until the shutdown. It would have to be held for days, and greenboot's step may still come
-     after its end.
+  1. Keeping rpm-ostree's service running until the shutdown, for example with `IdleExitTimeout=0` in `/etc/rpm-ostreed.conf`, which
+     the upstream report names. A service of root would run all day for one question at the shutdown.
   2. Setting the trigger when the update is loaded. An update that is replaced or dropped before the restart would leave a wrong name.
-  3. Waiting for greenboot. A report for it is due, but installed systems need the way back now.
+  3. Waiting for greenboot. The fault is reported there ([issue 261](https://github.com/fedora-iot/greenboot-rs/issues/261), open on
+     2026-12-22), but installed systems need the way back now.
 - **Consequences:**
   - The step's limit is 90 s for each of its two commands instead of the base's 15 s, because bootc may take up to 30 s on a busy disk.
     A shutdown without a loaded update asks nothing more than before.
