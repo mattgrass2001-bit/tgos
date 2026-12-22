@@ -370,6 +370,32 @@ def to_the_other_edition_with_an_update_pending(v: SoftEdge):
     v.runs("newer", "and its updates arrive")
 
 
+def is_told(v: SoftEdge) -> None:
+    """The person learns at the login and from `status` that the loaded update did not arrive (KI-250)."""
+    text, note = person_sees(v), json.loads(v.out("cat /run/tgos/update-notice.json") or "{}")
+    v.r.check(note.get("kind") == "not_written" and bool(note.get("why")) and note["why"] in text, f"the login notice and `status` say that the update did not arrive: {note}")
+
+
+@case("2.3 2.8")
+def full_boot_partition_for_days(v: SoftEdge):
+    """`/boot` is full, the daily update loads the same version each day, and each shutdown fails to write it into the boot menu."""
+    v.fill("/boot", 0)
+    v.serve("kernel")
+    for day in (1, 2):
+        daily(v)
+        v.r.check("+kernel" in v.names(), f"day {day}: the update is loaded ({v.names()})")
+        v.restart()
+        v.runs("older", f"day {day}: it could not be written into the boot menu")
+        is_told(v)
+    v.restart()
+    v.runs("older", "a start with nothing loaded before")
+    v.r.check(json.loads(v.out("cat /run/tgos/update-notice.json"))["kind"] == "none", "which tells nothing")
+    v.empty("/boot")
+    v.update("kernel")
+    v.restart()
+    v.runs("kernel", "with room again the update arrives")
+
+
 @case("2.2 1.7")
 def full_disk_at_the_restart(v: SoftEdge):
     """The disk fills up after the update is loaded: writing it into the boot menu happens at the shutdown."""
@@ -379,7 +405,7 @@ def full_disk_at_the_restart(v: SoftEdge):
     now = v.names().split(" | ")[0].strip("*+")
     v.r.check(now in ("older", "good"), f"{now} runs")
     v.runs(now, "after a restart with a full disk")
-    person_sees(v)
+    is_told(v) if now == "older" else person_sees(v)
     v.empty("/var")
     if now != "good":
         v.update("good")

@@ -89,6 +89,12 @@ def sh(*cmd, check=True, **kw) -> str:
     return p.stdout
 
 
+def free(loop: str) -> None:
+    for i in (1, 2, 3):
+        sh("delpart", loop, i, check=False)
+    sh("losetup", "-d", loop, check=False)
+
+
 class Pc:
     def __init__(self, disk: Path, image: Path, store: Path, netns: str):
         """disk: a raw file on a file system with reflinks. image: an unpacked image with ostree-prepare-root (the "initramfs")."""
@@ -103,7 +109,15 @@ class Pc:
 
     # --- the disk
     def attach(self) -> None:
-        self.loop = sh("losetup", "-f", "--show", self.disk).strip()
+        for line in sh("losetup", "-a").splitlines():      # disks of ended PCs whose partitions were in use a moment too long: they hold their space
+            if str(self.disk.parent) in line and line.endswith("(deleted))"):
+                free(line.split(":")[0])
+        self.loop, passed = sh("losetup", "-f", "--show", self.disk).strip(), []
+        while list(Path("/sys/class/block").glob(Path(self.loop).name + "p*")):         # partitions of an earlier disk are still in use
+            passed.append(self.loop)
+            self.loop = sh("losetup", "-f", "--show", self.disk).strip()
+        for loop in passed:
+            free(loop)
         for i in (1, 2, 3):
             a, b = (int(re.search(rf"{w} sector: (\d+)", sh("sgdisk", f"-i{i}", self.disk))[1]) for w in ("First", "Last"))
             sh("addpart", self.loop, i, a, b - a + 1)
