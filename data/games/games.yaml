@@ -29,6 +29,7 @@
 # `played_via_steam_appid` (optional): the Steam app through which a way of playing that has no Steam app of its own is started (FACEIT's
 # Counter-Strike 2 is started from Counter-Strike 2, app 730). `tgos games` and the dashboard read it (src/tgos/games.py), to name
 # that way next to the game; it is not the title's own app, and Valve's rating of that app does not cover it.
+# Call of Duty: Warzone has a store page of its own (1962663), but the app that Steam installs and starts is "Call of Duty" (1938090).
 # `launcher_ids` (optional): the title's ids in other launchers, always quoted lists, for the same readers (tgos.games.LAUNCHERS):
 #   epic            the Epic Games Store's AppName, as in legendary's installed.json, the Epic Games Launcher's *.item manifests and its Linux version's
 #                   installations.jsonl. Source: the CODENAME of the store `egs` in https://github.com/Open-Wine-Components/umu-database;
@@ -770,6 +771,7 @@ games:
         rows: [RIC-2, RIC-3]
     last_reviewed: 2026-12-22
     steam_appid: 1962663
+    played_via_steam_appid: 1938090
     valve: {steamos: unknown, deck: unknown, note: "Call of Duty app 1938090: unsupported, UnsupportedAntiCheat_Other"}
   # ------------------------------------------------------------------------------------------- Riot Vanguard
   - id: valorant

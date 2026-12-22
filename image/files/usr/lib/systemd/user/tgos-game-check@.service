@@ -1,0 +1,26 @@
+[Unit]
+Description=TGOS: why did this game close? (%i)
+Documentation=file:///usr/share/doc/tgos/image-README.md
+# E-530, D-255 to D-257. Started by tgos-game-watch.service for one start of a game that has ended ("steam-1938090-1797397424": launcher, app, time).
+# Reads the launchers' and the anti-cheat's log files, systemd's list of crashes and /run/tgos/status.json, saves a report in ~/.local/state/tgos/problems,
+# and shows a notice where one helps. It stays while the notice can still be clicked, at most half an hour. No limit here reaches the dashboard that a click
+# opens: that one gets a unit of its own (systemd-run).
+PartOf=graphical-session.target
+CollectMode=inactive-or-failed
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/tgos why --check %i
+RuntimeMaxSec=35min
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX
+LockPersonality=yes
+RestrictRealtime=yes
+SystemCallArchitectures=native
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+UMask=0077
+Nice=10
+CPUQuota=50%
+TasksMax=16
+MemoryMax=512M

@@ -1,0 +1,449 @@
+"""What the launchers and the anti-cheats wrote about a game's start and end (E-530; the facts behind `tgos why`, tgos.whygame).
+
+It reads log files and folders' names, and nothing else (D-256). It never opens, traces, signals or loads anything into a game, a launcher or an
+anti-cheat, does not read /proc, and needs no root. The one program it runs is `journalctl`, for the crashes that systemd has
+already recorded.
+
+The formats are those of a real PC (evidence/why-game-quit/README.md):
+
+* Steam, `logs/gameprocess_log.txt`: each process of a game with its number, and "Remove <app> from running list" when the last one is gone.
+  An exit code of 0 does not say that nothing crashed: Civilization VI crashed with signal 11 and Steam wrote 0. The first process has the game's
+  code, all others -1. Under Proton only the lowest byte of the game's own code is left.
+* systemd's record of crashes has the number of the process, so it can be joined to Steam's lines. A Windows game can crash without such a record:
+  Wine catches the fault and ends normally.
+* the Epic Games Launcher for Linux, its own log: which of Easy Anti-Cheat's requirements it finds missing ("EAC readiness checked"), a game's
+  start, and its end. Its line about a start also holds the player's sign-in token. That line is matched up to the game's name, and never copied.
+* Easy Anti-Cheat, `anticheatlauncher.log` in the game's Proton folder: how its launcher ended, with a number and words.
+* Fortnite's own log: "Sanction state updated", Epic's servers' answer about the PC.
+
+Everything read here can be written by a game. So every text that is kept is cut and cleaned, every file is read up to a limit, links are not
+followed, and no text decides more than which sentence a player reads."""
+from __future__ import annotations
+
+import json
+import os
+import re
+import stat
+import subprocess
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from .games import VdfError, clean, get_ci, library_folders, read_vdf, steam_roots, steamapps_dir
+from .launchers import EPIC_LINUX
+
+MAX_TAIL = 2 * 1024 * 1024          # of a log, the end is read
+MAX_LINE = 8192                     # a longer line is cut before it is matched
+MAX_PIDS = 4096
+STAMP = r"\[(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)\] "
+STEAM_ADD = re.compile(STAMP + r"AppID (\d{1,20}) adding PID (\d{1,10}) as a tracked process(?: (\".*))?")
+STEAM_GONE = re.compile(STAMP + r"AppID (\d{1,20}) no longer tracking PID (\d{1,10}), exit code (-?\d{1,10})")
+STEAM_END = re.compile(STAMP + r"Remove (\d{1,20}) from running list")
+ISO = r"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.\d+)?Z "
+EPIC_READY = re.compile(ISO + r".{0,200}? EAC readiness checked: (\d{1,3}) failing \(\[([A-Za-z0-9_, ]{0,600})\]\)")
+EPIC_START = re.compile(ISO + r".{0,200}? Spawning game process .{0,200}?\bapp_id=[^ ]{0,200}?:([A-Za-z0-9_.-]{1,80}) ")
+EPIC_END = re.compile(ISO + r".{0,200}? Game session ended (.*)")
+EPIC_APP = re.compile(r"\bapp_id=[^ ]{0,200}?:([A-Za-z0-9_.-]{1,80})(?: |$)")          # the fields after "Game session ended", in any order: they changed
+EPIC_CODE = re.compile(r"\bexit_code=(-?\d{1,12})\b")                                    # between the launcher's versions of December 2026
+EPIC_SIGNAL = re.compile(r"\b(?:exit_)?signal=(\d{1,3})\b")
+EPIC_HOMES = tuple(Path(p) for p in EPIC_LINUX)
+EPIC_LOG = re.compile(r"EpicGamesLauncher_[0-9_-]{8,40}\.log")
+EAC_LOG = "anticheatlauncher.log"
+EAC_RESULT = re.compile(r"Launcher finished with: (\d{1,6}), '(.{0,300})'\.?")
+EAC_OPEN = re.compile(r"Log file open, (\d{4}-\d\d-\d\d) (\d\d:\d\d:\d\d)Z")
+EAC_LOADED = 301                    # "Easy Anti-Cheat successfully loaded in-game"
+SANCTION = re.compile(r"Sanction state updated: restriction (active|inactive), (\d{1,3}) requirement\(s\), blocked from play: (yes|no)")
+JOURNAL_SECONDS = 20
+
+
+@dataclass
+class Readiness:
+    """What Epic's launcher found missing for Easy Anti-Cheat Linux v2, in its own names."""
+    time: float
+    failing: list[str]
+
+
+@dataclass
+class Session:
+    """One start of a game, from its launcher's log."""
+    launcher: str                    # steam | epic
+    app: str                         # Steam's app id, Epic's AppName
+    start: float                     # seconds since 1970
+    end: float | None = None
+    exit_code: int | None = None     # the launcher's; 0 is no proof of a clean end
+    pids: set[int] = field(default_factory=set)
+    proton: bool = False
+    signal: int | None = None        # Epic's launcher: the signal that ended the game, if it names one
+    ready: Readiness | None = None   # Epic's launcher: its last check of this PC before this start
+
+    @property
+    def lasted(self) -> float:
+        return max(0.0, (self.end if self.end is not None else self.start) - self.start)
+
+
+def local_seconds(text: str) -> float | None:
+    """Steam's time stamp: the PC's own clock, without a zone."""
+    try:
+        return time.mktime(time.strptime(text, "%Y-%m-%d %H:%M:%S"))
+    except (ValueError, OverflowError):
+        return None
+
+
+def utc_seconds(text: str) -> float | None:
+    import calendar
+    try:
+        return float(calendar.timegm(time.strptime(text, "%Y-%m-%dT%H:%M:%S")))
+    except (ValueError, OverflowError):
+        return None
+
+
+class SteamLog:
+    """Reads gameprocess_log.txt line by line. `feed` returns the session that a line ends, else None. A second start of a game that has not
+    ended (Steam was killed) replaces the first."""
+
+    def __init__(self) -> None:
+        self.running: dict[str, Session] = {}
+
+    def feed(self, line: str) -> Session | None:
+        line = line[:MAX_LINE].rstrip("\r\n")
+        m = STEAM_ADD.match(line)
+        if m:
+            at, app, pid, command = local_seconds(m[1]), m[2], int(m[3]), m[4]
+            if at is None:
+                return None
+            s = self.running.get(app)
+            if s is None or (command and all_gone(s)):
+                s = self.running[app] = Session("steam", app, at)
+            if command and "/proton" in command:
+                s.proton = True
+            if len(s.pids) < MAX_PIDS:
+                s.pids.add(pid)
+            return None
+        m = STEAM_GONE.match(line)
+        if m:
+            s = self.running.get(m[2])
+            if s is not None and int(m[4]) != -1:          # every process but the first ends with -1
+                s.exit_code = int(m[4])
+            if s is not None:
+                s.end = local_seconds(m[1])
+            return None
+        m = STEAM_END.match(line)
+        if m:
+            s = self.running.pop(m[2], None)
+            at = local_seconds(m[1])
+            if s is None or at is None:
+                return None
+            s.end = max(at, s.start)
+            return s
+        return None
+
+
+def all_gone(s: Session) -> bool:
+    return s.exit_code is not None and s.end is not None
+
+
+class EpicLog:
+    """Reads the log of the Epic Games Launcher for Linux. Remembers the last readiness check."""
+
+    def __init__(self) -> None:
+        self.running: dict[str, Session] = {}
+        self.ready: Readiness | None = None
+
+    def feed(self, line: str) -> Session | None:
+        line = line[:MAX_LINE]
+        m = EPIC_READY.match(line)
+        if m:
+            at = utc_seconds(m[1])
+            names = [n.strip() for n in m[3].split(",") if n.strip()]
+            if at is not None and len(names) == int(m[2]):
+                self.ready = Readiness(at, names)
+            return None
+        m = EPIC_START.match(line)
+        if m:
+            at = utc_seconds(m[1])
+            if at is not None:
+                self.running[m[2]] = Session("epic", m[2], at, proton=True, ready=self.ready)
+            return None
+        m = EPIC_END.match(line)
+        if m:
+            app, code, signal = (p.search(m[2]) for p in (EPIC_APP, EPIC_CODE, EPIC_SIGNAL))
+            name = app[1] if app else next(iter(self.running)) if len(self.running) == 1 else ""
+            s, at = self.running.pop(name, None), utc_seconds(m[1])
+            if s is None or at is None:
+                return None
+            s.end = max(at, s.start)
+            s.exit_code = int(code[1]) if code else None
+            s.signal = int(signal[1]) if signal else None
+            return s
+        return None
+
+
+# --- files ---------------------------------------------------------------------------------------------------------------------------------
+
+def open_log(path: Path) -> int | None:
+    """A log as a file descriptor, or None. No links, regular files only: a pipe would hold the reader up."""
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+    except OSError:
+        return None
+    if stat.S_ISREG(os.fstat(fd).st_mode):
+        return fd
+    os.close(fd)
+    return None
+
+
+def tail(path: Path, limit: int = MAX_TAIL) -> list[str]:
+    """The last lines of a log, at most `limit` bytes of it; [] if it cannot be read."""
+    fd = open_log(path)
+    if fd is None:
+        return []
+    try:
+        with os.fdopen(fd, "rb") as f:
+            size = os.fstat(f.fileno()).st_size
+            f.seek(max(0, size - limit))
+            data = f.read(limit)
+    except OSError:
+        return []
+    lines = data.decode("utf-8", "replace").split("\n")
+    return lines[1:] if size > limit else lines
+
+
+class Follow:
+    """New whole lines of a log that another program writes, also after it was replaced (`.previous`) or cut. The file that is there at the
+    first look is read from `behind` bytes before its end: a game may be running already."""
+
+    def __init__(self, path: Path, behind: int = 0):
+        self.path, self.fd, self.rest, self.first, self.behind = path, None, b"", True, behind
+
+    def close(self) -> None:
+        if self.fd is not None:
+            os.close(self.fd)
+        self.fd, self.rest = None, b""
+
+    def _read(self) -> list[str]:
+        out = []
+        while True:
+            data = os.read(self.fd, 1 << 16)
+            if not data:
+                return out
+            *whole, self.rest = (self.rest + data).split(b"\n")
+            self.rest = self.rest[-MAX_LINE:]
+            out += [w[:MAX_LINE].decode("utf-8", "replace") for w in whole]
+            if len(out) > 100_000:                 # what is left comes at the next look
+                return out
+
+    def lines(self) -> list[str]:
+        out = []
+        try:
+            if self.fd is not None:
+                out = self._read()
+                mine, there = os.fstat(self.fd), None
+                try:
+                    there = os.stat(self.path, follow_symlinks=False)
+                except FileNotFoundError:
+                    return out
+                if (there.st_dev, there.st_ino) == (mine.st_dev, mine.st_ino) and mine.st_size >= os.lseek(self.fd, 0, os.SEEK_CUR):
+                    return out
+                self.close()
+            self.fd = open_log(self.path)
+            if self.fd is not None:
+                if self.first:
+                    size = os.fstat(self.fd).st_size
+                    os.lseek(self.fd, max(0, size - self.behind), os.SEEK_SET)
+                    if size > self.behind:
+                        self.rest = b"\0"           # the line that is cut in two matches nothing
+                out += self._read()
+        except OSError:
+            self.close()
+        finally:
+            self.first = False
+        return out
+
+
+# --- Steam's folders ------------------------------------------------------------------------------------------------------------------------
+
+@dataclass
+class Installed:
+    """Where a Steam game lies: its name, its folder, and its Proton folder (compatdata/<app>/pfx), each None when not there."""
+    name: str = ""
+    folder: Path | None = None
+    prefix: Path | None = None
+
+
+def steam_logs(home: Path) -> list[Path]:
+    return [r / "logs" / "gameprocess_log.txt" for r in steam_roots(home)]
+
+
+def installed(home: Path, app: str) -> Installed:
+    out, problems = Installed(), []
+    if not re.fullmatch(r"\d{1,20}", app):
+        return out
+    for root in steam_roots(home):
+        for lib in library_folders(root, problems, home):
+            apps = steamapps_dir(lib)
+            if apps is None:
+                continue
+            if out.prefix is None and (apps / "compatdata" / app / "pfx").is_dir():
+                out.prefix = apps / "compatdata" / app / "pfx"
+            if out.folder is not None:
+                continue
+            try:
+                state = get_ci(read_vdf(apps / f"appmanifest_{app}.acf"), "AppState")
+            except VdfError:
+                continue
+            if not isinstance(state, dict):
+                continue
+            name, folder = get_ci(state, "name"), get_ci(state, "installdir")
+            out.name = clean(name, 120) if isinstance(name, str) else ""
+            if isinstance(folder, str) and folder and "/" not in folder and folder not in (".", "..") and (apps / "common" / folder).is_dir():
+                out.folder = apps / "common" / folder
+    return out
+
+
+# --- which anti-cheat a game brings ---------------------------------------------------------------------------------------------------------
+
+# Names of files and folders that belong to one anti-cheat, in small letters. Only the names are looked at.
+SHIPPED = (
+    (re.compile(r"easyanticheat(_eos)?|easyanticheat_(eos_)?setup\.exe|start_protected_game\.exe"), "easy-anti-cheat"),
+    (re.compile(r"battleye|beservice(_x64)?\.exe|belauncher\.ini"), "battleye"),
+    (re.compile(r"eaanticheat\..*|__installer/eaanticheat"), "javelin"),
+    (re.compile(r"anticheatexpert|ace-(base|setup|guard).*"), "ace"),
+    (re.compile(r"gameguard|gamemon(64)?\.des"), "gameguard"),
+    (re.compile(r"xigncode"), "xigncode"),
+)
+MAX_NAMES = 4000
+
+
+def shipped_anti_cheats(folder: Path | None, depth: int = 3) -> list[str]:
+    """The anti-cheats whose files lie in a game's folder, by name, a few folders deep. Files are not opened and links are not followed."""
+    found: list[str] = []
+    todo, seen = [(folder, 0)] if folder else [], 0
+    while todo and seen < MAX_NAMES:
+        here, level = todo.pop(0)
+        try:
+            with os.scandir(here) as names:
+                for e in names:
+                    seen += 1
+                    if seen >= MAX_NAMES:
+                        break
+                    for pattern, ac in SHIPPED:
+                        if ac not in found and pattern.fullmatch(e.name.lower()):
+                            found.append(ac)
+                    if level + 1 < depth and e.is_dir(follow_symlinks=False):
+                        todo.append((Path(e.path), level + 1))
+        except OSError:
+            continue
+    return found
+
+
+# --- what the anti-cheat said ----------------------------------------------------------------------------------------------------------------
+
+@dataclass
+class Said:
+    """One message of an anti-cheat or a launcher about this start, in its own words."""
+    who: str                         # "Easy Anti-Cheat", "Epic's servers"
+    ok: bool                         # it says that it started or let the player in
+    words: str = ""                  # its words, cleaned; shown in quotation marks
+    code: int | None = None
+
+
+def eac_logs(prefix: Path | None) -> list[Path]:
+    """Easy Anti-Cheat's launcher logs in a Proton folder, newest first."""
+    if prefix is None:
+        return []
+    base = prefix / "drive_c/users/steamuser/AppData/Roaming/EasyAntiCheat"
+    out = []
+    try:
+        for product in list(os.scandir(base))[:50]:
+            if not product.is_dir(follow_symlinks=False):
+                continue
+            for deployment in [product, *list(os.scandir(product.path))[:50]]:
+                if deployment.is_dir(follow_symlinks=False):
+                    p = Path(deployment.path) / EAC_LOG
+                    try:
+                        st = os.lstat(p)
+                    except OSError:
+                        continue
+                    if stat.S_ISREG(st.st_mode):
+                        out.append((st.st_mtime, p))
+    except OSError:
+        pass
+    return [p for _, p in sorted(out, key=lambda x: x[0], reverse=True)]
+
+
+def eac_said(prefix: Path | None, s: Session, slack: float = 5) -> Said | None:
+    """How Easy Anti-Cheat's launcher ended in this session, from its newest log. The log has to be of this session: written after its start, and
+    opened in it, by the date in its first line (the other lines have only a time)."""
+    for p in eac_logs(prefix)[:1]:
+        try:
+            changed = os.lstat(p).st_mtime
+        except OSError:
+            return None
+        if changed < s.start - slack:
+            return None                                    # of an earlier start
+        lines = tail(p, 512 * 1024)
+        for i in range(len(lines) - 1, -1, -1):            # a log that several starts share: only the newest start's lines
+            m = EAC_OPEN.search(lines[i][:MAX_LINE])
+            if m:
+                opened = utc_seconds(f"{m[1]}T{m[2]}")
+                if opened is None or not s.start - slack <= opened <= (s.end or time.time()) + slack:
+                    return None
+                lines = lines[i:]
+                break
+        for line in reversed(lines):
+            m = EAC_RESULT.search(line[:MAX_LINE])
+            if m:
+                return Said("Easy Anti-Cheat", int(m[1]) == EAC_LOADED, clean(m[2], 200), int(m[1]))
+    return None
+
+
+FORTNITE_LOG = "compat/compatdata/Fortnite/pfx/drive_c/users/steamuser/AppData/Local/FortniteGame/Saved/Logs/FortniteGame.log"
+
+
+def fortnite_said(home: Path, s: Session, slack: float = 5) -> Said | None:
+    """What Epic's servers answered about this PC, as Fortnite logged it last in this session."""
+    for base in EPIC_HOMES:
+        p = home / base / FORTNITE_LOG
+        try:
+            if os.lstat(p).st_mtime < s.start - slack:
+                continue
+        except OSError:
+            continue
+        for line in reversed(tail(p)):
+            m = SANCTION.search(line[:MAX_LINE])
+            if m:
+                return Said("Fortnite", m[3] == "no", clean(m[0], 200), int(m[2]))
+    return None
+
+
+# --- crashes that systemd recorded ------------------------------------------------------------------------------------------------------------
+
+SIGNALS = {4: "an invalid instruction", 5: "a trap", 6: "the program gave up by itself", 7: "a bus error", 8: "a calculation error", 11: "a memory error"}
+COREDUMP = "MESSAGE_ID=fc2e22bc6ee647b6b90729ab34a250b1"          # systemd: SD_MESSAGE_COREDUMP
+CRASH_FIELDS = "COREDUMP_PID,COREDUMP_SIGNAL,COREDUMP_USER_UNIT"
+
+
+def crash_signal(s: Session, run=subprocess.run) -> int | None:
+    """The signal that ended one of this session's processes, from the journal's records of systemd-coredump; 0 if there is no such record, None
+    if the journal could not be asked. A record belongs to the session if its process is one that Steam listed, or if it ran in the unit that Steam or Epic's launcher makes for the game."""
+    units = re.compile(rf"app-steam-app{re.escape(s.app)}-\d+\.scope" if s.launcher == "steam" else rf"app-{re.escape(s.app)}@[0-9a-f]+\.service")
+    end = f"--until=@{int(s.end) + 60}" if s.end is not None else "--until=now"
+    try:
+        r = run(["journalctl", "--quiet", "--no-pager", "--output=json", f"--output-fields={CRASH_FIELDS}", f"--since=@{int(s.start)}", end, COREDUMP],
+                capture_output=True, text=True, errors="replace", timeout=JOURNAL_SECONDS, stdin=subprocess.DEVNULL)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+    if r.returncode not in (0, 1):                        # 1: no entry matches
+        return None
+    for line in (r.stdout or "").splitlines()[-200:]:
+        try:
+            row = json.loads(line)
+        except (ValueError, RecursionError):
+            continue
+        if not isinstance(row, dict):
+            continue
+        pid, sig, unit = (row.get(k) for k in CRASH_FIELDS.split(","))
+        pid, sig = (int(x) if isinstance(x, str) and re.fullmatch(r"[0-9]{1,10}", x) else None for x in (pid, sig))
+        if sig and (pid in s.pids or (isinstance(unit, str) and units.fullmatch(unit))):
+            return sig
+    return 0

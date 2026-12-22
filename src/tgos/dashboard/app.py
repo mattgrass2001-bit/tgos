@@ -1,6 +1,6 @@
 """GTK4 + libadwaita front end of the TGOS security dashboard. Runs UNPRIVILEGED.
 
-It renders tgos.dashboard.model.DashboardModel and nothing else: no status is computed here. Privileged work
+It renders tgos.dashboard.model.DashboardModel, and the pages Updates (tgos.dashboard.updates) and Problems (tgos.problems): no status is computed here. Privileged work
 (re-measuring, attestation, boot-mode switch) is delegated to systemd units / pkexec (see actions.py).
 """
 from __future__ import annotations
@@ -21,6 +21,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, Graphene, Gtk, Pango  # noqa: E40
 
 from .. import __version__  # noqa: E402
 from .. import games as _games  # noqa: E402
+from .. import problems, whygame  # noqa: E402
 from . import actions as act  # noqa: E402
 from . import updates as upd  # noqa: E402
 from .model import (BASIS, GATING_TEXT, PROVENANCE, STATUS_LABEL, CheckRow, DashboardModel, build_model,  # noqa: E402
@@ -36,7 +37,7 @@ STATUS_CSS = {"pass": "success", "fail": "error", "warn": "warning", "unknown": 
 WATCH_SECONDS = 10               # between two looks at whether an open window still tells the truth (KI-205)
 PAGES = (("overview", "Overview", "security-high-symbolic"), ("checks", "All checks", "view-list-symbolic"),
          ("games", "Games", "input-gaming-symbolic"), ("updates", "Updates", "tgos-updates-symbolic"),
-         ("attestation", "Attestation", "network-server-symbolic"))
+         ("problems", "Problems", "tgos-problems-symbolic"), ("attestation", "Attestation", "network-server-symbolic"))
 
 UPDATES_AGAIN = 15               # seconds between two looks at a running update, while the Updates page is on the screen
 
@@ -287,7 +288,7 @@ class DashboardWindow(Adw.ApplicationWindow):
         self.reload()
         self.connect("notify::is-active", lambda *_: self.on_return())
         GLib.timeout_add_seconds(WATCH_SECONDS, self.watch)
-        self.stack.connect("notify::visible-child-name", lambda *_: self.read_updates())
+        self.stack.connect("notify::visible-child-name", lambda *_: (self.read_updates(), self.read_problems()))
         self.show_page(getattr(args, "page", None))
 
     # ---- data ---------------------------------------------------------------------------------------------------
@@ -364,7 +365,13 @@ class DashboardWindow(Adw.ApplicationWindow):
             return
         if self.stack.get_visible_child_name() == name:
             self.read_updates()                    # a click on a notice, with the page on the screen already
+            self.read_problems()
         self.stack.set_visible_child_name(name)
+
+    def read_problems(self):
+        """The page Problems came into view: with the reports that are there now."""
+        if self.stack.get_visible_child_name() == "problems":
+            self.render_page("problems")
 
     def read_updates(self):
         """Ask tgos-failed-updates what updates do: each time the Updates page comes into view, on a refresh, after going back, and every
@@ -431,7 +438,7 @@ class DashboardWindow(Adw.ApplicationWindow):
         content.set_margin_start(12)
         content.set_margin_end(12)
         {"overview": self.build_overview, "checks": self.build_checks, "games": self.build_games,
-         "updates": self.build_updates, "attestation": self.build_attestation}[name](content)
+         "updates": self.build_updates, "problems": self.build_problems, "attestation": self.build_attestation}[name](content)
         clamp = Adw.Clamp()
         clamp.set_maximum_size(1160)
         clamp.set_tightening_threshold(900)
@@ -605,8 +612,8 @@ class DashboardWindow(Adw.ApplicationWindow):
             g = group(gm.title, f"{gm.publisher} - anti-cheat: {ac}")
             if gm.on_this_pc and gm.played_through:
                 g.set_header_suffix(flag_badge("PLAYED THROUGH A GAME ON THIS PC", "tgos-installed",
-                                               f"Played through {gm.played_through}, which is in your Steam library. This way of playing has no "
-                                               "Steam app of its own, so TGOS cannot tell whether you use it."))
+                                               f"Played through {gm.played_through}, which is in your Steam library. It has no "
+                                               "entry of its own there, so TGOS cannot tell whether you use it."))
             elif gm.on_this_pc:
                 g.set_header_suffix(flag_badge("ON THIS PC", "tgos-installed", "Found in your game library"))
             pr = action_row("Platform readiness on this machine", gm.platform.label, gm.platform.status)
@@ -691,6 +698,60 @@ class DashboardWindow(Adw.ApplicationWindow):
         if u.skipped_note or not u.skipped:
             g.add(action_row(u.skipped_note or "None"))
         box.append(g)
+
+    def build_problems(self, box: Gtk.Box):
+        """Saved reports about games that quit and crashes of the PC (tgos.problems; E-530, D-255): this person's own and root's, newest first.
+        Always about this machine, so not with test data on the other pages. Every text in a report is data and is shown as plain text."""
+        a = self.args
+        if a.status_file or getattr(a, "testing_env_run_dir", False):
+            box.append(card(hbox(10, status_icon("unknown", 22), label("Showing a status file, not this machine: the reports about this PC are not read.")),
+                            css="tgos-tile"))
+            return
+        home = Path.home()
+        found, bad = problems.read_all(home)
+        for i, p in enumerate(found[:problems.SHOWN]):
+            if i == 0:
+                parts = [label(p.title, "title-3"), label(problems.local_time(p.time), "dim-label"), label(p.summary, selectable=True)]
+                for s in p.sections:
+                    parts.append(label(s.heading, "tgos-tile-title"))
+                    parts += [label(line, selectable=True) for line in s.lines]
+                parts.append(label(problems.where(p, home), "dim-label", "tgos-section-note", selectable=True))
+                box.append(card(*parts, spacing=8, css="tgos-verdict"))
+                continue
+            if i == 1:
+                earlier = group("Earlier")
+                box.append(earlier)
+            row = Adw.ExpanderRow()
+            row.set_use_markup(False)
+            row.set_title(p.title)
+            row.set_subtitle(problems.local_time(p.time))
+            row.add_row(action_row("In short", p.summary))
+            for s in p.sections:
+                row.add_row(action_row(s.heading, "\n".join(s.lines)))
+            row.add_row(action_row("Saved in", problems.where(p, home)))
+            earlier.add(row)
+        if not found:
+            box.append(card(hbox(10, status_icon("pass", 22), label("Nothing to show: TGOS has saved no report about a game or a crash of this PC.")), css="tgos-tile"))
+        if bad:
+            g = group("Could not be read")
+            for text in bad[:10]:
+                g.add(action_row(text))
+            box.append(g)
+
+        on = whygame.notices_on(home)
+        b = Gtk.Button(label="Turn these notices off" if on else "Turn these notices on")
+        b.connect("clicked", lambda *_: self.on_game_notices(not on))
+        b.set_halign(Gtk.Align.START)
+        box.append(card(label("When a game closes and nobody says why", "title-4"), label(problems.ABOUT),
+                        label("TGOS shows a notice when that happens." if on else "The notices are off. The reports are still saved here."), b, spacing=8, css="tgos-tile"))
+
+    def on_game_notices(self, on: bool):
+        try:
+            whygame.set_notices(Path.home(), on)
+        except OSError as exc:
+            self.toast(f"Could not save the setting: {exc.strerror or exc}")
+            return
+        self.render_page("problems")
 
     def build_attestation(self, box: Gtk.Box):
         self.lifetime_row: Adw.ActionRow | None = None  # its countdown goes on in watch()

@@ -1,0 +1,240 @@
+"""Saved reports about something that went wrong on this PC, in plain words (format tgos-problem/1; D-255).
+
+One report is one JSON file and, beside it, the same or more as plain text (`<id>.txt`). Two programs write them:
+
+* `tgos why --watch` (tgos.whygame), as the player: a game that quit at its start or was refused by its anti-cheat. Folder
+  ~/.local/state/tgos/problems, kind "game_quit".
+* the PC's crash report, as root: a crash of the whole system. Folder /var/lib/tgos/problems, kind "system_crash". Its text file is the
+  cleaned kernel log and only an administrator can read it.
+
+The dashboard's page Problems and `tgos why` read both. A report of root is taken only from a folder and a file that nobody else can
+write, as the platform status is (sources.read_root_json). Every string in a report is data: it is made printable and short before it is shown,
+and nothing in it is run or opened.
+
+Fields: format, kind, id, time (UTC, "2026-12-22T21:30:00Z"), boot_id ("" if unknown), title, summary, sections: a list of {"heading", "lines"}.
+Unknown fields are ignored."""
+from __future__ import annotations
+
+import datetime as dt
+import json
+import os
+import re
+import stat
+import tempfile
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+
+from .evidence import strict_json_loads
+from .games import clean, shown_path
+
+FORMAT = "tgos-problem/1"
+KINDS = ("game_quit", "system_crash")
+SYSTEM_DIR = Path("/var/lib/tgos/problems")
+USER_DIR = Path(".local/state/tgos/problems")      # below the home directory, or below $XDG_STATE_HOME
+ID = re.compile(r"[A-Za-z0-9-]{1,64}")
+TIME = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z", re.ASCII)
+MAX_FILE = 64 * 1024
+MAX_FILES = 200              # per folder; a folder with more shows the newest by name, which holds the time
+KEEP = 50                    # the player's own reports that stay
+MAX_TITLE, MAX_SUMMARY, MAX_LINE = 160, 800, 600
+MAX_SECTIONS, MAX_LINES = 12, 60
+SHOWN = 30                   # reports on the dashboard's page
+ABOUT = ("TGOS looks at what Steam and Epic's launcher write down about a game's start and end, at the messages of the anti-cheat that lie in files, at the "
+         "system's list of crashes, and at its own security checks. It reads files after the game has ended and touches no running game. It says how sure it is, "
+         "and it says so when it does not know.")
+
+
+@dataclass
+class Section:
+    heading: str
+    lines: list[str] = field(default_factory=list)
+
+
+@dataclass
+class Problem:
+    kind: str
+    id: str
+    time: str
+    title: str
+    summary: str
+    sections: list[Section] = field(default_factory=list)
+    boot_id: str = ""
+    format: str = FORMAT
+    # Set by the reader, never written:
+    text_file: str = ""              # where the text beside it lies
+    text_readable: bool = True       # False: an administrator can read it (a kernel log)
+    by_root: bool = False
+
+    def to_json(self) -> dict:
+        d = asdict(self)
+        for k in ("text_file", "text_readable", "by_root"):
+            d.pop(k)
+        return d
+
+
+def make_id(prefix: str, when: float) -> str:
+    """An id that sorts by its time: "game-20261222T213000Z-warzone". `prefix` may hold a word for the end after a "/"."""
+    head, _, tail = prefix.partition("/")
+    stamp = dt.datetime.fromtimestamp(when, dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    tail = re.sub(r"[^a-z0-9]+", "-", tail.lower()).strip("-")
+    return f"{head}-{stamp}{f'-{tail}' if tail else ''}"[:64].rstrip("-")
+
+
+def utc(when: float) -> str:
+    return dt.datetime.fromtimestamp(when, dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def seconds(text: str) -> float:
+    """The time of a report as seconds since 1970; 0 for one that names no real day."""
+    try:
+        return dt.datetime.strptime(text, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.timezone.utc).timestamp()
+    except ValueError:
+        return 0.0
+
+
+def local_time(text: str) -> str:
+    """The time of a report as the clock on the wall showed it."""
+    at = seconds(text)
+    return dt.datetime.fromtimestamp(at).strftime("%Y-%m-%d %H:%M") if at else "at an unknown time"
+
+
+def user_dir(home: Path, env=os.environ) -> Path:
+    state = env.get("XDG_STATE_HOME")
+    return Path(state) / "tgos" / "problems" if state and Path(state).is_absolute() else home / USER_DIR
+
+
+def where(p: Problem, home: Path) -> str:
+    """Where the text of a report lies, for the page: a kernel log is for administrators."""
+    if not p.text_file:
+        return "The text file of this report is gone."
+    path = shown_path(p.text_file, home)
+    return f"As text: {path}" if p.text_readable else f"The technical log is in {path}. An administrator can read it."
+
+
+def as_text(p: Problem) -> str:
+    """A report as a player reads it in a terminal or a text file."""
+    out = [p.title, "=" * min(len(p.title), 100), local_time(p.time), "", p.summary]
+    for s in p.sections:
+        out += ["", s.heading, "-" * min(len(s.heading), 100), *[f"  {line}" for line in s.lines]]
+    return "\n".join(out) + "\n"
+
+
+# --- reading -----------------------------------------------------------------------------------------------------------------------------
+
+def parse(data: object, file_id: str) -> Problem:
+    """One report from its JSON object, every text cleaned and cut. ValueError if it is not a report of this format, or not of this file."""
+    if not isinstance(data, dict) or data.get("format") != FORMAT:
+        raise ValueError(f"not a report of the format {FORMAT}")
+    if data.get("id") != file_id or not isinstance(file_id, str) or not ID.fullmatch(file_id):
+        raise ValueError("its id is not the file's name")
+    kind, when = data.get("kind"), data.get("time")
+    if not isinstance(kind, str) or kind not in KINDS:
+        raise ValueError("of an unknown kind")
+    if not isinstance(when, str) or not TIME.fullmatch(when):
+        raise ValueError("it has no time")
+    title, summary = data.get("title"), data.get("summary")
+    if not isinstance(title, str) or not isinstance(summary, str) or not clean(title, MAX_TITLE):
+        raise ValueError("it has no title or summary")
+    sections = []
+    raw = data.get("sections")
+    for s in (raw if isinstance(raw, list) else [])[:MAX_SECTIONS]:
+        if not isinstance(s, dict) or not isinstance(s.get("heading"), str) or not isinstance(s.get("lines"), list):
+            continue
+        lines = [clean(x, MAX_LINE) for x in s["lines"][:MAX_LINES] if isinstance(x, str)]
+        sections.append(Section(clean(s["heading"], MAX_TITLE), lines))
+    boot = data.get("boot_id")
+    return Problem(kind, file_id, when, clean(title, MAX_TITLE), clean(summary, MAX_SUMMARY), sections,
+                   boot if isinstance(boot, str) and re.fullmatch(r"[0-9a-f-]{36}", boot) else "")
+
+
+def _open_folder(folder: Path, owner: int) -> int | None:
+    """The folder, if it is a real one that belongs to `owner` and that nobody else can write, else None (also when it is not there)."""
+    try:
+        fd = os.open(folder, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
+    except OSError:
+        return None
+    st = os.fstat(fd)
+    if st.st_uid == owner and not st.st_mode & 0o022:
+        return fd
+    os.close(fd)
+    return None
+
+
+def read_folder(folder: Path, owner: int, by_root: bool = False) -> tuple[list[Problem], list[str]]:
+    """The reports in one folder, and what could not be read. Links are not followed; a file of another owner, or one that others can write,
+    is not a report."""
+    fd = _open_folder(folder, owner)
+    if fd is None:
+        return [], []
+    found, bad = [], []
+    try:
+        names = set(os.listdir(fd))
+        for name in sorted((n for n in names if n.endswith(".json") and ID.fullmatch(n[:-5])), key=_age, reverse=True)[:MAX_FILES]:
+            try:
+                one = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC, dir_fd=fd)
+                with os.fdopen(one, "rb") as f:
+                    st = os.fstat(f.fileno())
+                    if not stat.S_ISREG(st.st_mode) or st.st_uid != owner or st.st_mode & 0o022:
+                        raise ValueError("not a file that only its writer can change")
+                    raw = f.read(MAX_FILE + 1)
+                if len(raw) > MAX_FILE:
+                    raise ValueError("too large")
+                p = parse(strict_json_loads(raw.decode("utf-8")), name[:-5])
+            except (OSError, ValueError) as exc:
+                bad.append(f"{clean(name)}: {clean(getattr(exc, 'strerror', None) or str(exc), 120)}")
+                continue
+            p.by_root = by_root
+            if f"{p.id}.txt" in names:
+                p.text_file = str(folder / f"{p.id}.txt")
+                p.text_readable = os.access(f"{p.id}.txt", os.R_OK, dir_fd=fd)
+            found.append(p)
+    except OSError as exc:
+        bad.append(clean(exc.strerror or str(exc)))
+    finally:
+        os.close(fd)
+    return found, bad
+
+
+def _age(name: str) -> str:
+    """What sorts the files of one folder by time: the stamp in the id, wherever it stands."""
+    m = re.search(r"[0-9]{8}T[0-9]{6}Z", name)
+    return m.group(0) if m else ""
+
+
+def read_all(home: Path, env=os.environ, system: Path = SYSTEM_DIR, root: int = 0) -> tuple[list[Problem], list[str]]:
+    """The player's own reports and root's, newest first."""
+    mine, bad = read_folder(user_dir(home, env), os.geteuid())
+    theirs, more = read_folder(system, root, by_root=True)
+    return sorted(mine + theirs, key=lambda p: (p.time, p.id), reverse=True), bad + more
+
+
+# --- writing the player's own ------------------------------------------------------------------------------------------------------------
+
+def _write(folder: Path, name: str, data: bytes) -> None:
+    fd, tmp = tempfile.mkstemp(prefix=".new-", dir=folder)     # mode 0600
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(data)
+        os.replace(tmp, folder / name)
+    except OSError:
+        os.unlink(tmp)
+        raise
+
+
+def save(p: Problem, folder: Path, keep: int = KEEP) -> Path:
+    """Write a report and its text, and remove the player's oldest ones beyond `keep`. Returns the JSON file."""
+    if not ID.fullmatch(p.id):
+        raise ValueError(f"not an id: {p.id!r}")
+    data = json.dumps(p.to_json(), indent=1, ensure_ascii=False).encode("utf-8", "replace")
+    parse(strict_json_loads(data.decode("utf-8")), p.id)            # what the reader would refuse is not written
+    if len(data) > MAX_FILE:
+        raise ValueError("too large")
+    folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+    _write(folder, f"{p.id}.txt", as_text(p).encode("utf-8", "replace"))   # first, so that a report never names a text that is not there
+    _write(folder, f"{p.id}.json", data)
+    ids = sorted({n.rsplit(".", 1)[0] for n in os.listdir(folder) if n.endswith((".json", ".txt")) and ID.fullmatch(n.rsplit(".", 1)[0])
+                  and _age(n)}, key=lambda n: (_age(n), n), reverse=True)
+    for old in ids[keep:]:
+        for end in (".json", ".txt"):
+            (folder / f"{old}{end}").unlink(missing_ok=True)
+    return folder / f"{p.id}.json"

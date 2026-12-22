@@ -59,7 +59,7 @@ class Thing(metaclass=Meta):
 
         def call(*args):
             self.calls.append((name, args))
-            if name in ("append", "add", "set_child", "set_content"):
+            if name in ("append", "add", "add_row", "set_child", "set_content"):
                 self.children = [args[0]] if name.startswith("set_") else [*self.children, args[0]]
             elif name == "connect":
                 self.handlers[args[0]] = args[1]
@@ -463,3 +463,51 @@ def test_a_second_start_hands_its_page_to_the_open_window(app, screen, monkeypat
     monkeypatch.setattr(app.DashboardApp, "run", lambda self, argv: 0, raising=False)
     assert app.run(dash_main.parse_args(["--page", "updates"])) == 0 and sent == [("page", "s", "updates")]
     assert app.run(dash_main.parse_args([])) == 0 and len(sent) == 1
+
+
+# --- the page Problems (tgos.problems; E-530, D-255) -------------------------------------------------------------------------------------
+@pytest.fixture
+def home(tmp_path, monkeypatch):
+    from tgos import problems
+    for name in ("XDG_STATE_HOME", "XDG_CONFIG_HOME"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    monkeypatch.setattr(problems.read_all, "__defaults__", ({}, tmp_path / "root", __import__("os").geteuid()))
+    return tmp_path
+
+
+def problems_text(s):
+    return " | ".join(s.win.page_content["problems"].text())
+
+
+def test_the_page_problems_shows_the_reports_newest_first(screen, home):
+    from tgos import problems
+    s = screen("--page", "problems")
+    assert "TGOS has saved no report" in problems_text(s)
+    mine = problems.user_dir(home, {})
+    for n, title in enumerate(("Apex Legends closed after 9 seconds", "Call of Duty closed after 14 seconds")):
+        problems.save(problems.Problem("game_quit", problems.make_id("game/x", 1797397424 + n), problems.utc(1797397424 + n), title, "Most likely <b>reason</b>.",
+                                       [problems.Section("Security checks of this PC", ["Passed: Secure Boot is on (SB-1)"])]), mine)
+    s.win.show_page("problems")                                    # a click on the notice, with the page on the screen already
+    text = problems_text(s)
+    assert text.index("Call of Duty closed") < text.index("Earlier") < text.index("Apex Legends closed")
+    assert "Passed: Secure Boot is on (SB-1)" in text and "Most likely <b>reason</b>." in text and str(home) not in text
+    s.win.show_page("overview")
+    (mine / next(p.name for p in mine.iterdir() if p.suffix == ".json")).write_text("{")
+    s.win.show_page("problems")
+    assert "Could not be read" in problems_text(s)
+
+
+def test_the_notices_about_games_can_be_switched_off_on_the_page(screen, home):
+    from tgos import whygame
+    s = screen("--page", "problems")
+    for on in (False, True):
+        (b,) = s.win.page_content["problems"].buttons()
+        assert b.props["label"] == ("Turn these notices on" if on else "Turn these notices off")
+        b.handlers["clicked"](b)
+        assert whygame.notices_on(home, {}) is on
+
+
+def test_the_page_problems_reads_nothing_beside_test_data(screen, home, tmp_path):
+    s = screen("--page", "problems", "--status-file", str(tmp_path / "status.json"))
+    assert "Showing a status file, not this machine" in problems_text(s) and s.win.page_content["problems"].buttons() == []
