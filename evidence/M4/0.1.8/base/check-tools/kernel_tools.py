@@ -10,6 +10,7 @@
 import hashlib
 import re
 import struct
+import subprocess
 import sys
 from pathlib import Path
 
@@ -25,10 +26,16 @@ def extract(vmlinuz: Path, out: Path) -> None:
     payload = b[setup + off: setup + off + length]
     magic = payload[:6]
     if payload[:4] == b"\x28\xb5\x2f\xfd":
-        from compression import zstd
-        d = zstd.ZstdDecompressor()
-        data = d.decompress(payload)
-        kind = f"zstd (trailing {len(d.unused_data)} bytes: the appended size field)"
+        try:
+            from compression import zstd
+        except ImportError:                     # Python before 3.14: the zstd command, without the size field at the end
+            data = subprocess.run(["zstd", "-dcq"], input=payload[:-4], stdout=subprocess.PIPE, check=True).stdout
+            assert len(data) == struct.unpack("<I", payload[-4:])[0], "the unpacked kernel does not have the size its image names"
+            kind = "zstd (unpacked by the zstd command; the appended size field is right)"
+        else:
+            d = zstd.ZstdDecompressor()
+            data = d.decompress(payload)
+            kind = f"zstd (trailing {len(d.unused_data)} bytes: the appended size field)"
     elif payload[:6] == b"\xfd7zXZ\x00":
         import lzma
         data = lzma.LZMADecompressor().decompress(payload)

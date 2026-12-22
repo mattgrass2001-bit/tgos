@@ -12,6 +12,8 @@
 #                                          build and this checkout's files over it (lab/github/this-checkout.sh), for a change that has no build yet;
 #                                          "keys": lab/key-cases.py, on a PC whose update keys were made here. "from-0.1.6" in front: the cases that begin with
 #                                          an older version (that one) and update it to today's developer build; "from-nvidia": the same with the NVIDIA edition
+#                                          "sweep DIGEST intel|amd I N": part I of N of the kernel's parameter sweep (D-127) for the kernel of the Bazzite base
+#                                          with that sha256 digest; there is no TGOS PC then, and the result is in the log, packed
 #
 # The PC is made by lab/cloud/install-disk.sh, as on a cloud machine; its first starts are here. Nothing is uploaded, signed or published, and no secret is used.
 set -euo pipefail
@@ -133,11 +135,28 @@ ready() {
     installs-*) installer "${2#installs-}" ;;
     on-*) pc "${2#on-}" ;;
     keys) pc "$1" keys ;;
+    sweep) ;;                      # its kernel comes from the base image, and it starts a VM of its own for each word
     *) pc "$1" ;;
   esac
 }
 
+sweep() {  # sweep DIGEST intel|amd I N: evidence/fixes/real-pc/kernel/param_sweep.py in the lab's Fedora, whose QEMU knows more of the AMD IOMMU than Ubuntu's
+  local tools=evidence/fixes/real-pc/kernel out=sweep-$2-$3-of-$4.json
+  step "the kernel of ghcr.io/ublue-os/bazzite@sha256:$1"
+  mkdir -p "$W/sweep"
+  python3 -B "$REPO/$tools/tables.py" fetch "$W/sweep/kernel" "ghcr.io/ublue-os/bazzite@sha256:$1"
+  step "its words, part $3 of $4, one start each with the emulated $2 IOMMU"
+  podman run --rm --device /dev/kvm --shm-size 4g --security-opt label=disable -v "$REPO:/tgos:ro" -v "$W/sweep:/sweep" -w /tgos registry.fedoraproject.org/fedora:45 bash -euc "
+    dnf -y -q install --setopt=install_weak_deps=False qemu-system-x86 gcc python3-cryptography zstd >/dev/null
+    rpm -q qemu-system-x86-core gcc
+    python3 -B $tools/tables.py unpack /sweep/kernel
+    python3 -B $tools/tables.py words /sweep/words.tsv /sweep/kernel
+    python3 -B $tools/param_sweep.py --kernel /sweep/kernel --words /sweep/words.tsv --iommu $2 --part $3/$4 --workers $(nproc) --timeout 40 --out /sweep/$out"
+  echo "==> $out, xz and base64 <=="; xz -9 -c "$W/sweep/$out" | base64 -w0; echo; echo "==> end of $out, SHA-256 $(sha256sum "$W/sweep/$out" | cut -d' ' -f1) <=="
+}
+
 cases() {
+  if [[ $1 == sweep ]]; then shift; sweep "$@"; return; fi
   if [[ $1 == installs* ]]; then
     shift; step "installations: $*"
     python3 "$REPO/lab/install-cases.py" run "$@"

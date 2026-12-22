@@ -2,4 +2,9 @@
 # "keys" for lab/key-cases.py, "on-0.1.8" or "installs-0.1.8" for a published version, "on-dev-COMMIT" for an older developer build instead of today's,
 # "on-this-checkout" for today's developer build with this branch's files over it,
 # "from-0.1.6" or "from-nvidia" for a PC that has that version or edition before and gets today's build (the cases marked --before).
+# "sweep DIGEST intel|amd I N" for part I of N of a kernel's parameter sweep (docs/build-and-test.md, "Changing the base").
 # A push that changes this file starts them; an empty list starts nothing.
+sweep-7.3.9-intel-1 sweep f4657136464032661431b24559223ad54e7a1f5181ab5c8718eae0a55259f94c intel 1 2
+sweep-7.3.9-intel-2 sweep f4657136464032661431b24559223ad54e7a1f5181ab5c8718eae0a55259f94c intel 2 2
+sweep-7.3.9-amd-1 sweep f4657136464032661431b24559223ad54e7a1f5181ab5c8718eae0a55259f94c amd 1 2
+sweep-7.3.9-amd-2 sweep f4657136464032661431b24559223ad54e7a1f5181ab5c8718eae0a55259f94c amd 2 2

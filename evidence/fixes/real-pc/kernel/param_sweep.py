@@ -7,7 +7,9 @@ states are compared with those of the line without an extra word. This script on
 
 usage (lab, repository root):
   python3 -B evidence/fixes/real-pc/kernel/param_sweep.py --kernel DIR --words FILE --iommu intel|amd --out FILE.json
-     [--firmware bios|efi] [--workers 8] [--timeout 12] [--only REGEX] [--sample N] [--base-extra "WORDS"]
+     [--firmware bios|efi] [--workers 8] [--timeout 12] [--only REGEX] [--sample N] [--base-extra "WORDS"] [--part I/N]
+  python3 -B evidence/fixes/real-pc/kernel/param_sweep.py --merge PART.json... --out FILE.json
+--part 1/4 boots every fourth word, beginning with the first: four machines share a sweep (lab/github/run.sh, "sweep"), and --merge puts the parts together.
 DIR holds vmlinuz and config of one kernel; FILE is the word list of tables.py (word<TAB>origin), the same one for every kernel that is compared.
 
 WHAT IS DIFFERENT FROM E-058, AND WHY
@@ -34,7 +36,9 @@ NOT COVERED: real hardware; words that only user space reads (no systemd here; s
 """
 import argparse
 import concurrent.futures as cf
+import hashlib
 import importlib.util
+import itertools
 import json
 import os
 import re
@@ -232,8 +236,45 @@ def own(word: str, d: dict) -> bool:
     return set(d) <= {"log+", "parameter"} and all(name in v.replace("-", "_") for v in d.get("log+", {}).values()) and all(k.endswith("/" + leaf) for k in d.get("parameter", {}))
 
 
+def merge(parts: list[Path], out: Path) -> int:
+    """One sweep from its parts, in the word list's order. The parts must be of one kernel, line and list, and their boots without an extra word
+    must show the same protection states: otherwise a difference would come from the machine and not from the word."""
+    got = {}
+    for p in parts:
+        d = json.loads(p.read_text())
+        i, n = map(int, d["head"]["part"].split("/"))
+        assert i not in got, f"part {i} is there twice"
+        got[i] = d
+    first = got[min(got)]
+    assert sorted(got) == list(range(1, n + 1)), f"parts {sorted(got)} of {n}"
+    for i, d in got.items():
+        assert all(d["head"][k] == first["head"][k] for k in ("kernel", "iommu", "firmware", "line", "words_sha256")), f"part {i} is of another sweep"
+        assert d["head"]["part"].endswith(f"/{n}"), f"part {i} is of another division"
+        assert d["baseline"]["S"] == first["baseline"]["S"], f"part {i}'s machine shows other states without an extra word: " + str(
+            {k: (first["baseline"]["S"].get(k), v) for k, v in d["baseline"]["S"].items() if first["baseline"]["S"].get(k) != v})
+    rows = [r for group in itertools.zip_longest(*(got[i]["rows"] for i in range(1, n + 1))) for r in group if r]
+    assert len(rows) == first["head"]["words"] and len({r["word"] for r in rows}) == len(rows), "a word is missing or there twice"
+    head = {**first["head"], "part": f"all {n} parts", "seconds": max(d["head"]["seconds"] for d in got.values())}
+    write(out, head, first["baseline"], rows)
+    print(f"{out}: {len(rows)} words of {head['kernel']}, {head['iommu']}, from {n} parts")
+    return 0
+
+
+def write(out: Path, head: dict, base: dict, rows: list[dict]) -> None:
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with out.open("w") as f:                                         # one line per word: easy to read, easy to compare
+        f.write('{"head": ' + json.dumps(head) + ',\n"baseline": ' + json.dumps(base) + ',\n"rows": [\n')
+        f.write(",\n".join(json.dumps(r) for r in rows) + "\n]}\n")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
+    if "--merge" in sys.argv:
+        ap.add_argument("--merge", type=Path, nargs="+", required=True)
+        ap.add_argument("--out", type=Path, required=True)
+        a = ap.parse_args()
+        return merge(a.merge, a.out)
+    ap.add_argument("--part", default="1/1")
     ap.add_argument("--kernel", type=Path, required=True)
     ap.add_argument("--words", type=Path, required=True)
     ap.add_argument("--iommu", choices=("intel", "amd"), default="intel")
@@ -255,6 +296,9 @@ def main() -> int:
     todo = [w for w in todo if not a.only or re.search(a.only, w[0])]
     if a.sample:
         todo = todo[:: max(1, len(todo) // a.sample)][:a.sample]
+    whole, (i, n) = len(todo), map(int, a.part.split("/"))
+    assert 1 <= i <= n, "--part I/N, from 1/N to N/N"
+    todo = todo[i - 1::n]
     print(f"{source['kernel']}, {a.iommu}, {a.firmware}: {len(todo)} words, {a.workers} at a time\nline: {a.line}", flush=True)
     t0 = time.monotonic()
     with tempfile.TemporaryDirectory(dir="/dev/shm", prefix="kern-sweep.") as td:
@@ -286,11 +330,9 @@ def main() -> int:
     took = round(time.monotonic() - t1)
     base["log_may"] = len(base["log_may"])
     head = {"kernel": source["kernel"], "iommu": a.iommu, "firmware": a.firmware, "protected": protected, "line": a.line, "timeout": a.timeout, "workers": a.workers,
-            "seconds": took, "seconds_total": round(time.monotonic() - t0), "baseline_boots": a.baselines, "protected_source": {k: v for k, v in source.items() if k != "kernel_config"}}
-    a.out.parent.mkdir(parents=True, exist_ok=True)
-    with a.out.open("w") as f:                                       # one line per word: easy to read, easy to compare
-        f.write('{"head": ' + json.dumps(head) + ',\n"baseline": ' + json.dumps(base) + ',\n"rows": [\n')
-        f.write(",\n".join(json.dumps(r) for r in rows) + "\n]}\n")
+            "seconds": took, "seconds_total": round(time.monotonic() - t0), "baseline_boots": a.baselines, "part": a.part, "words": whole,
+            "words_sha256": hashlib.sha256(a.words.read_bytes()).hexdigest(), "protected_source": {k: v for k, v in source.items() if k != "kernel_config"}}
+    write(a.out, head, base, rows)
     noboot = sum("noboot" in r.get("diff", {}) for r in rows)
     print(f"{len(rows)} words in {took} s; {sum('state' in r.get('diff', {}) for r in rows)} change a protection state, {noboot} do not reach the probe, "
           f"{sum('diff' in r for r in rows)} change anything at all -> {a.out}")

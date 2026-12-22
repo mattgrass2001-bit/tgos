@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """The kernel tables that TGOS's tests and the parameter sweep use, read from a kernel's own files (VIRTUAL lab, nothing is booted).
 
+  tables.py fetch   DIR IMAGE                vmlinuz, config and System.map of a base image (HOST/REPO@sha256:...), streamed from its registry
   tables.py unpack  DIR                      vmlinux out of DIR/vmlinuz (check-tools/kernel_tools.py of the base comparison)
   tables.py params  DIR OUT                  its __setup and kernel_param tables          (round4b/verdict/kernel_params.py)
   tables.py early   DIR OUT RELEASE IMAGE    fixture early-words-*.tsv                     (round4c/engineer/early_words_in_kernel.py)
@@ -41,6 +42,31 @@ kp = module(R4B / "verdict/kernel_params.py")
 
 def sha(p: Path) -> str:
     return hashlib.sha256(p.read_bytes()).hexdigest()
+
+
+def fetch(d: Path, image: str) -> None:
+    """The kernel's files out of the image's kernel layer, whose digest is checked; nothing else of the image is stored (tools/bootfiles.py's reader)."""
+    import tarfile
+    bootfiles = module(REPO / "tools/bootfiles.py")
+    host, repo, token, manifest, config = bootfiles._open_image(image)
+    history = [h for h in config["history"] if not h.get("empty_layer")]
+    layers = [layer for h, layer in zip(history, manifest["layers"], strict=True) if "rpm/kernel-core" in h.get("created_by", "") + " " + h.get("comment", "")]
+    assert len(layers) == 1, f"{len(layers)} layers are labelled rpm/kernel-core"
+    d.mkdir(parents=True, exist_ok=True)
+    h, zstd, got = hashlib.sha256(), layers[0]["mediaType"].endswith("+zstd"), {}
+    with bootfiles._get(f"https://{host}/v2/{repo}/blobs/{layers[0]['digest']}", token) as r, bootfiles._layer_stream(r, h, zstd) as reader:
+        with tarfile.open(fileobj=reader, mode="r|" if zstd else "r|*") as tar:
+            for m in tar:
+                p = m.name.removeprefix("./").split("/")
+                if len(p) == 5 and p[:3] == ["usr", "lib", "modules"] and p[4] in ("vmlinuz", "config", "System.map") and m.isfile():
+                    assert p[4] not in got, f"two kernels in {image}"
+                    got[p[4]] = p[3], tar.extractfile(m).read()
+        reader.drain()
+    assert "sha256:" + h.hexdigest() == layers[0]["digest"], "the layer does not have its digest"
+    assert len(got) == 3 and len({kver for kver, _ in got.values()}) == 1, f"not one whole kernel: {sorted(got)}"
+    for name, (kver, data) in sorted(got.items()):
+        (d / name).write_bytes(data)
+        print(f"{kver} {name}: {len(data)} bytes, SHA-256 {hashlib.sha256(data).hexdigest()}")
 
 
 def params(d: Path) -> str:
@@ -235,6 +261,9 @@ def main(a: list[str]) -> int:
     if len(a) < 2:
         sys.exit(__doc__)
     cmd, rest = a[0], [Path(x) for x in a[1:]]
+    if cmd == "fetch":
+        fetch(rest[0], a[2])
+        return 0
     if cmd == "unpack":
         tool = REPO / "evidence/M4/0.1.8/base/check-tools/kernel_tools.py"
         return subprocess.run([sys.executable, "-B", "-I", str(tool), "extract", str(rest[0] / "vmlinuz"), str(rest[0] / "vmlinux")]).returncode
