@@ -71,7 +71,8 @@ if [[ "${LAB_ACCEL:-kvm}" == tcg ]]; then
 else
   machine="q35,smm=on,accel=kvm"
   [[ "$IOMMU" == on ]] && machine+=",kernel-irqchip=split"
-  args+=(-machine "$machine" -cpu host -smp "$CPUS" -m "$MEM")
+  # LAB_CPU: a kind of processor that more than one PC can give, for a VM that moves between them while it runs (lab/long-run.py).
+  args+=(-machine "$machine" -cpu "${LAB_CPU:-host}" -smp "$CPUS" -m "$MEM")
 fi
 args+=(-global driver=cfi.pflash01,property=secure,value=on -global ICH9-LPC.disable_s3=1)
 args+=(-drive "if=pflash,format=$OVMF_FMT,unit=0,file=$OVMF_CODE_SB,readonly=on")

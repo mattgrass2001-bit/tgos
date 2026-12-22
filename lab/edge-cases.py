@@ -1972,26 +1972,42 @@ def ten_updates_and_ways_back(v: Edge):
         v.runs("older", f"cycle {n}: back")
 
 
-@case("5.13", 0)
-def days_without_a_restart(v: Edge):
-    """--hours (168 are the criterion's seven days), with the desktop open: a look every hour at the verdict and at what may grow."""
+def the_desktop_stays_open(v: Edge) -> dict:
+    """The desktop opens by itself and stays open. The result: what `hour_without_a_restart` compares with."""
     v.out("sudo systemctl unmask plasmalogin.service; printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
     v.restart()
     v.r.check(v.ssh("for i in $(seq 180); do pgrep -u tgos -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0, "the desktop is open")
-    boot = v.out("cat /proc/sys/kernel/random/boot_id")
-    look = ("awk '/^(MemAvailable|Slab):/ {printf \"%s %d MB; \", $1, $2 / 1024}' /proc/meminfo; echo \"open files: $(cut -f1 /proc/sys/fs/file-nr); "
-            "processes: $(ls -d /proc/[0-9]* | wc -l); plasmashell: $(ps -o rss= -C plasmashell | head -1) kB; $(journalctl --disk-usage); "
-            "failed: $(systemctl --failed --plain --no-legend | wc -l)\"")
-    v.r.say("at the start: " + v.out(look))
-    for n in range(1, int(v.hours) + 1):
-        time.sleep(3600)
-        rc = v.ssh("sudo tgos status >/dev/null")[0]
-        again = v.out(AGAIN)
-        v.r.check(rc == MET_IN_A_VM and not again and v.out("cat /proc/sys/kernel/random/boot_id") == boot,
-                  f"hour {n}: tgos status exit {rc}; {v.out(look)}" + (f"; started again and again: {again}" if again else ""))
+    v.r.say("at the start: " + v.out(GROWS))
+    return {"boot": v.out(BOOT_ID), "hours": 0}
+
+
+def hour_without_a_restart(v: Edge, since: dict) -> None:
+    since["hours"] += 1
+    rc = v.ssh("sudo tgos status >/dev/null")[0]
+    again = v.out(AGAIN)
+    v.r.check(rc == MET_IN_A_VM and not again and v.out(BOOT_ID) == since["boot"],
+              f"hour {since['hours']}: tgos status exit {rc}; {v.out(GROWS)}" + (f"; started again and again: {again}" if again else ""))
+
+
+def after_the_days(v: Edge) -> None:
     v.r.check(v.ssh("pgrep -u tgos -x plasmashell >/dev/null")[0] == 0, "the desktop is still open")
     v.restart()
     v.runs("older", "an ordinary start after it")
+
+
+GROWS = ("awk '/^(MemAvailable|Slab):/ {printf \"%s %d MB; \", $1, $2 / 1024}' /proc/meminfo; echo \"open files: $(cut -f1 /proc/sys/fs/file-nr); "
+         "processes: $(ls -d /proc/[0-9]* | wc -l); plasmashell: $(ps -o rss= -C plasmashell | head -1) kB; $(journalctl --disk-usage); "
+         "failed: $(systemctl --failed --plain --no-legend | wc -l)\"")
+
+
+@case("5.13", 0)
+def days_without_a_restart(v: Edge):
+    """--hours (168 are the criterion's seven days), with the desktop open: a look every hour at the verdict and at what may grow. lab/long-run.py does it in parts."""
+    since = the_desktop_stays_open(v)
+    for _ in range(int(v.hours)):
+        time.sleep(3600)
+        hour_without_a_restart(v, since)
+    after_the_days(v)
 
 
 # --- the run --------------------------------------------------------------------------------------------------------------------------
