@@ -1,0 +1,29 @@
+$ diff -u \<old-desktop\>/usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/config \<new-desktop\>/usr/lib/modules/7.3.9-ogc1.1.fc45.x86_64/config
+--- /var/tgos/compare/work/kernel/old-desktop/config	2026-12-22 16:30:59.645503442 +0000
++++ /var/tgos/compare/work/kernel/new-desktop/config	2026-12-22 16:30:59.872367040 +0000
+@@ -1,6 +1,6 @@
+ #
+ # Automatically generated file; DO NOT EDIT.
+-# Linux/x86 7.3.6-ogc4.1.fc45.x86_64 Kernel Configuration
++# Linux/x86 7.3.9-ogc1.1.fc45.x86_64 Kernel Configuration
+ #
+ CONFIG_CC_VERSION_TEXT="gcc (GCC) 16.2.1 20261029 (Red Hat 16.2.1-3)"
+ CONFIG_CC_IS_GCC=y
+@@ -46,7 +46,7 @@
+ CONFIG_UAPI_HEADER_TEST=y
+ CONFIG_LOCALVERSION=""
+ # CONFIG_LOCALVERSION_AUTO is not set
+-CONFIG_BUILD_SALT="7.3.6-ogc4.1.fc45.x86_64"
++CONFIG_BUILD_SALT="7.3.9-ogc1.1.fc45.x86_64"
+ CONFIG_HAVE_KERNEL_GZIP=y
+ CONFIG_HAVE_KERNEL_BZIP2=y
+ CONFIG_HAVE_KERNEL_LZMA=y
+@@ -10743,7 +10743,6 @@
+ CONFIG_GENERIC_PHY=y
+ CONFIG_GENERIC_PHY_MIPI_DPHY=y
+ # CONFIG_PHY_CAN_TRANSCEIVER is not set
+-# CONFIG_PHY_GOOGLE_USB is not set
+ # CONFIG_USB_LGM_PHY is not set
+ CONFIG_PHY_NXP_TJA1145=m
+ 
+(exit status 1)
