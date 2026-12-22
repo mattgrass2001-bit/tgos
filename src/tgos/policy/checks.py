@@ -307,7 +307,7 @@ def gap_excused(mb, ctx: EvalContext) -> bool:
 def _log_remedy(detail: str, parsed: bool) -> str:
     """MB-1: the cause is in the collector's or the verifier's text (status/collectors.py, eventlog/tcg.py, tpm/quote.py)."""
     if parsed:
-        if "mismatch in PCR []" in detail:                 # nothing differs, but the TPM's values are not there to compare with
+        if "mismatch in PCR []" in detail or "gave no PCR value" in detail:      # nothing differs, but the TPM's values are not there to compare with
             return REMEDIATION["pcrs_unreadable"]
         return REMEDIATION["log_mismatch" if "replay mismatch" in detail.lower() or "does not match the supplied/replayed PCR values" in detail else "measured"]
     if any(t in detail for t in ("not present in event log", "SHA1-only", "not a crypto-agile log", "lacks a sha256 digest")):

@@ -44,7 +44,10 @@ TGOS_VERSION = re.compile(r"-tgos\.(\d+)\.(\d+)\.(\d+)$")   # as tgos-failed-upd
 
 
 def log(prio: int, msg: str) -> None:
-    print(f"<{prio}>{msg}", flush=True)
+    try:
+        print(f"<{prio}>{msg}", flush=True)
+    except OSError:
+        sys.stdout = open(os.devnull, "w")               # the journal is gone: the work goes on without a log (KI-226)
 
 
 def ostree(*args: str, timeout: int = 20) -> str:

@@ -1,0 +1,9 @@
+the list, written by this tree: [(None, 'count'), (None, None), ('user', 'count')]
+  src-v0.1.6   has no such program: it does not read the list
+  src-v0.1.7   has no such program: it does not read the list
+  src-v0.1.8   reads 3 of 3 entries, all equal: True
+an attestation, made and saved by this tree (exit code 3: met_on_virtual_tpm)
+  src-v0.1.6   verify-result: signature valid (pinned verifier key); valid until 2026-12-22 03:04:46 UTC (600 s left by this machi (exit code 0); its status check takes over: met_on_virtual_tpm; file unchanged: True
+  src-v0.1.7   verify-result: signature valid (pinned verifier key); valid until 2026-12-22 03:04:46 UTC (599 s left by this machi (exit code 0); its status check takes over: met_on_virtual_tpm; file unchanged: True
+  src-v0.1.8   verify-result: signature valid (pinned verifier key); valid until 2026-12-22 03:04:46 UTC (599 s left by this machi (exit code 0); its status check takes over: met_on_virtual_tpm; file unchanged: True
+  tgos         verify-result: signature valid (pinned verifier key); valid until 2026-12-22 03:04:46 UTC (598 s left by this machi (exit code 0); its status check takes over: met_on_virtual_tpm; file unchanged: True

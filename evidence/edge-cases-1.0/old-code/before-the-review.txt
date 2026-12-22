@@ -1,0 +1,47 @@
+The tests that the review of D-176 led to, with the program as it was at the review (1eed49df): TGOS_TEST_IMAGE_FILES=<that tree>/image/files
+
+        """0.1.8 counts nothing and removes no name. Coming back from it must not make 0.1.8's own version one that "was left before it passed",
+        """The restart with the update came before the check had passed, so its starts were not counted by TGOS, and tgos_counted still named the
+        (FAILED_FOR_GOOD | {"tgos_left": "running:" + OLDER}, None),                         # that one passed the check here once
+        (FAILED_FOR_GOOD | {"tgos_left": "running:" + OLDER}, None),                         # that one passed the check here once
+        (FAILED_FOR_GOOD | {"tgos_left": "running:" + OLDER}, None),                         # that one passed the check here once
+        (FAILED_FOR_GOOD | {"tgos_left": "running:" + OLDER}, None),                         # that one passed the check here once
+        (FAILED_FOR_GOOD | {"tgos_left": "running:" + OLDER}, None),                         # that one passed the check here once
+        (FAILED_FOR_GOOD | {"tgos_left": "running:" + OLDER}, None),                         # that one passed the check here once
+        (FAILED_FOR_GOOD | {"tgos_left": "running:" + OLDER}, None),                         # that one passed the check here once
+        (FAILED_FOR_GOOD | {"tgos_left": "running:" + OLDER}, None),                         # that one passed the check here once
+        ({"boot_success": "1", "tgos_left": OLDER}, None),                                   # the check passed (ExecStopPost= runs then too)
+        ({"boot_success": "1", "tgos_left": OLDER}, None),                                   # the check passed (ExecStopPost= runs then too)
+        ({"boot_success": "1", "tgos_left": OLDER}, None),                                   # the check passed (ExecStopPost= runs then too)
+        ({"boot_success": "1", "tgos_left": OLDER}, None),                                   # the check passed (ExecStopPost= runs then too)
+        ({"boot_success": "1", "tgos_left": OLDER}, None),                                   # the check passed (ExecStopPost= runs then too)
+        ({"boot_success": "1", "tgos_left": OLDER}, None),                                   # the check passed (ExecStopPost= runs then too)
+        ({"boot_success": "1", "tgos_left": OLDER}, None),                                   # the check passed (ExecStopPost= runs then too)
+        ({"boot_success": "1", "tgos_left": OLDER}, None),                                   # the check passed (ExecStopPost= runs then too)
+        pc.shut_down("M")                                                          # restarted before greenboot's check has passed
+25 failed, 233 passed in 18.77s
+FAILED tests/test_edge_recovery.py::test_a_choice_in_the_menu_after_a_cut_in_greenboots_own_clearing_stays_a_choice
+FAILED tests/test_edge_recovery.py::test_a_name_that_an_older_tgos_left_behind_is_no_failed_version
+FAILED tests/test_edge_recovery.py::test_an_update_loaded_after_three_starts_that_were_cut_off_is_not_listed
+FAILED tests/test_edge_recovery.py::test_an_update_that_greenboot_took_back_is_no_end_for_a_later_count
+FAILED tests/test_edge_recovery.py::test_hibernating_with_an_update_loaded_does_not_end_the_session_either
+FAILED tests/test_edge_recovery.py::test_the_only_version_left_is_not_counted_any_more
+FAILED tests/test_edge_recovery.py::test_with_no_version_that_passes_the_check_the_pc_comes_to_rest[dies]
+FAILED tests/test_edge_recovery.py::test_with_no_version_that_passes_the_check_the_pc_comes_to_rest[fails]
+FAILED tests/test_unfinalized_trigger.py::test_a_name_that_cannot_be_removed_does_not_stop_the_rest
+FAILED tests/test_unfinalized_trigger.py::test_a_sync_that_fails_stops_nothing
+FAILED tests/test_unfinalized_trigger.py::test_after_a_check_that_failed_for_good_grub_stays_with_the_running_version
+FAILED tests/test_unfinalized_trigger.py::test_every_change_of_grubs_environment_goes_to_the_place_where_grub_reads_it
+FAILED tests/test_unfinalized_trigger.py::test_only_arm_nexts_name_for_this_trigger_makes_the_count_arm_nexts[running:]
+FAILED tests/test_unfinalized_trigger.py::test_only_arm_nexts_name_for_this_trigger_makes_the_count_arm_nexts[running:sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]
+FAILED tests/test_unfinalized_trigger.py::test_only_arm_nexts_name_for_this_trigger_makes_the_count_arm_nexts[running:sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbx]
+FAILED tests/test_unfinalized_trigger.py::test_rest_changes_nothing_else[env0-None]
+FAILED tests/test_unfinalized_trigger.py::test_rest_changes_nothing_else[env1-None]
+FAILED tests/test_unfinalized_trigger.py::test_rest_changes_nothing_else[env2-None]
+FAILED tests/test_unfinalized_trigger.py::test_rest_changes_nothing_else[env3-None]
+FAILED tests/test_unfinalized_trigger.py::test_rest_changes_nothing_else[env4-None]
+FAILED tests/test_unfinalized_trigger.py::test_rest_changes_nothing_else[env5-None]
+FAILED tests/test_unfinalized_trigger.py::test_rest_changes_nothing_else[env6-menu6]
+FAILED tests/test_unfinalized_trigger.py::test_rest_changes_nothing_else[env7-menu7]
+FAILED tests/test_unfinalized_trigger.py::test_rest_does_nothing_on_a_pc_without_ostree
+FAILED tests/test_unfinalized_trigger.py::test_the_drop_in_runs_it_before_greenboots_check_and_never_stops_the_check

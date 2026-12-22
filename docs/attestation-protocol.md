@@ -82,8 +82,10 @@ a scan that takes linear time for every body bounds the structure.
 | Disk (on `dev`): evidence and signed results kept in `<state>/results/` | 1 GiB in all (`--store-limit`, in MiB; [D-108](decisions.md#d-108)) | the oldest files are removed first; an evidence body larger than the whole limit is not kept (the appraisal still runs); the audit record says what is kept |
 | Disk (on `dev`): `<state>/audit.jsonl` | 64 MiB, then renamed to `.1` (three old files kept); each field cut to 300 characters and 10 list items | the oldest audit file is removed |
 
-`503` means that the verifier is at its limit, `429` that this client address is at its own. Both carry `Retry-After: 5`.
-Neither is a verdict: nothing is signed, and a session that was open stays open until it expires.
+`503` means that the verifier is at its limit, `429` that this client address is at its own. Both carry `Retry-After: 5`. On `dev` a
+verifier that cannot write its records answers `503` too, with `Retry-After: 60`. The age of a session is counted from the machine's start (on `dev`, [KI-201](known-issues.md)), not by the wall clock.
+None of them is a verdict: nothing is signed. A session that was open stays open until it expires, except after a `503` for records: the
+evidence that could not be stored has used its session up, and the agent starts again with a new one.
 
 **Strict JSON.** A request must be strict JSON: a key twice in one object, a number that is not finite (`NaN`, `Infinity`,
 `1e999`) and nesting that is too deep are refused with `400`. The verifier signs and sends strict JSON only. The agent and
@@ -315,7 +317,10 @@ over a wrong or guessed nonce is refused; it does not become a signed `not_met`.
 **Lifetime.** A result may be relied on until `expires_at`, 600 s after `issued_at`. A result without a valid
 `expires_at` (older TGOS verifiers did not set one), or with a lifetime of 0 or less or over 24 hours, is never current:
 `tgos verify-result` exits 1, and `tgos status` and the dashboard show it as not current. An expired result also exits
-1. The reader's own clock decides; an `issued_at` in the future is not refused.
+1. The reader's own clock decides. On `dev` ([D-175](decisions.md#d-175), [KI-200](known-issues.md)) a result whose `issued_at` is more than
+300 s in the reader's future is "early" and not current either: one of the two clocks is wrong, so its age is not known. Up to 0.1.8 it
+was current. The agent saves the time of arrival by the PC's clock next to the result (`received_at`, unsigned), only to say how far the two
+clocks are apart. A verifier cannot tell that its own clock is wrong.
 
 **Who the result is about.** `subject.ak_name` is the AK's Name. `subject.ek_pseudonym` identifies the TPM to this verifier
 only; it is not the EK. Its definition (version 2, since 0.1.8, [D-041](decisions.md#d-041)): the first 32 hex digits of
@@ -653,7 +658,8 @@ systemd-detect-virt (threat-model R7).
 | a counted check is `unknown` or missing | verdict `not_met`; `unverified[]` or `not_evaluated[]` lists it |
 | unexpected internal error | `500`, logged; nothing signed |
 | tampered result | `verify_result_signature` false ⇒ `tgos verify-result` prints `SIGNATURE INVALID …`, exit 1 |
-| result expired or without a valid `expires_at` | `tgos verify-result` exit 1; `tgos status` shows `NOT CURRENT` |
+| result expired, without a valid `expires_at`, or (on `dev`) issued more than 300 s in the reader's future | `tgos verify-result` exit 1; `tgos status` shows `NOT CURRENT` |
+| the verifier cannot write its records, for example with a full disk (on `dev`, [KI-202](known-issues.md)) | `503`, `Retry-After: 60`, and never a result: one that is not recorded is not given |
 
 Failures are explicit and localised. A boot with the hardening unit masked by `systemd.mask=` fails exactly K-6 and PM-2,
 and the details name the word and the unit ([evidence/M5/0.1.7/runtime-checks.txt](../evidence/M5/0.1.7/runtime-checks.txt)).

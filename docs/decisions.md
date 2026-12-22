@@ -168,6 +168,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-163](#d-163) | A daily update that `uupd` refused to run is tried again an hour later by a timer of its own | accepted; UNIT | 2026-12-22 |
 | [D-164](#d-164) | When the installer left only the router as time server, Fedora's servers are asked too, without changing `/etc/chrony.conf` | accepted; UNIT | 2026-12-22 |
 | [D-165](#d-165) | Faults of other projects are fixed as patches for those projects; TGOS does not carry the patched packages | accepted | 2026-12-22 |
+| [D-175](#d-175) | A signed result that lies more than five minutes in the reader's future is not current ("early"); the verifier counts a session's age without the wall clock, and gives no result that it cannot record | accepted; UNIT | 2026-12-22 |
+| [D-176](#d-176) | TGOS settles a count of starts at every start, starts the next count right after greenboot's check instead of at the shutdown only, and never lets a count end in a version that never passed the check on this PC | accepted; UNIT, GRUB's part VIRTUAL; a VM run pending | 2026-12-22 |
 | [D-190](#d-190) | No made-up microphone in the image for games that crash without one | working default; the owner has not answered | 2026-12-22 |
 | [D-200](#d-200) | Games of every launcher are recognised by the store's id, then by their whole name; a Wine prefix is read when a launcher names it | accepted; extends D-046 | 2026-12-22 |
 | [D-201](#d-201) | A launcher's database is read from a copy, all launchers together get a time limit, and Steam's games never wait for them | accepted | 2026-12-22 |
@@ -4972,6 +4974,99 @@ patched packages (2026-12-22).**
 - **Consequences:** the owner has to write the text for Mesa and KDE. The drafts from E-126 for Mesa become material, not
   text to paste. The patches age: test them again on the then current source before sending.
 - **Evidence:** E-330, E-331, E-332, E-333, [record](../evidence/upstream-bugs-2026-12-21/README.md).
+
+### D-175
+
+**A result from the future is not current, a session does not follow the wall clock, and nothing is given that cannot be recorded (2026-12-22)**
+
+- **Status:** accepted. UNIT (E-350, [record](../evidence/edge-cases-1.0/README.md)), with the real programs, the real verifier over
+  HTTP and software TPMs.
+- **Decided:** 2026-12-22 (E-350), from the owner's list of edge cases for 1.0 ([release-criteria-1.0.md](release-criteria-1.0.md), 6.12,
+  8.2, 8.5, 8.7, 11.1, 11.5), and agreed with the audit thread, which owns the verifier.
+- **Context:** a result carries `issued_at` and `expires_at`, both by the verifier's clock and both signed. The reader compared only
+  `expires_at` with its own clock. A PC whose clock chip had gone back to 2001 called every old result of that start valid, and a verifier
+  whose clock ran ten years ahead gave results that stayed valid for ten years (KI-200). The verifier counted the age of a session by the
+  wall clock too, so a step of the clock kept sessions open or ended them all (KI-201). With a full disk the verifier ended the
+  connection without an answer, and one path gave a result that stood in no record (KI-202).
+- **Decision:**
+  - `result_lifetime` has a state "early": the reader's clock is more than 300 s (`CLOCK_SKEW`) before `issued_at`. `tgos status`, the
+    dashboard and `tgos verify-result` treat it as not current.
+  - The agent writes down when the result arrived, by the PC's clock (`received_at`, unsigned). Where a result is early or expired and the
+    two clocks differ by more than a minute, the texts say so and by how much. Nothing becomes current because of it.
+  - The age of a verifier session is counted with `CLOCK_BOOTTIME`.
+  - A record that the verifier cannot write is answered with 503 and `Retry-After`, without a verdict. Half a line of the audit log is
+    taken back.
+- **Rejected alternatives and why:**
+  1. No tolerance. Clocks of healthy PCs differ by seconds, and a PC without a network by minutes. A result would be refused for that.
+  2. Counting the lifetime from `received_at`. It is unsigned: whoever can write the saved file could make an old result look new.
+  3. Asking the verifier for the time on every look. `tgos status` works without a network, and shall.
+- **Consequences:**
+  - A result can stay current for up to five minutes longer on a PC whose clock is that much behind.
+  - A relying party with a clock more than five minutes behind the verifier's refuses every result, and `tgos verify-result` says why.
+  - **A verifier cannot tell that its own clock is wrong.** It judges certificates and revocations by that clock. Only the reader sees the
+    difference, by the rule above.
+  - `issued_at` and `expires_at` stay wall-clock times, because the reader has no other clock in common with the verifier.
+- **Evidence:** E-350, `tests/test_edge_attestation.py`, `tests/test_edge_units.py`.
+
+### D-176
+
+**The count of starts is settled at every start, begins right after greenboot's check, and never ends in a version that never worked (2026-12-22)**
+
+- **Status:** accepted. UNIT (E-352, [record](../evidence/edge-cases-1.0/README.md)): a simulation of a PC's starts around the real
+  program, in every order of power cuts. GRUB's part of the simulation was compared with the real GRUB (VIRTUAL). A whole VM run is
+  **[UNTESTED]**. It amends [D-112](#d-112) and [D-135](#d-135).
+- **Decided:** 2026-12-22 (E-352), from the owner's list ([release-criteria-1.0.md](release-criteria-1.0.md), section 1) and its principle to
+  test combinations of failures. Two independent reviews found seven faults in the first version and five in
+  the second; each is handled ([review](../evidence/edge-cases-1.0/review.md)).
+- **Context:** the way back after a failed version has three parts that do not know of each other. GRUB counts starts and, at the end of
+  a count, starts the boot menu's **second** entry, at every start until a check passes. greenboot turns the menu round and clears its
+  trigger, but not the count. TGOS starts the count. Each part writes several times, and the power can go between any two writes.
+  - After an update that did not start, a power cut in the very start that came back left the menu turned round and the count ended. From
+    then on GRUB started the second entry, now the broken version, at every start, for good (KI-207).
+  - The count began at a shutdown. A session that ended with a power cut or the reset button had none, and a file system damaged by
+    just that is what stops the next start (KI-208).
+  - With a single version on the PC, as after an installation, the second entry is "UEFI Firmware Settings". Four starts switched off early
+    opened the firmware's settings at every start from then on (KI-209).
+- **Decision:**
+  - **Settle.** `unfinalized`, which runs before greenboot's check, reads whose starts were counted (`tgos_counted`) and what runs now. If
+    the way back is done, it clears the count with the trigger in one write. If it is still to be done, the count starts again, so
+    that a power cut brings the PC back to this point and not to the broken version. A version that was chosen in the boot menu stays a
+    choice for one start, as in D-135. When the counted version itself runs, as the second entry and at the end of its count, the first
+    entry is counted: it may be the version that came back, but also one that never starts (the same image with another kernel parameter,
+    or the older version after `ujust tgos-updates back`). An update that takes over a count gets all of its own starts.
+  - **Count early.** `tgos-count-after-check.service` runs `arm-next` right after greenboot's check has passed, and after each wake-up from a
+    hibernation, which passes GRUB and takes one off the count. The run at the shutdown stays, for a menu that changed in between, and
+    `ujust tgos-updates back` runs it as soon as it has turned the menu round.
+  - **Remember what was left.** `tgos_left` in GRUB's environment names the version that the PC left before it passed the check. No count is
+    started whose end would be that version, and the count of a single version is not started at all.
+  - **Come to rest.** When a check has failed for good and the only other version is the one in `tgos_left`, `rest` (`ExecStopPost=` of
+    greenboot's check, and before the check of each later start) makes GRUB stay with the running version, whose desktop may well work. An
+    update that is loaded then is counted, although the running version has not passed: without that, one that never starts would hold the PC.
+  - **Write it where GRUB reads it.** GRUB reads ext4 without its journal. The review measured that a change was not in its place for about
+    30 s. Each change of the environment is followed by `sync -f`.
+  - A damaged GRUB environment is written anew, empty (KI-225).
+- **Rejected alternatives and why:**
+  1. Clearing the count when the other version starts. A power cut before greenboot has turned the menu round would then start the
+     broken version again, uncounted.
+  2. Changing GRUB's or greenboot's scripts. They belong to the base and change with it, and installed PCs keep their GRUB fragments.
+  3. Counting in a file of TGOS's own. GRUB cannot read it, and only GRUB sees a start that ends in the kernel.
+- **Consequences:**
+  - The cost of D-135 is now paid without a shutdown too: four starts in a row that end before greenboot's check bring the previous
+    version, whatever ended them.
+  - Between greenboot's passing check and `arm-next` nothing is counted, for a moment. A power cut right there that also damages the
+    version is not seen. Apart from the limits below, the simulation finds no other gap.
+  - Limits that stay: (a) an update that is loaded while a version runs that was chosen by hand and does not pass the check pushes the last working version off
+    the PC. If that update is broken too, no working version is left; and after more choices by hand and power cuts, a good one may get no start. (b) After `rpm-ostree cleanup -r` in a session and a power cut,
+    four starts that end before `unfinalized` still end in the firmware's settings. (c) When no version passes the check, a power cut
+    between GRUB and `unfinalized` (the kernel's and the initramfs's part of a start) ends the rest: the version left starts from then on. If that
+    one does not come as far as `unfinalized` either, the running one has to be chosen in the boot menu once. (d) With 0.1.8 as the previous version,
+    its own old code settles nothing (KI-207 stays there), and a choice of 0.1.8 in the menu becomes the default (D-135). (e) Between the two
+    writes of `back`, turning the menu round and starting the count, a power cut leaves the older version uncounted. (f) After
+    `rpm-ostree kargs` with a parameter that keeps the PC from starting, greenboot sees one image and does not turn the menu round: each restart
+    tries the new entry four times and then starts the old one, until the old entry is made the first one again (`ujust tgos-updates
+    back` names the command, `sudo ostree admin set-default`).
+  - The first start after an installation is not counted, because there is nothing to go back to. D-135 said that it was.
+- **Evidence:** E-352, `tests/softboot.py`, `tests/test_edge_recovery.py`, `tests/test_unfinalized_trigger.py`.
 
 ### D-190
 **TGOS ships no made-up microphone for games that crash without one (2026-12-22).**

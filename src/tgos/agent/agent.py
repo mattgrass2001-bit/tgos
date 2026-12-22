@@ -32,16 +32,24 @@ EK_CERT_NV_RSA = "0x01c00002"
 EK_CERT_NV_ECC = "0x01c0000a"
 
 
+TOOL_TIMEOUT = 120
+# The TPM maker's certificate service is asked over the internet. If it does not answer, the attestation goes on without a
+# certificate, and that must end well before tgos-attest.service's TimeoutStartSec=180, which leaves no record (KI-203).
+TOOL_TIMEOUTS = {"tpm2_getekcertificate": 30}
+NO_ONLINE_CERT = "no-online-certificate.txt"      # in the work directory: why the maker's service gave none
+
+
 class AgentError(RuntimeError):
     pass
 
 
 def _run(args: list[str], cwd: Path, input_: bytes | None = None) -> bytes:
     env = dict(os.environ, TPM2TOOLS_TCTI=os.environ.get("TPM2TOOLS_TCTI", "device:/dev/tpmrm0"))
+    limit = TOOL_TIMEOUTS.get(args[0], TOOL_TIMEOUT)
     try:
-        p = subprocess.run(args, cwd=cwd, input=input_, capture_output=True, env=env, timeout=120)
+        p = subprocess.run(args, cwd=cwd, input=input_, capture_output=True, env=env, timeout=limit)
     except subprocess.TimeoutExpired:   # not an OSError: it used to end `tgos attest` with exit code 1 (audit VER-4)
-        raise AgentError(f"{args[0]} did not finish within 120 s") from None
+        raise AgentError(f"{args[0]} did not finish within {limit} s") from None
     if p.returncode != 0:
         raise AgentError(f"{' '.join(args)} failed: {p.stderr.decode(errors='replace').strip()}")
     return p.stdout
@@ -110,11 +118,14 @@ def _online_ek_certificate(w: Path) -> bytes | None:
     tpm2_getekcertificate derives the lookup key from the EK public key (the same thing Windows does).
     Disable with ONLINE_EK_CERT=no in /etc/tgos/attestation.conf if contacting the vendor is unwanted; any value but
     1, yes, true or on, and a file that cannot be read, disables it too (tgos.attestconf, audit L-5)."""
+    why = w / NO_ONLINE_CERT
     if not _config().online_ek_cert:
+        why.write_text("the maker's service was not asked (ONLINE_EK_CERT in /etc/tgos/attestation.conf)")
         return None
     try:
         _run(["tpm2_getekcertificate", "-u", "ek.pub", "-o", "ek-online.crt"], w)
-    except AgentError:
+    except AgentError as exc:
+        why.write_text(f"the maker's service gave none: {_cut(str(exc))}")
         return None
     raw = (w / "ek-online.crt").read_bytes()
     if raw.startswith(b"-----BEGIN"):
@@ -127,6 +138,7 @@ def _online_ek_certificate(w: Path) -> bytes | None:
             # As for a service that does not answer: attest without it, and the verifier says what is missing.
             print(f"tgos attest: the EK certificate from the TPM vendor's service could not be read ({exc}); "
                   "attesting without it", file=sys.stderr)
+            why.write_text(f"the one from the maker's service could not be read: {_cut(str(exc))}")
             return None
     return _first_der(raw)
 
@@ -485,7 +497,13 @@ def attest(verifier: str, save: bool = True, pinned_key: str | None = None, chal
                    "ek_chain": [b64(c) for c in chain], "ak_public": b64(ak_pub)}
         if challenge:
             request["challenge"] = b64(challenge)
-        sess = _post(f"{verifier}/v1/sessions", request, check_listener=check_listener)
+        try:
+            sess = _post(f"{verifier}/v1/sessions", request, check_listener=check_listener)
+        except AgentError as exc:
+            if ek_cert is None and (w / NO_ONLINE_CERT).exists():       # KI-203: say what is missing, and why
+                raise AgentError(f"{exc}. This TPM holds no certificate of its maker, and "
+                                 f"{(w / NO_ONLINE_CERT).read_text()}") from exc
+            raise
         if not isinstance(sess, dict) or "error" in sess:
             raise AgentError("verifier refused session: "
                              + _cut(str(sess.get("error")) if isinstance(sess, dict) else repr(sess)))
@@ -520,6 +538,11 @@ def attest(verifier: str, save: bool = True, pinned_key: str | None = None, chal
     result["authenticated"] = check == "authenticated"
     result["boot_id"] = current_boot_id()      # agent-10: lets `tgos status` tell a result of an earlier boot
     result["verifier_url"] = verifier
+    result["received_at"] = int(time.time())   # by this PC's clock: with issued_at it shows clocks that differ (KI-200)
+    from ..verifier.service import clock_note
+    note = clock_note(result)
+    if note:
+        print(f"tgos attest: {note}", file=sys.stderr)
     data = _bounded_json(result, MAX_SAVED)
     if data is None:
         raise AgentError(f"verifier result is larger than {MAX_SAVED} bytes as saved: refused, nothing saved")

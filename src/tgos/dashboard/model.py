@@ -59,6 +59,41 @@ def look_again(active: bool, busy: bool, built_at: float | None, now: float) -> 
     return bool(active and not busy and built_at is not None and not 0 <= now - built_at < PAGE_OLD_AFTER_SECONDS)
 
 
+def next_change(m: DashboardModel) -> float | None:
+    """When the page that shows `m` stops being true by itself, by this machine's clock: the attestation expires, or the snapshot becomes
+    stale (KI-205). None if nothing on it does."""
+    due = []
+    if m.attestation.lifetime == "valid" and m.attestation.expires_at is not None:
+        due.append(m.attestation.expires_at)
+    if m.source.kind == "helper" and not m.source.stale and m.source.generated_at is not None:
+        due.append(m.source.generated_at + STALE_AFTER_SECONDS)
+    return min(due, default=None)
+
+
+def outdated(m: DashboardModel, built_at: float, now: float, files_changed: bool) -> bool:
+    """Does an open window that was built at `built_at` have to be built again? When one of root's files changed (a check after sleep, an
+    attestation started in a terminal), when something on it has expired, or when the clock was set back: then no age on it holds."""
+    due = next_change(m)
+    return files_changed or now < built_at or (due is not None and now > due)
+
+
+def source_text(s: SourceView, now: float) -> str:
+    """The line under the verdict that says where the values come from, and how old they are at `now`."""
+    text = f"Source: {s.label}"
+    if s.generated_at_text:
+        text += f" - measured {s.generated_at_text}" + (f" ({fmt_age(now - s.generated_at)} ago)" if s.generated_at is not None else "")
+    host = ", ".join(f"{k}: {v}" for k, v in s.host.items() if k != "boot_id")
+    return text + "".join(f" - {part}" for part in (s.path, host) if part)
+
+
+def lifetime_now(a: AttestationView, now: float) -> str:
+    """The signed lifetime of the shown result, counted from `now` and not from the moment when the page was built."""
+    from ..verifier.service import result_lifetime
+    if a.lifetime not in ("valid", "expired"):
+        return a.lifetime_text
+    return result_lifetime({"issued_at": a.issued_at, "expires_at": a.expires_at}, now)[1]
+
+
 def verdict_check_ids(present=()) -> tuple[str, ...]:
     """D-009: the checks that gate the 'EAC Linux v2 platform requirements' verdict - Epic's published list plus the
     measured command-line integrity (K-6) and, on TGOS protected boots, the runtime enforcement (PM-2) and the published
@@ -717,7 +752,7 @@ def build_platform(by: dict[str, CheckRow], meta: dict) -> PlatformView:
 
 
 def build_verdict(status: dict | None, by: dict[str, CheckRow], platform: PlatformView,
-                  gating: tuple[str, ...] = VERDICT_CHECKS, untrusted_source: bool = False) -> VerdictView:
+                  gating: tuple[str, ...] = VERDICT_CHECKS, untrusted_source: bool = False, stale: bool = False) -> VerdictView:
     scope = ("Local verification on this machine: the measured boot log is checked against this machine's TPM PCRs "
              "and the running kernel is inspected. This is not remote attestation and does not prove the TPM is genuine.")
     v = status.get("verdict") if isinstance(status, dict) else None
@@ -746,6 +781,9 @@ def build_verdict(status: dict | None, by: dict[str, CheckRow], platform: Platfo
     virtual = bool(platform.is_virtual)
     if virtual and state.startswith("met"):
         label += " (VIRTUAL MACHINE)"
+        st = "warn" if st == "pass" else st
+    if stale:                         # KI-205: never green, never written as if it were so now
+        label += " (when last measured)"
         st = "warn" if st == "pass" else st
     if untrusted_source:              # PROTO-3: never shown as this machine's state
         label = f"UNTRUSTED TEST DATA: {label}"
@@ -974,11 +1012,12 @@ def build_attestation(signed, inp: Inputs, current_mode: str, meta: dict, now: f
     view.issued_at = finite_number(r.get("issued_at"))
     view.issued_at_text = fmt_time(view.issued_at)
     # PROTO-2: the signed lifetime. No valid expires_at (older TGOS verifiers did not set it, or malformed) = never current.
-    from ..verifier.service import result_lifetime
+    from ..verifier.service import clock_note, result_lifetime
     view.lifetime, view.lifetime_text = result_lifetime(r, now)
+    clocks = clock_note(signed) if view.lifetime in ("early", "expired") else ""
     view.expires_at = float(r["expires_at"]) if view.lifetime != "invalid" else None
     view.expires_at_text = fmt_time(view.expires_at)
-    view.lifetime_status = {"valid": "pass", "expired": "warn"}.get(view.lifetime, "fail")
+    view.lifetime_status = {"valid": "pass", "expired": "warn", "early": "warn"}.get(view.lifetime, "fail")
     boot = r.get("boot") or {}
     view.boot_mode = _str(boot.get("mode"), "unknown")
 
@@ -1016,7 +1055,10 @@ def build_attestation(signed, inp: Inputs, current_mode: str, meta: dict, now: f
         view.notes.append("This attestation describes an earlier boot. Run attestation again to attest the current boot.")
 
     stale = view.same_boot is False or view.mode_matches is False
-    view.current = view.lifetime == "valid" and not stale
+    # KI-204: this status check (made in this boot, by root) heard nothing from the TPM whose quote the result stands on
+    checked = inp.status.get("last_attestation_check") if isinstance(inp.status, dict) else None
+    silent = inp.status_source in ("helper", "pkexec") and isinstance(checked, dict) and checked.get("tpm_answers") is False
+    view.current = view.lifetime == "valid" and not stale and not silent
     if view.state == "not_met":
         view.status = "fail"
         view.headline = "NOT MET" + (f" - failing {', '.join(view.failing)}" if view.failing else "")
@@ -1035,6 +1077,11 @@ def build_attestation(signed, inp: Inputs, current_mode: str, meta: dict, now: f
     if stale:
         view.headline += " (describes another boot)"
         view.status = worst([view.status, "warn"])
+    if silent:
+        view.headline += " (NOT CURRENT - the TPM does not answer now)"
+        view.status = worst([view.status, "warn"])
+        view.notes.append("The last status check could read nothing from this PC's TPM, so this result no longer says anything about "
+                          "the PC as it is now. Restart the PC; if that does not help, look at the TPM's setting in the firmware.")
     if view.lifetime == "invalid":       # PROTO-2: a failure - never shown as current
         view.headline += " - NOT CURRENT: the signed result has no valid expiry; run attestation again"
         view.status = "fail"
@@ -1043,6 +1090,12 @@ def build_attestation(signed, inp: Inputs, current_mode: str, meta: dict, now: f
         view.headline += " (EXPIRED - run attestation again)"
         view.status = worst([view.status, "warn"])
         view.notes.append(f"The signed result {view.lifetime_text}; it is shown as history, not as the current state.")
+    elif view.lifetime == "early":       # D-175: the age of the result is not known, so it is not current
+        view.headline += " (NOT CURRENT - the clocks disagree)"
+        view.status = worst([view.status, "warn"])
+        view.notes.append(f"The signed result was {view.lifetime_text}. Check this PC's date and time, then run attestation again.")
+    if clocks:
+        view.notes.append(f"{clocks[0].upper()}{clocks[1:]}.")
     if view.verifier_mode.upper() == "DEVELOPMENT":
         view.notes.append("Issued by a DEVELOPMENT verifier: not an anti-cheat vendor decision.")
     return view
@@ -1456,10 +1509,10 @@ def build_model(inp: Inputs) -> DashboardModel:
     if meta.get("error"):
         notices.append(Notice("error", f"Status helper error: {meta['error']}"))
     platform = build_platform(by, meta)
-    verdict = build_verdict(status, by, platform, gating, untrusted_source=inp.status_source == "testing")
     mode = build_mode(by) if status else ModeView("unknown", MODE_LABEL["unknown"], "unknown", "No status data.",
                                                   MODE_EXPLANATION["unknown"])
     source = build_source(inp, meta, now)
+    verdict = build_verdict(status, by, platform, gating, untrusted_source=inp.status_source == "testing", stale=source.stale)
     if source.stale:
         notices.append(Notice("warning", f"Status snapshot may be out of date: {source.stale_reason} Use Refresh."))
     att = build_attestation(inp.attestation, inp, mode.current, meta, now)

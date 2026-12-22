@@ -1,0 +1,55 @@
+#!/usr/bin/env python3
+"""Walk through every order of power cuts, broken versions, menu choices and updates (tests/softboot.py) and print one line per case.
+
+  PYTHONPATH=src python3 evidence/edge-cases-1.0/tools/recovery_walk.py [--wide]
+  TGOS_TEST_IMAGE_FILES=<another tree>/image/files ... for the program of another version
+
+UNIT: a simulation around the real tgos-failed-updates. --wide: more power cuts in a row and two updates with every fault at once.
+"""
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tests"))
+from softboot import AFTER_CHECK, walk  # noqa: E402
+
+TWO, NEW = {"A": "ok", "O": "ok"}, {"N": "ok", "A": "ok"}
+CASES = [(f"an update that {k}, GRUB {'saves' if s else 'does not save'} boot_success",
+          dict(kinds=TWO | {"N": k}, menu=["A", "O"], updates=["N"], saves_success=s)) for k in ("dies", "fails", "noload") for s in (True, False)]
+CASES += [(f"the running version later {k}, GRUB {'saves' if s else 'does not save'} boot_success",
+           dict(kinds=NEW, menu=["N", "A"], turns={"N": k}, saves_success=s)) for k in ("dies", "fails", "noload") for s in (True, False)]
+CASES += [(f"an update that {k}, and /boot is full", dict(kinds=TWO | {"N": k}, menu=["A", "O"], updates=["N"], rollback_fails=True, failing_writes=False))
+          for k in ("dies", "fails", "noload")]
+CASES += [(f"an update that {k}, on a PC with layered packages (KI-186)", dict(kinds=TWO | {"N": k}, menu=["A", "O"], updates=["N"], names_updates=False))
+          for k in ("dies", "fails", "noload")]
+CASES += [(f"an update that {k}, then a good one, one cut", dict(kinds=TWO | {"N": k, "M": "ok"}, menu=["A", "O"], updates=["N", "M"], cuts=1,
+                                                                 failing_writes=False)) for k in ("dies", "fails", "noload")]
+CASES += [(f"the running version once more with a kernel parameter with which it {k}", dict(kinds=TWO | {"A'": k}, menu=["A", "O"], updates=["A'"]))
+          for k in ("dies", "fails", "noload")]
+CASES += [(f"an update that {k}, and `ujust tgos-updates back` in any session", dict(kinds=TWO | {"N": k}, menu=["A", "O"], updates=["N"], back=True))
+          for k in ("dies", "fails", "noload")]
+CASES += [(f"back to an older version that later {k}", dict(kinds=NEW, menu=["N", "A"], turns={"A": k}, back=True)) for k in ("dies", "fails", "noload")]
+CASES += [("a single version, six cuts in a row", dict(kinds={"A": "ok"}, menu=["A"], cuts=6))]
+if "--wide" in sys.argv:
+    CASES += [(f"an update that {k}, then a good one, three cuts, every failing write",
+               dict(kinds=TWO | {"N": k, "M": "ok"}, menu=["A", "O"], updates=["N", "M"])) for k in ("dies", "noload")]
+    CASES += [("an update that fails, then a good one, two cuts, every failing write",
+               dict(kinds=TWO | {"N": "fails", "M": "ok"}, menu=["A", "O"], updates=["N", "M"], cuts=2))]
+    CASES += [(f"two broken updates ({a}, {b}), two cuts", dict(kinds=TWO | {"N": a, "M": b}, menu=["A", "O"], updates=["N", "M"], cuts=2, failing_writes=False))
+              for a, b in (("dies", "fails"), ("fails", "noload"))]
+
+print(f"arm-next after the check: {'yes' if AFTER_CHECK.exists() else 'no'}")
+print("  states  stuck  starts  case")
+total = stuck = 0
+for name, how in CASES:
+    t = time.time()
+    states, bad, worst = walk(**how)
+    total, stuck = total + len(states), stuck + len(bad)
+    print(f"{len(states):8d} {len(bad):6d} {worst:7d}  {name} ({time.time() - t:.0f} s)", flush=True)
+    if bad:
+        steps, state, said = min(bad, key=lambda b: len(b[0]))
+        print("          the shortest way to a state that the PC does not leave by itself:")
+        for step in steps:
+            print(f"            {step}")
+        print(f"            then: {', '.join(f'{v or chr(45)} {r}' for v, r in said[:5])}, ... (16 starts)")
+print(f"{total:8d} {stuck:6d}          in all. stuck: from there 16 starts reach no version that passes the check; starts: the most that any other state needed")

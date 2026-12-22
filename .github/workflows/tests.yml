@@ -43,7 +43,8 @@ jobs:
         run: |
           python --version
           apt-get update -qq
-          apt-get install -y -qq --no-install-recommends jq systemd udev nodejs skopeo openssl desktop-file-utils zstd squashfs-tools xorriso isomd5sum mtools fdisk cpio grub-common
+          apt-get install -y -qq --no-install-recommends jq systemd udev nodejs skopeo openssl desktop-file-utils zstd squashfs-tools xorriso isomd5sum mtools fdisk cpio grub-common \
+            swtpm swtpm-tools tpm2-tools      # a TPM in software for tests/test_edge_attestation.py (E-351)
           for p in editenv script-check; do ln -s "grub-$p" "/usr/bin/grub2-$p"; done   # Fedora's names, which TGOS uses
           # backports.zstd: Python 3.14's zstd module for 3.13, as the image build reads its initramfs with it (E-268, test_initramfs_contents.py).
           python -m pip install --no-cache-dir pytest pytest-xdist cryptography pyyaml pykickstart rust-just backports.zstd

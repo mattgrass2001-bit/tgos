@@ -148,6 +148,19 @@ def tgos_command() -> str:
     return next((p for p in TGOS_BINARIES if os.path.isfile(p) and os.access(p, os.X_OK)), TGOS_BINARIES[0])
 
 
+def root_files() -> tuple:
+    """What the files of root that the dashboard shows look like from outside: an open window compares it to see that one was replaced."""
+    seen = []
+    for p in (STATUS_SNAPSHOT, ATTESTATION_LATEST, ATTEST_RUN, ATTESTATION_CONF):
+        try:
+            st = os.stat(p)
+        except OSError:
+            seen.append(None)
+        else:
+            seen.append((st.st_ino, st.st_mtime_ns, st.st_size))
+    return tuple(seen)
+
+
 def pick_attestation(status: dict | None, latest: dict | None) -> tuple[dict | None, str]:
     """The snapshot embeds the attestation the root helper read; the agent's latest.json may be newer (e.g. right after
     `pkexec tgos attest`). Use whichever was issued later. Signatures are verified later, in the model."""

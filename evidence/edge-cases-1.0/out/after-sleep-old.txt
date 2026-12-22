@@ -1,0 +1,11 @@
+files: /tmp/after-sleep.RtMbi4
+8004.77 check: status --output /run/tgos/status.json
+8004.79 suspend: asleep
+8007.81 suspend: awake
+8009.83 hibernate: asleep
+8012.84 hibernate: awake
+8014.87 hybrid-sleep: asleep
+8017.88 hybrid-sleep: awake
+8019.92 suspend-then-hibernate: asleep
+8022.93 suspend-then-hibernate: awake
+failed units: 
