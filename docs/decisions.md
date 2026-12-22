@@ -197,6 +197,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-217](#d-217) | The boot loader is updated where db lacks Microsoft UEFI CA 2023 when the update changes no file the firmware checks: bootupd's check is skipped only when every file but GRUB is on the EFI partition already, byte for byte | accepted | 2026-12-22 |
 | [D-218](#d-218) | TGOS's evidence goes to other verifiers as tpm2-tools' files, checked by a tool without TGOS's code; a withheld firmware event keeps an empty header that tpm2-tools reads | accepted; UNIT | 2026-12-22 |
 | [D-220](#d-220) | TGOS's image keeps programs from making the kernel load `tls` (CVE-2026-145930, "Dirty Wrap") and the protocols SCTP, RDS, RxRPC and PF_KEY: `blacklist` lines, a check in the build, and `tls.ko` of 7.3.6 withdrawn; a network bond stops working | accepted; VIRTUAL | 2026-12-22 |
+| [D-221](#d-221) | No program without root brings one of 89 rarely used modules into the kernel, and TLS and bonding stay closed with the fixed kernel too | accepted, for the version after 0.1.9; @@LEVEL@@ | 2026-12-22 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 
 ## Records
@@ -6279,6 +6280,7 @@ does (2026-12-22)**
   3. `tls.ko` of 7.3.6 is withdrawn in `data/reference/kernel-modules.json` ([D-134](#d-134)), so K-12 names it, with the CVE, where a protected start loaded it. K-12 stays shown and
      not counted.
   4. The file for `tls` goes away with the base that has kernel 7.3.9 ([roadmap, task 9](roadmap.md#9-a-newer-bazzite-base-for-0110)). The file for the protocols stays.
+     *Later (E-480, the same day):* it stays as well ([D-221](#d-221)).
 - **Rejected alternatives and why:**
   1. `install tls /bin/false`, the way out that the finder and the news give. It also stops the drivers of some network cards that need `tls` (`mlx5_core`, `cxgb4`, `csiostor`, `nfp`, `funeth`):
      a PC with such a card would have no network after the update, and could not get the next one.
@@ -6294,6 +6296,37 @@ does (2026-12-22)**
     packet marks), which the kernel project's records say a program without root reaches. So 0.1.10 is urgent.
   - The files prove nothing to a verifier. A remote verifier sees the kernel's version (K-10), and with K-12 which modules were loaded.
 - **Evidence:** E-478, [record](../evidence/fixes/closed-modules/README.md), `tests/test_closed_modules.py`, the VM case `what-a-program-can-make-the-kernel-load`.
+
+### D-221
+
+**No program without root brings one of 89 rarely used modules into the kernel, and TLS and bonding stay closed with the fixed kernel too (2026-12-22)**
+
+- **Status:** accepted, for the version after 0.1.9 (E-480). @@LEVEL@@; **[UNTESTED]** on a PC.
+- **Context:** [D-220](#d-220) closed eight modules because of one flaw with a public program. That flaw was not the first of its kind and will not be the last: any program can ask this
+  kernel for 493 modules, and the kernel project published 11,679 records of flaws in 2026. A flaw in a module that is not in the kernel harms nobody. So the question is which modules a
+  gaming PC does without ([the numbers and what each module is for](../evidence/fixes/closed-modules/wider/README.md)).
+- **Decision:**
+  1. `tgos-closed-protocols.conf` names 48 modules: protocols and tunnels of data centres, mobile networks, cars and radios, disks over a network, firewall helpers for H.323, SNMP, Amanda
+     and SANE, and devices made for tests. `tgos-closed-traffic-control.conf` names 39 queues, filters, matches and actions.
+  2. `tgos-closed-tls.conf` stays with kernel 7.3.9, which has the fix for "Dirty Wrap". `tls` had 23 records in 2026 and `bonding` 22. A program that can use kernel TLS goes on without it, and
+     two network cards joined into one are rare on a PC for games.
+  3. `dev.tty.ldisc_autoload=0`: a program without root has no line discipline of a serial port loaded either.
+  4. A module goes on the list when no game, no service of the image and no ordinary use of a gaming PC is known to ask for it. The number of its flaws decides nothing alone:
+     `qrtr` stays open because Wi-Fi 7 cards need it, `ib_core` because many names bring it and an RDMA card's parts would no longer load.
+  5. `image/build/modules-check.py` holds the same 89 names and stops a build in which an alias, a need of another module or a line in modules-load.d still brings one.
+- **Rejected alternatives and why:**
+  1. A list of what may be loaded instead of what may not. Every controller, card and file system that Bazzite supports would have to be on it, and one forgotten name breaks a PC.
+  2. `install NAME /bin/false`. It also stops drivers that need the module (as in D-220), and root's own `modprobe`.
+  3. A small service that loads `bonding` when a connection needs it, so that bonds keep working. Fedora lets every user at the PC add a connection for the whole system, so any program of theirs
+     could ask that service, and the way to `tls` would be open again.
+  4. Closing `sch_fq_pie` and `sch_dualpi2` too. The first version did. Players set them to lower the network's delay, and `net.core.default_qdisc` fails with a closed queue.
+- **Consequences:**
+  - Network bonds do not start. A few uncommon programs need one command first: Docker Swarm (`xt_ipvs`), python-can's periodic sending (`can_bcm`), MACsec networks, CAN tests with `vcan`,
+    `nbd-client`, HFSC and other queues for traffic shaping. `sudo modprobe NAME` works until the next restart; a copy of the file in `/etc/modprobe.d` without the module's line works for good.
+    A line in `/etc/modules-load.d` does not, because systemd obeys `blacklist` lines.
+  - The lists prove nothing to a verifier, as in D-220.
+  - A new base can bring new modules. The build says when a closed one opens; it does not say which new ones should be closed. `tools/surface.py` in the record lists them again.
+- **Evidence:** E-480, [record](../evidence/fixes/closed-modules/wider/README.md), `tests/test_closed_modules.py`, the VM case `what-a-program-can-make-the-kernel-load`.
 
 ### D-225
 

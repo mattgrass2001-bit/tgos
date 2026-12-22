@@ -1,0 +1,295 @@
+493 modules that a program can ask for, 88 of them closed; records: 2026: 11679, 2025: 2667
+2026 2025
+ 210   26        bluetooth
+ 165   39        cifs
+ 104    0        ntfs
+ 102   20        nfsd
+  92    3        xfs
+  69   34        f2fs
+  67    7        ocfs2
+  64   22        ntfs3
+  59   13 closed sctp
+  59    3 closed batman_adv
+  53    8        fuse
+  50    7        ceph
+  43    6 closed rxrpc
+  40    9        cfg80211
+  36    7 closed tipc (comes with another one)
+  31    9 closed smc
+  30   16        nfs
+  30    4        bridge
+  30    0 closed rds
+  29    8        erofs
+  29    5        rdma_rxe
+  29    3        overlay
+  28    2 closed ip_vs
+  27    4 closed kafs
+  26    4        sunrpc
+  25    8 closed openvswitch
+  23   10 closed tls
+  23    2        rpcrdma
+  22    4        nf_tables
+  22    2        nf_conntrack
+  22    1 closed bonding
+  21    1        irdma
+  21    1 closed nfc
+  19    7        vxlan
+  18    4        xsk_diag
+  18    2 closed can_bcm
+  18    2        mtd
+  18    0        rfcomm
+  17    0        ovpn
+  16    1        udf
+  15    7        nilfs2
+  15    1        tun
+  13    1        intel_qat
+  12    8        exfat
+  12    1        siw
+  11    6        gfs2
+  11    1        nfnetlink_queue
+  11    0 closed can_isotp
+  11    0        qrtr
+  10   12        hfsplus
+  10    3        raid10
+  10    2        nf_conntrack_netlink
+  10    0        nfs_layout_flexfiles
+   9    2        ip6_gre
+   9    1        vfio
+   9    0 closed act_ct
+   9    0 closed amt
+   9    0        nf_conntrack_sip
+   8    2        raid1
+   8    2        vhost_scsi
+   8    1        9p
+   8    1        ip_set
+   8    0        nfnetlink_log
+   7    4        team
+   7    2 closed gtp
+   7    2        veth
+   7    2        vim2m
+   7    1        binfmt_misc
+   7    1        ip6_tunnel
+   7    1        ip_gre
+   7    1        nft_ct
+   6    3 closed hsr
+   6    1        drbd
+   6    1        isofs
+   6    0        can_raw
+   6    0        cls_u32
+   6    0        macvlan
+   6    0        nf_nat_sip
+   6    0        pppoe
+   5   12 closed atm
+   5    3        iavf
+   5    3        ppp_generic
+   5    3 closed sch_qfq
+   5    2        esp4
+   5    2        esp6
+   5    1 closed act_ife
+   5    1        cdc_acm
+   5    1 closed macsec
+   5    1        mpt3sas
+   5    1 closed sch_taprio
+   5    0 closed af_key
+   5    0        ecryptfs
+   5    0        ip6_vti
+   5    0        sit
+   4    7 closed sch_hfsc
+   4    5        hfs
+   4    3        8021q
+   4    3        sch_fq
+   4    2 closed can_j1939
+   4    1        carl9170
+   4    1 closed kcm
+   4    1 closed netdevsim
+   4    1 closed pfcp
+   4    1        vmw_vsock_vmci_transport
+   4    1        xfrm_interface
+   4    0        bnep
+   4    0        hidp
+   4    0        nf_conntrack_bridge
+   4    0 closed nf_conntrack_h323
+   4    0        nf_log_syslog
+   4    0        nfnetlink_osf
+   4    0        sch_dualpi2
+   3    6 closed sch_ets
+   3    3        sch_cake
+   3    3        sch_sfq
+   3    3        squashfs
+   3    2        ipvlan
+   3    2        sch_fq_pie
+   3    2 closed sch_hhf
+   3    1        cls_bpf
+   3    1 closed cls_flow
+   3    1        cls_flower
+   3    1 closed geneve
+   3    1        hci_vhci
+   3    1        sch_netem
+   3    0        act_mirred
+   3    0        cls_fw
+   3    0 closed cls_route
+   3    0        floppy
+   3    0        ib_core
+   3    0        ib_ipoib
+   3    0        l2tp_netlink
+   3    0        l2tp_ppp
+   3    0        minix
+   3    0        nfs_layout_nfsv41_files
+   3    0        nft_fwd_netdev
+   3    0        slip
+   3    0        ufs
+   3    0 closed virt_wifi
+   3    0        wireguard
+   2    3        sch_htb
+   2    1        ah6
+   2    1        blocklayoutdriver
+   2    1 closed sch_drr
+   2    1 closed sctp_diag
+   2    1        w1_therm
+   2    1        xen_netfront
+   2    0        act_csum
+   2    0 closed act_gate
+   2    0        act_pedit
+   2    0        act_skbedit
+   2    0        affs
+   2    0        ch
+   2    0        dm_raid
+   2    0 closed em_text
+   2    0        gpib_common
+   2    0 closed ieee802154_6lowpan
+   2    0        ip6t_hbh
+   2    0        ipip
+   2    0        nf_conntrack_irc
+   2    0        nfnetlink_cttimeout
+   2    0        nft_meta_bridge
+   2    0        pcrypt
+   2    0        pwc
+   2    0 closed sch_multiq
+   2    0 closed sch_sfb
+   2    0        vhost_net
+   2    0        vhost_vsock
+   2    0        xen_blkfront
+   2    0        xt_CT
+   2    0        xt_IDLETIMER
+   2    0        xt_dccp
+   2    0        xt_mac
+   2    0        xt_rateest
+   2    0        xt_u32
+   1   15        jfs
+   1    3        sch_codel
+   1    2        nft_tunnel
+   1    1 closed act_tunnel_key
+   1    1        essiv
+   1    1        loop
+   1    1        ppp_synctty
+   1    1 closed sch_gred
+   1    1        sch_prio
+   1    1 closed sch_red
+   1    1        st
+   1    1        uinput
+   1    0        act_gact
+   1    0        act_police
+   1    0 closed act_skbmod
+   1    0        ah4
+   1    0 closed bareudp
+   1    0        ccs
+   1    0        chacha20poly1305
+   1    0 closed cls_basic
+   1    0        cls_matchall
+   1    0        cuse
+   1    0        esp4_offload
+   1    0        esp6_offload
+   1    0        firewire_ohci
+   1    0        hpsa
+   1    0        i2c_dev
+   1    0 closed ieee802154_socket
+   1    0        ifb
+   1    0        ip_vti
+   1    0        krb5enc
+   1    0 closed l2tp_ip6
+   1    0 closed nf_nat_amanda
+   1    0 closed nf_nat_h323
+   1    0        nfnetlink_cthelper
+   1    0        nft_compat
+   1    0        nft_fib_ipv4
+   1    0        nft_fib_ipv6
+   1    0        nft_fib_netdev
+   1    0        nft_flow_offload
+   1    0        nft_nat
+   1    0        nft_synproxy
+   1    0        ocfs2_dlmfs
+   1    0        ppp_async
+   1    0        raid0
+   1    0        rfkill
+   1    0        romfs
+   1    0 closed sch_etf
+   1    0        sch_ingress
+   1    0 closed sch_plug
+   1    0        scsi_transport_iscsi
+   1    0 closed smc_diag
+   1    0        ubifs
+   1    0        usbtouchscreen
+   1    0        vrf
+   1    0        w1_ds28e04
+   1    0        xt_CHECKSUM
+   1    0        xt_NETMAP
+   1    0        xt_cgroup
+   1    0        xt_cluster
+   1    0        xt_connmark
+   1    0        xt_hashlimit
+   1    0        xt_multiport
+   1    0        xt_nat
+   1    0        xt_owner
+   1    0        xt_physdev
+   1    0        xt_policy
+   1    0        xt_realm
+   1    0        xt_recent
+   1    0        xt_tcpmss
+   1    0        zonefs
+   0    5 closed nbd
+   0    2        jffs2
+   0    2        sch_pie
+   0    2        zstd
+   0    1        act_bpf
+   0    1 closed act_connmark
+   0    1        aegis128_aesni
+   0    1        ipcomp
+   0    1        ipcomp6
+   0    1        lz4hc
+   0    1        pptp
+   0    1        sch_mqprio
+   0    1        vmw_balloon
+   0    1        xfrm6_tunnel
+   0    1        xt_nfacct
+   0    0 closed act_ctinfo
+   0    0 closed act_meta_mark
+   0    0 closed act_meta_skbprio
+   0    0 closed act_meta_skbtcindex
+   0    0 closed act_mpls
+   0    0 closed act_nat
+   0    0 closed act_sample
+   0    0 closed act_simple
+   0    0 closed em_canid
+   0    0 closed em_cmp
+   0    0 closed em_ipset
+   0    0 closed em_ipt
+   0    0 closed em_meta
+   0    0 closed em_nbyte
+   0    0 closed em_u32
+   0    0 closed l2tp_eth
+   0    0 closed l2tp_ip
+   0    0 closed mpls_iptunnel
+   0    0 closed mpls_router
+   0    0 closed nf_conntrack_amanda
+   0    0 closed nf_conntrack_sane
+   0    0 closed nf_conntrack_snmp
+   0    0 closed nf_nat_snmp_basic
+   0    0 closed nlmon
+   0    0 closed sch_cbs
+   0    0 closed sch_choke
+   0    0 closed tipc_diag
+   0    0 closed vcan
+   0    0 closed vsockmon
+   0    0 closed vxcan
+   0    0 closed xt_ipvs
+records of the closed modules, each counted once: 2026: 548, 2025: 121

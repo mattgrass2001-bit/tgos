@@ -171,7 +171,7 @@ Work on a branch of its own until 0.1.9 is tagged. Done when:
 - both new bases are compared with the old ones as for 0.1.8 ([record](../evidence/M4/0.1.8/base/README.md)), and pinned in `lab/bases.sh` with their
   entries in `data/reference/boot-files.json` and `kernel-modules.json` ([Changing the base](build-and-test.md#changing-the-base));
 - the new kernel's three tables exist ([D-127](decisions.md#d-127)); the sweep needs VMs with KVM, in the lab or on GitHub's machines;
-- `tgos-closed-tls.conf` is gone from the image, with `bonding` and `tls` in `image/build/modules-check.py`: a network bond works again;
+- the wider list of modules that no program can bring into the kernel is in the image, and `tgos-closed-tls.conf` stays with the fixed kernel too ([D-221](decisions.md#d-221), E-480);
 - a VM went from 0.1.9 to a build on the new base: GRUB 2.12-84 on the EFI partition after its first start, SB-5 passes at the next one, and K-10 passes (VIRTUAL).
 
 ## What version 1.0 needs
