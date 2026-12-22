@@ -1,4 +1,5 @@
 # One line for each machine: NAME CASE... (lab/edge-cases.py list). In front of the cases: "updates" for cases that load updates, "installs" for lab/install-cases.py,
-# "keys" for lab/key-cases.py, "on-0.1.8" or "installs-0.1.8" for a published version instead of today's developer build,
+# "keys" for lab/key-cases.py, "on-0.1.8" or "installs-0.1.8" for a published version, "on-dev-COMMIT" for an older developer build instead of today's,
+# "on-this-checkout" for today's developer build with this branch's files over it,
 # "from-0.1.6" or "from-nvidia" for a PC that has that version or edition before and gets today's build (the cases marked --before).
 # A push that changes this file starts them; an empty list starts nothing.
