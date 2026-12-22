@@ -101,5 +101,5 @@ PASS   : KWin::OutputChangesTest::testTemporaryDpmsHotplug()
 PASS   : KWin::OutputChangesTest::testDpmsWakeDuringSleep()
 PASS   : KWin::OutputChangesTest::testTemporaryDpmsHotplugEnableChange()
 PASS   : KWin::OutputChangesTest::cleanupTestCase()
-Totals: 93 passed, 5 failed, 0 skipped, 0 blacklisted, 4844ms
+Totals: 93 passed, 5 failed, 0 skipped, 0 blacklisted, 5336ms
 exit 5

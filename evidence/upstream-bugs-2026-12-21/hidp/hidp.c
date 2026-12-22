@@ -1,6 +1,7 @@
 /* A Bluetooth HID gamepad over btvirt's two linked virtual controllers, handed to the kernel's HIDP.
- * hci0 is the "PC", hci1 the "controller". The descriptor declares a 15-byte report 1 (16 with the id), like
- * the pads in kernel bug 221449; the pad sends reports of the length given on the command line. */
+ * hci0 is the "PC", hci1 the "controller". The descriptor declares 15 bytes for report 1, 16 with the report id. The
+ * pad sends 20 reports each of 16, 15 and 14 bytes (with the id). The pads in kernel bug 221449 do the same with a
+ * report that is one byte longer: they declare 16 bytes without the id and send 15. */
 #include <errno.h>
 #include <fcntl.h>
 #include <linux/input.h>
