@@ -581,3 +581,12 @@ def test_a_line_that_selinux_refuses_fails_the_full_disk(refused, passes, tmp_pa
     ec.line_for_the_login(v)
     assert bool(v.r.bad) == (not passes)
     assert (refused or "nothing") in (tmp_path / "case.txt").read_text()
+
+
+def test_an_image_that_has_only_one_layer_more_shares_all_the_others():
+    """lab/cloud/images.py built: an image made on another one's layers. The first VM with this checkout's files ran the developer build without them."""
+    spec = importlib.util.spec_from_file_location("lab_images", REPO / "lab/cloud/images.py")
+    images = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(images)
+    assert images.shared(["a", "b", "c"], ["a", "b"]) == 2 and images.shared(["a", "b"], ["a", "b", "c"]) == 2
+    assert images.shared(["a", "x"], ["a", "b", "c"]) == 1 and images.shared(["x"], ["a"]) == 0

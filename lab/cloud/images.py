@@ -149,6 +149,11 @@ def pull(s: Store, name: str, what: str) -> None:
     print(name, digest)
 
 
+def shared(ours: list, theirs: list) -> int:
+    """How many layers both images begin with; one of them may have more."""
+    return next((i for i, (a, b) in enumerate(zip(ours, theirs)) if a != b), min(len(ours), len(theirs)))
+
+
 def built(s: Store, name: str, image: str, base: str) -> None:
     look = json.loads(sh("podman", "image", "inspect", image))[0]
     config = json.loads(sh("podman", "image", "inspect", image, "--format", "{{json .Config}}"))
@@ -156,7 +161,7 @@ def built(s: Store, name: str, image: str, base: str) -> None:
     known = s.json(parent["config"]["digest"])
     data, diffs = look["GraphDriver"]["Data"], look["RootFS"]["Layers"]
     folders = [data["UpperDir"], *data["LowerDir"].split(":")][::-1]          # oldest first
-    same = next((i for i, (a, b) in enumerate(zip(diffs, known["rootfs"]["diff_ids"])) if a != b), len(diffs))
+    same = shared(diffs, known["rootfs"]["diff_ids"])
     print(f"{name}: {same} of {len(diffs)} layers are {base}'s")
     parent["layers"], known["rootfs"]["diff_ids"] = parent["layers"][:same], known["rootfs"]["diff_ids"][:same]
     known["history"], known["config"] = [{"created_by": "shared"}] * same, {**known["config"], **config}
