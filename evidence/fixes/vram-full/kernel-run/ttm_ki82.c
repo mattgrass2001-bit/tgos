@@ -10,7 +10,8 @@
  *   busy HOLD GAP TOTAL      from now on for TOTAL ms the game's lock is held for HOLD ms at a time with a ticket, as amdgpu_cs_ioctl() does, with GAP ms between. The kernel here
  *                            counts time in steps of 10 ms, so use GAP 0: the next submission takes the lock at once
  *   pin OWNER MODE LIMIT     bring the owner's first buffer onto the card and pin it, as amdgpu_dm_plane_helper_prepare_fb() does with KWin's picture
- *                            MODE today: no ticket. ticket: with a ticket, one try. again: with one ticket, released and tried again for up to LIMIT ms
+ *                            MODE today: no ticket, one try. ticket: with a ticket, one try. The others let go and try again for up to LIMIT ms: poll without a ticket,
+ *                            fresh with a new ticket each time, again with the same ticket
  *   show TEXT                where everybody's buffers are
  *   drop                     free everything
  */
@@ -170,31 +171,30 @@ static int validate_and_pin(struct ttm_buffer_object *bo)
 
 static int pin(struct ttm_buffer_object *bo, const char *mode, int limit_ms, int *tries)
 {
+	bool with_ticket = strcmp(mode, "today") && strcmp(mode, "poll");
+	bool one_try = !strcmp(mode, "today") || !strcmp(mode, "ticket"), fresh = !strcmp(mode, "fresh");
 	unsigned long give_up = jiffies + msecs_to_jiffies(limit_ms);
 	struct ww_acquire_ctx ticket;
 	int r;
 
-	*tries = 1;
-	if (!strcmp(mode, "today")) {
-		r = ttm_bo_reserve(bo, true, false, NULL);
-		if (r)
-			return r;
-		r = validate_and_pin(bo);
-		ttm_bo_unreserve(bo);
-		return r;
-	}
-	ww_acquire_init(&ticket, &reservation_ww_class);
-	for (;; (*tries)++) {
-		r = ttm_bo_reserve(bo, true, false, &ticket);
+	if (with_ticket)
+		ww_acquire_init(&ticket, &reservation_ww_class);
+	for (*tries = 1;; (*tries)++) {
+		r = ttm_bo_reserve(bo, true, false, with_ticket ? &ticket : NULL);
 		if (r)
 			break;
 		r = validate_and_pin(bo);
 		ttm_bo_unreserve(bo);
-		if (r != -ENOMEM || strcmp(mode, "again") || time_after(jiffies, give_up))
+		if (r != -ENOMEM || one_try || time_after(jiffies, give_up))
 			break;
 		msleep(1);
+		if (fresh) {
+			ww_acquire_fini(&ticket);
+			ww_acquire_init(&ticket, &reservation_ww_class);
+		}
 	}
-	ww_acquire_fini(&ticket);
+	if (with_ticket)
+		ww_acquire_fini(&ticket);
 	return r;
 }
 

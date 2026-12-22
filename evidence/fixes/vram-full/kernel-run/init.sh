@@ -41,7 +41,7 @@ out() {		# the game comes first, so that KWin's pictures start in the PC's memor
 	in_group session.slice/kwin new kwin 3 4096
 }
 out; cmd show "before the pin"; say "the game does nothing at this moment"; in_group session.slice/kwin pin kwin today 0
-for mode in today ticket again; do
+for mode in today poll ticket fresh again; do
 	for round in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
 		out
 		in_group app.slice/game busy 30 0 3000		# one submission after the other, each holds the game's lock for 30 ms

@@ -1,6 +1,6 @@
 # When a game fills the graphics card's memory: who is pushed out, and why the picture is refused (KI-82, KI-245)
 
-2026-12-22, E-440 to E-442, decision [D-205](../../../docs/decisions.md#d-205). **Nothing here ran on a full graphics card.** The two failures on the development PC are in
+2026-12-22, E-440 to E-444, decision [D-205](../../../docs/decisions.md#d-205). @PCHEAD@ The two failures on the development PC are in
 [the first](../../physical/ki-82-screen-failure-2026-12-14.md) and [the second case](../../physical/ki-82-second-case-2026-12-21.md).
 
 ## 1. What the PC's settings say (E-440, PHYSICAL)
@@ -13,7 +13,10 @@ card's memory: `dmemcg-booster` and `plasma-foreground-booster-dmemcg`. The kern
 
 `dmemcg-booster` 0.1.3 does this on purpose ("At the user level, the only cgroups that should receive protection are app.slice ... and the user@<id>.service unit", `src/main.rs`).
 
-## 2. Since Linux 7.3 a favoured game pushes the desktop's pictures out (E-441, THEORETICAL)
+## 2. Since Linux 7.3 a favoured game pushes the desktop's pictures out (E-441, read in the source; E-443, UNIT)
+
+**Tried with the kernels themselves, without a card** ([kernel-run/](kernel-run/README.md)): with today's settings a game that wants more than the card has pushes out all of KWin's pictures on 7.3.6 and none on 7.2.9.
+With a share for `session.slice` they all stay on 7.3.6 too.
 
 Up to Linux 7.2 a game's new buffer did not push anything out when the card was full. RADV, Mesa's Vulkan driver, allows most of its memory both places (`radv_amdgpu_bo.c`: "it makes the
 buffers spillable"), so the buffer went into the PC's own memory instead. Two changes that came with 7.3 end that for a protected program:
@@ -36,7 +39,10 @@ to 98 % ([output](protection.txt)). "First round" means memory that the kernel f
 For a game's buffer that may lie in the PC's memory there is no last round: it goes there first, as before 7.3. So a share for `session.slice` should keep the pictures on the card, and the game should pay
 for it with some of its memory off the card.
 
-## 3. Why the picture then does not come back (E-441, THEORETICAL, read in Linux 7.3.6-ogc4 and mainline of 2026-12-21)
+## 3. Why the picture then does not come back (E-441, read in Linux 7.3.6-ogc4 and mainline of 2026-12-21; E-443, UNIT)
+
+**Tried in the same way:** while a game submits without a pause, today's way to pin a picture fails 20 of 20 times with `-ENOMEM`. With a ticket that is kept while the kernel tries again it works 20 of 20 times
+([kernel-run/](kernel-run/README.md#2-can-kwins-picture-come-back-while-the-game-is-busy)). That is an idea with a known flaw, not a patch.
 
 - **The kernel does not wait.** `amdgpu_dm_plane_helper_prepare_fb()` reserves the picture without a "ticket". TTM, the kernel's manager of graphics memory, then only *tries*
   the locks of other buffers and skips each one that is held (`ttm_bo_evict_alloc()`: `if (lret || !ticket) goto out;`). If it finds nothing, the pin fails with `-ENOMEM`.
@@ -64,15 +70,16 @@ window. It compares `session.slice` with `dmem.low` 0 and with the whole card, f
 ahead of the card, so the wait of section 3 should happen; whether a given game is that far ahead is not known. If no picture is refused in any turn, the report says that the run decides nothing.
 
 - **UNIT:** `bench/tests/test_vramfull.py`, with stand-ins. The setting goes back after Ctrl+C, a closed terminal and a hard kill, tried with real processes on a stand-in file. [mutate.py](mutate.py) plants
-  51 faults one by one, and the tests notice all of them ([output](mutate.txt)).
+  @FAULTS@ faults one by one, and the tests notice all of them ([output](mutate.txt)).
 - **In a cloud container, software-rendered:** [container-run/](container-run/) is a whole run with Weston, a software Vulkan driver and made-up `/sys` files. Weston was stopped for 1.2 s in each turn A; the test
   measured 1.225 and 1.227 s there and at most 0.044 s in turns B. That shows that the clock and the report work, and nothing about a card.
 - **On a card, and with KWin: [UNTESTED].** It can end Xwayland, and Steam with it, so it waits for the owner's yes.
 
-A test kernel that would show section 3 without a card was not built: the session's safety check refused it, and the owner has been asked.
+@PCRESULT@
 
 ## 5. The independent review
 
 An agent that had not written it read the code and the sources and tried the tool with stand-ins. It found one blocker (a closed terminal sends its signal twice, and the second one cut the step that puts the
 setting back), ten faults and seven smaller points. Three of the faults were wrong statements here: the change in 7.3 was missing, RADV's memory was said to be named in every submission, and GNOME's reports were taken as proof
-that the booster is not the only cause. 28 of its 33 planted faults were not noticed by the first tests.
+that the booster is not the only cause. 28 of its 33 planted faults were not noticed by the first tests. A second agent looked at the corrected tool before it ran on the PC, and found two more blockers (the guard died with
+the shell that had started the test, and behind a locked or sleeping screen the test would have filled the card and called it a standstill), four faults and six smaller points. All blockers and faults are corrected.

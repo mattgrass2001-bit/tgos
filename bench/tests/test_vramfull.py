@@ -314,7 +314,7 @@ pc = t.vramfull.Pc({root!r}, 1000)
 t.vramfull.scope = t.stand_in_scope(pc, [])
 t.vramfull.count_messages = lambda a, b: {{k: 0 for k in t.vramfull.MESSAGES}}
 t.vramfull.Pc = lambda: pc
-sys.exit(t.vramfull.main(["run", "--out", {out!r}, "--runs", "2", "--seconds", "6"]))
+sys.exit(t.vramfull.main(["run", "--out", {out!r}, "--runs", "2", "--seconds", {seconds!r}]))
 """
 
 
@@ -322,7 +322,7 @@ def one_stopped_run(root, out, low, signals, in_the_pause, tree=False):
     """Start a run, send the signals 0.2 ms apart while the setting is changed, and return (exit code, output) after everything it started has ended."""
     pc = vramfull.Pc(str(root), 1000)
     pc.set_low(pc.session, low)
-    p = subprocess.Popen([sys.executable, "-c", DRIVER.format(tests=str(Path(__file__).parent), root=str(root), out=str(out))], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    p = subprocess.Popen([sys.executable, "-c", DRIVER.format(tests=str(Path(__file__).parent), root=str(root), out=str(out), seconds="6" if in_the_pause else "25")], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                          text=True, process_group=0, env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
     end = time.monotonic() + 30
     while time.monotonic() < end and not ((out / "00-A/result.json").exists() if in_the_pause else (out / "00-A/samples.jsonl").exists() or pc.low(pc.session) == 0):
@@ -346,7 +346,7 @@ def one_stopped_run(root, out, low, signals, in_the_pause, tree=False):
             except ProcessLookupError:
                 pass
         time.sleep(0.0002)
-    text = p.communicate(timeout=30)[0]                                       # the programs of the test hold no copy of this pipe
+    text = p.communicate(timeout=15)[0]                                       # long before the turn would end; the programs of the test hold no copy of this pipe
     end = time.monotonic() + 5
     while pc.low(pc.session) != low and time.monotonic() < end:               # after a kill the guard is the one who writes
         time.sleep(0.01)

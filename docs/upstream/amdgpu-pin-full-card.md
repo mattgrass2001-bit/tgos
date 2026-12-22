@@ -1,7 +1,7 @@
 # The game boost and amdgpu: the picture stands still when the card's memory is full (KI-82, KI-245)
 
-**Status: notes for the owner, from reading the source (THEORETICAL). Nothing has been filed, and no patch has been compiled or run.** The reasons, with the places in the source, are in
-the [record](../../evidence/fixes/vram-full/README.md). This is the kernel's half of KI-82; Mesa's half is [mesa-enomem-retry.md](mesa-enomem-retry.md).
+**Status: notes for the owner. Nothing has been filed, and there is no patch.** The reasons, with the places in the source, are in the [record](../../evidence/fixes/vram-full/README.md). Both faults were shown with the kernel's own
+memory manager in a user-mode kernel without a card (E-443, UNIT, [kernel-run](../../evidence/fixes/vram-full/kernel-run/README.md)). This is the kernel's half of KI-82; Mesa's half is [mesa-enomem-retry.md](mesa-enomem-retry.md).
 
 ## A. The boost and Linux 7.3: a favoured game pushes the compositor's pictures out
 
@@ -10,7 +10,7 @@ the [record](../../evidence/fixes/vram-full/README.md). This is the kernel's hal
 
 **The useful new fact:** since Linux 7.3 (`bbc744c062f8` and `3d33e9c726d6`) each new buffer of a program below its `dmem.low` pushes out memory that has no protection. Up to 7.2 a game's buffer that found
 the card full went to the PC's own memory and pushed nothing out. `dmemcg-booster` 0.1.3 (its newest commit on 2026-12-22) protects `app.slice` and leaves `session.slice` at 0, so on KDE the memory without protection
-includes KWin's and Xwayland's. [gnome-vram-booster](https://github.com/sachesi/gnome-vram-booster/blob/main/docs/usage.md), a separate project for GNOME, protects `session.slice` with the whole card by default, for this
+includes KWin's and Xwayland's. In the user-mode kernel, with the development PC's settings, 7.2.9 leaves all of KWin's 12 MiB on the card and 7.3.6 none; with a share for `session.slice` all stay. [gnome-vram-booster](https://github.com/sachesi/gnome-vram-booster/blob/main/docs/usage.md), a separate project for GNOME, protects `session.slice` with the whole card by default, for this
 reason.
 
 The smallest change is one more name in `propagate_dmem_activation()`: `name == "app.slice" || name == "session.slice" || name == user_service_name`. It would also keep `plasmashell` on the card
@@ -28,15 +28,16 @@ display's buffer "can preempt busy bo". Without one, `ttm_bo_evict_alloc()` stop
 it explains why a pin can fail, and not why the reports became more in 7.3. Nobody was found to have reported this link (web search and the git history of mainline and `amd-staging-drm-next`, 2026-12-22; the tracker
 itself was not searched, see the README's rule for reading).
 
-**A ticket alone is probably not enough.** `reservation_ww_class` is a wait-die class: a younger ticket that already holds a lock (the picture's own) does not wait for an older one, it gets
+**A ticket alone is not enough** (0 of 20 pins with a busy game, like today's way without one). `reservation_ww_class` is a wait-die class: a younger ticket that already holds a lock (the picture's own) does not wait for an older one, it gets
 `-EDEADLK`, which TTM turns into `-ENOSPC` and then `-ENOMEM`. KWin's ticket would be younger than that of the game's running submission. So the pin would have to let go of the picture, wait, and try again **with
-the same ticket**. The game's next submissions are then the younger ones, and KWin waits instead of failing.
+the same ticket**. The game's next submissions are then the younger ones, and KWin waits instead of failing: 20 of 20 pins. A new ticket for each try does not help (0 of 20).
 
 What a patch has to solve, and why no code stands here:
 
 - It must release the picture's lock on every way out, and not spin while an older submission holds the game's lock. The clean way is to wait for the lock that was contended, but TTM does not
-  tell its caller which one that was.
+  tell its caller which one that was. Trying again without that makes the kernel's lock checks warn (`ww_ctx->contending_lock != ww`, seen). Intel's driver has the same gap: `xe_validation.c` asks to "make TTM stop converting
+  -EDEADLK to -ENOMEM", and until then tries once more with all other submissions kept out.
 - How long may it try? A commit that waits holds up the screen as well.
 - May a non-blocking commit wait here at all? Or should TTM hand `-EDEADLK` up instead?
 
-**Before anybody sends one:** compile it, show the fault and the cure with TTM's own tests (`drivers/gpu/drm/ttm/tests`), and run it on a card with full memory.
+**Before anybody sends one:** write it for amdgpu, try it with the driver of the kernel run, and run it on a card with full memory.
