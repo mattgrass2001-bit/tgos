@@ -193,6 +193,8 @@ python3 "$CTX/image/build/dbus-check.py"
 # start runs (KI-96, D-071: the base's own rule answers yes for rollback, cleanup, cancel and install without one), nor on the firewall, USB devices and the daily update's
 # units; and the base may answer yes to nothing that nobody has read (KI-266, D-239).
 python3 "$CTX/image/build/polkit-check.py"
+# Only root may ask systemd's services for containers, virtual machines, images and disks (KI-264, D-236; KI-311, D-263), and no other socket of the base may be open to programs that nobody has read.
+python3 "$CTX/image/build/sockets-check.py"
 # No program may make the kernel load the modules that TGOS closes: `tls`, whose flaw in kernel 7.3.6 makes any program root (CVE-2026-145930), and four protocols that no game
 # uses (KI-261, D-220).
 python3 "$CTX/image/build/modules-check.py"
@@ -340,9 +342,6 @@ done
 # TGOS's drop-in for tracefs (KI-228) resets the conditions of systemd's unit and names them again, so it has to be read again when systemd changes them.
 u=/usr/lib/systemd/system/sys-kernel-tracing.mount
 [[ "$(grep ^Condition "$u" | sort)" == $'ConditionCapability=CAP_SYS_RAWIO\nConditionPathExists=/sys/kernel/tracing\nConditionVirtualization=!lxc' ]] || { echo "$u has other conditions: read it for 20-tgos-protected.conf (KI-228)" >&2; exit 1; }
-# Only root may ask systemd's image mounter (D-236): the drop-in limits every socket of this unit, and is worth nothing if the unit has another name or the service listens elsewhere.
-u=/usr/lib/systemd/system/systemd-mountfsd.socket
-[[ "$(grep -h ^Listen "$u")" == ListenStream=/run/systemd/io.systemd.MountFileSystem && "$(grep -rl MountFileSystem /usr/lib/systemd/system --include='*.socket')" == "$u" ]] || { echo "systemd's image mounter listens elsewhere: read it for 50-tgos-root-only.conf (D-236)" >&2; exit 1; }
 # tgos-keep-version.service (D-157) is ordered the same way, and its program reads ostree's list of versions as JSON.
 k=tgos-keep-version.service
 [[ ! -e "/usr/lib/systemd/system/$k.d" && ! -e "/etc/systemd/system/$k.d" ]] || { echo "a drop-in changes $k: read it for D-157" >&2; exit 1; }

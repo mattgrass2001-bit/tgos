@@ -1,0 +1,50 @@
+# The sockets of systemd's units that every program can connect to, and what answers there (D-263). image/build/sockets-check.py stops the build when the
+# base has an open one that does not stand here, or starts one that is "off" here. A person then reads what the service does for a program without root,
+# and adds a line, or a drop-in that leaves the socket to root (50-tgos-root-only.conf). The list says that this was read, not that the service has no flaw.
+#
+# Each line: the unit; "on" if the base starts it, "off" if it does not; and what was read. Read on 2026-12-22 on Bazzite 45.20261221 (systemd 262.2).
+
+# --- Every desktop needs these
+avahi-daemon.socket on names of printers and other devices of the network
+cups.socket on printing; cupsd decides who may do what
+dbus.socket on the system bus: dbus-check.py and polkit-check.py look at what is behind it
+pcscd.socket on smart cards and security keys; polkit decides, and the service has an account of its own
+systemd-ask-password.socket on asks the person at the screen for a password, and gives it to whoever asked; polkit decides
+systemd-hostnamed.socket on the PC's name: reading for all, changing by polkit
+systemd-journald-dev-log.socket on writing into the journal, as every program does
+systemd-journald.socket on the same
+systemd-logind-varlink.socket on sessions: reading for all; restart and switching off by polkit, as on the bus
+systemd-oomd.socket on the session's own systemd says there which of its services may be ended when memory runs out
+systemd-resolved-varlink.socket on names of the internet
+systemd-userdbd.socket on names of accounts, without their secrets
+
+# --- They answer questions that a program can also answer for itself, or only root's
+sssd-kcm.socket on tickets of a company's network (Kerberos), to each account its own
+systemd-creds.socket on encrypts and decrypts secrets of the caller's own account; for the whole PC polkit asks for an administrator's password
+systemd-factory-reset.socket on says whether a reset is planned, and plans none
+systemd-report-basic.socket on facts about the PC (version, kind of processor); the service has no rights of its own
+systemd-report-cgroup.socket on how much memory and time each service uses; the service has no rights of its own
+systemd-report-files.socket on files that an administrator has put into a folder for reports; the image has none
+systemd-report-sign-plain.socket on signs a report for root only
+systemd-resolved-monitor.socket on which names are being looked up; polkit asks for an administrator's password
+
+# --- The base does not start them
+mariadb-extra.socket off a database, for programs that bring it along
+mariadb-extra@.socket off the same
+mariadb.socket off the same; it would also listen on the network, port 3306
+mariadb@.socket off the same
+polkit-agent-helper.socket off checks a password for polkit
+rpcbind.socket off names of network file services (NFS); it would also listen on the network, port 111
+spice-vdagentd.socket off the clipboard between a virtual machine and its host; udev starts it inside a virtual machine
+sshd.socket off login over the network; sshd is off too
+sssd-autofs.socket off a company's network
+sssd-nss.socket off the same
+sssd-pac.socket off the same
+sssd-pam.socket off the same
+sssd-ssh.socket off the same
+syslog.socket off an older log service
+systemd-journald-varlink@.socket off a second journal
+systemd-journald@.socket off the same
+systemd-networkd-resolve-hook.socket off systemd's own network service, which TGOS does not use
+systemd-networkd-varlink-metrics.socket off the same
+systemd-networkd-varlink.socket off the same

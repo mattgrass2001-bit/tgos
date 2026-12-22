@@ -1,13 +1,14 @@
 #!/usr/bin/python3
 """Stop the build if the system bus lets anybody but root and the group wheel call input-remapper's service or ratbagd or change something at cardwired, or anybody but root own
-their names (KI-84, D-076; KI-267, D-240), or if it lets programs call a service that nobody at TGOS has read (D-240).
+their names (KI-84, D-076; KI-267, D-240), if anybody but root calls systemd-machined (KI-311, D-263), or if it lets programs call a service that nobody at TGOS has read (D-240).
 
 input-remapper's service runs as root, takes input devices away from the desktop and types in their place what it is told; ratbagd, root too, writes into a mouse what its buttons
-type; cardwired, root too, hides graphics cards from programs. None asks who calls it. Their own policy files let every user call them, and one of them own the name. TGOS
-replaces those files (inputremapper.Control.conf, org.freedesktop.ratbag1.conf and org.opengamingcollective.cardwire.conf in image/files/usr/share/dbus-1/system.d). This check reads the bus's configuration as the bus does:
+type; cardwired, root too, hides graphics cards from programs. None asks who calls it. Their own policy files let every user call them, and one of them own the name. systemd-machined,
+root too, was three times in 2026 the way for a program without root to become root or to end root's programs; nothing on a gaming PC calls it without root. TGOS
+replaces those files (inputremapper.Control.conf, org.freedesktop.ratbag1.conf, org.opengamingcollective.cardwire.conf and org.freedesktop.machine1.conf in image/files/usr/share/dbus-1/system.d). This check reads the bus's configuration as the bus does:
 system.conf with its <include> and <includedir> entries, the files of a folder in the order of their names, and the rules of the contexts default, group, user, at_console and
 mandatory in that order, the last rule that fits a message deciding. It then asks, for the methods of these services, whether a caller may send it and own the name:
-  * root must be allowed both, and a member of wheel must be allowed to call (otherwise the service stops working for the person at the screen);
+  * root must be allowed both, and a member of wheel must be allowed to call (otherwise the service stops working for the person at the screen), but for systemd-machined;
   * nobody else may do either: a user in no group but their own, every user and group that a policy names, and anybody at the console.
 It errs towards finding too much: a condition of an <allow> that this check does not know counts as met, and a <deny> with such a condition does not count (dbus-broker, the program
 that runs the bus, leaves such a rule out). A <policy> that it cannot place stops the build.
@@ -36,6 +37,10 @@ CLOSED = (("input-remapper", NAME, [(m, NAME, m, "/inputremapper/Control") for m
           ("cardwired", CARDWIRE, [("Set", PROPERTIES, "Set", CARD), ("SaveToFile", f"{CARDWIRE}.Config", "SaveToFile", CARD), ("SetAppPolicy", f"{CARDWIRE}.SmartPolicy", "SetAppPolicy", CARD),
                                    ("RequestProcessAccess", f"{CARDWIRE}.SmartPolicy", "RequestProcessAccess", CARD), ("RefreshGpu", f"{CARDWIRE}.Debug", "RefreshGpu", CARD),
                                    ("Lsof", f"{CARDWIRE}.Gpu", "Lsof", CARD), ANYTHING]))                                          # cardwired 0.12.4
+MACHINED = "org.freedesktop.machine1"
+CLOSED += (("systemd-machined", MACHINED, [("ListMachines", f"{MACHINED}.Manager", "ListMachines", "/org/freedesktop/machine1"), ("RegisterMachine", f"{MACHINED}.Manager", "RegisterMachine", "/org/freedesktop/machine1"),
+                                           ("Get", PROPERTIES, "Get", "/org/freedesktop/machine1"), ANYTHING]),)
+ROOT_ONLY = {MACHINED}
 READING = ("org.freedesktop.DBus.Introspectable", "org.freedesktop.DBus.Peer", "org.freedesktop.DBus.ObjectManager")      # interfaces that change nothing
 ANSWERS = Path(__file__).resolve().parent / "bus-answers.txt"
 SYSTEM_CONF = "usr/share/dbus-1/system.conf"
@@ -152,14 +157,16 @@ def callers(pols) -> list[Caller]:
 
 
 def closed(pols, program: str, name: str, calls) -> list[str]:
-    """What is wrong with a service that only root and wheel may call."""
+    """What is wrong with a service that only root and wheel may call, or only root (ROOT_ONLY)."""
     bad = []
+    admin = Caller("a member of wheel", ["tgos-check-admin", "60002"], [*WHEEL, "tgos-check-admin"])
+    may, may_not = ([], [admin]) if name in ROOT_ONLY else ([admin], [])
     if not decide(ordered(pols, Caller("root", ROOT, ROOT)), lambda r: fits_own(r, name)):
         bad.append(f"root may not own {name}: {program}'s service could not start")
-    for caller in (Caller("root", ROOT, ROOT), Caller("a member of wheel", ["tgos-check-admin", "60002"], [*WHEEL, "tgos-check-admin"])):
+    for caller in (Caller("root", ROOT, ROOT), *may):
         rules = ordered(pols, caller)
         bad += [f"{caller.what} may not call {said}: {program} would stop working" for said, *call in calls if not decide(rules, lambda r: fits_send(r, (name, *call)))]
-    for caller in callers(pols):
+    for caller in (*callers(pols), *may_not):
         rules = ordered(pols, caller)
         if decide(rules, lambda r: fits_own(r, name)):
             bad.append(f"{caller.what} may own {name}")
@@ -212,7 +219,7 @@ def main() -> int:
     for line in bad:
         print("dbus-check:", line, file=sys.stderr)
     if not bad:
-        print(f"dbus-check: only root owns {' and '.join(c[1] for c in CLOSED)}, only root and wheel may call them (cardwired: but for reading), and who decides at every other name that programs may call was read")
+        print(f"dbus-check: only root owns {' and '.join(c[1] for c in CLOSED)}, only root and wheel may call them (cardwired: but for reading; systemd-machined: only root), and who decides at every other name that programs may call was read")
     return 1 if bad else 0
 
 

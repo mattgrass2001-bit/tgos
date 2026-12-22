@@ -23,7 +23,6 @@ org.freedesktop.hostname1
 org.freedesktop.import1
 org.freedesktop.locale1
 org.freedesktop.login1
-org.freedesktop.machine1
 org.freedesktop.ModemManager1
 org.freedesktop.network1
 org.freedesktop.NetworkManager

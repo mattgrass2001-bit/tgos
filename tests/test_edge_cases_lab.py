@@ -360,7 +360,7 @@ def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, 
         v.now = v.next = v.last = "before"
     v.disks = {"disks-that-a-person-or-a-program-brings": Disks, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
                "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "what-another-computer-reaches": Ports, "a-driver-that-hands-out-the-processor": lambda: Driver(v),
-               "programs-that-read-each-other": lambda: Attach(v), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio}.get(name, lambda: None)()
+               "programs-that-read-each-other": lambda: Attach(v), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "systemds-services-for-containers": Containers}.get(name, lambda: None)()
     ec.CASES[name][0](v)
     assert v.r.good and not v.r.bad, "a check that a healthy PC does not pass"
     for kind, *rest in v.asked:
@@ -1224,6 +1224,47 @@ def test_the_case_of_the_wifi_network_sees_what_is_wrong(change, count, says, tm
     v.r.file.flush()
     failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
     assert len(failed) == count and any(says in line for line in failed or [""]), failed
+
+
+class Containers:
+    """systemd's services for containers and images (KI-311)."""
+
+    def __init__(self, **change):
+        self.closed, self.bus, self.started, self.runs, self.root, self.tools, self.way_back, self.touched, self.asked = True, True, False, True, True, True, True, False, False
+        self.__dict__.update(change)
+
+    def ssh(self, command):
+        if "python3 - /run/systemd" in command:
+            sudo = "| sudo python3" in command
+            one = ec.FOR_ROOT[1] if self.touched and self.way_back else ""
+            self.asked = True
+            return 0, "\n".join(f"{p} {'open' if (sudo and self.root) or not self.closed or p == one else 'EACCES'}" for p in ec.FOR_ROOT)
+        if "touch /etc/systemd/system/systemd-machined.socket.d" in command:
+            self.touched = True
+        if "sudo busctl" in command:
+            return (0, "a(ssso) 0\nNo machines.\nNo transfers.\nNo images.") if self.tools else (1, "Call failed")
+        for words, answer in (("busctl --system", (1, "Call failed: Access denied") if self.bus else (0, "a(ssso) 0")), ("is-active systemd-machined", (3, "active\ninactive" if self.started and self.asked else "inactive\ninactive")),
+                              ("podman run", (0, "in the container") if self.runs else (125, "cannot set up namespace"))):
+            if words in command:
+                return answer
+        return None
+
+
+@pytest.mark.parametrize("change, says", [({}, None), ({"closed": False}, "reaches none of the 9 sockets"), ({"bus": False}, "nor systemd-machined on the system bus"), ({"started": True}, "started nothing"),
+                                          ({"runs": False}, "cannot set up namespace"), ({"root": False}, "root reaches all of them"), ({"tools": False}, "root's tools"), ({"way_back": False}, "the owner's empty file")],
+                         ids=["healthy", "open sockets", "open on the bus", "a service started", "no container", "closed to root", "root's tools fail", "no way back"])
+def test_the_case_of_the_services_for_containers_sees_what_is_wrong(change, says, tmp_path):
+    v = Dry(tmp_path)
+    v.disks = Containers(**change)
+    ec.systemds_services_for_containers(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert not failed if says is None else any(says in line for line in failed) and len(failed) == (2 if change == {"closed": False} else 1), failed
+
+
+def test_the_case_asks_for_the_sockets_that_the_build_closes():
+    text = (Path(__file__).resolve().parent.parent / "image/build/sockets-check.py").read_text()
+    assert set(re.findall(r'"[\w-]+\.socket": "(/run/[^"]+)"', text)) == set(ec.FOR_ROOT)
 
 
 class Driver:

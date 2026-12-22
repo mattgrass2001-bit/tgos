@@ -2143,6 +2143,42 @@ def a_wifi_network_without_a_password(v: Edge):
     v.verdict()
 
 
+# systemd's services of root that only root may ask (image/build/sockets-check.py, ROOT_ONLY)
+FOR_ROOT = ("/run/systemd/io.systemd.Import", "/run/systemd/machine/io.systemd.Machine", "/run/systemd/io.systemd.MountFileSystem", "/run/systemd/io.systemd.NamespaceResource", "/run/systemd/io.systemd.StorageProvider/block",
+            "/run/systemd/io.systemd.StorageProvider/fs", "/run/systemd/io.systemd.sysext", "/run/systemd/io.systemd.SysInstall", "/run/systemd/io.systemd.SysUpdate")
+DOORS = "import errno, socket, sys\nfor p in sys.argv[1:]:\n s = socket.socket(socket.AF_UNIX); n = s.connect_ex(p); print(p, errno.errorcode.get(n, 'open')); s.close()"
+
+
+@case("KI-311", 10)
+def systemds_services_for_containers(v: Edge):
+    """Who reaches systemd's services for containers, virtual machines, images and disks, over their sockets and on the system bus; and whether what people use goes on: names of accounts, a container
+    without root, and root's own tools. Needs the internet for one small container."""
+    encoded = f"echo {base64.b64encode(DOORS.encode()).decode()} | base64 -d"
+    doors = lambda sudo="": dict(line.rsplit(" ", 1) for line in v.out(f"{encoded} | {sudo}python3 - {' '.join(FOR_ROOT)}").splitlines())
+    asleep = "systemctl is-active systemd-machined systemd-importd 2>&1"
+    machines = "busctl --system --timeout=60 call org.freedesktop.machine1 /org/freedesktop/machine1 org.freedesktop.machine1.Manager ListMachines 2>&1"
+    before = v.out(asleep).split()
+    seen = doors()
+    v.r.check(seen == dict.fromkeys(FOR_ROOT, "EACCES"), f"a program without root reaches none of the {len(FOR_ROOT)} sockets: {seen}")
+    code, said = v.ssh(machines)
+    v.r.check(code != 0 and "denied" in said.lower(), f"nor systemd-machined on the system bus: {said[-300:]}")
+    after = v.out(asleep).split()
+    v.r.check(before == after == ["inactive", "inactive"], f"and its tries started nothing: {before}, then {after}")
+    code, said = v.ssh("id && getent passwd $USER && userdbctl --no-pager user $USER && ! getent passwd nobody-of-this-name && podman run --rm quay.io/prometheus/busybox:latest echo in the container", 300)
+    v.r.check(code == 0 and "in the container" in said, "names of accounts are found, and a container without root runs" + ("" if code == 0 else f": {said[-800:]}"))
+    seen = doors("sudo ")
+    v.r.check(seen == dict.fromkeys(FOR_ROOT, "open"), f"root reaches all of them: {seen}")
+    code, said = v.ssh(f"sudo {machines} && sudo machinectl --no-pager list && sudo importctl --no-pager list-transfers && sudo machinectl --no-pager list-images")
+    v.r.check(code == 0, "root's tools for containers and images answer" + ("" if code == 0 else f": {said[-800:]}"))
+    folder = "/etc/systemd/system/systemd-machined.socket.d"
+    v.out(f"sudo mkdir -p {folder}; sudo touch {folder}/50-tgos-root-only.conf")
+    v.restart()
+    seen = doors()
+    v.r.check(seen.pop(FOR_ROOT[1], "") == "open" and set(seen.values()) == {"EACCES"}, f"with the owner's empty file and a restart that one is open, and no other: {seen}")
+    v.out(f"sudo rm -r {folder}")
+    v.verdict()
+
+
 @case("7.7", 10, p0=True)
 def a_device_after_the_check(v: Edge):
     """A PCIe device is plugged in while the protected system runs."""

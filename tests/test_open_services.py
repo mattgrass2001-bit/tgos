@@ -136,9 +136,28 @@ def test_the_build_stops_at_a_service_that_nobody_has_read(bus, policy, says):
     assert not found if says is None else len(found) == 1 and found[0].startswith(says), found
 
 
+MACHINE = "org.freedesktop.machine1"
+# systemd 262's own file for it, in short
+SYSTEMDS = ('<policy user="root"><allow own="org.freedesktop.machine1"/><allow send_destination="org.freedesktop.machine1"/></policy><policy context="default"><deny send_destination="org.freedesktop.machine1"/>'
+            '<allow send_destination="org.freedesktop.machine1" send_interface="org.freedesktop.machine1.Manager" send_member="{0}"/></policy>')
+
+
+@pytest.mark.parametrize("files, says", [
+    ({MACHINE: SYSTEMDS.format("ListMachines")}, ["a user in no group but their own may call ListMachines", "a user at the console may call ListMachines", "a member of wheel may call ListMachines"]),
+    ({MACHINE: SYSTEMDS.format("RegisterMachine")}, ["a user in no group but their own may call RegisterMachine", "a user at the console may call", "a member of wheel may call RegisterMachine"]),
+    ({"zz": f'<policy group="wheel"><allow send_destination="{MACHINE}"/></policy>'}, ["a member of wheel may call ListMachines, RegisterMachine, Get, anything else"]),
+    ({"zz": f'<policy group="wheel"><allow own="{MACHINE}"/></policy>'}, ["a member of wheel may own"]),
+    ({"zz": f'<policy context="mandatory"><deny send_destination="{MACHINE}"/></policy>'}, ["root may not call ListMachines", "root may not call RegisterMachine", "root may not call Get", "root may not call anything else"]),
+], ids=["systemd's own file", "systemd's own file, another call", "the administrator's group", "the name for the group", "not for root"])
+def test_only_root_calls_machined(bus, files, says):
+    """KI-311, D-263: the group wheel may not either, because the owner's programs belong to it."""
+    found = dc.check(bus(**files))
+    assert len(found) == len(says) and all(any(f.startswith(s) for f in found) for s in says), found
+
+
 def test_the_list_of_the_names_that_were_read():
     lines = [line for line in dc.ANSWERS.read_text().splitlines() if line and not line.startswith("#")]
-    assert len(lines) == len(set(lines)) == 71 and all(re.fullmatch(r"(interface:)?[a-z]\w*(\.\w+)+", line) for line in lines)
+    assert len(lines) == len(set(lines)) == 70 and all(re.fullmatch(r"(interface:)?[a-z]\w*(\.\w+)+", line) for line in lines)
     assert not dc.read_before() & {name for _, name, _ in dc.CLOSED}
 
 
