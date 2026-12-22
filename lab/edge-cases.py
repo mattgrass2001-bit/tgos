@@ -45,7 +45,10 @@ SLOWER = float(os.environ.get("LAB_SLOWER", "1"))
 EMERGENCY, LOGIN = "You are in emergency mode", "login: "
 MET_IN_A_VM = 3                                            # `tgos status`: met_on_virtual_tpm
 WRITABLE = "ro=$(findmnt -no OPTIONS {0} | grep -cE '^ro(,|$)'); [ \"$ro\" != 1 ] || sudo mount -o remount,rw {0}"
-AGAIN = ("systemctl show '*.service' -p Id -p NRestarts | awk -F= '$1 == \"Id\" {id = $2} $1 == \"NRestarts\" && $2 > 2 {printf \"%s (%s times) \", id, $2}'")
+# Services that systemd started again more than twice, or that wait for another try. systemd prints the properties in its own order.
+AGAIN = ("systemctl show '*.service' -p Id -p NRestarts -p SubState | awk -v RS= -F'\\n' '{id = n = s = \"\"; for (i = 1; i <= NF; i++) {"
+         "if ($i ~ /^Id=/) id = substr($i, 4); if ($i ~ /^NRestarts=/) n = substr($i, 11) + 0; if ($i ~ /^SubState=/) s = substr($i, 10)} "
+         "if (n > 2 || s ~ /^auto-restart/) printf \"%s (%s times) \", id, n}'")
 AS_BEFORE = "[ \"$ro\" != 1 ] || sudo mount -o remount,bind,ro {0}"
 CASES: dict[str, tuple] = {}                               # name: (function, numbers in the list, P0?, about how long)
 
