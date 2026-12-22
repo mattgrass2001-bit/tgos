@@ -306,7 +306,8 @@ def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, 
     v = Dry(tmp_path)
     if ec.CASES[name][4]:
         v.now = v.next = v.last = "before"
-    v.disks = {"disks-that-a-person-or-a-program-brings": Disks, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks}.get(name, lambda: None)()
+    v.disks = {"disks-that-a-person-or-a-program-brings": Disks, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
+               "services-of-root-that-ask-nobody": OpenServices}.get(name, lambda: None)()
     ec.CASES[name][0](v)
     assert v.r.good and not v.r.bad, "a check that a healthy PC does not pass"
     for kind, *rest in v.asked:
@@ -968,6 +969,41 @@ def test_the_case_of_the_passwords_sees_what_is_wrong(change, says, tmp_path, mo
     v.r.file.flush()
     failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
     assert not failed if says is None else any(says in line for line in failed), failed
+
+
+class OpenServices:
+    """Services of root that ask nobody (KI-267)."""
+
+    def __init__(self):
+        self.gate, self.answers, self.nobody, self.wheel = True, True, "Failed to get property: Access denied", "i 2"
+        self.made = False
+
+    def ssh(self, command):
+        if "GetSession" in command:
+            if self.gate and not self.made:
+                return 0, "Call failed: Could not activate remote peer 'id.waydro.Container'\ninactive"
+            return 0, "Call failed: RuntimeError: Waydroid is not initialized\nactive" if self.answers else "Call failed: Connection timed out\nfailed"
+        if "org.freedesktop.ratbag1.Manager APIVersion" in command:
+            return 0, self.nobody if command.startswith("sudo -u nobody ") else self.wheel
+        if command.endswith("sudo touch /var/lib/waydroid/waydroid.cfg"):
+            self.made = True
+            return 0, ""
+        return None
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"gate": False}, "a program does not get Waydroid's service started"), ({"nobody": "i 2"}, "an account that is not in wheel does not reach ratbagd"),
+    ({"wheel": "Failed to get property: Access denied"}, "the administrator's programs do"), ({"answers": False}, "its service starts and answers"),
+], ids=["healthy", "no gate", "an open ratbagd", "ratbagd for nobody", "no way to use Waydroid"])
+def test_the_case_of_the_open_services_sees_what_is_wrong(change, says, tmp_path):
+    v = Dry(tmp_path)
+    v.disks = OpenServices()
+    for name, value in change.items():
+        setattr(v.disks, name, value)
+    ec.services_of_root_that_ask_nobody(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert not failed if says is None else len(failed) == 1 and says in failed[0], failed
 
 
 b64 = lambda text: base64.b64encode(text.encode()).decode()

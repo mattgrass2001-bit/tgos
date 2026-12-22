@@ -517,9 +517,13 @@ def test_tgos_policy_lets_root_own_and_call_and_wheel_call():
                    ({"group": "wheel"}, [("allow", {"send_destination": "inputremapper.Control"})])]
 
 
+def bus_check(root: Path) -> list[str]:
+    return dc.check(root, {"org.freedesktop.other", "org.freedesktop.DBus"})
+
+
 def test_dbus_check_passes_tgos_policy_and_refuses_input_remappers_own(tmp_path):
-    assert dc.check(bus_root(tmp_path / "tgos")) == []
-    found = dc.check(bus_root(tmp_path / "upstream", UPSTREAM))
+    assert bus_check(bus_root(tmp_path / "tgos")) == []
+    found = bus_check(bus_root(tmp_path / "upstream", UPSTREAM))
     assert "a user in no group but their own may own inputremapper.Control" in found
     assert f"a user in no group but their own may call {', '.join(dc.METHODS)}" in found
 
@@ -541,7 +545,7 @@ def test_dbus_check_passes_tgos_policy_and_refuses_input_remappers_own(tmp_path)
     ('<policy context="other"/>', "cannot read the bus's configuration"),
 ])
 def test_dbus_check_reads_every_file_of_the_bus(tmp_path, etc, finding):
-    found = dc.check(bus_root(tmp_path, None, **{"zz-local": etc}))
+    found = bus_check(bus_root(tmp_path, None, **{"zz-local": etc}))
     assert any(f.startswith(finding) for f in found), found
 
 
@@ -553,16 +557,16 @@ def test_dbus_check_reads_every_file_of_the_bus(tmp_path, etc, finding):
     '<policy context="default"><allow receive_sender="inputremapper.Control"/></policy>',
 ])
 def test_dbus_check_lets_other_rules_be(tmp_path, etc):
-    assert dc.check(bus_root(tmp_path, None, **{"zz-local": etc})) == []
+    assert bus_check(bus_root(tmp_path, None, **{"zz-local": etc})) == []
 
 
 def test_dbus_check_needs_the_whole_configuration(tmp_path):
     root = bus_root(tmp_path)
     (root / "etc/dbus-1/system.d").mkdir(parents=True)
     (root / "etc/dbus-1/system.d/broken.conf").write_text("<busconfig><policy")
-    assert dc.check(root)[0].startswith("cannot read the bus's configuration: /etc/dbus-1/system.d/broken.conf")
+    assert bus_check(root)[0].startswith("cannot read the bus's configuration: /etc/dbus-1/system.d/broken.conf")
     (root / "usr/share/dbus-1/system.conf").unlink()
-    assert dc.check(root) == ["cannot read the bus's configuration: /usr/share/dbus-1/system.conf is missing"]
+    assert bus_check(root) == ["cannot read the bus's configuration: /usr/share/dbus-1/system.conf is missing"]
 
 
 # --- 5. the independent review of E-154 (RI-1 to RI-6, a planted fault it saw missed) ---------------------------------------------------------------------------------------
