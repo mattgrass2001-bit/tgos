@@ -6170,7 +6170,8 @@ does (2026-12-22)**
      roots, its chain to those roots alone. It reads each file once, refuses links, FIFOs, devices and files over its
      limit, needs every file that `SHA256SUMS` lists and no other, and runs the programs on copies in a new private
      folder. A part that is missing fails; the chain is skipped only when no roots are given. Exit code 0 all passed, 1 a
-     check failed, 2 it could not run, 3 nothing failed but the freshness was not checked (`--nonce-unknown`).
+     check failed, 2 it could not run, 3 nothing failed but the freshness was not checked (`--nonce-unknown`). Since E-474
+     it also checks each firmware event's data against its digest (see the consequences).
   3. The agent sends a withheld event with the smallest data of its type that tpm2-tools reads (`tcg.WITHHELD_DATA`): a
      boot variable as an empty UEFI_VARIABLE_DATA (32 zero bytes: no GUID, no name, no data, which no firmware measures), a
      firmware blob as base 0 and length 0, an image load event without a device path, and an H-CRTM event as its fixed
@@ -6201,9 +6202,14 @@ does (2026-12-22)**
     version) accepts a genuine TPM's quote of other PCRs labelled as PCRs 0-9; the review showed it with swtpm (RE-1).
     The checker reads the selection itself, and the folder's README says to. TGOS's own verifier labels the values by the
     signed selection (`tpm/quote.py`).
-  - The data of each firmware event is not checked against its digest: the agent withholds some of it (D-181), and a
-    changed Secure Boot variable's data with the old digest would still pass the checker. TGOS's verifier binds the data
-    of the events it reads (`check_event_data`).
+  - Later (E-474): the checker also reads the firmware log itself, beside `tpm2_eventlog`, and binds the data of each
+    event whose digest covers it (separators, actions, Secure Boot variables and keys, GRUB's commands and command lines)
+    with the rules of `check_event_data`. It fails a Secure Boot variable or a PCR 8 event that no digest covers (an
+    event's type is not in its digest), a Spec ID event that gives an algorithm another digest size than its own, and
+    events for PCRs that no TPM has; it does not count events for PCRs the quote does not bind. The review showed why the
+    second reader matters: with a declared SM3 size of 2048 bytes, `tpm2_eventlog` read a forged SecureBoot value from the
+    same event whose real data the digests cover (RD-1, VIRTUAL). TGOS's own parser refuses such a log. The data of a
+    loaded image and the data the agent withholds (D-181) stay unchecked: no digest covers them.
   - `tpm2_eventlog` still warns that the GPT event's digest does not match its data, because the data is withheld, and goes on.
   - The firmware log's other PCRs (11, 12, 13) are not compared with the quote: programs after the boot loader extend them.
   - An agent on `dev` from PR 224 to this change sends logs that `tpm2_eventlog` refuses; TGOS's verifier reads both.
