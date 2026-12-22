@@ -31,8 +31,18 @@ It was found in VMs on GitHub's machines (E-453): updates that work were lost no
 
 ## VIRTUAL
 
-The case `an-update-while-the-files-get-fs-verity` of [lab/edge-cases.py](../../../lab/edge-cases.py), on GitHub's machines. Both runs, on the old code and with the fix,
-are under way; their output comes here before this change is merged.
+The case `an-update-while-the-files-get-fs-verity` of [lab/edge-cases.py](../../../lab/edge-cases.py), on GitHub's machines. It starts the migration, kills it after two
+seconds, restarts, loads an update that works, and restarts again.
+
+**Before the fix** (`tgos-dev` build of `565a0e2`, [output](vm/before-the-fix.txt)): the update's image has fs-verity, and 42,665 of its files have none. No start of the update wrote a
+line to the journal. The PC came back in the version before, and the update was listed as failed. `tgos-verity-migrate`, started by hand there, then said that all was done, while 27,716 files
+of the repository had no fs-verity: greenboot's way back had changed the order of the boot menu in that start, so ostree's link for the running version led to the
+update, whose image had fs-verity. The new program looks at every deployment, so it does not matter which one the link names.
+
+The PC's own preparation shows how easily it happens: two ordinary starts, each restarted once its check had passed, left the migration half done (96,731 of 172,259 files without
+fs-verity).
+
+**With the fix:** the run is under way; its output comes here before this change is merged.
 
 ## Not shown
 

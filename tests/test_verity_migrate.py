@@ -714,6 +714,18 @@ def test_an_image_from_the_old_program_gets_its_mark(tmp_path, monkeypatch):
     assert pc.migrate(monkeypatch) == 0 and pc.marked(old)
 
 
+def test_the_running_version_is_done_also_when_its_link_leads_to_another_one(tmp_path, monkeypatch):
+    """After a way back the menu's order changes while the PC runs, and ostree's /ostree/boot.N/.../0 leads to the other deployment. The
+    program before D-214 looked at that one only and said that all was done, with 27,716 files left (VIRTUAL, E-455)."""
+    pc, old = _old_pc(tmp_path)
+    pc.setting = "maybe"
+    update = pc.deploy(pc.pull(["0a", "d4"]))
+    pc.boot(update)
+    assert pc.state(update) == "enabled" and pc.state(old) == "missing"
+    assert pc.migrate(monkeypatch) == 0
+    assert all(pc.marked(c) and pc.starts(c) for c in (old, update))
+
+
 @pytest.mark.parametrize("answer", ["left", "stop:Input/output error"])
 def test_nothing_is_marked_after_a_walk_that_left_a_file(tmp_path, monkeypatch, capsys, answer):
     """A file that is open for writing (ETXTBSY), or a walk that ended early: post-copy still runs, and the next run looks again."""

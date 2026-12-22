@@ -314,6 +314,8 @@ def main(root: Path = Path("/"), runner=run, state=verity_state, sysroot=None, e
     if target is None:
         print("tgos-verity-migrate: no usable ostree= word on the command line; nothing to do")
         return 0
+    # Of the running deployment; but when the order of the boot menu changed since the start (a way back), ostree's link can lead to
+    # the other one. So the files are done for all deployments, whatever this one says.
     cfs = root / ("sysroot" + target) / ".ostree.cfs"
     before = state(cfs)
     if before == "absent":

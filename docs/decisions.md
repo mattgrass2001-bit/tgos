@@ -5913,7 +5913,8 @@ names it (2026-12-22).**
      that could not be read or a walk that ended early leaves everything unmarked until the next run.
   3. `tgos-pin-config` requires fs-verity only with lsattr's `V` and the mark. Without the mark the start goes on without fs-verity, is measured as `composefs`, and K-11 shows the
      deployment as not pinned.
-  4. The program is done only when every deployment is marked: the running one, the one before and a loaded one. `tgos-verity-migrate.path` starts it when an update is loaded
+  4. The program is done only when every deployment is marked: the running one, the one before and a loaded one. It used to look at the running one only, by ostree's link, which leads to
+     another deployment once a way back has changed the order of the boot menu in the same start (VIRTUAL, E-455). `tgos-verity-migrate.path` starts it when an update is loaded
      (`/run/ostree/staged-deployment`), so that the update's first start is pinned. A deployment that comes during a walk gets another walk in the same run, five at most.
 - **Why this weakens nothing:** the mark is not evidence and is not measured. `tgos-measure-deployment` still reads what was mounted. A mark that root sets by hand can only stop a start; one
   that root takes away gives a start that is measured as not pinned, as removing ostree's setting always did.
