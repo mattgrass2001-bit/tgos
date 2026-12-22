@@ -4,17 +4,27 @@
 #   lab/github/this-checkout.sh PARENT IMAGE      IMAGE = PARENT and one layer: the parts of image/build/build.sh that copy TGOS's files, link its units and
 #                                                 build its initramfs, with its name in the image's own list (K-10), run by a container of PARENT. What a change takes
 #                                                 away from the image stays in it.
+#   lab/github/this-checkout.sh build BASE IMAGE REF   IMAGE = the whole of image/Containerfile on BASE, the image of a Bazzite base in this machine's storage, whose pinned
+#                                                 reference is REF. The build is GitHub's own except for the dates and the digest of the result.
 set -euo pipefail
 PARTS=(2 3 5 7 7c 8b)                                               # sections of build.sh; the others change the base or need its state before TGOS
 
 parts() {  # the sections, as they stand in build.sh
-  echo 'set -euxo pipefail; CTX=/ctx REPORT_DIR=/usr/share/tgos/build BOOT_BEFORE="" TGOS_VARIANT=desktop BASE_IMAGE=tgos-dev TGOS_IMAGE_VERSION=this-checkout; boot_path_digest() { :; }'
+  echo 'set -euxo pipefail; CTX=/ctx REPORT_DIR=/usr/share/tgos/build BOOT_BEFORE="" RECORDS_BEFORE="" TGOS_VARIANT=desktop BASE_IMAGE=tgos-dev TGOS_IMAGE_VERSION=this-checkout; boot_path_digest() { :; }; records_digest() { :; }'
   echo 'rm /usr/lib/systemd/system/tgos-status.service'               # section 5 looks at every tgos unit; this one comes with section 7
   local p; for p in "${PARTS[@]}"; do sed -n "/^# --- $p\. /,/^# --- /{/^# --- [^$p]/!p}" "$1/image/build/build.sh" | grep . || { echo "build.sh has no section $p" >&2; return 1; }; done
 }
 
 if [[ ${1:-} == parts ]]; then parts "$2"; exit; fi
 repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+if [[ ${1:-} == build ]]; then
+  version=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' "$repo/src/tgos/__init__.py")
+  label() { podman image inspect "$2" --format "{{ index .Labels \"org.opencontainers.image.$1\" }}"; }
+  podman build -q --network=none --pull=never --layers=false -f "$repo/image/Containerfile" --timestamp "$(podman image inspect "$2" --format '{{.Created.Unix}}')" \
+    --build-arg BASE_IMAGE="$2" --build-arg BASE_NAME="${4%@*}" --build-arg BASE_DIGEST="${4#*@}" --build-arg BASE_VERSION="$(label version "$2")" --build-arg BASE_REVISION="$(label revision "$2")" \
+    --build-arg TGOS_VERSION="$version" --build-arg TGOS_IMAGE_VERSION="$(label version "$2")-tgos.$version" --build-arg TGOS_BUILD_ID=this-build -t "$3" "$repo"
+  exit
+fi
 dir=$(mktemp -d); trap 'rm -rf "$dir"' EXIT
 mkdir "$dir/ctx"; cp -r "$repo"/{image,src,data,packaging} "$dir/ctx/"
 parts "$repo" >"$dir/ctx/parts.sh"

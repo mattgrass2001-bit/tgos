@@ -101,7 +101,8 @@ Checked against the lockdown-integrity reason list ([research/R6 §F1.2](../rese
 - `perf_event_paranoid=2`, `dmesg_restrict=1`, `kptr_restrict=1`, `unprivileged_bpf_disabled=1`.
 
 `tgos-protected-hardening` also sets `dev.tty.ldisc_autoload=0` at boot, so normal users cannot make the kernel load TTY
-line-discipline modules. This value is not on the kernel command line and not measured.
+line-discipline modules. This value is not on the kernel command line and not measured. On `dev` it holds for every start, also in
+General mode ([D-221](decisions.md#d-221)).
 
 The measured values stay in force after boot. `tgos-protected-sysctl` applies them again after the system's own sysctl files
 (Bazzite would otherwise lower `ptrace_scope` to 0) and writes them to `/run/sysctl.d/99-tgos-protected.conf`. A later

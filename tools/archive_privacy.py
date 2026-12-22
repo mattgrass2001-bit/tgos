@@ -56,14 +56,18 @@ _HOME = re.compile(rb"(?:/var/home/|/home/|/run/media/|/Users/|(?:[A-Za-z]:)?(?:
 # a path inside a tar or zip has lost its leading slash, so for names, link targets and header values the folder may start the string
 _HOME_REL = re.compile(rb"^(?:\./)?(?:var/home/|home/|run/media/|Users/)" + _NAME, re.I)
 # names that are not a person: the project's placeholder, Windows' and macOS's own folders, and variables or placeholders
-_HOME_OK = {b"user", b"public", b"default", b"default user", b"all users", b"shared", b"defaultapppool"}
+_HOME_OK = {b"user", b"public", b"default", b"default user", b"all users", b"shared", b"defaultapppool",
+            b"linuxbrew"}  # Homebrew's own fixed place on Linux, /home/linuxbrew/.linuxbrew; Bazzite's files name it
 _HOME_OK_START = (b"$", b"%", b"<", b"{", b"*")
 # Every repetition is bounded so that a long run of letters costs linear time (review AP-4: 100,000 letters took 7.9 s).
+# The kernel's NVMe modules and Fedora's package nvme-cli are in every list of modules or packages. Only the whole word is let
+# through, so the name of a disk that begins with one of them is still found.
+_NVME_WORDS = rb"(?:(?:fabrics|fc|fcloop|loop|rdma|tcp)\.ko|cli)(?![A-Za-z0-9_-])"
 GENERIC = [
     ("e-mail address", re.compile(rb"[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]{1,63}(?:\.[A-Za-z0-9-]{1,63}){0,8}\.[A-Za-z]{2,24}(?![A-Za-z])")),
     ("MAC address", re.compile(rb"(?<![0-9A-Fa-f:-])(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}(?![0-9A-Fa-f:-])")),
     # by-id names that carry a serial number; QEMU's own disks (scsi-0QEMU_...) are not a person's
-    ("disk id", re.compile(rb"(?<![A-Za-z0-9])(?:ata-[A-Za-z0-9_]|wwn-0x|nvme-eui\.[0-9a-f]|nvme-(?!eui)[A-Za-z][A-Za-z0-9]|"
+    ("disk id", re.compile(rb"(?<![A-Za-z0-9])(?:ata-[A-Za-z0-9_]|wwn-0x|nvme-eui\.[0-9a-f]|nvme-(?!eui|" + _NVME_WORDS + rb")[A-Za-z][A-Za-z0-9]|"
                            rb"scsi-(?:[0-9](?!QEMU_)|SATA_)[A-Za-z0-9]|usb-[^\s/\"']{4,128}-0:0)")),
     ("certificate", re.compile(rb"BEGIN (?:TRUSTED )?CERTIFICATE")),
     ("private key or PGP block", re.compile(rb"BEGIN (?:[A-Z0-9]{1,16} ){0,3}PRIVATE KEY|BEGIN PGP ")),

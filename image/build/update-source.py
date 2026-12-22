@@ -22,6 +22,10 @@ TIP = re.compile(r"roll(?:ing)?[ _-]?back|rebase|\bbrh\b|\bbruh\b", re.I)       
 TGOS_TIP = ("*Update break something?* Run `ujust tgos-updates back` and restart: the previous version starts, and updates skip only the one you left. "
             "`ujust tgos-updates hold` keeps a PC on its version until you run `ujust tgos-updates`")
 
+# Bazzite 45.20261221 moved it from the first place to the last. The updater looks in all of them, so a second file could bring the two pages back.
+UPDATER_CONFIGS = ("/etc/bazzite-updater/config.ini", "/etc/xdg/bazzite-updater/config.ini", "/usr/etc/bazzite-updater/config.ini",
+                   "/usr/local/etc/bazzite-updater/config.ini", "/usr/share/bazzite-updater/config.ini")
+
 
 def load_source(path: Path) -> dict:
     src = json.loads(path.read_text())
@@ -48,7 +52,7 @@ def rules_for(src: dict) -> dict:
 
 def without_rebase(config: str) -> str:
     """Bazzite's updater: no rebase page, and no "Rollback Last Update" (an empty command hides it)."""
-    out, n = re.subn(r"(?m)^(\[Rebase\]\n)enabled=true$", r"\1enabled=false", config)
+    out, n = re.subn(r"(?m)^(\[Rebase\]\n(?:#.*\n|\n)*)enabled=true$", r"\1enabled=false", config)
     out, m = re.subn(r"(?m)^systemRollbackCommand=.+$", "systemRollbackCommand=", out)
     if n != 1 or m != 1:
         raise SystemExit("update-source: the configuration of Bazzite's updater does not look as expected ([Rebase] enabled=true, systemRollbackCommand=...)")
@@ -126,8 +130,10 @@ def main() -> int:
         raise SystemExit("update-source: not two different P-256 public keys")
     policy = at("/etc/containers/policy.json")
     policy.write_text(json.dumps(with_rules(json.loads(policy.read_text()), src), indent=4) + "\n")
-    updater = at("/etc/bazzite-updater/config.ini")
-    updater.write_text(without_rebase(updater.read_text()))
+    updater = [at(f) for f in UPDATER_CONFIGS if at(f).exists()]
+    if len(updater) != 1:
+        raise SystemExit(f"update-source: the configuration of Bazzite's updater must be one of {', '.join(UPDATER_CONFIGS)}; there are {len(updater)}")
+    updater[0].write_text(without_rebase(updater[0].read_text()))
     rules = at("/usr/share/tgos/update-rules.json")
     rules.write_text(json.dumps(rules_for(src), indent=2) + "\n")
     rules.chmod(0o644)

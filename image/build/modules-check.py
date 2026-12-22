@@ -7,7 +7,7 @@ not stop another module that needs NAME, so that one must be closed too. CLOSED 
   * each closed module is a module of every kernel in the image. One that is built in cannot be closed by a file, and one that is gone was renamed or is no longer needed here;
   * no alias that a program can ask for loads a closed module, by itself or as what another module needs. Aliases and needs (softdep) in modprobe.d count too;
   * no `install` line of modprobe.d names a closed module: such a line runs a command in place of loading a module, and this check does not follow commands;
-  * nothing in modules-load.d loads one at the start of the PC.
+  * nothing in modules-load.d asks for one at the start of the PC.
 An alias with a colon (pci:..., usb:...) stands for hardware. A driver that needs a closed module still loads it, or the network card would stop working; those are printed.
 On the image itself (--root /) the real `modprobe` is asked as well, for every alias without a colon, and must name no closed module.
 """
@@ -17,9 +17,19 @@ import subprocess
 import sys
 from pathlib import Path
 
-CLOSED = ("bonding", "tls", "sctp", "sctp_diag", "rds", "rxrpc", "kafs", "af_key")
+CLOSED = tuple("""
+    bonding tls
+    sctp sctp_diag rds smc smc_diag tipc tipc_diag rxrpc kafs af_key kcm atm mpls_router mpls_iptunnel l2tp_ip l2tp_ip6 l2tp_eth nfc
+    ieee802154_socket ieee802154_6lowpan can_bcm can_isotp can_j1939 vcan vxcan openvswitch ip_vs xt_ipvs batman_adv gtp pfcp amt
+    bareudp hsr geneve macsec nbd nf_conntrack_h323 nf_nat_h323 nf_conntrack_snmp nf_nat_snmp_basic nf_conntrack_amanda nf_nat_amanda
+    nf_conntrack_sane virt_wifi netdevsim nlmon vsockmon
+    sch_cbs sch_choke sch_drr sch_etf sch_ets sch_gred sch_hfsc sch_hhf sch_multiq sch_plug sch_qfq sch_red
+    sch_sfb sch_taprio cls_basic cls_flow cls_route
+    em_canid em_cmp em_ipset em_ipt em_meta em_nbyte em_text em_u32 act_connmark act_ct act_ctinfo act_gate act_ife act_meta_mark act_meta_skbprio
+    act_meta_skbtcindex act_mpls act_nat act_sample act_simple act_skbmod act_tunnel_key
+""".split())
 MODPROBE_DIRS = ("etc/modprobe.d", "run/modprobe.d", "usr/local/lib/modprobe.d", "usr/lib/modprobe.d", "lib/modprobe.d")       # kmod's order: the first file of a name wins
-LOAD_DIRS = ("etc/modules-load.d", "run/modules-load.d", "usr/lib/modules-load.d")
+LOAD_DIRS = ("etc/modules-load.d", "run/modules-load.d", "usr/local/lib/modules-load.d", "usr/lib/modules-load.d")
 CONTROL = "rtnl-link-wireguard", "wireguard.ko"                                  # an alias that must be answered, or the answers of modprobe prove nothing
 
 
@@ -103,7 +113,7 @@ def judge(root: Path) -> tuple[list[str], list[str]]:
         for f in sorted((root / d).glob("*.conf")):
             for line in f.read_text(encoding="utf-8", errors="replace").splitlines():
                 if re.match(r"\s*[^#;\s]", line) and any(closed & k.loads(norm(line.strip())) for k in found):
-                    bad.append(f"/{f.relative_to(root)} loads {line.strip()} at the start of the PC")
+                    bad.append(f"/{f.relative_to(root)} asks for {line.strip()} at the start of the PC")
     return sorted(set(bad)), sorted(drivers)
 
 

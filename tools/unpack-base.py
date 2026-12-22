@@ -13,6 +13,7 @@ is run with FOLDER as its root (chroot) may trip over such a file: /etc/nsswitch
 """
 import concurrent.futures
 import hashlib
+import importlib.util
 import json
 import re
 import shutil
@@ -70,6 +71,11 @@ class Registry:
         raise SystemExit(f"unpack-base: {digest}: {why}")
 
 
+def can_decompress() -> bool:
+    """Whether one of the three ways below is there: asked before 4.5 GB are downloaded."""
+    return any(importlib.util.find_spec(m) for m in ("compression", "zstandard")) or shutil.which("zstd") is not None
+
+
 def decompress(path: Path, out) -> None:
     try:
         from compression import zstd
@@ -123,6 +129,8 @@ def main(argv: list[str]) -> int:
     work = folder.with_name(folder.name + ".partial")
     if work.exists():
         raise SystemExit(f"unpack-base: {work} is there: another run works in it, or a killed run left it (then delete it)")
+    if not can_decompress():
+        raise SystemExit("unpack-base: no zstd here: install the program `zstd` (apt, dnf) or Python's module `zstandard`")
     repo, digest = pinned(argv[1] if argv[1:] else "desktop")
     reg = Registry(repo)
     m = reg.manifest(digest)
