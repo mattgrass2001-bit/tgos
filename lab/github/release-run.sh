@@ -1,0 +1,100 @@
+#!/usr/bin/env bash
+# A version's whole release run (lab/release-all.sh) on one of GitHub's machines (.github/workflows/lab-release.yml), in the lab's own container (lab/host-container.sh),
+# so that nobody's PC is needed for it. LAB ONLY, runs as root, changes this machine. VIRTUAL, as on any other PC with the lab.
+#
+#   lab/github/release-run.sh machine            packages, room on the disk, the lab's container
+#   lab/github/release-run.sh previous VERSION   the VM tgos-dev with that published version, installed anew, and its snapshot m6-protected-VERSION
+#   lab/github/release-run.sh run VERSION        lab/release-all.sh --from m6-protected-VERSION; its whole output is kept as evidence/M5/NEW/release-run.log
+#   lab/github/release-run.sh keep DIR           what the run made, for the workflow to keep: evidence.tar.zst (every file of the repository that is new or changed), and the
+#                                                installer for users in parts of less than 2 GiB with its SHA-256
+#
+# The keys of the lab (updates, the TPMs' certificates, the login) are made here and are gone with the machine. Nothing is signed for anybody or published, and no secret is used.
+set -euo pipefail
+REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+DIR=/var/tgos-lab
+VER=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' "$REPO/src/tgos/__init__.py")
+MEM=$(awk '/^MemTotal:/ {print int($2 / 1024)}' /proc/meminfo)
+# The machine has nothing else to do, so the lab gets all but 1.5 GB of its memory (lab/host-container.sh takes 70 % on a PC that people use), and VMs that less 5 GB for the builds.
+export LAB_MEMORY=$((MEM - 1500))m LAB_MEM_RESERVE_MB=6500 LAB_MIN_FREE_GB=60
+step() { echo; echo "=== [$(date -u +%T)] $*"; }
+lab() { "$REPO/lab/host-container.sh" run "$@"; }
+
+machine() {
+  step "the machine"
+  uname -r; nproc; sed -n 's/^model name[^:]*: //p' /proc/cpuinfo | sort -u; free -m | sed -n 2p; ls -l /dev/kvm
+  bash "$REPO/.github/scripts/make-room.sh" | tail -4
+  # more that this run does not use; the machine is thrown away afterwards
+  rm -rf /opt/hostedtoolcache /usr/local/julia* /usr/local/aws* /usr/local/share/chromium /opt/google /opt/microsoft /usr/lib/jvm /usr/lib/llvm-* /usr/lib/firefox /usr/share/gradle* /usr/share/sbt /imagegeneration
+  swapoff -a; rm -f /swapfile /mnt/swapfile
+  df -h / | tail -1
+  podman --version || { apt-get update -qq; DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends podman netavark aardvark-dns crun >/dev/null; }
+  # The container shares this kernel and loads no module itself.
+  for m in kvm_intel kvm_amd loop btrfs xfs vfat overlay fuse tun nf_tables nft_compat veth bridge; do modprobe "$m" 2>/dev/null || echo "no module $m"; done
+  # Ubuntu's AppArmor profile for containers refuses every mount; the lab's container starts containers and builds file systems.
+  mkdir -p /etc/containers/containers.conf.d; printf '[containers]\napparmor_profile = "unconfined"\n' >/etc/containers/containers.conf.d/90-tgos-lab.conf
+  step "the lab's container"
+  for try in 1 2 3; do "$REPO/lab/host-container.sh" build >"/tmp/lab-container.log" 2>&1 && break; tail -5 /tmp/lab-container.log; sleep $((try * 20)); done
+  mkdir -p "$DIR"; "$REPO/lab/host-container.sh" start "$DIR"
+  lab bash -c 'grep PRETTY_NAME= /etc/os-release; rpm -q systemd podman qemu-system-x86-core edk2-ovmf swtpm; ls -l /dev/kvm; df -h /srv/tgos-lab | tail -1; free -m | sed -n 2p'
+  step "containers from elsewhere that the run needs"
+  # Docker Hub refuses GitHub's machines now and then, and quay.io breaks off
+  lab bash -euc 'podman pull -q mirror.gcr.io/library/registry:2; podman tag mirror.gcr.io/library/registry:2 docker.io/library/registry:2
+    bib=$(sed -n "s/^BIB=//p" lab/image-iso.sh); for try in 1 2 3 4; do podman pull -q "$bib" && break; sleep $((try * 20)); done; podman image exists "$bib"'
+  lab lab/host-container/test-files.sh | tail -3 || echo "without the test files some unit tests are skipped"
+}
+
+previous() {
+  local old=$1 digest
+  digest=$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))[sys.argv[2]]["tgos"])' "$REPO/release/tested-images.json" "$old")
+  step "the published $old ($digest), installed on tgos-dev"
+  lab bash -euc '
+    for try in 1 2 3; do podman pull -q "ghcr.io/mattgrass2001-bit/tgos@$2" && break; sleep $((try * 20)); done
+    podman tag "ghcr.io/mattgrass2001-bit/tgos@$2" localhost/tgos:dev
+    EVID=/srv/tgos-lab/previous BIB_CPUS=0-$(($(nproc) - 1)) lab/image-iso.sh --qcow2 --image localhost/tgos:dev
+    lab/verifier-start.sh 8080 >/dev/null
+    lab/image-validate.sh create' x "$old" "$digest"
+  # a first start in which nothing else happens: the files get fs-verity (KI-270), and the start passes its check
+  step "its first starts, until its files have fs-verity"
+  lab bash -euc '
+    lab/vm-start.sh tgos-dev --sb on --tpm on --iommu on --wait-ssh 600
+    g() { lab/vm-ssh.sh tgos-dev "$@"; }
+    g "timeout 300 systemctl is-system-running --wait" || true
+    for i in $(seq 120); do g "sudo sh -c '\''ls -l /ostree/deploy/default/deploy/*/.ostree.cfs'\''" | grep -qE "^[-rwx]{9}[tT]" && break; sleep 10; done      # the mark of D-214
+    g "journalctl -b -u tgos-verity-migrate.service -o cat --no-pager | tail -5"
+    g "sudo systemctl reboot" || true; sleep 20
+    for i in $(seq 100); do g "timeout 300 systemctl is-system-running --wait; systemctl is-active -q greenboot-success.target" && break; sleep 5; done
+    g "grep -E \"^(OSTREE_VERSION|BUILD_ID)=\" /etc/os-release; systemctl --failed --no-legend; cat /proc/cmdline; sudo tgos status; echo exit \$?" | tail -45
+    lab/vm-stop.sh tgos-dev
+    lab/vm-snapshot.sh tgos-dev create "m6-protected-$1"
+    podman rmi -f localhost/tgos:dev >/dev/null; df -h /srv/tgos-lab | tail -1' x "$old"
+  # what these scripts wrote into the checkout is about the old version
+  git -C "$REPO" -c safe.directory="$REPO" checkout -q -- evidence; git -C "$REPO" -c safe.directory="$REPO" clean -fdq evidence
+}
+
+run() {
+  local old=$1 log="$REPO/evidence/M5/$VER/release-run.log" rc=0 watch
+  mkdir -p "${log%/*}"
+  ( while sleep 300; do echo "[$(date -u +%T)] disk $(df --output=used,avail -BG / | tail -1 | xargs), memory $(free -m | sed -n 2p | awk '{print $3 " of " $2 " MB"}')"; done ) >"$DIR/room.log" & watch=$!
+  {
+    echo "##### TIME start: release-all.sh --from m6-protected-$old, $(date -Is), on GitHub's machine (commit $(git -C "$REPO" -c safe.directory="$REPO" rev-parse HEAD))"
+    lab env BIB_CPUS="0-$(($(nproc) - 1))" lab/release-all.sh --from "m6-protected-$old" 2>&1 || rc=$?
+    echo "##### $(date -u +%T) chain exit $rc"
+  } | tee "$log"
+  kill "$watch"; step "room on the disk and memory, every five minutes"; cat "$DIR/room.log"
+  return "$(sed -n 's/^##### [0-9:]* chain exit //p' "$log" | tail -1)"
+}
+
+keep() {
+  local out=$1 iso; mkdir -p "$out"
+  cd "$REPO"
+  git -c safe.directory="$REPO" ls-files -z --modified --others --exclude-standard | tar --null -T - -cf - | zstd -q -10 -o "$out/evidence.tar.zst"
+  iso=$(ls "$DIR"/images/tgos/*-tgos."$VER"-x86_64-installer.iso 2>/dev/null || true)
+  if [[ -n $iso ]]; then
+    cp "$iso.sha256" "$out/"; split -b 1900M -d -a 1 --numeric-suffixes=1 "$iso" "$out/$(basename "$iso").part"
+  fi
+  # the journals of the VM and of the lab say why a run stopped
+  tar -C "$DIR" -cf - $(cd "$DIR" && ls -d vms/*/logs build/logs room.log 2>/dev/null) | zstd -q -10 -o "$out/lab-logs.tar.zst"
+  ls -l "$out"
+}
+
+"$@"

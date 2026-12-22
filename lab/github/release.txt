@@ -1,0 +1,2 @@
+# The release run on one of GitHub's machines (.github/workflows/lab-release.yml): one line with the version before, for example 0.1.9. The version that is tested is the one of
+# src/tgos/__init__.py on this branch. A push of a branch wip/... or release/... that changes this file starts it. Only comments: nothing starts.

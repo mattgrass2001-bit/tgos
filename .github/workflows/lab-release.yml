@@ -1,0 +1,68 @@
+name: Lab, release run
+
+# A version's release run (lab/release-all.sh: both images built twice, the signed update, a version that does not come up, the security suite, the ISOs, an installation, Proton) on
+# one of GitHub's machines, which has /dev/kvm, in the lab's own container. No person's PC is needed. Level VIRTUAL. It reads this repository and nothing else: no secret, nothing is
+# signed for anybody, nothing is published. What the run recorded, and the installer for users, are kept as artifacts of the run for two weeks; a person or an agent looks at them and
+# commits the records, and only then the version can get its tag (docs/build-and-test.md, "A release").
+#
+# It starts when a branch wip/... or release/... changes lab/github/release.txt: one line with the version before, for example "0.1.9".
+on:
+  push:
+    branches: ["wip/**", "release/**"]
+    paths: ["lab/github/release.txt"]
+
+permissions:
+  contents: read
+
+jobs:
+  release-run:
+    name: release run
+    runs-on: ubuntu-24.04
+    timeout-minutes: 358
+    env:
+      KEPT: /home/runner/kept
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The version before
+        id: old
+        run: |
+          old=$(grep -v '^#' lab/github/release.txt | grep . || true)
+          [[ -z $old || $old =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "lab/github/release.txt: one line with a version"; exit 1; }
+          echo "old=$old" >>"$GITHUB_OUTPUT"
+      - name: Get the machine and the lab ready
+        if: steps.old.outputs.old
+        run: sudo bash lab/github/release-run.sh machine
+      - name: A PC with the version before
+        if: steps.old.outputs.old
+        env:
+          OLD: ${{ steps.old.outputs.old }}
+        run: sudo bash lab/github/release-run.sh previous "$OLD"
+      - name: The release run
+        if: steps.old.outputs.old
+        env:
+          OLD: ${{ steps.old.outputs.old }}
+        timeout-minutes: 300
+        run: sudo bash lab/github/release-run.sh run "$OLD"
+      - name: What it made
+        if: always() && steps.old.outputs.old
+        run: sudo bash lab/github/release-run.sh keep "$KEPT"; sudo chown -R "$USER" "$KEPT"
+      - name: Keep the records
+        if: always() && steps.old.outputs.old
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: records
+          path: |
+            /home/runner/kept/evidence.tar.zst
+            /home/runner/kept/lab-logs.tar.zst
+          compression-level: 0
+          retention-days: 14
+      - name: Keep the installer
+        if: steps.old.outputs.old
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: installer
+          path: /home/runner/kept/*.iso*
+          compression-level: 0
+          retention-days: 14
