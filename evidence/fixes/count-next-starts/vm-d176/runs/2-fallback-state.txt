@@ -1,0 +1,77 @@
+# 2026-12-22T09:06:37Z, uptime 20.80, boot ac984b228a5749f2810f2b25c7872d40
+## entry: tgos.mode=protected ostree=/ostree/boot.0/default/b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/0 
+## bootc status: the order of the deployments
+  booted: sha256:9a5aacfd78cf2a841f8342c0c31efd38d27112e08e313de96237e6bcc66eec74 ostree cba976f517d8fd7d pinned=False
+  rollback: sha256:612163aefddb1d9b9863002dbfb115fc0cf5f021add213791a182d47c1582f00 ostree 138bc3d29b588633 pinned=False
+  rollbackQueued: False
+## rpm-ostree status: the order (the first is the default)
+  0: cba976f517d8fd7d booted=True sha256:9a5aacfd78cf2a841f8342c0c31efd38d27112e08e313de96237e6bcc66eec74
+  1: 138bc3d29b588633 booted=False sha256:612163aefddb1d9b9863002dbfb115fc0cf5f021add213791a182d47c1582f00
+## E-273's code in the running deployment: 0 lines
+## tgos-count-next-starts: inactive
+## grubenv now
+boot_success=1
+tgos_counted=running:sha256:612163aefddb1d9b9863002dbfb115fc0cf5f021add213791a182d47c1582f00
+## this start's greenboot-healthcheck
+[    9.727720] tgos systemd[1]: Starting greenboot-healthcheck.service - Greenboot Health Checks Runner...
+[    9.751642] tgos greenboot[2270]: none
+[   10.555359] tgos greenboot[2263]:  INFO  greenboot::handler > System detected as bootc (status.booted.image: {"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:0.1.8","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:9a5aacfd78cf2a841f8342c0c31efd38d27112e08e313de96237e6bcc66eec74","timestamp":"2026-12-15T00:00:00Z","version":"45.20261207-tgos.0.1.8"})
+[   10.580105] tgos greenboot[2263]:  WARN  greenboot          > GRUB kernel fallback detected: expected deployment sha256:612163aefddb1d9b9863002dbfb115fc0cf5f021add213791a182d47c1582f00, booted sha256:9a5aacfd78cf2a841f8342c0c31efd38d27112e08e313de96237e6bcc66eec74
+[   10.580105] tgos greenboot[2263]:  INFO  greenboot          > GRUB kernel fallback detected - new deployment failed to boot
+[   10.580105] tgos greenboot[2263]:  INFO  greenboot          > Making GRUB fallback permanent by rolling back to the currently booted deployment
+[   10.580105] tgos greenboot[2263]:  INFO  greenboot::handler > Greenboot will now attempt to rollback to a previous deployment.
+[   10.609238] tgos greenboot[2263]:  INFO  greenboot::handler > System detected as bootc (status.booted.image: {"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:0.1.8","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:9a5aacfd78cf2a841f8342c0c31efd38d27112e08e313de96237e6bcc66eec74","timestamp":"2026-12-15T00:00:00Z","version":"45.20261207-tgos.0.1.8"})
+[   10.609238] tgos greenboot[2263]:  INFO  greenboot::handler > Deployment manager 'bootc' detected, attempting rollback.
+[   10.630379] tgos greenboot[2329]: notice: Reverting queued rollback state
+[   10.630630] tgos bootc[2329]: Rolling back to image: sha256:612163aefddb1d9b9863002dbfb115fc0cf5f021add213791a182d47c1582f00
+[   10.631061] tgos bootc[2329]: bootfs is sufficient for calculated new size: 0 bytes
+[   10.994903] tgos bootc[2329]: Starting syncfs for system repo
+[   11.058730] tgos bootc[2329]: Completed syncfs() for system repo in 64 ms
+[   11.058738] tgos bootc[2329]: Starting freeze/thaw cycle for boot
+[   11.235642] tgos bootc[2329]: Completed freeze/thaw cycle for boot in 177 ms
+[   11.235669] tgos bootc[2329]: Starting freeze/thaw cycle for boot
+[   11.290723] tgos bootc[2329]: Completed freeze/thaw cycle for boot in 55 ms
+[   11.290749] tgos bootc[2329]: Bootloader updated; bootconfig swap: yes; bootversion: boot.1.1, deployment count change: 0
+[   11.291420] tgos bootc[2329]: Starting syncfs for system repo
+[   11.339975] tgos bootc[2329]: Completed syncfs() for system repo in 48 ms
+[   15.546837] tgos greenboot[2329]: Next boot: current deployment
+[   15.551482] tgos greenboot[2263]:  INFO  greenboot          > Rollback to previous deployment completed successfully
+[   15.551608] tgos greenboot[2263]:  INFO  greenboot          > Initial /boot mount state: rw
+[   15.551608] tgos greenboot[2263]:  INFO  greenboot          > /boot is already rw; no remount needed
+[   15.895801] tgos greenboot[2263]:  INFO  greenboot::grub    > Clear grubenv: greenboot_next_deployment_id
+[   15.988554] tgos greenboot[2263]:  INFO  greenboot::grub    > Clear grubenv: fallback
+[   16.016557] tgos greenboot[2263]:  INFO  greenboot::handler > System detected as bootc (status.booted.image: {"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:0.1.8","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:9a5aacfd78cf2a841f8342c0c31efd38d27112e08e313de96237e6bcc66eec74","timestamp":"2026-12-15T00:00:00Z","version":"45.20261207-tgos.0.1.8"})
+[   16.016770] tgos greenboot[2263]:  INFO  greenboot::greenboot > Skipping disabled script: 01_repository_dns_check.sh
+[   16.016770] tgos greenboot[2263]:  INFO  greenboot::greenboot > running required check /usr/lib/greenboot/check/required.d/02_watchdog.sh
+[   16.047694] tgos greenboot[2263]:  INFO  greenboot::greenboot > required script /usr/lib/greenboot/check/required.d/02_watchdog.sh success!
+[   16.047694] tgos greenboot[2263]:  INFO  greenboot::greenboot > Skipping disabled script: 01_update_platforms_check.sh
+[   16.047694] tgos greenboot[2263]:  INFO  greenboot            > greenboot health-check passed.
+[   16.047694] tgos greenboot[2263]:  INFO  greenboot::greenboot > running green check /usr/lib/greenboot/green.d/50-tgos-failed-updates
+[   16.099283] tgos greenboot[2263]:  INFO  greenboot::greenboot > green script /usr/lib/greenboot/green.d/50-tgos-failed-updates success!
+[   16.099283] tgos greenboot[2263]:  INFO  greenboot::greenboot > greenboot kept the version that GRUB started instead of the loaded one (a version GRUB could not start, or a choice in the boot menu): not noted
+[   16.124120] tgos greenboot[2263]:  INFO  greenboot::handler   > System detected as bootc (status.booted.image: {"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:0.1.8","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:9a5aacfd78cf2a841f8342c0c31efd38d27112e08e313de96237e6bcc66eec74","timestamp":"2026-12-15T00:00:00Z","version":"45.20261207-tgos.0.1.8"})
+[   16.124193] tgos greenboot[2263]:  INFO  greenboot            > Initial /boot mount state: rw
+[   16.124193] tgos greenboot[2263]:  INFO  greenboot            > /boot is already rw; no remount needed
+[   16.356745] tgos greenboot[2263]:  INFO  greenboot::grub      > Set grubenv: boot_success=1
+## tgos-count-next-starts and tgos-failed-updates in this start and the one before
+-- No entries --
+## /run/tgos/update-notice.json
+cat: /run/tgos/update-notice.json: No such file or directory
+
+## /var/lib/tgos/failed-updates.json
+cat: /var/lib/tgos/failed-updates.json: No such file or directory
+
+## tgos status: the verdict, K-10, K-11, PM-2
+verdict: met_on_virtual_tpm
+PM-2 pass Enforcement in force (read from this machine's running kernel and /run/tgos): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither masked nor failed, and the measured sysctl values are unchanged since boot (as measured; see K-9 for TGOS's baseline). Processes that held CAP_SYS_RAWIO when the capability was dropped have exited since: 471:plymouthd, 668:(systemd-resol). | words: None
+## journalctl --list-boots
+ -9 36314b59ffe54fb6aece3722b30e949f Tue 2026-12-15 06:19:43 UTC Tue 2026-12-15 06:21:00 UTC
+ -8 c82d19c2cc3248e79971c9320863cee6 Tue 2026-12-15 09:59:19 UTC Tue 2026-12-15 10:08:21 UTC
+ -7 c57dafa1a9734acdba93fcff32746e98 Tue 2026-12-15 10:08:32 UTC Tue 2026-12-15 10:08:57 UTC
+ -6 02cc2e96e1ee4ea99d6fd09dc2da8258 Tue 2026-12-15 10:09:09 UTC Tue 2026-12-15 10:09:32 UTC
+ -5 7243d737c2524a81839e94ec8cdcb5ea Tue 2026-12-15 10:09:44 UTC Tue 2026-12-15 10:10:01 UTC
+ -4 d616e47721e643abac304ef7ebad9b0a Tue 2026-12-22 08:24:36 UTC Tue 2026-12-22 08:37:47 UTC
+ -3 cce0fd031ef042da8b433ac4555b47a4 Tue 2026-12-22 08:37:59 UTC Tue 2026-12-22 08:42:54 UTC
+ -2 a2102b5b6dc243c6a1efaa618d481883 Tue 2026-12-22 08:43:06 UTC Tue 2026-12-22 08:43:19 UTC
+ -1 da82a245336245a39386041bdee931d4 Tue 2026-12-22 09:04:08 UTC Tue 2026-12-22 09:04:49 UTC
+  0 ac984b228a5749f2810f2b25c7872d40 Tue 2026-12-22 09:06:17 UTC Tue 2026-12-22 09:06:37 UTC

@@ -1,0 +1,21 @@
+[09:04:46] a start answered: da82a245336245a39386041bdee931d4 /ostree/boot.0/default/d60fdcdf82a89940813fd7ac304c13e0fdab3d6de71c9a0094935b38746130b9/0
+[09:06:36] a start answered: ac984b228a5749f2810f2b25c7872d40 /ostree/boot.0/default/b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/0
+149:[   42.299932] reboot: Restarting system
+150:[=3hBdsDxe: loading Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+151:BdsDxe: starting Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+195:tgos-measure-deployment: the system's init /sysroot/usr/lib/systemd/systemd does not open; measuring 'tgos-deployment:unpinned:init' into PCR 11, then restarting
+199:[    8.283947] reboot: Restarting system
+200:[=3hBdsDxe: loading Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+201:BdsDxe: starting Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+243:tgos-measure-deployment: the system's init /sysroot/usr/lib/systemd/systemd does not open; measuring 'tgos-deployment:unpinned:init' into PCR 11, then restarting
+247:[    8.256565] reboot: Restarting system
+248:[=3hBdsDxe: loading Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+249:BdsDxe: starting Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+291:tgos-measure-deployment: the system's init /sysroot/usr/lib/systemd/systemd does not open; measuring 'tgos-deployment:unpinned:init' into PCR 11, then restarting
+295:[    8.243393] reboot: Restarting system
+296:[=3hBdsDxe: loading Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+297:BdsDxe: starting Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+341:tgos-measure-deployment: the system's init /sysroot/usr/lib/systemd/systemd does not open; measuring 'tgos-deployment:unpinned:init' into PCR 11, then restarting
+345:[    8.261409] reboot: Restarting system
+346:[=3hBdsDxe: loading Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+347:BdsDxe: starting Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi

@@ -5194,8 +5194,11 @@ patched packages (2026-12-22).**
 **The count of starts is settled at every start, begins right after greenboot's check, and never ends in a version that never worked (2026-12-22)**
 
 - **Status:** accepted. UNIT (E-352, [record](../evidence/edge-cases-1.0/README.md)): a simulation of a PC's starts around the real
-  program, in every order of power cuts. GRUB's part of the simulation was compared with the real GRUB (VIRTUAL). A whole VM run is
-  **[UNTESTED]**. It amends [D-112](#d-112) and [D-135](#d-135).
+  program, in every order of power cuts. GRUB's part of the simulation was compared with the real GRUB (VIRTUAL). A whole VM run, once (VIRTUAL, `c49ddf4`,
+  [records](../evidence/fixes/count-next-starts/vm-d176/README.md)): the count was armed in the first start right after greenboot's check,
+  greenboot's way back followed a failed count, and a single failing version came to rest at `boot_counter=-2`. Not run: both
+  entries with D-176's code (E-273's step 4b). Not shown: a PC, power cuts (every restart was clean), a count with `tgos_left`,
+  `rest` not written in the failed start (as after a power cut), the count's PCR 8 events, what a version at rest shows on the desktop. It amends [D-112](#d-112) and [D-135](#d-135).
 - **Decided:** 2026-12-22 (E-352), from the owner's list ([release-criteria-1.0.md](release-criteria-1.0.md), section 1) and its principle to
   test combinations of failures. Two independent reviews found seven faults in the first version and five in
   the second; each is handled ([review](../evidence/edge-cases-1.0/review.md)). **Amended** on the same day (E-356): the PC comes to rest with a count of
@@ -5268,7 +5271,7 @@ patched packages (2026-12-22).**
     back` names the command, `sudo ostree admin set-default`). (f) When `arm` cannot write GRUB's environment at a shutdown at all, the update has no
     count. On a PC at rest it is then started at every start, also when it never works, until the other version is chosen in the boot menu.
   - The first start after an installation is not counted, because there is nothing to go back to. D-135 said that it was.
-- **Evidence:** E-352, E-356, E-357, `tests/softboot.py`, `tests/test_edge_recovery.py`, `tests/test_unfinalized_trigger.py`.
+- **Evidence:** E-352, E-356, E-357, E-273's VM case again ([records](../evidence/fixes/count-next-starts/vm-d176/README.md)), `tests/softboot.py`, `tests/test_edge_recovery.py`, `tests/test_unfinalized_trigger.py`.
 
 ### D-177
 

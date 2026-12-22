@@ -104,6 +104,8 @@ Findings and what was done: [review.md](review.md).
 
 ## Lab case for the release thread (E-273 lab, VIRTUAL)
 
+*Again with D-176 (2026-12-22, VIRTUAL, `c49ddf4`, one run):* steps 1 to 4 and a new step 5, a single version whose check always fails; all as expected before the run, 4b not run ([records](vm-d176/README.md)).
+
 Build `localhost/tgos:dev` from `dev` at or after this change's merge. Use a lab VM with a software TPM, installed from an older build,
 then updated to this one, so that it has two TGOS deployments and the new one is the first entry. Default protected entry.
 

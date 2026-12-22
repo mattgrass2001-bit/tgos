@@ -489,7 +489,7 @@ TGOS still accepts is in §5.1. The details are in [DEVELOPMENT.md](../DEVELOPME
     back; after a kernel that GRUB cannot start, the daily update loads the same version again. A new version whose first
     start hangs, and a black screen on a running system, do not trigger it (KI-10). On `dev` a first start that hangs is
     counted too (E-224, D-112, UNIT; seen in a lab VM, E-204, VIRTUAL), and so are any version's later starts that stop
-    before that check (D-135, UNIT; no lab VM run yet, [UNTESTED] on a PC).
+    before that check (D-135, UNIT; seen in a lab VM, E-273 and again with D-176, VIRTUAL; [UNTESTED] on a PC).
   - When the project gives all PCs an older version back, a PC with local rpm-ostree changes gets it only within the
     same Bazzite base, and a PC that has already loaded the bad version starts it once.
   - The helper `ujust tgos-updates` had known issues in 0.1.6, found by the project's own fourth and fifth reviews of
