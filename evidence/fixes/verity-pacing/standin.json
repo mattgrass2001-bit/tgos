@@ -1,0 +1,248 @@
+{
+ "kernel": "6.18.44-fc-v3140",
+ "pace_bytes": 67108864,
+ "pace_dirty": 134217728,
+ "pace_every": 64,
+ "runs": [
+  {
+   "paced": false,
+   "probe": false,
+   "objects": 100000,
+   "bytes": 1153683251,
+   "walk_s": 10.3,
+   "enabled": 100000,
+   "syncs": {
+    "own": 0,
+    "dirty": 0,
+    "end": 0
+   },
+   "sync_s": 0.0,
+   "dirty_max_mib": 696,
+   "dirty_median_mib": 170,
+   "device_wrote_mib_with_unmount": 918,
+   "remounts_s": []
+  },
+  {
+   "paced": true,
+   "probe": false,
+   "objects": 100000,
+   "bytes": 1153683251,
+   "walk_s": 9.7,
+   "enabled": 100000,
+   "syncs": {
+    "own": 8,
+    "dirty": 0,
+    "end": 1
+   },
+   "sync_s": 1.5,
+   "dirty_max_mib": 117,
+   "dirty_median_mib": 41,
+   "device_wrote_mib_with_unmount": 1178,
+   "remounts_s": []
+  },
+  {
+   "paced": false,
+   "probe": true,
+   "objects": 100000,
+   "bytes": 1153683251,
+   "walk_s": 9.3,
+   "enabled": 100000,
+   "syncs": {
+    "own": 0,
+    "dirty": 0,
+    "end": 0
+   },
+   "sync_s": 0.0,
+   "dirty_max_mib": 213,
+   "dirty_median_mib": 75,
+   "device_wrote_mib_with_unmount": null,
+   "remounts_s": [
+    0.377,
+    0.474,
+    0.416
+   ]
+  },
+  {
+   "paced": true,
+   "probe": true,
+   "objects": 100000,
+   "bytes": 1153683251,
+   "walk_s": 11.6,
+   "enabled": 100000,
+   "syncs": {
+    "own": 9,
+    "dirty": 0,
+    "end": 1
+   },
+   "sync_s": 1.6,
+   "dirty_max_mib": 130,
+   "dirty_median_mib": 36,
+   "device_wrote_mib_with_unmount": null,
+   "remounts_s": [
+    0.119,
+    0.153,
+    0.215
+   ]
+  },
+  {
+   "paced": true,
+   "probe": false,
+   "objects": 100000,
+   "bytes": 1153683251,
+   "walk_s": 11.3,
+   "enabled": 100000,
+   "syncs": {
+    "own": 8,
+    "dirty": 0,
+    "end": 1
+   },
+   "sync_s": 1.8,
+   "dirty_max_mib": 126,
+   "dirty_median_mib": 40,
+   "device_wrote_mib_with_unmount": 1182,
+   "remounts_s": []
+  },
+  {
+   "paced": false,
+   "probe": false,
+   "objects": 100000,
+   "bytes": 1153683251,
+   "walk_s": 9.6,
+   "enabled": 100000,
+   "syncs": {
+    "own": 0,
+    "dirty": 0,
+    "end": 0
+   },
+   "sync_s": 0.0,
+   "dirty_max_mib": 727,
+   "dirty_median_mib": 173,
+   "device_wrote_mib_with_unmount": 912,
+   "remounts_s": []
+  },
+  {
+   "paced": true,
+   "probe": true,
+   "objects": 100000,
+   "bytes": 1153683251,
+   "walk_s": 12.4,
+   "enabled": 100000,
+   "syncs": {
+    "own": 9,
+    "dirty": 0,
+    "end": 1
+   },
+   "sync_s": 1.7,
+   "dirty_max_mib": 114,
+   "dirty_median_mib": 35,
+   "device_wrote_mib_with_unmount": null,
+   "remounts_s": [
+    0.143,
+    0.173,
+    0.241
+   ]
+  },
+  {
+   "paced": false,
+   "probe": true,
+   "objects": 100000,
+   "bytes": 1153683251,
+   "walk_s": 10.9,
+   "enabled": 100000,
+   "syncs": {
+    "own": 0,
+    "dirty": 0,
+    "end": 0
+   },
+   "sync_s": 0.0,
+   "dirty_max_mib": 262,
+   "dirty_median_mib": 71,
+   "device_wrote_mib_with_unmount": null,
+   "remounts_s": [
+    0.433,
+    0.477,
+    0.469
+   ]
+  },
+  {
+   "paced": false,
+   "probe": false,
+   "objects": 100000,
+   "bytes": 1153683251,
+   "walk_s": 10.6,
+   "enabled": 100000,
+   "syncs": {
+    "own": 0,
+    "dirty": 0,
+    "end": 0
+   },
+   "sync_s": 0.0,
+   "dirty_max_mib": 692,
+   "dirty_median_mib": 161,
+   "device_wrote_mib_with_unmount": 918,
+   "remounts_s": []
+  },
+  {
+   "paced": true,
+   "probe": false,
+   "objects": 100000,
+   "bytes": 1153683251,
+   "walk_s": 11.9,
+   "enabled": 100000,
+   "syncs": {
+    "own": 8,
+    "dirty": 0,
+    "end": 1
+   },
+   "sync_s": 1.8,
+   "dirty_max_mib": 106,
+   "dirty_median_mib": 36,
+   "device_wrote_mib_with_unmount": 1183,
+   "remounts_s": []
+  },
+  {
+   "paced": false,
+   "probe": true,
+   "objects": 100000,
+   "bytes": 1153683251,
+   "walk_s": 8.6,
+   "enabled": 100000,
+   "syncs": {
+    "own": 0,
+    "dirty": 0,
+    "end": 0
+   },
+   "sync_s": 0.0,
+   "dirty_max_mib": 235,
+   "dirty_median_mib": 72,
+   "device_wrote_mib_with_unmount": null,
+   "remounts_s": [
+    0.388,
+    0.423,
+    0.413
+   ]
+  },
+  {
+   "paced": true,
+   "probe": true,
+   "objects": 100000,
+   "bytes": 1153683251,
+   "walk_s": 11.0,
+   "enabled": 100000,
+   "syncs": {
+    "own": 9,
+    "dirty": 0,
+    "end": 1
+   },
+   "sync_s": 1.5,
+   "dirty_max_mib": 114,
+   "dirty_median_mib": 37,
+   "device_wrote_mib_with_unmount": null,
+   "remounts_s": [
+    0.109,
+    0.142,
+    0.211
+   ]
+  }
+ ]
+}

@@ -87,8 +87,8 @@ FAULTS = [
      "            if True:\n                return b\"\""),
     (M, "the bytes after the stream's end dropped", "        first = self.tail if self.moved else", "        first = b\"\" if self.moved else b\"\" if 1 else"),
     (B, "the build goes on after a problem", 'sys.exit(1 if problems else 0)\nPY\nthen', "sys.exit(0)\nPY\nthen"),
-    (B, "the gate not run", "if ! python3 -I -B - \"$(awk '{print $2}' \"$REPORT_DIR/initramfs-tgos.txt\")\" <<'PY'",
-     "if false && python3 -I -B - \"$(awk '{print $2}' \"$REPORT_DIR/initramfs-tgos.txt\")\" <<'PY'"),
+    (B, "the gate not run", "if ! python3 -I -B - \"$(tail -n 1 \"$REPORT_DIR/initramfs-tgos.txt\" | awk '{print $2}')\" <<'PY'",
+     "if false && python3 -I -B - \"$(tail -n 1 \"$REPORT_DIR/initramfs-tgos.txt\" | awk '{print $2}')\" <<'PY'"),
     (B, "the gate judges the module with no files", 'problems = initramfs.pin_problems(entries, Path("/") / initramfs.MODULE)',
      'problems = initramfs.pin_problems(entries, Path("/") / initramfs.MODULE)[:0]'),
 ]

@@ -41,7 +41,7 @@ two minutes after any of the five. In four, the driver sent a picture's settings
 
 Also in the journal after the resumes: correctable PCIe messages of the graphics card at each; and at all five, ACPI
 `\RPTS.DTFS` not found, two memory temperature sensors (`spd5118`) that did not resume (error -6), and "TSC ADJUST
-differs ... Restoring". After the last resume one game ended; that is followed up apart from this record.
+differs ... Restoring". After the last resume one game ended (KI-217, [E-390](journal-faults-2026-12-22.md)).
 
 **Not shown:** that somebody saw a picture (the `HDR SB:` line only says what the driver sent; no KWin line about the
 output and no line of an unlocked screen was found), whether the monitor was off or had dropped its connection, the
