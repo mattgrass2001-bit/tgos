@@ -851,11 +851,15 @@ def an_old_version_takes_the_newest(v: Edge):
 
 @case("2.6 1.1", 20, p0=True, before=True)
 def an_old_version_loads_one_that_hangs(v: Edge):
-    """The old version's own programs have to bring the PC back."""
+    """Up to 0.1.8 nothing counts starts that stop before greenboot's check (KI-10): the update starts again and again, until a person chooses the older version in the
+    boot menu. That one has to stay, and to take the next version."""
     v.update("hang")
     v.ssh("sudo systemctl reboot --no-block", 30)
-    v.r.say(f"--- {v.until_login()}")
-    v.runs("before", "after an update that never starts")
+    starts = v.until_login(choose_at=5)
+    v.r.check(starts == ["stopped"] * 5 + ["second entry chosen", "login"], f"the update starts five times in a row, then the older version is chosen ({starts})")
+    v.runs("before", "after the choice in the boot menu")
+    v.restart()
+    v.runs("before", "and it stays")
     v.update("older")
     v.restart()
     v.runs("older", "the next version arrives")

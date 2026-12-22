@@ -1,0 +1,19 @@
+another-network-card-in-the-middle: cases 2.9. VIRTUAL. 2026-12-22 11:51:46Z, seed 1797938246, 7adb14368e9d1a980deec6506c26f52b21e1ea63
+--- lo               UNKNOWN        127.0.0.1/8 ::1/128 
+enp0s2           UP             10.0.2.15/24 fec0::faaf:7fd2:6330:2aaf/64 fec0::9030:7b19:a02e:36f5/64 fe80::3664:8c49:25b4:85ff/64 
+enp0s5           UP             10.0.2.60/24 fec0::e6e9:3a24:2584:d706/64 fec0::720b:9949:5932:779f/64 fe80::4dad:70f5:8c59:9f9e/64 
+default via 10.0.2.2 dev enp0s2 proto dhcp src 10.0.2.15 metric 100 
+default via 10.0.2.2 dev enp0s5 proto dhcp src 10.0.2.60 metric 101 
+10.0.2.0/24 dev enp0s2 proto kernel scope link src 10.0.2.15 metric 100 
+10.0.2.0/24 dev enp0s5 proto kernel scope link src 10.0.2.60 metric 101
+--- cut: enp0s2 after 353807091 bytes
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+enp0s2           DOWN           
+enp0s5           UP             10.0.2.60/24 fec0::e6e9:3a24:2584:d706/64 fec0::720b:9949:5932:779f/64 fe80::4dad:70f5:8c59:9f9e/64 
+default via 10.0.2.2 dev enp0s5 proto dhcp src 10.0.2.60 metric 101 
+10.0.2.0/24 dev enp0s5 proto kernel scope link src 10.0.2.60 metric 101
+--- the update went on or ended 378 s after the change: +big | *older | 0.1.8; {"level":"DEBUG","msg":"Brew driver failed to initialize","error":"stat /home/linuxbrew/.linuxbrew: no such file or directory"}
+{"level":"INFO","msg":"Command output","module":"system","status":"running","output":"{\"description\":\"Container image pull failed; retrying in 2 seconds (1/3): Pulling\",\"id\":\"pull-retry\",\"steps\":1,\"stepsCached\":0,\"stepsTotal\":3,\"subtasks\":[],\"task\":\"pulling\",\"type\":\"ProgressSteps\"}"}
++++ ok: the update arrived over the other card: no service is started again and again
++++ ok: the update arrived over the other card (boot menu: *big | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:1ccc24abb22a793b3a0a38cadf7374f661de77e47a3f7321536e8d8cdc288f32 greenboot_next_deployment_id=sha256:1ccc24abb22a793b3a0a38cadf7374f661de77e47a3f7321536e8d8cdc288f32 boot_counter=4)
+RESULT: PASS (2 checks passed, 0 failed)
