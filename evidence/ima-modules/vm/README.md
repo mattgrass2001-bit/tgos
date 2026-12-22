@@ -20,7 +20,7 @@ PR 215 is in the build, so the protected entry already has `ima_policy=critical_
 | G1, the first entries | entry 0 `boot_aggregate` (ima-ng), entry 1 `kernel_version` (ima-buf, the text `7.3.6-ogc4.1.fc45.x86_64` in hex), entry 2 `fuse.ko` ([runs/G1-head3.txt](runs/G1-head3.txt)) | `kernel_version` as entry 1 | as expected |
 | G2, K-12 | the same as G-A | pass | as expected |
 | G3, `modprobe -v dummy` | `insmod …/kernel/drivers/net/dummy.ko`, rc 0; 103 module files; K-12 **pass** ([runs/G3-load.txt](runs/G3-load.txt), [runs/G3-k12.txt](runs/G3-k12.txt)) | still pass | as expected |
-| G4a, a copy of a module, `xz -dk`, `insmod` of the copy | the script picked `nlmon`, an in-tree module, and the in-tree modules are uncompressed: `modinfo -n nlmon` is `…/nlmon.ko`, so `xz -dk` said "File format not recognized". The copy in `/tmp` has the shipped file's digest (`3a3dee62…`), `insmod /tmp/nlmon.ko` worked, and K-12 stayed **pass** ([runs/G4a-load.txt](runs/G4a-load.txt)) | fail: a file entry whose digest is an unpacked module (the release lists those only for `init_module` buffers) | **not tried**: as run, G4a only shows that a copy under `/tmp` with the release's bytes is judged by its digest, not its path. The `extra/` modules are compressed (13 `.ko.xz` entries in IMA's list), so the case is possible with one of them |
+| G4a, a copy of a module, `xz -dk`, `insmod` of the copy | the script picked `nlmon`, an in-tree module, and the in-tree modules are uncompressed: `modinfo -n nlmon` is `…/nlmon.ko`, so `xz -dk` said "File format not recognized". The copy in `/tmp` has the shipped file's digest (`3a3dee62…`), `insmod /tmp/nlmon.ko` worked, and K-12 stayed **pass** ([runs/G4a-load.txt](runs/G4a-load.txt)) | fail: a file entry whose digest is an unpacked module (the release lists those only for `init_module` buffers) | **not shown**: as run, G4a only shows that a copy under `/tmp` with the release's bytes is judged by its digest, not its path. The `extra/` modules are compressed (13 `.ko.xz` entries in IMA's list), but the audit thread notes that an unpacked release module's digest is listed too, so an unpacked `extra/` module would also pass; it was not tried |
 | G4b, a fresh protected start; the same bytes through `init_module` (syscall 175) | the syscall returned 0 (errno 0), `nlmon` loaded. IMA has no file entry for it, and K-12 **pass**: "102 are module files and 1 modules loaded from memory that TGOS published" ([runs/G4b-load.txt](runs/G4b-load.txt), [runs/G4b-k12.txt](runs/G4b-k12.txt)) | one more known buffer, pass | as expected |
 
 K-12's evidence fields ([runs/GA-status.json](runs/GA-status.json) and the others):
@@ -46,6 +46,6 @@ EFI partition GUID in `G4b-console.txt`, and boot ids in `caseG.log`. Nothing of
 
 ## What this does not show
 
-- K-12's fail: G4a was not tried with a compressed module (one of `extra/`), which would give a file entry with the
-  unpacked digest.
+- K-12's fail. Neither G4a as run nor an unpacked `extra/` module (listed too, as the audit thread notes) makes an entry
+  that the release does not list; a module with valid signatures and an unknown digest was not made.
 - Anything on a PC, or a kernel other than 7.3.6.
