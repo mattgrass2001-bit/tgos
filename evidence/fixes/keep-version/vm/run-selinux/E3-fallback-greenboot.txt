@@ -1,0 +1,50 @@
+[    8.923049] tgos systemd[1]: Starting greenboot-healthcheck.service - Greenboot Health Checks Runner...
+[    9.724031] tgos greenboot[2572]: none
+[   10.022840] tgos greenboot[2571]:  INFO  greenboot::handler > System detected as bootc (status.booted.image: {"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:devc0e5c10","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:7dc7df0037ab522caa04336a7cc4d683fbc7023d865b379a405d226266fe71c5","timestamp":"2026-12-15T00:00:00Z","version":"45.20261207-tgos.0.1.8"})
+[   10.050910] tgos greenboot[2571]:  WARN  greenboot          > GRUB kernel fallback detected: expected deployment 7a2ceff68bc7182b67b7034a57e0f691afda7a9b73a08df79b0144e804622ff0, booted sha256:7dc7df0037ab522caa04336a7cc4d683fbc7023d865b379a405d226266fe71c5
+[   10.050910] tgos greenboot[2571]:  INFO  greenboot          > GRUB kernel fallback detected - new deployment failed to boot
+[   10.050910] tgos greenboot[2571]:  INFO  greenboot          > Making GRUB fallback permanent by rolling back to the currently booted deployment
+[   10.050910] tgos greenboot[2571]:  INFO  greenboot::handler > Greenboot will now attempt to rollback to a previous deployment.
+[   10.077935] tgos greenboot[2571]:  INFO  greenboot::handler > System detected as bootc (status.booted.image: {"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:devc0e5c10","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:7dc7df0037ab522caa04336a7cc4d683fbc7023d865b379a405d226266fe71c5","timestamp":"2026-12-15T00:00:00Z","version":"45.20261207-tgos.0.1.8"})
+[   10.077935] tgos greenboot[2571]:  INFO  greenboot::handler > Deployment manager 'bootc' detected, attempting rollback.
+[   10.105682] tgos greenboot[2644]: notice: Reverting queued rollback state
+[   10.105798] tgos greenboot[2644]: error: Rollback: Rollback (ostree): Rollback is not container image based
+[   10.106790] tgos greenboot[2571]:  ERROR greenboot          > Failed to make GRUB fallback permanent: Rollback with 'bootc' failed with status: exit status: 1
+[   10.135120] tgos greenboot[2571]:  INFO  greenboot::handler > System detected as bootc (status.booted.image: {"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:devc0e5c10","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:7dc7df0037ab522caa04336a7cc4d683fbc7023d865b379a405d226266fe71c5","timestamp":"2026-12-15T00:00:00Z","version":"45.20261207-tgos.0.1.8"})
+[   10.135250] tgos greenboot[2571]:  INFO  greenboot::greenboot > Skipping disabled script: 01_repository_dns_check.sh
+[   10.135250] tgos greenboot[2571]:  INFO  greenboot::greenboot > running required check /usr/lib/greenboot/check/required.d/02_watchdog.sh
+[   10.160441] tgos greenboot[2571]:  INFO  greenboot::greenboot > required script /usr/lib/greenboot/check/required.d/02_watchdog.sh success!
+[   10.160559] tgos greenboot[2571]:  INFO  greenboot::greenboot > Skipping disabled script: 01_update_platforms_check.sh
+[   10.160559] tgos greenboot[2571]:  INFO  greenboot            > greenboot health-check passed.
+[   10.160559] tgos greenboot[2571]:  INFO  greenboot::greenboot > running green check /usr/lib/greenboot/green.d/50-tgos-failed-updates
+[   10.218373] tgos ostree[2706]: bootfs is sufficient for calculated new size: 0 bytes
+[   10.218600] tgos ostree[2706]: Starting syncfs for system repo
+[   10.360388] tgos ostree[2706]: Completed syncfs() for system repo in 142 ms
+[   10.360394] tgos ostree[2706]: Starting freeze/thaw cycle for boot
+[   10.418734] tgos ostree[2706]: Completed freeze/thaw cycle for boot in 58 ms
+[   10.418836] tgos ostree[2706]: Transaction complete; bootconfig swap: no; bootversion: boot.1.0, deployment count change: 0
+[   10.419365] tgos ostree[2706]: Starting syncfs for system repo
+[   10.548293] tgos ostree[2706]: Completed syncfs() for system repo in 129 ms
+[   16.248049] tgos ostree[2706]: Starting syncfs for system repo
+[   16.556741] tgos ostree[2706]: Completed syncfs() for system repo in 308 ms
+[   17.727236] tgos greenboot[2571]:  INFO  greenboot::greenboot > green script /usr/lib/greenboot/green.d/50-tgos-failed-updates success!
+[   17.727236] tgos greenboot[2571]:  INFO  greenboot::greenboot > 45.20261207-tgos.0.1.8 (registry.tgos.lab:5000/tgos:devc0e5c10, sha256:7dc7df0037ab), which GRUB started instead of the version that did not start, is the boot menu's first entry now: greenboot's own way back did not make it that (KI-192)
+[   17.727236] tgos greenboot[2571]: version 45.20261207-tgos.0.1.8 (registry.tgos.lab:5000/tgos:devc0e5c10, sha256:7dc7df0037ab) with other local changes did not finish starting, and GRUB started 45.20261207-tgos.0.1.8 (registry.tgos.lab:5000/tgos:devc0e5c10, sha256:7dc7df0037ab). Nothing is put on the list: the boot menu has another entry of the same image, without its last change (an extra package, a kernel parameter)
+[   17.764897] tgos greenboot[2571]:  INFO  greenboot::handler   > System detected as bootc (status.booted.image: {"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:devc0e5c10","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:7dc7df0037ab522caa04336a7cc4d683fbc7023d865b379a405d226266fe71c5","timestamp":"2026-12-15T00:00:00Z","version":"45.20261207-tgos.0.1.8"})
+[   17.764897] tgos greenboot[2571]:  INFO  greenboot            > Initial /boot mount state: rw
+[   17.764897] tgos greenboot[2571]:  INFO  greenboot            > /boot is already rw; no remount needed
+[   17.926692] tgos greenboot[2571]:  INFO  greenboot::grub      > Set grubenv: boot_success=1
+[   18.014558] tgos greenboot[2571]:  INFO  greenboot::grub      > Clear grubenv: boot_counter
+[   18.058069] tgos greenboot[2571]:  INFO  greenboot            > Initial /boot mount state: rw
+[   18.058069] tgos greenboot[2571]:  INFO  greenboot            > /boot is already rw; no remount needed
+[   18.172860] tgos greenboot[2571]:  INFO  greenboot::grub      > Clear grubenv: greenboot_next_deployment_id
+[   18.238024] tgos systemd[1]: Finished greenboot-healthcheck.service - Greenboot Health Checks Runner.
+## getenforce: Enforcing
+## ausearch -m avc -ts boot (no filter)
+<no matches>
+rc=1
+## ausearch -m avc,user_avc -ts boot -i
+<no matches>
+rc=1
+## AVC denials naming ostree
+## all denials: 19
