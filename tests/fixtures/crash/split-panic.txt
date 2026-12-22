@@ -1,0 +1,261 @@
+== dmesg-efi_pstore-179797544301001 ==
+Panic#1 Part1
+<4>[    6.383325]  vpanic+0x164/0x370
+<4>[    6.383366]  panic+0x6b/0x70
+<4>[    6.383442]  do_exit.cold+0x15/0x15
+<4>[    6.383489]  do_group_exit+0x2d/0xc0
+<4>[    6.383533]  __x64_sys_exit_group+0x18/0x20
+<4>[    6.383573]  x64_sys_call+0x1567/0x1570
+<4>[    6.383614]  do_syscall_64+0xc2/0x4a0
+<4>[    6.383661]  ? ksys_write+0x7b/0x110
+<4>[    6.383701]  ? do_syscall_64+0xff/0x4a0
+<4>[    6.383738]  ? do_syscall_64+0xff/0x4a0
+<4>[    6.383776]  ? do_syscall_64+0xff/0x4a0
+<4>[    6.383816]  ? __x64_sys_fcntl+0xb0/0x120
+<4>[    6.383856]  ? do_syscall_64+0xff/0x4a0
+<4>[    6.383892]  ? do_syscall_64+0x37/0x4a0
+<4>[    6.383928]  ? __irq_exit_rcu+0x4c/0x110
+<4>[    6.383969]  entry_SYSCALL_64_after_hwframe+0x76/0x7e
+<4>[    6.384089] RIP: 0033:0x4474cd
+<4>[    6.384420] Code: 66 2e 0f 1f 84 00 00 00 00 00 0f 1f 00 f3 0f 1e fa 48 c7 c6 e0 ff ff ff ba e7 00 00 00 eb 07 66 0f 1f 44 00 00 f4 89 d0 0f 05 <48> 3d 00 f0 ff ff 76 f3 f7 d8 64 89 06 eb ec 0f 1f 40 00 f3 0f 1e
+<4>[    6.384613] RSP: 002b:00007ffef41d5b58 EFLAGS: 00000202 ORIG_RAX: 00000000000000e7
+<4>[    6.384711] RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 00000000004474cd
+<4>[    6.384780] RDX: 00000000000000e7 RSI: ffffffffffffffe0 RDI: 0000000000000007
+<4>[    6.384840] RBP: 00007ffef41d5c50 R08: 00007ffef41d5c60 R09: 00007ffef41d5d80
+<4>[    6.384899] R10: 0000000000000000 R11: 0000000000000202 R12: 0000000000000004
+<4>[    6.388988] R13: 00007ffef41d5e78 R14: 00000000005fc848 R15: 0000000000000000
+<4>[    6.389124]  </TASK>
+<0>[    8.815180] Shutting down cpus with NMI
+<0>[    8.818315] Kernel Offset: 0x30a00000 from 0xffffffff81000000 (relocation range: 0xffffffff80000000-0xffffffffbfffffff)
+== dmesg-efi_pstore-179797544302001 ==
+Panic#1 Part2
+<12>[    6.370885] KXF line 187 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 17749
+<12>[    6.371372] KXF line 188 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 9165
+<12>[    6.371634] KXF line 189 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 19024
+<12>[    6.371760] KXF line 190 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 23399
+<12>[    6.371844] KXF line 191 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 22908
+<12>[    6.371921] KXF line 192 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 13080
+<12>[    6.372520] KXF line 193 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 9810
+<12>[    6.372712] KXF line 194 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 16862
+<12>[    6.372817] KXF line 195 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 3157
+<12>[    6.372897] KXF line 196 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 12862
+<12>[    6.373308] KXF line 197 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 27369
+<12>[    6.373525] KXF line 198 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 10963
+<12>[    6.373627] KXF line 199 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 20005
+<0>[    6.381604] Kernel panic - not syncing: Attempted to kill init! exitcode=0x00000700
+<4>[    6.382291] CPU: 1 UID: 0 PID: 1 Comm: init Not tainted 7.3.6-ogc4.1.fc45.x86_64 #1 PREEMPT(lazy) 
+<4>[    6.382496] Hardware name: QEMU Standard PC (Q35 + ICH9, 2009), BIOS 2024.02-2ubuntu0.10 09/23/2026
+<4>[    6.382836] Call Trace:
+<4>[    6.382948]  <TASK>
+<4>[    6.383058]  dump_stack_lvl+0x5d/0x80
+== dmesg-efi_pstore-179797544303001 ==
+Panic#1 Part3
+<12>[    6.368184] KXF line 170 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 687
+<12>[    6.368288] KXF line 171 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 9833
+<12>[    6.368368] KXF line 172 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 3201
+<12>[    6.368490] KXF line 173 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 20927
+<12>[    6.368578] KXF line 174 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 14604
+<12>[    6.368658] KXF line 175 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 31974
+<12>[    6.368739] KXF line 176 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 2155
+<12>[    6.368818] KXF line 177 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 12067
+<12>[    6.368896] KXF line 178 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 7196
+<12>[    6.369631] KXF line 179 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 30614
+<12>[    6.369810] KXF line 180 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 14256
+<12>[    6.369896] KXF line 181 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 9935
+<12>[    6.370320] KXF line 182 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 32726
+<12>[    6.370547] KXF line 183 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 6945
+<12>[    6.370646] KXF line 184 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 8562
+<12>[    6.370726] KXF line 185 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 16816
+<12>[    6.370805] KXF line 186 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 20589
+== dmesg-efi_pstore-179797544304001 ==
+Panic#1 Part4
+<12>[    6.366316] KXF line 153 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 12932
+<12>[    6.366436] KXF line 154 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 21001
+<12>[    6.366530] KXF line 155 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 4932
+<12>[    6.366611] KXF line 156 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 7088
+<12>[    6.366689] KXF line 157 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 15524
+<12>[    6.366767] KXF line 158 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 3277
+<12>[    6.366845] KXF line 159 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 8001
+<12>[    6.366924] KXF line 160 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 23361
+<12>[    6.367163] KXF line 161 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 4391
+<12>[    6.367318] KXF line 162 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 81
+<12>[    6.367441] KXF line 163 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 24372
+<12>[    6.367538] KXF line 164 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 16499
+<12>[    6.367621] KXF line 165 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 13229
+<12>[    6.367701] KXF line 166 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 12966
+<12>[    6.367781] KXF line 167 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 2267
+<12>[    6.367861] KXF line 168 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 21152
+<12>[    6.367940] KXF line 169 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 12631
+== dmesg-efi_pstore-179797544305001 ==
+Panic#1 Part5
+<12>[    6.364313] KXF line 136 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 8894
+<12>[    6.364429] KXF line 137 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 31348
+<12>[    6.364529] KXF line 138 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 32673
+<12>[    6.364612] KXF line 139 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 25604
+<12>[    6.364692] KXF line 140 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 28400
+<12>[    6.364776] KXF line 141 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 26347
+<12>[    6.364856] KXF line 142 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 30869
+<12>[    6.364936] KXF line 143 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 8257
+<12>[    6.365299] KXF line 144 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 20728
+<12>[    6.365441] KXF line 145 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 2104
+<12>[    6.365537] KXF line 146 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 16470
+<12>[    6.365617] KXF line 147 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 19960
+<12>[    6.365696] KXF line 148 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 10999
+<12>[    6.365775] KXF line 149 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 27051
+<12>[    6.365854] KXF line 150 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 15861
+<12>[    6.365932] KXF line 151 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 31130
+<12>[    6.366174] KXF line 152 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 26055
+== dmesg-efi_pstore-179797544306001 ==
+Panic#1 Part6
+<12>[    6.362319] KXF line 119 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 10134
+<12>[    6.362448] KXF line 120 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 10970
+<12>[    6.362542] KXF line 121 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 673
+<12>[    6.362625] KXF line 122 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 16468
+<12>[    6.362706] KXF line 123 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 23207
+<12>[    6.362786] KXF line 124 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 25606
+<12>[    6.362868] KXF line 125 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 642
+<12>[    6.362948] KXF line 126 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 16670
+<12>[    6.363329] KXF line 127 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 27530
+<12>[    6.363485] KXF line 128 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 25203
+<12>[    6.363578] KXF line 129 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 2809
+<12>[    6.363660] KXF line 130 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 15662
+<12>[    6.363741] KXF line 131 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 28926
+<12>[    6.363819] KXF line 132 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 18716
+<12>[    6.363899] KXF line 133 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 32
+<12>[    6.363978] KXF line 134 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 15761
+<12>[    6.364227] KXF line 135 usb 1-2: New USB device found, idVendor=046d, idProduct=c08b 14579
+== dmesg-efi_pstore-179797544318001 ==
+Panic#1 Part18
+<6>[    1.732251] Block layer SCSI generic (bsg) driver version 0.4 loaded (major 244)
+<6>[    1.744873] io scheduler mq-deadline registered
+<6>[    1.746393] io scheduler kyber registered
+<6>[    1.746815] io scheduler bfq registered
+<6>[    1.750964] Freeing initrd memory: 1192K
+<6>[    1.754860] raid6: skipped pq benchmark and selected avx2x4
+<6>[    1.793528] atomic64_test: passed for x86-64 platform with CX8 and with SSE
+<6>[    1.802442] input: Power Button as /devices/platform/LNXPWRBN:00/input/input0
+<6>[    1.803922] ACPI: button: Power Button [PWRF]
+<6>[    1.852831] Serial: 8250/16550 driver, 32 ports, IRQ sharing enabled
+<6>[    1.858911] 00:03: ttyS0 I/O:0x3f8 (irq = 4, base_baud = 115200) is a 16550A
+<6>[    2.031092] Non-volatile memory driver v1.3
+<6>[    2.054345] ACPI: bus type drm_connector registered
+<5>[    2.103588] Key type psk registered
+<6>[    2.145622] ACPI: \_SB_.GSIA: Enabled at IRQ 16
+<6>[    2.171944] ahci 0000:00:1f.2: AHCI vers 0001.0000, 32 command slots, 1.5 Gbps, SATA mode
+<6>[    2.172342] ahci 0000:00:1f.2: 6/6 ports implemented (port mask 0x3f)
+<6>[    2.172473] ahci 0000:00:1f.2: flags: 64bit ncq only 
+<6>[    2.207913] scsi host0: ahci
+<6>[    2.241757] scsi host1: ahci
+<6>[    2.247860] scsi host2: ahci
+<6>[    2.281843] scsi host3: ahci
+<6>[    2.299593] scsi host4: ahci
+<6>[    2.323485] scsi host5: ahci
+<6>[    2.340425] ata1: SATA max UDMA/133 abar m4096@0x800c4000 port 0x800c4100 irq 24 lpm-pol 1
+<6>[    2.340658] ata2: SATA max UDMA/133 abar m4096@0x800c4000 port 0x800c4180 irq 24 lpm-pol 1
+<6>[    2.340686] ata3: SATA max UDMA/133 abar m4096@0x800c4000 port 0x800c4200 irq 24 lpm-pol 1
+== dmesg-efi_pstore-179797544319001 ==
+Panic#1 Part19
+<6>[    1.385974] NET: Registered PF_UNIX/PF_LOCAL protocol family
+<6>[    1.393534] NET: Registered PF_XDP protocol family
+<6>[    1.394076] pci 0000:00:01.0: ROM [mem 0xfff80000-0xffffffff pref]: can't claim; no compatible bridge window
+<6>[    1.396614] pci 0000:00:01.0: ROM [mem 0x60000000-0x6007ffff pref]: assigned
+<6>[    1.397306] pci_bus 0000:00: resource 4 [io  0x0000-0x0cf7 window]
+<6>[    1.397337] pci_bus 0000:00: resource 5 [io  0x0d00-0xffff window]
+<6>[    1.397345] pci_bus 0000:00: resource 6 [mem 0x000a0000-0x000bffff window]
+<6>[    1.397352] pci_bus 0000:00: resource 7 [mem 0x60000000-0xdfffffff window]
+<6>[    1.397358] pci_bus 0000:00: resource 8 [mem 0xf0000000-0xfebfffff window]
+<6>[    1.397364] pci_bus 0000:00: resource 9 [mem 0x100000000-0x8ffffffff window]
+<6>[    1.398104] PCI: CLS 0 bytes, default 64
+<6>[    1.399948] Trying to unpack rootfs image as initramfs...
+<4>[    1.445818] Tracing disabled due to lockdown
+<4>[    1.445892] Can not register tracer mmiotrace due to lockdown
+<4>[    1.446320] Can not register tracer blk due to lockdown
+<4>[    1.446353] blktrace: Warning: could not register the block tracer
+<5>[    1.450724] Initialise system trusted keyrings
+<5>[    1.467040] Key type blacklist registered
+<6>[    1.472969] workingset: timestamp_bits=36 (anon: 31) max_order=19 bucket_order=0 (anon: 0)
+<5>[    1.534507] integrity: Platform Keyring initialized
+<5>[    1.535560] integrity: Machine keyring initialized
+<6>[    1.541370] cryptd: max_cpu_qlen set to 1000
+<6>[    1.662342] NET: Registered PF_ALG protocol family
+<5>[    1.662342] Key type asymmetric registered
+<5>[    1.662342] Asymmetric key parser 'x509' registered
+== dmesg-efi_pstore-179797544420001 ==
+Panic#1 Part20
+<5>[    1.263959] Lockdown: swapper/0: use of tracefs is restricted; see man kernel_lockdown.7
+<4>[    1.263963] Tracing disabled due to lockdown
+<4>[    1.263973] Could not create tracefs 'synthetic_events' entry
+<5>[    1.264004] Lockdown: swapper/0: use of tracefs is restricted; see man kernel_lockdown.7
+<4>[    1.264008] Tracing disabled due to lockdown
+<5>[    1.264036] Lockdown: swapper/0: use of tracefs is restricted; see man kernel_lockdown.7
+<4>[    1.264040] Tracing disabled due to lockdown
+<5>[    1.264071] Lockdown: swapper/0: use of tracefs is restricted; see man kernel_lockdown.7
+<4>[    1.264075] Tracing disabled due to lockdown
+<6>[    1.285455] acpi PNP0C01:00: Reserved [mem 0xe0000000-0xefffffff]
+<6>[    1.286198] pnp: PnP ACPI init
+<6>[    1.294041] pnp: PnP ACPI: found 4 devices
+<6>[    1.355878] clocksource: acpi_pm: mask: 0xffffff max_cycles: 0xffffff, max_idle_ns: 2085701024 ns
+<6>[    1.359037] NET: Registered PF_INET protocol family
+<6>[    1.362749] IP idents hash table entries: 32768 (order: 6, 262144 bytes, linear)
+<6>[    1.376589] tcp_listen_portaddr_hash hash table entries: 1024 (order: 2, 16384 bytes, linear)
+<6>[    1.377460] Table-perturb hash table entries: 65536 (order: 6, 262144 bytes, linear)
+<6>[    1.378007] TCP established hash table entries: 16384 (order: 5, 131072 bytes, linear)
+<6>[    1.379382] TCP bind hash table entries: 16384 (order: 7, 524288 bytes, linear)
+<6>[    1.379798] TCP: Hash tables configured (established 16384 bind 16384)
+<6>[    1.382597] MPTCP token hash table entries: 2048 (order: 4, 49152 bytes, linear)
+<6>[    1.383540] UDP hash table entries: 1024 (order: 4, 65536 bytes, linear)
+== dmesg-efi_pstore-179797544421001 ==
+Panic#1 Part21
+<6>[    1.211588] PTP clock support registered
+<6>[    1.215074] EDAC MC: Ver: 3.0.0
+<6>[    1.222183] efivars: Registered efivars operations
+<6>[    1.234971] NetLabel: Initializing
+<6>[    1.234971] NetLabel:  domain hash size = 128
+<6>[    1.234971] NetLabel:  protocols = UNLABELED CIPSOv4 CALIPSO
+<6>[    1.234971] NetLabel:  unlabeled traffic allowed by default
+<6>[    1.236038] mctp: management component transport protocol core
+<6>[    1.236061] NET: Registered PF_MCTP protocol family
+<6>[    1.237055] PCI: Using ACPI for IRQ routing
+<7>[    1.238971] PCI: pci_cache_line_size set to 64 bytes
+<6>[    1.238971] e820: register RAM buffer resource [mem 0x0080b000-0x008fffff]
+<6>[    1.238971] e820: register RAM buffer resource [mem 0x00810000-0x008fffff]
+<6>[    1.238971] e820: register RAM buffer resource [mem 0x5ed3f000-0x5fffffff]
+<6>[    1.238971] e820: register RAM buffer resource [mem 0x5f8ed000-0x5fffffff]
+<6>[    1.238971] e820: register RAM buffer resource [mem 0x5feec000-0x5fffffff]
+<6>[    1.240233] vgaarb: loaded
+<6>[    1.245192] hpet0: at MMIO 0xfed00000, IRQs 2, 8, 0
+<6>[    1.245328] hpet0: 3 comparators, 64-bit 100.000000 MHz counter
+<6>[    1.256488] clocksource: Switched to clocksource tsc-early
+<5>[    1.263780] Lockdown: swapper/0: use of tracefs is restricted; see man kernel_lockdown.7
+<4>[    1.263870] Tracing disabled due to lockdown
+<5>[    1.263911] Lockdown: swapper/0: use of tracefs is restricted; see man kernel_lockdown.7
+<4>[    1.263915] Tracing disabled due to lockdown
+<5>[    1.263940] Lockdown: swapper/0: use of tracefs is restricted; see man kernel_lockdown.7
+<4>[    1.263944] Tracing disabled due to lockdown
+== dmesg-efi_pstore-179797544422001 ==
+Panic#1 Part22
+<6>[    1.180835] ACPI: PCI: Interrupt link LNKB configured for IRQ 10
+<6>[    1.182102] ACPI: PCI: Interrupt link LNKC configured for IRQ 11
+<6>[    1.183197] ACPI: PCI: Interrupt link LNKD configured for IRQ 11
+<6>[    1.184384] ACPI: PCI: Interrupt link LNKE configured for IRQ 10
+<6>[    1.185506] ACPI: PCI: Interrupt link LNKF configured for IRQ 10
+<6>[    1.186500] ACPI: PCI: Interrupt link LNKG configured for IRQ 11
+<6>[    1.187302] ACPI: PCI: Interrupt link LNKH configured for IRQ 11
+<6>[    1.187673] ACPI: PCI: Interrupt link GSIA configured for IRQ 16
+<6>[    1.187758] ACPI: PCI: Interrupt link GSIB configured for IRQ 17
+<6>[    1.187842] ACPI: PCI: Interrupt link GSIC configured for IRQ 18
+<6>[    1.188071] ACPI: PCI: Interrupt link GSID configured for IRQ 19
+<6>[    1.188146] ACPI: PCI: Interrupt link GSIE configured for IRQ 20
+<6>[    1.188211] ACPI: PCI: Interrupt link GSIF configured for IRQ 21
+<6>[    1.188274] ACPI: PCI: Interrupt link GSIG configured for IRQ 22
+<6>[    1.188432] ACPI: PCI: Interrupt link GSIH configured for IRQ 23
+<6>[    1.203281] iommu: Default domain type: Translated
+<6>[    1.203281] iommu: DMA domain TLB invalidation policy: lazy mode
+<5>[    1.206400] SCSI subsystem initialized
+<7>[    1.208971] libata version 3.00 loaded.
+<6>[    1.208971] ACPI: bus type USB registered
+<6>[    1.210018] usbcore: registered new interface driver usbfs
+<6>[    1.210298] usbcore: registered new interface driver hub
+<6>[    1.210655] usbcore: registered new device driver usb
+<6>[    1.211519] pps_core: LinuxPPS API ver. 1 registered
+<6>[    1.211540] pps_core: Software ver. 5.3.6 - Copyright 2005-2007 Rodolfo Giometti <giometti@linux.it>

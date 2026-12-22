@@ -351,7 +351,7 @@ def blank(text: str, names: list[str]) -> str:
     """The second layer, over lines that may stay anyway."""
     for what, instead in ((r"(/var)?/home/[^/\s]+", "/home/..."), (r"/run/media/\S+", "/run/media/..."), (r"\[[^\[\]]{1,20}:[0-9]{1,10}\]", "[a program]"),
                           (r"(scheduling while atomic: |in process ).*", r"\1..."), (r"\b([Pp]rocess|[Tt]hread) .{1,60}? pid [0-9]+", r"\1 ..."),
-                          (r"\b(name=|in )[^,]{1,40}(, | \[[0-9]+\])", r"\1...\2"), (r"(Comm: |UID: |PID: |pid=|PPIN |[Ss]erial(?: [Nn]umber)?[:=] ?)\S+", r"\1..."),
+                          (r"\bname=[^,]{1,40}", "name=..."), (r"\bin [^,\[]{1,40} \[[0-9]+\]", "in ..."), (r"(Comm: |UID: |PID: |pid=|PPIN |[Ss]erial(?: [Nn]umber)?[:=] ?)\S+", r"\1..."),
                           (r"\b[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}\b", "(an address)"), (r"\b[0-9]{1,3}(\.[0-9]{1,3}){3}\b", "(an address)"),
                           (r"\b[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}\b", "(an id)"), (r"\b[0-9a-fA-F]{32,}\b", "(an id)")):
         text = re.sub(what, instead, text)
