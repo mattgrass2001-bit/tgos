@@ -94,7 +94,7 @@ Other failed checks: [the table of checks](install-and-recovery.md#7-recovery).
 1. Get the BitLocker recovery key first (link above).
 2. In the firmware setup, put TGOS first in the boot order. The entry is called "Bazzite".
 
-## "A notice says TGOS was updated, went back, or started the previous version"
+## "A notice says TGOS was updated, went back, started the previous version, or could not install an update"
 
 A click on the notice opens the dashboard's page **Updates**.
 
@@ -104,6 +104,9 @@ A click on the notice opens the dashboard's page **Updates**.
 - **"TGOS started the previous version"**: if you chose it in the boot menu, nothing is wrong. Otherwise the newer version did
   not start, and updates may load it again. To skip it, press **Keep TGOS ...** on that page **[UNTESTED]**. If it says the version
   failed to start several times in a row and this happens again, see [Recovery](install-and-recovery.md#7-recovery).
+- **"TGOS could not install the last update"**: TGOS works as before, but newer versions do not arrive. If it says that something is
+  full, make room: for "the disk", delete a game you no longer play; for "the boot partition", see
+  [Recovery](install-and-recovery.md#7-recovery). The daily update then tries again **[UNTESTED]**.
 
 ## "Nothing starts at all"
 

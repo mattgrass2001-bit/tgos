@@ -173,6 +173,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-190](#d-190) | No made-up microphone in the image for games that crash without one | working default; the owner has not answered | 2026-12-22 |
 | [D-200](#d-200) | Games of every launcher are recognised by the store's id, then by their whole name; a Wine prefix is read when a launcher names it | accepted; extends D-046 | 2026-12-22 |
 | [D-201](#d-201) | A launcher's database is read from a copy, all launchers together get a time limit, and Steam's games never wait for them | accepted | 2026-12-22 |
+| [D-210](#d-210) | An update that did not get into the boot menu is told at the login, on the Updates page and in `status`, with the reason | accepted | 2026-12-22 |
 
 ## Records
 
@@ -5139,3 +5140,25 @@ names it (2026-12-22).**
 - **Consequences:** a database over 64 MB is not read. The limit is checked between files and entries, so one blocked read can still
   hold the terminal command; the dashboard's thread then ends with its read.
 - **Evidence:** E-430, [record](../evidence/games/launchers-2026-12-22/README.md), `tests/test_launchers.py`.
+
+### D-210
+**An update that did not get into the boot menu is told at the login, on the Updates page and in `status`, with the reason (2026-12-22).**
+- **Status:** accepted; `dev` (0.1.9).
+- **Situation:** ostree writes a loaded version into the boot menu at the very end of the shutdown. When that fails, for example because `/boot`
+  or the disk is full, the PC starts the version it had. The next daily update loads the same version again and ends successfully, the next
+  shutdown fails again, and so on every day. TGOS said "last run ended successfully" and "Nothing is loaded for the next start"
+  (KI-250). A PC could stay on an old version for months, and nobody would know.
+- **Decision:** `tgos-failed-updates record`, which runs at every healthy start, asks ostree's own unit for it: `ostree-boot-complete.service` fails at
+  the first start after such a shutdown and names the reason in the journal. The note for the desktop gets the kind `not_written` and the
+  reason in plain words. The login notice, the dashboard's page Updates and `ujust tgos-updates status` show it until the next start.
+  When something else is to be told at the same start (the way back from a failed update), the notice tells that, and the page and `status` tell both.
+- **Why:** the daily update cannot see the failure, because it happens after the update has ended. ostree's unit is the only place where the reason is
+  kept, and it clears the mark when it has told it once.
+- **Rejected alternatives:**
+  1. Making room in `/boot` automatically. ostree already removes the oldest version by itself when that helps. What is left are versions that somebody pinned
+     and files that TGOS does not know.
+  2. Refusing to load the update when `/boot` has too little room. How much is needed is known only when the new boot files are there, and ostree's own clearing up
+     comes later.
+  3. greenboot's trigger as the sign (`never_written`). It is also there after a power cut in the shutdown, which the next daily update repairs by itself.
+- **Consequences:** a power cut before the writing leaves no reason, and nothing is told; the next daily update loads the version again.
+- **Evidence:** E-450, [record](../evidence/update-recovery-edges/README.md), `tests/test_update_not_written.py`.

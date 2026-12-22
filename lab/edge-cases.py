@@ -267,13 +267,16 @@ class Edge(Vm):
 
     def fill(self, folder: str, leave: int) -> None:
         """All of FOLDER's file system but LEAVE bytes is taken. `/boot` is mounted read-only (E-207)."""
-        self.out(f"{WRITABLE.format(folder)}; free=$(df --output=avail -B1 {folder} | tail -1); [ $free -le {leave} ] || "
-                 f"sudo fallocate -l $((free - {leave})) {folder}/tgos-lab-full; sync; {AS_BEFORE.format(folder)}")
+        # btrfs does not give all that df says in one piece (seen with an update loaded): what is refused is tried again in halves.
+        self.out(f"{WRITABLE.format(folder)}; free=$(df --output=avail -B1 {folder} | tail -1); left=$((free - {leave})); step=$left; n=0; "
+                 f"while [ $step -gt 1048576 ]; do f={folder}/tgos-lab-full$n; if sudo fallocate -l $step $f; then left=$((left - step)); "
+                 "n=$((n + 1)); [ $step -le $left ] || step=$left; else sudo rm -f $f; step=$((step / 2)); fi; done; "
+                 f"sync; {AS_BEFORE.format(folder)}")
         free = self.out(f"df --output=avail -B1 {folder} | tail -1")
         self.r.check(free.isdigit() and int(free) <= leave + (32 << 20), f"{folder} is full but for {free} bytes")
 
     def empty(self, folder: str) -> None:
-        self.out(f"{WRITABLE.format(folder)}; sudo rm -f {folder}/tgos-lab-full; sync; {AS_BEFORE.format(folder)}")
+        self.out(f"{WRITABLE.format(folder)}; sudo rm -f {folder}/tgos-lab-full*; sync; {AS_BEFORE.format(folder)}")
 
     def sleep(self, seconds: int) -> bool:
         """To sleep (suspend-to-idle) and back by the clock chip. Whether the kernel says that it slept."""
