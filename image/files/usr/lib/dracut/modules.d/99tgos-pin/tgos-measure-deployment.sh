@@ -1,6 +1,16 @@
 #!/bin/bash
 # TGOS (D-115): measure the deployment that ostree-prepare-root mounted into PCR 11, between systemd's
-# enter-initrd and leave-initrd barriers. One word is measured, and the verifier's check (K-11) reads it:
+# enter-initrd and leave-initrd barriers. Once D-129's check has passed, the start's security state is measured first
+# (E-377, D-180, TGOS-MB-4; the verifier's check K-13 reads it):
+#   tgos-posture:v1;lockdown=<level>;lsm=<list>;sig_enforce=<Y|N>;kexec_load_disabled=<0|1>;iommus=<n>;
+#                   groups=<type>:<n>,...;no_group=<n>                                    (one word, no line break)
+# lockdown and lsm from securityfs, sig_enforce from the module parameter, the kexec latch from /proc/sys, the IOMMUs in
+# /sys/class/iommu, how many IOMMU groups have each default domain type, and how many PCI devices have no group; `?` for
+# what cannot be read. Each stays true for the start: lockdown only rises, the security modules are fixed at boot,
+# sig_enforce and kexec_load_disabled cannot be switched off,
+# and a group's type needs CAP_SYS_RAWIO to change, which D-129's lock (checked below) takes from every process. The
+# words measured before or by that check (unpinned:cmdline, unpinned:rawio, unpinned:rawio-holder) have no posture word.
+# Then one word for the deployment, which K-11 reads:
 #   tgos-deployment:composefs-verity:cfs-sha256:<hex>  composefs is mounted with fs-verity required (overlayfs verity=require)
 #   tgos-deployment:composefs:cfs-sha256:<hex>         composefs is mounted, the files behind it are not checked
 #   tgos-deployment:unpinned:<reason>                  anything else
@@ -59,6 +69,68 @@ measure() {
     fi
     echo "tgos-measure-deployment: measuring '$1' into PCR 11${GRACEFUL:+ (no TPM 2.0 in the firmware: --graceful)}"
     exec "$PCREXTEND" ${GRACEFUL:+"$GRACEFUL"} "$1"
+}
+
+# E-377: the security state, read and measured once D-129's check below has found no process with CAP_SYS_RAWIO, before
+# every deployment word that follows that check. A part that cannot be read is `?`; the word stays under the 512
+# characters that the verifier reads of a PCR 11 word (eventlog/systemd_log.py MAX_WORD).
+SYS=/sys
+GROUP_TYPES="DMA DMA-FQ blocked identity unknown unmanaged"   # what iommu_group_show_type() writes (Linux v7.3), in order
+posture_word() {
+    local v lockdown='?' lsm='?' sig='?' kexec='?' iommus=0 groups='' no_group=0 d k n t
+    local -A count=()
+    if { v=$(< "$SYS/kernel/security/lockdown"); } 2> /dev/null; then
+        case "$v" in
+            *"[none]"*) lockdown=none ;;
+            *"[integrity]"*) lockdown=integrity ;;
+            *"[confidentiality]"*) lockdown=confidentiality ;;
+        esac
+    fi
+    if { v=$(< "$SYS/kernel/security/lsm"); } 2> /dev/null; then
+        case "$v" in
+            ""|*[!a-z0-9_,]*) ;;
+            *) [ "${#v}" -le 200 ] && lsm=$v ;;
+        esac
+    fi
+    if { v=$(< "$SYS/module/module/parameters/sig_enforce"); } 2> /dev/null; then
+        case "$v" in
+            Y|N) sig=$v ;;
+        esac
+    fi
+    if { v=$(< "$PROC/sys/kernel/kexec_load_disabled"); } 2> /dev/null; then
+        case "$v" in
+            0|1) kexec=$v ;;
+        esac
+    fi
+    set +f
+    for d in "$SYS"/class/iommu/*; do
+        [ -e "$d" ] && iommus=$((iommus + 1))
+    done
+    for d in "$SYS"/kernel/iommu_groups/*; do
+        [ -e "$d" ] || continue
+        if ! { t=$(< "$d/type"); } 2> /dev/null; then
+            groups='?'
+            break
+        fi
+        case "$t" in
+            DMA|DMA-FQ|blocked|identity|unknown|unmanaged) ;;
+            *) groups='?'; break ;;
+        esac
+        count[$t]=$(( ${count[$t]:-0} + 1 ))
+    done
+    for d in "$SYS"/bus/pci/devices/*; do
+        [ -e "$d" ] || continue
+        [ -e "$d/iommu_group" ] || no_group=$((no_group + 1))
+    done
+    set -f
+    if [ "$groups" != '?' ]; then
+        for k in $GROUP_TYPES; do
+            n=${count[$k]:-0}
+            [ "$n" -gt 0 ] && groups="${groups:+$groups,}$k:$n"
+        done
+        groups=${groups:-none}
+    fi
+    echo "tgos-posture:v1;lockdown=$lockdown;lsm=$lsm;sig_enforce=$sig;kexec_load_disabled=$kexec;iommus=$iommus;groups=$groups;no_group=$no_group"
 }
 
 IFS= read -r cmdline < /proc/cmdline || true
@@ -147,6 +219,12 @@ if scan || scan; then
     measure "tgos-deployment:unpinned:rawio-holder"
 fi
 set -f
+
+# E-377: no process holds CAP_SYS_RAWIO now, and none can get it (PID 1's bounding set and the usermode helpers' set lack
+# it), so no IOMMU group's type can change from here on (iommu_group_store_type). The state is read now and measured.
+posture=$(posture_word)
+echo "tgos-measure-deployment: measuring '$posture' into PCR 11${GRACEFUL:+ (no TPM 2.0 in the firmware: --graceful)}"
+"$PCREXTEND" ${GRACEFUL:+"$GRACEFUL"} "$posture" || exit 1     # a failed measurement stops the start, as measure()'s does
 
 # ostree-prepare-root takes the FIRST 'ostree=' word, splitting at single spaces (otcore_find_proc_cmdline_key).
 target=""

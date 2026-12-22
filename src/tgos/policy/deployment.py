@@ -16,7 +16,8 @@ digests when the file is opened, and nothing checks the image itself: the measur
 The rule (judge()): the records of systemd's log (eventlog.systemd_log) replay to the TPM's PCR 11 (the shortest prefix
 that does counts; the log only grows), every counted record is a plain word (its SHA-256 is the digest that was
 extended), and the words are exactly `enter-initrd`, one TGOS word, `leave-initrd`, then `sysinit` and `ready` or a
-prefix of them. Root can extend PCR 11 after the boot, but only after `leave-initrd`; the emergency units of D-115 cap
+prefix of them. Since E-377 the initrd measures its posture word (`tgos-posture:...`, posture.py, K-13) right after
+`enter-initrd`, before the TGOS word; K-11 takes the sequence with or without it. Root can extend PCR 11 after the boot, but only after `leave-initrd`; the emergency units of D-115 cap
 PCR 11 with `tgos-emergency`, and a second `enter-initrd` follows an emergency shell. The TGOS word must say
 composefs-verity, and its digest must be one a release published in data/reference/deployments.json. A withdrawal in
 any list wins, as in boot-files.json (bootfiles.py).
@@ -57,6 +58,7 @@ UNPINNED = re.compile(r"tgos-deployment:unpinned:([a-z0-9-]{1,40})")
 ENTER, LEAVE = "enter-initrd", "leave-initrd"
 AFTER = ("sysinit", "ready")
 EMERGENCY = "tgos-emergency"
+POSTURE_PREFIX = "tgos-posture:"                 # posture.PREFIX (E-377)
 ZERO = bytes(32)
 SHOWN = 60                       # characters of a word a result shows
 
@@ -187,6 +189,9 @@ class DeploymentFinding:
     cfs_sha256: str | None = None
     entry: Deployment | None = None
     unlisted: bool = False                               # the one problem: no list names the digest
+    sequence_ok: bool = False                            # the words stand in the initrd's order (E-377: K-13 needs it)
+    posture: str | None = None                           # the initrd's posture word, where the order holds (K-13)
+    unpinned_reason: str | None = None
 
 
 def judge(pcr11: bytes, log: Pcr11Log, reference: DeploymentList) -> DeploymentFinding:
@@ -229,6 +234,9 @@ def judge(pcr11: bytes, log: Pcr11Log, reference: DeploymentList) -> DeploymentF
     if words[0] != ENTER:
         f.problems.append(f"PCR 11 does not begin with {ENTER} but with '{shown(words[0])}'")
         return f
+    posture = None
+    if len(words) > 1 and words[1].startswith(POSTURE_PREFIX):     # E-377: the posture word, only in this place
+        posture, words = words[1], [words[0]] + words[2:]
     if len(words) < 3 or words[2] != LEAVE:
         if len(words) > 1 and not words[1].startswith("tgos-deployment:"):
             f.problems.append(f"no TGOS deployment measurement follows {ENTER} (an initrd without TGOS's module)")
@@ -242,8 +250,10 @@ def judge(pcr11: bytes, log: Pcr11Log, reference: DeploymentList) -> DeploymentF
         return f
     word = words[1]
     m, u = WORD.fullmatch(word), UNPINNED.fullmatch(word)
+    if m or u:
+        f.sequence_ok, f.posture = True, posture
     if u:
-        f.mode = "unpinned"
+        f.mode, f.unpinned_reason = "unpinned", u.group(1)
         f.problems.append(f"the initrd measured the deployment as unpinned ({u.group(1)})")
         return f
     if not m:

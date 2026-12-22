@@ -42,14 +42,17 @@ def _status(bnd: str | None, caps: dict | None = None) -> str:
 
 
 def fake_proc(tmp_path: Path, pid1: str | None = CLEAR, umh: str | None = "4294836223 511",
-              others: tuple = (), threads: dict | None = None, caps: dict | None = None) -> Path:
+              others: tuple = (), threads: dict | None = None, caps: dict | None = None,
+              kexec: str | None = "1\n") -> Path:
     """A /proc with PID 1, the usermode helpers' set and other processes as (pid, state, flags, CapBnd or None). Each
     process has a task list with itself; `threads` adds tasks {pid: [(tid, state, CapBnd)]}; `caps` overrides sets of
-    the other processes."""
+    the other processes. `kexec`: kernel.kexec_load_disabled for E-377's posture word (None: not registered)."""
     proc = tmp_path / "proc"
     (proc / "sys/kernel/usermodehelper").mkdir(parents=True, exist_ok=True)
     if umh is not None:
         (proc / "sys/kernel/usermodehelper/bset").write_text(umh + "\n")
+    if kexec is not None:
+        (proc / "sys/kernel/kexec_load_disabled").write_text(kexec)
     for pid, state, flags, bnd in ((1, "S", 4194560, pid1),) + tuple(others):
         d = proc / str(pid)
         own = [(pid, state, bnd)] + list((threads or {}).get(pid, []))
@@ -63,11 +66,51 @@ def fake_proc(tmp_path: Path, pid1: str | None = CLEAR, umh: str | None = "42948
     return proc
 
 
+BEFORE_POSTURE = ("tgos-deployment:unpinned:cmdline", "tgos-deployment:unpinned:rawio",
+                  "tgos-deployment:unpinned:rawio-holder")
+HEALTHY_LSM = "lockdown,capability,landlock,yama,selinux,bpf,ima,evm"
+HEALTHY_POSTURE = (f"tgos-posture:v1;lockdown=integrity;lsm={HEALTHY_LSM};sig_enforce=N;kexec_load_disabled=1;iommus=2;"
+                   "groups=DMA-FQ:3,blocked:1;no_group=0")
+
+
+def fake_sys(tmp_path: Path, lockdown: str | None = "none [integrity] confidentiality\n",
+             lsm: str | None = HEALTHY_LSM, sig: str | None = "N\n", iommus: int = 2,
+             groups: tuple = ("DMA-FQ\n", "DMA-FQ\n", "blocked\n", "DMA-FQ\n"), pci: tuple = (True, True, True, True))\
+        -> Path:
+    """A /sys of the test's own for E-377's posture word (never the host's): the files as Linux v7.3 writes them, None for
+    a file that is missing. `groups` are the groups' type files (None: missing), `pci` whether each device has a group."""
+    sys_ = tmp_path / "fakesys"
+    for rel, text in (("kernel/security/lockdown", lockdown), ("kernel/security/lsm", lsm),
+                      ("module/module/parameters/sig_enforce", sig)):
+        f = sys_ / rel
+        f.parent.mkdir(parents=True, exist_ok=True)
+        if text is not None:
+            f.write_text(text)
+    for i in range(iommus):
+        (sys_ / f"class/iommu/dmar{i}").mkdir(parents=True)
+    (sys_ / "kernel/iommu_groups").mkdir(parents=True, exist_ok=True)
+    for i, t in enumerate(groups):
+        g = sys_ / f"kernel/iommu_groups/{i}"
+        g.mkdir()
+        if t is not None:
+            (g / "type").write_text(t)
+    (sys_ / "bus/pci/devices").mkdir(parents=True, exist_ok=True)
+    for i, grouped in enumerate(pci):
+        d = sys_ / f"bus/pci/devices/0000:00:{i:02x}.0"
+        d.mkdir()
+        if grouped:
+            (d / "iommu_group").symlink_to(sys_ / "kernel/iommu_groups/0")
+    return sys_
+
+
 def run(tmp_path: Path, script: str, cmdline: str, tpm2: bool, rc: int = 0, shell: str | None = None,
-        proc: Path | None = None, sysroot: Path | None = None) -> tuple[int, list[str]]:
+        proc: Path | None = None, sysroot: Path | None = None, sys_: Path | None = None,
+        keep_posture: bool = False) -> tuple[int, list[str]]:
     """Run a copy of the script whose fixed paths point into tmp_path; return its exit code and pcrextend's arguments.
     The shell is the script's own (its #! line) unless the test names one. The measuring script's /sysroot and
-    /proc/self/mountinfo are a system root the test made (fake_sysroot), or a healthy one made here."""
+    /proc/self/mountinfo are a system root the test made (fake_sysroot), or a healthy one made here; its /sys is one the
+    test made (fake_sys) or a healthy one. E-377: the measuring script measures the posture word first, every time; it
+    is checked here and left out of the list (written to posture.txt) unless the test keeps it."""
     log = tmp_path / "pcrextend.log"
     fake = tmp_path / "pcrextend"
     fake.write_text(f'#!/bin/sh\necho "$*" >> "{log}"\necho "${{SYSTEMD_FORCE_MEASURE-unset}}" >> "{log}.env"\nexit {rc}\n')
@@ -85,6 +128,9 @@ def run(tmp_path: Path, script: str, cmdline: str, tpm2: bool, rc: int = 0, shel
     if script == "tgos-measure-deployment.sh":                       # D-129's check reads a /proc of the test's own,
         assert "\nPROC=/proc\n" in text                                 # never the host's (review RL-6)
         text = text.replace("\nPROC=/proc\n", f"\nPROC={proc or fake_proc(tmp_path)}\n")
+        assert "\nSYS=/sys\n" in text                                   # E-377's posture reads a /sys of the test's own
+        made_sys = tmp_path / "fakesys"
+        text = text.replace("\nSYS=/sys\n", f"\nSYS={sys_ or (made_sys if made_sys.exists() else fake_sys(tmp_path))}\n")
         if sysroot is None:                                             # E-372: the init is checked before any word, so
             made = tmp_path / "sys/sysroot"                              # every run has a system root, never the host's
             sysroot = made.resolve() if made.exists() else fake_sysroot(tmp_path)
@@ -97,7 +143,15 @@ def run(tmp_path: Path, script: str, cmdline: str, tpm2: bool, rc: int = 0, shel
     shell = shell or ("bash" if text.startswith("#!/bin/bash") else "sh")
     r = subprocess.run([shell, str(copy)], capture_output=True, text=True, env={"PATH": os.environ.get("PATH", "/usr/bin:/bin")})
     (tmp_path / "output.txt").write_text(r.stdout + r.stderr)
-    return r.returncode, log.read_text().splitlines() if log.exists() else []
+    calls = log.read_text().splitlines() if log.exists() else []
+    if script == "tgos-measure-deployment.sh" and not keep_posture:
+        if calls and calls[0].removeprefix("--graceful ").startswith("tgos-posture:v1;"):
+            (tmp_path / "posture.txt").write_text(calls[0])
+            calls = calls[1:]
+        else:                                                   # only the words of D-129's check and the one before it
+            assert calls and calls[0].removeprefix("--graceful ") in BEFORE_POSTURE, calls
+        assert all("tgos-posture:" not in c for c in calls), calls                       # measured once
+    return r.returncode, calls
 
 
 # --- tgos-measure-deployment ---------------------------------------------------------------------------------------------
@@ -108,7 +162,7 @@ def test_with_a_tpm_in_the_firmware_the_measurement_is_not_graceful(tmp_path):
 
 def test_with_a_tpm_in_the_firmware_a_failed_measurement_fails_the_unit(tmp_path):
     rc, calls = run(tmp_path, "tgos-measure-deployment.sh", "BOOT_IMAGE=/vmlinuz root=UUID=x", tpm2=True, rc=1)
-    assert rc == 1 and calls == ["tgos-deployment:unpinned:no-ostree"]
+    assert rc == 1 and calls == []                       # E-377: the posture word's failed measurement stops it first
     unit = (PIN / "tgos-measure-deployment.service").read_text()
     assert "FailureAction=reboot-force" in unit and "ConditionKernelCommandLine=tgos.mode=protected" in unit
 
@@ -749,10 +803,11 @@ def test_the_reason_for_the_restart_reaches_the_kernels_log_at_error_level(tmp_p
 @pytest.mark.parametrize("extend_rc", [0, 1])
 def test_a_missing_init_restarts_whether_or_not_its_word_was_measured(tmp_path, tpm2, extend_rc):
     """E-372: the restart does not depend on the measurement. Without a TPM in the firmware the word is graceful, and a
-    failed measurement fails the unit anyway."""
+    failed measurement fails the unit anyway (since E-377 the posture word's, which comes first)."""
     rc, calls = run(tmp_path, "tgos-measure-deployment.sh", PROTECTED_LINE, tpm2=tpm2, rc=extend_rc,
                     sysroot=fake_sysroot(tmp_path, init="missing"))
-    assert rc != 0 and calls == [("--graceful " if not tpm2 else "") + "tgos-deployment:unpinned:init"], (rc, calls)
+    word = ("--graceful " if not tpm2 else "") + "tgos-deployment:unpinned:init"
+    assert rc != 0 and calls == ([] if extend_rc else [word]), (rc, calls)
 
 
 def test_a_system_whose_init_opens_is_measured_and_goes_on(tmp_path):
