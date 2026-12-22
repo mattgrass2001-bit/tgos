@@ -1077,7 +1077,7 @@ def test_a_sync_that_costs_something_by_itself_ends_with_small_portions_and_the_
         return each + size / (rate << 20)
     p.takes = takes
     pace = _walk_of(p, 4608 << 20)
-    assert pace.portions == tuple(x << 20 for x in portions) and pace.longest < each + 0.2 and p.now - 100 < seconds
+    assert pace.portions == tuple(x << 20 for x in portions) and pace.longest < max(m.PACE_LONG, each + 0.1) and p.now - 100 < seconds
 
 
 def test_a_sync_that_took_long_makes_the_next_portion_smaller_in_that_measure():
