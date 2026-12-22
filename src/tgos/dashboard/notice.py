@@ -19,10 +19,16 @@ happened, or that neither did (/run/tgos/update-notice.json, root's only, with t
 with both versions. The first start of a newer TGOS version is told too (E-311, D-156), and an update that could not be written into the boot
 menu at the last shutdown (KI-250). A click opens the dashboard's Updates page.
 
+`tgos-dashboard --crash-notice` (tgos-crash-notice.service; E-520, D-251) says that the whole PC crashed. It reads the reports that root saved
+(tgos-crash-report, /var/lib/tgos/problems) and shows the newest that this user has not been told about, also some days and starts later: the start
+right after a crash may see no login at all. It stays on the screen until it is closed. A click opens the page Problems.
+
 Seen only with stand-ins for the desktop's notification service and for greenboot (UNIT)."""
 from __future__ import annotations
 
+import datetime as dt
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -30,6 +36,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
+from .. import problems
 from . import sources
 from .model import _by_id, _id_list, build_mode, check_rows
 
@@ -43,6 +50,10 @@ APP = "TGOS"
 ICON = "org.tgos.Dashboard"
 UPDATE_NOTE = sources.RUN_DIR / "update-notice.json"      # tgos-failed-updates record, under greenboot after a healthy start
 UPDATE_FORMAT = "tgos-update-notice/1"
+STAYS = -1                        # LoginNotice.on_screen: until it is closed
+CRASH = re.compile(r"system-crash-[0-9]{8}T[0-9]{6}Z")    # tgos-crash-report names its reports so
+CRASH_DAYS = 7                    # an older crash is not news any more; the page Problems still lists it
+CRASH_WAIT = 12 * 60 * 60         # how long a click on that notice can open the dashboard
 
 
 @dataclass
@@ -50,7 +61,7 @@ class LoginNotice:
     title: str
     body: str
     page: str = "overview"            # the dashboard's page that a click opens
-    on_screen: int = 0                # seconds on the screen; 0: the desktop's own time
+    on_screen: int = 0                # seconds on the screen; 0: the desktop's own time; STAYS: until it is closed
 
 
 def notice_for(status: dict) -> LoginNotice | None:
@@ -192,10 +203,10 @@ def open_dashboard(page: str = "overview") -> None:
                      start_new_session=True)
 
 
-def show(notice: LoginNotice, gi_modules=None, seconds: int = SHOWN, on_open=None) -> bool:
+def show(notice: LoginNotice, gi_modules=None, seconds: int = SHOWN, on_open=None, on_sent=None) -> bool:
     """Send the notice over the desktop's notification service (org.freedesktop.Notifications) and open the dashboard if it is
-    clicked, or its button pressed, within `seconds`, on the notice's page. False if the notice could not be sent (no PyGObject, no
-    service yet)."""
+    clicked, or its button pressed, within `seconds`, on the notice's page. `on_sent()` is called as soon as the service has taken it. False if
+    the notice could not be sent (no PyGObject, no service yet)."""
     on_open = on_open or (lambda: open_dashboard(notice.page))
     name, path = "org.freedesktop.Notifications", "/org/freedesktop/Notifications"
     try:
@@ -225,14 +236,17 @@ def show(notice: LoginNotice, gi_modules=None, seconds: int = SHOWN, on_open=Non
         body = GLib.markup_escape_text(notice.body, -1) if "body-markup" in caps else notice.body
         hints = {"desktop-entry": GLib.Variant("s", "org.tgos.Dashboard"), "urgency": GLib.Variant("y", 1)}
         # "default" is a click on the notice itself (KDE Plasma shows no button for it); "open" is a button where the service
-        # shows buttons. -1: the service's own time on the screen. After its time, Plasma keeps the notice in its history.
+        # shows buttons. The last number: -1 is the service's own time on the screen, 0 is no end. After its time, Plasma keeps the notice in its history.
         actions = ["default", "Open the dashboard", "open", "Open the dashboard"]
-        args = GLib.Variant("(susssasa{sv}i)", (APP, 0, ICON, notice.title, body, actions, hints, notice.on_screen * 1000 or -1))
+        args = GLib.Variant("(susssasa{sv}i)", (APP, 0, ICON, notice.title, body, actions, hints,
+                                                  0 if notice.on_screen == STAYS else notice.on_screen * 1000 or -1))
         sent.append(bus.call_sync(name, path, name, "Notify", args, GLib.VariantType("(u)"), Gio.DBusCallFlags.NONE, 10000,
                                   None).unpack()[0])
     except Exception as exc:  # noqa: BLE001 - no PyGObject or no notification service: nothing to show, nothing to break
         print(f"tgos login notice: could not show the notice ({exc})", file=sys.stderr)
         return False
+    if on_sent:
+        on_sent()
     GLib.timeout_add_seconds(seconds, lambda: (loop.quit(), False)[1])
     loop.run()
     return True
@@ -271,3 +285,103 @@ def update_main(env=os.environ, sleep=time.sleep) -> int:
     if notice is None:
         return 0                                            # nothing happened, or no note: no mark is used up
     return tell(notice, mark_path(sources.local_boot_id(), env, "update-notice"), sleep)
+
+
+# --- the PC crashed ----------------------------------------------------------------------------------------------------------------------
+
+def running_version(os_release: Path = Path("/etc/os-release")) -> str:
+    try:
+        m = re.search(r'^TGOS_VERSION="?([0-9][0-9A-Za-z.+-]{0,30})"?$', os_release.read_text("utf-8", "replace"), re.M)
+    except OSError:
+        return ""
+    return m[1] if m else ""
+
+
+def crashes(folder: Path = problems.SYSTEM_DIR, read=sources.read_root_json) -> list[dict]:
+    """The facts that tgos-crash-report saved about crashes of this PC, newest first: {"id", "when", "notice", "panic", "reason", "version", "last_restart"}.
+    Only from files that nobody but root can write, and only if the page Problems would show them too."""
+    try:
+        names = sorted((n[:-5] for n in os.listdir(folder) if n.endswith(".json") and CRASH.fullmatch(n[:-5])), reverse=True)
+    except OSError:
+        return []
+    found = []
+    for name in names[:problems.MAX_FILES]:
+        data, _err, refused = read(folder / f"{name}.json")
+        if refused:
+            print(f"tgos crash notice: {refused}; not used", file=sys.stderr)
+        try:
+            when = problems.seconds(problems.parse(data, name).time)
+        except ValueError:
+            continue
+        crash = data.get("crash")
+        if isinstance(crash, dict):
+            found.append({"id": name, "when": when, "version": _version(crash.get("version")), "reason": crash.get("reason"),
+                          **{k: crash.get(k) is True for k in ("notice", "panic", "last_restart")}})
+    return sorted(found, key=lambda c: c["when"], reverse=True)
+
+
+def on_the_clock(when: float, day_only: bool = False) -> str:
+    t = dt.datetime.fromtimestamp(when)
+    return f"{t.day} {MONTHS[t.month - 1]}" + ("" if day_only else f" at {t:%H:%M}")
+
+
+MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
+
+
+def crash_notice_for(found: list[dict], version: str, now: float) -> tuple[LoginNotice, str] | None:
+    """What to say about the newest crash, and the id of its report, or None. `version`: the TGOS that runs now."""
+    news = [c for c in found if c["notice"] and -problems.AHEAD <= now - c["when"] <= CRASH_DAYS * 86400]
+    if not news:
+        return None
+    last = news[0]
+    at = on_the_clock(last["when"])
+    of_version = [c for c in found if c["notice"] and version and c["version"] == version and c["when"] <= last["when"]]
+    if last["reason"] == "machine_check":
+        title = "The processor reported a hardware error"
+        body = (f"This PC had to stop on {at}. The cause is usually hardware: an overclock or undervolt, a memory profile (XMP or EXPO), heat, the power supply "
+                "or a failing part. Switch overclocks off first.")
+    elif last["version"] == version and len(of_version) > 1:
+        title = f"This PC has crashed {len(of_version)} times since {on_the_clock(of_version[-1]['when'], day_only=True)}"
+        body = (f"Each time TGOS {version} was running. If this began with that version, the page Updates says whether this PC can go back. If not, look at heat "
+                "and overclocking first, including memory profiles (XMP or EXPO).")
+    elif last["panic"]:
+        title = "This PC crashed and had to restart"
+        body = (f"The core of the system (the kernel) stopped with an error on {at}. Anything that was not saved is lost. Click to see the report.")
+    else:
+        title = "This PC stopped without being shut down"
+        body = (f"Before that, on {at}, the system reported an internal error. TGOS cannot tell whether the two belong together. Click to see the report.")
+    if last["last_restart"]:
+        body += " If it crashes again before a normal shutdown, it will not restart by itself."
+    return LoginNotice(title, body, page="problems", on_screen=STAYS), last["id"]
+
+
+def told_path(home: Path, env=os.environ) -> Path:
+    return problems.user_dir(home, env).parent / "crash-told"
+
+
+def crash_main(home: Path | None = None, env=os.environ, sleep=time.sleep, now=time.time, found=crashes, version=running_version, show=show) -> int:
+    """`tgos-dashboard --crash-notice`: one notice per crash and user."""
+    told = told_path(home or Path.home(), env)
+    say = crash_notice_for(found(), version(), now())
+    if say is None:
+        return 0
+    notice, report = say
+    try:
+        if told.read_text("ascii", "replace").strip() == report:
+            return 0
+    except OSError:
+        pass
+
+    def note() -> None:                                     # as soon as it is on the screen: a session that ends without a click has seen it
+        try:
+            told.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+            told.write_text(report + "\n", "ascii")
+        except OSError as exc:
+            print(f"tgos crash notice: not noted, so the next login says it again ({exc})", file=sys.stderr)
+
+    for attempt in range(TRIES):
+        if show(notice, seconds=CRASH_WAIT, on_sent=note):
+            return 0
+        if attempt + 1 < TRIES:
+            sleep(STEP * 2)
+    return 0

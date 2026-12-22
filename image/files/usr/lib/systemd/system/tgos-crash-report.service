@@ -1,0 +1,45 @@
+[Unit]
+Description=TGOS: keep a report of a crash of the system, and count the starts that ended without a shutdown
+Documentation=file:///usr/share/doc/tgos/image-README.md
+# E-520, D-250. Static unit, linked into sysinit.target.wants by the image build. Before systemd-pstore.service, which copies a dump without waiting for
+# the disk and then deletes it from the firmware: in a fast series of crashes each one destroyed the report of the one before. If this program is ended
+# by its time limit, the kernel's store stays on and systemd-pstore.service keeps the dump as it does without TGOS.
+DefaultDependencies=no
+RequiresMountsFor=/var/lib/tgos
+Before=systemd-pstore.service sysinit.target shutdown.target
+Conflicts=shutdown.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/tgos/tgos-crash-report collect
+ExecStop=/usr/libexec/tgos/tgos-crash-report stop
+# The start of the PC waits for this unit, and the login for the start.
+TimeoutStartSec=20
+TimeoutStopSec=5
+TimeoutStopFailureMode=kill
+# It reads text that programs and other systems on this PC can have written, so it can write only its own three folders and the kernel's store. Not
+# /run/tgos and not the rest of /var/lib/tgos: other parts of TGOS trust what root wrote there. No PrivateTmp=: this early it makes an ordering cycle.
+UMask=0077
+StateDirectory=tgos/crash tgos/problems
+RuntimeDirectory=tgos-crash
+RuntimeDirectoryPreserve=yes
+# Root may give the text for administrators to this group without any capability.
+SupplementaryGroups=wheel
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectKernelTunables=yes
+ReadWritePaths=-/sys/module/efi_pstore/parameters -/sys/fs/pstore -/sys/firmware/efi/efivars
+InaccessiblePaths=-/var/lib/tgos/aks
+ProtectHome=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+MemoryMax=256M
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
