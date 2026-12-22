@@ -1378,7 +1378,7 @@ def what_a_program_can_make_the_kernel_load(v: Edge):
         return set(asked[2].split()) if asked else set()
 
     files = v.out("ls /usr/lib/modprobe.d/ | grep ^tgos-closed-").split()
-    closed = set(re.findall("^blacklist ([a-z0-9_]+)$", v.out("cat /usr/lib/modprobe.d/tgos-closed-*.conf"), re.M))
+    closed = set(re.findall(r"^blacklist (\S+)$", v.out("cat /usr/lib/modprobe.d/tgos-closed-*.conf"), re.M))
     v.r.check(bool(closed), f"the image closes {len(closed)} modules, in {', '.join(files)}")
     cannot = closed - {name.replace("-", "_") for name in v.out("sed -n 's/^alias .* //p' /usr/lib/modules/$(uname -r)/modules.alias | sort -u").split()}      # no alias at all
     v.r.check(not (at_start := loaded() & closed), f"the start itself loads none of them{': ' + ', '.join(sorted(at_start)) if at_start else ''}")
@@ -1471,9 +1471,77 @@ def steam_and_a_windows_program_start(v: Edge):
     v.r.check("Hello" in (words := v.out("podman run --rm quay.io/podman/hello 2>&1 | tail -20", 600)), f"a container of Podman runs: {words.splitlines()[:1]}")
     asked = v.out("sudo grep -oE '^ *.{1,16}-[0-9]+ .*sys_io_uring_setup(\\(entries: [0-9a-f]+| -> 0x[0-9a-f]+)' /sys/kernel/tracing/trace | sed -E 's/-[0-9]+ .*sys_io_uring_setup/: /; s/^ *//' | sort | uniq -c")
     v.r.say(f"--- who asked for io_uring, and the kernel's answers (0xffffffffffffffff is \"not permitted\"):\n{asked or 'nobody'}")
-    here = set(v.out("cut -d' ' -f1 /proc/modules").split()) & set(re.findall("^blacklist ([a-z0-9_]+)$", v.out("cat /usr/lib/modprobe.d/tgos-closed-*.conf"), re.M))
+    here = set(v.out("cut -d' ' -f1 /proc/modules").split()) & set(re.findall(r"^blacklist (\S+)$", v.out("cat /usr/lib/modprobe.d/tgos-closed-*.conf"), re.M))
     v.r.check(not here, f"and none of the closed modules was loaded{': ' + ', '.join(sorted(here)) if here else ''}")
     v.r.say("--- programs that the kernel ended:\n" + (v.out("sudo journalctl -k -b --no-pager -o cat | grep -E 'segfault|general protection|traps:' | tail -10; coredumpctl --no-pager list 2>/dev/null | tail -10") or "none"))
+    v.verdict()
+
+
+# Rules of the firewall as people's programs set them: Docker and Podman (address translation), VPN programs (marks, locks for one program), Waydroid, libvirt, ufw, fail2ban.
+RULES = {
+    "iptables and ip6tables": """for t in iptables ip6tables; do
+        $t -t nat -A POSTROUTING -m comment --comment lab -j MASQUERADE
+        $t -t nat -A PREROUTING -p tcp -m addrtype --dst-type LOCAL -m multiport --dports 80,443 -j REDIRECT --to-ports 8080
+        $t -t mangle -A FORWARD -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --clamp-mss-to-pmtu
+        $t -t mangle -A OUTPUT -m owner --uid-owner 1000 -j MARK --set-mark 7
+        $t -t mangle -A OUTPUT -m mark --mark 7 -j CONNMARK --save-mark
+        $t -t mangle -A PREROUTING -m connmark --mark 7 -j CONNMARK --restore-mark
+        $t -t mangle -A POSTROUTING -p udp --dport 68 -j CHECKSUM --checksum-fill
+        $t -A OUTPUT -m cgroup --path user.slice -j ACCEPT
+        $t -A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+        $t -A INPUT -m limit --limit 3/min -j LOG --log-prefix lab
+        $t -A INPUT -p tcp -m recent --name lab --set -m hashlimit --hashlimit-above 5/sec --hashlimit-name lab -j DROP
+        $t -A FORWARD -m physdev --physdev-is-bridged -j ACCEPT
+        $t -A OUTPUT -p udp -m policy --dir out --pol ipsec -j ACCEPT
+        $t -A OUTPUT -p udp -m u32 --u32 0x0=0x0 -j NFQUEUE --queue-num 1
+        $t -A INPUT -j REJECT
+        done; ipset create lab hash:ip; iptables -A INPUT -m set --match-set lab src -j DROP""",
+    "ebtables, by the name of a card": "ebtables -A FORWARD -i lab0 -p IPv4 --ip-proto udp -j DROP",
+    "nftables": """nft -f - <<'END'
+        table inet lab {
+            flowtable fast { hook ingress priority 0; devices = { lo }; }
+            chain in { type filter hook input priority 0; ct state established,related accept; fib daddr type local tcp dport 22 limit rate 5/minute log accept; socket transparent 1 accept; meta l4proto udp queue num 1; reject; }
+            chain out { type route hook output priority 0; meta skuid 1000 ct mark set 7; quota over 10 mbytes drop; }
+            chain pass { type filter hook forward priority 0; meta l4proto tcp flow add @fast; }
+            chain nat { type nat hook postrouting priority 100; masquerade; }
+            chain way { type nat hook prerouting priority -100; tcp dport 80 redirect to :8080; }
+            chain tp { type filter hook prerouting priority -150; meta l4proto tcp tproxy to :9040; }
+        }
+        table bridge lab {
+            chain f { type filter hook forward priority 0; iifname "lab0" meta mark set 1; ether type ip accept; }
+        }
+END""",
+}
+
+
+@case("KI-261", 15)
+def networks_that_people_use(v: Edge):
+    """Closed modules (D-220 to D-224) must not stop the networks of containers, VPN programs, Waydroid and common firewall scripts. Needs the internet for one small container."""
+    closed = set(re.findall(r"^blacklist (\S+)$", v.out("cat /usr/lib/modprobe.d/tgos-closed-*.conf"), re.M))
+    loaded = lambda: closed & set(v.out("cut -d' ' -f1 /proc/modules").split())
+    v.r.check(v.out("sudo firewall-cmd --state && sudo firewall-cmd --reload").split() == ["running", "success"], "firewalld runs, and reads its rules again")
+    for who, sudo, port in (("root", "sudo ", 8081), ("the user", "", 8082)):
+        v.out(f"{sudo}podman network create lab; {sudo}podman run -d --name lab --network lab -p {port}:80 quay.io/prometheus/busybox:latest sh -c 'echo lab-page >/tmp/index.html; httpd -f -p 80 -h /tmp'", 600)
+        wait(5)
+        page = v.out(f"curl -s -m 20 http://127.0.0.1:{port}/index.html")
+        name = v.out(f"{sudo}podman run --rm --network lab quay.io/prometheus/busybox:latest wget -T 20 -qO- http://lab/index.html", 300)
+        v.r.check((page, name) == ("lab-page", "lab-page"), f"a container of {who} in a network of its own answers on the PC's port, and by its name: {(page, name)}")
+        v.out(f"{sudo}podman rm -f lab; {sudo}podman network rm lab")
+    v.out("sudo ip netns add lab; sudo ip netns exec lab ip link set lo up")
+    for what, rules in RULES.items():
+        code, said = v.ssh(f"echo {base64.b64encode(('set -e' + chr(10) + rules).encode()).decode()} | base64 -d | sudo ip netns exec lab bash -x 2>&1")
+        v.r.check(code == 0, f"rules of {what} can be set" + ("" if code == 0 else f": {said[-800:]}"))
+    v.r.check(v.ssh("sudo ip netns exec lab iptables -t mangle -A PREROUTING -j TEE --gateway 192.0.2.1")[0] != 0, "and a rule with a closed part (TEE) is refused, for root too")
+    wire = "[Interface]\nPrivateKey = KEY\nAddress = 10.9.0.2/24\n[Peer]\nPublicKey = PEER\nAllowedIPs = 0.0.0.0/0\nEndpoint = 192.0.2.1:51820\n"
+    v.out(f"printf '{wire}' | sed \"s|KEY|$(wg genkey)|; s|PEER|$(wg genkey | wg pubkey)|\" | sudo install -m 600 /dev/stdin /etc/wireguard/lab.conf")
+    code, said = v.ssh("sudo ip netns exec lab wg-quick up lab 2>&1")
+    v.r.check(code == 0, "WireGuard takes the whole traffic, with its firewall rules" + ("" if code == 0 else f": {said[-800:]}"))
+    v.out("sudo ip netns exec lab wg-quick down lab; sudo ip netns del lab; sudo rm /etc/wireguard/lab.conf")
+    code, said = v.ssh("sudo bash -x /usr/lib/waydroid/data/scripts/waydroid-net.sh start 2>&1")
+    v.r.check(code == 0 and "waydroid0" in v.out("ip -br link"), "Waydroid's network starts" + ("" if code == 0 else f": {said[-800:]}"))
+    v.out("sudo bash /usr/lib/waydroid/data/scripts/waydroid-net.sh stop")
+    v.r.check(v.ssh("bwrap --ro-bind / / --unshare-net ip -br address show lo | grep 127.0.0.1")[0] == 0, "a sandbox without network (as Flatpak makes them) starts")
+    v.r.check(not (here := loaded()), f"and none of the {len(closed)} closed modules was loaded{': ' + ', '.join(sorted(here)) if here else ''}")
     v.verdict()
 
 
