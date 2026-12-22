@@ -55,6 +55,8 @@ class Modules:
     def __init__(self):
         self.files, self.empty, self.loaded, self.at_start = {f: set(m) for f, m in self.FILES.items()}, set(), set(), set()
         self.user, self.asked, self.ldisc, self.way_back_works, self.by_name, self.left_behind = 1000, 198, "0", True, True, False
+        self.ring, self.bits, self.sysctl, self.now, self.sysctl_works, self.settings_stay = ("1", "ring"), "32", {}, {}, True, False
+        self.aliases = sorted(set().union(*self.FILES.values()) | {"wireguard", "xt-u32"})
         self.cannot, self.bond, self.copy, self.copy_works, self.copy_opens = "9pnet act_meta_mark", False, False, True, {"sctp"}
 
     def ssh(self, command):
@@ -71,6 +73,18 @@ class Modules:
             return 0, "".join(f"# {f}\n" + "".join(f"blacklist {m}\n" for m in sorted(names)) for f, names in {**self.FILES, **self.files}.items() if f in self.files)
         if command == "cat /proc/sys/dev/tty/ldisc_autoload":
             return 0, self.ldisc + "\n"
+        if command == "sudo cat /proc/sys/vm/mmap_rnd_bits":                      # only root may read it
+            return 0, self.now.get("60-tgos-address-layout.conf", self.bits) + "\n"
+        if "c.syscall(425, 1, " in command:
+            return 0, ("ring" if self.now.get("60-tgos-io-uring.conf") == "0" else self.ring[command.startswith("sudo ")]) + "\n"
+        if command.startswith("sed -n 's/^alias .* //p' /usr/lib/modules/"):
+            return 0, "\n".join(self.aliases)
+        if (line := re.fullmatch("echo '[a-z_.]+ = ([0-9]+)' \\| sudo tee /etc/sysctl.d/([a-z0-9.-]+) >/dev/null", command)):
+            self.sysctl[line[2]] = line[1]
+            return 0, ""
+        if command.startswith("cd /etc/sysctl.d && sudo rm "):
+            self.sysctl = self.sysctl if self.settings_stay else {}
+            return 0, ""
         if command.startswith("cd /etc/modprobe.d && sudo touch "):
             self.empty = set(command.split("touch ")[1].split()) if self.way_back_works else set()
         elif command.startswith("cd /etc/modprobe.d && sudo rm "):
@@ -117,6 +131,9 @@ class Dry(ec.Edge):
         self.asked.append((script, *args))
         return 'Running\n{"public_key": "x"}\n' if script == "verifier-start.sh" else ""
 
+    programs = {"xwininfo -root -tree": '0x20000a "Sign in to Steam": ("steamwebhelper" "steam")', "pgrep -c steamwebhelper": "7",
+                "cat $HOME/lab-prefix/drive_c/said.txt": "Microsoft Windows 10.0.19045", "podman run --rm quay.io/podman/hello": "!... Hello Podman World ...!"}
+
     def second(self, name):
         (self.dir / name).mkdir()
         pc = Dry(self.dir / name)
@@ -126,6 +143,9 @@ class Dry(ec.Edge):
     def ssh(self, command, timeout=900):
         """A healthy PC: an update that is asked for is loaded, but on a full disk."""
         self.asked.append(("ssh", command))
+        for ask, answer in self.programs.items():
+            if ask in command:
+                return answer if isinstance(answer, tuple) else (0, answer)
         if (answer := self.modules.ssh(command)) is not None:
             return answer
         if command == "rpm-ostree status --json":
@@ -236,7 +256,7 @@ class Dry(ec.Edge):
         return ""
 
     def restart(self):
-        self.modules.loaded = set()
+        self.modules.loaded, self.modules.now = set(), dict(self.modules.sysctl) if self.modules.sysctl_works else {}
         self.last, self.now = (self.now, self.next) if self.next not in (self.now, "hang") else (self.last, self.now)
         self.next = self.now
         self.runs_in, self.mode = self.mode, "protected"                          # General is a choice for one start
@@ -678,6 +698,11 @@ def test_an_image_that_has_only_one_layer_more_shares_all_the_others():
     (lambda m: m.BRINGS.pop("wireguard"), "modules that are not closed came"),
     (lambda m: m.at_start.add("sch_hfsc"), "the start itself loads none of them: sch_hfsc"),
     (lambda m: setattr(m, "ldisc", "1"), "dev.tty.ldisc_autoload = 1"),
+    (lambda m: setattr(m, "ring", ("ring", "ring")), "FAILED: without root io_uring says ring, with root ring"),
+    (lambda m: setattr(m, "ring", ("1", "1")), "FAILED: without root io_uring says 1, with root 1"),
+    (lambda m: setattr(m, "bits", "28"), "one of 2^28 places"),
+    (lambda m: setattr(m, "sysctl_works", False), "with the kernel's own values in /etc/sysctl.d: without root io_uring says 1"),
+    (lambda m: setattr(m, "settings_stay", True), "and so are the settings: without root io_uring says ring"),
     (lambda m: setattr(m, "by_name", False), "root still loads closed modules by their names"),
     (lambda m: setattr(m, "way_back_works", False), "the way back works"),
     (lambda m: setattr(m, "left_behind", True), "closed again: bonding, rds, sch_hfsc, sctp, sctp_diag, tls"),
@@ -686,7 +711,8 @@ def test_an_image_that_has_only_one_layer_more_shares_all_the_others():
     (lambda m: setattr(m, "copy", True), "a program gets no SCTP socket"),
     (lambda m: setattr(m, "copy_opens", {"sctp", "rds"}), "and the other lines of the copy still hold"),
     (lambda m: setattr(m, "cannot", "9pnet"), "asked for and not here: act_meta_mark"),
-], ids=["healthy", "no files", "another way in", "asked as root", "hardly asked", "no control", "loaded at the start", "line disciplines", "not by name", "no way back", "left open", "a bond", "no way back for one", "an SCTP socket", "a copy that opens all", "an unknown request"])
+    (lambda m: (setattr(m, "cannot", "9pnet"), m.aliases.remove("act_meta_mark")), None),                             # a module without any alias, like tipc
+], ids=["healthy", "no files", "another way in", "asked as root", "hardly asked", "no control", "loaded at the start", "line disciplines", "io_uring for all", "io_uring for nobody", "few places", "no way back for the settings", "settings stay open", "not by name", "no way back", "left open", "a bond", "no way back for one", "an SCTP socket", "a copy that opens all", "an unknown request", "no alias at all"])
 def test_the_case_of_closed_modules_sees_a_module_that_comes(change, says, tmp_path, monkeypatch):
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
     v = Dry(tmp_path)
@@ -707,3 +733,24 @@ def test_the_program_of_that_case_knows_how_to_ask():
     assert all(kind(a) for a in ("ematch-kind-3", "rtnl-lwt-MPLS", "nfct-helper-h323", "nfct-helper-Q.931")) and kind("rtnl-lwt-SEG6") is None
     assert kind("net-pf-16-proto-16-family-ovs_meter").endswith("family-(.+)") and kind("net-pf-2-proto-132") == r"net-pf-(\d+)-proto-(\d+)" and kind("net-pf-21") == r"net-pf-(\d+)"
     assert all(kind(a) for a in ("rtnl-link-bond", "net-sch-hfsc", "net-cls-route", "net-act-ct", "can-proto-2", "tcp-ulp-tls", "fs-afs")) and kind("pci:v000015B3d*") is None
+
+
+@pytest.mark.parametrize("ask, answer, says", [
+    ("nothing", "", None),
+    ("xwininfo -root -tree", '0x20000a "Steam - Fatal Error": ("steam" "steam")', "Steam asks for an account: windows ['Steam - Fatal Error', 'steam'], 7 processes"),
+    ("pgrep -c steamwebhelper", "0", "0 processes of its browser"),
+    ("pgrep -x steam", (1, ""), "and it still runs a minute later"),
+    ("windows/system32/ntdll.dll", (1, ""), "umu-run fetched a Proton"),
+    ("cmp $HOME/lab-prefix/", (1, ""), "a 32-bit Windows program copied 200 MB"),
+    ("cat $HOME/lab-prefix/drive_c/said.txt", "", "a 64-bit Windows program copied 200 MB"),
+    ("podman run --rm quay.io/podman/hello", "Error: crun", "a container of Podman runs"),
+    ("enter_io_uring_setup/enable", (1, ""), "the kernel writes down who asks for io_uring"),
+], ids=["healthy", "a message in place of the window", "no browser", "Steam ends", "no Proton", "a bad copy", "nothing said", "no container", "no tracer"])
+def test_the_case_of_steam_and_proton_sees_a_program_that_does_not_start(ask, answer, says, tmp_path, monkeypatch):
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    v = Dry(tmp_path)
+    v.programs = {**Dry.programs, ask: answer}
+    ec.steam_and_a_windows_program_start(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert not failed if says is None else any(says in line for line in failed), failed

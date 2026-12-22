@@ -1,6 +1,6 @@
 # Ask the kernel, without root, for everything that its own list of modules (modules.alias) says a program may ask for by itself, and say which modules came.
 # Only the asking counts: the requests are too short to set anything up, and the network, user and mount namespace are the program's own.
-import collections, ctypes, itertools, os, re, socket, struct, sys
+import collections, ctypes, errno, itertools, os, re, socket, struct, sys
 
 def modules():
     with open("/proc/modules") as f:
@@ -19,14 +19,14 @@ def netlink(protocol, kind, flags, body):
             if code:
                 raise OSError(code, os.strerror(code))
 
-def nf_table_object(name):                                           # nftables: a table with a "ct helper" object of this name, in one batch
+def nf_table_object(name):                                           # nftables: a "ct helper" object for this helper, under a new name each time, in a table
     number = lambda n: struct.pack(">I", n)
     def message(kind, flags, body, family=2, subsystem=10):
         return struct.pack("=IHHIIBBH", 20 + len(body), subsystem << 8 | kind if subsystem else kind, 1 | flags, 1, 0, family, 0, 0 if subsystem else 10 << 8) + body
-    helper = attr(1, text(name)) + attr(2, struct.pack(">H", 0x0800)) + attr(3, b"\x11")
+    helper = attr(1, text(name)) + attr(2, struct.pack(">H", 2)) + attr(3, b"\x11")
     with socket.socket(socket.AF_NETLINK, socket.SOCK_RAW, 12) as s:
         s.settimeout(20)
-        s.sendto(message(16, 0, b"", 0, 0) + message(0, 0x400, attr(1, text("lab"))) + message(18, 0x404, attr(1, text("lab")) + attr(2, text("lab")) + attr(3, number(3)) + attr(4 | 0x8000, helper))
+        s.sendto(message(16, 0, b"", 0, 0) + message(0, 0x400, attr(1, text("lab"))) + message(18, 0x404, attr(1, text("lab")) + attr(2, text(f"lab{next(handle)}")) + attr(3, number(3)) + attr(4 | 0x8000, helper))
                  + message(17, 0, b"", 0, 0), (0, 0))
         code = -struct.unpack_from("=i", s.recv(65536), 16)[0]
         if code:
@@ -34,6 +34,13 @@ def nf_table_object(name):                                           # nftables:
 
 def text(s):
     return s.encode() + b"\0"
+
+def known(family):                                                   # is there anything in the kernel that makes sockets of this family?
+    try:
+        open_socket(family, 0, ANY)
+    except OSError as e:
+        return e.errno != errno.EAFNOSUPPORT
+    return True
 
 def open_socket(family, protocol, kinds):
     error = None
@@ -56,18 +63,20 @@ def mount(kind):
     libc.umount2(b"/mnt", 2)
 
 TC = struct.pack("=BxxxiIII", 0, 1, 0x10000, 0xFFFFFFFF, 0)          # struct tcmsg: the loopback device, handle 1:, its root
-FILTER = struct.pack("=BxxxiIII", 0, 1, 0, 0x10000, 1 << 16 | 8)     # preference 1, protocol IPv4 (network byte order)
 handle = itertools.count(2)
+
+def new_filter(name, options=b"", number=0):                         # a new preference each time: the kernel asks for nothing when another kind of filter has the place
+    netlink(0, 44, 0x600, struct.pack("=BxxxiIII", 0, 1, number, 0x10000, next(handle) << 16 | 8) + attr(1, text(name)) + options)
 
 def queue(name):                                                     # a new handle each time: the kernel then makes a new queue in place of the one before
     netlink(0, 36, 0x500, struct.pack("=BxxxiIII", 0, 1, next(handle) << 16, 0xFFFFFFFF, 0) + attr(1, text(name)))
 
 def action(name):                                                    # an action alone is for the PC's own root; as part of a filter anybody may ask for it
-    netlink(0, 44, 0x600, FILTER + attr(1, text("matchall")) + attr(2, attr(2, attr(1, attr(1, text(name))))))
+    new_filter("matchall", attr(2, attr(2, attr(1, attr(1, text(name))))))
 
 def match(kind):                                                     # an extended match, in a filter of the kind cgroup, which is part of the kernel
     tree = attr(1, struct.pack("=HH", 1, 0)) + attr(2, attr(1, struct.pack("=HHHH", 0, int(kind), 0, 0)))
-    netlink(0, 44, 0x600, struct.pack("=BxxxiIII", 0, 1, 1, 0x10000, 1 << 16 | 8) + attr(1, text("cgroup")) + attr(2, attr(3, tree)))
+    new_filter("cgroup", attr(2, attr(3, tree)), 1)
 
 def route(encapsulation):                                            # a route that wraps its packets
     kind = {"MPLS": 1, "ILA": 3}[encapsulation]
@@ -84,7 +93,7 @@ ASK = {                                                              # how a pro
     r"can-proto-(\d+)": lambda p: open_socket(29, int(p), ANY),
     r"rtnl-link-(.+)": lambda n: netlink(0, 16, 0x600, struct.pack("=BxHiII", 0, 0, 0, 0, 0) + attr(3, text(f"lab{next(handle)}")) + attr(18, attr(1, text(n)))),
     r"net-sch-(.+)": queue,
-    r"net-cls-(.+)": lambda n: netlink(0, 44, 0x600, FILTER + attr(1, text(n))),
+    r"net-cls-(.+)": new_filter,
     r"net-act-(.+)": action,
     r"ematch-kind-(\d+)": match,
     r"rtnl-lwt-(MPLS|ILA)": route,
@@ -100,7 +109,10 @@ def main(path):
     print("user", uid, "asks for what", path, "lists")
     start, asked = modules(), 0
     todo = {}
-    for a in sorted({a for a, _ in aliases}):
+    for a in sorted(names := {a for a, _ in aliases}):
+        # the kernel asks for the module that lists a family's sockets only when the family is there
+        if (lists := re.fullmatch(r"net-pf-16-proto-4-type-(\d+)", a)) and f"net-pf-{lists[1]}" not in names and not known(int(lists[1])):
+            continue
         if (pattern := next((p for p in ASK if re.fullmatch(p, a)), None)):
             todo.setdefault(pattern, []).append(a)
     print("cannot ask for:", *sorted({m for _, m in aliases} - {m for a, m in aliases if any(a in mine for mine in todo.values())}))

@@ -1,0 +1,75 @@
+2025: 26
+CVE-2025-21655  io_uring/eventfd: ensure io_eventfd_signal() defers another RCU period
+CVE-2025-21836  io_uring/kbuf: reallocate buf lists on upgrade
+CVE-2025-21863  io_uring: prevent opcode speculation
+CVE-2025-23154  io_uring/net: fix io_req_post_cqe abuse by send bundle
+CVE-2025-38002  io_uring/fdinfo: grab ctx->uring_lock around io_uring_show_fdinfo()
+CVE-2025-38106  io_uring: fix use-after-free of sq->thread in __io_uring_show_fdinfo()
+CVE-2025-38196  io_uring/rsrc: validate buffer count with offset for cloning
+CVE-2025-38256  io_uring/rsrc: fix folio unpinning
+CVE-2025-38453  io_uring/msg_ring: ensure io_kiocb freeing is deferred for RCU
+CVE-2025-38504  io_uring/zcrx: fix pp destruction warnings
+CVE-2025-38730  io_uring/net: commit partial buffers on retry
+CVE-2025-39698  io_uring/futex: ensure io_futex_wait() cleans up properly on failure
+CVE-2025-39793  io_uring/memmap: cast nr_pages to size_t before shifting
+CVE-2025-39816  io_uring/kbuf: always use READ_ONCE() to read ring provided buffer lengths
+CVE-2025-39822  io_uring/kbuf: fix signedness in this_len calculation
+CVE-2025-39963  io_uring: fix incorrect io_kiocb reference in io_link_skb
+CVE-2025-40046  io_uring/zcrx: fix overshooting recv limit
+CVE-2025-40047  io_uring/waitid: always prune wait queue entry in io_waitid_wait()
+CVE-2025-40216  io_uring/rsrc: don't rely on user vaddr alignment
+CVE-2025-40267  io_uring/rw: ensure allocated iovec gets cleared for early failure
+CVE-2025-40291  io_uring: fix regbuf vector size truncation
+CVE-2025-40364  io_uring: fix io_req_prep_async with provided buffers
+CVE-2025-68234  io_uring/cmd_net: fix wrong argument types for skb_queue_splice()
+CVE-2025-68294  io_uring/net: ensure vectored buffer node import is tied to notification
+CVE-2025-68317  io_uring/zctx: check chained notif contexts
+CVE-2025-68814  io_uring: fix filename leak in __io_openat_prep()
+2026: 47
+CVE-2026-157692  io_uring/rsrc: don't coalesce folios that don't fit in a bvec
+CVE-2026-157693  io_uring/sqpoll: report an RCU Tasks quiescent state from the SQPOLL loop
+CVE-2026-23113  io_uring/io-wq: check IO_WQ_BIT_EXIT inside work run loop
+CVE-2026-23259  io_uring/rw: free potentially allocated iovec on cache put failure
+CVE-2026-23263  io_uring/zcrx: fix page array leak
+CVE-2026-23275  io_uring: ensure ctx->rings is stable for task work flags manipulation
+CVE-2026-31484  io_uring/fdinfo: fix OOB read in SQE_MIXED wrap check
+CVE-2026-31774  io_uring/net: fix slab-out-of-bounds read in io_bundle_nbufs()
+CVE-2026-43006  io_uring/rsrc: reject zero-length fixed buffer import
+CVE-2026-43121  io_uring/zcrx: fix user_ref race between scrub and refill paths
+CVE-2026-43174  io_uring/zcrx: fix post open error handling
+CVE-2026-43224  io_uring/zcrx: fix sgtable leak on mapping failures
+CVE-2026-43366  io_uring/kbuf: check if target buffer list is still legacy on recycle
+CVE-2026-43442  io_uring: fix physical SQE bounds check for SQE_MIXED 128-byte ops
+CVE-2026-45995  io_uring/zcrx: fix user_struct uaf
+CVE-2026-46274  io-wq: check that the predecessor is hashed in io_wq_remove_pending()
+CVE-2026-46315  io_uring/waitid: clear waitid info before copying it to userspace
+CVE-2026-52933  io_uring/poll: fix signed comparison in io_poll_get_ownership()
+CVE-2026-53191  io_uring/net: inherit IORING_CQE_F_BUF_MORE across bundle recv retries
+CVE-2026-53321  io_uring/napi: cap busy_poll_to 10 msec
+CVE-2026-64425  io_uring/io-wq: re-check IO_WQ_BIT_EXIT for each linked work item
+CVE-2026-64426  io_uring/nop: fix file reference leak with IOSQE_FIXED_FILE
+CVE-2026-72112  io_uring/bpf-ops: reject re-registration of an already-bound ops
+CVE-2026-80713  io_uring: preserve task restrictions across exec
+CVE-2026-80810  io_uring/rsrc: fix folio size overflow in io_vec_fill_bvec()
+CVE-2026-97619  io_uring/rw: end write accounting from ->ki_complete
+CVE-2026-98858  io_uring: fix task_work add use-after-free with SQPOLL
+CVE-2026-99042  io_uring/net: populate CONNECT filter fields for 24-byte sockaddr_in6
+CVE-2026-99096  io_uring/register: don't exempt disabled rings from task restrictions
+CVE-2026-99130  io_uring/cancel: don't spin on local work the task can't run
+CVE-2026-99227  io_uring/waitid: prevent cancel reference wrap
+CVE-2026-99228  io_uring/io-wq: don't lose the signal that ends work
+CVE-2026-99229  io_uring/wait: don't spin on a stuck overflow list
+CVE-2026-99230  io_uring/cmd: don't leave list poison in ->hash_node
+CVE-2026-99231  io_uring/waitid: own the request before clearing ->head
+CVE-2026-99253  io_uring/cancel: rearm local work wake up before sleep
+CVE-2026-99254  io_uring: don't flood a cancelling task with task_work
+CVE-2026-99255  io_uring/io-wq: don't hide a link from cancellations
+CVE-2026-99796  io_uring/poll: cancel all matching requests in one pass
+CVE-2026-99797  io_uring/cancel: drop sqd->lock while SQPOLL waits
+CVE-2026-99798  io_uring: defer foreign io-wq enqueues to task_work
+CVE-2026-99799  io_uring/sqpoll: don't wait for the thread to exit
+CVE-2026-99800  io_uring: free the task context after a grace period
+CVE-2026-99801  io_uring/bpf-ops: clear bpf_ctx while submitting SQEs
+CVE-2026-99802  io_uring/register: enforce per-task restrictions in io_uring_register_blind()
+CVE-2026-99803  io_uring/net: mask socket type with SOCK_TYPE_MASK in io_socket_bpf_populate()
+CVE-2026-99804  io_uring/io-wq: save worker type before dropping its reference
