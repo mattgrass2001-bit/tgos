@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -213,9 +214,10 @@ def test_the_build_stops_on_a_layout_that_nobody_read(base, change):
 # --- build.sh: what stands in the boot path is the same before the first step and after the last one
 
 def digests(root: Path) -> list[str]:
+    """As build.sh takes them: inside $(...) bash does not stop at a command that fails."""
     text = BUILD.read_text()
     functions = text[text.index("boot_path_digest() {"):text.index("BOOT_BEFORE=")]
-    done = subprocess.run(["bash", "-c", f'set -euo pipefail\n{functions}\nboot_path_digest "$1"; records_digest "$1"', "x", str(root)], capture_output=True, text=True)
+    done = subprocess.run(["bash", "-c", f'set -euo pipefail\n{functions}\nA=$(boot_path_digest "$1"); B=$(records_digest "$1"); echo $A $B', "x", str(root)], capture_output=True, text=True)
     return done.stdout.split() if done.returncode == 0 else [done.stderr]
 
 
@@ -257,6 +259,15 @@ def test_the_digest_sees_every_other_change(boot_path, change):
     change(boot_path)
     after = digests(boot_path)
     assert len(after) == 2 and after[0] != before[0] and after[1] == before[1]
+
+
+def test_a_list_that_find_could_not_make_stops_the_build(boot_path, tmp_path, monkeypatch):
+    """The first find lists modes, owners, folders and links; without it the digest would silently hold the files' contents only."""
+    (own := tmp_path / "own-find").mkdir()
+    (own / "find").write_text(f'#!/bin/sh\ncase "$*" in *-printf*) exit 1 ;; esac\nexec {shutil.which("find")} "$@"\n')
+    (own / "find").chmod(0o755)
+    monkeypatch.setenv("PATH", f"{own}:{os.environ['PATH']}")
+    assert len(digests(boot_path)) == 1
 
 
 def test_a_missing_folder_stops_the_build(boot_path):

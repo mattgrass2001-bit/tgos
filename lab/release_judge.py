@@ -296,11 +296,13 @@ def judge_build(d: Path, repro: bool) -> Judge:
     versions = right_records(read("bootupd-record.txt"), read("boot-path-refcheck.txt"))
     records = bootupd_records(touched, versions)
     rest = [t for t in touched if t not in own and t not in records]
-    j.check("kernel, shim, GRUB and modules unchanged from Bazzite", bool(diff) and not rest,
+    # Every TGOS build brings this folder, so a list without it is not the whole difference. (podman wrote "D" for what the second image has more: evidence/M4/0.1.8.)
+    whole = bool(re.search(r"^[AD] /usr/lib/tgos$", diff, re.M))
+    j.check("kernel, shim, GRUB and modules unchanged from Bazzite", whole and not rest,
             "; ".join(rest[:3]) or ("no change below the boot payload paths"
                                     + ("; the initramfs is TGOS's, as the build recorded it (D-115)" if own else "")
                                     + ("; bootupd's records name the image's shim and GRUB (D-230)" if records else "")
-                                    if diff else "diff missing"))
+                                    if whole else "the difference is missing, or not whole"))
     j.check("shim and GRUB builds are in the reference lists", re.search(r"^missing: 0$", read("boot-path-refcheck.txt"), re.M),
             str(d / "boot-path-refcheck.txt"))
     # Without these two the records in the image could be as wrong as the base's (KI-275), or a program could run as root that nobody read, and the image would pass.

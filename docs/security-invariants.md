@@ -792,15 +792,15 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   and no key, and nothing measures them. Without that a PC never takes the base's newer GRUB.
 - **Why:** [D-002](decisions.md#d-002); [DEVELOPMENT.md section 0](../DEVELOPMENT.md#0-ground-rules-from-the-project-brief)
   (prefer existing distribution signing keys); requirements EAC-1, EAC-3, TGOS-KEY-1.
-- **Enforced in:** `image/build/build.sh` (`boot_path_digest` before and after, every file but `initramfs.img`; the
-  build stops if they differ); `lab/release_judge.py` `judge_build` (no change below those paths in the image diff but the
+- **Enforced in:** `image/build/build.sh` (`boot_path_digest` before and after: every file, folder and link with its mode and
+  owner, but `initramfs.img` and bootupd's two records; `records_digest` for those two, from D-230's step to the end; the
+  build stops if one of them differs); `lab/release_judge.py` `judge_build` (the whole image diff, with no change below those paths but the
   one kernel's `initramfs.img`, and only when the image's file has the digest the build recorded, `tgos_initramfs`; and
-  bootupd's two records, only with the check's line that they are right, `bootupd_records`); `image/build/bootupd-record.py` (stops
-  the build when bootupd's command changed any other file below those paths);
+  bootupd's two records, only with the check's line that they are right and the versions of the image's own shim and GRUB,
+  `right_records`); `image/build/bootupd-record.py` (stops the build when bootupd's command changed anything else below those paths);
   `image/installer/interactive.ks` (the MOK request).
 - **Tests:** `tests/test_release_judge.py::test_build_evidence` and the D-115 cases after it. `tests/test_own_initramfs.py`
-  (the `image build` entry). `tests/test_bootupd_record.py`. `build.sh`'s digest check has no unit test; it runs in
-  every image build. No test checks that no TGOS key is enrolled.
+  (the `image build` entry). `tests/test_bootupd_record.py` (D-230, and `build.sh`'s two digests on a made-up tree). No test checks that no TGOS key is enrolled.
 - **Level:** UNIT for the judge's rule. The lab's 0.1.7 image build logged equal digests
   ([build log](../evidence/M4/0.1.7/desktop/image-build.txt)) and the judge passed it
   ([judged](../evidence/M4/0.1.7/desktop/judged.txt)). PHYSICAL: on the real PC the measured boot authorities are

@@ -23,7 +23,7 @@ install -d -m 0755 "$REPORT_DIR"
 boot_path_digest() {
   local root=${1:-/} tops=(usr/lib/modules usr/lib/efi usr/lib/bootupd usr/lib/ostree-boot boot)
   local but=(! -name initramfs.img ! -path usr/lib/bootupd/updates/EFI.json ! -path usr/lib/bootupd/updates/BIOS.json)
-  (cd "$root" && { find "${tops[@]}" -xdev "${but[@]}" -printf '%y %m %U:%G %p %l\n'
+  (cd "$root" && { find "${tops[@]}" -xdev "${but[@]}" -printf '%y %m %U:%G %p %l\n' &&
                    find "${tops[@]}" -xdev -type f "${but[@]}" -print0 | xargs -0r sha256sum; } | LC_ALL=C sort | sha256sum | cut -d' ' -f1)
 }
 records_digest() { (cd "${1:-/}" && stat -c '%F %a %u:%g %n' usr/lib/bootupd/updates/{EFI,BIOS}.json && sha256sum usr/lib/bootupd/updates/{EFI,BIOS}.json) | sha256sum | cut -d' ' -f1; }
@@ -150,6 +150,10 @@ python3 -m compileall -q -j0 --invalidation-mode checked-hash /usr/lib/tgos/src
 # (image/files/usr/bin/bazzite-rollback-helper), and a base in which anything else rolls back, rebases or switches stops the build
 # (third review of 0.1.6, F1 and F2; fourth review, BUILD-CHECK-NARROW).
 python3 "$CTX/image/build/rollback-check.py"
+# The base's rule for HORI's truck wheel opens the driver's file `keymap`, which says what key a button types, to every account (KI-83, D-231). Only that word goes: the file
+# then keeps the mode that the driver gives it, 0644, and the wheel's other settings stay open. udev-check.py stops the build if one of the rules still names it.
+horis_rule=/usr/lib/udev/rules.d/99-hori-wheel.rules
+if [[ -f $horis_rule ]]; then sed -i -e "s|, RUN+=\"/bin/sh -c 'cd /sys%p && chmod 666 keymap'\"||" -e "/chmod 666 /s/ keymap\b//" "$horis_rule"; fi
 # No udev rule may give input devices to everybody, or run a program as root for a device that any program can make up (Bazzite 45.20261207 opened /dev/uhid).
 python3 "$CTX/image/build/udev-check.py"
 # 72-tgos-input-access.rules takes the tag "uaccess" from keyboards and mice. udev 260 and older still find a tag that a rule took away when the device has no database entry

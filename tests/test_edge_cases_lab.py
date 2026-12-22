@@ -354,6 +354,8 @@ class Idle(Dry):
             return 3, ""
         if command == "systemctl show -P ActiveState greenboot-healthcheck.service":
             return 0, "active"
+        if command == "systemctl is-active tuned.service":
+            return 0, "active"
         return rc, text
 
     def qmp(self, command, **arguments):

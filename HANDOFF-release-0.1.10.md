@@ -32,7 +32,9 @@ It should follow 0.1.9 soon, so nothing goes into it that does not need to be th
    editions, merge. The push to `dev` gives the first developer builds on the new base.
 3. **The cases of the 1.0 list that touch the base again**, on GitHub's machines with that developer build, because a result counts for the
    version that it was seen with ([release-criteria-1.0.md](docs/release-criteria-1.0.md)): the count of starts, power cuts, a full disk,
-   sleep, both updates across the base (from 0.1.8 and from 0.1.9), the installer.
+   sleep, both updates across the base (from 0.1.8 and from 0.1.9), the installer. The two cases `a-new-grub-with-the-update...` are in
+   `lab/edge-cases.py` on `wip/base-0110-grub`, because they need functions of pull request 251: bring them here once that one is merged, with the
+   changed `images_grub`. In the new base only root may read the folder of GRUB's file (0700), so root's shell has to look for it.
 4. **The version:** raise it to 0.1.10 in the places that [the image and the ISOs](docs/build-and-test.md#the-image-and-the-isos), item 1, names.
 5. **The TPM makers' revocation lists** again ([before the run](docs/build-and-test.md#before-the-run)).
 6. **The version's boot files and kernel modules** from a lab build of both images

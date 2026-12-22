@@ -1,11 +1,12 @@
 #!/usr/bin/python3 -I
-"""What the base's real udevadm gives to the nodes of a made-up HORI truck wheel, with and without 99-tgos-hori-keyboard.rules (KI-83, D-231, E-500).
+"""What the base's real udevadm gives to the nodes of a made-up HORI truck wheel, before and after what the TGOS build does about it (KI-83, D-231, E-500).
 
     hori-nodes.py REPO        as root, inside a throw-away copy of the base (chroot in a mount namespace of its own: it mounts empty file systems over /sys, /run and /dev)
 
 The /sys holds one USB device 0f0d:017a with one HID device and the three input devices that hid-hori 1.1.3 makes for it (hid-hori.c 1383-1448, 1593-1605): the wheel, a virtual
-mouse and a virtual keyboard, and a keyboard under a name that the driver does not use today. All rules are the base's own; TGOS's files are copied from REPO. "udevadm test"
-prints what it would do and does nothing; the programs that it names for the HID device are then run here, in its order, on that device's made-up files.
+mouse and a virtual keyboard, and a keyboard under a name that the driver does not use today. All rules are the base's own; TGOS's rules are copied from REPO, and the step of its
+build.sh that changes the base's rule is run on it. "udevadm test" prints what it would do and does nothing; the programs that it names for the HID device are then run here, in its
+order, on that device's made-up files.
 """
 import os
 import re
@@ -79,7 +80,10 @@ def main() -> int:
             (RULES / name).unlink(missing_ok=True)
             if name.startswith("72") or ours:
                 shutil.copy(repo / "image/files/usr/lib/udev/rules.d" / name, RULES)
-        print(f"--- {'with' if ours else 'without'} 99-tgos-hori-keyboard.rules")
+        print(f"--- {'the same with what the TGOS build does: 99-tgos-hori-keyboard.rules, and no keymap in the rule of the base' if ours else 'the rules of the base'}")
+        if ours:
+            step = re.search(r"^horis_rule=.*\nif .*\n", (repo / "image/build/build.sh").read_text(), re.M)[0]
+            subprocess.run(["bash", "-euo", "pipefail", "-c", step], check=True)
         for name, node in nodes:
             p = subprocess.run(["udevadm", "test", "--action=add", str(node)], env=env, capture_output=True, text=True)
             text = p.stdout + p.stderr

@@ -229,12 +229,13 @@ podman run --rm --network=none -v "$REPO/image/build/bootupd-record.py:/bootupd-
 # D-231: once more in the finished image, with the folders that are hidden during the build: no program may have more rights than the list says.
 podman run --rm --network=none -v "$REPO/image/build/root-programs.py:/root-programs.py:ro" --entrypoint /usr/bin/python3 "$TAG" -I -B /root-programs.py --check >"$EVID/root-programs.txt" 2>&1 || true
 
-# File-level difference between the Bazzite base and TGOS (A = added, C = changed, D = deleted).
+# File-level difference between the Bazzite base and TGOS (A = added, C = changed, D = deleted). A list that podman could not make is no "nothing changed".
+changes=$(podman image diff "$BASE_IMAGE" "$TAG") || die "podman could not compare $TAG with $BASE_IMAGE"
 {
   echo "# podman image diff $BASE_IMAGE $TAG ($(date -u +%Y-%m-%dT%H:%M:%SZ))"
   echo "# Directories whose metadata changed are listed as C. Under /usr/lib/modules, /usr/lib/efi, /usr/lib/bootupd and /boot only"
   echo "# TGOS's initramfs (D-115) and bootupd's records EFI.json and BIOS.json (D-230) may appear (kernel, shim, GRUB untouched)."
-  podman image diff "$BASE_IMAGE" "$TAG" | LC_ALL=C sort -k2
+  LC_ALL=C sort -k2 <<<"$changes"
 } >"$EVID/image-diff-vs-bazzite.txt" 2>&1
 bad=$(grep -E '^([ACD] /(usr/lib/(modules|efi|bootupd|ostree-boot)|boot)/|[AD] /usr/lib/modules$|[ACD] /(usr/lib/(efi|bootupd|ostree-boot)|boot)$)' "$EVID/image-diff-vs-bazzite.txt" || true)
 [[ -z "$bad" ]] || log "WARNING: boot payload paths differ from the base: $bad"

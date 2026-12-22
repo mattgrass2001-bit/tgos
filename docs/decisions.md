@@ -6377,9 +6377,10 @@ does (2026-12-22)**
 - **Decision:**
   1. `image/build/bootupd-record.py` reads the versions from the folders `/usr/lib/efi/<component>/<version>` and from the package that owns `grub2-install`. If a record says something else, it runs
      `bootupctl backend generate-update-metadata`, the command that made the record in the first place, with the build date of the newest of these packages, so that two builds give the same bytes.
-  2. It stops the build if a record is still wrong, or if any file but the two records changed below `/usr/lib/efi`, `/usr/lib/bootupd`, `/usr/lib/ostree-boot` and `/boot`.
-  3. It runs before the build takes the first digest of those folders, so INV-17's comparison still covers everything that TGOS does later. `lab/release_judge.py` accepts a change of the
-     two files only together with the program's line that the records are right.
+  2. It stops the build if a record is still wrong, if anything but the two records changed below `/usr/lib/modules`, `/usr/lib/efi`, `/usr/lib/bootupd`, `/usr/lib/ostree-boot` and `/boot` (content, mode, owner,
+     folders and links), or if the base chose another boot loader for its users (`default-bootloader`), which the command would forget.
+  3. The build takes the first digest of those folders before it, without the two records, and a digest of the records after it. Both have to be the same at the end of the build. `lab/release_judge.py` wants the
+     program's line that the records are right, with the versions of the shim and the GRUB that the check of the boot files read from the image.
   4. A base whose records are right is left as it is.
 - **Rejected alternatives:**
   1. Wait until Universal Blue repairs it. The fix would then come with some later base, and nobody would notice if it did not.
@@ -6402,16 +6403,24 @@ does (2026-12-22)**
   ask it for the keyboard's USB node, which `72-tgos-input-access.rules` had just taken away ([D-075](#d-075), [KI-83](known-issues.md)), or for a disk or a security key. `ksu` is Kerberos' `su`.
   Neither the build nor the comparison of the bases looked at such programs.
 - **Decision:**
-  1. `image/build/root-programs.py` holds the setuid and setgid programs and the programs with file capabilities that were read, each with the reason why it stays. A program that is not on the list stops the build.
+  1. `image/build/root-programs.py` holds the setuid and setgid programs and the programs with file capabilities that were read, each with its mode, its owner and group, its capabilities and the reason why it stays.
+     Whatever differs from the list stops the build, a right that is gone too, and so does a program whose rights cannot be read. The image check asks the same of the finished image (`--check`), and
+     `lab/release_judge.py` wants its line.
   2. The two new ones lose the setuid bit. The programs stay, so nothing that needs their packages breaks.
-  3. `99-tgos-hori-keyboard.rules` closes the keyboard and the mouse that the driver of HORI's truck wheel makes; its wheel stays open to games as before.
+  3. `99-tgos-hori-keyboard.rules` closes the keyboard and the mouse that the driver of HORI's truck wheel makes, by what they are and not only by their names. The build also takes one word out of the base's
+     own rule: `keymap`, the driver's setting that says what key a button of the wheel types. The wheel and its other settings stay open to games as before. `udev-check.py` stops the build when the
+     base's rule opens a setting or runs a program that nobody has read.
 - **Rejected alternatives:**
   1. A polkit rule that refuses the SPICE helper's question. It would still be one more program that runs as root.
   2. Removing the packages. KDE's remote desktop client is linked against the SPICE library.
   3. Taking the bit from more of the old programs in the same step. Each of them has users (`sudo`, `mount`, containers without root); that needs its own look. The NVIDIA edition has two of its own, `nvidia-modprobe` and `Xorg.wrap`, which were in the base of 0.1.8 too.
+  4. A rule of TGOS that closes `keymap` again after the base's rule opened it. Between the two a program that keeps trying gets the file open, and keeps it (seen by a reviewer with the same
+     commands on ordinary files, 20 of 20 times).
 - **Consequences:**
   - KDE's remote desktop client cannot hand a USB device of this PC to a virtual machine over SPICE any more.
   - `ksu` works only for root. Nobody is known to use it on a gaming PC.
+  - Giving a button of HORI's wheel another key needs `sudo` now.
+  - A new base stops the build more often, also at a change that is harmless. Somebody then reads it and changes the list.
   - A person can still type into the session by other ways that games need, `/dev/uinput` among them (KI-83).
 - **Evidence:** E-500, `tests/test_root_programs.py`, `tests/test_input_access.py`, [udev's answers with and without the rule](../evidence/M4/0.1.10/base/hori-nodes.txt).
 
