@@ -649,6 +649,11 @@ The verdict `eac_linux_v2_platform_requirements` (decision **D-009**) counts `VE
 - **K-10** (since 0.1.9, on `dev`; decision **D-106**): on the same protected boots only, the kernel (PCR 4) and the initrd
   (PCR 9) are those of a published TGOS release (`data/reference/boot-files.json`); n/a elsewhere.
 
+Beside it a verifier's result judges **TGOS baseline 1** (on `dev`, decision **D-215**,
+[policy/baseline.py](../src/tgos/policy/baseline.py)): a fixed list that does not change between releases, with each
+check passed on a basis the TPM binds, the attester reporting no failure of its own, and SB-4, IO-2, K-8 and PM-1 as
+well. It does not change the verdict or the exit codes.
+
 | Verdict | Meaning | Exit code of `tgos status` |
 |---|---|---|
 | `met` | none of them fails, is unknown or is missing, and TPM-1 passes | 0 |

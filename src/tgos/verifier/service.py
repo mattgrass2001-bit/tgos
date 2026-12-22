@@ -36,6 +36,7 @@ from ..eventlog import tcg
 from ..evidence import (QUOTE_BANK, REQUIRED_BOUND_PCRS, Evidence, derive_nonce, refuse_unpaired_surrogates,
                         strict_b64decode, strict_json_loads, unb64)
 from ..evidence import _no_constant as evidence_no_constant
+from ..policy import baseline
 from ..policy import measured as mbmod
 from ..policy.checks import FAIL, UNKNOWN, Check, EvalContext, RuntimeState, eac_v2_verdict, evaluate, gap_excused
 from ..policy.wellknown import WellKnownKeys
@@ -1020,8 +1021,10 @@ class Verifier:
                                            "rule": "QN(AK) = H(QN(EK) || Name(AK)), QN(EK) = H(TPM_RH_ENDORSEMENT || "
                                                    "Name(EK)) (TPM 2.0 Part 1, Qualified Name)"}},
             "checks": [c.to_dict() for c in checks],
+            # E-470 (D-215): every TGOS baseline this verifier knows, judged on the same checks; the EAC v2 verdict is
+            # unchanged and still decides the exit codes
             "verdicts": {"eac_linux_v2_platform_requirements": eac_v2_verdict(checks),
-                         "hardware_trust": trust},
+                         "hardware_trust": trust, **baseline.verdicts([c.to_dict() for c in checks])},
         }
         result = without_file_system_ids(result, grub_text(log, mb))
         signed = {"result": result, "signature": base64.b64encode(self.key.sign(canonical(result))).decode(),
