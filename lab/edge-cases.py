@@ -340,6 +340,9 @@ class Edge(Vm):
         for b in (-2, -1, 0):
             self.r.say(f"--- start {b}:\n" + self.out(
                 f"sudo journalctl -b {b} -o short-monotonic --no-hostname --no-pager -u 'greenboot*' -u 'tgos-*' -u ostree-finalize-staged.service | tail -45"))
+        # Of a start that stopped before it had a journal, the console is all there is: first what went wrong in each, then how it ended.
+        wrong = [x for x in self.console(100000).split("\n") if re.search(r"error:|[Pp]anic|FAILED|[Ff]ailed to|emergency|cannot|reboot: |Booting |unpinned", x)]
+        self.r.say("--- what went wrong on the console since the last restart:\n" + "\n".join(wrong[:150]))
         self.r.say("--- the console since the last restart:\n" + self.console())
 
     def update(self, name: str, arrives: bool = True) -> None:
@@ -1538,6 +1541,8 @@ def an_old_boot_menu_and_the_2011_certificates(v: Edge):
         v.restart()
         v.runs("older", "the first start from the new menu")
         attest(v, ("K-10", "SB-5"))
+        # An update that comes before the first walk of D-115 has ended is another case (KI-254).
+        v.r.say("tgos-verity-migrate: " + v.out("sudo systemctl start --wait tgos-verity-migrate.service; systemctl show -P Result tgos-verity-migrate.service", 1800))
         v.update("good")
         v.restart()
         v.r.say("grubenv after the update's first start: " + v.out("sudo grub2-editenv - list | xargs"))
