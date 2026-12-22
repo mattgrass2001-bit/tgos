@@ -953,8 +953,7 @@ def trust_meaning(kind: str, publisher: str, dashboard: bool = False) -> str:
                 f"which kernel modules were loaded), but no verifier of {who} is known to check a TGOS PC, so this changes nothing for the "
                 "game on Linux.")
     if kind == "required_on_windows":
-        return ("A requirement for Windows PCs. Even where a TGOS PC has the same, that does not open the game on Linux: TGOS's game list "
-                "records no Linux path of the game that asks for them.")
+        return "The publisher asks this of Windows PCs. As far as TGOS knows, a PC that meets it changes nothing for the game on Linux."
     if dashboard:
         return "The game's Linux path asks for this; the platform readiness above counts everything that TGOS checks for it."
     return "The game's Linux path asks for this; whether this PC meets it is shown by `ujust tgos-status`."

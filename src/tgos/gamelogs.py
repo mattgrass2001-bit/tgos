@@ -97,6 +97,11 @@ class Session:
         return max(0.0, (self.end if self.end is not None else self.start) - self.start)
 
 
+def _sane(at: float) -> float | None:
+    """None for a time before 2000 or after 2099: nobody played then, and Python cannot write every year in every time zone."""
+    return at if 946684800 < at < 4070908800 else None
+
+
 def local_seconds(text: str) -> float | None:
     """Steam's time stamp: the PC's own clock, without a zone. In the hour that comes twice when daylight-saving time ends, the later of the two moments is
     taken if it has been already: that is right for a game that has just ended."""
@@ -104,7 +109,7 @@ def local_seconds(text: str) -> float | None:
         t = time.strptime(text, "%Y-%m-%d %H:%M:%S")
         two = {time.mktime((*t[:8], dst)) for dst in (0, 1)}
         real = sorted(x for x in two if time.localtime(x)[:6] == t[:6])
-        return max((x for x in real if x <= time.time() + 60), default=real[0]) if len(real) == 2 else time.mktime(t)
+        return _sane(max((x for x in real if x <= time.time() + 60), default=real[0]) if len(real) == 2 else time.mktime(t))
     except (ValueError, OverflowError):
         return None
 
@@ -112,11 +117,12 @@ def local_seconds(text: str) -> float | None:
 def utc_seconds(text: str) -> float | None:
     import calendar
     try:
-        return float(calendar.timegm(time.strptime(text, "%Y-%m-%dT%H:%M:%S")))
+        return _sane(float(calendar.timegm(time.strptime(text, "%Y-%m-%dT%H:%M:%S"))))
     except (ValueError, OverflowError):
         return None
 
 
+LEFT_OVER = 60                      # seconds after a game's end in which a process of it that Steam did not launch is a rest of that start, not a new one
 ONE_LAUNCH = 5                      # seconds within which a second command belongs to the same start
 SETUP = "iscriptevaluator.exe"      # Steam's install step, started as a Proton program under the game's app (reports of others, not seen here)
 
@@ -128,6 +134,7 @@ class SteamLog:
     def __init__(self) -> None:
         self.running: dict[str, Session] = {}
         self.outside: set[str] = set()       # apps with such a line whose first process has not come yet: the order of the two lines is not known
+        self.gone: dict[str, float] = {}     # when a game that Steam launched ended last
         self.count = 0
 
     def feed(self, line: str) -> Session | None:
@@ -171,6 +178,10 @@ class SteamLog:
             if s is None or at is None:
                 return None
             s.end, s.clock_moved, s.wrote_end = max(at, s.start), at < s.start, at
+            if s.launched:
+                self.gone[s.app] = at
+            elif 0 <= s.start - self.gone.get(s.app, 0.0) <= LEFT_OVER:
+                return None
             return None if s.setup or s.guest else s
         return None
 
@@ -510,7 +521,7 @@ def fortnite_says(home: Path, s: Session) -> OwnLog:
 
 SIGNALS = {4: "an invalid instruction", 5: "a trap", 6: "the program gave up by itself", 7: "a bus error", 8: "a calculation error", 11: "a memory error"}
 COREDUMP = "MESSAGE_ID=fc2e22bc6ee647b6b90729ab34a250b1"          # systemd: SD_MESSAGE_COREDUMP
-CRASH_FIELDS = "COREDUMP_PID,COREDUMP_SIGNAL,COREDUMP_USER_UNIT,COREDUMP_COMM"
+CRASH_FIELDS = "COREDUMP_PID,COREDUMP_SIGNAL,COREDUMP_USER_UNIT,COREDUMP_COMM,COREDUMP_TIMESTAMP"
 EPIC_ITSELF = re.compile(r"(?i)epic.?games.?laun|webkit")     # the launcher's own processes: the AppImage, its program, and the parts that draw its window
 AT_THE_END = 2 * 60                 # seconds: a crash that was recorded within this time before a game's end may be its end
 
@@ -575,8 +586,11 @@ def crash_of(s: Session, run=run_bounded) -> Crash:
             continue
         if not isinstance(row, dict):
             continue
-        pid, sig, unit, comm, at = (row.get(k) for k in (*CRASH_FIELDS.split(","), "__REALTIME_TIMESTAMP"))
-        pid, sig, at = (int(x) if isinstance(x, str) and re.fullmatch(r"[0-9]{1,17}", x) else None for x in (pid, sig, at))
+        pid, sig, unit, comm, at, written = (row.get(k) for k in (*CRASH_FIELDS.split(","), "__REALTIME_TIMESTAMP"))
+        pid, sig, at, written = (int(x) if isinstance(x, str) and re.fullmatch(r"[0-9]{1,17}", x) else None for x in (pid, sig, at, written))
+        at = at or written                                # when it crashed. The record comes later: the memory of a large game is saved first
+        if at is not None and at / 1e6 < s.start - BEFORE:
+            continue                                      # of the start before this one
         unit, comm = (x if isinstance(x, str) else "" for x in (unit, comm))
         named = s.launcher == "epic" and len(s.app) >= 4 and comm.lower().startswith(s.app.lower()[:15]) and not unit.startswith("app-steam-app")
         if not sig or not (pid in s.pids or named or (units.fullmatch(unit) and not EPIC_ITSELF.match(comm))):

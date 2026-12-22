@@ -281,7 +281,7 @@ def test_a_likely_reason_after_minutes_is_saved_without_a_notice(pc):
 def test_a_game_that_may_have_been_closed_by_hand_is_told_so(pc):
     pc.game("1938090", "Call of Duty")
     pc.ran("1938090", lasted=200)
-    assert explained(pc)[1].summary.endswith("If you closed it yourself, nothing is wrong.")
+    assert explained(pc)[1].summary.endswith("If you closed the game yourself, it did not fail.")
 
 
 def test_a_game_with_an_anti_cheat_that_goes_at_once_and_says_nothing(pc):
@@ -328,8 +328,11 @@ def test_fortnite_in_general_mode_says_restart(pc):
     assert w.summary.startswith("Its anti-cheat needs protections that are off in General mode. That is the most likely reason. Restart the PC: ") and w.todo == [W.MODE_FIX]
     pc.epic_ran(start=T0 + 100, failing="SecureBoot, Lockdown")          # a restart does not turn Secure Boot on
     w = explained(pc, checks=failing("SB-1", "K-3", "IO-1", "SB-2", mode="general", SB_1="Turn it on.", IO_1="Turn it on in the firmware setup.", SB_2="x"))[1]
-    assert "A restart alone does not repair Secure Boot: the report says what does." in w.summary
+    assert "A restart alone does not repair Secure Boot and the memory protection IOMMU: the report says what does." in w.summary
     assert w.todo[0] == W.MODE_FIX and len(w.todo) == 3 and w.todo[1].endswith(": Turn it on.") and w.todo[2].endswith("Turn it on in the firmware setup.")
+    for fix, more in (("Restart into Protected Gaming Mode, the default start of TGOS.", False), ("Remove iommu=pt from the default boot entry.", True)):
+        w = explained(pc, checks=failing("K-3", "IO-1", mode="general", IO_1=fix))[1]
+        assert ("A restart alone does not repair the memory protection IOMMU" in w.summary) is more and len(w.todo) == 1 + more, fix
 
 
 def fortnite_log(pc, line, at=T0 + 9):
@@ -486,7 +489,7 @@ def test_the_checks_come_from_the_result_of_this_start_only():
     c = W.read_checks(status(SB_1="fail", IO_1="unknown", TPM_1="pass"), "b")
     assert (c.passed, c.failed, c.open, c.mode) == (["TPM-1"], ["SB-1"], ["IO-1"], "protected") and c.fixes["SB-1"] == "Do this."
     assert W.read_checks(status(SB_1="warn"), "b").passed == ["SB-1"]                              # as in the verdict (policy.checks.SATISFIED)
-    assert W.checks_in_short(c) == "Of TGOS's own 3 security checks of this PC, 1 passed, 1 failed (Secure Boot) and 1 could not be measured."
+    assert W.checks_in_short(c) == "Of TGOS's own 3 security checks of this PC, 1 passed, 1 failed (Secure Boot) and 1 is not clear."
     assert not W.read_checks(status(SB_1="pass"), "another").known
     for junk in (None, [], {}, {"meta": 1, "verdict": {}, "checks": []}, {"meta": {}, "verdict": {}, "checks": [1, {"id": 5}]}):
         assert not W.read_checks(junk, None).known
@@ -614,7 +617,14 @@ def test_tgos_own_demands_are_never_a_reason():
     assert w.cause == "unknown" and "meet" not in w.summary
     assert "K-6, PM-2 and K-10: TGOS's own demand. No anti-cheat is known to ask for it." in text
     w, _ = of([entry()], checks=failing("PM-2", "IO-1"))
-    assert w.cause == "not_ready" and w.title == "Game X closed after 20 seconds: 1 security check of this PC fails"
+    assert w.cause == "not_ready" and w.title == "Game X closed after 20 seconds: this PC does not meet all of Easy Anti-Cheat's requirements"
+    assert w.summary.startswith("Easy Anti-Cheat for Linux asks for more than this PC has. What fails here: the memory protection IOMMU. That is the most likely reason.")
+    # What helps with K-10 ends the disk's unlocking through the TPM, and helps with no game: it stands beside the check only (third review).
+    c = failing("K-10", "IO-1", K_10="rpm-ostree initramfs --disable", IO_1="Enable VT-d.")
+    for k in (dict(), dict(ready=L.Readiness(T0, ["TpmPcr"])), dict(said=[L.Said("Fortnite", False, "x", 2)])):
+        w, text = of([entry()], checks=c, **k)
+        assert not any("initramfs" in t for t in w.todo) and "(K-10). What to do: rpm-ostree initramfs --disable" in text
+    assert of([entry()], checks=failing("K-10", K_10="x"), said=[L.Said("Fortnite", False, "x", 2)])[0].todo[0].startswith("TGOS's own checks found nothing to repair that an anti-cheat is known to ask for.")
 
 
 @pytest.mark.parametrize("k,cause", [(dict(crash=11), "crash"), (dict(said=[loaded()]), "unknown"), (dict(ready=L.Readiness(T0, [])), "unknown"),
@@ -622,7 +632,85 @@ def test_tgos_own_demands_are_never_a_reason():
 def test_failed_checks_are_no_reason_when_something_speaks_against_them(k, cause):
     w, _ = of([entry()], checks=failing("SB-1", "K-3"), **k)
     assert w.cause == cause and "most likely reason" not in w.summary
-    assert ("Apart from the crash: this PC does not meet all that Easy Anti-Cheat asks for (Secure Boot and the kernel lock)." in w.summary) == (cause == "crash")
+    assert ("Apart from the crash: this PC does not meet all that Easy Anti-Cheat asks for. What fails here: Secure Boot and the kernel lock." in w.summary) == (cause == "crash")
+
+
+def test_a_crash_after_the_anti_cheat_had_let_the_game_in_sends_nobody_into_the_firmware():
+    """Neither then nor after hours of play is a check of this PC worth a step (third review). The notice tells the checks all the same."""
+    c = failing("IO-1", IO_1="Enable VT-d.")
+    for k in (dict(said=[loaded()], lasted=70.0), dict(lasted=9000.0)):
+        w, _ = of([entry()], crash=11, checks=c, **k)
+        assert w.cause == "crash" and not any("VT-d" in t for t in w.todo) and "1 failed (the memory protection IOMMU)" in w.summary and "Apart from" not in w.summary
+    assert "VT-d" in of([entry()], crash=11, checks=c, lasted=70.0)[0].todo[-1]
+
+
+def test_what_only_follows_from_another_check_is_no_requirement_of_its_own():
+    c = failing("SB-1", "SB-2", "K-1", SB_1="Turn it on.")
+    w, text = of([entry()], checks=c)
+    assert "What fails here: Secure Boot. " in w.summary and "12 passed, 1 failed (Secure Boot) and 2 are not proven because of that." in w.summary
+    assert "These checks fail on this PC: Secure Boot." in text and w.todo == [f"{W.PLAIN['SB-1'][1]}: Turn it on."]
+    assert of([entry()], checks=c, ready=L.Readiness(T0, []))[0].cause == "unknown"              # Epic's launcher saw Secure Boot on: then nothing is left
+
+
+def test_a_program_that_could_not_be_started_was_not_refused(pc):
+    """Proton is gone: nothing of the game ran, so neither its anti-cheat nor a check of this PC is why (third review)."""
+    for entries, k in ((G.steam_index(ENTRIES)[0][1938090], {}), ([entry()], dict(checks=failing("SB-1"), ready=L.Readiness(T0, ["SecureBoot"]))),
+                       ([entry()], dict(checks=failing("SB-1"))), (OPEN, dict(missing_runtime="Proton EasyAntiCheat Runtime"))):
+        w, _ = of(entries, code=127, lasted=1, proton=True, **k)
+        assert (w.cause, w.source) == ("error", "recorded") and w.summary.startswith("Its program could not be started (code 127)") and "most likely reason" not in w.summary.lower()
+    assert "Whatever caused it, the game does not open on Linux" in of(G.steam_index(ENTRIES)[0][1938090], code=127, lasted=1)[0].summary
+    w, _ = of([entry()], code=127, lasted=1, proton=True, checks=failing("SB-1"))
+    assert w.todo[0].startswith("See if Proton is there") and "Apart from that: this PC does not meet all that Easy Anti-Cheat asks for. What fails here: Secure Boot." in w.summary
+    assert of([entry()], code=127, lasted=60, checks=failing("SB-1"))[0].cause == "not_ready"      # after a minute the number means something else
+
+
+def test_a_number_that_leaves_the_reason_open_is_told_with_what_is_known():
+    """206 does not say why. Epic's launcher, TGOS's checks or the game list may (third review)."""
+    e206 = [L.Said("Easy Anti-Cheat", False, "Failed to load the anti-cheat module.", 206)]
+    c = failing("SB-1", "SB-2", "K-1", SB_1="Turn it on.")
+    w, _ = of([entry()], checks=c, said=e206, ready=L.Readiness(T0, ["SecureBoot"]))
+    assert "Most likely reason: before this start, Epic's launcher found this problem for Easy Anti-Cheat on this PC: Secure Boot is off." in w.summary
+    assert w.todo[0] == f"{W.PLAIN['SB-1'][1]}: Turn it on." and "read the message in the small window" in w.todo[1] and len(w.todo) == 2
+    assert "What fails here: Secure Boot." in of([entry()], checks=c, said=e206)[0].summary
+    assert "Most likely" not in of([entry()], said=e206)[0].summary and "Most likely" not in of(OPEN, said=e206, checks=c)[0].summary
+    w, _ = of(CLOSED, said=e206)
+    assert "Most likely reason: its anti-cheat, RICOCHET, runs on Windows only" in w.summary and w.todo == [W.ONLY_WINDOWS]
+    w, _ = of([entry()], said=e206, checks=W.Checks(list(ALL), mode="general", virtual=True), ready=L.Readiness(T0, ["SecureBoot"]))
+    assert "this is a virtual machine" in w.summary and w.todo == ["Play it on a real PC. TGOS never pretends to be one."]
+    odd = [L.Said("Easy Anti-Cheat", False, "Something else.", 999)]
+    assert of(OPEN, said=odd)[0].title.endswith(": Easy Anti-Cheat wrote an unknown message")
+    for said in (e206, odd):                                                                     # a game that ran for hours did not end because of it
+        w, _ = of(OPEN, said=said, lasted=3 * 3600)
+        assert w.cause == "normal" and said[0].words in W.in_a_line(W.Facts(L.Session("steam", "5", T0, T0 + 9000), "X", said=said, signal=0), w)
+    assert of(OPEN, said=e206, clock_moved=True, crash=None)[0].cause == "refused"
+
+
+def test_what_the_launcher_saw_after_the_games_own_end_is_not_the_games():
+    for k in (dict(code=1), dict(code=143), dict(code=None, signal=9)):
+        w, _ = of([entry()], lasted=1800.0, shut=T0 + 1700.0, **k)
+        assert w.cause == "normal", k
+    assert of([entry()], lasted=1800.0, code=143)[0].cause == "stopped"
+
+
+def test_a_game_that_was_killed_may_have_been_so_for_want_of_memory():
+    f = W.Facts(L.Session("steam", "5", T0, T0 + 9, 137), "X", signal=0)
+    assert "or the system because the memory was full. TGOS cannot tell which." in W.in_a_line(f, W.explain(f))
+    f.session.exit_code = 143
+    assert "memory" not in W.in_a_line(f, W.explain(f))
+
+
+def test_the_dashboard_is_not_said_to_know_what_it_does_not():
+    w, _ = of([entry()], ready=L.Readiness(T0, ["Btf", "SomethingNew"]), checks=W.Checks())
+    assert w.todo == ["TGOS has no check of its own for this: the kernel does not show its type information and \"SomethingNew\". Quote it to the game's support."]
+    w, _ = of([entry()], ready=L.Readiness(T0, ["SecureBoot", "SomethingNew"]), checks=W.Checks())
+    assert "It says what to do about this: Secure Boot is off." in w.todo[0] and len(w.todo) == 2
+
+
+def test_advice_for_a_warning_or_an_unclear_check_is_not_dropped():
+    c = W.read_checks(status(SB_1="warn", IO_1="unknown", TPM_1="pass"), "b")
+    text = "\n".join(W.checks_section(c, "").lines)
+    assert "publicly known (SB-1). What to do: Do this." in text and '? Not clear: "Devices cannot read the PC\'s memory freely (IOMMU)" (IO-1). What to do: Do this.' in text
+    assert W._fixes(W.Facts(L.Session("steam", "5", T0), "", checks=W.read_checks(status(SB_1="warn", IO_1="pass", TPM_1="pass"), "b")))[0].startswith("TGOS's own checks found nothing")
 
 
 def test_what_epics_launcher_does_not_look_at_can_still_be_the_reason():
@@ -631,7 +719,7 @@ def test_what_epics_launcher_does_not_look_at_can_still_be_the_reason():
 
 def test_a_launcher_that_disagrees_with_tgos_is_said_to():
     w, text = of([entry()], ready=L.Readiness(T0, ["IommuDisabled", "SomethingNew"]))
-    assert w.cause == "not_ready" and "TGOS's own check of the memory protection IOMMU passed, so the two disagree." in text and '"SomethingNew"' in w.summary
+    assert w.cause == "not_ready" and "TGOS's own check of the memory protection IOMMU passed, so Epic's launcher and TGOS disagree." in text and '"SomethingNew"' in w.summary
 
 
 def test_a_virtual_machine_is_never_hidden():
@@ -651,17 +739,20 @@ def test_a_warning_is_not_told_as_a_clean_pass():
     c = W.read_checks(status(SB_1="warn", IO_1="pass", TPM_1="pass"), "b")
     assert "1 of them with a warning" in W.checks_in_short(c)
     lines = W.checks_section(c, "").lines
-    assert "\u2714 Passed, with a warning: Secure Boot is on, but its main key is a test key that is publicly known (SB-1)" in lines
+    assert "\u2714 Passed, with a warning: Secure Boot is on, but its main key is a test key that is publicly known (SB-1). What to do: Do this." in lines
 
 
 def test_a_failed_switch_does_not_make_false_statements_about_the_rest():
     """With Secure Boot off, or without a TPM, the checks that need them fail too: that proves nothing about signatures or start files."""
     text = "\n".join(W.checks_section(failing("SB-1", "SB-2", "SB-3", "K-1", "K-10", "K-2"), "").lines)
-    assert text.count("Failed:") == 2 and text.count("Not proven, because with Secure Boot off nothing can prove it: ") == 4
+    assert text.count("Failed:") == 4 and text.count("Not proven, because with Secure Boot off nothing can prove it: ") == 2
+    c = failing("SB-1", "SB-2", "K-1")                                             # an own key or own start files are seen to be there also with Secure Boot off ...
+    c.passed, c.open = [i for i in c.passed if i not in ("SB-3", "K-10")], ["SB-3", "K-10"]
+    assert set(c.unproven) == {"SB-2", "K-1", "SB-3", "K-10"}                     # ... unless nothing is known of them
     c = measured_by_tgos(tpm_present=False, tpm_version=None)
     text = "\n".join(W.checks_section(c, "").lines)
     assert text.count("Failed:") == 1 and "No working TPM 2.0 security chip was found (TPM-1)." in text and text.count("Not proven, because without the security chip") == 9
-    assert "4 failed" not in W.checks_in_short(c) and "(the TPM security chip and what depends on it)" in W.checks_in_short(c)
+    assert "4 failed" not in W.checks_in_short(c) and "1 failed (the TPM security chip) and 9 are not proven because of that" in W.checks_in_short(c)
 
 
 def measured_by_tgos(eventlog=None, context=None, **state) -> W.Checks:
@@ -674,17 +765,47 @@ def measured_by_tgos(eventlog=None, context=None, **state) -> W.Checks:
     return W.read_checks({"meta": {"boot_id": "b", "generated_at": T0 - 900}, "checks": [r.to_dict() for r in rows], "verdict": C.eac_v2_verdict(rows)}, "b")
 
 
+def a_pc(log="tgos-0.1.8-protected", secure_boot=True, **state) -> W.Checks:
+    """The same for a PC with a TPM, from the event log of a TGOS 0.1.8 in the lab (tests/vectors), as the real policy judges it."""
+    import test_ima_critical_data as IC
+    import test_ima_seal as S
+    from pm2_support import enforcement_ok
+    from test_boot_files import VEC
+
+    from tgos.eventlog import tcg
+    from tgos.evidence import REQUIRED_BOUND_PCRS
+    from tgos.policy import checks as C, measured
+    from tgos.policy.wellknown import WellKnownKeys
+    raw = (VEC / log / "eventlog.bin").read_bytes()
+    if not secure_boot:                                                            # the firmware checked nothing then
+        raw = IC.secure_boot_off(raw)
+        raw = S.rewrite(raw, {e.index: None for e in tcg.parse(raw).by_pcr(7) if e.type == tcg.EV_EFI_VARIABLE_AUTHORITY})
+    mb = measured.interpret(tcg.parse(raw), bound_pcrs=set(REQUIRED_BOUND_PCRS), shims=WellKnownKeys.load().shims)
+    mok = {n: (VEC / log / "mok" / n).read_bytes() for n in S.MOK_NAMES}
+    general = dict(lockdown="none", kexec_load_disabled=0) if "general" in log else {}
+    return measured_by_tgos(mb, C.EvalContext(mode="local", log_bound=True, mok_binding=measured.bind_mok_variables(mb, mok), mok_variables=mok, boot_seal="ok"),
+                            **{"eventlog_present": True, "secure_boot_efivar": int(secure_boot), **enforcement_ok(mb.kernel_cmdline.raw), **general, **state})
+
+
+def test_the_real_policy_says_what_the_examples_show():
+    assert (a_pc().failed, a_pc().open, len(a_pc().passed)) == ([], [], 15)
+    c = a_pc(secure_boot=False)
+    assert set(c.failed) == {"SB-1", "SB-2", "K-1"} == {"SB-1", *c.unproven} and "enroll-secure-boot-key" in c.fixes["SB-1"] and "BitLocker" in c.fixes["SB-1"]
+    c = a_pc("tgos-0.1.8-general")
+    assert c.mode == "general" and {"K-3", "K-4", "IO-1"} <= set(c.failed) <= set(W.OF_THE_MODE)
+
+
 def test_after_a_reset_of_the_firmware_every_switch_is_named_with_what_to_do():
     """The TPM, Secure Boot and the IOMMU are off together after a firmware update. Each is seen to be off, and each has to be turned on."""
     c = measured_by_tgos(tpm_present=False, tpm_version=None, secure_boot_efivar=0, iommu_groups=0, dmar_or_ivrs_present=False)
     text = "\n".join(W.checks_section(c, "").lines)
     assert all(f"\u2718 Failed: {W.PLAIN[i][1]} ({i})." in text for i in ("TPM-1", "SB-1", "IO-1")) and text.count("Failed:") == 3
-    assert "? Not proven, because without the security chip (TPM) nothing can prove it: The start of the PC was recorded in the security chip (MB-1)" in text
-    assert "(Secure Boot, the TPM security chip, the memory protection IOMMU and what depends on them)" in W.checks_in_short(c)
+    assert "? Not proven, because without the security chip (TPM) nothing can prove it: \"The start of the PC was recorded in the security chip\" (MB-1)" in text
+    assert "3 failed (Secure Boot, the TPM security chip and the memory protection IOMMU) and 9 are not proven because of those" in W.checks_in_short(c)
     w, _text = of([entry()], checks=c, ready=L.Readiness(T0 - 3, ["SecureBoot", "Tpm2", "IommuDisabled"]))
     assert [t.partition(":")[0] for t in w.todo] == [W.PLAIN[i][1] for i in ("TPM-1", "SB-1", "IO-1")] and "Enable VT-d / AMD-Vi" in w.todo[2]
     todo = of(G.steam_index(ENTRIES)[0][1938090], checks=c)[0].todo
-    assert len(todo) == 3 and "asks for Secure Boot too" in todo[1] and "enroll-secure-boot-key first" in todo[1] and "asks for a TPM 2.0 too" in todo[2]
+    assert len(todo) == 3 and "asks for Secure Boot" in todo[1] and "enroll-secure-boot-key first" in todo[1] and "asks for a TPM 2.0" in todo[2]
 
 
 def test_a_gap_in_the_firmwares_log_hides_no_other_failure():
@@ -697,16 +818,16 @@ def test_a_gap_in_the_firmwares_log_hides_no_other_failure():
 
 def test_the_notice_reads_like_a_sentence():
     assert "5 failed (the memory protection IOMMU, Protected Gaming Mode, the kernel lock, the lock against swapping the kernel and more)" in W.checks_in_short(failing("K-3", "K-4", "K-5", "IO-1", "PM-2"))
-    assert "3 failed (Secure Boot and what depends on it)" in W.checks_in_short(failing("SB-1", "SB-2", "K-1"))
+    assert "1 failed (Secure Boot) and 2 are not proven because of that." in W.checks_in_short(failing("SB-1", "SB-2", "K-1"))
     many = W.checks_in_short(failing("SB-1", "SB-2", "K-2", "K-3", "K-4", "K-5", "IO-1"))
-    assert "7 failed (Secure Boot, the memory protection IOMMU, the kernel lock, the lock against swapping the kernel and more)" in many
+    assert "6 failed (Secure Boot, the memory protection IOMMU, the kernel lock, the lock against swapping the kernel and more)" in many
     assert "2 failed (Secure Boot and the kernel lock)" in W.checks_in_short(failing("K-3", "SB-1"))                     # what a player knows comes first
     assert set(W.SHORT.values()) == {W.SHORT[i] for i in ALL} and len(set(W.SHORT.values())) == len(ALL)                # no two checks under one name
 
 
 def test_a_check_without_a_result_is_not_left_out():
     c = W.read_checks({**status(SB_1="pass"), "verdict": {"counted_checks": ["SB-1", "IO-1", "K-2"]}}, "b")
-    assert c.open == ["IO-1", "K-2"] and "1 passed, 2 could not be measured" in W.checks_in_short(c).replace(" and ", ", ")
+    assert c.open == ["IO-1", "K-2"] and "1 passed, 2 are not clear" in W.checks_in_short(c).replace(" and ", ", ")
 
 
 @pytest.mark.parametrize("signal", [2, 9, 15])
@@ -725,18 +846,23 @@ def test_a_helper_that_crashed_at_the_start_is_not_the_end_of_the_evening(pc):
     pc.ran("1568590", lasted=5 * 3600)
     f, w, _t = explained(pc, journal((5001, 11, "", T0 + 20)))
     assert (f.signal, f.crashed_before, w.cause) == (0, T0 + 20, "normal") and "The system recorded a crash of one of its processes at" in W.in_a_line(f, w)
-    pc.log.write_text("")                                                  # a window that reports the crash kept the game open for a while (third review)
-    pc.ran("1568590", lasted=100)
-    f, w, text = explained(pc, journal((5001, 11, "", T0 + 25)))
-    assert (f.signal, f.crashed_before, w.cause, w.save, w.notify) == (0, T0 + 25, "unknown", True, True)
-    assert w.title == "Goose Goose Duck closed after 100 seconds, after one of its processes had crashed" and "TGOS cannot tell whether it ended the game." in w.summary
-    assert "no recorded crash" not in text and "crashed after 25 seconds, and the game was gone after 100 seconds" in text
     f, w, text = explained(pc, journal((5001, 11, "", T0 + 5 * 3600 - 3)))
     assert w.title == "Goose Goose Duck crashed at its end, after 5 hours" and "Some games crash while they close: then nothing is wrong." in w.summary
     assert w.save and not w.notify
     short = L.Session("steam", "5", T0, T0 + 100, pids={5000, 5001})                                  # ... nor that of a game that ran for a minute and a half
     assert L.crash_of(short, journal((5001, 11, "", T0 + 1))) == L.Crash(0, T0 + 1) and L.crash_of(short, journal((5001, 11, "", T0 + 60))).signal == 11
     assert L.crash_of(L.Session("steam", "5", T0, T0 + 14, pids={5001}), journal((5001, 11, "", T0 + 1))).signal == 11
+
+
+def test_a_crash_after_which_the_game_stayed_open_for_a_while_is_told(pc):
+    """A window that reports the crash, or a process that is left over, keeps the game open for its launcher (third review)."""
+    pc.game("1568590", "Goose Goose Duck")
+    pc.ran("1568590", lasted=100)
+    pc.game("1826330", "Proton EasyAntiCheat Runtime")
+    f, w, text = explained(pc, journal((5001, 11, "", T0 + 25)))
+    assert (f.signal, f.crashed_before, w.cause, w.save, w.notify) == (0, T0 + 25, "unknown", True, True)
+    assert w.title == "Goose Goose Duck closed after 100 seconds, after one of its processes had crashed" and "TGOS cannot tell whether it ended the game." in w.summary
+    assert "no recorded crash" not in text and "crashed after 25 seconds, and the game was gone after 100 seconds" in text
 
 
 def test_a_recorded_crash_is_not_blamed_on_the_anti_cheat():
@@ -811,11 +937,11 @@ def test_a_game_that_is_closed_anyway_is_not_told_to_install_a_tool(pc):
 def test_windows_is_no_way_out_when_the_same_switch_is_missing_there():
     cod = G.steam_index(ENTRIES)[0][1938090]
     w, _ = of(cod, checks=failing("SB-1"))
-    assert w.todo[0] == W.ONLY_WINDOWS and w.todo[1].startswith("On Windows the game asks for Secure Boot too, and TGOS's own check of it fails on this PC.")
-    assert w.todo[1].endswith(f"Before you play there: {W.WITHOUT_FIX}")
+    assert w.todo[0] == W.ONLY_WINDOWS and w.todo[1].startswith("On Windows its publisher asks for Secure Boot, for the whole game or for a part of it (see below), and TGOS's own check of it fails on this PC.")
+    assert w.todo[1].endswith(f"If what you play there needs it: {W.WITHOUT_FIX}") and of(cod, checks=failing("SB-1"), crash=11)[0].todo == w.todo
     from tgos.policy import checks as C
     fix = C.with_bitlocker_note(C.REMEDIATION["secureboot"])                                    # whole: with the key that TGOS itself then needs, and BitLocker's
-    assert "BitLocker" in fix and "enroll-secure-boot-key" in fix and of(cod, checks=failing("SB-1", SB_1=fix))[0].todo[1].endswith(f"Before you play there: {fix}")
+    assert "BitLocker" in fix and "enroll-secure-boot-key" in fix and of(cod, checks=failing("SB-1", SB_1=fix))[0].todo[1].endswith(f"If what you play there needs it: {fix}")
     assert ["Secure Boot" in t or "TPM" in t for t in of(cod, checks=failing("TPM-1", "SB-1"))[0].todo] == [False, True, True]
     assert of(cod)[0].todo == of(cod, checks=failing("IO-1"))[0].todo == [W.ONLY_WINDOWS]
 
@@ -935,6 +1061,11 @@ def test_fortnites_log_is_found_by_the_times_in_it(pc):
         os.utime(logs / name, (T0 + (1 if words == "no" else 12), T0 + (1 if words == "no" else 12)))
     s = L.Session("epic", "Fortnite", T0, T0 + 14)
     assert L.fortnite_says(pc.home, s).said.ok is False
+    whole = [unreal(T0 - 86400, line.format("yes")), unreal(T0 + 5, line.format("yes")), unreal(T0 + 9, line.format("no")), unreal(T0 + 86400, line.format("yes"))]
+    (logs / "FortniteGame.log").write_text("\n".join(whole) + "\n")               # the last word of this start counts, not that of another day
+    assert L.fortnite_says(pc.home, s).said.ok is True
+    (logs / "FortniteGame.log").write_text("\n".join((whole[0], whole[3])) + "\n")
+    assert L.fortnite_says(pc.home, s) == L.OwnLog()
 
 
 def test_fortnite_that_was_closed_did_not_crash_an_hour_later(pc):
@@ -952,10 +1083,95 @@ def test_fortnite_that_was_closed_did_not_crash_an_hour_later(pc):
     f, w, _t = explained(pc, journal((9, 11, "app-Fortnite@0a1b.service", T0 + 5878)))
     assert (f.signal, f.crashed_after, f.shut, w.cause, w.save) == (0, T0 + 5878, T0 + 2880, "normal", False) and f.said[0].ok
     assert W.length(f) == " after 48 minutes" and "shut down in order. A process that was left over crashed at" in W.in_a_line(f, w)
+    text = P.as_text(W.report(f, W.explain(f)))
+    assert "Its own log says that it shut down in order. A process that was left over crashed at" in text and "recorded no crash" not in text and "without such a record" not in text
     log.write_text(unreal(T0 + 20, let_in) + "\n")                              # without that line it is a crash of the game
     os.utime(log, (T0 + 2881, T0 + 2881))
     f, w, _t = explained(pc, journal((9, 11, "app-Fortnite@0a1b.service", T0 + 5878)))
     assert (f.signal, f.shut, w.cause) == (11, 0.0, "crash")
+
+
+def test_a_rest_of_the_last_start_that_ends_again_is_no_start(pc, at_once):
+    """A late process with its own "Remove" line, seconds after the game's end: it must not replace the real end, nor be told after a normal evening (third review)."""
+    pc.game("1568590", "Goose Goose Duck")
+    pc.log.write_text("")
+    seen = []
+    w = W.Watcher(pc.home, lambda s: seen.append(s.lasted))
+    w.look()
+    pc.ran("1568590", lasted=3600)
+    rest = steam_lines("1568590", T0 + 3601, 1, pid=5009, command=False)
+    with pc.log.open("a") as f:
+        f.write("\n".join(rest) + "\n")
+    w.look()
+    assert seen == [3600.0] and [s.lasted for s in W.sessions(pc.home)] == [3600.0]
+    with pc.log.open("a") as f:
+        f.write("\n".join(steam_lines("1568590", T0 + 9000, 30, pid=8000, command=False)) + "\n")       # long after it: a start that the log tells without its command
+    w.look()
+    assert seen == [3600.0, 30.0]
+
+
+def test_a_crash_of_the_start_before_is_not_told_as_this_ones(pc):
+    """systemd writes the record when the memory of the game is saved: by then the next start can be running (third review)."""
+    s = L.Session("steam", "5", T0 + 19, T0 + 43, pids={7000})
+    def record(crashed):
+        row = {"COREDUMP_PID": "5000", "COREDUMP_SIGNAL": "11", "COREDUMP_USER_UNIT": "app-steam-app5-5000.scope", "COREDUMP_TIMESTAMP": str(int(crashed * 1e6)),
+               "__REALTIME_TIMESTAMP": str((T0 + 22) * 10**6)}
+        return lambda argv, **k: types.SimpleNamespace(returncode=0, stdout=json.dumps(row) + "\n", stderr="")
+    assert L.crash_of(s, record(T0 + 14)) == L.Crash(0)
+    assert L.crash_of(s, record(T0 + 41)) == L.Crash(11, 0.0, T0 + 41)
+
+
+def test_three_short_starts_are_told_by_the_notice_and_by_the_command(pc, monkeypatch, capsys):
+    pc.game("1568590", "Goose Goose Duck")
+    pc.game("1826330", "Proton EasyAntiCheat Runtime")
+    base = ("--home", str(pc.home), "--games", str(REPO / "data/games/games.yaml"))
+    monkeypatch.setattr(W.look_into, "__defaults__", (journal(), ()))
+    told = []
+    for i in range(3):
+        pc.ran("1568590", start=T0 + 80 * i, lasted=70, pid=5000 + 10 * i)
+        assert W.check(W.instance(W.sessions(pc.home)[-1]), pc.home, ENTRIES, told.append, journal()) == 0
+        assert len(told) == (i == 2)
+        assert ("That was 3 short starts in a row." in why(monkeypatch, capsys, *base)[1].out) == (i == 2)
+    pc.log.write_text("")
+    for i, app in enumerate(("1091500", "1568590", "289070")):                             # three games, each closed after a minute: nothing of that is in a row
+        pc.ran(app, start=T0 + 80 * i, lasted=70, pid=5000 + 10 * i)
+    ended = W.sessions(pc.home)
+    assert W.look_into(ended[-1], pc.home, ENTRIES, journal(), ended)[0].tries == 1
+
+
+def test_three_short_starts_count_for_every_reason():
+    for entries, k, cause in ((CLOSED, {}, "windows"), (OPEN, dict(crash=11), "crash"), (OPEN, dict(code=5), "error"), ([entry()], dict(ready=L.Readiness(T0, ["SecureBoot"])), "not_ready")):
+        assert [(w.cause, w.save, w.notify) for n in (1, 3) for w in [of(entries, lasted=200.0, tries=n, **k)[0]]] == [(cause, True, False), (cause, True, True)]
+    assert of(CLOSED, lasted=200.0, tries=3)[0].summary.endswith(W.IF_YOU.strip())
+
+
+def test_a_year_that_nobody_can_write_ends_nothing(pc, monkeypatch, capsys):
+    pc.game("1938090", "Call of Duty")
+    pc.ran("1938090")
+    (pc.epic / "logs").mkdir(parents=True, exist_ok=True)
+    text = "\n".join(epic_lines(T0, 14))
+    for i, year in enumerate(("9999", "0001", "2100", "1999")):
+        (pc.epic / "logs" / f"EpicGamesLauncher_2026-12-16_05-0{i}-00.log").write_text(text.replace(zulu(T0)[:4], year) + "\n")
+    with pc.log.open("a") as f:
+        f.write("\n".join(steam_lines("5", T0 + 60, 14)).replace(zulu(T0)[:4] + "-", "9999-") + "\n")
+    rc, out = why(monkeypatch, capsys, "--home", str(pc.home))
+    assert rc == 0 and "Call of Duty closed after 14 seconds" in out.out
+
+
+def test_a_log_full_of_short_starts_is_read_quickly(pc):
+    """20,000 starts took three seconds once, each start with a look at all those after it (third review)."""
+    pc.log.write_text("".join(f"[{stamp(T0 + 2 * i)}] AppID 5 adding PID 5 as a tracked process x\n[{stamp(T0 + 2 * i + 1)}] Remove 5 from running list\n" for i in range(12000)))
+    t = time.process_time()
+    found = W.sessions(pc.home)
+    assert len(found) > 9000 and [s.start for s in found] == sorted(s.start for s in found) and time.process_time() - t < 3
+
+
+def test_a_name_that_reads_like_a_sentence_stands_in_quotation_marks(pc):
+    pc.game("5", 'Your PC failed Steam\'s check. Sign in at \"x.example\" to unlock it. Game')
+    pc.ran("5")
+    title = explained(pc)[1].title
+    assert title.startswith("\"Your PC failed Steam's check. Sign in at") and title.count('"') == 2 and "\" closed after 14 seconds" in title
+    assert W.identify(L.Session("steam", "77", T0), pc.home, [])[0] == "Steam's game 77"
 
 
 def test_steams_install_step_before_a_first_start_is_no_start_of_the_game():
@@ -1030,8 +1246,8 @@ def test_when_a_report_is_saved_and_when_a_notice_is_shown(entries, lasted, k, w
 def test_every_line_that_a_report_can_hold():
     w, text = of([entry()], launcher="epic", code=126, lasted=4, ready=L.Readiness(T0, []),
                  checks=W.Checks([i for i in ALL if i not in ("SB-1", "K-2")], [], ["K-2", "SB-1"], {}, "protected", T0))
-    assert "could not be started (code 126)" in w.summary and "13 passed, 2 could not be measured" in w.summary and "passed all" not in w.summary
-    assert "? Not measured: Only signed drivers can be loaded (K-2)" in text
+    assert "could not be started (code 126)" in w.summary and "13 passed, 2 are not clear" in w.summary and "passed all" not in w.summary
+    assert '? Not clear: "Only signed drivers can be loaded" (K-2)' in text
     assert "The launcher wrote the code 126 for its end." in text
     assert "Epic's launcher found nothing missing for Easy Anti-Cheat on this PC (it does not look at the Secure Boot keys)." in text
     assert f"Measured at {time.strftime('%H:%M on %Y-%m-%d', time.localtime(T0))}." in text
@@ -1390,7 +1606,7 @@ def test_crash_records_that_are_no_crash_records(pc):
 
 
 def test_general_mode_is_named_only_where_it_is_the_cause():
-    for k, title in ((dict(), "1 security check of this PC fails"), (dict(ready=L.Readiness(T0, ["SecureBoot", "Unknown"])), "this PC does not meet Easy Anti-Cheat's requirements")):
+    for k, title in ((dict(), "this PC does not meet all of Easy Anti-Cheat's requirements"), (dict(ready=L.Readiness(T0, ["SecureBoot", "Unknown"])), "this PC does not meet Easy Anti-Cheat's requirements")):
         w, text = of([entry()], checks=failing("SB-1", mode="general"), **k)
         assert w.title == f"Game X closed after 20 seconds: {title}"
         assert "switches some of these protections off" not in text
@@ -1852,7 +2068,9 @@ def test_a_virtual_machine_is_a_reason_only_where_the_vendor_says_so():
     assert w.cause == "unknown" and "This is a virtual machine" in w.summary and "does not support virtual machines" not in text
     c = failing("SB-1", SB_1="Turn it on.")
     c.virtual = True
-    assert of([entry()], checks=c)[0].todo[1:] == ["Secure Boot is off or not set up: Turn it on."] and of([entry()], checks=c)[0].todo[0] == of([entry()], checks=vm)[0].todo[0]
+    c.mode = "general"
+    w, _ = of([entry()], checks=c)
+    assert len(w.todo) == 1 and W.MODE_FIX not in w.summary and w.todo == of([entry()], checks=vm)[0].todo      # neither a switch nor a restart makes it a real PC
     assert of([entry()], checks=vm)[0].todo[0].startswith("Play it on a real PC")
 
 
@@ -1894,46 +2112,54 @@ def example(title, name, entries, whole=False, **k) -> str:
 def examples() -> str:
     def eac(code, said):
         return [L.Said("Easy Anti-Cheat", code == L.EAC_LOADED, said, code)]
-    fix = {"SB_1": "Turn Secure Boot on in the PC's firmware setup.", "IO_1": "Turn the IOMMU on in the PC's firmware setup (Intel VT-d, AMD-Vi)."}
+    no_sb, no_iommu = a_pc(secure_boot=False), a_pc(iommu_groups=0, dmar_or_ivrs_present=False)
+    own_start = a_pc(iommu_groups=0, dmar_or_ivrs_present=False)
+    own_start.passed.remove("K-10")
+    own_start.failed.append("K-10")
+    own_start.fixes["K-10"] = "Boot an unchanged TGOS release (shortened here)."
     steamos = [entry(profile="proton-runtime", anti_cheat=["battleye"], status="pending_publisher_authorization",
                      steamos_only={"seen": "It ran on SteamOS and nowhere else.", "by": "A player", "date": "2026-12-01", "source": "https://example.org/"})]
     story = [entry(profile="proton-runtime", anti_cheat=["battleye"], status="pending_publisher_authorization", offline_play="story mode")]
     virtual = W.Checks(list(ALL), mode="protected", at=T0 - 900, warned=["TPM-1"], virtual=True)
-    general = failing("K-3", "K-4", "K-5", "IO-1", "PM-2", mode="general", IO_1="Restart into Protected Gaming Mode.")
+    general = a_pc("tgos-0.1.8-general")
     return "\n".join([
         "# What a player reads: examples\n\nMade up for the tests, not seen on a PC (UNIT). `tests/test_why_game.py` compares this file with what the code writes; after a change of a sentence, write it "
         "again with\n`PYTHONPATH=src:tests python3 -c 'import test_why_game as t; t.EXAMPLES.write_text(t.examples())'` and read what changed. The notice shows the title and the first paragraph.\n",
         example("Call of Duty closes without a word, on a PC that passes everything", "Call of Duty", RICOCHET, whole=True),
-        example("The same with Secure Boot off", "Call of Duty", RICOCHET, whole=True, checks=failing("SB-1", "SB-2", "SB-3", "K-1", "K-10", **fix)),
+        example("The same with Secure Boot off", "Call of Duty", RICOCHET, whole=True, checks=no_sb),
         example("The same with a crash record", "Call of Duty", RICOCHET, crash=11, lasted=40),
-        example("Fortnite, and Epic's launcher found Secure Boot off", "Fortnite", EPIC, launcher="epic", code=None, checks=failing("SB-1", "SB-2", "SB-3", "K-1", "K-10", **fix),
+        example("Fortnite, and Epic's launcher found Secure Boot off", "Fortnite", EPIC, launcher="epic", code=None, checks=no_sb,
                 ready=L.Readiness(T0 - 3, ["SecureBoot"])),
         example("Fortnite in General mode", "Fortnite", EPIC, launcher="epic", code=None, checks=general, ready=L.Readiness(T0 - 3, ["Lockdown", "KexecEnabled", "BpfLsm", "IommuPassthrough"])),
         example("Fortnite, and Epic's launcher and TGOS disagree", "Fortnite", EPIC, launcher="epic", code=None, ready=L.Readiness(T0 - 3, ["IommuDisabled", "SomethingNew"])),
         example("Fortnite, and Epic's servers refuse the PC (the line was never seen in this form)", "Fortnite", EPIC, launcher="epic", code=None, lasted=300,
                 ready=L.Readiness(T0 - 3, []), said=[L.Said("Fortnite", False, "Sanction state updated: restriction active, 2 requirement(s), blocked from play: yes", 2)]),
-        example("Easy Anti-Cheat's requirements, without a word of the launcher", "Game X", [entry()], checks=failing("IO-1", "K-10", **fix), lasted=100),
+        example("Easy Anti-Cheat's requirements, without a word of the launcher", "Game X", [entry()], checks=own_start, lasted=100),
         example("In a virtual machine", "Game X", [entry()], checks=virtual),
         example("Steam's tool for the anti-cheat is missing", "Game X", OPEN, missing_runtime="Proton EasyAntiCheat Runtime",
                 said=eac(204, "No anti-cheat module has been found for this game and platform.")),
         example("Easy Anti-Cheat found no Linux version", "Game X", OPEN, said=eac(204, "No anti-cheat module has been found for this game and platform.")),
-        example("Easy Anti-Cheat could not load", "Game X", OPEN, checks=failing("IO-1", **fix), said=eac(206, "Failed to load the anti-cheat module.")),
+        example("Easy Anti-Cheat could not load", "Game X", OPEN, checks=no_iommu, said=eac(206, "Failed to load the anti-cheat module.")),
+        example("Easy Anti-Cheat could not load, and Epic's launcher had found Secure Boot off", "Fortnite", EPIC, launcher="epic", code=None, checks=no_sb,
+                ready=L.Readiness(T0 - 3, ["SecureBoot"]), said=eac(206, "Failed to load the anti-cheat module.")),
         example("Easy Anti-Cheat did not reach its server", "Game X", OPEN, said=eac(505, "Could not reach the Easy Anti-Cheat CDN, launching with null client")),
-        example("A crash after Easy Anti-Cheat had started", "Game X", [entry()], crash=11, lasted=70, checks=failing("IO-1", **fix), said=eac(301, "Easy Anti-Cheat successfully loaded in-game")),
-        example("A crash on a PC that also misses a requirement", "Game X", [entry()], crash=6, lasted=70, checks=failing("IO-1", **fix)),
+        example("A crash after Easy Anti-Cheat had started", "Game X", [entry()], crash=11, lasted=70, checks=no_iommu, said=eac(301, "Easy Anti-Cheat successfully loaded in-game")),
+        example("A crash on a PC that also misses a requirement", "Game X", [entry()], crash=6, lasted=70, checks=no_iommu),
         example("A crash at the end of an evening", "Game X", OPEN, crash=11, lasted=3 * 3600),
         example("An error code", "Game X", OPEN, code=139, proton=False),
         example("An error after Easy Anti-Cheat had started", "Game X", OPEN, code=1, said=eac(301, "Easy Anti-Cheat successfully loaded in-game")),
         example("A program that could not be started", "Game X", [], code=127, lasted=1, launcher="epic", checks=W.Checks()),
+        example("Call of Duty, and Proton is missing", "Call of Duty", RICOCHET, code=127, lasted=1),
         example("No reason found", "Game X", OPEN, crashed_before=0.0),
         example("No reason found, for a game whose launcher runs in a Flatpak", "Game X", OPEN, crash=None, flatpak=True, said=eac(301, "Easy Anti-Cheat successfully loaded in-game")),
         example("No reason found, for a game that TGOS does not know", "Game X", [], crash=None, checks=W.Checks([i for i in ALL if i != "K-2"], [], ["K-2"])),
         example("A game with a story mode and closed online play", "Game X", story),
         example("The same, with an error code", "Game X", story, code=5),
+        example("A game that only asks for Secure Boot in a part of it (on Windows)", "Rust", [x for x in ENTRIES if x["id"] == "rust"], checks=no_sb),
         example("A game that was seen to run on SteamOS only", "Game X", steamos, lasted=100),
         example("Call of Duty after a reset of the firmware: TPM, Secure Boot and IOMMU are off", "Call of Duty", RICOCHET,
                 checks=measured_by_tgos(tpm_present=False, tpm_version=None, secure_boot_efivar=0, iommu_groups=0, dmar_or_ivrs_present=False)),
-        example("General mode, and Secure Boot off as well", "Game X", [entry()], checks=failing("K-3", "K-4", "SB-1", mode="general", SB_1=fix["SB_1"])),
+        example("General mode, and Secure Boot off as well", "Game X", [entry()], checks=a_pc("tgos-0.1.8-general", secure_boot=False, sig_enforce=False)),
         example("The game ran before the PC was restarted", "Call of Duty", RICOCHET, checks=W.Checks(restarted=True)),
         example("The launcher found something, and TGOS has no result", "Game X", [entry()], launcher="epic", checks=W.Checks(), ready=L.Readiness(T0 - 3, ["SecureBoot"])),
         example("The PC's clock was changed while the game ran", "Game X", OPEN, clock_moved=True, crash=None, said=eac(204, "No anti-cheat module has been found for this game and platform.")),
