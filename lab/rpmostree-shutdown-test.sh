@@ -321,14 +321,14 @@ EOF
     if [[ "$H" == "*$SA#"*"@"*":$SA" ]]; then ok "the held entry runs: $H"; else bad "the first entry is not the held version that runs ($H)"; fi
     o=$(gssh "systemctl is-active greenboot-success.target; sudo grub2-editenv - list | tr '\n' ' '" 2>&1 || true); echo "$o"
     has "$o" "^active$" "greenboot's check passed in it"
-    has "$o" "boot_success=1" "and it set boot_success=1"
+    has "$o" "boot_success=1|tgos_counted=running:" "and it ended the count (boot_success=1; since D-176 the next starts are counted at once)"
     for n in 1 2; do
       reboot_wait
       s=$(state); echo "--- boot menu: $s"
       if [[ "${s%% | *}" == "$H" ]]; then ok "restart $n after the hold: the held $SA runs"; else bad "restart $n after the hold: another entry runs or comes first (${s%% | *})"; fi
       o=$(gssh "grep -E '^IMAGE_VERSION=' /etc/os-release; systemctl is-active greenboot-success.target; sudo grub2-editenv - list | tr '\n' ' '" 2>&1 || true); echo "$o"
       has "$o" "^active$" "and greenboot's check passed"
-      has "$o" "boot_success=1" "and it set boot_success=1"
+      has "$o" "boot_success=1|tgos_counted=running:" "and it ended the count (boot_success=1; since D-176 the next starts are counted at once)"
     done
     o=$(uupd_now); echo "$o"
     o=$(gssh 'rpm-ostree status --json | python3 -I -c "import json, sys; d = json.load(sys.stdin)[\"deployments\"]; print(\"loaded for the next start:\", next((x.get(\"version\") for x in d if x.get(\"staged\")), \"nothing\"))"; sudo journalctl -b -u uupd.service -o cat --no-pager | grep -E "No updates|update_available|Updates (Completed|finished)|rpm-ostree fallback|bootc" | cut -c1-200 | tail -5' 2>&1 || true); echo "$o"

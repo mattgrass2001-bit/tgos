@@ -1,0 +1,4 @@
+Whole suite on the E-376 tree (commit a01f56e, on dev 469fa99's tree), cloud container, Python 3.13.18, 2026-12-22:
+PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/ bench/tests/
+8001 passed, 70 skipped in 377.50s (0:06:17)
+exit 0

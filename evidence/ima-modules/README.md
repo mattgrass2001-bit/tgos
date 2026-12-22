@@ -2,7 +2,7 @@
 
 In a cloud container on `dev` at `c0e5c10`, 2026-12-22. The question, the reading and the proposal are in
 [research/ima-module-attestation.md](../../research/ima-module-attestation.md); the decision is
-[D-133](../../docs/decisions.md#d-133). Its list and check K-12 were built in E-374: [e374/README.md](e374/README.md).
+[D-133](../../docs/decisions.md#d-133). Its list and check K-12 were built in E-374: [e374/README.md](e374/README.md); the protected entry's `ima_policy=critical_data` in E-375: [e375/README.md](e375/README.md); the withdrawal of single modules ([D-134](../../docs/decisions.md#d-134)) in E-376: [e376/README.md](e376/README.md).
 
 ## What was done
 

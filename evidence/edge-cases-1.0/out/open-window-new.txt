@@ -1,0 +1,18 @@
+    6 s | verdict: MET (VIRTUAL MACHINE) | snapshot 14 min ago | lifetime: valid until 2026-12-22 02:56:57 UTC (25 s left by this machine's clock) | said to be old: False | banner: -
+   11 s | verdict: MET (VIRTUAL MACHINE) | snapshot 14 min ago | lifetime: valid until 2026-12-22 02:56:57 UTC (25 s left by this machine's clock) | said to be old: False | banner: -
+   16 s | verdict: MET (VIRTUAL MACHINE) | snapshot 14 min ago | lifetime: valid until 2026-12-22 02:56:57 UTC (14 s left by this machine's clock) | said to be old: False | banner: -
+   21 s | verdict: MET (VIRTUAL MACHINE) | snapshot 14 min ago | lifetime: valid until 2026-12-22 02:56:57 UTC (14 s left by this machine's clock) | said to be old: False | banner: -
+   26 s | verdict: MET (VIRTUAL MACHINE) | snapshot 14 min ago | lifetime: valid until 2026-12-22 02:56:57 UTC (4 s left by this machine's clock) | said to be old: False | banner: -
+   31 s | verdict: MET (VIRTUAL MACHINE) | snapshot 14 min ago | lifetime: valid until 2026-12-22 02:56:57 UTC (4 s left by this machine's clock) | said to be old: False | banner: -
+   36 s | verdict: MET (VIRTUAL MACHINE) | snapshot 14 min ago | lifetime: EXPIRED at 2026-12-22 02:56:57 UTC (6 s ago by this machine's clock) | said to be old: True | banner: -
+   41 s | verdict: MET (VIRTUAL MACHINE) | snapshot 14 min ago | lifetime: EXPIRED at 2026-12-22 02:56:57 UTC (6 s ago by this machine's clock) | said to be old: True | banner: -
+   46 s | verdict: MET (VIRTUAL MACHINE) | snapshot 14 min ago | lifetime: EXPIRED at 2026-12-22 02:56:57 UTC (16 s ago by this machine's clock) | said to be old: True | banner: -
+   51 s | verdict: MET (VIRTUAL MACHINE) | snapshot 14 min ago | lifetime: EXPIRED at 2026-12-22 02:56:57 UTC (16 s ago by this machine's clock) | said to be old: True | banner: -
+   56 s | verdict: MET (VIRTUAL MACHINE) (when last measured) | snapshot 15 min ago | lifetime: EXPIRED at 2026-12-22 02:56:57 UTC (26 s ago by this machine's clock) | said to be old: True | banner: The snapshot is 15 min old; runtime values may have changed since.
+   61 s | verdict: MET (VIRTUAL MACHINE) (when last measured) | snapshot 15 min ago | lifetime: EXPIRED at 2026-12-22 02:56:57 UTC (26 s ago by this machine's clock) | said to be old: True | banner: The snapshot is 15 min old; runtime values may have changed since.
+   66 s | verdict: MET (VIRTUAL MACHINE) (when last measured) | snapshot 15 min ago | lifetime: EXPIRED at 2026-12-22 02:56:57 UTC (36 s ago by this machine's clock) | said to be old: True | banner: The snapshot is 15 min old; runtime values may have changed since.
+       a new snapshot arrives: NOT MET, failing PM-2
+   71 s | verdict: MET (VIRTUAL MACHINE) (when last measured) | snapshot 15 min ago | lifetime: EXPIRED at 2026-12-22 02:56:57 UTC (36 s ago by this machine's clock) | said to be old: True | banner: The snapshot is 15 min old; runtime values may have changed since.
+   76 s | verdict: NOT MET | snapshot 6 s ago | lifetime: EXPIRED at 2026-12-22 02:56:57 UTC (46 s ago by this machine's clock) | said to be old: True | banner: -
+   81 s | verdict: NOT MET | snapshot 6 s ago | lifetime: EXPIRED at 2026-12-22 02:56:57 UTC (46 s ago by this machine's clock) | said to be old: True | banner: -
+   86 s | verdict: NOT MET | snapshot 15 s ago | lifetime: EXPIRED at 2026-12-22 02:56:57 UTC (56 s ago by this machine's clock) | said to be old: True | banner: -

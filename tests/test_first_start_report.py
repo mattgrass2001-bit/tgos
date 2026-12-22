@@ -719,7 +719,19 @@ def test_a_unit_that_did_not_succeed_fails(pc, tmp_path, show):
     fails(pc, tmp_path, GREEN, "FAIL")
 
 
-@pytest.mark.parametrize("env", [("boot_success=0",), ("boot_success=1", "boot_counter=3"), ("boot_success=1", "boot_counter=-1"), ()])
+RUNNING = f"tgos_counted=running:{NEW_DIGEST}"
+
+
+def test_the_count_of_the_next_starts_is_a_good_start(pc, tmp_path):
+    """Since D-176 TGOS counts the next starts as soon as the check has passed, so boot_success=0 is no failed start."""
+    write(pc.root, "boot/grub2/grubenv", grubenv("boot_counter=4", "boot_success=0", f"greenboot_next_deployment_id={NEW_DIGEST}", RUNNING,
+                                                 f"tgos_left={OLD_DIGEST}"))
+    assert f"{RUNNING}, tgos_left={OLD_DIGEST};" in passes(pc, tmp_path, GREEN)
+
+
+@pytest.mark.parametrize("env", [("boot_success=0",), ("boot_success=1", "boot_counter=3"), ("boot_success=1", "boot_counter=-1"), (),
+                                 ("boot_success=0", "boot_counter=-1", RUNNING), ("boot_success=0", "boot_counter=0", RUNNING),
+                                 ("boot_success=0", RUNNING), ("boot_success=0", "boot_counter=4", f"tgos_counted={NEW_DIGEST}")])
 def test_grubs_environment_must_say_the_start_succeeded(pc, tmp_path, env):
     write(pc.root, "boot/grub2/grubenv", grubenv(*env))
     fails(pc, tmp_path, GREEN, "FAIL")

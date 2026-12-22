@@ -650,9 +650,10 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   starts are all switched off before the check (at the boot menu or by a power cut, for example) is left and skipped like a
   failed one until the next version ([D-112](decisions.md#d-112); not tried with a working version, **[UNTESTED]**). To try
   such a version once more, see the end of this bullet. On `dev`, the next starts of a version that has started well are
-  counted too ([D-135](decisions.md#d-135); UNIT, **[UNTESTED]** on a PC): the count begins at a shutdown with no update loaded,
-  after a start that passed the check. Such a version is also left after four starts in a row that do not get that far, but it
-  is not put on the list, so updates can load it again. A kernel panic between the initramfs and that check restarts the PC
+  counted too ([D-135](decisions.md#d-135), [D-176](decisions.md#d-176); UNIT, **[UNTESTED]** on a PC): the count begins as soon as
+  greenboot's check has passed, so it also covers a session that ends with a power cut. Such a version is also left after four
+  starts in a row that do not get that far, but it is not put on the list, so updates can load it again. A PC with a single
+  version, as after an installation, is not counted, because there is nothing to go back to. A kernel panic between the initramfs and that check restarts the PC
   after 30 seconds by itself ([D-130](decisions.md#d-130); UNIT, **[UNTESTED]**). Up to 0.1.7,
   after the automatic way back the updater loads the failing version again the next day: run `ujust tgos-updates hold` in the
   version that came back and restart. If the updater has already loaded the failing version again, hold names it and asks:

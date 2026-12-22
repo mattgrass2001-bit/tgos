@@ -155,7 +155,7 @@ def app():
 class Screen:
     """The window on a page, and the commands it started: each waits until `finish` says how it ended."""
     def __init__(self, app, monkeypatch, *argv, doc=DOC):
-        self.doc, self.running, self.ran, self.timers, self.toasts = doc, [], [], [], []
+        self.doc, self.running, self.ran, self.timers, self.watches, self.toasts = doc, [], [], [], [], []
         screen = self
 
         def run_command(_win, cmd, done):
@@ -163,7 +163,8 @@ class Screen:
             screen.running.append((cmd, done))
         monkeypatch.setattr(app.DashboardWindow, "run_command", run_command)
         monkeypatch.setattr(app.DashboardWindow, "toast", lambda _win, text: screen.toasts.append(text))
-        monkeypatch.setattr(app.GLib, "timeout_add_seconds", lambda s, fn: screen.timers.append((s, fn)) or len(screen.timers), raising=False)
+        monkeypatch.setattr(app.GLib, "timeout_add_seconds",
+                            lambda s, fn: (screen.watches if s == app.WATCH_SECONDS else screen.timers).append((s, fn)) or 1, raising=False)
         self.win = app.DashboardWindow(Thing(), dash_main.parse_args(["--no-auto-refresh", "--no-library", *(argv or ("--page", "updates"))]))
 
     def finish(self, rc=0, out=None, err="", doc=None):
@@ -418,6 +419,34 @@ def test_no_measurement_starts_behind_an_open_question(app, screen, monkeypatch)
     s.dialog.answer("cancel")
     a.on_activate(a)
     assert timers == [a.auto_refresh]
+
+
+def test_an_open_window_does_not_go_on_showing_what_is_no_longer_true(app, screen, monkeypatch):
+    """KI-205: a window that stays in view was built once and never looked at root's files or the clock again."""
+    s = screen()
+    (seconds, watch), = s.watches
+    assert seconds == 10
+    built, later, at = [], [], {"updates": 120.0}
+
+    class Place:
+        get_value = lambda self: at["updates"]
+        set_value = lambda self, v: at.update(updates=v)
+    page = types.SimpleNamespace(get_vadjustment=Place)
+    monkeypatch.setattr(s.win, "pages", {"updates": page})
+    monkeypatch.setattr(s.win, "reload", lambda: built.append(1) or at.update(updates=0.0), raising=False)
+    monkeypatch.setattr(s.win, "get_mapped", lambda: True, raising=False)
+    monkeypatch.setattr(app.GLib, "idle_add", lambda fn, *args: later.append((fn, args)), raising=False)
+    assert watch() is True and not built                                          # nothing changed: only the ages in the text move on
+    monkeypatch.setattr(app, "root_files", lambda: "another snapshot")
+    s.win.get_mapped = lambda: False
+    assert watch() is True and not built                                          # minimised: `on_return` does it
+    s.win.get_mapped = lambda: True
+    s.click("Go back to")
+    assert watch() is True and not built                                          # not behind an open question
+    s.dialog.answer("cancel")
+    assert watch() is True and built == [1]
+    (fn, args), = later
+    assert fn(*args) is False and at["updates"] == 120.0                          # at the place where the reader was
 
 
 def test_a_second_start_hands_its_page_to_the_open_window(app, screen, monkeypatch):

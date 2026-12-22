@@ -164,9 +164,11 @@ On Windows it refuses test-signing, kernel debugging and modified kernels, and i
 **What TGOS gives.** BattlEye's native client in Unturned connected to a server of our own and stayed connected with no
 kick; nobody played (PHYSICAL, E-065, [record](../evidence/physical/games-2026-12-11.md)). The Proton BattlEye Runtime has
 never run on TGOS. The Linux counterparts of `BE-2`, kernel lockdown and signed modules only, pass on the real PC
-(PHYSICAL, K-1 to K-3). There is no deny-list of kernels or modules for `BE-3`. `TGOS-REV-1` is built only for boot
-programs: since E-155 (on `dev`) K-1 refuses a PCR 2 or PCR 4 digest on Microsoft's dbx list (UNIT, [D-078](decisions.md#d-078));
-`WIN-6`: SBAT covers boot loaders only.
+(PHYSICAL, K-1 to K-3). For `BE-3`, on `dev` a release can withdraw one of its own kernel modules (a known flaw), and K-12
+names it, with the reason, where a protected start read it (UNIT, E-376, [D-134](decisions.md#d-134)); K-12 is shown, not
+counted, no module is withdrawn, and nothing refuses the module when it loads. For boot programs, since E-155 (on `dev`) K-1
+refuses a PCR 2 or PCR 4 digest on Microsoft's dbx list (UNIT, [D-078](decisions.md#d-078)); `WIN-6`: SBAT covers boot
+loaders only.
 
 **What is missing.**
 
@@ -192,7 +194,7 @@ kernel modules", and named distribution diversity, VMs and the small number of p
 
 - Boot state, attested by a TPM quote with an EK chain to Intel's CA (PHYSICAL, one PC).
 - The IOMMU translates every device group, in strict mode (PHYSICAL, Intel VT-d only).
-- IMA measures module loads into PCR 10. In 0.1.8 TGOS's verifier ignores those entries (`WIN-17`, `TGOS-IMA-1`). On `dev` (0.1.9, unreleased) K-12 names every module that is not a release's own, and is shown, not counted ([D-133](decisions.md#d-133), E-374; UNIT on VIRTUAL vectors); `init_module()` loads are recorded only with `ima_policy=critical_data`, which no start sets yet.
+- IMA measures module loads into PCR 10. In 0.1.8 TGOS's verifier ignores those entries (`WIN-17`, `TGOS-IMA-1`). On `dev` (0.1.9, unreleased) K-12 names every module that is not a release's own, and is shown, not counted ([D-133](decisions.md#d-133), E-374; UNIT on VIRTUAL vectors); `init_module()` loads are recorded only with `ima_policy=critical_data`, which `dev`'s protected entry carries since E-375 (no such start has run yet).
 - The TPM's type (firmware or discrete) and a BIOS older than the pre-boot DMA fix of a chipset its maker listed are shown as
   warnings, outside the verdict (`VAN-3`, UNIT, E-102, E-103). The makers name chipsets, not BIOS versions (KI-72).
 - No VBS or HVCI (`WIN-7`, `WIN-8`).
@@ -291,7 +293,7 @@ The properties behind most of the gaps above, across vendors.
 | A physical TPM, not a VM | EAC v2 (`EAC-PLAT`), Javelin, Vanguard, MAA | EK chain PHYSICAL for Intel PTT; AMD fTPM and discrete TPMs THEORETICAL | Yes, on more hardware |
 | What boots is pinned (kernel and initrd) | Any verifier (**Assumption**) | Released versions do not pin it. On `dev` (unreleased), an exchanged initrd gives `not_met` on protected boots (K-10, UNIT); the deployment is measured but not counted (K-11) (KI-29, risk R10) | Yes (roadmap task 6) |
 | Kernel code loaded after boot | Vanguard's on-demand mode (`VAN-4`); Riot's 2024 reason | IMA measures it; on `dev` K-12 shows it against the release's list, not counted (`WIN-17`) | Yes (`TGOS-IMA-1`) |
-| Vulnerable but validly signed kernels and modules refused | BattlEye (`BE-3`), Vanguard, Windows baseline (`MS-1`) | SBAT for boot loaders only (`WIN-6`); on `dev`, K-1 refuses boot programs on Microsoft's dbx list by digest (E-155, UNIT), which names no kernel, and K-10 accepts only published releases' kernels on protected boots; a listed kernel can be marked `withdrawn` (none is) | Partly: a digest deny-list of kernels and modules in the verifier (`TGOS-REV-1`). Whether a vendor uses it is the vendor's choice |
+| Vulnerable but validly signed kernels and modules refused | BattlEye (`BE-3`), Vanguard, Windows baseline (`MS-1`) | SBAT for boot loaders only (`WIN-6`); on `dev`, K-1 refuses boot programs on Microsoft's dbx list by digest (E-155, UNIT), which names no kernel, and K-10 accepts only published releases' kernels on protected boots; a listed kernel can be marked `withdrawn`, and so can one of its modules, which K-12 then names (shown, not counted, E-376, [D-134](decisions.md#d-134)); none is | Partly: built in the verifier (`TGOS-REV-1`); the list must be kept, and the kernel cannot refuse a module by its hash (D-134). Whether a vendor uses it (`tgos verify-result --require-pass K-12`) is the vendor's choice |
 | States at run time, not only requests (IOMMU, BPF LSM, enforcement) | EAC v2 (IOMMU, BPF LSM); Vanguard and FACEIT (IOMMU) | Reported by the attester: such a value can add a failure, never prove a pass (KI-30, [D-023](decisions.md#d-023)) | Partly: a measured posture event (`TGOS-MB-4`) and the upstream proposals of roadmap task 8 |
 | Hypervisor-enforced kernel integrity (VBS, HVCI) | Vanguard's on-demand mode, FACEIT for some players, EA (listed), Windows baseline | None (`WIN-7`, `WIN-8`) | No. Only a written profile that vendors may accept |
 | A protected game process (handle stripping, protected processes) | The Windows drivers of EAC, BattlEye, RICOCHET and Vanguard (`WIN-13`, `WIN-14`) | Yama `ptrace_scope=1`; root can still attach | Partly: a TGOS policy (`TGOS-BPF-1`). For EAC v2, Epic says its own eBPF programs do this (Vendor, [R1 §3](../research/R1-eac-linux-v2.md#3-how-the-v2-runtime-is-described-and-what-is-inferred)) |
@@ -356,7 +358,8 @@ The effect on titles is our estimate (**Assumption**).
    real hardware (KI-36). Without them, a large share of gaming PCs is unknown for EAC v2 (roadmap task 4).
 4. **Pin what boots, and attest kernel code loaded at run time.** Publish reference digests of the kernel and initrd per
    release and check them (roadmap task 6, risk R10; on `dev`, unreleased, K-10 does this on protected boots). Let the verifier judge IMA's module entries (`TGOS-IMA-1`; on `dev` K-12, shown and not counted, [D-133](decisions.md#d-133): on the four recorded TGOS boots every entry matched a module file of the published image, VIRTUAL, [E-373](../research/ima-module-attestation.md), E-374). Keep
-   a digest deny-list of vulnerable signed kernels and modules (`TGOS-REV-1`). An attested kernel version also gives
+   a deny-list of vulnerable signed kernels and modules (`TGOS-REV-1`; on `dev` a release can withdraw a kernel, K-10, or one
+   of its modules, K-12, [D-134](decisions.md#d-134); none is withdrawn). An attested kernel version also gives
    the OS version floor that Activision, Riot and FACEIT use. Together this answers the half of Riot's 2024 reason that
    boot-state attestation leaves open, and BattlEye's rule on vulnerable drivers.
 5. **Evidence that any vendor can check.** A documented, versioned bundle: the quote, the firmware event log, the IMA

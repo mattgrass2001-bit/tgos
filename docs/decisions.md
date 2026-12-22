@@ -151,7 +151,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-130](#d-130) | From the initramfs until greenboot's check has passed, a kernel panic restarts the PC after 30 s instead of leaving it stopped, so GRUB's count of failed starts (D-135) goes on by itself; after a passed check the system's own setting comes back | accepted; UNIT, lab VM VIRTUAL (four panics restarted after 30 s, on `cb3eb86`) | 2026-12-16 |
 | [D-131](#d-131) | `tgos verify-result --require-min-release VERSION` lets a relying party refuse a PC whose kernel and initrd (K-10's match) only releases older than VERSION shipped, a rollback to a known kernel, without waiting for every verifier's list to withdraw them | accepted; UNIT | 2026-12-16 |
 | [D-132](#d-132) | The image build and `tools/bootfiles.py` take a kernel's config file only when it is byte for byte the config the kernel carries inside (`CONFIG_IKCONFIG=y`), so the options D-125 and D-126 judge are that kernel's | accepted; UNIT, and both published 0.1.8 images read (their kernel passes) | 2026-12-22 |
-| [D-133](#d-133) | Check K-12, shown and not counted, names every kernel module that a protected boot read for loading that is not a file of a TGOS release (IMA's list against a reference list per kernel build, `data/reference/kernel-modules.json`); `ima_policy=critical_data` on the protected entry for `init_module()` | parts 1-2 built (E-374, UNIT; `warn` on the recorded 0.1.8 boot, VIRTUAL); part 3 proposed | 2026-12-22 |
+| [D-133](#d-133) | Check K-12, shown and not counted, names every kernel module that a protected boot read for loading that is not a file of a TGOS release (IMA's list against a reference list per kernel build, `data/reference/kernel-modules.json`); `ima_policy=critical_data` on the protected entry for `init_module()` | parts 1-3 built (E-374, E-375, UNIT; `warn` on the recorded 0.1.8 boot, VIRTUAL; no start with `ima_policy=critical_data` run) | 2026-12-22 |
+| [D-134](#d-134) | A release can withdraw one of its own kernel modules (`withdrawn_modules`: the SHA-256 of its file and contents, with a reason, written by `tools/kernelmodules.py withdraw`); K-12 then names it where a protected start read it, and a withdrawal in any list wins (`TGOS-REV-1`) | accepted; UNIT; no module withdrawn | 2026-12-22 |
 | [D-135](#d-135) | TGOS counts the next starts of the running version at every shutdown with nothing loaded, so that GRUB starts the previous version after four starts that stop before greenboot's check (a Protected Gaming Mode start that cannot check its files) | accepted; UNIT; a VM run pending | 2026-12-16 |
 | [D-145](#d-145) | On mains power TGOS keeps the PC's analog sound chip awake with a script that Bazzite's TuneD profiles include; no profile name of TGOS's own is saved in `/etc`, and HDMI chips are left out | accepted; UNIT, and the base's own TuneD on made-up chips | 2026-12-22 |
 | [D-146](#d-146) | A PlayStation controller's sound devices get a lower priority than every other one; they are not hidden or switched off | accepted; UNIT, and the base's own WirePlumber with made-up devices | 2026-12-22 |
@@ -168,6 +169,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-163](#d-163) | A daily update that `uupd` refused to run is tried again an hour later by a timer of its own | accepted; UNIT | 2026-12-22 |
 | [D-164](#d-164) | When the installer left only the router as time server, Fedora's servers are asked too, without changing `/etc/chrony.conf` | accepted; UNIT | 2026-12-22 |
 | [D-165](#d-165) | Faults of other projects are fixed as patches for those projects; TGOS does not carry the patched packages | accepted | 2026-12-22 |
+| [D-175](#d-175) | A signed result that lies more than five minutes in the reader's future is not current ("early"); the verifier counts a session's age without the wall clock, and gives no result that it cannot record | accepted; UNIT | 2026-12-22 |
+| [D-176](#d-176) | TGOS settles a count of starts at every start, starts the next count right after greenboot's check instead of at the shutdown only, and never lets a count end in a version that never passed the check on this PC | accepted; UNIT, GRUB's part VIRTUAL; a VM run pending | 2026-12-22 |
 | [D-190](#d-190) | No made-up microphone in the image for games that crash without one | working default; the owner has not answered | 2026-12-22 |
 | [D-200](#d-200) | Games of every launcher are recognised by the store's id, then by their whole name; a Wine prefix is read when a launcher names it | accepted; extends D-046 | 2026-12-22 |
 | [D-201](#d-201) | A launcher's database is read from a copy, all launchers together get a time limit, and Steam's games never wait for them | accepted | 2026-12-22 |
@@ -4500,7 +4503,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 
 - **Status:** parts 1 and 2 accepted and built as check K-12 (E-374, UNIT): the list `data/reference/kernel-modules.json`
   (7.3.6, read from both published 0.1.8 images) and the check, shown and not counted. Part 3 (`ima_policy=critical_data`
-  on the protected entry) is still proposed. On the recorded 0.1.8 protected boot (VIRTUAL lab VM) K-12 says `warn`: all
+  on the protected entry) is built on `dev` too (E-375, UNIT; no start with it has run, **[UNTESTED]**). On the recorded 0.1.8 protected boot (VIRTUAL lab VM) K-12 says `warn`: all
   102 module entries are listed, and that start did not record modules loaded from memory. Not run on a PC. The
   feasibility note is E-373 ([research](../research/ima-module-attestation.md)): on the four recorded TGOS boots the IMA
   list held only module reads, and each one matched a module file of the published image with the same kernel, and none
@@ -4528,9 +4531,12 @@ Open decisions that only the project's owner can take are not recorded here unti
      entry need not be a module (review RK12-1). `pass` only when every entry is listed and entry 1 is the kernel's own
      `kernel_version` record, which ima_init writes only with a critical-data rule; otherwise `warn`. A result names at
      most 20 entries, each by its file name only (RK12-2, RK12-7).
-  3. (Proposed) The protected entry gains `ima_policy=critical_data`, so `init_module()` buffers are recorded too, and
-     K-12 can say `pass`. An image change (release thread), which changes the measured command line; its own record when
-     it is made.
+  3. The protected entry carries `ima_policy=critical_data` (`data/protected-kargs.conf`, E-375), so `init_module()`
+     buffers are recorded too, and K-12 can say `pass`. It adds one CRITICAL_DATA rule and keeps the Secure Boot rules.
+     K-12 judges nothing when the firmware did not measure Secure Boot as on, and says `unknown` when IMA recorded no
+     module file: without the architecture policy (Secure Boot off, or shim's validation off, which the kernel reads as
+     off) only critical data is recorded, and that list would otherwise pass (review RV75-1). A written IMA policy
+     (`ima_policy_written`) and a kexec record (`kexec_load`, `kexec_execute`) also leave the result open.
 - **Why:** the list already exists on every TGOS protected boot, and a digest names the module's exact bytes, which a
   signature does not. Being shown first keeps a missed case from turning a good PC's verdict into `not_met`. Root on the
   PC can extend PCR 10 after the kernel's entries, never remove or reorder them: what root appends can turn `fail` into
@@ -4551,8 +4557,73 @@ Open decisions that only the project's owner can take are not recorded here unti
   the quote, whether an entry was loaded or refused, and loads after a signed IMA policy replaced the kernel's rules
   without recording itself. Whether TGOS's own initramfs (D-115) keeps module files byte for byte is not shown: the
   recorded boots used the base's initramfs **[UNTESTED]**; lab case G, queued with the release thread, will show it.
+  With part 3 the kernel also records SELinux's state and each device-mapper mapping's name and UUID (an encrypted
+  volume's LUKS UUID, LVM names the owner chose, disks unlocked later) in plain text, and `tgos attest` sends them with
+  the IMA list: no key material, and the EK and `root=UUID=` already identify the PC to a verifier
+  ([threat model §4.7](threat-model.md#47-privacy-a6)). An IMA list from a real PC with the word must be read for these
+  before it is committed under `evidence/`.
 - **Evidence:** E-373, E-374, [research](../research/ima-module-attestation.md), [record](../evidence/ima-modules/README.md),
-  [E-374 record](../evidence/ima-modules/e374/README.md).
+  [E-374 record](../evidence/ima-modules/e374/README.md), [E-375 record](../evidence/ima-modules/e375/README.md).
+
+### D-134
+
+**A release can withdraw one of its own kernel modules, and K-12 then names it where a protected start read it (2026-12-22)**
+
+- **Status:** accepted and built (E-376, UNIT). No module is withdrawn. K-12 stays shown and not counted ([D-133](#d-133)).
+- **Context:** BattlEye refuses software that uses known-vulnerable, validly signed kernel drivers (`BE-3`), and Windows has
+  Microsoft's driver blocklist (`WIN-6`). TGOS had nothing of the kind for Linux modules (`TGOS-REV-1`). K-12 accepted
+  every module that a release published for its kernel, so a module of the release with a flaw found later passed. A list
+  could only be withdrawn for a whole kernel.
+- **Decision:**
+  - A kernel's entry in `data/reference/kernel-modules.json` may carry `withdrawn_modules`, a map from the SHA-256 of a
+    module's file, and of a compressed module's contents, to the reason, for example the flaw's CVE.
+    `tools/kernelmodules.py withdraw --kernel K --module PATH --reason TEXT` writes every digest that the entry gives the
+    path (as the entry names it, under `/usr/lib/modules/<kernel>/`). The tool refuses a path the list does not name, a
+    reason it cannot show (not printable ASCII, empty, over 300 characters), and a second withdrawal. `verify` refuses a
+    withdrawn digest that is no module of the entry. `add` says so when it lists a new build of a withdrawn module.
+  - The module stays listed. An entry with its file's digest, or with its contents in an `init_module` record, is
+    named as withdrawn, with its path and the reason, and not as unknown. One withdrawal covers a compressed module
+    loaded from its file and from memory.
+  - A withdrawal in any list wins. The union of the verifier's own list and every installed deployment's list keeps
+    it, even where another list names the same bytes without it, or under another path.
+  - An entry with a key the reader does not know (a misspelled `withdrawn_module`, say) is unreadable, so K-12 judges
+    nothing, and the tool refuses to rewrite the file.
+  - A withdrawn module fails K-12 under the rule for an unknown module (review RK12-1): firm only before anything
+    leaves the result open, and never with an IMA word on the measured line. After such an entry it is named, and the
+    result is `unknown`.
+  - A relying party that wants a withdrawn module to refuse the PC can ask for it with
+    `tgos verify-result --require-pass K-12` ([D-128](#d-128)). Whether a vendor uses it is the vendor's choice.
+- **Rejected alternatives and why:**
+  1. Delete the module from the list. The union would bring it back from an older deployment's list. An entry would
+     read as a module TGOS never published, and give no reason.
+  2. Key the withdrawal by path. A path names both digests of a module, but also a fixed build of it that a later
+     release lists for the same kernel (an out-of-tree module can be rebuilt without a new kernel), which would then
+     fail. Another list could also name the withdrawn bytes under another path and take the withdrawal back (review
+     RW76-1, RW76-2).
+  3. Make the kernel refuse the module. Linux v7.3 checks a module's signature against blocked certificates only
+     (`crypto/asymmetric_keys/pkcs7_verify.c`), never against blocked file hashes. IMA checks the hash blocklist
+     (`ima_check_blacklist`) only in an appraisal rule for modules. Fedora's kernel signs modules (`CONFIG_MODULE_SIG`),
+     so the architecture policy adds no such rule. `ima_policy=secure_boot` adds one, but checks each module against
+     the `.ima` keyring, which does not hold the key that signs Fedora's modules: every module would be refused. The
+     blocklist is filled from dbx, MOK's deny list and the kernel's build. User space can add to it only with a
+     signature of a key built into the kernel, which is Fedora's.
+  4. A BPF LSM program that hashes each module (`bpf_ima_file_hash`) and refuses withdrawn ones. It is possible, but
+     TGOS has no BPF LSM program of its own yet (`TGOS-BPF-1`). It is a candidate for later.
+  5. A `modprobe.d` rule. It works in user space, so root can go around it, and it proves nothing to a verifier. A
+     release may still add one beside the withdrawal.
+  6. `module_blacklist=` on the protected entry's command line. The kernel refuses a module of that name
+     (`kernel/module/main.c`, `early_mod_check`), but after reading the file, which IMA has then recorded, so K-12 still
+     sees it. It goes by name, so it also refuses a fixed build, and each withdrawal would change the measured command
+     line. A release may add it beside a withdrawal where the module is not needed.
+- **Consequences:**
+  - A withdrawal reaches a remote verifier when that verifier's list is updated. A PC's own `tgos status` learns of it
+    with the next update, whose list is an installed deployment's list.
+  - Only a protected start that recorded the module can show it: a module loaded before IMA started leaves no entry
+    (D-133).
+  - A module withdrawn for a kernel says nothing about another kernel's build of it, nor about a later build for the
+    same kernel. Each needs its own withdrawal.
+- **Evidence:** E-376, [record](../evidence/ima-modules/e376/README.md), `tests/test_module_withdrawal.py`; the Linux v7.3
+  source lines in the record.
 
 ### D-145
 
@@ -4965,6 +5036,99 @@ patched packages (2026-12-22).**
 - **Consequences:** the owner has to write the text for Mesa and KDE. The drafts from E-126 for Mesa become material, not
   text to paste. The patches age: test them again on the then current source before sending.
 - **Evidence:** E-330, E-331, E-332, E-333, [record](../evidence/upstream-bugs-2026-12-21/README.md).
+
+### D-175
+
+**A result from the future is not current, a session does not follow the wall clock, and nothing is given that cannot be recorded (2026-12-22)**
+
+- **Status:** accepted. UNIT (E-350, [record](../evidence/edge-cases-1.0/README.md)), with the real programs, the real verifier over
+  HTTP and software TPMs.
+- **Decided:** 2026-12-22 (E-350), from the owner's list of edge cases for 1.0 ([release-criteria-1.0.md](release-criteria-1.0.md), 6.12,
+  8.2, 8.5, 8.7, 11.1, 11.5), and agreed with the audit thread, which owns the verifier.
+- **Context:** a result carries `issued_at` and `expires_at`, both by the verifier's clock and both signed. The reader compared only
+  `expires_at` with its own clock. A PC whose clock chip had gone back to 2001 called every old result of that start valid, and a verifier
+  whose clock ran ten years ahead gave results that stayed valid for ten years (KI-200). The verifier counted the age of a session by the
+  wall clock too, so a step of the clock kept sessions open or ended them all (KI-201). With a full disk the verifier ended the
+  connection without an answer, and one path gave a result that stood in no record (KI-202).
+- **Decision:**
+  - `result_lifetime` has a state "early": the reader's clock is more than 300 s (`CLOCK_SKEW`) before `issued_at`. `tgos status`, the
+    dashboard and `tgos verify-result` treat it as not current.
+  - The agent writes down when the result arrived, by the PC's clock (`received_at`, unsigned). Where a result is early or expired and the
+    two clocks differ by more than a minute, the texts say so and by how much. Nothing becomes current because of it.
+  - The age of a verifier session is counted with `CLOCK_BOOTTIME`.
+  - A record that the verifier cannot write is answered with 503 and `Retry-After`, without a verdict. Half a line of the audit log is
+    taken back.
+- **Rejected alternatives and why:**
+  1. No tolerance. Clocks of healthy PCs differ by seconds, and a PC without a network by minutes. A result would be refused for that.
+  2. Counting the lifetime from `received_at`. It is unsigned: whoever can write the saved file could make an old result look new.
+  3. Asking the verifier for the time on every look. `tgos status` works without a network, and shall.
+- **Consequences:**
+  - A result can stay current for up to five minutes longer on a PC whose clock is that much behind.
+  - A relying party with a clock more than five minutes behind the verifier's refuses every result, and `tgos verify-result` says why.
+  - **A verifier cannot tell that its own clock is wrong.** It judges certificates and revocations by that clock. Only the reader sees the
+    difference, by the rule above.
+  - `issued_at` and `expires_at` stay wall-clock times, because the reader has no other clock in common with the verifier.
+- **Evidence:** E-350, `tests/test_edge_attestation.py`, `tests/test_edge_units.py`.
+
+### D-176
+
+**The count of starts is settled at every start, begins right after greenboot's check, and never ends in a version that never worked (2026-12-22)**
+
+- **Status:** accepted. UNIT (E-352, [record](../evidence/edge-cases-1.0/README.md)): a simulation of a PC's starts around the real
+  program, in every order of power cuts. GRUB's part of the simulation was compared with the real GRUB (VIRTUAL). A whole VM run is
+  **[UNTESTED]**. It amends [D-112](#d-112) and [D-135](#d-135).
+- **Decided:** 2026-12-22 (E-352), from the owner's list ([release-criteria-1.0.md](release-criteria-1.0.md), section 1) and its principle to
+  test combinations of failures. Two independent reviews found seven faults in the first version and five in
+  the second; each is handled ([review](../evidence/edge-cases-1.0/review.md)).
+- **Context:** the way back after a failed version has three parts that do not know of each other. GRUB counts starts and, at the end of
+  a count, starts the boot menu's **second** entry, at every start until a check passes. greenboot turns the menu round and clears its
+  trigger, but not the count. TGOS starts the count. Each part writes several times, and the power can go between any two writes.
+  - After an update that did not start, a power cut in the very start that came back left the menu turned round and the count ended. From
+    then on GRUB started the second entry, now the broken version, at every start, for good (KI-207).
+  - The count began at a shutdown. A session that ended with a power cut or the reset button had none, and a file system damaged by
+    just that is what stops the next start (KI-208).
+  - With a single version on the PC, as after an installation, the second entry is "UEFI Firmware Settings". Four starts switched off early
+    opened the firmware's settings at every start from then on (KI-209).
+- **Decision:**
+  - **Settle.** `unfinalized`, which runs before greenboot's check, reads whose starts were counted (`tgos_counted`) and what runs now. If
+    the way back is done, it clears the count with the trigger in one write. If it is still to be done, the count starts again, so
+    that a power cut brings the PC back to this point and not to the broken version. A version that was chosen in the boot menu stays a
+    choice for one start, as in D-135. When the counted version itself runs, as the second entry and at the end of its count, the first
+    entry is counted: it may be the version that came back, but also one that never starts (the same image with another kernel parameter,
+    or the older version after `ujust tgos-updates back`). An update that takes over a count gets all of its own starts.
+  - **Count early.** `tgos-count-after-check.service` runs `arm-next` right after greenboot's check has passed, and after each wake-up from a
+    hibernation, which passes GRUB and takes one off the count. The run at the shutdown stays, for a menu that changed in between, and
+    `ujust tgos-updates back` runs it as soon as it has turned the menu round.
+  - **Remember what was left.** `tgos_left` in GRUB's environment names the version that the PC left before it passed the check. No count is
+    started whose end would be that version, and the count of a single version is not started at all.
+  - **Come to rest.** When a check has failed for good and the only other version is the one in `tgos_left`, `rest` (`ExecStopPost=` of
+    greenboot's check, and before the check of each later start) makes GRUB stay with the running version, whose desktop may well work. An
+    update that is loaded then is counted, although the running version has not passed: without that, one that never starts would hold the PC.
+  - **Write it where GRUB reads it.** GRUB reads ext4 without its journal. The review measured that a change was not in its place for about
+    30 s. Each change of the environment is followed by `sync -f`.
+  - A damaged GRUB environment is written anew, empty (KI-225).
+- **Rejected alternatives and why:**
+  1. Clearing the count when the other version starts. A power cut before greenboot has turned the menu round would then start the
+     broken version again, uncounted.
+  2. Changing GRUB's or greenboot's scripts. They belong to the base and change with it, and installed PCs keep their GRUB fragments.
+  3. Counting in a file of TGOS's own. GRUB cannot read it, and only GRUB sees a start that ends in the kernel.
+- **Consequences:**
+  - The cost of D-135 is now paid without a shutdown too: four starts in a row that end before greenboot's check bring the previous
+    version, whatever ended them.
+  - Between greenboot's passing check and `arm-next` nothing is counted, for a moment. A power cut right there that also damages the
+    version is not seen. Apart from the limits below, the simulation finds no other gap.
+  - Limits that stay: (a) an update that is loaded while a version runs that was chosen by hand and does not pass the check pushes the last working version off
+    the PC. If that update is broken too, no working version is left; and after more choices by hand and power cuts, a good one may get no start. (b) After `rpm-ostree cleanup -r` in a session and a power cut,
+    four starts that end before `unfinalized` still end in the firmware's settings. (c) When no version passes the check, a power cut
+    between GRUB and `unfinalized` (the kernel's and the initramfs's part of a start) ends the rest: the version left starts from then on. If that
+    one does not come as far as `unfinalized` either, the running one has to be chosen in the boot menu once. (d) With 0.1.8 as the previous version,
+    its own old code settles nothing (KI-207 stays there), and a choice of 0.1.8 in the menu becomes the default (D-135). (e) Between the two
+    writes of `back`, turning the menu round and starting the count, a power cut leaves the older version uncounted. (f) After
+    `rpm-ostree kargs` with a parameter that keeps the PC from starting, greenboot sees one image and does not turn the menu round: each restart
+    tries the new entry four times and then starts the old one, until the old entry is made the first one again (`ujust tgos-updates
+    back` names the command, `sudo ostree admin set-default`).
+  - The first start after an installation is not counted, because there is nothing to go back to. D-135 said that it was.
+- **Evidence:** E-352, `tests/softboot.py`, `tests/test_edge_recovery.py`, `tests/test_unfinalized_trigger.py`.
 
 ### D-190
 **TGOS ships no made-up microphone for games that crash without one (2026-12-22).**

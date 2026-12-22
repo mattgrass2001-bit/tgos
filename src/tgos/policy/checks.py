@@ -307,7 +307,7 @@ def gap_excused(mb, ctx: EvalContext) -> bool:
 def _log_remedy(detail: str, parsed: bool) -> str:
     """MB-1: the cause is in the collector's or the verifier's text (status/collectors.py, eventlog/tcg.py, tpm/quote.py)."""
     if parsed:
-        if "mismatch in PCR []" in detail:                 # nothing differs, but the TPM's values are not there to compare with
+        if "mismatch in PCR []" in detail or "gave no PCR value" in detail:      # nothing differs, but the TPM's values are not there to compare with
             return REMEDIATION["pcrs_unreadable"]
         return REMEDIATION["log_mismatch" if "replay mismatch" in detail.lower() or "does not match the supplied/replayed PCR values" in detail else "measured"]
     if any(t in detail for t in ("not present in event log", "SHA1-only", "not a crypto-agile log", "lacks a sha256 digest")):
@@ -898,6 +898,10 @@ def kernel_modules_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None
         # a skipped entry may have carried a withdrawal (review RK12-3): nothing is judged against a partial list
         problems.append(f"the module lists hold {len(reference.skipped)} part(s) this verifier could not read "
                         f"({'; '.join(reference.skipped[:2])}), which may withdraw a kernel's list")
+    if not mb.secure_boot:
+        # Without Secure Boot the kernel loads no IMA architecture policy, so no rule records module files (review RV75-1)
+        problems.append("the firmware did not measure Secure Boot as on, and the kernel records module files only under "
+                        "Secure Boot (its IMA architecture policy)")
     if not ctx.ima_entries or ctx.boot_seal != imamod.SEAL_OK:
         problems.append("the IMA measurement list is not bound to the TPM with an intact boot_aggregate seal" +
                         (f": {ctx.boot_seal_detail}" if ctx.boot_seal_detail else ""))
@@ -910,35 +914,61 @@ def kernel_modules_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None
     words = ima_words(cmd)
     # With an IMA word on the measured line the kernel's rules are not its own from the start: no unknown entry is firm.
     firm = 0 if words else f.unknown_firm
+    firm_withdrawn = 0 if words else f.withdrawn_firm           # D-134: the same rule for a withdrawn module
     opened = ([f"the measured command line sets what IMA measures ({', '.join(words)}): which files leave an entry "
                "may differ from the kernel's own policy"] if words else []) + f.open
     evidence.update({"list": kernel.label, "judged": f.judged, "files_known": f.files_known,
                      "buffers_known": f.buffers_known, "unknown": f.unknown, "unknown_count": f.unknown_count,
                      "unknown_firm": firm, "critical_data": f.critical_data, "kernel_version_seen": f.kernel_version_seen,
                      "other_buffers": f.other_buffers, "open": opened, "open_count": f.open_count + bool(words),
-                     "ima_words": words, "wrong": f.wrong})
+                     "ima_words": words, "wrong": f.wrong, "withdrawn_modules": f.withdrawn,
+                     "withdrawn_count": f.withdrawn_count, "withdrawn_firm": firm_withdrawn})
     counts = (f"Of the {f.judged} IMA entries after boot_aggregate that the TPM binds, {f.files_known} are module "
-              f"files and {f.buffers_known} modules loaded from memory that TGOS published for {kver}")
+              f"files and {f.buffers_known} modules loaded from memory that TGOS published for {kver}" +
+              (" and has not withdrawn" if f.withdrawn_count else ""))
     n_open = f.open_count + bool(words)
     open_text = "; ".join(opened[:3]) + (f"; and {n_open - 3} more" if n_open > 3 else "")
 
+    # The firm entries come first in each list, so the first n of them are the ones counted (review RW76-3).
     def unknown_text(n: int, which: str) -> str:
-        first = ", ".join(f"entry {u['index']} {u['name']!r} {u['sha256'][:16]}..." for u in f.unknown[:3])
+        first = ", ".join(f"entry {u['index']} {u['name']!r} {u['sha256'][:16]}..." for u in f.unknown[:min(3, n)])
         return (f"{n} measured {'entry is' if n == 1 else 'entries are'} none of the modules TGOS published for "
-                f"{kver}{which} ({first}{', ...' if f.unknown_count > 3 else ''})")
+                f"{kver}{which} ({first}{', ...' if n > 3 else ''})")
 
-    if withdrawn or f.wrong or firm:
+    def withdrawn_text(n: int, which: str, skip: int = 0) -> str:
+        """The n withdrawn entries after the first `skip` (those already named)."""
+        first = "; ".join(f"entry {w['index']} {w['module']!r}: {w['reason']}" for w in f.withdrawn[skip:skip + min(3, n)])
+        return (f"{n} measured {'entry is a module' if n == 1 else 'entries are modules'} that TGOS withdrew for {kver} "
+                f"after publishing {'it' if n == 1 else 'them'}{which} ({first or 'not listed'}{'; ...' if n > 3 else ''})")
+
+    if withdrawn or f.wrong or firm or firm_withdrawn:
         why = ([f"the list for {kver} is withdrawn: {withdrawn}"] if withdrawn else []) + f.wrong
+        if firm_withdrawn:
+            why.append(withdrawn_text(firm_withdrawn, ", read for loading under the kernel's own IMA rules"))
         if firm:
             why.append(unknown_text(firm, " under the kernel's own IMA rules"))
+        if f.withdrawn_count > firm_withdrawn:          # also named when the check fails for another reason (RW76-4)
+            why.append(withdrawn_text(f.withdrawn_count - firm_withdrawn, ", after the first entry that leaves the result "
+                                      "open" if not words else ", with an IMA word on the measured line",
+                                      skip=firm_withdrawn))
         return Check("K-12", title, FAIL, "measured", f"{counts}; " + "; ".join(why) + "." + local +
                      " Shown, not counted (D-133).",
                      "Nothing to do for the verdict: K-12 is not counted. An unlisted entry is a module that is not "
                      "the release's (for example one built on this PC) or a module of a release whose list this "
-                     "verifier lacks.", req, evidence)
+                     "verifier lacks." + (" A withdrawn module is one of a release's own that has a known flaw (the "
+                     "reason says which): update to a release that replaces it, or keep user space from loading it "
+                     "(D-134)." if f.withdrawn_count else ""), req, evidence)
     if n_open:
         extra = f"; {unknown_text(f.unknown_count, ', after the first of these')}" if f.unknown_count else ""
+        if f.withdrawn_count:
+            extra += f"; {withdrawn_text(f.withdrawn_count, ', after the first of these')}"
         return Check("K-12", title, UNKNOWN, "measured", f"{counts}; {open_text}{extra}." + local +
+                     " Shown, not counted (D-133).", "", req, evidence)
+    if not f.files_known:
+        # A start whose kernel did not run its module rule (shim's validation off: the kernel then sees Secure Boot as off)
+        # records no module file at all; an empty or critical-data-only list shows nothing about modules (review RV75-1).
+        return Check("K-12", title, UNKNOWN, "measured", f"{counts}: IMA recorded no module file, so the kernel's rule "
+                     "that records them was not in force and nothing shows which modules were loaded." + local +
                      " Shown, not counted (D-133).", "", req, evidence)
     if not f.critical_data:
         return Check("K-12", title, WARN, "measured", f"{counts}, and no entry is of another module. This start did not "
@@ -948,9 +978,10 @@ def kernel_modules_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None
                      "Nothing to do for the verdict: K-12 is not counted. A start with ima_policy=critical_data on its "
                      "command line also records modules loaded from memory (D-133).", req, evidence)
     return Check("K-12", title, PASS, "measured", f"{counts}, and no entry is of another module. The start measured "
-                 "critical data (entry 1 is the kernel's version), so modules loaded from memory are covered too, under "
+                 "critical data (entry 1 is the kernel's version), so modules loaded from memory left entries too, under "
                  "the kernel's own IMA rules. An entry means a module was read for loading; a module loaded before IMA "
-                 "started is not recorded." + local + " Shown, not counted (D-133).", "", req, evidence)
+                 "started is not recorded, and nor is one loaded after a signed IMA policy replaced those rules without "
+                 "recording itself (D-133)." + local + " Shown, not counted (D-133).", "", req, evidence)
 
 
 def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys, ctx: EvalContext) -> list[Check]:

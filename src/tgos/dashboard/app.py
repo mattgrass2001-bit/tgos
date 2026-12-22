@@ -24,8 +24,8 @@ from .. import games as _games  # noqa: E402
 from . import actions as act  # noqa: E402
 from . import updates as upd  # noqa: E402
 from .model import (BASIS, GATING_TEXT, PROVENANCE, STATUS_LABEL, CheckRow, DashboardModel, build_model,  # noqa: E402
-                    fmt_age, look_again)
-from .sources import ATTEST_RUN, gather, read_root_json, tgos_command  # noqa: E402
+                    lifetime_now, look_again, outdated, source_text)
+from .sources import ATTEST_RUN, gather, read_root_json, root_files, tgos_command  # noqa: E402
 
 APP_ID = "org.tgos.Dashboard"
 # Own symbolic icons (src/tgos/dashboard/icons): identical on GNOME (Adwaita) and KDE (Breeze) icon themes.
@@ -33,6 +33,7 @@ ICON_DIR = Path(__file__).resolve().parent / "icons"
 STATUS_ICON = {"pass": "tgos-status-pass-symbolic", "fail": "tgos-status-fail-symbolic", "warn": "tgos-status-warn-symbolic",
                "unknown": "tgos-status-unknown-symbolic", "n/a": "tgos-status-na-symbolic"}
 STATUS_CSS = {"pass": "success", "fail": "error", "warn": "warning", "unknown": "dim-label", "n/a": "dim-label"}
+WATCH_SECONDS = 10               # between two looks at whether an open window still tells the truth (KI-205)
 PAGES = (("overview", "Overview", "security-high-symbolic"), ("checks", "All checks", "view-list-symbolic"),
          ("games", "Games", "input-gaming-symbolic"), ("updates", "Updates", "tgos-updates-symbolic"),
          ("attestation", "Attestation", "network-server-symbolic"))
@@ -214,6 +215,8 @@ class DashboardWindow(Adw.ApplicationWindow):
         self.status_override: dict | None = None
         self.busy = False
         self.built_at: float | None = None
+        self.files: tuple = ()                          # what root's files looked like when the pages were built
+        self.asked_for: tuple | None = None             # the snapshot that this window has already asked root to replace by itself
         self.updates = upd.UpdatesView()
         self.updates_reading = self.updates_again = False
         self.updates_timer = 0
@@ -283,6 +286,7 @@ class DashboardWindow(Adw.ApplicationWindow):
         self._apply_dark()
         self.reload()
         self.connect("notify::is-active", lambda *_: self.on_return())
+        GLib.timeout_add_seconds(WATCH_SECONDS, self.watch)
         self.stack.connect("notify::visible-child-name", lambda *_: self.read_updates())
         self.show_page(getattr(args, "page", None))
 
@@ -297,6 +301,7 @@ class DashboardWindow(Adw.ApplicationWindow):
         if status_override is not None:
             self.status_override = status_override
         a = self.args
+        self.files = root_files()
         inp = gather(a.status_file, a.games, a.attestation_file, a.attestation_conf,
                      status_override=self.status_override if not a.status_file else None,
                      env_run_dir=getattr(a, "testing_env_run_dir", False), library_home=getattr(a, "library_home", None),
@@ -323,6 +328,33 @@ class DashboardWindow(Adw.ApplicationWindow):
         self.read_updates()
         if self.auto_refresh_wanted():
             self.on_refresh(interactive=False)
+
+    def watch(self) -> bool:
+        """Every WATCH_SECONDS, for a window that stays open and in view (KI-205): nothing on it may go on reading as current when it is not.
+        A result that expires, an old snapshot, a new one from root after the PC slept: the pages are built again, each at the place where the
+        reader was. Otherwise only the ages in the text move on. Nothing happens behind an open question, as in on_return."""
+        a, m = self.args, self.model
+        if a.screenshot or a.now is not None or a.status_file or m is None or self.busy or self.dialog_open() or not self.get_mapped():
+            return True
+        now = time.time()
+        if outdated(m, self.built_at, now, root_files() != self.files):
+            places = {name: sw.get_vadjustment().get_value() for name, sw in self.pages.items()}
+            self.reload()
+            GLib.idle_add(self.go_back_to, places)
+            # Once for each snapshot: where polkit says no (another user's session is in front), asking again changes nothing.
+            if self.auto_refresh_wanted() and self.asked_for != self.files:
+                self.asked_for = self.files
+                self.on_refresh(interactive=False)
+        else:
+            self.source_label.set_text(source_text(m.source, now))
+            if self.lifetime_row is not None:
+                self.lifetime_row.set_subtitle(lifetime_now(m.attestation, now))
+        return True
+
+    def go_back_to(self, places: dict[str, float]) -> bool:
+        for name, value in places.items():
+            self.pages[name].get_vadjustment().set_value(value)
+        return False
 
     def dialog_open(self) -> bool:
         return hasattr(self, "get_visible_dialog") and self.get_visible_dialog() is not None
@@ -428,15 +460,8 @@ class DashboardWindow(Adw.ApplicationWindow):
         parts.append(label(v.scope, "dim-label", "tgos-section-note"))
         if v.note:
             parts.append(label(v.note, "dim-label", "tgos-section-note"))
-        s = m.source
-        src = f"Source: {s.label}"
-        if s.generated_at_text:
-            src += f" - measured {s.generated_at_text}" + (f" ({fmt_age(s.age_seconds)} ago)" if s.age_seconds is not None else "")
-        if s.path:
-            src += f" - {s.path}"
-        if s.host:
-            src += " - " + ", ".join(f"{k}: {val}" for k, val in s.host.items() if k != "boot_id")
-        parts.append(label(src, "dim-label", "tgos-section-note"))
+        self.source_label = label(source_text(m.source, self.built_at), "dim-label", "tgos-section-note")
+        parts.append(self.source_label)
         box.append(card(*parts, spacing=8, css="tgos-verdict"))
 
         # boot mode
@@ -671,6 +696,7 @@ class DashboardWindow(Adw.ApplicationWindow):
         box.append(g)
 
     def build_attestation(self, box: Gtk.Box):
+        self.lifetime_row: Adw.ActionRow | None = None  # its countdown goes on in watch()
         m = self.model
         a = m.attestation
         head = hbox(10, status_icon(a.status, 32),
@@ -703,7 +729,8 @@ class DashboardWindow(Adw.ApplicationWindow):
                                  a.status))
                 g.add(action_row("Issued", a.issued_at_text or "unknown"))
                 # PROTO-2: a result is current only within its signed lifetime; none = never current
-                g.add(action_row("Signed lifetime", a.lifetime_text, a.lifetime_status))
+                self.lifetime_row = action_row("Signed lifetime", a.lifetime_text, a.lifetime_status)
+                g.add(self.lifetime_row)
                 g.add(action_row("Describes the current boot?", a.freshness_text,
                                  {True: "pass", False: "warn", None: "unknown"}[a.same_boot]))
                 if a.virtualization_text:   # L1: WARN/FAIL VIRT-1 = virtual; UNKNOWN = the attester's unbound claim

@@ -23,7 +23,8 @@ from systemd-detect-virt, and "level unknown" when that does not answer.
                 card that already powered down fails, no line is not seen; amdgpu.runpm=0 on the kernel command line fails (KI-80,
                 E-148); amdgpu.ppfeaturemask is named
   greenboot     greenboot's health check of this start passed, the unit succeeded, it saw no fallback, and GRUB's environment
-                says boot_success=1 without a count; only greenboot's, GRUB's and TGOS's own variables of /boot/grub2/grubenv
+                says boot_success=1 without a count, or that TGOS already counts the next starts (tgos_counted=running:...; since D-176
+                it does so right after the check); only greenboot's, GRUB's and TGOS's own variables of /boot/grub2/grubenv
                 are reported, and whether /boot/grub2/grub.cfg has greenboot's counting lines (KI-10, KI-115, KI-116)
   boot-entries  the mode on the command line, and tgos bootentries status --json: block up to date, the key file current
   event-log     the size of the firmware's event log against the log area that the firmware announces (LAML in the ACPI TPM2
@@ -111,7 +112,7 @@ ALG_NAMES = {0x0001: "rsa", 0x0004: "sha1", 0x0006: "aes", 0x000B: "sha256", 0x0
              0x0014: "rsassa", 0x0015: "rsaes", 0x0016: "rsapss", 0x0017: "oaep", 0x0023: "ecc", 0x0043: "cfb"}
 # GRUB's environment: only these variables are reported (a grubenv can hold kernelopts with the root file system's UUID)
 GRUB_VARS = ("boot_success", "boot_counter", "boot_indeterminate", "fallback", "greenboot_next_deployment_id", "tgos_counted",
-             "saved_entry", "next_entry", "menu_auto_hide")
+             "tgos_left", "saved_entry", "next_entry", "menu_auto_hide")
 INSTALLED = Path("/usr/lib/tgos/src")                # the installed version's Python package
 GENERIC_HOSTS = {"localhost", "localhost.localdomain", "bazzite", "fedora", "tgos", "lab-pc"}   # the default names say nothing
 # failed units that are named in the report: the image's own; any other name can carry a disk id or a folder's name (review F1)
@@ -557,8 +558,10 @@ def check_greenboot(pc: PC) -> Check:
         return Check(name, NOT_SEEN, "the health check still runs: run the report again later; " + seen, raw)
     if not lines:
         return Check(name, NOT_SEEN, "no journal lines of greenboot's health check in this start; " + seen, raw)
-    ok = (passed and not fallback and unit.get("Result") == "success" and unit.get("ActiveState") == "active"
-          and env.get("boot_success") == "1" and env.get("boot_counter", "") == "")
+    ended = env.get("boot_success") == "1" and env.get("boot_counter", "") == ""        # greenboot's own state after a passing check
+    next_ones = (env.get("tgos_counted", "").startswith("running:") and env.get("boot_success") == "0"     # ... and TGOS's after it (D-176)
+                 and env.get("boot_counter", "").isdigit() and int(env["boot_counter"]) > 0)
+    ok = (passed and not fallback and unit.get("Result") == "success" and unit.get("ActiveState") == "active" and (ended or next_ones))
     return Check(name, PASS if ok else FAIL, seen, raw)
 
 
