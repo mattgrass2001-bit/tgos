@@ -164,10 +164,12 @@ def test_a_genuine_bundle_passes_every_check(tmp_path, name):
     assert rc == 0, text
     rc, text = check(out, "--nonce", nonce(name))
     seen = lines(text)
-    assert rc == 0, text
+    uki = name == "fc45-uki"            # its stub and systemd extended PCR 11, and the vector has no records of systemd's
+    assert rc == (1 if uki else 0), text
     for what in ("SHA256SUMS", "attestation key", "qualified signer", "quote", "firmware log", "IMA list", "boot_aggregate",
                  "PCR 11 records", "EK certificate's key", "EK certificate's chain"):
-        assert seen.get(what) == ("SKIP" if what in ("PCR 11 records", "EK certificate's chain") else "PASS"), (what, text)
+        want = "SKIP" if what == "EK certificate's chain" else "FAIL" if (uki and what == "PCR 11 records") else "PASS"
+        assert seen.get(what) == want, (what, text)
 
 
 @needs_tools
@@ -336,7 +338,7 @@ def test_the_real_agent_and_a_software_tpm(tmp_path):
         assert rc == 0, text
         assert all(seen[w] == "PASS" for w in ("quote", "firmware log", "IMA list", "boot_aggregate", "qualified signer",
                                                  "EK certificate's chain")), text
-        assert seen["PCR 11 records"] in ("PASS", "SKIP"), text
+        assert seen["PCR 11 records"] == "PASS", text
         assert base64.b64decode(body["event_log"]) == tcg.without_private_data((VEC / pc.vector / "eventlog.bin").read_bytes())
     finally:
         pc.power_off()
@@ -463,9 +465,8 @@ def ima_entry(name: bytes, digest: bytes, *, violation: bool = False) -> bytes:
 
 
 def ima_check(tmp_path, entries: list[bytes], quoted: dict[int, bytes], capsys) -> str:
-    (tmp_path / "ima.bin").write_bytes(b"".join(entries))
     report = checker.Report()
-    checker.check_ima(tmp_path, quoted, report)
+    checker.check_ima({"ima.bin": b"".join(entries)}, quoted, report)
     return capsys.readouterr().out
 
 
@@ -496,8 +497,273 @@ def test_a_boot_aggregate_of_other_pcrs_fails(tmp_path, capsys):
 
 def test_a_pcr11_record_whose_word_does_not_hash_to_it_fails(tmp_path, capsys):
     digest = hashlib.sha256(b"enter-initrd").digest()
-    (tmp_path / "pcr11.json").write_text(json.dumps({"records": [{"sha256": digest.hex(), "string": "leave-initrd"}]}))
     report = checker.Report()
-    checker.check_pcr11(tmp_path, {11: hashlib.sha256(bytes(32) + digest).digest()}, report)
+    checker.check_pcr11({"pcr11.json": json.dumps({"records": [{"sha256": digest.hex(), "string": "leave-initrd"}]}).encode()},
+                        {11: hashlib.sha256(bytes(32) + digest).digest()}, report)
     out = capsys.readouterr().out
     assert report.failed and "does not hash to its sha256" in out, out
+
+
+# --- the independent review of E-473 (RE-1 to RE-9, evidence/attestation/e473/README.md) --------------------------------------
+def rewrite_sums(folder: Path) -> None:
+    """SHA256SUMS as somebody who changed the folder would write it again: it proves no origin, only that nothing changed since."""
+    names = sorted(str(p.relative_to(folder)) for p in folder.rglob("*")
+                   if p.is_file() and not p.is_symlink() and p.name not in ("SHA256SUMS", "README.txt"))
+    (folder / "SHA256SUMS").write_text("".join(f"{hashlib.sha256((folder / n).read_bytes()).hexdigest()}  {n}\n" for n in names))
+
+
+def genuine(tmp_path: Path, folder: str = "files") -> Path:
+    rc, out, text = write(tmp_path, bundle(NAME), folder)
+    assert rc == 0, text
+    return out
+
+
+def soft_tpm(tmp_path: Path):
+    sys.path.insert(0, str(ROOT / "tests"))
+    import softpc
+    if softpc.missing_programs() or MISSING:
+        pytest.skip(f"not installed: {', '.join(softpc.missing_programs() + MISSING)}")
+    return softpc.SoftPC(tmp_path / "pc", softpc.Maker(tmp_path / "ca")).power_on(NAME)
+
+
+MOVED = {4: 12, 8: 13, 9: 15}       # PCRs that a changed boot makes wrong, and the unused PCRs it hides the good values in
+
+
+@needs_tools
+@pytest.mark.parametrize("honest", [True, False], ids=["honest-selection", "other-pcrs-labelled-as-the-bound-ones"])
+def test_a_quote_of_other_pcrs_labelled_as_the_bound_ones_fails(tmp_path, honest):
+    """RE-1. A PC whose PCRs 4, 8 and 9 are wrong extends the good log's values into PCRs 12, 13 and 15, quotes those, and labels
+    them 4, 8 and 9 in quote.pcrs. tpm2_checkquote before tpm2-tools 5.7 takes the numbers from that file (CVE-2024-29039); a
+    genuine TPM signs. The checker must read the signed selection itself. The honest quote of the same PC shows it is wrong."""
+    pc = soft_tpm(tmp_path)
+    work = tmp_path / "tpm"
+    work.mkdir()
+    try:
+        tool = lambda *a: subprocess.run(a, cwd=work, check=True, capture_output=True, text=True, timeout=60,  # noqa: E731
+                                         env={**__import__("os").environ, "TPM2TOOLS_TCTI": pc.tcti}).stdout
+        good = tcg.parse((VEC / NAME / "eventlog.bin").read_bytes())
+        for ev in good.events:
+            if ev.type != tcg.EV_NO_ACTION and ev.pcr in MOVED:
+                tool("tpm2_pcrextend", f"{MOVED[ev.pcr]}:sha256={ev.digests['sha256'].hex()}")
+        for pcr in MOVED:
+            tool("tpm2_pcrextend", f"{pcr}:sha256={'ee' * 32}")
+        tool("tpm2_createek", "-c", "ek.ctx", "-G", "rsa", "-u", "ek.pub")
+        tool("tpm2_createak", "-C", "ek.ctx", "-c", "ak.ctx", "-G", "rsa", "-g", "sha256", "-s", "rsassa", "-u", "ak.pub")
+        tool("tpm2_flushcontext", "-t")
+        quote_nonce = "ab" * 32
+        if honest:
+            tool("tpm2_quote", "-c", "ak.ctx", "-l", "sha256:0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15", "-q", quote_nonce,
+                 "-m", "quote.msg", "-s", "quote.sig", "-o", "quote.pcrs", "-g", "sha256")
+        else:
+            tool("tpm2_quote", "-c", "ak.ctx", "-l", "sha256:0,1,2,3,12+sha256:5,6,7,13,15+sha256:10,11,14", "-q", quote_nonce,
+                 "-m", "quote.msg", "-s", "quote.sig", "-g", "sha256")
+            real = {**{p: v for p, v in good.replay("sha256").items() if p in range(16)}}
+            values = {p: real.get(p, bytes(32)) for p in (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 14)}
+            values[10] = quoted_pcrs(VEC / NAME)[10]
+            (work / "quote.pcrs").write_bytes(export.serialized_pcrs(values))
+    finally:
+        pc.power_off()
+    out = genuine(tmp_path)
+    for f in ("ek.pub", "ak.pub", "quote.msg", "quote.sig", "quote.pcrs"):
+        (out / f).write_bytes((work / f).read_bytes())
+    for f in ("ek.der", "ek.pem"):
+        (out / f).unlink()
+    rewrite_sums(out)
+    rc, text = check(out, "--nonce", quote_nonce)
+    seen = lines(text)
+    assert rc == 1, text
+    if honest:
+        assert seen["quote"] == "PASS" and seen["firmware log"] == "FAIL" and "PCR 4, 8, 9" in text, text
+    else:
+        assert seen["quote"] == "FAIL" and "PCRs 0-15" in text and "firmware log" not in seen, text
+
+
+@needs_tools
+def test_a_file_named_after_the_nonce_does_not_stand_in_for_it(tmp_path):
+    """RE-2. tpm2-tools read -q's value as a file first when one of that name is in the working directory."""
+    out = genuine(tmp_path)
+    new = "11" * 32
+    (out / new).write_bytes(bytes.fromhex(nonce(NAME)))
+    rewrite_sums(out)
+    rc, text = check(out, "--nonce", new)
+    assert rc == 1 and lines(text)["quote"] == "FAIL", text
+
+
+@needs_tools
+def test_the_systems_own_ca_store_is_not_trusted(tmp_path):
+    """RE-3. A certificate for the EK's key from a CA that only the system's store (here SSL_CERT_DIR) holds, for example a web
+    CA, must not pass as a TPM maker's: only --ek-roots counts."""
+    import datetime
+    import os
+    from cryptography import x509
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import rsa
+    from cryptography.x509.oid import NameOID
+    out = genuine(tmp_path)
+    ek = (out / "ek.pub").read_bytes()
+    key = rsa.RSAPublicNumbers(65537, int.from_bytes(ek[-256:], "big")).public_key()
+    ca = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    now = datetime.datetime.now(datetime.timezone.utc)
+
+    def cert(subject, public, is_ca):
+        n = lambda s: x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, s)])  # noqa: E731
+        return (x509.CertificateBuilder().subject_name(n(subject)).issuer_name(n("Some web CA")).public_key(public)
+                .serial_number(x509.random_serial_number()).not_valid_before(now - datetime.timedelta(days=1))
+                .not_valid_after(now + datetime.timedelta(days=1)).add_extension(x509.BasicConstraints(is_ca, None), True)
+                .sign(ca, hashes.SHA256()))
+    leaf = cert("not a TPM", key, False)
+    (out / "ek.pem").write_bytes(leaf.public_bytes(serialization.Encoding.PEM))
+    (out / "ek.der").write_bytes(leaf.public_bytes(serialization.Encoding.DER))
+    rewrite_sums(out)
+    store = tmp_path / "store"
+    store.mkdir()
+    (store / "ca.pem").write_bytes(cert("Some web CA", ca.public_key(), True).public_bytes(serialization.Encoding.PEM))
+    h = subprocess.run(["openssl", "x509", "-in", str(store / "ca.pem"), "-noout", "-hash"], capture_output=True, text=True).stdout.strip()
+    (store / "ca.pem").rename(store / f"{h}.0")
+    r = subprocess.run([sys.executable, "-I", str(CHECK), str(out), "--nonce", nonce(NAME), "--ek-roots",
+                        str(VEC / "lab-swtpm-ca-root.pem")], capture_output=True, text=True, timeout=300,
+                       env={**os.environ, "SSL_CERT_DIR": str(store), "SSL_CERT_FILE": str(store / f"{h}.0")})
+    assert r.returncode == 1 and lines(r.stdout)["EK certificate's chain"] == "FAIL", r.stdout
+
+
+def without(*names):
+    def change(out: Path):
+        for n in names:
+            (out / n).unlink()
+        rewrite_sums(out)
+    return change
+
+
+def unlisted(out: Path):
+    (out / "notes.txt").write_text("not written by evidence-files.py\n")
+
+
+def other_der(out: Path):
+    raw = bytearray((out / "ek.der").read_bytes())
+    raw[-1] ^= 1
+    (out / "ek.der").write_bytes(bytes(raw))
+    rewrite_sums(out)
+
+
+def no_sums(out: Path):
+    (out / "SHA256SUMS").unlink()
+
+
+@needs_tools
+@pytest.mark.parametrize("change, what", [
+    (without("ek.der", "ek.pem"), "EK certificate"), (without("ima.bin"), "IMA list"), (no_sums, "SHA256SUMS"),
+    (unlisted, "SHA256SUMS"), (other_der, "EK certificate")],
+    ids=["no-certificate-but-roots", "no-ima-list", "no-sums", "a-file-not-in-the-sums", "der-and-pem-differ"])
+def test_a_part_that_is_missing_or_does_not_fit_fails(tmp_path, change, what):
+    """RE-4. A check that cannot run because its file is gone must not let the folder exit 0."""
+    out = genuine(tmp_path)
+    change(out)
+    rc, text = check(out, "--nonce", nonce(NAME), "--ek-roots", str(VEC / "lab-swtpm-ca-root.pem"))
+    assert rc == 1 and lines(text).get(what) == "FAIL", text
+
+
+@needs_tools
+def test_without_openssl_it_cannot_run(tmp_path):
+    import os
+    out = genuine(tmp_path)
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    for t in ("tpm2_checkquote", "tpm2_eventlog", "tpm2_print"):
+        (bin_dir / t).symlink_to(shutil.which(t))
+    r = subprocess.run([sys.executable, "-I", str(CHECK), str(out), "--nonce", nonce(NAME), "--ek-roots",
+                        str(VEC / "lab-swtpm-ca-root.pem")], capture_output=True, text=True, timeout=300,
+                       env={**os.environ, "PATH": str(bin_dir)})
+    assert r.returncode == 2 and "openssl" in r.stderr, r.stdout + r.stderr
+
+
+@needs_tools
+def test_an_ima_entry_for_another_pcr_fails(tmp_path):
+    """RE-5. IMA's list explains PCR 10 only; an entry for another PCR would be skipped in the replay."""
+    def junk(b):
+        raw = base64.b64decode(b["ima_log"])
+        data = b"junk"
+        entry = struct.pack("<I", 12) + hashlib.sha1(data).digest() + struct.pack("<I", 6) + b"ima-ng" + struct.pack("<I", 4) + data
+        at = ima_entry_at(raw, 1)
+        b["ima_log"] = b64(raw[:at] + entry + raw[at:])
+    rc, seen, text = changed(tmp_path, junk)
+    assert rc == 1 and seen["IMA list"] == "FAIL" and "PCR 12" in text, text
+
+
+@pytest.mark.parametrize("entries", [0, 2])
+def test_no_ima_entry_bound_to_the_quote_fails(tmp_path, capsys, entries):
+    """RE-5. A quoted PCR 10 of zeros binds no entry of the list: nothing of it is shown."""
+    pcrs = {p: bytes([p]) * 32 for p in range(10)}
+    listed = [ima_entry(b"boot_aggregate", hashlib.sha256(b"".join(pcrs[p] for p in range(10))).digest()),
+              ima_entry(b"/usr/bin/x", b"\x02" * 32)][:entries]
+    out = ima_check(tmp_path, listed, {**pcrs, 10: bytes(32)}, capsys)
+    assert "FAIL IMA list" in out and "PASS IMA list" not in out, out
+
+
+@needs_tools
+@pytest.mark.parametrize("kind", ["link", "fifo", "too-large"])
+def test_a_file_that_is_not_a_plain_file_of_a_sane_size_fails(tmp_path, kind):
+    """RE-8. ima.bin as a link (even to the right bytes), a FIFO (a reader would wait for ever) or a file larger than the
+    checker reads: each is refused without reading it."""
+    import os
+    out = genuine(tmp_path)
+    good = (out / "ima.bin").read_bytes()
+    (out / "ima.bin").unlink()
+    if kind == "link":
+        (tmp_path / "elsewhere.bin").write_bytes(good)
+        (out / "ima.bin").symlink_to(tmp_path / "elsewhere.bin")
+    elif kind == "fifo":
+        os.mkfifo(out / "ima.bin")
+    else:
+        with open(out / "ima.bin", "wb") as f:
+            f.truncate(300 * 1024 * 1024)
+    r = subprocess.run([sys.executable, "-I", str(CHECK), str(out), "--nonce", nonce(NAME)], capture_output=True, text=True,
+                       timeout=60)
+    why = {"link": "ima.bin (a link)", "fifo": "ima.bin (not a plain file)", "too-large": "ima.bin (larger than"}[kind]
+    assert r.returncode == 1 and why in r.stdout and lines(r.stdout).get("IMA list") == "FAIL", r.stdout + r.stderr
+
+
+@needs_tools
+def test_the_pcr_values_are_bound_to_the_signed_digest_by_the_checker_itself(tmp_path):
+    """The checker hashes the PCR values that tpm2_checkquote printed and compares them with the signed digest, so a
+    tpm2_checkquote that compares nothing, or prints other values than it compared, cannot make the firmware log pass."""
+    import os
+    out = genuine(tmp_path)
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    (bin_dir / "tpm2_checkquote").write_text(f"#!/bin/sh\n{shutil.which('tpm2_checkquote')} \"$@\" | "
+                                             "sed 's/^\\(    4 *: 0x\\)../\\1ff/'\n")
+    (bin_dir / "tpm2_checkquote").chmod(0o755)
+    r = subprocess.run([sys.executable, "-I", str(CHECK), str(out), "--nonce", nonce(NAME)], capture_output=True, text=True,
+                       env={**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}"}, timeout=300)
+    assert r.returncode == 1 and lines(r.stdout)["quote"] == "FAIL" and "signed digest" in r.stdout, r.stdout + r.stderr
+
+
+def test_pcr11_records_with_their_words_pass(tmp_path, capsys):
+    """RE-9. Records that replay to the quoted PCR 11, with and without their word, pass."""
+    words = ["enter-initrd", "tgos-posture:v2 kernel=7.3.6", None]
+    digests = [hashlib.sha256(w.encode()).digest() if w else b"\x07" * 32 for w in words]
+    value = bytes(32)
+    for d in digests:
+        value = hashlib.sha256(value + d).digest()
+    records = [{"sha256": d.hex(), **({"string": w} if w else {})} for w, d in zip(words, digests)]
+    report = checker.Report()
+    checker.check_pcr11({"pcr11.json": json.dumps({"records": records}).encode()}, {11: value}, report)
+    out = capsys.readouterr().out
+    assert not report.failed and "PASS PCR 11 records: 3 records (2 with their word)" in out, out
+
+
+@pytest.mark.parametrize("pcr11, word", [(bytes(32), "PASS"), (b"\x01" * 32, "FAIL")])
+def test_without_pcr11_records_only_an_unextended_pcr11_passes(capsys, pcr11, word):
+    report = checker.Report()
+    checker.check_pcr11({}, {11: pcr11}, report)
+    out = capsys.readouterr().out
+    assert f"{word} PCR 11 records" in out, out
+
+
+@needs_tools
+def test_the_last_line_says_what_the_files_cannot_show(tmp_path):
+    """RE-6. Every line checks that the files agree; none shows that a TPM made the quote."""
+    rc, text = check(genuine(tmp_path), "--nonce", nonce(NAME))
+    assert rc == 0, text
+    last = text.strip().splitlines()[-1]
+    assert last.startswith("NOTE") and "cannot show that a TPM made" in last and "credential activation" in last, last

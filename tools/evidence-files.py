@@ -40,10 +40,13 @@ TGOS evidence written as standard files (tools/evidence-files.py, E-473).
 
 These come from the attester. Nothing here is checked yet: run
   python3 -I tools/check-evidence-files.py {folder} --nonce <the nonce your verifier gave this session, hex>
-or the same steps by hand:
-  tpm2_checkquote -u ak.pub -m quote.msg -s quote.sig -f quote.pcrs -g sha256 -q <nonce>
-  tpm2_eventlog eventlog.bin            (its "pcrs: sha256:" must equal the quoted PCRs 0-9 and 14)
-  openssl verify -CAfile <the TPM makers' roots> -untrusted <intermediates> ek.pem
+or the same steps by hand, from another, empty directory, with F standing for this folder (tpm2-tools read -q's value as
+a file first when one of that name is in the working directory):
+  tpm2_print -t TPMS_ATTEST F/quote.msg (pcrSelect must be one sha256 selection ffff00, PCRs 0-15: tpm2_checkquote before
+                                          tpm2-tools 5.7 takes the PCR numbers from quote.pcrs, CVE-2024-29039)
+  tpm2_checkquote -u F/ak.pub -m F/quote.msg -s F/quote.sig -f F/quote.pcrs -g sha256 -q <nonce>
+  tpm2_eventlog F/eventlog.bin          (its "pcrs: sha256:" must equal the quoted PCRs 0-9 and 14)
+  openssl verify -no-CApath -no-CAstore -CAfile <the TPM makers' roots> -untrusted <intermediates> F/ek.pem
 
 Files (each is listed with its SHA-256 in SHA256SUMS; `sha256sum -c SHA256SUMS`):
   ak.pub            the attestation key, TPM2B_PUBLIC (tpm2_createak -u)
@@ -60,9 +63,11 @@ Files (each is listed with its SHA-256 in SHA256SUMS; `sha256sum -c SHA256SUMS`)
   uefi/*.bin        the MOK and SBAT variables' data, if sent
   attester.json     the runtime facts and agent name the attester reported. The TPM binds none of them
 
-What these files cannot show: that the attestation key lives in the TPM that owns the EK. Only a credential activation
-proves that (TPM2_MakeCredential to ek.pub with the AK's name, in a session your verifier runs; protocol §4), and the
-quote's qualifiedSigner says which EK the TPM put the AK under.
+What these files cannot show: that a TPM made the quote. A software key that signs a quote of its own making, under the
+name of a real EK, gives files that pass every step above. Only a credential activation ties the attestation key to the
+EK's TPM (TPM2_MakeCredential to ek.pub with the AK's name, in a session your verifier runs; protocol §4), and only the EK
+certificate's chain to roots you trust ties the EK to a TPM maker. The data of each firmware event is not checked against
+its digest either: TGOS's agent withholds some of it (D-181).
 """
 
 

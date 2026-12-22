@@ -12,21 +12,33 @@ systemd's PCR 11 records.
 Each line says PASS, FAIL, SKIP or NOTE. Exit code: 0 every check passed; 1 a check failed; 2 it could not run (a program
 or a file is missing); 3 nothing failed, but the freshness was not checked (--nonce-unknown).
 
-What it does not check, and a verifier must do itself: that the attestation key lives in the TPM that owns the EK (only a
-credential activation in the verifier's own session proves it), which boot files, kernels and settings its policy accepts,
-and the facts in attester.json, which the TPM does not bind.
+Every check shows that the files agree with each other. None shows that a TPM made the quote: a software key that signs a
+quote of its own making, under the name of a real EK, passes them all. Only a credential activation in the verifier's own
+session ties the attestation key to the EK's TPM (protocol §4), and only the EK certificate's chain to roots you trust ties
+the EK to a TPM maker. Also not checked: the data of each firmware event against its digest (TGOS's agent withholds some,
+D-181), PCRs 12, 13 and 15, which boot files, kernels and settings a policy accepts, and attester.json, which the TPM does not
+bind.
+
+The folder is read once, file by file, without following links; the programs then run on copies in a new private folder,
+so that no file of the folder can stand in for an argument (tpm2-tools read `-q`'s value as a file first when one of that
+name exists). The signed quote's PCR selection is read here, because tpm2_checkquote before tpm2-tools 5.7 takes the PCR
+numbers from quote.pcrs and not from the quote (CVE-2024-29039).
 """
 from __future__ import annotations
 
 import argparse
+import base64
 import hashlib
 import hmac
 import json
+import os
 import re
 import shutil
+import stat
 import struct
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 BOUND_PCRS = (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 14)     # the firmware log must explain these
@@ -35,9 +47,15 @@ TPM_RH_ENDORSEMENT = 0x4000000B
 NAME_ALGS = {0x000B: "sha256", 0x000C: "sha384", 0x000D: "sha512"}
 AK_NEEDS = {"fixedtpm", "fixedparent", "sensitivedataorigin", "restricted", "sign"}
 REQUIRED = ("ak.pub", "ek.pub", "quote.msg", "quote.sig", "quote.pcrs", "eventlog.bin")
-TOOLS = ("tpm2_checkquote", "tpm2_eventlog", "tpm2_print")
+UNLISTED = ("SHA256SUMS", "README.txt")          # the two files that SHA256SUMS does not list
+UEFI_DIR = "uefi"
+TOOLS = ("tpm2_checkquote", "tpm2_eventlog", "tpm2_print", "openssl")
 TIMEOUT = 120
+MAX_FILE = 64 * 1024 * 1024
 MAX_IMA = 256 * 1024 * 1024
+TPM_GENERATED, TPM_ST_ATTEST_QUOTE, TPM_ALG_SHA256 = 0xFF544347, 0x8018, 0x000B
+QUOTED = tuple(range(16))
+SELECTION = [(TPM_ALG_SHA256, b"\xff\xff\x00")]   # the one selection TGOS's agent quotes: the sha256 bank, PCRs 0-15
 
 
 class Report:
@@ -49,8 +67,88 @@ class Report:
         print(f"{word:4} {what}: {detail}")
 
 
-def run(argv: list[str], folder: Path) -> subprocess.CompletedProcess:
-    return subprocess.run(argv, cwd=folder, capture_output=True, text=True, timeout=TIMEOUT)
+def run(argv: list[str], work: Path) -> subprocess.CompletedProcess:
+    """A program, in the private folder that holds only the copies this tool wrote."""
+    return subprocess.run(argv, cwd=work, capture_output=True, text=True, timeout=TIMEOUT)
+
+
+def read_folder(folder: Path) -> tuple[dict[str, bytes], list[str]]:
+    """Every file of the folder and of its uefi/, by name. A link, a FIFO, a device, another folder or a file larger than this
+    tool reads is not read, and is named in the second list."""
+    files, refused = {}, []
+
+    def read(rel: str, entry: os.DirEntry) -> None:
+        limit = MAX_IMA if rel == "ima.bin" else MAX_FILE
+        if entry.is_symlink():
+            refused.append(f"{rel} (a link)")
+            return
+        try:
+            fd = os.open(entry.path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+        except OSError as exc:
+            refused.append(f"{rel} ({exc.strerror})")
+            return
+        with os.fdopen(fd, "rb") as f:
+            st = os.fstat(f.fileno())
+            if not stat.S_ISREG(st.st_mode):
+                refused.append(f"{rel} (not a plain file)")
+                return
+            if st.st_size > limit:
+                refused.append(f"{rel} (larger than {limit} bytes)")
+                return
+            data = f.read(limit + 1)
+        if len(data) > limit:
+            refused.append(f"{rel} (larger than {limit} bytes)")
+            return
+        files[rel] = data
+
+    with os.scandir(folder) as top:
+        for entry in sorted(top, key=lambda e: e.name):
+            if entry.name == UEFI_DIR and entry.is_dir(follow_symlinks=False):
+                with os.scandir(entry.path) as sub:
+                    for e in sorted(sub, key=lambda e: e.name):
+                        read(f"{UEFI_DIR}/{e.name}", e)
+            else:
+                read(entry.name, entry)
+    return files, refused
+
+
+def quote_info(msg: bytes) -> dict:
+    """The fields of a TPMS_ATTEST (TPM 2.0 Part 2, 10.12) that this tool compares: magic, type, qualifiedSigner, extraData,
+    the PCR selection and the PCR digest of a quote. Every byte must belong to one of its fields."""
+    pos = 0
+
+    def take(n: int) -> bytes:
+        nonlocal pos
+        if pos + n > len(msg):
+            raise ValueError("quote.msg ends inside the quote")
+        pos += n
+        return msg[pos - n:pos]
+
+    def sized() -> bytes:
+        return take(struct.unpack(">H", take(2))[0])
+
+    magic, kind = struct.unpack(">IH", take(6))
+    signer, extra = sized(), sized()
+    take(17 + 8)                                    # clockInfo, firmwareVersion
+    count = struct.unpack(">I", take(4))[0]
+    if count > 16:
+        raise ValueError(f"quote.msg selects {count} banks")
+    selection = []
+    for _ in range(count):
+        alg = struct.unpack(">H", take(2))[0]
+        selection.append((alg, take(take(1)[0])))
+    digest = sized()
+    if pos != len(msg):
+        raise ValueError(f"quote.msg has {len(msg) - pos} bytes after the quote")
+    return {"magic": magic, "type": kind, "signer": signer, "extra": extra, "selection": selection, "digest": digest}
+
+
+def selection_text(selection: list[tuple[int, bytes]]) -> str:
+    out = []
+    for alg, bits in selection:
+        pcrs = [8 * i + b for i, byte in enumerate(bits) for b in range(8) if byte >> b & 1]
+        out.append(f"{NAME_ALGS.get(alg, f'0x{alg:04x}')}:{','.join(map(str, pcrs)) or 'none'}")
+    return " + ".join(out) or "nothing"
 
 
 def name(public: bytes) -> bytes:
@@ -119,19 +217,18 @@ def fields(data: bytes) -> list[bytes]:
     return out
 
 
-def check_ima(folder: Path, quoted: dict[int, bytes], r: Report) -> None:
-    path = folder / "ima.bin"
-    if not path.exists():
-        r.line("SKIP", "IMA list", "not sent")
-        return
-    raw = path.read_bytes()[:MAX_IMA + 1]
-    if len(raw) > MAX_IMA:
-        r.line("FAIL", "IMA list", f"larger than {MAX_IMA} bytes")
+def check_ima(files: dict[str, bytes], quoted: dict[int, bytes], r: Report) -> None:
+    if "ima.bin" not in files:
+        r.line("FAIL", "IMA list", "not sent, or not read: nothing explains the quoted PCR 10")
         return
     try:
-        entries = ima_entries(raw)
+        entries = ima_entries(files["ima.bin"])
     except ValueError as exc:
         r.line("FAIL", "IMA list", str(exc))
+        return
+    other = next(((k, pcr) for k, (pcr, *_rest) in enumerate(entries) if pcr != IMA_PCR), None)
+    if other:
+        r.line("FAIL", "IMA list", f"entry {other[0]} extends PCR {other[1]}; IMA's list here extends PCR {IMA_PCR} only")
         return
     value, bound = bytes(32), None
     if hmac.compare_digest(value, quoted.get(IMA_PCR, b"")):
@@ -145,10 +242,12 @@ def check_ima(folder: Path, quoted: dict[int, bytes], r: Report) -> None:
     if bound is None:
         r.line("FAIL", "IMA list", f"no first part of its {len(entries)} entries replays to the quoted PCR 10")
         return
+    if bound == 0:
+        r.line("FAIL", "IMA list", f"the quoted PCR 10 is zero: IMA had extended nothing when the TPM quoted, so none of its "
+               f"{len(entries)} entries is bound")
+        return
     r.line("PASS", "IMA list", f"its first {bound} of {len(entries)} entries replay to the quoted PCR 10"
            + (" (the rest came after the quote and is not bound)" if bound < len(entries) else ""))
-    if not entries or bound == 0:
-        return
     pcr, digest, _template, data = entries[0]
     f = fields(data)
     seal = hashlib.sha256(b"".join(quoted.get(p, b"") for p in range(10))).digest()
@@ -158,13 +257,15 @@ def check_ima(folder: Path, quoted: dict[int, bytes], r: Report) -> None:
         r.line("FAIL", "boot_aggregate", "IMA's first entry is not a SHA-256 boot_aggregate of the quoted PCRs 0-9")
 
 
-def check_pcr11(folder: Path, quoted: dict[int, bytes], r: Report) -> None:
-    path = folder / "pcr11.json"
-    if not path.exists():
-        r.line("SKIP", "PCR 11 records", "not sent")
+def check_pcr11(files: dict[str, bytes], quoted: dict[int, bytes], r: Report) -> None:
+    if "pcr11.json" not in files:
+        if hmac.compare_digest(quoted.get(PCR11, b""), bytes(32)):
+            r.line("PASS", "PCR 11 records", "none sent, and the quoted PCR 11 was never extended")
+        else:
+            r.line("FAIL", "PCR 11 records", "not sent, or not read: nothing explains the quoted PCR 11")
         return
     try:
-        log = json.loads(path.read_text())
+        log = json.loads(files["pcr11.json"].decode())
         records = log["records"]
         value, words = bytes(32), 0
         for rec in records:
@@ -176,7 +277,7 @@ def check_pcr11(folder: Path, quoted: dict[int, bytes], r: Report) -> None:
                     raise ValueError(f"the record {rec['string'][:40]!r} does not hash to its sha256")
                 words += 1
             value = hashlib.sha256(value + digest).digest()
-    except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+    except (ValueError, KeyError, TypeError, AttributeError) as exc:
         r.line("FAIL", "PCR 11 records", f"unreadable: {exc}")
         return
     if hmac.compare_digest(value, quoted.get(PCR11, b"")):
@@ -187,17 +288,34 @@ def check_pcr11(folder: Path, quoted: dict[int, bytes], r: Report) -> None:
         r.line("FAIL", "PCR 11 records", f"{len(records)} records do not replay to the quoted PCR 11")
 
 
-def check_ek_certificate(folder: Path, a, r: Report, ek_print: str) -> None:
-    if not (folder / "ek.pem").exists():
-        r.line("SKIP", "EK certificate", "the attester sent none")
+def pem_der(pem: bytes) -> bytes | None:
+    m = re.fullmatch(rb"\s*-----BEGIN CERTIFICATE-----\s*([A-Za-z0-9+/=\s]+?)\s*-----END CERTIFICATE-----\s*", pem)
+    try:
+        return base64.b64decode(re.sub(rb"\s", b"", m.group(1)), validate=True) if m else None
+    except ValueError:
+        return None
+
+
+def check_ek_certificate(files: dict[str, bytes], a, r: Report, ek_print: str, work: Path) -> None:
+    der, pem = files.get("ek.der"), files.get("ek.pem")
+    if der is None and pem is None:
+        if a.ek_roots:
+            r.line("FAIL", "EK certificate", "the attester sent none, so nothing ties ek.pub to the roots given")
+        else:
+            r.line("SKIP", "EK certificate", "the attester sent none")
         return
-    if not shutil.which("openssl"):
-        r.line("SKIP", "EK certificate", "openssl is not installed")
+    if der is not None and pem is not None and pem_der(pem) != der:
+        r.line("FAIL", "EK certificate", "ek.der and ek.pem are not the same certificate")
         return
-    mod = run(["openssl", "x509", "-in", "ek.pem", "-noout", "-modulus"], folder)
+    (work / "ek.der").write_bytes(der if der is not None else pem_der(pem) or b"")
+    mod = run(["openssl", "x509", "-inform", "DER", "-in", "ek.der", "-noout", "-modulus"], work)
     rsa = re.search(r"^rsa:[ \t]*([0-9a-fA-F]+)$", ek_print, re.M)
-    if mod.returncode != 0 or not rsa:
-        r.line("SKIP", "EK certificate's key", "not an RSA key that this tool compares")
+    if mod.returncode != 0:
+        r.line("FAIL", "EK certificate", "OpenSSL cannot read it: " + " ".join(mod.stderr.split())[:200])
+        return
+    if not rsa:
+        r.line("FAIL", "EK certificate's key", "ek.pub is not an RSA key, the only kind this tool compares (TGOS's agent makes an "
+               "RSA EK)")
     elif mod.stdout.strip().partition("=")[2].lower() == rsa.group(1).lower():
         r.line("PASS", "EK certificate's key", "it is the key in ek.pub")
     else:
@@ -205,70 +323,122 @@ def check_ek_certificate(folder: Path, a, r: Report, ek_print: str) -> None:
     if not a.ek_roots:
         r.line("SKIP", "EK certificate's chain", "no --ek-roots given: which TPM maker issued it is not checked")
         return
-    argv = ["openssl", "verify", "-CAfile", str(a.ek_roots.resolve())]
+    # Only the roots given count: not the system's CA file, directory or store, which hold web CAs (RE-3).
+    argv = ["openssl", "verify", "-no-CApath", "-no-CAstore", "-CAfile", str(a.ek_roots.resolve())]
     if a.ek_intermediates:
         argv += ["-untrusted", str(a.ek_intermediates.resolve())]
-    v = run(argv + ["ek.pem"], folder)
+    run(["openssl", "x509", "-inform", "DER", "-in", "ek.der", "-out", "ek.pem"], work)
+    v = run(argv + ["ek.pem"], work)
     r.line("PASS" if v.returncode == 0 else "FAIL", "EK certificate's chain",
            (v.stdout + v.stderr).strip().splitlines()[-1][:300] if (v.stdout + v.stderr).strip() else f"openssl exit {v.returncode}")
 
 
+def check_sums(files: dict[str, bytes], refused: list[str], r: Report) -> None:
+    if refused:
+        r.line("FAIL", "folder", "not read: " + ", ".join(refused[:5]))
+    text = files.get("SHA256SUMS")
+    if text is None:
+        r.line("FAIL", "SHA256SUMS", "missing: nothing lists the files that were written")
+        return
+    listed, bad = set(), []
+    for line in text.decode("utf-8", "replace").splitlines():
+        m = re.fullmatch(r"([0-9a-f]{64})  (\S+)", line)
+        if not m or m.group(2) in listed or m.group(2) in UNLISTED:
+            bad.append(repr(line[:60]))
+            continue
+        listed.add(m.group(2))
+        data = files.get(m.group(2))
+        if data is None or not hmac.compare_digest(hashlib.sha256(data).hexdigest(), m.group(1)):
+            bad.append(m.group(2))
+    extra = sorted(set(files) - listed - set(UNLISTED))
+    if bad or extra:
+        r.line("FAIL", "SHA256SUMS", "; ".join(([f"changed or missing: {', '.join(bad[:5])}"] if bad else [])
+                                              + ([f"not listed: {', '.join(extra[:5])}"] if extra else [])))
+    else:
+        r.line("PASS", "SHA256SUMS", f"the {len(listed)} files it lists are there as written, and no other")
+
+
 def check(a) -> int:
-    folder: Path = a.folder
-    missing = [t for t in TOOLS if not shutil.which(t)] + [f for f in REQUIRED if not (folder / f).is_file()]
+    missing = [t for t in TOOLS if not shutil.which(t)]
     if missing:
         print(f"check-evidence-files: missing: {', '.join(missing)}", file=sys.stderr)
         return 2
-    r = Report()
-    if (folder / "SHA256SUMS").exists():
-        bad = []
-        for line in (folder / "SHA256SUMS").read_text().splitlines():
-            digest, _, fname = line.partition("  ")
-            p = folder / fname
-            if ".." in Path(fname).parts or not p.is_file() or hashlib.sha256(p.read_bytes()).hexdigest() != digest:
-                bad.append(fname)
-        r.line("FAIL" if bad else "PASS", "SHA256SUMS", f"changed or missing: {', '.join(bad[:5])}" if bad else "every file as written")
+    files, refused = read_folder(a.folder)
+    missing = [f for f in REQUIRED if f not in files]
+    if missing:
+        print(f"check-evidence-files: missing, or not a plain file: {', '.join(missing)}", file=sys.stderr)
+        return 2
+    with tempfile.TemporaryDirectory(prefix="tgos-check-") as tmp:
+        work = Path(tmp)
+        for f in REQUIRED:
+            (work / f).write_bytes(files[f])
+        return check_files(a, files, refused, work)
 
-    ak, ek = (folder / "ak.pub").read_bytes(), (folder / "ek.pub").read_bytes()
-    ak_print = run(["tpm2_print", "-t", "TPM2B_PUBLIC", "ak.pub"], folder)
+
+def check_files(a, files: dict[str, bytes], refused: list[str], work: Path) -> int:
+    r = Report()
+    check_sums(files, refused, r)
+
+    ak, ek = files["ak.pub"], files["ek.pub"]
+    ak_print = run(["tpm2_print", "-t", "TPM2B_PUBLIC", "ak.pub"], work)
     m = re.search(r"^attributes:\n  value: (\S+)", ak_print.stdout, re.M)
     attrs = set(m.group(1).split("|")) if m else set()
     if ak_print.returncode != 0 or not m:
         r.line("FAIL", "attestation key", f"tpm2_print cannot read ak.pub: {ak_print.stderr.strip()[:200]}")
     elif AK_NEEDS - attrs or "decrypt" in attrs:
         r.line("FAIL", "attestation key", f"its attributes are {m.group(1)}; a quote key must be a restricted signing key "
-               "that never leaves the TPM (fixedtpm|fixedparent|sensitivedataorigin|restricted|sign, no decrypt)")
+               "made in a TPM (fixedtpm|fixedparent|sensitivedataorigin|restricted|sign, no decrypt)")
     else:
-        r.line("PASS", "attestation key", f"a restricted signing key that never leaves its TPM ({m.group(1)})")
+        r.line("PASS", "attestation key", f"its public area claims a restricted signing key made in a TPM ({m.group(1)})")
 
-    attest = run(["tpm2_print", "-t", "TPMS_ATTEST", "quote.msg"], folder)
-    signer, extra = yaml_value(attest.stdout, "qualifiedSigner"), yaml_value(attest.stdout, "extraData")
-    if attest.returncode != 0 or yaml_value(attest.stdout, "magic") != "ff544347" or yaml_value(attest.stdout, "type") != "8018":
-        r.line("FAIL", "quote", "quote.msg is not a quote that a TPM made (magic ff544347, type 8018)")
+    attest = run(["tpm2_print", "-t", "TPMS_ATTEST", "quote.msg"], work)
+    try:
+        q = quote_info(files["quote.msg"])
+    except (ValueError, struct.error) as exc:
+        r.line("FAIL", "quote", f"quote.msg is not a quote: {exc}")
+        return 1
+    if (attest.returncode != 0 or q["magic"] != TPM_GENERATED or q["type"] != TPM_ST_ATTEST_QUOTE
+            or yaml_value(attest.stdout, "magic") != f"{TPM_GENERATED:08x}" or yaml_value(attest.stdout, "type") != f"{q['type']:04x}"
+            or yaml_value(attest.stdout, "qualifiedSigner") != q["signer"].hex()
+            or yaml_value(attest.stdout, "extraData") != q["extra"].hex()):
+        r.line("FAIL", "quote", "quote.msg is not a quote that a TPM made (magic ff544347, type 8018), or tpm2_print reads it "
+               "otherwise than this tool")
+        return 1
+    if q["selection"] != SELECTION or len(q["digest"]) != 32:
+        r.line("FAIL", "quote", f"the signed quote selects {selection_text(q['selection'])}, not the sha256 PCRs 0-15 that "
+               "TGOS's agent quotes (and that the PCR numbers in quote.pcrs claim)")
         return 1
     try:
         hierarchy = struct.pack(">I", TPM_RH_ENDORSEMENT)
-        qn = qualified_name(qualified_name(hierarchy, ek), ak).hex()
+        qn = qualified_name(qualified_name(hierarchy, ek), ak)
     except (ValueError, KeyError) as exc:
         r.line("FAIL", "qualified signer", f"cannot compute it: {exc}")
     else:
-        r.line("PASS" if qn == signer else "FAIL", "qualified signer",
-               "the TPM says the attestation key is a child of the endorsement key in ek.pub" if qn == signer else
+        r.line("PASS" if qn == q["signer"] else "FAIL", "qualified signer",
+               "the quote names the attestation key as a child of the endorsement key in ek.pub" if qn == q["signer"] else
                "the quote's qualifiedSigner is not the attestation key under the endorsement key in ek.pub")
 
-    nonce = (a.nonce or "").lower() if not a.nonce_unknown else (extra or "")
-    q = run(["tpm2_checkquote", "-u", "ak.pub", "-m", "quote.msg", "-s", "quote.sig", "-f", "quote.pcrs", "-g", "sha256",
-             "-q", nonce], folder)
-    quoted = sha256_pcrs(q.stdout) if q.returncode == 0 else {}
-    if q.returncode != 0 or not quoted:
-        r.line("FAIL", "quote", "tpm2_checkquote refused it: " + " ".join(q.stderr.split())[:300])
+    if not a.nonce_unknown and not hmac.compare_digest(q["extra"], bytes.fromhex(a.nonce)):
+        r.line("FAIL", "quote", "it was made for another nonce than this one")
         return 1
-    r.line("PASS", "quote", f"signed by ak.pub over the PCR values in quote.pcrs (PCRs {min(quoted)}-{max(quoted)}) and "
+    # The private folder holds no file named like the nonce, which tpm2-tools would read in its place (RE-2).
+    c = run(["tpm2_checkquote", "-u", "ak.pub", "-m", "quote.msg", "-s", "quote.sig", "-f", "quote.pcrs", "-g", "sha256",
+             "-q", q["extra"].hex()], work)
+    quoted = sha256_pcrs(c.stdout) if c.returncode == 0 else {}
+    if c.returncode != 0 or not quoted:
+        r.line("FAIL", "quote", "tpm2_checkquote refused it: " + " ".join(c.stderr.split())[:300])
+        return 1
+    values = b"".join(quoted.get(p, b"") for p in QUOTED)
+    if sorted(quoted) != list(QUOTED) or any(len(v) != 32 for v in quoted.values()) \
+            or not hmac.compare_digest(hashlib.sha256(values).digest(), q["digest"]):
+        r.line("FAIL", "quote", "the PCR values in quote.pcrs are not the sha256 PCRs 0-15 that the signed digest covers")
+        return 1
+    r.line("PASS", "quote", "signed by ak.pub over the sha256 PCRs 0-15, whose values quote.pcrs holds, and "
            + ("this nonce" if not a.nonce_unknown else "its own extraData"))
     if a.nonce_unknown:
         r.line("NOTE", "freshness", "not checked (--nonce-unknown): this quote may be old, or made for somebody else")
 
-    el = run(["tpm2_eventlog", "eventlog.bin"], folder)
+    el = run(["tpm2_eventlog", "eventlog.bin"], work)
     replayed = sha256_pcrs(el.stdout) if el.returncode == 0 else None
     if replayed is None:
         r.line("FAIL", "firmware log", "tpm2_eventlog cannot read it: " + " ".join(el.stderr.split())[:300])
@@ -281,11 +451,14 @@ def check(a) -> int:
         if later:
             r.line("NOTE", "firmware log, other PCRs", f"it also extends PCR {', '.join(map(str, later))}, which programs after "
                    "the boot loader extend further (systemd, IMA); those are not compared with it")
-    check_ima(folder, quoted, r)
-    check_pcr11(folder, quoted, r)
-    check_ek_certificate(folder, a, r, run(["tpm2_print", "-t", "TPM2B_PUBLIC", "ek.pub"], folder).stdout)
-    r.line("NOTE", "not checked here", "that the attestation key lives in this TPM (credential activation in your own "
-           "session proves it), which boot files and kernels your policy accepts, and attester.json, which the TPM does not bind")
+    check_ima(files, quoted, r)
+    check_pcr11(files, quoted, r)
+    check_ek_certificate(files, a, r, run(["tpm2_print", "-t", "TPM2B_PUBLIC", "ek.pub"], work).stdout, work)
+    r.line("NOTE", "limits", "these lines show that the files agree with each other; they cannot show that a TPM made the "
+           "quote, which a software key under a real EK's name would pass too. Only a credential activation in your own session "
+           "(protocol §4) ties the attestation key to the EK's TPM, and only --ek-roots ties the EK to a TPM maker. Not checked: "
+           "each firmware event's data against its digest (TGOS withholds some, D-181), PCRs 12, 13 and 15, which boot files "
+           "and kernels your policy accepts, and attester.json, which the TPM does not bind")
     if r.failed:
         return 1
     return 3 if a.nonce_unknown else 0

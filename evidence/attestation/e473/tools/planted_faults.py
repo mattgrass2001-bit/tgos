@@ -51,12 +51,16 @@ FAULTS = [
     ("a key that may decrypt passes", one(K, ' or "decrypt" in attrs:', ":")),
     ("an unrestricted key passes", one(K, 'AK_NEEDS = {"fixedtpm", "fixedparent", "sensitivedataorigin", "restricted", "sign"}',
                                        'AK_NEEDS = {"fixedtpm", "fixedparent", "sensitivedataorigin", "sign"}')),
-    ("the qualified signer is not compared", one(K, 'r.line("PASS" if qn == signer else "FAIL", "qualified signer",', 'r.line("PASS", "qualified signer",')),
-    ("the EK is not part of the qualified name", one(K, "qn = qualified_name(qualified_name(hierarchy, ek), ak).hex()",
-                                                     "qn = qualified_name(hierarchy, ak).hex()")),
-    ("the given nonce is not used", one(K, '    nonce = (a.nonce or "").lower() if not a.nonce_unknown else (extra or "")',
-                                        '    nonce = extra or ""')),
-    ("checkquote's failure is not seen", one(K, "    if q.returncode != 0 or not quoted:", "    if not quoted:")),
+    ("the qualified signer is not compared", one(K, 'r.line("PASS" if qn == q["signer"] else "FAIL", "qualified signer",', 'r.line("PASS", "qualified signer",')),
+    ("the EK is not part of the qualified name", one(K, "qn = qualified_name(qualified_name(hierarchy, ek), ak)",
+                                                     "qn = qualified_name(hierarchy, ak)")),
+    ("the given nonce is not used", one(K, '    if not a.nonce_unknown and not hmac.compare_digest(q["extra"], bytes.fromhex(a.nonce)):', "    if False:")),
+    ("checkquote's failure is not seen", [(K, "    quoted = sha256_pcrs(c.stdout) if c.returncode == 0 else {}", "    quoted = sha256_pcrs(c.stdout)"),
+                                          (K, "    if c.returncode != 0 or not quoted:", "    if not quoted:")]),
+    ("the signed PCR selection is not read (RE-1)", one(K, '    if q["selection"] != SELECTION or len(q["digest"]) != 32:', '    if len(q["digest"]) != 32:')),
+    ("the printed PCRs are not bound to the signed digest", one(K, "            or not hmac.compare_digest(hashlib.sha256(values).digest(), q[\"digest\"]):",
+                                                                 "            or False:")),
+    ("a message that is no quote passes", one(K, ' or q["magic"] != TPM_GENERATED or q["type"] != TPM_ST_ATTEST_QUOTE', "")),
     ("the firmware log is not compared", one(K, "        wrong = [p for p in BOUND_PCRS if not hmac.compare_digest(",
                                              "        wrong = [p for p in () if not hmac.compare_digest(")),
     ("a PCR the log never extends is not compared", one(K, "replayed.get(p, bytes(32)), quoted.get(p, b\"\"))]",
@@ -67,16 +71,35 @@ FAULTS = [
     ("an IMA violation is extended as zeros", one(K, 'extend = b"\\xff" * 32 if digest == bytes(20)', 'extend = bytes(32) if digest == bytes(20)')),
     ("IMA's SHA-1 is not checked", one(K, "        if digest != bytes(20) and hashlib.sha1(data, usedforsecurity=False).digest() != digest:",
                                        "        if False:")),
+    ("an IMA entry of another PCR passes (RE-5)", one(K, "    if other:\n", "    if False:\n")),
+    ("an IMA list that the quote binds nothing of passes (RE-5)", one(K, "    if bound == 0:\n", "    if False:\n")),
+    ("a missing IMA list passes (RE-4)", one(K, 'r.line("FAIL", "IMA list", "not sent, or not read', 'r.line("SKIP", "IMA list", "not sent, or not read')),
+    ("missing PCR 11 records pass", one(K, 'r.line("FAIL", "PCR 11 records", "not sent, or not read', 'r.line("PASS", "PCR 11 records", "not sent, or not read')),
     ("IMA's replay is taken without the quote", one(K, '    if bound is None:\n        r.line("FAIL", "IMA list"', '    if False:\n        r.line("FAIL", "IMA list"')),
     ("boot_aggregate is not compared", one(K, ' and f[0] == b"sha256:\\0" + seal:', ":")),
     ("PCR 11's words are not hashed", one(K, "                if hashlib.sha256(rec[\"string\"].encode()).digest() != digest:", "                if False:")),
     ("PCR 11 is not compared", one(K, "    if hmac.compare_digest(value, quoted.get(PCR11, b\"\")):", "    if True:")),
     ("the EK certificate's key is not compared", one(K, '    elif mod.stdout.strip().partition("=")[2].lower() == rsa.group(1).lower():', "    elif True:")),
+    ("a missing certificate passes although roots are given (RE-4)", one(K, 'r.line("FAIL", "EK certificate", "the attester sent none',
+                                                                           'r.line("SKIP", "EK certificate", "the attester sent none')),
+    ("ek.der and ek.pem may differ", one(K, "    if der is not None and pem is not None and pem_der(pem) != der:", "    if False:")),
+    ("the system's CA store is trusted (RE-3)", one(K, 'argv = ["openssl", "verify", "-no-CApath", "-no-CAstore", "-CAfile",', 'argv = ["openssl", "verify", "-CAfile",')),
+    ("links are read (RE-8)", [(K, "        if entry.is_symlink():\n", "        if False:\n"), (K, "os.O_RDONLY | os.O_NOFOLLOW |", "os.O_RDONLY |")]),
+    ("a FIFO or device is read (RE-8)", one(K, "            if not stat.S_ISREG(st.st_mode):", "            if False:")),
     ("openssl's verdict is not used", one(K, '    r.line("PASS" if v.returncode == 0 else "FAIL", "EK certificate\'s chain",', '    r.line("PASS", "EK certificate\'s chain",')),
-    ("a changed file passes its sum", one(K, 'r.line("FAIL" if bad else "PASS", "SHA256SUMS"', 'r.line("PASS", "SHA256SUMS"')),
+    ("a changed file passes its sum", one(K, "    if bad or extra:\n", "    if extra:\n")),
+    ("a file the sums do not list passes (RE-4)", one(K, "    if bad or extra:\n", "    if bad:\n")),
+    ("a missing SHA256SUMS passes (RE-4)", one(K, 'r.line("FAIL", "SHA256SUMS", "missing:', 'r.line("SKIP", "SHA256SUMS", "missing:')),
+    ("a file that is not read passes (RE-8)", one(K, '        r.line("FAIL", "folder", "not read: "', '        r.line("NOTE", "folder", "not read: "')),
     ("stored evidence exits 0", one(K, "    return 3 if a.nonce_unknown else 0", "    return 0")),
     ("a failure exits 0", one(K, "    if r.failed:\n        return 1\n", "")),
 ]
+# Left out as equivalent (each was tried; no test can tell, because another layer gives the same line or exit code):
+# - the programs run in the evidence folder and not in the private copy: the checker compares extraData with the nonce
+#   itself, so a file named like the nonce changes nothing (RE-2 has two layers; removing both is "the given nonce is not used");
+# - openssl left out of TOOLS: the first call of openssl then raises, and main() exits 2 as for a missing program;
+# - a file larger than the limit read up to the limit: read() refuses it after reading, with the same line;
+# - bytes after the quote in quote.msg: tpm2_checkquote verifies the signature over the whole file.
 # Left out as equivalent: "a link is followed" (lexists() replaced by exists() and not islink()): write() then calls mkdir() on
 # the link's path, which the kernel refuses with EEXIST, so the link is not followed and nothing is written; no test can tell.
 TESTS = ["tests/test_evidence_files.py", "tests/test_firmware_log_privacy.py"]
