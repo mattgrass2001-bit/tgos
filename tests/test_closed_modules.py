@@ -101,6 +101,13 @@ def test_what_else_a_program_without_root_does_not_get(name, setting, kernels_ow
     assert f"`{setting.split(' = ')[0]} = {kernels_own}`" in text and "n empty file /etc" not in text.replace("\n# ", " ")
 
 
+def test_only_root_asks_the_image_mounter():
+    """KI-264, D-236: systemd's socket is open to every program, and the drop-in's mode counts for it."""
+    unit = "systemd/system/systemd-mountfsd.socket.d/50-tgos-root-only.conf"
+    text = (REPO / "image/files/usr/lib" / unit).read_text()
+    assert [line for line in text.splitlines() if line and not line.startswith("#")] == ["[Socket]", "SocketMode=0600"] and f"sudo touch /etc/{unit}" in text
+
+
 TLS, PROTOCOLS, INDEX = "usr/lib/modprobe.d/tgos-closed-tls.conf", "usr/lib/modprobe.d/tgos-closed-protocols.conf", f"usr/lib/modules/{KVER}/modules."
 TRAFFIC = "usr/lib/modprobe.d/tgos-closed-traffic-control.conf"
 FAULTS = {
@@ -131,6 +138,11 @@ FAULTS = {
     "a cluster's lock manager comes with its file system": ("usr/lib/modprobe.d/tgos-closed-file-systems.conf", "blacklist gfs2\n", "", "fs-gfs2 makes the kernel load gfs2, and with it dlm, gfs2"),
     "brought at the start": ("etc/modules-load.d/x.conf", "", "mlx5-core\n", "/etc/modules-load.d/x.conf asks for mlx5-core at the start"),
     "brought at the start by the owner's own file": ("usr/local/lib/modules-load.d/x.conf", "", "mlx5_core\n", "/usr/local/lib/modules-load.d/x.conf asks for mlx5_core at the start"),
+    "a unit loads one by its name": ("usr/lib/systemd/system/x.service", "", "[Service]\nExecStartPre=-/usr/sbin/modprobe -q \\\n  vhba\nExecStart=/usr/bin/x\n", "x.service loads vhba by name"),
+    "a udev rule loads one by its name": ("etc/udev/rules.d/x.rules", "", """KERNEL=="x", RUN+="/bin/sh -c 'modprobe af-key; echo'"\n""", "x.rules loads af_key by name"),
+    "a drop-in loads one by its file": ("etc/systemd/system/x.service.d/y.conf", "", "[Service]\nExecStart=insmod /usr/lib/modules/x/sctp.ko.xz\n", "y.conf loads sctp by name"),
+    "a unit loads one as the kernel does": ("usr/lib/systemd/system/x.service", "", "[Unit]\nWants=modprobe@vhba.service\n[Service]\nExecStart=modprobe -abq vhba\nExecStop=modprobe -b vhba\n", None),
+    "a unit speaks of one": ("usr/lib/systemd/system/x.service", "", "[Unit]\n# modprobe vhba\nDescription=minix\n[Service]\nExecStart=modprobe fuse; echo vhba\n", None),
     "something else at the start": ("etc/modules-load.d/x.conf", "", "; bonding\nwireguard\n", None),
 }
 

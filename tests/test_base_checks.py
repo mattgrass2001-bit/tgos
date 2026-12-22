@@ -281,7 +281,7 @@ def udev_root(root: Path, **rules) -> Path:
     ('GOTO="nowhere"\nKERNEL=="uhid", MODE="0666"', "/dev/uhid"),                                                              # udev ignores a GOTO without its label
     ('KERNEL=="vhci", TAG+="uaccess"', "/dev/vhci"),
     ('KERNEL=="uinput", MODE="0666"', "/dev/uinput"),
-    ('SUBSYSTEM=="misc", KERNEL=="u*", MODE:="$env{RIGHTS}"', "/dev/uhid, /dev/uinput"),                                       # rights that cannot be read here
+    ('SUBSYSTEM=="misc", KERNEL=="u*", MODE:="$env{RIGHTS}"', "/dev/uhid, /dev/uinput, /dev/ublk-control"),                                       # rights that cannot be read here
     ('KERNEL=="hidraw*", MODE="0666"', "/dev/hidraw*"),
     ('SUBSYSTEM=="hidraw", ATTRS{idVendor}=="046d", MODE="0664"', "/dev/hidraw*"),                                             # everybody may read
     ('SUBSYSTEM=="input", KERNEL=="event[0-9]*", MODE="0644"', "/dev/input/event*"),
@@ -297,6 +297,11 @@ def udev_root(root: Path, **rules) -> Path:
     ('KERNEL=="uhid", GROUP="input", MODE="0660"', "/dev/uhid"),
     ('KERNEL=="vhba_ctl", MODE="0666"', "/dev/vhba_ctl"),                                                                    # a maker of whole disks (KI-263)
     ('KERNEL=="loop-control", TAG+="uaccess"', "/dev/loop-control"),
+    *((f'KERNEL=="{n}", MODE="0666"', f"/dev/{n}") for n in ("ublk-control", "zloop-control", "nvme-fabrics")),
+    ('SUBSYSTEM=="vduse", KERNEL=="control", GROUP="kvm"', "/dev/vduse/control"),
+    ('KERNEL=="loop[0-9]*", SUBSYSTEM=="block", TAG+="uaccess"', "/dev/loop*"),                                                # a file of the program's own behind each of them
+    ('SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", MODE="0666"', "/dev/loop*"),
+    ('SUBSYSTEM=="block", RUN+="/usr/bin/setfacl -m g:games:rw $devnode"', "/dev/loop*"),
     ('KERNEL=="uinput", MODE="0660", GROUP="input", TAG+="uaccess"', "/dev/uinput"),
     ('KERNEL=="uinput", GROUP="wheel"', "/dev/uinput"),
     ('KERNEL=="uhid", OWNER="$env{WHO}"', "/dev/uhid"),
@@ -363,6 +368,9 @@ def test_a_rule_that_runs_a_program_for_a_made_up_device_stops_the_build(tmp_pat
     'SUBSYSTEM=="leds", KERNEL=="*::RPM[1-5]", ATTRS{idVendor}=="046d", RUN+="/usr/bin/x"',                                    # a device from /dev/uinput has no USB parent
     'SUBSYSTEM=="input", RUN{builtin}+="kmod load hid-logitech-dd"',
     '# KERNEL=="uhid", MODE="0666"',
+    'SUBSYSTEM=="block", ENV{ID_CDROM}=="1", TAG+="uaccess"',                                                                  # a CD drive, not every loop device
+    'SUBSYSTEM=="block", RUN+="/usr/bin/mdadm --incremental $devnode"\nKERNEL=="loop*", IMPORT{program}="/usr/bin/lvm pvscan $devnode"',      # they read the disk
+    'KERNEL=="nbd*", MODE="0666"',                                                                                            # the kernel asks for CAP_SYS_ADMIN itself
     # a property that an earlier rule sets for one maker's devices, or that holds a maker's number, still names certain products
     'SUBSYSTEM=="input", ATTRS{idVendor}=="046d", ENV{ID_FOO}="1"\nSUBSYSTEM=="input", KERNEL=="event*", ENV{ID_FOO}=="1", TAG+="uaccess"',
     'SUBSYSTEM=="input", ENV{ID_VID}="$attr{id/vendor}"\nSUBSYSTEM=="input", KERNEL=="event*", ENV{ID_VID}=="046d", TAG+="uaccess"',
@@ -658,7 +666,7 @@ def test_a_hardware_database_that_sets_a_command_stops_the_build(tmp_path):
 @linux
 def test_every_rule_that_was_read_is_named_as_it_stands_there(tmp_path):
     """KNOWN holds the whole text of a rule. If a later base changes it, somebody has to read it again."""
-    assert len(uc.KNOWN) == 44 and {f for f, _ in uc.KNOWN} == {
+    assert len(uc.KNOWN) == 45 and {f for f, _ in uc.KNOWN} == {
         "50-udev-default.rules", "99-fanatec-wheel-perms.rules", "99-hori-wheel.rules", "60-steam-input.rules", "71-powera-gdu.rules", "71-seat.rules", "80-iio-sensor-proxy.rules",
         "80-libinput-device-groups.rules", "90-libinput-fuzz-override.rules", "99-input-remapper.rules", "70-logitech-trueforce.rules", "60-fido-id.rules", "99-systemd.rules",
         # read on 2026-12-15, from the first builds on GitHub

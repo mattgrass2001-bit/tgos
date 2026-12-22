@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Stop the build if a program can still make the kernel load a module that TGOS closes (KI-261; D-220, D-221, D-223, D-224).
+"""Stop the build if a program can still make the kernel load a module that TGOS closes (KI-261, KI-263; D-220, D-221, D-223 to D-235).
 
 A program without root can make the kernel load a module: it opens a socket of a family that no loaded module handles, or asks for a kind of network device in a network
 namespace of its own, and the kernel starts `modprobe` with an alias, for example `net-pf-21` for RDS. A line `blacklist NAME` in modprobe.d takes NAME's aliases away. It does
@@ -9,6 +9,8 @@ not stop another module that needs NAME, so that one must be closed too. CLOSED 
   * no `install` line of modprobe.d names a closed module: such a line runs a command in place of loading a module, and this check does not follow commands;
   * nothing in modules-load.d brings one at the start of the PC as what another module needs. A line with a closed module's own name does nothing: systemd obeys `blacklist` there
     too. Bazzite has such a line for vhba, and with it the owner's empty file in /etc/modprobe.d is enough to have the virtual drives back;
+  * no unit and no udev rule runs `modprobe` or `insmod` with a closed module's own name, which `blacklist` does not stop. (`modprobe -b` obeys it, and so does modprobe@.service. What a
+    script does inside is not read: os-prober's loads ntfs, minix, hfs and ufs when root makes a new boot menu.)
 Some modules the kernel asks for by their own names (OWN_NAMES): the firewall puts `ip6t_` before what a program wrote, for example. `blacklist` does not stop a name, but it does stop an
 alias, so such a module needs the line `alias NAME NAME` as well.
 An alias with a colon (pci:..., usb:...) stands for hardware. A driver that needs a closed module still loads it, or the network card would stop working; those are printed.
@@ -39,6 +41,8 @@ CLOSED = tuple("""
 """.split())
 MODPROBE_DIRS = ("etc/modprobe.d", "run/modprobe.d", "usr/local/lib/modprobe.d", "usr/lib/modprobe.d", "lib/modprobe.d")       # kmod's order: the first file of a name wins
 LOAD_DIRS = ("etc/modules-load.d", "run/modules-load.d", "usr/local/lib/modules-load.d", "usr/lib/modules-load.d")
+RUN_DIRS = tuple(f"{d}/{kind}" for d in ("etc", "usr/lib") for kind in ("systemd/system", "systemd/user", "udev/rules.d"))
+BY_NAME = re.compile(r"\b(?:modprobe|insmod)\b(?!@)([^;|&\"']*)")                 # up to the end of the command
 OWN_NAMES = re.compile(r"(ipt|ip6t|ebt|arpt)_.+|nf_conntrack_bridge")             # evidence/fixes/closed-modules/ipsec/requests-by-name.txt
 CONTROL = "rtnl-link-wireguard", "wireguard.ko"                                  # an alias that must be answered, or the answers of modprobe prove nothing
 
@@ -126,6 +130,12 @@ def judge(root: Path) -> tuple[list[str], list[str]]:
             for line in f.read_text(encoding="utf-8", errors="replace").splitlines():
                 if re.match(r"\s*[^#;\s]", line) and norm(line.strip()) not in listed and any(closed & k.loads(norm(line.strip())) for k in found):
                     bad.append(f"/{f.relative_to(root)} asks for {line.strip()} at the start of the PC")
+    for d in RUN_DIRS:
+        for f in sorted(p for p in (root / d).rglob("*") if p.is_file()):
+            for line in f.read_text(encoding="utf-8", errors="replace").replace("\\\n", " ").splitlines():
+                for words in map(str.split, BY_NAME.findall(line) if re.match(r"\s*[^#;\s]", line) else ()):
+                    if (named := closed & {module_name(w) for w in words}) and not any(re.fullmatch(r"-\w*b\w*|--use-blacklist", w) for w in words):
+                        bad.append(f"/{f.relative_to(root)} loads {', '.join(sorted(named))} by name")
     return sorted(set(bad)), sorted(drivers)
 
 

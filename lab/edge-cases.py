@@ -1407,7 +1407,7 @@ def what_a_program_can_make_the_kernel_load(v: Edge):
     came("the same image with empty files of the same names")
     old = loaded()
     unknown = closed & cannot - old
-    v.r.check(closed <= old | cannot and len(unknown) < 12,
+    v.r.check(closed <= old | cannot and unknown <= UNASKED,
               f"the way back works, and {len(old & closed)} of the {len(closed)} came. No request is known for {', '.join(sorted(unknown)) or 'none'}"
               + (f"; asked for and not here: {', '.join(sorted(left))}" if (left := closed - old - cannot) else ""))
     v.r.check(v.ssh("sudo ip link add lab-bond type bond && sudo ip link delete lab-bond")[0] == 0, "and so does a network bond")
@@ -1515,51 +1515,72 @@ END""",
 }
 
 
+# Closed modules that no request of this case brings: no alias, or only a rule, a call or a tunnel that it does not make
+UNASKED = {"act_meta_mark", "act_meta_skbprio", "act_meta_skbtcindex", "l2tp_eth", "tipc", "tipc_diag", "dlm", "vhba", "nf_nat_sip", "nf_nat_amanda", "nf_nat_h323"}
 DRIVES = {"ext4": "ext4", "btrfs": "btrfs", "xfs": "xfs", "f2fs": "f2fs", "vfat": "vfat", "exfat": "exfat", "ntfs": "fuseblk", "hfsplus": "hfsplus", "jfs": "jfs", "udf": "udf"}
 
 
 @case("KI-263", 20)
 def disks_that_a_person_or_a_program_brings(v: Edge):
-    """The driver for CDEmu's virtual drives is closed, so no program shows the kernel a disk of its own making, and so are rare file systems (D-235). All usual drives still open, the way the
-    desktop opens them. With the owner's empty file the virtual drives are back: then a program without root shows a disk, and the desktop's disk service mounts it without a password."""
+    """The driver for CDEmu's virtual drives is closed, systemd's image mounter answers root only, and rare file systems are closed (D-235, D-236). All usual drives still open with the
+    desktop's disk service. With the owner's empty files everything is back: then a program without root shows a disk, which is mounted without a password, and has the kernel read a partition
+    table in a file of its own."""
     loaded = lambda: set(v.out("cut -d' ' -f1 /proc/modules").split())
-    drive = "/etc/modprobe.d/tgos-closed-virtual-drives.conf"
+    files = ("/etc/modprobe.d/tgos-closed-virtual-drives.conf", "/etc/modprobe.d/tgos-closed-file-systems.conf", "/etc/systemd/system/systemd-mountfsd.socket.d/50-tgos-root-only.conf")
 
     def disk(kind: str, how: str = "") -> str:
         """A new file system in a file, as a loop device: its name."""
-        return v.out(f"cd /var/tmp && truncate -s 512M lab-{kind} && d=$(sudo losetup -f --show lab-{kind}) && sudo mkfs.{kind} {how} $d >&2 && sudo udevadm settle && echo $d").strip()
+        said = v.out(f"cd /var/tmp && truncate -s 512M lab-{kind} && d=$(sudo losetup -f --show lab-{kind}) && sudo mkfs.{kind} {how} $d >lab-mkfs 2>&1 && sudo udevadm settle && echo $d || tail -5 lab-mkfs")
+        if not re.fullmatch(r"/dev/loop\S+", said.strip()):       # it becomes part of a command
+            raise Failed(f"no disk with {kind}: {said}")
+        return said.strip()
 
     def desktop() -> None:
         v.restart()
         v.r.check(v.ssh("for i in $(seq 180); do pgrep -u $USER -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0, "the desktop is open")
 
+    def opens(kind: str, how: str = "") -> None:
+        d = disk(kind, "-F" if kind == "ntfs" else "-q" if kind == "jfs" else "")
+        said = v.out(f"sudo udisksctl mount --no-user-interaction -b {d} 2>&1; findmnt -no FSTYPE {d}; sudo udisksctl unmount -b {d} 2>&1; sudo losetup -d {d}")
+        good = DRIVES[kind] in said.splitlines()
+        v.r.check(good, f"a drive with {kind} opens{how}" + ("" if good else f": {said[-500:]}"))
+
+    def image() -> tuple[str, bool]:
+        """A program of the person at the screen asks systemd to mount a file with a partition table: what it is told, and whether the kernel read that table (it writes ` loop0: p1`)."""
+        said = v.out("cd /var/tmp && truncate -s 64M lab-parts && printf 'label: gpt\n,,linux-root-x86-64\n' | sfdisk -q lab-parts && mkdir -p lab-here && systemd-run --user --pipe --wait -q "
+                     "timeout 60 systemd-dissect --no-ask-password --mount /var/tmp/lab-parts /var/tmp/lab-here 2>&1 | tail -3")
+        return said.strip(), v.ssh("journalctl -k -b --no-pager -o cat | grep -E '^ ?loop[0-9]+: p1'")[0] == 0
+
     v.out("sudo systemctl unmask plasmalogin.service; printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
     desktop()
-    v.r.check(v.ssh("test -e /etc/modules-load.d/vhba.conf && systemctl is-active -q systemd-modules-load && ! test -e /dev/vhba_ctl")[0] == 0 and "vhba" not in loaded(),
+    v.r.check(v.ssh("test -e /etc/modules-load.d/vhba.conf && ! test -e /dev/vhba_ctl")[0] == 0 and "vhba" not in loaded(),
               "Bazzite's line asks for the driver of virtual drives at the start, and it is not loaded")
-    v.r.say(v.out("journalctl -b --no-pager -o cat -u systemd-modules-load | grep -i vhba"))
-    for kind, type_ in DRIVES.items():
-        d = disk(kind, "-F" if kind == "ntfs" else "-q" if kind == "jfs" else "")
-        said = v.out(f"sudo udisksctl mount --no-user-interaction -b {d} 2>&1; findmnt -no FSTYPE {d}; sudo udisksctl unmount -b {d} 2>&1")
-        v.r.check(d.startswith("/dev/loop") and type_ in said.splitlines(), f"a drive with {kind} opens" + ("" if type_ in said.splitlines() else f": {said[-500:]}"))
-    v.r.check("ntfs" not in loaded(), "the kernel's second driver for Windows disks was not used")
+    v.r.say(v.out("systemctl is-active systemd-modules-load; journalctl -b --no-pager -o cat -u systemd-modules-load | grep -i vhba"))
+    said, read = image()
+    v.r.check(not read, f"a program asks systemd to mount an image file, and the kernel does not read the file's partition table: {said}")
+    for kind in DRIVES:
+        opens(kind)
     for kind in ("nilfs2", "minix"):
         d = disk(kind)
         code, said = v.ssh(f"sudo udisksctl mount --no-user-interaction -b {d} 2>&1")
-        v.r.check(d.startswith("/dev/loop") and code != 0 and kind not in loaded(), f"one with {kind} does not: {said.strip()[-300:]}")
+        v.r.check(code != 0 and kind not in loaded(), f"one with {kind} does not: {said.strip()[-300:]}")
         v.r.check(v.ssh(f"sudo modprobe {kind} && sudo mount {d} /mnt && sudo umount /mnt && sudo losetup -d {d}")[0] == 0, f"until root loads {kind} by its name")
     v.verdict()
 
-    v.out(f"sudo touch {drive}")
+    v.out(f"sudo mkdir -p {files[2].rsplit('/', 1)[0]}; sudo touch {' '.join(files)}")
     desktop()
-    v.r.check("vhba" in loaded(), "with the owner's empty file the driver is loaded at the start")
+    v.r.check("vhba" in loaded(), "with the owner's empty files the driver of virtual drives is loaded at the start")
+    said, read = image()
+    v.r.check(read, f"the kernel reads the partition table in a program's file: {said}")
+    opens("ntfs", ", also where the kernel's second driver for Windows disks is open")
+    v.r.check("ntfs" not in loaded(), "and that driver was not used")
     v.out(f"cd /var/tmp && truncate -s 64M lab-shown && mkfs.ext4 -q -L lab-shown lab-shown && echo {base64.b64encode(VIRTUAL_DRIVE.encode()).decode()} | base64 -d > lab-virtual-drive.py")
     said = v.out("cd /var/tmp && (python3 -I lab-virtual-drive.py lab-shown 40 >lab-name 2>&1 &) ; sleep 10; d=$(head -1 lab-name); ls -l $d; "
                  "systemd-run --user --pipe --wait -q udisksctl mount --no-user-interaction -b $d 2>&1; findmnt -no SOURCE,FSTYPE,OPTIONS $d; systemd-run --user --pipe --wait -q udisksctl unmount -b $d 2>&1; cat lab-name")
-    v.r.check(re.search(r"^Mounted /dev/\S+ at /run/media/\S+/lab-shown", said, re.M) is not None, f"then a program without root shows a disk, and the disk service mounts it without a password:\n{said}")
-    v.out(f"sudo rm {drive}")
-    v.restart()
-    v.r.check(v.ssh("! test -e /dev/vhba_ctl")[0] == 0 and "vhba" not in loaded(), "without the file it is closed again")
+    v.r.check(re.search(r"^Mounted /dev/\S+ at /run/media/\S+/lab-shown", said, re.M) is not None, f"a program without root shows a disk, and the disk service mounts it without a password:\n{said}")
+    v.out(f"sudo rm {' '.join(files)}")
+    desktop()
+    v.r.check(v.ssh("! test -e /dev/vhba_ctl")[0] == 0 and "vhba" not in loaded() and not image()[1], "without the files both are closed again")
     v.verdict()
 
 
