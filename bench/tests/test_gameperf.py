@@ -10,6 +10,7 @@ import json
 import math
 import os
 import random
+import resource
 import signal
 import subprocess
 import sys
@@ -711,6 +712,7 @@ def test_execute_alternating_variants_end_to_end(tmp_path, monkeypatch, vm_setup
     monkeypatch.setenv("HOME", "/home/alice")
     monkeypatch.setenv("DXVK_HUD", "fps")
     orderfile = tmp_path / "order"
+    before = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024      # the harness runs in this process: its peak includes every earlier test
     spec = _spec(tmp_path, runs=5, env={"FAKE_ORDERFILE": str(orderfile)},
                  variants=[("A", {"FAKE_FRAME_MS": "8.0", "FAKE_ID": "A"}), ("B", {"FAKE_FRAME_MS": "7.0", "FAKE_ID": "B"})])
     res = capture.execute(spec, say=lambda s: None)
@@ -722,7 +724,7 @@ def test_execute_alternating_variants_end_to_end(tmp_path, monkeypatch, vm_setup
     assert ga["meta"]["design"]["memory_cap_how"].startswith("none")
     # the raw logs are kept, the run records say how each ended and how much memory the harness used
     r1 = json.loads(Path(a, "runs/run-01/run.json").read_text())
-    assert (Path(a) / "runs/run-01/mangohud.csv").is_file() and r1["peak_rss_mib"]["harness"] < 500
+    assert (Path(a) / "runs/run-01/mangohud.csv").is_file() and r1["peak_rss_mib"]["harness"] < before + 300
     assert orderfile.read_text() == "ABBAABBAAB"                         # alternating, reversed every second round
     res_cmp = gpreport.compare_dirs(a, b, vary=["env:FAKE_FRAME_MS", "env:FAKE_ID"])
     assert gpreport.compare_dirs(a, b, vary=["env:FAKE_FRAME_MS"])["comparable"]["stray"] == ["env:FAKE_ID"]
