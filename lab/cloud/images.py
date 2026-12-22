@@ -3,7 +3,7 @@
 
   images.py STORE pull NAME REPOSITORY:TAG            a published image with its signature, as it is (needs skopeo)
   images.py STORE built NAME IMAGE BASE-NAME          an image from podman's storage that was built on BASE-NAME's layers (lab/image-build.sh)
-  images.py STORE edges PARENT                        the versions of the cases, from PARENT, signed with the lab's keys
+  images.py STORE edges PARENT ROOT                   the versions of the cases, from PARENT (unpacked at ROOT), signed with the lab's keys
 
 STORE is lab/cloud/registry.py's folder. A version of the cases is its parent plus one small layer, so a VM that has the parent loads only
 that. Each one carries the lab's public keys in the place of TGOS's (/etc/pki/containers/tgos-updates*.pub), so the PC's own rule for
@@ -190,11 +190,12 @@ def whiteouts(tar: bytes, folder: Path) -> bytes:
     return out.getvalue()
 
 
-def edges(s: Store, parent: str) -> None:
+def edges(s: Store, parent: str, root: str) -> None:
+    """ROOT is PARENT's unpacked file system, for its boot files."""
     config = s.json(s.json(s.name(parent))["config"]["digest"])
     label = config["config"]["Labels"]["org.opencontainers.image.version"]
     front, number = label.rsplit(".", 1)
-    keys = {KEY_FILES[0]: s.public("lab-1"), KEY_FILES[1]: s.public("lab-2")}
+    initramfs = next(Path(root).glob("usr/lib/modules/*/initramfs.img"))
     kinds: dict[str, dict] = {
         "older": {},
         "good": {"usr/share/tgos-lab/good": b"good\n"},
@@ -202,15 +203,26 @@ def edges(s: Store, parent: str) -> None:
         "hang": {"usr/lib/bootc/kargs.d/99-tgos-lab-edge.toml": b'kargs = ["systemd.unit=emergency.target"]\n'},
         "fails": {"etc/greenboot/check/required.d/50-tgos-lab.sh": b"#!/bin/bash\n# LAB ONLY\necho the lab wants this check to fail\nexit 1\n"},
         "big": {"usr/share/tgos-lab/big": os.urandom(1 << 30)},
+        "kernel": {str(initramfs.relative_to(root)): initramfs.read_bytes() + bytes(512)},      # other boot files: the kernel passes over the zeros
+        "clash": {"usr/share/tgos-lab-tool/file": b"the image has this file now\n"},            # the extra package tgos-lab-tool has it too
+        "rotated": {}, "next-keys": {}, "after-next": {}, "strange": {}, "unsigned": {},
     }
-    s.derive("lab", parent, keys, {}, 0)
+    signed = {"rotated": "lab-2", "next-keys": "lab-2", "after-next": "lab-3", "strange": "nobodys", "unsigned": None}
+    trusts = {"next-keys": ("lab-2", "lab-3"), "after-next": ("lab-2", "lab-3")}
+    # "older" is installed as it is. The others ask for composefs without fs-verity (D-115), which this machine's kernel does not have: with it
+    # ostree reads all 11 GB at each deployment to work out by itself what the kernel would know.
+    light = {"usr/lib/ostree/prepare-root.conf": b"[composefs]\nenabled = yes\n[sysroot]\nreadonly = true\n"}
+    known = s.load(s.names)
     for n, (name, files) in enumerate(kinds.items()):
+        if name == "older" and name in known:
+            continue
         version = f"{front}.{int(number) + n}"
-        digest = s.derive(name, "lab", {"usr/share/tgos-lab/name": name.encode(), **files},
+        keys = {path: s.public(key) for path, key in zip(KEY_FILES, trusts.get(name, ("lab-1", "lab-2")))}
+        digest = s.derive(name, parent, {"usr/share/tgos-lab/name": name.encode(), **keys, **({} if name == "older" else light), **files},
                           {"io.tgos.lab.edge": name, "org.opencontainers.image.version": version, "version": version}, n)
         s.tag(f"{OWNER}/tgos", f"edge-{name}", digest)
-        s.sign(f"{OWNER}/tgos", "stable", digest, "lab-1")
-        print(f"{name:6} {version} {digest}")
+        s.sign(f"{OWNER}/tgos", "stable", digest, signed.get(name, "lab-1"))
+        print(f"{name:10} {version} {digest}")
 
 
 if __name__ == "__main__":

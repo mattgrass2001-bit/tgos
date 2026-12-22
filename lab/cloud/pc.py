@@ -31,8 +31,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ENV_START = b"# GRUB Environment Block\n"
-UNITS = """dbus-broker.service dbus.socket systemd-journald.service systemd-journal-flush.service systemd-logind.service polkit.service
- greenboot-healthcheck.service tgos-bootentries.service tgos-bootentries-finalize.service tgos-count-next-starts.service tgos-keep-version.service
+UNITS = """dbus-broker.service dbus.socket systemd-journald.service systemd-journal-flush.service systemd-logind.service polkit.service NetworkManager.service
+ greenboot-healthcheck.service greenboot-set-rollback-trigger.service tgos-bootentries.service tgos-bootentries-finalize.service tgos-count-next-starts.service tgos-keep-version.service
  tgos-update-rule.service ostree-boot-complete.service systemd-tmpfiles-setup.service rpm-ostree-fix-shadow-mode.service"""
 
 # In new namespaces, as PID 1 of them, with a private view of the image as the "initramfs" in $I. Everything is gone when it ends.
@@ -41,7 +41,7 @@ set -eu
 mount --make-rprivate /
 I=$WORK/initrd; mkdir -p $I
 mount -t tmpfs t $I; mkdir -p $I/{proc,run,sysroot,dev,sys,etc,tmp}; for l in bin sbin lib lib64; do ln -s usr/$l $I/$l; done
-mkdir $I/usr; mount --bind "$IMAGE/usr" $I/usr
+mkdir $I/usr; mount --bind "$IMAGE/usr" $I/usr; mount --rbind /dev $I/dev
 mount -t proc proc $I/proc; mount -t tmpfs run $I/run; mount -t sysfs -o ro sys $I/sys
 printf '%s\n' "$CMDLINE" >$WORK/cmdline; echo $BOOT_ID >$WORK/boot_id
 mount --bind $WORK/cmdline $I/proc/cmdline
@@ -58,14 +58,17 @@ for d in null zero full random urandom tty fuse; do [ -e /dev/$d ] && { touch $N
 for d in $ROOTDEV $BOOTDEV; do cp -a $d $N/dev/; ln -s ../../${d##*/} $N/dev/disk/by-uuid/$(blkid -s UUID -o value $d); done
 chroot $N /usr/bin/mount -t tmpfs -o mode=1777 tmp /tmp
 bo=$(awk '$2 == "/boot" {print $4}' $N/etc/fstab); mount -t ext4 -o ${bo:-rw} $BOOTDEV $N/boot
-chroot $N /usr/lib/ostree/ostree-remount
 printf '#!/bin/sh\ncase " $* " in *" -q "*|*" --quiet "*) ;; *) echo none;; esac\nexit 1\n' >$N/run/detect-virt; chmod 755 $N/run/detect-virt; mount --bind $N/run/detect-virt $N/usr/bin/systemd-detect-virt
+printf '#!/bin/sh\nexec /usr/bin/env "$@"\n' >$N/run/sudo; chmod 755 $N/run/sudo; mount --bind $N/run/sudo $N/usr/bin/sudo
 S=$N/run/systemd/system; mkdir -p $S/tgos-soft.target.wants $S/network-online.target.wants
 printf '[Unit]\nDescription=The part of TGOS that this machine can run\nAfter=sysinit.target basic.target\n' >$S/tgos-soft.target
 for u in $UNITS; do [ -e $N/usr/lib/systemd/system/$u ] && ln -s /usr/lib/systemd/system/$u $S/tgos-soft.target.wants/$u; done
 for u in $MASK; do ln -sf /dev/null $S/$u; done
 echo $$ >$WORK/started
-cd $N; exec chroot . /usr/bin/env -i container=docker PATH=/usr/bin:/usr/sbin /usr/lib/systemd/systemd --system --unit=tgos-soft.target --show-status=no --log-target=journal
+mkdir -p $N/run/NetworkManager/{conf.d,system-connections}; printf '[connectivity]\nenabled=false\n' >$N/run/NetworkManager/conf.d/lab.conf
+for n in 0 1; do printf '[connection]\nid=lab%s\ntype=ethernet\ninterface-name=eth%s\n[ipv4]\nmethod=manual\naddress1=10.0.%s.15/24\nroute-metric=%s\ngateway=10.0.%s.2\n' $n $n $((n+2)) $((100+n)) $((n+2)) >$N/run/NetworkManager/system-connections/lab$n.nmconnection; done
+chmod 600 $N/run/NetworkManager/system-connections/*
+cd $N; mount --move . /; exec chroot . /usr/bin/env -i container=docker PATH=/usr/bin:/usr/sbin /usr/lib/systemd/systemd --system --unit=tgos-soft.target --show-status=no --log-target=journal
 """
 MASK = """NetworkManager-wait-online.service systemd-udevd.service systemd-udev-trigger.service systemd-udev-settle.service systemd-modules-load.service systemd-sysctl.service
  systemd-hwdb-update.service ldconfig.service systemd-firstboot.service systemd-homed.service systemd-userdbd.service systemd-resolved.service systemd-networkd.service
@@ -85,13 +88,16 @@ def sh(*cmd, check=True, **kw) -> str:
 
 
 class Pc:
-    def __init__(self, disk: Path, image: Path, store: Path, netns: str = "tgospc"):
+    def __init__(self, disk: Path, image: Path, store: Path, netns: str):
         """disk: a raw file on a file system with reflinks. image: an unpacked image with ostree-prepare-root (the "initramfs")."""
         self.disk, self.image, self.store, self.netns = disk, image, store, netns
         self.work = disk.with_suffix(".run")
         self.loop = self.outer = self.pid = None
+        for line in sh("losetup", "-j", disk).splitlines():  # left by a run that was killed; network() has ended its programs
+            self.loop = line.split(":")[0]
+            self.detach()
         self.starts: list[str] = []                         # what happened at each start since the last look
-        self.entry, self.boot_id, self.clock = None, None, None
+        self.entry, self.boot_id = None, None
 
     # --- the disk
     def attach(self) -> None:
@@ -101,16 +107,15 @@ class Pc:
             sh("addpart", self.loop, i, a, b - a + 1)
 
     def detach(self) -> None:
+        """A partition goes only when nothing has it mounted: with the last process of the start."""
         if self.loop:
+            end = time.time() + 30
             for i in (1, 2, 3):
-                sh("delpart", self.loop, i, check=False)
-            for _ in range(50):
-                if not sh("losetup", "-d", self.loop, check=False):
-                    break
-                time.sleep(0.1)
-            end = time.time() + 20
-            while str(self.disk) in sh("losetup", "-a") and time.time() < end:      # still mounted somewhere: gone with the last process
-                time.sleep(0.1)
+                while Path(f"/sys/class/block/{Path(self.loop).name}p{i}").exists() and sh("delpart", self.loop, i, check=False):
+                    if time.time() > end:
+                        raise RuntimeError(f"{self.loop}p{i} stays in use: {sh('lsblk', self.loop, check=False)}")
+                    time.sleep(0.05)
+            sh("losetup", "-d", self.loop)
             self.loop = None
 
     @property
@@ -195,10 +200,13 @@ class Pc:
             self.detach()
             return self.note("stopped")
         self.boot_id = str(uuid.uuid4())
+        for card in ("eth0", "eth1"):                       # as after a cold start; NetworkManager would take what it finds for another's
+            sh("ip", "-n", self.netns, "link", "set", card, "down")
+            sh("ip", "-n", self.netns, "addr", "flush", "dev", card)
         e = {"PATH": os.environ["PATH"], "WORK": str(self.work), "IMAGE": str(self.image), "CMDLINE": options, "BOOT_ID": self.boot_id, "ROOTDEV": self.loop + "p3",
              "BOOTDEV": self.bootdev, "UNITS": UNITS, "MASK": MASK}
         log = open(self.work / "console", "w")
-        self.outer = subprocess.Popen([*(["faketime", self.clock] if self.clock else []), "nsenter", f"--net=/run/netns/{self.netns}", "unshare", "-m", "-p", "-f", "-u", "-i",
+        self.outer = subprocess.Popen(["nsenter", f"--net=/run/netns/{self.netns}", "unshare", "-m", "-p", "-f", "-u", "-i",
                                        "--cgroup", "--kill-child", "bash", "-c", INIT], env=e, stdout=log, stderr=log, stdin=subprocess.DEVNULL, start_new_session=True)
         end = time.time() + 30
         while not (self.work / "started").exists():
@@ -235,7 +243,7 @@ class Pc:
         if not self.running():
             return 255, ""
         try:
-            p = subprocess.run(["nsenter", "-t", str(self.pid), "-m", "-p", "-u", "-i", "-n", "--root", "--wd=/", "/usr/bin/env", "-i", "HOME=/root", "LANG=C.UTF-8",
+            p = subprocess.run(["nsenter", "-t", str(self.pid), "-m", "-p", "-u", "-i", "-n", "--root", "--wdns=/", "/usr/bin/env", "-i", "HOME=/root", "LANG=C.UTF-8",
                                 "PATH=/usr/local/bin:/usr/bin:/usr/sbin", "bash", "-c", command], text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=timeout,
                                stdin=subprocess.DEVNULL)
         except subprocess.TimeoutExpired as exc:
@@ -316,18 +324,38 @@ class Pc:
         return self.out(f"journalctl {what} --no-pager -o short-monotonic")
 
 
-def network(store: Path, netns: str = "tgospc") -> None:
-    """The namespace in which 10.0.2.2 is lab/cloud/registry.py."""
-    if not Path(f"/run/netns/{netns}").exists():
-        sh("ip", "netns", "add", netns)
-        sh("ip", "-n", netns, "link", "set", "lo", "up")
-        sh("ip", "-n", netns, "addr", "add", "10.0.2.2/32", "dev", "lo")
-    if not sh("ip", "netns", "pids", netns, check=False).strip():
-        subprocess.Popen(["ip", "netns", "exec", netns, sys.executable, HERE / "registry.py", store, "443", "5081", store / "ca/srv.crt", store / "ca/srv.key"],
-                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-        time.sleep(1)
+def network(store: Path, netns: str) -> Path:
+    """The PC's network cards (namespace NETNS) and what is at the other end (NETNS-net): 10.0.2.2 is lab/cloud/registry.py, with tags of its
+    own over STORE's blobs. Gives the folder of the tags."""
+    own = store / "soft" / netns
+    shutil.rmtree(own, ignore_errors=True)
+    own.mkdir(parents=True)
+    (own / "blobs").symlink_to(store / "blobs")
+    shutil.copy(store / "tags.json", own)
+    shutil.copy(store / "names.json", own)
+    far = netns + "-net"
+    for name in (netns, far):
+        for pid in sh("ip", "netns", "pids", name, check=False).split():
+            if pid.isdigit():
+                os.kill(int(pid), signal.SIGKILL)
+        sh("ip", "netns", "del", name, check=False)
+        sh("ip", "netns", "add", name)
+        sh("ip", "-n", name, "link", "set", "lo", "up")
+    for n in (0, 1):                                        # two network cards, the second one without a cable: link(1, True)
+        sh("ip", "-n", netns, "link", "add", f"eth{n}", "type", "veth", "peer", "name", f"port{n}", "netns", far)
+        sh("ip", "-n", far, "addr", "add", f"10.0.{n + 2}.2/24", "dev", f"port{n}")
+    sh("ip", "-n", far, "addr", "add", "10.0.2.2/32", "dev", "lo")   # over either card
+    sh("ip", "-n", far, "link", "set", "port0", "up")
+    subprocess.Popen(["ip", "netns", "exec", far, sys.executable, HERE / "registry.py", own, "443", "5081", store / "ca/srv.crt", store / "ca/srv.key"],
+                     env={**os.environ, "LAB_LISTEN": "0.0.0.0"}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    time.sleep(1)
+    return own
 
 
-def control(netns: str = "tgospc", **change) -> dict:
+def cable(netns: str, card: int, there: bool) -> None:
+    sh("ip", "-n", netns + "-net", "link", "set", f"port{card}", "up" if there else "down")
+
+
+def control(netns: str, **change) -> dict:
     data = ["-d", json.dumps(change)] if change else []
-    return json.loads(sh("ip", "netns", "exec", netns, "curl", "-s", "--noproxy", "*", *data, "http://127.0.0.1:5081/"))
+    return json.loads(sh("ip", "netns", "exec", netns + "-net", "curl", "-s", "--noproxy", "*", *data, "http://127.0.0.1:5081/"))

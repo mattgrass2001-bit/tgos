@@ -6,7 +6,7 @@
 STORE/blobs/sha256/HEX      every blob and manifest, each under its own digest (skopeo copy --dest-shared-blob-dir)
 STORE/tags.json             {"OWNER/NAME": {"TAG": "sha256:..."}}
 
-The VM's name for 10.0.2.2 is ghcr.io, and only that VM knows the certificate's CA. What is served are the published images with their
+LAB_LISTEN is the address to listen on (127.0.0.1). The VM's name for 10.0.2.2 is ghcr.io, and only that VM knows the certificate's CA. What is served are the published images with their
 published signatures, so the VM's own rule for signatures judges them. Nothing outside the machine is asked or changed.
 
 CONTROL-PORT (plain HTTP on 127.0.0.1): GET / gives the state and the log since the last GET; POST a JSON object to change
@@ -18,6 +18,7 @@ CONTROL-PORT (plain HTTP on 127.0.0.1): GET / gives the state and the log since 
 """
 import http.server
 import json
+import os
 import re
 import ssl
 import sys
@@ -170,7 +171,7 @@ if __name__ == "__main__":
     TAGS.exists() or TAGS.write_text("{}")
     tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     tls.load_cert_chain(sys.argv[4], sys.argv[5])
-    front = Server(("127.0.0.1", int(sys.argv[2])), Registry)
+    front = Server((os.environ.get("LAB_LISTEN", "127.0.0.1"), int(sys.argv[2])), Registry)
     front.socket = tls.wrap_socket(front.socket, server_side=True, do_handshake_on_connect=False)
     threading.Thread(target=front.serve_forever, daemon=True).start()
     Server(("127.0.0.1", int(sys.argv[3])), Control).serve_forever()

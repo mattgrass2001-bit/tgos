@@ -1,0 +1,500 @@
+#!/usr/bin/env python3
+"""The cases of lab/edge-cases.py about updates and recovery, and more of them, on soft PCs (lab/cloud/pc.py). LAB ONLY, as root.
+
+  soft-edge.py list
+  soft-edge.py run --store STORE --disk OLDER.raw --initrd IMAGE-ROOT [--jobs 3] [--rounds 5] [--seed N] CASE... | all
+  soft-edge.py shell --store STORE --disk OLDER.raw --initrd IMAGE-ROOT       one PC, started; its number for nsenter
+
+OLDER.raw is a disk of lab/cloud/install-disk.sh with the version "older" of lab/cloud/images.py. Each case has a PC, a network and a registry of its own.
+Level: UNIT with real programs (pc.py says what is not real). Results: $LAB_OUT, else ./lab-out/soft/.
+"""
+import argparse
+import importlib.util
+import json
+import os
+import random
+import signal
+import subprocess
+import sys
+import time
+import traceback
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+from pc import Pc, cable, control, network, sh  # noqa: E402
+
+spec = importlib.util.spec_from_file_location("edge_cases", HERE.parent / "edge-cases.py")
+ec = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(ec)
+Failed, OUT = ec.Failed, Path(os.environ.get("LAB_OUT", "lab-out")) / "soft"
+TAG = {"mattgrass2001-bit/tgos": "stable"}
+VM_ONLY = "needs a VM"
+
+
+class SoftEdge(ec.Edge):
+    """lab/edge-cases.py's Edge, with a soft PC in place of the lab's VM."""
+
+    def __init__(self, report, pc: Pc, base: Path, rounds: int, rng: random.Random):
+        self.r, self.pc, self.base, self.rounds, self.rng, self.hours = report, pc, base, rounds, rng, 1
+        self.images = json.loads((pc.store / "names.json").read_text())
+        self.dir = pc.work
+
+    # --- the machine
+    def start(self, extra: str = "", wait: bool = True, choice: int | None = None) -> str:
+        if extra:
+            raise Failed(f"{VM_ONLY}: {extra}")
+        how = self.pc.start(choice)
+        if wait:
+            self.up()
+        return how
+
+    def cut(self) -> None:
+        if self.pc.running():
+            self.pc.cut()
+        else:
+            self.pc.kill()
+
+    def off(self) -> None:
+        if self.pc.running():
+            self.pc.off()
+
+    def revert(self, snapshot: str) -> None:
+        self.pc.back_to(self.base)
+
+    def running(self) -> bool:
+        return self.pc.running()
+
+    def qmp(self, command: str, **arguments) -> dict:
+        raise Failed(f"{VM_ONLY}: {command}")
+
+    def ssh(self, command: str, timeout: float = 900) -> tuple[int, str]:
+        return self.pc.sh(command, timeout)
+
+    def follow(self) -> str:
+        """The system has gone down by itself, or goes down now: the next start, as a PC makes it."""
+        self.pc.ended()
+        return self.pc.start()
+
+    def up(self, limit: float = 600) -> str:
+        """Until a start has ended and stays: greenboot restarts the PC after a failed check."""
+        end = time.time() + limit
+        while time.time() < end:
+            if not self.pc.running():
+                if self.pc.outer is None:
+                    raise Failed(f"the PC does not run: {self.pc.starts[-3:]}")
+                self.follow()
+            elif self.pc.settle():
+                time.sleep(1.5)                             # greenboot's restart is a job of its own
+                if self.pc.running() and self.out("systemctl is-system-running") not in ("stopping", ""):
+                    return self.out("systemctl is-system-running")
+        raise Failed("the starts do not end")
+
+    def restart(self) -> None:
+        self.ssh("systemctl reboot --no-block", 30)
+        if self.follow() == "runs":
+            self.up()
+
+    def until_login(self, most: int = 9, limit: float = 600, choose_at: int | None = None) -> list[str]:
+        """From now on: a start that stops is ended with the reset button. Ends at the first start whose check has run and that stays."""
+        seen = []
+        if self.pc.running() and self.out("systemctl is-system-running") in ("stopping", ""):
+            how = self.follow()
+        else:
+            how = "runs" if self.pc.running() else self.pc.starts[-1]
+        while how != "runs":
+            seen.append(how)
+            if len(seen) > most:
+                raise Failed(f"more than {most} starts stopped: {seen}")
+            chosen = choose_at == len(seen)
+            if chosen:
+                seen.append("second entry chosen")
+            how = self.pc.start(1 if chosen else None)
+        self.up(limit)
+        return [*seen, "login"]
+
+    def random_cuts(self, most: int = 3) -> str:
+        """The restart into a loaded update, with up to MOST power cuts at random moments. The PC starts by itself after a restart."""
+        self.ssh("systemctl reboot --no-block", 30)
+        cuts = [round(self.rng.uniform(0.1, 14), 1) for _ in range(self.rng.randint(1, most))]
+        for t in cuts:
+            end = time.time() + t
+            while time.time() < end:
+                if self.pc.outer is not None and not self.pc.running():
+                    self.follow()
+                time.sleep(0.02)
+            self.cut()
+            self.pc.start()
+        return f"power cuts after {', '.join(map(str, cuts))} s"
+
+    # --- what the cases have in common
+    def runs_now(self, what: str) -> None:
+        """What runs is the next start too, and its start passed the check."""
+        self.runs(self.names().split(" | ")[0].strip("*+"), what)
+
+    def pc_entries(self) -> list[dict]:
+        self.pc.attach()
+        try:
+            return self.pc.entries()
+        finally:
+            self.pc.detach()
+
+    def names(self) -> str:
+        return self.pc.menu()
+
+    def serve(self, name: str) -> str:
+        control(self.pc.netns, tags={"mattgrass2001-bit/tgos": {"stable": self.images[name]}})
+        return self.images[name]
+
+    def verdict(self, want: int = 0) -> None:
+        """Not here: no TPM and no Secure Boot."""
+
+    def sleep(self, seconds: int) -> bool:
+        raise Failed(f"{VM_ONLY}: sleep")
+
+
+CASES = {}
+
+
+def case(numbers: str, name: str | None = None):
+    def add(f):
+        CASES[name or f.__name__.replace("_", "-")] = (f, numbers)
+        return f
+    return add
+
+
+for _name in ("cuts-with-a-broken-update", "cuts-with-a-good-update", "neither-version-passes", "older-version-chosen-while-the-way-back-is-pending", "full-disk",
+              "full-boot-partition", "three-updaters-at-once", "zombie-update", "a-release-during-a-download", "ten-updates-and-ways-back"):
+    CASES[_name] = (ec.CASES[_name][0], " ".join(ec.CASES[_name][1]) or "criterion")
+
+
+GIB = 1 << 30
+DAILY = "systemctl reset-failed uupd.service; systemctl start uupd.service; echo exit $?"
+
+
+def net(v: SoftEdge, **change) -> dict:
+    return control(v.pc.netns, **change)
+
+
+def daily(v: SoftEdge) -> str:
+    """The daily update, with uupd's own second try, and what it said last."""
+    rc = v.out(DAILY, 2000).splitlines()[-1]
+    v.out("for i in $(seq 900); do case $(systemctl show -P ActiveState uupd.service) in activating|deactivating) sleep 1;; *) break;; esac; done", 1000)
+    why = v.out("journalctl -b -u uupd.service --no-pager -o cat | grep -iE 'error|fail|space' | grep -v 'Failed to read pids' | tail -2")
+    v.r.say(f"uupd.service: {rc}; {why[-500:]}")
+    return rc
+
+
+def person_sees(v: SoftEdge) -> str:
+    text = v.out("/usr/libexec/tgos/tgos-failed-updates status")
+    v.r.say("ujust tgos-updates status:\n    " + text.replace("\n", "\n    "))
+    return text
+
+
+@case("2.1")
+def network_goes_at_99_percent(v: SoftEdge):
+    """The cable goes at 99 % of the new layer, then a restart; the same with a power cut; the same with a server that only falls silent."""
+    v.serve("big")
+    for how in ("a restart", "a power cut", "silence, then a restart"):
+        cut = {"cut_at" if how != "silence, then a restart" else "hold_at": GIB * 99 // 100}
+        net(v, **cut)
+        v.ssh("systemctl reset-failed uupd.service; systemctl start --no-block uupd.service", 30)
+        end = time.time() + 400
+        while time.time() < end and net(v)["sent"] < GIB * 98 // 100:
+            time.sleep(0.5)
+        time.sleep(3)
+        net(v, down=how != "silence, then a restart")
+        begin = time.time()
+        if how == "a power cut":
+            v.cut()
+            v.start()
+        else:
+            v.restart()
+        v.r.say(f"--- the update stopped at 99 %, then {how}: {time.time() - begin:.0f} s to the next login")
+        net(v, down=False, cut_at=None, hold_at=None)
+        v.runs("older", f"99 %, then {how}")
+        v.r.check("big" not in v.names(), "nothing of the update is in the boot menu")
+        control(v.pc.netns, sent=0)
+    v.update("big")
+    v.restart()
+    v.runs("big", "the update arrives at the next try")
+
+
+@case("2.9")
+def another_network_card_in_the_middle(v: SoftEdge):
+    """The cable's card goes in the middle of a download, and another one comes."""
+    v.serve("big")
+    net(v, rate=40_000_000)
+    v.ssh("systemctl start --no-block uupd.service", 30)
+    while net(v)["sent"] < GIB // 3:
+        time.sleep(0.5)
+    cable(v.pc.netns, 1, True)
+    time.sleep(2)
+    cable(v.pc.netns, 0, False)
+    begin = time.time()
+    v.out("for i in $(seq 1500); do case $(systemctl show -P ActiveState uupd.service) in activating|deactivating) sleep 1;; *) break;; esac; done", 1600)
+    v.r.say(f"--- the update went on or ended {time.time() - begin:.0f} s after the change: {v.names()}; {v.out('ip -br a')}")
+    if "+big" not in v.names():
+        v.update("big")
+    v.restart()
+    v.runs("big", "the update arrives over the other card")
+
+
+@case("2.5")
+def an_extra_package_does_not_fit(v: SoftEdge):
+    """An extra package owns a file that the update brings too, so the two cannot be put together."""
+    v.r.say(v.out("rpm-ostree install tgos-lab-tool 2>&1 | tail -3", 1800))
+    v.restart()
+    v.r.check(v.names().startswith("*older(tgos-lab-tool)"), f"the package is there ({v.names()})")
+    v.runs_now("with the package")
+    v.serve("clash")
+    for day in (1, 2):
+        rc = daily(v)
+        v.r.check(rc != "exit 0", f"day {day}: the daily update says that it failed ({rc})")
+        v.r.check("clash" not in v.names(), f"the update is not loaded ({v.names()})")
+        text = person_sees(v)
+        v.r.check("with an error" in text, "the person can see that the last update failed")
+        v.restart()
+        v.runs_now(f"day {day}, after the refused update")
+    v.r.check(v.names().startswith("*older(tgos-lab-tool)"), f"still the version before, with its package ({v.names()})")
+    v.r.say(v.out("rpm-ostree uninstall tgos-lab-tool 2>&1 | tail -3", 1800))
+    daily(v)
+    v.restart()
+    v.runs_now("without the package the update arrives")
+    v.r.check(v.names().startswith("*clash"), v.names())
+
+
+@case("2.8 11.9")
+def the_registry_is_gone(v: SoftEdge):
+    """No answer, errors and an address that does not exist, for some days each, with a restart after each day."""
+    v.serve("good")
+    for what in ({"down": True}, {"down": False, "status": 500}, {"status": 404}, {"status": 0}):
+        if what == {"status": 0}:
+            cable(v.pc.netns, 0, False)
+            what = "no network at all"
+        else:
+            net(v, **what)
+        begin = time.time()
+        rc = daily(v)
+        v.r.check(rc != "exit 0" and "+" not in v.names(), f"{what}: the daily update failed after {time.time() - begin:.0f} s ({rc}, {v.names()})")
+        person_sees(v)
+        v.restart()
+        v.runs("older", f"{what}: the next start")
+    cable(v.pc.netns, 0, True)
+    net(v, down=False, status=0)
+    v.update("good")
+    v.restart()
+    v.runs("good", "the registry answers again: the update arrives")
+
+
+@case("11.1 2.6")
+def forgotten_while_the_key_changed(v: SoftEdge):
+    """The signing key changes while the PC is off: with the key that the PC has as its spare, and, after two changes, with one it has never seen."""
+    for name in ("strange", "unsigned", "after-next"):
+        v.serve(name)
+        rc = daily(v)
+        v.r.check(rc != "exit 0" and name not in v.names(), f"\"{name}\", signed with a key that this PC does not know or not at all, is refused ({rc}, {v.names()})")
+    person_sees(v)
+    v.restart()
+    v.runs("older", "after three refused updates")
+    v.update("rotated")
+    v.restart()
+    v.runs("rotated", "signed with the spare key")
+    v.update("next-keys")
+    v.restart()
+    v.runs("next-keys", "which brings the next key")
+    v.update("after-next")
+    v.restart()
+    v.runs("after-next", "signed with that key")
+
+
+@case("2.2 1.7")
+def full_disk_at_the_restart(v: SoftEdge):
+    """The disk fills up after the update is loaded: writing it into the boot menu happens at the shutdown."""
+    v.update("good")
+    v.fill("/var", 0)
+    v.restart()
+    now = v.names().split(" | ")[0].strip("*+")
+    v.r.check(now in ("older", "good"), f"{now} runs")
+    v.runs(now, "after a restart with a full disk")
+    v.empty("/var")
+    if now != "good":
+        v.update("good")
+        v.restart()
+    v.runs("good", "with room again the update runs")
+
+
+@case("1.1 2.1")
+def cuts_while_the_update_loads(v: SoftEdge):
+    """Power cuts at random moments of the daily update, before any restart."""
+    v.serve("kernel")
+    for n in range(v.rounds * 2):
+        v.ssh("systemctl start --no-block uupd.service", 30)
+        t = v.rng.uniform(0.5, 115)
+        time.sleep(t)
+        now = v.out("ls /run/ostree/staged-deployment 2>/dev/null")
+        v.cut()
+        v.start()
+        v.runs("older", f"cut {n + 1}, {t:.0f} s into the update{' (it was loaded)' if now else ''}")
+    v.update("kernel")
+    v.restart()
+    v.runs("kernel", "the update arrives after all")
+    v.r.say(v.out("ostree admin status; ls /boot/ostree /ostree/deploy/default/deploy; df -h /boot | tail -1"))
+
+
+@case("everything at once")
+def random_lives(v: SoftEdge):
+    """Lives of PCs: updates that work and do not, packages, ways back, full disks, a network that goes, restarts and power cuts, in any order.
+    After each step the PC must come to a login by itself, and after each life the next good update must arrive."""
+    for life in range(v.rounds):
+        v.revert("base")
+        v.start()
+        for step in range(v.rng.randint(6, 14)):
+            what = v.rng.choices(STEPS, [s[2] for s in STEPS])[0]
+            v.r.say(f"--- life {life + 1}, step {step + 1}: {what[0]}")
+            v.pc.starts.clear()
+            what[1](v)
+            if v.pc.outer is None or not v.pc.running() or v.out("systemctl is-system-running") in ("stopping", ""):
+                v.until_login()
+            else:
+                v.up()
+            v.r.check(v.pc.starts.count("stopped") <= 9 and not {"menu", "firmware"} & set(v.pc.starts), f"at the login ({v.names()}; starts: {', '.join(v.pc.starts) or 'none'})")
+        v.pc.starts.clear()
+        net(v, down=False, cut_at=None, hold_at=None, status=0)
+        cable(v.pc.netns, 0, True)
+        for folder in ("/var", "/boot"):
+            v.empty(folder)
+        v.out("systemctl stop uupd.service", 700)
+        v.serve("newer")
+        for _ in range(3):
+            daily(v)
+            v.restart()
+            if v.names().startswith("*newer"):
+                break
+        v.r.check(v.names().startswith("*newer"), f"life {life + 1}: the next good update arrives ({v.names()})")
+        v.runs_now(f"life {life + 1}: and runs")
+
+
+def by_hand(command: str, limit: int = 1500):
+    return lambda v: v.r.say("    " + v.out(f"{command} 2>&1 | tail -2", limit).replace("\n", "\n    ")[-400:])
+
+
+def part_of_an_update(v: SoftEdge) -> None:
+    v.ssh("systemctl reset-failed uupd.service; systemctl start --no-block uupd.service", 30)
+    time.sleep(v.rng.uniform(0, 130))
+
+
+def update_and_cut(v: SoftEdge) -> None:
+    part_of_an_update(v)
+    v.cut()
+    v.pc.start()
+
+
+def cuts_at_a_restart(v: SoftEdge) -> None:
+    v.r.say("    " + v.random_cuts())
+
+
+def second_entry(v: SoftEdge) -> None:
+    v.off()
+    v.pc.start(1 if len(v.pc_entries()) > 1 else None)
+
+
+def bad_net(v: SoftEdge) -> None:
+    net(v, **v.rng.choice([{"down": True}, {"down": False}, {"status": 500}, {"status": 0}, {"cut_at": v.rng.randrange(GIB)}, {"cut_at": None}]))
+
+
+STEPS = [
+    ("another version is published", lambda v: v.r.say("    " + (n := v.rng.choice(["good", "newer", "hang", "hang", "fails", "fails", "kernel", "big"])) + v.serve(n)[:0]), 5),
+    ("the daily update", lambda v: daily(v), 5),
+    ("bootc upgrade", by_hand("bootc upgrade"), 1),
+    ("rpm-ostree install cowsay", by_hand("rpm-ostree install cowsay"), 1),
+    ("rpm-ostree uninstall cowsay", by_hand("rpm-ostree uninstall cowsay"), 1),
+    ("rpm-ostree cleanup -p", by_hand("rpm-ostree cleanup -p"), 0.5),
+    ("tgos-updates back", by_hand("printf 'y\\ny\\n' | /usr/libexec/tgos/tgos-failed-updates back"), 1.5),
+    ("a restart", lambda v: v.restart(), 5),
+    ("power cuts around a restart", cuts_at_a_restart, 4),
+    ("a power cut in the middle of an update", update_and_cut, 1.5),
+    ("a restart in the middle of an update", lambda v: (part_of_an_update(v), v.restart()), 1),
+    ("the second entry is chosen", second_entry, 1.5),
+    ("the disk is full", lambda v: v.fill("/var", v.rng.choice([0, 50 << 20, 700 << 20])), 0.7),
+    ("the disk has room", lambda v: v.empty("/var"), 1),
+    ("/boot is full", lambda v: v.fill("/boot", v.rng.choice([0, 100 << 20])), 0.7),
+    ("/boot has room", lambda v: v.empty("/boot"), 1),
+    ("the network", bad_net, 1),
+]
+
+
+def one(a, name: str, slot: int, base: Path, store: Path) -> tuple[str, bool, float]:
+    f, numbers = CASES[name]
+    begin, netns = time.time(), f"tgospc{slot}"
+    r = ec.Report(OUT / f"{name}.txt")
+    pc = Pc(base.parent / f"pc{slot}.raw", a.initrd, network(store, netns), netns)
+    v = SoftEdge(r, pc, base, a.rounds, random.Random(f"{a.seed}-{name}"))
+    r.say(f"{name}: cases {numbers}. UNIT, soft PC (lab/cloud/pc.py). {time.strftime('%F %TZ', time.gmtime())}, seed {a.seed}")
+    try:
+        v.revert("base")
+        v.start()
+        f(v)
+    except (Failed, subprocess.SubprocessError, OSError, RuntimeError, AssertionError) as exc:
+        r.check(False, f"the case ended early: {exc}\n{traceback.format_exc(limit=-4)}")
+    finally:
+        pc.kill()
+        r.say(f"starts: {', '.join(pc.starts)}")
+        r.say(f"RESULT: {'FAIL' if r.bad or not r.good else 'PASS'} ({r.good} checks passed, {r.bad} failed, {time.time() - begin:.0f} s)")
+        if not (r.bad and a.keep):
+            pc.disk.unlink(missing_ok=True)
+    return name, bool(r.good and not r.bad), time.time() - begin
+
+
+def main() -> int:
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))       # the PCs end with it
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="do", required=True)
+    sub.add_parser("list")
+    for do in ("run", "shell"):
+        p = sub.add_parser(do)
+        p.add_argument("--store", type=Path, required=True)
+        p.add_argument("--disk", type=Path, required=True)
+        p.add_argument("--initrd", type=Path, required=True)
+        p.add_argument("--jobs", type=int, default=3)
+        p.add_argument("--rounds", type=int, default=5)
+        p.add_argument("--seed", type=int, default=int(time.time()))
+        p.add_argument("--keep", action="store_true", help="keep the disk of a case that failed")
+        p.add_argument("--slot", type=int, default=9)
+        p.add_argument("cases", nargs="*")
+    a = ap.parse_args()
+    if a.do == "list":
+        print("\n".join(f"{n:55} {c[1]}" for n, c in CASES.items()))
+        return 0
+    if a.do == "shell":
+        store = network(a.store, f"tgospc{a.slot}")
+        pc = Pc(a.disk.parent / f"pc{a.slot}.raw", a.initrd, store, f"tgospc{a.slot}")
+        pc.back_to(a.disk)
+        t = time.time()
+        print(pc.start(), pc.settle(), f"{time.time() - t:.1f} s", pc.menu(), f"nsenter -t {pc.pid} -m -p -u -i -n --root --wdns=/ bash", flush=True)
+        try:
+            pc.outer.wait()
+        finally:
+            pc.kill()
+        return 0
+    names = list(CASES) if a.cases == ["all"] else a.cases
+    if unknown := set(names) - set(CASES):
+        raise SystemExit(f"no such case: {', '.join(sorted(unknown))}")
+    free, results = list(range(a.jobs)), []
+
+    def go(name):
+        slot = free.pop()
+        try:
+            return one(a, name, slot, a.disk, a.store)
+        finally:
+            free.append(slot)
+    with ThreadPoolExecutor(a.jobs) as pool:
+        for name, good, took in pool.map(go, names):
+            results.append(good)
+            print(f"{'pass' if good else 'FAIL'}  {name} ({took:.0f} s)", flush=True)
+    return 0 if all(results) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
