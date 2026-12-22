@@ -110,7 +110,8 @@ without explicit permission. For that first PC the project lead gave it.
    - Some firmware TPMs (AMD, some Intel) do not store their EK certificate. The agent then fetches it from the TPM vendor's
      service, so the test machine needs internet access. `ONLINE_EK_CERT=no` in `/etc/tgos/attestation.conf` stops that.
    - Stop the verifier after the test. It is a development tool without the limits a public service needs, and it keeps
-     its private key and all evidence, with the TPM's certificate, in its state directory: keep that outside this repository.
+     its private key and the evidence it received, with the TPM's certificate, in its state directory: keep that outside this
+     repository.
 5. **Attacks on the attestation,** with the test machine's own TPM and without a restart. On the test machine, in Protected
    Gaming Mode, with every game closed, in a copy of this repository:
    ```
