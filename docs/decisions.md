@@ -191,6 +191,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-212](#d-212) | greenboot's line for the login is kept in memory, so that a full disk does not end the start-up check before it began | accepted | 2026-12-22 |
 | [D-213](#d-213) | An update that is loaded in a start whose check did not run gets a count of its own when the running version has one | accepted | 2026-12-22 |
 | [D-215](#d-215) | TGOS baseline 1: 19 checks passed on a basis the TPM binds, and no failure the attester reports; every signed result judges it, and `tgos verify-result --require-baseline 1` asks for it; a released version never changes | accepted; `dev` (0.1.9) | 2026-12-22 |
+| [D-216](#d-216) | Version 2 of the initrd's posture word names the devices of identity groups, and K-13 exempts an AMD APU's GPU as IO-1 does, once its driver has registered a card | accepted | 2026-12-22 |
 
 ## Records
 
@@ -5448,7 +5449,7 @@ patched packages (2026-12-22).**
     a group's default domain, so a later bind to VFIO does not show either. D-097's kernel record would follow these.
   - A device reports its class itself. One that reports a false class to hide without a group is not caught.
   - The word counts group types and names no device. From Linux 7.4 the AMD IOMMU driver gives the GPU in an APU an
-    `identity` group whatever `amd_iommu=force_isolation` says; IO-1 exempts exactly that group, K-13 cannot (KI-210).
+    `identity` group whatever `amd_iommu=force_isolation` says; IO-1 exempts exactly that group, K-13 could not (KI-210); since version 2 of the word it can ([D-216](#d-216)).
     Before TGOS boots such a kernel, the word must name the devices of each `identity` group.
   - The word does not say whether the kernel has `CONFIG_BPF_LSM`: the list of running modules shows whether bpf runs,
     which is the state K-5 asks for.
@@ -5960,3 +5961,79 @@ names it (2026-12-22).**
   - Not an anti-cheat decision. No vendor has said it accepts baseline 1 or any other.
 - **Evidence:** E-470, [record](../evidence/baseline/e470/README.md), `tests/test_baseline.py`; review RB-1 to RB-10 in the
   record.
+
+### D-216
+
+**Version 2 of the initrd's posture word names the devices of identity groups, and K-13 exempts an AMD APU's GPU as IO-1
+does (2026-12-22)**
+
+- **Status:** accepted and built (E-471, UNIT). No start has measured version 2: not a lab VM, not a PC. K-13 stays shown
+  and not counted ([D-180](#d-180)). The exemption has not met a real AMD APU on Linux 7.4 **[UNTESTED]**, and whether
+  its GPU driver has registered the card when the initrd reads the state, or within the wait below, is not known
+  **[UNTESTED]**: where it has not, K-13 says `unknown` on that PC.
+- **Context:** from Linux 7.4 (commit `bf5bdfd1f8d4`, `quirks_force_identity_mapping()`), the AMD IOMMU driver puts the
+  GPU in an APU into an `identity` domain whatever `amd_iommu=force_isolation` says. IO-1 exempts exactly that group from
+  the agent's report (`RuntimeState.amd_apu_igpu_identity_groups`, review policy-8 and DV-R08). Version 1 of the word
+  counted groups by type and named no device, so K-13 would have failed every PC with an AMD APU from 7.4 on, and a
+  test kept every released kernel before 7.4 ([KI-210](known-issues.md)). Linux 7.4 was at rc7 on 2026-12-22, so a base
+  with it can come in weeks.
+- **Decision:**
+  - `tgos-measure-deployment` measures `tgos-posture:v2`: version 1's fields, then `kernel=` (`/proc/sys/kernel/osrelease`),
+    `mem_encrypt=` (1 when the first `flags` line of `/proc/cpuinfo` holds the word `sme` or `sev`, IO-1's CPU flags) and
+    `identity=`: the devices of each identity group, groups separated by `,` and a group's devices by `+`. Each device is
+    `vendor.class.bridge.iommu.removable.driver.drm`, read as the agent reads them (`collectors.iommu_group_identity`):
+    the vendor and the class in four hex digits, the vendor of the PCI device above it or `root`, `ivhd`/`dmar`/`-` for
+    the IOMMU unit, `f`/`r`/`u`/`-` for the `removable` file, the bound driver or `-`, and `1` when the device has a `drm`
+    directory.
+  - The script writes `?` for more than two devices in identity groups, a count over 9999, a list of security modules over
+    96 characters (version 1 allowed 200) and a kernel release over 48, so that the word stays under the 512 characters
+    that the verifier reads of a PCR 11 word, whatever the PC has (`tests/test_posture.py` builds the longest word).
+  - The verifier reads both versions. A version 2 word whose devices do not fit its count of identity groups is not
+    read. A version 1 word keeps its reading: an identity group fails.
+  - K-13 exempts an identity group when every device in it has the shape that IO-1 accepts (vendor `1002`, class
+    `0300` or `0380`, not behind an ATI bridge, behind an AMD-Vi unit, not removable), its driver is `amdgpu` or `radeon`,
+    and it has registered a card (`drm` 1). The exemption applies on kernels from 7.4 on, or without
+    `amd_iommu=force_isolation` on the measured line, and not with memory encryption (the word's `mem_encrypt` 1, or
+    `mem_encrypt=` other than `off` on the measured line), as in IO-1. K-13 reads `force_isolation` and `mem_encrypt=` from
+    the measured command line.
+  - A group with the APU's shape whose driver is missing or has not registered a card yet is `unknown`, not `fail` and not
+    exempt. Where such a device is in an identity group, the script waits for its card before it reads the state, at most
+    five seconds (`GPU_WAIT`, review RV471-2); every other PC reads at once. A device with no driver at all counts as
+    waiting, so on Linux 7.4 and later an APU's PC that starts with `nomodeset`, or whose `amdgpu` refuses the GPU or is
+    missing, waits the full five seconds at every protected start, and K-13 says `unknown` (the release thread's review).
+    Linux 7.3 translates the APU's GPU under `amd_iommu=force_isolation` (KI-210), so the script does not wait there.
+    An unread kernel release or unread encryption flags leave K-13 `unknown` where the exemption could apply. With more
+    identity devices than the word names, one group is `unknown` and the others fail: a PC has one integrated GPU, and a
+    PC with passthrough in effect must still fail, as in IO-1 and version 1 (review RV471-1). Memory encryption and another driver (for example `vfio-pci`) rule
+    the exemption out first, whatever else is unread (review RV471-4).
+- **Why the card, when IO-1 needs only the driver:** the initrd reads the state once, possibly while the GPU driver is
+  still probing. The driver link stands from the start of a probe (`drivers/base/dd.c` `really_probe()` adds it, then
+  probes, and removes it when the probe fails), so a device that only claims to be AMD's GPU, such as a DMA card in an
+  internal slot, has `driver=amdgpu` for a moment. A registered card shows that the probe went through. The agent reads
+  later, after probing has ended.
+- **Rejected alternatives and why:**
+  1. Exempt an identity group by its shape alone. A DMA card in an internal slot can report vendor `1002` and class
+     `0300`; it cannot pass the GPU driver's initialisation (IO-1's reason for the driver).
+  2. Wait in the initrd on every start until the GPU drivers have finished, or not wait at all. The first costs every PC
+     the wait; the second would leave most APU PCs `unknown` if amdgpu is still probing then. The script waits only where
+     an AMD display device in an identity group has no card yet, and at most five seconds; where the initramfs has no GPU
+     driver, such a PC loses those five seconds at every start.
+  3. Raise the verifier's word limit from 512 characters. A verifier with the old limit refuses a log with a longer word
+     or keeps the word's digest without its text (`eventlog/systemd_log.py`). The limits keep version 2 under 512.
+  4. A second word for the devices. K-11 accepts the posture word in one place; a second word needs a second place, and
+     a verifier from before E-471 would fail K-11 on it.
+  5. Take the kernel release from K-10's boot-files entry. The word is self-contained, and the kernel says its own
+     release.
+- **Consequences:**
+  - The posture word, and with it the TGOS initramfs's digest, changes. The next release's `boot-files.json` entry comes
+    from that release's build, as always.
+  - A verifier from E-377 to E-470 reads a version 2 word as one it cannot read: K-13 `unknown`, K-11 unchanged (it accepts
+    any `tgos-posture:` word in its place).
+  - The word now names devices of identity groups: on a healthy PC none, on an AMD APU with Linux 7.4 one (its GPU). The
+    vendor, class and driver of a GPU are not personal data, but they add to what a verifier learns about the PC.
+  - KI-210's test now allows a released kernel from 7.4 on, as long as the initrd measures version 2.
+  - On an AMD APU PC with Linux 7.4 whose GPU driver is slow, a protected start can take up to five seconds longer.
+- **Not solved:** an Intel or other GPU that a future kernel puts into an identity domain; the word names it, and K-13
+  fails it. A device that appears later is still not covered (D-180).
+- **Evidence:** E-471, [record](../evidence/posture/e471/README.md), `tests/test_posture.py` (section 4, and the same
+  decision as IO-1 on the same `/sys`), `tests/test_pin_initrd_scripts.py`; review RV471-1 to RV471-6 in the record.

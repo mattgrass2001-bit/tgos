@@ -882,7 +882,9 @@ def posture_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk: W
     published initrd read and measured into PCR 11 (posture.py): lockdown, the running security modules (the BPF LSM),
     enforced module signatures and the IOMMU's groups. States, where K-3, K-5 and IO-1 see what the command line asked
     for. The word proves something only where K-11's words do (pcr11_reading()), whether or not the deployment is listed.
-    Shown and NOT counted in the verdict (D-180): no start has measured it yet."""
+    From word version 2 (E-471, D-216) an identity group that holds an AMD APU's GPU is exempted as IO-1 exempts it, on
+    the measured line's amd_iommu=force_isolation and mem_encrypt= (posture.judge). Shown and NOT counted in the verdict
+    (D-180)."""
     from .deployment import deployments_for
     from . import posture as ps
     from .posture import AFTER_LOCK, LOCK_MISSING, judge, parse
@@ -914,8 +916,9 @@ def posture_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk: W
     p = parse(finding.posture)
     if p is None:
         return Check("K-13", title, UNKNOWN, "measured", "the posture word in PCR 11 is not one this verifier reads "
-                     "(tgos-posture:v1). Shown, not counted (D-180).", "", req, evidence)
-    f = judge(p, rawio_locked=reason is None or reason in AFTER_LOCK)
+                     "(tgos-posture:v1 or v2). Shown, not counted (D-180).", "", req, evidence)
+    f = judge(p, rawio_locked=reason is None or reason in AFTER_LOCK, force_isolation=kcmd.amd_force_isolation(cmd),
+              mem_encrypt_requested=kcmd.mem_encrypt_requested(cmd))
     evidence["facts"] = f.facts
     groups = ", ".join(f"{n} {k}" for k, n in sorted((p.groups or {}).items())) or "none"
     ungrouped = ("?" if p.no_group is None else ", ".join(
@@ -925,6 +928,16 @@ def posture_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk: W
             f"{','.join(p.lsm) if p.lsm else '?'}, sig_enforce {p.sig_enforce}, kexec_load_disabled {p.kexec_load_disabled}, "
             f"{p.iommus if p.iommus is not None else '?'} IOMMU(s) with groups {groups if p.groups is not None else '?'}, "
             f"and PCI devices without a group: {ungrouped}")
+    if p.version >= 2:
+        identity = ("?" if p.identity is None else
+                    "; ".join("+".join(d.text() for d in g) for g in p.identity) or "none")
+        seen += (f"; kernel {p.kernel or '?'}, memory encryption flags {p.mem_encrypt}, identity groups' devices "
+                 f"(vendor.class.bridge.iommu.removable.driver.drm): {identity}")
+    if f.exempt:
+        seen += ("; exempted as an AMD APU's GPU, which the AMD IOMMU driver puts into an identity domain itself (" +
+                 ("Linux 7.4 and later, whatever amd_iommu=force_isolation says" if kcmd.amd_force_isolation(cmd) else
+                  "a PASID-capable device without amd_iommu=force_isolation on the measured line") +
+                 "; IO-1's exemption): " + ", ".join(f.exempt))
     if f.bad:
         return Check("K-13", title, FAIL, "measured", f"{seen}; " + "; ".join(f.bad) + ". Shown, not counted (D-180).",
                      "Nothing to do for the verdict: K-13 is not counted. Compare with K-3, K-5 and IO-1, which judge "

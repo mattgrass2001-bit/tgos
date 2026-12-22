@@ -1,0 +1,272 @@
+old code: 3e9b25e6 E-470: TGOS baseline 1 in every signed result, and verify-result --require-baseline (D-215) (#241)
+new tests: tests/test_posture.py and tests/test_pin_initrd_scripts.py of E-471
+_ test_with_a_tpm_a_failed_posture_measurement_stops_before_the_deployment_word _
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-8032/test_with_a_tpm_a_failed_postu0')
+    def test_with_a_tpm_a_failed_posture_measurement_stops_before_the_deployment_word(tmp_path):
+_____ test_with_a_tpm_in_the_firmware_a_failed_measurement_fails_the_unit ______
+    def test_with_a_tpm_in_the_firmware_a_failed_measurement_fails_the_unit(tmp_path):
+        failed measurement fails the unit anyway (since E-377 the posture word's, which comes first)."""
+        failed measurement fails the unit anyway (since E-377 the posture word's, which comes first)."""
+        failed measurement fails the unit anyway (since E-377 the posture word's, which comes first)."""
+        failed measurement fails the unit anyway (since E-377 the posture word's, which comes first)."""
+FAILED tests/test_posture.py::test_control_a_healthy_start_measures_its_state_before_the_deployment_word
+FAILED tests/test_posture.py::test_without_a_tpm_in_the_firmware_the_posture_is_graceful_too
+FAILED tests/test_posture.py::test_with_a_tpm_a_failed_posture_measurement_stops_before_the_deployment_word
+FAILED tests/test_posture.py::test_a_start_whose_init_does_not_open_measures_the_posture_and_restarts
+FAILED tests/test_posture.py::test_the_security_modules_are_written_only_as_a_plain_list[capability,selinux,bpf-capability,selinux,bpf]
+FAILED tests/test_posture.py::test_the_security_modules_are_written_only_as_a_plain_list[None-?]
+FAILED tests/test_posture.py::test_the_security_modules_are_written_only_as_a_plain_list[-?]
+FAILED tests/test_posture.py::test_the_security_modules_are_written_only_as_a_plain_list[capability,selinux;lockdown=integrity-?]
+FAILED tests/test_posture.py::test_the_security_modules_are_written_only_as_a_plain_list[capability selinux-?]
+FAILED tests/test_posture.py::test_the_security_modules_are_written_only_as_a_plain_list[Capability-?]
+FAILED tests/test_posture.py::test_the_security_modules_are_written_only_as_a_plain_list[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-?]
+FAILED tests/test_posture.py::test_the_security_modules_are_written_only_as_a_plain_list[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]
+FAILED tests/test_posture.py::test_iommus_and_devices_without_a_group_are_counted
+FAILED tests/test_posture.py::test_review_rp77_1_an_amd_pcs_iommu_and_host_bridge_without_a_group_are_named_and_accepted
+FAILED tests/test_posture.py::test_devices_without_a_group_are_counted_by_their_class_or_unread[pci0-0600:2,0200:1]
+FAILED tests/test_posture.py::test_devices_without_a_group_are_counted_by_their_class_or_unread[pci1-?]
+FAILED tests/test_posture.py::test_devices_without_a_group_are_counted_by_their_class_or_unread[pci2-?]
+FAILED tests/test_posture.py::test_devices_without_a_group_are_counted_by_their_class_or_unread[pci3-?]
+FAILED tests/test_posture.py::test_devices_without_a_group_are_counted_by_their_class_or_unread[pci4-?]
+FAILED tests/test_posture.py::test_devices_without_a_group_are_counted_by_their_class_or_unread[pci5-0000:1,0100:1,0200:1,0300:1,0400:1,0500:1]
+FAILED tests/test_posture.py::test_devices_without_a_group_are_counted_by_their_class_or_unread[pci6-?]
+FAILED tests/test_posture.py::test_devices_without_a_group_are_counted_by_their_class_or_unread[pci7-none]
+FAILED tests/test_posture.py::test_review_rp77_3_a_missing_directory_is_unread_not_empty
+FAILED tests/test_posture.py::test_a_system_without_the_directories_is_unread
+FAILED tests/test_posture.py::test_control_the_healthy_word_is_read_field_by_field
+FAILED tests/test_posture.py::test_each_state_that_falls_short_is_named[change0-BPF LSM]
+FAILED tests/test_posture.py::test_each_state_that_falls_short_is_named[change1-no IOMMU]
+FAILED tests/test_posture.py::test_each_state_that_falls_short_is_named[change2-1 identity]
+FAILED tests/test_posture.py::test_each_state_that_falls_short_is_named[change3-2 unmanaged]
+FAILED tests/test_posture.py::test_each_state_that_falls_short_is_named[change4-1 unknown]
+FAILED tests/test_posture.py::test_each_state_that_falls_short_is_named[change5-no group]
+FAILED tests/test_posture.py::test_each_state_that_falls_short_is_named[change6-2 DMA-FQ]
+FAILED tests/test_posture.py::test_each_state_that_falls_short_is_named[change7-3 of class 0300]
+FAILED tests/test_posture.py::test_each_state_that_falls_short_is_named[change8-2 of class 0c03]
+FAILED tests/test_posture.py::test_each_state_that_falls_short_is_named[change9-kexec]
+FAILED tests/test_posture.py::test_signatures_count_as_enforced_under_lockdown_or_with_sig_enforce
+FAILED tests/test_posture.py::test_without_the_lock_the_groups_types_are_not_proven
+FAILED tests/test_posture.py::test_control_a_protected_start_with_a_healthy_posture_passes_k13[remote]
+FAILED tests/test_posture.py::test_control_a_protected_start_with_a_healthy_posture_passes_k13[local]
+FAILED tests/test_posture.py::test_k13_is_not_counted_in_the_verdict
+FAILED tests/test_posture.py::test_k13_judges_the_posture_whether_or_not_the_deployment_is_listed
+FAILED tests/test_posture.py::test_a_posture_proves_the_lock_only_with_a_word_from_after_the_check[init-pass]
+FAILED tests/test_posture.py::test_a_posture_proves_the_lock_only_with_a_word_from_after_the_check[no-ostree-pass]
+FAILED tests/test_posture.py::test_a_posture_proves_the_lock_only_with_a_word_from_after_the_check[rawio-fail]
+FAILED tests/test_posture.py::test_a_posture_proves_the_lock_only_with_a_word_from_after_the_check[cmdline-fail]
+FAILED tests/test_posture.py::test_a_posture_proves_the_lock_only_with_a_word_from_after_the_check[future-reason-fail]
+FAILED tests/test_posture.py::test_an_unread_field_leaves_k13_unknown_and_a_bad_one_fails_it
+FAILED tests/test_posture.py::test_k13_shows_what_was_measured
+FAILED tests/test_posture.py::test_v2_the_kernel_release_is_written_as_the_kernel_says_it_or_unread[7.3.6-ogc4.1.fc45.x86_64\n-7.3.6-ogc4.1.fc45.x86_64]
+FAILED tests/test_posture.py::test_v2_the_kernel_release_is_written_as_the_kernel_says_it_or_unread[7.4.0-ogc5.1.fc45.x86_64\n-7.4.0-ogc5.1.fc45.x86_64]
+FAILED tests/test_posture.py::test_v2_the_kernel_release_is_written_as_the_kernel_says_it_or_unread[None-?]
+FAILED tests/test_posture.py::test_v2_the_kernel_release_is_written_as_the_kernel_says_it_or_unread[-?]
+FAILED tests/test_posture.py::test_v2_the_kernel_release_is_written_as_the_kernel_says_it_or_unread[7.4.0 x\n-?]
+FAILED tests/test_posture.py::test_v2_the_kernel_release_is_written_as_the_kernel_says_it_or_unread[7.4.0/x\n-?]
+FAILED tests/test_posture.py::test_v2_the_kernel_release_is_written_as_the_kernel_says_it_or_unread[7.4.0;x=1\n-?]
+FAILED tests/test_posture.py::test_v2_the_kernel_release_is_written_as_the_kernel_says_it_or_unread[777777777777777777777777777777777777777777777777\n-777777777777777777777777777777777777777777777777]
+FAILED tests/test_posture.py::test_v2_the_kernel_release_is_written_as_the_kernel_says_it_or_unread[7777777777777777777777777777777777777777777777777\n-?]
+FAILED tests/test_posture.py::test_v2_memory_encryption_is_read_from_the_first_flags_line[svm smep smap-0]
+FAILED tests/test_posture.py::test_v2_memory_encryption_is_read_from_the_first_flags_line[svm sme smep-1]
+FAILED tests/test_posture.py::test_v2_memory_encryption_is_read_from_the_first_flags_line[sev-1]
+FAILED tests/test_posture.py::test_v2_memory_encryption_is_read_from_the_first_flags_line[svm sev_es sev_snp-0]
+FAILED tests/test_posture.py::test_v2_memory_encryption_is_read_from_the_first_flags_line[smex sevx-0]
+FAILED tests/test_posture.py::test_v2_memory_encryption_is_read_from_the_first_flags_line[svm\tsme\tsmep-1]
+FAILED tests/test_posture.py::test_v2_without_a_flags_line_memory_encryption_is_unread[None]
+FAILED tests/test_posture.py::test_v2_without_a_flags_line_memory_encryption_is_unread[]
+FAILED tests/test_posture.py::test_v2_without_a_flags_line_memory_encryption_is_unread[processor\t: 0\nvendor_id\t: GenuineIntel\n]
+FAILED tests/test_posture.py::test_v2_without_a_flags_line_memory_encryption_is_unread[vmx flags\t: sme\n]
+FAILED tests/test_posture.py::test_v2_the_gpu_of_an_apu_in_an_identity_group_is_named
+FAILED tests/test_posture.py::test_v2_each_field_of_a_device_is_read_as_io1_reads_it_or_unread[change0-8086.0300.1022.ivhd.f.amdgpu.1]
+FAILED tests/test_posture.py::test_v2_each_field_of_a_device_is_read_as_io1_reads_it_or_unread[change1-?.0300.1022.ivhd.f.amdgpu.1]
+FAILED tests/test_posture.py::test_v2_each_field_of_a_device_is_read_as_io1_reads_it_or_unread[change2-?.0300.1022.ivhd.f.amdgpu.1]
+FAILED tests/test_posture.py::test_v2_each_field_of_a_device_is_read_as_io1_reads_it_or_unread[change3-1002.0380.1022.ivhd.f.amdgpu.1]
+FAILED tests/test_posture.py::test_v2_each_field_of_a_device_is_read_as_io1_reads_it_or_unread[change4-1002.?.1022.ivhd.f.amdgpu.1]
+FAILED tests/test_posture.py::test_v2_each_field_of_a_device_is_read_as_io1_reads_it_or_unread[change5-1002.?.1022.ivhd.f.amdgpu.1]
+FAILED tests/test_posture.py::test_v2_each_field_of_a_device_is_read_as_io1_reads_it_or_unread[change6-1002.0300.root.ivhd.f.amdgpu.1]
+FAILED tests/test_posture.py::test_v2_each_field_of_a_device_is_read_as_io1_reads_it_or_unread[change7-1002.0300.1002.ivhd.f.amdgpu.1]
+FAILED tests/test_posture.py::test_v2_each_field_of_a_device_is_read_as_io1_reads_it_or_unread[change8-1002.0300.root.ivhd.f.amdgpu.1]
+FAILED tests/test_posture.py::test_v2_each_field_of_a_device_is_read_as_io1_reads_it_or_unread[change9-1002.0300.?.ivhd.f.amdgpu.1]
+FAILED tests/test_posture.py::test_v2_each_field_of_a_device_is_read_as_io1_reads_it_or_unread[change10-1002.0300.1022.dmar.f.amdgpu.1]
+FAILED tests/test_posture.py::test_v2_each_field_of_a_device_is_read_as_io1_reads_it_or_unread[change11-1002.0300.1022.-.f.amdgpu.1]
+FAILED tests/test_posture.py::test_v2_each_field_of_a_device_is_read_as_io1_reads_it_or_unread[change12-1002.0300.1022.?.f.amdgpu.1]
+FAILED tests/test_posture.py::test_v2_each_field_of_a_device_is_read_as_io1_reads_it_or_unread[change13-1002.0300.1022.ivhd.r.amdgpu.1]
+FAILED tests/test_posture.py::test_v2_each_field_of_a_device_is_read_as_io1_reads_it_or_unread[change14-1002.0300.1022.ivhd.u.amdgpu.1]
+FAILED tests/test_posture.py::test_v2_each_field_of_a_device_is_read_as_io1_reads_it_or_unread[change15-1002.0300.1022.ivhd.-.amdgpu.1]
+FAILED tests/test_posture.py::test_v2_each_field_of_a_device_is_read_as_io1_reads_it_or_unread[change16-1002.0300.1022.ivhd.?.amdgpu.1]
+FAILED tests/test_posture.py::test_v2_each_field_of_a_device_is_read_as_io1_reads_it_or_unread[change17-1002.0300.1022.ivhd.f.radeon.1]
+FAILED tests/test_posture.py::test_v2_each_field_of_a_device_is_read_as_io1_reads_it_or_unread[change18-1002.0300.1022.ivhd.f.-.0]
+FAILED tests/test_posture.py::test_v2_each_field_of_a_device_is_read_as_io1_reads_it_or_unread[change19-1002.0300.1022.ivhd.f.amdgpu.0]
+FAILED tests/test_posture.py::test_v2_each_field_of_a_device_is_read_as_io1_reads_it_or_unread[change20-1002.0300.1022.ivhd.f.vfio-pci.0]
+FAILED tests/test_posture.py::test_v2_each_field_of_a_device_is_read_as_io1_reads_it_or_unread[change21-1002.0300.1022.ivhd.f.?.1]
+FAILED tests/test_posture.py::test_v2_each_field_of_a_device_is_read_as_io1_reads_it_or_unread[change22-1002.0300.1022.ivhd.f.?.1]
+FAILED tests/test_posture.py::test_v2_groups_are_separated_by_commas_and_a_groups_devices_by_plus
+FAILED tests/test_posture.py::test_v2_more_devices_than_the_word_holds_or_a_group_without_one_are_unread
+FAILED tests/test_posture.py::test_v2_a_count_over_9999_is_unread_so_the_word_stays_short
+FAILED tests/test_posture.py::test_v2_the_longest_word_the_script_can_write_stays_under_512_characters
+FAILED tests/test_posture.py::test_v2_the_script_waits_a_bounded_time_for_an_apus_gpu_card
+FAILED tests/test_posture.py::test_v2_a_card_that_comes_during_the_wait_is_read
+FAILED tests/test_posture.py::test_v2_every_other_pc_reads_at_once[members0]
+FAILED tests/test_posture.py::test_v2_every_other_pc_reads_at_once[members1]
+FAILED tests/test_posture.py::test_v2_every_other_pc_reads_at_once[members2]
+FAILED tests/test_posture.py::test_v2_every_other_pc_reads_at_once[members3]
+FAILED tests/test_posture.py::test_v2_every_other_pc_reads_at_once[members4]
+FAILED tests/test_posture.py::test_v2_the_wait_comes_after_d129s_check_and_before_the_reading
+FAILED tests/test_posture.py::test_v2_control_the_word_is_read_field_by_field
+FAILED tests/test_posture.py::test_v2_identity_unread_is_read_only_where_identity_groups_were_counted
+FAILED tests/test_posture.py::test_v2_control_on_linux_74_the_gpu_of_an_apu_is_exempted_as_io1_exempts_it
+FAILED tests/test_posture.py::test_v2_a_device_that_is_not_an_apus_gpu_bound_to_its_driver_stays_a_failure[change0]
+FAILED tests/test_posture.py::test_v2_a_device_that_is_not_an_apus_gpu_bound_to_its_driver_stays_a_failure[change1]
+FAILED tests/test_posture.py::test_v2_a_device_that_is_not_an_apus_gpu_bound_to_its_driver_stays_a_failure[change2]
+FAILED tests/test_posture.py::test_v2_a_device_that_is_not_an_apus_gpu_bound_to_its_driver_stays_a_failure[change3]
+FAILED tests/test_posture.py::test_v2_a_device_that_is_not_an_apus_gpu_bound_to_its_driver_stays_a_failure[change4]
+FAILED tests/test_posture.py::test_v2_a_device_that_is_not_an_apus_gpu_bound_to_its_driver_stays_a_failure[change5]
+FAILED tests/test_posture.py::test_v2_a_device_that_is_not_an_apus_gpu_bound_to_its_driver_stays_a_failure[change6]
+FAILED tests/test_posture.py::test_v2_a_device_that_is_not_an_apus_gpu_bound_to_its_driver_stays_a_failure[change7]
+FAILED tests/test_posture.py::test_v2_a_device_that_is_not_an_apus_gpu_bound_to_its_driver_stays_a_failure[change8]
+FAILED tests/test_posture.py::test_v2_a_device_that_is_not_an_apus_gpu_bound_to_its_driver_stays_a_failure[change9]
+FAILED tests/test_posture.py::test_v2_a_device_that_is_not_an_apus_gpu_bound_to_its_driver_stays_a_failure[change10]
+FAILED tests/test_posture.py::test_v2_a_device_that_is_not_an_apus_gpu_bound_to_its_driver_stays_a_failure[change11]
+FAILED tests/test_posture.py::test_v2_a_device_that_is_not_an_apus_gpu_bound_to_its_driver_stays_a_failure[change12]
+FAILED tests/test_posture.py::test_v2_a_device_that_is_not_an_apus_gpu_bound_to_its_driver_stays_a_failure[change13]
+FAILED tests/test_posture.py::test_v2_what_io1_accepts_is_accepted[change0]
+FAILED tests/test_posture.py::test_v2_what_io1_accepts_is_accepted[change1]
+FAILED tests/test_posture.py::test_v2_what_io1_accepts_is_accepted[change2]
+FAILED tests/test_posture.py::test_v2_what_io1_accepts_is_accepted[change3]
+FAILED tests/test_posture.py::test_v2_what_io1_accepts_is_accepted[change4]
+FAILED tests/test_posture.py::test_v2_what_io1_accepts_is_accepted[change5]
+FAILED tests/test_posture.py::test_v2_what_io1_accepts_is_accepted[change6]
+FAILED tests/test_posture.py::test_v2_a_gpu_whose_driver_has_not_registered_a_card_is_unread_not_exempted[change0]
+FAILED tests/test_posture.py::test_v2_a_gpu_whose_driver_has_not_registered_a_card_is_unread_not_exempted[change1]
+FAILED tests/test_posture.py::test_v2_a_gpu_whose_driver_has_not_registered_a_card_is_unread_not_exempted[change2]
+FAILED tests/test_posture.py::test_v2_a_gpu_whose_driver_has_not_registered_a_card_is_unread_not_exempted[change3]
+FAILED tests/test_posture.py::test_v2_before_linux_74_with_force_isolation_the_gpu_is_translated_so_identity_fails
+FAILED tests/test_posture.py::test_v2_an_unread_kernel_release_is_unread
+FAILED tests/test_posture.py::test_v2_memory_encryption_rules_the_exemption_out_and_unread_flags_are_unread
+FAILED tests/test_posture.py::test_v2_an_apus_gpu_beside_another_identity_group_exempts_only_the_gpu
+FAILED tests/test_posture.py::test_v2_a_group_of_a_gpu_and_another_function_is_exempted_only_if_both_are_the_apus_gpu
+FAILED tests/test_posture.py::test_v2_too_many_identity_devices_to_name_leave_one_group_unread_and_the_others_fail
+FAILED tests/test_posture.py::test_v2_what_rules_the_exemption_out_is_decided_before_an_unread_kernel
+FAILED tests/test_posture.py::test_v1_words_keep_their_reading_an_identity_group_fails
+FAILED tests/test_posture.py::test_v1_the_words_a_lab_vm_measured_are_still_read[tgos-posture:v1;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=1;groups=DMA:6;no_group=none]
+FAILED tests/test_posture.py::test_v1_the_words_a_lab_vm_measured_are_still_read[tgos-posture:v1;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=0;groups=none;no_group=?]
+FAILED tests/test_posture.py::test_k13_passes_an_apu_on_linux_74_and_shows_the_exemption
+FAILED tests/test_posture.py::test_k13_takes_force_isolation_and_mem_encrypt_from_the_measured_line
+FAILED tests/test_posture.py::test_k13_stays_out_of_the_verdict_with_version_2
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.4.0-ogc5.1.fc45.x86_64-svm smep-True-change0]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.4.0-ogc5.1.fc45.x86_64-svm smep-True-change1]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.4.0-ogc5.1.fc45.x86_64-svm smep-True-change2]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.4.0-ogc5.1.fc45.x86_64-svm smep-True-change3]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.4.0-ogc5.1.fc45.x86_64-svm smep-True-change4]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.4.0-ogc5.1.fc45.x86_64-svm smep-True-change5]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.4.0-ogc5.1.fc45.x86_64-svm smep-True-change6]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.4.0-ogc5.1.fc45.x86_64-svm smep-True-change7]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.4.0-ogc5.1.fc45.x86_64-svm smep-True-change8]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.4.0-ogc5.1.fc45.x86_64-svm smep-True-change9]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.4.0-ogc5.1.fc45.x86_64-svm smep-True-change10]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.4.0-ogc5.1.fc45.x86_64-svm smep-True-change11]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.4.0-ogc5.1.fc45.x86_64-svm smep-True-change12]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.4.0-ogc5.1.fc45.x86_64-svm smep-True-change13]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.4.0-ogc5.1.fc45.x86_64-svm smep-True-change14]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.4.0-ogc5.1.fc45.x86_64-svm smep-True-change15]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.3.6-ogc4.1.fc45.x86_64-svm smep-True-change0]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.3.6-ogc4.1.fc45.x86_64-svm smep-True-change1]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.3.6-ogc4.1.fc45.x86_64-svm smep-True-change2]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.3.6-ogc4.1.fc45.x86_64-svm smep-True-change3]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.3.6-ogc4.1.fc45.x86_64-svm smep-True-change4]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.3.6-ogc4.1.fc45.x86_64-svm smep-True-change5]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.3.6-ogc4.1.fc45.x86_64-svm smep-True-change6]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.3.6-ogc4.1.fc45.x86_64-svm smep-True-change7]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.3.6-ogc4.1.fc45.x86_64-svm smep-True-change8]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.3.6-ogc4.1.fc45.x86_64-svm smep-True-change9]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.3.6-ogc4.1.fc45.x86_64-svm smep-True-change10]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.3.6-ogc4.1.fc45.x86_64-svm smep-True-change11]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.3.6-ogc4.1.fc45.x86_64-svm smep-True-change12]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.3.6-ogc4.1.fc45.x86_64-svm smep-True-change13]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.3.6-ogc4.1.fc45.x86_64-svm smep-True-change14]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.3.6-ogc4.1.fc45.x86_64-svm smep-True-change15]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.3.6-ogc4.1.fc45.x86_64-svm smep-False-change0]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.3.6-ogc4.1.fc45.x86_64-svm smep-False-change1]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.3.6-ogc4.1.fc45.x86_64-svm smep-False-change2]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.3.6-ogc4.1.fc45.x86_64-svm smep-False-change3]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.3.6-ogc4.1.fc45.x86_64-svm smep-False-change4]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.3.6-ogc4.1.fc45.x86_64-svm smep-False-change5]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.3.6-ogc4.1.fc45.x86_64-svm smep-False-change6]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.3.6-ogc4.1.fc45.x86_64-svm smep-False-change7]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.3.6-ogc4.1.fc45.x86_64-svm smep-False-change8]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.3.6-ogc4.1.fc45.x86_64-svm smep-False-change9]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.3.6-ogc4.1.fc45.x86_64-svm smep-False-change10]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.3.6-ogc4.1.fc45.x86_64-svm smep-False-change11]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.3.6-ogc4.1.fc45.x86_64-svm smep-False-change12]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.3.6-ogc4.1.fc45.x86_64-svm smep-False-change13]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.3.6-ogc4.1.fc45.x86_64-svm smep-False-change14]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.3.6-ogc4.1.fc45.x86_64-svm smep-False-change15]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.4.0-ogc5.1.fc45.x86_64-svm sme smep-True-change0]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.4.0-ogc5.1.fc45.x86_64-svm sme smep-True-change1]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.4.0-ogc5.1.fc45.x86_64-svm sme smep-True-change2]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.4.0-ogc5.1.fc45.x86_64-svm sme smep-True-change3]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.4.0-ogc5.1.fc45.x86_64-svm sme smep-True-change4]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.4.0-ogc5.1.fc45.x86_64-svm sme smep-True-change5]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.4.0-ogc5.1.fc45.x86_64-svm sme smep-True-change6]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.4.0-ogc5.1.fc45.x86_64-svm sme smep-True-change7]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.4.0-ogc5.1.fc45.x86_64-svm sme smep-True-change8]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.4.0-ogc5.1.fc45.x86_64-svm sme smep-True-change9]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.4.0-ogc5.1.fc45.x86_64-svm sme smep-True-change10]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.4.0-ogc5.1.fc45.x86_64-svm sme smep-True-change11]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.4.0-ogc5.1.fc45.x86_64-svm sme smep-True-change12]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.4.0-ogc5.1.fc45.x86_64-svm sme smep-True-change13]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.4.0-ogc5.1.fc45.x86_64-svm sme smep-True-change14]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.4.0-ogc5.1.fc45.x86_64-svm sme smep-True-change15]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.4.0-ogc5.1.fc45.x86_64-svm sev-False-change0]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.4.0-ogc5.1.fc45.x86_64-svm sev-False-change1]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.4.0-ogc5.1.fc45.x86_64-svm sev-False-change2]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.4.0-ogc5.1.fc45.x86_64-svm sev-False-change3]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.4.0-ogc5.1.fc45.x86_64-svm sev-False-change4]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.4.0-ogc5.1.fc45.x86_64-svm sev-False-change5]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.4.0-ogc5.1.fc45.x86_64-svm sev-False-change6]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.4.0-ogc5.1.fc45.x86_64-svm sev-False-change7]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.4.0-ogc5.1.fc45.x86_64-svm sev-False-change8]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.4.0-ogc5.1.fc45.x86_64-svm sev-False-change9]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.4.0-ogc5.1.fc45.x86_64-svm sev-False-change10]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.4.0-ogc5.1.fc45.x86_64-svm sev-False-change11]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.4.0-ogc5.1.fc45.x86_64-svm sev-False-change12]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.4.0-ogc5.1.fc45.x86_64-svm sev-False-change13]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.4.0-ogc5.1.fc45.x86_64-svm sev-False-change14]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.4.0-ogc5.1.fc45.x86_64-svm sev-False-change15]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_with_several_groups[7.4.0-ogc5.1.fc45.x86_64-groups0-members0]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_with_several_groups[7.4.0-ogc5.1.fc45.x86_64-groups1-members1]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_with_several_groups[7.4.0-ogc5.1.fc45.x86_64-groups2-members2]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_with_several_groups[7.4.0-ogc5.1.fc45.x86_64-groups3-members3]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_with_several_groups[7.4.0-ogc5.1.fc45.x86_64-groups4-members4]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_with_several_groups[7.3.6-ogc4.1.fc45.x86_64-groups0-members0]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_with_several_groups[7.3.6-ogc4.1.fc45.x86_64-groups1-members1]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_with_several_groups[7.3.6-ogc4.1.fc45.x86_64-groups2-members2]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_with_several_groups[7.3.6-ogc4.1.fc45.x86_64-groups3-members3]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_with_several_groups[7.3.6-ogc4.1.fc45.x86_64-groups4-members4]
+FAILED tests/test_pin_initrd_scripts.py::test_with_a_tpm_in_the_firmware_the_measurement_is_not_graceful
+FAILED tests/test_pin_initrd_scripts.py::test_with_a_tpm_in_the_firmware_a_failed_measurement_fails_the_unit
+FAILED tests/test_pin_initrd_scripts.py::test_without_a_tpm_in_the_firmware_the_measurement_is_graceful
+FAILED tests/test_pin_initrd_scripts.py::test_the_deployment_counts_as_pinned_only_without_cap_sys_rawio[000001fffffdffff-4294836223 511-others9-None]
+FAILED tests/test_pin_initrd_scripts.py::test_the_deployment_counts_as_pinned_only_without_cap_sys_rawio[000001fffffdffff-4294836223 511-others10-None]
+FAILED tests/test_pin_initrd_scripts.py::test_the_deployment_counts_as_pinned_only_without_cap_sys_rawio[000001fffffdffff-4294836223 511-others11-None]
+FAILED tests/test_pin_initrd_scripts.py::test_a_thread_is_checked_even_when_its_leader_has_ended
+FAILED tests/test_pin_initrd_scripts.py::test_a_mount_table_that_cannot_be_read_is_not_pinned
+FAILED tests/test_pin_initrd_scripts.py::test_a_whole_protected_start_measures_the_composefs_image[ro,lowerdir+=/x,datadir+=/y,verity=require-composefs-verity]
+FAILED tests/test_pin_initrd_scripts.py::test_a_whole_protected_start_measures_the_composefs_image[ro,lowerdir+=/x,datadir+=/y-composefs]
+FAILED tests/test_pin_initrd_scripts.py::test_a_system_whose_init_does_not_open_is_not_pinned_and_restarts[missing]
+FAILED tests/test_pin_initrd_scripts.py::test_a_system_whose_init_does_not_open_is_not_pinned_and_restarts[dir]
+FAILED tests/test_pin_initrd_scripts.py::test_a_system_whose_init_does_not_open_is_not_pinned_and_restarts[dangling]
+FAILED tests/test_pin_initrd_scripts.py::test_a_system_whose_init_does_not_open_is_not_pinned_and_restarts[unopenable]
+FAILED tests/test_pin_initrd_scripts.py::test_the_reason_for_the_restart_reaches_the_kernels_log_at_error_level
+FAILED tests/test_pin_initrd_scripts.py::test_a_missing_init_restarts_whether_or_not_its_word_was_measured[0-True]
+FAILED tests/test_pin_initrd_scripts.py::test_a_missing_init_restarts_whether_or_not_its_word_was_measured[0-False]
+FAILED tests/test_pin_initrd_scripts.py::test_a_missing_init_restarts_whether_or_not_its_word_was_measured[1-True]
+FAILED tests/test_pin_initrd_scripts.py::test_a_missing_init_restarts_whether_or_not_its_word_was_measured[1-False]
+FAILED tests/test_pin_initrd_scripts.py::test_a_system_whose_init_opens_is_measured_and_goes_on
+FAILED tests/test_pin_initrd_scripts.py::test_every_word_sees_the_init_check[missing-ostree-path]
+FAILED tests/test_pin_initrd_scripts.py::test_every_word_sees_the_init_check[missing-no-composefs-image]
+FAILED tests/test_pin_initrd_scripts.py::test_every_word_sees_the_init_check[missing-not-composefs]
+FAILED tests/test_pin_initrd_scripts.py::test_every_word_sees_the_init_check[file-ostree-path]
+FAILED tests/test_pin_initrd_scripts.py::test_every_word_sees_the_init_check[file-no-composefs-image]
+FAILED tests/test_pin_initrd_scripts.py::test_every_word_sees_the_init_check[file-not-composefs]
+260 failed, 178 passed in 36.08s

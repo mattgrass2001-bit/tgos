@@ -1,0 +1,3 @@
+E-471 whole unit suite on wip/posture-v2 after merging dev (565a0e2f), 2026-12-22: PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/ bench/tests/
+9681 passed, 112 skipped in 704.81s (0:11:44)
+exit 0
