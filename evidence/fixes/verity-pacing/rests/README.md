@@ -24,17 +24,20 @@ The work has no deadline: until it is done, a start of Protected Gaming Mode is 
 Four VMs on GitHub's machines on 2026-12-22 (VIRTUAL, one run each), with the image of that day's developer build and one of four programs in it. The case `others-while-the-files-get-fs-verity` copies all files of the system in a mixed order, so that there is about as much work as after a
 new installation, limits the disk to 15 MB/s, and lets another program write and sync a few bytes five times a second while somebody logs in every two seconds.
 
-| | Old program ([output](vm/all-old.txt)) | Rests and portions, by name ([output](vm/all-rests.txt)) | Rests and portions, by inode, before the second review ([output](vm/all-inode-order.txt)) | The final program ([output](vm/final.txt)) |
-|---|---|---|---|---|
-| Files that got fs-verity | 172,266 | @@R1@@ | 172,269 | 172,270 |
-| The walk wrote into the filesystem (`write_bytes`; the disk gets more) | 4,353 MiB | @@R2@@ | 675 MiB | **659 MiB** |
-| The walk | 813 s | @@R3@@ | 422 s | **354 s** |
-| Its syncs | 64, together 709 s | @@R4@@ | 66, together 137 s, the longest 3.5 s | 66, together 132 s, the longest 3.1 s |
-| Its rests | none | @@R5@@ | 136 s | 131 s |
-| Another program's write: median, 9 of 10 within, worst | 0.25 s, 0.43 s, **10.8 s** | @@R6@@ | 0.00 s, 0.25 s, 2.0 s | 0.00 s, 0.28 s, **1.0 s** |
-| A login: median, 9 of 10 within, worst | 1.22 s, 1.66 s, **10.4 s** | @@R7@@ | 0.19 s, 1.20 s, 2.5 s | 0.18 s, 1.32 s, **2.2 s** |
+| | Old program ([output](vm/all-old.txt)) | Rests and portions, by inode, before the second review ([output](vm/all-inode-order.txt)) | The final program ([output](vm/final.txt)) |
+|---|---|---|---|
+| Files that got fs-verity | 172,266 | 172,269 | 172,270 |
+| The walk wrote into the filesystem (`write_bytes`; the disk gets more) | 4,353 MiB | 675 MiB | **659 MiB** |
+| The walk | 813 s | 422 s | **354 s** |
+| Its syncs | 64, together 709 s | 66, together 137 s, the longest 3.5 s | 66, together 132 s, the longest 3.1 s |
+| Its rests | none | 136 s | 131 s |
+| Another program's write: median, 9 of 10 within, worst | 0.25 s, 0.43 s, **10.8 s** | 0.00 s, 0.25 s, 2.0 s | 0.00 s, 0.28 s, **1.0 s** |
+| A login: median, 9 of 10 within, worst | 1.22 s, 1.66 s, **10.4 s** | 0.19 s, 1.20 s, 2.5 s | 0.18 s, 1.32 s, **2.2 s** |
 
-During the final program's walk the disk itself took 2,053 MiB, from everybody: btrfs's second copy of its trees, the other program's syncs, the logins. (The first three runs did not count this.)
+During the final program's walk the disk itself took 2,053 MiB, from everybody: btrfs's second copy of its trees, the other program's syncs, the logins. (The runs before did not count this.)
+
+The fourth VM had the rests and the portions, but still went by name. After 50 minutes, the lab's limit, its walk had not ended, and the lab then has no numbers of it ([output](vm/all-rests.txt)). So the rests without the new order would have made the work
+much longer.
 
 Before the walk a login took 0.16 to 0.18 s at the median. So the walk can still be felt on such a disk. Its portions stayed at 8 MiB, the smallest, and one sync still took 2.0 s on average: the half second that the program aims at is out of reach there.
 
