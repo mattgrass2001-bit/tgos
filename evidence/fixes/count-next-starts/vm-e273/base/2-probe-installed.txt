@@ -1,0 +1,8 @@
+Created symlink '/etc/systemd/system/sysinit.target.wants/lab-early-a.service' → '/etc/systemd/system/lab-early-a.service'.
+Created symlink '/etc/systemd/system/multi-user.target.wants/lab-early-b.service' → '/etc/systemd/system/lab-early-b.service'.
+unconfined_u:object_r:systemd_unit_file_t:s0 /etc/systemd/system/lab-early-a.service
+unconfined_u:object_r:systemd_unit_file_t:s0 /etc/systemd/system/lab-early-b.service
+
+/etc/lab-early:
+unconfined_u:object_r:etc_t:s0 lab-early-a.sh
+unconfined_u:object_r:etc_t:s0 lab-early-b.sh

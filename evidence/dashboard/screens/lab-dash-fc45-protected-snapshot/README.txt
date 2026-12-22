@@ -5,3 +5,4 @@ user: nobody (uid=65534(nobody) gid=65534(nobody) groups=65534(nobody))
 compositor: sway version 1.12, WLR_BACKENDS=headless WLR_RENDERER=pixman
 grim: grim-1.5.0-4.fc45.x86_64
 gtk/adw/gobject: gtk4-4.24.2-1.fc45.x86_64 libadwaita-1.10.0-2.fc45.x86_64 python3-gobject-3.58.1-6.fc45.x86_64 
+redacted: 2026-12-22, the Windows account name in the path that the screenshots show is covered with a bar (the text records already say "user"); nothing else in the pictures was changed
