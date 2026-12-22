@@ -1355,7 +1355,7 @@ def test_the_case_of_virtual_machines_tries_what_the_help_page_says():
     for command in ec.JOIN_KVM:
         assert f"`{command}`" in page and f"#   {command}" in rule
     assert f"`{ec.LEAVE_KVM}`" in page and "`sudo touch /etc/modprobe.d/tgos-closed-vm-sockets.conf`" in page
-    assert ec.HYPER_V == {"hv_sock"}
+    assert ec.NOT_IN_THIS_VM == {"hv_sock", "ryzen_smu", "vsock_loopback", "vmw_vsock_vmci_transport"}
 
 
 b64 = lambda text: base64.b64encode(text.encode()).decode()

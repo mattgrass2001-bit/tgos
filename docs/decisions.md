@@ -6695,7 +6695,7 @@ does (2026-12-22)**
 
 **Only root and the group `kvm` open the kernel's helpers for virtual machines, and no program makes the kernel load their sockets (2026-12-22)**
 
-- **Status:** accepted, for the version after 0.1.10 (E-387). @@LEVEL260@@; **[UNTESTED]** with real virtual machines on a PC.
+- **Status:** accepted, for the version after 0.1.10 (E-387). VIRTUAL (16 of 16 checks in a VM), UNIT for the build's checks; **[UNTESTED]** with real virtual machines on a PC.
 - **Context:** Every program can open a socket of the family `AF_VSOCK`, and `/dev/vhost-net` and `/dev/vhost-vsock`, and so make the kernel load their drivers, on a PC without any virtual machine ([KI-214](known-issues.md), [record](../evidence/fixes/virtual-machine-devices/README.md)). Three flaws in the
   sockets let an ordinary account become root in the last years. All three are repaired in every kernel that TGOS has released since 0.1.8. Two others, whose use to a program is not known here, are open in the kernel 7.3.9 of 0.1.10.
 - **Decision:**

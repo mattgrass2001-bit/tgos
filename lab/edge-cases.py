@@ -1528,9 +1528,9 @@ def what_a_program_can_make_the_kernel_load(v: Edge):
     came("the same image with empty files of the same names")
     old = loaded()
     unknown = closed & cannot - old
-    v.r.check(closed <= old | cannot | HYPER_V and unknown <= UNASKED,
+    v.r.check(closed <= old | cannot | NOT_IN_THIS_VM and unknown <= UNASKED,
               f"the way back works, and {len(old & closed)} of the {len(closed)} came. No request is known for {', '.join(sorted(unknown)) or 'none'}"
-              + (f"; asked for and not here: {', '.join(sorted(left))}" if (left := closed - old - cannot - HYPER_V) else ""))
+              + (f"; asked for and not here: {', '.join(sorted(left))}" if (left := closed - old - cannot - NOT_IN_THIS_VM) else ""))
     v.r.check(v.ssh("sudo ip link add lab-bond type bond && sudo ip link delete lab-bond")[0] == 0, "and so does a network bond")
     v.out("cd /etc/modprobe.d && sudo rm " + " ".join(files))
     v.restart()
@@ -1636,7 +1636,9 @@ END""",
 }
 
 
-HYPER_V = {"hv_sock"}                                       # asked for, but it loads only in a virtual machine of Hyper-V
+# Closed, asked for, and still not to be seen when the lab's VM opens the files again: hv_sock is for a virtual machine of Hyper-V, ryzen_smu for the management unit in an AMD
+# processor, and the two of vsock come only when the kernel has no socket of that kind yet (in a VM systemd has loaded one; `what-programs-get-of-virtual-machines` looks at these).
+NOT_IN_THIS_VM = {"hv_sock", "ryzen_smu", "vsock_loopback", "vmw_vsock_vmci_transport"}
 # Closed modules that no request of this case brings: no alias, or only a rule, a call or a tunnel that it does not make
 UNASKED = {"act_meta_mark", "act_meta_skbprio", "act_meta_skbtcindex", "l2tp_eth", "tipc", "tipc_diag", "dlm", "vhba", "nf_nat_sip", "nf_nat_amanda", "nf_nat_h323"}
 DRIVES = {"ext4": "ext4", "btrfs": "btrfs", "xfs": "xfs", "f2fs": "f2fs", "vfat": "vfat", "exfat": "exfat", "ntfs": "fuseblk", "hfsplus": "hfsplus", "jfs": "jfs", "udf": "udf"}

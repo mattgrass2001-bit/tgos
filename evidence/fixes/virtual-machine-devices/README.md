@@ -1,6 +1,6 @@
 # E-387: the kernel's helpers for virtual machines are not for every program
 
-2026-12-22, [D-260](../../../docs/decisions.md#d-260), [KI-214](../../../docs/known-issues.md), for the version after 0.1.10. **Seen:** @@LEVEL260@@. **With real virtual machines on a PC: [UNTESTED].**
+2026-12-22, [D-260](../../../docs/decisions.md#d-260), [KI-214](../../../docs/known-issues.md), for the version after 0.1.10. **Seen:** VIRTUAL (16 of 16 checks in a VM), UNIT for the build's checks. **With real virtual machines on a PC: [UNTESTED].**
 
 ## What was open
 
@@ -55,7 +55,16 @@ has the commands, and the VM case runs exactly those.
 
 ## In a VM
 
-@@VM387@@
+The case `what-programs-get-of-virtual-machines` ([lab/edge-cases.py](../../../lab/edge-cases.py)) on GitHub's machines, 2026-12-22, VIRTUAL. The lab's PC is a virtual machine, for which systemd loads some of these modules at the start. The case takes them out first, so that the kernel stands as on a PC that is none.
+
+| The PC | A program asks for a socket, and opens the two devices | The kernel loads for it | Checks |
+|---|---|---|---|
+| [A build of this branch](vm/new-base.txt) | the socket is not supported, both devices are refused, also after `systemd-tmpfiles` ran once more | nothing | 16 of 16 passed |
+| The same, after the help page's commands for the group `kvm` and with the empty file | the owner gets all three; a program without the group gets the socket and neither device | the drivers of both | (in the 16) |
+| The same, after the commands that take it back | as at first | nothing | (in the 16) |
+| [0.1.8](vm/0.1.8.txt) | all three | eight modules, among them `vhost_net`, `vhost_vsock` and `vsock_loopback` | 10 of the 16 failed |
+
+`/dev/kvm` was open to every program in all of them, as intended. In the last line of each output root opens `/dev/vhost-vsock`, as for a virtual machine with a socket, and a program gets a socket from then on, as said under "What it does not do".
 
 ## The independent review
 
