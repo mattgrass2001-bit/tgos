@@ -106,7 +106,7 @@ ASK = {                                                              # how a pro
     r"ematch-kind-(\d+)": match,
     r"rtnl-lwt-(MPLS|ILA)": route,
     r"nfct-helper-(.+)": nf_table_object,
-    r"xfrm-type-(\d+)-(\d+)": ipsec,
+    r"xfrm-type-(\d+)-(50|51|108)": ipsec,
     r"xfrm-offload-(\d+)-(\d+)": lambda f, p: ipsec(f, p, attr(28, struct.pack("=iBxxx", 1, 0))),       # the same, to be done by the loopback device
     r"tcp-ulp-(.+)": kernel_tcp,                                     # the kernel asks for these only if the PC's own root wants them
     r"fs-(.+)": mount,

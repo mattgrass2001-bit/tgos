@@ -1,36 +1,128 @@
+%s drivers/media/pci/cx23885/cx23885-dvb.c
+%s drivers/media/rc/rc-main.c
+%s drivers/media/usb/dvb-usb-v2/af9035.c
+%s drivers/media/usb/dvb-usb-v2/anysee.c
+%s drivers/media/usb/dvb-usb-v2/rtl28xxu.c
+%s drivers/media/usb/dvb-usb-v2/zd1301.c
+%s drivers/media/v4l2-core/v4l2-i2c.c
+%s drivers/mtd/chips/chipreg.c
+%s drivers/mtd/mtdpart.c
 %s drivers/net/wireless/intel/iwlwifi/iwl-drv.c
+%s lib/test_kmod.c
 %s net/bridge/netfilter/ebt_nflog.c
 %s net/core/dev_ioctl.c
 %s net/netfilter/nf_bpf_link.c
 %s net/netfilter/nf_conntrack_helper.c
 %s net/netfilter/nf_conntrack_standalone.c
 %s net/netfilter/nf_tables_api.c
+%s net/netfilter/nft_compat.c
+%s net/netfilter/nft_log.c
 %s net/netfilter/xt_LOG.c
 %s net/netfilter/xt_NFLOG.c
 %s net/sched/act_api.c
 %s net/sched/cls_api.c
 %s net/sched/sch_api.c
-%s net/sched/sch_api.c
+%s%s drivers/gpu/drm/nouveau/dispnv04/nouveau_i2c_encoder.c
+%s%s drivers/gpu/drm/nouveau/nvkm/subdev/therm/ic.c
+%s%s net/bridge/netfilter/ebtables.c
 %s%s net/dsa/tag.c
 %s-%u fs/nfs/pnfs.c
+%s-iosched block/elevator.c
 %sid-%d net/dsa/tag.c
 %st_%s net/netfilter/x_tables.c
-%st_%s net/netfilter/x_tables.c
-%stable_%s net/netfilter/x_tables.c
 8021q net/socket.c
+? block/bdev.c
+? block/genhd.c
+? drivers/cpufreq/powernow-k8.c
+? drivers/firmware/arm_scmi/driver.c
+? drivers/media/dvb-core/dvbdev.c
+? drivers/media/pci/cx23885/cx23885-dvb.c
+? drivers/media/pci/netup_unidvb/netup_unidvb_core.c
+? drivers/media/pci/saa7164/saa7164-dvb.c
+? drivers/media/pci/smipcie/smipcie-main.c
+? drivers/media/usb/dvb-usb-v2/rtl28xxu.c
+? drivers/media/usb/dvb-usb/dib0700_devices.c
+? drivers/media/usb/pvrusb2/pvrusb2-hdw.c
+? drivers/media/v4l2-core/v4l2-spi.c
+? drivers/net/phy/phy_device.c
+? drivers/net/wireless/broadcom/brcm80211/brcmfmac/fwvid.c
+? drivers/net/wireless/intel/ipw2x00/libipw_wx.c
+? drivers/of/module.c
+? drivers/perf/arm_cspmu/arm_cspmu.c
+? drivers/platform/x86/siemens/simatic-ipc.c
+? drivers/platform/x86/x86-android-tablets/core.c
+? drivers/pwm/core.c
+? drivers/s390/block/dasd.c
+? drivers/s390/crypto/pkey_base.c
+? drivers/target/iscsi/iscsi_target_configfs.c
+? drivers/usb/common/ulpi.c
+? fs/quota/dquot.c
+? net/netfilter/nf_tables_api.c
+? net/netfilter/nft_compat.c
+? net/rds/transport.c
+? sound/core/control.c
+? sound/core/sound.c
+? sound/hda/common/bind.c
+? sound/soc/sof/intel/hda-codec.c
+a8293 drivers/media/pci/cx23885/cx23885-dvb.c
+acpi_ipmi drivers/char/ipmi/ipmi_si_platform.c
+acpi_ipmi drivers/char/ipmi/ipmi_ssif.c
 airoha-eth drivers/net/wireless/mediatek/mt76/npu.c
 airoha-npu drivers/net/ethernet/airoha/airoha_ppe.c
 airoha-npu drivers/net/wireless/mediatek/mt76/npu.c
+amd_atl drivers/edac/amd64_edac.c
+arpt_%s net/ipv4/netfilter/arp_tables.c
 bpf_preload kernel/bpf/inode.c
 br2684 net/atm/ioctl.c
 br_netfilter net/netfilter/xt_physdev.c
 bridge net/socket.c
+cfi_cmdset_%4.4X drivers/mtd/chips/gen_probe.c
 cryptomgr crypto/api.c
+cx18-alsa drivers/media/pci/cx18/cx18-driver.c
+cx231xx-alsa drivers/media/usb/cx231xx/cx231xx-cards.c
+cx231xx-dvb drivers/media/usb/cx231xx/cx231xx-cards.c
+cx88-blackbird drivers/media/pci/cx88/cx88-mpeg.c
+cx88-dvb drivers/media/pci/cx88/cx88-mpeg.c
+cxl_acpi drivers/dax/hmem/hmem.c
+cxl_pci drivers/dax/hmem/hmem.c
+dvb-bt8xx drivers/media/pci/bt8xx/bttv-driver.c
+ebt_%s net/bridge/netfilter/ebtables.c
+em28xx-alsa drivers/media/usb/em28xx/em28xx-cards.c
+em28xx-dvb drivers/media/usb/em28xx/em28xx-cards.c
+em28xx-rc drivers/media/usb/em28xx/em28xx-cards.c
+em28xx-v4l drivers/media/usb/em28xx/em28xx-cards.c
+fb%d drivers/video/fbdev/core/fb_chrdev.c
+fb%d drivers/video/fbdev/core/fbcon.c
+fc2580 drivers/media/usb/dvb-usb-v2/rtl28xxu.c
+firmware_class drivers/media/usb/as102/as102_drv.c
+governor_%s drivers/devfreq/devfreq.c
+hecubafb drivers/video/fbdev/n411.c
+hp_sdc_mlc drivers/input/serio/hp_sdc.c
+i2c-powermac drivers/macintosh/therm_adt746x.c
+i2c-powermac sound/ppc/daca.c
+i2c-powermac sound/ppc/tumbler.c
+intel_qat drivers/crypto/intel/qat/qat_c3xxx/adf_drv.c
+intel_qat drivers/crypto/intel/qat/qat_c3xxxvf/adf_drv.c
+intel_qat drivers/crypto/intel/qat/qat_c62x/adf_drv.c
+intel_qat drivers/crypto/intel/qat/qat_c62xvf/adf_drv.c
+intel_qat drivers/crypto/intel/qat/qat_dh895xcc/adf_drv.c
+intel_qat drivers/crypto/intel/qat/qat_dh895xccvf/adf_drv.c
+intel_th_%s drivers/hwtracing/intel_th/core.c
+ip6t_%s net/ipv6/netfilter/ip6_tables.c
 ip_conntrack_netlink net/netfilter/nfnetlink_log.c
 ip_conntrack_netlink net/netfilter/nfnetlink_queue.c
+ip_set_%s net/netfilter/ipset/ip_set_core.c
+ip_vs_%s net/netfilter/ipvs/ip_vs_sched.c
+ip_vs_pe_%s net/netfilter/ipvs/ip_vs_pe.c
+ipt_%s net/ipv4/netfilter/ip_tables.c
+iscsi_target_mod drivers/target/target_core_configfs.c
+ivtv-alsa drivers/media/pci/ivtv/ivtv-driver.c
 libipw_crypt_wep drivers/net/wireless/intel/ipw2x00/libipw_wx.c
+m88ds3103 drivers/media/usb/dvb-usb/dw2102.c
+md-cluster drivers/md/md.c
 nf-nat net/netfilter/nf_conntrack_netlink.c
 nf_conntrack_bridge net/netfilter/nf_conntrack_proto.c
+nfsv%d fs/nfs/client.c
 nhc_dest net/6lowpan/core.c
 nhc_fragment net/6lowpan/core.c
 nhc_hop net/6lowpan/core.c
@@ -38,6 +130,103 @@ nhc_ipv6 net/6lowpan/core.c
 nhc_mobility net/6lowpan/core.c
 nhc_routing net/6lowpan/core.c
 nhc_udp net/6lowpan/core.c
+nls_%s fs/nls/nls_base.c
+ntb_hw_switchtec drivers/pci/switch/switchtec.c
+ocfs2_stack_%s fs/ocfs2/stackglue.c
+parport_lowlevel drivers/parport/share.c
+pcmcia drivers/pcmcia/cs.c
+platform:xiic-i2c drivers/media/pci/mgb4/mgb4_core.c
+platform:xilinx_spi drivers/media/pci/mgb4/mgb4_core.c
 pppoatm net/atm/ioctl.c
+qeth_l2 drivers/s390/net/qeth_core_main.c
+qeth_l3 drivers/s390/net/qeth_core_main.c
+rpc%s net/sunrpc/xprt.c
+rtc-isl1208 drivers/media/pci/cx88/cx88-video.c
+s5p-csis drivers/media/platform/samsung/exynos4-is/media-dev.c
+saa7134-alsa drivers/media/pci/saa7134/saa7134-core.c
+saa7134-dvb drivers/media/pci/saa7134/saa7134-core.c
+saa7134-empress drivers/media/pci/saa7134/saa7134-core.c
+saa7134-go7007 drivers/media/pci/saa7134/saa7134-core.c
+scsi_dh_%s drivers/scsi/scsi_dh.c
 sctp fs/dlm/lowcomms.c
+smsdvb drivers/media/common/siano/sms-cards.c
+stm_p_basic drivers/hwtracing/stm/core.c
+svc%s net/sunrpc/svc_xprt.c
+target_core_file drivers/target/target_core_transport.c
+target_core_iblock drivers/target/target_core_transport.c
+target_core_pscsi drivers/target/target_core_transport.c
+target_core_user drivers/target/target_core_transport.c
+tcm_loop drivers/target/target_core_configfs.c
+tcp_%s net/ipv4/tcp_cong.c
+tda10071 drivers/media/pci/cx23885/cx23885-dvb.c
+ts2020 drivers/media/usb/dvb-usb/dw2102.c
+ts_%s lib/textsearch.c
+tua9001 drivers/media/usb/dvb-usb-v2/rtl28xxu.c
+tveeprom drivers/media/usb/em28xx/em28xx-cards.c
+ulpi:v%04xp%04x drivers/usb/common/ulpi.c
+w1-family-0x%02X drivers/w1/w1.c
+windfarm_ad7417_sensor drivers/macintosh/windfarm_pm72.c
+windfarm_ad7417_sensor drivers/macintosh/windfarm_rm31.c
+windfarm_cpufreq_clamp drivers/macintosh/windfarm_pm112.c
+windfarm_cpufreq_clamp drivers/macintosh/windfarm_pm121.c
+windfarm_cpufreq_clamp drivers/macintosh/windfarm_pm72.c
+windfarm_cpufreq_clamp drivers/macintosh/windfarm_pm81.c
+windfarm_cpufreq_clamp drivers/macintosh/windfarm_pm91.c
+windfarm_cpufreq_clamp drivers/macintosh/windfarm_rm31.c
+windfarm_fcu_controls drivers/macintosh/windfarm_pm72.c
+windfarm_fcu_controls drivers/macintosh/windfarm_rm31.c
+windfarm_lm75_sensor drivers/macintosh/windfarm_pm112.c
+windfarm_lm75_sensor drivers/macintosh/windfarm_pm121.c
+windfarm_lm75_sensor drivers/macintosh/windfarm_pm72.c
+windfarm_lm75_sensor drivers/macintosh/windfarm_pm81.c
+windfarm_lm75_sensor drivers/macintosh/windfarm_pm91.c
+windfarm_lm75_sensor drivers/macintosh/windfarm_rm31.c
+windfarm_lm87_sensor drivers/macintosh/windfarm_rm31.c
+windfarm_max6690_sensor drivers/macintosh/windfarm_pm112.c
+windfarm_max6690_sensor drivers/macintosh/windfarm_pm121.c
+windfarm_max6690_sensor drivers/macintosh/windfarm_pm72.c
+windfarm_max6690_sensor drivers/macintosh/windfarm_rm31.c
+windfarm_smu_controls drivers/macintosh/windfarm_pm112.c
+windfarm_smu_controls drivers/macintosh/windfarm_pm121.c
+windfarm_smu_controls drivers/macintosh/windfarm_pm81.c
+windfarm_smu_controls drivers/macintosh/windfarm_pm91.c
+windfarm_smu_sat drivers/macintosh/windfarm_pm112.c
+windfarm_smu_sat drivers/macintosh/windfarm_pm121.c
+windfarm_smu_sensors drivers/macintosh/windfarm_pm112.c
+windfarm_smu_sensors drivers/macintosh/windfarm_pm121.c
+windfarm_smu_sensors drivers/macintosh/windfarm_pm81.c
+windfarm_smu_sensors drivers/macintosh/windfarm_pm91.c
 xfrm-iptfs net/xfrm/xfrm_state.c
+
+of these, the ones that can be the name of a module that TGOS closes:
+%s drivers/media/pci/cx23885/cx23885-dvb.c : any of them
+%s drivers/media/rc/rc-main.c : any of them
+%s drivers/media/usb/dvb-usb-v2/af9035.c : any of them
+%s drivers/media/usb/dvb-usb-v2/anysee.c : any of them
+%s drivers/media/usb/dvb-usb-v2/rtl28xxu.c : any of them
+%s drivers/media/usb/dvb-usb-v2/zd1301.c : any of them
+%s drivers/media/v4l2-core/v4l2-i2c.c : any of them
+%s drivers/mtd/chips/chipreg.c : any of them
+%s drivers/mtd/mtdpart.c : any of them
+%s drivers/net/wireless/intel/iwlwifi/iwl-drv.c : any of them
+%s lib/test_kmod.c : any of them
+%s net/bridge/netfilter/ebt_nflog.c : any of them
+%s net/core/dev_ioctl.c : any of them
+%s net/netfilter/nf_bpf_link.c : any of them
+%s net/netfilter/nf_conntrack_helper.c : any of them
+%s net/netfilter/nf_conntrack_standalone.c : any of them
+%s net/netfilter/nf_tables_api.c : any of them
+%s net/netfilter/nft_compat.c : any of them
+%s net/netfilter/nft_log.c : any of them
+%s net/netfilter/xt_LOG.c : any of them
+%s net/netfilter/xt_NFLOG.c : any of them
+%s net/sched/act_api.c : any of them
+%s net/sched/cls_api.c : any of them
+%s net/sched/sch_api.c : any of them
+%s%s drivers/gpu/drm/nouveau/dispnv04/nouveau_i2c_encoder.c : any of them
+%s%s drivers/gpu/drm/nouveau/nvkm/subdev/therm/ic.c : any of them
+%s%s net/bridge/netfilter/ebtables.c : any of them
+%s%s net/dsa/tag.c : any of them
+%s-%u fs/nfs/pnfs.c : sctp_diag smc_diag tipc_diag af_key mpls_router mpls_iptunnel l2tp_ip l2tp_ip6 l2tp_eth ieee802154_socket ieee802154_6lowpan can_bcm can_isotp can_j1939 ip_vs xt_ipvs batman_adv nf_conntrack_h323 nf_nat_h323 nf_conntrack_snmp nf_nat_snmp_basic nf_conntrack_amanda nf_nat_amanda nf_conntrack_sane virt_wifi esp4_offload esp6_offload xfrm_interface ip_vti ip6_vti sch_cbs sch_choke sch_drr sch_etf sch_ets sch_gred sch_hfsc sch_hhf sch_multiq sch_plug sch_qfq sch_red sch_sfb sch_taprio cls_basic cls_flow cls_route em_canid em_cmp em_ipset em_ipt em_meta em_nbyte em_text em_u32 act_connmark act_ct act_ctinfo act_gate act_ife act_meta_mark act_meta_skbprio act_meta_skbtcindex act_mpls act_nat act_sample act_simple act_skbmod act_tunnel_key
+%st_%s net/netfilter/x_tables.c : xt_ipvs nf_nat_h323 nf_nat_snmp_basic nf_nat_amanda virt_wifi act_connmark act_ct act_ctinfo act_gate act_ife act_meta_mark act_meta_skbprio act_meta_skbtcindex act_mpls act_nat act_sample act_simple act_skbmod act_tunnel_key
+sctp fs/dlm/lowcomms.c : sctp
