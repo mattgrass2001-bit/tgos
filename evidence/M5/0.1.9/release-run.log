@@ -1,0 +1,178 @@
+##### 16:09:29 start: release-all.sh --from m6-protected-0.1.8 (commit eae9c50b46e0aecc1679bf6982331c3ab410effa; the container lab on the development PC, data on its SSD; lab memory 18 GiB for this day (container limit, no swap), LAB_MEM_RESERVE_MB=17600)
+[lab 16:09:29] === TGOS 0.1.9: 1. build
+
+=================== [16:09:29Z] local registry
+{}registry up at http://registry.tgos.lab:5000
+key tgos-lab-updates: public 14807ba5f568ebbd…
+key foreign: public 2044ee74c3c6cd6e…
+[lab 16:09:29] TGOS 0.1.9: release build
+[lab 16:09:29] unit tests
+10351 passed, 30 skipped in 507.07s (0:08:27)
+[lab 16:17:57] freezing the code in /srv/tgos-lab/snap/release-0.1.9 and restarting the lab verifier from it
+[lab 16:17:58] building the desktop image (with a bit-identical rebuild check)
+missing: 0
+[lab 16:19:13] reproducibility check: rebuilding with --no-cache as localhost/tgos:0.1.9-repro, from a context with other file times (a month older than the base, like an old working tree)
+[lab 16:20:09] built localhost/tgos:0.1.9 id=99fa998a3dac528a5e0ee6d8d54c5c4df48de6b6158d9233f7f616e22ead2526 digest=sha256:565b64d67068ab4d6f5d411fa72c5e298063c497efdfa175cca600cfff8c5cf8 in 63s; evidence in /srv/tgos-lab/work/rel019c4-run-src/evidence/M4/0.1.9/desktop
+localhost/tgos:0.1.9 99fa998a3dac528a5e0ee6d8d54c5c4df48de6b6158d9233f7f616e22ead2526 sha256:565b64d67068ab4d6f5d411fa72c5e298063c497efdfa175cca600cfff8c5cf8
+PASS  bootc container lint: /srv/tgos-lab/work/rel019c4-run-src/evidence/M4/0.1.9/desktop/bootc-lint.txt
+PASS  kernel, shim, GRUB and modules unchanged from Bazzite: no change below the boot payload paths; the initramfs is TGOS's, as the build recorded it (D-115)
+PASS  shim and GRUB builds are in the reference lists: /srv/tgos-lab/work/rel019c4-run-src/evidence/M4/0.1.9/desktop/boot-path-refcheck.txt
+PASS  bit-identical rebuild: RESULT: identical image id (config + layer digests)
+RESULT: PASS (4/4 facts)
+[lab 16:20:09] the update helper of the image against the real bootc, ostree and rpm-ostree daemon
+RESULT: PASS (241 facts in 28 scenarios, each with at least its number)
+evidence: /srv/tgos-lab/work/rel019c4-run-src/evidence/M4/0.1.9/helper.txt
+[lab 16:21:10] the signing and publishing scripts of GitHub with the real skopeo, against a throw-away registry
+RESULT: PASS (39 facts)
+[lab 16:21:32] building the NVIDIA-open image
+missing: 0
+[lab 16:23:03] built localhost/tgos-nvidia:0.1.9 id=5394be8fc717858499b8ca9878f6979d0e93e5f1ee2f3c7b695c3c88f5b92ffe digest=sha256:46723b4fee64422d9e9c267859801cefd267dfb4bed49b5e58b1169399fa97a2 in 79s; evidence in /srv/tgos-lab/work/rel019c4-run-src/evidence/M4/0.1.9/nvidia-open
+localhost/tgos-nvidia:0.1.9 5394be8fc717858499b8ca9878f6979d0e93e5f1ee2f3c7b695c3c88f5b92ffe sha256:46723b4fee64422d9e9c267859801cefd267dfb4bed49b5e58b1169399fa97a2
+PASS  bootc container lint: /srv/tgos-lab/work/rel019c4-run-src/evidence/M4/0.1.9/nvidia-open/bootc-lint.txt
+PASS  kernel, shim, GRUB and modules unchanged from Bazzite: no change below the boot payload paths; the initramfs is TGOS's, as the build recorded it (D-115)
+PASS  shim and GRUB builds are in the reference lists: /srv/tgos-lab/work/rel019c4-run-src/evidence/M4/0.1.9/nvidia-open/boot-path-refcheck.txt
+RESULT: PASS (3/3 facts)
+[lab 16:23:03] publishing to registry.tgos.lab:5000 (lab update key)
+
+=================== [16:23:03Z] publish localhost/tgos:0.1.9 (tgos 0.1.9) to registry.tgos.lab:5000
+tgos:0.1.9 signed with the lab update key (200s)
+tgos:unsigned pushed without a signature (localhost/tgos-update-test:unsigned)
+tgos:foreign signed with the untrusted key (localhost/tgos-update-test:foreign)
+--- digests: 0.1.9 sha256:89bf8d2aeb4f41322d17ca756ee35492c5c141fe52beb9b698bf98aeb11f8d70 | unsigned sha256:4ead0e2eea263ed4fd55782a9773a1c9df99f0e2ba874fbd68bdce46ce93a576 | foreign sha256:ef7899b2832909d6ac7b918f81f59271447ff746dc8a6cd15c2bdc9ca630042f
+--- tags: {"name":"tgos","tags":["0.1.8","sha256-e8d7ea6fdf59357c8aaae4d18ea965105f3098247404bd0075377a0b9e108ebc.sig","unsigned","foreign","sha256-376f6a892e12de6226c03718c896af9d799b13c307ee804cea8b4df83cf0bb55.sig","sha256-734b1f42e1d4e91bd7a1a3a86d49521f93b5199c14933e1911b3970c2b4febc1.sig","sha256-00dd62333e07c05117ba2e259840a479557ee896166fe4c9e7a5f1c7d4daa6b9.sig","sha256-9a5aacfd78cf2a841f8342c0c31efd38d27112e08e313de96237e6bcc66eec74.sig","sha256-fd83bbbfc3a8d956fdfa481d241390b12dfb9956f7c5088a383d88276831578a.sig","0.1.7","sha256-2393aa9d5ede8f4c06b48632bbb2c56fcac71fbcf9d648e8d638e25053067600.sig","stable","back-test","sha256-281381ca53df4878ec2c5d563c17dc07a5e526a3b82c14a2190fd0a16fc15a3f.sig","sha256-fe1bff60fdd5be583e863f66789c1efa889580453ae103fd6bf89c8545d3bdeb.sig","sha256-72f7e5386bc270dcbc2e59c7e2e5d5acf0294ed60d00f41209e1ec3bae7e3bb7.sig","0.1.7-floor","sha256-c8d4fe7f81f67c6299cb56e8d71a3871d23ac736699cdc601d815f2c36b06387.sig","sha256-a9becb5fb985557c59c6fc625d97d4eebb05d135e3e306e6be7ceabf3d74aaa8.sig","sha256-20f775eaccd5eb2700807928ea0b23f14587af6389311fb05b669e803d7b042c.sig","sha256-4410331546cdc3cf41b145f0dd37119ac582401154c2696ba09334b4c643ecff.sig","rpmostree-test","sha256-4f6d749e5f321dafe2edd5026a8a52657ed66c38f61ad04e1de4cc2d48b952d5.sig","sha256-9480983663201e4ed0485162e70534b3214c4d6367e37ecbb7d348945a4e73c7.sig","sha256-56c6e40cf4d7f1ba1453e32206e861c2bd87047cfe6ab0fe42ff2efb0a6fc93f.sig","sha256-a47164b368f4515e4916281f916eb1ff2344fe562fb56cea9a8b5cd31525d12f.sig","count-test","sha256-cbdd62d1d889dfe4c6c5b5c940c2aa1675418a8914eef1bb12d5dff7a3bb5f20.sig","sha256-54d55f0b4ecbe6850da9f069d3ef24ef69aacfe3f394e83b1cb4f7f7733d5db5.sig","sha256-55e2f59f76012ae3e707bf3916e76e989a2f3f6798b4ca6b29ba8dc685d3a203.sig","e207-a","sha256-6310ddf3f430c8d17973769487a7afd2d2528842e6eefb0e4449972112b3adbd.sig","e207-b","sha256-0f971dff222240b578154bd6a0aa089d724efb65cac832b034ca3aecfeeee799.sig","e231","sha256-018f39fa74cc2adad17288e428cfbd8a71ab1c000b43b80098882ac10c844f14.sig","e242","sha256-4ece4dc178401dbba82a186ea398c2a0da8a2d840c0fe2ba96110becc391804a.sig","e231b","sha256-e3d0deeff428a66d747268991480ca0d4785b9df9ce1142f13d8a555817c75d1.sig","e231c","sha256-e7d76f618550165d558a5ac14b6be5fc518150cea7a676400bf7318b55108b81.sig","e231c4","sha256-67754528584dc3f8c795d28e8444d28ade35a5624b7a04a66d0d69ad00c0cc8d.sig","e263","sha256-86589dc726c0659074f28d9099fe374a1bf02d643d0aebb8cd2359350e4bdaa5.sig","devcb3eb86","sha256-8d5ac94c33f69eb0c3578e96ce12cdc69b90cb4cced4ee52cf2cebc0b970f997.sig","devc0e5c10","sha256-7dc7df0037ab522caa04336a7cc4d683fbc7023d865b379a405d226266fe71c5.sig","devf5dfe0e","sha256-234923bb4e486ba74a68cc2e6cae246f75fc3b4f6dc5d91cea1afcebf868ace1.sig","sha256-10713deadc01dd6a1b7223a0e1261cc483f29c99c0bd8dcb0183f6577c8f32d8.sig","devc49ddf4","sha256-612163aefddb1d9b9863002dbfb115fc0cf5f021add213791a182d47c1582f00.sig","0.1.9","sha256-a63121e692636f915bf27a7bebe000b83ebd364da5170fabf267b54eb7a6e061.sig","sha256-385ffb665e38bf50379f1c45388f82ee80924dc8aced6652298af167469e9e15.sig","sha256-89bf8d2aeb4f41322d17ca756ee35492c5c141fe52beb9b698bf98aeb11f8d70.sig","sha256-ef7899b2832909d6ac7b918f81f59271447ff746dc8a6cd15c2bdc9ca630042f.sig"]}
+# TGOS 0.1.9 release build, 2026-12-22T16:29:45+00:00 (lab/release-build.sh; LAB registry and LAB signing key)
+verifier code: /srv/tgos-lab/snap/release-0.1.9
+update helper with the real programs: RESULT: PASS (241 facts in 28 scenarios, each with at least its number)
+desktop:     localhost/tgos:0.1.9 id 99fa998a3dac528a5e0ee6d8d54c5c4df48de6b6158d9233f7f616e22ead2526 registry sha256:89bf8d2aeb4f41322d17ca756ee35492c5c141fe52beb9b698bf98aeb11f8d70
+nvidia-open: localhost/tgos-nvidia:0.1.9 id 5394be8fc717858499b8ca9878f6979d0e93e5f1ee2f3c7b695c3c88f5b92ffe registry sha256:f6b1600b2d064a10a531ed860ecb9ccfd04dfc6d913d292f57f24a4ac034503d
+unit tests:  10351 passed, 30 skipped in 507.07s (0:08:27)
+RESULT: PASS
+[lab 16:29:45] === TGOS 0.1.9: 2. release test
+[lab 16:29:45] stage update: tgos-dev from m6-protected-0.1.8 to 0.1.9
+[lab 16:29:50] reverted tgos-dev to m6-protected-0.1.8
+[lab 16:31:17] ssh is up after ~48s
+system state: running
+PASS  unsigned image: bootc switch failed: rc=1
+PASS  unsigned image: refused because of its signature: A signature was required, but no signature exists
+PASS  unsigned image: nothing staged: None
+PASS  foreign image: bootc switch failed: rc=1
+PASS  foreign image: refused because of its signature: cryptographic signature verification failed
+PASS  foreign image: nothing staged: None
+RESULT: PASS (6/6 facts)
+##### unsigned and foreign-signed images refused: RESULT: PASS (6/6 facts)
+PASS  before: booted tgos 0.1.8: 45.20261207-tgos.0.1.8
+PASS  before: attestation: met_on_virtual_tpm, trust virtual, authenticated, mode protected, seal ok
+PASS  signed switch accepted: rc=0
+PASS  after update: booted tgos 0.1.9: 45.20261207-tgos.0.1.9
+PASS  after update: attestation: met_on_virtual_tpm, trust virtual, authenticated, mode protected, seal ok
+PASS  after update: updates accepted only with TGOS's signature: in force
+PASS  rolled back: booted tgos 0.1.8: 45.20261207-tgos.0.1.8
+PASS  rolled back: attestation: met_on_virtual_tpm, trust virtual, authenticated, mode protected, seal ok
+PASS  rolled back: updates accepted only with TGOS's signature: in force
+PASS  rolled forward: booted tgos 0.1.9: 45.20261207-tgos.0.1.9
+PASS  rolled forward: attestation: met_on_virtual_tpm, trust virtual, authenticated, mode protected, seal ok
+PASS  rolled forward: updates accepted only with TGOS's signature: in force
+RESULT: PASS (12/12 facts)
+##### update 0.1.8 -> 0.1.9, rollback, roll-forward: RESULT: PASS (12/12 facts)
+deployments of tgos-dev (/srv/tgos-lab/work/rel019c4-run-src/evidence/M5/0.1.9/deployments-update.json), exit 0:
+         tgos 0.1.8 build id release cfs_sha256 c98ad545df683a88acd82a148b6c14c8d305c0363bb805e6a29a2bebb50b2665
+  booted tgos 0.1.9 build id release cfs_sha256 f14d6319a3c8b16445acdeef74ca6ec5d2c0716cea0f2c971d7a95f4763ce588
+PASS  0.1.9/deployments-update.json: booted tgos 0.1.9, build id release, digest read: f51c096570c6839553ca: image 'tgos', version '0.1.9', build id 'release', cfs_sha256 'f14d6319a3c8b16445acdeef74ca6ec5d2c0716cea0f2c971d7a95f4763ce588'
+PASS  tgos: one .ostree.cfs digest in 1 or more reads: cfs_sha256 f14d6319a3c8b16445acdeef74ca6ec5d2c0716cea0f2c971d7a95f4763ce588 (0.1.9/deployments-update.json)
+RESULT: PASS (2/2 facts)
+##### deployment of 0.1.9 read for K-11 (updated VM): RESULT: PASS (2/2 facts)
+[lab 16:57:17] snapshot m6-protected-0.1.9 deleted
+[lab 16:57:18] snapshot m6-protected-0.1.9 created
+[lab 16:57:18] stage fallback (an update that does not come up)
+[lab 16:57:20] reverted tgos-dev to m6-protected-0.1.8
+[lab 16:58:01] ssh is up after ~15s
+system state: running
+PASS  before: booted tgos 0.1.8: 45.20261207-tgos.0.1.8
+PASS  signed switch accepted: rc=0
+PASS  0.1.9 started and failed its health check: 4 start(s)
+PASS  0.1.8 came back without a person: 0.1.8 pass
+PASS  after: booted tgos 0.1.8: 45.20261207-tgos.0.1.8
+PASS  after: attestation: met_on_virtual_tpm, trust virtual, authenticated, mode protected, seal ok
+RESULT: PASS (6/6 facts)
+##### 0.1.9 does not come up: back to 0.1.8 by itself: RESULT: PASS (6/6 facts)
+[lab 17:15:09] stage runtime
+[lab 17:15:13] reverted tgos-dev to m6-protected-0.1.9
+[lab 17:15:52] ssh is up after ~18s
+system state: running
+PASS  read at least 300 s into the start: 300 s
+PASS  the restarts of the services were read: 82 services (at least 20 expected)
+PASS  no service was started again more than 2 times: highest 1
+PASS  no service that was started again is still waiting for its next try or starting: none
+RESULT: PASS (4/4 facts)
+##### no service started again and again: RESULT: PASS (4/4 facts)
+>>> 0 baseline: PASS - local met_on_virtual_tpm with PM-2 pass, remote met_on_virtual_tpm
+>>> d (baseline): PASS - tgos bootentries status: up to date, key file and key entry included (exit 0)
+>>> a1 masked: PASS - local not_met with PM-2 failing
+>>> d (a-masked): PASS - tgos bootentries status: up to date, key file and key entry included (exit 0)
+>>> a2 unmasked: PASS - local met_on_virtual_tpm with PM-2 pass (remote: met_on_virtual_tpm)
+>>> d (a-unmasked): PASS - tgos bootentries status: up to date, key file and key entry included (exit 0)
+>>> b sysctl restart: PASS - ptrace_scope stays 1, PM-2 pass, K-9 pass (verdict met_on_virtual_tpm)
+>>> c1 karg remote: PASS - remote attestation not_met naming K-6
+>>> c1 karg local: PASS - local status not_met naming K-6 (PM-2 fail)
+>>> d (c-karg): PASS - tgos bootentries status: up to date, key file and key entry included (exit 0)
+>>> c2 karg deleted: PASS - remote and local met_on_virtual_tpm
+>>> d (c-clean): PASS - tgos bootentries status: up to date, key file and key entry included (exit 0)
+##### runtime enforcement: RESULT: PASS (every runtime check)
+[lab 17:31:53] stage suite (complete security suite)
+[lab 17:31:58] reverted tgos-dev to m6-protected-0.1.9
+[lab 17:32:40] ssh is up after ~18s
+system state: running
+PASS  complete suite: 35 tests recorded, at least 35 expected
+FAIL  no failed or errored test: FAIL: N-12
+PASS  only the tests no lab VM can run (X-*) not executable: X-01, X-02, X-03, X-04, X-05
+RESULT: FAIL (2/3 facts)
+##### security suite: RESULT: FAIL (2/3 facts)
+[lab 17:47:10] stage leave (stock Bazzite)
+[lab 17:47:17] reverted tgos-dev to m6-protected-0.1.9
+[lab 17:47:55] ssh is up after ~18s
+system state: running
+PASS  switch to stock Bazzite accepted: rc=0
+PASS  stock Bazzite booted: NAME="Bazzite" VERSION="45.20261207 (Kinoite)" BUILD_ID="Sta
+PASS  no TGOS protected parameter on the command line: none left
+PASS  General-mode block removed from custom.cfg: no TGOS block
+PASS  no TGOS software or units: tgos=absent; units: 
+PASS  back: rollback accepted: rc=0
+PASS  back: TGOS booted: NAME="TGOS" VERSION="45.20261207-tgos.0.1.9 (Bazzite 45.2026
+PASS  back: Protected Gaming Mode: protected parameters present
+PASS  back: General-mode entries written again: TGOS block present
+PASS  back: verdict: MET_ON_VIRTUAL_TPM
+RESULT: PASS (10/10 facts)
+##### leaving TGOS: RESULT: PASS (10/10 facts)
+[lab 18:00:53] stage nvidia (NVIDIA-open image, no GPU)
+[lab 18:00:57] reverted tgos-dev to m6-protected-0.1.9
+[lab 18:02:09] ssh is up after ~45s
+system state: running
+PASS  NVIDIA image 0.1.9 booted: registry.tgos.lab:5000/tgos-nvidia:0.1.9 45.20261207-tgos.0.1.9
+PASS  NVIDIA variant: VARIANT_ID bazzite-nvidia-open
+PASS  all five NVIDIA modules signed by Universal Blue: nvidia: ublue kernel, nvidia_drm: ublue kernel, nvidia_modeset: ublue kernel, nvidia_peermem: ublue kernel, nvidia_uvm: ublue kernel
+PASS  kernel accepted the driver's signature in Protected Gaming Mode: No such device
+PASS  local status: met_on_virtual_tpm []
+PASS  NVIDIA image: attestation: met_on_virtual_tpm, trust virtual, authenticated, mode protected, seal ok
+RESULT: PASS (6/6 facts)
+##### NVIDIA-open image: RESULT: PASS (6/6 facts)
+deployments of tgos-dev (/srv/tgos-lab/work/rel019c4-run-src/evidence/M5/0.1.9/deployments-nvidia.json), exit 0:
+  booted tgos-nvidia 0.1.9 build id release cfs_sha256 190b201c304165c13f179ad3c483993c96170316862aa1a04960a0ef6307e1c4
+         tgos 0.1.9 build id release cfs_sha256 f14d6319a3c8b16445acdeef74ca6ec5d2c0716cea0f2c971d7a95f4763ce588
+PASS  0.1.9/deployments-nvidia.json: booted tgos-nvidia 0.1.9, build id release, digest read: 4bbade5658a7d0b2fcd2: image 'tgos-nvidia', version '0.1.9', build id 'release', cfs_sha256 '190b201c304165c13f179ad3c483993c96170316862aa1a04960a0ef6307e1c4'
+PASS  tgos-nvidia: one .ostree.cfs digest in 1 or more reads: cfs_sha256 190b201c304165c13f179ad3c483993c96170316862aa1a04960a0ef6307e1c4 (0.1.9/deployments-nvidia.json)
+RESULT: PASS (2/2 facts)
+##### deployment of the NVIDIA image 0.1.9 read for K-11: RESULT: PASS (2/2 facts)
+[lab 18:19:14] reverted tgos-dev to m6-protected-0.1.9
+# TGOS 0.1.9 release test on tgos-dev, stages update,fallback,runtime,suite,leave,nvidia, finished 2026-12-22T18:19:14+00:00 (VIRTUAL lab)
+unsigned and foreign-signed images refused: RESULT: PASS (6/6 facts)
+update 0.1.8 -> 0.1.9, rollback, roll-forward: RESULT: PASS (12/12 facts)
+deployment of 0.1.9 read for K-11 (updated VM): RESULT: PASS (2/2 facts)
+0.1.9 does not come up: back to 0.1.8 by itself: RESULT: PASS (6/6 facts)
+no service started again and again: RESULT: PASS (4/4 facts)
+runtime enforcement: RESULT: PASS (every runtime check)
+security suite: RESULT: FAIL (2/3 facts)
+leaving TGOS: RESULT: PASS (10/10 facts)
+NVIDIA-open image: RESULT: PASS (6/6 facts)
+deployment of the NVIDIA image 0.1.9 read for K-11: RESULT: PASS (2/2 facts)
+RELEASE TEST: FAIL
+##### 18:19:14 chain exit 1

@@ -1,0 +1,116 @@
+
+=================== [16:58:03Z] trust configuration in tgos-dev (what a published TGOS image would ship in /etc)
+policy for registry.tgos.lab:5000/tgos: [{"type": "sigstoreSigned", "keyPath": "/etc/pki/containers/tgos-lab-updates.pub", "signedIdentity": {"type": "matchRepository"}}]
+default: [{'type': 'reject'}] | docker catch-all: [{'type': 'insecureAcceptAnything'}]
+
+=================== [16:58:04Z] fallback: before the update to 0.1.9
+--- bootc status
+booted    registry.tgos.lab:5000/tgos:0.1.8 45.20261207-tgos.0.1.8 sha256:9a5aacfd78cf
+staged    None None 
+rollback  localhost/tgos:dev 45.20261125-tgos.0.1.7 sha256:046d51fb955a
+--- os-release: VERSION="45.20261207-tgos.0.1.8 (Bazzite 45.20261207, Kinoite)" BUILD_ID="TGOS 0.1.8 release on Bazzite Stable (F45.20261207)" IMAGE_VERSION="45.20261207-tgos.0.1.8" 
+--- /proc/cmdline: BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/0 bluetooth.disable_ertm=1 quiet rhgb
+--- lockdown none [integrity] confidentiality kexec_load_disabled=1 iommu types:       6 DMA 
+--- tgos mode status
+Current boot: protected
+Next boot:    the boot menu settings are readable by root only here: run `sudo tgos mode status`
+  available: tgos-general-0: TGOS (Bazzite-based) (ostree:0) - General (developer) mode
+  available: tgos-general-1: TGOS (Bazzite-based) (ostree:1) - General (developer) mode
+--- General entries (custom.cfg)
+# One-shot boot selection (grub2-reboot / 'tgos mode general'): bootupd's static grub.cfg does not
+# tgos-general-0: from ostree-2.conf; removed: lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolat
+menuentry 'TGOS (Bazzite-based) (ostree:0) - General (developer) mode'
+	linux ($root)/boot/ostree/default-b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430
+# tgos-general-1: from ostree-1.conf; removed: lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolat
+menuentry 'TGOS (Bazzite-based) (ostree:1) - General (developer) mode'
+	linux ($root)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430
+menuentry 'TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel'
+--- TGOS ujust recipes
+install-eac-helper
+install-epic-games-launcher
+tgos-games
+tgos-mode
+tgos-restore-parameters
+tgos-status
+tgos-tweaks
+tgos-updates
+--- update rule: in force
+--- attestation: met_on_virtual_tpm | trust: virtual | authenticated: authenticated | measured mode: protected | seal: ok
+    TPM-1   warn     EK certificate chains to a VIRTUAL (not physical) trust anchor; AK proven resident via credential activation; quote verified. TPM: IBM (swtp
+    SB-5    warn     The boot path's GRUB, Fedora 45 grub2-efi-x64 2.12-83.fc45, lacks published security fixes (FEDORA-2026-42f7acc23b: 16 CVE(s) made public on
+    K-11    fail     the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PC
+    K-12    warn     Of the 102 IMA entries after boot_aggregate that the TPM binds, 102 are module files and 0 modules loaded from memory that TGOS published fo
+    K-13    unknown  the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PC
+    K-7     unknown  ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): SELinux mode: enforcing.
+    K-9     unknown  ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): Running values (attester-reported, not TPM-bound): ptrace_scope=1, unprivileged_bpf
+    CPU-1   unknown  ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): SMEP, SMAP, UMIP active; CET: user_shstk, ibt
+    VIRT-1  warn     VIRTUAL TPM: the EK certificate chains to a virtual trust anchor, so the platform is virtual or emulated whatever the attester reports (atte
+    MB-3    unknown  Attester-reported /proc/cmdline equals the measured kernel_cmdline (not verifiable; this check can only reveal a mismatch).
+--- greenboot: greenboot-0.16.6-0.fc45.x86_64 enabled enabled GREENBOOT_MAX_BOOT_ATTEMPTS=3 
+
+=================== [16:58:08Z] fallback: bootc switch --enforce-container-sigpolicy registry.tgos.lab:5000/tgos:0.1.9
+Deploying...done (6 minutes)
+Queued for next boot: ostree-image-signed:docker://registry.tgos.lab:5000/tgos:0.1.9
+  Version: 45.20261207-tgos.0.1.9
+  Digest: sha256:89bf8d2aeb4f41322d17ca756ee35492c5c141fe52beb9b698bf98aeb11f8d70
+rc=0
+
+=================== [17:12:38Z] fallback: one restart by hand, the rest is up to the system
+after 148s; system state: running
+--- health check results of every start
+2026-12-22T17:13:27Z 45.20261207-tgos.0.1.9 fail 8c836393-062d-45c8-a8bb-eb26db835537
+2026-12-22T17:13:49Z 45.20261207-tgos.0.1.9 fail 94e82f80-1fe0-438b-8eb9-057c84e4ed4d
+2026-12-22T17:14:11Z 45.20261207-tgos.0.1.9 fail e0d7ad12-cff4-46bf-acf3-2f0a04178a1e
+2026-12-22T17:14:33Z 45.20261207-tgos.0.1.9 fail a58c1b97-b676-4854-9e0f-a34c5aa9087b
+2026-12-22T17:14:59Z 45.20261207-tgos.0.1.8 pass e4e28521-e767-471d-b39a-aba37d209c82
+--- grubenv: boot_success=1 
+--- what greenboot said in the last starts
+start -4:  INFO  greenboot::grub      > Set grubenv: boot_counter=3| INFO  greenboot::handler   > restarting the system|Error: greenboot healthcheck failed|greenboot-healthcheck.service: Main process exited, code=exited, status=1/FAILURE|greenboot-healthcheck.service: Failed with result 'exit-code'.|Stopped greenboot-healthcheck.service - Greenboot Health Checks Runner.|
+start -3:  INFO  greenboot            > Boot counter is 2, rebooting to try again| INFO  greenboot::handler   > restarting the system|Error: greenboot healthcheck failed|greenboot-healthcheck.service: Main process exited, code=exited, status=1/FAILURE|greenboot-healthcheck.service: Failed with result 'exit-code'.|Stopped greenboot-healthcheck.service - Greenboot Health Checks Runner.|
+start -2:  INFO  greenboot            > Boot counter is 1, rebooting to try again| INFO  greenboot::handler   > restarting the system|Error: greenboot healthcheck failed|greenboot-healthcheck.service: Main process exited, code=exited, status=1/FAILURE|greenboot-healthcheck.service: Failed with result 'exit-code'.|Stopped greenboot-healthcheck.service - Greenboot Health Checks Runner.|
+start -1:  INFO  greenboot::handler   > restarting the system|greenboot-healthcheck.service: Main process exited, code=exited, status=1/FAILURE|Error: greenboot healthcheck failed|greenboot-healthcheck.service: Failed with result 'exit-code'.|Stopped greenboot-healthcheck.service - Greenboot Health Checks Runner.|greenboot-healthcheck.service: Consumed 2.967s CPU time over 7.383s wall clock time, 1G memory peak.|
+start 0:  INFO  greenboot::handler   > System detected as bootc (status.booted.image: {"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:0.1.8","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:9a5aacfd78cf2a841f8342c0c31efd38d27112e08e313de96237e6bcc66eec74","timestamp":"2026-12-15T00:00:00Z","version":"45.20261207-tgos.0.1.8"})| INFO  greenboot            > Initial /boot mount state: rw| INFO  greenboot            > /boot is already rw; no remount needed| IN
+
+=================== [17:15:07Z] fallback: the system that came back
+--- bootc status
+booted    registry.tgos.lab:5000/tgos:0.1.8 45.20261207-tgos.0.1.8 sha256:9a5aacfd78cf
+staged    None None 
+rollback  registry.tgos.lab:5000/tgos:0.1.9 45.20261207-tgos.0.1.9 sha256:89bf8d2aeb4f
+--- os-release: VERSION="45.20261207-tgos.0.1.8 (Bazzite 45.20261207, Kinoite)" BUILD_ID="TGOS 0.1.8 release on Bazzite Stable (F45.20261207)" IMAGE_VERSION="45.20261207-tgos.0.1.8" 
+--- /proc/cmdline: BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/0 bluetooth.disable_ertm=1 quiet rhgb
+--- lockdown none [integrity] confidentiality kexec_load_disabled=1 iommu types:       6 DMA 
+--- tgos mode status
+Current boot: protected
+Next boot:    the boot menu settings are readable by root only here: run `sudo tgos mode status`
+  available: tgos-general-0: TGOS (Bazzite-based) (ostree:0) - General (developer) mode
+  available: tgos-general-1: TGOS (Bazzite-based) (ostree:1) - General (developer) mode
+--- General entries (custom.cfg)
+# One-shot boot selection (grub2-reboot / 'tgos mode general'): bootupd's static grub.cfg does not
+# tgos-general-0: from ostree-2.conf; removed: lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolat
+menuentry 'TGOS (Bazzite-based) (ostree:0) - General (developer) mode'
+	linux ($root)/boot/ostree/default-b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430
+# tgos-general-1: from ostree-1.conf; removed: lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolat
+menuentry 'TGOS (Bazzite-based) (ostree:1) - General (developer) mode'
+	linux ($root)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430
+menuentry 'TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel'
+--- TGOS ujust recipes
+install-eac-helper
+install-epic-games-launcher
+tgos-games
+tgos-mode
+tgos-restore-parameters
+tgos-status
+tgos-tweaks
+tgos-updates
+--- update rule: in force
+--- attestation: met_on_virtual_tpm | trust: virtual | authenticated: authenticated | measured mode: protected | seal: ok
+    TPM-1   warn     EK certificate chains to a VIRTUAL (not physical) trust anchor; AK proven resident via credential activation; quote verified. TPM: IBM (swtp
+    SB-5    warn     The boot path's GRUB, Fedora 45 grub2-efi-x64 2.12-83.fc45, lacks published security fixes (FEDORA-2026-42f7acc23b: 16 CVE(s) made public on
+    K-11    fail     the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PC
+    K-12    warn     Of the 102 IMA entries after boot_aggregate that the TPM binds, 102 are module files and 0 modules loaded from memory that TGOS published fo
+    K-13    unknown  the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PC
+    K-7     unknown  ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): SELinux mode: enforcing.
+    K-9     unknown  ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): Running values (attester-reported, not TPM-bound): ptrace_scope=1, unprivileged_bpf
+    CPU-1   unknown  ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): SMEP, SMAP, UMIP active; CET: user_shstk, ibt
+    VIRT-1  warn     VIRTUAL TPM: the EK certificate chains to a virtual trust anchor, so the platform is virtual or emulated whatever the attester reports (atte
+    MB-3    unknown  Attester-reported /proc/cmdline equals the measured kernel_cmdline (not verifiable; this check can only reveal a mismatch).
