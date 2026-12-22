@@ -93,6 +93,8 @@ class Dry(ec.Edge):
             return 3, json.dumps({"result": {"subject": {"ak_name": self.name, "ek_pseudonym": self.name}}})
         if "/etc/motd.d/boot-status" in command:
             return 0, "Enforcing\nlrwxrwxrwx. 1 root root system_u:object_r:etc_t:s0 23 /etc/motd.d/boot-status -> /run/motd.d/boot-status\nGreenboot healthcheck passed - status is GREEN."
+        if "/var/tgos-lab-full-line" in command:
+            return 0, "tee: /var/tgos-lab-full-line: No space left on device\n0"
         if "avc: +denied" in command:
             return 0, self.refused
         if command.startswith("sudo ostree fsck"):

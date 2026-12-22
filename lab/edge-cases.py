@@ -361,6 +361,17 @@ class Edge(Vm):
         free = self.out(f"df --output=avail -B1 {folder} | tail -1")
         self.r.check(free.isdigit() and int(free) <= leave + (64 << 20), f"{folder} is full but for {free} bytes")
 
+    def fill_to_the_last_block(self) -> None:
+        """Not one block of /var is free, in this start and in the next ones. A restart gives a few MB back, so a unit takes them again before
+        greenboot's check, for as long as `empty` has not run."""
+        unit = "\n".join(("[Unit]", "ConditionPathExists=/var/tgos-lab-full-last", "Before=greenboot-healthcheck.service", "[Service]", "Type=oneshot",
+                          "ExecStart=/bin/bash /etc/tgos-lab-full.sh"))
+        self.out("printf 'for n in 1 2 3; do dd if=/dev/urandom bs=4k status=none >>/var/tgos-lab-full-last; sync; done\\n' | sudo tee /etc/tgos-lab-full.sh; "
+                 f"printf '{unit}\\n' | sudo tee /etc/systemd/system/tgos-lab-full.service; sudo systemctl daemon-reload; "
+                 "sudo systemctl add-wants greenboot-healthcheck.service tgos-lab-full.service")
+        self.fill("/var", 0)
+        self.out("sudo touch /var/tgos-lab-full-last; sudo systemctl start tgos-lab-full.service")
+
     def empty(self, folder: str) -> None:
         self.out(f"{WRITABLE.format(folder)}; sudo rm -f {folder}/tgos-lab-full*; sync; {AS_BEFORE.format(folder)}")
 
@@ -578,11 +589,17 @@ def line_for_the_login(v: Edge):
 
 @case("2.2 5.8", 30, p0=True)
 def full_disk(v: Edge):
-    """1 GB of update with 700 MB, 50 MB and nothing free."""
+    """1 GB of update with 700 MB, 50 MB and not one block free."""
     for leave in (700 << 20, 50 << 20, 0):
-        v.fill("/var", leave)
+        if leave:
+            v.fill("/var", leave)
+        else:
+            v.fill_to_the_last_block()                     # greenboot's check cannot write a line then (KI-252)
         v.update("big", arrives=False)
         v.restart()
+        if not leave:
+            said = v.out("echo x | sudo tee /var/tgos-lab-full-line 2>&1 >/dev/null; df --output=avail -B1 /var | tail -1")
+            v.r.check("No space left on device" in said, f"a file of one line has no room in this start: {said}")
         v.runs("older", f"with {leave >> 20} MB free")
         v.verdict()
         if not leave:
