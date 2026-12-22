@@ -1,6 +1,7 @@
-3e9b25e6 E-470: TGOS baseline 1 in every signed result, and verify-result --require-baseline (D-215) (#241)
+old code: 3e9b25e6 E-470: TGOS baseline 1 in every signed result, and verify-result --require-baseline (D-215) (#241)
+new tests: tests/test_posture.py and tests/test_pin_initrd_scripts.py of E-471
 _ test_with_a_tpm_a_failed_posture_measurement_stops_before_the_deployment_word _
-tmp_path = PosixPath('/tmp/pytest-of-root/pytest-7970/test_with_a_tpm_a_failed_postu0')
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-8032/test_with_a_tpm_a_failed_postu0')
     def test_with_a_tpm_a_failed_posture_measurement_stops_before_the_deployment_word(tmp_path):
 _____ test_with_a_tpm_in_the_firmware_a_failed_measurement_fails_the_unit ______
     def test_with_a_tpm_in_the_firmware_a_failed_measurement_fails_the_unit(tmp_path):
@@ -103,6 +104,14 @@ FAILED tests/test_posture.py::test_v2_groups_are_separated_by_commas_and_a_group
 FAILED tests/test_posture.py::test_v2_more_devices_than_the_word_holds_or_a_group_without_one_are_unread
 FAILED tests/test_posture.py::test_v2_a_count_over_9999_is_unread_so_the_word_stays_short
 FAILED tests/test_posture.py::test_v2_the_longest_word_the_script_can_write_stays_under_512_characters
+FAILED tests/test_posture.py::test_v2_the_script_waits_a_bounded_time_for_an_apus_gpu_card
+FAILED tests/test_posture.py::test_v2_a_card_that_comes_during_the_wait_is_read
+FAILED tests/test_posture.py::test_v2_every_other_pc_reads_at_once[members0]
+FAILED tests/test_posture.py::test_v2_every_other_pc_reads_at_once[members1]
+FAILED tests/test_posture.py::test_v2_every_other_pc_reads_at_once[members2]
+FAILED tests/test_posture.py::test_v2_every_other_pc_reads_at_once[members3]
+FAILED tests/test_posture.py::test_v2_every_other_pc_reads_at_once[members4]
+FAILED tests/test_posture.py::test_v2_the_wait_comes_after_d129s_check_and_before_the_reading
 FAILED tests/test_posture.py::test_v2_control_the_word_is_read_field_by_field
 FAILED tests/test_posture.py::test_v2_identity_unread_is_read_only_where_identity_groups_were_counted
 FAILED tests/test_posture.py::test_v2_control_on_linux_74_the_gpu_of_an_apu_is_exempted_as_io1_exempts_it
@@ -136,8 +145,11 @@ FAILED tests/test_posture.py::test_v2_an_unread_kernel_release_is_unread
 FAILED tests/test_posture.py::test_v2_memory_encryption_rules_the_exemption_out_and_unread_flags_are_unread
 FAILED tests/test_posture.py::test_v2_an_apus_gpu_beside_another_identity_group_exempts_only_the_gpu
 FAILED tests/test_posture.py::test_v2_a_group_of_a_gpu_and_another_function_is_exempted_only_if_both_are_the_apus_gpu
-FAILED tests/test_posture.py::test_v2_too_many_identity_devices_to_name_leave_it_unread_where_the_exemption_could_apply
+FAILED tests/test_posture.py::test_v2_too_many_identity_devices_to_name_leave_one_group_unread_and_the_others_fail
+FAILED tests/test_posture.py::test_v2_what_rules_the_exemption_out_is_decided_before_an_unread_kernel
 FAILED tests/test_posture.py::test_v1_words_keep_their_reading_an_identity_group_fails
+FAILED tests/test_posture.py::test_v1_the_words_a_lab_vm_measured_are_still_read[tgos-posture:v1;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=1;groups=DMA:6;no_group=none]
+FAILED tests/test_posture.py::test_v1_the_words_a_lab_vm_measured_are_still_read[tgos-posture:v1;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=0;groups=none;no_group=?]
 FAILED tests/test_posture.py::test_k13_passes_an_apu_on_linux_74_and_shows_the_exemption
 FAILED tests/test_posture.py::test_k13_takes_force_isolation_and_mem_encrypt_from_the_measured_line
 FAILED tests/test_posture.py::test_k13_stays_out_of_the_verdict_with_version_2
@@ -221,6 +233,16 @@ FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.4.0-
 FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.4.0-ogc5.1.fc45.x86_64-svm sev-False-change13]
 FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.4.0-ogc5.1.fc45.x86_64-svm sev-False-change14]
 FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_on_the_same_sys[7.4.0-ogc5.1.fc45.x86_64-svm sev-False-change15]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_with_several_groups[7.4.0-ogc5.1.fc45.x86_64-groups0-members0]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_with_several_groups[7.4.0-ogc5.1.fc45.x86_64-groups1-members1]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_with_several_groups[7.4.0-ogc5.1.fc45.x86_64-groups2-members2]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_with_several_groups[7.4.0-ogc5.1.fc45.x86_64-groups3-members3]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_with_several_groups[7.4.0-ogc5.1.fc45.x86_64-groups4-members4]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_with_several_groups[7.3.6-ogc4.1.fc45.x86_64-groups0-members0]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_with_several_groups[7.3.6-ogc4.1.fc45.x86_64-groups1-members1]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_with_several_groups[7.3.6-ogc4.1.fc45.x86_64-groups2-members2]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_with_several_groups[7.3.6-ogc4.1.fc45.x86_64-groups3-members3]
+FAILED tests/test_posture.py::test_k13s_exemption_is_io1s_with_several_groups[7.3.6-ogc4.1.fc45.x86_64-groups4-members4]
 FAILED tests/test_pin_initrd_scripts.py::test_with_a_tpm_in_the_firmware_the_measurement_is_not_graceful
 FAILED tests/test_pin_initrd_scripts.py::test_with_a_tpm_in_the_firmware_a_failed_measurement_fails_the_unit
 FAILED tests/test_pin_initrd_scripts.py::test_without_a_tpm_in_the_firmware_the_measurement_is_graceful
@@ -247,4 +269,4 @@ FAILED tests/test_pin_initrd_scripts.py::test_every_word_sees_the_init_check[mis
 FAILED tests/test_pin_initrd_scripts.py::test_every_word_sees_the_init_check[file-ostree-path]
 FAILED tests/test_pin_initrd_scripts.py::test_every_word_sees_the_init_check[file-no-composefs-image]
 FAILED tests/test_pin_initrd_scripts.py::test_every_word_sees_the_init_check[file-not-composefs]
-239 failed, 178 passed in 23.08s
+260 failed, 178 passed in 36.08s

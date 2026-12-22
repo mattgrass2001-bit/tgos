@@ -204,7 +204,7 @@ def run(tmp_path: Path, script: str, cmdline: str, tpm2: bool, rc: int = 0, shel
     copy = tmp_path / script
     copy.write_text(text)
     shell = shell or ("bash" if text.startswith("#!/bin/bash") else "sh")
-    r = subprocess.run([shell, str(copy)], capture_output=True, text=True, env={"PATH": os.environ.get("PATH", "/usr/bin:/bin")})
+    r = subprocess.run([shell, str(copy)], capture_output=True, text=True, env={"PATH": os.environ.get("PATH", "/usr/bin:/bin")}, timeout=120)
     (tmp_path / "output.txt").write_text(r.stdout + r.stderr)
     calls = log.read_text().splitlines() if log.exists() else []
     if script == "tgos-measure-deployment.sh" and not keep_posture:
@@ -429,7 +429,7 @@ def test_the_initrd_asks_for_verity_only_when_lsattr_shows_it(tmp_path, answer, 
         text = text.replace(old, new)
     copy = tmp_path / "pin-config.sh"
     copy.write_text(text)
-    r = subprocess.run(["sh", str(copy)], capture_output=True, text=True, env={"PATH": os.environ.get("PATH", "/usr/bin:/bin")})
+    r = subprocess.run(["sh", str(copy)], capture_output=True, text=True, env={"PATH": os.environ.get("PATH", "/usr/bin:/bin")}, timeout=120)
     conf = tmp_path / "etc-ostree/prepare-root.conf"
     assert r.returncode == 0, r.stderr
     assert conf.exists() is verity, r.stdout
