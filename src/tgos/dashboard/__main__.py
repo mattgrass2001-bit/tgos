@@ -34,15 +34,18 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--refresh", action="store_true",
                    help="re-measure at startup without asking for a password (works where polkit allows it)")
     p.add_argument("--screenshot", metavar="DIR", help="render each page to PNG files in DIR, then exit")
-    p.add_argument("--pages", default="overview,checks,games,attestation", help="pages for --screenshot")
+    # Without "updates": the release run counts the pictures (lab/release-all.sh), and that page asks rpm-ostree, not the files of the others.
+    p.add_argument("--pages", default="overview,checks,games,attestation", help="pages for --screenshot (also: updates)")
+    p.add_argument("--page", choices=("overview", "checks", "games", "updates", "attestation"), help="open the window on this page")
     p.add_argument("--size", default="1280x900", help="window size WxH")
     p.add_argument("--dark", action="store_true", help="force the dark colour scheme")
     p.add_argument("--login-notice", action="store_true",
                    help="show one desktop notice if this start does not meet the anti-cheat requirements, then exit "
                         "(run at the login by org.tgos.LoginNotice.desktop)")
     p.add_argument("--update-notice", action="store_true",
-                   help="show one desktop notice if greenboot took an update back at this start, or GRUB started the previous "
-                        "version instead of it, then exit (run at the login by org.tgos.UpdateNotice.desktop)")
+                   help="show one desktop notice if this is the first start of a newer TGOS version, if greenboot took an update back "
+                        "at this start, or if GRUB started the previous version instead of it, then exit (run at the login by "
+                        "org.tgos.UpdateNotice.desktop)")
     args = p.parse_args(argv)
     # RD-2: --now moves the clock the model measures ages and lifetimes against. With root's own files that would make an
     # expired result "current" and a three-day-old snapshot "fresh", labelled "Root status helper", and a ~/.local/share/applications

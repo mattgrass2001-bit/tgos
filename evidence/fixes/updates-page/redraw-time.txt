@@ -1,0 +1,6 @@
+new layout: 0.16 s until the window is idle again
+new layout: 0.16 s until the window is idle again
+new layout: 0.16 s until the window is idle again
+old layout: 4.51 s until the window is idle again
+old layout: 4.73 s until the window is idle again
+old layout: 5.02 s until the window is idle again
