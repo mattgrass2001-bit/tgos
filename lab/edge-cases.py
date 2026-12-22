@@ -1670,9 +1670,9 @@ def what_root_does_without_a_password(v: Edge):
     v.r.check(open_now == "no", f"a program does not open a port in the firewall: {open_now}, {said[-200:]}")
     said = program(f"{bus}.direct passthrough sas ipv4 2 -S INPUT")
     v.r.check("-P INPUT" not in said and v.out(port, 200) in ("yes", "no"), f"nor does firewalld run iptables for it: {said[-200:]}")
-    said = program("systemctl --no-ask-password stop uupd.service; systemctl --no-ask-password set-property --runtime uupd.service IPAddressDeny=any")
+    said = program("systemctl --no-ask-password stop uupd.service && echo stopped; systemctl --no-ask-password set-property --runtime uupd.service IPAddressDeny=any && echo cut-off")
     deny = v.out("systemctl show -P IPAddressDeny uupd.service")
-    v.r.check(deny == "" and said.count("nteractive authentication required") == 2, f"a program does not stop the daily update, and does not cut it off from the network: {deny!r}, {said[-400:]}")
+    v.r.check(deny == "" and not {"stopped", "cut-off"} & set(said.split()) and said.count("nteractive authentication") >= 2, f"a program does not stop the daily update, and does not cut it off from the network: {deny!r}, {said[-400:]}")
 
     unit = "busctl --system --allow-interactive-authorization=no call org.freedesktop.systemd1 /org/freedesktop/systemd1/unit/uupd_2dmanual_2eservice org.freedesktop.systemd1.Unit"
     said = program(f"{unit} Ref && echo free; {unit} Stop s replace && echo stopped")
