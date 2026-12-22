@@ -1,0 +1,21 @@
+off-during-two-changes-of-keys: cases 9.7. VIRTUAL. 2026-12-22 10:12:21Z, fb4fdc95f8e443040dc546bf873eb97fc3b4dcc6
+--- stable leads to "four" (ships CD, signed with C): the PC knows A and B only
+uupd.service: Job for uupd.service failed because the control process exited with error code.
+See "systemctl status uupd.service" and "journalctl -xeu uupd.service" for details.
+exit 1
++++ ok: the update "four" is not loaded (*one)
++++ ok: and the journal says why: s signature.
+{"level":"ERROR","msg":"module_fail","module":"system","context":"System Update","status":"failed","exit_code":1,"output":"error: Upgrading: Preparing import: Fetching manifest: failed to invoke method OpenImage: cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature, invalid signature when validating ASN.1 encoded signature\n","cli":""}
+--- the guide's way (section 6): the version between, by its number, then stable again
+Version: 45.20261207-tgos.0.1.12
+  Digest: sha256:cddd572e54c35074f0b7b485a85cd763c0b040acaa0f89f6783400e01def2c54
++++ ok: the version between: no service is started again and again
++++ ok: the version between (boot menu: *three | one; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:cddd572e54c35074f0b7b485a85cd763c0b040acaa0f89f6783400e01def2c54 greenboot_next_deployment_id=sha256:cddd572e54c35074f0b7b485a85cd763c0b040acaa0f89f6783400e01def2c54 boot_counter=4)
++++ ok: the PC trusts BC now
+Version: 45.20261207-tgos.0.1.13
+  Digest: sha256:e6a9ae79eeed6cef4e6624b9d70d31b129595ef72ac289844f4270447f491ab1
++++ ok: the newest version: no service is started again and again
++++ ok: the newest version (boot menu: *four | three; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:e6a9ae79eeed6cef4e6624b9d70d31b129595ef72ac289844f4270447f491ab1 greenboot_next_deployment_id=sha256:e6a9ae79eeed6cef4e6624b9d70d31b129595ef72ac289844f4270447f491ab1 boot_counter=4)
++++ ok: the PC trusts CD now
++++ ok: tgos status: exit 3
+RESULT: PASS (9 checks passed, 0 failed)

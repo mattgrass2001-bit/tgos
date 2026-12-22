@@ -76,12 +76,12 @@ E- numbers are rows of [DEVELOPMENT.md](../DEVELOPMENT.md) section 4, KI- number
 | 3.3 | P0 | The installation stick is pulled out halfway | V | **to run** |
 | 3.4 | P0 | The drive with the games disappears | V | **shown** (VIRTUAL, E-362, [VM](../evidence/edge-cases-1.0/vm/README.md)), without a game: a drive in `/etc/fstab` goes while a program reads it; the system, `tgos status` and the next start without the drive go on |
 | 3.5 | P0 | A Windows with BitLocker on another disk | V | **partly**: every advice that touches firmware settings warns about BitLocker (UNIT, E-134); an installation next to a Windows-like disk leaves it alone (VIRTUAL, E-052) |
-| 3.6 | P1 | The installation was cloned to a larger disk, and both are connected | V | **to run** |
+| 3.6 | P1 | The installation was cloned to a larger disk, and both are connected | V | **shown** (VIRTUAL, E-410, [VM](../evidence/edge-cases-1.0/vm/README.md)), with a flaw that stays (KI-231): the starts and an update work with both disks and then without the copy, but `/boot` came from the copy. `dev` says so at each login (UNIT, D-195) |
 | 3.7 | P1 | A new motherboard with the old TGOS disk | U, V | **shown** (UNIT: another TPM and another board are judged anew, nothing is inherited, E-350; VIRTUAL, E-362, [VM](../evidence/edge-cases-1.0/vm/README.md): with another TPM the next start is healthy and is judged anew) |
-| 3.8 | P1 | The memory size changes between loading and starting an update | V | **to run** |
+| 3.8 | P1 | The memory size changes between loading and starting an update | V | **shown** (VIRTUAL, E-411, [VM](../evidence/edge-cases-1.0/vm/README.md)): loaded with 6 GB, started with 3 GB, and back |
 | 3.9 | P1 | A disk returns read errors now and then | V | **shown** (VIRTUAL, E-362, [VM](../evidence/edge-cases-1.0/vm/README.md)): 4,000 places of the system's disk that fail once each: the PC works on, `tgos status` too, and btrfs counts the errors. The disk check that would warn is UNIT (E-124) and PHYSICAL for good disks (E-340) |
 | 3.10 | P1 | A USB hub with keyboard, mouse, sound and storage goes at once | V | **shown** (VIRTUAL, E-362, [VM](../evidence/edge-cases-1.0/vm/README.md)): the hub goes while the stick is written to, and the system goes on, also at the next start without it |
-| 3.11 | P1 | 8 GB of memory and no swap | V | **to run**, with 6 GB (the lab's limit is 8 GB in all) |
+| 3.11 | P1 | 8 GB of memory and no swap | V | **shown** with even less (VIRTUAL, E-411, [VM](../evidence/edge-cases-1.0/vm/README.md)): an update starts with 3 GB of memory, and the next one loads there without swap. No game was run in it |
 | 3.12 | P2 | More than ten disks | V | **shown** (VIRTUAL, E-362, [VM](../evidence/edge-cases-1.0/vm/README.md)): a healthy start with twelve more disks |
 
 ## 5. Everyday use

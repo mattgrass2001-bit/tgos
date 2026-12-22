@@ -1,3 +1,8 @@
 # One line for each machine: NAME CASE... (lab/edge-cases.py list). In front of the cases: "updates" for cases that load updates, "installs" for lab/install-cases.py,
 # "keys" for lab/key-cases.py, "on-0.1.8" or "installs-0.1.8" for a published version instead of today's developer build.
 # A push that changes this file starts them; an empty list starts nothing.
+install-stick installs the-stick-is-pulled-out bitlocker-on-the-other-disk
+install-older installs-0.1.8 an-older-installer
+install-clean installs installed-again-over-itself two-equal-disks
+soak days-without-a-restart --hours 5
+tuesday updates the-worst-possible-tuesday the-cloned-disk-is-connected-too

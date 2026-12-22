@@ -182,6 +182,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-183](#d-183) | A listed GRUB build that lacks published security fixes stays accepted by K-1; SB-5 shows what it lacks, not counted | accepted; `dev` (0.1.9) | 2026-12-22 |
 | [D-184](#d-184) | A signed result carries no TPM clock or counter, no digest over PCR 0 to 9 and no subject of the EK certificate or of a CA that the TPM supplied; the verifier's audit log keeps the clock and the seal (`TGOS-PRIV-1`) | accepted; `dev` (0.1.9) | 2026-12-22 |
 | [D-190](#d-190) | No made-up microphone in the image for games that crash without one | working default; the owner has not answered | 2026-12-22 |
+| [D-195](#d-195) | A copy of the system's disk that is connected too is told at each login; TGOS does not choose between the two | accepted; UNIT | 2026-12-22 |
 | [D-200](#d-200) | Games of every launcher are recognised by the store's id, then by their whole name; a Wine prefix is read when a launcher names it | accepted; extends D-046 | 2026-12-22 |
 | [D-201](#d-201) | A launcher's database is read from a copy, all launchers together get a time limit, and Steam's games never wait for them | accepted | 2026-12-22 |
 | [D-205](#d-205) | The image leaves the desktop without a share of the graphics card's memory until a test on a real card has shown what a share does | done: the test ran (E-444), and D-206 follows from it | 2026-12-22 |
@@ -5685,6 +5686,26 @@ patched packages (2026-12-22).**
 - **Consequences:** a player with such a game has to find the way out in the documents. Look at it again when PipeWire or FMOD
   answers, or when the crash is seen on a TGOS PC.
 - **Evidence:** E-402, [notes](upstream/pipewire-fmod-no-microphone.md).
+
+### D-195
+
+**A copy of the system's disk is told at each login (2026-12-22)**
+
+- **Status:** accepted. UNIT.
+- **Decided:** 2026-12-22, from the owner's case 3.6 ([release-criteria-1.0.md](release-criteria-1.0.md)).
+- **Context:** people move to a larger disk by copying the old one block by block, and leave both in the PC. Every UUID then exists twice: the EFI
+  partition's, `/boot`'s, the system's. In a VM the running system came from the one disk and `/boot` from the other (E-410, KI-231).
+- **Decision:** the user unit `tgos-twin-disk.service` runs at the start of the desktop session. When `/boot`'s UUID is on more than one disk it shows a
+  notification that stays, names the disks, and says to unplug one of them. It only reads.
+- **Rejected alternatives and why:**
+  1. Choose the right disk at the start. Nothing in the system knows which one that is: GRUB, the initramfs and `/etc/fstab` know UUIDs only, and the copy has the same
+     partition ids too. The firmware knows, but does not say it in a form that Linux programs use for mounting.
+  2. Give one of the two new UUIDs. That changes a disk that the person may want to keep as it is, and TGOS cannot know which one.
+  3. The system's UUID instead of `/boot`'s. A btrfs may rightly be on several disks, which then share its UUID.
+  4. Refuse updates while both are connected. The update in the VM went through, and a PC that gets no updates for a reason that is easy to
+     overlook is worse off.
+- **Consequences:** the person has to act. A copy on a USB disk is told as well, for it is the same problem.
+- **Evidence:** E-410, `tests/test_twin_disk.py`.
 
 ### D-200
 **Games of every launcher are recognised by the store's id, then by their whole name; a Wine prefix is read when a launcher
