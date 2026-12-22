@@ -57,7 +57,16 @@ These parts are built in, and a program in a network namespace of its own reache
 
 ## In a VM
 
-@@VM482@@
+[Output](vm/case-7.3.9.txt) of the case `what-a-program-can-make-the-kernel-load`, on an image built from this change on the base with kernel 7.3.9 (2026-12-22, one of GitHub's machines, all checks passed, VIRTUAL). 100 modules were closed.
+
+| The image | A program asked for 227 aliases | Closed modules that came |
+|---|---|---|
+| as it is | without root | none; 133 others did |
+| as it is | with root (its own namespaces, and kernel TLS with root's real rights) | none |
+| with empty files of the same names in `/etc/modprobe.d` | without root | 91 of the 100, all eleven of IPsec among them |
+| after a restart without those files | without root | none |
+
+For the other nine no request is known; they are the ones that the [wider list](../wider/README.md#in-a-vm) names. No IPsec VPN was set up in the VM.
 
 ## Not shown
 
