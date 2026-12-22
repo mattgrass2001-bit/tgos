@@ -681,12 +681,14 @@ def test_r9_a_database_cannot_fill_the_memory_and_long_lists_are_quick(tmp_path)
     db = tmp_path / L.ITCH[0] / "db/butler.db"
     con = butler(db, (1, "x", "game", tmp_path))
     con.execute("DROP TABLE games")
-    con.execute("CREATE TABLE games (id INTEGER PRIMARY KEY, classification, title AS (printf('%.*c', 200000000, 'x')))")
+    con.execute("CREATE TABLE games (id INTEGER PRIMARY KEY, classification, title AS (CAST(zeroblob(200000000) AS TEXT)))")
     con.execute("INSERT INTO games VALUES (1, 'game')")
     con.commit()
     con.close()
-    lib = read(tmp_path)
-    assert lib.others == [] and "not a readable database" in lib.problems[0]
+    lib = read(tmp_path)                                                     # zeroblob: printf() gives an error or NULL, by SQLite's version
+    assert lib.others == [] and "not a readable database: string or blob too big" in lib.problems[0]
+    with L.database(db, 5) as con:
+        assert con.getlimit(sqlite3.SQLITE_LIMIT_LENGTH) == L.MAX_DB_VALUE
     db.unlink()
     epic_linux(tmp_path, *(epic_record(i, f"app{i}", "/x") for i in range(4000)))
     start = time.monotonic()
