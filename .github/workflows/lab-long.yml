@@ -2,7 +2,8 @@ name: Lab, long runs
 
 # A VM that runs for days, on GitHub's machines, each of which has it for a few hours (lab/github/run.sh part). At the end of a part the VM stands still, and its memory and its
 # disk are kept as artifacts of this run for a day; the next part goes on with them. They hold nothing but the published developer build and keys that were made for this one VM.
-# One part runs at a time. Three more than needed are there, for a machine that breaks down or that cannot go on: the next one takes the newest state that was kept.
+# One part runs at a time. More are there than needed, for a machine that breaks down or that cannot go on: the next one takes the newest state that was kept. A PC in KVM cannot
+# move from an AMD to an Intel processor, and GitHub has both: a part that gets an Intel machine ends at once, so for a PC there are three times as many.
 #
 # It starts when a project branch changes lab/github/long.txt. No person's PC is needed, nothing is signed or published, and the only token reads this run's own artifacts.
 on:
@@ -35,7 +36,8 @@ jobs:
           for kind, *numbers in lines:
               assert kind in ("pc", "prompt") and all(re.fullmatch(r"\d+(\.\d+)?", n) for n in numbers) and len(numbers) in (2, 3)
               whole, part, every = (*map(float, numbers), 60.0)[:3]
-              parts = list(range(1, math.ceil(whole * 60 / every / int(part * 60 / every - 0.01)) + 4))
+              needed = math.ceil(whole * 60 / every / int(part * 60 / every - 0.01))
+              parts = list(range(1, needed * (3 if kind == "pc" else 1) + 4))
               line = f"{kind} {part:g} {whole:g} {every:g}"
           print("parts=" + json.dumps(parts))
           print("line=" + line)
@@ -61,7 +63,10 @@ jobs:
         id: last
         env:
           GH_TOKEN: ${{ github.token }}
+          LINE: ${{ needs.plan.outputs.line }}
         run: |
+          sed -n 's/^model name[^:]*: //p' /proc/cpuinfo | sort -u
+          if [[ $LINE == pc* ]] && ! grep -q AuthenticAMD /proc/cpuinfo; then echo "not an AMD: the next machine goes on"; echo "done=yes" >>"$GITHUB_OUTPUT"; exit 0; fi
           mkdir -p "$KEPT"; sudo mkdir -p /var/tgos
           names=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100" --jq '.artifacts[] | select(.expired | not) | .name')
           echo "$names"

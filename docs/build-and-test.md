@@ -379,7 +379,7 @@ GitHub ends a job after six hours. [.github/workflows/lab-long.yml](../.github/w
 at the end of a part QEMU stops it and writes its memory into a file, and the next part goes on with that file and the disk. The system in
 the VM sees no sleep and no restart. Its clock stands still in between, so only the hours in which it runs are counted, and the lab sets the
 PC's time of day right after each move. A move between two real machines of different age or maker would not work: the VM gets a processor of
-one kind (`EPYC-Rome`) that GitHub's AMD machines can all give, and a part that lands on an Intel machine leaves the state for the next one.
+one kind (`EPYC-Rome`) that GitHub's AMD machines can all give, and a part that gets one of GitHub's Intel machines ends at once and leaves the state for the next one.
 
 One line in [lab/github/long.txt](../lab/github/long.txt) starts it: the kind, all hours, the hours of one part, and the minutes between two looks (60
 if left out).
