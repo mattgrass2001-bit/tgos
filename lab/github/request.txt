@@ -3,6 +3,3 @@
 # "on-this-checkout" for today's developer build with this branch's files over it,
 # "from-0.1.6" or "from-nvidia" for a PC that has that version or edition before and gets today's build (the cases marked --before).
 # A push that changes this file starts them; an empty list starts nothing.
-old-0.1.8 from-0.1.8 an-old-version-loads-one-that-hangs
-old-0.1.6 from-0.1.6 an-old-version-loads-one-that-hangs
-verity-0.1.9 updates an-update-while-the-files-get-fs-verity

@@ -50,7 +50,7 @@ fs-verity).
 - A second update was loaded. The path unit's run marked it, 40 seconds after the update was ready, and its **first** start was pinned.
 - The program was not started during the shutdown before that start, and SELinux refused nothing about the mark.
 
-**On the published developer build** `6525fdd9`, the first one with the fix, the same 13 checks passed ([output](vm/with-the-fix-published-build.txt)).
+**On the published developer build** `6525fdd9`, the first one with the fix, the same 13 checks passed ([output](vm/with-the-fix-published-build.txt)), and again on `d6b0eb74`, the first one with the version 0.1.9 ([output](vm/with-the-fix-0.1.9-build.txt)).
 
 Two cases that had lost a good update before were run again with the fix. An update that is loaded and waits through three sleeps now starts
 ([before](../../update-recovery-edges/out/vm/sleep-with-a-loaded-update-before.txt), [now](../../update-recovery-edges/out/vm/sleep-with-a-loaded-update.txt)), and so does the first update after a
