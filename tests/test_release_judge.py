@@ -240,3 +240,76 @@ def test_from_0_1_6_the_update_needs_the_signature_rule(line, version, ok):
     j.check("an earlier fact", True)
     rj._rule(j, "after update", f"--- bootc status\n--- update rule: {line}\n" if line else "--- bootc status\n", version)
     assert j.ok is ok
+
+
+# --- restarts (E-285, KI-228) -----------------------------------------------------------------------------------------------------------
+def restarts_log(up=312, loops=(), n=40, order=("NRestarts", "ActiveState", "SubState", "Id"), slow=()):
+    """What the runtime stage records: `uptime:`, then `systemctl show '*.service' -p Id -p NRestarts -p ActiveState -p SubState`
+    (systemd prints the Service interface's NRestarts before the Unit interface's Id). slow: (service, restarts, ActiveState, SubState)."""
+    blocks = []
+    rows = [(f"unit{i:02d}.service", 1 if i == 3 else 0, "active", "running") for i in range(n)]
+    rows += [(name, count, "activating", "auto-restart") for name, count in loops] + list(slow)
+    for name, count, active, sub in rows:
+        props = {"Id": name, "NRestarts": str(count), "ActiveState": active, "SubState": sub}
+        blocks.append("\n".join(f"{k}={props[k]}" for k in order))
+    return (f"uptime: {up}\n" if up is not None else "") + "\n\n".join(blocks) + "\n"
+
+
+@pytest.mark.parametrize("order", [("NRestarts", "ActiveState", "SubState", "Id"), ("Id", "NRestarts", "ActiveState", "SubState")])
+def test_restarts_pass_when_no_service_loops(order):
+    j = rj.judge_restarts(restarts_log(order=order))
+    assert j.ok, j.report()
+    assert rj.judge_restarts(restarts_log(slow=[("twice.service", 2, "active", "running")], order=order)).ok
+    assert rj.judge_restarts(restarts_log(slow=[("waits.service", 0, "activating", "start")], order=order)).ok     # slow, never restarted
+
+
+def test_restarts_name_the_service_that_systemd_starts_again_and_again():
+    """KI-228 as the VM showed it on dev: cardwired.service, 9 restarts in 9 minutes, never in `systemctl --failed`."""
+    j = rj.judge_restarts(restarts_log(loops=[("cardwired.service", 9), ("other.service", 3)]))
+    assert failed(j) == ["no service was started again more than 2 times",
+                         "no service that was started again is still waiting for its next try or starting"]
+    assert "cardwired.service (9 times), other.service (3 times)" in j.report()
+
+
+@pytest.mark.parametrize("state", [("activating", "auto-restart"), ("activating", "start"), ("failed", "auto-restart")])
+def test_restarts_find_a_slow_loop_by_its_state(state):
+    """A start that hangs until its limit (45 or 90 s), then 30 s of waiting: 2 restarts after five minutes (the edge-case thread's review)."""
+    j = rj.judge_restarts(restarts_log(slow=[("slow.service", 2, *state)]))
+    assert failed(j) == ["no service that was started again is still waiting for its next try or starting"]
+    assert "slow.service (2 times, " in j.report()
+
+
+@pytest.mark.parametrize("log, why", [
+    (restarts_log(up=120), "read at least 300 s into the start"),
+    (restarts_log(up=None), "read at least 300 s into the start"),
+    (restarts_log(n=5), "the restarts of the services were read"),
+    ("ssh: connect to host 127.0.0.1 port 2222: Connection refused\n", "the restarts of the services were read"),
+    ("", "the restarts of the services were read"),
+])
+def test_restarts_fail_when_the_read_is_early_or_missing(log, why):
+    j = rj.judge_restarts(log)
+    assert why in failed(j) and not j.ok
+
+
+def test_restarts_on_the_command_line(tmp_path, capsys):
+    log = tmp_path / "restarts.txt"
+    log.write_text(restarts_log(loops=[("cardwired.service", 9)]))
+    assert rj.main(["restarts", str(log)]) == 1
+    assert "FAIL  no service was started again more than 2 times: cardwired.service (9 times)" in capsys.readouterr().out
+    log.write_text(restarts_log())
+    assert rj.main(["restarts", str(log)]) == 0
+
+
+def test_release_test_reads_the_restarts_in_the_runtime_stage_before_its_checks():
+    sh = (REPO / "lab" / "release-test.sh").read_text(encoding="utf-8")
+    stage = sh[sh.index("if want runtime; then"):sh.index("if want suite; then")]
+    assert stage.index('boot_from "$SNAP"') < stage.index('restarts "$OUT/restarts.txt"') < stage.index("image-runtime-checks.sh")
+    assert 'result "no service started again and again" "$OUT/judged-restarts.txt"' in stage
+    # the remote command, as bash joins it: one argument, with the wait, the uptime line and the read
+    import subprocess
+    line = stage[stage.index("  gssh 'up="):stage.index(">\"$OUT/restarts.txt\"")]
+    r = subprocess.run(["bash", "-c", f"gssh() {{ printf '%s\\n' \"$#\" \"$1\"; }}\n{line}"], capture_output=True, text=True)
+    count, cmd = r.stdout.split("\n", 1)
+    assert count == "1", r.stdout
+    assert '[ "$up" -ge 300 ] || sleep $((300 - up))' in cmd and 'echo "uptime: ' in cmd
+    assert 'systemctl show "*.service" -p Id -p NRestarts -p ActiveState -p SubState' in cmd
