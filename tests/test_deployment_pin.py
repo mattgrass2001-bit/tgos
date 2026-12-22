@@ -510,11 +510,23 @@ def test_a_word_that_switches_measuring_off_fails_k6_and_k11(word):
     assert c["K-6"].status == FAIL and c["K-11"].status == FAIL and "K-6 does not pass" in c["K-11"].detail
 
 
-def test_the_published_list_marks_no_initrd_as_pinning_yet():
-    """No release ships D-115's initrd module, so no entry of boot-files.json may say it measures the deployment."""
+def test_the_published_list_marks_the_initrds_that_the_lab_tried_and_no_other():
+    """D-121 point 4: the mark is set by hand after the lab case on the published release (E-388). A new release gets it here, with a link to its own run."""
     from tgos.policy import bootfiles
     lst = bootfiles.BootFilesList.load(bootfiles.DEFAULT_BOOT_FILES)
-    assert lst.entries and not any(e.pins_deployment for e in lst.entries) and lst.skipped == []
+    assert {(e.image, e.releases) for e in lst.entries if e.pins_deployment} == {("tgos", ("0.1.9",)), ("tgos-nvidia", ("0.1.9",))} and lst.skipped == []
+
+
+@pytest.mark.parametrize("order", [(True, False), (False, True)])
+def test_on_a_pc_the_entry_with_the_mark_is_the_one_that_counts(order, monkeypatch):
+    """The version that runs lists its own initrd without the mark ("image build ..."), a later version's list on the same PC has the same initrd with it (E-388)."""
+    import dataclasses
+    from conftest import FEDORA_VECTOR_KERNELS
+    from tgos.policy import bootfiles
+    entries = [dataclasses.replace(e, pins_deployment=pins, releases=("0.1.9",) if pins else ("image build 0.1.9",)) for pins in order for e in FEDORA_VECTOR_KERNELS.entries]
+    monkeypatch.setattr(bootfiles, "boot_files_for", lambda wk: bootfiles.BootFilesList(entries, "both"))
+    c, _ = appraise()
+    assert c["K-10"].evidence["matched"]["pins_deployment"] is True and c["K-11"].status == PASS, c["K-11"].detail
 
 
 @pytest.mark.parametrize("value", ["yes", 1, None])

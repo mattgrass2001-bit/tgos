@@ -29,7 +29,7 @@ def own(root: Path, entries: list[dict], image: str = "tgos") -> list[dict]:
 
 def test_a_listed_kernel_with_the_builds_own_initramfs_gets_a_build_named_entry(tmp_path):
     root, listed = fake_root(tmp_path, initrd=b"TGOS's own initramfs")
-    base = dict(listed, initrd=[{"sha256": "a" * 64, "size": 9}], releases=["0.1.8"])   # the base's initramfs
+    base = dict(listed, initrd=[{"sha256": "a" * 64, "size": 9}], releases=["0.1.8"], pins_deployment=True)   # another initramfs, which the lab tried
     got = own(root, [base])
     assert len(got) == 1, got
     e = got[0]
