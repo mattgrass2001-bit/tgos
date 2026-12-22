@@ -196,7 +196,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-216](#d-216) | Version 2 of the initrd's posture word names the devices of identity groups, and K-13 exempts an AMD APU's GPU as IO-1 does, once its driver has registered a card | accepted | 2026-12-22 |
 | [D-217](#d-217) | The boot loader is updated where db lacks Microsoft UEFI CA 2023 when the update changes no file the firmware checks: bootupd's check is skipped only when every file but GRUB is on the EFI partition already, byte for byte | accepted | 2026-12-22 |
 | [D-218](#d-218) | TGOS's evidence goes to other verifiers as tpm2-tools' files, checked by a tool without TGOS's code; a withheld firmware event keeps an empty header that tpm2-tools reads | accepted; UNIT | 2026-12-22 |
-| [D-220](#d-220) | TGOS's image keeps programs from making the kernel load `tls` (CVE-2026-145930, "Dirty Wrap") and the protocols SCTP, RDS, RxRPC and PF_KEY: `blacklist` lines, a check in the build, and `tls.ko` of 7.3.6 withdrawn; a network bond stops working | accepted; UNIT | 2026-12-22 |
+| [D-220](#d-220) | TGOS's image keeps programs from making the kernel load `tls` (CVE-2026-145930, "Dirty Wrap") and the protocols SCTP, RDS, RxRPC and PF_KEY: `blacklist` lines, a check in the build, and `tls.ko` of 7.3.6 withdrawn; a network bond stops working | accepted; VIRTUAL | 2026-12-22 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 
 ## Records
@@ -6264,7 +6264,7 @@ does (2026-12-22)**
 
 **TGOS's image keeps programs from making the kernel load `tls` and four protocols, until a kernel with the fixes comes (2026-12-22)**
 
-- **Status:** accepted and built (E-478). UNIT, and both real bases' module indexes with the real `modprobe`; the VM case is running.
+- **Status:** accepted and built (E-478). VIRTUAL, in a VM with a developer build and in one with 0.1.8; **[UNTESTED]** on a PC. The exploit was not run.
 - **Context:** Kernel 7.3.6, in 0.1.8 and in 0.1.9's base, has CVE-2026-145930 ("Dirty Wrap") in the module `tls`: a program without root can change the cached
   contents of a file that it can only read, and so become root. The kernel project fixed it in 7.3.9 on 2026-12-14, and a program that uses it
   [has been public](https://openwall.com/lists/oss-security/2026/12/16/7) since 2026-12-16. The pinned base's `tls.ko` lacks the fix, the newer base's has it

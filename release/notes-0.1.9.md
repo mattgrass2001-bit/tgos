@@ -77,7 +77,7 @@ TGOS 0.1.9 is a research prototype: a Linux gaming system built on Bazzite, made
 
 **A flaw in the kernel**
 
-- The kernel (7.3.6, the same as in 0.1.8) has a flaw that lets any program on the PC become root: CVE-2026-145930, "Dirty Wrap". A program that uses it has been public since 2026-12-16. 0.1.9 closes the way in: programs can no longer make the kernel load the module `tls`, nor four network protocols with flaws of their own that no game uses (SCTP, RDS, RxRPC, PF_KEY) (KI-261, D-220; UNIT; the exploit itself was not run). On a PC with a Mellanox/NVIDIA, Chelsio, Netronome or Fungible network card the driver itself loads `tls`, so the flaw stays open there. The next version is planned with kernel 7.3.9, which has the fix.
+- The kernel (7.3.6, the same as in 0.1.8) has a flaw that lets any program on the PC become root: CVE-2026-145930, "Dirty Wrap". A program that uses it has been public since 2026-12-16. 0.1.9 closes the way in: programs can no longer make the kernel load the module `tls`, nor four network protocols with flaws of their own that no game uses (SCTP, RDS, RxRPC, PF_KEY) (KI-261, D-220; VIRTUAL; the exploit itself was not run). On a PC with a Mellanox/NVIDIA, Chelsio, Netronome or Fungible network card the driver itself loads `tls`, so the flaw stays open there. The next version is planned with kernel 7.3.9, which has the fix.
 
 **Things to know before you update.**
 

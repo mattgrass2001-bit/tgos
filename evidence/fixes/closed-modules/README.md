@@ -58,11 +58,20 @@ where the kernel asks for a module. Its [planted faults](review/faults.sh) ran o
 
 ## In a VM
 
-The case `what-a-program-can-make-the-kernel-load` (`lab/edge-cases.py`) asks nine times as a user without root, on 0.1.8 and on today's developer build with this change over it. It is running; its result comes into this folder.
+The case `what-a-program-can-make-the-kernel-load` (`lab/edge-cases.py`) asks nine times as a user without root: for a network bond, kernel TLS, the protocols, and WireGuard, which is
+not closed and must come each time. [The run](https://github.com/mattgrass2001-bit/tgos/actions/runs/51093692385) of 2026-12-22 used the case as it was in commit `e33b27e4`, before the review's points 3 to 6.
+
+| PC in the VM | Without help | Then |
+|---|---|---|
+| 0.1.8 ([output](vm/0.1.8-first-version.txt), 6 checks passed) | All eight modules came, `tls` with the network bond | With the two lines that the [guide](../../../docs/install-and-recovery.md#74-close-the-kernels-tls-module-on-018-dirty-wrap) gives, neither `bonding` nor `tls` came. Asked at once, not after a restart |
+| The developer build of 2026-12-22 with this change over it ([output](vm/with-this-change-first-version.txt), 12 checks passed) | None came | NetworkManager made no bond. With an empty file of the same name in `/etc/modprobe.d` it did, and nothing else opened. Root loaded `sctp` by its name. After a restart without that file all were closed again |
+
+A stricter version of the case, which also asks as root and restarts 0.1.8, was started the same day; its result is not in this record yet.
 
 ## Not shown
 
 - The exploit was not run, neither before nor after.
+- No PC has run this. The VMs have a virtual network card, and none of the cards whose driver needs `tls`.
 - No PC with one of the network cards was looked at. By the module index the driver loads `tls` there, and the flaw stays open.
 - Flaws in the kernel's built-in part cannot be closed by a file, for example CVE-2026-143348 (IPv6 routes), CVE-2026-143292 (TCP) and CVE-2026-146036 (IPsec). They need kernel 7.3.9.
 - That no game and no launcher uses the closed protocols comes from the image's list of files and from knowledge of these programs, not from a run.
