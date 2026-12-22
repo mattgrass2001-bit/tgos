@@ -126,12 +126,27 @@ class Ctx:
         except ValueError:
             return None, f"exit {rc}\n{out}\n--- stderr ---\n{err}"
 
+    def attest_help(self) -> str:
+        """The options that this version's `tgos attest` takes. An ssh call that got no answer once left the attestation without its flags,
+        and the agent's own refusal then looked like the case's result (N-12 in 0.1.9's release run). So a call without the text is
+        made again, and without the text at the end the case is an ERROR that names the cause, never a FAIL of the agent."""
+        tries = []
+        for wait in (0, 5, 20):
+            time.sleep(wait)
+            rc, out, err = self.lab.ssh(f"{self.target.tgos} attest --help", timeout=120)
+            if rc == 0 and "--verifier" in out:
+                for t in tries:
+                    log(f"tgos attest --help gave no text at first: {t}")
+                return out
+            tries.append(f"exit {rc}: {(err or out).strip()[-300:]}")
+        raise LabError(f"tgos attest --help gave no text, {len(tries)} times: " + "; ".join(tries))
+
     def attest(self, url: str | None = None, key: str | None = None) -> tuple[dict | None, str]:
         """Remote attestation from the guest. The lab verifier speaks plain HTTP on 10.0.2.2: agents from round 3 on
         refuse that unless told (--allow-insecure-http, detected in --help so older agents keep working), and their
         result counts as authenticated only with a pinned key (the lab verifier's own unless `key` is given)."""
         url = url or self.guest_verifier
-        _, helptext, _ = self.lab.ssh(f"{self.target.tgos} attest --help")
+        helptext = self.attest_help()
         flags = " --allow-insecure-http" if url.startswith("http://") and "--allow-insecure-http" in helptext else ""
         pin = key or (self.pubkey if url == self.guest_verifier else None)
         if pin and "--verifier-key" in helptext:
@@ -1432,6 +1447,36 @@ def capture_measured_boot(ctx: Ctx, pdir: str) -> dict:
     return summary
 
 
+# Which deployments still wait for the program that gives the files fs-verity, and whether it has run in this boot (D-115, D-214)
+WALK_PROBE = r"""u=tgos-verity-migrate.service
+echo "load=$(systemctl show $u -p LoadState --value)"
+echo "active=$(systemctl show $u -p ActiveState --value)"
+echo "ended=$(systemctl show $u -p ExecMainExitTimestampMonotonic --value)"
+echo "unmarked=$(find /sysroot/ostree/deploy/*/deploy -mindepth 2 -maxdepth 2 -name .ostree.cfs ! -perm -1000 | wc -l)"
+echo "uptime=$(cut -d. -f1 /proc/uptime)"
+"""
+
+
+def wait_verity_walk(ctx: Ctx, timeout: int = 900) -> str:
+    """Wait until TGOS has given the files fs-verity, when this boot is the one that does it (tgos-verity-migrate.timer, two minutes into
+    the first start after the update that brings it, D-115). It reads and marks the whole repository once, and a lab VM answers slowly
+    meanwhile: in 0.1.9's release run the cases of these minutes took 10 to 25 times as long, and N-12 got no answer for 20 s. The
+    suite is about enforcement, not about these minutes; how slow they are is measured on its own
+    (evidence/fixes/verity-pacing/vm-update-path/). Returns what was seen, for precondition.txt."""
+    t0, seen = time.time(), {}
+    while time.time() - t0 < timeout:
+        rc, out, _ = ctx.lab.sudo(WALK_PROBE, timeout=120)
+        seen = dict(line.split("=", 1) for line in out.splitlines() if "=" in line) if rc == 0 else {}
+        if seen.get("load") == "not-found":
+            return "this version has no tgos-verity-migrate.service"
+        if seen.get("unmarked") == "0":
+            return f"every deployment is marked (waited {time.time() - t0:.0f} s)"
+        if seen.get("active") in ("inactive", "failed") and seen.get("ended", "0") not in ("", "0"):
+            return f"the walk has ended, {seen.get('unmarked')} deployment(s) not marked (waited {time.time() - t0:.0f} s)"
+        time.sleep(5)
+    return f"NOT ended within {timeout} s: {seen}"
+
+
 def current_vm_config(ctx: Ctx) -> dict:
     c = ctx.lab.started_config()
     c["vars"] = "rogue-mok" if vars_backup(ctx).exists() else ""
@@ -1491,6 +1536,11 @@ def enter_phase(ctx: Ctx, ph: Phase) -> None:
         ctx.phase_evidence.append(ctx.write(pdir, "measured-boot.json", ctx.phase_measured))
     if ctx.phase_problems:
         log(f"precondition NOT met: {ctx.phase_problems}")
+    elif ph.id == PHASES[0].id:
+        # Only here: the later phases take less than the two minutes after which the walk begins, and the marks of this one stay.
+        walk = wait_verity_walk(ctx)
+        log(f"fs-verity: {walk}")
+        ctx.phase_evidence.append(ctx.write(pdir, "verity-walk.txt", walk))
 
 
 def leave_phase(ctx: Ctx, ph: Phase) -> None:
