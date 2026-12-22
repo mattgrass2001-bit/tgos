@@ -68,7 +68,7 @@ Epic publishes no list of them. TGOS explains four, from reports of players and 
 | Number | Its words | Meaning in TGOS | Source |
 |---|---|---|---|
 | 301 | Easy Anti-Cheat successfully loaded in-game | It let the game start. The game can still crash or be refused later | PHYSICAL here; many reports |
-| 204 | No anti-cheat module has been found for this game and platform. | It has no Linux version of itself for this game. Most likely the publisher has not turned Linux on. If Steam's tool "Proton EasyAntiCheat Runtime" is not installed, TGOS names that first (an inference, not seen) | [iRacing-On-Linux 7](https://github.com/DanFraserUK/iRacing-On-Linux/issues/7) (number and words, as its reporter wrote them down), [distrobox-gaming 15](https://github.com/akitaonrails/distrobox-gaming/issues/15) (words) |
+| 204 | No anti-cheat module has been found for this game and platform. | It has no Linux version of itself for this game. Most likely the publisher has not turned Linux on. If Steam's tool "Proton EasyAntiCheat Runtime" is not installed, TGOS names that first, for 206 too (an inference, not seen) | [iRacing-On-Linux 7](https://github.com/DanFraserUK/iRacing-On-Linux/issues/7) (number and words, as its reporter wrote them down), [distrobox-gaming 15](https://github.com/akitaonrails/distrobox-gaming/issues/15) (words) |
 | 206 | Failed to load the anti-cheat module. | It does not say why: a requirement of the game, or a problem with Proton. That it can be a requirement rests on one report | [steamac 7](https://github.com/StonkGuy/steamac/issues/7) (log); with Easy Anti-Cheat Linux v2, a dialog that names the Secure Boot keys came with 206: [omarchy 22803](https://github.com/omacom/omarchy/issues/22803) |
 | 210 | Unexpected error. (#1) | A general error: the step is not named | [Proton 10065](https://github.com/ValveSoftware/Proton/issues/10065) |
 | 505 | Could not reach the Easy Anti-Cheat CDN, launching with null client | Most likely a network problem. The game runs on, without protection, so TGOS takes it as the reason only for an end in the first five minutes | [iRacing-On-Linux 7](https://github.com/DanFraserUK/iRacing-On-Linux/issues/7) (as its reporter wrote it down) |
@@ -118,7 +118,55 @@ it. They reported 46 points, some of them twice. All that they showed was fixed,
 - One reviewer changed the code in 93 places, one at a time, and the tests noticed 37. After that every condition of the three modules was changed the same way, and tests were added for what
   slipped through and matters.
 
+## What a fresh reviewer and the owner's own logs found in the second version
+
+On 2026-12-22 a fifth reviewer, who had not seen the first round, tried to break commit `7cd0d221` (15 points; 680,400 combinations of games and facts without a broken sentence), and the same commit ran once,
+read-only, on the development PC against all 83 starts in its logs of Steam and Epic's launcher (**PHYSICAL**, TGOS 0.1.9; 0.65 s in all). There it never named a security check as a reason that was none, and
+would have shown two notices in those 83 starts, both for games with an anti-cheat that had closed in the first minute, and both "did not say why". Seven of its sentences were wrong or misleading. What was found, and fixed with a test each:
+
+- **Whoever pressed Play again at once was never told anything** (reviewer). Each start used up one of the three notices in ten minutes, and each was left out because the next one had followed. After four quick tries at Call of Duty there was
+  no notice and no report. Now the watcher waits six seconds, and a start that is followed by the next does not count.
+- **After a reset of the firmware, Secure Boot and the IOMMU were shown as "not proven" instead of "off"** (reviewer), because the TPM was off too, and what to do about them was left out.
+- A normal start that had lost its start options was told to restart, which changes nothing; a virtual machine with one failed check was told to repair the check; "play it on Windows" left out that TGOS starts with Secure Boot on only after its key
+  is enrolled (reviewer).
+- "The game does not open on Linux" was written after a crash of a game that had run for hours, as Rust and Apex Legends do (reviewer).
+- A clock that is set back while the PC runs kept later starts silent (reviewer). The order in the logs decides now.
+- **Old starts got a later start's messages** (real logs): one game's Easy Anti-Cheat log has no "Log file open" line, Fortnite's log was read without looking at its times, and a game was started again three seconds after its end.
+- **Fortnite's end was told wrongly** (real logs). See below.
+- A program that Steam found inside another game's container was taken for a game of its own (real logs): `AppID <n> PID <n> was launched outside Steam, using container PID <n> as root`. It is probably the EA app beside a game of EA's. Such a program counts
+  now only if no other game runs. Where that line stands among the others was not noted, so the reader takes it before or after the first process (UNIT).
+- "TGOS has no result of its own security checks for this start" read as if the start of the game was meant; the PC had been restarted since (real logs).
+- An error code without a known anti-cheat was called "likely, not proven", and nothing said what was likely (real logs).
+- A game was started six times in ten minutes, and one of these starts got a report (real logs). Three short starts in a row now count like one that ends at once.
+
+**Fortnite's end.** In one evening on that PC the game's own log said, 48 minutes after the start, that the exit had been requested and that the engine had shut down. A process that was left over crashed 50 minutes later, and Epic's launcher wrote the
+end of the session only then. TGOS told a crash after an hour and a half. Now the game's own last words decide, if they are there. Two things about it are **not confirmed**, because the second look at that PC was stopped (next section): the exact form of
+the line, for which the reader takes `LogExit: Game engine shut down`, the form that the Unreal Engine writes; and the name of the crashed process. If the form is another one, the report is the old one: a crash.
+
+The crash record's unit, `app-Fortnite@<id>.service`, belongs to the desktop icon with which the player opened Epic's launcher, and both the launcher and the game run in it. So a crash of the launcher itself is no longer taken for the
+game's, and a crash of a process whose name begins with the game's counts in any other unit too (UNIT). The names of the launcher's processes are an inference: its journal lines come from `epic_games_launcher.appimage`, its package holds
+`epic-games-launcher`, and the strings in its program are those of the toolkit Tauri, which draws with WebKit on Linux. None of them was seen in a crash record.
+
+## The memory that the reading takes
+
+On 2026-12-22 at 22:31 UTC the development PC ran out of memory while its owner played, and the game froze. The kernel's report named a helper script of this work, not a part of TGOS: it read the crash records and logs of that PC to learn the two forms above,
+loaded days of the journal at once, and held about 27 GiB. It had been told in words to stay small, and nothing enforced it. It was stopped, and nothing of this work ran there again. (That the script belonged to this work follows from its folder and its
+times; the script itself was not read afterwards.)
+
+That was the reason to look at what `tgos why` does with a large journal. `systemd-journal-remote` made one of 1.4 GB in a container: 200,000 entries, 50,000 of them crash records with 24 KB of fields each. One question for the crash of one game, with systemd 255's real
+`journalctl` (**container**, 2026-12-22):
+
+| Version | `tgos` | `journalctl` | Time |
+|---|---|---|---|
+| `7cd0d221` | 81 to 102 MiB | 278 MiB | 10 s |
+| Now | 18 MiB | 31 MiB | 0.05 s |
+
+The old version asked for one message id and three fields too, so it could not have done what the script did there. But it kept everything that `journalctl` printed, and nothing limited that. The limits are in
+[D-256](../../docs/decisions.md#d-256). The dashboard and its page Problems read no journal and no log, only the saved reports: at most 200 files of 64 KiB each. The watcher reads only what the launchers add to their logs, at most 2 MiB at a time.
+
 ## Limits that stay
+
+- If the player quits Epic's launcher while the game runs, the launcher writes no end. Then there is no notice, and `tgos why` says that the end was not written down (seen on the development PC).
 
 - In the hour that comes twice when daylight-saving time ends, Steam's local times are ambiguous: a game that ran over it can count as shorter or longer than it was.
 - Steam's step that installs things before a first start is recognised by its program's name (`iscriptevaluator.exe`), from reports of others.
