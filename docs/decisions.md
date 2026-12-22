@@ -4206,8 +4206,23 @@ Open decisions that only the project's owner can take are not recorded here unti
   - After `ujust tgos-updates back` the older version starts next and is counted. If its starts stop four times, GRUB starts the
     newer one, greenboot makes it the default, and the newer one comes off D-036's list, because it started healthy.
   - Two deployments of one image on the bootc path share greenboot's id (an update of kernel parameters). At the end of the count
-    greenboot sees its own id and makes nothing the default. The running entry starts, the next shutdown counts nothing (it is not the
-    first entry), and the stopping entry starts again without a count. That is as before.
+    greenboot sees its own id and makes nothing the default. The working entry starts, its check ends the count, and the next shutdown
+    counts the first entry, the stopping one, again (the boot menu's first entry is counted since the release thread's point 1). So the
+    PC goes through four stopped starts and one working start, again and again, where before it stopped at every start (THEORETICAL).
+  - While the previous entry is a version without this change, that version's own programs run when it starts. That is the case on a
+    PC updated from 0.1.8 to the first release with this change, until the next update replaces 0.1.8 in the boot menu. 0.1.8 has no
+    `unfinalized` and no `arm-next`, so its greenboot takes any start of 0.1.8 during a count for GRUB's fallback (E-273's lab case,
+    VIRTUAL, [records](../evidence/fixes/count-next-starts/vm-e273/README.md)):
+    - A choice of 0.1.8 in the boot menu makes 0.1.8 the default (step 4). The newer version is not listed, so the next update should
+      bring it back (**[UNTESTED]**). To stay on 0.1.8, run `ujust tgos-updates hold` there.
+    - At the end of a count of stopped starts 0.1.8 becomes the default, as intended, but shows no login notice (step 2).
+    - After four failed checks 0.1.8 lists the newer version, so updates skip that build until a newer one is published or
+      `sudo bootc upgrade` loads it (step 3).
+
+    This is kept, decided 2026-12-22 after the lab case. Nothing of the newer version runs at those starts, so the only change
+    possible would be to count nothing while the previous entry lacks this change. That would take the fallback away from every
+    updated PC on the first release with D-115, whose protected starts are the ones that stop. The release notes of that release
+    say it (the release thread).
   - An update that is loaded during the shutdown, after `arm-next` looked, starts with the count of the version before it
     (THEORETICAL; the updaters are stopped by then).
   - The same happens when an update is loaded, and the PC shut down, before a counted start's check passed (review R-5). `arm` counts
