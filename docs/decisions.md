@@ -5995,9 +5995,9 @@ does (2026-12-22)**
     waiting, so on Linux 7.4 and later an APU's PC that starts with `nomodeset`, or whose `amdgpu` refuses the GPU or is
     missing, waits the full five seconds at every protected start, and K-13 says `unknown` (the release thread's review).
     Linux 7.3 translates the APU's GPU under `amd_iommu=force_isolation` (KI-210), so the script does not wait there.
-    An unread kernel release or unread encryption flags leave K-13 `unknown` where the exemption could apply. With more identity devices than the word names, one
-    group is `unknown` and the others fail: a PC has one integrated GPU, and a PC with passthrough in effect must still
-    fail, as in IO-1 and version 1 (review RV471-1). Memory encryption and another driver (for example `vfio-pci`) rule
+    An unread kernel release or unread encryption flags leave K-13 `unknown` where the exemption could apply. With more
+    identity devices than the word names, one group is `unknown` and the others fail: a PC has one integrated GPU, and a
+    PC with passthrough in effect must still fail, as in IO-1 and version 1 (review RV471-1). Memory encryption and another driver (for example `vfio-pci`) rule
     the exemption out first, whatever else is unread (review RV471-4).
 - **Why the card, when IO-1 needs only the driver:** the initrd reads the state once, possibly while the GPU driver is
   still probing. The driver link stands from the start of a probe (`drivers/base/dd.c` `really_probe()` adds it, then
