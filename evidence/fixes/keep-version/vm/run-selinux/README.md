@@ -12,7 +12,8 @@ start's SELinux records, unfiltered ([E3-fallback-greenboot.txt](E3-fallback-gre
 - `ausearch -m avc -ts boot`: `<no matches>`, rc 1. `ausearch -m avc,user_avc -ts boot -i`: `<no matches>`, rc 1.
 - The journal of the same start has 19 lines with `avc:  denied`.
 
-So ausearch saw no denial while the journal held 19. ausearch reads auditd's log, and whether auditd ran in this image was
-not recorded, so the empty result does not settle D-158's point: the 19 denials' text was not kept (the script counted
-them). Not shown: what the 19 denials were, and whether one came from the green script's `ostree admin set-default`. Not
-reviewed independently (the night's hard stop came first).
+**These ausearch results prove nothing.** `ausearch` reads its standard input, not the audit log, when the input is not a terminal,
+unless it is given `--input-logs`. Here it ran through ssh from a lab job, whose input is empty, so `<no matches>` (rc 1) says only that
+it read nothing (found on the same day, 17:05 UTC, in the 0.1.9 release checks). The journal of the same start had 19 `avc:  denied`
+lines; their text was not kept. D-158's point stays open: the next try needs `sudo ausearch --input-logs -m avc -ts boot -i </dev/null`
+and the journal's denial lines kept whole. Not reviewed independently.
