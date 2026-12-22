@@ -165,12 +165,13 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-158](#d-158) | After GRUB's fallback TGOS itself makes the running version the boot menu's first entry, and takes the failed version's name from greenboot's line | accepted; UNIT | 2026-12-22 |
 | [D-160](#d-160) | A disk or partition gets 90 s to appear at the start, systemd's own default, instead of Fedora's 45 s | accepted; UNIT | 2026-12-22 |
 | [D-161](#d-161) | TGOS ships `/etc/default/grub` with one line, so that a boot menu written by Bazzite's own commands does not name `gfxterm` and keeps the verdict | accepted; UNIT | 2026-12-22 |
-| [D-162](#d-162) | When greenboot names no update at a shutdown although one is loaded, TGOS sets greenboot's trigger with the name that bootc gives | accepted; UNIT | 2026-12-22 |
+| [D-162](#d-162) | When greenboot names no update at a shutdown although one is loaded, TGOS sets greenboot's trigger with the name that bootc gives | accepted; UNIT; VIRTUAL in a lab VM | 2026-12-22 |
 | [D-163](#d-163) | A daily update that `uupd` refused to run is tried again an hour later by a timer of its own | accepted; UNIT | 2026-12-22 |
 | [D-164](#d-164) | When the installer left only the router as time server, Fedora's servers are asked too, without changing `/etc/chrony.conf` | accepted; UNIT | 2026-12-22 |
 | [D-165](#d-165) | Faults of other projects are fixed as patches for those projects; TGOS does not carry the patched packages | accepted | 2026-12-22 |
 | [D-175](#d-175) | A signed result that lies more than five minutes in the reader's future is not current ("early"); the verifier counts a session's age without the wall clock, and gives no result that it cannot record | accepted; UNIT | 2026-12-22 |
 | [D-176](#d-176) | TGOS settles a count of starts at every start, starts the next count right after greenboot's check instead of at the shutdown only, and never lets a count end in a version that never passed the check on this PC | accepted; UNIT, GRUB's part VIRTUAL; a VM run pending | 2026-12-22 |
+| [D-180](#d-180) | TGOS's initrd measures the start's security state into PCR 11 (lockdown, security modules, module signatures, the kexec latch, the IOMMU groups' types, PCI devices without a group), once no process can hold CAP_SYS_RAWIO; check K-13 shows it, not counted (`TGOS-MB-4`) | accepted; UNIT; no start has measured it | 2026-12-22 |
 | [D-190](#d-190) | No made-up microphone in the image for games that crash without one | working default; the owner has not answered | 2026-12-22 |
 | [D-200](#d-200) | Games of every launcher are recognised by the store's id, then by their whole name; a Wine prefix is read when a launcher names it | accepted; extends D-046 | 2026-12-22 |
 | [D-201](#d-201) | A launcher's database is read from a copy, all launchers together get a time limit, and Steam's games never wait for them | accepted | 2026-12-22 |
@@ -4941,7 +4942,9 @@ Open decisions that only the project's owner can take are not recorded here unti
 
 **TGOS sets greenboot's trigger when greenboot cannot (2026-12-22)**
 
-- **Status:** accepted. UNIT (`tests/test_unfinalized_trigger.py`, E-325). **[UNTESTED]** at a real update.
+- **Status:** accepted. UNIT (`tests/test_unfinalized_trigger.py`, E-325). VIRTUAL: in a lab VM with one layered package an
+  update that failed its check was taken back by greenboot after four starts, and without the fix it was not
+  ([records](../evidence/fixes/real-systemd/vm-ki186/README.md)). Not at an update of a PC.
 - **Context:** greenboot's shutdown step names the loaded update in GRUB's environment, and only then takes back a version that
   fails. On a PC with layered packages it asks rpm-ostree, whose service has ended itself by then and cannot be started during a
   shutdown. It then reports no update and ends well (KI-186, seen on the real PC). TGOS's count of an update's first starts
@@ -4964,7 +4967,7 @@ Open decisions that only the project's owner can take are not recorded here unti
     update's first start keeps it, because greenboot takes that start for GRUB's way back and makes the previous version the default.
   - When bootc cannot name the update either, the journal says that this update has no automatic way back.
   - If greenboot's own step fails or is killed, systemd skips TGOS's step, as before.
-- **Evidence:** E-325, [record](../evidence/fixes/real-systemd/README.md).
+- **Evidence:** E-325, [record](../evidence/fixes/real-systemd/README.md), [lab VM records](../evidence/fixes/real-systemd/vm-ki186/README.md).
 
 ### D-163
 
@@ -5128,6 +5131,76 @@ patched packages (2026-12-22).**
     back` names the command, `sudo ostree admin set-default`).
   - The first start after an installation is not counted, because there is nothing to go back to. D-135 said that it was.
 - **Evidence:** E-352, `tests/softboot.py`, `tests/test_edge_recovery.py`, `tests/test_unfinalized_trigger.py`.
+
+### D-180
+
+**TGOS's initrd measures the start's security state into PCR 11, and K-13 shows it (2026-12-22)**
+
+- **Status:** accepted and built (E-377, UNIT). No start has measured it: no PC, no lab VM. K-13 is shown and not
+  counted.
+- **Context:** Epic asks for an IOMMU, the BPF LSM, enforced module signatures, lockdown and no kexec (EAC v2), and
+  Vanguard and FACEIT ask for an IOMMU. TGOS proved only what the measured command line asked for (K-3, K-4, K-5, IO-1).
+  Whether the kernel did it came from the attester's report, which can add a failure but never prove a pass (KI-30,
+  [D-023](#d-023)). The trust gap's row "States at run time" and `TGOS-MB-4` asked for a measured record of the states.
+  [D-097](#d-097) proposed such a record in the kernel (IMA critical data `iommu`, patch 3, not sent) and rejected a
+  user-space event for that proposal, because a program reads the state once and cannot see a change after boot. Since
+  [D-129](#d-129) no process can change a group's type after the initrd's check, so one reading holds for what it
+  covers; the kernel's record would still cover what it cannot (below). D-180 does not replace D-097's proposal.
+- **Decision:**
+  - `tgos-measure-deployment` (`99tgos-pin`, D-115) measures one more word into PCR 11, after D-129's check found no
+    process with `CAP_SYS_RAWIO` and before the deployment word:
+    `tgos-posture:v1;lockdown=..;lsm=..;sig_enforce=..;kexec_load_disabled=..;iommus=N;groups=TYPE:n,...;no_group=CLASS:n,...`.
+    It reads the lockdown level and the running security modules from securityfs, `sig_enforce`, the kexec latch from
+    `/proc/sys`, the IOMMUs, each IOMMU group's default type, and the PCI devices without a group by the class they
+    report. A part it cannot read is `?`, a missing directory too. A word the script could not make at all is measured
+    as `tgos-posture:unreadable`, so that a fault in it does not restart every start (the release thread's review). A
+    failed measurement stops the start, as a failed deployment word does.
+  - The words that D-129's check and the check before it measure (`unpinned:cmdline`, `unpinned:rawio`,
+    `unpinned:rawio-holder`) come without a posture word.
+  - K-11 accepts the posture word in one place only, right after `enter-initrd`.
+  - K-13 judges the word where K-11's words prove something: K-10 matched an initrd marked `pins_deployment`, K-6
+    passes, systemd's own reading of the line holds `tgos.mode=protected`, and PCR 11 replays (`pcr11_reading()` in
+    `checks.py`). It does so whether or not the deployment is listed. It passes when the kernel is locked down
+    (integrity or confidentiality), the BPF LSM runs, module signatures are enforced (`sig_enforce` Y, or lockdown,
+    which also refuses unsigned modules: `module_sig_check()`), kexec is disabled, at least one IOMMU runs, every group
+    is `DMA` or `blocked`, no PCI device is without a group except the IOMMU's own function (class `0806`)
+    and a host bridge (`0600`), and the deployment word after the posture shows that D-129's lock held. A field read as
+    `?` makes it `unknown`; a state that falls short makes it `fail`. `unpinned:rawio` and `unpinned:rawio-holder` fail it.
+    A `DMA-FQ` group falls short: the kernel picks it only when `iommu.strict` is off (`iommu_subsys_init`), and the
+    protected entry sets `iommu.strict=1`, so it shows lazy flushing, in which a device can reach memory freed a moment
+    ago (the release thread's review).
+  - The states hold for the rest of the start (Linux v7.3): lockdown only rises (`lock_kernel_down`), the list of
+    security modules is fixed at boot, `sig_enforce` and `kexec_load_disabled` only switch on, and a group's type
+    changes only with `CAP_SYS_ADMIN` and `CAP_SYS_RAWIO` (`iommu_group_store_type`), which D-129's lock takes from
+    every process.
+- **Rejected alternatives and why:**
+  1. Trust the attester's report of the states (today's K-3, K-5, IO-1 remote path). Root writes that report.
+  2. Measure the state from the system's root after the switch, for example in a unit of its own. Root can extend PCR
+     11 after the initrd, so the word would prove nothing; between the initrd's barriers only the pinned initrd runs.
+  3. Read the state before D-129's check. A process that still holds `CAP_SYS_RAWIO` could change a group's type
+     after the read (review of E-377).
+  4. Count every PCI device without a group as bad. On AMD PCs the IOMMU's own function and often the host bridge have
+     no group, so K-13 would fail on healthy PCs (review RP77-1).
+  5. Systemd's measured-OS mode or an NvPCR. Measured-OS mode starts `systemd-tpm2-setup`, which makes keys persistent
+     in a TPM that Windows shares (D-115, review B1, CLAUDE.md rule 5).
+  6. Count K-13 in the verdict now. It has not run on a start; [D-121](#d-121)'s reason for K-11 applies.
+- **Consequences:**
+  - A verifier from before E-377 reads an E-377 initrd's PCR 11 as "an initrd without TGOS's module": K-11 fails there.
+    K-11 is not counted, and no release marks its initrd `pins_deployment` yet.
+  - The word is one reading. It says nothing about a device that appears later: Thunderbolt or USB4 tunnels, children of
+    Intel's VMD when its driver loads later, SR-IOV virtual functions. Their groups get the type the kernel and the IOMMU
+    driver choose then (`iommu_get_default_domain_type()`), not only the command line's default (review RP77-2). `type` is
+    a group's default domain, so a later bind to VFIO does not show either. D-097's kernel record would follow these.
+  - A device reports its class itself. One that reports a false class to hide without a group is not caught.
+  - The word counts group types and names no device. From Linux 7.4 the AMD IOMMU driver gives the GPU in an APU an
+    `identity` group whatever `amd_iommu=force_isolation` says; IO-1 exempts exactly that group, K-13 cannot (KI-210).
+    Before TGOS boots such a kernel, the word must name the devices of each `identity` group.
+  - The word does not say whether the kernel has `CONFIG_BPF_LSM`: the list of running modules shows whether bpf runs,
+    which is the state K-5 asks for.
+  - Later, after a start has measured it, IO-1, K-3, K-4 and K-5 could take the word as proof on the remote path. That
+    needs its own decision, because it changes [D-023](#d-023).
+- **Evidence:** E-377, [record](../evidence/posture/e377/README.md), `tests/test_posture.py`, `tests/test_pin_initrd_scripts.py`;
+  the Linux v7.3 source lines in the record.
 
 ### D-190
 **TGOS ships no made-up microphone for games that crash without one (2026-12-22).**
