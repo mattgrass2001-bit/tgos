@@ -198,7 +198,7 @@ and `SHA256SUMS`) in `/srv/tgos-lab/images/tgos/`; sizes and sums in `evidence/M
   account; nothing is erased without that choice. The first three need two Anaconda modules that `lab/image-iso.sh` switches on. Kickstart fragments: `installer/clock.ks`
   (leaves the PC's clock chip as the new system, and a Windows beside it, will read it; on `dev`
   also after an installation that stops late, KI-51), `shared-efi.ks` (an old GRUB file on a shared EFI partition does not stop the
-  installation; on `dev` one with less than 28 MB free does, before a file on it is changed, KI-230, D-179), `protected-kargs.ks`, `update-source.ks` and `interactive.ks` (the kernel's key; the desktop starts by itself, also after an installation in text mode).
+  installation; on `dev` one with less than 30 MB free does, before a file on it is changed, KI-230, D-179), `protected-kargs.ks`, `update-source.ks` and `interactive.ks` (the kernel's key; the desktop starts by itself, also after an installation in text mode).
   `lab/iso-interactive-finish.sh` also puts the files of `installer/product/` into the running installer: a user needs a password, and if the key is queued, a page says before
   the restart what the blue screen will ask, and the answers. On `dev`, with Secure Boot off, it says instead in which order to turn it on (E-137).
   `installer/protected-kargs.ks` also writes the General entry, so that the boot menu offers it on the very first start, and the one parameter that Bazzite's hardware setup

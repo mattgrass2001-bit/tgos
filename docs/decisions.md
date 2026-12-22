@@ -175,7 +175,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-176](#d-176) | TGOS settles a count of starts at every start, starts the next count right after greenboot's check instead of at the shutdown only, and never lets a count end in a version that never passed the check on this PC | accepted; UNIT, GRUB's part VIRTUAL; a VM run pending | 2026-12-22 |
 | [D-177](#d-177) | A new pair of update keys comes with a version that a key of the pair before signs; an old key that is not stolen signs along; version tags stay | accepted; UNIT with test keys; no real key was changed | 2026-12-22 |
 | [D-178](#d-178) | KDE's cache folder gets btrfs's attribute C (changed in place), so that the desktop opens on a full disk | accepted; UNIT with the image's own Plasma | 2026-12-22 |
-| [D-179](#d-179) | TGOS writes boot files to a shared EFI partition only when they fit: the installer asks for 28 MB there, and an update of the boot loader is put off without room | accepted; the installer's part VIRTUAL, the update's part UNIT, a VM run pending | 2026-12-22 |
+| [D-179](#d-179) | TGOS writes boot files to a shared EFI partition only when they fit: the installer asks for 30 MB there, and an update of the boot loader is put off without room | accepted; the installer's part VIRTUAL, the update's part UNIT, a VM run pending | 2026-12-22 |
 | [D-180](#d-180) | TGOS's initrd measures the start's security state into PCR 11 (lockdown, security modules, module signatures, the kexec latch, the IOMMU groups' types, PCI devices without a group), once no process can hold CAP_SYS_RAWIO; check K-13 shows it, not counted (`TGOS-MB-4`) | accepted; UNIT; no start has measured it | 2026-12-22 |
 | [D-181](#d-181) | `tgos attest` sends the firmware's events that name the PC without their data (GPT, boot entries, handoff tables, PCR 1, 3, 5 and 6), and an image's device path only as far as the checks show it; signed results hide the file-system identifiers of GRUB's text (`TGOS-PRIV-1`) | accepted; `dev` (0.1.9) | 2026-12-22 |
 | [D-182](#d-182) | `tgos attest` keeps one attestation key per verifier, so the results of two verifiers name two AKs (`TGOS-PRIV-1`) | accepted; `dev` (0.1.9) | 2026-12-22 |
@@ -5342,7 +5342,7 @@ patched packages (2026-12-22).**
 
 **Boot files go to a shared EFI partition only when they fit (2026-12-22)**
 
-- **Status:** accepted. The installer's part: VIRTUAL with real ISOs and a limit of 16 MB (E-365); with 28 MB UNIT. The update's part: UNIT.
+- **Status:** accepted. The installer's part: VIRTUAL with real ISOs and a limit of 16 MB (E-365); with 30 MB UNIT. The update's part: UNIT.
 - **Decided:** 2026-12-22, from the owner's case 3.2 ([release-criteria-1.0.md](release-criteria-1.0.md)).
 - **Context:** an installation next to Windows on the same disk uses the EFI partition that Windows made, often 100 MB. TGOS's boot files take 14 MB
   there. Neither Anaconda nor bootupd, which copies them at the very end, looks whether they fit. With 3 MB free the ISO of 0.1.8 worked for nine minutes and
@@ -5351,9 +5351,10 @@ patched packages (2026-12-22).**
   so that a power cut leaves one of them whole. Without room it leaves the half copy behind (read in its source, `apply_diff` in `filetree.rs`), at
   every start again, and the partition is full for Windows' own updates too.
 - **Decision:**
-  1. The installer ([shared-efi.ks](../image/installer/shared-efi.ks)) looks at the partition before the first file on it is touched. With less than 28 MB, counting the
-     folder `EFI/fedora` that the installation replaces, it stops and says how much is free, how much is needed, and that no file there was
-     changed. 28 MB are the boot files twice. `lab/image-iso.sh` refuses to build an ISO whose image has more boot files than that.
+  1. The installer ([shared-efi.ks](../image/installer/shared-efi.ks)) looks at the partition before the first file on it is touched. With less than 30 MB, counting files
+     of an old `EFI/fedora` that the installation writes over, it stops and says how much is free, how much is needed, and that no file there was
+     changed. 30 MB are the boot files twice and 2 MB, so that a PC that was just let in can take an update by the second rule.
+     `lab/image-iso.sh` refuses to build an ISO whose image has more boot files than that.
   2. `bootloader-update.service` first runs `tgos-boot-loader-room` (`ExecCondition=`). When bootupd has a new boot loader and the partition has less room than its files and
      1 MB, the update is put off: nothing is written, the unit is skipped and not failed, and the journal says how much is missing. The next start tries again.
 - **Rejected alternatives and why:**
@@ -5367,6 +5368,7 @@ patched packages (2026-12-22).**
   - TGOS's two new partitions are in the empty space already when the installer stops, as when another Linux uses the same folder. The person
     deletes them before the next try, or gives TGOS a disk of its own.
   - A PC with less room, installed with 0.1.8 or older, keeps its old boot loader until there is room. `tgos status` shows its age (SB-5). No window says so.
+  - The second rule looks only when `/boot/efi` is mounted. If it is not, bootupd mounts the partition itself, and nothing looks at the room.
   - bootupd's files may grow: then `lab/image-iso.sh` says so when the ISO is built, and the number has to be raised in one place.
 - **Evidence:** E-365, `tests/test_hands_on.py`, `a-nearly-full-efi-partition` in [lab/install-cases.py](../lab/install-cases.py) and
   `a-new-boot-loader-on-a-full-efi-partition` in [lab/edge-cases.py](../lab/edge-cases.py).

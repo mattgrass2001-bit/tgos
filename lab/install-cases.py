@@ -277,6 +277,8 @@ def a_nearly_full_efi_partition(v: Pc):
             # The fallback loader belongs to whoever was installed last, on every PC.
             v.r.check(not [f for f in changed if f != "EFI/Boot/bootx64.efi"], f"{what}: Windows' own files are as before")
             v.settled(what)
+            v.r.say(v.out("findmnt /boot/efi; df -m /boot/efi; systemctl show -P Result bootloader-update.service; journalctl -b -o cat --no-pager -u bootloader-update.service"))
+            v.r.check(v.ssh("mountpoint -q /boot/efi")[0] == 0, f"{what}: /boot/efi is mounted, so tgos-boot-loader-room can look at it")
             v.off()
         else:
             v.r.check(not changed and len(after) == len(files), f"{what}: the EFI partition is as before")

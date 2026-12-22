@@ -85,7 +85,7 @@ VERSION=$(podman image inspect "$IMAGE" --format '{{ index .Labels "org.opencont
 if (( ! STOCK && DO_ISO + DO_ISO_U )); then
   boot_mb=$(podman run --rm --pull=never --network=none "$IMAGE" du -sl --apparent-size -B1M /usr/lib/efi | cut -f1)   # FAT has no hard links
   needs_mb=$(sed -n 's/^NEEDS_MB=//p' "$REPO/image/installer/shared-efi.ks")
-  (( boot_mb > 0 && 2 * boot_mb <= needs_mb )) || die "the image's boot files take $boot_mb MB, and image/installer/shared-efi.ks asks for $needs_mb MB on the EFI partition"
+  (( boot_mb > 0 && 2 * boot_mb + 2 <= needs_mb )) || die "the image's boot files take $boot_mb MB, and image/installer/shared-efi.ks asks for $needs_mb MB on the EFI partition"
 fi
 
 # A released version's outputs are never written over by accident. On 2026-12-15 (E-206) a developer build that still called

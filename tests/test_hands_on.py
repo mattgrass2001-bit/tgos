@@ -178,16 +178,18 @@ def test_a_dead_linux_on_the_boot_partition_does_not_stop_the_installation_and_a
     assert r.returncode == 1 and "another Linux on this PC (/dev/sdx2)" in r.stdout and log == ""      # stopped before anything was changed
 
 
-@pytest.mark.parametrize("free_kb, ours_kb, goes_on", [(3 * 1024, 0, False), (28 * 1024 - 1, 0, False), (28 * 1024, 0, True), (62 * 1024, 0, True), (15 * 1024, 14 * 1024, True)])
-def test_a_boot_partition_without_room_stops_the_installation_before_it_is_touched(free_kb, ours_kb, goes_on, tmp_path):
-    """The owner's edge case 3.2: bootupd copies TGOS's boot files at the very end and does not look whether they fit. Room that an earlier TGOS takes counts, because it is replaced."""
+@pytest.mark.parametrize("free_kb, there, there_kb, goes_on", [
+    (3 * 1024, "", 0, False), (30 * 1024 - 1, "", 0, False), (30 * 1024, "", 0, True), (62 * 1024, "", 0, True),
+    (17 * 1024, "grubx64.efi", 14 * 1024, True), (17 * 1024, "fwupdx64.efi", 14 * 1024, False)])
+def test_a_boot_partition_without_room_stops_the_installation_before_it_is_touched(free_kb, there, there_kb, goes_on, tmp_path):
+    """The owner's edge case 3.2: bootupd copies TGOS's boot files at the very end and does not look whether they fit. Files of an earlier TGOS are written over, so their room counts; others stay."""
     ks = (REPO / "image/installer/shared-efi.ks").read_text(encoding="utf-8")
     script = ks[ks.index("\nset -eu\n"):ks.index("\n%end")].replace("/mnt/sysimage", str(tmp_path / "sys"))
     efi, b = tmp_path / "sys/boot/efi/EFI", tmp_path / "bin"
     (efi / "Microsoft/Boot").mkdir(parents=True); b.mkdir()
-    if ours_kb:
+    if there:
         (efi / "fedora").mkdir()
-        (efi / "fedora/grubx64.efi").write_bytes(b"\1" * (ours_kb * 1024))
+        (efi / "fedora" / there).write_bytes(b"\1" * (there_kb * 1024))
     for name, text in {"ostree": 'echo "$@" >>"$LOG"', "mountpoint": "exit 0", "df": f"echo Avail; echo {free_kb}"}.items():
         (b / name).write_text(f"#!/bin/sh\n{text}\n")
         (b / name).chmod(0o755)
@@ -195,6 +197,8 @@ def test_a_boot_partition_without_room_stops_the_installation_before_it_is_touch
     r = subprocess.run(["bash", "-c", script], capture_output=True, text=True, env={"PATH": f"{b}:/usr/bin:/bin", "LOG": str(log)})
     assert (r.returncode == 0) is goes_on and bool(log.read_text()) is goes_on, r.stdout + r.stderr
     assert (f"has only {free_kb // 1024} MB free" in r.stdout) is not goes_on
+    # A PC that was just let in has room for the first update too, which asks for the boot files and 1 MB more.
+    assert "(( boot_mb > 0 && 2 * boot_mb + 2 <= needs_mb ))" in (REPO / "lab/image-iso.sh").read_text(encoding="utf-8")
 
 
 @pytest.mark.parametrize("news, mounted, free_kb, left_kb, goes_on", [

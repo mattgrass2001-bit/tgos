@@ -224,7 +224,7 @@ VIRTUAL). No real PC has been installed from it yet. Set up the firmware (§1) f
        shim ([known-issues.md](known-issues.md), KI-130; E-208, VIRTUAL, [record](../evidence/M5/0.1.8/iso-by-hand/README.md)).
        The installer may warn that the `/boot/efi` partition is smaller than 500 MiB: Windows makes it 100 MB. The warning does
        not stop the installation, and TGOS started from it there (E-208). TGOS's boot files need 14 MB on that partition,
-       and as much again while an update replaces them. The installer of the next version looks for 28 MB before it changes a file there,
+       and as much again while an update replaces them. The installer of the next version looks for 30 MB before it changes a file there,
        and stops if they are missing ([D-179](decisions.md#d-179)); the one of 0.1.8 does not look ([KI-230](known-issues.md)).
        **If a Linux was on this PC before, remove its boot files first** ([§7](#7-recovery), row
        *Bootloader write config*): the installer of 0.1.7 stops at them, after it has changed the disk. Since 0.1.8 they may
