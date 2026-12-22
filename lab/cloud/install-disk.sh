@@ -69,12 +69,12 @@ echo "PasswordAuthentication no" >$E/ssh/sshd_config.d/40-tgos-lab.conf
 for h in home/tgos roothome; do mkdir -p $V/$h/.ssh; cp /run/w/lab.pub $V/$h/.ssh/authorized_keys; chmod 700 $V/$h $V/$h/.ssh; chmod 600 $V/$h/.ssh/authorized_keys; done; chmod 755 $V/home; chown -R 1000:1000 $V/home/tgos
 S=$E/systemd/system; ln -sf /usr/lib/systemd/system/sshd.service $S/multi-user.target.wants/sshd.service
 for u in plasmalogin fedora-atomic-desktop-appstream-cache-refresh fedora-atomic-desktop-mandb-update bazzite-flatpak-manager flatpak-add-fedora-repos brew-setup; do ln -sfn /dev/null $S/$u.service; done
-mkdir -p $E/systemd/system.conf.d; printf "[Manager]\nDefaultDeviceTimeoutSec=900s\nDefaultTimeoutStartSec=900s\nDefaultTimeoutStopSec=600s\n" >$E/systemd/system.conf.d/90-tgos-lab-slow.conf
+if [ "$1" != 1 ]; then mkdir -p $E/systemd/system.conf.d; printf "[Manager]\nDefaultDeviceTimeoutSec=900s\nDefaultTimeoutStartSec=900s\nDefaultTimeoutStopSec=600s\n" >$E/systemd/system.conf.d/90-tgos-lab-slow.conf; fi
 printf "10.0.2.2 ghcr.io registry.tgos.lab\n" >>$E/hosts; echo tgos-lab >$E/hostname
 cp /run/w/ca.crt $E/pki/ca-trust/source/anchors/tgos-lab.crt; mount --bind $E /etc; update-ca-trust; umount -l /etc
 C=/usr/etc/selinux/targeted/contexts/files/file_contexts; [ -f $C ] || C=/etc/selinux/targeted/contexts/files/file_contexts
 mount --bind $D $D; mount --bind $V $D/var; setfiles -F -r /run/w/mnt/$D $C /run/w/mnt/$D/etc /run/w/mnt/$D/var; umount $D/var $D
 setfiles -F -r /run/w/mnt $C /run/w/mnt/boot
-l() { setfattr -n security.selinux -v "system_u:object_r:$1:s0" "${@:2}"; }; l root_t .; l usr_t ostree ostree/repo ostree/deploy'
+l() { setfattr -n security.selinux -v "system_u:object_r:$1:s0" "${@:2}"; }; l root_t .; l usr_t ostree ostree/repo ostree/deploy' - "${LAB_SLOWER:-10}"
 sync
 echo "installed: $NAME ($digest) on $DISK"

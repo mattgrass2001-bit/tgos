@@ -190,6 +190,11 @@ class Vm:
             if rc == 0 and new and new != old:
                 break
         else:
+            for _ in range(200):                           # it may come after a limit of systemd's, and then its journal says what it waited for
+                if self.ssh("true", 15)[0] == 0:
+                    self.failed_units("a start that took too long")
+                    break
+                wait(3)
             raise Failed(f"no new start within {360 * SLOWER:.0f} s")
         self.up()
 
@@ -285,9 +290,15 @@ class Edge(Vm):
         rc = self.ssh("systemctl is-active -q greenboot-success.target")[0]
         again = self.out(AGAIN)                            # `systemctl --failed` does not list a service that systemd starts again and again (KI-228)
         self.r.check(not again, f"{what}: no service is started again and again" + (f", but {again}" if again else ""))
-        if failed := self.out("systemctl --failed --plain --no-legend | cut -d' ' -f1 | xargs"):
-            self.r.say(f"{what}: failed units: {failed}")
+        self.failed_units(what)
         return self.r.check(ok and rc == 0, f"{what} (boot menu: {m}; check passed: {rc == 0}; grubenv: {env})")
+
+    def failed_units(self, what: str) -> None:
+        """No check, for a VM lacks things that some units want: which ones failed, and what the journal says of them and of devices that did not come."""
+        if failed := self.out("systemctl --failed --plain --no-legend | cut -d' ' -f1 | xargs"):
+            self.r.say(f"{what}: failed units: {failed}\n" + self.out(
+                f"for u in {failed}; do journalctl -b -o short-monotonic --no-hostname --no-pager -u $u | tail -12; done; "
+                "journalctl -b -o short-monotonic --no-hostname --no-pager | grep -iE 'zram|udev|modprobe|timed out|Dependency failed' | head -40"))
 
     def update(self, name: str, arrives: bool = True) -> None:
         self.serve(name)
@@ -319,7 +330,7 @@ class Edge(Vm):
         before = self.out(count)
         if self.ssh(f"sudo rtcwake -m no -s {int((seconds + 60) * SLOWER)} && sudo systemctl suspend", 60)[0]:
             return False
-        end = time.time() + (seconds + 120) * SLOWER
+        end, after = time.time() + (seconds + 120) * SLOWER, ""
         while self.ssh("true", 5)[0] == 0 and time.time() < end:                             # until it answers no more
             time.sleep(1)
         time.sleep(seconds)
@@ -329,6 +340,8 @@ class Edge(Vm):
             if before.isdigit() and after.isdigit() and int(after) > int(before):
                 return True
             time.sleep(2)
+        self.r.say(f"it did not sleep (successes before: {before}, after: {after}):\n" + self.out(
+            "grep -H . /sys/power/suspend_stats/{success,fail,last_failed_*}; journalctl -b -o short-monotonic --no-hostname --no-pager | grep -iE 'PM: |suspend|freez|sleep' | tail -25"))
         return False
 
     def random_cuts(self, most: int = 3) -> str:
