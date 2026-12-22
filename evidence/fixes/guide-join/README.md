@@ -65,8 +65,9 @@ The same check by hand on `main` after 0.1.9's page was public, with its four pa
 [51186088709](https://github.com/mattgrass2001-bit/tgos/actions/runs/51186088709) on 2026-12-22: as the guide says in Windows PowerShell
 5.1.26100 and PowerShell 7.6.11 on Windows Server 2025 ([log](0.1.9-github-windows.txt)) and in bash 5.2.21 on Ubuntu 24.04
 ([log](0.1.9-github-linux.txt)), with parts 1 and 2 swapped refused each time. The macOS job
-got no machine from GitHub, twice ("The job was not acquired by Runner of type hosted even after multiple attempts"), so the macOS lines
-have run on the parts of 0.1.8 only.
+got no machine from GitHub in two runs ("The job was not acquired by Runner of type hosted even after multiple attempts"). In the third, of
+pull request 273 (run [51198928194](https://github.com/mattgrass2001-bit/tgos/actions/runs/51198928194)), it ran in zsh 5.9 on macOS 15.8.3
+with the same results ([log](0.1.9-github-macos.txt)).
 
 ## Review
 

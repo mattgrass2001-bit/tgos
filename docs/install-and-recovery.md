@@ -168,7 +168,7 @@ first update was not tried); on a real PC it is **[UNTESTED]**. Set up the firmw
      echo "0a4b74371cde190bdd04c80420b1f190b132b2a3726337edcd88d67e352b6633  tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso" | sha256sum -c
      ```
    - **On macOS:** open Terminal, type `cd ` (with the space), drag the folder into the window, press Enter **[UNTESTED]**, and
-     run these two lines; the second must print `tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso: OK` (the same lines for the parts of 0.1.8 were tried in zsh on GitHub's macOS 15 machine, E-271):
+     run these two lines; the second must print `tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso: OK` (tried on these parts in zsh on GitHub's macOS 15 machine, E-494):
 
      ```sh
      cat tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part1 tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part2 tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part3 tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part4 > tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso

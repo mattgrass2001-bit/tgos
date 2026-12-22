@@ -34,6 +34,7 @@ attestation).
 
 ## The guide's join lines on the published parts
 Run 51186088709 of guide-join.yml by hand on main (d168cf3a): as the guide says on Windows and on Linux
-(../../../fixes/guide-join/0.1.9-github-windows.txt, ../../../fixes/guide-join/0.1.9-github-linux.txt). The macOS lines
-did not run on these parts: GitHub had no free Mac, neither for this run nor for the one of pull request 266 ("The job was not
-acquired by Runner of type hosted even after multiple attempts"). They are the lines that ran in zsh for 0.1.8 (E-271).
+(../../../fixes/guide-join/0.1.9-github-windows.txt, ../../../fixes/guide-join/0.1.9-github-linux.txt). GitHub had
+no free Mac for this run and for the one of pull request 266 ("The job was not acquired by Runner of type hosted even after multiple
+attempts"). The run of pull request 273 (51198928194, 23:45 UTC) got one: as the guide says on macOS too, zsh 5.9 on macOS 15.8.3
+(../../../fixes/guide-join/0.1.9-github-macos.txt).
