@@ -195,6 +195,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-215](#d-215) | TGOS baseline 1: 19 checks passed on a basis the TPM binds, and no failure the attester reports; every signed result judges it, and `tgos verify-result --require-baseline 1` asks for it; a released version never changes | accepted; `dev` (0.1.9) | 2026-12-22 |
 | [D-216](#d-216) | Version 2 of the initrd's posture word names the devices of identity groups, and K-13 exempts an AMD APU's GPU as IO-1 does, once its driver has registered a card | accepted | 2026-12-22 |
 | [D-217](#d-217) | The boot loader is updated where db lacks Microsoft UEFI CA 2023 when the update changes no file the firmware checks: bootupd's check is skipped only when every file but GRUB is on the EFI partition already, byte for byte | accepted | 2026-12-22 |
+| [D-218](#d-218) | TGOS's evidence goes to other verifiers as tpm2-tools' files, checked by a tool without TGOS's code; a withheld firmware event keeps an empty header that tpm2-tools reads | accepted; UNIT | 2026-12-22 |
 
 ## Records
 
@@ -5480,6 +5481,9 @@ patched packages (2026-12-22).**
      table of devices, non-host records) in every PCR, and of every type in PCR 1, 3, 5 and 6 except those whose data the
      parser binds to the digest (`DATA_KEPT`: separators, action strings, configuration variables), because MB-2 fails an
      event whose data contradicts its digest.
+     *Later (E-473, [D-218](#d-218)):* a withheld event of a type whose header tpm2-tools reads keeps an empty header
+     (`tcg.WITHHELD_DATA`): an empty UEFI_VARIABLE_DATA for a boot variable, a firmware blob of base 0 and length 0, an
+     image load event without a path, an H-CRTM event's fixed text. Without it `tpm2_eventlog` refused the whole log.
   2. An image load event keeps its header and only the device-path parts that `describe_device_path` shows (PCI, ACPI,
      the file path, a firmware volume, a hard drive's partition number). The rest of the path is zeros. The digest is the
      image's Authenticode hash, so nothing changes for replay. `describe_device_path` writes `HD(n,GPT)` without the GUID.
@@ -6176,3 +6180,74 @@ does (2026-12-22)**
     protected start. The release thread makes that case a gate before the 0.1.9 tag.
 - **Evidence:** E-472, [record](../evidence/boot-loaders/e472/README.md), `tests/test_boot_loader_update.py`; review RB472-1 to
   RB472-10 in the record.
+
+### D-218
+
+**TGOS's evidence goes to other verifiers as the files of tpm2-tools, checked by a tool without TGOS's code; a withheld firmware event keeps an empty header (2026-12-22)**
+
+- **Status:** accepted and built (E-473, UNIT). Checked on the eight genuine lab vectors (made in lab VMs with swtpm, so
+  VIRTUAL by origin) and on the bundle of the real agent with a software TPM. No vendor has used it.
+- **Context:** the protocol said that another verifier can appraise the standard parts of TGOS's evidence (the quote, the
+  TCG log, IMA's list, the EK certificate), but that the JSON around them is TGOS's own: "another verifier needs a
+  converter; none has been written or tested" ([protocol §13](attestation-protocol.md#13-how-a-commercial-vendor-could-consume-or-replace-this)).
+  Rank 5 of the [trust gap](anti-cheat-trust-gap.md#ranked-engineering-work) asks for evidence that any vendor can check.
+  Writing that converter and checking its files with tpm2-tools found a fault: `tpm2_eventlog` (tpm2-tools 5.6) refused
+  every firmware log that the agent sends since [D-181](#d-181) (on `dev`, unreleased). A boot variable's event without
+  data is shorter than the header of UEFI_VARIABLE_DATA ("size is insufficient for UEFI variable data"), and the tool
+  stops at the first such event. Firmware blobs, image load events and an H-CRTM event without its text, which D-181
+  withholds when a firmware puts them into PCR 1, 3, 5 or 6, stop it too.
+- **Decision:**
+  1. `tools/evidence-files.py` writes a `tgos-evidence/1` bundle as the files of tpm2-tools: `ak.pub`, `ek.pub`,
+     `quote.msg`, `quote.sig`, `quote.pcrs` (the layout of `tpm2_quote -o`), `eventlog.bin` and `ima.bin`; the EK
+     certificate as DER and PEM; PCR 11's records and the attester's own facts as JSON; `SHA256SUMS` and a README. It reads
+     the bundle as the verifier does (`Evidence.from_json`) and refuses a quote over other PCRs, a missing or extra PCR
+     value, and a UEFI variable name that the agent never sends, so no file name comes from the attester.
+  2. `tools/check-evidence-files.py` checks such a folder with `tpm2_checkquote`, `tpm2_eventlog`, `tpm2_print` and
+     `openssl`, and imports no code of TGOS. It checks that the attestation key's public area claims a restricted signing
+     key, that the quote's `qualifiedSigner` is that key under the EK in `ek.pub`, that the signed quote selects the
+     sha256 PCRs 0-15 (read by the tool itself), the quote's signature and nonce, that the PCR values hash to the signed
+     digest, the firmware log's replay of PCR 0-9 and 14, IMA's replay (PCR 10 only, at least one entry bound) and
+     `boot_aggregate`, PCR 11's records, that the EK certificate names the key in `ek.pub`, and, given the TPM makers'
+     roots, its chain to those roots alone. It reads each file once, refuses links, FIFOs, devices and files over its
+     limit, needs every file that `SHA256SUMS` lists and no other, and runs the programs on copies in a new private
+     folder. A part that is missing fails; the chain is skipped only when no roots are given. Exit code 0 all passed, 1 a
+     check failed, 2 it could not run, 3 nothing failed but the freshness was not checked (`--nonce-unknown`).
+  3. The agent sends a withheld event with the smallest data of its type that tpm2-tools reads (`tcg.WITHHELD_DATA`): a
+     boot variable as an empty UEFI_VARIABLE_DATA (32 zero bytes: no GUID, no name, no data, which no firmware measures), a
+     firmware blob as base 0 and length 0, an image load event without a device path, and an H-CRTM event as its fixed
+     text `HCRTM`. Nothing of the PC is in them. `check_event_data` binds none of these types to its digest, so MB-2 and
+     every check read the log as before (`tests/test_firmware_log_privacy.py`).
+- **Why:** the agent makes these files with tpm2-tools itself (`tpm2_createak`, `tpm2_quote`), so they are what it sends
+  anyway; a vendor needs no TGOS code to read them. A checker that shares no code with TGOS's verifier can disagree with
+  it, and it did.
+- **Rejected alternatives and why:**
+  1. A new wrapper format, such as an Entity Attestation Token or a conceptual message wrapper (IETF RATS drafts): no
+     tool that a vendor runs reads them yet, and the parts inside would be the same bytes.
+  2. A new version of `tgos-evidence/1`: every agent and verifier would have to change, and the bundle already carries
+     these bytes.
+  3. A checker built on TGOS's own parsers: it would agree with TGOS's verifier by construction and could not have found
+     the fault above.
+  4. Withheld events with their real length, filled with zeros as an image's device path is: the lengths of the boot
+     entries would leave the PC, and they change seldom, so they could link results (D-184's aim).
+  5. Replaying the log in the checker without `tpm2_eventlog`: a vendor's verifier built on tpm2-tools would still refuse
+     TGOS's log.
+- **Consequences:**
+  - The checker shows that the files hold together, not that a TPM made the quote: a software key that signs a quote of
+    its own making under a real EK's name passes every check, also with the right roots (seen in the review, RE-6). Only
+    a credential activation in the vendor's own session ties the key to the EK's TPM
+    ([protocol §4](attestation-protocol.md#4-agent-between-the-round-trips)). Its last line says so. Without the nonce it
+    says that freshness was not checked.
+  - `tpm2_checkquote` before tpm2-tools 5.7 takes the PCR numbers from `quote.pcrs`, not from the signed quote
+    ([CVE-2024-29039](https://nvd.nist.gov/vuln/detail/CVE-2024-29039)). A vendor that runs 5.6 alone (Ubuntu 24.04's
+    version) accepts a genuine TPM's quote of other PCRs labelled as PCRs 0-9; the review showed it with swtpm (RE-1).
+    The checker reads the selection itself, and the folder's README says to. TGOS's own verifier labels the values by the
+    signed selection (`tpm/quote.py`).
+  - The data of each firmware event is not checked against its digest: the agent withholds some of it (D-181), and a
+    changed Secure Boot variable's data with the old digest would still pass the checker. TGOS's verifier binds the data
+    of the events it reads (`check_event_data`).
+  - `tpm2_eventlog` still warns that the GPT event's digest does not match its data, because the data is withheld, and goes on.
+  - The firmware log's other PCRs (11, 12, 13) are not compared with the quote: programs after the boot loader extend them.
+  - An agent on `dev` from PR 224 to this change sends logs that `tpm2_eventlog` refuses; TGOS's verifier reads both.
+  - No vendor has said that it will read these files.
+- **Evidence:** E-473, [record](../evidence/attestation/e473/README.md), `tests/test_evidence_files.py`,
+  `tests/test_firmware_log_privacy.py`; the independent review RE-1 to RE-9 in the record.
