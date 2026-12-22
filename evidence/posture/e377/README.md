@@ -76,11 +76,11 @@ taken:
 
 ## Not shown
 
-- A PC has not measured the word. A lab VM has, on `c49ddf4` (VIRTUAL, [vm/README.md](vm/README.md)): with an emulated
-  IOMMU `iommus=1;groups=DMA:6`, without one `iommus=0`. In both `tgos status` gave K-13 "unknown", because a lab build's
-  initrd is in no published list; K-13's own reading of the two words, run outside the VM, finds nothing short and "no IOMMU
-  was running". The lab case below was written before that run. It belongs to the release thread. It needs a VM with
-  an emulated IOMMU (`-device intel-iommu`) and a protected start of a `dev` build that has this change. Steps:
+- A PC has not measured the word. A lab VM has, on `c49ddf4` (VIRTUAL, [vm/README.md](vm/README.md)): steps 1 and 2
+  below are done there, with `iommus=1;groups=DMA:6` and with `iommus=0`. Step 3 is not: `tgos status` gave K-13
+  "unknown" in both starts, because the published initrd that K-10 matched has no `pins_deployment: true`. So K-13's own
+  verdict, the expected fail at `iommus=0` included, is not shown. K-13's reading of the two words, run outside the VM,
+  finds nothing short and "no IOMMU was running". The steps as written before that run:
   1. Read the word in `journalctl -b -u tgos-measure-deployment`.
   2. Read the word in `/run/log/systemd/tpm2-measure.log`, between `enter-initrd` and `leave-initrd`.
   3. Run `tgos status` and look at K-13.

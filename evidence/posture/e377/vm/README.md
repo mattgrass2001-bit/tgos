@@ -17,13 +17,16 @@ on a PC. Script: [caseI.sh](caseI.sh), reviewed before the run. Records: [runs/]
 
 [runs/I1-iommu.txt](runs/I1-iommu.txt), [runs/I2-no-iommu.txt](runs/I2-no-iommu.txt), [runs/caseI.log](runs/caseI.log).
 
-K-13 said "unknown" in both starts for the same reason as K-11's fail: "the published initrd that K-10 matched is not one
-that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing". A lab
-build's initrd is in no published list, so `tgos status` cannot judge the word here. The expected K-13 fail at `iommus=0`
-was therefore not shown by `tgos status`.
+K-13 said "unknown" in both starts, for the first of K-11's two reasons: "the published initrd that K-10 matched is not
+one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing". K-10
+passed: it matched a published initrd, whose entry in `boot-files.json` has no `pins_deployment: true`. (K-11's second
+reason is that no list names the deployment: `deployments.json` has 0 entries.) So `tgos status` does not judge the word
+here, and the expected K-13 fail at `iommus=0` was not shown by `tgos status`.
 
-What K-13 would say once its preconditions hold: the build's own `posture.judge()` (`src/tgos/policy/posture.py` at
-`c49ddf4`), run on the lab host with the two measured words ([runs/k13-judge-offline.txt](runs/k13-judge-offline.txt)):
+What K-13 would say once its preconditions hold: the build's own `posture.parse()` and then `judge(p, rawio_locked=True)`,
+as K-13 calls it when the deployment word that follows names no unpinned reason (both starts measured `composefs-verity:`).
+It was run on the lab host from `git archive c49ddf4f src/tgos`, with the two measured words
+([k13-judge-offline.py](k13-judge-offline.py), output [runs/k13-judge-offline.txt](runs/k13-judge-offline.txt)):
 
 - I1: nothing falls short, nothing unread.
 - I2: falls short: "no IOMMU was running"; unread: "the PCI devices without an IOMMU group".
@@ -32,5 +35,6 @@ That is K-13's reading, run outside the VM on the words the VM measured. It is n
 
 ## What this does not show
 
-- K-13's own verdict in `tgos status`. It needs an initrd that a published release lists with `pins_deployment`.
+- K-13's own verdict in `tgos status`, the expected fail at `iommus=0` included. It needs an initrd whose published entry
+  has `pins_deployment: true`.
 - Anything on a PC, or an AMD IOMMU.
