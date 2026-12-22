@@ -207,6 +207,7 @@ show the structure: `fc45-generic` and both `tgos-dev-*` vectors are `[shim, GRU
 
 | Build | Authenticode SHA-256 (PCR 4) | grubx64.efi SHA-256 | Package (koji, signed copy) | Seen in |
 |---|---|---|---|---|
+| Fedora 45 grub2-efi-x64 2.12-84.fc45 | `c04b03e2b6e7b0f5deea29b3699625668ad6fdfac3b16b73a93bb066ea1ca30e` | `723f53a32a7f...` | `d2c96cf86d39ed0c...` | Fedora 45 security update FEDORA-2026-42f7acc23b (stable 2026-12-21): `/usr/lib/efi/grub2/1:2.12-84.fc45/EFI/fedora/grubx64.efi` of the package; not yet seen in a TGOS image (E-381) |
 | Fedora 45 grub2-efi-x64 2.12-83.fc45 | `f29ae65741d350a1d73be8230dbfda62c6c63bcb00992f9b36931340ab5448be` | `49ae82fcf713...` | `190badba747947a2...` | TGOS image `localhost/tgos:dev` bootupd payload `/usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi`; PCR 4 #37 of `tests/vectors/tgos-dev-{protected,general}` |
 | Fedora 45 grub2-efi-x64 2.12-81.fc45 | `a1f4e105059c2816e6f1a3a961fb66ae8ad273fe6cbbb04b37053f7b7949ff78` | `a3af8ec994af...` | `2cebd219fc6101e1...` | Fedora-Cloud-Base-Generic-45-1.4 ESP; PCR 4 #37 of `tests/vectors/fc45-generic` |
 
@@ -218,12 +219,19 @@ embedded Authenticode signature over exactly that digest that verifies and chain
 same files were found byte-identical in the TGOS image, the bootc-image-builder ESP tree and the Fedora cloud image.
 Log: `evidence/fixes/round3/bootpath-anchor-grub-allowlist-build.txt`.
 
+2.12-84 (E-381) was checked without `rpm`: `evidence/boot-loaders/e381/tools/rpm_verify_unpack.py` reads the package's header, verifies its OpenPGP header signature with `gpgv` against only the Fedora 45 primary key (the same fingerprint, from Fedora's `fedora-repos` sources, `evidence/boot-loaders/e381/key-check.txt`), checks the payload's SHA-256 and unpacks the payload's files. Log: `evidence/boot-loaders/e381/package-check.txt`, `add-grub.txt`.
+
+### Published fixes a listed build lacks (E-381, [D-183](../../docs/decisions.md#d-183))
+
+An entry can carry `lacks_fixes`: a list of objects, each naming an advisory (`advisory`), the `version` of the listed build of the same package that has its fixes (`fixed_in`), the day the flaws were made public (`published`, YYYY-MM-DD), their CVE ids (`cves`) and an https address that names them (`source`). K-1 still accepts the build; SB-5 shows what it lacks and is not counted. 2.12-81 and 2.12-83 lack the 16 fixes of FEDORA-2026-42f7acc23b (the CVEs of the GRUB 2.18~rc1 announcement of 2026-12-08), which 2.12-84 has. Write the field with `tools/refvalues.py grub-lacks-fixes --digest HEX ... --advisory ID --fixed-in VERSION --published DAY --source URL --cve CVE-... ...`; `verify-grub` checks its form and that `fixed_in` names another listed build of the same package that does not lack the same fixes. `add-grub` keeps the field when it adds a listed build again. When several lists name a build (local appraisal, below), the fixes it lacks are joined from all of them, and an extra list whose field cannot be read keeps its builds.
+
 ## Maintenance
 
 bootupd updates the ESP's shim/GRUB only when `bootupctl update` runs, so an installed TGOS machine can boot an older
 Fedora 45 GRUB than the image carries. Every GRUB build that can be on a TGOS ESP must be listed; one that is not makes
 MB-2 and K-1 fail ("not an allowlisted GRUB build") - fail closed by design. A remote verifier must never prune a build
-and must list a build before any TGOS release ships it.
+and must list a build before any TGOS release ships it. When the distribution publishes a GRUB security fix, list the fixed build and mark
+the older ones with `grub-lacks-fixes` (above).
 
 ### Rollback: the local appraiser reads every installed deployment's list (round 4, review FF3-1)
 
