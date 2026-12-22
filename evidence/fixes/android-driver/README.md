@@ -35,7 +35,7 @@ kernel that has the driver and lacks what the guard needs.
 |---|---|---|
 | The instructions, run in a small model of the kernel's machine: `binderfs` in a user namespace is refused at any depth, root and other file systems pass, another guard's no stands | UNIT | `tests/test_android_driver.py` |
 | The places are read from made-up descriptions of a kernel with every kind of entry, and a wrong or short description, a missing place or a refusal by the kernel ends with the message | UNIT | the same |
-| A whole PC | VIRTUAL, 2026-12-22: 7 of 7 checks on a build with the new base ([output](vm/new-base.txt)); the kernel took the guard, a program got no `binderfs` by either way to mount, and root did. With 0.1.8 both ways gave it to the program ([output](vm/0.1.8.txt)). In that run the guard still came only before the login; the run with the order of today: @@VM383B@@ | the VM case `androids-driver-and-programs` |
+| A whole PC | VIRTUAL, 2026-12-22: 7 of 7 checks on a build with the new base ([output](vm/new-base.txt)); the kernel took the guard, a program got no `binderfs` by either way to mount, and root did. With 0.1.8 both ways gave it to the program ([output](vm/0.1.8.txt)). In that run the guard still came only before the login. With the order of today 8 of 8 passed ([output](vm/new-base-new-order.txt)): the guard was in 0.08 s before logind, which starts the services of accounts that linger | the VM case `androids-driver-and-programs` |
 
 Not shown: Waydroid itself with the guard (its mount as root is shown), a real PC, and the driver's own behaviour: the lab only mounts `binderfs` and never opens the driver.
 
