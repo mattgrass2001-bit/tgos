@@ -6461,6 +6461,9 @@ does (2026-12-22)**
 - **Decision:** `tgos-game-watch.service` reads only the lines that Steam and the Epic Games Launcher add to their own logs. When one says that a game has ended, `tgos-game-check@.service` reads the anti-cheat's log, the launchers' logs, systemd's
   list of crashes, TGOS's own result and the names of the files in the game's folder. Both run as the player, without root and without network. No process of a game, a launcher or an anti-cheat is opened: no `/proc/<pid>`, no signal, no trace, nothing
   preloaded, no window read. `test_it_never_touches_a_process` holds the code to it.
+  **What it reads is bounded**, because it runs beside a game and must never cost the player the game. Of a log the last 2 MiB are read. `journalctl` picks the records itself: one message id, the time of the game only and at most a day of it, the
+  newest 200, four fields. Its output is read as a stream, at most 1 MiB and 20 seconds, and then `journalctl` is ended. If something was left out and no crash was found, the report says that the crashes could not be read, not that there were none.
+  Both units have a `MemoryMax`, and `tgos why` sets itself a limit of 512 MiB, also in a terminal. `test_a_journal_of_any_size_takes_no_more_memory` runs it against stand-ins for `journalctl` that print without end.
 - **Rejected alternatives and why:**
   1. A wrapper in Steam's launch options, or a preloaded library, that sees the exit code and the messages. It would sit between the launcher and the anti-cheat, and it is what cheats do too.
   2. Watching the processes (`/proc`, a kernel tracepoint, the audit system). It needs root or looks at the anti-cheat while it runs.

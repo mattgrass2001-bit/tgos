@@ -18,10 +18,12 @@ a game has ended it starts tgos-game-check@LAUNCHER-APP-START.service, which wor
 one helps."""
 from __future__ import annotations
 
+import contextlib
 import datetime as dt
 import json
 import os
 import re
+import resource
 import subprocess
 import sys
 import time
@@ -46,6 +48,7 @@ STOPPED = (130, 137, 143) # SIGINT, SIGKILL, SIGTERM: somebody or something ende
 FROM_OUTSIDE = (2, 9, 15) # ... the same three as Epic's launcher names them
 MANY, MANY_SECONDS, MANY_OF_ONE = 6, 600, 3        # checks of ended games in ten minutes, and of them those of one game: a restart loop is told once, not each time
 EPIC_LOGS = 3             # the newest logs of Epic's launcher that are read: each start of the launcher has its own
+MEMORY = 512 * 1024 * 1024
 CHECK_UNIT = "tgos-game-check@{}.service"
 INSTANCE = re.compile(r"(steam|epic)-([A-Za-z0-9_.]{1,80})-([0-9]{1,12})")
 QUIET_MARK = Path("tgos/no-game-notices")         # below the settings folder: no notices, the saved reports stay
@@ -641,7 +644,7 @@ def same_game(x: Session, s: Session) -> bool:
     return (x.launcher, x.app, x.flatpak) == (s.launcher, s.app, s.flatpak)
 
 
-def gather(s: Session, home: Path, entries: list[dict], checks: Checks, run=subprocess.run) -> Facts:
+def gather(s: Session, home: Path, entries: list[dict], checks: Checks, run=gamelogs.run_bounded) -> Facts:
     """Everything the logs and the game list say about one start."""
     name, own, there = identify(s, home, entries)
     f = Facts(s, name, own, gamelogs.shipped_anti_cheats(there.folder), ready=s.ready)
@@ -749,7 +752,7 @@ def game_entries(explicit: str | None = None) -> list[dict]:
         return []
 
 
-def look_into(s: Session, home: Path, entries: list[dict], run=subprocess.run, ended: list[Session] = ()) -> tuple[Facts, Why, Problem]:
+def look_into(s: Session, home: Path, entries: list[dict], run=gamelogs.run_bounded, ended: list[Session] = ()) -> tuple[Facts, Why, Problem]:
     """`ended`: all starts in the logs, for those just before this one."""
     checks, boot = this_pcs_checks()
     if _started_before(s):
@@ -845,7 +848,7 @@ def watch(home: Path, ended=start_check, sleep=time.sleep, turns: int | None = N
     return 0
 
 
-def check(name: str, home: Path, entries: list[dict] | None = None, tell=None, run=subprocess.run) -> int:
+def check(name: str, home: Path, entries: list[dict] | None = None, tell=None, run=gamelogs.run_bounded) -> int:
     """`tgos why --check steam-1938090-1797397424`: explain this start, save the explanation, and show it if that helps. `tell(problem)` shows a notice."""
     m = INSTANCE.fullmatch(name)
     if not m:
@@ -928,8 +931,29 @@ NO_END = ("{} was started at {}, and its launcher's log has no end of that: the 
           "TGOS cannot tell which.")
 
 
+@contextlib.contextmanager
+def little_memory(most: int = MEMORY):
+    """No more than this for the program itself, whatever a log or a journal holds: it runs beside a game. The units have limits of their own; this one also
+    holds for `tgos why` in a terminal, and for the programs that it runs."""
+    soft, hard = resource.getrlimit(resource.RLIMIT_DATA)
+    resource.setrlimit(resource.RLIMIT_DATA, (most if soft == resource.RLIM_INFINITY else min(soft, most), hard))
+    try:
+        yield
+    finally:
+        resource.setrlimit(resource.RLIMIT_DATA, (soft, hard))
+
+
 def cli_main(args) -> int:
-    """Exit codes: 0 done, 1 no such game, 2 wrong use or run as root."""
+    """Exit codes: 0 done, 1 no such game, 2 wrong use, run as root, or out of memory."""
+    try:
+        with little_memory():
+            return _cli_main(args)
+    except MemoryError:
+        print(f"tgos why: stopped, because it would have needed more than {MEMORY >> 20} MiB of memory.", file=sys.stderr)
+        return 2
+
+
+def _cli_main(args) -> int:
     if os.geteuid() == 0:
         print("Run this as your own user, without sudo or pkexec: it reads your launchers' logs, and needs no rights.", file=sys.stderr)
         return 2

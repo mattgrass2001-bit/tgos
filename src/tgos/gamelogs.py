@@ -24,10 +24,12 @@ from __future__ import annotations
 import json
 import os
 import re
+import select
 import stat
 import subprocess
 import time
 from dataclasses import dataclass, field
+from itertools import islice
 from pathlib import Path
 
 from .games import VdfError, clean, get_ci, library_folders, read_vdf, steam_roots, steamapps_dir
@@ -39,6 +41,7 @@ MAX_PIDS = 4096
 STAMP = r"\[(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)\] "
 STEAM_ADD = re.compile(STAMP + r"AppID (\d{1,20}) adding PID (\d{1,10}) as a tracked process(?: (\".*))?")
 STEAM_GONE = re.compile(STAMP + r"AppID (\d{1,20}) no longer tracking PID (\d{1,10}), exit code (-?\d{1,10})")
+STEAM_OUTSIDE = re.compile(STAMP + r"AppID (\d{1,20}) PID (\d{1,10}) was launched outside Steam\b")
 STEAM_END = re.compile(STAMP + r"Remove (\d{1,20}) from running list")
 ISO = r"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.\d+)?Z "
 EPIC_READY = re.compile(ISO + r".{0,200}? EAC readiness checked: (\d{1,3}) failing \(\[([A-Za-z0-9_, ]{0,600})\]\)")
@@ -54,7 +57,10 @@ EAC_RESULT = re.compile(r"Launcher finished with: (\d{1,6}), '(.{0,300})'\.?")
 EAC_OPEN = re.compile(r"Log file open, (\d{4}-\d\d-\d\d) (\d\d:\d\d:\d\d)Z")
 EAC_LOADED = 301                    # "Easy Anti-Cheat successfully loaded in-game"
 SANCTION = re.compile(r"Sanction state updated: restriction (active|inactive), (\d{1,3}) requirement\(s\), blocked from play: (yes|no)")
-JOURNAL_SECONDS = 20
+JOURNAL_SECONDS = 20                # what journalctl may take, in time, in bytes that are read of it, in records, and how far back they are looked for
+JOURNAL_BYTES = 1024 * 1024
+JOURNAL_RECORDS = 200
+JOURNAL_BACK = 24 * 3600
 
 
 @dataclass
@@ -80,6 +86,7 @@ class Session:
     setup: bool = False              # Steam's own step before a first start (it installs what the game needs), not the game
     clock_moved: bool = False        # the end is before the start: the PC's clock was changed, so nobody knows how long it ran
     nth: int = 0                     # its place among the starts in its launcher's logs: that order holds whatever the clock does
+    guest: bool = False              # Steam's log: a program that Steam found while another game ran and did not start itself (the EA app beside a game of EA's)
     launched: bool = True            # Steam's log: the line with the launch command was there, so this is a start for certain
     flatpak: bool = False            # its launcher runs in a Flatpak: the process numbers in its log are the sandbox's own
 
@@ -114,6 +121,7 @@ class SteamLog:
 
     def __init__(self) -> None:
         self.running: dict[str, Session] = {}
+        self.outside: set[str] = set()       # apps with such a line whose first process has not come yet: the order of the two lines is not known
         self.count = 0
 
     def feed(self, line: str) -> Session | None:
@@ -126,11 +134,21 @@ class SteamLog:
             s = self.running.get(app)
             if s is None or (command and (s.setup or s.end is not None or not 0 <= at - s.start <= ONE_LAUNCH)):
                 self.count += 1
-                s = self.running[app] = Session("steam", app, at, setup=SETUP in command.lower() if command else False, nth=self.count, launched=bool(command))
+                guest = app in self.outside and any(x != app for x in self.running)
+                self.outside.discard(app)
+                s = self.running[app] = Session("steam", app, at, setup=SETUP in command.lower() if command else False, nth=self.count, launched=bool(command), guest=guest)
             if command and "/proton" in command:
                 s.proton = True
             if len(s.pids) < MAX_PIDS:
                 s.pids.add(pid)
+            return None
+        m = STEAM_OUTSIDE.match(line)
+        if m:
+            s = self.running.get(m[2])
+            if s is not None:
+                s.guest = s.guest or len(self.running) > 1
+            elif len(self.outside) < MAX_PIDS:
+                self.outside.add(m[2])
             return None
         m = STEAM_GONE.match(line)
         if m:
@@ -147,7 +165,7 @@ class SteamLog:
             if s is None or at is None:
                 return None
             s.end, s.clock_moved = max(at, s.start), at < s.start
-            return None if s.setup else s
+            return None if s.setup or s.guest else s
         return None
 
 
@@ -232,7 +250,7 @@ class Follow:
         self.fd, self.rest = None, b""
 
     def _read(self) -> list[str]:
-        out = []
+        out, read = [], 0
         while True:
             data = os.read(self.fd, 1 << 16)
             if not data:
@@ -240,7 +258,8 @@ class Follow:
             *whole, self.rest = (self.rest + data).split(b"\n")
             self.rest = self.rest[-MAX_LINE:]
             out += [w[:MAX_LINE].decode("utf-8", "replace") for w in whole]
-            if len(out) > 100_000:                 # what is left comes at the next look
+            read += len(data)
+            if read >= MAX_TAIL:                   # what is left comes at the next look: the watcher has little memory
                 return out
 
     def lines(self) -> list[str]:
@@ -442,8 +461,8 @@ def fortnite_says(home: Path, s: Session) -> OwnLog:
     logs = []
     for base in EPIC_HOMES:
         try:
-            names = [n for n in os.listdir(home / base / FORTNITE_LOGS) if FORTNITE_LOG.fullmatch(n)]
-            logs += [(os.lstat(home / base / FORTNITE_LOGS / n).st_mtime, home / base / FORTNITE_LOGS / n) for n in names[:200]]
+            with os.scandir(home / base / FORTNITE_LOGS) as names:
+                logs += [(e.stat(follow_symlinks=False).st_mtime, Path(e.path)) for e in islice(names, MAX_NAMES) if FORTNITE_LOG.fullmatch(e.name)]
         except OSError:
             continue
     out = OwnLog()
@@ -466,7 +485,8 @@ def fortnite_says(home: Path, s: Session) -> OwnLog:
 
 SIGNALS = {4: "an invalid instruction", 5: "a trap", 6: "the program gave up by itself", 7: "a bus error", 8: "a calculation error", 11: "a memory error"}
 COREDUMP = "MESSAGE_ID=fc2e22bc6ee647b6b90729ab34a250b1"          # systemd: SD_MESSAGE_COREDUMP
-CRASH_FIELDS = "COREDUMP_PID,COREDUMP_SIGNAL,COREDUMP_USER_UNIT"
+CRASH_FIELDS = "COREDUMP_PID,COREDUMP_SIGNAL,COREDUMP_USER_UNIT,COREDUMP_COMM"
+EPIC_ITSELF = re.compile(r"(?i)epic.?games.?laun|webkit")     # the launcher's own processes: the AppImage, its program, and the parts that draw its window
 AT_THE_END = 2 * 60                 # seconds: a crash that was recorded within this time before a game's end may be its end
 
 
@@ -478,33 +498,67 @@ class Crash:
     at: float = 0.0                  # when the crash at the end was recorded, 0 if that is not known
 
 
-def crash_of(s: Session, run=subprocess.run) -> Crash:
-    """The crash that ended this session, from the journal's records of systemd-coredump. A record belongs to the session if its process is one that
-    Steam listed, or if it ran in the unit that Steam or Epic's launcher makes for the game. In a Flatpak neither fits: the numbers are the sandbox's own."""
+@dataclass
+class Output:
+    returncode: int | None           # None: it was stopped at the limit of `most` bytes, and `stdout` is the beginning
+    stdout: str
+
+
+def run_bounded(argv: list[str], seconds: float = JOURNAL_SECONDS, most: int = JOURNAL_BYTES) -> Output:
+    """Runs a program and reads at most `most` bytes of what it prints, then ends it. A journal can hold gigabytes: whatever journalctl prints, this program
+    never holds more than that (a script that loaded days of a journal at once used up a PC's memory in the middle of a game, 2026-12-22)."""
+    got, size, until = [], 0, time.monotonic() + seconds
+    with subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL) as p:
+        try:
+            while size < most:
+                left = until - time.monotonic()
+                if left <= 0 or not select.select([p.stdout], [], [], left)[0]:
+                    raise subprocess.TimeoutExpired(argv, seconds)
+                data = os.read(p.stdout.fileno(), min(1 << 16, most - size))
+                if not data:
+                    return Output(p.wait(timeout=max(0.1, until - time.monotonic())), b"".join(got).decode("utf-8", "replace"))
+                got.append(data)
+                size += len(data)
+            return Output(None, b"".join(got).decode("utf-8", "replace"))
+        finally:
+            if p.poll() is None:
+                p.kill()
+
+
+def crash_of(s: Session, run=run_bounded) -> Crash:
+    """The crash that ended this session, from the journal's records of systemd-coredump. A record of a Steam game belongs to the session if its process is one
+    that Steam listed, or if it ran in the unit that Steam makes for the game. Epic's launcher makes none: the game runs in the launcher's own unit, which has
+    the game's name only if the player opened the launcher with the game's desktop icon (seen on a real PC). So there the unit counts unless it was the launcher
+    itself that crashed, and anywhere the name of the process, which for Fortnite begins with the game's. In a Flatpak the numbers are the sandbox's own.
+    journalctl itself picks the records: this message only, of the session's time only, the newest first and not more than JOURNAL_RECORDS."""
     if s.flatpak or s.clock_moved:
         return Crash(None)
     units = re.compile(rf"app-steam-app{re.escape(s.app)}-\d+\.scope" if s.launcher == "steam" else rf"app-{re.escape(s.app)}@[0-9a-f]+\.service")
-    end = f"--until=@{int(s.end) + 60}" if s.end is not None else "--until=now"
+    end = s.end if s.end is not None else time.time()
     try:
-        r = run(["journalctl", "--quiet", "--no-pager", "--output=json", f"--output-fields={CRASH_FIELDS}", f"--since=@{int(s.start)}", end, COREDUMP],
-                capture_output=True, text=True, errors="replace", timeout=JOURNAL_SECONDS, stdin=subprocess.DEVNULL)
+        r = run(["journalctl", "--quiet", "--no-pager", "--reverse", f"--lines={JOURNAL_RECORDS}", "--output=json", f"--output-fields={CRASH_FIELDS}",
+                 f"--since=@{int(max(s.start, end - JOURNAL_BACK))}", f"--until=@{int(end) + 60}", COREDUMP])
     except (OSError, ValueError, subprocess.SubprocessError):
         return Crash(None)
-    if r.returncode != 0:                                 # also 1: journalctl ends with 0 when nothing matches
+    if r.returncode not in (0, None):                     # also 1: journalctl ends with 0 when nothing matches
         return Crash(None)
-    out = Crash()
-    for line in (r.stdout or "").splitlines()[-200:]:
+    lines, earlier = r.stdout.splitlines(), 0.0
+    for line in lines[:JOURNAL_RECORDS]:
         try:
             row = json.loads(line)
         except (ValueError, RecursionError):
             continue
         if not isinstance(row, dict):
             continue
-        pid, sig, unit, at = (row.get(k) for k in (*CRASH_FIELDS.split(","), "__REALTIME_TIMESTAMP"))
+        pid, sig, unit, comm, at = (row.get(k) for k in (*CRASH_FIELDS.split(","), "__REALTIME_TIMESTAMP"))
         pid, sig, at = (int(x) if isinstance(x, str) and re.fullmatch(r"[0-9]{1,17}", x) else None for x in (pid, sig, at))
-        if not sig or not (pid in s.pids or (isinstance(unit, str) and units.fullmatch(unit))):
+        unit, comm = (x if isinstance(x, str) else "" for x in (unit, comm))
+        named = s.launcher == "epic" and len(s.app) >= 4 and comm.lower().startswith(s.app.lower()[:15]) and not unit.startswith("app-steam-app")
+        if not sig or not (pid in s.pids or named or (units.fullmatch(unit) and not EPIC_ITSELF.match(comm))):
             continue
         if at is None or s.end is None or at / 1e6 >= s.end - min(AT_THE_END, max(30.0, s.lasted / 2)):      # of a short start, only its second half
-            return Crash(sig, out.earlier, at / 1e6 if at else 0.0)
-        out.earlier = at / 1e6
-    return out
+            return Crash(sig, 0.0, at / 1e6 if at else 0.0)
+        earlier = earlier or at / 1e6
+    if r.returncode is None or len(lines) >= JOURNAL_RECORDS:
+        return Crash(None)                                # there were more than were read: TGOS cannot say that there was none
+    return Crash(0, earlier)

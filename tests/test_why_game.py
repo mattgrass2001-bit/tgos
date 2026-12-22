@@ -8,6 +8,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 import time
 import types
 from pathlib import Path
@@ -108,13 +109,13 @@ def pc(tmp_path, monkeypatch):
 
 
 def journal(*rows, rc=0):
-    """A stand-in for journalctl: `rows` are (pid, signal, unit) or (pid, signal, unit, when)."""
+    """A stand-in for journalctl: `rows` are (pid, signal, unit), then perhaps when, then perhaps the process's name."""
     asked = []
 
     def run(argv, **k):
         asked.append(argv)
         out = "".join(json.dumps({"COREDUMP_PID": str(r[0]), "COREDUMP_SIGNAL": str(r[1]), "COREDUMP_USER_UNIT": r[2], "MESSAGE": SECRET,
-                                  **({"__REALTIME_TIMESTAMP": str(int(r[3] * 1e6))} if len(r) > 3 else {})}) + "\n" for r in rows)
+                                  **({"__REALTIME_TIMESTAMP": str(int(r[3] * 1e6))} if len(r) > 3 else {}), **({"COREDUMP_COMM": r[4]} if len(r) > 4 else {})}) + "\n" for r in rows)
         return types.SimpleNamespace(returncode=rc, stdout=out, stderr="")
     run.asked = asked
     return run
@@ -228,6 +229,11 @@ def test_only_a_crash_of_this_game_counts(pc):
     e = L.Session("epic", "Fortnite", T0, T0 + 5)
     assert L.crash_of(e, journal((9, 11, "app-Fortnite@0a1b.service"))) == L.Crash(11)
     assert L.crash_of(e, journal((9, 11, "app-Fortnite2@0a1b.service"))) == L.Crash(0)
+    # The unit is the one of the desktop icon that opened the launcher: the launcher runs in it too, and without the icon the game runs in another one.
+    for own in ("epic_games_laun", "epic-games-laun", "WebKitWebProces"):
+        assert L.crash_of(e, journal((9, 11, "app-Fortnite@0a1b.service", T0 + 5, own))) == L.Crash(0), own
+    assert L.crash_of(e, journal((9, 11, "app-com.epicgames.launcher@0a1b.service", T0 + 5, "FortniteClient-"))).signal == 11
+    assert L.crash_of(e, journal((9, 11, "app-com.epicgames.launcher@0a1b.service", T0 + 5, "kwin_wayland"), (9, 11, "app-steam-app5-1.scope", T0 + 5, "FortniteClient-"))) == L.Crash(0)
 
 
 def test_a_journal_that_cannot_be_read_is_not_called_no_crash(pc):
@@ -545,9 +551,7 @@ def why(monkeypatch, capsys, *argv, uid=1000):
 
 
 def test_the_command(pc, monkeypatch, capsys):
-    monkeypatch.setattr(subprocess, "run", journal())
-    monkeypatch.setattr(W.gamelogs.crash_of, "__defaults__", (subprocess.run,))
-    monkeypatch.setattr(W.look_into, "__defaults__", (subprocess.run, ()))
+    monkeypatch.setattr(W.look_into, "__defaults__", (journal(), ()))
     base = ("--home", str(pc.home), "--games", str(REPO / "data/games/games.yaml"))
     assert why(monkeypatch, capsys, *base)[0] == 1
     pc.game("1938090", "Call of Duty")
@@ -890,6 +894,46 @@ def test_a_start_after_a_freeze_of_the_pc_is_a_start_of_its_own(pc):
     assert w.title == "Call of Duty closed after 9 seconds"
 
 
+@pytest.mark.parametrize("first", [True, False])
+def test_a_program_that_steam_found_beside_a_game_is_no_game(pc, first):
+    """Seen on a real PC: "was launched outside Steam" for the EA app, only while a game of EA's ran. Whether that line comes first is not known."""
+    game, app = steam_lines("1238820", T0, 900), steam_lines("1182480", T0 + 5, 910, pid=7000)
+    mark = f"[{stamp(T0 + 5)}] AppID 1182480 PID 7000 was launched outside Steam, using container PID 5001 as root"
+    app = [mark, *app] if first else [app[0], mark, *app[1:]]
+    pc.log.write_text("\n".join(game[:2] + app[:3] + game[2:] + app[3:]) + "\n")
+    assert [s.app for s in W.sessions(pc.home)] == ["1238820"]
+    pc.log.write_text("\n".join(app) + "\n")                                    # alone it is a program that somebody started
+    assert [s.app for s in W.sessions(pc.home)] == ["1182480"]
+    pc.ran("1182480", start=T0 + 5000)                                          # and the word is about one start only
+    pc.ran("5", start=T0 + 6000)
+    assert [s.app for s in W.sessions(pc.home)] == ["1182480", "1182480", "5"]
+
+
+def unreal(at, text) -> str:
+    return time.strftime("[%Y.%m.%d-%H.%M.%S:123][ 12]", time.gmtime(at)) + text
+
+
+def test_fortnite_that_was_closed_did_not_crash_an_hour_later(pc):
+    """Seen on a real PC: the game had shut down after 48 minutes, a process that was left over crashed 50 minutes later, and only then the launcher wrote the end."""
+    logs = pc.home / L.EPIC_HOMES[0] / L.FORTNITE_LOGS
+    logs.mkdir(parents=True)
+    let_in = "LogFortSystemConfigRequirements: Display: Sanction state updated: restriction inactive, 0 requirement(s), blocked from play: no"
+    log = logs / "FortniteGame-backup-2026.12.16-06.50.00.log"
+    log.write_text("\n".join(["\ufeffLog file open, 12/15/26 23:03:46", unreal(T0 + 20, let_in), unreal(T0 + 2880, "LogExit: Game engine shut down"), unreal(T0 + 2881, "LogExit: Exiting.")]) + "\n")
+    os.utime(log, (T0 + 2881, T0 + 2881))
+    later = logs / "FortniteGame.log"                                          # the next evening's
+    later.write_text(unreal(T0 + 90000, let_in.replace("play: no", "play: yes")) + "\n")
+    os.utime(later, (T0 + 90100, T0 + 90100))
+    pc.epic_ran(lasted=5880)
+    f, w, _t = explained(pc, journal((9, 11, "app-Fortnite@0a1b.service", T0 + 5878)))
+    assert (f.signal, f.crashed_after, f.shut, w.cause, w.save) == (0, T0 + 5878, T0 + 2880, "normal", False) and f.said[0].ok
+    assert W.length(f) == " after 48 minutes" and "shut down in order. A process that was left over crashed at" in W.in_a_line(f, w)
+    log.write_text(unreal(T0 + 20, let_in) + "\n")                              # without that line it is a crash of the game
+    os.utime(log, (T0 + 2881, T0 + 2881))
+    f, w, _t = explained(pc, journal((9, 11, "app-Fortnite@0a1b.service", T0 + 5878)))
+    assert (f.signal, f.shut, w.cause) == (11, 0.0, "crash")
+
+
 def test_steams_install_step_before_a_first_start_is_no_start_of_the_game():
     log, seen = L.SteamLog(), []
     for line in [x.replace("/x/common/Game/game.exe", "/x/legacycompat/iscriptevaluator.exe --get-current-step 5") for x in steam_lines("5", T0, 9)] + steam_lines("5", T0 + 9, 600, pid=8000):
@@ -1088,6 +1132,63 @@ def test_the_list_of_crashes_is_asked_for_the_whole_time_of_the_game(pc):
     L.crash_of(W.sessions(pc.home)[-1], run)
     (argv,) = run.asked
     assert f"--since=@{T0}" in argv and f"--until=@{T0 + 40 + 60}" in argv and L.COREDUMP in argv
+
+
+RECORD = '{"COREDUMP_PID":"%d","COREDUMP_SIGNAL":"11","COREDUMP_USER_UNIT":"x.service","__REALTIME_TIMESTAMP":"1797397430000000","MESSAGE":"' + "m" * 200 + '"}'
+HUGE = {"records without end": f"exec yes '{RECORD % 1}'",
+        "one record without end": "exec cat /dev/zero",
+        "an answer that never comes": "exec sleep 600",
+        "a gigabyte of the game's own crashes": f"yes '{RECORD % 5000}' | head -c 1000000000"}
+
+
+@pytest.mark.parametrize("what", HUGE)
+def test_a_journal_of_any_size_takes_no_more_memory(pc, tmp_path, what):
+    """A script that loaded several days of a journal at once took 27 GB of a PC, in the middle of a game (2026-12-22). Here the whole of `tgos why` runs as on a
+    PC, with a journalctl that prints without end: it may take no more memory than with one that prints nothing, and nothing may be left running."""
+    pc.game("5", "Zed")
+    pc.ran("5", lasted=20)
+    (tmp_path / "bin").mkdir()
+    fake = tmp_path / "bin/journalctl"
+    code = ("import resource, sys, time; from tgos import gamelogs, whygame as W; from pathlib import Path; gamelogs.run_bounded.__defaults__ = (3, gamelogs.JOURNAL_BYTES); home = Path(sys.argv[1]); "
+            "t = time.monotonic(); s = W.sessions(home)[-1]; f = W.look_into(s, home, [])[0]; "
+            "print(f.signal, resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024, round(time.monotonic() - t, 1))")
+
+    def run(script):
+        fake.write_text(f"#!/bin/sh\necho $$ > {tmp_path}/pid\n{script}\n")
+        fake.chmod(0o755)
+        r = subprocess.run([sys.executable, "-c", code, str(pc.home)], capture_output=True, text=True, timeout=60,
+                           env={**os.environ, "PATH": f"{tmp_path}/bin:{os.environ['PATH']}", "PYTHONPATH": str(REPO / "src"), "HOME": str(pc.home)})
+        assert r.returncode == 0, r.stderr
+        signal, mib, seconds = r.stdout.split()
+        assert not Path("/proc", (tmp_path / "pid").read_text().strip()).exists()
+        return signal, int(mib), float(seconds)
+    nothing, small, _ = run("exit 0")
+    signal, mib, seconds = run(HUGE[what])
+    assert nothing == "0" and signal == ("11" if "own" in what else "None")           # what was not read to its end is not called "no crash"
+    assert mib < small + 25 and seconds < 5, (small, mib, seconds)
+
+
+def test_the_program_itself_has_a_limit(pc, monkeypatch, capsys):
+    """Also typed in a terminal, where no unit limits it. Afterwards the limit is what it was."""
+    import resource
+    before, seen = resource.getrlimit(resource.RLIMIT_DATA), []
+    monkeypatch.setattr(W, "_cli_main", lambda args: seen.append(resource.getrlimit(resource.RLIMIT_DATA)[0]) or 0)
+    assert why(monkeypatch, capsys)[0] == 0 and seen == [W.MEMORY] and resource.getrlimit(resource.RLIMIT_DATA) == before
+    monkeypatch.setattr(W, "_cli_main", lambda args: len(bytearray(2 * W.MEMORY)))
+    rc, out = why(monkeypatch, capsys)
+    assert rc == 2 and "more than 512 MiB of memory" in out.err and resource.getrlimit(resource.RLIMIT_DATA) == before
+
+
+def test_journalctl_itself_picks_the_few_records(pc):
+    run = journal()
+    L.crash_of(L.Session("steam", "5", T0, T0 + 10 * 24 * 3600), run)
+    (argv,) = run.asked
+    assert argv[0] == "journalctl" and {"--reverse", f"--lines={L.JOURNAL_RECORDS}", f"--output-fields={L.CRASH_FIELDS}", L.COREDUMP} <= set(argv)
+    assert f"--since=@{T0 + 9 * 24 * 3600}" in argv and f"--until=@{T0 + 10 * 24 * 3600 + 60}" in argv
+    many = [(1, 11, "", T0 + 5)] * L.JOURNAL_RECORDS
+    s = L.Session("steam", "5", T0, T0 + 20, pids={5000})
+    assert L.crash_of(s, journal(*many)) == L.Crash(None) and L.crash_of(s, journal(*many[1:])) == L.Crash(0)
+    assert L.crash_of(s, journal((5000, 11, "", T0 + 19), *many)).signal == 11
 
 
 def test_a_long_log_is_read_far_enough_back(tmp_path):
