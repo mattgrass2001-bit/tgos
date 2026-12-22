@@ -18,7 +18,7 @@ step() { echo; echo "=== [$(date -u +%T)] $*"; }
 machine() {
   step "the machine"
   uname -r; nproc; free -m | sed -n 2p; ls -l /dev/kvm; grep -c -E 'vmx|svm' /proc/cpuinfo || true
-  bash "$REPO/.github/scripts/make-room.sh" | tail -4
+  df -h / /mnt; (( $(df --output=avail -BG "$(dirname "$W")" | tail -1 | tr -dc 0-9) > 70 )) || bash "$REPO/.github/scripts/make-room.sh" | tail -4
   # one store for all the containers and images, on the bigger disk
   mkdir -p "$W/podman" /etc/containers
   printf '[storage]\ndriver = "overlay"\ngraphroot = "%s"\nrunroot = "/run/tgos-podman"\n' "$W/podman" >/etc/containers/storage.conf
@@ -28,7 +28,7 @@ machine() {
   pip3 install -q --break-system-packages virt-firmware==26.12.1
   # Ubuntu's AppArmor profile keeps swtpm in libvirt's folders
   [[ ! -e /etc/apparmor.d/usr.bin.swtpm ]] || apparmor_parser -R /etc/apparmor.d/usr.bin.swtpm || true
-  mkdir -p "$LAB_ROOT" "$OVMF_DIR" "$STORE/ca"
+  mkdir -p "$LAB_ROOT" "$OVMF_DIR" "$STORE/ca" "$STORE/oci"
   df -h "$W" | tail -1
 }
 

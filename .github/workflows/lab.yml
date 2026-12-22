@@ -71,4 +71,4 @@ jobs:
         run: sudo bash lab/github/run.sh cases $CASES
       - name: What the cases said
         if: always()
-        run: tail -n +1 evidence/edge-cases-1.0/vm/*.txt
+        run: tail -n +1 evidence/edge-cases-1.0/vm/*.txt || true
