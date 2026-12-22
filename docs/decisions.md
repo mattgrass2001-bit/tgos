@@ -4266,7 +4266,8 @@ Open decisions that only the project's owner can take are not recorded here unti
   each case, [records](../evidence/fixes/initrd-rawio-lock/vm-e264/README.md)) the initrd dropped the capability from
   PID 1 (re-exec 0.43 s), no user-space process had it early in the real root, the lock held with the real root's unit
   masked (PM-2 fails, `not_met`), and General starts kept it. One start of the same build in E-273's case measured
-  `unpinned:rawio-holder`, a torn read of `/proc` fixed by E-370 ([KI-153](known-issues.md)). Not on a PC.
+  `unpinned:rawio-holder`, a torn read of `/proc` fixed by E-370 ([KI-153](known-issues.md)); 20 protected starts of
+  `c0e5c10`, which has the fix, were all pinned ([records](../evidence/fixes/status-torn-reads/vm/README.md)). Not on a PC.
 - **Context:** on a Protected Gaming Mode start, `tgos-protected-hardening.service` removes `CAP_SYS_RAWIO` from PID 1's
   capability bounding set right after the switch to the real root. Without that capability, nobody can give an IOMMU
   group an identity domain at runtime, so a device without a driver, such as a DMA card, cannot read memory past the

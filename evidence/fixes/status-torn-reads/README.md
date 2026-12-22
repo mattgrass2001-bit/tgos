@@ -1,7 +1,8 @@
 # E-370: the initrd's RAWIO checks read whole /proc files (KI-153)
 
 **Level: UNIT.** Seen in a cloud container (kernel 6.18.44, bash 5.2.21) on `dev` at `a059e28`. The fault itself was seen
-in the release thread's lab VM (VIRTUAL, E-273's case on `cb3eb86`). The fix has not run in a VM or on a PC **[UNTESTED]**.
+in the release thread's lab VM (VIRTUAL, E-273's case on `cb3eb86`). In a lab VM on `c0e5c10` (VIRTUAL, [vm/](vm/README.md)) 20 protected starts in a row measured `composefs-verity:` and
+none `rawio-holder`; that alone does not prove the torn read gone. Not run on a PC.
 
 ## What was seen
 
@@ -80,8 +81,11 @@ An independent review (Sonnet) found no HIGH problem ([review/REPORT.md](review/
 
 ## Not shown
 
-- The fix in a VM or on a PC. The release thread's VM case counts the words of many protected starts on a build with this
-  change.
+- That the torn read is gone in a real start. In a lab VM ([vm/](vm/README.md), VIRTUAL, `c0e5c10`) 20 protected starts in
+  a row were pinned and none measured `rawio-holder`, and the lock held in all 20. At the old rate (about 1 start in 22)
+  the old code would also give 20 good starts about 39 % of the time, so the proof of the fix stays the unit evidence
+  above; the lab run shows that the change does not break a protected start. Not on a PC.
 - That the torn read is the only cause of E-273's word. The journal of `tgos-rawio-lock` for that start was not kept. Its
   name for the holder (PID 1, after the check of PID 1 passed) matches this cause, and no other cause was found.
-- Fedora 45's bash in the initrd. The behaviour was read with bash 5.2.21.
+- Fedora 45's bash in the initrd. The behaviour was read with bash 5.2.21; the fixed scripts ran under Fedora 45's bash in
+  the lab VM, but how its `read` seeks was not looked at.
