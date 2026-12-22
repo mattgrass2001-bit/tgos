@@ -513,6 +513,32 @@ def test_a_walk_that_cannot_read_a_directory_still_leaves_post_copy_to_run(tmp_p
     assert "stopped early: reading the objects failed (Input/output error)" in capsys.readouterr().out
 
 
+def test_a_folder_that_cannot_be_read_costs_its_own_files_and_the_mark(tmp_path, monkeypatch, capsys):
+    """The other files still get fs-verity without the lock. ostree does not read the folder either here, so a mark would make the next protected start stop (review RE263-4, second review of
+    E-487)."""
+    pc, old = _old_pc(tmp_path)
+    real, broken = os.scandir, pc.object("5b").parent
+
+    def scandir(path):
+        if isinstance(path, int) and os.path.samestat(os.fstat(path), os.stat(broken)):
+            raise OSError(errno.EIO, "Input/output error")
+        return real(path)
+    monkeypatch.setattr(m.os, "scandir", scandir)
+    run = pc.run
+
+    def post_copy_misses_it_too(argv):
+        before = set(pc.verity)
+        done = run(argv)
+        if argv[1:3] == ["admin", "post-copy"] and pc.object("5b").stat().st_ino not in before:
+            pc.verity.discard(pc.object("5b").stat().st_ino)
+        return done
+    pc.run = post_copy_misses_it_too
+    walked = []
+    pc.migrate(monkeypatch, lambda fd, name: walked.append(name) or pc.enable(fd, name))
+    assert sorted(walked) == [pc.object("0a").name, pc.object("c3").name]
+    assert not pc.marked(old) and pc.starts(old)
+
+
 def test_an_object_is_looked_at_before_it_is_opened(tmp_path, monkeypatch):
     """Like ostree, the walk opens only a regular file, read-only (a writable descriptor of its own would make the kernel answer
     ETXTBSY for every object), and never takes a terminal (review RE263-5, RE263-6)."""
@@ -888,7 +914,9 @@ def test_the_walk_goes_in_the_order_of_the_inodes(tmp_path):
     asked = []
     counts = m.enable_objects(tmp_path / "repo", lambda fd, n: asked.append(os.stat(n, dir_fd=fd).st_ino) or "enabled", NoPace)
     assert asked == sorted(p.stat().st_ino for p in made) and counts["enabled"] == 300
-    assert not [fd for fd in os.listdir("/proc/self/fd") if os.path.realpath(f"/proc/self/fd/{fd}").startswith(str(tmp_path))]
+    left_open = lambda: [fd for fd in os.listdir("/proc/self/fd") if os.path.realpath(f"/proc/self/fd/{fd}").startswith(str(tmp_path))]
+    assert not left_open()
+    assert m.enable_objects(tmp_path / "repo", lambda fd, n: "stop:enough", NoPace)["stop"] == "enough" and not left_open()
 
 
 # --- write-back pacing (E-269) -----------------------------------------------------------------------------------------------

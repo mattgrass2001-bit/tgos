@@ -97,7 +97,7 @@ GREENBOOT_CHECK = "greenboot-healthcheck.service"
 # A disk that writes 64 MiB in a quarter of a second soon gets the same portions as before.
 # And it writes less: btrfs keeps a file's Merkle tree beside its inode, in 16 KiB leaves that many files share. In the order of the
 # names, which are hashes, every file is in a leaf of its own, and each sync writes whole leaves. In the order of the inodes
-# neighbours share them: a stand-in with 60,000 files wrote a tenth (E-487).
+# neighbours share them: a stand-in with 40,000 files wrote a tenth (E-487).
 PACE_BYTES = 64 << 20
 PACE_LEAST = 8 << 20
 PACE_LONG = 0.5
@@ -269,8 +269,11 @@ def _walk(repo: Path, enable, counts: dict, pacer) -> dict:
             except OSError as exc:                 # its files are not seen
                 counts["skipped" if exc.errno == errno.ENOENT else "left"] += 1
                 continue
-            with os.scandir(folders[-1]) as entries:
-                objects.extend((e.inode(), e.name, folders[-1]) for e in entries if e.name.endswith(".file"))
+            try:
+                with os.scandir(folders[-1]) as entries:
+                    objects.extend((e.inode(), e.name, folders[-1]) for e in entries if e.name.endswith(".file"))
+            except OSError:                        # one folder that cannot be read does not keep the others from the walk, but no deployment is marked
+                counts["left"] += 1
         for _, name, folder in sorted(objects):
             answer = enable(folder, name)
             if answer.startswith("stop:"):

@@ -6357,7 +6357,7 @@ does (2026-12-22)**
 - **Context:** `tgos-verity-migrate` gives every file of an updated system fs-verity ([D-115](#d-115)). Since E-269 it syncs its filesystem after every 64 MiB. In the release run of 0.1.9 (E-490, [KI-270](known-issues.md)) those syncs took 546 of
   the walk's 631 s, and every `fsync` of another program waited behind them: a login took 3.2 s at the median and 45.8 s at worst.
 - **Decision:** the walk goes through the files in the order of their inodes, beside which btrfs keeps the Merkle trees, and not of their names, which are hashes. After each sync it rests as long as the sync took, 20 s at most. Its portions begin at
-  8 MiB. They double, up to 64 MiB, after a sync of its own data that took less than a quarter of a second, and shrink in the measure in which one took longer than half a second.
+  8 MiB, the smallest. They double, up to 64 MiB, after a sync of its own data that took less than a quarter of a second, and shrink in the measure in which one took longer than half a second. (That they grow and shrink is UNIT: in the VMs they stayed at 8 MiB.)
 - **Rejected alternatives and why:**
   1. Smaller portions alone. The syncs would be shorter, but they would follow each other as closely as before. Rests with the fixed 64 MiB: each single sync would hold others up as long as before.
   2. No syncs. Then the filesystem writes all of it at a moment of its own choice. E-231 saw up to 445 MB waiting that way, and a change of the power profile that took 18.6 s.
@@ -6365,5 +6365,5 @@ does (2026-12-22)**
      hard disk.
   4. The order of the inodes inside each folder of the repository only, which needs less memory. It gained nothing in the stand-in: 1,483 against 1,494 MiB, and 160 over all folders.
   5. Walk only while nobody uses the PC. A gaming PC may have no such time, and its protected starts would stay unpinned.
-- **Consequences:** the walk keeps the names and inodes of all files in memory while it runs. Until it is done a protected start is not pinned (K-11), as before.
+- **Consequences:** the walk keeps the names and inodes of all files in memory while it runs, about 53 MiB for 200,000 files; the unit's `MemoryHigh` is 512 MiB. Until it is done a protected start is not pinned (K-11), as before.
 - **Evidence:** E-487, [record](../evidence/fixes/verity-pacing/rests/README.md), `tests/test_verity_migrate.py`, the VM case `others-while-the-files-get-fs-verity`.

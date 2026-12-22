@@ -1548,9 +1548,10 @@ sys.dont_write_bytecode = True
 loader = importlib.machinery.SourceFileLoader("walk", "/usr/libexec/tgos/tgos-verity-migrate")
 m = importlib.util.module_from_spec(importlib.util.spec_from_loader("walk", loader))
 loader.exec_module(m)
-begin = time.monotonic()
+disk = lambda: int(Path("/sys/block/vda/stat").read_text().split()[6])      # 512-byte sectors that the disk took
+begin, at_first = time.monotonic(), disk()
 counts = m.enable_objects(Path("/var/lab-walk"))
-print(json.dumps({"begin": round(begin, 2), "end": round(time.monotonic(), 2), "written_mib": m.own_written() >> 20, **counts}))
+print(json.dumps({"begin": round(begin, 2), "end": round(time.monotonic(), 2), "written_mib": m.own_written() >> 20, "disk_mib": (disk() - at_first) >> 11, **counts}))
 """
 
 
