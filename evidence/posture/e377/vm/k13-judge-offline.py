@@ -1,6 +1,6 @@
 """K-13's reading of the two posture words the lab VM measured (case I), outside the VM: the build's own posture.parse() and
 judge(p, rawio_locked=True), as K-13 calls it when the deployment word that follows names no unpinned reason. Run on the lab
-host from `git archive c49ddf4f src/tgos` with `PYTHONPATH=src python3 -I k13-judge-offline.py`."""
+host from `git archive c49ddf4f src/tgos` with `PYTHONPATH=src python3 k13-judge-offline.py` (not -I, which ignores PYTHONPATH)."""
 from tgos.policy import posture
 
 WORDS = {
