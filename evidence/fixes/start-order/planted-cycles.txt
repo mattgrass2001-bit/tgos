@@ -1,0 +1,90 @@
+# systemd-analyze 262.2 of the developer image dev-gcb3eb86 (unpacked, chroot), `verify --man=no graphical.target`, 2026-12-22. Planted: After=graphical.target in a drop-in of tgos-count-next-starts.service.
+graphical.target: Found ordering cycle: multi-user.target/start after intel_lpmd.service/start after basic.target/start after tgos-count-next-starts.service/start after graphical.target/start - after multi-user.target
+graphical.target: Job intel_lpmd.service/start deleted to break ordering cycle starting with graphical.target/start
+graphical.target: Found ordering cycle: udisks2.service/start after basic.target/start after tgos-count-next-starts.service/start after graphical.target/start - after udisks2.service
+graphical.target: Job udisks2.service/start deleted to break ordering cycle starting with graphical.target/start
+graphical.target: Found ordering cycle: multi-user.target/start after rtkit-daemon.service/start after basic.target/start after tgos-count-next-starts.service/start after graphical.target/start - after multi-user.target
+graphical.target: Job rtkit-daemon.service/start deleted to break ordering cycle starting with graphical.target/start
+graphical.target: Found ordering cycle: multi-user.target/start after tgos-status.service/start after basic.target/start after tgos-count-next-starts.service/start after graphical.target/start - after multi-user.target
+graphical.target: Job tgos-status.service/start deleted to break ordering cycle starting with graphical.target/start
+graphical.target: Found ordering cycle: multi-user.target/start after mcelog.service/start after basic.target/start after tgos-count-next-starts.service/start after graphical.target/start - after multi-user.target
+graphical.target: Job mcelog.service/start deleted to break ordering cycle starting with graphical.target/start
+graphical.target: Found ordering cycle: multi-user.target/start after bootloader-update.service/start after basic.target/start after tgos-count-next-starts.service/start after graphical.target/start - after multi-user.target
+graphical.target: Job bootloader-update.service/start deleted to break ordering cycle starting with graphical.target/start
+graphical.target: Found ordering cycle: multi-user.target/start after plymouth-quit.service/start after systemd-user-sessions.service/start after systemd-homed-activate.service/start after systemd-homed.service/start after basic.target/start after tgos-count-next-starts.service/start after graphical.target/start - after multi-user.target
+graphical.target: Job plymouth-quit.service/start deleted to break ordering cycle starting with graphical.target/start
+graphical.target: Found ordering cycle: multi-user.target/start after systemd-user-sessions.service/start after systemd-homed-activate.service/start after systemd-homed.service/start after basic.target/start after tgos-count-next-starts.service/start after graphical.target/start - after multi-user.target
+graphical.target: Job systemd-user-sessions.service/start deleted to break ordering cycle starting with graphical.target/start
+graphical.target: Found ordering cycle: multi-user.target/start after systemd-homed.service/start after basic.target/start after tgos-count-next-starts.service/start after graphical.target/start - after multi-user.target
+graphical.target: Job systemd-homed.service/start deleted to break ordering cycle starting with graphical.target/start
+graphical.target: Found ordering cycle: multi-user.target/start after flatpak-add-fedora-repos.service/start after basic.target/start after tgos-count-next-starts.service/start after graphical.target/start - after multi-user.target
+graphical.target: Job flatpak-add-fedora-repos.service/start deleted to break ordering cycle starting with graphical.target/start
+graphical.target: Found ordering cycle: multi-user.target/start after fedora-atomic-desktop-mandb-update.service/start after basic.target/start after tgos-count-next-starts.service/start after graphical.target/start - after multi-user.target
+graphical.target: Job fedora-atomic-desktop-mandb-update.service/start deleted to break ordering cycle starting with graphical.target/start
+graphical.target: Found ordering cycle: input-remapper.service/start after basic.target/start after tgos-count-next-starts.service/start after graphical.target/start - after input-remapper.service
+graphical.target: Job input-remapper.service/start deleted to break ordering cycle starting with graphical.target/start
+graphical.target: Found ordering cycle: multi-user.target/start after tuned-ppd.service/start after tuned.service/start after network.target/start after NetworkManager.service/start after basic.target/start after tgos-count-next-starts.service/start after graphical.target/start - after multi-user.target
+graphical.target: Job tuned-ppd.service/start deleted to break ordering cycle starting with graphical.target/start
+graphical.target: Found ordering cycle: multi-user.target/start after tuned.service/start after network.target/start after NetworkManager.service/start after basic.target/start after tgos-count-next-starts.service/start after graphical.target/start - after multi-user.target
+graphical.target: Job tuned.service/start deleted to break ordering cycle starting with graphical.target/start
+graphical.target: Found ordering cycle: multi-user.target/start after nfs-client.target/start after rpc-gssd.service/start after gssproxy.service/start after network.target/start after NetworkManager.service/start after basic.target/start after tgos-count-next-starts.service/start after graphical.target/start - after multi-user.target
+graphical.target: Job nfs-client.target/start deleted to break ordering cycle starting with graphical.target/start
+graphical.target: Found ordering cycle: multi-user.target/start after greenboot-healthcheck.service/start after network-online.target/start after network.target/start after NetworkManager.service/start after basic.target/start after tgos-count-next-starts.service/start after graphical.target/start - after multi-user.target
+graphical.target: Job greenboot-healthcheck.service/start deleted to break ordering cycle starting with graphical.target/start
+graphical.target: Found ordering cycle: multi-user.target/start after NetworkManager.service/start after basic.target/start after tgos-count-next-starts.service/start after graphical.target/start - after multi-user.target
+graphical.target: Job NetworkManager.service/start deleted to break ordering cycle starting with graphical.target/start
+graphical.target: Found ordering cycle: multi-user.target/start after tgos-mok-check.service/start after basic.target/start after tgos-count-next-starts.service/start after graphical.target/start - after multi-user.target
+graphical.target: Job tgos-mok-check.service/start deleted to break ordering cycle starting with graphical.target/start
+graphical.target: Found ordering cycle: multi-user.target/start after incus-workaround.service/start after basic.target/start after tgos-count-next-starts.service/start after graphical.target/start - after multi-user.target
+graphical.target: Job incus-workaround.service/start deleted to break ordering cycle starting with graphical.target/start
+graphical.target: Found ordering cycle: plasmalogin.service/start after vmtoolsd.service/start after vgauthd.service/start after basic.target/start after tgos-count-next-starts.service/start after graphical.target/start - after plasmalogin.service
+graphical.target: Job plasmalogin.service/start deleted to break ordering cycle starting with graphical.target/start
+graphical.target: Found ordering cycle: multi-user.target/start after vmtoolsd.service/start after vgauthd.service/start after basic.target/start after tgos-count-next-starts.service/start after graphical.target/start - after multi-user.target
+graphical.target: Job vmtoolsd.service/start deleted to break ordering cycle starting with graphical.target/start
+graphical.target: Found ordering cycle: multi-user.target/start after firewalld.service/start after basic.target/start after tgos-count-next-starts.service/start after graphical.target/start - after multi-user.target
+graphical.target: Job firewalld.service/start deleted to break ordering cycle starting with graphical.target/start
+graphical.target: Found ordering cycle: multi-user.target/start after thermald.service/start after basic.target/start after tgos-count-next-starts.service/start after graphical.target/start - after multi-user.target
+graphical.target: Job thermald.service/start deleted to break ordering cycle starting with graphical.target/start
+graphical.target: Found ordering cycle: upower.service/start after basic.target/start after tgos-count-next-starts.service/start after graphical.target/start - after upower.service
+graphical.target: Job upower.service/start deleted to break ordering cycle starting with graphical.target/start
+graphical.target: Found ordering cycle: accounts-daemon.service/start after basic.target/start after tgos-count-next-starts.service/start after graphical.target/start - after accounts-daemon.service
+graphical.target: Job accounts-daemon.service/start deleted to break ordering cycle starting with graphical.target/start
+graphical.target: Found ordering cycle: multi-user.target/start after avahi-daemon.service/start after basic.target/start after tgos-count-next-starts.service/start after graphical.target/start - after multi-user.target
+graphical.target: Job avahi-daemon.service/start deleted to break ordering cycle starting with graphical.target/start
+graphical.target: Found ordering cycle: multi-user.target/start after systemd-logind.service/start after basic.target/start after tgos-count-next-starts.service/start after graphical.target/start - after multi-user.target
+graphical.target: Job systemd-logind.service/start deleted to break ordering cycle starting with graphical.target/start
+graphical.target: Found ordering cycle: multi-user.target/start after lvm-devices-import.service/start after basic.target/start after tgos-count-next-starts.service/start after graphical.target/start - after multi-user.target
+graphical.target: Job lvm-devices-import.service/start deleted to break ordering cycle starting with graphical.target/start
+graphical.target: Found ordering cycle: multi-user.target/start after cardwired.service/start after basic.target/start after tgos-count-next-starts.service/start after graphical.target/start - after multi-user.target
+graphical.target: Job cardwired.service/start deleted to break ordering cycle starting with graphical.target/start
+graphical.target: Found ordering cycle: multi-user.target/start after plymouth-quit-wait.service/start after basic.target/start after tgos-count-next-starts.service/start after graphical.target/start - after multi-user.target
+graphical.target: Job plymouth-quit-wait.service/start deleted to break ordering cycle starting with graphical.target/start
+graphical.target: Found ordering cycle: multi-user.target/start after rpm-ostree-fix-shadow-mode.service/start after basic.target/start after tgos-count-next-starts.service/start after graphical.target/start - after multi-user.target
+graphical.target: Job rpm-ostree-fix-shadow-mode.service/start deleted to break ordering cycle starting with graphical.target/start
+graphical.target: Found ordering cycle: multi-user.target/start after ModemManager.service/start after basic.target/start after tgos-count-next-starts.service/start after graphical.target/start - after multi-user.target
+graphical.target: Job ModemManager.service/start deleted to break ordering cycle starting with graphical.target/start
+graphical.target: Found ordering cycle: multi-user.target/start after sssd.service/start after basic.target/start after tgos-count-next-starts.service/start after graphical.target/start - after multi-user.target
+graphical.target: Job sssd.service/start deleted to break ordering cycle starting with graphical.target/start
+graphical.target: Found ordering cycle: multi-user.target/start after bazzite-iwd-migration.service/start after basic.target/start after tgos-count-next-starts.service/start after graphical.target/start - after multi-user.target
+graphical.target: Job bazzite-iwd-migration.service/start deleted to break ordering cycle starting with graphical.target/start
+graphical.target: Found ordering cycle: multi-user.target/start after bazzite-hardware-setup.service/start after basic.target/start after tgos-count-next-starts.service/start after graphical.target/start - after multi-user.target
+graphical.target: Job bazzite-hardware-setup.service/start deleted to break ordering cycle starting with graphical.target/start
+graphical.target: Found ordering cycle: multi-user.target/start after ds-inhibit.service/start after basic.target/start after tgos-count-next-starts.service/start after graphical.target/start - after multi-user.target
+graphical.target: Job ds-inhibit.service/start deleted to break ordering cycle starting with graphical.target/start
+graphical.target: Found ordering cycle: multi-user.target/start after bazzite-flatpak-manager.service/start after basic.target/start after tgos-count-next-starts.service/start after graphical.target/start - after multi-user.target
+graphical.target: Job bazzite-flatpak-manager.service/start deleted to break ordering cycle starting with graphical.target/start
+brew-setup.service: Found ordering cycle: basic.target/start after tgos-count-next-starts.service/start after graphical.target/start after brew-setup.service/start - after basic.target
+brew-setup.service: Job tgos-count-next-starts.service/start deleted to break ordering cycle starting with brew-setup.service/start
+rc=0
+
+# The same image as built, nothing planted: no line, exit 0. With the mounts of an /etc/fstab (/, /boot, /boot/efi, /var, /home, a nofail drive): no line, exit 0.
+
+# Planted: Before=local-fs-pre.target in the same unit; the lines of image/build/build.sh, /sys read-only as in the build, exit code 1:
+local-fs-pre.target: Found ordering cycle: tgos-count-next-starts.service/start after local-fs.target/start after var-lib-machines.mount/start after local-fs-pre.target/start - after tgos-count-next-starts.service
+local-fs-pre.target: Job tgos-count-next-starts.service/start deleted to break ordering cycle starting with local-fs-pre.target/start
+the start of this image has an ordering cycle, or systemd-analyze could not look for one
+# Nothing planted in the image: the second look of the same lines, with their own planted unit and the made-up /boot (exit code 0, the first look named nothing):
+systemd-fsck@dev-tgos.service: Found ordering cycle: local-fs-pre.target/start after tgos-planted.service/start after boot.mount/start after systemd-fsck@dev-tgos.service/start - after local-fs-pre.target
+systemd-fsck@dev-tgos.service: Job local-fs-pre.target/start deleted to break ordering cycle starting with systemd-fsck@dev-tgos.service/start
+# The same lines, but without the folder of the made-up units, exit code 1. (The first version of the check had them in /run/systemd/generator, which `verify` does not read either.)
+systemd-analyze did not name the planted ordering cycle: the check of the start's order does not work here

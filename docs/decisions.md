@@ -151,6 +151,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-130](#d-130) | From the initramfs until greenboot's check has passed, a kernel panic restarts the PC after 30 s instead of leaving it stopped, so GRUB's count of failed starts (D-135) goes on by itself; after a passed check the system's own setting comes back | accepted; UNIT, lab VM case to come | 2026-12-16 |
 | [D-131](#d-131) | `tgos verify-result --require-min-release VERSION` lets a relying party refuse a PC whose kernel and initrd (K-10's match) only releases older than VERSION shipped, a rollback to a known kernel, without waiting for every verifier's list to withdraw them | accepted; UNIT | 2026-12-16 |
 | [D-135](#d-135) | TGOS counts the next starts of the running version at every shutdown with nothing loaded, so that GRUB starts the previous version after four starts that stop before greenboot's check (a Protected Gaming Mode start that cannot check its files) | accepted; UNIT; a VM run pending | 2026-12-16 |
+| [D-160](#d-160) | A disk or partition gets 90 s to appear at the start, systemd's own default, instead of Fedora's 45 s | accepted; UNIT | 2026-12-22 |
+| [D-161](#d-161) | TGOS ships `/etc/default/grub` with one line, so that a boot menu written by Bazzite's own commands does not name `gfxterm` and keeps the verdict | accepted; UNIT | 2026-12-22 |
 
 ## Records
 
@@ -4390,12 +4392,68 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Evidence:** E-266, [tests/test_verify_result_release.py](../tests/test_verify_result_release.py),
   [record](../evidence/fixes/require-min-release/README.md).
 
+### D-160
+
+**A disk gets 90 s to appear at the start instead of 45 s (2026-12-22)**
+
+- **Status:** accepted. UNIT (`tests/test_device_timeout.py`, E-322). No slow start was run with it **[UNTESTED]**.
+- **Context:** a start waits for every device of `/etc/fstab` that has no `nofail`. Fedora builds systemd with 45 s for every
+  timeout without a value of its own, and this wait takes it too; systemd's own default is 90 s. udev, which finds the disks,
+  starts in a Protected Gaming Mode start only after `tgos-protected-hardening.service`. In one lab VM with an overloaded disk
+  that service took 26 s, the wait for `/boot` ended 10 s after udev was started, and the start ended in emergency mode (KI-22,
+  VIRTUAL, E-073). The longer limit was left to the owner. The owner asked on 2026-12-21 for a stable TGOS without questions
+  about single changes, and this one is a line that is easy to take back.
+- **Decision:** `DefaultDeviceTimeoutSec=90s` in `/usr/lib/systemd/system.conf.d/90-tgos-device-timeout.conf`. Only the wait
+  for devices changes.
+- **Why:** nothing is lost on a healthy PC, where the disks appear within a second or two. A start that gives up 45 s early
+  leaves the person in a shell that says "root account is locked".
+- **Rejected alternatives:**
+  1. No limit. A drive that was taken out of the PC and left in `/etc/fstab` would hold the start up for good.
+  2. Starting udev before the hardening unit. The unit closes a capability before the first program an administrator can
+     choose runs, and udev's rules start such programs ([D-129](#d-129), PM-2).
+  3. A higher `DefaultTimeoutStartSec=`. It would double the wait for every service that hangs.
+- **Consequences:**
+  - An `/etc/fstab` line without `nofail` for a missing drive leads to emergency mode after 90 s, not 45 s.
+  - dracut copies `system.conf.d` into the initramfs, so the initramfs of the next release differs by this file. Its digest is
+    recorded with the release as always ([D-106](#d-106), [D-115](#d-115)).
+  - udev's own start limit is still 45 s. In the recorded VM udev ran into it as well, so 90 s might not have been enough there.
+- **Evidence:** E-322, [the journal of that start](../evidence/fixes/real-pc/status/11-emergency.txt).
+
+### D-161
+
+**A boot menu written by `grub2-mkconfig` uses the console (2026-12-22)**
+
+- **Status:** accepted. UNIT (`tests/test_grub_default.py`, E-323). No start from such a menu was run **[UNTESTED]**.
+- **Context:** TGOS's boot menu is bootupd's fixed file. Bazzite's `ujust regenerate-grub` and `ujust grub-timeout`, also
+  buttons in its Portal, replace it with one that `grub2-mkconfig` writes. That program reads `/etc/default/grub`, which the
+  base does not have, and without a setting it takes GRUB's graphical terminal. Since [D-124](#d-124) K-10 fails when PCR 8
+  names `gfxterm`, on purpose. So 0.1.9 would have taken the verdict from everybody who had pressed one of those buttons.
+- **Decision:** TGOS ships `/etc/default/grub` with `GRUB_TERMINAL_OUTPUT="console"` and nothing else. The image build runs the
+  base's own `/etc/grub.d/00_header` with it and stops if the menu would name `gfxterm` or `normal_exit`, if another script of
+  the base names them, or if `grub2-mkconfig` no longer reads the file.
+- **Why:** the console is what the fixed menu uses already, so the menu looks the same before and after. The rule of D-124
+  stays as strict as it is.
+- **Rejected alternatives:**
+  1. Accepting `gfxterm` when no theme is set. PCR 8 cannot show what an unmeasured path set later (D-124, review RA4-1).
+  2. Replacing the two recipes. `sudo grub2-mkconfig` typed from a guide would still lose the verdict.
+  3. Changing the base's `/etc/grub.d/00_header`. A file of the base in `/etc` that TGOS edits keeps its old text on every PC
+     whose owner touched it, and every new base has to be compared.
+- **Consequences:**
+  - `ujust grub-timeout` now finds a file and asks once, "Existing GRUB File ... Continue", before it goes on. It puts the
+    file back afterwards.
+  - A person's own `/etc/default/grub` is kept at updates and wins. With `gfxterm` in it, or without a word about the terminal, a
+    menu written from it fails K-10 as D-124 says; it needs the line `GRUB_TERMINAL_OUTPUT="console"`.
+  - A menu written before the update keeps `gfxterm` until `ujust regenerate-grub` runs again.
+    [install-and-recovery.md](install-and-recovery.md) section 7 says so. K-10's own message names `gfxterm`, but not this remedy.
+  - `grub2-mkconfig` writes its texts in English for the console.
+- **Evidence:** E-323, [record](../evidence/fixes/grub-mkconfig/README.md).
+
 ### D-165
 **Faults of other projects are fixed as patches for those projects, in the form their rules allow; TGOS does not carry the
 patched packages (2026-12-22).**
 - **Situation:** the owner asked to fix general Linux faults too, not only TGOS's own (2026-12-21). E-330 to E-332 found
-  three and wrote a fix for each: Mesa, KWin, the kernel. Mesa and KWin do not accept text written by an AI, and no project
-  accepts a submission by one ([rules](upstream/README.md#what-each-project-says-about-ai)).
+  three and wrote a fix for each: Mesa, KWin, the kernel. Mesa and KWin do not accept text written by an AI, and none of
+  the three accepts a submission by one ([rules](upstream/README.md#what-each-project-says-about-ai)).
 - **Decision:** each fix is kept in `docs/upstream/patches/` with a page that says what was tested. For Mesa and KWin it is
   a plain change without a commit message, and the page says that its text must not be pasted. For the kernel it is a
   complete patch without a sign-off. The image keeps the base's own Mesa, KWin and kernel.
