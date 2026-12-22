@@ -1529,8 +1529,8 @@ DRIVES = {"ext4": "ext4", "btrfs": "btrfs", "xfs": "xfs", "f2fs": "f2fs", "vfat"
 @case("KI-263", 20)
 def disks_that_a_person_or_a_program_brings(v: Edge):
     """The driver for CDEmu's virtual drives is closed, systemd's image mounter answers root only, and rare file systems are closed (D-235, D-236). All usual drives still open with the
-    desktop's disk service. With the owner's empty files everything is back: then a program without root shows a disk, which is mounted without a password, and has the kernel read a partition
-    table in a file of its own."""
+    desktop's disk service. With the owner's empty files everything is back: then a program without root shows a disk, which is mounted without a password. The image mounter lets it in too; there SELinux is
+    the wall behind the socket, and with SELinux's walls taken down in this VM the kernel reads the partition table in the program's file."""
     loaded = lambda: set(v.out("cut -d' ' -f1 /proc/modules").split())
     files = ("/etc/modprobe.d/tgos-closed-virtual-drives.conf", "/etc/modprobe.d/tgos-closed-file-systems.conf", "/etc/systemd/system/systemd-mountfsd.socket.d/50-tgos-root-only.conf")
 
@@ -1578,7 +1578,12 @@ def disks_that_a_person_or_a_program_brings(v: Edge):
     desktop()
     v.r.check("vhba" in loaded(), "with the owner's empty files the driver of virtual drives is loaded at the start")
     said, read = image()
-    v.r.check(read, f"the kernel reads the partition table in a program's file: {said}")
+    v.r.check(not read and "Failed to connect" not in said, f"systemd's image mounter lets the program in, and SELinux keeps the kernel from its file: {said}")
+    v.r.say(v.out("sudo journalctl -b --no-pager -o cat | grep 'avc:  denied' | grep -E 'mountfsd|mountwork' | sort -u | tail -5"))
+    v.out("sudo setenforce 0")
+    said, read = image()
+    v.r.check(read, f"without SELinux the kernel reads the partition table in the program's file: {said}")
+    v.out("sudo setenforce 1")
     opens("ntfs", ", also where the kernel's second driver for Windows disks is open")
     v.r.check("ntfs" not in loaded(), "and that driver was not used")
     v.out(f"cd /var/tmp && truncate -s 64M lab-shown && mkfs.ext4 -q -L lab-shown lab-shown && echo {base64.b64encode(VIRTUAL_DRIVE.encode()).decode()} | base64 -d > lab-virtual-drive.py")
@@ -1587,7 +1592,7 @@ def disks_that_a_person_or_a_program_brings(v: Edge):
     v.r.check(re.search(r"^Mounted /dev/\S+ at /run/media/\S+/lab-shown", said, re.M) is not None, f"a program without root shows a disk, and the disk service mounts it without a password:\n{said}")
     v.out(f"sudo rm {' '.join(files)}")
     desktop()
-    v.r.check(v.ssh("! test -e /dev/vhba_ctl")[0] == 0 and "vhba" not in loaded() and not image()[1], "without the files both are closed again")
+    v.r.check(v.ssh("! test -e /dev/vhba_ctl")[0] == 0 and "vhba" not in loaded() and "Failed to connect" in image()[0], "without the files both are closed again")
     v.verdict()
 
 

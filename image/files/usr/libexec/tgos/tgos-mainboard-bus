@@ -7,6 +7,7 @@
 #   first    tgos-mainboard-bus.service, once on each PC: "on" if OpenRGB is there, so that an update takes nobody's lights away
 set -euo pipefail
 umask 022
+export LC_ALL=C
 shopt -s nullglob nocaseglob
 allowed=/etc/tgos/programs-may-use-the-mainboard-bus
 asked=/var/lib/tgos/mainboard-bus-asked

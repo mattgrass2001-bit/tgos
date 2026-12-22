@@ -97,7 +97,8 @@ tgos-mainboard-bus ACTION="status":
     #!/usr/bin/bash
     case {{ quote(ACTION) }} in
         status) exec /usr/libexec/tgos/tgos-mainboard-bus status ;;
-        on|off) SHELL=/usr/bin/bash exec pkexec /usr/libexec/tgos/tgos-mainboard-bus {{ quote(ACTION) }} ;;
+        on|off)
+            SHELL=/usr/bin/bash exec pkexec /usr/libexec/tgos/tgos-mainboard-bus {{ quote(ACTION) }} ;;
         *) echo "usage: ujust tgos-mainboard-bus [on|off]"; exit 2 ;;
     esac
 

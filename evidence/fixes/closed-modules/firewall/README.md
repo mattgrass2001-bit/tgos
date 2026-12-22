@@ -87,7 +87,7 @@ No request is known for the other nine: `act_meta_mark`, `act_meta_skbprio`, `ac
 
 [Output](vm/networks-7.3.9.txt) of the case `networks-that-people-use` (all 13 checks passed, VIRTUAL; this image also had the 13 modules of [D-235](../../../../docs/decisions.md) closed): containers of root and of the user in networks of their own, common
 rules of iptables, ip6tables, ebtables and nftables, a hotspot of NetworkManager, WireGuard for the whole traffic, Waydroid's network and a sandbox without network all worked, and none of them brought a closed module. A rule with a closed part (`TEE`)
-was refused until root loaded the module by its name. In an earlier run the user's container did not start. The reason was the lab's own account, which had no ranges of user numbers; an account made with `useradd` has them, and the lab's has them now.
+was refused until root loaded the module by its name. In an earlier run the user's container did not start. The reason was the lab's own account, which had no ranges of user numbers; an account made with `useradd` has them, the account that TGOS's installer makes has them too (seen in a VM, `lab/install-cases.py`), and the lab's has them now.
 
 ## Not shown
 

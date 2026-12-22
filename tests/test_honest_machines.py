@@ -232,7 +232,7 @@ def test_a_failed_undo_says_that_general_mode_is_armed(system, monkeypatch, caps
 def test_every_pkexec_call_names_a_known_shell():
     """pkexec exits with 127 before it asks for the password if $SHELL is not in /etc/shells (Homebrew's zsh)."""
     just = [line.strip() for line in (FILES / JUST).read_text(encoding="utf-8").splitlines() if "pkexec " in line and not line.strip().startswith("#")]
-    assert len(just) == 5 and all(line.startswith("SHELL=/usr/bin/bash ") for line in just), just            # 0.1.6: tgos-updates switches, or rolls back (HOLD-NOOP)
+    assert len(just) == 6 and all(line.startswith("SHELL=/usr/bin/bash ") for line in just), just            # 0.1.6: tgos-updates switches, or rolls back (HOLD-NOOP); the last one: tgos-mainboard-bus (D-237)
     app = (REPO / "src/tgos/dashboard/app.py").read_text(encoding="utf-8")
     assert "if argv[:1] == [act.PKEXEC]:" in app and 'launcher.setenv("SHELL", "/usr/bin/bash", True)' in app and "Gio.Subprocess.new(" not in app
 
