@@ -11,14 +11,14 @@
 #      shutdown and of every start since (the first start's whole), "GRUB kernel fallback detected" looked for in the first start
 export HOME=/root; set +e; set -u
 SHA=${SHA:?}; S7=${SHA:0:7}; SRC=/srv/tgos-lab/work/dev-$S7-src; RUN=/srv/tgos-lab/run; VM=tgos-dev
-EV=/srv/tgos-lab/work/dev-$S7-evidence/caseC; ADDR=registry.tgos.lab:5000/tgos:dev$S7
+FROM=${FROM:-cb3-ready}; EV=/srv/tgos-lab/work/dev-$S7-evidence/caseC${RUNL:+-$RUNL}; ADDR=registry.tgos.lab:5000/tgos:dev$S7
 cd $SRC && source lab/lib.sh && set +e && set -u; source $RUN/cb3-lib.sh
 export LAB_MEM_RESERVE_MB=25395 LAB_VM_MIN_MB=6144; KEYS="$LAB_KEYS/image-signing"
 pgrep -f "^qemu-system-x86_64 -name tgos-" >/dev/null && { echo "!! a lab VM runs"; exit 1; }
 mkdir -p $EV; trap 'echo; echo "STOPPED EARLY"; lab/vm-stop.sh "$VM" --force 2>&1 | tail -1' EXIT
 dep() { timeout 15 lab/vm-ssh.sh "$VM" 'd=$(readlink -f /sysroot$(tr " " "\n" </proc/cmdline | sed -n "s/^ostree=//p")); echo "$(tr -d - </proc/sys/kernel/random/boot_id) $(basename "$d" | cut -d. -f1)"' 2>/dev/null; }   # boot id, the running deployment's commit
-step "C1. tgos-dev from cb3-ready; one layered package"
-lab/vm-stop.sh "$VM" >/dev/null 2>&1; lab/vm-snapshot.sh "$VM" revert cb3-ready 2>&1 | tail -1; [[ ${PIPESTATUS[0]} == 0 ]] || exit 1
+step "C1. tgos-dev from $FROM; one layered package"
+lab/vm-stop.sh "$VM" >/dev/null 2>&1; lab/vm-snapshot.sh "$VM" revert $FROM 2>&1 | tail -1; [[ ${PIPESTATUS[0]} == 0 ]] || exit 1
 lab/vm-start.sh "$VM" --sb on --tpm on --iommu on --wait-ssh 600 2>&1 | tail -1; vssh 'timeout 300 systemctl is-system-running --wait' 2>&1 | tail -1
 VT=1800 vssh 'sudo rpm-ostree install hello 2>&1 | tail -6' 2>&1 | tee $EV/C1-install.txt
 grep -qiE "Run \"systemctl reboot\"|Changes queued|staged" $EV/C1-install.txt || { echo "!! C1: the package was not queued"; exit 1; }
@@ -45,18 +45,19 @@ t=$SECONDS; seen=""; fb=""
 while (( SECONDS - t < 1800 )); do
   o=$(dep)
   if [[ ${#o} -gt 60 ]]; then [[ " $seen " == *" ${o%% *} "* ]] || { seen="$seen ${o%% *}"; echo "[$(date -u +%T)] a start answered: $o" | tee -a $EV/C3-starts.txt; }
-    [[ ${o#* } == "$OLDC" ]] && { fb=${o%% *}; break; }; fi
+    [[ ${o#* } == "$OLDC" ]] && { fb=${o%% *}; break; }
+    [[ $(vssh 'sudo journalctl -b -u greenboot-healthcheck --no-pager -o cat 2>/dev/null | grep -c "Manual intervention required"' 2>/dev/null) =~ ^[1-9] ]] && { echo "[$(date -u +%T)] greenboot: manual intervention required" | tee -a $EV/C3-starts.txt; break; }; fi
   sleep 5; done
 console_since $m >$EV/C3-console.txt; grep -aE "reboot: Restarting system|Boot counter|FALLBACK" $EV/C3-console.txt | cut -c1-160 >>$EV/C3-starts.txt
-[[ -n $fb ]] || { echo "!! C3: no start of the previous version within 30 minutes"; exit 1; }
+[[ -n $fb ]] || echo "!! C3: no start of the previous version (see above); the records are kept all the same"
 vssh 'timeout 300 systemctl is-system-running --wait' 2>&1 | tail -1
 vssh 'sudo bash -s' >$EV/C3-journals.txt 2>&1 <<'EOS'
 journalctl --list-boots --no-pager | tail -9
-for b in $(journalctl --list-boots --no-pager | tail -8 | awk '{print $2}'); do
+for b in $(journalctl --list-boots --no-pager | tail -8 | awk '{print $2}'); do echo "## ostree= $(journalctl -b $b -k --no-pager -o cat | grep -m1 -o 'ostree=[^ ]*')"
   echo; echo "######## start $b: $(journalctl -b $b -o short-monotonic --no-pager | sed -n 1p | cut -c1-60)"
   echo "## the lab probe before greenboot's check (grubenv)"; sed -n '/## grubenv/,/## capability/p' /var/lib/lab-early/$b/a.txt 2>&1
   echo "## greenboot, tgos-failed-updates, tgos-count-next-starts, the lab check"
-  journalctl -b $b -o short-monotonic --no-pager | grep -E "greenboot|tgos-failed-updates|count-next|lab: the new|Boot counter|FALLBACK|GRUB kernel fallback|next-deployment|rollback|arm" | grep -vE "^ +(Module|#)|watchdog|Device:|Identity:|Timeout:|Timeleft:|FLAG|KEEPALIVE|MAGICCLOSE|SETTIMEOUT" | head -40
+  journalctl -b $b -o short-monotonic --no-pager | grep -E "greenboot\[[0-9]+\]: +(INFO|WARN|ERROR) +greenboot( |::grub|::handler)|Error: (greenboot|Manual)|tgos-failed-updates\[|lab: the new|GRUB kernel fallback|Boot counter" | grep -vE "^ +(Module|#)|watchdog|Device:|Identity:|Timeout:|Timeleft:|FLAG|KEEPALIVE|MAGICCLOSE|SETTIMEOUT" | head -40
 done
 EOS
 FIRST=$(vssh "sudo journalctl --list-boots --no-pager | awk -v b=${B2//-/} 'f{print \$2; exit} \$2==b{f=1}'"); echo "the update's first start (the boot after the poweroff's): $FIRST" | tee -a $EV/C3-starts.txt

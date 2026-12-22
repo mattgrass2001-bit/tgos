@@ -1,0 +1,420 @@
+ -5 aa148e8ffb304e69bdc3945718c46faf Tue 2026-12-22 04:37:50 UTC Tue 2026-12-22 04:54:28 UTC
+ -4 84e5f9b0f3844826b5505369011a995f Tue 2026-12-22 04:54:39 UTC Tue 2026-12-22 04:59:04 UTC
+ -3 7f2270a92baa467f81a4c20149dc789f Tue 2026-12-22 04:59:15 UTC Tue 2026-12-22 04:59:31 UTC
+ -2 2b57f89fdaf341d39a0f1a9b7cd2093b Tue 2026-12-22 04:59:42 UTC Tue 2026-12-22 04:59:52 UTC
+ -1 d9af7465c3fd47279023d70fa4d89bac Tue 2026-12-22 05:00:04 UTC Tue 2026-12-22 05:00:13 UTC
+  0 3bf787a0c97e4a7ebbcb9971b048a63c Tue 2026-12-22 05:00:25 UTC Tue 2026-12-22 05:13:48 UTC
+
+######## start 84e5f9b0f3844826b5505369011a995f: [    1.608716] tgos kernel: Linux version 7.3.6-ogc4.1.fc45.
+## the lab probe before greenboot check (grubenv)
+## grubenv
+boot_success=1
+tgos_counted=running:sha256:8d5ac94c33f69eb0c3578e96ce12cdc69b90cb4cced4ee52cf2cebc0b970f997
+## greenboot, tgos-failed-updates, tgos-count-next-starts, the lab check
+[    1.612806] tgos systemd[1]: memstrack.service - Memstrack Anylazing Service skipped, no trigger condition checks were met.
+[    2.129511] tgos systemd[1]: Starting dracut-pre-trigger.service - dracut pre-trigger hook...
+[    2.139972] tgos dracut-pre-trigger[448]: rd.md=0: removing MD RAID activation
+[    2.149504] tgos systemd[1]: Finished dracut-pre-trigger.service - dracut pre-trigger hook.
+[    2.150072] tgos systemd[1]: Starting systemd-udev-trigger.service - Coldplug All udev Devices...
+[    2.188529] tgos systemd[1]: Finished systemd-udev-trigger.service - Coldplug All udev Devices.
+[    3.124713] tgos systemd[1]: bootc-root-setup.service - bootc setup root skipped, no trigger condition checks were met.
+[    3.254429] tgos systemd[1]: bootc-root-setup.service - bootc setup root skipped, no trigger condition checks were met.
+[    3.256404] tgos systemd[1]: systemd-udev-trigger.service: Deactivated successfully.
+[    3.256429] tgos systemd[1]: Stopped systemd-udev-trigger.service - Coldplug All udev Devices.
+[    3.256481] tgos systemd[1]: dracut-pre-trigger.service: Deactivated successfully.
+[    3.256506] tgos systemd[1]: Stopped dracut-pre-trigger.service - dracut pre-trigger hook.
+[    5.353958] tgos systemd[1]: Starting systemd-udev-trigger.service - Coldplug All udev Devices...
+[    5.393084] tgos systemd[1]: Finished systemd-udev-trigger.service - Coldplug All udev Devices.
+[    5.394039] tgos kernel: audit: type=1130 audit(1797915283.730:10): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-udev-trigger comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=suc
+[    6.289595] tgos systemd[1]: systemd-repart.service - Repartition Root Disk skipped, no trigger condition checks were met.
+[    7.283899] tgos systemd[1]: systemd-boot-random-seed.service - Update Boot Loader Random Seed skipped, no trigger condition checks were met.
+[    7.284148] tgos systemd[1]: systemd-confext.service - Merge System Configuration Images into /etc/ skipped, no trigger condition checks were met.
+[    7.284920] tgos systemd[1]: systemd-sysext.service - Merge System Extension Images into /usr/ and /opt/ skipped, no trigger condition checks were met.
+[    7.292809] tgos systemd[1]: Starting tgos-count-next-starts.service - TGOS: count the next starts of this version, so that GRUB starts the previous one after starts that stop...
+[    7.294188] tgos systemd[1]: proc-sys-fs-binfmt_misc.automount: Got automount request for /proc/sys/fs/binfmt_misc, triggered by 946 (systemd-binfmt)
+[    7.298737] tgos systemd[1]: Finished tgos-count-next-starts.service - TGOS: count the next starts of this version, so that GRUB starts the previous one after starts that stop.
+[    8.894429] tgos systemd[1]: Reached target bootc-status-updated-onboot.target - Bootc status trigger state sync.
+[    8.909311] tgos systemd[1]: ostree-boot-complete.service - OSTree Complete Boot skipped, no trigger condition checks were met.
+[    9.011295] tgos systemd[1]: sshd-keygen@ecdsa.service - OpenSSH ecdsa Server Key Generation skipped, no trigger condition checks were met.
+[    9.011328] tgos systemd[1]: sshd-keygen@ed25519.service - OpenSSH ed25519 Server Key Generation skipped, no trigger condition checks were met.
+[    9.011355] tgos systemd[1]: sshd-keygen@rsa.service - OpenSSH rsa Server Key Generation skipped, no trigger condition checks were met.
+[    9.011441] tgos systemd[1]: sssd.service - System Security Services Daemon skipped, no trigger condition checks were met.
+[    9.027816] tgos systemd[1]: vboxservice.service - VirtualBox guest services skipped, no trigger condition checks were met.
+[   10.417914] tgos systemd[1]: Starting greenboot-healthcheck.service - Greenboot Health Checks Runner...
+[   10.778429] tgos greenboot[2528]: none
+[   11.044852] tgos greenboot[2523]:  INFO  greenboot::greenboot > Skipping disabled script: 01_repository_dns_check.sh
+[   11.078718] tgos rpm-ostree[2521]: client(id:cli dbus:1.24 unit:greenboot-healthcheck.service uid:0) added; new total=1
+[   11.085508] tgos rpm-ostree[2521]: client(id:cli dbus:1.24 unit:greenboot-healthcheck.service uid:0) vanished; remaining=0
+[   11.096774] tgos greenboot[2523]: Identity:      iTCO_wdt [version 2]
+[   11.096774] tgos greenboot[2523]: Timeout:       30 seconds
+[   11.096774] tgos greenboot[2523]: Timeleft:      600 seconds
+[   11.096774] tgos greenboot[2523]: FLAG           DESCRIPTION               STATUS BOOT-STATUS
+[   11.096774] tgos greenboot[2523]: Identity:      iTCO_wdt [version 2]
+[   11.096774] tgos greenboot[2523]: Timeout:       30 seconds
+[   11.096774] tgos greenboot[2523]: Timeleft:      600 seconds
+[   11.096774] tgos greenboot[2523]: FLAG           DESCRIPTION               STATUS BOOT-STATUS
+[   11.096774] tgos greenboot[2523]:  INFO  greenboot::greenboot > Skipping disabled script: 01_update_platforms_check.sh
+[   11.096774] tgos greenboot[2523]:  INFO  greenboot            > greenboot health-check passed.
+[   11.096774] tgos greenboot[2523]:  INFO  greenboot::greenboot > running green check /usr/lib/greenboot/green.d/50-tgos-failed-updates
+[   11.133413] tgos rpm-ostree[2521]: client(id:cli dbus:1.25 unit:greenboot-healthcheck.service uid:0) added; new total=1
+[   11.137190] tgos rpm-ostree[2521]: client(id:cli dbus:1.25 unit:greenboot-healthcheck.service uid:0) vanished; remaining=0
+[   11.144309] tgos greenboot[2523]:  INFO  greenboot::greenboot > green script /usr/lib/greenboot/green.d/50-tgos-failed-updates success!
+[   11.144427] tgos greenboot[2523]:  INFO  greenboot            > Initial /boot mount state: ro
+[   11.144427] tgos greenboot[2523]:  INFO  greenboot            > Remounting /boot as rw for operation
+[   11.338320] tgos greenboot[2523]:  INFO  greenboot::grub      > Set grubenv: boot_success=1
+[   11.487426] tgos greenboot[2523]:  INFO  greenboot::grub      > Clear grubenv: boot_counter
+[   11.487426] tgos greenboot[2523]:  INFO  greenboot            > Restoring /boot mount to ro
+[   11.977141] tgos systemd[1]: Finished greenboot-healthcheck.service - Greenboot Health Checks Runner.
+[   11.977564] tgos systemd[1]: Reached target greenboot-success.target - GreenBoot Healthcheck Success Target.
+[   11.978274] tgos systemd[1]: Starting lab-early-b.service - Lab probe B: the facts right after greenboot's check (lab VM only)...
+[   12.260583] tgos systemd[1]: Finished lab-early-b.service - Lab probe B: the facts right after greenboot's check (lab VM only).
+[   85.322987] tgos rpm-ostree[2521]: No files matched %transfiletriggerin(lib) for glibc-common
+[   85.322995] tgos rpm-ostree[2521]: No files matched %transfiletriggerin(lib64) for glibc-common
+[   88.164864] tgos rpm-ostree[2521]: Executed %transfiletriggerin(glibc-common) for lib, lib64, usr/lib, usr/lib64 in 2816 ms; 57147 matched files
+[   88.776837] tgos rpm-ostree[2521]: Executed %transfiletriggerin(vlc-libs) for usr/lib64/vlc/plugins in 607 ms; 331 matched files
+[   88.900737] tgos rpm-ostree[2521]: Executed %transfiletriggerin(hicolor-icon-theme) for usr/share/icons/hicolor in 120 ms; 1027 matched files
+[   88.978723] tgos rpm-ostree[2521]: Executed %transfiletriggerin(glib2) for usr/lib64/gio/modules in 77 ms; 7 matched files
+[   89.066684] tgos rpm-ostree[2521]: Executed %transfiletriggerin(glib2) for usr/share/glib-2.0/schemas in 88 ms; 67 matched files
+[   89.106469] tgos rpm-ostree[2521]: Executed %transfiletriggerin(shared-mime-info) for usr/share/mime in 39 ms; 1234 matched files
+[   90.494925] tgos rpm-ostree[2521]: Executed %transfiletriggerin(breeze-icon-theme) for usr/share/icons/breeze in 1354 ms; 19964 matched files
+[   91.822634] tgos rpm-ostree[2521]: Executed %transfiletriggerin(breeze-icon-theme) for usr/share/icons/breeze-dark in 1325 ms; 19964 matched files
+[   91.908042] tgos rpm-ostree[2521]: Executed %transfiletriggerin(adwaita-icon-theme-legacy) for usr/share/icons/AdwaitaLegacy in 79 ms; 1812 matched files
+[   91.913280] tgos rpm-ostree[2521]: No files matched %transfiletriggerin(usr/local/share/fonts) for fontconfig
+[   91.913293] tgos rpm-ostree[2521]: No files matched %transfiletriggerin(usr/share/X11/fonts/TTF) for fontconfig
+[   91.913295] tgos rpm-ostree[2521]: No files matched %transfiletriggerin(usr/share/X11/fonts/Type1) for fontconfig
+[   92.080602] tgos rpm-ostree[2521]: Executed %transfiletriggerin(fontconfig) for usr/local/share/fonts, usr/share/X11/fonts/TTF, usr/share/X11/fonts/Type1, usr/share/fonts in 167 ms; 470 matched files
+[   92.137907] tgos rpm-ostree[2521]: Executed %transfiletriggerin(gdk-pixbuf2) for usr/lib64/gdk-pixbuf-2.0/2.10.0/loaders in 53 ms; 1 matched files
+[   92.141089] tgos rpm-ostree[2521]: No files matched %transfiletriggerin(usr/share/swcatalog/xml) for appstream
+[   92.511175] tgos rpm-ostree[2521]: Executed %transfiletriggerin(systemd-udev) for usr/lib/udev/hwdb.d/ in 368 ms; 49 matched files
+[   92.541581] tgos rpm-ostree[2521]: Executed %transfiletriggerin(systemd-udev) for usr/lib/udev/rules.d/ in 30 ms; 209 matched files
+[   92.607844] tgos rpm-ostree[2521]: Executed %transfiletriggerin(desktop-file-utils) for usr/share/applications in 48 ms; 210 matched files
+[   92.685148] tgos rpm-ostree[2521]: Executed %transfiletriggerin(adwaita-icon-theme) for usr/share/icons/Adwaita in 77 ms; 833 matched files
+[   92.793412] tgos rpm-ostree[2521]: Executed %transfiletriggerin(gtk3) for usr/lib64/gtk-3.0/3.0.0/immodules in 108 ms; 1 matched files
+[   93.599853] tgos rpm-ostree[2521]: Executed %transfiletriggerin(ibus) for usr/share/ibus/component in 795 ms; 10 matched files
+[   93.649644] tgos rpm-ostree[2521]: No files matched %transfiletriggerin(usr/share/vim/vimfiles/doc) for vim-common
+[   93.864873] tgos rpm-ostree[2521]: Executed %transfiletriggerin(xapp-symbolic-icons) for usr/share/icons/hicolor in 109 ms; 1027 matched files
+[   94.037212] tgos rpm-ostree[2521]: Executed %transfiletriggerin(glib2) for usr/lib/gio/modules in 159 ms; 4 matched files
+[   94.097088] tgos rpm-ostree[2521]: Executed %transfiletriggerin(glib2) for usr/share/glib-2.0/schemas in 60 ms; 67 matched files
+[   94.097239] tgos rpm-ostree[2521]: No files matched %transfiletriggerin(usr/local/share/fonts) for fontconfig
+[   94.097246] tgos rpm-ostree[2521]: No files matched %transfiletriggerin(usr/share/X11/fonts/TTF) for fontconfig
+[   94.097248] tgos rpm-ostree[2521]: No files matched %transfiletriggerin(usr/share/X11/fonts/Type1) for fontconfig
+[   94.210269] tgos rpm-ostree[2521]: Executed %transfiletriggerin(fontconfig) for usr/local/share/fonts, usr/share/X11/fonts/TTF, usr/share/X11/fonts/Type1, usr/share/fonts in 113 ms; 470 matched files
+[   94.288773] tgos rpm-ostree[2521]: Executed %transfiletriggerin(gdk-pixbuf2) for usr/lib/gdk-pixbuf-2.0/2.10.0/loaders in 78 ms; 1 matched files
+[   94.288963] tgos rpm-ostree[2521]: No files matched %transfiletriggerin(usr/lib/gtk-3.0/3.0.0/immodules) for gtk3
+[   94.609963] tgos rpm-ostree[2521]: Executed %transfiletriggerin(oxygen-icon-theme) for usr/share/icons/oxygen in 293 ms; 13604 matched files
+[   95.355892] tgos rpm-ostree[2521]: Executed %transfiletriggerin(info) for usr/share/info in 745 ms; 77 matched files
+[  113.037137] tgos systemd[1]: Finished greenboot-set-rollback-trigger.service - Greenboot Rollback trigger.
+[  132.323836] tgos sudo[4580]:     tgos : PWD=/var/home/tgos ; USER=root ; COMMAND=/usr/sbin/install -d -m 0755 /etc/greenboot/check/required.d
+[  132.333796] tgos sudo[4584]:     tgos : PWD=/var/home/tgos ; USER=root ; COMMAND=/usr/sbin/tee /etc/greenboot/check/required.d/99-lab-fail.sh
+[  132.340958] tgos sudo[4587]:     tgos : PWD=/var/home/tgos ; USER=root ; COMMAND=/usr/sbin/chmod 0755 /etc/greenboot/check/required.d/99-lab-fail.sh
+[  132.499305] tgos sudo[4593]:     tgos : PWD=/var/home/tgos ; USER=root ; COMMAND=/etc/greenboot/check/required.d/99-lab-fail.sh
+[  253.229945] tgos systemd[1]: Stopped target greenboot-success.target - GreenBoot Healthcheck Success Target.
+[  253.230161] tgos systemd[1]: Stopped target bootc-status-updated-onboot.target - Bootc status trigger state sync.
+[  253.242851] tgos systemd[1]: greenboot-healthcheck.service: Deactivated successfully.
+[  253.242965] tgos systemd[1]: Stopped greenboot-healthcheck.service - Greenboot Health Checks Runner.
+[  253.245605] tgos systemd[1]: Stopping greenboot-set-rollback-trigger.service - Greenboot Rollback trigger...
+[  253.373492] tgos greenboot[5074]: none
+[  253.541963] tgos greenboot[5047]:  INFO  greenboot::handler > System detected as rpm-ostree (status.booted.image is null or absent)
+[  253.685270] tgos greenboot[5047]:  WARN  greenboot::handler > Error parsing rpm-ostree status
+[  253.685270] tgos greenboot[5047]:  INFO  greenboot          > No staged deployment found; nothing to do.
+[  253.727789] tgos systemd[1]: plymouth-switch-root-initramfs.service - Tell Plymouth To Jump To initramfs skipped, no trigger condition checks were met.
+[  253.902966] tgos tgos-failed-updates[5139]: an update is loaded, but greenboot's trigger names none: its starts are not counted
+[  253.908017] tgos systemd[1]: greenboot-set-rollback-trigger.service: Deactivated successfully.
+[  253.908238] tgos systemd[1]: Stopped greenboot-set-rollback-trigger.service - Greenboot Rollback trigger.
+[  254.190985] tgos systemd[1]: Stopping tgos-count-next-starts.service - TGOS: count the next starts of this version, so that GRUB starts the previous one after starts that stop...
+[  254.266032] tgos systemd[1]: tgos-count-next-starts.service: Deactivated successfully.
+[  254.266158] tgos systemd[1]: Stopped tgos-count-next-starts.service - TGOS: count the next starts of this version, so that GRUB starts the previous one after starts that stop.
+
+######## start 7f2270a92baa467f81a4c20149dc789f: [    1.611338] tgos kernel: Linux version 7.3.6-ogc4.1.fc45.
+## the lab probe before greenboot check (grubenv)
+## grubenv
+boot_success=1
+tgos_counted=running:sha256:8d5ac94c33f69eb0c3578e96ce12cdc69b90cb4cced4ee52cf2cebc0b970f997
+## greenboot, tgos-failed-updates, tgos-count-next-starts, the lab check
+[    1.615428] tgos systemd[1]: memstrack.service - Memstrack Anylazing Service skipped, no trigger condition checks were met.
+[    2.147017] tgos systemd[1]: Starting dracut-pre-trigger.service - dracut pre-trigger hook...
+[    2.154770] tgos dracut-pre-trigger[454]: rd.md=0: removing MD RAID activation
+[    2.163823] tgos systemd[1]: Finished dracut-pre-trigger.service - dracut pre-trigger hook.
+[    2.164380] tgos systemd[1]: Starting systemd-udev-trigger.service - Coldplug All udev Devices...
+[    2.214389] tgos systemd[1]: Finished systemd-udev-trigger.service - Coldplug All udev Devices.
+[    3.121240] tgos systemd[1]: bootc-root-setup.service - bootc setup root skipped, no trigger condition checks were met.
+[    3.244429] tgos systemd[1]: bootc-root-setup.service - bootc setup root skipped, no trigger condition checks were met.
+[    3.246281] tgos systemd[1]: systemd-udev-trigger.service: Deactivated successfully.
+[    3.246306] tgos systemd[1]: Stopped systemd-udev-trigger.service - Coldplug All udev Devices.
+[    3.246359] tgos systemd[1]: dracut-pre-trigger.service: Deactivated successfully.
+[    3.246385] tgos systemd[1]: Stopped dracut-pre-trigger.service - dracut pre-trigger hook.
+[    5.188902] tgos systemd[1]: Starting systemd-udev-trigger.service - Coldplug All udev Devices...
+[    5.201084] tgos systemd[1]: Finished systemd-udev-trigger.service - Coldplug All udev Devices.
+[    5.202481] tgos kernel: audit: type=1130 audit(1797915559.534:9): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-udev-trigger comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=succ
+[    6.110028] tgos systemd[1]: systemd-repart.service - Repartition Root Disk skipped, no trigger condition checks were met.
+[    6.484208] tgos systemd[1]: systemd-boot-random-seed.service - Update Boot Loader Random Seed skipped, no trigger condition checks were met.
+[    6.484295] tgos systemd[1]: systemd-confext.service - Merge System Configuration Images into /etc/ skipped, no trigger condition checks were met.
+[    6.484343] tgos systemd[1]: systemd-sysext.service - Merge System Extension Images into /usr/ and /opt/ skipped, no trigger condition checks were met.
+[    6.554698] tgos systemd[1]: proc-sys-fs-binfmt_misc.automount: Got automount request for /proc/sys/fs/binfmt_misc, triggered by 943 (systemd-binfmt)
+[    7.056033] tgos systemd[1]: Starting tgos-count-next-starts.service - TGOS: count the next starts of this version, so that GRUB starts the previous one after starts that stop...
+[    7.065438] tgos systemd[1]: Finished tgos-count-next-starts.service - TGOS: count the next starts of this version, so that GRUB starts the previous one after starts that stop.
+[    8.033056] tgos systemd[1]: Reached target bootc-status-updated-onboot.target - Bootc status trigger state sync.
+[    8.040286] tgos systemd[1]: ostree-boot-complete.service - OSTree Complete Boot skipped, no trigger condition checks were met.
+[    8.106111] tgos systemd[1]: sshd-keygen@ecdsa.service - OpenSSH ecdsa Server Key Generation skipped, no trigger condition checks were met.
+[    8.106121] tgos systemd[1]: sshd-keygen@ed25519.service - OpenSSH ed25519 Server Key Generation skipped, no trigger condition checks were met.
+[    8.106130] tgos systemd[1]: sshd-keygen@rsa.service - OpenSSH rsa Server Key Generation skipped, no trigger condition checks were met.
+[    8.106170] tgos systemd[1]: sssd.service - System Security Services Daemon skipped, no trigger condition checks were met.
+[    8.140128] tgos systemd[1]: vboxservice.service - VirtualBox guest services skipped, no trigger condition checks were met.
+[    9.641096] tgos systemd[1]: Starting greenboot-healthcheck.service - Greenboot Health Checks Runner...
+[   10.556604] tgos greenboot[2578]: none
+[   12.136180] tgos greenboot[2577]:  INFO  greenboot::greenboot > Skipping disabled script: 01_repository_dns_check.sh
+[   12.177759] tgos rpm-ostree[2524]: client(id:cli dbus:1.27 unit:greenboot-healthcheck.service uid:0) added; new total=1
+[   12.183051] tgos rpm-ostree[2524]: client(id:cli dbus:1.27 unit:greenboot-healthcheck.service uid:0) vanished; remaining=0
+[   12.189740] tgos greenboot[2577]: Identity:      iTCO_wdt [version 2]
+[   12.189740] tgos greenboot[2577]: Timeout:       30 seconds
+[   12.189740] tgos greenboot[2577]: Timeleft:      24 seconds
+[   12.189740] tgos greenboot[2577]: FLAG           DESCRIPTION               STATUS BOOT-STATUS
+[   12.189740] tgos greenboot[2577]: Identity:      iTCO_wdt [version 2]
+[   12.189740] tgos greenboot[2577]: Timeout:       30 seconds
+[   12.189740] tgos greenboot[2577]: Timeleft:      24 seconds
+[   12.189740] tgos greenboot[2577]: FLAG           DESCRIPTION               STATUS BOOT-STATUS
+[   12.189740] tgos greenboot[2577]:  INFO  greenboot::greenboot > running required check /etc/greenboot/check/required.d/99-lab-fail.sh
+[   12.776953] tgos greenboot[2577]:  ERROR greenboot::greenboot > required script error:
+[   12.776953] tgos greenboot[2577]:  ERROR greenboot::greenboot > required script /etc/greenboot/check/required.d/99-lab-fail.sh failed!
+[   12.776953] tgos greenboot[2577]: lab: the new deployment: fail
+[   12.776953] tgos greenboot[2577]:  ERROR greenboot            > Greenboot error: required health-check failed, skipping remaining scripts
+[   12.777221] tgos greenboot[2577]:  INFO  greenboot            > Initial /boot mount state: rw
+[   12.777221] tgos greenboot[2577]:  INFO  greenboot            > /boot is already rw; no remount needed
+[   13.547210] tgos greenboot[2577]:  INFO  greenboot::grub      > Set grubenv: boot_success=0
+[   13.917586] tgos greenboot[2577]:  INFO  greenboot            > First health check failure, setting boot counter to 3
+[   13.917658] tgos greenboot[2577]:  INFO  greenboot            > Initial /boot mount state: rw
+[   13.917658] tgos greenboot[2577]:  INFO  greenboot            > /boot is already rw; no remount needed
+[   14.184639] tgos greenboot[2577]:  INFO  greenboot::grub      > boot_counter does not exists
+[   14.184639] tgos greenboot[2577]:  INFO  greenboot::grub      > setting boot counter
+[   14.305418] tgos greenboot[2577]:  INFO  greenboot::grub      > Set grubenv: boot_counter=3
+[   14.409271] tgos greenboot[2577]:  INFO  greenboot::handler   > restarting the system
+[   14.412415] tgos systemd-logind[2255]: reboot requested from client PID 2777 ('systemctl') (unit greenboot-healthcheck.service)...
+[   14.425275] tgos greenboot[2577]: Error: greenboot healthcheck failed
+[   14.425907] tgos systemd[1]: greenboot-healthcheck.service: Main process exited, code=exited, status=1/FAILURE
+[   14.425992] tgos systemd[1]: greenboot-healthcheck.service: Failed with result 'exit-code'.
+[   14.426179] tgos systemd[1]: Stopped greenboot-healthcheck.service - Greenboot Health Checks Runner.
+[   14.428823] tgos systemd[1]: Stopped target bootc-status-updated-onboot.target - Bootc status trigger state sync.
+[   14.839200] tgos systemd[1]: plymouth-switch-root-initramfs.service - Tell Plymouth To Jump To initramfs skipped, no trigger condition checks were met.
+[   15.931026] tgos systemd[1]: Stopping tgos-count-next-starts.service - TGOS: count the next starts of this version, so that GRUB starts the previous one after starts that stop...
+[   15.964843] tgos tgos-failed-updates[2894]: greenboot's check has not passed in this start (no note of `record` for it): the next starts are not counted (D-135)
+[   15.993845] tgos systemd[1]: tgos-count-next-starts.service: Deactivated successfully.
+[   15.993914] tgos systemd[1]: Stopped tgos-count-next-starts.service - TGOS: count the next starts of this version, so that GRUB starts the previous one after starts that stop.
+
+######## start 2b57f89fdaf341d39a0f1a9b7cd2093b: [    1.612719] tgos kernel: Linux version 7.3.6-ogc4.1.fc45.
+## the lab probe before greenboot check (grubenv)
+## grubenv
+boot_success=0
+tgos_counted=running:sha256:8d5ac94c33f69eb0c3578e96ce12cdc69b90cb4cced4ee52cf2cebc0b970f997
+boot_counter=2
+## greenboot, tgos-failed-updates, tgos-count-next-starts, the lab check
+[    1.621292] tgos systemd[1]: memstrack.service - Memstrack Anylazing Service skipped, no trigger condition checks were met.
+[    2.154315] tgos systemd[1]: Starting dracut-pre-trigger.service - dracut pre-trigger hook...
+[    2.160059] tgos dracut-pre-trigger[479]: rd.md=0: removing MD RAID activation
+[    2.169157] tgos systemd[1]: Finished dracut-pre-trigger.service - dracut pre-trigger hook.
+[    2.169772] tgos systemd[1]: Starting systemd-udev-trigger.service - Coldplug All udev Devices...
+[    2.215157] tgos systemd[1]: Finished systemd-udev-trigger.service - Coldplug All udev Devices.
+[    3.107104] tgos systemd[1]: bootc-root-setup.service - bootc setup root skipped, no trigger condition checks were met.
+[    3.241541] tgos systemd[1]: bootc-root-setup.service - bootc setup root skipped, no trigger condition checks were met.
+[    3.244486] tgos systemd[1]: systemd-udev-trigger.service: Deactivated successfully.
+[    3.244543] tgos systemd[1]: Stopped systemd-udev-trigger.service - Coldplug All udev Devices.
+[    3.244702] tgos systemd[1]: dracut-pre-trigger.service: Deactivated successfully.
+[    3.244756] tgos systemd[1]: Stopped dracut-pre-trigger.service - dracut pre-trigger hook.
+[    5.012851] tgos systemd[1]: Starting systemd-udev-trigger.service - Coldplug All udev Devices...
+[    5.057272] tgos systemd[1]: Finished systemd-udev-trigger.service - Coldplug All udev Devices.
+[    5.058009] tgos kernel: audit: type=1130 audit(1797915586.391:10): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-udev-trigger comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=suc
+[    5.068339] tgos systemd[1]: systemd-sysusers.service - Create System Users skipped, no trigger condition checks were met.
+[    5.088291] tgos systemd[1]: systemd-repart.service - Repartition Root Disk skipped, no trigger condition checks were met.
+[    6.029791] tgos systemd[1]: systemd-confext.service - Merge System Configuration Images into /etc/ skipped, no trigger condition checks were met.
+[    6.029847] tgos systemd[1]: systemd-sysext.service - Merge System Extension Images into /usr/ and /opt/ skipped, no trigger condition checks were met.
+[    6.040345] tgos systemd[1]: proc-sys-fs-binfmt_misc.automount: Got automount request for /proc/sys/fs/binfmt_misc, triggered by 936 (systemd-binfmt)
+[    6.050753] tgos systemd[1]: systemd-boot-random-seed.service - Update Boot Loader Random Seed skipped, no trigger condition checks were met.
+[    6.382785] tgos systemd[1]: Starting tgos-count-next-starts.service - TGOS: count the next starts of this version, so that GRUB starts the previous one after starts that stop...
+[    6.388560] tgos systemd[1]: Finished tgos-count-next-starts.service - TGOS: count the next starts of this version, so that GRUB starts the previous one after starts that stop.
+[    6.414933] tgos systemd[1]: ldconfig.service - Rebuild Dynamic Linker Cache skipped, no trigger condition checks were met.
+[    6.415403] tgos systemd[1]: systemd-update-done.service - Update is Completed skipped, no trigger condition checks were met.
+[    7.136997] tgos systemd[1]: Reached target bootc-status-updated-onboot.target - Bootc status trigger state sync.
+[    7.143255] tgos systemd[1]: ostree-boot-complete.service - OSTree Complete Boot skipped, no trigger condition checks were met.
+[    7.231544] tgos systemd[1]: sshd-keygen@ecdsa.service - OpenSSH ecdsa Server Key Generation skipped, no trigger condition checks were met.
+[    7.231580] tgos systemd[1]: sshd-keygen@ed25519.service - OpenSSH ed25519 Server Key Generation skipped, no trigger condition checks were met.
+[    7.231605] tgos systemd[1]: sshd-keygen@rsa.service - OpenSSH rsa Server Key Generation skipped, no trigger condition checks were met.
+[    7.232047] tgos systemd[1]: sssd.service - System Security Services Daemon skipped, no trigger condition checks were met.
+[    7.254719] tgos systemd[1]: vboxservice.service - VirtualBox guest services skipped, no trigger condition checks were met.
+[    8.357123] tgos systemd[1]: Starting greenboot-healthcheck.service - Greenboot Health Checks Runner...
+[    8.634491] tgos greenboot[2562]: none
+[    8.910532] tgos greenboot[2561]:  INFO  greenboot::greenboot > Skipping disabled script: 01_repository_dns_check.sh
+[    8.963287] tgos rpm-ostree[2488]: client(id:cli dbus:1.27 unit:greenboot-healthcheck.service uid:0) added; new total=1
+[    8.967313] tgos rpm-ostree[2488]: client(id:cli dbus:1.27 unit:greenboot-healthcheck.service uid:0) vanished; remaining=0
+[    8.972013] tgos greenboot[2561]: Identity:      iTCO_wdt [version 2]
+[    8.972013] tgos greenboot[2561]: Timeout:       30 seconds
+[    8.972013] tgos greenboot[2561]: Timeleft:      600 seconds
+[    8.972013] tgos greenboot[2561]: FLAG           DESCRIPTION               STATUS BOOT-STATUS
+[    8.972013] tgos greenboot[2561]: Identity:      iTCO_wdt [version 2]
+[    8.972013] tgos greenboot[2561]: Timeout:       30 seconds
+[    8.972013] tgos greenboot[2561]: Timeleft:      600 seconds
+[    8.972013] tgos greenboot[2561]: FLAG           DESCRIPTION               STATUS BOOT-STATUS
+[    8.972686] tgos greenboot[2561]:  INFO  greenboot::greenboot > running required check /etc/greenboot/check/required.d/99-lab-fail.sh
+[    9.057379] tgos greenboot[2561]:  ERROR greenboot::greenboot > required script error:
+[    9.057379] tgos greenboot[2561]:  ERROR greenboot::greenboot > required script /etc/greenboot/check/required.d/99-lab-fail.sh failed!
+[    9.057379] tgos greenboot[2561]: lab: the new deployment: fail
+[    9.057379] tgos greenboot[2561]:  ERROR greenboot            > Greenboot error: required health-check failed, skipping remaining scripts
+[    9.057518] tgos greenboot[2561]:  INFO  greenboot            > Initial /boot mount state: rw
+[    9.057518] tgos greenboot[2561]:  INFO  greenboot            > /boot is already rw; no remount needed
+[    9.206143] tgos greenboot[2561]:  INFO  greenboot::grub      > Set grubenv: boot_success=0
+[    9.340385] tgos greenboot[2561]:  INFO  greenboot            > Boot counter is 2, rebooting to try again
+[    9.460100] tgos greenboot[2561]:  INFO  greenboot::handler   > restarting the system
+[    9.462682] tgos systemd-logind[2365]: reboot requested from client PID 2757 ('systemctl') (unit greenboot-healthcheck.service)...
+[    9.475089] tgos systemd[1]: greenboot-healthcheck.service: Main process exited, code=exited, status=1/FAILURE
+[    9.477116] tgos greenboot[2561]: Error: greenboot healthcheck failed
+[    9.475169] tgos systemd[1]: greenboot-healthcheck.service: Failed with result 'exit-code'.
+[    9.475329] tgos systemd[1]: Stopped greenboot-healthcheck.service - Greenboot Health Checks Runner.
+[    9.477487] tgos systemd[1]: Stopped target bootc-status-updated-onboot.target - Bootc status trigger state sync.
+[    9.886866] tgos systemd[1]: plymouth-switch-root-initramfs.service - Tell Plymouth To Jump To initramfs skipped, no trigger condition checks were met.
+[   10.679414] tgos systemd[1]: Stopping tgos-count-next-starts.service - TGOS: count the next starts of this version, so that GRUB starts the previous one after starts that stop...
+[   10.712351] tgos tgos-failed-updates[2873]: greenboot's check has not passed in this start (no note of `record` for it): the next starts are not counted (D-135)
+[   10.726550] tgos systemd[1]: tgos-count-next-starts.service: Deactivated successfully.
+[   10.726617] tgos systemd[1]: Stopped tgos-count-next-starts.service - TGOS: count the next starts of this version, so that GRUB starts the previous one after starts that stop.
+
+######## start d9af7465c3fd47279023d70fa4d89bac: [    1.603161] tgos kernel: Linux version 7.3.6-ogc4.1.fc45.
+## the lab probe before greenboot check (grubenv)
+## grubenv
+boot_success=0
+tgos_counted=running:sha256:8d5ac94c33f69eb0c3578e96ce12cdc69b90cb4cced4ee52cf2cebc0b970f997
+boot_counter=1
+## greenboot, tgos-failed-updates, tgos-count-next-starts, the lab check
+[    1.607668] tgos systemd[1]: memstrack.service - Memstrack Anylazing Service skipped, no trigger condition checks were met.
+[    2.161274] tgos systemd[1]: Starting dracut-pre-trigger.service - dracut pre-trigger hook...
+[    2.166925] tgos dracut-pre-trigger[457]: rd.md=0: removing MD RAID activation
+[    2.177755] tgos systemd[1]: Finished dracut-pre-trigger.service - dracut pre-trigger hook.
+[    2.178394] tgos systemd[1]: Starting systemd-udev-trigger.service - Coldplug All udev Devices...
+[    2.221326] tgos systemd[1]: Finished systemd-udev-trigger.service - Coldplug All udev Devices.
+[    3.116097] tgos systemd[1]: bootc-root-setup.service - bootc setup root skipped, no trigger condition checks were met.
+[    3.234456] tgos systemd[1]: bootc-root-setup.service - bootc setup root skipped, no trigger condition checks were met.
+[    3.244241] tgos systemd[1]: systemd-udev-trigger.service: Deactivated successfully.
+[    3.244269] tgos systemd[1]: Stopped systemd-udev-trigger.service - Coldplug All udev Devices.
+[    3.244306] tgos systemd[1]: dracut-pre-trigger.service: Deactivated successfully.
+[    3.244336] tgos systemd[1]: Stopped dracut-pre-trigger.service - dracut pre-trigger hook.
+[    4.906860] tgos systemd[1]: Starting systemd-udev-trigger.service - Coldplug All udev Devices...
+[    4.938291] tgos systemd[1]: Finished systemd-udev-trigger.service - Coldplug All udev Devices.
+[    4.938954] tgos kernel: audit: type=1130 audit(1797915608.279:10): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-udev-trigger comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=suc
+[    4.970985] tgos systemd[1]: systemd-sysusers.service - Create System Users skipped, no trigger condition checks were met.
+[    4.988038] tgos systemd[1]: systemd-repart.service - Repartition Root Disk skipped, no trigger condition checks were met.
+[    5.917026] tgos systemd[1]: systemd-confext.service - Merge System Configuration Images into /etc/ skipped, no trigger condition checks were met.
+[    5.917090] tgos systemd[1]: systemd-sysext.service - Merge System Extension Images into /usr/ and /opt/ skipped, no trigger condition checks were met.
+[    5.931111] tgos systemd[1]: proc-sys-fs-binfmt_misc.automount: Got automount request for /proc/sys/fs/binfmt_misc, triggered by 937 (systemd-binfmt)
+[    5.935702] tgos systemd[1]: systemd-boot-random-seed.service - Update Boot Loader Random Seed skipped, no trigger condition checks were met.
+[    6.456949] tgos systemd[1]: Starting tgos-count-next-starts.service - TGOS: count the next starts of this version, so that GRUB starts the previous one after starts that stop...
+[    6.466124] tgos systemd[1]: Finished tgos-count-next-starts.service - TGOS: count the next starts of this version, so that GRUB starts the previous one after starts that stop.
+[    6.486058] tgos systemd[1]: ldconfig.service - Rebuild Dynamic Linker Cache skipped, no trigger condition checks were met.
+[    6.486146] tgos systemd[1]: systemd-update-done.service - Update is Completed skipped, no trigger condition checks were met.
+[    7.001152] tgos systemd[1]: Reached target bootc-status-updated-onboot.target - Bootc status trigger state sync.
+[    7.013655] tgos systemd[1]: ostree-boot-complete.service - OSTree Complete Boot skipped, no trigger condition checks were met.
+[    7.075692] tgos systemd[1]: sshd-keygen@ecdsa.service - OpenSSH ecdsa Server Key Generation skipped, no trigger condition checks were met.
+[    7.075704] tgos systemd[1]: sshd-keygen@ed25519.service - OpenSSH ed25519 Server Key Generation skipped, no trigger condition checks were met.
+[    7.075713] tgos systemd[1]: sshd-keygen@rsa.service - OpenSSH rsa Server Key Generation skipped, no trigger condition checks were met.
+[    7.075927] tgos systemd[1]: sssd.service - System Security Services Daemon skipped, no trigger condition checks were met.
+[    7.098171] tgos systemd[1]: vboxservice.service - VirtualBox guest services skipped, no trigger condition checks were met.
+[    8.255288] tgos systemd[1]: Starting greenboot-healthcheck.service - Greenboot Health Checks Runner...
+[    8.547026] tgos greenboot[2566]: none
+[    8.788068] tgos greenboot[2565]:  INFO  greenboot::greenboot > Skipping disabled script: 01_repository_dns_check.sh
+[    8.801352] tgos rpm-ostree[2515]: client(id:cli dbus:1.25 unit:greenboot-healthcheck.service uid:0) added; new total=1
+[    8.805371] tgos rpm-ostree[2515]: client(id:cli dbus:1.25 unit:greenboot-healthcheck.service uid:0) vanished; remaining=0
+[    8.808603] tgos greenboot[2565]: Identity:      iTCO_wdt [version 2]
+[    8.808603] tgos greenboot[2565]: Timeout:       30 seconds
+[    8.808603] tgos greenboot[2565]: Timeleft:      600 seconds
+[    8.808603] tgos greenboot[2565]: FLAG           DESCRIPTION               STATUS BOOT-STATUS
+[    8.808603] tgos greenboot[2565]: Identity:      iTCO_wdt [version 2]
+[    8.808603] tgos greenboot[2565]: Timeout:       30 seconds
+[    8.808603] tgos greenboot[2565]: Timeleft:      600 seconds
+[    8.808603] tgos greenboot[2565]: FLAG           DESCRIPTION               STATUS BOOT-STATUS
+[    8.808735] tgos greenboot[2565]:  INFO  greenboot::greenboot > running required check /etc/greenboot/check/required.d/99-lab-fail.sh
+[    8.877490] tgos greenboot[2565]:  ERROR greenboot::greenboot > required script error:
+[    8.877490] tgos greenboot[2565]:  ERROR greenboot::greenboot > required script /etc/greenboot/check/required.d/99-lab-fail.sh failed!
+[    8.877490] tgos greenboot[2565]: lab: the new deployment: fail
+[    8.877490] tgos greenboot[2565]:  ERROR greenboot            > Greenboot error: required health-check failed, skipping remaining scripts
+[    8.877590] tgos greenboot[2565]:  INFO  greenboot            > Initial /boot mount state: rw
+[    8.877590] tgos greenboot[2565]:  INFO  greenboot            > /boot is already rw; no remount needed
+[    9.013682] tgos greenboot[2565]:  INFO  greenboot::grub      > Set grubenv: boot_success=0
+[    9.154612] tgos greenboot[2565]:  INFO  greenboot            > Boot counter is 1, rebooting to try again
+[    9.313412] tgos greenboot[2565]:  INFO  greenboot::handler   > restarting the system
+[    9.315881] tgos systemd-logind[2245]: reboot requested from client PID 2759 ('systemctl') (unit greenboot-healthcheck.service)...
+[    9.355551] tgos greenboot[2565]: Error: greenboot healthcheck failed
+[    9.332949] tgos systemd[1]: Stopped target bootc-status-updated-onboot.target - Bootc status trigger state sync.
+[    9.354660] tgos systemd[1]: greenboot-healthcheck.service: Main process exited, code=exited, status=1/FAILURE
+[    9.354686] tgos systemd[1]: greenboot-healthcheck.service: Failed with result 'exit-code'.
+[    9.354763] tgos systemd[1]: Stopped greenboot-healthcheck.service - Greenboot Health Checks Runner.
+[    9.732010] tgos systemd[1]: plymouth-switch-root-initramfs.service - Tell Plymouth To Jump To initramfs skipped, no trigger condition checks were met.
+[   10.079672] tgos systemd[1]: Stopping tgos-count-next-starts.service - TGOS: count the next starts of this version, so that GRUB starts the previous one after starts that stop...
+[   10.117984] tgos tgos-failed-updates[2860]: greenboot's check has not passed in this start (no note of `record` for it): the next starts are not counted (D-135)
+[   10.136892] tgos systemd[1]: tgos-count-next-starts.service: Deactivated successfully.
+[   10.136985] tgos systemd[1]: Stopped tgos-count-next-starts.service - TGOS: count the next starts of this version, so that GRUB starts the previous one after starts that stop.
+
+######## start 3bf787a0c97e4a7ebbcb9971b048a63c: [    1.612816] tgos kernel: Linux version 7.3.6-ogc4.1.fc45.
+## the lab probe before greenboot check (grubenv)
+## grubenv
+boot_success=0
+tgos_counted=running:sha256:8d5ac94c33f69eb0c3578e96ce12cdc69b90cb4cced4ee52cf2cebc0b970f997
+boot_counter=0
+## greenboot, tgos-failed-updates, tgos-count-next-starts, the lab check
+[    1.617761] tgos systemd[1]: memstrack.service - Memstrack Anylazing Service skipped, no trigger condition checks were met.
+[    2.145341] tgos systemd[1]: Starting dracut-pre-trigger.service - dracut pre-trigger hook...
+[    2.154924] tgos dracut-pre-trigger[453]: rd.md=0: removing MD RAID activation
+[    2.164489] tgos systemd[1]: Finished dracut-pre-trigger.service - dracut pre-trigger hook.
+[    2.164969] tgos systemd[1]: Starting systemd-udev-trigger.service - Coldplug All udev Devices...
+[    2.208194] tgos systemd[1]: Finished systemd-udev-trigger.service - Coldplug All udev Devices.
+[    3.113304] tgos systemd[1]: bootc-root-setup.service - bootc setup root skipped, no trigger condition checks were met.
+[    3.225093] tgos systemd[1]: bootc-root-setup.service - bootc setup root skipped, no trigger condition checks were met.
+[    3.227485] tgos systemd[1]: systemd-udev-trigger.service: Deactivated successfully.
+[    3.227515] tgos systemd[1]: Stopped systemd-udev-trigger.service - Coldplug All udev Devices.
+[    3.227566] tgos systemd[1]: dracut-pre-trigger.service: Deactivated successfully.
+[    3.227597] tgos systemd[1]: Stopped dracut-pre-trigger.service - dracut pre-trigger hook.
+[    4.929310] tgos systemd[1]: Starting systemd-udev-trigger.service - Coldplug All udev Devices...
+[    4.969850] tgos systemd[1]: Finished systemd-udev-trigger.service - Coldplug All udev Devices.
+[    4.970039] tgos kernel: audit: type=1130 audit(1797915629.307:10): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-udev-trigger comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=suc
+[    4.996334] tgos systemd[1]: systemd-sysusers.service - Create System Users skipped, no trigger condition checks were met.
+[    5.016537] tgos systemd[1]: systemd-repart.service - Repartition Root Disk skipped, no trigger condition checks were met.
+[    5.973696] tgos systemd[1]: systemd-confext.service - Merge System Configuration Images into /etc/ skipped, no trigger condition checks were met.
+[    5.973902] tgos systemd[1]: systemd-sysext.service - Merge System Extension Images into /usr/ and /opt/ skipped, no trigger condition checks were met.
+[    5.978257] tgos systemd[1]: proc-sys-fs-binfmt_misc.automount: Got automount request for /proc/sys/fs/binfmt_misc, triggered by 937 (systemd-binfmt)
+[    6.002695] tgos systemd[1]: systemd-boot-random-seed.service - Update Boot Loader Random Seed skipped, no trigger condition checks were met.
+[    6.570646] tgos systemd[1]: Starting tgos-count-next-starts.service - TGOS: count the next starts of this version, so that GRUB starts the previous one after starts that stop...
+[    6.577394] tgos systemd[1]: Finished tgos-count-next-starts.service - TGOS: count the next starts of this version, so that GRUB starts the previous one after starts that stop.
+[    6.598797] tgos systemd[1]: ldconfig.service - Rebuild Dynamic Linker Cache skipped, no trigger condition checks were met.
+[    6.598883] tgos systemd[1]: systemd-update-done.service - Update is Completed skipped, no trigger condition checks were met.
+[    7.081823] tgos systemd[1]: Reached target bootc-status-updated-onboot.target - Bootc status trigger state sync.
+[    7.091088] tgos systemd[1]: ostree-boot-complete.service - OSTree Complete Boot skipped, no trigger condition checks were met.
+[    7.157122] tgos systemd[1]: sshd-keygen@ecdsa.service - OpenSSH ecdsa Server Key Generation skipped, no trigger condition checks were met.
+[    7.157132] tgos systemd[1]: sshd-keygen@ed25519.service - OpenSSH ed25519 Server Key Generation skipped, no trigger condition checks were met.
+[    7.157141] tgos systemd[1]: sshd-keygen@rsa.service - OpenSSH rsa Server Key Generation skipped, no trigger condition checks were met.
+[    7.157180] tgos systemd[1]: sssd.service - System Security Services Daemon skipped, no trigger condition checks were met.
+[    7.181316] tgos systemd[1]: vboxservice.service - VirtualBox guest services skipped, no trigger condition checks were met.
+[    8.353544] tgos systemd[1]: Starting greenboot-healthcheck.service - Greenboot Health Checks Runner...
+[    8.668544] tgos greenboot[2574]: none
+[    8.915237] tgos greenboot[2573]:  INFO  greenboot::greenboot > Skipping disabled script: 01_repository_dns_check.sh
+[    8.933578] tgos rpm-ostree[2526]: client(id:cli dbus:1.25 unit:greenboot-healthcheck.service uid:0) added; new total=1
+[    8.941123] tgos rpm-ostree[2526]: client(id:cli dbus:1.25 unit:greenboot-healthcheck.service uid:0) vanished; remaining=0
+[    8.946236] tgos greenboot[2573]: Identity:      iTCO_wdt [version 2]
+[    8.946236] tgos greenboot[2573]: Timeout:       30 seconds
+[    8.946236] tgos greenboot[2573]: Timeleft:      600 seconds
+[    8.946236] tgos greenboot[2573]: FLAG           DESCRIPTION               STATUS BOOT-STATUS
+[    8.946236] tgos greenboot[2573]: Identity:      iTCO_wdt [version 2]
+[    8.946236] tgos greenboot[2573]: Timeout:       30 seconds
+[    8.946236] tgos greenboot[2573]: Timeleft:      600 seconds
+[    8.946236] tgos greenboot[2573]: FLAG           DESCRIPTION               STATUS BOOT-STATUS
+[    8.946236] tgos greenboot[2573]:  INFO  greenboot::greenboot > running required check /etc/greenboot/check/required.d/99-lab-fail.sh
+[    9.051155] tgos greenboot[2573]:  ERROR greenboot::greenboot > required script error:
+[    9.051155] tgos greenboot[2573]:  ERROR greenboot::greenboot > required script /etc/greenboot/check/required.d/99-lab-fail.sh failed!
+[    9.051155] tgos greenboot[2573]: lab: the new deployment: fail
+[    9.051155] tgos greenboot[2573]:  ERROR greenboot            > Greenboot error: required health-check failed, skipping remaining scripts
+[    9.051344] tgos greenboot[2573]:  INFO  greenboot            > Initial /boot mount state: rw
+[    9.051344] tgos greenboot[2573]:  INFO  greenboot            > /boot is already rw; no remount needed
+[    9.171584] tgos greenboot[2573]:  INFO  greenboot::grub      > Set grubenv: boot_success=0
+[    9.469927] tgos greenboot[2573]:  WARN  greenboot            > Boot counter exhausted but no rollback trigger set (neither greenboot_next_deployment_id nor greenboot_rollback_trigger) - manual intervention required
+[    9.469927] tgos greenboot[2573]: Error: Manual intervention required - no rollback trigger
+[    9.470474] tgos systemd[1]: greenboot-healthcheck.service: Main process exited, code=exited, status=1/FAILURE
+[    9.470539] tgos systemd[1]: greenboot-healthcheck.service: Failed with result 'exit-code'.
+[    9.470767] tgos systemd[1]: Failed to start greenboot-healthcheck.service - Greenboot Health Checks Runner.
+[    9.470848] tgos systemd[1]: Dependency failed for greenboot-success.target - GreenBoot Healthcheck Success Target.
+[    9.470877] tgos systemd[1]: greenboot-success.target: Job greenboot-success.target/start failed with result 'dependency'.
+[    9.471974] tgos systemd[1]: Starting lab-early-b.service - Lab probe B: the facts right after greenboot's check (lab VM only)...
+[   30.129332] tgos systemd[1]: Finished lab-early-b.service - Lab probe B: the facts right after greenboot's check (lab VM only).
+[  154.321840] tgos systemd[2947]: grub-boot-success.service - Mark boot as successful skipped, unmet condition check ConditionPathExists=!/usr/libexec/greenboot/greenboot
