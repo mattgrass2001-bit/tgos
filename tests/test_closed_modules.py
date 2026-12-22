@@ -51,6 +51,8 @@ def image(tmp_path):
         shutil.copy(INDEXES / f"modules.{name}", folder)
     (folder / "modules.builtin").write_text("kernel/fs/ext4/ext4.ko\nkernel/net/ipv6/ipv6.ko\n")
     (root / "etc/modprobe.d").mkdir(parents=True)
+    (root / "etc/modules-load.d").mkdir()
+    (root / "etc/modules-load.d/vhba.conf").write_text("# Load vhba.ko at boot\nvhba\n")                    # Bazzite's own
     shutil.copytree(FILES, root / "usr/lib/modprobe.d")
     return root
 
@@ -71,10 +73,11 @@ def test_the_files_close_every_module_of_the_check_and_nothing_else(image):
 def test_without_the_files_each_request_of_a_program_is_named(image):
     shutil.rmtree(image / "usr/lib/modprobe.d")
     bad, _ = mc.judge(image)
+    bad.remove("/etc/modules-load.d/vhba.conf asks for vhba at the start of the PC")
     needs = {mc.module_name(m): {mc.module_name(n) for n in n.split()} | {mc.module_name(m)} for m, n in (line.split(":") for line in (INDEXES / "modules.dep").read_text().splitlines())}
     asked = {a: m for _, a, m in map(str.split, ALIAS.splitlines()[1:]) if ":" not in a and a != m}
     own = {m for m in mc.CLOSED if mc.OWN_NAMES.fullmatch(m)}
-    assert {re.search(r"asks for (\S+)", b)[1] for b in bad} == {a for a, m in asked.items() if needs[m] & set(mc.CLOSED)} | own and len(bad) > 80 and len(own) == 5
+    assert {re.search(r"asks for (\S+)", b)[1] for b in bad} == {a for a, m in asked.items() if needs[m] & set(mc.CLOSED)} | own and len(bad) > 90 and len(own) == 5
     assert f"{KVER}: a program that asks for rtnl-link-bond makes the kernel load bonding, and with it bonding, tls" in bad
 
 
@@ -82,7 +85,8 @@ def test_without_the_files_each_request_of_a_program_is_named(image):
 # virtual machines, Waydroid, game streaming. The reasons are in D-221.
 KEPT = """qrtr l2tp_ppp pppox ppp_generic wireguard xfrm_user ovpn tun veth bridge macvlan ipvlan vxlan vrf ip_gre ip6_gre vsock nf_tables nft_ct nft_nat nft_masq nft_fib_inet nft_reject_inet nft_meta_bridge nft_compat nft_queue nft_socket nft_flow_offload nfnetlink nfnetlink_queue ip_set
     xt_MASQUERADE xt_addrtype xt_conntrack xt_mark xt_connmark xt_multiport xt_CHECKSUM xt_TCPMSS xt_u32 xt_policy xt_bpf xt_owner xt_cgroup xt_physdev ipt_ah
-    can_raw uhid rfcomm bnep hidp sch_cake sch_fq_codel sch_fq_pie sch_dualpi2 sch_htb sch_tbf sch_ingress cls_u32 cls_fw cls_flower cls_bpf cls_matchall act_mirred act_police act_gact act_bpf overlay fuse nf_conntrack_ftp nf_conntrack_netbios_ns nf_conntrack_pptp""".split()
+    can_raw uhid rfcomm bnep hidp sch_cake sch_fq_codel sch_fq_pie sch_dualpi2 sch_htb sch_tbf sch_ingress cls_u32 cls_fw cls_flower cls_bpf cls_matchall act_mirred act_police act_gact act_bpf overlay fuse nf_conntrack_ftp nf_conntrack_netbios_ns nf_conntrack_pptp
+    btrfs ext4 xfs f2fs vfat exfat ntfs3 hfsplus jfs isofs udf squashfs erofs cifs nfs 9p virtiofs""".split()
 
 
 def test_what_people_use_stays_open():
@@ -121,9 +125,12 @@ FAULTS = {
     "an install line of another module": ("etc/modprobe.d/a.conf", "", "install wireguard /sbin/modprobe fuse\n", None),
     "tls is built in": (INDEX + "builtin", "kernel/fs/ext4/ext4.ko\n", "kernel/fs/ext4/ext4.ko\nkernel/net/tls/tls.ko\n", "tls is built into the kernel"),
     "rds is gone": (INDEX + "dep", "kernel/net/rds/rds.ko:\n", "", "there is no module rds"),
-    "loaded at the start": ("usr/lib/modules-load.d/x.conf", "", "# a comment\nbonding\n", "/usr/lib/modules-load.d/x.conf asks for bonding at the start"),
+    "a closed module by its name at the start, which systemd passes over": ("usr/lib/modules-load.d/x.conf", "", "# a comment\nbonding\n", None),
+    "the virtual drives are left open": ("usr/lib/modprobe.d/tgos-closed-virtual-drives.conf", "blacklist vhba\n", "", "/etc/modules-load.d/vhba.conf asks for vhba at the start"),
+    "a file system is left open": ("usr/lib/modprobe.d/tgos-closed-file-systems.conf", "blacklist nilfs2\n", "", "fs-nilfs2 makes the kernel load nilfs2"),
+    "a cluster's lock manager comes with its file system": ("usr/lib/modprobe.d/tgos-closed-file-systems.conf", "blacklist gfs2\n", "", "fs-gfs2 makes the kernel load gfs2, and with it dlm, gfs2"),
     "brought at the start": ("etc/modules-load.d/x.conf", "", "mlx5-core\n", "/etc/modules-load.d/x.conf asks for mlx5-core at the start"),
-    "loaded at the start by the owner's own file": ("usr/local/lib/modules-load.d/x.conf", "", "sctp\n", "/usr/local/lib/modules-load.d/x.conf asks for sctp at the start"),
+    "brought at the start by the owner's own file": ("usr/local/lib/modules-load.d/x.conf", "", "mlx5_core\n", "/usr/local/lib/modules-load.d/x.conf asks for mlx5_core at the start"),
     "something else at the start": ("etc/modules-load.d/x.conf", "", "; bonding\nwireguard\n", None),
 }
 

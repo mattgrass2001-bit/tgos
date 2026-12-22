@@ -1,7 +1,8 @@
 #!/usr/bin/python3
-"""Stop the build if a udev rule of the base gives input devices away, or runs a program as root for a device that any program can make up.
+"""Stop the build if a udev rule of the base gives input devices or a maker of disks away, or runs a program as root for a device that any program can make up.
 
 A program that may open /dev/uhid or /dev/uinput can type, aim and click as if a keyboard or a mouse did it, under any name. One that may read other devices can log what is typed.
+One that may open /dev/vhba_ctl or /dev/loop-control shows the kernel a disk with contents of its own choice (KI-263).
 The base of 0.1.8 brought a rule that gave /dev/uhid to every user, for one racing wheel (TGOS replaces that file, 71-logi-ffb-uhid.rules). So a person has to read
 
   * a rule (or a line in tmpfiles.d) that lets everybody read or write a device that makes input or hands it out, gives it to a user or a group other than root, or runs a
@@ -79,7 +80,8 @@ def numbered(name):
     return [f"{name}{n}" for n in NUMBERS]
 
 
-PRIVATE = ("/dev/uhid", "/dev/vhci")                          # they make whole HID devices, or the Bluetooth adapter to which such a device would be connected
+# They make whole HID devices, the Bluetooth adapter to which such a device would be connected, or whole disks
+PRIVATE = ("/dev/uhid", "/dev/vhci", "/dev/vhba_ctl", "/dev/loop-control")
 TYPING = ("/dev/hidraw*", "/dev/usb/hiddev*", "/dev/usbmon*", "/dev/input/event*")
 # The attributes that name a product or its maker, and the properties that every keyboard has. A rule that asks for nothing but other attributes and these properties is about every
 # device of a kind.
@@ -91,7 +93,8 @@ UNUSUAL = ("0000", "ffff", "1a2b", "e5c7")
 BUSES, HID_MAKERS = ("0003", "0005", "0006", "0018", "001F"), ("1A2B:3C4D.0001", "E5C7:9F80.0002")       # a HID device's name: bus, maker, product, number
 COMMON = ("ACTION", "DEV*", "DRIVER", "SUBSYSTEM", "MAJOR", "MINOR", "TAGS", "*SEAT", "ID_BUS", "ID_TYPE", "ID_PATH*", "ID_INPUT", "ID_INPUT_KEY*", "ID_INTEGRATION",
           "ID_USB_DRIVER", "ID_USB_INTERFACE*", "ID_USB_TYPE")
-NODES = [Device("/dev/uhid", ["uhid"], "misc", "", []), Device("/dev/vhci", ["vhci"], "misc", "", []), Device("/dev/uinput", ["uinput"], "misc", "", []),
+NODES = [Device("/dev/uhid", ["uhid"], "misc", "", []), Device("/dev/vhci", ["vhci"], "misc", "", []), Device("/dev/vhba_ctl", ["vhba_ctl"], "misc", "", []),
+         Device("/dev/loop-control", ["loop-control"], "misc", "", []), Device("/dev/uinput", ["uinput"], "misc", "", []),
          Device("/dev/hidraw*", numbered("hidraw"), "hidraw", ""), Device("/dev/usb/hiddev*", numbered("hiddev"), "usbmisc", "usb/"),
          Device("/dev/usbmon*", numbered("usbmon"), "usbmon", ""), Device("/dev/input/event*", numbered("event"), "input", "input/"),
          Device("/dev/input/js*", numbered("js"), "input", "input/"), Device("/dev/input/mouse*", [*numbered("mouse"), "mice"], "input", "input/")]
@@ -576,6 +579,10 @@ SETTINGS = " ".join("/sys/class/hidraw/%k/device/" + name for name in (
 KNOWN = {
     ("50-udev-default.rules", 'SUBSYSTEM=="input", KERNEL=="js[0-9]*", MODE="0664"'): "systemd's own: everybody may read the old joystick nodes; keyboards and mice have none",
     ("99-fanatec-wheel-perms.rules", 'SUBSYSTEMS=="usb", ATTRS{idVendor}=="0eb7", MODE="0666"'): WHEEL,
+    ("50-udev-default.rules", 'KERNEL=="loop-control", GROUP="disk", OPTIONS+="static_node=loop-control"'):
+        "systemd's own: the group disk may use every disk anyway, and TGOS's installer puts its user into wheel only",
+    ("69-vhba.rules", 'KERNEL=="vhba_ctl", SUBSYSTEM=="misc", TAG+="uaccess"'): "the driver vhba is closed (D-235, tgos-closed-virtual-drives.conf; modules-check.py keeps it "
+        "so), and without it there is no such node. Whoever opens it for CDEmu needs this rule",
     **{("99-hori-wheel.rules", f'SUBSYSTEM=="{s}", ATTRS{{idVendor}}=="0f0d", ATTRS{{idProduct}}=="{p}", MODE="0666", '
         'ENV{ID_INPUT_JOYSTICK}="1", ENV{ID_CLASS}="joystick", TAG+="uaccess"'): WHEEL for s in ("hidraw", "input") for p in ("0186", "017a")},
     **{(f, f'{start}KERNEL=="input*", ATTRS{{name}}=="Lic Pro Controller", RUN{{program}}+="/bin/sh -c \'udevadm test-builtin uaccess /sys/%p/../../hidraw/hidraw*\'"'):
@@ -687,7 +694,8 @@ KNOWN_HWDB = {("60-input-id.hwdb", f"{m}: {s}"): why for m, s, why in (
 
 # Lines of tmpfiles.d that were read: (file, the line with single spaces): why it is all right. The four of CUPS were found by the first build on GitHub (2026-12-15).
 LP = "the parallel port's printers: character major 6 is theirs in Linux's list of fixed device numbers (devices.txt), and no input device has it; group lp"
-KNOWN_LINES = {("cups-lp.conf", f"c /dev/lp{n} 0660 root lp - 6:{n}"): LP for n in range(4)}
+KNOWN_LINES = {**{("cups-lp.conf", f"c /dev/lp{n} 0660 root lp - 6:{n}"): LP for n in range(4)},
+               ("static-nodes-permissions.conf", "z /dev/loop-control 0660 - disk -"): "systemd's own: the group disk may use every disk anyway"}
 
 
 def check(root: Path) -> list[str]:

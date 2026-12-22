@@ -99,6 +99,8 @@ From version 0.1.9 on, TGOS keeps programs away from parts of the kernel that ga
 | Two network cards joined into one (a "bond") | `sudo touch /etc/modprobe.d/tgos-closed-tls.conf`; for a bond with `balance-slb` also `sudo touch /etc/modprobe.d/tgos-closed-firewall.conf` |
 | A tool for car networks, Docker Swarm, an uncommon network protocol | the file `/usr/lib/modprobe.d/tgos-closed-protocols.conf` says how, for each module |
 | A firewall script of your own: iptables says that a match or target is missing in the kernel, or nft says "Could not process rule: No such file or directory". Until it is solved, none of the script's rules may be in force | the same, in `/usr/lib/modprobe.d/tgos-closed-firewall.conf`; an empty file of that name in `/etc/modprobe.d` opens all of these parts |
+| Virtual CD drives (CDEmu) | `sudo touch /etc/modprobe.d/tgos-closed-virtual-drives.conf` |
+| A disk or stick with a rare file system (NILFS2, HFS of old Macs, Minix, UFS, Amiga, BeOS, OCFS2, GFS2): "unknown filesystem type" | `sudo modprobe nilfs2` (or `hfs`, `minix`, `ufs`, `affs`, `befs`, `ocfs2`, `gfs2`) until the next restart, or `sudo touch /etc/modprobe.d/tgos-closed-file-systems.conf` for good |
 | An uncommon queue or filter for network traffic (`tc`) | the same, in `/usr/lib/modprobe.d/tgos-closed-traffic-control.conf` |
 | A program that names `io_uring`, or a virtual machine that is set to `io='io_uring'` | `echo 'kernel.io_uring_disabled = 0' \| sudo tee /etc/sysctl.d/60-tgos-io-uring.conf` |
 

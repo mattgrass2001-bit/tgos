@@ -118,7 +118,7 @@ class Dry(ec.Edge):
         self.dir, self.asked, self.now, self.next, self.last = tmp, [], "older", "older", "older"
         self.served, self.full, self.mode, self.runs_in = "older", False, "protected", "protected"
         self.slept, self.devices, self.stopped, self.year = 0, ["0000:00:00.0"], [], "2026"
-        self.due_in, self.modules = 40000, Modules()
+        self.due_in, self.modules, self.disks = 40000, Modules(), None
         self.failing = []
         self.refused = 'avc:  denied  { read } for comm="other" name="x"'
         self.usb, self.lang, self.window, self.sb, self.package = 0, "en_US.UTF-8", False, "on", False
@@ -147,8 +147,9 @@ class Dry(ec.Edge):
         for ask, answer in self.programs.items():
             if ask in command:
                 return answer if isinstance(answer, tuple) else (0, answer)
-        if (answer := self.modules.ssh(command)) is not None:
-            return answer
+        for part in filter(None, (self.disks, self.modules)):
+            if (answer := part.ssh(command)) is not None:
+                return answer
         if command == "rpm-ostree status --json":
             return 0, json.dumps({"deployments": [
                 {"version": "45-tgos.0.1.9", "container-image-reference-digest": IMAGES[n], "booted": n == self.now, "staged": n == self.next != self.now}
@@ -305,6 +306,7 @@ def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, 
     v = Dry(tmp_path)
     if ec.CASES[name][4]:
         v.now = v.next = v.last = "before"
+    v.disks = Disks() if name == "disks-that-a-person-or-a-program-brings" else None
     ec.CASES[name][0](v)
     assert v.r.good and not v.r.bad, "a check that a healthy PC does not pass"
     for kind, *rest in v.asked:
@@ -755,6 +757,78 @@ def test_the_case_of_steam_and_proton_sees_a_program_that_does_not_start(ask, an
     v.r.file.flush()
     failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
     assert not failed if says is None else any(says in line for line in failed), failed
+
+
+class Disks:
+    """What a PC does with file systems and with the driver of virtual drives, in an image that closes some (KI-263)."""
+
+    def __init__(self):
+        self.closed, self.opened, self.loaded, self.desktop, self.by_name, self.asks, self.password, self.way_back, self.stays = {"nilfs2", "minix", "vhba"}, set(), set(), True, True, True, False, True, False
+        self.type = dict(ec.DRIVES)
+
+    def ssh(self, command):
+        node = "vhba" in self.loaded
+        if command == "cut -d' ' -f1 /proc/modules":
+            return 0, "\n".join(sorted(self.loaded | {"amdgpu"}))
+        if "-x plasmashell" in command:
+            return (0, "") if self.desktop else (1, "")
+        if "! test -e /dev/vhba_ctl" in command:
+            return (0, "") if not node and self.asks else (1, "")
+        if (made := re.search(r"truncate -s 512M lab-(\w+)", command)):
+            return 0, f"/dev/loop-{made[1]}\n"
+        if (asked := re.search(r"udisksctl mount --no-user-interaction -b /dev/loop-(\w+)", command)):
+            if asked[1] in self.closed:
+                return 1, f"Error mounting: unknown filesystem type '{asked[1]}'"
+            self.loaded |= {"ntfs"} if self.type.get(asked[1]) == "ntfs" else set()
+            return 0, f"Mounted\n{self.type.get(asked[1], asked[1])}\nUnmounted"
+        if (name := re.match(r"sudo modprobe (\w+) && sudo mount", command)):
+            return (0, "") if self.by_name else (1, "")
+        if command == "sudo touch /etc/modprobe.d/tgos-closed-virtual-drives.conf":
+            self.loaded |= {"vhba"} if self.way_back else set()
+        elif command == "sudo rm /etc/modprobe.d/tgos-closed-virtual-drives.conf":
+            self.loaded -= set() if self.stays else {"vhba"}
+        elif "lab-virtual-drive.py lab-shown" in command:
+            return 0, "Error mounting /dev/sdb: Not authorized" if self.password or not node else "Mounted /dev/sdb at /run/media/tgos/lab-shown\n/dev/sdb ext4 ro"
+        else:
+            return None
+        return 0, ""
+
+
+@pytest.mark.parametrize("change, says", [
+    (lambda d: None, None),
+    (lambda d: setattr(d, "desktop", False), "the desktop is open"),
+    (lambda d: d.loaded.add("vhba"), "Bazzite's line asks for the driver of virtual drives at the start, and it is not loaded"),
+    (lambda d: setattr(d, "asks", False), "Bazzite's line asks"),
+    (lambda d: d.type.update(exfat="?"), "a drive with exfat opens: Mounted"),
+    (lambda d: d.type.update(ntfs="ntfs"), "the kernel's second driver for Windows disks was not used"),
+    (lambda d: d.closed.discard("minix"), "one with minix does not"),
+    (lambda d: setattr(d, "by_name", False), "until root loads nilfs2 by its name"),
+    (lambda d: setattr(d, "way_back", False), "with the owner's empty file the driver is loaded at the start"),
+    (lambda d: setattr(d, "password", True), "the disk service mounts it without a password"),
+    (lambda d: setattr(d, "stays", True), "without the file it is closed again"),
+], ids=["healthy", "no desktop", "loaded at the start", "nobody asks for it", "a drive does not open", "the other NTFS driver", "a file system is open", "no way back for one", "no way back", "a password", "not closed again"])
+def test_the_case_of_the_disks_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    v = Dry(tmp_path)
+    v.disks = Disks()
+    change(v.disks)
+    ec.disks_that_a_person_or_a_program_brings(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert not failed if says is None else any(says in line for line in failed), failed
+
+
+def test_the_virtual_drive_of_that_case_answers_as_a_disk_does():
+    """Only its answers are tried here. On the PC of whoever runs these tests it would show the system a disk."""
+    drive = {"__name__": "drive"}
+    exec(compile(ec.VIRTUAL_DRIVE, "drive", "exec"), drive)
+    disk = b"".join(bytes([n]) * 512 for n in range(8))
+    ask = lambda *command: drive["answer"](bytes(command).ljust(16, b"\0"), disk)
+    assert drive["REQUEST"].size == 32 and drive["RESPONSE"].size == 12
+    assert ask(0x00) == (0, b"") and ask(0x25) == (0, b"\0\0\0\7\0\0\2\0") and ask(0x9E, 0x10)[1][:12] == b"\0" * 7 + b"\7\0\0\2\0"
+    assert ask(0x12)[1][:2] == b"\0\x80" and len(ask(0x12)[1]) == 36 and ask(0x1A)[1][2] & 0x80 and ask(0x5A)[1][3] & 0x80
+    assert ask(0x28, 0, 0, 0, 0, 2, 0, 0, 3) == (0, disk[1024:2560]) and ask(0x88, 0, *[0] * 7, 2, 0, 0, 0, 3) == (0, disk[1024:2560])
+    assert [ask(*c)[0] for c in ((0x28, 0, 0, 0, 0, 7, 0, 0, 2), (0x2A,), (0x12, 1), (0xA0,))] == [2, 2, 2, 2] and ask(0x2A)[1][2] == 5
 
 
 b64 = lambda text: base64.b64encode(text.encode()).decode()

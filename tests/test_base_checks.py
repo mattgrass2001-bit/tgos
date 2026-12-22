@@ -295,6 +295,8 @@ def udev_root(root: Path, **rules) -> Path:
     ('ENV{ID_INPUT_JOYSTICK}=="1", GOTO="end"\nKERNEL=="event*", TAG+="uaccess"\nLABEL="end"', "/dev/input/event*"),          # all but game controllers
     # to a group or a user: udev makes the mode 0660 when a group is given (prover of 0.1.8, F1). Who is in input or users on a PC was not shown
     ('KERNEL=="uhid", GROUP="input", MODE="0660"', "/dev/uhid"),
+    ('KERNEL=="vhba_ctl", MODE="0666"', "/dev/vhba_ctl"),                                                                    # a maker of whole disks (KI-263)
+    ('KERNEL=="loop-control", TAG+="uaccess"', "/dev/loop-control"),
     ('KERNEL=="uinput", MODE="0660", GROUP="input", TAG+="uaccess"', "/dev/uinput"),
     ('KERNEL=="uinput", GROUP="wheel"', "/dev/uinput"),
     ('KERNEL=="uhid", OWNER="$env{WHO}"', "/dev/uhid"),
@@ -484,7 +486,7 @@ def test_only_the_printer_nodes_that_were_read_pass(tmp_path, lines, stops):
     (root / "usr/lib/tmpfiles.d").mkdir(parents=True)
     (root / "usr/lib/tmpfiles.d/cups-lp.conf").write_text(lines)
     assert bool(uc.check(root)) == stops, uc.check(root)
-    assert len(uc.KNOWN_LINES) == 4 and all(reason for reason in uc.KNOWN_LINES.values())
+    assert len(uc.KNOWN_LINES) == 5 and all(reason for reason in uc.KNOWN_LINES.values())
 
 
 @linux
@@ -583,7 +585,7 @@ def test_tmpfiles_lines_for_other_devices_and_folders_pass(tmp_path):
     """systemd 262.2's own lines for /dev (static-nodes-permissions.conf), TGOS's dashboard, and a node made with root's rights."""
     root = udev_root(tmp_path)
     (root / "usr/lib/tmpfiles.d").mkdir(parents=True)
-    (root / "usr/lib/tmpfiles.d/a.conf").write_text("""# comment: z /dev/uhid 0666 - - -
+    (root / "usr/lib/tmpfiles.d/static-nodes-permissions.conf").write_text("""# comment: z /dev/uhid 0666 - - -
 z /dev/snd/seq      0660 - audio -
 z /dev/loop-control 0660 - disk  -
 z /dev/net/tun      0666 - -     -
@@ -656,12 +658,13 @@ def test_a_hardware_database_that_sets_a_command_stops_the_build(tmp_path):
 @linux
 def test_every_rule_that_was_read_is_named_as_it_stands_there(tmp_path):
     """KNOWN holds the whole text of a rule. If a later base changes it, somebody has to read it again."""
-    assert len(uc.KNOWN) == 42 and {f for f, _ in uc.KNOWN} == {
+    assert len(uc.KNOWN) == 44 and {f for f, _ in uc.KNOWN} == {
         "50-udev-default.rules", "99-fanatec-wheel-perms.rules", "99-hori-wheel.rules", "60-steam-input.rules", "71-powera-gdu.rules", "71-seat.rules", "80-iio-sensor-proxy.rules",
         "80-libinput-device-groups.rules", "90-libinput-fuzz-override.rules", "99-input-remapper.rules", "70-logitech-trueforce.rules", "60-fido-id.rules", "99-systemd.rules",
         # read on 2026-12-15, from the first builds on GitHub
         "11-dm-lvm.rules", "95-dm-notify.rules", "70-uaccess.rules", "80-stelladaptor-joystick.rules", "90-dolphin-motion.rules", "99-fanatec.rules", "99-razer.rules",
         "80-gpu-reset.rules",
+        "69-vhba.rules",                                                                                # 2026-12-22: its driver is closed (KI-263)
         "72-tgos-input-access.rules"}                                                                   # TGOS's own (KI-83)
     assert all(reason for reason in uc.KNOWN.values())
     for n, (name, text) in enumerate(uc.KNOWN):

@@ -222,3 +222,15 @@ alias ip_nat_sip nf_nat_sip
 alias ip6t_IDLETIMER xt_IDLETIMER
 alias ipt_IDLETIMER xt_IDLETIMER
 alias nf_conntrack-7 nf_conntrack_bridge
+alias fs-minix minix
+alias fs-hfs hfs
+alias fs-ntfs ntfs
+alias fs-ufs ufs
+alias fs-affs affs
+alias fs-romfs romfs
+alias fs-nilfs2 nilfs2
+alias fs-befs befs
+alias fs-ocfs2 ocfs2
+alias fs-ocfs2_dlmfs ocfs2_dlmfs
+alias fs-gfs2meta gfs2
+alias fs-gfs2 gfs2
