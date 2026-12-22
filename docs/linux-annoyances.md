@@ -418,7 +418,7 @@ each program does was read in its sources, not run. [UNTESTED]
      those would also give back every keyboard paired with the same receiver.
   3. `sudo udevadm control --reload` and `sudo udevadm trigger --action=change --subsystem-match=hidraw`.
 - **OpenRGB and the lights of memory modules and mainboards** (the version after 0.1.9, [D-237](decisions.md#d-237), KI-265): these hang on a bus of the mainboard that the base gave
-  to every program, and on which a wrong write can break the PC. Only root uses it now. Whoever has OpenRGB when that version arrives keeps the access; whoever installs it later runs
+  to every program, and on which a wrong write can break the PC. Only root uses it now. Whoever has used OpenRGB when that version arrives keeps the access; whoever installs it later runs
   `ujust tgos-mainboard-bus on`. Lights of USB devices need nothing. [UNTESTED] on a PC.
 - **input-remapper** works for the person at the screen as before (TGOS's installer puts that person into `wheel`), but no longer for another
   account outside `wheel`: only root and `wheel` may call its service ([D-076](decisions.md#d-076), KI-84). [UNTESTED]

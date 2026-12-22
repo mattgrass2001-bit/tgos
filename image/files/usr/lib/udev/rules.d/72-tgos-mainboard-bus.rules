@@ -7,7 +7,7 @@
 # This file is read after that rule and before systemd's 73-seat-late.rules, which gives the access to every node that has the tag at that point. It takes the tag away,
 # except from
 #   * the buses of graphics cards (PCI class 0x03) and of DisplayLink docks (evdi): KDE sets the brightness of monitors through them;
-#   * buses of a USB device that somebody plugged in;
+#   * buses of a USB device, but not of the USB bridges built into some Intel laptops (drivers usbio-bridge and ljca), behind which the laptop's own parts are;
 #   * all of them, where the file /etc/tgos/programs-may-use-the-mainboard-bus is. `ujust tgos-mainboard-bus on` makes it, and TGOS makes it by itself at the first start
 #     with this rule on a PC that has OpenRGB (tgos-mainboard-bus.service).
 ACTION=="remove", GOTO="tgos_mainboard_bus_end"
@@ -15,6 +15,8 @@ SUBSYSTEM!="i2c-dev", GOTO="tgos_mainboard_bus_end"
 TEST=="/etc/tgos/programs-may-use-the-mainboard-bus", GOTO="tgos_mainboard_bus_end"
 ATTRS{class}=="0x03*", GOTO="tgos_mainboard_bus_end"
 KERNELS=="evdi*", GOTO="tgos_mainboard_bus_end"
+DRIVERS=="usbio-bridge|ljca", GOTO="tgos_mainboard_bus_close"
 SUBSYSTEMS=="usb", GOTO="tgos_mainboard_bus_end"
+LABEL="tgos_mainboard_bus_close"
 TAG-="uaccess"
 LABEL="tgos_mainboard_bus_end"

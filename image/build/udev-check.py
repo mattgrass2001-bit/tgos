@@ -101,7 +101,7 @@ NODES = [Device("/dev/uhid", ["uhid"], "misc", "", []), Device("/dev/vhci", ["vh
          *(Device(f"/dev/{n}", [n], "misc", "", []) for n in ("vhba_ctl", "loop-control", "ublk-control", "zloop-control", "nvme-fabrics")),
          Device("/dev/vduse/control", ["control"], "vduse", "vduse/", []),
          Device(LOOP, numbered("loop"), "block", "", [], ("size", "ro", "removable", "partition", "diskseq", "loop/backing_file", "loop/autoclear", "loop/partscan"), ["DISKSEQ"]),
-         Device(I2C, numbered("i2c-"), "i2c-dev", ""),
+         Device(I2C, numbered("i2c-"), "i2c-dev", "", attrs=("name",)),
          Device("/dev/hidraw*", numbered("hidraw"), "hidraw", ""), Device("/dev/usb/hiddev*", numbered("hiddev"), "usbmisc", "usb/"),
          Device("/dev/usbmon*", numbered("usbmon"), "usbmon", ""), Device("/dev/input/event*", numbered("event"), "input", "input/"),
          Device("/dev/input/js*", numbered("js"), "input", "input/"), Device("/dev/input/mouse*", [*numbered("mouse"), "mice"], "input", "input/")]
@@ -344,7 +344,9 @@ def for_device(all_rules, dev: Device, hwdb: set[str], wide: set[str] = frozense
         static = any(static_node(v) in dev.nodes for v in static_nodes(tokens))
         if not applies and not static:                                           # (a static node gets its rights at every start, whatever is asked and whoever gets here)
             continue
-        picked = [picks(t, broad) for t, a in asked if a == MAYBE]
+        # the name of an I2C bus, "SMBus I801 adapter at 0400", says what kind of bus it is and names no product; the name of an input device does, and no such bus is below one
+        bus_name = dev.what == I2C and not any(key == "SUBSYSTEMS" and op == "==" and value == "input" for key, _, op, _, value in tokens)
+        picked = [0 if bus_name and t[1] == "name" else picks(t, broad) for t, a in asked if a == MAYBE]
         every = bool(here) and 1 not in picked
         yield f, n, text, tokens, every
         for key, attr, op, _, value in tokens if applies else []:
@@ -704,13 +706,21 @@ KNOWN_HWDB = {("60-input-id.hwdb", f"{m}: {s}"): why for m, s, why in (
 
 # Lines of tmpfiles.d that were read: (file, the line with single spaces): why it is all right. The four of CUPS were found by the first build on GitHub (2026-12-15).
 LP = "the parallel port's printers: character major 6 is theirs in Linux's list of fixed device numbers (devices.txt), and no input device has it; group lp"
+TAKEN_BACK = {("60-openrgb.rules", 'KERNEL=="i2c-[0-99]*", TAG+="uaccess"'): "72-tgos-mainboard-bus.rules"}           # all right only while this file of TGOS's takes it back
+
+
+def still_taken_back(file: Path, text: str) -> bool:
+    other = TAKEN_BACK.get((file.name, text))
+    return other is None or (file.parent / other).is_file() and '\nTAG-="uaccess"\n' in (file.parent / other).read_text()
+
+
 KNOWN_LINES = {**{("cups-lp.conf", f"c /dev/lp{n} 0660 root lp - 6:{n}"): LP for n in range(4)},
                ("static-nodes-permissions.conf", "z /dev/loop-control 0660 - disk -"): "systemd's own: the group disk may use every disk anyway"}
 
 
 def check(root: Path) -> list[str]:
     return [f"{f.relative_to(root)}:{n} {what}: {text}" for f, n, text, what in found(root)
-            if (f.name, text) not in KNOWN and (f.name, text) not in KNOWN_LINES and (f.name, text) not in KNOWN_HWDB
+            if ((f.name, text) not in KNOWN or not still_taken_back(f, text)) and (f.name, text) not in KNOWN_LINES and (f.name, text) not in KNOWN_HWDB
             and not ((f.name, text) in KNOWN_GDU and what.startswith(f"changes a property that {TAKER} reads"))]
 
 
