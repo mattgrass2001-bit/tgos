@@ -122,18 +122,16 @@ def listed(wk, **changes):
 def test_the_list_names_every_published_release_and_both_variants():
     from tgos.policy.bootfiles import BootFilesList
     lst = BootFilesList.load(LIST)
-    assert not lst.skipped and len(lst) == 4, lst.skipped
-    got = {(e.image, e.kernel_version): set(e.releases) for e in lst.entries}
-    assert got == {("tgos", "7.3.5-ogc3.1.fc45.x86_64"): {"0.1.6", "0.1.7"},
-                   ("tgos-nvidia", "7.3.5-ogc3.1.fc45.x86_64"): {"0.1.6", "0.1.7"},
-                   ("tgos", "7.3.6-ogc4.1.fc45.x86_64"): {"0.1.8"},
-                   ("tgos-nvidia", "7.3.6-ogc4.1.fc45.x86_64"): {"0.1.8"}}
+    assert not lst.skipped and len(lst) == 6, lst.skipped
+    old, new = "7.3.5-ogc3.1.fc45.x86_64", "7.3.6-ogc4.1.fc45.x86_64"
+    assert {(e.image, e.kernel_version, e.releases) for e in lst.entries} == {
+        (image, *e) for image in ("tgos", "tgos-nvidia")
+        for e in ((old, ("0.1.6", "0.1.7")), (new, ("0.1.8",)), (new, ("0.1.9",)))}
     assert all(not e.withdrawn for e in lst.entries)
-    by = {(e.image, e.kernel_version): e for e in lst.entries}
-    for k in ("7.3.5-ogc3.1.fc45.x86_64", "7.3.6-ogc4.1.fc45.x86_64"):     # one kernel, two initramfs: dracut ran per base
-        a, b = by[("tgos", k)], by[("tgos-nvidia", k)]
-        assert a.vmlinuz_sha256 == b.vmlinuz_sha256 and a.vmlinuz_authenticode_sha256 == b.vmlinuz_authenticode_sha256
-        assert a.initrd_sha256 != b.initrd_sha256
+    for k in (old, new):                                                   # one kernel; dracut ran per base, and since 0.1.9 per TGOS image
+        same = [e for e in lst.entries if e.kernel_version == k]
+        assert len({(e.vmlinuz_sha256, e.vmlinuz_authenticode_sha256) for e in same}) == 1
+        assert len({e.initrd_sha256 for e in same}) == len(same)
 
 
 def test_the_bases_that_the_next_build_uses_are_listed():
@@ -151,7 +149,7 @@ def test_the_bases_that_the_next_build_uses_are_listed():
 
 def test_the_tool_finds_no_problem_in_the_list():
     r = subprocess.run([sys.executable, "-I", str(ROOT / "tools/bootfiles.py"), "verify"], capture_output=True, text=True)
-    assert r.returncode == 0 and "4 entries, 0 problems" in r.stdout, r.stdout + r.stderr
+    assert r.returncode == 0 and "6 entries, 0 problems" in r.stdout, r.stdout + r.stderr
 
 
 @pytest.mark.parametrize("change, why", [
@@ -169,7 +167,7 @@ def test_a_bad_entry_is_skipped_and_named_and_the_others_count(tmp_path, change,
     change(data["entries"][0])
     (tmp_path / "boot-files.json").write_text(json.dumps(data))
     lst = BootFilesList.load(tmp_path / "boot-files.json")
-    assert len(lst) == 3 and len(lst.skipped) == 1 and why in lst.skipped[0], lst.skipped
+    assert len(lst) == 5 and len(lst.skipped) == 1 and why in lst.skipped[0], lst.skipped
 
 
 @pytest.mark.parametrize("content", [None, "not json", json.dumps({"format": "tgos-boot-files/2", "entries": []}),
@@ -372,12 +370,12 @@ def test_a_verifier_deployment_uses_the_list_next_to_its_shim_allowlist(tmp_path
     from tgos.policy.wellknown import ShimAllowlist
     (tmp_path / "shim-allowlist.json").write_text((ROOT / "data/reference/shim-allowlist.json").read_text())
     data = json.loads(LIST.read_text())
-    data["entries"] = data["entries"][2:]                          # this verifier knows only 0.1.8
+    data["entries"] = data["entries"][2:]                          # this verifier knows only 0.1.8 and 0.1.9
     (tmp_path / "boot-files.json").write_text(json.dumps(data))
     wk = WellKnownKeys.load()
     wk.shims = ShimAllowlist.load(tmp_path / "shim-allowlist.json")
     lst = bootfiles.boot_files_for(wk)
-    assert lst.source == str(tmp_path / "boot-files.json") and len(lst) == 2
+    assert lst.source == str(tmp_path / "boot-files.json") and len(lst) == 4
     k = k10(raw(), wk=wk)
     assert k.status == FAIL and "not the kernel of a published TGOS release" in k.detail, k.detail
 
@@ -397,10 +395,10 @@ def test_local_appraisal_adds_every_deployments_list(tmp_path, monkeypatch):
     older.write_text(json.dumps(only))
     monkeypatch.setattr(bootfiles, "OSTREE_DEPLOY_ROOT", deploy)
     monkeypatch.setattr(bootfiles, "OSTREE_BOOTED", booted)
-    assert len(bootfiles.boot_files_for(WellKnownKeys.load())) == 4              # not an ostree boot: the default only
+    assert len(bootfiles.boot_files_for(WellKnownKeys.load())) == 6              # not an ostree boot: the default only
     booted.write_text("")
     lst = bootfiles.boot_files_for(WellKnownKeys.load())
-    assert len(lst) == 5 and any(e.releases == ("0.1.5",) for e in lst.entries), lst.source
+    assert len(lst) == 7 and any(e.releases == ("0.1.5",) for e in lst.entries), lst.source
 
 
 # =========================================================================================================================
@@ -541,7 +539,7 @@ def test_a_result_names_no_path_of_the_verifier(vfy):  # noqa: F811
     digest = hashlib.sha256(LIST.read_bytes()).hexdigest()[:16]
     for text in (k["detail"], k["evidence"]["reference"]):
         assert str(ROOT) not in text and "/" not in text.split("boot-files.json")[0], text
-        assert f"boot-files.json (4 entries, SHA-256 {digest}...)" in text, text
+        assert f"boot-files.json (6 entries, SHA-256 {digest}...)" in text, text
 
 
 @pytest.mark.parametrize("drop", [4, 8, 9])
