@@ -10,16 +10,18 @@
 export LC_ALL=C
 esp=${1:-/boot/efi}
 new=${2:-/usr/lib/efi}
-[[ -n "$(bootupctl status --print-if-available 2>/dev/null)" ]] || exit 0
+# Only news for the EFI partition counts: on a PC that was installed for UEFI alone bootupd offers its BIOS part at every start, and never writes it.
+[[ " $(bootupctl status --print-if-available 2>/dev/null) " == *" EFI "* ]] || exit 0
 mountpoint -q "$esp" || exit 0
 needs=$(du -skl --apparent-size "$new" 2>/dev/null | cut -f1)                # FAT has no hard links
 free=$(df --output=avail -k "$esp" 2>/dev/null | tail -n 1)
 [[ $needs =~ ^[0-9]+$ && $free =~ ^\ *[0-9]+$ ]] || exit 0
-# what an update that did not fit has left there is removed by bootupd before it writes
+# what an update that did not fit has left there: bootupd removes it before it writes, and it is removed here when nothing will be written
 left=$(du -skc "$esp"/EFI/.btmp.* 2>/dev/null | tail -n 1 | cut -f1)
 free=$((free + ${left:-0}))
 needs=$((needs + 1024))
 ((free < needs)) || exit 0
+rm -rf -- "$esp"/EFI/.btmp.*
 echo "<4>The boot loader on the EFI partition was not updated: $((free / 1024)) MB are free there, and the new one needs $((needs / 1024)) MB while it is written." \
   "This PC goes on with the one it has. With more room, the next start updates it."
 exit 1

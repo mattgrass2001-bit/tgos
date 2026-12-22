@@ -202,9 +202,11 @@ def test_a_boot_partition_without_room_stops_the_installation_before_it_is_touch
 
 
 @pytest.mark.parametrize("news, mounted, free_kb, left_kb, goes_on", [
-    ("Updates available: EFI", 0, 2 * 1024, 0, False), ("Updates available: EFI", 0, 3 * 1024 + 512, 0, False), ("Updates available: EFI", 0, 4 * 1024 + 64, 0, True),
-    ("Updates available: EFI", 0, 0, 5 * 1024, True),                              # the half copy of an update that did not fit is removed before the next one is written
-    ("", 0, 0, 0, True), ("Updates available: EFI", 1, 0, 0, True)], ids=["no-room", "a-little-short", "just-room", "half-a-copy", "nothing-new", "not-mounted"])
+    ("Updates available: EFI", 0, 2 * 1024, 0, False), ("Updates available: BIOS EFI", 0, 3 * 1024 + 512, 0, False), ("Updates available: EFI", 0, 4 * 1024 + 64, 0, True),
+    ("Updates available: EFI", 0, 0, 5 * 1024, True),                              # bootupd removes the half copy of an update that did not fit before it writes the next one
+    ("Updates available: EFI", 0, 0, 2 * 1024, False),
+    ("", 0, 0, 0, True), ("Updates available: BIOS", 0, 0, 0, True), ("Updates available: EFI", 1, 0, 0, True)],
+    ids=["no-room", "a-little-short", "just-room", "half-a-copy", "half-a-copy-and-no-room", "nothing-new", "only-for-bios", "not-mounted"])
 def test_a_new_boot_loader_is_written_only_when_it_fits(news, mounted, free_kb, left_kb, goes_on, tmp_path):
     """KI-230: bootupd writes a whole copy beside the old one and leaves it there when the partition is full. The new files here take 3 MB, one of them under two names."""
     helper, b = REPO / "image/files/usr/libexec/tgos/tgos-boot-loader-room", tmp_path / "bin"
@@ -222,6 +224,7 @@ def test_a_new_boot_loader_is_written_only_when_it_fits(news, mounted, free_kb, 
         (b / name).chmod(0o755)
     r = subprocess.run([helper, esp.parent, tmp_path / "new"], capture_output=True, text=True, env={"PATH": f"{b}:/usr/bin:/bin"})
     assert r.stderr == "" and r.returncode == (0 if goes_on else 1)
-    assert r.stdout == "" if goes_on else r.stdout.startswith("<4>The boot loader on the EFI partition was not updated: ") and f": {free_kb // 1024} MB are free" in r.stdout
+    assert r.stdout == "" if goes_on else r.stdout.startswith("<4>The boot loader on the EFI partition was not updated: ") and f": {(free_kb + left_kb) // 1024} MB are free" in r.stdout
+    assert sorted(f.name for f in esp.iterdir()) == ([".btmp.fedora"] if left_kb and goes_on else []) + ["fedora"]           # nothing is left behind when nothing will be written
     unit = (REPO / "image/files/usr/lib/systemd/system/bootloader-update.service.d/20-tgos-room.conf").read_text()
     assert "\n[Service]\nExecCondition=/usr/libexec/tgos/tgos-boot-loader-room\n" in unit

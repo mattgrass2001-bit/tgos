@@ -70,5 +70,7 @@ jobs:
       - name: What the cases said
         if: always()
         run: |
-          tail -v -n +1 evidence/edge-cases-1.0/vm/*.txt || true
-          for f in evidence/edge-cases-1.0/vm/pictures/*.png; do [ ! -f "$f" ] || { echo "==> picture $(basename "$f") <=="; base64 -w0 "$f"; echo; }; done
+          # only what this machine wrote; the folder also holds the records of earlier runs
+          new() { git ls-files --modified --others "evidence/edge-cases-1.0/vm/$1"; }
+          new '*.txt' | xargs -r tail -v -n +1
+          for f in $(new 'pictures/*.png'); do [ ! -f "$f" ] || { echo "==> picture $(basename "$f") <=="; base64 -w0 "$f"; echo; }; done
