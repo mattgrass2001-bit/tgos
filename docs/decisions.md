@@ -6333,7 +6333,7 @@ does (2026-12-22)**
 - **Status:** accepted.
 - **Context:** once, two minutes into the first start after the update, a program in the background gives every file of the system
   fs-verity ([D-115](#d-115), E-263). In the release run's VM this made everything that writes to the disk slow, and one security test got no answer
-  for 20 s. Measured on its own (E-490, VIRTUAL): the work took 631 s, a login meanwhile 3.2 s at the median and 45.8 s at worst, against 0.24 s without it.
+  for 20 s. Measured on its own (E-490, VIRTUAL): the work took 631 s (in the suite's second run about 13 minutes), a login meanwhile 3.2 s at the median and 45.8 s at worst, against 0.24 s without it.
   An earlier VM, freshly installed, took 131 s (E-269). No real PC has run it.
 - **Decision:** the tag does not wait for a change. The development PC's first start of the published 0.1.9 ([D-140](#d-140)) is also the first
   measurement on real hardware: the unit's lines (`journalctl -b -u tgos-verity-migrate`: when it began and ended, and how long it waited for its syncs).
