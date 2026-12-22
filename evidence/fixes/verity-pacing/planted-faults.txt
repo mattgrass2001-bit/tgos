@@ -1,3 +1,4 @@
+# planted_faults.py on this change (merged with dev 31010a6), cloud container
 CAUGHT: the walk never paces  FAILED tests/test_verity_migrate.py::test_the_walk_ends_with_a_sync_so_post_copy_starts_clean
 CAUGHT: its own bytes ignored  FAILED tests/test_verity_migrate.py::test_the_walk_syncs_after_dirtying_pace_bytes_of_its_own
 CAUGHT: the system's Dirty ignored  FAILED tests/test_verity_migrate.py::test_the_systems_dirty_pages_count_too_but_at_most_once_in_pace_gap

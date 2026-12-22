@@ -63,7 +63,7 @@ filesystem first, as bootc's did):
 The first stand-in ([standin-first-1s-probe.json](standin-first-1s-probe.json)) remounted every second and used a 32 MiB
 limit. The review (M1) showed that those remounts paced the unpaced runs too. The runs above replace it.
 
-Tests: `tests/test_verity_migrate.py` has 65 tests. On the code before the change, 17 of them fail
+Tests: `tests/test_verity_migrate.py` has 65 tests. The whole suite: 7300 passed, 68 skipped ([suite.txt](suite.txt)). On the code before the change, 17 of them fail
 ([old-code-new-tests.txt](old-code-new-tests.txt)). Planted faults: 24 of 24 caught ([planted-faults.txt](planted-faults.txt),
 [tools/planted_faults.py](tools/planted_faults.py)).
 
