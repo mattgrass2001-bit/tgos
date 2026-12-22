@@ -58,11 +58,9 @@ It should follow 0.1.9 soon, so nothing goes into it that does not need to be th
    2. The case `what-a-program-can-make-the-kernel-load` on the release build.
    3. The journal of each VM run has no line "FILE CORRUPTED" (KI-279). With this kernel one would be a real finding.
    4. `lsmod | grep -w tls` prints nothing after a start on a PC without one of the network cards that need it.
-9. **Before the notes are published:** both notes, 0.1.9's too, name KI-233 (a PC whose boot menu ostree still writes). Its row, D-196, E-420 and E-423 are only on the branch of pull request 251; they must be on
-   `main` by then.
-10. **Publishing**, as for 0.1.9: the tag, the lists for K-10, K-11 and K-12, the start on the development PC ([D-140](docs/decisions.md#d-140)),
+9. **Publishing**, as for 0.1.9: the tag, the lists for K-10, K-11 and K-12, the start on the development PC ([D-140](docs/decisions.md#d-140)),
    `stable`, the ISO, `main`.
-11. **After `stable` has moved:** the guide's way out for 0.1.8 ([install-and-recovery.md](docs/install-and-recovery.md), §7.4) says "until
+10. **After `stable` has moved:** the guide's way out for 0.1.8 ([install-and-recovery.md](docs/install-and-recovery.md), §7.4) says "until
    0.1.10"; [KI-261](docs/known-issues.md) gets its last line; decide whether the kernels 7.3.5 and 7.3.6 are withdrawn from the lists
    ([changing the base](docs/build-and-test.md#changing-the-base), last paragraph). A withdrawn kernel gives `not_met` to every PC that has
    not updated yet, so not on the first day.

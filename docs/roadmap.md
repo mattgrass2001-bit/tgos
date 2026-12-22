@@ -179,6 +179,7 @@ the steps from there are in [HANDOFF-release-0.1.10.md](../HANDOFF-release-0.1.1
 - the rest of the new base was read, and what it needs is in the build: **done** (E-500, [record](../evidence/M4/0.1.10/base/reviews.md); [D-230](decisions.md#d-230), [D-231](decisions.md#d-231));
 - the wider list of modules that no program can bring into the kernel is in the image, and `tgos-closed-tls.conf` stays with the fixed kernel too ([D-221](decisions.md#d-221), E-480);
 - a VM went from 0.1.9 to a build on the new base: GRUB 2.12-84 on the EFI partition after its first start, SB-5 passes at the next one, and K-10 passes (VIRTUAL).
+- if the base has bootupd 0.4 by then: the lab case `an-old-boot-menu-and-the-2011-certificates` passes all its checks (KI-233), and the notes name KI-234.
 
 ### 10. The base after 0.1.10
 

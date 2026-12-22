@@ -1,0 +1,5 @@
+starts-until-one-waits: cases KI-232. VIRTUAL. 2026-12-22 11:47:16Z, seed 1797939998, f1d4e5ab89864b41b76deee0e40c793fee354ff4
++++ ok: the black box runs at each start
+381 starts; from systemd's beginning to the end: 11 s at least, 12 s in the middle, 14 s at most
++++ ok: no start waited for a device
+RESULT: PASS (2 checks passed, 0 failed)

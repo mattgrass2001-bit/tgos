@@ -1,0 +1,621 @@
+an-old-boot-menu-and-the-2011-certificates: cases KI-260. VIRTUAL. 2026-12-22 15:28:00Z, seed 1797952416, 2083942ff61ff18a681af96c037b1120b980c448
+SecureBoot enabled
+Subject: C=US, ST=Washington, L=Redmond, O=Microsoft Corporation, CN=Microsoft Corporation UEFI CA 2011
+UUID=14DD-FD3D /boot/efi vfat umask=0077,shortname=winnt 0 2
+on the EFI partition, and in bootupd's note: grub2-1:2.12-81.fc45,shim-16.1-7 instead of grub2-1:2.12-83.fc45,shim-16.1-7
++++ ok: the GRUB on the EFI partition is an older one than the image's
+
+bootupd's note about a menu of its own: None -> none
+Generating grub configuration file ...
+Adding boot menu entry for UEFI Firmware Settings ...
+done
++++ ok: the menu is the one of an old installation (unset ../loader/grub.cfg)
+set pager=1
+if [ -f ${config_directory}/grubenv ]; then
+  load_env -f ${config_directory}/grubenv
+elif [ -s $prefix/grubenv ]; then
+  load_env
+fi
+if [ "${env_block}" ] ; then
+  if [ "${dev}" ]; then
+    set env_block="(${dev})${env_block}"
+  else
+    set env_block="(${root})${env_block}"
+  fi
+  export env_block
+  load_env -f "${env_block}"
+fi
+if [ "${next_entry}" ] ; then
+   set default="${next_entry}"
+   set next_entry=
+   if [ "${env_block}" ] ; then
+     save_env -f "${env_block}" next_entry
+   else
+     save_env next_entry
+   fi
+   set boot_once=true
+else
+   set default="0"
+fi
+if [ x"${feature_menuentry_id}" = xy ]; then
+  menuentry_id_option="--id"
+else
+  menuentry_id_option=""
+fi
+export menuentry_id_option
+if [ "${prev_saved_entry}" ]; then
+  set saved_entry="${prev_saved_entry}"
+  save_env saved_entry
+  set prev_saved_entry=
+  save_env prev_saved_entry
+  set boot_once=true
+fi
+function savedefault {
+  if [ -z "${boot_once}" ]; then
+    saved_entry="${chosen}"
+    if [ "${env_block}" ] ; then
+      save_env -f "${env_block}" saved_entry
+    else
+      save_env saved_entry
+    fi
+  fi
+}
+function load_video {
+  if [ x$feature_all_video_module = xy ]; then
+    insmod all_video
+  else
+    insmod efi_gop
+    insmod efi_uga
+    insmod ieee1275_fb
+    insmod vbe
+    insmod vga
+    insmod video_bochs
+    insmod video_cirrus
+  fi
+}
+terminal_output console
+if [ x$feature_timeout_style = xy ] ; then
+  set timeout_style=menu
+  set timeout=5
+else
+  set timeout=5
+fi
+set tuned_params=""
+export tuned_params
+set tuned_initrd=""
+export tuned_initrd
+if [ -f ${prefix}/user.cfg ]; then
+  source ${prefix}/user.cfg
+  if [ -n "${GRUB2_PASSWORD}" ]; then
+    set superusers="root"
+    export superusers
+    password_pbkdf2 root ${GRUB2_PASSWORD}
+  fi
+fi
+insmod increment
+if [ -n "${boot_counter}" -a "${boot_success}" = "0" ]; then
+  if  [ "${boot_counter}" = "0" -o "${boot_counter}" = "-1" ]; then
+    set default=1
+    set boot_counter=-1
+  else
+    decrement boot_counter
+  fi
+  if [ "${env_block}" ]; then
+    save_env -f "${env_block}" boot_counter
+  else
+    save_env boot_counter
+  fi
+fi
+insmod part_gpt
+insmod ext2
+search --no-floppy --fs-uuid --set=root 324e0a00-5ec6-47f6-ac80-b22f9a9f3052
+insmod part_gpt
+insmod fat
+search --no-floppy --fs-uuid --set=boot 14DD-FD3D
+if [ -z "${kernelopts}" ]; then
+  set kernelopts="root=UUID=ede013e4-30b3-4c28-804e-861e76dd34c5 ro  "
+fi
+insmod blscfg
+blscfg
+if [ "${boot_success}" = "1" -o "${boot_indeterminate}" = "1" ]; then
+  set menu_hide_ok=1
+else
+  set menu_hide_ok=0
+fi
+if [ "${boot_success}" = "1" ] ; then
+  set boot_indeterminate=0
+elif [ "${boot_indeterminate}" = "1" ]; then
+  set boot_indeterminate=2
+fi
+set boot_success=0
+if [ "${env_block}" ]; then
+  save_env -f "${env_block}" boot_success boot_indeterminate
+else
+  save_env boot_success boot_indeterminate
+fi
+if [ x$feature_timeout_style = xy ] ; then
+  if [ "${menu_show_once}" ]; then
+    unset menu_show_once
+    if [ "${env_block}" ]; then
+      save_env -f "${env_block}" menu_show_once
+    else
+      save_env menu_show_once
+    fi
+    set timeout_style=menu
+    set timeout=60
+  elif [ "${menu_auto_hide}" -a "${menu_hide_ok}" = "1" ]; then
+    set orig_timeout_style=${timeout_style}
+    set orig_timeout=${timeout}
+    if [ "${fastboot}" = "1" ]; then
+      set timeout_style=menu
+      set timeout=0
+    else
+      set timeout_style=hidden
+      set timeout=1
+    fi
+  fi
+fi
+if [ x$feature_timeout_style = xy ]; then
+  if [ "${menu_show_once_timeout}" ]; then
+    set timeout_style=menu
+    set timeout="${menu_show_once_timeout}"
+    unset menu_show_once_timeout
+    if [ "${env_block}" ]; then
+      save_env -f "${env_block}" menu_show_once_timeout
+    else
+      save_env menu_show_once_timeout
+    fi
+  fi
+fi
+if [ "$grub_platform" = "efi" ]; then
+        if [ ! insmod bli ]; then
+                echo "bli module not available"
+        fi
+fi
+if [ "$grub_platform" = "efi" ]; then
+	if [ fwsetup --is-supported ]; then
+		menuentry 'UEFI Firmware Settings' $menuentry_id_option 'uefi-firmware' {
+			fwsetup
+		}
+	fi
+fi
+if [ -f  ${config_directory}/custom.cfg ]; then
+  source ${config_directory}/custom.cfg
+elif [ -z "${config_directory}" -a -f  $prefix/custom.cfg ]; then
+  source $prefix/custom.cfg
+fi
+--- before:
+1:2.12-83.fc45
+Running as unit: bootupd.service
+Component EFI
+  Installed: grub2-1:2.12-81.fc45,shim-16.1-7
+  Update: Available: grub2-1:2.12-83.fc45,shim-16.1-7
+Detected: BIOS: 45.20261207-tgos.0.1.8
+Aleph version: 45.20261207-tgos.0.1.8
+Boot method: EFI
+4486c558c39e6a8fc8d02f3ba5adb7ab2983f34485fb62aa8ae65190b1497123f19128370857954519562004ca8f084c399e5c9aa8c4c36ea810177ec0600a3d  /boot/efi/EFI/fedora/grubx64.efi
+"fedora/grubx64.efi":{"source":"grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi","size":4157864,"sha512":"sha512:4486c558c39e6a8fc8d02f3ba5adb7ab2983f34485fb62aa8ae65190b1497123f19128370857954519562004ca8f084c399e5c9aa8c4c36ea810177ec0600a3d"
+sysroot.bootloader, and where grub.cfg leads: unset ../loader/grub.cfg
+total 20
+-rw-------. 1 root root   53 Dec 22 15:12 bootuuid.cfg
+-rw-r--r--. 1 root root 5985 Dec 22 15:26 custom.cfg
+lrwxrwxrwx. 1 root root   18 Dec 22 15:29 grub.cfg -> ../loader/grub.cfg
+-rw-------. 1 root root 3487 Dec 22 15:12 grub.cfg.lab
+-rw-------. 1 root root 1024 Dec 22 15:29 grubenv
+boot_success=0 tgos_counted=running:sha256:3fda2674cdf73b8a93620e0011398004235381082dde093feeed634c56b99ed8 greenboot_next_deployment_id=sha256:3fda2674cdf73b8a93620e0011398004235381082dde093feeed634c56b99ed8 boot_counter=4
++++ ok: a start from the menu of grub2-mkconfig: no service is started again and again
+a start from the menu of grub2-mkconfig: failed units: bootloader-update.service
+[   12.845191] systemd[1]: Starting bootloader-update.service - Update bootloader on boot...
+[   14.285508] tgos-boot-loader-update[2132]: The update changes nothing, or only GRUB, so no file that the firmware checks: every other file is on the EFI partition already, byte for byte, and bootupd removes none. bootupd's check for Microsoft UEFI CA 2023 in db is therefore skipped (KI-260, D-217).
+[   14.340720] tgos-boot-loader-update[2132]: error: Ensure grub files permissions are 0600: Failed to ensure permissions for grub.cfg: Ensure file permissions are 0600: Reading grub.cfg metadata: a path led outside of the filesystem
+[   14.390789] systemd[1]: bootloader-update.service: Main process exited, code=exited, status=1/FAILURE
+[   14.390927] systemd[1]: bootloader-update.service: Failed with result 'exit-code'.
+[   14.396607] systemd[1]: Failed to start bootloader-update.service - Update bootloader on boot.
+[    2.258096] systemd[1]: Listening on systemd-udevd-kernel.socket - udev Kernel Socket.
+[    2.258102] systemd[1]: Listening on systemd-udevd-varlink.socket - udev Varlink Socket.
+[    2.935858] systemd[1]: Starting dracut-pre-udev.service - dracut pre-udev hook...
+[    3.003456] systemd[1]: Finished dracut-pre-udev.service - dracut pre-udev hook.
+[    3.005391] systemd[1]: Starting systemd-udevd.service - Rule-based Manager for Device Events and Files...
+[    3.027401] systemd-udevd[461]: Using default interface naming scheme 'v261'.
+[    3.029362] systemd-udevd[461]: /usr/lib/udev/rules.d/50-udev-default.rules:13 Failed to resolve group 'clock', ignoring: Unknown group
+[    3.029680] systemd-udevd[461]: /usr/lib/udev/rules.d/50-udev-default.rules:34 Failed to resolve group 'clock', ignoring: Unknown group
+[    3.029940] systemd-udevd[461]: /usr/lib/udev/rules.d/50-udev-default.rules:43 Failed to resolve group 'tty', ignoring: Unknown group
+[    3.030250] systemd-udevd[461]: /usr/lib/udev/rules.d/50-udev-default.rules:44 Failed to resolve group 'tty', ignoring: Unknown group
+[    3.030512] systemd-udevd[461]: /usr/lib/udev/rules.d/50-udev-default.rules:45 Failed to resolve group 'tty', ignoring: Unknown group
+[    3.030763] systemd-udevd[461]: /usr/lib/udev/rules.d/50-udev-default.rules:46 Failed to resolve group 'tty', ignoring: Unknown group
+[    3.031303] systemd-udevd[461]: /usr/lib/udev/rules.d/50-udev-default.rules:49 Failed to resolve group 'kmem', ignoring: Unknown group
+[    3.031533] systemd-udevd[461]: /usr/lib/udev/rules.d/50-udev-default.rules:51 Failed to resolve group 'input', ignoring: Unknown group
+[    3.031760] systemd-udevd[461]: /usr/lib/udev/rules.d/50-udev-default.rules:54 Failed to resolve group 'video', ignoring: Unknown group
+[    3.031982] systemd-udevd[461]: /usr/lib/udev/rules.d/50-udev-default.rules:55 Failed to resolve group 'video', ignoring: Unknown group
+[    3.032298] systemd-udevd[461]: /usr/lib/udev/rules.d/50-udev-default.rules:56 Failed to resolve group 'video', ignoring: Unknown group
+[    3.032484] systemd-udevd[461]: /usr/lib/udev/rules.d/50-udev-default.rules:57 Failed to resolve group 'video', ignoring: Unknown group
+[    3.032666] systemd-udevd[461]: /usr/lib/udev/rules.d/50-udev-default.rules:58 Failed to resolve group 'video', ignoring: Unknown group
+[    3.032843] systemd-udevd[461]: /usr/lib/udev/rules.d/50-udev-default.rules:59 Failed to resolve group 'video', ignoring: Unknown group
+[    3.033054] systemd-udevd[461]: /usr/lib/udev/rules.d/50-udev-default.rules:61 Failed to resolve group 'render', ignoring: Unknown group
+[    3.033279] systemd-udevd[461]: /usr/lib/udev/rules.d/50-udev-default.rules:62 Failed to resolve group 'render', ignoring: Unknown group
+[    3.033469] systemd-udevd[461]: /usr/lib/udev/rules.d/50-udev-default.rules:63 Failed to resolve group 'render', ignoring: Unknown group
+[    3.033633] systemd-udevd[461]: /usr/lib/udev/rules.d/50-udev-default.rules:65 Failed to resolve group 'sgx', ignoring: Unknown group
+[    3.033808] systemd-udevd[461]: /usr/lib/udev/rules.d/50-udev-default.rules:66 Failed to resolve group 'sgx', ignoring: Unknown group
+[    3.033987] systemd-udevd[461]: /usr/lib/udev/rules.d/50-udev-default.rules:71 Failed to resolve group 'audio', ignoring: Unknown group
+[    3.034255] systemd-udevd[461]: /usr/lib/udev/rules.d/50-udev-default.rules:82 Failed to resolve group 'audio', ignoring: Unknown group
+[    3.034425] systemd-udevd[461]: /usr/lib/udev/rules.d/50-udev-default.rules:83 Failed to resolve group 'audio', ignoring: Unknown group
+[    3.034586] systemd-udevd[461]: /usr/lib/udev/rules.d/50-udev-default.rules:84 Failed to resolve group 'video', ignoring: Unknown group
+[    3.034750] systemd-udevd[461]: /usr/lib/udev/rules.d/50-udev-default.rules:86 Failed to resolve group 'lp', ignoring: Unknown group
+[    3.034909] systemd-udevd[461]: /usr/lib/udev/rules.d/50-udev-default.rules:87 Failed to resolve group 'lp', ignoring: Unknown group
+[    3.035169] systemd-udevd[461]: /usr/lib/udev/rules.d/50-udev-default.rules:88 Failed to resolve group 'lp', ignoring: Unknown group
+[    3.035377] systemd-udevd[461]: /usr/lib/udev/rules.d/50-udev-default.rules:89 Failed to resolve group 'lp', ignoring: Unknown group
+[    3.035541] systemd-udevd[461]: /usr/lib/udev/rules.d/50-udev-default.rules:90 Failed to resolve group 'lp', ignoring: Unknown group
+[    3.035704] systemd-udevd[461]: /usr/lib/udev/rules.d/50-udev-default.rules:91 Failed to resolve group 'lp', ignoring: Unknown group
+[    3.035863] systemd-udevd[461]: /usr/lib/udev/rules.d/50-udev-default.rules:93 Failed to resolve group 'disk', ignoring: Unknown group
+[    3.036447] systemd-udevd[461]: /usr/lib/udev/rules.d/50-udev-default.rules:101 Failed to resolve group 'disk', ignoring: Unknown group
+[    3.036609] systemd-udevd[461]: /usr/lib/udev/rules.d/50-udev-default.rules:102 Failed to resolve group 'disk', ignoring: Unknown group
+[    3.036767] systemd-udevd[461]: /usr/lib/udev/rules.d/50-udev-default.rules:103 Failed to resolve group 'disk', ignoring: Unknown group
+[    3.036926] systemd-udevd[461]: /usr/lib/udev/rules.d/50-udev-default.rules:104 Failed to resolve group 'disk', ignoring: Unknown group
++++ ok: a start from the menu of grub2-mkconfig (boot menu: *older | 0.1.8; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:3fda2674cdf73b8a93620e0011398004235381082dde093feeed634c56b99ed8 greenboot_next_deployment_id=sha256:3fda2674cdf73b8a93620e0011398004235381082dde093feeed634c56b99ed8 boot_counter=4)
+[   12.845191] systemd[1]: Starting bootloader-update.service - Update bootloader on boot...
+[   14.285508] tgos-boot-loader-update[2132]: The update changes nothing, or only GRUB, so no file that the firmware checks: every other file is on the EFI partition already, byte for byte, and bootupd removes none. bootupd's check for Microsoft UEFI CA 2023 in db is therefore skipped (KI-260, D-217).
+[   14.340720] tgos-boot-loader-update[2132]: error: Ensure grub files permissions are 0600: Failed to ensure permissions for grub.cfg: Ensure file permissions are 0600: Reading grub.cfg metadata: a path led outside of the filesystem
+[   14.390789] systemd[1]: bootloader-update.service: Main process exited, code=exited, status=1/FAILURE
+[   14.390927] systemd[1]: bootloader-update.service: Failed with result 'exit-code'.
+[   14.396607] systemd[1]: Failed to start bootloader-update.service - Update bootloader on boot.
++++ FAILED: at this start: the boot loader's update service has not failed
++++ FAILED: at this start: the image's GRUB is on the EFI partition
++++ FAILED: the menu is bootupd's own now (unset ../loader/grub.cfg)
+--- after:
+1:2.12-83.fc45
+Running as unit: bootupd.service
+Component EFI
+  Installed: grub2-1:2.12-81.fc45,shim-16.1-7
+  Update: Available: grub2-1:2.12-83.fc45,shim-16.1-7
+Detected: BIOS: 45.20261207-tgos.0.1.8
+Aleph version: 45.20261207-tgos.0.1.8
+Boot method: EFI
+4486c558c39e6a8fc8d02f3ba5adb7ab2983f34485fb62aa8ae65190b1497123f19128370857954519562004ca8f084c399e5c9aa8c4c36ea810177ec0600a3d  /boot/efi/EFI/fedora/grubx64.efi
+"fedora/grubx64.efi":{"source":"grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi","size":4157864,"sha512":"sha512:4486c558c39e6a8fc8d02f3ba5adb7ab2983f34485fb62aa8ae65190b1497123f19128370857954519562004ca8f084c399e5c9aa8c4c36ea810177ec0600a3d"
+sysroot.bootloader, and where grub.cfg leads: unset ../loader/grub.cfg
+total 20
+-rw-------. 1 root root   53 Dec 22 15:12 bootuuid.cfg
+-rw-r--r--. 1 root root 5985 Dec 22 15:26 custom.cfg
+lrwxrwxrwx. 1 root root   18 Dec 22 15:29 grub.cfg -> ../loader/grub.cfg
+-rw-------. 1 root root 3487 Dec 22 15:12 grub.cfg.lab
+-rw-------. 1 root root 1024 Dec 22 15:30 grubenv
+boot_success=0 tgos_counted=running:sha256:3fda2674cdf73b8a93620e0011398004235381082dde093feeed634c56b99ed8 greenboot_next_deployment_id=sha256:3fda2674cdf73b8a93620e0011398004235381082dde093feeed634c56b99ed8 boot_counter=4
+set pager=1
+if [ -f ${config_directory}/grubenv ]; then
+  load_env -f ${config_directory}/grubenv
+elif [ -s $prefix/grubenv ]; then
+  load_env
+fi
+if [ "${env_block}" ] ; then
+  if [ "${dev}" ]; then
+    set env_block="(${dev})${env_block}"
+  else
+    set env_block="(${root})${env_block}"
+  fi
+  export env_block
+  load_env -f "${env_block}"
+fi
+if [ "${next_entry}" ] ; then
+   set default="${next_entry}"
+   set next_entry=
+   if [ "${env_block}" ] ; then
+     save_env -f "${env_block}" next_entry
+   else
+     save_env next_entry
+   fi
+   set boot_once=true
+else
+   set default="0"
+fi
+if [ x"${feature_menuentry_id}" = xy ]; then
+  menuentry_id_option="--id"
+else
+  menuentry_id_option=""
+fi
+export menuentry_id_option
+if [ "${prev_saved_entry}" ]; then
+  set saved_entry="${prev_saved_entry}"
+  save_env saved_entry
+  set prev_saved_entry=
+  save_env prev_saved_entry
+  set boot_once=true
+fi
+function savedefault {
+  if [ -z "${boot_once}" ]; then
+    saved_entry="${chosen}"
+    if [ "${env_block}" ] ; then
+      save_env -f "${env_block}" saved_entry
+    else
+      save_env saved_entry
+    fi
+  fi
+}
+function load_video {
+  if [ x$feature_all_video_module = xy ]; then
+    insmod all_video
+  else
+    insmod efi_gop
+    insmod efi_uga
+    insmod ieee1275_fb
+    insmod vbe
+    insmod vga
+    insmod video_bochs
+    insmod video_cirrus
+  fi
+}
+terminal_output console
+if [ x$feature_timeout_style = xy ] ; then
+  set timeout_style=menu
+  set timeout=5
+else
+  set timeout=5
+fi
+set tuned_params=""
+export tuned_params
+set tuned_initrd=""
+export tuned_initrd
+if [ -f ${prefix}/user.cfg ]; then
+  source ${prefix}/user.cfg
+  if [ -n "${GRUB2_PASSWORD}" ]; then
+    set superusers="root"
+    export superusers
+    password_pbkdf2 root ${GRUB2_PASSWORD}
+  fi
+fi
+insmod increment
+if [ -n "${boot_counter}" -a "${boot_success}" = "0" ]; then
+  if  [ "${boot_counter}" = "0" -o "${boot_counter}" = "-1" ]; then
+    set default=1
+    set boot_counter=-1
+  else
+    decrement boot_counter
+  fi
+  if [ "${env_block}" ]; then
+    save_env -f "${env_block}" boot_counter
+  else
+    save_env boot_counter
+  fi
+fi
+insmod part_gpt
+insmod ext2
+search --no-floppy --fs-uuid --set=root 324e0a00-5ec6-47f6-ac80-b22f9a9f3052
+insmod part_gpt
+insmod fat
+search --no-floppy --fs-uuid --set=boot 14DD-FD3D
+if [ -z "${kernelopts}" ]; then
+  set kernelopts="root=UUID=ede013e4-30b3-4c28-804e-861e76dd34c5 ro  "
+fi
+insmod blscfg
+blscfg
+if [ "${boot_success}" = "1" -o "${boot_indeterminate}" = "1" ]; then
+  set menu_hide_ok=1
+else
+  set menu_hide_ok=0
+fi
+if [ "${boot_success}" = "1" ] ; then
+  set boot_indeterminate=0
+elif [ "${boot_indeterminate}" = "1" ]; then
+  set boot_indeterminate=2
+fi
+set boot_success=0
+if [ "${env_block}" ]; then
+  save_env -f "${env_block}" boot_success boot_indeterminate
+else
+  save_env boot_success boot_indeterminate
+fi
+if [ x$feature_timeout_style = xy ] ; then
+  if [ "${menu_show_once}" ]; then
+    unset menu_show_once
+    if [ "${env_block}" ]; then
+      save_env -f "${env_block}" menu_show_once
+    else
+      save_env menu_show_once
+    fi
+    set timeout_style=menu
+    set timeout=60
+  elif [ "${menu_auto_hide}" -a "${menu_hide_ok}" = "1" ]; then
+    set orig_timeout_style=${timeout_style}
+    set orig_timeout=${timeout}
+    if [ "${fastboot}" = "1" ]; then
+      set timeout_style=menu
+      set timeout=0
+    else
+      set timeout_style=hidden
+      set timeout=1
+    fi
+  fi
+fi
+if [ x$feature_timeout_style = xy ]; then
+  if [ "${menu_show_once_timeout}" ]; then
+    set timeout_style=menu
+    set timeout="${menu_show_once_timeout}"
+    unset menu_show_once_timeout
+    if [ "${env_block}" ]; then
+      save_env -f "${env_block}" menu_show_once_timeout
+    else
+      save_env menu_show_once_timeout
+    fi
+  fi
+fi
+if [ "$grub_platform" = "efi" ]; then
+        if [ ! insmod bli ]; then
+                echo "bli module not available"
+        fi
+fi
+if [ "$grub_platform" = "efi" ]; then
+	if [ fwsetup --is-supported ]; then
+		menuentry 'UEFI Firmware Settings' $menuentry_id_option 'uefi-firmware' {
+			fwsetup
+		}
+	fi
+fi
+if [ -f  ${config_directory}/custom.cfg ]; then
+  source ${config_directory}/custom.cfg
+elif [ -z "${config_directory}" -a -f  $prefix/custom.cfg ]; then
+  source $prefix/custom.cfg
+fi
++++ ok: tgos-dev: tgos attest: exit 3
+SB-5 warn (measured): The boot path's GRUB, Fedora 45 grub2-efi-x64 2.12-81.fc45, lacks published security fixes (FEDORA-2026-42f7acc23b: 16 CVE(s) made public on 2026-12-08, fixed in 2.12-84.fc45). A GRUB flaw that runs code under Secure Boot lets whoever can write the files GRUB reads (root on this PC, or anyone with the disk) run code after GRUB measured itself; that code could extend PCR 8 and PCR 9 as a published boot would and start another kernel, which MB-2 and K-10 cannot tell. Shown, not counted (D-183).
+K-10 pass (measured): The kernel (PCR 4 Authenticode b063c38eeef0b281...) and its initrd (PCR 9, directly after the kernel file #123, nothing after them) are those of tgos 7.3.6-ogc4.1.fc45.x86_64 (image build 45.20261207-tgos.0.1.8), as published in boot-files.json (5 entries, SHA-256 923e8efd4af96c4e...).
++++ ok: the first start from the new menu: no service is started again and again
+the first start from the new menu: failed units: bootloader-update.service
+[   12.819032] systemd[1]: Starting bootloader-update.service - Update bootloader on boot...
+[   14.137424] tgos-boot-loader-update[2135]: The update changes nothing, or only GRUB, so no file that the firmware checks: every other file is on the EFI partition already, byte for byte, and bootupd removes none. bootupd's check for Microsoft UEFI CA 2023 in db is therefore skipped (KI-260, D-217).
+[   14.178274] tgos-boot-loader-update[2135]: error: Ensure grub files permissions are 0600: Failed to ensure permissions for grub.cfg: Ensure file permissions are 0600: Reading grub.cfg metadata: a path led outside of the filesystem
+[   14.181653] systemd[1]: bootloader-update.service: Main process exited, code=exited, status=1/FAILURE
+[   14.181844] systemd[1]: bootloader-update.service: Failed with result 'exit-code'.
+[   14.182545] systemd[1]: Failed to start bootloader-update.service - Update bootloader on boot.
+[    2.270361] systemd[1]: Listening on systemd-udevd-kernel.socket - udev Kernel Socket.
+[    2.270367] systemd[1]: Listening on systemd-udevd-varlink.socket - udev Varlink Socket.
+[    2.924704] systemd[1]: Starting dracut-pre-udev.service - dracut pre-udev hook...
+[    2.989699] systemd[1]: Finished dracut-pre-udev.service - dracut pre-udev hook.
+[    2.991188] systemd[1]: Starting systemd-udevd.service - Rule-based Manager for Device Events and Files...
+[    3.014564] systemd-udevd[462]: Using default interface naming scheme 'v261'.
+[    3.016539] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:13 Failed to resolve group 'clock', ignoring: Unknown group
+[    3.016836] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:34 Failed to resolve group 'clock', ignoring: Unknown group
+[    3.017124] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:43 Failed to resolve group 'tty', ignoring: Unknown group
+[    3.017352] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:44 Failed to resolve group 'tty', ignoring: Unknown group
+[    3.017600] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:45 Failed to resolve group 'tty', ignoring: Unknown group
+[    3.017812] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:46 Failed to resolve group 'tty', ignoring: Unknown group
+[    3.018301] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:49 Failed to resolve group 'kmem', ignoring: Unknown group
+[    3.018530] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:51 Failed to resolve group 'input', ignoring: Unknown group
+[    3.018760] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:54 Failed to resolve group 'video', ignoring: Unknown group
+[    3.018986] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:55 Failed to resolve group 'video', ignoring: Unknown group
+[    3.019239] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:56 Failed to resolve group 'video', ignoring: Unknown group
+[    3.019464] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:57 Failed to resolve group 'video', ignoring: Unknown group
+[    3.019675] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:58 Failed to resolve group 'video', ignoring: Unknown group
+[    3.019880] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:59 Failed to resolve group 'video', ignoring: Unknown group
+[    3.020142] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:61 Failed to resolve group 'render', ignoring: Unknown group
+[    3.020364] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:62 Failed to resolve group 'render', ignoring: Unknown group
+[    3.020600] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:63 Failed to resolve group 'render', ignoring: Unknown group
+[    3.020816] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:65 Failed to resolve group 'sgx', ignoring: Unknown group
+[    3.021080] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:66 Failed to resolve group 'sgx', ignoring: Unknown group
+[    3.021304] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:71 Failed to resolve group 'audio', ignoring: Unknown group
+[    3.021549] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:82 Failed to resolve group 'audio', ignoring: Unknown group
+[    3.021766] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:83 Failed to resolve group 'audio', ignoring: Unknown group
+[    3.021981] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:84 Failed to resolve group 'video', ignoring: Unknown group
+[    3.022266] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:86 Failed to resolve group 'lp', ignoring: Unknown group
+[    3.022504] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:87 Failed to resolve group 'lp', ignoring: Unknown group
+[    3.022732] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:88 Failed to resolve group 'lp', ignoring: Unknown group
+[    3.022939] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:89 Failed to resolve group 'lp', ignoring: Unknown group
+[    3.023189] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:90 Failed to resolve group 'lp', ignoring: Unknown group
+[    3.023399] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:91 Failed to resolve group 'lp', ignoring: Unknown group
+[    3.023628] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:93 Failed to resolve group 'disk', ignoring: Unknown group
+[    3.024300] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:101 Failed to resolve group 'disk', ignoring: Unknown group
+[    3.024533] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:102 Failed to resolve group 'disk', ignoring: Unknown group
+[    3.024754] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:103 Failed to resolve group 'disk', ignoring: Unknown group
+[    3.024971] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:104 Failed to resolve group 'disk', ignoring: Unknown group
++++ ok: the first start from the new menu (boot menu: *older | 0.1.8; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:3fda2674cdf73b8a93620e0011398004235381082dde093feeed634c56b99ed8 greenboot_next_deployment_id=sha256:3fda2674cdf73b8a93620e0011398004235381082dde093feeed634c56b99ed8 boot_counter=4)
++++ ok: tgos-dev: tgos attest: exit 3
+SB-5 warn (measured): The boot path's GRUB, Fedora 45 grub2-efi-x64 2.12-81.fc45, lacks published security fixes (FEDORA-2026-42f7acc23b: 16 CVE(s) made public on 2026-12-08, fixed in 2.12-84.fc45). A GRUB flaw that runs code under Secure Boot lets whoever can write the files GRUB reads (root on this PC, or anyone with the disk) run code after GRUB measured itself; that code could extend PCR 8 and PCR 9 as a published boot would and start another kernel, which MB-2 and K-10 cannot tell. Shown, not counted (D-183).
+K-10 pass (measured): The kernel (PCR 4 Authenticode b063c38eeef0b281...) and its initrd (PCR 9, directly after the kernel file #123, nothing after them) are those of tgos 7.3.6-ogc4.1.fc45.x86_64 (image build 45.20261207-tgos.0.1.8), as published in boot-files.json (5 entries, SHA-256 923e8efd4af96c4e...).
+tgos-verity-migrate: success
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older | 0.1.8)
+grubenv after the update's first start: boot_success=0 tgos_counted=running:sha256:eebef52d4b332ce269d78f4f5b458694a6f1377331284f2a5deaa46d94a76e9f greenboot_next_deployment_id=sha256:eebef52d4b332ce269d78f4f5b458694a6f1377331284f2a5deaa46d94a76e9f boot_counter=4
++++ ok: an update's first start, which GRUB counts: no service is started again and again
+an update's first start, which GRUB counts: failed units: bootloader-update.service
+[   15.778148] systemd[1]: Starting bootloader-update.service - Update bootloader on boot...
+[   17.230292] tgos-boot-loader-update[2186]: The update changes nothing, or only GRUB, so no file that the firmware checks: every other file is on the EFI partition already, byte for byte, and bootupd removes none. bootupd's check for Microsoft UEFI CA 2023 in db is therefore skipped (KI-260, D-217).
+[   17.267100] tgos-boot-loader-update[2186]: error: Ensure grub files permissions are 0600: Failed to ensure permissions for grub.cfg: Ensure file permissions are 0600: Reading grub.cfg metadata: a path led outside of the filesystem
+[   17.272452] systemd[1]: bootloader-update.service: Main process exited, code=exited, status=1/FAILURE
+[   17.272618] systemd[1]: bootloader-update.service: Failed with result 'exit-code'.
+[   17.273120] systemd[1]: Failed to start bootloader-update.service - Update bootloader on boot.
+[    2.302388] systemd[1]: Listening on systemd-udevd-kernel.socket - udev Kernel Socket.
+[    2.302394] systemd[1]: Listening on systemd-udevd-varlink.socket - udev Varlink Socket.
+[    2.975118] systemd[1]: Starting dracut-pre-udev.service - dracut pre-udev hook...
+[    3.048198] systemd[1]: Finished dracut-pre-udev.service - dracut pre-udev hook.
+[    3.049786] systemd[1]: Starting systemd-udevd.service - Rule-based Manager for Device Events and Files...
+[    3.071691] systemd-udevd[454]: Using default interface naming scheme 'v261'.
+[    3.073890] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:13 Failed to resolve group 'clock', ignoring: Unknown group
+[    3.074243] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:34 Failed to resolve group 'clock', ignoring: Unknown group
+[    3.074479] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:43 Failed to resolve group 'tty', ignoring: Unknown group
+[    3.074709] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:44 Failed to resolve group 'tty', ignoring: Unknown group
+[    3.074932] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:45 Failed to resolve group 'tty', ignoring: Unknown group
+[    3.075191] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:46 Failed to resolve group 'tty', ignoring: Unknown group
+[    3.075598] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:49 Failed to resolve group 'kmem', ignoring: Unknown group
+[    3.075793] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:51 Failed to resolve group 'input', ignoring: Unknown group
+[    3.076060] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:54 Failed to resolve group 'video', ignoring: Unknown group
+[    3.076259] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:55 Failed to resolve group 'video', ignoring: Unknown group
+[    3.076458] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:56 Failed to resolve group 'video', ignoring: Unknown group
+[    3.076648] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:57 Failed to resolve group 'video', ignoring: Unknown group
+[    3.076851] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:58 Failed to resolve group 'video', ignoring: Unknown group
+[    3.077089] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:59 Failed to resolve group 'video', ignoring: Unknown group
+[    3.077287] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:61 Failed to resolve group 'render', ignoring: Unknown group
+[    3.077476] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:62 Failed to resolve group 'render', ignoring: Unknown group
+[    3.077656] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:63 Failed to resolve group 'render', ignoring: Unknown group
+[    3.077853] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:65 Failed to resolve group 'sgx', ignoring: Unknown group
+[    3.078098] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:66 Failed to resolve group 'sgx', ignoring: Unknown group
+[    3.078299] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:71 Failed to resolve group 'audio', ignoring: Unknown group
+[    3.078496] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:82 Failed to resolve group 'audio', ignoring: Unknown group
+[    3.078677] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:83 Failed to resolve group 'audio', ignoring: Unknown group
+[    3.078874] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:84 Failed to resolve group 'video', ignoring: Unknown group
+[    3.079092] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:86 Failed to resolve group 'lp', ignoring: Unknown group
+[    3.079289] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:87 Failed to resolve group 'lp', ignoring: Unknown group
+[    3.079469] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:88 Failed to resolve group 'lp', ignoring: Unknown group
+[    3.079666] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:89 Failed to resolve group 'lp', ignoring: Unknown group
+[    3.079871] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:90 Failed to resolve group 'lp', ignoring: Unknown group
+[    3.080140] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:91 Failed to resolve group 'lp', ignoring: Unknown group
+[    3.080342] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:93 Failed to resolve group 'disk', ignoring: Unknown group
+[    3.080921] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:101 Failed to resolve group 'disk', ignoring: Unknown group
+[    3.081141] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:102 Failed to resolve group 'disk', ignoring: Unknown group
+[    3.081364] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:103 Failed to resolve group 'disk', ignoring: Unknown group
+[    3.081549] systemd-udevd[454]: /usr/lib/udev/rules.d/50-udev-default.rules:104 Failed to resolve group 'disk', ignoring: Unknown group
++++ ok: an update's first start, which GRUB counts (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:eebef52d4b332ce269d78f4f5b458694a6f1377331284f2a5deaa46d94a76e9f greenboot_next_deployment_id=sha256:eebef52d4b332ce269d78f4f5b458694a6f1377331284f2a5deaa46d94a76e9f boot_counter=4)
++++ ok: tgos-dev: tgos attest: exit 3
+K-10 pass (measured): The kernel (PCR 4 Authenticode b063c38eeef0b281...) and its initrd (PCR 9, directly after the kernel file #124, nothing after them) are those of tgos 7.3.6-ogc4.1.fc45.x86_64 (image build 45.20261207-tgos.0.1.8), as published in boot-files.json (5 entries, SHA-256 923e8efd4af96c4e...).
+uupd.service: exit 0
++++ ok: the update "hang" is loaded (+hang | *good | older)
++++ ok: an update that never starts stops at each of its four starts (['stopped', 'stopped', 'stopped', 'stopped', 'login'])
++++ ok: and GRUB's count brings the version before back: no service is started again and again
+and GRUB's count brings the version before back: failed units: bootloader-update.service
+[   12.994566] systemd[1]: Starting bootloader-update.service - Update bootloader on boot...
+[   14.318067] tgos-boot-loader-update[2172]: The update changes nothing, or only GRUB, so no file that the firmware checks: every other file is on the EFI partition already, byte for byte, and bootupd removes none. bootupd's check for Microsoft UEFI CA 2023 in db is therefore skipped (KI-260, D-217).
+[   14.453161] tgos-boot-loader-update[2172]: error: Ensure grub files permissions are 0600: Failed to ensure permissions for grub.cfg: Ensure file permissions are 0600: Reading grub.cfg metadata: a path led outside of the filesystem
+[   14.486828] systemd[1]: bootloader-update.service: Main process exited, code=exited, status=1/FAILURE
+[   14.487155] systemd[1]: bootloader-update.service: Failed with result 'exit-code'.
+[   14.487571] systemd[1]: Failed to start bootloader-update.service - Update bootloader on boot.
+[    2.391370] systemd[1]: Listening on systemd-udevd-kernel.socket - udev Kernel Socket.
+[    2.391378] systemd[1]: Listening on systemd-udevd-varlink.socket - udev Varlink Socket.
+[    3.062509] systemd[1]: Starting dracut-pre-udev.service - dracut pre-udev hook...
+[    3.133235] systemd[1]: Finished dracut-pre-udev.service - dracut pre-udev hook.
+[    3.134793] systemd[1]: Starting systemd-udevd.service - Rule-based Manager for Device Events and Files...
+[    3.153685] systemd-udevd[456]: Using default interface naming scheme 'v261'.
+[    3.155606] systemd-udevd[456]: /usr/lib/udev/rules.d/50-udev-default.rules:13 Failed to resolve group 'clock', ignoring: Unknown group
+[    3.155929] systemd-udevd[456]: /usr/lib/udev/rules.d/50-udev-default.rules:34 Failed to resolve group 'clock', ignoring: Unknown group
+[    3.156278] systemd-udevd[456]: /usr/lib/udev/rules.d/50-udev-default.rules:43 Failed to resolve group 'tty', ignoring: Unknown group
+[    3.156573] systemd-udevd[456]: /usr/lib/udev/rules.d/50-udev-default.rules:44 Failed to resolve group 'tty', ignoring: Unknown group
+[    3.156830] systemd-udevd[456]: /usr/lib/udev/rules.d/50-udev-default.rules:45 Failed to resolve group 'tty', ignoring: Unknown group
+[    3.157135] systemd-udevd[456]: /usr/lib/udev/rules.d/50-udev-default.rules:46 Failed to resolve group 'tty', ignoring: Unknown group
+[    3.157665] systemd-udevd[456]: /usr/lib/udev/rules.d/50-udev-default.rules:49 Failed to resolve group 'kmem', ignoring: Unknown group
+[    3.157900] systemd-udevd[456]: /usr/lib/udev/rules.d/50-udev-default.rules:51 Failed to resolve group 'input', ignoring: Unknown group
+[    3.158166] systemd-udevd[456]: /usr/lib/udev/rules.d/50-udev-default.rules:54 Failed to resolve group 'video', ignoring: Unknown group
+[    3.158422] systemd-udevd[456]: /usr/lib/udev/rules.d/50-udev-default.rules:55 Failed to resolve group 'video', ignoring: Unknown group
+[    3.158654] systemd-udevd[456]: /usr/lib/udev/rules.d/50-udev-default.rules:56 Failed to resolve group 'video', ignoring: Unknown group
+[    3.158882] systemd-udevd[456]: /usr/lib/udev/rules.d/50-udev-default.rules:57 Failed to resolve group 'video', ignoring: Unknown group
+[    3.159136] systemd-udevd[456]: /usr/lib/udev/rules.d/50-udev-default.rules:58 Failed to resolve group 'video', ignoring: Unknown group
+[    3.159365] systemd-udevd[456]: /usr/lib/udev/rules.d/50-udev-default.rules:59 Failed to resolve group 'video', ignoring: Unknown group
+[    3.159626] systemd-udevd[456]: /usr/lib/udev/rules.d/50-udev-default.rules:61 Failed to resolve group 'render', ignoring: Unknown group
+[    3.159858] systemd-udevd[456]: /usr/lib/udev/rules.d/50-udev-default.rules:62 Failed to resolve group 'render', ignoring: Unknown group
+[    3.160123] systemd-udevd[456]: /usr/lib/udev/rules.d/50-udev-default.rules:63 Failed to resolve group 'render', ignoring: Unknown group
+[    3.160363] systemd-udevd[456]: /usr/lib/udev/rules.d/50-udev-default.rules:65 Failed to resolve group 'sgx', ignoring: Unknown group
+[    3.160635] systemd-udevd[456]: /usr/lib/udev/rules.d/50-udev-default.rules:66 Failed to resolve group 'sgx', ignoring: Unknown group
+[    3.160873] systemd-udevd[456]: /usr/lib/udev/rules.d/50-udev-default.rules:71 Failed to resolve group 'audio', ignoring: Unknown group
+[    3.161160] systemd-udevd[456]: /usr/lib/udev/rules.d/50-udev-default.rules:82 Failed to resolve group 'audio', ignoring: Unknown group
+[    3.161412] systemd-udevd[456]: /usr/lib/udev/rules.d/50-udev-default.rules:83 Failed to resolve group 'audio', ignoring: Unknown group
+[    3.161654] systemd-udevd[456]: /usr/lib/udev/rules.d/50-udev-default.rules:84 Failed to resolve group 'video', ignoring: Unknown group
+[    3.161889] systemd-udevd[456]: /usr/lib/udev/rules.d/50-udev-default.rules:86 Failed to resolve group 'lp', ignoring: Unknown group
+[    3.162195] systemd-udevd[456]: /usr/lib/udev/rules.d/50-udev-default.rules:87 Failed to resolve group 'lp', ignoring: Unknown group
+[    3.162505] systemd-udevd[456]: /usr/lib/udev/rules.d/50-udev-default.rules:88 Failed to resolve group 'lp', ignoring: Unknown group
+[    3.162772] systemd-udevd[456]: /usr/lib/udev/rules.d/50-udev-default.rules:89 Failed to resolve group 'lp', ignoring: Unknown group
+[    3.163041] systemd-udevd[456]: /usr/lib/udev/rules.d/50-udev-default.rules:90 Failed to resolve group 'lp', ignoring: Unknown group
+[    3.163302] systemd-udevd[456]: /usr/lib/udev/rules.d/50-udev-default.rules:91 Failed to resolve group 'lp', ignoring: Unknown group
+[    3.163561] systemd-udevd[456]: /usr/lib/udev/rules.d/50-udev-default.rules:93 Failed to resolve group 'disk', ignoring: Unknown group
+[    3.164281] systemd-udevd[456]: /usr/lib/udev/rules.d/50-udev-default.rules:101 Failed to resolve group 'disk', ignoring: Unknown group
+[    3.164537] systemd-udevd[456]: /usr/lib/udev/rules.d/50-udev-default.rules:102 Failed to resolve group 'disk', ignoring: Unknown group
+[    3.164767] systemd-udevd[456]: /usr/lib/udev/rules.d/50-udev-default.rules:103 Failed to resolve group 'disk', ignoring: Unknown group
+[    3.164998] systemd-udevd[456]: /usr/lib/udev/rules.d/50-udev-default.rules:104 Failed to resolve group 'disk', ignoring: Unknown group
++++ ok: and GRUB's count brings the version before back (boot menu: *good | hang; check passed: True; grubenv: boot_success=1 tgos_counted=sha256:aae7d4ee44d8749f01d11cdcf29c914b6595f4c730586bb52a6b551138920a62 tgos_left=sha256:aae7d4ee44d8749f01d11cdcf29c914b6595f4c730586bb52a6b551138920a62)
++++ ok: tgos-dev: tgos attest: exit 3
+K-10 pass (measured): The kernel (PCR 4 Authenticode b063c38eeef0b281...) and its initrd (PCR 9, directly after the kernel file #125, nothing after them) are those of tgos 7.3.6-ogc4.1.fc45.x86_64 (image build 45.20261207-tgos.0.1.8), as published in boot-files.json (5 entries, SHA-256 923e8efd4af96c4e...).
+RESULT: FAIL (17 checks passed, 3 failed)

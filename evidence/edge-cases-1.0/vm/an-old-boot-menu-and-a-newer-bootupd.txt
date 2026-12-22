@@ -1,0 +1,141 @@
+an-old-boot-menu-and-a-newer-bootupd: cases KI-233, KI-260. VIRTUAL. 2026-12-22 17:05:29Z, seed 1797959087, 8547657faaf9cd67c994d6a47bb8515ca45477ed
+SecureBoot enabled
+Subject: C=US, ST=Washington, L=Redmond, O=Microsoft Corporation, CN=Microsoft Corporation UEFI CA 2011
+UUID=B8F7-393E /boot/efi vfat umask=0077,shortname=winnt 0 2
+on the EFI partition, and in bootupd's note: grub2-1:2.12-81.fc45,shim-16.1-7 instead of grub2-1:2.12-83.fc45,shim-16.1-7
++++ ok: the GRUB on the EFI partition is an older one than the image's
+
+bootupd's note about a menu of its own: None -> none
+Generating grub configuration file ...
+Adding boot menu entry for UEFI Firmware Settings ...
+done
++++ ok: the menu is the one of an old installation (unset ../loader/grub.cfg)
+--- before:
+1:2.12-83.fc45
+Running as unit: bootupd.service
+Component EFI
+  Installed: grub2-1:2.12-81.fc45,shim-16.1-7
+  Update: Available: grub2-1:2.12-83.fc45,shim-16.1-7
+Detected: BIOS: 45.20261207-tgos.0.1.9
+Aleph version: 45.20261207-tgos.0.1.9
+Boot method: EFI
+4486c558c39e6a8fc8d02f3ba5adb7ab2983f34485fb62aa8ae65190b1497123f19128370857954519562004ca8f084c399e5c9aa8c4c36ea810177ec0600a3d  /boot/efi/EFI/fedora/grubx64.efi
+"fedora/grubx64.efi":{"source":"grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi","size":4157864,"sha512":"sha512:4486c558c39e6a8fc8d02f3ba5adb7ab2983f34485fb62aa8ae65190b1497123f19128370857954519562004ca8f084c399e5c9aa8c4c36ea810177ec0600a3d"
+sysroot.bootloader, and where grub.cfg leads: unset ../loader/grub.cfg
+total 20
+-rw-------. 1 root root   53 Dec 22 17:03 bootuuid.cfg
+-rw-r--r--. 1 root root 4567 Dec 22 17:03 custom.cfg
+lrwxrwxrwx. 1 root root   18 Dec 22 17:07 grub.cfg -> ../loader/grub.cfg
+-rw-------. 1 root root 3487 Dec 22 17:03 grub.cfg.lab
+-rw-------. 1 root root 1024 Dec 22 17:07 grubenv
+boot_success=1
+lab-bootupd.rpm: OK
+Development mode enabled.  A writable overlayfs is now mounted on /usr.
+All changes there will be discarded on reboot.
+bootupd-0.4.1-1.fc45.x86_64
++++ ok: the newer bootupd is there (0.4.1)
+[   12.976368] systemd[1]: Starting bootloader-update.service - Update bootloader on boot...
+[   14.777412] tgos-boot-loader-update[2143]: The update changes nothing, or only GRUB, so no file that the firmware checks: every other file is on the EFI partition already, byte for byte, and bootupd removes none. bootupd's check for Microsoft UEFI CA 2023 in db is therefore skipped (KI-260, D-217).
+[   14.853965] tgos-boot-loader-update[2143]: No update available for any component.
+[   15.651208] bootupctl[2232]: Already using a static GRUB config
+[   15.627797] systemd[1]: Finished bootloader-update.service - Update bootloader on boot.
+[   31.744138] systemd[1]: bootloader-update.service: Deactivated successfully.
+[   31.744436] systemd[1]: Stopped bootloader-update.service - Update bootloader on boot.
+[   31.744714] systemd[1]: Stopping bootloader-update.service - Update bootloader on boot...
+[   31.746550] systemd[1]: Starting bootloader-update.service - Update bootloader on boot...
+[   31.979437] tgos-boot-loader-update[3337]: The update changes nothing, or only GRUB, so no file that the firmware checks: every other file is on the EFI partition already, byte for byte, and bootupd removes none. bootupd's check for Microsoft UEFI CA 2023 in db is therefore skipped (KI-260, D-217).
+[   32.185803] tgos-boot-loader-update[3337]: Previous EFI: grub2-1:2.12-81.fc45,shim-16.1-7
+[   32.185803] tgos-boot-loader-update[3337]: Updated EFI: grub2-1:2.12-83.fc45,shim-16.1-7
+[   32.451676] bootupctl[3373]: ostree repo 'sysroot.bootloader' config option is not set yet
+[   32.461550] bootupctl[3373]: Marking bootloader as BLS capable...
+[   32.462070] bootupctl[3373]: Migrating to a static GRUB config...
+[   32.462070] bootupctl[3373]: Creating a backup of the current GRUB config '/boot/grub2/../loader/grub.cfg' in '/boot/grub2/grub.cfg.backup'...
+[   32.462258] bootupctl[3373]: Stripping ostree generated entries from GRUB config...
+[   32.491396] bootupctl[3373]: GRUB config symlink successfully replaced with the current config
+[   32.491396] bootupctl[3373]: Setting 'sysroot.bootloader' to 'none' in ostree repo config...
+[   32.561397] bootupctl[3373]: Static GRUB config migration completed successfully
+[   32.563129] systemd[1]: Finished bootloader-update.service - Update bootloader on boot.
++++ ok: with bootupd 0.4.1: the boot loader's update service has not failed
++++ ok: with bootupd 0.4.1: the image's GRUB is on the EFI partition
++++ ok: the menu is bootupd's own now (none file)
+--- after:
+1:2.12-83.fc45
+Running as unit: bootupd.service
+Component EFI
+  Installed: grub2-1:2.12-83.fc45,shim-16.1-7
+  Update: At latest version
+Detected: BIOS: 45.20261207-tgos.0.1.9
+Aleph version: 45.20261207-tgos.0.1.9
+Boot method: EFI
+e9677bd852e8c5dac064e5011d3e4785a1893bd12555801e31331b98856a433fe90ba6059db826bef4bed5f954f3c8231554df9f0538dd29fa5f908526a16131  /boot/efi/EFI/fedora/grubx64.efi
+"fedora/grubx64.efi":{"source":"grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi","size":4157864,"sha512":"sha512:e9677bd852e8c5dac064e5011d3e4785a1893bd12555801e31331b98856a433fe90ba6059db826bef4bed5f954f3c8231554df9f0538dd29fa5f908526a16131"
+sysroot.bootloader, and where grub.cfg leads: none file
+total 36
+-rw-------. 1 root root   53 Dec 22 17:03 bootuuid.cfg
+-rw-r--r--. 1 root root 4567 Dec 22 17:03 custom.cfg
+-rw-------. 1 root root 7522 Dec 22 17:07 grub.cfg
+-rw-------. 1 root root 7522 Dec 22 17:07 grub.cfg.backup
+-rw-------. 1 root root 3487 Dec 22 17:03 grub.cfg.lab
+-rw-------. 1 root root 1024 Dec 22 17:07 grubenv
+boot_success=1
++++ ok: the next start, with the image's bootupd again: no service is started again and again
+the next start, with the image's bootupd again: failed units: bootloader-update.service
+[   13.035748] systemd[1]: Starting bootloader-update.service - Update bootloader on boot...
+[   14.793052] tgos-boot-loader-update[2114]: The update changes nothing, or only GRUB, so no file that the firmware checks: every other file is on the EFI partition already, byte for byte, and bootupd removes none. bootupd's check for Microsoft UEFI CA 2023 in db is therefore skipped (KI-260, D-217).
+[   14.834382] tgos-boot-loader-update[2114]: error: Loading saved state: missing field `rpm_evr` at line 1 column 170
+[   14.872248] systemd[1]: bootloader-update.service: Main process exited, code=exited, status=1/FAILURE
+[   14.872403] systemd[1]: bootloader-update.service: Failed with result 'exit-code'.
+[   14.873237] systemd[1]: Failed to start bootloader-update.service - Update bootloader on boot.
+[    2.449825] systemd[1]: Listening on systemd-udevd-kernel.socket - udev Kernel Socket.
+[    2.449837] systemd[1]: Listening on systemd-udevd-varlink.socket - udev Varlink Socket.
+[    3.064419] systemd[1]: Starting dracut-pre-udev.service - dracut pre-udev hook...
+[    3.132703] systemd[1]: Finished dracut-pre-udev.service - dracut pre-udev hook.
+[    3.134766] systemd[1]: Starting systemd-udevd.service - Rule-based Manager for Device Events and Files...
+[    3.166489] systemd-udevd[457]: Using default interface naming scheme 'v261'.
+[    3.168232] systemd-udevd[457]: /usr/lib/udev/rules.d/50-udev-default.rules:13 Failed to resolve group 'clock', ignoring: Unknown group
+[    3.168597] systemd-udevd[457]: /usr/lib/udev/rules.d/50-udev-default.rules:34 Failed to resolve group 'clock', ignoring: Unknown group
+[    3.168858] systemd-udevd[457]: /usr/lib/udev/rules.d/50-udev-default.rules:43 Failed to resolve group 'tty', ignoring: Unknown group
+[    3.169146] systemd-udevd[457]: /usr/lib/udev/rules.d/50-udev-default.rules:44 Failed to resolve group 'tty', ignoring: Unknown group
+[    3.169432] systemd-udevd[457]: /usr/lib/udev/rules.d/50-udev-default.rules:45 Failed to resolve group 'tty', ignoring: Unknown group
+[    3.169658] systemd-udevd[457]: /usr/lib/udev/rules.d/50-udev-default.rules:46 Failed to resolve group 'tty', ignoring: Unknown group
+[    3.170114] systemd-udevd[457]: /usr/lib/udev/rules.d/50-udev-default.rules:49 Failed to resolve group 'kmem', ignoring: Unknown group
+[    3.170367] systemd-udevd[457]: /usr/lib/udev/rules.d/50-udev-default.rules:51 Failed to resolve group 'input', ignoring: Unknown group
+[    3.170604] systemd-udevd[457]: /usr/lib/udev/rules.d/50-udev-default.rules:54 Failed to resolve group 'video', ignoring: Unknown group
+[    3.170846] systemd-udevd[457]: /usr/lib/udev/rules.d/50-udev-default.rules:55 Failed to resolve group 'video', ignoring: Unknown group
+[    3.171138] systemd-udevd[457]: /usr/lib/udev/rules.d/50-udev-default.rules:56 Failed to resolve group 'video', ignoring: Unknown group
+[    3.171403] systemd-udevd[457]: /usr/lib/udev/rules.d/50-udev-default.rules:57 Failed to resolve group 'video', ignoring: Unknown group
+[    3.172674] systemd-udevd[457]: /usr/lib/udev/rules.d/50-udev-default.rules:58 Failed to resolve group 'video', ignoring: Unknown group
+[    3.172911] systemd-udevd[457]: /usr/lib/udev/rules.d/50-udev-default.rules:59 Failed to resolve group 'video', ignoring: Unknown group
+[    3.173183] systemd-udevd[457]: /usr/lib/udev/rules.d/50-udev-default.rules:61 Failed to resolve group 'render', ignoring: Unknown group
+[    3.173461] systemd-udevd[457]: /usr/lib/udev/rules.d/50-udev-default.rules:62 Failed to resolve group 'render', ignoring: Unknown group
+[    3.173723] systemd-udevd[457]: /usr/lib/udev/rules.d/50-udev-default.rules:63 Failed to resolve group 'render', ignoring: Unknown group
+[    3.175136] systemd-udevd[457]: /usr/lib/udev/rules.d/50-udev-default.rules:65 Failed to resolve group 'sgx', ignoring: Unknown group
+[    3.175433] systemd-udevd[457]: /usr/lib/udev/rules.d/50-udev-default.rules:66 Failed to resolve group 'sgx', ignoring: Unknown group
+[    3.175872] systemd-udevd[457]: /usr/lib/udev/rules.d/50-udev-default.rules:71 Failed to resolve group 'audio', ignoring: Unknown group
+[    3.176420] systemd-udevd[457]: /usr/lib/udev/rules.d/50-udev-default.rules:82 Failed to resolve group 'audio', ignoring: Unknown group
+[    3.176718] systemd-udevd[457]: /usr/lib/udev/rules.d/50-udev-default.rules:83 Failed to resolve group 'audio', ignoring: Unknown group
+[    3.176959] systemd-udevd[457]: /usr/lib/udev/rules.d/50-udev-default.rules:84 Failed to resolve group 'video', ignoring: Unknown group
+[    3.177226] systemd-udevd[457]: /usr/lib/udev/rules.d/50-udev-default.rules:86 Failed to resolve group 'lp', ignoring: Unknown group
+[    3.177473] systemd-udevd[457]: /usr/lib/udev/rules.d/50-udev-default.rules:87 Failed to resolve group 'lp', ignoring: Unknown group
+[    3.177692] systemd-udevd[457]: /usr/lib/udev/rules.d/50-udev-default.rules:88 Failed to resolve group 'lp', ignoring: Unknown group
+[    3.177923] systemd-udevd[457]: /usr/lib/udev/rules.d/50-udev-default.rules:89 Failed to resolve group 'lp', ignoring: Unknown group
+[    3.178205] systemd-udevd[457]: /usr/lib/udev/rules.d/50-udev-default.rules:90 Failed to resolve group 'lp', ignoring: Unknown group
+[    3.178490] systemd-udevd[457]: /usr/lib/udev/rules.d/50-udev-default.rules:91 Failed to resolve group 'lp', ignoring: Unknown group
+[    3.178718] systemd-udevd[457]: /usr/lib/udev/rules.d/50-udev-default.rules:93 Failed to resolve group 'disk', ignoring: Unknown group
+[    3.179484] systemd-udevd[457]: /usr/lib/udev/rules.d/50-udev-default.rules:101 Failed to resolve group 'disk', ignoring: Unknown group
+[    3.179727] systemd-udevd[457]: /usr/lib/udev/rules.d/50-udev-default.rules:102 Failed to resolve group 'disk', ignoring: Unknown group
+[    3.180679] systemd-udevd[457]: /usr/lib/udev/rules.d/50-udev-default.rules:103 Failed to resolve group 'disk', ignoring: Unknown group
+[    3.181308] systemd-udevd[457]: /usr/lib/udev/rules.d/50-udev-default.rules:104 Failed to resolve group 'disk', ignoring: Unknown group
++++ ok: the next start, with the image's bootupd again (boot menu: *older; check passed: True; grubenv: boot_success=1 boot_indeterminate=0)
+[   13.035748] systemd[1]: Starting bootloader-update.service - Update bootloader on boot...
+[   14.793052] tgos-boot-loader-update[2114]: The update changes nothing, or only GRUB, so no file that the firmware checks: every other file is on the EFI partition already, byte for byte, and bootupd removes none. bootupd's check for Microsoft UEFI CA 2023 in db is therefore skipped (KI-260, D-217).
+[   14.834382] tgos-boot-loader-update[2114]: error: Loading saved state: missing field `rpm_evr` at line 1 column 170
+[   14.872248] systemd[1]: bootloader-update.service: Main process exited, code=exited, status=1/FAILURE
+[   14.872403] systemd[1]: bootloader-update.service: Failed with result 'exit-code'.
+[   14.873237] systemd[1]: Failed to start bootloader-update.service - Update bootloader on boot.
++++ FAILED: with the image's bootupd again: the boot loader's update service has not failed
++++ ok: with the image's bootupd again: the image's GRUB is on the EFI partition
++++ ok: tgos-dev: tgos attest: exit 3
+SB-5 warn (measured): The boot path's GRUB, Fedora 45 grub2-efi-x64 2.12-83.fc45, lacks published security fixes (FEDORA-2026-42f7acc23b: 16 CVE(s) made public on 2026-12-08, fixed in 2.12-84.fc45). A GRUB flaw that runs code under Secure Boot lets whoever can write the files GRUB reads (root on this PC, or anyone with the disk) run code after GRUB measured itself; that code could extend PCR 8 and PCR 9 as a published boot would and start another kernel, which MB-2 and K-10 cannot tell. Shown, not counted (D-183).
+K-10 pass (measured): The kernel (PCR 4 Authenticode b063c38eeef0b281...) and its initrd (PCR 9, directly after the kernel file #116, nothing after them) are those of tgos 7.3.6-ogc4.1.fc45.x86_64 (0.1.9), as published in boot-files.json (6 entries, SHA-256 87bb857cfbbada7d...).
+RESULT: FAIL (10 checks passed, 1 failed)

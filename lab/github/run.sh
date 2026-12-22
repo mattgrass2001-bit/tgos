@@ -18,6 +18,9 @@
 #                                          "sweep DIGEST intel|amd I N": part I of N of the kernel's parameter sweep (D-127) for the kernel of the Bazzite base
 #                                          with that sha256 digest; there is no TGOS PC then, and the result is in the log, packed
 #                                          "compare-bases VERSION": the Bazzite bases of that version against those of this checkout (lab/compare-bases/), packed in the log too
+#   lab/github/run.sh part KEPT KIND HOURS ALL_HOURS [MINUTES]    one part of a run that is longer than a job may be (.github/workflows/lab-long.yml). KIND: "pc", a PC
+#                                          that is not restarted (lab/long-run.py), or "prompt", the disk's password prompt that nobody answers. What the next part
+#                                          needs is left in the folder KEPT: kept.tar, and from the first part of "pc" base.tar.zst, the disk as installed
 #
 # The PC is made by lab/cloud/install-disk.sh, as on a cloud machine; its first starts are here. Nothing is uploaded, signed or published, and no secret is used.
 set -euo pipefail
@@ -30,13 +33,13 @@ step() { echo; echo "=== [$(date -u +%T)] $*"; }
 
 machine() {
   step "the machine"
-  uname -r; nproc; free -m | sed -n 2p; ls -l /dev/kvm; grep -c -E 'vmx|svm' /proc/cpuinfo || true
+  uname -r; nproc; sed -n 's/^model name[^:]*: //p' /proc/cpuinfo | sort -u; free -m | sed -n 2p; ls -l /dev/kvm; grep -c -E 'vmx|svm' /proc/cpuinfo || true
   df -h / /mnt; (( $(df --output=avail -BG "$(dirname "$W")" | tail -1 | tr -dc 0-9) > 70 )) || bash "$REPO/.github/scripts/make-room.sh" | tail -4
   # podman's store lies on the bigger disk, under its usual name: the installer's builder uses it from inside a container and takes no other
   mkdir -p "$W/podman" /var/lib/containers/storage; mount --bind "$W/podman" /var/lib/containers/storage
   apt-get update -qq
   DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends qemu-system-x86 qemu-utils ovmf swtpm swtpm-tools podman netavark aardvark-dns skopeo gdisk mtools btrfs-progs \
-    xorriso isomd5sum squashfs-tools cpio dosfstools ntfs-3g socat openssl openssh-client >/dev/null
+    xorriso isomd5sum squashfs-tools cpio dosfstools ntfs-3g socat openssl openssh-client zstd cryptsetup-bin >/dev/null
   pip3 install -q --break-system-packages --ignore-installed "cryptography>=43" virt-firmware==26.12.1      # Ubuntu's own is too old for the verifier
   # Ubuntu's AppArmor profile keeps swtpm in libvirt's folders
   [[ ! -e /etc/apparmor.d/usr.bin.swtpm ]] || apparmor_parser -R /etc/apparmor.d/usr.bin.swtpm || true
@@ -218,6 +221,34 @@ cases() {
   shift; step "the registry, and cases with updates: $*"
   podman pull -q mirror.gcr.io/library/registry:2 >/dev/null; podman tag mirror.gcr.io/library/registry:2 docker.io/library/registry:2      # Docker Hub refuses GitHub's machines
   python3 "$REPO/lab/edge-cases.py" run "${from[@]}" --from installed "$@"
+}
+
+part() {
+  local kept=$1 kind=$2 hours=$3 all=$4 every=${5:-60} rc=0 d=$W/part root; mkdir -p "$kept" "$d"
+  [[ $W == /var/tgos ]] || { echo "the VM's files name /var/tgos: make that folder first"; return 2; }        # a later machine must find them under the same name
+  machine
+  if [[ -e $kept/kept.tar ]]; then
+    step "what the last part kept"
+    [[ ! -e $kept/base.tar.zst ]] || { zstd -dc "$kept/base.tar.zst" | tar -C "$W" -xSf -; rm "$kept/base.tar.zst"; }
+    tar -C / -xSf "$kept/kept.tar"; rm "$kept/kept.tar"
+  elif [[ $kind == prompt ]]; then
+    image latest
+    cp "$root"/usr/lib/modules/*/vmlinuz "$W/vmlinuz"; cp "$root"/usr/lib/modules/*/initramfs.img "$W/initramfs"
+    podman image unmount --all >/dev/null
+  else
+    pc latest
+    step "the disk as installed, for the later parts"
+    tar -C "$W" -cSf - pc.raw | zstd -q -T0 -3 -o "$kept/base.tar.zst"
+  fi
+  step "$kind: $hours of $all hours"
+  case $kind in
+    prompt) python3 "$REPO/evidence/edge-cases-1.0/tools/password_prompt.py" --part "$d" "$hours" "$all" "$W/vmlinuz" "$W/initramfs" tgos.mode=protected || rc=$?
+      [[ $rc == 2 || ! -e $d/kept.json ]] || tar -C / --exclude="${d#/}/in" --exclude="${d#/}/inner.img" -cSf "$kept/kept.tar" "${d#/}" ;;
+    pc) "$REPO/lab/long-run.py" part "$d" "$hours" "$all" --every "$every" || rc=$?
+      [[ $rc == 2 || ! -e $d/state.json ]] || tar -C / -cSf "$kept/kept.tar" "${d#/}" "${LAB_ROOT#/}" "${OVMF_DIR#/}" ;;
+  esac
+  ls -l "$kept"; df -h "$W" | tail -1
+  return "$rc"
 }
 
 "$@"
