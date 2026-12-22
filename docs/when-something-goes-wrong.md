@@ -89,7 +89,7 @@ mode, and under "Failed and warning checks" what to do. The three usual causes:
 
 Other failed checks: [the table of checks](install-and-recovery.md#7-recovery).
 
-## "A VPN, a network bond or a special program stopped working"
+## "A VPN, a network bond, an old disk or a special program stopped working"
 
 From version 0.1.9 on, TGOS keeps programs away from parts of the kernel that games do not need and that attacks have used (bonds and some protocols first, the rest in the version after it). A few uncommon programs need one of them. Open only what you need: write the file, then restart the PC. **[UNTESTED]** on a PC.
 
@@ -100,7 +100,8 @@ From version 0.1.9 on, TGOS keeps programs away from parts of the kernel that ga
 | A tool for car networks, Docker Swarm, an uncommon network protocol | the file `/usr/lib/modprobe.d/tgos-closed-protocols.conf` says how, for each module |
 | A firewall script of your own: iptables says that a match or target is missing in the kernel, or nft says "Could not process rule: No such file or directory". Until it is solved, none of the script's rules may be in force | the same, in `/usr/lib/modprobe.d/tgos-closed-firewall.conf`; an empty file of that name in `/etc/modprobe.d` opens all of these parts |
 | Virtual CD drives (CDEmu) | `sudo touch /etc/modprobe.d/tgos-closed-virtual-drives.conf` |
-| A disk or stick with a rare file system (NILFS2, HFS of old Macs, Minix, UFS, Amiga, BeOS, OCFS2, GFS2): "unknown filesystem type" | `sudo modprobe nilfs2` (or `hfs`, `minix`, `ufs`, `affs`, `befs`, `ocfs2`, `gfs2`) until the next restart, or `sudo touch /etc/modprobe.d/tgos-closed-file-systems.conf` for good |
+| OpenRGB does not find your memory modules or your mainboard | `ujust tgos-mainboard-bus on` (every program can then write to these parts; `off` takes it back) |
+| A disk or stick with a rare file system (NILFS2, HFS of old Macs, Minix, UFS, Amiga, BeOS, OCFS2, GFS2): "unknown filesystem type" | `sudo modprobe nilfs2` (or `hfs`, `minix`, `ufs`, `affs`, `befs`, `ocfs2`, `gfs2`) until the next restart, or `sudo touch /etc/modprobe.d/tgos-closed-file-systems.conf` for good. If such a disk has a line in `/etc/fstab`, make that file before the update, or the PC may not start with the new version and goes back to the old one |
 | An uncommon queue or filter for network traffic (`tc`) | the same, in `/usr/lib/modprobe.d/tgos-closed-traffic-control.conf` |
 | A program that names `io_uring`, or a virtual machine that is set to `io='io_uring'` | `echo 'kernel.io_uring_disabled = 0' \| sudo tee /etc/sysctl.d/60-tgos-io-uring.conf` |
 

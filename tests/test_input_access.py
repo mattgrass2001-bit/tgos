@@ -170,7 +170,7 @@ def apply_rules(rules_dir: Path, node: Node, action="add", programs=None):
                     continue                                                                          # (below: all on one parent)
                 else:
                     values = {"ACTION": [action], "SUBSYSTEM": [node.subsystem], "KERNEL": [node.kernel], "ENV": [node.env.get(attr, "")], "TAG": sorted(current),
-                              "RESULT": [result or ""], "ATTR": [node.attrs[attr]] if attr in node.attrs else None}[key]
+                              "RESULT": [result or ""], "TEST": [value if (rules_dir.parents[3] / value.lstrip("/")).exists() else "no such file"], "ATTR": [node.attrs[attr]] if attr in node.attrs else None}[key]
                     if values is None:                                                                # a missing attribute fits neither == nor !=
                         hit = False
                     elif key == "TAG":

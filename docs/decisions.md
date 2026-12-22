@@ -201,7 +201,9 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-222](#d-222) | Only root may use io_uring, and memory addresses are drawn from the largest range | accepted, for the version after 0.1.9; @@LEVEL222@@ | 2026-12-22 |
 | [D-223](#d-223) | No program without root brings ESP, AH or IPComp (IPsec) into the kernel | accepted, for the version after 0.1.9; VIRTUAL | 2026-12-22 |
 | [D-224](#d-224) | No program without root brings the firewall's rarely used parts into the kernel | accepted, for the version after 0.1.9; @@LEVEL224@@ | 2026-12-22 |
-| [D-235](#d-235) | No program shows the kernel a disk of its own making (the driver of CDEmu's virtual drives is closed), and 12 rare file systems stay out of it | accepted, for the version after 0.1.9; @@LEVEL235@@ | 2026-12-22 |
+| [D-235](#d-235) | The driver of CDEmu's virtual drives, with which any program could make up a disk, and 12 rare file systems stay out of the kernel | accepted, for the version after 0.1.9; @@LEVEL235@@ | 2026-12-22 |
+| [D-236](#d-236) | Only root asks systemd's image mounter | accepted, for the version after 0.1.9; @@LEVEL236@@ | 2026-12-22 |
+| [D-237](#d-237) | The mainboard's I2C and SMBus buses belong to root, until the owner opens them or has OpenRGB | accepted, for the version after 0.1.9; @@LEVEL237@@ | 2026-12-22 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 
 ## Records
@@ -6368,7 +6370,7 @@ does (2026-12-22)**
   1. Only `esp4` and `esp6`. AH and IPComp have the same way in, and nobody uses them alone.
   2. Leave them open, because 7.3.9 has both fixes. The next flaw in the same place would find the door open again, and it costs the image nothing.
   3. Turn off `net/xfrm` itself. It is built in, and the kernel has no switch for it. So its rules and ESP inside TCP stay within reach of every program ([list](../evidence/fixes/closed-modules/ipsec/README.md#what-stays-open)).
-- **Consequences:** a VPN program for IPsec that the player adds (strongSwan, libreswan, Check Point's) and Docker's encrypted networks need one empty file in `/etc/modprobe.d` ([how](when-something-goes-wrong.md#a-vpn-a-network-bond-or-a-special-program-stopped-working)). WireGuard, OpenVPN,
+- **Consequences:** a VPN program for IPsec that the player adds (strongSwan, libreswan, Check Point's) and Docker's encrypted networks need one empty file in `/etc/modprobe.d` ([how](when-something-goes-wrong.md#a-vpn-a-network-bond-an-old-disk-or-a-special-program-stopped-working)). WireGuard, OpenVPN,
   OpenConnect and Tailscale do not use these modules. The list proves nothing to a verifier.
 - **Evidence:** E-482, [record](../evidence/fixes/closed-modules/ipsec/README.md), `tests/test_closed_modules.py`, the VM case `what-a-program-can-make-the-kernel-load`.
 
@@ -6387,27 +6389,62 @@ does (2026-12-22)**
   3. Take the right to change networks from ordinary programs with SELinux. Podman's domain, among others, needs the right and every program may enter it, and Bubblewrap needs it for each Flatpak without network
      ([what was read](../evidence/fixes/closed-modules/firewall/README.md#another-way-that-was-looked-at-and-rejected)).
 - **Consequences:** a rule with one of these parts fails, also when root sets it, and the rules that are applied together with it fail too, until the module is loaded by its name or its line is taken away
-  ([how](when-something-goes-wrong.md#a-vpn-a-network-bond-or-a-special-program-stopped-working)). `nf_tables` and `nf_conntrack`, the two parts of the firewall with the most records of flaws, stay within reach of every program.
+  ([how](when-something-goes-wrong.md#a-vpn-a-network-bond-an-old-disk-or-a-special-program-stopped-working)). `nf_tables` and `nf_conntrack`, the two parts of the firewall with the most records of flaws, stay within reach of every program.
 - **Evidence:** E-483, [record](../evidence/fixes/closed-modules/firewall/README.md), `tests/test_closed_modules.py`, the VM case `what-a-program-can-make-the-kernel-load`.
 
 ### D-235
 
-**No program shows the kernel a disk of its own making, and rare file systems stay out of it (2026-12-22)**
+**The driver of CDEmu's virtual drives and 12 rare file systems stay out of the kernel (2026-12-22)**
 
 - **Status:** accepted, for the version after 0.1.9 (E-484). @@LEVEL235@@; **[UNTESTED]** on a PC.
 - **Context:** Bazzite loads the driver `vhba` at every start and lets every program of the person at the screen use it. It is made for CDEmu's virtual CD drives, which the image does not have, and a program can answer through it as any
   disk ([KI-263](known-issues.md)). The desktop's disk service mounts such a drive without a password. The build's check of udev rules had passed the rule. The kernel also loads a file system for every program that asks, and the one that
   a stick wants.
-- **Decision:** `tgos-closed-virtual-drives.conf` closes `vhba`. `tgos-closed-file-systems.conf` closes `ntfs` (the kernel's second driver for Windows disks, which the image does not use), `ocfs2`, `ocfs2_dlmfs`, `gfs2`, `dlm`, `nilfs2`, `hfs`,
-  `minix`, `ufs`, `affs`, `befs` and `romfs`. With them 155 modules are closed. `image/build/udev-check.py` now looks for makers of disks as well.
+- **Decision:** `tgos-closed-virtual-drives.conf` closes `vhba`. `tgos-closed-file-systems.conf` closes `ntfs` (the kernel's second driver for Windows disks; the image opens none with it), `ocfs2`, `ocfs2_dlmfs`, `gfs2`, `dlm`, `nilfs2`, `hfs`,
+  `minix`, `ufs`, `affs`, `befs` and `romfs`. With them 155 modules are closed. `image/build/udev-check.py` now looks for makers of disks as well,
+  and `modules-check.py` for units and udev rules that load a closed module by its name.
 - **Rejected alternatives and why:**
   1. Take the driver's file out of the image. The way back would be a new package instead of one empty file.
   2. Take only the udev rule away. The driver would still be loaded at every start for nobody.
-  3. Close `hfsplus` and `jfs` too. People have disks that a Mac wrote, and a JFS disk in `/etc/fstab` that does not open keeps the PC from starting.
+  3. Close `hfsplus` and `jfs` too. People have disks that a Mac wrote, and JFS was common enough on Linux that an old data disk with it may stand in somebody's `/etc/fstab`.
   4. Stop SD cards from being mounted by themselves. That is how games on a card work in the Steam Deck's way of using the PC.
-- **Consequences:** CDEmu needs one empty file and a restart ([how](when-something-goes-wrong.md#a-vpn-a-network-bond-or-a-special-program-stopped-working)); a disk with a closed file system says "unknown filesystem type" until root loads the module. A crafted disk still
+- **Consequences:** CDEmu needs one empty file and a restart ([how](when-something-goes-wrong.md#a-vpn-a-network-bond-an-old-disk-or-a-special-program-stopped-working)); a disk with a closed file system says "unknown filesystem type" until root loads the module.
+  A line for such a disk in `/etc/fstab` without `nofail` keeps the PC from starting, and the PC goes back to the old version by itself after its failed starts ([D-112](#d-112)); the guide says what to do before the update. A crafted disk still
   reaches the kernel through a stick or a card in somebody's hand, and through the file systems that stay open.
 - **Evidence:** E-484, [record](../evidence/fixes/closed-modules/disks/README.md), `tests/test_closed_modules.py`, `tests/test_base_checks.py`, the VM case `disks-that-a-person-or-a-program-brings`.
+
+### D-236
+
+**Only root asks systemd's image mounter (2026-12-22)**
+
+- **Status:** accepted, for the version after 0.1.9 (E-485). @@LEVEL236@@; **[UNTESTED]** on a PC.
+- **Context:** `systemd-mountfsd` mounts disk images for programs without root. It makes a disk of the program's file and lets the kernel read its partition table before it asks for the administrator's password
+  ([KI-264](known-issues.md), [what was read](../evidence/fixes/closed-modules/disks/README.md#systemds-image-mounter-ki-264)). Nothing that a player uses needs it.
+- **Decision:** a drop-in gives its socket the mode 0600. An empty file of the same name in `/etc/systemd/system/systemd-mountfsd.socket.d` takes that back.
+- **Rejected alternatives and why:**
+  1. Switch the socket off. It stands in systemd's list of units that a preset switches on, so `systemctl preset-all` would bring it back without a word. The mode holds in both cases.
+  2. A polkit rule that asks for the password at the first question. It would have to name each action, and a later version can bring a new one. The socket is the one door.
+  3. Close `systemd-nsresourced` too, which hands out ranges of user numbers. It reads no disk, and what it does for a program without root was not studied yet.
+- **Consequences:** `systemd-nspawn`, `systemd-vmspawn`, `importctl` and `systemd-dissect --mount` no longer work without root. With `sudo` they work as before.
+- **Evidence:** E-485, [record](../evidence/fixes/closed-modules/disks/README.md), `tests/test_closed_modules.py`, the VM case `disks-that-a-person-or-a-program-brings`.
+
+### D-237
+
+**The mainboard's I2C and SMBus buses belong to root, until the owner opens them or has OpenRGB (2026-12-22)**
+
+- **Status:** accepted, for the version after 0.1.9 (E-486). @@LEVEL237@@; **[UNTESTED]** on a PC.
+- **Context:** `openrgb-udev-rules` gives every I2C bus to every program of the person at the screen, and the kernel asks for nothing more. The memory modules' descriptions, voltage regulators and fan chips are on such buses, and a wrong write
+  there can break a PC for good ([KI-265](known-issues.md), [record](../evidence/fixes/mainboard-bus/README.md)). OpenRGB is not in the image.
+- **Decision:** `72-tgos-mainboard-bus.rules` takes the tag `uaccess` from these nodes, except on graphics cards, DisplayLink docks and USB devices. The owner's file `/etc/tgos/programs-may-use-the-mainboard-bus` gives it back, and
+  `ujust tgos-mainboard-bus on|off` writes and removes it. At the first start with this rule a service writes it by itself where it finds OpenRGB.
+- **Rejected alternatives and why:**
+  1. Leave it, because OpenRGB is popular. Most PCs do not have it, and the access goes to every program, a game's or a browser extension's helper too.
+  2. Close it for everybody and only say so in the notes. The update would take the lights of people who use OpenRGB, and they would not know why.
+  3. Give the buses to OpenRGB alone. The rights of a node know persons, not programs. A small root service that speaks for OpenRGB would do it, but OpenRGB does not work that way today.
+  4. Take the access only for the bus with the memory modules. Which bus that is differs from board to board, and regulators and lighting chips are on the others.
+  5. Remove the package `openrgb-udev-rules`. Its USB and hidraw rules serve hundreds of devices ([D-075](#d-075)).
+- **Consequences:** whoever installs OpenRGB after that first start has to open the buses for memory modules and some mainboards. Whoever has it keeps the old state, for every program.
+- **Evidence:** E-486, [record](../evidence/fixes/mainboard-bus/README.md), `tests/test_mainboard_bus.py`, `tests/test_base_checks.py`, the VM case `the-mainboards-bus`.
 
 ### D-225
 

@@ -1590,6 +1590,42 @@ def disks_that_a_person_or_a_program_brings(v: Edge):
     v.verdict()
 
 
+@case("KI-265", 10)
+def the_mainboards_bus(v: Edge):
+    """The bus of the memory modules and board controllers belongs to root, until the owner opens it or has OpenRGB (D-237). The lab's PC has such a bus (q35's SMBus). A program only opens it
+    here, and nothing is ever sent over it."""
+    opens = 'import os, sys; os.close(os.open(sys.argv[1], os.O_RDWR)); print("opened")'
+
+    def desktop() -> None:
+        v.restart()
+        v.r.check(v.ssh("for i in $(seq 180); do pgrep -u $USER -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0, "the desktop is open")
+
+    def program() -> str:
+        """What a program of the person at the screen is told when it opens the bus."""
+        name = v.out("basename $(dirname $(grep -l '^SMBus I801' /sys/class/i2c-dev/*/name | head -1))").strip()
+        if not re.fullmatch(r"i2c-\d+", name):
+            raise Failed(f"this PC shows no SMBus: {name}")
+        return v.out(f"systemd-run --user --pipe --wait -q python3 -I -c '{opens}' /dev/{name} 2>&1 | tail -1; getfacl -cp /dev/{name} | tr '\\n' ' '")
+
+    v.out("sudo systemctl unmask plasmalogin.service; printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
+    desktop()
+    said = program()
+    v.r.check("PermissionError" in said, f"a program may not open the memory modules' bus: {said}")
+    v.r.say(v.out("ujust tgos-mainboard-bus; ls -l /var/lib/tgos/mainboard-bus-asked; systemctl show -p Result,ConditionResult tgos-mainboard-bus.service"))
+    v.out("sudo /usr/libexec/tgos/tgos-mainboard-bus on && sudo udevadm settle")
+    said = program()
+    v.r.check(said.startswith("opened"), f"once the owner has opened it, a program may, without a restart: {said}")
+    v.out("sudo /usr/libexec/tgos/tgos-mainboard-bus off")
+    desktop()
+    said = program()
+    v.r.check("PermissionError" in said, f"after `off` and a restart it may not: {said}")
+    v.out("mkdir -p ~/Applications && touch ~/Applications/OpenRGB_1.0_x86_64.AppImage && sudo rm /var/lib/tgos/mainboard-bus-asked")
+    desktop()
+    said = program()
+    v.r.check(said.startswith("opened"), f"on a PC with OpenRGB the first start with this rule leaves it open: {said}")
+    v.verdict()
+
+
 @case("KI-261", 15)
 def networks_that_people_use(v: Edge):
     """Closed modules (D-220 to D-224) must not stop the networks of containers, VPN programs, Waydroid and common firewall scripts. Needs the internet for one small container."""

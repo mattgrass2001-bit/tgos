@@ -1,0 +1,20 @@
+# TGOS: the buses of the mainboard belong to root, unless the owner has said otherwise (KI-265, D-237).
+#
+# openrgb-udev-rules of the base gives every I2C bus of the PC to every program of the person at the screen (60-openrgb.rules: KERNEL=="i2c-[0-99]*", TAG+="uaccess"), for
+# one program that lights memory modules and mainboards. The memory modules' own description (SPD), voltage regulators, fan controllers and, in laptops, touchpads and
+# keyboards are on such buses. The kernel's i2c-dev checks nothing but the node's rights, so any program can write there, and a wrong write can break the hardware for good.
+#
+# This file is read after that rule and before systemd's 73-seat-late.rules, which gives the access to every node that has the tag at that point. It takes the tag away,
+# except from
+#   * the buses of graphics cards (PCI class 0x03) and of DisplayLink docks (evdi): KDE sets the brightness of monitors through them;
+#   * buses of a USB device that somebody plugged in;
+#   * all of them, where the file /etc/tgos/programs-may-use-the-mainboard-bus is. `ujust tgos-mainboard-bus on` makes it, and TGOS makes it by itself at the first start
+#     with this rule on a PC that has OpenRGB (tgos-mainboard-bus.service).
+ACTION=="remove", GOTO="tgos_mainboard_bus_end"
+SUBSYSTEM!="i2c-dev", GOTO="tgos_mainboard_bus_end"
+TEST=="/etc/tgos/programs-may-use-the-mainboard-bus", GOTO="tgos_mainboard_bus_end"
+ATTRS{class}=="0x03*", GOTO="tgos_mainboard_bus_end"
+KERNELS=="evdi*", GOTO="tgos_mainboard_bus_end"
+SUBSYSTEMS=="usb", GOTO="tgos_mainboard_bus_end"
+TAG-="uaccess"
+LABEL="tgos_mainboard_bus_end"

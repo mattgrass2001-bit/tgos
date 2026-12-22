@@ -2,13 +2,13 @@
 """Stop the build if a udev rule of the base gives input devices or a maker of disks away, or runs a program as root for a device that any program can make up.
 
 A program that may open /dev/uhid or /dev/uinput can type, aim and click as if a keyboard or a mouse did it, under any name. One that may read other devices can log what is typed.
-One that may open a loop device or one of the makers of DISKS below shows the kernel a disk with contents of its own choice (KI-263).
+One that may open an I2C bus can write into the mainboard's devices and memory modules (KI-265). One that may open a loop device or one of the makers of DISKS below shows the kernel a disk with contents of its own choice (KI-263).
 The base of 0.1.8 brought a rule that gave /dev/uhid to every user, for one racing wheel (TGOS replaces that file, 71-logi-ffb-uhid.rules). So a person has to read
 
   * a rule (or a line in tmpfiles.d) that lets everybody read or write a device that makes input or hands it out, gives it to a user or a group other than root, or runs a
     program as root or starts a unit for it: such a program can do the same (chown, install ...), and this check cannot read it;
   * a rule that gives such a device to the person at the screen ("uaccess") or to any session that asks for it ("xaccess-..."), and so to every program there, if it makes whole HID
-    devices or disks (PRIVATE), or if the rule is about every device of a kind on which typing can be read (TYPING) or every loop device, not only certain products. A property that an earlier rule or the
+    devices or disks (PRIVATE), or if the rule is about every device of a kind on which typing can be read (TYPING), every loop device or every I2C bus, not only certain products. A property that an earlier rule or the
     hardware database gives to every device of a kind names no products. /dev/uinput may belong to the person at the screen: Steam Input needs it, as in every Bazzite;
   * a rule that runs a program as root, or starts a unit, for an input device that a program can make with /dev/uinput. Such a program chooses the device's name and numbers.
     (Rules about HID devices, such as the one that changes a Logitech wheel's driver, are not looked at: no program can make those up as long as /dev/uhid belongs to root.)
@@ -85,6 +85,7 @@ def numbered(name):
 DISKS = ("/dev/vhba_ctl", "/dev/loop-control", "/dev/ublk-control", "/dev/zloop-control", "/dev/nvme-fabrics", "/dev/vduse/control")
 PRIVATE = ("/dev/uhid", "/dev/vhci", *DISKS)
 LOOP = "/dev/loop*"                                             # who may write to one puts a file of their own behind it; a program that root runs for one reads the disk
+I2C = "/dev/i2c-*"                                             # the mainboard's buses among them, which 72-tgos-mainboard-bus.rules keeps for root
 TYPING = ("/dev/hidraw*", "/dev/usb/hiddev*", "/dev/usbmon*", "/dev/input/event*")
 # The attributes that name a product or its maker, and the properties that every keyboard has. A rule that asks for nothing but other attributes and these properties is about every
 # device of a kind.
@@ -100,6 +101,7 @@ NODES = [Device("/dev/uhid", ["uhid"], "misc", "", []), Device("/dev/vhci", ["vh
          *(Device(f"/dev/{n}", [n], "misc", "", []) for n in ("vhba_ctl", "loop-control", "ublk-control", "zloop-control", "nvme-fabrics")),
          Device("/dev/vduse/control", ["control"], "vduse", "vduse/", []),
          Device(LOOP, numbered("loop"), "block", "", [], ("size", "ro", "removable", "partition", "diskseq", "loop/backing_file", "loop/autoclear", "loop/partscan"), ["DISKSEQ"]),
+         Device(I2C, numbered("i2c-"), "i2c-dev", ""),
          Device("/dev/hidraw*", numbered("hidraw"), "hidraw", ""), Device("/dev/usb/hiddev*", numbered("hiddev"), "usbmisc", "usb/"),
          Device("/dev/usbmon*", numbered("usbmon"), "usbmon", ""), Device("/dev/input/event*", numbered("event"), "input", "input/"),
          Device("/dev/input/js*", numbered("js"), "input", "input/"), Device("/dev/input/mouse*", [*numbered("mouse"), "mice"], "input", "input/")]
@@ -384,7 +386,7 @@ def gives_away(dev: Device, tokens, every: bool) -> bool:
         if key == "MODE" and (not re.fullmatch(r"[0-7]+", value) or int(value, 8) & 0o006):
             return True
         handed_out = re.fullmatch(r"uaccess|xaccess-.*", value) and (key == "TAG" or key in ("RUN", "IMPORT") and attr == "builtin" and not late)
-        if handed_out and (dev.what in PRIVATE or every and dev.what in (*TYPING, LOOP)):
+        if handed_out and (dev.what in PRIVATE or every and dev.what in (*TYPING, LOOP, I2C)):
             return True
     return False
 
@@ -587,6 +589,8 @@ KNOWN = {
     ("50-udev-default.rules", 'KERNEL=="loop-control", GROUP="disk", OPTIONS+="static_node=loop-control"'):
         "systemd's own: the group disk may use every disk anyway, and TGOS's installer puts its user into wheel only",
     ("50-udev-default.rules", 'SUBSYSTEM=="block", GROUP="disk"'): "systemd's own: every disk belongs to the group disk, and TGOS's installer puts its user into wheel only",
+    ("60-openrgb.rules", 'KERNEL=="i2c-[0-99]*", TAG+="uaccess"'): "72-tgos-mainboard-bus.rules takes the tag away again, except for graphics cards, docks and USB (D-237)",
+    ("60-ddcutil-i2c.rules", 'SUBSYSTEM=="i2c-dev", KERNEL=="i2c-[0-9]*", ATTRS{class}=="0x03*", TAG+="uaccess"'): "the buses of graphics cards: KDE sets the brightness of monitors",
     ("69-vhba.rules", 'KERNEL=="vhba_ctl", SUBSYSTEM=="misc", TAG+="uaccess"'): "the driver vhba is closed (D-235, tgos-closed-virtual-drives.conf; modules-check.py keeps it "
         "so), and without it there is no such node. Whoever opens it for CDEmu needs this rule",
     **{("99-hori-wheel.rules", f'SUBSYSTEM=="{s}", ATTRS{{idVendor}}=="0f0d", ATTRS{{idProduct}}=="{p}", MODE="0666", '
@@ -718,7 +722,7 @@ def main() -> int:
     for line in bad:
         print("udev-check:", line, file=sys.stderr)
     if not bad:
-        print(f"udev-check: no rule gives input away or runs a program for a made-up device, except the {len(KNOWN) + len(KNOWN_LINES) + len(KNOWN_HWDB) + len(KNOWN_GDU)} that were read")
+        print(f"udev-check: no rule gives input or a maker of disks away, or runs a program for a made-up device, except the {len(KNOWN) + len(KNOWN_LINES) + len(KNOWN_HWDB) + len(KNOWN_GDU)} that were read")
     return 1 if bad else 0
 
 
