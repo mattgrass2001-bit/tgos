@@ -2254,6 +2254,22 @@ def shortage(v: Edge, what: str) -> dict:
     return r
 
 
+def a_big_app_was_there_first(v: Edge) -> None:
+    """An app that has more than its limit when the game starts: it has to give the rest up, and the person's service manager, which writes the limit, waits for that."""
+    big = "app-org.example.Big-1.scope"
+    v.out(f"rm -f {SHORT}/*.txt; " + IN_A_SCOPE.format(big, f"{SHORT}/frames big 10 900 100 100 $(awk '/^MemTotal/ {{print int($2 / 1024 * 0.65)}}' /proc/meminfo) -", "big")
+          + f"; for i in $(seq 200); do grep -q ready {SHORT}/big.txt && break; sleep 1; done; free -m | xargs", 400)
+    v.out("(setsid bash -c 'while :; do a=$(date +%s%N); systemctl --user show -P Version >/dev/null; b=$(date +%s%N); echo $(((b - a) / 1000000)); sleep 0.1; done' >" + SHORT + "/manager.txt 2>&1 </dev/null & echo $! >" + SHORT + "/manager.pid); sleep 3")
+    v.out(IN_A_SCOPE.format(GAME_UNIT, f"{SHORT}/frames game 60 900 300 300 300 -", "game") + "; sleep 60")
+    longest = int(v.out(f"kill -- -$(cat {SHORT}/manager.pid); sort -n {SHORT}/manager.txt | tail -1") or 0)
+    now = v.out(f"for f in current high swap.current swap.max; do echo $f $(cat {APPS}/{big}/memory.$f); done | xargs; free -m | xargs")
+    alive = v.out(f"sleep 1; for u in {GAME_UNIT} {big}; do systemctl --user is-active $u; done").split()
+    v.out("pkill -TERM -x frames; for i in $(seq 60); do pgrep -x frames >/dev/null || break; sleep 1; done")
+    v.r.say(now + "; " + v.out(f"grep -h '^{{' {SHORT}/*.txt; systemctl --user show -P ActiveState tgos-game-room.service"))
+    v.r.check(alive[:2] == ["active", "active"], "an app that had two thirds of the memory before the game started goes on")
+    v.r.check(longest < 5000, f"the service manager of the person who plays answered within {longest} ms while it took that memory back")
+
+
 @case("KI-325", 60)
 def a_program_takes_all_the_memory(v: Edge):
     """E-560 again, on a PC with 12 GB: a game plays, and a script keeps a journal in memory, 220 MiB more each second. With this version's settings and with those until 0.1.9, --rounds times in turns."""
@@ -2276,6 +2292,8 @@ def a_program_takes_all_the_memory(v: Edge):
                     continue
                 v.r.check(r["alive"].get("game") == r["alive"].get("browser") == "active", f"round {n}, {name}: the game and the browser did not end ({r['alive']})")
                 v.r.check(r["same_desktop"], f"round {n}, {name}: the desktop is the same as before")
+        v.restart()
+        a_big_app_was_there_first(v)
         v.out(f"rm -r {SHORT}")
         v.verdict()
         v.off()
