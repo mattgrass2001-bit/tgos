@@ -1,0 +1,34 @@
+[1/15] none run-01: starting (MangoHud logs from 5 s after the process starts, for 30 s)
+    MangoHud finished its log; 7199 frames, 240.0 fps, 1% low 229.2, 0 hitch events
+[2/15] full run-01: starting (MangoHud logs from 5 s after the process starts, for 30 s)
+    MangoHud finished its log; 7199 frames, 240.0 fps, 1% low 229.9, 0 hitch events
+[3/15] cut run-01: starting (MangoHud logs from 5 s after the process starts, for 30 s)
+    MangoHud finished its log; 7199 frames, 240.0 fps, 1% low 229.8, 0 hitch events
+[4/15] cut run-02: starting (MangoHud logs from 5 s after the process starts, for 30 s)
+    MangoHud finished its log; 7199 frames, 240.0 fps, 1% low 229.5, 0 hitch events
+[5/15] full run-02: starting (MangoHud logs from 5 s after the process starts, for 30 s)
+    MangoHud finished its log; 7199 frames, 240.0 fps, 1% low 230.4, 0 hitch events
+[6/15] none run-02: starting (MangoHud logs from 5 s after the process starts, for 30 s)
+    MangoHud finished its log; 7199 frames, 240.0 fps, 1% low 230.3, 0 hitch events
+[7/15] none run-03: starting (MangoHud logs from 5 s after the process starts, for 30 s)
+    MangoHud finished its log; 7199 frames, 240.0 fps, 1% low 229.8, 0 hitch events
+[8/15] full run-03: starting (MangoHud logs from 5 s after the process starts, for 30 s)
+    MangoHud finished its log; 7199 frames, 240.0 fps, 1% low 230.2, 0 hitch events
+[9/15] cut run-03: starting (MangoHud logs from 5 s after the process starts, for 30 s)
+    MangoHud finished its log; 7199 frames, 240.0 fps, 1% low 231.3, 0 hitch events
+[10/15] cut run-04: starting (MangoHud logs from 5 s after the process starts, for 30 s)
+    MangoHud finished its log; 7199 frames, 240.0 fps, 1% low 230.4, 0 hitch events
+[11/15] full run-04: starting (MangoHud logs from 5 s after the process starts, for 30 s)
+    MangoHud finished its log; 7199 frames, 240.0 fps, 1% low 230.8, 0 hitch events
+[12/15] none run-04: starting (MangoHud logs from 5 s after the process starts, for 30 s)
+    MangoHud finished its log; 7199 frames, 240.0 fps, 1% low 229.5, 0 hitch events
+[13/15] none run-05: starting (MangoHud logs from 5 s after the process starts, for 30 s)
+    MangoHud finished its log; 7199 frames, 240.0 fps, 1% low 228.8, 0 hitch events
+[14/15] full run-05: starting (MangoHud logs from 5 s after the process starts, for 30 s)
+    MangoHud finished its log; 7199 frames, 240.0 fps, 1% low 231.9, 0 hitch events
+[15/15] cut run-05: starting (MangoHud logs from 5 s after the process starts, for 30 s)
+    MangoHud finished its log; 7199 frames, 240.0 fps, 1% low 229.6, 0 hitch events
+none: gameperf-results/crash-vkcube/none/report.md
+full: gameperf-results/crash-vkcube/full/report.md
+cut: gameperf-results/crash-vkcube/cut/report.md
+exit 0

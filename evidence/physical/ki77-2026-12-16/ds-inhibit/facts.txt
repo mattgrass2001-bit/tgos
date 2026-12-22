@@ -1,0 +1,77 @@
+# ds-inhibit on the development PC (TGOS 0.1.7), read without root on 2026-12-16 (E-119). Nothing was changed, no controller connected.
+
+$ rpm -q ds-inhibit
+ds-inhibit-0.0.git.7588.352f6387.dirty.3od9c2-2.fc45.noarch
+
+$ rpm -ql ds-inhibit
+/usr/bin/ds-inhibit
+/usr/lib/systemd/system/ds-inhibit.service
+/usr/share/licenses/ds-inhibit
+/usr/share/licenses/ds-inhibit/LICENSE
+
+$ sha256sum /usr/bin/ds-inhibit
+c5a4d5d6e792019e5ee93a432efb4833a51917f37bf4c0d91ad1c8919cfe9697  /usr/bin/ds-inhibit
+
+$ wc -l /usr/bin/ds-inhibit
+173 /usr/bin/ds-inhibit
+
+$ cat /usr/lib/systemd/system/ds-inhibit.service
+#  SPDX-License-Identifier: BSD-2-Clause
+#
+#  Copyright (c) 2022 Valve Software
+#  Author: Vicki Pfau <e-mail left out>
+
+[Unit]
+Description=DualShock 4/DualSense mouse inhibitor
+
+[Service]
+User=root
+ExecStart=/usr/bin/ds-inhibit
+
+[Install]
+WantedBy=multi-user.target
+
+$ systemctl is-enabled ds-inhibit
+enabled
+
+$ systemctl is-active ds-inhibit
+active
+
+$ grep -nE 'def |driver\[-1\]|mouse\*|inhibited|procname.rstrip|IN_OPEN|IN_CLOSE|IN_CREATE|steam = ' /usr/bin/ds-inhibit
+23:    def get_nodes(cls, id: int) -> list[str]:
+29:        return [f'{d}/inhibited' for d in devs if glob.glob(f'{d}/mouse*')]
+32:    def can_inhibit(cls, id: int) -> bool:
+33:        logger.debug(f'Checking if hidraw{id} can be inhibited')
+39:        if driver[-1] not in ('sony', 'playstation'):
+48:                logger.debug(f'Node {node} cannot be inhibited')
+50:            logger.debug(f'Node {node} can be inhibited')
+54:    def inhibit(cls, id: int):
+63:    def uninhibit(cls, id: int):
+75:    def __init__(self):
+78:    def watch(self, hidraw):
+87:                                pyinotify.IN_OPEN |
+88:                                pyinotify.IN_CLOSE_NOWRITE |
+89:                                pyinotify.IN_CLOSE_WRITE,
+93:    def _start(self):
+96:        self._inotify.add_watch('/dev', pyinotify.IN_CREATE,
+102:    def _stop(self):
+110:    def _node_added(self, ev):
+115:    def _hidraw_process(self, ev):
+122:    def _check(self, hidraw: str):
+140:        steam = False
+146:            if procname.rstrip() == 'steam':
+147:                steam = True
+155:    def poll(self):
+159:    def serve(self):
+
+$ journalctl -u ds-inhibit -o cat, lines per kind, all 10 boots since 2026-12-10 (a PlayStation controller would add 'Adding /dev/hidrawN to watchlist')
+     10 Started ds-inhibit.service - DualShock 4/DualSense mouse inhibitor.
+     10 INFO: Starting server
+      7 Stopping ds-inhibit.service - DualShock 4/DualSense mouse inhibitor...
+      7 ds-inhibit.service: Deactivated successfully.
+      7 Stopped ds-inhibit.service - DualShock 4/DualSense mouse inhibitor.
+
+$ ls /sys/bus/hid/drivers/ | grep -E 'sony|playstation'
+
+$ hidraw nodes bound to the sony or playstation driver now (the others' drivers left out: they name the owner's devices)
+0 of 13
