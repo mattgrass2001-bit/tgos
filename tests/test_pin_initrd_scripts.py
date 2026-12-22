@@ -66,8 +66,8 @@ def fake_proc(tmp_path: Path, pid1: str | None = CLEAR, umh: str | None = "42948
 def run(tmp_path: Path, script: str, cmdline: str, tpm2: bool, rc: int = 0, shell: str | None = None,
         proc: Path | None = None, sysroot: Path | None = None) -> tuple[int, list[str]]:
     """Run a copy of the script whose fixed paths point into tmp_path; return its exit code and pcrextend's arguments.
-    The shell is the script's own (its #! line) unless the test names one. With sysroot, the measuring script's
-    /sysroot and /proc/self/mountinfo are a system root the test made (fake_sysroot)."""
+    The shell is the script's own (its #! line) unless the test names one. The measuring script's /sysroot and
+    /proc/self/mountinfo are a system root the test made (fake_sysroot), or a healthy one made here."""
     log = tmp_path / "pcrextend.log"
     fake = tmp_path / "pcrextend"
     fake.write_text(f'#!/bin/sh\necho "$*" >> "{log}"\necho "${{SYSTEMD_FORCE_MEASURE-unset}}" >> "{log}.env"\nexit {rc}\n')
@@ -81,9 +81,13 @@ def run(tmp_path: Path, script: str, cmdline: str, tpm2: bool, rc: int = 0, shel
                      ("/proc/cmdline", str(tmp_path / "cmdline"))):
         assert old in text, old
         text = text.replace(old, new)
+    text = text.replace("> /dev/kmsg", f"> {tmp_path / 'kmsg'}")          # the kernel's log: a file of the test's own
     if script == "tgos-measure-deployment.sh":                       # D-129's check reads a /proc of the test's own,
         assert "\nPROC=/proc\n" in text                                 # never the host's (review RL-6)
         text = text.replace("\nPROC=/proc\n", f"\nPROC={proc or fake_proc(tmp_path)}\n")
+        if sysroot is None:                                             # E-372: the init is checked before any word, so
+            made = tmp_path / "sys/sysroot"                              # every run has a system root, never the host's
+            sysroot = made.resolve() if made.exists() else fake_sysroot(tmp_path)
         if sysroot is not None:
             assert "< /proc/self/mountinfo" in text
             text = text.replace("< /proc/self/mountinfo", f"< {sysroot.parent / 'mountinfo'}")
@@ -715,14 +719,100 @@ _UNOPENABLE = _unopenable()
 
 @pytest.mark.parametrize("init", ["missing", "dir", "dangling", pytest.param("unopenable", marks=pytest.mark.skipif(
     _UNOPENABLE is None, reason="no write-only sysctl file here"))])
-def test_a_system_whose_init_does_not_open_is_not_pinned(tmp_path, init):
+def test_a_system_whose_init_does_not_open_is_not_pinned_and_restarts(tmp_path, init):
     """Review RC-2 of E-262: when /sbin/init does not exist after the switch (ENOENT), systemd v262 starts /bin/sh from the
     system as PID 1, a root shell. On kernel 7.3 a missing ostree object answers ENOENT at open, so the init must open in
-    the initrd before a pinned word is measured."""
+    the initrd before a pinned word is measured. E-372 (KI-152, seen in a lab VM): the start waited at that shell, so the
+    word is measured and then the unit fails, and its FailureAction restarts the PC, a start GRUB counts."""
     rc, calls = run(tmp_path, "tgos-measure-deployment.sh", PROTECTED_LINE, tpm2=True,
                     sysroot=fake_sysroot(tmp_path, init=init))
-    assert rc == 0 and calls == ["tgos-deployment:unpinned:init"], (calls, (tmp_path / "output.txt").read_text())
-    assert "the system's init" in (tmp_path / "output.txt").read_text()
+    out = (tmp_path / "output.txt").read_text()
+    assert rc != 0 and calls == ["tgos-deployment:unpinned:init"], (rc, calls, out)
+    assert "the system's init" in out and "restarting" in out
+
+
+def test_the_reason_for_the_restart_reaches_the_kernels_log_at_error_level(tmp_path):
+    """The release thread's review of E-372: the restart throws the initrd's journal away, so the reason goes to the
+    kernel's log too, at error level (<3>), which the console shows even with 'quiet'. A healthy start writes nothing."""
+    run(tmp_path, "tgos-measure-deployment.sh", PROTECTED_LINE, tpm2=True, sysroot=fake_sysroot(tmp_path, init="missing"))
+    lines = (tmp_path / "kmsg").read_text().splitlines()
+    assert len(lines) == 1 and lines[0].startswith("<3>tgos-measure-deployment: the system's init ") and \
+        "does not open" in lines[0] and "restarting" in lines[0], lines
+    (tmp_path / "kmsg").unlink()
+    healthy = tmp_path / "healthy"
+    healthy.mkdir()
+    run(healthy, "tgos-measure-deployment.sh", PROTECTED_LINE, tpm2=True, sysroot=fake_sysroot(healthy))
+    assert not (healthy / "kmsg").exists()
+
+
+@pytest.mark.parametrize("tpm2", [True, False])
+@pytest.mark.parametrize("extend_rc", [0, 1])
+def test_a_missing_init_restarts_whether_or_not_its_word_was_measured(tmp_path, tpm2, extend_rc):
+    """E-372: the restart does not depend on the measurement. Without a TPM in the firmware the word is graceful, and a
+    failed measurement fails the unit anyway."""
+    rc, calls = run(tmp_path, "tgos-measure-deployment.sh", PROTECTED_LINE, tpm2=tpm2, rc=extend_rc,
+                    sysroot=fake_sysroot(tmp_path, init="missing"))
+    assert rc != 0 and calls == [("--graceful " if not tpm2 else "") + "tgos-deployment:unpinned:init"], (rc, calls)
+
+
+def test_a_system_whose_init_opens_is_measured_and_goes_on(tmp_path):
+    """The other side of E-372: with the init there, the unit succeeds and no restart follows."""
+    rc, calls = run(tmp_path, "tgos-measure-deployment.sh", PROTECTED_LINE, tpm2=True, sysroot=fake_sysroot(tmp_path))
+    assert rc == 0 and len(calls) == 1 and calls[0].startswith("tgos-deployment:composefs-verity:cfs-sha256:"), calls
+
+
+def _earlier_word(tmp_path: Path, case: str) -> tuple[str, Path | None, str]:
+    """A protected start that stops at an unpinned word before the init check's own word: (command line, /proc, word)."""
+    root = tmp_path / "sys/sysroot"
+    if case == "cmdline":
+        return PROTECTED_LINE + " \x01", None, "tgos-deployment:unpinned:cmdline"
+    if case == "rawio":
+        return PROTECTED_LINE, fake_proc(tmp_path, pid1="000001ffffffffff"), "tgos-deployment:unpinned:rawio"
+    if case == "ostree-path":
+        return PROTECTED_LINE.replace(f"ostree={TARGET}", "ostree=/elsewhere/0"), None, "tgos-deployment:unpinned:ostree-path"
+    if case == "no-composefs-image":
+        next(root.glob("sysroot/ostree/deploy/*/deploy/*/.ostree.cfs")).unlink()
+        return PROTECTED_LINE, None, "tgos-deployment:unpinned:no-composefs-image"
+    if case == "not-composefs":
+        (root.parent / "mountinfo").write_text(f"1 0 0:20 / / rw,relatime - tmpfs none rw\n"
+                                               f"2 1 0:21 / {root.resolve()} ro - btrfs /dev/sda3 ro\n")
+        return PROTECTED_LINE, None, "tgos-deployment:unpinned:not-composefs"
+    raise AssertionError(case)
+
+
+@pytest.mark.parametrize("case", ["cmdline", "rawio", "ostree-path", "no-composefs-image", "not-composefs"])
+@pytest.mark.parametrize("init", ["missing", "file"])
+def test_every_word_sees_the_init_check(tmp_path, case, init):
+    """Review RE372-1: the init is checked before any word, so a start that stops at an earlier unpinned reason restarts
+    too when its init does not open; with the init there the same word is measured and the start goes on."""
+    sysroot = fake_sysroot(tmp_path, init=init)
+    line, proc, word = _earlier_word(tmp_path, case)
+    rc, calls = run(tmp_path, "tgos-measure-deployment.sh", line, tpm2=True, proc=proc, sysroot=sysroot)
+    assert calls == [word], (calls, (tmp_path / "output.txt").read_text())
+    assert (rc != 0) == (init == "missing"), (rc, (tmp_path / "output.txt").read_text())
+
+
+def test_the_measuring_unit_ends_before_the_switch_and_its_failure_counts():
+    """Review RE372-4: what makes the restart come before the switch. The unit is a oneshot that initrd.target waits for
+    (Before=, and install() links it into initrd.target's wants), and a failing ExecStart is not ignored ('-')."""
+    unit = (PIN / "tgos-measure-deployment.service").read_text().splitlines()
+    assert "Type=oneshot" in unit
+    assert "ExecStart=/usr/libexec/tgos-measure-deployment" in unit
+    assert sum(line.startswith("ExecStart") for line in unit) == 1
+    before = [w for line in unit if line.startswith("Before=") for w in line[len("Before="):].split()]
+    assert {"initrd-switch-root.target", "initrd.target"} <= set(before)
+    setup = (PIN / "module-setup.sh").read_text()
+    assert '$SYSTEMCTL -q --root "$initdir" add-wants initrd.target tgos-measure-deployment.service' in setup
+
+
+def test_the_unit_whose_failure_restarts_runs_on_protected_starts_only():
+    """E-372: the restart for a missing init comes from the measuring unit's FailureAction, and that unit runs on
+    protected starts only. A General start keeps systemd's fallback shell, the last way in when both versions share the
+    broken file (the release thread's review)."""
+    unit = (PIN / "tgos-measure-deployment.service").read_text().splitlines()
+    assert "FailureAction=reboot-force" in unit
+    assert "ConditionKernelCommandLine=tgos.mode=protected" in unit
+    assert sum(line.startswith("FailureAction=") for line in unit) == 1
 
 
 def test_the_init_check_reads_the_paths_systemd_runs():
