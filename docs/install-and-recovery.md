@@ -518,7 +518,9 @@ nothing is loaded over a metered connection. A new TGOS on the same Bazzite is 1
   PC stays as it is.
 - **There is no fixed schedule.** Security fixes of Bazzite reach TGOS only when the project publishes a version with them.
 - **Messages of the updater.** "Some System Updates Failed" means that the address could not be reached or that a signature
-  was wrong: the PC stays as it is and tries again the next day (`journalctl -b -u uupd.service` says why). "There hasn't been
+  was wrong: the PC stays as it is and tries again the next day (`journalctl -b -u uupd.service` says why). The updater also puts
+  the update off, without a message, while the network is busy, for example with a game's download. Up to 0.1.8 it then waits for the
+  next day or the next start; on `dev`, unreleased, it tries again every hour ([D-163](decisions.md#d-163)). "There hasn't been
   an update in over a month" means that this PC has run the same version for a month: nothing new was published, or the PC
   was not restarted after an update was loaded, or it is on hold (`sudo bootc status` shows a version number instead of
   `stable`; `ujust tgos-updates` ends the hold). The PC works, but it misses security fixes.
@@ -615,7 +617,8 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   whole PC ([record](../evidence/fixes/updates/taken-back/README.md), E-055): bootc took the older version; rpm-ostree took
   it only if both had the same image date, or with `--allow-downgrade`. In TGOS the image date is that of the Bazzite base.
 - **A new version that fails its start-up health check** at four starts is taken back by itself. On a real PC few things
-  trigger that check. A new version whose first start never gets that far (it hangs, the kernel panics, or an emergency shell
+  trigger that check. Up to 0.1.8 this can be missing on a PC with packages that you added with `rpm-ostree install`
+  ([KI-186](known-issues.md); fixed on `dev`, unreleased). A new version whose first start never gets that far (it hangs, the kernel panics, or an emergency shell
   opens) starts again at every restart, and a black screen on a running system is not noticed either (KI-10, read in greenboot's
   source, E-177). Choose the previous version in the boot menu then; it shows for five seconds at every start, unless the
   menu was hidden or its time changed (§7,
