@@ -307,26 +307,36 @@ def note(kind, left="0.1.9", now="0.1.8", boot_id=BOOT):
 
 def test_an_update_that_greenboot_took_back_is_told_with_both_versions():
     n = notice.update_notice_for(note("went_back"))
-    assert n.title == "TGOS went back to the previous version" and n.opens_dashboard is False
+    assert n.title == "TGOS went back to the previous version" and n.page == "updates"
     assert n.body == ("The update 0.1.9 did not pass its checks at the start, so this PC runs 0.1.8 again. Updates skip 0.1.9; "
                       "the next version comes as usual.")
 
 
 def test_an_update_that_grub_did_not_start_is_told_with_both_causes():
     n = notice.update_notice_for(note("not_started"))
-    assert n.title == "TGOS started the previous version" and n.opens_dashboard is False
+    assert n.title == "TGOS started the previous version" and n.page == "updates"
     assert n.body.startswith("This start runs 0.1.8 instead of the update 0.1.9. Either the update could not start, or the "
                              "previous version was chosen in the boot menu. The daily update can load it again.")
     assert '"bad shim signature"' in n.body and "section 7.2" in n.body
-    assert n.body.endswith("To keep the older of the two versions and skip the newer one, run: ujust tgos-updates back (it says what it "
-                           "will do and asks first)")                    # back keeps the older one, whichever runs (review F-5)
+    assert n.body.endswith("To keep the older of the two versions and skip the newer one, open the TGOS Security Dashboard's page Updates, "
+                           "or run: ujust tgos-updates back (both ask first)")   # back keeps the older one, whichever runs (review F-5)
     assert "next restart" not in n.body                                  # greenboot made this version the next start (review F-3)
+
+
+def test_an_update_is_told_with_the_version_before_and_the_way_back():
+    """The first start of a newer version (E-311, D-156): what changed under the player, and where to go back if a game stopped working."""
+    n = notice.update_notice_for(note("updated", left="0.1.9", now="0.1.10"))
+    assert n.title == "TGOS was updated to 0.1.10" and n.page == "updates"
+    assert n.body == ("This PC ran 0.1.9 before. If something stopped working since then, open the page Updates of the TGOS Security "
+                      "Dashboard: it says whether this PC can go back, and does it.")      # no promise: some PCs cannot (review UP-3)
+    n = notice.update_notice_for(note("updated", left="", now=""))
+    assert n.title == "TGOS was updated" and n.body.startswith("This PC ran an older version before. ")
 
 
 def test_a_way_back_that_is_not_on_the_list_is_told_without_saying_that_updates_skip_it():
     """greenboot went back, but tgos-failed-updates could not put the version on its list (review F-1, F-2)."""
     n = notice.update_notice_for(note("went_back_unlisted"))
-    assert n.title == "TGOS went back to the previous version" and n.opens_dashboard is False
+    assert n.title == "TGOS went back to the previous version" and n.page == "updates"
     assert n.body == "The update 0.1.9 did not pass its checks at the start, so this PC runs 0.1.8 again."
     n = notice.update_notice_for(note("went_back_unlisted", left=""))
     assert n.body == "The update that was loaded did not pass its checks at the start, so this PC runs 0.1.8 again."
@@ -335,7 +345,7 @@ def test_a_way_back_that_is_not_on_the_list_is_told_without_saying_that_updates_
 def test_an_update_that_did_not_finish_starting_is_told_as_such():
     """GRUB started the previous version because the count of starts ended (KI-10, D-112, E-224): the update never passed a check."""
     n = notice.update_notice_for(note("count_ended"))
-    assert n.title == "TGOS went back to the previous version" and n.opens_dashboard is False
+    assert n.title == "TGOS went back to the previous version" and n.page == "updates"
     assert n.body == ("The update 0.1.9 did not finish starting, several times in a row, so this PC runs 0.1.8 again. Updates skip "
                       "0.1.9; the next version comes as usual.")
     n = notice.update_notice_for(note("count_ended_unlisted"))
@@ -349,7 +359,7 @@ def test_a_version_whose_next_starts_stopped_is_told_as_such_and_not_as_skipped(
     """GRUB started the previous version because the count of the running version's next starts ended (KI-151, D-135, E-273): the version
     is not on the list, so the notice must not say that updates skip it, and it names Protected Gaming Mode's stop as one cause only."""
     n = notice.update_notice_for(note("start_count_ended"))
-    assert n.title == "TGOS started the previous version" and n.opens_dashboard is False
+    assert n.title == "TGOS started the previous version" and n.page == "updates"
     assert n.body == ("Version 0.1.9 did not finish starting, or did not pass its checks at the start, several times in a row, so this "
                       "PC now runs 0.1.8. That happens, for example, when a start in Protected Gaming Mode cannot check or measure the "
                       "system's files. Updates can load 0.1.9 again. If this happens again, see section 7 of TGOS's guide \"Installing, "
@@ -415,16 +425,31 @@ def test_a_note_that_root_did_not_write_alone_gives_no_notice(tmp_path, monkeypa
         assert notice.wait_for_update_note(boot_id=lambda: BOOT, sleep=Slept().append) == note("went_back")
 
 
-def test_the_update_notice_has_no_button_and_does_not_wait():
+@pytest.mark.parametrize("kind", ["updated", "went_back", "went_back_unlisted", "count_ended", "count_ended_unlisted", "start_count_ended",
+                                  "not_started"])
+def test_a_click_on_an_update_notice_opens_the_updates_page(monkeypatch, kind):
+    """Going back needed a terminal, so these notices had no button (D-110). The Updates page can do it (E-310, D-155)."""
     gio, glib = fakes([("ActionInvoked", (7, "default"))])
-    opened = []
-    n = notice.update_notice_for(note("went_back"))
-    assert notice.show(n, (gio, glib), on_open=lambda: opened.append(1))
+    ran = []
+    monkeypatch.setattr(notice.shutil, "which", lambda name: f"/usr/bin/{name}")
+    monkeypatch.setattr(notice.subprocess, "Popen", lambda argv, **kw: ran.append((argv, kw["start_new_session"])))
+    n = notice.update_notice_for(note(kind))
+    assert notice.show(n, (gio, glib))
     (_name, _path, _iface, method, args, *_), = glib.bus.calls
-    app, _replaces, icon, title, body, actions, hints, _expire = args.value
-    assert method == "Notify" and (app, icon, title) == ("TGOS", "org.tgos.Dashboard", "TGOS went back to the previous version")
-    assert actions == [] and glib.bus.subscribed == {} and glib.timeouts == [] and glib.delivered == 0 and opened == []
-    assert body.startswith("The update 0.1.9 did not pass")
+    app, _replaces, icon, title, _body, actions, _hints, _expire = args.value
+    assert method == "Notify" and (app, icon, title) == ("TGOS", "org.tgos.Dashboard", n.title)
+    assert actions == ["default", "Open the dashboard", "open", "Open the dashboard"] and glib.timeouts == [notice.SHOWN]
+    assert ran == [(["/usr/bin/tgos-dashboard", "--page", "updates"], True)]
+    assert dash_main.parse_args(ran[0][0][1:]).page == "updates"          # a page that the dashboard has
+
+
+def test_a_click_on_the_status_notice_opens_the_overview(monkeypatch):
+    gio, glib = fakes([("ActionInvoked", (7, "open"))])
+    ran = []
+    monkeypatch.setattr(notice.shutil, "which", lambda name: None)
+    monkeypatch.setattr(notice.subprocess, "Popen", lambda argv, **kw: ran.append(argv))
+    assert notice.show(notice.notice_for(status("not_met", ["SB-1"])), (gio, glib))
+    assert ran == [["/usr/bin/tgos-dashboard", "--page", "overview"]] and dash_main.parse_args(ran[0][1:]).page == "overview"
 
 
 def test_the_update_entry_runs_it_once_per_start_and_login(monkeypatch, tmp_path):

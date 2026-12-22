@@ -1,5 +1,8 @@
 # A desktop notice when an update was taken back at the start (E-222, D-110)
 
+*Later, 2026-12-22:* the notices have a click that opens the dashboard's page Updates, the first start of a newer version is told too
+(`updated`), and the last sentence of `not_started` names the page ([E-311](../updates-page/README.md), D-156).
+
 Level: **UNIT**. Seen only with stand-ins for greenboot, rpm-ostree and the desktop's notification service. No PC, no VM.
 
 ## The gap

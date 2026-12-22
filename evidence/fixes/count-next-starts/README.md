@@ -1,6 +1,7 @@
 # Counting the next starts of the running version (KI-151, D-135, E-273)
 
-UNIT. Written on 2026-12-16 on `dev` after D-115 (E-258, PR 167). No lab VM and no PC has run it yet; the lab case is at the end.
+UNIT. Written on 2026-12-16 on `dev` after D-115 (E-258, PR 167). The lab case at the end ran on `dev` `cb3eb86` (VIRTUAL, steps 1 to 4
+and 4b; step 4 failed with 0.1.8 as the second entry): [vm-e273/](vm-e273/README.md). No PC has run it.
 
 ## The gap
 

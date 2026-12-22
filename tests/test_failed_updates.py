@@ -59,6 +59,12 @@ def dep(version, digest, booted=False, staged=False, checksum=None):
                 "booted": booted, "staged": staged, "checksum": checksum or digest[7:]}
 
 
+# rpm-ostree's versions as TGOS writes them, and one commit time for all: TGOS images carry their Bazzite base's date, so the time cannot
+# tell two versions apart (independent review, R-2).
+def v(x, base="20261207"):
+    return f"45.{base}-tgos.{x}"
+
+
 class PC:
     """rpm-ostree and journalctl of one PC, as far as the program asks them."""
 
@@ -408,6 +414,108 @@ def test_the_note_is_what_the_notice_reads(desk):
     on(desk, PC([dep("0.1.9", BAD, booted=True), dep("0.1.8", GOOD)]))
     desk.main(["x", "record"])
     assert notice.update_notice_for(told(desk)) is None
+
+
+# --- the first start of a newer version is told too (E-311, D-156) --------------------------------------------------------------------------------------------------------------------
+def noted(fu):
+    return json.loads(fu.last_file().read_text())
+
+
+def started(fu, deps, journal=NORMAL):
+    on(fu, PC(deps, journal=journal))
+    assert fu.main(["x", "record"]) == 0
+    return told(fu)["kind"], told(fu)["left"], told(fu)["now"]
+
+
+def test_the_first_start_of_a_newer_version_is_told_once(desk):
+    old, new = dep(v("0.1.8"), GOOD), dep(v("0.1.9"), BAD)
+    assert started(desk, [dep(v("0.1.8"), GOOD, booted=True)]) == ("none", "", "0.1.8")
+    assert noted(desk) == {"format": "tgos-last-start/1", "digest": GOOD, "version": v("0.1.8")}
+    assert desk.last_file() == desk.STATE.parent / "last-start.json" and stat.S_IMODE(desk.last_file().stat().st_mode) == 0o644
+    assert started(desk, [new | {"booted": True}, old]) == ("updated", "0.1.8", "0.1.9")
+    assert started(desk, [new | {"booted": True}, old]) == ("none", "", "0.1.9")          # its second start
+    assert noted(desk)["digest"] == BAD and listed(desk) == []
+
+
+def test_the_first_start_with_this_program_takes_the_boot_menus_other_version_for_the_one_before(desk):
+    """An update from 0.1.8, which has no such file: the version before is the boot menu's other one. A fresh installation has none."""
+    assert started(desk, [dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)]) == ("updated", "0.1.8", "0.1.9")
+    desk.last_file().unlink()
+    assert started(desk, [dep(v("0.1.9"), BAD, booted=True)]) == ("none", "", "0.1.9")
+    desk.last_file().unlink()
+    assert started(desk, [dep(v("0.1.9"), BAD, booted=True), dep("45.20261207", NEXT)]) == ("none", "", "0.1.9")   # from stock Bazzite
+
+
+def test_going_back_is_no_update_and_the_next_version_after_it_is(desk):
+    old, new = dep(v("0.1.8"), GOOD), dep(v("0.1.9"), BAD)
+    started(desk, [new | {"booted": True}, old])
+    assert started(desk, [old | {"booted": True}, new]) == ("none", "", "0.1.8") and noted(desk)["digest"] == GOOD
+    assert started(desk, [dep(v("0.1.10"), NEXT, booted=True), old]) == ("updated", "0.1.8", "0.1.10")            # not 0.1.9: 0.1.10 > 0.1.8
+    started(desk, [dep(v("0.1.9"), BAD, booted=True)])
+    assert started(desk, [dep(v("0.1.10"), NEXT, booted=True), new]) == ("updated", "0.1.9", "0.1.10")            # as numbers, not as text
+
+
+def test_a_start_chosen_once_in_the_boot_menu_is_neither_told_nor_noted(desk):
+    old, new = dep(v("0.1.8"), GOOD), dep(v("0.1.9"), BAD)
+    started(desk, [new | {"booted": True}, old])
+    assert started(desk, [new, old | {"booted": True}])[0] == "none" and noted(desk)["digest"] == BAD
+    assert started(desk, [new | {"booted": True}, old])[0] == "none"                      # and back to the usual one: no update either
+
+
+def test_developer_builds_and_changes_of_the_same_version_are_not_told(desk):
+    started(desk, [dep(v("0.1.9"), GOOD, booted=True)])
+    assert started(desk, [dep(v("0.1.9", base="20261214"), BAD, booted=True), dep(v("0.1.9"), GOOD)])[0] == "none"
+    assert noted(desk)["digest"] == BAD
+    assert started(desk, [dep(v("0.1.9", base="20261214"), BAD, booted=True, checksum="d" * 64)])[0] == "none"    # a layered package
+
+
+def test_what_greenboot_did_is_told_before_an_update(desk):
+    """The update 0.1.10 failed, and 0.1.9, new here since the last noted start, runs again: one notice, the more important one."""
+    pinned = dep(v("0.1.8"), GOOD)
+    started(desk, [pinned | {"booted": True}])
+    assert started(desk, [dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.10"), NEXT), pinned], journal=BACK) == ("went_back", "0.1.10", "0.1.9")
+    assert noted(desk)["digest"] == BAD
+
+
+@pytest.mark.parametrize("text", ["{not json", "[]", '{"format": "tgos-last-start/0", "digest": "%s", "version": "%s"}' % (GOOD, v("0.1.8")),
+                                  '{"format": "tgos-last-start/1", "digest": 7, "version": ["0.1.8"]}'])
+def test_a_damaged_note_of_the_last_start_tells_nothing_and_is_written_new(desk, text):
+    desk.last_file().parent.mkdir(parents=True)
+    desk.last_file().write_text(text)
+    assert started(desk, [dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)])[0] == "none"
+    assert noted(desk)["digest"] == BAD
+
+
+def test_a_last_start_that_cannot_be_noted_is_not_told_at_every_start(desk, monkeypatch):
+    """/var is full: the file can be read and not written. The update is told once, at the first start that can note it."""
+    deps = [dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)]
+    started(desk, [dep(v("0.1.8"), GOOD, booted=True)])
+    write = desk.write_json
+
+    def full(path, doc):
+        if path == desk.last_file():
+            raise OSError(28, "No space left on device")
+        write(path, doc)
+    monkeypatch.setattr(desk, "write_json", full)
+    assert started(desk, deps)[0] == "none" and started(desk, deps)[0] == "none" and noted(desk)["digest"] == GOOD
+    assert any(p == 4 and "could not be written" in msg for p, msg in desk.logged)
+    monkeypatch.setattr(desk, "write_json", write)
+    assert started(desk, deps)[0] == "updated" and started(desk, deps)[0] == "none"
+
+
+def test_a_version_that_is_no_longer_on_the_pc_is_not_named_as_the_one_before(desk):
+    """0.1.9 noted itself; the person went back to 0.1.8, which has no such program, and 0.1.10 came (review UP-4)."""
+    started(desk, [dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)])
+    assert started(desk, [dep(v("0.1.10"), NEXT, booted=True), dep(v("0.1.8"), GOOD)]) == ("updated", "0.1.8", "0.1.10")
+    desk.last_file().write_text(json.dumps({"format": desk.LAST_FORMAT, "digest": BAD, "version": v("0.1.9")}))
+    assert started(desk, [dep(v("0.2.0"), NEXT, booted=True), dep("45.20261207", GOOD)])[0] == "none"      # stock Bazzite ran in between
+
+
+def test_the_note_of_an_update_is_what_the_notice_reads(desk):
+    from tgos.dashboard import notice
+    started(desk, [dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)])
+    n = notice.update_notice_for(told(desk))
+    assert n.title == "TGOS was updated to 0.1.9" and n.body.startswith("This PC ran 0.1.8 before. ") and n.page == "updates"
 
 
 # --- the end of the count of starts (KI-10, D-112, E-224) -----------------------------------------------------------------------------------
@@ -824,10 +932,10 @@ RAN = TIMER_ON["uupd.service"]
 
 
 @pytest.mark.parametrize("timer, service, says", [
-    # the timer: enabled (on after a restart) and active (on now) are two things; `ujust toggle-updates` changes only the first (review M3)
+    # the timer: enabled (on after a restart) and active (on now) are two things; `systemctl disable` without --now changes only the first (review M3)
     ({**ON, "UnitFileState": "disabled", "ActiveState": "inactive"}, RAN,
-     "switched off (uupd.timer is disabled); `ujust toggle-updates` turns it on again from the next start; last run ended Tue 2026-12-15 "
-     "04:03:12 CST, successfully"),
+     "switched off (uupd.timer is disabled); `sudo systemctl enable --now uupd.timer` turns it on again; last run ended Tue "
+     "2026-12-15 04:03:12 CST, successfully"),
     ({**ON, "UnitFileState": "disabled"}, RAN,
      "on until the next restart, then off (uupd.timer is disabled), next run Wed 2026-12-16 04:00:00 CST; last run ended"),
     ({**ON, "UnitFileState": "", "ActiveState": "inactive"}, RAN, "switched off (uupd.timer is not enabled);"),
@@ -874,6 +982,134 @@ def test_status_without_the_address_file_or_a_running_version(fu, capsys, tmp_pa
 def test_status_needs_no_root_and_no_password(fu, capsys, monkeypatch):
     monkeypatch.setattr(fu.os, "geteuid", lambda: 1000)
     assert looked(fu, capsys, [dep("45.20261214-tgos.0.1.8", GOOD, booted=True)])[0] == "What updates do on this PC. Nothing is changed."
+
+
+# --- the same for the dashboard's Updates page: status --json (E-310, D-155) ------------------------------------------------------------------------------------------------------
+def page(fu, capsys, deps, rc=0, pc=None, shows=TIMER_ON):
+    pc = on(fu, pc or PC(deps))
+    pc.shows = shows
+    fu.SOURCE = REPO / "data/update-source.json"
+    assert fu.main(["x", "status", "--json"]) == rc
+    out = capsys.readouterr().out
+    assert out.count("\n") == 1 and not fu.BEFORE.exists()
+    for c in pc.calls:                                                                     # read only, as `status` is
+        assert c[:3] == ["rpm-ostree", "status", "--json"] or c[:2] in (["systemctl", "show"], ["systemctl", "is-active"]), c
+    return json.loads(out)
+
+
+def test_the_page_gets_what_status_says_and_what_back_would_do(fu, capsys, monkeypatch):
+    monkeypatch.setattr(fu.os, "geteuid", lambda: 1000)                                    # the dashboard is no root program
+    doc = page(fu, capsys, [dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD, checksum="e" * 64)])
+    assert doc == {
+        "format": "tgos-updates-status/1", "source_error": "", "error": "", "running": "TGOS 0.1.9",
+        "follows": "the tested versions of the desktop image", "loaded": None, "next": None, "updating": False, "skipped_list": "read",
+        "skipped": [], "daily": "Daily update: on, next run Wed 2026-12-16 04:00:00 CST; last run ended Tue 2026-12-15 04:03:12 CST, successfully.",
+        "back": {"possible": True, "leave": "0.1.9", "keep": "0.1.8", "restart": True, "drop": False, "done": False, "failed": False, "digest": BAD,
+                 "checksum": "e" * 64}}
+    assert not fu.STATE.exists() and fu.logged == []
+
+
+def test_what_the_page_sends_to_back_now_is_what_back_now_accepts(fu, capsys, monkeypatch):
+    """Both ends together: the two versions of the page's document are the arguments that the root part takes, and it does it."""
+    from tgos.dashboard import updates
+    from tgos.dashboard.actions import CommandResult
+    deps = [dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD, checksum="e" * 64)]
+    pc = PC(deps)
+    seen = updates.view(CommandResult(updates.STATUS_COMMAND, 0, json.dumps(page(fu, capsys, deps, pc=pc)), ""))
+    assert seen.back == "possible" and fu.STATUS_FORMAT == updates.STATUS_FORMAT
+    pkexec, program, *args = updates.back_command(seen)
+    assert (pkexec, program) == ("/usr/bin/pkexec", "/usr/libexec/tgos/tgos-failed-updates") and program == fu.SELF
+    monkeypatch.setattr(fu.os, "geteuid", lambda: 0)
+    assert fu.main(["x", *args]) == 0 and pc.next_start() == GOOD and listed(fu) == [BAD]
+    capsys.readouterr()
+    after = page(fu, capsys, None, pc=PC(pc.deps))
+    assert after["next"] == {"version": "TGOS 0.1.8", "same": False, "follows": "the tested versions of the desktop image"}
+    assert after["back"]["done"] is True and after["back"]["restart"] is True and after["skipped"][0].startswith(f"0.1.9 ({BAD[7:19]}), left with")
+    restart(pc)
+    after = page(fu, capsys, None, pc=PC(pc.deps))
+    assert after["running"] == "TGOS 0.1.8" and after["next"] is None
+    assert after["back"]["done"] is True and after["back"]["restart"] is False
+
+
+def test_the_page_offers_to_keep_the_older_version_that_the_boot_menu_started(fu, capsys):
+    b = page(fu, capsys, [dep(v("0.1.9"), BAD), dep(v("0.1.8"), GOOD, booted=True)])["back"]
+    assert (b["possible"], b["keep"], b["leave"], b["restart"], b["done"]) == (True, "0.1.8", "0.1.9", False, False)
+
+
+def test_the_page_hears_what_is_in_effect_already_and_by_whom(fu, capsys):
+    """greenboot went back and listed 0.1.9: nothing is left to do, and the page must not ask for a password for it (review UP-7). Where the
+    newer version still starts next, `back` has something to do, whoever listed it."""
+    good, bad = dep(v("0.1.8"), GOOD, booted=True), dep(v("0.1.9"), BAD)
+    for entry, done, failed in (({"digest": BAD, "version": v("0.1.9")}, False, True), ({"digest": BAD, "by": "user"}, True, False),
+                                ({"digest": NEXT, "by": "user"}, False, False)):
+        fu.save([entry])
+        b = page(fu, capsys, [good, bad])["back"]
+        assert (b["possible"], b["done"], b["failed"]) == (True, done, failed), entry
+        b = page(fu, capsys, [bad, good])["back"]
+        assert (b["possible"], b["done"], b["failed"]) == (True, False, False), entry
+
+
+def test_the_page_says_that_a_loaded_change_of_the_version_to_leave_goes(fu, capsys):
+    b = page(fu, capsys, [dep(v("0.1.9"), BAD, staged=True, checksum="c" * 64), dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)])["back"]
+    assert b["possible"] is True and b["drop"] is True
+
+
+def test_the_page_hears_of_a_loaded_update_and_waits_for_it(fu, capsys):
+    doc = page(fu, capsys, [dep(v("0.1.10"), NEXT, staged=True), dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)])
+    assert doc["loaded"] == {"version": "TGOS 0.1.10", "same": False, "follows": "the tested versions of the desktop image"} and doc["next"] is None
+    assert doc["back"] == {"possible": False, "why": "TGOS 0.1.10 is loaded for the next start. Restart the PC first: it may fix the trouble."}
+
+
+@pytest.mark.parametrize("deps, says", [
+    ([dep(v("0.1.9"), BAD, booted=True)], "There is no other version on this PC to go back to. After the next update, 0.1.9 stays"),
+    ([dep(v("0.1.9"), BAD, checksum="d" * 64), dep(v("0.1.9"), BAD, booted=True)], "The next start runs this same version, 0.1.9, with other kernel"),
+    ([dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.9"), NEXT)], "cannot be told"),
+    ([dep(v("0.1.9"), "", booted=True), dep(v("0.1.8"), GOOD)], "Updates cannot skip version 0.1.9"),
+    ([dep(v("0.1.8"), GOOD, staged=True, checksum="d" * 64), dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)], "A change of 0.1.8 is loaded"),
+    ([dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD) | {"container-image-reference": ref("tgos:0.1.8")}],
+     "The other version, 0.1.8, gets its updates from another place than 0.1.9"),
+])
+def test_the_page_hears_why_there_is_no_way_back(fu, capsys, deps, says):
+    """In words for a page: there "Nothing changed" would answer a question that nobody asked."""
+    b = page(fu, capsys, deps)["back"]
+    assert b["possible"] is False and says in b["why"] and "othing changed" not in b["why"], b
+
+
+def test_the_page_hears_of_a_skipped_older_version_and_of_a_running_update(fu, capsys):
+    fu.save([{"digest": GOOD, "by": "user"}])
+    deps = [dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)]
+    assert "The older version, 0.1.8, is itself one that updates skip" in page(fu, capsys, deps)["back"]["why"]
+    for busy in ({"busy": True}, {"units": {"uupd.service"}}):
+        pc = PC(deps)
+        vars(pc).update(busy)
+        doc = page(fu, capsys, None, pc=pc)
+        assert doc["updating"] is True and doc["back"] == {"possible": False, "why": "An update is running right now. Whether this PC can go "
+                                                                                     "back is known when it has finished."}
+    pc = PC(deps)
+    ask_, pc.ask = pc.ask, lambda cmd, timeout=10: "" if cmd[:2] == ["systemctl", "show"] else (_ for _ in ()).throw(OSError("no bus"))
+    doc = page(fu, capsys, None, pc=pc)                                                    # what cannot be told is not called an update
+    assert doc["updating"] is None and doc["back"]["why"].startswith("Whether an update runs right now cannot be told, so whether")
+    pc.busy = True                                                                         # rpm-ostree itself says that one runs
+    doc = page(fu, capsys, None, pc=pc)
+    assert doc["updating"] is True and doc["back"]["why"].startswith("An update is running right now.") and ask_
+
+
+@pytest.mark.parametrize("spoil, says", [(lambda p: p.mkdir(parents=True), "unreadable"),
+                                         (lambda p: (p.parent.mkdir(parents=True), p.write_text("{not json")), "damaged"),
+                                         (lambda p: (p.parent.mkdir(parents=True), p.write_text('{"format": "x", "entries": []}')), "damaged")])
+def test_the_page_hears_that_the_list_cannot_be_read(fu, capsys, spoil, says):
+    spoil(fu.STATE)
+    doc = page(fu, capsys, [dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)])
+    assert (doc["skipped_list"], doc["skipped"], doc["back"]["possible"]) == (says, [], True)
+
+
+def test_the_page_hears_that_nothing_can_be_said(fu, capsys):
+    doc = page(fu, capsys, [dep(v("0.1.9"), BAD)], rc=1)
+    assert doc["error"] == "rpm-ostree names no running version." and "back" not in doc
+    pc = PC([])
+    pc.service = False
+    doc = page(fu, capsys, None, rc=1, pc=pc)
+    assert doc["error"].startswith("rpm-ostree does not answer (it gave an error), so nothing can be said.")
 
 
 # --- the daily update ----------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -1511,12 +1747,6 @@ def test_what_back_said_before_pkexec_comes_before_pkexecs_words():
 
 
 # --- going back by choice: ujust tgos-updates back (E-170, D-085) ------------------------------------------------------------------------------------------------------------------
-# rpm-ostree's versions as TGOS writes them, and one commit time for all: TGOS images carry their Bazzite base's date, so the time cannot
-# tell two versions apart (independent review, R-2).
-def v(x, base="20261207"):
-    return f"45.{base}-tgos.{x}"
-
-
 def ask(fu, monkeypatch, answer, root=True):
     """Answer the question; as root, `back` runs back-now itself, otherwise it would start pkexec."""
     monkeypatch.setattr("builtins.input", lambda: answer)
