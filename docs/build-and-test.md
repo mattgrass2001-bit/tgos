@@ -211,6 +211,7 @@ their logs hold the player's name and ids and are never published as they are), 
 | `lab/bazzite-switch-test.sh` | `[STOCK-UNATTENDED-ISO]` | deletes `tgos-iso`, installs a stock Bazzite in it (builds that ISO if none is given) and runs `tools/switch-from-bazzite.py` as guide §2.1 says, with a refused switch under other keys, and back with `bootc rollback`; `evidence/fixes/first-boot/bazzite-switch.txt`; its first run passed (E-147, VIRTUAL) |
 | `lab/cloud/` ([README](../lab/cloud/README.md)) | see there | the same kinds of cases on a machine without KVM, for example a cloud container: PCs that run the image's real programs in namespaces and can lose their power at any moment (`soft-edge.py`, UNIT), and a whole PC in QEMU's emulation (VIRTUAL, slow); `evidence/update-recovery-edges/`; ran on 2026-12-22 (E-450, E-451) |
 | `lab/edge-cases.py` | `list`, or `run --from SNAPSHOT [--installed] [--image IMAGE [--before IMAGE]] [--rounds 5] [--hours 168] [--seed N] CASE...\|p0\|all` | the owner's edge cases for 1.0 that need a VM ([release-criteria-1.0.md](release-criteria-1.0.md)): images made from IMAGE (default `localhost/tgos:dev`) at the lab registry, `tgos-dev` reverted for each case; with `--installed` the version that the VM has is tested and no image is made; with `--before` the VM has an older version or the other edition and gets IMAGE as its update. `evidence/edge-cases-1.0/vm/CASE.txt` |
+| `lab/long-run.py` | `part KEPT HOURS ALL_HOURS [--every 60]` | days without a restart (case 5.13) on machines that last a few hours each: at the end of a part the VM stands still, and its memory goes into a file for the next one ([Runs longer than a job](#runs-longer-than-a-job)) |
 | `lab/install-cases.py` | `list`, or `run [--iso ISO] CASE...\|all` | the cases that install (3.1, 3.2, 3.3, 3.5, 5.3, 9.12, 11.10): the unchanged ISO as a USB stick in the VM `tgos-install`, which it makes anew for each case, and the answers on a second drive with the label `OEMDRV`; `evidence/edge-cases-1.0/vm/CASE.txt`, pictures of the screen beside it |
 | `lab/key-cases.py` | `make STORE ROOT`, `run STORE [--from SNAPSHOT] CASE...\|all` | the cases that change the update keys (9.4 to 9.8, 9.1): `make` makes four signing keys and ten small versions on the unpacked image ROOT, `run` serves them to `tgos-dev`, which must have version `one`. The project's own keys are never used |
 | `lab/github/run.sh` | `machine`, `ready TAG CASE...`, `cases CASE...` | the three scripts above on one of GitHub's machines ([The lab on GitHub's machines](#the-lab-on-githubs-machines)). LAB ONLY: it changes the machine it runs on |
@@ -371,6 +372,27 @@ need machines too. Each case's output stands at the end of the job's log, pictur
 published, and the workflow has no secrets and read access only. The PC in the VM is made in the way that the cloud lab uses
 (`lab/cloud/install-disk.sh`), so it did not go through Anaconda, except in the `installs` cases. Before a branch is merged,
 `request.txt` goes back to its comments only.
+
+### Runs longer than a job
+
+GitHub ends a job after six hours. [.github/workflows/lab-long.yml](../.github/workflows/lab-long.yml) carries a VM from one machine to the next:
+at the end of a part QEMU stops it and writes its memory into a file, and the next part goes on with that file and the disk. The system in
+the VM sees no sleep and no restart. Its clock stands still in between, so only the hours in which it runs are counted, and the lab sets the
+PC's time of day right after each move. A move between two real machines of different age or maker would not work: the VM gets a processor of
+one kind (`EPYC-Rome`) that GitHub's AMD machines can all give, and a part that gets one of GitHub's Intel machines ends at once and leaves the state for the next one.
+
+One line in [lab/github/long.txt](../lab/github/long.txt) starts it: the kind, all hours, the hours of one part, and the minutes between two looks (60
+if left out).
+
+```
+pc 168 5.2
+prompt 12 5
+```
+
+`pc` is a PC with its desktop open that is not restarted (`lab/long-run.py`), `prompt` the disk's password prompt that nobody answers
+(`evidence/edge-cases-1.0/tools/password_prompt.py`). The states are artifacts of the run. They are deleted after a day (the disk as installed after ten)
+and hold the published developer build and keys that were made for this one VM. The last part's log has the whole result. A PC that ends or
+hangs in the middle ends the run as failed; only a machine that could not begin or go on is replaced by the next one.
 
 ## The image and the ISOs
 

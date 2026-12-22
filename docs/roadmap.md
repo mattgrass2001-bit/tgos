@@ -177,6 +177,7 @@ Work on a branch of its own until 0.1.9 is tagged. Done when:
 - the new kernel's three tables exist ([D-127](decisions.md#d-127)); the sweep needs VMs with KVM, in the lab or on GitHub's machines;
 - `tgos-closed-tls.conf` is gone from the image, with `bonding` and `tls` in `image/build/modules-check.py`: a network bond works again;
 - a VM went from 0.1.9 to a build on the new base: GRUB 2.12-84 on the EFI partition after its first start, SB-5 passes at the next one, and K-10 passes (VIRTUAL).
+- if the base has bootupd 0.4 by then: the lab case `an-old-boot-menu-and-the-2011-certificates` passes all its checks (KI-233), and the notes name KI-234.
 
 ## What version 1.0 needs
 

@@ -183,6 +183,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-184](#d-184) | A signed result carries no TPM clock or counter, no digest over PCR 0 to 9 and no subject of the EK certificate or of a CA that the TPM supplied; the verifier's audit log keeps the clock and the seal (`TGOS-PRIV-1`) | accepted; `dev` (0.1.9) | 2026-12-22 |
 | [D-190](#d-190) | No made-up microphone in the image for games that crash without one | working default; the owner has not answered | 2026-12-22 |
 | [D-195](#d-195) | A copy of the system's disk that is connected too is told at each login; TGOS does not choose between the two | accepted; UNIT | 2026-12-22 |
+| [D-196](#d-196) | An old installation's boot loader (KI-233) waits for the base's newer bootupd; TGOS does not move the menu itself | accepted; VIRTUAL | 2026-12-22 |
+| [D-197](#d-197) | Runs of days in a VM that moves between GitHub's machines: the hours in which it runs count for the 1.0 criteria | accepted | 2026-12-22 |
 | [D-200](#d-200) | Games of every launcher are recognised by the store's id, then by their whole name; a Wine prefix is read when a launcher names it | accepted; extends D-046 | 2026-12-22 |
 | [D-201](#d-201) | A launcher's database is read from a copy, all launchers together get a time limit, and Steam's games never wait for them | accepted | 2026-12-22 |
 | [D-205](#d-205) | The image leaves the desktop without a share of the graphics card's memory until a test on a real card has shown what a share does | done: the test ran (E-444), and D-206 follows from it | 2026-12-22 |
@@ -5733,6 +5735,46 @@ patched packages (2026-12-22).**
 - **Consequences:** the person has to act. A copy on a USB disk is told as well, for it is the same problem. A `/boot` on a software RAID is not looked at.
 - **Evidence:** E-410, `tests/test_twin_disk.py`.
 
+### D-196
+
+**An old installation's boot loader waits for the base's newer bootupd; TGOS does not move the menu itself (2026-12-22)**
+
+- **Status:** accepted. VIRTUAL.
+- **Context:** where ostree still writes the GRUB menu, bootupd 0.3.2 stops at the menu's link before it updates anything, and its own move to a fixed
+  menu, which the base runs after the update, is never reached (E-420, [KI-233](known-issues.md)). bootupd 0.4.1 follows the link (read in its source,
+  `src/grubconfigs.rs`, which has a test for it). Fedora 45 has it in testing since 2026-12-07.
+- **Decision:** no change of TGOS. The next base that carries bootupd 0.4 repairs it. In a VM the same service with 0.4.1 updated GRUB, also with
+  [D-217](#d-217)'s program, and moved the menu, and the next protected start passed K-10 (E-423).
+- **Rejected alternatives and why:**
+  1. `tgos-boot-loader-update` runs `bootupctl migrate-static-grub-config` before the update. By hand that works (E-420). But then an old GRUB reads the new
+     menu until the update after it has succeeded. The base does it in the other order, and that GRUB may be years old.
+  2. Take 0.4.1 from Fedora's testing into TGOS's image. The boot loader's updater would then differ from the base's, for a fault that leaves the PC working.
+- **Consequences:** until then GRUB on such a PC stays as old as it is, and SB-5 says so. Going back from a version with 0.4 to one with 0.3.2 makes
+  `bootloader-update.service` fail there (KI-234).
+- **Evidence:** E-420, E-423, [output](../evidence/edge-cases-1.0/vm/an-old-boot-menu-and-a-newer-bootupd.txt).
+
+### D-197
+
+**Runs of days are done in a VM that moves between GitHub's machines, and its running hours count (2026-12-22)**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-22, from the owner's cases 1.2, 5.13 and 11.7 and the criterion of seven days without a restart ([release-criteria-1.0.md](release-criteria-1.0.md)).
+- **Context:** no machine of the project stays on for a week. The owner's PC is theirs and is not to be asked for, a cloud container ends when nobody
+  works in it (that ended the first try of twelve hours at the password prompt), and GitHub ends a job after six hours.
+- **Decision:** at the end of a job QEMU stops the VM and writes its memory into a file; the next job goes on with it on another machine
+  ([.github/workflows/lab-long.yml](../.github/workflows/lab-long.yml), `lab/long-run.py`). The kernel, the services and the desktop in the VM stay the same start: its
+  `boot_id` is compared after each move. Only hours in which the VM runs are counted, never the pauses. The result names the number of moves.
+- **Rejected alternatives and why:**
+  1. A clock in the VM that runs faster. QEMU's `-icount` was tried in five runs for the password prompt, and none was usable; and memory that a service loses
+     grows with the work done, not with the clock.
+  2. Several runs of five hours, added up. A fault that needs a day to grow would never show.
+  3. A week on the owner's PC. They said that tests they would have to run are left out.
+- **Consequences:**
+  - The states of the VM are artifacts of a public workflow run for a day, the disk as installed for ten. They hold the published developer build and keys made for this one VM.
+  - Each move is a pause of about ten minutes that the VM's clock does not see. The lab sets the time of day afterwards, so a fault that comes from a wrong clock would be the lab's.
+  - It stays VIRTUAL. Nothing is said about a graphics card, a real TPM or heat over seven days.
+- **Evidence:** E-425.
+
 ### D-200
 **Games of every launcher are recognised by the store's id, then by their whole name; a Wine prefix is read when a launcher
 names it (2026-12-22).**
@@ -6177,7 +6219,7 @@ does (2026-12-22)**
 
 **The boot loader is updated where db lacks Microsoft UEFI CA 2023, when the update changes no file that the firmware checks (2026-12-22)**
 
-- **Status:** accepted and built on `dev` (0.1.9; E-472, UNIT). **[UNTESTED]** in a lab VM and on a PC.
+- **Status:** accepted and built on `dev` (0.1.9; E-472, UNIT). In a VM whose db lacks the certificate it brought a newer GRUB (E-419, VIRTUAL). **[UNTESTED]** on a PC.
 - **Context:** bootupd 0.3.2 refuses every `bootupctl update` while Secure Boot is on and the firmware's db lacks Microsoft UEFI
   CA 2023, because a new shim that only that certificate signed would not start there
   ([source](../evidence/boot-loaders/e381/bootupd-0.3.2-update-gate.txt)). Since 2026-06-26 Microsoft signs new shims only with
@@ -6237,14 +6279,13 @@ does (2026-12-22)**
   - SB-5's advice names the version that carries this decision; older TGOS versions and other systems keep bootupd's refusal.
   - It does not settle KI-211 (a GRUB that a later SBAT level revokes): bootupd's check does not look at that either.
   - bootupd's own static GRUB config migration (`bootupctl migrate-static-grub-config`, which the base's
-    `migrate-static-grub-config.conf` runs in the same unit after the update) has never run on such a PC: the update before
-    it failed at every start. With this decision it runs at the first start of the version that carries it. On an install
-    still on the config that `grub2-mkconfig` wrote, that turns on bootupd's static GRUB config for the first time, which
-    changes what GRUB runs and measures: K-10's PCR 8 lines, the count of starts (D-176) and the lines of KI-250. Every lab
-    VM had the certificate, so all K-10 evidence so far comes after that migration. The lab case
-    `a-firmware-without-the-2023-certificate` on a build with this decision must show it **[UNTESTED]**: the image's newer GRUB on the
-    EFI partition, the migration's journal and `ostree config get sysroot.bootloader`, then K-10 and the count at the next
-    protected start. The release thread makes that case a gate before the 0.1.9 tag.
+    `migrate-static-grub-config.conf` runs in the same unit after the update) had never run on such a PC, since the update before
+    it failed at every start. With this decision it runs at the first start of the version that carries it. In a VM whose db lacks
+    the certificate it finds TGOS's own installation on the fixed menu already and changes nothing; the image's GRUB is on the
+    EFI partition, and the next protected start passes K-10 (E-419, VIRTUAL, [output](../evidence/edge-cases-1.0/vm/a-firmware-without-the-2023-certificate.txt)).
+    On an install still on the menu that `grub2-mkconfig` wrote, bootupd's update itself stops, with or without this decision
+    ([KI-233](known-issues.md)): GRUB stays old there and the menu is not moved, while starts, the count (D-176) and K-10 stay as
+    they are (E-420, VIRTUAL, [output](../evidence/edge-cases-1.0/vm/an-old-boot-menu-and-the-2011-certificates.txt)).
 - **Evidence:** E-472, [record](../evidence/boot-loaders/e472/README.md), `tests/test_boot_loader_update.py`; review RB472-1 to
   RB472-10 in the record.
 
