@@ -567,6 +567,15 @@ sudo systemctl start --no-block uupd.service""")
     v.runs("big", "the update arrives at the next try")
 
 
+def line_for_the_login(v: Edge):
+    """greenboot's line is in memory (KI-252), and SELinux refused no program the link or the line."""
+    said = v.out("sudo getenforce; ls -lZ /etc/motd.d/boot-status; sudo ls -lLZ /etc/motd.d/boot-status; sudo cat /run/motd.d/boot-status")
+    v.r.check("-> /run/motd.d/boot-status" in said and "healthcheck" in said, f"greenboot's line for the login is in memory: {said}")
+    # auditd starts late: what was refused before it is in the journal alone. Every line is shown.
+    refused = v.out("{ sudo ausearch -m avc -ts boot 2>/dev/null; sudo journalctl -b --no-pager -o cat; } | grep -E 'avc: +denied' | sort -u")
+    v.r.check(not re.search(r"motd|boot-status", refused), f"SELinux refused neither the link nor the line; what it refused in this start:\n{refused or 'nothing'}")
+
+
 @case("2.2 5.8", 30, p0=True)
 def full_disk(v: Edge):
     """1 GB of update with 700 MB, 50 MB and nothing free."""
@@ -576,6 +585,8 @@ def full_disk(v: Edge):
         v.restart()
         v.runs("older", f"with {leave >> 20} MB free")
         v.verdict()
+        if not leave:
+            line_for_the_login(v)
         v.empty("/var")
     v.update("big")
     # A download that ended for want of room must not leave half a file that the next one takes for a whole one.

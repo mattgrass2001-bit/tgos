@@ -54,6 +54,7 @@ class Dry(ec.Edge):
         self.dir, self.asked, self.now, self.next, self.last = tmp, [], "older", "older", "older"
         self.served, self.full, self.mode, self.runs_in = "older", False, "protected", "protected"
         self.slept, self.devices, self.stopped, self.year = 0, ["0000:00:00.0"], [], "2026"
+        self.refused = 'avc:  denied  { read } for comm="other" name="x"'
         self.usb, self.lang, self.window, self.sb, self.package = 0, "en_US.UTF-8", False, "on", False
         (tmp / "vm.conf").write_text("NAME=x\nMEM=6144\nCPUS=4\n")
         (tmp / "disk.qcow2").write_text("")
@@ -90,6 +91,10 @@ class Dry(ec.Edge):
             return 0, "The last update ended with an error"
         if "tgos attest" in command:
             return 3, json.dumps({"result": {"subject": {"ak_name": self.name, "ek_pseudonym": self.name}}})
+        if "/etc/motd.d/boot-status" in command:
+            return 0, "Enforcing\nlrwxrwxrwx. 1 root root system_u:object_r:etc_t:s0 23 /etc/motd.d/boot-status -> /run/motd.d/boot-status\nGreenboot healthcheck passed - status is GREEN."
+        if "avc: +denied" in command:
+            return 0, self.refused
         if command.startswith("sudo ostree fsck"):
             return 0, "fsck exit 0"
         if "last_attestation_check" in command:
@@ -559,3 +564,14 @@ def test_the_cases_of_the_keys_hold_together(name, tmp_path, monkeypatch):
     v.careful = False
     kc.CASES[name][0](v)
     assert (v.r.bad > 0) == (name not in ("the-main-key-is-lost", "an-old-key-signs-along"))
+
+
+@pytest.mark.parametrize("refused, passes", [
+    ("", True), ('avc:  denied  { read } for comm="other" name="x"', True),
+    ('avc:  denied  { write } for comm="greenboot" name="motd.d"', False), ('avc:  denied  { read } for comm="sshd" name="boot-status"', False)])
+def test_a_line_that_selinux_refuses_fails_the_full_disk(refused, passes, tmp_path):
+    v = Dry(tmp_path)
+    v.refused = refused
+    ec.line_for_the_login(v)
+    assert bool(v.r.bad) == (not passes)
+    assert (refused or "nothing") in (tmp_path / "case.txt").read_text()
