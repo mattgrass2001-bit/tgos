@@ -1,0 +1,10 @@
+ src/tgos/__init__.py | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+diff --git a/src/tgos/__init__.py b/src/tgos/__init__.py
+index 702fea7a..f16b3999 100644
+--- a/src/tgos/__init__.py
++++ b/src/tgos/__init__.py
+@@ -1,2 +1,2 @@
+ """TGOS - Trusted Gaming OS platform security tooling (attestation, verification, status)."""
+-__version__ = "0.1.8"
++__version__ = "0.1.9"
