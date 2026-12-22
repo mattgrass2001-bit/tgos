@@ -1,0 +1,13 @@
+androids-driver-and-programs: cases KI-268. VIRTUAL. 2026-12-22 21:15:01Z, seed 1797974062, 004ece3a5024bb0e721b9928383b337f6b644db4
++++ ok: the guard is in: active
+Starting tgos-android-driver.service - TGOS: keep programs away from Android's kernel driver...
+tgos-android-driver: only root reaches Android's driver now
+Finished tgos-android-driver.service - TGOS: keep programs away from Android's kernel driver.
+a program without root mounts, in a user namespace of its own: binfmt_misc devpts mqueue proc ramfs sysfs tmpfs
++++ ok: what containers and Flatpak need is among them
++++ ok: a program without root does not get Android's driver
++++ ok: nor by the older way to mount: answer -1 1
++++ ok: root still mounts it, as Waydroid does: binder binder-control features hwbinder vndbinder
++++ ok: the sandbox of Flatpak and Steam starts: inside
++++ ok: tgos status: exit 3
+RESULT: PASS (7 checks passed, 0 failed)

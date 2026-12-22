@@ -6505,10 +6505,10 @@ does (2026-12-22)**
 
 **A small guard in the kernel leaves Android's driver `binder` to root and Waydroid (2026-12-22)**
 
-- **Status:** accepted, for the version after 0.1.10 (E-383). @@LEVEL241@@; **[UNTESTED]** on a PC.
+- **Status:** accepted, for the version after 0.1.10 (E-383). VIRTUAL; **[UNTESTED]** on a PC.
 - **Context:** Fedora's kernel has the driver built in, and every program can reach it by mounting `binderfs` in a user namespace of its own. 26 CVE records name the driver since 2021. On a gaming PC only Waydroid needs it. It is no module, so
   the way of [D-220](#d-220) does not reach it ([KI-268](known-issues.md), [record](../evidence/fixes/android-driver/README.md)).
-- **Decision:** `tgos-android-driver.service` puts a BPF LSM program of 11 instructions into the kernel at each start, before the login. It refuses `binderfs` in a user namespace other than the PC's own and nothing else. The program that does it
+- **Decision:** `tgos-android-driver.service` puts a BPF LSM program of 11 instructions into the kernel at each start, before `systemd-logind`. It refuses `binderfs` in a user namespace other than the PC's own and nothing else. The program that does it
   is Python without further libraries, and reads the places it needs from the running kernel. When it fails, the unit is failed, the reason is in the journal and the PC starts as usual. A kernel that has the driver and lacks BPF LSM stops the
   build.
 - **Rejected alternatives and why:**
