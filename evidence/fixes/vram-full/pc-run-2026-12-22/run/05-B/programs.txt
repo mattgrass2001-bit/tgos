@@ -1,0 +1,2 @@
+WARNING: radv is not a conformant Vulkan implementation, testing use only.
+{'frames': 4405, 'mib': 16768, 'refused': 0, 'churned': 67}

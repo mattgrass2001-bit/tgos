@@ -1,0 +1,16 @@
+1 turns A (desktop not protected), 1 turns B (desktop protected).
+
+| Per turn | A | B | p (permutation test, two-sided) |
+|---|---|---|---|
+| longest_still_s | 0.704 | 0.013 | too few |
+| still_s | 4.138 | 0 | too few |
+| still_over_1s | 0 | 0 | too few |
+| pictures_per_s | 89.92 | 238.9 | too few |
+| pin_failed | 97 | 0 | too few |
+| commands_refused | 9 | 0 | too few |
+| commit_failed | 84 | 0 | too few |
+| xwayland_ended | 0 | 0 | too few |
+| kwin_least_mib | 31 | 435 | too few |
+| load_frames_per_s | 146.63 | 139.72 | too few |
+| vram_top_share | 0.9995 | 0.9965 | too few |
+
