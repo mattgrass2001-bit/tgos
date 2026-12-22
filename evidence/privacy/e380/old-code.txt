@@ -1,0 +1,41 @@
+E-380: tests/test_ak_per_verifier.py on the old code (dev c49ddf4, after E-379, before E-380), 2026-12-22.
+
+FAILED tests/test_ak_per_verifier.py::test_each_verifier_gets_its_own_ak_and_keeps_it
+FAILED tests/test_ak_per_verifier.py::test_another_scheme_port_path_or_host_is_another_verifier[http://a.example]
+FAILED tests/test_ak_per_verifier.py::test_another_scheme_port_path_or_host_is_another_verifier[https://a.example:8443]
+FAILED tests/test_ak_per_verifier.py::test_another_scheme_port_path_or_host_is_another_verifier[https://a.example/other]
+FAILED tests/test_ak_per_verifier.py::test_another_scheme_port_path_or_host_is_another_verifier[https://b.a.example]
+FAILED tests/test_ak_per_verifier.py::test_another_scheme_port_path_or_host_is_another_verifier[http://127.0.0.1:9]
+FAILED tests/test_ak_per_verifier.py::test_another_scheme_port_path_or_host_is_another_verifier[http://[::1]:9]
+FAILED tests/test_ak_per_verifier.py::test_the_keys_are_kept_where_only_root_reads_them_and_not_under_the_verifiers_name
+FAILED tests/test_ak_per_verifier.py::test_the_shared_ak_of_older_versions_is_neither_used_nor_removed
+FAILED tests/test_ak_per_verifier.py::test_an_unloadable_ak_is_replaced_for_its_verifier_only
+FAILED tests/test_ak_per_verifier.py::test_a_verifier_url_with_a_bad_port_is_refused_before_the_tpm_is_used[https://a.example:99999]
+FAILED tests/test_ak_per_verifier.py::test_a_verifier_url_with_a_bad_port_is_refused_before_the_tpm_is_used[https://a.example:port]
+FAILED tests/test_ak_per_verifier.py::test_a_verifier_url_with_a_bad_port_is_refused_before_the_tpm_is_used[https://a.example:-1]
+FAILED tests/test_ak_per_verifier.py::test_the_identity_of_a_verifier_ignores_its_spelling_also_when_called_directly[https://a.example/x/-https://a.example/x]
+FAILED tests/test_ak_per_verifier.py::test_the_identity_of_a_verifier_ignores_its_spelling_also_when_called_directly[https://a.example/-https://a.example]
+FAILED tests/test_ak_per_verifier.py::test_the_identity_of_a_verifier_ignores_its_spelling_also_when_called_directly[HTTPS://a.example-https://a.example]
+FAILED tests/test_ak_per_verifier.py::test_the_identity_of_a_verifier_ignores_its_spelling_also_when_called_directly[http://[::1]:9/-http://[::1]:9]
+FAILED tests/test_ak_per_verifier.py::test_on_tgos_the_state_directory_keeps_its_mode_and_the_keys_are_still_root_only
+FAILED tests/test_ak_per_verifier.py::test_two_runs_at_once_for_a_new_verifier_make_one_ak
+FAILED tests/test_ak_per_verifier.py::test_a_verifier_url_with_a_query_or_a_fragment_is_refused_before_the_tpm_is_used[https://a.example/?tenant=1]
+FAILED tests/test_ak_per_verifier.py::test_a_verifier_url_with_a_query_or_a_fragment_is_refused_before_the_tpm_is_used[https://a.example?x]
+FAILED tests/test_ak_per_verifier.py::test_a_verifier_url_with_a_query_or_a_fragment_is_refused_before_the_tpm_is_used[https://a.example/#f]
+FAILED tests/test_ak_per_verifier.py::test_a_verifier_url_with_a_query_or_a_fragment_is_refused_before_the_tpm_is_used[https://a.example/?]
+FAILED tests/test_ak_per_verifier.py::test_a_verifier_url_with_a_query_or_a_fragment_is_refused_before_the_tpm_is_used[https://a.example#]
+FAILED tests/test_ak_per_verifier.py::test_more_spellings_of_one_verifier_are_one_verifier[https://a.example.-https://a.example]
+FAILED tests/test_ak_per_verifier.py::test_more_spellings_of_one_verifier_are_one_verifier[http://[0:0:0:0:0:0:0:1]:9-http://[::1]:9]
+FAILED tests/test_ak_per_verifier.py::test_more_spellings_of_one_verifier_are_one_verifier[http://[::FFFF:7f00:1]:9-http://[::ffff:127.0.0.1]:9]
+FAILED tests/test_ak_per_verifier.py::test_more_spellings_of_one_verifier_are_one_verifier[https://b\xfccher.example-https://xn--bcher-kva.example]
+FAILED tests/test_ak_per_verifier.py::test_more_spellings_of_one_verifier_are_one_verifier[https://a.example/%7e/x-https://a.example/~/x]
+FAILED tests/test_ak_per_verifier.py::test_more_spellings_of_one_verifier_are_one_verifier[https://a.example/%7E/x-https://a.example/~/x]
+FAILED tests/test_ak_per_verifier.py::test_more_spellings_of_one_verifier_are_one_verifier[https://a.example/a%2fb-https://a.example/a%2Fb]
+FAILED tests/test_ak_per_verifier.py::test_more_spellings_of_one_verifier_are_one_verifier[https://a.example/x/./y-https://a.example/x/y]
+FAILED tests/test_ak_per_verifier.py::test_more_spellings_of_one_verifier_are_one_verifier[https://a.example/x/../y-https://a.example/y]
+FAILED tests/test_ak_per_verifier.py::test_more_spellings_of_one_verifier_are_one_verifier[https://a.example/..-https://a.example]
+FAILED tests/test_ak_per_verifier.py::test_paths_and_addresses_that_differ_stay_apart[https://a.example/a%2Fb-https://a.example/a/b]
+FAILED tests/test_ak_per_verifier.py::test_paths_and_addresses_that_differ_stay_apart[https://a.example/X-https://a.example/x]
+FAILED tests/test_ak_per_verifier.py::test_paths_and_addresses_that_differ_stay_apart[http://[::1]:9-http://127.0.0.1:9]
+FAILED tests/test_ak_per_verifier.py::test_a_host_that_cannot_be_written_in_idna_still_gives_a_place_and_no_exception
+38 failed, 6 passed in 0.35s

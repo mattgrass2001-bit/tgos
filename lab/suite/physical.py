@@ -11,7 +11,7 @@ The installed TGOS also serves as the verifier (127.0.0.1, physical TPM required
 What it changes on the PC, and puts back:
   * SYSCTL sets kernel.dmesg_restrict to 0 for a moment; tgos-protected-sysctl.service puts it back.
   * The TPM: keys are loaded for a moment and quotes are signed. Nothing is stored in it or cleared, and no password is tried. Its lockout counter, its stored
-    keys and its NV indices are counted before and after. TGOS's own files in /var/lib/tgos stay as they are: the tests use a copy of its signing key.
+    keys and its NV indices are counted before and after. TGOS's own files in /var/lib/tgos stay as they are: the tests use a copy of its old shared signing key, which only the malicious agent uses since E-380; tgos attest makes its own per-verifier keys in the copy.
 Not done here: taking a device away from its IOMMU group (N-11), because a PC has no spare device for it, and everything that needs a restart.
 
 N-08a runs only if --only names it, because it leaves traces until the next restart. It tries to load three small modules that the kernel must refuse. The

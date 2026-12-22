@@ -1,0 +1,48 @@
+1 login, then logout while the user's systemd lives on, then a second login
+   login took 222 ms, graphical-session.target is active
+   session.slice: 17095983104   unit: loaded active success 
+   logout took 101 ms
+   session.slice: 0   unit: loaded inactive success 
+   login took 184 ms, graphical-session.target is active
+   session.slice: 17095983104   unit: loaded active success 
+2 daemon-reload and daemon-reexec during the session
+   session.slice: 17095983104   unit: loaded active success 
+   session.slice: 17095983104   unit: loaded active success 
+3 the way to switch it off: stop, then mask
+   session.slice: 0   unit: masked inactive success 
+   logout took 51 ms
+   login took 142 ms, graphical-session.target is active
+   session.slice: 0   unit: masked inactive success 
+4 and on again: unmask, then start
+   session.slice: 17095983104   unit: loaded active success 
+5 mask --now: the known trap, the value stays
+   session.slice: 17095983104   unit: masked inactive success 
+   logout took 44 ms
+6 the booster comes 4 s late
+   login took 189 ms, graphical-session.target is active
+   session.slice: 0   unit: loaded activating success 
+   session.slice: 17095983104   unit: loaded active success 
+   logout took 103 ms
+   session.slice: 0   unit: loaded inactive success 
+7 no booster, and a logout while the unit still waits
+   login took 201 ms, graphical-session.target is active
+   session.slice: 0   unit: loaded activating success 
+   logout took 93 ms
+   session.slice: 0   unit: loaded inactive success 
+   failed units: 0
+8 somebody else has written the whole card already
+   login took 171 ms, graphical-session.target is active
+   session.slice: 17095983104   unit: loaded active success 
+   logout took 105 ms
+   session.slice: 17095983104   unit: loaded inactive success 
+9 the file cannot be written
+   login took 193 ms, graphical-session.target is active
+   session.slice: 0   unit: loaded failed exit-code 
+   logout took 46 ms
+10 what the unit wrote into the journal
+      1 drm/0000:03:00.0/vram: the desktop is protected already. Left as it is.
+      3 drm/0000:03:00.0/vram: the desktop's memory is no longer protected.
+      4 drm/0000:03:00.0/vram: the desktop's memory is now as protected as the games' memory.
+      1 tgos-desktop-vram: cannot set /run/fake/user.slice/user-1000.slice/user@1000.service/session.slice/dmem.low for drm/0000:03:00.0/vram: Permission denied
+11 ordering cycles: 0
+   with a planted one: 2

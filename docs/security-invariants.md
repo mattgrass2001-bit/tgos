@@ -888,12 +888,16 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   checks show. Every event and digest stays, so the log replays the same. A log the parser refuses is not sent at all.
   A signed result shows GRUB's and the kernel's file-system identifiers (UUIDs, `PARTUUID=`, `systemd.machine_id=`, a
   `search --fs-uuid` volume) as `<uuid>`.
+  On `dev` ([D-182](decisions.md#d-182), E-380) the agent keeps one AK per verifier, in `/var/lib/tgos/aks/` (mode 0700,
+  each directory named by a digest of the verifier's URL), so two verifiers' results name two AKs.
 - **Known gaps (TGOS-PRIV-1, partly built):** up to 0.1.8 the agent sends the whole firmware log, with SMBIOS serials and
   disk GUIDs in PCR 1 and 5 events. On `dev` a configuration variable that firmware measures into PCR 1 is still sent
   whole, because MB-2 checks its data against the digest; the stored evidence still has GRUB's text and the kernel's
   line with their UUIDs (the digest is the text's), IMA's critical data with device-mapper names and UUIDs, the MOK lists
   and PCR 7's certificates; and results show `LABEL=`, `/dev/disk/by-id/...` and `ifname=` values as they are. The agent
-  uses one AK for every verifier, so `subject.ak_name` is the same everywhere. Without an RSA EK
+  uses one AK for every verifier up to 0.1.8, so `subject.ak_name` is the same everywhere. A result still carries the
+  TPM's clock and its reset and restart counters (`quote.clock`), digests over PCR 0 to 9 (`boot.boot_seal`) and the
+  TPM's firmware version, which can link two verifiers' results too (review RA80-1). Without an RSA EK
   certificate in the TPM it asks the TPM maker's service unless `ONLINE_EK_CERT=no`. The development verifier stores every
   evidence body, with the EK certificate. Up to 0.1.8 it never deletes it; on `dev` the oldest records go once they pass
   `--store-limit`, 1 GiB by default ([D-108](decisions.md#d-108)). On `dev` the evidence also carries the records of systemd's measurement log for
@@ -902,7 +906,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   requirement TGOS-PRIV-1; the repository is public ([CLAUDE.md](../CLAUDE.md), [D-032](decisions.md#d-032)).
 - **Enforced in:** `src/tgos/verifier/service.py` `Verifier.ek_pseudonym`, `Verifier.__init__`, `_write_private`;
   `src/tgos/evidence.py` `verifier_url_problem`; `src/tgos/agent/agent.py` `_online_ek_certificate`, `listener_problem`,
-  `firmware_log_to_send`; `src/tgos/eventlog/tcg.py` `without_private_data`; `src/tgos/verifier/service.py`
+  `firmware_log_to_send`, `ak_home`, `verifier_identity`; `src/tgos/eventlog/tcg.py` `without_private_data`; `src/tgos/verifier/service.py`
   `without_file_system_ids` (on `dev`);
   `src/tgos/attestconf.py`;
   `packaging/dashboard/tgos-status.service`; `tools/redact.py` for published evidence.
@@ -917,11 +921,12 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `test_l5_the_online_ek_certificate_opt_out_is_ignored` (on `dev`),
   `tests/test_deployment_pin.py::test_only_pcr_11_records_are_kept_and_only_their_digest_and_word` (on `dev`),
   `tests/test_firmware_log_privacy.py` (on `dev`, E-379: every test; `test_no_check_reads_the_data_of_those_events`
-  fails first when a check starts to read withheld data).
+  fails first when a check starts to read withheld data), `tests/test_ak_per_verifier.py` (on `dev`, E-380).
 - **Level:** PHYSICAL: the result that the real TPM signed names it by pseudonym and AK name only (both cut from the
   published copy, [D-032](decisions.md#d-032);
   [result](../evidence/physical/first-start-2026-12-10/attest-protected.cleaned.json)). UNIT for the rest; the log
-  without private data was not seen on real firmware. Not built: one AK per verifier and a consent step.
+  without private data was not seen on real firmware, and one AK per verifier not on a TPM. Not built: a consent step and
+  an AK whose quotes hide the TPM's counters.
 - **If broken:** a player can be followed across verifiers and sessions by a permanent hardware identifier.
 
 ## INV-20

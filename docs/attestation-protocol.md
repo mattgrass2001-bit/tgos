@@ -128,7 +128,10 @@ needs a proxy with its own limits ([threat-model.md §4.5](threat-model.md#45-de
 - `ek_public` — the EK recreated deterministically from the TPM's endorsement seed (`tpm2_createek -G rsa`).
 - `ak_public` — a **restricted signing** AK created as a child of the EK
   (`tpm2_createak -C ek.ctx -G rsa -g sha256 -s rsassa`). The quote must name it:
-  TPMS_ATTEST.qualifiedSigner = QN(AK) (§7 step 3a).
+  TPMS_ATTEST.qualifiedSigner = QN(AK) (§7 step 3a). The agent keeps its wrapped blobs, not a TPM handle. Up to 0.1.8 it
+  keeps one AK for every verifier in `/var/lib/tgos`; on `dev` one per verifier, in `/var/lib/tgos/aks/` under a digest
+  of the verifier's URL ([D-182](decisions.md#d-182), E-380). A verifier is its URL's scheme, host, port and path, after
+  normalisation; a URL with a query or a fragment is refused.
 - `ek_certificate` — read from TPM NV (`0x01c00002`, RSA). Some fTPMs store none. The agent then asks the TPM vendor's
   service (`tpm2_getekcertificate`), unless `ONLINE_EK_CERT=no` is set in `/etc/tgos/attestation.conf` (on `dev` the
   lookup also stays off for a file the parser cannot read fully, unless it says `ONLINE_EK_CERT=yes`)
@@ -322,8 +325,9 @@ over a wrong or guessed nonce is refused; it does not become a signed `not_met`.
 was current. The agent saves the time of arrival by the PC's clock next to the result (`received_at`, unsigned), only to say how far the two
 clocks are apart. A verifier cannot tell that its own clock is wrong.
 
-**Who the result is about.** `subject.ak_name` is the AK's Name. `subject.ek_pseudonym` identifies the TPM to this verifier
-only; it is not the EK. Its definition (version 2, since 0.1.8, [D-041](decisions.md#d-041)): the first 32 hex digits of
+**Who the result is about.** `subject.ak_name` is the AK's Name; on `dev` an agent uses one AK per verifier, so the Name
+differs between verifiers and stays the same for one verifier ([D-182](decisions.md#d-182)). `subject.ek_pseudonym`
+identifies the TPM to this verifier only; it is not the EK. Its definition (version 2, since 0.1.8, [D-041](decisions.md#d-041)): the first 32 hex digits of
 HMAC-SHA256, with the verifier's secret `ek-pseudonym.key`, over `"tgos-ek-pseudonym-v2"` and a NUL byte followed by the
 DER SubjectPublicKeyInfo of the EK's public key. One TPM therefore has one pseudonym, whatever encoding its request used:
 on `dev` (since E-246) the verifier takes only the TCG RSA 2048 EK of template L-1, of which a TPM has one (the TPM
@@ -710,6 +714,11 @@ and the details name the word and the unit ([evidence/M5/0.1.7/runtime-checks.tx
   UUIDs (PCR 8's digest is the text's digest), IMA's critical data with device-mapper names and UUIDs, the MOK lists and
   PCR 7's certificates, and the EK certificate. Results show `LABEL=`, `/dev/disk/by-id/...` and `ifname=` values as
   they are.
+- **On `dev`, one AK per verifier ([D-182](decisions.md#d-182), E-380):** two verifiers' results name two AKs. They are
+  still not unlinkable: a result carries the TPM's clock and its reset and restart counters (`quote.clock`, which an AK
+  in the endorsement hierarchy does not hide), digests over PCR 0 to 9 (`boot.boot_seal`), the TPM's firmware version and
+  the kernel's line; verifiers that compare what they were sent also have the EK certificate, the PCR values and the
+  event digests, the MOK lists and the IMA list.
 - **Planned:** SRK-parented AKs so quote counters are obfuscated per key (this needs the SRK public area in the
   evidence, so the verifier can check qualifiedSigner = H(H(TPM_RH_OWNER‖Name(SRK))‖Name(AK)), a formula confirmed on
   swtpm); see [threat-model.md §4.7](threat-model.md#47-privacy-a6).

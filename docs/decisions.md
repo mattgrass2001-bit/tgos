@@ -147,7 +147,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-126](#d-126) | The image build and `tools/bootfiles.py add` refuse a kernel built without an option that a check's PASS takes for granted (module signing, the early lockdown LSM, sysctl, the BPF LSM, both IOMMU drivers, KASLR) | accepted; UNIT; the real configs of 0.1.7, 0.1.8 and the next bases pass | 2026-12-16 |
 | [D-127](#d-127) | A version is released only when the kernel its boot-files entries name has been examined: the early words, the initcalls and the parameter sweep of that very kernel are in `tests/fixtures/kernel/`, so K-6's completeness tests run on it | accepted; UNIT; the kernels of 0.1.6, 0.1.7 and 0.1.8 have them | 2026-12-16 |
 | [D-128](#d-128) | `tgos verify-result --require-met` and `--require-pass CHECK` let a relying party ask for the verdict `met` on a physical TPM and for single checks; a required check counts only as `pass` on a basis the TPM binds, never on the attester's word | accepted; UNIT, also on the real verifier's results for the genuine 0.1.8 boot vectors (VIRTUAL) | 2026-12-16 |
-| [D-129](#d-129) | On protected starts TGOS's initramfs drops `CAP_SYS_RAWIO` from PID 1's bounding set before udev, dracut's hooks and the boot splash, and measures the deployment as pinned only where no process kept it, so K-11's pass shows the IOMMU domain type lock that an `/etc` mask could switch off unseen | accepted; UNIT, lab VM VIRTUAL (E-264's cases on `cb3eb86`); no debugfs, tracefs or configfs in Protected Gaming Mode | 2026-12-16 |
+| [D-129](#d-129) | On protected starts TGOS's initramfs drops `CAP_SYS_RAWIO` from PID 1's bounding set before udev, dracut's hooks and the boot splash, and measures the deployment as pinned only where no process kept it, so K-11's pass shows the IOMMU domain type lock that an `/etc` mask could switch off unseen | accepted; UNIT, lab VM VIRTUAL (E-264's cases on `cb3eb86`); no debugfs or configfs in Protected Gaming Mode | 2026-12-16 |
 | [D-130](#d-130) | From the initramfs until greenboot's check has passed, a kernel panic restarts the PC after 30 s instead of leaving it stopped, so GRUB's count of failed starts (D-135) goes on by itself; after a passed check the system's own setting comes back | accepted; UNIT, lab VM VIRTUAL (four panics restarted after 30 s, on `cb3eb86`) | 2026-12-16 |
 | [D-131](#d-131) | `tgos verify-result --require-min-release VERSION` lets a relying party refuse a PC whose kernel and initrd (K-10's match) only releases older than VERSION shipped, a rollback to a known kernel, without waiting for every verifier's list to withdraw them | accepted; UNIT | 2026-12-16 |
 | [D-132](#d-132) | The image build and `tools/bootfiles.py` take a kernel's config file only when it is byte for byte the config the kernel carries inside (`CONFIG_IKCONFIG=y`), so the options D-125 and D-126 judge are that kernel's | accepted; UNIT, and both published 0.1.8 images read (their kernel passes) | 2026-12-22 |
@@ -174,9 +174,12 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-177](#d-177) | A new pair of update keys comes with a version that a key of the pair before signs; an old key that is not stolen signs along; version tags stay | accepted; UNIT with test keys; no real key was changed | 2026-12-22 |
 | [D-180](#d-180) | TGOS's initrd measures the start's security state into PCR 11 (lockdown, security modules, module signatures, the kexec latch, the IOMMU groups' types, PCI devices without a group), once no process can hold CAP_SYS_RAWIO; check K-13 shows it, not counted (`TGOS-MB-4`) | accepted; UNIT; no start has measured it | 2026-12-22 |
 | [D-181](#d-181) | `tgos attest` sends the firmware's events that name the PC without their data (GPT, boot entries, handoff tables, PCR 1, 3, 5 and 6), and an image's device path only as far as the checks show it; signed results hide the file-system identifiers of GRUB's text (`TGOS-PRIV-1`) | accepted; `dev` (0.1.9) | 2026-12-22 |
+| [D-182](#d-182) | `tgos attest` keeps one attestation key per verifier, so the results of two verifiers name two AKs (`TGOS-PRIV-1`) | accepted; `dev` (0.1.9) | 2026-12-22 |
 | [D-190](#d-190) | No made-up microphone in the image for games that crash without one | working default; the owner has not answered | 2026-12-22 |
 | [D-200](#d-200) | Games of every launcher are recognised by the store's id, then by their whole name; a Wine prefix is read when a launcher names it | accepted; extends D-046 | 2026-12-22 |
 | [D-201](#d-201) | A launcher's database is read from a copy, all launchers together get a time limit, and Steam's games never wait for them | accepted | 2026-12-22 |
+| [D-205](#d-205) | The image leaves the desktop without a share of the graphics card's memory until a test on a real card has shown what a share does | done: the test ran (E-444), and D-206 follows from it | 2026-12-22 |
+| [D-206](#d-206) | The desktop gets the same right to the graphics card's memory as the games: a user service writes the whole card into `session.slice/dmem.low` at each login | accepted | 2026-12-22 |
 | [D-210](#d-210) | An update that did not get into the boot menu is told at the login, on the Updates page and in `status`, with the reason | accepted | 2026-12-22 |
 | [D-211](#d-211) | The help screen for the kernel's key opens by itself also while an update is pending: it is GRUB's second fallback, after the other version | accepted | 2026-12-22 |
 
@@ -4333,14 +4336,17 @@ Open decisions that only the project's owner can take are not recorded here unti
     kernel still holds the capability when the deployment is measured, so the start is measured as unpinned (fails closed).
     In the lab VM a disk on an AHCI controller was read in the initrd in 0.10 s, and the result said `"source":
     "initramfs"` (VIRTUAL); a sleeping disk and a PC were not tried.
-  - Protected Gaming Mode has no debugfs, tracefs or configfs. systemd's `sys-kernel-debug.mount`,
+  - Protected Gaming Mode has no debugfs or configfs. systemd's `sys-kernel-debug.mount`,
     `sys-kernel-tracing.mount` and `sys-kernel-config.mount` have `ConditionCapability=CAP_SYS_RAWIO`, which PID 1 no
-    longer has, so they are skipped (seen in the lab VM; new against 0.1.8, where the lock came after them). Kept so: under
-    `lockdown=integrity` debugfs already refuses every file that can be written or has `ioctl` or `mmap`
-    (`LOCKDOWN_DEBUGFS` is an integrity reason), so what is lost is its read-only files, tracefs (`perf trace`, ftrace
-    tools) and configfs (USB gadgets, storage targets), all root's. No game or gaming tool known to TGOS needs them;
-    LACT, CoreCtrl and MangoHud were not checked **[UNTESTED]**. They stay in General mode. The release thread keeps a
-    line for the 0.1.9 release notes.
+    longer has, so they are skipped (seen in the lab VM; new against 0.1.8, where the lock came after them). For these two that is
+    kept: under `lockdown=integrity` debugfs already refuses every file that can be written or has `ioctl` or `mmap`
+    (`LOCKDOWN_DEBUGFS` is an integrity reason), so what is lost is its read-only files and configfs (USB gadgets, storage
+    targets), all root's. No game or gaming tool known to TGOS needs them; LACT, CoreCtrl and MangoHud were not checked
+    **[UNTESTED]**. They stay in General mode. The release thread keeps a line for the 0.1.9 release notes.
+  - tracefs is mounted again since E-358 (KI-228): `sys-kernel-tracing.mount.d/20-tgos-protected.conf` asks for
+    `CAP_SYS_ADMIN` instead, which is what the mount itself needs. Without tracefs Bazzite's graphics card manager
+    (`cardwired.service`) ended at every try and was started again every few seconds. This gives root nothing: only root can enter the
+    folder, root could mount it by itself, and lockdown closes tracefs at `confidentiality` only, as before D-129. TGOS's checks read nothing from it.
   - The real root's `tgos-protected-hardening.service` finds the capability gone and records "not needed (already
     dropped)". Its self-test, its sysctl and its result file are unchanged.
   - The remote residual of R2 closes when K-11 counts.
@@ -5307,9 +5313,58 @@ patched packages (2026-12-22).**
     `ifname=`) as they are; TGOS's lines carry none.
   - A check that starts to read withheld data fails `test_no_check_reads_the_data_of_those_events` first; the data must
     then be sent, with a new decision.
-  - `TGOS-PRIV-1` stays partly built: one AK for every verifier, and no consent step.
+  - `TGOS-PRIV-1` stays partly built: one AK for every verifier (one per verifier since E-380, [D-182](#d-182)), and no
+    consent step.
 - **Evidence:** E-379, [record](../evidence/privacy/e379/README.md), `tests/test_firmware_log_privacy.py`; review RE79-1
   to RE79-6 in the record.
+
+### D-182
+
+**`tgos attest` keeps one attestation key per verifier (2026-12-22)**
+
+- **Status:** accepted and built (E-380, UNIT). Not seen on a PC or in a lab VM.
+- **Context:** the agent kept one AK in `/var/lib/tgos` and used it with every verifier. A signed result names the TPM by a
+  pseudonym that each verifier makes with its own secret (INV-19), but it names the AK by its Name
+  (`subject.ak_name`), and that Name was the same in every verifier's results. Two relying parties that use two
+  verifiers could link a player's results through it.
+- **Decision:**
+  1. The agent keeps an AK for each verifier in `/var/lib/tgos/aks/<32 hex digits>/`: the start of SHA-256 over a label
+     and the verifier's identity. The directory's name does not show the verifier. `aks/` and each directory have mode
+     0700, the private blob 0600; the state directory keeps its own mode (TGOS's tmpfiles rule makes it 0755 for the
+     dashboard).
+  2. A verifier is its URL: the scheme, the host (lower case, no final dot, an IP address in its short form, a name
+     outside ASCII in IDNA), the port (the scheme's default when the URL names none) and the path (RFC 3986's
+     normalisation: escapes of unreserved characters decoded, other escapes in upper case, dot segments removed, no
+     trailing slash). User info is not part of it. A URL with a query or a fragment, or with a port that is no number, is
+     refused before the TPM is used.
+  3. The AK of a verifier is loaded or made under a lock of its directory, so two runs at once make one AK.
+  4. The AK that older versions kept in `/var/lib/tgos` itself is neither used nor removed. The lab's malicious agent
+     (`lab/suite/guest/tamper_agent.py`) still uses it.
+- **Why:** the AK is a child of the EK and is made by `tpm2_createak`; nothing is stored in the TPM, so a key per
+  verifier costs one key generation the first time and a file. A verifier needs no change: it already makes each session
+  prove the AK with a credential for the EK.
+- **Rejected alternatives:**
+  1. A new AK for every session: a relying party could no longer pin a PC's AK with `tgos verify-result
+     --expect-ak-name`, and every attestation would wait for an RSA key generation.
+  2. One AK per verifier key: the agent learns the verifier's key only from its answer, after it has sent the AK.
+  3. Taking the old AK over for the configured verifier: the results that other verifiers already have would stay
+     linked to that verifier's future ones.
+  4. An AK under the storage hierarchy, whose quotes hide the TPM's reset and restart counters: planned in
+     [protocol §12](attestation-protocol.md#12-privacy); it needs the SRK's public area in the evidence and a change of
+     the verifier.
+- **Consequences:**
+  - The AK Name in a PC's results changes once, at the first attestation with this version. A relying party that saved
+    a Name with `--expect-ak-name` must save the new one. Two spellings that normalise differently (an IPv4 address in a
+    short form such as `127.1`) are two verifiers.
+  - Two verifiers behind one URL, with two signing keys, share an AK.
+  - The AK Name was one linker among several (review RA80-1, RA80-2). A signed result still carries the TPM's clock,
+    reset and restart counters in `quote.clock` (an AK in the endorsement hierarchy does not hide them), digests over
+    PCR 0 to 9 in `boot.boot_seal`, the TPM's firmware version and the kernel's line; verifiers that compare what they
+    were sent also have the EK certificate, the PCR values and digests, the MOK lists and the IMA list. Results are not
+    unlinkable, and the documents must not say so.
+  - `TGOS-PRIV-1` stays partly built: no consent step, and those linkers.
+- **Evidence:** E-380, [record](../evidence/privacy/e380/README.md), `tests/test_ak_per_verifier.py`; review RA80-1 to
+  RA80-8 in the record.
 
 ### D-190
 **TGOS ships no made-up microphone for games that crash without one (2026-12-22).**
@@ -5382,6 +5437,60 @@ names it (2026-12-22).**
 - **Consequences:** a database over 64 MB is not read. The limit is checked between files and entries, so one blocked read can still
   hold the terminal command; the dashboard's thread then ends with its read.
 - **Evidence:** E-430, [record](../evidence/games/launchers-2026-12-22/README.md), `tests/test_launchers.py`.
+
+### D-205
+**The image does not give KWin a protected share of the graphics card's memory until a test on a real card has shown what that does
+(2026-12-22).**
+- **Status:** done. The owner allowed the test, it ran on the same day (E-444), and [D-206](#d-206) follows from it.
+- **Situation:** on the development PC the picture stood still twice because the kernel could not place it on the card (KI-82). Bazzite's
+  base protects the memory of the program with the focus and of `app.slice`, but not of `session.slice`, where KWin and Xwayland run
+  (KI-245). Since Linux 7.3 a game that fills the card may therefore push out the desktop's pictures before its own memory goes to the
+  PC's. Whether that happened in the two cases is not known.
+- **Decision:** nothing is changed in the image. `bench/vramfull.py` compares `session.slice` without a share (as today) and with the whole
+  card on a real, full card. A share is built in when that test shows fewer or shorter stalls and names the cost.
+- **Why:** the rule of this project is no tuning without a measurement ([game-performance-measurement.md](game-performance-measurement.md#1-the-rule)).
+  The reading explains why the picture can be pushed out, not how often it is. That the kernel does not wait for a busy game's memory is a
+  second cause, and a share does not remove it.
+- **Rejected alternatives:**
+  1. A share of the whole card for `session.slice` now, as gnome-vram-booster does on GNOME. It probably helps, but it also keeps
+     `plasmashell` on the card (363 MB on the development PC), which the game then lacks, and nobody has measured either side.
+  2. A share of 1 GiB. By the kernel's arithmetic it protects KWin as well as the whole card does, as long as the group stays below it; its peak on
+     the development PC was 1.07 GB (0.9997 GiB), so the number would be a guess.
+  3. Switching the base's boost off. By the source this too would bring back how 7.2 behaved. But the game would lose its own protection
+     against the programs in the background, which is what the boost is for.
+  4. A program that warns when the card is nearly full. A full card is normal for a game that uses what it gets, so it would warn
+     all the time, and the player can do little during a match.
+  5. The parameters `ttm.pages_limit` and `amdgpu.gttsize`. They set how much of the PC's memory the card may use, not who keeps the card's own.
+  6. A kernel with a changed amdgpu, or without 7.3's change. TGOS uses the base's signed kernel (D-002), and no patch for amdgpu has been written.
+- **Consequences:** until D-206 is in a release, the picture can stand still again on a full card.
+- **Evidence:** E-440 to E-444, [record](../evidence/fixes/vram-full/README.md), [notes for the kernel and the booster](upstream/amdgpu-pin-full-card.md).
+
+### D-206
+**The desktop gets the same right to the graphics card's memory as the games (2026-12-22).**
+- **Status:** accepted.
+- **Situation:** the test that [D-205](#d-205) asked for ran on the development PC's Radeon RX 9070 XT (E-444). With a program that fills the card, and
+  today's settings, the kernel refused 153 to 280 pictures in each of five turns, and the picture stood still for 7 to 13 of 25 seconds, up to 1.0 s at a
+  time. With the whole card as `dmem.low` of `session.slice`, it refused none in five turns, and the picture never stood still.
+- **Decision:** the image runs `tgos-desktop-vram.service`, a user service, at each login. It waits until Bazzite's boost has protected `app.slice`, then
+  writes each card's whole size into `session.slice/dmem.low`. At the logout it writes 0 again. It leaves a value alone that somebody else has set.
+- **Why:** it removes the fault under the test's load, on the card on which the fault was seen. It is what
+  [gnome-vram-booster](https://github.com/sachesi/gnome-vram-booster/blob/main/docs/usage.md) does on GNOME. `dmem.low` reserves nothing: it protects only what the desktop uses at that
+  moment, and memory that must lie on the card may still push it out when nothing else is left ([tried](../evidence/fixes/vram-full/kernel-run/README.md#3-what-a-protected-desktop-can-cost-a-game-by-the-independent-reviewer-736-only) in a user-mode kernel).
+- **The cost:** the filling program ran 8.8 % slower with the share, and its slowest hundredth of frames took longer (31 ms, not 24). A part of that may be card time that a desktop
+  without stalls uses again. With a real game it was not measured. On a card with 4 or 8 GB the desktop's part (about 0.4 to 0.9 GB on the development PC, 4K, `plasmashell`
+  included) is a larger share of the card, so the cost may be larger there. That was not measured either.
+- **Rejected alternatives:**
+  1. A share of a fixed size, 1 GiB for example. Nobody has measured one. The desktop's use is the limit anyway.
+  2. A share for KWin's group alone. The kernel gives what KWin does not use of its parent's protection to the neighbours, so the parent needs one too, and `plasmashell` would be
+     protected as well.
+  3. A start before KWin. The booster itself starts at about the same time as KWin, and no game runs in the first second of a session.
+  4. A changed `dmemcg-booster` in the image. The change is one line ([notes](upstream/amdgpu-pin-full-card.md)), but TGOS would have to build and keep a Rust program of the base.
+     If the project takes the change, TGOS's service normally finds the value set and does nothing.
+  5. Switching the boost off, and the others of D-205.
+- **Consequences:** a full card no longer costs the desktop its pictures. amdgpu's second fault (it does not wait for a busy game's memory) stays, but has no occasion while nothing is pushed
+  out. The way to switch the service off for one user is `systemctl --user stop tgos-desktop-vram.service`, then `systemctl --user mask tgos-desktop-vram.service`; `mask --now` leaves the value behind.
+- **Evidence:** E-444, E-445, [record](../evidence/fixes/vram-full/README.md#5-the-run-on-the-development-pc-e-444-physical), `tests/test_desktop_vram.py`. Not seen yet: the installed
+  service at a real login, and a full card with it on.
 
 ### D-210
 **An update that did not get into the boot menu is told at the login, on the Updates page and in `status`, with the reason (2026-12-22).**

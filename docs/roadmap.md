@@ -155,7 +155,8 @@ owner's (table below): it needs the sender's name and sign-off.
 **Faults that every Linux gamer can meet (owner, 2026-12-21; E-330 to E-333, [D-165](decisions.md#d-165)), not sent:** a fix
 each for Mesa (the abort behind KI-82), KWin (fullscreen games at fractional scales, KI-190) and the kernel (Bluetooth
 gamepads with short reports), tested without hardware: [upstream/README.md](upstream/README.md). Next for Mesa's: a run on the
-development PC's Radeon with full memory. A fourth, for greenboot (KI-186, E-334), is tested without
+development PC's Radeon with full memory; `bench/vramfull.py` fills the card for such a run
+(E-442, E-444). The kernel's half of KI-82 is explained (E-441, E-443), and its trigger is removed on `dev` ([D-206](decisions.md#d-206)). A fourth, for greenboot (KI-186, E-334), is tested without
 a real restart. A second round (E-400 to E-402) adds a patch for
 Xwayland (very fast, large monitors, KI-221) and a change for Mesa's Vulkan driver (a game that crashes at every start after full
 graphics memory, KI-222), both tested without hardware. Next for the Mesa one, too: a run on the Radeon with full memory.

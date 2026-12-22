@@ -95,6 +95,7 @@ ln -sfn ../tgos-disk-health.service /usr/lib/systemd/system/sysinit.target.wants
 install -d -m 0755 /usr/lib/systemd/user/graphical-session.target.wants
 ln -sfn ../tgos-disk-health-notify.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-disk-health-notify.service
 ln -sfn ../tgos-controller-activity.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-controller-activity.service
+ln -sfn ../tgos-desktop-vram.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-desktop-vram.service
 # Unit syntax check: fail only on diagnostics about our own unit files. (/run is a tmpfs during this RUN step, so
 # the state systemd-analyze leaves in /run never reaches the image; bootc lint: nonempty-run-tmp.)
 systemd-analyze verify --man=no /usr/lib/systemd/system/tgos-*.service /usr/lib/systemd/system/tgos-*.timer >"$REPORT_DIR/systemd-analyze-verify.txt" 2>&1 \
@@ -193,8 +194,8 @@ bash -n /usr/libexec/tgos/tgos-panic-restart-end
 for f in /usr/libexec/tgos/tgos-mode /usr/libexec/tgos/tgos-mok-check /usr/libexec/tgos/tgos-protected-sysctl /usr/libexec/tgos/tgos-update-rule /usr/libexec/tgos/tgos-verity-migrate \
          /usr/libexec/tgos/tgos-update-kargs /usr/libexec/tgos/tgos-failed-updates /usr/bin/tgos; do
   python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "$f"; done
-# The helpers of the everyday fixes (`ujust tgos-tweaks`, `ujust check-game-drives`, the controller-activity user unit)
-for f in /usr/libexec/tgos/tgos-tweak /usr/libexec/tgos/tgos-game-drives /usr/libexec/tgos/tgos-controller-activity; do
+# The helpers of the everyday fixes (`ujust tgos-tweaks`, `ujust check-game-drives`, the user units controller-activity and desktop-vram)
+for f in /usr/libexec/tgos/tgos-tweak /usr/libexec/tgos/tgos-game-drives /usr/libexec/tgos/tgos-controller-activity /usr/libexec/tgos/tgos-desktop-vram; do
   python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "$f"; done
 # tgos-update-kargs must be able to read this image's own kargs.d (TGOS's file and the base's): a word it refuses would make it change
 # nothing at every update to this version (D-060).
@@ -238,6 +239,9 @@ grep -qx 'After=ostree-finalize-staged.service rpm-ostreed.service' "$u" || { ec
 for n in tgos-count-after-check.service tgos-count-next-starts.service; do
   [[ ! -e "/usr/lib/systemd/system/$n.d" && ! -e "/etc/systemd/system/$n.d" ]] || { echo "a drop-in changes $n: read it for D-135 and D-176" >&2; exit 1; }
 done
+# TGOS's drop-in for tracefs (KI-228) resets the conditions of systemd's unit and names them again, so it has to be read again when systemd changes them.
+u=/usr/lib/systemd/system/sys-kernel-tracing.mount
+[[ "$(grep ^Condition "$u" | sort)" == $'ConditionCapability=CAP_SYS_RAWIO\nConditionPathExists=/sys/kernel/tracing\nConditionVirtualization=!lxc' ]] || { echo "$u has other conditions: read it for 20-tgos-protected.conf (KI-228)" >&2; exit 1; }
 # tgos-keep-version.service (D-157) is ordered the same way, and its program reads ostree's list of versions as JSON.
 k=tgos-keep-version.service
 [[ ! -e "/usr/lib/systemd/system/$k.d" && ! -e "/etc/systemd/system/$k.d" ]] || { echo "a drop-in changes $k: read it for D-157" >&2; exit 1; }

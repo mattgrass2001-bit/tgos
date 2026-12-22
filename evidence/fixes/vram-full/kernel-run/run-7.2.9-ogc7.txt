@@ -1,0 +1,118 @@
+# Linux v7.2.9-ogc7 as a user-mode kernel, the lines of ki82 and init and the warnings of the lock checks; 2026-12-22
+ki82: ready, a card of 64 MiB
+init: kernel 7.2.9-g452d073bef73-dirty; test/vram 67108864
+init: == 1. where are KWin's pictures after a game has filled the card?
+ki82: session.slice has no share (today): kwin 12 MiB on the card, 0 MiB off it; chat 8 MiB on the card, 0 MiB off it; game 44 MiB on the card, 16 MiB off it
+ki82: session.slice has the whole card: kwin 12 MiB on the card, 0 MiB off it; chat 8 MiB on the card, 0 MiB off it; game 44 MiB on the card, 16 MiB off it
+ki82: no share, and only app.slice is favoured, not the game itself: kwin 12 MiB on the card, 0 MiB off it; chat 8 MiB on the card, 0 MiB off it; game 44 MiB on the card, 16 MiB off it
+ki82: the boost is off: no dmem.low anywhere: kwin 12 MiB on the card, 0 MiB off it; chat 8 MiB on the card, 0 MiB off it; game 44 MiB on the card, 16 MiB off it
+init: == 2. KWin's picture is off the card, the card is full: can it be pinned?
+init: the game does nothing at this moment
+ki82: pin today: 0000000000000000 after 0 ms, tries 1
+ki82: pin today: -ENOMEM after 0 ms, tries 1
+ki82: pin today: -ENOMEM after 0 ms, tries 1
+ki82: pin today: -ENOMEM after 0 ms, tries 1
+ki82: pin today: -ENOMEM after 0 ms, tries 1
+ki82: pin today: -ENOMEM after 0 ms, tries 1
+ki82: pin today: -ENOMEM after 0 ms, tries 1
+ki82: pin today: -ENOMEM after 0 ms, tries 1
+ki82: pin today: -ENOMEM after 0 ms, tries 1
+ki82: pin today: -ENOMEM after 0 ms, tries 1
+ki82: pin today: -ENOMEM after 0 ms, tries 1
+ki82: pin today: -ENOMEM after 0 ms, tries 1
+ki82: pin today: -ENOMEM after 0 ms, tries 1
+ki82: pin today: -ENOMEM after 0 ms, tries 1
+ki82: pin today: -ENOMEM after 0 ms, tries 1
+ki82: pin today: -ENOMEM after 0 ms, tries 1
+ki82: pin today: -ENOMEM after 0 ms, tries 1
+ki82: pin today: -ENOMEM after 0 ms, tries 1
+ki82: pin today: -ENOMEM after 0 ms, tries 1
+ki82: pin today: -ENOMEM after 0 ms, tries 1
+ki82: pin today: -ENOMEM after 0 ms, tries 1
+init: today: 0 of 20 pinned with a busy game, 20 refused
+ki82: pin poll: -ENOMEM after 519 ms, tries 27
+ki82: pin poll: -ENOMEM after 516 ms, tries 27
+ki82: pin poll: -ENOMEM after 518 ms, tries 27
+ki82: pin poll: -ENOMEM after 515 ms, tries 27
+ki82: pin poll: -ENOMEM after 527 ms, tries 27
+ki82: pin poll: -ENOMEM after 518 ms, tries 27
+ki82: pin poll: -ENOMEM after 516 ms, tries 27
+ki82: pin poll: -ENOMEM after 528 ms, tries 27
+ki82: pin poll: -ENOMEM after 515 ms, tries 27
+ki82: pin poll: -ENOMEM after 515 ms, tries 27
+ki82: pin poll: -ENOMEM after 510 ms, tries 27
+ki82: pin poll: -ENOMEM after 515 ms, tries 27
+ki82: pin poll: -ENOMEM after 512 ms, tries 27
+ki82: pin poll: -ENOMEM after 511 ms, tries 27
+ki82: pin poll: -ENOMEM after 514 ms, tries 27
+ki82: pin poll: -ENOMEM after 514 ms, tries 27
+ki82: pin poll: -ENOMEM after 513 ms, tries 27
+ki82: pin poll: -ENOMEM after 515 ms, tries 27
+ki82: pin poll: -ENOMEM after 512 ms, tries 27
+ki82: pin poll: -ENOMEM after 513 ms, tries 27
+init: poll: 0 of 20 pinned with a busy game, 20 refused
+ki82: pin ticket: -ENOMEM after 0 ms, tries 1
+ki82: pin ticket: -ENOMEM after 0 ms, tries 1
+ki82: pin ticket: -ENOMEM after 0 ms, tries 1
+ki82: pin ticket: -ENOMEM after 0 ms, tries 1
+ki82: pin ticket: -ENOMEM after 0 ms, tries 1
+ki82: pin ticket: -ENOMEM after 0 ms, tries 1
+ki82: pin ticket: -ENOMEM after 0 ms, tries 1
+ki82: pin ticket: -ENOMEM after 0 ms, tries 1
+ki82: pin ticket: -ENOMEM after 0 ms, tries 1
+ki82: pin ticket: -ENOMEM after 0 ms, tries 1
+ki82: pin ticket: -ENOMEM after 0 ms, tries 1
+ki82: pin ticket: -ENOMEM after 0 ms, tries 1
+ki82: pin ticket: -ENOMEM after 0 ms, tries 1
+ki82: pin ticket: -ENOMEM after 0 ms, tries 1
+ki82: pin ticket: -ENOMEM after 0 ms, tries 1
+ki82: pin ticket: -ENOMEM after 0 ms, tries 1
+ki82: pin ticket: -ENOMEM after 0 ms, tries 1
+ki82: pin ticket: -ENOMEM after 0 ms, tries 1
+ki82: pin ticket: -ENOMEM after 0 ms, tries 1
+ki82: pin ticket: -ENOMEM after 0 ms, tries 1
+init: ticket: 0 of 20 pinned with a busy game, 20 refused
+ki82: pin fresh: -ENOMEM after 511 ms, tries 27
+ki82: pin fresh: -ENOMEM after 519 ms, tries 27
+ki82: pin fresh: -ENOMEM after 517 ms, tries 27
+ki82: pin fresh: -ENOMEM after 517 ms, tries 27
+ki82: pin fresh: -ENOMEM after 515 ms, tries 27
+ki82: pin fresh: -ENOMEM after 518 ms, tries 27
+ki82: pin fresh: -ENOMEM after 518 ms, tries 27
+ki82: pin fresh: -ENOMEM after 518 ms, tries 27
+ki82: pin fresh: -ENOMEM after 510 ms, tries 27
+ki82: pin fresh: -ENOMEM after 517 ms, tries 27
+ki82: pin fresh: -ENOMEM after 519 ms, tries 27
+ki82: pin fresh: -ENOMEM after 514 ms, tries 27
+ki82: pin fresh: -ENOMEM after 510 ms, tries 27
+ki82: pin fresh: -ENOMEM after 511 ms, tries 27
+ki82: pin fresh: -ENOMEM after 518 ms, tries 27
+ki82: pin fresh: -ENOMEM after 511 ms, tries 27
+ki82: pin fresh: -ENOMEM after 518 ms, tries 27
+ki82: pin fresh: -ENOMEM after 519 ms, tries 27
+ki82: pin fresh: -ENOMEM after 511 ms, tries 27
+ki82: pin fresh: -ENOMEM after 517 ms, tries 27
+init: fresh: 0 of 20 pinned with a busy game, 20 refused
+ki82: pin again: 0000000000000000 after 81 ms, tries 2
+ki82: pin again: 0000000000000000 after 117 ms, tries 3
+ki82: pin again: 0000000000000000 after 124 ms, tries 3
+ki82: pin again: 0000000000000000 after 117 ms, tries 4
+ki82: pin again: 0000000000000000 after 119 ms, tries 4
+ki82: pin again: 0000000000000000 after 118 ms, tries 3
+ki82: pin again: 0000000000000000 after 119 ms, tries 4
+ki82: pin again: 0000000000000000 after 117 ms, tries 3
+ki82: pin again: 0000000000000000 after 81 ms, tries 2
+ki82: pin again: 0000000000000000 after 81 ms, tries 2
+ki82: pin again: 0000000000000000 after 119 ms, tries 4
+ki82: pin again: 0000000000000000 after 81 ms, tries 2
+ki82: pin again: 0000000000000000 after 81 ms, tries 2
+ki82: pin again: 0000000000000000 after 83 ms, tries 2
+ki82: pin again: 0000000000000000 after 82 ms, tries 2
+ki82: pin again: 0000000000000000 after 81 ms, tries 2
+ki82: pin again: 0000000000000000 after 80 ms, tries 2
+ki82: pin again: 0000000000000000 after 81 ms, tries 2
+ki82: pin again: 0000000000000000 after 119 ms, tries 3
+ki82: pin again: 0000000000000000 after 80 ms, tries 2
+init: again: 20 of 20 pinned with a busy game, 0 refused
+ki82: after the last pin: kwin 4 MiB on the card, 8 MiB off it; chat 0 MiB on the card, 0 MiB off it; game 60 MiB on the card, 4 MiB off it
+init: == end; warnings of the kernel's lock checks: 0

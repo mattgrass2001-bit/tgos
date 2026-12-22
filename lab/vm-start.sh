@@ -98,17 +98,20 @@ if [[ -n "$CDROM" ]]; then
 fi
 if [[ -n "${LAB_DISK_LOG:-}" ]]; then           # every write to the disk goes into this file too, for lab/cloud/cutpoints.py
   args+=(-drive "driver=blklogwrites,file.driver=qcow2,file.file.driver=file,file.file.filename=$VM_DIR/disk.qcow2,file.discard=unmap,log.driver=file,log.filename=$LAB_DISK_LOG,log-sector-size=512,if=none,id=disk0,discard=unmap,cache=writeback")
+elif [[ -n "${LAB_DISK_ERRORS:-}" ]]; then      # QEMU's blkdebug rules: which reads or writes fail
+  args+=(-drive "driver=blkdebug,config=$LAB_DISK_ERRORS,image.driver=qcow2,image.file.driver=file,image.file.filename=$VM_DIR/disk.qcow2,if=none,id=disk0,discard=unmap,cache=writeback")
 else
   args+=(-drive "file=$VM_DIR/disk.qcow2,if=none,id=disk0,format=qcow2,discard=unmap,cache=writeback")
 fi
-args+=(-device "virtio-blk-pci,drive=disk0,bootindex=$disk_boot$iop")
+# LAB_DISK_DEVICE and LAB_NIC: another kind of disk or network card than the lab's usual ones, as after an exchange, for example "nvme,serial=x" and "e1000e".
+args+=(-device "${LAB_DISK_DEVICE:-virtio-blk-pci$iop},drive=disk0,bootindex=$disk_boot")
 if [[ -n "$CDROM" ]]; then
   args+=(-drive "file=$CDROM,if=none,id=cd0,media=cdrom,readonly=on" -device "ide-cd,drive=cd0,bus=ide.0,bootindex=$cd_boot")
 fi
 if [[ -n "${SEED_ISO:-}" && -f "${SEED_ISO:-}" ]]; then
   args+=(-drive "file=$SEED_ISO,if=none,id=seed,media=cdrom,readonly=on" -device ide-cd,drive=seed,bus=ide.1)
 fi
-args+=(-netdev "user,id=n0,hostfwd=tcp:127.0.0.1:$SSH_PORT-:22" -device "virtio-net-pci,netdev=n0$iop")
+args+=(-netdev "user,id=n0,hostfwd=tcp:127.0.0.1:$SSH_PORT-:22" -device "${LAB_NIC:-virtio-net-pci$iop},netdev=n0")
 args+=(-device "virtio-rng-pci$iop" -device virtio-vga)
 if [[ "$GUI" == 1 ]]; then args+=(-display gtk); else args+=(-display none); fi
 args+=(-chardev "socket,id=ser0,path=$RUN_DIR/serial.sock,server=on,wait=off,logfile=$LOG_DIR/serial.log,logappend=on" -serial chardev:ser0)

@@ -1,0 +1,18 @@
+2 turns A (desktop not protected), 2 turns B (desktop protected).
+
+| Per turn | A | B | p (permutation test, two-sided) |
+|---|---|---|---|
+| longest_still_s | 1.229, 1.218 | 0.034, 0.032 | 0.333 |
+| still_s | 1.229, 1.218 | 0, 0 | 0.333 |
+| still_over_1s | 1, 1 | 0, 0 | 0.333 |
+| pictures_per_s | 32.53, 32.79 | 38.89, 39.03 | 0.333 |
+| pin_failed | 0, 0 | 0, 0 | 1 |
+| commands_refused | 0, 0 | 0, 0 | 1 |
+| commit_failed | 0, 0 | 0, 0 | 1 |
+| xwayland_ended | 0, 0 | 0, 0 | 1 |
+| kwin_least_mib | 5, 5 | 5, 5 | 1 |
+| load_frames_per_s | 45.23, 58.03 | 49.6, 55.36 | 1 |
+| vram_top_share | 0.9505, 0.9505 | 0.9505, 0.9505 | 1 |
+
+**No picture was refused in any turn. The fault of KI-82 did not happen here, so this run does not say whether the setting helps against it.**
+

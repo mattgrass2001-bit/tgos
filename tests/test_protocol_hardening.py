@@ -443,7 +443,7 @@ def wire_agent(monkeypatch, tmp_path: Path, tpm: QNTPM, log_bytes: bytes, pcrs: 
     monkeypatch.setattr(agent, "STATE", tmp_path / "agent-state")
     (tmp_path / "attestation.conf").write_text(conf)
     monkeypatch.setattr(agent, "CONFIG", tmp_path / "attestation.conf")
-    monkeypatch.setattr(agent, "prepare_keys", lambda w: (tpm.ek_public, tpm.ek_cert_der, tpm.ak_public))
+    monkeypatch.setattr(agent, "prepare_keys", lambda w, home=None: (tpm.ek_public, tpm.ek_cert_der, tpm.ak_public))
     monkeypatch.setattr(agent, "read_ek_chain", lambda w: [])
     monkeypatch.setattr(agent, "activate", lambda w, c: tpm.activate_credential(c))
     monkeypatch.setattr(agent, "quote", lambda w, n: tpm.quote(n, pcrs) + ({"sha256": dict(pcrs)},))
@@ -523,7 +523,7 @@ def test_status_shows_authentication_and_the_boot_of_the_saved_result(live, tmp_
 def test_plain_http_to_a_non_loopback_verifier_is_refused_unless_allowed(tmp_path, monkeypatch, capsys):
     touched = []
 
-    def tpm_step(w):
+    def tpm_step(w, home=None):
         touched.append(w)
         raise RuntimeError("TPM touched")
     monkeypatch.setattr(agent, "prepare_keys", tpm_step)
@@ -561,7 +561,7 @@ def test_a_malformed_self_signed_answer_is_refused_not_printed(tmp_path, monkeyp
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
     monkeypatch.setattr(agent, "STATE", tmp_path / "state")
     monkeypatch.setattr(agent, "CONFIG", tmp_path / "none.conf")
-    monkeypatch.setattr(agent, "prepare_keys", lambda w: (b"ek", None, b"ak"))
+    monkeypatch.setattr(agent, "prepare_keys", lambda w, home=None: (b"ek", None, b"ak"))
     monkeypatch.setattr(agent, "read_ek_chain", lambda w: [])
     monkeypatch.setattr(agent, "activate", lambda w, c: b"s" * 32)
     monkeypatch.setattr(agent, "quote", lambda w, n: (b"m", b"s", {"sha256": {}}))
@@ -582,7 +582,7 @@ def test_a_malformed_self_signed_answer_is_refused_not_printed(tmp_path, monkeyp
 
 
 def test_a_malformed_pinned_key_is_refused_before_any_tpm_work(tmp_path, monkeypatch):
-    monkeypatch.setattr(agent, "prepare_keys", lambda w: pytest.fail("TPM touched"))
+    monkeypatch.setattr(agent, "prepare_keys", lambda w, home=None: pytest.fail("TPM touched"))
     monkeypatch.setattr(agent, "CONFIG", tmp_path / "none.conf")
     for key in ("not base64!", _b64(b"short"), _b64(bytes(33))):
         with pytest.raises(agent.AgentError, match="Ed25519"):

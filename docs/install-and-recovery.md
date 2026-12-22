@@ -795,7 +795,7 @@ What stays, and why:
 - The file `TGOS-KERNEL-KEY.cer` on the EFI partition (since 0.1.8). It is the public certificate of the same key; you can
   delete it.
 - `/var` is shared by all versions, so the folder `/var/lib/tgos` stays. If you ever ran `tgos attest`, it holds the
-  attestation key (usable only with this PC's TPM) and the last result. Bazzite does not use the folder, and you can delete
+  attestation keys (usable only with this PC's TPM; on `dev` one for each verifier, in `aks/`) and the last result. Bazzite does not use the folder, and you can delete
   it. The test log shows these files after the switch.
 
 Stock Bazzite starts without the protected parameters, so it does not meet the EAC v2 requirements until you add the ones
