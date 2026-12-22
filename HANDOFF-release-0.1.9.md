@@ -59,6 +59,9 @@ repeat them. Delete it when 0.1.9 is released.
       `tgos status` still shows K-11 and K-13 as unknown, and only a verifier that reads the published list can judge them.
       On the first protected start judged with the flag, record K-11's and K-13's status. It is the first time K-13 judges a
       real word. Until then K-13 stays **[UNTESTED]**.
+   8. KI-232 (the 1.0 edge-case thread's, VIRTUAL, cause unknown): if a start waits about 90 s with "Job
+      dev-zram0.device/start running", keep that start's whole journal (`journalctl -b -o short-monotonic`) and send it to that
+      thread. It was seen once in several hundred starts, at a new version's first start; 0.1.8's lab saw a similar wait (KI-23).
 7. **Records:** experiment row E-286 (the release thread's block), `evidence/M5/0.1.9/`, [docs/status.md](docs/status.md), and
    the notes' placeholders.
 8. **Publishing** ([publishing a version](docs/build-and-test.md#publishing-a-version)):
