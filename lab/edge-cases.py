@@ -1823,6 +1823,33 @@ def services_of_root_that_ask_nobody(v: Edge):
     v.verdict()
 
 
+# What an ordinary program may mount in a user namespace of its own: every file system that the kernel knows is tried once.
+MOUNTS = """mkdir -p /tmp/lab-m
+for t in $(awk '{print $NF}' /proc/filesystems | sort -u); do
+  timeout 20 unshare -Urmpinf sh -c "mount -t $t none /tmp/lab-m" 2>/dev/null && printf '%s ' "$t"
+done"""
+OLD_MOUNT = "import ctypes; c = ctypes.CDLL(None, use_errno=True); print('answer', c.mount(b'none', b'/tmp/lab-m', b'binder', 0, None), ctypes.get_errno())"
+
+
+@case("KI-268", 10)
+def androids_driver_and_programs(v: Edge):
+    """Android's driver binder is built into Fedora's kernel, and a program without root reaches it by mounting binderfs in a user namespace of its own (D-241). It is only mounted here, by both
+    ways of mounting, and never opened."""
+    state = v.out("systemctl is-active tgos-android-driver.service; journalctl -b -o cat -u tgos-android-driver.service")
+    v.r.check(state.split()[:1] == ["active"], f"the guard is in: {state[-600:]}")
+    may = v.out(MOUNTS).split()
+    v.r.say(f"a program without root mounts, in a user namespace of its own: {' '.join(may)}")
+    v.r.check("tmpfs" in may and "proc" in may, "what containers and Flatpak need is among them")
+    v.r.check("binder" not in may, "a program without root does not get Android's driver")
+    said = v.out(f'unshare -Urm python3 -c "{OLD_MOUNT}" 2>&1')
+    v.r.check(said.split() == ["answer", "-1", "1"], f"nor by the older way to mount: {said[-300:]}")
+    said = v.out("sudo unshare -m sh -c 'mount -t binder none /tmp/lab-m && ls /tmp/lab-m' 2>&1")
+    v.r.check("binder-control" in said.split(), f"root still mounts it, as Waydroid does: {' '.join(said.split())[-300:]}")
+    said = v.out("bwrap --unshare-all --ro-bind / / --proc /proc --dev /dev --tmpfs /tmp echo inside 2>&1")
+    v.r.check(said.strip() == "inside", f"the sandbox of Flatpak and Steam starts: {said[-300:]}")
+    v.verdict()
+
+
 @case("7.7", 10, p0=True)
 def a_device_after_the_check(v: Edge):
     """A PCIe device is plugged in while the protected system runs."""

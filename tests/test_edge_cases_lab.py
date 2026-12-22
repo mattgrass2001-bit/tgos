@@ -311,7 +311,7 @@ def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, 
     if ec.CASES[name][4]:
         v.now = v.next = v.last = "before"
     v.disks = {"disks-that-a-person-or-a-program-brings": Disks, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
-               "services-of-root-that-ask-nobody": OpenServices}.get(name, lambda: None)()
+               "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android}.get(name, lambda: None)()
     ec.CASES[name][0](v)
     assert v.r.good and not v.r.bad, "a check that a healthy PC does not pass"
     for kind, *rest in v.asked:
@@ -1028,6 +1028,35 @@ def test_the_case_of_the_open_services_sees_what_is_wrong(change, says, tmp_path
     for name, value in change.items():
         setattr(v.disks, name, value)
     ec.services_of_root_that_ask_nobody(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert not failed if says is None else len(failed) == 1 and says in failed[0], failed
+
+
+class Android:
+    """Android's driver and programs (KI-268)."""
+
+    def __init__(self):
+        self.guard, self.may, self.old = "active\ntgos-android-driver: only root reaches Android's driver now", "devpts mqueue proc sysfs tmpfs ", "answer -1 1"
+        self.root, self.sandbox = "binder  binder-control  features", "inside"
+
+    def ssh(self, command):
+        for words, answer in (("is-active tgos-android-driver", self.guard), ("/proc/filesystems", self.may), ("ctypes", self.old), ("mount -t binder", self.root), ("bwrap", self.sandbox)):
+            if words in command:
+                return 0, answer
+        return None
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"guard": "failed"}, "the guard is in"), ({"may": "binder proc tmpfs"}, "does not get Android's driver"), ({"may": ""}, "what containers and Flatpak need"), ({"old": "answer 0 0"}, "nor by the older way"),
+    ({"root": "mount: permission denied"}, "root still mounts it"), ({"sandbox": "bwrap: Can't mount proc"}, "the sandbox of Flatpak and Steam starts"),
+], ids=["healthy", "no guard", "open", "nothing mounts", "open by mount(2)", "not for Waydroid", "no sandbox"])
+def test_the_case_of_androids_driver_sees_what_is_wrong(change, says, tmp_path):
+    v = Dry(tmp_path)
+    v.disks = Android()
+    for name, value in change.items():
+        setattr(v.disks, name, value)
+    ec.androids_driver_and_programs(v)
     v.r.file.flush()
     failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
     assert not failed if says is None else len(failed) == 1 and says in failed[0], failed
