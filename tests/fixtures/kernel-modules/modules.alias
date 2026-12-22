@@ -234,3 +234,16 @@ alias fs-ocfs2 ocfs2
 alias fs-ocfs2_dlmfs ocfs2_dlmfs
 alias fs-gfs2meta gfs2
 alias fs-gfs2 gfs2
+alias pci:v00001022d000014F8sv*sd*bc*sc*i* ryzen_smu
+alias pci:v00001022d000014BBsv*sd*bc*sc*i* ryzen_smu
+alias pci:v00001022d000014E8sv*sd*bc*sc*i* ryzen_smu
+alias pci:v00001022d000014D8sv*sd*bc*sc*i* ryzen_smu
+alias pci:v00001022d000014A4sv*sd*bc*sc*i* ryzen_smu
+alias pci:v00001022d000014B5sv*sd*bc*sc*i* ryzen_smu
+alias pci:v00001022d00001122sv*sd*bc*sc*i* ryzen_smu
+alias pci:v00001022d00001507sv*sd*bc*sc*i* ryzen_smu
+alias pci:v00001022d0000153Asv*sd*bc*sc*i* ryzen_smu
+alias pci:v00001022d00001630sv*sd*bc*sc*i* ryzen_smu
+alias pci:v00001022d00001480sv*sd*bc*sc*i* ryzen_smu
+alias pci:v00001022d000015D0sv*sd*bc*sc*i* ryzen_smu
+alias pci:v00001022d00001450sv*sd*bc*sc*i* ryzen_smu

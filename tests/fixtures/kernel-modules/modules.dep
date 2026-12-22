@@ -225,3 +225,4 @@ kernel/fs/ocfs2/cluster/ocfs2_nodemanager.ko:
 kernel/fs/ocfs2/dlm/ocfs2_dlm.ko: kernel/fs/ocfs2/cluster/ocfs2_nodemanager.ko
 kernel/fs/gfs2/gfs2.ko: kernel/fs/dlm/dlm.ko
 extra/vhba/vhba.ko.xz:
+extra/ryzen_smu/ryzen_smu.ko.xz:
