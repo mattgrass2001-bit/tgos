@@ -1,0 +1,26 @@
+PASS   : X11WindowTest::initTestCase()
+FAIL!  : X11WindowTest::testDesktopAreaFractionalScale(normal:scale 2.2) Compared values are not the same
+   Actual   (Xcb::toXNative(window->frameGeometry().size())): QSize(3839x2160)
+   Expected (nativeSize)                                    : QSize(3840x2160)
+FAIL!  : X11WindowTest::testDesktopAreaFractionalScale(normal:scale 1.85) Compared values are not the same
+   Actual   (Xcb::toXNative(window->frameGeometry().size())): QSize(3841x2161)
+   Expected (nativeSize)                                    : QSize(3840x2160)
+FAIL!  : X11WindowTest::testDesktopAreaFractionalScale(normal:scale 1.55) Compared values are not the same
+   Actual   (Xcb::toXNative(window->frameGeometry().size())): QSize(3839x2161)
+   Expected (nativeSize)                                    : QSize(3840x2160)
+PASS   : X11WindowTest::testDesktopAreaFractionalScale(normal:scale 2)
+PASS   : X11WindowTest::testDesktopAreaFractionalScale(normal:scales 1.65 and 1.3)
+FAIL!  : X11WindowTest::testDesktopAreaFractionalScale(scaled2x:scale 2.2) Compared values are not the same
+   Actual   (Xcb::toXNative(window->frameGeometry().size())): QSize(3839x2160)
+   Expected (nativeSize)                                    : QSize(3840x2160)
+FAIL!  : X11WindowTest::testDesktopAreaFractionalScale(scaled2x:scale 1.85) Compared values are not the same
+   Actual   (Xcb::toXNative(window->frameGeometry().size())): QSize(3841x2161)
+   Expected (nativeSize)                                    : QSize(3840x2160)
+FAIL!  : X11WindowTest::testDesktopAreaFractionalScale(scaled2x:scale 1.55) Compared values are not the same
+   Actual   (Xcb::toXNative(window->frameGeometry().size())): QSize(3839x2161)
+   Expected (nativeSize)                                    : QSize(3840x2160)
+PASS   : X11WindowTest::testDesktopAreaFractionalScale(scaled2x:scale 2)
+PASS   : X11WindowTest::testDesktopAreaFractionalScale(scaled2x:scales 1.65 and 1.3)
+PASS   : X11WindowTest::cleanupTestCase()
+Totals: 6 passed, 6 failed, 0 skipped, 0 blacklisted, 892ms
+exit 6

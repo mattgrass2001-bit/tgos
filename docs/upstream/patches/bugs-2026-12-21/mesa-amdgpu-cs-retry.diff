@@ -1,0 +1,33 @@
+diff --git a/src/gallium/winsys/amdgpu/drm/amdgpu_cs.cpp b/src/gallium/winsys/amdgpu/drm/amdgpu_cs.cpp
+index e5cb57a90df..040a3a9326f 100644
+--- a/src/gallium/winsys/amdgpu/drm/amdgpu_cs.cpp
++++ b/src/gallium/winsys/amdgpu/drm/amdgpu_cs.cpp
+@@ -1361,12 +1361,17 @@ static int amdgpu_cs_submit_ib_kernelq(struct amdgpu_cs_context *csc,
+    assert(num_chunks <= 8);
+ 
+    /* Submit the command buffer. */
++   int64_t abs_timeout_ns = 0;
+    int r = 0;
+ 
+    do {
+       /* Wait 1 ms and try again. */
+-      if (r == -ENOMEM)
++      if (r == -ENOMEM) {
++         if (!abs_timeout_ns)
++            abs_timeout_ns = os_time_get_absolute_timeout(1000000000);
++
+          os_time_sleep(1000);
++      }
+ 
+       r = ac_drm_cs_submit_raw2(aws->dev, acs->ctx->ctx_handle, 0, num_chunks, chunks, seq_no);
+ 
+@@ -1374,7 +1379,8 @@ static int amdgpu_cs_submit_ib_kernelq(struct amdgpu_cs_context *csc,
+        * quite often, but it eventually succeeds after enough attempts. This happens frequently
+        * with dEQP using NGG streamout.
+        */
+-   } while (r == -ENOMEM && aws->allocated_oa);
++   } while (r == -ENOMEM &&
++            (aws->allocated_oa || !abs_timeout_ns || os_time_get_nano() < abs_timeout_ns));
+ 
+    return r;
+ }
