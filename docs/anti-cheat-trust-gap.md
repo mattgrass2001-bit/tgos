@@ -192,7 +192,7 @@ kernel modules", and named distribution diversity, VMs and the small number of p
 
 - Boot state, attested by a TPM quote with an EK chain to Intel's CA (PHYSICAL, one PC).
 - The IOMMU translates every device group, in strict mode (PHYSICAL, Intel VT-d only).
-- IMA measures module loads into PCR 10, but TGOS's verifier ignores those entries (`WIN-17`, `TGOS-IMA-1`).
+- IMA measures module loads into PCR 10, but TGOS's verifier ignores those entries (`WIN-17`, `TGOS-IMA-1`). A report that names every module that is not a release's own is proposed ([D-133](decisions.md#d-133)); `init_module()` loads are recorded only with `ima_policy=critical_data`.
 - The TPM's type (firmware or discrete) and a BIOS older than the pre-boot DMA fix of a chipset its maker listed are shown as
   warnings, outside the verdict (`VAN-3`, UNIT, E-102, E-103). The makers name chipsets, not BIOS versions (KI-72).
 - No VBS or HVCI (`WIN-7`, `WIN-8`).
@@ -355,7 +355,7 @@ The effect on titles is our estimate (**Assumption**).
 3. **More hardware.** `met` holds on one PC with Intel PTT. AMD fTPM, discrete TPMs, AMD-Vi and NVIDIA have never run on
    real hardware (KI-36). Without them, a large share of gaming PCs is unknown for EAC v2 (roadmap task 4).
 4. **Pin what boots, and attest kernel code loaded at run time.** Publish reference digests of the kernel and initrd per
-   release and check them (roadmap task 6, risk R10; on `dev`, unreleased, K-10 does this on protected boots). Let the verifier judge IMA's module entries (`TGOS-IMA-1`). Keep
+   release and check them (roadmap task 6, risk R10; on `dev`, unreleased, K-10 does this on protected boots). Let the verifier judge IMA's module entries (`TGOS-IMA-1`; proposed as [D-133](decisions.md#d-133): on the four recorded TGOS boots every entry matched a module file of the published image, VIRTUAL, [E-373](../research/ima-module-attestation.md)). Keep
    a digest deny-list of vulnerable signed kernels and modules (`TGOS-REV-1`). An attested kernel version also gives
    the OS version floor that Activision, Riot and FACEIT use. Together this answers the half of Riot's 2024 reason that
    boot-state attestation leaves open, and BattlEye's rule on vulnerable drivers.
