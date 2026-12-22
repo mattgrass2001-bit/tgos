@@ -346,6 +346,9 @@ class Edge(Vm):
         again = self.out(AGAIN)                            # `systemctl --failed` does not list a service that systemd starts again and again (KI-228)
         self.r.check(not again, f"{what}: no service is started again and again" + (f", but {again}" if again else ""))
         self.failed_units(what)
+        self.r.say(f"{what}: KI-279, each start's kernel, its lines FILE CORRUPTED, and its read errors: " + self.out(
+            "for b in $(sudo journalctl --list-boots --no-pager | awk '$1 ~ /^-?[0-9]+$/ {print $1}' | tail -12); do sudo journalctl -k -b $b -o cat --no-pager >/tmp/lab-k; "
+            "echo \"$(grep -om1 'Linux version [^ ]*' /tmp/lab-k | cut -d' ' -f3) $(grep -c 'FILE CORRUPTED' /tmp/lab-k) $(grep -cE 'I/O error|csum failed|read error' /tmp/lab-k);\"; done | xargs"))
         if not self.r.check(ok and rc == 0, f"{what} (boot menu: {m}; check passed: {rc == 0}; grubenv: {env})"):
             self.earlier_starts()
         return ok and rc == 0
