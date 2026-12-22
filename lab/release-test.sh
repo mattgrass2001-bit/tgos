@@ -103,7 +103,7 @@ if want runtime; then
   # `systemctl --failed` never lists a service that systemd starts again and again (KI-228): read the restarts of every service once
   # five minutes have passed since the start, before the runtime checks change anything (E-285).
   gssh 'up=$(cut -d. -f1 /proc/uptime); [ "$up" -ge 300 ] || sleep $((300 - up)); echo "uptime: $(cut -d. -f1 /proc/uptime)"; '\
-'systemctl show "*.service" -p Id -p NRestarts' >"$OUT/restarts.txt" 2>&1 || true
+'systemctl show "*.service" -p Id -p NRestarts -p ActiveState -p SubState' >"$OUT/restarts.txt" 2>&1 || true
   "${JUDGE[@]}" restarts "$OUT/restarts.txt" | tee "$OUT/judged-restarts.txt" || true
   result "no service started again and again" "$OUT/judged-restarts.txt"
   { ALLOW_LEAD_VM=yes OUT="$OUT/runtime-checks" "$REPO/lab/image-runtime-checks.sh" "$VM" http://10.0.2.2:8080 "$KEY" \

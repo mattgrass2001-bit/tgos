@@ -341,21 +341,30 @@ def judge_deployments(files: list[Path], new: str, need: dict[str, int]) -> Judg
 def judge_restarts(text: str) -> Judge:
     """`systemctl --failed` never lists a service that systemd starts again and again: it is "activating" between its tries. On every
     protected start of `dev` Bazzite's graphics card manager did that for as long as the PC ran (KI-228), and no stage of the release
-    test noticed. LOG: a line `uptime: SECONDS`, then `systemctl show '*.service' -p Id -p NRestarts` (a block for each service)."""
+    test noticed. LOG: a line `uptime: SECONDS`, then `systemctl show '*.service' -p Id -p NRestarts -p ActiveState -p SubState` (a block
+    for each service; systemd prints the properties in its own order). A slow loop (a start that hangs until its limit, then a wait) has
+    only a few restarts after five minutes, so a service that was started again and is waiting for the next try ("auto-restart") or
+    still starting counts as a loop too, whatever its count. Not read: the services of the user's session, and a service without
+    Restart= that D-Bus starts anew at each request (NRestarts stays 0)."""
     j = Judge()
     up = re.search(r"^uptime: (\d+)\s*$", text, re.M)
     j.check(f"read at least {RESTARTS_AFTER} s into the start", up is not None and int(up.group(1)) >= RESTARTS_AFTER,
             f"{up.group(1)} s" if up else "no 'uptime:' line")
     services: dict[str, int] = {}
+    waiting: dict[str, str] = {}
     for block in re.split(r"\n\s*\n", text):
-        props = dict(line.split("=", 1) for line in block.splitlines() if re.fullmatch(r"(Id|NRestarts)=.*", line))
+        props = dict(line.split("=", 1) for line in block.splitlines() if re.fullmatch(r"(Id|NRestarts|ActiveState|SubState)=.*", line))
         if props.get("Id", "").endswith(".service") and props.get("NRestarts", "").isdigit():
             services[props["Id"]] = int(props["NRestarts"])
+            if int(props["NRestarts"]) >= 1 and (props.get("SubState") == "auto-restart" or props.get("ActiveState") == "activating"):
+                waiting[props["Id"]] = props.get("SubState") or props.get("ActiveState", "")
     j.check("the restarts of the services were read", len(services) >= RESTARTS_MIN_SERVICES,
             f"{len(services)} services (at least {RESTARTS_MIN_SERVICES} expected)")
     loops = {s: n for s, n in sorted(services.items()) if n > RESTARTS_MAX}
     j.check(f"no service was started again more than {RESTARTS_MAX} times", not loops,
             ", ".join(f"{s} ({n} times)" for s, n in loops.items()) or f"highest {max(services.values(), default=0)}")
+    j.check("no service that was started again is still waiting for its next try or starting", not waiting,
+            ", ".join(f"{s} ({services[s]} times, {state})" for s, state in sorted(waiting.items())) or "none")
     return j
 
 
