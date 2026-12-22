@@ -6,5 +6,6 @@
 # "from-0.1.6" or "from-nvidia" for a PC that has that version or edition before and gets today's build (the cases marked --before).
 # "sweep DIGEST intel|amd I N" for part I of N of a kernel's parameter sweep (docs/build-and-test.md, "Changing the base").
 # A push that changes this file starts them; an empty list starts nothing.
-# eleventh run: the mainboard's bus (KI-265) in this branch's image, where programs may not open it
-bus on-this-build the-mainboards-bus
+# twelfth run: the two ways to show the kernel a disk (KI-263, KI-264) again. In the tenth run the question to systemd's image mounter had an option that the program does not know, so it was never asked.
+disks on-this-build disks-that-a-person-or-a-program-brings
+disks-0.1.8 on-0.1.8 disks-that-a-person-or-a-program-brings
