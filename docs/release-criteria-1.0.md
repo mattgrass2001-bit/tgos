@@ -229,6 +229,10 @@ about 8 hours, all others about 6.
 lab/edge-cases.py run --from m6-protected-0.1.8 p0
 ```
 
+The update and recovery cases also run without the lab, on a machine without KVM ([lab/cloud](../lab/cloud/README.md), E-450, E-451): in PCs that run the image's real
+programs in namespaces (UNIT), and a few in a slow, wholly emulated PC (VIRTUAL). They take over the most tedious part, power cuts at every moment, and do not replace the
+VM: Secure Boot, the TPM, SELinux and the desktop are only there.
+
 The same file names the cases that a VM needs a hand or another script for, and which (`BY_HAND`): installations, MokManager's screen, a real desktop, and the changes
 of signing keys. A test compares both with the tables above, so that no case is forgotten. The lab is shared, so its runs wait in the release work's queue, and all VMs
 together stay under 8 GB.
