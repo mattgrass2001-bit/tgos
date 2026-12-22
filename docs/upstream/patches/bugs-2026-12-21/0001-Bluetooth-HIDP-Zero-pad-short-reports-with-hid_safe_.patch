@@ -1,0 +1,57 @@
+From 2e06a9db6dc47efe386272eb7345ec4891fffbfc Mon Sep 17 00:00:00 2001
+From: TGOS draft <draft@invalid>
+Date: Tue, 22 Dec 2026 00:33:53 +0000
+Subject: [PATCH] Bluetooth: HIDP: Zero-pad short reports with
+ hid_safe_input_report()
+
+Since commit 0a3fe972a7cb ("HID: core: Mitigate potential OOB by
+removing bogus memset()"), hid_input_report() rejects a report that is
+shorter than the report descriptor says, because the size it is given is
+also taken as the size of the buffer. A gamepad that leaves out the last
+byte of its input report connects, but none of its input arrives:
+
+  microsoft 0005:045E:02FD.0001: Event data for report 1 was too short (15 vs 14)
+
+Commit 206342541fc8 ("HID: core: introduce hid_safe_input_report()")
+gave usbhid and i2c-hid their zero-padding back, and commit 63a694c51bf1
+("HID: uhid: convert to hid_safe_input_report()") did the same for uhid,
+which BlueZ uses by default. HIDP still calls hid_input_report(), so
+these devices stay dead where the kernel handles the HID connection
+itself (UserspaceHID=false in BlueZ's input.conf).
+
+hidp_process_report() copies each report to session->input_buf, which
+has HID_MAX_BUFFER_SIZE bytes. Pass that size, so that hid-core can
+zero-pad short reports.
+
+An AI coding assistant (Anthropic's Claude) found this by looking for
+the remaining callers after reading bug 221449, and wrote the change and
+this changelog. It was tested only in QEMU, without hardware: two linked
+virtual controllers (btvirt), a client that hands its L2CAP sockets to
+HIDPCONNADD, and 20 reports each of the full size, one byte less and two
+bytes less. Without the change only the full-size reports give input
+events, with it all of them do.
+
+Fixes: 0a3fe972a7cb ("HID: core: Mitigate potential OOB by removing bogus memset()")
+Link: https://bugzilla.kernel.org/show_bug.cgi?id=221449
+Cc: stable@vger.kernel.org
+---
+ net/bluetooth/hidp/core.c | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/net/bluetooth/hidp/core.c b/net/bluetooth/hidp/core.c
+index f5bdf9f1c..4c635af64 100644
+--- a/net/bluetooth/hidp/core.c
++++ b/net/bluetooth/hidp/core.c
+@@ -453,7 +453,8 @@ static void hidp_process_report(struct hidp_session *session, int type,
+ 		len = HID_MAX_BUFFER_SIZE;
+ 
+ 	memcpy(session->input_buf, data, len);
+-	hid_input_report(session->hid, type, session->input_buf, len, intr);
++	hid_safe_input_report(session->hid, type, session->input_buf,
++			      HID_MAX_BUFFER_SIZE, len, intr);
+ }
+ 
+ static void hidp_process_handshake(struct hidp_session *session,
+-- 
+2.43.0
+

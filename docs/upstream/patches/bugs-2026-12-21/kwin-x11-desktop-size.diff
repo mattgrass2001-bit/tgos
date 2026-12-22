@@ -1,0 +1,282 @@
+diff --git a/autotests/integration/x11_window_test.cpp b/autotests/integration/x11_window_test.cpp
+index afcee3a..0f6d057 100644
+--- a/autotests/integration/x11_window_test.cpp
++++ b/autotests/integration/x11_window_test.cpp
+@@ -11,6 +11,7 @@
+ #include "atoms.h"
+ #include "compositor.h"
+ #include "core/graphicsbuffer.h"
++#include "core/outputconfiguration.h"
+ #include "core/shmgraphicsbufferallocator.h"
+ #include "cursor.h"
+ #include "pointer_input.h"
+@@ -130,6 +131,8 @@ private Q_SLOTS:
+     void testOverrideRedirectStackingBelow();
+     void testRandrEmulation();
+     void testRestoreFocusToDestroyedWindow();
++    void testDesktopAreaFractionalScale_data();
++    void testDesktopAreaFractionalScale();
+ };
+ 
+ void X11WindowTest::initTestCase_data()
+@@ -3865,5 +3868,59 @@ void X11WindowTest::testRestoreFocusToDestroyedWindow()
+     QCOMPARE(workspace()->activeWindow(), firstWindow);
+ }
+ 
++void X11WindowTest::testDesktopAreaFractionalScale_data()
++{
++    QTest::addColumn<qreal>("outputScale");
++
++    // 3840 / 2.2 = 1745.45, 3840 / 1.85 = 2075.68 and 2160 / 1.55 = 1393.55 logical pixels
++    QTest::addRow("220%") << 2.2;
++    QTest::addRow("185%") << 1.85;
++    QTest::addRow("155%") << 1.55;
++    QTest::addRow("200%") << 2.0;
++}
++
++void X11WindowTest::testDesktopAreaFractionalScale()
++{
++    // This test verifies that the desktop geometry, the work area and fullscreen windows with
++    // _NET_WM_FULLSCREEN_MONITORS (which Wine always sets) have the size of the output that Xwayland
++    // announces, also if that isn't a whole number of logical pixels, and right after the scale changed.
++
++    const QSize nativeSize(3840, 2160);
++    Test::setOutputConfig({Rect(QPoint(0, 0), nativeSize)});
++    const auto restoreOutputs = qScopeGuard([]() {
++        Test::setOutputConfig({
++            Rect(0, 0, 1280, 1024),
++            Rect(1280, 0, 1280, 1024),
++        });
++    });
++
++    Test::XcbConnectionPtr c = Test::createX11Connection();
++    QVERIFY(!xcb_connection_has_error(c.get()));
++    X11Window *window = createWindow(c.get(), Rect(0, 0, 100, 200), [&c](xcb_window_t windowId) {
++        const Xcb::Atom fullscreenMonitors(QByteArrayLiteral("_NET_WM_FULLSCREEN_MONITORS"), false, c.get());
++        const uint32_t monitors[] = {0, 0, 0, 0};
++        xcb_change_property(c.get(), XCB_PROP_MODE_REPLACE, windowId, fullscreenMonitors, XCB_ATOM_CARDINAL, 32, 4, monitors);
++    });
++    QVERIFY(window);
++
++    QFETCH(qreal, outputScale);
++    OutputConfiguration config;
++    config.changeSet(workspace()->outputs().first()->backendOutput())->scaleSetting = outputScale;
++    QVERIFY(workspace()->applyOutputConfiguration(config));
++    QCOMPARE(kwinApp()->xwaylandScale(), outputScale);
++
++    Xcb::sync();
++    NETRootInfo rootInfo(c.get(), NET::NumberOfDesktops | NET::DesktopGeometry | NET::WorkArea);
++    const NETSize desktopGeometry = rootInfo.desktopGeometry();
++    QCOMPARE(QSize(desktopGeometry.width, desktopGeometry.height), nativeSize);
++    const NETRect workArea = rootInfo.workArea(1);
++    QCOMPARE(QRect(workArea.pos.x, workArea.pos.y, workArea.size.width, workArea.size.height), QRect(QPoint(0, 0), nativeSize));
++
++    // Xwayland may not have announced the new output yet.
++    QTRY_COMPARE(workspace()->xineramaIndexToOutput(0), workspace()->outputs().first());
++    window->setFullScreen(true);
++    QCOMPARE(Xcb::toXNative(window->frameGeometry().size()), nativeSize);
++}
++
+ WAYLANDTEST_MAIN(X11WindowTest)
+ #include "x11_window_test.moc"
+diff --git a/src/workspace.cpp b/src/workspace.cpp
+index 4d42210..cc258d4 100644
+--- a/src/workspace.cpp
++++ b/src/workspace.cpp
+@@ -460,10 +460,7 @@ void Workspace::initializeX11()
+     rootInfo->setDesktopViewport(VirtualDesktopManager::self()->count(), *viewports);
+     delete[] viewports;
+ 
+-    NETSize desktop_geometry;
+-    desktop_geometry.width = m_geometry.width();
+-    desktop_geometry.height = m_geometry.height();
+-    rootInfo->setDesktopGeometry(desktop_geometry);
++    updateX11DesktopArea();
+     rootInfo->setActiveWindow(XCB_WINDOW_NONE);
+ 
+     // Focus the null window, technically it is not required but we do it anyway just to be consistent.
+@@ -712,6 +709,9 @@ void Workspace::updateXwaylandScale()
+     } else {
+         kwinApp()->setXwaylandScale(1);
+     }
++#if KWIN_BUILD_X11
++    updateX11DesktopArea();
++#endif
+ }
+ 
+ void Workspace::updateOutputConfiguration()
+@@ -2450,6 +2450,44 @@ void Workspace::checkTransients(xcb_window_t w)
+ }
+ #endif
+ 
++RectF Workspace::geometryF() const
++{
++    RectF geometry;
++    for (const LogicalOutput *output : std::as_const(m_outputs)) {
++        geometry = geometry.united(output->geometryF());
++    }
++    return geometry;
++}
++
++#if KWIN_BUILD_X11
++/**
++ * Tells X11 clients how large the desktop and the work area are. Both have to match the outputs
++ * that Xwayland announces, so they must not be computed from a size in whole logical pixels.
++ */
++void Workspace::updateX11DesktopArea()
++{
++    if (rootInfo()) {
++        const QSize nativeSize = Xcb::toXNative(geometryF().size());
++        NETSize desktopGeometry;
++        desktopGeometry.width = nativeSize.width();
++        desktopGeometry.height = nativeSize.height();
++        rootInfo()->setDesktopGeometry(desktopGeometry);
++
++        if (!m_workArea.isEmpty()) {
++            const NETRect workArea(Xcb::toXNative(m_workArea));
++            const auto desktops = VirtualDesktopManager::self()->desktops();
++            for (VirtualDesktop *desktop : desktops) {
++                rootInfo()->setWorkArea(desktop->x11DesktopNumber(), workArea);
++            }
++        }
++    }
++
++    if (m_guardWindow) {
++        m_guardWindow->setGeometry(Xcb::toXNative(geometryF()));
++    }
++}
++#endif
++
+ /**
+  * Resizes the workspace after an XRANDR screen size change
+  */
+@@ -2462,16 +2500,7 @@ void Workspace::desktopResized(const QHash<Window *, LogicalOutput *> &oldOutput
+     }
+ 
+ #if KWIN_BUILD_X11
+-    if (rootInfo()) {
+-        NETSize desktop_geometry;
+-        desktop_geometry.width = Xcb::toXNative(m_geometry.width());
+-        desktop_geometry.height = Xcb::toXNative(m_geometry.height());
+-        rootInfo()->setDesktopGeometry(desktop_geometry);
+-    }
+-
+-    if (m_guardWindow) {
+-        m_guardWindow->setGeometry(Xcb::toXNative(geometry()));
+-    }
++    updateX11DesktopArea();
+ #endif
+ 
+     rearrange(oldOutputs);
+@@ -2572,7 +2601,8 @@ void Workspace::rearrange(const QHash<Window *, LogicalOutput *> &oldOutputs)
+ 
+     const QList<VirtualDesktop *> desktops = VirtualDesktopManager::self()->desktops();
+ 
+-    RectF workArea = m_geometry;
++    const RectF desktopArea = geometryF();
++    RectF workArea = desktopArea;
+     StrutRects restrictedArea;
+     QHash<const LogicalOutput *, RectF> screenAreas;
+     for (const LogicalOutput *output : std::as_const(m_outputs)) {
+@@ -2583,7 +2613,7 @@ void Workspace::rearrange(const QHash<Window *, LogicalOutput *> &oldOutputs)
+         if (!window->hasStrut()) {
+             continue;
+         }
+-        RectF r = adjustClientArea(window, m_geometry);
++        RectF r = adjustClientArea(window, desktopArea);
+ 
+         // This happens sometimes when the workspace size changes and the
+         // struted windows haven't repositioned yet
+@@ -2595,7 +2625,7 @@ void Workspace::rearrange(const QHash<Window *, LogicalOutput *> &oldOutputs)
+         for (const LogicalOutput *output : std::as_const(m_outputs)) {
+             if (!r.intersects(output->geometry())) {
+                 qCDebug(KWIN_CORE) << "Adjusted client area would exclude a complete screen, ignore";
+-                r = m_geometry;
++                r = desktopArea;
+                 break;
+             }
+         }
+@@ -2630,12 +2660,7 @@ void Workspace::rearrange(const QHash<Window *, LogicalOutput *> &oldOutputs)
+         m_restrictedArea = restrictedArea;
+ 
+ #if KWIN_BUILD_X11
+-        if (rootInfo()) {
+-            for (VirtualDesktop *desktop : desktops) {
+-                NETRect r(Xcb::toXNative(workArea));
+-                rootInfo()->setWorkArea(desktop->x11DesktopNumber(), r);
+-            }
+-        }
++        updateX11DesktopArea();
+ #endif
+ 
+         for (auto it = m_windows.constBegin(); it != m_windows.constEnd(); ++it) {
+diff --git a/src/workspace.h b/src/workspace.h
+index 604ef38..231aaec 100644
+--- a/src/workspace.h
++++ b/src/workspace.h
+@@ -150,6 +150,10 @@ public:
+      * Returns the geometry of this Workspace, i.e. the bounding rectangle of all outputs.
+      */
+     Rect geometry() const;
++    /**
++     * The bounding rectangle of all outputs, not rounded to whole logical pixels.
++     */
++    RectF geometryF() const;
+     StrutRects restrictedMoveArea(StrutAreas areas = StrutAreaAll) const;
+ 
+     bool initializing() const;
+@@ -607,6 +611,9 @@ private:
+     void setupWindowShortcut(Window *window);
+     bool switchWindow(Window *window, Direction direction, QPoint curPos, VirtualDesktop *desktop);
+     void desktopResized(const QHash<Window *, LogicalOutput *> &oldOutputs);
++#if KWIN_BUILD_X11
++    void updateX11DesktopArea();
++#endif
+ 
+     QList<Window *> constrainedStackingOrder();
+     bool areConstrained(const Window *below, const Window *above) const;
+diff --git a/src/x11window.cpp b/src/x11window.cpp
+index d572a9c..96a4d93 100644
+--- a/src/x11window.cpp
++++ b/src/x11window.cpp
+@@ -3788,21 +3788,21 @@ void X11Window::updateFullscreenMonitors(NETFullscreenMonitors topology)
+  * Calculates the bounding rectangle defined by the 4 monitor indices indicating the
+  * top, bottom, left, and right edges of the window when the fullscreen state is enabled.
+  */
+-Rect X11Window::fullscreenMonitorsArea(NETFullscreenMonitors requestedTopology) const
++RectF X11Window::fullscreenMonitorsArea(NETFullscreenMonitors requestedTopology) const
+ {
+-    Rect total;
++    RectF total;
+ 
+     if (auto output = workspace()->xineramaIndexToOutput(requestedTopology.top)) {
+-        total = total.united(output->geometry());
++        total = total.united(output->geometryF());
+     }
+     if (auto output = workspace()->xineramaIndexToOutput(requestedTopology.bottom)) {
+-        total = total.united(output->geometry());
++        total = total.united(output->geometryF());
+     }
+     if (auto output = workspace()->xineramaIndexToOutput(requestedTopology.left)) {
+-        total = total.united(output->geometry());
++        total = total.united(output->geometryF());
+     }
+     if (auto output = workspace()->xineramaIndexToOutput(requestedTopology.right)) {
+-        total = total.united(output->geometry());
++        total = total.united(output->geometryF());
+     }
+ 
+     return total;
+diff --git a/src/x11window.h b/src/x11window.h
+index a15d524..953cf5e 100644
+--- a/src/x11window.h
++++ b/src/x11window.h
+@@ -283,7 +283,7 @@ private:
+     void exportMappingState(int s); // ICCCM 4.1.3.1, 4.1.4, NETWM 2.5.1
+     bool isManaged() const; ///< Returns false if this client is not yet managed
+     void updateAllowedActions(bool force = false);
+-    Rect fullscreenMonitorsArea(NETFullscreenMonitors topology) const;
++    RectF fullscreenMonitorsArea(NETFullscreenMonitors topology) const;
+     void getResourceClass();
+     void getWmNormalHints();
+     void getWmClientMachine();

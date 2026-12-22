@@ -1,0 +1,24 @@
+PASS   : X11WindowTest::initTestCase()
+FAIL!  : X11WindowTest::testDesktopAreaFractionalScale(normal:220) Compared values are not the same
+   Actual   (Xcb::toXNative(window->frameGeometry().size())): QSize(3839x2160)
+   Expected (nativeSize)                                    : QSize(3840x2160)
+FAIL!  : X11WindowTest::testDesktopAreaFractionalScale(normal:185) Compared values are not the same
+   Actual   (Xcb::toXNative(window->frameGeometry().size())): QSize(3841x2161)
+   Expected (nativeSize)                                    : QSize(3840x2160)
+FAIL!  : X11WindowTest::testDesktopAreaFractionalScale(normal:155) Compared values are not the same
+   Actual   (Xcb::toXNative(window->frameGeometry().size())): QSize(3839x2161)
+   Expected (nativeSize)                                    : QSize(3840x2160)
+PASS   : X11WindowTest::testDesktopAreaFractionalScale(normal:200)
+FAIL!  : X11WindowTest::testDesktopAreaFractionalScale(scaled2x:220) Compared values are not the same
+   Actual   (Xcb::toXNative(window->frameGeometry().size())): QSize(3839x2160)
+   Expected (nativeSize)                                    : QSize(3840x2160)
+FAIL!  : X11WindowTest::testDesktopAreaFractionalScale(scaled2x:185) Compared values are not the same
+   Actual   (Xcb::toXNative(window->frameGeometry().size())): QSize(3841x2161)
+   Expected (nativeSize)                                    : QSize(3840x2160)
+FAIL!  : X11WindowTest::testDesktopAreaFractionalScale(scaled2x:155) Compared values are not the same
+   Actual   (Xcb::toXNative(window->frameGeometry().size())): QSize(3839x2161)
+   Expected (nativeSize)                                    : QSize(3840x2160)
+PASS   : X11WindowTest::testDesktopAreaFractionalScale(scaled2x:200)
+PASS   : X11WindowTest::cleanupTestCase()
+Totals: 4 passed, 6 failed, 0 skipped, 0 blacklisted, 542ms
+exit 6
