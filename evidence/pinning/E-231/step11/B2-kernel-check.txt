@@ -1,0 +1,12 @@
+first walk: {'enabled': 7, 'had': 1, 'skipped': 3, 'stop': None}
+objects/00/c9a6746aca543af8dff39894cfe8173afba21eb01c6fae33d52947222855ef.file         0 bytes kernel=3d248ca542a24fc62d1c43b916eae5016878e2533c88238480b26128a1f1af95
+objects/00/3e6b16cb75f48fb897eff3ae732f3154f6d203b53f33660f01b4c3b6bc2df9.file         1 bytes kernel=b3ea4d6eecd5ebe3f9388ce8a24b9bfafdd8d45388e7228ee4d270ca73f9f794
+objects/00/dd6837f284625bdb1cb68f1dbc85c5dc4d8b05bae24c94ed5f55c477326ea2.file      4095 bytes kernel=43eaac91708fdc3d8950343ad76d6a4e100aa4ada465f54a25da7663c8bee783
+objects/7f/a556ae17771093627f8e0326bf68b28fe3ff2b6af705fd5bf68254aace67c3.file      4096 bytes kernel=8d91d618c41c1915395c20514a3cff7fd1e0776dc1dea09345341c2d5f015a00
+objects/7f/fd456405207e87cf821001a44903b42e6c96d89a1670874b8dbb8909434618.file      4097 bytes kernel=297036f4cadc0779784784ecf1bac1a7860e25899c514854c9f61125984db142
+objects/ab/8867a250a343479dddb42d5e86fcb243d037162d10d31e266ca5d3525015ee.file    532497 bytes kernel=c95525da90c0a75b6970f688bddae0aa31639684682cc8a13104dc3502b8362a
+objects/ff/f64169d68d32b211d731325a928a216cf695f80d4d2db939e02ed606696c8b.file   1228805 bytes kernel=f171772f2d44bb33f27c24b9bcfc6920e5b5e6795b4d24dded0c31f299d89641
+second walk: {'enabled': 1, 'had': 8, 'skipped': 2, 'stop': None}
+all checks hold
+kernel_check.py exit 0
+scratch filesystem removed: 0

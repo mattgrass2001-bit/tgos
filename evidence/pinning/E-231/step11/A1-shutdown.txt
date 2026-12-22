@@ -1,0 +1,1 @@
+A1: the watcher's 'reboot now' line to 'reboot: Restarting system' (seen on the lab host): 2.5 s

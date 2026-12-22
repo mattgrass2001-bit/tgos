@@ -1,0 +1,22 @@
+######## timeout 60 ostree admin status
+* default 65b4668d1fd05e6fbc762a35d1373ac07ac01901138f18b83465e71b8c404053.0
+    origin: <unknown origin type>
+  default cba976f517d8fd7d0881da7165efc7adc410b387d0a6b6cbf29b51721730eead.0 (rollback)
+    origin: <unknown origin type>
+
+rc=0
+######## timeout 60 bootc status --format=json
+{"apiVersion":"org.containers.bootc/v1","kind":"BootcHost","metadata":{"name":"host"},"spec":{"bootOrder":"default","image":{"image":"registry.tgos.lab:5000/tgos:e263","signature":"containerPolicy","transport":"registry"}},"status":{"booted":{"cachedUpdate":null,"composefs":null,"downloadOnly":false,"image":{"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:e263","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:86589dc726c0659074f28d9099fe374a1bf02d643d0aebb8cd2359350e4bdaa5","timestamp":"2026-12-15T00:00:00Z","version":"45.20261207-tgos.0.1.8"},"incompatible":false,"ostree":{"checksum":"65b4668d1fd05e6fbc762a35d1373ac07ac01901138f18b83465e71b8c404053","deploySerial":0,"stateroot":"default"},"pinned":false,"softRebootCapable":true,"store":"ostreeContainer"},"readOnly":false,"rollback":{"cachedUpdate":null,"composefs":null,"downloadOnly":false,"image":{"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:0.1.8","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:9a5aacfd78cf2a841f8342c0c31efd38d27112e08e313de96237e6bcc66eec74","timestamp":"2026-12-15T00:00:00Z","version":"45.20261207-tgos.0.1.8"},"incompatible":false,"ostree":{"checksum":"cba976f517d8fd7d0881da7165efc7adc410b387d0a6b6cbf29b51721730eead","deploySerial":0,"stateroot":"default"},"pinned":false,"softRebootCapable":false,"store":"ostreeContainer"},"rollbackQueued":false,"staged":null,"type":"bootcHost","usrOverlay":null}}
+rc=0
+######## timeout 60 rpm-ostree status
+State: idle
+Deployments:
+● ostree-image-signed:docker://registry.tgos.lab:5000/tgos:e263
+                   Digest: sha256:86589dc726c0659074f28d9099fe374a1bf02d643d0aebb8cd2359350e4bdaa5
+                  Version: 45.20261207-tgos.0.1.8 (2026-12-07T04:43:55Z)
+
+  ostree-image-signed:docker://registry.tgos.lab:5000/tgos:0.1.8
+                   Digest: sha256:9a5aacfd78cf2a841f8342c0c31efd38d27112e08e313de96237e6bcc66eec74
+                  Version: 45.20261207-tgos.0.1.8 (2026-12-07T04:43:55Z)
+
+rc=0

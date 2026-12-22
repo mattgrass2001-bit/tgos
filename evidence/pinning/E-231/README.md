@@ -17,6 +17,8 @@ Step 9: an ISO install of the same build left every object without fs-verity and
 Step 10: on a start with the migration running no login answered until TuneD's start had failed; post-copy held the sysroot lock,
 `bootc status` timed out and `ostree config` waited in the kernel; a hard reset about 35 s in and a clean reboot 10 s in both left an
 unpinned start that came up; the third try took 12 min 37 s; the fourth start was pinned ([step10/](step10/)).
+Step 11 (E-263's build, e921e7f): logins at 13 to 14 s, the migration two minutes in; the walk 70 to 98 s without the lock, post-copy
+about 5 s with it; a power-profile switch waits for post-copy, and a remount's sync during the walk stalled one for 18.6 s ([step11/](step11/)).
 
 ## Step 1: the build (question 1)
 
