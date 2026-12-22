@@ -221,7 +221,9 @@ def fields(data: bytes) -> list[bytes]:
 EV_NO_ACTION, EV_SEPARATOR, EV_ACTION, EV_IPL, EV_EFI_ACTION = 0x3, 0x4, 0x5, 0xD, 0x80000007
 VARIABLE_DATA = (0x80000001, 0x800000E0, 0x800000E3, 0x800000E4)   # driver config, authority, SPDM policy and authority
 GRUB_PREFIXES = (b"grub_cmd: ", b"kernel_cmdline: ", b"module_cmdline: ", b"grub_kernel_cmdline ")
-LOG_ALGS = {0x0004: "sha1", 0x000B: "sha256", 0x000C: "sha384", 0x000D: "sha512"}
+LOG_ALGS = {0x0004: "sha1", 0x000B: "sha256", 0x000C: "sha384", 0x000D: "sha512", 0x0012: "sm3_256"}
+LOG_SIZES = {0x0004: 20, 0x000B: 32, 0x000C: 48, 0x000D: 64, 0x0012: 32}
+SECURE_BOOT_NAMES = {"SecureBoot", "PK", "KEK", "db", "dbx", "dbt", "dbr", "SetupMode", "AuditMode", "DeployedMode"}
 
 
 def firmware_events(raw: bytes) -> tuple[list[dict], dict[int, bytes]]:
@@ -243,15 +245,23 @@ def firmware_events(raw: bytes) -> tuple[list[dict], dict[int, bytes]]:
     if count > 8 or len(spec) < 28 + 4 * count:
         raise ValueError(f"its Spec ID event names {count} algorithms")
     sizes = dict(struct.unpack_from("<HH", spec, 28 + 4 * i) for i in range(count))
+    for alg, size in sizes.items():
+        # A size other than the algorithm's own would make this tool and tpm2_eventlog read other bytes as the data (RD-1).
+        if LOG_SIZES.get(alg) != size:
+            raise ValueError(f"its Spec ID event gives algorithm 0x{alg:04x} digests of {size} bytes")
     events, extends, locality, pos = [], [], 0, 32 + len(spec)
     while pos < len(raw):
         pcr, etype, n = u32(pos), u32(pos + 4), u32(pos + 8)
         p, digests = pos + 12, {}
+        if not 0 < n <= len(sizes):
+            raise ValueError(f"event {len(events)} carries {n} digests")
         for _ in range(n):
             if p + 2 > len(raw) or struct.unpack_from("<H", raw, p)[0] not in sizes:
                 raise ValueError(f"event {len(events)} has a digest of an algorithm the Spec ID event does not name")
             alg = struct.unpack_from("<H", raw, p)[0]
-            digests[LOG_ALGS.get(alg, f"0x{alg:04x}")] = raw[p + 2:p + 2 + sizes[alg]]
+            if LOG_ALGS[alg] in digests:
+                raise ValueError(f"event {len(events)} has two {LOG_ALGS[alg]} digests")
+            digests[LOG_ALGS[alg]] = raw[p + 2:p + 2 + sizes[alg]]
             p += 2 + sizes[alg]
         size = u32(p)
         if p + 4 + size > len(raw):
@@ -266,6 +276,10 @@ def firmware_events(raw: bytes) -> tuple[list[dict], dict[int, bytes]]:
             raise ValueError(f"event {len(events)} has no sha256 digest")
         extends.append((pcr, digests["sha256"]))
         events.append({"pcr": pcr, "type": etype, "bound": event_data_fits(pcr, etype, data, digests)})
+        # An event's type and PCR are not in its digest. A Secure Boot variable under a type whose digest does not cover its
+        # data, or an event in GRUB's PCR 8 that is not GRUB's, would be read with nothing to check it against (RD-2).
+        if events[-1]["bound"] is None and (variable_name(data) in SECURE_BOOT_NAMES or pcr == 8):
+            events[-1]["bound"] = False
     replay = {p: b"\xff" * 32 if 17 <= p <= 22 else bytes(32) for p in range(24)}
     if locality:
         replay[0] = bytes(31) + bytes([locality])
@@ -273,6 +287,16 @@ def firmware_events(raw: bytes) -> tuple[list[dict], dict[int, bytes]]:
         if pcr in replay:
             replay[pcr] = hashlib.sha256(replay[pcr] + digest).digest()
     return events, replay
+
+
+def variable_name(data: bytes) -> str | None:
+    """The variable's name if the data is exactly one UEFI_VARIABLE_DATA (GUID, name length, data length, name, data)."""
+    if len(data) < 32:
+        return None
+    name_len, data_len = struct.unpack_from("<QQ", data, 16)
+    if 32 + 2 * name_len + data_len != len(data):
+        return None
+    return data[32:32 + 2 * name_len].decode("utf-16-le", "replace")
 
 
 def event_data_fits(pcr: int, etype: int, data: bytes, digests: dict[str, bytes]) -> bool | None:
@@ -305,12 +329,21 @@ def check_event_data(files: dict[str, bytes], replayed: dict[int, bytes] | None,
             r.line("FAIL", "firmware log, two readers", f"tpm2_eventlog replays PCR {', '.join(map(str, differ))} otherwise "
                    "than this tool")
     wrong = [f"event {k} (PCR {e['pcr']}, type 0x{e['type']:x})" for k, e in enumerate(events) if e["bound"] is False]
-    if wrong:
-        r.line("FAIL", "firmware event data", f"its data is not what its digests cover: {', '.join(wrong[:5])}")
+    beyond = sorted({e["pcr"] for e in events if e["pcr"] >= 24})
+    if wrong or beyond:
+        r.line("FAIL", "firmware event data", "; ".join(
+            ([f"its data is not what its digests cover, or no digest covers it: {', '.join(wrong[:5])}"] if wrong else [])
+            + ([f"events for PCR {', '.join(map(str, beyond))}, which no TPM has"] if beyond else [])))
     else:
-        r.line("PASS", "firmware event data", f"the data of {sum(e['bound'] is True for e in events)} events (separators, "
-               "actions, Secure Boot variables and keys, GRUB's commands) is what their digests cover; withheld data and "
-               "loaded images are not covered by them")
+        # Only events in the PCRs that the quote binds count (RD-3).
+        bound = sum(e["bound"] is True for e in events if e["pcr"] in BOUND_PCRS)
+        r.line("PASS", "firmware event data", f"the data of {bound} events in PCRs {', '.join(map(str, BOUND_PCRS))} "
+               "(separators, actions, Secure Boot variables and keys, GRUB's commands) is what their digests cover; withheld "
+               "data and loaded images are not covered by them")
+    unquoted = sorted({e["pcr"] for e in events if 16 <= e["pcr"] < 24})
+    if unquoted:
+        r.line("NOTE", "firmware log, unquoted PCRs", f"it has events for PCR {', '.join(map(str, unquoted))}, which the quote "
+               "does not cover: nothing they say is shown")
 
 
 def check_ima(files: dict[str, bytes], quoted: dict[int, bytes], r: Report) -> None:

@@ -828,12 +828,12 @@ def events_of(raw: bytes):
         pos, k = p + 4 + size, k + 1
 
 
-def with_data_changed(pick):
-    """Change one byte of the data of the first event that `pick(pcr, type, data)` chooses; its digest stays."""
+def with_data_changed(pick, where: int = -1):
+    """Change one byte (at `where` in its data) of the first event that `pick(pcr, type, data)` chooses; its digest stays."""
     def change(b):
         raw = bytearray(base64.b64decode(b["event_log"]))
         k, pcr, etype, at, size = next(e for e in events_of(bytes(raw)) if pick(e[1], e[2], bytes(raw[e[3]:e[3] + e[4]])))
-        raw[at + size - 1] ^= 0x01
+        raw[at + where % size] ^= 0x01
         b["event_log"] = b64(bytes(raw))
     return change
 
@@ -843,7 +843,8 @@ EVENT_DATA_CASES = {
     "db-or-dbx-authority": lambda pcr, t, d: t == tcg.EV_EFI_VARIABLE_AUTHORITY,
     "separator": lambda pcr, t, d: t == tcg.EV_SEPARATOR,
     "firmware-action": lambda pcr, t, d: t == tcg.EV_EFI_ACTION,
-    "grub-command": lambda pcr, t, d: t == tcg.EV_IPL and pcr == 8 and d.startswith(b"grub_cmd: "),
+    "grub-command": (lambda pcr, t, d: t == tcg.EV_IPL and pcr == 8 and d.startswith(b"grub_cmd: "), 12),
+    "kernel-command-line": (lambda pcr, t, d: t == tcg.EV_IPL and pcr == 8 and d.startswith(b"kernel_cmdline: "), 18),
 }
 
 
@@ -852,7 +853,8 @@ EVENT_DATA_CASES = {
 def test_event_data_that_its_digest_does_not_cover_fails(tmp_path, case):
     """E-474. The replay uses only digests, so changed data with the old digest replays the same: a Secure Boot variable that
     says "on" while the TPM measured "off" would pass. The checker hashes the data of every event whose digest covers it."""
-    rc, seen, text = changed(tmp_path, with_data_changed(EVENT_DATA_CASES[case]))
+    pick, where = EVENT_DATA_CASES[case] if isinstance(EVENT_DATA_CASES[case], tuple) else (EVENT_DATA_CASES[case], -1)
+    rc, seen, text = changed(tmp_path, with_data_changed(pick, where))
     assert rc == 1 and seen["firmware event data"] == "FAIL" and seen["firmware log"] == "PASS", text
 
 
@@ -903,3 +905,120 @@ def test_a_log_that_this_tool_cannot_read_fails_its_event_data(tmp_path):
         b["event_log"] = b64(base64.b64decode(b["event_log"])[:-3])
     rc, seen, text = changed(tmp_path, cut)
     assert rc == 1 and seen["firmware event data"] == "FAIL" and "cannot read the log" in text, text
+
+
+# --- the review of E-474 (RD-1 to RD-5, evidence/attestation/e474/README.md) -----------------------------------------------
+ALG_IDS = {"sha1": 0x0004, "sha256": 0x000B, "sha384": 0x000C, "sha512": 0x000D}
+
+
+def rebuilt(raw: bytes, pick, *, spec=None, data=None, etype=None, extra_digests=(), pcr=None) -> bytes:
+    """The log again, with the first event that `pick(ev)` chooses changed; every digest it had stays."""
+    head = raw[:32 + struct.unpack_from("<I", raw, 28)[0]]
+    if spec:
+        body = spec(bytearray(head[32:]))
+        head = head[:28] + struct.pack("<I", len(body)) + bytes(body)
+    out, done = head, False
+    for ev in tcg.parse(raw).events:
+        digests = [(ALG_IDS[n], v) for n, v in ev.digests.items()]
+        d, t, p = ev.data, ev.type, ev.pcr
+        if not done and pick(ev):
+            done = True
+            d, t, p = (data(ev) if data else d), (etype if etype is not None else t), (pcr if pcr is not None else p)
+            digests += list(extra_digests)
+        out += struct.pack("<III", p, t, len(digests)) + b"".join(struct.pack("<H", a) + v for a, v in digests)
+        out += struct.pack("<I", len(d)) + d
+    assert done
+    return out
+
+
+def secure_boot_event(ev) -> bool:
+    return ev.type == tcg.EV_EFI_VARIABLE_DRIVER_CONFIG and "SecureBoot".encode("utf-16-le") in ev.data
+
+
+def flipped_value(ev) -> bytes:
+    return ev.data[:-1] + bytes([ev.data[-1] ^ 1])
+
+
+def log_changed(tmp_path, log: bytes) -> tuple[int, dict, str]:
+    return changed(tmp_path, lambda b: b.__setitem__("event_log", b64(log)))
+
+
+@needs_tools
+def test_a_digest_size_that_is_not_the_algorithms_own_fails(tmp_path):
+    """RD-1. The Spec ID event says SM3 digests have 2048 bytes. tpm2_eventlog reads 32, so it takes the bytes after them as
+    the event's data (a SecureBoot variable that says off), while a reader of the declared size takes the real data. The
+    sha256 digests, and so both replays, stay the same."""
+    raw = tcg.without_private_data((VEC / NAME / "eventlog.bin").read_bytes())
+
+    def declare(spec):
+        n = struct.unpack_from("<I", spec, 24)[0]
+        spec[28 + 4 * n:28 + 4 * n] = struct.pack("<HH", 0x0012, 2048)
+        struct.pack_into("<I", spec, 24, n + 1)
+        return spec
+
+    def hidden(ev):
+        forged = flipped_value(ev)
+        return forged + bytes(2048 - 32 - 4 - len(forged)) + struct.pack("<I", len(ev.data)) + ev.data
+    log = rebuilt(raw, secure_boot_event, spec=declare, data=hidden, extra_digests=[(0x0012, bytes(32))])
+    rc, seen, text = log_changed(tmp_path, log)
+    assert rc == 1 and seen["firmware event data"] == "FAIL" and "0x0012 digests of 2048 bytes" in text, text
+
+
+@needs_tools
+@pytest.mark.parametrize("case", ["secure-boot-variable-as-boot-variable", "kernel-command-line-without-its-prefix",
+                                  "grub-command-as-another-type"])
+def test_data_that_no_digest_covers_is_not_waved_through(tmp_path, case):
+    """RD-2. An event's type is not in its digest. Changing it, or the prefix GRUB's rule reads, must not switch the check off
+    for a Secure Boot variable or an event in GRUB's PCR 8."""
+    raw = tcg.without_private_data((VEC / NAME / "eventlog.bin").read_bytes())
+    if case == "secure-boot-variable-as-boot-variable":
+        log = rebuilt(raw, secure_boot_event, data=flipped_value, etype=tcg.EV_EFI_VARIABLE_BOOT)
+    elif case == "kernel-command-line-without-its-prefix":
+        log = rebuilt(raw, lambda ev: ev.pcr == 8 and ev.data.startswith(b"kernel_cmdline: "),
+                      data=lambda ev: b"kernel_cmdline:\tima=off\0")
+    else:
+        log = rebuilt(raw, lambda ev: ev.pcr == 8 and ev.data.startswith(b"grub_cmd: "), etype=tcg.EV_EVENT_TAG,
+                      data=lambda ev: b"grub_cmd: set debug=all\0")
+    rc, seen, text = log_changed(tmp_path, log)
+    assert rc == 1 and seen["firmware event data"] == "FAIL" and "no digest covers it" in text, text
+
+
+@needs_tools
+@pytest.mark.parametrize("pcr, word", [(23, "PASS"), (30, "FAIL")])
+def test_events_outside_the_quoted_pcrs_are_not_vouched_for(tmp_path, pcr, word):
+    """RD-3. A self-consistent event appended for PCR 23, which the quote does not cover, is named and not counted; one for
+    PCR 30, which no TPM has, fails."""
+    sys.path.insert(0, str(ROOT / "tests"))
+    import test_ima_seal as seal
+    raw = tcg.without_private_data((VEC / NAME / "eventlog.bin").read_bytes())
+    for d in ("before", "after"):
+        (tmp_path / d).mkdir()
+    _rc, seen0, text0 = changed(tmp_path / "before", lambda b: None)
+    log = raw + seal.tcg_event(pcr, tcg.EV_SEPARATOR, bytes(4))
+    rc, seen, text = log_changed(tmp_path / "after", log)
+    count = lambda t: re.search(r"^PASS firmware event data: the data of (\d+) events", t, re.M).group(1)  # noqa: E731
+    assert seen["firmware event data"] == word, text
+    if word == "PASS":
+        assert rc == 0 and count(text) == count(text0) and "NOTE firmware log, unquoted PCRs: it has events for PCR 23" in text
+    else:
+        assert rc == 1 and "PCR 30, which no TPM has" in text
+
+
+@pytest.mark.parametrize("change", ["two-sha256-digests", "no-digest"])
+def test_an_event_with_two_digests_of_one_algorithm_or_none_is_refused(change):
+    raw = tcg.without_private_data((VEC / NAME / "eventlog.bin").read_bytes())
+    k, pcr, etype, at, size = next(e for e in events_of(raw) if e[2] == tcg.EV_SEPARATOR)
+    pos = 32 + struct.unpack_from("<I", raw, 28)[0]
+    for _ in range(k):
+        n = struct.unpack_from("<I", raw, pos + 8)[0]
+        p = pos + 12
+        for _ in range(n):
+            p += 2 + {0x0004: 20, 0x000B: 32, 0x000C: 48, 0x000D: 64}[struct.unpack_from("<H", raw, p)[0]]
+        pos = p + 4 + struct.unpack_from("<I", raw, p)[0]
+    pcr, etype = struct.unpack_from("<II", raw, pos)
+    sha256 = struct.pack("<H", 0x000B) + hashlib.sha256(raw[at:at + size]).digest()
+    digests = sha256 * 2 if change == "two-sha256-digests" else b""
+    event = struct.pack("<III", pcr, etype, 2 if digests else 0) + digests + struct.pack("<I", size) + raw[at:at + size]
+    log = raw[:pos] + event + raw[at + size:]
+    with pytest.raises(ValueError, match="two sha256 digests" if digests else "carries 0 digests"):
+        checker.firmware_events(log)
