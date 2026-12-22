@@ -4827,7 +4827,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 
 **An older version is pinned at the shutdown when a change of the running one would push it out**
 
-- **Status:** accepted. UNIT (E-314); the boot menus were made by the real ostree 2026.4 in a chroot.
+- **Status:** accepted. UNIT (E-314); the boot menus were made by the real ostree 2026.4 in a chroot. VIRTUAL: steps 1 and 2 of the
+  VM case passed in a lab VM ([records](../evidence/fixes/keep-version/vm/README.md)).
 - **Context:** ostree keeps the running version, the loaded one and pinned ones, and removes the others when it writes the boot
   menu at the shutdown. After an update that leaves the version before. A local change (`rpm-ostree install`, a kernel parameter)
   loads the RUNNING version once more, and after the restart both entries are that version ([KI-181](known-issues.md), seen on the
@@ -4856,7 +4857,7 @@ Open decisions that only the project's owner can take are not recorded here unti
   - The boot menu can have a third line, `(ostree:2)`. greenboot's way back was not made for three; [D-158](#d-158) is needed with this.
   - The kept version is as old as the last update, with the security holes of its day, as the previous version always was.
   - `ostree admin pin` on the version that TGOS keeps already changes nothing. To keep it for good: `--unpin` it, then pin it again.
-  - UNIT only: no real shutdown was seen. **[UNTESTED]** on a PC and in a VM.
+  - Real shutdowns were seen in a lab VM only (VIRTUAL, [records](../evidence/fixes/keep-version/vm/README.md)). **[UNTESTED]** on a PC.
 - **Evidence:** E-314; `image/files/usr/libexec/tgos/tgos-keep-version`, `image/files/usr/lib/systemd/system/tgos-keep-version.service`,
   `tests/test_keep_version.py`, [record](../evidence/fixes/keep-version/README.md).
 
@@ -4864,7 +4865,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 
 **After GRUB's fallback TGOS itself makes the running version the boot menu's first entry**
 
-- **Status:** accepted. UNIT (E-315); the order was changed by the real ostree 2026.4.
+- **Status:** accepted. UNIT (E-315); the order was changed by the real ostree 2026.4. VIRTUAL: after GRUB's fallback in a lab VM the
+  version that works was the first entry and started again ([records](../evidence/fixes/keep-version/vm/README.md), step 3).
 - **Context:** when a version does not start four times, GRUB starts the second entry, and greenboot is to make that the default
   ([D-112](#d-112)). It runs `bootc rollback` or `rpm-ostree rollback`. bootc refuses if the failed version has local changes, so that version
   stays first ([KI-192](known-issues.md)). rpm-ostree puts the entry after the running one first: right with two entries, an even older
@@ -4886,7 +4888,8 @@ Open decisions that only the project's owner can take are not recorded here unti
   - A choice in the boot menu at the first start after an update becomes the default also on a PC with extra packages, as it did without them
     (greenboot cannot tell it from a fallback).
   - The next start after the fallback is the version that works, also if greenboot's own step failed.
-  - UNIT only. SELinux may see `ostree` started from greenboot's service for the first time: **[UNTESTED]**, a VM has to show it.
+  - SELinux may see `ostree` started from greenboot's service for the first time. In the lab VM the order was changed, but its denials were
+    not recorded: **[UNTESTED]** whether SELinux denied anything ([records](../evidence/fixes/keep-version/vm/README.md), "What this does not show").
 - **Evidence:** E-315; `image/files/usr/libexec/tgos/tgos-failed-updates` (`put_first`, `not_started`, `record`, `plan`), `tests/test_failed_updates.py`,
   [record](../evidence/fixes/keep-version/README.md), cases 12 and 13.
 

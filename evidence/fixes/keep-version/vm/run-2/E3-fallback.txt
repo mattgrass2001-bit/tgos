@@ -1,0 +1,30 @@
+## sudo ostree admin status
+* default a4c14c04f44e345b8acabcb35efd209051776d71135bfeeafda3deccad0ebd3b.0
+    origin: <unknown origin type>
+  default 87f2597aa9b9474efc790055b1dd00c6f6270bf5ea9a25f08ae3f57efe8bd21c.0 (rollback)
+    origin: <unknown origin type>
+  default cba976f517d8fd7d0881da7165efc7adc410b387d0a6b6cbf29b51721730eead.0
+    Pinned: yes
+    origin: <unknown origin type>
+## /var/lib/tgos/kept-version.json
+{"format": "tgos-kept-version/1", "kept": {"cba976f517d8fd7d0881da7165efc7adc410b387d0a6b6cbf29b51721730eead.0": 1797924602335731883}}
+
+## the boot entries
+title TGOS (Bazzite-based) (ostree:2)
+title TGOS (Bazzite-based) (ostree:1)
+title TGOS (Bazzite-based) (ostree:0)
+## tgos-keep-version and arm in this start and the shutdown before
+[    6.873838] tgos systemd[1]: Starting lab-stop-start.service - Lab (keep-version case): restart before greenboot's check in a deployment that has the package hello (lab VM only)...
+[    6.899462] tgos systemd[1]: Starting tgos-keep-version.service - TGOS: keep an older version to go back to when the running one is loaded once more...
+[    6.941679] tgos systemd[1]: Finished tgos-keep-version.service - TGOS: keep an older version to go back to when the running one is loaded once more.
+[    6.940297] tgos audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=tgos-keep-version comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    7.097755] tgos systemd[1]: Finished lab-stop-start.service - Lab (keep-version case): restart before greenboot's check in a deployment that has the package hello (lab VM only).
+[   10.649344] tgos greenboot[2552]:  INFO  greenboot::greenboot > running green check /usr/lib/greenboot/green.d/50-tgos-failed-updates
+[   18.582744] tgos greenboot[2552]:  INFO  greenboot::greenboot > green script /usr/lib/greenboot/green.d/50-tgos-failed-updates success!
+[   23.186583] tgos sudo[3399]:     tgos : PWD=/var/home/tgos ; USER=root ; COMMAND=/usr/sbin/cat /var/lib/tgos/kept-version.json
+[    1.604903] tgos kernel: rtc_cmos PNP0B00:00: alarms up to one day, y3k, 242 bytes nvram
+[    1.605101] tgos kernel: evm: security.apparmor
+[    1.605390] tgos systemd[1]: systemd 262.2-1.fc45 running in system mode (+PAM +AUDIT +SELINUX -APPARMOR +IMA +IPE +SMACK +SECCOMP +GNUTLS +OPENSSL +ACL +BLKID +CURL +ELFUTILS +FIDO2 +IDN2 +KMOD +LIBCRYPTSETUP +LIBCRYPTSETUP_PLUGINS +LIBFDISK +PCRE2 +PWQUALITY +P11KIT +QRENCODE +TPM2 +BZIP2 +LZ4 +XZ +ZLIB +ZSTD +BPF_FRAMEWORK +BTF +XKBCOMMON +UTMP +LIBARCHIVE)
+[    1.987236] tgos systemd[1]: systemd 262.2-1.fc45 running in system mode (+PAM +AUDIT +SELINUX -APPARMOR +IMA +IPE +SMACK +SECCOMP +GNUTLS +OPENSSL +ACL +BLKID +CURL +ELFUTILS +FIDO2 +IDN2 +KMOD +LIBCRYPTSETUP +LIBCRYPTSETUP_PLUGINS +LIBFDISK +PCRE2 +PWQUALITY +P11KIT +QRENCODE +TPM2 +BZIP2 +LZ4 +XZ +ZLIB +ZSTD +BPF_FRAMEWORK +BTF +XKBCOMMON +UTMP +LIBARCHIVE)
+[    4.937602] tgos systemd[1]: systemd 262.2-1.fc45 running in system mode (+PAM +AUDIT +SELINUX -APPARMOR +IMA +IPE +SMACK +SECCOMP +GNUTLS +OPENSSL +ACL +BLKID +CURL +ELFUTILS +FIDO2 +IDN2 +KMOD +LIBCRYPTSETUP +LIBCRYPTSETUP_PLUGINS +LIBFDISK +PCRE2 +PWQUALITY +P11KIT +QRENCODE +TPM2 +BZIP2 +LZ4 +XZ +ZLIB +ZSTD +BPF_FRAMEWORK +BTF +XKBCOMMON +UTMP +LIBARCHIVE)
+[    6.114194] tgos systemd[1]: Starting lab-stop-start.service - Lab (keep-version case): restart before greenboot's check in a deployment that has the package hello (lab VM only)...
