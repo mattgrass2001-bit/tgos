@@ -1,5 +1,5 @@
-"""Edge cases of the 1.0 release criteria, sections 6, 8 and 11 (docs/release-criteria-1.0.md): the TPM, the verifier and combined
-failures, run with the real programs and a software TPM (tests/softpc.py). E-350, E-351.
+"""Edge cases of the 1.0 release criteria, sections 6, 7, 8 and 11 (docs/release-criteria-1.0.md): the TPM, Protected Gaming Mode's
+checks, the verifier and combined failures, run with the real programs and a software TPM (tests/softpc.py). E-350, E-351.
 
 Each test names its case. The verdict of such a PC is never better than met_on_virtual_tpm: its TPM is a software one, and says so."""
 from __future__ import annotations
@@ -9,6 +9,8 @@ import contextlib
 import http.server
 import json
 import os
+import shutil
+import subprocess
 import threading
 import time
 import urllib.error
@@ -245,7 +247,7 @@ def test_6_2_and_11_8_the_perfectly_secure_brick(pc, verifier):
     assert pc.helper("attest").returncode == 0 and pc.snapshot()["verdict"]["state"] == VIRTUAL
 
 
-def test_6_11_hundreds_of_enrolled_keys_take_bounded_time(pc, verifier, tmp_path):
+def test_6_10_hundreds_of_enrolled_keys_take_bounded_time(pc, verifier, tmp_path):
     """500 certificates in shim's list. The list is not the one that was measured, so it is not believed either."""
     import struct
     der = (pc.maker.issuer).read_bytes().split(b"-----")[2]
@@ -281,7 +283,7 @@ def test_6_9_a_silent_certificate_service_is_named(pc, verifier, tmp_path, monke
     assert "EK certificate required" in error and "the maker's service gave none" in error and "Could not resolve host" in error
 
 
-def test_6_10_a_verifier_with_a_wrong_clock_gives_no_result_that_stays_current(pc, verifier):
+def test_6_12_a_verifier_with_a_wrong_clock_gives_no_result_that_stays_current(pc, verifier):
     for offset in (10 * YEAR, -25 * YEAR):
         verifier.kill()
         verifier.time_offset = offset
@@ -291,6 +293,75 @@ def test_6_10_a_verifier_with_a_wrong_clock_gives_no_result_that_stays_current(p
         att = saved(pc)
         assert att["current"] is False, att["lifetime_text"]
         assert "clock" in att["lifetime_text"]
+
+
+# --- section 7: the protection itself ------------------------------------------------------------------------------------
+def facts(**changes):
+    """The enforcement facts of a good protected start, with something changed, as the collectors would find them."""
+    import pm2_support
+    vec = softpc.VEC / "tgos-0.1.8-protected"
+    line = (vec / "runtime.txt").read_text().splitlines()[1].removeprefix("BOOT_IMAGE=")
+    return lambda boot_id: pm2_support.with_record(pm2_support.enforcement_ok(line, boot_id), **{
+        k: v(boot_id) if callable(v) else v for k, v in changes.items()})
+
+
+def unit(state, result="success") -> dict:
+    import pm2_support
+    good = {"mask_files": [], "load_state": "loaded", "active_state": "active", "sub_state": "exited", "result": "success", "unit_file_state": "static"}
+    bad = good | {"active_state": state, "sub_state": "dead" if state == "inactive" else state, "result": result}
+    return {pm2_support.PM2_UNITS[0]: bad, pm2_support.PM2_UNITS[1]: good}
+
+
+@pytest.mark.parametrize("case", [
+    {"units": unit("failed", "exit-code"), "hardening": None, "hardening_error": "no such file"},                # it failed at the start
+    {"units": unit("inactive"), "hardening": None, "hardening_error": "no such file"},                           # it never ran
+    {"pid1_capbnd": "000001ffffffffff"},                                                                         # it said ok, and PID 1 has the capability again
+])
+def test_7_2_and_7_4_a_hardening_service_that_failed_shows_in_every_verdict(pc, verifier, case):
+    """On the PC, in the snapshot that the dashboard shows, and at the verifier: with a good result from earlier in the same start."""
+    pc.config(verifier.url, verifier.key)
+    assert pc.helper("attest").returncode == 0 and pc.snapshot()["verdict"]["failing"] == []
+    pc.runtime = facts(**case)(pc.boot_id)
+    pc.helper("status")
+    verdict = pc.snapshot()["verdict"]
+    assert verdict["state"] == "not_met" and verdict["failing"] == ["PM-2"]
+    assert pc.tgos("status").returncode == 1
+    done = attest(pc, verifier.url, verifier.key)
+    result = json.loads(done.stdout)["result"]["verdicts"]["eac_linux_v2_platform_requirements"]
+    assert result["state"] == "not_met" and result["failing"] == ["PM-2"]
+    pc.runtime = {}
+    pc.helper("status")
+    assert pc.snapshot()["verdict"]["failing"] == []
+
+
+def test_7_6_checks_that_run_while_the_settings_change_stay_consistent(pc, tmp_path):
+    """Snapshots are made over and over while the protection goes and comes back, and several at once. Each one that a reader finds is whole,
+    and its verdict is the one of its own checks."""
+    commands = []
+    for name, runtime in (("good", {}), ("bad", facts(pid1_capbnd="000001ffffffffff")(pc.boot_id))):
+        pc.runtime = runtime
+        cmd = pc.command("helper", "status")
+        shutil.copy(cmd[cmd.index("run") + 1], tmp_path / f"{name}.json")
+        cmd[cmd.index("run") + 1] = str(tmp_path / f"{name}.json")
+        commands.append(cmd)
+    pc.runtime = {}
+    pc.helper("status")
+
+    def again(cmd):
+        for _ in range(4):
+            subprocess.run(cmd, capture_output=True, timeout=60)
+    writers = [threading.Thread(target=again, args=(c,)) for c in commands * 2]
+    for t in writers:
+        t.start()
+    seen, reads = set(), 0
+    while any(t.is_alive() for t in writers):
+        snap = pc.snapshot()                                                   # json.loads: half a file would raise
+        checks = {c["id"]: c["status"] for c in snap["checks"]}
+        assert snap["verdict"]["failing"] == [i for i in snap["verdict"]["failing"] if checks[i] != "pass"]
+        assert (snap["verdict"]["state"] == VIRTUAL) == (checks["PM-2"] == "pass")
+        seen.add(snap["verdict"]["state"])
+        reads += 1
+    assert seen == {VIRTUAL, "not_met"} and reads > 20
 
 
 # --- section 8: the verifier --------------------------------------------------------------------------------------------
@@ -435,7 +506,6 @@ def test_8_9_evidence_of_an_unknown_kind_is_refused_and_leaves_the_session_open(
 # --- section 11: several failures at once -------------------------------------------------------------------------------
 def test_11_3_two_identical_computers(pcs, verifier):
     """One disk is a copy of the other's, with the attestation key's files and the saved result. The copy inherits nothing."""
-    import shutil
     one, two = pcs(), pcs()
     one.config(verifier.url, verifier.key)
     assert state(attest(one, verifier.url, verifier.key)) == VIRTUAL

@@ -1,13 +1,17 @@
 """Edge cases of the 1.0 release criteria (docs/release-criteria-1.0.md), function by function: clocks that differ, a verifier that cannot
-write, a TPM that is busy or silent. No software TPM needed; tests/test_edge_attestation.py runs the whole chain. E-350, E-351."""
+write, a TPM that is busy or silent, a journal that is gone. No software TPM needed; tests/test_edge_attestation.py runs the whole chain. E-350, E-351."""
 from __future__ import annotations
 
 import errno
 import json
+import os
+import subprocess
+import sys
 import threading
 import types
 import urllib.error
 import urllib.request
+from pathlib import Path
 
 import pytest
 import test_dashboard_model as D
@@ -24,6 +28,8 @@ from tgos.verifier.service import clock_note, result_lifetime
 
 T = 1_796_300_000
 RESULT = {"issued_at": T, "expires_at": T + 600}
+REPO = Path(__file__).resolve().parents[1]
+FILES = Path(os.environ.get("TGOS_TEST_IMAGE_FILES") or REPO / "image" / "files")
 
 
 # --- clocks (D-175, KI-200) -----------------------------------------------------------------------------------------------
@@ -296,3 +302,65 @@ def test_root_s_files_seen_from_outside(tmp_path, monkeypatch):
     (tmp_path / "new").write_text("{}")                 # as long as before, written in the same moment: another file all the same
     (tmp_path / "new").rename(tmp_path / names[0])
     assert sources.root_files() != before and sources.root_files() == sources.root_files()
+
+
+# --- the journal is gone (KI-226) -----------------------------------------------------------------------------------------
+PROGRAMS = sorted(p for p in (FILES / "usr/libexec/tgos").iterdir()
+                  if p.is_file() and "\ndef log(prio" in p.read_text())
+LOG = """
+import importlib.machinery, importlib.util, os, sys
+sys.dont_write_bytecode = True
+sys.path.insert(0, sys.argv[2])
+loader = importlib.machinery.SourceFileLoader("program", sys.argv[1])
+m = importlib.util.module_from_spec(importlib.util.spec_from_loader("program", loader))
+loader.exec_module(m)
+m.log(4, "the first line that nobody reads")
+m.log(4, "the second")
+os.write(int(os.environ["SAY"]), b"the work went on")
+"""
+
+
+def without_a_journal(code, *argv, where):
+    """Run code whose stdout nobody can write to: a full device, or a pipe whose reader has ended, as when journald died. What it has to
+    say comes through a descriptor of its own."""
+    r, w = os.pipe()
+    say, said = os.pipe()
+    os.close(r)
+    out = w if where == "pipe" else os.open("/dev/full", os.O_WRONLY)
+    done = subprocess.Popen([sys.executable, "-c", code, *argv], stdout=out, stderr=subprocess.PIPE, pass_fds=(said,), text=True,
+                            env=os.environ | {"SAY": str(said)})
+    os.close(said)
+    err = done.communicate(timeout=60)[1]
+    text = os.read(say, 4096).decode()
+    for fd in {w, out, say}:
+        os.close(fd)
+    return done.returncode, text, err
+
+
+@pytest.mark.parametrize("where", ["pipe", "full"])
+@pytest.mark.parametrize("path", PROGRAMS, ids=lambda p: p.name)
+def test_a_program_goes_on_when_its_log_cannot_be_written(path, where):
+    """1.0 edge case 7.14. Before, the first line that could not be written ended the program: the measured sysctls were in force, but the
+    record that says so was missing, and an update's starts were not counted."""
+    rc, said, err = without_a_journal(LOG, str(path), str(REPO / "src"), where=where)
+    assert (rc, said) == (0, "the work went on"), err
+
+
+def test_which_programs_have_a_log():
+    assert {"tgos-protected-sysctl", "tgos-failed-updates", "tgos-update-rule", "tgos-keep-version"} <= {p.name for p in PROGRAMS}
+
+
+def test_the_measured_sysctls_are_put_in_force_and_recorded_without_a_journal(tmp_path):
+    prog = next(p for p in PROGRAMS if p.name == "tgos-protected-sysctl")
+    (tmp_path / "sys/kernel/yama").mkdir(parents=True)
+    (tmp_path / "sys/kernel/yama/ptrace_scope").write_text("0\n")
+    (tmp_path / "cmdline").write_text("root=x tgos.mode=protected sysctl.kernel.yama.ptrace_scope=1\n")
+    code = LOG[:LOG.index("m.log(4")] + """
+from pathlib import Path
+t = Path(sys.argv[3])
+rc = m.main(t / "cmdline", t / "sys", t / "out.json", t / "99.conf", t / "boot_id")
+os.write(int(os.environ["SAY"]), str(rc).encode())
+"""
+    rc, said, err = without_a_journal(code, str(prog), str(REPO / "src"), str(tmp_path), where="pipe")
+    assert rc == 0 and said in ("0", "1"), err
+    assert json.loads((tmp_path / "out.json").read_text())["schema"] == "tgos-protected-sysctl/1"

@@ -241,7 +241,7 @@ def test_an_update_loaded_after_three_starts_that_were_cut_off_is_not_listed():
     pc.shut_down("M")                                                          # restarted before greenboot's check has passed
     assert pc.menu == ["M", "A"]
     assert pc.start() == "healthy" and pc.booted == "A" and not pc.listed and "count_ended" not in pc.told
-    assert not pc.env.get("tgos_left")
+    assert not pc.env.get("tgos_left") and not any("because the count of its starts ended" in m for _, m in pc.logged)
     pc.shut_down("M")
     assert pc.start() == "healthy" and pc.booted == "M"
 

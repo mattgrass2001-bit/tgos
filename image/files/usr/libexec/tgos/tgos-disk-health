@@ -71,7 +71,10 @@ def clean(text) -> str:
 
 
 def log(prio: int, msg: str) -> None:
-    print(f"<{prio}>{msg}", flush=True)
+    try:
+        print(f"<{prio}>{msg}", flush=True)
+    except OSError:
+        sys.stdout = open(os.devnull, "w")               # the journal is gone: the work goes on without a log (KI-226)
 
 
 def ata_disks(sys_root: Path = Path("/sys")) -> list[str]:

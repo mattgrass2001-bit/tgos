@@ -184,7 +184,10 @@ def to_journal() -> bool:
 
 
 def log(prio: int, msg: str) -> None:
-    print((f"<{prio}>" if to_journal() else "") + msg, flush=True)
+    try:
+        print((f"<{prio}>" if to_journal() else "") + msg, flush=True)
+    except OSError:
+        sys.stdout = open(os.devnull, "w")               # the journal is gone: the work goes on without a log (KI-226)
 
 
 def run(cmd: list[str], timeout: int = 30) -> str:

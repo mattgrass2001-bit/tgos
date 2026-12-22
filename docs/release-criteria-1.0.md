@@ -1,0 +1,242 @@
+# What TGOS 1.0 has to pass
+
+The project's owner set these requirements on 2026-12-22, as "additional requirements before 1.0 can ever release", together with
+one principle: **test combinations of failures**. A PC may survive a network outage, a full disk and a failed update one at a time and be
+beyond recovery when all three happen together.
+
+Version 1.0 is not released until every case below that the project can run is **shown**, and the [release criteria](#release-criteria)
+hold. The owner also asked that tests which the project's agents cannot run are left out instead of being handed to a person. Those are
+listed in [Left out](#left-out-nobody-is-asked): nothing is claimed about them, nobody is asked to run them, and they do not
+hold up a release.
+
+This page is the home of the list and of each case's state. The evidence is in the records it links to.
+
+## How to read the tables
+
+**Priority:** P0 blocks a release, P1 is high, P2 is additional. The owner gave the cases of sections 5 and 9 to 11 no priority.
+
+**Where a case can be run:**
+
+| Mark | Meaning |
+|---|---|
+| U | in the unit tests or with real programs on one machine, without a virtual machine |
+| V | in a lab VM. Everything that destroys something (power cuts, firmware settings, encryption, interrupted writes) runs only there |
+
+**State:**
+
+| State | Meaning |
+|---|---|
+| **shown** | tried, with the expected result, at the level given ([levels](status.md#verification-levels)). For a case marked V, UNIT alone is "partly" |
+| **partly** | a part was tried; the row says which part is left |
+| **to run** | not tried. A case marked V goes into the lab's queue ([what the lab has to run](#what-the-lab-has-to-run)) |
+| **open** | tried or read, and TGOS does not do what the case asks. The row names the known issue |
+
+E- numbers are rows of [DEVELOPMENT.md](../DEVELOPMENT.md) section 4, KI- numbers are in [known-issues.md](known-issues.md), D- numbers in
+[decisions.md](decisions.md). "Edge record" is [evidence/edge-cases-1.0](../evidence/edge-cases-1.0/README.md).
+
+## 1. Boot, shutdown and recovery
+
+| No. | Pri. | Case | Run | State |
+|---|---|---|---|---|
+| 1.1 | P0 | Power loss in the first start after an update, and again during the automatic way back | U, V | **partly** (UNIT, E-352): the power cut before every single write of GRUB, greenboot and TGOS, up to three times in a row, ends in a working version. Before D-176 the PC could start the broken version for good (KI-207). GRUB's part was compared with the real GRUB (VIRTUAL, 240 starts). A whole VM is left |
+| 1.2 | P0 | The disk password's prompt waits for six hours. Does the count of starts take the update back? | V | **partly** (VIRTUAL, E-353): the prompt of the real kernel and TGOS's initramfs waited 90 minutes and then took the password. GRUB counts once, before the prompt, and nothing behind the prompt has a time limit. Six hours are left |
+| 1.3 | P0 | The previous version does not start either when the way back happens | U, V | **partly** (UNIT, E-352): no order of entries helps; a version chosen in the boot menu that works again stays. After an extra package a third, older version is kept (E-314). A VM is left |
+| 1.4 | P0 | General mode right after an update, before Protected Gaming Mode ever started | U, V | **partly** (UNIT): the count is about the version, not the mode, and the first protected start is counted too (D-135, D-176). A VM is left |
+| 1.5 | P0 | An older version is chosen in the boot menu while the way back is pending | U, V | **shown** (UNIT, E-352; VIRTUAL for a version chosen during a count, E-273). With 0.1.8 as the older version, the choice becomes the default (D-135) |
+| 1.6 | P0 | A BIOS update resets the firmware settings and the boot order | V | **to run**. The way back to the screen that enrolls the kernel's key is VIRTUAL (E-072, E-144) |
+| 1.7 | P1 | Power loss while the PC shuts down with a loaded update | U, V | **partly** (UNIT, E-352, before every write; VIRTUAL for a shutdown during the update, E-202). A cut in a VM is left |
+| 1.8 | P1 | The screen that enrolls the kernel's key is cancelled again and again | V | **partly** (VIRTUAL once, E-144). Several times in a row is left |
+| 1.10 | P1 | The clock chip's battery dies and the clock says 2001 | U, V | **partly** (UNIT for the attestation, E-350). A start is left |
+| 1.12 | P2 | The power button at every stage of the start | V | **to run** |
+
+## 2. Updates and packages
+
+| No. | Pri. | Case | Run | State |
+|---|---|---|---|---|
+| 2.1 | P0 | The internet goes at 99.9 % of an update, then a restart | V | **to run** |
+| 2.2 | P0 | The disk is full between the download and the deployment | V | **to run** |
+| 2.3 | P0 | `/boot` is full while the rest has room | U, V | **partly** (UNIT, E-352): with a boot menu that cannot be written, each count still ends in the version that works. A VM is left |
+| 2.4 | P0 | An update by hand at the moment when the daily one starts | U, V | **partly** (UNIT: two runs of TGOS's own programs wait for each other, E-087). The two updaters themselves are left |
+| 2.5 | P0 | An extra package does not fit the new base | V | **to run** |
+| 2.6 | P0 | Five versions are skipped | U, V | **partly**: agents and verifiers from 0.1.6 to now work with each other (UNIT, E-350); one version skipped in a VM (E-145). The oldest published version to the newest is left |
+| 2.7 | P0 | An update writes data that the version before cannot read | U, V | **partly**: the list of failed versions and the update notes of now are read by 0.1.8's programs (UNIT, edge record). Data of apps and games is the person's own; no version of TGOS changes it |
+| 2.8 | P1 | GitHub cannot be reached for 30 days | U, V | **partly**: greenboot's own network checks are off in the base, so a start without a network passes (read from the base, edge record); a failed update is tried again (UNIT, E-327). A VM is left |
+| 2.9 | P1 | The network changes from one card to another in the middle of a download | V | **to run**, with two network cards |
+| 2.10 | P1 | From the NVIDIA edition to the desktop edition with an update pending | V | **partly** (VIRTUAL without a pending update, E-041, E-144) |
+| 2.11 | P1 | A package is installed, removed and installed again before a restart | U, V | **partly** (UNIT: random histories of packages, updates and ways back, E-314, and again with D-176) |
+| 2.12 | P1 | Three days of sleep with a loaded update | U, V | **partly** (UNIT: a hibernation with a loaded update keeps the count, E-352; the checks run again after a sleep, E-351). A VM is left |
+| 2.13 | P2 | A release comes out while the one before is being downloaded | V | **to run** |
+
+## 3. Hardware and storage
+
+| No. | Pri. | Case | Run | State |
+|---|---|---|---|---|
+| 3.1 | P0 | Two equal disks during the installation | V | **to run**. Two different disks: VIRTUAL (E-052) |
+| 3.2 | P0 | A shared EFI partition that is nearly full | U, V | **partly** (UNIT for the key file, KI-51, E-226). An installation is left |
+| 3.3 | P0 | The installation stick is pulled out halfway | V | **to run** |
+| 3.4 | P0 | The drive with the games disappears | V | **to run**, without a game: the desktop and TGOS's programs stay usable |
+| 3.5 | P0 | A Windows with BitLocker on another disk | V | **partly**: every advice that touches firmware settings warns about BitLocker (UNIT, E-134); an installation next to a Windows-like disk leaves it alone (VIRTUAL, E-052) |
+| 3.6 | P1 | The installation was cloned to a larger disk, and both are connected | V | **to run** |
+| 3.7 | P1 | A new motherboard with the old TGOS disk | U, V | **partly** (UNIT: another TPM and another board are judged anew, nothing is inherited, E-350). A VM with new firmware and a new TPM is left |
+| 3.8 | P1 | The memory size changes between loading and starting an update | V | **to run** |
+| 3.9 | P1 | A disk returns read errors now and then | V | **to run**. The disk check that would warn is UNIT (E-124) and PHYSICAL for good disks (E-340) |
+| 3.10 | P1 | A USB hub with keyboard, mouse, sound and storage goes at once | V | **to run** |
+| 3.11 | P1 | 8 GB of memory and no swap | V | **to run**, with 6 GB (the lab's limit is 8 GB in all) |
+| 3.12 | P2 | More than ten disks | V | **to run** |
+
+## 5. Everyday use
+
+| No. | Case | Run | State |
+|---|---|---|---|
+| 5.1 | The wireless keyboard's battery is empty at the disk password | V | **partly**: as 1.2, the prompt waits without a limit |
+| 5.2 | A user name with accents, spaces or other scripts, where supported | U, V | **to run** |
+| 5.3 | Another keyboard layout, and special characters in the disk password | V | **to run** |
+| 5.4 | The language is changed after the installation | U, V | **partly** (UNIT: every script of TGOS reads other programs' output in one fixed language) |
+| 5.5 | Two desktop sessions at once | V | **to run** |
+| 5.7 | Sleep while a Flatpak is installed | V | **to run** |
+| 5.8 | The home folder is full | V | **to run**. On TGOS it shares one file system with the system, so this is also case 2.2 |
+| 5.9 | KDE's compositor restarts behind a full-screen program | V | **to run**, with a program drawn in software |
+| 5.11 | Two controllers with the same identifiers | V | **to run**, with made-up controllers |
+| 5.12 | No internet in the first week | U, V | **partly**: as 2.8 |
+| 5.13 | Seven days without a restart | V | **to run** |
+| 5.14 | The time zone changes while an update is scheduled | U | **shown** (UNIT, the image's own systemd, edge record): the timer moves to 4 o'clock of the new zone |
+| 5.15 | A network folder with games that cannot be reached at the start | V | **to run** |
+| 5.16 | The dashboard is started 30 times at once | U | **shown** (UNIT, real GTK, E-351): one window, one process at the end |
+
+## 6. Secure Boot and TPM
+
+| No. | Pri. | Case | Expected | Run | State |
+|---|---|---|---|---|---|
+| 6.1 | P0 | The TPM stops answering after a good result | the result no longer counts | U | **shown** (UNIT, E-350; a silent TPM ends the result in `tgos status` and the dashboard, KI-204) |
+| 6.2 | P0 | Secure Boot's settings change between two starts | judged anew | U | **shown** (UNIT, E-350; PHYSICAL for one start with Secure Boot on, E-064) |
+| 6.3 | P0 | The TPM is cleared or taken over after the installation | validated again | U | **shown** (UNIT, E-350). The development PC's TPM is never cleared |
+| 6.4 | P0 | The firmware's log is cut short or unreadable | never a pass | U | **shown** (UNIT, E-350: cut between any two events; earlier E-218, E-247) |
+| 6.5 | P0 | A certificate that was trusted is revoked | the documented rule | U | **shown** (UNIT: programs on Microsoft's list, E-155; TPM certificates, E-237) |
+| 6.6 | P0 | A firmware update changes the measurements | explained, not trusted by itself | U | **shown** (UNIT, E-350) |
+| 6.7 | P0 | A virtual TPM that behaves like a real one | stays classified as virtual | U, V | **shown** remotely (UNIT, E-350; VIRTUAL in every release run). Locally only the VM is detected: **open**, KI-42 |
+| 6.8 | P1 | The TPM is busy during the start | a few tries, and an honest state | U | **shown** (UNIT, E-350, KI-204) |
+| 6.9 | P1 | The maker's certificate service is down | the missing check is explained | U | **shown** (UNIT, E-350, KI-203) |
+| 6.10 | P1 | Hundreds of enrolled certificates | bounded time and memory | U | **shown** (UNIT, E-350) |
+| 6.11 | P1 | The TPM's firmware is updated | read again | U | **partly** (UNIT: nothing about a TPM is kept from one start to the next; versions with known faults are named, E-102) |
+| 6.12 | P1 | Certificates cannot be judged because the clock is wrong | the doubt is named | U | **shown** for the PC's clock (UNIT, E-350, KI-200). A verifier cannot tell that its own clock is wrong (D-175) |
+
+## 7. Protected Gaming Mode while it runs
+
+| No. | Pri. | Case | Run | State |
+|---|---|---|---|---|
+| 7.1 | P0 | The dashboard ends while a game runs | U, V | **partly**: the dashboard only reads; nothing that enforces depends on it. A check in a VM is left |
+| 7.2 | P0 | A hardening service fails during the start | U, V | **partly** (UNIT and VIRTUAL for single protections, E-023, E-038). The status after a failed service is left |
+| 7.3 | P0 | Sleep after a good result | U, V | **partly** (UNIT with the real systemd, E-351: the checks run again after every kind of sleep, KI-206). A VM is left |
+| 7.4 | P0 | A security service restarts during a game | V | **to run** |
+| 7.5 | P0 | Settings change while the dashboard shows a good result | U | **shown** (UNIT, E-351, KI-205: an open window looks again every ten seconds) |
+| 7.6 | P0 | Checks run while the settings change | U | **to run** |
+| 7.7 | P0 | A device is plugged in after the DMA check | V | **to run** |
+| 7.8 | P0 | A check that passed can no longer be made | U | **shown** (UNIT, E-350, E-351: an old or missing answer is never green) |
+| 7.9 | P0 | General mode is chosen and then cancelled before the restart | U, V | **to run** |
+| 7.10 | P0 | An older version has another policy than the dashboard | U | **shown** by design: the dashboard, the policy and the checks are one image, and a result is kept for one start only (UNIT, E-350: evidence of an earlier start is refused) |
+| 7.11 | P1 | The clock jumps in a protected session | U | **shown** (UNIT, E-350, KI-200, KI-201) |
+| 7.12 | P1 | Services start in another order because the disk is slow | U, V | **partly** (UNIT: the build refuses an ordering cycle, E-321; disks get 90 s, E-322). A slowed disk in a VM is left |
+| 7.13 | P1 | Checks under full load of processor and memory | U | **partly** (UNIT for the verifier and the agent, edge record). The local checks in a VM are left |
+| 7.14 | P1 | The log cannot be written while the enforcement goes on | V | **to run** |
+
+## 8. Remote attestation and the verifier
+
+| No. | Pri. | Case | Expected | Run | State |
+|---|---|---|---|---|---|
+| 8.1 | P0 | The verifier restarts in the middle of a session | ends or starts again safely | U | **shown** (UNIT, E-350) |
+| 8.2 | P0 | A result expires while it is on the screen | no longer shown as current | U | **shown** (UNIT, E-350, E-351, KI-205) |
+| 8.3 | P0 | The verifier's signing key changes during a session | an explicit change of trust | U | **shown** (UNIT, E-350) |
+| 8.4 | P0 | Two PCs behind one public address | independent sessions | U | **shown** (UNIT, E-350) |
+| 8.5 | P0 | PC and verifier disagree about the time | a clear failure or doubt | U | **shown** (UNIT, E-350, KI-200, D-175) |
+| 8.6 | P0 | The internet goes right after the evidence was sent | trying again is safe | U | **shown** (UNIT, E-350) |
+| 8.7 | P0 | The verifier's disk is full | refused, never accepted | U | **shown** (UNIT, E-350, KI-202) |
+| 8.8 | P0 | Evidence from an earlier start | refused | U | **shown** (UNIT, E-350) |
+| 8.9 | P1 | Incomplete or unknown evidence | refused, no crash | U | **shown** (UNIT, E-350; fuzzed in E-218, E-247) |
+| 8.10 | P1 | The revocation data grows old during an outage | the documented rule | U | **shown** (UNIT, E-237: the list is part of the version, and its date is told; D-119) |
+| 8.11 | P1 | Agent and verifier of different versions | they agree, or refuse clearly | U | **shown** (UNIT, E-350: 0.1.6, 0.1.7, 0.1.8 and `dev` in all pairs) |
+| 8.12 | P1 | Many real PCs at once for a long time | bounded, and it recovers | U | **partly** (UNIT, E-350, on one machine). The development verifier is not made for a public network: **open**, KI-31 |
+
+## 9. Supply chain and releases
+
+| No. | Case | Run | State |
+|---|---|---|---|
+| 9.1 | An authentic update that is older than the installed version | U, V | **open**, KI-11: it is accepted, because taking a version back needs it. The publishing run warns (E-149), and a relying party can refuse old releases (E-266) |
+| 9.2 | A correct signature for the other edition | V | **shown** (VIRTUAL, E-037, E-041: a signature counts only for the image name it was made for; both editions are signed under names of their own) |
+| 9.3 | The published image is not the tested one | U, V | **shown** (E-055 to E-059: GitHub's build must have the tested digest, or nothing is published) |
+| 9.4 | The main signing key is lost | V | **partly**: every installed system accepts the spare too ([threat model, R8](threat-model.md)). A version signed with a spare is left, with lab keys |
+| 9.5 | The spare key is used for the first time | V | **to run**, with lab keys. The real keys are the owner's |
+| 9.6 | A key is revoked while an update that it signed is loaded | V | **to run**, with lab keys |
+| 9.7 | A PC was off during several changes of keys | V | **to run**, with lab keys. By the rule, a PC that missed two changes knows neither key any more: **open** until a bridge is shown |
+| 9.8 | The registry answers with old data | V | **to run**. It looks like "no update", as 9.1 |
+| 9.9 | GitHub fails halfway through publishing | V | **partly** (the scripts against a local registry, E-054, E-055: images are signed together only after both were built, and PCs follow a version only after a second, separate run) |
+| 9.10 | The desktop edition is published, the NVIDIA one is not | V | **partly**, as 9.9 |
+| 9.11 | A release holds a development credential or a lab setting | U | **partly** (UNIT: the build stops at the lab's keys and settings it knows). A search of the whole image is left |
+| 9.12 | A new installation from an ISO that is several versions old | V | **partly** (VIRTUAL, one version old, E-059) |
+| 9.13 | The lab's build and GitHub's build differ | U | **shown** (E-055, E-059: then nothing is published) |
+| 9.14 | The release server is gone for good, and the PC goes back to Bazzite | V | **shown** (VIRTUAL, E-039, E-144), from Bazzite's own registry |
+
+## 10. Anti-cheat and real games
+
+Every case of this section needs a real game, an account or a graphics card. See [Left out](#left-out-nobody-is-asked). One is the
+project's own work: comparing the cost of TGOS with stock Bazzite (VIRTUAL, E-040), which has a harness for real games
+([game-performance-measurement.md](game-performance-measurement.md)).
+
+## 11. Combinations
+
+| No. | Case | Run | State |
+|---|---|---|---|
+| 11.1 | **The forgotten computer:** six months offline, a wrong clock, expired data, missed versions, a new signing key | U, V | **partly** (UNIT for the attestation, E-350). The PC itself is left, with lab keys |
+| 11.2 | **The ship of Theseus:** network card, memory, disk and at last the board are replaced, one per start | V | **to run**. The graphics card stays |
+| 11.3 | **Two identical computers:** a cloned disk in a second PC of the same kind | U, V | **partly** (UNIT, E-350: two PCs with the same disk are two identities, and neither takes the other's result) |
+| 11.4 | **The worst possible Tuesday:** many failures in one moment | U, V | **partly** (UNIT for the attestation's side, E-350). Update, network loss, full memory and sleep at once are left; the graphics card's part is left out |
+| 11.5 | **The time traveler:** years ahead, then the right date again | U, V | **partly** (UNIT, E-350). Timers and logs in a VM are left |
+| 11.6 | **The zombie update:** load an update, General mode, a package, cancel, an older version, the update again | U, V | **partly** (UNIT, random histories, E-314). This one order in a VM is left |
+| 11.7 | **The infinitely patient user:** twelve hours at every prompt | V | **partly**, as 1.2 |
+| 11.8 | **The perfectly secure brick:** a real firmware update makes the PC fail its verdict | U, V | **partly** (UNIT, E-350: the failing check says why, and General mode is untouched by it) |
+| 11.9 | **The abandoned distribution:** GitHub and the verifier are gone | V | **shown** (VIRTUAL, E-039, E-144: back to Bazzite with files kept). Months without an answer are 2.8 |
+| 11.10 | **The clean reinstall that is not clean:** home, firmware entries, keys and game drives are kept | V | **to run**. Leftovers of another Linux are PHYSICAL (E-062, E-063) |
+
+## Release criteria
+
+The owner's proposal of 2026-12-22, "engineering targets, not official certification standards".
+
+| Requirement | Target | State |
+|---|---|---|
+| Confirmed P0 defects | 0 unresolved | Open: 6.7's local half (KI-42). The other P0 cases have no known defect, but many are not shown yet |
+| Starts in a row without a fault | 50 | To run in a VM |
+| Cycles of update and way back | 10 | To run in a VM |
+| Cycles of sleep and wake-up | 50 | To run in a VM. The development PC: five of five (PHYSICAL, E-340) |
+| Days without a restart | 7 | To run in a VM, on a PC that stays on |
+| Protected matches per title that is called supported | 10 | Not something the project can run. So no title is called supported on the project's word; [the matrix](game-compatibility-matrix.md) says what was seen |
+| Physical PCs | at least 3 | One. The project has no others, so 1.0 has to say on how many PCs it was seen |
+| Unexplained false passes of a security check | 0 | None known. Every one that was found is explained and closed ([known-issues.md](known-issues.md)) |
+| Supported ways of recovery that fail for good | 0 | None known since D-176 (UNIT). The VM cases of section 1 decide |
+| An independent build with the same image digest | equal | Shown for each release: the lab's and GitHub's digests are equal, or nothing is published (E-055, E-059, [reproducibility](../evidence/M4/reproducibility.txt)). ISOs are not reproducible (KI-40) |
+
+The two rows that need people and hardware the project does not have (matches, physical PCs) are targets that the owner set and only the
+owner can change. They are not asked for here.
+
+## What the lab has to run
+
+The VM cases are written as one script, [lab/edge-cases-test.sh](../lab/edge-cases-test.sh) (**[UNTESTED]** until its first run is recorded).
+It works on copies of the lab's disks. The lab is shared, so its runs wait in the release work's queue, and all VMs together stay under 8 GB.
+
+## Left out: nobody is asked
+
+These need a real graphics card, monitor, game, account, or hardware that would have to be broken. The project's agents cannot run them.
+What happens to be known from the owner's own use is linked, and is no substitute.
+
+| No. | Case | Known |
+|---|---|---|
+| 1.9 | A start without a monitor, which is connected five minutes later | - |
+| 1.11 | Firmware that needs minutes for a broken USB device | GRUB has not started then, so nothing is counted (read from the sources) |
+| 4.1 to 4.3 | Graphics memory full together with RAM; a graphics reset in a protected match; a hang while the compositor recovers | KI-82, E-330: a full graphics memory can end the session |
+| 4.4 to 4.9 | Monitor sleep in HDR, another cable, HDR on and off, two different monitors, another controller, updates at full graphics memory | The monitor wakes after a long sleep (PHYSICAL, the owner's report, E-129) |
+| 4.10 | Two Proton versions at once | - |
+| 4.11 | Shader files fill the disk | The disk's side is 2.2 and 5.8 |
+| 4.12 | Another maker's graphics card without a new installation | - |
+| 4.13 to 4.15 | 24 hours paused, Remote Play in HDR, a new resolution while recording | - |
+| 5.6 | Switching users while a game runs | - |
+| 5.10 | All sound devices go during a call | - |
+| 10.1 to 10.14 | Matches, reconnects, updates during matches, two anti-cheats, overlays, recording, input tools, new Proton versions, the vendor's own checker | Whole matches in Fortnite and one round in Goose Goose Duck (PHYSICAL, E-122, E-065) |
+| 11.2, 11.4 | The graphics card's part of these two | - |

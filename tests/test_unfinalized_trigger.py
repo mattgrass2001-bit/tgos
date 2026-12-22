@@ -1252,6 +1252,14 @@ def test_where_bootc_cannot_tell_the_default_a_count_is_left_alone(fu):
     assert pc.env == env and "cannot tell whether it is the default one" in fu.logged[-1][1]
 
 
+def test_only_the_version_that_greenboot_went_back_from_is_noted_as_left(fu):
+    """The journal says that greenboot went back, and the name in tgos_counted is of a version that is not the other one in the menu."""
+    env = {"boot_success": "0", "tgos_counted": "running:" + NEW}
+    pc = on(fu, PC([d(RUNNING, booted=True), d(OLDER)], env))
+    pc.went_back = True
+    assert fu.main(["tgos-failed-updates", "unfinalized"]) == 0 and pc.env == env
+
+
 def test_a_left_version_that_is_the_first_entry_gets_no_second_round(fu):
     """`left_again` is for the version that GRUB starts as the second entry. The first one gets its start by itself."""
     env = {"boot_success": "0", "boot_counter": "-1", "tgos_left": NEW}

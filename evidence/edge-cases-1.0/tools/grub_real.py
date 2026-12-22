@@ -71,8 +71,8 @@ def started(n: int, kinds: dict, menu: list, env: dict, glued: bool):
         "-drive", f"if=pflash,format=raw,readonly=on,file={OVMF}/OVMF_CODE_4M.fd", "-drive", f"if=pflash,format=raw,file={d}/vars.fd",
         "-drive", f"if=virtio,format=raw,readonly=on,file={WORK}/esp.img", "-drive", f"if=virtio,format=raw,cache=writethrough,file={d}/boot.img")],
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    # A kernel says its first line about 5 s after the start, 20 s when GRUB first waits for a key after an error; 45 s without one: its menu.
-    said, until = "menu", time.time() + 45
+    # A kernel says its first line about 5 s after the start, 20 s when GRUB first waits for a key after an error; 90 s without one: its menu.
+    said, until = "menu", time.time() + 90
     while time.time() < until:
         text = log.read_bytes().decode(errors="replace") if log.exists() else ""
         if m := re.search(r"entry=(\w)\.", text):

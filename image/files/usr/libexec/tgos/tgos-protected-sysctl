@@ -58,7 +58,10 @@ _DROPIN_KEY = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.:@+,-]*")
 
 
 def log(prio: int, msg: str) -> None:
-    print(f"<{prio}>{msg}", flush=True)
+    try:
+        print(f"<{prio}>{msg}", flush=True)
+    except OSError:
+        sys.stdout = open(os.devnull, "w")               # the journal is gone: the work goes on without a log (KI-226)
 
 
 def same_value(a: str, b: str) -> bool:
