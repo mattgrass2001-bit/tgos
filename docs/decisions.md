@@ -210,7 +210,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-232](#d-232) | The base's rule that keeps HDMI and DisplayPort sound awake stays as Bazzite has it | accepted, for the version after 0.1.9 | 2026-12-22 |
 | [D-233](#d-233) | 0.1.10 is made on Bazzite 45.20261221 with kernel 7.3.9 now: without the driver for Fanatec wheels, and with a freeze on some ASUS boards named at the top of its notes | accepted | 2026-12-22 |
 | [D-234](#d-234) | greenboot's health check starts after TuneD, so that TuneD does not wait for the lock of greenboot's way back | accepted, for the version after 0.1.9 | 2026-12-22 |
-| [D-281](#d-281) | Work on a PC that people use has a memory limit that the kernel enforces: `tools/capped.sh` for commands, 8 GiB for the lab, none of it during a game, and the project's programs go first | accepted | 2026-12-22 |
+| [D-281](#d-281) | Work on a PC that people use has a memory limit that the kernel enforces: `tools/capped.sh` for commands, 7 GiB for the lab, no lab during a game, and the project's programs go first | accepted | 2026-12-22 |
 | [D-238](#d-238) | The walk that gives files fs-verity goes by inode, rests after each sync and fits its portions to the disk | accepted, for the version after 0.1.9; VIRTUAL | 2026-12-22 |
 
 ## Records
@@ -435,7 +435,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Decision:** everything that `lab/*.sh` needs runs in one rootful podman container with systemd and Fedora 45
   (`lab/host-container.sh`, [Containerfile](../lab/host-container/Containerfile)). Nothing is installed on the PC. The
   container gets the KVM, tun, fuse and loop devices only, not the disks or the TPM; a private network behind NAT; a
-  read-only `/sys`; and by default at most 70 % of the PC's memory. (*Later, [D-281](#d-281):* 8 GiB, or 70 % when that is less.) It needs root (`sudo lab/host-container.sh ...`).
+  read-only `/sys`; and by default at most 70 % of the PC's memory. (*Later, [D-281](#d-281):* 7 GiB, or 70 % when that is less.) It needs root (`sudo lab/host-container.sh ...`).
   The PC stays in Protected Gaming Mode while the lab runs.
 - **Rejected alternatives and why:** installing the lab's tools on the PC: its `/usr` is read-only and it is in daily
   use ([lab record](../evidence/fixes/real-pc/lab/README.md)). The WSL lab: the PC runs TGOS now (E-066).
@@ -6667,17 +6667,21 @@ does (2026-12-22)**
 
 **Work on a PC that people use has a memory limit that the kernel enforces (2026-12-22)**
 
-- **Status:** accepted and in use for the work on the development PC. UNIT; the refusals and the limits of `tools/capped.sh` were not yet run on that PC.
+- **Status:** accepted, in use for the work on the development PC. UNIT: with stand-ins for systemd, podman and QEMU.
 - **Context:** the owner's rule since 2026-12-15 is 8 GB for all of the project's work on that PC. On 2026-12-22 a script of ours, which only read the journal, took 27 GiB during a game (E-560, KI-326). The lab kept to its limit, but its VM
   held 6 GiB at that moment, and the scripts gave every VM `oom_score_adj` -900, so the kernel would have ended the owner's programs before it.
 - **Decision:**
-  1. Every command there that could hold more than about 200 MB runs through [tools/capped.sh](../tools/capped.sh): 1 GiB unless told otherwise, 4 GiB at most, no swap, in a systemd scope of its own. It reads the limit back from the kernel before the
-     command starts, and does not start it without one. Above 1 GiB it refuses while a game runs.
-  2. The lab gets 8 GiB (or 70 % of the memory when that is less) without swap, where it had 70 %. `start` and `run` refuse while a game runs.
-  3. A VM starts there only while 8 GiB of the PC's memory stay free after it, and has `oom_score_adj` 1000: when memory runs out, the lab goes first. On machines that are the lab's own (GitHub's) the VM stays at -900, because there the VM is the test.
+  1. Every command there that could hold more than about 200 MB runs through [tools/capped.sh](../tools/capped.sh): 1 GiB unless told otherwise, 4 GiB at most, no swap, in a systemd scope of its own. All these scopes share `tgoswork.slice`, which may
+     use 8 GiB less the lab's limit, and 1 GiB while a game runs. The scope reads both limits back from the kernel before the command starts, and does not start it without them.
+  2. The lab gets 7 GiB (or 70 % of the memory when that is less) without swap, where it had 70 %; that leaves the 1 GiB for commands. `build`, `start`, `again` and `run` refuse while a game runs.
+  3. A VM waits there until a quarter of the PC's memory stays free beside it. It waits and does not shrink: a VM whose size follows from the owner's open programs would make two runs of a test incomparable.
+  4. When memory runs out, the project's programs go first: `oom_score_adj` is 1000 for commands and for the lab, and 600 for its VM, so that a build in the lab goes before the VM. A person's programs have 200 or less.
+     On machines that are the lab's own (GitHub's) the VM stays at -900, because there the VM is the test.
 - **Rejected alternatives and why:**
   1. A sentence in CLAUDE.md alone. That is what the rule was.
   2. A limit on the Claude app's own scope on that PC. It would hold for whatever a session starts there, which `tools/capped.sh` cannot do for a command that forgets it. It is a setting in the owner's own account, so it is the owner's to make. It was offered.
   3. No work on that PC at all. Some tests need its TPM, its graphics card or its boot. The owner said on the same day that the PC may still be used.
-- **Consequences:** one VM of 6 GiB and a build do not fit into the lab together with a second VM. Release runs need the PC without a game, or GitHub's machines. A forgotten `tools/capped.sh` is still possible.
-- **Evidence:** E-560, [record](../evidence/physical/memory-shortage-2026-12-22.md); `tests/test_shared_pc_memory.py`.
+- **Consequences:** a second VM beside one of 6 GiB waits. Release runs need the PC without a game, or GitHub's machines. A command that forgets `tools/capped.sh` has no limit, and a program that systemd or podman starts for a command
+  (a new unit, a container) has its own group and not this limit. A lab that is running when a game starts goes on; the rule to stop it is still a sentence.
+- **Evidence:** E-560, [record](../evidence/physical/memory-shortage-2026-12-22.md); `tests/test_shared_pc_memory.py` (44 planted faults, all noticed). An independent reviewer broke the first version in eight places: among them `systemd-run` replaced `$1`
+  and `${d}` in the command's words, which would have made `rm -rf "${d}"/*` into `rm -rf /*`.
