@@ -5538,4 +5538,7 @@ names it (2026-12-22).**
 - **Consequences:** an ordinary start measures the same commands as before. A start with an update pending measures `[ 1 = 1 ]` and `set fallback=1
   tgos-enroll-key` in PCR 8, and no check changes its result for that (`test_the_new_lines_change_no_verdict`). With a `fallback` of the owner's own the
   entry does not open by itself, as before.
+- **Not solved:** the starts without the key are counted as starts of the update. After four of them the PC runs the version before once the key is enrolled, and updates
+  skip the new version, "did not finish starting here", until a newer one comes or `sudo bootc upgrade` loads it. The count cannot tell why a kernel did not start,
+  because no program of TGOS ran.
 - **Evidence:** E-451, [record](../evidence/update-recovery-edges/README.md): the real GRUB before and after (VIRTUAL).

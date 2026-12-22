@@ -180,18 +180,15 @@ class Pc:
 
     def entries(self) -> list[dict]:
         """The boot menu as GRUB's blscfg makes it from the disk without the journal: ostree's entries, the newest first."""
-        mnt = self.work / "grub"
-        mnt.mkdir(exist_ok=True)
-        sh("mount", "-t", "ext4", "-o", "ro,noload", self.bootdev, mnt)
-        try:
-            out = []
-            for p in sorted((mnt / "loader/entries").glob("*.conf"), key=lambda p: [int(x) if x.isdigit() else x for x in re.split(r"(\d+)", p.name)], reverse=True):
-                kv = dict(re.findall(r"^(\w+)\s+(.*)$", p.read_text(), re.M))
-                kv["file"], kv["loads"] = p.name, all((mnt / kv.get(k, "none").lstrip("/")).is_file() for k in ("linux", "initrd"))
-                out.append(kv)
-            return out
-        finally:
-            sh("umount", mnt)
+        def exists(path: str) -> bool:
+            return b"Type: regular" in self.debugfs(f"stat {path}")
+        out = []                                            # by debugfs, because a mount here would live on in the namespaces of programs that start at this moment
+        names = [line.split("/")[5] for line in self.debugfs("ls -p /loader/entries").decode().splitlines() if line.count("/") >= 6]
+        for name in sorted((n for n in names if n.endswith(".conf")), key=lambda n: [int(x) if x.isdigit() else x for x in re.split(r"(\d+)", n)], reverse=True):
+            kv = dict(re.findall(r"^(\w+)\s+(.*)$", self.debugfs(f"cat /loader/entries/{name}").decode(), re.M))
+            kv["file"], kv["loads"] = name, all(exists("/" + kv.get(k, "none").lstrip("/")) for k in ("linux", "initrd"))
+            out.append(kv)
+        return out
 
     def grub(self) -> int:
         """Which entry GRUB takes, and its writes (tests/softboot.py, PC.grub)."""
@@ -333,9 +330,17 @@ class Pc:
         self.ended()
 
     def button(self) -> None:
-        """An orderly power-off at any moment, also before systemd takes commands: the signal that systemd-logind's work comes down to."""
-        with contextlib.suppress(ProcessLookupError):
-            os.kill(self.pid, signal.SIGRTMIN + 4)
+        """An orderly power-off at any moment, also before systemd takes commands: the signal that systemd-logind's work comes down to.
+        In its first moments systemd does not hear it, so the person presses again until the PC goes down."""
+        for _ in range(60):
+            with contextlib.suppress(ProcessLookupError):
+                os.kill(self.pid, signal.SIGRTMIN + 4)
+            with contextlib.suppress(subprocess.TimeoutExpired):
+                self.outer.wait(1)
+                break
+            with contextlib.suppress(RuntimeError, subprocess.SubprocessError):
+                if "stopping" in self.out("systemctl is-system-running", 20):
+                    break
         self.ended()
 
     def kill(self) -> None:

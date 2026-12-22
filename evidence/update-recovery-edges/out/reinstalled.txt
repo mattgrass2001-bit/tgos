@@ -1,0 +1,24 @@
+# A new installation with the firmware's variables of a PC that had TGOS before: the boot entry of another partition, the enrolled key. Serial console, in excerpts. VIRTUAL, 2026-12-22
+$ virt-fw-vars -i vars.fd --print     (before the first start; the entry "Fedora" names a partition that is gone)
+Boot0000            : boot entry: title="UiApp" devpath=FvName(7cb8bdc9-f8eb-4f34-aaea-3ee4af6516a1)/FvFileName(462caa21-7614-4503-836e-8ab6f4662331)
+Boot0001            : boot entry: title="UEFI Misc Device" devpath=PciRoot()/PCI(dev=01:0) optdata=4eac0881119f594d850ee21a522c59b2
+Boot0002            : boot entry: title="Fedora" devpath=Partition(nr=1)/FilePath(\EFI\fedora\shimx64.efi)
+BootOrder           : boot order: 0002, 0001, 0000
+MokList             : blob: 1510 bytes
+
+BdsDxe: loading Boot0001 "UEFI Misc Device" from PciRoot(0x0)/Pci(0x1,0x0)
+BdsDxe: starting Boot0001 "UEFI Misc Device" from PciRoot(0x0)/Pci(0x1,0x0)
+│                                     Boot Option Restoration                                      │
+Reset System
+BdsDxe: loading Boot0002 "Fedora" from HD(1,GPT,70D8879B-850A-4CE0-A62B-C2F8BF688959,0x800,0x12C000)/\EFI\fedora\shimx64.efi
+BdsDxe: starting Boot0002 "Fedora" from HD(1,GPT,70D8879B-850A-4CE0-A62B-C2F8BF688959,0x800,0x12C000)/\EFI\fedora\shimx64.efi
+GRUB version 2.12
+*TGOS (Bazzite-based) (ostree:0)
+TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel
+Booting `TGOS (Bazzite-based) (ostree:0)'
+...
+[  OK  ] Reached target machines.target - Virtual Machines and Containers.
+[  OK  ] Reached target nss-lookup.target - Host and Network Name Lookups.
+[  OK  ] Reached target swap.target - Swaps.
+[  OK  ] Reached target local-fs.target - Local File Systems.
+[  OK  ] Reached target rpc_pipefs.target.
