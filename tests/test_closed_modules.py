@@ -53,6 +53,8 @@ def image(tmp_path):
     (root / "etc/modprobe.d").mkdir(parents=True)
     (root / "etc/modules-load.d").mkdir()
     (root / "etc/modules-load.d/vhba.conf").write_text("# Load vhba.ko at boot\nvhba\n")                    # Bazzite's own
+    (root / "usr/lib/modules-load.d").mkdir()
+    (root / "usr/lib/modules-load.d/ryzen_smu.conf").write_text("ryzen_smu\n")                              # the same
     shutil.copytree(FILES, root / "usr/lib/modprobe.d")
     return root
 
@@ -74,6 +76,7 @@ def test_without_the_files_each_request_of_a_program_is_named(image):
     shutil.rmtree(image / "usr/lib/modprobe.d")
     bad, _ = mc.judge(image)
     bad.remove("/etc/modules-load.d/vhba.conf asks for vhba at the start of the PC")
+    bad.remove("/usr/lib/modules-load.d/ryzen_smu.conf asks for ryzen_smu at the start of the PC")
     needs = {mc.module_name(m): {mc.module_name(n) for n in n.split()} | {mc.module_name(m)} for m, n in (line.split(":") for line in (INDEXES / "modules.dep").read_text().splitlines())}
     asked = {a: m for _, a, m in map(str.split, ALIAS.splitlines()[1:]) if ":" not in a and a != m}
     own = {m for m in mc.CLOSED if mc.OWN_NAMES.fullmatch(m)}
@@ -134,6 +137,8 @@ FAULTS = {
     "rds is gone": (INDEX + "dep", "kernel/net/rds/rds.ko:\n", "", "there is no module rds"),
     "a closed module by its name at the start, which systemd passes over": ("usr/lib/modules-load.d/x.conf", "", "# a comment\nbonding\n", None),
     "the virtual drives are left open": ("usr/lib/modprobe.d/tgos-closed-virtual-drives.conf", "blacklist vhba\n", "", "/etc/modules-load.d/vhba.conf asks for vhba at the start"),
+    "root's way to the processor's registers is left open": ("usr/lib/modprobe.d/tgos-closed-hardware-access.conf", "blacklist ryzen_smu\n", "",
+                                                            "/usr/lib/modules-load.d/ryzen_smu.conf asks for ryzen_smu at the start"),
     "a file system is left open": ("usr/lib/modprobe.d/tgos-closed-file-systems.conf", "blacklist nilfs2\n", "", "fs-nilfs2 makes the kernel load nilfs2"),
     "a cluster's lock manager comes with its file system": ("usr/lib/modprobe.d/tgos-closed-file-systems.conf", "blacklist gfs2\n", "", "fs-gfs2 makes the kernel load gfs2, and with it dlm, gfs2"),
     "brought at the start": ("etc/modules-load.d/x.conf", "", "mlx5-core\n", "/etc/modules-load.d/x.conf asks for mlx5-core at the start"),
@@ -185,3 +190,15 @@ def test_the_build_runs_the_check_on_the_whole_image():
     assert build.index("# --- 2. ") < build.index('bash "$inst" /') < build.index('\npython3 "$CTX/image/build/modules-check.py"\n') < build.index("# --- 7c. ")
     main = CHECK.read_text().split("def main()")[1]
     assert 'default=Path("/")' in main and "bad += ask_modprobe(a.root)" in main
+
+
+def test_the_driver_that_hands_root_the_processors_registers_comes_by_no_hardware_either(image):
+    """udev asks for ryzen_smu by the PCI numbers of AMD's processors, and obeys `blacklist` (D-243). Without the line it is named among the drivers of hardware that still come."""
+    assert not any("ryzen_smu" in d for d in mc.judge(image)[1])
+    (image / "usr/lib/modprobe.d/tgos-closed-hardware-access.conf").unlink()
+    assert "ryzen_smu (ryzen_smu)" in mc.judge(image)[1]
+
+
+def test_protected_gaming_mode_refuses_the_driver_by_its_own_name():
+    words = [w for w in (REPO / "data/protected-kargs.conf").read_text().splitlines() if w.startswith("module_blacklist=")]
+    assert words == ["module_blacklist=ryzen_smu"]

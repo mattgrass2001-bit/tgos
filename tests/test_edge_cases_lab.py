@@ -311,7 +311,7 @@ def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, 
     if ec.CASES[name][4]:
         v.now = v.next = v.last = "before"
     v.disks = {"disks-that-a-person-or-a-program-brings": Disks, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
-               "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "what-another-computer-reaches": Ports}.get(name, lambda: None)()
+               "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "what-another-computer-reaches": Ports, "a-driver-that-hands-out-the-processor": lambda: Driver(v)}.get(name, lambda: None)()
     ec.CASES[name][0](v)
     assert v.r.good and not v.r.bad, "a check that a healthy PC does not pass"
     for kind, *rest in v.asked:
@@ -1096,6 +1096,48 @@ def test_the_case_of_the_open_ports_sees_what_is_wrong(change, says, tmp_path):
     failed = [line for line in said.splitlines() if line.startswith("+++ FAILED")]
     assert not failed if says is None else len(failed) == 1 and says in failed[0], failed
     assert "cupsd" not in said and "waits for other computers: kdeconnectd: tcp 1716" in said
+
+
+class Driver:
+    """Bazzite's ryzen_smu, on a PC in Protected Gaming Mode and in General Mode (KI-212)."""
+
+    def __init__(self, v, **change):
+        self.v, self.open, self.by_hand = v, False, ""                          # by_hand: the mode of the start in which root loaded it
+        self.word, self.closed, self.unit, self.protected_refuses, self.by_name = True, True, "active", True, True
+        self.__dict__.update(change)
+
+    def loaded(self):
+        return self.by_hand == self.v.runs_in or (self.open or not self.closed) and not (self.word and self.v.runs_in == "protected")
+
+    def ssh(self, command):
+        refused = self.word and self.protected_refuses and self.v.runs_in == "protected"
+        if command == "cut -d' ' -f1 /proc/modules":
+            return 0, "fuse\nryzen_smu" if self.loaded() else "fuse"
+        if command == "cat /proc/cmdline":
+            return 0, "rw" + (" module_blacklist=ryzen_smu" if self.word and self.v.runs_in == "protected" else "")
+        if command.startswith("cat /usr/lib/modules-load.d/ryzen_smu.conf"):
+            return 0, f"ryzen_smu\n{self.unit}"
+        if command.startswith("sudo modprobe ryzen_smu"):
+            self.by_hand = self.v.runs_in if self.by_name and not refused else ""
+            return (1, "Operation not permitted\n" * 2) if refused else (0 if self.by_name else 1, "")
+        if "touch /etc/modprobe.d/tgos-closed-hardware-access.conf" in command:
+            self.open = True
+        if "rm /etc/modprobe.d/tgos-closed-hardware-access.conf" in command:
+            self.open = False
+        return None
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"word": False}, "its kernel command line refuses the driver"), ({"closed": False}, "the start does not load it"), ({"unit": "failed"}, "Bazzite's line asks for it"),
+    ({"protected_refuses": False}, "root does not load it either"), ({"by_name": False}, "without the file root loads it by its name"),
+], ids=["healthy", "no word", "loaded at the start", "a failed unit", "not refused", "not even for root"])
+def test_the_case_of_the_driver_sees_what_is_wrong(change, says, tmp_path):
+    v = Dry(tmp_path)
+    v.disks = Driver(v, **change)
+    ec.a_driver_that_hands_out_the_processor(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert not failed if says is None else any(says in line for line in failed), failed
 
 
 b64 = lambda text: base64.b64encode(text.encode()).decode()

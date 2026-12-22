@@ -1850,6 +1850,31 @@ def androids_driver_and_programs(v: Edge):
     v.verdict()
 
 
+@case("KI-212", 15)
+def a_driver_that_hands_out_the_processor(v: Edge):
+    """Bazzite loads ryzen_smu at every start, with which root writes registers that the kernel's lockdown refuses on every other way (D-243). Protected Gaming Mode refuses the driver, for root too;
+    General Mode loads it only when root says so. (On this PC the driver finds no AMD processor of its kind and has nothing to hand out: this shows whether it is loaded.)"""
+    here = lambda: "ryzen_smu" in v.out("cut -d' ' -f1 /proc/modules").split()
+    v.r.check("Current boot: protected" in v.out("tgos mode status"), "the PC runs in Protected Gaming Mode")
+    v.r.check("module_blacklist=ryzen_smu" in v.out("cat /proc/cmdline").split(), "its kernel command line refuses the driver")
+    start = v.out("cat /usr/lib/modules-load.d/ryzen_smu.conf; systemctl is-active systemd-modules-load.service").split()
+    v.r.check(start == ["ryzen_smu", "active"] and not here(), f"Bazzite's line asks for it at the start, systemd passes the line over, and it is not loaded: {start}")
+    said = v.out("sudo modprobe ryzen_smu 2>&1; xz -dc /usr/lib/modules/$(uname -r)/extra/ryzen_smu/ryzen_smu.ko.xz >/var/tmp/lab.ko; sudo insmod /var/tmp/lab.ko 2>&1; rm /var/tmp/lab.ko")
+    v.r.check(said.count("Operation not permitted") == 2 and not here(), f"root does not load it either, by its name or as a file of another name: {said[-300:]}")
+    for opened in (False, True):
+        v.out("sudo touch /etc/modprobe.d/tgos-closed-hardware-access.conf" if opened else "true")
+        v.r.say(v.out("sudo tgos mode general"))
+        v.restart()
+        v.r.check("Current boot: protected" not in v.out("tgos mode status") and "module_blacklist" not in v.out("cat /proc/cmdline"), "General Mode")
+        v.r.check(here() == opened, "with the owner's empty file the start loads it, as Bazzite's does" if opened else "the start does not load it")
+    v.out("sudo rm /etc/modprobe.d/tgos-closed-hardware-access.conf; sudo tgos mode general")
+    v.restart()
+    v.r.check(v.ssh("sudo modprobe ryzen_smu")[0] == 0 and here(), "without the file root loads it by its name")
+    v.restart()
+    v.r.check("Current boot: protected" in v.out("tgos mode status") and not here(), "the start after it is protected again, without the driver")
+    v.verdict()
+
+
 # Who may wait for other computers: programs that every PC of this kind runs, and why. (sshd is the lab's own.)
 WAITS = {"avahi-daemon": "names of printers and other devices", "systemd-resolve": "the same, by an older way", "NetworkManager": "the network's address", "dhcpcd": "the network's address", "chronyd": "the time",
          "kdeconnectd": "the owner's phone", "sshd": "the lab"}

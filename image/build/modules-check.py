@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Stop the build if a program can still make the kernel load a module that TGOS closes (KI-261, KI-263; D-220, D-221, D-223 to D-235).
+"""Stop the build if a program can still make the kernel load a module that TGOS closes (KI-212, KI-261, KI-263; D-220, D-221, D-223 to D-235, D-243).
 
 A program without root can make the kernel load a module: it opens a socket of a family that no loaded module handles, or asks for a kind of network device in a network
 namespace of its own, and the kernel starts `modprobe` with an alias, for example `net-pf-21` for RDS. A line `blacklist NAME` in modprobe.d takes NAME's aliases away. It does
@@ -13,7 +13,8 @@ not stop another module that needs NAME, so that one must be closed too. CLOSED 
     script does inside is not read: os-prober's loads ntfs, minix, hfs and ufs when root makes a new boot menu.)
 Some modules the kernel asks for by their own names (OWN_NAMES): the firewall puts `ip6t_` before what a program wrote, for example. `blacklist` does not stop a name, but it does stop an
 alias, so such a module needs the line `alias NAME NAME` as well.
-An alias with a colon (pci:..., usb:...) stands for hardware. A driver that needs a closed module still loads it, or the network card would stop working; those are printed.
+An alias with a colon (pci:..., usb:...) stands for hardware. A driver that needs a closed module still loads it, or the network card would stop working; those are printed. A closed
+module's own aliases for hardware do nothing: udev obeys `blacklist`.
 On the image itself (--root /) the real `modprobe` is asked as well, for every alias without a colon, and must name no closed module.
 """
 import argparse
@@ -38,6 +39,7 @@ CLOSED = tuple("""
     em_canid em_cmp em_ipset em_ipt em_meta em_nbyte em_text em_u32 act_connmark act_ct act_ctinfo act_gate act_ife act_meta_mark act_meta_skbprio
     act_meta_skbtcindex act_mpls act_nat act_sample act_simple act_skbmod act_tunnel_key
     ntfs ocfs2 ocfs2_dlmfs gfs2 dlm nilfs2 hfs minix ufs affs befs romfs vhba
+    ryzen_smu
 """.split())
 MODPROBE_DIRS = ("etc/modprobe.d", "run/modprobe.d", "usr/local/lib/modprobe.d", "usr/lib/modprobe.d", "lib/modprobe.d")       # kmod's order: the first file of a name wins
 LOAD_DIRS = ("etc/modules-load.d", "run/modules-load.d", "usr/local/lib/modules-load.d", "usr/lib/modules-load.d")
@@ -121,7 +123,7 @@ def judge(root: Path) -> tuple[list[str], list[str]]:
         for alias, m in k.by_programs():
             if (m not in listed or (alias == m and m not in renamed)) and (with_it := closed & k.loads(m)):
                 bad.append(f"{k.version}: a program that asks for {alias} makes the kernel load {m}, and with it {', '.join(sorted(with_it))}")
-        drivers |= {f"{m} ({', '.join(sorted(closed & k.loads(m)))})" for a, m in k.aliases if ":" in a and closed & k.loads(m)}
+        drivers |= {f"{m} ({', '.join(sorted(closed & k.loads(m)))})" for a, m in k.aliases if ":" in a and m not in listed and closed & k.loads(m)}
     for w in lines:
         if w[0] == "install" and closed & {norm(x) for x in re.findall(r"[\w-]+", " ".join(w[1:]))}:
             bad.append(f"modprobe.d has the line `{' '.join(w)[:200]}`, which this check cannot follow")
