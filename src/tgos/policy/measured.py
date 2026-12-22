@@ -104,10 +104,12 @@ number of hits, so the verdict still fails.
 """
 from __future__ import annotations
 
+import datetime as _dt
 import hashlib
 import json
 import re
-from dataclasses import dataclass, field
+import unicodedata
+from dataclasses import dataclass, field, replace
 from pathlib import Path, PureWindowsPath
 
 from ..eventlog import tcg, uefi
@@ -992,6 +994,85 @@ GRUB_ALLOWLIST_DROPIN_DIR = Path("/etc/tgos/grub-allowlist.d")
 _EXTRA_REQUIRED = ("package", "version", "package_url", "package_sha256", "package_verified", "files", "sbat")
 
 
+# E-381 (D-183): a listed GRUB build can lack security fixes that were published after it was built. Its entry then
+# names each such fix ("lacks_fixes"); K-1 still accepts the build (withdrawing it would fail every PC that boots it),
+# and SB-5 shows what it lacks, not counted. Bounds keep a hostile extra list small.
+GRUB_FLAW_MAX = 16                       # fixes one entry may list
+GRUB_FLAW_CVES_MAX = 64                  # CVE ids one fix may name
+_CVE_ID = re.compile(r"CVE-[0-9]{4}-[0-9]{4,7}")
+_ISO_DAY = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
+
+
+def _plain_line(v) -> bool:
+    """A short printable line: no control, format (bidi), surrogate, private-use or unassigned character (review
+    RG81-9), so that what SB-5 shows reads as written and always encodes as UTF-8."""
+    return (isinstance(v, str) and bool(v.strip()) and len(v) <= 200
+            and not any(unicodedata.category(c).startswith("C") for c in v))
+
+
+@dataclass(frozen=True)
+class GrubFlaw:
+    """Published security fixes that a listed GRUB build lacks: the advisory that brought them (`advisory`, e.g. a
+    Fedora update id), the build that has them (`fixed_in`, a `version` of the same package in the list), the day the
+    flaws were made public (`published`), their CVE ids and where that is written (`source`, an https address)."""
+    advisory: str
+    fixed_in: str
+    published: str
+    cves: tuple[str, ...]
+    source: str
+
+
+def grub_flaws(entry: dict) -> tuple[GrubFlaw, ...]:
+    """The `lacks_fixes` of a GRUB allowlist entry, checked; () when it has none. Raises ValueError when the field is
+    malformed: not a list of at most GRUB_FLAW_MAX objects each with a short advisory and fixed_in, a real ISO day, an
+    https source and 1..GRUB_FLAW_CVES_MAX distinct CVE ids, or when two items name the same advisory."""
+    raw = entry.get("lacks_fixes")
+    if raw is None:
+        return ()
+    if not isinstance(raw, list) or len(raw) > GRUB_FLAW_MAX:
+        raise ValueError(f"lacks_fixes is not a list of at most {GRUB_FLAW_MAX} items")
+    out: list[GrubFlaw] = []
+    for item in raw:
+        if not isinstance(item, dict):
+            raise ValueError("a lacks_fixes item is not an object")
+        text = {k: item.get(k) for k in ("advisory", "fixed_in", "published", "source")}
+        bad = [k for k, v in text.items() if not _plain_line(v)]
+        if bad:
+            raise ValueError(f"lacks_fixes item {item.get('advisory')!r}: {', '.join(bad)} missing or not a short line")
+        if not _ISO_DAY.fullmatch(text["published"]):
+            raise ValueError(f"lacks_fixes item {text['advisory']!r}: published {text['published']!r} is not YYYY-MM-DD")
+        try:
+            _dt.date.fromisoformat(text["published"])
+        except ValueError:
+            raise ValueError(f"lacks_fixes item {text['advisory']!r}: published {text['published']!r} is no real day")
+        src = text["source"]
+        if not src.startswith("https://") or not src[len("https://"):].split("/", 1)[0] or " " in src:
+            raise ValueError(f"lacks_fixes item {text['advisory']!r}: source is not an https address with a host")
+        cves = item.get("cves")
+        if (not isinstance(cves, list) or not cves or len(cves) > GRUB_FLAW_CVES_MAX
+                or not all(isinstance(c, str) and _CVE_ID.fullmatch(c) for c in cves) or len(set(cves)) != len(cves)):
+            raise ValueError(f"lacks_fixes item {text['advisory']!r}: cves is not a list of 1 to {GRUB_FLAW_CVES_MAX} "
+                             "distinct CVE ids")
+        if any(f.advisory == text["advisory"] for f in out):
+            raise ValueError(f"lacks_fixes names the advisory {text['advisory']!r} twice")
+        out.append(GrubFlaw(text["advisory"], text["fixed_in"], text["published"], tuple(cves), text["source"]))
+    return tuple(out)
+
+
+def _join_flaws(a: tuple[GrubFlaw, ...], b: tuple[GrubFlaw, ...]) -> tuple[GrubFlaw, ...]:
+    """`a` with the fixes of `b` added: an advisory both name keeps `a`'s fields and gets the CVE ids of both (at most
+    GRUB_FLAW_CVES_MAX); an advisory only `b` names is appended."""
+    out = list(a)
+    for f in b:
+        i = next((n for n, g in enumerate(out) if g.advisory == f.advisory), None)
+        if i is None:
+            out.append(f)
+        else:
+            cves = out[i].cves + tuple(c for c in f.cves if c not in out[i].cves)
+            out[i] = replace(out[i], cves=cves[:GRUB_FLAW_CVES_MAX])
+    return tuple(out)
+
+
 @dataclass(frozen=True)
 class GrubBuild:
     """One distribution-signed GRUB build, identified by the Authenticode SHA-256 shim extends into PCR 4."""
@@ -1002,6 +1083,8 @@ class GrubBuild:
     version: str
     signed_under: tuple[str, ...]
     source: str = ""        # "" = the appraiser's own allowlist; else the extra local allowlist that listed it (FF3-1)
+    lacks_fixes: tuple[GrubFlaw, ...] = ()      # E-381 (D-183): published fixes this build lacks; SB-5 shows them
+    fixes_unread: tuple[str, ...] = ()           # extra lists whose `lacks_fixes` for this build could not be read
 
     @property
     def label(self) -> str:
@@ -1038,7 +1121,15 @@ class GrubAllowlist:
         self.skipped = list(skipped or [])
         self._by_digest: dict[str, GrubBuild] = {}
         for b in builds:
-            self._by_digest.setdefault(b.authenticode_sha256, b)
+            first = self._by_digest.setdefault(b.authenticode_sha256, b)
+            if first is not b:
+                # E-381: the first listing names the build, but the fixes it lacks are those of EVERY list that names it,
+                # so an older deployment's list (written before a fix was published, or before its advisory was revised
+                # to name more CVEs, review RG81-3) cannot hide what a newer one records.
+                joined = _join_flaws(first.lacks_fixes, b.lacks_fixes)
+                if joined != first.lacks_fixes or b.fixes_unread:
+                    self._by_digest[b.authenticode_sha256] = replace(
+                        first, lacks_fixes=joined, fixes_unread=first.fixes_unread + b.fixes_unread)
 
     @classmethod
     def load(cls, path: Path = DEFAULT_GRUB_ALLOWLIST, vendor_cas: frozenset[str] | None = None,
@@ -1068,14 +1159,26 @@ class GrubAllowlist:
                 problem = _extra_entry_problem(e, vendor_cas)
                 if problem:
                     raise ValueError(f"{path}: {d}: {problem}")
+            unread: tuple[str, ...] = ()
+            try:
+                flaws = grub_flaws(e)
+            except ValueError as exc:
+                if vendor_cas is None:
+                    raise ValueError(f"{path}: {d}: {exc}") from None
+                # Review RG81-1: in an EXTRA list (another deployment's, perhaps written by a newer TGOS with other
+                # bounds, or a drop-in) the field is information only: the build stays listed for K-1, and SB-5 says
+                # that a list names fixes for it that this code cannot read.
+                flaws, unread = (), (source_label or str(path),)
             builds.append(GrubBuild(d, str(e.get("distro", "")), str(e.get("release", "")), str(e.get("package", "")),
-                                    str(e.get("version", "")), tuple(map(str, e["signed_under"])), source_label))
+                                    str(e.get("version", "")), tuple(map(str, e["signed_under"])), source_label, flaws,
+                                    unread))
         return cls(builds, source=str(path))
 
     @classmethod
     def union(cls, primary: "GrubAllowlist", extras: list[Path], vendor_cas: frozenset[str]) -> "GrubAllowlist":
         """`primary` plus the builds of every extra local allowlist that passes the checks (FF3-1). The primary's entry
-        wins for a digest listed twice; a malformed or failing extra file is skipped as a whole and named in `skipped`."""
+        wins for a digest listed twice, except that the fixes the build lacks are joined from every list (E-381); a
+        malformed or failing extra file is skipped as a whole and named in `skipped`."""
         builds, skipped, used = list(primary.builds), [], [primary.source]
         for p in extras:
             try:

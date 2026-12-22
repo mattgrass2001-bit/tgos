@@ -1,0 +1,10 @@
+package grub2-efi-x64-2.12-84.fc45.x86_64.rpm: 2226484 bytes, sha256 d2c96cf86d39ed0c8eb041bea2bd7c0373a1bc420784486120c94127c1c65a87
+header names grub2-efi-x64-2.12-84.fc45.x86_64
+gpgv: gpgv: Signature made Sat Dec 19 00:18:13 2026 UTC
+gpgv: gpgv:                using RSA key 4F50A6114CD5C6976A7F1179655A4B02F577861E
+gpgv: gpgv: Good signature from "Fedora (45) <fedora-45-primary (at) fedoraproject.org>"
+header signature: OK
+payload SHA-256 OK (7cef2674a814bc7f75e3723f411b9c5eb93ee8edc0d85f27d19c34a1c172de74)
+skipped (not a file or directory): ./etc/grub2-efi.cfg
+skipped (not a file or directory): ./etc/grub2.cfg
+unpacked 5 files into /tmp/root-grub84
