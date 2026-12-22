@@ -16,3 +16,12 @@ What they show:
   `activating` (sub-state `auto-restart`) and tries again.
 - `ujust toggle-updates` runs `systemctl enable uupd.timer` or `systemctl disable uupd.timer`, both without `--now`. So after it the timer
   stays as it is until the next start. It does not unmask a masked timer, and `systemctl enable` refuses a masked unit.
+
+## The image itself (E-313)
+
+Read on 2026-12-22 out of the published `ghcr.io/mattgrass2001-bit/tgos-dev:latest`
+(`sha256:5bd05a5525872f6949bd05a3c9d5f9740143647bba9e8aaf60064c6a236e1e21`), whose base
+`sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f` is also the base of 0.1.8: `/usr/share/ublue-os/justfile` and the
+30 recipe files that Bazzite puts under `/usr/share/ublue-os/just/`. None has `toggle-updates` or `auto-update`, and none names
+`uupd.timer`. `10-update.just` there is Bazzite's own file with `update`, `changelogs` and `changelogs-testing`. So `toggle-updates.just`
+above is not on a TGOS PC. The stability thread of the project found this by listing the recipes in the unpacked image.

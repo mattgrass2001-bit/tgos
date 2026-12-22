@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- Going back to the previous TGOS version (D-085, D-155): pkexec /usr/libexec/tgos/tgos-failed-updates back-now DIGEST CHECKSUM, which
+     `ujust tgos-updates back` and the dashboard's Updates page run after their question. Only with back-now as the first argument
+     (exec.argv1): every other word of that program keeps polkit's own question for pkexec, which shows the command line. The two arguments name
+     the versions of the question; the program does nothing if they are not the ones it would choose itself, so one text is true for all.
+     An administrator's password every time, as polkit asks for pkexec without this file. -->
+<policyconfig>
+  <vendor>TGOS</vendor>
+  <action id="org.tgos.updates.back">
+    <description>Go back to the previous TGOS version</description>
+    <message>Authentication is required to go back to this computer's older TGOS version, or keep it, and skip the newer one</message>
+    <icon_name>org.tgos.Dashboard</icon_name>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/tgos/tgos-failed-updates</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">back-now</annotate>
+  </action>
+</policyconfig>

@@ -119,8 +119,10 @@ VM answered the [feasibility note](../research/deployment-pinning.md)'s five que
 UNIT), which ran in two lab VMs (E-231 steps 8b and 9, VIRTUAL). The first start that runs the fs-verity migration waits for it and
 ends `degraded` (E-231 steps 8b and 9); with the fix, E-263, the first start was usable in lab VMs (E-231 step 11, VIRTUAL: logins at 13 to 14 s,
 no `bootc` timeout), but the migration's write-back still delayed one power-profile switch by 18.6 s; bounding it is next. Left:
-listing the first release that way; a lab run of the first release build, then `pins_deployment`; a physical protected start; a lab run of the stopped start with
-boot counting and the initrd's restart, and of a start that panics ([KI-151](known-issues.md), [D-130](decisions.md#d-130); E-273, E-262 and E-265 are UNIT); and the decision to count K-11 ([D-121](decisions.md#d-121)).
+listing the first release that way; a lab run of the first release build, then `pins_deployment`; a physical protected start; a lab run of a start that panics
+([D-130](decisions.md#d-130), E-265, UNIT; the stopped start with boot counting and the initrd's restart ran in a lab VM: E-273's lab case,
+VIRTUAL, [KI-151](known-issues.md)); what a choice of 0.1.8 in the boot menu during a count should do (it makes 0.1.8 the default, E-273's
+lab case, [D-135](decisions.md#d-135)); and the decision to count K-11 ([D-121](decisions.md#d-121)).
 
 ### 7. PCs with an incomplete firmware log
 
@@ -150,7 +152,8 @@ owner's (table below): it needs the sender's name and sign-off.
 **Faults that every Linux gamer can meet (owner, 2026-12-21; E-330 to E-333, [D-165](decisions.md#d-165)), not sent:** a fix
 each for Mesa (the abort behind KI-82), KWin (fullscreen games at fractional scales, KI-190) and the kernel (Bluetooth
 gamepads with short reports), tested without hardware: [upstream/README.md](upstream/README.md). Next for Mesa's: a run on the
-development PC's Radeon with full memory.
+development PC's Radeon with full memory. A fourth, for greenboot (KI-186, E-334), is tested without
+a real restart.
 
 ## Housekeeping
 
@@ -171,7 +174,7 @@ Decisions and actions only the owner can take. None of them blocks task 1, excep
 | How to protect the signing key on GitHub (for example an environment with a required reviewer) | A push to `dev` runs code from the pushed commit with the key | [known-issues.md](known-issues.md#security-residual-risks), KI-14 |
 | Let the monitor sleep once on the development PC, which runs 0.1.8 without the local workaround `amdgpu.runpm=0` since 2026-12-16 (E-148) | The rule ran at the first start of 0.1.8 ("switched off for this boot", E-280, PHYSICAL); that the screen comes back after a sleep with the rule alone is not seen yet, and the workaround would have hidden a fault of the rule | [known-issues.md](known-issues.md), KI-80; [record](../evidence/fixes/real-pc/display-wake/README.md) |
 | Fedora's and Bazzite's names and logos in the image | Must be settled before TGOS is given to other people | [known-issues.md](known-issues.md#open-decisions), KI-16 |
-| Whether to file the reports and fixes for other projects, and from which account | Drafts, not filed: fixes for Mesa and KWin, for which the owner must write the text (their rules forbid text by an AI); a kernel patch for Bluetooth gamepads, which needs a sign-off; comments on Xwayland and drm/amd issues for KI-80 and KI-82; a report to the board maker. Filing needs accounts | [upstream/README.md](upstream/README.md), E-126, E-330 to E-332 |
+| Whether to file the reports and fixes for other projects, and from which account | Drafts, not filed: fixes for Mesa and KWin, for which the owner must write the text (their rules forbid text by an AI); a kernel patch for Bluetooth gamepads, which needs a sign-off; a patch for greenboot, which needs a sign-off; comments on Xwayland and drm/amd issues for KI-80 and KI-82; a report to the board maker. Filing needs accounts | [upstream/README.md](upstream/README.md), E-126, E-330 to E-332, E-334 |
 | Whether to send the three kernel patches of task 8, under your name | Only the sender may add the `Signed-off-by` that certifies the patches, and must be able to answer the maintainers' questions; sending puts the name and address on public lists | [upstream/iommu-lockdown-and-measurement.md](upstream/iommu-lockdown-and-measurement.md), E-109 |
 | Whether to send the vendor submission | Draft, not sent | [vendor-submission.md](vendor-submission.md), KI-17 |
 | Confirm that K-6 counts `virtio_mmio.device` | The kernel part of 0.1.8 chose it; the owner has not confirmed | [E-071](../DEVELOPMENT.md), [kernel record](../evidence/fixes/real-pc/kernel/README.md) |

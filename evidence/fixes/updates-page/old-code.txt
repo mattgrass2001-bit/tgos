@@ -1,0 +1,54 @@
+== tests/test_failed_updates.py
+FAILED tests/test_failed_updates.py::test_the_first_start_of_a_newer_version_is_told_once
+FAILED tests/test_failed_updates.py::test_the_first_start_with_this_program_takes_the_boot_menus_other_version_for_the_one_before
+FAILED tests/test_failed_updates.py::test_going_back_is_no_update_and_the_next_version_after_it_is
+FAILED tests/test_failed_updates.py::test_a_start_chosen_once_in_the_boot_menu_is_neither_told_nor_noted
+FAILED tests/test_failed_updates.py::test_developer_builds_and_changes_of_the_same_version_are_not_told
+FAILED tests/test_failed_updates.py::test_what_greenboot_did_is_told_before_an_update
+FAILED tests/test_failed_updates.py::test_a_damaged_note_of_the_last_start_tells_nothing_and_is_written_new[{not json]
+FAILED tests/test_failed_updates.py::test_a_damaged_note_of_the_last_start_tells_nothing_and_is_written_new[[]]
+FAILED tests/test_failed_updates.py::test_a_damaged_note_of_the_last_start_tells_nothing_and_is_written_new[text2]
+FAILED tests/test_failed_updates.py::test_a_damaged_note_of_the_last_start_tells_nothing_and_is_written_new[{"format": "tgos-last-start/1", "digest": 
+FAILED tests/test_failed_updates.py::test_a_last_start_that_cannot_be_noted_is_not_told_at_every_start
+FAILED tests/test_failed_updates.py::test_a_version_that_is_no_longer_on_the_pc_is_not_named_as_the_one_before
+FAILED tests/test_failed_updates.py::test_the_note_of_an_update_is_what_the_notice_reads
+FAILED tests/test_failed_updates.py::test_the_page_gets_what_status_says_and_what_back_would_do
+FAILED tests/test_failed_updates.py::test_what_the_page_sends_to_back_now_is_what_back_now_accepts
+FAILED tests/test_failed_updates.py::test_the_page_offers_to_keep_the_older_version_that_the_boot_menu_started
+FAILED tests/test_failed_updates.py::test_the_page_hears_what_is_in_effect_already_and_by_whom
+FAILED tests/test_failed_updates.py::test_the_page_says_that_a_loaded_change_of_the_version_to_leave_goes
+FAILED tests/test_failed_updates.py::test_the_page_hears_of_a_loaded_update_and_waits_for_it
+FAILED tests/test_failed_updates.py::test_the_page_hears_why_there_is_no_way_back[deps0-There is no other version on this PC to go back to. After the 
+FAILED tests/test_failed_updates.py::test_the_page_hears_why_there_is_no_way_back[deps1-The next start runs this same version, 0.1.9, with other kerne
+FAILED tests/test_failed_updates.py::test_the_page_hears_why_there_is_no_way_back[deps2-cannot be told]
+FAILED tests/test_failed_updates.py::test_the_page_hears_why_there_is_no_way_back[deps3-Updates cannot skip version 0.1.9]
+FAILED tests/test_failed_updates.py::test_the_page_hears_why_there_is_no_way_back[deps4-A change of 0.1.8 is loaded]
+FAILED tests/test_failed_updates.py::test_the_page_hears_why_there_is_no_way_back[deps5-The other version, 0.1.8, gets its updates from another place 
+FAILED tests/test_failed_updates.py::test_the_page_hears_of_a_skipped_older_version_and_of_a_running_update
+FAILED tests/test_failed_updates.py::test_the_page_hears_that_the_list_cannot_be_read[<lambda>-unreadable]
+FAILED tests/test_failed_updates.py::test_the_page_hears_that_the_list_cannot_be_read[<lambda>-damaged0]
+FAILED tests/test_failed_updates.py::test_the_page_hears_that_the_list_cannot_be_read[<lambda>-damaged1]
+FAILED tests/test_failed_updates.py::test_the_page_hears_that_nothing_can_be_said
+30 failed, 266 passed in 5.30s
+== tests/test_login_notice.py
+FAILED tests/test_login_notice.py::test_an_update_that_greenboot_took_back_is_told_with_both_versions
+FAILED tests/test_login_notice.py::test_an_update_that_grub_did_not_start_is_told_with_both_causes
+FAILED tests/test_login_notice.py::test_an_update_is_told_with_the_version_before_and_the_way_back
+FAILED tests/test_login_notice.py::test_a_way_back_that_is_not_on_the_list_is_told_without_saying_that_updates_skip_it
+FAILED tests/test_login_notice.py::test_an_update_that_did_not_finish_starting_is_told_as_such
+FAILED tests/test_login_notice.py::test_a_version_whose_next_starts_stopped_is_told_as_such_and_not_as_skipped
+FAILED tests/test_login_notice.py::test_a_click_on_an_update_notice_opens_the_updates_page[updated]
+FAILED tests/test_login_notice.py::test_a_click_on_an_update_notice_opens_the_updates_page[went_back]
+FAILED tests/test_login_notice.py::test_a_click_on_an_update_notice_opens_the_updates_page[went_back_unlisted]
+FAILED tests/test_login_notice.py::test_a_click_on_an_update_notice_opens_the_updates_page[count_ended]
+FAILED tests/test_login_notice.py::test_a_click_on_an_update_notice_opens_the_updates_page[count_ended_unlisted]
+FAILED tests/test_login_notice.py::test_a_click_on_an_update_notice_opens_the_updates_page[start_count_ended]
+FAILED tests/test_login_notice.py::test_a_click_on_an_update_notice_opens_the_updates_page[not_started]
+FAILED tests/test_login_notice.py::test_a_click_on_the_status_notice_opens_the_overview
+14 failed, 26 passed in 0.65s
+== tests/test_dashboard_updates.py
+ERROR tests/test_dashboard_updates.py
+1 error in 0.13s
+== tests/test_dashboard_window.py
+ERROR tests/test_dashboard_window.py
+1 error in 0.12s

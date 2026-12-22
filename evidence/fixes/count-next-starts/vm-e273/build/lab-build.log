@@ -1,0 +1,60 @@
+free on /srv: 420 GB
+Preparing worktree (detached HEAD cb3eb86)
+HEAD is now at cb3eb86 E-266/D-131: verify-result --require-min-release VERSION (a relying party can refuse an older release's kernel and initrd) (#182)
+image-build exit 0 after 74 s
+missing: 0
+[lab 23:57:52] built localhost/tgos:pin-cb3eb86 id=bda887bb3c9079d55f160ddb5e7eaf2245c5dcfcec6d79ee2d5e15b20e054a24 digest=sha256:b663bd35a47003b7e6012cab75de8d1e009fb53c5287a30affbba7e8423eb78c in 62
+localhost/tgos:pin-cb3eb86 bda887bb3c9079d55f160ddb5e7eaf2245c5dcfcec6d79ee2d5e15b20e054a24 sha256:b663bd35a47003b7e6012cab75de8d1e009fb53c5287a30affbba7e8423eb78c
+initramfs-tgos.txt: 567aa485ee16fed7dda624e73bc75b9b330e2f582e673af343ce994b58cd17af  /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img
+567aa485ee16fed7dda624e73bc75b9b330e2f582e673af343ce994b58cd17af  /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img
+## versions
+tuned-2.29.0-1.fc45.noarch
+bootc-1.17.1-1.fc45.x86_64
+ostree-2026.4-1.fc45.x86_64
+rpm-ostree-2026.3-2.fc45.x86_64
+greenboot-0.16.6-0.fc45.x86_64
+smartmontools-7.5-11.fc45.x86_64
+VERSION="45.20261207-tgos.0.1.8 (Bazzite 45.20261207, Kinoite)"
+OSTREE_VERSION="45.20261207-tgos.0.1.8"
+## 99tgos-pin in the image
+module-setup.sh
+prepare-root-initrd.conf
+tgos-crash-reboot.conf
+tgos-initrd-smart.service
+tgos-initrd-smart.sh
+tgos-measure-deployment.service
+tgos-measure-deployment.sh
+tgos-panic-restart.service
+tgos-panic-restart.sh
+tgos-pcr-cap.conf
+tgos-pcr-cap.sh
+tgos-pcrphase-initrd.conf
+tgos-pin-config.service
+tgos-pin-config.sh
+tgos-rawio-lock.service
+tgos-rawio-lock.sh
+## the initramfs's TGOS units (lsinitrd)
+/usr/lib/systemd/system/tgos-initrd-smart.service
+/usr/lib/systemd/system/tgos-measure-deployment.service
+/usr/lib/systemd/system/tgos-panic-restart.service
+/usr/lib/systemd/system/tgos-pin-config.service
+/usr/lib/systemd/system/tgos-rawio-lock.service
+tgos-pin
+tgos-pin'
+usr/lib/systemd/system.conf.d/99-tgos-crash-reboot.conf
+usr/lib/systemd/system/dracut-emergency.service.d/tgos-pcr-cap.conf
+usr/lib/systemd/system/emergency.service.d/tgos-pcr-cap.conf
+usr/lib/systemd/system/rescue.service.d/tgos-pcr-cap.conf
+usr/lib/systemd/system/systemd-pcrphase-initrd.service.d/tgos-protected.conf
+usr/lib/systemd/system/tgos-initrd-smart.service
+usr/lib/systemd/system/tgos-measure-deployment.service
+usr/lib/systemd/system/tgos-panic-restart.service
+usr/lib/systemd/system/tgos-pin-config.service
+usr/lib/systemd/system/tgos-rawio-lock.service
+usr/libexec/tgos-initrd-smart
+usr/libexec/tgos-measure-deployment
+usr/libexec/tgos-panic-restart
+usr/libexec/tgos-pcr-cap
+usr/libexec/tgos-pin-config
+usr/libexec/tgos-rawio-lock
+##### lab-build cb3eb86 done 23:57:55

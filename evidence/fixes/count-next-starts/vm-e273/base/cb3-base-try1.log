@@ -1,0 +1,13 @@
+
+=================== [00:01:27Z] 1. localhost/tgos:pin-cb3eb86 served as registry.tgos.lab:5000/tgos:devcb3eb86 (signed with the lab's test key); tgos-dev from m6-protected-0.1.8 switched to it
+2026/12/22 00:01:27 INFO Not using native diff for overlay, this may cause degraded performance for building images: kernel has CONFIG_OVERLAY_FS_REDIRECT_DIR enabled
+registry.tgos.lab:5000/tgos:devcb3eb86 serves sha256:8d5ac94c33f69eb0c3578e96ce12cdc69b90cb4cced4ee52cf2cebc0b970f997
+[lab 00:02:18] reverted tgos-dev to m6-protected-0.1.8
+[lab 00:03:00] ssh is up after ~15s
+running
+Removed '/etc/systemd/system/timers.target.wants/uupd.timer'.
+
+!! the switch was not queued
+
+STOPPED EARLY
+[lab 00:10:46] tgos-dev stopped
