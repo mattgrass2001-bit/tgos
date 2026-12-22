@@ -1,0 +1,16 @@
+[Unit]
+Description=TGOS: protect the desktop's pictures on a full graphics card
+Documentation=file:///usr/share/doc/tgos/image-README.md
+# KI-245, D-206. Since Linux 7.3 a game with Bazzite's boost pushes KWin's and Xwayland's pictures off a full card, and the picture stands still.
+# Gives session.slice the same dmem.low that the boost gives app.slice; stopping the unit sets it back to 0.
+# Static user unit: pulled in by /usr/lib/systemd/user/graphical-session.target.wants/ (part of the immutable image).
+# To switch it off for one user: systemctl --user mask --now tgos-desktop-vram.service
+PartOf=graphical-session.target
+After=graphical-session.target dmemcg-booster-user.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/tgos/tgos-desktop-vram start
+ExecStop=/usr/libexec/tgos/tgos-desktop-vram stop
+TimeoutStartSec=90

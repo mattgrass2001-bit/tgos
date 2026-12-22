@@ -1,0 +1,89 @@
+#!/usr/bin/python3 -I
+"""Give the desktop the same right to the graphics card's memory that the games have, so that its picture does not stand still on a full card.
+
+Why (KI-245, D-206). Bazzite's game boost (`dmemcg-booster`) protects the card's memory for `app.slice`, where games and programs run, and not
+for `session.slice`, where KWin, Xwayland and Plasma run. Since Linux 7.3 a program with that protection pushes memory without it off a full
+card. So a game that fills the card pushes the desktop's pictures out, and amdgpu then often cannot place the next one: the picture stands still.
+
+How. This program runs once per login as the user unit tgos-desktop-vram.service. It waits until the boost has protected `app.slice`, and then
+writes the whole card into `session.slice/dmem.low`, for each card that the kernel lists. This reserves nothing: only what the desktop really
+uses is protected. A value that somebody else has set already is left alone. When the unit is stopped, the value goes back to 0.
+
+To switch it off for one user: `systemctl --user mask --now tgos-desktop-vram.service` (undo with `unmask`, then `start`).
+"""
+import sys
+import time
+from pathlib import Path
+
+CGROUP = Path("/sys/fs/cgroup")
+OWN = Path("/proc/self/cgroup")
+WAIT = 60          # seconds for the boost to start
+
+
+def amounts(path: Path) -> dict:
+    """`dmem.*`: one line per card, "drm/0000:03:00.0/vram 17095983104". Without the file, or without a card, there is nothing."""
+    try:
+        lines = path.read_text().splitlines()
+    except OSError:
+        return {}
+    return {name: int(value) for name, _, value in (x.partition(" ") for x in lines) if value.isdecimal()}
+
+
+def user_manager() -> Path:
+    """The control group of this user's systemd (user@1000.service); this program runs somewhere below it."""
+    own = OWN.read_text().strip().partition("::")[2]
+    parts = own.strip("/").split("/")
+    for i, name in enumerate(parts):
+        if name.startswith("user@") and name.endswith(".service"):
+            return CGROUP.joinpath(*parts[:i + 1])
+    raise SystemExit(f"tgos-desktop-vram: not started by a user's systemd (control group {own})")
+
+
+def write(low: Path, card: str, value: int) -> None:
+    low.write_text(f"{card} {value}\n")
+    if amounts(low).get(card) != value:
+        raise SystemExit(f"tgos-desktop-vram: the kernel did not take {value} for {card}")
+
+
+def start(base: Path) -> int:
+    low = base / "session.slice/dmem.low"
+    cards = amounts(CGROUP / "dmem.capacity")
+    if not cards:
+        print("The kernel lists no graphics card whose memory it can protect. Nothing to do.")
+        return 0
+    end = time.monotonic() + WAIT
+    while not (any(amounts(base / "app.slice/dmem.low").values()) and low.exists()):
+        if time.monotonic() > end:
+            print("The game boost is not active, so nothing pushes the desktop's pictures off the card. Nothing changed.")
+            return 0
+        time.sleep(1)
+    now = amounts(low)
+    for card, size in cards.items():
+        if now.get(card):
+            print(f"{card}: the desktop is protected already ({now[card]} bytes). Left as it is.")
+        else:
+            write(low, card, size)
+            print(f"{card}: the desktop's pictures are now as protected as the games' memory.")
+    return 0
+
+
+def stop(base: Path) -> int:
+    """Back to 0, but only where the value is the one that start() writes."""
+    low = base / "session.slice/dmem.low"
+    now = amounts(low)
+    for card, size in amounts(CGROUP / "dmem.capacity").items():
+        if now.get(card) == size:
+            write(low, card, 0)
+            print(f"{card}: the desktop's pictures are no longer protected.")
+    return 0
+
+
+def main(argv: list) -> int:
+    if argv[1:] not in (["start"], ["stop"]):
+        print("usage: tgos-desktop-vram start|stop (run by the user unit tgos-desktop-vram.service)", file=sys.stderr)
+        return 2
+    return (start if argv[1] == "start" else stop)(user_manager())
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
