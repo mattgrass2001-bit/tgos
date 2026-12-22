@@ -170,7 +170,7 @@ graphics memory, KI-222), both tested without hardware. Next for the Mesa one, t
 0.1.9 keeps the base of 0.1.8 ([D-225](decisions.md#d-225)). Bazzite's stable of 2026-12-21 has kernel 7.3.9 and GRUB 2.12-84 with 16 security fixes.
 **Urgent since 2026-12-22 (E-478):** 7.3.9 fixes CVE-2026-145930, with which any program becomes root ([KI-261](known-issues.md)). 0.1.9 closes the way to that module
 ([D-220](decisions.md#d-220)), but not on PCs whose network card needs it, and not the flaws in the kernel's built-in part.
-0.1.10 does not wait for a newer base ([D-233](decisions.md#d-233)). The work is in pull request 260, which goes into `dev` after the tag of 0.1.9;
+0.1.10 does not wait for a newer base ([D-233](decisions.md#d-233)). The base is on `dev` since 2026-12-22 (pull request 260);
 the steps from there are in [HANDOFF-release-0.1.10.md](../HANDOFF-release-0.1.10.md). Done when:
 
 - both new bases are compared with the old ones as for 0.1.8, and pinned in `lab/bases.sh` with their

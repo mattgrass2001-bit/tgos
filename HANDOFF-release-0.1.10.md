@@ -16,7 +16,7 @@ It should follow 0.1.9 soon, so nothing goes into it that does not need to be th
 
 ## Where it stands
 
-- **Pull request 260** brings the base and what it needs into `dev`. 0.1.9 is released (`stable` moved on 2026-12-22 at 22:05 UTC), and its thread needs nothing more from
+- **The base is on `dev`** since 2026-12-22, 22:34 UTC (pull request 260, `6294a11e`). 0.1.9 is released (`stable` moved the same day at 22:05 UTC), and its thread needs nothing more from
   `dev` on the old base.
 - **Branches in it:** `wip/base-45.20261221` (E-479) and `wip/closed-rare-modules` (E-480, D-221, and E-481, D-222: `io_uring` only for root; Steam and Windows programs through a Proton were
   seen to run with it in a VM).
@@ -31,12 +31,13 @@ It should follow 0.1.9 soon, so nothing goes into it that does not need to be th
 
 1. **Look once more for a better base** ([D-233](docs/decisions.md#d-233); last looked at 2026-12-22 21:27 UTC: 45.20261221 is still the newest stable one, and the testing one has 7.3.9 too): the kernel that Bazzite's stable has on that day (`build.py` in its repository names it) against `b8aedefa151e`
    ("usb: pci-quirks", the freeze of KI-276) and the fixes of 7.3.10 (KI-278). If a stable Bazzite has both, compare it and take it; otherwise go on with 45.20261221. At the same time look for `hid-fanatecff` in its packages (KI-277).
-2. **Pull request 260.** The push of its merge to `dev` gives the first developer builds on the new base. The gentler walk ([D-238](docs/decisions.md#d-238), E-487) is in `dev` already.
+2. **Done:** pull request 260 is merged. The push of its merge to `dev` gives the first developer builds on the new base. The gentler walk ([D-238](docs/decisions.md#d-238), E-487) is in it.
+   **Pull request 267** ([KI-235](docs/known-issues.md): the journal of a start on a full disk) should be in the candidate too, if it is ready in time; its thread knows.
 3. **The cases of the 1.0 list that touch the base again**, on GitHub's machines with that developer build, because a result counts for the
    version that it was seen with ([release-criteria-1.0.md](docs/release-criteria-1.0.md)): the count of starts, power cuts, a full disk,
    sleep, both updates across the base (from 0.1.8 and from 0.1.9), the installer. The cases `a-new-grub-with-the-update` and
    `a-new-grub-with-the-update-and-the-2011-certificates` are in `lab/edge-cases.py` now; they start from a published version ("from-0.1.9", "from-0.1.8").
-4. **The version:** raise it to 0.1.10 in the places that [the image and the ISOs](docs/build-and-test.md#the-image-and-the-isos), item 1, names.
+4. **Done:** the version is raised to 0.1.10 ([the image and the ISOs](docs/build-and-test.md#the-image-and-the-isos), item 1). `TGOS_RELEASED` in `image/Containerfile` is 2026-12-23; correct it if the release run is later.
 5. **The TPM makers' revocation lists** again ([before the run](docs/build-and-test.md#before-the-run)).
 6. **The version's boot files and kernel modules** from a lab build of both images
    ([publishing a version](docs/build-and-test.md#publishing-a-version)). The base's kernels are listed for 0.1.10 already; TGOS's own initramfs is not.
