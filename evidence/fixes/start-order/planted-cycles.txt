@@ -79,11 +79,12 @@ rc=0
 
 # The same image as built, nothing planted: no line, exit 0. With the mounts of an /etc/fstab (/, /boot, /boot/efi, /var, /home, a nofail drive): no line, exit 0.
 
-# Planted: Before=local-fs-pre.target in the same unit, which needs /boot; the lines of image/build/build.sh:
-tgos-count-next-starts.service: Found ordering cycle: local-fs.target/start after var-lib-machines.mount/start after local-fs-pre.target/start after tgos-count-next-starts.service/start - after local-fs.target
-tgos-count-next-starts.service: Job local-fs.target/start deleted to break ordering cycle starting with tgos-count-next-starts.service/start
-+ grep -E 'ordering cycle|Failed to initialize manager'
-tgos-count-next-starts.service: Found ordering cycle: local-fs.target/start after var-lib-machines.mount/start after local-fs-pre.target/start after tgos-count-next-starts.service/start - after local-fs.target
-tgos-count-next-starts.service: Job local-fs.target/start deleted to break ordering cycle starting with tgos-count-next-starts.service/start
-+ echo 'the start of this image has an ordering cycle, or systemd-analyze could not look for one'
+# Planted: Before=local-fs-pre.target in the same unit; the lines of image/build/build.sh, /sys read-only as in the build, exit code 1:
+local-fs-pre.target: Found ordering cycle: tgos-count-next-starts.service/start after local-fs.target/start after var-lib-machines.mount/start after local-fs-pre.target/start - after tgos-count-next-starts.service
+local-fs-pre.target: Job tgos-count-next-starts.service/start deleted to break ordering cycle starting with local-fs-pre.target/start
 the start of this image has an ordering cycle, or systemd-analyze could not look for one
+# Nothing planted in the image: the second look of the same lines, with their own planted unit and the made-up /boot (exit code 0, the first look named nothing):
+systemd-fsck@dev-tgos.service: Found ordering cycle: local-fs-pre.target/start after tgos-planted.service/start after boot.mount/start after systemd-fsck@dev-tgos.service/start - after local-fs-pre.target
+systemd-fsck@dev-tgos.service: Job local-fs-pre.target/start deleted to break ordering cycle starting with systemd-fsck@dev-tgos.service/start
+# The same lines, but without the folder of the made-up units, exit code 1. (The first version of the check had them in /run/systemd/generator, which `verify` does not read either.)
+systemd-analyze did not name the planted ordering cycle: the check of the start's order does not work here

@@ -152,6 +152,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-131](#d-131) | `tgos verify-result --require-min-release VERSION` lets a relying party refuse a PC whose kernel and initrd (K-10's match) only releases older than VERSION shipped, a rollback to a known kernel, without waiting for every verifier's list to withdraw them | accepted; UNIT | 2026-12-16 |
 | [D-135](#d-135) | TGOS counts the next starts of the running version at every shutdown with nothing loaded, so that GRUB starts the previous version after four starts that stop before greenboot's check (a Protected Gaming Mode start that cannot check its files) | accepted; UNIT; a VM run pending | 2026-12-16 |
 | [D-160](#d-160) | A disk or partition gets 90 s to appear at the start, systemd's own default, instead of Fedora's 45 s | accepted; UNIT | 2026-12-22 |
+| [D-161](#d-161) | TGOS ships `/etc/default/grub` with one line, so that a boot menu written by Bazzite's own commands does not name `gfxterm` and keeps the verdict | accepted; UNIT | 2026-12-22 |
 
 ## Records
 
@@ -4410,3 +4411,31 @@ Open decisions that only the project's owner can take are not recorded here unti
     recorded with the release as always ([D-106](#d-106), [D-115](#d-115)).
   - udev's own start limit is still 45 s. In the recorded VM udev ran into it as well, so 90 s might not have been enough there.
 - **Evidence:** E-322, [the journal of that start](../evidence/fixes/real-pc/status/11-emergency.txt).
+
+### D-161
+
+**A boot menu written by `grub2-mkconfig` uses the console (2026-12-22)**
+
+- **Status:** accepted. UNIT (`tests/test_grub_default.py`, E-323). No start from such a menu was run **[UNTESTED]**.
+- **Context:** TGOS's boot menu is bootupd's fixed file. Bazzite's `ujust regenerate-grub` and `ujust grub-timeout`, also
+  buttons in its Portal, replace it with one that `grub2-mkconfig` writes. That program reads `/etc/default/grub`, which the
+  base does not have, and without a setting it takes GRUB's graphical terminal. Since [D-124](#d-124) K-10 fails when PCR 8
+  names `gfxterm`, on purpose. So 0.1.9 would have taken the verdict from everybody who had pressed one of those buttons.
+- **Decision:** TGOS ships `/etc/default/grub` with `GRUB_TERMINAL_OUTPUT="console"` and nothing else. The image build runs the
+  base's own `/etc/grub.d/00_header` with it and stops if the menu would name `gfxterm` or `normal_exit`, if another script of
+  the base names them, or if `grub2-mkconfig` no longer reads the file.
+- **Why:** the console is what the fixed menu uses already, so the menu looks the same before and after. The rule of D-124
+  stays as strict as it is.
+- **Rejected alternatives:**
+  1. Accepting `gfxterm` when no theme is set. PCR 8 cannot show what an unmeasured path set later (D-124, review RA4-1).
+  2. Replacing the two recipes. `sudo grub2-mkconfig` typed from a guide would still lose the verdict.
+  3. Changing the base's `/etc/grub.d/00_header`. A file of the base in `/etc` that TGOS edits keeps its old text on every PC
+     whose owner touched it, and every new base has to be compared.
+- **Consequences:**
+  - `ujust grub-timeout` now finds a file and asks once, "Existing GRUB File ... Continue", before it goes on. It puts the
+    file back afterwards.
+  - A person's own `/etc/default/grub` is kept at updates and wins. With `gfxterm` in it, K-10 fails as D-124 says.
+  - A menu written before the update keeps `gfxterm` until `ujust regenerate-grub` runs again. K-10's message names the
+    command, and [install-and-recovery.md](install-and-recovery.md) section 7 names the remedy.
+  - `grub2-mkconfig` writes its texts in English for the console.
+- **Evidence:** E-323, [record](../evidence/fixes/grub-mkconfig/README.md).

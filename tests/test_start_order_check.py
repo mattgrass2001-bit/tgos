@@ -13,28 +13,32 @@ import pytest
 REPO = Path(__file__).resolve().parents[1]
 BUILD = REPO / "image/build/build.sh"
 RECORD = REPO / "evidence/fixes/start-order/planted-cycles.txt"
-GENERATOR = "/usr/lib/systemd/system-generators/systemd-fstab-generator"
 NO_IPV6 = "Binding to IPv6 address not available since kernel does not support IPv6."
+RECORDED = [line for line in RECORD.read_text().splitlines() if "Found ordering cycle" in line]
+OWN = next(line for line in RECORDED if "tgos-planted.service" in line)                         # the cycle that build.sh plants itself
+LAST = "the check of the start's order does not work here\" >&2; exit 1\nfi\n"
 
 
 def build_lines() -> str:
     text = BUILD.read_text()
-    start = text.index("printf '%s\\n' 'UUID=0-1 / btrfs")
-    return text[start:text.index("\nfi\n", start) + 4]
+    start = text.index("units=/tmp/tgos-start-order")
+    return text[start:text.index(LAST, start) + len(LAST)]
 
 
-def run(tmp_path: Path, printed: str, *, code: int = 0, mounts: bool = True) -> subprocess.CompletedProcess:
-    bindir = tmp_path / "bin"
+def run(tmp_path: Path, printed: str, *, code: int = 0, sees_the_planted_one: bool = True) -> subprocess.CompletedProcess:
+    bindir, units = tmp_path / "bin", tmp_path / "units"
     bindir.mkdir()
     (tmp_path / "printed").write_text(printed)
-    # The stand-in answers only if the made-up /boot is there while it looks, and only for the whole start.
-    (bindir / "systemd-analyze").write_text(f'#!/bin/bash\n[[ "$*" == "verify --man=no graphical.target reboot.target" && -e {tmp_path}/run/systemd/generator/boot.mount ]] '
-                                            f'|| {{ echo "Failed to initialize manager: asked wrongly ($*)"; exit 1; }}\ncat {tmp_path}/printed >&2\nexit {code}\n')
-    (bindir / "fstab-generator").write_text('#!/bin/bash\n' + ('grep -q " /boot ext4 " "$SYSTEMD_FSTAB" && touch "$1/boot.mount"\n' if mounts else "exit 0\n"))
-    for p in bindir.iterdir():
-        p.chmod(0o755)
-    script = build_lines().replace(GENERATOR, str(bindir / "fstab-generator")).replace("/run/systemd", f"{tmp_path}/run/systemd").replace("/tmp/tgos-fstab", f"{tmp_path}/fstab")
-    return subprocess.run(["bash", "-c", "set -euo pipefail\n" + script + "\necho went-on\n"], capture_output=True, text=True,
+    # The stand-in answers only for the whole start, and only if the image's own unit folders are read after the made-up one (the colon at the end).
+    (bindir / "systemd-analyze").write_text(f'''#!/bin/bash
+[[ "$*" == "verify --man=no graphical.target reboot.target" && $SYSTEMD_UNIT_PATH == {units}: ]] || {{ echo "Failed to initialize manager: asked wrongly ($*)"; exit 1; }}
+[ -e {tmp_path}/seen ] || cp -r {units} {tmp_path}/seen
+cat {tmp_path}/printed >&2
+[[ -e {units}/tgos-planted.service && {int(sees_the_planted_one)} = 1 ]] && printf '%s\\n' "{OWN}" >&2
+exit {code}
+''')
+    (bindir / "systemd-analyze").chmod(0o755)
+    return subprocess.run(["bash", "-c", "set -euo pipefail\n" + build_lines().replace("/tmp/tgos-start-order", str(units)) + "\necho went-on\n"], capture_output=True, text=True,
                           env=os.environ | {"PATH": f"{bindir}:{os.environ['PATH']}"})
 
 
@@ -44,10 +48,21 @@ def test_a_start_without_a_cycle_passes_and_leaves_nothing_behind(tmp_path, prin
     """An exit code alone does not stop the build: a unit of the base that names a missing program gives 1 as well."""
     r = run(tmp_path, printed, code=code)
     assert r.returncode == 0 and "went-on" in r.stdout, r.stdout + r.stderr
-    assert not (tmp_path / "run/systemd/generator").exists() and not (tmp_path / "fstab").exists()
+    assert not (tmp_path / "units").exists()
 
 
-@pytest.mark.parametrize("line", [line for line in RECORD.read_text().splitlines() if "ordering cycle" in line and not line.startswith(("#", "the start"))][:3])
+def test_the_mounts_of_an_installed_pc_take_part_in_the_first_look(tmp_path):
+    """As systemd-fstab-generator writes them; nothing planted is there yet."""
+    run(tmp_path, "")
+    seen = tmp_path / "seen"
+    assert sorted(p.name for p in seen.iterdir()) == ["boot-efi.mount", "boot.mount", "local-fs.target.requires", "var.mount"]
+    fsck = "Requires=systemd-fsck@dev-tgos.service\nAfter=systemd-fsck@dev-tgos.service\n"
+    for unit, where, kind, check in (("boot.mount", "/boot", "ext4", fsck), ("boot-efi.mount", "/boot/efi", "vfat", fsck), ("var.mount", "/var", "btrfs", "")):
+        assert (seen / unit).read_text() == f"[Unit]\nBefore=local-fs.target\n{check}[Mount]\nWhat=/dev/tgos\nWhere={where}\nType={kind}\n"
+        assert os.readlink(seen / "local-fs.target.requires" / unit) == f"../{unit}"
+
+
+@pytest.mark.parametrize("line", [line for line in RECORDED if line != OWN][:3] + [line for line in RECORDED if "boot.mount/start" in line and line != OWN])
 def test_every_recorded_line_about_a_cycle_stops_the_build(tmp_path, line):
     r = run(tmp_path, f"{NO_IPV6}\n{line}\n")
     assert r.returncode == 1 and "went-on" not in r.stdout and "has an ordering cycle" in r.stderr and line in r.stderr
@@ -58,9 +73,10 @@ def test_a_check_that_could_not_look_stops_the_build(tmp_path):
     assert r.returncode == 1 and "could not look for one" in r.stderr
 
 
-def test_a_generator_that_makes_no_boot_mount_stops_the_build(tmp_path):
-    r = run(tmp_path, "", mounts=False)
-    assert r.returncode == 1 and "no boot.mount" in r.stderr
+def test_a_check_that_does_not_see_the_planted_cycle_stops_the_build(tmp_path):
+    """The first version of the check wrote the mounts where `verify` never reads, and found nothing for that reason."""
+    r = run(tmp_path, "", sees_the_planted_one=False)
+    assert r.returncode == 1 and "went-on" not in r.stdout and "does not work here" in r.stderr
 
 
 def test_the_record_shows_what_a_cycle_costs():
