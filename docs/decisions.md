@@ -187,6 +187,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-206](#d-206) | The desktop gets the same right to the graphics card's memory as the games: a user service writes the whole card into `session.slice/dmem.low` at each login | accepted | 2026-12-22 |
 | [D-210](#d-210) | An update that did not get into the boot menu is told at the login, on the Updates page and in `status`, with the reason | accepted | 2026-12-22 |
 | [D-211](#d-211) | The help screen for the kernel's key opens by itself also while an update is pending: it is GRUB's second fallback, after the other version | accepted | 2026-12-22 |
+| [D-215](#d-215) | TGOS baseline 1: 19 checks passed on a basis the TPM binds, and no failure the attester reports; every signed result judges it, and `tgos verify-result --require-baseline 1` asks for it; a released version never changes | accepted; `dev` (0.1.9) | 2026-12-22 |
 
 ## Records
 
@@ -5805,3 +5806,70 @@ names it (2026-12-22).**
   skip the new version, "did not finish starting here", until a newer one comes or `sudo bootc upgrade` loads it. The count cannot tell why a kernel did not start,
   because no program of TGOS ran.
 - **Evidence:** E-451, [record](../evidence/update-recovery-edges/README.md): the real GRUB before and after (VIRTUAL).
+
+### D-215
+
+**TGOS baseline 1: a fixed, numbered set of criteria that every signed result judges (2026-12-22)**
+
+- **Status:** accepted and built on `dev` (0.1.9; E-470, UNIT). Not seen on a PC or in a lab VM.
+- **Context:** the anti-cheat trust gap's rank 5 ([anti-cheat-trust-gap.md](anti-cheat-trust-gap.md#ranked-engineering-work))
+  and the research report's part B ([research-report.md §4.6](research-report.md#46-proposed-integration-architectures))
+  ask for "a fixed criteria set ('TGOS baseline vN') with a yes/no answer and the list of missing items", so that a
+  vendor or a publisher that is not Epic can name what it requires. The signed verdict cannot be that: it says what Epic
+  publishes for EAC v2 ([D-009](#d-009)), takes `n/a` and warnings, and grows when TGOS counts a new check (K-6, PM-2,
+  K-10). A relying party could already ask for single checks (`--require-pass`, [D-128](#d-128)), but no list had a name
+  that keeps its meaning from release to release.
+- **Decision:**
+  1. `src/tgos/policy/baseline.py` defines numbered baselines. A released version never changes: it names the same
+     checks, and the same states that meet them, in every later release, and a stronger posture is a new version. The
+     tests pin version 1 (`tests/test_baseline.py`).
+  2. Baseline 1 has 19 criteria: the 15 checks of the EAC v2 verdict and SB-4 (shim's SBAT revocation level), IO-2
+     (strict IOTLB invalidation), K-8 (no measured word that turns address-space randomisation off) and PM-1 (the
+     measured Protected Gaming Mode entry). Each must be in the result once and **pass**, on a basis the TPM binds
+     (`measured`, `tpm`, `measured+attester-reported`). The exceptions are named: TPM-1 may warn, which is a virtual TPM,
+     and then the state is `met_on_virtual_tpm`, never `met`; SB-2 may warn about a device's option ROM or SPDM
+     authentication, which verified a device and not the boot chain; K-6 may warn about words that cannot weaken the
+     start; PM-2's pass is the attester's word in every remote result, as in the verdict. SB-1 must have read the
+     platform key for its test-key check (PKfail, [D-117](#d-117)).
+  3. Baseline 1 also has four reports: MB-3, K-7 and CPU-1 must not be `fail`, and VIRT-1 must not warn or fail on the
+     attester's word (the attester says it runs under a hypervisor). Only the attester can report these, so they never
+     pass remotely, but a report can add a failure ([D-023](#d-023)); absent or `unknown` does not count against the
+     baseline.
+  4. The verifier signs `verdicts.tgos_baseline_v1` next to the verdict: `name`, `version`, `state` (`met`,
+     `met_on_virtual_tpm`, `not_met`), `missing` (the check ids that keep it from `met`), `reasons`, `criteria`,
+     `reports` and `note`. A later version is a key of its own (`tgos_baseline_v2`). The verdict, `hardware_trust` and
+     the exit codes stay as they were.
+  5. `tgos verify-result --require-baseline N` needs the signed state `met`, the signed version N as an integer, and
+     `hardware_trust` `physical`, and it judges the signed checks itself with its own definition of N, so a verifier that
+     signs `met` over checks that do not meet it is refused. A number that this `tgos` does not know is unusable input
+     (exit 2). `tgos attest` prints one line per baseline.
+- **Why:** each exception and each added check rests on what the check already says. A warning in SB-1 is a platform
+  key that anyone can sign with; in IO-2 it is lazy invalidation; in PM-1 a General-mode start; in SB-4 an old SBAT
+  level. With PM-1 and K-10 the baseline can only be met on the protected entry of a kernel and initrd that a TGOS
+  release published. The reports are the attester's own failures: before review RB-1 the verifier signed `met` while
+  its own MB-3 said the running command line is not the measured one.
+- **Left out of version 1, and why:**
+  - K-11 (the deployment), K-12 (kernel modules), K-13 (the posture word) and SB-5 (GRUB's fixes): shown and not
+    counted ([D-121](#d-121), [D-133](#d-133), [D-180](#d-180), [D-183](#d-183)); every TGOS PC fails or warns on them
+    today. A version 2 can add them once they count.
+  - K-9: it warns also when a value is not reported, and on a protected start every value it reads is a measured
+    sysctl, whose change PM-2 already fails on.
+  - The other checks that are shown only (TPM firmware, BIOS age, Microsoft's 2023 certificates, dbx): warnings by
+    [D-047](#d-047), [D-048](#d-048), [D-080](#d-080) and [D-081](#d-081).
+- **Rejected alternatives:**
+  1. "No check of the result fails": its meaning would change whenever a release adds a check, so a version would not
+     stay the same.
+  2. A baseline that `tgos status` judges locally: the local checks rest on other bases (`runtime`), so the same start
+     would meet a baseline locally and not remotely. Only a verifier's signed result judges one.
+  3. Recomputing in `tgos verify-result` only, with nothing signed: a relying party that reads the JSON itself would have
+     no signed answer, and the verifier's operator could not see what it said.
+- **Consequences:**
+  - What a check judges is not frozen (review RB-5): its lists and limits (the lowest SBAT level, the known keys, the
+    weakening words, the published releases) follow the verifier's version and may grow stricter. A check is never made
+    weaker without a decision record ([security-invariants.md](security-invariants.md)).
+  - A result of a verifier from before 0.1.9 has no baseline, and `--require-baseline` refuses it.
+  - An agent that reports no Protected Gaming Mode enforcement (older than 0.1.2) can get `met` in the verdict and never
+    the baseline, since PM-2 is `n/a` then.
+  - Not an anti-cheat decision. No vendor has said it accepts baseline 1 or any other.
+- **Evidence:** E-470, [record](../evidence/baseline/e470/README.md), `tests/test_baseline.py`; review RB-1 to RB-10 in the
+  record.

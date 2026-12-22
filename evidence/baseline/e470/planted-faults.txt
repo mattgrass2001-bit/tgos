@@ -1,0 +1,52 @@
+CAUGHT: TPM-1 may not warn (a virtual TPM is not_met, not met_on_virtual_tpm)  FAILED tests/test_baseline.py::test_baseline_1_is_as_released_and_never_edited
+CAUGHT: TPM-1 on any bound basis  FAILED tests/test_baseline.py::test_baseline_1_is_as_released_and_never_edited
+CAUGHT: SB-1 may warn (a test platform key)  FAILED tests/test_baseline.py::test_baseline_1_is_as_released_and_never_edited
+CAUGHT: SB-1 without the platform key read (RB-6)  FAILED tests/test_baseline.py::test_sb1_needs_the_platform_key_read_for_the_test_key_check[evidence2-False]
+CAUGHT: evidence that must be empty is not read (RB-6)  FAILED tests/test_baseline.py::test_sb1_needs_the_platform_key_read_for_the_test_key_check[evidence2-False]
+CAUGHT: the attester's reports are not read (RB-1)  FAILED tests/test_baseline.py::test_a_failure_that_the_attester_reports_keeps_the_baseline_from_met[report0-MB-3]
+CAUGHT: MB-3 is no report (RB-1)  FAILED tests/test_baseline.py::test_baseline_1s_reports_are_as_released - Ass...
+CAUGHT: K-7 is no report (RB-1)  FAILED tests/test_baseline.py::test_baseline_1s_reports_are_as_released - Ass...
+CAUGHT: CPU-1 is no report (RB-1)  FAILED tests/test_baseline.py::test_baseline_1s_reports_are_as_released - Ass...
+CAUGHT: VIRT-1 counts only a failure (RB-1)  FAILED tests/test_baseline.py::test_baseline_1s_reports_are_as_released - Ass...
+CAUGHT: VIRT-1 counts on any basis (a virtual TPM is then not_met)  FAILED tests/test_baseline.py::test_baseline_1s_reports_are_as_released - Ass...
+CAUGHT: a report that is twice in the result does not count  FAILED tests/test_baseline.py::test_a_report_counts_only_as_a_failure[fail-runtime-False-MB-3]
+CAUGHT: a report counts in any state  FAILED tests/test_baseline.py::test_a_report_counts_only_as_a_failure[warn-runtime-True-MB-3]
+CAUGHT: SB-2 must pass  FAILED tests/test_baseline.py::test_baseline_1_is_as_released_and_never_edited
+CAUGHT: K-6 must pass  FAILED tests/test_baseline.py::test_baseline_1_is_as_released_and_never_edited
+CAUGHT: IO-2 may warn (lazy invalidation)  FAILED tests/test_baseline.py::test_baseline_1_is_as_released_and_never_edited
+CAUGHT: SB-4 left out  FAILED tests/test_baseline.py::test_baseline_1_is_as_released_and_never_edited
+CAUGHT: K-8 left out  FAILED tests/test_baseline.py::test_baseline_1_is_as_released_and_never_edited
+CAUGHT: PM-1 may warn (a general start)  FAILED tests/test_baseline.py::test_baseline_1_is_as_released_and_never_edited
+CAUGHT: PM-2 may be n/a (no enforcement report)  FAILED tests/test_baseline.py::test_baseline_1_is_as_released_and_never_edited
+CAUGHT: PM-2 must be TPM-bound (never met remotely)  FAILED tests/test_baseline.py::test_baseline_1_is_as_released_and_never_edited
+CAUGHT: K-10 may be n/a (no TGOS release)  FAILED tests/test_baseline.py::test_baseline_1_is_as_released_and_never_edited
+CAUGHT: an attester's report proves a pass  FAILED tests/test_baseline.py::test_baseline_1_is_as_released_and_never_edited
+CAUGHT: a local reading proves a pass  FAILED tests/test_baseline.py::test_baseline_1_is_as_released_and_never_edited
+CAUGHT: the basis is not read  FAILED tests/test_baseline.py::test_each_criterion_needs_a_basis_that_the_tpm_binds[runtime-TPM-1]
+CAUGHT: the state is not read  FAILED tests/test_baseline.py::test_without_the_enforcement_report_the_verdict_is_met_and_the_baseline_is_not
+CAUGHT: a state is read without its case  FAILED tests/test_baseline.py::test_each_criterion_needs_its_own_states[PASS-TPM-1]
+CAUGHT: a check that is twice in the result counts  FAILED tests/test_baseline.py::test_a_criterion_that_is_missing_or_twice_in_the_result_is_not_met[TPM-1]
+CAUGHT: a virtual TPM gives met  FAILED tests/test_baseline.py::test_a_virtual_tpm_gives_met_on_virtual_tpm_and_never_met
+CAUGHT: a missing criterion gives met_on_virtual_tpm  FAILED tests/test_baseline.py::test_without_the_enforcement_report_the_verdict_is_met_and_the_baseline_is_not
+CAUGHT: what is not a list breaks the judgement  FAILED tests/test_baseline.py::test_what_is_not_a_list_of_checks_meets_nothing[1]
+CAUGHT: a reason shows the whole value  FAILED tests/test_baseline.py::test_a_reason_shows_a_long_or_strange_value_short
+CAUGHT: no reasons  FAILED tests/test_baseline.py::test_without_the_enforcement_report_the_verdict_is_met_and_the_baseline_is_not
+CAUGHT: the verifier signs no baseline  FAILED tests/test_baseline.py::test_a_protected_start_on_a_physical_tpm_meets_baseline_1
+CAUGHT: the verifier judges the baseline before TPM-1 knows the policy's physical rule  FAILED tests/test_baseline.py::test_a_virtual_tpm_gives_met_on_virtual_tpm_and_never_met
+CAUGHT: verify-result trusts the signed state alone  FAILED tests/test_baseline.py::test_a_verifier_that_signs_met_over_checks_that_do_not_meet_it_is_refused
+CAUGHT: verify-result takes met_on_virtual_tpm  FAILED tests/test_baseline.py::test_a_virtual_tpm_gives_met_on_virtual_tpm_and_never_met
+CAUGHT: verify-result ignores the signed version  FAILED tests/test_baseline.py::test_a_signed_baseline_of_another_version_under_this_key_is_refused[2]
+CAUGHT: verify-result takes true or 1.0 for 1 (RB-7)  FAILED tests/test_baseline.py::test_a_signed_baseline_of_another_version_under_this_key_is_refused[True]
+CAUGHT: verify-result takes a missing version (RB-9)  FAILED tests/test_baseline.py::test_a_signed_baseline_of_another_version_under_this_key_is_refused[True]
+CAUGHT: verify-result takes any hardware trust (RB-2)  FAILED tests/test_baseline.py::test_the_requirement_needs_a_physical_tpm_whatever_the_baseline_says[virtual]
+CAUGHT: verify-result takes digits of any script  FAILED tests/test_baseline.py::test_a_baseline_this_tgos_does_not_know_is_unusable_input[\u0661]
+CAUGHT: tgos attest prints a verifier's escape bytes (RB-10)  FAILED tests/test_baseline.py::test_tgos_attest_names_each_baseline_and_what_is_missing
+CAUGHT: the signed note is empty (RB-9)  FAILED tests/test_baseline.py::test_the_signed_note_says_what_baseline_1_is
+CAUGHT: verify-result without a signed baseline judges the checks alone  FAILED tests/test_baseline.py::test_a_result_without_the_baseline_is_refused
+CAUGHT: verify-result takes a baseline it does not know as the newest it knows  FAILED tests/test_baseline.py::test_a_baseline_this_tgos_does_not_know_is_unusable_input[2]
+CAUGHT: verify-result takes baseline 0  FAILED tests/test_baseline.py::test_a_baseline_this_tgos_does_not_know_is_unusable_input[0]
+CAUGHT: verify-result does not ask for the baseline  FAILED tests/test_baseline.py::test_a_virtual_tpm_gives_met_on_virtual_tpm_and_never_met
+CAUGHT: verify-result names no baseline in what it required  FAILED tests/test_baseline.py::test_a_result_that_meets_baseline_1_passes_the_requirement
+CAUGHT: tgos attest prints no baseline  FAILED tests/test_baseline.py::test_tgos_attest_prints_the_baselines_and_keeps_the_verdicts_exit_code
+CAUGHT: tgos attest hides what is missing  FAILED tests/test_baseline.py::test_tgos_attest_names_each_baseline_and_what_is_missing
+51/51 planted faults caught
