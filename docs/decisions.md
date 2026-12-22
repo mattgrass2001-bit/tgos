@@ -174,6 +174,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-175](#d-175) | A signed result that lies more than five minutes in the reader's future is not current ("early"); the verifier counts a session's age without the wall clock, and gives no result that it cannot record | accepted; UNIT | 2026-12-22 |
 | [D-176](#d-176) | TGOS settles a count of starts at every start, starts the next count right after greenboot's check instead of at the shutdown only, and never lets a count end in a version that never passed the check on this PC | accepted; UNIT, GRUB's part VIRTUAL; a VM run pending | 2026-12-22 |
 | [D-177](#d-177) | A new pair of update keys comes with a version that a key of the pair before signs; an old key that is not stolen signs along; version tags stay | accepted; UNIT with test keys; no real key was changed | 2026-12-22 |
+| [D-178](#d-178) | KDE's cache folder gets btrfs's attribute C (changed in place), so that the desktop opens on a full disk | accepted; UNIT with the image's own Plasma | 2026-12-22 |
 | [D-180](#d-180) | TGOS's initrd measures the start's security state into PCR 11 (lockdown, security modules, module signatures, the kexec latch, the IOMMU groups' types, PCI devices without a group), once no process can hold CAP_SYS_RAWIO; check K-13 shows it, not counted (`TGOS-MB-4`) | accepted; UNIT; no start has measured it | 2026-12-22 |
 | [D-181](#d-181) | `tgos attest` sends the firmware's events that name the PC without their data (GPT, boot entries, handoff tables, PCR 1, 3, 5 and 6), and an image's device path only as far as the checks show it; signed results hide the file-system identifiers of GRUB's text (`TGOS-PRIV-1`) | accepted; `dev` (0.1.9) | 2026-12-22 |
 | [D-182](#d-182) | `tgos attest` keeps one attestation key per verifier, so the results of two verifiers name two AKs (`TGOS-PRIV-1`) | accepted; `dev` (0.1.9) | 2026-12-22 |
@@ -5295,6 +5296,33 @@ patched packages (2026-12-22).**
     next version as usual.
   - Old data in the registry is accepted when it is signed with a key that the PC still trusts ([KI-11](known-issues.md)), and refused when it is not.
 - **Evidence:** E-355, [key_changes.py](../evidence/edge-cases-1.0/tools/key_changes.py).
+
+### D-178
+
+**KDE's cache folder gets btrfs's attribute C, so that the desktop opens on a full disk (2026-12-22)**
+
+- **Status:** accepted. UNIT (E-360): the image's own systemd, Plasma and login screen on a real btrfs, no screen, no SELinux and no PC.
+- **Decided:** 2026-12-22, from the owner's case 5.8 ([release-criteria-1.0.md](release-criteria-1.0.md)).
+- **Context:** KDE keeps pictures in files that KWin and the panel map into memory (`~/.cache/*.kcache`, KDE's `KSharedDataCache`). btrfs writes a
+  change to a new place. With no free block left it cannot, and a write to mapped memory has no way to report that: the kernel ends the program
+  with SIGBUS. So on a full disk KWin crashed eleven times in two seconds and gave up, and the person saw no desktop, or not even the login screen ([KI-229](known-issues.md)).
+  `posix_fallocate`, which KDE calls against this, reserves nothing for the second write on a file system that copies on write.
+- **Decision:** `tgos-desktop-cache` runs as the person, before KDE's compositor starts (on the login screen too). It sets the attribute C (`chattr
+  +C`) on the cache folder, which new files take over: they are changed in place and need no room. It removes the mapped files that do not have the
+  attribute yet, once; they are only a cache. It never stops the login, whatever fails.
+- **Rejected alternatives and why:**
+  1. Removing the files only when the disk is nearly full. A desktop that runs while a game fills the disk would still crash.
+  2. A cache in memory (`XDG_CACHE_HOME` on a tmpfs). It would hold every program's cache, shaders of up to 10 GB too, and lose it at each start.
+  3. A reserve file that is deleted when the disk is full. Something would have to notice in time, and a download fills the room again.
+  4. A changed KDE library in the image. TGOS builds no packages of the base; the fault is known to KDE
+     ([bug 496245](https://bugs.kde.org/show_bug.cgi?id=496245), and [339829](https://bugs.kde.org/show_bug.cgi?id=339829) since 2014).
+- **Consequences:**
+  - btrfs neither compresses nor checks the content of files with the attribute. That holds for files made in `~/.cache` from now on, also in new
+    folders below it, for example a new account's Mesa shader cache. Folders that exist already stay as they are. All of it can be made again.
+  - Only `~/.cache` is covered. Another program that maps files elsewhere can still end on a full disk.
+  - The home folder's snapshots, if a person makes some, make one more copy of a file at its next change, and that needs room again.
+- **Evidence:** E-360, `tests/test_desktop_cache.py` (with a real btrfs), [full_home.sh](../evidence/edge-cases-1.0/tools/full_home.sh),
+  [full_login_screen.sh](../evidence/edge-cases-1.0/tools/full_login_screen.sh).
 
 ### D-180
 

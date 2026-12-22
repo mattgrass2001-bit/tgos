@@ -1,0 +1,19 @@
+#!/usr/bin/bash
+# TGOS (KI-229, D-178): keep KDE's desktop alive on a full disk. Runs as the person, right before KDE's compositor starts.
+export LC_ALL=C
+# KDE keeps its pictures in files that it maps into memory (~/.cache/*.kcache). btrfs writes every change to a new place, so on a full disk such a
+# write fails, and a program that writes to mapped memory cannot be told so: the kernel ends it (SIGBUS). KWin crashed 11 times in two seconds, and
+# the desktop did not open. Files with the attribute C (no copy-on-write) are changed in place and need no room. New files take it from the folder.
+# A cache file without it is removed: it is only a cache, and KDE makes it again. Nothing here may stop the login: every failure is passed over.
+set -u
+cache=${XDG_CACHE_HOME:-${HOME:-/nonexistent}/.cache}
+mkdir -p -m 0700 -- "$cache" 2>/dev/null                                     # before the first login there is none
+[[ $(stat -f -c %T -- "$cache" 2>/dev/null) == btrfs ]] || exit 0            # only btrfs has the attribute, and only there it is needed
+chattr +C -- "$cache" 2>/dev/null || echo "tgos-desktop-cache: $cache keeps copy-on-write" >&2
+shopt -s nullglob
+for f in "$cache"/*.kcache; do
+  [[ -f $f && ! -L $f ]] || continue
+  read -r flags _ < <(lsattr -d -- "$f" 2>/dev/null) || continue
+  [[ $flags == *C* ]] || rm -f -- "$f"
+done
+exit 0

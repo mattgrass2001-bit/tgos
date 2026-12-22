@@ -23,6 +23,8 @@ was started for this record, and nothing ran on a PC.
 | KI-225 | A damaged GRUB environment stayed damaged, and nothing was counted any more | review |
 | KI-226 | Seven of TGOS's programs stopped in the middle of their work when the journal was gone | 7.14 |
 | KI-227 | A single version that fails greenboot's check ended in the firmware's settings at every start, also in 0.1.8; an update that never starts held a PC on which no version passes | review of pull request 216 |
+| KI-228 | On every protected start of `dev` Bazzite's graphics card manager was started again every few seconds | the virtual PC |
+| KI-229 | On a disk with no free block KDE's compositor crashed on its own cache file: no login screen, no desktop, a black screen, also in 0.1.8 | 5.8 |
 
 ## What was tried
 
@@ -42,6 +44,9 @@ was started for this record, and nothing ran on a PC.
 | E-356 | The same walk with PCs on which no version passes the check ([with D-176](out/recovery-walk-216.txt), [now](out/recovery-walk-new.txt)); [greenboot_at_rest.sh](tools/greenboot_at_rest.sh), the base's own greenboot with a failing check at each count ([output](out/greenboot-at-rest.txt)); [grub_real.py](tools/grub_real.py) with counts of -2 and -3 ([output](out/grub-real-at-rest.txt)) | see [below](#a-pc-on-which-no-version-passes-the-check) |
 | E-357 | The same walk with 27 more cases, 24 of them without any choice in the boot menu, after the review of E-356 ([now](out/recovery-walk-new.txt)) | five more orders of failures were found and fixed; none of 97,694 states is stuck. See [below](#a-pc-on-which-no-version-passes-the-check) |
 | E-358 | A whole virtual PC with `dev` in the cloud container, without KVM; Bazzite's graphics card manager with and without tracefs ([output](out/cardwire-tracefs.txt)) | a fault that every protected start of `dev` had (KI-228), fixed. See [below](#the-virtual-pc-in-the-cloud) |
+| E-359 | [desktops.sh](tools/desktops.sh): two Plasma desktops of the image at once, and KWin killed three times behind full-screen programs ([output](out/desktops.txt)) | all as wanted. See [below](#two-desktops-and-a-compositor-that-ends) |
+| E-360 | [full_home.sh](tools/full_home.sh): Plasma with a home folder on a btrfs that has no free block ([before](out/full-home-before.txt), [now](out/full-home.txt)); [full_login_screen.sh](tools/full_login_screen.sh): the login screen on such a disk ([output](out/full-login-screen.txt)) | a fault of every version (KI-229), fixed. See [below](#a-full-home-folder) |
+| E-361 | [keyboard_prompt.py](tools/keyboard_prompt.py): the disk password on a German, a French and an American keyboard, in Plymouth's picture and as text ([output](out/keyboard-prompt.txt)) | the password opens the disk each time; the wrong layout's keys do not |
 
 **On the code before.** 64 of the 119 new tests that can be loaded there fail, and `tests/test_edge_units.py` asks for names that did not exist
 ([list](old-code/dev-before.txt)). Of the tests for the seven programs without a journal, 14 of 16 fail. The tests that came with the review fail on
@@ -113,6 +118,43 @@ With TGOS's drop-in, which asks for `CAP_SYS_ADMIN` instead, tracefs was mounted
 can enter the folder. The drop-in lay in `/etc` for this run; the image has it in `/usr/lib`.
 
 [lab/edge-cases.py](../../lab/edge-cases.py) now fails a case when a service was started again more than twice.
+
+### Two desktops, and a compositor that ends
+
+The image's own systemd runs as the first process of a namespace in the cloud container, and two made-up accounts log in to Plasma the way the login
+screen does it. There is no screen, no graphics card and no seat: KWin draws a virtual screen in software. The rest is what a PC starts at a login,
+about 60 programs for each person, with TGOS's notices, `tgos-controller-activity` and the dashboard.
+
+- **Two at once (5.5).** Both desktops, a full-screen program and the dashboard in each run side by side; no unit of TGOS fails and nothing is started
+  again and again. When the first person logs out nothing of theirs is left, and the second desktop goes on.
+- **The compositor ends (5.9).** KWin was ended with SIGSEGV, SIGKILL and SIGABRT. Another one was there after about 0.3 s, in the same session, with a
+  panel. The second desktop kept its processes. The first desktop's X11 program ended ("X connection broken"), because its X server ends with KWin,
+  and the dashboard, a GTK program, ended too. Both could be opened again. Windows games run through the same X server, so a game ends as well.
+
+### A full home folder
+
+The same way, with `/var/home` on a btrfs of 1 GB that is filled until not one block is free.
+
+**Before (KI-229).** The panel or KWin crashed in the running desktop when the disk became full. At the next login KWin crashed 11 times in two seconds
+and the session ended. A trace shows why: KWin maps `~/.cache/kwinsession.kcache` into memory and changes it. btrfs writes each change to a new
+place, there is none, and the kernel ends the program with SIGBUS. The panel does the same with `plasma_theme_*.kcache`. KDE reserves the file's
+room with `posix_fallocate`, which holds for the first write to each block only. KDE knows such crashes ([496245](https://bugs.kde.org/show_bug.cgi?id=496245),
+[339829](https://bugs.kde.org/show_bug.cgi?id=339829)), and somebody met the black screen after the login
+([496401](https://bugs.kde.org/show_bug.cgi?id=496401)).
+
+**Now ([D-178](../../docs/decisions.md#d-178)).** `tgos-desktop-cache` gives the cache folder btrfs's attribute C, so these files are changed in place. The
+running desktop goes on when the disk becomes full, and the next login opens it with no free block. The dashboard opens. `ujust tgos-tweaks` says that
+nothing was changed and why. KDE's own settings cannot be changed until there is room. After a large file was deleted everything could be changed again.
+Files that KDE writes anew at each login (the GTK colours) were empty while the disk was full and had their content after the next login.
+
+**The login screen** runs the same compositor under an account of its own, with its cache in `/var/lib/plasmalogin`, which is on the same file system on
+a PC. Without the change it did not open on the full disk (SIGBUS again), so a person would not even get to the login. With it, it opened twice. Its
+own program was run (`startplasma-login-wayland`); plasmalogin around it needs a seat and was not.
+
+**What this does not show.** No SELinux, no graphics card, no whole PC. In some of these sessions KDE's logout did nothing. A trace of one shows why:
+systemd refused to end the session because `xdg-desktop-portal` was still starting ("Transaction for graphical-session.target/stop is
+destructive"). Most likely it waited for `rtkit`, which can start no thread in this container. A person who logs out in the seconds in which a PC
+starts its portal may meet the same; that was not tried. The tool then ends the session through systemd.
 
 ### Changed update keys
 
