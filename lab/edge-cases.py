@@ -324,16 +324,18 @@ class Edge(Vm):
         self.out(f"{WRITABLE.format(folder)}; sudo rm -f {folder}/tgos-lab-full*; sync; {AS_BEFORE.format(folder)}")
 
     def sleep(self, seconds: int) -> bool:
-        """To sleep as the menu's "Sleep" does it (logind and systemd; suspend-to-idle, for the VM's firmware has no other), and back by a key, or
-        at the latest by the clock chip. Whether the kernel says that it slept."""
+        """To sleep as the menu's "Sleep" does it (logind and systemd; suspend-to-idle, for the VM's firmware has no other), and back by a key. Whether the
+        kernel says that it slept. The clock chip does not wake this VM (seen once), so somebody has to press a key whatever happens."""
         count = "cat /sys/power/suspend_stats/success"
-        before = self.out(count)
-        rc, text = self.ssh(f"sudo rtcwake -m no -s {int((seconds + 60) * SLOWER)} && sudo systemctl suspend 2>&1", 60)
-        if rc:
-            self.r.say(f"systemctl suspend: exit {rc}: {text}\n" + self.out("systemd-inhibit --list --no-pager"))
-            return False
-        end, after = time.time() + (seconds + 120) * SLOWER, ""
+        before, after = self.out(count), ""
+        # A unit of its own, and two seconds for the answer to get here: `systemctl suspend` may answer only after the sleep.
+        self.out("sudo systemctl stop lab-sleep.service 2>/dev/null; sudo systemctl reset-failed lab-sleep.service 2>/dev/null; "
+                 "sudo systemd-run --quiet --unit=lab-sleep --property=RemainAfterExit=yes bash -c 'sleep 2; exec systemctl suspend'")
+        end = time.time() + (seconds + 120) * SLOWER
         while self.ssh("true", 5)[0] == 0 and time.time() < end:                             # until it answers no more
+            if self.ssh("systemctl is-failed -q lab-sleep.service", 10)[0] == 0:
+                self.r.say("the sleep was refused: " + self.out("journalctl -b -o cat --no-pager -u lab-sleep.service | head -4; systemd-inhibit --list --no-pager"))
+                return False
             time.sleep(1)
         time.sleep(seconds)
         while time.time() < end:
@@ -551,6 +553,60 @@ def full_boot_partition(v: Edge):
     v.update("kernel")
     v.restart()
     v.runs("kernel", "with room again the update arrives")
+
+
+OLDER_BOOT_LOADER = """
+import json
+p = "/boot/bootupd-state.json"
+state = json.load(open(p))
+efi = state["installed"]["EFI"]
+new = efi["meta"]["version"]
+efi["meta"].update(timestamp="2025-01-01T00:00:00Z", version="grub2-1:2.12-1.fc45,shim-16.1-1", versions=[{"name": "grub2", "rpm_evr": "1:2.12-1.fc45"}, {"name": "shim", "rpm_evr": "16.1-1"}])
+for name, f in efi["filetree"]["children"].items():
+    if "grubx64" in name:
+        f["sha512"] = f["sha512"][:-1] + ("0" if f["sha512"][-1] != "0" else "1")
+json.dump(state, open(p, "w"))
+print("bootupd now thinks that", efi["meta"]["version"], "is installed, not", new)
+"""
+
+
+@case("3.2", 15, p0=True)
+def a_new_boot_loader_on_a_full_efi_partition(v: Edge):
+    """KI-230: an update brings a new boot loader, and the EFI partition, which Windows shares on some PCs, has no room for a second copy. bootupd's note of what
+    is installed is made older for it; no boot file is changed by hand."""
+    room, unit = "usr/libexec/tgos/tgos-boot-loader-room", "bootloader-update.service"
+    v.r.say(v.out("p=$(lsblk -rnpo PATH,PARTTYPE | awk '$2 == \"c12a7328-f81f-11d2-ba4b-00a0c93ec93b\" {print $1; exit}'); mountpoint -q /boot/efi || "
+                  "echo \"UUID=$(lsblk -no UUID $p) /boot/efi vfat umask=0077,shortname=winnt 0 2\" | sudo tee -a /etc/fstab"))
+    if v.ssh(f"test -x /{room}")[0]:                       # an image from before the fix: the same two files, in /etc
+        files = Path(__file__).resolve().parents[1] / "image/files"
+        script = base64.b64encode((files / room).read_bytes()).decode()
+        conf = (files / f"usr/lib/systemd/system/{unit}.d/20-tgos-room.conf").read_text().replace(f"/{room}", "/etc/tgos-lab-room")
+        v.out(f"echo {script} | base64 -d | sudo tee /etc/tgos-lab-room >/dev/null; sudo chmod 755 /etc/tgos-lab-room; sudo chcon -t bin_t /etc/tgos-lab-room; "
+              f"sudo mkdir -p /etc/systemd/system/{unit}.d; echo {base64.b64encode(conf.encode()).decode()} | base64 -d | sudo tee /etc/systemd/system/{unit}.d/20-tgos-room.conf")
+        v.r.say("the image has no tgos-boot-loader-room yet: this checkout's was put into /etc")
+    v.restart()
+    v.r.check(v.ssh("mountpoint -q /boot/efi")[0] == 0, "the EFI partition is mounted, as after an installation from the ISO")
+    older = base64.b64encode(OLDER_BOOT_LOADER.encode()).decode()
+    v.r.say(v.out(f"{WRITABLE.format('/boot')}; echo {older} | base64 -d | sudo python3 -; sync; {AS_BEFORE.format('/boot')}; sudo bootupctl status --print-if-available"))
+    look = "df --output=avail -B1M /boot/efi | tail -1 | tr -d ' '; sudo ls -A /boot/efi/EFI | xargs"
+    v.out("f=$(df --output=avail -B1 /boot/efi | tail -1); sudo head -c $((f - (5 << 20))) /dev/zero | sudo tee /boot/efi/lab-full.bin >/dev/null; sync")
+    before = v.out(look)
+    v.r.check(before.split("\n")[0] in ("4", "5") and ".btmp" not in before, f"MB free on the EFI partition, and its folders: {before!r}")
+    # what a version without the check does
+    v.r.say("bootupd alone: " + v.out("sudo bootupctl update 2>&1 | tail -3") + "\nfree and folders after it: " + repr(v.out(look)))
+    v.out("sudo rm -rf /boot/efi/EFI/.btmp.*; sync")
+    v.restart()
+    v.r.say(v.out(f"journalctl -b -o cat --no-pager -u {unit}"))
+    v.r.check(v.out(f"systemctl show -P Result {unit}") == "exec-condition", "the boot loader's update was put off, and is no failed unit")
+    v.r.check(v.out(look) == before, "the EFI partition is as before")
+    v.runs("older", "a start without room for the new boot loader")
+    v.out("sudo rm -f /boot/efi/lab-full.bin; sync")
+    v.restart()
+    v.r.say(v.out(f"journalctl -b -o cat --no-pager -u {unit}"))
+    v.r.check(v.out("sudo bootupctl status --print-if-available") == "" and v.out(f"systemctl show -P Result {unit}") == "success", "with room the next start updates it")
+    v.restart()
+    v.runs("older", "and the PC starts with it")
+    v.verdict()
 
 
 @case("2.4", 10, p0=True)
@@ -965,7 +1021,7 @@ def the_dashboard_ends(v: Edge):
 
 @case("7.3", 90, p0=True)
 def fifty_sleeps(v: Edge):
-    """50 times to sleep and back (suspend-to-idle, by the clock chip)."""
+    """50 times to sleep and back (suspend-to-idle)."""
     for n in range(1, max(v.rounds, 50) + 1):
         slept = v.sleep(15)
         wait(8)
