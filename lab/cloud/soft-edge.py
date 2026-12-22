@@ -9,7 +9,9 @@ OLDER.raw is a disk of lab/cloud/install-disk.sh with the version "older" of lab
 Level: UNIT with real programs (pc.py says what is not real). Results: $LAB_OUT, else ./lab-out/soft/.
 """
 import argparse
+import base64
 import fcntl
+import gzip
 import hashlib
 import importlib.util
 import json
@@ -149,11 +151,8 @@ class SoftEdge(ec.Edge):
                 self.pc.copy_to(kept)
         self.pc.back_to(kept)
 
-    def runs(self, name: str, what: str) -> bool:
-        ok = super().runs(name, what)
-        if not ok:
-            self.r.say(self.out("journalctl -b --no-pager -o short-monotonic -u 'greenboot*' -u 'tgos-*' | grep -vE 'pids.max|disk does not exist' | tail -60"))
-        return ok
+    def earlier_starts(self) -> None:
+        self.r.say(self.out("journalctl -b --no-pager -o short-monotonic -u 'greenboot*' -u 'tgos-*' | grep -vE 'pids.max|disk does not exist' | tail -60"))
 
     def runs_now(self, what: str) -> None:
         """What runs is the next start too, and its start passed the check."""
@@ -434,6 +433,68 @@ def power_button_in_the_first_start_of_an_update(v: SoftEdge):
     v.until_login()
     v.r.check(v.names().startswith("*older"), f"four starts of an update, all switched off at once: the version before runs ({v.names()})")
     person_sees(v)
+
+
+@case("2.2 5.8 1.7")
+def no_room_for_greenboots_line(v: SoftEdge):
+    """On a disk without a free block greenboot cannot write its line for the login, and its check ends before it began (KI-252). This PC's btrfs still
+    finds room for one line, so here the file refuses every change; then with TGOS's link, where the folder takes no new file."""
+    name, line = "tgos-greenboot-motd.conf", "/etc/motd.d/boot-status"
+    v.out(f"ln -sf /dev/null /etc/tmpfiles.d/{name}")
+    v.update("good")
+    v.restart()
+    v.runs("good", "an update that works")
+    v.out(f"[ ! -L {line} ] || rm {line}; echo x >{line}; chattr +i {line}")
+    for n in range(6):
+        v.restart()
+        v.r.say(f"--- without the link, start {n + 1}: {v.names()}; greenboot's check: {v.out('systemctl show -P ActiveState greenboot-healthcheck.service')}; "
+                + v.out("grub2-editenv - list | grep boot_counter"))
+        if not v.names().startswith("*good"):
+            break
+    v.r.check(v.names().startswith("*older"), "without the link the PC goes back to the version before, although the update works")
+    v.r.say("--- " + v.out("/usr/libexec/tgos/tgos-failed-updates status"))
+    v.revert("base")
+    v.start()
+    v.out(f"rm -f /etc/tmpfiles.d/{name}; cat >/etc/tmpfiles.d/{name} <<'EOF'\n{(ec.REPO / 'image/files/usr/lib/tmpfiles.d' / name).read_text()}EOF")
+    v.restart()
+    v.runs("older", "with the link, and with room")
+    v.out("chattr +i /etc/motd.d; echo x >/etc/motd.d/another")
+    for _ in range(5):
+        v.restart()
+        v.runs("older", "with the link, and without room for a file")
+    v.r.say("--- " + v.out("ls -l /etc/motd.d; cat /run/motd.d/boot-status"))
+    # What a person sees who logs in: pam_motd, asked by sshd.
+    said = v.out("mkdir -p -m 700 /root/.ssh /run/lab; ssh-keygen -q -t ed25519 -N '' -f /run/lab/key <<<y >/dev/null; cat /run/lab/key.pub >>/root/.ssh/authorized_keys; "
+                 "systemctl start sshd; ssh -tt -i /run/lab/key -o StrictHostKeyChecking=no root@localhost </dev/null 2>&1 | grep -a -i greenboot")
+    v.r.check(said.count("status is GREEN") == 1, f"the login shows the line once: {said}")
+    v.update("good")
+    v.restart()
+    v.runs("good", "an update arrives")
+
+
+@case("2.2 1.1")
+def a_broken_update_after_a_start_without_a_check(v: SoftEdge):
+    """The disk is full at a start, so greenboot does not check it. There is room again, and in the same session comes an update that never starts. It has to
+    get starts of its own, and be told and skipped afterwards (KI-253). LAB_PROGRAM: a tgos-failed-updates to try instead of the image's."""
+    line, mine = "/etc/motd.d/boot-status", os.environ.get("LAB_PROGRAM")
+    v.out("ln -sf /dev/null /etc/tmpfiles.d/tgos-greenboot-motd.conf")
+    v.update("good")                                       # with a single version on the PC nothing is counted
+    v.restart()
+    v.runs("good", "two versions on the PC")
+    v.out(f"[ ! -L {line} ] || rm {line}; echo x >{line}; chattr +i {line}")
+    v.restart()
+    v.r.say(f"--- greenboot's check: {v.out('systemctl show -P ActiveState greenboot-healthcheck.service')}; {v.out('grub2-editenv - list | xargs')}")
+    v.out(f"chattr -i {line}")
+    v.update("hang")
+    if mine:
+        v.out(f"base64 -d <<'EOF' | gzip -d >/run/lab-program\n{base64.b64encode(gzip.compress(Path(mine).read_bytes())).decode()}\nEOF\nchmod 755 /run/lab-program; "
+              "mount --bind /run/lab-program /usr/libexec/tgos/tgos-failed-updates")
+    v.ssh("systemctl reboot --no-block", 30)
+    starts = v.until_login()
+    v.r.check(starts == ["stopped"] * 4 + ["login"], f"the update got four starts: {starts}")
+    v.runs("good", "the version before runs again")
+    said = v.out("/usr/libexec/tgos/tgos-failed-updates status; cat /run/tgos/update-notice.json")
+    v.r.check("count_ended" in said, f"and the person is told, and updates skip it: {said}")
 
 
 @case("2.2 1.7")

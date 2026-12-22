@@ -175,6 +175,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-176](#d-176) | TGOS settles a count of starts at every start, starts the next count right after greenboot's check instead of at the shutdown only, and never lets a count end in a version that never passed the check on this PC | accepted; UNIT, GRUB's part VIRTUAL; a VM run pending | 2026-12-22 |
 | [D-177](#d-177) | A new pair of update keys comes with a version that a key of the pair before signs; an old key that is not stolen signs along; version tags stay | accepted; UNIT with test keys; no real key was changed | 2026-12-22 |
 | [D-178](#d-178) | KDE's cache folder gets btrfs's attribute C (changed in place), so that the desktop opens on a full disk | accepted; UNIT with the image's own Plasma | 2026-12-22 |
+| [D-179](#d-179) | TGOS writes boot files to a shared EFI partition only when they fit: the installer asks for 30 MB there, and an update of the boot loader is put off without room | accepted; VIRTUAL, the last changes UNIT | 2026-12-22 |
 | [D-180](#d-180) | TGOS's initrd measures the start's security state into PCR 11 (lockdown, security modules, module signatures, the kexec latch, the IOMMU groups' types, PCI devices without a group), once no process can hold CAP_SYS_RAWIO; check K-13 shows it, not counted (`TGOS-MB-4`) | accepted; UNIT; no start has measured it | 2026-12-22 |
 | [D-181](#d-181) | `tgos attest` sends the firmware's events that name the PC without their data (GPT, boot entries, handoff tables, PCR 1, 3, 5 and 6), and an image's device path only as far as the checks show it; signed results hide the file-system identifiers of GRUB's text (`TGOS-PRIV-1`) | accepted; `dev` (0.1.9) | 2026-12-22 |
 | [D-182](#d-182) | `tgos attest` keeps one attestation key per verifier, so the results of two verifiers name two AKs (`TGOS-PRIV-1`) | accepted; `dev` (0.1.9) | 2026-12-22 |
@@ -187,6 +188,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-206](#d-206) | The desktop gets the same right to the graphics card's memory as the games: a user service writes the whole card into `session.slice/dmem.low` at each login | accepted | 2026-12-22 |
 | [D-210](#d-210) | An update that did not get into the boot menu is told at the login, on the Updates page and in `status`, with the reason | accepted | 2026-12-22 |
 | [D-211](#d-211) | The help screen for the kernel's key opens by itself also while an update is pending: it is GRUB's second fallback, after the other version | accepted | 2026-12-22 |
+| [D-212](#d-212) | greenboot's line for the login is kept in memory, so that a full disk does not end the start-up check before it began | accepted | 2026-12-22 |
+| [D-213](#d-213) | An update that is loaded in a start whose check did not run gets a count of its own when the running version has one | accepted | 2026-12-22 |
 | [D-215](#d-215) | TGOS baseline 1: 19 checks passed on a basis the TPM binds, and no failure the attester reports; every signed result judges it, and `tgos verify-result --require-baseline 1` asks for it; a released version never changes | accepted; `dev` (0.1.9) | 2026-12-22 |
 | [D-217](#d-217) | The boot loader is updated where db lacks Microsoft UEFI CA 2023 when the update changes no file the firmware checks: bootupd's check is skipped only when every file but GRUB is on the EFI partition already, byte for byte | accepted | 2026-12-22 |
 
@@ -2918,7 +2921,8 @@ Open decisions that only the project's owner can take are not recorded here unti
     `boot_success=0` (on PCs with fact 2's glued line GRUB never writes it) and `tgos_counted=<the trigger's id>`.
   - It does so only when an update is loaded, greenboot's trigger names it, its finalization is not locked (D-086), greenboot is not
     counting failed starts of the running version itself, and greenboot's check passed in this very start (`record`'s note of this
-    start, D-110). Anything unclear leaves GRUB's environment as it is.
+    start, D-110). Anything unclear leaves GRUB's environment as it is. *Later, 2026-12-22:* or in an earlier start, while the count that
+    began there goes on ([D-213](#d-213)).
   - `unfinalized` (D-089) clears the count together with the trigger when the update was not written into the boot menu, but only
     a count that `tgos_counted` names; greenboot's own count stays greenboot's.
   - When the count ends, GRUB starts the previous version and sets `boot_counter=-1`; greenboot sees its trigger's deployment not
@@ -5339,6 +5343,42 @@ patched packages (2026-12-22).**
 - **Evidence:** E-360, `tests/test_desktop_cache.py` (with a real btrfs), [full_home.sh](../evidence/edge-cases-1.0/tools/full_home.sh),
   [full_login_screen.sh](../evidence/edge-cases-1.0/tools/full_login_screen.sh).
 
+### D-179
+
+**Boot files go to a shared EFI partition only when they fit (2026-12-22)**
+
+- **Status:** accepted. The installer's part: VIRTUAL with real ISOs and a limit of 16 MB (E-365); with 30 MB UNIT. The update's part: VIRTUAL (E-368), and two repairs after it UNIT.
+- **Decided:** 2026-12-22, from the owner's case 3.2 ([release-criteria-1.0.md](release-criteria-1.0.md)).
+- **Context:** an installation next to Windows on the same disk uses the EFI partition that Windows made, often 100 MB. TGOS's boot files take 14 MB
+  there. Neither Anaconda nor bootupd, which copies them at the very end, looks whether they fit. With 3 MB free the ISO of 0.1.8 worked for nine minutes and
+  then stopped with "failed to write boot loader configuration"; two of its files stayed on the full partition, Windows' files were as before.
+  Later updates need more: bootupd 0.3.2 writes a second copy of the changed folder (`EFI/fedora`, 12 MB) beside the old one and then exchanges the two,
+  so that a power cut leaves one of them whole. Without room it leaves the half copy behind (E-368; `apply_diff` in its `filetree.rs`), at
+  every start again, and the partition is full for Windows' own updates too.
+- **Decision:**
+  1. The installer ([shared-efi.ks](../image/installer/shared-efi.ks)) looks at the partition before the first file on it is touched. With less than 30 MB, counting files
+     of an old `EFI/fedora` that the installation writes over, it stops and says how much is free, how much is needed, and that no file there was
+     changed. 30 MB are the boot files twice and 2 MB, so that a PC that was just let in can take an update by the second rule.
+     `lab/image-iso.sh` refuses to build an ISO whose image has more boot files than that.
+  2. `bootloader-update.service` first runs `tgos-boot-loader-room` (`ExecCondition=`). When bootupd has a new boot loader and the partition has less room than its files and
+     1 MB, the update is put off: nothing is written, the unit is skipped and not failed, and the journal says how much is missing. A half copy that an earlier update left there is
+     removed, as bootupd does before it writes. The next start tries again.
+- **Rejected alternatives and why:**
+  1. A second EFI partition for TGOS on the same disk. Firmware and Windows' own tools expect one for each disk, and Anaconda's automatic layout
+     takes the one that exists.
+  2. Leave out files, for example the 32-bit ones. The files are Fedora's signed set, and bootupd updates them as one.
+  3. Make room by deleting what other systems left there. TGOS does not touch another system's boot files.
+  4. 16 MB in the installer, enough for the installation alone (the ISO of 0.1.8 went through with 12 MB, because it replaces Windows' fallback loader).
+     Such a PC could never take a new boot loader, and one with a revoked boot loader does not start any more with Secure Boot.
+- **Consequences:**
+  - TGOS's two new partitions are in the empty space already when the installer stops, as when another Linux uses the same folder. The person
+    deletes them before the next try, or gives TGOS a disk of its own.
+  - A PC with less room, installed with 0.1.8 or older, keeps its old boot loader until there is room. `tgos status` shows its age (SB-5). No window says so.
+  - The second rule looks only when `/boot/efi` is mounted. If it is not, bootupd mounts the partition itself, and nothing looks at the room.
+  - bootupd's files may grow: then `lab/image-iso.sh` says so when the ISO is built, and the number has to be raised in one place.
+- **Evidence:** E-365, E-368, `tests/test_hands_on.py`, `a-nearly-full-efi-partition` in [lab/install-cases.py](../lab/install-cases.py) and
+  `a-new-boot-loader-on-a-full-efi-partition` in [lab/edge-cases.py](../lab/edge-cases.py).
+
 ### D-180
 
 **TGOS's initrd measures the start's security state into PCR 11, and K-13 shows it (2026-12-22)**
@@ -5807,6 +5847,46 @@ names it (2026-12-22).**
   skip the new version, "did not finish starting here", until a newer one comes or `sudo bootc upgrade` loads it. The count cannot tell why a kernel did not start,
   because no program of TGOS ran.
 - **Evidence:** E-451, [record](../evidence/update-recovery-edges/README.md): the real GRUB before and after (VIRTUAL).
+
+### D-212
+**greenboot's line for the login is kept in memory, so that a full disk does not end the start-up check before it began (2026-12-22).**
+- **Status:** accepted; `dev` (0.1.9).
+- **Situation:** the first thing that greenboot's health check does is to write "Greenboot healthcheck is in progress" into
+  `/etc/motd.d/boot-status`, which a login on a terminal shows. When that fails, greenboot ends with the error and runs no check
+  ([source](../evidence/fixes/boot-counting/sources/v0.16.6-main.rs)). On a disk without a free block it always fails, although the PC works. Such a start never passes, so GRUB's
+  count of starts (D-176) goes on. After four of them the PC runs the version before, although nothing is wrong with the one that ran (KI-252).
+- **Decision:** a rule for systemd-tmpfiles makes `/etc/motd.d/boot-status` a link to `/run/motd.d/boot-status`. greenboot writes through the
+  link into memory. `pam_motd` follows links and shows a name that is in both folders once, so the login looks as before.
+- **Why:** a full disk is the PC's state and not the version's fault, and the version before would have the same full disk. The line is about this start
+  only, so memory is the right place for it.
+- **Rejected alternatives:**
+  1. `BindPaths=/run/motd.d:/etc/motd.d` for greenboot's unit. It needs no free block even the first time, but when systemd cannot make the
+     mount, the check does not start at all.
+  2. A file that keeps some room free and is removed when the disk is full. btrfs may need room to remove a file, and the room is gone after the first time.
+  3. A changed greenboot. The change is two lines ([draft](upstream/greenboot-full-disk.md)), but TGOS would have to build a part of the base itself. When greenboot has it,
+     the rule can go; `tests/test_greenboot_motd.py` names the lines.
+- **Consequences:** the link is made at a start with room. A PC whose disk is already full at its first start of 0.1.9 gets it at the first start after room was made. The build stops
+  when greenboot's program no longer has that path or nothing makes `/run/motd.d`.
+- **Evidence:** E-454, [record](../evidence/update-recovery-edges/README.md), `tests/test_greenboot_motd.py`.
+
+### D-213
+**An update that is loaded in a start whose check did not run gets a count of its own when the running version has one (2026-12-22).**
+- **Status:** accepted; `dev` (0.1.9). It amends [D-112](#d-112) and [D-176](#d-176).
+- **Situation:** `arm` counted an update's first starts only when greenboot's check had passed in the very start that loaded it (D-112). Since D-176 the
+  running version's own next starts are counted from its last passing check on, and that count goes on through starts without a check. An update that was
+  loaded in such a start therefore began with what was left of it: three starts, two, or one. Its end brought the PC back, but it named the running version, so
+  the update was not listed as failed. The login said only that the older of the two runs, which can also be a person's choice in the boot menu. The next daily update loaded the
+  update again, every day (KI-253).
+- **Decision:** when the count in GRUB's environment is the running version's (`tgos_counted=running:…`), `arm` starts the update's count, whether the check has
+  passed in this start or not.
+- **Why:** such a count is written only after a check that passed. So the running version did work here, and the reason of D-112 not to count (a PC on which the check never ends would
+  be kept on an old version for good, without a word) does not apply: that PC has no such count, or this count takes it back anyway.
+- **Rejected alternatives:**
+  1. Giving the ended count to the update afterwards, in `settle`. It cannot tell how many starts the update had: with one left, it had a single one.
+  2. Counting always. D-112's reason stands where no start of the running version ever passed.
+- **Consequences:** a locked update (D-086) in such a start changes nothing: the running version's count goes on.
+- **Evidence:** E-454, `tests/test_edge_recovery.py` (every number of starts without a check, four kinds of updates, power cuts at each write of the restart), and the
+  image's real programs ([record](../evidence/update-recovery-edges/README.md)).
 
 ### D-215
 

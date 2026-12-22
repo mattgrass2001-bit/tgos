@@ -1,0 +1,25 @@
+a-german-keyboard-and-an-encrypted-disk: cases 5.3. VIRTUAL. 2026-12-22 10:07:58Z, tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso (sha256 6caaf24a2b4bd3c7e7e48f1ffd036030052350e31c2e1a8eb90b51eb987eab5b), 77db8ae8554f5908ac9ee3bce3fefcf0dc736e93
+    TGOS: ostree leaves the boot loader configuration to bootupd (sysroot.bootloader=none)
+with an encrypted disk: the installer has finished after 768 s
++++ ok: with an encrypted disk: the installation goes through
+picture: german-keyboard-1-the-prompt.png
+picture: german-keyboard-2-after-the-password.png
+BOOT_IMAGE=(hd0,gpt2)/boot/ostree/default-d60fdcdf82a89940813fd7ac304c13e0fdab3d6de71c9a0094935b38746130b9/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 ostree=/ostree/boot.1/default/d60fdcdf82a89940813fd7ac304c13e0fdab3d6de71c9a0094935b38746130b9/0 quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 systemd.import_credentials=no ima_policy=critical_data tgos.mode=protected console=tty0 console=ttyS0,115200n8 rd.luks.uuid=luks-ae2fd07d-1220-400b-8a20-f45f277c14de rhgb quiet root=UUID=56f222cb-e717-4680-9cff-d9b4acff7d66 vconsole.keymap=de-nodeadkeys rootflags=subvol=root rw bluetooth.disable_ertm=1
+NAME                                          FSTYPE      MOUNTPOINTS
+sr0
+zram0                                         swap        [SWAP]
+vda
+├─vda1                                        vfat        /boot/efi
+├─vda2                                        ext4        /boot
+└─vda3                                        crypto_LUKS
+  └─luks-ae2fd07d-1220-400b-8a20-f45f277c14de btrfs       /var/home
+                                                          /var
+                                                          /sysroot/ostree/deploy/default/var
+                                                          /sysroot
+                                                          /etc
+KEYMAP="de-nodeadkeys"
+FONT="eurlatgr"
++++ ok: the password, typed on a German keyboard, opened the encrypted disk
++++ ok: the encrypted PC: the start is healthy
++++ ok: the encrypted PC: tgos status: exit 3
+RESULT: PASS (4 checks passed, 0 failed)

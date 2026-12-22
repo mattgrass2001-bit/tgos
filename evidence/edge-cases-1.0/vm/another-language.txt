@@ -1,0 +1,14 @@
+another-language: cases 5.4. VIRTUAL. 2026-12-22 09:40:28Z, seed 1797931852, 4fcf1cf242491fdb448e2d41736e7a8223a9319c
++++ ok: the system's language: LANG=de_DE.UTF-8
++++ ok: a start in de_DE.UTF-8: no service is started again and again
++++ ok: a start in de_DE.UTF-8 (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: tgos status: exit 3
+0.1.8
+{"format": "tgos-updates-status/1", "source_error": "", "error": "", "running": "TGOS 0.1.8", "follows": "the tested versions of the desktop image", "loaded": null, "next": null, "updating": false, "skipped_list": "read", "skipped": [], "daily": "Daily update: switched off (uupd.timer is disabled);
++++ ok: the system's language: LANG=tr_TR.UTF-8
++++ ok: a start in tr_TR.UTF-8: no service is started again and again
++++ ok: a start in tr_TR.UTF-8 (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: tgos status: exit 3
+0.1.8
+{"format": "tgos-updates-status/1", "source_error": "", "error": "", "running": "TGOS 0.1.8", "follows": "the tested versions of the desktop image", "loaded": null, "next": null, "updating": false, "skipped_list": "read", "skipped": [], "daily": "Daily update: switched off (uupd.timer is disabled);
+RESULT: PASS (8 checks passed, 0 failed)

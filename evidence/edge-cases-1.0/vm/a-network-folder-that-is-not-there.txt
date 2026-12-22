@@ -1,0 +1,14 @@
+a-network-folder-that-is-not-there: cases 5.15. VIRTUAL. 2026-12-22 09:43:09Z, seed 1797931852, 4fcf1cf242491fdb448e2d41736e7a8223a9319c
+Startup finished in 1.031s (kernel) + 3.581s (initrd) + 2min 11.859s (userspace) = 2min 16.471s
+graphical.target reached after 17.868s in userspace.
+2min 1.294s var-mnt-nas.mount
+     6.662s var-mnt-share.mount
+     5.847s systemd-resolved.service
+     5.724s systemd-nsresourced.service
+● var-mnt-nas.mount   loaded failed failed /var/mnt/nas
+● var-mnt-share.mount loaded failed failed /var/mnt/share
++++ ok: the folders are not there
++++ ok: a start without the network folders: no service is started again and again
++++ ok: a start without the network folders (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: tgos status: exit 3
+RESULT: PASS (4 checks passed, 0 failed)

@@ -8,6 +8,11 @@
 # "init-fs" (the same command) and "config set" afterwards keep the setting.
 #
 # The installation replaces the folder EFI/fedora. If a Linux that is still on this PC starts from it, stop here, before anything of it is touched.
+#
+# TGOS's boot files take 14 MB on that partition, and an update of them needs as much again while it writes: bootupd puts the new ones beside the old
+# ones and exchanges them. It does not look whether they fit. So look here, before anything on the partition is touched (KI-230, D-179). 2 MB more, because
+# tgos-boot-loader-room leaves 1 MB free too; lab/image-iso.sh checks that the boot files still fit into NEEDS_MB by that sum. Files of an old EFI/fedora
+# with the names of TGOS's own are written over, so their room counts; others stay there.
 %pre-install --erroronfail --log=/tmp/tgos-ks-pre-install.log
 set -eu
 for u in $(cat /mnt/sysimage/boot/efi/EFI/fedora/*.cfg 2>/dev/null | grep -oE '[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}' | sort -u); do
@@ -18,6 +23,17 @@ for u in $(cat /mnt/sysimage/boot/efi/EFI/fedora/*.cfg 2>/dev/null | grep -oE '[
   fi
   echo "TGOS: the boot partition has files of a Linux that is no longer on this PC ($u); TGOS replaces them"
 done
+NEEDS_MB=30
+if mountpoint -q /mnt/sysimage/boot/efi; then
+  free=$(df --output=avail -k /mnt/sysimage/boot/efi | tail -n 1)
+  old=/mnt/sysimage/boot/efi/EFI/fedora
+  ours=$(du -skc $old/shim*.efi $old/mm*.efi $old/grub*.efi 2>/dev/null | tail -n 1 | cut -f1) || true
+  if [ $((free + ${ours:-0})) -lt $((NEEDS_MB * 1024)) ]; then
+    echo "TGOS: the boot partition (EFI) of this disk has only $((free / 1024)) MB free, and TGOS needs $NEEDS_MB MB there: its boot files, and the same again while an update replaces them."
+    echo "TGOS: no file on it was changed. Give TGOS a disk of its own (installation guide, section 1), or make room on that partition first."
+    exit 1
+  fi
+fi
 ostree admin --sysroot=/mnt/sysimage init-fs /mnt/sysimage
 ostree config --repo=/mnt/sysimage/ostree/repo set sysroot.bootloader none
 echo "TGOS: ostree leaves the boot loader configuration to bootupd (sysroot.bootloader=$(ostree config --repo=/mnt/sysimage/ostree/repo get sysroot.bootloader))"
