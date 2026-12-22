@@ -1,0 +1,10 @@
+[Unit]
+Description=Lab probe B: the facts right after greenboot's check (lab VM only)
+After=greenboot-healthcheck.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/bash /etc/lab-early/lab-early-b.sh
+
+[Install]
+WantedBy=multi-user.target
