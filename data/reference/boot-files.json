@@ -1,6 +1,6 @@
 {
   "format": "tgos-boot-files/1",
-  "description": "Reference values for the kernel and the initrd of each TGOS release (D-106, check K-10). TGOS boots the kernel and the initramfs of its Bazzite base unchanged (image/build/build.sh), so one entry covers every image built on that base. vmlinuz_authenticode_sha256 is what PCR 4 holds for the kernel, vmlinuz_sha256 and initrd what GRUB measures into PCR 9. Written by tools/bootfiles.py from the published images' files; a non-empty 'withdrawn' refuses an entry.",
+  "description": "Reference values for the kernel and the initrd of each TGOS release (D-106, check K-10). TGOS boots the kernel of its Bazzite base unchanged. Up to 0.1.8 it booted the base's initramfs too, so one entry covers every image built on that base; since 0.1.9 it builds its own (D-115, image/build/build-initramfs.sh). vmlinuz_authenticode_sha256 is what PCR 4 holds for the kernel, vmlinuz_sha256 and initrd what GRUB measures into PCR 9. Written by tools/bootfiles.py from the published images' files; a non-empty 'withdrawn' refuses an entry.",
   "entries": [
     {
       "image": "tgos",
@@ -106,7 +106,9 @@
       "releases": [
         "0.1.9"
       ],
-      "published_images": [],
+      "published_images": [
+        "ghcr.io/mattgrass2001-bit/tgos@sha256:739541a962cbec927c2d5f45e79c84da82e792b11db83acda05d406ea607ea9c"
+      ],
       "withdrawn": ""
     },
     {
@@ -125,7 +127,9 @@
       "releases": [
         "0.1.9"
       ],
-      "published_images": [],
+      "published_images": [
+        "ghcr.io/mattgrass2001-bit/tgos-nvidia@sha256:90dea79ce647222cec51689e31008bd5eb5676207f88a5756dde6601075758bb"
+      ],
       "withdrawn": ""
     }
   ]
