@@ -31,6 +31,10 @@ while [[ $# -gt 0 ]]; do
     *) die "unknown option $1" ;;
   esac
 done
+for s in ${STAGES//,/ }; do
+  [[ ",update,fallback,runtime,suite,leave,nvidia," == *",$s,"* ]] || die "unknown stage '$s' (update, fallback, runtime, suite, leave, nvidia)"
+done
+[[ "$STAGES" =~ ^[a-z]+(,[a-z]+)*$ ]] || die "--stages takes a list without spaces, for example runtime,suite"
 load_vm "$VM"
 SNAP="m6-protected-$VER"
 OUT="$REPO/evidence/M5/$VER"
@@ -57,6 +61,9 @@ KEY=$(curl -fs http://127.0.0.1:8080/v1/verifier | python3 -c 'import json,sys; 
   || die "no verifier on 127.0.0.1:8080 (lab/release-build.sh starts it)"
 [[ "${KEY#* }" == "$VER" ]] || log "WARNING: the verifier on 8080 runs ${KEY#* }, not $VER"
 KEY="${KEY%% *}"
+
+# A run that stops in the middle writes no results below. Its beginning stands here, so that lab/release_judge.py stages counts its stages as failed.
+echo "# TGOS $VER release test on $VM, stages $STAGES, started $(date -Is) (VIRTUAL lab)" >>"$OUT/summary.txt"
 
 if want update; then
   [[ -n "$FROM" ]] || die "--from SNAPSHOT is required for the update stage"
@@ -117,6 +124,13 @@ if want suite; then
   log "stage suite (complete security suite)"
   boot_from "$SNAP"
   SUITE="$REPO/evidence/M6/$VM-$VER"
+  # An earlier run's results stay as evidence, and never stand in for a case that this run did not get to (the report reads every file in results/).
+  if [[ -d "$SUITE" ]]; then
+    n=1; while [[ -e "$SUITE-earlier-$n" ]]; do n=$((n + 1)); done
+    mv "$SUITE" "$SUITE-earlier-$n"
+    for f in suite.log judged-suite.txt; do [[ ! -f "$OUT/$f" ]] || mv "$OUT/$f" "$SUITE-earlier-$n/"; done
+    log "the suite's earlier results are now in ${SUITE#"$REPO/"}-earlier-$n"
+  fi
   "$REPO/lab/suite/run-suite.sh" --target tgos-bootc --vm "$VM" --out "$SUITE" --revert-to "$SNAP" >"$OUT/suite.log" 2>&1 || true
   "${JUDGE[@]}" suite "$SUITE/security-report.json" | tee "$OUT/judged-suite.txt" || true
   result "security suite" "$OUT/judged-suite.txt"

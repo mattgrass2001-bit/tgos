@@ -204,9 +204,9 @@ class Vm:
             raise Failed(f"no new start within {limit * SLOWER:.0f} s")
         self.up()
 
-    def until_login(self, most: int = 9, limit: float = 600, choose_at: int | None = None) -> list[str]:
+    def until_login(self, most: int = 9, limit: float = 600, choose_at: int | None = None, up: bool = True) -> list[str]:
         """From now on: each start that stops in the emergency shell is reset, as a person presses the reset button. Ends at the first start
-        that reaches the login. CHOOSE_AT: at the menu after so many stopped starts the second entry is chosen."""
+        that reaches the login, and with UP once that start is done. CHOOSE_AT: at the menu after so many stopped starts the second entry is chosen."""
         log = (self.dir / "logs/serial.log").open(errors="replace")
         log.seek(0, 2)
         seen, text, chosen = [], "", False
@@ -223,7 +223,8 @@ class Vm:
             if hit is None:
                 raise Failed(f"neither the login nor the emergency shell within {limit * SLOWER:.0f} s, after: {seen}")
             if hit == LOGIN:
-                self.up()
+                if up:
+                    self.up()
                 return [*seen, "login"]
             seen.append("stopped")
             time.sleep(3)
@@ -402,6 +403,14 @@ class Edge(Vm):
             "grep -H . /sys/power/suspend_stats/{success,fail,last_failed_*}; journalctl -b -o short-monotonic --no-hostname --no-pager | grep -iE 'PM: |suspend|freez|sleep' | tail -25"))
         return False
 
+    def tuned_first(self, what: str) -> None:
+        """TuneD was up before greenboot's check began: both need ostree's lock, and greenboot's way back holds it for long (KI-281, D-234)."""
+        times = self.out("systemctl show -P ActiveEnterTimestampMonotonic tuned.service; systemctl show -P InactiveExitTimestampMonotonic greenboot-healthcheck.service; "
+                         "systemctl show -P ActiveEnterTimestampMonotonic greenboot-healthcheck.service; systemctl show -P ActiveEnterTimestampMonotonic systemd-user-sessions.service")
+        tuned, begun, ended, login = (int(t) / 1e6 for t in times.split())
+        self.r.check(0 < tuned <= begun, f"{what}: TuneD was up before greenboot's check began (TuneD {tuned:.1f}, the check {begun:.1f} to {ended:.1f}, logins allowed "
+                                         f"{login:.1f}, in seconds after the kernel's start; 0: it did not come up)")
+
     def random_cuts(self, most: int = 3) -> str:
         """The restart into a loaded update, with up to MOST power cuts at random moments."""
         cuts = [round(self.rng.uniform(0.5, 45), 1) for _ in range(self.rng.randint(1, most))]
@@ -425,8 +434,35 @@ def cuts_with_a_broken_update(v: Edge):
         when = v.random_cuts()
         starts = v.until_login()
         v.runs("older", f"round {n + 1}, {when}: {starts}")
+        v.tuned_first(f"round {n + 1}, the start that made the way back permanent")
         v.restart()
         v.runs("older", f"round {n + 1}, the next start")
+
+
+@case("1.1 1.3", 60)
+def switched_off_at_the_login_after_the_way_back(v: Edge):
+    """KI-281: the login comes while greenboot's way back still writes. Whoever switches the PC off there gets the version before again, not the one that hangs for good."""
+    went_back = 0
+    for n in range(v.rounds):
+        v.revert("edge-base")
+        v.start()
+        v.update("hang")
+        v.ssh("sudo systemctl reboot --no-block", 30)
+        first, second = round(v.rng.uniform(12, 18), 1), (0, 2, 5, 10, 20)[n % 5]
+        wait(first)                                        # a cut at the end of the shutdown leaves ostree more to clean up, so the way back takes longer (E-501)
+        v.cut()
+        v.start(wait=False)
+        starts = v.until_login(up=False)
+        wait(second)
+        v.cut()
+        v.start(wait=False)
+        again = v.until_login()
+        went_back += "stopped" in starts
+        what = f"round {n + 1}, power cuts {first * SLOWER:g} s after the restart ({starts}) and {second * SLOWER:g} s after that login ({again})"
+        v.runs("older", what)
+        v.restart()
+        v.runs("older", f"round {n + 1}, the next start")
+    v.r.check(went_back > 0, f"GRUB went back in {went_back} of {v.rounds} rounds")
 
 
 @case("1.1 1.7", 60, p0=True)
@@ -851,11 +887,15 @@ def an_old_version_takes_the_newest(v: Edge):
 
 @case("2.6 1.1", 20, p0=True, before=True)
 def an_old_version_loads_one_that_hangs(v: Edge):
-    """The old version's own programs have to bring the PC back."""
+    """Up to 0.1.8 nothing counts starts that stop before greenboot's check (KI-10): the update starts again and again, until a person chooses the older version in the
+    boot menu. That one has to stay, and to take the next version."""
     v.update("hang")
     v.ssh("sudo systemctl reboot --no-block", 30)
-    v.r.say(f"--- {v.until_login()}")
-    v.runs("before", "after an update that never starts")
+    starts = v.until_login(choose_at=5)
+    v.r.check(starts == ["stopped"] * 5 + ["second entry chosen", "login"], f"the update starts five times in a row, then the older version is chosen ({starts})")
+    v.runs("before", "after the choice in the boot menu")
+    v.restart()
+    v.runs("before", "and it stays")
     v.update("older")
     v.restart()
     v.runs("older", "the next version arrives")

@@ -21,6 +21,9 @@ fact that cannot be found is a FAIL, never a skip.
                                                             one image has the same .ostree.cfs digest
   release_judge.py restarts LOG                             no service that systemd starts again and again, read at least
                                                             five minutes into a protected start (E-285, KI-228)
+  release_judge.py stages   summary.txt --to 0.1.2 --build release.txt
+                                                            every stage of the release test has passed on this build: the last
+                                                            run of each stage counts, and only runs after the build
 """
 from __future__ import annotations
 
@@ -28,6 +31,7 @@ import argparse
 import json
 import re
 import sys
+from datetime import datetime
 from pathlib import Path
 
 RESTARTS_AFTER = 300          # seconds of uptime before the restarts are read: a service that fails takes a while each time
@@ -255,6 +259,33 @@ def tgos_initramfs(touched: list[str], evidence: str) -> list[str]:
     return [t for t in touched if t in own]
 
 
+_RECORDS_RIGHT = re.compile(r"bootupd-record: bootupd's records are right: \{'grub2': '([0-9A-Za-z.:~^+_-]+)', 'shim': '([0-9A-Za-z.:~^+_-]+)'\}")
+_LOADER = re.compile(r"^(?:OK|MISSING) +[0-9a-f]{64}  efi/(grub2|shim)/([^/\s]+)/\S+  \(", re.M)
+
+
+def right_records(evidence: str, refcheck: str) -> dict[str, str]:
+    """D-230: {component: version} if the check in the finished image said one thing, that bootupd's records are right, and the versions it names are
+    the ones of the image's shim and GRUB in boot-path-refcheck.txt, which another program wrote. Else {}. (podman may write lines of its own.)"""
+    lines = [ln for ln in evidence.splitlines() if "bootupd-record" in ln]
+    said = _RECORDS_RIGHT.fullmatch(lines[0]) if len(lines) == 1 else None
+    if said is None:
+        return {}
+    versions = {"grub2": said[1], "shim": said[2]}
+    return versions if set(_LOADER.findall(refcheck)) == set(versions.items()) else {}
+
+
+def bootupd_records(touched: list[str], records: dict[str, str]) -> list[str]:
+    """D-230: the lines of `touched` that are bootupd's two records, which hold versions and no code. Accepted only as changes ('C') and only if they are right."""
+    own = {"C /usr/lib/bootupd", "C /usr/lib/bootupd/updates", "C /usr/lib/bootupd/updates/EFI.json", "C /usr/lib/bootupd/updates/BIOS.json"}
+    return [t for t in touched if t in own] if records else []
+
+
+_ALL_READ = re.compile(r"root-programs: (\d+) programs run with more rights than the person who starts them \((\d+) with file capabilities\), and all of them were read")
+# The folders of the boot payload. "C" is a folder with something changed in it, or with another mode, so the folder itself counts too; only the two in which the build may
+# write (D-115, D-230) are named by what they hold.
+_PAYLOAD = re.compile(r"^(?:[ACD] /(?:usr/lib/(?:modules|efi|bootupd|ostree-boot)|boot)/.*|[AD] /usr/lib/modules|[ACD] /(?:usr/lib/(?:efi|bootupd|ostree-boot)|boot))$", re.M)
+
+
 def judge_build(d: Path, repro: bool) -> Judge:
     j = Judge()
 
@@ -264,15 +295,24 @@ def judge_build(d: Path, repro: bool) -> Judge:
 
     j.check("bootc container lint", "lint exit code: 0" in read("bootc-lint.txt"), str(d / "bootc-lint.txt"))
     diff = read("image-diff-vs-bazzite.txt")
-    touched = re.findall(r"^[ACD] /(?:usr/lib/modules|usr/lib/efi|usr/lib/bootupd|usr/lib/ostree-boot|boot)/.*$", diff, re.M)
+    touched = _PAYLOAD.findall(diff)
     own = tgos_initramfs(touched, read("initramfs.txt"))       # D-115: kernel, modules, shim, GRUB stay the base's
-    rest = [t for t in touched if t not in own]
-    j.check("kernel, shim, GRUB and modules unchanged from Bazzite", bool(diff) and not rest,
-            "; ".join(rest[:3]) or ("no change below the boot payload paths" + ("; the initramfs is TGOS's, as the "
-                                                                                 "build recorded it (D-115)" if own else "")
-                                    if diff else "diff missing"))
+    versions = right_records(read("bootupd-record.txt"), read("boot-path-refcheck.txt"))
+    records = bootupd_records(touched, versions)
+    rest = [t for t in touched if t not in own and t not in records]
+    # Every TGOS build brings this folder, so a list without it is not the whole difference. (podman wrote "D" for what the second image has more: evidence/M4/0.1.8.)
+    whole = bool(re.search(r"^[AD] /usr/lib/tgos$", diff, re.M))
+    j.check("kernel, shim, GRUB and modules unchanged from Bazzite", whole and not rest,
+            "; ".join(rest[:3]) or ("no change below the boot payload paths"
+                                    + ("; the initramfs is TGOS's, as the build recorded it (D-115)" if own else "")
+                                    + ("; bootupd's records name the image's shim and GRUB (D-230)" if records else "")
+                                    if whole else "the difference is missing, or not whole"))
     j.check("shim and GRUB builds are in the reference lists", re.search(r"^missing: 0$", read("boot-path-refcheck.txt"), re.M),
             str(d / "boot-path-refcheck.txt"))
+    # Without these two the records in the image could be as wrong as the base's (KI-275), or a program could run as root that nobody read, and the image would pass.
+    j.check("bootupd's records name the image's shim and GRUB (D-230)", bool(versions), ", ".join(f"{k} {v}" for k, v in versions.items()) or str(d / "bootupd-record.txt"))
+    programs = [ln for ln in read("root-programs.txt").splitlines() if "root-programs" in ln]
+    j.check("every program with root's rights was read (D-231)", len(programs) == 1 and bool(_ALL_READ.fullmatch(programs[0])), (programs or ["root-programs.txt says nothing"])[0][:160])
     if repro:
         r = read("reproducibility.txt")
         j.check("bit-identical rebuild", "RESULT: identical image id" in r, (r.strip().splitlines() or ["missing"])[-1][:100])
@@ -368,6 +408,81 @@ def judge_restarts(text: str) -> Judge:
     return j
 
 
+def _stage_lines(new: str) -> dict[str, list[tuple[str, str]]]:
+    """lab/release-test.sh's `result` lines of each stage: a name, and the pattern of the text before ": RESULT: "."""
+    v = re.escape(new)
+    return {"update": [("refusals", "unsigned and foreign-signed images refused"),
+                       ("update and rollback", rf"update \S+ -> {v}, rollback, roll-forward"),
+                       ("deployment read", rf"deployment of {v} read for K-11 \(updated VM\)")],
+            "fallback": [("back by itself", rf"{v} does not come up: back to \S+ by itself")],
+            "runtime": [("no restarting service", "no service started again and again"), ("enforcement", "runtime enforcement")],
+            "suite": [("security suite", "security suite")],
+            "leave": [("leaving TGOS", "leaving TGOS")],
+            "nvidia": [("NVIDIA-open image", "NVIDIA-open image"), ("deployment read", rf"deployment of the NVIDIA image {v} read for K-11")]}
+
+
+def judge_stages(summary: str, build: str, new: str) -> Judge:
+    """A stage that stopped because of a fault of the test itself can be run again alone on the same images (release-all.sh --start-at 2
+    --stages). Then no single run says that step 2 passed, so this reads every run in summary.txt, which release-test.sh only ever
+    appends to. For each stage the LAST run that had it counts, so a later failure takes an earlier pass away, and so does a later run
+    that began and never ended. A run from before the build in release.txt tested other images and counts for nothing. The stages after
+    `update` start from the snapshot that `update` makes, which outlives a new build: they count only from the last update run on. That
+    the images are still the build's is release-all.sh's own check."""
+    j = Judge()
+    when = re.search(rf"^# TGOS {re.escape(new)} release build, (\S+)", build, re.M)
+
+    def time_of(text: str) -> datetime | None:
+        try:
+            t = datetime.fromisoformat(text)
+        except ValueError:
+            return None
+        return t if t.tzinfo is not None else None
+
+    built = time_of(when.group(1)) if when else None
+    j.check(f"the build of {new} has a time", built is not None, when.group(1) if when else "no 'release build' line")
+    if not j.ok:
+        return j
+    runs: list[tuple[datetime, list[str], str, str]] = []       # end (or beginning, when it never ended), stages, block, what it is
+    begun: tuple[datetime, list[str]] | None = None
+
+    def aborted() -> None:
+        if begun:
+            runs.append((*begun, "", f"run that began {begun[0].isoformat()} and never ended"))
+
+    for block in re.split(r"^(?=# TGOS )", summary, flags=re.M):
+        head = re.match(rf"# TGOS {re.escape(new)} release test on \S+, stages (\S+), (started|finished) (\S+) ", block)
+        t = time_of(head.group(3)) if head else None
+        if t is None or t <= built:
+            continue
+        stages = head.group(1).split(",")
+        if head.group(2) == "started":
+            aborted()
+            begun = (t, stages)
+            continue
+        if begun and begun[1] != stages:
+            aborted()
+        begun = None
+        runs.append((t, stages, block, f"run that ended {t.isoformat()}"))
+    aborted()
+    runs.sort(key=lambda r: r[0])
+    snapshot = max((t for t, stages, _, _ in runs if "update" in stages), default=None)
+    for stage, wanted in _stage_lines(new).items():
+        mine = [r for r in runs if stage in r[1]]
+        if not mine:
+            j.check(f"stage {stage}", False, "never run on this build")
+            continue
+        end, _, block, which = mine[-1]
+        if snapshot is None or (stage != "fallback" and end < snapshot):
+            j.check(f"stage {stage}", False, f"{which}: before the last update run, so from another snapshot")
+            continue
+        for name, w in wanted:
+            lines = re.findall(rf"^{w}: (RESULT: .*)$", block, re.M)
+            j.check(f"stage {stage}: {name}", len(lines) == 1 and lines[0].startswith("RESULT: PASS"),
+                    f"{lines[0] if len(lines) == 1 else f'{len(lines)} results'}, {which}"
+                    + (f" (run {len(mine)} of this stage)" if len(mine) > 1 else ""))
+    return j
+
+
 def _need(text: str) -> tuple[str, int]:
     image, sep, n = text.partition("=")
     if not sep or image not in DEPLOYMENT_IMAGES or not n.isdigit() or int(n) < 1:
@@ -394,12 +509,18 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("files", type=Path, nargs="+")
     p.add_argument("--to", dest="new", required=True)
     p.add_argument("--need", type=_need, action="append", default=[], help="IMAGE=N: N reads of IMAGE must agree")
+    p = sub.add_parser("stages")
+    p.add_argument("path", type=Path)
+    p.add_argument("--to", dest="new", required=True)
+    p.add_argument("--build", type=Path, required=True, help="release.txt of step 1")
     a = ap.parse_args(argv)
     try:
         if a.stage == "deployments":
             j = judge_deployments(a.files, a.new, dict(a.need))
         elif a.stage == "build":
             j = judge_build(a.path, a.repro)
+        elif a.stage == "stages":
+            j = judge_stages(a.path.read_text(encoding="utf-8"), a.build.read_text(encoding="utf-8"), a.new)
         else:
             text = a.path.read_text(encoding="utf-8", errors="replace")
             j = {"update": lambda: judge_update(text, a.old, a.new), "negative": lambda: judge_negative(text),

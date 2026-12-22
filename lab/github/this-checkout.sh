@@ -10,7 +10,7 @@ set -euo pipefail
 PARTS=(2 3 5 7 7c 8b)                                               # sections of build.sh; the others change the base or need its state before TGOS
 
 parts() {  # the sections, as they stand in build.sh
-  echo 'set -euxo pipefail; CTX=/ctx REPORT_DIR=/usr/share/tgos/build BOOT_BEFORE="" TGOS_VARIANT=desktop BASE_IMAGE=tgos-dev TGOS_IMAGE_VERSION=this-checkout; boot_path_digest() { :; }'
+  echo 'set -euxo pipefail; CTX=/ctx REPORT_DIR=/usr/share/tgos/build BOOT_BEFORE="" RECORDS_BEFORE="" TGOS_VARIANT=desktop BASE_IMAGE=tgos-dev TGOS_IMAGE_VERSION=this-checkout; boot_path_digest() { :; }; records_digest() { :; }'
   echo 'rm /usr/lib/systemd/system/tgos-status.service'               # section 5 looks at every tgos unit; this one comes with section 7
   local p; for p in "${PARTS[@]}"; do sed -n "/^# --- $p\. /,/^# --- /{/^# --- [^$p]/!p}" "$1/image/build/build.sh" | grep . || { echo "build.sh has no section $p" >&2; return 1; }; done
 }
