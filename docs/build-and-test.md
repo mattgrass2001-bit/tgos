@@ -595,7 +595,7 @@ version's entries come from a lab build of the release commit: build both images
 initramfs (E-231: three of the desktop image, two of the NVIDIA image; GitHub's runners not shown), so the release images should hold the listed file, and the build adds no
 entry of its own (`image build ...`, image/build/build.sh section 8b), because the list already holds it.
 `lab/release_judge.py` `judge_build` accepts the changed initramfs only when the image's file has the digest that the build
-recorded. **[UNTESTED]**: no release has been made this way yet.
+recorded. First done for 0.1.9: the published images hold the listed files ("listed already", E-491).
 
 The same lab builds give the version's kernel modules for check K-12 ([D-133](decisions.md#d-133), E-374), which
 `data/reference/kernel-modules.json` lists per kernel: run `python3 -I tools/kernelmodules.py add --image tgos --release
@@ -604,7 +604,7 @@ list with the boot-file entries. TGOS's build writes only the initramfs under `/
 commit holds the same module files. After step 4, reading each published image again (`add --image tgos --release VERSION
 ghcr.io/OWNER/tgos@sha256:...`) records it under `sources` and must find no new digest. On an unchanged kernel and base the
 list already holds every module, and `add` only names the release. Without a list for its kernel, K-12 says `unknown`; it
-is not counted. **[UNTESTED]**: no release has been listed this way yet; the 7.3.6 list was read from the published 0.1.8
+is not counted. First done for 0.1.9, on the kernel of 0.1.8: no new digest (E-491); the 7.3.6 list had been read from the published 0.1.8
 images (E-374).
 
 When a module of a published kernel turns out to have a flaw, withdraw it rather than delete it: `python3 -I
@@ -671,8 +671,8 @@ and `main`: a verifier acts on it once its own list has it, and a PC's `tgos sta
    started) and an update to the same lab build gave the same `.ostree.cfs` (E-231 step 6, VIRTUAL); an ISO install gave
    the same `.ostree.cfs` as an update, without fs-verity until `tgos-verity-migrate` ran on its first start (E-231 step 9,
    VIRTUAL, one run). `lab/record-deployments.sh` and `tools/deployments.py read` ran in two lab VMs of a dev build
-   (E-231 steps 8b and 9, VIRTUAL). **[UNTESTED]**: no release has been listed this way yet, and no release run has
-   recorded and judged the reads.
+   (E-231 steps 8b and 9, VIRTUAL). First done for 0.1.9: its release run recorded and judged the reads, 5 of 5, and the installation
+   and the update had the same digest (E-286, VIRTUAL).
 5. Try the version on one PC: `sudo bootc switch --enforce-container-sigpolicy ghcr.io/OWNER/tgos:VERSION`
    **[UNTESTED]**: no run of this step is on record.
    Since [D-140](decisions.md#d-140) this PC is the development PC, and `stable` moves only after `tgos attest` there gave K-10's pass
