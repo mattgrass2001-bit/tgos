@@ -204,6 +204,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-231](#d-231) | Every program that runs with root's rights for whoever starts it is on a list that was read; two of the base's lose those rights, and a new one stops the build | accepted, for the version after 0.1.9; UNIT | 2026-12-22 |
 | [D-232](#d-232) | The base's rule that keeps HDMI and DisplayPort sound awake stays as Bazzite has it | accepted, for the version after 0.1.9 | 2026-12-22 |
 | [D-233](#d-233) | 0.1.10 is made on Bazzite 45.20261221 with kernel 7.3.9 now: without the driver for Fanatec wheels, and with a freeze on some ASUS boards named at the top of its notes | accepted | 2026-12-22 |
+| [D-234](#d-234) | greenboot's health check starts after TuneD, so that TuneD does not wait for the lock of greenboot's way back | accepted, for the version after 0.1.9 | 2026-12-22 |
 
 ## Records
 
@@ -6395,7 +6396,7 @@ does (2026-12-22)**
 
 **The build has bootupd write its record again when the base's record does not name the base's own boot loader (2026-12-22)**
 
-- **Status:** accepted, for the version after 0.1.9 (E-500). UNIT with the base's own programs; @@D230VM@@; **[UNTESTED]** on a PC. It makes one exception to [INV-17](security-invariants.md#inv-17).
+- **Status:** accepted, for the version after 0.1.9 (E-500). UNIT with the base's own programs; VIRTUAL from 0.1.8 to a build with this change, with both of Microsoft's certificates and with only the 2011 ones; **[UNTESTED]** on a PC. It makes one exception to [INV-17](security-invariants.md#inv-17).
 - **Context:** Bazzite 45.20261221 carries GRUB 2.12-84 with 16 security fixes, and that is one of the two reasons for 0.1.10. But `/usr/lib/bootupd/updates/EFI.json` in the same image names 2.12-83:
   Fedora's image build writes the file, and Universal Blue's image between Fedora's and Bazzite's then installs `grub2-tools-extra`, which brought the newer GRUB along (inferred from the rpm database, where all of them have one transaction; [draft of a report](upstream/universal-blue-bootupd-record.md)). bootupd 0.3.2 compares only this record with its note about the PC (`can_upgrade_to`
   in its source), never the files. So every PC would hear "At latest version" and keep the old GRUB ([KI-275](known-issues.md)). A test of the image, which has the new GRUB, does not show it.
@@ -6489,3 +6490,24 @@ does (2026-12-22)**
 - **Consequences:** the notes carry more warnings than usual. A person with such a board who does not read them finds a dark screen. If the update came from 0.1.8, they have to choose the previous version in the boot menu at
   every start until they run `hold`. If it came from 0.1.9, the PC should go back after four such starts, and does the same again with each later version that has this kernel.
 - **Evidence:** E-500, [what was read](../evidence/M4/0.1.10/base/reviews.md).
+
+### D-234
+
+**greenboot's health check starts after TuneD, so that TuneD does not wait for the lock of greenboot's way back (2026-12-22)**
+
+- **Status:** accepted, for the version after 0.1.9 (E-501). @@D234VM@@; **[UNTESTED]** on a PC.
+- **Context:** when GRUB has gone back to the previous version, greenboot's check runs `bootc rollback`, so that this version stays. In a VM that held ostree's lock for 18 to 66 s. TuneD starts at the same time and asks
+  bootc for its kernel arguments (`bootc loader-entries set-options-for-source`), which waits for the same lock. systemd gave up on TuneD in 9 of 15 such starts, and by the units' order the login waits for TuneD
+  ([KI-281](known-issues.md)). So the person who just had a failed update waits longest, and has no power profile in that session.
+- **Decision:** a drop-in of `greenboot-healthcheck.service` (`30-tgos-after-tuned.conf`) with one line, `After=tuned.service`. TuneD then has the lock first and needs about two seconds. Nothing else changes: the check does not need TuneD and runs
+  also when TuneD fails or is switched off.
+- **Rejected alternatives:**
+  1. More time for TuneD (`TimeoutStartSec=`). It would not fail any more, and the login would wait for the whole way back.
+  2. The way back later, after the login. It is greenboot's own program that does it, and a PC switched off before it would start the failed version again.
+  3. Leave it, because the next start is as always. It is one line, and it concerns the moment in which a person looks whether the PC still works.
+- **Consequences:**
+  - The check begins up to two seconds later at an ordinary start, as long as TuneD needs. If TuneD hangs, the check waits until systemd has ended it: 45 s and up to 15 s more. A start that is switched off before
+    the check has passed counts as a failed one ([D-176](#d-176)).
+  - The login comes while the way back still reads and writes the disk.
+  - With a TuneD profile of one's own that sets kernel arguments (`cmdline`; none that TGOS or Bazzite chooses does), TuneD now always writes them before the way back, where it was chance before **[UNTESTED]**.
+- **Evidence:** E-501, [the old base](../evidence/M4/0.1.10/base/vm/cuts-with-a-broken-update-old-base.txt), [the new base without the change](../evidence/M4/0.1.10/base/vm/cuts-with-a-broken-update.txt)@@D234EV@@, `tests/test_unfinalized_trigger.py`; the build's check for ordering cycles.

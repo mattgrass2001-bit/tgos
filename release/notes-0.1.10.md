@@ -21,8 +21,9 @@ TGOS 0.1.10 is a research prototype: a Linux gaming system built on Bazzite, mad
 **Security**
 
 - **Kernel 7.3.9.** It repairs CVE-2026-145930 ("Dirty Wrap"), with which any program on the PC could become root. 0.1.9 closed the way to it on most PCs, but not where the network card's driver needs the module `tls`; now the flaw itself is gone (KI-261; read in the kernel's machine code; the exploit was not run).
-- **GRUB 2.12-84**, Fedora's boot loader with 16 repaired flaws. The PC takes it at the first start of 0.1.10, also where the firmware lacks Microsoft's 2023 certificate. From the start after that, check SB-5 should no longer warn (KI-275, D-230; GRUB-UPDATE-LEVEL). `sudo bootupctl status` shows which GRUB the PC has.
-- **89 rarely used parts of the kernel** can no longer be loaded by a program without root: network protocols of data centres, tunnels, rare queues for network packets, test devices. Three of them have flaws that 7.3.9 still carries (D-221; CLOSED-MODULES-LEVEL).
+- **GRUB 2.12-84**, Fedora's boot loader with 16 repaired flaws. The PC takes it at the first start of 0.1.10, also where the firmware lacks Microsoft's 2023 certificate. From the start after that, check SB-5 should no longer warn (KI-275, D-230; VIRTUAL, from 0.1.8). `sudo bootupctl status` shows which GRUB the PC has.
+- **89 rarely used parts of the kernel** can no longer be loaded by a program without root: network protocols of data centres, tunnels, rare queues for network packets, test devices. Three of them have flaws that 7.3.9 still carries (D-221; VIRTUAL).
+- **Only root may use `io_uring`**, a part of the kernel with 73 published flaws in two years, and 64-bit programs start at less predictable places in memory (D-222; VIRTUAL: Steam starts, and Windows programs ran in a Proton; no game was started). A program that insists on `io_uring` fails, for example Ghostty before 1.2.0 or a virtual machine whose disk is set to `io='io_uring'`; the file `/usr/lib/sysctl.d/60-tgos-io-uring.conf` says how to give it back.
 - **Two programs of the new base lose root's rights.** One of them opened every USB device, keyboards included, to any program of the person at the screen (D-231; UNIT).
 - **Still open:** flaws in the drivers for Intel and AMD graphics, `tun`, `perf` and IPv6 that Linux 7.3.10 repairs. No Bazzite with that kernel existed when this version was made. 0.1.8 and 0.1.9 have them too, so they are no reason to wait (KI-278).
 
@@ -38,6 +39,7 @@ TGOS 0.1.10 is a research prototype: a Linux gaming system built on Bazzite, mad
 - KDE's remote desktop client can no longer hand a USB device of this PC to a virtual machine over SPICE (D-231; **[UNTESTED]**).
 - Two network cards joined into one connection (a "bond") do not work, as in 0.1.9. A few uncommon programs, Docker Swarm and MACsec networks for example, now need `sudo modprobe NAME` after each start; [D-221](https://github.com/mattgrass2001-bit/tgos/blob/main/docs/decisions.md#d-221) names them and the way back.
 - By the notes of their own projects, not tried here: Mesa 26.3.2 repairs the water in Far Cry 6 on Radeon RX 9000 cards and figures in Death Stranding 2. The kernel repairs FreeSync above 255 Hz and FreeSync with HDR in KDE, and knows more controllers of GameSir, Hori, 8BitDo and Hyperkin.
-- Lines "fs-verity ... FILE CORRUPTED!" in the kernel's log of 0.1.8 and 0.1.9 were false alarms where the hash was that of an empty block and no program got a read error. If you see one now, test the disk (KI-279; KI279-LEVEL).
+- After an update that failed and was taken back, the first login no longer waits up to a minute for the clean-up, and the power profiles work at once (KI-281, D-234; @@NOTES501@@).
+- Lines "fs-verity ... FILE CORRUPTED!" in the kernel's log of 0.1.8 and 0.1.9 were false alarms where the hash was that of an empty block and no program got a read error. If you see one now, test the disk (KI-279; VIRTUAL: none with the new kernel, where the old one wrote 41).
 
 **The installer ISO.** ISO-LINES (as in the notes of 0.1.9)

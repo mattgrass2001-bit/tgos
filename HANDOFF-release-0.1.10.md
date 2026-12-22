@@ -18,9 +18,9 @@ It should follow 0.1.9 soon, so nothing goes into it that does not need to be th
 
 - **Pull request 260** into `dev` holds the base and what it needs. It is merged only after 0.1.9 is tagged and the release thread
   says that `dev` need not stay still.
-- **Branches in it:** `wip/base-45.20261221` (E-479) and `wip/closed-rare-modules` (E-480, D-221). The second gets one more merge when its VM runs are through; it then also brings
-  E-481 (D-222 there, `io_uring` only for root), which goes into 0.1.10 only if Steam and a Windows program through Proton were seen to run with it.
-- **Its own work** (E-500): bootupd's record, the programs with root's rights, HORI's keyboard ([record](evidence/M4/0.1.10/base/reviews.md), [D-230](docs/decisions.md#d-230) to [D-233](docs/decisions.md#d-233)).
+- **Branches in it:** `wip/base-45.20261221` (E-479) and `wip/closed-rare-modules` (E-480, D-221, and E-481, D-222: `io_uring` only for root; Steam and Windows programs through a Proton were
+  seen to run with it in a VM).
+- **Its own work** (E-500): bootupd's record, the programs with root's rights, HORI's keyboard ([record](evidence/M4/0.1.10/base/reviews.md), [D-230](docs/decisions.md#d-230) to [D-234](docs/decisions.md#d-234)).
 - **The notes** are drafted in [release/notes-0.1.10.md](release/notes-0.1.10.md). The warning about ASUS boards stays at their top ([KI-276](docs/known-issues.md)).
 - **Waiting for the same moment, on their own:** `wip/lying-report-vm` (E-475 to E-477, D-219).
 
@@ -39,7 +39,7 @@ It should follow 0.1.9 soon, so nothing goes into it that does not need to be th
 5. **The TPM makers' revocation lists** again ([before the run](docs/build-and-test.md#before-the-run)).
 6. **The version's boot files and kernel modules** from a lab build of both images
    ([publishing a version](docs/build-and-test.md#publishing-a-version)). The base's kernels are listed for 0.1.10 already; TGOS's own initramfs is not.
-7. **The release run**, from the snapshot of 0.1.9: `bash lab/release-all.sh --from m6-protected-0.1.9`. Beside it, because greenboot is a new version (0.16.7) and no VM has shown its way back yet:
+7. **The release run**, from the snapshot of 0.1.9: `bash lab/release-all.sh --from m6-protected-0.1.9`. Beside it, because greenboot is a new version (0.16.7) and the way back was seen only with a build of the branch ([list](evidence/M4/0.1.10/base/reviews.md#what-the-vms-showed)):
    `lab/count-starts-test.sh`, `lab/updates-back-test.sh`, and `lab/rpmostree-shutdown-test.sh` for a PC with an added package (KI-186). The version that runs in the VM must already stand on the new base.
 8. **Checks that the run does not make:**
    1. A VM that comes from the published 0.1.9, and one that comes from 0.1.8 without 0.1.9 between: after the first start

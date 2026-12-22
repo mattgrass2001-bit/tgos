@@ -2,7 +2,7 @@
 
 2026-12-22. TGOS 0.1.8 and 0.1.9 stand on Bazzite 45.20261207 (kernel 7.3.6-ogc4.1, GRUB 2.12-83). The version after 0.1.9 is to stand on Bazzite 45.20261221 (kernel 7.3.9-ogc1.1,
 GRUB 2.12-84), desktop and NVIDIA (open modules). [D-225](../../../../docs/decisions.md#d-225) says why 0.1.9 does not wait for it. This is the comparison that
-[Changing the base](../../../../docs/build-and-test.md#changing-the-base) asks for. It was made on a machine of GitHub, in containers. Nothing was started as a PC.
+[Changing the base](../../../../docs/build-and-test.md#changing-the-base) asks for. It was made on a machine of GitHub, in containers. The comparison itself started nothing as a PC; `vm/` came later.
 
 | File | What it holds |
 |---|---|
@@ -10,6 +10,7 @@ GRUB 2.12-84), desktop and NVIDIA (open modules). [D-225](../../../../docs/decis
 | `packages-desktop.txt` | Every package that came, went or changed, desktop |
 | `kernel-config.diff` | The kernel's configuration, old against new |
 | `reviews.md` | What was read in the rest of the base, and what TGOS changed because of it (E-500) |
+| `vm/` | What VMs showed on this base ([list](reviews.md#what-the-vms-showed); VIRTUAL) |
 | `bootupd-record.txt`, `hori-nodes.txt`, `hdmi-sound.txt` | The base's own programs on what E-500 changed or decided |
 | `builds.txt` | Both editions built with every check: what each check printed (UNIT, [run 51119833734](https://github.com/mattgrass2001-bit/tgos/actions/runs/51119833734)) |
 | `comparison.tar.xz` | The full output: one file for each section, both package lists, the modules with their signers, the kernel's functions and symbols (SHA-256 `132d04165732c9cbd3ea994ab8a007e6ce6aa7be503cb292bd6084a0af192f8d`). Two texts were replaced in it: the build machine's folder `/home/runner/work/tgos/tgos` by `/home/user/tgos`, and the `@` in Universal Blue's address by ` at ` |
@@ -63,6 +64,6 @@ their driver. Readers found these (E-500, [reviews.md](reviews.md)). `lab/compar
 
 ## Not shown
 
-- No PC has run this base. What was seen in VMs with kernel 7.3.9 stands in the row of E-479.
+- No PC has run this base. What was seen in VMs stands in [reviews.md](reviews.md#what-the-vms-showed) (updates, power cuts, GRUB), in [closed-modules/wider](../../../fixes/closed-modules/wider/README.md) and in [kernel-surface](../../../fixes/kernel-surface/README.md) (Steam, a Proton).
 - The change logs were read for flaws that a program without root can use (E-478), not commit by commit.
 - NVIDIA: compared as files only, not started.
