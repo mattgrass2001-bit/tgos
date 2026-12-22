@@ -55,6 +55,7 @@ class Dry(ec.Edge):
         self.served, self.full, self.mode, self.runs_in = "older", False, "protected", "protected"
         self.slept, self.devices, self.stopped, self.year = 0, ["0000:00:00.0"], [], "2026"
         self.usb, self.lang, self.window, self.sb, self.package = 0, "en_US.UTF-8", False, "on", False
+        self.older_grub = self.old_menu = False
         (tmp / "vm.conf").write_text("NAME=x\nMEM=6144\nCPUS=4\n")
         (tmp / "disk.qcow2").write_text("")
         (tmp / "logs").mkdir()
@@ -131,6 +132,14 @@ class Dry(ec.Edge):
             return 0, ""
         if command == "true":
             return (0 if self.awake else 255), ""
+        if "sudo python3 -I - 'https://" in command:
+            self.older_grub = True
+        if command.startswith("sudo cmp -s /boot/efi/EFI/fedora/grubx64.efi"):
+            return int(self.older_grub), ""
+        if "unset sysroot.bootloader" in command:
+            self.old_menu = True
+        if command == ec.MENU:
+            return 0, "unset ../loader/grub.cfg" if self.old_menu else "none file"
         if command.endswith("base64 -w0"):
             return 0, base64.b64encode(b"\0" * 10240).decode()                      # an empty folder
         if command == "ls /sys/bus/pci/devices":
@@ -165,7 +174,11 @@ class Dry(ec.Edge):
     def up(self, limit=600):
         return ""
 
+    updates_its_boot_loader = True
+
     def restart(self):
+        if self.updates_its_boot_loader:
+            self.older_grub = self.old_menu = False
         self.last, self.now = (self.now, self.next) if self.next not in (self.now, "hang") else (self.last, self.now)
         self.next = self.now
         self.runs_in, self.mode = self.mode, "protected"                          # General is a choice for one start
@@ -229,6 +242,7 @@ def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, 
 class Idle(Dry):
     """The same PC, on which what the case is about does not happen."""
     ends = "firmware page"
+    updates_its_boot_loader = False
 
     def ssh(self, command, timeout=900):
         if command.startswith("systemctl is-failed") or "exec systemctl suspend" in command:       # the sleep is refused
@@ -272,6 +286,8 @@ class Idle(Dry):
     ("neither-version-passes", ["stopped at each of its four starts", "still restarts the PC"]),
     ("older-version-chosen-while-the-way-back-is-pending", ["chosen after two stopped starts"]), ("wrong-clocks", ["the clock chip says"]),
     ("a-new-boot-loader-on-a-full-efi-partition", ["MB free on the EFI partition", "was put off", "the next start updates it"]),
+    ("a-firmware-without-the-2023-certificate", ["at this start: the boot loader's update service", "at this start: the image's GRUB", "at the next start: the image's GRUB"]),
+    ("an-old-boot-menu-and-the-2011-certificates", ["at this start: the boot loader's update service", "at this start: the image's GRUB", "the menu is bootupd's own now", "stops at each of its four starts"]),
     ("full-boot-partition", ["/boot is full but for"]), ("sleep-with-a-loaded-update", ["the kernel says that it slept"]),
     ("services-go-and-come", ["the journal has ended", "tgos-protected-sysctl.service runs again"]), ("fifty-sleeps", ["did not sleep"]),
     ("sleep-while-a-flatpak-is-installed", ["the download runs", "the PC slept"]),
@@ -283,6 +299,7 @@ def test_a_case_that_did_not_happen_does_not_pass(name, words, tmp_path, monkeyp
     """Second review of D-176, 6: a check of the end alone is content when nothing was cut off, chosen, filled or put to sleep."""
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
     monkeypatch.setattr(ec, "disk", lambda v, name, size: tmp_path / name)                 # no qemu-img needed
+    monkeypatch.setattr(ec, "run", lambda *a, **kw: subprocess.CompletedProcess(a, 0, ""))                    # and no virt-fw-vars
     (tmp_path / "stick").write_text("")
     v = Idle(tmp_path)
     ec.CASES[name][0](v)
