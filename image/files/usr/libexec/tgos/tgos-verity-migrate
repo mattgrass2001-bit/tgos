@@ -90,7 +90,18 @@ GREENBOOT_CHECK = "greenboot-healthcheck.service"
 # lock, starts clean. Another sync then finds little to wait for. The cost: each commit writes the tree's changed leaves
 # again, so the walk writes more in all (about 30% more reached the disk in a btrfs stand-in, E-269). It looks every
 # PACE_EVERY objects.
+# On a slow disk that was not enough (KI-270): in a lab VM the walk of an update took 631 s, 546 s of them in 72 such syncs, and
+# whatever another program wanted on the disk for good (fsync) waited behind them: a login took 3.2 s, up to 46 s. So the walk
+# rests after each sync as long as the sync took (at most PACE_REST seconds). Its portions begin at PACE_LEAST, double after a
+# sync that took less than half of PACE_LONG, up to PACE_BYTES, and shrink in the measure in which one took longer than PACE_LONG.
+# A disk that writes 64 MiB in a quarter of a second soon gets the same portions as before.
+# And it writes less: btrfs keeps a file's Merkle tree beside its inode, in 16 KiB leaves that many files share. In the order of the
+# names, which are hashes, every file is in a leaf of its own, and each sync writes whole leaves. In the order of the inodes
+# neighbours share them: a stand-in with 40,000 files wrote a tenth (E-487).
 PACE_BYTES = 64 << 20
+PACE_LEAST = 8 << 20
+PACE_LONG = 0.5
+PACE_REST = 20.0
 PACE_DIRTY = 128 << 20
 PACE_GAP = 1.0
 PACE_EVERY = 64
@@ -179,13 +190,15 @@ def syncfs(fd: int) -> int:
 
 
 class Pacer:
-    """Syncs the walk's filesystem now and then (see PACE_BYTES). A sync that fails turns the pacing off; the walk goes on.
-    `syncs` counts them by reason: 'own' (the walk's bytes), 'dirty' (the system's Dirty) and 'end'."""
+    """Syncs the walk's filesystem now and then, and leaves the disk to others after each sync (see PACE_BYTES). A sync that
+    fails turns the pacing off; the walk goes on. `syncs` counts them by reason: 'own' (the walk's bytes), 'dirty' (the system's
+    Dirty) and 'end'; `waited`, `longest` and `rested` are seconds, `portions` the smallest and the largest that it synced."""
 
-    def __init__(self, fd: int, written=own_written, dirty=system_dirty, sync=syncfs, clock=time.monotonic) -> None:
-        self.fd, self.written, self.dirty, self.sync, self.clock = fd, written, dirty, sync, clock
+    def __init__(self, fd: int, written=own_written, dirty=system_dirty, sync=syncfs, clock=time.monotonic, rest=time.sleep) -> None:
+        self.fd, self.written, self.dirty, self.sync, self.clock, self.rest = fd, written, dirty, sync, clock, rest
         self.base, self.last, self.gap = written(), None, PACE_GAP
-        self.objects, self.waited, self.off = 0, 0.0, None
+        self.portion, self.portions = PACE_LEAST, None
+        self.objects, self.waited, self.longest, self.rested, self.off = 0, 0.0, 0.0, 0.0, None
         self.syncs = {"own": 0, "dirty": 0, "end": 0}
 
     def tick(self) -> None:
@@ -194,7 +207,8 @@ class Pacer:
         if self.off or self.objects % PACE_EVERY:
             return
         now, mine = self.clock(), self.written()
-        if mine is not None and self.base is not None and mine - self.base >= PACE_BYTES:
+        if mine is not None and self.base is not None and mine - self.base >= self.portion:
+            self.portions = (min(self.portions[0], self.portion), max(self.portions[1], self.portion)) if self.portions else (self.portion,) * 2
             self._sync("own", now)
             return
         dirty = self.dirty()
@@ -211,18 +225,27 @@ class Pacer:
         if err:
             self.off = os.strerror(err)
             return
-        self.last = self.clock()
+        took = self.clock() - now
         self.syncs[why] += 1
-        self.waited += self.last - now
-        self.gap = max(PACE_GAP, 4 * (self.last - now))
+        self.waited += took
+        self.longest = max(self.longest, took)
+        if why == "own" and took > PACE_LONG:              # any other sync says nothing about a portion's time
+            self.portion = max(PACE_LEAST, int(self.portion * PACE_LONG / took))
+        elif why == "own" and took < PACE_LONG / 2:
+            self.portion = min(PACE_BYTES, self.portion * 2)
+        if why != "end":                       # after the last one there is nothing left to hold back
+            self.rest(min(took, PACE_REST))
+            self.rested += min(took, PACE_REST)
+        self.last = self.clock()
+        self.gap = max(PACE_GAP, 4 * took)
         self.base = self.written()
 
 
 def enable_objects(repo: Path, enable=enable_verity, pacer=None) -> dict:
-    """Walk objects/<2 hex>/<62 hex>.file without following links, switching fs-verity on for each. The counts, and 'stop'
-    with the reason when the walk ended early; 'syncs', 'sync_s' and 'pacing_off' say what the pacing did."""
+    """Walk objects/<2 hex>/<62 hex>.file without following links, switching fs-verity on for each, in the order of their inodes. The
+    counts, and 'stop' with the reason when the walk ended early; 'syncs' and the ones after it say what the pacing did."""
     counts = {"enabled": 0, "had": 0, "skipped": 0, "left": 0, "stop": None, "syncs": {"own": 0, "dirty": 0, "end": 0}, "sync_s": 0.0,
-              "pacing_off": None}
+              "longest_s": 0.0, "rest_s": 0.0, "portions": None, "pacing_off": None}
     try:
         return _walk(repo, enable, counts, pacer or Pacer)
     except OSError as exc:                     # reading a directory failed: post-copy still runs and decides (review RE263-4)
@@ -236,31 +259,34 @@ def _walk(repo: Path, enable, counts: dict, pacer) -> dict:
     except OSError as exc:
         counts["stop"] = f"cannot open the objects ({exc.strerror})"
         return counts
-    pace = pacer(top)
+    pace, folders, objects = pacer(top), [], []
     try:
         for sub in sorted(os.listdir(top)):
             if len(sub) != 2 or not all(c in "0123456789abcdef" for c in sub):
                 continue
             try:
-                sub_fd = os.open(sub, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=top)
+                folders.append(os.open(sub, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=top))
             except OSError as exc:                 # its files are not seen
                 counts["skipped" if exc.errno == errno.ENOENT else "left"] += 1
                 continue
             try:
-                for name in sorted(os.listdir(sub_fd)):
-                    if not name.endswith(".file"):
-                        continue
-                    answer = enable(sub_fd, name)
-                    if answer.startswith("stop:"):
-                        counts["stop"] = answer[len("stop:"):]
-                        return counts
-                    counts[answer] += 1
-                    pace.tick()
-            finally:
-                os.close(sub_fd)
+                with os.scandir(folders[-1]) as entries:
+                    objects.extend((e.inode(), e.name, folders[-1]) for e in entries if e.name.endswith(".file"))
+            except OSError:                        # one folder that cannot be read does not keep the others from the walk, but no deployment is marked
+                counts["left"] += 1
+        for _, name, folder in sorted(objects):
+            answer = enable(folder, name)
+            if answer.startswith("stop:"):
+                counts["stop"] = answer[len("stop:"):]
+                return counts
+            counts[answer] += 1
+            pace.tick()
     finally:
         pace.finish()
-        counts.update(syncs=dict(pace.syncs), sync_s=round(pace.waited, 1), pacing_off=pace.off)
+        for folder in folders:
+            os.close(folder)
+        counts.update(syncs=dict(pace.syncs), sync_s=round(pace.waited, 1), longest_s=round(pace.longest, 1), rest_s=round(pace.rested, 1),
+                      portions=pace.portions, pacing_off=pace.off)
         os.close(top)
     return counts
 
@@ -361,7 +387,10 @@ def main(root: Path = Path("/"), runner=run, state=verity_state, sysroot=None, e
                   + (f"; stopped early: {counts['stop']}, post-copy does the rest" if counts["stop"] else ""))
             n = counts["syncs"]
             print(f"tgos-verity-migrate: the walk synced its filesystem {sum(n.values())} times in {counts['sync_s']} s "
-                  f"({n['own']} for its own {PACE_BYTES >> 20} MiB, {n['dirty']} for the system's Dirty, {n['end']} at its end)"
+                  f"({n['own']} for its own data"
+                  + (f" in portions of {counts['portions'][0] >> 20} to {counts['portions'][1] >> 20} MiB" if counts["portions"] else "")
+                  + f", {n['dirty']} for the system's Dirty, {n['end']} at its end), the longest {counts['longest_s']} s, and rested "
+                  f"{counts['rest_s']} s"
                   + (f"; pacing turned off: syncfs failed ({counts['pacing_off']})" if counts["pacing_off"] else ""))
         elif post_copy:
             print(f"tgos-verity-migrate: {why_not}; post-copy switches fs-verity on for every object, holding the sysroot lock")

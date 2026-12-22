@@ -201,6 +201,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-220](#d-220) | TGOS's image keeps programs from making the kernel load `tls` (CVE-2026-145930, "Dirty Wrap") and the protocols SCTP, RDS, RxRPC and PF_KEY: `blacklist` lines, a check in the build, and `tls.ko` of 7.3.6 withdrawn; a network bond stops working | accepted; VIRTUAL | 2026-12-22 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 | [D-226](#d-226) | 0.1.9 is released with the slow minutes of its first start (fs-verity for every file); the development PC's first start says whether `stable` may move | accepted | 2026-12-22 |
+| [D-238](#d-238) | The walk that gives files fs-verity goes by inode, rests after each sync and fits its portions to the disk | accepted, for the version after 0.1.9; VIRTUAL | 2026-12-22 |
 
 ## Records
 
@@ -3590,7 +3591,7 @@ Open decisions that only the project's owner can take are not recorded here unti
     unit's own memory, page cache included (review RE263-7; the effect on a running game is not measured; its peak was
     512.6 MB in step 11). The idle I/O priority has no effect under the `none` I/O scheduler, which the lab VM's disk
     uses (step 11); NVMe disks commonly use it too (not checked on a PC). So since E-269 the walk syncs its own
-    filesystem (`syncfs`) whenever it has dirtied 64 MiB, when the system's Dirty reaches 128 MiB (at most once a second,
+    filesystem (`syncfs`) whenever it has dirtied 64 MiB (since [D-238](#d-238): 8 to 64 MiB, with a rest after each sync, and in the order of the inodes), when the system's Dirty reaches 128 MiB (at most once a second,
     or once in four times as long as the last sync took), and once at its end, before post-copy. In a btrfs stand-in
     without fs-verity (extended attributes in place of Merkle trees; UNIT, [record](../evidence/fixes/verity-pacing/README.md))
     the peak Dirty fell from 692-727 MiB to 106-126 MiB and a remount during the walk from 0.38-0.48 s to 0.11-0.24 s, for
@@ -6410,3 +6411,21 @@ does (2026-12-22)**
 - **Consequences:** the release notes and [KI-270](known-issues.md) say it. A gentler walk is work for 0.1.10.
 - **Evidence:** E-490, [record](../evidence/fixes/verity-pacing/vm-update-path/README.md).
 
+### D-238
+
+**The walk that gives files fs-verity goes by inode, rests after each sync and fits its portions to the disk (2026-12-22)**
+
+- **Status:** accepted, for the version after 0.1.9 (E-487). VIRTUAL; **[UNTESTED]** on a PC.
+- **Context:** `tgos-verity-migrate` gives every file of an updated system fs-verity ([D-115](#d-115)). Since E-269 it syncs its filesystem after every 64 MiB. In the release run of 0.1.9 (E-490, [KI-270](known-issues.md)) those syncs took 546 of
+  the walk's 631 s, and every `fsync` of another program waited behind them: a login took 3.2 s at the median and 45.8 s at worst.
+- **Decision:** the walk goes through the files in the order of their inodes, beside which btrfs keeps the Merkle trees, and not of their names, which are hashes. After each sync it rests as long as the sync took, 20 s at most. Its portions begin at
+  8 MiB, the smallest. They double, up to 64 MiB, after a sync of its own data that took less than a quarter of a second, and shrink in the measure in which one took longer than half a second. (That they grow and shrink is UNIT: in the VMs they stayed at 8 MiB.)
+- **Rejected alternatives and why:**
+  1. Smaller portions alone. The syncs would be shorter, but they would follow each other as closely as before. Rests with the fixed 64 MiB: each single sync would hold others up as long as before.
+  2. No syncs. Then the filesystem writes all of it at a moment of its own choice. E-231 saw up to 445 MB waiting that way, and a change of the power profile that took 18.6 s.
+  3. A limit for the unit: bytes a second (`IOWriteBandwidthMax`), a weight (`IOWeight`) or a latency (`IODeviceLatencyTargetSec`). btrfs writes its trees from kernel threads, outside the unit's cgroup, and one number of bytes cannot fit an SSD and a
+     hard disk.
+  4. The order of the inodes inside each folder of the repository only, which needs less memory. It gained nothing in the stand-in: 1,483 against 1,494 MiB, and 160 over all folders.
+  5. Walk only while nobody uses the PC. A gaming PC may have no such time, and its protected starts would stay unpinned.
+- **Consequences:** the walk keeps the names and inodes of all files in memory while it runs, about 53 MiB for 200,000 files; the unit's `MemoryHigh` is 512 MiB. Until it is done a protected start is not pinned (K-11), as before.
+- **Evidence:** E-487, [record](../evidence/fixes/verity-pacing/rests/README.md), `tests/test_verity_migrate.py`, the VM case `others-while-the-files-get-fs-verity`.
