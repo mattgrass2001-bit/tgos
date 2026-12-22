@@ -1893,6 +1893,53 @@ def what_another_computer_reaches(v: Edge):
     v.verdict()
 
 
+LOOK = r"""
+import os, re, stat, subprocess
+seen = {}
+for line in subprocess.run(["ss", "-Hxlnp"], capture_output=True, text=True).stdout.splitlines():
+    w = line.split()
+    path, who = w[4], " ".join(w[8:])
+    pids = re.findall(r'\("([^"]+)",pid=(\d+)', who)
+    for name, pid in pids or [("?", "0")]:
+        try:
+            uid = os.stat(f"/proc/{pid}").st_uid if pid != "0" else -1
+        except OSError:
+            continue
+        if path.startswith("/"):
+            try:
+                st = os.stat(path)
+            except OSError:
+                continue
+            way = path; ok = st.st_mode & 0o002
+            while ok and way != "/":
+                way = os.path.dirname(way); ok = os.stat(way).st_mode & 0o001
+            if not ok: continue
+        elif not path.startswith("@"): continue
+        seen.setdefault((uid, name), set()).add(w[0] + " " + path)
+for (uid, name), paths in sorted(seen.items()):
+    if uid < 1000: print(uid, name, " ; ".join(sorted(paths)))
+print("--- device files that everybody may write")
+for root, dirs, files in os.walk("/dev"):
+    for f in files:
+        p = os.path.join(root, f)
+        try: st = os.lstat(p)
+        except OSError: continue
+        if (stat.S_ISCHR(st.st_mode) or stat.S_ISBLK(st.st_mode)) and st.st_mode & 0o006: print(oct(st.st_mode & 0o777), st.st_uid, st.st_gid, p)
+print("--- files of root that everybody may write")
+"""
+
+
+@case("KI-267", 10)
+def sockets_of_root(v: Edge):
+    """A look: sockets of root and of system accounts that every program may open."""
+    v.out("sudo systemctl unmask plasmalogin.service; printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
+    v.restart()
+    v.ssh("for i in $(seq 180); do pgrep -u $USER -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")
+    v.r.say(v.out(f"echo {base64.b64encode(LOOK.encode()).decode()} | base64 -d | sudo python3 - 2>&1; sudo find /run /var /etc /usr -xdev -perm -0002 ! -type l ! -type s ! -perm -1000 2>/dev/null | head -60"))
+    v.r.say("programs of root that run: " + v.out("ps -eo user:20,args --no-headers | grep -v ' \\[' | cut -c1-150"))
+    v.verdict()
+
+
 @case("7.7", 10, p0=True)
 def a_device_after_the_check(v: Edge):
     """A PCIe device is plugged in while the protected system runs."""
