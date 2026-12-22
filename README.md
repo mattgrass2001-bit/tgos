@@ -99,14 +99,15 @@ Weaknesses go to a private report ([SECURITY.md](SECURITY.md)). The repository i
   let Goose Goose Duck into an online room for seconds, and BattlEye kept the native client of Unturned connected to a
   server of our own for almost 15 minutes ([record](evidence/physical/games-2026-12-11.md), E-065). Every other title is
   unverified ([matrix](docs/game-compatibility-matrix.md)).
-- **The installer is not published.** Only the updates are meant to be public, and their images on GitHub have been
-  public since 2026-12-10 (DEVELOPMENT.md section 5a says where the publication stands). The installer ISO of 0.1.7,
-  `tgos-45.20261125-tgos.0.1.7-x86_64-installer.iso` (SHA-256 `67f807a8fa13ebdc7b2e9fbe46440724b9bdb14be0df88c06d8fd4807a860aa9`,
-  [build record](evidence/M4/0.1.7/iso/artifacts.txt)), is in `release/` of the original project folder, next to the one of
-  0.1.6; git has only their checksum files. The ISO of 0.1.8, `tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso` (SHA-256 `84d4999516961606bf7b9a962fd7936f8fd8a6a849fe54b363fc2c32f206a2a2`,
-  [build record](evidence/M4/0.1.8/iso/artifacts.txt)), was built and installed in the release run (VIRTUAL) and is not published either. If your copy does not have it, [build it](#build-a-release-lab). A PC with stock
+- **The installer ISO of 0.1.8 is published** (since 2026-12-16, [release `v0.1.8`](https://github.com/mattgrass2001-bit/tgos/releases/tag/v0.1.8),
+  [D-100](https://github.com/mattgrass2001-bit/tgos/blob/13a974169a5308a5f385a90b2559ca41dfb85686/docs/decisions.md#d-100)): `tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso` (SHA-256 `84d4999516961606bf7b9a962fd7936f8fd8a6a849fe54b363fc2c32f206a2a2`,
+  [build record](evidence/M4/0.1.8/iso/artifacts.txt)), the file that the release run built and recorded. It was installed by
+  hand once in a lab VM before the upload (E-208, VIRTUAL, [record](https://github.com/mattgrass2001-bit/tgos/blob/13a974169a5308a5f385a90b2559ca41dfb85686/evidence/M5/0.1.8/iso-by-hand/README.md)); no real PC has been installed from it. It comes in three parts,
+  because GitHub takes no file of 2 GiB or more; [the guide on `main`](https://github.com/mattgrass2001-bit/tgos/blob/main/docs/install-and-recovery.md#2-install-from-the-iso)
+  says how to join and check them. The ISOs of 0.1.7 and 0.1.6 are not published; git has their
+  checksum files in `release/`. A PC with stock
   Bazzite can switch to TGOS instead ([guide §2.1](docs/install-and-recovery.md#21-from-an-installed-bazzite-instead-of-the-iso),
-  **[UNTESTED]**).
+  tried in a VM only, E-147).
 
 ## What it consists of
 - **Base:** a bootc image derived from Bazzite (Universal Blue), pinned by digest. Microsoft UEFI CA → Fedora shim →

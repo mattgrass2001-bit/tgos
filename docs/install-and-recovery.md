@@ -29,12 +29,13 @@ signed boot chain and kernel: Microsoft-signed shim, Fedora-signed GRUB, and a k
 It adds no signing keys of its own to that boot chain. Since 0.1.6 the project has keys of its own, but only for the
 signatures of its update images (§6).
 
-**Only the updates are meant to be public, not the installer.** Since 0.1.6 an installed TGOS looks once a day for a new
+**The installer ISO of 0.1.8 has been public since 2026-12-16** ([release `v0.1.8`](https://github.com/mattgrass2001-bit/tgos/releases/tag/v0.1.8), [D-100](https://github.com/mattgrass2001-bit/tgos/blob/13a974169a5308a5f385a90b2559ca41dfb85686/docs/decisions.md#d-100)): the
+file that the release run built and recorded, in three parts that you join ([how](https://github.com/mattgrass2001-bit/tgos/blob/main/docs/install-and-recovery.md#2-install-from-the-iso)).
+Since 0.1.6 an installed TGOS looks once a day for a new
 version and accepts it only with the project's signature (§6; the update images are signed on GitHub and have been public
 since 10 December 2026). But security fixes arrive only when this small project publishes a new
-version: a fix of Bazzite can take weeks. Use TGOS for tests, not as your everyday PC. The ISO, the file you install from,
-is in the folder `release/` of the original project folder; it is too big for GitHub. If your copy does not have it, build
-it ([README.md](../README.md#build-a-release-lab)).
+version: a fix of Bazzite can take weeks. Use TGOS for tests, not as your everyday PC. The ISOs of 0.1.7 and 0.1.6 are not
+published; their checksums are in the folder `release/`.
 
 ## 1. What the PC needs
 
@@ -140,8 +141,10 @@ was installed, in a VM and without a person ([judgement](../evidence/M5/0.1.7/is
 follows `stable` and is offered 0.1.7 by its daily update (shown in a VM with the lab variant of
 that ISO, §6). Set up the firmware (§1) first.
 
-1. **Check the file.** The ISO of 0.1.8 is `tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso` (6.21 GB; [build record](../evidence/M4/0.1.8/iso/artifacts.txt)), that of 0.1.7 `tgos-45.20261125-tgos.0.1.7-x86_64-installer.iso` (6.19 GB). Each is in the folder
-   `release/`, with its SHA-256, a checksum, in a file next to it. On Windows, open the folder `release` in File Explorer,
+1. **Check the file.** The ISO of 0.1.8 is `tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso` (6.21 GB; [build record](../evidence/M4/0.1.8/iso/artifacts.txt)), that of 0.1.7 `tgos-45.20261125-tgos.0.1.7-x86_64-installer.iso` (6.19 GB). The 0.1.8 ISO is on the
+   [release `v0.1.8`](https://github.com/mattgrass2001-bit/tgos/releases/tag/v0.1.8) in three parts; [the guide on `main`](https://github.com/mattgrass2001-bit/tgos/blob/main/docs/install-and-recovery.md#2-install-from-the-iso) says how to download, join
+   and check them. A copy in the folder `release/` of the original project folder has its SHA-256, a checksum, in a file next to
+   it. To check such a copy on Windows, open the folder `release` in File Explorer,
    click into the address bar, type `powershell`, press Enter, and run this line:
 
    ```powershell
@@ -308,8 +311,8 @@ before the restart.
 
 **Tried in a VM only: one run on 2026-12-15 passed, from a stock Bazzite 45.20261207 to 0.1.8 from GitHub (E-147, VIRTUAL,
 [record](../evidence/fixes/first-boot/bazzite-switch.txt)). No real PC has done it yet. On `dev`, not in a released version yet
-(E-136, D-063).** The ISO is not published, so a
-PC that already runs Bazzite can switch to TGOS instead. It needs Bazzite's KDE desktop (`ghcr.io/ublue-os/bazzite`) or its
+(E-136, D-063).** A PC that already runs
+Bazzite can switch to TGOS instead of installing from the ISO. It needs Bazzite's KDE desktop (`ghcr.io/ublue-os/bazzite`) or its
 image for NVIDIA's open driver (`ghcr.io/ublue-os/bazzite-nvidia-open`), set up as in §1, with Secure Boot on. Not the
 handheld variant (`bazzite-deck`), not GNOME, not the image for NVIDIA's closed driver. Your files in `/home` stay.
 
