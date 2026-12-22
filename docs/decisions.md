@@ -5840,6 +5840,8 @@ names it (2026-12-22).**
   E-446 ([record](../evidence/fixes/vram-full/tearing/pc-run-2026-12-22/README.md), PHYSICAL, on 0.1.8, mostly with tearing): with the whole card as `dmem.low` of `session.slice` the kernel's trace shows no buffer of any size that was
   moved from the card to the PC's memory, in 7 of 7 traced turns. Without it, pictures of KWin were moved off the card in 8 of 8. With tearing on, KWin logged no "Invalid argument" in six turns with the share. That alone proves
   little, because five of the six tearing turns without it had none either. The filler got about 400 MiB less of the card with the share.
+  In the one refusal of E-446, without the share, the last push came from another program in `app.slice`: it brought a buffer back onto a card that the test's balloon had filled, and a picture of the unprotected desktop had to go
+  (a reading of the raw trace made on the PC, [readings](../evidence/fixes/vram-full/tearing/pc-run-2026-12-22/raw-trace-readings.md); the trace is not published). This fits KI-245. It adds nothing to the turns with the share.
   The limits of E-446: the test wrote the value by hand, each hold lasted about 4 s, one 1 s, the desktop asked for no new memory in it, and a buffer that is thrown away makes no such event in the trace.
   Not seen yet: the installed service at a real login, a full card with it on, and a real game.
 
@@ -5892,7 +5894,8 @@ names it (2026-12-22).**
 - **What would change it:** "Invalid argument" with tearing on although the desktop has its share, in the test or in play.
 - **Evidence:** E-444, E-447, E-449, [readings](../evidence/physical/ki-82-readings-2026-12-22.md).
   E-446 ([record](../evidence/fixes/vram-full/tearing/pc-run-2026-12-22/README.md), PHYSICAL): with the desktop's share and tearing on, KWin logged no "Invalid argument" in six turns, and the window tore while the card was full. Without the share one of six turns had a refusal.
-  There KWin fell back as read: two pictures without tearing, then tearing again, 93 ms after the refusal. Not tried: the installed service, a real game, and a full card for longer than about 4 s with the share.
+  There KWin fell back as read: two pictures without tearing, then tearing again, 93 ms after the refusal.
+  The raw trace, read on the PC ([readings](../evidence/fixes/vram-full/tearing/pc-run-2026-12-22/raw-trace-readings.md); not published), has the order: a refused commit, twice a refused test and at once a test without tearing that passed, then two commits without tearing. Not tried: the installed service, a real game, and a full card for longer than about 4 s with the share.
 
 ### D-210
 **An update that did not get into the boot menu is told at the login, on the Updates page and in `status`, with the reason (2026-12-22).**

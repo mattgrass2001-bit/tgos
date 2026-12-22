@@ -1,7 +1,7 @@
 # When a game fills the graphics card's memory: who is pushed out, and why the picture is refused (KI-82, KI-245)
 
 2026-12-22, E-440 to E-448, decisions [D-205](../../../docs/decisions.md#d-205), [D-206](../../../docs/decisions.md#d-206) and [D-207](../../../docs/decisions.md#d-207). **On the development PC's Radeon the picture stuttered in 5 of 5 turns with today's setting and in 0 of 5 with a share of the card for the desktop (section 5). TGOS sets that share from the next version on (section 6).** How a full card can hold the
-picture and end Xwayland is in section 8 (E-447, E-448); that part was read and tried without a card. One step of it, the refused tearing flip, was seen once on the PC's card (E-446, [record](tearing/pc-run-2026-12-22/README.md)), with one observation that is not cleared up. The two failures on the development PC are in
+picture and end Xwayland is in section 8 (E-447, E-448); that part was read and tried without a card. One step of it, the refused tearing flip, was seen once on the PC's card (E-446, [record](tearing/pc-run-2026-12-22/README.md)). The two failures on the development PC are in
 [the first](../../physical/ki-82-screen-failure-2026-12-14.md) and [the second case](../../physical/ki-82-second-case-2026-12-21.md).
 
 ## 1. What the PC's settings say (E-440, PHYSICAL)
@@ -143,8 +143,9 @@ Found on 2026-12-22, after the sections above: the sources were read again (Linu
 [record](tearing/pc-run-2026-12-22/README.md). With the desktop unprotected amdgpu refused three tearing requests of KWin in one of six tearing turns, and in all three checks the new picture lay in the PC's memory. With the whole card as the desktop's share no buffer left the card
 in 7 of 7 turns with a trace; without it picture-sized buffers left it in 8 of 8.
 
-**One observation is not cleared up, and it may contradict step 2:** in another turn a pin brought a picture back from the PC's memory although no flip had been refused there. Either it was pushed out after the check, or a tearing flip to a picture
-off the card passed the check ([more](tearing/pc-run-2026-12-22/README.md#4-the-observation-that-is-not-cleared-up)).
+**The raw traces of that test were read on the PC** ([readings](tearing/pc-run-2026-12-22/raw-trace-readings.md), PHYSICAL; one session's reading, the traces are not published). Of the tearing checks 3 had the picture off the card, and all 3 were refused; 14172 had it on the card, and none was. The 3 are one
+event. In another turn a pin brought a picture back from the PC's memory although no flip had been refused. That looked like a case against step 2 and is none: the picture was pushed out 29 ms after the check
+([more](tearing/pc-run-2026-12-22/README.md#4-the-open-observation-cleared-up-in-the-raw-trace)). The refused commit's picture was pushed out by another program in `app.slice`, which brought a buffer back onto the card that the balloon had filled.
 
 | | What happens on a full card | Level | Home |
 |---|---|---|---|
@@ -165,6 +166,7 @@ off the card passed the check ([more](tearing/pc-run-2026-12-22/README.md#4-the-
 - **One refusal does not stop the screen for good.** The next test uses the refused picture (again if KWin draws it itself). If that still lies in the PC's memory, the test fails too, and KWin goes over to a normal flip for that frame without a message (`drm_output.cpp:314-326`). The normal flip pins the
   picture, which is step 4. If the pin works, that frame is shown. So the screen can stand still for long only if the normal flips fail as well, or if few frames come at all. How much each of them did in the second case is not known.
   Seen once (E-446, PHYSICAL): after the refused commit two tests were refused without a line, then came two pictures with vsync, and 93 ms after the refusal KWin was tearing again. The refused commit fell into a gap of 58 ms between two shown pictures; the gap directly before it, which ended 11 ms before the refusal, was 112.5 ms (50 ms asked, cause not known).
+  By the reading of the raw trace on the PC ([readings](tearing/pc-run-2026-12-22/raw-trace-readings.md)) KWin's next call after each refused test was a test of the same picture without tearing, which passed. Its next two commits were normal flips, and their pins brought the two buffers back. 6198 of 7251 tearing tests named the picture of the last commit.
   No pin failed and no commit failed with "Cannot allocate memory" in that test. Five commits failed with EBUSY before the card was filled; which kind of flip they were is not published.
 - **Drawing does not always bring a picture back.** amdgpu moves a program's buffers back to a full card only while a budget lasts, 8 MB/s for the whole card and all programs (`amdgpu_cs.c:711-790`, `:846-864`). The game's own moves use it up.
   After that a picture in the PC's memory stays there, and KWin draws into it there.
@@ -192,7 +194,7 @@ buffers of 64,880,640 bytes that KWin also has open counted for `session.slice`,
 
 ### What is still not known
 
-- Whether every tearing flip to a picture off the card is refused, or only some (the open observation of E-446), and which condition in the driver refused the three.
+- Whether every tearing flip to a picture off the card is refused. In E-446 three of three were, all of one event ([readings](tearing/pc-run-2026-12-22/raw-trace-readings.md), read on the PC). And which condition in the driver refused the three.
 - Whether refusals repeat while a game keeps asking for memory. In E-446 there was one refused commit, and the test does not reach it at will.
 - Whether the installed service keeps the pictures on the card with tearing on. In E-446 the test wrote the share by hand, each hold was about 4 s, one 1 s, and the desktop asked for no new memory.
 - Which buffer was refused in the first case, and in section 5. Nothing logged it.

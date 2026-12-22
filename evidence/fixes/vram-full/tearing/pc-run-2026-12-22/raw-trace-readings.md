@@ -11,6 +11,9 @@ thread, `kwin_wa-4501` another thread of KWin, `python3` the balloon. "task N" i
 published analysis of that run. A "picture" is a buffer of 33423360 bytes, one 3840x2160 framebuffer of KWin. Real kernel
 addresses are replaced by labels; the names of 16 hex digits are hashed by the kernel. "fb" is a framebuffer id.
 
+> Note, 2026-12-22, added by the session that wrote the records, without the raw traces: four places below are worded too strongly or leave something out.
+> A note stands below each of them. More on how to read this file: [the record, section 4](README.md#4-the-open-observation-cleared-up-in-the-raw-trace).
+
 ## 1. Every check of a picture on the screen's plane, by where its buffer lay
 
 `python3 -I raw-trace-readings.py checks` with the four traces, in the order above. A check is one
@@ -138,6 +141,9 @@ The trace lines. Left out: the four planes without a picture, the moves of small
 inside the pin between 71159.275650 and 71159.290137. By eye, the whole call holds 130 calls of `ttm_bo_evict`; they moved
 126 buffers of 4096 bytes and 2 of 2 MiB off the card, and 2 show no move.
 
+> Note, 2026-12-22, added by the session that wrote the records, without the raw traces: the column with the processor's number is left out too.
+> The script needs it, so it finds nothing in the lines as they stand here.
+
 ```
 71159.237707 | kwin_wa-4401 |               |  drm_mode_atomic_ioctl(dev=<address>, data=<address>, file_priv=<address>) {
 71159.237716 | kwin_wa-4401 |               |    amdgpu_dm_atomic_check [amdgpu](dev=<address>, state=<address>) {
@@ -236,6 +242,9 @@ The nine calls from the refused commit on:
 After each refused test, KWin's next call was a test of the same picture without the async flag, and it passed. No commit
 followed the first of these; `DP-5`'s next commit was the one with fb 188.
 
+> Note, 2026-12-22, added by the session that wrote the records, without the raw traces: this means that the picture of the first refused test was
+> not committed after it. Framebuffer 187 was committed at 70330.401787, with another fence, so with a later picture.
+
 **Who moved the two pictures off the card.** Moves of pictures in this turn (`moves`, 70318 to 70338 s; the turn ended at
 70337.949 s):
 
@@ -259,6 +268,10 @@ followed the first of these; `DP-5`'s next commit was the one with fb 188.
   runs, without protection (`dmem.low` 0); `app.slice` had 17095983104 in the readings before and after the run.
 - fb 188, buffer B (`7b9c8c5e`): KWin's own thread `kwin_wa-4501`, at 70328.729022.
 
+> Note, 2026-12-22, added by the session that wrote the records, without the raw traces: "its own memory" was not shown. By size and time the buffer
+> of 64880640 bytes is one that KWin has open too ([gemwatch](gentle/gemwatch/main.csv.xz), handle `0x5a`). It had been pushed off the card
+> 0.7 to 1.0 s earlier, while the balloon squeezed.
+
 **Shown pictures** (`gentle/main/00-tearing-A/shown.csv`): 70330.341915 without vsync, 70330.400248 and 70330.408581 with
 vsync, 70330.446081 and 70330.496081 without vsync. The gap at the refusal was 0.058 s.
 
@@ -278,6 +291,9 @@ A tearing test of `kwin_wa` was compared with the last commit of `DP-5` before i
 
 **What it means.** Most of KWin's tests named the picture that had already been committed, not the next one. Such a test says
 nothing about where the next picture lies, so a refusal can first show at the commit, as at 70330.352572.
+
+> Note, 2026-12-22, added by the session that wrote the records, without the raw traces: "the last commit" is the last one that reached the driver's
+> check, also when it was refused or ended with an error. So the picture had not always "already been committed" with success.
 
 **What it does not mean.** It does not show that KWin never tests a new picture: the other tests carried another framebuffer or
 fence, and the two refused tests of section 3 carried the fence of their own picture. It does not show why KWin does this; its

@@ -54,9 +54,16 @@ calls such a turn "NOT REACHED" and does not count it.
 | With setting B KWin's pictures are not pushed out | No buffer of any size moved off the card, in 7 of 7 turns with a trace. With setting A picture-sized buffers left it in 8 of 8 |
 | With setting B nothing is refused | 0 in 7 of 7. That alone proves little, because five of six unprotected tearing turns had no refusal either |
 
-Of the three things that would refute the explanation, the first and the third did not come. **The second may have come once:** in run 2, turn 1, a pin brought a picture back from the PC's memory although no check had been refused and
-every picture after the first was shown with tearing. It is not known whether the picture lay there already when the driver checked the flip. The raw trace on the PC can answer that
-([section 4 of the record](pc-run-2026-12-22/README.md#4-the-observation-that-is-not-cleared-up)). Until then the explanation fits one refusal and is not confirmed.
+**None of the three things that would refute the explanation was seen.** For the first two this rests on the raw traces, which were read on the PC and are not published ([readings](pc-run-2026-12-22/raw-trace-readings.md), one session's reading):
+
+- Of 14172 tearing checks with the picture on the card none was refused.
+- Of 3 tearing checks with the picture off the card all 3 were refused. They are one event with two pictures. In run 2, turn 1, a pin brought a picture back although no check had been refused, which looked like the second refutation. But the balloon
+  had pushed that picture out 29 ms after the check ([section 4 of the record](pc-run-2026-12-22/README.md#4-the-open-observation-cleared-up-in-the-raw-trace)).
+- No "Invalid argument" came in a `tearing:B` turn (the journal, 6 of 6 turns).
+
+4 tearing checks could not be tied to a buffer. They passed, 8 s before the first picture left the card. So the explanation fits all that was seen, and the refusal was seen once. Which condition in the driver refused was not traced.
+
+**One correction to what was supposed:** the picture that KWin tests is not always the one on the screen. By the same reading 6198 of 7251 tearing tests named the framebuffer and the fence of KWin's last commit, also when that commit had been refused. The other tests did not.
 
 The test needs a fullscreen window that asks for tearing, a full card, and a look into the kernel at each of KWin's commits.
 
@@ -223,6 +230,8 @@ Seen in the run on the PC. **These are proposals. None of them is built,** and a
 the kernel throws blocks of the balloon away while it squeezes, and those still count as asked. In all seven later `A` turns it had asked for its cap (15891 or 15876 MiB) and held 128 or 192 MiB less at the end. The first turn of run 1
 had a higher cap (16077 MiB), because `app.slice` held 169 MiB before it and about 355 MiB before the later turns (three shared buffers had changed their group, see [the record](pc-run-2026-12-22/README.md#3-what-the-files-show)). Before run 2 it held 372 MiB.
 What `session.slice` holds does not change the cap, because the cap counts it as free. The refusal came at about 15974 MiB asked for, above the later caps.
+The cap may not be the only reason: by the reading of the raw trace on the PC ([readings](pc-run-2026-12-22/raw-trace-readings.md)) the last push came from another program that brought a buffer of 64,880,640 bytes back onto the card, 6.8 ms before the refused commit.
+The test does not control when that happens. By size and time that buffer had itself been pushed off the card 0.7 to 1.0 s earlier, while the balloon squeezed ([gemwatch](pc-run-2026-12-22/gentle/gemwatch/main.csv.xz), handle `0x5a`).
 So "through" (to go on after the first sign) and the debug burst (which starts at the first sign) never had a first sign, and their questions are open: do refusals repeat under pressure that goes on, and which condition of the driver refuses?
 
 - **Balloon:** compare the cap with what is held, with a limit for the number of replaced blocks and for the time.
@@ -230,6 +239,7 @@ So "through" (to go on after the first sign) and the debug burst (which starts a
 - **Debug lines:** a burst that begins before the first sign, or a probe that works on this kernel. `amdgpu_dm_crtc_mem_type_changed` could not be traced.
 - **Alarm for one program:** raise it only while the card is full, and compare with the program's highest value too. As it is it gave an alarm that was most likely false, and it would miss a loss after a growth.
 - **`analyze.py`, the counterexample:** list each `prepare_fb` that brought a picture back from the PC's memory, with the check of the same call. As it is it does not look for the second refutation of section 1.
+  For the four traces of E-446 a separate script did it ([raw-trace-readings.py](pc-run-2026-12-22/raw-trace-readings.py)); `analyze.py` still does not.
 - **`analyze.py`, the count:** "refused checks, tests and commits together (-22)" also counts calls that never reached the driver's check, and "seconds to the next refused check" rests on it. On the PC it said 7, 3, 1 and 6 where the driver refused 3, 0, 0 and 0.
   The line `amdgpu_dm_atomic_check_finish` has the driver's own number.
 - **Report:** leave a turn with an alarm out of the controls, and say for "NOT REACHED" that no tearing flip to a picture off the card was seen refused. KWin's pictures did leave the card in those turns.

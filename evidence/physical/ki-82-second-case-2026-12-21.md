@@ -60,7 +60,8 @@ A single "Invalid argument" came later, on 2026-12-22 at 04:08:45, so they no lo
 The game was slow itself, which explains a part of the distances without a slow KWin.
 
 *Added later on 2026-12-22 (E-446):* a test on this PC with tearing on got the same message once, and in all three checks that the driver refused there the new picture lay in the PC's memory (PHYSICAL,
-[record](../fixes/vram-full/tearing/pc-run-2026-12-22/README.md)). That makes this cause more likely here. It does not show it: the test had one such line and this case has 11, and one observation of the test is not cleared up.
+[record](../fixes/vram-full/tearing/pc-run-2026-12-22/README.md)). That makes this cause more likely here. It does not show it: the test had one such line and this case has 11.
+The raw traces of the test, read on the PC ([readings](../fixes/vram-full/tearing/pc-run-2026-12-22/raw-trace-readings.md); they are not published), have no tearing flip that passed the driver's check with its picture off the card. They say nothing about this case.
 
 **What it shows:** the kernel's refusal to pin the screen's picture is not a single event, and it also happens on 0.1.8. In
 the first case ([record](ki-82-screen-failure-2026-12-14.md)) the kernel refused drawing commands too, and that is what made

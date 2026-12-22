@@ -1,7 +1,7 @@
 # Linux kernel, amdgpu: with tearing on, a picture that was pushed off a full card is refused (KI-82, KI-247)
 
-**Status: a patch with unit tests, not sent, and not ready to send.** On a real card with the unpatched driver the refusal was seen once, with each refused picture off the card ([E-446](#what-a-card-showed-e-446)). One observation of
-the same test is not cleared up and may speak against the explanation. The patched driver has not run on a card. The kernel accepts patches made with an AI if
+**Status: a patch with unit tests, not sent, and not ready to send.** On a real card with the unpatched driver the refusal was seen once, with each refused picture off the card ([E-446](#what-a-card-showed-e-446)). That is
+one event, and which condition in the driver refused was not traced. The patched driver has not run on a card. The kernel accepts patches made with an AI if
 a person signs and sends them ([the rules](README.md#what-each-project-says-about-ai)). The patch has no `Signed-off-by`: only the sender may add it.
 
 ## The fault, in short
@@ -37,12 +37,27 @@ PHYSICAL, 2026-12-22, the same PC, the **unpatched** driver of `7.3.6-ogc4`, KWi
   of 58 ms between two shown pictures; the gap directly before it, which ended 11 ms before the refusal, was 112.5 ms (50 ms asked, cause not known). The window's own list shows no missing picture, only late ones.
 - **Without tearing** the driver refused nothing in two of two turns without a share, although KWin's commit thread brought 4 and 14 pictures back from the PC's memory in the pin.
 - **With the whole card as the desktop's share** no buffer was moved off the card in 7 of 7 traced turns, 5 of them with tearing. Without it pictures of KWin were, in 8 of 8.
-- **Not cleared up.** In the second run, in a turn with tearing, KWin's commit thread brought one picture back from the PC's memory in the pin, and the driver had refused nothing in that turn. Either the picture was pushed out between the check
-  and the pin, and the explanation stands. Or a tearing flip to a picture off the card passed the check, and then the explanation and the patch's reason are wrong or incomplete. The raw trace on the PC can decide it. The published files
-  cannot.
 
-**Not shown:** which of the check's two conditions refused (`amdgpu_dm_crtc_mem_type_changed()` could not be traced on this kernel, and the debug messages were not on); that the refusal can be repeated at will (the other five turns did
-not get as far); a real game.
+**From the raw traces, read on the PC by one session** (PHYSICAL, [readings](../../evidence/fixes/vram-full/tearing/pc-run-2026-12-22/raw-trace-readings.md); the traces are not published, and nobody else has read them):
+
+- **Each check, by where its picture lay.** The four traces hold 19687 checks:
+
+  | Flip | Picture on the card: checks, refused | Picture off the card: checks, refused |
+  |---|---|---|
+  | tearing | 14172, 0 | 3, **3** |
+  | without the async flag | 5486, 0 | 22, 0 |
+
+  4 more tearing checks could not be tied to a buffer; they passed, 8 s before the first picture left the card. The 3 refused checks are the one event above, with two pictures. Of the 22, 20 were commits and 2 were tests.
+- **The order at the refusal.** The commit was refused. KWin then tested the same picture with tearing (refused) and at once without (passed), and did the same with a second picture. Its next two commits had no async flag, and their pins
+  brought the two buffers back, with later pictures in them.
+- **Who pushed the picture out.** Another program, in a group with the right to the whole card, moved the refused commit's buffer off the card 6.8 ms before the commit, while it brought a buffer of 64,880,640 bytes back onto the card (by its size and time one that KWin has open too). The test program had filled the card. The second
+  picture had been moved off 1.7 s before its refused test by a thread of KWin.
+- **KWin's tests.** 6198 of 7251 tearing tests named the framebuffer and the fence of the last commit, which fits step 4 below.
+- **The pin after a push-out.** In the second run a tearing commit passed the check with its picture on the card. The test program pushed the buffer out 29 ms later, before the pin; the pin brought it back and the commit ended without an error, after 43.7 ms.
+  From the published files alone this looked like a tearing flip to a picture off the card that had passed the check, and so like a case against the explanation. It is none.
+
+**Not shown:** which of the check's two conditions refused (`amdgpu_dm_crtc_mem_type_changed()` could not be traced on this kernel, and the debug messages were not on); that every tearing flip to a picture off the card is refused (3 checks of one event);
+that the refusal can be repeated at will (the other five turns did not get as far); a real game.
 
 ## The chain, with the places in the source
 
@@ -69,10 +84,10 @@ Line numbers: `v7.3.6-ogc4`, and mainline `c912c0c963` (2026-12-21) in brackets 
 |---|---|
 | The check, its history, the order of check and pin | THEORETICAL: read in the source, by more than one reader (E-447). That the comparison is what refused in E-446 was not traced |
 | The comparison refuses a pushed-out picture that could be shown, and with the patch it does not | UNIT: KUnit with made-up buffers (E-449), five new cases fail before and pass after |
-| What KWin does before and after a refusal | THEORETICAL: read in KWin 6.8.4 (E-447). The fallback after a refusal: PHYSICAL, seen once (E-446) |
+| What KWin does before and after a refusal | THEORETICAL: read in KWin 6.8.4 (E-447). The fallback after a refusal: PHYSICAL, seen once (E-446), its order by the reading of the raw trace |
 | KWin's 17 lines, the failed pins, a game that had allowed tearing | PHYSICAL, one PC |
 | That those "Invalid argument" lines came from this check | Not known. E-446 makes it more likely, no more |
-| A tearing flip to a picture off the card is refused | PHYSICAL, seen once, in 1 of 6 turns (E-446), with one observation that is not cleared up. No reliable way to repeat it. The tools: [tearing test](../../evidence/fixes/vram-full/tearing/README.md) |
+| A tearing flip to a picture off the card is refused | PHYSICAL, seen once, in 1 of 6 turns (E-446): 3 of 3 such checks, all of one event, and 0 of 14172 with the picture on the card (the counts by the reading of the raw traces on the PC, [readings](../../evidence/fixes/vram-full/tearing/pc-run-2026-12-22/raw-trace-readings.md)). No reliable way to repeat it. The tools: [tearing test](../../evidence/fixes/vram-full/tearing/README.md) |
 | With a share for the desktop, and tearing on, its pictures stay on the card | PHYSICAL, 5 of 5 traced turns with tearing (E-446), each with a full card for about 4 s |
 | The patched driver on a card | **[UNTESTED]** |
 
@@ -94,7 +109,7 @@ would likely ask. It is kernel code under GPL-2.0-only.
 ## If the owner wants to send it
 
 - **Where:** the `amd-gfx` list, with the maintainers and `dri-devel`. Take the names and addresses from the file `MAINTAINERS`, section "AMD DISPLAY CORE", on the day of sending: `scripts/get_maintainer.pl` prints them for the patch.
-- **First clear up the observation above, then a better result from a card.** The kernel's `coding-assistants.rst` asks for a reproducer and warns that reports without one may be ignored. One refusal in six turns is not a reproducer. The patched driver cannot be tried on the owner's PC, which loads only signed modules. What the comparison must show is in the
+- **First a better result from a card.** The kernel's `coding-assistants.rst` asks for a reproducer and warns that reports without one may be ignored. One refusal in six turns is not a reproducer. The patched driver cannot be tried on the owner's PC, which loads only signed modules. What the comparison must show is in the
   [patch folder](patches/amdgpu-async-flip-2026-12-22/README.md#what-is-missing-before-it-can-be-sent).
 - Read the patch until you can explain each line. Then put your name in the `From:` line, add your `Signed-off-by`, and bring the changelog's paragraph on hardware up to date.
 - Keep the note on the use of an AI, which stands below the `---` in the patch.

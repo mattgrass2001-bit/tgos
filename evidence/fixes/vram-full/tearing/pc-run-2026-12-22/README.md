@@ -5,7 +5,7 @@ KWin 6.8.4, Mesa 26.3.1, TGOS 0.1.8, an idle desktop, no game. The tools were th
 expected is in the [README one folder up](../README.md).
 
 **In short:** with the desktop unprotected, amdgpu refused three tearing requests of KWin within 41 ms, in one of six tearing turns. In all three checks the new picture lay in the PC's memory. KWin wrote one "Atomic commit failed: Invalid argument" for the one refused commit. This fits [KI-247](../../../../../docs/known-issues.md). **It was seen
-once, and one observation of the second run is not cleared up: it may contradict the explanation (section 4).** With the desktop protected, no buffer left the card in any of the seven turns that have a trace.
+once.** An observation of the second run looked like a case against the explanation; a reading of the raw trace, made on the PC ([readings](raw-trace-readings.md); the trace is not published), cleared it up (section 4). With the desktop protected, no buffer left the card in any of the seven turns that have a trace.
 
 Times below are seconds of CLOCK_MONOTONIC, as in the files, unless they say UTC. Setting A is `dmem.low` 0 for `session.slice` (the desktop unprotected, as on 0.1.8),
 setting B is the whole card ([D-206](../../../../../docs/decisions.md#d-206)).
@@ -59,7 +59,12 @@ From each turn's `result.json`; the last two columns are from `analysis/*.json`.
 - In all three the new picture lay in the PC's memory (`picture_lay_in`: "gtt"), in none on the card, in none unknown. They were two pictures: framebuffer 187 in the first two checks and 188 in the third.
   The samples of [gemwatch/main.csv.xz](gentle/gemwatch/main.csv.xz) agree: KWin's third picture buffer (handle `0x95`) lay there from 70328.973851 to 70330.224140 and was back on the card at 70330.474036.
 - KWin wrote one line, at 70330.352665, 0.08 ms after the refused commit ([kwin-lines.txt](kwin-lines.txt)). The two refused tests left no line.
-- About 6.8 ms before the refused commit a picture-sized buffer was moved off the card (`refused_checks.seconds_since_the_last_move_off_the_card.min`).
+- About 6.8 ms before the refused commit a picture-sized buffer was moved off the card (`refused_checks.seconds_since_the_last_move_off_the_card.min`). By the reading of the raw trace on the PC ([readings](raw-trace-readings.md)) it was the refused
+  commit's own picture (framebuffer 187), and **another program pushed it out: task 1, in `app.slice`.** It moved 238 buffers (72.7 MiB) off the card in 35 ms and then one of 64,880,640 bytes onto it. `app.slice` had the whole card as its `dmem.low` in the readings before and after the run, `session.slice` had 0; the program's own value is in no file.
+  By size and time that buffer is one that KWin has open too, and it had been pushed off the card 0.7 to 1.0 s earlier, while the balloon squeezed (`gemwatch`, handle `0x5a`).
+  The balloon did not make this last push, but it had filled the card. The other refused picture (framebuffer 188) had been moved off 1.7 s before its refused test, by KWin's thread 4501 (`kwin_wayla:cs0` in [trace-setup.txt](gentle/main/trace-setup.txt)).
+- **KWin's order after the refusal**, by the same reading: a test of framebuffer 187 with tearing (refused) and at once one without (passed); the same pair for 188; then a commit of 188 and one of 187 without the async flag. Their pins brought both buffers back, with later
+  pictures in them. The next test with tearing passed, and the next commit was tearing again.
 - KWin then showed two pictures with vsync (70330.400248 and 70330.408581), and was tearing again with the next (70330.446081), 93 ms after the refusal
   ([shown.csv](gentle/main/00-tearing-A/shown.csv): the flags 7, 7, 6).
 - **The picture did not stand still.** The refused commit fell into a gap of 58 ms between two shown pictures (70330.341915 to 70330.400248), with 50 ms asked for. The gap directly before it, which ended 11 ms before the refusal, was 112.5 ms
@@ -98,25 +103,53 @@ From each turn's `result.json`; the last two columns are from `analysis/*.json`.
 - The kernel wrote "VM memory stats for proc (0) task (0) is non-zero when fini" at the balloon's end in 8 of 8 turns with setting A and in 0 of 8 with setting B ([kernel-lines.txt](kernel-lines.txt)). A fault in its statistics for thrown-away
   buffers fits (THEORETICAL). The card's memory itself was given back.
 
-## 4. The observation that is not cleared up
+## 4. The open observation, cleared up in the raw trace
 
-In run 2, turn 1 (`tearing:A`) KWin's commit thread brought one picture-sized buffer back from the PC's memory while it prepared it for the screen. But the driver had refused no check in that turn, and every picture after the first
+**What was open.** In run 2, turn 1 (`tearing:A`) KWin's commit thread brought one picture-sized buffer back from the PC's memory while it prepared it for the screen. But the driver had refused no check in that turn, and every picture after the first
 was shown **without** vsync ([analysis](gentle-2/analysis/main.json): `turns[0].picture_moves` and `check_finish`; [shown.csv](gentle-2/main/00-tearing-A/shown.csv): 1 of 405 pictures with the flag 7, the first).
+If the buffer had been off the card already at the check, the explanation of KI-247 would have been wrong or incomplete: the [test's README](../README.md#1-the-question) names this case as a refutation. The published files could not decide it.
 
-Computed from the published sums, it was most likely while the card was being squeezed: the turn's last move off the card was at about 71159.2754, the samples of `gemwatch` do not show that buffer off the card, and at the same moment lies the
-turn's longest gap (79.6 ms, from 71159.220312 to 71159.299960).
+**What the raw trace shows** (PHYSICAL, read on the PC on the same day, after the runs: [readings](raw-trace-readings.md), section 2; the trace is not published):
 
-Two readings are open:
+| Time | What |
+|---|---|
+| 71159.246494 | the driver's check of the tearing commit (framebuffer 186) ends with 0. The picture lies on the card |
+| 71159.275447 | the balloon moves the picture's buffer off the card, 29 ms after the check |
+| 71159.275494 | the pin begins, and brings the buffer back |
+| 71159.290177 | the commit ends with 0, after 43.7 ms |
 
-- The buffer was on the card when the check ran and was pushed out between the check and the pin. Then the explanation of KI-247 is untouched.
-- The buffer was off the card already at the check, and the tearing flip passed. **Then the explanation is wrong or incomplete.** The [test's README](../README.md#1-the-question) names this case as a refutation.
+So the picture was pushed out between the check and the pin. No tearing flip to a picture off the card had passed the check, and the explanation is untouched. That the commit thread waited for the buffer's lock in those 29 ms fits the source, and was not seen.
 
-The published files cannot decide it. The raw trace on the PC can, without a new run.
+**The published files agree where they can be compared:** the longest `amdgpu_dm_plane_helper_prepare_fb` of the run (43.7 ms), the one call with 130 evictions below it, the time of the turn's last move off the card (computed: 71159.2754), and the balloon's line at 71159.276.
+The turn's longest gap (79.6 ms, from 71159.220312 to 71159.299960) lies around this commit. That the commit caused it is likely and not shown.
+
+**All checks, by where the picture lay** (the same reading, section 1; all four traces, 19687 checks):
+
+| Flip | The picture's buffer lay | Checks | Refused |
+|---|---|---|---|
+| tearing | on the card | 14172 | 0 |
+| tearing | off the card | 3 | 3 |
+| tearing | not tied to one buffer | 4 | 0 |
+| without the async flag | off the card | 22 | 0 |
+| without the async flag | on the card | 5486 | 0 |
+
+The 3 refused checks are the one event of section 3, with two pictures. The 4 that could not be tied came 8 s before the first picture left the card. Of the 22, 20 were commits, 18 of them in the two turns without tearing, and 2 were the tests after the refusals.
+
+**What KWin's tests cover** (section 4 there): 6198 of 7251 tearing tests named the framebuffer and the fence of KWin's last commit. This fits KWin's source, which tests before it draws the new picture (THEORETICAL). So a refusal can first show at the commit, as it did here.
+
+**How far this carries.** One session wrote the script and read the traces; nobody else has read them. A second reader compared the result with the published files and the sources and found no contradiction. To read the file with:
+
+- The kernel writes `amdgpu_bo_move` just before the buffer changes its place, not after it (read in the source). For the 3 refused checks this does not matter: the move of their picture off the card
+  lies more than 6.7 ms before each. For the 14172 tearing checks with the picture on the card the times are not published. A buffer on its way back is counted as on the card slightly too early, so a tearing check that passed in such a moment would be missed.
+- The 6198 of 7251 tests rest on fences known only by their hashed address, and an address can be used again for a later fence.
+- "No commit followed the first of these" in section 3 there means that the picture of the first refused test was not committed after it. Framebuffer 187 was committed 24 ms later, with a later picture.
+- "The last commit" in section 4 there includes commits that were refused, and those that ended with EBUSY.
+- The quoted trace lines lack the column with the processor's number, which the script needs. So the script finds nothing in the quoted lines as they stand.
 
 ## 5. What this does not show
 
 - That the refusal can be repeated at will. It came once; run 2 did not have it.
-- That every tearing flip to a picture off the card is refused (section 4).
+- That every tearing flip to a picture off the card is refused. Three of three checks were, and they are one event (section 4).
 - Which condition in the driver refused. `amdgpu_dm_crtc_mem_type_changed` cannot be traced on this kernel ([log](gentle/log.txt)), and the kernel's debug lines were never on.
 - That the "Invalid argument" lines of the [second case](../../../../physical/ki-82-second-case-2026-12-21.md) came from this. E-446 makes it more likely, no more.
 - A picture that stands still, refusals that repeat under lasting pressure ("through" never had a first sign), a failed pin, a refused submission, or the end of Xwayland. The balloon hands no work to the card, so their absence says nothing about
@@ -129,14 +162,14 @@ The published files cannot decide it. The raw trace on the PC can, without a new
 
 ## 6. Known only from the reports of the session on the PC
 
-These are that session's own readings. No file here holds them.
+These are that session's own readings. No file here holds them, except where it says so. What it read in the raw traces after the runs is in [raw-trace-readings.md](raw-trace-readings.md).
 
 - Before the first turn the session was active and not locked, the monitor was on, no game, Wine or Proton ran, and 917,114,880 bytes of the card were in use. The lab's test suite, with one VM, ran beside the smoke turn; it does not use the card.
 - After the smoke turn: the card was back at 870 MiB in the first sample, 0.3 s after the balloon's end. 60 s later every process id was the same, with no core dump and no line of the kernel.
 - After both runs: `dmem.low` of `session.slice` 0 and of `app.slice` the whole card, `drm.debug` 0, no tracing instance, no unit of the test left. (`drm.debug` "could not be read" in both summaries, because the script reads it without root.)
 - `session.slice` held 403 MiB of the card one minute after run 1 and 672 MiB four minutes after it, and 401 MiB one and four minutes after run 2.
 - The program that raised the alarm had a window that was being redrawn during the test.
-- The 14 calls with -22 of section 3: the session read the 8 of run 1 in the raw trace, 0.036 to 0.043 s after a turn's begin, 3 to 7 microseconds each.
+- The 14 calls with -22 of section 3: the session read the 8 of run 1 in the raw trace, 0.036 to 0.043 s after a turn's begin, 3 to 7 microseconds each. The readings file has them as "within 0.05 s".
 
 ## 7. The files
 
@@ -158,6 +191,8 @@ These are that session's own readings. No file here holds them.
 | `gentle/analysis/*.txt`, `*.json` | what `analyze.py` found in each trace. "DP-5" is KWin's commit thread, named after the monitor's connector; "kwin_wa" is KWin's main thread, cut to 7 letters by the kernel; "python3" is the test itself; "task N" is a program of the owner |
 | `gentle/idle/trace-setup.txt` | the setup of the one-second trial trace |
 | [kernel-lines.txt](kernel-lines.txt), [kwin-lines.txt](kwin-lines.txt) | the kernel's lines about the graphics driver and KWin's "Atomic commit failed" during both runs, with the command that made them |
+| [raw-trace-readings.md](raw-trace-readings.md) | what was read in the four raw traces on the PC after the runs: each check by where its picture lay, the open observation, the refusal, KWin's tests, with the trace lines of the open observation |
+| [raw-trace-readings.py](raw-trace-readings.py) | the script behind it. It needs the raw traces, which are not here |
 
 **Read the analyses with care** ([more](../README.md#what-the-test-could-do-better)): their total "refused checks, tests and commits together (-22)" (7 for run 1's main) also counts the calls that never reached the driver. The driver
 refused 3. The column "KWin's memory" is what KWin's group is charged for, not KWin's own buffers.

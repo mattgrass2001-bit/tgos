@@ -1,8 +1,8 @@
 # amdgpu: a tearing flip to a picture that was pushed off the card (patch and test records, E-449)
 
 **Status: prepared, not sent, and not ready to send. Level: UNIT** (KUnit in a user-mode kernel in a cloud container, 2026-12-22). The patched driver is **[UNTESTED]** on hardware. On the
-**unpatched** driver the refusal was seen once on a card (E-446, PHYSICAL, [record](../../../../evidence/fixes/vram-full/tearing/pc-run-2026-12-22/README.md)), with each refused picture off the card. One observation of that test may speak against the
-explanation and must be cleared up first ([what a card showed](../../amdgpu-async-flip-full-card.md#what-a-card-showed-e-446)). The fault, who meets it and what the owner would have to do: [amdgpu-async-flip-full-card.md](../../amdgpu-async-flip-full-card.md). An LLM found the bug by reading and wrote
+**unpatched** driver the refusal was seen once on a card (E-446, PHYSICAL, [record](../../../../evidence/fixes/vram-full/tearing/pc-run-2026-12-22/README.md)), with each refused picture off the card. That is one event, and the condition inside the
+driver was not traced ([what a card showed](../../amdgpu-async-flip-full-card.md#what-a-card-showed-e-446)). The fault, who meets it and what the owner would have to do: [amdgpu-async-flip-full-card.md](../../amdgpu-async-flip-full-card.md). An LLM found the bug by reading and wrote
 the change, the tests and the changelog.
 
 The patch and the two `kunitconfig` files are kernel code under the kernel's licence, GPL-2.0-only, not under this repository's Apache-2.0 ([D-098](../../../decisions.md#d-098)).
@@ -54,7 +54,7 @@ copy `git apply --check` accepted the first on `c912c0c963` and the second on `v
 - **No run of the patched driver on a card.** It cannot be loaded on the owner's PC, because the kernel there accepts only signed modules. It needs a kernel that somebody builds and signs, or another PC.
 - The cases call one function with made-up buffers. They do not run `amdgpu_dm_atomic_check()`, the pin or a real push-out.
 - The refusal has two causes: this comparison, and a flip that needs a full update. The debug line is the same for both, so it does not prove this fault. In E-446 the refused pictures lay off the card, but which of the two conditions refused was not traced.
-- That every tearing flip to a picture off the card is refused. E-446 has one case that may be an exception.
+- That every tearing flip to a picture off the card is refused. In E-446 three of three were, all of one event, and no exception was found (a reading of the raw traces made on the PC, [readings](../../../../evidence/fixes/vram-full/tearing/pc-run-2026-12-22/raw-trace-readings.md); the traces are not published).
 - On processors without the memory mapping `USWC`, six of the eleven `mem_type_changed` cases skip, among them each one that expects a change. In the runs here none skipped.
 - Not looked up: the first release with `a7c0cad0dc06`, and which stable kernels carry `8e792f018e10`.
 
@@ -72,13 +72,13 @@ So mainline from 6.14 to 7.1 did not have the refusal, and 7.2 and later have it
 
 1. **The sender's lines.** The `From:` line holds a placeholder, and there is no `Signed-off-by`. By the kernel's rules an AI must not add one ([rules](../../README.md#what-each-project-says-about-ai)). Both must name the same person,
    who has reviewed all of it.
-2. **The open observation of E-446.** In a turn with tearing the pin brought one picture back from the PC's memory, and the driver had refused nothing in that turn. If a tearing flip to a picture off the card passed the check, the patch's reason is
-   wrong or incomplete. If the picture was pushed out between the check and the pin, nothing changes. The raw trace on the PC can decide it, without a new run.
+2. **Done: the observation of E-446 that was open.** In a turn with tearing the pin brought one picture back from the PC's memory, and the driver had refused nothing in that turn. The raw trace, read on the PC ([readings](../../../../evidence/fixes/vram-full/tearing/pc-run-2026-12-22/raw-trace-readings.md); not published), shows that the
+   picture lay on the card at the check and was pushed out 29 ms later, before the pin. So no tearing flip to a picture off the card had passed the check, and the patch's reason is untouched.
 3. **A comparison on a card:** the unpatched and the patched driver under the same load, and how many commits fail with "Invalid argument" in each. It needs a load that reaches the refusal in most turns; E-446 reached it in one of six.
 4. **On the unpatched kernel, where the new picture lies when the check refuses it.** Answered for one occurrence (E-446): in the PC's memory, in three of three refused checks. Still missing is which of the two conditions refused:
    `amdgpu_dm_crtc_mem_type_changed()` could not be traced on `7.3.6-ogc4`, and the debug messages were not on.
 5. **The changelog, which is out of date since E-446.** The patch file here is unchanged. Its paragraph on hardware says that the bug "has not been reproduced on hardware"; one refusal was seen since, on the unpatched driver. Its sentence "every
-   async flip to an evicted framebuffer is refused" goes further than the evidence until item 2 is cleared up.
+   async flip to an evicted framebuffer is refused" still goes further than the evidence from a card: three refused checks of one event.
 
 The changelog does not mention that the game of the second case had allowed tearing. That was read only after it was written ([readings](../../../../evidence/physical/ki-82-readings-2026-12-22.md)). It fits the check, and does not prove it.
 
@@ -87,7 +87,7 @@ The changelog does not mention that the game of the second case had allowed tear
 | Question | Answer today |
 |---|---|
 | Was it seen on hardware, and is there a reproducer? | Seen once on the unpatched driver, in one of six turns (E-446). There is no reliable reproducer. An IGT case (`kms_async_flips` with a push-out between two flips) would be the natural one. It is not written. |
-| How is it known that the `-EINVAL` came from this comparison? | Not fully. In the one occurrence each of the three refused pictures lay off the card (E-446), which fits. The condition itself was not traced, and one observation is not cleared up. |
+| How is it known that the `-EINVAL` came from this comparison? | Not fully. In the one occurrence each of the three refused pictures lay off the card (E-446), which fits. None of the 14172 tearing checks with the picture on the card was refused (by the reading of the raw traces on the PC, [readings](../../../../evidence/fixes/vram-full/tearing/pc-run-2026-12-22/raw-trace-readings.md)). The condition itself was not traced. |
 | Why did nobody report it between 2023 and 2024? | Not known. The refusal has no message by default. Pictures may also have been pushed out less often before Linux 7.3. Neither was tested. |
 | Would one way for cards and APUs be better? | Open. In June 2026 pinning to the kind of memory of the picture on the screen was suggested for APUs ([thread](https://ratatoskr.run/dri-devel/2026/06/17137638/t)). This patch leaves APUs' shared buffers alone. |
 | Is it acceptable that a tearing flip waits for the move, and that a full card gives `-ENOMEM` with two error lines? | Open. A flip without tearing does the same today. |
