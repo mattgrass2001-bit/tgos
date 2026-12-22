@@ -113,7 +113,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path, PureWindowsPath
 
 from ..eventlog import tcg, uefi
-from ..status import dbxlist
+from ..status import dbxlist, sbcerts
 from ..tpm.ekcert import load_certificate
 from . import cmdline as kcmd
 
@@ -260,6 +260,29 @@ PK_MAX_ENTRIES = 16        # a PK holds one entry (UEFI 2.10, 32.3.1); more is r
 PK_TEXT_LIMIT = 160
 
 
+# E-472 (KI-260): bootupd 0.3.2 refuses to update the boot loader while Secure Boot is on and db lacks Microsoft UEFI CA 2023.
+# SB-5 says so where its advice is to update the boot loader. A certificate counts by its exact DER bytes, as sbcerts counts it
+# (D-080: bytes after the DER certificate in an entry, which some firmware adds, are left out). bootupd compares the list's
+# entries with the certificate (src/secureboot.rs); whether its parser leaves such bytes out too was not checked (review RB472-8).
+UEFI_CA_2023_SHA256 = sbcerts.BY_ID["uefi-2023"].cert_sha256
+DB_MAX_ENTRIES = uefi.MAX_SIGNATURE_ENTRIES
+DB_TEXT_LIMIT = 160
+
+
+def db_holds_uefi_ca_2023(data: bytes) -> tuple[bool | None, str]:
+    """(whether db's contents, the digest-bound data of its PCR 7 configuration event, hold Microsoft UEFI CA 2023, why they
+    could not be read). (None, reason) when they could not be read; an empty db holds nothing (False)."""
+    if not data:
+        return False, ""
+    try:
+        lists = uefi.parse_signature_lists(data, DB_MAX_ENTRIES)
+    except uefi.SignatureListTooLong:
+        return None, f"it holds more than the {DB_MAX_ENTRIES} entries TGOS reads in a signature database"
+    except uefi.UEFIParseError as e:
+        return None, cut(f"it is not a valid signature list ({e})", DB_TEXT_LIMIT)
+    return any(sbcerts.microsoft_cert(sl, entry) is sbcerts.BY_ID["uefi-2023"] for sl in lists for entry in sl.entries), ""
+
+
 def pk_test_key(data: bytes) -> tuple[str, str]:
     """Read the PK's contents, the digest-bound data of its PCR 7 configuration event. Returns (finding, not_read):
     `finding` says which entry is a known test key and why; `not_read` says why the contents could not be read, so no
@@ -311,6 +334,8 @@ class MeasuredBoot:
     pk_unread: str = ""                       # E-235: why the PK's contents could not be read for that test
     kek_present: bool = False
     db_present: bool = False
+    db_uefi_ca_2023: bool | None = None       # E-472: db holds Microsoft UEFI CA 2023, by its exact bytes (D-080); None: not read
+    db_unread: str = ""                       # E-472: why db's contents were not read for that
     dbx_present: bool = False
     authorities: list[Authority] = field(default_factory=list)
     sbat_level: str = ""
@@ -493,8 +518,10 @@ def interpret(log: tcg.EventLog, bound_pcrs: set[int] | None = None, shims=None)
             elif v.name == "KEK":
                 mb.kek_present = len(v.data) > 0
             elif v.name == "db":
-                # Its certificates are not read: only one that verified something counts, and that one is an authority (below).
+                # Its certificates do not count as authorities: only one that verified something counts, and that one is an
+                # authority (below). Whether it holds Microsoft UEFI CA 2023 is read for SB-5 alone (KI-260, E-472).
                 mb.db_present = len(v.data) > 0
+                mb.db_uefi_ca_2023, mb.db_unread = db_holds_uefi_ca_2023(v.data)
             elif v.name == "dbx":
                 mb.dbx_present = len(v.data) > 0
         if ev.pcr == 7 and ev.type == tcg.EV_EFI_VARIABLE_AUTHORITY and isinstance(ev.decoded, uefi.VariableData):

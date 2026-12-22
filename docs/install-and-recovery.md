@@ -212,7 +212,8 @@ VIRTUAL). No real PC has been installed from it yet. Set up the firmware (§1) f
      - **Only the disk for TGOS may have the black check mark** ([picture](../evidence/M5/0.1.5/by-hand/09-only-the-disk-for-tgos-marked.png)). If the
        PC has one disk, it is marked already. If it has several, none is marked at first: click the one for TGOS. A click on a
        marked disk takes the mark away again. Check the name and the size of the marked disk. Disks without a mark are not
-       touched.
+       touched. Two disks of the same model and size differ here in their free space, and a disk's serial number shows when the pointer rests on
+       it ([picture](../evidence/edge-cases-1.0/vm/pictures/two-equal-disks-4-pointer-on-disk-1.png); seen in a VM, E-418).
      - **Next to Windows on the same disk:** only if the disk has 64 GB or more of unallocated space (in Windows: Disk Management,
        "Shrink Volume"; back up first). Mark that disk, leave "Automatic" and press **Done**: TGOS takes the empty space. **No window about
        missing space may come up. If one does, press Cancel: "Delete all" would delete Windows.** Done by hand on a real PC:
@@ -322,7 +323,8 @@ VIRTUAL). No real PC has been installed from it yet. Set up the firmware (§1) f
 **Custom partitioning [UNTESTED]:** create `/boot` as a partition of its own with ext4 (1 GB or more), also when `/` is
 btrfs, and let the installer format `/` **and** `/boot`. GRUB does not find its files inside a btrfs subvolume, and with an
 old `/boot` the installation stops with an `ostree` error after the old system is gone. To keep an existing `/home`, do not
-tick "Reformat" for it or for `/boot/efi`. Keep `/` on btrfs, the installer's default: from the first version that pins
+tick "Reformat" for it or for `/boot/efi`. (With the same choices the unattended lab installer kept a `/home` on a partition of its own, in a VM,
+E-416.) Keep `/` on btrfs, the installer's default: from the first version that pins
 its system files ([D-115](decisions.md#d-115); on `dev`, not released), `bootc install` needs a file system with fs-verity,
 and fails on xfs or on ext4 without its `verity` feature (read in bootc's source, **[UNTESTED]**; whether the installer's
 own path does the same is not known).
@@ -553,8 +555,8 @@ nothing is loaded over a metered connection. A new TGOS on the same Bazzite is 1
 - **A PC that was switched off for a very long time** can refuse every update with a signature error: that happens when TGOS changed its keys twice
   meanwhile. (TGOS has never changed them so far.) The release notes then name a version between the two changes. Load it by its number,
   restart, and follow the updates again: `sudo bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos:X.Y.Z` (NVIDIA:
-  `tgos-nvidia:X.Y.Z`), restart, `ujust tgos-updates`, restart. **[UNTESTED]** on a PC; the signatures of these steps were tried with test keys
-  (E-355, UNIT, [D-177](decisions.md#d-177)).
+  `tgos-nvidia:X.Y.Z`), restart, `ujust tgos-updates`, restart. These steps were tried in a VM with test keys
+  (E-412, VIRTUAL, [D-177](decisions.md#d-177)), not on a PC.
 - **There is no fixed schedule.** Security fixes of Bazzite reach TGOS only when the project publishes a version with them.
 - **Messages of the updater.** "Some System Updates Failed" means that the address could not be reached or that a signature
   was wrong: the PC stays as it is and tries again the next day (`journalctl -b -u uupd.service` says why). The updater also puts
@@ -760,11 +762,13 @@ The bold words say what to do. The firmware setup is explained in §1, the termi
 | A kernel parameter you added | **Choose the previous entry** (`ostree:1`) in the boot menu, then run `sudo bootc rollback` and restart. Here that lasts, because both entries are the same version; `hold` would also stop all updates. Or remove the parameter: `sudo rpm-ostree kargs --delete=NAME=VALUE`. |
 | The installer's screen stays black | **In the menu of the stick, choose "Troubleshooting" and then "Install TGOS 45 in basic graphics mode"** **[UNTESTED]**. |
 | Messages such as *GPU failed to initialize* while the stick starts | **Ignore them if the installer's pages appear.** The installer has no firmware for AMD and Intel graphics cards and uses a simple screen; the installed TGOS has the firmware (E-062). The ISO of 0.1.8 has no such firmware either ([E-229](../evidence/fixes/installer-gpu-firmware/README.md), read from the published file); that its pages appear on a real PC was seen with 0.1.7 only. The next version's ISO is to have the firmware (KI-06, E-270; no such ISO has been built yet). |
+| The stick was pulled out, or lost its contact, during the installation: a page full of error texts, *input/output error* | **Switch the PC off, plug the stick in again and start the installation from the beginning**, on the same disk. That the disk is half written does not matter, and the other disks were not touched (seen in a VM, E-417) |
 | The installer of 0.1.7 stops with *Bootloader write config: grub2-mkconfig: Child process exited with code 1* | **Remove the boot files of an old Linux, then install again** (0.1.8 does not need this). The boot partition that TGOS shares with Windows still holds them ([what happened](../evidence/physical/first-install-2026-12-10.md)). Only if no other Linux on this PC is in use: in Windows, open a terminal as administrator and run `mountvol S: /S`, `dir S:\EFI`, then for a folder of the old Linux, for example `fedora`, `cmd /c rmdir /s S:\EFI\fedora` (answer `Y`), and `mountvol S: /D` **[UNTESTED]**. Leave `Microsoft` and `Boot` alone. Delete the two partitions of the failed installation in Disk Management (about 2 GB and the rest of the space, without a drive letter), so that the space is empty again. |
 | The installer of 0.1.8 stops with *another Linux on this PC (…) starts from the same boot partition, and TGOS would replace its boot files* ([picture](../evidence/fixes/real-pc/installer/07-another-linux-is-still-there.png)) | **Give TGOS a disk of its own** (§1), or remove the other Linux first if you do not need it any more. Nothing of that Linux or of Windows was changed, but TGOS's two new partitions are in the empty space already (2 GB and the rest): delete them before you install again. **Exit Installer** restarts the PC. |
 | The installer of the next version stops with *the boot partition (EFI) of this disk has only … MB free* | **Give TGOS a disk of its own** (§1). No file on that partition was changed, but TGOS's two new partitions are in the empty space already (2 GB and the rest): delete them before you install again. What may be deleted on a Windows EFI partition depends on the PC, so this guide names nothing. **Exit Installer** restarts the PC. |
+| You copied TGOS's disk to a larger one, and both are in the PC (the next version says *Two disks hold the same TGOS* at the login) | **Shut down and unplug the disk you do not want to use**, best before the first start after copying. Both have the same ids, so the PC takes parts from either one, and files or updates can go to the wrong disk ([KI-231](known-issues.md)). To use the old disk for something else, erase it while it is connected to another system **[UNTESTED]** |
 | Nothing boots, and you want to save your files first | **Use the repair console of the stick.** In its menu choose "Troubleshooting", "Rescue a TGOS system", then type `1` and press Enter. With an encrypted disk it asks for the passphrase; the keyboard layout is US. Press Enter again for a command line ([picture](../evidence/M5/0.1.5/by-hand/25-rescue-shell-with-the-encrypted-system.png)). Your files are in `/mnt/sysimage/home`; copying them to another disk needs some Linux knowledge. `exit` restarts the PC. |
-| Nothing boots | **Boot the installer USB and reinstall.** This erases the disk you choose, with your files. Custom partitioning can keep `/home` if `/` and `/boot` are formatted (end of §2) **[UNTESTED]**. |
+| Nothing boots | **Boot the installer USB and reinstall.** This erases the disk you choose, with your files. Custom partitioning can keep `/home` if it is a partition of its own and `/` and `/boot` are formatted (end of §2): shown in a VM with the unattended lab installer (E-416), **[UNTESTED]** by hand. |
 
 **`tgos status` or the dashboard says NOT MET** (look for the short names of the failed checks)
 

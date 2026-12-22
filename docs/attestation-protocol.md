@@ -625,7 +625,9 @@ or 0x01; its value is informational. Any further PCR 14 event fails MB-2 and K-1
   (KI-136): a renamed entry can turn K-12's `fail` into `unknown`, never into `pass` or `warn` (E-378).
 - **K-13** (on `dev`) reads the posture word that TGOS's initrd measured into PCR 11 right after `enter-initrd`, on TGOS
   protected boots: the lockdown level, the running security modules, `sig_enforce`, `kexec_load_disabled`, the IOMMUs,
-  the IOMMU groups' types and the PCI devices without a group by class. It needs K-11's preconditions and a deployment
+  the IOMMU groups' types and the PCI devices without a group by class; version 2 adds the kernel's release, the CPU's
+  encryption flags and the devices of each `identity` group, so that K-13 exempts an AMD APU's GPU as IO-1 does
+  ([D-216](decisions.md#d-216), E-471). It needs K-11's preconditions and a deployment
   word that shows D-129's lock held. The agent sends nothing new: the word is a record of the PCR 11 log that agents
   from 0.1.9 send. It is shown and not counted ([D-180](decisions.md#d-180), E-377).
 - **K-5 (remote)** passes if the measured `lsm=` requests bpf and the attester reports bpf as active. Only the request is

@@ -94,6 +94,7 @@ ln -sfn ../tgos-protected-sysctl.service /usr/lib/systemd/system/sysinit.target.
 ln -sfn ../tgos-disk-health.service /usr/lib/systemd/system/sysinit.target.wants/tgos-disk-health.service
 install -d -m 0755 /usr/lib/systemd/user/graphical-session.target.wants
 ln -sfn ../tgos-disk-health-notify.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-disk-health-notify.service
+ln -sfn ../tgos-twin-disk.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-twin-disk.service
 ln -sfn ../tgos-controller-activity.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-controller-activity.service
 ln -sfn ../tgos-desktop-vram.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-desktop-vram.service
 # Unit syntax check: fail only on diagnostics about our own unit files. (/run is a tmpfs during this RUN step, so
@@ -191,6 +192,22 @@ grep -qF 'Hardware checks failed' /usr/bin/uupd || { echo "uupd no longer says \
 /usr/bin/tgos mode --help >/dev/null
 bash -n /usr/libexec/tgos/tgos-protected-hardening
 bash -n /usr/libexec/tgos/tgos-panic-restart-end
+# bootloader-update.service runs tgos-boot-loader-update in place of `bootupctl update` (KI-260, D-217). 30-tgos-update.conf empties ExecStart=
+# and adds that program: the base's unit must still run `bootupctl update` alone, no drop-in before TGOS's may add a command (the empty
+# ExecStart= would drop it without a word), and none after it may empty ExecStart= again. The program needs these tools.
+bash -n /usr/libexec/tgos/tgos-boot-loader-update
+type cmp cut find grep mountpoint python3 sha512sum stat >/dev/null
+u=/usr/lib/systemd/system/bootloader-update.service
+[[ "$(grep -c '^ExecStart=' "$u")" == 1 ]] && grep -qx 'ExecStart=/usr/bin/bootupctl update' "$u" || { echo "$u no longer runs \`bootupctl update\` alone: read it again for 30-tgos-update.conf (D-217)" >&2; exit 1; }
+for d in "$u.d"/*.conf; do
+  if [[ "${d##*/}" < 30-tgos-update.conf ]] && grep -q '^ExecStart=' "$d"; then
+    echo "$d adds a command before 30-tgos-update.conf, whose empty ExecStart= would drop it (D-217)" >&2; exit 1
+  fi
+  if [[ "${d##*/}" > 30-tgos-update.conf ]] && grep -qx 'ExecStart=' "$d"; then
+    echo "$d empties ExecStart= after 30-tgos-update.conf: tgos-boot-loader-update would not run (D-217)" >&2; exit 1
+  fi
+done
+grep -q -- '--skip-ms-2023-cert-check' <<< "$(/usr/bin/bootupctl update --help)" || { echo "bootupctl update has no --skip-ms-2023-cert-check: tgos-boot-loader-update would never update GRUB where db lacks Microsoft UEFI CA 2023 (KI-260, D-217)" >&2; exit 1; }
 # KDE's compositors get tgos-desktop-cache before they start (KI-229). A drop-in for a unit that KDE renamed would do nothing, in silence.
 bash -n /usr/libexec/tgos/tgos-desktop-cache; type chattr lsattr >/dev/null
 for u in plasma-kwin_wayland plasma-login-kwin_wayland; do [[ -f /usr/lib/systemd/user/$u.service ]] || { echo "KDE has no user unit $u.service any more: find the compositor's new name (KI-229)" >&2; exit 1; }; done

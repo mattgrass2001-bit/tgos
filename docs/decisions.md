@@ -173,15 +173,16 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-165](#d-165) | Faults of other projects are fixed as patches for those projects; TGOS does not carry the patched packages | accepted | 2026-12-22 |
 | [D-175](#d-175) | A signed result that lies more than five minutes in the reader's future is not current ("early"); the verifier counts a session's age without the wall clock, and gives no result that it cannot record | accepted; UNIT | 2026-12-22 |
 | [D-176](#d-176) | TGOS settles a count of starts at every start, starts the next count right after greenboot's check instead of at the shutdown only, and never lets a count end in a version that never passed the check on this PC | accepted; UNIT, GRUB's part VIRTUAL; a VM run pending | 2026-12-22 |
-| [D-177](#d-177) | A new pair of update keys comes with a version that a key of the pair before signs; an old key that is not stolen signs along; version tags stay | accepted; UNIT with test keys; no real key was changed | 2026-12-22 |
+| [D-177](#d-177) | A new pair of update keys comes with a version that a key of the pair before signs; an old key that is not stolen signs along; version tags stay | accepted; VIRTUAL with test keys; no real key was changed | 2026-12-22 |
 | [D-178](#d-178) | KDE's cache folder gets btrfs's attribute C (changed in place), so that the desktop opens on a full disk | accepted; UNIT with the image's own Plasma | 2026-12-22 |
-| [D-179](#d-179) | TGOS writes boot files to a shared EFI partition only when they fit: the installer asks for 30 MB there, and an update of the boot loader is put off without room | accepted; VIRTUAL, the last changes UNIT | 2026-12-22 |
+| [D-179](#d-179) | TGOS writes boot files to a shared EFI partition only when they fit: the installer asks for 30 MB there, and an update of the boot loader is put off without room | accepted; VIRTUAL | 2026-12-22 |
 | [D-180](#d-180) | TGOS's initrd measures the start's security state into PCR 11 (lockdown, security modules, module signatures, the kexec latch, the IOMMU groups' types, PCI devices without a group), once no process can hold CAP_SYS_RAWIO; check K-13 shows it, not counted (`TGOS-MB-4`) | accepted; UNIT; no start has measured it | 2026-12-22 |
 | [D-181](#d-181) | `tgos attest` sends the firmware's events that name the PC without their data (GPT, boot entries, handoff tables, PCR 1, 3, 5 and 6), and an image's device path only as far as the checks show it; signed results hide the file-system identifiers of GRUB's text (`TGOS-PRIV-1`) | accepted; `dev` (0.1.9) | 2026-12-22 |
 | [D-182](#d-182) | `tgos attest` keeps one attestation key per verifier, so the results of two verifiers name two AKs (`TGOS-PRIV-1`) | accepted; `dev` (0.1.9) | 2026-12-22 |
 | [D-183](#d-183) | A listed GRUB build that lacks published security fixes stays accepted by K-1; SB-5 shows what it lacks, not counted | accepted; `dev` (0.1.9) | 2026-12-22 |
 | [D-184](#d-184) | A signed result carries no TPM clock or counter, no digest over PCR 0 to 9 and no subject of the EK certificate or of a CA that the TPM supplied; the verifier's audit log keeps the clock and the seal (`TGOS-PRIV-1`) | accepted; `dev` (0.1.9) | 2026-12-22 |
 | [D-190](#d-190) | No made-up microphone in the image for games that crash without one | working default; the owner has not answered | 2026-12-22 |
+| [D-195](#d-195) | A copy of the system's disk that is connected too is told at each login; TGOS does not choose between the two | accepted; UNIT | 2026-12-22 |
 | [D-200](#d-200) | Games of every launcher are recognised by the store's id, then by their whole name; a Wine prefix is read when a launcher names it | accepted; extends D-046 | 2026-12-22 |
 | [D-201](#d-201) | A launcher's database is read from a copy, all launchers together get a time limit, and Steam's games never wait for them | accepted | 2026-12-22 |
 | [D-205](#d-205) | The image leaves the desktop without a share of the graphics card's memory until a test on a real card has shown what a share does | done: the test ran (E-444), and D-206 follows from it | 2026-12-22 |
@@ -191,6 +192,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-212](#d-212) | greenboot's line for the login is kept in memory, so that a full disk does not end the start-up check before it began | accepted | 2026-12-22 |
 | [D-213](#d-213) | An update that is loaded in a start whose check did not run gets a count of its own when the running version has one | accepted | 2026-12-22 |
 | [D-215](#d-215) | TGOS baseline 1: 19 checks passed on a basis the TPM binds, and no failure the attester reports; every signed result judges it, and `tgos verify-result --require-baseline 1` asks for it; a released version never changes | accepted; `dev` (0.1.9) | 2026-12-22 |
+| [D-216](#d-216) | Version 2 of the initrd's posture word names the devices of identity groups, and K-13 exempts an AMD APU's GPU as IO-1 does, once its driver has registered a card | accepted | 2026-12-22 |
+| [D-217](#d-217) | The boot loader is updated where db lacks Microsoft UEFI CA 2023 when the update changes no file the firmware checks: bootupd's check is skipped only when every file but GRUB is on the EFI partition already, byte for byte | accepted | 2026-12-22 |
 | [D-218](#d-218) | TGOS's evidence goes to other verifiers as tpm2-tools' files, checked by a tool without TGOS's code; a withheld firmware event keeps an empty header that tpm2-tools reads | accepted; UNIT | 2026-12-22 |
 
 ## Records
@@ -5293,7 +5296,8 @@ patched packages (2026-12-22).**
 **How the update keys are changed: a version ships the next pair, an old key that is not stolen signs along, and version tags stay (2026-12-22)**
 
 - **Status:** accepted. UNIT (E-355, [output](../evidence/edge-cases-1.0/out/key-changes.txt)): test keys, a small registry, the base's own `skopeo` and
-  bootc's own code for signed addresses. No key of TGOS was ever changed, and no PC went through a change: **[UNTESTED]** as a whole. It adds
+  bootc's own code for signed addresses. VIRTUAL (E-412, [outputs](../evidence/edge-cases-1.0/vm/README.md)): a PC in a VM went through the same changes by its daily
+  update. No key of TGOS was ever changed. It adds
   to [D-028](#d-028) and to the steps in `.github/workflows/image.yml`; risk R8 in [threat-model.md](threat-model.md).
 - **Decided:** 2026-12-22, from the owner's cases 9.4 to 9.8 ([release-criteria-1.0.md](release-criteria-1.0.md)).
 - **Context:** each version ships two public keys, the main one and the spare, and a PC accepts an update signed with one of the two that its
@@ -5320,7 +5324,7 @@ patched packages (2026-12-22).**
   - An update that was signed with a key before its revocation and is loaded already starts: a loaded version is not checked again. It then takes the
     next version as usual.
   - Old data in the registry is accepted when it is signed with a key that the PC still trusts ([KI-11](known-issues.md)), and refused when it is not.
-- **Evidence:** E-355, [key_changes.py](../evidence/edge-cases-1.0/tools/key_changes.py).
+- **Evidence:** E-355, [key_changes.py](../evidence/edge-cases-1.0/tools/key_changes.py); E-412, [lab/key-cases.py](../lab/key-cases.py).
 
 ### D-178
 
@@ -5354,7 +5358,7 @@ patched packages (2026-12-22).**
 
 **Boot files go to a shared EFI partition only when they fit (2026-12-22)**
 
-- **Status:** accepted. The installer's part: VIRTUAL with real ISOs and a limit of 16 MB (E-365); with 30 MB UNIT. The update's part: VIRTUAL (E-368), and two repairs after it UNIT.
+- **Status:** accepted. VIRTUAL: the installer's part with real ISOs (E-365), the update's part on a PC in a VM (E-368).
 - **Decided:** 2026-12-22, from the owner's case 3.2 ([release-criteria-1.0.md](release-criteria-1.0.md)).
 - **Context:** an installation next to Windows on the same disk uses the EFI partition that Windows made, often 100 MB. TGOS's boot files take 14 MB
   there. Neither Anaconda nor bootupd, which copies them at the very end, looks whether they fit. With 3 MB free the ISO of 0.1.8 worked for nine minutes and
@@ -5449,7 +5453,7 @@ patched packages (2026-12-22).**
     a group's default domain, so a later bind to VFIO does not show either. D-097's kernel record would follow these.
   - A device reports its class itself. One that reports a false class to hide without a group is not caught.
   - The word counts group types and names no device. From Linux 7.4 the AMD IOMMU driver gives the GPU in an APU an
-    `identity` group whatever `amd_iommu=force_isolation` says; IO-1 exempts exactly that group, K-13 cannot (KI-210).
+    `identity` group whatever `amd_iommu=force_isolation` says; IO-1 exempts exactly that group, K-13 could not (KI-210); since version 2 of the word it can ([D-216](#d-216)).
     Before TGOS boots such a kernel, the word must name the devices of each `identity` group.
   - The word does not say whether the kernel has `CONFIG_BPF_LSM`: the list of running modules shows whether bpf runs,
     which is the state K-5 asks for.
@@ -5699,6 +5703,26 @@ patched packages (2026-12-22).**
 - **Consequences:** a player with such a game has to find the way out in the documents. Look at it again when PipeWire or FMOD
   answers, or when the crash is seen on a TGOS PC.
 - **Evidence:** E-402, [notes](upstream/pipewire-fmod-no-microphone.md).
+
+### D-195
+
+**A copy of the system's disk is told at each login (2026-12-22)**
+
+- **Status:** accepted. UNIT.
+- **Decided:** 2026-12-22, from the owner's case 3.6 ([release-criteria-1.0.md](release-criteria-1.0.md)).
+- **Context:** people move to a larger disk by copying the old one block by block, and leave both in the PC. Every UUID then exists twice: the EFI
+  partition's, `/boot`'s, the system's. In a VM the running system came from the one disk and `/boot` from the other (E-410, KI-231).
+- **Decision:** the user unit `tgos-twin-disk.service` runs at the start of the desktop session. When `/boot`'s UUID is on more than one disk it shows a
+  notification that stays, names the disks, and says to unplug one of them. It only reads.
+- **Rejected alternatives and why:**
+  1. Choose the right disk at the start. Nothing in the system knows which one that is: GRUB, the initramfs and `/etc/fstab` know UUIDs only, and the copy has the same
+     partition ids too. The firmware knows, but does not say it in a form that Linux programs use for mounting.
+  2. Give one of the two new UUIDs. That changes a disk that the person may want to keep as it is, and TGOS cannot know which one.
+  3. The system's UUID instead of `/boot`'s. A btrfs may rightly be on several disks, which then share its UUID.
+  4. Refuse updates while both are connected. The update in the VM went through, and a PC that gets no updates for a reason that is easy to
+     overlook is worse off.
+- **Consequences:** the person has to act. A copy on a USB disk is told as well, for it is the same problem. A `/boot` on a software RAID is not looked at.
+- **Evidence:** E-410, `tests/test_twin_disk.py`.
 
 ### D-200
 **Games of every launcher are recognised by the store's id, then by their whole name; a Wine prefix is read when a launcher
@@ -5964,6 +5988,157 @@ names it (2026-12-22).**
   - Not an anti-cheat decision. No vendor has said it accepts baseline 1 or any other.
 - **Evidence:** E-470, [record](../evidence/baseline/e470/README.md), `tests/test_baseline.py`; review RB-1 to RB-10 in the
   record.
+
+### D-216
+
+**Version 2 of the initrd's posture word names the devices of identity groups, and K-13 exempts an AMD APU's GPU as IO-1
+does (2026-12-22)**
+
+- **Status:** accepted and built (E-471, UNIT). No start has measured version 2: not a lab VM, not a PC. K-13 stays shown
+  and not counted ([D-180](#d-180)). The exemption has not met a real AMD APU on Linux 7.4 **[UNTESTED]**, and whether
+  its GPU driver has registered the card when the initrd reads the state, or within the wait below, is not known
+  **[UNTESTED]**: where it has not, K-13 says `unknown` on that PC.
+- **Context:** from Linux 7.4 (commit `bf5bdfd1f8d4`, `quirks_force_identity_mapping()`), the AMD IOMMU driver puts the
+  GPU in an APU into an `identity` domain whatever `amd_iommu=force_isolation` says. IO-1 exempts exactly that group from
+  the agent's report (`RuntimeState.amd_apu_igpu_identity_groups`, review policy-8 and DV-R08). Version 1 of the word
+  counted groups by type and named no device, so K-13 would have failed every PC with an AMD APU from 7.4 on, and a
+  test kept every released kernel before 7.4 ([KI-210](known-issues.md)). Linux 7.4 was at rc7 on 2026-12-22, so a base
+  with it can come in weeks.
+- **Decision:**
+  - `tgos-measure-deployment` measures `tgos-posture:v2`: version 1's fields, then `kernel=` (`/proc/sys/kernel/osrelease`),
+    `mem_encrypt=` (1 when the first `flags` line of `/proc/cpuinfo` holds the word `sme` or `sev`, IO-1's CPU flags) and
+    `identity=`: the devices of each identity group, groups separated by `,` and a group's devices by `+`. Each device is
+    `vendor.class.bridge.iommu.removable.driver.drm`, read as the agent reads them (`collectors.iommu_group_identity`):
+    the vendor and the class in four hex digits, the vendor of the PCI device above it or `root`, `ivhd`/`dmar`/`-` for
+    the IOMMU unit, `f`/`r`/`u`/`-` for the `removable` file, the bound driver or `-`, and `1` when the device has a `drm`
+    directory.
+  - The script writes `?` for more than two devices in identity groups, a count over 9999, a list of security modules over
+    96 characters (version 1 allowed 200) and a kernel release over 48, so that the word stays under the 512 characters
+    that the verifier reads of a PCR 11 word, whatever the PC has (`tests/test_posture.py` builds the longest word).
+  - The verifier reads both versions. A version 2 word whose devices do not fit its count of identity groups is not
+    read. A version 1 word keeps its reading: an identity group fails.
+  - K-13 exempts an identity group when every device in it has the shape that IO-1 accepts (vendor `1002`, class
+    `0300` or `0380`, not behind an ATI bridge, behind an AMD-Vi unit, not removable), its driver is `amdgpu` or `radeon`,
+    and it has registered a card (`drm` 1). The exemption applies on kernels from 7.4 on, or without
+    `amd_iommu=force_isolation` on the measured line, and not with memory encryption (the word's `mem_encrypt` 1, or
+    `mem_encrypt=` other than `off` on the measured line), as in IO-1. K-13 reads `force_isolation` and `mem_encrypt=` from
+    the measured command line.
+  - A group with the APU's shape whose driver is missing or has not registered a card yet is `unknown`, not `fail` and not
+    exempt. Where such a device is in an identity group, the script waits for its card before it reads the state, at most
+    five seconds (`GPU_WAIT`, review RV471-2); every other PC reads at once. A device with no driver at all counts as
+    waiting, so on Linux 7.4 and later an APU's PC that starts with `nomodeset`, or whose `amdgpu` refuses the GPU or is
+    missing, waits the full five seconds at every protected start, and K-13 says `unknown` (the release thread's review).
+    Linux 7.3 translates the APU's GPU under `amd_iommu=force_isolation` (KI-210), so the script does not wait there.
+    An unread kernel release or unread encryption flags leave K-13 `unknown` where the exemption could apply. With more
+    identity devices than the word names, one group is `unknown` and the others fail: a PC has one integrated GPU, and a
+    PC with passthrough in effect must still fail, as in IO-1 and version 1 (review RV471-1). Memory encryption and another driver (for example `vfio-pci`) rule
+    the exemption out first, whatever else is unread (review RV471-4).
+- **Why the card, when IO-1 needs only the driver:** the initrd reads the state once, possibly while the GPU driver is
+  still probing. The driver link stands from the start of a probe (`drivers/base/dd.c` `really_probe()` adds it, then
+  probes, and removes it when the probe fails), so a device that only claims to be AMD's GPU, such as a DMA card in an
+  internal slot, has `driver=amdgpu` for a moment. A registered card shows that the probe went through. The agent reads
+  later, after probing has ended.
+- **Rejected alternatives and why:**
+  1. Exempt an identity group by its shape alone. A DMA card in an internal slot can report vendor `1002` and class
+     `0300`; it cannot pass the GPU driver's initialisation (IO-1's reason for the driver).
+  2. Wait in the initrd on every start until the GPU drivers have finished, or not wait at all. The first costs every PC
+     the wait; the second would leave most APU PCs `unknown` if amdgpu is still probing then. The script waits only where
+     an AMD display device in an identity group has no card yet, and at most five seconds; where the initramfs has no GPU
+     driver, such a PC loses those five seconds at every start.
+  3. Raise the verifier's word limit from 512 characters. A verifier with the old limit refuses a log with a longer word
+     or keeps the word's digest without its text (`eventlog/systemd_log.py`). The limits keep version 2 under 512.
+  4. A second word for the devices. K-11 accepts the posture word in one place; a second word needs a second place, and
+     a verifier from before E-471 would fail K-11 on it.
+  5. Take the kernel release from K-10's boot-files entry. The word is self-contained, and the kernel says its own
+     release.
+- **Consequences:**
+  - The posture word, and with it the TGOS initramfs's digest, changes. The next release's `boot-files.json` entry comes
+    from that release's build, as always.
+  - A verifier from E-377 to E-470 reads a version 2 word as one it cannot read: K-13 `unknown`, K-11 unchanged (it accepts
+    any `tgos-posture:` word in its place).
+  - The word now names devices of identity groups: on a healthy PC none, on an AMD APU with Linux 7.4 one (its GPU). The
+    vendor, class and driver of a GPU are not personal data, but they add to what a verifier learns about the PC.
+  - KI-210's test now allows a released kernel from 7.4 on, as long as the initrd measures version 2.
+  - On an AMD APU PC with Linux 7.4 whose GPU driver is slow, a protected start can take up to five seconds longer.
+- **Not solved:** an Intel or other GPU that a future kernel puts into an identity domain; the word names it, and K-13
+  fails it. A device that appears later is still not covered (D-180).
+- **Evidence:** E-471, [record](../evidence/posture/e471/README.md), `tests/test_posture.py` (section 4, and the same
+  decision as IO-1 on the same `/sys`), `tests/test_pin_initrd_scripts.py`; review RV471-1 to RV471-6 in the record.
+
+### D-217
+
+**The boot loader is updated where db lacks Microsoft UEFI CA 2023, when the update changes no file that the firmware checks (2026-12-22)**
+
+- **Status:** accepted and built on `dev` (0.1.9; E-472, UNIT). **[UNTESTED]** in a lab VM and on a PC.
+- **Context:** bootupd 0.3.2 refuses every `bootupctl update` while Secure Boot is on and the firmware's db lacks Microsoft UEFI
+  CA 2023, because a new shim that only that certificate signed would not start there
+  ([source](../evidence/boot-loaders/e381/bootupd-0.3.2-update-gate.txt)). Since 2026-06-26 Microsoft signs new shims only with
+  that certificate ([D-080](#d-080)), so the fear is real for a new shim. But the check refuses the whole update, and the update
+  is mostly GRUB: TGOS 0.1.9 is to bring GRUB 2.12-84.fc45 with 16 security fixes and keep shim 16.1-7 ([D-183](#d-183); no image carries it yet). On such a
+  PC GRUB never reaches the EFI partition, `bootloader-update.service` fails at every start, and SB-5 warns for good
+  ([KI-260](known-issues.md)). Of the files bootupd writes (TGOS 0.1.8's update: shim, its fallback program and MokManager, each
+  for x64 and ia32, two CSV files and GRUB; [list](../evidence/boot-loaders/e472/tgos-0.1.8/efi-payload.txt)), the firmware
+  checks the shim alone, as `EFI/BOOT/BOOTX64.EFI` and `EFI/fedora/shimx64.efi`. shim checks GRUB, the fallback program and
+  MokManager against its own certificates, which the 2023 question does not touch.
+- **Decision:** `bootloader-update.service` runs `/usr/libexec/tgos/tgos-boot-loader-update` in place of `bootupctl update`
+  (drop-in `30-tgos-update.conf`, which sorts before the base's `migrate-static-grub-config.conf`, so that the base's second
+  command still runs after it). The program passes bootupd's own `--skip-ms-2023-cert-check` only when all of these hold:
+  - a FAT file system is mounted at `/boot/efi` (then bootupd writes there and nowhere else: `ESP_MOUNTS` in `src/efi.rs`), and
+    `bootupctl update --help` names the option;
+  - bootupd's state (`/boot/bootupd-state.json`, `installed.EFI.filetree.children`) can be read, and the update brings every path
+    it tracks, so that bootupd removes none (it removes each tracked path that the update lacks, in any folder:
+    `filetree.rs`, `diff_impl`; review RB472-1);
+  - the update (`/usr/lib/efi`) is laid out as `<component>/<version>/EFI/<folder>/<file>`, with plain files only, one
+    version of each component, and no file brought twice;
+  - every file of the update, except a GRUB program of the component `grub2` (`grub*.efi` whose name holds neither `shim` nor
+    `boot`), is on the EFI partition already at its place, byte for byte (`cmp`), upper and lower case taken as the same;
+  - each GRUB program that the update replaces is on the EFI partition with the SHA-512 that bootupd's state records for it: a
+    GRUB put there by hand, which an owner's own key may let the firmware start directly, is not replaced (review RB472-7);
+  - no file named `shim*.efi` or `boot*.efi` is on the EFI partition in a folder of the update that the update does not bring
+    (bootupd might remove it, and the firmware might start that one);
+  - `find` listed the whole update.
+
+  In every other case it runs `bootupctl update` as before, and bootupd decides. The image build fails when the base's unit no
+  longer runs `bootupctl update` alone, when a drop-in before TGOS's adds a command (TGOS's empty `ExecStart=` would drop it), when
+  one after it empties `ExecStart=` again, when `bootupctl update` lacks the option, or when a tool the program needs is missing. SB-5 now reads the measured db's certificates (by their exact bytes, as D-080 counts them, and as bootupd compares
+  them) and, where Secure Boot is on and db lacks the certificate, says why `bootupctl update` refuses, what still updates GRUB,
+  and how the certificate gets into db. SB-5 stays shown and not counted.
+- **Why this is safe:** a file that the update writes with the bytes it already has cannot make the firmware refuse what it
+  accepts today. The rule compares the bytes, not an Authenticode digest: the digest leaves out the signatures, and two shims
+  with the same code but different signatures (one under 2011 and 2023, one under 2023 alone) have the same digest. The check
+  also does not change what the firmware or shim verify, and it does not touch Secure Boot, the TPM or any measurement.
+- **Alternatives rejected:**
+  - Always pass `--skip-ms-2023-cert-check`: a future shim signed only under the 2023 certificate would then make such a PC
+    stop starting (bootupd's reason for the check).
+  - Check the new shim's signatures against db (does one of them chain to a certificate in db?): that is what the firmware does,
+    and some firmware reads only the first signature of a file. Building Authenticode signature checks into the boot loader update
+    is much more code to get right than a byte comparison, for a case (a new shim) that the certificate itself settles. Kept as a
+    follow-up.
+  - Compare the new shim's Authenticode digest with the shim that started this PC (PCR 4): the digest does not cover the
+    signatures (above).
+  - Update GRUB by hand outside bootupd (copy `grubx64.efi`): bootupd's state file would no longer match the partition, and its
+    next update would act on a wrong picture.
+  - Leave it to the user (`sudo bootupctl update --skip-ms-2023-cert-check`): advice to skip a safety check without a way to see
+    whether it is safe.
+- **Consequences:**
+  - On such a PC a GRUB-only update now reaches the EFI partition at the next start. A new shim is still refused there, and the
+    GRUB of that update with it, until db holds the certificate.
+  - It relies on a FAT file system mounted at `/boot/efi` at that time (`WantsMountsFor=/boot/efi`). Where there is none, nothing
+    changes: bootupd refuses as before. With `/boot/efi` mounted, bootupd writes there for each EFI partition it finds, so the
+    partition compared is the one written.
+  - SB-5's advice names the version that carries this decision; older TGOS versions and other systems keep bootupd's refusal.
+  - It does not settle KI-211 (a GRUB that a later SBAT level revokes): bootupd's check does not look at that either.
+  - bootupd's own static GRUB config migration (`bootupctl migrate-static-grub-config`, which the base's
+    `migrate-static-grub-config.conf` runs in the same unit after the update) has never run on such a PC: the update before
+    it failed at every start. With this decision it runs at the first start of the version that carries it. On an install
+    still on the config that `grub2-mkconfig` wrote, that turns on bootupd's static GRUB config for the first time, which
+    changes what GRUB runs and measures: K-10's PCR 8 lines, the count of starts (D-176) and the lines of KI-250. Every lab
+    VM had the certificate, so all K-10 evidence so far comes after that migration. The lab case
+    `a-firmware-without-the-2023-certificate` on a build with this decision must show it **[UNTESTED]**: GRUB 2.12-84 on the
+    EFI partition, the migration's journal and `ostree config get sysroot.bootloader`, then K-10 and the count at the next
+    protected start. The release thread makes that case a gate before the 0.1.9 tag.
+- **Evidence:** E-472, [record](../evidence/boot-loaders/e472/README.md), `tests/test_boot_loader_update.py`; review RB472-1 to
+  RB472-10 in the record.
 
 ### D-218
 

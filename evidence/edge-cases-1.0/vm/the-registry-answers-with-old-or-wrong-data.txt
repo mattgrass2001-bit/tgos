@@ -1,0 +1,39 @@
+the-registry-answers-with-old-or-wrong-data: cases 9.8, 9.1. VIRTUAL. 2026-12-22 10:39:42Z, fb4fdc95f8e443040dc546bf873eb97fc3b4dcc6
+--- stable leads to "five" (ships CD, signed with CB)
+uupd.service: exit 0
++++ ok: the update "five" is loaded (+five | *one)
++++ ok: "five" runs: no service is started again and again
++++ ok: "five" runs (boot menu: *five | one; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:1110baed0a768be4d3cff6f8eab21d546e967971e984450ea9d3daa6560df71a greenboot_next_deployment_id=sha256:1110baed0a768be4d3cff6f8eab21d546e967971e984450ea9d3daa6560df71a boot_counter=4)
++++ ok: the PC trusts CD now
+--- stable leads to "two" (ships BC, signed with B): an older version, signed with a key that the PC trusts no more
+uupd.service: Job for uupd.service failed because the control process exited with error code.
+See "systemctl status uupd.service" and "journalctl -xeu uupd.service" for details.
+exit 1
++++ ok: the update "two" is not loaded (*five | one)
++++ ok: and the journal says why: os.0.1.14"})
+{"level":"ERROR","msg":"module_fail","module":"system","context":"System Update","status":"failed","exit_code":1,"output":"error: Upgrading: Preparing import: Fetching manifest: failed to invoke method OpenImage: cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature, invalid signature when validating ASN.1 encoded signature\n","cli":""}
+--- stable leads to "unsigned" (ships CD, signed with no key): a version without a signature
+uupd.service: Job for uupd.service failed because the control process exited with error code.
+See "systemctl status uupd.service" and "journalctl -xeu uupd.service" for details.
+exit 1
++++ ok: the update "unsigned" is not loaded (*five | one)
++++ ok: and the journal says why: id signature when validating ASN.1 encoded signature, invalid signature when validating ASN.1 encoded signature\n","cli":""}
+{"level":"ERROR","msg":"module_fail","module":"system","context":"System Update","status":"failed","exit_code":1,"output":"error: Upgrading: Preparing import: Fetching manifest: failed to invoke method OpenImage: A signature was required, but no signature exists\n","cli":""}
+--- stable leads to "mixed-up" (ships CD, signed with no key): a version that has another version's signature
+uupd.service: Job for uupd.service failed because the control process exited with error code.
+See "systemctl status uupd.service" and "journalctl -xeu uupd.service" for details.
+exit 1
++++ ok: the update "mixed-up" is not loaded (*five | one)
++++ ok: and the journal says why: ge: A signature was required, but no signature exists\n","cli":""}
+{"level":"ERROR","msg":"module_fail","module":"system","context":"System Update","status":"failed","exit_code":1,"output":"error: Upgrading: Preparing import: Fetching manifest: failed to invoke method OpenImage: Signature for digest sha256:2a77409a1f6e636a82d1ed776c39ca0c932bcbe50d93bd8d1710f1b0ea20fcdf does not match\n","cli":""}
+--- stable leads to "six" (ships CD, signed with C): the right answer again
+uupd.service: exit 0
++++ ok: the update "six" is loaded (+six | *five | one)
++++ ok: "six" runs: no service is started again and again
++++ ok: "six" runs (boot menu: *six | five; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:2a77409a1f6e636a82d1ed776c39ca0c932bcbe50d93bd8d1710f1b0ea20fcdf greenboot_next_deployment_id=sha256:2a77409a1f6e636a82d1ed776c39ca0c932bcbe50d93bd8d1710f1b0ea20fcdf boot_counter=4)
++++ ok: the PC trusts CD now
+--- stable leads to "four" again, an older version signed with a key that the PC trusts: KI-11, it is accepted
+uupd.service: exit 0
++++ ok: the update "four" is loaded (+four | *six | five)
++++ ok: tgos status: exit 3
+RESULT: PASS (16 checks passed, 0 failed)
