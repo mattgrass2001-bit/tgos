@@ -1,6 +1,6 @@
 # E-386: in General Mode too, a program attaches only to programs that it started
 
-2026-12-22, [D-244](../../../docs/decisions.md#d-244), [KI-213](../../../docs/known-issues.md), for the version after 0.1.10. **Seen:** @@LEVEL244@@. **On a PC in General Mode: [UNTESTED].**
+2026-12-22, [D-244](../../../docs/decisions.md#d-244), [KI-213](../../../docs/known-issues.md), for the version after 0.1.10. **Seen:** VIRTUAL: 14 of 14 checks. **On a PC in General Mode: [UNTESTED].**
 
 ## What was open
 
@@ -48,7 +48,19 @@ Wine reads and writes the memory of its Windows programs through its server, whi
 
 ## In a VM
 
-@@VM386@@
+The case `programs-that-read-each-other` of `lab/edge-cases.py` (VIRTUAL, on GitHub's machines, 2026-12-22). One program keeps a word in its memory, and another program of the same person, which did not start it, opens `/proc/PID/mem`:
+
+| | This change on the base of 0.1.10 ([output](vm/new-base.txt), 14 of 14) | 0.1.8 ([output](vm/0.1.8.txt), 1 of 11 failed) |
+|---|---|---|
+| Protected Gaming Mode | value 1, refused | value 1, refused |
+| General Mode | value 1, refused | **value 0, it reads** |
+| General Mode, root | it reads | it reads |
+| General Mode, `gdb` on a program that it starts itself | works | works |
+| General Mode with the owner's 0 in `/etc/sysctl.d` | value 0, it reads | the same |
+| Protected Gaming Mode with the owner's 0 | value 1, refused | value 1, refused |
+| The same after TuneD went to Performance and read the owner's file again | value 1, refused | not asked: this step came with the review, after the run on 0.1.8 |
+
+Not shown: a PC, a real browser as the program that is read, the programs of the tables above, and TuneD's profile Power Saver.
 
 ## The independent review
 
