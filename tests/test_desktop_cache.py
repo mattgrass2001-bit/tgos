@@ -139,7 +139,7 @@ def mapped_write(path: Path) -> int:
 @pytest.fixture
 def btrfs(tmp_path):
     if os.geteuid() or not shutil.which("mkfs.btrfs"):
-        pytest.skip("needs root and mkfs.btrfs")
+        pytest.skip("needs root, mkfs.btrfs and a loop device")
     disk, there = tmp_path / "disk", tmp_path / "there"
     there.mkdir()
     with disk.open("wb") as f:
