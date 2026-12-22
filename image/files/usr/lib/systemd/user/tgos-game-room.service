@@ -1,0 +1,18 @@
+[Unit]
+Description=TGOS: room for the running game (no other program can take the memory that it needs)
+Documentation=file:///usr/share/doc/tgos/image-README.md
+# D-280, KI-325. Each game that Steam starts wants this unit (app-steam-.scope.d/50-tgos-memory.conf). It stops by itself when the last of them has ended.
+# While it is active, each other app of the person who plays may have half of the memory (all but 16 GiB on a large PC). One that wants more has to wait instead of the game.
+# To switch it off for one user: systemctl --user mask --now tgos-game-room.service
+StopWhenUnneeded=yes
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/tgos/tgos-game-room on
+ExecStop=/usr/libexec/tgos/tgos-game-room off
+TimeoutSec=30
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX
+UMask=0077
+MemoryMax=64M

@@ -1,0 +1,31 @@
+#!/usr/bin/bash
+# TGOS (D-280, KI-325): while a game runs, one other app cannot take the memory that the game needs. Called by tgos-game-room.service of the person who plays.
+#
+#   tgos-game-room on       each app of this person gets a limit, also one that starts later: half of the memory, or all but 16 GiB if that is more
+#   tgos-game-room off      the limits are gone
+#
+# The limit is the kernel's memory.high: nothing is ended. An app above it is slowed down, and gives up memory of its own instead of the game's.
+# On 2026-12-22 a script took 27 of 31.5 GiB during a match. Until the kernel ended it, seven eighths of the game lay in the swap and the picture stood still (E-560).
+export LC_ALL=C
+set -euo pipefail
+units=${XDG_RUNTIME_DIR:?}/systemd/user
+# Games run inside these, so they have no limit: Steam, the other launchers that TGOS knows (src/tgos/launchers.py), and programs that are a game or run one.
+games=(steam com.valvesoftware.Steam heroic com.heroicgameslauncher.hgl net.lutris.Lutris com.usebottles.bottles com.epicgames.launcher io.github.sharkwouter.Minigalaxy io.itch.itch
+       faugus-launcher io.github.Faugus.faugus-launcher org.prismlauncher.PrismLauncher net.rpcs3.RPCS3 net.retrodeck.retrodeck org.libretro.RetroArch)
+
+limit() {   # FOLDER NAME HIGH SWAP: the part of a unit's settings that says how much memory its programs may have
+    local kind=Scope; [[ $1 != *.service.d ]] || kind=Service
+    mkdir -p "$units/$1"
+    printf '# While a game runs (tgos-game-room).\n[%s]\nMemoryHigh=%s\nMemorySwapMax=%s\n' "$kind" "$3" "$4" >"$units/$1/$2"
+}
+case ${1-} in
+on)
+    read -r high swap < <(awk '/^MemTotal:/ { m = $2 / 1024; h = m / 2; if (m - 16384 > h) h = m - 16384; printf "%dM %dM\n", h, m / 8 }' /proc/meminfo)
+    for folder in app-.{scope,service}.d; do limit "$folder" 60-tgos-game-room.conf "$high" "$swap"; done
+    for id in "${games[@]//-/\\x2d}"; do
+        for folder in "app-$id-.scope.d" "app-$id@.service.d" "app-flatpak-$id-.scope.d"; do limit "$folder" 61-tgos-game-room.conf infinity infinity; done
+    done ;;
+off) find "$units" -name '6[01]-tgos-game-room.conf' -delete ;;
+*) echo "usage: tgos-game-room on|off" >&2; exit 2 ;;
+esac
+systemctl --user daemon-reload

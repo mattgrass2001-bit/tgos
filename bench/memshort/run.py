@@ -55,6 +55,7 @@ SETTINGS = {
     # a limit for every program that is not the game, each for itself, while a game runs; the game's own group stays as it is
     "high40": dict(hog_high=0.40, oomd=1),
     "high50": dict(hog_high=0.50, oomd=1),
+    "high50-swap12": dict(hog_high=0.50, hog_swap=0.125, oomd=1),
     "high40-swap10": dict(hog_high=0.40, hog_swap=0.10, oomd=1),
     "max50": dict(hog_max=0.50, hog_swap=0.05),
     "low-each": dict(low_user=0.55, low_session=0.05, low_app=0.50, low_game=0.25, low_other=0.25),
