@@ -78,7 +78,7 @@ def test_without_the_files_each_request_of_a_program_is_named(image):
 
 # What programs without root, or parts of the kernel, ask for by such a name and people use: Qualcomm's Wi-Fi 6 and 7 cards (their driver opens a socket of qrtr), VPNs, containers,
 # virtual machines, Waydroid, game streaming. The reasons are in D-221.
-KEPT = """qrtr l2tp_ppp pppox ppp_generic wireguard ip_vti ip6_vti xfrm_user xfrm_interface ovpn tun veth bridge macvlan ipvlan vxlan vrf ip_gre ip6_gre vsock nf_tables nfnetlink
+KEPT = """qrtr l2tp_ppp pppox ppp_generic wireguard xfrm_user ovpn tun veth bridge macvlan ipvlan vxlan vrf ip_gre ip6_gre vsock nf_tables nfnetlink
     can_raw uhid rfcomm bnep hidp sch_cake sch_fq_codel sch_fq_pie sch_dualpi2 sch_htb sch_tbf sch_ingress cls_u32 cls_fw cls_flower cls_bpf cls_matchall act_mirred act_police act_gact act_bpf overlay fuse nf_conntrack_ftp nf_conntrack_sip nf_conntrack_netbios_ns nf_conntrack_pptp""".split()
 
 
@@ -104,6 +104,7 @@ FAULTS = {
     "a queue is left open": (TRAFFIC, "blacklist sch_qfq\n", "", "net-sch-qfq makes the kernel load sch_qfq"),
     "a part of an action is left open": (TRAFFIC, "blacklist act_meta_mark\n", "", "ife-meta-skbmark makes the kernel load act_meta_mark, and with it act_ife, act_meta_mark"),
     "a virtual switch is left open": (PROTOCOLS, "blacklist openvswitch\n", "", "net-pf-16-proto-16-family-ovs_flow makes the kernel load openvswitch"),
+    "ESP is left open": ("usr/lib/modprobe.d/tgos-closed-ipsec.conf", "blacklist esp4\n", "", "xfrm-type-2-50 makes the kernel load esp4"),
     "an empty file in /etc hides TGOS's": ("etc/modprobe.d/tgos-closed-tls.conf", "", "# empty\n", "rtnl-link-bond makes"),
     "the lines stand in a hidden file": ("usr/lib/modprobe.d/.x.conf", "", "blacklist wireguard\nsoftdep wireguard pre: tls\n", None),
     "a new alias of a driver": (INDEX + "alias", "alias net-pf-21 rds\n", "alias net-pf-21 rds\nalias net-pf-99 mlx5_core\n", "net-pf-99 makes the kernel load mlx5_core, and with it tls"),

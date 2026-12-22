@@ -199,6 +199,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-220](#d-220) | TGOS's image keeps programs from making the kernel load `tls` (CVE-2026-145930, "Dirty Wrap") and the protocols SCTP, RDS, RxRPC and PF_KEY: `blacklist` lines, a check in the build, and `tls.ko` of 7.3.6 withdrawn; a network bond stops working | accepted; VIRTUAL | 2026-12-22 |
 | [D-221](#d-221) | No program without root brings one of 89 rarely used modules into the kernel, and TLS and bonding stay closed with the fixed kernel too | accepted, for the version after 0.1.9; @@LEVEL@@ | 2026-12-22 |
 | [D-222](#d-222) | Only root may use io_uring, and memory addresses are drawn from the largest range | accepted, for the version after 0.1.9; @@LEVEL222@@ | 2026-12-22 |
+| [D-223](#d-223) | No program without root brings ESP, AH or IPComp (IPsec) into the kernel | accepted, for the version after 0.1.9; @@LEVEL223@@ | 2026-12-22 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 
 ## Records
@@ -6314,7 +6315,7 @@ does (2026-12-22)**
   3. `dev.tty.ldisc_autoload=0`: a program without root has no line discipline of a serial port loaded either.
   4. A module goes on the list when no game, no service of the image and no ordinary use of a gaming PC is known to ask for it. The number of its flaws decides nothing alone:
      `qrtr` stays open because Wi-Fi 7 cards need it, `ib_core` because many names bring it and an RDMA card's parts would no longer load.
-  5. `image/build/modules-check.py` holds the same 89 names and stops a build in which an alias, a need of another module or a line in modules-load.d still brings one.
+  5. `image/build/modules-check.py` holds the same names (with [D-223](#d-223) 100) and stops a build in which an alias, a need of another module or a line in modules-load.d still brings one.
 - **Rejected alternatives and why:**
   1. A list of what may be loaded instead of what may not. Every controller, card and file system that Bazzite supports would have to be on it, and one forgotten name breaks a PC.
   2. `install NAME /bin/false`. It also stops drivers that need the module (as in D-220), and root's own `modprobe`.
@@ -6351,6 +6352,23 @@ does (2026-12-22)**
   - Test builds with the address sanitizer of an old compiler may not start.
   - A verifier does not see either setting.
 - **Evidence:** E-481, [record](../evidence/fixes/kernel-surface/README.md), `tests/test_closed_modules.py`, the VM case `what-a-program-can-make-the-kernel-load`.
+
+### D-223
+
+**No program without root brings ESP, AH or IPComp (IPsec) into the kernel (2026-12-22)**
+
+- **Status:** accepted, for the version after 0.1.9 (E-482). @@LEVEL223@@; **[UNTESTED]** on a PC.
+- **Context:** [D-221](#d-221) left the modules of IPsec open for VPNs. Then the public programs of 2026 were compared with the list: two of them ("Dirty Frag", "Fragnesia") become root through `esp4` or `esp6`. The
+  advice against them was to close these two and `rxrpc`, which [D-220](#d-220) had closed. The image has no program that uses IPsec ([record](../evidence/fixes/closed-modules/ipsec/README.md)).
+- **Decision:** `tgos-closed-ipsec.conf` names 11 modules: ESP, AH and IPComp for IPv4 and IPv6, and the network devices that lead into IPsec. With the 89 of D-221 there are 100. A file of its own, so that
+  whoever adds a VPN program for IPsec opens these and nothing else.
+- **Rejected alternatives and why:**
+  1. Only `esp4` and `esp6`. AH and IPComp have the same way in, and nobody uses them alone.
+  2. Leave them open, because 7.3.9 has both fixes. The next flaw in the same place would find the door open again, and it costs the image nothing.
+  3. Turn off `net/xfrm` itself. It is built in, and the kernel has no switch for it. So its rules and ESP inside TCP stay within reach of every program ([list](../evidence/fixes/closed-modules/ipsec/README.md#what-stays-open)).
+- **Consequences:** a VPN program for IPsec that the player adds (strongSwan, libreswan, Check Point's) and Docker's encrypted networks need one empty file in `/etc/modprobe.d` ([how](when-something-goes-wrong.md#a-vpn-a-network-bond-or-a-special-program-stopped-working)). WireGuard, OpenVPN,
+  OpenConnect and Tailscale do not use these modules. The list proves nothing to a verifier.
+- **Evidence:** E-482, [record](../evidence/fixes/closed-modules/ipsec/README.md), `tests/test_closed_modules.py`, the VM case `what-a-program-can-make-the-kernel-load`.
 
 ### D-225
 

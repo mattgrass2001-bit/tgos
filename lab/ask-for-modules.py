@@ -82,6 +82,14 @@ def route(encapsulation):                                            # a route t
     kind = {"MPLS": 1, "ILA": 3}[encapsulation]
     netlink(0, 24, 0x600, struct.pack("=BBBBBBBBI", 2, 32, 0, 0, 254, 4, 0, 1, 0) + attr(1, bytes((192, 0, 2, 1))) + attr(4, struct.pack("=i", 1)) + attr(21, struct.pack("=H", kind)) + attr(22, b""))
 
+def ipsec(family, protocol, more=b""):                               # an IPsec connection from the PC to itself. 50 is ESP, 51 AH, 108 IPComp
+    here = socket.inet_pton(int(family), "127.0.0.1" if family == "2" else "::1").ljust(16, b"\0")
+    algorithm = lambda kind, name, key: attr(kind, text(name).ljust(64, b"\0") + struct.pack("=I", 8 * len(key)) + key)
+    signed = algorithm(1, "hmac(sha256)", bytes(32))
+    parts = {"50": algorithm(2, "ecb(cipher_null)", b"") + signed, "51": signed, "108": algorithm(3, "deflate", b"")}
+    netlink(6, 16, 0x600, bytes(56) + here + struct.pack(">IBxxx", 0x1000 + next(handle), int(protocol)) + here + b"\xff" * 32 + bytes(32 + 32 + 12)
+            + struct.pack("=IIHBBBxxxxxxx", 0, 0, int(family), 0, 0, 0) + parts.get(protocol, b"") + more)
+
 ANY = (1, 2, 3, 5)                                                   # stream, datagram, raw, packets in order
 ASK = {                                                              # how a program asks for an alias. The first pattern that fits is used
     r"net-pf-16-proto-4-type-(\d+)": lambda f: netlink(4, 20, 0x300, struct.pack("=BB62x", int(f), 0)),
@@ -98,6 +106,8 @@ ASK = {                                                              # how a pro
     r"ematch-kind-(\d+)": match,
     r"rtnl-lwt-(MPLS|ILA)": route,
     r"nfct-helper-(.+)": nf_table_object,
+    r"xfrm-type-(\d+)-(50|51|108)": ipsec,
+    r"xfrm-offload-(\d+)-(\d+)": lambda f, p: ipsec(f, p, attr(28, struct.pack("=iBxxx", 1, 0))),       # the same, to be done by the loopback device
     r"tcp-ulp-(.+)": kernel_tcp,                                     # the kernel asks for these only if the PC's own root wants them
     r"fs-(.+)": mount,
 }
