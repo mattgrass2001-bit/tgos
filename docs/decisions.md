@@ -4122,8 +4122,11 @@ Open decisions that only the project's owner can take are not recorded here unti
 
 **TGOS counts the next starts of the running version at every shutdown with nothing loaded, so that GRUB starts the previous version after four starts that stop before greenboot's check**
 
-- **Status:** accepted; UNIT (E-273, [record](../evidence/fixes/count-next-starts/README.md)). A lab VM run is pending, and on a PC it
-  is **[UNTESTED]**. It widens [D-112](#d-112) from an update's first starts to every version's next starts.
+- **Status:** accepted; UNIT (E-273, [record](../evidence/fixes/count-next-starts/README.md)); VIRTUAL in a lab VM on `cb3eb86`, one run
+  of each step ([records](../evidence/fixes/count-next-starts/vm-e273/README.md)): the count, four stopped starts and four failed
+  checks each ending in the previous version, and a menu choice kept for one start when both entries have this code. With 0.1.8 as
+  the second entry, a choice of it in the boot menu during a count makes 0.1.8 the default (its greenboot takes the count for GRUB's
+  fallback). On a PC it is **[UNTESTED]**. It widens [D-112](#d-112) from an update's first starts to every version's next starts.
 - **Decided:** 2026-12-16 (E-273), after the coordinator gave [KI-151](known-issues.md) to the install thread and the audit thread
   agreed.
 - **Context:** since [D-115](#d-115) (`dev`, E-258) a Protected Gaming Mode start that cannot check or measure the system's files
