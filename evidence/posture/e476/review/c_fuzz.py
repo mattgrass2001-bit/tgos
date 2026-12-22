@@ -2,7 +2,7 @@
 import json, random, sys
 from h import *
 import tgos.policy.posture as ps
-R = random.Random(476)
+R = random.Random(int(sys.argv[2]) if len(sys.argv) > 2 else 476)      # N [SEED]
 N = int(sys.argv[1])
 P = lambda *a: R.choice(a)
 DEV = ["1002.0300.1022.ivhd.f.amdgpu.1", "1002.0300.1022.ivhd.f.-.0", "1002.0380.root.ivhd.-.radeon.1", "8086.0200.root.dmar.f.e1000e.0",
