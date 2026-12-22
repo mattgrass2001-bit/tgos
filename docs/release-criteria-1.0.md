@@ -98,7 +98,7 @@ E- numbers are rows of [DEVELOPMENT.md](../DEVELOPMENT.md) section 4, KI- number
 | 5.9 | KDE's compositor restarts behind a full-screen program | U | **shown** with a program drawn in software (UNIT, the image's own Plasma, E-359): another compositor after 0.3 to 0.4 s, three times, in the same session. The X11 program in front ends, and so does the dashboard; both can be opened again. A real graphics card is left out (4.3) |
 | 5.11 | Two controllers with the same identifiers | V | **shown** with made-up controllers (VIRTUAL, E-362, [VM](../evidence/edge-cases-1.0/vm/README.md)): both are there, the person may read both, and a button belongs to one of them only |
 | 5.12 | No internet in the first week | U, V | **partly**: as 2.8 |
-| 5.13 | Seven days without a restart | V | **to run** |
+| 5.13 | Seven days without a restart | V | **partly** (VIRTUAL, E-422, [VM](../evidence/edge-cases-1.0/vm/five-hours-without-a-restart.txt)): five hours with the desktop open, nothing grows but a little memory. Seven days need a machine that stays on: GitHub's end after six hours |
 | 5.14 | The time zone changes while an update is scheduled | U | **shown** (UNIT, the image's own systemd, E-354): the timer moves to 4 o'clock of the new zone without a restart |
 | 5.15 | A network folder with games that cannot be reached at the start | V | **shown** (VIRTUAL, E-362, [VM](../evidence/edge-cases-1.0/vm/README.md)): with an NFS and a Windows share that do not answer, both without `nofail`, the desktop's target is reached after 18 s and the start is healthy. systemd tries the NFS share for two minutes more in the background |
 | 5.16 | The dashboard is started 30 times at once | U | **shown** (UNIT, real GTK, E-351): one window, one process at the end |
@@ -206,7 +206,7 @@ The owner's proposal of 2026-12-22, "engineering targets, not official certifica
 | Starts in a row without a fault | 50 | **shown** (VIRTUAL, E-364, [output](../evidence/edge-cases-1.0/vm/fifty-starts.txt)): 50 of 50 protected starts, 36 minutes, each with the expected verdict and no failed unit. Two more VMs did 383 and 381 starts in a row, and none waited or failed (E-421; the verdict was not read there). No real PC did 50 in a row |
 | Cycles of update and way back | 10 | Ten of ten with the image's real programs (UNIT, E-450). To run in a VM |
 | Cycles of sleep and wake-up | 50 | **shown** (VIRTUAL, E-414, [output](../evidence/edge-cases-1.0/vm/fifty-sleeps.txt)): 50 of 50 without a restart between them, each with the expected verdict. A VM has no graphics card and no S3 sleep; the development PC did five of five (PHYSICAL, E-340) |
-| Days without a restart | 7 | To run in a VM, on a PC that stays on |
+| Days without a restart | 7 | Five hours in a VM (VIRTUAL, E-422). To run in a VM, on a PC that stays on |
 | Protected matches per title that is called supported | 10 | Not something the project can run. So no title is called supported on the project's word; [the matrix](game-compatibility-matrix.md) says what was seen |
 | Physical PCs | at least 3 | One. The project has no others, so 1.0 has to say on how many PCs it was seen |
 | Unexplained false passes of a security check | 0 | None known. Every one that was found is explained and closed ([known-issues.md](known-issues.md)) |

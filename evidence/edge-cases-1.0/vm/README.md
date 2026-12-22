@@ -35,6 +35,7 @@ failed once was not looked for in the runs of E-362.
 | 5.8 | [the-desktop-on-a-full-disk-0.1.8](the-desktop-on-a-full-disk-0.1.8.txt) | 0.1.8 | **failed**, 9 of 11 checks |
 | 5.8 | [the-desktop-on-a-full-disk](the-desktop-on-a-full-disk.txt) | dev-g0c2a0a4 | passed, 11 of 11 checks |
 | 5.11 | [two-controllers-with-the-same-ids](two-controllers-with-the-same-ids.txt) | dev-g0349400 | passed, 5 of 5 checks |
+| 5.13 | [five-hours-without-a-restart](five-hours-without-a-restart.txt) | dev-g8a7ca19 | passed, 9 of 9 checks |
 | 5.15 | [a-network-folder-that-is-not-there](a-network-folder-that-is-not-there.txt) | dev-g0349400 | passed, 4 of 4 checks |
 | 7.1 | [the-dashboard-ends](the-dashboard-ends.txt) | dev-g0349400 | passed, 5 of 5 checks |
 | 7.2, 7.4, 7.14 | [services-go-and-come](services-go-and-come.txt) | dev-g0349400 | passed, 6 of 6 checks |
@@ -60,6 +61,9 @@ failed once was not looked for in the runs of E-362.
 | of the release criteria | [fifty-starts](fifty-starts.txt) | dev-g0349400 | passed, 50 of 50 checks |
 | KI-232 | [starts-until-one-waits-1](starts-until-one-waits-1.txt) | dev-gfec1ff4 | passed, 2 of 2 checks |
 | KI-232 | [starts-until-one-waits-2](starts-until-one-waits-2.txt) | dev-gfec1ff4 | passed, 2 of 2 checks |
+| KI-233 | [an-old-boot-menu-and-new-kernel-arguments](an-old-boot-menu-and-new-kernel-arguments.txt) | dev-gd6b0eb7 | passed, 13 of 13 checks |
+| KI-260 | [an-old-boot-menu-and-the-2011-certificates-1](an-old-boot-menu-and-the-2011-certificates-1.txt) | dev-g366fb07 | **failed**, 13 of 17 checks |
+| KI-260 | [an-old-boot-menu-and-the-2011-certificates](an-old-boot-menu-and-the-2011-certificates.txt) | dev-g6525fdd | **failed**, 17 of 20 checks |
 <!-- end of the table -->
 
 Pictures: the password's prompt of the encrypted disk ([before](pictures/german-keyboard-1-the-prompt.png), [after](pictures/german-keyboard-2-after-the-password.png)). It is
