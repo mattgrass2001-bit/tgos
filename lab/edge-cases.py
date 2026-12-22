@@ -1175,22 +1175,48 @@ while True:
 """
 
 
+OPENS = ("for i in $(seq 180); do [ -n \"$(pgrep -u {0} -f {1})\" ] && break; sleep 1; done; sleep 20; "
+         "[ -n \"$(pgrep -u {0} -f '^/usr/bin/kwin_wayland')\" ] && [ -n \"$(pgrep -u {0} -f {1})\" ]")
+
+
+def nothing_free_at_the_login(v: Edge) -> None:
+    """The next start has a full disk, and the login screen comes up when not one block is free."""
+    rest = "for n in 1 2 3; do sudo dd if=/dev/urandom of=/var/tgos-lab-full-{0}$n bs=4k status=none; sync; done"
+    v.fill("/var", 0)
+    v.out(rest.format("a"))
+    v.restart()                                            # which gives a few MB back
+    v.out(f"sudo systemctl stop plasmalogin.service; sleep 5; {rest.format('b')}; sudo systemctl start plasmalogin.service")
+    free = v.out("df --output=avail -B1 /var | tail -1")
+    v.r.check(free.isdigit() and int(free) < 1 << 20, f"free on /var while the screen comes up: {free} bytes")
+
+
+def why_no_login_screen(v: Edge) -> None:
+    v.r.say(v.out("systemctl status plasmalogin.service --no-pager -l | head -40; ps -o pid,etimes,stat,args -u plasmalogin; coredumpctl --no-pager --no-legend 2>&1 | tail -8; "
+                  "sudo ls -la /var/lib/plasmalogin /var/lib/plasmalogin/.cache; sudo lsattr /var/lib/plasmalogin/.cache; "
+                  "echo '--- its journal'; sudo journalctl -b -o short-monotonic --no-hostname --no-pager _UID=$(id -u plasmalogin) + _SYSTEMD_UNIT=plasmalogin.service | tail -90"))
+
+
+@case("5.8 KI-229", 25)
+def the_login_screen_on_a_full_disk(v: Edge):
+    """KI-229 again and again: --rounds full disks before the login screen, each after a start with room. The audit records go to the journal too in every other round."""
+    screen = OPENS.format("plasmalogin", "plasma-login-greeter")
+    v.out("sudo systemctl unmask plasmalogin.service")
+    for n in range(1, v.rounds + 1):
+        v.out(f"sudo systemctl {'enable' if n % 2 else 'disable'} systemd-journald-audit.socket")
+        v.restart()
+        v.r.check(v.ssh(screen)[0] == 0, f"round {n}: with room the login screen opens")
+        nothing_free_at_the_login(v)
+        v.r.check(opened := v.ssh(screen)[0] == 0, f"round {n}: with no free block the login screen opens")
+        if not opened:
+            why_no_login_screen(v)
+        v.empty("/var")
+
+
 @case("5.8", 15)
 def the_desktop_on_a_full_disk(v: Edge):
     """KI-229 on a whole PC, with SELinux: not one block is free when it starts. First its login screen, then the desktop of a person who is
     logged in by plasmalogin itself. (lab/cloud/install-disk.sh switches plasmalogin off.)"""
-    opens = ("for i in $(seq 180); do [ -n \"$(pgrep -u {0} -f {1})\" ] && break; sleep 1; done; sleep 20; "
-             "[ -n \"$(pgrep -u {0} -f '^/usr/bin/kwin_wayland')\" ] && [ -n \"$(pgrep -u {0} -f {1})\" ]")
-    screen, desktop = opens.format("plasmalogin", "plasma-login-greeter"), opens.format("tgos", "/usr/bin/plasmashell")
-
-    def full() -> None:
-        rest = "for n in 1 2 3; do sudo dd if=/dev/urandom of=/var/tgos-lab-full-{0}$n bs=4k status=none; sync; done"
-        v.fill("/var", 0)
-        v.out(rest.format("a"))
-        v.restart()                                        # which gives a few MB back
-        v.out(f"sudo systemctl stop plasmalogin.service; sleep 5; {rest.format('b')}; sudo systemctl start plasmalogin.service")
-        free = v.out("df --output=avail -B1 /var | tail -1")
-        v.r.check(free.isdigit() and int(free) < 1 << 20, f"free on /var while the screen comes up: {free} bytes")
+    screen, desktop = OPENS.format("plasmalogin", "plasma-login-greeter"), OPENS.format("tgos", "/usr/bin/plasmashell")
 
     def none_refused(what: str) -> None:
         refused = refused_by_selinux(v)
@@ -1200,15 +1226,17 @@ def the_desktop_on_a_full_disk(v: Edge):
     v.out("sudo systemctl unmask plasmalogin.service")
     v.restart()
     v.r.check(v.ssh(screen)[0] == 0, "with room the login screen opens")
-    full()
-    v.r.check(v.ssh(screen)[0] == 0, "with no free block the login screen opens")
+    nothing_free_at_the_login(v)
+    v.r.check(opened := v.ssh(screen)[0] == 0, "with no free block the login screen opens")
+    if not opened:
+        why_no_login_screen(v)
     v.r.say(v.out("sudo getenforce; sudo lsattr -d /var/lib/plasmalogin/.cache"))
     none_refused("the login screen's steps")
     v.empty("/var")
     v.out("printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
     v.restart()
     v.r.check(v.ssh(desktop)[0] == 0, "with room the desktop opens")
-    full()
+    nothing_free_at_the_login(v)
     v.r.check(v.ssh(desktop)[0] == 0, "with no free block the desktop opens")
     v.r.say(v.out("lsattr -d ~/.cache; coredumpctl --no-pager --no-legend 2>&1 | tail -5"))
     none_refused("the desktop's steps")
