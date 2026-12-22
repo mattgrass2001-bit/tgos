@@ -32,14 +32,19 @@ installed from a LAB unattended ISO of `dev` at `c0e5c10`, built in the lab (its
 | the unit's line | "the walk synced its filesystem 68 times in 68.6 s (67 for its own 64 MiB, 0 for the system's Dirty, 1 at its end)" | (no pacing) |
 | objects | 172,241 switched on, 17,482 skipped | 172,209 and 17,480 |
 | post-copy | 251.33 s to 254.41 s (about 3 s) | about 4 s |
-| peak `Dirty` during the walk | 68,320 kB | up to about 355 MB (E-269's reason) |
+| peak `Dirty` during the walk (2 s samples) | 68,320 kB (at 184.0 s) | about 445 MB (444,600 kB at 176.0 s in B1's writeback.log; run A2 reached 355 MB) |
 | power-profile switches during the walk | 6 calls of 0.68 to 2.07 s (to `performance` 0.68, 1.06, 1.94 s; back 1.12, 2.07, 1.50 s) | to `performance` 1.73 s, back **18.60 s** |
-| TuneD's `bootc loader-entries set-options-for-source` calls | 12 calls, each seen for 0.2 to 1.8 s (the probe looks about every 0.2 s) | answers at 128.2, 139.1 and 146.9 s |
-| `mount -o remount,rw` | 12 calls, each seen for 0.2 to 1.8 s; 2 samples in D state in `wb_wait_for_completion` | a remount in D state for several seconds (9 samples, `sync_filesystem` → `wb_wait_for_completion`) |
+| TuneD's `bootc loader-entries set-options-for-source` calls | 12 calls (2 per switch), each seen for 0.2 to 1.8 s: first to last seen, so a lower bound | answer times only: 128.2, 139.1 and 146.9 s (no count recorded) |
+| `mount -o remount,rw` | 12 calls, each seen for 0.2 to 1.8 s; 2 samples of a `mount` in D state in `wb_wait_for_completion` (not tied to a given `bootc` call) | a remount in D state for several seconds (9 samples, `sync_filesystem` → `wb_wait_for_completion`) |
 
-What this shows: with the pacing, a profile switch during the walk took at most 2.07 s instead of 18.6 s, and `Dirty`
-stayed under 70 MB. The cost: the walk took 130.8 s instead of 69.1 s, and its syncs took 68.6 s of that. The syncs about
-double the walk's time in this VM.
+What this shows, for this one run: with the pacing, the six switch calls during the walk took 0.68 to 2.07 s, and `Dirty`
+stayed under 70 MB. The one unpaced run with a slow switch (E-231 B1, another build) had 18.6 s; the unpaced run A1 of the
+same step had 1.0 s, and why the two differed was not shown. So whether the pacing caused the difference is not shown: one
+run each, VIRTUAL.
+
+The cost: the syncs took 68.6 s (the sum of the `syncfs` calls, 52 % of the walk's 130.8 s). Without them the walk would
+have taken about 62 s; E-231's unpaced walk on another build took 69.1 s. A same-night unpaced run was not made, so the
+slowdown of about 1.9 times is an estimate.
 
 ## What this does not show
 
