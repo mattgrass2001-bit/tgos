@@ -1580,6 +1580,91 @@ def a_slow_disk(v: Edge):
     v.verdict()
 
 
+OTHER_PROGRAM = """import os, sys, time
+fd = os.open("/var/lab-other", os.O_WRONLY | os.O_CREAT, 0o600)
+while not os.path.exists("/var/lab-stop"):
+    begin = time.monotonic()
+    os.pwrite(fd, os.urandom(4096), 0)
+    os.fdatasync(fd)
+    print(round(begin, 2), round(time.monotonic() - begin, 3), flush=True)
+    time.sleep(0.2)
+"""
+COPY = """import fcntl, glob, os, random
+files = glob.glob("/sysroot/ostree/repo/objects/??/*.file")
+random.Random(1).shuffle(files)
+for i in range(256):
+    os.makedirs(f"/var/lab-walk/objects/{i:02x}")
+for f in files:
+    if not os.path.islink(f):
+        with open(f, "rb") as old, open("/var/lab-walk/objects/" + "/".join(f.split("/")[-2:]), "xb") as new:
+            fcntl.ioctl(new, 0x40049409, old.fileno())
+os.sync()
+print(len(files), "files copied")
+"""
+WALK = """import importlib.machinery, importlib.util, json, sys, time
+from pathlib import Path
+sys.dont_write_bytecode = True
+loader = importlib.machinery.SourceFileLoader("walk", "/usr/libexec/tgos/tgos-verity-migrate")
+m = importlib.util.module_from_spec(importlib.util.spec_from_loader("walk", loader))
+loader.exec_module(m)
+disk = lambda: int(Path("/sys/block/vda/stat").read_text().split()[6])      # 512-byte sectors that the disk took
+begin, at_first = time.monotonic(), disk()
+counts = m.enable_objects(Path("/var/lab-walk"))
+print(json.dumps({"begin": round(begin, 2), "end": round(time.monotonic(), 2), "written_mib": m.own_written() >> 20, "disk_mib": (disk() - at_first) >> 11, **counts}))
+"""
+
+
+@case("KI-270", 60)
+def others_while_the_files_get_fs_verity(v: Edge):
+    """After an update tgos-verity-migrate gives every file fs-verity. On a slow disk each sync of that walk held up whatever another program wanted on the disk for good, a login among them.
+    Here the PC's own program walks over copies of all the repository's files, made in no particular order, as an update brings them, and without fs-verity, on a disk that writes 15 MB/s, while
+    another program writes 4 KiB for good five times a second and somebody logs in every two seconds."""
+    put = lambda name, text: v.out(f"echo {base64.b64encode(text.encode()).decode()} | base64 -d > /var/tmp/{name}")
+    spread = lambda t: f"{len(t)} times, median {t[len(t) // 2]:.2f} s, 9 of 10 within {t[len(t) * 9 // 10]:.2f} s, worst {t[-1]:.2f} s"
+    v.out("sudo systemctl stop tgos-verity-migrate.timer tgos-verity-migrate.path tgos-verity-migrate.service")
+    put("lab-copy.py", COPY)
+    v.r.say(v.out("sudo python3 -I /var/tmp/lab-copy.py; echo 3 | sudo tee /proc/sys/vm/drop_caches >/dev/null"))
+    v.r.say(v.out("find /var/lab-walk/objects -name '*.file' | wc -l; cat /sys/block/vda/queue/scheduler /sys/block/vda/queue/rotational /sys/block/vda/queue/wbt_lat_usec"))
+    put("lab-other.py", OTHER_PROGRAM)
+    put("lab-walk.py", WALK)
+    v.qmp("block_set_io_throttle", device="disk0", bps=0, bps_rd=0, bps_wr=15_000_000, iops=0, iops_rd=0, iops_wr=0)
+    v.out("sudo systemd-run --unit=lab-other --collect sh -c 'exec python3 -I /var/tmp/lab-other.py >/var/tmp/lab-other.txt'")
+    logins = {"before": [], "during": []}
+
+    def login(when: str, command: str) -> int:
+        begin = time.time()
+        rc = v.ssh(command)[0]
+        logins[when].append(time.time() - begin)
+        return rc
+
+    for _ in range(10):
+        login("before", "true")
+        time.sleep(2)
+    v.out("sudo systemd-run --unit=lab-walk --collect -p Nice=19 -p IOSchedulingClass=idle -p MemoryHigh=512M sh -c 'exec python3 -I /var/tmp/lab-walk.py >/var/tmp/lab-walk.json'")
+    end = time.time() + 3000 * SLOWER
+    while login("during", "systemctl is-active -q lab-walk.service") == 0 and time.time() < end:
+        time.sleep(2)
+    v.out("sudo touch /var/lab-stop")
+    v.qmp("block_set_io_throttle", device="disk0", bps=0, bps_rd=0, bps_wr=0, iops=0, iops_rd=0, iops_wr=0)
+    said = v.out("cat /var/tmp/lab-walk.json")
+    try:
+        walk = json.loads(said)
+    except ValueError:
+        raise Failed(f"the walk did not end or said nothing: {said[-500:]}")
+    v.r.say(f"the walk took {walk['end'] - walk['begin']:.0f} s: {said}")
+    v.r.check(walk["enabled"] > 1000 and not walk["stop"] and not walk["left"], f"{walk['enabled']} files got fs-verity")
+    waits = [tuple(map(float, line.split())) for line in v.out("cat /var/tmp/lab-other.txt").splitlines() if re.fullmatch(r"[0-9.]+ [0-9.]+", line)]
+    before = sorted(w for t, w in waits if t + w < walk["begin"])
+    during = sorted(w for t, w in waits if t + w >= walk["begin"] and t < walk["end"])
+    if not before or not during:
+        raise Failed(f"the other program wrote {len(before)} times before the walk and {len(during)} times during it")
+    v.r.say(f"the other program before the walk: {spread(before)}")
+    v.r.say(f"logins before the walk: {spread(sorted(logins['before']))}")
+    v.r.check(during[-1] < 5 * SLOWER and during[len(during) // 2] < 0.5 * SLOWER, f"another program's write during the walk: {spread(during)}")
+    v.r.check(max(logins["during"]) < 5 * SLOWER, f"a login during the walk: {spread(sorted(logins['during']))}")
+    v.out("sudo rm -rf /var/lab-walk /var/lab-other /var/lab-stop")
+
+
 @case("7.13", 10)
 def checks_under_load(v: Edge):
     v.out("sudo systemd-run --unit=lab-load bash -c 'for i in $(seq 32); do (while :; do :; done) & done; "

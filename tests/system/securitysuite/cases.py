@@ -1457,12 +1457,13 @@ echo "uptime=$(cut -d. -f1 /proc/uptime)"
 """
 
 
-def wait_verity_walk(ctx: Ctx, timeout: int = 900) -> str:
+def wait_verity_walk(ctx: Ctx, timeout: int = 3600) -> str:
     """Wait until TGOS has given the files fs-verity, when this boot is the one that does it (tgos-verity-migrate.timer, two minutes into
     the first start after the update that brings it, D-115). It reads and marks the whole repository once, and a lab VM answers slowly
     meanwhile: in 0.1.9's release run the cases of these minutes took 10 to 25 times as long, and N-12 got no answer for 20 s. The
     suite is about enforcement, not about these minutes; how slow they are is measured on its own
-    (evidence/fixes/verity-pacing/vm-update-path/). Returns what was seen, for verity-walk.txt."""
+    (evidence/fixes/verity-pacing/vm-update-path/). The walk took 631 s there; since D-238 it rests as long as it works, and it has no
+    deadline. Returns what was seen, for verity-walk.txt; it begins with "NOT" when the time was not enough."""
     t0, seen = time.time(), {}
     while time.time() - t0 < timeout:
         rc, out, _ = ctx.lab.sudo(WALK_PROBE, timeout=120)
@@ -1541,6 +1542,8 @@ def enter_phase(ctx: Ctx, ph: Phase) -> None:
         walk = wait_verity_walk(ctx)
         log(f"fs-verity: {walk}")
         ctx.phase_evidence.append(ctx.write(pdir, "verity-walk.txt", walk))
+        if walk.startswith("NOT"):                       # what follows would measure the walk, and a later start would not be pinned
+            ctx.phase_problems.append(f"the walk that gives the files fs-verity had {walk}")
 
 
 def leave_phase(ctx: Ctx, ph: Phase) -> None:
