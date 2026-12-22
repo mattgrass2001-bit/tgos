@@ -1196,13 +1196,30 @@ def nothing_free_at_the_login(v: Edge) -> None:
     if time.time() - began > 90 * SLOWER:
         v.r.say(v.out("systemd-analyze; systemd-analyze blame --no-pager | head -12; systemctl --failed --no-legend --plain; systemctl list-jobs --no-pager; "
                       "echo '--- what waited or gave up'; sudo journalctl -b -o short-monotonic --no-hostname --no-pager | "
-                      "grep -iE 'timed out|timeout|SIGKILL|SIGABRT|watchdog|no space|failed|dumped' | head -60"))
+                      "grep -iE 'timed out|timeout|SIGKILL|SIGABRT|watchdog|no space|failed|dumped' | grep -vE 'resolve group|parse ACL|insert module|clocksource' | head -60; "
+                      "echo '--- the journal service, every three seconds'; sudo cat /run/lab-journald.txt"))
 
 
 def why_no_login_screen(v: Edge) -> None:
-    v.r.say(v.out("systemctl status plasmalogin.service --no-pager -l | head -40; ps -o pid,etimes,stat,wchan:30,args -u plasmalogin; coredumpctl --no-pager --no-legend 2>&1 | tail -8; "
+    v.r.say(v.out("systemctl status plasmalogin.service --no-pager -l | head -40; echo '--- what waits in the kernel'; ps -eo pid,etimes,stat,wchan:30,args | awk '$3 ~ /^D/'; "
+                  "for p in $(pidof systemd-journald) $(ps -eo pid,stat | awk '$2 ~ /^D/ {print $1}'); do echo \"$p $(cat /proc/$p/comm)\"; sudo cat /proc/$p/stack; done; ps -o pid,etimes,stat,wchan:30,args -u plasmalogin; coredumpctl --no-pager --no-legend 2>&1 | tail -8; "
                   "sudo ls -la /var/lib/plasmalogin /var/lib/plasmalogin/.cache; sudo lsattr /var/lib/plasmalogin/.cache; "
                   "echo '--- its journal'; sudo journalctl -b -o short-monotonic --no-hostname --no-pager _UID=$(id -u plasmalogin) + _SYSTEMD_UNIT=plasmalogin.service | tail -90"))
+
+
+# In some starts with a full disk systemd-journal-flush.service waits for its whole limit of 90 seconds (E-424): what the journal service does in that time.
+JOURNALD_BOX = r"""
+for n in $(seq 45); do
+  p=$(pidof systemd-journald)
+  {
+    echo "== at $(cut -d' ' -f1 /proc/uptime) s: journald $p, $(awk '{print "state " $3 ", " $14 " ticks user, " $15 " kernel"}' /proc/$p/stat), flush: $(systemctl show -P ActiveState systemd-journal-flush), free: $(df --output=avail -B1 /var | tail -1)"
+    cat /proc/$p/stack
+    ls -l /proc/$p/fd | grep -o '/[^ ]*journal.*'
+    for q in $(ps -eo pid,stat | awk '$2 ~ /^D/ {print $1}'); do [ "$q" = "$p" ] || { echo "also waits: $q $(cat /proc/$q/comm)"; cat /proc/$q/stack; }; done
+  } >>/run/lab-journald.txt 2>&1
+  sleep 3
+done
+"""
 
 
 @case("5.8 KI-229", 25)
@@ -1210,6 +1227,10 @@ def the_login_screen_on_a_full_disk(v: Edge):
     """KI-229 again and again: --rounds full disks before the login screen, each after a start with room. The audit records go to the journal too in every other round."""
     screen = OPENS.format("plasmalogin", "plasma-login-greeter")
     v.out("sudo systemctl unmask plasmalogin.service")
+    unit = ("[Unit]\nDefaultDependencies=no\nAfter=systemd-journald.service\n[Service]\nExecStart=/usr/bin/bash /etc/lab-journald-box.sh\n[Install]\nWantedBy=sysinit.target\n")
+    for name, text in (("/etc/lab-journald-box.sh", JOURNALD_BOX), ("/etc/systemd/system/lab-journald-box.service", unit)):
+        v.out(f"echo {base64.b64encode(text.encode()).decode()} | base64 -d | sudo tee {name} >/dev/null")
+    v.out("sudo restorecon -R /etc/lab-journald-box.sh /etc/systemd; sudo systemctl daemon-reload; sudo systemctl enable lab-journald-box.service")
     for n in range(1, v.rounds + 1):
         v.out(f"sudo systemctl {'enable' if n % 2 else 'disable'} systemd-journald-audit.socket")
         v.restart()

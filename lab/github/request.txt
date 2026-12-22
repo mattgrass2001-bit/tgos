@@ -5,4 +5,3 @@
 # A push that changes this file starts them; an empty list starts nothing.
 login-1 the-login-screen-on-a-full-disk --rounds 25
 login-2 the-login-screen-on-a-full-disk --rounds 25
-full-disk updates full-disk

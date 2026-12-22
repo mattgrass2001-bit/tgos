@@ -131,7 +131,7 @@ def test_a_disk_that_went_on_is_not_joined_with_the_old_memory(pc, monkeypatch):
 PLAN = re.search(r"python3 -I - <<'EOF' >>\"\$GITHUB_OUTPUT\"\n(.*?)\n +EOF", (REPO / ".github/workflows/lab-long.yml").read_text(), re.S)[1]
 
 
-@pytest.mark.parametrize("line, parts, said", [("pc 168 5.2", 3 * 34, "pc 5.2 168 60"), ("prompt 12 5", 3, "prompt 5 12 60"), ("pc 0.5 0.25 5", 3 * 3, "pc 0.25 0.5 5"), ("", 0, "")])
+@pytest.mark.parametrize("line, parts, said", [("pc 168 5.2", 5 * 34, "pc 5.2 168 60"), ("prompt 12 5", 3, "prompt 5 12 60"), ("pc 0.5 0.25 5", 5 * 3, "pc 0.25 0.5 5"), ("", 0, "")])
 def test_the_workflow_has_enough_parts(tmp_path, line, parts, said):
     (tmp_path / "lab/github").mkdir(parents=True)
     (tmp_path / "lab/github/long.txt").write_text(f"# a comment\n{line}\n")

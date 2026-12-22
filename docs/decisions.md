@@ -184,6 +184,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-190](#d-190) | No made-up microphone in the image for games that crash without one | working default; the owner has not answered | 2026-12-22 |
 | [D-195](#d-195) | A copy of the system's disk that is connected too is told at each login; TGOS does not choose between the two | accepted; UNIT | 2026-12-22 |
 | [D-196](#d-196) | An old installation's boot loader (KI-233) waits for the base's newer bootupd; TGOS does not move the menu itself | accepted; VIRTUAL | 2026-12-22 |
+| [D-197](#d-197) | Runs of days in a VM that moves between GitHub's machines: the hours in which it runs count for the 1.0 criteria | accepted | 2026-12-22 |
 | [D-200](#d-200) | Games of every launcher are recognised by the store's id, then by their whole name; a Wine prefix is read when a launcher names it | accepted; extends D-046 | 2026-12-22 |
 | [D-201](#d-201) | A launcher's database is read from a copy, all launchers together get a time limit, and Steam's games never wait for them | accepted | 2026-12-22 |
 | [D-205](#d-205) | The image leaves the desktop without a share of the graphics card's memory until a test on a real card has shown what a share does | done: the test ran (E-444), and D-206 follows from it | 2026-12-22 |
@@ -5746,6 +5747,28 @@ patched packages (2026-12-22).**
 - **Consequences:** until then GRUB on such a PC stays as old as it is, and SB-5 says so. Going back from a version with 0.4 to one with 0.3.2 makes
   `bootloader-update.service` fail there (KI-234).
 - **Evidence:** E-420, E-423, [output](../evidence/edge-cases-1.0/vm/an-old-boot-menu-and-a-newer-bootupd.txt).
+
+### D-197
+
+**Runs of days are done in a VM that moves between GitHub's machines, and its running hours count (2026-12-22)**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-22, from the owner's cases 1.2, 5.13 and 11.7 and the criterion of seven days without a restart ([release-criteria-1.0.md](release-criteria-1.0.md)).
+- **Context:** no machine of the project stays on for a week. The owner's PC is theirs and is not to be asked for, a cloud container ends when nobody
+  works in it (that ended the first try of twelve hours at the password prompt), and GitHub ends a job after six hours.
+- **Decision:** at the end of a job QEMU stops the VM and writes its memory into a file; the next job goes on with it on another machine
+  ([.github/workflows/lab-long.yml](../.github/workflows/lab-long.yml), `lab/long-run.py`). The kernel, the services and the desktop in the VM stay the same start: its
+  `boot_id` is compared after each move. Only hours in which the VM runs are counted, never the pauses. The result names the number of moves.
+- **Rejected alternatives and why:**
+  1. A clock in the VM that runs faster. QEMU's `-icount` was tried in five runs for the password prompt, and none was usable; and memory that a service loses
+     grows with the work done, not with the clock.
+  2. Several runs of five hours, added up. A fault that needs a day to grow would never show.
+  3. A week on the owner's PC. They said that tests they would have to run are left out.
+- **Consequences:**
+  - The states of the VM are artifacts of a public workflow run for a day, the disk as installed for ten. They hold the published developer build and keys made for this one VM.
+  - Each move is a pause of about ten minutes that the VM's clock does not see. The lab sets the time of day afterwards, so a fault that comes from a wrong clock would be the lab's.
+  - It stays VIRTUAL. Nothing is said about a graphics card, a real TPM or heat over seven days.
+- **Evidence:** E-425.
 
 ### D-200
 **Games of every launcher are recognised by the store's id, then by their whole name; a Wine prefix is read when a launcher
