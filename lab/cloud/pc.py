@@ -276,15 +276,17 @@ class Pc:
         return what
 
     def first(self) -> int:
-        """systemd's number outside."""
-        end, p = time.time() + 10, self.outer.pid
+        """systemd's number outside. The programs before it (INIT's mount, for one) come and go while this looks."""
+        end = time.time() + 30
         while time.time() < end:
-            kids = Path(f"/proc/{p}/task/{p}/children").read_text().split()
-            if not kids:
-                return p
-            p = int(kids[0])
-            if Path(f"/proc/{p}/comm").read_text().strip() == "systemd":
-                return p
+            p = self.outer.pid
+            try:
+                while kids := Path(f"/proc/{p}/task/{p}/children").read_text().split():
+                    p = int(kids[0])
+                    if Path(f"/proc/{p}/comm").read_text().strip() == "systemd":
+                        return p
+            except (FileNotFoundError, ProcessLookupError):
+                pass
             time.sleep(0.02)
         raise RuntimeError("no PID 1")
 

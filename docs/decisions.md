@@ -177,6 +177,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-200](#d-200) | Games of every launcher are recognised by the store's id, then by their whole name; a Wine prefix is read when a launcher names it | accepted; extends D-046 | 2026-12-22 |
 | [D-201](#d-201) | A launcher's database is read from a copy, all launchers together get a time limit, and Steam's games never wait for them | accepted | 2026-12-22 |
 | [D-210](#d-210) | An update that did not get into the boot menu is told at the login, on the Updates page and in `status`, with the reason | accepted | 2026-12-22 |
+| [D-211](#d-211) | The help screen for the kernel's key opens by itself also while an update is pending: it is GRUB's second fallback, after the other version | accepted | 2026-12-22 |
 
 ## Records
 
@@ -5353,3 +5354,23 @@ names it (2026-12-22).**
   3. greenboot's trigger as the sign (`never_written`). It is also there after a power cut in the shutdown, which the next daily update repairs by itself.
 - **Consequences:** a power cut before the writing leaves no reason, and nothing is told; the next daily update loads the version again.
 - **Evidence:** E-450, [record](../evidence/update-recovery-edges/README.md), `tests/test_update_not_written.py`.
+
+### D-211
+**The help screen for the kernel's key opens by itself also while an update is pending: it is GRUB's second fallback, after the other version
+(2026-12-22).**
+- **Status:** accepted; `dev` (0.1.9).
+- **Situation:** when a PC does not trust the TGOS kernel's key, GRUB opens the entry `tgos-enroll-key` by itself, and it says what to do. TGOS's block
+  in `custom.cfg` set it as `fallback` only when nothing else was set. While an update waits for its first good start, greenboot has set
+  `fallback=1`, the other version. A BIOS update that forgets the keys and a loaded TGOS update can arrive with the same restart. Then GRUB
+  tried both versions, said "Failed to boot both default and fallback entries." and stayed in the menu without a word of help (KI-251).
+- **Decision:** the block adds the entry to whatever is set: `fallback="1 tgos-enroll-key"`. GRUB tries the entries one after the other.
+- **Why:** the other version keeps its turn first. A new version whose kernel this PC cannot start, while the old one's is trusted, still starts
+  the old one (KI-115).
+- **Rejected alternatives:**
+  1. The help screen before the other version. It would hold up every PC whose update brings a kernel that does not start, although the
+     version before works.
+  2. Leaving it to the entry's title in the menu, as before. A person who has just seen "bad shim signature" twice does not look at the last line.
+- **Consequences:** an ordinary start measures the same commands as before. A start with an update pending measures `set fallback=1
+  tgos-enroll-key` in PCR 8, and no check changes its result for that (`test_the_new_lines_change_no_verdict`). A `fallback` that the owner set
+  comes first, and the entry after it.
+- **Evidence:** E-451, [record](../evidence/update-recovery-edges/README.md): the real GRUB before and after (VIRTUAL).
