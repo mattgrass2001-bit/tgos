@@ -54,6 +54,8 @@ BASE_WANTS: tuple[tuple[str, str], ...] = (
 )
 # The programs the module's scripts run (its check() and inst_multiple); their interpreters are read from the scripts.
 PROGRAMS = ("sha256sum", "readlink", "lsattr", "sleep", "systemctl", "smartctl", "systemd-pcrextend")
+# Programs the scripts run that the module leaves to dracut's base modules (review RI8-6).
+BASE_PROGRAMS = ("mkdir", "cat", "mv")
 _PROGRAM_DIRS = ("usr/bin", "usr/sbin", "bin", "sbin", "usr/lib/systemd")
 # The base's /etc copy would win over the initrd's usr/lib file, and install() removes it.
 ABSENT = ("etc/ostree/prepare-root.conf",)
@@ -248,9 +250,10 @@ def read(path: Path, keep: Callable[[str], bool] = wanted) -> tuple[dict[str, En
             try:
                 read_cpio(stream, entries, keep)
                 # The rest of the part, to its end: a damaged end is found, and the zstd program is not cut off while it
-                # writes (review RI8-7).
-                while stream.read(1 << 20):
-                    pass
+                # writes (review RI8-7). dracut pads the archive with zeros; the kernel would unpack anything else.
+                while chunk := stream.read(1 << 20):
+                    if chunk.strip(b"\0"):
+                        raise ValueError(f"the {kind} part holds more than one archive")
                 done()
             except ValueError:
                 raise
@@ -387,7 +390,7 @@ def pin_problems(entries: dict[str, Entry], module: Path) -> list[str]:
         p = _start_link_problem(entries, target, unit)
         if p:
             problems.append(p)
-    for prog in PROGRAMS:
+    for prog in PROGRAMS + BASE_PROGRAMS:
         if not any(_program(entries, f"{d}/{prog}") for d in _PROGRAM_DIRS):
             problems.append(f"the program {prog} is missing")
     for path, (src, mode) in sorted(FILES.items()):

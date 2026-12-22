@@ -60,16 +60,24 @@ for path, (src, mode) in sorted(ir.FILES.items()):
     same = e is not None and e.data == (MOD / src).read_bytes()
     lines.append(f"  {'same' if same else 'DIFF'} /{path} {e.mode & 0o7777:04o} "
                  f"{hashlib.sha256(e.data).hexdigest()[:16]} {src}" if e and e.data is not None else f"  MISSING /{path}")
-lines += ["", "start links:"]
-for target, unit in ir.WANTS:
+lines += ["", "start links (the module's, then the base's that the pin needs):"]
+for target, unit in ir.WANTS + ir.BASE_WANTS:
     found = [n for n in ent if n.endswith(f"/{target}.wants/{unit}")]
     lines += [f"  /{n} -> {ent[n].data.decode()}" for n in found] or [f"  MISSING {target}.wants/{unit}"]
-lines += ["", "programs:"]
-for prog in ir.PROGRAMS:
-    lines.append(f"  {prog}: " + (", ".join(f"/{d}/{prog}" for d in ir._PROGRAM_DIRS
-                                            if f"{d}/{prog}" in ent and ent[f"{d}/{prog}"].kind == "file") or "MISSING"))
-found, sources = ir.manager_settings(ent)
-lines += ["", "the initrd's systemd reads, in order:"] + [f"  {x}" for x in sources] + [f"  result: {found}"]
+lines += ["", "programs (the module's, then the base's that its scripts run), each as the initrd finds it:"]
+for prog in ir.PROGRAMS + ir.BASE_PROGRAMS + ("bash", "sh"):
+    lines.append(f"  {prog}: " + (", ".join(f"/{d}/{prog} -> /{ir.resolve(ent, f'{d}/{prog}')}" for d in ir._PROGRAM_DIRS
+                                            if ir._program(ent, f"{d}/{prog}")) or "MISSING"))
+lines += ["", "the base's units that the pin needs, under /" + UNITS + ":"]
+lines += [f"  /{UNITS}/{u}: {ent[f'{UNITS}/{u}'].kind if f'{UNITS}/{u}' in ent else 'MISSING'}" for u in ir.BASE_UNITS]
+lines += ["", "every drop-in in systemd's unit directories (the module's are marked):"]
+lines += [f"  {'module' if n in ir.FILES else 'other '} /{n} ({ent[n].kind})" for n in sorted(ent)
+          if any(n.startswith(d + "/") for d in ir._UNIT_DIRS) and ".d/" in n and ent[n].kind != "dir"]
+lines += ["", "systemd's configuration files:"]
+lines += [f"  /{n} ({ent[n].kind})" for n in sorted(ent)
+          if (n in ir._MAIN_CONF or any(n.startswith(d + "/") for d in ir._CONF_DIRS)) and ent[n].kind != "dir"]
+found, sources, unread = ir.manager_settings(ent)
+lines += ["", "the initrd's systemd reads, in order:"] + [f"  {x}" for x in sources + unread] + [f"  result: {found}"]
 lines += ["", "the real root's half (image path, same as image/files?):"]
 for p in ROOT:
     got = root.get(p)

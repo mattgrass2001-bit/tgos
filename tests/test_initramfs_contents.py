@@ -57,6 +57,8 @@ def good_tree() -> dict[str, tuple[int, bytes]]:
     for target, unit in ir.BASE_WANTS:
         t[f"{ir.UNITS}/{target}.wants/{unit}"] = (LINK | 0o777, f"../{unit}".encode())
     t["usr/bin/bash"] = (FILE | 0o755, b"\x7fELF bash")
+    for prog in ir.BASE_PROGRAMS:
+        t[f"usr/bin/{prog}"] = (FILE | 0o755, f"\x7fELF {prog}".encode())
     t["usr/bin/sh"] = (LINK | 0o777, b"bash")
     # As in the published dev build: systemd's own file, the base's drop-in for another unit, Steam's limit.
     t["usr/lib/systemd/system.conf"] = (FILE | 0o644, b"[Manager]\n#CrashAction=freeze\n")
@@ -510,9 +512,55 @@ def test_settings_are_read_as_systemd_v262_reads_them(text, want):
 def test_a_part_whose_end_is_cut_after_the_trailer_is_refused(tmp_path, compress):
     """The compressed part is read to its end: a cut end, which the kernel would refuse, is found even when the archive's
     trailer came before it."""
-    main = newc([(n, m, d) for n, (m, d) in sorted(good_tree().items())]) + os.urandom(1 << 18)
+    main = newc([(n, m, d) for n, (m, d) in sorted(good_tree().items())]) + bytes(1 << 18)
     packed = {"gzip": lambda b: gzip.compress(b), "xz": lambda b: lzma.compress(b),
               "zstd": lambda b: subprocess.run(["zstd", "-q", "-c"], input=b, capture_output=True, check=True).stdout}[compress](main)
-    (tmp_path / "i.img").write_bytes(packed[:-4096])
+    (tmp_path / "i.img").write_bytes(packed[:-8])
     with pytest.raises(ValueError, match=f"zstd exited with|the {compress} part cannot be read"):
         ir.read(tmp_path / "i.img")
+
+
+@pytest.mark.parametrize("compress", ["gzip", "xz", pytest.param("zstd", marks=pytest.mark.skipif(
+    not shutil.which("zstd"), reason="no zstd program"))])
+def test_a_second_archive_after_the_trailer_of_the_compressed_part_is_refused(tmp_path, compress):
+    """The kernel reads on after a trailer, so a second archive could replace the module's files; dracut writes one."""
+    tree = good_tree()
+    main = newc([(n, m, d) for n, (m, d) in sorted(tree.items())])
+    main += newc([("usr/libexec/tgos-rawio-lock", FILE | 0o755, b"#!/bin/sh\nexit 0\n")])
+    packed = {"gzip": gzip.compress, "xz": lzma.compress,
+              "zstd": lambda b: subprocess.run(["zstd", "-q", "-c"], input=b, capture_output=True, check=True).stdout}[compress](main)
+    (tmp_path / "i.img").write_bytes(packed)
+    with pytest.raises(ValueError, match=f"the {compress} part holds more than one archive"):
+        ir.read(tmp_path / "i.img")
+
+
+@pytest.mark.parametrize("prog", ir.BASE_PROGRAMS)
+def test_the_base_programs_the_scripts_run_must_be_there(tmp_path, prog):
+    assert f"the program {prog} is missing" in problems(tmp_path, _with(good_tree(), {f"usr/bin/{prog}": None}))
+
+
+def test_the_scripts_run_no_other_program_from_outside_the_shell():
+    """Each command at the start of a script line is a shell builtin, a function of the script, or a program the check
+    requires (PROGRAMS, BASE_PROGRAMS): a new one has to be added to the check."""
+    builtins = {"if", "then", "else", "elif", "fi", "for", "while", "do", "done", "case", "esac", "set", "export", "echo",
+                "printf", "read", "exit", "return", "break", "continue", "local", "readonly", "true", "false", "shift", "[",
+                "test", "exec", ":", "wait", "trap", "unset", "cd", "{", "}", "!", "eval", "command", "kill"}
+    unknown = set()
+    for script in MODULE.glob("tgos-*.sh"):
+        text = script.read_text()
+        funcs = set(re.findall(r"^\s*([a-z_][a-z0-9_]*)\s*\(\)", text, re.M))
+        heredoc = None
+        for line in text.splitlines():
+            s = line.strip()
+            if heredoc is not None:                       # the body of a here-document is text
+                heredoc = None if s == heredoc else heredoc
+                continue
+            m = re.search(r"<<-?'?([A-Z]+)'?$", s)
+            heredoc = m[1] if m else None
+            if not s or s.startswith(("#", "((")) or re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", s):
+                continue
+            word = re.split(r"[\s;|&()]", s.lstrip("!({ "), maxsplit=1)[0]
+            if word and re.fullmatch(r"[a-z][a-z0-9_.-]*", word) and word not in builtins | funcs:
+                unknown.add((script.name, word))
+    allowed = set(ir.PROGRAMS) | set(ir.BASE_PROGRAMS)
+    assert {(n, w) for n, w in unknown if w not in allowed} == set()
