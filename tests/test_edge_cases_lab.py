@@ -115,8 +115,18 @@ class Dry(ec.Edge):
             return 0, f"Current boot: {self.runs_in}"
         if "systemctl --failed" in command or command == ec.AGAIN:
             return 0, self.again if command == ec.AGAIN else ""
-        if command.startswith("sudo rtcwake"):
+        if "exec systemctl suspend" in command:
             self.slept, self.awake = self.slept + 1, False
+        if command.startswith("systemctl is-failed"):
+            return 1, ""
+        if "/boot/efi/lab-full.bin" in command:
+            self.efi_full = "tee" in command
+        if command.startswith("df --output=avail -B1M /boot/efi"):
+            return 0, "5\nBOOT fedora"
+        if command == "systemctl show -P Result bootloader-update.service":
+            return 0, "exec-condition" if self.efi_full else "success"
+        if command == "sudo bootupctl status --print-if-available":
+            return 0, ""
         if command == "true":
             return (0 if self.awake else 255), ""
         if command.endswith("base64 -w0"):
@@ -141,7 +151,7 @@ class Dry(ec.Edge):
                 return 0, str(answer)
         return (3 if "tgos status" in command else 0), "1"
 
-    clock, again, awake = 0.0, "", True
+    clock, again, awake, efi_full = 0.0, "", True, False
 
     def start(self, extra="", wait=True, sb="on", **env):
         super().start(extra, wait, sb, **env)
@@ -216,9 +226,11 @@ class Idle(Dry):
     ends = "firmware page"
 
     def ssh(self, command, timeout=900):
+        if command.startswith("systemctl is-failed") or "exec systemctl suspend" in command:       # the sleep is refused
+            return 0, ""
+        if command.startswith("df --output=avail -B1M /boot/efi") or command == "systemctl show -P Result bootloader-update.service":
+            return 0, "exit-code"                                                      # bootupd ran, and failed
         rc, text = super().ssh(command, timeout)
-        if command.startswith("sudo rtcwake"):
-            return 1, "rtcwake: write error"
         if command == "systemctl show -P SubState lab-flatpak":
             return 0, "exited"
         if command.startswith("df --output=avail"):
@@ -254,13 +266,14 @@ class Idle(Dry):
     ("a-single-version-that-fails-its-check", ["the starts that greenboot made: ['firmware page']", "start 1 by hand: firmware page"]),
     ("neither-version-passes", ["stopped at each of its four starts", "still restarts the PC"]),
     ("older-version-chosen-while-the-way-back-is-pending", ["chosen after two stopped starts"]), ("wrong-clocks", ["the clock chip says"]),
+    ("a-new-boot-loader-on-a-full-efi-partition", ["MB free on the EFI partition", "was put off", "the next start updates it"]),
     ("full-boot-partition", ["/boot is full but for"]), ("sleep-with-a-loaded-update", ["the kernel says that it slept"]),
     ("services-go-and-come", ["the journal has ended", "tgos-protected-sysctl.service runs again"]), ("fifty-sleeps", ["did not sleep"]),
     ("sleep-while-a-flatpak-is-installed", ["the download runs", "the PC slept"]),
     ("a-device-after-the-check", ["one more PCI device: none"]),
     ("a-disk-with-read-errors", ["the kernel saw read errors: 0"]), ("a-usb-hub-goes", ["all four are gone"]), ("another-language", ["the system's language: 0"]),
     ("two-controllers-with-the-same-ids", ["only one of the two reports the button"]), ("the-dashboard-ends", ["the dashboard has ended"]),
-    ("general-mode-chosen-and-taken-back", ["General mode is chosen"]), ("a-firmware-update-that-loses-the-settings", ["Secure Boot is named"]), ("the-worst-possible-tuesday", ["the PC slept while the update came"])])
+    ("general-mode-chosen-and-taken-back", ["General mode is chosen"]), ("a-firmware-update-that-loses-the-settings", ["Secure Boot is named"]), ("the-worst-possible-tuesday", ["while the update came"])])
 def test_a_case_that_did_not_happen_does_not_pass(name, words, tmp_path, monkeypatch):
     """Second review of D-176, 6: a check of the end alone is content when nothing was cut off, chosen, filled or put to sleep."""
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)

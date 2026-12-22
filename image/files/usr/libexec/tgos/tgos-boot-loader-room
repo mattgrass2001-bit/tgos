@@ -1,0 +1,25 @@
+#!/usr/bin/bash
+# Whether a new boot loader fits on the EFI partition (KI-230, docs/decisions.md D-179). Runs before `bootupctl update` in bootloader-update.service.
+#
+# bootupd writes a whole second copy of the changed folder beside the old one and then exchanges the two, so that a power cut leaves one of them. It does
+# not look whether that fits, and when it does not, it leaves the half copy behind (bootupd 0.3.2, filetree.rs, apply_diff): the partition is full, also
+# for Windows, which shares it on some PCs, and that happens again at every start. So nothing is written unless it fits. The PC goes on with the boot
+# loader that it has, and `tgos status` shows its age (SB-5).
+#
+# Exit code 1 skips the service (ExecCondition=), and it is not a failed unit then. Whatever cannot be read here is left to bootupd.
+export LC_ALL=C
+esp=${1:-/boot/efi}
+new=${2:-/usr/lib/efi}
+[[ -n "$(bootupctl status --print-if-available 2>/dev/null)" ]] || exit 0
+mountpoint -q "$esp" || exit 0
+needs=$(du -skl --apparent-size "$new" 2>/dev/null | cut -f1)                # FAT has no hard links
+free=$(df --output=avail -k "$esp" 2>/dev/null | tail -n 1)
+[[ $needs =~ ^[0-9]+$ && $free =~ ^\ *[0-9]+$ ]] || exit 0
+# what an update that did not fit has left there is removed by bootupd before it writes
+left=$(du -skc "$esp"/EFI/.btmp.* 2>/dev/null | tail -n 1 | cut -f1)
+free=$((free + ${left:-0}))
+needs=$((needs + 1024))
+((free < needs)) || exit 0
+echo "<4>The boot loader on the EFI partition was not updated: $((free / 1024)) MB are free there, and the new one needs $((needs / 1024)) MB while it is written." \
+  "This PC goes on with the one it has. With more room, the next start updates it."
+exit 1

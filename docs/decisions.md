@@ -175,6 +175,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-176](#d-176) | TGOS settles a count of starts at every start, starts the next count right after greenboot's check instead of at the shutdown only, and never lets a count end in a version that never passed the check on this PC | accepted; UNIT, GRUB's part VIRTUAL; a VM run pending | 2026-12-22 |
 | [D-177](#d-177) | A new pair of update keys comes with a version that a key of the pair before signs; an old key that is not stolen signs along; version tags stay | accepted; UNIT with test keys; no real key was changed | 2026-12-22 |
 | [D-178](#d-178) | KDE's cache folder gets btrfs's attribute C (changed in place), so that the desktop opens on a full disk | accepted; UNIT with the image's own Plasma | 2026-12-22 |
+| [D-179](#d-179) | The installer looks for 16 MB on a shared EFI partition before it changes a file there, and stops when they are not there | accepted; UNIT, a VM run pending | 2026-12-22 |
 | [D-180](#d-180) | TGOS's initrd measures the start's security state into PCR 11 (lockdown, security modules, module signatures, the kexec latch, the IOMMU groups' types, PCI devices without a group), once no process can hold CAP_SYS_RAWIO; check K-13 shows it, not counted (`TGOS-MB-4`) | accepted; UNIT; no start has measured it | 2026-12-22 |
 | [D-181](#d-181) | `tgos attest` sends the firmware's events that name the PC without their data (GPT, boot entries, handoff tables, PCR 1, 3, 5 and 6), and an image's device path only as far as the checks show it; signed results hide the file-system identifiers of GRUB's text (`TGOS-PRIV-1`) | accepted; `dev` (0.1.9) | 2026-12-22 |
 | [D-182](#d-182) | `tgos attest` keeps one attestation key per verifier, so the results of two verifiers name two AKs (`TGOS-PRIV-1`) | accepted; `dev` (0.1.9) | 2026-12-22 |
@@ -5336,6 +5337,27 @@ patched packages (2026-12-22).**
   - The home folder's snapshots, if a person makes some, make one more copy of a file at its next change, and that needs room again.
 - **Evidence:** E-360, `tests/test_desktop_cache.py` (with a real btrfs), [full_home.sh](../evidence/edge-cases-1.0/tools/full_home.sh),
   [full_login_screen.sh](../evidence/edge-cases-1.0/tools/full_login_screen.sh).
+
+### D-179
+
+**The installer looks for room on a shared EFI partition before it changes a file there (2026-12-22)**
+
+- **Status:** accepted. UNIT (`tests/test_hands_on.py`: the section runs against five made-up partitions). Its first run with an ISO in a VM is under way.
+- **Decided:** 2026-12-22, from the owner's case 3.2 ([release-criteria-1.0.md](release-criteria-1.0.md)).
+- **Context:** an installation next to Windows on the same disk uses the EFI partition that Windows made. TGOS's boot files take 14 MB there.
+  Neither Anaconda nor bootupd, which copies them at the very end, looks whether they fit.
+- **Decision:** [shared-efi.ks](../image/installer/shared-efi.ks) looks at the partition before the first file on it is touched. With less than 16 MB,
+  counting the folder `EFI/fedora` that the installation replaces, the installer stops and says how much is free, how much is needed, and that no file
+  there was changed. `lab/image-iso.sh` refuses to build an ISO whose image has more boot files than that.
+- **Rejected alternatives and why:**
+  1. A second EFI partition for TGOS on the same disk. Firmware and Windows' own tools expect one for each disk, and Anaconda's automatic layout
+     takes the one that exists.
+  2. Leave out files, for example the fallback loader. The files are Fedora's signed set, and bootupd updates them as one.
+  3. Make room by deleting what other systems left there. TGOS does not touch another system's boot files.
+- **Consequences:** TGOS's two new partitions are in the empty space already when the installer stops, as when another Linux uses the same folder.
+  The person deletes them before the next try, or gives TGOS a disk of its own. Fedora's boot files may grow: then `lab/image-iso.sh` says so when
+  the ISO is built, and the number has to be raised in one place.
+- **Evidence:** `tests/test_hands_on.py`, `a-nearly-full-efi-partition` in [lab/install-cases.py](../lab/install-cases.py).
 
 ### D-180
 

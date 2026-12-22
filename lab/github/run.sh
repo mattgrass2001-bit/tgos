@@ -76,7 +76,7 @@ pc() {  # pc TAG [keys]: with "keys", version "one" of lab/key-cases.py, whose k
   local root name=pc; image "$1"
   if [[ ${2:-} == keys ]]; then step "versions with other keys"; name=one; python3 "$REPO/lab/key-cases.py" make "$STORE" "$root"; fi
   step "the installation"
-  "$REPO/lab/cloud/install-disk.sh" "$STORE" "$name" "$root" "$W/pc.raw"
+  LAB_SLOWER=1 "$REPO/lab/cloud/install-disk.sh" "$STORE" "$name" "$root" "$W/pc.raw"
   podman image unmount --all >/dev/null
   "$REPO/lab/vm-create.sh" tgos-dev --base "$W/pc.raw" --size 44G
   step "its first starts"

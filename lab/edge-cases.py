@@ -189,6 +189,11 @@ class Vm:
             if rc == 0 and new and new != old:
                 break
         else:
+            for _ in range(200):                           # it may come after a limit of systemd's, and then its journal says what it waited for
+                if self.ssh("true", 15)[0] == 0:
+                    self.failed_units("a start that took too long")
+                    break
+                wait(3)
             raise Failed(f"no new start within {360 * SLOWER:.0f} s")
         self.up()
 
@@ -292,9 +297,15 @@ class Edge(Vm):
         rc = self.ssh("systemctl is-active -q greenboot-success.target")[0]
         again = self.out(AGAIN)                            # `systemctl --failed` does not list a service that systemd starts again and again (KI-228)
         self.r.check(not again, f"{what}: no service is started again and again" + (f", but {again}" if again else ""))
-        if failed := self.out("systemctl --failed --plain --no-legend | cut -d' ' -f1 | xargs"):
-            self.r.say(f"{what}: failed units: {failed}")
+        self.failed_units(what)
         return self.r.check(ok and rc == 0, f"{what} (boot menu: {m}; check passed: {rc == 0}; grubenv: {env})")
+
+    def failed_units(self, what: str) -> None:
+        """No check, for a VM lacks things that some units want: which ones failed, and what the journal says of them and of devices that did not come."""
+        if failed := self.out("systemctl --failed --plain --no-legend | cut -d' ' -f1 | xargs"):
+            self.r.say(f"{what}: failed units: {failed}\n" + self.out(
+                f"for u in {failed}; do journalctl -b -o short-monotonic --no-hostname --no-pager -u $u | tail -12; done; "
+                "journalctl -b -o short-monotonic --no-hostname --no-pager | grep -iE 'zram|udev|modprobe|timed out|Dependency failed' | head -40"))
 
     def update(self, name: str, arrives: bool = True) -> None:
         self.serve(name)
@@ -320,14 +331,18 @@ class Edge(Vm):
         self.out(f"{WRITABLE.format(folder)}; sudo rm -f {folder}/tgos-lab-full*; sync; {AS_BEFORE.format(folder)}")
 
     def sleep(self, seconds: int) -> bool:
-        """To sleep as the menu's "Sleep" does it (logind and systemd; suspend-to-idle, for the VM's firmware has no other), and back by a key, or
-        at the latest by the clock chip. Whether the kernel says that it slept."""
+        """To sleep as the menu's "Sleep" does it (logind and systemd; suspend-to-idle, for the VM's firmware has no other), and back by a key. Whether the
+        kernel says that it slept. The clock chip does not wake this VM (seen once), so somebody has to press a key whatever happens."""
         count = "cat /sys/power/suspend_stats/success"
-        before = self.out(count)
-        if self.ssh(f"sudo rtcwake -m no -s {int((seconds + 60) * SLOWER)} && sudo systemctl suspend", 60)[0]:
-            return False
+        before, after = self.out(count), ""
+        # A unit of its own, and two seconds for the answer to get here: `systemctl suspend` may answer only after the sleep.
+        self.out("sudo systemctl stop lab-sleep.service 2>/dev/null; sudo systemctl reset-failed lab-sleep.service 2>/dev/null; "
+                 "sudo systemd-run --quiet --unit=lab-sleep --property=RemainAfterExit=yes bash -c 'sleep 2; exec systemctl suspend'")
         end = time.time() + (seconds + 120) * SLOWER
         while self.ssh("true", 5)[0] == 0 and time.time() < end:                             # until it answers no more
+            if self.ssh("systemctl is-failed -q lab-sleep.service", 10)[0] == 0:
+                self.r.say("the sleep was refused: " + self.out("journalctl -b -o cat --no-pager -u lab-sleep.service | head -4; systemd-inhibit --list --no-pager"))
+                return False
             time.sleep(1)
         time.sleep(seconds)
         while time.time() < end:
@@ -336,6 +351,8 @@ class Edge(Vm):
             if before.isdigit() and after.isdigit() and int(after) > int(before):
                 return True
             time.sleep(2)
+        self.r.say(f"it did not sleep (successes before: {before}, after: {after}):\n" + self.out(
+            "grep -H . /sys/power/suspend_stats/{success,fail,last_failed_*}; journalctl -b -o short-monotonic --no-hostname --no-pager | grep -iE 'PM: |suspend|freez|sleep' | tail -25"))
         return False
 
     def random_cuts(self, most: int = 3) -> str:
@@ -543,6 +560,60 @@ def full_boot_partition(v: Edge):
     v.update("kernel")
     v.restart()
     v.runs("kernel", "with room again the update arrives")
+
+
+OLDER_BOOT_LOADER = """
+import json
+p = "/boot/bootupd-state.json"
+state = json.load(open(p))
+efi = state["installed"]["EFI"]
+new = efi["meta"]["version"]
+efi["meta"].update(timestamp="2025-01-01T00:00:00Z", version="grub2-1:2.12-1.fc45,shim-16.1-1", versions=[{"name": "grub2", "rpm_evr": "1:2.12-1.fc45"}, {"name": "shim", "rpm_evr": "16.1-1"}])
+for name, f in efi["filetree"]["children"].items():
+    if "grubx64" in name:
+        f["sha512"] = f["sha512"][:-1] + ("0" if f["sha512"][-1] != "0" else "1")
+json.dump(state, open(p, "w"))
+print("bootupd now thinks that", efi["meta"]["version"], "is installed, not", new)
+"""
+
+
+@case("3.2", 15, p0=True)
+def a_new_boot_loader_on_a_full_efi_partition(v: Edge):
+    """KI-230: an update brings a new boot loader, and the EFI partition, which Windows shares on some PCs, has no room for a second copy. bootupd's note of what
+    is installed is made older for it; no boot file is changed by hand."""
+    room, unit = "usr/libexec/tgos/tgos-boot-loader-room", "bootloader-update.service"
+    v.r.say(v.out("p=$(lsblk -rnpo PATH,PARTTYPE | awk '$2 == \"c12a7328-f81f-11d2-ba4b-00a0c93ec93b\" {print $1; exit}'); mountpoint -q /boot/efi || "
+                  "echo \"UUID=$(lsblk -no UUID $p) /boot/efi vfat umask=0077,shortname=winnt 0 2\" | sudo tee -a /etc/fstab"))
+    if v.ssh(f"test -x /{room}")[0]:                       # an image from before the fix: the same two files, in /etc
+        files = Path(__file__).resolve().parents[1] / "image/files"
+        script = base64.b64encode((files / room).read_bytes()).decode()
+        conf = (files / f"usr/lib/systemd/system/{unit}.d/20-tgos-room.conf").read_text().replace(f"/{room}", "/etc/tgos-lab-room")
+        v.out(f"echo {script} | base64 -d | sudo tee /etc/tgos-lab-room >/dev/null; sudo chmod 755 /etc/tgos-lab-room; sudo chcon -t bin_t /etc/tgos-lab-room; "
+              f"sudo mkdir -p /etc/systemd/system/{unit}.d; echo {base64.b64encode(conf.encode()).decode()} | base64 -d | sudo tee /etc/systemd/system/{unit}.d/20-tgos-room.conf")
+        v.r.say("the image has no tgos-boot-loader-room yet: this checkout's was put into /etc")
+    v.restart()
+    v.r.check(v.ssh("mountpoint -q /boot/efi")[0] == 0, "the EFI partition is mounted, as after an installation from the ISO")
+    older = base64.b64encode(OLDER_BOOT_LOADER.encode()).decode()
+    v.r.say(v.out(f"{WRITABLE.format('/boot')}; echo {older} | base64 -d | sudo python3 -; sync; {AS_BEFORE.format('/boot')}; sudo bootupctl status --print-if-available"))
+    look = "df --output=avail -B1M /boot/efi | tail -1 | tr -d ' '; sudo ls -A /boot/efi/EFI | xargs"
+    v.out("f=$(df --output=avail -B1 /boot/efi | tail -1); sudo head -c $((f - (5 << 20))) /dev/zero | sudo tee /boot/efi/lab-full.bin >/dev/null; sync")
+    before = v.out(look)
+    v.r.check(before.split("\n")[0] in ("4", "5") and ".btmp" not in before, f"MB free on the EFI partition, and its folders: {before!r}")
+    # what a version without the check does
+    v.r.say("bootupd alone: " + v.out("sudo bootupctl update 2>&1 | tail -3") + "\nfree and folders after it: " + repr(v.out(look)))
+    v.out("sudo rm -rf /boot/efi/EFI/.btmp.*; sync")
+    v.restart()
+    v.r.say(v.out(f"journalctl -b -o cat --no-pager -u {unit}"))
+    v.r.check(v.out(f"systemctl show -P Result {unit}") == "exec-condition", "the boot loader's update was put off, and is no failed unit")
+    v.r.check(v.out(look) == before, "the EFI partition is as before")
+    v.runs("older", "a start without room for the new boot loader")
+    v.out("sudo rm -f /boot/efi/lab-full.bin; sync")
+    v.restart()
+    v.r.say(v.out(f"journalctl -b -o cat --no-pager -u {unit}"))
+    v.r.check(v.out("sudo bootupctl status --print-if-available") == "" and v.out(f"systemctl show -P Result {unit}") == "success", "with room the next start updates it")
+    v.restart()
+    v.runs("older", "and the PC starts with it")
+    v.verdict()
 
 
 @case("2.4", 10, p0=True)
@@ -1077,7 +1148,7 @@ def the_dashboard_ends(v: Edge):
 
 @case("7.3", 90, p0=True)
 def fifty_sleeps(v: Edge):
-    """50 times to sleep and back (suspend-to-idle, by the clock chip)."""
+    """50 times to sleep and back (suspend-to-idle)."""
     for n in range(1, max(v.rounds, 50) + 1):
         slept = v.sleep(15)
         wait(8)
@@ -1231,7 +1302,9 @@ def the_worst_possible_tuesday(v: Edge):
         v.serve(v.rng.choice(["hang", "big"]))
         v.out("sudo systemd-run --unit=lab-load python3 -c 'm = bytearray(1500 << 20); import time; time.sleep(600)'; "
               "sudo systemctl start --no-block uupd.service; sleep 2", 120)
-        v.r.check(v.sleep(10), f"round {n + 1}: the PC slept while the update came")
+        # uupd holds systemd's lock against sleep while it works, so the menu's "Sleep" is refused then. Both are right; a PC that hangs is not.
+        slept, busy = v.sleep(10), "systemctl is-active uupd.service"
+        v.r.check(slept or v.out(busy) in ("active", "activating"), f"round {n + 1}: the PC {'slept' if slept else 'was not let to sleep'} while the update came")
         wait(v.rng.uniform(0, 20))
         v.ssh("sudo ip link set $(ip -o route show default | sed -E 's/.* dev ([^ ]+).*/\\1/') down", 10)
         wait(v.rng.uniform(0, 5))
