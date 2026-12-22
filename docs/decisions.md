@@ -6496,18 +6496,20 @@ does (2026-12-22)**
 **greenboot's health check starts after TuneD, so that TuneD does not wait for the lock of greenboot's way back (2026-12-22)**
 
 - **Status:** accepted, for the version after 0.1.9 (E-501). @@D234VM@@; **[UNTESTED]** on a PC.
-- **Context:** when GRUB has gone back to the previous version, greenboot's check runs `bootc rollback`, so that this version stays. In a VM that held ostree's lock for 18 to 66 s. TuneD starts at the same time and asks
-  bootc for its kernel arguments (`bootc loader-entries set-options-for-source`), which waits for the same lock. systemd gave up on TuneD in 9 of 15 such starts, and by the units' order the login waits for TuneD
-  ([KI-281](known-issues.md)). So the person who just had a failed update waits longest, and has no power profile in that session.
-- **Decision:** a drop-in of `greenboot-healthcheck.service` (`30-tgos-after-tuned.conf`) with one line, `After=tuned.service`. TuneD then has the lock first and needs about two seconds. Nothing else changes: the check does not need TuneD and runs
-  also when TuneD fails or is switched off.
+- **Context:** when GRUB has gone back to the previous version, greenboot's check runs `bootc rollback`, so that this version stays. In VMs that held ostree's lock for 18 to 66 s, longest where a power cut had come
+  within about 16 s of the restart; ostree then seems to have more to clean up (inferred). TuneD starts at the same time and asks bootc for its kernel arguments (`bootc loader-entries set-options-for-source`, at every
+  start), which waits for the same lock. systemd had given up on TuneD in 9 of 15 such starts, all after power cuts. By the units' order the login waits for `bazzite-hardware-setup.service`, and that for TuneD
+  ([KI-281](known-issues.md)). So whoever just had a failed update waits longest.
+- **Decision:** a drop-in of `greenboot-healthcheck.service` (`30-tgos-after-tuned.conf`) with one line, `After=tuned.service`. TuneD then has the lock first and is done after one to three seconds. The check does not need TuneD, and runs
+  also when TuneD fails, is switched off or is not there. The build stops if the base has no `tuned.service`, because systemd would ignore the line without a word.
 - **Rejected alternatives:**
   1. More time for TuneD (`TimeoutStartSec=`). It would not fail any more, and the login would wait for the whole way back.
-  2. The way back later, after the login. It is greenboot's own program that does it, and a PC switched off before it would start the failed version again.
+  2. The way back later, after the login. greenboot's own program does it, and until it is written the failed version is still the first in the boot menu.
   3. Leave it, because the next start is as always. It is one line, and it concerns the moment in which a person looks whether the PC still works.
 - **Consequences:**
-  - The check begins up to two seconds later at an ordinary start, as long as TuneD needs. If TuneD hangs, the check waits until systemd has ended it: 45 s and up to 15 s more. A start that is switched off before
-    the check has passed counts as a failed one ([D-176](#d-176)).
-  - The login comes while the way back still reads and writes the disk.
+  - The check begins one to three seconds later at an ordinary start, as long as TuneD needs. Through TuneD it now also comes after `polkit.service`. If TuneD hangs, the check waits until systemd has ended it: 45 s, then up to
+    15 s after each of three signals. A start that is switched off before the check has passed counts as a failed one ([D-176](#d-176)).
+  - The login comes while the way back still works on the disk. By ostree's current source (not compared with the version in the base) the boot menu is written first, and the long part is the cleaning up after it. @@D234OFF@@
   - With a TuneD profile of one's own that sets kernel arguments (`cmdline`; none that TGOS or Bazzite chooses does), TuneD now always writes them before the way back, where it was chance before **[UNTESTED]**.
-- **Evidence:** E-501, [the old base](../evidence/M4/0.1.10/base/vm/cuts-with-a-broken-update-old-base.txt), [the new base without the change](../evidence/M4/0.1.10/base/vm/cuts-with-a-broken-update.txt)@@D234EV@@, `tests/test_unfinalized_trigger.py`; the build's check for ordering cycles.
+- **Evidence:** E-501, [the old base](../evidence/M4/0.1.10/base/vm/cuts-with-a-broken-update-old-base.txt), [the new base without the change](../evidence/M4/0.1.10/base/vm/cuts-with-a-broken-update.txt) and [an earlier run on it](../evidence/M4/0.1.10/base/vm/cuts-with-a-broken-update-first-run.txt)@@D234EV@@,
+  `tests/test_unfinalized_trigger.py`, `tests/test_edge_cases_lab.py`; the build's check for ordering cycles. An independent review tried the order on both bases and found no start in which the check would not run.

@@ -126,6 +126,8 @@ class Dry(ec.Edge):
         (tmp / "disk.qcow2").write_text("")
         (tmp / "logs").mkdir()
 
+    order = "12000000\n12000001\n60000000\n13000000"                             # TuneD up, greenboot's check begun and ended, logins allowed
+
     def lab(self, script, *args, **kw):
         assert (REPO / "lab" / script).exists()
         self.asked.append((script, *args))
@@ -203,8 +205,8 @@ class Dry(ec.Edge):
             return 1, "FAIL Secure Boot is off"
         if command == "tgos mode status":
             return 0, f"Current boot: {self.runs_in}"
-        if command == "systemctl is-active tuned.service":
-            return 0, "active"
+        if "ActiveEnterTimestampMonotonic tuned.service" in command:
+            return 0, self.order
         if "systemctl --failed" in command or command == ec.AGAIN:
             return 0, self.again if command == ec.AGAIN else ""
         if "exec systemctl suspend" in command:
@@ -315,6 +317,16 @@ def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, 
         if kind == "vm-start.sh" and "--extra" in rest:
             assert "'" not in rest[-1] and '"' not in rest[-1]                    # vm-start.sh splits it at spaces
     assert "MEM=6144" in (tmp_path / "vm.conf").read_text()                       # what a case changes in the VM's settings goes back
+
+
+@pytest.mark.parametrize("order", ["0\n12000001\n80000000\n75000000", "42000000\n12000001\n60000000\n43000000"], ids=["TuneD gave up", "TuneD waited"])
+def test_the_lab_notices_a_tuned_that_waited_for_the_way_back(order, tmp_path, monkeypatch):
+    """KI-281: a TuneD that waits and does not give up counts too, because the login waited with it."""
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    v = Dry(tmp_path)
+    v.order = order
+    ec.CASES["cuts-with-a-broken-update"][0](v)
+    assert v.r.bad == 1 and "FAILED: round 1, the start that made the way back permanent: TuneD was up before greenboot's check began" in (tmp_path / "case.txt").read_text()
 
 
 class Idle(Dry):

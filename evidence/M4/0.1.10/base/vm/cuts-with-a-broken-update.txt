@@ -13,7 +13,7 @@ round 1, power cuts after 10.3, 38.2, 16.5 s: ['stopped', 'stopped', 'login']: f
 52.310s greenboot-healthcheck.service
 51.278s tuned.service
 No coredumps found.
-    seconds after the kernel's start: `bootc rollback` runs from 14 to 62; TuneD's bootc call runs from 14 to 62; bootc holds /sysroot/ostree/lock from 14 to 62
+    seconds after the kernel's start: bootc holds /sysroot/ostree/lock from 14 to 62; `bootc rollback` (process 1467) from 14 to 62 (27 looks running, 20 looks waiting for the disk); TuneD's bootc call (process 1506) from 15 to 56 (40 looks asleep); TuneD's bootc call (process 2093) from 57 to 62 (6 looks asleep)
 round 1, power cuts after 10.3, 38.2, 16.5 s: ['stopped', 'stopped', 'login']: KI-279, each start's kernel, its lines FILE CORRUPTED, and its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
 +++ ok: round 1, power cuts after 10.3, 38.2, 16.5 s: ['stopped', 'stopped', 'login'] (boot menu: *older | hang; check passed: True; grubenv: boot_success=1 tgos_counted=sha256:34a90448503475806a5b88d7f037e32ec16e1233f70e9a7ea5228fa2da88cd9c tgos_left=sha256:34a90448503475806a5b88d7f037e32ec16e1233f70e9a7ea5228fa2da88cd9c)
 +++ ok: round 1, the next start: no service is started again and again
@@ -45,12 +45,12 @@ round 3, power cuts after 8.2, 41.9, 39.3 s: ['stopped', 'stopped', 'login']: fa
 49.967s greenboot-healthcheck.service
 48.905s tuned.service
 No coredumps found.
-    seconds after the kernel's start: `bootc rollback` runs from 14 to 60; TuneD's bootc call runs from 14 to 60; bootc holds /sysroot/ostree/lock from 14 to 60
+    seconds after the kernel's start: bootc holds /sysroot/ostree/lock from 14 to 60; `bootc rollback` (process 1468) from 14 to 60 (26 looks waiting for the disk, 19 looks running); TuneD's bootc call (process 1501) from 15 to 56 (40 looks asleep); TuneD's bootc call (process 2087) from 58 to 60 (3 looks asleep)
 round 3, power cuts after 8.2, 41.9, 39.3 s: ['stopped', 'stopped', 'login']: KI-279, each start's kernel, its lines FILE CORRUPTED, and its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
 +++ ok: round 3, power cuts after 8.2, 41.9, 39.3 s: ['stopped', 'stopped', 'login'] (boot menu: *older | hang; check passed: True; grubenv: boot_success=1 tgos_counted=sha256:34a90448503475806a5b88d7f037e32ec16e1233f70e9a7ea5228fa2da88cd9c tgos_left=sha256:34a90448503475806a5b88d7f037e32ec16e1233f70e9a7ea5228fa2da88cd9c)
 +++ ok: round 3, the next start: no service is started again and again
 round 3, the next start: 2.418s greenboot-healthcheck.service 1.464s tuned.service
-    seconds after the kernel's start: TuneD's bootc call runs from 13 to 13
+    seconds after the kernel's start: TuneD's bootc call (process 1432) from 13 to 13 (1 looks running)
 round 3, the next start: KI-279, each start's kernel, its lines FILE CORRUPTED, and its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
 +++ ok: round 3, the next start (boot menu: *older | hang; check passed: True; grubenv: boot_success=1 tgos_left=sha256:34a90448503475806a5b88d7f037e32ec16e1233f70e9a7ea5228fa2da88cd9c)
 uupd.service: exit 0
@@ -68,7 +68,7 @@ uupd.service: exit 0
 +++ ok: the update "hang" is loaded (+hang | *older | 0.1.9)
 +++ ok: round 5, power cuts after 15.7 s: ['stopped', 'stopped', 'stopped', 'stopped', 'login']: no service is started again and again
 round 5, power cuts after 15.7 s: ['stopped', 'stopped', 'stopped', 'stopped', 'login']: 39.611s greenboot-healthcheck.service 38.572s tuned.service
-    seconds after the kernel's start: bootc holds /sysroot/ostree/lock from 14 to 49
+    seconds after the kernel's start: bootc holds /sysroot/ostree/lock from 14 to at least 49
 round 5, power cuts after 15.7 s: ['stopped', 'stopped', 'stopped', 'stopped', 'login']: KI-279, each start's kernel, its lines FILE CORRUPTED, and its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
 +++ ok: round 5, power cuts after 15.7 s: ['stopped', 'stopped', 'stopped', 'stopped', 'login'] (boot menu: *older | hang; check passed: True; grubenv: boot_success=1 tgos_counted=sha256:34a90448503475806a5b88d7f037e32ec16e1233f70e9a7ea5228fa2da88cd9c tgos_left=sha256:34a90448503475806a5b88d7f037e32ec16e1233f70e9a7ea5228fa2da88cd9c)
 +++ ok: round 5, the next start: no service is started again and again

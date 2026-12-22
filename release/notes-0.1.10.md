@@ -39,7 +39,7 @@ TGOS 0.1.10 is a research prototype: a Linux gaming system built on Bazzite, mad
 - KDE's remote desktop client can no longer hand a USB device of this PC to a virtual machine over SPICE (D-231; **[UNTESTED]**).
 - Two network cards joined into one connection (a "bond") do not work, as in 0.1.9. A few uncommon programs, Docker Swarm and MACsec networks for example, now need `sudo modprobe NAME` after each start; [D-221](https://github.com/mattgrass2001-bit/tgos/blob/main/docs/decisions.md#d-221) names them and the way back.
 - By the notes of their own projects, not tried here: Mesa 26.3.2 repairs the water in Far Cry 6 on Radeon RX 9000 cards and figures in Death Stranding 2. The kernel repairs FreeSync above 255 Hz and FreeSync with HDR in KDE, and knows more controllers of GameSir, Hori, 8BitDo and Hyperkin.
-- After an update that failed and was taken back, the first login no longer waits up to a minute for the clean-up, and the power profiles work at once (KI-281, D-234; @@NOTES501@@).
+- After an update that failed and was taken back, with the power cut in between, the first login no longer waits up to a minute for the cleaning up (KI-281, D-234; @@NOTES501@@).
 - Lines "fs-verity ... FILE CORRUPTED!" in the kernel's log of 0.1.8 and 0.1.9 were false alarms where the hash was that of an empty block and no program got a read error. If you see one now, test the disk (KI-279; VIRTUAL: none with the new kernel, where the old one wrote 41).
 
 **The installer ISO.** ISO-LINES (as in the notes of 0.1.9)

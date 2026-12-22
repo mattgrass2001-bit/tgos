@@ -80,13 +80,13 @@ VIRTUAL, on GitHub's machines, with images built there from this branch. The fir
 | Case | What it showed |
 |---|---|
 | `an-old-version-takes-the-newest`, `an-old-version-loads-one-that-hangs` | From released 0.1.8 to this base with the clock in 2001; an update that hangs, the older version chosen by hand, and the next update ([run 51112429977](https://github.com/mattgrass2001-bit/tgos/actions/runs/51112429977)) |
-| `neither-version-passes`, `a-single-version-that-fails-its-check` | The PC comes to rest when no version passes greenboot's check |
+| `neither-version-passes`, `a-single-version-that-fails-its-check` | The PC comes to rest when no version passes greenboot's check. The second did not begin in the first run, because the lab had already loaded another version ("this PC has more than one version"); run alone it passed |
 | `a-new-grub-with-the-update`, `...-and-the-2011-certificates` | From released 0.1.8: GRUB 2.12-83 becomes 2.12-84 at the first start (SHA-256 `723f53a32a7fcaf5...`). The next start runs from it, and K-1, K-10 and SB-5 pass. 0.1.8 starts from it too and leaves it in place ("Ignoring downgrade"). The next update arrives ([run 51137420663](https://github.com/mattgrass2001-bit/tgos/actions/runs/51137420663), like the ones below) |
 | `cuts-with-a-good-update` | Five rounds of power cuts at random moments: one of the two versions runs, and stays |
-| `cuts-with-a-broken-update`, `...-old-base` | The same with an update that hangs, on the new base and on that of 0.1.8 and 0.1.9 (that day's developer build), with the same moments. The version before always comes back. TuneD failed in 2 and in 3 of the five first starts, and in 4 in an earlier run on the new base ([KI-281](../../../../docs/known-issues.md)). The false lines "FILE CORRUPTED": none, and 41 ([KI-279](../../../../docs/known-issues.md)) |
+| `cuts-with-a-broken-update`, `...-old-base` | The same with an update that hangs, on the new base and on that of 0.1.8 and 0.1.9 (that day's developer build), with the same moments. The version before always comes back. TuneD failed in 2 and in 3 of the five first starts, and in 4 in an earlier run on the new base (`...-first-run`, run 51112429977) ([KI-281](../../../../docs/known-issues.md)). The false lines "FILE CORRUPTED": none, and 41 ([KI-279](../../../../docs/known-issues.md)) |
 @@VM501@@
 
-The two outputs with the broken update are shortened by [tools/waits.py](tools/waits.py): the lab had written down each second of a start who held a lock.
+The outputs with the broken update are shortened by [tools/waits.py](tools/waits.py): the lab had written down each second of a start who held a lock.
 
 ## Not shown
 
