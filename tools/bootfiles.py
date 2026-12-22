@@ -47,7 +47,8 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from tgos.policy.authenticode import authenticode_digest  # noqa: E402
 from tgos.policy.bootfiles import (DEFAULT_BOOT_FILES, FORMAT, KERNEL_CONFIG_LIMIT, BootFilesList,  # noqa: E402
-                                   image_boot_files, kernel_config_file_problems, kernel_config_problems)
+                                   image_boot_files, kernel_config_file_problems, kernel_config_match_problems,
+                                   kernel_config_problems)
 
 _REF = re.compile(r"(?P<host>[a-z0-9.-]+)/(?P<repo>[a-z0-9._/-]+)@(?P<digest>sha256:[0-9a-f]{64})")
 _LAYER_LABELS = ("rpm/kernel-core", "initramfs.img")
@@ -201,9 +202,11 @@ def registry_boot_files(ref: str) -> list[dict]:
                         elif member.size > KERNEL_CONFIG_LIMIT:
                             problems = [f"/{name} is larger than {KERNEL_CONFIG_LIMIT} bytes; not read"]
                         else:
-                            text = tar.extractfile(member).read().decode("utf-8", errors="replace")
-                            problems = kernel_config_problems(text)
+                            raw = tar.extractfile(member).read()
+                            problems = kernel_config_problems(raw.decode("utf-8", errors="replace"))
                         found[key] = {"problems": problems, "own": mine}
+                        if not problems and member.isfile():
+                            found[key]["raw"] = raw             # compared with the kernel's own below (E-371)
                         continue
                     if not member.isfile():
                         continue
@@ -211,6 +214,7 @@ def registry_boot_files(ref: str) -> list[dict]:
                     found[key] = {"sha256": hashlib.sha256(data).hexdigest(), "size": len(data), "own": mine}
                     if parts[4] == "vmlinuz":
                         found[key]["authenticode"] = authenticode_digest(data).hex()
+                        found[key]["data"] = data
             reader.drain()
         if "sha256:" + h.hexdigest() != layer["digest"]:
             raise SystemExit(f"{ref}: layer {layer['digest']} does not have its digest")
@@ -220,6 +224,8 @@ def registry_boot_files(ref: str) -> list[dict]:
         config_found = found.get((kver, "config"), {"problems": ["no config next to vmlinuz in the labelled layers "
                                                                  "or TGOS's own, so nothing shows how the kernel was "
                                                                  "built (D-125)"]})
+        if vmlinuz and "raw" in config_found:
+            config_found["problems"] = kernel_config_match_problems(vmlinuz["data"], config_found["raw"])
         if vmlinuz and initrd:
             out.append({"kernel_version": kver, "vmlinuz_sha256": vmlinuz["sha256"],
                         "vmlinuz_authenticode_sha256": vmlinuz["authenticode"], "vmlinuz_size": vmlinuz["size"],
@@ -302,8 +308,8 @@ def _read(args) -> list[dict]:
         if not found:
             raise SystemExit(f"{args.root}: no /usr/lib/modules/<version>/ with vmlinuz and initramfs.img")
         for b in found:
-            b["kernel_config_problems"] = kernel_config_file_problems(
-                Path(args.root) / "usr/lib/modules" / b["kernel_version"] / "config")
+            kdir = Path(args.root) / "usr/lib/modules" / b["kernel_version"]
+            b["kernel_config_problems"] = kernel_config_file_problems(kdir / "config", (kdir / "vmlinuz").read_bytes())
         return found
     return registry_boot_files(args.registry)
 

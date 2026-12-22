@@ -126,7 +126,7 @@ lets a kernel without an initrd reach user space or take parameters the measured
 |---|---|---|---|
 | RG-1 | medium-low | `--registry` reads only the labelled layers; a later layer could replace the config | Stated in the tool's help. The same holds for vmlinuz already. The image build reads the finished image's own files, so such an image stops there. Since E-257 the tool also reads every layer TGOS's build added; an unlabelled layer of the base is still not read ([record](../registry-own-layers/README.md)) |
 | RG-2 | low | Only four options had to be named; a file without `# CONFIG_BOOT_CONFIG_EMBED is not set` passed | That line is now required when `CONFIG_BOOT_CONFIG=y`; test and planted fault added |
-| RG-3 | info | The config is a record, not proof about vmlinuz | Stated in the code. The published kernels have `CONFIG_IKCONFIG=y`, so the config inside vmlinuz could be compared later; not done |
+| RG-3 | info | The config is a record, not proof about vmlinuz | Stated in the code. The published kernels have `CONFIG_IKCONFIG=y`, so the config inside vmlinuz could be compared later; not done here. Done since E-371 ([record](../kernel-embedded-config/README.md), D-132) |
 | RG-4 | info | Caveat: through the EFI stub any LoadFile2 handle can hand the kernel an initrd | The stub measures such an initrd into PCR 9, after the published one, and K-10's "nothing after" fails it (E-253's reading of the stub) |
 | RG-5 | info | Parser differences from Kconfig | None found that turns a refusal into a pass |
 | RG-6 | low | A kernel directory without `initramfs.img` is not read | K-10's list cannot match such a kernel; unchanged |
