@@ -2,5 +2,4 @@
 # "keys" for lab/key-cases.py, "on-0.1.8" or "installs-0.1.8" for a published version instead of today's developer build,
 # "from-0.1.6" or "from-nvidia" for a PC that has that version or edition before and gets today's build (the cases marked --before).
 # A push that changes this file starts them; an empty list starts nothing.
-cert a-firmware-without-the-2023-certificate
-cert-menu updates an-old-boot-menu-and-the-2011-certificates
+install-stick installs the-stick-is-pulled-out

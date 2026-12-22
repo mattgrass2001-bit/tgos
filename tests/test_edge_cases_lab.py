@@ -2,6 +2,7 @@
 import base64
 import calendar
 import importlib.util
+import inspect
 import json
 import random
 import re
@@ -306,6 +307,13 @@ def test_a_case_that_did_not_happen_does_not_pass(name, words, tmp_path, monkeyp
     failed = [line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED")]
     for w in words:
         assert any(w in line for line in failed), failed
+
+
+def test_a_vm_of_the_installer_has_all_that_a_restart_needs():
+    """The installer's PC is a Vm and no Edge: a restart that asked for the console's length ended its cases with an AttributeError (E-417, first run)."""
+    used = set(re.findall(r"self\.(\w+)", inspect.getsource(ec.Vm)))
+    pc = ic.Pc(ec.Report(Path("/dev/null")), Path("x.iso"))
+    assert "console_length" in used and [n for n in sorted(used) if not hasattr(pc, n)] == []
 
 
 @pytest.mark.parametrize("slower", [1.0, 10.0])

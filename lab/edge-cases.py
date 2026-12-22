@@ -268,6 +268,32 @@ class Vm:
         return [{"version": str(d.get("version")).split("-tgos.")[-1], "digest": d.get("container-image-reference-digest"),
                  "booted": bool(d.get("booted")), "staged": bool(d.get("staged"))} for d in deployments]
 
+    def console_length(self) -> int:
+        log = self.dir / "logs/serial.log"
+        return log.stat().st_size if log.exists() else 0
+
+    def console(self, most: int = 150) -> str:
+        """What came on the serial console since the last `restart`, without colours, and without the lines that systemd repeats while it waits."""
+        if not self.console_length():
+            return ""
+        with (self.dir / "logs/serial.log").open("rb") as f:
+            f.seek(min(self.console_from, self.console_length()))
+            text = re.sub(r"\x1b\[[0-9;?]*[A-Za-z]|\x1b[()=>78][0-9A-Z]?", "\n", f.read().decode(errors="replace"))
+        lines, last = [], ""
+        for x in (x.strip() for x in re.split(r"[\r\n]+", text)):
+            alike = re.sub(r"\d+|^[\[\] *]+", "", x)
+            if len(x) > 3 and alike != last:
+                lines.append(x[:300])
+                last = alike
+        return "\n".join(lines[-most:])
+
+    def failed_units(self, what: str) -> None:
+        """No check, for a VM lacks things that some units want: which ones failed, and what the journal says of them and of devices that did not come."""
+        if failed := self.out("systemctl --failed --plain --no-legend | cut -d' ' -f1 | xargs"):
+            self.r.say(f"{what}: failed units: {failed}\n" + self.out(
+                f"for u in {failed}; do journalctl -b -o short-monotonic --no-hostname --no-pager -u $u | tail -12; done; "
+                "journalctl -b -o short-monotonic --no-hostname --no-pager | grep -iE 'zram|udev|modprobe|timed out|Dependency failed' | head -40"))
+
 
 class Edge(Vm):
     """What the cases have in common."""
@@ -315,32 +341,6 @@ class Edge(Vm):
             self.r.say(f"--- start {b}:\n" + self.out(
                 f"sudo journalctl -b {b} -o short-monotonic --no-hostname --no-pager -u 'greenboot*' -u 'tgos-*' -u ostree-finalize-staged.service | tail -45"))
         self.r.say("--- the console since the last restart:\n" + self.console())
-
-    def console_length(self) -> int:
-        log = self.dir / "logs/serial.log"
-        return log.stat().st_size if log.exists() else 0
-
-    def console(self, most: int = 150) -> str:
-        """What came on the serial console since the last `restart`, without colours, and without the lines that systemd repeats while it waits."""
-        if not self.console_length():
-            return ""
-        with (self.dir / "logs/serial.log").open("rb") as f:
-            f.seek(min(self.console_from, self.console_length()))
-            text = re.sub(r"\x1b\[[0-9;?]*[A-Za-z]|\x1b[()=>78][0-9A-Z]?", "\n", f.read().decode(errors="replace"))
-        lines, last = [], ""
-        for x in (x.strip() for x in re.split(r"[\r\n]+", text)):
-            alike = re.sub(r"\d+|^[\[\] *]+", "", x)
-            if len(x) > 3 and alike != last:
-                lines.append(x[:300])
-                last = alike
-        return "\n".join(lines[-most:])
-
-    def failed_units(self, what: str) -> None:
-        """No check, for a VM lacks things that some units want: which ones failed, and what the journal says of them and of devices that did not come."""
-        if failed := self.out("systemctl --failed --plain --no-legend | cut -d' ' -f1 | xargs"):
-            self.r.say(f"{what}: failed units: {failed}\n" + self.out(
-                f"for u in {failed}; do journalctl -b -o short-monotonic --no-hostname --no-pager -u $u | tail -12; done; "
-                "journalctl -b -o short-monotonic --no-hostname --no-pager | grep -iE 'zram|udev|modprobe|timed out|Dependency failed' | head -40"))
 
     def update(self, name: str, arrives: bool = True) -> None:
         self.serve(name)
