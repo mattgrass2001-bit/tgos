@@ -1,0 +1,116 @@
+{
+  "id": "N-09i",
+  "title": "CPU-vendor spoofing: the attester claims an AMD CPU (and DMA-translated IOMMU groups) on an Intel platform booted without intel_iommu=on",
+  "category": "negative",
+  "requirement": "EAC v2 req. 5 (IOMMU) - IO-1 (measured basis)",
+  "phase": "no-intel-iommu",
+  "precondition": {
+    "boot_mode": "protected",
+    "secure_boot": "on",
+    "vtpm": "on",
+    "viommu": "on",
+    "removed_kernel_parameters": [
+      "intel_iommu=on"
+    ]
+  },
+  "action": "Boot as N-03d; genuine quote, event log and /proc/cmdline, but the attester-reported runtime claims cpu_vendor=AuthenticAMD, 6 IOMMU groups in DMA domains and a DMAR/IVRS table",
+  "expected": "not_met with IO-1 failing on the MEASURED command line: the TPM-bound requirement 'intel_iommu=on' must not depend on the attester-reported CPU vendor",
+  "outcome": "PASS",
+  "observed": {
+    "steps": [
+      {
+        "step": "forge-vendor: create session",
+        "http_status": 200,
+        "verifier_response": {
+          "session_id": "a0dc65e221c96f08b196a822921ff4cd",
+          "expires_in": 120,
+          "challenge": null,
+          "ek_certificate": {
+            "ok": true,
+            "trust": "virtual",
+            "manufacturer": "IBM (swtpm)",
+            "model": "swtpm",
+            "problems": [],
+            "warnings": [
+              "software/virtual TPM: proves the attestation path only, not physical platform trust"
+            ]
+          }
+        }
+      },
+      {
+        "step": "forge-vendor: submit evidence",
+        "http_status": 200,
+        "verdict": "not_met",
+        "failing_checks": [
+          "IO-1",
+          "K-11"
+        ],
+        "quote_problems": [],
+        "tamper": {
+          "forged_runtime": {
+            "cpu_vendor": "AuthenticAMD",
+            "iommu_groups": 6,
+            "iommu_domain_types": [
+              "DMA",
+              "DMA",
+              "DMA",
+              "DMA",
+              "DMA",
+              "DMA"
+            ],
+            "iommu_group_devices": [],
+            "dmar_or_ivrs_present": true
+          },
+          "real_cpu_vendor": "GenuineIntel"
+        }
+      }
+    ],
+    "IO-1": {
+      "id": "IO-1",
+      "title": "IOMMU enabled with passthrough disabled",
+      "status": "fail",
+      "basis": "measured",
+      "detail": "[measured] intel_iommu=on missing from measured command line (required in remote attestation whatever CPU vendor the attester reports - 'AuthenticAMD' is not TPM-bound).",
+      "remediation": "The default boot entry has lost intel_iommu=on, and a restart does not bring it back: run ujust tgos-restore-parameters (or sudo rpm-ostree kargs --append-if-missing=intel_iommu=on), then restart.",
+      "requirement": "EAC-5",
+      "evidence": {
+        "handheld": false,
+        "amd_apu_igpu_exempt": [],
+        "firmware_dma_protection_disabled": false,
+        "hardware_state_basis": "attester-reported"
+      }
+    }
+  },
+  "caught_by": [
+    "not_met: IO-1, K-11"
+  ],
+  "evidence": [
+    "evidence/M6/tgos-dev-0.1.9/phases/no-intel-iommu/precondition.txt",
+    "evidence/M6/tgos-dev-0.1.9/phases/no-intel-iommu/serial-console.txt",
+    "evidence/M6/tgos-dev-0.1.9/phases/no-intel-iommu/eventlog.bin",
+    "evidence/M6/tgos-dev-0.1.9/phases/no-intel-iommu/measured-boot.json",
+    "evidence/M6/tgos-dev-0.1.9/N-09i/forge-vendor.json"
+  ],
+  "notes": [],
+  "started": "2026-12-22T19:30:16",
+  "duration_s": 1.0,
+  "precondition_observed": {
+    "kernel": "7.3.6-ogc4.1.fc45.x86_64",
+    "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data",
+    "sb_state": "SecureBoot enabled",
+    "secureboot_efivar": "1",
+    "setupmode_efivar": "0",
+    "tpm_dev": "yes",
+    "dmar_table": "yes",
+    "iommu_groups": "0",
+    "iommu_types": "",
+    "lockdown": "none [integrity] confidentiality",
+    "kexec_load_disabled": "1",
+    "mok_enrolled": "C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;O=Universal Blue, OU=kernel signing, CN=ublue kernel/emailAddress=security@universal-blue.org;",
+    "dmesg_security": "Kernel is locked down from command line; see man kernel_lockdown.7;Unknown kernel command line parameters \"rhgb boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0\", will be passed to user space.;DMAR-IR: Enabled IRQ remapping in x2apic mode;iommu: Default domain type: Translated (set via kernel command line);iommu: DMA domain TLB invalidation policy: strict mode (set via kernel command line);Lockdown: swapper/0: hibernation is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;",
+    "virt": "kvm",
+    "boot_to_ssh_s": 32.9,
+    "transition": "in-guest reboot: systemctl reboot  (scheduled via systemd-run; ssh back with a new boot_id after 32s; system state running)",
+    "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data"
+  }
+}

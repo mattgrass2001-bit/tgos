@@ -1,0 +1,146 @@
+19:07:15.946 [!p]104\[0m[?7h[1G[0J7[32766;32766H[6n8]3008;end=c1d15bc84fdc493ea74fad770a4e1009\[[0;32m  OK  [0m] Started [0;1;39mplymouth-reboot.service[0m - Show Plymouth Reboot Screen.
+19:07:16.341 [[0;32m  OK  [0m] Stopped [0;1;39muser@966.service[0m - User Manager for UID 966.
+19:07:16.342          Stopping [0;1;39msystemd-oomd.service[0m - Us…space Out-Of-Memory (OOM) Killer...
+19:07:16.343          Stopping [0;1;39msystemd-user-sessions.service[0m - Permit User Sessions...
+19:07:16.344          Stopping [0;1;39muresourced.service[0m - User resource assignment daemon...
+19:07:16.344          Stopping [0;1;39muser-runtime-dir@966.serv…[0m Runtime Directory /run/user/966...
+19:07:16.348 [[0;32m  OK  [0m] Stopped [0;1;39msystemd-oomd.service[0m - Userspace Out-Of-Memory (OOM) Killer.
+19:07:16.405 [[0;32m  OK  [0m] Unmounted [0;1;39mrun-user-966.mount[0m - /run/user/966.
+19:07:16.406 [[0;32m  OK  [0m] Stopped [0;1;39msystemd-user-sessions.service[0m - Permit User Sessions.
+19:07:16.407 [[0;32m  OK  [0m] Stopped [0;1;39muser-runtime-dir@966.servi…[0mer Runtime Directory /run/user/966.
+19:07:16.437 [[0;32m  OK  [0m] Removed slice [0;1;39muser-966.slice[0m - User Slice of UID 966.
+19:07:16.438 [[0;32m  OK  [0m] Stopped [0;1;39mbazzite-hardware-setup.ser…[0migure Bazzite for current hardware.
+19:07:16.439          Stopping [0;1;39msystemd-homed-activate.service[0m - Home Area Activation...
+19:07:16.440          Stopping [0;1;39msystemd-logind.service[0m - User Login Management...
+19:07:16.447          Stopping [0;1;39msystemd-pcrphase.service[0m - TPM PCR Barrier (User)...
+19:07:16.449          Stopping [0;1;39mtuned.service[0m - Dynamic System Tuning Daemon...
+19:07:16.471 [[0;32m  OK  [0m] Stopped [0;1;39msystemd-logind.service[0m - User Login Management.
+19:07:16.473 [[0;32m  OK  [0m] Stopped [0;1;39muresourced.service[0m - User resource assignment daemon.
+19:07:16.476 [[0;32m  OK  [0m] Stopped [0;1;39mgreenboot-healthcheck.serv…e[0m - Greenboot Health Checks Runner.
+19:07:16.477 [[0;32m  OK  [0m] Stopped [0;1;39msystemd-homed-activate.service[0m - Home Area Activation.
+19:07:16.478 [[0;32m  OK  [0m] Stopped [0;1;39msystemd-pcrphase.service[0m - TPM PCR Barrier (User).
+19:07:16.483 [[0;32m  OK  [0m] Stopped target [0;1;39mnetwork-online.target[0m - Network is Online.
+19:07:16.485 [[0;32m  OK  [0m] Stopped target [0;1;39mnss-user-lookup.target[0m - User and Group Name Lookups.
+19:07:16.486 [[0;32m  OK  [0m] Stopped target [0;1;39mremote-cryptsetup.target[0m - Remote Encrypted Volumes.
+19:07:16.488 [[0;32m  OK  [0m] Stopped target [0;1;39mremote-fs.target[0m - Remote File Systems.
+19:07:16.489 [[0;32m  OK  [0m] Stopped target [0;1;39mremote-fs-pre.targe…[0mreparation for Remote File Systems.
+19:07:16.490 [[0;32m  OK  [0m] Stopped target [0;1;39mnfs-client.target[0m - NFS client services.
+19:07:16.492 [[0;32m  OK  [0m] Stopped [0;1;39mNetworkManager-wait-online…vice[0m - Network Manager Wait Online.
+19:07:16.494 [[0;32m  OK  [0m] Stopped [0;1;39mauthselect-apply-changes.service[0m - Apply authselect changes.
+19:07:16.495          Stopping [0;1;39mgssproxy.service[0m - GSSAPI Proxy Daemon...
+19:07:16.496          Stopping [0;1;39msystemd-homed.service[0m - Home Area Manager...
+19:07:16.497 [[0;32m  OK  [0m] Stopped [0;1;39msystemd-userdb-load-creden…[0mser/group Records from Credentials.
+19:07:16.499 [[0;32m  OK  [0m] Stopped [0;1;39mgssproxy.service[0m - GSSAPI Proxy Daemon.
+19:07:16.502 [[0;32m  OK  [0m] Stopped [0;1;39msystemd-homed.service[0m - Home Area Manager.
+19:07:16.520 [[0;32m  OK  [0m] Stopped [0;1;39mtuned.service[0m - Dynamic System Tuning Daemon.
+19:07:16.521 [[0;32m  OK  [0m] Stopped target [0;1;39mnetwork.target[0m - Network.
+19:07:16.522          Stopping [0;1;39mNetworkManager.service[0m - Network Manager...
+19:07:16.523          Stopping [0;1;39mpolkit.service[0m - Authorization Manager...
+19:07:16.526 [[0;32m  OK  [0m] Stopped [0;1;39mpolkit.service[0m - Authorization Manager.
+19:07:16.593 [[0;32m  OK  [0m] Stopped [0;1;39mNetworkManager.service[0m - Network Manager.
+19:07:16.594 [[0;32m  OK  [0m] Stopped target [0;1;39mnetwork-pre.target[0m - Preparation for Network.
+19:07:16.596 [[0;32m  OK  [0m] Stopped [0;1;39mbazzite-iwd-migration.service[0m - Handle IWD migration.
+19:07:16.597          Stopping [0;1;39mfirewalld.service[0m - firewalld - dynamic firewall daemon...
+19:07:16.598 [[0;32m  OK  [0m] Stopped [0;1;39msystemd-network-generator.…[0mork Units from Kernel Command Line.
+19:07:16.617 [[0;32m  OK  [0m] Stopped [0;1;39mfirewalld.service[0m - firewalld - dynamic firewall daemon.
+19:07:16.618 [[0;32m  OK  [0m] Stopped target [0;1;39mbasic.target[0m - Basic System.
+19:07:16.620 [[0;32m  OK  [0m] Stopped [0;1;39msystemd-ask-password-plymo…[0mquests to Plymouth Directory Watch.
+19:07:16.621 [[0;32m  OK  [0m] Stopped target [0;1;39mpaths.target[0m - Path Units.
+19:07:16.623 [[0;32m  OK  [0m] Stopped [0;1;39mbootc-status-updated.path[0m - Monitor bootc for status changes.
+19:07:16.624 [[0;32m  OK  [0m] Stopped [0;1;39mcups.path[0m - CUPS Scheduler.
+19:07:16.626 [[0;32m  OK  [0m] Stopped [0;1;39mlvm-devices-import.path[0m - …es-import to create system.devices.
+19:07:16.628 [[0;32m  OK  [0m] Stopped [0;1;39mtgos-verity-migrate.path[0m -…rst start is pinned (D-115, D-214).
+19:07:16.629 [[0;32m  OK  [0m] Stopped target [0;1;39mslices.target[0m - Slice Units.
+19:07:16.630 [[0;32m  OK  [0m] Removed slice [0;1;39muser.slice[0m - User and Session Slice.
+19:07:16.631 [[0;32m  OK  [0m] Stopped target [0;1;39msockets.target[0m - Socket Units.
+19:07:16.633 [[0;32m  OK  [0m] Closed [0;1;39mavahi-daemon.socket[0m - Avahi…DNS/DNS-SD Stack Activation Socket.
+19:07:16.634 [[0;32m  OK  [0m] Closed [0;1;39mcups.socket[0m - CUPS Scheduler.
+19:07:16.636 [[0;32m  OK  [0m] Closed [0;1;39mpcscd.socket[0m - PC/SC Smart Card Daemon Activation Socket.
+19:07:16.637 [[0;32m  OK  [0m] Closed [0;1;39msshd-unix-local.socket[0m - Op…temd-ssh-generator, AF_UNIX Local).
+19:07:16.638 [[0;32m  OK  [0m] Closed [0;1;39msssd-kcm.socket[0m - SSSD Kerberos Cache Manager responder socket.
+19:07:16.640 [[0;32m  OK  [0m] Closed [0;1;39msystemd-hostnamed.socket[0m - Hostname Service Socket.
+19:07:16.641 [[0;32m  OK  [0m] Closed [0;1;39msystemd-importd.socket[0m - Disk Image Download Service Socket.
+19:07:16.643 [[0;32m  OK  [0m] Closed [0;1;39msystemd-logind-varlink.sock…[0mer Login Management Varlink Socket.
+19:07:16.645 [[0;32m  OK  [0m] Closed [0;1;39msystemd-machined.socket[0m - V…tainer Registration Service Socket.
+19:07:16.646 [[0;32m  OK  [0m] Closed [0;1;39msystemd-mountfsd.socket[0m - DDI File System Mounter Socket.
+19:07:16.648 [[0;32m  OK  [0m] Closed [0;1;39msystemd-mute-console.socket[0m…nsole Output Muting Service Socket.
+19:07:16.649 [[0;32m  OK  [0m] Closed [0;1;39msystemd-oomd.socket[0m - Users… Out-Of-Memory (OOM) Killer Socket.
+19:07:16.651 [[0;32m  OK  [0m] Closed [0;1;39msystemd-repart.socket[0m - Disk Repartitioning Service Socket.
+19:07:16.652 [[0;32m  OK  [0m] Closed [0;1;39msystemd-report-cgroup.socket[0m - CGroup Report Varlink Socket.
+19:07:16.654 [[0;32m  OK  [0m] Closed [0;1;39msystemd-report-files.socket[0m - Report Files Metrics Socket.
+19:07:16.655 [[0;32m  OK  [0m] Closed [0;1;39msystemd-report-sign-plain.s…[0migning Socket (Local Software Key).
+19:07:16.656 [[0;32m  OK  [0m] Closed [0;1;39msystemd-sysinstall.socket[0m - System Install Tool.
+19:07:16.659          Stopping [0;1;39mdbus-broker.service[0m - D-Bus System Message Bus...
+19:07:16.661          Stopping [0;1;39msystemd-pcrphase-sysinit.…[0mTPM PCR Barrier (Initialization)...
+19:07:16.662          Stopping [0;1;39mtgos-bootentries-finalize…[0mr staged-deployment finalization...
+19:07:16.663          Stopping [0;1;39mtgos-count-next-starts.se…[0mvious one after starts that stop...
+19:07:16.664          Stopping [0;1;39mtgos-keep-version.service[0m… running one is loaded once more...
+19:07:16.679 [[0;32m  OK  [0m] Stopped [0;1;39mdbus-broker.service[0m - D-Bus System Message Bus.
+19:07:16.682 [[0;32m  OK  [0m] Closed [0;1;39mdbus.socket[0m - D-Bus System Message Bus Socket.
+19:07:16.686 [[0;32m  OK  [0m] Stopped [0;1;39msystemd-pcrphase-sysinit.s…[0m- TPM PCR Barrier (Initialization).
+19:07:16.689 [[0;32m  OK  [0m] Stopped target [0;1;39msysinit.target[0m - System Initialization.
+19:07:16.690 [[0;32m  OK  [0m] Stopped target [0;1;39mclonesetup.target[0m - Local dm-clone Devices.
+19:07:16.694 [[0;32m  OK  [0m] Stopped target [0;1;39mcryptsetup.target[0m - Local Encrypted Volumes.
+19:07:16.695 [[0;32m  OK  [0m] Stopped [0;1;39msystemd-ask-password-wall.…[0md Requests to Wall Directory Watch.
+19:07:16.697 [[0;32m  OK  [0m] Stopped target [0;1;39mimports.target[0m - Image Downloads.
+19:07:16.699 [[0;32m  OK  [0m] Stopped target [0;1;39mintegritysetup.targ…[0m Local Integrity Protected Volumes.
+19:07:16.700 [[0;32m  OK  [0m] Stopped target [0;1;39mtpm2.target[0m - Trusted Platform Module.
+19:07:16.702 [[0;32m  OK  [0m] Stopped target [0;1;39mveritysetup.target[0m - Local Verity Protected Volumes.
+19:07:16.703 [[0;32m  OK  [0m] Stopped [0;1;39mbootc-update-ca-trust.serv…[0menerate CA certificate trust store.
+19:07:16.705 [[0;32m  OK  [0m] Stopped [0;1;39mbootc-update-crypto-polici…[0mpto-policies backend configuration.
+19:07:16.707          Stopping [0;1;39msystemd-binfmt.service[0m - Set Up Additional Binary Formats...
+19:07:16.708          Stopping [0;1;39msystemd-nsresourced.service[0m - Namespace Resource Manager...
+19:07:16.710          Stopping [0;1;39msystemd-resolved.service[0m - Network Name Resolution...
+19:07:16.711          Stopping [0;1;39msystemd-update-utmp.servi…[0mord System Boot/Shutdown in UTMP...
+19:07:16.713 [[0;32m  OK  [0m] Stopped [0;1;39mtgos-protected-sysctl.serv…[0m* kernel parameters after sysctl.d.
+19:07:16.715 [[0;32m  OK  [0m] Stopped [0;1;39msystemd-nsresourced.service[0m - Namespace Resource Manager.
+19:07:16.715 [[0;32m  OK  [0m] Stopped [0;1;39msystemd-update-utmp.servic…[0mecord System Boot/Shutdown in UTMP.
+19:07:16.716 [[0;32m  OK  [0m] Stopped [0;1;39msystemd-binfmt.service[0m - Set Up Additional Binary Formats.
+19:07:16.717 [[0;32m  OK  [0m] Stopped [0;1;39mtgos-keep-version.service[0m …he running one is loaded once more.
+19:07:16.720 [[0;32m  OK  [0m] Unset automount [0;1;39mproc-sys-fs-binfmt…[0mormats File System Automount Point.
+19:07:16.721 [[0;32m  OK  [0m] Closed [0;1;39msystemd-nsresourced.socket[0m - Namespace Resource Manager Socket.
+19:07:16.721          Stopping [0;1;39mauditd.service[0m - Security Audit Logging Service...
+19:07:16.723 [[0;32m  OK  [0m] Stopped [0;1;39msystemd-resolved.service[0m - Network Name Resolution.
+19:07:16.724 [[0;32m  OK  [0m] Stopped [0;1;39mtgos-bootentries-finalize.…[0mter staged-deployment finalization.
+19:07:16.725 [[0;32m  OK  [0m] Closed [0;1;39msystemd-resolved-monitor.so…t[0m - Resolve Monitor Varlink Socket.
+19:07:16.727 [[0;32m  OK  [0m] Closed [0;1;39msystemd-resolved-varlink.so…t[0m - Resolve Service Varlink Socket.
+19:07:16.728 [[0;32m  OK  [0m] Stopped [0;1;39msystemd-sysctl.service[0m - Apply Kernel Variables.
+19:07:16.730 [[0;32m  OK  [0m] Closed [0;1;39msystemd-coredump.socket[0m - Process Core Dump Socket.
+19:07:16.731 [[0;32m  OK  [0m] Stopped [0;1;39msystemd-modules-load.service[0m - Load Kernel Modules.
+19:07:16.880 [[0;32m  OK  [0m] Stopped [0;1;39mauditd.service[0m - Security Audit Logging Service.
+19:07:16.881 [[0;32m  OK  [0m] Stopped [0;1;39msystemd-tmpfiles-setup.ser…[0mreate System Files and Directories.
+19:07:17.252 [[0;32m  OK  [0m] Stopped [0;1;39mtgos-count-next-starts.ser…[0mrevious one after starts that stop.
+19:07:17.253 [[0;32m  OK  [0m] Stopped target [0;1;39mlocal-fs.target[0m - Local File Systems.
+19:07:17.254          Unmounting [0;1;39mboot-efi.mount[0m - /boot/efi...
+19:07:17.255          Unmounting [0;1;39msysroot-ostree-deploy-d…[0mysroot/ostree/deploy/default/var...
+19:07:17.255          Unmounting [0;1;39mtmp.mount[0m - Temporary Directory /tmp...
+19:07:17.256 [[0;32m  OK  [0m] Stopped [0;1;39mostree-remount.service[0m - OSTree Remount OS/ Bind Mounts.
+19:07:17.262 [[0;32m  OK  [0m] Unmounted [0;1;39mtmp.mount[0m - Temporary Directory /tmp.
+19:07:17.263 [[0;32m  OK  [0m] Unmounted [0;1;39mboot-efi.mount[0m - /boot/efi.
+19:07:17.263 [[0;32m  OK  [0m] Unmounted [0;1;39msysroot-ostree-deploy-de…[0m/sysroot/ostree/deploy/default/var.
+19:07:17.265 [[0;32m  OK  [0m] Stopped target [0;1;39mswap.target[0m - Swaps.
+19:07:17.266          Deactivating swap [0;1;39mdev-disk-by\x2dd…-4.swap[0m - /dev/disk/by-diskseq/4...
+19:07:17.266          Unmounting [0;1;39mboot.mount[0m - /boot...
+19:07:17.278 [[0;32m  OK  [0m] Deactivated swap [0;1;39mdev-disk-by\x2dla…m0.swap[0m - /dev/disk/by-label/zram0.
+19:07:17.279 [[0;32m  OK  [0m] Deactivated swap [0;1;39mdev-disk-by\x2ddi…eq-4.swap[0m - /dev/disk/by-diskseq/4.
+19:07:17.279 [[0;32m  OK  [0m] Deactivated swap [0;1;39mdev-disk-by\x2duu…[0ma04cfb-0e55-48ca-bea9-499f518ae91c.
+19:07:17.280 [[0;32m  OK  [0m] Deactivated swap [0;1;39mdev-zram0.swap[0m - Compressed Swap on /dev/zram0.
+19:07:17.281          Stopping [0;1;39msystemd-zram-setup@zram0.…vice[0m - Create swap on /dev/zram0...
+19:07:17.288 [[0;32m  OK  [0m] Stopped [0;1;39msystemd-zram-setup@zram0.service[0m - Create swap on /dev/zram0.
+19:07:17.289 [[0;32m  OK  [0m] Removed slice [0;1;39msystem-systemd\x2dzr…[0m- Slice /system/systemd-zram-setup.
+19:07:17.305 [[0;32m  OK  [0m] Unmounted [0;1;39mboot.mount[0m - /boot.
+19:07:17.306 [[0;32m  OK  [0m] Stopped target [0;1;39mlocal-fs-pre.target[0m…Preparation for Local File Systems.
+19:07:17.307 [[0;32m  OK  [0m] Reached target [0;1;39mumount.target[0m - Unmount All Filesystems.
+19:07:17.308          Stopping [0;1;39mlvm2-monitor.service[0m - Mo…ing dmeventd or progress polling...
+19:07:17.308 [[0;32m  OK  [0m] Stopped [0;1;39msystemd-tmpfiles-setup-dev…[0mCreate Static Device Nodes in /dev.
+19:07:17.309 [[0;32m  OK  [0m] Stopped [0;1;39msystemd-tmpfiles-setup-dev…[0mic Device Nodes in /dev gracefully.
+19:07:17.334 [[0;32m  OK  [0m] Stopped [0;1;39mlvm2-monitor.service[0m - Mon…using dmeventd or progress polling.
+19:07:17.335 [[0;32m  OK  [0m] Stopped [0;1;39mtgos-protected-hardening.s…[0m lock: no CAP_SYS_RAWIO this boot).
+19:07:17.335 [[0;32m  OK  [0m] Stopped [0;1;39mtgos-disk-health.service[0m -…s once, before the capability lock.
+19:07:17.336 [[0;32m  OK  [0m] Reached target [0;1;39mshutdown.target[0m - System Shutdown.
+19:07:17.337 [[0;32m  OK  [0m] Reached target [0;1;39mfinal.target[0m - Late Shutdown Services.
+19:07:17.337 [[0;32m  OK  [0m] Finished [0;1;39msystemd-reboot.service[0m - System Reboot.
+19:07:17.338 [[0;32m  OK  [0m] Reached target [0;1;39mreboot.target[0m - System Reboot.
+19:07:17.374 ]3008;end=703bf4733e5e4621948b710a26ea60a5\[0;31mwatchdog: watchdog0: watchdog did not stop![0m
+19:07:17.575 [  873.357392] watchdog: watchdog0: watchdog did not stop!
+19:07:17.630 [  873.412779] reboot: Restarting system

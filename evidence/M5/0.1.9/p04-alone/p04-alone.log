@@ -1,0 +1,11 @@
+[16:10:13] verifier: {"name": "tgos-dev-verifier", "version": "0.1.9", "disclaimer": "Result of the TGOS DEVELOPMENT verifier. It checks published platform requirements independently; it is NOT an attestation accepted by 
+[lab 16:10:15] reverted tgos-dev to m6-protected-0.1.9
+run-suite exit 0 after 355 s
+[suite 16:11:05] === phase protected: Protected Gaming Mode boot (Secure Boot on, vTPM, vIOMMU)
+[suite 16:11:43] --- P-04 Quote freshness: every attestation uses a new session nonce; stale sessions are refused
+[suite 16:11:51] P-04: waiting 125 s of verifier (lab) time before submitting the prepared evidence
+[suite 16:14:18]     P-04: PASS
+P-04 PASS | {"fresh_runs": [{"session_id": "9e57537d0194e3057a90b9d3d4fa8a8c", "verdict": "met_on_virtual_tpm", "quote_ok": true, "tpm_clock_ms": 1846218, "reset_count": 15, "restart_count": 0, "counters_tag": "e2eee0e8e743d279c609a961dee83026"}, {"session_id": "b47ba6b696fcc0064dcee9da93649e74", "verdict": "met_on_virtual_tpm", "quote_ok": true, "tpm_clock_ms": 1849602, "reset_count": 15, "restart_count": 0, "counters_tag": "e2eee0e8e743d279c609a961dee83026"}], "late_submission": {"step": "submit saved evidence", "http_status": 400, "verifier_response": {"error": "unknown, expired or already used session
+[lab 16:16:13] tgos-dev stopped
+[16:16:13] verifier now: {"name": "tgos-dev-verifier", "version": "0.1.9", "disclaimer": "Result of the TGOS DEVELOPMENT verifier. It checks publ
+##### p04-alone done 16:16:13

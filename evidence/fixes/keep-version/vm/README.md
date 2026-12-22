@@ -31,9 +31,9 @@ made here as a control. Greenboot's own rollback with rpm-ostree, on a PC whose 
 
 - Anything on a PC.
 - In run 2: whether SELinux denied anything to the green script. The script kept only `ausearch`'s lines that name
-  `ostree`. A second run of step 3 settled it ([run-selinux/](run-selinux/README.md), VIRTUAL): `getenforce` Enforcing,
-  auditd running from before greenboot's check, no AVC record in its log from the start on (`ausearch` unfiltered, rc 1),
-  and none of the journal's 19 denials names `ostree`. What those 19 denials were is still not shown.
+  `ostree`. A second run of step 3 ([run-selinux/](run-selinux/README.md), VIRTUAL) shows that SELinux, enforcing, did not stop the
+  step, and that none of the journal's 19 denials names `ostree`. What those 19 denials were, and what auditd's log held, is
+  still not shown: that run's `ausearch` read an empty input (its correction of 2026-12-22).
 - A small `/boot` with three different kernels: the three deployments here share a kernel.
 - [run-2/E3-starts.txt](run-2/E3-starts.txt) starts with run 1's line (06:20:43), because the file was appended to. Run 2's
   line is the 07:31:51 one.
