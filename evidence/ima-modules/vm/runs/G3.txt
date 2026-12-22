@@ -1,0 +1,216 @@
+# 7.3.6-ogc4.1.fc45.x86_64; tgos.mode=protected ima_policy=critical_data 
+## /proc/modules
+dummy 16384 0 - Live 0xffffffffc0b42000
+snd_seq_dummy 16384 0 - Live 0xffffffffc07ff000
+snd_hrtimer 16384 1 - Live 0xffffffffc07fe000
+snd_seq 143360 7 snd_seq_dummy, Live 0xffffffffc0b33000
+snd_seq_device 16384 1 snd_seq, Live 0xffffffffc07f7000
+snd_timer 57344 2 snd_hrtimer,snd_seq, Live 0xffffffffc07f8000
+snd 159744 5 snd_seq,snd_seq_device,snd_timer, Live 0xffffffffc0b24000
+soundcore 12288 1 snd, Live 0xffffffffc07f6000
+nf_conntrack_netbios_ns 12288 1 - Live 0xffffffffc07f5000
+nf_conntrack_broadcast 12288 1 nf_conntrack_netbios_ns, Live 0xffffffffc07f4000
+nft_fib_inet 12288 1 - Live 0xffffffffc07f2000
+nft_fib_ipv4 12288 1 nft_fib_inet, Live 0xffffffffc07f3000
+nft_fib_ipv6 12288 1 nft_fib_inet, Live 0xffffffffc07f1000
+nft_fib 12288 3 nft_fib_inet,nft_fib_ipv4,nft_fib_ipv6, Live 0xffffffffc07f0000
+nft_reject_inet 12288 6 - Live 0xffffffffc07ef000
+nf_reject_ipv4 16384 1 nft_reject_inet, Live 0xffffffffc07ed000
+nf_reject_ipv6 24576 1 nft_reject_inet, Live 0xffffffffc07eb000
+nft_reject 12288 1 nft_reject_inet, Live 0xffffffffc07ea000
+nft_ct 32768 9 - Live 0xffffffffc07e7000
+nft_chain_nat 12288 3 - Live 0xffffffffc07cb000
+nf_nat 65536 1 nft_chain_nat, Live 0xffffffffc07e1000
+nf_conntrack 221184 4 nf_conntrack_netbios_ns,nf_conntrack_broadcast,nft_ct,nf_nat, Live 0xffffffffc07cc000
+nf_defrag_ipv6 24576 1 nf_conntrack, Live 0xffffffffc07c9000
+nf_defrag_ipv4 12288 1 nf_conntrack, Live 0xffffffffc07c8000
+nf_tables 434176 266 nft_fib_inet,nft_fib_ipv4,nft_fib_ipv6,nft_fib,nft_reject_inet,nft_reject,nft_ct,nft_chain_nat, Live 0xffffffffc0ae9000
+rfkill 45056 1 - Live 0xffffffffc07c5000
+qrtr 61440 2 - Live 0xffffffffc07c0000
+sunrpc 987136 1 - Live 0xffffffffc0a99000
+binfmt_misc 36864 1 - Live 0xffffffffc07bd000
+intel_rapl_msr 24576 0 - Live 0xffffffffc076b000
+intel_rapl_common 53248 1 intel_rapl_msr, Live 0xffffffffc07b8000
+intel_uncore_frequency_common 16384 0 - Live 0xffffffffc0768000
+intel_pmc_core 196608 0 - Live 0xffffffffc076c000
+pmt_telemetry 16384 1 intel_pmc_core, Live 0xffffffffc0767000
+pmt_discovery 24576 1 pmt_telemetry, Live 0xffffffffc0769000
+pmt_class 20480 2 pmt_telemetry,pmt_discovery, Live 0xffffffffc0765000
+intel_pmc_ssram_telemetry 20480 1 intel_pmc_core, Live 0xffffffffc0766000
+intel_pmc_pwrm_telemetry 12288 1 intel_pmc_ssram_telemetry, Live 0xffffffffc0659000
+intel_vsec 28672 3 pmt_telemetry,intel_pmc_ssram_telemetry,intel_pmc_pwrm_telemetry, Live 0xffffffffc0763000
+kvm_intel 557056 0 - Live 0xffffffffc0773000
+kvm 1597440 1 kvm_intel, Live 0xffffffffc0a00000
+ppdev 24576 0 - Live 0xffffffffc0761000
+rapl 20480 0 - Live 0xffffffffc0697000
+iTCO_wdt 16384 1 - Live 0xffffffffc0772000
+intel_pmc_bxt 16384 1 iTCO_wdt, Live 0xffffffffc072d000
+pcspkr 12288 0 - Live 0xffffffffc0760000
+i2c_i801 40960 0 - Live 0xffffffffc075d000
+virtio_net 139264 0 - Live 0xffffffffc074c000
+i2c_smbus 20480 1 i2c_i801, Live 0xffffffffc0666000
+parport_pc 57344 0 - Live 0xffffffffc0748000
+parport 90112 2 ppdev,parport_pc, Live 0xffffffffc0740000
+net_failover 24576 1 virtio_net, Live 0xffffffffc073e000
+failover 16384 1 net_failover, Live 0xffffffffc064a000
+lpc_ich 36864 0 - Live 0xffffffffc073c000
+joydev 32768 0 - Live 0xffffffffc072a000
+tun 81920 0 - Live 0xffffffffc0731000
+tcp_bbr 24576 15 - Live 0xffffffffc0728000
+vhba 36864 0 - Live 0xffffffffc072e000 (O)
+zstd 12288 0 - Live 0xffffffffc0655000
+zram 81920 1 - Live 0xffffffffc0720000
+lz4hc_compress 20480 1 zram, Live 0xffffffffc071d000
+vsock_loopback 12288 0 - Live 0xffffffffc064d000
+vmw_vsock_virtio_transport 20480 0 - Live 0xffffffffc071b000
+vmw_vsock_virtio_transport_common 65536 2 vsock_loopback,vmw_vsock_virtio_transport, Live 0xffffffffc0716000
+vsock 77824 3 vsock_loopback,vmw_vsock_virtio_transport,vmw_vsock_virtio_transport_common, Live 0xffffffffc0710000
+overlay 266240 1 - Live 0xffffffffc06f3000
+erofs 188416 1 - Live 0xffffffffc06de000
+virtio_gpu 131072 10 - Live 0xffffffffc06d0000
+virtio_dma_buf 12288 1 virtio_gpu, Live 0xffffffffc064c000
+serio_raw 20480 0 - Live 0xffffffffc0649000
+vfio_pci 24576 0 - Live 0xffffffffc06ce000
+vfio_pci_core 114688 1 vfio_pci, Live 0xffffffffc06c2000
+irqbypass 16384 2 kvm,vfio_pci_core, Live 0xffffffffc064b000
+vfio_iommu_type1 57344 0 - Live 0xffffffffc06bb000
+vfio 86016 3 vfio_pci,vfio_pci_core,vfio_iommu_type1, Live 0xffffffffc06b4000
+iommufd 159744 1 vfio, Live 0xffffffffc069f000
+v4l2loopback 81920 0 - Live 0xffffffffc0698000 (O)
+videodev 450560 1 v4l2loopback, Live 0xffffffffc066f000
+mc 98304 1 videodev, Live 0xffffffffc0667000
+system76_thelio_io 12288 0 - Live 0xffffffffc0636000 (O)
+system76_io 24576 0 - Live 0xffffffffc0664000 (O)
+hid_logitech_new 94208 0 - Live 0xffffffffc065a000 (O)
+wmi 40960 0 - Live 0xffffffffc0656000
+ryzen_smu 45056 0 - Live 0xffffffffc0652000 (O)
+ntsync 20480 0 - Live 0xffffffffc0650000
+ff_memless 24576 1 hid_logitech_new, Live 0xffffffffc064e000
+kvmfr 20480 0 - Live 0xffffffffc063e000 (O)
+hid_fanatec 110592 0 - Live 0xffffffffc063f000 (O)
+hid_tmff_new 81920 0 - Live 0xffffffffc0637000 (O)
+hid_hori 40960 0 - Live 0xffffffffc0632000 (O)
+gcadapter_oc 12288 0 - Live 0xffffffffc062a000 (O)
+led_class_multicolor 16384 1 hid_fanatec, Live 0xffffffffc0625000
+uinput 28672 0 - Live 0xffffffffc062f000
+i2c_dev 28672 0 - Live 0xffffffffc062d000
+qemu_fw_cfg 24576 0 - Live 0xffffffffc062b000
+virtiofs 49152 0 - Live 0xffffffffc0626000
+fuse 319488 2 virtiofs, Live 0xffffffffc0600000
+## ascii_runtime_measurements
+10 f2bf49a8988808cf9cf971b64d658d5a33affd37 ima-ng sha256:c4ae1c3219443bd14a11dd2d62f9b79957bd39574c3ee77398a61d2117e0778a boot_aggregate
+10 b3600a827acaa3c86b6d8115fc255554c6363806 ima-buf sha256:1dd2416490a88a5e767354581bff21953f2579045d10dc97121ef64686dbe100 kernel_version 372e332e362d6f6763342e312e666334352e7838365f3634
+10 4c367dbda1e60e8d4f4a9383d8591ca3d5418040 ima-ng sha256:3837d88ee58c23086c75ac325df4bee10aed9bc02683c6199088316b2e55bf67 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/fs/fuse/fuse.ko
+10 aa8b30397d8e0c06f4bbd820543941b41186fb5f ima-ng sha256:de777853c405612b996dfee42ce2ffb9fd2ea7dc20d0665df60af5debe066934 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/fs/fuse/virtiofs.ko
+10 851649213366a914649faaf56eb8c5e43a042f37 ima-ng sha256:674232389df38106a1053069598ec2f64234d3cd52aee049ea3c954f0f795365 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/firmware/qemu_fw_cfg.ko
+10 0dc12c6e24595957818e6d9f49ca8a1ae1a20713 ima-ng sha256:58058ac79bed1eb23f4410d18b9e4e09737286445392ea4482d4b8ff2458176c /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/i2c/i2c-dev.ko
+10 786d9d916a702e52e27bc337e56cfce6ca0715c9 ima-ng sha256:f692a687a300c6c52e44829ca67e54cda222f066cca02181e64720a3faa36615 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/input/misc/uinput.ko
+10 32dc809561236b786e57d0ef9df6bf1256fb5522 ima-ng sha256:2a8c2dc93e352db84ff62d6d2846b71d6769d0910171cd09f5dbbf3cc0619ed5 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/leds/led-class-multicolor.ko
+10 ffb718e6e105358d32267bff52e15eb19e995652 ima-ng sha256:09bda7518f902387b7494441e4a11e7c453abd8831c64b02a9cbbe5b1b509514 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/extra/gcadapter_oc/gcadapter_oc.ko.xz
+10 bd4d1dc96c08efdb9362820c951264dc2190699c ima-ng sha256:064380e24a3e0cb42f6387413654ca997acab006dc76df90187610fe84f30c1e /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/extra/hid-hori/hid-hori.ko.xz
+10 885b51089475c4aa8d6191a0d1ca3f50a55a2728 ima-ng sha256:a1ac98ee33a9d4bf1aae90003f504a0364c0b46d12b8c51edc59a6eab39f6aea /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/extra/hid-tmff2/hid-tmff-new.ko.xz
+10 efaf2f28403528ff45e47dd20fb549cf16563514 ima-ng sha256:844ad22e68ee396140219b8eb2e6de18d7f2b0bd0de61a765244f52922367a7a /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/extra/hid-fanatecff/hid-fanatec.ko.xz
+10 f3b655f218c8701e6805342accf3822f451130a3 ima-ng sha256:0c858f42ca831ec9a1b8b67f82a949edfdb8f8036be419d750c5bf5ad64ee022 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/extra/kvmfr/kvmfr.ko.xz
+10 9319c9fca47ab4c52cab87323bb909f61c38d084 ima-ng sha256:6804c5e7c9762c19fb6b3482e73d5de3d961547b5d33471ca32f1adce254e201 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/extra/nct6687d/nct6687.ko.xz
+10 a6fd71565c5ad0513a960bca74d96b892fb70454 ima-ng sha256:49e1d9ff968473b26749cf9ff2f7bda761f65a69b36d96c5f2cae56691730f85 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/input/ff-memless.ko
+10 b524ca0603ce1f8bcf836b385fc2b5be48604e81 ima-ng sha256:cc2a5ad43bdf9e3e8af3af4e763099a60c304f87be95f49a83d3db8ed279e5b7 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/misc/ntsync.ko
+10 ed2480384bf6d8956010a9bf9c4e0a755e3f7505 ima-ng sha256:3cbeb3239cbd2a687e8e147d743ad2780f4b736545f6cdf00e45a93a66b20edb /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/extra/ryzen_smu/ryzen_smu.ko.xz
+10 4d73fb5e6f73d8d1643e8e0d442b012f0d5a94f3 ima-ng sha256:8272a3c5ad7e51bb0cf4d9ff6d321198e35bba0023c1c44fe3afa67867c81f7f /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/platform/wmi/wmi.ko
+10 aefbe6ea3ad08a959fcefb964b3101a3ce271bdf ima-ng sha256:f4ec8a0bd1b2c3c805c621d2d68abcea85eb2fa06c13f69c87dafefd0deed3b4 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/extra/new-lg4ff/hid-logitech-new.ko.xz
+10 f6f9886d0c8b319868e2da46c7203bf7d1cb7607 ima-ng sha256:a207564a94c26cede824db5cc79edabb478ab194c9dcb750cba5c96a0d78a0c4 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/extra/system76-io/system76-io.ko.xz
+10 9994889e22f70d835061980c4aa4423b9143f6ae ima-ng sha256:a0be3142e87140d398bb17216074bbab39066af3accc646ec1633e2eef7ddaa4 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/extra/system76-driver/system76.ko.xz
+10 232d928f7637526c15f72bf08df73387bf0a7e49 ima-ng sha256:3c79a57b24534ec254250d8c6f72439cd32f65cd8a7ef84eada9b871f06663c3 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/extra/system76-io/system76-thelio-io.ko.xz
+10 eb804a742f9cc27b9acdc9169ac29ef85d03d7b9 ima-ng sha256:ea8e631a2174bc1f2af3cf9a3b4e1fc2580b990c2e9edafc88cba3d198d65013 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/media/mc/mc.ko
+10 cee18fc427aef3b20f429f0c7a81e1bd1be3e127 ima-ng sha256:c4f1e23d7464cb9d513178ab0712fb9e7108246e841ae979fc60e88ef776cf3f /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/media/v4l2-core/videodev.ko
+10 aca12b0f1238d9e0c51fac2f45c904c04cb1840e ima-ng sha256:6baae0e40d334e6d16926974cfb4454181c09e2f2eaed43257cd18b02d29fe94 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/extra/v4l2loopback/v4l2loopback.ko.xz
+10 4ef643a6dca708ce4ef0f7c97fa92f9e843fa32d ima-ng sha256:e6b74130d149864b930396f5754b05266ddc37c6af52e46f1452877791a962bc /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/iommu/iommufd/iommufd.ko
+10 f98037ac6958448409c51aae765c7693df2b3949 ima-ng sha256:7208dae20ec4708196ea71c8f83d7a26682d2b2260bbebf1f85783698cdfdeb4 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/vfio/vfio.ko
+10 b2c475fb015ed35b98e48c48a9fa253fefdb3e63 ima-ng sha256:d8696253c375c13b0c61b0d32d70c677f2e19e54c0cd9c34ff6b482af365b418 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/vfio/vfio_iommu_type1.ko
+10 3bd7182cf6cfbb357d7b0bd015b6ea894deca242 ima-ng sha256:fb7795578490f4b09b85e7718fe795a3cc91a8f4a8eaae7b297804535c2b5d93 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/virt/lib/irqbypass.ko
+10 e632f8d34417b36ed29de2dd42ff514040f37c1a ima-ng sha256:70820dd77c4b6c9eb19840e34e3994a349084f4ce5a5cbcd7d4096dd48677ed1 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/vfio/pci/vfio-pci-core.ko
+10 a6389df7b3dfbae04293d500fdd3c09ccd93679e ima-ng sha256:9dd279b2e42871b93c4d0edf96262fa7ef7b50e7498568209aa47e1136d1ceb7 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/vfio/pci/vfio-pci.ko
+10 0b5e60dbd6366f094674dedfeb14746e1f841f4f ima-ng sha256:f1e55b9ae512d9de6939bc102c33384334f5f9f1f00569362fa88d75673e7397 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/input/serio/serio_raw.ko
+10 b8ae7672eec1dcd2427fee0ced9e2d2dd69d86ed ima-ng sha256:ee4ae4270b906433665d6c717ecd37ab2bb2ddd356a541fcd18c0acb9ebd33c3 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/virtio/virtio_dma_buf.ko
+10 573fa053dc505171f5611b2a5d5b1ca7ab03d787 ima-ng sha256:b893291c15b75c82e8785d6a52398c319228996ff1b4c955696a57ea624853b6 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/gpu/drm/virtio/virtio-gpu.ko
+10 e6adbd47c263011e7a5c4efbd1c384d551b60a03 ima-ng sha256:3941e3eabcfe18a9410d18239002e7a2344aee27ba7747de14a5cdd674dd9d98 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/fs/erofs/erofs.ko
+10 c9109d4d3d541dbcf03e467bbf0647e2ab5ca67f ima-ng sha256:bd334e1b58f93a54313597bfbf5a44e4904a88e8d45ca25d37958cd9b464da55 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/fs/overlayfs/overlay.ko
+10 95008681337f4f6f7163e630a9e618d4289926ac ima-buf sha256:59ecb985b3ca90ab79baea55fe73c0db8fa5850c05ac8c2c695f3810e2edc5bc selinux-state 696e697469616c697a65643d303b656e666f7263696e673d313b636865636b72657170726f743d303b6e6574776f726b5f706565725f636f6e74726f6c733d303b6f70656e5f7065726d733d303b657874656e6465645f736f636b65745f636c6173733d303b616c776179735f636865636b5f6e6574776f726b3d303b6367726f75705f7365636c6162656c3d303b6e6e705f6e6f737569645f7472616e736974696f6e3d303b67656e66735f7365636c6162656c5f73796d6c696e6b733d303b696f63746c5f736b69705f636c6f657865633d303b7573657273706163655f696e697469616c5f636f6e746578743d303b6e65746c696e6b5f787065726d3d303b6e657469665f77696c64636172643d303b67656e66735f7365636c6162656c5f77696c64636172643d303b66756e6374696f6e66735f7365636c6162656c3d303b6d656d66645f636c6173733d303b6270665f746f6b656e5f7065726d733d303b
+10 333e55bfec432a480e2a6dc7b9eb8d08416dadff ima-buf sha256:c9587b03b5f6c94c9dc3661160cc2fdbebacbc6a245b4bf06053eb81cd44587d selinux-state 696e697469616c697a65643d313b656e666f7263696e673d313b636865636b72657170726f743d303b6e6574776f726b5f706565725f636f6e74726f6c733d313b6f70656e5f7065726d733d313b657874656e6465645f736f636b65745f636c6173733d313b616c776179735f636865636b5f6e6574776f726b3d303b6367726f75705f7365636c6162656c3d313b6e6e705f6e6f737569645f7472616e736974696f6e3d313b67656e66735f7365636c6162656c5f73796d6c696e6b733d313b696f63746c5f736b69705f636c6f657865633d303b7573657273706163655f696e697469616c5f636f6e746578743d303b6e65746c696e6b5f787065726d3d303b6e657469665f77696c64636172643d303b67656e66735f7365636c6162656c5f77696c64636172643d303b66756e6374696f6e66735f7365636c6162656c3d303b6d656d66645f636c6173733d303b6270665f746f6b656e5f7065726d733d303b
+10 8e3b687e77a7de4e71f8aa3797db70059351faa1 ima-buf sha256:753b05803752026f7efd26202423da53d5255f0f0263168ce321eb7d1643c460 selinux-policy-hash 9a2b76bdc2ded3e185946c264d423588717b910ddafacddfc7c29a841743fb05
+10 8cfcbac9e035d96c2833143cd044d9b8fcc06295 ima-ng sha256:5717f8940a903525370a9e81145a36c4da579b1655288108199ece962f17a367 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/net/vmw_vsock/vsock.ko
+10 5a987b0bf675ee1ccc547cb1db71a5e7357603fc ima-ng sha256:34ed7ccade6305955ca59254eb42569fcc4280d519fc3b2c9731e0e732f70f55 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/net/vmw_vsock/vmw_vsock_virtio_transport_common.ko
+10 f3e026261043ce5b59e69801c5efb665ab4c4cb6 ima-ng sha256:e61a703a61b5b7237f0994a1b3c5f4edf94b394dbacab3d8c9d96eb6d6542431 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/net/vmw_vsock/vmw_vsock_virtio_transport.ko
+10 f973d3ab6e6ac1dfbfa61c8e0e950e6d8b08742a ima-ng sha256:3579bd46251297a7bfbf4ee49aed77cc9f2668fdc2000741a2c83c7da0aa3a00 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/net/vmw_vsock/vsock_loopback.ko
+10 e72b0a66b0cc28d902d1b6d6990a4ecb64b447ba ima-ng sha256:9de3859eda46a5df280b8fb979de0c592eab5503838e39e2706a057e021ae83b /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/lib/lz4/lz4hc_compress.ko
+10 438e4d317f8e021fc0ab4a18b4a0589a16be62db ima-ng sha256:befcaba09d46a814f501cf8fdbc50d4cdc429ba120e0b514066aa9a2c82180d0 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/block/zram/zram.ko
+10 53f903bc319b6423d09a60656550bb907aa3f9a6 ima-ng sha256:2eb800cc01702dbb51770d9e2059c799311828cbbeb404e06fab4cb5bbd3bd5d /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/crypto/zstd.ko
+10 d12a81b81e96f05641bcac3faa3fd9d74c09209a ima-ng sha256:16f4b3e36427a9db082f4ddc7d9ecda6fb0ffba62f45d042c4e120737ecd7d5e /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/extra/vhba/vhba.ko.xz
+10 5b6fc93166159baba54798fe946efb9bce2ef614 ima-ng sha256:09fd0f303d0e88ab5a0b8b7bf766bfd3d8189cd09c975f6200174511e83be8cd /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/net/ipv4/tcp_bbr.ko
+10 5dc86fbc82c4f9f308caf9d3645c0c1c0a49cf8a ima-ng sha256:c52f1f456c8d1c1e229fcf831b10f8c8f676a0fd1b138592e69dff3961b0ae46 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/net/tun.ko
+10 58815d0325e736af90b84f8bf0f944d6441e8701 ima-ng sha256:d45af2612d8df98864478dcd0c9a7454dfd9027b0685cfcc1f6fee70aad14483 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/input/joydev.ko
+10 640903906ec395df12a98512ed052c99911538ca ima-ng sha256:c583228c7ce218eb1ee7d76bc1735d5a1572589e30da9483bb66ae1eb6383ace /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/mfd/lpc_ich.ko
+10 d24f0b09d195aadd5377f5a320c719706533e5a5 ima-ng sha256:a3a94c8d349f2d34915bd3d996ab62f0a6a3672f7cd1151793672b4b0a0a24a8 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/net/core/failover.ko
+10 833843ac1c9c64be3ff866c753c1db14c09af726 ima-ng sha256:3cfd0eaef0bd296eea35a216f3164f8b7d8d94f559abb3e454ac1b574de4f1b0 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/net/net_failover.ko
+10 b2564b76d105e1fba4e97590b67e67854b401ed4 ima-ng sha256:404ed23b4c1214e3d85c7c3a563b26269003caa8340291414310db57a1dfe366 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/parport/parport.ko
+10 308bf1ec2774a192fe1929a9d301a7a5b43e09c0 ima-ng sha256:207be35c9e19b30a57e1f03a6f8a7edd5b2719ccc19231537f3cc762b4af15da /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/parport/parport_pc.ko
+10 900209587e1a0528d1f0dc5a4a6312f7cc9e49fb ima-ng sha256:3a79fd6bb4fb71d1fb30d562950f4ba24688ff46f8e37b20394e4d3f4aa18764 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/i2c/i2c-smbus.ko
+10 fcdf3149e665b4d44b96212447a6f7ce6636770f ima-ng sha256:4d76deb6dddab3938cef8d3de3c4fa4d6eafbc0c21679b6d28269338197ee5e1 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/net/virtio_net.ko
+10 b57bfcfee9f5993a427bc1d35643ab6c9d8f3093 ima-ng sha256:bed059a03377819cd0047bd933efeabd605a88a6f52c0d111fd6bf2c4c6a5603 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/i2c/busses/i2c-i801.ko
+10 45218eb0fbd2b8580fc7108028cc76fb7145d204 ima-ng sha256:e17898018f3c77a8939adecab58419b5a5b7dcd3a529219db84f4c43e0770524 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/input/misc/pcspkr.ko
+10 5708242c4101566cdde8c89bf6d77bf91629a50e ima-ng sha256:bc4e71d5b63636986237a19b8e829eed9a467f086655a39955477800f45f2960 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/arch/x86/events/intel/intel-uncore.ko
+10 673e06850f697b9aa0122dcf97705d5d49d43c35 ima-ng sha256:fa0c74a3dac923a456e8431ae6fc058cedabfbd90c99e6fea06655bb7db336a0 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/mfd/intel_pmc_bxt.ko
+10 580ad2c5447c472e5030b8a3081e406a2c8a97af ima-ng sha256:11feb7bc5ed0c5fe2c932814eba59aff3c5c62a3ee06c38c760a0dd0abb212ba /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/watchdog/iTCO_wdt.ko
+10 26b32c00d3a661872e58a0379e3f832fd5ab7d62 ima-ng sha256:dbcde187141dbac9e02b5a93727e16f4c26d4c3cb3d50e5df51b605178d349b2 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/arch/x86/events/intel/intel-cstate.ko
+10 8f0b643cbefa088bb0c6b2bae951624d6f5ee401 ima-ng sha256:c755086f3531303f7b87b4a0575520ccb0b45092099930975d47c394b5508e23 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/arch/x86/events/rapl.ko
+10 f6feb5032bd0a8a46d03a89766151d2518e8df1e ima-ng sha256:f65f49f5c160e701158fb02674c95945dc9db9e06c016c4aab5e113a0cd12dfb /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/arch/x86/kvm/kvm.ko
+10 7cb47603ae6805c0030a449e9fd0d6652ada2854 ima-ng sha256:86e509c211e7d99bcb62ae8169d6d253fbcea8c5dd3dbf34faa260dc9050ccfd /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/char/ppdev.ko
+10 17cb416281a0e62665b60765f4741ee62bfe486e ima-ng sha256:0ad0c05f3d87131a4198fbcde9f5f888551479bfa6439f2cc0c47913f6bf437f /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/arch/x86/kvm/kvm-intel.ko
+10 fb827de9ee7c4096689247274d645cff602a0bb0 ima-ng sha256:3a208ad5fca770362c66a5d868b18de374de8f319bb216e66e758f93cb14dcf8 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/thermal/intel/intel_tcc_cooling.ko
+10 728c771b8353a21d38bd5d25da1ca9c016442334 ima-ng sha256:d6822cc6b27a8f9f7dd2ae1ac7e6c156b795450ad74febd2af6003e48ca89fe9 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/platform/x86/intel/intel-vsec.ko
+10 a6fa2c169d3c3e0e430ebbc4c58f826948922c2a ima-ng sha256:731738918e147b71f937645e7430a6eb2841d3a26757919e40eab686f640c0ab /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/platform/x86/intel/pmc/intel_pmc_pwrm_telemetry.ko
+10 33a5a9e52fcb304a3e0f409d6dccd36b5b217e20 ima-ng sha256:e7feff68359667fffd36dd1b0568ff563da6497f9b0e9d9039cda714942e8762 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/platform/x86/intel/pmc/intel_pmc_ssram_telemetry.ko
+10 91492e5a89be763ec43e801aba107e1d6f53307d ima-ng sha256:e78063caa8ac17390de7d862a3ff1210bb41fb8d9050a69f83d8ec0400c55d5f /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/platform/x86/intel/pmt/pmt_class.ko
+10 97224fb0b02895b5b3ef12790d998dbdc73d2f6b ima-ng sha256:de21b073f7850ba554dd54250dd868ebfaec9d1323e5fd6daac03e94750cfe00 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/platform/x86/intel/pmt/pmt_discovery.ko
+10 1e2462e09ff8de504a31f3e4113a0d0f0b888de2 ima-ng sha256:42a2320dd6d2476b057d17cd2c925e9a214b32b7b77baea1d3e14a240ffb3fb5 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/platform/x86/intel/pmt/pmt_telemetry.ko
+10 d9f00997f43f98e466d20f136a84e0e8bd3d418a ima-ng sha256:eb6decb84472ec0dc2a4f011994e39722ac23b9177c9b81300c23a5e0d41f87f /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/platform/x86/intel/pmc/intel_pmc_core.ko
+10 2913dc53bd221948a1cd1ffbf6cdca0ae6d011be ima-ng sha256:f3616c9a675c292f7e9271663d61e6d7ecd8d030378048bd0b45ed7c444996eb /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/platform/x86/intel/uncore-frequency/intel-uncore-frequency-common.ko
+10 30f869147194418f3b97064d4d88283e58217825 ima-ng sha256:de8c580033563265429f822939ae3a435805a53bf0f7f1b68682155ccfde1ffc /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/platform/x86/intel/uncore-frequency/intel-uncore-frequency.ko
+10 13c15c4c517d6379d1c8fc4ddc087be99735bdf7 ima-ng sha256:eebd4bae03452e5b9aaf3720c9ef5ccfc3188d20e5f866482dd8c2229c771573 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/powercap/intel_rapl_common.ko
+10 24cc7465eb41793e1b48b9d1e0290b215d9dc514 ima-ng sha256:26730decbe788205f63c73ed3b5c2de9589d095cbf95fd88d771695955d97fab /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/powercap/intel_rapl_msr.ko
+10 7a3290987ab51125dc3ea5d54658e39f67043fef ima-ng sha256:513e9578251cb7796636b0d20e8bd1ecfee3efa5426bee963aba480e052c64ed /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/fs/binfmt_misc.ko
+10 7ff4195c0b23547d5e661092b039fb1d99269e01 ima-ng sha256:4928452696583a93c6908bf93e633391bb8ad213d7d062326c914d810a220c26 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/net/sunrpc/sunrpc.ko
+10 e946eaf7e71b4b792b96b4716f6a100ef68ecf5d ima-ng sha256:98eb97e1261c2da865299d1d41d1714fb52d40064851d78a48603be6e554e922 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/net/qrtr/qrtr.ko
+10 e8e3c0e249667d1f24d0109ec87ebe456a30687b ima-ng sha256:f8362b949e68021345db4315ffce3a16aff8e3794f1ad2c0931da5ce5ccccc97 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/net/rfkill/rfkill.ko
+10 077caf700846631403b32777d79dc355e8426501 ima-ng sha256:1332aad8219c19f6da6e03bfce9e3a4e284d034b16ee06209548b2ddbb56d91d /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/net/netfilter/nf_tables.ko
+10 715d3b84ea8d7145b22aa741c6543775397f805f ima-ng sha256:835ab44a6987939671407373728a30864d43acdf3f5e06be8846b64ba1687cb0 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/net/ipv4/netfilter/nf_defrag_ipv4.ko
+10 a562376721c1c7d04e1f50de442d07e0ea6c7e70 ima-ng sha256:0e6ec585cc76c01f98d17503fd6b690cbf03f18809779f5e20975ed9c5ea8ca2 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/net/ipv6/netfilter/nf_defrag_ipv6.ko
+10 c71eb5a2648304c34cbae2387e3a523e868dc27c ima-ng sha256:40cc336c42f28f50180060ec9ddc1119b4cb8f23f107c47782f2c9d628be2c28 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/net/netfilter/nf_conntrack.ko
+10 a9949d6e9df3962eeda19dee27b9e6da457d7715 ima-ng sha256:2b8b28d8c5ed16e7df5e845ae54c8cd4cfeb3d62a540706359921776e4299640 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/net/netfilter/nf_nat.ko
+10 274790158d78822f5f8c2bf435d5ad588e58bfe6 ima-ng sha256:8b434e16972ef030f1ee6e3e95516a32e2ebc745d0a6ad4abc4b7a1c708ae203 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/net/netfilter/nft_chain_nat.ko
+10 cade5923999e8b1c986596e9e8020bd96f790d64 ima-ng sha256:5d89eaf8c160c7dabfe9513d00b06c1f4b562e331d0ad4f32275ab28966ab872 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/net/netfilter/nft_ct.ko
+10 d8e9ad1e6b31e1c56eb213de9ab33fe20cbadeaa ima-ng sha256:02a49763b1d7df21c69ae6e8b1d8914fc2cd281827a6ae789dfae9122fdf243a /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/net/netfilter/nft_reject.ko
+10 cc4bdc4d059ac29c027efff84e2d15ea9c15951a ima-ng sha256:4bb24072f50fb2254a904ceb2e0130b48258813ac244dbdb2d10dad8a275f793 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/net/ipv6/netfilter/nf_reject_ipv6.ko
+10 39fa806e77485efbbfeae8d608363b2e7a245e9c ima-ng sha256:f69e84d4285d2cd49d0f7ea191bbf7553235dfc5ca1d53780d0efd3feecd46cb /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/net/ipv4/netfilter/nf_reject_ipv4.ko
+10 ae7a1601eb29a21bf00ddb93457a7f7f32b5dbee ima-ng sha256:f3f2dd33d06878a9b784daf33a773b16b72ababf1ca4756be2df64a7b610bd6c /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/net/netfilter/nft_reject_inet.ko
+10 7949bb1d24ef9a75d989825b87fa816fad7d0b45 ima-ng sha256:cab8bb63cfc0650cd9533d333dc5097281d7657aef72bf6bbb97618c92da367f /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/net/netfilter/nft_fib.ko
+10 cbc6d5bd84c04458a06a0b686be3f7202a12e8b7 ima-ng sha256:8cba116040d137431335a5ad993e29eb7eb238460532bb2bd7ddfa582f382217 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/net/ipv6/netfilter/nft_fib_ipv6.ko
+10 749f1cb235e6b90922e7d8238e6e5563b3f3c7db ima-ng sha256:f125b8483c5badc884c099016870a9dfe7e467e29b60ff89c6be0fe90f02894d /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/net/ipv4/netfilter/nft_fib_ipv4.ko
+10 f4bce08f81d0d098e9271ec8389a62541c54830b ima-ng sha256:81b9d8c07693fa9fee063eb7d8ced955960b6ed588a5639ab51c32fdc7288d4a /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/net/netfilter/nft_fib_inet.ko
+10 df680a580f8e917b4a7cee583ba76bd16d70a8a4 ima-ng sha256:510c7be2764bf0b5814afdb3f190489f6cb07ab949744b31016c40c06fd91669 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/net/netfilter/nf_conntrack_broadcast.ko
+10 122ed7a01e51c36adf86f9d0ec791f422650d1d0 ima-ng sha256:056d4e3bbf8edbebe5e0c66b935e21dc35b3fb7a41830ba4cec4452a591bf798 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/net/netfilter/nf_conntrack_netbios_ns.ko
+10 ba2f90c5656e59c8c104c30909ea5547fab122a5 ima-ng sha256:81874bcef3571916dfc37fea2cb4b393353b6e8379dc406274b68fb30780b967 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/sound/soundcore.ko
+10 cab9f3ac4cf09aca5443b5ddcd088c37309c2fa8 ima-ng sha256:db741287ac39dec814c4a6a0683c67935f27bfef8b21ef2d172803b2550fe2aa /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/sound/core/snd.ko
+10 cde01f5f3c32735794aa6a3ecd83aab7f2cdeb86 ima-ng sha256:7259ce0871b820fc64fafc8f73ab0e8b6b628f873496d8a7e1316e0527148001 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/sound/core/snd-timer.ko
+10 2da87234d5a8d6c6af501c3306f9d78c4ca0a9c2 ima-ng sha256:a2c5b5623188434cf098ba261636b25f8fd2a07c5208dd4b141c8eb05bbcf559 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/sound/core/snd-seq-device.ko
+10 098c107ee2a1db3ac50e88d908116b6269e280af ima-ng sha256:e19ddce7d3a491ec54a87bdae22b7f9012af6ea038f08fb81fa14f575424906b /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/sound/core/seq/snd-seq.ko
+10 241e657c9ee5d33845ddd28c26efea80a34533a6 ima-ng sha256:c38e5bb41f162b421682a699d35377504a6a2b8ee7db2331d43de651cbd265f4 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/sound/core/snd-hrtimer.ko
+10 8f5bdb7d44f536b0a32a94eb2700fda50eb2aed6 ima-ng sha256:78f9b91597c8a3bee78c937b294e939c8696119984145c4b6a0fec4162f3ed9d /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/sound/core/seq/snd-seq-dummy.ko
+10 f3198075767ed48c5f36e2877e4bc277b408cd12 ima-ng sha256:dcb3c89b449c8b9a82468afa01bc9dd4bfbe8c73886d3bf2a56c82a16bc5a90a /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/net/dummy.ko
+## policy
+measure func=KEXEC_KERNEL_CHECK 
+appraise func=POLICY_CHECK appraise_type=imasig 
+measure func=MODULE_CHECK 
+measure func=CRITICAL_DATA 
+## modules with no IMA entry (by name; IMA's entries name the file)
+97 modules loaded; 103 module files named in IMA's list; without an entry: 0
+

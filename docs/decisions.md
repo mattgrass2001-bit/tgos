@@ -179,6 +179,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-181](#d-181) | `tgos attest` sends the firmware's events that name the PC without their data (GPT, boot entries, handoff tables, PCR 1, 3, 5 and 6), and an image's device path only as far as the checks show it; signed results hide the file-system identifiers of GRUB's text (`TGOS-PRIV-1`) | accepted; `dev` (0.1.9) | 2026-12-22 |
 | [D-182](#d-182) | `tgos attest` keeps one attestation key per verifier, so the results of two verifiers name two AKs (`TGOS-PRIV-1`) | accepted; `dev` (0.1.9) | 2026-12-22 |
 | [D-183](#d-183) | A listed GRUB build that lacks published security fixes stays accepted by K-1; SB-5 shows what it lacks, not counted | accepted; `dev` (0.1.9) | 2026-12-22 |
+| [D-184](#d-184) | A signed result carries no TPM clock or counter, no digest over PCR 0 to 9 and no subject of the EK certificate or of a CA that the TPM supplied; the verifier's audit log keeps the clock and the seal (`TGOS-PRIV-1`) | accepted; `dev` (0.1.9) | 2026-12-22 |
 | [D-190](#d-190) | No made-up microphone in the image for games that crash without one | working default; the owner has not answered | 2026-12-22 |
 | [D-200](#d-200) | Games of every launcher are recognised by the store's id, then by their whole name; a Wine prefix is read when a launcher names it | accepted; extends D-046 | 2026-12-22 |
 | [D-201](#d-201) | A launcher's database is read from a copy, all launchers together get a time limit, and Steam's games never wait for them | accepted | 2026-12-22 |
@@ -4572,8 +4573,10 @@ Open decisions that only the project's owner can take are not recorded here unti
 
 - **Status:** parts 1 and 2 accepted and built as check K-12 (E-374, UNIT): the list `data/reference/kernel-modules.json`
   (7.3.6, read from both published 0.1.8 images) and the check, shown and not counted. Part 3 (`ima_policy=critical_data`
-  on the protected entry) is built on `dev` too (E-375, UNIT; no start with it has run, **[UNTESTED]**). On the recorded 0.1.8 protected boot (VIRTUAL lab VM) K-12 says `warn`: all
-  102 module entries are listed, and that start did not record modules loaded from memory. Not run on a PC. The
+  on the protected entry) is built on `dev` too (E-375, UNIT; in a lab VM, below). On the recorded 0.1.8 protected boot (VIRTUAL lab VM) K-12 says `warn`: all
+  102 module entries are listed, and that start did not record modules loaded from memory. In a lab VM with part 3 (VIRTUAL,
+  `c49ddf4`, one run, [records](../evidence/ima-modules/vm/README.md)) K-12 passed on a protected start, after `modprobe` and after an `init_module()` load of a
+  listed module; its `fail` on an unlisted module rests on the unit tests (`tests/test_kernel_modules.py::test_k12_fails_on_an_unlisted_module_and_the_verdict_does_not_change`) **[UNTESTED]** in a VM. Not run on a PC. The
   feasibility note is E-373 ([research](../research/ima-module-attestation.md)): on the four recorded TGOS boots the IMA
   list held only module reads, and each one matched a module file of the published image with the same kernel, and none
   of the other kernel's (UNIT, [record](../evidence/ima-modules/README.md)).
@@ -4625,7 +4628,8 @@ Open decisions that only the project's owner can take are not recorded here unti
   initramfs unpacking and IMA's late start; whether TGOS's kernel does that is not known **[UNTESTED]**), loads after
   the quote, whether an entry was loaded or refused, and loads after a signed IMA policy replaced the kernel's rules
   without recording itself. Whether TGOS's own initramfs (D-115) keeps module files byte for byte is not shown: the
-  recorded boots used the base's initramfs **[UNTESTED]**; lab case G, queued with the release thread, will show it.
+  recorded boots used the base's initramfs. Lab case G ran on a build with TGOS's own initramfs, and every module file in IMA's
+  list was a listed one (VIRTUAL); which of them the initramfs loaded was not recorded.
   With part 3 the kernel also records SELinux's state and each device-mapper mapping's name and UUID (an encrypted
   volume's LUKS UUID, LVM names the owner chose, disks unlocked later) in plain text, and `tgos attest` sends them with
   the IMA list: no key material, and the EK and `root=UUID=` already identify the PC to a verifier
@@ -4639,6 +4643,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 **A release can withdraw one of its own kernel modules, and K-12 then names it where a protected start read it (2026-12-22)**
 
 - **Status:** accepted and built (E-376, UNIT). No module is withdrawn. K-12 stays shown and not counted ([D-133](#d-133)).
+  Lab case G ran K-12 with this reader and no withdrawal (VIRTUAL, [records](../evidence/ima-modules/vm/README.md)); a withdrawn module was not tried in a VM
+  **[UNTESTED]**.
 - **Context:** BattlEye refuses software that uses known-vulnerable, validly signed kernel drivers (`BE-3`), and Windows has
   Microsoft's driver blocklist (`WIN-6`). TGOS had nothing of the kind for Linux modules (`TGOS-REV-1`). K-12 accepted
   every module that a release published for its kernel, so a module of the release with a flaw found later passed. A list
@@ -5190,8 +5196,11 @@ patched packages (2026-12-22).**
 **The count of starts is settled at every start, begins right after greenboot's check, and never ends in a version that never worked (2026-12-22)**
 
 - **Status:** accepted. UNIT (E-352, [record](../evidence/edge-cases-1.0/README.md)): a simulation of a PC's starts around the real
-  program, in every order of power cuts. GRUB's part of the simulation was compared with the real GRUB (VIRTUAL). A whole VM run is
-  **[UNTESTED]**. It amends [D-112](#d-112) and [D-135](#d-135).
+  program, in every order of power cuts. GRUB's part of the simulation was compared with the real GRUB (VIRTUAL). A whole VM run, once (VIRTUAL, `c49ddf4`,
+  [records](../evidence/fixes/count-next-starts/vm-d176/README.md)): the count was armed in the first start right after greenboot's check,
+  greenboot's way back followed a failed count, and a single failing version came to rest at `boot_counter=-2`. Not run: both
+  entries with D-176's code (E-273's step 4b). Not shown: a PC, power cuts (every restart was clean), a count with `tgos_left`,
+  `rest` not written in the failed start (as after a power cut), the count's PCR 8 events, what a version at rest shows on the desktop. It amends [D-112](#d-112) and [D-135](#d-135).
 - **Decided:** 2026-12-22 (E-352), from the owner's list ([release-criteria-1.0.md](release-criteria-1.0.md), section 1) and its principle to
   test combinations of failures. Two independent reviews found seven faults in the first version and five in
   the second; each is handled ([review](../evidence/edge-cases-1.0/review.md)). **Amended** on the same day (E-356): the PC comes to rest with a count of
@@ -5264,7 +5273,7 @@ patched packages (2026-12-22).**
     back` names the command, `sudo ostree admin set-default`). (f) When `arm` cannot write GRUB's environment at a shutdown at all, the update has no
     count. On a PC at rest it is then started at every start, also when it never works, until the other version is chosen in the boot menu.
   - The first start after an installation is not counted, because there is nothing to go back to. D-135 said that it was.
-- **Evidence:** E-352, E-356, E-357, `tests/softboot.py`, `tests/test_edge_recovery.py`, `tests/test_unfinalized_trigger.py`.
+- **Evidence:** E-352, E-356, E-357, E-273's VM case again ([records](../evidence/fixes/count-next-starts/vm-d176/README.md)), `tests/softboot.py`, `tests/test_edge_recovery.py`, `tests/test_unfinalized_trigger.py`.
 
 ### D-177
 
@@ -5332,8 +5341,10 @@ patched packages (2026-12-22).**
 
 **TGOS's initrd measures the start's security state into PCR 11, and K-13 shows it (2026-12-22)**
 
-- **Status:** accepted and built (E-377, UNIT). No start has measured it: no PC, no lab VM. K-13 is shown and not
-  counted.
+- **Status:** accepted and built (E-377, UNIT). A lab VM's protected start measured it (VIRTUAL, `c49ddf4`, one run,
+  [records](../evidence/posture/e377/vm/README.md)), with an emulated IOMMU (`iommus=1;groups=DMA:6`) and without one (`iommus=0`). K-13 said `unknown` in
+  both, because the published initrd that K-10 matched has no `pins_deployment: true`, so its own verdict is **[UNTESTED]**.
+  No PC has measured it. K-13 is shown and not counted.
 - **Context:** Epic asks for an IOMMU, the BPF LSM, enforced module signatures, lockdown and no kexec (EAC v2), and
   Vanguard and FACEIT ask for an IOMMU. TGOS proved only what the measured command line asked for (K-3, K-4, K-5, IO-1).
   Whether the kernel did it came from the attester's report, which can add a failure but never prove a pass (KI-30,
@@ -5492,6 +5503,8 @@ patched packages (2026-12-22).**
     PCR 0 to 9 in `boot.boot_seal`, the TPM's firmware version and the kernel's line; verifiers that compare what they
     were sent also have the EK certificate, the PCR values and digests, the MOK lists and the IMA list. Results are not
     unlinkable, and the documents must not say so.
+    *Later (E-382, [D-184](#d-184)):* results carry no clock, counter, digest over PCR 0 to 9 or EK subject any more;
+    D-184 lists what they still show.
   - `TGOS-PRIV-1` stays partly built: no consent step, and those linkers.
 - **Evidence:** E-380, [record](../evidence/privacy/e380/README.md), `tests/test_ak_per_verifier.py`; review RA80-1 to
   RA80-8 in the record.
@@ -5543,6 +5556,78 @@ patched packages (2026-12-22).**
   - Somebody must add the field when Fedora publishes the next GRUB fix; nothing does it by itself.
 - **Evidence:** E-381, [record](../evidence/boot-loaders/e381/README.md), `tests/test_grub_fixes.py`; review RG81-1 to
   RG81-9 in the record.
+
+### D-184
+
+**A signed result carries no value of the TPM's clock, no boot digest and no EK subject (2026-12-22)**
+
+- **Status:** accepted and built (E-382, UNIT). Not seen on a PC or in a lab VM.
+- **Context:** after [D-182](#d-182) two verifiers' results name two AKs, but a signed result still carried values that
+  are the same for one PC at every verifier and differ between PCs of one build: the quote's `TPMS_CLOCK_INFO` in
+  `quote.clock` (the milliseconds the TPM has run since it was last cleared, its reset counter, its restart counter), the
+  boot seal's digests over PCR 0 to 9 in `boot.boot_seal` (`boot_aggregate`, `replayed_pcr0_9`, `tpm_pcr0_9`; the same
+  from start to start while the firmware and its settings stay), and the subject of the EK certificate and of CA
+  certificates that the TPM supplies in `platform.ek_chain`, where a maker may write a serial number. Two relying parties
+  could link a player's results through any of them, whatever pseudonym each verifier gives the TPM (INV-19). The result
+  file that `tgos attest` saves, `latest.json`, is what a player gives a relying party for `tgos verify-result`.
+- **Decision:**
+  1. The signed result has no `quote.clock`. The verifier still reads the clock from the quote it checked. In place of
+     the counters the result has `quote.counters_tag`: the first 32 hex digits of an HMAC-SHA-256 with the verifier's
+     pseudonym key of a label, the TPM's pseudonym and the reset and restart counters. It is the same in one verifier's
+     results of one start, changes with a TPM reset or restart (a resume from sleep, also one where the firmware starts the
+     TPM afresh, CVE-2018-6622), and differs between verifiers.
+  2. `boot.boot_seal` keeps `state`, `detail`, `algorithm` and `ima_entries_bound`. The verifier still compares the seal
+     and the checks still use it.
+  3. `platform.ek_chain` names the EK certificate as "EK certificate", without its subject, and a CA certificate by its
+     subject only when the same certificate is in the verifier's own trust set; a CA certificate that only the TPM
+     supplied is "a CA certificate that the TPM supplied". The anchor is named as before.
+  4. The verifier's audit record of an appraisal (`appraised` in `audit.jsonl`) keeps the whole seal and the quote's
+     clock, for its operator, who receives the whole evidence anyway.
+  5. The agent adds nothing of its own quote's clock to the result it saves or prints. `tgos attest --json` prints the
+     signed result with `agent_check`, `authenticated` and `verifier_url` only, not the start's `boot_id` or the time of
+     arrival by the PC's clock (`received_at`), which stay in `latest.json`.
+  6. The lab's P-04 (`lab/suite/physical.py`), which checks that the TPM's clock goes on between two attestations, reads
+     the clock from the audit record of the verifier it starts, or from the signed result of a verifier before E-382.
+- **Why:** none of the removed values is needed by a relying party to judge a result: the verdict and the checks are
+  signed, the seal's state says whether PCR 0 to 9 were extended after the kernel started, and the trust set says which
+  maker certified the TPM. The dashboard compared the signed reset counter with this start's to tell a result of this
+  start from an older one; it uses the start's `boot_id` that the agent records next to the result when there is no
+  counter (as `tgos status` always did). `boot_id` is unsigned, but only root writes `latest.json`, and a result is
+  meant to be relied on for 600 seconds (`RESULT_TTL`).
+- **Rejected alternatives:**
+  1. Keeping the reset counter for the dashboard (the first version of E-382): it is the strongest of the linkers, one
+     number for the whole start that grows by one each start, and the dashboard does not need it (review RL-4).
+     Dropping the counters without a tag: a relying party could no longer see a reset or a resume between two of its
+     results, which the threat model names as its way to watch for the S3-resume PCR reset.
+  2. The agent keeping its quote's clock unsigned next to the result for its own readers (the first version of E-382):
+     the saved file is the one a relying party gets (review RL-1).
+  3. A digest of the seal made with each verifier's secret: no reader needs one.
+  4. An AK under the storage hierarchy: the TPM then hides the reset and restart counters and the firmware version in
+     the quote with a value of the key, but not the clock. Still planned for the firmware version
+     ([protocol §12](attestation-protocol.md#12-privacy)).
+  5. Leaving out the PC's own configuration that the checks show (below): a relying party needs to know why a check
+     fails, and the values are those of the checks.
+- **Consequences:**
+  - A relying party that read `quote.clock` or the seal's digests from a result finds them no more; the format's name
+    (`tgos-attestation-result/1`) is unchanged. Results of older verifiers still carry them, and the dashboard still
+    reads the reset counter there.
+  - What a signed result still shows that one PC has and the build does not decide (review RL-5, RL-7): the TPM's maker,
+    model and firmware version (`quote.tpm_firmware`, so a relying party can refuse a TPM firmware with a known flaw);
+    the number of IMA entries the TPM binds (`ima_entries_bound`, and the counts in MB-1's and K-12's texts, which change
+    during a start); the words that the user added to the kernel's line (UUIDs are `<uuid>`, D-181); the subjects of the
+    user's own MOK certificates (SB-2, SB-3, `boot.authorities`), which a locally made key can make unique for years;
+    K-12's unknown modules with their digests, PM-2's processes, IO-1's devices and MB-2's device paths when those checks
+    fail; and, when the EK certificate's chain cannot be established, TPM-1's detail with the issuer it could not find.
+    The file that `tgos attest` saves (`latest.json`) also carries the unsigned `boot_id`, the same at every verifier
+    during one start, and `received_at` by the PC's clock; `tgos status` and the dashboard read them there. What
+    `tgos attest --json` prints, the answer a launcher hands on, has neither: a relying party should be given that, not
+    `latest.json`.
+  - Only against parties that receive results. A verifier's operator still gets the EK certificate, which names the
+    TPM, the quote with its clock, the PCR values, the event log and the IMA list; two relying parties that each run a
+    verifier can link a player through those (review RL-6).
+  - `TGOS-PRIV-1` stays partly built.
+- **Evidence:** E-382, [record](../evidence/privacy/e382/README.md), `tests/test_result_linkers.py`; review RL-1 to RL-8
+  in the record.
 
 ### D-190
 **TGOS ships no made-up microphone for games that crash without one (2026-12-22).**

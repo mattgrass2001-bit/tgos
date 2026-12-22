@@ -1,0 +1,51 @@
+######## start b743fc821f1a48e9963936d56f810ba4
+## grubenv
+boot_success=0
+## after the check (b.txt)
+sed: can't read /var/lib/lab-early/b743fc821f1a48e9963936d56f810ba4/b.txt: No such file or directory
+[   13.484493] tgos greenboot[2559]:  INFO  greenboot::greenboot > Skipping disabled script: 01_repository_dns_check.sh
+[   13.484493] tgos greenboot[2559]:  INFO  greenboot::greenboot > running required check /usr/lib/greenboot/check/required.d/02_watchdog.sh
+[   13.503097] tgos greenboot[2559]:  INFO  greenboot::greenboot > required script /usr/lib/greenboot/check/required.d/02_watchdog.sh success!
+[   13.503227] tgos greenboot[2559]:  INFO  greenboot::greenboot > Device:        /dev/watchdog0
+[   13.503227] tgos greenboot[2559]:  INFO  greenboot::greenboot > running required check /etc/greenboot/check/required.d/99-lab-fail.sh
+[   13.503929] tgos greenboot[2559]:  ERROR greenboot::greenboot > required script error:
+[   13.503929] tgos greenboot[2559]:  ERROR greenboot::greenboot > required script /etc/greenboot/check/required.d/99-lab-fail.sh failed!
+[   13.503929] tgos greenboot[2559]:  ERROR greenboot            > Greenboot error: required health-check failed, skipping remaining scripts
+[   13.503929] tgos greenboot[2559]:  INFO  greenboot            > Initial /boot mount state: ro
+[   13.503929] tgos greenboot[2559]:  INFO  greenboot            > Remounting /boot as rw for operation
+[   13.826084] tgos greenboot[2559]:  INFO  greenboot::grub      > Set grubenv: boot_success=0
+[   13.826084] tgos greenboot[2559]:  INFO  greenboot            > Restoring /boot mount to ro
+[   14.011639] tgos greenboot[2559]:  INFO  greenboot            > First health check failure, setting boot counter to 3
+[   14.011726] tgos greenboot[2559]:  INFO  greenboot            > Initial /boot mount state: ro
+[   14.011726] tgos greenboot[2559]:  INFO  greenboot            > Remounting /boot as rw for operation
+[   14.212068] tgos greenboot[2559]:  INFO  greenboot::grub      > boot_counter does not exists
+[   14.212068] tgos greenboot[2559]:  INFO  greenboot::grub      > setting boot counter
+[   14.357192] tgos greenboot[2559]:  INFO  greenboot::grub      > Set grubenv: boot_counter=3
+[   14.357192] tgos greenboot[2559]:  INFO  greenboot            > Restoring /boot mount to ro
+[   14.515412] tgos greenboot[2559]:  INFO  greenboot::handler   > restarting the system
+[   14.537070] tgos greenboot[2559]: Error: greenboot healthcheck failed
+[   15.044961] tgos tgos-failed-updates[3006]: sha256:612163aefddb did not pass greenboot's check, and it is the only version: GRUB stays with the running one (boot_counter=-2; D-176)
+[   15.843119] tgos tgos-failed-updates[3130]: greenboot's check has not passed in this start (no note of `record` for it): the next starts are not counted (D-135)
+######## start 5ac7db9ca5f2428ca60502060a0f0a6b
+## grubenv
+boot_success=0
+boot_counter=-3
+## after the check (b.txt)
+## grubenv
+boot_success=0
+boot_counter=-3
+[   10.301319] tgos greenboot[2613]:  INFO  greenboot::greenboot > Skipping disabled script: 01_repository_dns_check.sh
+[   10.301319] tgos greenboot[2613]:  INFO  greenboot::greenboot > running required check /usr/lib/greenboot/check/required.d/02_watchdog.sh
+[   10.320012] tgos greenboot[2613]:  INFO  greenboot::greenboot > required script /usr/lib/greenboot/check/required.d/02_watchdog.sh success!
+[   10.320012] tgos greenboot[2613]:  INFO  greenboot::greenboot > Device:        /dev/watchdog0
+[   10.320091] tgos greenboot[2613]:  INFO  greenboot::greenboot > running required check /etc/greenboot/check/required.d/99-lab-fail.sh
+[   10.320735] tgos greenboot[2613]:  ERROR greenboot::greenboot > required script error:
+[   10.320735] tgos greenboot[2613]:  ERROR greenboot::greenboot > required script /etc/greenboot/check/required.d/99-lab-fail.sh failed!
+[   10.320735] tgos greenboot[2613]:  ERROR greenboot            > Greenboot error: required health-check failed, skipping remaining scripts
+[   10.320735] tgos greenboot[2613]:  INFO  greenboot            > Initial /boot mount state: ro
+[   10.320735] tgos greenboot[2613]:  INFO  greenboot            > Remounting /boot as rw for operation
+[   10.488274] tgos greenboot[2613]:  INFO  greenboot::grub      > Set grubenv: boot_success=0
+[   10.488274] tgos greenboot[2613]:  INFO  greenboot            > Restoring /boot mount to ro
+[   10.931123] tgos greenboot[2613]:  WARN  greenboot            > Boot counter exhausted but no rollback trigger set (neither greenboot_next_deployment_id nor greenboot_rollback_trigger) - manual intervention required
+[   10.931784] tgos greenboot[2613]: Error: Manual intervention required - no rollback trigger
+-- No entries --

@@ -42,9 +42,10 @@ In a cloud container on `dev` after `b29d7d8` (E-373), 2026-12-22. The decision 
 
 ## Not shown
 
-- K-12 on a PC, or in a lab VM run of this code. Lab case G (release thread) will run a protected start of a `dev` build,
-  compare `/proc/modules` with the list, and start once with `ima_policy=critical_data` and a module loaded from memory.
-- Whether TGOS's own initramfs (D-115) keeps module files byte for byte: the recorded starts used the base's initramfs
-  **[UNTESTED]**.
+- K-12 on a PC. *Later:* lab case G ran it in a lab VM (VIRTUAL, [records](../vm/README.md)): `pass` on a protected start,
+  after `modprobe` and after a module loaded from memory; its `fail` was not tried there.
+- Whether TGOS's own initramfs (D-115) keeps module files byte for byte: the recorded starts used the base's initramfs.
+  Lab case G's build had TGOS's own, and every module file in IMA's list was listed; which of them the initramfs loaded was
+  not recorded.
 - `pass`: no recorded start measured critical data. `pass` was seen only on entries built in the tests.
 - The `tgos-nvidia` image's starts: none is recorded.
