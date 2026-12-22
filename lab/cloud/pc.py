@@ -62,6 +62,8 @@ printf '#!/bin/sh\ncase " $* " in *" -q "*|*" --quiet "*) ;; *) echo none;; esac
 printf '#!/bin/sh\nexec /usr/bin/env "$@"\n' >$N/run/sudo; chmod 755 $N/run/sudo; mount --bind $N/run/sudo $N/usr/bin/sudo
 S=$N/run/systemd/system; mkdir -p $S/tgos-soft.target.wants $S/network-online.target.wants
 printf '[Unit]\nDescription=The part of TGOS that this machine can run\nAfter=sysinit.target basic.target\n' >$S/tgos-soft.target
+# /boot is mounted already. Without a unit file systemd would not stop what needs it (greenboot's trigger) before it is unmounted.
+printf '[Mount]\nWhat=none\nWhere=/boot\nType=none\nOptions=bind\n' >$S/boot.mount
 for u in $UNITS; do [ -e $N/usr/lib/systemd/system/$u ] && ln -s /usr/lib/systemd/system/$u $S/tgos-soft.target.wants/$u; done
 for u in $MASK; do ln -sf /dev/null $S/$u; done
 echo $$ >$WORK/started
@@ -176,6 +178,18 @@ class Pc:
         self.save_env(env)
         return entry
 
+    def general(self) -> str | None:
+        """TGOS's block in custom.cfg (src/tgos/bootentries.py): the kernel parameters of the entry that `tgos mode general` asked for, once."""
+        env = self.grubenv() or {}
+        if not (wanted := env.get("next_entry")):
+            return None
+        text = self.debugfs("cat /grub2/custom.cfg").decode(errors="replace")
+        if "save_env next_entry" not in text:
+            return None
+        self.save_env({**env, "next_entry": ""})
+        found = re.search(rf"menuentry [^\n]* --id {re.escape(wanted)} .*?\n\s*linux \S+ ([^\n]*)", text, re.S)
+        return found[1] if found else None
+
     # --- a start
     def start(self, choice: int | None = None) -> str:
         """One start: "stopped" (the version does not start), "menu"/"firmware" (GRUB has nothing), or "runs"."""
@@ -195,6 +209,8 @@ class Pc:
             self.detach()
             return self.note("firmware")
         options = menu[entry]["options"]
+        if choice is None and (other := self.general()):
+            options, entry = other, next(n for n, e in enumerate(menu) if re.search(r"ostree=(\S+)", e["options"])[1] in other)
         self.entry = entry
         if "systemd.unit=emergency.target" in options or not menu[entry]["loads"]:
             self.detach()
@@ -206,7 +222,14 @@ class Pc:
         e = {"PATH": os.environ["PATH"], "WORK": str(self.work), "IMAGE": str(self.image), "CMDLINE": options, "BOOT_ID": self.boot_id, "ROOTDEV": self.loop + "p3",
              "BOOTDEV": self.bootdev, "UNITS": UNITS, "MASK": MASK}
         log = open(self.work / "console", "w")
-        self.outer = subprocess.Popen(["nsenter", f"--net=/run/netns/{self.netns}", "unshare", "-m", "-p", "-f", "-u", "-i",
+        cg = Path("/run/tgos-soft-cgroup")                  # each PC its own tree, or one PC's systemd ends the other's services
+        if not (cg / "cgroup.procs").exists():
+            cg.mkdir(exist_ok=True)
+            sh("mount", "-t", "cgroup2", "cgroup2", cg)
+        for old in sorted((cg / self.netns).glob("**/"), reverse=True):
+            old.rmdir()
+        (cg / self.netns).mkdir()
+        self.outer = subprocess.Popen(["bash", "-c", 'echo $$ >"$1/cgroup.procs"; shift; exec "$@"', "x", cg / self.netns, "nsenter", f"--net=/run/netns/{self.netns}", "unshare", "-m", "-p", "-f", "-u", "-i",
                                        "--cgroup", "--kill-child", "bash", "-c", INIT], env=e, stdout=log, stderr=log, stdin=subprocess.DEVNULL, start_new_session=True)
         end = time.time() + 30
         while not (self.work / "started").exists():
@@ -243,7 +266,7 @@ class Pc:
         if not self.running():
             return 255, ""
         try:
-            p = subprocess.run(["nsenter", "-t", str(self.pid), "-m", "-p", "-u", "-i", "-n", "--root", "--wdns=/", "/usr/bin/env", "-i", "HOME=/root", "LANG=C.UTF-8",
+            p = subprocess.run(["nsenter", "-t", str(self.pid), "-m", "-p", "-u", "-i", "-n", "-C", "--root", "--wdns=/", "/usr/bin/env", "-i", "HOME=/root", "LANG=C.UTF-8",
                                 "PATH=/usr/local/bin:/usr/bin:/usr/sbin", "bash", "-c", command], text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=timeout,
                                stdin=subprocess.DEVNULL)
         except subprocess.TimeoutExpired as exc:
@@ -291,10 +314,14 @@ class Pc:
         self.outer = self.pid = None
         self.detach()
 
+    def copy_now(self, path: Path) -> None:
+        """What the disk holds at this moment, while the system runs."""
+        sh("cp", "--reflink=always", self.disk, path)
+
     def cut(self) -> None:
         """The power goes now."""
         now = self.disk.with_suffix(".cut")
-        sh("cp", "--reflink=always", self.disk, now)
+        self.copy_now(now)
         self.kill()
         now.replace(self.disk)
 

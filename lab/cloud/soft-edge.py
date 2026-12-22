@@ -13,9 +13,11 @@ import importlib.util
 import json
 import os
 import random
+import re
 import signal
 import subprocess
 import sys
+import threading
 import time
 import traceback
 from concurrent.futures import ThreadPoolExecutor
@@ -31,6 +33,8 @@ spec.loader.exec_module(ec)
 Failed, OUT = ec.Failed, Path(os.environ.get("LAB_OUT", "lab-out")) / "soft"
 TAG = {"mattgrass2001-bit/tgos": "stable"}
 VM_ONLY = "needs a VM"
+LOCKS: dict[str, threading.Lock] = {}
+MINE: set[str] = set()                                      # the PCs of this run
 
 
 class SoftEdge(ec.Edge):
@@ -70,7 +74,8 @@ class SoftEdge(ec.Edge):
         raise Failed(f"{VM_ONLY}: {command}")
 
     def ssh(self, command: str, timeout: float = 900) -> tuple[int, str]:
-        return self.pc.sh(command, timeout)
+        rc, text = self.pc.sh(command, timeout)
+        return rc, re.sub(r"(?m)^grub2-editenv: warning: disk does not exist.*\n?", "", text)
 
     def follow(self) -> str:
         """The system has gone down by itself, or goes down now: the next start, as a PC makes it."""
@@ -129,6 +134,24 @@ class SoftEdge(ec.Edge):
         return f"power cuts after {', '.join(map(str, cuts))} s"
 
     # --- what the cases have in common
+    def pending(self, name: str) -> None:
+        """The PC is off, and the next start is the first one of the update NAME. Made once and kept beside the installed disk."""
+        kept = self.base.with_name(f"{self.base.stem}-{self.images['older'][7:15]}-{self.images[name][7:15]}.raw")
+        with LOCKS.setdefault(name, threading.Lock()):
+            if not kept.exists():
+                self.revert("base")
+                self.start()
+                self.update(name)
+                self.off()
+                self.pc.copy_to(kept)
+        self.pc.back_to(kept)
+
+    def runs(self, name: str, what: str) -> bool:
+        ok = super().runs(name, what)
+        if not ok:
+            self.r.say(self.out("journalctl -b --no-pager -o short-monotonic -u 'greenboot*' -u 'tgos-*' | grep -vE 'pids.max|disk does not exist' | tail -60"))
+        return ok
+
     def runs_now(self, what: str) -> None:
         """What runs is the next start too, and its start passed the check."""
         self.runs(self.names().split(" | ")[0].strip("*+"), what)
@@ -343,6 +366,96 @@ def cuts_while_the_update_loads(v: SoftEdge):
     v.r.say(v.out("ostree admin status; ls /boot/ostree /ostree/deploy/default/deploy; df -h /boot | tail -1"))
 
 
+def boot_blocks(path: Path) -> str:
+    """Where the /boot partition's data lies on this machine's disk: the same for two copies when /boot is the same in both."""
+    last = 5425151 // 8                                     # the end of partition 2 in 4 KiB blocks (install-disk.sh)
+    return "".join(line.split(":", 1)[1] for line in sh("filefrag", "-v", path).splitlines()
+                   if re.match(r"\s*\d+:", line) and int(line.split(":")[1].split("..")[0]) <= last)
+
+
+def film(v: SoftEdge, act, every: float = 0.1, at_least: float = 1.5) -> list[tuple[float, Path]]:
+    """ACT(v) with copies of the disk: each is what a power cut at that moment leaves. Looks every so many seconds and keeps each copy whose
+    /boot differs from the one before, and one every AT_LEAST seconds."""
+    shots, done, begin, seen = [], threading.Event(), time.time(), 0
+
+    def shoot():
+        nonlocal seen
+        was = None
+        while not done.is_set():
+            path = v.pc.disk.with_name(f"{v.pc.disk.stem}-shot{seen:04d}.raw")
+            t = time.time() - begin
+            v.pc.copy_now(path)
+            seen, now = seen + 1, boot_blocks(path)
+            if now != was or t - shots[-1][0] > at_least:
+                shots.append((t, path))
+                was = now
+            else:
+                path.unlink()
+            done.wait(max(0.0, every - (time.time() - begin - t)))
+    thread = threading.Thread(target=shoot)
+    thread.start()
+    try:
+        act(v)
+    finally:
+        done.set()
+        thread.join()
+    v.r.say(f"--- {seen} looks in {time.time() - begin:.0f} s, {len(shots)} moments kept")
+    return shots
+
+
+def judge(v: SoftEdge, shots: list[tuple[float, Path]], works: set[str], second_cut: bool) -> None:
+    """A PC with each of these disks comes to its login by itself, in a version that works, and stays there. SECOND_CUT: after another cut in
+    the first seconds of that start."""
+    bad = 0
+    for t, path in shots:
+        v.pc.back_to(path)
+        path.unlink()
+        v.pc.starts.clear()
+        how = v.pc.start()
+        if second_cut and how == "runs":
+            time.sleep(v.rng.uniform(0, 7))
+            if v.pc.running():
+                v.cut()
+            else:
+                v.pc.ended()
+            v.pc.start()
+        try:
+            v.until_login()
+            first = v.names()
+            starts, v.pc.starts = list(v.pc.starts), []
+            v.restart()
+            then = v.names() if v.pc.running() else "does not start"
+            good = first.split(" | ")[0].strip("*+") in works and then.split(" | ")[0] == "*" + first.split(" | ")[0].strip("*+") and "*" in first.split(" | ")[0]
+        except Failed as exc:
+            good, first, then, starts = False, f"{exc}", "", list(v.pc.starts)
+        bad += not good
+        v.r.say(f"{'ok ' if good else 'BAD'} cut at {t:6.2f} s: starts {', '.join(starts)}: {first}; the next start: {then}")
+        if not good:
+            v.r.say(v.out("journalctl -b --no-pager -o short-monotonic -u 'greenboot*' -u 'tgos-*' | grep -vE 'pids.max|disk does not exist' | tail -40"))
+        v.pc.kill()
+    v.r.check(shots and not bad, f"{len(shots)} moments of a power cut{', each with a second one' if second_cut else ''}: {bad} end badly")
+
+
+def filmed(name: str, works: set[str], second_cut: bool):
+    def f(v: SoftEdge) -> None:
+        v.update(name)
+
+        def act(v):
+            v.ssh("systemctl reboot --no-block", 30)
+            v.until_login()
+            v.restart()
+        shots = film(v, act)
+        v.pc.kill()
+        judge(v, shots, works, second_cut)
+    f.__doc__ = f"The power goes at every moment from the restart into \"{name}\" to the end of the start after it."
+    return f
+
+
+for _name, _works in (("kernel", {"older", "kernel"}), ("hang", {"older"}), ("fails", {"older"})):
+    case("1.1 1.7", f"every-moment-of-{_name}")(filmed(_name, _works, False))
+    case("1.1 1.7", f"every-moment-of-{_name}-and-again")(filmed(_name, _works, True))
+
+
 @case("everything at once")
 def random_lives(v: SoftEdge):
     """Lives of PCs: updates that work and do not, packages, ways back, full disks, a network that goes, restarts and power cuts, in any order.
@@ -428,6 +541,7 @@ STEPS = [
 def one(a, name: str, slot: int, base: Path, store: Path) -> tuple[str, bool, float]:
     f, numbers = CASES[name]
     begin, netns = time.time(), f"tgospc{slot}"
+    MINE.add(netns)
     r = ec.Report(OUT / f"{name}.txt")
     pc = Pc(base.parent / f"pc{slot}.raw", a.initrd, network(store, netns), netns)
     v = SoftEdge(r, pc, base, a.rounds, random.Random(f"{a.seed}-{name}"))
@@ -447,8 +561,16 @@ def one(a, name: str, slot: int, base: Path, store: Path) -> tuple[str, bool, fl
     return name, bool(r.good and not r.bad), time.time() - begin
 
 
+def stop(*_) -> None:
+    """The PCs end with this program."""
+    for name in MINE:
+        for pid in sh("ip", "netns", "pids", name, check=False).split() + sh("ip", "netns", "pids", name + "-net", check=False).split():
+            os.kill(int(pid), signal.SIGKILL)
+    os._exit(1)
+
+
 def main() -> int:
-    signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))       # the PCs end with it
+    signal.signal(signal.SIGTERM, stop)
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="do", required=True)
     sub.add_parser("list")
@@ -468,6 +590,7 @@ def main() -> int:
         print("\n".join(f"{n:55} {c[1]}" for n, c in CASES.items()))
         return 0
     if a.do == "shell":
+        MINE.add(f"tgospc{a.slot}")
         store = network(a.store, f"tgospc{a.slot}")
         pc = Pc(a.disk.parent / f"pc{a.slot}.raw", a.initrd, store, f"tgospc{a.slot}")
         pc.back_to(a.disk)
