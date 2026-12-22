@@ -1,0 +1,72 @@
+ten-updates-and-ways-back: cases of the release criteria. VIRTUAL. 2026-12-22 13:37:06Z, seed 1797945769, 73b78c40f1ce7655e5040afd2f17c0cc9eebac2f
+Added layers:     0     Size: 0 bytes
++++ ok: cycle 1: updated: no service is started again and again
++++ ok: cycle 1: updated (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:4754cd8a0ec85a5498c0f92c01d33c362982a94dd79024e4b17b9939c35fc32e greenboot_next_deployment_id=sha256:4754cd8a0ec85a5498c0f92c01d33c362982a94dd79024e4b17b9939c35fc32e boot_counter=4)
+Done. Restart the computer now: 45.20261207-tgos.0.1.8 (registry.tgos.lab:5000/tgos:edge-cases, sha256:b65306f29f57) starts.
+Updates do not load 45.20261207-tgos.0.1.9 (registry.tgos.lab:5000/tgos:edge-cases, sha256:4754cd8a0ec8) again; the next version that is published is loaded as usual. To try it once more later, run in 0.1.8: sudo bootc upgrade (with local rpm-ostree changes: sudo rpm-ostree upgrade), then restart.
++++ ok: cycle 1: back: no service is started again and again
++++ ok: cycle 1: back (boot menu: *older | good; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:b65306f29f57b4186ba2540bfee1de0eabe6c5c2ba754e84907cf0973ec68c84 greenboot_next_deployment_id=sha256:b65306f29f57b4186ba2540bfee1de0eabe6c5c2ba754e84907cf0973ec68c84 boot_counter=4)
+Added layers:     0     Size: 0 bytes
++++ ok: cycle 2: updated: no service is started again and again
++++ ok: cycle 2: updated (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:4754cd8a0ec85a5498c0f92c01d33c362982a94dd79024e4b17b9939c35fc32e greenboot_next_deployment_id=sha256:4754cd8a0ec85a5498c0f92c01d33c362982a94dd79024e4b17b9939c35fc32e boot_counter=4)
+Done. Restart the computer now: 45.20261207-tgos.0.1.8 (registry.tgos.lab:5000/tgos:edge-cases, sha256:b65306f29f57) starts.
+Updates do not load 45.20261207-tgos.0.1.9 (registry.tgos.lab:5000/tgos:edge-cases, sha256:4754cd8a0ec8) again; the next version that is published is loaded as usual. To try it once more later, run in 0.1.8: sudo bootc upgrade (with local rpm-ostree changes: sudo rpm-ostree upgrade), then restart.
++++ ok: cycle 2: back: no service is started again and again
++++ ok: cycle 2: back (boot menu: *older | good; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:b65306f29f57b4186ba2540bfee1de0eabe6c5c2ba754e84907cf0973ec68c84 greenboot_next_deployment_id=sha256:b65306f29f57b4186ba2540bfee1de0eabe6c5c2ba754e84907cf0973ec68c84 boot_counter=4)
+Added layers:     0     Size: 0 bytes
++++ ok: cycle 3: updated: no service is started again and again
++++ ok: cycle 3: updated (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:4754cd8a0ec85a5498c0f92c01d33c362982a94dd79024e4b17b9939c35fc32e greenboot_next_deployment_id=sha256:4754cd8a0ec85a5498c0f92c01d33c362982a94dd79024e4b17b9939c35fc32e boot_counter=4)
+Done. Restart the computer now: 45.20261207-tgos.0.1.8 (registry.tgos.lab:5000/tgos:edge-cases, sha256:b65306f29f57) starts.
+Updates do not load 45.20261207-tgos.0.1.9 (registry.tgos.lab:5000/tgos:edge-cases, sha256:4754cd8a0ec8) again; the next version that is published is loaded as usual. To try it once more later, run in 0.1.8: sudo bootc upgrade (with local rpm-ostree changes: sudo rpm-ostree upgrade), then restart.
++++ ok: cycle 3: back: no service is started again and again
++++ ok: cycle 3: back (boot menu: *older | good; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:b65306f29f57b4186ba2540bfee1de0eabe6c5c2ba754e84907cf0973ec68c84 greenboot_next_deployment_id=sha256:b65306f29f57b4186ba2540bfee1de0eabe6c5c2ba754e84907cf0973ec68c84 boot_counter=4)
+Added layers:     0     Size: 0 bytes
++++ ok: cycle 4: updated: no service is started again and again
++++ ok: cycle 4: updated (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:4754cd8a0ec85a5498c0f92c01d33c362982a94dd79024e4b17b9939c35fc32e greenboot_next_deployment_id=sha256:4754cd8a0ec85a5498c0f92c01d33c362982a94dd79024e4b17b9939c35fc32e boot_counter=4)
+Done. Restart the computer now: 45.20261207-tgos.0.1.8 (registry.tgos.lab:5000/tgos:edge-cases, sha256:b65306f29f57) starts.
+Updates do not load 45.20261207-tgos.0.1.9 (registry.tgos.lab:5000/tgos:edge-cases, sha256:4754cd8a0ec8) again; the next version that is published is loaded as usual. To try it once more later, run in 0.1.8: sudo bootc upgrade (with local rpm-ostree changes: sudo rpm-ostree upgrade), then restart.
++++ ok: cycle 4: back: no service is started again and again
++++ ok: cycle 4: back (boot menu: *older | good; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:b65306f29f57b4186ba2540bfee1de0eabe6c5c2ba754e84907cf0973ec68c84 greenboot_next_deployment_id=sha256:b65306f29f57b4186ba2540bfee1de0eabe6c5c2ba754e84907cf0973ec68c84 boot_counter=4)
+Added layers:     0     Size: 0 bytes
++++ ok: cycle 5: updated: no service is started again and again
++++ ok: cycle 5: updated (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:4754cd8a0ec85a5498c0f92c01d33c362982a94dd79024e4b17b9939c35fc32e greenboot_next_deployment_id=sha256:4754cd8a0ec85a5498c0f92c01d33c362982a94dd79024e4b17b9939c35fc32e boot_counter=4)
+Done. Restart the computer now: 45.20261207-tgos.0.1.8 (registry.tgos.lab:5000/tgos:edge-cases, sha256:b65306f29f57) starts.
+Updates do not load 45.20261207-tgos.0.1.9 (registry.tgos.lab:5000/tgos:edge-cases, sha256:4754cd8a0ec8) again; the next version that is published is loaded as usual. To try it once more later, run in 0.1.8: sudo bootc upgrade (with local rpm-ostree changes: sudo rpm-ostree upgrade), then restart.
++++ ok: cycle 5: back: no service is started again and again
++++ ok: cycle 5: back (boot menu: *older | good; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:b65306f29f57b4186ba2540bfee1de0eabe6c5c2ba754e84907cf0973ec68c84 greenboot_next_deployment_id=sha256:b65306f29f57b4186ba2540bfee1de0eabe6c5c2ba754e84907cf0973ec68c84 boot_counter=4)
+Added layers:     0     Size: 0 bytes
++++ ok: cycle 6: updated: no service is started again and again
++++ ok: cycle 6: updated (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:4754cd8a0ec85a5498c0f92c01d33c362982a94dd79024e4b17b9939c35fc32e greenboot_next_deployment_id=sha256:4754cd8a0ec85a5498c0f92c01d33c362982a94dd79024e4b17b9939c35fc32e boot_counter=4)
+Done. Restart the computer now: 45.20261207-tgos.0.1.8 (registry.tgos.lab:5000/tgos:edge-cases, sha256:b65306f29f57) starts.
+Updates do not load 45.20261207-tgos.0.1.9 (registry.tgos.lab:5000/tgos:edge-cases, sha256:4754cd8a0ec8) again; the next version that is published is loaded as usual. To try it once more later, run in 0.1.8: sudo bootc upgrade (with local rpm-ostree changes: sudo rpm-ostree upgrade), then restart.
++++ ok: cycle 6: back: no service is started again and again
++++ ok: cycle 6: back (boot menu: *older | good; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:b65306f29f57b4186ba2540bfee1de0eabe6c5c2ba754e84907cf0973ec68c84 greenboot_next_deployment_id=sha256:b65306f29f57b4186ba2540bfee1de0eabe6c5c2ba754e84907cf0973ec68c84 boot_counter=4)
+Added layers:     0     Size: 0 bytes
++++ ok: cycle 7: updated: no service is started again and again
++++ ok: cycle 7: updated (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:4754cd8a0ec85a5498c0f92c01d33c362982a94dd79024e4b17b9939c35fc32e greenboot_next_deployment_id=sha256:4754cd8a0ec85a5498c0f92c01d33c362982a94dd79024e4b17b9939c35fc32e boot_counter=4)
+Done. Restart the computer now: 45.20261207-tgos.0.1.8 (registry.tgos.lab:5000/tgos:edge-cases, sha256:b65306f29f57) starts.
+Updates do not load 45.20261207-tgos.0.1.9 (registry.tgos.lab:5000/tgos:edge-cases, sha256:4754cd8a0ec8) again; the next version that is published is loaded as usual. To try it once more later, run in 0.1.8: sudo bootc upgrade (with local rpm-ostree changes: sudo rpm-ostree upgrade), then restart.
++++ ok: cycle 7: back: no service is started again and again
++++ ok: cycle 7: back (boot menu: *older | good; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:b65306f29f57b4186ba2540bfee1de0eabe6c5c2ba754e84907cf0973ec68c84 greenboot_next_deployment_id=sha256:b65306f29f57b4186ba2540bfee1de0eabe6c5c2ba754e84907cf0973ec68c84 boot_counter=4)
+Added layers:     0     Size: 0 bytes
++++ ok: cycle 8: updated: no service is started again and again
++++ ok: cycle 8: updated (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:4754cd8a0ec85a5498c0f92c01d33c362982a94dd79024e4b17b9939c35fc32e greenboot_next_deployment_id=sha256:4754cd8a0ec85a5498c0f92c01d33c362982a94dd79024e4b17b9939c35fc32e boot_counter=4)
+Done. Restart the computer now: 45.20261207-tgos.0.1.8 (registry.tgos.lab:5000/tgos:edge-cases, sha256:b65306f29f57) starts.
+Updates do not load 45.20261207-tgos.0.1.9 (registry.tgos.lab:5000/tgos:edge-cases, sha256:4754cd8a0ec8) again; the next version that is published is loaded as usual. To try it once more later, run in 0.1.8: sudo bootc upgrade (with local rpm-ostree changes: sudo rpm-ostree upgrade), then restart.
++++ ok: cycle 8: back: no service is started again and again
++++ ok: cycle 8: back (boot menu: *older | good; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:b65306f29f57b4186ba2540bfee1de0eabe6c5c2ba754e84907cf0973ec68c84 greenboot_next_deployment_id=sha256:b65306f29f57b4186ba2540bfee1de0eabe6c5c2ba754e84907cf0973ec68c84 boot_counter=4)
+Added layers:     0     Size: 0 bytes
++++ ok: cycle 9: updated: no service is started again and again
++++ ok: cycle 9: updated (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:4754cd8a0ec85a5498c0f92c01d33c362982a94dd79024e4b17b9939c35fc32e greenboot_next_deployment_id=sha256:4754cd8a0ec85a5498c0f92c01d33c362982a94dd79024e4b17b9939c35fc32e boot_counter=4)
+Done. Restart the computer now: 45.20261207-tgos.0.1.8 (registry.tgos.lab:5000/tgos:edge-cases, sha256:b65306f29f57) starts.
+Updates do not load 45.20261207-tgos.0.1.9 (registry.tgos.lab:5000/tgos:edge-cases, sha256:4754cd8a0ec8) again; the next version that is published is loaded as usual. To try it once more later, run in 0.1.8: sudo bootc upgrade (with local rpm-ostree changes: sudo rpm-ostree upgrade), then restart.
++++ ok: cycle 9: back: no service is started again and again
++++ ok: cycle 9: back (boot menu: *older | good; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:b65306f29f57b4186ba2540bfee1de0eabe6c5c2ba754e84907cf0973ec68c84 greenboot_next_deployment_id=sha256:b65306f29f57b4186ba2540bfee1de0eabe6c5c2ba754e84907cf0973ec68c84 boot_counter=4)
+Added layers:     0     Size: 0 bytes
++++ ok: cycle 10: updated: no service is started again and again
++++ ok: cycle 10: updated (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:4754cd8a0ec85a5498c0f92c01d33c362982a94dd79024e4b17b9939c35fc32e greenboot_next_deployment_id=sha256:4754cd8a0ec85a5498c0f92c01d33c362982a94dd79024e4b17b9939c35fc32e boot_counter=4)
+Done. Restart the computer now: 45.20261207-tgos.0.1.8 (registry.tgos.lab:5000/tgos:edge-cases, sha256:b65306f29f57) starts.
+Updates do not load 45.20261207-tgos.0.1.9 (registry.tgos.lab:5000/tgos:edge-cases, sha256:4754cd8a0ec8) again; the next version that is published is loaded as usual. To try it once more later, run in 0.1.8: sudo bootc upgrade (with local rpm-ostree changes: sudo rpm-ostree upgrade), then restart.
++++ ok: cycle 10: back: no service is started again and again
++++ ok: cycle 10: back (boot menu: *older | good; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:b65306f29f57b4186ba2540bfee1de0eabe6c5c2ba754e84907cf0973ec68c84 greenboot_next_deployment_id=sha256:b65306f29f57b4186ba2540bfee1de0eabe6c5c2ba754e84907cf0973ec68c84 boot_counter=4)
+RESULT: PASS (40 checks passed, 0 failed)

@@ -1,0 +1,128 @@
+ChangeLog-7.3.7: 1004 commits, 490 with a CVE
+ChangeLog-7.3.8: 742 commits, 368 with a CVE
+ChangeLog-7.3.9: 511 commits, 257 with a CVE
+
+16 of them speak of a user without root, or of a namespace that such a user can make, and of a fault with memory:
+  7.3.7  CVE-2026-143044  smb: client: fix OOB write when compounding SMB2_IOCTL with encryption
+  7.3.7  CVE-2026-143083  sctp: avoid requeueing pending control chunks
+  7.3.7  CVE-2026-143161  net/rds: Do not unpin a page after a failed atomic pin
+  7.3.7  CVE-2026-143197  tun: disallow setting IEEE 802.15.4 and 6LoWPAN link types via TUNSETLINK
+  7.3.7  CVE-2026-143292  tcp: wait for TIME_WAIT teardown before freeing per-netns ehash
+  7.3.7  CVE-2026-143332  vdpa: fix double free of the reply skb in vdpa_nl_cmd_dev_config_get_doit()
+  7.3.7  CVE-2026-143348  ipv6: fix fib6 walker UAF on NLM_F_REPLACE
+  7.3.8  CVE-2026-143534  sctp: do not free a new asoc peeled off while sendmsg slept
+  7.3.8  CVE-2026-143578  ipvs: ftp: skip conntrack templates in ip_vs_ftp_out
+  7.3.8  CVE-2026-143592  ieee802154: require CAP_NET_ADMIN for SIOCSIFADDR
+  7.3.8  CVE-2026-143717  net: sock_reuseport: Check program type on the migration path
+  7.3.9  CVE-2026-146014  mptcp: clear inet_opt in the child of an IPv6 listener
+  7.3.9  CVE-2026-146033  netfilter: conntrack: skip unconfirmed entries in /proc/net/nf_conntrack
+  7.3.9  CVE-2026-146036  net: fix xfrm_state refcount underflow and leak in skb_ext COW
+  7.3.9  CVE-2026-146209  net: af_key: fix use-after-free in dump_sp() on policy migrate
+  7.3.9  CVE-2026-146217  rxrpc: Fix kvec overflow when padding a path-MTU probe ACK
+
+modules with a fixed flaw that an alias without a colon loads: number of flaws, module, one alias (or the module that brings it), the CVEs
+   39 bluetooth                    net-pf-31                                    143118 143274 143307 143308 143309 143310 ...
+   24 cifs                         smb3                                         143032 143033 143034 143035 143036 143037 ...
+   17 xfrm_ipcomp                  with ipcomp                                  143392 143393 143394 145972 146027 146028 ...
+   16 xfrm_interface               netdev-xfrm0                                 143392 143393 143394 145972 146027 146028 ...
+   11 ntfs                         fs-ntfs                                      143124 143125 143126 143338 145963 143389 ...
+   10 mac80211                     with carl9170                                143061 143062 143063 143064 143065 143066 ...
+    8 sctp                         net-pf-10-proto-132                          142951 143081 143082 143083 143084 143534 ...
+    8 sctp_diag                    net-pf-16-proto-4-type-2-132                 142951 143081 143082 143083 143084 143534 ...
+    7 ip_vs                        net-pf-16-proto-16-family-IPVS               143142 143143 143470 143471 143574 143575 ...
+    6 cuse                         char-major-10-203                            143529 143558 143602 143603 143604 143605
+    6 fuse                         char-major-10-229                            143529 143558 143602 143603 143604 143605
+    6 tls                          tcp-ulp-tls                                  143154 143187 143188 143580 146165 145930
+    6 virtiofs                     fs-virtiofs                                  143529 143558 143602 143603 143604 143605
+    5 hv_sock                      net-pf-40                                    143139 143155 146015 146016 146160
+    5 nfs                          nfs4                                         143127 143236 143238 143239 146168
+    5 nfsv4                        with blocklayoutdriver                       143127 143236 143238 143239 146168
+    5 overlay                      fs-overlay                                   143048 143049 143050 143051 143052
+    5 tun                          char-major-10-200                            143197 143401 143711 143731 143734
+    5 vmw_vsock_virtio_transport_common with vhost_vsock                             143139 143155 146015 146016 146160
+    5 vmw_vsock_vmci_transport     net-pf-40                                    143139 143155 146015 146016 146160
+    5 vsock                        with hv_sock                                 143139 143155 146015 146016 146160
+    5 vsock_diag                   net-pf-16-proto-4-type-40                    143139 143155 146015 146016 146160
+    5 vsock_loopback               net-pf-40                                    143139 143155 146015 146016 146160
+    5 xfs                          fs-xfs                                       143526 143527 146044 146134 146138
+    4 i40e                         with irdma                                   143228 143232 143472 145988
+    4 ocfs2                        fs-ocfs2                                     143535 143536 143537 146215
+    4 ocfs2_stackglue              with ocfs2                                   143535 143536 143537 146215
+    4 tipc                         with tipc_diag                               143372 146090 146118 146222
+    4 tipc_diag                    net-pf-16-proto-4-type-30                    143372 146090 146118 146222
+    3 9pnet                        with 9p                                      143395 143396 143397
+    3 9pnet_fd                     9p-fd                                        143395 143396 143397
+    3 9pnet_rdma                   9p-rdma                                      143395 143396 143397
+    3 9pnet_usbg                   9p-usbg                                      143395 143396 143397
+    3 9pnet_virtio                 9p-virtio                                    143395 143396 143397
+    3 9pnet_xen                    9p-xen                                       143395 143396 143397
+    3 bridge                       rtnl-link-bridge                             143158 143270 143525
+    3 erofs                        fs-erofs                                     143200 143280 143339
+    3 iavf                         i40evf                                       143589 143590 143591
+    3 ice                          with irdma                                   143227 143230 143231
+    3 openvswitch                  net-pf-16-proto-16-family-ovs_ct_limit       143123 143523 146206
+    3 rfcomm                       bt-proto-3                                   146139 146140 146141
+    3 vhost                        with vhost_net                               143331 143333 143490
+    2 9p                           fs-9p                                        145964 143385
+    2 act_ife                      net-act-ife                                  143129 143130
+    2 cdc_acm                      char-major-166-*                             145935 146176
+    2 cfg80211                     net-pf-16-proto-16-family-nl80211            143070 143071
+    2 dm_raid                      dm-raid6                                     143011 143012
+    2 netfs                        with 9p                                      143132 143133
+    2 nf_conntrack_bridge          nf_conntrack-7                               143267 146032
+    2 nfs_layout_flexfiles         nfs-layouttype4-4                            145952 145913
+    2 smc                          net-pf-16-proto-16-family-SMC_GEN_NETLINK    143159 143160
+    2 smc_diag                     net-pf-16-proto-16-family-SMC_PNETID         143159 143160
+    2 sunrpc                       rpc_pipefs                                   143099 143237
+    2 w1_therm                     w1-family-0x42                               142974 145908
+    2 xsk_diag                     net-pf-16-proto-4-type-44                    143759 146088
+    1 8021q                        rtnl-link-vlan                               146091
+    1 act_csum                     net-act-csum                                 146200
+    1 af_key                       net-pf-15                                    146209
+    1 amt                          rtnl-link-amt                                145949
+    1 batman_adv                   net-pf-16-proto-16-family-batadv             145965
+    1 bonding                      rtnl-link-bond                               143271
+    1 ch                           char-major-86-*                              143785
+    1 esp4                         xfrm-type-2-50                               146046
+    1 esp4_offload                 xfrm-offload-2-50                            143136
+    1 esp6                         xfrm-type-10-50                              146046
+    1 esp6_offload                 xfrm-offload-10-50                           143136
+    1 essiv                        crypto-essiv                                 143112
+    1 gtp                          net-pf-16-proto-16-family-gtp                143141
+    1 idpf                         with irdma                                   143226
+    1 ieee802154                   with ieee802154_6lowpan                      143592
+    1 ieee802154_socket            net-pf-36                                    143592
+    1 ip_tunnel                    with ip_gre                                  142955
+    1 ipvlan                       rtnl-link-ipvlan                             143217
+    1 ipvtap                       rtnl-link-ipvtap                             143217
+    1 kcm                          net-pf-41                                    146165
+    1 l2tp_netlink                 net-pf-16-proto-16-family-l2tp               146164
+    1 macsec                       net-pf-16-proto-16-family-macsec             143164
+    1 nf_conntrack_netlink         nfnetlink-subsys-2                           146101
+    1 nf_conntrack_sip             nfct-helper-sip                              143265
+    1 nf_dup_netdev                with nft_dup_netdev                          143368
+    1 nf_reject_ipv4               with nft_reject_bridge                       143368
+    1 nf_reject_ipv6               with nft_reject_bridge                       143368
+    1 nf_synproxy_core             with nft_synproxy                            146122
+    1 nfnetlink_queue              nfnetlink-subsys-3                           143135
+    1 nft_fwd_netdev               nft-expr-5-fwd                               143368
+    1 nft_synproxy                 nft-obj-10                                   146102
+    1 nsh                          with openvswitch                             143186
+    1 ocfs2_dlmfs                  fs-ocfs2_dlmfs                               143538
+    1 pfcp                         rtnl-link-pfcp                               146084
+    1 qrtr                         net-pf-42                                    143737
+    1 rds                          net-pf-21                                    143161
+    1 rpcrdma                      rpcrdma6                                     143156
+    1 rxrpc                        net-pf-33                                    146217
+    1 team                         rtnl-link-team                               143221
+    1 team_mode_activebackup       team-mode-activebackup                       143221
+    1 team_mode_broadcast          team-mode-broadcast                          143221
+    1 team_mode_loadbalance        team-mode-loadbalance                        143221
+    1 team_mode_random             team-mode-random                             143221
+    1 team_mode_roundrobin         team-mode-roundrobin                         143221
+    1 udf                          fs-udf                                       143399
+    1 virt_wifi                    rtnl-link-virt_wifi                          143073
+    1 w1_ds28e04                   w1-family-0x1C                               142978
+    1 xt_IDLETIMER                 ip6t_IDLETIMER                               146035
+    1 xt_NETMAP                    ipt_NETMAP                                   143263
+    1 xt_recent                    ip6t_recent                                  143134

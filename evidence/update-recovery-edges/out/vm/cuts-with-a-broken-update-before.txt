@@ -1,0 +1,166 @@
+cuts-with-a-broken-update: cases 1.1, 1.7. VIRTUAL. 2026-12-22 11:22:28Z, seed 1797937912, 7adb14368e9d1a980deec6506c26f52b21e1ea63
+uupd.service: exit 0
++++ ok: the update "hang" is loaded (+hang | *older | 0.1.8)
++++ FAILED: the case ended early: neither the login nor the emergency shell within 600 s, after: []
+Traceback (most recent call last):
+  File "/home/runner/work/tgos/tgos/lab/edge-cases.py", line 1525, in main
+    f(v)
+  File "/home/runner/work/tgos/tgos/lab/edge-cases.py", line 413, in cuts_with_a_broken_update
+    starts = v.until_login()
+             ^^^^^^^^^^^^^^^
+  File "/home/runner/work/tgos/tgos/lab/edge-cases.py", line 223, in until_login
+    raise Failed(f"neither the login nor the emergency shell within {limit * SLOWER:.0f} s, after: {seen}")
+Failed: neither the login nor the emergency shell within 600 s, after: []
+
+--- the console since the last restart:
+] Stopped target
+basic.target
+- Basic System.
+] Stopped target
+initrd-root-device.target
+- Initrd Root Device.
+] Stopped target
+initrd-usr-fs.target
+- Initrd /usr File System.
+] Stopped target
+paths.target
+- Path Units.
+] Stopped target
+remote-fs.target
+- Remote File Systems.
+] Stopped target
+remote-fs-pre.targe…
+reparation for Remote File Systems.
+] Stopped target
+slices.target
+- Slice Units.
+] Stopped target
+sockets.target
+- Socket Units.
+] Stopped target
+sysinit.target
+- System Initialization.
+] Stopped target
+swap.target
+- Swaps.
+] Stopped
+dracut-mount.service
+- dracut mount hook.
+] Stopped
+dracut-pre-mount.service
+- dracut pre-mount hook.
+] Stopped target
+cryptsetup.target
+- Local Encrypted Volumes.
+] Stopped
+dracut-initqueue.service
+- dracut initqueue hook.
+Starting
+plymouth-switch-root.serv…e
+- Plymouth switch root service...
+] Stopped
+systemd-sysctl.service
+- Apply Kernel Variables.
+] Stopped
+systemd-modules-load.service
+- Load Kernel Modules.
+] Stopped
+systemd-tmpfiles-setup.ser…
+reate System Files and Directories.
+] Stopped target
+local-fs.target
+- Local File Systems.
+] Stopped target
+local-fs-pre.target
+…Preparation for Local File Systems.
+] Stopped
+systemd-udev-trigger.service
+- Coldplug All udev Devices.
+] Stopped
+dracut-pre-trigger.service
+- dracut pre-trigger hook.
+Stopping
+systemd-udevd.service
+- R…ager for Device Events and Files...
+] Stopped
+tgos-measure-deployment.se…
+ment's composefs image into PCR 11.
+Stopping
+systemd-pcrphase-initrd.service
+- TPM PCR Barrier (initrd)...
+] Stopped
+systemd-udevd.service
+- Ru…anager for Device Events and Files.
+] Finished
+initrd-cleanup.service
+- …aning Up and Shutting Down Daemons.
+] Closed
+systemd-udevd-varlink.socket
+- udev Varlink Socket.
+] Stopped
+dracut-pre-udev.service
+- dracut pre-udev hook.
+] Stopped
+dracut-cmdline.service
+- dracut cmdline hook.
+] Stopped
+dracut-cmdline-ask.service
+… for additional cmdline parameters.
+Starting
+initrd-udevadm-cleanup-db.service
+- Cleanup udev Database...
+] Stopped
+systemd-tmpfiles-setup-dev…
+Create Static Device Nodes in /dev.
+] Stopped
+systemd-tmpfiles-setup-dev…
+ic Device Nodes in /dev gracefully.
+] Stopped
+kmod-static-nodes.service
+…Create List of Static Device Nodes.
+] Stopped
+tgos-panic-restart.service
+…'s health check has passed (D-130).
+] Stopped
+tgos-rawio-lock.service
+- …ock, Protected Gaming Mode; D-129).
+] Stopped
+tgos-initrd-smart.service
+…A disks before the capability lock.
+] Finished
+initrd-udevadm-cleanup-db.service
+- Cleanup udev Database.
+] Stopped
+systemd-pcrphase-initrd.service
+- TPM PCR Barrier (initrd).
+] Reached target
+initrd-switch-root.target
+- Switch Root.
+] Stopped target
+tpm2.target
+- Trusted Platform Module.
+] Finished
+plymouth-switch-root.service
+- Plymouth switch root service.
+Starting
+initrd-switch-root.service
+- Switch Root...
+P+q6E616D65\
+[!p]104\
+]3008;start=6a179b0b7de44643b94f1fbf3489c4a1;user=root;hostname=tgos-lab;machineid=0378bc7e2cde4175a0e8eb53ac4cd7bb;bootid=ea0007cbb10c4164a5458f5bd22fbd5f;pid=1;pidfdid=1;comm=systemd;type=boot\
+(generato[672]: '/usr/lib/systemd/system-generators/ostree-system-generator' failed with exit status 1.
+systemd-gpt-auto-generator[688]: Dissecting images is not supported, compiled without blkid support.
+(generato[672]: '/usr/lib/systemd/system-generators/systemd-gpt-auto-generator' failed with exit status 1.
+(generato[672]: '/usr/lib/systemd/system-generators/systemd-fstab-generator' failed with exit status 1.
+(generato[672]: '/usr/lib/systemd/system-generators/coreos-sulogin-force-generator' failed with exit status 126.
+(generato[672]: '/usr/lib/systemd/system-generators/systemd-run-generator' failed with exit status 1.
+(generato[672]: '/usr/lib/systemd/system-generators/bootc-systemd-generator' failed with exit status 127.
+(generato[672]: '/usr/lib/systemd/system-generators/systemd-bless-boot-generator' failed with exit status 1.
+(generato[672]: '/usr/lib/systemd/system-generators/systemd-import-generator' failed with exit status 1.
+(generato[672]: '/usr/lib/systemd/system-generators/podman-system-generator' failed with exit status 1.
+(generato[672]: '/usr/lib/systemd/system-generators/systemd-hibernate-resume-generator' failed with exit status 1.
+(generato[672]: '/usr/lib/systemd/system-generators/systemd-tpm2-generator' failed with exit status 1.
+(generato[672]: '/usr/lib/systemd/system-generators/nfs-server-generator' failed with exit status 1.
+!!!!!!
+] Failed to isolate default target.
+RESULT: FAIL (1 checks passed, 1 failed)

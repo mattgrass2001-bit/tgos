@@ -164,11 +164,14 @@ graphics memory, KI-222), both tested without hardware. Next for the Mesa one, t
 ### 9. A newer Bazzite base for 0.1.10
 
 0.1.9 keeps the base of 0.1.8 ([D-225](decisions.md#d-225)). Bazzite's stable of 2026-12-21 has kernel 7.3.9 and GRUB 2.12-84 with 16 security fixes.
+**Urgent since 2026-12-22 (E-478):** 7.3.9 fixes CVE-2026-145930, with which any program becomes root ([KI-261](known-issues.md)). 0.1.9 closes the way to that module
+([D-220](decisions.md#d-220)), but not on PCs whose network card needs it, and not the flaws in the kernel's built-in part.
 Work on a branch of its own until 0.1.9 is tagged. Done when:
 
 - both new bases are compared with the old ones as for 0.1.8 ([record](../evidence/M4/0.1.8/base/README.md)), and pinned in `lab/bases.sh` with their
   entries in `data/reference/boot-files.json` and `kernel-modules.json` ([Changing the base](build-and-test.md#changing-the-base));
 - the new kernel's three tables exist ([D-127](decisions.md#d-127)); the sweep needs VMs with KVM, in the lab or on GitHub's machines;
+- `tgos-closed-tls.conf` is gone from the image, with `bonding` and `tls` in `image/build/modules-check.py`: a network bond works again;
 - a VM went from 0.1.9 to a build on the new base: GRUB 2.12-84 on the EFI partition after its first start, SB-5 passes at the next one, and K-10 passes (VIRTUAL).
 
 ## What version 1.0 needs
@@ -178,8 +181,8 @@ state of each case and the criteria have their home in [release-criteria-1.0.md]
 (E-350 to E-354, UNIT), and those about updates and recovery also with the image's real programs and an emulated PC, without the lab (E-450 to E-452,
 [lab/cloud](../lab/cloud/README.md)). Next:
 
-- run the VM cases that are left, on GitHub's machines ([how](build-and-test.md#the-lab-on-githubs-machines)); nobody's PC is needed. The first ones are
-  done (E-362 to E-369, [record](../evidence/edge-cases-1.0/vm/README.md));
+- run the VM cases that are left, on GitHub's machines ([how](build-and-test.md#the-lab-on-githubs-machines)); nobody's PC is needed. Most are
+  done (E-362 to E-369, [record](../evidence/edge-cases-1.0/vm/README.md); updates and recovery: E-453, [record](../evidence/update-recovery-edges/README.md#on-githubs-machines-e-453-virtual));
 - the same cases again on each release candidate, because a result counts for the version that it was seen with.
 
 Done when: every case that the project can run says **shown**, and every release criterion that the project can meet holds. Nobody is asked to
