@@ -37,8 +37,8 @@ with swtpm, so VIRTUAL by origin).
 
 ## Results
 
-- `tests/test_evidence_files.py` (156 tests) and `tests/test_firmware_log_privacy.py` (120): all 276 pass.
-- On the old `tcg.py` (origin/dev's, the rest as now) 93 of the 276 fail: 85 of the new file, which cannot read the sent
+- `tests/test_evidence_files.py` (160 tests) and `tests/test_firmware_log_privacy.py` (120): all 280 pass.
+- On the old `tcg.py` (origin/dev's, the rest as now) 93 of the 280 fail: 85 of the new file, which cannot read the sent
   log, and the 8 privacy tests that name the placeholders ([old-tcg-new-tests.txt](old-tcg-new-tests.txt)).
 - The eight lab vectors pass every check, apart from PCR 11 of `fc45-uki`: its stub and systemd extended PCR 11 and the
   vector has no records of them, so the checker fails it, as it should. The bundle of the real agent against a software
@@ -51,8 +51,10 @@ with swtpm, so VIRTUAL by origin).
   pass are the honest quote of the changed PC (it fails the firmware log on both versions) and the file over the size
   limit (refused on both, but read whole before).
 - Planted faults: [planted-faults-run1.txt](planted-faults-run1.txt) (31 of 45, before the tests for what it missed),
-  run 2 (43 of 44), and the final run on the fixed checker, [planted-faults.txt](planted-faults.txt) (FAULTS_RESULT). The
-  faults are in [tools/planted_faults.py](tools/planted_faults.py), with the ones left out as equivalent and why.
+  run 2 (43 of 44, on the reviewed commit), [planted-faults-run3.txt](planted-faults-run3.txt) (56 of 59, on the fixed
+  checker; the test of the relabelled quote was too weak, and two checks gave one message), and the final run,
+  [planted-faults.txt](planted-faults.txt): **60 of 60 caught**. The faults are in
+  [tools/planted_faults.py](tools/planted_faults.py), with the ones left out as equivalent and why.
 
 ## Review
 
@@ -88,6 +90,7 @@ finding was taken:
 - [review.md](review.md): the review.
 - [review-tests-on-51111ded.txt](review-tests-on-51111ded.txt), [old-tcg-new-tests.txt](old-tcg-new-tests.txt),
   [old-code-new-tests.txt](old-code-new-tests.txt) (the first version of the tests on the old `tcg.py`: 88 of 242 failed).
-- [planted-faults-run1.txt](planted-faults-run1.txt), [planted-faults.txt](planted-faults.txt),
+- [planted-faults-run1.txt](planted-faults-run1.txt), [planted-faults-run3.txt](planted-faults-run3.txt),
+  [planted-faults.txt](planted-faults.txt),
   [tools/planted_faults.py](tools/planted_faults.py) (`python3 evidence/attestation/e473/tools/planted_faults.py . [WORD ...]`
   from the repository's root; it puts every file back).
