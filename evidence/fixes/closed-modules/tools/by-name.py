@@ -26,7 +26,7 @@ check = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(check)
 print("\nof these, the ones that can be the name of a module that TGOS closes:")
 for line in sorted(lines):
-    pattern = re.sub(r"%[-0-9.]*[a-zA-Z]", "[a-z0-9_]+", line.split()[0].replace("-", "_"))
+    pattern = re.sub(r"%[-0-9.]*[a-zA-Z]", "[A-Za-z0-9_]+", line.split()[0].replace("-", "_"))
     fits = [m for m in check.CLOSED if re.fullmatch(pattern, m)] if line[0] != "?" else []
     if fits:
         print(line, ":", "any of them" if len(fits) == len(check.CLOSED) else " ".join(fits))

@@ -24,7 +24,7 @@ module again (UNIT); a VPN program was not run **[UNTESTED]**.
 
 ## What was closed
 
-`esp4`, `esp6`, `esp4_offload`, `esp6_offload`, `ah4`, `ah6`, `ipcomp`, `ipcomp6`, and the network devices that lead into IPsec: `xfrm_interface`, `ip_vti`, `ip6_vti`. With them 100 modules are closed ([E-483](../firewall/README.md) made it 136 the same day).
+`esp4`, `esp6`, `esp4_offload`, `esp6_offload`, `ah4`, `ah6`, `ipcomp`, `ipcomp6`, and the network devices that lead into IPsec: `xfrm_interface`, `ip_vti`, `ip6_vti`. With them 100 modules are closed ([E-483](../firewall/README.md) made it 142 the same day).
 `modules-check.py` passes on the real index of the base with the file, and names 14 ways to these modules without it (UNIT). The kernel asks for the two offload
 parts only when ESP is there already, so in a VM with ESP closed their two lines are not put to the test; that check does it.
 
@@ -37,7 +37,7 @@ the plain sources; the image runs them with the patches of the project OGC, whic
 - `br2684` and `pppoatm`, which need `atm`, are asked for through a socket of `atm`, and that is closed.
 - `ip_vs_...` and the transports of `rds` are asked for only by `ip_vs` and `rds`, which are closed.
 - `xfrm_iptfs` is asked for after ESP is there.
-- `x_tables` puts a name together from `ip`, `ip6`, `x`, `eb` or `arp`, then `t_`, then what the program wrote. No closed module has such a name but `xt_ipvs`, which is asked for as `ipt_ipvs` or `ip6t_ipvs`. Those are aliases, and closed.
+- `x_tables` puts a name together from `ip`, `ip6`, `x`, `eb` or `arp`, then `t_`, then what the program wrote. No module closed here has such a name but `xt_ipvs`, which is asked for as `ipt_ipvs` or `ip6t_ipvs`. Those are aliases, and closed. [E-483](../firewall/README.md) closed four with such names, and needed one more line for each.
 - Where the whole name is a variable, the names are the kernel's own (`nf_log_syslog`, or the address translator of a helper that is there already). For a network device's name the kernel wants root's right to load modules
   (`net/core/dev_ioctl.c`).
 

@@ -96,9 +96,9 @@ From version 0.1.9 on, TGOS keeps programs away from parts of the kernel that ga
 | What does not work | What brings it back |
 |---|---|
 | A VPN that uses IPsec (IKEv1, IKEv2, L2TP/IPsec, Check Point) and that you added, or an encrypted network of Docker Swarm (WireGuard, OpenVPN, OpenConnect and Tailscale are not affected) | `sudo touch /etc/modprobe.d/tgos-closed-ipsec.conf` |
-| Two network cards joined into one (a "bond") | `sudo touch /etc/modprobe.d/tgos-closed-tls.conf` |
+| Two network cards joined into one (a "bond") | `sudo touch /etc/modprobe.d/tgos-closed-tls.conf`; for a bond with `balance-slb` also `sudo touch /etc/modprobe.d/tgos-closed-firewall.conf` |
 | A tool for car networks, Docker Swarm, an uncommon network protocol | the file `/usr/lib/modprobe.d/tgos-closed-protocols.conf` says how, for each module |
-| A firewall rule that says the kernel lacks a match or a target (`TEE`, `NETMAP`, `realm`, ...) | the same, in `/usr/lib/modprobe.d/tgos-closed-firewall.conf` |
+| A firewall script of your own: iptables says that a match or target is missing in the kernel, or nft says "Could not process rule: No such file or directory". Until it is solved, none of the script's rules may be in force | the same, in `/usr/lib/modprobe.d/tgos-closed-firewall.conf`; an empty file of that name in `/etc/modprobe.d` opens all of these parts |
 | An uncommon queue or filter for network traffic (`tc`) | the same, in `/usr/lib/modprobe.d/tgos-closed-traffic-control.conf` |
 | A program that names `io_uring`, or a virtual machine that is set to `io='io_uring'` | `echo 'kernel.io_uring_disabled = 0' \| sudo tee /etc/sysctl.d/60-tgos-io-uring.conf` |
 

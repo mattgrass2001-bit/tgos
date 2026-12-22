@@ -8,6 +8,8 @@ not stop another module that needs NAME, so that one must be closed too. CLOSED 
   * no alias that a program can ask for loads a closed module, by itself or as what another module needs. Aliases and needs (softdep) in modprobe.d count too;
   * no `install` line of modprobe.d names a closed module: such a line runs a command in place of loading a module, and this check does not follow commands;
   * nothing in modules-load.d asks for one at the start of the PC.
+Some modules the kernel asks for by their own names (OWN_NAMES): the firewall puts `ip6t_` before what a program wrote, for example. `blacklist` does not stop a name, but it does stop an
+alias, so such a module needs the line `alias NAME NAME` as well.
 An alias with a colon (pci:..., usb:...) stands for hardware. A driver that needs a closed module still loads it, or the network card would stop working; those are printed.
 On the image itself (--root /) the real `modprobe` is asked as well, for every alias without a colon, and must name no closed module.
 """
@@ -26,7 +28,8 @@ CLOSED = tuple("""
     esp4 esp6 esp4_offload esp6_offload ah4 ah6 ipcomp ipcomp6 xfrm_interface ip_vti ip6_vti
     nft_dup_ipv4 nft_dup_ipv6 nft_dup_netdev nft_fwd_netdev nft_fib_netdev nft_reject_netdev nft_osf nft_synproxy nft_tunnel nfnetlink_acct
     nfnetlink_cthelper nfnetlink_cttimeout nfnetlink_osf xt_AUDIT xt_CONNSECMARK xt_SECMARK xt_HMARK xt_LED xt_NETMAP xt_RATEEST xt_TCPOPTSTRIP xt_TEE
-    ip6t_NPT xt_cluster xt_connlabel xt_cpu xt_dccp xt_devgroup xt_ecn xt_l2tp xt_nfacct xt_osf xt_rateest xt_realm xt_sctp ip6t_hbh
+    xt_IDLETIMER xt_cluster xt_connlabel xt_cpu xt_dccp xt_devgroup xt_ecn xt_l2tp xt_nfacct xt_osf xt_rateest xt_realm xt_sctp nf_conntrack_sip
+    nf_nat_sip ip6t_hbh ip6t_NPT ipt_SYNPROXY ip6t_SYNPROXY nf_conntrack_bridge
     sch_cbs sch_choke sch_drr sch_etf sch_ets sch_gred sch_hfsc sch_hhf sch_multiq sch_plug sch_qfq sch_red
     sch_sfb sch_taprio cls_basic cls_flow cls_route
     em_canid em_cmp em_ipset em_ipt em_meta em_nbyte em_text em_u32 act_connmark act_ct act_ctinfo act_gate act_ife act_meta_mark act_meta_skbprio
@@ -34,6 +37,7 @@ CLOSED = tuple("""
 """.split())
 MODPROBE_DIRS = ("etc/modprobe.d", "run/modprobe.d", "usr/local/lib/modprobe.d", "usr/lib/modprobe.d", "lib/modprobe.d")       # kmod's order: the first file of a name wins
 LOAD_DIRS = ("etc/modules-load.d", "run/modules-load.d", "usr/local/lib/modules-load.d", "usr/lib/modules-load.d")
+OWN_NAMES = re.compile(r"(ipt|ip6t|ebt|arpt)_.+|nf_conntrack_bridge")             # evidence/fixes/closed-modules/ipsec/requests-by-name.txt
 CONTROL = "rtnl-link-wireguard", "wireguard.ko"                                  # an alias that must be answered, or the answers of modprobe prove nothing
 
 
@@ -86,8 +90,9 @@ class Kernel:
         return out
 
     def by_programs(self) -> list[tuple[str, str]]:
-        """The aliases that do not stand for hardware. `alias tls tls` gives the module's own name, which only root's `modprobe tls` uses; blacklist lines do not stop names."""
-        return [(a, m) for a, m in self.aliases if ":" not in a and norm(a) != m]
+        """The aliases that do not stand for hardware, and the names that a program can have the kernel ask for. `alias tls tls` gives the module's own name, which only root's
+        `modprobe tls` uses."""
+        return [(a, m) for a, m in self.aliases if ":" not in a and norm(a) != m] + [(m, m) for m in sorted(self.modules) if OWN_NAMES.fullmatch(m)]
 
 
 def kernels(root: Path, lines: list[list[str]]) -> list[Kernel]:
@@ -98,6 +103,7 @@ def judge(root: Path) -> tuple[list[str], list[str]]:
     """(what is wrong, the drivers of hardware that still load a closed module)."""
     lines, closed, bad, drivers = config(root), set(CLOSED), [], set()
     listed = {norm(w[1]) for w in lines if len(w) >= 2 and w[0] == "blacklist"}
+    renamed = {norm(w[1]) for w in lines if len(w) == 3 and w[0] == "alias" and norm(w[1]) == norm(w[2])}
     if not (found := kernels(root, lines)):
         bad.append("no kernel with a modules.dep in /usr/lib/modules")
     for k in found:
@@ -107,7 +113,7 @@ def judge(root: Path) -> tuple[list[str], list[str]]:
             elif m not in k.modules:
                 bad.append(f"{k.version}: there is no module {m}; it was renamed, or the line can go")
         for alias, m in k.by_programs():
-            if m not in listed and (with_it := closed & k.loads(m)):
+            if (m not in listed or (alias == m and m not in renamed)) and (with_it := closed & k.loads(m)):
                 bad.append(f"{k.version}: a program that asks for {alias} makes the kernel load {m}, and with it {', '.join(sorted(with_it))}")
         drivers |= {f"{m} ({', '.join(sorted(closed & k.loads(m)))})" for a, m in k.aliases if ":" in a and closed & k.loads(m)}
     for w in lines:
