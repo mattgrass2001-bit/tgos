@@ -319,8 +319,9 @@ def the_stick_is_pulled_out(v: Pc):
         while v.running() and time.time() - t < 420:
             time.sleep(3)
         v.r.say(f"{name}: pulled out when {written:.1f} GiB were on the disk, {t - began:.0f} s after the start; after {time.time() - t:.0f} s the PC {'is still on' if v.running() else 'is off'}")
-        log = v.log()                                      # DONE is there after an error too; a finished installation turns the PC off
-        v.r.check(v.running() and "input/output error" in log, f"{name}: the installer stops and says that it cannot read any more")
+        # DONE is there after an error too; a finished installation turns the PC off. The kernel says "input/output error" or, once it gave the stick up, "no such file".
+        log = v.log()
+        v.r.check(v.running() and re.search(r"image deploy .*exited with the code [1-9]\d*:\s+error: .*(input/output error|no such file)", log) is not None, f"{name}: the installer stops and says that it cannot read any more")
         v.r.say("\n".join(log.splitlines()[-25:]))
         if v.running():
             v.picture(f"the-stick-is-pulled-out-{name}")

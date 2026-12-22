@@ -1,0 +1,237 @@
+{
+ "tracer": "function_graph",
+ "form": "function_graph",
+ "return_values": true,
+ "lines": 54,
+ "lines_not_understood": 0,
+ "first_s": 71121.639278,
+ "last_s": 71122.246336,
+ "lost_events": {},
+ "calls_without_end": 0,
+ "ends_without_begin": 0,
+ "tasks": {
+  "DP-5": [
+   289936
+  ],
+  "kwin_wa": [
+   4401
+  ]
+ },
+ "atomic_ioctl": {
+  "calls": 4,
+  "by_task_and_result": [
+   {
+    "task": "DP-5",
+    "driver_check": "0",
+    "prepare_planes": true,
+    "result": "0",
+    "calls": 2
+   },
+   {
+    "task": "kwin_wa",
+    "driver_check": "0",
+    "prepare_planes": false,
+    "result": "0",
+    "calls": 2
+   }
+  ],
+  "by_result": {
+   "0": 4
+  },
+  "refused_with_a_picture_off_the_card": 0,
+  "others_with_a_picture_off_the_card": 0
+ },
+ "atomic_check": {
+  "calls": 4,
+  "by_task_and_result": [
+   {
+    "task": "DP-5",
+    "result": "0",
+    "calls": 2
+   },
+   {
+    "task": "kwin_wa",
+    "result": "0",
+    "calls": 2
+   }
+  ]
+ },
+ "prepare_fb": {
+  "calls": 2,
+  "by_result": {
+   "0": 2
+  },
+  "duration_us": {
+   "n": 2,
+   "min": 2.715,
+   "median": 2.72,
+   "p99": 2.725,
+   "max": 2.725
+  },
+  "evictions_below_one_call": {
+   "0": 2
+  },
+  "most_evictions": {
+   "evictions": 0,
+   "at_s": 71121.642145,
+   "result": 0,
+   "duration_us": 2.715,
+   "task": "DP-5"
+  }
+ },
+ "functions": {
+  "amdgpu_bo_pin": {
+   "calls": 2,
+   "below_atomic_ioctl": 2,
+   "by_result": {
+    "0": 2
+   }
+  },
+  "amdgpu_dm_atomic_check": {
+   "calls": 4,
+   "below_atomic_ioctl": 4,
+   "by_result": {
+    "0": 4
+   }
+  },
+  "amdgpu_dm_plane_helper_prepare_fb": {
+   "calls": 2,
+   "below_atomic_ioctl": 2,
+   "by_result": {
+    "0": 2
+   }
+  },
+  "drm_atomic_helper_prepare_planes": {
+   "calls": 2,
+   "below_atomic_ioctl": 2,
+   "by_result": {
+    "0": 2
+   }
+  },
+  "drm_mode_atomic_ioctl": {
+   "calls": 4,
+   "below_atomic_ioctl": 0,
+   "by_result": {
+    "0": 4
+   }
+  },
+  "ttm_bo_validate": {
+   "calls": 2,
+   "below_atomic_ioctl": 2,
+   "by_result": {
+    "0": 2
+   }
+  }
+ },
+ "bo_move": {
+  "size": 33423360,
+  "events": 0,
+  "events_of_other_sizes": 0,
+  "by_placement": {},
+  "by_task_and_placement": [],
+  "off_the_card": 0,
+  "seconds_to_the_next_refused_check": null,
+  "off_the_card_without_a_later_refused_check": 0
+ },
+ "refused_checks": {
+  "count": 0,
+  "after_a_move_off_the_card": 0,
+  "seconds_since_the_last_move_off_the_card": null
+ },
+ "check_finish": {
+  "events": 4,
+  "by_result": {
+   "0": 4
+  },
+  "by_task_and_result": [
+   {
+    "task": "DP-5",
+    "result": "0",
+    "events": 2
+   },
+   {
+    "task": "kwin_wa",
+    "result": "0",
+    "events": 2
+   }
+  ]
+ },
+ "turns": [
+  {
+   "turn": "the whole trace",
+   "begin_s": 71121.639278,
+   "end_s": 71122.246336,
+   "check_finish": {
+    "-22": 0,
+    "-12": 0,
+    "0": 4
+   },
+   "refused_checks_by_task": {},
+   "refused_pictures": {
+    "checks": 0,
+    "of_tearing_flips": 0,
+    "off_the_card": 0,
+    "ON_THE_CARD": 0,
+    "not_known": 0,
+    "not_known_and_pinned_later_without_a_move": 0,
+    "each": []
+   },
+   "atomic_ioctl": {
+    "0": 4
+   },
+   "picture_moves": {
+    "off_the_card": 0,
+    "back_to_the_card": 0,
+    "by_task_and_placement": []
+   },
+   "moves_of_other_sizes": {
+    "events": 0,
+    "off_the_card": 0,
+    "bytes_off_the_card": 0
+   },
+   "first_move_off_the_card_s": null,
+   "first_refused_check_s": null,
+   "seconds_from_the_first_move_off_the_card_to_the_first_refused_check": null,
+   "gemwatch": {
+    "samples": 2,
+    "picture_sized_at_the_first_sample": {
+     "GTT": 31,
+     "VRAM VISIBLE": 7
+    },
+    "seen_pinned": 1,
+    "refused": {
+     "checks": 0,
+     "with_a_sample_before": 0,
+     "off_the_card_before": 0,
+     "none_off_the_card_before": 0,
+     "shown_in_this_turn_and_off_the_card_before": 0,
+     "on_the_card_at_the_turns_first_sample_and_off_it_before": 0,
+     "samples_before": [],
+     "samples_after": []
+    },
+    "passed": {
+     "checks": 4,
+     "with_a_sample_before": 4,
+     "off_the_card_before": 4,
+     "none_off_the_card_before": 0,
+     "shown_in_this_turn_and_off_the_card_before": 0,
+     "on_the_card_at_the_turns_first_sample_and_off_it_before": 0,
+     "samples_before": [
+      {
+       "sample": "pinned 1 VRAM VISIBLE; shown earlier in this turn: none; others: 31 GTT, 6 VRAM VISIBLE",
+       "checks": 4
+      }
+     ],
+     "samples_after": [
+      {
+       "sample": "pinned 1 VRAM VISIBLE; shown earlier in this turn: none; others: 31 GTT, 6 VRAM VISIBLE",
+       "checks": 2
+      }
+     ]
+    }
+   }
+  }
+ ],
+ "turns_not_analyzed": [],
+ "what_this_cannot_tell": "Where a refused picture lay is known only for the checks counted as off or on the card in the line \"the refused picture itself\": the trace names a check's framebuffer, and its buffer only if a commit pinned the same framebuffer in the same turn and some pin in the trace brought that buffer back to the card. A buffer that never left the card is therefore counted as not known. The lines from gemwatch.py are coarser. It looks every quarter of a second, so a picture can leave the card, be refused and return between two samples: \"had none\" there does NOT mean that the refused picture lay on the card, and \"at least one\" does not mean that it was the refused one."
+}

@@ -1,0 +1,21 @@
+1/6 tearing:A: first sign commit_failed at 16022.0 MiB, "Invalid argument" commits 1, KWin's memory 358 -> 78 MiB
+2/6 tearing:B: no sign, "Invalid argument" commits 0, KWin's memory 174 -> 174 MiB
+3/6 tearing:A: no sign, "Invalid argument" commits 0, KWin's memory 174 -> 82 MiB
+4/6 tearing:B: no sign, "Invalid argument" commits 0, KWin's memory 174 -> 174 MiB
+5/6 vsync:A: no sign, "Invalid argument" commits 0, KWin's memory 174 -> 88 MiB
+6/6 vsync:B: no sign, "Invalid argument" commits 0, KWin's memory 172 -> 172 MiB
+dmem.low of session.slice is 0 again, as before.
+| turn | mode | arm | first sign | at MiB | "Invalid argument" commits | of them while the card was being squeezed | "Cannot allocate memory" commits | failed pins | refused submissions | most of the card in use, of (MiB) | saturated at MiB | torn pictures in squeeze_and_hold | longest standstill in squeeze_and_hold (s) | pictures per s: before, squeeze_and_hold, after | KWin's memory, start -> least (MiB) | alarm |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | tearing | A | commit_failed | 16022.0 | 1 | 1 | 0 | 0 | 0 | 16279 of 16304 |  | 178 | 0.125 | 20.0, 19.85, 20.0 | 358 -> 78 |  |
+| 2 | tearing | B | none |  | 0 | 0 | 0 | 0 | 0 | 16274 of 16304 | 15469.0 | 81 | 0.054 | 20.0, 19.88, 19.97 | 174 -> 174 |  |
+| 3 | tearing | A | none |  | 0 | 0 | 0 | 0 | 0 | 16282 of 16304 |  | 154 | 0.117 | 20.0, 19.87, 19.67 | 174 -> 82 |  |
+| 4 | tearing | B | none |  | 0 | 0 | 0 | 0 | 0 | 16267 of 16304 | 15456.0 | 81 | 0.054 | 20.0, 19.88, 19.95 | 174 -> 174 |  |
+| 5 | vsync | A | none |  | 0 | 0 | 0 | 0 | 0 | 16281 of 16304 |  | 0 | 0.179 | 19.5, 19.63, 20.0 | 174 -> 88 |  |
+| 6 | vsync | B | none |  | 0 | 0 | 0 | 0 | 0 | 16274 of 16304 | 15471.0 | 0 | 0.054 | 19.5, 19.89, 19.95 | 172 -> 172 |  |
+
+Every tearing:A turn that counts (1) had commits refused with "Invalid argument".
+Every tearing:B and vsync turn that counts (4) had none.
+
+Notes: turn 3 (tearing:A) is not counted below: NOT REACHED: the balloon came to its last level while the desktop still had memory on the card, so KWin's pictures may never have left it. That is not "no refusal".
+

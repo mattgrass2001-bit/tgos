@@ -84,9 +84,22 @@ VIRTUAL, on GitHub's machines, with images built there from this branch. The fir
 | `a-new-grub-with-the-update`, `...-and-the-2011-certificates` | From released 0.1.8: GRUB 2.12-83 becomes 2.12-84 at the first start (SHA-256 `723f53a32a7fcaf5...`). The next start runs from it, and K-1, K-10 and SB-5 pass. 0.1.8 starts from it too and leaves it in place ("Ignoring downgrade"). The next update arrives ([run 51137420663](https://github.com/mattgrass2001-bit/tgos/actions/runs/51137420663), like the ones below) |
 | `cuts-with-a-good-update` | Five rounds of power cuts at random moments: one of the two versions runs, and stays |
 | `cuts-with-a-broken-update`, `...-old-base` | The same with an update that hangs, on the new base and on that of 0.1.8 and 0.1.9 (that day's developer build), with the same moments. The version before always comes back. TuneD failed in 2 and in 3 of the five first starts, and in 4 in an earlier run on the new base (`...-first-run`, run 51112429977) ([KI-281](../../../../docs/known-issues.md)). The false lines "FILE CORRUPTED": none, and 41 ([KI-279](../../../../docs/known-issues.md)) |
-@@VM501@@
+| `...-after-tuned`, `...-after-tuned-with-times` | The same five rounds twice on the new base, with greenboot's check after TuneD ([D-234](../../../../docs/decisions.md#d-234); [run 51156942126](https://github.com/mattgrass2001-bit/tgos/actions/runs/51156942126), [run 51161361182](https://github.com/mattgrass2001-bit/tgos/actions/runs/51161361182)). All 30 checks pass in both. In all ten first starts TuneD was up after 1.9 to 2.5 s, while greenboot's check with the way back took 25 to 59 s. The second run also shows when logins were allowed: 13.7 to 15.0 s after the kernel's start |
+| `...-old-base-with-times` | The control beside the second run: the old base, without the change. TuneD failed in 3 of 5, and logins were allowed after 43.0 to 77.6 s. The new check for the order fails in all five rounds, as it must, so this case ends with FAIL |
+| `switched-off-at-the-login-after-the-way-back` | With the change the login comes while the way back still works on the disk. The PC was switched off 0, 2, 5, 10 and 20 s after that login (run 51161361182). Each next start went straight into the version before, which stayed the first in the boot menu; all 26 checks pass |
 
 The outputs with the broken update are shortened by [tools/waits.py](tools/waits.py): the lab had written down each second of a start who held a lock.
+
+## A last look before the merge
+
+Four readers who had written none of it looked at the whole once more, and four others tried to refute what they found (2026-12-22). They read the last two merges of `dev`, the release run's scripts
+against the new base, the notes against these records, and the image's files. Nothing stood against the merge. All 18 findings held and are corrected:
+
+- **Eleven in the notes.** Among them: two kinds of PCs keep the old GRUB; the list of boards that freeze is open; `hold` and `bootc switch` do not take added packages along; 81 modules are new, not 89.
+- **One that could have failed a test of a good image:** case 7 of `lab/updates-back-test.sh` waited for a sentence that the program does not write when the update was locked first and the running
+  version's own starts are counted (since [D-135](../../../../docs/decisions.md#d-135)). `tests/test_unfinalized_trigger.py` now plays both orders. That a VM has that order was not seen.
+- **Six smaller ones:** two lab scripts wrote over the outputs of E-170 and E-204; the hand-off named three of them without the image to test; a comment of the setting for line disciplines said more than a protected start
+  does; the list of GRUB versions said that 2.12-84 was in no TGOS image; and two gaps in the documents.
 
 ## Not shown
 

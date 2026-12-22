@@ -1,0 +1,7 @@
+PASS  before: booted tgos 0.1.8: 45.20261207-tgos.0.1.8
+PASS  signed switch accepted: rc=0
+PASS  0.1.9 started and failed its health check: 4 start(s)
+PASS  0.1.8 came back without a person: 0.1.8 pass
+PASS  after: booted tgos 0.1.8: 45.20261207-tgos.0.1.8
+PASS  after: attestation: met_on_virtual_tpm, trust virtual, authenticated, mode protected, seal ok
+RESULT: PASS (6/6 facts)

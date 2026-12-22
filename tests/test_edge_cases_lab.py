@@ -2,6 +2,7 @@
 import base64
 import calendar
 import importlib.util
+import inspect
 import json
 import random
 import re
@@ -110,6 +111,23 @@ class Modules:
         return 0, ""
 
 
+class Walk:
+    """A walk that gives files fs-verity, and what others wait for meanwhile (KI-270)."""
+
+    def __init__(self):
+        self.polls, self.said, self.waits = 3, {"begin": 100.0, "end": 160.0, "enabled": 47000, "stop": None, "left": 0}, ["50.0 0.01"] * 20 + ["101.0 0.2"] * 50 + ["159.0 1.5", "170.0 9.0"]
+
+    def ssh(self, command):
+        if command == "systemctl is-active -q lab-walk.service":
+            self.polls -= 1
+            return (0, "") if self.polls > 0 else (3, "")
+        if command == "cat /var/tmp/lab-walk.json":
+            return 0, json.dumps(self.said) if self.said else ""
+        if command == "cat /var/tmp/lab-other.txt":
+            return 0, "\n".join(self.waits) + "\n171."
+        return None
+
+
 class Dry(ec.Edge):
     """No VM: the commands are kept, and the answers are those of a healthy PC."""
 
@@ -118,10 +136,11 @@ class Dry(ec.Edge):
         self.dir, self.asked, self.now, self.next, self.last = tmp, [], "older", "older", "older"
         self.served, self.full, self.mode, self.runs_in = "older", False, "protected", "protected"
         self.slept, self.devices, self.stopped, self.year = 0, ["0000:00:00.0"], [], "2026"
-        self.due_in, self.modules, self.disks = 40000, Modules(), None
+        self.due_in, self.modules, self.disks, self.walk = 40000, Modules(), None, Walk()
         self.failing = []
         self.refused = 'avc:  denied  { read } for comm="other" name="x"'
         self.usb, self.lang, self.window, self.sb, self.package = 0, "en_US.UTF-8", False, "on", False
+        self.older_grub, self.old_menu, self.spaced, self.words, self.grub = False, False, False, "1", "a"
         (tmp / "vm.conf").write_text("NAME=x\nMEM=6144\nCPUS=4\n")
         (tmp / "disk.qcow2").write_text("")
         (tmp / "logs").mkdir()
@@ -149,7 +168,7 @@ class Dry(ec.Edge):
         for ask, answer in self.programs.items():
             if ask in command:
                 return answer if isinstance(answer, tuple) else (0, answer)
-        for part in filter(None, (self.disks, self.modules)):
+        for part in filter(None, (self.disks, self.modules, self.walk)):
             if (answer := part.ssh(command)) is not None:
                 return answer
         if command == "rpm-ostree status --json":
@@ -172,9 +191,9 @@ class Dry(ec.Edge):
             return 1 if self.failing else 3, json.dumps({"result": {"subject": {"ak_name": self.name, "ek_pseudonym": self.name}, "verdicts": verdict}})
         if "/etc/motd.d/boot-status" in command:
             return 0, "Enforcing\nlrwxrwxrwx. 1 root root system_u:object_r:etc_t:s0 23 /etc/motd.d/boot-status -> /run/motd.d/boot-status\nGreenboot healthcheck passed - status is GREEN."
-        if "-u tgos-lab-full.service" in command:
-            return 0, "bash: line 3: echo: write error: No space left on device\nno room for one line"
-        if "sudo python3 -I -" in command:
+        if command == "cat /run/tgos-lab-full-said":
+            return 0, "no room for one line"
+        if "sudo python3 -I -" in command and "https://" not in command:
             return 0, "3 of 9 files of the repository have no fs-verity; ostree's setting: maybe"
         if "tgos-measure-deployment.service" in command:
             return 0, "tgos-measure-deployment: measuring 'tgos-deployment:composefs-verity:cfs-sha256:00' into PCR 11"
@@ -187,7 +206,7 @@ class Dry(ec.Edge):
         if "last_attestation_check" in command:
             return 0, "False"
         if "tgos-updates back" in command:
-            self.next = "older"
+            self.next = self.last
         if modes := re.findall(r"tgos mode (general|protected)", command):
             self.mode = modes[-1]
         if command == "sudo grub2-editenv - list | sort":
@@ -225,6 +244,29 @@ class Dry(ec.Edge):
             return 0, ""
         if command == "true":
             return (0 if self.awake else 255), ""
+        if "sudo python3 -I - 'https://" in command:
+            self.older_grub = True
+        if command.startswith("sudo sha256sum /boot/efi/EFI/fedora/grubx64.efi"):
+            return 0, self.grub * 64
+        if command.startswith("sudo sh -c 'cmp -s /boot/efi/EFI/fedora/grubx64.efi"):
+            return int(self.older_grub), ""
+        if "unset sysroot.bootloader" in command:
+            self.old_menu, self.spaced = True, False
+        if command.startswith("sudo bootupctl migrate-static-grub-config"):
+            self.old_menu = False
+        self.spaced = self.spaced or '"static-configs": null/' in command
+        if command == "sudo test -s /boot/grub2/grub.cfg":
+            return int(self.spaced), ""
+        if command == "rpm -q --qf '%{VERSION}' bootupd":
+            return 0, "0.4.1"
+        if "systemctl restart bootloader-update.service" in command:
+            self.older_grub = self.old_menu = not self.updates_its_boot_loader
+        if "kargs --append=lab.old=1" in command:
+            self.words = "lab.old=1"
+        if command == "cat /proc/cmdline":
+            return 0, f"quiet {self.words}"
+        if command == ec.MENU:
+            return 0, "unset ../loader/grub.cfg" if self.old_menu else "none file"
         if command.endswith("base64 -w0"):
             return 0, base64.b64encode(b"\0" * 10240).decode()                      # an empty folder
         if command == "ls /sys/bus/pci/devices":
@@ -259,10 +301,16 @@ class Dry(ec.Edge):
     def up(self, limit=600):
         return ""
 
+    updates_its_boot_loader = True
+
     def restart(self):
+        if self.updates_its_boot_loader:
+            self.older_grub = self.old_menu = False
         self.modules.loaded, self.modules.now = set(), dict(self.modules.sysctl) if self.modules.sysctl_works else {}
         self.last, self.now = (self.now, self.next) if self.next not in (self.now, "hang") else (self.last, self.now)
         self.next = self.now
+        if self.updates_its_boot_loader and self.now != "before":
+            self.grub = "b"                                                       # and an older version leaves it there
         self.runs_in, self.mode = self.mode, "protected"                          # General is a choice for one start
 
     def another_start(self, old, limit=360):
@@ -337,6 +385,7 @@ def test_the_lab_notices_a_tuned_that_waited_for_the_way_back(order, tmp_path, m
 class Idle(Dry):
     """The same PC, on which what the case is about does not happen."""
     ends = "firmware page"
+    updates_its_boot_loader = False
 
     def ssh(self, command, timeout=900):
         if command.startswith("systemctl is-failed") or "exec systemctl suspend" in command:       # the sleep is refused
@@ -381,6 +430,11 @@ class Idle(Dry):
     ("older-version-chosen-while-the-way-back-is-pending", ["chosen after two stopped starts"]),
     ("an-old-version-loads-one-that-hangs", ["the update starts five times in a row"]), ("wrong-clocks", ["the clock chip says"]),
     ("a-new-boot-loader-on-a-full-efi-partition", ["MB free on the EFI partition", "was put off", "the next start updates it"]),
+    ("a-firmware-without-the-2023-certificate", ["at this start: the boot loader's update service", "at this start: the image's GRUB", "at the next start: the image's GRUB"]),
+    ("an-old-boot-menu-and-a-newer-bootupd", ["with bootupd 0.4.1: the image's GRUB", "the menu is bootupd's own now"]),
+    ("a-new-grub-with-the-update", ["at this start: the boot loader's update service", "the update brought another GRUB"]),
+    ("a-new-grub-with-the-update-and-the-2011-certificates", ["at this start: the boot loader's update service", "the update brought another GRUB"]),
+    ("an-old-boot-menu-and-the-2011-certificates", ["at this start: the boot loader's update service", "at this start: the image's GRUB", "the menu is bootupd's own now", "stops at each of its four starts"]),
     ("full-boot-partition", ["/boot is full but for"]), ("sleep-with-a-loaded-update", ["the kernel says that it slept"]),
     ("services-go-and-come", ["the journal has ended", "tgos-protected-sysctl.service runs again"]), ("fifty-sleeps", ["did not sleep"]),
     ("sleep-while-a-flatpak-is-installed", ["the download runs", "the PC slept"]),
@@ -392,12 +446,20 @@ def test_a_case_that_did_not_happen_does_not_pass(name, words, tmp_path, monkeyp
     """Second review of D-176, 6: a check of the end alone is content when nothing was cut off, chosen, filled or put to sleep."""
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
     monkeypatch.setattr(ec, "disk", lambda v, name, size: tmp_path / name)                 # no qemu-img needed
+    monkeypatch.setattr(ec, "run", lambda *a, **kw: subprocess.CompletedProcess(a, 0, ""))                    # and no virt-fw-vars
     (tmp_path / "stick").write_text("")
     v = Idle(tmp_path)
     ec.CASES[name][0](v)
     failed = [line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED")]
     for w in words:
         assert any(w in line for line in failed), failed
+
+
+def test_a_vm_of_the_installer_has_all_that_a_restart_needs():
+    """The installer's PC is a Vm and no Edge: a restart that asked for the console's length ended its cases with an AttributeError (E-417, first run)."""
+    used = set(re.findall(r"self\.(\w+)", inspect.getsource(ec.Vm)))
+    pc = ic.Pc(ec.Report(Path("/dev/null")), Path("x.iso"))
+    assert "console_length" in used and [n for n in sorted(used) if not hasattr(pc, n)] == []
 
 
 @pytest.mark.parametrize("slower", [1.0, 10.0])
@@ -681,6 +743,23 @@ def test_a_line_that_selinux_refuses_fails_the_full_disk(refused, passes, tmp_pa
     assert (refused or "nothing") in (tmp_path / "case.txt").read_text()
 
 
+@pytest.mark.parametrize("comm, passes", [("chattr", False), ("tgos-desktop-ca", False), ("other", True)])
+def test_a_step_that_selinux_refuses_fails_the_desktop_on_a_full_disk(comm, passes, tmp_path):
+    v = Dry(tmp_path)
+    v.refused = f'avc:  denied  {{ setattr }} for comm="{comm}" name=".cache" scontext=x'
+    ec.the_desktop_on_a_full_disk(v)
+    assert (v.r.bad == 0) == passes, (tmp_path / "case.txt").read_text()
+
+
+def test_ausearch_reads_the_logs_and_not_its_input():
+    """Without a terminal, as through ssh, ausearch reads its standard input unless it gets --input-logs: "<no matches>" then means nothing."""
+    for f in (Path(ec.__file__).parent).rglob("*"):
+        if f.is_file() and f.suffix in (".py", ".sh"):
+            for line in f.read_text().splitlines():
+                if "ausearch -" in line:
+                    assert "ausearch --input-logs" in line and "</dev/null" in line, f"{f.name}: {line.strip()}"
+
+
 def test_a_daily_update_that_waits_until_2035_fails_the_wrong_clocks(tmp_path):
     v = Dry(tmp_path)
     v.due_in = 8 * 365 * 86400
@@ -688,13 +767,16 @@ def test_a_daily_update_that_waits_until_2035_fails_the_wrong_clocks(tmp_path):
     assert v.r.bad == 1 and "FAILED: the daily update that ran last in 2035" in (tmp_path / "case.txt").read_text()
 
 
-@pytest.mark.parametrize("failing, bad", [([], 0), (["K-10"], 0), (["K-6", "K-10"], 3), (["K-6"], 3)])
-def test_the_verifier_may_refuse_a_developer_build_for_its_initramfs_only(failing, bad, tmp_path, monkeypatch):
+@pytest.mark.parametrize("failing, bad", [([], 0), (["K-10"], 3), (["K-6"], 3)])
+def test_the_cases_verifier_has_the_lists_of_the_version_that_runs_and_may_refuse_nothing(failing, bad, tmp_path, monkeypatch):
     monkeypatch.setattr(ec, "run", lambda *a, **k: None)
     v = Dry(tmp_path)
     v.failing = failing
+    given = []
+    lab = v.lab
+    v.lab = lambda script, *a, **kw: given.append(kw.get("VERIFIER_DATA")) or lab(script, *a, **kw)
     ec.two_identical_computers(v)
-    assert v.r.bad == bad
+    assert v.r.bad == bad and str(tmp_path / "edge-verifier-data") in given
 
 
 def test_an_image_that_has_only_one_layer_more_shares_all_the_others():
@@ -1301,3 +1383,27 @@ def test_the_case_of_the_networks_sees_one_that_does_not_work(ask, answer, says,
     v.r.file.flush()
     failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
     assert not failed if says is None else any(says in line for line in failed), failed
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"waits": ["50.0 0.01"] * 20 + ["101.0 0.2"] * 50 + ["99.0 45.8"]}, "another program's write during the walk: 51 times, median 0.20 s, 9 of 10 within 0.20 s, worst 45.80 s"),
+    ({"waits": ["50.0 0.01"] * 20 + ["101.0 3.2"] * 50}, "another program's write during the walk: 50 times, median 3.20 s"),
+    ({"said": {"begin": 100.0, "end": 160.0, "enabled": 3, "stop": "Read-only file system", "left": 0}}, "3 files got fs-verity"),
+], ids=["healthy", "one long wait", "long waits", "no walk"])
+def test_the_case_of_the_walk_sees_what_others_wait_for(change, says, tmp_path, monkeypatch):
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    v = Dry(tmp_path)
+    vars(v.walk).update(change)
+    ec.others_while_the_files_get_fs_verity(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert not failed if says is None else any(says in line for line in failed), failed
+
+
+@pytest.mark.parametrize("change, says", [({"said": None}, "the walk did not end or said nothing"), ({"waits": ["101.0 0.2"]}, "0 times before the walk")])
+def test_the_case_of_the_walk_ends_when_nothing_was_measured(change, says, tmp_path, monkeypatch):
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    v = Dry(tmp_path)
+    vars(v.walk).update(change)
+    with pytest.raises(ec.Failed, match=says):
+        ec.others_while_the_files_get_fs_verity(v)

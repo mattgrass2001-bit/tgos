@@ -1,0 +1,28 @@
+others-while-the-files-get-fs-verity: cases KI-270. VIRTUAL. 2026-12-22 20:26:07Z, seed 1797971128, 59b4aaf01b71f1ba765cd3f061ec64003fd1a2e3
+189755 files copied
+172269
+[none] mq-deadline kyber bfq 
+1
+75000
++++ FAILED: the case ended early: the walk did not end or said nothing: 
+Traceback (most recent call last):
+  File "/usr/lib/python3.12/json/__init__.py", line 346, in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/json/decoder.py", line 337, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/json/decoder.py", line 355, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "lab/edge-cases.py", line 1894, in main
+    f(v)
+  File "lab/edge-cases.py", line 1593, in others_while_the_files_get_fs_verity
+    raise Failed(f"the walk did not end or said nothing: {said[-500:]}")
+Failed: the walk did not end or said nothing:
+(the console of the PC, which showed an ordinary start, is left out here)
+RESULT: FAIL (0 checks passed, 1 failed)

@@ -121,7 +121,7 @@ VM answered the [feasibility note](../research/deployment-pinning.md)'s five que
 UNIT), which ran in two lab VMs (E-231 steps 8b and 9, VIRTUAL). The first start that runs the fs-verity migration waits for it and
 ends `degraded` (E-231 steps 8b and 9); with the fix, E-263, the first start was usable in lab VMs (E-231 step 11, VIRTUAL: logins at 13 to 14 s,
 no `bootc` timeout), but the migration's write-back still delayed one power-profile switch by 18.6 s. Since E-269 the walk syncs its
-filesystem as it goes (UNIT, a btrfs stand-in: peak Dirty about six times lower, remounts about three times faster); in a lab VM the profile switches during the walk then took at most 2.07 s, and the walk about 1.9 times as long (VIRTUAL, one run; whether the pacing made the switches faster is not shown, [records](../evidence/fixes/verity-pacing/vm/README.md)). Left:
+filesystem as it goes (UNIT, a btrfs stand-in: peak Dirty about six times lower, remounts about three times faster); in a lab VM the profile switches during the walk then took at most 2.07 s, and the walk about 1.9 times as long (VIRTUAL, one run; whether the pacing made the switches faster is not shown, [records](../evidence/fixes/verity-pacing/vm/README.md)); for the version after 0.1.9 it goes by inode and rests after each sync, and writes a sixth as much (VIRTUAL, [D-238](decisions.md#d-238)). Left:
 listing the first release that way; a lab run of the first release build, then `pins_deployment`; a physical protected start (in lab VMs a stopped start ended in the previous version after four counted starts, E-273's lab case,
 [KI-151](known-issues.md), and a start that panics restarted after 30 s, E-265's, [D-130](decisions.md#d-130), both VIRTUAL); what a protected
 start should do when the system's init is missing (a protected start now restarts and is counted, E-372, VIRTUAL, one run, [records](../evidence/fixes/init-restart/vm/README.md); General starts and 0.1.8 still stop at the shell, [KI-152](known-issues.md)); what a choice of 0.1.8 in the boot menu during a count should do (it makes 0.1.8 the default, E-273's
@@ -156,7 +156,11 @@ owner's (table below): it needs the sender's name and sign-off.
 each for Mesa (the abort behind KI-82), KWin (fullscreen games at fractional scales, KI-190) and the kernel (Bluetooth
 gamepads with short reports), tested without hardware: [upstream/README.md](upstream/README.md). Next for Mesa's: a run on the
 development PC's Radeon with full memory; `bench/vramfull.py` fills the card for such a run
-(E-442, E-444). The kernel's half of KI-82 is explained (E-441, E-443), and its trigger is removed on `dev` ([D-206](decisions.md#d-206)). A fourth, for greenboot (KI-186, E-334), is tested without
+(E-442, E-444). The kernel's half of KI-82 is explained
+by reading and in a user-mode kernel (E-441, E-443, E-447, E-448), and its trigger is removed on `dev` ([D-206](decisions.md#d-206)). A full card
+with tearing on was tried on the development PC ([D-207](decisions.md#d-207), E-446, PHYSICAL, [record](../evidence/fixes/vram-full/tearing/pc-run-2026-12-22/README.md)): the refusal of KI-247 was seen once, in one of six turns. An
+observation that seemed to speak against the explanation is cleared up by a reading of the raw trace on the PC ([readings](../evidence/fixes/vram-full/tearing/pc-run-2026-12-22/raw-trace-readings.md); the trace is not published). Next for it: a test that reaches the refusal in most turns; a changed filler needs a review and the owner's leave before
+it runs there. A kernel patch for KI-247 is prepared (E-449, UNIT) and not sent. A fourth, for greenboot (KI-186, E-334), is tested without
 a real restart. A second round (E-400 to E-402) adds a patch for
 Xwayland (very fast, large monitors, KI-221) and a change for Mesa's Vulkan driver (a game that crashes at every start after full
 graphics memory, KI-222), both tested without hardware. Next for the Mesa one, too: a run on the Radeon with full memory.
@@ -175,6 +179,7 @@ the steps from there are in [HANDOFF-release-0.1.10.md](../HANDOFF-release-0.1.1
 - the rest of the new base was read, and what it needs is in the build: **done** (E-500, [record](../evidence/M4/0.1.10/base/reviews.md); [D-230](decisions.md#d-230), [D-231](decisions.md#d-231));
 - the wider list of modules that no program can bring into the kernel is in the image, and `tgos-closed-tls.conf` stays with the fixed kernel too ([D-221](decisions.md#d-221), E-480);
 - a VM went from 0.1.9 to a build on the new base: GRUB 2.12-84 on the EFI partition after its first start, SB-5 passes at the next one, and K-10 passes (VIRTUAL).
+- if the base has bootupd 0.4 by then: the lab case `an-old-boot-menu-and-the-2011-certificates` passes all its checks (KI-233), and the notes name KI-234.
 
 ### 10. The base after 0.1.10
 
@@ -222,6 +227,7 @@ Decisions and actions only the owner can take. None of them blocks task 1, excep
 | Fedora's and Bazzite's names and logos in the image | Must be settled before TGOS is given to other people | [known-issues.md](known-issues.md#open-decisions), KI-16 |
 | Whether to file the reports and fixes for other projects, and from which account | Drafts, not filed: two fixes for Mesa and one for KWin, for which the owner must write the text (their rules forbid text by an AI); a kernel patch for Bluetooth gamepads, which needs a sign-off; a patch for greenboot and one for Xwayland, which need a sign-off; comments on Xwayland and drm/amd issues for KI-80 and KI-82; a report to the board maker. Filing needs accounts | [upstream/README.md](upstream/README.md), E-126, E-330 to E-332, E-334, E-400, E-401 |
 | Whether to send the three kernel patches of task 8, under your name | Only the sender may add the `Signed-off-by` that certifies the patches, and must be able to answer the maintainers' questions; sending puts the name and address on public lists | [upstream/iommu-lockdown-and-measurement.md](upstream/iommu-lockdown-and-measurement.md), E-109 |
+| Whether to send the kernel patch for refused tearing flips on a full Radeon (KI-247), under your name | Only the sender may add the `Signed-off-by`, and must be able to answer the maintainers' questions; sending puts the name and address on public lists. Not ready: the patch is tested with KUnit only. The refusal was seen once on a card with the unpatched driver (E-446), and there is no reliable way to repeat it yet. The observation that seemed to speak against the explanation is cleared up ([readings](../evidence/fixes/vram-full/tearing/pc-run-2026-12-22/raw-trace-readings.md), read on the PC from traces that are not published). Still missing: the unpatched and the patched driver compared on a card, and which condition in the driver refused | [upstream/amdgpu-async-flip-full-card.md](upstream/amdgpu-async-flip-full-card.md), E-446, E-449 |
 | Whether to send the vendor submission | Draft, not sent | [vendor-submission.md](vendor-submission.md), KI-17 |
 | Confirm that K-6 counts `virtio_mmio.device` | The kernel part of 0.1.8 chose it; the owner has not confirmed | [E-071](../DEVELOPMENT.md), [kernel record](../evidence/fixes/real-pc/kernel/README.md) |
 | Confirm that `/dev/uhid` belongs to root only and that `quiet rhgb` stays; confirm that Universal Blue's backup key is not accepted, so that a change of their key stops the build until a person changes `lab/ublue-os.pub` and its hash | Done in 0.1.8; `logi-ffb` then works only as root | [known-issues.md](known-issues.md), KI-25, KI-26 |

@@ -207,7 +207,7 @@ show the structure: `fc45-generic` and both `tgos-dev-*` vectors are `[shim, GRU
 
 | Build | Authenticode SHA-256 (PCR 4) | grubx64.efi SHA-256 | Package (koji, signed copy) | Seen in |
 |---|---|---|---|---|
-| Fedora 45 grub2-efi-x64 2.12-84.fc45 | `c04b03e2b6e7b0f5deea29b3699625668ad6fdfac3b16b73a93bb066ea1ca30e` | `723f53a32a7f...` | `d2c96cf86d39ed0c...` | Fedora 45 security update FEDORA-2026-42f7acc23b (stable 2026-12-21): `/usr/lib/efi/grub2/1:2.12-84.fc45/EFI/fedora/grubx64.efi` of the package; not yet seen in a TGOS image (E-381) |
+| Fedora 45 grub2-efi-x64 2.12-84.fc45 | `c04b03e2b6e7b0f5deea29b3699625668ad6fdfac3b16b73a93bb066ea1ca30e` | `723f53a32a7f...` | `d2c96cf86d39ed0c...` | Fedora 45 security update FEDORA-2026-42f7acc23b (stable 2026-12-21): `/usr/lib/efi/grub2/1:2.12-84.fc45/EFI/fedora/grubx64.efi` of the package (E-381); the same path in both TGOS images built on Bazzite 45.20261221 (E-500) |
 | Fedora 45 grub2-efi-x64 2.12-83.fc45 | `f29ae65741d350a1d73be8230dbfda62c6c63bcb00992f9b36931340ab5448be` | `49ae82fcf713...` | `190badba747947a2...` | TGOS image `localhost/tgos:dev` bootupd payload `/usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi`; PCR 4 #37 of `tests/vectors/tgos-dev-{protected,general}` |
 | Fedora 45 grub2-efi-x64 2.12-81.fc45 | `a1f4e105059c2816e6f1a3a961fb66ae8ad273fe6cbbb04b37053f7b7949ff78` | `a3af8ec994af...` | `2cebd219fc6101e1...` | Fedora-Cloud-Base-Generic-45-1.4 ESP; PCR 4 #37 of `tests/vectors/fc45-generic` |
 

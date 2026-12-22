@@ -49,7 +49,8 @@ gssh 'set +e; echo "--- units:"; systemctl list-unit-files --no-legend 2>/dev/nu
   done' || true
 
 step "SELinux denials and journal since the installation"
-gssh 'set +e; sudo ausearch -m AVC,USER_AVC -ts recent 2>/dev/null | tail -25 || sudo journalctl -b --no-pager -o cat | grep -i "avc:" | tail -25
+gssh 'set +e; # through ssh ausearch reads its input unless it is told to read the logs
+  sudo ausearch --input-logs -m AVC,USER_AVC -ts recent </dev/null 2>/dev/null | tail -25; sudo journalctl -b --no-pager -o cat | grep -i "avc:" | tail -25
   sudo journalctl -b --since "-10 min" --no-pager -o short-iso 2>/dev/null | grep -i -E "eac|easy|epic|anticheat" | tail -40' || true
 
 step "service in Protected Gaming Mode: try starting it (it is meant to run only while a protected game runs)"

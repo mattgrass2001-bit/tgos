@@ -13,9 +13,22 @@
  *                            MODE today: no ticket, one try. ticket: with a ticket, one try. The others let go and try again for up to LIMIT ms: poll without a ticket,
  *                            fresh with a new ticket each time, again with the same ticket
  *   show TEXT                where everybody's buffers are
+ *
+ * Added for a program's own command submission:
+ *   prepare OWNER START COUNT   COUNT buffers of 1 MiB, each with its own lock (a buffer that a submission lists), put to START: card, pc (GTT), system (TTM_PL_SYSTEM: neither) or
+ *                            none (no place at all, as an AMDGPU_GEM_CREATE_DISCARDABLE buffer after its eviction) or temp (in the PC's memory with TTM_PL_FLAG_TEMPORARY, as a buffer
+ *                            whose move in two steps was cut off after the first). Do this before "busy"
+ *   cs OWNER KIND AGE        one submission with all these buffers, as amdgpu_cs_parser_bos() does it: one ticket, the owner's root lock, the buffers' locks, then amdgpu_cs_bo_validate()
+ *                            for each. KIND cardonly: preferred and allowed on the card only. pref: preferred on the card, allowed in the PC's memory too, moves allowed (so the card alone
+ *                            is tried first, then both). both: the same without a move budget, or a buffer that prefers both (both at once, the PC's memory as TTM_PL_FLAG_FALLBACK).
+ *                            AGE now: the ticket is taken now, so it is younger than that of a submission which is running. older: the submission waits with its fresh ticket, without any
+ *                            lock, until the game has taken its next one
+ *   pinall OWNER             pin all buffers of the owner where they are
+ *   rearm                    switch the kernel's lock checks on again; they switch themselves off after their first warning
  *   drop                     free everything
  */
 #include <linux/cgroup_dmem.h>
+#include <linux/debug_locks.h>
 #include <linux/debugfs.h>
 #include <linux/delay.h>
 #include <linux/kthread.h>
@@ -49,12 +62,12 @@ static struct device *dev;
 static const struct drm_driver no_driver;
 static struct drm_device no_card = { .driver = &no_driver };		/* only so that the buffers have one */
 static struct dmem_cgroup_region *region;
-static struct dma_resv game_lock;
+static struct dma_resv game_lock, program_root;		/* the page table's lock of the game and of the submitting program */
 static struct task_struct *busy_task;
 static LIST_HEAD(bos);
 static DEFINE_MUTEX(cmd_lock);
 static int hold_ms, gap_ms;
-static unsigned long busy_end;
+static unsigned long busy_end, busy_stamp;		/* the ticket of the game's submission that runs, 0 when none does */
 
 static struct ttm_tt *ki82_tt_create(struct ttm_buffer_object *bo, u32 flags)
 {
@@ -137,7 +150,9 @@ static int busy_thread(void *unused)
 
 		ww_acquire_init(&ticket, &reservation_ww_class);
 		if (!dma_resv_lock(&game_lock, &ticket)) {
+			WRITE_ONCE(busy_stamp, ticket.stamp);
 			msleep(hold_ms);
+			WRITE_ONCE(busy_stamp, 0);
 			dma_resv_unlock(&game_lock);
 		}
 		ww_acquire_fini(&ticket);
@@ -198,6 +213,196 @@ static int pin(struct ttm_buffer_object *bo, const char *mode, int limit_ms, int
 	return r;
 }
 
+/* ---- A program's own submission ---- */
+
+#define ON_CARD 1
+#define IN_PC 2
+
+struct kind {
+	const char *name;
+	int preferred, allowed;
+	bool budget;		/* bytes_moved < bytes_moved_threshold in amdgpu_cs_bo_validate() */
+};
+
+static const struct kind kinds[] = {
+	{ "cardonly", ON_CARD, ON_CARD, true },
+	{ "pref", ON_CARD, ON_CARD | IN_PC, true },
+	{ "both", ON_CARD, ON_CARD | IN_PC, false },
+};
+
+static const char *where(struct ttm_buffer_object *bo)
+{
+	if (!bo->resource)
+		return "none";
+	return bo->resource->mem_type == TTM_PL_VRAM ? "card" : bo->resource->mem_type != TTM_PL_TT ? "system" :
+		bo->resource->placement & TTM_PL_FLAG_TEMPORARY ? "temp" : "pc";
+}
+
+static int prepare(const char *owner, const char *start, int count)
+{
+	static const struct ttm_place card = { .mem_type = TTM_PL_VRAM, .flags = TTM_PL_FLAG_TOPDOWN }, sys = { .mem_type = TTM_PL_SYSTEM },
+		temp = { .mem_type = TTM_PL_TT, .flags = TTM_PL_FLAG_TEMPORARY };
+	bool on_card = !strcmp(start, "card"), none = !strcmp(start, "none");
+	struct ttm_placement at = { .num_placement = 1, .placement = on_card ? &card : !strcmp(start, "pc") ? &pc_place : !strcmp(start, "temp") ? &temp : &sys };
+	struct ttm_placement nowhere = {};
+	int r = 0;
+
+	while (count-- && !r) {
+		struct ttm_operation_ctx ctx = { .interruptible = true };
+		struct ki82_bo *k = kzalloc(sizeof(*k), GFP_KERNEL);
+
+		if (!k)
+			return -ENOMEM;
+		strscpy(k->owner, owner, sizeof(k->owner));
+		drm_gem_private_object_init(&no_card, &k->bo.base, 1 << 20);
+		r = ttm_bo_init_reserved(&ttm, &k->bo, ttm_bo_type_device, &at, 1, &ctx, NULL, NULL, ki82_destroy);
+		if (r)
+			break;
+		if (none)
+			r = ttm_bo_validate(&k->bo, &nowhere, &ctx);	/* what ttm_bo_evict() does when evict_flags gives no place */
+		list_add_tail(&k->link, &bos);
+		dma_resv_unlock(k->bo.base.resv);
+		if (!r && strcmp(where(&k->bo), start))
+			r = -EINVAL;
+	}
+	return r;
+}
+
+/* amdgpu_bo_placement_from_domain(), for a discrete card */
+static void places_from_domain(struct ttm_buffer_object *bo, const struct kind *kind, int domain, struct ttm_place *places, struct ttm_placement *placement)
+{
+	int c = 0;
+
+	memset(places, 0, 2 * sizeof(*places));
+	if (domain & ON_CARD) {
+		places[c].mem_type = TTM_PL_VRAM;
+		places[c++].flags = TTM_PL_FLAG_TOPDOWN;
+	}
+	if (domain & IN_PC) {
+		places[c].mem_type = TTM_PL_TT;
+		if (bo->resource && domain & kind->preferred & ON_CARD)
+			places[c].flags |= TTM_PL_FLAG_FALLBACK;
+		c++;
+	}
+	placement->num_placement = c;
+	placement->placement = places;
+}
+
+/* amdgpu_cs_bo_validate() */
+static int cs_bo_validate(struct ttm_buffer_object *bo, const struct kind *kind, int *first)
+{
+	struct ttm_operation_ctx ctx = { .interruptible = true, .no_wait_gpu = false, .resv = bo->base.resv };
+	int domain = kind->budget ? kind->preferred : kind->allowed, r;
+	struct ttm_placement placement;
+	struct ttm_place places[2];
+
+	*first = 1;
+retry:
+	places_from_domain(bo, kind, domain, places, &placement);
+	r = ttm_bo_validate(bo, &placement, &ctx);
+	if (*first == 1)
+		*first = r;
+	if (r == -ENOMEM && domain != kind->allowed) {
+		domain = kind->allowed;
+		goto retry;
+	}
+	return r;
+}
+
+static void cs_unlock(const char *owner, struct ww_acquire_ctx *ticket)
+{
+	struct ki82_bo *k;
+
+	list_for_each_entry(k, &bos, link)
+		if (!strcmp(k->owner, owner) && dma_resv_locking_ctx(k->bo.base.resv) == ticket)
+			dma_resv_unlock(k->bo.base.resv);
+	dma_resv_unlock(&program_root);
+}
+
+static int cs(const char *owner, const char *kind_name, const char *age)
+{
+	int r, i, first = 1, done = 0, restarts = 0, room = 1;
+	unsigned long give_up = jiffies + HZ, game;
+	const char *start = NULL, *backoff = "no";
+	const struct kind *kind = NULL;
+	struct ww_acquire_ctx ticket;
+	struct ki82_bo *k;
+	char ended[64] = "";
+	ktime_t t;
+	s64 us;
+
+	for (i = 0; i < ARRAY_SIZE(kinds); i++)
+		if (!strcmp(kinds[i].name, kind_name))
+			kind = &kinds[i];
+	if (!kind)
+		return -EINVAL;
+	ww_acquire_init(&ticket, &reservation_ww_class);
+	if (!strcmp(age, "older"))
+		while (READ_ONCE(busy_stamp) <= ticket.stamp && time_before(jiffies, give_up))
+			msleep(1);
+	game = READ_ONCE(busy_stamp);
+	t = ktime_get();
+again:
+	r = dma_resv_lock_interruptible(&program_root, &ticket);
+	if (r)
+		goto out;
+	list_for_each_entry(k, &bos, link)
+		if (!strcmp(k->owner, owner)) {
+			if (!start)
+				start = where(&k->bo);
+			r = dma_resv_lock_interruptible(k->bo.base.resv, &ticket);
+			if (r)
+				goto unlock;
+		}
+	done = 0;
+	list_for_each_entry(k, &bos, link)
+		if (!strcmp(k->owner, owner)) {
+			r = cs_bo_validate(&k->bo, kind, &first);
+#ifdef CONFIG_DEBUG_MUTEXES
+			if (ticket.contending_lock)		/* set by __ww_mutex_kill() together with -EDEADLK */
+				backoff = ticket.contending_lock == &game_lock.lock ? "game" : "other";
+#endif
+			if (r)
+				break;
+			done++;
+		}
+#ifdef CONFIG_DEBUG_MUTEXES
+	if (r == -EDEADLK && ticket.contending_lock && restarts < 10) {		/* only with an experimental TTM: do what the rules of the lock ask for */
+		struct dma_resv *lost = container_of(ticket.contending_lock, struct dma_resv, lock);
+
+		cs_unlock(owner, &ticket);
+		dma_resv_lock_slow(lost, &ticket);
+		dma_resv_unlock(lost);
+		restarts++;
+		goto again;
+	}
+#endif
+unlock:
+	us = ktime_us_delta(ktime_get(), t);
+	list_for_each_entry(k, &bos, link)
+		if (!strcmp(k->owner, owner)) {
+			strlcat(ended, *ended ? "+" : "", sizeof(ended));
+			strlcat(ended, where(&k->bo), sizeof(ended));
+		}
+	if (r == -ENOMEM) {		/* is there room in the PC's memory right now? The same buffer, the same ticket, only the other place */
+		struct ttm_operation_ctx ctx = { .interruptible = true };
+
+		i = 0;
+		list_for_each_entry(k, &bos, link)
+			if (!strcmp(k->owner, owner) && i++ == done) {
+				room = ttm_bo_validate(&k->bo, (struct ttm_placement *)&pc_placement, &ctx);
+				break;
+			}
+	}
+	cs_unlock(owner, &ticket);
+out:
+	ww_acquire_fini(&ticket);
+	pr_info("ki82: cs start=%s kind=%s game=%s result=%d first=%d done=%d us=%lld ended=%s backoff=%s restarts=%d room=%s pcfree=%lluMiB checks=%s\n",
+		start ?: "?", kind_name, !game ? "idle" : game < ticket.stamp ? "older" : "younger", r, first, done, us, ended, backoff, restarts,
+		room == 1 ? "-" : room ? "no" : "yes", (PC_MEMORY - ttm_resource_manager_usage(ttm_manager_type(&ttm, TTM_PL_TT))) >> 20, debug_locks ? "on" : "off");
+	return 0;
+}
+
 static void show(const char *text)
 {
 	const char *names[] = { "kwin", "chat", "game" };
@@ -234,7 +439,7 @@ static void drop(void)
 
 static ssize_t cmd_write(struct file *f, const char __user *from, size_t len, loff_t *pos)
 {
-	char buf[128] = "", owner[16], mode[16];
+	char buf[128] = "", owner[16], mode[16], age[16];
 	int count, kib, total, r = 0, i, tries;
 	struct ki82_bo *k;
 
@@ -261,6 +466,19 @@ static ssize_t cmd_write(struct file *f, const char __user *from, size_t len, lo
 				r = 0;
 				break;
 			}
+	} else if (sscanf(buf, "prepare %15s %15s %d", owner, mode, &count) == 3) {
+		r = prepare(owner, mode, count);
+	} else if (sscanf(buf, "cs %15s %15s %15s", owner, mode, age) == 3) {
+		r = cs(owner, mode, age);
+	} else if (sscanf(buf, "pinall %15s", owner) == 1) {
+		list_for_each_entry(k, &bos, link)
+			if (!strcmp(k->owner, owner)) {
+				dma_resv_lock(k->bo.base.resv, NULL);
+				ttm_bo_pin(&k->bo);
+				dma_resv_unlock(k->bo.base.resv);
+			}
+	} else if (!strcmp(buf, "rearm")) {
+		debug_locks = 1;
 	} else if (!strncmp(buf, "show ", 5)) {
 		show(buf + 5);
 	} else if (!strcmp(buf, "drop")) {
@@ -285,6 +503,7 @@ static int __init ki82_init(void)
 	address_space_init_once(&mapping);
 	drm_vma_offset_manager_init(&offsets, DRM_FILE_PAGE_OFFSET_START, DRM_FILE_PAGE_OFFSET_SIZE);
 	dma_resv_init(&game_lock);
+	dma_resv_init(&program_root);
 	r = ttm_device_init(&ttm, &funcs, dev, &mapping, &offsets, 0);
 	if (r)
 		return r;

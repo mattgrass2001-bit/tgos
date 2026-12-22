@@ -1,0 +1,40 @@
+diff --git a/drivers/gpu/drm/amd/display/amdgpu_dm/amdgpu_dm.c b/drivers/gpu/drm/amd/display/amdgpu_dm/amdgpu_dm.c
+index 3abcd35..60431dd 100644
+--- a/drivers/gpu/drm/amd/display/amdgpu_dm/amdgpu_dm.c
++++ b/drivers/gpu/drm/amd/display/amdgpu_dm/amdgpu_dm.c
+@@ -3627,6 +3627,25 @@ static inline uint32_t get_mem_type(struct drm_framebuffer *fb)
+ 	return abo->tbo.resource ? abo->tbo.resource->mem_type : 0;
+ }
+ 
++/*
++ * Memory type that @fb has while @plane scans it out. Atomic check runs before
++ * prepare_fb pins the new framebuffer, so its buffer can be evicted at that
++ * point and its current memory type says nothing about the scanout.
++ */
++static uint32_t get_scanout_mem_type(struct drm_plane *plane,
++				     struct drm_framebuffer *fb)
++{
++	struct amdgpu_bo *abo = gem_to_amdgpu_bo(fb->obj[0]);
++
++	/* prepare_fb pins these to VRAM, or the commit fails. */
++	if (plane->type == DRM_PLANE_TYPE_CURSOR ||
++	    amdgpu_display_supported_domains(drm_to_adev(plane->dev), abo->flags) ==
++	    AMDGPU_GEM_DOMAIN_VRAM)
++		return TTM_PL_VRAM;
++
++	return get_mem_type(fb);
++}
++
+ static void amdgpu_dm_update_cursor(struct drm_plane *plane,
+ 				    struct drm_plane_state *old_plane_state,
+ 				    struct dc_stream_update *update)
+@@ -6133,7 +6152,8 @@ static bool amdgpu_dm_crtc_mem_type_changed(struct drm_device *dev,
+ 			continue;
+ 
+ 		if (old_plane_state->fb && new_plane_state->fb &&
+-		    get_mem_type(old_plane_state->fb) != get_mem_type(new_plane_state->fb))
++		    get_scanout_mem_type(plane, old_plane_state->fb) !=
++		    get_scanout_mem_type(plane, new_plane_state->fb))
+ 			return true;
+ 	}
+ 

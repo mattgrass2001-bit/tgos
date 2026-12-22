@@ -1,0 +1,34 @@
+the-login-screen-on-a-full-disk: cases 5.8, KI-229. VIRTUAL. 2026-12-22 18:00:39Z, seed 1797962399, 240535a6d3ba9f44e28420df2a9a66d31abf6f08
++++ ok: round 1: with room the login screen opens
++++ ok: /var is full but for 360448 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
++++ ok: round 1: with no free block the login screen opens
++++ ok: round 2: with room the login screen opens
++++ ok: /var is full but for 192512 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
++++ ok: round 2: with no free block the login screen opens
++++ ok: round 3: with room the login screen opens
++++ ok: /var is full but for 438272 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
++++ ok: round 3: with no free block the login screen opens
++++ ok: round 4: with room the login screen opens
++++ ok: /var is full but for 892928 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
++++ ok: round 4: with no free block the login screen opens
++++ ok: round 5: with room the login screen opens
++++ ok: /var is full but for 1138688 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
++++ ok: round 5: with no free block the login screen opens
++++ ok: round 6: with room the login screen opens
++++ ok: /var is full but for 61440 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
++++ ok: round 6: with no free block the login screen opens
++++ ok: round 7: with room the login screen opens
++++ ok: /var is full but for 335872 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
++++ ok: round 7: with no free block the login screen opens
++++ ok: round 8: with room the login screen opens
++++ ok: /var is full but for 1183744 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
++++ ok: round 8: with no free block the login screen opens
+RESULT: PASS (32 checks passed, 0 failed)

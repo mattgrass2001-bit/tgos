@@ -183,10 +183,14 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-184](#d-184) | A signed result carries no TPM clock or counter, no digest over PCR 0 to 9 and no subject of the EK certificate or of a CA that the TPM supplied; the verifier's audit log keeps the clock and the seal (`TGOS-PRIV-1`) | accepted; `dev` (0.1.9) | 2026-12-22 |
 | [D-190](#d-190) | No made-up microphone in the image for games that crash without one | working default; the owner has not answered | 2026-12-22 |
 | [D-195](#d-195) | A copy of the system's disk that is connected too is told at each login; TGOS does not choose between the two | accepted; UNIT | 2026-12-22 |
+| [D-196](#d-196) | An old installation's boot loader (KI-233) waits for the base's newer bootupd; TGOS does not move the menu itself | accepted; VIRTUAL | 2026-12-22 |
+| [D-197](#d-197) | Runs of days in a VM that moves between GitHub's machines: the hours in which it runs count for the 1.0 criteria | accepted | 2026-12-22 |
 | [D-200](#d-200) | Games of every launcher are recognised by the store's id, then by their whole name; a Wine prefix is read when a launcher names it | accepted; extends D-046 | 2026-12-22 |
 | [D-201](#d-201) | A launcher's database is read from a copy, all launchers together get a time limit, and Steam's games never wait for them | accepted | 2026-12-22 |
 | [D-205](#d-205) | The image leaves the desktop without a share of the graphics card's memory until a test on a real card has shown what a share does | done: the test ran (E-444), and D-206 follows from it | 2026-12-22 |
 | [D-206](#d-206) | The desktop gets the same right to the graphics card's memory as the games: a user service writes the whole card into `session.slice/dmem.low` at each login | accepted | 2026-12-22 |
+| [D-207](#d-207) | On the owner's PC the heavy test of a full card is not repeated while other work runs there; the test with tearing uses a gentle filler in a slice of its own | accepted; the gentle test ran (E-446) | 2026-12-22 |
+| [D-208](#d-208) | TGOS leaves KWin's screen tearing on and prepares no change for KWin | accepted; checked again after the test with tearing (E-446), no change | 2026-12-22 |
 | [D-210](#d-210) | An update that did not get into the boot menu is told at the login, on the Updates page and in `status`, with the reason | accepted | 2026-12-22 |
 | [D-211](#d-211) | The help screen for the kernel's key opens by itself also while an update is pending: it is GRUB's second fallback, after the other version | accepted | 2026-12-22 |
 | [D-212](#d-212) | greenboot's line for the login is kept in memory, so that a full disk does not end the start-up check before it began | accepted | 2026-12-22 |
@@ -212,11 +216,13 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-244](#d-244) | `ptrace_scope=1` in General Mode too: a program attaches only to programs that it started | accepted for the version after 0.1.10 |
 | [D-260](#d-260) | Only root and the group `kvm` open the kernel's helpers for virtual machines, and no program makes the kernel load their sockets | accepted for the version after 0.1.10; VIRTUAL | 2026-12-22 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
+| [D-226](#d-226) | 0.1.9 is released with the slow minutes of its first start (fs-verity for every file); the development PC's first start says whether `stable` may move | accepted | 2026-12-22 |
 | [D-230](#d-230) | The build has bootupd write its record of the boot loader again when the base's record does not name the GRUB and shim that the base carries, so that the newer GRUB reaches PCs | accepted, for the version after 0.1.9 | 2026-12-22 |
 | [D-231](#d-231) | Every program that runs with root's rights for whoever starts it is on a list that was read; two of the base's lose those rights, and a new one stops the build | accepted, for the version after 0.1.9; UNIT | 2026-12-22 |
 | [D-232](#d-232) | The base's rule that keeps HDMI and DisplayPort sound awake stays as Bazzite has it | accepted, for the version after 0.1.9 | 2026-12-22 |
 | [D-233](#d-233) | 0.1.10 is made on Bazzite 45.20261221 with kernel 7.3.9 now: without the driver for Fanatec wheels, and with a freeze on some ASUS boards named at the top of its notes | accepted | 2026-12-22 |
 | [D-234](#d-234) | greenboot's health check starts after TuneD, so that TuneD does not wait for the lock of greenboot's way back | accepted, for the version after 0.1.9 | 2026-12-22 |
+| [D-238](#d-238) | The walk that gives files fs-verity goes by inode, rests after each sync and fits its portions to the disk | accepted, for the version after 0.1.9; VIRTUAL | 2026-12-22 |
 
 ## Records
 
@@ -3608,7 +3614,7 @@ Open decisions that only the project's owner can take are not recorded here unti
     unit's own memory, page cache included (review RE263-7; the effect on a running game is not measured; its peak was
     512.6 MB in step 11). The idle I/O priority has no effect under the `none` I/O scheduler, which the lab VM's disk
     uses (step 11); NVMe disks commonly use it too (not checked on a PC). So since E-269 the walk syncs its own
-    filesystem (`syncfs`) whenever it has dirtied 64 MiB, when the system's Dirty reaches 128 MiB (at most once a second,
+    filesystem (`syncfs`) whenever it has dirtied 64 MiB (since [D-238](#d-238): 8 to 64 MiB, with a rest after each sync, and in the order of the inodes), when the system's Dirty reaches 128 MiB (at most once a second,
     or once in four times as long as the last sync took), and once at its end, before post-copy. In a btrfs stand-in
     without fs-verity (extended attributes in place of Merkle trees; UNIT, [record](../evidence/fixes/verity-pacing/README.md))
     the peak Dirty fell from 692-727 MiB to 106-126 MiB and a remount during the walk from 0.38-0.48 s to 0.11-0.24 s, for
@@ -3903,8 +3909,8 @@ Open decisions that only the project's owner can take are not recorded here unti
   3. K-11 replays the records against PCR 11 (the shortest prefix that reproduces it counts). Each counted record must be
      the SHA-256 of its word, and the words must be exactly `enter-initrd`, one TGOS word, `leave-initrd`, then `sysinit`
      and `ready` or a prefix of them. The word must say `composefs-verity`, and its digest must be in
-     `data/reference/deployments.json` (empty today; the release steps add a release's digest with `tools/deployments.py`,
-     E-259) and not withdrawn in any list.
+     `data/reference/deployments.json` (0.1.9 is the first release in it, E-491; the release steps add a release's digest with
+     `tools/deployments.py`, E-259) and not withdrawn in any list.
   4. The order proves something only if the initrd measured from the start of the boot; otherwise PCR 11 is zero when
      root gets control, and root can extend the whole sequence itself. So K-11 also needs: K-10 matched an initrd whose
      `boot-files.json` entry has `pins_deployment: true`, set by hand only after a lab run showed that this initrd
@@ -4767,8 +4773,8 @@ Open decisions that only the project's owner can take are not recorded here unti
      image that no PC is meant to keep, and the check would have to be done again on the release.
 - **Consequences:**
   - A release takes one restart of the development PC by the owner between the tag and the move of `stable`.
-  - The PC is checked with its own state, for example its added packages. On such a PC `bootc switch` refuses (KI-08), and the
-    daily update still follows `stable`, which gives the older version until step 6. There the switch is
+  - The PC is checked with its own state, for example its added packages. On such a PC `bootc switch` drops the added packages (E-203, VIRTUAL; corrected on 2026-12-22, this record said
+    that it refuses, but that is `bootc upgrade`, KI-08), and the daily update still follows `stable`, which gives the older version until step 6. There the switch is
     `sudo rpm-ostree rebase ostree-image-signed:docker://ghcr.io/OWNER/tgos:VERSION`, and after step 6 the same command with
     `stable` puts the PC back on the published address, which then names the same image (**[UNTESTED]**; 0.1.8 was staged with
     `rpm-ostree upgrade` after `stable` had moved, E-148).
@@ -5014,8 +5020,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 **After GRUB's fallback TGOS itself makes the running version the boot menu's first entry**
 
 - **Status:** accepted. UNIT (E-315); the order was changed by the real ostree 2026.4. VIRTUAL: after GRUB's fallback in a lab VM the
-  version that works was the first entry and started again ([records](../evidence/fixes/keep-version/vm/README.md), step 3), and in a
-  second run of that step SELinux, enforcing, recorded no denial of it ([records](../evidence/fixes/keep-version/vm/run-selinux/README.md)).
+  version that works was the first entry and started again ([records](../evidence/fixes/keep-version/vm/README.md), step 3), also with
+  SELinux enforcing ([second run](../evidence/fixes/keep-version/vm/run-selinux/README.md)).
 - **Context:** when a version does not start four times, GRUB starts the second entry, and greenboot is to make that the default
   ([D-112](#d-112)). It runs `bootc rollback` or `rpm-ostree rollback`. bootc refuses if the failed version has local changes, so that version
   stays first ([KI-192](known-issues.md)). rpm-ostree puts the entry after the running one first: right with two entries, an even older
@@ -5037,9 +5043,10 @@ Open decisions that only the project's owner can take are not recorded here unti
   - A choice in the boot menu at the first start after an update becomes the default also on a PC with extra packages, as it did without them
     (greenboot cannot tell it from a fallback).
   - The next start after the fallback is the version that works, also if greenboot's own step failed.
-  - SELinux may see `ostree` started from greenboot's service for the first time. In a lab VM, under Enforcing, the order was changed,
-    auditd's log had no AVC record from the start on, and none of the journal's 19 denials named `ostree`
-    ([records](../evidence/fixes/keep-version/vm/run-selinux/README.md); VIRTUAL). What those 19 were was not kept. On a PC **[UNTESTED]**.
+  - SELinux may see `ostree` started from greenboot's service for the first time. In a lab VM, under Enforcing, the order was changed, so
+    SELinux did not stop the step, and none of the journal's 19 denials named `ostree`
+    ([records](../evidence/fixes/keep-version/vm/run-selinux/README.md); VIRTUAL). What those 19 were was not kept, and auditd's log was not read
+    (corrected on 2026-12-22: the run's `ausearch` had read an empty input). On a PC **[UNTESTED]**.
 - **Evidence:** E-315; `image/files/usr/libexec/tgos/tgos-failed-updates` (`put_first`, `not_started`, `record`, `plan`), `tests/test_failed_updates.py`,
   [record](../evidence/fixes/keep-version/README.md), cases 12 and 13.
 
@@ -5751,6 +5758,46 @@ patched packages (2026-12-22).**
 - **Consequences:** the person has to act. A copy on a USB disk is told as well, for it is the same problem. A `/boot` on a software RAID is not looked at.
 - **Evidence:** E-410, `tests/test_twin_disk.py`.
 
+### D-196
+
+**An old installation's boot loader waits for the base's newer bootupd; TGOS does not move the menu itself (2026-12-22)**
+
+- **Status:** accepted. VIRTUAL.
+- **Context:** where ostree still writes the GRUB menu, bootupd 0.3.2 stops at the menu's link before it updates anything, and its own move to a fixed
+  menu, which the base runs after the update, is never reached (E-420, [KI-233](known-issues.md)). bootupd 0.4.1 follows the link (read in its source,
+  `src/grubconfigs.rs`, which has a test for it). Fedora 45 has it in testing since 2026-12-07.
+- **Decision:** no change of TGOS. The next base that carries bootupd 0.4 repairs it. In a VM the same service with 0.4.1 updated GRUB, also with
+  [D-217](#d-217)'s program, and moved the menu, and the next protected start passed K-10 (E-423).
+- **Rejected alternatives and why:**
+  1. `tgos-boot-loader-update` runs `bootupctl migrate-static-grub-config` before the update. By hand that works (E-420). But then an old GRUB reads the new
+     menu until the update after it has succeeded. The base does it in the other order, and that GRUB may be years old.
+  2. Take 0.4.1 from Fedora's testing into TGOS's image. The boot loader's updater would then differ from the base's, for a fault that leaves the PC working.
+- **Consequences:** until then GRUB on such a PC stays as old as it is, and SB-5 says so. Going back from a version with 0.4 to one with 0.3.2 makes
+  `bootloader-update.service` fail there (KI-234).
+- **Evidence:** E-420, E-423, [output](../evidence/edge-cases-1.0/vm/an-old-boot-menu-and-a-newer-bootupd.txt).
+
+### D-197
+
+**Runs of days are done in a VM that moves between GitHub's machines, and its running hours count (2026-12-22)**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-22, from the owner's cases 1.2, 5.13 and 11.7 and the criterion of seven days without a restart ([release-criteria-1.0.md](release-criteria-1.0.md)).
+- **Context:** no machine of the project stays on for a week. The owner's PC is theirs and is not to be asked for, a cloud container ends when nobody
+  works in it (that ended the first try of twelve hours at the password prompt), and GitHub ends a job after six hours.
+- **Decision:** at the end of a job QEMU stops the VM and writes its memory into a file; the next job goes on with it on another machine
+  ([.github/workflows/lab-long.yml](../.github/workflows/lab-long.yml), `lab/long-run.py`). The kernel, the services and the desktop in the VM stay the same start: its
+  `boot_id` is compared after each move. Only hours in which the VM runs are counted, never the pauses. The result names the number of moves.
+- **Rejected alternatives and why:**
+  1. A clock in the VM that runs faster. QEMU's `-icount` was tried in five runs for the password prompt, and none was usable; and memory that a service loses
+     grows with the work done, not with the clock.
+  2. Several runs of five hours, added up. A fault that needs a day to grow would never show.
+  3. A week on the owner's PC. They said that tests they would have to run are left out.
+- **Consequences:**
+  - The states of the VM are artifacts of a public workflow run for a day, the disk as installed for ten. They hold the published developer build and keys made for this one VM.
+  - Each move is a pause of about ten minutes that the VM's clock does not see. The lab sets the time of day afterwards, so a fault that comes from a wrong clock would be the lab's.
+  - It stays VIRTUAL. Nothing is said about a graphics card, a real TPM or heat over seven days.
+- **Evidence:** E-425.
+
 ### D-200
 **Games of every launcher are recognised by the store's id, then by their whole name; a Wine prefix is read when a launcher
 names it (2026-12-22).**
@@ -5812,6 +5859,7 @@ names it (2026-12-22).**
   base protects the memory of the program with the focus and of `app.slice`, but not of `session.slice`, where KWin and Xwayland run
   (KI-245). Since Linux 7.3 a game that fills the card may therefore push out the desktop's pictures before its own memory goes to the
   PC's. Whether that happened in the two cases is not known.
+  *Corrected on 2026-12-22 (E-447):* in the second case the logs show 17 failed commits in 25 s, not a picture that stood still all the time.
 - **Decision:** nothing is changed in the image. `bench/vramfull.py` compares `session.slice` without a share (as today) and with the whole
   card on a real, full card. A share is built in when that test shows fewer or shorter stalls and names the cost.
 - **Why:** the rule of this project is no tuning without a measurement ([game-performance-measurement.md](game-performance-measurement.md#1-the-rule)).
@@ -5828,6 +5876,7 @@ names it (2026-12-22).**
      all the time, and the player can do little during a match.
   5. The parameters `ttm.pages_limit` and `amdgpu.gttsize`. They set how much of the PC's memory the card may use, not who keeps the card's own.
   6. A kernel with a changed amdgpu, or without 7.3's change. TGOS uses the base's signed kernel (D-002), and no patch for amdgpu has been written.
+     *Since E-449 (2026-12-22)* there is one for the refused tearing flip (KI-247), not for the pin, and it was not tried on a card.
 - **Consequences:** until D-206 is in a release, the picture can stand still again on a full card.
 - **Evidence:** E-440 to E-444, [record](../evidence/fixes/vram-full/README.md), [notes for the kernel and the booster](upstream/amdgpu-pin-full-card.md).
 
@@ -5855,8 +5904,66 @@ names it (2026-12-22).**
   5. Switching the boost off, and the others of D-205.
 - **Consequences:** a full card no longer costs the desktop its pictures. amdgpu's second fault (it does not wait for a busy game's memory) stays, but has no occasion while nothing is pushed
   out. The way to switch the service off for one user is `systemctl --user stop tgos-desktop-vram.service`, then `systemctl --user mask tgos-desktop-vram.service`; `mask --now` leaves the value behind.
-- **Evidence:** E-444, E-445, [record](../evidence/fixes/vram-full/README.md#5-the-run-on-the-development-pc-e-444-physical), `tests/test_desktop_vram.py`. Not seen yet: the installed
-  service at a real login, and a full card with it on.
+- **Evidence:** E-444, E-445, [record](../evidence/fixes/vram-full/README.md#5-the-run-on-the-development-pc-e-444-physical), `tests/test_desktop_vram.py`.
+  E-446 ([record](../evidence/fixes/vram-full/tearing/pc-run-2026-12-22/README.md), PHYSICAL, on 0.1.8, mostly with tearing): with the whole card as `dmem.low` of `session.slice` the kernel's trace shows no buffer of any size that was
+  moved from the card to the PC's memory, in 7 of 7 traced turns. Without it, pictures of KWin were moved off the card in 8 of 8. With tearing on, KWin logged no "Invalid argument" in six turns with the share. That alone proves
+  little, because five of the six tearing turns without it had none either. The filler got about 400 MiB less of the card with the share.
+  In the one refusal of E-446, without the share, the last push came from another program in `app.slice`: it brought a buffer back onto a card that the test's balloon had filled, and a picture of the unprotected desktop had to go
+  (a reading of the raw trace made on the PC, [readings](../evidence/fixes/vram-full/tearing/pc-run-2026-12-22/raw-trace-readings.md); the trace is not published). This fits KI-245. It adds nothing to the turns with the share.
+  The limits of E-446: the test wrote the value by hand, each hold lasted about 4 s, one 1 s, the desktop asked for no new memory in it, and a buffer that is thrown away makes no such event in the trace.
+  Not seen yet: the installed service at a real login, a full card with it on, and a real game.
+
+### D-207
+**On the owner's PC the heavy test of a full graphics card is not repeated while other work runs there; the test with tearing uses a gentle filler (2026-12-22).**
+- **Status:** accepted. The gentle test ran on 2026-12-22, after this was written (E-446): one turn by hand, then the whole plan twice. The first run ended by itself after 9 turns, the second was ended by an alarm in its turn 6 of 9.
+- **Situation:** the reading of E-447 says why KWin's pictures are refused with "Invalid argument" when a game uses tearing (KI-247). Only a full card with a tearing window can show whether that is so. The test that
+  filled the card in the night, `bench/vramfull.py run` (E-444), also hit the programs that happened to be open: 10 graphics resets of KWin with the trial, and another program's graphics process crashed 6 times. The owner's programs and
+  other work of the project run on the same PC.
+- **Decision:** `vramfull.py run` is not started there while other work depends on running programs. The test with tearing fills the card with discardable buffers from a program that never submits work to the card. It runs in a slice of its own,
+  beside `app.slice` and not in it ([its tools](../evidence/fixes/vram-full/tearing/README.md)).
+- **Why:**
+  - A program that submits nothing holds no lock during a submission, so it does not cause the refusals of KI-248 itself (read and UNIT, E-448). Discardable buffers are dropped when they have to go, and need no room in the PC's memory.
+  - In `app.slice` the filler would be a neighbour of the owner's programs, and they have no protection of their own against a neighbour (KI-249). Seen from another slice, `app.slice` has the whole card as its `dmem.low`
+    and hands it down. `session.slice` has 0, so the desktop stands to the filler as it does to a game today. This is read in the kernel's source.
+- **Rejected alternatives:**
+  1. The heavy test again, with a tearing window. It is closer to a game, but its harm to other programs is known.
+  2. No test. The explanation would stay read only, and the patch for the kernel (E-449) without any sign from a card.
+  3. The filler in `app.slice`, as in E-444. It would push the owner's other programs off the card.
+- **Consequences:** the filler is not a game. It stands for "a protected program has filled the card" and for nothing more: not for a busy game's locks, so not for the failed pins and refused submissions of KI-82.
+  *Since E-446 (PHYSICAL):*
+  - **Other programs were left alone, as far as the files can show.** After each of the two runs all 9 programs that held graphics buffers still ran with the same process id. `kwin_wayland` and `Xwayland` kept theirs in all 16 turns. No refused
+    submission, failed pin, graphics reset or core dump was counted. In no traced turn did `app.slice`'s part of the card fall by more than 22 MiB from the turn's first sample. The files do not show how a program drew, or who
+    owned the smaller buffers that left the card in the turns without a share for the desktop.
+  - **The alarm that ended the second run was most likely false.** `app.slice` fell by exactly the same 28 MiB in an earlier turn when the card had room, and the trace has no move off the card in the turn with the alarm.
+  - **The plan reaches the refusal seldom:** in 1 of 6 tearing turns without a share for the desktop. The other five were NOT REACHED, which is not "no refusal". For the same reason two steps never began: more pressure after a first
+    refusal, and the kernel's debug lines during one. So the test says nothing about refusals that repeat under lasting pressure.
+  - The PC ran the tools of commit `480e0558`. Later changes to them are **[UNTESTED]** on the PC, and a changed filler needs a review before it runs there.
+- **What would change it:** the owner allows the heavy test at a time when nothing else runs on the PC, or a second PC with a Radeon.
+- **Evidence:** E-446 ([record](../evidence/fixes/vram-full/tearing/pc-run-2026-12-22/README.md)), E-444, E-447, E-448, [the run of the night](../evidence/fixes/vram-full/README.md#5-the-run-on-the-development-pc-e-444-physical), [readings](../evidence/physical/ki-82-readings-2026-12-22.md#4-which-group-had-a-right-to-the-card).
+
+### D-208
+**TGOS leaves KWin's screen tearing on and prepares no change for KWin (2026-12-22).**
+- **Status:** accepted. Checked again after the test with tearing ([D-207](#d-207), E-446): what would change it did not come, so it stays as it is.
+- **Situation:** with tearing, amdgpu refuses a picture that was pushed off the card (KI-247; read when this was decided, seen once on a card since, E-446). KWin 6.8.4 allows tearing by default, for a fullscreen window that has the focus and asks for it. When the kernel refuses the real
+  flip, KWin drops the frame and does not send it again without tearing. Its fallback to a flip without tearing works only in the test before the next frame.
+- **Decision:** the image keeps KWin's default, and no change for KWin is written. [D-206](#d-206) is what TGOS does against KI-247.
+- **Why:**
+  - D-206 keeps the desktop's pictures on the card, and the refusal needs a picture that is not there. In E-444 no picture was refused in the five turns with the share (PHYSICAL, without tearing).
+    In E-446 no buffer was moved off the card in the 7 traced turns with it, 5 of them with tearing (PHYSICAL).
+  - Tearing is a player's choice: it shortens the delay, and a game has to ask for it.
+  - The fault is the kernel's, and a patch for it is prepared ([draft](upstream/amdgpu-async-flip-full-card.md)).
+  - KWin takes no text that an AI wrote ([rules](upstream/README.md#what-each-project-says-about-ai)), so the owner would have to write and defend a change that he did not ask for. KWin's development version has moved the fallbacks since 6.8.4, so a change
+    would have to be made and tried there, not on the version in the image.
+- **Rejected alternatives:**
+  1. `AllowTearing` off by default. By the reading it avoids "Invalid argument", but every player would lose tearing for a fault that D-206 takes the occasion from. The failed pins of KI-82 would remain without D-206.
+  2. A change for KWin that sends a refused tearing frame again without tearing. By the reading it would save the frame if the picture can be brought back at that moment, and not on a card where the pin fails.
+  3. A patched KWin in the image. TGOS would have to rebuild KWin for every update of the base.
+- **Consequences:** a player whose card is full can still meet KI-247 until D-206 is in a release, and wherever D-206 does not hold, for example when somebody else has set `session.slice`'s value.
+- **What would change it:** "Invalid argument" with tearing on although the desktop has its share, in the test or in play.
+- **Evidence:** E-444, E-447, E-449, [readings](../evidence/physical/ki-82-readings-2026-12-22.md).
+  E-446 ([record](../evidence/fixes/vram-full/tearing/pc-run-2026-12-22/README.md), PHYSICAL): with the desktop's share and tearing on, KWin logged no "Invalid argument" in six turns, and the window tore while the card was full. Without the share one of six turns had a refusal.
+  There KWin fell back as read: two pictures without tearing, then tearing again, 93 ms after the refusal.
+  The raw trace, read on the PC ([readings](../evidence/fixes/vram-full/tearing/pc-run-2026-12-22/raw-trace-readings.md); not published), has the order: a refused commit, twice a refused test and at once a test without tearing that passed, then two commits without tearing. Not tried: the installed service, a real game, and a full card for longer than about 4 s with the share.
 
 ### D-210
 **An update that did not get into the boot menu is told at the login, on the Updates page and in `status`, with the reason (2026-12-22).**
@@ -6135,7 +6242,7 @@ does (2026-12-22)**
 
 **The boot loader is updated where db lacks Microsoft UEFI CA 2023, when the update changes no file that the firmware checks (2026-12-22)**
 
-- **Status:** accepted and built on `dev` (0.1.9; E-472, UNIT). **[UNTESTED]** in a lab VM and on a PC.
+- **Status:** accepted and built on `dev` (0.1.9; E-472, UNIT). In a VM whose db lacks the certificate it brought a newer GRUB (E-419, VIRTUAL). **[UNTESTED]** on a PC.
 - **Context:** bootupd 0.3.2 refuses every `bootupctl update` while Secure Boot is on and the firmware's db lacks Microsoft UEFI
   CA 2023, because a new shim that only that certificate signed would not start there
   ([source](../evidence/boot-loaders/e381/bootupd-0.3.2-update-gate.txt)). Since 2026-06-26 Microsoft signs new shims only with
@@ -6195,14 +6302,13 @@ does (2026-12-22)**
   - SB-5's advice names the version that carries this decision; older TGOS versions and other systems keep bootupd's refusal.
   - It does not settle KI-211 (a GRUB that a later SBAT level revokes): bootupd's check does not look at that either.
   - bootupd's own static GRUB config migration (`bootupctl migrate-static-grub-config`, which the base's
-    `migrate-static-grub-config.conf` runs in the same unit after the update) has never run on such a PC: the update before
-    it failed at every start. With this decision it runs at the first start of the version that carries it. On an install
-    still on the config that `grub2-mkconfig` wrote, that turns on bootupd's static GRUB config for the first time, which
-    changes what GRUB runs and measures: K-10's PCR 8 lines, the count of starts (D-176) and the lines of KI-250. Every lab
-    VM had the certificate, so all K-10 evidence so far comes after that migration. The lab case
-    `a-firmware-without-the-2023-certificate` on a build with this decision must show it **[UNTESTED]**: the image's newer GRUB on the
-    EFI partition, the migration's journal and `ostree config get sysroot.bootloader`, then K-10 and the count at the next
-    protected start. The release thread makes that case a gate before the 0.1.9 tag.
+    `migrate-static-grub-config.conf` runs in the same unit after the update) had never run on such a PC, since the update before
+    it failed at every start. With this decision it runs at the first start of the version that carries it. In a VM whose db lacks
+    the certificate it finds TGOS's own installation on the fixed menu already and changes nothing; the image's GRUB is on the
+    EFI partition, and the next protected start passes K-10 (E-419, VIRTUAL, [output](../evidence/edge-cases-1.0/vm/a-firmware-without-the-2023-certificate.txt)).
+    On an install still on the menu that `grub2-mkconfig` wrote, bootupd's update itself stops, with or without this decision
+    ([KI-233](known-issues.md)): GRUB stays old there and the menu is not moved, while starts, the count (D-176) and K-10 stay as
+    they are (E-420, VIRTUAL, [output](../evidence/edge-cases-1.0/vm/an-old-boot-menu-and-the-2011-certificates.txt)).
 - **Evidence:** E-472, [record](../evidence/boot-loaders/e472/README.md), `tests/test_boot_loader_update.py`; review RB472-1 to
   RB472-10 in the record.
 
@@ -6637,6 +6743,28 @@ does (2026-12-22)**
     *Later (E-478, the same day):* this has happened. 7.3.9 fixes CVE-2026-145930, with which a program without root becomes root, and a program that does it is public ([KI-261](known-issues.md)).
     0.1.9 keeps its base and closes the way to that module ([D-220](#d-220)); 0.1.10 is urgent.
 
+### D-226
+
+**0.1.9 is released with the slow minutes of its first start; its first real PC says whether `stable` may move (2026-12-22)**
+
+- **Status:** accepted.
+- **Context:** once, two minutes into the first start after the update, a program in the background gives every file of the system
+  fs-verity ([D-115](#d-115), E-263). In the release run's VM this made everything that writes to the disk slow, and one security test got no answer
+  for 20 s. Measured on its own (E-490, VIRTUAL): the work took 631 s (in the suite's second run about 13 minutes), a login meanwhile 3.2 s at the median and 45.8 s at worst, against 0.24 s without it.
+  An earlier VM, freshly installed, took 131 s (E-269). No real PC has run it.
+- **Decision:** the tag does not wait for a change. The development PC's first start of the published 0.1.9 ([D-140](#d-140)) is also the first
+  measurement on real hardware: the unit's lines (`journalctl -b -u tgos-verity-migrate`: when it began and ended, and how long it waited for its syncs).
+  `stable` does not move if that start shows the VM's slowness, that is, if the work takes more than five minutes or a sync takes more than a second at the average.
+- **Why:**
+  - It happens once on a PC. Nothing fails, nothing is lost, and a restart in the middle of it is safe (VIRTUAL: E-231 step 10, [D-214](#d-214)).
+  - The VM's disk is a file on another btrfs and tells the kernel that it is a spinning disk, so each sync costs far more than an NVMe SSD's. How much more is not known **[UNTESTED]**.
+  - A change to the walk is a change to the image: a new candidate, and the whole run again. The fixes that wait in 0.1.9 (KI-254, [KI-261](known-issues.md)) matter more than some slow minutes.
+- **Rejected alternatives:**
+  1. Take the pacing of E-269 out before the release. Without it the work was shorter, but up to 445 MB of written data then waited at once, and one switch of the power profile took 18.6 s.
+  2. Do the work during the start, before the login. The start would take those minutes, and E-231 step 8b saw other parts of the start fail meanwhile.
+- **Consequences:** the release notes and [KI-270](known-issues.md) say it. A gentler walk is work for 0.1.10.
+- **Evidence:** E-490, [record](../evidence/fixes/verity-pacing/vm-update-path/README.md).
+
 ### D-230
 
 **The build has bootupd write its record again when the base's record does not name the base's own boot loader (2026-12-22)**
@@ -6688,7 +6816,7 @@ does (2026-12-22)**
   4. A rule of TGOS that closes `keymap` again after the base's rule opened it. Between the two a program that keeps trying gets the file open, and keeps it (seen by a reviewer with the same
      commands on ordinary files, 20 of 20 times).
 - **Consequences:**
-  - KDE's remote desktop client cannot hand a USB device of this PC to a virtual machine over SPICE any more.
+  - KDE's remote desktop client cannot hand a USB device of this PC to a virtual machine over SPICE. The client of the base before had no SPICE, so nobody loses it.
   - `ksu` works only for root. Nobody is known to use it on a gaming PC.
   - Giving a button of HORI's wheel another key needs `sudo` now.
   - A new base stops the build more often, also at a change that is harmless. Somebody then reads it and changes the list.
@@ -6740,10 +6868,10 @@ does (2026-12-22)**
 
 **greenboot's health check starts after TuneD, so that TuneD does not wait for the lock of greenboot's way back (2026-12-22)**
 
-- **Status:** accepted, for the version after 0.1.9 (E-501). @@D234VM@@; **[UNTESTED]** on a PC.
+- **Status:** accepted, for the version after 0.1.9 (E-501). VIRTUAL; **[UNTESTED]** on a PC.
 - **Context:** when GRUB has gone back to the previous version, greenboot's check runs `bootc rollback`, so that this version stays. In VMs that held ostree's lock for 18 to 66 s, longest where a power cut had come
   within about 16 s of the restart; ostree then seems to have more to clean up (inferred). TuneD starts at the same time and asks bootc for its kernel arguments (`bootc loader-entries set-options-for-source`, at every
-  start), which waits for the same lock. systemd had given up on TuneD in 9 of 15 such starts, all after power cuts. By the units' order the login waits for `bazzite-hardware-setup.service`, and that for TuneD
+  start), which waits for the same lock. systemd had given up on TuneD in 12 of 20 such starts, all after power cuts. By the units' order the login waits for `bazzite-hardware-setup.service`, and that for TuneD
   ([KI-281](known-issues.md)). So whoever just had a failed update waits longest.
 - **Decision:** a drop-in of `greenboot-healthcheck.service` (`30-tgos-after-tuned.conf`) with one line, `After=tuned.service`. TuneD then has the lock first and is done after one to three seconds. The check does not need TuneD, and runs
   also when TuneD fails, is switched off or is not there. The build stops if the base has no `tuned.service`, because systemd would ignore the line without a word.
@@ -6754,7 +6882,27 @@ does (2026-12-22)**
 - **Consequences:**
   - The check begins one to three seconds later at an ordinary start, as long as TuneD needs. Through TuneD it now also comes after `polkit.service`. If TuneD hangs, the check waits until systemd has ended it: 45 s, then up to
     15 s after each of three signals. A start that is switched off before the check has passed counts as a failed one ([D-176](#d-176)).
-  - The login comes while the way back still works on the disk. By ostree's current source (not compared with the version in the base) the boot menu is written first, and the long part is the cleaning up after it. @@D234OFF@@
+  - The login comes while the way back still works on the disk. By ostree's current source (not compared with the version in the base) the boot menu is written first, and the long part is the cleaning up after it. VIRTUAL: a PC was switched off 0, 2, 5, 10 and 20 s
+    after that login, five times in all. Each next start went straight into the version before, and that one stayed the first in the boot menu. How far the way back had come at each cut was not recorded.
   - With a TuneD profile of one's own that sets kernel arguments (`cmdline`; none that TGOS or Bazzite chooses does), TuneD now always writes them before the way back, where it was chance before **[UNTESTED]**.
-- **Evidence:** E-501, [the old base](../evidence/M4/0.1.10/base/vm/cuts-with-a-broken-update-old-base.txt), [the new base without the change](../evidence/M4/0.1.10/base/vm/cuts-with-a-broken-update.txt) and [an earlier run on it](../evidence/M4/0.1.10/base/vm/cuts-with-a-broken-update-first-run.txt)@@D234EV@@,
+- **Evidence:** E-501, [the old base](../evidence/M4/0.1.10/base/vm/cuts-with-a-broken-update-old-base.txt), [the new base without the change](../evidence/M4/0.1.10/base/vm/cuts-with-a-broken-update.txt) and [an earlier run on it](../evidence/M4/0.1.10/base/vm/cuts-with-a-broken-update-first-run.txt), [with it](../evidence/M4/0.1.10/base/vm/cuts-with-a-broken-update-after-tuned.txt), [with it and the times](../evidence/M4/0.1.10/base/vm/cuts-with-a-broken-update-after-tuned-with-times.txt), [the old base beside that](../evidence/M4/0.1.10/base/vm/cuts-with-a-broken-update-old-base-with-times.txt), [switched off at the login](../evidence/M4/0.1.10/base/vm/switched-off-at-the-login-after-the-way-back.txt),
   `tests/test_unfinalized_trigger.py`, `tests/test_edge_cases_lab.py`; the build's check for ordering cycles. An independent review tried the order on both bases and found no start in which the check would not run.
+
+### D-238
+
+**The walk that gives files fs-verity goes by inode, rests after each sync and fits its portions to the disk (2026-12-22)**
+
+- **Status:** accepted, for the version after 0.1.9 (E-487). VIRTUAL; **[UNTESTED]** on a PC.
+- **Context:** `tgos-verity-migrate` gives every file of an updated system fs-verity ([D-115](#d-115)). Since E-269 it syncs its filesystem after every 64 MiB. In the release run of 0.1.9 (E-490, [KI-270](known-issues.md)) those syncs took 546 of
+  the walk's 631 s, and every `fsync` of another program waited behind them: a login took 3.2 s at the median and 45.8 s at worst.
+- **Decision:** the walk goes through the files in the order of their inodes, beside which btrfs keeps the Merkle trees, and not of their names, which are hashes. After each sync it rests as long as the sync took, 20 s at most. Its portions begin at
+  8 MiB, the smallest. They double, up to 64 MiB, after a sync of its own data that took less than a quarter of a second, and shrink in the measure in which one took longer than half a second. (That they grow and shrink is UNIT: in the VMs they stayed at 8 MiB.)
+- **Rejected alternatives and why:**
+  1. Smaller portions alone. The syncs would be shorter, but they would follow each other as closely as before. Rests with the fixed 64 MiB: each single sync would hold others up as long as before.
+  2. No syncs. Then the filesystem writes all of it at a moment of its own choice. E-231 saw up to 445 MB waiting that way, and a change of the power profile that took 18.6 s.
+  3. A limit for the unit: bytes a second (`IOWriteBandwidthMax`), a weight (`IOWeight`) or a latency (`IODeviceLatencyTargetSec`). btrfs writes its trees from kernel threads, outside the unit's cgroup, and one number of bytes cannot fit an SSD and a
+     hard disk.
+  4. The order of the inodes inside each folder of the repository only, which needs less memory. It gained nothing in the stand-in: 1,483 against 1,494 MiB, and 160 over all folders.
+  5. Walk only while nobody uses the PC. A gaming PC may have no such time, and its protected starts would stay unpinned.
+- **Consequences:** the walk keeps the names and inodes of all files in memory while it runs, about 53 MiB for 200,000 files; the unit's `MemoryHigh` is 512 MiB. Until it is done a protected start is not pinned (K-11), as before.
+- **Evidence:** E-487, [record](../evidence/fixes/verity-pacing/rests/README.md), `tests/test_verity_migrate.py`, the VM case `others-while-the-files-get-fs-verity`.

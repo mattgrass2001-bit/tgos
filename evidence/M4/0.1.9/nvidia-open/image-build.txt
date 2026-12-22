@@ -1,0 +1,96 @@
+# TGOS image build (2026-12-22T16:22:52Z, lab/image-build.sh)
+tag:               localhost/tgos-nvidia:0.1.9
+image id:          5394be8fc717858499b8ca9878f6979d0e93e5f1ee2f3c7b695c3c88f5b92ffe
+manifest digest:   sha256:46723b4fee64422d9e9c267859801cefd267dfb4bed49b5e58b1169399fa97a2
+size (bytes):      12872191900
+build seconds:     79
+base image:        ghcr.io/ublue-os/bazzite-nvidia-open@sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07 (Bazzite 45.20261207, created 2026-12-07T04:44:02Z)
+base signature:    Universal Blue's, checked in this run (lab/bases.sh)
+tgos version:      0.1.9   image version: 45.20261207-tgos.0.1.9   build id: release
+SOURCE_DATE_EPOCH: 1796618642 (--rewrite-timestamp)
+context digest:    5ccd4c59d62bb4e2dc201f758c03eb6137bd4e36caf5450fa649f4d533107bd8 (sha256 of the sorted per-file sha256 list, /srv/tgos-lab/build/ctx.sha256)
+podman:            podman version 6.2.1
+
+## layers (newest first)
+cbd3d447a2df 0B /bin/sh -c #(nop) LABEL org.opencontainers...
+<missing> 1.02kB |11 BASE_DIGEST=sha256:42a5f8ab10f43f40998...
+b520ebbfae4b 245MB |11 BASE_DIGEST=sha256:42a5f8ab10f43f40998...
+01b4e4971855 0B /bin/sh -c #(nop) ARG BASE_DIGEST BASE_IMA...
+<missing> 0B /bin/sh -c #(nop) ARG BASE_DIGEST BASE_IMA...
+<missing> 0B /bin/sh -c #(nop) ARG BASE_DIGEST BASE_IMA...
+
+## labels
+containers.bootc=1
+io.artifacthub.package.logo-url=
+io.artifacthub.package.readme-url=
+io.buildah.version=1.42.1
+io.tgos.base.bazzite-revision=924340efd05423211a460ddf516a6e313c011ec3
+io.tgos.base.bazzite-version=45.20261207
+io.tgos.base.image=ghcr.io/ublue-os/bazzite-nvidia-open@sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07
+io.tgos.protected-kargs=/usr/lib/bootc/kargs.d/10-tgos-protected.toml
+io.tgos.variant=nvidia-open
+io.tgos.version=0.1.9
+org.opencontainers.image.base.digest=sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07
+org.opencontainers.image.base.name=ghcr.io/ublue-os/bazzite-nvidia-open
+org.opencontainers.image.created=2026-12-22T00:00:00Z
+org.opencontainers.image.description=TGOS (Trusted Gaming OS): Bazzite-based bootable container image that boots Protected Gaming Mode (measured lockdown/IOMMU/kexec/BPF-LSM parameters) by default. Development build for lab evaluation; not validated on physical hardware.
+org.opencontainers.image.documentation=/usr/share/doc/tgos/image-README.md
+org.opencontainers.image.licenses=Apache-2.0
+org.opencontainers.image.revision=release
+org.opencontainers.image.source=https://github.com/mattgrass2001-bit/tgos
+org.opencontainers.image.title=TGOS
+org.opencontainers.image.url=
+org.opencontainers.image.vendor=TGOS project (based on Bazzite by Universal Blue)
+org.opencontainers.image.version=45.20261207-tgos.0.1.9
+ostree.bootable=true
+ostree.linux=7.3.6-ogc4.1.fc45.x86_64
+quay.expires-after=
+rpmostree.inputhash=
+version=45.20261207-tgos.0.1.9
+
+## build log (tail, without the per-file install trace)
+dracut-111-5.fc45.x86_64
+e2fsprogs-1.47.4-2.fc45.x86_64
+composefs-1.0.8-7.fc45.x86_64
+ostree-2026.4-1.fc45.x86_64
+++ cat /usr/share/tgos/build/initramfs-tgos.txt
++ echo 'TGOS initramfs (D-115): 601814d22701b76c46a554d2daa2f289dcbc1054fdeca1ba274e69655ba91e9d  /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img'
+TGOS initramfs (D-115): 601814d22701b76c46a554d2daa2f289dcbc1054fdeca1ba274e69655ba91e9d  /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img
+++ tail -n 1 /usr/share/tgos/build/initramfs-tgos.txt
+++ awk '{print $2}'
++ python3 -I -B - /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img
+TGOS initramfs: 4789 entries in 2 parts (plain, zstd); tgos-pin: 17 files, 5 start links, 7 programs, 0 problems
+TGOS initramfs, systemd reads: usr/lib/systemd/system.conf.d/99-tgos-crash-reboot.conf: CrashAction=reboot, CrashShell=no
++ rm -rf /var/tmp/tgos-initramfs
+++ boot_path_digest
+++ find /usr/lib/modules /usr/lib/efi /usr/lib/bootupd /usr/lib/ostree-boot /boot -xdev -type f '!' -name initramfs.img
+++ LC_ALL=C
+++ sort
+++ xargs -r sha256sum
+++ sha256sum
+++ cut '-d ' -f1
++ BOOT_AFTER=1c43342108b861a5ea6755f31742316091ad83a728adea3c1609265ce90e6512
++ echo 'boot path digest before=1c43342108b861a5ea6755f31742316091ad83a728adea3c1609265ce90e6512 after=1c43342108b861a5ea6755f31742316091ad83a728adea3c1609265ce90e6512'
++ tee /usr/share/tgos/build/boot-path-digest.txt
+boot path digest before=1c43342108b861a5ea6755f31742316091ad83a728adea3c1609265ce90e6512 after=1c43342108b861a5ea6755f31742316091ad83a728adea3c1609265ce90e6512
++ [[ 1c43342108b861a5ea6755f31742316091ad83a728adea3c1609265ce90e6512 == 1c43342108b861a5ea6755f31742316091ad83a728adea3c1609265ce90e6512 ]]
++ TGOS_VARIANT=nvidia-open
++ BASE_IMAGE=ghcr.io/ublue-os/bazzite-nvidia-open@sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07
++ TGOS_IMAGE_VERSION=45.20261207-tgos.0.1.9
++ python3 -I -B -
++ TGOS_VARIANT=nvidia-open
++ python3 -I -B -
++ tee /usr/share/tgos/build/boot-files.txt
+tgos-nvidia 7.3.6-ogc4.1.fc45.x86_64 vmlinuz bdf8e89daa152f482a73aadff4878cf89fe05e6ceab6716de732fe0fe7381562 authenticode b063c38eeef0b2810fa029ae1002f33c88eee5c9763e0e4e722efeaa3532b3e2 initramfs 601814d22701b76c46a554d2daa2f289dcbc1054fdeca1ba274e69655ba91e9d
+6 entries in /usr/lib/tgos/data/reference/boot-files.json; 0 problems
++ rm -rf '/var/tmp/*' /var/cache/dnf '/var/log/dnf*' '/var/lib/dnf/history*'
+--> b520ebbfae4b
+[2/2] STEP 14/15: RUN bootc container lint
+Checks passed: 14
+Checks skipped: 1
+--> cbd3d447a2df
+[2/2] STEP 15/15: LABEL org.opencontainers.image.title="TGOS"       org.opencontainers.image.description="TGOS (Trusted Gaming OS): Bazzite-based bootable container image that boots Protected Gaming Mode (measured lockdown/IOMMU/kexec/BPF-LSM parameters) by default. Development build for lab evaluation; not validated on physical hardware."       org.opencontainers.image.version="${TGOS_IMAGE_VERSI
+[2/2] COMMIT localhost/tgos-nvidia:0.1.9
+--> 5394be8fc717
+Successfully tagged localhost/tgos-nvidia:0.1.9
+5394be8fc717858499b8ca9878f6979d0e93e5f1ee2f3c7b695c3c88f5b92ffe

@@ -1,0 +1,119 @@
+{
+ "mode": "vsync",
+ "arm": "B",
+ "fill_to_mib": 15227,
+ "cap_mib": 15876,
+ "first_sign": null,
+ "after_sign_mib": 0,
+ "asked_mib_at_signal": null,
+ "alarm": "one program in app.slice lost memory of the card while it still ran (it held 368 MiB, now 352)",
+ "saturated_at_mib": 15435.0,
+ "hold_s": 4,
+ "counts": {
+  "pin_failed": 0,
+  "commands_refused": 0,
+  "commit_failed": 0,
+  "xwayland_ended": 0,
+  "commit_invalid": 0,
+  "commit_nomem": 0
+ },
+ "invalid_while_squeezed": 0,
+ "card": {
+  "total_mib": 16304,
+  "most_used_mib": 16275
+ },
+ "void": null,
+ "stopped": null,
+ "note": null,
+ "first_eviction": null,
+ "pictures": {
+  "before": {
+   "begin_monotonic": 71258.549,
+   "end_monotonic": 71260.549,
+   "begin_utc": "2026-12-22T19:38:49.916+00:00",
+   "end_utc": "2026-12-22T19:38:51.916+00:00",
+   "pictures": 40,
+   "pictures_per_s": 20.0,
+   "longest_gap_s": 0.054,
+   "without_vsync": 0
+  },
+  "squeeze_and_hold": {
+   "begin_monotonic": 71266.078,
+   "end_monotonic": 71267.098,
+   "begin_utc": "2026-12-22T19:38:57.445+00:00",
+   "end_utc": "2026-12-22T19:38:58.465+00:00",
+   "pictures": 20,
+   "pictures_per_s": 19.61,
+   "longest_gap_s": 0.054,
+   "without_vsync": 0
+  },
+  "after": {
+   "begin_monotonic": 71267.166,
+   "end_monotonic": 71270.166,
+   "begin_utc": "2026-12-22T19:38:58.533+00:00",
+   "end_utc": "2026-12-22T19:39:01.534+00:00",
+   "pictures": 59,
+   "pictures_per_s": 19.66,
+   "longest_gap_s": 0.058,
+   "without_vsync": 0
+  },
+  "squeeze_and_hold_begins_with": "the balloon's hold"
+ },
+ "memory": {
+  "session": {
+   "start_mib": 402,
+   "least_mib": 402,
+   "after_mib": 402
+  },
+  "kwin": {
+   "start_mib": 170,
+   "least_mib": 170,
+   "after_mib": 170
+  }
+ },
+ "app_slice_mib": {
+  "start": 368,
+  "least": 352,
+  "end": 362
+ },
+ "times": {
+  "turn": {
+   "begin_monotonic": 71258.447,
+   "end_monotonic": 71270.18,
+   "begin_utc": "2026-12-22T19:38:49.815+00:00",
+   "end_utc": "2026-12-22T19:39:01.547+00:00"
+  },
+  "balloon": {
+   "begin_monotonic": 71260.574,
+   "end_monotonic": 71267.098,
+   "begin_utc": "2026-12-22T19:38:51.941+00:00",
+   "end_utc": "2026-12-22T19:38:58.465+00:00"
+  }
+ },
+ "same_pids": {
+  "kwin_wayland": true,
+  "Xwayland": true
+ },
+ "slice_gone": true,
+ "balloon": {
+  "exit_code": 0,
+  "top_asked_mib": 15451.0,
+  "top_resident_mib": 15451.0,
+  "last_phase": "hold"
+ },
+ "seen_live": {
+  "commit_failed": 0,
+  "pin_failed": 0,
+  "commands_refused": 0,
+  "vm_validate_failed": 0,
+  "gpu_reset": 0,
+  "ring_timeout": 0,
+  "context_lost": 0,
+  "eviction_failed": 0,
+  "xwayland_ended": 0,
+  "dumped_core": 0
+ },
+ "signs_without_balloon": 0,
+ "window_activated": true,
+ "at_first_sign": null
+}

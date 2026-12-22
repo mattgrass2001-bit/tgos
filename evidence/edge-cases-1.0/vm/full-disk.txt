@@ -1,0 +1,44 @@
+full-disk: cases 2.2, 5.8. VIRTUAL. 2026-12-22 19:09:45Z, seed 1797965939, 60a173658707d2f5371e10b1a16255e91b272a69
++++ ok: /var is full but for 733974528 bytes
+uupd.service: Job for uupd.service failed because the control process exited with error code.
+See "systemctl status uupd.service" and "journalctl -xeu uupd.service" for details.
+exit 1
++++ ok: the update "big" is not loaded (*older | 0.1.9)
++++ ok: with 700 MB free: no service is started again and again
++++ ok: with 700 MB free (boot menu: *older | 0.1.9; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:b8dc43965a2095d097cbbe20f0a95b3c8eb26cedcfbdcba82f853610a8019b59 greenboot_next_deployment_id=sha256:b8dc43965a2095d097cbbe20f0a95b3c8eb26cedcfbdcba82f853610a8019b59 boot_counter=4)
++++ ok: tgos status: exit 3
++++ ok: /var is full but for 52031488 bytes
+uupd.service: Job for uupd.service failed because the control process exited with error code.
+See "systemctl status uupd.service" and "journalctl -xeu uupd.service" for details.
+exit 1
++++ ok: the update "big" is not loaded (*older | 0.1.9)
++++ ok: with 50 MB free: no service is started again and again
++++ ok: with 50 MB free (boot menu: *older | 0.1.9; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:b8dc43965a2095d097cbbe20f0a95b3c8eb26cedcfbdcba82f853610a8019b59 greenboot_next_deployment_id=sha256:b8dc43965a2095d097cbbe20f0a95b3c8eb26cedcfbdcba82f853610a8019b59 boot_counter=4)
++++ ok: tgos status: exit 3
++++ ok: /var is full but for 1589248 bytes
+uupd.service: Job for uupd.service failed because the control process exited with error code.
+See "systemctl status uupd.service" and "journalctl -xeu uupd.service" for details.
+exit 1
++++ ok: the update "big" is not loaded (*older | 0.1.9)
++++ ok: a file of one line had no room when greenboot's check began: no room for one line
++++ ok: with 0 MB free: no service is started again and again
++++ ok: with 0 MB free (boot menu: *older | 0.1.9; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:b8dc43965a2095d097cbbe20f0a95b3c8eb26cedcfbdcba82f853610a8019b59 greenboot_next_deployment_id=sha256:b8dc43965a2095d097cbbe20f0a95b3c8eb26cedcfbdcba82f853610a8019b59 boot_counter=4)
++++ ok: tgos status: exit 3
++++ ok: greenboot's line for the login is in memory: Enforcing
+lrwxrwxrwx. 1 root root system_u:object_r:etc_t:s0 23 Dec 22 19:08 /etc/motd.d/boot-status -> /run/motd.d/boot-status
+-rw-r--r--. 1 root root system_u:object_r:motd_var_run_t:s0 47 Dec 22 19:13 /etc/motd.d/boot-status
+Greenboot healthcheck passed - status is GREEN.
+audit records of this start: 2 in auditd's log, 269 in the journal
++++ ok: SELinux refused neither the link nor the line; what it refused in this start:
+nothing
+uupd.service: exit 0
++++ ok: the update "big" is loaded (+big | *older | 0.1.9)
++++ ok: every file of every version is whole: fsck objects (233493/240762) 96%
+fsck objects (237193/240762) 98%
+fsck objects (240160/240762) 99%
+fsck objects (240762/240762) 100%
+object fsck of 262 commits completed successfully - no errors found.
+fsck exit 0
++++ ok: with room again the update arrives: no service is started again and again
++++ ok: with room again the update arrives (boot menu: *big | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:103d48c1fe752ecfebc65db0dd7f6d5cadcbb07b25253fd3b30289fa5b5434ab greenboot_next_deployment_id=sha256:103d48c1fe752ecfebc65db0dd7f6d5cadcbb07b25253fd3b30289fa5b5434ab boot_counter=4)
+RESULT: PASS (22 checks passed, 0 failed)

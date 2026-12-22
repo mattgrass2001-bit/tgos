@@ -157,7 +157,8 @@ Windows. Read [Install from the ISO](install-and-recovery.md#2-install-from-the-
 > If you installed extra packages with `rpm-ostree install`, read [Updates](install-and-recovery.md#6-updates) first: both lines of the
 > boot menu can then be the same version, and that section says how to keep an older one.
 >
-> **The screen stays black instead of the login screen, or after the login:** the disk may be full (KI-229; 0.1.9 has a fix). Press
+> **The screen stays black instead of the login screen, or after the login:** the disk may be full (KI-229; 0.1.9 has a fix, but in about one of
+> fifteen starts with a completely full disk the login screen still stays away, KI-235: then restart once). Press
 > `Ctrl`+`Alt`+`F3`, log in with your name and password, and type `df -h /var/home`. If it says 100 %, delete something large, for example a
 > game's folder below `~/.local/share/Steam/steamapps/common`, and KDE's picture cache with `rm ~/.cache/*.kcache`. Then type
 > `systemctl reboot`. **[UNTESTED]** on a PC.
