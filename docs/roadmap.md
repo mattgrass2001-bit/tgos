@@ -168,8 +168,9 @@ state of each case and the criteria have their home in [release-criteria-1.0.md]
 (E-350 to E-354, UNIT), and those about updates and recovery also with the image's real programs and an emulated PC, without the lab (E-450 to E-452,
 [lab/cloud](../lab/cloud/README.md)). Next:
 
-- run the VM cases with [lab/edge-cases.py](../lab/edge-cases.py) in the lab's queue, the P0 cases first;
-- the changes of signing keys (cases 9.4 to 9.8) with lab keys and a local registry.
+- run the VM cases that are left, on GitHub's machines ([how](build-and-test.md#the-lab-on-githubs-machines)); nobody's PC is needed. The first ones are
+  done (E-362 to E-366, [record](../evidence/edge-cases-1.0/vm/README.md));
+- the same cases again on each release candidate, because a result counts for the version that it was seen with.
 
 Done when: every case that the project can run says **shown**, and every release criterion that the project can meet holds. Nobody is asked to
 run the cases that need a graphics card, a monitor, a game or hardware that would have to be broken; they are listed as left out.

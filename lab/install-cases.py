@@ -116,16 +116,6 @@ class Pc(edge.Vm):
         drive = self.answers(partitions)
         self.start(f"{self.stick()} -drive file={drive},if=none,id=answers,format=raw,readonly=on -device virtio-blk-pci,drive=answers {extra}", wait=False, **env)
 
-    def until(self, words: str, limit: float) -> bool:
-        end = time.time() + limit
-        while time.time() < end:
-            if re.search(words, self.log()):
-                return True
-            if not self.running():
-                return bool(re.search(words, self.log()))
-            time.sleep(1)
-        return False
-
     def install(self, what: str, partitions: str, extra: str = "", works: bool | None = True, **env) -> tuple[bool, str]:
         """The whole installation; the installer turns the PC off at the end. WORKS: whether it has to go through (None: either). Returns whether it did, and the console."""
         t = time.time()
@@ -311,16 +301,18 @@ def the_stick_is_pulled_out(v: Pc):
     other = other_disk(v, "other", 32)
     before = sha256(other)
     extra = f"-drive file={other},if=none,id=other,format=raw,cache=writeback -device virtio-blk-pci,drive=other"
-    for name, seconds in (("early", 5), ("late", 60)):
+    for name, gib in (("early", 0.5), ("late", 6)):
         v.begin(WHOLE_DISK.format("vda"), extra)
-        if not v.until(r"ostree container image deploy|bootc install|Deploying", 1200):
-            raise Failed("the installer did not begin to write the system")
-        time.sleep(seconds)
+        began = time.time()
+        while (written := (v.dir / "disk.qcow2").stat().st_blocks / 2**21) < gib:  # The installer's log does not say when it begins to write; the disk's file does.
+            if not v.running() or time.time() - began > 1800:
+                raise Failed(f"the installer has written {written:.1f} GiB, and the stick was to be pulled out after {gib} GiB")
+            time.sleep(1)
         v.qmp("device_del", id="stick0")
         t = time.time()
         while v.running() and time.time() - t < 420:
             time.sleep(3)
-        v.r.say(f"{name}: pulled out {seconds} s after the system began to come; after {time.time() - t:.0f} s the PC {'is still on' if v.running() else 'is off'}")
+        v.r.say(f"{name}: pulled out when {written:.1f} GiB were on the disk, {t - began:.0f} s after the start; after {time.time() - t:.0f} s the PC {'is still on' if v.running() else 'is off'}")
         log = v.log()
         v.r.check(DONE not in log, f"{name}: the installer does not say that it has finished")
         v.r.say("\n".join(log.splitlines()[-25:]))
