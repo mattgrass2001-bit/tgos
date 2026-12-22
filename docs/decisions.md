@@ -174,6 +174,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-177](#d-177) | A new pair of update keys comes with a version that a key of the pair before signs; an old key that is not stolen signs along; version tags stay | accepted; UNIT with test keys; no real key was changed | 2026-12-22 |
 | [D-180](#d-180) | TGOS's initrd measures the start's security state into PCR 11 (lockdown, security modules, module signatures, the kexec latch, the IOMMU groups' types, PCI devices without a group), once no process can hold CAP_SYS_RAWIO; check K-13 shows it, not counted (`TGOS-MB-4`) | accepted; UNIT; no start has measured it | 2026-12-22 |
 | [D-181](#d-181) | `tgos attest` sends the firmware's events that name the PC without their data (GPT, boot entries, handoff tables, PCR 1, 3, 5 and 6), and an image's device path only as far as the checks show it; signed results hide the file-system identifiers of GRUB's text (`TGOS-PRIV-1`) | accepted; `dev` (0.1.9) | 2026-12-22 |
+| [D-182](#d-182) | `tgos attest` keeps one attestation key per verifier, so the results of two verifiers name two AKs (`TGOS-PRIV-1`) | accepted; `dev` (0.1.9) | 2026-12-22 |
 | [D-190](#d-190) | No made-up microphone in the image for games that crash without one | working default; the owner has not answered | 2026-12-22 |
 | [D-200](#d-200) | Games of every launcher are recognised by the store's id, then by their whole name; a Wine prefix is read when a launcher names it | accepted; extends D-046 | 2026-12-22 |
 | [D-201](#d-201) | A launcher's database is read from a copy, all launchers together get a time limit, and Steam's games never wait for them | accepted | 2026-12-22 |
@@ -5305,9 +5306,58 @@ patched packages (2026-12-22).**
     `ifname=`) as they are; TGOS's lines carry none.
   - A check that starts to read withheld data fails `test_no_check_reads_the_data_of_those_events` first; the data must
     then be sent, with a new decision.
-  - `TGOS-PRIV-1` stays partly built: one AK for every verifier, and no consent step.
+  - `TGOS-PRIV-1` stays partly built: one AK for every verifier (one per verifier since E-380, [D-182](#d-182)), and no
+    consent step.
 - **Evidence:** E-379, [record](../evidence/privacy/e379/README.md), `tests/test_firmware_log_privacy.py`; review RE79-1
   to RE79-6 in the record.
+
+### D-182
+
+**`tgos attest` keeps one attestation key per verifier (2026-12-22)**
+
+- **Status:** accepted and built (E-380, UNIT). Not seen on a PC or in a lab VM.
+- **Context:** the agent kept one AK in `/var/lib/tgos` and used it with every verifier. A signed result names the TPM by a
+  pseudonym that each verifier makes with its own secret (INV-19), but it names the AK by its Name
+  (`subject.ak_name`), and that Name was the same in every verifier's results. Two relying parties that use two
+  verifiers could link a player's results through it.
+- **Decision:**
+  1. The agent keeps an AK for each verifier in `/var/lib/tgos/aks/<32 hex digits>/`: the start of SHA-256 over a label
+     and the verifier's identity. The directory's name does not show the verifier. `aks/` and each directory have mode
+     0700, the private blob 0600; the state directory keeps its own mode (TGOS's tmpfiles rule makes it 0755 for the
+     dashboard).
+  2. A verifier is its URL: the scheme, the host (lower case, no final dot, an IP address in its short form, a name
+     outside ASCII in IDNA), the port (the scheme's default when the URL names none) and the path (RFC 3986's
+     normalisation: escapes of unreserved characters decoded, other escapes in upper case, dot segments removed, no
+     trailing slash). User info is not part of it. A URL with a query or a fragment, or with a port that is no number, is
+     refused before the TPM is used.
+  3. The AK of a verifier is loaded or made under a lock of its directory, so two runs at once make one AK.
+  4. The AK that older versions kept in `/var/lib/tgos` itself is neither used nor removed. The lab's malicious agent
+     (`lab/suite/guest/tamper_agent.py`) still uses it.
+- **Why:** the AK is a child of the EK and is made by `tpm2_createak`; nothing is stored in the TPM, so a key per
+  verifier costs one key generation the first time and a file. A verifier needs no change: it already makes each session
+  prove the AK with a credential for the EK.
+- **Rejected alternatives:**
+  1. A new AK for every session: a relying party could no longer pin a PC's AK with `tgos verify-result
+     --expect-ak-name`, and every attestation would wait for an RSA key generation.
+  2. One AK per verifier key: the agent learns the verifier's key only from its answer, after it has sent the AK.
+  3. Taking the old AK over for the configured verifier: the results that other verifiers already have would stay
+     linked to that verifier's future ones.
+  4. An AK under the storage hierarchy, whose quotes hide the TPM's reset and restart counters: planned in
+     [protocol §12](attestation-protocol.md#12-privacy); it needs the SRK's public area in the evidence and a change of
+     the verifier.
+- **Consequences:**
+  - The AK Name in a PC's results changes once, at the first attestation with this version. A relying party that saved
+    a Name with `--expect-ak-name` must save the new one. Two spellings that normalise differently (an IPv4 address in a
+    short form such as `127.1`) are two verifiers.
+  - Two verifiers behind one URL, with two signing keys, share an AK.
+  - The AK Name was one linker among several (review RA80-1, RA80-2). A signed result still carries the TPM's clock,
+    reset and restart counters in `quote.clock` (an AK in the endorsement hierarchy does not hide them), digests over
+    PCR 0 to 9 in `boot.boot_seal`, the TPM's firmware version and the kernel's line; verifiers that compare what they
+    were sent also have the EK certificate, the PCR values and digests, the MOK lists and the IMA list. Results are not
+    unlinkable, and the documents must not say so.
+  - `TGOS-PRIV-1` stays partly built: no consent step, and those linkers.
+- **Evidence:** E-380, [record](../evidence/privacy/e380/README.md), `tests/test_ak_per_verifier.py`; review RA80-1 to
+  RA80-8 in the record.
 
 ### D-190
 **TGOS ships no made-up microphone for games that crash without one (2026-12-22).**
