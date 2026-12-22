@@ -15,7 +15,7 @@ for g in user user/app user/session machine; do mkdir -p $C/$g; echo "+memory +c
 mkdir $A/game $A/hog $A/idle $S/desk $C/machine/vm
 echo 500 >$C/user/cpu.weight; echo 500 >$S/cpu.weight; echo 10000 >$A/game/cpu.weight     # as uresourced and the foreground booster set them
 echo "$t_min_user"M >$C/user/memory.min; echo "$t_min_session"M >$S/memory.min; echo "$t_min_app"M >$A/memory.min; echo "$t_min_game"M >$A/game/memory.min
-echo 0 >$C/machine/vm/memory.swap.max
+echo 0 >$C/machine/vm/memory.swap.max; [ "$t_game_swap" = max ] || echo "$t_game_swap"M >$A/game/memory.swap.max
 low() { [ "$2" = 0 ] || echo "$2M" >"$1/memory.low"; }
 low $C/user "$t_low_user"; low $S "$t_low_session"; low $A "$t_low_app"; low $A/game "$t_low_game"; low $A/idle "$t_low_other"; low $A/hog "$t_low_other"
 in_() { g=$1; shift; sh -c 'echo $$ >"$0/cgroup.procs"; exec "$@"' "$g" "$@"; }

@@ -35,7 +35,7 @@ SCENARIOS = {
     "tight":    ((0.150, 0.250, 0.100, 0.050), (0.008, 0.004, 0.010, 0.010), 0.00, 0.35, (250, 0.30, 0)),
 }
 BASE = dict(swappiness=10, cluster=3, ttl=0, low_user=0, low_session=0, low_app=0, low_game=0, low_other=0,
-            min_user=250, min_session=250, min_app=0, min_game=0)                         # what E-560 read on the PC; low_*, min_*: shares of the memory, MiB from 1 on
+            min_user=250, min_session=250, min_app=0, min_game=0, game_swap="max")                         # what E-560 read on the PC; low_*, min_*: shares of the memory, MiB from 1 on
 LOW = dict(low_user=0.55, low_session=0.05, low_app=0.50, low_game=0.50)
 SETTINGS = {
     "as-it-is": {},
@@ -50,6 +50,8 @@ SETTINGS = {
     "min": dict(min_user=0.44, min_session=0.04, min_app=0.40, min_game=0.40),
     "min10": dict(min_user=0.14, min_session=0.04, min_app=0.10, min_game=0.10),
     "min-desk": dict(min_user=0.04, min_session=0.04),
+    "noswap": dict(game_swap=0),                                                          # nothing of the game may be put into the swap
+    "noswap-min-desk": dict(game_swap=0, min_user=0.04, min_session=0.04),
     "low-each": dict(low_user=0.55, low_session=0.05, low_app=0.50, low_game=0.25, low_other=0.25),
 }
 
