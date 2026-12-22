@@ -20,7 +20,7 @@ One blocker, nine faults, eight smaller points. Fixed in 7446e46.
 | 8 | Epic games that the EA app or Ubisoft Connect installs for Heroic were not read | `third-party-installed.json`. `test_r8` |
 | 9 | A YAML file of a few hundred bytes (merge keys), a view in a database and a long log could fill the memory or take minutes | Limits. `test_r9` (three) |
 | 10 | No records, and documents that still named only Steam and Heroic | E-430, E-431, D-200, D-201, KI-70, KI-240, KI-241, this folder |
-| 11 to 18 | Missing Epic namespaces; Epic's note missing for other ways; two of Lutris's store names; a bottle that was moved; a `-journal` that goes during the copy; two sentences; the pre-check's text; 24 of the reviewer's 90 changes to the code that no test noticed | Corrected; `test_r12`, `test_r13`, `test_r15`, `test_r18` (several), and [mutate.py](mutate.py) |
+| 11 to 18 | Missing Epic namespaces; Epic's note missing for other ways; two of Lutris's store names; a bottle that was moved; a `-journal` that goes during the copy; two sentences; the pre-check's text; 24 of the reviewer's own changes to the code that no test noticed | Corrected; `test_r12`, `test_r13`, `test_r15`, `test_r18` (several), and [mutate.py](mutate.py) |
 
 What held: the ids in the list, 34 names close to a listed one, databases that a launcher was writing, broken input, no personal data in the output.
 
