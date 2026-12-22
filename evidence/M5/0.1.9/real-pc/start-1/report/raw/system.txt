@@ -1,0 +1,7 @@
+0 failed units
+systemd-analyze time: Startup finished in 13.903s (firmware) + 9.708s (loader) + 3.552s (kernel) + 4.338s (initrd) + 12.225s (userspace) = 43.728s 
+clock chip (/etc/adjtime): LOCAL
+uupd.timer: ActiveState=active
+UnitFileState=enabled
+
+/root/tgos-ks-clock.log: not there (the installer of the 0.1.8 ISO writes it)

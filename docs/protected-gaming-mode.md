@@ -45,8 +45,8 @@ own `CONFIG_LSM` list, with `lockdown` and `bpf` added if they are missing.
 | `sysctl.kernel.dmesg_restrict=1` | TGOS **K-9** | Restricts the kernel log to `CAP_SYSLOG`. | PCR 8 |
 | `sysctl.kernel.unprivileged_bpf_disabled=1` | TGOS **K-9** | Disables unprivileged `bpf()` irrevocably (hardening; no effect on root). | PCR 8 |
 | `sysctl.kernel.perf_event_paranoid=2` | TGOS **K-9** | Restricts unprivileged users to user-space measurements of their own tasks. | PCR 8 |
-| `systemd.import_credentials=no` | TGOS **K-6** (0.1.9, on `dev`) | systemd imports no system credentials: not from the SMBIOS type 11 OEM strings that firmware sets, not from qemu's fw_cfg, the initrd or the command line. Such credentials (`systemd.extra-unit.*`, `systemd.unit-dropin.*`) add units and drop-ins that the measured command line does not show ([KI-146](known-issues.md), [D-122](decisions.md#d-122)). K-6 counts a word that switches the import back on; the General entry imports as before. **[UNTESTED]** in a booted VM or on a real PC. | PCR 8 |
-| `ima_policy=critical_data` | TGOS **K-12** (0.1.9, on `dev`; shown, not counted) | IMA also records critical data: the kernel's version as entry 1 of its list and the digest of every module loaded from memory (`init_module`), so K-12 covers those modules and can say `pass` ([D-133](decisions.md#d-133)). The Secure Boot rules that record module files and kexec kernels stay. It also records SELinux's state and each device-mapper mapping's name and UUID (an encrypted volume's LUKS UUID, LVM names the owner chose, disks unlocked later), which go to a verifier with the IMA list ([threat model §4.7](threat-model.md#47-privacy-a6)). Nothing is appraised or refused. **[UNTESTED]**: no start with the word has run | PCR 8; its records go to PCR 10 |
+| `systemd.import_credentials=no` | TGOS **K-6** (since 0.1.9) | systemd imports no system credentials: not from the SMBIOS type 11 OEM strings that firmware sets, not from qemu's fw_cfg, the initrd or the command line. Such credentials (`systemd.extra-unit.*`, `systemd.unit-dropin.*`) add units and drop-ins that the measured command line does not show ([KI-146](known-issues.md), [D-122](decisions.md#d-122)). K-6 counts a word that switches the import back on; the General entry imports as before. **[UNTESTED]** in a booted VM or on a real PC. | PCR 8 |
+| `ima_policy=critical_data` | TGOS **K-12** (since 0.1.9; shown, not counted) | IMA also records critical data: the kernel's version as entry 1 of its list and the digest of every module loaded from memory (`init_module`), so K-12 covers those modules and can say `pass` ([D-133](decisions.md#d-133)). The Secure Boot rules that record module files and kexec kernels stay. It also records SELinux's state and each device-mapper mapping's name and UUID (an encrypted volume's LUKS UUID, LVM names the owner chose, disks unlocked later), which go to a verifier with the IMA list ([threat model §4.7](threat-model.md#47-privacy-a6)). Nothing is appraised or refused. **[UNTESTED]**: no start with the word has run | PCR 8; its records go to PCR 10 |
 | `tgos.mode=protected` | TGOS **PM-1** | Marks the boot entry so verifiers and the dashboard can identify a protected boot. It also starts the enforcement services of §2. | PCR 8 |
 
 The measured command line of an installed 0.1.7 system and the enforcement it produced (lockdown `[integrity]`,
@@ -69,11 +69,11 @@ counts (decision D-009):
 - the 12 checks for Epic's published list: TPM-1, MB-1, MB-2, SB-1 to SB-3, K-1 to K-5, IO-1;
 - **K-6**: no parameter on the measured command line that weakens the system or takes control of the boot (§3.3);
 - **PM-2**, on protected boots only: the runtime enforcement of §2 is in force;
-- **K-10** (0.1.9, on `dev`; [D-106](decisions.md#d-106)), on protected boots only: the kernel and the initrd are those of a
+- **K-10** (since 0.1.9; [D-106](decisions.md#d-106)), on protected boots only: the kernel and the initrd are those of a
   published TGOS release (§3.3).
 
 One counted check that fails, or that cannot be decided, makes the verdict `NOT_MET`. The other rows (for example K-7,
-K-9, IO-2, and on `dev` K-11, the pinned deployment of §2, K-12, the kernel modules IMA recorded, K-13, the
+K-9, IO-2, and since 0.1.9 K-11, the pinned deployment of §2, K-12, the kernel modules IMA recorded, K-13, the
 security state the initrd measured, and SB-5, the published fixes the GRUB build lacks) are information. The dashboard marks the counted rows `COUNTS IN VERDICT`.
 
 ---
@@ -113,14 +113,14 @@ fails and names the value; `sudo systemctl restart tgos-protected-sysctl.service
 
 **Blocked by the IOMMU domain-type lock** (`tgos-protected-hardening`, [threat-model.md R2](threat-model.md)):
 CAP_SYS_RAWIO is removed from the capability bounding set early in every protected boot, so no process started
-afterwards, root included, can switch an IOMMU group to passthrough (`/sys/kernel/iommu_groups/*/type`). On `dev`
-(unreleased, [D-129](decisions.md#d-129); UNIT, **[UNTESTED]** in a VM) TGOS's initramfs removes it first, before udev and
+afterwards, root included, can switch an IOMMU group to passthrough (`/sys/kernel/iommu_groups/*/type`). Since
+0.1.9 ([D-129](decisions.md#d-129); UNIT, **[UNTESTED]** in a VM) TGOS's initramfs removes it first, before udev and
 the boot splash. Under lockdown
 most other uses of CAP_SYS_RAWIO are blocked anyway. What is lost on top:
 - raw ATA/SCSI commands, so SMART data of SATA disks and `hdparm` settings, and MSR *reads* (`turbostat`). This comes
   from the kernel source; for SMART it was seen on the development PC (E-121), the rest was not tested. Since 0.1.8 (D-056;
   the read seen at nine starts of one PC, E-340) a unit reads the SATA disks' health once at each start, just before the drop, and ends before it
-  (since D-129 on `dev`, in the initramfs, before the drop there);
+  (since 0.1.9, D-129, in the initramfs, before the drop there);
 - programs installed with a **forced** `cap_sys_rawio` file capability (`getcap` shows `cap_sys_rawio=ep`). They do not
   start at all, even for root (DEVELOPMENT.md E-040; Fedora's `cyclictest` is one). No program in the TGOS images has
   it (both 0.1.1 images were scanned).
@@ -128,7 +128,7 @@ most other uses of CAP_SYS_RAWIO are blocked anyway. What is lost on top:
 **How you see that the enforcement runs.** Check PM-2 of `tgos status` looks at the running system: the lock of this boot
 is active, neither `tgos-protected-hardening` nor `tgos-protected-sysctl` is masked or failed, no process from before the
 lock still holds the capability, and the measured sysctl values are unchanged. Up to 0.1.8 the boot splash holds the
-capability until the login screen appears, so run `tgos status` after logging in (on `dev` the initramfs removes it before
+capability until the login screen appears, so run `tgos status` after logging in (since 0.1.9 the initramfs removes it before
 the splash starts, D-129). Up to 0.1.7 TGOS's own check during the start could come too
 early: on the one physical PC it said `NOT_MET` because of the splash, and the dashboard shows that until the next check (E-064,
 [record](../evidence/physical/first-start-2026-12-10.md)). Since 0.1.8 that check waits for the processes that were recorded at
@@ -145,7 +145,7 @@ R5](threat-model.md). Integrity does not block `/proc/kcore` either, but opening
 above takes away. On 0.1.7 root cannot open it in protected mode and can in General mode **[VERIFIED, virtual]**
 ([protected](../evidence/M7/proton-tgos-0.1.7/protected.txt), [General](../evidence/M7/proton-tgos-0.1.7/general.txt), E-057).
 
-**The deployment is pinned** (on `dev`, unreleased, [D-115](decisions.md#d-115)). Once all of a version's files have fs-verity,
+**The deployment is pinned** (since 0.1.9, [D-115](decisions.md#d-115)). Once all of a version's files have fs-verity,
 which `tgos-verity-migrate` gives them after a start or while an update waits for its restart ([D-214](decisions.md#d-214)), a protected start mounts the system with fs-verity required: a file
 behind `/usr` that was changed cannot be read, and a start that cannot run the system's init restarts (§6). TGOS's
 initramfs measures the mounted deployment into PCR 11. K-11 shows it and does not count ([D-121](decisions.md#d-121)).
@@ -165,10 +165,10 @@ General mode does not require fs-verity.
 | **GPU passthrough to a VM** (VFIO) | **[UNTESTED]**. `iommu=pt`, which many guides add, makes the verdict fail (IO-1, K-6). `vfio-pci.ids=` alone gives a warning that does not count. | Leave out `iommu=pt`, or use **General mode**. |
 | **kdump crash dumps / kexec fast-reboot** | **Unavailable** (kexec disabled). | General mode. |
 | **Hibernate (suspend-to-disk)** | **Unavailable** (lockdown). Suspend-to-RAM is not blocked. | Suspend. **Do not hibernate in General mode either:** General is used for one start only, so the PC comes back in protected mode, which refuses the saved session, and unsaved work is lost. It needs a swap partition, which a normal installation does not have. |
-| **Read SMART data of a SATA disk, use `hdparm`** | **Not while the PC runs**: udisks logs "SGIO v3 ioctl failed: Operation not permitted" every 10 minutes, and smartd skips the disk (PHYSICAL, E-121). KDE's disk health warnings need the same access (not seen). Since 0.1.8, `tgos-disk-health` reads the health of every SATA disk that the kernel's ATA layer drives (not USB) once at each start, before the lock (since D-129 on `dev` in the initramfs, which takes the capability before udev), writes `/run/tgos-disk-health/disk-health.json` and shows a desktop warning for a disk that is failing or suspect (D-056; the read seen at nine starts of the development PC with 0.1.8, PHYSICAL, E-340; the warning on a real PC, and the initramfs's read on `dev`, are **[UNTESTED]**). `hdparm` not tested. | Look at the warning, or `cat /run/tgos-disk-health/disk-health.json` **[UNTESTED]**; for a full `smartctl` report, General mode **[UNTESTED]**. |
+| **Read SMART data of a SATA disk, use `hdparm`** | **Not while the PC runs**: udisks logs "SGIO v3 ioctl failed: Operation not permitted" every 10 minutes, and smartd skips the disk (PHYSICAL, E-121). KDE's disk health warnings need the same access (not seen). Since 0.1.8, `tgos-disk-health` reads the health of every SATA disk that the kernel's ATA layer drives (not USB) once at each start, before the lock (since 0.1.9, D-129, in the initramfs, which takes the capability before udev), writes `/run/tgos-disk-health/disk-health.json` and shows a desktop warning for a disk that is failing or suspect (D-056; the read seen at nine starts of the development PC with 0.1.8, PHYSICAL, E-340; the warning on a real PC, and the initramfs's read of 0.1.9, are **[UNTESTED]**). `hdparm` not tested. | Look at the warning, or `cat /run/tgos-disk-health/disk-health.json` **[UNTESTED]**; for a full `smartctl` report, General mode **[UNTESTED]**. |
 | **Attach a debugger to a program that already runs** | Refused for a normal user (`ptrace_scope=1`). | Start the program from the debugger, or attach as root. |
 | Run a tool installed with a forced `cap_sys_rawio` file capability (e.g. `cyclictest` from `realtime-tests`) | **Does not start**: "Operation not permitted", even as root (§2). | General mode; or, as root, run a copy without the capability (`cp /usr/bin/cyclictest /var/tmp/`, without `-a`, then run the copy). |
-| Let **cardwire** (Bazzite's GPU manager) block a GPU, e.g. keep a laptop's discrete GPU off | **[UNTESTED]**. The daemon runs, but lockdown denies its eBPF programs the `bpf_probe_write_user` helper: 10 kernel-log lines "use of bpf to write user RAM is restricted" per protected boot (DEVELOPMENT.md E-041; the same on `dev` in a VM since KI-228 is fixed, E-358). Whether GPU blocking still works needs a hybrid-GPU machine. | If GPU blocking matters on your laptop, compare both modes and report the result. |
+| Let **cardwire** (Bazzite's GPU manager) block a GPU, e.g. keep a laptop's discrete GPU off | **[UNTESTED]**. The daemon runs, but lockdown denies its eBPF programs the `bpf_probe_write_user` helper: 10 kernel-log lines "use of bpf to write user RAM is restricted" per protected boot (DEVELOPMENT.md E-041; the same on a `dev` build in a VM with KI-228 fixed, E-358). Whether GPU blocking still works needs a hybrid-GPU machine. | If GPU blocking matters on your laptop, compare both modes and report the result. |
 | **Kernel debugging / flashing / `/dev/mem` tools** | **Blocked**. | General mode. |
 
 ### 3.1 `ptrace_scope` and Proton/Wine · **[RESOLVED: scope 1, by test]** (D-006)
@@ -315,7 +315,7 @@ enrolled as MOKs and are not in the boot chain. A fresh 0.1.7 installation has t
    buggy IOMMU firmware, for example) is absent there. Parameters you added yourself are still present. The installer writes the entry,
    so it is there from the very first start on (E-050, E-051).
 2. **Go back to the previous version.** Select the previous deployment (`ostree:1`) in the boot menu for one boot. To stay on
-   it: on `dev` since 2026-12-15 (unreleased, E-170, **[UNTESTED]** on a PC), run `ujust tgos-updates back` there; it keeps that version
+   it: since 0.1.9 (E-170, **[UNTESTED]** on a PC), run `ujust tgos-updates back` there; it keeps that version
    and makes the daily update skip only the version you left (install-and-recovery.md §6). In 0.1.8 and older,
    run `ujust tgos-updates hold` in that version and restart: since 0.1.6 Bazzite's daily updater would otherwise install the
    newer version again, so `sudo bootc rollback` alone does not last (install-and-recovery.md §6). The same holds after the
@@ -362,15 +362,15 @@ enrolled as MOKs and are not in the boot chain. A fresh 0.1.7 installation has t
    [install-and-recovery.md §7](install-and-recovery.md).
 
 **If a new version fails its start-up health check at four starts, the previous version returns by itself** **[VERIFIED, virtual]** (E-052; with 0.1.7 as the new version: E-057, [log](../evidence/M5/0.1.7/fallback.txt)). This is greenboot, which Bazzite ships and
-enables; TGOS adds no health check of its own. Up to 0.1.7 the daily update loads the failed version again the next day (KI-55); on `dev` it no longer does ([D-036](decisions.md#d-036), UNIT). The checks that are active do not notice a black screen or a desktop that does not start: choose the previous version in the boot menu yourself then (step 2). In the lab a new version failed a health check on purpose at every start. It started four times, and then the
+enables; TGOS adds no health check of its own. Up to 0.1.7 the daily update loads the failed version again the next day (KI-55); since 0.1.9 it no longer does ([D-036](decisions.md#d-036), UNIT). The checks that are active do not notice a black screen or a desktop that does not start: choose the previous version in the boot menu yourself then (step 2). In the lab a new version failed a health check on purpose at every start. It started four times, and then the
 previous version came back without anybody doing anything: in Protected Gaming Mode, and attested. A version that hangs before the check cannot restart by itself.
-After a first start that failed the check, each restart by hand counts as one of the four starts; a version whose first start
-already hangs is never counted and starts again at every restart (KI-10, read in greenboot's source, E-177; the second
+Up to 0.1.8, after a first start that failed the check, each restart by hand counts as one of the four starts; a version whose
+first start already hangs is never counted and starts again at every restart (KI-10, read in greenboot's source, E-177; the second
 case was seen in VMs with 0.1.6 and 0.1.8, E-453, VIRTUAL; the first was not tested).
-On `dev` TGOS starts greenboot's count at the shutdown that writes the update into the boot menu, so a first start that hangs is
+Since 0.1.9 (not for the update from 0.1.8, which runs 0.1.8's code) TGOS starts greenboot's count at the shutdown that writes the update into the boot menu, so a first start that hangs is
 counted too, with four starts as before (E-224, [D-112](decisions.md#d-112), UNIT; seen in a lab VM with a first start that stops in the
 emergency shell, E-204, VIRTUAL, [record](../evidence/fixes/count-starts/vm-e204/README.md); **[UNTESTED]** on a PC).
-Also on `dev`, so that a version that ran well and then stops at every start is left too ([D-135](decisions.md#d-135),
+Also since 0.1.9, so that a version that ran well and then stops at every start is left too ([D-135](decisions.md#d-135),
 [D-176](decisions.md#d-176), UNIT): once a start's check has passed, the same count begins for the running version, also when the
 session then ends with a power cut. After four starts that stop before the check, the previous version returns and becomes the default. A kernel panic restarts the PC
 after 30 s until the check has passed ([D-130](decisions.md#d-130), UNIT, **[UNTESTED]** in a VM), and a protected start
