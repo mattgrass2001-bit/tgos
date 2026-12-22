@@ -13,6 +13,7 @@ TGOS 0.1.9 is a research prototype: a Linux gaming system built on Bazzite, made
 - A version whose starts stop before the start-up check, for example at a hang or an emergency shell, is left after four starts and the one before starts. A kernel panic before that check restarts the PC after 30 seconds (D-112, D-113, D-130, D-135; UNIT, parts VIRTUAL; other hangs **[UNTESTED]**).
 - Power cuts during the way back, also several in a row, should end in a version that works. A PC on which no version passes the check stays in one that can be used (KI-207 to KI-209, KI-227, D-176; UNIT, GRUB's part VIRTUAL; a whole run with power cuts **[UNTESTED]**).
 - When `/boot` or the disk is full and an update cannot be written into the boot menu, the login notice, the page Updates and `ujust tgos-updates status` now say so, with the reason, instead of loading the same update every day (KI-250, D-210; UNIT with the image's real programs). While an update waits for its first good start, the boot menu's entry that helps with the kernel's key now opens by itself after both versions, for example after a BIOS update that forgot the keys (KI-251, D-211; VIRTUAL).
+- A completely full disk no longer makes the start-up check fail, so it no longer sends the PC back to the version before (KI-252, D-212; UNIT, **[UNTESTED]** on a PC).
 - A shutdown during an update no longer brings a skipped version back, and the start-up check's own tool no longer undoes `back` (KI-55, KI-116, D-086, D-089; VIRTUAL).
 
 **Updates on PCs with added packages, and who may change them**
