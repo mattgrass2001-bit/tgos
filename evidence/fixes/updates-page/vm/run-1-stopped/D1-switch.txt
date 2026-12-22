@@ -1,0 +1,4 @@
+before: sha256:7dc7df0037ab522caa04336a7cc4d683fbc7023d865b379a405d226266fe71c5
+Total new layers: 258   Size: 4.7 GB
+Removed layers:   1     Size: 265.6 MB
+Added layers:     1     Size: 265.6 MB

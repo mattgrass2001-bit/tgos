@@ -1,0 +1,36 @@
+
+=================== [07:32:26Z] D0. the lab-only 0.1.9 build
+Preparing worktree (detached HEAD c0e5c108)
+HEAD is now at c0e5c108 E-371: the build gate takes a kernel's config file only when it is the config the kernel carries inside (D-132, UNIT) (#208)
+ src/tgos/__init__.py | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+image-build exit 0 after 70 s
+OK      f29ae65741d350a1d73be8230dbfda62c6c63bcb00992f9b36931340ab5448be  efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi  (grub-allowlist.json)
+OK      9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f  efi/shim/16.1-7/EFI/fedora/shimx64.efi  (shim-allowlist.json)
+missing: 0
+[lab 07:33:37] built localhost/tgos:pin-c0e5c10-lab019 id=ab99dc8d07812e2326d50e48e0277a3044f4b868acbabc3f1c2721d3eac4aef9 digest=sha256:0d642f7a2524e9d8490c405fa7f02c057daa7cf7917ec8f0166aa822d12d73f
+localhost/tgos:pin-c0e5c10-lab019 ab99dc8d07812e2326d50e48e0277a3044f4b868acbabc3f1c2721d3eac4aef9 sha256:0d642f7a2524e9d8490c405fa7f02c057daa7cf7917ec8f0166aa822d12d73ff
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import tgos; print("tgos", tgos.__version__)
+    ^^^^^^^^^^^
+ModuleNotFoundError: No module named 'tgos'
+VERSION="45.20261207-tgos.0.1.9 (Bazzite 45.20261207, Kinoite)"
+IMAGE_VERSION="45.20261207-tgos.0.1.9"
+2026/12/22 07:33:38 INFO Not using native diff for overlay, this may cause degraded performance for building images: kernel has CONFIG_OVERLAY_FS_REDIRECT_DIR enabled
+registry.tgos.lab:5000/tgos:devc0e5c10 serves the lab-only build: sha256:10713deadc01dd6a1b7223a0e1261cc483f29c99c0bd8dcb0183f6577c8f32d8
+
+=================== [07:34:30Z] D1. tgos-dev from c0e-ready, updated to the 0.1.9 lab build; its first start
+[lab 07:34:35] reverted tgos-dev to c0e-ready
+[lab 07:35:22] ssh is up after ~18s
+running
+before: sha256:7dc7df0037ab522caa04336a7cc4d683fbc7023d865b379a405d226266fe71c5
+Total new layers: 258   Size: 4.7 GB
+Removed layers:   1     Size: 265.6 MB
+Added layers:     1     Size: 265.6 MB
+!! D1: not queued
+
+STOPPED EARLY
+[lab 07:50:57] tgos-dev stopped
+2026/12/22 07:50:57 INFO Not using native diff for overlay, this may cause degraded performance for building images: kernel has CONFIG_OVERLAY_FS_REDIRECT_DIR enabled
+registry.tgos.lab:5000/tgos:devc0e5c10 serves the real build again

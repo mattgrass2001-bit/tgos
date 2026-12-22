@@ -1,0 +1,7 @@
+## sudo cat /run/tgos/update-notice.json
+{"format": "tgos-update-notice/1", "boot_id": "7a3465b7-6ff7-46f3-896b-0b587e7e5b0e", "kind": "updated", "left": "0.1.8", "now": "0.1.9"}
+
+## tgos --version: 0.1.9
+## tgos-failed-updates status --json (as the user)
+{"format": "tgos-updates-status/1", "source_error": "", "error": "", "running": "TGOS 0.1.9", "follows": "registry.tgos.lab:5000/tgos:devc0e5c10, which is not an address that TGOS publishes to; `ujust tgos-updates` brings the PC back to the tested versions", "loaded": null, "next": null, "updating": false, "skipped_list": "read", "skipped": [], "daily": "Daily update: switched off (uupd.timer is disabled); `sudo systemctl enable --now uupd.timer` turns it on again; no run since the PC started (`journalctl -u uupd.service` lists earlier ones).", "back": {"possible": true, "leave": "0.1.9", "keep": "0.1.8", "restart": true, "drop": false, "missing": "", "instead": "", "done": false, "failed": false, "digest": "sha256:10713deadc01dd6a1b7223a0e1261cc483f29c99c0bd8dcb0183f6577c8f32d8", "checksum": "a4c14c04f44e345b8acabcb35efd209051776d71135bfeeafda3deccad0ebd3b"}}
+rc=0

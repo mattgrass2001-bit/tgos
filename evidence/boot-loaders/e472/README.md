@@ -44,7 +44,7 @@ would never reach the EFI partition, `bootloader-update.service` would fail at e
 
 ## Results
 
-- `tests/test_boot_loader_update.py`: 101 tests pass. They run the script with stand-ins for bootupctl, mountpoint, stat, find
+- `tests/test_boot_loader_update.py`: 102 tests pass (101 of them also ran on the old code, `old-code-new-tests.txt`). They run the script with stand-ins for bootupctl, mountpoint, stat, find
   and cmp, on an EFI partition and an update laid out as 0.1.8's, with bootupd's state as it would be after installing 0.1.8.
   They read the unit's commands against the base's unit, run build.sh's checks on the base's files, and judge SB-5 on the genuine
   0.1.8 log with its db changed.

@@ -1,0 +1,36 @@
+## sudo ostree admin status
+* default a4c14c04f44e345b8acabcb35efd209051776d71135bfeeafda3deccad0ebd3b.0
+    origin: <unknown origin type>
+  default 7a2ceff68bc7182b67b7034a57e0f691afda7a9b73a08df79b0144e804622ff0.0 (rollback)
+    origin: <unknown origin type>
+  default cba976f517d8fd7d0881da7165efc7adc410b387d0a6b6cbf29b51721730eead.0
+    Pinned: yes
+    origin: <unknown origin type>
+## /var/lib/tgos/kept-version.json
+{"format": "tgos-kept-version/1", "kept": {"cba976f517d8fd7d0881da7165efc7adc410b387d0a6b6cbf29b51721730eead.0": 1797933116484314081}}
+
+## the boot entries
+title TGOS (Bazzite-based) (ostree:2)
+title TGOS (Bazzite-based) (ostree:1)
+title TGOS (Bazzite-based) (ostree:0)
+## tgos-keep-version and arm in this start and the shutdown before
+[    6.975471] tgos systemd[1]: Starting lab-stop-start.service - Lab (keep-version case): restart before greenboot's check in a deployment that has the package hello (lab VM only)...
+[    6.999868] tgos systemd[1]: Starting tgos-keep-version.service - TGOS: keep an older version to go back to when the running one is loaded once more...
+[    7.017210] tgos audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=tgos-keep-version comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    7.020091] tgos systemd[1]: Finished tgos-keep-version.service - TGOS: keep an older version to go back to when the running one is loaded once more.
+[    7.116173] tgos systemd[1]: Finished lab-stop-start.service - Lab (keep-version case): restart before greenboot's check in a deployment that has the package hello (lab VM only).
+[    9.870099] tgos greenboot[2548]:  INFO  greenboot::greenboot > running green check /usr/lib/greenboot/green.d/50-tgos-failed-updates
+[    9.919697] tgos greenboot[2548]:  INFO  greenboot::greenboot > green script /usr/lib/greenboot/green.d/50-tgos-failed-updates success!
+[   12.166768] tgos sudo[3307]:     tgos : PWD=/var/home/tgos ; USER=root ; COMMAND=/usr/sbin/cat /var/lib/tgos/kept-version.json
+[    6.382214] tgos systemd[1]: Finished lab-stop-start.service - Lab (keep-version case): restart before greenboot's check in a deployment that has the package hello (lab VM only).
+[    7.249608] tgos systemd[1]: Starting tgos-keep-version.service - TGOS: keep an older version to go back to when the running one is loaded once more...
+[    7.255162] tgos systemd[1]: Finished tgos-keep-version.service - TGOS: keep an older version to go back to when the running one is loaded once more.
+[    7.254373] tgos audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=tgos-keep-version comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[   10.160559] tgos greenboot[2571]:  INFO  greenboot::greenboot > running green check /usr/lib/greenboot/green.d/50-tgos-failed-updates
+[   17.727236] tgos greenboot[2571]:  INFO  greenboot::greenboot > green script /usr/lib/greenboot/green.d/50-tgos-failed-updates success!
+[   19.063128] tgos sudo[3387]:     tgos : PWD=/var/home/tgos ; USER=root ; COMMAND=/usr/sbin/cat /var/lib/tgos/kept-version.json
+[   20.413226] tgos systemd[1]: Stopping tgos-keep-version.service - TGOS: keep an older version to go back to when the running one is loaded once more...
+[   20.448217] tgos systemd[1]: tgos-keep-version.service: Deactivated successfully.
+[   20.448305] tgos systemd[1]: Stopped tgos-keep-version.service - TGOS: keep an older version to go back to when the running one is loaded once more.
+[   20.447522] tgos audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=tgos-keep-version comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[   20.682597] tgos tgos-failed-updates[3709]: the next starts of sha256:7dc7df0037ab are counted (boot_counter=4): a start that passes greenboot's check ends the count; if none of 4 starts does (a Protected Gaming Mode start that stops, KI-151), GRUB starts the previous version (D-135)
