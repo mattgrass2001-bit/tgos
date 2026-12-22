@@ -201,7 +201,8 @@ HONEST = [
     "systemd.show_status=0", "systemd.log_level=info", "rd.udev.log_level=3", "systemd.firstboot=off",
     "rd.luks.uuid=luks-0f5e3a3e-6c2b-4c7e-9d6c-0a1b2c3d4e5f rd.luks.options=discard",
     "rd.driver.blacklist=nouveau modprobe.blacklist=nouveau nvidia-drm.modeset=1 nvidia-drm.fbdev=1",
-    "amdgpu.ppfeaturemask=0xfffd7fff module_blacklist=hid_sensor_hub amdgpu.dcdebugmask=0x410 acpi=strict "
+    # (the image's build makes modprobe.blacklist= of Bazzite's module_blacklist=hid_sensor_hub, D-243)
+    "amdgpu.ppfeaturemask=0xfffd7fff modprobe.blacklist=hid_sensor_hub amdgpu.dcdebugmask=0x410 acpi=strict "
     "tsc=directsync video=eDP-1:panel_orientation=left_side_up plymouth.use-simpledrm=0 loglevel=0 "
     "drm.edid_firmware=eDP-1:edid/aokzoea1ar07_edid.bin",
     "resume=UUID=0f5e3a3e-6c2b-4c7e-9d6c-0a1b2c3d4e5f zswap.enabled=1 preempt=full split_lock_detect=off",

@@ -1,10 +1,12 @@
 """Android's driver binder is for root only (KI-268, D-241): tgos-android-driver, its guard in the kernel, its unit and the build. The guard's instructions run here in a small model of the
 kernel's machine; the kernel's own check of them, and a real mount, need a PC (the VM case androids-driver-and-programs)."""
+import ctypes
 import errno
 import importlib.machinery
 import importlib.util
 import re
 import struct
+import subprocess
 import sys
 from pathlib import Path
 
@@ -25,7 +27,7 @@ def g(monkeypatch):
     return m
 
 
-def btf(magic=0xEB9F, hook="bpf_lsm_sb_set_mnt_opts", bits=False, member="s_magic"):
+def btf(magic=0xEB9F, hook="bpf_lsm_sb_set_mnt_opts", bits=False, member="s_magic", many=2, unknown=0):
     """A kernel's description of its types with one of each kind, and the two structures at other places than any real kernel has them."""
     names, types = b"\0", []
 
@@ -45,7 +47,7 @@ def btf(magic=0xEB9F, hook="bpf_lsm_sb_set_mnt_opts", bits=False, member="s_magi
     kind(3, rest=bytes(12))
     struct_of("super_block", [("s_magic", 1)], number=5)                        # a union of the same name is not it
     struct_of("super_block", [("s_list", 0), (member, 104), ("s_user_ns", 1128)])
-    kind(6, "an_enum", 4, 2, bytes(16))
+    kind(6, "an_enum", 4, many, bytes(8 * many))
     kind(13, count=3, rest=bytes(24))
     kind(14, "a_variable", rest=bytes(4))
     kind(15, ".data", count=2, rest=bytes(24))
@@ -53,6 +55,8 @@ def btf(magic=0xEB9F, hook="bpf_lsm_sb_set_mnt_opts", bits=False, member="s_magi
     kind(19, "an_enum64", 8, 2, bytes(24))
     struct_of("user_namespace", [("uid_map", 0), ("level", 216)])
     kind(12, "another_function")
+    if unknown:
+        kind(unknown, "something_new", rest=bytes(8))
     kind(12, hook)
     body = b"".join(types)
     return struct.pack("<HBBIIIII", magic, 1, 0, 24, 0, len(body), len(body), len(names)) + body + names
@@ -63,6 +67,18 @@ def test_the_places_come_from_the_kernels_own_description(g, bits):
     t = g.Btf(btf(bits=bits))
     assert t.functions == {"another_function": 13, "bpf_lsm_sb_set_mnt_opts": 14}
     assert t.structs["super_block"] == {"s_list": 0, "s_magic": 104, "s_user_ns": 1128} and t.structs["user_namespace"]["level"] == 216
+
+
+@pytest.mark.parametrize("many", [300, 70_000])
+def test_a_long_entry_is_passed_over_whole(g, many):
+    """Linux 7 gives the number of an entry's parts 24 bits and the kind 7 (include/uapi/linux/btf.h, v7.3.9); before, it was 16 and 5."""
+    assert g.Btf(btf(many=many)).functions["bpf_lsm_sb_set_mnt_opts"] == 14
+
+
+@pytest.mark.parametrize("unknown", [20, 33, 76])
+def test_a_kind_of_a_later_kernel_ends_it_instead_of_giving_wrong_places(g, unknown):
+    with pytest.raises(ValueError, match=f"entry 14 of the kernel's type information is of the kind {unknown},"):
+        g.Btf(btf(unknown=unknown))
 
 
 def run(code: bytes, memory: dict) -> int:
@@ -125,13 +141,47 @@ def kernel(g, monkeypatch, tmp_path, blob=None, refuses=None):
 
 def test_what_the_kernel_is_asked(g, monkeypatch, tmp_path, capsys):
     """The offsets are those of union bpf_attr in include/uapi/linux/bpf.h (v7.3.9)."""
-    calls = kernel(g, monkeypatch, tmp_path)
+    calls, pointed = kernel(g, monkeypatch, tmp_path), []
+    known, place = g.bpf, lambda blob, offset: struct.unpack_from("<Q", blob, offset)[0]
+
+    def look(command, attr):                                                    # what the addresses point to, while it is still there
+        if command == 5:
+            pointed.append((ctypes.string_at(place(attr, 8), 11 * 8), ctypes.string_at(place(attr, 16)), *struct.unpack_from("<II", attr, 24), place(attr, 32)))
+        if command == 6:
+            pointed.append(ctypes.string_at(place(attr, 0)))
+        return known(command, attr)
+    monkeypatch.setattr(g, "bpf", look)
     assert g.main() == 0 and "only root reaches" in capsys.readouterr().out
     (load, a), (link, b), closed, (pin, c) = calls
     assert (load, link, closed, pin) == (5, 28, ("close", 105), 6)
     at = lambda blob, offset: struct.unpack_from("<I", blob, offset)[0]
     assert at(a, 0) == 29 and at(a, 4) == 11 and a[48:64] == b"tgos_binderfs\0\0\0" and at(a, 68) == 27 and at(a, 108) == 14 and len(a) == 112        # kind LSM, 11 instructions, name, BPF_LSM_MAC, the hook
     assert struct.unpack("<IIII", b) == (105, 0, 27, 0) and at(c, 8) == 128 and len(c) == 16
+    (code, licence, level, size, log), pin_at = pointed
+    assert code == g.guard(g.Btf(btf())) and licence == b"Dual MIT/GPL" and level == 1 and size >= 4096 and log and pin_at == str(tmp_path / "pin").encode()
+
+
+def test_the_call_itself(g, monkeypatch):
+    """bpf(2) is number 321 on x86-64 (arch/x86/entry/syscalls/syscall_64.tbl). The kernel takes a longer description than it knows when the rest is zero, and a refusal must not pass for an answer."""
+    seen = []
+
+    class Libc:
+        answer = 7
+
+        def syscall(self, *a):
+            seen.append((a[0], a[1], a[2].raw, a[3]))
+            ctypes.set_errno(errno.EPERM)
+            return self.answer
+    monkeypatch.setattr(g, "libc", Libc())
+    assert g.bpf(5, b"abc" * 37) == 7 and seen == [(321, 5, (b"abc" * 37).ljust(160, b"\0"), 160)]
+    monkeypatch.setattr(Libc, "answer", -1)
+    with pytest.raises(PermissionError):
+        g.bpf(28, bytes(16))
+
+
+def test_the_names_that_only_a_real_kernel_knows(g):
+    assert g.HOOK == "bpf_lsm_sb_set_mnt_opts" and g.BINDERFS == 0x6C6F6F70
+    assert str(g.BTF) == "/sys/kernel/btf/vmlinux" and str(g.PIN) == "/sys/fs/bpf/tgos-android-driver"
 
 
 @pytest.mark.parametrize("change, says", [
@@ -153,10 +203,39 @@ def test_a_second_start_changes_nothing_and_another_machine_is_left_alone(g, mon
     assert g.main() == 0 and not calls and "in already" in capsys.readouterr().out
 
 
-def test_the_unit_and_the_build():
-    unit, build = UNIT.read_text(), (REPO / "image/build/build.sh").read_text()
-    for line in ("ConditionPathExists=/sys/kernel/btf/vmlinux", "Before=systemd-user-sessions.service", "Type=oneshot", "RemainAfterExit=yes", "ExecStart=/usr/libexec/tgos/tgos-android-driver",
-                 "CapabilityBoundingSet=CAP_BPF CAP_PERFMON CAP_SYS_ADMIN"):
-        assert f"\n{line}\n" in unit
-    assert "[Install]" not in unit and " tgos-android-driver.service " in re.search(r"^for u in .*tgos-bootentries.service.*$", build, re.M)[0]
+def test_the_unit():
+    unit = UNIT.read_text()
+    assert [line for line in unit.splitlines() if line and not line.startswith("#")] == [
+        "[Unit]", "Description=TGOS: keep programs away from Android's kernel driver", "Documentation=file:///usr/share/doc/tgos/image-README.md", "RequiresMountsFor=/sys/fs/bpf",
+        "Before=systemd-logind.service systemd-user-sessions.service",          # logind starts what lingering accounts have, before any login
+        "[Service]", "Type=oneshot", "RemainAfterExit=yes", "ExecStart=/usr/libexec/tgos/tgos-android-driver", "TimeoutStartSec=30",
+        "CapabilityBoundingSet=CAP_BPF CAP_PERFMON CAP_SYS_ADMIN", "ProtectHome=yes", "PrivateNetwork=yes", "PrivateTmp=yes"]
+
+
+GOOD = """CONFIG_ANDROID_BINDER_IPC=y
+CONFIG_ANDROID_BINDERFS=y
+CONFIG_BPF_LSM=y
+CONFIG_DEBUG_INFO_BTF=y
+CONFIG_LSM="lockdown,yama,integrity,selinux,bpf,landlock"
+"""
+
+
+@pytest.mark.parametrize("change, stops", [
+    (("", ""), False), (("BPF_LSM=y", "BPF_LSM=n"), True), (("CONFIG_DEBUG_INFO_BTF=y", "# CONFIG_DEBUG_INFO_BTF is not set"), True), ((",bpf,landlock", ",landlock"), True), ((",bpf,", ",bpfilter,"), True),
+    (("integrity,selinux,bpf,landlock", "selinux,bpf"), False), (('"lockdown,yama,integrity,selinux,bpf,landlock"', '"bpf"'), False),
+    ((GOOD, "# CONFIG_ANDROID_BINDER_IPC is not set\n"), False), ((GOOD, "CONFIG_ANDROID_BINDER_IPC_RUST=y\n"), True),
+], ids=["as Fedora has it", "no BPF LSM", "no description of the types", "bpf not among the LSMs", "a name that begins alike", "bpf as the last", "bpf alone", "no such driver", "the driver in Rust, and nothing else"])
+def test_the_build_stops_at_a_kernel_that_has_the_driver_and_cannot_have_the_guard(tmp_path, change, stops):
+    build = (REPO / "image/build/build.sh").read_text()
+    step = re.search(r"^for c in /usr/lib/modules/\*/config; do\n  if grep -qE '\^CONFIG_ANDROID_BINDER.*?^done$", build, re.M | re.S)[0]
+    config = tmp_path / "usr/lib/modules/7.3.9-1/config"
+    config.parent.mkdir(parents=True)
+    config.write_text(GOOD.replace(*change) if change[0] else GOOD)
+    p = subprocess.run(["bash", "-euo", "pipefail", "-c", step.replace("/usr/lib/modules/", f"{tmp_path}/usr/lib/modules/")], capture_output=True, text=True, timeout=30)
+    assert (p.returncode, "tgos-android-driver cannot work with this kernel" in p.stderr) == ((1, True) if stops else (0, False)), p
+
+
+def test_the_build_starts_it():
+    build = (REPO / "image/build/build.sh").read_text()
+    assert " tgos-android-driver.service " in re.search(r"^for u in .*tgos-bootentries.service.*$", build, re.M)[0]
     assert PROGRAM.stat().st_mode & 0o111 and "/usr/libexec/tgos/tgos-android-driver" in build

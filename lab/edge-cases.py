@@ -1843,6 +1843,9 @@ def androids_driver_and_programs(v: Edge):
     ways of mounting, and never opened."""
     state = v.out("systemctl is-active tgos-android-driver.service; journalctl -b -o cat -u tgos-android-driver.service")
     v.r.check(state.split()[:1] == ["active"], f"the guard is in: {state[-600:]}")
+    said = v.out("systemctl show -P ActiveEnterTimestampMonotonic tgos-android-driver.service; systemctl show -P ExecMainStartTimestampMonotonic systemd-logind.service")
+    when = [int(x) for x in said.split() if x.isdecimal()]
+    v.r.check(len(when) == 2 and 0 < when[0] <= when[1], f"and it was before logind, which starts what lingering accounts have: {' '.join(said.split())} microseconds after the kernel")
     may = v.out(MOUNTS).split()
     v.r.say(f"a program without root mounts, in a user namespace of its own: {' '.join(may)}")
     v.r.check("tmpfs" in may and "proc" in may, "what containers and Flatpak need is among them")
@@ -1858,11 +1861,13 @@ def androids_driver_and_programs(v: Edge):
 
 @case("KI-212", 15)
 def a_driver_that_hands_out_the_processor(v: Edge):
-    """Bazzite loads ryzen_smu at every start, with which root writes registers that the kernel's lockdown refuses on every other way (D-243). Protected Gaming Mode refuses the driver, for root too;
+    """Bazzite loads ryzen_smu at every start, with which root writes registers that the kernel's lockdown refuses on the other ways that are known here (D-243). Protected Gaming Mode refuses the driver, for root too;
     General Mode loads it only when root says so. (On this PC the driver finds no AMD processor of its kind and has nothing to hand out: this shows whether it is loaded.)"""
     here = lambda: "ryzen_smu" in v.out("cut -d' ' -f1 /proc/modules").split()
     v.r.check("Current boot: protected" in v.out("tgos mode status"), "the PC runs in Protected Gaming Mode")
     v.r.check("module_blacklist=ryzen_smu" in v.out("cat /proc/cmdline").split(), "its kernel command line refuses the driver")
+    said = v.out("sudo cat /sys/module/kernel/parameters/module_blacklist").strip()
+    v.r.check(said == "ryzen_smu", f"and the kernel took that word, not another of the same name: {said[-200:]}")
     start = v.out("cat /usr/lib/modules-load.d/ryzen_smu.conf; systemctl is-active systemd-modules-load.service").split()
     v.r.check(start == ["ryzen_smu", "active"] and not here(), f"Bazzite's line asks for it at the start, systemd passes the line over, and it is not loaded: {start}")
     said = v.out("sudo modprobe ryzen_smu 2>&1; xz -dc /usr/lib/modules/$(uname -r)/extra/ryzen_smu/ryzen_smu.ko.xz >/var/tmp/lab.ko; sudo insmod /var/tmp/lab.ko 2>&1; rm /var/tmp/lab.ko")
@@ -1890,7 +1895,8 @@ KNOCK = "import socket, sys\nfor p in sys.argv[1:]:\n s = socket.socket(); s.set
 
 @case("KI-269", 15)
 def what_another_computer_reaches(v: Edge):
-    """Which programs of a PC with an open desktop wait for other computers, after fwupd's daily look for new lists, and which of them the firewall lets another computer reach. Needs the internet."""
+    """Which programs of a PC with an open desktop wait for other computers, after fwupd's daily look for new lists: over TCP and UDP. Then which of the TCP ports the firewall lets another computer
+    reach, over IPv4. (UDP gives no answer that tells an open port from a closed one, so those are only listed.) Needs the internet."""
     v.out("sudo systemctl unmask plasmalogin.service; printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
     v.restart()
     v.r.check(v.ssh("for i in $(seq 180); do pgrep -u $USER -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0, "the desktop is open")
@@ -1910,7 +1916,7 @@ def what_another_computer_reaches(v: Edge):
           "sudo ip netns exec lab ip addr add 10.88.0.2/24 dev lab1; sudo ip netns exec lab ip link set lab1 up; sleep 3; sudo firewall-cmd --get-default-zone")
     tcp = sorted({port.split()[1] for ports in found.values() for port in ports if port.startswith("tcp")}, key=int)
     said = v.out(f"echo {base64.b64encode(KNOCK.encode()).decode()} | base64 -d | sudo ip netns exec lab python3 - {' '.join(tcp)} 2>&1")
-    v.r.say("another computer reaches: " + (", ".join(f"{name} at {p}" for p in tcp if f"{p} open" in said.splitlines() for name, ports in sorted(found.items()) if f"tcp {p}" in ports) or "nothing"))
+    v.r.say("another computer reaches over TCP: " + (", ".join(f"{name} at {p}" for p in tcp if f"{p} open" in said.splitlines() for name, ports in sorted(found.items()) if f"tcp {p}" in ports) or "nothing"))
     v.r.check("22 open" in said.splitlines(), f"the way from there to the PC is open (the lab's own sshd answers): {' '.join(said.split())[-300:]}")
     v.out("sudo ip link del lab0; sudo ip netns del lab")
     more = sorted(set(found) - set(WAITS))

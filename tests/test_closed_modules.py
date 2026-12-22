@@ -13,6 +13,8 @@ from pathlib import Path
 
 import pytest
 
+from tgos.policy import cmdline
+
 REPO = Path(__file__).resolve().parents[1]
 FILES = REPO / "image/files/usr/lib/modprobe.d"
 CHECK = REPO / "image/build/modules-check.py"
@@ -202,3 +204,28 @@ def test_the_driver_that_hands_root_the_processors_registers_comes_by_no_hardwar
 def test_protected_gaming_mode_refuses_the_driver_by_its_own_name():
     words = [w for w in (REPO / "data/protected-kargs.conf").read_text().splitlines() if w.startswith("module_blacklist=")]
     assert words == ["module_blacklist=ryzen_smu"]
+
+
+def test_a_second_word_of_that_name_in_the_images_parameters_stops_the_build(image):
+    folder = image / "usr/lib/bootc/kargs.d"
+    folder.mkdir(parents=True)
+    (folder / "50-tgos.toml").write_text('kargs = ["lockdown=integrity", "module_blacklist=ryzen_smu"]\n')
+    (folder / "10-base.toml").write_text('# module_blacklist=x would be another\nkargs = ["quiet rhgb modprobe.blacklist=nouveau"]\n')
+    assert mc.judge(image)[0] == []
+    (folder / "10-base.toml").write_text('kargs = ["quiet module-blacklist=nouveau"]\n')
+    assert mc.judge(image)[0] == ["/usr/lib/bootc/kargs.d has module-blacklist=nouveau and module_blacklist=ryzen_smu; the kernel keeps only the last"]
+
+
+@pytest.mark.parametrize("line, lost", [
+    ("rw module_blacklist=ryzen_smu", None), ("rw module_blacklist=ryzen_smu module_blacklist=nouveau", "ryzen_smu"), ("rw module_blacklist=ryzen_smu module_blacklist=", "ryzen_smu"),
+    ("rw module_blacklist=hid_sensor_hub module_blacklist=ryzen_smu", "hid_sensor_hub"), ("rw module_blacklist=a,ryzen_smu,b module-blacklist=b", "a, ryzen_smu"),
+    ("rw module_blacklist=ryzen_smu module_blacklist=nouveau,ryzen_smu", None), ("rw module_blacklist=ryzen_smu module_blacklist=ryzen_smu", None),
+    ("rw module_blacklist=ryzen_smu module_blacklist", None), ("rw module_blacklist=ryzen_smu module_blacklist=" + "x" * 1025, None), ("rw module_blacklist=ryzen_smu module_blacklist=" + "x" * 1024, "ryzen_smu"),
+    ("rw module_blacklist=ryzen_smu -- module_blacklist=nouveau", None), ("rw modprobe.blacklist=nouveau module_blacklist=ryzen_smu modprobe.blacklist=hid_sensor_hub", None),
+], ids=["TGOS's word", "a later word", "a later empty one", "an earlier word", "two lists", "both in the last", "twice the same", "a bare word", "too long for the kernel", "just not too long", "for init", "modprobe's words"])
+def test_k6_says_when_a_later_word_takes_the_drivers_name_away(line, lost):
+    """The kernel keeps the last module_blacklist= of its line (kernel/params.c, param_set_charp()); systemd reads them all. Nothing counts it: no check asks for the word."""
+    found = cmdline.k6_findings(cmdline.parse(line))
+    said = [t for t in found.advisory if "module_blacklist" in t]
+    assert not any("module_blacklist" in t for t in found.gating)
+    assert (len(said) == 1 and f"so it does not refuse {lost} - not counted" in said[0]) if lost else not said

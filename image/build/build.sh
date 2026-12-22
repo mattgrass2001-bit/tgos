@@ -146,6 +146,18 @@ if [[ -e /usr/lib/systemd/system/passim.service ]]; then
   ln -s /dev/null /etc/systemd/system/passim.service
 fi
 
+# --- 6f. Bazzite's fix for the keyboard of Framework laptops with an Intel processor refuses a driver by `module_blacklist=`. The kernel keeps only the last word of that name, and TGOS's
+# is one too (D-243). `modprobe.blacklist=` does the same for this driver, which nothing asks for by its name, and all words of that name count. A laptop that has the old word goes through
+# Bazzite's setup once more, which puts the new one in its place and restarts the PC, as it does after a new installation.
+setup=/usr/libexec/bazzite-hardware-setup
+if grep -q module_blacklist "$setup"; then
+  sed -i -e 's|"--append-if-missing=module_blacklist=hid_sensor_hub"|"--append-if-missing=modprobe.blacklist=hid_sensor_hub" "--delete-if-present=module_blacklist=hid_sensor_hub"|' \
+    -e 's|! $KARGS =~ "hid_sensor_hub"|! $KARGS =~ "modprobe.blacklist=hid_sensor_hub"|' \
+    -e '/^HWS_VER_RAN=/a if grep -q GenuineIntel /proc/cpuinfo && [[ "$(cat /sys/devices/virtual/dmi/id/chassis_vendor)" == Framework && " $(cat /proc/cmdline) " == *" module_blacklist=hid_sensor_hub "* ]]; then HWS_VER_RAN=; fi' "$setup"
+  [[ "$(grep -c '"--append-if-missing=modprobe.blacklist=hid_sensor_hub" "--delete-if-present=module_blacklist=hid_sensor_hub"' "$setup") $(grep -cF '! $KARGS =~ "modprobe.blacklist=hid_sensor_hub"' "$setup") $(grep -c '^if grep -q GenuineIntel' "$setup") $(grep -c module_blacklist "$setup")" == "1 1 1 2" ]] && bash -n "$setup" ||
+    { echo "$setup uses module_blacklist= in another way than the one that was read for D-243" >&2; exit 1; }
+fi
+
 # --- 7. packaging hooks: every packaging/*/install.sh (e.g. the security dashboard) ---------------------------
 shopt -s nullglob
 for inst in "$CTX"/packaging/*/install.sh; do
