@@ -9,7 +9,8 @@ repeat them. Delete it when 0.1.9 is released.
 - **Code:** `dev` at or after `44da939` holds what 0.1.9 has so far. It includes GRUB 2.12-84 on the GRUB list and the shown check
   SB-5 (E-381, `87e7b650`), tracefs on protected starts (KI-228, `672b188`), one attestation key per verifier (D-182, `ca72ef4`) and
   the desktop's share of graphics memory (KI-245, `4d19dd0`). PR 228 (KI-250, KI-251, `a9a7836`), PR 243 (KI-230,
-  `fec1ff47`) and PR 245 (KI-252, KI-253, `565a0e2`) are in too. Still open: PR 200 (D-135's documents).
+  `fec1ff47`), PR 245 (KI-252, KI-253, `565a0e2`), PR 248 (posture word v2, D-216, `e902c0f7`), PR 246 (KI-231, `033a7b00`),
+  PR 250 (KI-260, D-217, `366fb07a`) and PR 252 (D-218, `9855188f`) are in too. Still open: PR 200 (D-135's documents).
 - **`main`:** it has no commit that `dev` lacks since PR 232 merged it in, so the release can bring `main` forward to the tagged
   commit.
 - **Version:** `dev` still says 0.1.8 (`src/tgos/__init__.py`, `image/Containerfile`). `data/reference/boot-files.json` has no
@@ -40,9 +41,8 @@ repeat them. Delete it when 0.1.9 is released.
       the first start, `bootloader-update.service` copies 2.12-84, and 2.12-84 boots the second start **[UNTESTED]**. The results
       go to the audit thread. `journalctl -b -u bootloader-update.service` must not say "was not updated" (D-179's room check), and
       `findmnt /boot/efi` must show the EFI partition. Record too whether the VM's db holds Microsoft UEFI CA 2023 (`tgos status`, D-080) and
-      `journalctl -b -u bootloader-update.service`: bootupd 0.3.2 refuses every update without that certificate when Secure
-      Boot is on ([source](evidence/boot-loaders/e381/bootupd-0.3.2-update-gate.txt), KI-260), and then 2.12-83 stays. If the run shows
-      something else, the audit thread corrects KI-260's row.
+      `journalctl -b -u bootloader-update.service`. The lab's OVMF holds that certificate (KI-73), so this VM takes bootupd's own
+      path; the case without it is step 11.
    3. After a login on the installed VM, `systemctl --user status tgos-desktop-vram` is active (KI-245; in a VM without a
       graphics card's memory it says "Nothing to do").
    4. The build's log names `grub2-2.12-84.fc45`, or the SB-5 line in the notes is dropped.
@@ -66,6 +66,14 @@ repeat them. Delete it when 0.1.9 is released.
       `/run/motd.d/boot-status`, and that file holds greenboot's line of this start. `sudo ausearch -m avc -ts boot -i` and
       `sudo journalctl -b -k --grep "avc:  denied"`, both kept whole, show no denial that names `motd` or `boot-status`
       **[UNTESTED]** with SELinux. The results go to the recovery thread (the owner's update and recovery edge cases).
+   10. Posture word v2 ([D-216](docs/decisions.md#d-216)): `lsinitrd` of the TGOS initramfs lists `amdgpu.ko`, and on a protected
+       start `journalctl -b -u tgos-measure-deployment` shows `tgos-posture:v2;`. Record K-13's status. The results go to the
+       audit thread.
+   11. **Before the tag:** the case a-firmware-without-the-2023-certificate on GitHub's machines (the 1.0 edge-case thread) on a
+       developer build at or after `366fb07a` ([D-217](docs/decisions.md#d-217), KI-260): GRUB 2.12-84 on the EFI partition, the unit's
+       journal with bootupd's static-config migration, `ostree config get sysroot.bootloader` before and after, and on the next
+       protected start K-10 and the count. Its result fills RELEASE-RUN-KI260-LEVEL. If K-10 or the count fails there, 0.1.9 is
+       not tagged with PR 250.
 7. **Records:** experiment row E-286 (the release thread's block), `evidence/M5/0.1.9/`, [docs/status.md](docs/status.md), and
    the notes' placeholders.
 8. **Publishing** ([publishing a version](docs/build-and-test.md#publishing-a-version)):
@@ -79,10 +87,11 @@ repeat them. Delete it when 0.1.9 is released.
 
 ## Open points of the release notes
 
+- KI-260: RELEASE-RUN-KI260-LEVEL becomes "VIRTUAL, a lab VM with the 2011 certificates only" if step 6.11 holds.
 - SB-5: keep the line only if step 6.4 holds. Its timing sentence needs step 6.2's result; until then the placeholder
   RELEASE-RUN-SB5-LEVEL stands.
 - D-135's `met` on a PC: only after step 8's PC start. Until then the notes say nothing about it.
-- The IMA line (D-133): lab case G of 2026-12-22 started with `ima_policy=critical_data` (VIRTUAL, `c49ddf4`; its records PR follows). The device-mapper part stays from the kernel's source.
+- The IMA line (D-133): lab case G of 2026-12-22 started with `ima_policy=critical_data` (VIRTUAL, `c49ddf4`; records merged in PR 239). The device-mapper part stays from the kernel's source.
 - The `<uuid>` line has limits that it does not name: a configuration variable in PCR 1 is still sent whole, the verifier's stored
   evidence still holds the UUIDs, and no real firmware log was tried.
 - K-11 and K-13: the notes say "shown and not counted" and nothing more until step 6.7's first judged start.
