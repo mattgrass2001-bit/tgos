@@ -51,7 +51,7 @@ a list of the versions that failed here, by the digest of their image:
                 clears the count, as greenboot does after every passing check. When the count ends, GRUB starts the previous version,
                 greenboot makes it the default, and `record` puts the update on the list.
                 Only after a start whose check passed (record's note of this start), so that a PC on which greenboot's check never
-                finishes is not kept on an old version for good. Not when ostree will not write the update (its finalization is
+                finishes is not kept on an old version for good; or while a count of `arm-next` runs, which began after such a start (D-213). Not when ostree will not write the update (its finalization is
                 locked: D-086, `bootc upgrade --download-only`), and not while greenboot counts failed starts of the running version.
                 When greenboot set no trigger although an update is loaded, this sets it too, with the name that bootc gives the update
                 (KI-186, D-162): on a PC with layered packages greenboot asks rpm-ostree, whose service ends itself after a minute and
@@ -1208,19 +1208,22 @@ def arm() -> int:
     # greenboot's check has failed for good, and a person can still use this version. With the ended count GRUB would pass over the update, which
     # may be the one that repairs this PC, and after `rest` an update that never starts would hold it.
     failed = env.get(COUNT[0], "") in ("0", "-1") or at_rest(env.get(COUNT[0], ""))
-    if not checked_now() and not failed:
+    counted = env.get(COUNTED, "")
+    ours = counted.startswith(RUNNING)                      # `arm-next` counted from this start's check on (D-176): the update takes over
+    # So it is when the check passed in an earlier start only, and this one ended without a check: a full disk, for one (KI-252). GRUB would count the
+    # update's starts on the rest of the running version's count, and at its end nobody could tell whose starts they were (KI-253, D-213).
+    passed = checked_now()
+    if not passed and not failed and not (ours and env.get(COUNT[0], "") != ""):
         log(5, "greenboot's check has not passed in this start (no note of `record` for it): the starts of the loaded update are not "
                "counted, as before (D-112)")
         return 0
     expected = env.get(TRIGGER[0], "")
-    counted = env.get(COUNTED, "")
-    ours = counted.startswith(RUNNING)                      # `arm-next` counted from this start's check on (D-176): the update takes over
     if ours and expected == version(counted):
         expected = ""                                       # the trigger is still arm-next's: greenboot named no update (below)
     who = expected[:19] or "(greenboot's trigger names none)"
     if LOCKED.exists():
         log(6, f"the loaded update {who} is locked and will not be written into the boot menu (D-086): its starts are not counted")
-        return count_next(env) if ours else 0
+        return count_next(env) if ours and passed else 0
     if env.get(COUNT[0], "") != "" and not ours and not failed:
         log(5, f"greenboot counts failed starts of the running version (boot_counter={env[COUNT[0]]}): left to greenboot; the starts "
                f"of {who} are not counted")

@@ -189,6 +189,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-210](#d-210) | An update that did not get into the boot menu is told at the login, on the Updates page and in `status`, with the reason | accepted | 2026-12-22 |
 | [D-211](#d-211) | The help screen for the kernel's key opens by itself also while an update is pending: it is GRUB's second fallback, after the other version | accepted | 2026-12-22 |
 | [D-212](#d-212) | greenboot's line for the login is kept in memory, so that a full disk does not end the start-up check before it began | accepted | 2026-12-22 |
+| [D-213](#d-213) | An update that is loaded in a start whose check did not run gets a count of its own when the running version has one | accepted | 2026-12-22 |
 | [D-215](#d-215) | TGOS baseline 1: 19 checks passed on a basis the TPM binds, and no failure the attester reports; every signed result judges it, and `tgos verify-result --require-baseline 1` asks for it; a released version never changes | accepted; `dev` (0.1.9) | 2026-12-22 |
 
 ## Records
@@ -5865,6 +5866,24 @@ names it (2026-12-22).**
 - **Consequences:** the link is made at a start with room. A PC whose disk is already full at its first start of 0.1.9 gets it at the first start after room was made. The build stops
   when greenboot's program no longer has that path or nothing makes `/run/motd.d`.
 - **Evidence:** E-454, [record](../evidence/update-recovery-edges/README.md), `tests/test_greenboot_motd.py`.
+
+### D-213
+**An update that is loaded in a start whose check did not run gets a count of its own when the running version has one (2026-12-22).**
+- **Status:** accepted; `dev` (0.1.9). It amends [D-112](#d-112) and [D-176](#d-176).
+- **Situation:** `arm` counted an update's first starts only when greenboot's check had passed in the very start that loaded it (D-112). Since D-176 the
+  running version's own next starts are counted from its last passing check on, and that count goes on through starts without a check. An update that was
+  loaded in such a start therefore began with what was left of it: three starts, two, or one. Its end brought the PC back, but it named the running version, so
+  the update was not listed as failed and nobody was told. The next daily update loaded it again, every day (KI-253).
+- **Decision:** when the count in GRUB's environment is the running version's (`tgos_counted=running:…`), `arm` starts the update's count, whether the check has
+  passed in this start or not.
+- **Why:** such a count is written only after a check that passed. So the running version did work here, and the reason of D-112 not to count (a PC on which the check never ends would
+  be kept on an old version for good, without a word) does not apply: that PC has no such count, or this count takes it back anyway.
+- **Rejected alternatives:**
+  1. Giving the ended count to the update afterwards, in `settle`. It cannot tell how many starts the update had: with one left, it had a single one.
+  2. Counting always. D-112's reason stands where no start of the running version ever passed.
+- **Consequences:** a locked update (D-086) in such a start changes nothing: the running version's count goes on.
+- **Evidence:** E-454, `tests/test_edge_recovery.py` (every number of starts without a check, four kinds of updates, power cuts at each write of the restart), and the
+  image's real programs ([record](../evidence/update-recovery-edges/README.md)).
 
 ### D-215
 

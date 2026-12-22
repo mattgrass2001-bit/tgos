@@ -9,6 +9,7 @@ OLDER.raw is a disk of lab/cloud/install-disk.sh with the version "older" of lab
 Level: UNIT with real programs (pc.py says what is not real). Results: $LAB_OUT, else ./lab-out/soft/.
 """
 import argparse
+import base64
 import fcntl
 import hashlib
 import importlib.util
@@ -450,6 +451,7 @@ def no_room_for_greenboots_line(v: SoftEdge):
         if not v.names().startswith("*good"):
             break
     v.r.check(v.names().startswith("*older"), "without the link the PC goes back to the version before, although the update works")
+    v.r.say("--- " + v.out("/usr/libexec/tgos/tgos-failed-updates status"))
     v.revert("base")
     v.start()
     v.out(f"rm -f /etc/tmpfiles.d/{name}; cat >/etc/tmpfiles.d/{name} <<'EOF'\n{(ec.REPO / 'image/files/usr/lib/tmpfiles.d' / name).read_text()}EOF")
@@ -467,6 +469,31 @@ def no_room_for_greenboots_line(v: SoftEdge):
     v.update("good")
     v.restart()
     v.runs("good", "an update arrives")
+
+
+@case("2.2 1.1")
+def a_broken_update_after_a_start_without_a_check(v: SoftEdge):
+    """The disk is full at a start, so greenboot does not check it. There is room again, and in the same session comes an update that never starts. It has to
+    get starts of its own, and be told and skipped afterwards (KI-253). LAB_PROGRAM: a tgos-failed-updates to try instead of the image's."""
+    line, mine = "/etc/motd.d/boot-status", os.environ.get("LAB_PROGRAM")
+    v.out("ln -sf /dev/null /etc/tmpfiles.d/tgos-greenboot-motd.conf")
+    v.update("good")                                       # with a single version on the PC nothing is counted
+    v.restart()
+    v.runs("good", "two versions on the PC")
+    v.out(f"[ ! -L {line} ] || rm {line}; echo x >{line}; chattr +i {line}")
+    v.restart()
+    v.r.say(f"--- greenboot's check: {v.out('systemctl show -P ActiveState greenboot-healthcheck.service')}; {v.out('grub2-editenv - list | xargs')}")
+    v.out(f"chattr -i {line}")
+    v.update("hang")
+    if mine:
+        v.out(f"base64 -d >/run/lab-program <<'EOF'\n{base64.b64encode(Path(mine).read_bytes()).decode()}\nEOF\nchmod 755 /run/lab-program; "
+              "mount --bind /run/lab-program /usr/libexec/tgos/tgos-failed-updates")
+    v.ssh("systemctl reboot --no-block", 30)
+    starts = v.until_login()
+    v.r.check(starts == ["stopped"] * 4 + ["login"], f"the update got four starts: {starts}")
+    v.runs("good", "the version before runs again")
+    said = v.out("/usr/libexec/tgos/tgos-failed-updates status; cat /run/tgos/update-notice.json")
+    v.r.check("count_ended" in said, f"and the person is told, and updates skip it: {said}")
 
 
 @case("2.2 1.7")

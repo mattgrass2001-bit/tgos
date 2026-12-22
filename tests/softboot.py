@@ -83,6 +83,7 @@ class PC:
          dies    never reaches greenboot (a panic, an emergency shell, a hang, a protected start that stops)
          fails   greenboot's check fails
          noload  GRUB cannot load its kernel
+         unchecked  the system can be used, but greenboot ends before its checks, without a restart (the disk is full: KI-252)
     The state that survives a restart is `state()`: the boot menu, GRUB's environment, TGOS's list, and whether the last start's journal
     says "Rollback successful"."""
 
@@ -254,6 +255,9 @@ class PC:
             self.journal.append("FALLBACK BOOT DETECTED! Default bootc deployment has been rolled back.")
         elif env.get(FALLBACK) == "1":                                                    # BootState::NormalBoot
             self.unset(FALLBACK)
+        if self.kinds[self.booted] == "unchecked":
+            self.tgos_if_there("rest")
+            return "unchecked"
         if self.kinds[self.booted] == "ok":
             self.checked = True
             self.tgos("record")                                                           # green.d
