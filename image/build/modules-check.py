@@ -18,6 +18,7 @@ import sys
 from pathlib import Path
 
 CLOSED = tuple("""
+    bonding tls
     sctp sctp_diag rds smc smc_diag tipc tipc_diag rxrpc kafs af_key kcm atm mpls_router mpls_iptunnel l2tp_ip l2tp_ip6 l2tp_eth nfc
     ieee802154_socket ieee802154_6lowpan can_bcm can_isotp can_j1939 vcan vxcan openvswitch ip_vs xt_ipvs batman_adv gtp pfcp amt
     bareudp hsr virt_wifi

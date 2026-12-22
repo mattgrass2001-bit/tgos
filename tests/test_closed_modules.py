@@ -1,7 +1,8 @@
-"""image/build/modules-check.py and the two modprobe.d files (KI-261, D-220): no program makes the kernel load a module that TGOS closes.
+"""image/build/modules-check.py and TGOS's modprobe.d files (KI-261, D-220, D-221): no program makes the kernel load a module that TGOS closes.
 
-The kernel here is a small one with the lines that matter, as they stand in the module indexes of 7.3.6-ogc4.1.fc45.x86_64 (evidence/fixes/closed-modules/ has the runs on the
-whole base). `modprobe` is a stand-in, a program that answers as kmod does for these lines."""
+The kernel here is a small one: the index lines of the closed modules, of what they need and of a few others, cut from the module indexes of 7.3.9-ogc1.1.fc45.x86_64
+(tests/fixtures/kernel-modules; evidence/fixes/closed-modules/ has the runs on the whole base). `modprobe` is a stand-in, a program that answers as kmod does for these
+lines."""
 import importlib.util
 import os
 import re
@@ -15,34 +16,14 @@ import pytest
 REPO = Path(__file__).resolve().parents[1]
 FILES = REPO / "image/files/usr/lib/modprobe.d"
 CHECK = REPO / "image/build/modules-check.py"
-KVER = "7.3.6-ogc4.1.fc45.x86_64"
+KVER = "7.3.9-ogc1.1.fc45.x86_64"
+INDEXES = REPO / "tests/fixtures/kernel-modules"
 spec = importlib.util.spec_from_file_location("modules_check", CHECK)
 mc = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mc)
 
-DEP = {
-    "kernel/net/tls/tls.ko": "", "kernel/drivers/net/bonding/bonding.ko": "kernel/net/tls/tls.ko", "kernel/net/sctp/sctp.ko": "kernel/net/ipv4/udp_tunnel.ko",
-    "kernel/net/ipv4/udp_tunnel.ko": "", "kernel/net/sctp/sctp_diag.ko": "kernel/net/sctp/sctp.ko kernel/net/ipv4/udp_tunnel.ko", "kernel/net/rds/rds.ko": "",
-    "kernel/net/rxrpc/rxrpc.ko": "kernel/net/ipv4/udp_tunnel.ko", "kernel/fs/afs/kafs.ko": "kernel/net/rxrpc/rxrpc.ko kernel/net/ipv4/udp_tunnel.ko", "kernel/net/key/af_key.ko": "",
-    "kernel/drivers/net/wireguard/wireguard.ko": "kernel/net/ipv4/udp_tunnel.ko", "kernel/drivers/net/ethernet/mellanox/mlx5/core/mlx5_core.ko": "kernel/net/tls/tls.ko",
-    "extra/xone/xone-dongle.ko.xz": "",
-}
-ALIAS = """# Aliases extracted from modules themselves.
-alias rtnl-link-bond bonding
-alias tcp-ulp-tls tls
-alias tls tls
-alias net-pf-2-proto-132 sctp
-alias net-pf-10-proto-132 sctp
-alias net-pf-16-proto-4-type-2-132 sctp_diag
-alias net-pf-21 rds
-alias net-pf-33 rxrpc
-alias fs-afs kafs
-alias net-pf-15 af_key
-alias rtnl-link-wireguard wireguard
-alias pci:v000015B3d00001013sv*sd*bc*sc*i* mlx5_core
-alias usb:v045Ep02E6d*dc*dsc*dp*ic*isc*ip*in* xone_dongle
-"""
-HARDWARE = ["mlx5_core (tls)"]
+ALIAS = (INDEXES / "modules.alias").read_text()
+HARDWARE = ["csiostor (tls)", "cxgb4 (tls)", "mlx5_core (tls)"]
 MODPROBE = '''#!{python}
 # As kmod: an alias of a module that a blacklist line names is not followed, a module's own name is, and what a module needs comes with it.
 import re, sys
@@ -66,9 +47,8 @@ def image(tmp_path):
     root = tmp_path / "image"
     folder = root / "usr/lib/modules" / KVER
     folder.mkdir(parents=True)
-    (folder / "modules.dep").write_text("".join(f"{m}: {n}".rstrip() + "\n" for m, n in DEP.items()))
-    (folder / "modules.alias").write_text(ALIAS)
-    (folder / "modules.softdep").write_text("# Soft dependencies extracted from modules themselves.\nsoftdep csiostor pre: cxgb4\n")
+    for name in ("dep", "alias", "softdep"):
+        shutil.copy(INDEXES / f"modules.{name}", folder)
     (folder / "modules.builtin").write_text("kernel/fs/ext4/ext4.ko\nkernel/net/ipv6/ipv6.ko\n")
     (root / "etc/modprobe.d").mkdir(parents=True)
     shutil.copytree(FILES, root / "usr/lib/modprobe.d")
@@ -90,17 +70,37 @@ def test_the_files_close_every_module_of_the_check_and_nothing_else(image):
 def test_without_the_files_each_request_of_a_program_is_named(image):
     shutil.rmtree(image / "usr/lib/modprobe.d")
     bad, _ = mc.judge(image)
-    assert {re.search(r"asks for (\S+)", b)[1] for b in bad} == {a.split()[1] for a in ALIAS.splitlines()[1:]} - {"tls", "rtnl-link-wireguard"} - {
-        a.split()[1] for a in ALIAS.splitlines() if ":" in a}
+    needs = {mc.module_name(m): {mc.module_name(n) for n in n.split()} | {mc.module_name(m)} for m, n in (line.split(":") for line in (INDEXES / "modules.dep").read_text().splitlines())}
+    asked = {a: m for _, a, m in map(str.split, ALIAS.splitlines()[1:]) if ":" not in a and a != m}
+    assert {re.search(r"asks for (\S+)", b)[1] for b in bad} == {a for a, m in asked.items() if needs[m] & set(mc.CLOSED)} and len(bad) > 80
     assert f"{KVER}: a program that asks for rtnl-link-bond makes the kernel load bonding, and with it bonding, tls" in bad
 
 
+# What programs without root, or parts of the kernel, ask for by such a name and people use: Qualcomm's Wi-Fi 6 and 7 cards (their driver opens a socket of qrtr), VPNs, containers,
+# virtual machines, Waydroid, game streaming. The reasons are in D-221.
+KEPT = """qrtr l2tp_ppp pppox ppp_generic wireguard ip_vti ip6_vti xfrm_user xfrm_interface ovpn tun veth bridge macvlan ipvlan vxlan vrf ip_gre ip6_gre vsock nf_tables nfnetlink
+    can_raw uhid rfcomm bnep hidp sch_cake sch_fq_codel sch_htb sch_tbf sch_ingress cls_u32 cls_fw cls_flower cls_bpf cls_matchall act_mirred act_police act_gact act_bpf overlay fuse""".split()
+
+
+def test_what_people_use_stays_open():
+    assert not set(KEPT) & set(mc.CLOSED)
+
+
+def test_only_root_gets_a_line_discipline():
+    text = (REPO / "image/files/usr/lib/sysctl.d/60-tgos-line-disciplines.conf").read_text()
+    assert [line for line in text.splitlines() if line and not line.startswith("#")] == ["dev.tty.ldisc_autoload = 0"]
+
+
 TLS, PROTOCOLS, INDEX = "usr/lib/modprobe.d/tgos-closed-tls.conf", "usr/lib/modprobe.d/tgos-closed-protocols.conf", f"usr/lib/modules/{KVER}/modules."
+TRAFFIC = "usr/lib/modprobe.d/tgos-closed-traffic-control.conf"
 FAULTS = {
     "bonding is left open": (TLS, "blacklist bonding\n", "", "rtnl-link-bond makes the kernel load bonding, and with it bonding, tls"),
     "tls is left open": (TLS, "blacklist tls\n", "", "tcp-ulp-tls makes the kernel load tls"),
     "sctp_diag brings sctp": (PROTOCOLS, "blacklist sctp_diag\n", "", "net-pf-16-proto-4-type-2-132 makes the kernel load sctp_diag, and with it sctp, sctp_diag"),
     "kafs brings rxrpc": (PROTOCOLS, "blacklist kafs\n", "", "fs-afs makes the kernel load kafs, and with it kafs, rxrpc"),
+    "a queue is left open": (TRAFFIC, "blacklist sch_qfq\n", "", "net-sch-qfq makes the kernel load sch_qfq"),
+    "a part of an action is left open": (TRAFFIC, "blacklist act_meta_mark\n", "", "ife-meta-skbmark makes the kernel load act_meta_mark, and with it act_ife, act_meta_mark"),
+    "a virtual switch is left open": (PROTOCOLS, "blacklist openvswitch\n", "", "net-pf-16-proto-16-family-ovs_flow makes the kernel load openvswitch"),
     "an empty file in /etc hides TGOS's": ("etc/modprobe.d/tgos-closed-tls.conf", "", "# empty\n", "rtnl-link-bond makes"),
     "the lines stand in a hidden file": ("usr/lib/modprobe.d/.x.conf", "", "blacklist wireguard\nsoftdep wireguard pre: tls\n", None),
     "a new alias of a driver": (INDEX + "alias", "alias net-pf-21 rds\n", "alias net-pf-21 rds\nalias net-pf-99 mlx5_core\n", "net-pf-99 makes the kernel load mlx5_core, and with it tls"),

@@ -10,6 +10,8 @@
 #                                          with "installs-0.1.8", with the published installer of that version. "on-0.1.8" in front: on a PC with that version;
 #                                          "on-dev-COMMIT": with the developer build of that commit ("g" and 7 digits); "on-this-checkout": with today's developer
 #                                          build and this checkout's files over it (lab/github/this-checkout.sh), for a change that has no build yet;
+#                                          "on-this-build": with the whole image built here on the Bazzite base of lab/bases.sh, for a new base;
+#                                          "to-this-build": the cases that begin with an older version, from today's developer build to that image;
 #                                          "keys": lab/key-cases.py, on a PC whose update keys were made here. "from-0.1.6" in front: the cases that begin with
 #                                          an older version (that one) and update it to today's developer build; "from-nvidia": the same with the NVIDIA edition
 #                                          "sweep DIGEST intel|amd I N": part I of N of the kernel's parameter sweep (D-127) for the kernel of the Bazzite base
@@ -58,11 +60,25 @@ wait_for() {  # wait_for SECONDS COMMAND: in the PC, until it says yes
   done
 }
 
+this_build() {  # this_build NAME: the whole image, built from this checkout on the desktop base of lab/bases.sh, which comes in with Universal Blue's signature only
+  local rule=$W/rule dir=$STORE/oci/parent
+  step "the base, and TGOS built on it"
+  source "$REPO/lab/bases.sh"; base_rule "$rule"
+  skopeo --policy "$rule/policy.json" --registries.d "$rule/registries.d" copy --quiet --retry-times 3 --preserve-digests --remove-signatures \
+    --dest-shared-blob-dir "$STORE/blobs" "docker://$DESKTOP_BASE" "oci:$dir:x"
+  python3 "$REPO/lab/cloud/images.py" "$STORE" named parent "${DESKTOP_BASE#*@}"
+  unpacked parent >/dev/null; podman image unmount --all >/dev/null
+  "$REPO/lab/github/this-checkout.sh" build localhost/tgos:parent localhost/tgos:here "$DESKTOP_BASE"
+  python3 "$REPO/lab/cloud/images.py" "$STORE" built "$1" localhost/tgos:here parent
+}
+
 image() {  # image TAG: $root is where its files are
   local tag=${1:?TAG} repo=tgos
   case $tag in latest) repo=tgos-dev ;; nvidia) repo=tgos-nvidia-dev; tag=latest ;; dev-*) repo=tgos-dev; tag=${tag#dev-} ;; esac
   step "the image $repo:$tag"
-  if [[ $tag == this-checkout ]]; then
+  if [[ $tag == this-build ]]; then
+    this_build pc
+  elif [[ $tag == this-checkout ]]; then
     python3 "$REPO/lab/cloud/images.py" "$STORE" pull parent tgos-dev:latest
     unpacked parent >/dev/null; podman image unmount --all >/dev/null
     "$REPO/lab/github/this-checkout.sh" localhost/tgos:parent localhost/tgos:here
@@ -131,6 +147,10 @@ ready() {
       step "the version that it gets: tgos-dev:$1"
       python3 "$REPO/lab/cloud/images.py" "$STORE" pull new "tgos-dev:$1"
       unpacked new >/dev/null; podman image unmount --all >/dev/null ;;
+    to-this-build)
+      pc "$1"
+      this_build new
+      unpacked new >/dev/null; podman image unmount --all >/dev/null ;;
     installs) installer "$1" ;;
     installs-*) installer "${2#installs-}" ;;
     on-*) pc "${2#on-}" ;;
@@ -169,8 +189,8 @@ cases() {
   fi
   [[ $1 != on-* ]] || shift
   local from=(--image localhost/tgos:pc)
-  [[ $1 != from-* ]] || from=(--image localhost/tgos:new --before localhost/tgos:pc)
-  if [[ $1 != updates && $1 != from-* ]]; then
+  [[ $1 != from-* && $1 != to-* ]] || from=(--image localhost/tgos:new --before localhost/tgos:pc)
+  if [[ $1 != updates && $1 != from-* && $1 != to-* ]]; then
     step "cases: $*"
     python3 "$REPO/lab/edge-cases.py" run --installed --from installed "$@"
     return
