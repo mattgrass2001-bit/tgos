@@ -27,4 +27,5 @@ def walk(o, path=""):
     elif isinstance(o, list):
         for i, x in enumerate(o): walk(x, f"{path}[{i}]")
 walk(d)' 2>&1
-echo "## AVC denials in this start"; ausearch -m avc -ts boot 2>&1 | grep -E "^type=AVC" | head -20; journalctl -b --no-pager | grep -c "avc:  denied"
+echo "## AVC denials in this start: $(journalctl -b --no-pager | grep -c "avc:  denied"); by command, permission and contexts:"
+journalctl -b --no-pager | grep -o 'avc:  denied  { [^}]* } for  pid=[0-9]* comm="[^"]*".*scontext=[^ ]* tcontext=[^ ]* tclass=[^ ]*' | sed -E 's/pid=[0-9]+ //; s/(name|path|dev|ino)=[^ ]* //g' | sort | uniq -c | head -20

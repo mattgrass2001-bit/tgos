@@ -1,0 +1,24 @@
+
+=================== [02:02:46Z] (e2) 1. a General start; the object behind /usr/lib/systemd/systemd moved aside
+[lab 02:02:48] reverted tgos-dev to cb3-ready
+[lab 02:03:26] ssh is up after ~15s
+running
+e2-general: a new start answered: 20.05 s of uptime (boot f4ab1eae-2c47-4e82-8f0a-8a632374c873)
+running
+/boot: /dev/vda3
+the object: /sysroot/ostree/repo/objects/00/f2b218a9c9ba09ece7947e43f655b3689c5c480ac189037daef19aa93dcf96.file
+-rwxr-xr-x. 3 root root 192048 Jan  1  1970 /sysroot/ostree/lab-e-systemd.file
+moved
+
+=================== [02:04:10Z] (e2) 2. the protected start; systemd's fallback shell on the serial console
+[  OK  ] Reached target initrd-switch-root.target - Switch Root.
+[  OK  ] Stopped target tpm2.target - Trusted Platform Module.
+         Starting initrd-switch-root.service - Switch Root...
+78[!p[  !!  ] Failed to execute /sbin/init
+sh-5.3# 
+
+sh-5.3# 
+!! e2: next_entry not set from the shell
+
+STOPPED EARLY
+[lab 02:04:43] tgos-dev stopped

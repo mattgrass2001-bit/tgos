@@ -1,0 +1,153 @@
+# 2026-12-22T00:59:34Z, uptime 61.19, boot d7354b3afec2411bbbbbabca3caedae0
+## entry: tgos.mode=protected ostree=/ostree/boot.0/default/8ceec6817b6ef067e8d8ebd9779ffe1e211d367c644386324806c894a5a7496b/0 
+## PID 1: CapPrm:	000001fffffdffff CapEff:	000001fffffdffff CapBnd:	000001fffffdffff ; CAP_SYS_RAWIO (17) in CapBnd: 0
+## usermode helpers' bset: 4294836223	511
+## processes with CAP_SYS_RAWIO in CapBnd or CapEff now: 10/kworker/0:0-events 100/kworker/u16:13-scsi_tmf_7 101/scsi_eh_6 102/kworker/R-scsi_tmf_6 103/scsi_eh_7 104/kworker/R-scsi_tmf_7 105/scsi_eh_8 106/kworker/R-scsi_tmf_8 107/scsi_eh_9 108/kworker/R-scsi_tmf_9 109/scsi_eh_10 11/kworker/0:0H-kblockd 110/kworker/R-scsi_tmf_10 111/scsi_eh_11 112/kworker/R-scsi_tmf_11 113/kworker/u16:14-scsi_tmf_8 114/kworker/u16:15-btrfs-endio-write 115/kworker/u16:16-scsi_tmf_10 116/kworker/u16:17-scsi_tmf_11 117/kworker/u16:18 118/kworker/R-dm_bufio_cache 119/kworker/3:2-cgroup_release 12/kworker/0:1-events 120/kworker/R-mld 121/kworker/R-ipv6_addrconf 122/kworker/R-kstrp 13/kworker/u16:0-btrfs-endio-meta 14/kworker/R-mm_percpu_wq 15/kworker/u16:1-btrfs-endio-write 16/ksoftirqd/0 17/rcu_preempt 18/rcu_exp_par_gp_kthread_worker/0 19/rcu_exp_gp_kthread_worker 196/kworker/u17:0 197/kworker/0:1H-kblockd 198/kworker/1:2-cgroup_free 2/kthreadd 20/migration/0 21/kprobe-optimizer 2195/kworker/R-rpciod 2196/kworker/R-xprtiod 22/idle_inject/0 2261/psimon 23/cpuhp/0 24/cpuhp/1 25/idle_inject/1 26/migration/1 2673/psimon 27/ksoftirqd/1 274/kworker/3:3-cgroup_free 28/kworker/1:0-cgroup_offline 282/kworker/0:2-events 284/kworker/0:3-events 289/kworker/0:4-events 29/kworker/1:0H-kblockd 3/pool_workqueue_release 30/cpuhp/2 301/kworker/3:4-events 31/idle_inject/2 32/migration/2 33/ksoftirqd/2 34/kworker/2:0-cgroup_free 35/kworker/2:0H-kblockd 36/cpuhp/3 37/idle_inject/3 38/migration/3 39/ksoftirqd/3 4/kworker/R-rcu_gp 40/kworker/3:0-events 41/kworker/3:0H-kblockd 42/kdevtmpfs 43/kworker/R-inet_frag_wq 44/rcu_tasks_kthread 45/rcu_tasks_rude_kthread 459/kworker/2:2-events 46/kauditd 460/kworker/R-vfio-irqfd-cleanup 47/pr/ttyS0 48/oom_reaper 49/kworker/u16:2-btrfs-endio 5/kworker/R-sync_wq 50/kworker/3:1-cgroup_free 51/kworker/R-writeback 52/kcompactd0 53/ksmd 54/khugepaged 55/kworker/R-bio_complete 56/kworker/R-kblockd 57/kworker/R-blkcg_punt_bio 58/kworker/R-kintegrityd 586/card1-crtc0 59/irq/9-acpi 591/kworker/2:3-events 6/kworker/R-kvfree_rcu_reclaim 60/kworker/R-tpm_dev_wq 608/kworker/R-btrfs-worker 609/kworker/R-btrfs-delalloc 61/kworker/R-ata_sff 610/kworker/R-btrfs-flush_delalloc 611/kworker/R-btrfs-cache 612/kworker/R-btrfs-fixup 613/kworker/R-btrfs-endio 614/kworker/R-btrfs-endio-meta 615/kworker/R-btrfs-rmw 616/kworker/R-btrfs-endio-write 617/kworker/R-btrfs-freespace-write 618/kworker/R-btrfs-delayed-meta 619/kworker/R-btrfs-qgroup-rescan 62/kworker/R-md_bitmap 620/btrfs-cleaner 621/btrfs-transaction 63/kworker/R-edac-poller 631/kworker/1:1H-kblockd 64/kworker/R-devfreq_wq 648/kworker/2:1H-kblockd 65/watchdogd 66/kworker/1:1-cgroup_free 67/kswapd0 678/kworker/1:3-events 68/kworker/R-cryptd 685/kworker/3:1H-kblockd 7/kworker/R-slub_flushwq 70/kworker/2:1-cgroup_free 71/kworker/R-kthrotld 72/kworker/R-acpi_thermal_pm 73/hwrng 74/kworker/R-nvme-wq 744/scsi_eh_12 745/kworker/R-scsi_tmf_12 75/kworker/R-nvme-reset-wq 753/kworker/2:4 76/kworker/R-nvme-delete-wq 77/kworker/R-nvme-auth-wq 78/scsi_eh_0 79/kworker/R-scsi_tmf_0 8/kworker/R-netns 80/scsi_eh_1 81/kworker/R-scsi_tmf_1 82/scsi_eh_2 83/kworker/R-scsi_tmf_2 84/scsi_eh_3 85/kworker/R-scsi_tmf_3 86/scsi_eh_4 863/psimon 87/kworker/R-scsi_tmf_4 88/scsi_eh_5 89/kworker/R-scsi_tmf_5 9/kworker/R-quota_events_unbound 90/kworker/u16:3-btrfs-flush_delalloc 91/kworker/u16:4-btrfs-endio 92/kworker/u16:5-writeback 93/kworker/u16:6-btrfs-endio-write 930/jbd2/vda3-8 931/kworker/R-ext4-rsv-conversion 94/kworker/u16:7-btrfs-endio-meta 95/kworker/u16:8-btrfs-flush_delalloc 96/kworker/u16:9-btrfs-endio-write 97/kworker/u16:10-btrfs-endio 98/kworker/u16:11-btrfs-endio-write 99/kworker/u16:12-writeback 
+## kernel.panic: 0; /run/tgos-panic-restart: ls: cannot access '/run/tgos-panic-restart': No such file or directory
+## the initrd's and early units (journal)
+[    1.597681] tgos systemd[1]: Starting tgos-initrd-smart.service - TGOS: read the health of SATA disks before the capability lock...
+[    1.597685] tgos systemd[1]: Starting tgos-panic-restart.service - TGOS: a kernel panic restarts the PC until this start's health check has passed (D-130)...
+[    1.597697] tgos systemd[1]: Finished tgos-panic-restart.service - TGOS: a kernel panic restarts the PC until this start's health check has passed (D-130).
+[    1.598441] tgos tgos-panic-restart[263]: tgos-panic-restart: a kernel panic restarts the PC after 30 s until this start's health check has passed
+[    1.698787] tgos tgos-initrd-smart[260]: tgos-initrd-smart: /dev/sda read (smartctl exit status 0)
+[    1.699029] tgos systemd[1]: Finished tgos-initrd-smart.service - TGOS: read the health of SATA disks before the capability lock.
+[    1.699483] tgos systemd[1]: Starting tgos-rawio-lock.service - TGOS: no CAP_SYS_RAWIO from the initrd on (IOMMU domain type lock, Protected Gaming Mode; D-129)...
+[    1.709494] tgos systemd[1]: Reexecution requested from client PID 312 ('systemctl') (unit tgos-rawio-lock.service)...
+[    1.709697] tgos systemd[1]: Reexecuting.
+[    2.138230] tgos tgos-rawio-lock[308]: tgos-rawio-lock: CAP_SYS_RAWIO left PID 1's bounding set (CapBnd 000001ffffffffff -> 000001fffffdffff)
+[    2.138509] tgos systemd[1]: Finished tgos-rawio-lock.service - TGOS: no CAP_SYS_RAWIO from the initrd on (IOMMU domain type lock, Protected Gaming Mode; D-129).
+[    2.308591] tgos systemd[1]: Starting plymouth-start.service - Show Plymouth Boot Screen...
+[    2.312842] tgos systemd[1]: Received SIGRTMIN+20 from PID 564 (plymouthd).
+[    2.325980] tgos systemd[1]: Received SIGRTMIN+20 from PID 564 (plymouthd).
+[    2.327851] tgos systemd[1]: Started plymouth-start.service - Show Plymouth Boot Screen.
+[    2.329377] tgos systemd[1]: systemd-ask-password-console.path - Dispatch Password Requests to Console Directory Watch skipped, unmet condition check ConditionPathExists=!/run/plymouth/pid
+[    2.329433] tgos systemd[1]: Started systemd-ask-password-plymouth.path - Forward Password Requests to Plymouth Directory Watch.
+[    3.221716] tgos systemd[1]: Starting tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode)...
+[    3.234455] tgos tgos-pin-config[623]: tgos-pin-config: composefs with fs-verity required on this start
+[    3.234799] tgos systemd[1]: Finished tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode).
+[    3.257567] tgos systemd[1]: Starting tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11...
+[    3.337510] tgos tgos-measure-deployment[637]: tgos-measure-deployment: measuring 'tgos-deployment:composefs-verity:cfs-sha256:5b952df2ad2f31aeefd6a30e12cd8d4eed6054dfbaa1eaa0aa8f3cb786fda4f8' into PCR 11
+[    3.354769] tgos systemd[1]: Finished tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11.
+[    3.394931] tgos systemd[1]: Starting plymouth-switch-root.service - Plymouth switch root service...
+[    3.401196] tgos systemd[1]: tgos-measure-deployment.service: Deactivated successfully.
+[    3.401257] tgos systemd[1]: Stopped tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11.
+[    3.409636] tgos systemd[1]: tgos-panic-restart.service: Deactivated successfully.
+[    3.409642] tgos systemd[1]: Stopped tgos-panic-restart.service - TGOS: a kernel panic restarts the PC until this start's health check has passed (D-130).
+[    3.409705] tgos systemd[1]: tgos-rawio-lock.service: Deactivated successfully.
+[    3.409711] tgos systemd[1]: Stopped tgos-rawio-lock.service - TGOS: no CAP_SYS_RAWIO from the initrd on (IOMMU domain type lock, Protected Gaming Mode; D-129).
+[    3.409778] tgos systemd[1]: tgos-initrd-smart.service: Deactivated successfully.
+[    3.409784] tgos systemd[1]: Stopped tgos-initrd-smart.service - TGOS: read the health of SATA disks before the capability lock.
+[    3.443640] tgos systemd[1]: Finished plymouth-switch-root.service - Plymouth switch root service.
+[    5.403574] tgos systemd[1]: systemd-ask-password-console.path - Dispatch Password Requests to Console Directory Watch skipped, unmet condition check ConditionPathExists=!/run/plymouth/pid
+[    5.403813] tgos systemd[1]: plymouth-switch-root.service: Deactivated successfully.
+[    5.403816] tgos systemd[1]: Stopped plymouth-switch-root.service - Plymouth switch root service.
+[    5.403878] tgos systemd[1]: tgos-pin-config.service: Deactivated successfully.
+[    5.403881] tgos systemd[1]: Stopped tgos-pin-config.service.
+[    6.493658] tgos audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=plymouth-read-write comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    6.426621] tgos systemd[1]: Starting plymouth-read-write.service - Tell Plymouth To Write Out Runtime Data...
+[    6.464371] tgos systemd[1]: Received SIGRTMIN+20 from PID 564 (plymouthd).
+[    6.494216] tgos systemd[1]: Finished plymouth-read-write.service - Tell Plymouth To Write Out Runtime Data.
+[   14.138673] tgos systemd[1]: Reloading...
+[   14.648359] tgos systemd[1]: Reloading finished in 509 ms.
+[   27.347858] tgos systemd[1]: Starting plymouth-quit-wait.service - Hold until boot process finishes up...
+[   27.349774] tgos systemd[1]: Starting plymouth-quit.service - Terminate Plymouth Boot Screen...
+[   27.387188] tgos systemd[1]: Finished plymouth-quit-wait.service - Hold until boot process finishes up.
+[   27.386658] tgos audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=plymouth-quit-wait comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[   27.388768] tgos systemd[1]: Finished plymouth-quit.service - Terminate Plymouth Boot Screen.
+[   27.388658] tgos audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=plymouth-quit comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[   27.390201] tgos systemd[1]: Received SIGRTMIN+21 from PID 564 (plymouthd).
+[   28.889630] tgos systemd[1]: Starting tgos-panic-restart-end.service - TGOS: a kernel panic stops the PC again once this start's health check has passed (D-130)...
+[   28.899043] tgos tgos-panic-restart-end[2826]: tgos-panic-restart-end: the health check passed; kernel.panic is '0' again (the system's own setting)
+[   28.899621] tgos systemd[1]: tgos-panic-restart-end.service: Deactivated successfully.
+[   28.899742] tgos systemd[1]: Finished tgos-panic-restart-end.service - TGOS: a kernel panic stops the PC again once this start's health check has passed (D-130).
+[   28.898147] tgos audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=tgos-panic-restart-end comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[   28.898147] tgos audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=tgos-panic-restart-end comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+## the TGOS units of the start, by unit (the initrd's are in the same journal)
+[    1.598441] tgos tgos-panic-restart[263]: tgos-panic-restart: a kernel panic restarts the PC after 30 s until this start's health check has passed
+[    1.698787] tgos tgos-initrd-smart[260]: tgos-initrd-smart: /dev/sda read (smartctl exit status 0)
+[    1.699029] tgos systemd[1]: Finished tgos-initrd-smart.service - TGOS: read the health of SATA disks before the capability lock.
+[    1.699483] tgos systemd[1]: Starting tgos-rawio-lock.service - TGOS: no CAP_SYS_RAWIO from the initrd on (IOMMU domain type lock, Protected Gaming Mode; D-129)...
+[    2.138230] tgos tgos-rawio-lock[308]: tgos-rawio-lock: CAP_SYS_RAWIO left PID 1's bounding set (CapBnd 000001ffffffffff -> 000001fffffdffff)
+[    2.138509] tgos systemd[1]: Finished tgos-rawio-lock.service - TGOS: no CAP_SYS_RAWIO from the initrd on (IOMMU domain type lock, Protected Gaming Mode; D-129).
+[    3.409636] tgos systemd[1]: tgos-panic-restart.service: Deactivated successfully.
+[    3.409642] tgos systemd[1]: Stopped tgos-panic-restart.service - TGOS: a kernel panic restarts the PC until this start's health check has passed (D-130).
+[    3.409705] tgos systemd[1]: tgos-rawio-lock.service: Deactivated successfully.
+[    3.409711] tgos systemd[1]: Stopped tgos-rawio-lock.service - TGOS: no CAP_SYS_RAWIO from the initrd on (IOMMU domain type lock, Protected Gaming Mode; D-129).
+[    3.409778] tgos systemd[1]: tgos-initrd-smart.service: Deactivated successfully.
+[    3.409784] tgos systemd[1]: Stopped tgos-initrd-smart.service - TGOS: read the health of SATA disks before the capability lock.
+[    5.533682] tgos tgos-disk-health[739]: /dev/sda: ok
+[    5.536916] tgos systemd[1]: tgos-disk-health.service: Deactivated successfully.
+[    5.537063] tgos systemd[1]: Finished tgos-disk-health.service - TGOS Protected Gaming Mode: read the health of SATA disks once, before the capability lock.
+[   28.889630] tgos systemd[1]: Starting tgos-panic-restart-end.service - TGOS: a kernel panic stops the PC again once this start's health check has passed (D-130)...
+[   28.899043] tgos tgos-panic-restart-end[2826]: tgos-panic-restart-end: the health check passed; kernel.panic is '0' again (the system's own setting)
+[   28.899621] tgos systemd[1]: tgos-panic-restart-end.service: Deactivated successfully.
+[   28.899742] tgos systemd[1]: Finished tgos-panic-restart-end.service - TGOS: a kernel panic stops the PC again once this start's health check has passed (D-130).
+## unmet conditions of TGOS units
+[    2.309224] tgos systemd[1]: modprobe@configfs.service - Load Kernel Module configfs skipped, unmet condition check ConditionKernelModuleLoaded=!configfs
+[    2.309252] tgos systemd[1]: sys-kernel-config.mount - Kernel Configuration File System skipped, unmet condition check ConditionCapability=CAP_SYS_RAWIO
+[    2.329377] tgos systemd[1]: systemd-ask-password-console.path - Dispatch Password Requests to Console Directory Watch skipped, unmet condition check ConditionPathExists=!/run/plymouth/pid
+[    2.329559] tgos systemd[1]: systemd-battery-check.service - Early Battery Level Check skipped, unmet condition check ConditionDirectoryNotEmpty=/sys/class/power_supply
+[    5.403574] tgos systemd[1]: systemd-ask-password-console.path - Dispatch Password Requests to Console Directory Watch skipped, unmet condition check ConditionPathExists=!/run/plymouth/pid
+[    5.403700] tgos systemd[1]: systemd-pcrextend.socket - TPM PCR Measurements skipped, unmet condition check ConditionSecurity=measured-os
+[    5.403704] tgos systemd[1]: systemd-pcrlock.socket - Make TPM PCR Policy skipped, unmet condition check ConditionSecurity=measured-uki
+[    5.403723] tgos systemd[1]: systemd-report-sign-tsm.socket - Report Signing Socket (configfs-tsm) skipped, unmet condition check ConditionSecurity=cvm
+[    5.403744] tgos systemd[1]: systemd-sysupdate-notify-pcrlock.socket - Recompute TPM PCR Policy on Completed System Update skipped, unmet condition check ConditionSecurity=measured-uki
+[    5.403762] tgos systemd[1]: dev-hugepages1G.mount - 1GB Huge Pages File System skipped, unmet condition check ConditionKernelCommandLine=hugepagesz=1G
+[    5.403769] tgos systemd[1]: sys-kernel-debug.mount - Kernel Debug File System skipped, unmet condition check ConditionCapability=CAP_SYS_RAWIO
+[    5.403772] tgos systemd[1]: sys-kernel-tracing.mount - Kernel Trace File System skipped, unmet condition check ConditionCapability=CAP_SYS_RAWIO
+[    5.403775] tgos systemd[1]: auth-rpcgss-module.service - Kernel Module supporting RPCSEC_GSS skipped, unmet condition check ConditionPathExists=/etc/krb5.keytab
+[    5.403779] tgos systemd[1]: fips-crypto-policy-overlay.service - Bind-mount FIPS crypto-policy in FIPS mode skipped, unmet condition check ConditionKernelCommandLine=fips=1
+[    5.403786] tgos systemd[1]: modprobe@configfs.service - Load Kernel Module configfs skipped, unmet condition check ConditionKernelModuleLoaded=!configfs
+[    5.403789] tgos systemd[1]: sys-kernel-config.mount - Kernel Configuration File System skipped, unmet condition check ConditionCapability=CAP_SYS_RAWIO
+[    5.403792] tgos systemd[1]: modprobe@drm.service - Load Kernel Module drm skipped, unmet condition check ConditionKernelModuleLoaded=!drm
+[    5.403796] tgos systemd[1]: modprobe@efi_pstore.service - Load Kernel Module efi_pstore skipped, unmet condition check ConditionKernelModuleLoaded=!efi_pstore
+[    5.403799] tgos systemd[1]: modprobe@fuse.service - Load Kernel Module fuse skipped, unmet condition check ConditionKernelModuleLoaded=!fuse
+[    5.403820] tgos systemd[1]: systemd-boot-clear-sysfail.service - Clear SysFail Entry If The Boot Is Successful skipped, unmet condition check ConditionPathExists=/sys/firmware/efi/efivars/LoaderEntrySysFail-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f
+## /run/tgos-disk-health
+total 4
+-rw-r--r--. 1 root root system_u:object_r:var_run_t:s0 480 Dec 22 00:58 disk-health.json
+{
+ "boot_id": "d7354b3a-fec2-411b-bbbb-abca3caedae0",
+ "complete": true,
+ "disks": [
+  {
+   "disk": "sda",
+   "exit_status": 0,
+   "model": "",
+   "power_on_hours": 1,
+   "reasons": [],
+   "temperature_c": 31,
+   "verdict": "ok"
+  }
+ ],
+ "note": "Read once at the start of Protected Gaming Mode, in the initramfs, before CAP_SYS_RAWIO was taken from every process; not watched until the next start.",
+ "schema": "tgos-disk-health/1",
+ "source": "initramfs",
+ "time": 1797901117
+}
+
+## /run/tgos-initrd-smart
+total 12
+-rw-r--r--. 1 root root system_u:object_r:var_run_t:s0    0 Dec 22 00:58 done
+-rw-r--r--. 1 root root system_u:object_r:var_run_t:s0 2793 Dec 22 00:58 sda.json
+-rw-r--r--. 1 root root system_u:object_r:var_run_t:s0    2 Dec 22 00:58 sda.status
+-rw-r--r--. 1 root root system_u:object_r:var_run_t:s0    4 Dec 22 00:58 started
+--- /run/tgos-initrd-smart/done
+
+--- /run/tgos-initrd-smart/sda.json
+{"json_format_version":[1,0],"smartctl":{"version":[7,5],"pre_release":false,"svn_revision":"5714","platform_info":"x86_64-linux-7.3.6-ogc4.1.fc45.x86_64","build_info":"(local build)","argv":["smartctl","--json=c","-n","standby","-H","-A","-l","error","/dev/sda"],"drive_database_version":{"string":"7.5/6293"},"exit_status":0},"local_time":{"time_t":1797901113,"asctime":"Tue Dec 22 00:58:33 2026 UTC"},"device":{"name":"/dev/sda","info_name":"/dev/sda [SAT]","type":"sat","protocol":"ATA"},"power_mode":{"ata_value":255,"name":"ACTIVE or IDLE"},"smart_status":{"passed":true},"ata_smart_attributes":{"revision":1,"table":[{"id":1,"name":"Raw_Read_Error_Rate","value":100,"worst":100,"thresh":6,"when_failed":"","flags":{"value":3,"string":"PO---- ","prefailure":true,"updated_online":true,"performance":false,"error_rate":false,"event_count":false,"auto_keep":false},"raw":{"value":0,"string":"0"}},{"id":3,"name":"Spin_Up_Time","value":100,"worst":100,"thresh":0,"when_failed":"","flags":{"value":3,"string":"PO---- ","prefailure":true,"updated_online":true,"performance":false,"error_rate":false,"event_count":false,"auto_keep":false},"raw":{"value":16,"string":"16"}},{"id":4,"name":"Start_Stop_Count","value":100,"worst":100,"thresh":20,"when_failed":"","flags":{"value":2,"string":"-O---- ","prefailure":false,"updated_online":true,"performance":false,"error_rate":false,"event_count":false,"auto_keep":false},"raw":{"value":100,"string":"100"}},{"id":5,"name":"Reallocated_Sector_Ct","value":100,"worst":100,"thresh":36,"when_failed":"","flags":{"value":3,"string":"PO---- ","prefailure":true,"updated_online":true,"performance":false,"error_rate":false,"event_count":false,"auto_keep":false},"raw":{"value":0,"string":"0"}},{"id":9,"name":"Power_On_Hours","value":100,"worst":100,"thresh":0,"when_failed":"","flags":{"value":3,"string":"PO---- ","prefailure":true,"updated_online":true,"performance":false,"error_rate":false,"event_count":false,"auto_keep":false},"raw":{"value":1,"string":"
+--- /run/tgos-initrd-smart/sda.status
+0
+
+--- /run/tgos-initrd-smart/started
+sda
+
+## the disks: sda   sata      1G QEMU HARDDISK;zram0         2.9G ;vda   virtio   64G ;
+## tgos status: the verdict, K-10, K-11, PM-1, PM-2, and the disk health part
+verdict: met_on_virtual_tpm
+K-10 pass The kernel (PCR 4 Authenticode b063c38eeef0b281...) and its initrd (PCR 9, directly after the kernel file #99, nothing after them) are those of tgos 7.3.6-ogc4.1.fc45.x86_64 (image build 45.20261207-tgos.0.1.8), as published in boot-files.json (5 entries, SHA-256 ede3fe28e018c886...) + 1 installed deployment list(s) (5 entries in all). | words: None
+K-11 fail the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root; no published list names the deployment 5b952df2ad2f31ae... (deployments.json (0 entries, SHA-256 e3166c82a17475c6...) + 1 installed deployment list(s) (0 entries in all)). Shown, not counted (D-121). | words: ['enter-initrd', 'tgos-deployment:composefs-verity:cfs-sha256:5b952df2ad2f31ae...', 'leave-initrd', 'sysinit', 'ready']
+PM-1 pass Measured boot entry marker tgos.mode=protected. | words: None
+PM-2 pass Enforcement in force (read from this machine's running kernel and /run/tgos): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither masked nor failed, and the measured sysctl values are unchanged since boot (as measured; see K-9 for TGOS's baseline). | words: None
+## AVC denials in this start
+11
