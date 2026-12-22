@@ -1,4 +1,4 @@
-# Edge cases on a whole PC in a VM (E-362 to E-369, E-410 to E-418)
+# Edge cases on a whole PC in a VM (E-362 to E-369, E-410 to E-422)
 
 Level: **VIRTUAL**. A PC in QEMU/KVM with OVMF, Secure Boot, a TPM in software and an emulated Intel VT-d IOMMU, on GitHub's machines
 ([how](../../../docs/build-and-test.md#the-lab-on-githubs-machines)). It was installed with `bootc install` from a published image, except in the cases that
@@ -19,6 +19,7 @@ failed once was not looked for in the runs of E-362.
 | 3.2 | [a-nearly-full-efi-partition](a-nearly-full-efi-partition.txt) | dev-ga9a7836,with-this-check | passed, 11 of 11 checks |
 | 3.2 | [a-new-boot-loader-on-a-full-efi-partition-1](a-new-boot-loader-on-a-full-efi-partition-1.txt) | dev-ga9a7836,first-check | **failed**, 8 of 10 checks |
 | 3.2 | [a-new-boot-loader-on-a-full-efi-partition](a-new-boot-loader-on-a-full-efi-partition.txt) | dev-ga9a7836,final-check | passed, 10 of 10 checks |
+| 3.3 | [the-stick-is-pulled-out](the-stick-is-pulled-out.txt) | dev-g033a7b0 | **failed**, 9 of 10 checks |
 | 3.4 | [the-game-drive-goes](the-game-drive-goes.txt) | dev-g0349400 | passed, 5 of 5 checks |
 | 3.5 | [bitlocker-on-the-other-disk](bitlocker-on-the-other-disk.txt) | dev-g8a7ca19 | passed, 9 of 9 checks |
 | 3.6 | [the-cloned-disk-is-connected-too-2](the-cloned-disk-is-connected-too-2.txt) | dev-g8a7ca19 | passed, 7 of 7 checks |
@@ -34,10 +35,11 @@ failed once was not looked for in the runs of E-362.
 | 5.8 | [the-desktop-on-a-full-disk-0.1.8](the-desktop-on-a-full-disk-0.1.8.txt) | 0.1.8 | **failed**, 9 of 11 checks |
 | 5.8 | [the-desktop-on-a-full-disk](the-desktop-on-a-full-disk.txt) | dev-g0c2a0a4 | passed, 11 of 11 checks |
 | 5.11 | [two-controllers-with-the-same-ids](two-controllers-with-the-same-ids.txt) | dev-g0349400 | passed, 5 of 5 checks |
+| 5.13 | [five-hours-without-a-restart](five-hours-without-a-restart.txt) | dev-g8a7ca19 | passed, 9 of 9 checks |
 | 5.15 | [a-network-folder-that-is-not-there](a-network-folder-that-is-not-there.txt) | dev-g0349400 | passed, 4 of 4 checks |
 | 7.1 | [the-dashboard-ends](the-dashboard-ends.txt) | dev-g0349400 | passed, 5 of 5 checks |
 | 7.2, 7.4, 7.14 | [services-go-and-come](services-go-and-come.txt) | dev-g0349400 | passed, 6 of 6 checks |
-| 7.3 | [fifty-sleeps](fifty-sleeps.txt) | dev-ga9a7836 | passed, 7 of 7 checks |
+| 7.3 | [fifty-sleeps](fifty-sleeps.txt) | dev-g6525fdd | passed, 7 of 7 checks |
 | 7.7 | [a-device-after-the-check](a-device-after-the-check.txt) | dev-g0349400 | passed, 4 of 4 checks |
 | 7.9 | [general-mode-chosen-and-taken-back](general-mode-chosen-and-taken-back.txt) | dev-g0349400 | passed, 5 of 5 checks |
 | 7.12 | [a-slow-disk](a-slow-disk.txt) | dev-g0349400 | passed, 3 of 3 checks |
@@ -51,11 +53,17 @@ failed once was not looked for in the runs of E-362.
 | 11.2 | [the-ship-of-theseus](the-ship-of-theseus.txt) | dev-g0349400 | passed, 12 of 12 checks |
 | 11.4 | [the-worst-possible-tuesday-1](the-worst-possible-tuesday-1.txt) | dev-g0349400 | **failed**, 5 of 7 checks |
 | 11.4 | [the-worst-possible-tuesday-2](the-worst-possible-tuesday-2.txt) | dev-g0c2a0a4 | **failed**, 35 of 40 checks |
-| 11.4 | [the-worst-possible-tuesday](the-worst-possible-tuesday.txt) | dev-g8a7ca19 | passed, 45 of 45 checks |
+| 11.4 | [the-worst-possible-tuesday](the-worst-possible-tuesday.txt) | dev-g6525fdd | passed, 45 of 45 checks |
 | 11.8 | [a-firmware-update-that-loses-the-settings](a-firmware-update-that-loses-the-settings.txt) | dev-g0349400 | passed, 6 of 6 checks |
 | 11.10 | [installed-again-over-itself](installed-again-over-itself.txt) | dev-g8a7ca19 | passed, 18 of 18 checks |
-| KI-73 | [a-firmware-without-the-2023-certificate](a-firmware-without-the-2023-certificate.txt) | dev-ga9a7836 | **failed**, 3 of 4 checks |
+| KI-73 | [a-firmware-without-the-2023-certificate-before-d-217](a-firmware-without-the-2023-certificate-before-d-217.txt) | dev-ga9a7836 | **failed**, 3 of 4 checks |
+| KI-73, KI-260 | [a-firmware-without-the-2023-certificate](a-firmware-without-the-2023-certificate.txt) | dev-g366fb07 | passed, 11 of 11 checks |
 | of the release criteria | [fifty-starts](fifty-starts.txt) | dev-g0349400 | passed, 50 of 50 checks |
+| KI-232 | [starts-until-one-waits-1](starts-until-one-waits-1.txt) | dev-gfec1ff4 | passed, 2 of 2 checks |
+| KI-232 | [starts-until-one-waits-2](starts-until-one-waits-2.txt) | dev-gfec1ff4 | passed, 2 of 2 checks |
+| KI-233 | [an-old-boot-menu-and-new-kernel-arguments](an-old-boot-menu-and-new-kernel-arguments.txt) | dev-gd6b0eb7 | passed, 13 of 13 checks |
+| KI-260 | [an-old-boot-menu-and-the-2011-certificates-1](an-old-boot-menu-and-the-2011-certificates-1.txt) | dev-g366fb07 | **failed**, 13 of 17 checks |
+| KI-260 | [an-old-boot-menu-and-the-2011-certificates](an-old-boot-menu-and-the-2011-certificates.txt) | dev-g6525fdd | **failed**, 17 of 20 checks |
 <!-- end of the table -->
 
 Pictures: the password's prompt of the encrypted disk ([before](pictures/german-keyboard-1-the-prompt.png), [after](pictures/german-keyboard-2-after-the-password.png)). It is

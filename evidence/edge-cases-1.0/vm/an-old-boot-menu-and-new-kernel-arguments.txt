@@ -1,0 +1,311 @@
+an-old-boot-menu-and-new-kernel-arguments: cases KI-233. VIRTUAL. 2026-12-22 16:10:21Z, seed 1797955774, 596d84d65c36f5a6670efc5fba5c2908e3d16231
+
+bootupd's note about a menu of its own: None -> none
+Generating grub configuration file ...
+Adding boot menu entry for UEFI Firmware Settings ...
+done
++++ ok: the menu is the one of an old installation (unset ../loader/grub.cfg)
+--- before:
+lrwxrwxrwx. 1 root root    8 Dec 22 16:07 loader -> loader.1
+drwxr-xr-x. 3 root root 4096 Dec 22 16:11 loader.1
+ls: cannot access 'loader.0': No such file or directory
+loader.1:
+total 12
+drwxr-xr-x. 2 root root 4096 Dec 22 16:07 entries
+-rw-------. 1 root root 7550 Dec 22 16:11 grub.cfg
+
+loader.1/entries:
+total 4
+-rw-r--r--. 1 root root 1086 Dec 22 16:07 ostree-1.conf
+total 20
+-rw-------. 1 root root   53 Dec 22 16:07 bootuuid.cfg
+-rw-r--r--. 1 root root 4567 Dec 22 16:08 custom.cfg
+lrwxrwxrwx. 1 root root   18 Dec 22 16:11 grub.cfg -> ../loader/grub.cfg
+-rw-------. 1 root root 3487 Dec 22 16:07 grub.cfg.lab
+-rw-------. 1 root root 1024 Dec 22 16:10 grubenv
+loader/entries/ostree-1.conf:options root=UUID=a74cd528-6446-45c7-a73c-af658d3b96d4 rw boot=UUID=5656d964-c0f9-48a7-befd-8f68992766d6 quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 systemd.import_credentials=no ima_policy=critical_d
+"static-configs": null
+Staging deployment...done
+Changes queued for next boot. Run "systemctl reboot" to start a reboot
+ostree-finalize-staged, as at the shutdown: Finished ostree-finalize-staged.service - OSTree Finalize Staged Deployment.
+Stopping ostree-finalize-staged.service - OSTree Finalize Staged Deployment...
+Finalizing staged deployment
+Copying /etc changes: 21 modified, 1 removed, 39 added
+Copying /etc changes: 21 modified, 1 removed, 39 added
+Refreshing SELinux policy
+Refreshed SELinux policy in 5020 ms
+Finalized deployment
+bootfs is sufficient for calculated new size: 0 bytes
+Starting syncfs for system repo
+Completed syncfs() for system repo in 2081 ms
+Starting freeze/thaw cycle for boot
+Completed freeze/thaw cycle for boot in 32 ms
+Starting freeze/thaw cycle for boot
+Completed freeze/thaw cycle for boot in 20 ms
+Bootloader updated; bootconfig swap: yes; bootversion: boot.0.1, deployment count change: 1
+Bootloader updated; bootconfig swap: yes; bootversion: boot.0.1, deployment count change: 1
+Finished writing deployment
+Starting syncfs for system repo
+Completed syncfs() for system repo in 2857 ms
+Cleanup complete
+ostree-finalize-staged.service: Deactivated successfully.
+Stopped ostree-finalize-staged.service - OSTree Finalize Staged Deployment.
+ostree-finalize-staged.service: Consumed 5.198s CPU time over 3min 57.779s wall clock time, 172.7M memory peak.
+--- a note with one space more, after ostree:
+lrwxrwxrwx. 1 root root    8 Dec 22 16:15 loader -> loader.0
+drwxr-xr-x. 3 root root 4096 Dec 22 16:14 loader.0
+ls: cannot access 'loader.1': No such file or directory
+loader.0:
+total 4
+drwxr-xr-x. 2 root root 4096 Dec 22 16:15 entries
+
+loader.0/entries:
+total 8
+-rw-r--r--. 1 root root 1086 Dec 22 16:15 ostree-1.conf
+-rw-r--r--. 1 root root 1096 Dec 22 16:14 ostree-2.conf
+total 20
+-rw-------. 1 root root   53 Dec 22 16:07 bootuuid.cfg
+-rw-r--r--. 1 root root 4567 Dec 22 16:08 custom.cfg
+lrwxrwxrwx. 1 root root   18 Dec 22 16:11 grub.cfg -> ../loader/grub.cfg
+-rw-------. 1 root root 3487 Dec 22 16:07 grub.cfg.lab
+-rw-------. 1 root root 1024 Dec 22 16:10 grubenv
+loader/entries/ostree-1.conf:options root=UUID=a74cd528-6446-45c7-a73c-af658d3b96d4 rw boot=UUID=5656d964-c0f9-48a7-befd-8f68992766d6 quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 systemd.import_credentials=no ima_policy=critical_d
+loader/entries/ostree-2.conf:options root=UUID=a74cd528-6446-45c7-a73c-af658d3b96d4 rw boot=UUID=5656d964-c0f9-48a7-befd-8f68992766d6 quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 systemd.import_credentials=no ima_policy=critical_d
+--- a note with one space more, after TGOS's own entries:
+lrwxrwxrwx. 1 root root    8 Dec 22 16:15 loader -> loader.0
+drwxr-xr-x. 3 root root 4096 Dec 22 16:14 loader.0
+ls: cannot access 'loader.1': No such file or directory
+loader.0:
+total 4
+drwxr-xr-x. 2 root root 4096 Dec 22 16:15 entries
+
+loader.0/entries:
+total 8
+-rw-r--r--. 1 root root 1086 Dec 22 16:15 ostree-1.conf
+-rw-r--r--. 1 root root 1096 Dec 22 16:14 ostree-2.conf
+total 20
+-rw-------. 1 root root   53 Dec 22 16:07 bootuuid.cfg
+-rw-r--r--. 1 root root 5995 Dec 22 16:15 custom.cfg
+lrwxrwxrwx. 1 root root   18 Dec 22 16:11 grub.cfg -> ../loader/grub.cfg
+-rw-------. 1 root root 3487 Dec 22 16:07 grub.cfg.lab
+-rw-------. 1 root root 1024 Dec 22 16:10 grubenv
+loader/entries/ostree-1.conf:options root=UUID=a74cd528-6446-45c7-a73c-af658d3b96d4 rw boot=UUID=5656d964-c0f9-48a7-befd-8f68992766d6 quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 systemd.import_credentials=no ima_policy=critical_d
+loader/entries/ostree-2.conf:options root=UUID=a74cd528-6446-45c7-a73c-af658d3b96d4 rw boot=UUID=5656d964-c0f9-48a7-befd-8f68992766d6 quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 systemd.import_credentials=no ima_policy=critical_d
++++ ok: a note with one space more: the link leads to nothing: ostree wrote no menu
+
+bootupd's note about a menu of its own: None -> none
+Generating grub configuration file ...
+Adding boot menu entry for UEFI Firmware Settings ...
+done
++++ ok: the menu is the one of an old installation (unset ../loader/grub.cfg)
+Staging deployment...done
+Changes queued for next boot. Run "systemctl reboot" to start a reboot
+ostree-finalize-staged, as at the shutdown: os-prober: debug: running /usr/libexec/os-probes/50mounted-tests on btrfs /dev/vda3
+50mounted-tests: debug: begin btrfs processing for a74cd528-6446-45c7-a73c-af658d3b96d4
+50mounted-tests: debug: btrfs volume a74cd528-6446-45c7-a73c-af658d3b96d4 mounted
+50mounted-tests: debug: running subtest /usr/libexec/os-probes/mounted/90linux-distro
+50mounted-tests: debug: begin btrfs processing for a74cd528-6446-45c7-a73c-af658d3b96d4 subvol=root
+50mounted-tests: debug: running subtest /usr/libexec/os-probes/mounted/90linux-distro
+50mounted-tests: debug: begin btrfs processing for a74cd528-6446-45c7-a73c-af658d3b96d4 subvol=home
+50mounted-tests: debug: running subtest /usr/libexec/os-probes/mounted/90linux-distro
+Adding boot menu entry for UEFI Firmware Settings ...
+done
+Starting syncfs for system repo
+Completed syncfs() for system repo in 102 ms
+Starting freeze/thaw cycle for boot
+Completed freeze/thaw cycle for boot in 25 ms
+Starting freeze/thaw cycle for boot
+Completed freeze/thaw cycle for boot in 18 ms
+Transaction complete; bootconfig swap: yes; bootversion: boot.0.1, deployment count change: 1
+Transaction complete; bootconfig swap: yes; bootversion: boot.0.1, deployment count change: 1
+Finished writing deployment
+Starting syncfs for system repo
+Completed syncfs() for system repo in 85 ms
+Cleanup complete
+ostree-finalize-staged.service: Deactivated successfully.
+Stopped ostree-finalize-staged.service - OSTree Finalize Staged Deployment.
+ostree-finalize-staged.service: Consumed 30.743s CPU time over 5min 33.480s wall clock time, 364.9M memory peak.
+--- the old menu, after ostree:
+lrwxrwxrwx. 1 root root    8 Dec 22 16:21 loader -> loader.0
+drwxr-xr-x. 3 root root 4096 Dec 22 16:21 loader.0
+ls: cannot access 'loader.1': No such file or directory
+loader.0:
+total 12
+drwxr-xr-x. 2 root root 4096 Dec 22 16:19 entries
+-rw-------. 1 root root 7550 Dec 22 16:21 grub.cfg
+
+loader.0/entries:
+total 8
+-rw-r--r--. 1 root root 1086 Dec 22 16:19 ostree-1.conf
+-rw-r--r--. 1 root root 1096 Dec 22 16:19 ostree-2.conf
+total 20
+-rw-------. 1 root root   53 Dec 22 16:07 bootuuid.cfg
+-rw-r--r--. 1 root root 4567 Dec 22 16:08 custom.cfg
+lrwxrwxrwx. 1 root root   18 Dec 22 16:15 grub.cfg -> ../loader/grub.cfg
+-rw-------. 1 root root 3487 Dec 22 16:07 grub.cfg.lab
+-rw-------. 1 root root 1024 Dec 22 16:15 grubenv
+loader/entries/ostree-1.conf:options root=UUID=a74cd528-6446-45c7-a73c-af658d3b96d4 rw boot=UUID=5656d964-c0f9-48a7-befd-8f68992766d6 quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 systemd.import_credentials=no ima_policy=critical_d
+loader/entries/ostree-2.conf:options root=UUID=a74cd528-6446-45c7-a73c-af658d3b96d4 rw boot=UUID=5656d964-c0f9-48a7-befd-8f68992766d6 quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 systemd.import_credentials=no ima_policy=critical_d
+--- the old menu, after TGOS's own entries:
+lrwxrwxrwx. 1 root root    8 Dec 22 16:21 loader -> loader.0
+drwxr-xr-x. 3 root root 4096 Dec 22 16:21 loader.0
+ls: cannot access 'loader.1': No such file or directory
+loader.0:
+total 12
+drwxr-xr-x. 2 root root 4096 Dec 22 16:19 entries
+-rw-------. 1 root root 7550 Dec 22 16:21 grub.cfg
+
+loader.0/entries:
+total 8
+-rw-r--r--. 1 root root 1086 Dec 22 16:19 ostree-1.conf
+-rw-r--r--. 1 root root 1096 Dec 22 16:19 ostree-2.conf
+total 20
+-rw-------. 1 root root   53 Dec 22 16:07 bootuuid.cfg
+-rw-r--r--. 1 root root 5995 Dec 22 16:21 custom.cfg
+lrwxrwxrwx. 1 root root   18 Dec 22 16:15 grub.cfg -> ../loader/grub.cfg
+-rw-------. 1 root root 3487 Dec 22 16:07 grub.cfg.lab
+-rw-------. 1 root root 1024 Dec 22 16:15 grubenv
+loader/entries/ostree-1.conf:options root=UUID=a74cd528-6446-45c7-a73c-af658d3b96d4 rw boot=UUID=5656d964-c0f9-48a7-befd-8f68992766d6 quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 systemd.import_credentials=no ima_policy=critical_d
+loader/entries/ostree-2.conf:options root=UUID=a74cd528-6446-45c7-a73c-af658d3b96d4 rw boot=UUID=5656d964-c0f9-48a7-befd-8f68992766d6 quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 systemd.import_credentials=no ima_policy=critical_d
++++ ok: the old menu: the link leads to a menu
+the old menu: ['login']
++++ ok: the old menu: no service is started again and again
+the old menu: failed units: bootloader-update.service
+[   19.597112] systemd[1]: Starting bootloader-update.service - Update bootloader on boot...
+[   21.463105] tgos-boot-loader-update[2161]: error: Ensure grub files permissions are 0600: Failed to ensure permissions for grub.cfg: Ensure file permissions are 0600: Reading grub.cfg metadata: a path led outside of the filesystem
+[   21.473136] systemd[1]: bootloader-update.service: Main process exited, code=exited, status=1/FAILURE
+[   21.473377] systemd[1]: bootloader-update.service: Failed with result 'exit-code'.
+[   21.474166] systemd[1]: Failed to start bootloader-update.service - Update bootloader on boot.
+[    2.672534] systemd[1]: Listening on systemd-udevd-kernel.socket - udev Kernel Socket.
+[    2.672544] systemd[1]: Listening on systemd-udevd-varlink.socket - udev Varlink Socket.
+[    3.430432] systemd[1]: Starting dracut-pre-udev.service - dracut pre-udev hook...
+[    3.514252] systemd[1]: Finished dracut-pre-udev.service - dracut pre-udev hook.
+[    3.516363] systemd[1]: Starting systemd-udevd.service - Rule-based Manager for Device Events and Files...
+[    3.544529] systemd-udevd[450]: Using default interface naming scheme 'v261'.
+[    3.546996] systemd-udevd[450]: /usr/lib/udev/rules.d/50-udev-default.rules:13 Failed to resolve group 'clock', ignoring: Unknown group
+[    3.547454] systemd-udevd[450]: /usr/lib/udev/rules.d/50-udev-default.rules:34 Failed to resolve group 'clock', ignoring: Unknown group
+[    3.547936] systemd-udevd[450]: /usr/lib/udev/rules.d/50-udev-default.rules:43 Failed to resolve group 'tty', ignoring: Unknown group
+[    3.548488] systemd-udevd[450]: /usr/lib/udev/rules.d/50-udev-default.rules:44 Failed to resolve group 'tty', ignoring: Unknown group
+[    3.548943] systemd-udevd[450]: /usr/lib/udev/rules.d/50-udev-default.rules:45 Failed to resolve group 'tty', ignoring: Unknown group
+[    3.549342] systemd-udevd[450]: /usr/lib/udev/rules.d/50-udev-default.rules:46 Failed to resolve group 'tty', ignoring: Unknown group
+[    3.550047] systemd-udevd[450]: /usr/lib/udev/rules.d/50-udev-default.rules:49 Failed to resolve group 'kmem', ignoring: Unknown group
+[    3.550370] systemd-udevd[450]: /usr/lib/udev/rules.d/50-udev-default.rules:51 Failed to resolve group 'input', ignoring: Unknown group
+[    3.550716] systemd-udevd[450]: /usr/lib/udev/rules.d/50-udev-default.rules:54 Failed to resolve group 'video', ignoring: Unknown group
+[    3.551143] systemd-udevd[450]: /usr/lib/udev/rules.d/50-udev-default.rules:55 Failed to resolve group 'video', ignoring: Unknown group
+[    3.551444] systemd-udevd[450]: /usr/lib/udev/rules.d/50-udev-default.rules:56 Failed to resolve group 'video', ignoring: Unknown group
+[    3.551777] systemd-udevd[450]: /usr/lib/udev/rules.d/50-udev-default.rules:57 Failed to resolve group 'video', ignoring: Unknown group
+[    3.552186] systemd-udevd[450]: /usr/lib/udev/rules.d/50-udev-default.rules:58 Failed to resolve group 'video', ignoring: Unknown group
+[    3.552584] systemd-udevd[450]: /usr/lib/udev/rules.d/50-udev-default.rules:59 Failed to resolve group 'video', ignoring: Unknown group
+[    3.552931] systemd-udevd[450]: /usr/lib/udev/rules.d/50-udev-default.rules:61 Failed to resolve group 'render', ignoring: Unknown group
+[    3.553303] systemd-udevd[450]: /usr/lib/udev/rules.d/50-udev-default.rules:62 Failed to resolve group 'render', ignoring: Unknown group
+[    3.553600] systemd-udevd[450]: /usr/lib/udev/rules.d/50-udev-default.rules:63 Failed to resolve group 'render', ignoring: Unknown group
+[    3.553941] systemd-udevd[450]: /usr/lib/udev/rules.d/50-udev-default.rules:65 Failed to resolve group 'sgx', ignoring: Unknown group
+[    3.554298] systemd-udevd[450]: /usr/lib/udev/rules.d/50-udev-default.rules:66 Failed to resolve group 'sgx', ignoring: Unknown group
+[    3.554601] systemd-udevd[450]: /usr/lib/udev/rules.d/50-udev-default.rules:71 Failed to resolve group 'audio', ignoring: Unknown group
+[    3.554946] systemd-udevd[450]: /usr/lib/udev/rules.d/50-udev-default.rules:82 Failed to resolve group 'audio', ignoring: Unknown group
+[    3.555333] systemd-udevd[450]: /usr/lib/udev/rules.d/50-udev-default.rules:83 Failed to resolve group 'audio', ignoring: Unknown group
+[    3.555635] systemd-udevd[450]: /usr/lib/udev/rules.d/50-udev-default.rules:84 Failed to resolve group 'video', ignoring: Unknown group
+[    3.555972] systemd-udevd[450]: /usr/lib/udev/rules.d/50-udev-default.rules:86 Failed to resolve group 'lp', ignoring: Unknown group
+[    3.556380] systemd-udevd[450]: /usr/lib/udev/rules.d/50-udev-default.rules:87 Failed to resolve group 'lp', ignoring: Unknown group
+[    3.556708] systemd-udevd[450]: /usr/lib/udev/rules.d/50-udev-default.rules:88 Failed to resolve group 'lp', ignoring: Unknown group
+[    3.557063] systemd-udevd[450]: /usr/lib/udev/rules.d/50-udev-default.rules:89 Failed to resolve group 'lp', ignoring: Unknown group
+[    3.557370] systemd-udevd[450]: /usr/lib/udev/rules.d/50-udev-default.rules:90 Failed to resolve group 'lp', ignoring: Unknown group
+[    3.557665] systemd-udevd[450]: /usr/lib/udev/rules.d/50-udev-default.rules:91 Failed to resolve group 'lp', ignoring: Unknown group
+[    3.557993] systemd-udevd[450]: /usr/lib/udev/rules.d/50-udev-default.rules:93 Failed to resolve group 'disk', ignoring: Unknown group
+[    3.558982] systemd-udevd[450]: /usr/lib/udev/rules.d/50-udev-default.rules:101 Failed to resolve group 'disk', ignoring: Unknown group
+[    3.559314] systemd-udevd[450]: /usr/lib/udev/rules.d/50-udev-default.rules:102 Failed to resolve group 'disk', ignoring: Unknown group
+[    3.559608] systemd-udevd[450]: /usr/lib/udev/rules.d/50-udev-default.rules:103 Failed to resolve group 'disk', ignoring: Unknown group
+[    3.559925] systemd-udevd[450]: /usr/lib/udev/rules.d/50-udev-default.rules:104 Failed to resolve group 'disk', ignoring: Unknown group
++++ ok: the old menu (boot menu: *older | older; check passed: True; grubenv: boot_success=0 boot_indeterminate=0 greenboot_next_deployment_id=sha256:8a324d6207a8bdf2615758d6bdd38d6519a05da679865e42faa8929cd2f02d1d boot_counter=4 tgos_counted=running:sha256:8a324d6207a8bdf2615758d6bdd38d6519a05da679865e42faa8929cd2f02d1d)
++++ ok: the old menu: with the new arguments
+
+bootupd's note about a menu of its own: None -> none
+Generating grub configuration file ...
+Adding boot menu entry for UEFI Firmware Settings ...
+done
++++ ok: the menu is the one of an old installation (unset ../loader/grub.cfg)
+bootupctl migrate-static-grub-config: Running as unit: bootupd.service
+ostree repo 'sysroot.bootloader' config option is not set yet
+Marking bootloader as BLS capable...
+Migrating to a static GRUB config...
+Creating a backup of the current GRUB config '/boot/grub2/../loader/grub.cfg' in '/boot/grub2/grub.cfg.backup'...
+Stripping ostree generated entries from GRUB config...
+GRUB config symlink successfully replaced with the current config
+Setting 'sysroot.bootloader' to 'none' in ostree repo config...
+Static GRUB config migration completed successfully
+exit 0
++++ ok: bootupd's own command moves the old menu (none file)
+Staging deployment...done
+Changes queued for next boot. Run "systemctl reboot" to start a reboot
+ostree-finalize-staged, as at the shutdown: Finished ostree-finalize-staged.service - OSTree Finalize Staged Deployment.
+Stopping ostree-finalize-staged.service - OSTree Finalize Staged Deployment...
+Finalizing staged deployment
+Copying /etc changes: 21 modified, 1 removed, 39 added
+Copying /etc changes: 21 modified, 1 removed, 39 added
+Refreshing SELinux policy
+Refreshed SELinux policy in 4571 ms
+Finalized deployment
+bootfs is sufficient for calculated new size: 0 bytes
+Starting syncfs for system repo
+Completed syncfs() for system repo in 2360 ms
+Starting freeze/thaw cycle for boot
+Completed freeze/thaw cycle for boot in 38 ms
+Starting freeze/thaw cycle for boot
+Completed freeze/thaw cycle for boot in 10 ms
+Bootloader updated; bootconfig swap: yes; bootversion: boot.0.1, deployment count change: 1
+Bootloader updated; bootconfig swap: yes; bootversion: boot.0.1, deployment count change: 1
+Finished writing deployment
+Starting syncfs for system repo
+Completed syncfs() for system repo in 2950 ms
+Cleanup complete
+ostree-finalize-staged.service: Deactivated successfully.
+Stopped ostree-finalize-staged.service - OSTree Finalize Staged Deployment.
+ostree-finalize-staged.service: Consumed 5.163s CPU time over 3min 55.887s wall clock time, 162.4M memory peak.
+--- the moved menu, after ostree:
+lrwxrwxrwx. 1 root root    8 Dec 22 16:26 loader -> loader.0
+drwxr-xr-x. 3 root root 4096 Dec 22 16:26 loader.0
+ls: cannot access 'loader.1': No such file or directory
+loader.0:
+total 4
+drwxr-xr-x. 2 root root 4096 Dec 22 16:26 entries
+
+loader.0/entries:
+total 8
+-rw-r--r--. 1 root root 1086 Dec 22 16:26 ostree-1.conf
+-rw-r--r--. 1 root root 1096 Dec 22 16:26 ostree-2.conf
+total 36
+-rw-------. 1 root root   53 Dec 22 16:07 bootuuid.cfg
+-rw-r--r--. 1 root root 4567 Dec 22 16:08 custom.cfg
+-rw-------. 1 root root 7550 Dec 22 16:23 grub.cfg
+-rw-------. 1 root root 7550 Dec 22 16:23 grub.cfg.backup
+-rw-------. 1 root root 3487 Dec 22 16:07 grub.cfg.lab
+-rw-------. 1 root root 1024 Dec 22 16:22 grubenv
+loader/entries/ostree-1.conf:options root=UUID=a74cd528-6446-45c7-a73c-af658d3b96d4 rw boot=UUID=5656d964-c0f9-48a7-befd-8f68992766d6 quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 systemd.import_credentials=no ima_policy=critical_d
+loader/entries/ostree-2.conf:options root=UUID=a74cd528-6446-45c7-a73c-af658d3b96d4 rw boot=UUID=5656d964-c0f9-48a7-befd-8f68992766d6 quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 systemd.import_credentials=no ima_policy=critical_d
+--- the moved menu, after TGOS's own entries:
+lrwxrwxrwx. 1 root root    8 Dec 22 16:26 loader -> loader.0
+drwxr-xr-x. 3 root root 4096 Dec 22 16:26 loader.0
+ls: cannot access 'loader.1': No such file or directory
+loader.0:
+total 4
+drwxr-xr-x. 2 root root 4096 Dec 22 16:26 entries
+
+loader.0/entries:
+total 8
+-rw-r--r--. 1 root root 1086 Dec 22 16:26 ostree-1.conf
+-rw-r--r--. 1 root root 1096 Dec 22 16:26 ostree-2.conf
+total 36
+-rw-------. 1 root root   53 Dec 22 16:07 bootuuid.cfg
+-rw-r--r--. 1 root root 5995 Dec 22 16:27 custom.cfg
+-rw-------. 1 root root 7550 Dec 22 16:23 grub.cfg
+-rw-------. 1 root root 7550 Dec 22 16:23 grub.cfg.backup
+-rw-------. 1 root root 3487 Dec 22 16:07 grub.cfg.lab
+-rw-------. 1 root root 1024 Dec 22 16:22 grubenv
+loader/entries/ostree-1.conf:options root=UUID=a74cd528-6446-45c7-a73c-af658d3b96d4 rw boot=UUID=5656d964-c0f9-48a7-befd-8f68992766d6 quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 systemd.import_credentials=no ima_policy=critical_d
+loader/entries/ostree-2.conf:options root=UUID=a74cd528-6446-45c7-a73c-af658d3b96d4 rw boot=UUID=5656d964-c0f9-48a7-befd-8f68992766d6 quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 systemd.import_credentials=no ima_policy=critical_d
++++ ok: the moved menu: the link leads to a menu
+the moved menu: ['login']
++++ ok: the moved menu: no service is started again and again
++++ ok: the moved menu (boot menu: *older | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:8a324d6207a8bdf2615758d6bdd38d6519a05da679865e42faa8929cd2f02d1d greenboot_next_deployment_id=sha256:8a324d6207a8bdf2615758d6bdd38d6519a05da679865e42faa8929cd2f02d1d boot_counter=4)
++++ ok: the moved menu: with the new arguments
+RESULT: PASS (13 checks passed, 0 failed)

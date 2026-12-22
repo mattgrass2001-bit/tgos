@@ -268,6 +268,32 @@ class Vm:
         return [{"version": str(d.get("version")).split("-tgos.")[-1], "digest": d.get("container-image-reference-digest"),
                  "booted": bool(d.get("booted")), "staged": bool(d.get("staged"))} for d in deployments]
 
+    def console_length(self) -> int:
+        log = self.dir / "logs/serial.log"
+        return log.stat().st_size if log.exists() else 0
+
+    def console(self, most: int = 150) -> str:
+        """What came on the serial console since the last `restart`, without colours, and without the lines that systemd repeats while it waits."""
+        if not self.console_length():
+            return ""
+        with (self.dir / "logs/serial.log").open("rb") as f:
+            f.seek(min(self.console_from, self.console_length()))
+            text = re.sub(r"\x1b\[[0-9;?]*[A-Za-z]|\x1b[()=>78][0-9A-Z]?", "\n", f.read().decode(errors="replace"))
+        lines, last = [], ""
+        for x in (x.strip() for x in re.split(r"[\r\n]+", text)):
+            alike = re.sub(r"\d+|^[\[\] *]+", "", x)
+            if len(x) > 3 and alike != last:
+                lines.append(x[:300])
+                last = alike
+        return "\n".join(lines[-most:])
+
+    def failed_units(self, what: str) -> None:
+        """No check, for a VM lacks things that some units want: which ones failed, and what the journal says of them and of devices that did not come."""
+        if failed := self.out("systemctl --failed --plain --no-legend | cut -d' ' -f1 | xargs"):
+            self.r.say(f"{what}: failed units: {failed}\n" + self.out(
+                f"for u in {failed}; do journalctl -b -o short-monotonic --no-hostname --no-pager -u $u | tail -12; done; "
+                "journalctl -b -o short-monotonic --no-hostname --no-pager | grep -iE 'zram|udev|modprobe|timed out|Dependency failed' | head -40"))
+
 
 class Edge(Vm):
     """What the cases have in common."""
@@ -314,33 +340,10 @@ class Edge(Vm):
         for b in (-2, -1, 0):
             self.r.say(f"--- start {b}:\n" + self.out(
                 f"sudo journalctl -b {b} -o short-monotonic --no-hostname --no-pager -u 'greenboot*' -u 'tgos-*' -u ostree-finalize-staged.service | tail -45"))
+        # Of a start that stopped before it had a journal, the console is all there is: first what went wrong in each, then how it ended.
+        wrong = [x for x in self.console(100000).split("\n") if re.search(r"error:|[Pp]anic|FAILED|[Ff]ailed to|emergency|cannot|reboot: |Booting |unpinned", x)]
+        self.r.say("--- what went wrong on the console since the last restart:\n" + "\n".join(wrong[:150]))
         self.r.say("--- the console since the last restart:\n" + self.console())
-
-    def console_length(self) -> int:
-        log = self.dir / "logs/serial.log"
-        return log.stat().st_size if log.exists() else 0
-
-    def console(self, most: int = 150) -> str:
-        """What came on the serial console since the last `restart`, without colours, and without the lines that systemd repeats while it waits."""
-        if not self.console_length():
-            return ""
-        with (self.dir / "logs/serial.log").open("rb") as f:
-            f.seek(min(self.console_from, self.console_length()))
-            text = re.sub(r"\x1b\[[0-9;?]*[A-Za-z]|\x1b[()=>78][0-9A-Z]?", "\n", f.read().decode(errors="replace"))
-        lines, last = [], ""
-        for x in (x.strip() for x in re.split(r"[\r\n]+", text)):
-            alike = re.sub(r"\d+|^[\[\] *]+", "", x)
-            if len(x) > 3 and alike != last:
-                lines.append(x[:300])
-                last = alike
-        return "\n".join(lines[-most:])
-
-    def failed_units(self, what: str) -> None:
-        """No check, for a VM lacks things that some units want: which ones failed, and what the journal says of them and of devices that did not come."""
-        if failed := self.out("systemctl --failed --plain --no-legend | cut -d' ' -f1 | xargs"):
-            self.r.say(f"{what}: failed units: {failed}\n" + self.out(
-                f"for u in {failed}; do journalctl -b -o short-monotonic --no-hostname --no-pager -u $u | tail -12; done; "
-                "journalctl -b -o short-monotonic --no-hostname --no-pager | grep -iE 'zram|udev|modprobe|timed out|Dependency failed' | head -40"))
 
     def update(self, name: str, arrives: bool = True) -> None:
         self.serve(name)
@@ -713,6 +716,9 @@ def full_boot_partition(v: Edge):
     v.runs("kernel", "with room again the update arrives")
 
 
+# The line that the installer's ISO writes and `bootc install` does not: from the next start on the EFI partition is mounted.
+EFI_MOUNTED = ("p=$(lsblk -rnpo PATH,PARTTYPE | awk '$2 == \"c12a7328-f81f-11d2-ba4b-00a0c93ec93b\" {print $1; exit}'); mountpoint -q /boot/efi || "
+               "echo \"UUID=$(lsblk -no UUID $p) /boot/efi vfat umask=0077,shortname=winnt 0 2\" | sudo tee -a /etc/fstab")
 OLDER_BOOT_LOADER = """
 import json
 p = "/boot/bootupd-state.json"
@@ -733,8 +739,7 @@ def a_new_boot_loader_on_a_full_efi_partition(v: Edge):
     """KI-230: an update brings a new boot loader, and the EFI partition, which Windows shares on some PCs, has no room for a second copy. bootupd's note of what
     is installed is made older for it; no boot file is changed by hand."""
     room, unit = "usr/libexec/tgos/tgos-boot-loader-room", "bootloader-update.service"
-    v.r.say(v.out("p=$(lsblk -rnpo PATH,PARTTYPE | awk '$2 == \"c12a7328-f81f-11d2-ba4b-00a0c93ec93b\" {print $1; exit}'); mountpoint -q /boot/efi || "
-                  "echo \"UUID=$(lsblk -no UUID $p) /boot/efi vfat umask=0077,shortname=winnt 0 2\" | sudo tee -a /etc/fstab"))
+    v.r.say(v.out(EFI_MOUNTED))
     if v.ssh(f"test -x /{room}")[0]:                       # an image from before the fix: the same two files, in /etc
         files = Path(__file__).resolve().parents[1] / "image/files"
         script = base64.b64encode((files / room).read_bytes()).decode()
@@ -1512,21 +1517,36 @@ def the_ship_of_theseus(v: Edge):
         conf.write_text(was)
 
 
+def own_verifier(v: Edge):
+    """A verifier for this case alone, with the lists of the version that runs, as it gets them with each release. What comes back attests a PC to it and gives the
+    subject of the signed result; with SHOW the report gets those checks too."""
+    data = v.dir / "edge-verifier-data"
+    with tarfile.open(fileobj=io.BytesIO(base64.b64decode(v.out("tar -C /usr/lib/tgos/data -c . | base64 -w0")))) as t:
+        t.extractall(data, filter="data")
+    said = v.lab("verifier-start.sh", "8089", VERIFIER_UNIT="tgos-verifier-edge", VERIFIER_STATE=str(v.dir / "edge-verifier"), VERIFIER_DATA=str(data)).splitlines()
+    key = json.loads([line for line in said if line.startswith("{")][-1])["public_key"]
+
+    def attest(pc: Edge, show: tuple[str, ...] = ()) -> dict:
+        rc, text = pc.ssh(f"sudo tgos attest --verifier http://10.0.2.2:8089 --verifier-key {key} --allow-insecure-http --json")
+        v.r.check(rc == MET_IN_A_VM, f"{pc.name}: tgos attest: exit {rc}" + ("" if rc == MET_IN_A_VM else "\n" + text[-1500:]))
+        result = json.loads(text[text.index("{"):])["result"] if "{" in text else {}
+        for c in result.get("checks", []):
+            if c["id"] in show:
+                v.r.say(f"{c['id']} {c['status']} ({c['basis']}): {c['detail']}")
+        return result.get("subject", {})
+    return attest
+
+
+def end_verifier(v: Edge) -> None:
+    run("systemctl", "stop", "tgos-verifier-edge.service")
+    for name in ("edge-verifier", "edge-verifier-data"):
+        shutil.rmtree(v.dir / name, ignore_errors=True)
+
+
 @case("11.3", 25)
 def two_identical_computers(v: Edge):
     """The disk, with a saved attestation, copied into a second PC of the same kind. Both run at once, are judged by one verifier and take the same update."""
-    unit = {"VERIFIER_UNIT": "tgos-verifier-twins", "VERIFIER_STATE": str(v.dir / "edge-verifier")}
-    said = v.lab("verifier-start.sh", "8089", **unit).splitlines()
-    key = json.loads([line for line in said if line.startswith("{")][-1])["public_key"]
-
-    def attest(pc: Edge) -> dict:
-        rc, text = pc.ssh(f"sudo tgos attest --verifier http://10.0.2.2:8089 --verifier-key {key} --allow-insecure-http --json")
-        result = json.loads(text[text.index("{"):])["result"] if "{" in text else {}
-        failing = result.get("verdicts", {}).get("eac_linux_v2_platform_requirements", {}).get("failing")
-        # The verifier's list names the files of released versions only, so it refuses the initramfs of a developer build (K-10), and nothing else.
-        v.r.check((rc, failing) in ((MET_IN_A_VM, []), (1, ["K-10"])), f"{pc.name}: tgos attest: exit {rc}, failing: {failing}" + ("" if result else "\n" + text[-1500:]))
-        return result.get("subject", {})
-
+    attest = own_verifier(v)
     first = attest(v)
     v.off()
     twin = v.second("tgos-twin")
@@ -1551,8 +1571,7 @@ def two_identical_computers(v: Edge):
     finally:
         twin.cut()
         shutil.rmtree(twin.dir)
-        run("systemctl", "stop", "tgos-verifier-twins.service")
-        shutil.rmtree(v.dir / "edge-verifier", ignore_errors=True)
+        end_verifier(v)
 
 
 @case("11.8", 30)
@@ -1570,20 +1589,290 @@ def a_firmware_update_that_loses_the_settings(v: Edge):
     v.verdict()
 
 
-@case("KI-73", 10)
-def a_firmware_without_the_2023_certificate(v: Edge):
-    """Many PCs know only Microsoft's certificates of 2011. TGOS starts there, and what bootupd does at each start is shown: it refuses every update of the boot
-    loader on such a PC, before it looks whether there is one (bootupd 0.3.2, secureboot.rs)."""
+NO_STATIC_MENU = """
+import json
+note = "/boot/bootupd-state.json"
+state = json.load(open(note))
+print("bootupd's note about a menu of its own:", state.get("static-configs"), "-> none")
+state["static-configs"] = None
+json.dump(state, open(note, "w"), separators=(",", ":"))   # ostree looks for these characters ("static-configs":null), not for the value
+"""
+OLDER_GRUB = """
+import hashlib, json, os, subprocess, sys, tempfile
+url, path, sha256, evr = sys.argv[1:]
+esp, note = "/boot/efi/EFI/fedora/grubx64.efi", "/boot/bootupd-state.json"
+os.chdir(tempfile.mkdtemp())
+subprocess.run(["curl", "-sSfL", "--retry", "5", "-o", "grub.rpm", url], check=True)
+data = subprocess.run(["rpm2cpio", "grub.rpm"], stdout=subprocess.PIPE, check=True).stdout
+at, older = 0, b""
+while data[at:at + 5] == b"07070":                         # cpio's "newc": 13 numbers of 8 hex digits, the name, the file; both filled up to 4 bytes
+    size, name = int(data[at + 54:at + 62], 16), int(data[at + 94:at + 102], 16)
+    begin = at + (110 + name + 3) // 4 * 4
+    if data[at + 110:at + 109 + name] == b"." + path.encode():
+        older = data[begin:begin + size]
+    at = begin + (size + 3) // 4 * 4
+sum512 = lambda data: "sha512:" + hashlib.sha512(data).hexdigest()
+state = json.load(open(note))
+efi = state["installed"]["EFI"]
+mine, was = efi["filetree"]["children"]["fedora/grubx64.efi"], efi["meta"]["version"]
+assert hashlib.sha256(older).hexdigest() == sha256, "not the GRUB of the list"
+assert sum512(open(esp, "rb").read()) == mine["sha512"], "the GRUB on the EFI partition is not the one of bootupd's note"
+open(esp, "wb").write(older)
+mine.update(size=len(older), sha512=sum512(older))
+efi["meta"].update(timestamp="2025-01-01T00:00:00Z", version="grub2-" + evr + "," + was.split(",", 1)[1])
+for part in efi["meta"].get("versions") or []:
+    if part["name"] == "grub2":
+        part["rpm_evr"] = evr
+json.dump(state, open(note, "w"), separators=(",", ":"))
+print("on the EFI partition, and in bootupd's note:", efi["meta"]["version"], "instead of", was)
+"""
+BOOT_LOADER = "bootloader-update.service"
+# "none file" is bootupd's own menu, "unset ../loader/grub.cfg" the one that ostree and grub2-mkconfig wrote on older installations.
+MENU = ("echo \"$(sudo ostree config --repo=/ostree/repo get sysroot.bootloader 2>/dev/null || echo unset) "
+        "$(sudo readlink /boot/grub2/grub.cfg || echo file)\"")
+
+
+def certificates_of_2011(v: Edge) -> None:
+    """Many PCs know only these certificates of Microsoft's."""
     v.off()
     ca = run("python3", "-c", "import virt.firmware as f; print(f.__path__[0])", check=True).stdout.strip() + "/certs/microsoft.com/ms-uefi-2011.pem"      # it comes with virt-fw-vars
     run("virt-fw-vars", "--inplace", *v.dir.glob("vars-sb.*"), "--delete", "db", "--delete", "KEK", "--delete", "PK", "--enroll-generate", "TGOS lab", "--microsoft-kek", "2011",
         "--microsoft-db", "none", "--add-db", "77fa9abd-0359-4d32-bd60-28f4e78f784b", ca, "--sb", check=True)
     v.start()
-    v.r.say(v.out("mokutil --sb-state; mokutil --db | grep -oE 'Subject:.*CN ?=.*' | sort -u"))
-    v.runs("older", "a start with the certificates of 2011 only")
-    v.r.say(v.out("sudo tgos status | grep -iE 'certificate|2023|boot loader|SB-'; journalctl -b -o cat --no-pager -u bootloader-update.service"))
-    v.r.check(v.out("systemctl show -P Result bootloader-update.service") == "success", "the boot loader's update service has not failed")
+    v.r.say(v.out(f"mokutil --sb-state; mokutil --db | grep -oE 'Subject:.*CN ?=.*' | sort -u; {EFI_MOUNTED}"))
+
+
+def an_older_grub(v: Edge) -> None:
+    """Fedora's signed GRUB 2.12-81, from before any TGOS image, really on the EFI partition, and in bootupd's note as if bootupd had put it there."""
+    v.restart()                                            # with the EFI partition mounted
+    old = next(e for e in json.loads((REPO / "data/reference/grub-allowlist.json").read_text())["entries"] if e["version"] == "2.12-81.fc45")
+    file = old["files"][0]
+    code = base64.b64encode(OLDER_GRUB.encode()).decode()
+    v.r.say(v.out(f"{WRITABLE.format('/boot')}; echo {code} | base64 -d | sudo python3 -I - '{old['package_url']}' '{file['path']}' {file['sha256']} 1:{old['version']}; "
+                  f"sync; {AS_BEFORE.format('/boot')}"))
+    v.r.check(not images_grub(v), "the GRUB on the EFI partition is an older one than the image's")
+
+
+def images_grub(v: Edge) -> bool:
+    return v.ssh("sudo cmp -s /boot/efi/EFI/fedora/grubx64.efi /usr/lib/efi/grub2/*/EFI/fedora/grubx64.efi")[0] == 0
+
+
+def boot_loader(v: Edge, when: str) -> None:
+    v.r.say(f"--- {when}:\n" + v.out(
+        "ls /usr/lib/efi/grub2; sudo bootupctl status; sudo sha512sum /boot/efi/EFI/fedora/grubx64.efi; sudo grep -oE '\"fedora/grubx64.efi\":\\{[^}]*' /boot/bootupd-state.json; "
+        f"echo \"sysroot.bootloader, and where grub.cfg leads: $({MENU})\"; sudo ls -l /boot/grub2; sudo grub2-editenv - list | xargs"))
+
+
+def menu_of_an_old_installation(v: Edge) -> None:
+    """ostree and grub2-mkconfig wrote the menu before bootupd had one of its own (Fedora's image-based systems until 2024): a link leads to it, in the folder of the entries.
+    bootupd's note says who writes the menu, and ostree reads it: with "static-configs":null it is ostree (Fedora's bug 2312453)."""
+    v.r.say(v.out(f"{WRITABLE.format('/sysroot')}; sudo ostree config --repo=/ostree/repo unset sysroot.bootloader; {AS_BEFORE.format('/sysroot')}"))
+    code = base64.b64encode(NO_STATIC_MENU.encode()).decode()
+    v.r.say(v.out(f"{WRITABLE.format('/boot')}; echo {code} | base64 -d | sudo python3 -I -; sudo cp -a /boot/grub2/grub.cfg /boot/grub2/grub.cfg.lab; "
+                  f"sudo ln -sfn ../loader/grub.cfg /boot/grub2/grub.cfg; sudo grub2-mkconfig -o /boot/loader/grub.cfg 2>&1 | tail -5; sync; {AS_BEFORE.format('/boot')}"))
+    v.r.check((menu := v.out(MENU)) == "unset ../loader/grub.cfg", f"the menu is the one of an old installation ({menu})")
+
+
+def loader_folders(v: Edge, when: str) -> str:
+    """Which folder of entries is in force, and what is in both."""
+    v.r.say(f"--- {when}:\n" + (seen := v.out("cd /boot; sudo ls -ld loader*; sudo ls -lR loader.0 loader.1 2>&1; sudo ls -l grub2; sudo grep -H ^options loader/entries/*.conf | cut -c1-600")))
+    return seen
+
+
+def updated_boot_loader(v: Edge, what: str) -> None:
+    """After a start: the update service brought the image's GRUB, and has not failed."""
+    v.r.say(v.out(f"journalctl -b -o short-monotonic --no-hostname --no-pager -u {BOOT_LOADER}"))
+    v.r.check(v.out(f"systemctl show -P Result {BOOT_LOADER}") == "success", f"{what}: the boot loader's update service has not failed")
+    v.r.check(images_grub(v), f"{what}: the image's GRUB is on the EFI partition")
+
+
+@case("KI-73 KI-260", 15)
+def a_firmware_without_the_2023_certificate(v: Edge):
+    """Many PCs know only Microsoft's certificates of 2011. TGOS starts there, and an update of GRUB alone arrives (D-217): bootupd 0.3.2 refuses every update of
+    the boot loader on such a PC, before it looks whether there is one (secureboot.rs)."""
+    certificates_of_2011(v)
+    an_older_grub(v)
+    boot_loader(v, "before")
+    v.restart()
+    v.runs("older", "a start with the older GRUB, and with the certificates of 2011 only")
+    v.r.say(v.out("sudo tgos status | grep -iE 'certificate|2023|boot loader|SB-'"))
+    updated_boot_loader(v, "at this start")
+    boot_loader(v, "after")
+    attest = own_verifier(v)
+    try:
+        v.restart()
+        v.runs("older", "the next start, with the new GRUB")
+        attest(v, ("K-10", "SB-5"))
+    finally:
+        end_verifier(v)
+    updated_boot_loader(v, "at the next start")
     v.verdict()
+
+
+def grub_with_the_update(v: Edge, what: str) -> None:
+    """KI-275, D-230: a version whose base has a newer GRUB brings it to the EFI partition at its first start, starts from it, and the version before it starts from it too."""
+    sha = "sudo sha256sum /boot/efi/EFI/fedora/grubx64.efi | cut -d' ' -f1"
+    listed = {f["sha256"]: e["version"] for e in json.loads((REPO / "data/reference/grub-allowlist.json").read_text())["entries"] for f in e["files"]}
+    v.restart()                                            # with the EFI partition mounted
+    boot_loader(v, "before")
+    first = v.out(sha)
+    v.update("older")
+    v.restart()
+    v.runs("older", f"{what}: the update's first start")
+    updated_boot_loader(v, f"{what}: at this start")
+    new = v.out(sha)
+    v.r.check(new != first, f"{what}: the update brought another GRUB: {listed.get(first)} before, {listed.get(new)} now ({first[:16]}, {new[:16]})")
+    boot_loader(v, "after")
+    v.r.say(v.out("cat /usr/lib/bootupd/updates/EFI.json"))
+    attest = own_verifier(v)
+    try:
+        v.restart()
+        v.runs("older", f"{what}: the next start, from the new GRUB")
+        attest(v, ("K-1", "K-10", "SB-5"))
+    finally:
+        end_verifier(v)
+    v.verdict()
+    v.r.say(v.out("printf 'y\\ny\\n' | sudo timeout 300 ujust tgos-updates back 2>&1 | tail -4"))
+    v.restart()
+    v.runs("before", f"{what}: the version before starts from the new GRUB")
+    v.r.check(v.out(sha) == new, f"{what}: and leaves it there")
+    v.r.say(v.out(f"systemctl show -P Result {BOOT_LOADER}; journalctl -b -o cat --no-pager -u {BOOT_LOADER}; sudo bootupctl status"))
+    v.serve("good")
+    v.r.say(v.out("sudo bootc upgrade 2>&1 | tail -2", 1800))
+    v.restart()
+    v.runs("good", f"{what}: and the next update arrives")
+    v.r.check(v.out(sha) == new, f"{what}: with the same GRUB")
+    v.verdict()
+
+
+@case("KI-275", 25, before=True)
+def a_new_grub_with_the_update(v: Edge):
+    """On a firmware that knows Microsoft's certificates of 2011 and 2023."""
+    v.r.say(v.out(EFI_MOUNTED))
+    grub_with_the_update(v, "both certificates")
+
+
+@case("KI-275 KI-260", 25, before=True)
+def a_new_grub_with_the_update_and_the_2011_certificates(v: Edge):
+    """On a firmware that knows those of 2011 only: bootupd's own check refuses every update there."""
+    certificates_of_2011(v)
+    grub_with_the_update(v, "2011 only")
+
+
+@case("KI-260", 35)
+def an_old_boot_menu_and_the_2011_certificates(v: Edge):
+    """The same PC, installed so long ago that ostree and grub2-mkconfig wrote its boot menu. bootupd's move to its own menu comes after its update in the same service, so it never
+    ran there. It runs at the first start of a version with D-217, and GRUB's count of starts and K-10 must hold after it."""
+    certificates_of_2011(v)
+    an_older_grub(v)
+    menu_of_an_old_installation(v)
+    v.r.say(v.out("sudo grep -vE '^ *(#|$)' /boot/loader/grub.cfg"))
+    boot_loader(v, "before")
+    attest = own_verifier(v)
+    try:
+        v.restart()
+        v.runs("older", "a start from the menu of grub2-mkconfig")
+        updated_boot_loader(v, "at this start")
+        v.r.check((menu := v.out(MENU)) == "none file", f"the menu is bootupd's own now ({menu})")
+        boot_loader(v, "after")
+        v.r.say(v.out("sudo grep -vE '^ *(#|$)' /boot/grub2/grub.cfg"))
+        attest(v, ("K-10", "SB-5"))
+        v.restart()
+        v.runs("older", "the first start from the new menu")
+        attest(v, ("K-10", "SB-5"))
+        # An update that comes before the first walk of D-115 has ended is another case (KI-254).
+        v.r.say("tgos-verity-migrate: " + v.out("sudo systemctl start --wait tgos-verity-migrate.service; systemctl show -P Result tgos-verity-migrate.service", 1800))
+        v.update("good")
+        v.restart()
+        v.r.say("grubenv after the update's first start: " + v.out("sudo grub2-editenv - list | xargs"))
+        v.runs("good", "an update's first start, which GRUB counts")
+        attest(v, ("K-10",))
+        v.update("hang")
+        v.ssh("sudo systemctl reboot --no-block", 30)
+        starts = v.until_login()
+        v.r.check(starts.count("stopped") == 4, f"an update that never starts stops at each of its four starts ({starts})")
+        v.runs("good", "and GRUB's count brings the version before back")
+        attest(v, ("K-10",))
+    finally:
+        end_verifier(v)
+
+
+BOOTUPD_041 = ("https://kojipkgs.fedoraproject.org/packages/rust-bootupd/0.4.1/1.fc45/data/signed/f577861e/x86_64/bootupd-0.4.1-1.fc45.x86_64.rpm",
+               "cd954a2543b07aae648d62715d56f99cb721219b19606f123156a1a3d312a224")
+
+
+@case("KI-233 KI-260", 15)
+def an_old_boot_menu_and_a_newer_bootupd(v: Edge):
+    """bootupd 0.3.2 stops at the old menu's link; 0.4.1 has upstream's repair. It runs here from an overlay that the next start does not have, so that start also
+    shows whether 0.3.2 can go on with what 0.4.1 wrote, as after a way back."""
+    url, sha256 = BOOTUPD_041
+    certificates_of_2011(v)
+    an_older_grub(v)
+    menu_of_an_old_installation(v)
+    boot_loader(v, "before")
+    v.r.say(v.out(f"cd /var/tmp; curl -sSfL --retry 5 -o lab-bootupd.rpm {url}; echo '{sha256}  lab-bootupd.rpm' | sha256sum -c && "
+                  "sudo rpm-ostree usroverlay && sudo rpm --import /usr/share/pki/rpm-gpg/RPM-GPG-KEY-fedora-45-primary && sudo rpm -U lab-bootupd.rpm; rpm -q bootupd", 300))
+    v.r.check((new := v.out("rpm -q --qf '%{VERSION}' bootupd")) == "0.4.1", f"the newer bootupd is there ({new})")
+    if new != "0.4.1":
+        return
+    v.out(f"sudo systemctl daemon-reload; sudo systemctl restart {BOOT_LOADER}", 300)
+    updated_boot_loader(v, "with bootupd 0.4.1")
+    v.r.check((menu := v.out(MENU)) == "none file", f"the menu is bootupd's own now ({menu})")
+    boot_loader(v, "after")
+    attest = own_verifier(v)
+    try:
+        v.restart()
+        v.runs("older", "the next start, with the image's bootupd again")
+        updated_boot_loader(v, "with the image's bootupd again")
+        attest(v, ("K-10", "SB-5"))
+    finally:
+        end_verifier(v)
+
+
+@case("KI-233", 20)
+def an_old_boot_menu_and_new_kernel_arguments(v: Edge):
+    """An update whose kernel arguments differ gets a new folder of entries, and the old menu's link leads into it. ostree has to write the menu there again."""
+    def change(what: str, menu: bool = True) -> None:
+        v.r.say(v.out("sudo rpm-ostree kargs --append=lab.old=1 2>&1 | tail -3"))
+        v.r.say("ostree-finalize-staged, as at the shutdown: " + v.out(
+            "sudo systemctl stop ostree-finalize-staged.service; journalctl -b -o cat --no-pager -u ostree-finalize-staged.service | tail -25", 600))
+        loader_folders(v, f"{what}, after ostree")
+        v.out("sudo systemctl stop tgos-bootentries-finalize.service")
+        loader_folders(v, f"{what}, after TGOS's own entries")
+        v.r.check((v.ssh("sudo test -s /boot/grub2/grub.cfg")[0] == 0) == menu, f"{what}: the link leads to " + ("a menu" if menu else "nothing: ostree wrote no menu"))
+
+    def starts_again(what: str) -> None:
+        v.console_from = v.console_length()
+        v.ssh("sudo systemctl reboot", 30)
+        try:
+            v.r.say(f"{what}: " + str(v.until_login(limit=240)))
+            v.runs("older", what)
+            v.r.check("lab.old=1" in v.out("cat /proc/cmdline"), f"{what}: with the new arguments")
+        except Failed as exc:
+            for line in ("set pager=0", "echo $root $prefix $config_directory", "ls ($root)/", "ls ($root)/loader.0/", "ls ($root)/loader.1/", "ls ($root)/grub2/", "cat ($root)/grub2/grub.cfg"):
+                v.type(line + "\r")
+                wait(3)
+            v.r.check(False, f"{what}: {exc}")
+            v.r.say(v.console())
+            v.cut()
+
+    menu_of_an_old_installation(v)
+    loader_folders(v, "before")
+    # A note that some other program wrote back, with a space after the colon, says the same to a JSON reader, but not to ostree. That start would end at GRUB's prompt.
+    v.r.say(v.out(f"{WRITABLE.format('/boot')}; sudo sed -i 's/\"static-configs\":null/\"static-configs\": null/' /boot/bootupd-state.json; sudo grep -oE '\"static-configs\":.{{5}}' /boot/bootupd-state.json; {AS_BEFORE.format('/boot')}"))
+    change("a note with one space more", menu=False)
+    v.revert("edge-base")
+    v.start()
+    menu_of_an_old_installation(v)
+    change("the old menu")
+    starts_again("the old menu")
+    v.revert("edge-base")
+    v.start()
+    menu_of_an_old_installation(v)
+    v.r.say("bootupctl migrate-static-grub-config: " + v.out("sudo bootupctl migrate-static-grub-config 2>&1; echo exit $?"))
+    v.r.check((menu := v.out(MENU)) == "none file", f"bootupd's own command moves the old menu ({menu})")
+    change("the moved menu")
+    starts_again("the moved menu")
 
 
 @case("11.4", 30, p0=True)
