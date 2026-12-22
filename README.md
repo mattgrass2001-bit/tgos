@@ -136,6 +136,7 @@ Weaknesses go to a private report ([SECURITY.md](SECURITY.md)). The repository i
 | You want to… | Read |
 |---|---|
 | Know whether your Windows PC is ready for it, without installing anything | `python tools\check-windows-pc.py` ([details](docs/install-and-recovery.md#1-what-the-pc-needs)) |
+| Fix a PC with TGOS that stopped working, in short | [docs/when-something-goes-wrong.md](docs/when-something-goes-wrong.md) |
 | Install, update, roll back, recover, or go back to Bazzite | [docs/install-and-recovery.md](docs/install-and-recovery.md) |
 | Know what Protected Gaming Mode blocks, and why a check fails | [docs/protected-gaming-mode.md](docs/protected-gaming-mode.md) |
 | Know about games and speed | [docs/game-compatibility-matrix.md](docs/game-compatibility-matrix.md), [docs/performance.md](docs/performance.md) |

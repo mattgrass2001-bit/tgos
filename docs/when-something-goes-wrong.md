@@ -1,0 +1,131 @@
+# When something goes wrong
+
+This page is for a PC with TGOS that does not work as it should. Find your problem below and follow the steps in order.
+TGOS has run on one physical PC so far, and most steps here were tried only in virtual PCs. **[UNTESTED]** marks a step that
+nobody has tried on a real PC.
+The page is for version 0.1.9, which is not released yet. If your PC has 0.1.8, read [Still on 0.1.8?](#still-on-018) first.
+
+## Three things to know first
+
+**The boot menu** shows for five seconds at every start. Tap an arrow key and it waits. Pick a line with the arrows, then Enter.
+
+| Line in the menu | What it starts |
+|---|---|
+| `TGOS (Bazzite-based) (ostree:0)` | Protected Gaming Mode, the normal start |
+| The same, ending in `General (developer) mode` | General mode: the same system without the gaming protections |
+| Lines with `(ostree:1)` | The previous version, in either mode. It appears after the first change, such as an update |
+
+**A terminal** is a window where you type commands. It is the program Konsole: the dark icon with `>` in the bottom bar.
+Type a command and press Enter. To paste, use the window's **Paste** button (Ctrl+V does not work). When it asks for your
+password, nothing shows while you type.
+
+**Going back a version keeps your home folder:** your files, and the games and saves in it. System settings changed since the
+update (a new password, a Wi-Fi network saved for all users) go back to how they were.
+
+## "A game (or something else) stopped working after an update"
+
+1. In a terminal, run `ujust tgos-updates back` **[UNTESTED]**. It makes the previous version the one that starts, and updates
+   skip only the version you left. It names both versions and asks before it changes anything, then asks for your password.
+2. Restart. Later updates arrive as usual, starting with the next version that is published.
+
+If it changes nothing, it says why. For example, another update is waiting for a restart: restart, then try again. Other
+reasons: [Updates](install-and-recovery.md#6-updates).
+
+## "The PC does not reach the desktop after an update"
+
+1. Restart the PC. If it hangs, hold the power button until it is off, then switch it on.
+   In the boot menu, pick `TGOS (Bazzite-based) (ostree:1)`.
+2. There, run `ujust tgos-updates back` in a terminal **[UNTESTED]**. It keeps this version. No second restart is needed.
+
+By itself, after four starts that do not finish, the fifth runs the previous version **[UNTESTED]**. A black screen on a system
+that otherwise runs is not noticed, so do not wait for this.
+
+## "The PC hangs or the screen stays black" (no update before)
+
+1. Hold the power button until the PC is off, then switch it on.
+2. In the boot menu, pick the line ending in `General (developer) mode`. You have to choose it again at every start.
+3. Games with Easy Anti-Cheat for Linux may refuse to start in General mode. A normal restart returns to Protected Gaming Mode.
+
+More, including a screen that stays dark after the monitor was off: [Recovery](install-and-recovery.md#7-recovery).
+
+## "bad shim signature", or a blue screen about MOK
+
+This is not a crash. The PC is asking whether to trust the key that TGOS's system is signed with. Do not switch it off.
+
+**Right after installing:** follow [step 5 of the installation](install-and-recovery.md#2-install-from-the-iso).
+
+**"bad shim signature" later** (for example after a firmware reset):
+
+1. Read the steps on the screen and take a photo. Press **Esc** once. On the blue screen, press any key within 10 seconds.
+2. Choose **Enroll key from disk**, then the disk that has `TGOS-KERNEL-KEY.cer`, then that file.
+3. **Check the key before you add it.** Choose **View key 0** and compare its fingerprint with the two rows in
+   [section 7.2](install-and-recovery.md#72-bad-shim-signature-the-kernels-key-is-missing), on another device. Do not trust only
+   the text on the PC. If it differs, do not add it: follow section 7.2.
+4. If it matches, choose **Continue**, **Yes** and **Reboot**.
+
+No such screen or menu line? Use the other way in
+[section 7.2](install-and-recovery.md#72-bad-shim-signature-the-kernels-key-is-missing).
+
+## "A game says my PC does not meet the requirements" or TGOS says NOT MET
+
+Click the first icon in the bottom bar, type `TGOS` and open the **TGOS Security Dashboard**. It shows MET or NOT MET, the
+mode, and under "Failed and warning checks" what to do. The three usual causes:
+
+1. **It says General mode.** Restart. General mode never meets the requirements.
+2. **A firmware update switched something off:** Secure Boot, the TPM (the PC's security chip) or the IOMMU (VT-d or AMD-Vi).
+   Switch it on again in the firmware setup (BIOS). **If Windows is on this PC, first get its BitLocker recovery key**, usually at
+   <https://aka.ms/myrecoverykey>. How to get in: [What the PC needs](install-and-recovery.md#1-what-the-pc-needs).
+3. **A kernel parameter** (start option) was added or removed, for example by a tuning guide. Do what the dashboard says. If it
+   says a parameter was lost, run `ujust tgos-restore-parameters` and restart.
+
+Other failed checks: [the table of checks](install-and-recovery.md#7-recovery).
+
+## "Windows starts instead of TGOS"
+
+1. Get the BitLocker recovery key first (link above).
+2. In the firmware setup, put TGOS first in the boot order. The entry is called "Bazzite".
+
+## "A notice says TGOS went back, or started the previous version"
+
+- **"TGOS went back to the previous version"** and it says **"Updates skip"**: nothing to do **[UNTESTED]**.
+- The same without "Updates skip": run `ujust tgos-updates back` **[UNTESTED]**.
+- **"TGOS started the previous version"**: if you chose it in the boot menu, nothing is wrong. Otherwise the newer version did
+  not start, and updates may load it again. To skip it, run `ujust tgos-updates back` **[UNTESTED]**. If it says the version
+  failed to start several times in a row and this happens again, see [Recovery](install-and-recovery.md#7-recovery).
+
+## "Nothing starts at all"
+
+You need a USB stick with the TGOS installer. No stick any more? Make one on another PC:
+[Install from the ISO](install-and-recovery.md#2-install-from-the-iso), steps 1 and 2. Start the broken PC from the stick with
+its one-time boot menu key (often F8, F11 or F12), with Secure Boot on.
+
+**If you want your files first:** choose "Troubleshooting", "Rescue a TGOS system", type `1`, press Enter. An encrypted disk
+asks for its passphrase (US keyboard layout). Press Enter again for a command line. Your files are in `/mnt/sysimage/home`.
+Copying them off needs some Linux knowledge, so ask for help. `exit` restarts.
+
+**Reinstalling erases the disk you choose, with all files on it.** With Windows on the same disk, a wrong click can delete
+Windows. Read [Install from the ISO](install-and-recovery.md#2-install-from-the-iso) before you start.
+
+## Still on 0.1.8?
+
+> To see your version, run `rpm-ostree status` and look for `tgos.0.1.8`.
+> 0.1.8 has no `ujust tgos-updates back` or `status`, and no notices at the login. To leave a bad update:
+>
+> 1. In the boot menu, pick `TGOS (Bazzite-based) (ostree:1)`.
+> 2. Run `ujust tgos-updates hold` and answer yes. Then restart.
+> 3. The PC now gets no updates. Once a version newer than the bad one is out, run `ujust tgos-updates` **[UNTESTED]**.
+>    Running it earlier would load the bad version again.
+>
+> If you installed extra packages with `rpm-ostree install`, read [Updates](install-and-recovery.md#6-updates) first.
+
+## What to send when you ask for help
+
+These commands only look. They change nothing.
+
+- `ujust tgos-updates status`: versions and updates (not on 0.1.8; use `rpm-ostree status`).
+- `sudo tgos status`: every security check.
+- `journalctl -b -1 -p err`: errors from the start before this one.
+
+The output can contain your PC's name, your user name and other details. Read it before you post it in public.
+
+The full guide, with its test records: [Installing, updating and recovering TGOS](install-and-recovery.md).
