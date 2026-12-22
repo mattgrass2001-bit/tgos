@@ -364,6 +364,10 @@ def test_openrgbs_rule_for_the_buses_is_all_right_only_while_tgos_takes_them_bac
     assert not bus()
     (d / "72-tgos-mainboard-bus.rules").write_text(ours.replace('\nTAG-="uaccess"', '\n#TAG-="uaccess"'))
     assert bus()
+    (d / "72-tgos-mainboard-bus.rules").write_text(ours)
+    (tmp_path / "etc/udev/rules.d").mkdir(parents=True)
+    (tmp_path / "etc/udev/rules.d/72-tgos-mainboard-bus.rules").symlink_to("/dev/null")                    # masked
+    assert bus()
 
 
 @linux
@@ -514,7 +518,7 @@ def test_only_the_printer_nodes_that_were_read_pass(tmp_path, lines, stops):
     (root / "usr/lib/tmpfiles.d").mkdir(parents=True)
     (root / "usr/lib/tmpfiles.d/cups-lp.conf").write_text(lines)
     assert bool(uc.check(root)) == stops, uc.check(root)
-    assert len(uc.KNOWN_LINES) == 5 and all(reason for reason in uc.KNOWN_LINES.values())
+    assert len(uc.KNOWN_LINES) == 9 and all(reason for reason in uc.KNOWN_LINES.values())
 
 
 @linux
@@ -570,7 +574,7 @@ def record_of_the_base(root: Path) -> Path:
     record = (REPO / "evidence/fixes/real-pc/base/wheel-package.txt").read_text().split("=================== the base of 0.1.7")[0]
     rules = root / "usr/lib/udev/rules.d"
     rules.mkdir(parents=True)
-    for ours in (TAKER, HORI_TAKER, "usr/lib/udev/rules.d/72-tgos-mainboard-bus.rules"):    # (TGOS's own, which the base does not have)
+    for ours in (TAKER, HORI_TAKER, "usr/lib/udev/rules.d/72-tgos-mainboard-bus.rules", "usr/lib/udev/rules.d/72-tgos-vm-devices.rules"):    # (TGOS's own, which the base does not have)
         shutil.copy(FILES / ours, root / ours)
     for name, body in re.findall(r"^--- /usr/lib/udev/rules\.d/(\S+)\n(.*?)(?=^--- |^## )", record, re.M | re.S):
         (rules / name).write_text(body)
@@ -614,6 +618,7 @@ def test_tmpfiles_lines_for_other_devices_and_folders_pass(tmp_path):
     """systemd 262.2's own lines for /dev (static-nodes-permissions.conf), TGOS's dashboard, and a node made with root's rights."""
     root = udev_root(tmp_path)
     (root / "usr/lib/tmpfiles.d").mkdir(parents=True)
+    shutil.copy(FILES / "usr/lib/tmpfiles.d/zz-tgos-vm-devices.conf", root / "usr/lib/tmpfiles.d")          # takes back what the line for vhost-net gives (D-260)
     (root / "usr/lib/tmpfiles.d/static-nodes-permissions.conf").write_text("""# comment: z /dev/uhid 0666 - - -
 z /dev/snd/seq      0660 - audio -
 z /dev/loop-control 0660 - disk  -
@@ -687,7 +692,7 @@ def test_a_hardware_database_that_sets_a_command_stops_the_build(tmp_path):
 @linux
 def test_every_rule_that_was_read_is_named_as_it_stands_there(tmp_path):
     """KNOWN holds the whole text of a rule. If a later base changes it, somebody has to read it again."""
-    assert len(uc.KNOWN) == 47 and {f for f, _ in uc.KNOWN} == {
+    assert len(uc.KNOWN) == 51 and {f for f, _ in uc.KNOWN} == {
         "50-udev-default.rules", "99-fanatec-wheel-perms.rules", "99-hori-wheel.rules", "60-steam-input.rules", "71-powera-gdu.rules", "71-seat.rules", "80-iio-sensor-proxy.rules",
         "80-libinput-device-groups.rules", "90-libinput-fuzz-override.rules", "99-input-remapper.rules", "70-logitech-trueforce.rules", "60-fido-id.rules", "99-systemd.rules",
         # read on 2026-12-15, from the first builds on GitHub
@@ -695,6 +700,7 @@ def test_every_rule_that_was_read_is_named_as_it_stands_there(tmp_path):
         "80-gpu-reset.rules",
         "60-openrgb.rules", "60-ddcutil-i2c.rules",                                                     # 2026-12-22: the I2C buses (KI-265)
         "69-vhba.rules",                                                                                # 2026-12-22: its driver is closed (KI-263)
+        "72-tgos-vm-devices.rules",                                                                     # TGOS's own (KI-214)
         "72-tgos-input-access.rules"}                                                                   # TGOS's own (KI-83)
     assert all(reason for reason in uc.KNOWN.values())
     for n, (name, text) in enumerate(uc.KNOWN):
@@ -705,7 +711,7 @@ def test_every_rule_that_was_read_is_named_as_it_stands_there(tmp_path):
             root = udev_root(tmp_path / f"{n}-{expect}", **{"00_first": first})
             (root / "usr/lib/udev/rules.d" / name).write_text(change + "\n")
             if (name, text) in uc.TAKEN_BACK:
-                shutil.copy(FILES / "usr/lib/udev/rules.d" / uc.TAKEN_BACK[name, text], root / "usr/lib/udev/rules.d")
+                shutil.copy(FILES / "usr/lib/udev/rules.d" / uc.TAKEN_BACK[name, text][0], root / "usr/lib/udev/rules.d")
             (root / "usr/lib/udev/hwdb.d").mkdir(parents=True, exist_ok=True)                          # as libgphoto2's: cameras by their interface class too
             (root / "usr/lib/udev/hwdb.d/20-camera.hwdb").write_text("usb:v*p*d*dc*dsc*dp*ic06isc01ip01*\n ID_GPHOTO2=1\n")
             found = [f for f in uc.check(root) if " changes a property that 72-tgos-input-access.rules reads" not in f]    # (00-first's import: RI-4)

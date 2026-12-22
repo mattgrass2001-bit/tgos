@@ -1355,45 +1355,67 @@ class Machines:
     """What the kernel gives a program of the helpers for virtual machines (KI-214)."""
 
     def __init__(self, **change):
-        self.owners, self.rights, self.group, self.way_back, self.after_the_driver, self.closes, self.stuck, self.loopback = False, ("660", "660"), True, True, "660", True, False, False
+        self.file = self.listed = self.member = False                               # the owner's empty file; the group in /etc/group; the owner in it
+        self.rights = {"vhost-net": "660", "vhost-vsock": "660"}
+        # what may be wrong
+        self.stuck = self.loopback = self.for_all = self.loads_anyway = self.early_file = self.no_drivers = self.no_loopback = self.opens_later = self.stays_open = False
+        self.advice_works = True
+        self.after_the_driver = "660"
         self.__dict__.update(change)
         self.start()
 
     def start(self):
         """The lab's PC is a virtual machine: systemd loads the sockets for its device, and the way to itself where no file keeps it out."""
         self.listens = True
-        self.modules = {"vsock", "vmw_vsock_virtio_transport"} | ({"vsock_loopback"} if self.owners or self.loopback else set())
+        self.modules = {"vsock", "vmw_vsock_virtio_transport", "vmw_vsock_virtio_transport_common"} | ({"vsock_loopback"} if self.file or self.loopback else set())
 
     def ssh(self, command):
         if command == "cut -d' ' -f1 /proc/modules":
             return 0, "\n".join({"fuse"} | self.modules)
         if "modprobe -r" in command:
             self.listens = self.listens and "stop sshd-vsock.socket" not in command
-            if not self.listens and not self.stuck:
-                self.modules -= {"vsock", "vmw_vsock_virtio_transport", "vsock_loopback", "vsock_diag"}
+            for m in re.search(r"for m in (.*?);", command)[1].split():                                    # a module goes only once nothing needs it
+                if not (m == "vsock" and (self.listens or self.stuck or len(self.modules & {"vsock_loopback", "vmw_vsock_virtio_transport", "vmw_vsock_virtio_transport_common"}))):
+                    self.modules.discard(m)
         if "socket.socket(40" in command:
-            if self.owners and self.way_back or not self.closes:
-                self.modules |= {"vsock", "vsock_loopback"}
+            if self.file or self.for_all:
+                self.modules |= {"vsock"} if self.no_loopback else {"vsock", "vsock_loopback"}
+            if self.loads_anyway:
+                self.modules |= {"vsock_loopback"}
             return 0, "a socket" if "vsock" in self.modules else "OSError: [Errno 97] Address family not supported by protocol"
         if "os.open(" in command:
-            net = "/dev/vhost-net" in command
-            may = self.group if "setpriv" in command else self.rights[0 if net else 1] == "666"
-            if may:
-                self.modules |= {"vhost", "vhost_net"} if net else {"vhost", "vhost_vsock", "vsock"}
-                self.rights = self.rights[0], self.after_the_driver
-            return 0, "open" if may else "PermissionError: [Errno 13] Permission denied: '/dev/vhost'"
+            device = "vhost-net" if "/dev/vhost-net" in command else "vhost-vsock"
+            root, bare = "sudo python3" in command, "--clear-groups" in command
+            may = root or self.rights[device] == "666" or self.member and not bare
+            if may and not self.no_drivers:
+                self.modules |= {"vhost", device.replace("-", "_")} | ({"vsock"} if device == "vhost-vsock" else set())
+                self.rights[device] = "666" if self.rights[device] == "666" else self.after_the_driver
+            return 0, "open" if may else f"PermissionError: [Errno 13] Permission denied: '/dev/{device}'"
+        if "systemd-tmpfiles --create" in command and self.early_file:                 # the base's line comes last
+            self.rights = dict.fromkeys(self.rights, "666")
         if command.startswith("stat -c"):
-            return 0, "/dev/kvm 666 kvm\n/dev/vhost-net {} kvm\n/dev/vhost-vsock {} kvm".format(*self.rights)
-        if "tgos-closed-vm-sockets.conf" in command:
-            self.owners = "touch" in command
-            self.start()                                   # the case restarts the PC after each
+            return 0, "/dev/kvm 666 kvm\n" + "\n".join(f"/dev/{d} {r} kvm" for d, r in self.rights.items())
+        if "tgos-closed-vm-sockets.conf" in command:                                    # the case restarts the PC after each
+            self.file = "touch" in command or self.stays_open
+            self.listed = self.listed or "grep '^kvm:' /usr/lib/group | sudo tee -a /etc/group" in command
+            if "usermod -aG kvm $USER" in command:                                      # without the group's line in /etc/group usermod says nothing and does nothing
+                self.member = self.listed and self.advice_works
+            if "gpasswd -d $USER kvm" in command:
+                self.member = False
+            self.rights = {"vhost-net": "666" if self.opens_later else "660", "vhost-vsock": "660"}
+            self.start()
         return None
 
 
 @pytest.mark.parametrize("change, says", [
-    ({}, None), ({"stuck": True}, "taken out, as on a PC"), ({"loopback": True}, "not even systemd loads"), ({"closes": False}, "the image as it is"), ({"rights": ("666", "660")}, "who may open what"), ({"rights": ("660", "666")}, "the image as it is"),
-    ({"group": False}, "the group kvm opens it"), ({"after_the_driver": "666"}, "and it stays closed to others"), ({"way_back": False}, "with the owner's empty file"),
-], ids=["healthy", "not taken out", "loopback at the start", "sockets for all", "vhost-net for all", "vhost-vsock for all", "not even for the group", "open once the driver is there", "no way back"])
+    ({}, None), ({"stuck": True}, "taken out, as on a PC"), ({"loopback": True}, "not even systemd loads"), ({"for_all": True}, "the image as it is: a program asks"),
+    ({"loads_anyway": True}, "the image as it is: and the kernel loads nothing"), ({"rights": {"vhost-net": "666", "vhost-vsock": "660"}}, "the image as it is: a program asks"),
+    ({"rights": {"vhost-net": "660", "vhost-vsock": "664"}}, "the image as it is: who may open what"), ({"early_file": True}, "after somebody ran systemd-tmpfiles once more"),
+    ({"advice_works": False}, "the owner opens both devices"), ({"no_drivers": True}, "the owner opens both devices"), ({"no_loopback": True}, "with the owner's empty file"),
+    ({"after_the_driver": "666"}, "with the drivers there the devices stay closed"), ({"opens_later": True}, "without the group and the file: who may open"),
+    ({"stays_open": True}, "without the group and the file: a program asks"),
+], ids=["healthy", "not taken out", "loopback at the start", "sockets for all", "refused, but loaded", "vhost-net for all", "wrong rights", "the base's line of tmpfiles.d comes last", "the advice does nothing",
+        "no driver behind the devices", "a socket without loopback", "open once the driver is there", "open after a restart", "the way back is for good"])
 def test_the_case_of_virtual_machines_sees_what_is_wrong(change, says, tmp_path):
     v = Dry(tmp_path)
     v.disks = Machines(**change)
@@ -1401,6 +1423,16 @@ def test_the_case_of_virtual_machines_sees_what_is_wrong(change, says, tmp_path)
     v.r.file.flush()
     failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
     assert not failed if says is None else any(says in line for line in failed), failed
+
+
+def test_the_case_of_virtual_machines_tries_what_the_help_page_says():
+    """The first form of the advice, `usermod` alone, did nothing: the group stands in /usr/lib/group only (review of E-387)."""
+    page = (REPO / "docs/when-something-goes-wrong.md").read_text().replace("\\|", "|")
+    rule = (REPO / "image/files/usr/lib/udev/rules.d/72-tgos-vm-devices.rules").read_text()
+    for command in ec.JOIN_KVM:
+        assert f"`{command}`" in page and f"#   {command}" in rule
+    assert f"`{ec.LEAVE_KVM}`" in page and "`sudo touch /etc/modprobe.d/tgos-closed-vm-sockets.conf`" in page
+    assert ec.HYPER_V == {"hv_sock"}
 
 
 b64 = lambda text: base64.b64encode(text.encode()).decode()

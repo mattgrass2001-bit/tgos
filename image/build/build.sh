@@ -194,11 +194,18 @@ python3 "$CTX/image/build/polkit-check.py"
 python3 "$CTX/image/build/modules-check.py"
 # No file of the base comes after TGOS's kernel settings with another value (D-221, D-222, D-244).
 python3 "$CTX/image/build/sysctl-check.py"
-# --- the devices of virtual machines (KI-214, D-260). Of two lines for one path systemd-tmpfiles takes the first file's, udev the last one's; both must be TGOS's.
-for n in vhost-net vhost-vsock; do
-  t=$(systemd-tmpfiles --cat-config | awk -v p="/dev/$n" '$2 == p && !seen++ {print $3}') u=$(udevadm cat --no-pager | grep -F "\"$n\"" | grep -v '^#' | tail -1) || true
-  [[ $t == 0660 && $u == *'MODE="0660"'* ]] || { echo "every program may open /dev/$n: tmpfiles.d says '$t', udev's last rule '$u' (D-260)" >&2; exit 1; }
-done
+# --- the devices of virtual machines (KI-214, D-260). udev-check.py has read the rules and lines about them. For two `z` lines with one path systemd-tmpfiles does not do what
+# tmpfiles.d(5) says, so ask the program itself, below a folder with files of these names.
+t=$(mktemp -d)
+mkdir -p "$t/dev" "$t/etc" "$t/usr/lib"
+touch "$t/dev/vhost-net" "$t/dev/vhost-vsock"
+cp -r /usr/lib/tmpfiles.d "$t/usr/lib/"
+grep -h '^kvm:' /etc/group /usr/lib/group | head -1 > "$t/etc/group"
+g=$(cut -d: -f3 "$t/etc/group")
+systemd-tmpfiles --root="$t" --create --prefix=/dev/vhost-net --prefix=/dev/vhost-vsock || echo "systemd-tmpfiles ended with $?"
+r=$(stat -c '%n %a %g' "$t/dev/vhost-net" "$t/dev/vhost-vsock" | sed 's|.*/||' | paste -sd,)
+rm -rf "$t"
+[ "$r" = "vhost-net 660 $g,vhost-vsock 660 $g" ] && [ "$g" -gt 0 ] || { echo "systemd-tmpfiles gives the devices of virtual machines other rights than TGOS wants (660 for the group kvm, $g): $r (D-260)" >&2; exit 1; }
 # --- end of the devices
 # Android's driver binder is no module but a part of the kernel, and tgos-android-driver keeps programs away from it (KI-268, D-241). It needs these three of the kernel.
 for c in /usr/lib/modules/*/config; do

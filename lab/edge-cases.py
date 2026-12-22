@@ -1920,44 +1920,59 @@ def programs_that_read_each_other(v: Edge):
     v.verdict()
 
 
+# What docs/when-something-goes-wrong.md tells an owner who needs these devices (tests/test_edge_cases_lab.py compares the two)
+JOIN_KVM = ("grep -q '^kvm:' /etc/group || grep '^kvm:' /usr/lib/group | sudo tee -a /etc/group", "sudo usermod -aG kvm $USER")
+LEAVE_KVM = "sudo gpasswd -d $USER kvm"
+
+
 @case("KI-214", 12)
 def what_programs_get_of_virtual_machines(v: Edge):
     """The kernel's helpers for virtual machines on a PC that runs none (D-260): a program without root gets no socket of theirs (AF_VSOCK) and does not open /dev/vhost-net and /dev/vhost-vsock,
-    so it does not load the drivers behind them either. The group kvm opens them, and the owner's empty file brings the sockets back.
+    so it does not load the drivers behind them either. The owner joins the group kvm and brings the sockets back with the commands of docs/when-something-goes-wrong.md, and takes both away again.
 
     The lab's PC is a virtual machine itself, and for one with virtio devices systemd loads these sockets at every start (kmod-setup.c). A real PC has nothing of it, so the case takes them out first."""
     socket = "python3 -I -c 'import socket; socket.socket(40, 1, 0); print(\"a socket\")' 2>&1 | tail -1"
     opens = "python3 -I -c 'import os, sys; os.open(sys.argv[1], os.O_RDWR); print(\"open\")' /dev/{} 2>&1 | tail -1"
-    here = lambda: sorted(m for m in v.out("cut -d' ' -f1 /proc/modules").split() if "vsock" in m or m.startswith("vhost"))
+    rights = "stat -c '%n %a %G' /dev/kvm /dev/vhost-net /dev/vhost-vsock"
+    ours = ["/dev/kvm 666 kvm", "/dev/vhost-net 660 kvm", "/dev/vhost-vsock 660 kvm"]
     owners = "/etc/modprobe.d/tgos-closed-vm-sockets.conf"
+    devices = ("vhost-net", "vhost-vsock")
+    here = lambda: sorted(m for m in v.out("cut -d' ' -f1 /proc/modules").split() if "vsock" in m or m.startswith("vhost"))
 
     def like_a_pc(name: str) -> list[str]:
         there = here()
-        v.out("sudo systemctl stop sshd-vsock.socket; sudo modprobe -r vsock_diag vsock_loopback vmw_vsock_virtio_transport")
-        v.r.check(not (left := here()), f"{name}: loaded at the start {there}, and taken out, as on a PC that is no virtual machine; left: {left}")
+        v.out("sudo systemctl stop sshd-vsock.socket; for m in vsock_diag vsock_loopback vmw_vsock_virtio_transport vmw_vsock_virtio_transport_common vsock; do sudo modprobe -r $m; done")
+        v.r.check(not (left := here()), f"{name}: loaded at the start {there}, and taken out, as on a PC that is no virtual machine; left: {left} "
+                  + (v.out("grep vsock /proc/modules; sudo ss --vsock -anp") if left else ""))
         return there
 
     def closed(name: str) -> None:
         v.r.check("vsock_loopback" not in like_a_pc(name), f"{name}: not even systemd loads the way from the PC to itself")
-        said = [v.out(socket).strip(), *(v.out(opens.format(d)).strip() for d in ("vhost-net", "vhost-vsock"))]
-        v.r.check("not supported" in said[0] and all("Permission denied" in s for s in said[1:]) and not here(), f"{name}: a program asks for a socket and for the two devices: {said}; loaded: {here()}")
+        said = [v.out(socket).strip(), *(v.out(opens.format(d)).strip() for d in devices)]
+        v.r.check("not supported" in said[0] and all("Permission denied" in s for s in said[1:]), f"{name}: a program asks for a socket and for the two devices: {said}")
+        v.r.check(not (loaded := here()), f"{name}: and the kernel loads nothing for it: {loaded}")
+        v.r.check((said := v.out(rights).splitlines()) == ours, f"{name}: who may open what: {said}")
 
     closed("the image as it is")
-    rights = "stat -c '%n %a %G' /dev/kvm /dev/vhost-net /dev/vhost-vsock"
-    v.r.check((said := v.out(rights).splitlines()) == ["/dev/kvm 666 kvm", "/dev/vhost-net 660 kvm", "/dev/vhost-vsock 660 kvm"], f"who may open what: {said}")
-    said = v.out(f"sudo setpriv --reuid=$(id -u) --regid=$(getent group kvm | cut -d: -f3) --clear-groups {opens.format('vhost-vsock')}").strip()
-    v.r.check(said == "open" and "vhost_vsock" in here(), f"the group kvm opens it, and the kernel loads the driver: {said}, {here()}")
-    said = [v.out(opens.format("vhost-vsock")).strip(), v.out(rights).splitlines()[-1]]
-    v.r.check("Permission denied" in said[0] and said[1].endswith(" 660 kvm"), f"and it stays closed to others with the driver there: {said}")
-    v.r.say(f"a program asks for a socket while the driver is there: {v.out(socket).strip()}")
-    v.out(f"sudo touch {owners}")
+    v.out("sudo systemd-tmpfiles --create --prefix=/dev")
+    v.r.check((said := v.out(rights).splitlines()) == ours, f"the same after somebody ran systemd-tmpfiles once more: {said}")
+
+    v.out(f"{JOIN_KVM[0]}; {JOIN_KVM[1]}; sudo touch {owners}")
     v.restart()
-    like_a_pc("with the owner's empty file")
+    like_a_pc("the owner in the group kvm, with an empty file")
     said = v.out(socket).strip()
     v.r.check(said == "a socket" and "vsock_loopback" in here(), f"with the owner's empty file a program gets a socket: {said}, {here()}")
-    v.out(f"sudo rm {owners}")
+    said = [v.out(opens.format(d)).strip() for d in devices]
+    v.r.check(said == ["open", "open"] and {"vhost_net", "vhost_vsock"} <= set(here()), f"the owner opens both devices, and the kernel loads the drivers: {said}, {here()}")
+    said = [v.out(f"sudo setpriv --reuid=$(id -u) --regid=$(id -g) --clear-groups {opens.format(d)}").strip() for d in devices]
+    now = v.out(rights).splitlines()
+    v.r.check(all("Permission denied" in s for s in said) and now == ours, f"with the drivers there the devices stay closed to a program without the group: {said}, {now}")
+
+    v.out(f"sudo rm {owners}; {LEAVE_KVM}")
     v.restart()
-    closed("without the file")
+    closed("without the group and the file")
+    said = v.out(f"sudo {opens.format('vhost-vsock')}").strip()
+    v.r.say(f"root opened /dev/vhost-vsock ({said}), as for a virtual machine that has a socket, and a program asks for one: {v.out(socket).strip()}; loaded: {here()}")
     v.verdict()
 
 
