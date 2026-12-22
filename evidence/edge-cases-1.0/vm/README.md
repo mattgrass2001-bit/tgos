@@ -1,4 +1,4 @@
-# Edge cases on a whole PC in a VM (E-362 to E-369, E-410 to E-415)
+# Edge cases on a whole PC in a VM (E-362 to E-369, E-410 to E-416)
 
 Level: **VIRTUAL**. A PC in QEMU/KVM with OVMF, Secure Boot, a TPM in software and an emulated Intel VT-d IOMMU, on GitHub's machines
 ([how](../../../docs/build-and-test.md#the-lab-on-githubs-machines)). It was installed with `bootc install` from a published image, except in the cases that
@@ -49,6 +49,7 @@ failed once was not looked for in the runs of E-362.
 | 11.4 | [the-worst-possible-tuesday-1](the-worst-possible-tuesday-1.txt) | dev-g0349400 | **failed**, 5 of 7 checks |
 | 11.4 | [the-worst-possible-tuesday](the-worst-possible-tuesday.txt) | dev-g0c2a0a4 | **failed**, 35 of 40 checks |
 | 11.8 | [a-firmware-update-that-loses-the-settings](a-firmware-update-that-loses-the-settings.txt) | dev-g0349400 | passed, 6 of 6 checks |
+| 11.10 | [installed-again-over-itself](installed-again-over-itself.txt) | dev-g8a7ca19 | passed, 18 of 18 checks |
 | KI-73 | [a-firmware-without-the-2023-certificate](a-firmware-without-the-2023-certificate.txt) | dev-ga9a7836 | **failed**, 3 of 4 checks |
 | of the release criteria | [fifty-starts](fifty-starts.txt) | dev-g0349400 | passed, 50 of 50 checks |
 <!-- end of the table -->
