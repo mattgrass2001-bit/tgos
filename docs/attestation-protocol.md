@@ -678,7 +678,8 @@ and the details name the word and the unit ([evidence/M5/0.1.7/runtime-checks.tx
 
 - The **EK certificate and EK public key are a permanent, globally-unique hardware identifier**
   ([research/R9 §H](../research/R9-attestation-prior-art.md)); the firmware log carries SMBIOS serials (PCR 1)
-  and GPT GUIDs (PCR 5). Anti-cheat vendors may *want* EK linkability for bans, which conflicts with privacy.
+  and GPT GUIDs (PCR 5), which the agent on `dev` no longer sends (below). Anti-cheat vendors may *want* EK linkability
+  for bans, which conflicts with privacy.
 - **TGOS defaults:** local self-check (`tgos status`) needs no network and no EK disclosure; the EK is disclosed
   only at explicit attestation. The dev verifier requires no account, and its results name the TPM by a pseudonym, not by
   the EK (§5.2).
@@ -689,13 +690,29 @@ and the details name the word and the unit ([evidence/M5/0.1.7/runtime-checks.tx
   certificate and the event log cross the network only over TLS by default. On `dev`, to a loopback verifier it sends
   them only when root or its own user owns the socket that answers, so another local user cannot collect them on a
   loopback port ([D-070](decisions.md#d-070)).
-- The development verifier **stores every appraised evidence body**, with the EK certificate and the full event log, and an
+- The development verifier **stores every appraised evidence body**, with the EK certificate and the event log it was sent, and an
   audit log in its state directory. Release 0.1.8 never deletes them. On `dev` the oldest are removed once the size limits
   of §2.1 are reached; that is not a retention period. Whoever runs it must decide how long to keep them.
-- **Planned:** digests-only upload for privacy-sensitive PCRs (1/5/15 — replay needs only the digest); SRK-parented
-  AKs so quote counters are obfuscated per key (this needs the SRK public area in the evidence, so the verifier can
-  check qualifiedSigner = H(H(TPM_RH_OWNER‖Name(SRK))‖Name(AK)), a formula confirmed on swtpm). The current agent uploads
-  the full firmware log; see [threat-model.md §4.7](threat-model.md#47-privacy-a6).
+- **On `dev` ([D-181](decisions.md#d-181), E-379):** the agent sends the firmware log rebuilt by
+  `tcg.without_private_data()`. Every event keeps its PCR, type and digests, in order, so the log replays the same; the
+  firmware's padding is dropped. The data is left out for GPT, boot variables, handoff tables, platform configuration
+  flags, the table of devices and non-host records in every PCR, and for every type in PCR 1, 3, 5 and 6 but separators,
+  action strings and configuration variables, whose data the parser binds to the digest. An image load event keeps its
+  header and only the device-path parts that the checks show (PCI, ACPI, the file path, a firmware volume, a hard
+  drive's partition number); the rest is zeros. The agent reads and rebuilds the log before its first request and sends
+  nothing when the parser refuses it. Up to 0.1.8 it sends the whole log. The systemd log is sent for PCR 11 only, so
+  PCR 15's machine records stay on the PC.
+- **On `dev`, results:** before signing, the verifier writes every file-system identifier of GRUB's PCR 8 text and the
+  kernel's line as `<uuid>`, wherever it appears in the result (for example in `boot.measured_kernel_cmdline`) and also
+  where a check cut it short: UUIDs, the values of `UUID=`, `PARTUUID=` and `systemd.machine_id=`, and the volume of a
+  GRUB `search --fs-uuid`. `HD(n,GPT)` names a partition by its number only.
+- **Still sent or stored:** a configuration variable in PCR 1 (bound data), GRUB's text and the kernel's line with their
+  UUIDs (PCR 8's digest is the text's digest), IMA's critical data with device-mapper names and UUIDs, the MOK lists and
+  PCR 7's certificates, and the EK certificate. Results show `LABEL=`, `/dev/disk/by-id/...` and `ifname=` values as
+  they are.
+- **Planned:** SRK-parented AKs so quote counters are obfuscated per key (this needs the SRK public area in the
+  evidence, so the verifier can check qualifiedSigner = H(H(TPM_RH_OWNER‖Name(SRK))‖Name(AK)), a formula confirmed on
+  swtpm); see [threat-model.md §4.7](threat-model.md#47-privacy-a6).
 
 ---
 

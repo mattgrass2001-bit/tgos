@@ -1,7 +1,7 @@
-E-379: the new tests on the old code (dev 66e74c9, before E-378 and E-379), 2026-12-22.
+E-379: the new tests on the old code (dev aea7f0f, after E-377, before E-378 and E-379), 2026-12-22.
 
 == 1. tests/test_firmware_log_privacy.py as it is
-47 failed, 2 skipped in 1.43s
+120 failed in 2.08s
 
 == 2. with only src/tgos/eventlog/tcg.py (the new without_private_data) copied in: the agent, the verifier's result and the device path text stay old
 FAILED tests/test_firmware_log_privacy.py::test_an_image_load_event_keeps_its_path_and_loses_the_disk_and_device_identifiers
@@ -12,4 +12,13 @@ FAILED tests/test_firmware_log_privacy.py::test_the_signed_result_names_no_file_
 FAILED tests/test_firmware_log_privacy.py::test_only_the_uuids_of_the_line_are_hidden_and_in_any_spelling
 FAILED tests/test_firmware_log_privacy.py::test_the_agent_sends_the_log_without_that_data
 FAILED tests/test_firmware_log_privacy.py::test_the_agent_sends_no_evidence_when_it_cannot_read_the_log
-8 failed, 39 passed, 2 skipped in 1.28s
+FAILED tests/test_firmware_log_privacy.py::test_identifiers_from_grubs_text_are_hidden_also_when_a_check_cuts_them[systemd.machine_id=0123456789abcdef0123456789abcdef ro-0123456789abcdef0123456789abcd
+FAILED tests/test_firmware_log_privacy.py::test_identifiers_from_grubs_text_are_hidden_also_when_a_check_cuts_them[grub_cmd: search --no-floppy --fs-uuid --set=dev 1234-ABCD-1234-ABCD]
+FAILED tests/test_firmware_log_privacy.py::test_identifiers_from_grubs_text_are_hidden_also_when_a_check_cuts_them[grub_cmd: search --fs-uuid 01D9A1B2C3D4E5F6 --set root --no-floppy-01D9A1B2C3D4E5F6]
+FAILED tests/test_firmware_log_privacy.py::test_identifiers_from_grubs_text_are_hidden_also_when_a_check_cuts_them[root=PARTUUID=1a2b3c4d-01 ro-1a2b3c4d-01]
+FAILED tests/test_firmware_log_privacy.py::test_identifiers_from_grubs_text_are_hidden_also_when_a_check_cuts_them[search --no-floppy --fs-uuid --set=root ce9e9258-69a0-430f-9264-a3178ab59e4c-ce9e9258
+FAILED tests/test_firmware_log_privacy.py::test_the_verifier_looks_for_identifiers_in_every_grub_command_not_only_the_kernel_line
+14 failed, 106 passed in 1.45s
+
+== 3. tests/test_audit2_local.py (its fixture now writes a real vector's log) and tests/test_kernel_modules.py (E-378's guard) on the old code
+175 passed in 12.53s
