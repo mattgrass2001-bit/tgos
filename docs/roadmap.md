@@ -49,7 +49,7 @@ with its level today:
   [record](../evidence/M5/0.1.8/handoff-8c/README.md)). **Done on `dev` on 2026-12-15** (E-214,
   [record](../evidence/fixes/vectors-0.1.8/README.md)): they are `tests/vectors/tgos-0.1.8-protected` and `-general`, and the
   end-to-end verdict tests read them next to the 7.3.5 vectors.
-- **One installation by hand from the 0.1.8 interactive ISO** next to a Windows-like disk, and one on an empty disk (step 8 (b) of the release run, not done; [disk.sh](../evidence/fixes/real-pc/installer/tools/disk.sh), [rtc-watch.py](../evidence/fixes/real-pc/installer/tools/rtc-watch.py)).
+- **One installation by hand from the 0.1.8 interactive ISO** next to a Windows-like disk, and one on an empty disk (step 8 (b) of the release run; *later:* the empty disk done in a lab VM, E-208, VIRTUAL, [record](../evidence/M5/0.1.8/iso-by-hand/README.md), where `bootc upgrade --check` says "Update available" for the running version (its diff: 0 layers added) and the first update receives 147 KB and stages nothing; next to Windows' partitions done too, the NTFS partitions and `EFI/Microsoft` unchanged, the fallback loader `EFI/Boot/bootx64.efi` now shim (KI-130); still open: a chip on Windows' local time when the installer starts, with [disk.sh](../evidence/fixes/real-pc/installer/tools/disk.sh), [rtc-watch.py](../evidence/fixes/real-pc/installer/tools/rtc-watch.py)).
 - **On the real PC, at its first start of 0.1.8** (PHYSICAL once seen; task 3): `journalctl -b -u tgos-status` names the wait or nothing,
   there is no `CryptographyDeprecationWarning`, the dashboard says MET without "Refresh"; the event log of a start is 1,422 bytes longer
   with the key entry, so compare its size with the firmware's log area; on a PC with Windows installed from the 0.1.8 ISO, check
@@ -121,10 +121,10 @@ VM answered the [feasibility note](../research/deployment-pinning.md)'s five que
 UNIT), which ran in two lab VMs (E-231 steps 8b and 9, VIRTUAL). The first start that runs the fs-verity migration waits for it and
 ends `degraded` (E-231 steps 8b and 9); with the fix, E-263, the first start was usable in lab VMs (E-231 step 11, VIRTUAL: logins at 13 to 14 s,
 no `bootc` timeout), but the migration's write-back still delayed one power-profile switch by 18.6 s. Since E-269 the walk syncs its
-filesystem as it goes (UNIT, a btrfs stand-in: peak Dirty about six times lower, remounts about three times faster); a VM run is next. Left:
+filesystem as it goes (UNIT, a btrfs stand-in: peak Dirty about six times lower, remounts about three times faster); in a lab VM the profile switches during the walk then took at most 2.07 s, and the walk about 1.9 times as long (VIRTUAL, one run; whether the pacing made the switches faster is not shown, [records](../evidence/fixes/verity-pacing/vm/README.md)). Left:
 listing the first release that way; a lab run of the first release build, then `pins_deployment`; a physical protected start (in lab VMs a stopped start ended in the previous version after four counted starts, E-273's lab case,
 [KI-151](known-issues.md), and a start that panics restarted after 30 s, E-265's, [D-130](decisions.md#d-130), both VIRTUAL); what a protected
-start should do when the system's init is missing (it stops at a shell prompt and does not restart, [KI-152](known-issues.md), VIRTUAL); what a choice of 0.1.8 in the boot menu during a count should do (it makes 0.1.8 the default, E-273's
+start should do when the system's init is missing (a protected start now restarts and is counted, E-372, VIRTUAL, one run, [records](../evidence/fixes/init-restart/vm/README.md); General starts and 0.1.8 still stop at the shell, [KI-152](known-issues.md)); what a choice of 0.1.8 in the boot menu during a count should do (it makes 0.1.8 the default, E-273's
 lab case, [D-135](decisions.md#d-135)); and the decision to count K-11 ([D-121](decisions.md#d-121)).
 
 ### 7. PCs with an incomplete firmware log

@@ -1,0 +1,8 @@
+E-372 lines in the module: 1
+boot_success=0
+tgos_counted=running:sha256:612163aefddb1d9b9863002dbfb115fc0cf5f021add213791a182d47c1582f00
+next_entry=
+greenboot_next_deployment_id=sha256:612163aefddb1d9b9863002dbfb115fc0cf5f021add213791a182d47c1582f00
+boot_counter=4
+the object: /sysroot/ostree/repo/objects/00/f2b218a9c9ba09ece7947e43f655b3689c5c480ac189037daef19aa93dcf96.file
+moved

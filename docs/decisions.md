@@ -124,6 +124,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-096](#d-096) | `tgos games` shows the publishers' statements and points to `tgos status`; the dashboard puts this PC's checks next to each, never green unless measured here on a physical PC | accepted | 2026-12-15 |
 | [D-097](#d-097) | The upstream proposals of roadmap task 8 are RFC kernel patches: a lockdown gate on switching IOMMU groups to identity, and an IMA record of the IOMMU state, after a fix for a crash that their tests found | accepted | 2026-12-15 |
 | [D-098](#d-098) | The repository is under the Apache License 2.0, copyright "The TGOS Authors"; other people's files keep their own terms | accepted (the owner's choice) | 2026-12-15 |
+| [D-100](#d-100) | The installer ISO that the release run of 0.1.8 recorded is published on GitHub in parts, and GitHub's attestation signs that the joined parts are that file | accepted | 2026-12-15 |
 | [D-105](#d-105) | A CA that carries DICE evidence issues EK certificates only with the EK purpose, or under Intel's own anchors | accepted (narrows D-042's accepted risk 1); UNIT | 2026-12-15 |
 | [D-106](#d-106) | The verdict counts K-10 on TGOS protected boots: the kernel and the initrd of a published release, by PCR 4 and PCR 9 digests | accepted; UNIT and VIRTUAL vectors | 2026-12-15 |
 | [D-107](#d-107) | A firmware log that does not replay in a PCR the policy never reads still fails MB-1, but no longer hides the other checks | accepted; UNIT | 2026-12-15 |
@@ -154,6 +155,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-133](#d-133) | Check K-12, shown and not counted, names every kernel module that a protected boot read for loading that is not a file of a TGOS release (IMA's list against a reference list per kernel build, `data/reference/kernel-modules.json`); `ima_policy=critical_data` on the protected entry for `init_module()` | parts 1-3 built (E-374, E-375, UNIT; `warn` on the recorded 0.1.8 boot, VIRTUAL; no start with `ima_policy=critical_data` run) | 2026-12-22 |
 | [D-134](#d-134) | A release can withdraw one of its own kernel modules (`withdrawn_modules`: the SHA-256 of its file and contents, with a reason, written by `tools/kernelmodules.py withdraw`); K-12 then names it where a protected start read it, and a withdrawal in any list wins (`TGOS-REV-1`) | accepted; UNIT; no module withdrawn | 2026-12-22 |
 | [D-135](#d-135) | TGOS counts the next starts of the running version at every shutdown with nothing loaded, so that GRUB starts the previous version after four starts that stop before greenboot's check (a Protected Gaming Mode start that cannot check its files) | accepted; UNIT; a VM run pending | 2026-12-16 |
+| [D-140](#d-140) | A release meets D-135's condition in two steps: K-10's pass and `met_on_virtual_tpm` on a counted protected start of the release build in the lab before the tag, and K-10's pass and `met` on the development PC before `stable` moves | accepted; nothing run yet | 2026-12-22 |
 | [D-145](#d-145) | On mains power TGOS keeps the PC's analog sound chip awake with a script that Bazzite's TuneD profiles include; no profile name of TGOS's own is saved in `/etc`, and HDMI chips are left out | accepted; UNIT, and the base's own TuneD on made-up chips | 2026-12-22 |
 | [D-146](#d-146) | A PlayStation controller's sound devices get a lower priority than every other one; they are not hidden or switched off | accepted; UNIT, and the base's own WirePlumber with made-up devices | 2026-12-22 |
 | [D-147](#d-147) | Mouse acceleration and push-to-talk outside the window stay as KDE sets them; the page says where the switches are, and there is no `ujust` tweak | accepted; the files read in the base | 2026-12-22 |
@@ -172,9 +174,11 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-175](#d-175) | A signed result that lies more than five minutes in the reader's future is not current ("early"); the verifier counts a session's age without the wall clock, and gives no result that it cannot record | accepted; UNIT | 2026-12-22 |
 | [D-176](#d-176) | TGOS settles a count of starts at every start, starts the next count right after greenboot's check instead of at the shutdown only, and never lets a count end in a version that never passed the check on this PC | accepted; UNIT, GRUB's part VIRTUAL; a VM run pending | 2026-12-22 |
 | [D-177](#d-177) | A new pair of update keys comes with a version that a key of the pair before signs; an old key that is not stolen signs along; version tags stay | accepted; UNIT with test keys; no real key was changed | 2026-12-22 |
+| [D-178](#d-178) | KDE's cache folder gets btrfs's attribute C (changed in place), so that the desktop opens on a full disk | accepted; UNIT with the image's own Plasma | 2026-12-22 |
 | [D-180](#d-180) | TGOS's initrd measures the start's security state into PCR 11 (lockdown, security modules, module signatures, the kexec latch, the IOMMU groups' types, PCI devices without a group), once no process can hold CAP_SYS_RAWIO; check K-13 shows it, not counted (`TGOS-MB-4`) | accepted; UNIT; no start has measured it | 2026-12-22 |
 | [D-181](#d-181) | `tgos attest` sends the firmware's events that name the PC without their data (GPT, boot entries, handoff tables, PCR 1, 3, 5 and 6), and an image's device path only as far as the checks show it; signed results hide the file-system identifiers of GRUB's text (`TGOS-PRIV-1`) | accepted; `dev` (0.1.9) | 2026-12-22 |
 | [D-182](#d-182) | `tgos attest` keeps one attestation key per verifier, so the results of two verifiers name two AKs (`TGOS-PRIV-1`) | accepted; `dev` (0.1.9) | 2026-12-22 |
+| [D-183](#d-183) | A listed GRUB build that lacks published security fixes stays accepted by K-1; SB-5 shows what it lacks, not counted | accepted; `dev` (0.1.9) | 2026-12-22 |
 | [D-190](#d-190) | No made-up microphone in the image for games that crash without one | working default; the owner has not answered | 2026-12-22 |
 | [D-200](#d-200) | Games of every launcher are recognised by the store's id, then by their whole name; a Wine prefix is read when a launcher names it | accepted; extends D-046 | 2026-12-22 |
 | [D-201](#d-201) | A launcher's database is read from a copy, all launchers together get a time limit, and Steam's games never wait for them | accepted | 2026-12-22 |
@@ -875,7 +879,7 @@ Open decisions that only the project's owner can take are not recorded here unti
     it in MokManager.
   - The installer's packages come from Fedora 45's repositories, and every RPM is checked against the Fedora 45 key
     after each ISO build.
-  - The installer ISO is not published; only the update images are public (README.md).
+  - The installer ISO is not published; only the update images are public (README.md). *Later:* the ISO of 0.1.8 is published since 2026-12-16 ([D-100](#d-100)).
 - **Rejected alternatives and why:** relying on `ostreecontainer` for kargs.d: it does not read them. `rpm-ostree
   rebase` from Bazzite: it does not read kargs.d either; `bootc switch` does. Why the ISO is not published is not
   recorded beyond "Only the updates are meant to be public".
@@ -1885,7 +1889,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 
 - **Status:** accepted. **[UNTESTED]** on a PC and in a VM.
 - **Decided:** 2026-12-15 (E-136).
-- **Context:** the installer ISO is not published ([D-027](#d-027)), so a player cannot install TGOS
+- **Context:** the installer ISO is not published ([D-027](#d-027); *later:* the ISO of 0.1.8 is, since 2026-12-16, [D-100](#d-100)), so a player cannot install TGOS
   ([newcomer's reading](../evidence/fixes/first-boot/README.md), row 1). A PC with Bazzite's KDE desktop has the same boot chain
   and kernel key as TGOS. `bootc switch` applies a new image's kargs.d (D-027), and TGOS writes its General entries, its key file
   (since 0.1.8) and its update rule at every start. But Bazzite's `/etc/containers/policy.json` accepts any image from a registry it has no rule
@@ -3136,6 +3140,59 @@ Open decisions that only the project's owner can take are not recorded here unti
   repository the licence can grant, not whether it may be used.
 - **Evidence:** [LICENSE](../LICENSE), [NOTICE](../NOTICE); the owner's answer of 2026-12-15 is outside the repository.
 
+### D-100
+
+**The installer ISO that the release run of 0.1.8 built and recorded is published on GitHub in parts, and GitHub's attestation signs that the joined parts are that file**
+
+- **Status:** accepted, carried out step by step: the check and its workflow first, then the installation by hand (E-208), then
+  the upload and the attestation (E-209). It changes [D-027](#d-027)'s "The installer ISO is not published". *Later:* all three
+  done; the release `v0.1.8` has been public since 2026-12-16 00:57 UTC, and GitHub's attestation of the joined parts verifies
+  ([record](../evidence/fixes/iso-publication/README.md#publication-e-209)).
+- **Decided:** 2026-12-15, by the owner ("publish the ISO", in the project's chat), after the install work named the unpublished
+  ISO as the first place where a newcomer gets stuck ([newcomer's reading](../evidence/fixes/first-boot/README.md), row 1).
+- **Context:** without a published ISO a player cannot install TGOS ([D-063](#d-063)'s context). The release run of 0.1.8 built
+  and recorded the interactive ISO `tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso` (6,214,385,664 bytes, SHA-256 `84d49995...`,
+  [build record](../evidence/M4/0.1.8/iso/artifacts.txt), committed before the tag `v0.1.8`). The release run installed only the
+  unattended lab ISO, built from the same image (E-144, [step 8 (a)](../evidence/M5/0.1.8/handoff-8a/README.md)); the interactive
+  file itself was never installed (step 8 (b), [roadmap.md](roadmap.md) task 2). *Later, 2026-12-15:* installed by hand in lab VMs, on an empty
+  disk and next to Windows' partitions (E-208, VIRTUAL, [record](../evidence/M5/0.1.8/iso-by-hand/README.md)). ISOs are not reproducible (KI-40), so a new build
+  would not be the recorded file. GitHub takes no release file of 2 GiB or more
+  ([GitHub's documentation](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases)).
+- **Decision:**
+  1. The release `v0.1.8` on GitHub carries that file, cut by `split -n 3` into `tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part1` to `.part3`, and a file
+     `SHA256SUMS` with the ISO's line and one line per part. The lab's unattended ISO, which erases a disk without asking, is
+     never published.
+  2. Before the upload, the file is installed by hand once in a lab VM, because the release run installed only the unattended
+     variant (E-208).
+  3. The workflow `.github/workflows/iso.yml`, started by hand on `main` after the release is public, downloads the parts as
+     anybody would, joins them in order and computes the SHA-256 (`.github/scripts/iso-check.sh`). Only if it equals both
+     `release/tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.sha256` on `main` and the release run's record at the tag does GitHub's artifact attestation (Sigstore) sign
+     "this name has this SHA-256". The job holds no secret and uses no key of the project; it runs only on `main`.
+  4. The guide ([install-and-recovery.md](install-and-recovery.md) §2, step 1) says how to download, join (Windows `copy /b`,
+     Linux and macOS `cat`) and check the file against the SHA-256 written in the guide itself, not against a file from the
+     release page. `.github/workflows/guide-join.yml` runs those lines, as the guide gives them, on GitHub's Windows, Linux
+     and macOS machines when a pull request into `main` changes the step (E-271). `gh attestation verify` checks the signature; it must name the workflow and `main` (`--signer-workflow`,
+     `--source-ref`), because the predicate type is only a name that any workflow of the repository could use.
+- **Rejected alternatives and why:**
+  1. One file on another host (a download service, SourceForge, the project's own storage): each needs an account of the
+     owner's, and agents create none (CLAUDE.md rule 6). It stays a follow-up: one file is easier for players than three.
+  2. A new ISO built for the upload: it would not be the recorded file (KI-40).
+  3. A small network installer that loads the image during the installation: not built and not tested.
+  4. Signing the ISO with the update-signing key: that key signs only update images, in the job `sign` of `image.yml`, and is the
+     owner's; a second use would widen what a stolen key could sign.
+  5. Only the checksum: a person can check the file with it, but nothing shows that the parts on GitHub are the recorded file
+     without trusting the page they came from; the attestation is made by GitHub's machine from the parts that GitHub serves.
+- **Consequences:** once it is published, players can install TGOS without building it, but must join three parts (about
+  12.5 GB of free space for a moment). The ISO is the release run's, with 0.1.8's known issues of the installer (KI-50, KI-51,
+  KI-52 in [known-issues.md](known-issues.md)); no real PC has been installed from it. Each later version's ISO needs the same
+  steps: installed by hand in a VM, uploaded in parts, then `iso.yml`. GitHub's immutable releases, a setting of the owner's,
+  would keep the parts from being replaced after the check. The guide's join lines ran on GitHub's Windows Server, Ubuntu and
+  macOS machines (E-271); no person has joined the parts on a Windows 10 or 11 PC or on a Mac yet.
+- **Evidence:** `tests/test_iso_check.py` (25 tests; 24 fail without the script, [output](../evidence/fixes/iso-publication/old-code.txt);
+  13 of 13 planted faults caught, [output](../evidence/fixes/iso-publication/mutants.txt)), an independent review
+  ([review](../evidence/fixes/iso-publication/review.md)),
+  [record of the publication](../evidence/fixes/iso-publication/README.md) (E-208, E-209).
+
 ### D-105
 
 **A CA that carries DICE evidence issues EK certificates only with the EK purpose, or under Intel's own anchors**
@@ -3522,8 +3579,8 @@ Open decisions that only the project's owner can take are not recorded here unti
     the peak Dirty fell from 692-727 MiB to 106-126 MiB and a remount during the walk from 0.38-0.48 s to 0.11-0.24 s, for
     about 30 % more writes to the disk. A sync commits the whole filesystem, other programs' dirty data too (on Bazzite
     `/var` shares it, a Steam download for example): each commit is smaller, but there are more of them, so other writers
-    meet more short commit waits during the walk (not measured). The 18.6 s wait was not reproduced there; a VM run is to
-    come **[UNTESTED]**.
+    meet more short commit waits during the walk (not measured). The 18.6 s wait was not reproduced there. In a lab VM (VIRTUAL, one run, [records](../evidence/fixes/verity-pacing/vm/README.md))
+    the six power-profile switch calls during the paced walk took 0.68 to 2.07 s, and the peak Dirty was 68 MB. E-231's one slow switch without pacing (run B1, another build) took 18.6 s, but its run A1 had 1.0 s, so whether the pacing made the difference is not shown: one run each. The cost: the walk took 130.8 s against 69.1 s, 68.6 s of it (52 %) in its 68 syncs, about 1.9 times as long. That is an estimate: the comparison is with E-231 five days earlier, and no run without the change was made the same night. Not on a PC.
   - The measurement and the shells' cap use `--graceful` only where the firmware has no TPM 2.0 (no ACPI TPM2 table). Where
     it has one, a failed measurement restarts the PC (`FailureAction=reboot-force`) and a failed cap keeps the shell from
     starting, so PCR 11 cannot stay zero for root to extend the whole sequence (review RV40-1). UNIT, in a sandbox: E-231 C
@@ -3555,7 +3612,8 @@ Open decisions that only the project's owner can take are not recorded here unti
     PID 1 instead (`do_reexecute`); nothing crashes, and in a lab VM such a start waited at the shell's prompt (VIRTUAL,
     [KI-152](known-issues.md)). Since E-262's review (RC-2) `tgos-measure-deployment` measures such a start as
     `unpinned:init`, because it opens the system's init before it measures a pinned word, and since E-372 it then fails,
-    so its `FailureAction=reboot-force` restarts a protected start before the switch, and the start is counted. A General
+    so its `FailureAction=reboot-force` restarts a protected start before the switch, and the start is counted (VIRTUAL, four restarts
+    in a lab VM, then the previous version, [records](../evidence/fixes/init-restart/vm/README.md)). A General
     start keeps the shell: nothing is measured there, and when both versions share the broken file it is the last way
     in (ostree versions share every object whose content is the same, and 0.1.8 and `cb3eb86` shared systemd's). Then
     the previous version's protected start restarts too, or, before E-372, ends at the shell. Nor a
@@ -4235,7 +4293,8 @@ Open decisions that only the project's owner can take are not recorded here unti
   - Counted starts measure more GRUB commands into PCR 8 (`decrement boot_counter`, `save_env boot_counter`, the expanded
     `[ -n 4 -a 0 = 0 ]`), all before the kernel load. K-10 and MB-2 do not count them (the audit thread read `_pcr8_grammar`). That a
     counted protected start still gives K-10's PASS and the verdict `met` is **[UNTESTED]**: the lab case runs it, and it must pass
-    before a release carries this change, because from then on every protected start is a counted one.
+    before a release carries this change, because from then on every protected start is a counted one. A VM can only give
+    `met_on_virtual_tpm`; how a release meets this is [D-140](#d-140).
   - greenboot's way back after four failed health checks now also works for a version that is not a new update, because its trigger is
     set. Before, greenboot stopped at "Boot counter exhausted but no rollback trigger set - manual intervention required" and stayed on
     the failing version. Such a version is told and not listed (above).
@@ -4635,6 +4694,46 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Evidence:** E-376, [record](../evidence/ima-modules/e376/README.md), `tests/test_module_withdrawal.py`; the Linux v7.3
   source lines in the record.
 
+### D-140
+
+**A release meets D-135's condition in two steps: in the lab before the tag, and on the development PC before `stable` moves**
+
+- **Status:** accepted; nothing run yet. First used for 0.1.9.
+- **Decided:** 2026-12-22 by the release thread. The coordinator knew of nothing from the owner against it. The owner had asked on
+  2026-12-22 not to be asked for input; tagging and moving `stable` still wait for the owner's word, because moving `stable` reaches
+  every installed PC.
+- **Context:** [D-135](#d-135) says that a counted protected start must still give K-10's PASS and the verdict `met` before a release
+  carries the counting, because from then on every protected start is a counted one. Its lab case gave K-10's pass and
+  `met_on_virtual_tpm` on a counted start (E-273 step 1, VIRTUAL, [records](../evidence/fixes/count-next-starts/vm-e273/README.md)).
+  A VM can never give `met`: a virtual TPM is refused by design (KI-42). That build also had 0.1.8's kernel and initrd, so K-10
+  matched 0.1.8's list; 0.1.9 has TGOS's own initrd ([D-115](#d-115)). [D-176](#d-176) and PR 228 changed the counting and the
+  commands that GRUB measures since.
+- **Decision:**
+  1. **Before the tag**, in the release run: step 1 of the counting case
+     ([lab case](../evidence/fixes/count-next-starts/README.md#lab-case-for-the-release-thread-e-273-lab-virtual)) on the release
+     build. The start must be counted (grubenv and PCR 8's log show the count), and `tgos attest` must give K-10's pass and
+     `met_on_virtual_tpm`. Its records go with the release run's.
+  2. **Before `stable` moves**, at step 5 of [Publishing a version](build-and-test.md#publishing-a-version): the development PC runs
+     the published version, and on a counted protected start (any protected start after one whose check passed, D-176) `tgos attest`
+     gives K-10's pass and `met` (PHYSICAL). The restart is the owner's.
+  3. If either fails, `stable` does not move. A failure in step 2 after the tag needs a new version, because a tag is not moved
+     (Publishing a version, step 3).
+- **Rejected alternatives and why:**
+  1. Treat `met_on_virtual_tpm` in the lab as enough. The TPM, the firmware's log and the firmware's PCR 8 lines of a real PC are
+     not in a VM, and D-135 asks for `met`.
+  2. Move `stable` first and check on the PC with the daily update. Every installed PC would then get the version before the check.
+  3. Wait with the tag until the PC has checked a lab build. A lab build is not the published image; the PC would have to run an
+     image that no PC is meant to keep, and the check would have to be done again on the release.
+- **Consequences:**
+  - A release takes one restart of the development PC by the owner between the tag and the move of `stable`.
+  - The PC is checked with its own state, for example its added packages. On such a PC `bootc switch` refuses (KI-08), and the
+    daily update still follows `stable`, which gives the older version until step 6. There the switch is
+    `sudo rpm-ostree rebase ostree-image-signed:docker://ghcr.io/OWNER/tgos:VERSION`, and after step 6 the same command with
+    `stable` puts the PC back on the published address, which then names the same image (**[UNTESTED]**; 0.1.8 was staged with
+    `rpm-ostree upgrade` after `stable` had moved, E-148).
+  - Until step 2 has passed once, D-135's `met` stays **[UNTESTED]** on a PC.
+- **Evidence:** none yet; the records of 0.1.9's release run and of the PC's start will be linked here.
+
 ### D-145
 
 **On mains power the PC's analog sound chip stays awake, through a script that Bazzite's own TuneD profiles include (2026-12-22)**
@@ -4829,7 +4928,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 
 **An older version is pinned at the shutdown when a change of the running one would push it out**
 
-- **Status:** accepted. UNIT (E-314); the boot menus were made by the real ostree 2026.4 in a chroot.
+- **Status:** accepted. UNIT (E-314); the boot menus were made by the real ostree 2026.4 in a chroot. VIRTUAL: steps 1 and 2 of the
+  VM case passed in a lab VM ([records](../evidence/fixes/keep-version/vm/README.md)).
 - **Context:** ostree keeps the running version, the loaded one and pinned ones, and removes the others when it writes the boot
   menu at the shutdown. After an update that leaves the version before. A local change (`rpm-ostree install`, a kernel parameter)
   loads the RUNNING version once more, and after the restart both entries are that version ([KI-181](known-issues.md), seen on the
@@ -4858,7 +4958,7 @@ Open decisions that only the project's owner can take are not recorded here unti
   - The boot menu can have a third line, `(ostree:2)`. greenboot's way back was not made for three; [D-158](#d-158) is needed with this.
   - The kept version is as old as the last update, with the security holes of its day, as the previous version always was.
   - `ostree admin pin` on the version that TGOS keeps already changes nothing. To keep it for good: `--unpin` it, then pin it again.
-  - UNIT only: no real shutdown was seen. **[UNTESTED]** on a PC and in a VM.
+  - Real shutdowns were seen in a lab VM only (VIRTUAL, [records](../evidence/fixes/keep-version/vm/README.md)). **[UNTESTED]** on a PC.
 - **Evidence:** E-314; `image/files/usr/libexec/tgos/tgos-keep-version`, `image/files/usr/lib/systemd/system/tgos-keep-version.service`,
   `tests/test_keep_version.py`, [record](../evidence/fixes/keep-version/README.md).
 
@@ -4866,7 +4966,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 
 **After GRUB's fallback TGOS itself makes the running version the boot menu's first entry**
 
-- **Status:** accepted. UNIT (E-315); the order was changed by the real ostree 2026.4.
+- **Status:** accepted. UNIT (E-315); the order was changed by the real ostree 2026.4. VIRTUAL: after GRUB's fallback in a lab VM the
+  version that works was the first entry and started again ([records](../evidence/fixes/keep-version/vm/README.md), step 3).
 - **Context:** when a version does not start four times, GRUB starts the second entry, and greenboot is to make that the default
   ([D-112](#d-112)). It runs `bootc rollback` or `rpm-ostree rollback`. bootc refuses if the failed version has local changes, so that version
   stays first ([KI-192](known-issues.md)). rpm-ostree puts the entry after the running one first: right with two entries, an even older
@@ -4888,7 +4989,8 @@ Open decisions that only the project's owner can take are not recorded here unti
   - A choice in the boot menu at the first start after an update becomes the default also on a PC with extra packages, as it did without them
     (greenboot cannot tell it from a fallback).
   - The next start after the fallback is the version that works, also if greenboot's own step failed.
-  - UNIT only. SELinux may see `ostree` started from greenboot's service for the first time: **[UNTESTED]**, a VM has to show it.
+  - SELinux may see `ostree` started from greenboot's service for the first time. In the lab VM the order was changed, but its denials were
+    not recorded: **[UNTESTED]** whether SELinux denied anything ([records](../evidence/fixes/keep-version/vm/README.md), "What this does not show").
 - **Evidence:** E-315; `image/files/usr/libexec/tgos/tgos-failed-updates` (`put_first`, `not_started`, `record`, `plan`), `tests/test_failed_updates.py`,
   [record](../evidence/fixes/keep-version/README.md), cases 12 and 13.
 
@@ -5198,6 +5300,34 @@ patched packages (2026-12-22).**
   - Old data in the registry is accepted when it is signed with a key that the PC still trusts ([KI-11](known-issues.md)), and refused when it is not.
 - **Evidence:** E-355, [key_changes.py](../evidence/edge-cases-1.0/tools/key_changes.py).
 
+### D-178
+
+**KDE's cache folder gets btrfs's attribute C, so that the desktop opens on a full disk (2026-12-22)**
+
+- **Status:** accepted. UNIT (E-360): the image's own systemd, Plasma and login screen on a real btrfs, no screen, no PC, and SELinux only
+  read (the image's policy allows it to `xdm_t` and `unconfined_t`).
+- **Decided:** 2026-12-22, from the owner's case 5.8 ([release-criteria-1.0.md](release-criteria-1.0.md)).
+- **Context:** KDE keeps pictures in files that KWin and the panel map into memory (`~/.cache/*.kcache`, KDE's `KSharedDataCache`). btrfs writes a
+  change to a new place. With no free block left it cannot, and a write to mapped memory has no way to report that: the kernel ends the program
+  with SIGBUS. So on a full disk KWin crashed eleven times in two seconds and gave up, and the person saw no desktop, or not even the login screen ([KI-229](known-issues.md)).
+  `posix_fallocate`, which KDE calls against this, reserves nothing for the second write on a file system that copies on write.
+- **Decision:** `tgos-desktop-cache` runs as the person, before KDE's compositor starts (on the login screen too). It sets the attribute C (`chattr
+  +C`) on the cache folder, which new files take over: they are changed in place and need no room. It removes the mapped files that do not have the
+  attribute yet, once; they are only a cache. It never stops the login, whatever fails.
+- **Rejected alternatives and why:**
+  1. Removing the files only when the disk is nearly full. A desktop that runs while a game fills the disk would still crash.
+  2. A cache in memory (`XDG_CACHE_HOME` on a tmpfs). It would hold every program's cache, shaders of up to 10 GB too, and lose it at each start.
+  3. A reserve file that is deleted when the disk is full. Something would have to notice in time, and a download fills the room again.
+  4. A changed KDE library in the image. TGOS builds no packages of the base; the fault is known to KDE
+     ([bug 496245](https://bugs.kde.org/show_bug.cgi?id=496245), and [339829](https://bugs.kde.org/show_bug.cgi?id=339829) since 2014).
+- **Consequences:**
+  - btrfs neither compresses nor checks the content of files with the attribute. That holds for files made in `~/.cache` from now on, also in new
+    folders below it, for example a new account's Mesa shader cache. Folders that exist already stay as they are. All of it can be made again.
+  - Only `~/.cache` is covered. Another program that maps files elsewhere can still end on a full disk.
+  - The home folder's snapshots, if a person makes some, make one more copy of a file at its next change, and that needs room again.
+- **Evidence:** E-360, `tests/test_desktop_cache.py` (with a real btrfs), [full_home.sh](../evidence/edge-cases-1.0/tools/full_home.sh),
+  [full_login_screen.sh](../evidence/edge-cases-1.0/tools/full_login_screen.sh).
+
 ### D-180
 
 **TGOS's initrd measures the start's security state into PCR 11, and K-13 shows it (2026-12-22)**
@@ -5365,6 +5495,54 @@ patched packages (2026-12-22).**
   - `TGOS-PRIV-1` stays partly built: no consent step, and those linkers.
 - **Evidence:** E-380, [record](../evidence/privacy/e380/README.md), `tests/test_ak_per_verifier.py`; review RA80-1 to
   RA80-8 in the record.
+
+### D-183
+
+**A listed GRUB build that lacks published security fixes stays accepted; SB-5 shows what it lacks (2026-12-22)**
+
+- **Status:** accepted and built (E-381, UNIT). Not seen on a PC or in a lab VM.
+- **Context:** on 2026-12-08 the GRUB 2.18~rc1 announcement listed 16 CVEs, in file systems (XFS, ZFS, Btrfs, HFS+),
+  LUKS, the network stack, the xz decoder and the graphical menu. For two of them the announcement says that they run
+  code under Secure Boot. Fedora ported the fixes as grub2-2.12-84.fc45 (update FEDORA-2026-42f7acc23b, stable
+  2026-12-21). K-1 and MB-2 accepted only 2.12-81 and 2.12-83, which lack them. Every installed TGOS PC boots 2.12-83
+  today (the 0.1.8 and `dev` images carry it), so a K-1 that refused it would turn every TGOS and Fedora 45 PC
+  `not_met` at once, with no update to install. But a GRUB that runs code under Secure Boot can extend PCR 8 and PCR 9
+  as a published boot would and then start another kernel. MB-2 and K-10 cannot tell, and a verdict that says nothing
+  about it claims more than it shows. The flaws need input that GRUB reads: its configuration, a file system, a
+  crypto disk header or network packets. Root on the PC, or anyone with the disk, can write those.
+- **Decision:**
+  1. 2.12-84 is added to `data/reference/grub-allowlist.json` from Fedora's signed package (OpenPGP signature checked
+     against only Fedora 45's key, payload digest checked), so that a TGOS image that carries it passes the build's
+     reference-list step and K-1.
+  2. An entry of the list can name the published fixes that its build lacks (`lacks_fixes`: the advisory, the
+     version of the listed build that has them, the day they were made public, the CVE ids, the source). 2.12-81 and
+     2.12-83 name FEDORA-2026-42f7acc23b. `tools/refvalues.py grub-lacks-fixes` writes the field, and `verify-grub`
+     requires that `fixed_in` names another listed build of the same package that does not lack the same fixes.
+  3. K-1 keeps accepting such a build. A new check, **SB-5**, shows it: WARN when the GRUB in the TPM-bound PCR 4
+     boot path lacks fixes, PASS when it lacks none, n/a without a listed GRUB, and UNKNOWN when another installed list
+     names fixes for it in a form this version cannot read. SB-5 is not counted (not in `VERDICT_CHECKS`).
+  4. In local appraisal, where every installed deployment's list and `/etc/tgos/grub-allowlist.d` are joined, the
+     fixes a build lacks are those of every list, and an advisory's CVE ids are joined too: an older list cannot hide
+     what a newer one records. An extra list whose field cannot be read keeps its builds for K-1.
+- **Why:** the list already says which GRUB builds are Fedora's; saying which published fixes each lacks is a fact
+  of the same kind, checked when it is written. Showing it now, and counting it later, warns relying parties without
+  failing PCs that have nothing to install.
+- **Rejected alternatives:**
+  1. Withdraw 2.12-81 and 2.12-83 from K-1 now: every installed PC would fail until it starts a version with 2.12-84.
+  2. Count SB-5 now: the same.
+  3. Read the GRUB's SBAT generation instead: Fedora's fixed GRUB declares `grub,5` like the old ones (KI-211), so
+     SBAT cannot tell them apart.
+  4. Keep the flaws in a list of their own: each flaw belongs to builds, and the join across installed lists already
+     exists for builds.
+- **Consequences:**
+  - Every current TGOS PC, and every Fedora 45 PC on 2.12-81 or 2.12-83, shows SB-5 as a warning until it starts a
+    version whose GRUB is 2.12-84 and the EFI partition holds that GRUB. The verdict does not change.
+  - Counting SB-5, or withdrawing a build from K-1, needs a new decision. The earliest is when a released TGOS version
+    with GRUB 2.12-84 has been the stable version for 30 days.
+  - The shim list has no such field yet.
+  - Somebody must add the field when Fedora publishes the next GRUB fix; nothing does it by itself.
+- **Evidence:** E-381, [record](../evidence/boot-loaders/e381/README.md), `tests/test_grub_fixes.py`; review RG81-1 to
+  RG81-9 in the record.
 
 ### D-190
 **TGOS ships no made-up microphone for games that crash without one (2026-12-22).**

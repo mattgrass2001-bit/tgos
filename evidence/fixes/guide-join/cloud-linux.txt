@@ -1,0 +1,14 @@
+# python3 -I .github/scripts/guide-join.py run linux DIR, in a cloud container (not a PC, not the lab), 2026-12-16 ~08:4x UTC
+guide: docs/install-and-recovery.md at this checkout, step 1 of section 2; release mattgrass2001-bit/tgos v0.1.8; tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso, 3 parts, SHA-256 84d4999516961606bf7b9a962fd7936f8fd8a6a849fe54b363fc2c32f206a2a2
+system: Linux-6.18.44-fc-v2641-x86_64-with-glibc2.39 (x86_64)
+folder: DIR (a scratch folder) (lines typed into each shell's standard input, not an interactive window)
+downloaded tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part1: 2,071,461,888 bytes, SHA-256 6abc05fb410ed1c0cd54f4852223807942edb0766f43a28b5015ce53eb856a85 (equal to GitHub's digest)
+downloaded tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part2: 2,071,461,888 bytes, SHA-256 cbd40aa424d03f75570500f03f063e130c8655e56acbb8958f7cf6325c04f7b6 (equal to GitHub's digest)
+downloaded tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part3: 2,071,461,888 bytes, SHA-256 6635e255f3bfd3182e1d3c975e87a2563ab58c6b540a6f7b0849b6bbf3db86da (equal to GitHub's digest)
+as expected: bash 5.2.21(1)-release: last line 'tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso: OK' (expected 'tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso: OK'), exit 0, joined file 6,214,385,664 bytes
+    | tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso: OK
+as expected: bash 5.2.21(1)-release, parts 1 and 2 swapped: last line 'tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso: FAILED' (expected 'tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso: FAILED'), exit 1, joined file 6,214,385,664 bytes
+    | tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso: FAILED
+    | sha256sum: WARNING: 1 computed checksum did NOT match
+result: AS THE GUIDE SAYS on Linux
+exit 0

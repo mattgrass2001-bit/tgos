@@ -1,0 +1,5 @@
+Source: https://lists.gnu.org/archive/html/grub-devel/2026-12/msg00005.html (the announcement Fedora's update notes link as [1]),
+fetched 2026-12-22 from the cloud; subject, date and the CVE ids it names, copied as served (the sender is left out).
+Subject: GRUB 2.18~rc1 release
+Date: Tue, 8 Dec 2026 19:33:19 +0100
+CVE ids named (16): CVE-2026-13017 CVE-2026-92728 CVE-2026-103945 CVE-2026-112713 CVE-2026-112817 CVE-2026-113747 CVE-2026-115872 CVE-2026-128418 CVE-2026-128419 CVE-2026-128421 CVE-2026-128422 CVE-2026-136524 CVE-2026-136678 CVE-2026-138620 CVE-2026-138623 CVE-2026-138643

@@ -90,12 +90,12 @@ E- numbers are rows of [DEVELOPMENT.md](../DEVELOPMENT.md) section 4, KI- number
 |---|---|---|---|
 | 5.1 | The wireless keyboard's battery is empty at the disk password | V | **partly** (VIRTUAL, E-353): the prompt has no time limit, and after 90 minutes without a key it took the password |
 | 5.2 | A user name with accents, spaces or other scripts, where supported | U | **shown** (UNIT, E-354): the base refuses such account names (`jürgen`, `max muster`, `юзер`), so nobody can choose one; TGOS's programs work in a home folder with such a name, in three locales |
-| 5.3 | Another keyboard layout, and special characters in the disk password | V | **to run** |
+| 5.3 | Another keyboard layout, and special characters in the disk password | V | **shown** for the prompt (VIRTUAL, E-361): with a German, a French and an American keyboard, in Plymouth's picture and in text, a password with `ä`, `€`, `@` and `é` typed by the keys' places opens the disk; the keys of the wrong layout do not |
 | 5.4 | The language is changed after the installation | U, V | **partly** (UNIT): every shell script of TGOS reads other programs' output in one fixed language, and a test keeps it so. A changed language in a VM is left |
-| 5.5 | Two desktop sessions at once | V | **to run** |
+| 5.5 | Two desktop sessions at once | U | **shown** (UNIT, the image's own systemd and Plasma, E-359): both desktops, their TGOS programs and dashboards run side by side, and one goes on when the other logs out. Switching at one screen is left out (5.6) |
 | 5.7 | Sleep while a Flatpak is installed | V | **to run** |
-| 5.8 | The home folder is full | V | **to run**. On TGOS it shares one file system with the system, so this is also case 2.2 |
-| 5.9 | KDE's compositor restarts behind a full-screen program | V | **to run**, with a program drawn in software |
+| 5.8 | The home folder is full | U, V | **partly** (UNIT, the image's own Plasma on a real btrfs, E-360, KI-229): before, the desktop crashed and neither it nor the login screen opened again; now both open with no free block, the running desktop goes on when the disk becomes full, and every setting is there again once there is room. On TGOS the home folder shares one file system with the system, so the whole PC is case 2.2 |
+| 5.9 | KDE's compositor restarts behind a full-screen program | U | **shown** with a program drawn in software (UNIT, the image's own Plasma, E-359): another compositor after 0.3 to 0.4 s, three times, in the same session. The X11 program in front ends, and so does the dashboard; both can be opened again. A real graphics card is left out (4.3) |
 | 5.11 | Two controllers with the same identifiers | V | **to run**, with made-up controllers |
 | 5.12 | No internet in the first week | U, V | **partly**: as 2.8 |
 | 5.13 | Seven days without a restart | V | **to run** |

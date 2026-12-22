@@ -1,0 +1,32 @@
+package hello is not installed
+* default a4c14c04f44e345b8acabcb35efd209051776d71135bfeeafda3deccad0ebd3b.0
+    origin: <unknown origin type>
+  default d3d16e897d1c23b98ea143777aa6445974234f6249424a674dfa65a917d1de16.0 (rollback)
+    origin: <unknown origin type>
+  default cba976f517d8fd7d0881da7165efc7adc410b387d0a6b6cbf29b51721730eead.0
+    Pinned: yes
+    origin: <unknown origin type>
+○ lab-stop-start.service - Lab (keep-version case): restart before greenboot's check in a deployment that has the package hello (lab VM only)
+     Loaded: loaded (/etc/systemd/system/lab-stop-start.service; enabled; preset: disabled)
+    Drop-In: /usr/lib/systemd/system/service.d
+             └─10-timeout-abort.conf
+     Active: inactive (dead) since Tue 2026-12-22 06:20:32 UTC; 18min ago
+ Invocation: 2618ab30b3f8425797223c90cae35ec4
+   Main PID: 931 (code=exited, status=0/SUCCESS)
+   Mem peak: 13.4M
+        CPU: 28ms
+
+Dec 22 06:20:32 tgos systemd[1]: Starting lab-stop-start.service - Lab (keep-version case): restart before greenboot's check in a deployment that has the package hello (lab VM only)...
+Dec 22 06:20:32 tgos systemd[1]: lab-stop-start.service: Deactivated successfully.
+Dec 22 06:20:32 tgos systemd[1]: Finished lab-stop-start.service - Lab (keep-version case): restart before greenboot's check in a deployment that has the package hello (lab VM only).
+ -7 216b7a28997d4db59550bc837ad6947e Tue 2026-12-22 03:00:47 UTC Tue 2026-12-22 03:05:33 UTC
+ -6 21f976b4f1d74f3e986703885fe05109 Tue 2026-12-22 03:05:46 UTC Tue 2026-12-22 03:06:00 UTC
+ -5 b29ddd66d6c54f58822284306cfce8aa Tue 2026-12-22 06:02:24 UTC Tue 2026-12-22 06:19:02 UTC
+ -4 d3f57462c0d14d91bef7e9cd5baf5f0d Tue 2026-12-22 06:19:14 UTC Tue 2026-12-22 06:19:21 UTC
+ -3 b6a010d9bbbc4342aca85ca306c711bd Tue 2026-12-22 06:19:33 UTC Tue 2026-12-22 06:19:39 UTC
+ -2 c77b1da74c044d16a58cfaf6db5ab0d6 Tue 2026-12-22 06:19:51 UTC Tue 2026-12-22 06:19:57 UTC
+ -1 8e86b723af87475ab3fd0e2539c6d5fb Tue 2026-12-22 06:20:08 UTC Tue 2026-12-22 06:20:14 UTC
+  0 bd3c3a1c6ed942ad861c29e3cab47eea Tue 2026-12-22 06:20:27 UTC Tue 2026-12-22 06:39:01 UTC
+boot_success=1
+tgos_counted=d3d16e897d1c23b98ea143777aa6445974234f6249424a674dfa65a917d1de16
+fallback=1

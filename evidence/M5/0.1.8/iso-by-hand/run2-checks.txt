@@ -1,0 +1,59 @@
+E208-W-BEGIN
+2026-12-16T01:18:51Z
+IMAGE_VERSION="45.20261207-tgos.0.1.8"
+NAME   SIZE FSTYPE PARTTYPENAME                 MOUNTPOINTS
+vda    112G                                     
+├─vda1 100M vfat   EFI System                   /boot/efi
+├─vda2  16M        Microsoft reserved           
+├─vda3   8G ntfs   Microsoft basic data         
+├─vda4 950M ntfs   Windows recovery environment 
+├─vda5   2G ext4   Linux filesystem             /boot
+└─vda6 101G btrfs  Linux filesystem             /var/home
+                                                /var
+                                                /sysroot/ostree/deploy/default/var
+                                                /sysroot
+                                                /etc
+vda3 1e59a2eb6c07ec05
+vda4 a8a3bc7ea0b93d1a
+f18994c84f8191b0 /boot/efi/EFI/Boot/BOOTIA32.EFI
+351e131d3c4a6367 /boot/efi/EFI/Boot/bootx64.efi
+b813d2547c9809b1 /boot/efi/EFI/Boot/fbia32.efi
+73c123a0ae3b91d8 /boot/efi/EFI/Boot/fbx64.efi
+43f8aba93558f40b /boot/efi/EFI/fedora/BOOTIA32.CSV
+c9241631af9c2cf3 /boot/efi/EFI/fedora/bootuuid.cfg
+282a3b2872bebcf3 /boot/efi/EFI/fedora/BOOTX64.CSV
+713311575e97fe8d /boot/efi/EFI/fedora/grub.cfg
+ab494bf007ea0bf7 /boot/efi/EFI/fedora/grubia32.efi
+49ae82fcf7137d84 /boot/efi/EFI/fedora/grubx64.efi
+1a84728114e77686 /boot/efi/EFI/fedora/mmia32.efi
+ed4442fa88cccba3 /boot/efi/EFI/fedora/mmx64.efi
+351e131d3c4a6367 /boot/efi/EFI/fedora/shim.efi
+f18994c84f8191b0 /boot/efi/EFI/fedora/shimia32.efi
+351e131d3c4a6367 /boot/efi/EFI/fedora/shimx64.efi
+99bf2c631359f6ac /boot/efi/EFI/Microsoft/Boot/bootmgfw.efi
+4e5c68474cb133fd /boot/efi/TGOS-KERNEL-KEY.cer
+SecureBoot enabled
+tgos status exit 3
+  [WARN] TPM-1  TPM 2.0 present  (runtime)
+  [WARN] VIRT-1 Virtualization disclosed  (runtime)
+EAC Linux v2 platform requirements: MET_ON_VIRTUAL_TPM
+  Local/development verification of Epic's published EAC Linux v2 platform requirements (TPM-1, MB-1, MB-2, SB-1..SB-3, K-1..K-5, IO-1), plus the measured kernel command-line integrity (K-6: no integrity-weakening or boot-control parameter) and, on TGOS Protected Gaming Mode boots, its runtime enforcement (PM-2; attester-reported in remote attestation, n/a elsewhere). Not an Easy Anti-Cheat decision: Epic's service performs its own checks.
+BLS entries: /boot/loader.1/entries
+  [protected] TGOS (Bazzite-based) (ostree:0)  (ostree-1.conf; TGOS, General entry tgos-general-0)
+/boot/grub2/custom.cfg: TGOS block present, up to date
+  tgos-general-0: TGOS (Bazzite-based) (ostree:0) - General (developer) mode
+  tgos-enroll-key: TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel (shown only under Secure Boot)
+/boot/efi/TGOS-KERNEL-KEY.cer: up to date
+tgos bootentries status exit 0
+● Booted image: ghcr.io/mattgrass2001-bit/tgos:stable
+        Digest: sha256:f02beaea5abbe18fb79657f3aa23b8f1a8ecaf6edfc7a9f42f4219ee3829ae73 (amd64)
+       Version: 45.20261207-tgos.0.1.8 (2026-12-15T00:00:00Z)
+BootCurrent: 0004
+Timeout: 0 seconds
+BootOrder: 0004,0003,0000,0001
+Boot0000* BootManagerMenuApp	FvVol(7cb8bdc9-f8eb-4f34-aaea-3ee4af6516a1)/FvFile(eec25bdc-67f2-4d95-b1d5-f81b2039d11d)
+Boot0001* EFI Firmware Setup	FvVol(7cb8bdc9-f8eb-4f34-aaea-3ee4af6516a1)/FvFile(462caa21-7614-4503-836e-8ab6f4662331)
+Boot0003* UEFI Misc Device	PciRoot(0x0)/Pci(0x1,0x0){auto_created_boot_option}
+Boot0004* Bazzite	HD(1,GPT,31c11fa2-04d0-4aad-abdb-722c5f56bf5a,0x800,0x32000)/\EFI\fedora\shimx64.efi
+failed units above
+E208-W-END

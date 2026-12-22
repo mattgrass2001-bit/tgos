@@ -380,7 +380,7 @@ def test_add_reads_a_root_merges_a_second_image_and_verify_accepts_it(tmp_path, 
     kdir = tmp_path / "root" / "usr/lib/modules/7.0.0-t"
     _module(kdir / "kernel/a.ko", b"module a")
     _module(kdir / "extra/b.ko.xz", lzma.compress(b"module b"))
-    _module(kdir / "extra/c.ko.gz", gzip.compress(b"module c"))
+    _module(kdir / "extra/c.ko.gz", gzip.compress(b"module c", mtime=0))
     _module(kdir / "modules.dep", b"not a module")
     (tmp_path / "outside.ko").write_bytes(b"a file outside the image's modules")
     os.symlink(tmp_path / "outside.ko", kdir / "kernel/link.ko")                     # a link is never followed
@@ -390,7 +390,7 @@ def test_add_reads_a_root_merges_a_second_image_and_verify_accepts_it(tmp_path, 
     k = km.KernelModulesList.load(lst).kernels[0]
     sha = lambda b: hashlib.sha256(b).hexdigest()  # noqa: E731
     assert k.files == {sha(b"module a"): "kernel/a.ko", sha(lzma.compress(b"module b")): "extra/b.ko.xz",
-                       sha(gzip.compress(b"module c")): "extra/c.ko.gz"}
+                       sha(gzip.compress(b"module c", mtime=0)): "extra/c.ko.gz"}
     assert k.unpacked == {sha(b"module b"): "extra/b.ko.xz", sha(b"module c"): "extra/c.ko.gz"}
     _module(tmp_path / "root2/usr/lib/modules/7.0.0-t/extra/nvidia.ko", b"nvidia")
     assert tool.main(["add", "--image", "tgos-nvidia", "--release", "0.1.9", "--list", str(lst), "--root",

@@ -1,0 +1,33 @@
+● tgos-verity-migrate.timer - TGOS: give the deployment's files fs-verity once the start has finished (D-115, E-263)
+     Loaded: loaded (/usr/lib/systemd/system/tgos-verity-migrate.timer; static)
+     Active: active (elapsed) since Tue 2026-12-22 08:17:36 CET; 1h 4min ago
+ Invocation: 3926b52902d34026929e69fcd4ec0f37
+    Trigger: n/a
+   Triggers: ● tgos-verity-migrate.service
+       Docs: file:///usr/share/doc/tgos/image-README.md
+
+Dez 22 08:17:36 tgos systemd[1]: Started tgos-verity-migrate.timer - TGOS: give the deployment's files fs-verity once the start has finished (D-115, E-263).
+
+○ tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)
+     Loaded: loaded (/usr/lib/systemd/system/tgos-verity-migrate.service; static)
+    Drop-In: /usr/lib/systemd/system/service.d
+             └─10-timeout-abort.conf
+     Active: inactive (dead) since Tue 2026-12-22 09:21:42 CET; 216ms ago
+   Duration: 2min 14.338s
+ Invocation: 453437c3bc8d4922b9c8e8b1810e97dd
+TriggeredBy: ● tgos-verity-migrate.timer
+       Docs: file:///usr/share/doc/tgos/image-README.md
+    Process: 8919 ExecStart=/usr/libexec/tgos/tgos-verity-migrate (code=exited, status=0/SUCCESS)
+   Main PID: 8919 (code=exited, status=0/SUCCESS)
+   Mem peak: 512.7M
+        CPU: 30.272s
+
+Dez 22 09:19:27 tgos systemd[1]: Starting tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+Dez 22 09:19:27 tgos systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+Dez 22 09:19:27 tgos tgos-verity-migrate[8919]: tgos-verity-migrate: ex-integrity.fsverity = maybe (was unset)
+Dez 22 09:21:38 tgos tgos-verity-migrate[8919]: tgos-verity-migrate: fs-verity switched on for 172241 objects without the sysroot lock (0 had it, 17482 skipped)
+Dez 22 09:21:38 tgos tgos-verity-migrate[8919]: tgos-verity-migrate: the walk synced its filesystem 68 times in 68.6 s (67 for its own 64 MiB, 0 for the system's Dirty, 1 at its end)
+Dez 22 09:21:38 tgos tgos-verity-migrate[8919]: tgos-verity-migrate: ostree admin post-copy (fs-verity for any object still without it, then for each composefs image)
+Dez 22 09:21:42 tgos tgos-verity-migrate[8919]: tgos-verity-migrate: done; the next protected start mounts the deployment with fs-verity required
+Dez 22 09:21:42 tgos systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+Dez 22 09:21:42 tgos systemd[1]: tgos-verity-migrate.service: Consumed 30.272s CPU time over 2min 14.345s wall clock time, 512.7M memory peak.

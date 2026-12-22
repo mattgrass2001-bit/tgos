@@ -1,0 +1,6 @@
+registry.tgos.lab:5000/tgos:devc49ddf4 serves sha256:612163aefddb1d9b9863002dbfb115fc0cf5f021add213791a182d47c1582f00
+Queued for next boot: ostree-image-signed:docker://registry.tgos.lab:5000/tgos:devc49ddf4
+  Version: 45.20261207-tgos.0.1.8
+  Digest: sha256:612163aefddb1d9b9863002dbfb115fc0cf5f021add213791a182d47c1582f00
+bootc switch took 735 s
+booted: sha256:612163aefddb1d9b9863002dbfb115fc0cf5f021add213791a182d47c1582f00

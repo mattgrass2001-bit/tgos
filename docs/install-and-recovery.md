@@ -29,9 +29,8 @@ signed boot chain and kernel: Microsoft-signed shim, Fedora-signed GRUB, and a k
 It adds no signing keys of its own to that boot chain. Since 0.1.6 the project has keys of its own, but only for the
 signatures of its update images (§6).
 
-**The installer ISO of 0.1.8 has been public since 2026-12-16** ([release `v0.1.8`](https://github.com/mattgrass2001-bit/tgos/releases/tag/v0.1.8), [D-100](https://github.com/mattgrass2001-bit/tgos/blob/13a974169a5308a5f385a90b2559ca41dfb85686/docs/decisions.md#d-100)): the
-file that the release run built and recorded, in three parts that you join ([how](https://github.com/mattgrass2001-bit/tgos/blob/main/docs/install-and-recovery.md#2-install-from-the-iso)).
-Since 0.1.6 an installed TGOS looks once a day for a new
+**The installer ISO of 0.1.8 has been public since 2026-12-16** ([release `v0.1.8`](https://github.com/mattgrass2001-bit/tgos/releases/tag/v0.1.8), [D-100](decisions.md#d-100)): the
+file that the release run built and recorded, in three parts that you join (§2, step 1). Since 0.1.6 an installed TGOS looks once a day for a new
 version and accepts it only with the project's signature (§6; the update images are signed on GitHub and have been public
 since 10 December 2026). But security fixes arrive only when this small project publishes a new
 version: a fix of Bazzite can take weeks. Use TGOS for tests, not as your everyday PC. The ISOs of 0.1.7 and 0.1.6 are not
@@ -139,21 +138,44 @@ The unattended lab variant of 0.1.7
 was installed, in a VM and without a person ([judgement](../evidence/M5/0.1.7/iso/judged-install.txt),
 [log](../evidence/M5/0.1.7/iso/tgos-iso-install.txt), E-057). A system installed from the ISO of 0.1.6
 follows `stable` and is offered 0.1.7 by its daily update (shown in a VM with the lab variant of
-that ISO, §6). Set up the firmware (§1) first.
+that ISO, §6). The published ISO of 0.1.8 was installed by hand on an empty disk in a VM before its upload: the steps below,
+the key of step 5, `tgos status` and the first update passed ([record](../evidence/M5/0.1.8/iso-by-hand/README.md), E-208,
+VIRTUAL). No real PC has been installed from it yet. Set up the firmware (§1) first.
 
-1. **Check the file.** The ISO of 0.1.8 is `tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso` (6.21 GB; [build record](../evidence/M4/0.1.8/iso/artifacts.txt)), that of 0.1.7 `tgos-45.20261125-tgos.0.1.7-x86_64-installer.iso` (6.19 GB). The 0.1.8 ISO is on the
-   [release `v0.1.8`](https://github.com/mattgrass2001-bit/tgos/releases/tag/v0.1.8) in three parts; [the guide on `main`](https://github.com/mattgrass2001-bit/tgos/blob/main/docs/install-and-recovery.md#2-install-from-the-iso) says how to download, join
-   and check them. A copy in the folder `release/` of the original project folder has its SHA-256, a checksum, in a file next to
-   it. To check such a copy on Windows, open the folder `release` in File Explorer,
-   click into the address bar, type `powershell`, press Enter, and run this line:
+1. **Download, join and check the file.** The ISO of 0.1.8 is `tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso` (6.21 GB;
+   [build record](../evidence/M4/0.1.8/iso/artifacts.txt)). GitHub takes no file of 2 GiB or more, so the
+   [release `v0.1.8`](https://github.com/mattgrass2001-bit/tgos/releases/tag/v0.1.8) has it in three parts: `tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part1`, `.part2` and `.part3`.
+   Download the three parts into one folder. Joining needs about 12.5 GB of free space; delete the parts afterwards. Then join
+   them in order and check the result against the SHA-256 written here, `84d4999516961606bf7b9a962fd7936f8fd8a6a849fe54b363fc2c32f206a2a2`:
+   - **On Windows:** open the folder in File Explorer, click into the address bar, type `powershell`, press Enter, and run these
+     two lines (tried in Windows PowerShell 5.1 and PowerShell 7 on GitHub's Windows Server 2025 machine, E-271; not yet on a
+     Windows 10 or 11 PC):
 
-   ```powershell
-   (Get-FileHash tgos-45.20261125-tgos.0.1.7-x86_64-installer.iso).Hash -eq (Get-Content tgos-45.20261125-tgos.0.1.7-x86_64-installer.iso.sha256).Split()[0]
-   ```
+     ```powershell
+     cmd /c copy /b tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part1 + tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part2 + tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part3 tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso
+     (Get-FileHash tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso).Hash -eq '84d4999516961606bf7b9a962fd7936f8fd8a6a849fe54b363fc2c32f206a2a2'
+     ```
 
-   After a short while it must print `True`. If it prints `False`, copy the ISO again and do not use this one. On Linux, run
-   `sha256sum -c tgos-45.20261125-tgos.0.1.7-x86_64-installer.iso.sha256` in that folder instead. The same SHA-256 is in
-   [evidence/M4/0.1.7/iso/artifacts.txt](../evidence/M4/0.1.7/iso/artifacts.txt).
+     After a while the second line must print `True`.
+   - **On Linux:** run these two lines in that folder; the second must print `tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso: OK` (tried on the published parts, E-209 and E-271):
+
+     ```sh
+     cat tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part1 tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part2 tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part3 > tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso
+     echo "84d4999516961606bf7b9a962fd7936f8fd8a6a849fe54b363fc2c32f206a2a2  tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso" | sha256sum -c
+     ```
+   - **On macOS:** open Terminal, type `cd ` (with the space), drag the folder into the window, press Enter **[UNTESTED]**, and
+     run these two lines; the second must print `tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso: OK` (tried in zsh on GitHub's macOS 15 machine, E-271):
+
+     ```sh
+     cat tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part1 tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part2 tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part3 > tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso
+     echo "84d4999516961606bf7b9a962fd7936f8fd8a6a849fe54b363fc2c32f206a2a2  tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso" | shasum -a 256 -c
+     ```
+
+   If the check fails, download the parts again and do not use the file. The same SHA-256 is in
+   [`release/`](../release/tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.sha256) and in the release run's build record. GitHub has also signed it
+   ([D-100](decisions.md#d-100)): its workflow `iso.yml` joined the parts that the release serves and compared them with this
+   SHA-256 (E-209). With GitHub's command line tool `gh`, signed in to any GitHub account, this checks that signature:
+   `gh attestation verify tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso --repo mattgrass2001-bit/tgos --signer-workflow mattgrass2001-bit/tgos/.github/workflows/iso.yml --source-ref refs/heads/main --predicate-type https://github.com/mattgrass2001-bit/tgos/blob/main/docs/decisions.md#d-100`.
 2. **Write it to a USB stick** of 8 GB or more. This erases the stick. Copying the file onto the stick is not
    enough. Use Fedora Media Writer (free, from `fedoraproject.org`, for Windows, macOS and Linux): choose **Select .iso
    file**, then the ISO and the stick, and press **Write** **[UNTESTED]**. On Linux, `dd` works too. On Windows, the
@@ -197,6 +219,11 @@ that ISO, §6). Set up the firmware (§1) first.
        the installer used only the empty space, and Windows still started afterwards
        ([record](../evidence/physical/first-install-2026-12-10.md), E-062, E-063). In a VM, with the unattended lab
        installer, Windows' files and partitions stayed as they were ([log](../evidence/M5/0.1.7/beside-windows/clean.txt), E-062).
+       With the published 0.1.8 ISO, by hand in a VM next to Windows' partitions, these steps took the empty space, and Windows'
+       partitions and its folder `EFI/Microsoft` stayed as they were; the firmware's fallback loader `EFI/Boot/bootx64.efi` became
+       shim ([known-issues.md](known-issues.md), KI-130; E-208, VIRTUAL, [record](../evidence/M5/0.1.8/iso-by-hand/README.md)).
+       The installer may warn that the `/boot/efi` partition is smaller than 500 MiB: Windows makes it 100 MB. The warning does
+       not stop the installation, and TGOS started from it there (E-208).
        **If a Linux was on this PC before, remove its boot files first** ([§7](#7-recovery), row
        *Bootloader write config*): the installer of 0.1.7 stops at them, after it has changed the disk. Since 0.1.8 they may
        stay.
@@ -257,9 +284,8 @@ that ISO, §6). Set up the firmware (§1) first.
      shows `2b e9 91 e3 b1 b5 40 70 f4 3d` and `80 bb 13 eb c6 57 e5 a3 78 0d`; any key brings you back. Then choose
      **Continue**, **Yes** and **Reboot**. If the key shows anything else, do not add it: choose **Continue**, then **No** (not
      Esc: there Esc counts as yes), then **Continue boot**, and read [§7.2](#72-bad-shim-signature-the-kernels-key-is-missing).
-     **[VERIFIED, virtual]** ([record](../evidence/fixes/real-pc/menu/FIXES.md),
-     [picture](../evidence/update-recovery-edges/pictures/view-key-0.png); the screen writes the letters as capitals).
-     If the blue screen comes once more and counts down, leave it alone.
+     Seen on the screen in lab VMs, with these rows ([record](../evidence/M5/0.1.8/handoff-8a/README.md), E-144; [picture](../evidence/update-recovery-edges/pictures/view-key-0.png), E-451; VIRTUAL).
+     The screen writes the letters as capitals. **[UNTESTED]** on a PC. The check itself was read in shim's source ([record](../evidence/fixes/real-pc/menu/FIXES.md)). If the blue screen comes once more and counts down, leave it alone.
    - **The first screen says "Reset MOK" where "Enroll MOK" should be?** Then the PC was switched off at this screen before, and
      the installer's question is used up. Do not choose "Reset MOK". With 0.1.8 use **Enroll key from disk** as above, with 0.1.7
      [§7.2](#72-bad-shim-signature-the-kernels-key-is-missing).
@@ -610,7 +636,7 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   rpm-ostree changes (packages from `rpm-ostree install`, overrides or removed packages, initramfs settings such as those of
   `ujust setup-luks-tpm-unlock`), it then names them, says that they are not taken along, and asks again: answer yes. After the
   restart, make them again (packages: `sudo rpm-ostree install NAME`, then restart) **[UNTESTED]**. Both questions and the restart
-  were seen in a lab VM with a layered package (E-203, VIRTUAL, [record](../evidence/fixes/rpmostree-shutdown/0.1.8-guide/README.md)). If the
+  were seen on 0.1.8 in a lab VM with a layered package (E-203, VIRTUAL, [record](../evidence/fixes/rpmostree-shutdown/0.1.8-guide/README.md)). If the
   restart would remove another version, a loaded update included, it names both and asks first (pinned versions stay):
   answer no if you are in the bad version ([log](../evidence/M4/0.1.7/helper.txt), scenarios answers and newest). 0.1.6 asks
   only if the next start would run another version (§8). If the version you run was held before, the other one stays as
@@ -728,6 +754,7 @@ The bold words say what to do. The firmware setup is explained in §1, the termi
 | *bad shim signature* and *you need to load the kernel first* after the boot menu ([picture](../evidence/M5/0.1.4/by-hand/09-key-missing-bad-shim-signature.png)) | **Enroll the missing key:** follow the steps that the PC shows (since 0.1.8), or [§7.2](#72-bad-shim-signature-the-kernels-key-is-missing). General mode does not help, because it uses the same kernel. |
 | A blue screen about "MOK management" | **This is not a crash: do not switch the PC off.** After an installation, do §2 step 5 (the password is `universalblue`); after `mokutil --delete`, [§7.3](#73-removing-an-extra-secure-boot-key-sb-3) step 5. |
 | An update broke something | **Run `ujust tgos-updates back` and restart**, or press "Go back to TGOS ..." on the dashboard's page Updates (both on `dev`, not released yet; the command was seen in a lab VM, the page only with stand-ins, **[UNTESTED]** on a PC): the previous version starts, and updates skip only the version you left (§6). If the new version does not start properly, **choose the previous version** (the previous deployment, `ostree:1`) in the boot menu first and run `ujust tgos-updates back` there. In 0.1.8 and older: choose the previous version in the boot menu, run `ujust tgos-updates hold`, and restart (a lab VM, E-203); run `ujust tgos-updates` to follow new versions again only once a version newer than the bad one is published: run earlier, it would load the bad one again **[UNTESTED]** (§6). |
+| The firmware's settings open at every start instead of TGOS, on a PC with a single version (0.1.8 and older) | **Choose `TGOS (Bazzite-based) (ostree:0)` in the boot menu** (§5), at every start until TGOS's start-up check passes again. greenboot's check failed four starts in a row and ended its count in the boot menu's second entry, which is "UEFI Firmware Settings" when there is no previous version ([KI-227](known-issues.md)). `journalctl -b -u greenboot-healthcheck.service` names the check that fails. `sudo mount -o remount,rw /boot` and then `sudo grub2-editenv - set boot_counter=-2` make TGOS start by itself again **[UNTESTED]**. |
 | A kernel parameter you added | **Choose the previous entry** (`ostree:1`) in the boot menu, then run `sudo bootc rollback` and restart. Here that lasts, because both entries are the same version; `hold` would also stop all updates. Or remove the parameter: `sudo rpm-ostree kargs --delete=NAME=VALUE`. |
 | The installer's screen stays black | **In the menu of the stick, choose "Troubleshooting" and then "Install TGOS 45 in basic graphics mode"** **[UNTESTED]**. |
 | Messages such as *GPU failed to initialize* while the stick starts | **Ignore them if the installer's pages appear.** The installer has no firmware for AMD and Intel graphics cards and uses a simple screen; the installed TGOS has the firmware (E-062). The ISO of 0.1.8 has no such firmware either ([E-229](../evidence/fixes/installer-gpu-firmware/README.md), read from the published file); that its pages appear on a real PC was seen with 0.1.7 only. The next version's ISO is to have the firmware (KI-06, E-270; no such ISO has been built yet). |
@@ -832,8 +859,8 @@ things can differ. The previous version may start instead ([KI-115](known-issues
    Compare with this guide, not only with the boot menu's text: whoever can change the file can change that text too. If the
    key shows anything else, do not add it, because the PC would then trust whatever that key signed. Choose **Continue**, then
    **No** (not Esc: there Esc counts as yes), then **Continue boot**, and take the way below, with Secure Boot off for a while.
-   **[VERIFIED, virtual]** ([record](../evidence/fixes/real-pc/menu/FIXES.md),
-   [picture](../evidence/update-recovery-edges/pictures/view-key-0.png); the screen writes the letters as capitals).
+   Seen on the screen in lab VMs, with these rows ([record](../evidence/M5/0.1.8/handoff-8a/README.md), E-144; [picture](../evidence/update-recovery-edges/pictures/view-key-0.png), E-451; VIRTUAL).
+   The screen writes the letters as capitals. **[UNTESTED]** on a PC. The check itself was read in shim's source ([record](../evidence/fixes/real-pc/menu/FIXES.md)).
 4. Choose **Continue**, **Yes** and **Reboot**.
 
 If the same message comes again after that, the kernel file is damaged: choose the previous version (`ostree:1`) in the boot

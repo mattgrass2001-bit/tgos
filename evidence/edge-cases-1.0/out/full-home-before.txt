@@ -1,0 +1,49 @@
+Creating mailbox file: File exists
+TGOS 45.20261207-tgos.0.1.8, kernel outside 6.18.44-fc-v4990, btrfs-progs btrfs-progs v7.1
+== a first session, so that settings exist
+      41 files with settings; 901752 KiB free
+      KDE's mapped files (C: changed in place): ---------------------- kwinsession.kcache ---------------------- plasma_theme_Vapor.kcache 
+== the home folder is filled to the last byte while the desktop runs
+      0 KiB free
+FAIL  the desktop goes on: the same compositor and panel
+PASS  the dashboard opens
+/usr/bin/bash: line 21: /proc//environ: No such file or directory
+Failed to set bus address: $DBUS_SESSION_BUS_ADDRESS and $XDG_RUNTIME_DIR not defined (consider using --machine=<user>@.host --user to connect to bus of other user)
+1002 person no active
+      still there after 60 s: 168 /usr/lib/systemd/systemd --user
+171 (sd-pam)
+186 /usr/bin/mpris-proxy
+190 /usr/bin/dbus-broker-launch --scope user
+191 /usr/bin/startplasma-wayland
+      0 KiB free
+== the person logs in
+      compositor 0, panel 0, tgos-controller-activity 0; 0 KiB free
+FAIL  the desktop opens
+FAIL  the dashboard opens
+      tgos-tweak on sound-idle:
+/usr/bin/bash: line 21: /proc//environ: No such file or directory
+Nothing changed: could not write /var/home/person/.config/wireplumber/wireplumber.conf.d/60-tgos-sound-no-idle-suspend.conf: [Errno 28] No space left on device
+      exit code 1
+/usr/bin/bash: line 21: /proc//environ: No such file or directory
+/usr/bin/bash: line 21: /proc//environ: No such file or directory
+      a KDE setting written now reads: before
+== the big file is removed, the way a person makes room, and the person logs in again
+PASS  a file can be deleted on the full disk
+/usr/bin/bash: line 21: /proc//environ: No such file or directory
+Failed to set bus address: $DBUS_SESSION_BUS_ADDRESS and $XDG_RUNTIME_DIR not defined (consider using --machine=<user>@.host --user to connect to bus of other user)
+      901756 KiB free
+      empty now: ./.config/kwinoutputconfig.json
+PASS  the desktop opens as before
+PASS  every file with settings has content again
+PASS  settings can be changed again
+      tgos-tweak on sound-idle:
+  To use it now: systemctl --user restart wireplumber   (the sound stops for a moment) or log out and in again
+  To undo it: ujust tgos-tweaks sound-idle off
+      exit code 0
+RESULT: FAIL
+1002 person no active
+      still there after 60 s: 1835 /usr/lib/systemd/systemd --user
+1837 (sd-pam)
+1853 /usr/bin/mpris-proxy
+1855 /usr/bin/dbus-broker-launch --scope user
+1856 /usr/bin/startplasma-wayland

@@ -73,8 +73,8 @@ counts (decision D-009):
   published TGOS release (§3.3).
 
 One counted check that fails, or that cannot be decided, makes the verdict `NOT_MET`. The other rows (for example K-7,
-K-9, IO-2, and on `dev` K-11, the pinned deployment of §2, K-12, the kernel modules IMA recorded, and K-13, the
-security state the initrd measured) are information. The dashboard marks the counted rows `COUNTS IN VERDICT`.
+K-9, IO-2, and on `dev` K-11, the pinned deployment of §2, K-12, the kernel modules IMA recorded, K-13, the
+security state the initrd measured, and SB-5, the published fixes the GRUB build lacks) are information. The dashboard marks the counted rows `COUNTS IN VERDICT`.
 
 ---
 
@@ -398,6 +398,8 @@ are listed, on virtual hardware. The Wine test, the parameter review and the rev
 - A new kernel needs a new review of its parameters (K-6; DEVELOPMENT.md E-044).
 - Keep SbatLevel/dbx current (SB-4) so revoked shim/GRUB generations are rejected. List a new GRUB or shim build in
   [`data/reference/`](../data/reference) before a release ships it; an unlisted build fails MB-2 and K-1.
+  When a distribution publishes a GRUB security fix, list the fixed build and mark the older listed builds with
+  `tools/refvalues.py grub-lacks-fixes`; SB-5 then names what they lack ([D-183](decisions.md#d-183)).
 
 ### Exit codes
 

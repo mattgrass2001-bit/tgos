@@ -1,0 +1,27 @@
+## sudo ostree admin status
+* default 4bb4e853ca6068a82340d8ec6090e67572a271d6c5ad432110b797ea8f97ea3c.0
+    origin: <unknown origin type>
+  default 67082740cedea3e29b29ea8bb27bf0cb797b1d9bd5a03f57876913e40a1b1eef.0 (rollback)
+    origin: <unknown origin type>
+## /var/lib/tgos/kept-version.json
+cat: /var/lib/tgos/kept-version.json: No such file or directory
+
+## the boot entries
+title TGOS (Bazzite-based) (ostree:1)
+title TGOS (Bazzite-based) (ostree:0)
+## tgos-keep-version and arm in this start and the shutdown before
+[   14.490073] tgos greenboot[2630]:  INFO  greenboot::greenboot > running green check /usr/lib/greenboot/green.d/50-tgos-failed-updates
+[   14.538415] tgos greenboot[2630]:  INFO  greenboot::greenboot > green script /usr/lib/greenboot/green.d/50-tgos-failed-updates success!
+[   15.692839] tgos sudo[3208]:     tgos : PWD=/var/home/tgos ; USER=root ; COMMAND=/usr/sbin/cat /var/lib/tgos/kept-version.json
+[    7.483098] tgos audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=tgos-keep-version comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[   12.703539] tgos greenboot[2587]:  INFO  greenboot          > Kernel booted successfully, disarming GRUB fallback before healthchecks
+[   12.926267] tgos greenboot[2587]:  INFO  greenboot::greenboot > running green check /usr/lib/greenboot/green.d/50-tgos-failed-updates
+[   12.985613] tgos greenboot[2587]:  INFO  greenboot::greenboot > green script /usr/lib/greenboot/green.d/50-tgos-failed-updates success!
+[   15.181579] tgos sudo[3240]:     tgos : PWD=/var/home/tgos ; USER=root ; COMMAND=/usr/sbin/cat /var/lib/tgos/kept-version.json
+[  219.408642] tgos tgos-failed-updates[4850]: the update 4bb4e853ca6068a8234 is written into the boot menu now: greenboot counts its starts (boot_counter=4). A start that passes greenboot's check ends the count; if none of 4 starts does, GRUB starts the previous version (KI-10, D-112)
+[  219.459725] tgos systemd[1]: Stopping tgos-keep-version.service - TGOS: keep an older version to go back to when the running one is loaded once more...
+[  219.742115] tgos tgos-keep-version[4896]: 45.20261207-tgos.0.1.8 (sha256:9a5aacfd78cf) is not needed any more: it leaves this PC with this restart
+[  219.752305] tgos systemd[1]: tgos-keep-version.service: Deactivated successfully.
+[  219.752475] tgos systemd[1]: Stopped tgos-keep-version.service - TGOS: keep an older version to go back to when the running one is loaded once more.
+[  219.751098] tgos audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=tgos-keep-version comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[  219.756170] tgos kernel: audit: type=1131 audit(1797919278.087:1401): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=tgos-keep-version comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'

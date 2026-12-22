@@ -23,6 +23,11 @@ a kernel or UKI started by shim directly is measured in that place instead).
                            # scan an unpacked grub2-efi package for x86-64 GRUB images and merge every build whose
                            # Authenticode signature verifies under a shim vendor CA of data/wellknown-keys
   refvalues.py verify-grub [--grub-allowlist FILE] [--root DIR ...]
+  refvalues.py grub-lacks-fixes --digest HEX [--digest HEX ...] --advisory ID --fixed-in VERSION --published YYYY-MM-DD
+                                --source URL --cve CVE-... [--cve ...] [--grub-allowlist FILE]
+                           # E-381 (D-183): record on listed GRUB builds that they lack the security fixes of an
+                           # advisory; FIXED-IN is the `version` of a listed build of the same package that has them.
+                           # K-1 keeps accepting the builds; SB-5 shows what they lack (not counted)
   refvalues.py add-mokmanager ROOT --package-url URL --verified TEXT [--seen-in TEXT ...] [--log PATH ...]
                               [--allowlist FILE]
                            # round 4 (FF3-4): find the x86-64 MokManager image(s) in the unpacked package ROOT that also
@@ -65,7 +70,7 @@ from cryptography.hazmat.primitives import hashes  # noqa: E402
 from cryptography.hazmat.primitives.asymmetric import padding  # noqa: E402
 
 from tgos.policy.measured import DEFAULT_GRUB_ALLOWLIST, GRUB_ALLOWLIST_FORMAT, GRUB_REFUSED_OBJECTS  # noqa: E402
-from tgos.policy.measured import GrubAllowlist  # noqa: E402
+from tgos.policy.measured import GrubAllowlist, grub_flaws  # noqa: E402
 from tgos.policy.wellknown import DEFAULT_DIR as WELLKNOWN_DIR  # noqa: E402
 from tgos.policy.wellknown import DEFAULT_SHIM_ALLOWLIST, ShimAllowlist  # noqa: E402
 # The PE image hash moved to src/tgos (the image build checks the kernel's with it, D-106); these names stay importable here.
@@ -680,7 +685,13 @@ def cmd_add_grub(args) -> None:
             "package_verified": args.verified, "seen_in": list(args.seen_in or []), "logs": list(args.log or []),
             "retrieved": args.retrieved,
         }
-        doc["entries"] = [e for e in doc["entries"] if not (e["authenticode_sha256"] == digest and e["package_url"] == args.package_url)]
+        replaced = [e for e in doc["entries"] if e["authenticode_sha256"] == digest and e["package_url"] == args.package_url]
+        kept = [f for e in replaced for f in e.get("lacks_fixes", [])]
+        if kept:
+            # Review RG81-2: adding a listed build again (for example to record where it was seen) keeps the published
+            # fixes that it lacks (E-381, D-183); only `grub-lacks-fixes` changes them.
+            entry["lacks_fixes"] = kept
+        doc["entries"] = [e for e in doc["entries"] if e not in replaced]
         doc["entries"].append(entry)
         added += 1
         print(f"ADD  {digest}  {args.distro} {args.release} {args.package} {args.version}  signed under "
@@ -715,6 +726,7 @@ def verify_grub_allowlist(path: Path, roots: list[Path] | None = None) -> list[s
         if not objects or set(objects) & GRUB_REFUSED_OBJECTS:
             problems.append(f"{e.get('authenticode_sha256')}: core image objects {objects} missing or include a marker "
                             f"that switches off PCR 8 measurement or shim verification")
+        problems += [f"{e.get('authenticode_sha256')}: {p}" for p in lacks_fixes_problems(e, doc.get("entries", []))]
     for root in roots or []:
         for e in doc.get("entries", []):
             for f in e["files"]:
@@ -948,6 +960,61 @@ def cmd_verify(args) -> None:
     print("OK")
 
 
+def lacks_fixes_problems(entry: dict, entries: list) -> list[str]:
+    """E-381 (D-183): what is wrong with an entry's `lacks_fixes`, beyond the loader's form checks (measured.grub_flaws):
+    each fix must name as `fixed_in` the version of another listed build of the same package, and that build must not
+    itself be marked as lacking the same advisory. So the list always holds a build that a PC can move to."""
+    try:
+        flaws = grub_flaws(entry)
+    except ValueError as exc:
+        return [str(exc)]
+    out = []
+    for f in flaws:
+        if f.fixed_in == entry.get("version"):
+            out.append(f"lacks_fixes {f.advisory!r} names this build's own version {f.fixed_in!r} as the one with the fixes")
+            continue
+        fixed = [e for e in entries if isinstance(e, dict) and e.get("package") == entry.get("package")
+                 and e.get("version") == f.fixed_in]
+        if not fixed:
+            out.append(f"lacks_fixes {f.advisory!r}: no listed {entry.get('package')} build has version {f.fixed_in!r}")
+        elif all(any(g.advisory == f.advisory for g in _flaws_or_none(e)) for e in fixed):
+            out.append(f"lacks_fixes {f.advisory!r}: the build {f.fixed_in!r} is marked as lacking the same fixes")
+    return out
+
+
+def _flaws_or_none(entry: dict):
+    try:
+        return grub_flaws(entry)
+    except ValueError:
+        return ()
+
+
+def cmd_grub_lacks_fixes(args) -> None:
+    path = Path(args.grub_allowlist)
+    doc = _read_grub(path)
+    digests = {d.lower() for d in args.digest}
+    targets = [e for e in doc.get("entries", []) if e.get("authenticode_sha256") in digests]
+    unknown = sorted(digests - {e.get("authenticode_sha256") for e in targets})
+    if unknown:
+        sys.exit(f"not in {path}: {', '.join(unknown)}")
+    for e in targets:
+        try:
+            grub_flaws(e)
+        except ValueError as exc:
+            sys.exit(f"{e['authenticode_sha256']}: its lacks_fixes is malformed already ({exc}); correct it by hand first")
+    item = {"advisory": args.advisory, "fixed_in": args.fixed_in, "published": args.published, "cves": list(args.cve),
+            "source": args.source}
+    for e in targets:
+        e["lacks_fixes"] = [f for f in e.get("lacks_fixes", []) if f.get("advisory") != args.advisory] + [item]
+        problems = lacks_fixes_problems(e, doc["entries"])
+        if problems:
+            sys.exit(f"{e['authenticode_sha256']}: " + "; ".join(problems))
+        print(f"MARK {e['authenticode_sha256']}  {e.get('package')} {e.get('version')} lacks the fixes of {args.advisory} "
+              f"({len(args.cve)} CVEs, published {args.published}, fixed in {args.fixed_in})")
+    _write(path, doc)
+    print(f"{len(targets)} GRUB build(s) marked in {path}")
+
+
 def cmd_verify_grub(args) -> None:
     problems = verify_grub_allowlist(Path(args.grub_allowlist), [Path(r) for r in args.root or []])
     doc = _read_grub(Path(args.grub_allowlist))
@@ -977,6 +1044,11 @@ def main() -> None:
     s.set_defaults(fn=cmd_add_grub)
     s = sub.add_parser("verify-grub"); s.add_argument("--grub-allowlist", default=str(DEFAULT_GRUB_ALLOWLIST))
     s.add_argument("--root", action="append"); s.set_defaults(fn=cmd_verify_grub)
+    s = sub.add_parser("grub-lacks-fixes")
+    s.add_argument("--digest", action="append", required=True); s.add_argument("--cve", action="append", required=True)
+    for a in ("--advisory", "--fixed-in", "--published", "--source"):
+        s.add_argument(a, required=True)
+    s.add_argument("--grub-allowlist", default=str(DEFAULT_GRUB_ALLOWLIST)); s.set_defaults(fn=cmd_grub_lacks_fixes)
     s = sub.add_parser("add-mokmanager"); s.add_argument("root")
     for a in ("--package-url", "--verified"):
         s.add_argument(a, required=True)
