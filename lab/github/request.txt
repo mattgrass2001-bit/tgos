@@ -3,4 +3,4 @@
 # "on-this-checkout" for today's developer build with this branch's files over it,
 # "from-0.1.6" or "from-nvidia" for a PC that has that version or edition before and gets today's build (the cases marked --before).
 # A push that changes this file starts them; an empty list starts nothing.
-old-menu-2 an-old-boot-menu-and-a-newer-bootupd
+full-disk the-desktop-on-a-full-disk full-disk

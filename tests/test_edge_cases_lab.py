@@ -682,6 +682,23 @@ def test_a_line_that_selinux_refuses_fails_the_full_disk(refused, passes, tmp_pa
     assert (refused or "nothing") in (tmp_path / "case.txt").read_text()
 
 
+@pytest.mark.parametrize("comm, passes", [("chattr", False), ("tgos-desktop-ca", False), ("other", True)])
+def test_a_step_that_selinux_refuses_fails_the_desktop_on_a_full_disk(comm, passes, tmp_path):
+    v = Dry(tmp_path)
+    v.refused = f'avc:  denied  {{ setattr }} for comm="{comm}" name=".cache" scontext=x'
+    ec.the_desktop_on_a_full_disk(v)
+    assert (v.r.bad == 0) == passes, (tmp_path / "case.txt").read_text()
+
+
+def test_ausearch_reads_the_logs_and_not_its_input():
+    """Without a terminal, as through ssh, ausearch reads its standard input unless it gets --input-logs: "<no matches>" then means nothing."""
+    for f in (Path(ec.__file__).parent).rglob("*"):
+        if f.is_file() and f.suffix in (".py", ".sh"):
+            for line in f.read_text().splitlines():
+                if "ausearch -" in line:
+                    assert "ausearch --input-logs" in line and "</dev/null" in line, f"{f.name}: {line.strip()}"
+
+
 def test_a_daily_update_that_waits_until_2035_fails_the_wrong_clocks(tmp_path):
     v = Dry(tmp_path)
     v.due_in = 8 * 365 * 86400

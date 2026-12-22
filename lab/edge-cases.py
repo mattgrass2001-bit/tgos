@@ -664,12 +664,19 @@ def pinned(v: Edge):
     v.r.check("tgos-deployment:composefs-verity:" in how, f"this start is pinned: {how}")
 
 
+def refused_by_selinux(v: Edge) -> str:
+    """The denials of this start, from auditd's log and from the journal. Through ssh ausearch reads its input, which is empty, unless it is told to read the logs. On a full
+    disk auditd may write nothing, so how much each of the two holds is said too."""
+    v.r.say(v.out("echo \"audit records of this start: $(sudo ausearch --input-logs -ts boot </dev/null 2>/dev/null | grep -c '^type=') in auditd's log, "
+                  "$(sudo journalctl -b --no-pager -o cat _TRANSPORT=audit | wc -l) in the journal\""))
+    return v.out("{ sudo ausearch --input-logs -m avc,user_avc -ts boot </dev/null 2>/dev/null; sudo journalctl -b --no-pager -o cat; } | grep -E 'avc: +denied' | sort -u")
+
+
 def line_for_the_login(v: Edge):
     """greenboot's line is in memory (KI-252), and SELinux refused no program the link or the line."""
     said = v.out("sudo getenforce; ls -lZ /etc/motd.d/boot-status; sudo ls -lLZ /etc/motd.d/boot-status; sudo cat /run/motd.d/boot-status")
     v.r.check("-> /run/motd.d/boot-status" in said and "healthcheck" in said, f"greenboot's line for the login is in memory: {said}")
-    # auditd starts late: what was refused before it is in the journal alone. Every line is shown.
-    refused = v.out("{ sudo ausearch -m avc -ts boot 2>/dev/null; sudo journalctl -b --no-pager -o cat; } | grep -E 'avc: +denied' | sort -u")
+    refused = refused_by_selinux(v)                        # auditd starts late: what was refused before it is in the journal alone. Every line is shown.
     v.r.check(not re.search(r"motd|boot-status", refused), f"SELinux refused neither the link nor the line; what it refused in this start:\n{refused or 'nothing'}")
 
 
@@ -1185,12 +1192,18 @@ def the_desktop_on_a_full_disk(v: Edge):
         free = v.out("df --output=avail -B1 /var | tail -1")
         v.r.check(free.isdigit() and int(free) < 1 << 20, f"free on /var while the screen comes up: {free} bytes")
 
+    def none_refused(what: str) -> None:
+        refused = refused_by_selinux(v)
+        v.r.check(not re.search(r'comm="(chattr|lsattr|tgos-desktop[^"]*)"|plasmalogin/\.cache', refused), f"SELinux refused none of {what}; what it refused in this start:\n{refused or 'nothing'}")
+
+    v.out("sudo systemctl enable systemd-journald-audit.socket")       # the journal keeps the audit records too, in memory when the disk is full
     v.out("sudo systemctl unmask plasmalogin.service")
     v.restart()
     v.r.check(v.ssh(screen)[0] == 0, "with room the login screen opens")
     full()
     v.r.check(v.ssh(screen)[0] == 0, "with no free block the login screen opens")
-    v.r.say(v.out("sudo lsattr -d /var/lib/plasmalogin/.cache; sudo ausearch -m avc -ts boot 2>&1 | grep -E 'chattr|lsattr|tgos-desktop' || echo 'SELinux refused none of its steps'"))
+    v.r.say(v.out("sudo getenforce; sudo lsattr -d /var/lib/plasmalogin/.cache"))
+    none_refused("the login screen's steps")
     v.empty("/var")
     v.out("printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
     v.restart()
@@ -1198,6 +1211,7 @@ def the_desktop_on_a_full_disk(v: Edge):
     full()
     v.r.check(v.ssh(desktop)[0] == 0, "with no free block the desktop opens")
     v.r.say(v.out("lsattr -d ~/.cache; coredumpctl --no-pager --no-legend 2>&1 | tail -5"))
+    none_refused("the desktop's steps")
     v.empty("/var")
     v.restart()
     v.runs("older", "with room again")
