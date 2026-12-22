@@ -261,8 +261,8 @@ the last command in the checkout itself. Expected on the development PC, which t
 ([record](../evidence/handoff/unit-tests-on-the-development-pc-2026-12-14.txt)).
 
 - The failure, `tests/test_round4_protocol.py::test_tgos_run_dir_is_ignored_without_the_testing_flag`, is the test's: it
-  expects no `/run/tgos/status.json`, and a PC that runs TGOS has one. It passes in the lab. On `dev` the test no longer
-  depends on that file (KI-20, E-080), so a copy of `dev` should show no failure there; not yet run on that PC.
+  expects no `/run/tgos/status.json`, and a PC that runs TGOS has one. It passes in the lab. Since 0.1.8 the test no longer
+  depends on that file (KI-20, E-080), so a copy of 0.1.8 or later should show no failure there; not yet run on that PC.
 - The skips: 30 tests need the ISO tools (`xorriso`, `implantisomd5`, `mformat`, ...), 1 needs root, 3 need the files of
   `test-files.sh`, 1 the kernel image in the lab, 1 `CAP_SYS_RAWIO`, and 1 never applies (no GRUB command line in UKI boots).
   `-rs` prints each reason.
@@ -288,7 +288,7 @@ with the results shown.
 | shim reference list | `python3 -I tools/refvalues.py verify` | `20 allowlisted shim builds`, `OK` |
 | GRUB reference list | `python3 -I tools/refvalues.py verify-grub` | `3 allowlisted GRUB builds`, `OK` |
 | Well-known keys | `python3 -I tools/wellknown_keys.py verify` | `13 keys, 9 Epic owners` and `OK: every SPKI and certificate pin matches; every Epic-listed owner is covered` |
-| Shell syntax | `for f in lab/*.sh lab/*/*.sh lab/suite/guest/*.sh bench/*.sh .github/scripts/*.sh tools/*.sh image/build/*.sh image/files/usr/lib/dracut/modules.d/*/*.sh; do bash -n "$f" \|\| echo "FAIL $f"; done` | no output (88 scripts on `dev`, 2026-12-22; `main` has no dracut module yet, so leave out the last pattern there) |
+| Shell syntax | `for f in lab/*.sh lab/*/*.sh lab/suite/guest/*.sh bench/*.sh .github/scripts/*.sh tools/*.sh image/build/*.sh image/files/usr/lib/dracut/modules.d/*/*.sh; do bash -n "$f" \|\| echo "FAIL $f"; done` | no output (94 scripts at 0.1.9, 2026-12-22) |
 | Personal data in a diff | the command in [CLAUDE.md](../CLAUDE.md), rule 4 | no output |
 
 - On 5c9b454, before the documents of the hand-off, the link check without `CLAUDE.md` gave `0 broken links`. Over every
@@ -405,8 +405,8 @@ What goes into the image and why: [image/README.md](../image/README.md). How it 
    `tgos-45.20261125-tgos.0.1.7-x86_64-installer.iso`: `…-LAB.qcow2` (for lab VMs), `…-installer.iso` (the one for users)
    and `…-LAB-unattended.iso`, each with a `.sha256` file. **Never start a PC from the `LAB-unattended` ISO:** it wipes the
    disk without asking ([image/README.md](../image/README.md#installation-media)). After each ISO build every RPM that
-   bootc-image-builder fetched is checked with Fedora 45's key; the script fails otherwise. Since E-270 (on `dev`, not yet in a
-   release) the ISO builds read bootc-image-builder's definitions from `image/installer/bib-defs`, which add Fedora's graphics
+   bootc-image-builder fetched is checked with Fedora 45's key; the script fails otherwise. Since E-270 (in
+   0.1.9) the ISO builds read bootc-image-builder's definitions from `image/installer/bib-defs`, which add Fedora's graphics
    firmware and, since E-272, MediaTek's Wi-Fi firmware to the installer ([D-114](decisions.md#d-114)). Each ISO build then stops, and its ISO is renamed
    `*.FAILED-firmware-check`, unless the build's log says that the folder was read and `tools/installer-firmware-check.py` finds
    the firmware in the ISO's initrd and install.img. That check needs `unsquashfs` and writes `installer-firmware-NAME.txt` and
@@ -693,7 +693,7 @@ other PCs do go back (`.github/scripts/stable-in-container.sh`; E-149, UNIT, and
 ### Changing the base
 
 The two Bazzite bases stand only in `lab/bases.sh`. TGOS boots each base's kernel unchanged. It booted the base's initramfs
-too until D-115; on `dev` it builds its own (`image/build/build-initramfs.sh`). Since 0.1.9 every image lists what it boots
+too until D-115; since 0.1.9 it builds its own (`image/build/build-initramfs.sh`). Since 0.1.9 every image lists what it boots
 in `data/reference/boot-files.json` (K-10, [D-106](decisions.md#d-106)). The image build stops when
 the image's own kernel or initramfs is not listed for its variant (`image/build/build.sh`, section 8b, report
 `/usr/share/tgos/build/boot-files.txt`). So a base change and its entries land in the same commit:

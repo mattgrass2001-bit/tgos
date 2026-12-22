@@ -134,7 +134,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-112](#d-112) | TGOS starts greenboot's count of starts at the shutdown that writes an update into the boot menu, so that a first start that never reaches the health check is counted too | accepted; UNIT; VIRTUAL (E-204, one lab VM run); not on a PC | 2026-12-15 |
 | [D-113](#d-113) | Where greenboot is installed, only greenboot's health check says that a start went well: Fedora's two-minute boot-success timer does not run | accepted; UNIT; VIRTUAL (E-207); not on a PC | 2026-12-15 |
 | [D-114](#d-114) | The installer ISO gets Fedora's graphics firmware through bootc-image-builder's own definitions, copied byte for byte with three packages added (a fourth since E-272), and its build stops when the firmware is not in the ISO | accepted; UNIT; a lab build passed and an unattended install worked in a VM (VIRTUAL); a real PC **[UNTESTED]** | 2026-12-16 |
-| [D-115](#d-115) | Pin the deployment on protected boots with TGOS's own initramfs: fs-verity required and the composefs digest measured into PCR 11 between systemd's initrd barriers (option B of the feasibility note) | accepted; built on `dev` (E-258, UNIT), the lab VM run E-231 VIRTUAL; K-11 still not counted | 2026-12-15 |
+| [D-115](#d-115) | Pin the deployment on protected boots with TGOS's own initramfs: fs-verity required and the composefs digest measured into PCR 11 between systemd's initrd barriers (option B of the feasibility note) | accepted; built (0.1.9) (E-258, UNIT), the lab VM run E-231 VIRTUAL; K-11 still not counted | 2026-12-15 |
 | [D-116](#d-116) | Do not take systemd's signed TPM reports as attestation input now: systemd 262 has no nonce, leaves PCRs 6, 8 and 10 out and does not bind its key to the EK; look again when the base has systemd 263 | accepted; THEORETICAL (source read) | 2026-12-16 |
 | [D-117](#d-117) | A platform key that is a known test key (PKfail) makes SB-1 a WARN, not a FAIL: what such a key enrols shows in SB-2 and K-1 when it is used | accepted; UNIT (synthetic logs) | 2026-12-16 |
 | [D-118](#d-118) | The verifier refuses a TPM key with ROCA's fingerprint: an RSA EK makes TPM-1 fail, an RSA AK ends the session; whatever the TPM's maker | accepted; UNIT (simulated TPM with real ROCA-form keys) | 2026-12-16 |
@@ -177,10 +177,10 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-178](#d-178) | KDE's cache folder gets btrfs's attribute C (changed in place), so that the desktop opens on a full disk | accepted; UNIT with the image's own Plasma | 2026-12-22 |
 | [D-179](#d-179) | TGOS writes boot files to a shared EFI partition only when they fit: the installer asks for 30 MB there, and an update of the boot loader is put off without room | accepted; VIRTUAL | 2026-12-22 |
 | [D-180](#d-180) | TGOS's initrd measures the start's security state into PCR 11 (lockdown, security modules, module signatures, the kexec latch, the IOMMU groups' types, PCI devices without a group), once no process can hold CAP_SYS_RAWIO; check K-13 shows it, not counted (`TGOS-MB-4`) | accepted; UNIT; no start has measured it | 2026-12-22 |
-| [D-181](#d-181) | `tgos attest` sends the firmware's events that name the PC without their data (GPT, boot entries, handoff tables, PCR 1, 3, 5 and 6), and an image's device path only as far as the checks show it; signed results hide the file-system identifiers of GRUB's text (`TGOS-PRIV-1`) | accepted; `dev` (0.1.9) | 2026-12-22 |
-| [D-182](#d-182) | `tgos attest` keeps one attestation key per verifier, so the results of two verifiers name two AKs (`TGOS-PRIV-1`) | accepted; `dev` (0.1.9) | 2026-12-22 |
-| [D-183](#d-183) | A listed GRUB build that lacks published security fixes stays accepted by K-1; SB-5 shows what it lacks, not counted | accepted; `dev` (0.1.9) | 2026-12-22 |
-| [D-184](#d-184) | A signed result carries no TPM clock or counter, no digest over PCR 0 to 9 and no subject of the EK certificate or of a CA that the TPM supplied; the verifier's audit log keeps the clock and the seal (`TGOS-PRIV-1`) | accepted; `dev` (0.1.9) | 2026-12-22 |
+| [D-181](#d-181) | `tgos attest` sends the firmware's events that name the PC without their data (GPT, boot entries, handoff tables, PCR 1, 3, 5 and 6), and an image's device path only as far as the checks show it; signed results hide the file-system identifiers of GRUB's text (`TGOS-PRIV-1`) | accepted; 0.1.9 | 2026-12-22 |
+| [D-182](#d-182) | `tgos attest` keeps one attestation key per verifier, so the results of two verifiers name two AKs (`TGOS-PRIV-1`) | accepted; 0.1.9 | 2026-12-22 |
+| [D-183](#d-183) | A listed GRUB build that lacks published security fixes stays accepted by K-1; SB-5 shows what it lacks, not counted | accepted; 0.1.9 | 2026-12-22 |
+| [D-184](#d-184) | A signed result carries no TPM clock or counter, no digest over PCR 0 to 9 and no subject of the EK certificate or of a CA that the TPM supplied; the verifier's audit log keeps the clock and the seal (`TGOS-PRIV-1`) | accepted; 0.1.9 | 2026-12-22 |
 | [D-190](#d-190) | No made-up microphone in the image for games that crash without one | working default; the owner has not answered | 2026-12-22 |
 | [D-195](#d-195) | A copy of the system's disk that is connected too is told at each login; TGOS does not choose between the two | accepted; UNIT | 2026-12-22 |
 | [D-200](#d-200) | Games of every launcher are recognised by the store's id, then by their whole name; a Wine prefix is read when a launcher names it | accepted; extends D-046 | 2026-12-22 |
@@ -192,7 +192,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-212](#d-212) | greenboot's line for the login is kept in memory, so that a full disk does not end the start-up check before it began | accepted | 2026-12-22 |
 | [D-213](#d-213) | An update that is loaded in a start whose check did not run gets a count of its own when the running version has one | accepted | 2026-12-22 |
 | [D-214](#d-214) | A protected start requires fs-verity only for a deployment that carries a mark: `tgos-verity-migrate` has seen every file of it with fs-verity. An update gets the mark while it waits for its restart | accepted | 2026-12-22 |
-| [D-215](#d-215) | TGOS baseline 1: 19 checks passed on a basis the TPM binds, and no failure the attester reports; every signed result judges it, and `tgos verify-result --require-baseline 1` asks for it; a released version never changes | accepted; `dev` (0.1.9) | 2026-12-22 |
+| [D-215](#d-215) | TGOS baseline 1: 19 checks passed on a basis the TPM binds, and no failure the attester reports; every signed result judges it, and `tgos verify-result --require-baseline 1` asks for it; a released version never changes | accepted; 0.1.9 | 2026-12-22 |
 | [D-216](#d-216) | Version 2 of the initrd's posture word names the devices of identity groups, and K-13 exempts an AMD APU's GPU as IO-1 does, once its driver has registered a card | accepted | 2026-12-22 |
 | [D-217](#d-217) | The boot loader is updated where db lacks Microsoft UEFI CA 2023 when the update changes no file the firmware checks: bootupd's check is skipped only when every file but GRUB is on the EFI partition already, byte for byte | accepted | 2026-12-22 |
 | [D-218](#d-218) | TGOS's evidence goes to other verifiers as tpm2-tools' files, checked by a tool without TGOS's code; a withheld firmware event keeps an empty header that tpm2-tools reads | accepted; UNIT | 2026-12-22 |
@@ -3488,7 +3488,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 
 **Pin the deployment on protected boots with TGOS's own initramfs: fs-verity required, and the composefs digest measured into PCR 11 (2026-12-15)**
 
-- **Status:** accepted 2026-12-16 and built on `dev` (E-258, UNIT; unreleased). The prototype ran in a lab VM (E-231,
+- **Status:** accepted 2026-12-16 and built (0.1.9) (E-258, UNIT). The prototype ran in a lab VM (E-231,
   VIRTUAL, [records](../evidence/pinning/E-231/README.md)): a protected start of the pinned image mounts composefs with `verity=require`, and PCR 11 holds exactly
   `enter-initrd`, `tgos-deployment:composefs-verity:cfs-sha256:<digest of the booted .ostree.cfs>`, `leave-initrd`,
   `sysinit`, `ready`; a changed copy of an object file, without fs-verity, gives read errors; an older `.ostree.cfs` put
@@ -5730,7 +5730,7 @@ patched packages (2026-12-22).**
 ### D-200
 **Games of every launcher are recognised by the store's id, then by their whole name; a Wine prefix is read when a launcher
 names it (2026-12-22).**
-- **Status:** accepted; `dev` (0.1.9). It extends [D-046](#d-046), whose rules for Heroic, legendary and the Windows pre-check stay.
+- **Status:** accepted; 0.1.9. It extends [D-046](#d-046), whose rules for Heroic, legendary and the Windows pre-check stay.
 - **Situation:** `tgos games` did not see Fortnite in the launcher that Epic names for Linux, nor any game from Lutris, GOG,
   Battle.net, EA or Ubisoft (KI-70). D-046 had left Wine prefixes out, because they can be anywhere and guessing them reads
   folders that the player did not point to. Many launchers know a game only by the name that the player or a script typed.
@@ -5761,7 +5761,7 @@ names it (2026-12-22).**
 ### D-201
 **A launcher's database is read from a copy, all launchers together get a time limit, and Steam's games never wait for them
 (2026-12-22).**
-- **Status:** accepted; `dev` (0.1.9).
+- **Status:** accepted; 0.1.9.
 - **Situation:** Lutris and itch keep their games in SQLite databases, and the launcher may be writing to them. SQLite creates files
   beside a database in WAL mode even for reading, and can hold a lock that the launcher waits for. The files belong to the player,
   and a game or a script can write anything into them. The dashboard's window waits for the reading, at most 3 s.
@@ -5836,7 +5836,7 @@ names it (2026-12-22).**
 
 ### D-210
 **An update that did not get into the boot menu is told at the login, on the Updates page and in `status`, with the reason (2026-12-22).**
-- **Status:** accepted; `dev` (0.1.9).
+- **Status:** accepted; 0.1.9.
 - **Situation:** ostree writes a loaded version into the boot menu at the very end of the shutdown. When that fails, for example because `/boot`
   or the disk is full, the PC starts the version it had. The next daily update loads the same version again and ends successfully, the next
   shutdown fails again, and so on every day. TGOS said "last run ended successfully" and "Nothing is loaded for the next start"
@@ -5864,7 +5864,7 @@ names it (2026-12-22).**
 ### D-211
 **The help screen for the kernel's key opens by itself also while an update is pending: it is GRUB's second fallback, after the other version
 (2026-12-22).**
-- **Status:** accepted; `dev` (0.1.9).
+- **Status:** accepted; 0.1.9.
 - **Situation:** when a PC does not trust the TGOS kernel's key, GRUB opens the entry `tgos-enroll-key` by itself, and it says what to do. TGOS's block
   in `custom.cfg` set it as `fallback` only when nothing else was set. While an update waits for its first good start, greenboot has set
   `fallback=1`, the other version. A BIOS update that forgets the keys and a loaded TGOS update can arrive with the same restart. Then GRUB
@@ -5887,7 +5887,7 @@ names it (2026-12-22).**
 
 ### D-212
 **greenboot's line for the login is kept in memory, so that a full disk does not end the start-up check before it began (2026-12-22).**
-- **Status:** accepted; `dev` (0.1.9).
+- **Status:** accepted; 0.1.9.
 - **Situation:** the first thing that greenboot's health check does is to write "Greenboot healthcheck is in progress" into
   `/etc/motd.d/boot-status`, which a login on a terminal shows. When that fails, greenboot ends with the error and runs no check
   ([source](../evidence/fixes/boot-counting/sources/v0.16.6-main.rs)). On a disk without a free block it always fails, although the PC works. Such a start never passes, so GRUB's
@@ -5908,7 +5908,7 @@ names it (2026-12-22).**
 
 ### D-213
 **An update that is loaded in a start whose check did not run gets a count of its own when the running version has one (2026-12-22).**
-- **Status:** accepted; `dev` (0.1.9). It amends [D-112](#d-112) and [D-176](#d-176).
+- **Status:** accepted; 0.1.9. It amends [D-112](#d-112) and [D-176](#d-176).
 - **Situation:** `arm` counted an update's first starts only when greenboot's check had passed in the very start that loaded it (D-112). Since D-176 the
   running version's own next starts are counted from its last passing check on, and that count goes on through starts without a check. An update that was
   loaded in such a start therefore began with what was left of it: three starts, two, or one. Its end brought the PC back, but it named the running version, so
@@ -5927,7 +5927,7 @@ names it (2026-12-22).**
 
 ### D-214
 **A protected start requires fs-verity only for a deployment that carries a mark: `tgos-verity-migrate` has seen every file of it with fs-verity (2026-12-22).**
-- **Status:** accepted; `dev` (0.1.9). It amends [D-115](#d-115). Reviewed by the audit thread and the release thread (PR 249).
+- **Status:** accepted; 0.1.9. It amends [D-115](#d-115). Reviewed by the audit thread and the release thread (PR 249).
 - **Situation:** `tgos-pin-config` required fs-verity as soon as the deployment's composefs image, `.ostree.cfs`, had it. D-115 took that as the sign that the
   migration had finished, because `ostree admin post-copy` gives it to the images last. But the migration begins with ostree's setting
   (`ex-integrity.fsverity = maybe`), and from then on ostree writes the image of every new deployment with fs-verity. An update that was loaded while the walk still ran,
@@ -5968,7 +5968,7 @@ names it (2026-12-22).**
 
 **TGOS baseline 1: a fixed, numbered set of criteria that every signed result judges (2026-12-22)**
 
-- **Status:** accepted and built on `dev` (0.1.9; E-470, UNIT). Not seen on a PC or in a lab VM.
+- **Status:** accepted and built (0.1.9; E-470, UNIT). Not seen on a PC or in a lab VM.
 - **Context:** the anti-cheat trust gap's rank 5 ([anti-cheat-trust-gap.md](anti-cheat-trust-gap.md#ranked-engineering-work))
   and the research report's part B ([research-report.md §4.6](research-report.md#46-proposed-integration-architectures))
   ask for "a fixed criteria set ('TGOS baseline vN') with a yes/no answer and the list of missing items", so that a
@@ -6111,7 +6111,7 @@ does (2026-12-22)**
 
 **The boot loader is updated where db lacks Microsoft UEFI CA 2023, when the update changes no file that the firmware checks (2026-12-22)**
 
-- **Status:** accepted and built on `dev` (0.1.9; E-472, UNIT). **[UNTESTED]** in a lab VM and on a PC.
+- **Status:** accepted and built (0.1.9; E-472, UNIT). **[UNTESTED]** in a lab VM and on a PC.
 - **Context:** bootupd 0.3.2 refuses every `bootupctl update` while Secure Boot is on and the firmware's db lacks Microsoft UEFI
   CA 2023, because a new shim that only that certificate signed would not start there
   ([source](../evidence/boot-loaders/e381/bootupd-0.3.2-update-gate.txt)). Since 2026-06-26 Microsoft signs new shims only with

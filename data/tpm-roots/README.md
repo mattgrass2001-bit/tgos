@@ -18,7 +18,7 @@ tgos verifier --trust-physical-dir data/tpm-roots/physical \
 Intel On-Die CA certificates were cross-checked byte-for-byte against Intel's PKI (tsci.intel.com) via a real
 Intel PTT chain — see `evidence/physical/intel-ptt-ek-chain.md`.
 
-**Sources of anchors from outside the package (on `dev`, unreleased; [D-044](../../docs/decisions.md#d-044), [record](../../evidence/audit-2026-12-15/fixes/ki68.md)).**
+**Sources of anchors from outside the package (since 0.1.9; [D-044](../../docs/decisions.md#d-044), [record](../../evidence/audit-2026-12-15/fixes/ki68.md)).**
 The package ships the 36 AMD fTPM intermediates but not their roots. Two roots named `CN=AMDTPM` were fetched on
 2026-12-15 over plain HTTP from the intermediates' AIA URLs (`http://ftpm.amd.com/pki/aia/264D39A23CEB5D5B49D610044EEBD121`,
 RSA-2048, SHA-256 `67bd2472a546751caca5f358a78f80727531671338960a9bcfdfbe6a34d0c6a1`; `.../23452201D41C5AB064032BD23F158FEF`,
@@ -37,7 +37,7 @@ no real AMD fTPM EK certificate has been checked.
 The import deletes `physical/` and `intermediates/` and rewrites `index.json`, so it first saves every anchor that has its
 own `source` (and every such intermediate) and then adds each again through the checks of `add-anchor` (then `add-intermediate`) against the new package; one whose bytes no
 longer match its pinned hash, or whose key verifies no package intermediate any more, is dropped and printed (`DROPPED ...`).
-**Sources of intermediates from outside the package (on `dev`, unreleased; E-232, [record](../../evidence/fixes/tpm-intermediates/README.md)).**
+**Sources of intermediates from outside the package (since 0.1.9; E-232, [record](../../evidence/fixes/tpm-intermediates/README.md)).**
 The package lacks newer issuing CAs of Infineon (OPTIGA TPM 2.0 CAs 059 to 087, ECC Manufacturing CA 021) and ST (STSAFE
 CAs 20 and 21, `STM TPM ECC384 Intermediate CA 03 for CISCO`). A discrete TPM rarely stores its issuing CA in its NV indices
 and the verifier fetches nothing, so without them such a TPM found no path. The 30 were fetched on 2026-12-16 from
@@ -56,7 +56,7 @@ date, is already stored, does not match the fingerprint, or that no stored ancho
 import keeps these too, after the anchors, through the same checks. If the import fails part way, it puts the trust set
 back as it was. `list` shows them.
 
-**Revocations (on `dev`, unreleased; E-237, [D-119](../../docs/decisions.md#d-119), [record](../../evidence/fixes/tpm-revocation/README.md)).**
+**Revocations (since 0.1.9; E-237, [D-119](../../docs/decisions.md#d-119), [record](../../evidence/fixes/tpm-revocation/README.md)).**
 `revoked.json` (format `tgos-tpm-revocations/1`) lists the certificates that their issuers revoked, read from the makers'
 CRLs. The verifier reads it from the trust set that covers `--trust-physical-dir` and `--physical-intermediates-dir`,
 without a flag, says at start how many entries it has, and refuses a path through a certificate it names (the EK
@@ -104,13 +104,13 @@ a pinned name and key; their own constraints are not read. For a pinned non-stri
 and critical extensions are read from its signed TBS bytes. `index.json` has no per-anchor purpose, and
 `tools/tpm_roots.py` would drop one. (`tools/tpm_roots.py` keeps the anchors that have their own `source`.)
 
-On `dev` (unreleased, UNIT; [D-105](../../docs/decisions.md#d-105)) a CA that carries DICE evidence and whose EKU does not
+Since 0.1.9 (UNIT; [D-105](../../docs/decisions.md#d-105)) a CA that carries DICE evidence and whose EKU does not
 name `tcg-kp-EKCertificate`, also one with no EKU, issues EK certificates only in a chain that ends at Intel's On-Die CA
 or Intel's DICE SubCA (there with a warning). A certificate that a TPM sends is ignored with a warning if its key is not
 RSA with the exponent 65537 and at most 4096 bits, or EC on P-256, P-384 or P-521.
 
 **What the stored set does not cover.**
-- The 36 AMD fTPM intermediates in `intermediates/amd` name the issuer `CN=AMDTPM`. On `dev` (unreleased) their paths
+- The 36 AMD fTPM intermediates in `intermediates/amd` name the issuer `CN=AMDTPM`. Since 0.1.9 their paths
   reach the two AMD roots above, in copied paths only ([KI-68](../../docs/known-issues.md)): no real AMD fTPM chain has been
   seen. The RSA root expires on 2039-10-23 and the ECC root on 2041-01-01, while all 36 intermediates run to 2042-2049: after
   those dates these paths stop reaching an anchor unless AMD publishes renewed roots.
