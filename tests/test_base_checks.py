@@ -369,7 +369,7 @@ def test_a_rule_that_runs_a_program_for_a_made_up_device_stops_the_build(tmp_pat
     'SUBSYSTEM=="input", RUN{builtin}+="kmod load hid-logitech-dd"',
     '# KERNEL=="uhid", MODE="0666"',
     'SUBSYSTEM=="block", ENV{ID_CDROM}=="1", TAG+="uaccess"',                                                                  # a CD drive, not every loop device
-    'SUBSYSTEM=="block", RUN+="/usr/bin/mdadm --incremental $devnode"\nKERNEL=="loop*", IMPORT{program}="/usr/bin/lvm pvscan $devnode"',      # they read the disk
+    'SUBSYSTEM=="block", RUN+="/usr/bin/mdadm --incremental $devnode"\nKERNEL=="loop[0-9]*", IMPORT{program}="/usr/bin/lvm pvscan $devnode"',      # they read the disk
     'KERNEL=="nbd*", MODE="0666"',                                                                                            # the kernel asks for CAP_SYS_ADMIN itself
     # a property that an earlier rule sets for one maker's devices, or that holds a maker's number, still names certain products
     'SUBSYSTEM=="input", ATTRS{idVendor}=="046d", ENV{ID_FOO}="1"\nSUBSYSTEM=="input", KERNEL=="event*", ENV{ID_FOO}=="1", TAG+="uaccess"',
