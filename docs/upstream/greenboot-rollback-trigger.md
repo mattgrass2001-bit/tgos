@@ -1,6 +1,6 @@
 # greenboot: a bad update is not taken back when rpm-ostree's service has gone to sleep
 
-**Status: a patch that was never built or run [UNTESTED], not sent.** The fault is already reported by somebody else:
+**Status: a patch, tested without a real restart, not sent.** The fault is already reported by somebody else:
 [greenboot-rs issue 261](https://github.com/fedora-iot/greenboot-rs/issues/261) (2026-12-18, open, no answer when read on
 2026-12-22). So there is nothing to report again; what upstream lacks is the fix.
 
@@ -26,16 +26,14 @@ logged the same two lines at the shutdown of 2026-12-18 (KI-186); its update was
 **Until it is fixed:** `IdleExitTimeout=0` under `[Daemon]` in `/etc/rpm-ostreed.conf` keeps the service alive (found by the reporter of issue
 261, not tried here). TGOS from 0.1.9 on does not need that: it names the update through bootc itself (KI-186).
 
-## A second fault, found while reading
+## A second fault, found on the way
 
-greenboot chooses the *kind* of name by the version that runs, not by the update:
+greenboot chooses the *kind* of name by the version that runs, not by the update. It is not in issue 261:
 
 | Running version, then the update | What greenboot 0.16.7 stores | What follows |
 |---|---|---|
 | image, then the first added package | nothing, always, also with the service running | no way back |
-| added packages, then an image again | rpm-ostree's checksum, which the next start compares with an image digest | the good start is taken for a fallback; `main` takes it for an update that was never written, and drops the way back |
-
-This comes from reading the source (THEORETICAL). It is not in issue 261.
+| added packages, then an image again | rpm-ostree's checksum, which the next start compares with an image digest | 0.16.7 takes the good start for a fallback and says so at the login, but bootc refuses to go back, so the update stays; `main` takes it for an update that was never written, and drops the way back |
 
 ## The patch
 
@@ -51,19 +49,26 @@ against `main` at `fa295fb` (2026-12-09).
 
 ## What was tested, and what was not
 
-**Nothing was run.** The safety check on the assistant's commands refused `cargo test` twice, so the change was never
-compiled. What was done instead ([record](../../evidence/upstream-greenboot-2026-12-22/README.md), E-334): an independent reviewer read it
-against the sources of greenboot, bootc, rpm-ostree and systemd and expects it to build and its tests to pass; `rustfmt` has
-nothing to change; the patch applies to `main`. The reviewer's findings were then put into the patch, and that last version was not
-reviewed again.
+Level: UNIT, in a cloud container ([record](../../evidence/upstream-greenboot-2026-12-22/README.md), E-334). greenboot's real program ran with
+stand-ins for bootc and rpm-ostree, for each pair of versions and three ways the next start can go.
 
-**Not fixed by it (KI-192):** after GRUB falls back from an update that added the first package, greenboot runs
-`bootc rollback`, and bootc refuses a version with added packages ("Rollback is not container image based"). The failed
-version stays the default. That would be a second report. By reading only.
+| | 0.16.7 and `main` | With the patch |
+|---|---|---|
+| rpm-ostree's service has ended, both versions with added packages | no name stored, no way back | name stored; taken back after a failed check and after GRUB's fallback |
+| first added package on an image | the same | name stored; taken back after a failed check |
+| bootc gives an error | "nothing to do", success | an error with bootc's own words |
+
+greenboot's own tests pass (55, four of them new), and `clippy` and `fmt` find nothing. An independent reviewer read the first version; the
+findings are in the patch or listed below, and that last version was not reviewed again. **Not shown:** a real shutdown, a real GRUB, and
+upstream's own test on a VM.
+
+**Not fixed by it (KI-192):** bootc refuses to go back to a version with added packages ("Rollback is not container image based"). So two cases
+stay without a full way back: GRUB fell back from an update that added the first package, and an update that is an image again
+after added packages and fails its check. That would be a second report.
 
 ## If the owner wants to send it
 
-- **Build it and run `cargo test` first.** A pull request also starts upstream's own checks (`cargo fmt`, `clippy`, unit tests).
+- A pull request starts upstream's own checks; a maintainer can start the tests on VMs, which would be the first real restart.
 - To: a pull request at `fedora-iot/greenboot-rs`; the message already names issue 261. Look first whether somebody was faster: on
   2026-12-22 no pull request up to number 260 did this.
 - Upstream's commits carry `Signed-off-by`, which only the sender may add. The licence is BSD-3-Clause.
