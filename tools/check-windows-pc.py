@@ -276,7 +276,7 @@ def closing(facts: dict) -> list[str]:
 GAME_KINDS = ("verified", "open", "pending", "windows", "unknown")   # tgos.games.ORDER: the --json file counts each
 GAME_GROUPS = (   # (advice kinds, heading): the games one keeps on Windows first
     (("windows",), "Keep Windows for these: their anti-cheat runs only on Windows"),
-    (("pending",), "Keep Windows for these too: their anti-cheat could run on Linux, but the publisher has not turned it on"),
+    (("pending",), "Keep Windows for these too: their anti-cheat could run on Linux, but the publisher has not turned it on, or only for Valve's SteamOS"),
     (("verified", "open"), "These have a Linux path that TGOS meets"),
     (("unknown",), "TGOS makes no claim about these"),
 )

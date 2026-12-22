@@ -169,6 +169,11 @@ if ! grep -q 'ordering cycle.*tgos-planted.service' <<<"$planted"; then
   echo "$planted" >&2; echo "systemd-analyze did not name the planted ordering cycle: the check of the start's order does not work here" >&2; exit 1
 fi
 
+# An hour after a failed daily update TGOS tries it again if uupd had refused to run (KI-188, D-163). tgos-update-retry.service knows that by
+# uupd's own words in the journal, so a base whose uupd words it otherwise must stop the build. (Its command `hw-check` has the same words, so
+# this does not see a change in the update's own line alone.)
+grep -qF 'Hardware checks failed' /usr/bin/uupd || { echo "uupd no longer says \"Hardware checks failed\": adapt tgos-update-retry.service" >&2; exit 1; }
+
 # --- 8. self-checks ------------------------------------------------------------------------------------------
 /usr/bin/tgos --version
 /usr/bin/tgos bootentries --help >/dev/null

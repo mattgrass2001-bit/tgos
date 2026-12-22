@@ -13,11 +13,17 @@ project about a title on TGOS, without a record of the run) names date, by, resu
 An entry of `trust_signals` (a publisher or anti-cheat maker naming Secure Boot, a TPM or attestation for the title) names kind,
 signals, said, by, date and an http(s) source; its optional `rows` must be rows of docs/requirements-matrix.md, and the kind
 required_on_linux needs the profile of a Linux path. Like a report, it never changes a status.
+`steamos_only` (the anti-cheat lets the title run on Valve's SteamOS and refuses other Linux systems, D-150) names seen, by, date and an
+http(s) source, and stands only on a pending title with a profile.
+What an entry says of Valve's rating (`valve`) must be what the newest report saved with bench/valve_compat.py says (RAW_REPORTS), and a title
+on Steam is platform_requirements_satisfied only if that report rates it Playable or Verified on SteamOS (D-151). So after a new set of
+reports was saved, this program names every title whose rating changed.
 """
 from __future__ import annotations
 
 import argparse
 import datetime as dt
+import json
 import re
 import sys
 from collections import Counter, OrderedDict
@@ -39,7 +45,9 @@ STATUSES = OrderedDict([
                                          "meets every platform requirement that path publishes. Not run end-to-end by TGOS.")),
     ("pending_publisher_authorization", ("Pending publisher authorization",
                                          "The anti-cheat has a Linux path TGOS can satisfy (EAC legacy or Linux v2, BattlEye's "
-                                         "Proton runtime) but the publisher has not enabled it for this title, or withdrew it.")),
+                                         "Proton runtime, or its maker's own under Proton, as other titles show) but the publisher has not "
+                                         "enabled it for this title, withdrew it, or lets it run only on Valve's SteamOS. TGOS is not SteamOS and "
+                                         "never says it is (D-150), so there too only the publisher can open the title.")),
     ("blocked_proprietary_os_dependency", ("Blocked: proprietary OS dependency",
                                            "The anti-cheat requires a Windows kernel driver and/or Windows-specific attestation "
                                            "(e.g. Microsoft Azure Attestation of a Windows boot) and its vendor offers no Linux "
@@ -53,7 +61,10 @@ AC_NAMES = {
     "xigncode": "XIGNCODE3", "denuvo-anti-cheat": "Denuvo Anti-Cheat", "hyperion": "Hyperion (Byfron)",
     "ace": "Anti-Cheat Expert (ACE)", "kss": "Krafton Security Services", "nexon-game-security": "Nexon Game Security",
     "netease-game-security": "NetEase Game Security", "blizzard-warden": "Warden (Blizzard)",
+    "elytra": "Elytra", "hoyokprotect": "HoYoKProtect", "ironshield": "IronShield", "exens": "EXENS",
 }
+# Valve's reports as bench/valve_compat.py saved them; for each app the one fetched last counts.
+RAW_REPORTS = ("evidence/*/valve/valve-*.json", "evidence/*/sources/valve/valve-*.json")
 # What a publisher or an anti-cheat's maker says about the proof of a PC's state that TGOS is built to give (field `trust_signals`).
 TRUST_SIGNALS = OrderedDict([("secure_boot", "Secure Boot"), ("tpm", "TPM 2.0"), ("attestation", "attestation")])
 TRUST_KINDS = OrderedDict([
@@ -72,6 +83,10 @@ TRUST_KINDS = OrderedDict([
 ])
 REQUIREMENT_ROWS = REPO / "docs/requirements-matrix.md"
 REQUIRED = ("id", "title", "publisher", "anti_cheat", "profile", "status", "blocker", "sources", "last_reviewed")
+OPTIONAL = ("steam_appid", "valve", "linux_path", "trust_signals", "steamos_only", "aliases", "launcher_ids", "played_via_steam_appid", "runs",
+            "reports", "evidence")
+WEB = re.compile(r"https?://[^\s|<>\"/]+\.[^\s|<>\"]+")       # an address that a table of the matrix can hold
+STEAM_APP = re.compile(r"^https://store\.steampowered\.com/(?:app/(\d+)|saleaction/ajaxgetdeckappcompatibilityreport\?nAppID=(\d+))")
 
 
 def load(path: Path) -> dict:
@@ -114,9 +129,77 @@ def validate_trust(g: dict, where: str, rows: set[str]) -> list[str]:
     return errs
 
 
-def validate(doc: dict) -> list[str]:
+def raw_reports(root: Path = REPO) -> dict[int, dict]:
+    """Steam app id -> {path (from the repository's root), fetched (UTC), summary} of the newest saved Valve report."""
+    out: dict[int, dict] = {}
+    for p in sorted(p for pattern in RAW_REPORTS for p in root.glob(pattern)):
+        try:
+            d = json.loads(p.read_text(encoding="utf-8"))
+            new = {"path": p.relative_to(root).as_posix(), "fetched": dt.datetime.fromisoformat(d["fetched_utc"]), "summary": d["summary"]}
+            appid = int(d["summary"]["appid"])
+        except (OSError, ValueError, KeyError, TypeError) as e:
+            raise SystemExit(f"{p}: not a report of bench/valve_compat.py: {e}") from e
+        if appid not in out or new["fetched"] > out[appid]["fetched"]:
+            out[appid] = new
+    return out
+
+
+def refusal_token(summary: dict) -> str | None:
+    """Valve's reason for "unsupported" on SteamOS, if it names the anti-cheat or SteamOS itself."""
+    return next((t for t in summary["steamos"]["tokens"] if "AntiCheat" in t or "DoesNotSupport" in t), None)
+
+
+def validate_valve(g: dict, where: str, raw: dict[int, dict]) -> list[str]:
+    """Compare the entry's `valve` with the newest saved report of its Steam app."""
+    appid, v = g.get("steam_appid"), g.get("valve") or {}
+    if appid is not None and (not isinstance(appid, int) or isinstance(appid, bool) or appid <= 0) or not isinstance(v, dict):
+        return [f"{where}: steam_appid must be a Steam app's number and valve a mapping"]
+    sources = g.get("sources") if isinstance(g.get("sources"), list) else []
+    named = {int(m[1] or m[2]) for m in map(STEAM_APP.match, map(str, sources)) if m} - {g.get("played_via_steam_appid")}
+    if named and appid not in named:           # without its number, or with another title's, a title on Steam would escape the comparison
+        return [f"{where}: the sources name Steam app {', '.join(map(str, sorted(named)))}, steam_appid is {appid}"]
+    r = raw.get(appid)
+    if r is None:
+        return [f"{where}: no saved Valve report for app {appid} ({RAW_REPORTS[0]})"] if appid else []
+    s = r["summary"]
+    errs = [f"{where}: valve.{k} is {v.get(k)!r}, {r['path']} says {want!r}"
+            for k, want in (("steamos", s["steamos"]["category"]), ("deck", s["deck"]["category"]), ("token", refusal_token(s))) if v.get(k) != want]
+    if g.get("status") == "platform_requirements_satisfied" and s["steamos"]["category"] not in ("playable", "verified"):
+        errs.append(f"{where}: platform_requirements_satisfied, but {r['path']} rates it {s['steamos']['category']} on SteamOS (D-151)")
+    return errs
+
+
+def validate_steamos_only(g: dict, where: str) -> list[str]:
+    s = g.get("steamos_only")
+    if s is None:
+        return []
+    if not isinstance(s, dict) or not str(s.get("seen") or "").strip() or not str(s.get("by") or "").strip() \
+            or not isinstance(s.get("date"), dt.date) or not WEB.fullmatch(str(s.get("source") or "")):
+        return [f"{where}: steamos_only needs seen, by, date and an http(s) source"]
+    if g.get("status") != "pending_publisher_authorization" or g.get("profile") is None:
+        return [f"{where}: steamos_only belongs to a pending_publisher_authorization title with a profile"]
+    return []
+
+
+def validate_aliases(games: list[dict]) -> list[str]:
+    """`aliases`: other names a player may type into `tgos games --find`. One name means one title."""
+    errs, seen = [], {}
+    for g in games:
+        names = g.get("aliases")
+        if names is not None and (not isinstance(names, list) or not names or not all(isinstance(n, str) and n.strip() for n in names)):
+            errs.append(f"{g.get('id')}: aliases must be a non-empty list of names (quote a number)")
+            continue
+        for n in names or []:
+            if seen.setdefault(n.casefold(), g.get("id")) != g.get("id"):
+                errs.append(f"{g.get('id')}: the alias {n!r} is also {seen[n.casefold()]}'s")
+    return errs
+
+
+def validate(doc: dict, raw: dict[int, dict] | None = None) -> list[str]:
+    """`raw`: the saved Valve reports, or None to read them from the repository."""
     errs = []
     rows = requirement_rows()
+    raw = raw_reports() if raw is None else raw
     if doc.get("schema") != SCHEMA:
         errs.append(f"schema must be {SCHEMA}")
     profiles = doc.get("profiles") or {}
@@ -129,6 +212,7 @@ def validate(doc: dict) -> list[str]:
         for k in REQUIRED:
             if k not in g:
                 errs.append(f"{where}: missing {k}")
+        errs += [f"{where}: unknown field {k!r}" for k in g if k not in REQUIRED + OPTIONAL]
         ids[g.get("id")] += 1
         if g.get("status") not in STATUSES:
             errs.append(f"{where}: status {g.get('status')!r} not one of {list(STATUSES)}")
@@ -156,6 +240,8 @@ def validate(doc: dict) -> list[str]:
                     or not ev.is_file() or (REPO / "evidence").resolve() not in ev.parents:
                 errs.append(f"{where}: a report needs date, by, result and an existing evidence file under evidence/")
         errs += validate_trust(g, where, rows)
+        errs += validate_steamos_only(g, where)
+        errs += validate_valve(g, where, raw)
         if not any(str(s).startswith(("https://", "http://")) for s in g.get("sources") or []):
             errs.append(f"{where}: at least one http(s) source required")
         if not isinstance(g.get("last_reviewed"), dt.date):
@@ -166,6 +252,7 @@ def validate(doc: dict) -> list[str]:
             errs.append(f"{where}: platform_requirements_satisfied needs the profile of the Linux path")
         if g.get("status") == "blocked_proprietary_os_dependency" and g.get("profile") is not None:
             errs.append(f"{where}: blocked titles have no Linux path, profile must be null")
+    errs += validate_aliases(doc.get("games") or [])
     for k, n in ids.items():
         if n > 1:
             errs.append(f"duplicate id {k}")
@@ -194,7 +281,13 @@ def valve_cell(g: dict) -> str:
     return s
 
 
-def render(doc: dict, envs: dict | None, games_rel: str) -> str:
+def valve_report(g: dict, raw: dict[int, dict]) -> str:
+    r = raw.get(g.get("steam_appid"))
+    return f". Valve's report, saved {r['fetched'].date()}: [{Path(r['path']).name}](../{r['path']})" if r else ""
+
+
+def render(doc: dict, envs: dict | None, games_rel: str, raw: dict[int, dict] | None = None) -> str:
+    raw = raw_reports() if raw is None else raw
     games = doc.get("games") or []
     profiles = doc.get("profiles") or {}
     by_status = Counter(g["status"] for g in games)
@@ -271,17 +364,18 @@ def render(doc: dict, envs: dict | None, games_rel: str) -> str:
     for pid, p in profiles.items():
         out.append(f"| `{pid}` | {md_escape(p['title'])} | {', '.join(p['checks']) or 'none published'} |")
     out += ["", "## Matrix", "",
-            "| Title | Publisher | Anti-cheat | Linux path profile | Valve rating (on the title's review date) | Status |",
+            "| Title | Publisher | Anti-cheat | Linux path profile | Valve rating (newest saved report) | Status |",
             "|---|---|---|---|---|---|"]
     order = {s: i for i, s in enumerate(STATUSES)}
     for g in sorted(games, key=lambda g: (order[g["status"]], g["title"].lower())):
         out.append(f"| {md_escape(g['title'])} | {md_escape(g['publisher'])} | {ac_label(g['anti_cheat'])} | "
                    f"{('`' + g['profile'] + '`') if g.get('profile') else 'none'} | {md_escape(valve_cell(g))} | "
-                   f"**{STATUSES[g['status']][0]}** |")
+                   f"**{STATUSES[g['status']][0]}**{' (SteamOS only)' if g.get('steamos_only') else ''} |")
+    out += render_steamos_only(games)
     out += render_trust(games)
     out += ["", "## Blockers and sources", "",
             "Per title: the precise blocker and the sources it rests on (primary first). Valve compatibility reports "
-            "were fetched with `bench/valve_compat.py`; raw responses are in `evidence/M7/sources/valve/`.", ""]
+            "were fetched with `bench/valve_compat.py`; the newest saved one of a title is linked, and the table above repeats it.", ""]
     for st, (label, _) in STATUSES.items():
         sel = [g for g in games if g["status"] == st]
         if not sel:
@@ -291,9 +385,7 @@ def render(doc: dict, envs: dict | None, games_rel: str) -> str:
             out.append(f"**{g['title']}** ({ac_label(g['anti_cheat'])}) - {md_escape(g['blocker'])}")
             out.append("")
             out.append("Sources: " + "; ".join(f"<{s}>" for s in g.get("sources") or []) +
-                       (f". Valve raw report: `evidence/M7/sources/valve/valve-{g['steam_appid']}.json`"
-                        if g.get("steam_appid") and (REPO / f"evidence/M7/sources/valve/valve-{g['steam_appid']}.json").exists()
-                        else "") + f". Reviewed {g['last_reviewed']}.")
+                       valve_report(g, raw) + f". Reviewed {g['last_reviewed']}.")
             out.append("")
     out += ["## What would move a title up", "",
             "- **pending_publisher_authorization -> platform_requirements_satisfied**: the publisher enables the "
@@ -321,6 +413,20 @@ def trust_sentence(games: list[dict]) -> str:
     return (f"For {len(named)} titles a publisher or an anti-cheat's maker names Secure Boot, a TPM or attestation, or, as we read it, the "
             f"proof they give; for {missing} of them it said that Linux cannot give that proof "
             "([below](#where-a-publisher-names-secure-boot-tpm-or-attestation)). ")
+
+
+def render_steamos_only(games: list[dict]) -> list[str]:
+    """The section of the titles that run on Valve's SteamOS and refuse other Linux systems. Empty when there is none."""
+    sel = sorted((g for g in games if g.get("steamos_only")), key=lambda g: g["title"].lower())
+    if not sel:
+        return []
+    return ["", "## Only on Valve's SteamOS", "",
+            "The anti-cheat of these titles was seen to let them run on Valve's SteamOS and to refuse other Linux systems. Some players get past "
+            "that by telling the game that their system is SteamOS or a Steam Deck (a launch option, or a Proton build that does it). TGOS does not "
+            "ship, set or recommend that: it tells an anti-cheat something false about the PC (D-150). Only the publisher can open these titles.", "",
+            "| Title | Anti-cheat | What was seen | By, date |", "|---|---|---|---|",
+            *(f"| {md_escape(g['title'])} | {ac_label(g['anti_cheat'])} | {md_escape(g['steamos_only']['seen'])} | "
+              f"[{md_escape(g['steamos_only']['by'])}, {g['steamos_only']['date']}]({g['steamos_only']['source']}) |" for g in sel)]
 
 
 def render_trust(games: list[dict]) -> list[str]:

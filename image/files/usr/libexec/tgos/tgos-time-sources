@@ -1,0 +1,25 @@
+#!/usr/bin/bash
+# Public time servers for a PC whose installer left only the router (KI-189, docs/decisions.md D-164).
+#
+# Fedora's /etc/chrony.conf asks "pool 2.fedora.pool.ntp.org iburst". When the router offers itself as time server over DHCP, Anaconda replaces that
+# line with "server _gateway iburst" (pyanaconda/ntp.py, save_servers_to_config; Red Hat bug 1986039). If the router does not answer, or the PC moves to
+# another network, the clock is never set again. This runs before chronyd (20-tgos-sources.conf) and writes Fedora's line into a file that chronyd reads
+# as well, under /run, for this start only. /etc/chrony.conf is the person's and is not changed.
+#
+# Only when every time source in /etc/chrony.conf is "server _gateway", a name nobody types: any other server, pool, peer or clock, or a file or folder
+# of settings that is not read here, is somebody's choice and stays alone.
+export LC_ALL=C
+conf=/etc/chrony.conf
+dir=/run/chrony-dhcp
+out=$dir/tgos-public-pool.sources
+rm -f "$out"
+awk '
+  { word = tolower($1) }
+  word == "sourcedir" && $2 == "/run/chrony-dhcp" { read_here = 1; next }
+  word == "server" && $2 == "_gateway"            { router = 1; next }
+  word ~ /^(server|pool|peer|refclock|initstepslew|include|confdir|sourcedir|local|manual)$/ { other = 1 }
+  END { exit !(router && read_here && !other) }
+' "$conf" || exit 0
+[[ -d $dir ]] || exit 0
+echo "pool 2.fedora.pool.ntp.org iburst" >"$out"
+echo "only the router (_gateway) is a time server in $conf: Fedora's public time servers are asked too, in this start (KI-189)"

@@ -20,7 +20,7 @@ times below are corrected for that.
 | -1 | 2026-12-20 20:21:18 | 2026-12-21 03:40:45 | `ok`, then 2 |
 | 0 | 2026-12-21 23:51:15 | still running when read | `ok`, then 4 |
 
-The result line is `<disk>: ok`. Each repeat is the unit running again in the same start; it says `no CAP_SYS_RAWIO: a
+The result line is `<disk>: ok`. Each repeat is the unit running again in the same start (the fault of E-329); it says `no CAP_SYS_RAWIO: a
 SATA disk's health can only be read before the lock at the start; the result of this start stays as it is`.
 
 **Shown:** the read before the capability lock gave a result at nine of nine starts.
