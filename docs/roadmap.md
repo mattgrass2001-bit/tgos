@@ -121,8 +121,9 @@ ends `degraded` (E-231 steps 8b and 9); with the fix, E-263, the first start was
 no `bootc` timeout), but the migration's write-back still delayed one power-profile switch by 18.6 s; bounding it is next. Left:
 listing the first release that way; a lab run of the first release build, then `pins_deployment`; a physical protected start; a lab run of a start that panics
 ([D-130](decisions.md#d-130), E-265, UNIT; the stopped start with boot counting and the initrd's restart ran in a lab VM: E-273's lab case,
-VIRTUAL, [KI-151](known-issues.md)); what a choice of 0.1.8 in the boot menu during a count should do (it makes 0.1.8 the default, E-273's
-lab case, [D-135](decisions.md#d-135)); and the decision to count K-11 ([D-121](decisions.md#d-121)).
+VIRTUAL, [KI-151](known-issues.md); with 0.1.8 as the previous entry, a choice of it in the boot menu during a count makes it the
+default, which is kept and goes into the release notes, [D-135](decisions.md#d-135)); and the decision to count K-11
+([D-121](decisions.md#d-121)).
 
 ### 7. PCs with an incomplete firmware log
 
