@@ -1790,8 +1790,8 @@ def an_old_boot_menu_and_the_2011_certificates(v: Edge):
         end_verifier(v)
 
 
-BOOTUPD_041 = ("https://kojipkgs.fedoraproject.org/packages/rust-bootupd/0.4.1/1.fc45/x86_64/bootupd-0.4.1-1.fc45.x86_64.rpm",
-               "f94d8a28f71a29992148f31d5e97ab158ec93ff70becd9a59dc82ada687710dc")
+BOOTUPD_041 = ("https://kojipkgs.fedoraproject.org/packages/rust-bootupd/0.4.1/1.fc45/data/signed/f577861e/x86_64/bootupd-0.4.1-1.fc45.x86_64.rpm",
+               "cd954a2543b07aae648d62715d56f99cb721219b19606f123156a1a3d312a224")
 
 
 @case("KI-233 KI-260", 15)
@@ -1804,8 +1804,10 @@ def an_old_boot_menu_and_a_newer_bootupd(v: Edge):
     menu_of_an_old_installation(v)
     boot_loader(v, "before")
     v.r.say(v.out(f"cd /var/tmp; curl -sSfL --retry 5 -o lab-bootupd.rpm {url}; echo '{sha256}  lab-bootupd.rpm' | sha256sum -c && "
-                  "sudo rpm-ostree usroverlay && sudo rpm -U lab-bootupd.rpm; rpm -q bootupd", 300))
+                  "sudo rpm-ostree usroverlay && sudo rpm --import /usr/share/pki/rpm-gpg/RPM-GPG-KEY-fedora-45-primary && sudo rpm -U lab-bootupd.rpm; rpm -q bootupd", 300))
     v.r.check((new := v.out("rpm -q --qf '%{VERSION}' bootupd")) == "0.4.1", f"the newer bootupd is there ({new})")
+    if new != "0.4.1":
+        return
     v.out(f"sudo systemctl daemon-reload; sudo systemctl restart {BOOT_LOADER}", 300)
     updated_boot_loader(v, "with bootupd 0.4.1")
     v.r.check((menu := v.out(MENU)) == "none file", f"the menu is bootupd's own now ({menu})")
