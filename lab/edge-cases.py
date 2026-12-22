@@ -1415,6 +1415,51 @@ def a_firmware_without_the_2023_certificate(v: Edge):
     v.verdict()
 
 
+@case("KI-210", 15)
+def a_protected_start_judged_by_two_verifiers(v: Edge):
+    """A protected start is attested. TGOS's verifier judges it, K-13 by the posture word that the initrd measured (version 2,
+    D-216). Then the verifier's stored evidence is written as tpm2-tools' files (tools/evidence-files.py) and checked in the
+    PC with the image's own tpm2-tools and OpenSSL alone (tools/check-evidence-files.py, E-473, E-474)."""
+    state, ca = v.dir / "two-verifiers", Path(os.environ.get("LAB_CA", LAB / "swtpm-ca")) / "state"
+    shutil.rmtree(state, ignore_errors=True)
+    unit = {"VERIFIER_UNIT": "tgos-verifier-two", "VERIFIER_STATE": str(state)}
+    said = v.lab("verifier-start.sh", "8091", **unit).splitlines()
+    key = json.loads([line for line in said if line.startswith("{")][-1])["public_key"]
+    try:
+        v.r.check("Current boot: protected" in v.out("tgos mode status"), "the start is protected")
+        words, release = v.out("sudo grep -ao 'tgos-posture:[^\"]*' /run/log/systemd/tpm2-measure.log").splitlines(), v.out("uname -r")
+        v.r.say("the posture words in PCR 11's log: " + " | ".join(words))
+        v.r.check(len(words) == 1 and words[0].startswith("tgos-posture:v2;") and f";kernel={release};" in words[0],
+                  f"the initrd measured one posture word, of version 2, with this kernel ({release})")
+        rc, text = v.ssh(f"sudo tgos attest --verifier http://10.0.2.2:8091 --verifier-key {key} --allow-insecure-http --json")
+        v.r.check(rc == MET_IN_A_VM, f"tgos attest: exit {rc}" + ("" if rc == MET_IN_A_VM else "\n" + text[-1500:]))
+        checks = {c.get("id"): c for c in (json.loads(text[text.index("{"):]).get("result", {}).get("checks", []) if "{" in text else [])}
+        for name in ("K-10", "K-11", "K-12", "K-13"):
+            v.r.say(f"{name} {checks.get(name, {}).get('status')}: {checks.get(name, {}).get('detail')}")
+        v.r.check(checks.get("K-13", {}).get("status") == "pass", "K-13 passes on the word of this start")
+        stored = sorted((state / "results").glob("evidence-*.json"))
+        v.r.check(len(stored) == 1, f"the verifier kept the evidence it judged ({len(stored)} files)")
+        files = state / "files"
+        p = run("python3", "-I", REPO / "tools/evidence-files.py", stored[-1], files)
+        v.r.check(p.returncode == 0 and files.is_dir(), "tools/evidence-files.py wrote it as tpm2-tools' files" + ("" if p.returncode == 0 else "\n" + p.stdout[-1500:]))
+        pack = io.BytesIO()
+        with tarfile.open(fileobj=pack, mode="w:gz") as tar:
+            for source, name in ((files, "files"), (REPO / "tools/check-evidence-files.py", "check.py"),
+                                 (ca / "swtpm-localca-rootca-cert.pem", "roots.pem"), (ca / "issuercert.pem", "intermediates.pem")):
+                tar.add(source, name)
+        p = run(REPO / "lab/vm-ssh.sh", v.name, "rm -rf /tmp/two && mkdir /tmp/two && base64 -d | tar -xz -C /tmp/two",
+                input=base64.b64encode(pack.getvalue()).decode(), timeout=300 * SLOWER)
+        v.r.say(p.stdout[-600:] + v.out("rpm -q tpm2-tools openssl python3"))
+        # The verifier never keeps the nonce (derive_nonce takes the secret that only the TPM activated), so freshness stays unchecked: exit 3, nothing failed.
+        rc, text = v.ssh("cd /tmp/two && python3 -I check.py files --nonce-unknown --ek-roots roots.pem --ek-intermediates intermediates.pem")
+        v.r.say(text)
+        lines = text.splitlines()
+        v.r.check(rc == 3 and not [line for line in lines if line.startswith("FAIL")], f"tools/check-evidence-files.py in the PC: exit {rc}, nothing failed")
+        v.r.check(any(line.startswith("PASS firmware event data:") for line in lines), "and it checked the firmware events' data")
+    finally:
+        run("systemctl", "stop", "tgos-verifier-two.service")
+
+
 @case("11.4", 30, p0=True)
 def the_worst_possible_tuesday(v: Edge):
     """A broken update loads while the disk is nearly full and the memory busy; the PC sleeps in the middle, the network goes, and then the power."""

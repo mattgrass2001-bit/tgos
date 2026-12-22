@@ -62,6 +62,9 @@ class Dry(ec.Edge):
     def lab(self, script, *args, **kw):
         assert (REPO / "lab" / script).exists()
         self.asked.append((script, *args))
+        if script == "verifier-start.sh" and "VERIFIER_STATE" in kw:                   # the evidence that it will keep
+            (Path(kw["VERIFIER_STATE"]) / "results").mkdir(parents=True, exist_ok=True)
+            (Path(kw["VERIFIER_STATE"]) / "results" / "evidence-0.json").write_text("{}")
         return 'Running\n{"public_key": "x"}\n' if script == "verifier-start.sh" else ""
 
     def second(self, name):
@@ -89,7 +92,11 @@ class Dry(ec.Edge):
         if command.endswith("tgos-failed-updates status"):
             return 0, "The last update ended with an error"
         if "tgos attest" in command:
-            return 3, json.dumps({"result": {"subject": {"ak_name": self.name, "ek_pseudonym": self.name}}})
+            return 3, json.dumps({"result": {"subject": {"ak_name": self.name, "ek_pseudonym": self.name}, "checks": [{"id": "K-13", "status": "pass"}]}})
+        if "tpm2-measure.log" in command:
+            return 0, "tgos-posture:v2;lockdown=integrity;lsm=lockdown,bpf;sig_enforce=Y;kexec_load_disabled=1;iommus=1;identity_groups=0;kernel=1;mem_encrypt=0;identity="
+        if "check.py files" in command:
+            return 3, "PASS firmware event data: 30 events' data fit their digests\nNOTE freshness: not checked (--nonce-unknown)"
         if command.startswith("sudo ostree fsck"):
             return 0, "fsck exit 0"
         if "last_attestation_check" in command:
@@ -211,7 +218,17 @@ class Dry(ec.Edge):
 def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, tmp_path, monkeypatch):
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
     layers = json.dumps({"layers": [{"size": 5}, {"size": 1 << 30}, {"size": 34}]})
-    monkeypatch.setattr(ec, "run", lambda *a, **kw: (Path(a[5]).write_text("") if a[0] == "qemu-img" else None) or subprocess.CompletedProcess(a, 0, layers))
+    def run(*a, **kw):
+        if a[0] == "qemu-img":
+            Path(a[5]).write_text("")
+        if len(a) > 3 and str(a[-3]).endswith("tools/evidence-files.py"):               # it writes the folder
+            Path(a[-1]).mkdir()
+        return subprocess.CompletedProcess(a, 0, layers)
+    monkeypatch.setattr(ec, "run", run)
+    for pem in ("swtpm-localca-rootca-cert.pem", "issuercert.pem"):
+        (tmp_path / "ca" / "state").mkdir(parents=True, exist_ok=True)
+        (tmp_path / "ca" / "state" / pem).write_text("")
+    monkeypatch.setenv("LAB_CA", str(tmp_path / "ca"))
     v = Dry(tmp_path)
     if ec.CASES[name][4]:
         v.now = v.next = v.last = "before"
