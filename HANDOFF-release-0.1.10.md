@@ -23,6 +23,9 @@ It should follow 0.1.9 soon, so nothing goes into it that does not need to be th
 - **Its own work** (E-500): bootupd's record, the programs with root's rights, HORI's keyboard ([record](evidence/M4/0.1.10/base/reviews.md), [D-230](docs/decisions.md#d-230) to [D-234](docs/decisions.md#d-234)).
 - **The notes** are drafted in [release/notes-0.1.10.md](release/notes-0.1.10.md). The warning about ASUS boards stays at their top ([KI-276](docs/known-issues.md)).
 - **Waiting for the same moment, on their own:** `wip/lying-report-vm` (E-475 to E-477, D-219).
+- **Not in it, for the version after it:** `wip/ask-first` (E-482 to E-488: more closed modules, the mainboard's bus, passwords before root acts for a program). It is reviewed and seen in VMs, and it changes what
+  people notice: a disk with a rare file system, OpenRGB, a VPN with IPsec. 0.1.10 already brings a new kernel and a new GRUB that everybody should take soon, and if a PC goes back to the version before, both are lost
+  with it. So the two do not travel together. It goes into `dev` once the candidate of 0.1.10 is pinned on a branch of its own.
 
 ## Steps, in order
 
