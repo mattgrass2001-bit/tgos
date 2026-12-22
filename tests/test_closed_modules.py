@@ -79,7 +79,7 @@ def test_without_the_files_each_request_of_a_program_is_named(image):
 # What programs without root, or parts of the kernel, ask for by such a name and people use: Qualcomm's Wi-Fi 6 and 7 cards (their driver opens a socket of qrtr), VPNs, containers,
 # virtual machines, Waydroid, game streaming. The reasons are in D-221.
 KEPT = """qrtr l2tp_ppp pppox ppp_generic wireguard ip_vti ip6_vti xfrm_user xfrm_interface ovpn tun veth bridge macvlan ipvlan vxlan vrf ip_gre ip6_gre vsock nf_tables nfnetlink
-    can_raw uhid rfcomm bnep hidp sch_cake sch_fq_codel sch_htb sch_tbf sch_ingress cls_u32 cls_fw cls_flower cls_bpf cls_matchall act_mirred act_police act_gact act_bpf overlay fuse""".split()
+    can_raw uhid rfcomm bnep hidp sch_cake sch_fq_codel sch_fq_pie sch_dualpi2 sch_htb sch_tbf sch_ingress cls_u32 cls_fw cls_flower cls_bpf cls_matchall act_mirred act_police act_gact act_bpf overlay fuse nf_conntrack_ftp nf_conntrack_sip nf_conntrack_netbios_ns nf_conntrack_pptp""".split()
 
 
 def test_what_people_use_stays_open():
@@ -112,8 +112,9 @@ FAULTS = {
     "an install line of another module": ("etc/modprobe.d/a.conf", "", "install wireguard /sbin/modprobe fuse\n", None),
     "tls is built in": (INDEX + "builtin", "kernel/fs/ext4/ext4.ko\n", "kernel/fs/ext4/ext4.ko\nkernel/net/tls/tls.ko\n", "tls is built into the kernel"),
     "rds is gone": (INDEX + "dep", "kernel/net/rds/rds.ko:\n", "", "there is no module rds"),
-    "loaded at the start": ("usr/lib/modules-load.d/x.conf", "", "# a comment\nbonding\n", "/usr/lib/modules-load.d/x.conf loads bonding at the start"),
-    "brought at the start": ("etc/modules-load.d/x.conf", "", "mlx5-core\n", "/etc/modules-load.d/x.conf loads mlx5-core at the start"),
+    "loaded at the start": ("usr/lib/modules-load.d/x.conf", "", "# a comment\nbonding\n", "/usr/lib/modules-load.d/x.conf asks for bonding at the start"),
+    "brought at the start": ("etc/modules-load.d/x.conf", "", "mlx5-core\n", "/etc/modules-load.d/x.conf asks for mlx5-core at the start"),
+    "loaded at the start by the owner's own file": ("usr/local/lib/modules-load.d/x.conf", "", "sctp\n", "/usr/local/lib/modules-load.d/x.conf asks for sctp at the start"),
     "something else at the start": ("etc/modules-load.d/x.conf", "", "; bonding\nwireguard\n", None),
 }
 

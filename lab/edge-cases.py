@@ -1356,9 +1356,9 @@ ASK_FOR_MODULES = (REPO / "lab/ask-for-modules.py").read_text()
 
 @case("KI-261", 20)
 def what_a_program_can_make_the_kernel_load(v: Edge):
-    """A program without root asks for everything that the kernel's own list says a program may ask for: sockets, network devices, queues and filters, file systems. None of the
+    """A program without root asks for what the kernel's own list says a program may ask for: sockets, network devices, queues, filters, firewall helpers, file systems. None of the
     modules that the image closes may come; with empty files in place of the image's they do, so they were worth closing. Nobody uses a flaw here: the case looks at which modules
-    are loaded. Never run lab/ask-for-modules.py on a PC that somebody uses: it leaves every module that it brought in the kernel, also those that TGOS refuses to a protected start."""
+    are loaded. The few closed modules that lab/ask-for-modules.py cannot ask for are named. Never run lab/ask-for-modules.py on a PC that somebody uses: it leaves every module that it brought in the kernel, also those that TGOS refuses to a protected start."""
     def loaded() -> set[str]:
         return set(v.out("cut -d' ' -f1 /proc/modules").split())
 
@@ -1368,8 +1368,10 @@ def what_a_program_can_make_the_kernel_load(v: Edge):
         asked = re.search("^asked ([0-9]+) aliases; came in all:(.*)$", said, re.M)
         v.r.check(asked is not None and int(asked[1]) > 150 and re.search("^user 0 " if root else "^user [1-9]", said) is not None and {"wireguard", "vxlan", "sch_htb"} <= loaded(),
                   f"{what}: a program {'with' if root else 'without'} root asked {asked[1] if asked else 0} times, and modules that are not closed came")
+        cannot.update(re.search("^cannot ask for:(.*)$", said, re.M)[1].split() if asked else ())
         return set(asked[2].split()) if asked else set()
 
+    cannot: set[str] = set()
     files = v.out("ls /usr/lib/modprobe.d/ | grep ^tgos-closed-").split()
     closed = set(re.findall("^blacklist ([a-z0-9_]+)$", v.out("cat /usr/lib/modprobe.d/tgos-closed-*.conf"), re.M))
     v.r.check(bool(closed), f"the image closes {len(closed)} modules, in {', '.join(files)}")
@@ -1381,11 +1383,21 @@ def what_a_program_can_make_the_kernel_load(v: Edge):
     v.r.check(ldisc == "0", f"a program without root cannot have a line discipline loaded either (dev.tty.ldisc_autoload = {ldisc})")
     v.verdict()
     v.r.check(v.ssh("sudo modprobe sctp && sudo modprobe sch_hfsc")[0] == 0 and {"sctp", "sch_hfsc"} <= loaded(), "root still loads closed modules by their names")
+    v.r.check(v.ssh("sudo ip link add lab-bond type bond")[0] != 0 and "bonding" not in loaded(), "a network bond is refused, for root too")
     v.restart()
+    protocols, sctp = "/etc/modprobe.d/tgos-closed-protocols.conf", "python3 -c 'import socket; socket.socket(2, 1, 132)'"
+    v.r.check(v.ssh(sctp)[0] != 0 and not loaded() & {"sctp", "rds"}, "a program gets no SCTP socket")
+    v.out(f"sed '/^blacklist sctp$/d' /usr/lib/modprobe.d/tgos-closed-protocols.conf | sudo tee {protocols} >/dev/null")
+    v.r.check(v.ssh(sctp)[0] == 0 and "sctp" in loaded(), "with a copy of the file in /etc without its line, it does")
+    v.r.check(v.ssh("python3 -c 'import socket; socket.socket(21, 5, 0)'")[0] != 0 and "rds" not in loaded(), "and the other lines of the copy still hold")
+    v.out(f"sudo rm {protocols}")
     v.out("cd /etc/modprobe.d && sudo touch " + " ".join(files))
-    old = came("the same image with empty files of the same names")
-    v.r.check(len(old & closed) > len(closed) // 2 and "sctp" in old,
-              f"the way back works without a restart, and {len(old & closed)} of the {len(closed)} came. No request brought {', '.join(sorted(closed - old)) or 'nothing'}")
+    came("the same image with empty files of the same names")
+    old = loaded()
+    v.r.check(closed <= old | cannot and len(closed & cannot) < 10,
+              f"the way back works, and {len(old & closed)} of the {len(closed)} came. No request is known for {', '.join(sorted(closed & cannot)) or 'none'}"
+              + (f"; asked for and not here: {', '.join(sorted(left))}" if (left := closed - old - cannot) else ""))
+    v.r.check(v.ssh("sudo ip link add lab-bond type bond && sudo ip link delete lab-bond")[0] == 0, "and so does a network bond")
     v.out("cd /etc/modprobe.d && sudo rm " + " ".join(files))
     v.restart()
     new = came("after a restart without those files")
