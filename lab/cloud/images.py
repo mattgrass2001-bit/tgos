@@ -3,7 +3,7 @@
 
   images.py STORE pull NAME REPOSITORY:TAG            a published image with its signature, as it is (needs skopeo)
   images.py STORE built NAME IMAGE BASE-NAME          an image from podman's storage that was built on BASE-NAME's layers (lab/image-build.sh)
-  images.py STORE edges PARENT ROOT                   the versions of the cases, from PARENT (unpacked at ROOT), signed with the lab's keys
+  images.py STORE edges PARENT ROOT [OVER]            the versions of the cases, from PARENT (unpacked at ROOT), signed with the lab's keys
 
 STORE is lab/cloud/registry.py's folder. A version of the cases is its parent plus one small layer, so a VM that has the parent loads only
 that. Each one carries the lab's public keys in the place of TGOS's (/etc/pki/containers/tgos-updates*.pub), so the PC's own rule for
@@ -190,8 +190,9 @@ def whiteouts(tar: bytes, folder: Path) -> bytes:
     return out.getvalue()
 
 
-def edges(s: Store, parent: str, root: str) -> None:
-    """ROOT is PARENT's unpacked file system, for its boot files."""
+def edges(s: Store, parent: str, root: str, over: str | None = None) -> None:
+    """ROOT is PARENT's unpacked file system: usr/lib/modules/*/initramfs.img and usr/share/tgos/image-info.json are read. OVER is a folder whose
+    files are laid over PARENT's (a fix that is not in an image yet)."""
     config = s.json(s.json(s.name(parent))["config"]["digest"])
     label = config["config"]["Labels"]["org.opencontainers.image.version"]
     front, number = label.rsplit(".", 1)
@@ -205,24 +206,31 @@ def edges(s: Store, parent: str, root: str) -> None:
         "big": {"usr/share/tgos-lab/big": os.urandom(1 << 30)},
         "kernel": {str(initramfs.relative_to(root)): initramfs.read_bytes() + bytes(512)},      # other boot files: the kernel passes over the zeros
         "clash": {"usr/share/tgos-lab-tool/file": b"the image has this file now\n"},            # the extra package tgos-lab-tool has it too
+        "nvidia": {}, "nvidia-newer": {"usr/share/tgos-lab/newer": b"newer\n"},                 # the other edition as far as updates know it
         "rotated": {}, "next-keys": {}, "after-next": {}, "strange": {}, "unsigned": {},
     }
     signed = {"rotated": "lab-2", "next-keys": "lab-2", "after-next": "lab-3", "strange": "nobodys", "unsigned": None}
     trusts = {"next-keys": ("lab-2", "lab-3"), "after-next": ("lab-2", "lab-3")}
-    # "older" is installed as it is. The others ask for composefs without fs-verity (D-115), which this machine's kernel does not have: with it
+    # All ask for composefs without fs-verity (D-115), which this machine's kernel does not have: with it
     # ostree reads all 11 GB at each deployment to work out by itself what the kernel would know.
     light = {"usr/lib/ostree/prepare-root.conf": b"[composefs]\nenabled = yes\n[sysroot]\nreadonly = true\n"}
-    known = s.load(s.names)
+    info = json.loads((Path(root) / "usr/share/tgos/image-info.json").read_text())
+    more = {str(p.relative_to(over)): p.read_bytes() for p in Path(over).rglob("*") if p.is_file()} if over else {}
     for n, (name, files) in enumerate(kinds.items()):
-        if name == "older" and name in known:
-            continue
-        version = f"{front}.{int(number) + n}"
+        version, repo = f"{front}.{int(number) + n}", f"{OWNER}/tgos" + ("-nvidia" if "nvidia" in name else "")
+        about = {**info, "tgos_version": version.split("-tgos.")[1], "image_version": version, "variant": "nvidia-open" if "nvidia" in name else "desktop"}
         keys = {path: s.public(key) for path, key in zip(KEY_FILES, trusts.get(name, ("lab-1", "lab-2")))}
-        digest = s.derive(name, parent, {"usr/share/tgos-lab/name": name.encode(), **keys, **({} if name == "older" else light), **files},
+        digest = s.derive(name, parent, {"usr/share/tgos-lab/name": name.encode(), "usr/share/tgos/image-info.json": json.dumps(about, indent=2).encode(),
+                                         **more, **keys, **light, **files},
                           {"io.tgos.lab.edge": name, "org.opencontainers.image.version": version, "version": version}, n)
-        s.tag(f"{OWNER}/tgos", f"edge-{name}", digest)
-        s.sign(f"{OWNER}/tgos", "stable", digest, signed.get(name, "lab-1"))
+        s.tag(repo, about["tgos_version"], digest)
+        s.sign(repo, "stable", digest, signed.get(name, "lab-1"))
         print(f"{name:10} {version} {digest}")
+    if "0.1.6" in s.load(s.names):                           # the oldest published version as it is, but for the keys
+        digest = s.derive("first", "0.1.6", {"usr/share/tgos-lab/name": b"first", **{path: s.public(key) for path, key in zip(KEY_FILES, ("lab-1", "lab-2"))}},
+                          {"io.tgos.lab.edge": "first"}, 0)
+        s.sign(f"{OWNER}/tgos", "stable", digest, "lab-1")
+        print(f"first      0.1.6 {digest}")
 
 
 if __name__ == "__main__":

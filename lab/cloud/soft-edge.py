@@ -211,7 +211,7 @@ def daily(v: SoftEdge) -> str:
 
 def person_sees(v: SoftEdge) -> str:
     text = v.out("/usr/libexec/tgos/tgos-failed-updates status")
-    v.r.say("ujust tgos-updates status:\n    " + text.replace("\n", "\n    "))
+    v.r.say("ujust tgos-updates status:\n    " + text.replace("\n", "\n    ") + "\n    notice: " + v.out("cat /run/tgos/update-notice.json; systemctl --failed --no-legend"))
     return text
 
 
@@ -332,6 +332,44 @@ def forgotten_while_the_key_changed(v: SoftEdge):
     v.runs("after-next", "signed with that key")
 
 
+@case("2.6")
+def five_versions_skipped(v: SoftEdge):
+    """A PC with the oldest published version takes the newest one directly."""
+    v.update("first")
+    v.restart()
+    v.runs("first", "the oldest version")
+    v.r.say(v.out("cat /usr/share/tgos/image-info.json; systemctl --failed --no-legend; ls /usr/libexec/tgos"))
+    v.update("good")
+    v.restart()
+    v.runs("good", "straight to the newest")
+    v.r.say(v.out("systemctl --failed --no-legend; ls -la /var/lib/tgos; ostree admin status"))
+    v.update("newer")
+    v.restart()
+    v.runs("newer", "and the one after it")
+
+
+@case("2.10")
+def to_the_other_edition_with_an_update_pending(v: SoftEdge):
+    """NVIDIA edition, its next update is loaded, and now the desktop edition is asked for."""
+    nvidia = "mattgrass2001-bit/tgos-nvidia"
+    switch = "printf 'y\\ny\\n' | ujust tgos-updates {} 2>&1 | tail -12"
+    v.serve("good")
+    control(v.pc.netns, tags={nvidia: {"stable": v.images["nvidia"]}})
+    v.r.say(v.out(switch.format("nvidia"), 2000))
+    v.restart()
+    v.runs("nvidia", "the NVIDIA edition")
+    control(v.pc.netns, tags={nvidia: {"stable": v.images["nvidia-newer"]}})
+    daily(v)
+    v.r.check("+nvidia-newer" in v.names(), f"its next update is loaded ({v.names()})")
+    v.r.say(v.out(switch.format("desktop"), 2000))
+    v.restart()
+    v.runs("good", "the desktop edition")
+    v.r.check("nvidia-newer" not in v.names() and "nvidia" in v.names(), f"with the NVIDIA edition that ran to go back to ({v.names()})")
+    v.update("newer")
+    v.restart()
+    v.runs("newer", "and its updates arrive")
+
+
 @case("2.2 1.7")
 def full_disk_at_the_restart(v: SoftEdge):
     """The disk fills up after the update is loaded: writing it into the boot menu happens at the shutdown."""
@@ -341,6 +379,7 @@ def full_disk_at_the_restart(v: SoftEdge):
     now = v.names().split(" | ")[0].strip("*+")
     v.r.check(now in ("older", "good"), f"{now} runs")
     v.runs(now, "after a restart with a full disk")
+    person_sees(v)
     v.empty("/var")
     if now != "good":
         v.update("good")
@@ -583,7 +622,7 @@ def main() -> int:
         p.add_argument("--rounds", type=int, default=5)
         p.add_argument("--seed", type=int, default=int(time.time()))
         p.add_argument("--keep", action="store_true", help="keep the disk of a case that failed")
-        p.add_argument("--slot", type=int, default=9)
+        p.add_argument("--slot", type=int, default=0, help="the first PC's number; two runs at once need different ones")
         p.add_argument("cases", nargs="*")
     a = ap.parse_args()
     if a.do == "list":
@@ -604,7 +643,7 @@ def main() -> int:
     names = list(CASES) if a.cases == ["all"] else a.cases
     if unknown := set(names) - set(CASES):
         raise SystemExit(f"no such case: {', '.join(sorted(unknown))}")
-    free, results = list(range(a.jobs)), []
+    free, results = [a.slot + n for n in range(a.jobs)], []
 
     def go(name):
         slot = free.pop()

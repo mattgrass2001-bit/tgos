@@ -11,8 +11,8 @@ What is NOT real:
     the disk itself, past the journal, as GRUB does.
   - the kernel and the initramfs: this machine's kernel runs. A version that shall not start (kernel parameter systemd.unit=emergency.target)
     ends there: the start counts as stopped.
-  - no Secure Boot, TPM, SELinux, udev, network card or desktop; a network namespace that only holds lab/cloud/registry.py as ghcr.io.
-  - systemd-detect-virt says "none", because greenboot does nothing in a container.
+  - no Secure Boot, TPM, SELinux, udev or desktop; two network cards of a namespace, with lab/cloud/registry.py as ghcr.io at the other end.
+  - systemd-detect-virt says "none", because greenboot does nothing in a container; sudo and pkexec ask nothing.
 Level: UNIT, with real programs.
 
 A power cut (cut()) is a copy of the disk at one moment, taken while the system runs (a reflink, which is one step for the file system): what the
@@ -59,7 +59,7 @@ for d in $ROOTDEV $BOOTDEV; do cp -a $d $N/dev/; ln -s ../../${d##*/} $N/dev/dis
 chroot $N /usr/bin/mount -t tmpfs -o mode=1777 tmp /tmp
 bo=$(awk '$2 == "/boot" {print $4}' $N/etc/fstab); mount -t ext4 -o ${bo:-rw} $BOOTDEV $N/boot
 printf '#!/bin/sh\ncase " $* " in *" -q "*|*" --quiet "*) ;; *) echo none;; esac\nexit 1\n' >$N/run/detect-virt; chmod 755 $N/run/detect-virt; mount --bind $N/run/detect-virt $N/usr/bin/systemd-detect-virt
-printf '#!/bin/sh\nexec /usr/bin/env "$@"\n' >$N/run/sudo; chmod 755 $N/run/sudo; mount --bind $N/run/sudo $N/usr/bin/sudo
+printf '#!/bin/sh\nexec /usr/bin/env "$@"\n' >$N/run/sudo; chmod 755 $N/run/sudo; mount --bind $N/run/sudo $N/usr/bin/sudo; mount --bind $N/run/sudo $N/usr/bin/pkexec
 S=$N/run/systemd/system; mkdir -p $S/tgos-soft.target.wants $S/network-online.target.wants
 printf '[Unit]\nDescription=The part of TGOS that this machine can run\nAfter=sysinit.target basic.target\n' >$S/tgos-soft.target
 # /boot is mounted already. Without a unit file systemd would not stop what needs it (greenboot's trigger) before it is unmounted.
@@ -70,7 +70,7 @@ echo $$ >$WORK/started
 mkdir -p $N/run/NetworkManager/{conf.d,system-connections}; printf '[connectivity]\nenabled=false\n' >$N/run/NetworkManager/conf.d/lab.conf
 for n in 0 1; do printf '[connection]\nid=lab%s\ntype=ethernet\ninterface-name=eth%s\n[ipv4]\nmethod=manual\naddress1=10.0.%s.15/24\nroute-metric=%s\ngateway=10.0.%s.2\n' $n $n $((n+2)) $((100+n)) $((n+2)) >$N/run/NetworkManager/system-connections/lab$n.nmconnection; done
 chmod 600 $N/run/NetworkManager/system-connections/*
-cd $N; mount --move . /; exec chroot . /usr/bin/env -i container=docker PATH=/usr/bin:/usr/sbin /usr/lib/systemd/systemd --system --unit=tgos-soft.target --show-status=no --log-target=journal
+cd $N; mount --move . /; exec chroot . /usr/bin/env -i container=docker SYSTEMD_PROC_CMDLINE="$CMDLINE" PATH=/usr/bin:/usr/sbin /usr/lib/systemd/systemd --system --unit=tgos-soft.target --show-status=no --log-target=journal
 """
 MASK = """NetworkManager-wait-online.service systemd-udevd.service systemd-udev-trigger.service systemd-udev-settle.service systemd-modules-load.service systemd-sysctl.service
  systemd-hwdb-update.service ldconfig.service systemd-firstboot.service systemd-homed.service systemd-userdbd.service systemd-resolved.service systemd-networkd.service
