@@ -1,0 +1,14 @@
+# The new tests on c0e5c10 (dev before E-372; the script as on dev, the tests new)
+FAILED tests/test_pin_initrd_scripts.py::test_a_system_whose_init_does_not_open_is_not_pinned_and_restarts[missing]
+FAILED tests/test_pin_initrd_scripts.py::test_a_system_whose_init_does_not_open_is_not_pinned_and_restarts[dir]
+FAILED tests/test_pin_initrd_scripts.py::test_a_system_whose_init_does_not_open_is_not_pinned_and_restarts[dangling]
+FAILED tests/test_pin_initrd_scripts.py::test_a_system_whose_init_does_not_open_is_not_pinned_and_restarts[unopenable]
+FAILED tests/test_pin_initrd_scripts.py::test_the_reason_for_the_restart_reaches_the_kernels_log_at_error_level
+FAILED tests/test_pin_initrd_scripts.py::test_a_missing_init_restarts_whether_or_not_its_word_was_measured[0-True]
+FAILED tests/test_pin_initrd_scripts.py::test_a_missing_init_restarts_whether_or_not_its_word_was_measured[0-False]
+FAILED tests/test_pin_initrd_scripts.py::test_every_word_sees_the_init_check[missing-cmdline]
+FAILED tests/test_pin_initrd_scripts.py::test_every_word_sees_the_init_check[missing-rawio]
+FAILED tests/test_pin_initrd_scripts.py::test_every_word_sees_the_init_check[missing-ostree-path]
+FAILED tests/test_pin_initrd_scripts.py::test_every_word_sees_the_init_check[missing-no-composefs-image]
+FAILED tests/test_pin_initrd_scripts.py::test_every_word_sees_the_init_check[missing-not-composefs]
+12 failed, 104 passed in 6.52s
