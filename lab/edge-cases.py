@@ -1079,7 +1079,9 @@ def the_worst_possible_tuesday(v: Edge):
         v.serve(v.rng.choice(["hang", "big"]))
         v.out("sudo systemd-run --unit=lab-load python3 -c 'm = bytearray(1500 << 20); import time; time.sleep(600)'; "
               "sudo systemctl start --no-block uupd.service; sleep 2", 120)
-        v.r.check(v.sleep(10), f"round {n + 1}: the PC slept while the update came")
+        # uupd holds systemd's lock against sleep while it works, so the menu's "Sleep" is refused then. Both are right; a PC that hangs is not.
+        slept, busy = v.sleep(10), "systemctl is-active uupd.service"
+        v.r.check(slept or v.out(busy) in ("active", "activating"), f"round {n + 1}: the PC {'slept' if slept else 'was not let to sleep'} while the update came")
         wait(v.rng.uniform(0, 20))
         v.ssh("sudo ip link set $(ip -o route show default | sed -E 's/.* dev ([^ ]+).*/\\1/') down", 10)
         wait(v.rng.uniform(0, 5))
