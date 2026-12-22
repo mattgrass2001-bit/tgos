@@ -1,9 +1,6 @@
-<!-- DRAFT for the release page of 0.1.9, not published. Words in CAPITALS with dashes are placeholders that the release run fills;
-     the open points are in HANDOFF-release-0.1.9.md. Raise a level only from the release run's own record. -->
-
 TGOS 0.1.9 is a research prototype: a Linux gaming system built on Bazzite, made to meet the platform requirements that anti-cheat vendors publish, legitimately. Read the [README](https://github.com/mattgrass2001-bit/tgos#readme) and the [install guide](https://github.com/mattgrass2001-bit/tgos/blob/main/docs/install-and-recovery.md) before you install it. Use a spare PC: the installation erases the disk you choose unless TGOS goes into free space next to Windows.
 
-**What was tested.** The results of 0.1.9's release run in lab VMs with a virtual TPM (VIRTUAL) are in its summary (RELEASE-RUN-SUMMARY-LINK). E-208-LIKE-LINE What is shown, and at which level, is in [docs/status.md](https://github.com/mattgrass2001-bit/tgos/blob/main/docs/status.md). The known issues of this version and of its installer are in [docs/known-issues.md](https://github.com/mattgrass2001-bit/tgos/blob/main/docs/known-issues.md).
+**What was tested.** The results of 0.1.9's release run in lab VMs with a virtual TPM (VIRTUAL) are in its summary ([judged results](https://github.com/mattgrass2001-bit/tgos/blob/main/evidence/M5/0.1.9/judged-stages.txt), [E-286 in the log of experiments](https://github.com/mattgrass2001-bit/tgos/blob/main/DEVELOPMENT.md)). This ISO was installed by hand once on an empty disk in a lab VM before it was published (E-286, VIRTUAL): the installation, the kernel key's enrolment, `tgos status` and an attestation (`met_on_virtual_tpm`, as a VM must give) passed. No real PC has been installed from it yet. What is shown, and at which level, is in [docs/status.md](https://github.com/mattgrass2001-bit/tgos/blob/main/docs/status.md). The known issues of this version and of its installer are in [docs/known-issues.md](https://github.com/mattgrass2001-bit/tgos/blob/main/docs/known-issues.md).
 
 **What changed since 0.1.8.** The level after each point says how far it was tried. UNIT: tests and build checks only, nothing booted. VIRTUAL: seen in a lab VM. PHYSICAL: seen on one real PC, the development PC. **[UNTESTED]**: nobody has tried it.
 
@@ -96,27 +93,27 @@ TGOS 0.1.9 is a research prototype: a Linux gaming system built on Bazzite, made
 - A newer GRUB now also reaches PCs whose firmware lacks Microsoft UEFI CA 2023 in its list of allowed keys (db); a shim update there waits until the firmware has that certificate. SB-5 says which (KI-260, D-217; VIRTUAL, a VM with the 2011 certificates only). Up to 0.1.8 bootupd refused every update of the boot loader on such a PC, and `bootloader-update.service` failed at each start (VIRTUAL, E-369). On a PC with an older installation, whose GRUB menu is still the one that ostree writes (`/boot/grub2/grub.cfg` is a link), the boot loader is not updated yet (KI-233; VIRTUAL). `tgos status` shows whether db has that certificate (D-080); a firmware update, or Windows' own update of the Secure Boot certificates, adds it. `sudo bootupctl status` shows which GRUB the EFI partition holds.
 - A risk that TGOS shares with Bazzite and Fedora, not seen on any PC (KI-211): Fedora's GRUB, also 2.12-84, still declares SBAT generation `grub,5`. If a shim, firmware or Windows update raises the PC's SBAT level to revoke it, shim refuses Fedora's GRUB and TGOS does not start until Secure Boot is switched off or the level is reset. Nothing in TGOS can change a signed GRUB's SBAT.
 
-**The installer ISO comes in four parts**, because GitHub takes no file of 2 GiB or more. The ISO is ISO-SIZE-GB GB. Download `ISO-NAME.part1`, `.part2`, `.part3` and `.part4` into one folder. Joining needs about JOIN-GB GB of free space; delete the parts afterwards. Join them in order and check the result against the ISO's SHA-256, `ISO-SHA256`:
+**The installer ISO comes in four parts**, because GitHub takes no file of 2 GiB or more. The ISO is 6.96 GB. Download `tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part1`, `.part2`, `.part3` and `.part4` into one folder. Joining needs about 14 GB of free space; delete the parts afterwards. Join them in order and check the result against the ISO's SHA-256, `0a4b74371cde190bdd04c80420b1f190b132b2a3726337edcd88d67e352b6633`:
 
 - **Windows** (PowerShell in that folder; not yet tried on Windows):
   ```powershell
-  cmd /c copy /b ISO-NAME.part1 + ISO-NAME.part2 + ISO-NAME.part3 + ISO-NAME.part4 ISO-NAME
-  (Get-FileHash ISO-NAME).Hash -eq 'ISO-SHA256'
+  cmd /c copy /b tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part1 + tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part2 + tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part3 + tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part4 tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso
+  (Get-FileHash tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso).Hash -eq '0a4b74371cde190bdd04c80420b1f190b132b2a3726337edcd88d67e352b6633'
   ```
   The second line must print `True`.
 - **Linux:**
   ```sh
-  cat ISO-NAME.part1 ISO-NAME.part2 ISO-NAME.part3 ISO-NAME.part4 > ISO-NAME
-  echo "ISO-SHA256  ISO-NAME" | sha256sum -c
+  cat tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part1 tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part2 tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part3 tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part4 > tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso
+  echo "0a4b74371cde190bdd04c80420b1f190b132b2a3726337edcd88d67e352b6633  tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso" | sha256sum -c
   ```
-  The second line must print `ISO-NAME: OK`.
+  The second line must print `tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso: OK`.
 
 If the check fails, download the parts again and do not use the file. `SHA256SUMS` lists the ISO's and the parts' checksums, to find a part whose download broke off; the ISO's SHA-256 above, written on this page, is the one that counts. It has been in the repository since the release run ([build record](https://github.com/mattgrass2001-bit/tgos/blob/main/evidence/M4/0.1.9/iso/artifacts.txt)).
 
 **GitHub's signature.** After publication, the project's workflow `iso.yml` joins the parts that this page serves, compares them with that SHA-256 and with the build record, and has GitHub sign the result ([D-100](https://github.com/mattgrass2001-bit/tgos/blob/main/docs/decisions.md#d-100)). With GitHub's command line tool `gh`, signed in to any GitHub account, check it:
 
 ```sh
-gh attestation verify ISO-NAME --repo mattgrass2001-bit/tgos --signer-workflow mattgrass2001-bit/tgos/.github/workflows/iso.yml --source-ref refs/heads/main --predicate-type https://github.com/mattgrass2001-bit/tgos/blob/main/docs/decisions.md#d-100
+gh attestation verify tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso --repo mattgrass2001-bit/tgos --signer-workflow mattgrass2001-bit/tgos/.github/workflows/iso.yml --source-ref refs/heads/main --predicate-type https://github.com/mattgrass2001-bit/tgos/blob/main/docs/decisions.md#d-100
 ```
 
 Then write the ISO to a USB stick, boot it in UEFI mode with Secure Boot on, and follow [the guide's section 2](https://github.com/mattgrass2001-bit/tgos/blob/main/docs/install-and-recovery.md#2-install-from-the-iso). At the first start a blue screen (MokManager) asks you to enroll the Universal Blue kernel key; the guide shows which fingerprint to compare.

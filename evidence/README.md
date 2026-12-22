@@ -28,7 +28,8 @@ Not in `M5/0.1.7`:
 
 The release run of 0.1.9 (2026-12-22, VIRTUAL, `DEVELOPMENT.md` E-286), with the same kinds of files as 0.1.7's above:
 
-- `M4/0.1.9`, the build and both ISOs (`iso/artifacts.txt`); `M5/0.1.9`, the release test, the installation (`iso`), the log of the whole run
+- `M4/0.1.9`, the build and both ISOs (`iso/artifacts.txt`); `M5/0.1.9`, the release test, the installation (`iso`), the interactive ISO installed
+  by hand (`iso-by-hand`, with pictures), the log of the whole run
   (`release-run.log`), the result of every stage from both runs of step 2 (`judged-stages.txt`), the digests of the deployments for K-11
   (`deployments.txt`) and those of the images that GitHub's checks built from the same code (`github-image-checks-candidate-4.txt`);
   `M6/tgos-dev-0.1.9`, the security suite's run that passed, and `M6/tgos-dev-0.1.9-earlier-1`, the run before it, which failed N-12
