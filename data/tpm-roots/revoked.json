@@ -32,7 +32,7 @@
  "crls": [
   {
    "url": "https://ftpm.amd.com/hsp/crl/00B20F00-fips.crl",
-   "fetched": "2026-12-16",
+   "fetched": "2026-12-22",
    "sha256": "0b2220c5046c099ea7a5922be8c613b316cfc2c0117bac82bb6958e9323695ea",
    "issuer": "CN=AMD Pluton Per-Product Factory FIPS EK ICA DFID00B20F00,O=Advanced Micro Devices Inc.,L=Santa Clara,ST=California,C=US",
    "issuer_key_sha256": "788fca1579971a0b57f6fff9250d9ac2c65e4a7444c5c8de615ba038216d1b8f",
@@ -48,7 +48,7 @@
   },
   {
    "url": "https://ftpm.amd.com/hsp/crl/00B20F40-fips.crl",
-   "fetched": "2026-12-16",
+   "fetched": "2026-12-22",
    "sha256": "376f9ef61d6ca4a0b8ea5f68c618edaf27ab83751c6e023397768eb7a90ca669",
    "issuer": "CN=AMD Pluton Per-Product Factory FIPS EK ICA DFID00B20F40,O=Advanced Micro Devices Inc.,L=Santa Clara,ST=California,C=US",
    "issuer_key_sha256": "788fca1579971a0b57f6fff9250d9ac2c65e4a7444c5c8de615ba038216d1b8f",
@@ -64,7 +64,7 @@
   },
   {
    "url": "https://ftpm.amd.com/hsp/crl/00B60F00-fips.crl",
-   "fetched": "2026-12-16",
+   "fetched": "2026-12-22",
    "sha256": "b6853892a3ebb3b81abc4870019679f23e90444027b6aa7dc71430badcbf6835",
    "issuer": "CN=AMD Pluton Per-Product Factory FIPS EK ICA DFID00B60F00,O=Advanced Micro Devices Inc.,L=Santa Clara,ST=California,C=US",
    "issuer_key_sha256": "1dbc458319874da4bd8e21b1e71a419521759eda424827dfb2a45c5aae5bd785",
@@ -79,7 +79,7 @@
   },
   {
    "url": "https://ftpm.amd.com/hsp/crl/00B60F80-fips.crl",
-   "fetched": "2026-12-16",
+   "fetched": "2026-12-22",
    "sha256": "f1a19872d056af1bccd75c31ac055e159fc1b52eb1f2b8c20c32b662dda2efc2",
    "issuer": "CN=AMD Pluton Per-Product Factory FIPS EK ICA DFID00B60F80,O=Advanced Micro Devices Inc.,L=Santa Clara,ST=California,C=US",
    "issuer_key_sha256": "89f61be188be5274d60bebea2472ed08621968b495112f410f8b25aff11cad8f",
@@ -94,7 +94,7 @@
   },
   {
    "url": "https://ftpm.amd.com/hsp/crl/00B70F00-fips.crl",
-   "fetched": "2026-12-16",
+   "fetched": "2026-12-22",
    "sha256": "78d6afe349e2f72dddfc5e040c91bce0dc5827e66944c7a7383ad6dc5b46acec",
    "issuer": "CN=AMD Pluton Per-Product Factory FIPS EK ICA DFID00B70F00,O=Advanced Micro Devices Inc.,L=Santa Clara,ST=California,C=US",
    "issuer_key_sha256": "513a9a4b55ad1bbc3ade6c3b820eb11ea7ef9c283f4082a6038ed8eb46c827b8",
@@ -109,7 +109,7 @@
   },
   {
    "url": "https://ftpm.amd.com/hsp/crl/00B20F00-non-fips.crl",
-   "fetched": "2026-12-16",
+   "fetched": "2026-12-22",
    "sha256": "ebd0ce1096fde8bf76562cb0d124bb6b70343f5c73b30926e52f155337dd0934",
    "issuer": "CN=AMD Pluton Per-Product Factory NON-FIPS EK ICA DFID00B20F00,O=Advanced Micro Devices Inc.,L=Santa Clara,ST=California,C=US",
    "issuer_key_sha256": "46dd443ee3b530698a87c279ff4eb2ec4f6c056ea9b5f72a14281a2aa010a55d",
@@ -125,7 +125,7 @@
   },
   {
    "url": "https://ftpm.amd.com/hsp/crl/00B20F40-non-fips.crl",
-   "fetched": "2026-12-16",
+   "fetched": "2026-12-22",
    "sha256": "797c8909880d056ac49ebe9c54d936f62b7b81ccfcc8a92e1cc196479160c289",
    "issuer": "CN=AMD Pluton Per-Product Factory NON-FIPS EK ICA DFID00B20F40,O=Advanced Micro Devices Inc.,L=Santa Clara,ST=California,C=US",
    "issuer_key_sha256": "46dd443ee3b530698a87c279ff4eb2ec4f6c056ea9b5f72a14281a2aa010a55d",
@@ -141,7 +141,7 @@
   },
   {
    "url": "https://ftpm.amd.com/hsp/crl/00B60F00-non-fips.crl",
-   "fetched": "2026-12-16",
+   "fetched": "2026-12-22",
    "sha256": "b91339898e9989c9470ef4eca4c7a851f848053d9ac870452deaf2e19c3868ab",
    "issuer": "CN=AMD Pluton Per-Product Factory NON-FIPS EK ICA DFID00B60F00,O=Advanced Micro Devices Inc.,L=Santa Clara,ST=California,C=US",
    "issuer_key_sha256": "453156a5301be9b7b4f429e479fc23b593b7f31a6c914ec9db63470d3d2e1ce8",
@@ -156,7 +156,7 @@
   },
   {
    "url": "https://ftpm.amd.com/hsp/crl/00B60F80-non-fips.crl",
-   "fetched": "2026-12-16",
+   "fetched": "2026-12-22",
    "sha256": "c5c130afe27db0cbed1d0a4d8659e016111f9fa2d16216951b95ce09b7a9aef8",
    "issuer": "CN=AMD Pluton Per-Product Factory NON-FIPS EK ICA DFID00B60F80,O=Advanced Micro Devices Inc.,L=Santa Clara,ST=California,C=US",
    "issuer_key_sha256": "202ca6e1f9f19c227824b6cac0cbef2758ad016a75e80a793a00611cf7931698",
@@ -171,7 +171,7 @@
   },
   {
    "url": "https://ftpm.amd.com/hsp/crl/00B70F00-non-fips.crl",
-   "fetched": "2026-12-16",
+   "fetched": "2026-12-22",
    "sha256": "c74271a84a8bbedcd09cad510d5e7ffb2da68c7ed61e8f85ce4db966bcc2475e",
    "issuer": "CN=AMD Pluton Per-Product Factory NON-FIPS EK ICA DFID00B70F00,O=Advanced Micro Devices Inc.,L=Santa Clara,ST=California,C=US",
    "issuer_key_sha256": "686e62fce8ee03f13168099e7d3b8a5d0fe66c4434f230a131dd9f6737a69a83",
@@ -186,7 +186,7 @@
   },
   {
    "url": "http://ftpm.amd.com/pki/crl/root-e3.crl",
-   "fetched": "2026-12-16",
+   "fetched": "2026-12-22",
    "sha256": "63374a53b8d4099af5513ebd6a679266995dcd4979647f17f883d3af8ca2d3b4",
    "issuer": "CN=AMD fTPM EK Root E3,O=Advanced Micro Devices\\, Inc.,ST=California,L=Santa Clara,C=US",
    "issuer_key_sha256": "713b565e08767be356d72954bd55432dd4f268a972ddd07301d4860bc6cb682e",
@@ -201,7 +201,7 @@
   },
   {
    "url": "http://ftpm.amd.com/pki/crl/root-r2.crl",
-   "fetched": "2026-12-16",
+   "fetched": "2026-12-22",
    "sha256": "51f01d8860971f55359ecac45ce4ef0f24cdb8c60576ef38a19a38b058dd5e13",
    "issuer": "CN=AMD fTPM EK Root R2,O=Advanced Micro Devices\\, Inc.,ST=California,L=Santa Clara,C=US",
    "issuer_key_sha256": "ab7c93e336bb145a92d3c3a9b7a16eac0986c8adb2c095390cabe87659e47e94",
@@ -216,397 +216,397 @@
   },
   {
    "url": "https://tsci.intel.com/content/DICE/crls/DCP_DICE_Global_RootCA.crl",
-   "fetched": "2026-12-16",
-   "sha256": "d6348c1f3b1c391186ce70f560be42276ea71f81089b6e17089ec8fda743d51a",
+   "fetched": "2026-12-22",
+   "sha256": "916f3b51308a011b3c73539d8e0b9b31ea585fc6ae8745e366afd0c22244327f",
    "issuer": "CN=DCP DICE Global Root CA,OU=www.digital-cp.com,O=Digital Content Protection LLC,L=Beaverton,ST=OR,C=US",
    "issuer_key_sha256": "fa8abeaee58b8f96f174f9950443ad4f045439323286a8b830dab718fb916cd3",
-   "issuer_name_bound": false,
+   "issuer_name_bound": true,
    "verified_with": [
     "physical/intel/DCP_DICE_Global_RootCA.cer"
    ],
-   "this_update": "2022-05-04T17:32:54Z",
+   "this_update": "2026-12-16T17:32:57Z",
    "next_update": "9999-12-31T23:59:59Z",
-   "crl_number": "1",
+   "crl_number": "2",
    "entries": 0
   },
   {
    "url": "http://pki.infineon.com/OptigaEccMfrCA000/OptigaEccMfrCA000.crl",
-   "fetched": "2026-12-16",
-   "sha256": "3b7f6349ff4f97161efc7d143b9c9703df219275064539503b3235c36893a34e",
+   "fetched": "2026-12-22",
+   "sha256": "50d0985a594762627acd9c9a8e90cea32f42081c6b61398e0683627780d4b6c6",
    "issuer": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 000,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "8fdcf95b59eafc829370929a266bb5fc3fcfe86ab5493daf08f94b2c47c3d2fa",
    "issuer_name_bound": true,
    "verified_with": [
     "intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_000.crt"
    ],
-   "this_update": "2026-12-09T16:14:52Z",
-   "next_update": "2026-12-23T16:14:52Z",
-   "crl_number": "535",
+   "this_update": "2026-12-18T16:16:16Z",
+   "next_update": "2027-01-01T16:16:16Z",
+   "crl_number": "536",
    "entries": 0
   },
   {
    "url": "http://pki.infineon.com/OptigaEccMfrCA001/OptigaEccMfrCA001.crl",
-   "fetched": "2026-12-16",
-   "sha256": "6479f27b092dc726849a932ef9947867a4af8706c371fe12663072c962d42bac",
+   "fetched": "2026-12-22",
+   "sha256": "f353b625b855c98625d0d7298c8980a3d941fc3320f474995145aba7266feb50",
    "issuer": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 001,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "34ffa4d846e8a4b6696232ab0b112b0ee131ec6c7758a806ccd4138e41d7014d",
    "issuer_name_bound": true,
    "verified_with": [
     "intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_001.crt"
    ],
-   "this_update": "2026-12-09T16:13:21Z",
-   "next_update": "2026-12-23T16:13:21Z",
-   "crl_number": "534",
+   "this_update": "2026-12-18T16:14:17Z",
+   "next_update": "2027-01-01T16:14:17Z",
+   "crl_number": "535",
    "entries": 0
   },
   {
    "url": "http://pki.infineon.com/OptigaEccMfrCA002/OptigaEccMfrCA002.crl",
-   "fetched": "2026-12-16",
-   "sha256": "e8215ba9bef451c264c47ff354c72d18eb805534a78540f020676a49b60909a7",
+   "fetched": "2026-12-22",
+   "sha256": "37bfe0044ae9dd3e3a33581d251694577c58bdddaeedb82eee6e9049fdc5a60a",
    "issuer": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 002,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "37983cd7409df4d1f999d3a93958898db95159f4400fd4ea55cd3809bf1b42e9",
    "issuer_name_bound": true,
    "verified_with": [
     "intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_002.crt"
    ],
-   "this_update": "2026-12-09T16:25:22Z",
-   "next_update": "2026-12-23T16:25:22Z",
-   "crl_number": "533",
+   "this_update": "2026-12-18T16:25:58Z",
+   "next_update": "2027-01-01T16:25:58Z",
+   "crl_number": "534",
    "entries": 0
   },
   {
    "url": "http://pki.infineon.com/OptigaEccMfrCA003/OptigaEccMfrCA003.crl",
-   "fetched": "2026-12-16",
-   "sha256": "6c17dd1232d3ac41f97a2210631b4d62e40238251dfae55387bd478e2d8b9f09",
+   "fetched": "2026-12-22",
+   "sha256": "1216ac6af1b0443695e182e63606fe4834b630bd0a97440cba7b24182ef29e44",
    "issuer": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 003,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "b0de8390dcce689a472dc5a45f0a73d190a65ba653b270f0d04584bea7f52085",
    "issuer_name_bound": true,
    "verified_with": [
     "intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_003.crt"
    ],
-   "this_update": "2026-12-09T13:43:48Z",
-   "next_update": "2026-12-23T13:43:48Z",
-   "crl_number": "486",
+   "this_update": "2026-12-18T13:44:24Z",
+   "next_update": "2027-01-01T13:44:24Z",
+   "crl_number": "487",
    "entries": 0
   },
   {
    "url": "http://pki.infineon.com/OptigaEccMfrCA004/OptigaEccMfrCA004.crl",
-   "fetched": "2026-12-16",
-   "sha256": "67fcae1212b8a76345ca3ec77ac3b3e3d3b72b456aad9546929cc5a1442b99a4",
+   "fetched": "2026-12-22",
+   "sha256": "9fa2198ce277f497a268d94ba0bf6207b85ebf41b85b95ebac3b082fa4bcb05b",
    "issuer": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 004,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "98f4408c1760d37ec97fc85d622fde5e529ebd5c97e207ce378f93ec1539d14a",
    "issuer_name_bound": true,
    "verified_with": [
     "intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_004.crt"
    ],
-   "this_update": "2026-12-09T13:37:51Z",
-   "next_update": "2026-12-23T13:37:51Z",
-   "crl_number": "486",
+   "this_update": "2026-12-18T13:38:19Z",
+   "next_update": "2027-01-01T13:38:19Z",
+   "crl_number": "487",
    "entries": 0
   },
   {
    "url": "http://pki.infineon.com/OptigaEccMfrCA005/OptigaEccMfrCA005.crl",
-   "fetched": "2026-12-16",
-   "sha256": "a3be4878417dbdb1612eea84754fe3889654a8513874f5fec28af2d1412dc672",
+   "fetched": "2026-12-22",
+   "sha256": "162e61fc0d2b3757492142d226dc4586213db9d1ed1e14cf7ffe13a704626442",
    "issuer": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 005,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "75b87b804180769b2f30f249b202afab068b80d1f54d74af288d10fe5f5de0b6",
    "issuer_name_bound": true,
    "verified_with": [
     "intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_005.crt"
    ],
-   "this_update": "2026-12-09T13:41:06Z",
-   "next_update": "2026-12-23T13:41:06Z",
-   "crl_number": "486",
+   "this_update": "2026-12-18T13:41:40Z",
+   "next_update": "2027-01-01T13:41:40Z",
+   "crl_number": "487",
    "entries": 0
   },
   {
    "url": "http://pki.infineon.com/OptigaEccMfrCA006/OptigaEccMfrCA006.crl",
-   "fetched": "2026-12-16",
-   "sha256": "5c50dea358c357926223ec41fe3e156aff261861fe002a0e72922f004775137e",
+   "fetched": "2026-12-22",
+   "sha256": "698d1e2b7af1ceaa37aa6e76f6cf318bdc89eba61bf58dd801c87efc287d4819",
    "issuer": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 006,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "1da1ff07160a90c3d80bcab187dc7c4b15cb2889a1ea732f0ba951f64511d915",
    "issuer_name_bound": true,
    "verified_with": [
     "intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_006.crt"
    ],
-   "this_update": "2026-12-09T13:42:34Z",
-   "next_update": "2026-12-23T13:42:34Z",
-   "crl_number": "486",
+   "this_update": "2026-12-18T13:42:57Z",
+   "next_update": "2027-01-01T13:42:57Z",
+   "crl_number": "487",
    "entries": 0
   },
   {
    "url": "http://pki.infineon.com/OptigaEccMfrCA007/OptigaEccMfrCA007.crl",
-   "fetched": "2026-12-16",
-   "sha256": "63354e9abc26cc602dd43f9c2b7f31861c06799dcaff8ae1493370e1416ef375",
+   "fetched": "2026-12-22",
+   "sha256": "cde88fbbcb61a2bf20d681328548a8b4b9907bb22ce06dfd566183b8707d2bfa",
    "issuer": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 007,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "9b8af9d42abcd355465dd9070bc10d2dd4b14e774425f09276ccb369e794871b",
    "issuer_name_bound": true,
    "verified_with": [
     "intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_007.crt"
    ],
-   "this_update": "2026-12-09T13:36:21Z",
-   "next_update": "2026-12-23T13:36:21Z",
-   "crl_number": "428",
+   "this_update": "2026-12-18T13:36:52Z",
+   "next_update": "2027-01-01T13:36:52Z",
+   "crl_number": "429",
    "entries": 0
   },
   {
    "url": "http://pki.infineon.com/OptigaEccMfrCA008/OptigaEccMfrCA008.crl",
-   "fetched": "2026-12-16",
-   "sha256": "f9f77ce12fa7c571cdace54ad3b437261019e65d52d5bdfe6c4360d33f00d2a4",
+   "fetched": "2026-12-22",
+   "sha256": "be48a030d4ae0ec5716e36d8b84ba9b2fc8fc7620c4c5ca36495c4844eefce90",
    "issuer": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 008,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "30f4593cc2030a6e9cbcf1de6fe2a3ccb8deb535fe86df7db84a009743b330b7",
    "issuer_name_bound": true,
    "verified_with": [
     "intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_008.crt"
    ],
-   "this_update": "2026-12-09T13:26:56Z",
-   "next_update": "2026-12-23T13:26:56Z",
-   "crl_number": "428",
+   "this_update": "2026-12-18T13:27:40Z",
+   "next_update": "2027-01-01T13:27:40Z",
+   "crl_number": "429",
    "entries": 0
   },
   {
    "url": "http://pki.infineon.com/OptigaEccMfrCA009/OptigaEccMfrCA009.crl",
-   "fetched": "2026-12-16",
-   "sha256": "09272245d578feda55e4675ce8275e9a7a3f41103242d5fb42f18602bfde0703",
+   "fetched": "2026-12-22",
+   "sha256": "1d90e788171dfcbc723f0ec8c26c033683ab1a2c0db1cdc32836f99267948719",
    "issuer": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 009,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "d134232648356a29c90e841f1f0c0cca6b18e8eee8d1400ed68b61d57b775f6d",
    "issuer_name_bound": true,
    "verified_with": [
     "intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_009.crt"
    ],
-   "this_update": "2026-12-09T13:28:20Z",
-   "next_update": "2026-12-23T13:28:20Z",
-   "crl_number": "428",
+   "this_update": "2026-12-18T13:29:06Z",
+   "next_update": "2027-01-01T13:29:06Z",
+   "crl_number": "429",
    "entries": 0
   },
   {
    "url": "http://pki.infineon.com/OptigaEccMfrCA010/OptigaEccMfrCA010.crl",
-   "fetched": "2026-12-16",
-   "sha256": "0704a6c7a2491d7f48934b900e1b692050f261c7bd53f5fecd8ce2efd6d11e2e",
+   "fetched": "2026-12-22",
+   "sha256": "29aa396ba46488ffe383c49f3bb865d9354879e1fbc264018fc49db9fc9bea4b",
    "issuer": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 010,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "c36023d9c2b6b0d2a11ffdc39469cf545737b05c48229d686712e35c7e89feda",
    "issuer_name_bound": true,
    "verified_with": [
     "intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_010.crt"
    ],
-   "this_update": "2026-12-09T13:29:42Z",
-   "next_update": "2026-12-23T13:29:42Z",
-   "crl_number": "428",
+   "this_update": "2026-12-18T13:30:30Z",
+   "next_update": "2027-01-01T13:30:30Z",
+   "crl_number": "429",
    "entries": 0
   },
   {
    "url": "http://pki.infineon.com/OptigaEccMfrCA011/OptigaEccMfrCA011.crl",
-   "fetched": "2026-12-16",
-   "sha256": "5d254d73288388aef9261258f5aa0356a20d190c35342e0b4b8985ebd3d10482",
+   "fetched": "2026-12-22",
+   "sha256": "273ebcb054d6c606c737e4fae9e904c63a2b8e61ea586542ef053c1fa8c1e2ce",
    "issuer": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 011,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "8bd6e6b3871cb99354e4fc0064ce6d8947d39c4d3bb5d9a4222ad7af1c619ca7",
    "issuer_name_bound": true,
    "verified_with": [
     "intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_011.crt"
    ],
-   "this_update": "2026-12-09T13:43:07Z",
-   "next_update": "2026-12-23T13:43:07Z",
-   "crl_number": "428",
+   "this_update": "2026-12-18T13:43:40Z",
+   "next_update": "2027-01-01T13:43:40Z",
+   "crl_number": "429",
    "entries": 0
   },
   {
    "url": "http://pki.infineon.com/OptigaEccMfrCA012/OptigaEccMfrCA012.crl",
-   "fetched": "2026-12-16",
-   "sha256": "0cd8956705e4ea5aa6319088252d792567fb8694a10e97b8432a617a3d9f4ba1",
+   "fetched": "2026-12-22",
+   "sha256": "91dadf9e8ebbe9dbb0aeec9bd4ca02505e514471680c116ba58fd4e5c7e2edeb",
    "issuer": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 012,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "38ebb89e8c3e95f7ae5ef94cbc78f80c156bac4878d9b060091b3932fe548668",
    "issuer_name_bound": true,
    "verified_with": [
     "intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_012.crt"
    ],
-   "this_update": "2026-12-10T04:18:02Z",
-   "next_update": "2026-12-24T04:18:02Z",
-   "crl_number": "427",
+   "this_update": "2026-12-19T04:18:40Z",
+   "next_update": "2027-01-02T04:18:40Z",
+   "crl_number": "428",
    "entries": 0
   },
   {
    "url": "http://pki.infineon.com/OptigaEccMfrCA013/OptigaEccMfrCA013.crl",
-   "fetched": "2026-12-16",
-   "sha256": "592a1e8b1f3ef2258d9426213532c16ed7f130a2ad328278811045a85638bc68",
+   "fetched": "2026-12-22",
+   "sha256": "81966293a96d1c939edf5a4c826669fe07fb9f1127feaa21509623eac1aed405",
    "issuer": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 013,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "cef0f35fbad91adbf2856296e523339ab5f10fa37a29a73e448db3aad2f997b5",
    "issuer_name_bound": true,
    "verified_with": [
     "intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_013.crt"
    ],
-   "this_update": "2026-12-10T04:15:32Z",
-   "next_update": "2026-12-24T04:15:32Z",
-   "crl_number": "427",
+   "this_update": "2026-12-19T04:15:38Z",
+   "next_update": "2027-01-02T04:15:38Z",
+   "crl_number": "428",
    "entries": 0
   },
   {
    "url": "http://pki.infineon.com/OptigaEccMfrCA016/OptigaEccMfrCA016.crl",
-   "fetched": "2026-12-16",
-   "sha256": "0e64a116f0c5db6e5094218e6860b73488c2025d287f5627a6a8dc4ac4376ecf",
+   "fetched": "2026-12-22",
+   "sha256": "c3166d9f6ac24dd272befb7645e91d65c56e5d7bcab9a4b91710bd0f2472ef04",
    "issuer": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 016,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "4af90bad78a642d46a651ff7f5d759d006c0a688faee9c279b0f1904b421cfa2",
    "issuer_name_bound": true,
    "verified_with": [
     "intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_016.crt"
    ],
-   "this_update": "2026-12-10T04:17:32Z",
-   "next_update": "2026-12-24T04:17:32Z",
-   "crl_number": "427",
+   "this_update": "2026-12-19T04:17:59Z",
+   "next_update": "2027-01-02T04:17:59Z",
+   "crl_number": "428",
    "entries": 0
   },
   {
    "url": "http://pki.infineon.com/OptigaEccMfrCA017/OptigaEccMfrCA017.crl",
-   "fetched": "2026-12-16",
-   "sha256": "4fd4de0eddbe43620be1d0a38a7f29babafc626138cb8104ccb661a298ffde3f",
+   "fetched": "2026-12-22",
+   "sha256": "e2fe46be0e20babc8a346816b3151187f9879d6805d386c7c26dac656c7b7766",
    "issuer": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 017,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "c8d9de1305386c2f866afe000476bcc0295d1b63933c6e6abca4a49c0a70fa20",
    "issuer_name_bound": true,
    "verified_with": [
     "intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_017.crt"
    ],
-   "this_update": "2026-12-09T13:22:40Z",
-   "next_update": "2026-12-23T13:22:40Z",
-   "crl_number": "396",
+   "this_update": "2026-12-18T13:23:26Z",
+   "next_update": "2027-01-01T13:23:26Z",
+   "crl_number": "397",
    "entries": 0
   },
   {
    "url": "http://pki.infineon.com/OptigaEccMfrCA018/OptigaEccMfrCA018.crl",
-   "fetched": "2026-12-16",
-   "sha256": "d6aaad21d3e0001748d76f5dee14c7b8bf95d6ed9f6be58b70f2d557b0c6335a",
+   "fetched": "2026-12-22",
+   "sha256": "eb5f8a19dffb6f56e27559f9f1d129f66cb4646bd6e79294d2ac8d2893300efe",
    "issuer": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 018,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "c67c27fdbdd2cbe8bc0d330b4f348b846abfff06abda2e000ef495ecd0a04a29",
    "issuer_name_bound": true,
    "verified_with": [
     "intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_018.crt"
    ],
-   "this_update": "2026-12-09T13:18:40Z",
-   "next_update": "2026-12-23T13:18:40Z",
-   "crl_number": "396",
+   "this_update": "2026-12-18T13:19:15Z",
+   "next_update": "2027-01-01T13:19:15Z",
+   "crl_number": "397",
    "entries": 0
   },
   {
    "url": "http://pki.infineon.com/OptigaEccMfrCA019/OptigaEccMfrCA019.crl",
-   "fetched": "2026-12-16",
-   "sha256": "8279633e572fc9d09e10d23f7fa82a927425c3e42180ee145557527ea59a98e9",
+   "fetched": "2026-12-22",
+   "sha256": "0f68313f27fc04a3082fd09fe4327b54f087204c6f120c0960b6b18665944382",
    "issuer": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 019,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "3b0e06f982f224adf85b4651f48ebfc59ceec576855dd5b601de5bed219cf56d",
    "issuer_name_bound": true,
    "verified_with": [
     "intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_019.crt"
    ],
-   "this_update": "2026-12-09T13:19:57Z",
-   "next_update": "2026-12-23T13:19:57Z",
-   "crl_number": "396",
+   "this_update": "2026-12-18T13:20:44Z",
+   "next_update": "2027-01-01T13:20:44Z",
+   "crl_number": "397",
    "entries": 0
   },
   {
    "url": "http://pki.infineon.com/OptigaEccMfrCA020/OptigaEccMfrCA020.crl",
-   "fetched": "2026-12-16",
-   "sha256": "5e9714d4fa70b5cbb721274bb31bc36ad55355e55ba9a6ae1adb05c4aac765c0",
+   "fetched": "2026-12-22",
+   "sha256": "b2a25338d758cd3ecbb655a3ac51d93be29b5cf9020d28426c7f6ea0e51526cc",
    "issuer": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 020,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "0b318d02cd61173a930b294eba99550210e90ae33fa61c1d8ba792aefa53c98e",
    "issuer_name_bound": true,
    "verified_with": [
     "intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_020.crt"
    ],
-   "this_update": "2026-12-09T13:44:25Z",
-   "next_update": "2026-12-23T13:44:25Z",
-   "crl_number": "396",
+   "this_update": "2026-12-18T13:45:00Z",
+   "next_update": "2027-01-01T13:45:00Z",
+   "crl_number": "397",
    "entries": 0
   },
   {
    "url": "http://pki.infineon.com/OptigaEccMfrCA021/OptigaEccMfrCA021.crl",
-   "fetched": "2026-12-16",
-   "sha256": "65eb1a15aacffb02f4ffbd1b17290988d9fce42242d4fa2619fb8dad1b1f01bb",
+   "fetched": "2026-12-22",
+   "sha256": "d7f787221df7d4ca47ea7112c706ccd75807c1eacd69c387109f2c5e90aa1b7e",
    "issuer": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 021,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "3183df5dd4642d5306f2f062ebf65b2d9cf75d574040e1897d8a097816a3b3e6",
    "issuer_name_bound": true,
    "verified_with": [
     "intermediates/infineon/OptigaEccMfrCA021.crt"
    ],
-   "this_update": "2026-12-09T13:23:27Z",
-   "next_update": "2026-12-23T13:23:27Z",
-   "crl_number": "396",
+   "this_update": "2026-12-18T13:24:10Z",
+   "next_update": "2027-01-01T13:24:10Z",
+   "crl_number": "397",
    "entries": 0
   },
   {
    "url": "http://pki.infineon.com/OptigaEccMfrCA022/OptigaEccMfrCA022.crl",
-   "fetched": "2026-12-16",
-   "sha256": "2f63ff722d12c9b0dc6dbdc70183c6726cf66bcadd1cfc98860c67c03b92a9c4",
+   "fetched": "2026-12-22",
+   "sha256": "ea47606ab61bccbd5a00eeb29d1854613ed9eac5f0accad877ec106e93ba567c",
    "issuer": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 022,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "6352f4b873b50cd971f6a84d96afc23171b9ae989a5d5f9874c444b4b09a7cc6",
    "issuer_name_bound": true,
    "verified_with": [
     "intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_022.crt"
    ],
-   "this_update": "2026-12-09T13:21:24Z",
-   "next_update": "2026-12-23T13:21:24Z",
-   "crl_number": "397",
+   "this_update": "2026-12-18T13:22:04Z",
+   "next_update": "2027-01-01T13:22:04Z",
+   "crl_number": "398",
    "entries": 0
   },
   {
    "url": "http://pki.infineon.com/OptigaEccMfrCA023/OptigaEccMfrCA023.crl",
-   "fetched": "2026-12-16",
-   "sha256": "c088a02e7ca886f5466d382e95d468c94cdf0b7fcb7ea7a24b849241d910a5a5",
+   "fetched": "2026-12-22",
+   "sha256": "2a5ed3edc753bdc75e3e9e0fc05a92ab61cee2c37b00c6878dafba27232cb93d",
    "issuer": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 023,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "2bb6f7f60193dbbd85ba96f86d9f864bebf09b373399ad714d1b325c84cbc21b",
    "issuer_name_bound": true,
    "verified_with": [
     "intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_023.crt"
    ],
-   "this_update": "2026-12-09T13:34:55Z",
-   "next_update": "2026-12-23T13:34:55Z",
-   "crl_number": "396",
+   "this_update": "2026-12-18T13:35:30Z",
+   "next_update": "2027-01-01T13:35:30Z",
+   "crl_number": "397",
    "entries": 0
   },
   {
    "url": "http://pki.infineon.com/OptigaEccMfrCA024/OptigaEccMfrCA024.crl",
-   "fetched": "2026-12-16",
-   "sha256": "ba25d5c08dfe002be81e014c0ecc4ce277413fcbb36e570c8de5949122222a3a",
+   "fetched": "2026-12-22",
+   "sha256": "ff204133de5584f8620fcd28da56106c15da476fe66b242e5d4c06f8c3d215ce",
    "issuer": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 024,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "3de9dd5c8df0ac42a1de1ef6eabaf765dacee75fb87a718436940999a1d7cda2",
    "issuer_name_bound": true,
    "verified_with": [
     "intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_024.crt"
    ],
-   "this_update": "2026-12-09T13:21:58Z",
-   "next_update": "2026-12-23T13:21:58Z",
-   "crl_number": "396",
+   "this_update": "2026-12-18T13:22:41Z",
+   "next_update": "2027-01-01T13:22:41Z",
+   "crl_number": "397",
    "entries": 0
   },
   {
    "url": "http://pki.infineon.com/OptigaEccMfrCA025/OptigaEccMfrCA025.crl",
-   "fetched": "2026-12-16",
-   "sha256": "cd21099bbc1131ee8138a98bcaa2ee9396a41ce4e9aecb0c0a1d0688e9124a55",
+   "fetched": "2026-12-22",
+   "sha256": "3ea8d0a6630a5279b4c0e509fbbebeb54b4458d48533fcb0dcc37c1d53384a8c",
    "issuer": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 025,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "2c5482943f01f6d046c7a2b0cc4e38626d077411ff8b58e1e6c7970ecc49b3d0",
    "issuer_name_bound": true,
    "verified_with": [
     "intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_025.crt"
    ],
-   "this_update": "2026-12-09T13:32:49Z",
-   "next_update": "2026-12-23T13:32:49Z",
-   "crl_number": "396",
+   "this_update": "2026-12-18T13:33:28Z",
+   "next_update": "2027-01-01T13:33:28Z",
+   "crl_number": "397",
    "entries": 0
   },
   {
    "url": "http://pki.infineon.com/OptigaEccMfrCA026/OptigaEccMfrCA026.crl",
-   "fetched": "2026-12-16",
-   "sha256": "b8a72fa4d16af7faa305326a1dfb1c95d50afc01ff80ce7970b934d12e91d129",
+   "fetched": "2026-12-22",
+   "sha256": "1043c5dceac9a3b8f42471271d3d1f3673ab3fb02da4335e158553f911b883c3",
    "issuer": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 026,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "16f79b3e3ce05514e16563ff1bd97a3a4715c1de75b840b7c10a5fa31ad364dd",
    "issuer_name_bound": true,
    "verified_with": [
     "intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_026.crt"
    ],
-   "this_update": "2026-12-09T13:24:02Z",
-   "next_update": "2026-12-23T13:24:02Z",
-   "crl_number": "396",
+   "this_update": "2026-12-18T13:24:46Z",
+   "next_update": "2027-01-01T13:24:46Z",
+   "crl_number": "397",
    "entries": 0
   },
   {
    "url": "http://pki.infineon.com/OptigaEccMfrCA029/OptigaEccMfrCA029.crl",
-   "fetched": "2026-12-16",
+   "fetched": "2026-12-22",
    "sha256": "1f1ca430db90e24fed96094c8df10c3ac1c3092242aeb9a06cb267f8cc97c9c5",
    "issuer": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 029,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "942da2973e3523889c0766925767f3b207300838a67523b293bced843e59c53a",
@@ -622,7 +622,7 @@
   },
   {
    "url": "http://pki.infineon.com/OptigaEccMfrCA030/OptigaEccMfrCA030.crl",
-   "fetched": "2026-12-16",
+   "fetched": "2026-12-22",
    "sha256": "58efaddb2ec8558c618488c34078d0a50d2cbf84f391730474949c5517a2b89f",
    "issuer": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 030,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "fa502c06ec1a5e66e59a27f6119341749561fba8fc01d8ab7d3a749f9e0b8a66",
@@ -638,7 +638,7 @@
   },
   {
    "url": "http://pki.infineon.com/OptigaEccMfrCA033/OptigaEccMfrCA033.crl",
-   "fetched": "2026-12-16",
+   "fetched": "2026-12-22",
    "sha256": "5c14b96f3d42d66b8a046ea99b4f2adace8308c1e86e8df8de5a40f8144ba5ed",
    "issuer": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 033,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "daeee0f4dabc4f5ebde77380d88fdbfde4cf6438aa458397376dcbde2bcaf424",
@@ -654,7 +654,7 @@
   },
   {
    "url": "http://pki.infineon.com/OptigaEccMfrCA034/OptigaEccMfrCA034.crl",
-   "fetched": "2026-12-16",
+   "fetched": "2026-12-22",
    "sha256": "627c17672003fbb51167b7959250fe08d36b37c391be7c1f83b3450daac7ae37",
    "issuer": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 034,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "61e3740e9bdc788db0135746f29f0fd54586463f35d2a35131d1603235d6bd82",
@@ -670,7 +670,7 @@
   },
   {
    "url": "http://pki.infineon.com/OptigaEccMfrCA035/OptigaEccMfrCA035.crl",
-   "fetched": "2026-12-16",
+   "fetched": "2026-12-22",
    "sha256": "99ffa33533d8ea64f15aba5bb3900661880263c5dd2e0781e8dc03eb12418e47",
    "issuer": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 035,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "a03396a3b56fb22413c3fc2cdfded1d83197d55b0bc7f813d8fe6756cc1e4577",
@@ -686,7 +686,7 @@
   },
   {
    "url": "http://pki.infineon.com/OptigaEccMfrCA036/OptigaEccMfrCA036.crl",
-   "fetched": "2026-12-16",
+   "fetched": "2026-12-22",
    "sha256": "70e180bf5527348272bcc900d8b78d3bca93dd0c96824b116525c533c76b0269",
    "issuer": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 036,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "b5dae2fdea8f6b8217dafc0857b105f03cb58e6df353c6f9b6a9e8eb6e267541",
@@ -702,7 +702,7 @@
   },
   {
    "url": "http://pki.infineon.com/OptigaEccRootCA2/OptigaEccRootCA2.crl",
-   "fetched": "2026-12-16",
+   "fetched": "2026-12-22",
    "sha256": "06740e8d3e6dd9daed10005f085345b82ee194a4df971ddacc74398c03cdf58c",
    "issuer": "CN=Infineon OPTIGA(TM) ECC Root CA 2,OU=OPTIGA(TM) Devices,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "f21c8db44a3df3a43465230d30846f5fea08afa4428b982ff922065528c81f19",
@@ -717,7 +717,7 @@
   },
   {
    "url": "http://pki.infineon.com/OptigaEccRootCA3/OptigaEccRootCA3.crl",
-   "fetched": "2026-12-16",
+   "fetched": "2026-12-22",
    "sha256": "8093ee78809d46de435cd6a0f340a6b675cb2909b8c105dbd612e55b00d47048",
    "issuer": "CN=Infineon OPTIGA(TM) ECC Root CA 3,OU=OPTIGA(TM) Devices,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "78cd04d396b5de0fb15ade38c8fd6d752dd692956a286f2dc9fc5d434256aacb",
@@ -732,7 +732,7 @@
   },
   {
    "url": "http://pki.infineon.com/OptigaEccRootCA/OptigaEccRootCA.crl",
-   "fetched": "2026-12-16",
+   "fetched": "2026-12-22",
    "sha256": "e0bfc4e8c0d04bcba9b06b6971651a25b57358e0d1da3eaad27d8c19bcbc4a87",
    "issuer": "CN=Infineon OPTIGA(TM) ECC Root CA,OU=OPTIGA(TM) Devices,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "ce5183a19d6fe79a6c1b058cfa700379f67d587a8afd0f51621e82d9f00c5a28",
@@ -747,382 +747,382 @@
   },
   {
    "url": "http://pki.infineon.com/OptigaRsaMfrCA000/OptigaRsaMfrCA000.crl",
-   "fetched": "2026-12-16",
-   "sha256": "927c9c38bbade2e38df83c2d60522d5eba54fa5504fe8e7ec53ed0af853ccee1",
+   "fetched": "2026-12-22",
+   "sha256": "d6de17b799fbc6a38f2e5ab83ac0cb3f500d65475b2cf56f8576c639faeb1a15",
    "issuer": "CN=Infineon OPTIGA(TM) RSA Manufacturing CA 000,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "4de19c5e36c2878ecccf96099391382cedaf6296ae5bb000da92f0944c3ff4d4",
    "issuer_name_bound": true,
    "verified_with": [
     "intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_000.crt"
    ],
-   "this_update": "2026-12-09T16:12:51Z",
-   "next_update": "2026-12-23T16:12:51Z",
-   "crl_number": "534",
+   "this_update": "2026-12-18T16:13:31Z",
+   "next_update": "2027-01-01T16:13:31Z",
+   "crl_number": "535",
    "entries": 0
   },
   {
    "url": "http://pki.infineon.com/OptigaRsaMfrCA001/OptigaRsaMfrCA001.crl",
-   "fetched": "2026-12-16",
-   "sha256": "712c4b380ab2c8fee2a029d3b60e425033e8334348c23baf31ae2a00c34c229f",
+   "fetched": "2026-12-22",
+   "sha256": "41e16e742b87221124712b207e0da1b172e40eec9b4914f946858259c19ece72",
    "issuer": "CN=Infineon OPTIGA(TM) RSA Manufacturing CA 001,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "5f65f8e7637b8731fd5d808daede1e504287a2d49a10267d0c9060fb5e9762a3",
    "issuer_name_bound": true,
    "verified_with": [
     "intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_001.crt"
    ],
-   "this_update": "2026-12-09T16:14:21Z",
-   "next_update": "2026-12-23T16:14:21Z",
-   "crl_number": "535",
+   "this_update": "2026-12-18T16:15:41Z",
+   "next_update": "2027-01-01T16:15:41Z",
+   "crl_number": "536",
    "entries": 0
   },
   {
    "url": "http://pki.infineon.com/OptigaRsaMfrCA002/OptigaRsaMfrCA002.crl",
-   "fetched": "2026-12-16",
-   "sha256": "12f78391e4b8f0c3ecdb3e0a17751e751b60292223675bc676057e041d12d760",
+   "fetched": "2026-12-22",
+   "sha256": "5da0bc24097b44078eb0e56eec38c67fa49f8eb057c68adad8942d6cc14ffe86",
    "issuer": "CN=Infineon OPTIGA(TM) RSA Manufacturing CA 002,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "bd74f926eecbbfa9f733d8f526759eb7b6040e2b839e93646765b42903c85bc2",
    "issuer_name_bound": true,
    "verified_with": [
     "intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_002.crt"
    ],
-   "this_update": "2026-12-09T16:13:51Z",
-   "next_update": "2026-12-23T16:13:51Z",
-   "crl_number": "532",
+   "this_update": "2026-12-18T16:14:59Z",
+   "next_update": "2027-01-01T16:14:59Z",
+   "crl_number": "533",
    "entries": 0
   },
   {
    "url": "http://pki.infineon.com/OptigaRsaMfrCA003/OptigaRsaMfrCA003.crl",
-   "fetched": "2026-12-16",
-   "sha256": "6e29cdf9358b1fcf5cc397e11a33cae621baa6ce33f84e58b128a66f689ceb94",
+   "fetched": "2026-12-22",
+   "sha256": "664e899c242eb3d5d133093832acf2f7c52a35c268d61187eb2620e5d5fd7108",
    "issuer": "CN=Infineon OPTIGA(TM) RSA Manufacturing CA 003,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "7d396eb9f18b615c16c5a96a227c397c94f5452d9a5a725d241afb8a55cae0a9",
    "issuer_name_bound": true,
    "verified_with": [
     "intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_003.crt"
    ],
-   "this_update": "2026-12-09T13:35:39Z",
-   "next_update": "2026-12-23T13:35:39Z",
-   "crl_number": "486",
+   "this_update": "2026-12-18T13:36:13Z",
+   "next_update": "2027-01-01T13:36:13Z",
+   "crl_number": "487",
    "entries": 0
   },
   {
    "url": "http://pki.infineon.com/OptigaRsaMfrCA004/OptigaRsaMfrCA004.crl",
-   "fetched": "2026-12-16",
-   "sha256": "4f112ae748ea463ca8c09bd6fd1df33b66e858217e893890efa9f4d3b859cce4",
+   "fetched": "2026-12-22",
+   "sha256": "bd380a4fc5436bf76030b379ccb35651ad206d65b55d452b9574b8e9f237eb1f",
    "issuer": "CN=Infineon OPTIGA(TM) RSA Manufacturing CA 004,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "6e5589b83a23e14dd122c94af6f2818ee3af945426894a08415f0dc47ba69fd4",
    "issuer_name_bound": true,
    "verified_with": [
     "intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_004.crt"
    ],
-   "this_update": "2026-12-09T13:37:06Z",
-   "next_update": "2026-12-23T13:37:06Z",
-   "crl_number": "486",
+   "this_update": "2026-12-18T13:37:35Z",
+   "next_update": "2027-01-01T13:37:35Z",
+   "crl_number": "487",
    "entries": 0
   },
   {
    "url": "http://pki.infineon.com/OptigaRsaMfrCA005/OptigaRsaMfrCA005.crl",
-   "fetched": "2026-12-16",
-   "sha256": "add62d46293e5d4a2fa09b3634d86342252505377b19587f43d952b4d3390f95",
+   "fetched": "2026-12-22",
+   "sha256": "1c5c98d3fa73c5de3c11fbe6c6ffe57b355c8979406f80a3c68f8846e983a7ef",
    "issuer": "CN=Infineon OPTIGA(TM) RSA Manufacturing CA 005,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "b54852b750ce3ea6ffcf96a24814e2cd4795b85862d0717c377d81955060748f",
    "issuer_name_bound": true,
    "verified_with": [
     "intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_005.crt"
    ],
-   "this_update": "2026-12-09T13:39:28Z",
-   "next_update": "2026-12-23T13:39:28Z",
-   "crl_number": "486",
+   "this_update": "2026-12-18T13:39:58Z",
+   "next_update": "2027-01-01T13:39:58Z",
+   "crl_number": "487",
    "entries": 0
   },
   {
    "url": "http://pki.infineon.com/OptigaRsaMfrCA006/OptigaRsaMfrCA006.crl",
-   "fetched": "2026-12-16",
-   "sha256": "ce8d920ee9edc8ba5c029cb561a4448c7d7a8dab1374bfbed72ff7f525eea2ed",
+   "fetched": "2026-12-22",
+   "sha256": "18bc04636ed5a4daa7dd8c0805e279de1be228fd4d1e151d3613e6e225abbc0e",
    "issuer": "CN=Infineon OPTIGA(TM) RSA Manufacturing CA 006,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "29f0dd18a02377e2a8748af7ae7daf7ab83df51bc092e6c463dd728a51e523cd",
    "issuer_name_bound": true,
    "verified_with": [
     "intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_006.crt"
    ],
-   "this_update": "2026-12-09T13:41:53Z",
-   "next_update": "2026-12-23T13:41:53Z",
-   "crl_number": "486",
+   "this_update": "2026-12-18T13:42:22Z",
+   "next_update": "2027-01-01T13:42:22Z",
+   "crl_number": "487",
    "entries": 0
   },
   {
    "url": "http://pki.infineon.com/OptigaRsaMfrCA007/OptigaRsaMfrCA007.crl",
-   "fetched": "2026-12-16",
-   "sha256": "cf7503cf05ddc8e12852b67bccbbb2e79af1c29756a21426368e193ef63f970e",
+   "fetched": "2026-12-22",
+   "sha256": "af57eb2f07711fbb6ac7b73042fe60b6d23a42d5d0ce2852489d1880e965e5a2",
    "issuer": "CN=Infineon OPTIGA(TM) RSA Manufacturing CA 007,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "575a26855fe72277bb9fe7d508fbb9385c16342398c1e3b711d5367bd7b3bced",
    "issuer_name_bound": true,
    "verified_with": [
     "intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_007.crt"
    ],
-   "this_update": "2026-12-09T13:24:44Z",
-   "next_update": "2026-12-23T13:24:44Z",
-   "crl_number": "428",
+   "this_update": "2026-12-18T13:25:27Z",
+   "next_update": "2027-01-01T13:25:27Z",
+   "crl_number": "429",
    "entries": 0
   },
   {
    "url": "http://pki.infineon.com/OptigaRsaMfrCA008/OptigaRsaMfrCA008.crl",
-   "fetched": "2026-12-16",
-   "sha256": "e44c7ad507ce5ad716fb3229a4ce1895c3df696ee7711271b86bfdf5c220142c",
+   "fetched": "2026-12-22",
+   "sha256": "db12759d85195398eb70d7e03582060e7ccac2270d28ac464872c1b0bb22521d",
    "issuer": "CN=Infineon OPTIGA(TM) RSA Manufacturing CA 008,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "39d4a346df3ba473d5d3e7b33a2f0b32d90f7c6ef706fb5c3e16a2fd2dd6fe46",
    "issuer_name_bound": true,
    "verified_with": [
     "intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_008.crt"
    ],
-   "this_update": "2026-12-09T13:25:23Z",
-   "next_update": "2026-12-23T13:25:23Z",
-   "crl_number": "428",
+   "this_update": "2026-12-18T13:26:05Z",
+   "next_update": "2027-01-01T13:26:05Z",
+   "crl_number": "429",
    "entries": 0
   },
   {
    "url": "http://pki.infineon.com/OptigaRsaMfrCA009/OptigaRsaMfrCA009.crl",
-   "fetched": "2026-12-16",
-   "sha256": "733747482cc05922c2f79123b57102ed2affc15763f8595cdb01b5a5f2fdfe70",
+   "fetched": "2026-12-22",
+   "sha256": "f0892973dc1a47adc46dd43efa000d4839453c5ef04e65291505aeb35e9a1e45",
    "issuer": "CN=Infineon OPTIGA(TM) RSA Manufacturing CA 009,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "a213b0ff53bc8ee3bf5cc740189d156f9d226c58fe517e3e64e6b664831c5790",
    "issuer_name_bound": true,
    "verified_with": [
     "intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_009.crt"
    ],
-   "this_update": "2026-12-09T13:27:35Z",
-   "next_update": "2026-12-23T13:27:35Z",
-   "crl_number": "428",
+   "this_update": "2026-12-18T13:28:26Z",
+   "next_update": "2027-01-01T13:28:26Z",
+   "crl_number": "429",
    "entries": 0
   },
   {
    "url": "http://pki.infineon.com/OptigaRsaMfrCA010/OptigaRsaMfrCA010.crl",
-   "fetched": "2026-12-16",
-   "sha256": "b3c40e6cb33b53a7a852ba657642bbf4bf35773adb462e015198e759b1aa506e",
+   "fetched": "2026-12-22",
+   "sha256": "15edbb266c461973c9e7636ab0738294c3b8815db79f76d89f0b136b57e593a1",
    "issuer": "CN=Infineon OPTIGA(TM) RSA Manufacturing CA 010,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "c964952c490a11e35ccb8867db286fb4bdb33faef757ddf9c1111e68d3d38a4c",
    "issuer_name_bound": true,
    "verified_with": [
     "intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_010.crt"
    ],
-   "this_update": "2026-12-09T13:28:59Z",
-   "next_update": "2026-12-23T13:28:59Z",
-   "crl_number": "428",
+   "this_update": "2026-12-18T13:29:45Z",
+   "next_update": "2027-01-01T13:29:45Z",
+   "crl_number": "429",
    "entries": 0
   },
   {
    "url": "http://pki.infineon.com/OptigaRsaMfrCA011/OptigaRsaMfrCA011.crl",
-   "fetched": "2026-12-16",
-   "sha256": "fbf64ded68da5df398419d12c4bcba89929338c8fb15cdeb511f654023443b40",
+   "fetched": "2026-12-22",
+   "sha256": "b60653e347807e8df066d51d824fc14320a879fc75c4f0fca3872a08eb1ad478",
    "issuer": "CN=Infineon OPTIGA(TM) RSA Manufacturing CA 011,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "9ed25c0ad57e1fe6a22c8e8219a291ed34d86c3d230766a35ad9958bbbb629af",
    "issuer_name_bound": true,
    "verified_with": [
     "intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_011.crt"
    ],
-   "this_update": "2026-12-09T13:30:34Z",
-   "next_update": "2026-12-23T13:30:34Z",
-   "crl_number": "428",
+   "this_update": "2026-12-18T13:31:12Z",
+   "next_update": "2027-01-01T13:31:12Z",
+   "crl_number": "429",
    "entries": 0
   },
   {
    "url": "http://pki.infineon.com/OptigaRsaMfrCA012/OptigaRsaMfrCA012.crl",
-   "fetched": "2026-12-16",
-   "sha256": "45b4668a56757eb71f5d7065b7890feb678473092c51e990765d1f6c56314220",
+   "fetched": "2026-12-22",
+   "sha256": "0d67f579c58937f4a74ea6c7f7051029ed3270b7eeb4a76e6caeaceafa8a9917",
    "issuer": "CN=Infineon OPTIGA(TM) RSA Manufacturing CA 012,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "572669f97c513264a9c542b1fdebfc83257c029a5fc75750461ae13a8062b8b5",
    "issuer_name_bound": true,
    "verified_with": [
     "intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_012.crt"
    ],
-   "this_update": "2026-12-10T04:13:31Z",
-   "next_update": "2026-12-24T04:13:31Z",
-   "crl_number": "427",
+   "this_update": "2026-12-19T04:14:09Z",
+   "next_update": "2027-01-02T04:14:09Z",
+   "crl_number": "428",
    "entries": 0
   },
   {
    "url": "http://pki.infineon.com/OptigaRsaMfrCA013/OptigaRsaMfrCA013.crl",
-   "fetched": "2026-12-16",
-   "sha256": "425a2dd8b6641c55b568da7707996275d9617462fc6f52e983404d79ec0d6471",
+   "fetched": "2026-12-22",
+   "sha256": "c6356570d80b917748de05149c4d9f32ed4825cbcecbd98f5bf6c458570a51c1",
    "issuer": "CN=Infineon OPTIGA(TM) RSA Manufacturing CA 013,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "0ab2a4c2dff684be7a529571371e5bad2a00a4ede16323bb291c4455f3a5d199",
    "issuer_name_bound": true,
    "verified_with": [
     "intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_013.crt"
    ],
-   "this_update": "2026-12-10T04:14:01Z",
-   "next_update": "2026-12-24T04:14:01Z",
-   "crl_number": "427",
+   "this_update": "2026-12-19T04:14:54Z",
+   "next_update": "2027-01-02T04:14:54Z",
+   "crl_number": "428",
    "entries": 0
   },
   {
    "url": "http://pki.infineon.com/OptigaRsaMfrCA016/OptigaRsaMfrCA016.crl",
-   "fetched": "2026-12-16",
-   "sha256": "7fa66eb0d819f18d199e965b054cac26f4eed9a2e196ffaf5337e02d46946dea",
+   "fetched": "2026-12-22",
+   "sha256": "41cd3f23293f5c7d4f71798fadd5778605eaab2653a7740ad7d447bbc57b211a",
    "issuer": "CN=Infineon OPTIGA(TM) RSA Manufacturing CA 016,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "1676bed5268bfc0eaeaff1eea4d0b858ae4c51327b45044c057c32d1d815c8e2",
    "issuer_name_bound": true,
    "verified_with": [
     "intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_016.crt"
    ],
-   "this_update": "2026-12-10T04:16:02Z",
-   "next_update": "2026-12-24T04:16:02Z",
-   "crl_number": "427",
+   "this_update": "2026-12-19T04:16:15Z",
+   "next_update": "2027-01-02T04:16:15Z",
+   "crl_number": "428",
    "entries": 0
   },
   {
    "url": "http://pki.infineon.com/OptigaRsaMfrCA017/OptigaRsaMfrCA017.crl",
-   "fetched": "2026-12-16",
-   "sha256": "583d1a356ed5a37c46722b5134c6102602dd831b668eb2c0d573baccfbfa33a4",
+   "fetched": "2026-12-22",
+   "sha256": "5bdd994a8b911aef64f3282258bf8b274f2e390c1823dbf81461c6683fd5cddc",
    "issuer": "CN=Infineon OPTIGA(TM) RSA Manufacturing CA 017,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "755aebcc3e5a446283e96c05706ad59c1f216f7fdc289e6d17e55ed0390974d7",
    "issuer_name_bound": true,
    "verified_with": [
     "intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_017.crt"
    ],
-   "this_update": "2026-12-09T13:20:45Z",
-   "next_update": "2026-12-23T13:20:45Z",
-   "crl_number": "396",
+   "this_update": "2026-12-18T13:21:23Z",
+   "next_update": "2027-01-01T13:21:23Z",
+   "crl_number": "397",
    "entries": 0
   },
   {
    "url": "http://pki.infineon.com/OptigaRsaMfrCA018/OptigaRsaMfrCA018.crl",
-   "fetched": "2026-12-16",
-   "sha256": "b6417746efa3e9d890a6412bb96ba8ced798c836c1bd1dbc91f95d9e97395335",
+   "fetched": "2026-12-22",
+   "sha256": "94a283c48d069f5edc5c5278d87704de7875bf5fe1e7ba84a8659fdf7dd3d409",
    "issuer": "CN=Infineon OPTIGA(TM) RSA Manufacturing CA 018,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "79c3c7734428acc7ef140c1f2266a2625aec88fc88e7889f81c3ca183e6b5d7f",
    "issuer_name_bound": true,
    "verified_with": [
     "intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_018.crt"
    ],
-   "this_update": "2026-12-09T13:12:27Z",
-   "next_update": "2026-12-23T13:12:27Z",
-   "crl_number": "397",
+   "this_update": "2026-12-18T13:12:39Z",
+   "next_update": "2027-01-01T13:12:39Z",
+   "crl_number": "398",
    "entries": 0
   },
   {
    "url": "http://pki.infineon.com/OptigaRsaMfrCA019/OptigaRsaMfrCA019.crl",
-   "fetched": "2026-12-16",
-   "sha256": "1dd400c0c0866cd1211ae4f3af107728c23de0f45a6b63cf2896badafe6e20fd",
+   "fetched": "2026-12-22",
+   "sha256": "015b4ee97ced683f267f6ca2dfc9d1d2b4baf393c74db848f62a2ba431023f44",
    "issuer": "CN=Infineon OPTIGA(TM) RSA Manufacturing CA 019,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "1fa397957f8e1964ae8fa643c6ff4d3dfbfc748b302439203a076b7cf07962cc",
    "issuer_name_bound": true,
    "verified_with": [
     "intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_019.crt"
    ],
-   "this_update": "2026-12-09T13:10:40Z",
-   "next_update": "2026-12-23T13:10:40Z",
-   "crl_number": "396",
+   "this_update": "2026-12-18T13:11:08Z",
+   "next_update": "2027-01-01T13:11:08Z",
+   "crl_number": "397",
    "entries": 0
   },
   {
    "url": "http://pki.infineon.com/OptigaRsaMfrCA020/OptigaRsaMfrCA020.crl",
-   "fetched": "2026-12-16",
-   "sha256": "fbfcc42af89d40ab68a59c73f7cf130408dc0fc9df48bee17d94dbad871a4d12",
+   "fetched": "2026-12-22",
+   "sha256": "ea6d01979861dd106ad0887acf7ca50209deaf27cab947f57e816b8be8fe8359",
    "issuer": "CN=Infineon OPTIGA(TM) RSA Manufacturing CA 020,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "8d352153cb3ea5ce9e8b1c65a0ad79a535344cc3dadd942eca0c5a6fd50f2938",
    "issuer_name_bound": true,
    "verified_with": [
     "intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_020.crt"
    ],
-   "this_update": "2026-12-09T13:13:06Z",
-   "next_update": "2026-12-23T13:13:06Z",
-   "crl_number": "396",
+   "this_update": "2026-12-18T13:13:09Z",
+   "next_update": "2027-01-01T13:13:09Z",
+   "crl_number": "397",
    "entries": 0
   },
   {
    "url": "http://pki.infineon.com/OptigaRsaMfrCA021/OptigaRsaMfrCA021.crl",
-   "fetched": "2026-12-16",
-   "sha256": "89d5c0cf099f636cd849efdbf38524b8dbc557c3604984c4da3350b43217eb47",
+   "fetched": "2026-12-22",
+   "sha256": "25b347fd45d4996f4f5379c800ee481d9e92c0025f5c333c2e1d6d38e763d1da",
    "issuer": "CN=Infineon OPTIGA(TM) RSA Manufacturing CA 021,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "4cc3025ca7d82945f973c5d63b6c66d168c19f95679bee8a792f5746e6bf1f96",
    "issuer_name_bound": true,
    "verified_with": [
     "intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_021.crt"
    ],
-   "this_update": "2026-12-09T13:13:55Z",
-   "next_update": "2026-12-23T13:13:55Z",
-   "crl_number": "396",
+   "this_update": "2026-12-18T13:14:40Z",
+   "next_update": "2027-01-01T13:14:40Z",
+   "crl_number": "397",
    "entries": 0
   },
   {
    "url": "http://pki.infineon.com/OptigaRsaMfrCA022/OptigaRsaMfrCA022.crl",
-   "fetched": "2026-12-16",
-   "sha256": "c952cae63ac50cbb85c86aa406280cd3595ffaed34cdc051a6e80728e5d039dc",
+   "fetched": "2026-12-22",
+   "sha256": "3a0350d38da4a63c86d1895b77de85c2181818750bcd28b470c666b89fde6979",
    "issuer": "CN=Infineon OPTIGA(TM) RSA Manufacturing CA 022,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "f8b6321af8ad63df8bb8e2d4147c60917db1ac1825b56b7f537a92c41ca49a84",
    "issuer_name_bound": true,
    "verified_with": [
     "intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_022.crt"
    ],
-   "this_update": "2026-12-09T13:14:34Z",
-   "next_update": "2026-12-23T13:14:34Z",
-   "crl_number": "396",
+   "this_update": "2026-12-18T13:15:11Z",
+   "next_update": "2027-01-01T13:15:11Z",
+   "crl_number": "397",
    "entries": 0
   },
   {
    "url": "http://pki.infineon.com/OptigaRsaMfrCA023/OptigaRsaMfrCA023.crl",
-   "fetched": "2026-12-16",
-   "sha256": "bf18ff973719cf5d531871dce6a9ecb3d3a68ac0e185aef0e25dffba1f6568e4",
+   "fetched": "2026-12-22",
+   "sha256": "749a892c51aac9f00207c9f00d3a26a693f991e4ad46e425ee694b920a23f685",
    "issuer": "CN=Infineon OPTIGA(TM) RSA Manufacturing CA 023,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "d47095334969ff736528027419af71478c47cc092cd0e86d6c3abcbc591aaa42",
    "issuer_name_bound": true,
    "verified_with": [
     "intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_023.crt"
    ],
-   "this_update": "2026-12-09T13:15:08Z",
-   "next_update": "2026-12-23T13:15:08Z",
-   "crl_number": "396",
+   "this_update": "2026-12-18T13:15:41Z",
+   "next_update": "2027-01-01T13:15:41Z",
+   "crl_number": "397",
    "entries": 0
   },
   {
    "url": "http://pki.infineon.com/OptigaRsaMfrCA024/OptigaRsaMfrCA024.crl",
-   "fetched": "2026-12-16",
-   "sha256": "f06c34292872ef911837858a09c7b1a8e9e734837c16b14e7d9c248d5a83da94",
+   "fetched": "2026-12-22",
+   "sha256": "ffa785c4b34878e7cfefd56061c8f30255f90568510277f3b8c53f6033b88a00",
    "issuer": "CN=Infineon OPTIGA(TM) RSA Manufacturing CA 024,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "5b954d0f98f0b31936724805cb30f792dc4cf9d409526b7179b3bbca0bbd6133",
    "issuer_name_bound": true,
    "verified_with": [
     "intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_024.crt"
    ],
-   "this_update": "2026-12-09T13:16:49Z",
-   "next_update": "2026-12-23T13:16:49Z",
-   "crl_number": "396",
+   "this_update": "2026-12-18T13:17:11Z",
+   "next_update": "2027-01-01T13:17:11Z",
+   "crl_number": "397",
    "entries": 0
   },
   {
    "url": "http://pki.infineon.com/OptigaRsaMfrCA025/OptigaRsaMfrCA025.crl",
-   "fetched": "2026-12-16",
-   "sha256": "25e3dea475f78872149c970cde0d9a002eed16faa626a57ffb5491a4933313b3",
+   "fetched": "2026-12-22",
+   "sha256": "befd63caf1c19c12144168c7076a11f54bc7f8253a4b5873d784e497fccd166d",
    "issuer": "CN=Infineon OPTIGA(TM) RSA Manufacturing CA 025,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "159daff08113b4ec2cf53f5e751a019436e1ff5393af56c97a526b29de52feeb",
    "issuer_name_bound": true,
    "verified_with": [
     "intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_025.crt"
    ],
-   "this_update": "2026-12-09T13:17:26Z",
-   "next_update": "2026-12-23T13:17:26Z",
-   "crl_number": "396",
+   "this_update": "2026-12-18T13:17:47Z",
+   "next_update": "2027-01-01T13:17:47Z",
+   "crl_number": "397",
    "entries": 0
   },
   {
    "url": "http://pki.infineon.com/OptigaRsaMfrCA026/OptigaRsaMfrCA026.crl",
-   "fetched": "2026-12-16",
-   "sha256": "ace6662d8e42680ea232356cba9f4a41a71ce675007e4c78eeb06e1ddc7a1e60",
+   "fetched": "2026-12-22",
+   "sha256": "7ee1962fe86135e6600321e749ff951e76af4facfc953b8210c025d9be442a00",
    "issuer": "CN=Infineon OPTIGA(TM) RSA Manufacturing CA 026,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "c0fbd7c3e3737a1e2dd72d1d6fb5d3ada7c76529fd5a8302e4b79bb0bf820612",
    "issuer_name_bound": true,
    "verified_with": [
     "intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_026.crt"
    ],
-   "this_update": "2026-12-09T13:19:19Z",
-   "next_update": "2026-12-23T13:19:19Z",
-   "crl_number": "396",
+   "this_update": "2026-12-18T13:20:04Z",
+   "next_update": "2027-01-01T13:20:04Z",
+   "crl_number": "397",
    "entries": 0
   },
   {
    "url": "http://pki.infineon.com/OptigaRsaMfrCA029/OptigaRsaMfrCA029.crl",
-   "fetched": "2026-12-16",
+   "fetched": "2026-12-22",
    "sha256": "d449f3ff6b55afd7aa70bf7f1ea7939d0f6fa0534b7fe038ff1e3fd145f137fc",
    "issuer": "CN=Infineon OPTIGA(TM) RSA Manufacturing CA 029,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "31c0aa4f072f1d9e4d7ff33e5bd27810e5d2d1019c06549bbc707a3180fa518e",
@@ -1138,7 +1138,7 @@
   },
   {
    "url": "http://pki.infineon.com/OptigaRsaMfrCA030/OptigaRsaMfrCA030.crl",
-   "fetched": "2026-12-16",
+   "fetched": "2026-12-22",
    "sha256": "a5e293c858cb277bf8412a133fb7d5823180d091606b589015b306597f11ecd5",
    "issuer": "CN=Infineon OPTIGA(TM) RSA Manufacturing CA 030,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "2e8d5b463a10a947cc46f4c712ea27a389dfd00c529583dcb54348d2a94823ec",
@@ -1154,7 +1154,7 @@
   },
   {
    "url": "http://pki.infineon.com/OptigaRsaMfrCA033/OptigaRsaMfrCA033.crl",
-   "fetched": "2026-12-16",
+   "fetched": "2026-12-22",
    "sha256": "2bc041357691bd21b8dc0a36b8efe24f6bb1aa0cbf3b016cdaf0ad6fd4ab2c76",
    "issuer": "CN=Infineon OPTIGA(TM) RSA Manufacturing CA 033,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "e9adf7e00de513d04dbca9f0852ed2ad5ee9d44f70cb3b65102e71721d75dc64",
@@ -1170,7 +1170,7 @@
   },
   {
    "url": "http://pki.infineon.com/OptigaRsaMfrCA034/OptigaRsaMfrCA034.crl",
-   "fetched": "2026-12-16",
+   "fetched": "2026-12-22",
    "sha256": "fcd4aa00636dce4aad25f93a4d18e8dba5c4e6053bf90c08b56ac40c9e8c676e",
    "issuer": "CN=Infineon OPTIGA(TM) RSA Manufacturing CA 034,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "eec9f346d14bb2130b4a4ae35108ed9759b46297065688e1cca89c6361f14de6",
@@ -1186,7 +1186,7 @@
   },
   {
    "url": "http://pki.infineon.com/OptigaRsaMfrCA035/OptigaRsaMfrCA035.crl",
-   "fetched": "2026-12-16",
+   "fetched": "2026-12-22",
    "sha256": "bc27af7b5cf557c4f5c8bd28be5f9e377a9905aa8639116cac434f1cfce61fa2",
    "issuer": "CN=Infineon OPTIGA(TM) RSA Manufacturing CA 035,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "2dda3abcf75904522ed5cfe707678d3c128e1749222a4fd4f58070e8f6ac4e0f",
@@ -1202,7 +1202,7 @@
   },
   {
    "url": "http://pki.infineon.com/OptigaRsaMfrCA036/OptigaRsaMfrCA036.crl",
-   "fetched": "2026-12-16",
+   "fetched": "2026-12-22",
    "sha256": "18dad3df937e9bc0c2e2e306682e532574b40ed348e5c72108aec7298613b43c",
    "issuer": "CN=Infineon OPTIGA(TM) RSA Manufacturing CA 036,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "126f05b542e8933bbb1698dac68385cc8314ace06c12021eaf5c729d910d41cf",
@@ -1218,7 +1218,7 @@
   },
   {
    "url": "http://pki.infineon.com/OptigaRsaRootCA2/OptigaRsaRootCA2.crl",
-   "fetched": "2026-12-16",
+   "fetched": "2026-12-22",
    "sha256": "dc7ba3f05643626b45f80d2c11858c1c8b8b3f0a1aecd80e173c99a9e062e5fe",
    "issuer": "CN=Infineon OPTIGA(TM) RSA Root CA 2,OU=OPTIGA(TM) Devices,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "d821e2a37a846f9f3a66a82c9346f18cc418c418fb6c55e933b25aee54afe8de",
@@ -1233,7 +1233,7 @@
   },
   {
    "url": "http://pki.infineon.com/OptigaRsaRootCA3/OptigaRsaRootCA3.crl",
-   "fetched": "2026-12-16",
+   "fetched": "2026-12-22",
    "sha256": "ae479cba25cc0556ce38a598f98b320a28048ec68959830540fc48509fe2cf3f",
    "issuer": "CN=Infineon OPTIGA(TM) RSA Root CA 3,OU=OPTIGA(TM) Devices,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "06e11829b97cd04844146be42b4e467b0756722a15df9398a98bb5faf2b20aa0",
@@ -1248,7 +1248,7 @@
   },
   {
    "url": "http://pki.infineon.com/OptigaRsaRootCA/OptigaRsaRootCA.crl",
-   "fetched": "2026-12-16",
+   "fetched": "2026-12-22",
    "sha256": "ea98fa725a551894cce0de0498a9f627b249aee485c67a6fb59ad90d88d863ec",
    "issuer": "CN=Infineon OPTIGA(TM) RSA Root CA,OU=OPTIGA(TM) Devices,O=Infineon Technologies AG,C=DE",
    "issuer_key_sha256": "8a705088efa28a3845b35c7fcbf9c0f4bf46c77da18a6f1a173eb9074610cbd0",
@@ -1263,7 +1263,7 @@
   },
   {
    "url": "https://tsci.intel.com/content/DICE/crls/Intel_DICE_SubCA_CAID343_1.crl",
-   "fetched": "2026-12-16",
+   "fetched": "2026-12-22",
    "sha256": "a6bbec8dbf485394f7908618ccdcf5f355aee1334fda56d6ff81cfc896e32239",
    "issuer": "CN=Intel DICE SubCA CAID:343_1,2.5.4.97=PEN:343,O=Intel Corporation",
    "issuer_key_sha256": "54b4e194a99ed4540171abe71e101c4797b99afbbba7dfd2ce1eb05f71f85dd1",
@@ -1278,7 +1278,7 @@
   },
   {
    "url": "http://www.microsoft.com/pkiops/crl/Microsoft%20Pluton%20Policy%20CA%20A.crl",
-   "fetched": "2026-12-16",
+   "fetched": "2026-12-22",
    "sha256": "90f34ee652f3899f29f3467998b69cdeb84959c8fcd10ff854ce995a54b763f7",
    "issuer": "CN=Microsoft Pluton Policy CA A,O=Microsoft Corporation,C=US",
    "issuer_key_sha256": "db3fd5e766dda48e101f164da3f58caf20feea272c90e5297bc084165f655ab9",
@@ -1293,7 +1293,7 @@
   },
   {
    "url": "http://www.microsoft.com/pkiops/crl/Microsoft%20Pluton%20Root%20CA%202021.crl",
-   "fetched": "2026-12-16",
+   "fetched": "2026-12-22",
    "sha256": "517c8dedddd9f90224e10e301e07be56cfcb4a9eadd79cb8029610685671037d",
    "issuer": "CN=Microsoft Pluton Root CA 2021,O=Microsoft Corporation,C=US",
    "issuer_key_sha256": "664778b23fd09c0c61407fb4c2253f9a8978e64be8c4f9a89a92b4acc37d8a70",
@@ -1308,7 +1308,7 @@
   },
   {
    "url": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl",
-   "fetched": "2026-12-16",
+   "fetched": "2026-12-22",
    "sha256": "db3e3474ea2e68302327e2ebb6d84031d783e00d51182981410bfa8c68354b0a",
    "issuer": "CN=Microsoft TPM Root Certificate Authority 2014,O=Microsoft Corporation,L=Redmond,ST=Washington,C=US",
    "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
@@ -1324,7 +1324,7 @@
   },
   {
    "url": "http://pki.nationz.com.cn/EkMfrCA001/EkMfrCA001.crl",
-   "fetched": "2026-12-16",
+   "fetched": "2026-12-22",
    "sha256": "0fda9123e0eb51e603c6ee064ebf135d173a42d08c8c8437b7dd82ae07672974",
    "issuer": "CN=Nationz TPM Manufacturing CA 001,OU=Nationz TPM Device,O=Nationz Technologies Inc,C=CN",
    "issuer_key_sha256": "de16af3631972d99bcb4954fa9e56504819f70b8719cd74f2e6673cf4b7614c6",
@@ -1340,7 +1340,7 @@
   },
   {
    "url": "http://pki.nationz.com.cn/EkMfrCA002/EkMfrCA002.crl",
-   "fetched": "2026-12-16",
+   "fetched": "2026-12-22",
    "sha256": "645024039b5f87ebf2b2908e4f1827edeca42da2095259d1a5fb52d3bac58563",
    "issuer": "CN=Nationz TPM Manufacturing CA 002,OU=Nationz TPM Device,O=Nationz Technologies Inc,C=CN",
    "issuer_key_sha256": "393720f6d8a70fb5c987b6e14581d1d1d7b716154dccb5b394b99bea24172a99",
@@ -1356,7 +1356,7 @@
   },
   {
    "url": "http://pki.nationz.com.cn/EkMfrCA003/EkMfrCA003.crl",
-   "fetched": "2026-12-16",
+   "fetched": "2026-12-22",
    "sha256": "13fd7b412658d00b9ec580f1e53a03e52d0a1de64da6b12c0d04e257a4ab3678",
    "issuer": "CN=Nationz TPM Manufacturing CA 003,OU=Nationz TPM Device,O=Nationz Technologies Inc,C=CN",
    "issuer_key_sha256": "c3aa91bdd5be502645dbce6f4c2c48fe6a9cb7d75d0e8214a83719c05199f247",
@@ -1372,7 +1372,7 @@
   },
   {
    "url": "http://pki.nationz.com.cn/EkRootCA/EkRootCA.crl",
-   "fetched": "2026-12-16",
+   "fetched": "2026-12-22",
    "sha256": "782553c7cc772002f4b29d16aa6b634e500a7a37ea5d87cb3589068f9e39b5c4",
    "issuer": "CN=Nationz TPM Root CA,OU=Nationz TPM Device,O=Nationz Technologies Inc,C=CN",
    "issuer_key_sha256": "07e4e5a1d8eab8f9cf05c54beee7897b3bf95f86f386407e3ba205aa620012de",
@@ -1387,7 +1387,7 @@
   },
   {
    "url": "http://sw-center.st.com/STSAFE/STSAFEEccRootCA02.crl",
-   "fetched": "2026-12-16",
+   "fetched": "2026-12-22",
    "sha256": "a1db4df7df4972a23c0bc3a5e5ff161402de5be702209a9208da86da658ffa4b",
    "issuer": "CN=STSAFE ECC Root CA 02,O=STMicroelectronics NV,C=CH",
    "issuer_key_sha256": "7fbef05051f792251d32f5b265821137d47cd3dc3d604ace70ecc12e8e579924",
@@ -1402,7 +1402,7 @@
   },
   {
    "url": "http://sw-center.st.com/STSAFE/STSAFERsaRootCA02.crl",
-   "fetched": "2026-12-16",
+   "fetched": "2026-12-22",
    "sha256": "f6ada5198255e220eb59240ffd88b68efd044f09a2c8dacfeae28487f485237b",
    "issuer": "CN=STSAFE RSA Root CA 02,O=STMicroelectronics NV,C=CH",
    "issuer_key_sha256": "566cb2589d45c1478036e667da1793daacdadbba57efd6aa29b78d0e6695fd9f",
@@ -1417,7 +1417,7 @@
   },
   {
    "url": "https://tsci.intel.com/content/OnDieCA/crls/ODCA_CA2_CSME_Product.crl",
-   "fetched": "2026-12-16",
+   "fetched": "2026-12-22",
    "sha256": "ebc0ab7281065c15594622f66c06032496c59a6eefabd603811210654d95d8f6",
    "issuer": "CN=www.intel.com,OU=ODCA CA2 CSME Intermediate CA",
    "issuer_key_sha256": "c41d0c203022aa2f2758bd1eab527d6a64a99c7cb820f030649b276e753b72a8",
@@ -1432,7 +1432,7 @@
   },
   {
    "url": "https://tsci.intel.com/content/OnDieCA/crls/ODCA_CA2_OSSE_Product.crl",
-   "fetched": "2026-12-16",
+   "fetched": "2026-12-22",
    "sha256": "d256456e79c748969a6b95f4b6aca680fac63f9aff5586020a9e92f6c2ffaf6c",
    "issuer": "CN=www.intel.com,OU=ODCA CA2 OSSE Intermediate CA",
    "issuer_key_sha256": "2fd3194de47380c8b45caf6fd0fb1ab34850d52950eb5f95de633eca2a9ee528",
@@ -1447,7 +1447,7 @@
   },
   {
    "url": "https://tsci.intel.com/content/OnDieCA/crls/OnDie_CA_CSME_Product.crl",
-   "fetched": "2026-12-16",
+   "fetched": "2026-12-22",
    "sha256": "913d6f2efec48e75d8ce0b5c9296fb775ea9734e2481cfdd1a2676a93593e79a",
    "issuer": "CN=www.intel.com,OU=OnDie CA CSME Intermediate CA",
    "issuer_key_sha256": "9854aef31d46c5d69283401b474c9074d0a7f98be197f12f2b61f44d01aae205",
@@ -1462,7 +1462,7 @@
   },
   {
    "url": "https://tsci.intel.com/content/OnDieCA/crls/OnDie_CA.crl",
-   "fetched": "2026-12-16",
+   "fetched": "2026-12-22",
    "sha256": "7742f309c329589102875d09cbe775b8d129ceec18784c5ee19d251648de0838",
    "issuer": "CN=www.intel.com,OU=OnDie CA Root Cert Signing,O=Intel Corporation,L=Santa Clara,ST=CA,C=US",
    "issuer_key_sha256": "84b25305bf5f90c399d7f520ad81f451e09b0025d0292143e1388970f9651484",
@@ -1478,7 +1478,7 @@
   },
   {
    "url": "http://upgrades.intel.com/content/CRL/ekcert/EK_Platform.crl",
-   "fetched": "2026-12-16",
+   "fetched": "2026-12-22",
    "sha256": "fbf98cb5746c2b885edb2656552353bcb41d6b31a2b93b6c3803763040885cfa",
    "issuer": "CN=www.intel.com,OU=TPM EK root cert signing,O=Intel Corporation,L=Santa Clara,ST=CA,C=US",
    "issuer_key_sha256": "baf3caf0db083d8155424bb24d6fbbd8ba7487fc5b3ca45d3eb6b2b2e4656ade",
