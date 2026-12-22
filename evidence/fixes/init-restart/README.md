@@ -19,7 +19,9 @@ word: `/sysroot/usr/lib/systemd/systemd` and `/sysroot/sbin/init` must be regula
 lookup as systemd's exec, and with `verity=require` the fs-verity check). When one does not, `measure()` measures the
 start's word (`unpinned:init`, or an earlier unpinned reason) and exits 1, and the unit's existing
 `FailureAction=reboot-force` restarts the PC before the switch. GRUB counts that start like any start that stops before
-greenboot's check, so after four the previous version starts.
+greenboot's check, so after four the previous version starts. The reason also goes to the kernel's log at error level
+(`<3>` into `/dev/kmsg`), because the restart throws the initrd's journal away and the console shows that level even
+with `quiet` (the release thread's review).
 
 Protected starts only: the measuring unit has `ConditionKernelCommandLine=tgos.mode=protected`. A General start keeps
 systemd's shell, which is the last way in when both versions share the broken file (the release thread's review). They
@@ -28,9 +30,9 @@ often do: ostree versions share every object whose content is the same.
 ## Results
 
 - New and changed tests in [tests/test_pin_initrd_scripts.py](../../../tests/test_pin_initrd_scripts.py): on the old script
-  11 fail ([old-code-new-tests.txt](old-code-new-tests.txt)); with the change the file's 115 tests pass. The test helper now
+  12 fail ([old-code-new-tests.txt](old-code-new-tests.txt)); with the change the file's 116 tests pass. The test helper now
   gives every run a system root of its own, because the init is checked before any word.
-- Planted faults: 18 of 18 caught ([planted-faults.txt](planted-faults.txt),
+- Planted faults: 20 of 20 caught ([planted-faults.txt](planted-faults.txt),
   [tools/planted_faults.py](tools/planted_faults.py)).
 - The whole suite: [suite.txt](suite.txt).
 - Independent review (Sonnet): nothing high; RE372-1 to RE372-8 fixed or written down ([review/REPORT.md](review/REPORT.md)).
@@ -44,5 +46,8 @@ often do: ostree versions share every object whose content is the same.
   5 s for `reboot-force` and sets the manager's objective to reboot (`src/core/emergency-action.c`); `manager_loop()`
   (`src/core/manager.c`) runs only while the objective is still "OK", so the job queue, and with it the switch, is not
   run again.
-- What a player sees: the screen during the restarts was not looked at.
+- What a player sees: the screen during the restarts was not looked at, nor whether the boot splash hides the kernel's
+  line.
+- A start whose `/sysroot` holds no system (`ostree-prepare-root` failed) now probably restarts too rather than reaching
+  dracut's emergency shell; which job runs first was not worked out (the release thread's review).
 - A PC.

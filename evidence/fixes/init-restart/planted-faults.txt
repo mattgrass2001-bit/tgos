@@ -9,6 +9,8 @@ CAUGHT: another word for a missing init  FAILED tests/test_pin_initrd_scripts.py
 CAUGHT: only systemd's own file checked  FAILED tests/test_pin_initrd_scripts.py::test_a_system_whose_init_does_not_open_is_not_pinned_and_restarts[dangling]
 CAUGHT: a directory taken for the init  FAILED tests/test_pin_initrd_scripts.py::test_a_system_whose_init_does_not_open_is_not_pinned_and_restarts[dir]
 CAUGHT: only the file type checked, not the open  FAILED tests/test_pin_initrd_scripts.py::test_a_system_whose_init_does_not_open_is_not_pinned_and_restarts[unopenable]
+CAUGHT: the reason not in the kernel's log  FAILED tests/test_pin_initrd_scripts.py::test_the_reason_for_the_restart_reaches_the_kernels_log_at_error_level
+CAUGHT: the reason at a level 'quiet' hides  FAILED tests/test_pin_initrd_scripts.py::test_the_reason_for_the_restart_reaches_the_kernels_log_at_error_level
 CAUGHT: no FailureAction  FAILED tests/test_pin_initrd_scripts.py::test_with_a_tpm_in_the_firmware_a_failed_measurement_fails_the_unit
 CAUGHT: a FailureAction that does not restart  FAILED tests/test_pin_initrd_scripts.py::test_with_a_tpm_in_the_firmware_a_failed_measurement_fails_the_unit
 CAUGHT: the unit runs on General starts too  FAILED tests/test_pin_initrd_scripts.py::test_with_a_tpm_in_the_firmware_a_failed_measurement_fails_the_unit
@@ -16,4 +18,4 @@ CAUGHT: the program's failure ignored  FAILED tests/test_pin_initrd_scripts.py::
 CAUGHT: not a oneshot  FAILED tests/test_pin_initrd_scripts.py::test_the_measuring_unit_ends_before_the_switch_and_its_failure_counts
 CAUGHT: the switch does not wait for it  FAILED tests/test_pin_initrd_scripts.py::test_the_measuring_unit_ends_before_the_switch_and_its_failure_counts
 CAUGHT: nothing starts it  FAILED tests/test_pin_initrd_scripts.py::test_the_install_step_installs_and_starts_every_piece
-18/18 planted faults caught
+20/20 planted faults caught

@@ -28,6 +28,8 @@ FAULTS = [
     (MEASURE, "only systemd's own file checked", LOOP, "for init in /sysroot/usr/lib/systemd/systemd; do\n"),
     (MEASURE, "a directory taken for the init", CHECK, '    if ! { : < "$init"; } 2> /dev/null; then\n'),
     (MEASURE, "only the file type checked, not the open", CHECK, '    if ! [ -f "$init" ]; then\n'),
+    (MEASURE, "the reason not in the kernel's log", '        { echo "<3>$msg" > /dev/kmsg; } 2> /dev/null || true\n', ""),
+    (MEASURE, "the reason at a level 'quiet' hides", 'echo "<3>$msg"', 'echo "<6>$msg"'),
     (UNIT, "no FailureAction", "FailureAction=reboot-force\n", ""),
     (UNIT, "a FailureAction that does not restart", "FailureAction=reboot-force\n", "FailureAction=none\n"),
     (UNIT, "the unit runs on General starts too", "ConditionKernelCommandLine=tgos.mode=protected\n", ""),

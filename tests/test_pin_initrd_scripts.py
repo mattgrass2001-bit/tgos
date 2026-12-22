@@ -81,6 +81,7 @@ def run(tmp_path: Path, script: str, cmdline: str, tpm2: bool, rc: int = 0, shel
                      ("/proc/cmdline", str(tmp_path / "cmdline"))):
         assert old in text, old
         text = text.replace(old, new)
+    text = text.replace("> /dev/kmsg", f"> {tmp_path / 'kmsg'}")          # the kernel's log: a file of the test's own
     if script == "tgos-measure-deployment.sh":                       # D-129's check reads a /proc of the test's own,
         assert "\nPROC=/proc\n" in text                                 # never the host's (review RL-6)
         text = text.replace("\nPROC=/proc\n", f"\nPROC={proc or fake_proc(tmp_path)}\n")
@@ -728,6 +729,20 @@ def test_a_system_whose_init_does_not_open_is_not_pinned_and_restarts(tmp_path, 
     out = (tmp_path / "output.txt").read_text()
     assert rc != 0 and calls == ["tgos-deployment:unpinned:init"], (rc, calls, out)
     assert "the system's init" in out and "restarting" in out
+
+
+def test_the_reason_for_the_restart_reaches_the_kernels_log_at_error_level(tmp_path):
+    """The release thread's review of E-372: the restart throws the initrd's journal away, so the reason goes to the
+    kernel's log too, at error level (<3>), which the console shows even with 'quiet'. A healthy start writes nothing."""
+    run(tmp_path, "tgos-measure-deployment.sh", PROTECTED_LINE, tpm2=True, sysroot=fake_sysroot(tmp_path, init="missing"))
+    lines = (tmp_path / "kmsg").read_text().splitlines()
+    assert len(lines) == 1 and lines[0].startswith("<3>tgos-measure-deployment: the system's init ") and \
+        "does not open" in lines[0] and "restarting" in lines[0], lines
+    (tmp_path / "kmsg").unlink()
+    healthy = tmp_path / "healthy"
+    healthy.mkdir()
+    run(healthy, "tgos-measure-deployment.sh", PROTECTED_LINE, tpm2=True, sysroot=fake_sysroot(healthy))
+    assert not (healthy / "kmsg").exists()
 
 
 @pytest.mark.parametrize("tpm2", [True, False])

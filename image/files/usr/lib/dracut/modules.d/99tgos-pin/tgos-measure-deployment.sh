@@ -49,7 +49,11 @@ done
 
 measure() {
     if [ -n "$init_missing" ]; then
-        echo "tgos-measure-deployment: the system's init $init_missing does not open; measuring '$1' into PCR 11, then restarting"
+        local msg="tgos-measure-deployment: the system's init $init_missing does not open; measuring '$1' into PCR 11, then restarting"
+        echo "$msg"
+        # The restart throws the initrd's journal away; the kernel's log at error level reaches the console even with
+        # 'quiet', so the reason can be read there (the release thread's review).
+        { echo "<3>$msg" > /dev/kmsg; } 2> /dev/null || true
         "$PCREXTEND" ${GRACEFUL:+"$GRACEFUL"} "$1"
         exit 1
     fi
