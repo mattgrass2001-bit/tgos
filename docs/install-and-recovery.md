@@ -785,7 +785,7 @@ public since 2026-12-16. It does not work over the network: a program must alrea
 printf 'blacklist bonding\nblacklist tls\n' | sudo tee /etc/modprobe.d/dirty-wrap.conf
 ```
 
-Then restart the PC. (The two lines were checked with the real `modprobe`; **[UNTESTED]** on a PC.) To check it, run `lsmod | grep -w tls` after the restart: it must print nothing. Delete the file after the update to 0.1.10 or later:
+Then restart the PC. (In a lab VM with 0.1.8 a program could load the module before the two lines, and no longer after them: VIRTUAL. **[UNTESTED]** on a PC.) To check it, run `lsmod | grep -w tls` after the restart: it must print nothing. Delete the file after the update to 0.1.10 or later:
 `sudo rm /etc/modprobe.d/dirty-wrap.conf`.
 
 - **What it costs:** two network cards joined into one (a "bond") stop working. An ordinary cable or Wi-Fi connection does not change.
