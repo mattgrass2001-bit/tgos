@@ -111,10 +111,10 @@ def run(es: list | None, vec: Path = V018, wk=None, seal: str = "ok", mode: str 
 
 
 # --- the published list -------------------------------------------------------------------------------------------------
-def test_the_published_list_names_both_0_1_8_images_and_is_as_add_writes_it(capsys):
+def test_the_published_list_names_both_images_of_0_1_8_and_0_1_9_and_is_as_add_writes_it(capsys):
     assert tool._verify(km.DEFAULT_LIST) == 0, capsys.readouterr().out
     assert not LIST.skipped and KERNEL is not None
-    assert set(KERNEL.images) == {"tgos", "tgos-nvidia"} and KERNEL.releases == ("0.1.8",) and not KERNEL.withdrawn
+    assert set(KERNEL.images) == {"tgos", "tgos-nvidia"} and KERNEL.releases == ("0.1.8", "0.1.9") and not KERNEL.withdrawn
     # 5,135 module files in tgos, 5,140 in tgos-nvidia (its five nvidia modules); 39 compressed (evidence/ima-modules)
     assert len(KERNEL.files) == 5140 and len(KERNEL.unpacked) == 39
     assert all(p.endswith(".ko.xz") for p in KERNEL.unpacked.values())
