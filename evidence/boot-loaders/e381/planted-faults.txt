@@ -1,0 +1,42 @@
+# evidence/boot-loaders/e381/tools/planted_faults.py on the E-381 change (base dev ca72ef4f) after review RG81, 2026-12-22T07:50Z
+CAUGHT: the loader drops lacks_fixes  FAILED tests/test_grub_fixes.py::test_sb5_says_when_a_list_names_fixes_it_cannot_read
+CAUGHT: an extra list's unreadable field drops its builds  FAILED tests/test_grub_fixes.py::test_an_extra_list_with_an_unreadable_lacks_fixes_keeps_its_builds
+CAUGHT: an unreadable field forgotten  FAILED tests/test_grub_fixes.py::test_an_extra_list_with_an_unreadable_lacks_fixes_keeps_its_builds
+CAUGHT: an unreadable field forgotten when joining  FAILED tests/test_grub_fixes.py::test_sb5_says_when_a_list_names_fixes_it_cannot_read
+CAUGHT: a revised advisory keeps the first list's CVEs  FAILED tests/test_grub_fixes.py::test_a_revised_advisory_adds_its_cves - Asse...
+CAUGHT: the joined CVEs unbounded  FAILED tests/test_grub_fixes.py::test_the_joined_cves_stay_bounded - Assertio...
+CAUGHT: SB-5 passes when a list could not be read  FAILED tests/test_grub_fixes.py::test_sb5_says_when_a_list_names_fixes_it_cannot_read
+CAUGHT: SB-5 evidence lists every advisory  FAILED tests/test_grub_fixes.py::test_sb5_evidence_lists_at_most_eight_advisories
+CAUGHT: SB-5 promises an update  FAILED tests/test_grub_fixes.py::test_sb5_remediation_does_not_promise_an_update_that_does_not_exist_yet
+CAUGHT: add-grub drops the marks  FAILED tests/test_grub_fixes.py::test_add_grub_again_keeps_the_fixes_a_build_lacks
+CAUGHT: grub-lacks-fixes edits a malformed list  FAILED tests/test_grub_fixes.py::test_grub_lacks_fixes_refuses_a_list_whose_marks_are_malformed
+CAUGHT: non-ASCII digits accepted  FAILED tests/test_grub_fixes.py::test_a_malformed_lacks_fixes_is_refused[fullwidth-digit]
+CAUGHT: an https address without host accepted  FAILED tests/test_grub_fixes.py::test_a_malformed_lacks_fixes_is_refused[https-only]
+CAUGHT: bidi and DEL characters accepted  FAILED tests/test_grub_fixes.py::test_a_malformed_lacks_fixes_is_refused[del]
+CAUGHT: SB-5 never added  FAILED tests/test_grub_fixes.py::test_sb5_says_when_a_list_names_fixes_it_cannot_read
+CAUGHT: SB-5 passes whatever the build lacks  FAILED tests/test_grub_fixes.py::test_sb5_says_when_a_list_names_fixes_it_cannot_read
+CAUGHT: SB-5 counted in the verdict  FAILED tests/test_grub_fixes.py::test_sb5_is_not_counted - AssertionError: as...
+CAUGHT: SB-5 fails instead of warning  FAILED tests/test_grub_fixes.py::test_sb5_says_when_a_list_names_fixes_it_cannot_read
+CAUGHT: an older list hides what a newer one records  FAILED tests/test_grub_fixes.py::test_sb5_says_when_a_list_names_fixes_it_cannot_read
+CAUGHT: an advisory counted twice across lists  FAILED tests/test_grub_fixes.py::test_an_older_list_cannot_hide_what_a_newer_one_records
+CAUGHT: a bad day accepted  FAILED tests/test_grub_fixes.py::test_a_malformed_lacks_fixes_is_refused[month-13]
+CAUGHT: any day form accepted  FAILED tests/test_grub_fixes.py::test_a_malformed_lacks_fixes_is_refused[basic-form]
+CAUGHT: an http source accepted  FAILED tests/test_grub_fixes.py::test_a_malformed_lacks_fixes_is_refused[http]
+CAUGHT: duplicate CVE ids accepted  FAILED tests/test_grub_fixes.py::test_a_malformed_lacks_fixes_is_refused[duplicate-cve]
+CAUGHT: any CVE spelling accepted  FAILED tests/test_grub_fixes.py::test_a_malformed_lacks_fixes_is_refused[fullwidth-digit]
+CAUGHT: an advisory listed twice accepted  FAILED tests/test_grub_fixes.py::test_a_malformed_lacks_fixes_is_refused[advisory-twice]
+CAUGHT: control characters accepted  FAILED tests/test_grub_fixes.py::test_a_malformed_lacks_fixes_is_refused[control-char]
+CAUGHT: no bound on the items  FAILED tests/test_grub_fixes.py::test_a_malformed_lacks_fixes_is_refused[too-many]
+CAUGHT: no bound on the CVEs  FAILED tests/test_grub_fixes.py::test_a_malformed_lacks_fixes_is_refused[too-many-cves]
+CAUGHT: a malformed main list loads  FAILED tests/test_grub_fixes.py::test_the_main_list_with_a_malformed_lacks_fixes_does_not_load
+CAUGHT: evidence lists every CVE  FAILED tests/test_grub_fixes.py::test_sb5_names_at_most_three_advisories_and_lists_at_most_twenty_cves
+CAUGHT: detail names every advisory  FAILED tests/test_grub_fixes.py::test_sb5_names_at_most_three_advisories_and_lists_at_most_twenty_cves
+CAUGHT: verify-grub skips lacks_fixes  FAILED tests/test_grub_fixes.py::test_verify_grub_refuses_a_fix_whose_build_lacks_it_too
+CAUGHT: a build may name itself as fixed  FAILED tests/test_grub_fixes.py::test_grub_lacks_fixes_refuses[digests1-2.12-84.fc45-own version]
+CAUGHT: fixed_in may name no listed build  FAILED tests/test_grub_fixes.py::test_grub_lacks_fixes_refuses[digests2-2.12-99.fc45-no listed grub2-efi-x64 build has version]
+CAUGHT: the fixed build may lack the same fixes  FAILED tests/test_grub_fixes.py::test_verify_grub_refuses_a_fix_whose_build_lacks_it_too
+CAUGHT: the command doubles an advisory  FAILED tests/test_grub_fixes.py::test_grub_lacks_fixes_marks_listed_builds - ...
+CAUGHT: the command writes before checking  FAILED tests/test_grub_fixes.py::test_grub_lacks_fixes_refuses[digests1-2.12-84.fc45-own version]
+CAUGHT: the dashboard leaves SB-5 out  FAILED tests/test_grub_fixes.py::test_the_dashboard_shows_sb5_with_the_boot_checks
+CAUGHT: the list's fixed build not the one the marks name  FAILED tests/test_grub_fixes.py::test_the_fixed_build_is_listed_and_lacks_nothing
+40/40 planted faults caught

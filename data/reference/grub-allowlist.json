@@ -1,6 +1,6 @@
 {
   "format": "tgos-grub-allowlist/1",
-  "updated": "2026-12-03",
+  "updated": "2026-12-22",
   "entries": [
     {
       "authenticode_sha256": "a1f4e105059c2816e6f1a3a961fb66ae8ad273fe6cbbb04b37053f7b7949ff78",
@@ -37,7 +37,33 @@
       "logs": [
         "evidence/fixes/round3/bootpath-anchor-grub-allowlist-build.txt"
       ],
-      "retrieved": "2026-12-03"
+      "retrieved": "2026-12-03",
+      "lacks_fixes": [
+        {
+          "advisory": "FEDORA-2026-42f7acc23b",
+          "fixed_in": "2.12-84.fc45",
+          "published": "2026-12-08",
+          "cves": [
+            "CVE-2026-13017",
+            "CVE-2026-92728",
+            "CVE-2026-103945",
+            "CVE-2026-112713",
+            "CVE-2026-112817",
+            "CVE-2026-113747",
+            "CVE-2026-115872",
+            "CVE-2026-128418",
+            "CVE-2026-128419",
+            "CVE-2026-128421",
+            "CVE-2026-128422",
+            "CVE-2026-136524",
+            "CVE-2026-136678",
+            "CVE-2026-138620",
+            "CVE-2026-138623",
+            "CVE-2026-138643"
+          ],
+          "source": "https://bodhi.fedoraproject.org/updates/FEDORA-2026-42f7acc23b"
+        }
+      ]
     },
     {
       "authenticode_sha256": "f29ae65741d350a1d73be8230dbfda62c6c63bcb00992f9b36931340ab5448be",
@@ -75,7 +101,70 @@
       "logs": [
         "evidence/fixes/round3/bootpath-anchor-grub-allowlist-build.txt"
       ],
-      "retrieved": "2026-12-03"
+      "retrieved": "2026-12-03",
+      "lacks_fixes": [
+        {
+          "advisory": "FEDORA-2026-42f7acc23b",
+          "fixed_in": "2.12-84.fc45",
+          "published": "2026-12-08",
+          "cves": [
+            "CVE-2026-13017",
+            "CVE-2026-92728",
+            "CVE-2026-103945",
+            "CVE-2026-112713",
+            "CVE-2026-112817",
+            "CVE-2026-113747",
+            "CVE-2026-115872",
+            "CVE-2026-128418",
+            "CVE-2026-128419",
+            "CVE-2026-128421",
+            "CVE-2026-128422",
+            "CVE-2026-136524",
+            "CVE-2026-136678",
+            "CVE-2026-138620",
+            "CVE-2026-138623",
+            "CVE-2026-138643"
+          ],
+          "source": "https://bodhi.fedoraproject.org/updates/FEDORA-2026-42f7acc23b"
+        }
+      ]
+    },
+    {
+      "authenticode_sha256": "c04b03e2b6e7b0f5deea29b3699625668ad6fdfac3b16b73a93bb066ea1ca30e",
+      "distro": "Fedora",
+      "release": "45",
+      "package": "grub2-efi-x64",
+      "version": "2.12-84.fc45",
+      "arch": "x86_64",
+      "files": [
+        {
+          "path": "/usr/lib/efi/grub2/1:2.12-84.fc45/EFI/fedora/grubx64.efi",
+          "sha256": "723f53a32a7fcaf57ee7c7459398ea8d4eecf1acc9bff9a525351b7ad28d1194",
+          "size": 4161960,
+          "signed_under": [
+            "fedora-secure-boot-ca-20200709"
+          ]
+        }
+      ],
+      "signed_under": [
+        "fedora-secure-boot-ca-20200709"
+      ],
+      "core_image_objects": {
+        "elf": 116,
+        "memdisk": 1,
+        "prefix": 1
+      },
+      "sbat": "sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md\ngrub,5,Free Software Foundation,grub,2.12,https//www.gnu.org/software/grub/\ngrub.rh,2,Red Hat,grub2,2.12-84.fc45,mailto:secalert@redhat.com",
+      "package_url": "https://kojipkgs.fedoraproject.org/packages/grub2/2.12/84.fc45/data/signed/f577861e/x86_64/grub2-efi-x64-2.12-84.fc45.x86_64.rpm",
+      "package_sha256": "d2c96cf86d39ed0c8eb041bea2bd7c0373a1bc420784486120c94127c1c65a87",
+      "package_verified": "Header OpenPGP V4 RSA/SHA256 signature (signature-header tag 268) checked with gpgv against only RPM-GPG-KEY-fedora-45-primary, key fingerprint 4f50a6114cd5c6976a7f1179655a4b02f577861e (Fedora 45 primary): Good signature; payload SHA256 OK (evidence/boot-loaders/e381/tools/rpm_verify_unpack.py; no rpm program in the cloud container)",
+      "seen_in": [
+        "Fedora 45 security update FEDORA-2026-42f7acc23b (grub2-2.12-84.fc45), stable 2026-12-21; not yet seen in a TGOS image"
+      ],
+      "logs": [
+        "evidence/boot-loaders/e381/package-check.txt"
+      ],
+      "retrieved": "2026-12-22"
     }
   ],
   "semantics": "Authenticode SHA-256 (what shim extends into PCR 4 for its second stage) of distribution-signed x86-64 GRUB builds; K-1 requires the second PCR 4 boot application to be one of them (TGOS boot path shim -> GRUB -> kernel)."

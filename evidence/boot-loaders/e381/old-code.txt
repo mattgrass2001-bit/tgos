@@ -1,0 +1,68 @@
+# tests/test_grub_fixes.py on the code before E-381 (dev ca72ef4f), with E-381's evidence files copied in; 2026-12-22T07:50Z
+# command: PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider -rA tests/test_grub_fixes.py
+PASSED tests/test_grub_fixes.py::test_fedora_update_names_sixteen_cves
+PASSED tests/test_grub_fixes.py::test_the_list_passes_verify_grub
+PASSED tests/test_grub_fixes.py::test_sb5_is_not_counted
+FAILED tests/test_grub_fixes.py::test_older_fedora_builds_lack_the_fixes_of_the_update[a1f4e105059c2816e6f1a3a961fb66ae8ad273fe6cbbb04b37053f7b7949ff78-2.12-81.fc45]
+FAILED tests/test_grub_fixes.py::test_older_fedora_builds_lack_the_fixes_of_the_update[f29ae65741d350a1d73be8230dbfda62c6c63bcb00992f9b36931340ab5448be-2.12-83.fc45]
+FAILED tests/test_grub_fixes.py::test_the_fixed_build_is_listed_and_lacks_nothing
+FAILED tests/test_grub_fixes.py::test_a_good_item_is_read
+FAILED tests/test_grub_fixes.py::test_a_malformed_lacks_fixes_is_refused[not-list]
+FAILED tests/test_grub_fixes.py::test_a_malformed_lacks_fixes_is_refused[too-many]
+FAILED tests/test_grub_fixes.py::test_a_malformed_lacks_fixes_is_refused[item-not-object]
+FAILED tests/test_grub_fixes.py::test_a_malformed_lacks_fixes_is_refused[no-advisory]
+FAILED tests/test_grub_fixes.py::test_a_malformed_lacks_fixes_is_refused[empty-fixed-in]
+FAILED tests/test_grub_fixes.py::test_a_malformed_lacks_fixes_is_refused[control-char]
+FAILED tests/test_grub_fixes.py::test_a_malformed_lacks_fixes_is_refused[too-long]
+FAILED tests/test_grub_fixes.py::test_a_malformed_lacks_fixes_is_refused[month-13]
+FAILED tests/test_grub_fixes.py::test_a_malformed_lacks_fixes_is_refused[feb-30]
+FAILED tests/test_grub_fixes.py::test_a_malformed_lacks_fixes_is_refused[short-year]
+FAILED tests/test_grub_fixes.py::test_a_malformed_lacks_fixes_is_refused[basic-form]
+FAILED tests/test_grub_fixes.py::test_a_malformed_lacks_fixes_is_refused[week-date]
+FAILED tests/test_grub_fixes.py::test_a_malformed_lacks_fixes_is_refused[not-text]
+FAILED tests/test_grub_fixes.py::test_a_malformed_lacks_fixes_is_refused[http]
+FAILED tests/test_grub_fixes.py::test_a_malformed_lacks_fixes_is_refused[https-only]
+FAILED tests/test_grub_fixes.py::test_a_malformed_lacks_fixes_is_refused[https-no-host]
+FAILED tests/test_grub_fixes.py::test_a_malformed_lacks_fixes_is_refused[del]
+FAILED tests/test_grub_fixes.py::test_a_malformed_lacks_fixes_is_refused[bidi]
+FAILED tests/test_grub_fixes.py::test_a_malformed_lacks_fixes_is_refused[surrogate]
+FAILED tests/test_grub_fixes.py::test_a_malformed_lacks_fixes_is_refused[fullwidth-digit]
+FAILED tests/test_grub_fixes.py::test_a_malformed_lacks_fixes_is_refused[arabic-digit]
+FAILED tests/test_grub_fixes.py::test_a_malformed_lacks_fixes_is_refused[no-cves]
+FAILED tests/test_grub_fixes.py::test_a_malformed_lacks_fixes_is_refused[cves-not-list]
+FAILED tests/test_grub_fixes.py::test_a_malformed_lacks_fixes_is_refused[short-cve]
+FAILED tests/test_grub_fixes.py::test_a_malformed_lacks_fixes_is_refused[lower-case]
+FAILED tests/test_grub_fixes.py::test_a_malformed_lacks_fixes_is_refused[duplicate-cve]
+FAILED tests/test_grub_fixes.py::test_a_malformed_lacks_fixes_is_refused[too-many-cves]
+FAILED tests/test_grub_fixes.py::test_a_malformed_lacks_fixes_is_refused[advisory-twice]
+FAILED tests/test_grub_fixes.py::test_the_main_list_with_a_malformed_lacks_fixes_does_not_load
+FAILED tests/test_grub_fixes.py::test_an_extra_list_with_an_unreadable_lacks_fixes_keeps_its_builds
+FAILED tests/test_grub_fixes.py::test_sb5_says_when_a_list_names_fixes_it_cannot_read
+FAILED tests/test_grub_fixes.py::test_an_older_list_cannot_hide_what_a_newer_one_records
+FAILED tests/test_grub_fixes.py::test_a_revised_advisory_adds_its_cves
+FAILED tests/test_grub_fixes.py::test_the_joined_cves_stay_bounded
+FAILED tests/test_grub_fixes.py::test_a_grub_only_extra_lists_name_gets_the_fixes_of_both
+FAILED tests/test_grub_fixes.py::test_two_advisories_from_two_lists_are_both_kept
+FAILED tests/test_grub_fixes.py::test_sb5_warns_on_a_grub_that_lacks_the_fixes[fc45-generic-2.12-81.fc45]
+FAILED tests/test_grub_fixes.py::test_sb5_warns_on_a_grub_that_lacks_the_fixes[tgos-0.1.8-protected-2.12-83.fc45]
+FAILED tests/test_grub_fixes.py::test_sb5_warns_on_a_grub_that_lacks_the_fixes[tgos-dev-protected-2.12-83.fc45]
+FAILED tests/test_grub_fixes.py::test_sb5_passes_when_the_list_records_no_missing_fix
+FAILED tests/test_grub_fixes.py::test_sb5_is_na_without_grub_and_with_an_unlisted_grub
+FAILED tests/test_grub_fixes.py::test_the_verdict_is_the_same_with_and_without_the_missing_fixes[fc45-generic]
+FAILED tests/test_grub_fixes.py::test_the_verdict_is_the_same_with_and_without_the_missing_fixes[tgos-0.1.8-protected]
+FAILED tests/test_grub_fixes.py::test_sb5_names_at_most_three_advisories_and_lists_at_most_twenty_cves
+FAILED tests/test_grub_fixes.py::test_sb5_evidence_lists_at_most_eight_advisories
+FAILED tests/test_grub_fixes.py::test_sb5_remediation_does_not_promise_an_update_that_does_not_exist_yet
+FAILED tests/test_grub_fixes.py::test_sb5_is_unknown_when_the_log_is_not_bound
+FAILED tests/test_grub_fixes.py::test_the_dashboard_shows_sb5_with_the_boot_checks
+FAILED tests/test_grub_fixes.py::test_grub_lacks_fixes_marks_listed_builds
+FAILED tests/test_grub_fixes.py::test_grub_lacks_fixes_refuses[digests0-2.12-84.fc45-not in]
+FAILED tests/test_grub_fixes.py::test_grub_lacks_fixes_refuses[digests1-2.12-84.fc45-own version]
+FAILED tests/test_grub_fixes.py::test_grub_lacks_fixes_refuses[digests2-2.12-99.fc45-no listed grub2-efi-x64 build has version]
+FAILED tests/test_grub_fixes.py::test_verify_grub_refuses_a_fix_whose_build_lacks_it_too
+FAILED tests/test_grub_fixes.py::test_add_grub_again_keeps_the_fixes_a_build_lacks
+FAILED tests/test_grub_fixes.py::test_fixed_in_must_name_a_build_of_the_same_package
+FAILED tests/test_grub_fixes.py::test_grub_lacks_fixes_refuses_a_list_whose_marks_are_malformed
+FAILED tests/test_grub_fixes.py::test_verify_grub_refuses_a_malformed_lacks_fixes
+FAILED tests/test_grub_fixes.py::test_the_real_verifier_shows_sb5_in_its_signed_result
+# 62 failed, 3 passed. The three that pass check facts that held before (the saved Fedora notes, the old list passing verify-grub, SB-5 not counted).

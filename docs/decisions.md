@@ -175,6 +175,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-180](#d-180) | TGOS's initrd measures the start's security state into PCR 11 (lockdown, security modules, module signatures, the kexec latch, the IOMMU groups' types, PCI devices without a group), once no process can hold CAP_SYS_RAWIO; check K-13 shows it, not counted (`TGOS-MB-4`) | accepted; UNIT; no start has measured it | 2026-12-22 |
 | [D-181](#d-181) | `tgos attest` sends the firmware's events that name the PC without their data (GPT, boot entries, handoff tables, PCR 1, 3, 5 and 6), and an image's device path only as far as the checks show it; signed results hide the file-system identifiers of GRUB's text (`TGOS-PRIV-1`) | accepted; `dev` (0.1.9) | 2026-12-22 |
 | [D-182](#d-182) | `tgos attest` keeps one attestation key per verifier, so the results of two verifiers name two AKs (`TGOS-PRIV-1`) | accepted; `dev` (0.1.9) | 2026-12-22 |
+| [D-183](#d-183) | A listed GRUB build that lacks published security fixes stays accepted by K-1; SB-5 shows what it lacks, not counted | accepted; `dev` (0.1.9) | 2026-12-22 |
 | [D-190](#d-190) | No made-up microphone in the image for games that crash without one | working default; the owner has not answered | 2026-12-22 |
 | [D-200](#d-200) | Games of every launcher are recognised by the store's id, then by their whole name; a Wine prefix is read when a launcher names it | accepted; extends D-046 | 2026-12-22 |
 | [D-201](#d-201) | A launcher's database is read from a copy, all launchers together get a time limit, and Steam's games never wait for them | accepted | 2026-12-22 |
@@ -5360,6 +5361,54 @@ patched packages (2026-12-22).**
   - `TGOS-PRIV-1` stays partly built: no consent step, and those linkers.
 - **Evidence:** E-380, [record](../evidence/privacy/e380/README.md), `tests/test_ak_per_verifier.py`; review RA80-1 to
   RA80-8 in the record.
+
+### D-183
+
+**A listed GRUB build that lacks published security fixes stays accepted; SB-5 shows what it lacks (2026-12-22)**
+
+- **Status:** accepted and built (E-381, UNIT). Not seen on a PC or in a lab VM.
+- **Context:** on 2026-12-08 the GRUB 2.18~rc1 announcement listed 16 CVEs, in file systems (XFS, ZFS, Btrfs, HFS+),
+  LUKS, the network stack, the xz decoder and the graphical menu. For two of them the announcement says that they run
+  code under Secure Boot. Fedora ported the fixes as grub2-2.12-84.fc45 (update FEDORA-2026-42f7acc23b, stable
+  2026-12-21). K-1 and MB-2 accepted only 2.12-81 and 2.12-83, which lack them. Every installed TGOS PC boots 2.12-83
+  today (the 0.1.8 and `dev` images carry it), so a K-1 that refused it would turn every TGOS and Fedora 45 PC
+  `not_met` at once, with no update to install. But a GRUB that runs code under Secure Boot can extend PCR 8 and PCR 9
+  as a published boot would and then start another kernel. MB-2 and K-10 cannot tell, and a verdict that says nothing
+  about it claims more than it shows. The flaws need input that GRUB reads: its configuration, a file system, a
+  crypto disk header or network packets. Root on the PC, or anyone with the disk, can write those.
+- **Decision:**
+  1. 2.12-84 is added to `data/reference/grub-allowlist.json` from Fedora's signed package (OpenPGP signature checked
+     against only Fedora 45's key, payload digest checked), so that a TGOS image that carries it passes the build's
+     reference-list step and K-1.
+  2. An entry of the list can name the published fixes that its build lacks (`lacks_fixes`: the advisory, the
+     version of the listed build that has them, the day they were made public, the CVE ids, the source). 2.12-81 and
+     2.12-83 name FEDORA-2026-42f7acc23b. `tools/refvalues.py grub-lacks-fixes` writes the field, and `verify-grub`
+     requires that `fixed_in` names another listed build of the same package that does not lack the same fixes.
+  3. K-1 keeps accepting such a build. A new check, **SB-5**, shows it: WARN when the GRUB in the TPM-bound PCR 4
+     boot path lacks fixes, PASS when it lacks none, n/a without a listed GRUB, and UNKNOWN when another installed list
+     names fixes for it in a form this version cannot read. SB-5 is not counted (not in `VERDICT_CHECKS`).
+  4. In local appraisal, where every installed deployment's list and `/etc/tgos/grub-allowlist.d` are joined, the
+     fixes a build lacks are those of every list, and an advisory's CVE ids are joined too: an older list cannot hide
+     what a newer one records. An extra list whose field cannot be read keeps its builds for K-1.
+- **Why:** the list already says which GRUB builds are Fedora's; saying which published fixes each lacks is a fact
+  of the same kind, checked when it is written. Showing it now, and counting it later, warns relying parties without
+  failing PCs that have nothing to install.
+- **Rejected alternatives:**
+  1. Withdraw 2.12-81 and 2.12-83 from K-1 now: every installed PC would fail until it starts a version with 2.12-84.
+  2. Count SB-5 now: the same.
+  3. Read the GRUB's SBAT generation instead: Fedora's fixed GRUB declares `grub,5` like the old ones (KI-211), so
+     SBAT cannot tell them apart.
+  4. Keep the flaws in a list of their own: each flaw belongs to builds, and the join across installed lists already
+     exists for builds.
+- **Consequences:**
+  - Every current TGOS PC, and every Fedora 45 PC on 2.12-81 or 2.12-83, shows SB-5 as a warning until it starts a
+    version whose GRUB is 2.12-84 and the EFI partition holds that GRUB. The verdict does not change.
+  - Counting SB-5, or withdrawing a build from K-1, needs a new decision. The earliest is when a released TGOS version
+    with GRUB 2.12-84 has been the stable version for 30 days.
+  - The shim list has no such field yet.
+  - Somebody must add the field when Fedora publishes the next GRUB fix; nothing does it by itself.
+- **Evidence:** E-381, [record](../evidence/boot-loaders/e381/README.md), `tests/test_grub_fixes.py`; review RG81-1 to
+  RG81-9 in the record.
 
 ### D-190
 **TGOS ships no made-up microphone for games that crash without one (2026-12-22).**

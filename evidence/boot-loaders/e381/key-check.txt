@@ -1,0 +1,12 @@
+# Where the Fedora 45 key that verified the GRUB 2.12-84 package came from, checked 2026-12-22T07:47Z from the cloud.
+# The key file given to rpm_verify_unpack.py (package-check.txt) is byte-identical to Fedora's fedora-repos copy:
+#   https://src.fedoraproject.org/rpms/fedora-repos/raw/rawhide/f/RPM-GPG-KEY-fedora-45-primary
+#   sha256 846912c73a910dab32da8ef0c0d68cb89d11ff514f598d2d1dd96d04d58b2425 (both files)
+# gpg --show-keys --with-fingerprint of that file:
+#   pub   rsa4096 2025-07-29 [SCE]
+#         4F50 A611 4CD5 C697 6A7F  1179 655A 4B02 F577 861E
+#   uid                      Fedora (45) <fedora-45-primary (at) fedoraproject.org>
+#   
+# Fedora's key page https://fedoraproject.org/security/ lists for Fedora 45 (text with the page's markup removed):
+#   Fedora 45ID:rsa4096/655A4B02F577861E 2025-07-29Fingerprint:4F50A6114CD5C6976A7F1179655A4B02F577861E4F50 A611 4CD5 C697 6
+# (The key's e-mail address is written with "(at)" here and in package-check.txt.)
