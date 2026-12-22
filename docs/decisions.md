@@ -5402,7 +5402,7 @@ patched packages (2026-12-22).**
     a group's default domain, so a later bind to VFIO does not show either. D-097's kernel record would follow these.
   - A device reports its class itself. One that reports a false class to hide without a group is not caught.
   - The word counts group types and names no device. From Linux 7.4 the AMD IOMMU driver gives the GPU in an APU an
-    `identity` group whatever `amd_iommu=force_isolation` says; IO-1 exempts exactly that group, K-13 cannot (KI-210).
+    `identity` group whatever `amd_iommu=force_isolation` says; IO-1 exempts exactly that group, K-13 could not (KI-210); since version 2 of the word it can ([D-216](#d-216)).
     Before TGOS boots such a kernel, the word must name the devices of each `identity` group.
   - The word does not say whether the kernel has `CONFIG_BPF_LSM`: the list of running modules shows whether bpf runs,
     which is the state K-5 asks for.
@@ -5881,7 +5881,9 @@ names it (2026-12-22).**
 does (2026-12-22)**
 
 - **Status:** accepted and built (E-471, UNIT). No start has measured version 2: not a lab VM, not a PC. K-13 stays shown
-  and not counted ([D-180](#d-180)). The exemption has not met a real AMD APU on Linux 7.4 **[UNTESTED]**.
+  and not counted ([D-180](#d-180)). The exemption has not met a real AMD APU on Linux 7.4 **[UNTESTED]**, and whether
+  its GPU driver has registered the card when the initrd reads the state, or within the wait below, is not known
+  **[UNTESTED]**: where it has not, K-13 says `unknown` on that PC.
 - **Context:** from Linux 7.4 (commit `bf5bdfd1f8d4`, `quirks_force_identity_mapping()`), the AMD IOMMU driver puts the
   GPU in an APU into an `identity` domain whatever `amd_iommu=force_isolation` says. IO-1 exempts exactly that group from
   the agent's report (`RuntimeState.amd_apu_igpu_identity_groups`, review policy-8 and DV-R08). Version 1 of the word
@@ -5908,9 +5910,12 @@ does (2026-12-22)**
     `mem_encrypt=` other than `off` on the measured line), as in IO-1. K-13 reads `force_isolation` and `mem_encrypt=` from
     the measured command line.
   - A group with the APU's shape whose driver is missing or has not registered a card yet is `unknown`, not `fail` and not
-    exempt. An unread kernel release, unread encryption flags, or more identity devices than the word names leave
-    K-13 `unknown` where the exemption could apply. Another driver (for example `vfio-pci`) is not the GPU's: the group
-    fails, as in IO-1.
+    exempt. Where such a device is in an identity group, the script waits for its card before it reads the state, at most
+    five seconds (`GPU_WAIT`, review RV471-2); every other PC reads at once. An unread kernel release or unread encryption
+    flags leave K-13 `unknown` where the exemption could apply. With more identity devices than the word names, one
+    group is `unknown` and the others fail: a PC has one integrated GPU, and a PC with passthrough in effect must still
+    fail, as in IO-1 and version 1 (review RV471-1). Memory encryption and another driver (for example `vfio-pci`) rule
+    the exemption out first, whatever else is unread (review RV471-4).
 - **Why the card, when IO-1 needs only the driver:** the initrd reads the state once, possibly while the GPU driver is
   still probing. The driver link stands from the start of a probe (`drivers/base/dd.c` `really_probe()` adds it, then
   probes, and removes it when the probe fails), so a device that only claims to be AMD's GPU, such as a DMA card in an
@@ -5919,8 +5924,10 @@ does (2026-12-22)**
 - **Rejected alternatives and why:**
   1. Exempt an identity group by its shape alone. A DMA card in an internal slot can report vendor `1002` and class
      `0300`; it cannot pass the GPU driver's initialisation (IO-1's reason for the driver).
-  2. Wait in the initrd until the GPU driver has finished. That costs every start the wait, and the whole timeout where
-     the initramfs has no GPU driver; `unknown` says the same thing without slowing the start.
+  2. Wait in the initrd on every start until the GPU drivers have finished, or not wait at all. The first costs every PC
+     the wait; the second would leave most APU PCs `unknown` if amdgpu is still probing then. The script waits only where
+     an AMD display device in an identity group has no card yet, and at most five seconds; where the initramfs has no GPU
+     driver, such a PC loses those five seconds at every start.
   3. Raise the verifier's word limit from 512 characters. A verifier with the old limit refuses a log with a longer word
      or keeps the word's digest without its text (`eventlog/systemd_log.py`). The limits keep version 2 under 512.
   4. A second word for the devices. K-11 accepts the posture word in one place; a second word needs a second place, and
@@ -5935,7 +5942,8 @@ does (2026-12-22)**
   - The word now names devices of identity groups: on a healthy PC none, on an AMD APU with Linux 7.4 one (its GPU). The
     vendor, class and driver of a GPU are not personal data, but they add to what a verifier learns about the PC.
   - KI-210's test now allows a released kernel from 7.4 on, as long as the initrd measures version 2.
+  - On an AMD APU PC with Linux 7.4 whose GPU driver is slow, a protected start can take up to five seconds longer.
 - **Not solved:** an Intel or other GPU that a future kernel puts into an identity domain; the word names it, and K-13
   fails it. A device that appears later is still not covered (D-180).
 - **Evidence:** E-471, [record](../evidence/posture/e471/README.md), `tests/test_posture.py` (section 4, and the same
-  decision as IO-1 on the same `/sys`), `tests/test_pin_initrd_scripts.py`.
+  decision as IO-1 on the same `/sys`), `tests/test_pin_initrd_scripts.py`; review RV471-1 to RV471-6 in the record.

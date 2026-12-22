@@ -156,6 +156,33 @@ identity_device() {
     echo "$vendor.$class.$bridge.$iommu.$rem.$driver.$drm"
 }
 
+# Review RV471-2 of E-471: the initrd may read the state while the GPU driver is still probing an AMD APU's GPU, which
+# Linux 7.4 puts into an identity group, and K-13 then says unknown (no registered card yet). Where an identity group holds
+# a device of AMD's vendor (0x1002) and a display class that has no drm directory, and no driver but amdgpu or radeon has
+# it, the script waits for the card, at most GPU_WAIT tenths of a second. Every other PC reads at once.
+GPU_WAIT=50
+gpu_pending() {
+    local d dev t v c drv
+    for d in "$SYS"/kernel/iommu_groups/*; do
+        { t=$(< "$d/type"); } 2> /dev/null || continue
+        [ "$t" = identity ] || continue
+        for dev in "$d"/devices/*; do
+            [ -e "$dev" ] && ! [ -d "$dev/drm" ] || continue
+            { v=$(< "$dev/vendor"); c=$(< "$dev/class"); } 2> /dev/null || continue
+            case "$v:$c" in
+                0x1002:0x0300??|0x1002:0x0380??) ;;
+                *) continue ;;
+            esac
+            if [ -L "$dev/driver" ]; then
+                drv=$(readlink -f "$dev/driver" 2> /dev/null) || drv=''
+                case "${drv##*/}" in amdgpu|radeon) ;; *) continue ;; esac
+            fi
+            return 0
+        done
+    done
+    return 1
+}
+
 posture_word() {
     local v lockdown='?' lsm='?' sig='?' kexec='?' iommus=0 groups='' no_group='' order='' d k n t c
     local kernel='?' mem='?' identity='' members dev devices=0 over
@@ -189,8 +216,8 @@ posture_word() {
             *) [ "${#v}" -le "$MAX_KERNEL" ] && kernel=$v ;;
         esac
     fi
-    # The kernel clears the sme flag when SME is not active (arch/x86/kernel/cpu/amd.c early_detect_mem_encrypt); IO-1
-    # takes either flag as memory encryption, which rules the identity domain of an APU's GPU out (CPU flags 'sme'/'sev').
+    # IO-1 takes either CPU flag, sme or sev, as memory encryption, which rules the identity domain of an APU's GPU out;
+    # so does K-13. Whether the flag also shows that the kernel uses it is not read here (review RV471-6).
     if { v=$(< "$PROC/cpuinfo"); } 2> /dev/null && [[ $v =~ $CPU_FLAGS ]]; then
         case " ${BASH_REMATCH[2]} " in
             *[[:blank:]]sme[[:blank:]]*|*[[:blank:]]sev[[:blank:]]*) mem=1 ;;
@@ -371,7 +398,16 @@ fi
 set -f
 
 # E-377: no process holds CAP_SYS_RAWIO now, and none can get it (PID 1's bounding set and the usermode helpers' set lack
-# it), so no IOMMU group's type can change from here on (iommu_group_store_type). The state is read now and measured.
+# it), so no IOMMU group's type can change from here on (iommu_group_store_type). The state is read now and measured,
+# after the wait for an APU's GPU card above (gpu_pending), which is bounded and changes nothing that is read.
+set +f
+waited=0
+while [ "$waited" -lt "$GPU_WAIT" ] && gpu_pending; do
+    sleep 0.1
+    waited=$((waited + 1))
+done
+set -f
+[ "$waited" -eq 0 ] || echo "tgos-measure-deployment: waited ${waited}00 ms for the GPU driver's card of an AMD APU"
 posture=$(posture_word)
 # A function that stopped early (an unset variable under set -u, say) gives an empty word, which pcrextend refuses: the
 # start would restart every time. Such a word is measured as unreadable instead, and K-13 says so (release thread's note).

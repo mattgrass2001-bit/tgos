@@ -535,6 +535,53 @@ def test_v2_a_long_but_healthy_word_from_the_script_is_read(tmp_path):
     assert len(word) <= 512 and ps.parse(word) is not None, (len(word), word)
 
 
+def waited(tmp_path: Path, members: dict, wait: int = 3, later=None) -> tuple[str, str, float]:
+    """The word and the script's output with GPU_WAIT set to `wait` tenths; `later(sys_)` runs 0.2 s after the start."""
+    import threading
+    import time
+    sys_ = fake_sys(tmp_path, groups=IDENT, members=members)
+    timer = threading.Timer(0.2, later, (sys_,)) if later else None
+    t0 = time.monotonic()
+    if timer:
+        timer.start()
+    rc, calls = run(tmp_path, "tgos-measure-deployment.sh", PROTECTED_LINE, tpm2=True, sys_=sys_,
+                    sysroot=fake_sysroot(tmp_path), keep_posture=True, change=("\nGPU_WAIT=50\n", f"\nGPU_WAIT={wait}\n"))
+    took = time.monotonic() - t0
+    if timer:
+        timer.join()
+    assert rc == 0 and len(calls) == 2, calls
+    return calls[0], (tmp_path / "output.txt").read_text(), took
+
+
+def test_v2_the_script_waits_a_bounded_time_for_an_apus_gpu_card(tmp_path):
+    """Review RV471-2: an AMD display device in an identity group without a card yet, bound to nothing or to its GPU
+    driver, makes the script wait for the card, at most GPU_WAIT tenths of a second; then it reads what is there."""
+    for i, dev in enumerate(({"drm": False}, {"drm": False, "driver": None}, {"drm": False, "class": "0x038000\n"})):
+        word, out, took = waited(tmp_path / str(i), {1: [dev]})
+        assert "waited 300 ms for the GPU driver's card" in out and took >= 0.3, out
+        assert field(word, "identity").endswith(".0"), word
+
+
+def test_v2_a_card_that_comes_during_the_wait_is_read(tmp_path):
+    word, out, took = waited(tmp_path, {1: [{"drm": False}]}, wait=50,
+                             later=lambda s: (s / "devices/pci0000:00/0000:00:08.1/0000:c4:00.0/drm/card1").mkdir(parents=True))
+    assert field(word, "identity") == APU_GPU_WORD and "waited" in out and took < 4, (word, took)
+
+
+@pytest.mark.parametrize("members", [{}, {1: [APU_GPU]}, {1: [{"drm": False, "driver": "vfio-pci"}]},
+                                     {1: [{"drm": False, "vendor": "0x8086\n"}]}, {1: [{"drm": False, "class": "0x040300\n"}]}])
+def test_v2_every_other_pc_reads_at_once(tmp_path, members):
+    word, out, took = waited(tmp_path, members, wait=50)
+    assert "waited" not in out and took < 4, (out, took)
+
+
+def test_v2_the_wait_comes_after_d129s_check_and_before_the_reading():
+    text = SCRIPT.read_text()
+    assert text.index("if scan || scan; then") < text.index("while [ \"$waited\" -lt \"$GPU_WAIT\" ] && gpu_pending; do") \
+        < text.index("\nposture=$(posture_word)\n")
+    assert re.search(r"^GPU_WAIT=50$", text, re.M)                      # five seconds at most
+
+
 # --- the verifier's reading of version 2 ------------------------------------------------------------------------
 APU_74 = (HEALTHY_POSTURE.replace("groups=DMA:3,blocked:1", "groups=DMA:3,blocked:1,identity:1")
           .replace(f"kernel={KERNEL}", "kernel=7.4.0-ogc5.1.fc45.x86_64").replace("identity=none", "identity=" + APU_GPU_WORD))
@@ -667,12 +714,27 @@ def test_v2_a_group_of_a_gpu_and_another_function_is_exempted_only_if_both_are_t
     assert f.bad and "1 identity" in f.bad[-1] and not f.exempt and not f.unread, (f.bad, f.unread)
 
 
-def test_v2_too_many_identity_devices_to_name_leave_it_unread_where_the_exemption_could_apply():
-    word = APU_74.replace("identity:1", "identity:3").replace("identity=" + APU_GPU_WORD, "identity=?")
-    f = judged2(word)
-    assert not f.bad and len(f.unread) == 1 and "more than the word names" in f.unread[0], (f.bad, f.unread)
-    f = judged2(word.replace("kernel=7.4.0-ogc5.1.fc45.x86_64", f"kernel={KERNEL}"))
-    assert f.bad and "3 identity" in f.bad[-1], f.bad                     # before 7.4 nothing could be exempted
+def test_v2_too_many_identity_devices_to_name_leave_one_group_unread_and_the_others_fail():
+    """Review RV471-1: a PC with passthrough in effect has many identity groups, more devices than the word names. A PC
+    has one integrated GPU, so one group may be it (unread); the others fail, as in IO-1 and in version 1."""
+    one_group = APU_74.replace("identity=" + APU_GPU_WORD, "identity=?")          # one group of three devices
+    f = judged2(one_group)
+    assert not f.bad and len(f.unread) == 1 and "at most two devices" in f.unread[0], (f.bad, f.unread)
+    for n in (2, 3, 30):
+        f = judged2(one_group.replace("identity:1", f"identity:{n}"))
+        assert f.bad and f"{n - 1} identity" in f.bad[-1] and len(f.unread) == 1, (n, f.bad, f.unread)
+    f = judged2(one_group.replace("identity:1", "identity:30").replace("kernel=7.4.0-ogc5.1.fc45.x86_64", f"kernel={KERNEL}"))
+    assert f.bad and "30 identity" in f.bad[-1], f.bad                    # before 7.4 nothing could be exempted
+    f = judged2(one_group.replace("identity:1", "identity:30").replace("mem_encrypt=0", "mem_encrypt=1"))
+    assert f.bad and "30 identity" in f.bad[-1] and not f.unread, f.bad    # nor with memory encryption
+
+
+def test_v2_what_rules_the_exemption_out_is_decided_before_an_unread_kernel():
+    """Review RV471-4: memory encryption or another driver fail the group whatever the kernel is."""
+    for word in (apu(kernel="?", mem_encrypt="1"), apu(kernel="?", driver="vfio-pci")):
+        f = judged2(word)
+        assert f.bad and "1 identity" in f.bad[-1] and not f.unread, (word, f.bad, f.unread)
+    assert judged2(apu(kernel="?", mem_encrypt="?")).unread                 # both unread: still unread, not bad
 
 
 def test_v1_words_keep_their_reading_an_identity_group_fails():
@@ -707,6 +769,7 @@ def test_k13_passes_an_apu_on_linux_74_and_shows_the_exemption():
     c, _ = k13(APU_74)
     assert c.status == PASS, c.detail
     assert "exempted as an AMD APU's GPU" in c.detail and APU_GPU_WORD in c.detail and "kernel 7.4.0" in c.detail
+    assert "Linux 7.4 and later, whatever amd_iommu=force_isolation says" in c.detail
     assert c.evidence["facts"]["identity_exempt"] == [APU_GPU_WORD]
 
 
@@ -716,6 +779,7 @@ def test_k13_takes_force_isolation_and_mem_encrypt_from_the_measured_line():
     argv = [a for a in T.ARGV if a != "amd_iommu=force_isolation"]
     c, _ = k13(apu(kernel=KERNEL), argv=argv)                 # without it, the 7.3 driver identity-maps the GPU itself
     assert c.status == PASS and "exempted as an AMD APU's GPU" in c.detail, c.detail
+    assert "without amd_iommu=force_isolation on the measured line" in c.detail and "Linux 7.4 and later" not in c.detail
     c, _ = k13(APU_74, argv=T.ARGV + ["mem_encrypt=on"])
     assert c.status == FAIL and "1 identity" in c.detail, c.detail
 
@@ -754,3 +818,37 @@ def test_k13s_exemption_is_io1s_on_the_same_sys(tmp_path, change, kernel, flags,
     assert bool(f.exempt) == io1, (word, f.bad, f.unread, rt.iommu_group_devices)
     if not io1:
         assert f.bad or f.unread, word
+
+
+NIC = {"address": "0000:03:00.0", "vendor": "0x8086\n", "class": "0x020000\n", "bridge": ("0000:00:1c.0", "0x8086\n"),
+       "driver": "e1000e", "drm": False}
+AUDIO = {"address": "0000:c4:00.1", "class": "0x040300\n", "driver": "snd_hda_intel", "drm": False}
+
+
+@pytest.mark.parametrize("groups, members", [
+    (("identity\n", "DMA\n", "identity\n"), {0: [APU_GPU], 2: [NIC]}),          # the GPU and a passthrough card
+    (("identity\n", "DMA\n", "identity\n"), {0: [NIC], 2: [APU_GPU]}),
+    (("identity\n", "DMA\n"), {0: [APU_GPU, AUDIO]}),                         # the GPU shares a group with its audio
+    (("identity\n", "identity\n"), {0: [APU_GPU], 1: [dict(APU_GPU, address="0000:c5:00.0", **{"class": "0x038000\n"})]}),
+    (("identity\n", "identity\n", "identity\n"), {0: [APU_GPU], 1: [NIC], 2: [AUDIO]}),   # more than the word names
+])
+@pytest.mark.parametrize("kernel", ["7.4.0-ogc5.1.fc45.x86_64", KERNEL])
+def test_k13s_exemption_is_io1s_with_several_groups(tmp_path, groups, members, kernel):
+    """Review RV471-5: the same comparison as above with several identity groups and a mixed group. K-13 exempts no more
+    groups than IO-1, the groups IO-1 does not exempt fail or stay unknown in K-13, and with more devices than the word
+    names one group at most is unknown."""
+    from tgos.policy.checks import RuntimeState
+    from tgos.status.collectors import iommu_group_identity
+    word = v2_of(tmp_path, {"osrelease": kernel + "\n"}, groups=groups, members=members)
+    sys_ = tmp_path / "fakesys"
+    rt = RuntimeState(kernel_release=kernel, cpu_flags=["svm", "smep"],
+                      iommu_group_devices=[iommu_group_identity(sys_ / f"kernel/iommu_groups/{i}") for i in members])
+    io1 = len(rt.amd_apu_igpu_identity_groups()) if rt.igpu_exemption_applies(True) else 0
+    p = ps.parse(word)
+    f = ps.judge(p, rawio_locked=True, force_isolation=True)
+    n = p.groups["identity"]
+    assert len(f.exempt) <= io1, (word, f.exempt)
+    counts = [int(m[1]) for m in (re.search(r"translated: (\d+) identity", b) for b in f.bad) if m]
+    failing = counts[0] if counts else 0
+    unknown = n - len(f.exempt) - failing
+    assert failing >= n - io1 - (1 if p.identity is None else 0) and unknown <= (1 if p.identity is None else n), (word, f.bad)

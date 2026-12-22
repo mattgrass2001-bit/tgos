@@ -26,8 +26,8 @@ word, between systemd's `enter-initrd` and `leave-initrd`:
   often the host bridge (0600) have no group (review RP77-1); neither is a device whose DMA the IOMMU could translate,
   so those two are accepted. A device reports its class itself: one that reports a false class is not caught here.
 - kernel (v2): /proc/sys/kernel/osrelease, the running kernel's release;
-- mem_encrypt (v2): 1 when the first `flags` line of /proc/cpuinfo names sme or sev, else 0. The kernel clears sme when
-  SME is not active; IO-1 takes either flag as memory encryption, and so does this reading;
+- mem_encrypt (v2): 1 when the first `flags` line of /proc/cpuinfo names sme or sev, else 0. IO-1 takes either flag as
+  memory encryption, and so does this reading;
 - identity (v2, E-471, D-216, KI-210): the devices of each identity group, groups separated by `,` and a group's devices
   by `+`, `none` without such a group. Each device is <vendor>.<class>.<bridge>.<iommu>.<removable>.<driver>.<drm>: four
   hex digits each for the vendor and the class, the upstream bridge's vendor or `root`, `ivhd`/`dmar`/`-` for the IOMMU
@@ -187,7 +187,7 @@ def apu_gpu_shape(d: Device) -> bool:
     """IO-1's test of the GPU in an AMD APU (checks.RuntimeState._is_amd_apu_igpu) on the device as the initrd named it,
     without the driver: vendor 0x1002 (ATI/AMD), a display class, not behind an ATI bridge (a discrete card sits behind
     its own switch), behind an AMD-Vi unit, not removable (untrusted devices always get DMA domains)."""
-    return (d.vendor == "1002" and d.klass in GPU_CLASSES and (d.bridge == "root" or d.bridge not in ("1002", "?"))
+    return (d.vendor == "1002" and d.klass in GPU_CLASSES and d.bridge not in ("1002", "?")    # `root` passes
             and d.iommu == "ivhd" and d.removable != "r")
 
 
@@ -205,46 +205,50 @@ def _identity(p: Posture, f: PostureFinding, force_isolation: bool, mem_encrypt_
     initrd reads the state once, possibly while the driver is still probing, and the driver link stands from the start
     of a probe (drivers/base/dd.c really_probe()): a device that the GPU driver refuses has one for a moment. A group
     that has the APU's shape but no driver or no registered card yet cannot be told from such a device, so it is unread,
-    not bad; one that another driver took (vfio-pci, say) is not exempted, as in IO-1."""
+    not bad; one that another driver took (vfio-pci, say) is not exempted, as in IO-1. What rules the exemption out
+    whatever is unread (memory encryption, another driver) is decided first (review RV471-4)."""
     n = (p.groups or {}).get("identity", 0)
     if p.version < 2 or not n:
         return 0
-    shaped = [g for g in p.identity or [] if all(apu_gpu_shape(d) for d in g)]
-    if not kernel_forces_apu_identity(p.kernel, force_isolation):
-        if shaped and p.kernel is None:
-            f.unread.append("the kernel's release, which decides whether an identity group with the shape of an AMD APU's "
-                            "GPU was the IOMMU driver's choice")
-            return len(shaped)
+    if mem_encrypt_requested or p.mem_encrypt == "1":
+        f.facts["identity_exemption"] = "memory encryption"
+        return 0                        # the kernel then gives the GPU a DMA domain: an identity group stays bad
+    forced = kernel_forces_apu_identity(p.kernel, force_isolation)
+    shaped = [g for g in p.identity or [] if all(apu_gpu_shape(d) for d in g)
+              and all(d.driver in GPU_DRIVERS + ("-",) for d in g)]      # another driver is no GPU's: not exempted
+    if not forced and p.kernel is not None:
         if shaped:
             f.facts["identity_exemption"] = "not on this kernel"
             f.bad.append("an identity group has the shape of an AMD APU's GPU, but with amd_iommu=force_isolation on the "
                          "measured line a kernel before Linux 7.4 translates that GPU, so its identity domain was not the "
                          "IOMMU driver's choice")
         return 0
-    if mem_encrypt_requested or p.mem_encrypt == "1":
-        f.facts["identity_exemption"] = "memory encryption"
-        return 0                        # the kernel then gives the GPU a DMA domain: an identity group stays bad
-    if p.identity is None:              # more devices than the word names: any of them may be the APU's GPU
-        f.unread.append("the devices of the identity IOMMU groups (more than the word names)")
-        return n
-    exempt = pending = 0
-    for g in shaped:
-        if all(d.driver in GPU_DRIVERS and d.drm for d in g):
-            exempt += 1
-            f.exempt.append("+".join(d.text() for d in g))
-        elif all(d.driver in GPU_DRIVERS + ("-",) for d in g):
-            pending += 1                # no driver yet, or the GPU driver still probing; another driver is no GPU's
-    shaped = [g for g in shaped if all(d.driver in GPU_DRIVERS + ("-",) for d in g)]
-    if shaped and p.mem_encrypt == "?":
+    if p.identity is None:
+        # More devices than the word names (review RV471-1). A PC has one integrated GPU, so at most one of the groups
+        # can be the one the IOMMU driver chose; the others fail, as a passthrough PC fails IO-1 and version 1.
+        f.unread.append("which identity group holds an AMD APU's GPU (the word names at most two devices)")
+        return 1
+    if not shaped:
+        return 0
+    if not forced:
+        f.unread.append("the kernel's release, which decides whether an identity group with the shape of an AMD APU's "
+                        "GPU was the IOMMU driver's choice")
+        return len(shaped)
+    if p.mem_encrypt == "?":
         f.unread.append("whether memory encryption is active (the CPU flags), which rules out the identity domain of an "
                         "AMD APU's GPU")
-        f.exempt.clear()
         return len(shaped)
+    pending = 0
+    for g in shaped:
+        if all(d.driver in GPU_DRIVERS and d.drm for d in g):
+            f.exempt.append("+".join(d.text() for d in g))
+        else:
+            pending += 1                # no driver yet, or the GPU driver still probing
     if pending:
         f.unread.append(f"whether {pending} identity group(s) with the shape of an AMD APU's GPU hold that GPU: its driver "
                         "had not registered a card when the initrd read the state")
     f.facts["identity_exempt"] = list(f.exempt)
-    return exempt + pending
+    return len(shaped)
 
 
 def judge(p: Posture, rawio_locked: bool, force_isolation: bool = True,

@@ -934,8 +934,10 @@ def posture_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk: W
         seen += (f"; kernel {p.kernel or '?'}, memory encryption flags {p.mem_encrypt}, identity groups' devices "
                  f"(vendor.class.bridge.iommu.removable.driver.drm): {identity}")
     if f.exempt:
-        seen += ("; exempted as an AMD APU's GPU, which the AMD IOMMU driver puts into an identity domain itself (Linux "
-                 "7.4 and later whatever amd_iommu=force_isolation says, IO-1's exemption): " + ", ".join(f.exempt))
+        seen += ("; exempted as an AMD APU's GPU, which the AMD IOMMU driver puts into an identity domain itself (" +
+                 ("Linux 7.4 and later, whatever amd_iommu=force_isolation says" if kcmd.amd_force_isolation(cmd) else
+                  "a PASID-capable device without amd_iommu=force_isolation on the measured line") +
+                 "; IO-1's exemption): " + ", ".join(f.exempt))
     if f.bad:
         return Check("K-13", title, FAIL, "measured", f"{seen}; " + "; ".join(f.bad) + ". Shown, not counted (D-180).",
                      "Nothing to do for the verdict: K-13 is not counted. Compare with K-3, K-5 and IO-1, which judge "
