@@ -1,0 +1,2 @@
+#!/bin/sh
+cd /w/mesa && meson setup b-asan -Dbuildtype=debugoptimized -Db_ndebug=false -Db_sanitize=address -Db_lundef=false -Dvulkan-drivers=amd -Dgallium-drivers= -Dplatforms= -Dllvm=disabled -Dglx=disabled -Degl=disabled -Dgbm=disabled -Dopengl=false -Dgles1=disabled -Dgles2=disabled -Dvideo-codecs= -Dtools=drm-shim -Dvulkan-layers= >b-asan.log 2>&1 && ninja -C b-asan src/amd/vulkan/libvulkan_radeon.so src/amd/drm-shim/libamdgpu_noop_drm_shim.so src/amd/vulkan/radeon_devenv_icd.x86_64.json >>b-asan.log 2>&1; echo "asan $?"

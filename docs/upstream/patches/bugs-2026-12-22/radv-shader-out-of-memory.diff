@@ -1,0 +1,189 @@
+diff --git a/src/amd/vulkan/radv_pipeline_compute.c b/src/amd/vulkan/radv_pipeline_compute.c
+index fa39e97..6714ae1 100644
+--- a/src/amd/vulkan/radv_pipeline_compute.c
++++ b/src/amd/vulkan/radv_pipeline_compute.c
+@@ -78,6 +78,11 @@ radv_compute_pipeline_compile(struct radv_device *device, struct vk_pipeline_cac
+    pipeline->base.shaders[MESA_SHADER_COMPUTE] =
+       radv_compute_shader_create(device, cache, &cs_stage, skip_shaders_cache, pipeline->base.is_internal);
+ 
++   if (!pipeline->base.shaders[MESA_SHADER_COMPUTE]) {
++      radv_shader_stage_finish(&cs_stage);
++      return VK_ERROR_OUT_OF_DEVICE_MEMORY;
++   }
++
+    cs_stage.feedback.duration += os_time_get_nano() - stage_start;
+ 
+    if (!skip_shaders_cache) {
+diff --git a/src/amd/vulkan/radv_pipeline_graphics.c b/src/amd/vulkan/radv_pipeline_graphics.c
+index 3d513ee..15091c3 100644
+--- a/src/amd/vulkan/radv_pipeline_graphics.c
++++ b/src/amd/vulkan/radv_pipeline_graphics.c
+@@ -1515,8 +1515,10 @@ radv_graphics_pipeline_compile(struct radv_device *device, struct vk_pipeline_ca
+    if (retained_shaders)
+       radv_pipeline_retain_shaders(retained_shaders, stages);
+ 
+-   radv_graphics_shaders_create(device, cache, stages, &gfx_state->key.gfx_state, skip_shaders_cache, noop_fs,
+-                                pipeline->base.shaders, &pipeline->base.gs_copy_shader);
++   result = radv_graphics_shaders_create(device, cache, stages, &gfx_state->key.gfx_state, skip_shaders_cache, noop_fs,
++                                         pipeline->base.shaders, &pipeline->base.gs_copy_shader);
++   if (result != VK_SUCCESS)
++      return result;
+ 
+    if (!skip_shaders_cache) {
+       radv_pipeline_cache_insert(device, cache, &pipeline->base);
+diff --git a/src/amd/vulkan/radv_shader_graphics.c b/src/amd/vulkan/radv_shader_graphics.c
+index d7bd214..33326d8 100644
+--- a/src/amd/vulkan/radv_shader_graphics.c
++++ b/src/amd/vulkan/radv_shader_graphics.c
+@@ -2244,7 +2244,7 @@ radv_graphics_shaders_compile(const struct radv_compiler_info *compiler_info, st
+                                     gs_copy_binary);
+ }
+ 
+-void
++VkResult
+ radv_graphics_shaders_create(struct radv_device *device, struct vk_pipeline_cache *cache,
+                              struct radv_shader_stage *stages, const struct radv_graphics_state_key *gfx_state,
+                              bool skip_cache, bool noop_fs, struct radv_shader **shaders,
+@@ -2254,6 +2254,7 @@ radv_graphics_shaders_create(struct radv_device *device, struct vk_pipeline_cach
+    struct radv_shader_debug_info debug[MESA_VULKAN_SHADER_STAGES] = {0};
+    struct radv_shader_binary *gs_copy_binary = NULL;
+    struct radv_shader_debug_info gs_copy_debug = {0};
++   VkResult result = VK_SUCCESS;
+ 
+    radv_graphics_shaders_compile(&device->compiler_info, stages, gfx_state, noop_fs, debug, binaries, &gs_copy_debug,
+                                  &gs_copy_binary);
+@@ -2263,13 +2264,31 @@ radv_graphics_shaders_create(struct radv_device *device, struct vk_pipeline_cach
+          continue;
+ 
+       shaders[i] = radv_shader_create(device, cache, binaries[i], skip_cache, &debug[i]);
++      if (!shaders[i])
++         result = VK_ERROR_OUT_OF_DEVICE_MEMORY;
+       free(binaries[i]);
+    }
+ 
+    if (gs_copy_binary) {
+       *gs_copy_shader = radv_shader_create(device, cache, gs_copy_binary, skip_cache, &gs_copy_debug);
++      if (!*gs_copy_shader)
++         result = VK_ERROR_OUT_OF_DEVICE_MEMORY;
+       free(gs_copy_binary);
+    }
++
++   if (result != VK_SUCCESS) {
++      for (uint32_t i = 0; i < MESA_VULKAN_SHADER_STAGES; i++) {
++         if (shaders[i])
++            radv_shader_unref(device, shaders[i]);
++         shaders[i] = NULL;
++      }
++
++      if (*gs_copy_shader)
++         radv_shader_unref(device, *gs_copy_shader);
++      *gs_copy_shader = NULL;
++   }
++
++   return result;
+ }
+ 
+ struct radv_vgt_shader_key
+diff --git a/src/amd/vulkan/radv_shader_graphics.h b/src/amd/vulkan/radv_shader_graphics.h
+index 25db1ba..61275d1 100644
+--- a/src/amd/vulkan/radv_shader_graphics.h
++++ b/src/amd/vulkan/radv_shader_graphics.h
+@@ -159,10 +159,10 @@ void radv_graphics_shaders_spirv_to_nir(const struct radv_compiler_info *compile
+                                         struct radv_shader_stage *stages,
+                                         bool is_internal);
+ 
+-void radv_graphics_shaders_create(struct radv_device *device, struct vk_pipeline_cache *cache,
+-                                  struct radv_shader_stage *stages, const struct radv_graphics_state_key *gfx_state,
+-                                  bool skip_cache, bool noop_fs, struct radv_shader **shaders,
+-                                  struct radv_shader **gs_copy_shader);
++VkResult radv_graphics_shaders_create(struct radv_device *device, struct vk_pipeline_cache *cache,
++                                      struct radv_shader_stage *stages, const struct radv_graphics_state_key *gfx_state,
++                                      bool skip_cache, bool noop_fs, struct radv_shader **shaders,
++                                      struct radv_shader **gs_copy_shader);
+ 
+ struct radv_vgt_shader_key {
+    uint8_t tess : 1;
+diff --git a/src/amd/vulkan/radv_shader_object.c b/src/amd/vulkan/radv_shader_object.c
+index b8e2edc..a938f98 100644
+--- a/src/amd/vulkan/radv_shader_object.c
++++ b/src/amd/vulkan/radv_shader_object.c
+@@ -145,18 +145,23 @@ radv_shader_object_init_graphics(struct radv_shader_object *shader_obj, struct r
+    radv_graphics_state_key_init(&device->compiler_info, &gfx_state);
+ 
+    struct radv_shader *shader = NULL;
++   VkResult result;
+ 
+    if (!pCreateInfo->nextStage) {
+       struct radv_shader *shaders[MESA_VULKAN_SHADER_STAGES] = {NULL};
+ 
+       radv_graphics_shaders_spirv_to_nir(&device->compiler_info, stages, false);
+-      radv_graphics_shaders_create(device, NULL, stages, &gfx_state, true, false, shaders, &shader_obj->gs.copy_shader);
++      result = radv_graphics_shaders_create(device, NULL, stages, &gfx_state, true, false, shaders,
++                                            &shader_obj->gs.copy_shader);
+ 
+       shader = shaders[stage];
+ 
+       radv_shader_stage_finish(&stages[stage]);
+       ralloc_free(stages[MESA_SHADER_GEOMETRY].gs_copy_shader);
+ 
++      if (result != VK_SUCCESS)
++         return result;
++
+       shader_obj->shader = shader;
+    } else {
+       VkShaderStageFlags next_stages = pCreateInfo->nextStage;
+@@ -175,14 +180,17 @@ radv_shader_object_init_graphics(struct radv_shader_object *shader_obj, struct r
+          stages[stage].next_stage = next_stage;
+ 
+          radv_graphics_shaders_spirv_to_nir(&device->compiler_info, stages, false);
+-         radv_graphics_shaders_create(device, NULL, stages, &gfx_state, true, false, shaders,
+-                                      &shader_obj->gs.copy_shader);
++         result = radv_graphics_shaders_create(device, NULL, stages, &gfx_state, true, false, shaders,
++                                               &shader_obj->gs.copy_shader);
+ 
+          shader = shaders[stage];
+ 
+          radv_shader_stage_finish(&stages[stage]);
+          ralloc_free(stages[MESA_SHADER_GEOMETRY].gs_copy_shader);
+ 
++         if (result != VK_SUCCESS)
++            return result;
++
+          if (stage == MESA_SHADER_VERTEX) {
+             if (next_stage == MESA_SHADER_TESS_CTRL) {
+                shader_obj->as_ls.shader = shader;
+@@ -219,6 +227,9 @@ radv_shader_object_init_compute(struct radv_shader_object *shader_obj, struct ra
+ 
+    radv_shader_stage_finish(&stage);
+ 
++   if (!cs_shader)
++      return VK_ERROR_OUT_OF_DEVICE_MEMORY;
++
+    shader_obj->shader = cs_shader;
+ 
+    return VK_SUCCESS;
+@@ -247,7 +258,7 @@ radv_shader_object_init_binary(struct radv_device *device, struct blob_reader *b
+ 
+    *shader_out = radv_shader_create(device, NULL, binary, true, NULL);
+ 
+-   return VK_SUCCESS;
++   return *shader_out ? VK_SUCCESS : VK_ERROR_OUT_OF_DEVICE_MEMORY;
+ }
+ 
+ static VkResult
+@@ -446,7 +457,14 @@ radv_shader_object_create_linked(VkDevice _device, uint32_t createInfoCount, con
+    struct radv_shader *gs_copy_shader = NULL;
+ 
+    radv_graphics_shaders_spirv_to_nir(&device->compiler_info, stages, false);
+-   radv_graphics_shaders_create(device, NULL, stages, &gfx_state, true, false, shaders, &gs_copy_shader);
++   VkResult result =
++      radv_graphics_shaders_create(device, NULL, stages, &gfx_state, true, false, shaders, &gs_copy_shader);
++   if (result != VK_SUCCESS) {
++      for (unsigned i = 0; i < createInfoCount; i++)
++         radv_shader_stage_finish(&stages[vk_to_mesa_shader_stage(pCreateInfos[i].stage)]);
++      ralloc_free(stages[MESA_SHADER_GEOMETRY].gs_copy_shader);
++      return result;
++   }
+ 
+    for (unsigned i = 0; i < createInfoCount; i++) {
+       const VkShaderCreateInfoEXT *pCreateInfo = &pCreateInfos[i];

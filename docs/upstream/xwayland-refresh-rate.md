@@ -1,0 +1,61 @@
+# Xwayland: very fast, large monitors look like 2 Hz to X11 programs and games
+
+**Status: a tested patch, not sent.** No rule on AI was found in xserver's own documents, and its history has commits that
+name an AI's help with `Assisted-by:` ([the rules](README.md#what-each-project-says-about-ai)). The patch has no
+`Signed-off-by`: only the sender may add it.
+
+## The fault, in short
+
+X11 programs under Wayland, among them Steam and every game that runs under Proton, ask Xwayland which modes the monitor has.
+Xwayland makes the timings of these modes up, and each program works the refresh rate out from them: pixel clock divided by
+the size of a frame. The field for the pixel clock has 32 bits and counts in Hz, so it ends at 4295 MHz. The made-up timings of
+large, fast monitors need more. The field then holds what is left after the overflow, and the refresh rate is nonsense.
+
+| Monitor | X11 programs see |
+|---|---|
+| 5120x2160 at 240 Hz | 2 Hz |
+| 5120x1440 at 360 Hz | 31 Hz |
+| 7680x4320 at 120 Hz | 35 Hz |
+| 3840x2160 at 360 Hz | 68 Hz |
+| 7680x2160 at 240 Hz | 82 Hz |
+| 3840x2160 at 480 Hz | 212 Hz |
+| 3840x2160 at 240 Hz, 5120x1440 at 240 Hz, 2560x1440 at 540 Hz, 7680x4320 at 60 Hz | the right one |
+
+Wine passes the wrong number on: a Windows program that asks for the monitor's refresh rate is told 2 Hz (tested). A game that
+limits its frame rate to the monitor's could then run at 2 frames per second; that is an inference, no game was run.
+
+It is reported as [xserver #1936](https://gitlab.freedesktop.org/xorg/xserver/-/issues/1936) (2026-10-28, open): Steam's client
+and Chrome become sluggish at 5120x2160 and 240 Hz. No merge request for it was found on 2026-12-22. A draft of 2022
+([MR 950](https://gitlab.freedesktop.org/xorg/xserver/-/merge_requests/950), reduced blanking, version 2) would help some of
+these monitors.
+
+**Who is affected:** every desktop with Xwayland, whatever the graphics card. TGOS's base has Xwayland 26.0.99.903, whose code
+for this is the same as in the version that was tested (source read, KI-221). The way out until it is fixed is a lower refresh
+rate: 200 Hz at 5120x2160, 280 Hz at 3840x2160.
+
+## The patch
+
+[0001-xwayland-Keep-…](patches/bugs-2026-12-22/0001-xwayland-Keep-the-refresh-rate-of-modes-with-a-high-.patch), against main at
+`27f5de44c`; it applies to 24.1.15 and 26.0.99.903 too. Nothing is driven with these timings, programs only compute the
+refresh rate from them. So where the clock does not fit, the patch leaves out the blanking (the pause between lines and
+frames). That gives the lowest clock that is possible, and the exact refresh rate. Modes whose clock fits stay as they are.
+
+Reduced blanking for all modes was not chosen: it is still too much for 3840x2160 at 480 Hz, 7680x2160 at 240 Hz, 7680x4320 at
+120 Hz and 2560x1440 at 1000 Hz, and it would change the timings that programs see on every monitor.
+
+## What was tested, and what was not
+
+Level: UNIT (weston without a screen, in a cloud container). Record:
+[evidence](../../evidence/upstream-bugs-2026-12-22/README.md#xwayland) (E-400). Twelve made-up monitors: with the patch all have
+the right refresh rate except 7680x4320 at 240 Hz, which shows 129 Hz, the most that the field can hold. The modes that were
+right before are the same in every number.
+
+Not shown: a real monitor of this kind, Steam, Chrome or a game; and whether some program is troubled by a mode without
+blanking. None was found by reading, but only `xrandr`'s way of computing and Wine's were tried.
+
+## If the owner wants to send it
+
+1. A merge request at [xorg/xserver](https://gitlab.freedesktop.org/xorg/xserver) that refers to #1936. It needs an account
+   there. Replace the draft author line and add your `Signed-off-by`.
+2. The question to expect: why not reduced blanking? The answer is above and in the commit message.
+3. The patch is under xserver's licence (MIT), not under this repository's Apache-2.0.
