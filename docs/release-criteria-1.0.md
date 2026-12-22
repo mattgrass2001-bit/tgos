@@ -126,7 +126,7 @@ E- numbers are rows of [DEVELOPMENT.md](../DEVELOPMENT.md) section 4, KI- number
 |---|---|---|---|---|
 | 7.1 | P0 | The dashboard ends while a game runs | U, V | **shown** (VIRTUAL, E-362, [VM](../evidence/edge-cases-1.0/vm/README.md)): the dashboard is killed, and the same units and the same verdict stay. It only reads |
 | 7.2 | P0 | A hardening service fails during the start | U, V | **shown** (UNIT, E-350): a protection that failed or was undone makes PM-2 fail in the snapshot, in `tgos status` (exit code 1) and at the verifier. VIRTUAL for single protections (E-023, E-038) |
-| 7.3 | P0 | Sleep after a good result | U, V | **partly** (UNIT with the real systemd, E-351: the checks run again after every kind of sleep, KI-206). A VM is left |
+| 7.3 | P0 | Sleep after a good result | U, V | **shown** (UNIT with the real systemd, E-351: the checks run again after every kind of sleep, KI-206; VIRTUAL, E-414, [VM](../evidence/edge-cases-1.0/vm/README.md): 50 of 50 sleeps, each followed by a new check within seconds). The VM sleeps with suspend-to-idle only |
 | 7.4 | P0 | A security service restarts during a game | U, V | **shown** (UNIT, E-350, as 7.2: the next check says what is no longer in force; VIRTUAL, E-362, [VM](../evidence/edge-cases-1.0/vm/README.md): the protections' services run again, and an undone setting makes `tgos status` fail) |
 | 7.5 | P0 | Settings change while the dashboard shows a good result | U | **shown** (UNIT, E-351, KI-205: an open window looks again every ten seconds) |
 | 7.6 | P0 | Checks run while the settings change | U | **shown** (UNIT, E-350): four checks at once, again and again, while a protection goes and comes back: every snapshot that a reader finds is whole, and its verdict is the one of its own checks |
@@ -205,7 +205,7 @@ The owner's proposal of 2026-12-22, "engineering targets, not official certifica
 | Confirmed P0 defects | 0 unresolved | Open: 6.7's local half (KI-42). The other P0 cases have no known defect, but many are not shown yet |
 | Starts in a row without a fault | 50 | **shown** (VIRTUAL, E-364, [output](../evidence/edge-cases-1.0/vm/fifty-starts.txt)): 50 of 50 protected starts, 36 minutes, each with the expected verdict and no failed unit. No real PC did 50 in a row |
 | Cycles of update and way back | 10 | Ten of ten with the image's real programs (UNIT, E-450). To run in a VM |
-| Cycles of sleep and wake-up | 50 | To run in a VM. The development PC: five of five (PHYSICAL, E-340) |
+| Cycles of sleep and wake-up | 50 | **shown** (VIRTUAL, E-414, [output](../evidence/edge-cases-1.0/vm/fifty-sleeps.txt)): 50 of 50 without a restart between them, each with the expected verdict. A VM has no graphics card and no S3 sleep; the development PC did five of five (PHYSICAL, E-340) |
 | Days without a restart | 7 | To run in a VM, on a PC that stays on |
 | Protected matches per title that is called supported | 10 | Not something the project can run. So no title is called supported on the project's word; [the matrix](game-compatibility-matrix.md) says what was seen |
 | Physical PCs | at least 3 | One. The project has no others, so 1.0 has to say on how many PCs it was seen |
