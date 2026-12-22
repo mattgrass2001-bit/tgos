@@ -81,10 +81,16 @@ def test_a_pc_whose_card_the_kernel_does_not_list_ends_at_once(pc, capsys, capac
     assert run(pc, "stop") == 0 and pc.amounts(pc.low) == {CARD: 0}
 
 
-def test_a_value_that_somebody_else_has_set_is_left_alone(pc, capsys):
-    pc.low.write_text(f"{CARD} 1073741824\n")
-    assert run(pc) == 0 and pc.amounts(pc.low) == {CARD: 1073741824} and "protected already" in capsys.readouterr().out
-    assert run(pc, "stop") == 0 and pc.amounts(pc.low) == {CARD: 1073741824}
+@pytest.mark.parametrize("value", ["1073741824", "max"])
+def test_a_value_that_somebody_else_has_set_is_left_alone(pc, capsys, value):
+    pc.low.write_text(f"{CARD} {value}\n")
+    assert run(pc) == 0 and pc.low.read_text() == f"{CARD} {value}\n" and "protected already" in capsys.readouterr().out
+    assert run(pc, "stop") == 0 and pc.low.read_text() == f"{CARD} {value}\n"
+
+
+def test_the_boost_may_write_max(pc):
+    (pc.base / "app.slice/dmem.low").write_text(f"{CARD} max\n")
+    assert run(pc) == 0 and not pc.slept and pc.amounts(pc.low) == {CARD: SIZE}
 
 
 def test_each_card_gets_its_own_size(pc, monkeypatch):

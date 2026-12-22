@@ -18,15 +18,16 @@ from pathlib import Path
 CGROUP = Path("/sys/fs/cgroup")
 OWN = Path("/proc/self/cgroup")
 WAIT = 60          # seconds for the boost to start
+MAX = 2 ** 63      # what the kernel writes as "max"
 
 
 def amounts(path: Path) -> dict:
-    """`dmem.*`: one line per card, "drm/0000:03:00.0/vram 17095983104". Without the file, or without a card, there is nothing."""
+    """`dmem.*`: one line per card, "drm/0000:03:00.0/vram 17095983104", or "max". Without the file, or without a card, there is nothing."""
     try:
         lines = path.read_text().splitlines()
     except OSError:
         return {}
-    return {name: int(value) for name, _, value in (x.partition(" ") for x in lines) if value.isdecimal()}
+    return {name: MAX if value == "max" else int(value) for name, _, value in (x.partition(" ") for x in lines) if value}
 
 
 def user_manager() -> Path:
@@ -60,7 +61,7 @@ def start(base: Path) -> int:
     now = amounts(low)
     for card, size in cards.items():
         if now.get(card):
-            print(f"{card}: the desktop is protected already ({now[card]} bytes). Left as it is.")
+            print(f"{card}: the desktop is protected already. Left as it is.")
         else:
             write(low, card, size)
             print(f"{card}: the desktop's pictures are now as protected as the games' memory.")
