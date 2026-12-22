@@ -198,7 +198,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-218](#d-218) | TGOS's evidence goes to other verifiers as tpm2-tools' files, checked by a tool without TGOS's code; a withheld firmware event keeps an empty header that tpm2-tools reads | accepted; UNIT | 2026-12-22 |
 | [D-220](#d-220) | TGOS's image keeps programs from making the kernel load `tls` (CVE-2026-145930, "Dirty Wrap") and the protocols SCTP, RDS, RxRPC and PF_KEY: `blacklist` lines, a check in the build, and `tls.ko` of 7.3.6 withdrawn; a network bond stops working | accepted; VIRTUAL | 2026-12-22 |
 | [D-221](#d-221) | No program without root brings one of 89 rarely used modules into the kernel, and TLS and bonding stay closed with the fixed kernel too | accepted, for the version after 0.1.9; VIRTUAL | 2026-12-22 |
-| [D-222](#d-222) | Only root may use io_uring, and memory addresses are drawn from the largest range | accepted, for the version after 0.1.9; @@LEVEL222@@ | 2026-12-22 |
+| [D-222](#d-222) | Only root may use io_uring, and memory addresses are drawn from the largest range | accepted, for the version after 0.1.9; VIRTUAL on the base with kernel 7.3.9, Steam's start and a Proton among it | 2026-12-22 |
 | [D-223](#d-223) | No program without root brings ESP, AH or IPComp (IPsec) into the kernel | accepted, for the version after 0.1.9; VIRTUAL | 2026-12-22 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 
@@ -6334,7 +6334,7 @@ does (2026-12-22)**
 
 **Only root may use io_uring, and memory addresses are drawn from the largest range (2026-12-22)**
 
-- **Status:** accepted, for the version after 0.1.9 (E-481). @@LEVEL222@@; **[UNTESTED]** on a PC and with Proton.
+- **Status:** accepted, for the version after 0.1.9 (E-481). VIRTUAL on the base with kernel 7.3.9, Steam's start and a Proton among it; **[UNTESTED]** on a PC.
 - **Context:** After the modules ([D-221](#d-221)) come the parts of the kernel that are always there. `io_uring` is the one with the best ratio: 73 published flaws in two years, a public
   program of 2026 that uses it to exploit a flaw elsewhere, a switch in the kernel, and few programs found that need it ([record](../evidence/fixes/kernel-surface/README.md)).
 - **Decision:**
@@ -6348,7 +6348,7 @@ does (2026-12-22)**
   3. `net.core.bpf_jit_harden=2`, no user namespaces, and `proc_mem.force_override`: the record says why each was left out.
 - **Consequences:**
   - A program that insists on `io_uring` fails. Known: Ghostty before 1.2.0, and a virtual machine whose disk is set to `io='io_uring'`. Programs in distrobox and toolbox lose it as well.
-    SDL3, libuv and libev go on without it (seen); what a game brings itself is not known.
+    SDL3, libuv and libev go on without it, and so do Steam's client and a Proton (seen); what a game brings itself is not known.
   - Test builds with the address sanitizer of an old compiler may not start.
   - A verifier does not see either setting.
 - **Evidence:** E-481, [record](../evidence/fixes/kernel-surface/README.md), `tests/test_closed_modules.py`, the VM case `what-a-program-can-make-the-kernel-load`.
