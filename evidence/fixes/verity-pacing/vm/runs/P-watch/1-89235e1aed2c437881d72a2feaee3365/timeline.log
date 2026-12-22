@@ -1,0 +1,9 @@
+E231WATCH P start 1 uptime 15.92: begins (records in /var/lib/e231-11/1-89235e1aed2c437881d72a2feaee3365)
+uptime 15.98: timer waiting; migrate inactive/success; greenboot active/success; tuned active; tuned-ppd active; phase none; system starting
+uptime 17.75: timer waiting; migrate inactive/success; greenboot active/success; tuned active; tuned-ppd active; phase none; system running
+uptime 120.15: timer fired; migrate activating/success; greenboot active/success; tuned active; tuned-ppd active; phase program; system running
+uptime 120.26: timer fired; migrate active/success; greenboot active/success; tuned active; tuned-ppd active; phase ostree-config; system running
+uptime 120.54: timer fired; migrate active/success; greenboot active/success; tuned active; tuned-ppd active; phase program; system running
+uptime 251.31: timer fired; migrate active/success; greenboot active/success; tuned active; tuned-ppd active; phase post-copy; system running
+uptime 254.63: timer fired; migrate inactive/success; greenboot active/success; tuned active; tuned-ppd active; phase none; system running
+E231WATCH P start 1 uptime 254.76: the migration has ended (timer fired; migrate inactive/success; greenboot active/success; tuned active; tuned-ppd active; phase none; system running)

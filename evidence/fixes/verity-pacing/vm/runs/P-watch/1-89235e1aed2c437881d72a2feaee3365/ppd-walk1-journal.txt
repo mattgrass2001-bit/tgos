@@ -1,0 +1,35 @@
+[  125.743018] tgos bootc[9957]: No changes needed for source 'tuned'
+[  125.771665] tgos systemd[1]: Starting rpm-ostreed.service - rpm-ostree System Management Daemon...
+[  125.791665] tgos rpm-ostree[10141]: Reading config file '/etc/rpm-ostreed.conf'
+[  125.794700] tgos rpm-ostree[10141]: In idle state; will auto-exit in 60 seconds
+[  125.794992] tgos systemd[1]: Started rpm-ostreed.service - rpm-ostree System Management Daemon.
+[  125.796779] tgos rpm-ostree[10141]: client(id:cli dbus:1.220 unit:tuned.service uid:0) added; new total=1
+[  125.820996] tgos rpm-ostree[10141]: client(id:cli dbus:1.220 unit:tuned.service uid:0) vanished; remaining=0
+[  125.821013] tgos rpm-ostree[10141]: In idle state; will auto-exit in 62 seconds
+[  126.336547] tgos bootc[10187]: No changes needed for source 'tuned'
+[  126.900557] tgos bootc[10318]: No changes needed for source 'tuned'
+[  126.926036] tgos rpm-ostree[10141]: client(id:cli dbus:1.221 unit:tuned.service uid:0) added; new total=1
+[  125.091319] tgos audit[9962]: AVC avc:  denied  { mac_admin } for  pid=9962 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+[  125.091319] tgos audit: SELINUX_ERR op=setxattr invalid_context="system_u:object_r:invalid_bootcinstall_testlabel_t:s0"
+[  125.103319] tgos audit[9967]: AVC avc:  denied  { mac_admin } for  pid=9967 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+[  125.103319] tgos audit: SELINUX_ERR op=setxattr invalid_context="system_u:object_r:invalid_bootcinstall_testlabel_t:s0"
+[  125.743018] tgos bootc[9957]: No changes needed for source 'tuned'
+[  125.771665] tgos systemd[1]: Starting rpm-ostreed.service - rpm-ostree System Management Daemon...
+[  125.791665] tgos rpm-ostree[10141]: Reading config file '/etc/rpm-ostreed.conf'
+[  125.794700] tgos rpm-ostree[10141]: In idle state; will auto-exit in 60 seconds
+[  125.794992] tgos systemd[1]: Started rpm-ostreed.service - rpm-ostree System Management Daemon.
+[  125.793319] tgos audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=rpm-ostreed comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[  125.796779] tgos rpm-ostree[10141]: client(id:cli dbus:1.220 unit:tuned.service uid:0) added; new total=1
+[  125.820996] tgos rpm-ostree[10141]: client(id:cli dbus:1.220 unit:tuned.service uid:0) vanished; remaining=0
+[  125.821013] tgos rpm-ostree[10141]: In idle state; will auto-exit in 62 seconds
+[  125.843319] tgos audit[10191]: AVC avc:  denied  { mac_admin } for  pid=10191 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+[  125.843318] tgos audit: SELINUX_ERR op=setxattr invalid_context="system_u:object_r:invalid_bootcinstall_testlabel_t:s0"
+[  125.854319] tgos audit[10199]: AVC avc:  denied  { mac_admin } for  pid=10199 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+[  125.854319] tgos audit: SELINUX_ERR op=setxattr invalid_context="system_u:object_r:invalid_bootcinstall_testlabel_t:s0"
+[  126.336547] tgos bootc[10187]: No changes needed for source 'tuned'
+[  126.344319] tgos audit[10319]: AVC avc:  denied  { mac_admin } for  pid=10319 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+[  126.344319] tgos audit: SELINUX_ERR op=setxattr invalid_context="system_u:object_r:invalid_bootcinstall_testlabel_t:s0"
+[  126.356319] tgos audit[10326]: AVC avc:  denied  { mac_admin } for  pid=10326 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+[  126.356319] tgos audit: SELINUX_ERR op=setxattr invalid_context="system_u:object_r:invalid_bootcinstall_testlabel_t:s0"
+[  126.900557] tgos bootc[10318]: No changes needed for source 'tuned'
+[  126.926036] tgos rpm-ostree[10141]: client(id:cli dbus:1.221 unit:tuned.service uid:0) added; new total=1
