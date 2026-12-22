@@ -6526,7 +6526,7 @@ does (2026-12-22)**
 
 **No program shares files with the other computers of a network by itself: Passim is off, and fwupd does not ask for it (2026-12-22)**
 
-- **Status:** accepted, for the version after 0.1.10 (E-384). @@LEVEL242@@; **[UNTESTED]** on a PC.
+- **Status:** accepted, for the version after 0.1.10 (E-384). VIRTUAL: with an open desktop and after fwupd's look for new lists nothing of the base waits for other computers but the two services that find names, and KDE Connect; **[UNTESTED]** on a PC.
 - **Context:** the firewall's default zone lets everything in from port 1025 up. Passim answers there on port 27500 of every network. fwupd starts it by default to share its lists of firmware, and any program can start it by a call on the
   system bus ([KI-269](known-issues.md), [record](../evidence/fixes/open-ports/README.md)).
 - **Decision:** the build sets `P2pPolicy=nothing` in `/etc/fwupd/fwupd.conf` and masks `passim.service`. A base that sets something for either of them itself stops the build.
