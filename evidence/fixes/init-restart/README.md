@@ -1,6 +1,7 @@
 # E-372: a protected start whose init does not open restarts instead of waiting at a root shell (KI-152; UNIT)
 
-In a cloud container on `dev` at `c0e5c10` (2026-12-22). **UNIT**: nothing here ran in a VM or on a PC.
+In a cloud container on `dev` at `c0e5c10` (2026-12-22). **UNIT**: nothing here ran in a VM or on a PC. *Later:* the lab case ran
+in a lab VM on `c49ddf4` (VIRTUAL, [vm/](vm/README.md)).
 
 ## Why
 
@@ -40,7 +41,8 @@ often do: ostree versions share every object whose content is the same.
 ## Not shown
 
 - The restart in a real initrd, its time, and that GRUB counts it: the lab case is to run (the release thread's case (e)
-  again on a build with this change) **[UNTESTED]**.
+  again on a build with this change) **[UNTESTED]**. *Later:* run in a lab VM ([vm/](vm/README.md)): four restarts 5.1 s after
+  the line, then, by inference, the previous version; the count inside each stopped start was not read.
 - That systemd v262 runs no queued job (the switch) after `reboot-force` is read in its source, not run: `unit_notify()`
   (`src/core/unit.c`) calls `emergency_action()` while it handles the unit's failure, which shows the message, waits
   5 s for `reboot-force` and sets the manager's objective to reboot (`src/core/emergency-action.c`); `manager_loop()`

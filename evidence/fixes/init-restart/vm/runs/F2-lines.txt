@@ -1,0 +1,38 @@
+[   15.919603] reboot: Restarting system
+BdsDxe: starting Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+GRUB version 2.12
+      Press enter to boot the selected OS, `e' to edit the commands before booting or `c' for a command-line. ESC to return previous menu.                 *TGOS (Bazzite-based) (ostree:0)                                 
+         Starting tgos-measure-deployment.s…nt's composefs image into PCR 11...
+tgos-measure-deployment: the system's init /sysroot/usr/lib/systemd/systemd does not open; measuring 'tgos-deployment:unpinned:init' into PCR 11, then restarting
+See 'systemctl status tgos-measure-deployment.service' for details.
+[  !!  ] Forcibly rebooting: unit tgos-measu…t.service failed, proceeding in 5s
+[    8.269854] reboot: Restarting system
+BdsDxe: starting Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+GRUB version 2.12
+      Press enter to boot the selected OS, `e' to edit the commands before booting or `c' for a command-line. ESC to return previous menu.                 *TGOS (Bazzite-based) (ostree:0)                                 
+         Starting tgos-measure-deployment.s…nt's composefs image into PCR 11...
+tgos-measure-deployment: the system's init /sysroot/usr/lib/systemd/systemd does not open; measuring 'tgos-deployment:unpinned:init' into PCR 11, then restarting
+See 'systemctl status tgos-measure-deployment.service' for details.
+[  !!  ] Forcibly rebooting: unit tgos-measu…t.service failed, proceeding in 5s
+[    8.251005] reboot: Restarting system
+BdsDxe: starting Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+GRUB version 2.12
+      Press enter to boot the selected OS, `e' to edit the commands before booting or `c' for a command-line. ESC to return previous menu.                 *TGOS (Bazzite-based) (ostree:0)                                 
+         Starting tgos-measure-deployment.s…nt's composefs image into PCR 11...
+tgos-measure-deployment: the system's init /sysroot/usr/lib/systemd/systemd does not open; measuring 'tgos-deployment:unpinned:init' into PCR 11, then restarting
+See 'systemctl status tgos-measure-deployment.service' for details.
+[  !!  ] Forcibly rebooting: unit tgos-measu…t.service failed, proceeding in 5s
+[    8.276354] reboot: Restarting system
+BdsDxe: starting Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+GRUB version 2.12
+      Press enter to boot the selected OS, `e' to edit the commands before booting or `c' for a command-line. ESC to return previous menu.                 *TGOS (Bazzite-based) (ostree:0)                                 
+         Starting tgos-measure-deployment.s…nt's composefs image into PCR 11...
+tgos-measure-deployment: the system's init /sysroot/usr/lib/systemd/systemd does not open; measuring 'tgos-deployment:unpinned:init' into PCR 11, then restarting
+See 'systemctl status tgos-measure-deployment.service' for details.
+[  !!  ] Forcibly rebooting: unit tgos-measu…t.service failed, proceeding in 5s
+[    8.250012] reboot: Restarting system
+BdsDxe: starting Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+GRUB version 2.12
+      Press enter to boot the selected OS, `e' to edit the commands before booting or `c' for a command-line. ESC to return previous menu.                  TGOS (Bazzite-based) (ostree:0)                                 
+78[!p[  !!  ] Failed to execute /sbin/init
+sh-5.3# 
