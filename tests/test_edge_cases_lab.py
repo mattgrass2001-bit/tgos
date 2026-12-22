@@ -54,6 +54,7 @@ class Dry(ec.Edge):
         self.dir, self.asked, self.now, self.next, self.last = tmp, [], "older", "older", "older"
         self.served, self.full, self.mode, self.runs_in = "older", False, "protected", "protected"
         self.slept, self.devices, self.stopped, self.year = 0, ["0000:00:00.0"], [], "2026"
+        self.due_in = 40000
         self.refused = 'avc:  denied  { read } for comm="other" name="x"'
         self.usb, self.lang, self.window, self.sb, self.package = 0, "en_US.UTF-8", False, "on", False
         (tmp / "vm.conf").write_text("NAME=x\nMEM=6144\nCPUS=4\n")
@@ -99,6 +100,8 @@ class Dry(ec.Edge):
             return 0, "3 of 9 files of the repository have no fs-verity; ostree's setting: maybe"
         if "tgos-measure-deployment.service" in command:
             return 0, "tgos-measure-deployment: measuring 'tgos-deployment:composefs-verity:cfs-sha256:00' into PCR 11"
+        if "NextElapseUSecRealtime uupd.timer" in command:
+            return 0, f"Wed 2026-12-23 04:00:00 UTC\ninactive\n1797940000\n{1797940000 + self.due_in}"
         if "avc: +denied" in command:
             return 0, self.refused
         if command.startswith("sudo ostree fsck"):
@@ -581,6 +584,13 @@ def test_a_line_that_selinux_refuses_fails_the_full_disk(refused, passes, tmp_pa
     ec.line_for_the_login(v)
     assert bool(v.r.bad) == (not passes)
     assert (refused or "nothing") in (tmp_path / "case.txt").read_text()
+
+
+def test_a_daily_update_that_waits_until_2035_fails_the_wrong_clocks(tmp_path):
+    v = Dry(tmp_path)
+    v.due_in = 8 * 365 * 86400
+    ec.wrong_clocks(v)
+    assert v.r.bad == 1 and "FAILED: the daily update that ran last in 2035" in (tmp_path / "case.txt").read_text()
 
 
 def test_an_image_that_has_only_one_layer_more_shares_all_the_others():

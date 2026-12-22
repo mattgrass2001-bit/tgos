@@ -519,9 +519,13 @@ def older_version_chosen_while_the_way_back_is_pending(v: Edge):
     v.runs("older", "and stays")
 
 
+STAMP = "/var/lib/systemd/timers/stamp-uupd.timer"
+
+
 @case("1.10 11.1 11.5", 30)
 def wrong_clocks(v: Edge):
-    """A start in 2001 and one in 2035, without anything that sets the clock, then the right time again."""
+    """A start in 2001 and one in 2035, without anything that sets the clock, then the right time again. The daily update leaves the time of its last run on the disk: a run in
+    2035 must not keep it away until then."""
     v.out("sudo systemctl disable --now chronyd.service; sync")
     for year in ("2001", "2035"):
         v.off()
@@ -538,6 +542,11 @@ def wrong_clocks(v: Edge):
     left = v.out("systemctl list-timers --all --no-legend --no-pager uupd.timer tgos-verity-migrate.timer; systemctl --failed --no-legend")
     v.r.say(left)
     v.update("good")
+    v.out(f"sudo touch -d 2035-01-01 {STAMP}; sudo systemctl start uupd.timer")
+    due = v.out("systemctl show -P NextElapseUSecRealtime uupd.timer; systemctl show -P ActiveState uupd.service; date -u +%s; date -u -d \"$(systemctl show -P NextElapseUSecRealtime "
+                "uupd.timer)\" +%s; sudo journalctl -b --no-pager -o cat -u uupd.timer | tail -3; sudo systemctl stop uupd.timer")
+    numbers = [int(x) for x in due.splitlines() if x.isdigit()]
+    v.r.check(len(numbers) == 2 and 0 <= numbers[1] - numbers[0] < 2 * 86400, f"the daily update that ran last in 2035 is due within two days: {due}")
 
 
 @case("1.12", 30)
