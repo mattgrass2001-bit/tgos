@@ -57,6 +57,20 @@ def test_only_the_buses_of_graphics_cards_docks_and_usb_stay_with_programs(tmp_p
 
 
 @linux
+@pytest.mark.parametrize("name", BUSES)
+def test_the_advice_for_older_versions_closes_the_same_buses_but_docks_and_usb(tmp_path, name):
+    """KI-265 tells people with 0.1.8 to write a small rule file by hand."""
+    row = re.search(r"^\| KI-265 .*$", (REPO / "docs/known-issues.md").read_text(), re.M)[0].replace("\\|", "|")
+    advice = re.search(r"`(printf .*?) \| sudo tee /etc/udev/rules\.d/72-no-mainboard-bus\.rules`", row)[1]
+    rules = tmp_path / "root/usr/lib/udev/rules.d"
+    rules.mkdir(parents=True)
+    text = subprocess.run(["bash", "-c", advice], capture_output=True, text=True, check=True).stdout
+    for file, lines in {**BASE, "72-no-mainboard-bus.rules": text}.items():
+        (rules / file).write_text(lines)
+    assert apply_rules(rules, Node("i2c-dev", "i2c-3", {}, {"name": "x"}, BUSES[name][0]))[2] is ("graphics card" in name and "USB-C" not in name or "monitor at" in name)
+
+
+@linux
 def test_the_rule_leaves_other_devices_alone(tmp_path):
     rules = tmp_path / "root/usr/lib/udev/rules.d"
     rules.mkdir(parents=True)

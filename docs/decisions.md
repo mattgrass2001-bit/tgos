@@ -203,6 +203,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-224](#d-224) | No program without root brings the firewall's rarely used parts into the kernel | accepted, for the version after 0.1.9; @@LEVEL224@@ | 2026-12-22 |
 | [D-235](#d-235) | The driver of CDEmu's virtual drives, with which any program could make up a disk, and 12 rare file systems stay out of the kernel | accepted, for the version after 0.1.9; @@LEVEL235@@ | 2026-12-22 |
 | [D-236](#d-236) | Only root asks systemd's image mounter | accepted, for the version after 0.1.9; @@LEVEL236@@ | 2026-12-22 |
+| [D-237](#d-237) | The mainboard's I2C and SMBus buses belong to root, until the owner opens them or has OpenRGB | accepted, for the version after 0.1.9; @@LEVEL237@@ | 2026-12-22 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 
 ## Records
@@ -6426,6 +6427,24 @@ does (2026-12-22)**
   3. Close `systemd-nsresourced` too, which hands out ranges of user numbers. It reads no disk, and what it does for a program without root was not studied yet.
 - **Consequences:** `systemd-nspawn`, `systemd-vmspawn`, `importctl` and `systemd-dissect --mount` no longer work without root. With `sudo` they work as before.
 - **Evidence:** E-485, [record](../evidence/fixes/closed-modules/disks/README.md), `tests/test_closed_modules.py`, the VM case `disks-that-a-person-or-a-program-brings`.
+
+### D-237
+
+**The mainboard's I2C and SMBus buses belong to root, until the owner opens them or has OpenRGB (2026-12-22)**
+
+- **Status:** accepted, for the version after 0.1.9 (E-486). @@LEVEL237@@; **[UNTESTED]** on a PC.
+- **Context:** `openrgb-udev-rules` gives every I2C bus to every program of the person at the screen, and the kernel asks for nothing more. The memory modules' descriptions, voltage regulators and fan chips are on such buses, and a wrong write
+  there can break a PC for good ([KI-265](known-issues.md), [record](../evidence/fixes/mainboard-bus/README.md)). OpenRGB is not in the image.
+- **Decision:** `72-tgos-mainboard-bus.rules` takes the tag `uaccess` from these nodes, except on graphics cards, DisplayLink docks and USB devices. The owner's file `/etc/tgos/programs-may-use-the-mainboard-bus` gives it back, and
+  `ujust tgos-mainboard-bus on|off` writes and removes it. At the first start with this rule a service writes it by itself where it finds OpenRGB.
+- **Rejected alternatives and why:**
+  1. Leave it, because OpenRGB is popular. Most PCs do not have it, and the access goes to every program, a game's or a browser extension's helper too.
+  2. Close it for everybody and only say so in the notes. The update would take the lights of people who use OpenRGB, and they would not know why.
+  3. Give the buses to OpenRGB alone. The rights of a node know persons, not programs. A small root service that speaks for OpenRGB would do it, but OpenRGB does not work that way today.
+  4. Take the access only for the bus with the memory modules. Which bus that is differs from board to board, and regulators and lighting chips are on the others.
+  5. Remove the package `openrgb-udev-rules`. Its USB and hidraw rules serve hundreds of devices ([D-075](#d-075)).
+- **Consequences:** whoever installs OpenRGB after that first start has to open the buses for memory modules and some mainboards. Whoever has it keeps the old state, for every program.
+- **Evidence:** E-486, [record](../evidence/fixes/mainboard-bus/README.md), `tests/test_mainboard_bus.py`, `tests/test_base_checks.py`, the VM case `the-mainboards-bus`.
 
 ### D-225
 
