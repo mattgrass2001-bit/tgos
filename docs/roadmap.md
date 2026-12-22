@@ -155,8 +155,8 @@ owner's (table below): it needs the sender's name and sign-off.
 **Faults that every Linux gamer can meet (owner, 2026-12-21; E-330 to E-333, [D-165](decisions.md#d-165)), not sent:** a fix
 each for Mesa (the abort behind KI-82), KWin (fullscreen games at fractional scales, KI-190) and the kernel (Bluetooth
 gamepads with short reports), tested without hardware: [upstream/README.md](upstream/README.md). Next for Mesa's: a run on the
-development PC's Radeon with full memory; the kernel's half of KI-82 is explained from the source (E-441), and `bench/vramfull.py` (E-442) can
-fill the card for such a run ([D-205](decisions.md#d-205)). A fourth, for greenboot (KI-186, E-334), is tested without
+development PC's Radeon with full memory; `bench/vramfull.py` fills the card for such a run
+(E-442, E-444). The kernel's half of KI-82 is explained (E-441, E-443), and its trigger is removed on `dev` ([D-206](decisions.md#d-206)). A fourth, for greenboot (KI-186, E-334), is tested without
 a real restart. A second round (E-400 to E-402) adds a patch for
 Xwayland (very fast, large monitors, KI-221) and a change for Mesa's Vulkan driver (a game that crashes at every start after full
 graphics memory, KI-222), both tested without hardware. Next for the Mesa one, too: a run on the Radeon with full memory.
@@ -192,7 +192,6 @@ Decisions and actions only the owner can take. None of them blocks task 1, excep
 | How to protect the signing key on GitHub (for example an environment with a required reviewer) | A push to `dev` runs code from the pushed commit with the key | [known-issues.md](known-issues.md#security-residual-risks), KI-14 |
 | Fedora's and Bazzite's names and logos in the image | Must be settled before TGOS is given to other people | [known-issues.md](known-issues.md#open-decisions), KI-16 |
 | Whether to file the reports and fixes for other projects, and from which account | Drafts, not filed: two fixes for Mesa and one for KWin, for which the owner must write the text (their rules forbid text by an AI); a kernel patch for Bluetooth gamepads, which needs a sign-off; a patch for greenboot and one for Xwayland, which need a sign-off; comments on Xwayland and drm/amd issues for KI-80 and KI-82; a report to the board maker. Filing needs accounts | [upstream/README.md](upstream/README.md), E-126, E-330 to E-332, E-334, E-400, E-401 |
-| Allow the test that fills the graphics card's memory (about six minutes, no game running). It can end Xwayland, and Steam with it | Without it nobody knows whether a share of the card for the desktop shortens the stalls of KI-82 | [D-205](decisions.md#d-205), [the test](../evidence/fixes/vram-full/README.md#4-the-test-for-a-real-card-e-442) |
 | Whether to send the three kernel patches of task 8, under your name | Only the sender may add the `Signed-off-by` that certifies the patches, and must be able to answer the maintainers' questions; sending puts the name and address on public lists | [upstream/iommu-lockdown-and-measurement.md](upstream/iommu-lockdown-and-measurement.md), E-109 |
 | Whether to send the vendor submission | Draft, not sent | [vendor-submission.md](vendor-submission.md), KI-17 |
 | Confirm that K-6 counts `virtio_mmio.device` | The kernel part of 0.1.8 chose it; the owner has not confirmed | [E-071](../DEVELOPMENT.md), [kernel record](../evidence/fixes/real-pc/kernel/README.md) |

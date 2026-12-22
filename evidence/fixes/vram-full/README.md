@@ -1,6 +1,6 @@
 # When a game fills the graphics card's memory: who is pushed out, and why the picture is refused (KI-82, KI-245)
 
-2026-12-22, E-440 to E-444, decision [D-205](../../../docs/decisions.md#d-205). **The run on a real card is still to come (section 4).** The two failures on the development PC are in
+2026-12-22, E-440 to E-445, decisions [D-205](../../../docs/decisions.md#d-205) and [D-206](../../../docs/decisions.md#d-206). **On the development PC's Radeon the picture stuttered in 5 of 5 turns with today's setting and in 0 of 5 with a share of the card for the desktop (section 5). TGOS sets that share from the next version on (section 6).** The two failures on the development PC are in
 [the first](../../physical/ki-82-screen-failure-2026-12-14.md) and [the second case](../../physical/ki-82-second-case-2026-12-21.md).
 
 ## 1. What the PC's settings say (E-440, PHYSICAL)
@@ -60,7 +60,7 @@ for it with some of its memory off the card.
 each of 9 failed pins, and filling the memory alone did not cause the fault: the card had to be busy. That fits "the lock is held". It does not prove it. The fault is also reported on GNOME
 ([Bazzite 6487](https://github.com/ublue-os/bazzite/issues/6487)); whether `dmemcg-booster` ran there is not known, so that report does not tell the two sections apart.
 
-**What is not known:** which of the two made the picture stand still for 26 seconds; whether KWin's pictures had been pushed out (nothing logged it); why KWin's commits first failed with
+**What is not known:** which of the two made the picture stand still for 26 seconds in the second case; whether KWin's pictures had been pushed out (nothing logged it); why KWin's commits first failed with
 "Invalid argument".
 
 ## 4. The test for a real card (E-442)
@@ -74,11 +74,59 @@ ahead of the card, so the wait of section 3 should happen; whether a given game 
   failed twice in 45 runs without any fault, because the stand-in took the window's end for a picture); it is corrected, passed 75 times, and the faults near it were planted again.
 - **In a cloud container, software-rendered:** [container-run/](container-run/) is a whole run with Weston, a software Vulkan driver and made-up `/sys` files. Weston was stopped for 1.2 s in each turn A; the test
   measured 1.229 and 1.218 s there and at most 0.034 s in turns B. That shows that the clock and the report work, and nothing about a card.
-- **On a card, and with KWin: [UNTESTED].** It can end Xwayland, and Steam with it. The owner allowed one run on the development PC on 2026-12-22.
+- **On a card, and with KWin:** section 5.
 
-## 5. The independent review
+## 5. The run on the development PC (E-444, PHYSICAL)
+
+2026-12-22, 06:41 to 06:48 UTC. Radeon RX 9070 XT (16 GB), 4K picture, TGOS 0.1.8 (`7.3.6-ogc4.1.fc45`), idle desktop, no game. The owner had allowed it. One short trial, then five turns each, order ABBAABBAAB, 25 s
+per turn, the filling program 512 MiB larger than the card. Raw files, reports and all messages: [pc-run-2026-12-22/](pc-run-2026-12-22/).
+
+| Per turn | A: `session.slice` 0, as today | B: the whole card |
+|---|---|---|
+| pictures that the kernel refused ("Failed to pin framebuffer: -ENOMEM") | 225, 280, 202, 153, 164 | **0, 0, 0, 0, 0** |
+| the picture's longest standstill, seconds | 1.013, 0.521, 0.779, 0.817, 0.6 | **0.017, 0.017, 0.017, 0.013, 0.013** |
+| all its standstills together, seconds of 25 | 12.5, 12.8, 10.2, 7.1, 8.4 | **0, 0, 0, 0, 0** |
+| pictures per second of the small window | 93, 90, 107, 136, 130 | 240, 239, 239, 240, 240 |
+| refused submissions ("Not enough memory for command submission") | 12, 5, 34, 14, 9 | 0, 0, 0, 0, 0 |
+| KWin's graphics resets (from its journal) | 1, 1, 4, 2, 0 | 0, 0, 0, 0, 0 |
+| KWin's memory on the card, least, MiB | 31 in all five | 232, 356, 232, 356, 232 |
+| the filling program's frames per second while the card is full | 120, 130, 128, 129, 129 | 119, 113, 118, 113, 116 |
+
+- **The cause of section 2 is confirmed on a card, for this load:** without the share KWin loses everything but the picture on the screen, and every refusal of the kernel fell into a turn without it. The groups do not overlap in any row
+  of the table (p = 0.008, the smallest value that five against five can give).
+- **The cost:** the filling program ran 8.8 % slower with the share, and its slowest hundredth of frames took 31 ms instead of 24. Part of that is not the protection's: in turns A the desktop showed fewer than half of its pictures and left
+  that work to the filling program.
+- **Section 3's cause is still there.** With the share it had no occasion: nothing was pushed out, so nothing had to come back.
+
+**Not shown:** a real game; the freeze of 26 s and the end of Xwayland (neither happened in any turn); a card with 4 or 8 GB, where the desktop's part is larger; two cards; Intel's and NVIDIA's cards; a turn longer than 25 s. The turns
+are not independent of each other: KWin held 652 MiB before the first turn, and between 170 and 356 MiB before the others.
+
+**Seen by the way:**
+
+- **KWin seems to keep about 110 MiB of graphics memory for good after each graphics reset (KI-246).** All graphics memory in use, without the filling program's part on the card, grew from 2.1 to 3.2 GiB over 10 resets, in turns A only (r² 0.98
+  for a straight line, about 112 MiB per reset). It was still there five minutes later. KWin's own numbers can be read only as root, so this points at KWin and does not prove it.
+- An Electron program's graphics process crashed six times (SIGTRAP), in turns A only, and was started again by its program.
+- The kernel's memory numbers per program (`fdinfo`) were wrong afterwards: 3245 MiB for one program while the whole card had 739 MiB in use. Its own warning "VM memory stats ... is non-zero when fini" came 14 times, in both kinds of turns.
+
+## 6. The change in TGOS (E-445, [D-206](../../../docs/decisions.md#d-206))
+
+A small user service, `tgos-desktop-vram.service`, writes the whole card into `session.slice/dmem.low` at each login, as in turns B, and 0 at the logout. It waits for Bazzite's boost first, and leaves a value alone that somebody else has set.
+
+- **UNIT:** `tests/test_desktop_vram.py`; [service/mutate.py](service/mutate.py) plants 45 faults, and the tests notice all of them ([output](service/mutate.txt)).
+- **UNIT, on the image's own systemd:** [service/run.sh](service/run.sh) starts it in a container with a real user manager and Plasma's real targets, and made-up `dmem` files ([output](service/run.txt)): login, logout, a second login while
+  the user's systemd lives on, a boost that comes late or never, a value that somebody else has set, a file that cannot be written, no ordering cycle. The login does not wait for it.
+- **PHYSICAL, in part:** an earlier version of the program (commit `22d08d0c`) ran on the development PC with `systemd-run`: `dmem.low` 0, then the whole card (17,095,983,104 bytes) after 24 ms, then 0 again after the stop.
+- **[UNTESTED]:** the installed unit at a real login, and a full card with the service itself on. The test tool wrote the same value to the same file in turns B.
+
+A trap: `systemctl --user mask --now` hides the unit's stop command before it stops the unit, so the value stays until the user's systemd ends. The way to switch it off is `stop`, then `mask`.
+
+## 7. The independent reviews
+
 
 An agent that had not written it read the code and the sources and tried the tool with stand-ins. It found one blocker (a closed terminal sends its signal twice, and the second one cut the step that puts the
 setting back), ten faults and seven smaller points. Three of the faults were wrong statements here: the change in 7.3 was missing, RADV's memory was said to be named in every submission, and GNOME's reports were taken as proof
 that the booster is not the only cause. 28 of its 33 planted faults were not noticed by the first tests. A second agent looked at the corrected tool before it ran on the PC, and found two more blockers (the guard died with
 the shell that had started the test, and behind a locked or sleeping screen the test would have filled the card and called it a standstill), four faults and six smaller points. All blockers and faults are corrected.
+
+A third agent looked at the service of section 6 and recomputed section 5's table from the raw files with its own code; the values agree. It found one blocker (the documented way to switch it off did not), five faults (among them: it would have taken back
+a value that a later version of the boost had set, a logout while it waited counted as a failure, and the tests missed 18 of 38 planted faults) and five smaller points. All are corrected, and the faults were planted again.

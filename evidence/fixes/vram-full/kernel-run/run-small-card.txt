@@ -1,0 +1,28 @@
+# Linux v7.3.6-ogc4 as a user-mode kernel with init-small-card.sh (by the independent reviewer), the lines of ki82 and init; 2026-12-22
+mem auto-init: stack:all(zero), heap alloc:off, heap free:off
+ki82: ready, a card of 64 MiB
+init: kernel 7.3.6-g619793996114-dirty; test/vram 67108864
+init: == small card: the desktop holds all of it, then a game; session.slice low 0
+ki82: after the game asked for 20 MiB that may lie in both places: kwin 44 MiB on the card, 20 MiB off it; chat 0 MiB on the card, 0 MiB off it; game 20 MiB on the card, 0 MiB off it
+ki82: pin today: 0000000000000000 after 0 ms, tries 1
+ki82: after the game asked for one 1 MiB buffer that must lie on the card: kwin 40 MiB on the card, 24 MiB off it; chat 0 MiB on the card, 0 MiB off it; game 20 MiB on the card, 0 MiB off it
+ki82: pin today: 0000000000000000 after 0 ms, tries 1
+ki82: pin today: 0000000000000000 after 0 ms, tries 1
+ki82: pin today: 0000000000000000 after 0 ms, tries 1
+init: == small card: the desktop holds all of it, then a game; session.slice low 67108864
+ki82: after the game asked for 20 MiB that may lie in both places: kwin 64 MiB on the card, 0 MiB off it; chat 0 MiB on the card, 0 MiB off it; game 0 MiB on the card, 20 MiB off it
+ki82: pin today: 0000000000000000 after 0 ms, tries 1
+ki82: after the game asked for one 1 MiB buffer that must lie on the card: kwin 60 MiB on the card, 4 MiB off it; chat 0 MiB on the card, 0 MiB off it; game 1 MiB on the card, 19 MiB off it
+ki82: pin today: 0000000000000000 after 0 ms, tries 1
+ki82: pin today: 0000000000000000 after 0 ms, tries 1
+ki82: pin today: 0000000000000000 after 0 ms, tries 1
+init: == file semantics
+test/vram 67108864
+init: read back: test/vram 67108864
+init: read back: test/vram max
+init: read back: test/vram max
+init: with newline: test/vram 67108864
+init: zero: test/vram 0
+init: made again: test/vram 0
+init: bare 0 refused
+init: unknown card refused

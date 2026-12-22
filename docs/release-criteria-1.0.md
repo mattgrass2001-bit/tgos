@@ -242,7 +242,7 @@ What happens to be known from the owner's own use is linked, and is no substitut
 |---|---|---|
 | 1.9 | A start without a monitor, which is connected five minutes later | - |
 | 1.11 | Firmware that needs minutes for a broken USB device | GRUB has not started then, so nothing is counted (read from the sources) |
-| 4.1 to 4.3 | Graphics memory full together with RAM; a graphics reset in a protected match; a hang while the compositor recovers | KI-82, E-330: a full graphics memory can end the session |
+| 4.1 to 4.3 | Graphics memory full together with RAM; a graphics reset in a protected match; a hang while the compositor recovers | KI-82, E-330: a full graphics memory can end the session. A full card alone (without full RAM) was tried with a test program: with the fix on `dev` the picture never stood still ([D-206](decisions.md#d-206), E-444, PHYSICAL) |
 | 4.4 to 4.9 | Monitor sleep in HDR, another cable, HDR on and off, two different monitors, another controller, updates at full graphics memory | The monitor wakes after a long sleep (PHYSICAL, the owner's report, E-129) |
 | 4.10 | Two Proton versions at once | - |
 | 4.11 | Shader files fill the disk | The disk's side is 2.2 and 5.8 |

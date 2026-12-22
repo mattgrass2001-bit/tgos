@@ -174,7 +174,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-190](#d-190) | No made-up microphone in the image for games that crash without one | working default; the owner has not answered | 2026-12-22 |
 | [D-200](#d-200) | Games of every launcher are recognised by the store's id, then by their whole name; a Wine prefix is read when a launcher names it | accepted; extends D-046 | 2026-12-22 |
 | [D-201](#d-201) | A launcher's database is read from a copy, all launchers together get a time limit, and Steam's games never wait for them | accepted | 2026-12-22 |
-| [D-205](#d-205) | The image leaves the desktop without a share of the graphics card's memory until a test on a real card has shown what a share does | working default; the owner has been asked for the test | 2026-12-22 |
+| [D-205](#d-205) | The image leaves the desktop without a share of the graphics card's memory until a test on a real card has shown what a share does | done: the test ran (E-444), and D-206 follows from it | 2026-12-22 |
+| [D-206](#d-206) | The desktop gets the same right to the graphics card's memory as the games: a user service writes the whole card into `session.slice/dmem.low` at each login | accepted | 2026-12-22 |
 
 ## Records
 
@@ -5205,7 +5206,7 @@ names it (2026-12-22).**
 ### D-205
 **The image does not give KWin a protected share of the graphics card's memory until a test on a real card has shown what that does
 (2026-12-22).**
-- **Status:** working default; the owner has been asked for the test.
+- **Status:** done. The owner allowed the test, it ran on the same day (E-444), and [D-206](#d-206) follows from it.
 - **Situation:** on the development PC the picture stood still twice because the kernel could not place it on the card (KI-82). Bazzite's
   base protects the memory of the program with the focus and of `app.slice`, but not of `session.slice`, where KWin and Xwayland run
   (KI-245). Since Linux 7.3 a game that fills the card may therefore push out the desktop's pictures before its own memory goes to the
@@ -5225,6 +5226,33 @@ names it (2026-12-22).**
   4. A program that warns when the card is nearly full. A full card is normal for a game that uses what it gets, so it would warn
      all the time, and the player can do little during a match.
   5. The parameters `ttm.pages_limit` and `amdgpu.gttsize`. They set how much of the PC's memory the card may use, not who keeps the card's own.
-  6. A kernel with a changed amdgpu, or without 7.3's change. TGOS uses the base's signed kernel (D-002), and nothing has been compiled.
-- **Consequences:** the picture can stand still again on a full card. What a player can do is in KI-245 and KI-82.
-- **Evidence:** E-440 to E-442, [record](../evidence/fixes/vram-full/README.md), [notes for the kernel and the booster](upstream/amdgpu-pin-full-card.md).
+  6. A kernel with a changed amdgpu, or without 7.3's change. TGOS uses the base's signed kernel (D-002), and no patch for amdgpu has been written.
+- **Consequences:** until D-206 is in a release, the picture can stand still again on a full card.
+- **Evidence:** E-440 to E-444, [record](../evidence/fixes/vram-full/README.md), [notes for the kernel and the booster](upstream/amdgpu-pin-full-card.md).
+
+### D-206
+**The desktop gets the same right to the graphics card's memory as the games (2026-12-22).**
+- **Status:** accepted.
+- **Situation:** the test that [D-205](#d-205) asked for ran on the development PC's Radeon RX 9070 XT (E-444). With a program that fills the card, and
+  today's settings, the kernel refused 153 to 280 pictures in each of five turns, and the picture stood still for 7 to 13 of 25 seconds, up to 1.0 s at a
+  time. With the whole card as `dmem.low` of `session.slice`, it refused none in five turns, and the picture never stood still.
+- **Decision:** the image runs `tgos-desktop-vram.service`, a user service, at each login. It waits until Bazzite's boost has protected `app.slice`, then
+  writes each card's whole size into `session.slice/dmem.low`. At the logout it writes 0 again. It leaves a value alone that somebody else has set.
+- **Why:** it removes the fault under the test's load, on the card on which the fault was seen. It is what
+  [gnome-vram-booster](https://github.com/sachesi/gnome-vram-booster/blob/main/docs/usage.md) does on GNOME. `dmem.low` reserves nothing: it protects only what the desktop uses at that
+  moment, and memory that must lie on the card may still push it out when nothing else is left ([tried](../evidence/fixes/vram-full/kernel-run/README.md#3-what-a-protected-desktop-can-cost-a-game-by-the-independent-reviewer-736-only) in a user-mode kernel).
+- **The cost:** the filling program ran 8.8 % slower with the share, and its slowest hundredth of frames took longer (31 ms, not 24). A part of that is card time that a desktop
+  without stalls uses again. With a real game it was not measured. On a card with 4 or 8 GB the desktop's part (about 0.4 to 0.9 GB on the development PC, 4K, `plasmashell`
+  included) is a larger share of the card, so the cost may be larger there. That was not measured either.
+- **Rejected alternatives:**
+  1. A share of a fixed size, 1 GiB for example. Nobody has measured one. The desktop's use is the limit anyway.
+  2. A share for KWin's group alone. The kernel gives what KWin does not use of its parent's protection to the neighbours, so the parent needs one too, and `plasmashell` would be
+     protected as well.
+  3. A start before KWin. The booster itself starts at about the same time as KWin, and no game runs in the first second of a session.
+  4. A changed `dmemcg-booster` in the image. The change is one line ([notes](upstream/amdgpu-pin-full-card.md)), but TGOS would have to build and keep a Rust program of the base.
+     If the project takes the change, TGOS's service finds the value set and does nothing.
+  5. Switching the boost off, and the others of D-205.
+- **Consequences:** a full card no longer costs the desktop its pictures. amdgpu's second fault (it does not wait for a busy game's memory) stays, but has no occasion while nothing is pushed
+  out. The way to switch the service off for one user is `systemctl --user stop tgos-desktop-vram.service`, then `systemctl --user mask tgos-desktop-vram.service`; `mask --now` leaves the value behind.
+- **Evidence:** E-444, E-445, [record](../evidence/fixes/vram-full/README.md#5-the-run-on-the-development-pc-e-444-physical), `tests/test_desktop_vram.py`. Not seen yet: the installed
+  service at a real login, and a full card with it on.

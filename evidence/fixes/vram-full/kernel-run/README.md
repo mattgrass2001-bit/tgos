@@ -39,6 +39,17 @@ So it is the age of the ticket that lets the picture in, not the number of tries
 one that was. Intel's driver has the same problem, and its comment asks for the same cure ("when we can make TTM stop converting -EDEADLK to -ENOMEM", `drivers/gpu/drm/xe/xe_validation.c`). It gets by with one more try, during which
 it keeps all other submissions out.
 
+## 3. What a protected desktop can cost a game (by the independent reviewer, 7.3.6 only)
+
+[init-small-card.sh](init-small-card.sh), [output](run-small-card.txt): here the desktop holds the whole small card, and then a game comes.
+
+| | `session.slice` 0 | `session.slice` the whole card |
+|---|---|---|
+| the game asks for 20 MiB that may lie in both places | 20 on the card, KWin loses 20 | **0 on the card**, all 20 in the PC's memory; KWin loses nothing |
+| then four times for 1 MiB that must lie on the card | 4 of 4 | **4 of 4**, KWin gives way |
+
+So the protection refuses a game nothing, but a game may get less of the card, up to what the desktop holds.
+
 ## Files
 
 - [ttm_ki82.c](ttm_ki82.c): the driver, one command per write to a debugfs file, carried out in the control group of the program that writes. [init.sh](init.sh): the control groups and the cases.

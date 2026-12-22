@@ -1,7 +1,8 @@
 # The game boost and amdgpu: the picture stands still when the card's memory is full (KI-82, KI-245)
 
 **Status: notes for the owner. Nothing has been filed, and there is no patch.** The reasons, with the places in the source, are in the [record](../../evidence/fixes/vram-full/README.md). Both faults were shown with the kernel's own
-memory manager in a user-mode kernel without a card (E-443, UNIT, [kernel-run](../../evidence/fixes/vram-full/kernel-run/README.md)). This is the kernel's half of KI-82; Mesa's half is [mesa-enomem-retry.md](mesa-enomem-retry.md).
+memory manager in a user-mode kernel without a card (E-443, UNIT, [kernel-run](../../evidence/fixes/vram-full/kernel-run/README.md)), and the first one on a Radeon RX 9070 XT
+([E-444](../../evidence/fixes/vram-full/README.md#5-the-run-on-the-development-pc-e-444-physical), PHYSICAL). This is the kernel's half of KI-82; Mesa's half is [mesa-enomem-retry.md](mesa-enomem-retry.md).
 
 ## A. The boost and Linux 7.3: a favoured game pushes the compositor's pictures out
 
@@ -16,7 +17,8 @@ reason.
 The smallest change is one more name in `propagate_dmem_activation()`: `name == "app.slice" || name == "session.slice" || name == user_service_name`. It would also keep `plasmashell` on the card
 (363 MB on the development PC), which the booster means to push out.
 
-**Before anybody sends it:** the measurement of [D-205](../decisions.md#d-205). Without one it is an opinion.
+**Measured (E-444, PHYSICAL):** with a program that fills a Radeon RX 9070 XT under Plasma, 153 to 280 refused pictures in each of five turns of 25 s with `session.slice` at 0, and none in five turns with the whole card; the filling program
+ran 8.8 % slower. TGOS sets the value itself ([D-206](../decisions.md#d-206)), and does nothing once the booster does it.
 
 ## B. amdgpu: the picture's pin does not wait for busy memory
 
