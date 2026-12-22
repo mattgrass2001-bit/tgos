@@ -140,7 +140,7 @@ class Dry(ec.Edge):
         self.failing = []
         self.refused = 'avc:  denied  { read } for comm="other" name="x"'
         self.usb, self.lang, self.window, self.sb, self.package = 0, "en_US.UTF-8", False, "on", False
-        self.older_grub, self.old_menu, self.spaced, self.words = False, False, False, "1"
+        self.older_grub, self.old_menu, self.spaced, self.words, self.grub = False, False, False, "1", "a"
         (tmp / "vm.conf").write_text("NAME=x\nMEM=6144\nCPUS=4\n")
         (tmp / "disk.qcow2").write_text("")
         (tmp / "logs").mkdir()
@@ -205,7 +205,7 @@ class Dry(ec.Edge):
         if "last_attestation_check" in command:
             return 0, "False"
         if "tgos-updates back" in command:
-            self.next = "older"
+            self.next = self.last
         if modes := re.findall(r"tgos mode (general|protected)", command):
             self.mode = modes[-1]
         if command == "sudo grub2-editenv - list | sort":
@@ -245,7 +245,9 @@ class Dry(ec.Edge):
             return (0 if self.awake else 255), ""
         if "sudo python3 -I - 'https://" in command:
             self.older_grub = True
-        if command.startswith("sudo cmp -s /boot/efi/EFI/fedora/grubx64.efi"):
+        if command.startswith("sudo sha256sum /boot/efi/EFI/fedora/grubx64.efi"):
+            return 0, self.grub * 64
+        if command.startswith("sudo sh -c 'cmp -s /boot/efi/EFI/fedora/grubx64.efi"):
             return int(self.older_grub), ""
         if "unset sysroot.bootloader" in command:
             self.old_menu, self.spaced = True, False
@@ -306,6 +308,8 @@ class Dry(ec.Edge):
         self.modules.loaded, self.modules.now = set(), dict(self.modules.sysctl) if self.modules.sysctl_works else {}
         self.last, self.now = (self.now, self.next) if self.next not in (self.now, "hang") else (self.last, self.now)
         self.next = self.now
+        if self.updates_its_boot_loader and self.now != "before":
+            self.grub = "b"                                                       # and an older version leaves it there
         self.runs_in, self.mode = self.mode, "protected"                          # General is a choice for one start
 
     def another_start(self, old, limit=360):
@@ -424,6 +428,8 @@ class Idle(Dry):
     ("a-new-boot-loader-on-a-full-efi-partition", ["MB free on the EFI partition", "was put off", "the next start updates it"]),
     ("a-firmware-without-the-2023-certificate", ["at this start: the boot loader's update service", "at this start: the image's GRUB", "at the next start: the image's GRUB"]),
     ("an-old-boot-menu-and-a-newer-bootupd", ["with bootupd 0.4.1: the image's GRUB", "the menu is bootupd's own now"]),
+    ("a-new-grub-with-the-update", ["at this start: the boot loader's update service", "the update brought another GRUB"]),
+    ("a-new-grub-with-the-update-and-the-2011-certificates", ["at this start: the boot loader's update service", "the update brought another GRUB"]),
     ("an-old-boot-menu-and-the-2011-certificates", ["at this start: the boot loader's update service", "at this start: the image's GRUB", "the menu is bootupd's own now", "stops at each of its four starts"]),
     ("full-boot-partition", ["/boot is full but for"]), ("sleep-with-a-loaded-update", ["the kernel says that it slept"]),
     ("services-go-and-come", ["the journal has ended", "tgos-protected-sysctl.service runs again"]), ("fifty-sleeps", ["did not sleep"]),

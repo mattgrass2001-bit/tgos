@@ -16,8 +16,8 @@ It should follow 0.1.9 soon, so nothing goes into it that does not need to be th
 
 ## Where it stands
 
-- **Pull request 260** brings the base and what it needs into `dev`. 0.1.9 is tagged (`v0.1.9`), and its thread needs nothing more from
-  `dev` on the old base. If 0.1.9 cannot move `stable` (its first start on the development PC decides, [D-226](docs/decisions.md#d-226)), 0.1.10 is the next version for everybody.
+- **Pull request 260** brings the base and what it needs into `dev`. 0.1.9 is released (`stable` moved on 2026-12-22 at 22:05 UTC), and its thread needs nothing more from
+  `dev` on the old base.
 - **Branches in it:** `wip/base-45.20261221` (E-479) and `wip/closed-rare-modules` (E-480, D-221, and E-481, D-222: `io_uring` only for root; Steam and Windows programs through a Proton were
   seen to run with it in a VM).
 - **Its own work** (E-500): bootupd's record, the programs with root's rights, HORI's keyboard ([record](evidence/M4/0.1.10/base/reviews.md), [D-230](docs/decisions.md#d-230) to [D-234](docs/decisions.md#d-234)).
@@ -34,9 +34,8 @@ It should follow 0.1.9 soon, so nothing goes into it that does not need to be th
 2. **Pull request 260.** The push of its merge to `dev` gives the first developer builds on the new base. The gentler walk ([D-238](docs/decisions.md#d-238), E-487) is in `dev` already.
 3. **The cases of the 1.0 list that touch the base again**, on GitHub's machines with that developer build, because a result counts for the
    version that it was seen with ([release-criteria-1.0.md](docs/release-criteria-1.0.md)): the count of starts, power cuts, a full disk,
-   sleep, both updates across the base (from 0.1.8 and from 0.1.9), the installer. The two cases `a-new-grub-with-the-update...` are in
-   `lab/edge-cases.py` on `wip/base-0110-grub`, because they need functions of pull request 251: bring them here once that one is merged, with the
-   changed `images_grub`. In the new base only root may read the folder of GRUB's file (0700), so root's shell has to look for it.
+   sleep, both updates across the base (from 0.1.8 and from 0.1.9), the installer. The cases `a-new-grub-with-the-update` and
+   `a-new-grub-with-the-update-and-the-2011-certificates` are in `lab/edge-cases.py` now; they start from a published version ("from-0.1.9", "from-0.1.8").
 4. **The version:** raise it to 0.1.10 in the places that [the image and the ISOs](docs/build-and-test.md#the-image-and-the-isos), item 1, names.
 5. **The TPM makers' revocation lists** again ([before the run](docs/build-and-test.md#before-the-run)).
 6. **The version's boot files and kernel modules** from a lab build of both images
@@ -56,7 +55,8 @@ It should follow 0.1.9 soon, so nothing goes into it that does not need to be th
    1. A VM that comes from the published 0.1.9, and one that comes from 0.1.8 without 0.1.9 between: after the first start
       `sudo bootupctl status` names GRUB 2.12-84, and at the next protected start SB-5 and K-10 pass.
    2. The case `what-a-program-can-make-the-kernel-load` on the release build.
-   3. The journal of each VM run has no line "FILE CORRUPTED" (KI-279). With this kernel one would be a real finding.
+   3. The journal of each VM run has no line "FILE CORRUPTED" (KI-279). With this kernel one would be a real finding. The cases of `lab/edge-cases.py` print the count
+      for each start.
    4. `lsmod | grep -w tls` prints nothing after a start on a PC without one of the network cards that need it.
 9. **Publishing**, as for 0.1.9: the tag, the lists for K-10, K-11 and K-12, the start on the development PC ([D-140](docs/decisions.md#d-140)),
    `stable`, the ISO, `main`.

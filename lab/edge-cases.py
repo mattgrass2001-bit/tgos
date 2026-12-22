@@ -332,6 +332,10 @@ class Edge(Vm):
         again = self.out(AGAIN)                            # `systemctl --failed` does not list a service that systemd starts again and again (KI-228)
         self.r.check(not again, f"{what}: no service is started again and again" + (f", but {again}" if again else ""))
         self.failed_units(what)
+        # No check, because some cases damage a file themselves: only the kernels 7.2 to 7.3.7 say it of files that are fine (KI-279).
+        self.r.say(f"{what}: each start's kernel, its lines FILE CORRUPTED, its read errors: " + self.out(
+            "for b in $(sudo journalctl --list-boots --no-pager | awk '$1 ~ /^-?[0-9]+$/ {print $1}' | tail -12); do sudo journalctl -k -b $b -o cat --no-pager >/tmp/lab-k; "
+            "echo \"$(grep -om1 'Linux version [^ ]*' /tmp/lab-k | cut -d' ' -f3) $(grep -c 'FILE CORRUPTED' /tmp/lab-k) $(grep -cE 'I/O error|csum failed|read error' /tmp/lab-k);\"; done | xargs"))
         if not self.r.check(ok and rc == 0, f"{what} (boot menu: {m}; check passed: {rc == 0}; grubenv: {env})"):
             self.earlier_starts()
         return ok and rc == 0
@@ -1913,7 +1917,8 @@ def an_older_grub(v: Edge) -> None:
 
 
 def images_grub(v: Edge) -> bool:
-    return v.ssh("sudo cmp -s /boot/efi/EFI/fedora/grubx64.efi /usr/lib/efi/grub2/*/EFI/fedora/grubx64.efi")[0] == 0
+    # root's shell looks for the file: since 2.12-84 only root may read the folder (0700)
+    return v.ssh("sudo sh -c 'cmp -s /boot/efi/EFI/fedora/grubx64.efi /usr/lib/efi/grub2/*/EFI/fedora/grubx64.efi'")[0] == 0
 
 
 def boot_loader(v: Edge, when: str) -> None:
@@ -1966,6 +1971,56 @@ def a_firmware_without_the_2023_certificate(v: Edge):
         end_verifier(v)
     updated_boot_loader(v, "at the next start")
     v.verdict()
+
+
+def grub_with_the_update(v: Edge, what: str) -> None:
+    """KI-275, D-230: a version whose base has a newer GRUB brings it to the EFI partition at its first start, starts from it, and the version before it starts from it too."""
+    sha = "sudo sha256sum /boot/efi/EFI/fedora/grubx64.efi | cut -d' ' -f1"
+    listed = {f["sha256"]: e["version"] for e in json.loads((REPO / "data/reference/grub-allowlist.json").read_text())["entries"] for f in e["files"]}
+    v.restart()                                            # with the EFI partition mounted
+    boot_loader(v, "before")
+    first = v.out(sha)
+    v.update("older")
+    v.restart()
+    v.runs("older", f"{what}: the update's first start")
+    updated_boot_loader(v, f"{what}: at this start")
+    new = v.out(sha)
+    v.r.check(new != first, f"{what}: the update brought another GRUB: {listed.get(first)} before, {listed.get(new)} now ({first[:16]}, {new[:16]})")
+    boot_loader(v, "after")
+    v.r.say(v.out("cat /usr/lib/bootupd/updates/EFI.json"))
+    attest = own_verifier(v)
+    try:
+        v.restart()
+        v.runs("older", f"{what}: the next start, from the new GRUB")
+        attest(v, ("K-1", "K-10", "SB-5"))
+    finally:
+        end_verifier(v)
+    v.verdict()
+    v.r.say(v.out("printf 'y\\ny\\n' | sudo timeout 300 ujust tgos-updates back 2>&1 | tail -4"))
+    v.restart()
+    v.runs("before", f"{what}: the version before starts from the new GRUB")
+    v.r.check(v.out(sha) == new, f"{what}: and leaves it there")
+    v.r.say(v.out(f"systemctl show -P Result {BOOT_LOADER}; journalctl -b -o cat --no-pager -u {BOOT_LOADER}; sudo bootupctl status"))
+    v.serve("good")
+    v.r.say(v.out("sudo bootc upgrade 2>&1 | tail -2", 1800))
+    v.restart()
+    v.runs("good", f"{what}: and the next update arrives")
+    v.r.check(v.out(sha) == new, f"{what}: with the same GRUB")
+    v.verdict()
+
+
+@case("KI-275", 25, before=True)
+def a_new_grub_with_the_update(v: Edge):
+    """On a firmware that knows Microsoft's certificates of 2011 and 2023."""
+    v.r.say(v.out(EFI_MOUNTED))
+    grub_with_the_update(v, "both certificates")
+
+
+@case("KI-275 KI-260", 25, before=True)
+def a_new_grub_with_the_update_and_the_2011_certificates(v: Edge):
+    """On a firmware that knows those of 2011 only: bootupd's own check refuses every update there."""
+    certificates_of_2011(v)
+    grub_with_the_update(v, "2011 only")
 
 
 @case("KI-260", 35)
