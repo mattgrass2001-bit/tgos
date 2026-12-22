@@ -200,6 +200,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-221](#d-221) | No program without root brings one of 89 rarely used modules into the kernel, and TLS and bonding stay closed with the fixed kernel too | accepted, for the version after 0.1.9; VIRTUAL | 2026-12-22 |
 | [D-222](#d-222) | Only root may use io_uring, and memory addresses are drawn from the largest range | accepted, for the version after 0.1.9; @@LEVEL222@@ | 2026-12-22 |
 | [D-223](#d-223) | No program without root brings ESP, AH or IPComp (IPsec) into the kernel | accepted, for the version after 0.1.9; @@LEVEL223@@ | 2026-12-22 |
+| [D-224](#d-224) | No program without root brings the firewall's rarely used parts into the kernel | accepted, for the version after 0.1.9; @@LEVEL224@@ | 2026-12-22 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 
 ## Records
@@ -6315,7 +6316,7 @@ does (2026-12-22)**
   3. `dev.tty.ldisc_autoload=0`: a program without root has no line discipline of a serial port loaded either.
   4. A module goes on the list when no game, no service of the image and no ordinary use of a gaming PC is known to ask for it. The number of its flaws decides nothing alone:
      `qrtr` stays open because Wi-Fi 7 cards need it, `ib_core` because many names bring it and an RDMA card's parts would no longer load.
-  5. `image/build/modules-check.py` holds the same names (with [D-223](#d-223) 100) and stops a build in which an alias, a need of another module or a line in modules-load.d still brings one.
+  5. `image/build/modules-check.py` holds the same names (with [D-223](#d-223) and [D-224](#d-224) 136) and stops a build in which an alias, a need of another module or a line in modules-load.d still brings one.
 - **Rejected alternatives and why:**
   1. A list of what may be loaded instead of what may not. Every controller, card and file system that Bazzite supports would have to be on it, and one forgotten name breaks a PC.
   2. `install NAME /bin/false`. It also stops drivers that need the module (as in D-220), and root's own `modprobe`.
@@ -6369,6 +6370,23 @@ does (2026-12-22)**
 - **Consequences:** a VPN program for IPsec that the player adds (strongSwan, libreswan, Check Point's) and Docker's encrypted networks need one empty file in `/etc/modprobe.d` ([how](when-something-goes-wrong.md#a-vpn-a-network-bond-or-a-special-program-stopped-working)). WireGuard, OpenVPN,
   OpenConnect and Tailscale do not use these modules. The list proves nothing to a verifier.
 - **Evidence:** E-482, [record](../evidence/fixes/closed-modules/ipsec/README.md), `tests/test_closed_modules.py`, the VM case `what-a-program-can-make-the-kernel-load`.
+
+### D-224
+
+**No program without root brings the firewall's rarely used parts into the kernel (2026-12-22)**
+
+- **Status:** accepted, for the version after 0.1.9 (E-483). @@LEVEL224@@; **[UNTESTED]** on a PC.
+- **Context:** [D-221](#d-221) left the firewall open as a whole. Each kind of rule is a module of its own, any program can ask for it in a network namespace of its own, and many kinds are made for servers and networks of providers.
+- **Decision:** `tgos-closed-firewall.conf` names 36 modules, with which 136 are closed. What firewalld, Podman, Docker, virtual machines, Waydroid, VPN programs and common firewall scripts use stays open, and the
+  [record](../evidence/fixes/closed-modules/firewall/README.md) says which parts looked rare and are not. `lab/ask-for-modules.py` now asks for the firewall's parts too.
+- **Rejected alternatives and why:**
+  1. Close only the ones with records of flaws. The next flaw is as likely in a part without one, and closing a part that nobody uses costs nothing.
+  2. Close the parts for bridges as well. `ebtables` and the filters of virtual networks need `nft_meta_bridge` for every rule that names a network card.
+  3. Take the right to change networks from ordinary programs with SELinux. Podman's domain needs the right and every program may enter it, and Bubblewrap needs it for each Flatpak without network
+     ([what was read](../evidence/fixes/closed-modules/firewall/README.md#another-way-that-was-looked-at-and-rejected)).
+- **Consequences:** a rule with one of these parts fails, also when root sets it, until the module is loaded by its name or its line is taken away
+  ([how](when-something-goes-wrong.md#a-vpn-a-network-bond-or-a-special-program-stopped-working)). `nf_tables` and `nf_conntrack`, where most of the firewall's flaws were, stay within reach of every program.
+- **Evidence:** E-483, [record](../evidence/fixes/closed-modules/firewall/README.md), `tests/test_closed_modules.py`, the VM case `what-a-program-can-make-the-kernel-load`.
 
 ### D-225
 

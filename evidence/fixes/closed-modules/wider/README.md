@@ -15,7 +15,7 @@ The 89 closed modules had 548 records in 2026 and 121 in 2025. SCTP, `batman_adv
 
 | Module | Records 2026 / 2025 | Why it stays |
 |---|---|---|
-| `bluetooth`, `rfcomm`, `cfg80211`, `fuse`, `overlay`, `bridge`, `veth`, `tun`, `nf_tables`, `nf_conntrack`, `ppp_generic` | 210/26 to 5/3 | Controllers, headsets, Wi-Fi, AppImage, Flatpak, containers, the firewall, VPN and modems use them |
+| `bluetooth`, `rfcomm`, `cfg80211`, `fuse`, `overlay`, `bridge`, `veth`, `tun`, `nf_tables`, `nf_conntrack`, `ppp_generic` | 210/26 to 5/3 | Controllers, headsets, Wi-Fi, AppImage, Flatpak, containers, the firewall, VPN and modems use them. The firewall's rare kinds of rules are closed since [E-483](../firewall/README.md) |
 | `qrtr` | 11/0 | Wi-Fi 7 cards of Qualcomm (`ath12k`) and modems talk through it |
 | `wireguard`, `ovpn`, `l2tp_ppp`, `pppox`, `vrf` | 17/0 and fewer | VPNs. `ip_vti`, `xfrm_interface` and the rest of IPsec stood here too; [E-482](../ipsec/README.md) closed them the same day |
 | `vxlan`, `macvlan`, `vsock`, `team` | 19/7 and fewer | Containers and virtual machines; `team` is the way left to join two network cards |

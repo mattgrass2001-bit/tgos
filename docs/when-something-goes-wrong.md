@@ -98,6 +98,7 @@ From version 0.1.9 on, TGOS keeps programs away from parts of the kernel that ga
 | A VPN that uses IPsec (IKEv1, IKEv2, L2TP/IPsec, Check Point) and that you added, or an encrypted network of Docker Swarm (WireGuard, OpenVPN, OpenConnect and Tailscale are not affected) | `sudo touch /etc/modprobe.d/tgos-closed-ipsec.conf` |
 | Two network cards joined into one (a "bond") | `sudo touch /etc/modprobe.d/tgos-closed-tls.conf` |
 | A tool for car networks, Docker Swarm, an uncommon network protocol | the file `/usr/lib/modprobe.d/tgos-closed-protocols.conf` says how, for each module |
+| A firewall rule that says the kernel lacks a match or a target (`TEE`, `NETMAP`, `realm`, ...) | the same, in `/usr/lib/modprobe.d/tgos-closed-firewall.conf` |
 | An uncommon queue or filter for network traffic (`tc`) | the same, in `/usr/lib/modprobe.d/tgos-closed-traffic-control.conf` |
 | A program that names `io_uring`, or a virtual machine that is set to `io='io_uring'` | `echo 'kernel.io_uring_disabled = 0' \| sudo tee /etc/sysctl.d/60-tgos-io-uring.conf` |
 
