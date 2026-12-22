@@ -1,0 +1,40 @@
+[    1.615432] bazzite kernel: Fallback order for Node 0: 0 
+[   10.189762] tgos systemd[1]: Starting greenboot-healthcheck.service - Greenboot Health Checks Runner...
+[   10.208816] tgos greenboot[2268]: none
+[   11.006103] tgos greenboot[2258]:  INFO  greenboot::handler > System detected as bootc (status.booted.image: {"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:0.1.8","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:9a5aacfd78cf2a841f8342c0c31efd38d27112e08e313de96237e6bcc66eec74","timestamp":"2026-12-15T00:00:00Z","version":"45.20261207-tgos.0.1.8"})
+[   11.036269] tgos greenboot[2258]:  WARN  greenboot          > GRUB kernel fallback detected: expected deployment sha256:8d5ac94c33f69eb0c3578e96ce12cdc69b90cb4cced4ee52cf2cebc0b970f997, booted sha256:9a5aacfd78cf2a841f8342c0c31efd38d27112e08e313de96237e6bcc66eec74
+[   11.036269] tgos greenboot[2258]:  INFO  greenboot          > GRUB kernel fallback detected - new deployment failed to boot
+[   11.036269] tgos greenboot[2258]:  INFO  greenboot          > Making GRUB fallback permanent by rolling back to the currently booted deployment
+[   11.036269] tgos greenboot[2258]:  INFO  greenboot::handler > Greenboot will now attempt to rollback to a previous deployment.
+[   11.066683] tgos greenboot[2258]:  INFO  greenboot::handler > System detected as bootc (status.booted.image: {"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:0.1.8","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:9a5aacfd78cf2a841f8342c0c31efd38d27112e08e313de96237e6bcc66eec74","timestamp":"2026-12-15T00:00:00Z","version":"45.20261207-tgos.0.1.8"})
+[   11.066683] tgos greenboot[2258]:  INFO  greenboot::handler > Deployment manager 'bootc' detected, attempting rollback.
+[   11.093960] tgos greenboot[2319]: notice: Reverting queued rollback state
+[   18.054126] tgos greenboot[2319]: Next boot: current deployment
+[   18.060045] tgos greenboot[2258]:  INFO  greenboot          > Rollback to previous deployment completed successfully
+[   18.060216] tgos greenboot[2258]:  INFO  greenboot          > Initial /boot mount state: rw
+[   18.060216] tgos greenboot[2258]:  INFO  greenboot          > /boot is already rw; no remount needed
+[   18.430722] tgos greenboot[2258]:  INFO  greenboot::grub    > Clear grubenv: greenboot_next_deployment_id
+[   18.584814] tgos greenboot[2258]:  INFO  greenboot::grub    > Clear grubenv: fallback
+[   18.614714] tgos greenboot[2258]:  INFO  greenboot::handler > System detected as bootc (status.booted.image: {"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:0.1.8","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:9a5aacfd78cf2a841f8342c0c31efd38d27112e08e313de96237e6bcc66eec74","timestamp":"2026-12-15T00:00:00Z","version":"45.20261207-tgos.0.1.8"})
+[   18.614922] tgos greenboot[2258]:  INFO  greenboot::greenboot > Skipping disabled script: 01_repository_dns_check.sh
+[   18.614974] tgos greenboot[2258]:  INFO  greenboot::greenboot > running required check /usr/lib/greenboot/check/required.d/02_watchdog.sh
+[   18.629655] tgos rpm-ostree[2281]: client(id:cli dbus:1.32 unit:greenboot-healthcheck.service uid:0) added; new total=1
+[   18.634449] tgos rpm-ostree[2281]: client(id:cli dbus:1.32 unit:greenboot-healthcheck.service uid:0) vanished; remaining=0
+[   18.637475] tgos greenboot[2258]:  INFO  greenboot::greenboot > required script /usr/lib/greenboot/check/required.d/02_watchdog.sh success!
+[   18.637475] tgos greenboot[2258]:  INFO  greenboot::greenboot > Device:        /dev/watchdog0
+[   18.637475] tgos greenboot[2258]: Identity:      iTCO_wdt [version 2]
+[   18.637475] tgos greenboot[2258]: Timeout:       30 seconds
+[   18.637475] tgos greenboot[2258]: Timeleft:      600 seconds
+[   18.637475] tgos greenboot[2258]: FLAG           DESCRIPTION               STATUS BOOT-STATUS
+[   18.637475] tgos greenboot[2258]: KEEPALIVEPING  Keep alive ping reply          0           0
+[   18.637475] tgos greenboot[2258]: MAGICCLOSE     Supports magic close char      0           0
+[   18.637475] tgos greenboot[2258]: SETTIMEOUT     Set timeout (in seconds)       0           0
+[   18.637561] tgos greenboot[2258]:  INFO  greenboot::greenboot > Skipping disabled script: 01_update_platforms_check.sh
+[   18.637561] tgos greenboot[2258]:  INFO  greenboot            > greenboot health-check passed.
+[   18.637584] tgos greenboot[2258]:  INFO  greenboot::greenboot > running green check /usr/lib/greenboot/green.d/50-tgos-failed-updates
+[   18.670150] tgos rpm-ostree[2281]: client(id:cli dbus:1.34 unit:greenboot-healthcheck.service uid:0) added; new total=1
+[   18.673561] tgos rpm-ostree[2281]: client(id:cli dbus:1.34 unit:greenboot-healthcheck.service uid:0) vanished; remaining=0
+[   18.687814] tgos greenboot[2258]:  INFO  greenboot::greenboot > green script /usr/lib/greenboot/green.d/50-tgos-failed-updates success!
+[   18.687814] tgos greenboot[2258]:  INFO  greenboot::greenboot > greenboot kept the version that GRUB started instead of the loaded one (a version GRUB could not start, or a choice in the boot menu): not noted
+[   18.712545] tgos greenboot[2258]:  INFO  greenboot::handler   > System detected as bootc (status.booted.image: {"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:0.1.8","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:9a5aacfd78cf2a841f8342c0c31efd38d27112e08e313de96237e6bcc66eec74","timestamp":"2026-12-15T00:00:00Z","version":"45.20261207-tgos.0.1.8"})
+[   18.712619] tgos greenboot[2258]:  INFO  greenboot            > Initial /boot mount state: rw

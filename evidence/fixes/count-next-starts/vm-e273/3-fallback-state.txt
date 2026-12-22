@@ -1,0 +1,69 @@
+# 2026-12-22T00:37:49Z, uptime 14.51, boot 1eaddabd103d421e88d6b93dc1cd995c
+## entry: tgos.mode=protected ostree=/ostree/boot.1/default/b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/0 
+## bootc status: the order of the deployments
+  booted: sha256:9a5aacfd78cf2a841f8342c0c31efd38d27112e08e313de96237e6bcc66eec74 ostree cba976f517d8fd7d pinned=False
+  rollback: sha256:8d5ac94c33f69eb0c3578e96ce12cdc69b90cb4cced4ee52cf2cebc0b970f997 ostree 189a7e3c390c4d41 pinned=False
+  rollbackQueued: False
+## rpm-ostree status: the order (the first is the default)
+  0: cba976f517d8fd7d booted=True sha256:9a5aacfd78cf2a841f8342c0c31efd38d27112e08e313de96237e6bcc66eec74
+  1: 189a7e3c390c4d41 booted=False sha256:8d5ac94c33f69eb0c3578e96ce12cdc69b90cb4cced4ee52cf2cebc0b970f997
+## E-273's code in the running deployment: 0 lines
+## tgos-count-next-starts: inactive
+## grubenv now
+boot_success=1
+tgos_counted=running:sha256:8d5ac94c33f69eb0c3578e96ce12cdc69b90cb4cced4ee52cf2cebc0b970f997
+## this start's greenboot-healthcheck
+[    8.356632] tgos systemd[1]: Starting greenboot-healthcheck.service - Greenboot Health Checks Runner...
+[    8.379313] tgos greenboot[2270]: none
+[    8.944396] tgos greenboot[2263]:  INFO  greenboot::handler > System detected as bootc (status.booted.image: {"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:0.1.8","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:9a5aacfd78cf2a841f8342c0c31efd38d27112e08e313de96237e6bcc66eec74","timestamp":"2026-12-15T00:00:00Z","version":"45.20261207-tgos.0.1.8"})
+[    8.944536] tgos greenboot[2263]:  INFO  greenboot          > FALLBACK BOOT DETECTED! Default bootc deployment has been rolled back.
+[    8.969482] tgos greenboot[2263]:  INFO  greenboot::handler > System detected as bootc (status.booted.image: {"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:0.1.8","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:9a5aacfd78cf2a841f8342c0c31efd38d27112e08e313de96237e6bcc66eec74","timestamp":"2026-12-15T00:00:00Z","version":"45.20261207-tgos.0.1.8"})
+[    8.969482] tgos greenboot[2263]:  INFO  greenboot::greenboot > Skipping disabled script: 01_repository_dns_check.sh
+[    8.969482] tgos greenboot[2263]:  INFO  greenboot::greenboot > running required check /usr/lib/greenboot/check/required.d/02_watchdog.sh
+[    9.029766] tgos greenboot[2263]:  INFO  greenboot::greenboot > required script /usr/lib/greenboot/check/required.d/02_watchdog.sh success!
+[    9.029766] tgos greenboot[2263]:  INFO  greenboot::greenboot > Skipping disabled script: 01_update_platforms_check.sh
+[    9.029766] tgos greenboot[2263]:  INFO  greenboot            > greenboot health-check passed.
+[    9.029766] tgos greenboot[2263]:  INFO  greenboot::greenboot > running green check /usr/lib/greenboot/green.d/50-tgos-failed-updates
+[    9.069687] tgos greenboot[2263]:  INFO  greenboot::greenboot > green script /usr/lib/greenboot/green.d/50-tgos-failed-updates success!
+[    9.069687] tgos greenboot[2263]:  INFO  greenboot::greenboot > version 45.20261207-tgos.0.1.8 (registry.tgos.lab:5000/tgos:devcb3eb86, sha256:8d5ac94c33f6) failed its start-up health check on this PC, and greenboot went back to 45.20261207-tgos.0.1.8 (registry.tgos.lab:5000/tgos:0.1.8, sha256:9a5aacfd78cf). Updates will not load it again; the next version that is published is loaded as usual. To try it once more: sudo bootc upgrade (with local rpm-ostree changes: sudo rpm-ostree upgrade), then restart.
+[    9.094392] tgos greenboot[2263]:  INFO  greenboot::handler   > System detected as bootc (status.booted.image: {"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:0.1.8","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:9a5aacfd78cf2a841f8342c0c31efd38d27112e08e313de96237e6bcc66eec74","timestamp":"2026-12-15T00:00:00Z","version":"45.20261207-tgos.0.1.8"})
+[    9.094512] tgos greenboot[2263]:  INFO  greenboot            > Initial /boot mount state: rw
+[    9.094512] tgos greenboot[2263]:  INFO  greenboot            > /boot is already rw; no remount needed
+[    9.246654] tgos greenboot[2263]:  INFO  greenboot::grub      > Set grubenv: boot_success=1
+[    9.382135] tgos greenboot[2263]:  INFO  greenboot::grub      > Clear grubenv: boot_counter
+[    9.654143] tgos systemd[1]: Finished greenboot-healthcheck.service - Greenboot Health Checks Runner.
+## tgos-count-next-starts and tgos-failed-updates in this start and the one before
+-- No entries --
+[   17.235852] tgos tgos-failed-updates[3258]: greenboot's check has not passed in this start (no note of `record` for it): the next starts are not counted (D-135)
+## /run/tgos/update-notice.json
+cat: /run/tgos/update-notice.json: No such file or directory
+
+## /var/lib/tgos/failed-updates.json
+{
+ "format": "tgos-failed-updates/1",
+ "entries": [
+  {
+   "digest": "sha256:8d5ac94c33f69eb0c3578e96ce12cdc69b90cb4cced4ee52cf2cebc0b970f997",
+   "image": "ostree-image-signed:docker://registry.tgos.lab:5000/tgos:devcb3eb86",
+   "version": "45.20261207-tgos.0.1.8",
+   "failed_at": "2026-12-22T00:37:44Z",
+   "came_back_to": "45.20261207-tgos.0.1.8",
+   "greenboot": "INFO  greenboot          > FALLBACK BOOT DETECTED! Default bootc deployment has been rolled back."
+  }
+ ]
+}
+
+## tgos status: the verdict, K-10, K-11, PM-2
+verdict: met_on_virtual_tpm
+PM-2 pass Enforcement in force (read from this machine's running kernel and /run/tgos): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither masked nor failed, and the measured sysctl values are unchanged since boot (as measured; see K-9 for TGOS's baseline). Processes that held CAP_SYS_RAWIO when the capability was dropped have exited since: 475:plymouthd, 666:(systemd-resol). | words: None
+## journalctl --list-boots
+ -9 7243d737c2524a81839e94ec8cdcb5ea Tue 2026-12-15 10:09:44 UTC Tue 2026-12-15 10:10:01 UTC
+ -8 50c98b77336f460aa462ef649320e48e Tue 2026-12-22 00:11:52 UTC Tue 2026-12-22 00:25:03 UTC
+ -7 0b2fed8b95c44cc291e27166d0a006f7 Tue 2026-12-22 00:25:15 UTC Tue 2026-12-22 00:29:15 UTC
+ -6 657a6f2445cb43b291b6c30f6af6be7e Tue 2026-12-22 00:29:26 UTC Tue 2026-12-22 00:29:41 UTC
+ -5 487b809ae51140b6b36f4cf08234b20e Tue 2026-12-22 00:35:00 UTC Tue 2026-12-22 00:35:41 UTC
+ -4 e3fe09d01f0e4988b767109e5e964c43 Tue 2026-12-22 00:35:52 UTC Tue 2026-12-22 00:36:05 UTC
+ -3 5cad677d050b4facaaee8c8e21b21fcd Tue 2026-12-22 00:36:18 UTC Tue 2026-12-22 00:36:31 UTC
+ -2 1d55e89f1b2d45f89f76eeca66cf491c Tue 2026-12-22 00:36:45 UTC Tue 2026-12-22 00:36:56 UTC
+ -1 9a0f6d2b14fa4900bba69ce1f3d4099d Tue 2026-12-22 00:37:08 UTC Tue 2026-12-22 00:37:25 UTC
+  0 1eaddabd103d421e88d6b93dc1cd995c Tue 2026-12-22 00:37:36 UTC Tue 2026-12-22 00:37:51 UTC

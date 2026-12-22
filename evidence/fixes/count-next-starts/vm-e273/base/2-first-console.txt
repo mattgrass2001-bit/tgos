@@ -1,4 +1,4 @@
-[!p78[  OK  ] Started plymouth-reboot.service - Show Plymouth Reboot Screen.
+[!p78[  OK  ] Started plymouth-reboot.service - Show Plymouth Reboot Screen.
 [  OK  ] Stopped user@966.service - User Manager for UID 966.
          Stopping systemd-oomd.service - Us…space Out-Of-Memory (OOM) Killer...
          Stopping systemd-user-sessions.service - Permit User Sessions...
@@ -97,48 +97,48 @@
 [  OK  ] Stopped greenboot-set-rollback-tri…rvice - Greenboot Rollback trigger.
          Stopping ostree-finalize-staged.se…STree Finalize Staged Deployment...
 [    **] Job ostree-finalize-staged.service/stop running (5s / 5min 3s)
-M[   ***] Job ostree-finalize-staged.service/stop running (5s / 5min 3s)
-M[  *** ] Job ostree-finalize-staged.service/stop running (6s / 5min 3s)
-M[ ***  ] Job ostree-finalize-staged.service/stop running (6s / 5min 3s)
-M[***   ] Job ostree-finalize-staged.service/stop running (7s / 5min 3s)
-M[**    ] Job ostree-finalize-staged.service/stop running (7s / 5min 3s)
-M[*     ] Job ostree-finalize-staged.service/stop running (8s / 5min 3s)
-M[**    ] Job ostree-finalize-staged.service/stop running (8s / 5min 3s)
-M[***   ] Job ostree-finalize-staged.service/stop running (9s / 5min 3s)
-M[ ***  ] Job ostree-finalize-staged.service/stop running (9s / 5min 3s)
-M[  *** ] Job ostree-finalize-staged.service/stop running (10s / 5min 3s)
-M[   ***] Job ostree-finalize-staged.service/stop running (10s / 5min 3s)
-M[    **] Job ostree-finalize-staged.service/stop running (10s / 5min 3s)
-M[     *] Job ostree-finalize-staged.service/stop running (11s / 5min 3s)
-M[    **] Job ostree-finalize-staged.service/stop running (11s / 5min 3s)
-M[   ***] Job ostree-finalize-staged.service/stop running (12s / 5min 3s)
-M[  *** ] Job ostree-finalize-staged.service/stop running (12s / 5min 3s)
-M[ ***  ] Job ostree-finalize-staged.service/stop running (13s / 5min 3s)
-M[***   ] Job ostree-finalize-staged.service/stop running (13s / 5min 3s)
-M[**    ] Job ostree-finalize-staged.service/stop running (14s / 5min 3s)
-M[*     ] Job ostree-finalize-staged.service/stop running (14s / 5min 3s)
-M[**    ] Job ostree-finalize-staged.service/stop running (15s / 5min 3s)
-M[***   ] Job ostree-finalize-staged.service/stop running (15s / 5min 3s)
-M[ ***  ] Job ostree-finalize-staged.service/stop running (16s / 5min 3s)
-M[  *** ] Job ostree-finalize-staged.service/stop running (16s / 5min 3s)
-M[   ***] Job ostree-finalize-staged.service/stop running (17s / 5min 3s)
-M[    **] Job ostree-finalize-staged.service/stop running (17s / 5min 3s)
-M[     *] Job ostree-finalize-staged.service/stop running (18s / 5min 3s)
-M[    **] Job ostree-finalize-staged.service/stop running (18s / 5min 3s)
-M[   ***] Job ostree-finalize-staged.service/stop running (19s / 5min 3s)
-M[  *** ] Job ostree-finalize-staged.service/stop running (19s / 5min 3s)
-M[ ***  ] Job ostree-finalize-staged.service/stop running (20s / 5min 3s)
-M[***   ] Job ostree-finalize-staged.service/stop running (20s / 5min 3s)
-M[**    ] Job ostree-finalize-staged.service/stop running (21s / 5min 3s)
-M[*     ] Job ostree-finalize-staged.service/stop running (21s / 5min 3s)
-M[**    ] Job ostree-finalize-staged.service/stop running (22s / 5min 3s)
-M[***   ] Job ostree-finalize-staged.service/stop running (22s / 5min 3s)
-M[ ***  ] Job ostree-finalize-staged.service/stop running (23s / 5min 3s)
-M[  *** ] Job ostree-finalize-staged.service/stop running (23s / 5min 3s)
-M[   ***] Job ostree-finalize-staged.service/stop running (24s / 5min 3s)
-M[    **] Job ostree-finalize-staged.service/stop running (24s / 5min 3s)
-M[     *] Job ostree-finalize-staged.service/stop running (25s / 5min 3s)
-M[  OK  ] Stopped ostree-finalize-staged.ser… OSTree Finalize Staged Deployment.
+M[   ***] Job ostree-finalize-staged.service/stop running (5s / 5min 3s)
+M[  *** ] Job ostree-finalize-staged.service/stop running (6s / 5min 3s)
+M[ ***  ] Job ostree-finalize-staged.service/stop running (6s / 5min 3s)
+M[***   ] Job ostree-finalize-staged.service/stop running (7s / 5min 3s)
+M[**    ] Job ostree-finalize-staged.service/stop running (7s / 5min 3s)
+M[*     ] Job ostree-finalize-staged.service/stop running (8s / 5min 3s)
+M[**    ] Job ostree-finalize-staged.service/stop running (8s / 5min 3s)
+M[***   ] Job ostree-finalize-staged.service/stop running (9s / 5min 3s)
+M[ ***  ] Job ostree-finalize-staged.service/stop running (9s / 5min 3s)
+M[  *** ] Job ostree-finalize-staged.service/stop running (10s / 5min 3s)
+M[   ***] Job ostree-finalize-staged.service/stop running (10s / 5min 3s)
+M[    **] Job ostree-finalize-staged.service/stop running (10s / 5min 3s)
+M[     *] Job ostree-finalize-staged.service/stop running (11s / 5min 3s)
+M[    **] Job ostree-finalize-staged.service/stop running (11s / 5min 3s)
+M[   ***] Job ostree-finalize-staged.service/stop running (12s / 5min 3s)
+M[  *** ] Job ostree-finalize-staged.service/stop running (12s / 5min 3s)
+M[ ***  ] Job ostree-finalize-staged.service/stop running (13s / 5min 3s)
+M[***   ] Job ostree-finalize-staged.service/stop running (13s / 5min 3s)
+M[**    ] Job ostree-finalize-staged.service/stop running (14s / 5min 3s)
+M[*     ] Job ostree-finalize-staged.service/stop running (14s / 5min 3s)
+M[**    ] Job ostree-finalize-staged.service/stop running (15s / 5min 3s)
+M[***   ] Job ostree-finalize-staged.service/stop running (15s / 5min 3s)
+M[ ***  ] Job ostree-finalize-staged.service/stop running (16s / 5min 3s)
+M[  *** ] Job ostree-finalize-staged.service/stop running (16s / 5min 3s)
+M[   ***] Job ostree-finalize-staged.service/stop running (17s / 5min 3s)
+M[    **] Job ostree-finalize-staged.service/stop running (17s / 5min 3s)
+M[     *] Job ostree-finalize-staged.service/stop running (18s / 5min 3s)
+M[    **] Job ostree-finalize-staged.service/stop running (18s / 5min 3s)
+M[   ***] Job ostree-finalize-staged.service/stop running (19s / 5min 3s)
+M[  *** ] Job ostree-finalize-staged.service/stop running (19s / 5min 3s)
+M[ ***  ] Job ostree-finalize-staged.service/stop running (20s / 5min 3s)
+M[***   ] Job ostree-finalize-staged.service/stop running (20s / 5min 3s)
+M[**    ] Job ostree-finalize-staged.service/stop running (21s / 5min 3s)
+M[*     ] Job ostree-finalize-staged.service/stop running (21s / 5min 3s)
+M[**    ] Job ostree-finalize-staged.service/stop running (22s / 5min 3s)
+M[***   ] Job ostree-finalize-staged.service/stop running (22s / 5min 3s)
+M[ ***  ] Job ostree-finalize-staged.service/stop running (23s / 5min 3s)
+M[  *** ] Job ostree-finalize-staged.service/stop running (23s / 5min 3s)
+M[   ***] Job ostree-finalize-staged.service/stop running (24s / 5min 3s)
+M[    **] Job ostree-finalize-staged.service/stop running (24s / 5min 3s)
+M[     *] Job ostree-finalize-staged.service/stop running (25s / 5min 3s)
+M[  OK  ] Stopped ostree-finalize-staged.ser… OSTree Finalize Staged Deployment.
          Stopping ostree-finalize-staged-ho…STree Finalize Staged Deployment...
          Stopping tgos-bootentries-finalize…r staged-deployment finalization...
 [  OK  ] Stopped ostree-finalize-staged-hol… OSTree Finalize Staged Deployment.
@@ -176,14 +176,14 @@
 watchdog: watchdog0: watchdog did not stop!
 [  792.243887] watchdog: watchdog0: watchdog did not stop!
 [  792.285105] reboot: Restarting system
-[=3hBdsDxe: loading Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+BdsDxe: loading Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
 BdsDxe: starting Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
 GRUB version 2.12
 
 ┌────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││└────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘     Use the ▲ and ▼ keys to select which entry is highlighted.                                                                                          
       Press enter to boot the selected OS, `e' to edit the commands before booting or `c' for a command-line. ESC to return previous menu.                 *TGOS (Bazzite-based) (ostree:0)                                                                                                                             TGOS (Bazzite-based) (ostree:1)                                                                                                                             UEFI Firmware Settings                                                                                                                                      TGOS (Bazzite-based) (ostree:0) - General (developer) mode                                                                                                  TGOS (Bazzite-based) (ostree:1) - General (developer) mode                                                                                                  TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 The highlighted entry will be executed automatically in 5s.                                                                                                    The highlighted entry will be executed automatically in 4s.                                                                                                    The highlighted entry will be executed automatically in 3s.                                                                                                    The highlighted entry will be executed automatically in 2s.                                                                                                    The highlighted entry will be executed automatically in 1s.                                                                                                    The highlighted entry will be executed automatically in 0s.                                                                                                   Booting `TGOS (Bazzite-based) (ostree:0)'
 
-P+q6E616D65\78[!pP+q6E616D65\         Expecting device dev-tpm0.device - /dev/tpm0...
+78[!p         Expecting device dev-tpm0.device - /dev/tpm0...
 [  OK  ] Started plymouth-start.service - Show Plymouth Boot Screen.
 [  OK  ] Started systemd-ask-password-plymo…quests to Plymouth Directory Watch.
 [  OK  ] Reached target cryptsetup.target - Local Encrypted Volumes.
@@ -273,7 +273,7 @@ GRUB version 2.12
 [  OK  ] Stopped target tpm2.target - Trusted Platform Module.
 [  OK  ] Finished plymouth-switch-root.service - Plymouth switch root service.
          Starting initrd-switch-root.service - Switch Root...
-P+q6E616D65\78[!p[  OK  ] Stopped initrd-switch-root.service - Switch Root.
+78[!p[  OK  ] Stopped initrd-switch-root.service - Switch Root.
 [  OK  ] Created slice system-kmsconvt.slice - Slice /system/kmsconvt.
 [  OK  ] Created slice system-serial\x2dget…slice - Slice /system/serial-getty.
 [  OK  ] Created slice system-sshd\x2dkeygen.slice - Slice /system/sshd-keygen.
@@ -448,7 +448,7 @@ GRUB version 2.12
 [  OK  ] Finished tgos-protected-sysctl.ser…* kernel parameters after sysctl.d.
 [  OK  ] Finished bootc-update-ca-trust.ser…enerate CA certificate trust store.
 [*     ] Job ldconfig.service/start running (5s / no limit)
-M[  OK  ] Finished ldconfig.service - Rebuild Dynamic Linker Cache.
+M[  OK  ] Finished ldconfig.service - Rebuild Dynamic Linker Cache.
          Starting systemd-update-done.service - Update is Completed...
 [  OK  ] Finished systemd-update-done.service - Update is Completed.
 [  OK  ] Reached target sysinit.target - System Initialization.
@@ -571,7 +571,7 @@ See 'systemctl status cardwired.service' for details.
          Starting plymouth-quit.service - Terminate Plymouth Boot Screen...
 [  OK  ] Finished bazzite-flatpak-manager.service - Manage system flatpaks.
 [  OK  ] Finished fedora-atomic-desktop-man…mic Desktops to update mandb cache.
-[!p78[!p78P+q6E616D65\
+[!p78[!p78
 TGOS (Bazzite-based)
 Kernel 7.3.6-ogc4.1.fc45.x86_64 on x86_64 (ttyS0)
 
