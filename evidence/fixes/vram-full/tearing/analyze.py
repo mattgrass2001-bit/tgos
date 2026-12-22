@@ -2,11 +2,22 @@
 """What a kernel trace of trace.sh says about KWin's commits: which ones the kernel refused, where, and after which moves of its pictures (KI-82).
 
     python3 analyze.py trace.txt.xz [--json summary.json] [--bo-size 33423360] [--gemwatch FILE] [--turns DIR]
+                       [--task-names FILE] [--own-threads trace-setup.txt]
 
 --turns DIR is the folder of a run of bench/vramgentle.py: the trace is then also cut into its turns, by the begin and end that each turn's result.json gives on
 CLOCK_MONOTONIC (trace.sh records with the clock "mono", which is the same). --gemwatch FILE is what gemwatch.py wrote beside the trace: where the compositor's buffers
 lay, several times a second. With it, every check that the driver refused (-22) is set beside the sample before it and the sample after it. See `turns` below for
 what that can tell and what it cannot.
+
+A check that ended with -22 is NOT always a refused picture. KWin also only asks (DRM_MODE_ATOMIC_TEST_ONLY), and a refused tearing picture is expected to give two: the real
+commit (on the commit thread, and the line "Invalid argument" in the journal) and the next frame's silent test (on the main thread), after which KWin sends without tearing.
+
+With the events amdgpu_dm_plane_atomic_check and amdgpu_dm_crtc_atomic_check in the trace, each refused check has its framebuffer and says whether it was a tearing flip. Where that
+picture lay then follows from the exact times of its buffer's moves (amdgpu_bo_move), if the trace shows which buffer it is: a commit of the same framebuffer, in the same turn,
+whose pin (prepare_fb) brought that buffer back to the card, or pinned the same address (funcgraph-args) as a pin that did. A refused tearing flip whose picture lay ON the card would refute the explanation of KI-82.
+
+--task-names FILE: the names of other programs do not appear in the output. Every task that is not KWin, Xwayland, the kernel or Python is written as "task N", and FILE gets the
+names; it is not for publication. --own-threads is trace.sh's trace-setup.txt, which lists KWin's own threads.
 
 It prints a summary as JSON and then as a short table; with --json the JSON goes into that file and only the table is printed. It reads the file `trace` of a tracing
 instance as text, plain or packed with xz or gzip, in the three forms that trace.sh can leave:
@@ -23,7 +34,7 @@ The form of the lines is that of Linux 7.3.6, kernel/trace/trace_functions_graph
     TIME |  CPU)  TASK-PID  |  DURATION |  } /* function ret=0x0 */        its end; without funcgraph-retval only "}", or "} /* function */" with funcgraph-tail
     TIME |  CPU)  TASK-PID  |           |  /* event: text */               a tracepoint
 
-With the option funcgraph-args a call has its arguments between the brackets: "amdgpu_bo_pin [amdgpu](bo=0xffff888123456000, domain=0x4) {". They are not used here.
+With the option funcgraph-args a call has its arguments between the brackets: "amdgpu_bo_pin [amdgpu](bo=0xffff888123456000, domain=0x4) {". Only the pin's are used.
 A return value is looked for behind the brackets only, so an argument that is named "ret" is not taken for one.
 
 A function of a module is written "name [module]". The task's name is cut to 7 characters there. A return value that is a negative error number is written in decimal
@@ -44,7 +55,7 @@ import sys
 from pathlib import Path
 
 SCANOUT = 33423360                      # bytes of one of KWin's pictures on the development PC: 3840 x 2176 x 4
-IOCTL, CHECK, PREPARE, PREPARE_FB, EVICT = "drm_mode_atomic_ioctl", "amdgpu_dm_atomic_check", "drm_atomic_helper_prepare_planes", "amdgpu_dm_plane_helper_prepare_fb", "ttm_bo_evict"
+IOCTL, CHECK, PREPARE, PREPARE_FB, PIN, EVICT = "drm_mode_atomic_ioctl", "amdgpu_dm_atomic_check", "drm_atomic_helper_prepare_planes", "amdgpu_dm_plane_helper_prepare_fb", "amdgpu_bo_pin", "ttm_bo_evict"
 VRAM = 2
 EINVAL = -22
 PLACES = {-1: "none", 0: "system", 1: "gtt", 2: "vram"}
@@ -60,7 +71,13 @@ RET = re.compile(r"\bret=(0x[0-9a-fA-F]+|-?\d+)")
 ARGUMENTS = re.compile(r"\(.*\)")                                                                 # from the first bracket to the last: a call's arguments, whatever they hold
 DURATION = re.compile(r"([\d.]+) us")
 MOVE = re.compile(r"bo=(\S+), from=(-?\d+), to=(-?\d+), size=(\d+)")
-FINISH = re.compile(r"res=(-?\d+)")
+FINISH = re.compile(r"\bstate=(\S+) res=(-?\d+)")
+PINNED = re.compile(r"\bbo=(0x[0-9a-f]+)")                                                          # amdgpu_bo_pin's argument, with funcgraph-args
+PLANE = re.compile(r"plane_id=(\d+) plane_type=(\d+) .*?\bstate=(\S+) .*?fb\(id=(\d+) ")               # \b: not "plane_state="
+CRTC = re.compile(r"\bstate=(\S+) .*?async_flip=(\d)")
+CURSOR = 2                                                                                        # DRM_PLANE_TYPE_CURSOR
+# Tasks whose names say nothing about what somebody runs. function_graph cuts a name to 7 characters.
+PUBLIC = re.compile(r"(<\.\.\.>|<idle>|python3(\.\d+)?|kwin_wa(yl.*)?|Xwaylan(d.*)?|kworker.*|swapper.*|migrati.*|ksoftir.*|rcu_.*|irq/.*)")
 
 
 def decode(text: str) -> int:
@@ -92,9 +109,42 @@ def spread(values: list[float]) -> dict | None:
             "p99": v[max(0, -(-99 * len(v) // 100) - 1)], "max": v[-1]}
 
 
+class TaskNames:
+    """Gives every other program's task a number, the same one in every trace that is read with the same file."""
+
+    def __init__(self, path: Path, setup: Path | None = None):
+        self.path, self.numbers, self.own = path, {}, set()
+        if path.exists():
+            for line in path.read_text().splitlines():
+                if not line.startswith("#") and "\t" in line:
+                    number, name = line.split("\t", 1)
+                    self.numbers[name] = number
+        if setup is not None and setup.exists():                             # "threads (set_ftrace_pid): 1200 1240", and lines "  1240 DP-5" below "threads of kwin_wayland now"
+            below = False
+            for line in setup.read_text().splitlines():
+                if line.startswith("threads (set_ftrace_pid):"):
+                    self.own |= {int(x) for x in line.split(":", 1)[1].split() if x.isdigit()}
+                elif below and (m := re.match(r"  (\d+) ", line)):
+                    self.own.add(int(m[1]))
+                else:
+                    below = line.startswith("threads of ")
+
+    def public(self, pid: int, name: str) -> str:
+        return name if pid in self.own or PUBLIC.fullmatch(name) else self.numbers.setdefault(name, f"task {len(self.numbers) + 1}")
+
+    def save(self) -> None:
+        self.path.write_text("# number\tname of the task. NOT FOR PUBLICATION\n" + "".join(f"{number}\t{name}\n" for name, number in self.numbers.items()))
+
+
 class Trace:
-    def __init__(self, bo_size: int = SCANOUT):
-        self.bo_size = bo_size
+    def __init__(self, bo_size: int = SCANOUT, task_names: TaskNames | None = None):
+        self.bo_size, self.task_names = bo_size, task_names
+        self.states: dict[str, dict] = {}                                    # the state of a check that has not ended -> its framebuffers, and whether it is a tearing flip
+        self.pictures = False                                                # is there any amdgpu_dm_plane_atomic_check in the trace?
+        self.flips: list[dict] = []                                          # every check that ended with -22, with its framebuffers
+        self.passed: dict[int, tuple] = {}                                   # pid -> the framebuffers of its last check, if that one passed
+        self.pins: list[tuple[float, int, str | None, str | None]] = []      # (time, framebuffer, buffer as amdgpu_bo_move names it, its address): a commit pinned it
+        self.moved_as: dict[str, str] = {}                                   # a buffer's address (the pin's argument) -> its name in amdgpu_bo_move, which prints a hash of the address
         self.tracer, self.retval, self.lines, self.unread, self.first, self.last = None, False, 0, 0, None, None
         self.names: dict[int, str] = {}                                      # pid -> the task's name, the last one that was not "<...>"
         self.open: dict[int, list[dict]] = collections.defaultdict(list)     # pid -> its calls that have not ended, outermost first
@@ -110,7 +160,7 @@ class Trace:
         self.other_sizes = 0
         self.where: dict[str, int] = {}                                      # picture-sized buffer -> the memory type it was last moved to
         self.finishes: collections.Counter = collections.Counter()           # (task, result) -> events
-        self.finished: list[tuple[float, int]] = []                          # (time, result) of every amdgpu_dm_atomic_check_finish, for the turns
+        self.finished: list[tuple[float, int, str]] = []                     # (time, result, task) of every amdgpu_dm_atomic_check_finish, for the turns
         self.others: list[tuple[float, int, int, int]] = []                  # (time, from, to, bytes) of the moves of buffers of other sizes, for the turns
         self.refused_at: list[float] = []                                    # times of checks that ended with -22, from the events (for a trace without calls)
         self.plain_ioctl: dict[int, dict] = {}                               # tracer "function": pid -> its last ioctl, which the lines that follow complete
@@ -144,6 +194,8 @@ class Trace:
 
     def task(self, pid: int, name: str) -> int:
         name = name.strip()
+        if self.task_names:
+            name = self.task_names.public(pid, name)
         if name != "<...>" or pid not in self.names:
             self.names[pid] = name
         return pid
@@ -186,7 +238,9 @@ class Trace:
                 self.cut += 1
             self.end(stack.pop(), stack, t, took, ret)
         elif (m := NAME.match(text)) and ("(" in text):
-            call = {"function": m[1], "pid": pid, "t": t, "below": collections.Counter(), "check": None, "off_card": self.off_card()}
+            call = {"function": m[1], "pid": pid, "t": t, "below": collections.Counter(), "check": None, "off_card": self.off_card(), "bo": None}
+            if m[1] == PIN and (bo := PINNED.search(text)):
+                call["bo"] = bo[1]
             text = ARGUMENTS.sub("()", text, count=1)                        # with funcgraph-args the brackets hold the arguments, and those may hold anything
             if text.rstrip().endswith("{") or " { /*" in text:
                 stack.append(call)
@@ -220,15 +274,23 @@ class Trace:
                 return
             old, new = int(m[2]), int(m[3])
             inside = None if pid in self.plain_ioctl or self.tracer == "function" else any(c["function"] == PREPARE_FB for c in self.open[pid])       # not known without the calls' ends
-            self.moves.append({"t": t, "task": self.names[pid], "from": old, "to": new, "in_prepare_fb": inside, "size": int(m[4])})
+            if new == VRAM and inside and (pin := next((c for c in reversed(self.open[pid]) if c["function"] == PIN), None)):
+                pin["brought"] = m[1]                                        # what a pin moves TO the card is the buffer it pins; the ones it pushes out go the other way
+                if pin["bo"]:
+                    self.moved_as[pin["bo"]] = m[1]
+            self.moves.append({"t": t, "bo": m[1], "task": self.names[pid], "from": old, "to": new, "in_prepare_fb": inside, "size": int(m[4])})
             if new < 0:
                 self.where.pop(m[1], None)
             else:
                 self.where[m[1]] = new
         elif name == "amdgpu_dm_atomic_check_finish" and (m := FINISH.search(text)):
-            res = int(m[1])
+            res, state = int(m[2]), self.states.pop(m[1], {})
+            fbs = tuple(sorted(set(state.get("fbs", {}).values())))
+            self.passed[pid] = fbs if res == 0 else ()
+            if res == EINVAL:
+                self.flips.append({"t": t, "task": self.names[pid], "tearing": state.get("tearing"), "framebuffers": fbs})
             self.finishes[(self.names[pid], res)] += 1
-            self.finished.append((t, res))
+            self.finished.append((t, res, self.names[pid]))
             if res == EINVAL:
                 self.refused_at.append(t)
             for c in self.open[pid]:
@@ -236,6 +298,14 @@ class Trace:
                     c["check"] = res
             if pid in self.plain_ioctl and self.plain_ioctl[pid]["check"] is None:
                 self.plain_ioctl[pid]["check"] = res
+
+        elif name == "amdgpu_dm_plane_atomic_check" and (m := PLANE.search(text)):
+            self.pictures = True
+            if int(m[2]) != CURSOR and int(m[4]):
+                self.states.setdefault(m[3], {}).setdefault("fbs", {})[m[1]] = int(m[4])
+        elif name == "amdgpu_dm_crtc_atomic_check" and (m := CRTC.search(text)):
+            state = self.states.setdefault(m[1], {})
+            state["tearing"] = bool(state.get("tearing")) or m[2] == "1"
 
     def end(self, call: dict, stack: list[dict], t: float, took: float | None, ret: int | None) -> None:
         f, task = call["function"], self.names[call["pid"]]
@@ -251,6 +321,8 @@ class Trace:
                                 "off_card": call["off_card"]})
         elif f == CHECK:
             self.checks[(task, result)] += 1
+        elif f == PIN and ret in (0, None) and any(c["function"] == PREPARE_FB for c in stack) and len(fbs := self.passed.get(call["pid"], ())) == 1:
+            self.pins.append((call["t"], fbs[0], call.get("brought"), call["bo"]))
         elif f == PREPARE_FB:
             self.prepares.append({"t": call["t"], "task": task, "ret": ret, "us": took, "evictions": call["below"][EVICT]})
 
@@ -299,8 +371,8 @@ class Trace:
                         "by_task_and_placement": [{"task": task, "placement": place, "events": n, "inside_prepare_fb": inside}
                                                   for (task, place, inside), n in sorted(collections.Counter(
                                                       (m["task"], f"{PLACES.get(m['from'], m['from'])} -> {PLACES.get(m['to'], m['to'])}", m["in_prepare_fb"]) for m in self.moves).items(), key=str)],
-                        "off_the_card": len(off), "seconds_to_the_next_refused_commit": spread(waits), "off_the_card_without_a_later_refused_commit": never},
-            "refused_commits": {"count": len(refused), "after_a_move_off_the_card": len(since), "seconds_since_the_last_move_off_the_card": spread(since)},
+                        "off_the_card": len(off), "seconds_to_the_next_refused_check": spread(waits), "off_the_card_without_a_later_refused_check": never},
+            "refused_checks": {"count": len(refused), "after_a_move_off_the_card": len(since), "seconds_since_the_last_move_off_the_card": spread(since)},
             "check_finish": {"events": sum(self.finishes.values()), "by_result": _count(str(res) for (_, res), n in self.finishes.items() for _ in range(n)),
                              "by_task_and_result": [{"task": task, "result": str(res), "events": n} for (task, res), n in sorted(self.finishes.items(), key=str)]},
         }
@@ -312,9 +384,10 @@ def _count(items) -> dict:
 
 # ------------------------------------------------------------------------------------------------ the turns of the gentle test, and gemwatch.py's samples
 ON_CARD, OFF_CARD = ("VRAM", "VRAM VISIBLE"), ("GTT", "CPU", "NONE")         # amdgpu_gem_info's words; what the driver's check compares is the memory type, and NONE counts as 0 there
-CANNOT_TELL = ("The trace does not show WHICH buffer a commit flipped to: the check's event names the commit's state and its result only. gemwatch.py looks every quarter of a "
-               "second, so the sample before a check is up to that old, and a buffer can move between the sample and the check. What is set side by side here is "
-               "\"the driver refused\" and \"where the compositor's picture-sized buffers lay shortly before and after\"; that fits the claim or does not, and proves no cause.")
+CANNOT_TELL = ("Where a refused picture lay is known only for the checks counted as off or on the card in the line \"the refused picture itself\": the trace names a check's framebuffer, "
+               "and its buffer only if a commit pinned the same framebuffer in the same turn and some pin in the trace brought that buffer back to the card. A buffer that never left the card "
+               "is therefore counted as not known. The lines from gemwatch.py are coarser. It looks every quarter of a second, so a picture can leave the card, be refused "
+               "and return between two samples: \"had none\" there does NOT mean that the refused picture lay on the card, and \"at least one\" does not mean that it was the refused one.")
 
 
 def read_gemwatch(path: Path, bo_size: int) -> list[tuple[float, dict]]:
@@ -400,6 +473,38 @@ def _joined(times: list[float], samples: list[tuple[float, dict]], first: int, l
     return out
 
 
+def place_of(trace: Trace, bo: str, t: float) -> int:
+    """The memory type of this buffer at this time, by the exact times of its moves: where the last move before it went, or where the first one after it came from."""
+    mine = [m for m in trace.moves if m["bo"] == bo]
+    before = [m for m in mine if m["t"] <= t]
+    return before[-1]["to"] if before else mine[0]["from"]
+
+
+def refused_pictures(trace: Trace, begin: float, end: float) -> dict | None:
+    """Each check of a tearing flip that was refused in this time, and where its picture lay. None: the trace does not have the events for that."""
+    if not trace.pictures:
+        return None
+    out = {"checks": 0, "of_tearing_flips": 0, "off_the_card": 0, "ON_THE_CARD": 0, "not_known": 0, "not_known_and_pinned_later_without_a_move": 0, "each": []}
+    pins = [(t, fb, brought or trace.moved_as.get(bo)) for t, fb, brought, bo in trace.pins if begin <= t <= end]
+    for f in trace.flips:
+        if not begin <= f["t"] <= end:
+            continue
+        out["checks"] += 1
+        place, still = None, False
+        if len(f["framebuffers"]) == 1:                                       # a framebuffer's number can be given again: the nearest pin after the check counts, else the last one before
+            same = [x for x in pins if x[1] == f["framebuffers"][0] and x[2]]
+            still = not same and any(t >= f["t"] and fb == f["framebuffers"][0] for t, fb, _ in pins)
+            if same:
+                bo = next((bo for t, _, bo in same if t >= f["t"]), same[-1][2])
+                place = place_of(trace, bo, f["t"])
+        if f["tearing"]:
+            out["of_tearing_flips"] += 1
+            out["not_known" if place is None else "ON_THE_CARD" if place == VRAM else "off_the_card"] += 1
+            out["not_known_and_pinned_later_without_a_move"] += still
+        out["each"].append({"at_s": f["t"], "task": f["task"], "tearing": f["tearing"], "framebuffers": list(f["framebuffers"]), "picture_lay_in": None if place is None else PLACES.get(place, str(place))})
+    return out
+
+
 def turns(trace: Trace, windows: list[dict], samples: list[tuple[float, dict]] | None, size: int) -> list[dict]:
     """What the trace holds inside each window, and, with gemwatch.py's samples, where the compositor's picture-sized buffers lay around each check of the window.
     `size` is the bytes of a picture; the trace may have counted the moves of that size only, or of every size."""
@@ -408,13 +513,15 @@ def turns(trace: Trace, windows: list[dict], samples: list[tuple[float, dict]] |
     out = []
     for w in windows:
         inside = lambda t: w["begin_s"] <= t <= w["end_s"]                    # noqa: E731
-        checks = [(t, res) for t, res in trace.finished if inside(t)]
+        checks = [(t, res) for t, res, _ in trace.finished if inside(t)]
         moves = [m for m in trace.moves if inside(m["t"]) and m["size"] == size]
         off = [m["t"] for m in moves if m["from"] == VRAM and m["to"] in (0, 1)]
         refused = [t for t, res in checks if res == EINVAL]
         other = [x for x in trace.others if inside(x[0])] + [(m["t"], m["from"], m["to"], m["size"]) for m in trace.moves if inside(m["t"]) and m["size"] != size]
         results = collections.Counter(str(res) for _, res in checks)
         t = {**w, "check_finish": {"-22": results.pop("-22", 0), "-12": results.pop("-12", 0), **dict(sorted(results.items()))},
+             "refused_checks_by_task": _count(task for t, res, task in trace.finished if inside(t) and res == EINVAL),
+             "refused_pictures": refused_pictures(trace, w["begin_s"], w["end_s"]),
              "atomic_ioctl": _count(i["result"] for i in trace.ioctls if inside(i["t"])),
              "picture_moves": {"off_the_card": len(off), "back_to_the_card": sum(m["to"] == VRAM and m["from"] in (0, 1) for m in moves),
                                "by_task_and_placement": [{"task": task, "placement": place, "events": n} for (task, place), n in sorted(collections.Counter((m["task"], name(m)) for m in moves).items())]},
@@ -444,7 +551,13 @@ def turns_table(rows: list[dict], notes: list[str], bo_size: int) -> str:
         c, p, o = r["check_finish"], r["picture_moves"], r["moves_of_other_sizes"]
         rest = ", ".join(f"{k}: {v}" for k, v in c.items() if k not in ("-22", "-12"))
         L += ["", head, f"  checks of the driver (amdgpu_dm_atomic_check_finish): {c['-22']} ended with -22 (EINVAL), {c['-12']} with -12 (ENOMEM)" + (f"; {rest}" if rest else ""),
-              f"  commits (drm_mode_atomic_ioctl) by result: {r['atomic_ioctl'] or 'none in the trace'}",
+              f"  the refused checks (-22) by task: {r['refused_checks_by_task'] or 'none'} (tests and commits; about two are expected for each \"Invalid argument\" line of KWin)",
+              "  the refused picture itself: " + (
+                  "NOT KNOWN, the trace has no amdgpu_dm_plane_atomic_check" if (q := r["refused_pictures"]) is None else
+                  f"{q['of_tearing_flips']} of {q['checks']} refused checks were tearing flips; their picture lay off the card in {q['off_the_card']}, ON the card in {q['ON_THE_CARD']}, "
+                  f"not known in {q['not_known']}" + (f" ({q['not_known_and_pinned_later_without_a_move']} of these were pinned later without a move: they may have lain ON the card, look at them)"
+                                                         if q["not_known_and_pinned_later_without_a_move"] else "") + (" -- A REFUSED PICTURE ON THE CARD WOULD REFUTE THE EXPLANATION; look at each of them" if q["ON_THE_CARD"] else "")),
+              f"  tests and commits (drm_mode_atomic_ioctl) by result: {r['atomic_ioctl'] or 'none in the trace'}",
               f"  moves of picture-sized buffers ({bo_size} bytes): {p['off_the_card']} off the card, {p['back_to_the_card']} back to it"]
         L += [f"    {x['task']}: {x['placement']}, {x['events']}" for x in p["by_task_and_placement"]]
         L.append(f"  moves of buffers of other sizes: {o['events']}; off the card: {o['off_the_card']} ({o['bytes_off_the_card'] >> 20} MiB)")
@@ -461,7 +574,7 @@ def turns_table(rows: list[dict], notes: list[str], bo_size: int) -> str:
         for key, what in (("refused", "refused checks (-22)"), ("passed", "checks that passed (0)")):
             j = g[key]
             L.append(f"  {what}: {j['off_the_card_before']} of {j['checks']} had at least one picture-sized buffer off the card (GTT, CPU or NONE) in the sample before; "
-                     f"{j['none_off_the_card_before']} had none" + (f"; {j['checks'] - j['with_a_sample_before']} had no sample before" if j["checks"] != j["with_a_sample_before"] else ""))
+                     f"{j['none_off_the_card_before']} had none (no counterexample: a picture can leave and return between two samples)" + (f"; {j['checks'] - j['with_a_sample_before']} had no sample before" if j["checks"] != j["with_a_sample_before"] else ""))
             if j["checks"]:
                 L.append(f"    {j['shown_in_this_turn_and_off_the_card_before']} had one off the card that was pinned earlier in this turn; "
                          f"{j['on_the_card_at_the_turns_first_sample_and_off_it_before']} had one off the card that was on it at the turn's first sample")
@@ -523,10 +636,10 @@ def table(s: dict, name: str = "") -> str:
     L += ["", f"amdgpu_bo_move of buffers of {b['size']} bytes: {b['events']} events ({b['events_of_other_sizes']} of other sizes left out)" if b["size"] else f"amdgpu_bo_move, all sizes: {b['events']} events"]
     if b["events"]:
         L += rows(("task", "from -> to", "inside prepare_fb", "events"), [(r["task"], r["placement"], yes_no[r["inside_prepare_fb"]], r["events"]) for r in b["by_task_and_placement"]])
-        L += [f"  off the card (vram -> gtt or system): {b['off_the_card']}; {b['off_the_card_without_a_later_refused_commit']} of them had no refused commit (-22) after them",
-              f"  seconds from such a move to the next refused commit: {spread_words(b['seconds_to_the_next_refused_commit'], 's')}"]
-    r = s["refused_commits"]
-    L += ["", f"refused commits (-22): {r['count']}; {r['after_a_move_off_the_card']} came after a move off the card",
+        L += [f"  off the card (vram -> gtt or system): {b['off_the_card']}; {b['off_the_card_without_a_later_refused_check']} of them had no refused check (-22) after them",
+              f"  seconds from such a move to the next refused check: {spread_words(b['seconds_to_the_next_refused_check'], 's')}"]
+    r = s["refused_checks"]
+    L += ["", f"refused checks, tests and commits together (-22): {r['count']}; {r['after_a_move_off_the_card']} came after a move off the card",
           f"  seconds since the last such move: {spread_words(r['seconds_since_the_last_move_off_the_card'], 's')}"]
     f = s["check_finish"]
     L += ["", f"amdgpu_dm_atomic_check_finish: {f['events']} events; results {f['by_result'] or 'none'}"]
@@ -535,10 +648,10 @@ def table(s: dict, name: str = "") -> str:
     return "\n".join(L) + "\n"
 
 
-def analyze(path: Path, bo_size: int = SCANOUT, gemwatch: Path | None = None, turns_of: Path | None = None) -> dict:
+def analyze(path: Path, bo_size: int = SCANOUT, gemwatch: Path | None = None, turns_of: Path | None = None, task_names: TaskNames | None = None) -> dict:
     """The summary. With gemwatch.py's file or a run's folder it has three more keys: "turns", "turns_not_analyzed" and "what_this_cannot_tell"."""
     with open_text(path) as f:
-        trace = Trace(bo_size).read(f)
+        trace = Trace(bo_size, task_names).read(f)
     s = trace.summary()
     if gemwatch is None and turns_of is None:
         return s
@@ -557,9 +670,14 @@ def main(argv=None) -> int:
     ap.add_argument("--bo-size", type=int, default=SCANOUT, help="count only moves of buffers of this many bytes; 0: of every size")
     ap.add_argument("--gemwatch", type=Path, help="the file that gemwatch.py wrote while the trace was recorded")
     ap.add_argument("--turns", type=Path, help="the folder of the run of vramgentle.py that the trace was recorded beside")
+    ap.add_argument("--task-names", type=Path, help="number the tasks of other programs, and keep their names in this file only")
+    ap.add_argument("--own-threads", type=Path, help="trace-setup.txt of trace.sh: KWin's threads keep their names")
     a = ap.parse_args(argv)
     try:
-        s = analyze(a.trace, a.bo_size, a.gemwatch, a.turns)
+        names = TaskNames(a.task_names, a.own_threads) if a.task_names else None
+        s = analyze(a.trace, a.bo_size, a.gemwatch, a.turns, names)
+        if names:
+            names.save()
     except (OSError, EOFError, lzma.LZMAError) as e:
         print(f"analyze: {a.trace.name}: {e}", file=sys.stderr)
         return 2

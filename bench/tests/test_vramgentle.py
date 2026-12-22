@@ -187,6 +187,8 @@ with open(sys.argv[1]) as f:
 """
 
 
+# The query of the whole journal since the run began. The program itself leaves out what is older.
+QUERY = "import sys; sys.stdout.write(open(sys.argv[1]).read())"
 SWITCH_ON = vramgentle.switch_on
 
 
@@ -271,7 +273,8 @@ def install(monkeypatch, world):
     monkeypatch.setattr(vramfull, "count_messages", world.count_messages)
     monkeypatch.setattr(vramgentle, "systemctl", world.systemctl)
     monkeypatch.setattr(vramgentle, "journal_command", lambda: [sys.executable, "-c", JOURNAL, str(world.root / "journal")])
-    for name, value in (("BEFORE", 0.2), ("AFTER", 0.25), ("BETWEEN", 0.05), ("SIGN_STILL", 0.5), ("ALARM_STILL", 1.5), ("TICK", 0.05), ("SAMPLE", 0.1), ("WHO", 0.1), ("STILL_RUNS", 0.4),
+    monkeypatch.setattr(vramgentle, "journal_since", lambda since: [sys.executable, "-c", QUERY, str(world.root / "journal")])
+    for name, value in (("AT_END", 0.1), ("BEFORE", 0.2), ("AFTER", 0.25), ("BETWEEN", 0.05), ("SIGN_STILL", 0.5), ("ALARM_STILL", 1.5), ("TICK", 0.05), ("SAMPLE", 0.1), ("WHO", 0.1), ("STILL_RUNS", 0.4),
                         ("BALLOON_GONE", 1.0), ("BALLOON_SILENT", 1.0), ("SLICE_WAIT", 0.3)):
         monkeypatch.setattr(vramgentle, name, value)
     pc, kids, ends = world.pc, world.kids, world.ends
@@ -376,6 +379,12 @@ def claim(root):
     ({"_COMM": "some-program", "MESSAGE": "Atomic commit failed: Invalid argument"}, None),          # a sign only from KWin
     ({"_COMM": "kwin_wayland", "MESSAGE": "amdgpu: 000000 pin failed"}, None),                      # and this one only from the kernel
     ({"_COMM": "kwin_wayland", "MESSAGE": "ring gfx_0.0.0 timeout"}, None),
+    ({**KERNEL, "MESSAGE": "[TTM] Failed to find memory space for buffer 0x00000000f1a2b3c4 eviction"}, ("eviction_failed", "alarm")),
+    ({**KERNEL, "MESSAGE": "[TTM] Buffer eviction failed"}, ("eviction_failed", "alarm")),
+    ({"_COMM": "kwin_wayland", "MESSAGE": "Vulkan device lost!"}, ("context_lost", "alarm")),
+    ({"_COMM": "kwin_wayland", "MESSAGE": "The X11 connection broke (error 1). Did the X11 server die?"}, ("xwayland_ended", "alarm")),
+    ({"SYSLOG_IDENTIFIER": "systemd-coredump", "MESSAGE": "Process 1234 (x) of user 1000 terminated abnormally with signal 6/ABRT, processing..."}, ("dumped_core", "alarm")),
+    ({"MESSAGE_ID": "fc2e22bc6ee647b6b90729ab34a250b1", "MESSAGE": "whatever it says"}, ("dumped_core", "alarm")),
     ({**KERNEL, "MESSAGE": "usb 1-2: new high-speed USB device number 5 using xhci_hcd"}, None),
     ({**KERNEL, "MESSAGE": None}, None),
     ({**KERNEL}, None),
@@ -558,10 +567,12 @@ def test_the_command_line(pc, monkeypatch, capsys, tmp_path):
     monkeypatch.setattr(vramgentle.signal, "signal", lambda s, handler: called.append((s, handler)))
     assert vramgentle.main(["run", "--out", "x"]) == 0
     assert called[:3] == [(s, vramfull.ask_to_stop) for s in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)]
-    assert called[3] == (Path("x"), {"what": "run", "out": Path("x"), "plan": "tearing:A,tearing:B,tearing:A,tearing:B,vsync:A,vsync:B", "hold": 4, "reserve_mib": 32, "pace": 0.05,
-                                     "step_mib_per_s": 128, "cap_mib": None, "at_first_sign": None, "no_top_up": False, "after_sign_mib": 0})
+    assert called.pop(3) == (signal.SIGTSTP, signal.SIG_IGN)                  # Ctrl+Z would leave the setting changed and the card full
+    assert called[3] == (Path("x"), {"what": "run", "out": Path("x"), "plan": "tearing:A,tearing:B,tearing:A,tearing:B,vsync:A,vsync:B", "hold": 4, "reserve_mib": 0, "pace": 0.05,
+                                     "step_mib_per_s": 128, "cap_mib": None, "at_first_sign": None, "no_top_up": False, "after_sign_mib": 0, "check_options": False})
     del called[:]
     assert vramgentle.main(["run", "--out", "x", "--plan", "tearing:A", "--hold", "5", "--after-sign-mib", "128", "--cap-mib", "14500", "--at-first-sign", "sudo -n bash 'a b.sh' OUT 3", "--no-top-up"]) == 0
+    called.pop(3)
     assert called[3][1]["at_first_sign"] == "sudo -n bash 'a b.sh' OUT 3" and called[3][1]["no_top_up"] is True and called[3][1]["cap_mib"] == 14500
     assert called[3][1]["after_sign_mib"] == 128                               # 5 s + 2 x 128 / 128 = 7 s, the most that is allowed
     del called[:]
@@ -572,6 +583,8 @@ def test_the_command_line(pc, monkeypatch, capsys, tmp_path):
                        (["--at-first-sign", " "], "--at-first-sign is not a command line"), (["--plan", "tearing:C"], "a turn is tearing:A")):
         assert vramgentle.main(["run", "--out", "x", *bad]) == 1
         assert words in capsys.readouterr().err
+        assert vramgentle.main(["run", "--check-options", "--out", "x", *bad]) == 1 and words in capsys.readouterr().err
+    assert vramgentle.main(["run", "--check-options", "--out", "x", "--after-sign-mib", "192"]) == 0          # allowed, and still nothing runs
     assert not called                                                         # refused before a signal handler was set or anything was run
 
 
@@ -630,7 +643,7 @@ def test_a_tearing_turn_stops_the_balloon_at_the_first_sign_and_records_everythi
         "tool": "vramgentle", "capacity": FULL, "session_low_before": 0, "plan": "tearing:A", "hold": 0.3, "reserve_mib": 32, "pace": 0.05, "at_first_sign": True}
     text = capsys.readouterr().out
     assert f"1/1 tearing:A: first sign commit_failed at {sign['asked_mib']} MiB, \"Invalid argument\" commits 1, KWin's memory 389 -> " in text and "dmem.low of session.slice is 0 again" in text
-    assert "Every tearing:A turn (1) had commits refused with \"Invalid argument\"." in text and "ALARM" not in text
+    assert "Every tearing:A turn that counts (1) had commits refused with \"Invalid argument\"." in text and "ALARM" not in text
 
 
 def test_no_sign_is_not_an_error_and_the_run_goes_on_with_the_same_cap(pc, root, monkeypatch, tmp_path, capsys):
@@ -655,7 +668,7 @@ def test_no_sign_is_not_an_error_and_the_run_goes_on_with_the_same_cap(pc, root,
     put_back_in_order(world, "B")
     assert world.systemctl_calls.count(("is-active", "tgos-ki82-balloon.scope")) >= 4          # before the run, after each turn, at the end
     text = capsys.readouterr().out
-    assert "1/3 tearing:B: no sign" in text and "Every tearing:A turn (1) had" in text and "Every tearing:B and vsync turn (2) had none." in text
+    assert "1/3 tearing:B: no sign" in text and "Every tearing:A turn that counts (1) had" in text and "Every tearing:B and vsync turn that counts (2) had none." in text
 
 
 def test_a_cap_that_shrinks_stays_for_the_later_turns(pc, root, monkeypatch, tmp_path):
@@ -663,11 +676,11 @@ def test_a_cap_that_shrinks_stays_for_the_later_turns(pc, root, monkeypatch, tmp
     turn = vramgentle.turn
     caps = []
 
-    def with_less_free(pc, n, mode, arm, folder, o, run_cap, before=0):
+    def with_less_free(pc, n, mode, arm, folder, o, run_cap, *rest):
         caps.append(run_cap)
         used = root / "sys/devices/pci0000:00/0000:03:00.0/mem_info_vram_used"
         used.write_text(f"{2331361280 + (100 << 20 if n == 1 else 0)}\n")     # in the second turn 100 MiB less are free
-        return turn(pc, n, mode, arm, folder, o, run_cap, before)
+        return turn(pc, n, mode, arm, folder, o, run_cap, *rest)
     monkeypatch.setattr(vramgentle, "turn", with_less_free)
     assert vramgentle.run(pc, tmp_path / "out", options(plan="vsync:B,vsync:B,vsync:B", hold=0.1)) == 0
     assert caps == [None, CAP, CAP - 100] and [result(tmp_path / "out", f"0{i}-vsync-B")["cap_mib"] for i in range(3)] == [CAP, CAP - 100, CAP - 100]
@@ -723,6 +736,96 @@ def test_an_alarm_ends_the_balloon_at_once_and_the_whole_run(pc, root, monkeypat
     text = capsys.readouterr().out
     assert f"ALARM: {words}. The balloon was ended at once. The test stops here, and no further turn starts." in text and f"turn 1 ended with an ALARM ({words})" in text
     assert "dmem.low of session.slice is 0 again" in text
+
+
+DUMP = {"SYSLOG_IDENTIFIER": "systemd-coredump", "MESSAGE": "Process 4321 (another-program) of user 1000 dumped core."}
+
+
+def between_the_turns(monkeypatch, do):
+    """`do` happens after the first turn, when nothing of it runs any more."""
+    real, done = vramgentle.gone, []
+    monkeypatch.setattr(vramgentle, "gone", lambda name: (real(name), done or done.append(do()))[0])
+
+
+def log_line(root, entry, at=None):
+    with open(root / "journal", "a") as f:
+        f.write(json.dumps({**entry, "__REALTIME_TIMESTAMP": str(int((at or time.time()) * 1e6))}) + "\n")
+
+
+@pytest.mark.parametrize("do, words", [
+    (lambda root: log_line(root, DUMP), "the journal has a line of the kind dumped_core"),
+    (lambda root: write(root / "proc/555/comm", "systemd-coredum\n"), "a program is dumping core at this moment"),
+    (lambda root: (shutil.rmtree(root / "proc/78"), write(root / "proc/99/comm", "Xwayland\n")), "Xwayland's process is gone or another one"),
+    (lambda root: (shutil.rmtree(root / "proc/77"), write(root / "proc/98/comm", "kwin_wayland\n")), "kwin_wayland's process is gone or another one"),
+])
+def test_harm_between_two_turns_means_that_the_next_balloon_never_starts(pc, root, monkeypatch, tmp_path, do, words):
+    world = install(monkeypatch, World(pc, root))
+    log_line(root, DUMP, time.time() - 3600)                                  # of this morning: not this run's doing
+    between_the_turns(monkeypatch, lambda: do(root))
+    assert vramgentle.run(pc, tmp_path / "out", options(plan="tearing:B,tearing:B,tearing:B", hold=0.1)) == 3
+    a, b = result(tmp_path / "out", "00-tearing-B"), result(tmp_path / "out", "01-tearing-B")
+    assert a["alarm"] is None and b["alarm"] == words and b["balloon"]["exit_code"] is None and len(world.args("tgosbench.vramballoon")) == 1
+    assert not (tmp_path / "out/02-tearing-B").exists() and pc.low(pc.session) == 0 and not world.slice.exists()
+
+
+def test_harm_after_the_last_turn_is_written_into_its_result(pc, root, monkeypatch, tmp_path, capsys):
+    install(monkeypatch, World(pc, root))
+    between_the_turns(monkeypatch, lambda: log_line(root, DUMP))
+    assert vramgentle.run(pc, tmp_path / "out", options(plan="tearing:B", hold=0.1)) == 3
+    assert result(tmp_path / "out", "00-tearing-B")["alarm"] == "after the turn: the journal has a line of the kind dumped_core"
+    assert "ALARM: after the turn: the journal has a line of the kind dumped_core. Nothing more may be started." in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("name, words", [("commands_refused", "a program's submission was refused during the turn (3 lines in the journal)"),
+                                         ("xwayland_ended", "KWin wrote that Xwayland ended during the turn (3 lines in the journal)")])
+def test_what_only_the_count_at_the_end_of_a_turn_shows_is_an_alarm_too(pc, root, monkeypatch, tmp_path, name, words):
+    world = install(monkeypatch, World(pc, root))
+    monkeypatch.setattr(vramfull, "count_messages", lambda *a: {**world.count_messages(*a), name: 3})
+    assert vramgentle.run(pc, tmp_path / "out", options(plan="tearing:B,tearing:B", hold=0.1)) == 3
+    assert result(tmp_path / "out", "00-tearing-B")["alarm"] == words and not (tmp_path / "out/01-tearing-B").exists()
+
+
+def test_harm_that_reaches_the_journal_when_the_follower_has_ended_belongs_to_its_turn(pc, root, monkeypatch, tmp_path):
+    world = install(monkeypatch, World(pc, root))
+    monkeypatch.setattr(vramfull, "count_messages", lambda *a: (log_line(root, DUMP), world.count_messages(*a))[1])          # a dump that is processed just now
+    assert vramgentle.run(pc, tmp_path / "out", options(plan="tearing:B,tearing:B", hold=0.1)) == 3
+    assert result(tmp_path / "out", "00-tearing-B")["alarm"] == "the journal has a line of the kind dumped_core" and not (tmp_path / "out/01-tearing-B").exists()
+
+
+def test_a_journal_that_cannot_be_read_is_no_good_news_and_an_xwayland_that_kwin_starts_later_is_no_harm(pc, root, monkeypatch):
+    install(monkeypatch, World(pc, root))
+    start = vramgentle.Start(time.time(), [77], [])
+    assert vramgentle.harm(pc, start) is None                                 # KWin starts Xwayland when the first X11 program needs it
+    for command in (["false"], ["/nonexistent/journalctl"], ["echo", "not json"]):
+        monkeypatch.setattr(vramgentle, "journal_since", lambda since: command)
+        assert vramgentle.harm(pc, start) == vramgentle.BLIND
+    monkeypatch.undo()
+    assert vramgentle.journal_since(1766425000.7) == ["journalctl", "--since=@1766425000", "--output=json", "--quiet", *vramgentle.journal_command()[5:]]
+
+
+def test_a_program_in_app_slice_that_loses_its_memory_to_another_one_is_an_alarm(pc, root, monkeypatch, tmp_path):
+    """The sum of app.slice stays the same: one program took the place of the other."""
+    unit = lambda name, mib: (pc.app / name / "dmem.current", f"{REGION} {mib << 20}\n")          # noqa: E731
+    write(*unit("app-private.scope", 100))
+    write(*unit("app-other.scope", 50))
+    start = vramgentle.app_units(pc)
+    assert start == {"app-private.scope": 100 << 20, "app-other.scope": 50 << 20}
+    write(*unit("app-other.scope", 34))
+    assert vramgentle.pushed_out(pc, start) is None                           # 16 MiB less is allowed
+    write(*unit("app-private.scope", 0))
+    write(pc.app / "app-private.scope/cgroup.events", "populated 0\nfrozen 0\n")
+    assert vramgentle.pushed_out(pc, start) is None                           # it has ended
+    write(pc.app / "app-private.scope/cgroup.events", "populated 1\nfrozen 0\n")
+    words = "one program in app.slice lost memory of the card while it still ran (it held 100 MiB, now 0)"          # and it is not named: the text is published
+    assert vramgentle.pushed_out(pc, start) == words
+    shutil.rmtree(pc.app / "app-private.scope")
+    assert vramgentle.pushed_out(pc, start) is None
+    write(*unit("app-private.scope", 100))
+    path, text = unit("app-private.scope", 0)
+    world = install(monkeypatch, World(pc, root, at=[[FREE - 100, {"touch": str(path), "text": text}, None]]))
+    assert vramgentle.run(pc, tmp_path / "out", options(plan="tearing:B,tearing:A", hold=30)) == 3
+    assert result(tmp_path / "out", "00-tearing-B")["alarm"] == words
+    put_back_in_order(world, "B")
 
 
 def test_a_balloon_that_ends_between_two_looks_is_judged_by_its_exit_code(pc, root, monkeypatch, tmp_path):
@@ -798,7 +901,7 @@ def test_the_end_of_the_window_or_of_the_journal_s_follower_is_an_alarm(pc, root
     r = result(tmp_path / "out", "00-vsync-A")
     assert r["alarm"] == words and not (tmp_path / "out/01-vsync-B").exists() and r["balloon"]["exit_code"] == 0
     assert r["times"]["balloon"]["end_monotonic"] - r["times"]["balloon"]["begin_monotonic"] < 20
-    assert len(world.made) == 5 and all(k.poll() is not None for k in world.made) and pc.low(pc.session) == 0          # the two guards, the window, the follower, the balloon
+    assert len(world.made) == 6 and all(k.poll() is not None for k in world.made) and pc.low(pc.session) == 0          # the two guards, the window, the follower, the look at the journal, the balloon
 
 
 def test_a_turn_in_which_kwin_does_not_tear_is_void_and_ends_the_run(pc, root, monkeypatch, tmp_path, capsys):
@@ -812,7 +915,7 @@ def test_a_turn_in_which_kwin_does_not_tear_is_void_and_ends_the_run(pc, root, m
     assert [e[0] for e in world.ends] == ["window", "low", "low"] and world.ends[1][2] is True and [p.name for p in sorted((tmp_path / "out").glob("0*"))] == ["00-tearing-B"]
     text = capsys.readouterr().out
     assert f"This turn is void: {words}. The test stops here, because going on would test nothing." in text and f"turn 1 is void and counts for nothing ({words})" in text
-    assert "No tearing:A turn has a result" in text
+    assert "No tearing:A turn has a result that counts" in text
 
 
 def test_an_error_inside_a_turn_puts_everything_back_in_order(pc, root, monkeypatch, tmp_path):
@@ -1140,7 +1243,7 @@ def test_a_slice_that_stays_is_said_and_no_further_turn_starts(pc, root, monkeyp
 
 def test_without_protection_for_the_balloon_or_for_the_owner_s_programs_nothing_is_squeezed(pc, root, monkeypatch, tmp_path):
     write(pc.user / "dmem.low", f"{REGION} {FULL - 4096}\n")
-    assert f"dmem.low of user@1000.service is {FULL - 4096} and not the whole card ({FULL}): the balloon would not be protected; it could push nothing out." in refused(pc, root, monkeypatch, tmp_path)
+    assert f"dmem.low of user@1000.service is {FULL - 4096} and not the whole card ({FULL}): neither the balloon's protection nor that of app.slice could be relied on." in refused(pc, root, monkeypatch, tmp_path)
     write(pc.user / "dmem.low", f"{REGION} max\n")
     write(pc.app / "dmem.low", f"{REGION} 0\n")
     world = install(monkeypatch, World(pc, root))
@@ -1272,13 +1375,15 @@ t.vramfull.scope, t.vramfull.count_messages, t.vramgentle.systemctl = world.scop
 t.vramgentle.balloon_scope, t.vramgentle.switch_on, t.vramgentle.kernel_log_readable = world.balloon_scope, world.switch_on, lambda: True
 t.vramgentle.stop_command = lambda: [sys.executable, "-c", t.STOPPER, {root!r}, str(world.slice)]
 t.vramgentle.journal_command = lambda: [sys.executable, "-c", t.JOURNAL, {root!r} + "/journal"]
+t.vramgentle.journal_since = lambda since: [sys.executable, "-c", t.QUERY, {root!r} + "/journal"]
+t.vramgentle.AT_END = 0.1
 t.vramgentle.Pc = lambda: pc
 t.vramgentle.BEFORE, t.vramgentle.AFTER = 0.3, 0.4
 sys.exit(t.vramgentle.main(["run", "--out", {out!r}, "--plan", "tearing:B,tearing:A", "--hold", "7"]))
 """
 
 
-@pytest.mark.parametrize("signals, whole_group", [((signal.SIGINT,), True), ((signal.SIGHUP, signal.SIGTERM), False), ((signal.SIGKILL,), False)])
+@pytest.mark.parametrize("signals, whole_group", [((signal.SIGTSTP, signal.SIGINT), True), ((signal.SIGHUP, signal.SIGTERM), False), ((signal.SIGKILL,), False)])
 def test_everything_goes_back_however_the_test_is_ended(pc, root, tmp_path, signals, whole_group):
     out = tmp_path / "out"
     p = subprocess.Popen([sys.executable, "-c", DRIVER.format(tests=str(Path(__file__).parent), root=str(root), out=str(out))], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
@@ -1313,9 +1418,12 @@ def test_everything_goes_back_however_the_test_is_ended(pc, root, tmp_path, sign
 
 # ------------------------------------------------------------------------------------------------ report and cap, from files only
 def turn_result(folder, name, **change):
-    r = {"mode": name[3:-2], "arm": name[-1], "fill_to_mib": 13824, "cap_mib": 14783, "first_sign": None, "alarm": None, "saturated_at_mib": None, "hold_s": 4, "void": None, "stopped": None,
+    """A turn that counts, unless told otherwise: the card was full, and pictures were torn meanwhile. `counts` alone says that its refused commits came in the squeeze."""
+    if "counts" in change:
+        change = {"invalid_while_squeezed": change["counts"]["commit_invalid"], **change}
+    r = {"mode": name[3:-2], "arm": name[-1], "fill_to_mib": 13824, "cap_mib": 14783, "first_sign": None, "alarm": None, "saturated_at_mib": 14080, "hold_s": 4, "invalid_while_squeezed": 0, "card": {"total_mib": 16304, "most_used_mib": 16300}, "first_eviction": None, "void": None, "stopped": None,
          "note": None, "counts": {"pin_failed": 0, "commands_refused": 0, "commit_failed": 0, "xwayland_ended": 0, "commit_invalid": 0, "commit_nomem": 0},
-         "pictures": {"before": {"pictures_per_s": 20.0, "longest_gap_s": 0.05}, "squeeze_and_hold": {"pictures_per_s": 19.5, "longest_gap_s": 0.06}, "after": {"pictures_per_s": 20.0, "longest_gap_s": 0.05}},
+         "pictures": {"before": {"pictures_per_s": 20.0, "longest_gap_s": 0.05}, "squeeze_and_hold": {"pictures_per_s": 19.5, "longest_gap_s": 0.06, "without_vsync": 70}, "after": {"pictures_per_s": 20.0, "longest_gap_s": 0.05}},
          "memory": {"session": {"start_mib": 735, "least_mib": 735, "after_mib": 735}, "kwin": {"start_mib": 389, "least_mib": 389, "after_mib": 389}}, "at_first_sign": None}
     write(folder / name / "result.json", json.dumps({**r, **change}))
 
@@ -1323,7 +1431,7 @@ def turn_result(folder, name, **change):
 def failing(at, invalid=900):
     return {"first_sign": {"kind": "commit_failed", "seconds_after_balloon_start": 17.2, "asked_mib": at, "resident_mib": at - 40},
             "counts": {"pin_failed": 0, "commands_refused": 0, "commit_failed": invalid, "xwayland_ended": 0, "commit_invalid": invalid, "commit_nomem": 0},
-            "pictures": {"before": {"pictures_per_s": 20.0, "longest_gap_s": 0.05}, "squeeze_and_hold": {"pictures_per_s": 0.4, "longest_gap_s": 4.6}, "after": {"pictures_per_s": 18.1, "longest_gap_s": 0.3}},
+            "pictures": {"before": {"pictures_per_s": 20.0, "longest_gap_s": 0.05}, "squeeze_and_hold": {"pictures_per_s": 0.4, "longest_gap_s": 4.6, "without_vsync": 2}, "after": {"pictures_per_s": 18.1, "longest_gap_s": 0.3}},
             "memory": {"session": {"start_mib": 735, "least_mib": 310, "after_mib": 700}, "kwin": {"start_mib": 389, "least_mib": 12, "after_mib": 380}}}
 
 
@@ -1334,17 +1442,50 @@ def test_the_report_has_a_row_per_turn_and_says_whether_the_claim_held(tmp_path)
     turn_result(tmp_path, "03-vsync-A")
     text = vramgentle.report(tmp_path)
     lines = text.splitlines()
-    assert lines[0].startswith("| turn | mode | arm | first sign | at MiB | \"Invalid argument\" commits | \"Cannot allocate memory\" commits | failed pins | refused submissions | longest standstill")
-    assert lines[2] == "| 1 | tearing | A | commit_failed | 14312.5 | 900 | 0 | 0 | 0 | 4.6 | 20.0, 0.4, 18.1 | 389 -> 12 |  |"
-    assert lines[3] == "| 2 | tearing | B | none |  | 0 | 0 | 0 | 0 | 0.06 | 20.0, 19.5, 20.0 | 389 -> 389 |  |" and len(lines) == 9 and lines[1].count("---") == lines[0].count("|") - 1 == 13
-    assert lines[7:] == ["Every tearing:A turn (2) had commits refused with \"Invalid argument\".", "Every tearing:B and vsync turn (2) had none."] and "Notes" not in text
+    assert lines[0].startswith("| turn | mode | arm | first sign | at MiB | \"Invalid argument\" commits | of them while the card was being squeezed | \"Cannot allocate memory\" commits | failed pins")
+    assert lines[2] == "| 1 | tearing | A | commit_failed | 14312.5 | 900 | 900 | 0 | 0 | 0 | 16300 of 16304 | 14080 | 2 | 4.6 | 20.0, 0.4, 18.1 | 389 -> 12 |  |"
+    assert lines[3] == "| 2 | tearing | B | none |  | 0 | 0 | 0 | 0 | 0 | 16300 of 16304 | 14080 | 70 | 0.06 | 20.0, 19.5, 20.0 | 389 -> 389 |  |" and len(lines) == 9 and lines[1].count("---") == lines[0].count("|") - 1 == 17
+    assert lines[7:] == ["Every tearing:A turn that counts (2) had commits refused with \"Invalid argument\".", "Every tearing:B and vsync turn that counts (2) had none."] and "Notes" not in text
     turn_result(tmp_path, "02-tearing-A", **failing(14280, invalid=0))
     turn_result(tmp_path, "03-vsync-A", **{**failing(14100, invalid=3), "alarm": "no new picture for 8 s"})
     text = vramgentle.report(tmp_path)
     assert "NOT every tearing:A turn had commits refused with \"Invalid argument\": turn 3 had none." in text
     assert "NOT every tearing:B and vsync turn was free of them: turn 4 (vsync:A) had 3." in text
-    assert "| 4 | vsync | A | commit_failed | 14100 | 3 | 0 | 0 | 0 | 4.6 | 20.0, 0.4, 18.1 | 389 -> 12 | no new picture for 8 s |" in text
+    assert "| 4 | vsync | A | commit_failed | 14100 | 3 | 3 | 0 | 0 | 0 | 16300 of 16304 | 14080 | 2 | 4.6 | 20.0, 0.4, 18.1 | 389 -> 12 | no new picture for 8 s |" in text
     assert "Notes: turn 4 ended with an ALARM (no new picture for 8 s), and the run ended with it." in text
+
+
+def test_the_report_counts_a_turn_only_if_it_tested_something(tmp_path):
+    torn = lambda n: {"before": None, "squeeze_and_hold": {"pictures_per_s": 20.0, "longest_gap_s": 0.05, "without_vsync": n}, "after": None}          # noqa: E731
+    used = lambda mib: {"saturated_at_mib": None, "card": {"total_mib": 16304, "most_used_mib": mib}}          # noqa: E731
+    count = lambda n: {"pin_failed": 0, "commands_refused": 0, "commit_failed": n, "xwayland_ended": 0, "commit_invalid": n, "commit_nomem": 0}          # noqa: E731
+    turn_result(tmp_path, "00-tearing-A", **used(16303))                       # full, and the balloon was at its cap: KWin's pictures may still have been on the card
+    turn_result(tmp_path, "01-tearing-B", **used(9000))
+    turn_result(tmp_path, "02-tearing-B", pictures=torn(0))
+    turn_result(tmp_path, "03-tearing-A", counts=count(2), invalid_while_squeezed=0)
+    turn_result(tmp_path, "04-tearing-B", counts=count(1), invalid_while_squeezed=0)
+    turn_result(tmp_path, "05-vsync-A", **used(16303))
+    turn_result(tmp_path, "06-tearing-B", counts=count(1), **used(9000))
+    text = vramgentle.report(tmp_path)
+    for words in ("turn 1 (tearing:A) is not counted below: NOT REACHED: the balloon came to its last level", "turn 2 (tearing:B) is not counted below: the card was not full",
+                  "turn 3 (tearing:B) is not counted below: no picture was shown with tearing while the card was full", "turn 4: 2 \"Invalid argument\" lines came before the squeeze or after it",
+                  "turn 6 (vsync:A) is not counted below: nothing of the desktop left the card", "turn 7 (tearing:B) is not counted below: the card was not full",
+                  "NOT every tearing:A turn had commits refused with \"Invalid argument\": turn 4 had none.", "Every tearing:B and vsync turn that counts (1) had none."):
+        assert words in text, (words, text)
+    turn_result(tmp_path, "00-tearing-A", **{**failing(14300), "after_sign_mib": 96, "asked_mib_at_signal": 14320, **used(16303)})
+    assert "turn 1: after the first sign the balloon grew 20 MiB of the 96 asked for (its last level bounds it)" in vramgentle.report(tmp_path)
+
+
+def test_only_what_kwin_refused_during_the_squeeze_counts(pc, root, monkeypatch, tmp_path):
+    """The line comes while the window is up and the balloon is not: with setting A it would have confirmed the claim, with setting B refuted it."""
+    world = install(monkeypatch, World(pc, root))
+    assert line_before_the_balloon(pc, root, monkeypatch, world, INVALID) == []
+    assert vramgentle.run(pc, tmp_path / "out", options(plan="tearing:B", hold=0.2)) == 0
+    r = result(tmp_path / "out", "00-tearing-B")
+    assert (r["counts"]["commit_invalid"], r["invalid_while_squeezed"]) == (1, 0) and "Every tearing:B and vsync turn that counts (1) had none." in vramgentle.report(tmp_path / "out")
+    assert r["card"] == {"total_mib": FULL >> 20, "most_used_mib": 2331361280 >> 20}
+    install(monkeypatch, World(pc, root, at=claim(root)))
+    assert vramgentle.run(pc, tmp_path / "out2", options()) == 0 and result(tmp_path / "out2")["invalid_while_squeezed"] == 1
 
 
 def test_the_report_of_a_run_that_was_cut_off_or_void_or_without_a_journal(tmp_path):
@@ -1354,12 +1495,12 @@ def test_the_report_of_a_run_that_was_cut_off_or_void_or_without_a_journal(tmp_p
     write(tmp_path / "setup.json", "{}")
     (tmp_path / "03-other-A").mkdir()                                        # not a turn's folder
     text = vramgentle.report(tmp_path)
-    assert "| 2 | tearing | B | cut off: the turn has no result | | | | | | | | | |" in text and "| 3 | tearing | A | cut off: the turn has no result |" in text and "| 4 |" not in text
-    assert "Every tearing:A turn (1) had commits" in text and "No tearing:B or vsync turn has a result, so nothing is compared." in text
+    assert "| 2 | tearing | B | cut off: the turn has no result |" + " |" * 13 in text and "| 3 | tearing | A | cut off: the turn has no result |" in text and "| 4 |" not in text
+    assert "Every tearing:A turn that counts (1) had commits" in text and "No tearing:B or vsync turn has a result that counts, so nothing is compared." in text
     assert "turn 2 was cut off and has no result.json; turn 3 was cut off and has no result.json" in text
     turn_result(tmp_path, "00-tearing-A", void="no tearing: KWin did not make the test's window fullscreen")
     text = vramgentle.report(tmp_path)
-    assert "No tearing:A turn has a result, so this run says nothing about commits refused" in text and "turn 1 is void and counts for nothing (no tearing: KWin did not make" in text
+    assert "No tearing:A turn has a result that counts, so this run says nothing about commits refused" in text and "turn 1 is void and counts for nothing (no tearing: KWin did not make" in text
     none = {name: None for name in vramfull.MESSAGES}
     turn_result(tmp_path, "00-tearing-A", counts=none, stopped="somebody ended the test")
     turn_result(tmp_path, "01-tearing-B", counts=none, note="the balloon ended by itself before the hold was over")

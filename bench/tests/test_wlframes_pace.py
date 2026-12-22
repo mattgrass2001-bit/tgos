@@ -92,3 +92,16 @@ def test_the_option_is_read_and_a_negative_pace_is_refused(tmp_path, monkeypatch
         with pytest.raises(SystemExit):
             wlframes.main(["x.csv", "--pace", bad])
     assert "--pace must be 0 or more seconds" in capsys.readouterr().err and len(called) == 2
+
+
+def test_the_window_ends_when_the_program_that_started_it_is_gone(tmp_path, monkeypatch):
+    """A fullscreen window on top of the desktop must not outlive a test that was killed."""
+    server = base.Compositor()
+    server.start()
+    monkeypatch.setenv("WAYLAND_DISPLAY", str(server.path))
+    parents = iter([4000] * 20)
+    monkeypatch.setattr(wlframes.os, "getppid", lambda: next(parents, 1))
+    began = time.monotonic()
+    r = wlframes.record(tmp_path / "out.csv", 30, pace=0.01)
+    server.join(5)
+    assert time.monotonic() - began < 10 and not server.is_alive() and 0 < r["drawn"] < 20 and (tmp_path / "out.csv").read_text().splitlines()[-1].startswith("# ")

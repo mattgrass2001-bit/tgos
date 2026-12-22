@@ -172,6 +172,13 @@ if "--follow" in args:
             elif ours(json.loads(line)):
                 print(line, end="", flush=True)
     sys.exit(1)
+if "--output=json" in args:             # since the run began
+    since = float(next(a for a in args if a.startswith("--since=")).partition("@")[2])
+    assert "_TRANSPORT=kernel" in args, args
+    for e in map(json.loads, open(path)):
+        if ours(e) and since <= e["at"]:
+            print(json.dumps(e))
+    sys.exit()
 since, until = (float(next(a for a in args if a.startswith(x)).partition("@")[2]) for x in ("--since=", "--until="))
 for e in map(json.loads, open(path)):
     if ours(e) and since <= e["at"] <= until:
@@ -284,7 +291,8 @@ def pc(tmp_path, monkeypatch):
         (tmp_path / "bin" / name).chmod(0o755)
     monkeypatch.setenv("PATH", f"{tmp_path / 'bin'}:{os.environ['PATH']}")
     monkeypatch.setenv("MADE_UP_PC", str(root))
-    monkeypatch.setattr(vramgentle, "BETWEEN", 0.2)         # every other time is the real one, unless a test says so
+    monkeypatch.setattr(vramgentle, "BETWEEN", 0.2)
+    monkeypatch.setattr(vramgentle, "AT_END", 0.2)         # every other time is the real one, unless a test says so
     vramfull.Asked.stop = False
     kernel = Kernel(root)
     kernel.start()
@@ -340,6 +348,7 @@ def test_the_driver_and_the_balloon_together(pc, tmp_path):
     assert a["counts"]["commit_invalid"] == a["counts"]["commit_failed"] >= 3 and a["counts"]["pin_failed"] == 0 and a["seen_live"]["commit_failed"] >= 3
     assert a["first_eviction"]["asked_mib"] >= FREE and a["memory"]["session"]["least_mib"] <= SESSION - FAILS_AT and a["memory"]["session"]["after_mib"] == SESSION
     assert a["app_slice_mib"] == {"start": OTHERS, "least": OTHERS, "end": OTHERS} and a["slice_gone"] is True
+    assert 0 < a["invalid_while_squeezed"] <= a["counts"]["commit_invalid"] and a["card"] == {"total_mib": TOTAL, "most_used_mib": TOTAL}
     during, after = a["pictures"]["squeeze_and_hold"], a["pictures"]["after"]
     assert 0 < during["without_vsync"] < during["pictures"] and after["pictures"] > 5          # refused ones and ones without tearing in turn, and then the pictures come again
 
@@ -354,7 +363,7 @@ def test_the_driver_and_the_balloon_together(pc, tmp_path):
     assert said.count(f"start {SLICE}") == 2 == said.count(f"stop {SLICE}")          # once per turn; no scope had to be stopped, each program ended when it was told to
     assert [x for x in said if x.startswith("stop")] == [f"stop {SLICE}"] * 2 + [f"stop {SCOPE} tgos-vramgentle-window.scope {SLICE}"]          # the last one: the second helper
     assert vramgentle.suggested_cap(out) == sign["asked_mib"] + 64
-    assert "Every tearing:A turn (1) had commits refused" in vramgentle.report(out) and "Every tearing:B and vsync turn (1) had none." in vramgentle.report(out)
+    assert "Every tearing:A turn that counts (1) had commits refused" in vramgentle.report(out) and "Every tearing:B and vsync turn that counts (1) had none." in vramgentle.report(out)
 
 
 def test_the_balloon_grows_on_after_the_sign(pc, tmp_path):

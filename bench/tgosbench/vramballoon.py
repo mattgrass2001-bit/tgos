@@ -1,8 +1,9 @@
 """Hold the graphics card's memory full without using it, and give it back at once to whoever needs it. Plain Python; nothing to install. AMD cards (amdgpu) only.
 
 This is the balloon of the gentle test for KI-82. It asks the kernel for blocks of the card's memory until the card is full, keeps them, and closes them at the end. It
-never maps, reads, writes or submits anything. It does no work on the card and has no picture, so it cannot hang the card with work of its own. It is not a game: it stands for
-"a protected program has filled the card" and for nothing more.
+never maps, reads, writes or submits anything and has no picture, so it cannot hang the card with work of its own. The kernel does work on the card for it: a copy engine clears
+a new block that is not known to be clear, and wipes every block when it is freed (amdgpu_gem.c, amdgpu_object.c), so a release may take a moment. While the kernel makes room for a
+block it holds the lock of the buffer it pushes out, as for any program. It is not a game: it stands for "a protected program has filled the card" and for nothing more.
 
     python3 -m tgosbench.vramballoon --device /dev/dri/renderD128 --region drm/0000:03:00.0/vram --fill-to 13000 --then-to 14500 --log OUT.csv
 
@@ -10,7 +11,7 @@ Why it does little to other programs: two facts about the kernel, read in the so
   1. Its blocks are "discardable" (AMDGPU_GEM_CREATE_DISCARDABLE). When the kernel needs room it looks at such blocks before ordinary ones that have the same protection
      (dmem.low), and it throws them away instead of copying them. So the balloon gives way quickly, and what it loses does not go into the PC's memory.
   2. A new block may lie on the card or in the PC's memory (domains VRAM and GTT). To make room for it the kernel pushes out memory of cgroups above their dmem.low, and
-     only if the balloon's own cgroup is below its dmem.low. If that gives no room, the block goes to the PC's memory. The balloon sees that its share of the card did not
+     only if the balloon's own cgroup is below its dmem.low (one without a value of its own gets a share of its parents'). If that gives no room, the block goes to the PC's memory. The balloon sees that its share of the card did not
      grow, closes the block at once and stops growing ("saturated"). So it does not push protected memory of other programs off the card. This holds while the PC's memory
      has room for the one block; if neither place had room, the kernel would search again with force.
 It does push out memory without protection. That is what the test needs, and it is why this program is not harmless to a desktop whose dmem.low is 0.

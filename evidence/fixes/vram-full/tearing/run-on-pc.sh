@@ -21,11 +21,14 @@
 #   c  "main": a kernel trace and gemwatch.py; vramgentle.py run with its own plan (tearing:A, tearing:B, tearing:A, tearing:B, vsync:A, vsync:B)
 #      -> OUT/main, OUT/raw/main, OUT/gemwatch/main.csv
 #   c2 "through": only if no turn of main has an alarm and main ran to its end, and THROUGH_MIB is not 0: two more turns, tearing:A and tearing:B, in which the
-#      balloon grows THROUGH_MIB MiB further after the first sign before it holds (--after-sign-mib): pressure that goes on for a moment, as from a game
+#      balloon grows THROUGH_MIB MiB further after the first sign before it holds (--after-sign-mib), or to its last level if that comes first. KWin's pictures are the last to leave the card, so little
+#      growth may be left after the sign: vramgentle.py's report says how much it was. Repeated refusals are shown only if the counts show them
 #      -> OUT/through, OUT/raw/through, OUT/gemwatch/through.csv
 #   d  "debug": only if no turn before it has an alarm, both runs before it ran to their end, and "vramgentle.py cap OUT/main" prints a level: one more turn tearing:A up to that
 #      level, with a trace and gemwatch.py; at its first sign the kernel writes its atomic debug lines for BURST seconds -> OUT/debug, OUT/raw/debug, OUT/gemwatch/debug.csv
-#   After each run every OUT/NAME/*/result.json is read. An alarm in one of them ends everything but f and g.
+#      The lines begin about half a second after the sign, when the refusals may be over: no such line does not mean that nothing was refused. The trace has every check
+#   After each run every OUT/NAME/*/result.json is read. An alarm in one of them ends everything but f and g. Before each run and at the end the journal since this script's
+#   begin is looked at too, so that harm between two runs counts.
 #   At the very end the slice tgosvramtest.slice, in which the balloon runs, is stopped if it is still there.
 #
 # PLAN=heavy (bench/vramfull.py: a Vulkan load that fills the card beyond its size):
@@ -40,7 +43,7 @@
 # stops the balloon's slice. It stops at once when Xwayland or KWin has ended.
 #
 # Variables, both plans: PLAN=gentle, TRACE_KIB=16384, BO_SIZE=33423360 (the bytes of one of KWin's pictures, for the analysis).
-#   gentle: GENTLE_ARGS (empty; more arguments for "vramgentle.py run", in every run), THROUGH_MIB=96 (0: no "through" run; at most 256), BURST=3 (at most 5), TRACE_BO_SIZE=0 (what trace.sh gets as BO_SIZE; 0: every
+#   gentle: GENTLE_ARGS (empty; more arguments for "vramgentle.py run", in every run), THROUGH_MIB=96 (0: no "through" run; at most 192 with the driver's --hold 4), BURST=3 (at most 5), TRACE_BO_SIZE=0 (what trace.sh gets as BO_SIZE; 0: every
 #           move of every buffer is recorded), GEMWATCH_SECONDS=900 (gemwatch.py ends by itself after this time).
 #   heavy:  HEAVY_I_KNOW=yes, R=3 S=20 M=512 (turns, seconds of filling, MiB more than the card holds, as vramfull.py takes them), R2=2, BURST=1.5.
 # For the tests only: VRAMFULL and VRAMGENTLE (the commands in place of "python3 bench/vramfull.py" and "python3 bench/vramgentle.py"), SYS (/sys), PROC (/proc),
@@ -48,8 +51,9 @@
 #
 # Exit codes: 0 all steps ran. 2 wrong call, or PLAN=heavy without HEAVY_I_KNOW=yes. 10 vramfull.py check failed. 11 no sudo. 12 the session is locked or the screen is
 # off. 13 something else of this kind is running. 14 a kernel trace could not be made or written. 15 the list of the compositor's buffers could not be read.
-# 20 Xwayland or KWin ended. 21 the gentle test raised an alarm. 22 vramgentle.py did not run to its end, or a turn's result cannot be read. 130 somebody ended it.
+# 20 Xwayland or KWin ended. 21 the gentle test raised an alarm, or the journal shows harm since the begin. 22 vramgentle.py did not run to its end, or a turn's result cannot be read. 130 somebody ended it.
 set -u
+trap '' TSTP                             # Ctrl+Z must not stop anything here: a stopped test would keep the card full. Every program started from here inherits this
 
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 PLAN=${PLAN:-gentle}
@@ -242,6 +246,7 @@ readings() {
         # The folder can be read by root alone. Each card's list is taken once, by its real path (the folder has links to it).
         if gemwatch dump --debugfs "$SYS/kernel/debug" >"$list" 2>>"$OUT/log.txt"; then
             awk '$1 == "pid" && $3 == "command" { name = $0; sub(/^pid +[0-9]+ command /, "", name); sub(/:$/, "", name); print name }' "$list" | sort | uniq -c | sed 's/^/  /'
+            echo "buffers of 11010048 bytes without a place (NONE): $(awk '$2 == 11010048 && $4 == "NONE" { n++ } END { print n + 0 }' "$list")"
             echo "the programs with buffers, by number and without names (the names: raw/programs-$1.txt):"
             if [ "$1" = before ]; then
                 python3 -I "$HERE/gemwatch.py" programs "$list" "$names" --proc "$PROC" 2>>"$OUT/log.txt"
@@ -359,11 +364,24 @@ burst_over() {
     [ ! -e "$raw" ] || say "debugburst.sh of $1 was not done after 15 s ($raw is still there); the kernel's debug value is now $(cat "$DRM_DEBUG" 2>/dev/null)"
 }
 
+# Did anything happen since this script began that must not? vramgentle.py looks only while it runs. "ok", or what it was; an answer that is missing counts as harm.
+unharmed() {
+    local bad
+    [ -z "$STOPPED" ] || return 1
+    # shellcheck disable=SC2086  # process ids are words
+    bad=$(python3 -I -c 'import sys; sys.path.insert(0, "bench"); import vramgentle; print(vramgentle.harm_in_the_journal(float(sys.argv[1])) or "ok")' "$BEGAN" 2>>"$OUT/log.txt")
+    [ "$bad" != ok ] || return 0
+    STOPPED="harm since the experiment began: ${bad:-the journal could not be looked at}"
+    CODE=21
+    return 1
+}
+
 # gentle NAME vramgentle-arguments...: one run of vramgentle.py with a kernel trace and a watch of the compositor's buffers of its own.
 gentle() {
     local name=$1 code watcher untraced="" bad
     shift
     whole || return 1
+    unharmed || return 1
     mkdir -p "$OUT/raw/$name"
     say "== $name: the kernel trace and the watch of the compositor's buffers start"
     if ! root_tool trace.sh start "$TRACE_KIB" >>"$OUT/log.txt" 2>&1; then
@@ -417,6 +435,7 @@ analysis() {
     local -a more=()
     [ ! -f "$OUT/gemwatch/$name.csv" ] || more+=(--gemwatch "$OUT/gemwatch/$name.csv")
     [ "$PLAN" != gentle ] || [ ! -d "$OUT/$name" ] || more+=(--turns "$OUT/$name")
+    more+=(--task-names "$OUT/raw/task-names.txt" --own-threads "$OUT/raw/$name/trace-setup.txt")          # the analyses are published: other programs are numbered in them
     for trace in "$OUT/raw/$name"/trace.txt.*; do
         [ -e "$trace" ] || continue
         python3 -I "$HERE/analyze.py" "$trace" --bo-size "$BO_SIZE" --json "$OUT/analysis/$name.json" "${more[@]}" >"$OUT/analysis/$name.txt" 2>>"$OUT/log.txt" || say "the trace of $name could not be analyzed (see log.txt)"
@@ -439,8 +458,9 @@ summary() {
         echo
         echo "raw/ is NOT for publication before somebody has looked at it: the kernel traces (trace.txt.xz), the kernel's log lines (atomic-debug.txt.xz), the kernel's"
         echo "lists of buffers (gem-info-*.txt) and the lists of programs (before.txt, after.txt, programs-*.txt) name programs that ran on this PC. publish/ is a copy"
-        echo "of everything else with the account's name, the PC's name and home folders taken out. The analyses name the tasks that moved buffers; look at those names too."
+        echo "of everything else with the account's name, the PC's name and home folders taken out. In the analyses other programs are 'task N'; their names are in raw/task-names.txt only."
         echo
+        echo "Buffers of 11010048 bytes (the size of Mesa's vertex-attribute rings here) that have no place: before $(sed -n 's/^buffers of 11010048 bytes .*: //p' "$OUT/raw/before.txt"), after $(sed -n 's/^buffers of 11010048 bytes .*: //p' "$OUT/raw/after.txt"). More after than before: such rings of idle programs were thrown away; they are made again at the program's next drawing."
         echo "KWin: pids before '$KWIN', after '$(pids_of kwin_wayland)'. Xwayland: pids before '$XWAYLAND', after '$(pids_of Xwayland)'."
         echo "The kernel's debug value (drm.debug) before: $(sed -n 's/^the kernel.s debug value (drm.debug): //p' "$OUT/raw/before.txt"); after: $(sed -n 's/^the kernel.s debug value (drm.debug): //p' "$OUT/raw/after.txt")"
         echo "Lines in the journal from the first step to the last (counted, not kept): $MESSAGES"
@@ -544,6 +564,11 @@ flock -n 9 || die 13 "another run-on-pc.sh is running"
 checked=$(vramfull check 2>&1) || die 10 "vramfull.py check does not pass: $checked"
 sudo -n true 2>/dev/null || die 11 "'sudo -n true' does not work: this account cannot become root without a password"
 if [ "$PLAN" = gentle ]; then
+    # The options of every run are checked now, and not when the runs before them are over.
+    # shellcheck disable=SC2086  # GENTLE_ARGS is words
+    wrong=$(vramgentle run $GENTLE_ARGS --check-options --out "$OUT/main" 2>&1 >/dev/null) || die 2 "vramgentle.py does not take GENTLE_ARGS='$GENTLE_ARGS': $wrong"
+    # shellcheck disable=SC2086  # GENTLE_ARGS is words
+    wrong=$(vramgentle run $GENTLE_ARGS --check-options --after-sign-mib "$THROUGH_MIB" --out "$OUT/through" 2>&1 >/dev/null) || die 2 "THROUGH_MIB=$THROUGH_MIB is not possible with these options: $wrong"
     # The debug lines are started by vramgentle.py in a session of its own, without a terminal. A password that sudo remembers for this terminal does not count there.
     setsid -w sudo -n true </dev/null 2>/dev/null || die 11 "'sudo -n true' works here, but not without this terminal: sudo remembers a password for the terminal only. The test's tools need root without a password for its whole time."
 fi
@@ -607,6 +632,7 @@ cleanup
 
 # ------------------------------------------------------------------------------------------------ f and g
 readings after
+[ "$PLAN" != gentle ] || unharmed || say "STOPPED: $STOPPED"
 MESSAGES=$(python3 -I -c 'import json, sys; sys.path.insert(0, "bench"); import vramfull; print(json.dumps(vramfull.count_messages(float(sys.argv[1]), float(sys.argv[2]))))' "$BEGAN" "$(date +%s)" 2>>"$OUT/log.txt")
 for name in idle main through tearing vsync debug left-over; do
     analysis "$name"

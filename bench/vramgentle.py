@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
 """Are pictures of a tearing window refused when their buffer was pushed off the graphics card? The gentle test for KI-82: "the balloon".
 
-  vramgentle.py run --out DIR [--plan tearing:A,tearing:B,tearing:A,tearing:B,vsync:A,vsync:B] [--hold 4] [--reserve-mib 32] [--pace 0.05]
+  vramgentle.py run --out DIR [--plan tearing:A,tearing:B,tearing:A,tearing:B,vsync:A,vsync:B] [--hold 4] [--reserve-mib 0] [--pace 0.05]
                     [--step-mib-per-s 128] [--cap-mib N] [--after-sign-mib 0] [--at-first-sign "COMMAND ..."] [--no-top-up]
+                    [--check-options]
   vramgentle.py report DIR
   vramgentle.py cap DIR       prints the --cap-mib for a later run: the largest level at which a tearing:A turn of DIR saw its first sign, plus 64. Prints nothing and
                               ends with 1 if no such turn saw a sign.
 
 The heavy test (vramfull.py) fills the card with a Vulkan program that never pauses, and on the development PC that made KWin lose its graphics context and other
-programs dump core. This one fills the card with a program that only holds memory (tgosbench/vramballoon.py): its buffers are the first that the kernel throws away
-when anybody needs room, it submits no work, and it stops growing at the first sign (or --after-sign-mib later). A fullscreen window (tgosbench/wlframes.py) shows a
+programs dump core. This one fills the card with a program that only holds memory (tgosbench/vramballoon.py): the kernel looks at its buffers before
+the ordinary ones that have the same protection (dmem.low) and throws them away instead of copying them, it submits no work of its own (the kernel wipes its blocks on the card
+when it makes and frees them), and it stops growing at the first sign (or --after-sign-mib later). A fullscreen window (tgosbench/wlframes.py) shows a
 picture every --pace seconds, with tearing or at the monitor's refresh, and the compositor says when each one reached the screen.
 
 A turn is MODE:ARM. MODE: `tearing` (the window asks KWin for tearing) or `vsync`. ARM: the setting dmem.low of the desktop's cgroup session.slice,
@@ -18,6 +20,8 @@ A turn is MODE:ARM. MODE: `tearing` (the window asks KWin for tearing) or `vsync
 Where the balloon runs: in the scope tgos-ki82-balloon in a slice of its own, tgosvramtest.slice, directly below the user's manager and beside app.slice and session.slice.
 The slice gets dmem.low = the whole card. Seen from there app.slice has the same and hands it down to its programs, so the balloon pushes none of them off the card;
 session.slice in setting A has none. That is the relation of a game with the focus to the desktop. (Inside app.slice the owner's other programs would be unprotected.)
+What it cannot prevent, in both settings: while the card is full, a program in app.slice that asks for more memory of the card may push out ANOTHER program of app.slice, because
+those two are not protected against each other. So the desktop has to be idle during a run, and each program's part is watched (see ALARM).
 
 One turn: start the window and wait for its pictures (in a tearing turn also for pictures without the VSYNC flag; if KWin does not tear, the turn is void and the run
 ends, because going on would test nothing). Follow the journal. Start the slice, set its dmem.low and switch the accounting of video memory on for its scopes ("+dmem" in
@@ -26,21 +30,28 @@ what is free, then grows by --step-mib-per-s to the cap = free + what session.sl
 of the run).
   A SIGN is KWin's "Atomic commit failed", the kernel's "pin failed" or "Failed to pin framebuffer", or no new picture for 2 s. The claim under test predicts the first of
     them, in tearing:A turns: one "Invalid argument" for each picture that was pushed out and then used for a tearing flip, each followed by a picture without tearing.
-    It does not predict that the picture stands still.
+    It does not predict that the picture stands still. What would REFUTE it: a refused tearing flip whose new picture lay on the card (analyze.py in
+    evidence/fixes/vram-full/tearing/ looks for that in the kernel's trace); no refusal although a picture that lay off the card was used for a tearing flip; or an "Invalid
+    argument" in a tearing:B turn while the card was full. A tearing:A turn without a refusal in which the balloon only reached its cap refutes nothing: "not reached".
     At the first sign --at-first-sign is started once and the balloon is told to stop growing, with --after-sign-mib N only when it has grown N MiB further (or is at
     its level, or 2 x N / --step-mib-per-s seconds have passed). From then on the turn holds for --hold seconds. No sign is not an error: the turn
     holds for --hold seconds once the balloon is at its level, and the run goes on.
   An ALARM is what must not happen: a refused command submission, a failed amdgpu_vm_validate(), a GPU reset or ring timeout, KWin losing its graphics context, a core
     dump of ANY program, kwin_wayland or Xwayland gone, Wine or Proton started, the window's program or the balloon ending by itself, a journal that can no longer be
-    followed, app.slice's part of the card more than 64 MiB below what it was at the balloon's start, a changed dmem.low of the balloon's slice or of app.slice, or no new
-    picture for 8 s. An alarm ends the balloon at once and ends the whole run.
+    followed, app.slice's part of the card more than 64 MiB below what it was at the balloon's start, one program's part of it more than 16 MiB below while that program still
+    runs, a changed dmem.low of the balloon's slice or of app.slice, or no new
+    picture for 8 s. An alarm ends the balloon at once and ends the whole run. The journal since the RUN's begin and the process ids of its begin are looked at before every
+    balloon, at the end of every turn and some seconds after the last one, so what happened between two turns counts too. An alarm that is found after the last turn is
+    written into that turn's result.json.
 Then the balloon is ended, the window stays for 3 more seconds (do pictures come again?), and everything is put back.
 
 At ANY end (the normal one, an alarm, an error, Ctrl+C, a closed terminal) things go back in this order: the balloon first, because its memory is what hurts, then the
 window, then dmem.low of session.slice, then the balloon's slice is stopped, and the journal's follower last; at the end of the run once more by name. When this program
 is killed (SIGKILL), two helper processes do it: vramfull's guard puts dmem.low back, and a second one stops the two scopes and the slice. The balloon also ends by itself
 when this program is gone, and in any case after its --seconds. SIGSTOP is the one thing nobody can handle: a balloon stopped with it keeps its memory until it is
-continued or killed (systemctl --user kill --signal=SIGKILL tgos-ki82-balloon.scope). It ignores Ctrl+Z.
+continued or killed (systemctl --user kill --signal=SIGKILL tgos-ki82-balloon.scope). This program and the balloon ignore Ctrl+Z.
+End a run with Ctrl+C or SIGTERM, never with SIGKILL and never by killing the whole systemd unit or scope it runs in: the two helpers are in the same cgroup and would die too. If
+that happened: write session.slice's dmem.low back (`refusals` prints the command at the next start) and: systemctl --user stop tgos-vramgentle-window.scope tgosvramtest.slice
 
 `run` ends with 0: every turn of the plan ran, with or without signs; 1: it could not run, or not go on (a sentence says why); 3: an alarm ended it; 4: a turn was void
 (KWin did not tear), and the run ended; 130: somebody ended it. (2: the command line has an unknown or missing option.) Decide from the files and not from the code
@@ -58,11 +69,14 @@ result.json, every field. Times named ..._monotonic are seconds of CLOCK_MONOTON
                         level then (asked for, and really on the card)}
   after_sign_mib        the option --after-sign-mib
   asked_mib_at_signal   what the balloon had asked for when it was told to stop growing; null: there was no sign, so it was not told
-  alarm                 null, or what the alarm was, in words
+  alarm                 null, or what the alarm was, in words; "after the turn: ..." if it was found only after the last turn
   saturated_at_mib      null, or the level at which a new block got no room on the card
   hold_s                the option --hold
   counts                the journal's lines over the whole turn by vramfull.count_messages: pin_failed, commands_refused, commit_failed, xwayland_ended, commit_invalid,
                         commit_nomem; a null: the journal could not be read
+  invalid_while_squeezed  how many "Invalid argument" lines KWin wrote between the end of the balloon's fast filling (256 MiB before the card is full) and the balloon's end; null: it
+                        was not started. Only these count for the report's verdict
+  card                  {total_mib, most_used_mib}: the card's size, and the most of it that all programs together used while the balloon was there
   void                  null, or why KWin did not tear (then the balloon was not started)
   stopped               null, or "somebody ended the test"
   note                  null, or something unusual that is no alarm
@@ -74,7 +88,7 @@ result.json, every field. Times named ..._monotonic are seconds of CLOCK_MONOTON
                         end of the 3 s after it
   app_slice_mib         {start, least, end}: the same three for app.slice, which holds the owner's programs
   times                 turn and balloon (null if not started), each {begin_monotonic, end_monotonic, begin_utc, end_utc}
-  same_pids             {kwin_wayland, Xwayland}: true if the process ids at the end are those of the start
+  same_pids             {kwin_wayland, Xwayland}: true if the process ids at the turn's end are those of the RUN's start
   slice_gone            true if the cgroup folder of tgosvramtest.slice was gone after the turn
   balloon               {exit_code, top_asked_mib, top_resident_mib, last_phase}; exit_code is null if it was not started
   seen_live             how many lines of each kind the journal's follower saw (the names of PATTERNS)
@@ -100,6 +114,7 @@ import sys
 import threading
 import time
 from pathlib import Path
+from typing import NamedTuple
 
 BENCH = Path(__file__).resolve().parent
 sys.path.insert(0, str(BENCH))
@@ -126,6 +141,9 @@ FILL_RATE = 4096                        # MiB per second of the balloon's fast f
 STEP_MOST = 1024                        # the largest --step-mib-per-s; vramballoon.py takes no more either
 EVICTED = 8 * MIB                       # session.slice holds this much less than at the balloon's start: the first eviction
 APP_FALL = 64 * MIB                     # app.slice holds this much less than at the balloon's start: an alarm
+UNIT_FALL = 16 * MIB                    # and so is this much less of one program in it that still runs: half of one 4K picture
+FULL = 32                               # fewer MiB free on the card than this: it was full
+AT_END = 5.0                            # seconds after the last turn before the last look for harm: a core dump is written into the journal only when it has been processed
 SPLIT = MIB                             # the slice may hold this much more than the balloon's scope before it counts as blocks charged to the wrong cgroup
 WAIT_CHARGE = 10                        # seconds the balloon waits for the dmem.current of its own cgroup
 SLICE_WAIT = 2.0                        # seconds this program waits for a started slice before it starts the balloon
@@ -142,8 +160,9 @@ COREDUMP = "fc2e22bc6ee647b6b90729ab34a250b1"          # the journal's MESSAGE_I
 
 # What the journal's follower asks for: the kernel's lines, KWin's lines and systemd-coredump's lines, and nothing else of the journal. vramfull.count_messages finds
 # the kernel's lines with -k (which is _TRANSPORT=kernel of this boot) and KWin's with _COMM=kwin_wayland; these are the same matches, joined by "+" (or).
-JOURNAL = ("journalctl", "--follow", "--since=now", "--output=json", "--quiet", "_TRANSPORT=kernel", "+", "_COMM=kwin_wayland", "+", "SYSLOG_IDENTIFIER=systemd-coredump",
-           "+", f"MESSAGE_ID={COREDUMP}")
+MATCHES = ("_TRANSPORT=kernel", "+", "_COMM=kwin_wayland", "+", "SYSLOG_IDENTIFIER=systemd-coredump", "+", f"MESSAGE_ID={COREDUMP}")
+JOURNAL = ("journalctl", "--follow", "--since=now", "--output=json", "--quiet", *MATCHES)
+BLIND = "the journal since the run began cannot be read, so harm could not be seen"
 
 # The lines that count: name, sign or alarm, who must have written the line (kernel, kwin, or any), what the line contains. The kernel's texts are those of Linux 7.3.6.
 PATTERNS = (
@@ -161,21 +180,40 @@ PATTERNS = (
     # amdgpu_job.c "ring gfx_0.0.0 timeout, signaled seq=1, emitted seq=3" and "ring gfx_0.0.0 timeout, but soft recovered"
     ("ring_timeout", "alarm", "kernel", r"ring \S+ timeout"),
     # KWin: "A graphics reset of an unknown cause occurred." (seen on the development PC), and its other words for a graphics context that is lost or was reset
-    ("context_lost", "alarm", "kwin", r"(?i)graphics reset|context (was |is |has been )?lost|context reset|GL_\w*CONTEXT_RESET"),
-    # systemd-coredump: "Process 1234 (name) of user 1000 dumped core.", for any program
-    ("dumped_core", "alarm", "any", r"dumped core"),
+    # vulkan_device.cpp "Vulkan device lost!"
+    ("context_lost", "alarm", "kwin", r"(?i)graphics reset|context (was |is |has been )?lost|context reset|GL_\w*CONTEXT_RESET|vulkan device lost"),
+    # ttm_bo.c "Failed to find memory space for buffer 0x... eviction" and "Buffer eviction failed": the PC's memory has no room for what leaves the card
+    ("eviction_failed", "alarm", "kernel", r"Failed to find memory space for buffer|Buffer eviction failed"),
+    # KWin: "The X11 connection broke", with which every X11 program ends
+    ("xwayland_ended", "alarm", "kwin", r"The X11 connection broke"),
+    # systemd-coredump: "Process 1234 (name) of user 1000 dumped core.", for any program; its MESSAGE_ID counts whatever the text is, and so does a line that a dump begins
+    ("dumped_core", "alarm", "any", r"dumped core|terminated abnormally with signal"),
 )
+
+
+def message(entry: dict) -> str | None:
+    text = entry.get("MESSAGE")
+    if isinstance(text, list):                                                # journalctl gives a message that is not UTF-8 as a list of bytes
+        try:
+            return bytes(text).decode(errors="replace")
+        except (TypeError, ValueError):
+            return None
+    return text if isinstance(text, str) else None
+
+
+def written_at(entry: dict) -> float | None:
+    """When the journal got the line, in seconds of UTC."""
+    try:
+        return int(entry["__REALTIME_TIMESTAMP"]) / 1e6
+    except (KeyError, TypeError, ValueError):
+        return None
 
 
 def classify(entry: dict) -> tuple[str, str] | None:
     """(name, sign or alarm) of one line of the journal as `journalctl -o json` gives it; None: the line says nothing here."""
-    text = entry.get("MESSAGE")
-    if isinstance(text, list):                                                # journalctl gives a message that is not UTF-8 as a list of bytes
-        try:
-            text = bytes(text).decode(errors="replace")
-        except (TypeError, ValueError):
-            return None
-    if not isinstance(text, str):
+    if entry.get("MESSAGE_ID") == COREDUMP:
+        return "dumped_core", "alarm"
+    if (text := message(entry)) is None:
         return None
     by = "kernel" if entry.get("_TRANSPORT") == "kernel" else "kwin" if entry.get("_COMM") == "kwin_wayland" else "other"
     for name, kind, who, pattern in PATTERNS:
@@ -186,6 +224,47 @@ def classify(entry: dict) -> tuple[str, str] | None:
 
 def journal_command() -> list[str]:
     return list(JOURNAL)
+
+
+def journal_since(since: float) -> list[str]:
+    return ["journalctl", f"--since=@{int(since)}", "--output=json", "--quiet", *MATCHES]
+
+
+class Start(NamedTuple):
+    """What the whole run is compared with."""
+    utc: float
+    kwin: list[int]
+    xwayland: list[int]
+
+
+def harm_in_the_journal(since: float) -> str | None:
+    """The first line since then that is an alarm, in words. None: there is none. A journal that cannot be read is no good news."""
+    try:
+        r = subprocess.run(journal_since(since), capture_output=True, text=True, errors="replace", timeout=60)
+        entries = [json.loads(line) for line in r.stdout.splitlines() if line.strip()]
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return BLIND
+    if r.returncode:
+        return BLIND
+    for entry in entries:
+        at = written_at(entry)
+        if (at is None or at >= since) and (found := classify(entry)) and found[1] == "alarm":
+            return f"the journal has a line of the kind {found[0]}"
+    return None
+
+
+def harm(pc: Pc, start: Start) -> str | None:
+    """What must not have happened since the run began, in words. The journal's follower lives for one turn only; this looks at the time between the turns too."""
+    if bad := harm_in_the_journal(start.utc):
+        return bad
+    if any("systemd-coredum" == comm for comm in names(pc)):                  # 15 characters. The journal says "dumped core" only when this program is done
+        return "a program is dumping core at this moment"
+    kwin, xwayland, _ = who(pc)
+    if not set(start.kwin) <= set(kwin):
+        return "kwin_wayland's process is gone or another one"
+    if not set(start.xwayland) <= set(xwayland):
+        return "Xwayland's process is gone or another one"
+    return None
 
 
 def systemctl(*args: str) -> subprocess.CompletedProcess:
@@ -254,7 +333,7 @@ def switch_on(pc: Pc) -> bool:
         try:
             pc.set_low(group, pc.capacity)
         except OSError as e:
-            raise CannotRun(f"dmem.low of {SLICE} could not be written ({e.strerror}), and without it the balloon pushes nothing out") from None
+            raise CannotRun(f"dmem.low of {SLICE} could not be written ({e.strerror}), and without it the balloon's place among the cgroups is not the one this test needs") from None
     control = group / "cgroup.subtree_control"
     try:
         if "dmem" not in control.read_text().split():
@@ -281,6 +360,30 @@ def split(pc: Pc, scope: Path) -> int | None:
         if least <= SPLIT:
             break
     return least
+
+
+def app_units(pc: Pc) -> dict[str, int]:
+    """What each program's cgroup in app.slice holds of the card, in bytes."""
+    held = {d.name: vramfull.region_value(d / "dmem.current", pc.region) for d in pc.app.glob("*/")}
+    return {name: v for name, v in held.items() if v is not None}
+
+
+def pushed_out(pc: Pc, start: dict[str, int]) -> str | None:
+    """Did a program in app.slice that still runs lose memory of the card? app.slice's sum hardly falls when one of its programs takes the place of another. The program is not
+    named: this text is published."""
+    now = app_units(pc)
+    for name, had in start.items():
+        if name in now and had - now[name] > UNIT_FALL:
+            try:
+                if "populated 0" in (pc.app / name / "cgroup.events").read_text():          # it has ended, and its folder goes next
+                    continue
+            except FileNotFoundError:
+                if not (pc.app / name).exists():
+                    continue
+            except OSError:
+                pass
+            return f"one program in app.slice lost memory of the card while it still ran (it held {had >> 20} MiB, now {now[name] >> 20})"
+    return None
 
 
 def trouble(pc: Pc, scope: Path, row: dict | None, app: int | None, app_start: int) -> tuple[str, bool] | None:
@@ -429,6 +532,16 @@ def who(pc: Pc) -> tuple[list[int], list[int], bool]:
     return sorted(kwin), sorted(xwayland), wine
 
 
+def names(pc: Pc) -> list[str]:
+    out = []
+    for comm in pc.proc.glob("[0-9]*/comm"):
+        try:
+            out.append(comm.read_text().strip())
+        except OSError:
+            continue
+    return out
+
+
 def other_runs(pc: Pc) -> list[int]:
     """The process ids of other runs of vramfull.py or vramgentle.py."""
     out = []
@@ -482,7 +595,7 @@ def refusals(pc: Pc) -> list[str]:
         return p
     out = []
     if not covers(pc, low := pc.low(pc.user)):
-        out.append(f"dmem.low of {pc.user.name} is {low} and not the whole card ({pc.capacity}): the balloon would not be protected; it could push nothing out.")
+        out.append(f"dmem.low of {pc.user.name} is {low} and not the whole card ({pc.capacity}): neither the balloon's protection nor that of app.slice could be relied on.")
     if units := slice_units(pc):
         out.append(in_use(units) + ".")
     if (low := pc.low(pc.session)) != 0:
@@ -551,6 +664,8 @@ class Watch:
         self.seen = {name: 0 for name, *_ in PATTERNS}                        # the journal's lines by name, as they were read
         self.sign: str | None = None
         self.alarm: str | None = None
+        self.squeezed_from: float | None = None                               # the balloon's first line after its fast filling, on the monotonic clock
+        self.invalid_at: list[float] = []                                     # when KWin wrote "Invalid argument", in UTC
         self.other_signs = 0                                                  # lines that would be signs, read while nothing of the balloon was on the card
         self.who_at = 0.0
 
@@ -580,6 +695,8 @@ class Watch:
                     self.saturating, self.saturated_at = True, self.row["asked_mib"] if self.row else None
             elif row := balloon_row(line):
                 self.row, self.row_at, self.first_row_at = row, now, self.first_row_at or now
+                if self.squeezed_from is None and row["phase"] != "fill":
+                    self.squeezed_from = row["t"]
                 if self.saturating:
                     self.saturating, self.saturated_at = False, row["asked_mib"]
                 for key in self.top:
@@ -589,6 +706,8 @@ class Watch:
             if found := classify(entry):
                 name, kind = found
                 self.seen[name] += 1
+                if name == "commit_failed" and "Invalid argument" in message(entry):
+                    self.invalid_at.append(written_at(entry) or time.time())
                 if kind == "alarm":
                     self.alarmed(f"the journal has a line of the kind {name}")
                 else:
@@ -678,12 +797,12 @@ def write_whole(path: Path, text: str) -> None:
 
 
 # ------------------------------------------------------------------------------------------------ one turn
-def turn(pc: Pc, n: int, mode: str, arm: str, folder: Path, o: argparse.Namespace, run_cap: int | None, before: int = 0) -> dict:
+def turn(pc: Pc, n: int, mode: str, arm: str, folder: Path, o: argparse.Namespace, run_cap: int | None, before: int, start: Start) -> dict:
     clean_slice(pc)
     fill_to, cap = levels(pc, o.reserve_mib, o.cap_mib, run_cap)
     grow = fill_to / FILL_RATE + (cap - fill_to) / o.step_mib_per_s          # seconds the balloon needs to its level
     further = 2 * o.after_sign_mib / o.step_mib_per_s                         # the most seconds it may go on growing after the first sign
-    kwin0, xwayland0, _ = who(pc)
+    kwin0, xwayland0 = start.kwin, start.xwayland                             # the run's, so that one that was replaced between two turns is seen
     folder.mkdir()
     t0, began = time.monotonic(), time.time()
     ahead = began - t0                                                        # UTC = monotonic + ahead
@@ -695,6 +814,7 @@ def turn(pc: Pc, n: int, mode: str, arm: str, folder: Path, o: argparse.Namespac
     marks: dict = {}                                                          # the times of the phases, on the monotonic clock
     first_sign = first_eviction = hold_at = start_sample = after_sample = void = note = at_signal = None
     low_set = slice_started = False
+    start_units: dict[str, int] = {}
     group = slice_folder(pc) / f"{BALLOON}.scope"
 
     def sample(now: float, out) -> None:
@@ -709,6 +829,8 @@ def turn(pc: Pc, n: int, mode: str, arm: str, folder: Path, o: argparse.Namespac
                 watch.alarmed(wrong[0])
             else:
                 watch.cannot = watch.cannot or wrong[0]
+        if watch.balloon is not None and watch.row is not None and (lost := pushed_out(pc, start_units)):
+            watch.alarmed(lost)
         samples.append(s)
         out.write(",".join("" if s[k] is None else str(s[k]) for k in SAMPLES) + "\n")
         if (first_eviction is None and watch.started is not None and watch.balloon is not None and s["session"] is not None and start_sample["session"] is not None
@@ -748,6 +870,8 @@ def turn(pc: Pc, n: int, mode: str, arm: str, folder: Path, o: argparse.Namespac
             watch_for(BEFORE, csv)
             marks["before"][1] = time.monotonic()
             watch.look(marks["before"][1])                                    # the last pictures of these seconds, for the check below
+            if not Asked.stop and not watch.alarm and (bad := harm(pc, start)):          # since the run began; from here on the follower sees it
+                watch.alarmed(bad)
             if not Asked.stop and not watch.alarm:
                 if watch.last_picture is None or watch.last_picture < marks["before"][0]:
                     raise CannotRun("the pictures of the test's window stopped before the balloon was started: is the screen locked, or the window hidden?")
@@ -759,7 +883,7 @@ def turn(pc: Pc, n: int, mode: str, arm: str, folder: Path, o: argparse.Namespac
                 vramfull.comes_true(lambda: switch_on(pc), SLICE_WAIT)
                 if not covers(pc, low := pc.low(pc.app)):                     # looked at now, with the window up: the foreground booster changes these values
                     raise CannotRun(f"dmem.low of app.slice is {low} and not the whole card: the balloon could push the owner's programs off the card")
-                start_sample = pc.sample()
+                start_sample, start_units = pc.sample(), app_units(pc)
                 if start_sample["app"] is None:
                     raise CannotRun("how much of the card app.slice holds cannot be read (dmem.current), so a program that is pushed off the card would not be seen")
                 watch.look(time.monotonic())                                  # above all: is the journal still followed?
@@ -833,6 +957,11 @@ def turn(pc: Pc, n: int, mode: str, arm: str, folder: Path, o: argparse.Namespac
         counts = vramfull.count_messages(began, time.time())
     except (OSError, subprocess.SubprocessError):
         counts = {name: None for name in vramfull.MESSAGES}                   # not known is not zero
+    alarm = watch.alarm if watch else None
+    for name, words in (("commands_refused", "a program's submission was refused"), ("xwayland_ended", "KWin wrote that Xwayland ended")):
+        if counts[name]:
+            alarm = alarm or f"{words} during the turn ({counts[name]} lines in the journal)"
+    alarm = alarm or harm(pc, start)
     pictures, head = vramfull.read_pictures(shown)
     times = [t for t, _ in pictures]
 
@@ -857,11 +986,15 @@ def turn(pc: Pc, n: int, mode: str, arm: str, folder: Path, o: argparse.Namespac
                 "after_mib": mib(after_sample[name]) if after_sample else None}
 
     app = memory("app")
+    ours = marks.get("balloon")
+    used = [s["vram"] for s in samples if s["vram"] is not None and ours and ours[0] <= s["t"] <= ours[1]]
     kwin1, xwayland1, _ = who(pc)
     if hook and hook["child"]:
         vramfull.comes_true(lambda: hook["child"].poll() is not None or Asked.stop, STILL_RUNS)          # looked at, never ended
-    r = {"mode": mode, "arm": arm, "fill_to_mib": fill_to, "cap_mib": cap, "first_sign": first_sign, "after_sign_mib": o.after_sign_mib, "asked_mib_at_signal": at_signal, "alarm": watch.alarm if watch else None,
-         "saturated_at_mib": watch.saturated_at if watch else None, "hold_s": o.hold, "counts": counts, "void": void,
+    r = {"mode": mode, "arm": arm, "fill_to_mib": fill_to, "cap_mib": cap, "first_sign": first_sign, "after_sign_mib": o.after_sign_mib, "asked_mib_at_signal": at_signal, "alarm": alarm,
+         "saturated_at_mib": watch.saturated_at if watch else None, "hold_s": o.hold, "counts": counts,
+         "invalid_while_squeezed": sum(watch.squeezed_from is not None and watch.squeezed_from <= t - ahead <= ours[1] for t in watch.invalid_at) if ours else None,
+         "card": {"total_mib": vramfull.number(pc.card / "mem_info_vram_total") // MIB, "most_used_mib": max(used) // MIB if used else None}, "void": void,
          "stopped": SOMEBODY if Asked.stop else None, "note": note, "first_eviction": first_eviction,
          "pictures": {"before": span(*marks.get("before", (None, None))),
                       "squeeze_and_hold": span(min(squeeze) if squeeze else None, marks["balloon"][1] if "balloon" in marks else None),
@@ -911,12 +1044,13 @@ def run(pc: Pc, out: Path, o: argparse.Namespace) -> int:
         raise CannotRun(" ".join(p))
     out.mkdir(parents=True)
     before = pc.low(pc.session)
+    start = Start(time.time(), *who(pc)[:2])
     write_whole(out / "setup.json", json.dumps({"made": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "tool": "vramgentle", "kernel": os.uname().release, "capacity": pc.capacity,
                                                "session_low_before": before, "plan": o.plan, "hold": o.hold, "reserve_mib": o.reserve_mib, "pace": o.pace, "step_mib_per_s": o.step_mib_per_s,
                                                "fill_mib_per_s": FILL_RATE, "cap_mib": o.cap_mib, "after_sign_mib": o.after_sign_mib, "no_top_up": o.no_top_up, "at_first_sign": bool(o.at_first_sign)}, indent=1) + "\n")
     guard = start_guard(vramfull.GUARD, str(pc.session / "dmem.low"), pc.low_line(before))
     slice_guard = start_guard(SLICE_GUARD, *stop_command())
-    cap, code = None, 0
+    cap, code, last = None, 0, None
     try:
         for n, (mode, arm) in enumerate(turns_planned):
             if n and (p := problems(pc)):
@@ -924,14 +1058,14 @@ def run(pc: Pc, out: Path, o: argparse.Namespace) -> int:
                 code = 1
                 break
             try:
-                r = turn(pc, n, mode, arm, out / f"{n:02d}-{mode}-{arm}", o, cap, before)
+                r = turn(pc, n, mode, arm, out / f"{n:02d}-{mode}-{arm}", o, cap, before, start)
             except (CannotRun, OSError, subprocess.SubprocessError) as e:
                 if not n:
                     raise
                 print(f"The test stops here. Turn {n + 1} could not run: {e}", flush=True)          # the turns before it are still reported below
                 code = 1
                 break
-            cap = r["cap_mib"]
+            cap, last = r["cap_mib"], (out / f"{n:02d}-{mode}-{arm}/result.json", r)
             sign = f"first sign {r['first_sign']['kind']} at {r['first_sign']['asked_mib']} MiB" if r["first_sign"] else "no sign"
             print(f"{n + 1}/{len(turns_planned)} {mode}:{arm}: {sign}, \"Invalid argument\" commits {r['counts'].get('commit_invalid')}, KWin's memory {r['memory']['kwin']['start_mib']} -> "
                   f"{r['memory']['kwin']['least_mib']} MiB" + (f", stopped: {r['stopped']}" if r["stopped"] else ""), flush=True)
@@ -957,6 +1091,13 @@ def run(pc: Pc, out: Path, o: argparse.Namespace) -> int:
     finally:                                                                  # once more by name, in case a program of a turn outlived it; then the setting and the slice
         all_of(lambda: stop_leftover(BALLOON), lambda: stop_leftover(WINDOW), lambda: vramfull.put_back(pc, before, guard),
                lambda: stop_slice(pc) if slice_folder(pc).exists() else None, lambda: finish_guard(slice_guard))
+    if last and not last[1]["alarm"]:                                         # everything is back. Did anything happen at the very end, or after it?
+        vramfull.pause(AT_END)
+        if bad := harm(pc, start):
+            path, r = last
+            r["alarm"], code = f"after the turn: {bad}", 3                    # into the file: whoever goes on decides from the files
+            write_whole(path, json.dumps(r, indent=1) + "\n")
+            print(f"ALARM: {r['alarm']}. Nothing more may be started.", flush=True)
     print(report(out))
     return 130 if Asked.stop else code
 
@@ -982,22 +1123,44 @@ def suggested_cap(folder: Path) -> int | None:
     return math.ceil(max(at)) + 64 if at else None
 
 
+NOT_FULL = "the card was not full"
+
+
+def why_not_counted(r: dict) -> str | None:
+    """Why a turn without a refused commit says nothing. None: it counts."""
+    card, saturated, during = r.get("card") or {}, r.get("saturated_at_mib") is not None, (r.get("pictures") or {}).get("squeeze_and_hold") or {}
+    if not saturated and not (card.get("most_used_mib") is not None and card["total_mib"] - card["most_used_mib"] < FULL):
+        return NOT_FULL
+    if r.get("mode") == "tearing" and not during.get("without_vsync"):
+        return "no picture was shown with tearing while the card was full"
+    if r.get("arm") == "A" and not saturated:
+        if r.get("mode") == "tearing":
+            return "NOT REACHED: the balloon came to its last level while the desktop still had memory on the card, so KWin's pictures may never have left it. That is not \"no refusal\""
+        if not r.get("first_eviction"):
+            return "nothing of the desktop left the card"
+    return None
+
+
 def report(folder: Path) -> str:
     rows = turns(folder)
-    L = ["| turn | mode | arm | first sign | at MiB | \"Invalid argument\" commits | \"Cannot allocate memory\" commits | failed pins | refused submissions | "
-         "longest standstill in squeeze_and_hold (s) | pictures per s: before, squeeze_and_hold, after | KWin's memory, start -> least (MiB) | alarm |", "|" + "---|" * 13]
+    head = ("turn", "mode", "arm", "first sign", "at MiB", "\"Invalid argument\" commits", "of them while the card was being squeezed", "\"Cannot allocate memory\" commits", "failed pins",
+            "refused submissions", "most of the card in use, of (MiB)", "saturated at MiB", "torn pictures in squeeze_and_hold", "longest standstill in squeeze_and_hold (s)",
+            "pictures per s: before, squeeze_and_hold, after", "KWin's memory, start -> least (MiB)", "alarm")
+    L = [f"| {' | '.join(head)} |", "|" + "---|" * len(head)]
     notes, with_a, others = [], [], []
     for name, r in rows:
         i, mode, arm = int(name[:2]) + 1, name[3:-2], name[-1]
         if r is None:
-            L.append(f"| {i} | {mode} | {arm} | cut off: the turn has no result |" + " |" * 9)
+            L.append(f"| {i} | {mode} | {arm} | cut off: the turn has no result |" + " |" * (len(head) - 4))
             notes.append(f"turn {i} was cut off and has no result.json")
             continue
-        c, p, sign = r.get("counts") or {}, r.get("pictures") or {}, r.get("first_sign") or {}
+        c, p, sign, card = r.get("counts") or {}, r.get("pictures") or {}, r.get("first_sign") or {}, r.get("card") or {}
+        invalid, during = r.get("invalid_while_squeezed") if c.get("commit_invalid") is not None else None, p.get("squeeze_and_hold") or {}
         rate = ", ".join(str((p.get(x) or {}).get("pictures_per_s")) for x in ("before", "squeeze_and_hold", "after"))
         kwin = (r.get("memory") or {}).get("kwin") or {}
-        L.append(f"| {i} | {mode} | {arm} | {sign.get('kind', 'none')} | {sign.get('asked_mib', '')} | {c.get('commit_invalid')} | {c.get('commit_nomem')} | {c.get('pin_failed')} | "
-                 f"{c.get('commands_refused')} | {(p.get('squeeze_and_hold') or {}).get('longest_gap_s')} | {rate} | {kwin.get('start_mib')} -> {kwin.get('least_mib')} | {r.get('alarm') or ''} |")
+        L.append("| " + " | ".join(map(str, (i, mode, arm, sign.get("kind", "none"), sign.get("asked_mib", ""), c.get("commit_invalid"), invalid, c.get("commit_nomem"), c.get("pin_failed"),
+                                             c.get("commands_refused"), f"{card.get('most_used_mib')} of {card.get('total_mib')}", "" if r.get("saturated_at_mib") is None else r["saturated_at_mib"],
+                                             during.get("without_vsync"), during.get("longest_gap_s"), rate, f"{kwin.get('start_mib')} -> {kwin.get('least_mib')}", r.get("alarm") or ""))) + " |")
         if r.get("void"):
             notes.append(f"turn {i} is void and counts for nothing ({r['void']})")
             continue
@@ -1011,42 +1174,53 @@ def report(folder: Path) -> str:
             notes.append(f"turn {i}: the command of --at-first-sign was still running {STILL_RUNS:.0f} s after the turn; it was left alone")
         if (r.get("at_first_sign") or {}).get("error"):
             notes.append(f"turn {i}: the command of --at-first-sign did not run ({r['at_first_sign']['error']})")
-        (with_a if (mode, arm) == ("tearing", "A") else others).append((i, f"{mode}:{arm}", c.get("commit_invalid")))
+        if r.get("after_sign_mib") and sign.get("asked_mib") is not None and r.get("asked_mib_at_signal") is not None:
+            notes.append(f"turn {i}: after the first sign the balloon grew {r['asked_mib_at_signal'] - sign['asked_mib']:g} MiB of the {r['after_sign_mib']} asked for (its last level bounds it)")
+        if invalid is not None and c["commit_invalid"] > invalid:
+            notes.append(f"turn {i}: {c['commit_invalid'] - invalid} \"Invalid argument\" lines came before the squeeze or after it, and are not counted below")
+        why = why_not_counted(r)
+        if why and c.get("commit_invalid") is not None and (not invalid or (arm == "B" and why == NOT_FULL)):
+            notes.append(f"turn {i} ({mode}:{arm}) is not counted below: {why}")
+            continue
+        (with_a if (mode, arm) == ("tearing", "A") else others).append((i, f"{mode}:{arm}", invalid))
     L.append("")
     if not with_a:
-        L.append("No tearing:A turn has a result, so this run says nothing about commits refused with \"Invalid argument\" while the desktop is unprotected.")
+        L.append("No tearing:A turn has a result that counts, so this run says nothing about commits refused with \"Invalid argument\" while the desktop is unprotected.")
     elif any(v is None for *_, v in with_a):
         L.append("The journal could not be read in every tearing:A turn, so it is not known whether each of them had commits refused with \"Invalid argument\".")
     elif all(v > 0 for *_, v in with_a):
-        L.append(f"Every tearing:A turn ({len(with_a)}) had commits refused with \"Invalid argument\".")
+        L.append(f"Every tearing:A turn that counts ({len(with_a)}) had commits refused with \"Invalid argument\".")
     else:
         L.append("NOT every tearing:A turn had commits refused with \"Invalid argument\": " + ", ".join(f"turn {i} had none" for i, _, v in with_a if not v) + ".")
     if not others:
-        L.append("No tearing:B or vsync turn has a result, so nothing is compared.")
+        L.append("No tearing:B or vsync turn has a result that counts, so nothing is compared.")
     elif any(v is None for *_, v in others):
         L.append("The journal could not be read in every tearing:B and vsync turn, so it is not known whether they were free of such commits.")
     elif not any(v for *_, v in others):
-        L.append(f"Every tearing:B and vsync turn ({len(others)}) had none.")
+        L.append(f"Every tearing:B and vsync turn that counts ({len(others)}) had none.")
     else:
         L.append("NOT every tearing:B and vsync turn was free of them: " + ", ".join(f"turn {i} ({what}) had {v}" for i, what, v in others if v) + ".")
     return "\n".join(L + (["", "Notes: " + "; ".join(notes) + "."] if notes else [])) + "\n"
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description="The gentle test for KI-82: are a tearing window's pictures refused once the card is full? A balloon fills the card and stops at the first sign.")
+    ap = argparse.ArgumentParser(description="The gentle test for KI-82: are a tearing window's pictures refused once the card is full? A balloon fills the card and stops at the first sign. "
+                                 "Expected: single refused commits, each followed by a picture without tearing; not a picture that stands still. What would refute the explanation is in the file's first comment.")
     sub = ap.add_subparsers(dest="what", required=True)
     r = sub.add_parser("run")
     r.add_argument("--out", type=Path, required=True)
     r.add_argument("--plan", default=PLAN, help="the turns, MODE:ARM joined by commas; MODE tearing or vsync, ARM A (dmem.low 0) or B (the whole card)")
     r.add_argument("--hold", type=float, default=4, help=f"seconds a turn holds once the balloon was told to stop growing, or is at its level; with 2 x --after-sign-mib / "
                    f"--step-mib-per-s at most {HOLD_MOST:.0f}")
-    r.add_argument("--reserve-mib", type=int, default=32, help="how much of what session.slice holds the balloon never asks for")
+    r.add_argument("--reserve-mib", type=int, default=0, help="how much of what session.slice holds the balloon never asks for; KWin's idle picture is the last to leave the card, so a "
+                   "reserve can end a turn just short of it")
     r.add_argument("--pace", type=float, default=0.05, help="seconds between two pictures of the window")
     r.add_argument("--step-mib-per-s", type=int, default=128, help="how fast the balloon grows after the fast filling")
     r.add_argument("--cap-mib", type=int, help="the balloon's last level is never above this; see `cap`")
     r.add_argument("--after-sign-mib", type=int, default=0, metavar="N", help=f"the balloon grows N MiB further after the first sign before it is told to stop; at most {AFTER_SIGN_MOST}")
     r.add_argument("--at-first-sign", metavar="COMMAND", help="started once per turn at its first sign, not waited for; its output goes to at-first-sign.log")
     r.add_argument("--no-top-up", action="store_true", help="the balloon takes no memory that becomes free while it holds")
+    r.add_argument("--check-options", action="store_true", help="only say whether these options are allowed (exit code 0 or 1); nothing is started and nothing is read")
     sub.add_parser("report").add_argument("folder", type=Path)
     sub.add_parser("cap").add_argument("folder", type=Path)
     a = ap.parse_args(argv)
@@ -1076,9 +1250,12 @@ def main(argv=None) -> int:
             if not words:
                 raise CannotRun("--at-first-sign is not a command line: it is empty, or a quote in it is not closed")
         plan(a.plan)
+        if a.check_options:
+            return 0
         pc = Pc()
         for s in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
             signal.signal(s, vramfull.ask_to_stop)
+        signal.signal(signal.SIGTSTP, signal.SIG_IGN)                         # Ctrl+Z would leave dmem.low changed and the card full. The window and the journal's follower inherit it
         return run(pc, a.out, a)
     except (CannotRun, OSError, subprocess.SubprocessError) as e:
         print(f"vramgentle: {e}", file=sys.stderr)

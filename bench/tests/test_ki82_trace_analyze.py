@@ -26,7 +26,8 @@ import analyze  # noqa: E402
 SCANOUT = 33423360
 IOCTL, CHECK, PREPARE, PREPARE_FB, PIN, VALIDATE = "drm_mode_atomic_ioctl", "amdgpu_dm_atomic_check", "drm_atomic_helper_prepare_planes", "amdgpu_dm_plane_helper_prepare_fb", "amdgpu_bo_pin", "ttm_bo_validate"
 EVICT_ALLOC, EVICT, VRAM_NEW = "ttm_bo_evict_alloc", "ttm_bo_evict", "amdgpu_vram_mgr_new"
-MODULE = {IOCTL: "drm", CHECK: "amdgpu", PREPARE: "drm_kms_helper", PREPARE_FB: "amdgpu", PIN: "amdgpu", VALIDATE: "ttm", EVICT_ALLOC: "ttm", EVICT: "ttm", VRAM_NEW: "amdgpu"}
+MODULE = {IOCTL: "drm", CHECK: "amdgpu", PREPARE: "drm_kms_helper", PREPARE_FB: "amdgpu", PIN: "amdgpu", VALIDATE: "ttm", EVICT_ALLOC: "ttm", EVICT: "ttm", VRAM_NEW: "amdgpu",
+          "amdgpu_dm_crtc_mem_type_changed": "amdgpu"}
 CALLER = {IOCTL: "drm_ioctl_kernel", CHECK: "drm_atomic_check_only", PREPARE: "drm_atomic_helper_commit", PREPARE_FB: "drm_atomic_helper_prepare_planes", PIN: "amdgpu_dm_plane_helper_prepare_fb",
           VALIDATE: "amdgpu_bo_pin", EVICT_ALLOC: "ttm_bo_alloc_resource", EVICT: "ttm_bo_evict_cb", VRAM_NEW: "ttm_resource_alloc"}
 MAIN, COMMIT, GAME = 1200, 1240, 4000
@@ -283,9 +284,9 @@ def test_a_trace_with_return_values(tmp_path, options):
     assert b["by_placement"] == {"gtt -> vram": 1, "system -> none": 1, "vram -> gtt": 2, "vram -> system": 1}
     assert by(b["by_task_and_placement"], "task", "placement", "inside_prepare_fb") == {("python3", "vram -> gtt", False): 1, ("python3", "vram -> system", False): 1, ("python3", "system -> none", False): 1,
                                                                                        ("DP-5", "vram -> gtt", True): 1, ("DP-5", "gtt -> vram", True): 1}
-    assert b["off_the_card"] == 3 and b["off_the_card_without_a_later_refused_commit"] == 2          # after the first one came -22; after the two later ones none
-    assert b["seconds_to_the_next_refused_commit"] == {"n": 1, "min": 0.00025, "median": 0.00025, "p99": 0.00025, "max": 0.00025}
-    r = s["refused_commits"]
+    assert b["off_the_card"] == 3 and b["off_the_card_without_a_later_refused_check"] == 2          # after the first one came -22; after the two later ones none
+    assert b["seconds_to_the_next_refused_check"] == {"n": 1, "min": 0.00025, "median": 0.00025, "p99": 0.00025, "max": 0.00025}
+    r = s["refused_checks"]
     assert (r["count"], r["after_a_move_off_the_card"]) == (4, 4)
     assert r["seconds_since_the_last_move_off_the_card"]["min"] == 0.00025 and r["seconds_since_the_last_move_off_the_card"]["max"] == pytest.approx(0.019999, abs=1e-6)
     assert (a["refused_with_a_picture_off_the_card"], a["others_with_a_picture_off_the_card"]) == (4, 7)           # everything after the first move; the last test, pin and commit too
@@ -304,7 +305,7 @@ def test_a_trace_without_return_values_says_what_can_be_derived(tmp_path, tail):
     p = s["prepare_fb"]
     assert (p["calls"], p["by_result"], p["evictions_below_one_call"]) == (12, {"not known": 12}, {"0": 10, "1": 1, "3": 1})
     assert 2000 < p["duration_us"]["max"] < 2200
-    assert s["refused_commits"]["count"] == 3 and s["bo_move"]["off_the_card_without_a_later_refused_commit"] == 2
+    assert s["refused_checks"]["count"] == 3 and s["bo_move"]["off_the_card_without_a_later_refused_check"] == 2
     assert "WITHOUT return values" in analyze.table(s) and "is derived" in analyze.table(s)
 
 
@@ -318,7 +319,7 @@ def test_the_function_tracer_only_counts(tmp_path):
     assert by(s["atomic_ioctl"]["by_task_and_result"], "task", "driver_check", "prepare_planes", "result") == {
         ("kwin_wayland", "0", False, "not known"): 14, ("DP-5", "0", True, "passed the check"): 12, ("DP-5", "-22", False, "check -22"): 3,
         ("DP-5", "not called", False, "not known"): 1, ("DP-5", "0", False, "not known"): 1}
-    assert s["check_finish"]["by_result"] == {"-22": 3, "0": 27} and s["bo_move"]["by_placement"]["vram -> gtt"] == 2 and s["refused_commits"]["count"] == 3
+    assert s["check_finish"]["by_result"] == {"-22": 3, "0": 27} and s["bo_move"]["by_placement"]["vram -> gtt"] == 2 and s["refused_checks"]["count"] == 3
     assert 'The tracer "function" records no ends' in analyze.table(s)
 
 
@@ -364,7 +365,7 @@ def test_the_tool_reads_packed_files_and_prints_json_and_a_table(tmp_path, capsy
     head, _, table = out.partition("\n}\n")
     assert json.loads(head + "\n}") == plain and table.strip().startswith("trace.txt.xz: function_graph, with return values")
     for words in ("DP-5     -22                 no              -22     3", "DP-5     not called          no              -22     1", "results {'-12': 1, '0': 11}",
-                  "ttm_bo_evict calls below one call (number: calls): {'0': 10, '1': 1, '3': 1}", "the most: 3 at 5000.080", "refused commits (-22): 4; 4 came after a move off the card",
+                  "ttm_bo_evict calls below one call (number: calls): {'0': 10, '1': 1, '3': 1}", "the most: 3 at 5000.080", "refused checks, tests and commits together (-22): 4; 4 came after a move off the card",
                   "python3  vram -> gtt     no                 1", "DP-5     gtt -> vram     yes                1", "amdgpu_dm_atomic_check_finish: 30 events; results {'-22': 3, '0': 27}"):
         assert words in table, words
     assert analyze.main([str(tmp_path / "trace.txt.gz"), "--json", str(tmp_path / "s.json")]) == 0
@@ -387,7 +388,8 @@ def no_program_of_a_test_stays_behind(tmp_path):
             pass
 
 
-FUNCTIONS = [IOCTL, CHECK, PREPARE, PREPARE_FB, PIN, VALIDATE, EVICT_ALLOC, EVICT, VRAM_NEW]
+MEM_TYPE = "amdgpu_dm_crtc_mem_type_changed"
+FUNCTIONS = [IOCTL, CHECK, PREPARE, PREPARE_FB, MEM_TYPE, PIN, VALIDATE, EVICT_ALLOC, EVICT, VRAM_NEW]
 ALL = "#### all functions enabled ####\n"
 MOVE_FORMAT = """name: amdgpu_bo_move
 ID: 1525
@@ -438,6 +440,7 @@ class Stand:
                            "available_tracers": "function_graph function nop\n", "set_ftrace_filter": ALL, "set_ftrace_pid": "no pid\n", "trace": scenario().graph(),
                            "events/enable": "0\n", "events/amdgpu_dm/amdgpu_dm_atomic_check_finish/enable": "0\n", "events/amdgpu_dm/amdgpu_dm_atomic_check_finish/filter": "none\n",
                            "events/amdgpu/amdgpu_bo_move/enable": "0\n", "events/amdgpu/amdgpu_bo_move/filter": "none\n", "events/amdgpu/amdgpu_bo_move/format": MOVE_FORMAT,
+                           **{f"events/amdgpu_dm/amdgpu_dm_{x}_atomic_check/{f}": v for x in ("plane", "crtc") for f, v in (("enable", "0\n"), ("filter", "none\n"))},
                            **{f"options/{k}": f"{v}\n" for k, v in OPTIONS.items()},
                            **{f"per_cpu/cpu{n}/stats": f"entries: {100 + n}\noverrun: {n}\ncommit overrun: 0\nbytes: {5000 + n}\noldest event ts:  5000.000000\nnow ts:  5010.000000\n"
                                                          f"dropped events: {2 * n}\nread events: 0\n" for n in range(4)}})
@@ -482,7 +485,9 @@ def test_trace_start_records_in_an_instance_of_its_own_and_leaves_the_global_tra
     assert {k: stand.got(f"options/{k}") for k in OPTIONS} == {**{k: str(v) for k, v in OPTIONS.items()}, "funcgraph-abstime": "1", "funcgraph-proc": "1", "funcgraph-tail": "1", "funcgraph-retval": "1"}
     assert stand.got("events/amdgpu_dm/amdgpu_dm_atomic_check_finish/enable") == "1" and stand.got("events/amdgpu/amdgpu_bo_move/enable") == "1"
     assert stand.got("events/amdgpu/amdgpu_bo_move/filter") == "bo_size == 33423360" and stand.got("events/enable") == "0"
-    for words in ("tracer function_graph, return values: yes, functions: 9 of 9", "threads of kwin_wayland: 3 recorded, 2 of Mesa left out", "(bo_size == 33423360)",
+    assert stand.got("events/amdgpu_dm/amdgpu_dm_plane_atomic_check/enable") == "1" and stand.got("events/amdgpu_dm/amdgpu_dm_crtc_atomic_check/enable") == "1"
+    assert "IS MISSING" not in r.stdout
+    for words in ("tracer function_graph, return values: yes, functions: 10 of 10", "threads of kwin_wayland: 3 recorded, 2 of Mesa left out", "(bo_size == 33423360)",
                   "buffer: 16384 KiB for each of 4 CPUs, clock mono"):
         assert words in r.stdout, r.stdout
     assert stand.trace("status").returncode == 0
@@ -535,7 +540,7 @@ def test_trace_start_takes_a_kernel_that_has_two_functions_of_one_name(stand):
     grep = shutil.which("grep")
     shim(stand.bin, "grep", f'[ "$1" = "-vc" ] && {{ echo $(($({grep} "$@") + 1)); exit 0; }}\nexec {grep} "$@"\n')
     r = stand.trace("start")
-    assert r.returncode == 0 and stand.got("current_tracer") == "function_graph" and "functions: 9 of 9" in r.stdout, r
+    assert r.returncode == 0 and stand.got("current_tracer") == "function_graph" and "functions: 10 of 10" in r.stdout, r
 
 
 def test_trace_start_refuses_when_the_kernel_took_the_write_and_no_function(stand):
@@ -554,13 +559,14 @@ def test_trace_start_records_every_move_when_the_filter_is_refused_and_says_so(s
     shutil.rmtree(stand.fresh / "events/amdgpu_dm")
     r = stand.trace("start")
     assert r.returncode == 0 and "amdgpu_dm/amdgpu_dm_atomic_check_finish IS MISSING" in r.stdout
+    assert "amdgpu_dm/amdgpu_dm_plane_atomic_check IS MISSING; amdgpu_dm/amdgpu_dm_crtc_atomic_check IS MISSING" in r.stdout and stand.got("tracing_on") == "1"
 
 
 def test_trace_start_leaves_out_functions_that_this_kernel_cannot_trace(stand):
     have = stand.tracefs / "available_filter_functions"
     have.write_text("".join(x + "\n" for x in have.read_text().splitlines() if x.split()[0] not in (EVICT, VRAM_NEW)))
     r = stand.trace("start")
-    assert r.returncode == 0 and f"not traceable on this kernel and left out: {EVICT} {VRAM_NEW}" in r.stdout and "functions: 7 of 9" in r.stdout
+    assert r.returncode == 0 and f"not traceable on this kernel and left out: {EVICT} {VRAM_NEW}" in r.stdout and "functions: 8 of 10" in r.stdout
     assert stand.got("set_ftrace_filter").split() == [f for f in FUNCTIONS if f not in (EVICT, VRAM_NEW)]
     have.write_text("schedule\n")
     r = stand.trace("start")
@@ -610,7 +616,7 @@ def test_trace_stop_writes_the_trace_and_the_setup_and_removes_the_instance(stan
     setup = (tmp_path / "out/trace-setup.txt").read_text()
     for words in (f"kernel: {os.uname().release}", "instance: instances/tgos-ki82", "tracer: function_graph", "clock: mono", "buffer_size_kb: 16384", "  funcgraph-retval=1", "  funcgraph-abstime=1",
                   "  sleep-time=1", f"  {EVICT_ALLOC}\n", "threads (set_ftrace_pid): 1200 1240 1260", "  1240 DP-5", "  1250 kwin_wayla:cs0",
-                  "event amdgpu/amdgpu_bo_move: enable=1 filter=bo_size == 33423360", "event amdgpu_dm/amdgpu_dm_atomic_check_finish: enable=1 filter=none",
+                  "event amdgpu/amdgpu_bo_move: enable=1 filter=bo_size == 33423360", "event amdgpu_dm/amdgpu_dm_atomic_check_finish: enable=1 filter=none", "event amdgpu_dm/amdgpu_dm_plane_atomic_check: enable=1 filter=none",
                   "  cpu3 entries=103 overrun=3 commit_overrun=0 dropped_events=6 bytes=5003", "all CPUs: entries=406 overrun=6 dropped_events=12"):
         assert words in setup, words
     assert analyze.analyze(tmp_path / "out/trace.txt.xz")["atomic_ioctl"]["by_result"]["-22"] == 4          # what stop wrote is what analyze.py reads
@@ -892,7 +898,7 @@ def test_the_whole_experiment_one_thing_after_the_other(desk):
     for words in ("Settings: R=3 S=4 M=512 R2=2 BURST=0.3 TRACE_KIB=16384 BO_SIZE=33423360", "End: all steps ran", "raw/ is NOT for publication before somebody has looked at it",
                   "KWin: pids before '1200', after '1200'. Xwayland: pids before '1300', after '1300'.", '"commit_failed": 3', '"commit_invalid": 2', '"commit_nomem": 1', '"vram": 1234567',
                   "report of tearing: 1 turn", "report of vsync: 1 turn", "report of debug: 1 turn", "kernel trace of idle: tracer: function_graph; all CPUs: entries=406 overrun=6 dropped_events=12",
-                  "kernel trace of debug: tracer: function_graph", "refused commits (-22): 4; 4 came after a move off the card", "the kernel's atomic debug lines:", "  put back: yes",
+                  "kernel trace of debug: tracer: function_graph", "refused checks, tests and commits together (-22): 4; 4 came after a move off the card", "the kernel's atomic debug lines:", "  put back: yes",
                   "publish/: home folders, the account's name and the PC's name were replaced by ~, <user> and <host>; no file has them any more."):
         assert words in s, words
     assert s.count("function_graph, with return values") == 4 and s.count("vramfull.py check") == 2
@@ -904,7 +910,7 @@ def test_the_whole_experiment_one_thing_after_the_other(desk):
     assert "the kernel's debug value (drm.debug): 0\n" in before and "The kernel's debug value (drm.debug) before: 0; after: 0\n" in s
     raw = sorted(str(p.relative_to(desk.out / "raw")) for p in (desk.out / "raw").rglob("*") if p.is_file())
     assert raw == ["after.txt", "before.txt", "debug/atomic-debug-info.txt", "debug/atomic-debug.txt.xz", "debug/trace-setup.txt", "debug/trace.txt.xz",
-                   "gem-info-after.txt", "gem-info-before.txt", "idle/trace-setup.txt", "idle/trace.txt.xz", "programs-after.txt", "programs-before.txt",
+                   "gem-info-after.txt", "gem-info-before.txt", "idle/trace-setup.txt", "idle/trace.txt.xz", "programs-after.txt", "programs-before.txt", "task-names.txt",
                    "tearing/trace-setup.txt", "tearing/trace.txt.xz", "vsync/trace-setup.txt", "vsync/trace.txt.xz"]
     assert json.loads((desk.out / "analysis/tearing.json").read_text())["atomic_ioctl"]["by_result"]["-22"] == 4
     # What may be published: everything but raw/, with the setups of the traces, and no name in it.

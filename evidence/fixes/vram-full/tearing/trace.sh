@@ -9,6 +9,8 @@
 #   - the tracepoints amdgpu_dm/amdgpu_dm_atomic_check_finish (the result of the driver's check of each commit) and amdgpu/amdgpu_bo_move (each move of a buffer between
 #     the card's memory and the PC's), the latter only for buffers of BO_SIZE bytes, the size of one of KWin's pictures. With BO_SIZE=0 every move is recorded, of
 #     every size and of every program: the gentle test wants to see what else was moved, and it moves little;
+#   - the tracepoints amdgpu_dm/amdgpu_dm_plane_atomic_check and amdgpu_dm_crtc_atomic_check: which framebuffer each check was about, and whether as a tearing flip. They
+#     carry the same state pointer as the check's result, so each refusal can be tied to its picture. A kernel without them is said, and the rest is recorded;
 #   - with the tracer function_graph: the calls of the functions in FUNCTIONS below, with their durations and, where the kernel offers funcgraph-retval, their return values,
 #     and, where it offers funcgraph-args, their arguments (each call's record is 48 bytes longer then; FUNC_ARGS=no leaves them out).
 #     If function_graph cannot be used in an instance, the tracer "function" records the same calls without ends, durations and results.
@@ -29,8 +31,9 @@ BO_SIZE=${BO_SIZE:-33423360}
 COMPOSITOR=${COMPOSITOR:-kwin_wayland}
 FUNC_ARGS=${FUNC_ARGS:-yes}
 INSTANCE="$TRACEFS/instances/tgos-ki82"
-FUNCTIONS="drm_mode_atomic_ioctl amdgpu_dm_atomic_check drm_atomic_helper_prepare_planes amdgpu_dm_plane_helper_prepare_fb amdgpu_bo_pin ttm_bo_validate ttm_bo_evict_alloc ttm_bo_evict amdgpu_vram_mgr_new"
+FUNCTIONS="drm_mode_atomic_ioctl amdgpu_dm_atomic_check drm_atomic_helper_prepare_planes amdgpu_dm_plane_helper_prepare_fb amdgpu_dm_crtc_mem_type_changed amdgpu_bo_pin ttm_bo_validate ttm_bo_evict_alloc ttm_bo_evict amdgpu_vram_mgr_new"
 CHECK_EVENT=amdgpu_dm/amdgpu_dm_atomic_check_finish
+PICTURE_EVENTS="amdgpu_dm/amdgpu_dm_plane_atomic_check amdgpu_dm/amdgpu_dm_crtc_atomic_check"
 MOVE_EVENT=amdgpu/amdgpu_bo_move
 MOST_KIB=262144                         # per CPU; and all CPUs together may take a quarter of the free memory at most
 
@@ -82,7 +85,7 @@ graph_columns() {
 }
 
 start() {
-    local kib=${1:-16384} threads traced left_out cpus free found missing name field check_note filter_note tracer retval=no arguments="no (this kernel has no funcgraph-args)"
+    local kib=${1:-16384} threads traced left_out cpus free found missing name field event check_note filter_note tracer retval=no arguments="no (this kernel has no funcgraph-args)"
     case "$kib" in '' | *[!0-9]*) fail 2 "the buffer size has to be a number of KiB per CPU, not '$kib'" ;; esac
     { [ "$kib" -ge 1024 ] && [ "$kib" -le "$MOST_KIB" ]; } || fail 2 "the buffer size has to be between 1024 and $MOST_KIB KiB per CPU, not $kib"
     case "$BO_SIZE" in '' | *[!0-9]*) fail 2 "BO_SIZE has to be a number of bytes, not '$BO_SIZE'" ;; esac
@@ -112,12 +115,19 @@ start() {
     put trace_clock mono || fail 4 "the clock 'mono' could not be chosen (trace_clock)"
     put buffer_size_kb "$kib" || fail 4 "the buffer size could not be set (buffer_size_kb)"
 
-    # The two tracepoints.
+    # The tracepoints.
     if [ -e "$INSTANCE/events/$CHECK_EVENT/enable" ] && put "events/$CHECK_EVENT/enable" 1; then
         check_note="$CHECK_EVENT"
     else
         check_note="$CHECK_EVENT IS MISSING"
     fi
+    for event in $PICTURE_EVENTS; do
+        if [ -e "$INSTANCE/events/$event/enable" ] && put "events/$event/enable" 1; then
+            check_note="$check_note; $event"
+        else
+            check_note="$check_note; $event IS MISSING"
+        fi
+    done
     if [ -e "$INSTANCE/events/$MOVE_EVENT/enable" ]; then
         # The event's own description names the field that holds the size ("field:u64 bo_size; ...").
         field=$(awk '/^[[:space:]]*field:/ && $0 !~ /common_/ { name = $0; sub(/;.*/, "", name); sub(/.*[[:space:]]/, "", name); if (name ~ /size/) { print name; exit } }' "$INSTANCE/events/$MOVE_EVENT/format" 2>/dev/null)
@@ -248,7 +258,7 @@ stop() {
         echo "threads (set_ftrace_pid): $(tr '\n' ' ' <"$INSTANCE/set_ftrace_pid" 2>/dev/null)"
         echo "threads of $COMPOSITOR now (tid name):"
         compositor_threads | sed 's/^/  /'
-        for file in "$CHECK_EVENT" "$MOVE_EVENT"; do
+        for file in "$CHECK_EVENT" $PICTURE_EVENTS "$MOVE_EVENT"; do
             echo "event $file: enable=$(cat "$INSTANCE/events/$file/enable" 2>/dev/null) filter=$(cat "$INSTANCE/events/$file/filter" 2>/dev/null)"
         done
         # From the instance itself, not from what this call was given: what was recorded is what the filter let through.

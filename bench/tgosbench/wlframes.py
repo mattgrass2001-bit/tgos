@@ -248,16 +248,18 @@ class Window:
 
 def record(out: Path, seconds: float, fullscreen: bool = False, tearing: bool = False, pace: float = 0.0) -> dict:
     """Each shown picture is written at once, so whoever started this can see from the file that the picture stands still, and each change of the window's state too.
+    It ends when the program that started it is gone: a fullscreen window must not outlive its test.
     With `pace` a picture is drawn only when the compositor asked for one and `pace` seconds have passed since the last one was drawn."""
     w = Window(fullscreen, tearing)
     clock = time.CLOCK_MONOTONIC if w.clock is None else w.clock             # KWin says 1, the monotonic one; Weston may say 4 (the raw one)
     ahead = time.clock_gettime(clock) - time.monotonic()
     count = written = said = 0
+    parent = os.getppid()
     start = due = time.monotonic()                                           # due: the earliest time of the next picture; never in the future without --pace
     with open(out, "w", buffering=1) as f:
         f.write(f"# start={start:.6f}\n")
         try:
-            while (now := time.monotonic()) < start + seconds and not w.closed:
+            while (now := time.monotonic()) < start + seconds and not w.closed and os.getppid() == parent:
                 if w.ready and w.frame is None and w.free and now >= due:
                     w.draw(count)
                     count += 1

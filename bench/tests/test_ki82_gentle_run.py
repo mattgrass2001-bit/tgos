@@ -350,13 +350,13 @@ def test_the_trace_is_cut_into_the_turns_and_each_refused_check_is_set_beside_th
     assert b["picture_moves"]["off_the_card"] == 2 and b["picture_moves"]["back_to_the_card"] == 1 and b["first_refused_check_s"] is None
     assert {"task": "DP-5", "placement": "gtt -> vram", "events": 1} in b["picture_moves"]["by_task_and_placement"]
     assert b["gemwatch"]["samples"] == 1 and b["gemwatch"]["refused"]["checks"] == 0 and b["gemwatch"]["picture_sized_at_the_first_sample"] == {"GTT": 1, "VRAM": 1, "VRAM VISIBLE": 1}
-    assert s["what_this_cannot_tell"].startswith("The trace does not show WHICH buffer a commit flipped to")
+    assert s["what_this_cannot_tell"].startswith("Where a refused picture lay is known only for the checks counted")
     text = analyze.turns_table(s["turns"], s["turns_not_analyzed"], PICTURE)
     for words in ("00-tearing-A: 5000.000 to 5000.069 s; first sign: commit_failed at 5000.051 s; alarm: none", "3 ended with -22 (EINVAL), 0 with -12 (ENOMEM); 0: 23",
                   "moves of picture-sized buffers (33423360 bytes): 1 off the card, 0 back to it", "    python3: vram -> gtt, 1", "off the card: 1 (64 MiB)", "0.00025 s between them",
                   "refused checks (-22): 3 of 3 had at least one picture-sized buffer off the card (GTT, CPU or NONE) in the sample before; 0 had none",
                   "checks that passed (0): 2 of 23 had at least one", "    the sample before, 3 checks: pinned 1 VRAM VISIBLE; shown earlier in this turn: 1 GTT; others: 1 VRAM",
-                  "NOT ANALYZED: 02-vsync-A has no result.json", "The trace does not show WHICH buffer a commit flipped to"):
+                  "NOT ANALYZED: 02-vsync-A has no result.json", "Where a refused picture lay is known only for the checks counted"):
         assert words in text, words
     assert "NOTE: picture-sized buffers were off the card at this turn's first sample already" in text.split("01-tearing-B")[1] and "NOTE" not in text.split("01-tearing-B")[0]
 
@@ -387,6 +387,97 @@ def test_the_tool_takes_the_two_new_files_and_leaves_its_old_output_alone(tmp_pa
     assert analyze.main([str(tmp_path / "trace.txt"), "--gemwatch", str(tmp_path / "none.csv")]) == 2
 
 
+def checked(state: int, fb: int, tearing: bool, res: int) -> tuple:
+    """The driver's check of one commit with its three kinds of events, as amdgpu_dm_trace.h of Linux 7.3.6 prints them: the picture's plane, a cursor's plane, the screen, the result."""
+    plane = (f"amdgpu_dm_plane_atomic_check: plane_id={{0}} plane_type={{1}} plane_state=00000000aaaa{{0:04x}} state=00000000bbbb{state:04x} crtc_id=80 fb(id={{2}} fmt=XR30 planes=1 mod=144115188352748549) "
+             "fence=0000000000000000 crtc_x=0 crtc_y=0 crtc_w=3840 crtc_h=2160 src_x=0 src_y=0 src_w=3840 src_h=2160 alpha=65535 pixel_blend_mode=0 rotation=1 zpos=0 normalized_zpos=0 "
+             "color_encoding=0 color_range=0 visible=1")
+    crtc = (f"amdgpu_dm_crtc_atomic_check: crtc_id=80 crtc_state=00000000cccc{state:04x} state=00000000bbbb{state:04x} commit=0000000000000000 changed(planes=1 mode=0 active=0 conn=0 zpos=0 color_mgmt=0) "
+            f"state(enable=1 active=1 async_flip={int(tearing)} vrr_enabled=0 self_refresh_active=0 no_vblank=0) mask(plane=1 conn=1 enc=1)")
+    end = f"amdgpu_dm_atomic_check_finish: state=00000000bbbb{state:04x} res={res} async_update=0 allow_modeset=0"
+    return (base.CHECK, res % (1 << 32), [("event", x) for x in (crtc, plane.format(50, 1, fb), plane.format(60, 2, 999), end)], 900)
+
+
+def picture_trace(events: bool = True, addresses: bool = True) -> str:
+    """Six refused checks of tearing flips in one turn, with everything that can be known about where their pictures lay."""
+    k, ms, t = base.Kernel(), 1_000_000, base.T0
+    states = iter(range(1, 100))
+    X, Y, Z = "0xffff8881aaaa0000", "0xffff8881bbbb0000", "0xffff8881cccc0000"
+    pinned = []
+
+    def refuse(at: int, fb: int, pid: int = base.COMMIT) -> None:
+        k.run(pid, 5 if pid == base.COMMIT else 2, at, (base.IOCTL, base.AS_INT, [checked(next(states), fb, True, -22)], 300))
+
+    def show(at: int, fb: int, address: str, *inside: tuple) -> None:
+        pinned.append(address)
+        k.run(base.COMMIT, 5, at, (base.IOCTL, 0, [checked(next(states), fb, False, 0), (base.PREPARE, 0, [(base.PREPARE_FB, 0, [(base.PIN, 0, [(base.VALIDATE, 0, [*inside], 300)], 200)], 200)], 100)], 900))
+
+    k.run(base.GAME, 7, t + 10 * ms, base.move(base.BO_A, 2, 1))
+    refuse(t + 10 * ms + 250_000, 70)                                         # 1: a quarter of a millisecond after its picture left, which gemwatch.py's samples cannot see
+    refuse(t + 12 * ms, 70, base.MAIN)                                        # 2: KWin's silent test of the next frame, on the other thread
+    show(t + 14 * ms, 70, X, base.move(base.BO_B, 2, 1), base.move(base.BO_A, 1, 2))          # its pin pushes another picture out and brings this one back
+    refuse(t + 20 * ms, 70)                                                   # 3: this one lay ON the card
+    show(t + 22 * ms, 70, X)
+    refuse(t + 24 * ms, 71)                                                   # 4: the same buffer under another number: only the pin's address says so. On the card too
+    show(t + 26 * ms, 71, X)
+    refuse(t + 30 * ms, 72)                                                   # 5: pinned later, and no move of its buffer was ever seen
+    show(t + 32 * ms, 72, Y)
+    refuse(t + 40 * ms, 73)                                                   # 6: never seen again in this turn; the next turn's commit does not count for it
+    show(t + 200 * ms, 73, Z, base.move(base.BO_C, 1, 2))
+    text = k.graph()
+    if addresses:
+        for address in pinned:
+            text = text.replace("amdgpu_bo_pin [amdgpu]()", f"amdgpu_bo_pin [amdgpu](bo={address}, domain=0x4)", 1)
+    return text if events else "".join(x for x in text.splitlines(keepends=True) if "plane_atomic_check:" not in x and "crtc_atomic_check:" not in x)
+
+
+def refused_ones(tmp_path: Path, text: str) -> tuple[dict, str]:
+    (tmp_path / "trace.txt").write_text(text)
+    if not (tmp_path / "run").exists():
+        turn(tmp_path / "run", "00-tearing-A", 5000.0, 5000.1)
+    s = analyze.analyze(tmp_path / "trace.txt", turns_of=tmp_path / "run")
+    assert s["lines_not_understood"] == 0
+    return s["turns"][0], analyze.turns_table(s["turns"], s["turns_not_analyzed"], PICTURE)
+
+
+def test_each_refused_check_is_tied_to_its_picture_and_to_where_that_lay(tmp_path):
+    t, text = refused_ones(tmp_path, picture_trace())
+    q = t["refused_pictures"]
+    assert [(x["framebuffers"], x["tearing"], x["picture_lay_in"], x["task"]) for x in q["each"]] == [
+        ([70], True, "gtt", "DP-5"), ([70], True, "gtt", "kwin_wa"), ([70], True, "vram", "DP-5"), ([71], True, "vram", "DP-5"), ([72], True, None, "DP-5"), ([73], True, None, "DP-5")]
+    assert {k: v for k, v in q.items() if k != "each"} == {"checks": 6, "of_tearing_flips": 6, "off_the_card": 2, "ON_THE_CARD": 2, "not_known": 2, "not_known_and_pinned_later_without_a_move": 1}
+    assert t["refused_checks_by_task"] == {"DP-5": 5, "kwin_wa": 1}
+    for words in ("6 of 6 refused checks were tearing flips; their picture lay off the card in 2, ON the card in 2, not known in 2 (1 of these were pinned later without a move",
+                  "A REFUSED PICTURE ON THE CARD WOULD REFUTE THE EXPLANATION", "the refused checks (-22) by task: {'DP-5': 5, 'kwin_wa': 1} (tests and commits;"):
+        assert words in text, words
+
+
+def test_what_the_trace_cannot_say_about_a_refused_picture_is_not_guessed(tmp_path):
+    q = refused_ones(tmp_path, picture_trace(addresses=False))[0]["refused_pictures"]          # without funcgraph-args the fourth one's buffer is not known
+    assert (q["off_the_card"], q["ON_THE_CARD"], q["not_known"], q["not_known_and_pinned_later_without_a_move"]) == (2, 1, 3, 2)
+    t, text = refused_ones(tmp_path, picture_trace(events=False))
+    assert t["refused_pictures"] is None and t["check_finish"]["-22"] == 6 and "the refused picture itself: NOT KNOWN, the trace has no amdgpu_dm_plane_atomic_check" in text
+
+
+def test_the_names_of_other_programs_go_into_their_own_file_only(tmp_path, capsys):
+    k = base.scenario()
+    k.comm[base.GAME] = "SecretGame.exe"
+    k.comm[4100] = "OtherSecret"
+    k.run(4100, 8, base.T0 + 60_000_000, base.move(base.BLOCK, 2, 1, 64 << 20))                         # it moved a buffer of another size only
+    (tmp_path / "trace.txt").write_text(k.graph())
+    turn(tmp_path / "run", "00-tearing-A", 5000.0, 5000.2)
+    (tmp_path / "setup.txt").write_text("threads (set_ftrace_pid): 1200\nthreads of kwin_wayland now (tid name):\n  1240 DP-5\nevent x: enable=1\n  4000 no thread of KWin\n")
+    names = tmp_path / "task-names.txt"
+    for n in range(2):                                                        # the second trace gets the same numbers, although the other program comes first in it
+        if n:
+            k.run(4100, 8, base.T0, base.move(base.BLOCK, 2, 1, 64 << 20))
+            (tmp_path / "trace.txt").write_text(k.graph())
+        assert analyze.main([str(tmp_path / "trace.txt"), "--json", str(tmp_path / f"{n}.json"), "--turns", str(tmp_path / "run"), "--task-names", str(names), "--own-threads", str(tmp_path / "setup.txt")]) == 0
+        out = capsys.readouterr().out + (tmp_path / f"{n}.json").read_text()
+        assert "Secret" not in out and "task 1" in out and "task 2" in out and "DP-5" in out and "kwin_wa" in out
+        assert names.read_text().splitlines()[1:] == ["task 1\tSecretG", "task 2\tOtherSe"]
+
+
 # ------------------------------------------------------------------------------------------------ run-on-pc.sh, PLAN=gentle
 GENTLE_STUB = r'''
 import json, os, shlex, signal, subprocess, sys, time
@@ -396,6 +487,11 @@ def log(word):
     with open(state / "calls", "a") as f:
         f.write(f"{time.time():.4f} {word} vramgentle {' '.join(sys.argv[1:])}\n")
 what, args = sys.argv[1], sys.argv[2:]
+if "--check-options" in args:                             # nothing is started: not a call that counts
+    if "--wrong" in args or "--after-sign-mib" in args and int(args[args.index("--after-sign-mib") + 1]) > 192:
+        print("vramgentle: these options do not go together", file=sys.stderr)
+        sys.exit(1)
+    sys.exit(0)
 if what == "report":
     print(f"gentle report of {Path(args[0]).name}: {len(list(Path(args[0]).glob('*/result.json')))} turns")
     sys.exit(0)
@@ -495,6 +591,7 @@ class GentleDesk(base.Desk):
         (tmp / "gentle.py").write_text(GENTLE_STUB)
         base.shim(self.bin, "sudo", SUDO)
         base.shim(self.bin, "systemctl", SYSTEMCTL)
+        base.shim(self.bin, "journalctl", 'case "$*" in *--output=json*) cat "$STATE/journal.json" 2>/dev/null; exit 0 ;; *) cat "$STATE/journal" ;; esac\n')
         (self.sys / "kernel/debug/dri/0000:03:00.0/amdgpu_gem_info").write_text(LIST)
         for link in ("1", "129"):
             (self.sys / "kernel/debug/dri" / link).symlink_to("0000:03:00.0")
@@ -562,7 +659,7 @@ def test_the_gentle_plan_one_thing_after_the_other(desk):
                   "  All 3 programs that held buffers before the test still ran afterwards with the same process id.",
                   "vramgentle.py report main:\ngentle report of main: 6 turns", "gentle report of through: 2 turns", "gentle report of debug: 1 turns", "kernel trace of main: tracer: function_graph",
                   "the compositor's buffers during main (gemwatch/main.csv): # end: the stop file is there", "======== per turn", "00-tearing-A: ", "05-vsync-B: ",
-                  "The trace does not show WHICH buffer a commit flipped to", "the kernel's atomic debug lines:", "  put back: yes",
+                  "Where a refused picture lay is known only for the checks counted", "the kernel's atomic debug lines:", "  put back: yes",
                   "publish/: home folders, the account's name and the PC's name were replaced"):
         assert words in s, words
     assert "The debug turn was not run" not in s and "alice" not in s
@@ -686,10 +783,73 @@ def test_nothing_is_run_when_the_compositors_buffers_cannot_be_read(desk):
 
 @pytest.mark.parametrize("env, words", [({"BURST": "5.5"}, "BURST has to be more than 0 and at most 5 seconds"), ({"BURST": "3s"}, "BURST has to be a number of seconds"),
                                         ({"TRACE_BO_SIZE": "all"}, "have to be whole numbers"), ({"GEMWATCH_SECONDS": "1e3"}, "have to be whole numbers"),
-                                        ({"THROUGH_MIB": "64.5"}, "have to be whole numbers"), ({"THROUGH_MIB": "257"}, "THROUGH_MIB is at most 256")])
+                                        ({"THROUGH_MIB": "64.5"}, "have to be whole numbers"), ({"THROUGH_MIB": "257"}, "THROUGH_MIB is at most 256"),
+                                        ({"THROUGH_MIB": "256"}, "THROUGH_MIB=256 is not possible with these options"), ({"GENTLE_ARGS": "--wrong"}, "vramgentle.py does not take GENTLE_ARGS='--wrong'")])
 def test_wrong_settings_of_the_gentle_plan_are_refused_before_anything_starts(desk, env, words):
     code, out, err = desk.run(**env)
-    assert code == 2 and words in err and desk.called() == [] and not desk.out.exists()
+    assert code == 2 and words in err and [x for x in desk.called() if x != "sudo true"] == [] and not desk.out.exists()
+
+
+@pytest.mark.parametrize("through, code", [("192", 0), ("193", 1), ("256", 1)])
+def test_the_real_driver_says_which_through_mib_its_time_allows(tmp_path, through, code):
+    r = subprocess.run([sys.executable, "bench/vramgentle.py", "run", "--check-options", "--after-sign-mib", through, "--out", str(tmp_path / "x")], cwd=base.REPO, capture_output=True, text=True, timeout=60)
+    assert r.returncode == code and not (tmp_path / "x").exists() and (code == 0 or "--after-sign-mib" in r.stderr), r
+
+
+HARM = json.dumps({"_COMM": "systemd-coredum", "MESSAGE_ID": "fc2e22bc6ee647b6b90729ab34a250b1", "MESSAGE": "Process 4000 (SecretGame) of user 1000 dumped core."})
+
+
+def test_harm_between_two_runs_ends_everything(desk):
+    """vramgentle.py looks at the journal while it runs. A program that dies between two runs is seen by this script."""
+    p = desk.start()
+    assert base.until(lambda: any(x.startswith("vramgentle run --out") for x in desk.called()), 30)
+    (desk.state / "journal.json").write_text(HARM + "\n")
+    out, err = p.communicate(timeout=60)
+    assert p.returncode == 21 and desk.steps() == [*MAIN, *END] and desk.nothing_left(), (p.returncode, out, err)
+    assert "End: harm since the experiment began: the journal has a line of the kind dumped_core" in desk.summary() and "Secret" not in desk.summary()
+
+
+def test_harm_after_the_last_run_is_an_alarm_too(desk):
+    p = desk.start()
+    assert base.until(lambda: any("--at-first-sign" in x for x in desk.called()), 60)
+    (desk.state / "journal.json").write_text(HARM + "\n")
+    assert p.wait(60) == 21 and desk.steps() == [*MAIN, *THROUGH, *DEBUG, *END] and "End: harm since the experiment began" in desk.summary()
+
+
+def test_ctrl_z_does_not_stop_the_script_with_the_card_full(desk):
+    p = subprocess.Popen(["bash", str(TOOLS / "run-on-pc.sh"), str(desk.out)], cwd=base.REPO, env=desk.env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         process_group=0)                                     # a group of its own in this session: the kernel does not stop a group that has no parent in its session
+    assert base.until(lambda: any(x.startswith("vramgentle run --out") for x in desk.called()), 30)
+    os.killpg(p.pid, signal.SIGTSTP)                                          # as the terminal does: the whole group
+    try:
+        code = p.wait(60)
+    except subprocess.TimeoutExpired:
+        os.killpg(p.pid, signal.SIGKILL)
+        code = "it was stopped"
+    assert code == 0 and desk.steps() == [*MAIN, *THROUGH, *DEBUG, *END]
+
+
+def test_no_name_of_a_program_or_of_the_account_is_published(desk):
+    """The trace's tasks are numbered; the names are in raw/ only. A home folder in the balloon's log is replaced; the number of an account may stay."""
+    k = base.scenario()
+    k.comm[base.GAME] = "SecretGame.exe"
+    (desk.fresh / "trace").write_text(k.graph())
+    p = desk.start()
+    assert base.until(lambda: (desk.out / "main/00-tearing-A").exists(), 30)
+    (desk.out / "main/00-tearing-A/balloon.csv").write_text("# charge is read from /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/tgosvramtest.slice/dmem.current\n# started in /var/home/alice/tgos\n")
+    assert p.wait(60) == 0
+    published = {str(f.relative_to(desk.out / "publish")): f.read_text() for f in (desk.out / "publish").rglob("*") if f.is_file()}
+    assert not [n for n, text in published.items() if "SecretG" in text or "alice" in text]
+    assert "task 1" in published["analysis/main.txt"] and "task 1" in published["analysis/main.json"]
+    assert "task 1\tSecretG" in (desk.out / "raw/task-names.txt").read_text() and not [n for n in published if "task-names" in n]
+    assert published["main/00-tearing-A/balloon.csv"].startswith("# charge is read from /sys/fs/cgroup/user.slice/user-1000.slice/") and published["main/00-tearing-A/balloon.csv"].endswith("# started in ~/tgos\n")
+
+
+def test_the_summary_counts_the_ring_buffers_without_a_place(desk):
+    p = desk.start()
+    assert base.until(lambda: any(x.startswith("vramgentle run --out") for x in desk.called()), 30)
+    (desk.sys / "kernel/debug/dri/0000:03:00.0/amdgpu_gem_info").write_text(LIST.replace("\t\t0x00000002:      1048576 byte UNKNOWN\n", "\t\t0x00000002:     11010048 byte NONE NO_CPU_ACCESS\n\t\t0x00000003:     11010048 byte VRAM\n"))
+    assert p.wait(60) == 0 and "that have no place: before 1, after 2." in desk.summary()
 
 
 def test_the_gentle_plan_does_not_start_beside_another_run_or_without_root(desk):
