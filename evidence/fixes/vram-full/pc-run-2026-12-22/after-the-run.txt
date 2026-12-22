@@ -1,0 +1,37 @@
+Readings on the development PC after the full-card test (PHYSICAL), 2026-12-22, 06:52 to 06:54 UTC, as the session on the PC reported them. The commands' raw output was not kept.
+
+1. The service's program (commit 22d08d0c, before the review's corrections), started with systemd-run --user, Type=oneshot, RemainAfterExit=yes, and its stop command as ExecStop=.
+   app.slice/dmem.low was 17095983104 throughout.
+
+   step                      session.slice/dmem.low   result
+   before                    0
+   start                     17095983104              success, 23.8 ms
+   start, a second time      17095983104              success, 20 ms, "the desktop is protected already. Left as it is."
+   stop of the unit          0                        success, 22 ms
+   stop, a second time       0                        success, prints nothing
+
+   systemd-analyze --user verify of the unit: only "Command /usr/libexec/tgos/tgos-desktop-vram is not executable: No such file or directory" (it was not installed).
+   Seconds after the start of the PC at which the units of this session had become active: dmemcg-booster-user.service 28.762, graphical-session-pre.target 28.766, KWin 28.772,
+   plasmashell 29.493, plasma-foreground-booster.service 29.541, graphical-session.target 29.782.
+
+2. Graphics memory in use, MiB
+   06:52:19   on the card 739, in the PC's memory 2476
+   06:53:26   on the card 766, in the PC's memory 2482
+   (before the test: 1479 on the card; 559 in the PC's memory at the first sample of the trial)
+
+   dmem.current, on the card only: root 739, user.slice 682, session.slice 520 (KWin 354, plasmashell 166), app.slice 161
+
+   Per program from /proc/PID/fdinfo, each client counted once; KWin's cannot be read without root
+   program                    clients  total-vram  shared-vram  evicted-vram  total-gtt  memory-vram  memory-gtt
+   an Electron program        2        408         192          61            10         3245         71
+   plasmashell                1        550         121          353           38         744          391
+   Xwayland                   2        76          49           65            12         21           77
+   all others                 6        567         144          504           86         116          591
+   sum                        11       1602        506          983           146        4126         1129
+   memory-vram is wrong here: 3245 MiB for one program while the whole card had 739 MiB in use. memory-gtt may be wrong for the same reason.
+   2476 MiB less 1129 MiB leaves about 1.3 GiB that no readable program accounts for.
+
+3. Graphics memory in use without the filling program's part on the card (first sample of each turn: vram + gtt - load in samples.jsonl), against KWin's graphics resets so far
+   trial/00-A 2197 (0)   trial/01-B 2382 (2)   run/00-A 2399 (2)   run/01-B 2389 (3)   run/02-B 2372 (3)   run/03-A 2363 (3)   run/04-A 2480 (4)
+   run/05-B 3015 (8)     run/06-B 3029 (8)     run/07-A 3017 (8)   run/08-A 3261 (10)  run/09-B 3243 (10)  06:52:56 3216 (10)
+   Straight line: 2108 MiB + 112 MiB per reset, r2 0.98.

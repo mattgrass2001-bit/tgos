@@ -1,0 +1,32 @@
+
+as TGOS and Bazzite are today: 97.9% of the card used
+  the game may push out kwin:          yes, in the first round
+  the game may push out plasmashell:   yes, in the first round
+  the game may push out browser:       yes, in the first round
+  the game may push out chat app 2:    yes, in the first round
+  KWin may push out the game:    only in the last round
+  a new buffer of the game / of KWin counts as protected: True / True
+
+session.slice protected (dmem.low = the whole card): 97.9% of the card used
+  the game may push out kwin:          only in the last round
+  the game may push out plasmashell:   only in the last round
+  the game may push out browser:       yes, in the first round
+  the game may push out chat app 2:    yes, in the first round
+  KWin may push out the game:    only in the last round
+  a new buffer of the game / of KWin counts as protected: True / True
+
+session.slice protected up to 1 GiB: 97.9% of the card used
+  the game may push out kwin:          only in the last round
+  the game may push out plasmashell:   only in the last round
+  the game may push out browser:       yes, in the first round
+  the game may push out chat app 2:    yes, in the first round
+  KWin may push out the game:    only in the last round
+  a new buffer of the game / of KWin counts as protected: True / True
+
+session.slice and KWin's service protected up to 512 MiB: 97.9% of the card used
+  the game may push out kwin:          only in the last round
+  the game may push out plasmashell:   yes, in the first round
+  the game may push out browser:       yes, in the first round
+  the game may push out chat app 2:    yes, in the first round
+  KWin may push out the game:    only in the last round
+  a new buffer of the game / of KWin counts as protected: True / True

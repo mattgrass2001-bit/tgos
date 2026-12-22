@@ -1,0 +1,35 @@
+PHYSICAL, the development PC (Radeon RX 9070 XT), TGOS 0.1.8, kernel 7.3.6-ogc4.1.fc45, read without root on 2026-12-22 at 03:50:55 UTC, nothing changed.
+Idle desktop, no game. Names of programs are given by kind. Packages: dmemcg-booster 0.1.3, kcgroups-dmemcg 0.2, plasma-foreground-booster-dmemcg 0.2, kwin 6.8.4,
+mesa 26.3.1, terra-xorg-x11-server-Xwayland 26.0.99.903. dmemcg-booster-system, dmemcg-booster-user and plasma-foreground-booster were active.
+Screen: 3840x2160 at 240 Hz, scale 1.75, HDR and wide colours on, variable refresh rate off (the mode during the two failures was not recorded).
+
+dmem.capacity: drm/0000:03:00.0/vram 17095983104   ("FULL" below). dmem.min is 0 and dmem.max is max everywhere.
+
+group                                              dmem.low   dmem.current
+/user.slice                                        FULL       2238218240
+  user-N.slice                                     FULL       2238218240
+    user@N.service                                 FULL       2199367680
+      session.slice                                0          771186688
+        plasma-kwin_wayland.service                0          408309760     (kwin_wayland, its wrapper and Xwayland)
+        plasma-plasmashell.service                 0          362876928
+      background.slice                             0          49172480
+        plasma-polkit-agent.service                FULL       49172480
+      app.slice                                    FULL       980447232
+        [launcher].service                         FULL       233840640
+        [chat app 1].service                       0          13209600
+        [browser].scope                            0          276770816
+        [chat app 2].service                       0          456626176
+        [chat app 2].scope                         FULL       0
+/system.slice                                      FULL       24576
+57 more groups (system units, mounts, containers): FULL, 0
+
+dmem.peak since each group was made: user@N.service 8697253888, session.slice 1073373184, plasma-kwin_wayland.service 742551552,
+plasma-plasmashell.service 391303168, app.slice 7357779968
+
+mem_info_vram_used 2331361280 of 17095983104, mem_info_gtt_used 176381952 of 16535855104, mem_info_vis_vram_total 17095983104
+
+Kernel and KWin messages per start, 19 starts from 2026-12-11 to 2026-12-22 (10 with kernel 7.3.5-ogc3.1, 9 with 7.3.6-ogc4.1). Two starts have any:
+                                    pin failed   "Not enough memory for command submission"   KWin's commit: "Cannot allocate memory"   "Invalid argument"
+2026-12-14 14:34 (kernel 7.3.5)     4            6                                            3                                         0
+2026-12-20 20:21 (kernel 7.3.6)     7            0                                            6                                         11
+"Device or resource busy" (37 in 5 starts) and "Permission denied" (1 or 2 in most starts) also occur in starts without a failure.

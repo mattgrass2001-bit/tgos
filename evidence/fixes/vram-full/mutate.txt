@@ -1,0 +1,76 @@
+noticed     v01 arms swapped: test_a_run_alternates_restores_and_reports
+noticed     v02 0 put back instead of the old value: test_a_run_alternates_restores_and_reports
+noticed     v03 signals not handled: test_the_setting_goes_back_however_the_test_is_ended[signals0-True-False]
+noticed     v04 load not favoured: test_a_run_alternates_restores_and_reports
+noticed     v05 load in session.slice: test_the_programs_run_where_games_do_and_within_8_gib
+noticed     v06 no memory limit on the programs: test_the_programs_run_where_games_do_and_within_8_gib
+noticed     v07 no kill for a program that stays: test_a_program_that_ignores_the_end_is_killed
+noticed     v08 standstill limit 150 s: test_a_picture_that_stands_still_ends_the_turn_and_the_load
+noticed     v09 a load that never ends is waited for: test_what_ends_a_turn_is_named_and_no_further_turn_starts[import
+noticed     v10 no check that the setting can be written: test_a_setting_that_this_account_may_not_write_is_a_refusal
+noticed     v11 columns A and B swapped: test_a_run_alternates_restores_and_reports
+noticed     v12 stopped turns not named: test_the_report_compares_only_turns_that_ran_to_their_end
+noticed     v13 'never full' only below 50 %: test_the_report_compares_only_turns_that_ran_to_their_end
+noticed     v14 KWin's least memory is the most: test_a_run_alternates_restores_and_reports
+noticed     v15 wrong words for the end of Xwayland: test_the_end_of_xwayland_ends_the_test_and_is_in_the_report
+noticed     v16 free memory limit 4000 MiB: test_a_run_is_refused_and_says_why[<lambda>-Only
+noticed     v17 journal read for no time at all: test_a_run_alternates_restores_and_reports
+noticed     v18 the run goes on without Xwayland: test_the_end_of_xwayland_ends_the_test_and_is_in_the_report
+noticed     v19 card use limit 95 %: test_a_run_is_refused_and_says_why[<lambda>-36%
+noticed     v20 the window's end not noticed: test_what_ends_a_turn_is_named_and_no_further_turn_starts[\nimport
+noticed     k01 no end by itself: test_the_window_records_when_pictures_were_shown[0]
+noticed     k02 any card: test_only_the_wanted_kind_of_card_is_used
+noticed     k03 only the first block written: test_a_frame_writes_its_blocks_in_16_submissions_and_waits_for_the_third_last
+noticed     k04 always the first fence: test_a_frame_writes_its_blocks_in_16_submissions_and_waits_for_the_third_last
+noticed     k05 memory freed while in use: test_the_filling_program_grows_holds_churns_and_gives_back[99-10-0]
+noticed     k06 full only at the end: test_the_filling_program_grows_holds_churns_and_gives_back[99-10-0]
+noticed     k07 memory given back is not taken again: test_the_filling_program_grows_holds_churns_and_gives_back[99-10-0]
+noticed     w01 dropped pictures count as shown: test_the_window_records_when_pictures_were_shown[0]
+noticed     w02 clock difference left in: test_the_window_records_when_pictures_were_shown[4]
+noticed     w03 wrong answer to configure: test_the_window_records_when_pictures_were_shown[1]
+noticed     w04 no answer to a ping: test_the_window_records_when_pictures_were_shown[1]
+noticed     w05 closed window ignored: test_a_closed_window_ends_the_recording
+noticed     w06 draws before it is asked: test_the_window_records_when_pictures_were_shown[1]
+noticed     n01 the guard does nothing: test_the_setting_goes_back_however_the_test_is_ended[signals2-False-False]
+noticed     n02 a signal cuts the step: test_the_setting_goes_back_however_the_test_is_ended[signals0-True-False]
+noticed     n03 the wish to stop is ignored in a turn: test_the_setting_goes_back_however_the_test_is_ended[signals1-False-False]
+noticed     n04 the run goes on after the wish to stop: test_the_setting_goes_back_however_the_test_is_ended[signals0-True-False]
+noticed     n05 a setting that stays is not said: test_a_setting_that_cannot_be_put_back_is_said_loudly
+noticed     n06 the memory limit is not read back: test_a_program_without_its_memory_limit_ends_the_run[wlframes]
+noticed     n07 swap allowed: test_the_programs_run_where_games_do_and_within_8_gib
+noticed     n08 no limit for what leaves the card: test_a_run_is_refused_and_says_why[<lambda>-Up
+noticed     n09 a game that starts later is not seen: test_a_game_that_starts_meanwhile_ends_the_test
+noticed     n10 failed turns are compared: test_what_ends_a_turn_is_named_and_no_further_turn_starts[import
+noticed     n11 a failed load is not named: test_the_report_compares_only_turns_that_ran_to_their_end
+noticed     n12 the end of Xwayland is not in the report: test_the_end_of_xwayland_ends_the_test_and_is_in_the_report
+noticed     n13 no word that the fault did not happen: test_a_run_alternates_restores_and_reports
+noticed     n14 one submission per frame: test_a_frame_writes_its_blocks_in_16_submissions_and_waits_for_the_third_last
+noticed     n15 the fence on the first part: test_a_frame_writes_its_blocks_in_16_submissions_and_waits_for_the_third_last
+noticed     n16 the log only at the end: test_a_refused_submission_is_an_error_and_the_log_is_kept
+noticed     n17 the screen may lock: test_the_window_records_when_pictures_were_shown[1]
+noticed     n19 the guard dies with the shell: test_the_setting_goes_back_however_the_test_is_ended[signals3-False-True]
+noticed     n20 fills the card behind a locked screen: test_without_pictures_the_card_is_not_filled
+noticed     n21 a game that starts in a turn is not seen: test_what_ends_a_turn_is_named_and_no_further_turn_starts[\nimport
+noticed     n22 goes on after KWin's end: test_what_ends_a_turn_is_named_and_no_further_turn_starts[import
+noticed     n23 a leftover is taken for the old setting: test_a_leftover_of_an_earlier_run_is_not_taken_for_the_old_setting
+noticed     n24 an unreadable journal counts as no message: test_the_report_says_when_the_fault_did_not_happen
+noticed     n25 success although no turn counts: test_what_ends_a_turn_is_named_and_no_further_turn_starts[import
+noticed     n18 Wine's long name not cut: test_a_run_is_refused_and_says_why[<lambda>-Wine
+58 of 58 noticed; the unchanged copy passes
+
+k01 was "noticed" above by an unsteady test that has nothing to do with it. That test was corrected, and the faults near it were planted again:
+
+noticed     k01 no end by itself: test_a_refused_submission_is_an_error_and_the_log_is_kept
+noticed     w01 dropped pictures count as shown: test_the_window_records_when_pictures_were_shown[0]
+noticed     w02 clock difference left in: test_the_window_records_when_pictures_were_shown[4]
+noticed     w03 wrong answer to configure: test_the_window_records_when_pictures_were_shown[1]
+noticed     w04 no answer to a ping: test_the_window_records_when_pictures_were_shown[1]
+noticed     w05 closed window ignored: test_a_closed_window_ends_the_recording
+noticed     w06 draws before it is asked: test_the_window_records_when_pictures_were_shown[1]
+7 of 7 noticed; the unchanged copy passes
+
+Then its count of dropped pictures was made exact:
+
+noticed     w01 dropped pictures count as shown: test_the_window_records_when_pictures_were_shown[1]
+noticed     w06 draws before it is asked: test_the_window_records_when_pictures_were_shown[1]
+2 of 2 noticed; the unchanged copy passes

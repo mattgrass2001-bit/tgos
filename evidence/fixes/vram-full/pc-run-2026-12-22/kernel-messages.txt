@@ -1,0 +1,86 @@
+Messages of the kernel (all of them were from amdgpu), KWin and Xwayland during the full-card test on the development PC (PHYSICAL), 2026-12-22, times in UTC.
+From the first small trial (06:40:41) to the checks after the run (06:48:11). Kernel addresses are replaced by PTR and other programs' names by their kind. Xwayland wrote nothing.
+All lines, one by one, are in kernel-messages-all.txt.xz.
+
+1. By kind
+
+ 1121  06:41:10 to 06:47:14  kernel: amdgpu: PTR pin failed
+ 1121  06:41:10 to 06:47:14  kernel: [drm:amdgpu_dm_plane_helper_prepare_fb [amdgpu]] *ERROR* Failed to pin framebuffer: -ENOMEM
+  949  06:41:10 to 06:47:14  kwin_wayland: Atomic commit failed: Cannot allocate memory
+  100  06:41:12 to 06:46:27  kwin_wayland: Could not delete texture because no context is current
+   83  06:41:10 to 06:47:01  kernel: amdgpu: [drm] *ERROR* Not enough memory for command submission!
+   43  06:41:12 to 06:46:27  kwin_wayland: Could not delete framebuffer because no context is current
+   27  06:41:12 to 06:46:27  kwin_wayland: Could not delete shader because no context is current
+   18  06:41:12 to 06:46:27  kwin_wayland: Could not delete render time query because no context is current
+   14  06:41:11 to 06:47:14  kernel: amdgpu: VM memory stats for proc X task X is non-zero when fini
+   10  06:41:12 to 06:46:27  kwin_wayland: A graphics reset of an unknown cause occurred.
+   10  06:41:12 to 06:46:27  kwin_wayland: Could not delete vertex buffer because no context is current
+   10  06:41:12 to 06:46:27  kwin_wayland: Could not delete index buffer because no context is current
+    6  06:41:12 to 06:42:38  kwin_wayland: EglGbmLayerSurface::renderTestBuffer: failed to make opengl context current
+    3  06:41:12 to 06:42:38  kwin_wayland: Failed to find a working output layer configuration: preparing rendering failed
+    3  06:41:12 to 06:42:38  kwin_wayland: Enabled layers:
+    3  06:41:12 to 06:42:38  kwin_wayland: src KWin::RectF(N,N NxN) -> dst KWin::Rect(N,N NxN)
+    1  06:41:12 to 06:41:12  kwin_wayland: Failed to resolve OpenGL function glFinish
+    1  06:41:12 to 06:41:12  kwin_wayland: Failed to resolve OpenGL function glDeleteProgram
+
+2. By turn (3 s before the first reading to 3 s after the last one). A: desktop not protected, B: protected. The last column is from the list of crashes (coredumpctl): the graphics
+   process of one Electron program ended with SIGTRAP and was started again by that program.
+
+turn              from        to            pin failed       command refused   KWin: commit failed  KWin: graphics reset  Electron crash
+trial/00-A    06:41:03  06:41:19                    97                     9                    84                     2               2
+trial/01-B    06:41:21  06:41:37                     0                     0                     0                     0               0
+run/00-A      06:42:27  06:42:58                   225                    12                   188                     1               4
+run/01-B      06:42:59  06:43:30                     0                     0                     0                     0               0
+run/02-B      06:43:32  06:44:03                     0                     0                     0                     0               0
+run/03-A      06:44:04  06:44:35                   280                     5                   240                     1               0
+run/04-A      06:44:36  06:45:08                   202                    34                   172                     4               0
+run/05-B      06:45:09  06:45:40                     0                     0                     0                     0               0
+run/06-B      06:45:41  06:46:12                     0                     0                     0                     0               0
+run/07-A      06:46:14  06:46:45                   153                    14                   126                     2               0
+run/08-A      06:46:46  06:47:17                   164                     9                   139                     0               0
+run/09-B      06:47:19  06:47:50                     0                     0                     0                     0               0
+in no turn                                           0                     0                     0                     0               0
+
+3. The lines that came seldom
+
+06:41:11.079  kernel: amdgpu 0000:03:00.0: VM memory stats for proc an Electron program task an Electron program is non-zero when fini
+06:41:12.546  kernel: amdgpu 0000:03:00.0: VM memory stats for proc an Electron program task an Electron program is non-zero when fini
+06:41:12.896  kwin_wayland: Failed to resolve OpenGL function glFinish
+06:41:12.896  kwin_wayland: A graphics reset of an unknown cause occurred.
+06:41:12.896  kwin_wayland: EglGbmLayerSurface::renderTestBuffer: failed to make opengl context current
+06:41:12.896  kwin_wayland: EglGbmLayerSurface::renderTestBuffer: failed to make opengl context current
+06:41:12.896  kwin_wayland: Failed to find a working output layer configuration: preparing rendering failed
+06:41:12.896  kwin_wayland: Enabled layers:
+06:41:12.896  kwin_wayland: src KWin::RectF(0,0 3840x2160) -> dst KWin::Rect(0,0 3840x2160)
+06:41:12.906  kwin_wayland: Failed to resolve OpenGL function glDeleteProgram
+06:41:13.164  kwin_wayland: A graphics reset of an unknown cause occurred.
+06:41:13.164  kwin_wayland: EglGbmLayerSurface::renderTestBuffer: failed to make opengl context current
+06:41:13.164  kwin_wayland: EglGbmLayerSurface::renderTestBuffer: failed to make opengl context current
+06:41:13.164  kwin_wayland: Failed to find a working output layer configuration: preparing rendering failed
+06:41:13.164  kwin_wayland: Enabled layers:
+06:41:13.164  kwin_wayland: src KWin::RectF(0,0 3840x2160) -> dst KWin::Rect(0,0 3840x2160)
+06:41:17.076  kernel: amdgpu 0000:03:00.0: VM memory stats for proc the test's filling program task the test's filling program is non-zero when fini
+06:41:34.387  kernel: amdgpu 0000:03:00.0: VM memory stats for proc the test's filling program task the test's filling program is non-zero when fini
+06:42:38.442  kwin_wayland: A graphics reset of an unknown cause occurred.
+06:42:38.442  kwin_wayland: EglGbmLayerSurface::renderTestBuffer: failed to make opengl context current
+06:42:38.442  kwin_wayland: EglGbmLayerSurface::renderTestBuffer: failed to make opengl context current
+06:42:38.442  kwin_wayland: Failed to find a working output layer configuration: preparing rendering failed
+06:42:38.442  kwin_wayland: Enabled layers:
+06:42:38.442  kwin_wayland: src KWin::RectF(0,0 3840x2160) -> dst KWin::Rect(0,0 3840x2160)
+06:42:39.109  kernel: amdgpu 0000:03:00.0: VM memory stats for proc an Electron program task an Electron program is non-zero when fini
+06:42:39.615  kernel: amdgpu 0000:03:00.0: VM memory stats for proc an Electron program task an Electron program is non-zero when fini
+06:42:40.241  kernel: amdgpu 0000:03:00.0: VM memory stats for proc an Electron program task an Electron program is non-zero when fini
+06:42:43.587  kernel: amdgpu 0000:03:00.0: VM memory stats for proc an Electron program task an Electron program is non-zero when fini
+06:42:47.069  kernel: amdgpu 0000:03:00.0: VM memory stats for proc an Electron program task an Electron program is non-zero when fini
+06:42:55.480  kernel: amdgpu 0000:03:00.0: VM memory stats for proc the test's filling program task the test's filling program is non-zero when fini
+06:44:15.621  kwin_wayland: A graphics reset of an unknown cause occurred.
+06:44:32.570  kernel: amdgpu 0000:03:00.0: VM memory stats for proc the test's filling program task the test's filling program is non-zero when fini
+06:44:48.027  kwin_wayland: A graphics reset of an unknown cause occurred.
+06:44:48.629  kwin_wayland: A graphics reset of an unknown cause occurred.
+06:44:49.811  kwin_wayland: A graphics reset of an unknown cause occurred.
+06:44:50.437  kwin_wayland: A graphics reset of an unknown cause occurred.
+06:45:05.018  kernel: amdgpu 0000:03:00.0: VM memory stats for proc the test's filling program task the test's filling program is non-zero when fini
+06:46:26.167  kwin_wayland: A graphics reset of an unknown cause occurred.
+06:46:27.299  kwin_wayland: A graphics reset of an unknown cause occurred.
+06:46:42.366  kernel: amdgpu 0000:03:00.0: VM memory stats for proc the test's filling program task the test's filling program is non-zero when fini
+06:47:14.916  kernel: amdgpu 0000:03:00.0: VM memory stats for proc the test's filling program task the test's filling program is non-zero when fini
