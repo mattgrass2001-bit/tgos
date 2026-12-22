@@ -165,7 +165,8 @@ graphics memory, KI-222), both tested without hardware. Next for the Mesa one, t
 
 The owner set a list of about 145 edge cases and ten release criteria on 2026-12-22: 1.0 is not released before they are met. The list, the
 state of each case and the criteria have their home in [release-criteria-1.0.md](release-criteria-1.0.md). The cases that need no VM were run
-(E-350 to E-354, UNIT). Next:
+(E-350 to E-354, UNIT), and those about updates and recovery also with the image's real programs and an emulated PC, without the lab (E-450 to E-452,
+[lab/cloud](../lab/cloud/README.md)). Next:
 
 - run the VM cases with [lab/edge-cases.py](../lab/edge-cases.py) in the lab's queue, the P0 cases first;
 - the changes of signing keys (cases 9.4 to 9.8) with lab keys and a local registry.
