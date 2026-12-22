@@ -1,0 +1,2 @@
+[  350.081711] tgos tgos-failed-updates[5396]: an update is loaded, but greenboot's trigger names none (greenboot could not ask rpm-ostree?): set here for 1c3d03a9e4f95dd9e4c, as bootc names it (KI-186, D-162)
+[  350.257601] tgos tgos-failed-updates[5396]: the update 1c3d03a9e4f95dd9e4c is written into the boot menu now: greenboot counts its starts (boot_counter=4). A start that passes greenboot's check ends the count; if none of 4 starts does, GRUB starts the previous version (KI-10, D-112)

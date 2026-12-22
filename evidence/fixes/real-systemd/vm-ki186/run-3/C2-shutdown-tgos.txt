@@ -1,0 +1,7 @@
+[  350.081711] tgos tgos-failed-updates[5396]: an update is loaded, but greenboot's trigger names none (greenboot could not ask rpm-ostree?): set here for 1c3d03a9e4f95dd9e4c, as bootc names it (KI-186, D-162)
+[  350.257601] tgos tgos-failed-updates[5396]: the update 1c3d03a9e4f95dd9e4c is written into the boot menu now: greenboot counts its starts (boot_counter=4). A start that passes greenboot's check ends the count; if none of 4 starts does, GRUB starts the previous version (KI-10, D-112)
+[    7.096806] tgos systemd[1]: Starting tgos-count-next-starts.service - TGOS: count the next starts of this version, so that GRUB starts the previous one after starts that stop...
+[    7.104039] tgos systemd[1]: Finished tgos-count-next-starts.service - TGOS: count the next starts of this version, so that GRUB starts the previous one after starts that stop.
+[  350.262986] tgos systemd[1]: Stopping tgos-count-next-starts.service - TGOS: count the next starts of this version, so that GRUB starts the previous one after starts that stop...
+[  350.311381] tgos systemd[1]: tgos-count-next-starts.service: Deactivated successfully.
+[  350.311510] tgos systemd[1]: Stopped tgos-count-next-starts.service - TGOS: count the next starts of this version, so that GRUB starts the previous one after starts that stop.
