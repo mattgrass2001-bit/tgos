@@ -193,6 +193,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-213](#d-213) | An update that is loaded in a start whose check did not run gets a count of its own when the running version has one | accepted | 2026-12-22 |
 | [D-215](#d-215) | TGOS baseline 1: 19 checks passed on a basis the TPM binds, and no failure the attester reports; every signed result judges it, and `tgos verify-result --require-baseline 1` asks for it; a released version never changes | accepted; `dev` (0.1.9) | 2026-12-22 |
 | [D-216](#d-216) | Version 2 of the initrd's posture word names the devices of identity groups, and K-13 exempts an AMD APU's GPU as IO-1 does, once its driver has registered a card | accepted | 2026-12-22 |
+| [D-217](#d-217) | The boot loader is updated where db lacks Microsoft UEFI CA 2023 when the update changes no file the firmware checks: bootupd's check is skipped only when every file but GRUB is on the EFI partition already, byte for byte | accepted | 2026-12-22 |
 
 ## Records
 
@@ -6059,3 +6060,78 @@ does (2026-12-22)**
   fails it. A device that appears later is still not covered (D-180).
 - **Evidence:** E-471, [record](../evidence/posture/e471/README.md), `tests/test_posture.py` (section 4, and the same
   decision as IO-1 on the same `/sys`), `tests/test_pin_initrd_scripts.py`; review RV471-1 to RV471-6 in the record.
+
+### D-217
+
+**The boot loader is updated where db lacks Microsoft UEFI CA 2023, when the update changes no file that the firmware checks (2026-12-22)**
+
+- **Status:** accepted and built on `dev` (0.1.9; E-472, UNIT). **[UNTESTED]** in a lab VM and on a PC.
+- **Context:** bootupd 0.3.2 refuses every `bootupctl update` while Secure Boot is on and the firmware's db lacks Microsoft UEFI
+  CA 2023, because a new shim that only that certificate signed would not start there
+  ([source](../evidence/boot-loaders/e381/bootupd-0.3.2-update-gate.txt)). Since 2026-06-26 Microsoft signs new shims only with
+  that certificate ([D-080](#d-080)), so the fear is real for a new shim. But the check refuses the whole update, and the update
+  is mostly GRUB: TGOS 0.1.9 is to bring GRUB 2.12-84.fc45 with 16 security fixes and keep shim 16.1-7 ([D-183](#d-183); no image carries it yet). On such a
+  PC GRUB never reaches the EFI partition, `bootloader-update.service` fails at every start, and SB-5 warns for good
+  ([KI-260](known-issues.md)). Of the files bootupd writes (TGOS 0.1.8's update: shim, its fallback program and MokManager, each
+  for x64 and ia32, two CSV files and GRUB; [list](../evidence/boot-loaders/e472/tgos-0.1.8/efi-payload.txt)), the firmware
+  checks the shim alone, as `EFI/BOOT/BOOTX64.EFI` and `EFI/fedora/shimx64.efi`. shim checks GRUB, the fallback program and
+  MokManager against its own certificates, which the 2023 question does not touch.
+- **Decision:** `bootloader-update.service` runs `/usr/libexec/tgos/tgos-boot-loader-update` in place of `bootupctl update`
+  (drop-in `30-tgos-update.conf`, which sorts before the base's `migrate-static-grub-config.conf`, so that the base's second
+  command still runs after it). The program passes bootupd's own `--skip-ms-2023-cert-check` only when all of these hold:
+  - a FAT file system is mounted at `/boot/efi` (then bootupd writes there and nowhere else: `ESP_MOUNTS` in `src/efi.rs`), and
+    `bootupctl update --help` names the option;
+  - bootupd's state (`/boot/bootupd-state.json`, `installed.EFI.filetree.children`) can be read, and the update brings every path
+    it tracks, so that bootupd removes none (it removes each tracked path that the update lacks, in any folder:
+    `filetree.rs`, `diff_impl`; review RB472-1);
+  - the update (`/usr/lib/efi`) is laid out as `<component>/<version>/EFI/<folder>/<file>`, with plain files only, one
+    version of each component, and no file brought twice;
+  - every file of the update, except a GRUB program of the component `grub2` (`grub*.efi` whose name holds neither `shim` nor
+    `boot`), is on the EFI partition already at its place, byte for byte (`cmp`), upper and lower case taken as the same;
+  - each GRUB program that the update replaces is on the EFI partition with the SHA-512 that bootupd's state records for it: a
+    GRUB put there by hand, which an owner's own key may let the firmware start directly, is not replaced (review RB472-7);
+  - no file named `shim*.efi` or `boot*.efi` is on the EFI partition in a folder of the update that the update does not bring
+    (bootupd might remove it, and the firmware might start that one);
+  - `find` listed the whole update.
+
+  In every other case it runs `bootupctl update` as before, and bootupd decides. The image build fails when the base's unit no
+  longer runs `bootupctl update` alone, when a drop-in before TGOS's adds a command (TGOS's empty `ExecStart=` would drop it), when
+  one after it empties `ExecStart=` again, when `bootupctl update` lacks the option, or when a tool the program needs is missing. SB-5 now reads the measured db's certificates (by their exact bytes, as D-080 counts them, and as bootupd compares
+  them) and, where Secure Boot is on and db lacks the certificate, says why `bootupctl update` refuses, what still updates GRUB,
+  and how the certificate gets into db. SB-5 stays shown and not counted.
+- **Why this is safe:** a file that the update writes with the bytes it already has cannot make the firmware refuse what it
+  accepts today. The rule compares the bytes, not an Authenticode digest: the digest leaves out the signatures, and two shims
+  with the same code but different signatures (one under 2011 and 2023, one under 2023 alone) have the same digest. The check
+  also does not change what the firmware or shim verify, and it does not touch Secure Boot, the TPM or any measurement.
+- **Alternatives rejected:**
+  - Always pass `--skip-ms-2023-cert-check`: a future shim signed only under the 2023 certificate would then make such a PC
+    stop starting (bootupd's reason for the check).
+  - Check the new shim's signatures against db (does one of them chain to a certificate in db?): that is what the firmware does,
+    and some firmware reads only the first signature of a file. Building Authenticode signature checks into the boot loader update
+    is much more code to get right than a byte comparison, for a case (a new shim) that the certificate itself settles. Kept as a
+    follow-up.
+  - Compare the new shim's Authenticode digest with the shim that started this PC (PCR 4): the digest does not cover the
+    signatures (above).
+  - Update GRUB by hand outside bootupd (copy `grubx64.efi`): bootupd's state file would no longer match the partition, and its
+    next update would act on a wrong picture.
+  - Leave it to the user (`sudo bootupctl update --skip-ms-2023-cert-check`): advice to skip a safety check without a way to see
+    whether it is safe.
+- **Consequences:**
+  - On such a PC a GRUB-only update now reaches the EFI partition at the next start. A new shim is still refused there, and the
+    GRUB of that update with it, until db holds the certificate.
+  - It relies on a FAT file system mounted at `/boot/efi` at that time (`WantsMountsFor=/boot/efi`). Where there is none, nothing
+    changes: bootupd refuses as before. With `/boot/efi` mounted, bootupd writes there for each EFI partition it finds, so the
+    partition compared is the one written.
+  - SB-5's advice names the version that carries this decision; older TGOS versions and other systems keep bootupd's refusal.
+  - It does not settle KI-211 (a GRUB that a later SBAT level revokes): bootupd's check does not look at that either.
+  - bootupd's own static GRUB config migration (`bootupctl migrate-static-grub-config`, which the base's
+    `migrate-static-grub-config.conf` runs in the same unit after the update) has never run on such a PC: the update before
+    it failed at every start. With this decision it runs at the first start of the version that carries it. On an install
+    still on the config that `grub2-mkconfig` wrote, that turns on bootupd's static GRUB config for the first time, which
+    changes what GRUB runs and measures: K-10's PCR 8 lines, the count of starts (D-176) and the lines of KI-250. Every lab
+    VM had the certificate, so all K-10 evidence so far comes after that migration. The lab case
+    `a-firmware-without-the-2023-certificate` on a build with this decision must show it **[UNTESTED]**: GRUB 2.12-84 on the
+    EFI partition, the migration's journal and `ostree config get sysroot.bootloader`, then K-10 and the count at the next
+    protected start. The release thread makes that case a gate before the 0.1.9 tag.
+- **Evidence:** E-472, [record](../evidence/boot-loaders/e472/README.md), `tests/test_boot_loader_update.py`; review RB472-1 to
+  RB472-10 in the record.
