@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Do the tests of bench/vramfull.py notice faults? Plants one fault at a time in a copy of the code and runs bench/tests/test_vramfull.py on it (E-442).
 
-    python3 evidence/fixes/vram-full/mutate.py [name ...]        from the repository's root; about six minutes on four processors
+    python3 evidence/fixes/vram-full/mutate.py [name ...]        from the repository's root; about twelve minutes with JOBS=4
 
 v, k and w01 to w06 are the faults that the independent reviewer planted in the first version, where 28 of 33 were not noticed. n are faults in what was written after it, n19 to n25 after the second review.
 """

@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import os
+import select
 import signal
 import socket
 import struct
@@ -457,7 +458,8 @@ class Compositor(threading.Thread):
                         if shown == 5:
                             c.sendall(wlframes.message(ids["xdg_wm_base"], 0, 99))                 # a ping
                         time.sleep(self.pause if shown == self.pause_after else 0.01)
-                        self.early += bool(__import__("select").select([c], [], [], 0)[0]) and shown > 7        # a picture drawn before it was asked for
+                        more = select.select([c], [], [], 0)[0] and c.recv(1, socket.MSG_PEEK)     # nothing to read: the window has ended
+                        self.early += bool(more) and shown > 7                                    # a picture drawn before it was asked for
                         now = time.clock_gettime(self.clock)
                         told = wlframes.message(feedback, 2) if shown % 10 == 9 else wlframes.message(feedback, 1, 0, int(now), int(now % 1 * 1e9), 0, 0, 0, 0)
                         c.sendall(told + wlframes.message(frame, 0, 0) + wlframes.message(self.buffer, 0))                                # every tenth is dropped
@@ -480,7 +482,8 @@ def test_the_window_records_when_pictures_were_shown(tmp_path, monkeypatch, cloc
     begin = time.monotonic()
     r = wlframes.record(tmp_path / "out.csv", 1.5)
     shown, head = vramfull.read_shown(tmp_path / "out.csv")
-    assert r["shown"] == len(shown) > 25 and head["drawn"] == r["drawn"] and r["dropped"] == r["drawn"] // 10
+    assert r["shown"] == len(shown) > 25 and head["drawn"] == r["drawn"]
+    assert r["drawn"] // 10 - r["dropped"] in (0, 1) and r["drawn"] - r["shown"] - r["dropped"] in (0, 1)        # the last one may still be unanswered
     assert ("xdg", 4, 7) in server.seen and ("xdg_wm_base", 3, 99) in server.seen                  # it answered the configure and the ping
     assert ("zwp_idle_inhibit_manager_v1", 1) in [x[:2] for x in server.seen] and not server.early
     assert begin - 0.01 < shown[0] < shown[-1] < time.monotonic() + 0.01                           # on the monotonic clock, whichever the compositor uses
