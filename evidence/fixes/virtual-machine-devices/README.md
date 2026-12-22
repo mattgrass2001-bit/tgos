@@ -10,7 +10,7 @@ Two parts of the kernel that only virtual machines need were in reach of every p
   Researchers have become root from an ordinary account through it with [CVE-2024-50264](https://swarm.ptsecurity.com/?p=6406), CVE-2025-21756 and [CVE-2026-53365](https://tuxcare.com/pt-br/blog/cve-vsockdrop/). For the last one a program is public.
 - **`/dev/vhost-net` and `/dev/vhost-vsock`**, with which the kernel does a virtual machine's network and sockets by itself. systemd's rule gives both to every program (mode 0666 in Fedora), and opening one loads its driver. The same list has 35 records for `drivers/vhost` in 2025 and 2026.
 
-The kernels of 0.1.8, 0.1.9 (7.3.6) and 0.1.10 (7.3.9) have these three repaired, by the version numbers of the fixes (Linux 7.1 and before). Five other flaws in the sockets were repaired between 7.3.6 and 7.3.9 ([list](../closed-modules/flaws-7.3.6-to-7.3.9.txt)); whether one of them is of use to a program was not looked into. So this closes no hole that is known here in 0.1.10.
+The kernels of 0.1.8, 0.1.9 (7.3.6) and 0.1.10 (7.3.9) have these three repaired, by the version numbers of the fixes (Linux 7.1 and before). Five other flaws in the sockets were repaired between 7.3.6 and 7.3.9 ([list](../closed-modules/flaws-7.3.6-to-7.3.9.txt)); by their descriptions they concern Hyper-V, VMware, a wake from sleep that fails, and sockets that a BPF program of root redirects. So this closes no hole that is known here in 0.1.10.
 It takes the next one of its kind out of reach.
 
 ## What it is now
