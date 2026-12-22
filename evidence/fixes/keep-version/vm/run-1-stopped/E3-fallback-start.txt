@@ -1,0 +1,56 @@
+[    8.323013] tgos systemd[1]: Starting greenboot-healthcheck.service - Greenboot Health Checks Runner...
+[    9.275444] tgos greenboot[2585]: none
+[    9.565764] tgos greenboot[2582]:  INFO  greenboot::handler > System detected as bootc (status.booted.image: {"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:devc0e5c10","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:7dc7df0037ab522caa04336a7cc4d683fbc7023d865b379a405d226266fe71c5","timestamp":"2026-12-15T00:00:00Z","version":"45.20261207-tgos.0.1.8"})
+[    9.592400] tgos greenboot[2582]:  WARN  greenboot          > GRUB kernel fallback detected: expected deployment d3d16e897d1c23b98ea143777aa6445974234f6249424a674dfa65a917d1de16, booted sha256:7dc7df0037ab522caa04336a7cc4d683fbc7023d865b379a405d226266fe71c5
+[    9.592400] tgos greenboot[2582]:  INFO  greenboot          > GRUB kernel fallback detected - new deployment failed to boot
+[    9.592400] tgos greenboot[2582]:  INFO  greenboot          > Making GRUB fallback permanent by rolling back to the currently booted deployment
+[    9.592400] tgos greenboot[2582]:  INFO  greenboot::handler > Greenboot will now attempt to rollback to a previous deployment.
+[    9.621663] tgos greenboot[2582]:  INFO  greenboot::handler > System detected as bootc (status.booted.image: {"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:devc0e5c10","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:7dc7df0037ab522caa04336a7cc4d683fbc7023d865b379a405d226266fe71c5","timestamp":"2026-12-15T00:00:00Z","version":"45.20261207-tgos.0.1.8"})
+[    9.621663] tgos greenboot[2582]:  INFO  greenboot::handler > Deployment manager 'bootc' detected, attempting rollback.
+[    9.651347] tgos greenboot[2661]: notice: Reverting queued rollback state
+[    9.652205] tgos greenboot[2661]: error: Rollback: Rollback (ostree): Rollback is not container image based
+[    9.652536] tgos greenboot[2582]:  ERROR greenboot          > Failed to make GRUB fallback permanent: Rollback with 'bootc' failed with status: exit status: 1
+[    9.679728] tgos greenboot[2582]:  INFO  greenboot::handler > System detected as bootc (status.booted.image: {"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:devc0e5c10","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:7dc7df0037ab522caa04336a7cc4d683fbc7023d865b379a405d226266fe71c5","timestamp":"2026-12-15T00:00:00Z","version":"45.20261207-tgos.0.1.8"})
+[    9.679728] tgos greenboot[2582]:  INFO  greenboot::greenboot > Skipping disabled script: 01_repository_dns_check.sh
+[    9.679728] tgos greenboot[2582]:  INFO  greenboot::greenboot > running required check /usr/lib/greenboot/check/required.d/02_watchdog.sh
+[    9.703870] tgos greenboot[2582]:  INFO  greenboot::greenboot > required script /usr/lib/greenboot/check/required.d/02_watchdog.sh success!
+[    9.703870] tgos greenboot[2582]:  INFO  greenboot::greenboot > Device:        /dev/watchdog0
+[    9.703870] tgos greenboot[2582]: Device:        /dev/watchdog0
+[    9.704022] tgos greenboot[2582]:  INFO  greenboot::greenboot > Skipping disabled script: 01_update_platforms_check.sh
+[    9.704022] tgos greenboot[2582]:  INFO  greenboot            > greenboot health-check passed.
+[    9.704022] tgos greenboot[2582]:  INFO  greenboot::greenboot > running green check /usr/lib/greenboot/green.d/50-tgos-failed-updates
+[    9.759840] tgos ostree[2732]: bootfs is sufficient for calculated new size: 0 bytes
+[    9.760054] tgos ostree[2732]: Starting syncfs for system repo
+[    9.852932] tgos ostree[2732]: Completed syncfs() for system repo in 92 ms
+[    9.852937] tgos ostree[2732]: Starting freeze/thaw cycle for boot
+[    9.905145] tgos ostree[2732]: Completed freeze/thaw cycle for boot in 53 ms
+[    9.905270] tgos ostree[2732]: Transaction complete; bootconfig swap: no; bootversion: boot.1.0, deployment count change: 0
+[    9.905793] tgos ostree[2732]: Starting syncfs for system repo
+[    9.994325] tgos ostree[2732]: Completed syncfs() for system repo in 89 ms
+[   14.765456] tgos ostree[2732]: Starting syncfs for system repo
+[   14.975536] tgos ostree[2732]: Completed syncfs() for system repo in 210 ms
+[   16.228756] tgos greenboot[2582]:  INFO  greenboot::greenboot > green script /usr/lib/greenboot/green.d/50-tgos-failed-updates success!
+[   16.228756] tgos greenboot[2582]:  INFO  greenboot::greenboot > 45.20261207-tgos.0.1.8 (registry.tgos.lab:5000/tgos:devc0e5c10, sha256:7dc7df0037ab), which GRUB started instead of the version that did not start, is the boot menu's first entry now: greenboot's own way back did not make it that (KI-192)
+[   16.228756] tgos greenboot[2582]: version 45.20261207-tgos.0.1.8 (registry.tgos.lab:5000/tgos:devc0e5c10, sha256:7dc7df0037ab) with other local changes did not finish starting, and GRUB started 45.20261207-tgos.0.1.8 (registry.tgos.lab:5000/tgos:devc0e5c10, sha256:7dc7df0037ab). Nothing is put on the list: the boot menu has another entry of the same image, without its last change (an extra package, a kernel parameter)
+[   16.257803] tgos greenboot[2582]:  INFO  greenboot::handler   > System detected as bootc (status.booted.image: {"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:devc0e5c10","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:7dc7df0037ab522caa04336a7cc4d683fbc7023d865b379a405d226266fe71c5","timestamp":"2026-12-15T00:00:00Z","version":"45.20261207-tgos.0.1.8"})
+[   16.257945] tgos greenboot[2582]:  INFO  greenboot            > Initial /boot mount state: rw
+[   16.257945] tgos greenboot[2582]:  INFO  greenboot            > /boot is already rw; no remount needed
+[   16.609880] tgos greenboot[2582]:  INFO  greenboot::grub      > Set grubenv: boot_success=1
+[   16.895923] tgos greenboot[2582]:  INFO  greenboot::grub      > Clear grubenv: boot_counter
+[   17.071574] tgos greenboot[2582]:  INFO  greenboot            > Initial /boot mount state: rw
+[   17.071574] tgos greenboot[2582]:  INFO  greenboot            > /boot is already rw; no remount needed
+[   17.178602] tgos greenboot[2582]:  INFO  greenboot::grub      > Clear grubenv: greenboot_next_deployment_id
+[   17.268885] tgos systemd[1]: Finished greenboot-healthcheck.service - Greenboot Health Checks Runner.
+====
+[    6.435270] tgos systemd[1]: Starting tgos-keep-version.service - TGOS: keep an older version to go back to when the running one is loaded once more...
+[    6.442134] tgos systemd[1]: Finished tgos-keep-version.service - TGOS: keep an older version to go back to when the running one is loaded once more.
+[    6.441758] tgos audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=tgos-keep-version comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    9.704022] tgos greenboot[2582]:  INFO  greenboot::greenboot > running green check /usr/lib/greenboot/green.d/50-tgos-failed-updates
+[   16.228756] tgos greenboot[2582]:  INFO  greenboot::greenboot > green script /usr/lib/greenboot/green.d/50-tgos-failed-updates success!
+[   16.228756] tgos greenboot[2582]:  INFO  greenboot::greenboot > 45.20261207-tgos.0.1.8 (registry.tgos.lab:5000/tgos:devc0e5c10, sha256:7dc7df0037ab), which GRUB started instead of the version that did not start, is the boot menu's first entry now: greenboot's own way back did not make it that (KI-192)
+==== AVC
+====
+BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-910fe3f630d720cc90fe67b12d1e7830f1e7f483d0c0b463af38858ff0b29ee4/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/910fe3f630d720cc90fe67b12d1e7830f1e7f483d0c0b463af38858ff0b29ee4/1 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no
+Starting lab-stop-start.service - Lab (keep-version case): restart before greenboot's check in a deployment that has the package hello (lab VM only)...
+lab-stop-start: hello is here: restart
+Reboot requested from client PID 1042 ('systemctl') (unit lab-stop-start.service)...
