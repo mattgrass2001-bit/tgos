@@ -258,6 +258,8 @@ class Dry(ec.Edge):
             return 0, base64.b64encode(data.getvalue()).decode()
         if command.endswith("base64 -w0"):
             return 0, base64.b64encode(b"\0" * 10240).decode()                      # an empty folder
+        if command.startswith("grep -q '^def count_measured_state' /usr/lib/tgos/src/"):
+            return int(not self.knows), ""
         if command.startswith("sudo sha256sum /usr/lib/modules/"):
             return 0, f"{self.initrd}  /usr/lib/modules/x/initramfs.img"
         if command == "ls /sys/bus/pci/devices":
@@ -281,7 +283,7 @@ class Dry(ec.Edge):
         return (3 if "tgos status" in command else 0), "1"
 
     clock, again, awake, efi_full = 0.0, "", True, False
-    old_verifier, initrd = False, "bb"
+    old_verifier, initrd, knows = False, "bb", False
     iommu, listed = True, {"0.1.8": "aa", "image build 45-tgos.0.1.9": "bb"}
     judged = {True: (3, "pass", "all measured"), False: (1, "fail", "no IOMMU was running")}
     # (the installed version's verifier, an IOMMU, a report that lies): IO-1's status and basis
@@ -424,6 +426,20 @@ def test_an_answer_that_falls_short_fails_the_case_of_the_report_that_lies(which
     ec.CASES["a-report-that-hides-an-iommu-that-is-off"][0](v)
     v.r.file.flush()
     assert any(said in line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED"))
+
+
+@pytest.mark.parametrize("change, wrong", [
+    ({}, []), ({(True, False, True): ("pass", "measured+attester-reported")}, ["a report that lies"]), ({(True, True, False): ("pass", "measured+attester-reported")}, ["an honest report"])])
+def test_a_version_that_has_the_newer_verifier_must_see_the_lie_too(change, wrong, tmp_path, monkeypatch):
+    """The first run on a build with D-219 said FAILED three times although both verifiers were right (E-479)."""
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.knows = True
+    v.io1 = {**Dry.io1, **{(True, iommu, lies): ("pass", "measured") if iommu else ("fail", "measured") for iommu, lies in ((True, False), (False, False), (False, True))}, **change}
+    ec.CASES["a-report-that-hides-an-iommu-that-is-off"][0](v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED: the version's own verifier")]
+    assert len(failed) == len(wrong) and all(w in line for w, line in zip(wrong, failed))
 
 
 def test_only_the_case_that_shows_what_the_initrd_measures_marks_it_and_only_its_own(tmp_path, monkeypatch):

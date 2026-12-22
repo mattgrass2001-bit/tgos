@@ -1799,7 +1799,11 @@ def a_protected_start_judged_by_two_verifiers(v: Edge):
 @case("KI-30", 25)
 def a_report_that_hides_an_iommu_that_is_off(v: Edge):
     """A protected start without an IOMMU, and an agent that reports six translated groups. Root can always do that: the report is not in the quote. The verifier of a version
-    without D-219 believes it (IO-1 passes); this checkout's takes the state that the initrd measured and fails IO-1. With an IOMMU the honest agent passes on both."""
+    without D-219 believes it (IO-1 passes); this checkout's takes the state that the initrd measured and fails IO-1, and so does a version's that has D-219. With an IOMMU the
+    honest agent passes on both."""
+    knows = v.ssh("grep -q '^def count_measured_state' /usr/lib/tgos/src/tgos/policy/checks.py")[0] == 0
+    v.r.say(f"the version that runs {'has' if knows else 'does not have'} D-219")
+    passes = ("pass", "measured" if knows else "measured+attester-reported")
     liar = f"python3 -I -c {shlex.quote(LIAR)}"
     asked = ("IO-1", "IO-2", "K-2", "K-3", "K-4", "K-5", "K-13")
 
@@ -1820,10 +1824,10 @@ def a_report_that_hides_an_iommu_that_is_off(v: Edge):
             v.r.say(v.out("sudo grep -ao 'tgos-posture:[^\"]*' /run/log/systemd/tpm2-measure.log; ls /sys/kernel/iommu_groups | wc -l"))
             before = own_verifier(v, measures=True, whole=True, of_the_version=True)
             if off:
-                judged("the version's own verifier, an honest report", before, 1, ("fail", "runtime"))
-                judged("the version's own verifier, a report that lies", before, MET_IN_A_VM, ("pass", "measured+attester-reported"), liar)
+                judged("the version's own verifier, an honest report", before, 1, ("fail", "measured" if knows else "runtime"))
+                judged("the version's own verifier, a report that lies", before, *((1, ("fail", "measured")) if knows else (MET_IN_A_VM, passes)), liar)
             else:
-                judged("the version's own verifier, an honest report", before, MET_IN_A_VM, ("pass", "measured+attester-reported"))
+                judged("the version's own verifier, an honest report", before, MET_IN_A_VM, passes)
             now = own_verifier(v, measures=True, whole=True)
             if off:
                 judged("this checkout's verifier, an honest report", now, 1, ("fail", "measured"))
