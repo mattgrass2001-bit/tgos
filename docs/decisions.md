@@ -4464,6 +4464,7 @@ Open decisions that only the project's owner can take are not recorded here unti
   in `boot-files.json` (K-10) pins the file itself.
 - **Evidence:** E-371, [tests/test_kernel_embedded_config.py](../tests/test_kernel_embedded_config.py),
   [record](../evidence/fixes/kernel-embedded-config/README.md).
+
 ### D-145
 
 **On mains power the PC's analog sound chip stays awake, through a script that Bazzite's own TuneD profiles include (2026-12-22)**
