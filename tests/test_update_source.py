@@ -74,22 +74,36 @@ def test_a_base_with_other_rules_stops_the_build(change):
         us.with_rules(policy, SRC)
 
 
-@pytest.mark.parametrize("variant", ["desktop", "nvidia-open"])
-def test_what_the_build_writes(tmp_path, variant, monkeypatch, capsys):
-    for d in ("etc/containers/registries.d", "etc/pki/containers", "etc/bazzite-updater", "usr/share/tgos"):
+def base(tmp_path, monkeypatch, *updater, variant="desktop"):
+    for d in ("etc/containers/registries.d", "etc/pki/containers", "usr/share/tgos", *updater):
         (tmp_path / d).mkdir(parents=True)
     (tmp_path / "etc/containers/policy.json").write_text(json.dumps(BAZZITE))
-    (tmp_path / "etc/bazzite-updater/config.ini").write_text(UPDATER)
+    for d in updater:
+        (tmp_path / d / "config.ini").write_text(UPDATER)
     (tmp_path / "usr/share/tgos/image-info.json").write_text('{"name": "TGOS"}')
     for k in SRC["keys"]:
         shutil.copy(FILES / k.lstrip("/"), tmp_path / "etc/pki/containers")
     monkeypatch.setattr("sys.argv", ["update-source.py", "--source", str(REPO / "data/update-source.json"), "--variant", variant, "--root", str(tmp_path)])
+
+
+@pytest.mark.parametrize("variant, updater", [("desktop", "etc/bazzite-updater"), ("nvidia-open", "usr/share/bazzite-updater")])
+def test_what_the_build_writes(tmp_path, variant, updater, monkeypatch, capsys):
+    """Bazzite 45.20261221 moved the updater's configuration from /etc to /usr/share (E-479)."""
+    base(tmp_path, monkeypatch, updater, variant=variant)
     assert us.main() == 0
     read = lambda f: json.loads((tmp_path / f).read_text())
     assert read("usr/share/tgos/image-info.json") == {"name": "TGOS", "variant": variant, "update_source": f"{SRC[variant]}:stable"}
     assert yaml.safe_load((tmp_path / "etc/containers/registries.d/tgos.yaml").read_text()) == {"docker": {SRC["namespace"]: {"use-sigstore-attachments": True}}}
     assert read("etc/containers/policy.json") == us.with_rules(BAZZITE, SRC) and read("usr/share/tgos/update-rules.json") == us.rules_for(SRC)
-    assert (tmp_path / "etc/bazzite-updater/config.ini").read_text() == UPDATER_TGOS
+    assert (tmp_path / updater / "config.ini").read_text() == UPDATER_TGOS
+
+
+@pytest.mark.parametrize("updater", [(), ("etc/bazzite-updater", "usr/share/bazzite-updater"), ("usr/lib/bazzite-updater",)])
+def test_a_base_whose_updater_has_no_configuration_or_two_stops_the_build(tmp_path, updater, monkeypatch):
+    """With two of them the build cannot know which one the updater reads."""
+    base(tmp_path, monkeypatch, *updater)
+    with pytest.raises(SystemExit, match=f"there are {len([u for u in updater if 'lib' not in u])}"):
+        us.main()
 
 
 @pytest.mark.parametrize("change", [lambda c: c.replace("[Rebase]", "[Other]"), lambda c: c.replace("systemRollbackCommand=bazzite-rollback-helper rollback -y\n", "")])
@@ -97,6 +111,8 @@ def test_two_pages_of_bazzites_updater_are_off(change):
     """Review PC-5: the rebase page's "older version" is one of Bazzite. Second review: "Rollback Last Update" only swaps two versions, and the updater installs the bad one again
     the next day; an empty command hides the card. A base whose updater looks different stops the build."""
     assert us.without_rebase(UPDATER) == UPDATER_TGOS and "systemRollbackCommand=\n" in UPDATER_TGOS and "[Rebase]\nenabled=false" in UPDATER_TGOS
+    commented = "[Rebase]\n# invalid ostree data always disables the rebase page.\n\nenabled=true"            # as in 45.20261221
+    assert us.without_rebase(UPDATER.replace("[Rebase]\nenabled=true", commented)) == UPDATER_TGOS.replace("[Rebase]\nenabled=false", commented.replace("=true", "=false"))
     with pytest.raises(SystemExit):
         us.without_rebase(change(UPDATER))
 

@@ -286,6 +286,7 @@ Three complaints have a fix that gives something up, so they are not defaults of
   ([ALSA configuration](https://pipewire.pages.freedesktop.org/wireplumber/daemon/configuration/alsa.html)). A summary of Bazzite's repository that was not checked against it says that Bazzite ships such a rule for its Steam Deck images only.
 - **The tweak `sound-idle`.** `~/.config/wireplumber/wireplumber.conf.d/60-tgos-sound-no-idle-suspend.conf` adds a rule to `monitor.alsa.rules` that matches the nodes `~alsa_output.*` and `~alsa_input.*` and sets `session.suspend-timeout-seconds = 0`.
 - **Cost.** The devices stay awake and busy while the session runs: a little more power. Devices that are not ALSA nodes (Bluetooth, for example) are not changed.
+- **HDMI and DisplayPort from 0.1.10 on.** The base of 0.1.10 keeps these outputs awake by itself ([D-232](decisions.md#d-232)), so the tweak is then for USB and analog devices only. Seen with WirePlumber on a made-up output; [UNTESTED] on a PC.
 - **Seen with the base's WirePlumber (E-291).** A made-up device that played a sound was `suspended` 7 seconds after its end without the file, and still `idle` after 10 seconds with it. So the 5 seconds are the base's default on the desktop image too.
 - **Not every pop.** A poster on a [Manjaro thread](https://forum.manjaro.org/t/how-to-configure-pipewire-to-stop-speaker-continiously-popping-before-first-sound-played/145524) set the same timeout to 0 (in WirePlumber 0.4's Lua file) and
   still had a pop every second until the first sound played after login; a second file of the same kind did not help either, and the thread has no answer. So this tweak does not cure every pop.
@@ -526,10 +527,13 @@ Both items are defaults of the image. For both, the base's own programs were run
 - **Seen with the base's TuneD 2.29.0 and tuned-ppd:** the chip is `on` after the start, after "Performance" and after "Balanced", and `auto` in "Power Saver", in the battery profile, in "Performance" chosen on battery, and after TuneD ends; both HDMI chips stay `auto`. The base's
   SELinux policy allows TuneD each step. A PC that changes to an image without TGOS's profile keeps working power settings.
 - **Cost.** The chip and its controller draw power all the time on mains power. That was not measured.
-- **Not covered.** (KI-170) "Power Saver", where the pop can stay; chips that the kernel drives another way (Intel's SOF driver in many laptops, a mainboard whose sound is a USB device inside); HDMI, TVs and USB sound devices (for these the opt-in
+- **Not covered.** (KI-170) "Power Saver", where the pop can stay; chips that the kernel drives another way (Intel's SOF driver in many laptops, a mainboard whose sound is a USB device inside); USB sound devices, and up to 0.1.9 HDMI and TVs, which the base of 0.1.10 should cover [UNTESTED] (for these the opt-in
   tweak of [item 10](#10-sound-that-pops-after-a-pause)); a pop with another cause, such as an amplifier in the speakers. In "Performance" the script looks at the power supply only when that setting starts, because the base has no battery
   profile for it: unplugged later, the chip stays awake, and plugged in later, it stays with the kernel until the next change of the setting. A sound chip that appears late is seen at the next
   change of the power setting, and each change lets the chip go for a moment, so one pop is possible there.
+- **HDMI and DisplayPort from 0.1.10 on.** Its base never puts these outputs to sleep, so that a TV or a receiver does not swallow the first seconds of a sound ([D-232](decisions.md#d-232)). A graphics card may draw more power while the
+  monitor sleeps. To have the old way back, make `~/.config/wireplumber/wireplumber.conf.d/61-hdmi-sleeps.conf` with the text of the base's `/usr/share/wireplumber/wireplumber.conf.d/51-disable-suspension.conf` and `5` in place of `0`, and
+  log in again (seen with WirePlumber on a made-up output, with the file in the folder for the whole system) [UNTESTED].
 - **Way back.** `sudo mkdir -p /etc/tuned/profiles/tgos-sound-awake && echo '[main]' | sudo tee /etc/tuned/profiles/tgos-sound-awake/tuned.conf`, then restart: TuneD takes this empty profile instead of the image's, and the chip stays `auto`
   (tried with the base's TuneD, not on a PC).
 - **Check on a running TGOS.** `grep . /sys/bus/hdaudio/devices/hdaudioC*/power/control` shows `on` for the analog chip and `auto` for the others (no line for it: the PC's sound is not such a chip); a sound after 30 seconds of silence starts

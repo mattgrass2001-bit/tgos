@@ -72,7 +72,7 @@ Weaknesses go to a private report ([SECURITY.md](SECURITY.md)). The repository i
   the computer now." came also when nothing was loaded. It fixes two of the texts too: the terminal greeting names TGOS,
   and a switch that fails says in a plain sentence that nothing changed (DEVELOPMENT.md E-057; the helper's test with the
   real bootc, ostree and rpm-ostree in containers: 241 facts in 28 scenarios, [log](evidence/M4/0.1.7/helper.txt)). The
-  third text is not changed: Bazzite's updater app calls the image "bazzite:stable", which belongs to the open item about
+  third text is not changed: Bazzite's updater app calls the image "bazzite:stable" (by its source, the app in the base of 0.1.10 shows TGOS's own name), which belongs to the open item about
   Fedora's and Bazzite's names, and gives the date of the Bazzite base as the last update, on purpose (DEVELOPMENT.md
   sections 5a and 6). For a PC that still runs 0.1.6, [install-and-recovery.md §8](docs/install-and-recovery.md#8-how-updates-were-tested-and-issues-of-old-versions)
   gives the way out, and also says how to stay on a version or go back.

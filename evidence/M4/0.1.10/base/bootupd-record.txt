@@ -1,0 +1,90 @@
+===== Bazzite 45.20261221, desktop (UNIT: the base's own programs in a chroot, nothing started)
+$ bootupctl --version
+bootupctl 0.3.2
+$ rpm -q grub2-efi-x64 grub2-tools shim-x64
+grub2-efi-x64-2.12-84.fc45.x86_64
+grub2-tools-2.12-84.fc45.x86_64
+shim-x64-16.1-7.x86_64
+$ ls usr/lib/efi/*
+usr/lib/efi/grub2:
+1:2.12-84.fc45
+
+usr/lib/efi/shim:
+16.1-7
+--- the records before
+"timestamp":"2026-10-14T16:23:02Z","version":"grub2-tools-1:2.12-83.fc45.x86_64"
+"timestamp":"2026-12-21T01:19:59.002792868Z","version":"grub2-1:2.12-83.fc45,shim-16.1-7"
+--- bootupctl status on a PC with 2.12-83
+Component EFI
+  Installed: grub2-1:2.12-83.fc45,shim-16.1-7
+  Update: At latest version
+--- bootupd-record.py --check
+bootupd-record: EFI.json says {'grub2': '1:2.12-83.fc45', 'shim': '16.1-7'}, the image carries {'grub2': '1:2.12-84.fc45', 'shim': '16.1-7'}; BIOS.json says {'grub2': '1:2.12-83.fc45'}, the image carries {'grub2': '1:2.12-84.fc45'} (KI-275, D-230)
+exit 1
+--- bootupd-record.py
+bootupd-record: EFI.json says {'grub2': '1:2.12-83.fc45', 'shim': '16.1-7'}, the image carries {'grub2': '1:2.12-84.fc45', 'shim': '16.1-7'}
+bootupd-record: BIOS.json says {'grub2': '1:2.12-83.fc45'}, the image carries {'grub2': '1:2.12-84.fc45'}
+Generated update layout for BIOS: grub2-tools-1:2.12-84.fc45.x86_64
+Generating metadata from usr/lib/efi
+Removing loader from usr/lib/ostree-boot
+Removing grub2 from usr/lib/ostree-boot
+Removing efi/EFI from usr/lib/ostree-boot
+Generated update layout for EFI: grub2-1:2.12-84.fc45,shim-16.1-7
+bootupd-record: bootupd wrote both records again: {'grub2': '1:2.12-84.fc45', 'shim': '16.1-7'}, dated 1797638073
+exit 0
+--- the records after
+"timestamp":"2026-12-18T23:54:33Z","version":"grub2-tools-1:2.12-84.fc45.x86_64"
+"timestamp":"2026-12-18T23:54:33Z","version":"grub2-1:2.12-84.fc45,shim-16.1-7"
+--- bootupctl status on a PC with 2.12-83
+Component EFI
+  Installed: grub2-1:2.12-83.fc45,shim-16.1-7
+  Update: Available: grub2-1:2.12-84.fc45,shim-16.1-7
+--- bootupd-record.py --check
+bootupd-record: bootupd's records are right: {'grub2': '1:2.12-84.fc45', 'shim': '16.1-7'}
+exit 0
+--- files changed below usr and boot
+usr/share/rpm/rpmdb.sqlite-shm
+usr/share/rpm/rpmdb.sqlite-wal
+usr/share/rpm/.keyring.lock
+usr/lib/bootupd/updates/EFI.json
+usr/lib/bootupd/updates/BIOS.json
+===== Bazzite 45.20261207, desktop (UNIT: the base's own programs in a chroot, nothing started)
+$ bootupctl --version
+bootupctl 0.3.2
+$ rpm -q grub2-efi-x64 grub2-tools shim-x64
+grub2-efi-x64-2.12-83.fc45.x86_64
+grub2-tools-2.12-83.fc45.x86_64
+shim-x64-16.1-7.x86_64
+$ ls usr/lib/efi/*
+usr/lib/efi/grub2:
+1:2.12-83.fc45
+
+usr/lib/efi/shim:
+16.1-7
+--- the records before
+"timestamp":"2026-10-14T16:23:02Z","version":"grub2-tools-1:2.12-83.fc45.x86_64"
+"timestamp":"2026-12-07T02:11:10.442881708Z","version":"grub2-1:2.12-83.fc45,shim-16.1-7"
+--- bootupctl status on a PC with 2.12-83
+Component EFI
+  Installed: grub2-1:2.12-83.fc45,shim-16.1-7
+  Update: At latest version
+--- bootupd-record.py --check
+bootupd-record: bootupd's records are right: {'grub2': '1:2.12-83.fc45', 'shim': '16.1-7'}
+exit 0
+--- bootupd-record.py
+bootupd-record: bootupd's records are right: {'grub2': '1:2.12-83.fc45', 'shim': '16.1-7'}
+exit 0
+--- the records after
+"timestamp":"2026-10-14T16:23:02Z","version":"grub2-tools-1:2.12-83.fc45.x86_64"
+"timestamp":"2026-12-07T02:11:10.442881708Z","version":"grub2-1:2.12-83.fc45,shim-16.1-7"
+--- bootupctl status on a PC with 2.12-83
+Component EFI
+  Installed: grub2-1:2.12-83.fc45,shim-16.1-7
+  Update: At latest version
+--- bootupd-record.py --check
+bootupd-record: bootupd's records are right: {'grub2': '1:2.12-83.fc45', 'shim': '16.1-7'}
+exit 0
+--- files changed below usr and boot
+usr/share/rpm/rpmdb.sqlite-shm
+usr/share/rpm/rpmdb.sqlite-wal
+usr/share/rpm/.keyring.lock
