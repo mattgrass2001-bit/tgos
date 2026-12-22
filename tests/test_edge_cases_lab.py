@@ -387,7 +387,7 @@ def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, 
     if ec.CASES[name][4]:
         v.now = v.next = v.last = "before"
     v.disks = {"disks-that-a-person-or-a-program-brings": Disks, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
-               "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android}.get(name, lambda: None)()
+               "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "what-another-computer-reaches": Ports}.get(name, lambda: None)()
     ec.CASES[name][0](v)
     assert v.r.good and not v.r.bad, "a check that a healthy PC does not pass"
     for kind, *rest in v.asked:
@@ -1219,6 +1219,42 @@ def test_the_case_of_androids_driver_sees_what_is_wrong(change, says, tmp_path):
     v.r.file.flush()
     failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
     assert not failed if says is None else len(failed) == 1 and says in failed[0], failed
+
+
+class Ports:
+    """Programs that wait for other computers (KI-269)."""
+    LIST = """udp UNCONN 0 0 0.0.0.0:5353 0.0.0.0:* users:(("avahi-daemon",pid=1,fd=12))
+udp UNCONN 0 0 127.0.0.53%lo:53 0.0.0.0:* users:(("systemd-resolve",pid=2,fd=13))
+udp UNCONN 0 0 [::1]:323 [::]:* users:(("chronyd",pid=3,fd=6))
+tcp LISTEN 0 128 0.0.0.0:22 0.0.0.0:* users:(("sshd",pid=4,fd=3))
+tcp LISTEN 0 50 *:1716 *:* users:(("kdeconnectd",pid=5,fd=19))
+tcp LISTEN 0 4096 127.0.0.1:631 0.0.0.0:* users:(("cupsd",pid=6,fd=8),("systemd",pid=1,fd=70))"""
+
+    def __init__(self):
+        self.list, self.knock, self.lists = self.LIST, "22 open\n1716 open", "Successfully downloaded new metadata\nended 0\nactive\ninactive"
+
+    def ssh(self, command):
+        for words, answer in (("ss -Htulnp", self.list), ("fwupdmgr refresh", self.lists), ("netns exec lab python3", self.knock)):
+            if words in command:
+                return 0, answer
+        return None
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"list": Ports.LIST + '\ntcp LISTEN 0 10 [::]:27500 [::]:* users:(("passimd",pid=9,fd=9))'}, "but avahi-daemon"), ({"list": Ports.LIST + "\ntcp LISTEN 0 10 0.0.0.0:2049 0.0.0.0:*"}, ": the kernel"),
+    ({"knock": "22 closed\n1716 closed"}, "the way from there"), ({"lists": "failed to load Passim\nended 1\ninactive\ninactive"}, "fwupd gets its new lists"),
+], ids=["healthy", "one more program", "the kernel itself", "no way in", "no lists"])
+def test_the_case_of_the_open_ports_sees_what_is_wrong(change, says, tmp_path):
+    v = Dry(tmp_path)
+    v.disks = Ports()
+    for name, value in change.items():
+        setattr(v.disks, name, value)
+    ec.what_another_computer_reaches(v)
+    v.r.file.flush()
+    said = (tmp_path / "case.txt").read_text()
+    failed = [line for line in said.splitlines() if line.startswith("+++ FAILED")]
+    assert not failed if says is None else len(failed) == 1 and says in failed[0], failed
+    assert "cupsd" not in said and "waits for other computers: kdeconnectd: tcp 1716" in said
 
 
 b64 = lambda text: base64.b64encode(text.encode()).decode()

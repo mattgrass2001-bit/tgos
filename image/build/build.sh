@@ -139,6 +139,13 @@ python3 "$CTX/image/build/sound-profiles.py"
 # --- 6d. Waydroid: its service of root waits until the owner has set it up; the menu entry says how (KI-267, D-240) --------------------------
 python3 "$CTX/image/build/waydroid-menu.py"
 
+# --- 6e. Passim: no program shares files with the other computers of a network by itself (KI-269, D-242). fwupd would hand it its lists, and it answers on port 27500 of every network -----
+if [[ -e /usr/lib/systemd/system/passim.service ]]; then
+  [[ "$(grep -vE '^(#|$)' /etc/fwupd/fwupd.conf)" == "[fwupd]" && ! -e /etc/systemd/system/passim.service ]] || { echo "the base sets something for fwupd or Passim itself: read it for D-242" >&2; exit 1; }
+  echo "P2pPolicy=nothing" >>/etc/fwupd/fwupd.conf
+  ln -s /dev/null /etc/systemd/system/passim.service
+fi
+
 # --- 7. packaging hooks: every packaging/*/install.sh (e.g. the security dashboard) ---------------------------
 shopt -s nullglob
 for inst in "$CTX"/packaging/*/install.sh; do

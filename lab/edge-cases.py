@@ -1856,6 +1856,43 @@ def androids_driver_and_programs(v: Edge):
     v.verdict()
 
 
+# Who may wait for other computers: programs that every PC of this kind runs, and why. (sshd is the lab's own.)
+WAITS = {"avahi-daemon": "names of printers and other devices", "systemd-resolve": "the same, by an older way", "NetworkManager": "the network's address", "dhcpcd": "the network's address", "chronyd": "the time",
+         "kdeconnectd": "the owner's phone", "sshd": "the lab"}
+# Tries every port from a second network, as another computer in the house would: "PORT open" or "PORT closed".
+KNOCK = "import socket, sys\nfor p in sys.argv[1:]:\n s = socket.socket(); s.settimeout(3)\n print(p, 'closed' if s.connect_ex(('10.88.0.1', int(p))) else 'open')"
+
+
+@case("KI-269", 15)
+def what_another_computer_reaches(v: Edge):
+    """Which programs of a PC with an open desktop wait for other computers, after fwupd's daily look for new lists, and which of them the firewall lets another computer reach. Needs the internet."""
+    v.out("sudo systemctl unmask plasmalogin.service; printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
+    v.restart()
+    v.r.check(v.ssh("for i in $(seq 180); do pgrep -u $USER -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0, "the desktop is open")
+    said = v.out("sudo fwupdmgr refresh --force --no-unreported-check 2>&1; echo ended $?; sleep 5; systemctl is-active fwupd passim; journalctl -b -o cat -u fwupd | grep -i passim")
+    v.r.check("ended 0" in said.splitlines(), f"fwupd gets its new lists: {said[-600:]}")
+    v.r.say(f"a program asks for Passim: {v.out('busctl --system --timeout=60 get-property org.freedesktop.Passim / org.freedesktop.Passim DaemonVersion 2>&1')[-300:]}")
+    found = {}
+    for line in v.out("sudo ss -Htulnp").splitlines():
+        kind, _, _, _, here, _, *who = line.split()
+        address, port = here.rsplit(":", 1)
+        if not re.match(r"127\.|\[::1\]|\[::ffff:127\.", address) and not address.endswith("%lo"):
+            for name in re.findall(r'\("([^"]+)"', " ".join(who)) or ["the kernel"]:
+                found.setdefault(name, set()).add(f"{kind} {port}")
+    for name, ports in sorted(found.items()):
+        v.r.say(f"waits for other computers: {name}: {', '.join(sorted(ports))}")
+    v.out("sudo ip netns add lab; sudo ip link add lab0 type veth peer name lab1 netns lab; sudo ip addr add 10.88.0.1/24 dev lab0; sudo ip link set lab0 up; "
+          "sudo ip netns exec lab ip addr add 10.88.0.2/24 dev lab1; sudo ip netns exec lab ip link set lab1 up; sleep 3; sudo firewall-cmd --get-default-zone")
+    tcp = sorted({port.split()[1] for ports in found.values() for port in ports if port.startswith("tcp")}, key=int)
+    said = v.out(f"echo {base64.b64encode(KNOCK.encode()).decode()} | base64 -d | sudo ip netns exec lab python3 - {' '.join(tcp)} 2>&1")
+    v.r.say("another computer reaches: " + (", ".join(f"{name} at {p}" for p in tcp if f"{p} open" in said.splitlines() for name, ports in sorted(found.items()) if f"tcp {p}" in ports) or "nothing"))
+    v.r.check("22 open" in said.splitlines(), f"the way from there to the PC is open (the lab's own sshd answers): {' '.join(said.split())[-300:]}")
+    v.out("sudo ip link del lab0; sudo ip netns del lab")
+    more = sorted(set(found) - set(WAITS))
+    v.r.check(not more, f"nothing waits for other computers but {', '.join(WAITS)}{': ' + ', '.join(more) if more else ''}")
+    v.verdict()
+
+
 @case("7.7", 10, p0=True)
 def a_device_after_the_check(v: Edge):
     """A PCIe device is plugged in while the protected system runs."""

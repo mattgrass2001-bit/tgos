@@ -206,6 +206,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-237](#d-237) | The mainboard's I2C and SMBus buses belong to root, until the owner opens them or has OpenRGB | accepted, for the version after 0.1.9; VIRTUAL | 2026-12-22 |
 | [D-239](#d-239) | An administrator's password before root opens USB devices, changes the firewall, or stops the daily update for a program | accepted, for the version after 0.1.9; VIRTUAL for the whole PC, UNIT for the rules | 2026-12-22 |
 | [D-240](#d-240) | Waydroid's service of root waits until the owner has set Waydroid up, only root and `wheel` call `ratbagd` or change something at `cardwired`, and the build stops at a service on the bus that nobody has read | accepted, for the version after 0.1.9; @@LEVEL240@@ | 2026-12-22 |
+| [D-241](#d-241) | A small guard in the kernel leaves Android's driver `binder` to root and Waydroid | accepted for the version after 0.1.10 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 | [D-230](#d-230) | The build has bootupd write its record of the boot loader again when the base's record does not name the GRUB and shim that the base carries, so that the newer GRUB reaches PCs | accepted, for the version after 0.1.9 | 2026-12-22 |
 | [D-231](#d-231) | Every program that runs with root's rights for whoever starts it is on a list that was read; two of the base's lose those rights, and a new one stops the build | accepted, for the version after 0.1.9; UNIT | 2026-12-22 |
@@ -6499,6 +6500,26 @@ does (2026-12-22)**
   5. Let the menu entry set Waydroid up itself. A click that loads a gigabyte and asks for the password says less than the command, and Bazzite's guide names the command.
 - **Consequences:** Waydroid is set up in a terminal only. A second account needs `wheel` for Piper and for switching graphics cards. A new base with a new open service, or with another Waydroid, stops the build until somebody has read it.
 - **Evidence:** E-489, [record](../evidence/fixes/open-services/README.md), `tests/test_open_services.py`, the VM case `services-of-root-that-ask-nobody`.
+
+### D-241
+
+**A small guard in the kernel leaves Android's driver `binder` to root and Waydroid (2026-12-22)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-383). @@LEVEL241@@; **[UNTESTED]** on a PC.
+- **Context:** Fedora's kernel has the driver built in, and every program can reach it by mounting `binderfs` in a user namespace of its own. 26 CVE records name the driver since 2021. On a gaming PC only Waydroid needs it. It is no module, so
+  the way of [D-220](#d-220) does not reach it ([KI-268](known-issues.md), [record](../evidence/fixes/android-driver/README.md)).
+- **Decision:** `tgos-android-driver.service` puts a BPF LSM program of 11 instructions into the kernel at each start, before the login. It refuses `binderfs` in a user namespace other than the PC's own and nothing else. The program that does it
+  is Python without further libraries, and reads the places it needs from the running kernel. When it fails, the unit is failed, the reason is in the journal and the PC starts as usual. A kernel that has the driver and lacks BPF LSM stops the
+  build.
+- **Rejected alternatives and why:**
+  1. `initcall_blacklist=binder_init`. It ends Waydroid, and the policy reports the parameter in every mode, on verifiers that are already in use too.
+  2. A rule in SELinux's policy. TGOS leaves the base's policy alone ([D-015](#d-015)), and a person's programs run unconfined.
+  3. systemd's `RestrictFileSystems=`. It holds for a unit's own group of processes, not for the units inside a person's session.
+  4. No user namespaces for programs. Flatpak, Steam's runtime and browsers need them.
+  5. `libbpf` or `bpftool` with a compiled object. That needs a compiler in the build or a binary in the repository, for 11 instructions.
+- **Consequences:** one more thing that runs as root at each start, for a moment. The guard is not measured and no check of a verifier looks at it, so nothing claims it to others. More file systems could be refused in the same place, each with a
+  reason of its own.
+- **Evidence:** E-383, [record](../evidence/fixes/android-driver/README.md), `tests/test_android_driver.py`, the VM case `androids-driver-and-programs`.
 
 ### D-225
 
