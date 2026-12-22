@@ -144,6 +144,9 @@ class Dry(ec.Edge):
             (Path(kw["VERIFIER_STATE"]) / "results" / "evidence-0.json").write_text("{}")
         return 'Running\n{"public_key": "x"}\n' if script == "verifier-start.sh" else ""
 
+    programs = {"xwininfo -root -tree": '0x20000a "Sign in to Steam": ("steamwebhelper" "steam")', "pgrep -c steamwebhelper": "7",
+                "cat $HOME/lab-prefix/drive_c/said.txt": "Microsoft Windows 10.0.19045", "podman run --rm quay.io/podman/hello": "!... Hello Podman World ...!"}
+
     def second(self, name):
         (self.dir / name).mkdir()
         pc = Dry(self.dir / name)
@@ -153,6 +156,9 @@ class Dry(ec.Edge):
     def ssh(self, command, timeout=900):
         """A healthy PC: an update that is asked for is loaded, but on a full disk."""
         self.asked.append(("ssh", command))
+        for ask, answer in self.programs.items():
+            if ask in command:
+                return answer if isinstance(answer, tuple) else (0, answer)
         if (answer := self.modules.ssh(command)) is not None:
             return answer
         if command == "rpm-ostree status --json":
@@ -883,3 +889,24 @@ def test_the_program_of_that_case_knows_how_to_ask():
     assert all(kind(a) for a in ("ematch-kind-3", "rtnl-lwt-MPLS", "nfct-helper-h323", "nfct-helper-Q.931")) and kind("rtnl-lwt-SEG6") is None
     assert kind("net-pf-16-proto-16-family-ovs_meter").endswith("family-(.+)") and kind("net-pf-2-proto-132") == r"net-pf-(\d+)-proto-(\d+)" and kind("net-pf-21") == r"net-pf-(\d+)"
     assert all(kind(a) for a in ("rtnl-link-bond", "net-sch-hfsc", "net-cls-route", "net-act-ct", "can-proto-2", "tcp-ulp-tls", "fs-afs")) and kind("pci:v000015B3d*") is None
+
+
+@pytest.mark.parametrize("ask, answer, says", [
+    ("nothing", "", None),
+    ("xwininfo -root -tree", '0x20000a "Steam - Fatal Error": ("steam" "steam")', "Steam asks for an account: windows ['Steam - Fatal Error', 'steam'], 7 processes"),
+    ("pgrep -c steamwebhelper", "0", "0 processes of its browser"),
+    ("pgrep -x steam", (1, ""), "and it still runs a minute later"),
+    ("windows/system32/ntdll.dll", (1, ""), "umu-run fetched a Proton"),
+    ("cmp $HOME/lab-prefix/", (1, ""), "a 32-bit Windows program copied 200 MB"),
+    ("cat $HOME/lab-prefix/drive_c/said.txt", "", "a 64-bit Windows program copied 200 MB"),
+    ("podman run --rm quay.io/podman/hello", "Error: crun", "a container of Podman runs"),
+    ("enter_io_uring_setup/enable", (1, ""), "the kernel writes down who asks for io_uring"),
+], ids=["healthy", "a message in place of the window", "no browser", "Steam ends", "no Proton", "a bad copy", "nothing said", "no container", "no tracer"])
+def test_the_case_of_steam_and_proton_sees_a_program_that_does_not_start(ask, answer, says, tmp_path, monkeypatch):
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    v = Dry(tmp_path)
+    v.programs = {**Dry.programs, ask: answer}
+    ec.steam_and_a_windows_program_start(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert not failed if says is None else any(says in line for line in failed), failed
