@@ -662,12 +662,12 @@ class DashboardWindow(Adw.ApplicationWindow):
         for text in (u.follows, u.updating_text):
             if text:
                 parts.append(label(text, "dim-label" if text == u.follows else "heading"))
-        for text in (u.ready, u.next_start):
+        for text in (u.not_written, u.ready, u.next_start):
             if text:
                 parts.append(label(text, "heading"))
         if u.restart:
             parts.append(restart_button())
-        elif not (u.updating_text or u.ready or u.next_start):
+        elif not (u.not_written or u.updating_text or u.ready or u.next_start):
             parts.append(label("No newer version is waiting for a restart."))
         if u.daily:
             parts.append(label(u.daily, "dim-label", "tgos-section-note"))

@@ -104,7 +104,7 @@ class PC:
         fu.checked_now = lambda: self.checked
         fu.load = lambda quiet=False: [dict(e) for e in self.listed]
         fu.save = self.save_list
-        fu.tell = lambda kind, left, now: self.told.append(kind)
+        fu.tell = lambda kind, left, now, why="": self.told.append(kind)
         fu.unchecked_file = lambda: Mark()
         fu.updated_from = lambda deps, now: None                # the notice after an update (E-311) writes nothing that a start reads
         self.logged, self.told = [], []

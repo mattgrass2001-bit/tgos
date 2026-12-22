@@ -906,8 +906,10 @@ def test_the_guide_names_the_key_that_the_image_writes():
 @pytest.mark.parametrize("env, gone, offered, fallback", [
     ({"lockdown": "y", "fw_path": "ESP/EFI/fedora"}, None, "yes", KEY_ID),
     ({"lockdown": "y", "cmdpath": "ESP/EFI/fedora"}, None, "yes", KEY_ID),                  # upstream GRUB's name for it
-    ({"lockdown": "y", "fw_path": "ESP/EFI/fedora", "fallback": "1"}, None, "yes", "1"),    # somebody's own setting stays
+    ({"lockdown": "y", "fw_path": "ESP/EFI/fedora", "fallback": "1"}, None, "yes", f"1 {KEY_ID}"),    # greenboot's, or somebody's own: that first (KI-251)
     ({"fw_path": "ESP/EFI/fedora"}, None, "no", ""),                                        # Secure Boot off
+    ({"fw_path": "ESP/EFI/fedora", "fallback": "1"}, None, "no", "1"),
+    ({"lockdown": "y", "fw_path": "ESP/EFI/fedora", "fallback": "1"}, KEY_FILE, "no", "1"),
     ({"lockdown": "y", "fw_path": "ESP/EFI/fedora"}, KEY_FILE, "no", ""),
     ({"lockdown": "y", "fw_path": "ESP/EFI/fedora"}, "EFI/fedora/mmx64.efi", "no", ""),
     ({"lockdown": "y"}, None, "no", ""),                                                    # GRUB's folder is not known
@@ -1224,18 +1226,26 @@ def test_units_wait_for_the_efi_partition_but_do_not_need_it(unit):
 
 # --- what GRUB measures --------------------------------------------------------------------------------------------------
 def grub_measures(part: list[str], **env) -> list[str]:
-    """What GRUB puts into PCR 8 when it reads these lines and every condition is true: each command as its words joined by
-    single spaces, without quotes and with variables replaced; a menuentry with its body as it stands."""
-    out, n = [], 0
+    """What GRUB puts into PCR 8 when it reads these lines and every condition is true, but for `[ -z ... ]`, which is worked
+    out: each command as its words joined by single spaces, without quotes and with variables replaced; a menuentry with its
+    body as it stands."""
+    out, n, true = [], 0, [True]
     while n < len(part):
         line = part[n].strip()
         if line.startswith("menuentry "):
             end = part.index("}", n)
             out.append(" ".join(shlex.split(line[:-1])) + " " + "\n".join(["{", *part[n + 1:end], "}"]))
             n = end
-        elif line and line != "fi" and not line.startswith("#"):
-            words = shlex.split(line[3:].removesuffix("; then") if line.startswith("if ") else line)
-            out.append(" ".join(re.sub(r"\$\{(\w+)\}", lambda m: env.get(m.group(1), ""), w) for w in words))
+        elif line == "else":
+            true[-1] = not true[-1]
+        elif line == "fi":
+            true.pop()
+        elif line and all(true) and not line.startswith("#"):
+            words = [re.sub(r"\$\{(\w+)\}", lambda m: env.get(m.group(1), ""), w)
+                     for w in shlex.split(line[3:].removesuffix("; then") if line.startswith("if ") else line)]
+            out.append(" ".join(words))
+            if line.startswith("if "):
+                true.append(words[1] != "-z" or words[2] == "")
         n += 1
     return out
 
@@ -1251,6 +1261,8 @@ def test_what_the_key_entry_adds_to_pcr8(system):
                     f"(hd0,gpt2)/EFI/fedora/../../{KEY_FILE} ]")
     assert entry.startswith("menuentry TGOS does not start: bad shim signature? ") and f" --id {KEY_ID} {{\n\techo '" in entry
     assert entry.endswith("\n}") and (empty, fallback) == ("[ -z  ]", f"set fallback={KEY_ID}")
+    # the first starts of an update: greenboot's fallback stands in GRUB's environment (KI-251)
+    assert grub_measures(key_part(system), **GRUB_ENV, fallback="1") == [test, entry, "[ -z 1 ]", f"set fallback=1 {KEY_ID}"]
 
 
 def test_the_model_of_pcr8_is_what_grub_measured_in_0_1_8(system):
@@ -1307,7 +1319,9 @@ def test_the_new_lines_change_no_verdict(system, vfy, vm, state):
     lines = grub_measures(key_part(system), **GRUB_ENV)
     control = B.honest(vfy, vm, S.raw_log(vm))
     assert B.verdict(control)["state"] == state
-    for new in (lines, lines[:1]):                               # offered; not offered: only the test itself is measured
+    pending = grub_measures(key_part(system), **GRUB_ENV, fallback="1")        # the first starts of an update (KI-251)
+    assert pending != lines
+    for new in (lines, lines[:1], pending):                      # offered; not offered: only the test itself is measured
         log = boot_log(vm, new)
         assert len(log) > len(S.raw_log(vm)) and not B.interp(log).anomalies
         res = B.honest(vfy, vm, log)
