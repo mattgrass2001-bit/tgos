@@ -1,0 +1,60 @@
+== graphics pipelines, vertex and fragment shader
+-- 1st start, memory full
+graphics 453: SIGNAL 11
+   exit 139
+-- 2nd start, memory free
+graphics 453: SIGNAL 11
+   exit 139
+== the same, only one request refused
+-- 1st start, memory full
+graphics 453: SIGNAL 11
+   exit 139
+-- 2nd start, memory free
+graphics 453: SIGNAL 11
+   exit 139
+== graphics pipelines with a geometry shader (GFX8, with a GS copy shader)
+-- 1st start, memory full
+graphics 41: SIGNAL 11
+   exit 139
+-- 2nd start, memory free
+graphics 41: SIGNAL 11
+   exit 139
+== graphics pipelines with a geometry shader (GFX12)
+-- 1st start, memory full
+graphics 272: SIGNAL 11
+   exit 139
+-- 2nd start, memory free
+graphics 272: SIGNAL 11
+   exit 139
+== compute pipelines
+-- 1st start, memory full
+compute 0 to 1999: VK_SUCCESS
+   (requests refused: 640)
+   exit 0
+-- 2nd start, memory free
+compute 1360: SIGNAL 11
+   exit 139
+== the same, only one request refused
+-- 1st start, memory full
+compute 0 to 1999: VK_SUCCESS
+   (requests refused: 1)
+   exit 0
+-- 2nd start, memory free
+compute 1360: SIGNAL 11
+   exit 139
+== shader objects
+-- 1st start, memory full
+object 0 to 999: VK_SUCCESS
+   (requests refused: 2320)
+   exit 0
+-- 2nd start, memory free
+object 0 to 999: VK_SUCCESS
+   exit 0
+== shader objects, linked
+-- 1st start, memory full
+object 0 to 999: VK_SUCCESS
+   (requests refused: 2184)
+   exit 0
+-- 2nd start, memory free
+object 0 to 999: VK_SUCCESS
+   exit 0

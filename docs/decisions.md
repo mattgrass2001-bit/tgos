@@ -167,6 +167,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-163](#d-163) | A daily update that `uupd` refused to run is tried again an hour later by a timer of its own | accepted; UNIT | 2026-12-22 |
 | [D-164](#d-164) | When the installer left only the router as time server, Fedora's servers are asked too, without changing `/etc/chrony.conf` | accepted; UNIT | 2026-12-22 |
 | [D-165](#d-165) | Faults of other projects are fixed as patches for those projects; TGOS does not carry the patched packages | accepted | 2026-12-22 |
+| [D-190](#d-190) | No made-up microphone in the image for games that crash without one | working default; the owner has not answered | 2026-12-22 |
 
 ## Records
 
@@ -4899,3 +4900,22 @@ patched packages (2026-12-22).**
 - **Consequences:** the owner has to write the text for Mesa and KDE. The drafts from E-126 for Mesa become material, not
   text to paste. The patches age: test them again on the then current source before sending.
 - **Evidence:** E-330, E-331, E-332, E-333, [record](../evidence/upstream-bugs-2026-12-21/README.md).
+
+### D-190
+**TGOS ships no made-up microphone for games that crash without one (2026-12-22).**
+- **Status:** working default; the owner has not answered.
+- **Situation:** PipeWire 1.6.12, which 0.1.8's base has, no longer names an output's monitor as the default microphone. By one
+  report, a Linux game with the FMOD sound library then crashes at start on a PC without a microphone (KI-220). A silent virtual source, set up in
+  the image for everybody, would probably avoid that.
+- **Decision:** nothing is changed in the image. The ways out for one game are in the list of known issues.
+- **Why:** the crash was not reproduced here, so neither the cause nor the cure is shown. A made-up microphone would appear in the
+  device list of every program, and voice chat would pick it on a PC without a real one: the others hear nothing, and nothing says why.
+- **Rejected alternatives:**
+  1. The virtual source, for the reasons above.
+  2. The variable `FMOD_ALSA_DEVICE=pipewire` for every program. It changes the sound path of all games with FMOD, also of those that
+     work, and nobody has tried that.
+  3. Going back to PipeWire 1.6.11, or taking the change out. It was made on purpose: a program that asks for the microphone should not get a
+     recording of what is being played.
+- **Consequences:** a player with such a game has to find the way out in the documents. Look at it again when PipeWire or FMOD
+  answers, or when the crash is seen on a TGOS PC.
+- **Evidence:** E-402, [notes](upstream/pipewire-fmod-no-microphone.md).
