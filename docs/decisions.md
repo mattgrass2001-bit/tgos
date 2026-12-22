@@ -3609,7 +3609,8 @@ Open decisions that only the project's owner can take are not recorded here unti
     PID 1 instead (`do_reexecute`); nothing crashes, and in a lab VM such a start waited at the shell's prompt (VIRTUAL,
     [KI-152](known-issues.md)). Since E-262's review (RC-2) `tgos-measure-deployment` measures such a start as
     `unpinned:init`, because it opens the system's init before it measures a pinned word, and since E-372 it then fails,
-    so its `FailureAction=reboot-force` restarts a protected start before the switch, and the start is counted. A General
+    so its `FailureAction=reboot-force` restarts a protected start before the switch, and the start is counted (VIRTUAL, four restarts
+    in a lab VM, then the previous version, [records](../evidence/fixes/init-restart/vm/README.md)). A General
     start keeps the shell: nothing is measured there, and when both versions share the broken file it is the last way
     in (ostree versions share every object whose content is the same, and 0.1.8 and `cb3eb86` shared systemd's). Then
     the previous version's protected start restarts too, or, before E-372, ends at the shell. Nor a
