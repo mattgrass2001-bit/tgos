@@ -9,7 +9,8 @@
     "tgos-nvidia"
    ],
    "releases": [
-    "0.1.8"
+    "0.1.8",
+    "0.1.9"
    ],
    "sources": [
     "ghcr.io/mattgrass2001-bit/tgos@sha256:f02beaea5abbe18fb79657f3aa23b8f1a8ecaf6edfc7a9f42f4219ee3829ae73",
