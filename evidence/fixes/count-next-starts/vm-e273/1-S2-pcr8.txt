@@ -1,0 +1,3 @@
+PCR 8 events naming boot_counter: 2
+   "grub_cmd: decrement boot_counter\0"
+   "grub_cmd: save_env boot_counter\0"
