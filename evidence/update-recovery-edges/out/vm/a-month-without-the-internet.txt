@@ -1,28 +1,16 @@
-a-month-without-the-internet: cases 2.8, 5.12. VIRTUAL. 2026-12-22 13:13:38Z, seed 1797944171, d29a0c50ddbe23d52572028766e76c7ca3e8c1b0
-+++ ok: the clock is a month ahead: Fri Jan 22 13:15:05 UTC 2027
+a-month-without-the-internet: cases 2.8, 5.12. VIRTUAL. 2026-12-22 15:15:17Z, seed 1797950446, cc68c9c67ab2109f049d427c0ac4ae961edfca9f
++++ ok: the clock is a month ahead: Fri Jan 22 15:16:28 UTC 2027
 +++ ok: the registry cannot be reached
 +++ ok: a start after a month without the internet: no service is started again and again
-+++ ok: a start after a month without the internet (boot menu: *older | 0.1.8; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:8d4a9301494397ef780afac3e8a43ae3618689d88b6da79b465c815b06a90adb greenboot_next_deployment_id=sha256:8d4a9301494397ef780afac3e8a43ae3618689d88b6da79b465c815b06a90adb boot_counter=4)
-+++ FAILED: tgos status: exit 1
-pic's published EAC Linux v2 platform requirements (TPM-1, MB-1, MB-2, SB-1..SB-3, K-1..K-5, IO-1), plus the measured kernel command-line integrity (K-6: no integrity-weakening or boot-control parameter) and, on TGOS Protected Gaming Mode boots, its runtime enforcement (PM-2; attester-reported in remote attestation, n/a elsewhere) and the published kernel and initrd of a TGOS release (K-10, n/a elsewhere). Not an Easy Anti-Cheat decision: Epic's service performs its own checks.
-
-This PC's TPM: a virtual TPM (inside a virtual machine: kvm), firmware 8217.4131.22.13878
-  [INFO] What a virtual TPM measures describes the virtual machine, not a PC. The local check TPM-1 warns about it.
-
-This PC's board: a board that the firmware does not name, BIOS 2024.02-2ubuntu0.10 from 2026-09-23 (inside a virtual machine: kvm; this is the virtual machine's board)
-  Kernel DMA Protection: the firmware does not offer it (ACPI DMAR flag not set)
-
-Secure Boot certificates: the firmware holds Microsoft's 2023 certificates; its dbx lacks 291 of Microsoft's 291 revocations (inside a virtual machine: kvm; these are the virtual machine's lists)
-  KEK: Microsoft Corporation KEK CA 2011, Microsoft Corporation KEK 2K CA 2023, and 1 other entry
-  db: Microsoft Windows Production PCA 2011, Windows UEFI CA 2023, Microsoft Corporation UEFI CA 2011, Microsoft UEFI CA 2023, Microsoft Option ROM UEFI CA 2023
-  dbx: none of Microsoft's 291 revocations for 64-bit x86 PCs (its list as of 2026-12-01); 1 other entry
++++ ok: a start after a month without the internet (boot menu: *older | 0.1.8; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:3fda2674cdf73b8a93620e0011398004235381082dde093feeed634c56b99ed8 greenboot_next_deployment_id=sha256:3fda2674cdf73b8a93620e0011398004235381082dde093feeed634c56b99ed8 boot_counter=4)
++++ ok: tgos status: exit 3
 uupd.service: Job for uupd.service failed because the control process exited with error code.
 See "systemctl status uupd.service" and "journalctl -xeu uupd.service" for details.
 exit 1
 +++ ok: and one after an update that could not be asked for: no service is started again and again
-+++ ok: and one after an update that could not be asked for (boot menu: *older | 0.1.8; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:8d4a9301494397ef780afac3e8a43ae3618689d88b6da79b465c815b06a90adb greenboot_next_deployment_id=sha256:8d4a9301494397ef780afac3e8a43ae3618689d88b6da79b465c815b06a90adb boot_counter=4)
++++ ok: and one after an update that could not be asked for (boot menu: *older | 0.1.8; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:3fda2674cdf73b8a93620e0011398004235381082dde093feeed634c56b99ed8 greenboot_next_deployment_id=sha256:3fda2674cdf73b8a93620e0011398004235381082dde093feeed634c56b99ed8 boot_counter=4)
 uupd.service: exit 0
 +++ ok: the update "good" is loaded (+good | *older | 0.1.8)
 +++ ok: the internet is back: the update arrives: no service is started again and again
-+++ ok: the internet is back: the update arrives (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:dfa4383aee5831366b6b052ea33f524544799743f998c452b3324994b15c5e6b greenboot_next_deployment_id=sha256:dfa4383aee5831366b6b052ea33f524544799743f998c452b3324994b15c5e6b boot_counter=4)
-RESULT: FAIL (9 checks passed, 1 failed)
++++ ok: the internet is back: the update arrives (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:eebef52d4b332ce269d78f4f5b458694a6f1377331284f2a5deaa46d94a76e9f greenboot_next_deployment_id=sha256:eebef52d4b332ce269d78f4f5b458694a6f1377331284f2a5deaa46d94a76e9f boot_counter=4)
+RESULT: PASS (10 checks passed, 0 failed)

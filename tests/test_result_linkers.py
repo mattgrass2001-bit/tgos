@@ -369,3 +369,42 @@ def test_p04_falls_back_to_an_older_verifier_s_result(tmp_path):
     new = {"result": {"session_id": "s1", "quote": {"ok": True}}}
     assert ph.tpm_clock(new, _audit(tmp_path, {"event": "appraised", "session": "s2", "quote_clock": {"clock": 9}})) is None
     assert ph.tpm_clock({"result": {"session_id": "s1", "quote": {"clock": {"clock": True}}}}, tmp_path / "x") is None
+
+
+# --- the VM suite's P-04 too: 0.1.9's first full run stopped there, `KeyError: 'clock'` ---------------------------------
+def _cases():
+    sys.path.insert(0, str(ROOT / "tests" / "system"))
+    from securitysuite import cases
+    return cases
+
+
+def test_the_vm_suite_s_p04_finds_the_clock_of_a_real_result(tmp_path):
+    """The real verifier's signed results and its real audit log, not records made up here."""
+    cases = _cases()
+    tpm = CountingTPM(tmp_path / "t")
+    v = verifier(tpm, tmp_path / "v")
+    log_bytes, ima_bytes, pcrs, body = seal.protected_boot()
+    docs = [{"result": seal.appraise((tpm, v), "fc45-generic", log_bytes, pcrs, ima_bytes, runtime=seal.protected_runtime(body))} for _ in (1, 2)]
+    want = {"clock": CLOCK, "reset_count": RESET, "restart_count": RESTART}
+    audit = v.state / "audit.jsonl"
+    for d in docs:
+        assert "clock" not in d["result"]["quote"]
+        assert {k: cases.quote_clock(d, audit)[k] for k in want} == want
+    audit.rename(audit.with_name("audit.jsonl.1"))                          # rotated between the attestation and the look
+    assert cases.quote_clock(docs[0], audit)["clock"] == CLOCK
+    audit.with_name("audit.jsonl.1").unlink()
+    assert cases.quote_clock(docs[0], audit) == {}
+    assert cases.quote_clock({"result": {"session_id": "s", "quote": {"clock": want}}}, audit) == want       # a verifier before E-382
+
+
+def test_the_vm_suite_s_p04_judges_the_two_attestations():
+    cases = _cases()
+    one = {"session_id": "a", "verdict": "met_on_virtual_tpm", "tpm_clock_ms": 10, "reset_count": 7, "restart_count": 0, "counters_tag": "t"}
+    two = {**one, "session_id": "b", "tpm_clock_ms": 20}
+    assert cases.fresh_run_problems([one, two]) == []
+    for change, word in (({"verdict": "not_met"}, "not met_on_virtual_tpm"), ({"verdict": "met"}, "not met_on_virtual_tpm"), ({"session_id": "a"}, "session reused"),
+                         ({"tpm_clock_ms": None}, "neither in"), ({"reset_count": None}, "neither in"), ({"tpm_clock_ms": 10}, "not monotonic"),
+                         ({"reset_count": 8}, "not monotonic"), ({"counters_tag": "u"}, "counters_tag differs")):
+        probs = cases.fresh_run_problems([one, {**two, **change}])
+        assert len(probs) == 1 and word in probs[0], (change, probs)
+    assert cases.fresh_run_problems([one, {**two, "restart_count": 1, "counters_tag": "u"}]) == []          # a resume from sleep in between

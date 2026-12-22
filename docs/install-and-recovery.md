@@ -677,8 +677,8 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   trigger that check. Up to 0.1.8 this can be missing on a PC with packages that you added with `rpm-ostree install`
   ([KI-186](known-issues.md); fixed since 0.1.9, but the update from 0.1.8 to 0.1.9 still runs 0.1.8's code). Up to 0.1.8 a new
   version whose first start never gets that far (it hangs, the kernel panics, or an emergency shell
-  opens) starts again at every restart (KI-10, read in greenboot's source, E-177). A black screen on a running system is not
-  noticed. Choose the previous version in the boot menu then; it shows for five seconds at every start, unless the
+  opens) starts again at every restart (KI-10, read in greenboot's source, E-177; the hang was seen in VMs with 0.1.6 and
+  0.1.8, E-453, VIRTUAL). A black screen on a running system is not noticed. Choose the previous version in the boot menu then; it shows for five seconds at every start, unless the
   menu was hidden or its time changed (§7,
   [protected-gaming-mode.md §6](protected-gaming-mode.md#6-recovery-if-a-protected-boot-fails)), and use `back` (since 0.1.9) or `hold`
   as above. **Since 0.1.9** (E-224, [D-112](decisions.md#d-112), UNIT;
