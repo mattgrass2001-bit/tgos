@@ -31,6 +31,7 @@ The 89 closed modules had 548 records in 2026 and 121 in 2025. SCTP, `batman_adv
 - `systemd-modules-load`, `modprobe@.service` and NetworkManager obey these lines for names too. So a line in `/etc/modules-load.d` does not bring a closed module back. The files say what does:
   `sudo modprobe NAME` until the next restart, or a copy of the file in `/etc/modprobe.d` without that module's line.
 - `dev.tty.ldisc_autoload=0` does the same for line disciplines of serial ports (`n_gsm`, `slip`, `ppp_async` and others): only a program with `CAP_SYS_MODULE` can have one loaded. The kernel's default is 1.
+  To take it back, a file of the same name in `/etc/sysctl.d` must say so; an empty one is not enough ([E-481](../../kernel-surface/README.md), point 1 of its review).
 - Whoever already has root loads what they want. The lists keep a program from getting root; they do not hold somebody who has it.
 
 ## The independent review
@@ -52,7 +53,21 @@ It found nothing that breaks an ordinary game, and eleven points:
 
 ## In a VM
 
-@@VM@@
+[Output](vm/case-7.3.9.txt) of the case `what-a-program-can-make-the-kernel-load`, on an image built from this change on the base with kernel 7.3.9 (2026-12-22, one of GitHub's machines, 22 checks passed, VIRTUAL).
+
+| The image | A program asked for 219 aliases | Closed modules that came |
+|---|---|---|
+| as it is | without root | none; 137 others did |
+| as it is | with root (its own namespaces, and kernel TLS with root's real rights) | none |
+| with empty files of the same names in `/etc/modprobe.d` | without root | 80 of the 89 |
+| after a restart without those files | without root | none |
+
+- For nine modules no request is known: `act_meta_mark`, `act_meta_skbprio`, `act_meta_skbtcindex`, `l2tp_eth`, `nf_nat_amanda`, `nf_nat_h323`, `tipc`, `tipc_diag`, `xt_ipvs`. The case names them. That they stay away was not put to the test, only the build's check covers them.
+- `modprobe NAME` as root still loads a closed module. A copy of the file in `/etc` without one module's line opens that module and no other (tried with `sctp`).
+- A network bond is refused, for root too, and works with the empty file.
+- A line discipline is not loaded for a program without root.
+- An earlier run of the same day also saw none of the 89 with the image as it is, but its asking program made three mistakes (the wrong family for the firewall's helpers, one place for all filters, and a question that `tipc` never gets), so its
+  run with the way back missed eight modules that should have come. The program was corrected.
 
 ## Not shown
 

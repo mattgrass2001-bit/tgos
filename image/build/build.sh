@@ -268,6 +268,8 @@ gb=$(rpm -q --qf '%{VERSION}' greenboot)
 # trigger with grub2-editenv. It makes /boot writable for a moment as greenboot does, in greenboot's unit, which has PrivateMounts=yes.
 grep -qx 'PrivateMounts=yes' /usr/lib/systemd/system/greenboot-healthcheck.service || { echo "greenboot-healthcheck.service has no PrivateMounts=yes: 20-tgos-unfinalized.conf was written for greenboot's unit with it (D-089)" >&2; exit 1; }
 command -v grub2-editenv >/dev/null || { echo "grub2-editenv is missing: tgos-failed-updates unfinalized cannot clear greenboot's trigger" >&2; exit 1; }
+# greenboot's check starts after TuneD (D-234). systemd ignores an After= on a unit that is not there, so a base that names it otherwise has to be read again.
+[[ -f /usr/lib/systemd/system/tuned.service ]] || { echo "the base has no tuned.service: read 30-tgos-after-tuned.conf again (KI-281, D-234)" >&2; exit 1; }
 # `tgos-failed-updates arm` (KI-10, D-112) runs as a second ExecStop= of greenboot's trigger unit, after greenboot's own one (which writes
 # the trigger that it reads), and writes GRUB's environment in that unit's mount namespace. It also relies on that unit stopping before
 # ostree-finalize-staged.service.

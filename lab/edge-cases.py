@@ -204,9 +204,9 @@ class Vm:
             raise Failed(f"no new start within {limit * SLOWER:.0f} s")
         self.up()
 
-    def until_login(self, most: int = 9, limit: float = 600, choose_at: int | None = None) -> list[str]:
+    def until_login(self, most: int = 9, limit: float = 600, choose_at: int | None = None, up: bool = True) -> list[str]:
         """From now on: each start that stops in the emergency shell is reset, as a person presses the reset button. Ends at the first start
-        that reaches the login. CHOOSE_AT: at the menu after so many stopped starts the second entry is chosen."""
+        that reaches the login, and with UP once that start is done. CHOOSE_AT: at the menu after so many stopped starts the second entry is chosen."""
         log = (self.dir / "logs/serial.log").open(errors="replace")
         log.seek(0, 2)
         seen, text, chosen = [], "", False
@@ -223,7 +223,8 @@ class Vm:
             if hit is None:
                 raise Failed(f"neither the login nor the emergency shell within {limit * SLOWER:.0f} s, after: {seen}")
             if hit == LOGIN:
-                self.up()
+                if up:
+                    self.up()
                 return [*seen, "login"]
             seen.append("stopped")
             time.sleep(3)
@@ -423,6 +424,14 @@ class Edge(Vm):
             "grep -H . /sys/power/suspend_stats/{success,fail,last_failed_*}; journalctl -b -o short-monotonic --no-hostname --no-pager | grep -iE 'PM: |suspend|freez|sleep' | tail -25"))
         return False
 
+    def tuned_first(self, what: str) -> None:
+        """TuneD was up before greenboot's check began: both need ostree's lock, and greenboot's way back holds it for long (KI-281, D-234)."""
+        times = self.out("systemctl show -P ActiveEnterTimestampMonotonic tuned.service; systemctl show -P InactiveExitTimestampMonotonic greenboot-healthcheck.service; "
+                         "systemctl show -P ActiveEnterTimestampMonotonic greenboot-healthcheck.service; systemctl show -P ActiveEnterTimestampMonotonic systemd-user-sessions.service")
+        tuned, begun, ended, login = (int(t) / 1e6 for t in times.split())
+        self.r.check(0 < tuned <= begun, f"{what}: TuneD was up before greenboot's check began (TuneD {tuned:.1f}, the check {begun:.1f} to {ended:.1f}, logins allowed "
+                                         f"{login:.1f}, in seconds after the kernel's start; 0: it did not come up)")
+
     def random_cuts(self, most: int = 3) -> str:
         """The restart into a loaded update, with up to MOST power cuts at random moments."""
         cuts = [round(self.rng.uniform(0.5, 45), 1) for _ in range(self.rng.randint(1, most))]
@@ -447,10 +456,35 @@ def cuts_with_a_broken_update(v: Edge):
         when = v.random_cuts()
         starts = v.until_login()
         v.runs("older", f"round {n + 1}, {when}: {starts}")
-        tuned = v.out("systemctl is-active tuned.service")  # it needs ostree's lock, which the way back holds in this start (KI-281)
-        v.r.check(tuned == "active", f"round {n + 1}, the start that made the way back permanent: TuneD is {tuned}")
+        v.tuned_first(f"round {n + 1}, the start that made the way back permanent")
         v.restart()
         v.runs("older", f"round {n + 1}, the next start")
+
+
+@case("1.1 1.3", 60)
+def switched_off_at_the_login_after_the_way_back(v: Edge):
+    """KI-281: the login comes while greenboot's way back still writes. Whoever switches the PC off there gets the version before again, not the one that hangs for good."""
+    went_back = 0
+    for n in range(v.rounds):
+        v.revert("edge-base")
+        v.start()
+        v.update("hang")
+        v.ssh("sudo systemctl reboot --no-block", 30)
+        first, second = round(v.rng.uniform(12, 18), 1), (0, 2, 5, 10, 20)[n % 5]
+        wait(first)                                        # a cut at the end of the shutdown leaves ostree more to clean up, so the way back takes longer (E-501)
+        v.cut()
+        v.start(wait=False)
+        starts = v.until_login(up=False)
+        wait(second)
+        v.cut()
+        v.start(wait=False)
+        again = v.until_login()
+        went_back += "stopped" in starts
+        what = f"round {n + 1}, power cuts {first * SLOWER:g} s after the restart ({starts}) and {second * SLOWER:g} s after that login ({again})"
+        v.runs("older", what)
+        v.restart()
+        v.runs("older", f"round {n + 1}, the next start")
+    v.r.check(went_back > 0, f"GRUB went back in {went_back} of {v.rounds} rounds")
 
 
 @case("1.1 1.7", 60, p0=True)
@@ -1401,20 +1435,31 @@ def what_a_program_can_make_the_kernel_load(v: Edge):
         cannot.update(re.search("^cannot ask for:(.*)$", said, re.M)[1].split() if asked else ())
         return set(asked[2].split()) if asked else set()
 
-    cannot: set[str] = set()
     files = v.out("ls /usr/lib/modprobe.d/ | grep ^tgos-closed-").split()
     closed = set(re.findall("^blacklist ([a-z0-9_]+)$", v.out("cat /usr/lib/modprobe.d/tgos-closed-*.conf"), re.M))
     v.r.check(bool(closed), f"the image closes {len(closed)} modules, in {', '.join(files)}")
+    cannot = closed - {name.replace("-", "_") for name in v.out("sed -n 's/^alias .* //p' /usr/lib/modules/$(uname -r)/modules.alias | sort -u").split()}      # no alias at all
     v.r.check(not (at_start := loaded() & closed), f"the start itself loads none of them{': ' + ', '.join(sorted(at_start)) if at_start else ''}")
     for root in (False, True):
         new = came(f"the image as it is, {'with' if root else 'without'} root", root)
         v.r.check(not new & closed, f"none of the closed modules came, and {len(new - closed)} others did{': ' + ', '.join(sorted(new & closed)) if new & closed else ''}")
     ldisc = v.out("cat /proc/sys/dev/tty/ldisc_autoload").strip()
     v.r.check(ldisc == "0", f"a program without root cannot have a line discipline loaded either (dev.tty.ldisc_autoload = {ldisc})")
+    ring = "python3 -I -c 'import ctypes; c = ctypes.CDLL(None, use_errno=True); print(\"ring\" if c.syscall(425, 1, ctypes.create_string_buffer(120)) >= 0 else ctypes.get_errno())'"
+    def settings() -> tuple[str, str, str]:
+        return v.out(ring).strip(), v.out(f"sudo {ring}").strip(), v.out("sudo cat /proc/sys/vm/mmap_rnd_bits").strip()
+
+    is_set = "without root io_uring says {}, with root {} (1 = not permitted); a 64-bit program's memory starts at one of 2^{} places"
+    v.r.check((now := settings()) == ("1", "ring", "32"), is_set.format(*now))
     v.verdict()
     v.r.check(v.ssh("sudo modprobe sctp && sudo modprobe sch_hfsc")[0] == 0 and {"sctp", "sch_hfsc"} <= loaded(), "root still loads closed modules by their names")
     v.r.check(v.ssh("sudo ip link add lab-bond type bond")[0] != 0 and "bonding" not in loaded(), "a network bond is refused, for root too")
+    ways_back = {"60-tgos-io-uring.conf": "kernel.io_uring_disabled = 0", "60-tgos-address-layout.conf": "vm.mmap_rnd_bits = 28"}
+    for name, line in ways_back.items():                   # the initrd has set the image's values by then, so a file without a line would change nothing
+        v.out(f"echo '{line}' | sudo tee /etc/sysctl.d/{name} >/dev/null")
     v.restart()
+    v.r.check((now := settings()) == ("ring", "ring", "28"), "with the kernel's own values in /etc/sysctl.d: " + is_set.format(*now))
+    v.out("cd /etc/sysctl.d && sudo rm " + " ".join(ways_back))
     protocols, sctp = "/etc/modprobe.d/tgos-closed-protocols.conf", "python3 -c 'import socket; socket.socket(2, 1, 132)'"
     v.r.check(v.ssh(sctp)[0] != 0 and not loaded() & {"sctp", "rds"}, "a program gets no SCTP socket")
     v.out(f"sed '/^blacklist sctp$/d' /usr/lib/modprobe.d/tgos-closed-protocols.conf | sudo tee {protocols} >/dev/null")
@@ -1424,14 +1469,69 @@ def what_a_program_can_make_the_kernel_load(v: Edge):
     v.out("cd /etc/modprobe.d && sudo touch " + " ".join(files))
     came("the same image with empty files of the same names")
     old = loaded()
-    v.r.check(closed <= old | cannot and len(closed & cannot) < 10,
-              f"the way back works, and {len(old & closed)} of the {len(closed)} came. No request is known for {', '.join(sorted(closed & cannot)) or 'none'}"
+    unknown = closed & cannot - old
+    v.r.check(closed <= old | cannot and len(unknown) < 10,
+              f"the way back works, and {len(old & closed)} of the {len(closed)} came. No request is known for {', '.join(sorted(unknown)) or 'none'}"
               + (f"; asked for and not here: {', '.join(sorted(left))}" if (left := closed - old - cannot) else ""))
     v.r.check(v.ssh("sudo ip link add lab-bond type bond && sudo ip link delete lab-bond")[0] == 0, "and so does a network bond")
     v.out("cd /etc/modprobe.d && sudo rm " + " ".join(files))
     v.restart()
     new = came("after a restart without those files")
     v.r.check(not new & closed, f"closed again{': ' + ', '.join(sorted(new & closed)) if new & closed else ''}")
+    v.r.check((now := settings()) == ("1", "ring", "32"), "and so are the settings: " + is_set.format(*now))
+    v.verdict()
+
+
+SCREEN = "WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 LIBGL_ALWAYS_SOFTWARE=1"      # cage, the image's own small compositor, without a screen
+
+
+@case("KI-261", 40)
+def steam_and_a_windows_program_start(v: Edge):
+    """What closed modules, a closed io_uring and long addresses (D-221, D-222) do to the programs that this PC is for. Steam starts as far as it goes without an account. Two Windows
+    programs run with the Proton that the image's umu-run fetches without one. A container of Podman runs. The kernel says who asked for io_uring and what it answered. Needs the internet."""
+    def windows() -> list[str]:
+        return re.findall('"([^"]+)"', v.out("export DISPLAY=$(pgrep -u $(id -u) -a Xwayland | grep -oE ':[0-9]+' | head -1); xwininfo -root -tree 2>/dev/null | grep -v 'has no name'"))
+
+    tracer = "/sys/kernel/tracing/events/syscalls/sys_"
+    v.r.check(v.ssh(f"sudo sh -c 'echo 1 >{tracer}enter_io_uring_setup/enable && echo 1 >{tracer}exit_io_uring_setup/enable'")[0] == 0, "the kernel writes down who asks for io_uring")
+    v.r.say(v.out("sysctl kernel.io_uring_disabled dev.tty.ldisc_autoload; sudo sysctl vm.mmap_rnd_bits; df -h --output=avail /var | tail -1; free -m | sed -n 2p"))
+
+    v.out(f"systemd-run --user --unit=lab-steam env {SCREEN} cage -- /usr/bin/steam")
+    shown: list[str] = []
+    for _ in range(60):                                    # it fetches its own newest version first
+        wait(10)
+        shown = windows()
+        if any(re.search("[Ss]ign in|[Ll]og ?in", w) for w in shown):
+            break
+    helpers = int(v.out("pgrep -c steamwebhelper") or 0)
+    if not v.r.check(any(re.search("[Ss]ign in|[Ll]og ?in", w) for w in shown) and helpers > 2, f"Steam asks for an account: windows {sorted(set(shown))}, {helpers} processes of its browser"):
+        v.r.say(v.out("journalctl --user -u lab-steam --no-pager -o cat | tail -60; tail -n 25 ~/.local/share/Steam/logs/{bootstrap_log,webhelper,console-linux,stderr}*.txt"))
+    wait(60)
+    v.r.check(v.ssh("systemctl --user is-active -q lab-steam && pgrep -x steam")[0] == 0, "and it still runs a minute later")
+    v.out("systemctl --user stop lab-steam")
+
+    prefix = "$HOME/lab-prefix"
+    umu = f"cd ~ && env WINEPREFIX={prefix} GAMEID=umu-default {SCREEN} timeout 1500 cage -- umu-run"
+    said = v.out(f"{umu} cmd.exe /c ver 2>&1 | tail -40", 1700)
+    v.r.check(v.ssh(f"test -f {prefix}/drive_c/windows/system32/ntdll.dll")[0] == 0, "umu-run fetched a Proton and made it a Windows folder")
+    batch = "copy /b C:\\in.bin C:\\out.bin\r\nver > C:\\said.txt\r\nset PROCESSOR_ARCHITECTURE >> C:\\said.txt\r\n"
+    v.out(f"head -c 200000000 /dev/urandom > {prefix}/drive_c/in.bin; echo {base64.b64encode(batch.encode()).decode()} | base64 -d > {prefix}/drive_c/lab.bat")
+    for bits, shell in ((64, r"C:\windows\system32\cmd.exe"), (32, r"C:\windows\syswow64\cmd.exe")):
+        said += v.out(f"rm -f {prefix}/drive_c/out.bin {prefix}/drive_c/said.txt; {umu} '{shell}' /c 'C:\\lab.bat' 2>&1 | tail -40", 1700)
+        ran = v.ssh(f"cmp {prefix}/drive_c/in.bin {prefix}/drive_c/out.bin")[0] == 0
+        words = " ".join(v.out(f"cat {prefix}/drive_c/said.txt").split())
+        v.r.check(ran and "Windows" in words, f"a {bits}-bit Windows program copied 200 MB with it, and the copy is the same: {words}")
+    if v.r.bad:
+        v.r.say(said[-6000:])
+    proton = v.out("cd ~/.local/share/Steam/compatibilitytools.d && ls -d */ && grep -rlaE 'io[_-]uring' . | head -20; cd ~/.local/share/umu && grep -rlaE 'io[_-]uring' . | head -20")
+    v.r.say(f"--- Proton, and the files in it and in its runtime that name io_uring:\n{proton}")
+
+    v.r.check("Hello" in (words := v.out("podman run --rm quay.io/podman/hello 2>&1 | tail -20", 600)), f"a container of Podman runs: {words.splitlines()[:1]}")
+    asked = v.out("sudo grep -oE '^ *.{1,16}-[0-9]+ .*sys_io_uring_setup(\\(entries: [0-9a-f]+| -> 0x[0-9a-f]+)' /sys/kernel/tracing/trace | sed -E 's/-[0-9]+ .*sys_io_uring_setup/: /; s/^ *//' | sort | uniq -c")
+    v.r.say(f"--- who asked for io_uring, and the kernel's answers (0xffffffffffffffff is \"not permitted\"):\n{asked or 'nobody'}")
+    here = set(v.out("cut -d' ' -f1 /proc/modules").split()) & set(re.findall("^blacklist ([a-z0-9_]+)$", v.out("cat /usr/lib/modprobe.d/tgos-closed-*.conf"), re.M))
+    v.r.check(not here, f"and none of the closed modules was loaded{': ' + ', '.join(sorted(here)) if here else ''}")
+    v.r.say("--- programs that the kernel ended:\n" + (v.out("sudo journalctl -k -b --no-pager -o cat | grep -E 'segfault|general protection|traps:' | tail -10; coredumpctl --no-pager list 2>/dev/null | tail -10") or "none"))
     v.verdict()
 
 
