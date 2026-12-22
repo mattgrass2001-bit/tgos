@@ -42,7 +42,19 @@ update, whose image had fs-verity. The new program looks at every deployment, so
 The PC's own preparation shows how easily it happens: two ordinary starts, each restarted once its check had passed, left the migration half done (96,731 of 172,259 files without
 fs-verity).
 
-**With the fix:** the run is under way; its output comes here before this change is merged.
+**With the fix** (the newest developer build with this branch's files over it, commit `d29a0c50`, [output](vm/with-the-fix.txt)), 13 of 13 checks:
+
+- The same stopped migration: 72,217 files without fs-verity. The update's image has it, and no deployment has the mark. The update started, and greenboot's check passed.
+- The program then gave the rest fs-verity in 1 min 53 s and marked both deployments. The start after it was pinned: `composefs with fs-verity required on this start`, measured as
+  `composefs-verity`.
+- A second update was loaded. The path unit's run marked it, 40 seconds after the update was ready, and its **first** start was pinned.
+- The program was not started during the shutdown before that start, and SELinux refused nothing about the mark.
+
+Two cases that had lost a good update before were run again with the fix. An update that is loaded and waits through three sleeps now starts
+([before](../../update-recovery-edges/out/vm/sleep-with-a-loaded-update-before.txt), [now](../../update-recovery-edges/out/vm/sleep-with-a-loaded-update.txt)), and so does the first update after a
+month without the internet ([output](../../update-recovery-edges/out/vm/a-month-without-the-internet.txt); `tgos status` fails there for K-10 only, because the lab had not named the branch's
+initramfs in the image's own list, as a build does). An update that never starts, with power cuts at random moments of its starts and of the way back, still ends in the version before, five rounds of five
+([output](../../update-recovery-edges/out/vm/cuts-with-a-broken-update.txt)).
 
 ## Not shown
 

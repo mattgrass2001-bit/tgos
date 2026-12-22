@@ -5960,7 +5960,7 @@ names it (2026-12-22).**
     (review RP-3) covers the running deployment only. It has not been seen.
   - A person who has ostree delete and fetch damaged files again (`ostree fsck --delete`, then a pull) on a disk that is full at that moment can get a file without fs-verity into
     a marked deployment; a protected start then cannot read that file. The next update's walk repairs it, and General mode does not require fs-verity (the audit thread's review; THEORETICAL).
-- **Evidence:** E-455, [record](../evidence/fixes/verity-mark/README.md); `tests/test_verity_migrate.py` (200 random histories of updates, removals and restarts during the walk),
+- **Evidence:** E-455 (VIRTUAL, before and with the change), [record](../evidence/fixes/verity-mark/README.md); `tests/test_verity_migrate.py` (200 random histories of updates, removals and restarts during the walk),
   `tests/test_pin_initrd_scripts.py`.
 
 ### D-215
