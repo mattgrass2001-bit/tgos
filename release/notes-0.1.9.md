@@ -18,7 +18,7 @@ TGOS 0.1.9 is a research prototype: a Linux gaming system built on Bazzite, made
 
 **Updates on PCs with added packages, and who may change them**
 
-- On a PC with packages added by `rpm-ostree install`, a version that fails its start-up check can be taken back again. If GRUB had to fall back, the version that works becomes the default (KI-186, KI-192, D-158, D-162; VIRTUAL; after GRUB's fallback SELinux, enforcing, recorded no denial of TGOS's step). This works from 0.1.9 on; see below for the update from 0.1.8.
+- On a PC with packages added by `rpm-ostree install`, a version that fails its start-up check can be taken back again. If GRUB had to fall back, the version that works becomes the default (KI-186, KI-192, D-158, D-162; VIRTUAL, with SELinux enforcing). This works from 0.1.9 on; see below for the update from 0.1.8.
 - An added package or a kernel setting no longer pushes the older version off the PC: it stays as a third line in the boot menu until the next update, if there is room (KI-180, KI-181, D-157; VIRTUAL, **[UNTESTED]** on a PC). Such a PC also gets a new version's kernel settings without a false error message (KI-165; UNIT).
 - A program on the desktop now needs an administrator's password to change what the next start runs with `rpm-ostree`, or to stop root's update. The update keys and the update rule are put back at every start (KI-96, KI-100, KI-101, D-071, D-072; UNIT).
 - A daily update that was put off, for example during a download, is tried again after an hour. There is now a written way to change the update signing keys (KI-188, D-163, D-177; UNIT, test keys only; no key was ever changed).

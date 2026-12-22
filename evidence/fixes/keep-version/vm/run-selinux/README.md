@@ -1,5 +1,11 @@
 # Keep-version step 3 again, for SELinux (D-158; VIRTUAL)
 
+**Correction (2026-12-22, later the same day).** `ausearch` reads its standard input, not auditd's log, when that input is not a
+terminal, unless it gets `--input-logs`. This run called it through ssh from a script, so its two `<no matches>` below say
+nothing about auditd's log. What the run does show: SELinux was enforcing, TGOS's step changed the order all the same, and
+none of the 19 denials in the journal names `ostree`. Whether auditd's log had a denial of that step is not shown. The
+text below is left as it was written; where it says that auditd's log held no AVC record, it is wrong.
+
 Run on 2026-12-22, 09:35–09:54 UTC, before the release thread's note to skip it reached this machine. The same step 3 as
 [../README.md](../README.md), from the snapshot `c0e-ready` (`dev` at `c0e5c10`), with [caseE3s.sh](caseE3s.sh): the
 package with a lab unit that restarts each start of its deployment before greenboot's check; after GRUB's fallback the
