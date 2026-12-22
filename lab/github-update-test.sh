@@ -84,7 +84,7 @@ else
   step "the previous version is installed already in the VM $VM"
 fi
 "$REPO/lab/vm-start.sh" "$VM" --sb on --tpm on --iommu on --wait-ssh 600 2>&1 | tail -1
-for p in $(pgrep -f "process=tgos-$VM"); do echo -900 >"/proc/$p/oom_score_adj"; done
+vm_oom "$VM"
 gssh 'sudo systemctl disable --now uupd.timer' >/dev/null 2>&1   # the unattended ISO of 0.1.5 leaves Bazzite's daily updater on (0.1.6's turns it off): it would hold uupd's lock when a later step starts the updater
 s=$(state); echo "$s"
 expect "$s" "running: [^ ]*tgos\.[0-9.]+ " "the previous version runs"

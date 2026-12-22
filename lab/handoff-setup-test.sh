@@ -44,7 +44,7 @@ mcopy -s -i "$W/data.img" "$DATA"/* ::/
 step "the installed TGOS (see the header: not a fresh 0.1.7 install), with the image attached as a removable USB stick; the user's files of earlier runs removed"
 "$REPO/lab/vm-start.sh" "$VM" --sb on --tpm on --iommu on --wait-ssh 600 \
   --extra "-device qemu-xhci,id=hxhci -drive if=none,id=hstick,format=raw,file=$W/data.img -device usb-storage,bus=hxhci.0,drive=hstick,removable=on" 2>&1 | tail -1
-for p in $(pgrep -f "process=tgos-$VM"); do echo -900 >"/proc/$p/oom_score_adj"; done
+vm_oom "$VM"
 gssh 'timeout 300 systemctl is-system-running --wait' 2>&1 | tail -1 || true
 gssh 'cat > /tmp/pty-screen.py' <"$REPO/lab/pty-screen.py"
 gssh 'cat > /tmp/pty-drive.py' <"$REPO/lab/pty-drive.py"
