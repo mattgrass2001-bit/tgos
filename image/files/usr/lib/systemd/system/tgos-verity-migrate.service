@@ -1,11 +1,11 @@
 [Unit]
 Description=TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)
 Documentation=file:///usr/share/doc/tgos/image-README.md
-# Static unit, started by tgos-verity-migrate.timer two minutes into every start, General or protected; it does nothing once
-# the booted deployment's composefs image has fs-verity. Not part of the start itself (E-263): the first run reads every file
-# of the repository, and while it ran during the start, greenboot's check and tuned timed out on bootc calls that waited for
-# ostree's sysroot lock (E-231 step 8b, VIRTUAL). The objects now get fs-verity without that lock; only post-copy's short
-# last part holds it.
+# Static unit, started by tgos-verity-migrate.timer two minutes into every start, General or protected, and by
+# tgos-verity-migrate.path when an update is loaded; it does nothing once every deployment is marked (D-214). Not part of
+# the start itself (E-263): the first run reads every file of the repository, and while it ran during the start, greenboot's
+# check and tuned timed out on bootc calls that waited for ostree's sysroot lock (E-231 step 8b, VIRTUAL). The objects now
+# get fs-verity without that lock; only post-copy's short last part holds it.
 ConditionPathExists=/run/ostree-booted
 After=local-fs.target boot-complete.target greenboot-healthcheck.service tuned.service tuned-ppd.service
 
