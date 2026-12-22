@@ -36,7 +36,9 @@ unauthenticated result 5.
    anti-cheat on it. Never clear the TPM, never create persistent TPM handles, never cause a TPM lockout (Windows uses the
    same TPM). Never touch the Windows partitions. Never restart the PC, and never close the owner's programs. Never run a
    test that loads a refused kernel module (N-08a) except right before a restart: the kernel keeps the module's name in its
-   measurement list until then.
+   measurement list until then. **Every command there that could hold more than about 200 MB runs through `tools/capped.sh`**, all work
+   together stays within 8 GB, and nothing heavy starts while a game runs: on 2026-12-22 a script without a limit took 27 GB and froze a game
+   ([docs/build-and-test.md](docs/build-and-test.md#commands-on-the-pc-itself), KI-326).
 6. **Signing keys, accounts and money are the owner's.** Never read, copy or use the update-signing keys. Never type
    passwords, create accounts or buy anything. Things only the owner can do are listed in
    [docs/roadmap.md](docs/roadmap.md#waiting-for-the-owner).

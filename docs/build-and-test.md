@@ -26,7 +26,7 @@ in Protected Gaming Mode (E-066, [record](../evidence/fixes/real-pc/lab/README.m
   the same range inside broke its network (E-066).
 
 The container may use KVM, tun, fuse and loop devices only, a private network behind podman's NAT, a read-only `/sys`, and
-memory up to `LAB_MEMORY` (default 70 % of the PC's). This guards against mistakes in test scripts, not against hostile
+memory up to `LAB_MEMORY` without swap (default 8 GiB, or 70 % of the PC's when that is less). This guards against mistakes in test scripts, not against hostile
 software: root in the container is root on the PC (header of [lab/host-container.sh](../lab/host-container.sh)).
 
 Until 0.1.7 the lab ran in WSL on Windows, and every release up to 0.1.7 was made there (DEVELOPMENT.md section 2). Some
@@ -39,14 +39,30 @@ scripts run as written here.
 - A folder for all lab data, on ext4, xfs or btrfs. `start` refuses a folder with less than 100 GB free
   (`LAB_MIN_FREE_GB`, default 100); `LAB_MIN_FREE_GB=20` is enough for the [quick start](../README.md#quick-start-lab). The
   script's header asks for 200 GB or more.
-- Memory. `lab/host-container.sh` passes `LAB_MEM_RESERVE_MB` (the PC's memory less 70 %, plus 4,500 MB), and
-  `lab/vm-start.sh` takes it off the PC's memory: with the default limit the VMs get the container's limit less 4.5 GB, which
-  stay for builds. A different `LAB_MEMORY` needs a matching `LAB_MEM_RESERVE_MB`. On a PC with 16 GB that is about 6.3 GB
-  for VMs, enough for one VM of the default 6,144 MiB; this is arithmetic, no lab on such a PC is on record. A VM that does
-  not fit starts with what is left if that is at least `LAB_VM_MIN_MB` (default 2048); otherwise it waits up to
-  `LAB_VM_WAIT` seconds (default 2400) for another VM to stop.
+- Memory. The lab gets `LAB_MEMORY` MiB, 8,192 unless told otherwise ([D-281](decisions.md#d-281)), and its VMs together that much less
+  `LAB_BUILD_MB` (default 1,700), which stay for builds, the registry and the verifier; `lab/host-container.sh memory` prints the numbers. That
+  is enough for one VM of the default 6,144 MiB. A VM that does not fit starts with what is left if that is at least `LAB_VM_MIN_MB` (default
+  2048); otherwise it waits up to `LAB_VM_WAIT` seconds (default 2400) for another VM to stop. A lab that exists keeps the limit it was started
+  with.
+- The person at the PC comes first (KI-326). `start` and `run` refuse while a game runs (`LAB_DURING_GAME=1` to do it all the same; `run bash`,
+  `vm-stop.sh` and `vm-ssh.sh` always work). A VM starts only while at least `LAB_KEEP_FREE_MB` (default 8,192) of the PC's memory stay free
+  after it. When the PC has no memory left, the kernel ends the lab's VM before the person's programs.
 - Internet for the downloads: Fedora's cloud images, the Bazzite base, bootc-image-builder and Fedora's repositories for the
   ISOs. The image build itself runs without network (`--network=none`).
+
+### Commands on the PC itself
+
+Every command that a session runs on the PC and that could hold more than about 200 MB goes through `tools/capped.sh`, which has no exception for
+"it only reads":
+
+```
+tools/capped.sh python3 -I my-analysis.py       # 1024 MiB, no swap; the kernel ends it at the limit, and nothing else
+tools/capped.sh 4096 COMMAND...                 # the most it gives; not while a game runs
+```
+
+All of the project's work on the owner's PC together stays within 8 GB, the lab included. The journal is never read whole into a program: a
+week of it was over two million entries and took 27 GB as Python objects (E-560). Give `journalctl` the filter (`-u`, `-t`, `--since`, `-n`)
+and read its output line by line.
 
 ### Start and stop
 
