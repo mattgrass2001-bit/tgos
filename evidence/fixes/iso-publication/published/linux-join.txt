@@ -1,0 +1,17 @@
+# The guide's Linux join and check, run on the parts downloaded from the public release v0.1.8 without signing in
+# (curl from https://github.com/mattgrass2001-bit/tgos/releases/download/v0.1.8/, 2026-12-16T00:58:31Z to 2026-12-16T01:00:18Z).
+# Where: a cloud container (Linux 6.18, GNU coreutils 9.4), not a PC and not the lab.
+
+$ cat tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part1 tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part2 tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part3 > tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso
+exit 0
+$ echo "84d4999516961606bf7b9a962fd7936f8fd8a6a849fe54b363fc2c32f206a2a2  tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso" | sha256sum -c
+tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso: OK
+exit 0
+$ stat -c "%s %n" tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso
+6214385664 tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso
+$ sha256sum -c SHA256SUMS
+tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso: OK
+tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part1: OK
+tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part2: OK
+tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part3: OK
+exit 0

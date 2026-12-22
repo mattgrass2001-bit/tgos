@@ -100,11 +100,11 @@ Weaknesses go to a private report ([SECURITY.md](SECURITY.md)). The repository i
   server of our own for almost 15 minutes ([record](evidence/physical/games-2026-12-11.md), E-065). Every other title is
   unverified ([matrix](docs/game-compatibility-matrix.md)).
 - **The installer ISO of 0.1.8 is published** (since 2026-12-16, [release `v0.1.8`](https://github.com/mattgrass2001-bit/tgos/releases/tag/v0.1.8),
-  [D-100](https://github.com/mattgrass2001-bit/tgos/blob/13a974169a5308a5f385a90b2559ca41dfb85686/docs/decisions.md#d-100)): `tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso` (SHA-256 `84d4999516961606bf7b9a962fd7936f8fd8a6a849fe54b363fc2c32f206a2a2`,
+  [D-100](docs/decisions.md#d-100)): `tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso` (SHA-256 `84d4999516961606bf7b9a962fd7936f8fd8a6a849fe54b363fc2c32f206a2a2`,
   [build record](evidence/M4/0.1.8/iso/artifacts.txt)), the file that the release run built and recorded. It was installed by
-  hand once in a lab VM before the upload (E-208, VIRTUAL, [record](https://github.com/mattgrass2001-bit/tgos/blob/13a974169a5308a5f385a90b2559ca41dfb85686/evidence/M5/0.1.8/iso-by-hand/README.md)); no real PC has been installed from it. It comes in three parts,
-  because GitHub takes no file of 2 GiB or more; [the guide on `main`](https://github.com/mattgrass2001-bit/tgos/blob/main/docs/install-and-recovery.md#2-install-from-the-iso)
-  says how to join and check them. The ISOs of 0.1.7 and 0.1.6 are not published; git has their
+  hand once in a lab VM before the upload (E-208, VIRTUAL, [record](evidence/M5/0.1.8/iso-by-hand/README.md)); no real PC has been installed from it. It comes in three parts,
+  because GitHub takes no file of 2 GiB or more; the guide says how to join and check them
+  ([§2](docs/install-and-recovery.md#2-install-from-the-iso)). The ISOs of 0.1.7 and 0.1.6 are not published; git has their
   checksum files in `release/`. A PC with stock
   Bazzite can switch to TGOS instead ([guide §2.1](docs/install-and-recovery.md#21-from-an-installed-bazzite-instead-of-the-iso),
   tried in a VM only, E-147).
