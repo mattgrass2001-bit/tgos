@@ -62,7 +62,7 @@ has reviewed the changes made after the review.
 
 ## Not shown
 
-- A start of a PC or a VM judged by this code. E-475 has a VM's start judged by K-13 on version 2, without this change.
+- A start of a PC judged by this code. Two starts of a VM were, on the same day, with an honest report and with one that lies about the IOMMU ([E-477](../e477/README.md), VIRTUAL).
 - A real AMD APU on Linux 7.4.
 - Devices that appear after the initrd looked, and a device that gives a false class to hide without a group: they stay
   with the attester's report ([D-180](../../../docs/decisions.md#d-180)).

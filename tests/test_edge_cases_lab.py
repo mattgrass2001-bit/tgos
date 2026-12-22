@@ -61,7 +61,7 @@ class Dry(ec.Edge):
         self.failing = []
         self.refused = 'avc:  denied  { read } for comm="other" name="x"'
         self.usb, self.lang, self.window, self.sb, self.package = 0, "en_US.UTF-8", False, "on", False
-        self.older_grub = self.old_menu = False
+        self.older_grub, self.old_menu, self.words = False, False, "1"
         (tmp / "vm.conf").write_text("NAME=x\nMEM=6144\nCPUS=4\n")
         (tmp / "disk.qcow2").write_text("")
         (tmp / "logs").mkdir()
@@ -121,7 +121,7 @@ class Dry(ec.Edge):
             return 0, "Enforcing\nlrwxrwxrwx. 1 root root system_u:object_r:etc_t:s0 23 /etc/motd.d/boot-status -> /run/motd.d/boot-status\nGreenboot healthcheck passed - status is GREEN."
         if "-u tgos-lab-full.service" in command:
             return 0, "bash: line 3: echo: write error: No space left on device\nno room for one line"
-        if "sudo python3 -I -" in command and "'https://" not in command:
+        if "sudo python3 -I -" in command and "https://" not in command:
             return 0, "3 of 9 files of the repository have no fs-verity; ostree's setting: maybe"
         if "tgos-measure-deployment.service" in command:
             return 0, "tgos-measure-deployment: measuring 'tgos-deployment:composefs-verity:cfs-sha256:00' into PCR 11"
@@ -176,6 +176,12 @@ class Dry(ec.Edge):
             return int(self.older_grub), ""
         if "unset sysroot.bootloader" in command:
             self.old_menu = True
+        if command.startswith("sudo bootupctl migrate-static-grub-config"):
+            self.old_menu = False
+        if "kargs --append=lab.old=1" in command:
+            self.words = "lab.old=1"
+        if command == "cat /proc/cmdline":
+            return 0, f"quiet {self.words}"
         if command == ec.MENU:
             return 0, "unset ../loader/grub.cfg" if self.old_menu else "none file"
         if command == "tar -C /usr/lib/tgos/data -c . | base64 -w0":
@@ -729,13 +735,16 @@ def test_a_daily_update_that_waits_until_2035_fails_the_wrong_clocks(tmp_path):
     assert v.r.bad == 1 and "FAILED: the daily update that ran last in 2035" in (tmp_path / "case.txt").read_text()
 
 
-@pytest.mark.parametrize("failing, bad", [([], 0), (["K-10"], 0), (["K-6", "K-10"], 3), (["K-6"], 3)])
-def test_the_verifier_may_refuse_a_developer_build_for_its_initramfs_only(failing, bad, tmp_path, monkeypatch):
+@pytest.mark.parametrize("failing, bad", [([], 0), (["K-10"], 3), (["K-6"], 3)])
+def test_the_cases_verifier_has_the_lists_of_the_version_that_runs_and_may_refuse_nothing(failing, bad, tmp_path, monkeypatch):
     monkeypatch.setattr(ec, "run", lambda *a, **k: None)
     v = Dry(tmp_path)
     v.failing = failing
+    given = []
+    lab = v.lab
+    v.lab = lambda script, *a, **kw: given.append(kw.get("VERIFIER_DATA")) or lab(script, *a, **kw)
     ec.two_identical_computers(v)
-    assert v.r.bad == bad
+    assert v.r.bad == bad and str(tmp_path / "edge-verifier-data") in given
 
 
 def test_an_image_that_has_only_one_layer_more_shares_all_the_others():
