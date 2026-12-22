@@ -620,11 +620,12 @@ def test_r3_a_game_that_lutris_imported_is_there_only_if_its_launcher_says_so(tm
     folder(root / "drive_c/Sims")
     items = root / "drive_c/ProgramData/Epic/EpicGamesLauncher/Data/Manifests"
     epic_item(items, "A", AppName="Sugar", DisplayName="Rocket League", InstallLocation="Z:" + folder(tmp_path / "rl"))
+    epic_item(items, "B", AppName="Salt", DisplayName="Celeste", InstallLocation="Z:" + folder(tmp_path / "ce"))      # a title: it is not one of the others
     row = lambda name, service, sid: {"name": name, "service": service, "service_id": sid, "directory": str(root), "config": json.dumps({"game": {"prefix": str(root)}})}  # noqa: E731
     lutris(tmp_path, row("Rocket League", "egs", "Sugar"), row("Fortnite", "egs", "Fortnite"), row("The Sims 4", "ea_app", "123"), row("FOR HONOR", "ubisoft", "space"))
     rep = report(tmp_path)
     assert {(m.id, m.fully_installed) for m in rep.listed} == {("rocket-league", True), ("fortnite", False), ("for-honor", False)}
-    assert rep.not_listed == ["The Sims™ 4"]                                                             # once, from the EA app's own entry
+    assert rep.not_listed == ["Celeste", "The Sims™ 4"]                                                             # once, from the EA app's own entry
 
 
 def test_r3_a_lutris_game_whose_program_is_gone_and_the_dashboard_says_so(tmp_path):

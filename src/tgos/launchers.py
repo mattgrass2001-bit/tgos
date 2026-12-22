@@ -235,7 +235,7 @@ def windows_path(root: Path, value) -> Path | None:
             exact = path / part
             if not exact.exists():
                 exact = next((path / e.name for e in os.scandir(path) if e.name.lower() == part.lower()), None)
-        except (OSError, ValueError):
+        except OSError:
             exact = None
         if exact is None:
             return path.joinpath(*parts[i:])                    # not there; nor is anything below it
@@ -331,7 +331,7 @@ def database(path: Path, seconds: float):
 def real_table(con, name: str) -> bool:
     """Is it a table, as the launchers make it? A view with that name can hold a query that never ends and fills the disk with its own
     temporary files."""
-    row = con.execute("SELECT substr(sql, 1, 100) AS sql FROM sqlite_master WHERE type = 'table' AND name = ?", (name,)).fetchone()
+    row = con.execute("SELECT substr(sql, 1, 100) AS sql FROM sqlite_master WHERE name = ?", (name,)).fetchone()
     return row is not None and re.match(r"\s*CREATE\s+TABLE\b", text(row["sql"]), re.I) is not None
 
 

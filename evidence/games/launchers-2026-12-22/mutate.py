@@ -57,10 +57,9 @@ MUTANTS = [
     ("any title in Epic's list makes it doubtful", L, """
                        and not (o.launcher == "epic" and o.store_title)}""", "}"),
     ("a name that no file can have ends a folder's list", L, "except (FileNotFoundError, NotADirectoryError, ValueError):", "except (FileNotFoundError, NotADirectoryError):"),
-    ("such a name ends the way to a Windows path", L, "        except (OSError, ValueError):\n            exact = None", "        except OSError:\n            exact = None"),
     ("a path that leads nowhere is followed to its end", L, "return path.joinpath(*parts[i:])", "exact = path / part"),
     ("two halves of a character stay halves", L, 'return value.encode("utf-16-le", "surrogatepass").decode("utf-16-le", "replace")', "return value"),
-    ("a view counts as a table", L, "type = 'table' AND ", ""),
+    ("a view counts as a table", L, r're.match(r"\s*CREATE\s+TABLE\b", text(row["sql"]), re.I) is not None', "True"),
     ("no limit for the text of all rows", L, "if size > MAX_ROWS_TEXT:", "if False:"),
     ("one launcher's error ends all", L, "except Exception as exc: ", "except ZeroDivisionError as exc: "),
     ("no look at the clock between a prefix's entries", L, "for kind, key, values in entries:\n        r.tick()", "for kind, key, values in entries:"),

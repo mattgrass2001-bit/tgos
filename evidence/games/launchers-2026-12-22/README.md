@@ -46,7 +46,9 @@ the newest line of an `installationId` is the state. The launcher's copy of the 
   them by not ending within 100 s).
 - [review.md](review.md): an independent review of the first version, and a second look at its fixes. Each finding is corrected or
   answered there.
-- [mutate.py](mutate.py) changes one line at a time and runs the tests; [mutants.txt](mutants.txt) is its output.
+- [mutate.py](mutate.py) makes one of 60 changes at a time and runs the tests; [mutants.txt](mutants.txt) is its output. Its first count (all
+  noticed) was wrong: one test failed in the script's folders without any change. The cause was a fault in the code, a home directory that was
+  shown when a long message was cut inside it (fixed; the same test now cuts it at 64 places). The script checks the unchanged code first now.
 
 ## Not shown
 
