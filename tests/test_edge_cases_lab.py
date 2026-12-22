@@ -728,6 +728,7 @@ def test_the_program_of_that_case_knows_how_to_ask():
         return next((p for p in module["ASK"] if re.fullmatch(p, alias)), None)
     assert kind("net-pf-16-proto-4-type-2-132").endswith(r"type-(\d+)-(\d+)") and kind("net-pf-16-proto-4-type-43").startswith("net-pf-16-proto-4-type")
     assert all(kind(a) for a in ("ematch-kind-3", "rtnl-lwt-MPLS", "nfct-helper-h323", "nfct-helper-Q.931")) and kind("rtnl-lwt-SEG6") is None
+    assert kind("xfrm-type-10-50") == r"xfrm-type-(\d+)-(\d+)" and kind("xfrm-offload-2-50") == r"xfrm-offload-(\d+)-(\d+)"
     assert kind("net-pf-16-proto-16-family-ovs_meter").endswith("family-(.+)") and kind("net-pf-2-proto-132") == r"net-pf-(\d+)-proto-(\d+)" and kind("net-pf-21") == r"net-pf-(\d+)"
     assert all(kind(a) for a in ("rtnl-link-bond", "net-sch-hfsc", "net-cls-route", "net-act-ct", "can-proto-2", "tcp-ulp-tls", "fs-afs")) and kind("pci:v000015B3d*") is None
 

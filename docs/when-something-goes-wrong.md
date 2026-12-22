@@ -89,6 +89,19 @@ mode, and under "Failed and warning checks" what to do. The three usual causes:
 
 Other failed checks: [the table of checks](install-and-recovery.md#7-recovery).
 
+## "A VPN, a network bond or a special program stopped working"
+
+Versions after 0.1.9 keep programs away from parts of the kernel that games do not need and that attacks have used. A few uncommon programs need one of them. Open only what you need: write the file, then restart the PC. **[UNTESTED]** on a PC.
+
+| What does not work | What brings it back |
+|---|---|
+| A VPN of the kind IKEv2 or L2TP/IPsec that you added (WireGuard, OpenVPN, OpenConnect and Tailscale are not affected) | `sudo touch /etc/modprobe.d/tgos-closed-ipsec.conf` |
+| Two network cards joined into one (a "bond") | `sudo touch /etc/modprobe.d/tgos-closed-tls.conf` |
+| A tool for car networks, Docker Swarm, an uncommon network protocol | the file `/usr/lib/modprobe.d/tgos-closed-protocols.conf` says how, for each module |
+| A program that names `io_uring`, or a virtual machine that is set to `io='io_uring'` | `echo 'kernel.io_uring_disabled = 0' \| sudo tee /etc/sysctl.d/60-tgos-io-uring.conf` |
+
+To close it again, delete the file and restart.
+
 ## "Windows starts instead of TGOS"
 
 1. Get the BitLocker recovery key first (link above).

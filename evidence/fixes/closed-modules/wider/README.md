@@ -17,7 +17,7 @@ The 89 closed modules had 548 records in 2026 and 121 in 2025. SCTP, `batman_adv
 |---|---|---|
 | `bluetooth`, `rfcomm`, `cfg80211`, `fuse`, `overlay`, `bridge`, `veth`, `tun`, `nf_tables`, `nf_conntrack`, `ppp_generic` | 210/26 to 5/3 | Controllers, headsets, Wi-Fi, AppImage, Flatpak, containers, the firewall, VPN and modems use them |
 | `qrtr` | 11/0 | Wi-Fi 7 cards of Qualcomm (`ath12k`) and modems talk through it |
-| `wireguard`, `ovpn`, `l2tp_ppp`, `pppox`, `ip_vti`, `xfrm_interface`, `vrf` | 17/0 and fewer | VPNs |
+| `wireguard`, `ovpn`, `l2tp_ppp`, `pppox`, `vrf` | 17/0 and fewer | VPNs. `ip_vti`, `xfrm_interface` and the rest of IPsec stood here too; [E-482](../ipsec/README.md) closed them the same day |
 | `vxlan`, `macvlan`, `vsock`, `team` | 19/7 and fewer | Containers and virtual machines; `team` is the way left to join two network cards |
 | `can_raw` | 6/0 | Tools for cars and for steering wheel bases read raw frames |
 | `sch_fq_pie`, `sch_dualpi2` | 3/2, 4/0 | Players who tune the network's delay use them (`net.core.default_qdisc`), and L4S needs `dualpi2`. The first list closed both; the review showed the cost |

@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Stop the build if a program can still make the kernel load a module that TGOS closes (D-220, KI-261).
+"""Stop the build if a program can still make the kernel load a module that TGOS closes (KI-261; D-220, D-221, D-223).
 
 A program without root can make the kernel load a module: it opens a socket of a family that no loaded module handles, or asks for a kind of network device in a network
 namespace of its own, and the kernel starts `modprobe` with an alias, for example `net-pf-21` for RDS. A line `blacklist NAME` in modprobe.d takes NAME's aliases away. It does
@@ -23,6 +23,7 @@ CLOSED = tuple("""
     ieee802154_socket ieee802154_6lowpan can_bcm can_isotp can_j1939 vcan vxcan openvswitch ip_vs xt_ipvs batman_adv gtp pfcp amt
     bareudp hsr geneve macsec nbd nf_conntrack_h323 nf_nat_h323 nf_conntrack_snmp nf_nat_snmp_basic nf_conntrack_amanda nf_nat_amanda
     nf_conntrack_sane virt_wifi netdevsim nlmon vsockmon
+    esp4 esp6 esp4_offload esp6_offload ah4 ah6 ipcomp ipcomp6 xfrm_interface ip_vti ip6_vti
     sch_cbs sch_choke sch_drr sch_etf sch_ets sch_gred sch_hfsc sch_hhf sch_multiq sch_plug sch_qfq sch_red
     sch_sfb sch_taprio cls_basic cls_flow cls_route
     em_canid em_cmp em_ipset em_ipt em_meta em_nbyte em_text em_u32 act_connmark act_ct act_ctinfo act_gate act_ife act_meta_mark act_meta_skbprio
