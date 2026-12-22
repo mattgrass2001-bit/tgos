@@ -1,0 +1,222 @@
+kernel: 7.3.6-ogc4.1.fc45.x86_64
+instance: instances/tgos-ki82
+tracer: function_graph
+clock: local global counter uptime perf [mono] mono_raw boot tai x86-tsc
+buffer_size_kb: 16387
+options:
+  funcgraph-abstime=1
+  funcgraph-args=1
+  funcgraph-cpu=1
+  funcgraph-duration=1
+  funcgraph-irqs=1
+  funcgraph-overhead=1
+  funcgraph-overrun=0
+  funcgraph-proc=1
+  funcgraph-retval=1
+  funcgraph-retval-hex=0
+  funcgraph-tail=1
+  sleep-time=1
+  latency-format=0
+  context-info=1
+functions (set_ftrace_filter):
+  drm_mode_atomic_ioctl
+  drm_atomic_helper_prepare_planes
+  ttm_bo_evict_alloc [ttm]
+  ttm_bo_evict [ttm]
+  ttm_bo_validate [ttm]
+  amdgpu_bo_pin [amdgpu]
+  amdgpu_vram_mgr_new [amdgpu]
+  amdgpu_dm_atomic_check [amdgpu]
+  amdgpu_dm_plane_helper_prepare_fb [amdgpu]
+functions wanted: drm_mode_atomic_ioctl amdgpu_dm_atomic_check drm_atomic_helper_prepare_planes amdgpu_dm_plane_helper_prepare_fb amdgpu_dm_crtc_mem_type_changed amdgpu_bo_pin ttm_bo_validate ttm_bo_evict_alloc ttm_bo_evict amdgpu_vram_mgr_new
+threads (set_ftrace_pid): 4401 4438 4443 4444 4445 4446 4447 4448 4449 4450 4451 4452 4453 4454 4455 4456 4457 4458 4459 4460 4461 4462 4463 4464 4465 4466 4467 4468 4469 4470 4471 4472 4473 4474 4475 4476 4477 4478 4479 4480 4481 4482 4483 4484 4485 4486 4487 4488 4489 4490 4491 4511 4518 4542 4543 4544 4545 4546 4547 4548 4549 4550 4551 4552 4553 4554 4555 4556 4557 4558 4559 4560 4561 4562 4563 4564 4565 4566 4567 4568 4569 4570 4571 4572 4573 4574 4575 4576 4577 4578 4579 4580 4581 4582 4583 4584 4585 4586 4587 4588 4589 4599 289936 1137186 
+threads of kwin_wayland now (tid name):
+  102616 kwin_w:sh_opt1
+  102617 kwin_w:sh_opt2
+  1142456 Thread (pooled)
+  130170 kwin_wayla:sh9
+  130171 kwin_wayla:sh10
+  130172 kwin_wayla:sh11
+  130173 kwin_wayla:sh12
+  130174 kwin_wayla:sh13
+  289936 DP-5
+  308524 kwin_wayla:sh14
+  308525 kwin_wayla:sh15
+  308526 kwin_wayla:sh16
+  308527 kwin_wayla:sh17
+  418161 kwin_w:traceq0
+  418162 kwin_way:gdrv0
+  418163 kwin_w:traceq0
+  418164 kwin_way:gdrv0
+  418165 kwin_w:traceq0
+  418166 kwin_way:gdrv0
+  4401 kwin_wayland
+  4438 QDBusConnection
+  4440 kwin_wa:disk$0
+  4441 kwin_wa:disk$0
+  4442 kwin_wa:disk$0
+  4443 kwin_wayland
+  4444 llvmpipe-0
+  4445 llvmpipe-1
+  4446 llvmpipe-2
+  4447 llvmpipe-3
+  4448 llvmpipe-4
+  4449 llvmpipe-5
+  4450 llvmpipe-6
+  4451 llvmpipe-7
+  4452 llvmpipe-8
+  4453 llvmpipe-9
+  4454 llvmpipe-10
+  4455 llvmpipe-11
+  4456 llvmpipe-12
+  4457 llvmpipe-13
+  4458 llvmpipe-14
+  4459 llvmpipe-15
+  4460 llvmpipe-16
+  4461 llvmpipe-17
+  4462 llvmpipe-18
+  4463 llvmpipe-19
+  4464 llvmpipe-20
+  4465 llvmpipe-21
+  4466 llvmpipe-22
+  4467 llvmpipe-23
+  4468 kwin_wayland
+  4469 kwin_wayland
+  4470 kwin_wayland
+  4471 kwin_wayland
+  4472 kwin_wayland
+  4473 kwin_wayland
+  4474 kwin_wayland
+  4475 kwin_wayland
+  4476 kwin_wayland
+  4477 kwin_wayland
+  4478 kwin_wayland
+  4479 kwin_wayland
+  4480 kwin_wayland
+  4481 kwin_wayland
+  4482 kwin_wayland
+  4483 kwin_wayland
+  4484 kwin_wayland
+  4485 kwin_wayland
+  4486 kwin_wayland
+  4487 kwin_wayland
+  4488 kwin_wayland
+  4489 kwin_wayland
+  4490 kwin_wayland
+  4491 kwin_wayland
+  4492 kwin_wa:disk$0
+  4493 kwin_wa:disk$0
+  4494 kwin_wayla:sh0
+  4497 kwin_wa:disk$0
+  4498 kwin_wa:disk$0
+  4499 kwin_wa:disk$0
+  4500 kwin_w:traceq0
+  4501 kwin_wayla:cs0
+  4502 kwin_wa:disk$0
+  4503 kwin_wayla:sh0
+  4504 kwin_w:sh_opt0
+  4508 kwin_wa:disk$0
+  4509 kwin_wa:disk$0
+  4510 kwin_wa:disk$0
+  4511 kwin_wayland
+  4512 kwin_wa:disk$0
+  4513 kwin_wayla:sh0
+  4514 kwin_w:sh_opt0
+  4515 kwin_wa:disk$0
+  4516 kwin_wayla:sh0
+  4518 libinput-connec
+  4536 kwin_w:traceq0
+  4537 kwin_way:gdrv0
+  4540 kwin_w:traceq0
+  4542 llvmpipe-0
+  4543 llvmpipe-1
+  4544 llvmpipe-2
+  4545 llvmpipe-3
+  4546 llvmpipe-4
+  4547 llvmpipe-5
+  4548 llvmpipe-6
+  4549 llvmpipe-7
+  4550 llvmpipe-8
+  4551 llvmpipe-9
+  4552 llvmpipe-10
+  4553 llvmpipe-11
+  4554 llvmpipe-12
+  4555 llvmpipe-13
+  4556 llvmpipe-14
+  4557 llvmpipe-15
+  4558 llvmpipe-16
+  4559 llvmpipe-17
+  4560 llvmpipe-18
+  4561 llvmpipe-19
+  4562 llvmpipe-20
+  4563 llvmpipe-21
+  4564 llvmpipe-22
+  4565 llvmpipe-23
+  4566 kwin_wayland
+  4567 kwin_wayland
+  4568 kwin_wayland
+  4569 kwin_wayland
+  4570 kwin_wayland
+  4571 kwin_wayland
+  4572 kwin_wayland
+  4573 kwin_wayland
+  4574 kwin_wayland
+  4575 kwin_wayland
+  4576 kwin_wayland
+  4577 kwin_wayland
+  4578 kwin_wayland
+  4579 kwin_wayland
+  4580 kwin_wayland
+  4581 kwin_wayland
+  4582 kwin_wayland
+  4583 kwin_wayland
+  4584 kwin_wayland
+  4585 kwin_wayland
+  4586 kwin_wayland
+  4587 kwin_wayland
+  4588 kwin_wayland
+  4589 kwin_wayland
+  4590 kwin_wa:disk$0
+  4596 kwin_wayla:sh1
+  4597 kwin_wayla:sh2
+  4598 kwin_wayla:sh3
+  4599 QQmlThread
+  4601 kwin_w:traceq0
+  4602 kwin_way:gdrv0
+  4604 kwin_wayla:sh4
+  5271 kwin_wayla:sh5
+  5310 kwin_wayla:sh6
+  6443 kwin_w:traceq0
+  8412 kwin_wayla:sh7
+  97655 kwin_wayla:sh8
+event amdgpu_dm/amdgpu_dm_atomic_check_finish: enable=1 filter=none
+event amdgpu_dm/amdgpu_dm_plane_atomic_check: enable=1 filter=none
+event amdgpu_dm/amdgpu_dm_crtc_atomic_check: enable=1 filter=none
+event amdgpu/amdgpu_bo_move: enable=1 filter=none
+moves of buffers: every amdgpu_bo_move was recorded, of every size and of every program (the event has no filter)
+per CPU (from per_cpu/*/stats; 'overrun' and 'dropped events' count what the buffer lost):
+  cpu0 entries=7 overrun=0 commit_overrun=0 dropped_events=0 bytes=252
+  cpu1 entries=8 overrun=0 commit_overrun=0 dropped_events=0 bytes=288
+  cpu10 entries=72 overrun=0 commit_overrun=0 dropped_events=0 bytes=2600
+  cpu11 entries=22 overrun=0 commit_overrun=0 dropped_events=0 bytes=800
+  cpu12 entries=37 overrun=0 commit_overrun=0 dropped_events=0 bytes=1340
+  cpu13 entries=270 overrun=0 commit_overrun=0 dropped_events=0 bytes=9764
+  cpu14 entries=61 overrun=0 commit_overrun=0 dropped_events=0 bytes=2212
+  cpu15 entries=19 overrun=0 commit_overrun=0 dropped_events=0 bytes=692
+  cpu16 entries=8 overrun=0 commit_overrun=0 dropped_events=0 bytes=288
+  cpu17 entries=3 overrun=0 commit_overrun=0 dropped_events=0 bytes=116
+  cpu18 entries=42 overrun=0 commit_overrun=0 dropped_events=0 bytes=1520
+  cpu19 entries=62 overrun=0 commit_overrun=0 dropped_events=0 bytes=2248
+  cpu2 entries=12704 overrun=0 commit_overrun=0 dropped_events=0 bytes=891600
+  cpu20 entries=29 overrun=0 commit_overrun=0 dropped_events=0 bytes=1052
+  cpu21 entries=3 overrun=0 commit_overrun=0 dropped_events=0 bytes=108
+  cpu22 entries=11 overrun=0 commit_overrun=0 dropped_events=0 bytes=396
+  cpu23 entries=162 overrun=0 commit_overrun=0 dropped_events=0 bytes=5844
+  cpu3 entries=8359 overrun=0 commit_overrun=0 dropped_events=0 bytes=791480
+  cpu4 entries=48 overrun=0 commit_overrun=0 dropped_events=0 bytes=1760
+  cpu5 entries=17 overrun=0 commit_overrun=0 dropped_events=0 bytes=628
+  cpu6 entries=5 overrun=0 commit_overrun=0 dropped_events=0 bytes=188
+  cpu7 entries=3 overrun=0 commit_overrun=0 dropped_events=0 bytes=108
+  cpu8 entries=7 overrun=0 commit_overrun=0 dropped_events=0 bytes=268
+  cpu9 entries=50 overrun=0 commit_overrun=0 dropped_events=0 bytes=1816
+all CPUs: entries=22009 overrun=0 dropped_events=0

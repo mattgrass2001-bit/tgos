@@ -2,7 +2,7 @@
 """Does the picture stand still when a program fills the graphics card's memory, and does a share kept for the desktop help? (KI-82, D-205)
 
   vramfull.py check                       what this PC has, and whether a run could start (reads only)
-  vramfull.py run --out DIR [--runs 5 --seconds 25 --over-mib 512]
+  vramfull.py run --out DIR [--runs 5 --seconds 25 --over-mib 512] [--tearing] [--only A|B]
   vramfull.py report DIR
 
 `run` compares two settings of the desktop's cgroup `session.slice`, in the order A B B A ...:
@@ -11,6 +11,15 @@
 In each turn it fills the card (tgosbench/vkload.py), asks the compositor when it showed each picture of a small window (tgosbench/wlframes.py), and counts the
 kernel's and KWin's messages. It needs no root and installs nothing. It puts the old setting back, also when it is stopped, its terminal is closed or it is killed; if
 that fails it says so. The setting is gone after a restart of the PC in any case.
+
+`--tearing` makes the test's window fullscreen and asks KWin to show its pictures with tearing, as a game without VSync does in a borderless window. KWin then hands each
+picture to the kernel with DRM_MODE_PAGE_FLIP_ASYNC, and the kernel has conditions for such a picture that it does not have for one shown at the monitor's refresh. Whether
+one of them is behind KWin's "Atomic commit failed: Invalid argument" of KI-82 is what this option is for. KWin tears only for the active window. So before the filling
+starts the tool waits up to 5 seconds until the window is fullscreen and active and one picture came without the VSYNC flag. If that does not happen the turn is void: it
+is stopped with the reason, the card is not filled, and no further turn starts. Every turn's result, with or without `--tearing`, says how many pictures were shown without
+the VSYNC flag while the card was filled (tearing_pictures), whether the window was the active one at the end (window_activated), and how many of KWin's failed commits were
+"Invalid argument" (commit_invalid) and "Cannot allocate memory" (commit_nomem). `--only A` or `--only B` runs turns of that one setting, --runs of them, for a look at one
+turn with other tools (evidence/fixes/vram-full/tearing/).
 
 **The picture may freeze for some seconds, and Xwayland may end, with Steam and every X11 program (KI-82).** Save everything first. A turn is stopped when the picture
 stands still for 15 seconds. It ends when Wine or Proton starts, and refuses to start when the card is in use already. The screen has to be on and unlocked and the small
@@ -43,9 +52,14 @@ OFF_CARD = 6 * GIB                      # the most that may be pushed off the ca
 TOO_LONG = 45                           # seconds that the filling program may need beyond its time
 PROGRAM_CAP = GIB                       # the most that each of the two programs may take of the PC's memory
 GAP = 0.1                               # a picture that stays longer than this counts as standing still (the monitor shows one every 4 to 17 ms)
+TEARING_WAIT = 5.0                      # seconds in which KWin has to show the fullscreen window with tearing before the card is filled
+VSYNC = 1                               # the flag of a picture that was shown at a refresh of the monitor (wp_presentation_feedback.kind)
+NOT_OFFERED = "the compositor does not offer tearing to its windows (wp_tearing_control_manager_v1), so --tearing tests nothing here; see programs.txt"          # wlframes ended with 3
 WINE = {name[:15] for name in ("wineserver", "wineserver64", "wine-preloader", "wine64-preloader")}          # the kernel keeps 15 characters of a program's name
 MESSAGES = {"pin_failed": (("-k",), "Failed to pin framebuffer"), "commands_refused": (("-k",), "Not enough memory for command submission"),
-            "commit_failed": (("_COMM=kwin_wayland",), "Atomic commit failed"), "xwayland_ended": (("_COMM=kwin_wayland",), "The X11 connection broke")}
+            "commit_failed": (("_COMM=kwin_wayland",), "Atomic commit failed"), "xwayland_ended": (("_COMM=kwin_wayland",), "The X11 connection broke"),
+            "commit_invalid": (("_COMM=kwin_wayland",), "Atomic commit failed: Invalid argument"),          # the kernel's check refused the picture (-EINVAL)
+            "commit_nomem": (("_COMM=kwin_wayland",), "Atomic commit failed: Cannot allocate memory")}      # the picture could not be pinned on the card (-ENOMEM)
 
 
 # The program that puts the setting back when this one cannot. It waits until the pipe from this program closes, which the kernel does at any end, also at a kill. It leaves
@@ -66,6 +80,10 @@ open(path, "w").write(old)
 
 class CannotRun(RuntimeError):
     pass
+
+
+class Void(Exception):
+    """This turn would test nothing; `stopped` says why."""
 
 
 class Asked:
@@ -192,14 +210,44 @@ def _lines(path: Path) -> list[str]:
 
 
 # ------------------------------------------------------------------------------------------------ one turn's numbers
-def read_shown(path: Path) -> tuple[list[float], dict]:
-    shown, head = [], {}
+def read_pictures(path: Path) -> tuple[list[tuple[float, int | None]], dict]:
+    """The shown pictures as (time, flags) and the numbers of the lines that begin with #; of a number that comes twice the last one counts. Files written before the
+    flags were recorded have the time only, and their flags are None."""
+    pictures, head = [], {}
     for line in _lines(path):
         if line.startswith("#"):
             head |= {k: float(v) for k, _, v in (w.partition("=") for w in line[1:].split())}
         elif line:
-            shown.append(float(line))
-    return shown, head
+            t, _, kind = line.partition(",")
+            pictures.append((float(t), int(kind) if kind else None))
+    return pictures, head
+
+
+def read_shown(path: Path) -> tuple[list[float], dict]:
+    pictures, head = read_pictures(path)
+    return [t for t, _ in pictures], head
+
+
+def no_tearing(path: Path, seconds: float = TEARING_WAIT) -> str | None:
+    """Why KWin does not show the test's window with tearing, after waiting for it. None: it does. KWin 6.8.4 tears only for the active window, and only when that window
+    is fullscreen and asks for it (src/compositor.cpp); a picture shown so comes without the VSYNC flag."""
+    def now() -> tuple[bool, bool, bool]:
+        pictures, head = read_pictures(path)
+        return head.get("fullscreen") == 1, head.get("activated") == 1, any(kind is not None and not kind & VSYNC for _, kind in pictures)
+    if comes_true(lambda: all(now()), seconds):
+        return None
+    fullscreen, activated, torn = now()
+    if not fullscreen:
+        return "no tearing: KWin did not make the test's window fullscreen"
+    if not activated:
+        return "no tearing: the test's window is not the active one, and KWin tears only for the active window"
+    return None if torn else f"no tearing: the window is fullscreen and active, and still no picture came without the VSYNC flag in {seconds:.0f} s"
+
+
+def tearing_pictures(pictures: list[tuple[float, int | None]], begin: float, end: float) -> int | None:
+    """How many pictures between begin and end were shown with tearing. None: the file does not say (it has no flags)."""
+    inside = [kind for t, kind in pictures if begin < t < end]
+    return None if inside and all(kind is None for kind in inside) else sum(kind is not None and not kind & VSYNC for kind in inside)
 
 
 def stillness(shown: list[float], begin: float, end: float) -> dict:
@@ -221,8 +269,8 @@ def load_speed(path: Path) -> dict:
     return {"load_mib": int(top), "load_frames_per_s": round((len(held) - 1) / (held[-1] - held[0]), 2) if len(held) > 1 else None}
 
 
-def order(runs: int) -> str:
-    return "".join("AB" if i % 2 == 0 else "BA" for i in range(runs))
+def order(runs: int, only: str | None = None) -> str:
+    return only * runs if only else "".join("AB" if i % 2 == 0 else "BA" for i in range(runs))
 
 
 # ------------------------------------------------------------------------------------------------ the run
@@ -256,7 +304,7 @@ def end_programs(children: list) -> None:
                 c.kill()
 
 
-def turn(pc: Pc, n: int, arm: str, folder: Path, seconds: float, mib: int) -> dict:
+def turn(pc: Pc, n: int, arm: str, folder: Path, seconds: float, mib: int, tearing: bool = False) -> dict:
     pc.set_low(pc.session, pc.capacity if arm == "B" else 0)
     name, shown, load = f"tgos-vramfull-{os.getpid()}-{n}", folder / "shown.csv", folder / "load.csv"
     group, window = pc.app / f"{name}.scope", pc.app / f"{name}-window.scope"
@@ -265,11 +313,18 @@ def turn(pc: Pc, n: int, arm: str, folder: Path, seconds: float, mib: int) -> di
     began, children, samples, stopped = time.time(), [], [], None
     try:
         with open(folder / "programs.txt", "w") as out:
-            children.append(subprocess.Popen(scope(name + "-window", "tgosbench.wlframes", str(shown), "--seconds", str(seconds + 60)), env=env, stdout=out, stderr=out))
+            children.append(subprocess.Popen(scope(name + "-window", "tgosbench.wlframes", str(shown), "--seconds", str(seconds + 60), *(("--fullscreen", "--tearing") if tearing else ())),
+                                             env=env, stdout=out, stderr=out))
             if not comes_true(lambda: pc.capped(window)):
-                raise CannotRun("the window's program did not start, or the limit on its memory is not in force (memory.max); see programs.txt")
+                raise CannotRun(NOT_OFFERED if tearing and children[0].poll() == 3 else "the window's program did not start, or the limit on its memory is not in force (memory.max); see programs.txt")
             if not comes_true(lambda: read_shown(shown)[0]):
-                raise CannotRun("the pictures of the test's window are not shown: the screen is off or locked, or the window is hidden")
+                raise CannotRun(NOT_OFFERED if tearing and children[0].poll() == 3 else "the pictures of the test's window are not shown: the screen is off or locked, or the window is hidden")
+            if tearing:
+                start = time.monotonic()
+                stopped = no_tearing(shown)
+                end = time.monotonic()
+                if stopped:
+                    raise Void
             pause(2)
             start = time.monotonic()
             children.append(subprocess.Popen(scope(name, "tgosbench.vkload", "--mib", str(mib), "--seconds", str(seconds), "--log", str(load)), env=env, stdout=out, stderr=out))
@@ -296,20 +351,24 @@ def turn(pc: Pc, n: int, arm: str, folder: Path, seconds: float, mib: int) -> di
             end = time.monotonic()
             if Asked.stop:
                 stopped = "somebody ended the test"
+    except Void:
+        pass                                                                  # the card was not filled
     finally:
         end_programs(children)
     with open(folder / "samples.jsonl", "w") as f:
         f.writelines(json.dumps(s) + "\n" for s in samples)
     top = max((s["vram"] or 0 for s in samples), default=0)
     kwin = [s["kwin"] for s in samples if s["kwin"] is not None]
-    r = {"arm": arm, "stopped": stopped, "stood_still": bool(stopped and stopped.startswith("the picture")), "load_ended_well": children[1].returncode == 0, "vram_top_share": round(top / pc.capacity, 4),
+    pictures, head = read_pictures(shown)
+    r = {"arm": arm, "stopped": stopped, "stood_still": bool(stopped and stopped.startswith("the picture")), "load_ended_well": len(children) > 1 and children[1].returncode == 0, "vram_top_share": round(top / pc.capacity, 4),
          "gtt_top_mib": max((s["gtt"] or 0 for s in samples), default=0) >> 20, "kwin_first_mib": kwin[0] >> 20 if kwin else None, "kwin_least_mib": min(kwin) >> 20 if kwin else None,
-         **stillness(read_shown(shown)[0], start, end), **load_speed(load), **count_messages(began, time.time())}
+         **stillness(read_shown(shown)[0], start, end), **load_speed(load), "tearing_pictures": tearing_pictures(pictures, start, end),
+         "window_activated": bool(head["activated"]) if "activated" in head else None, **count_messages(began, time.time())}
     (folder / "result.json").write_text(json.dumps(r, indent=1) + "\n")
     return r
 
 
-def run(pc: Pc, out: Path, runs: int, seconds: float, over_mib: int) -> int:
+def run(pc: Pc, out: Path, runs: int, seconds: float, over_mib: int, tearing: bool = False, only: str | None = None) -> int:
     if p := pc.problems(over_mib):
         raise CannotRun(" ".join(p))
     if pc.low_is(pc.session, pc.capacity):
@@ -319,18 +378,19 @@ def run(pc: Pc, out: Path, runs: int, seconds: float, over_mib: int) -> int:
     before = pc.low(pc.session)
     mib = (pc.capacity >> 20) + over_mib
     (out / "setup.json").write_text(json.dumps({"made": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "kernel": os.uname().release, "capacity": pc.capacity,
-                                                "session_low_before": before, "load_mib": mib, "seconds": seconds, "runs": runs, "order": order(runs)}, indent=1) + "\n")
+                                                "session_low_before": before, "load_mib": mib, "seconds": seconds, "runs": runs, "order": order(runs, only), "tearing": tearing},
+                                               indent=1) + "\n")
     guard = subprocess.Popen([sys.executable, "-I", "-c", GUARD, str(pc.session / "dmem.low"), pc.low_line(before)], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
     if guard.stdout.readline() != b"ready\n":
         raise CannotRun("the program that puts the setting back at the end did not start")
     guard.wait()                                                              # its first half; the second one stays
     try:
-        for n, arm in enumerate(order(runs)):
+        for n, arm in enumerate(order(runs, only)):
             if n and (p := pc.problems(over_mib)):
                 print("The test stops here. " + " ".join(p), flush=True)
                 break
-            r = turn(pc, n, arm, out / f"{n:02d}-{arm}", seconds, mib)
-            print(f"{n + 1}/{2 * runs} {arm}: longest still {r['longest_still_s']} s, pin failures {r['pin_failed']}, KWin's memory {r['kwin_first_mib']} -> {r['kwin_least_mib']} MiB"
+            r = turn(pc, n, arm, out / f"{n:02d}-{arm}", seconds, mib, tearing)
+            print(f"{n + 1}/{len(order(runs, only))} {arm}: longest still {r['longest_still_s']} s, pin failures {r['pin_failed']}, KWin's memory {r['kwin_first_mib']} -> {r['kwin_least_mib']} MiB"
                   + (f", stopped: {r['stopped']}" if r["stopped"] else ""), flush=True)
             if r["xwayland_ended"]:
                 print("Xwayland ended, and every X11 program with it. The test stops here.", flush=True)
@@ -364,6 +424,7 @@ def put_back(pc: Pc, before: int, guard: subprocess.Popen) -> None:
 # ------------------------------------------------------------------------------------------------ the report
 METRICS = ("longest_still_s", "still_s", "still_over_1s", "pictures_per_s", "pin_failed", "commands_refused", "commit_failed", "xwayland_ended", "kwin_least_mib",
            "load_frames_per_s", "vram_top_share")
+LATER = ("commit_invalid", "commit_nomem", "tearing_pictures", "window_activated")        # a folder written before these were recorded gets no rows for them
 
 
 def counts(r: dict, name: str) -> bool:
@@ -379,7 +440,7 @@ def report(folder: Path) -> str:
     turns = results(folder)
     a, b = ([r for _, r in turns if r["arm"] == x] for x in "AB")
     L = [f"{len(a)} turns A (desktop not protected), {len(b)} turns B (desktop protected).", "", "| Per turn | A | B | p (permutation test, two-sided) |", "|---|---|---|---|"]
-    for name in METRICS:
+    for name in (*METRICS, *(x for x in LATER if any(x in r for _, r in turns))):
         cells = [", ".join(f"{r.get(name)}{'' if counts(r, name) else '*'}" for r in g) for g in (a, b)]
         xa, xb = ([r[name] for r in g if r.get(name) is not None and counts(r, name)] for g in (a, b))
         L.append(f"| {name} | {cells[0]} | {cells[1]} | {f'{abtest.perm_p(xa, xb):.3g}' if len(xa) > 1 and len(xb) > 1 else 'too few'} |")
@@ -412,6 +473,8 @@ def main(argv=None) -> int:
     r.add_argument("--runs", type=int, default=5, help="turns of each setting")
     r.add_argument("--seconds", type=float, default=25, help="of filling per turn")
     r.add_argument("--over-mib", type=int, default=512, help="how much more than the card holds the program asks for")
+    r.add_argument("--tearing", action="store_true", help="the test's window is fullscreen and asks KWin for tearing; a turn in which KWin does not tear is void")
+    r.add_argument("--only", choices=("A", "B"), help="turns of this one setting, --runs of them")
     sub.add_parser("report").add_argument("folder", type=Path)
     a = ap.parse_args(argv)
     if a.what == "report":
@@ -429,7 +492,7 @@ def main(argv=None) -> int:
             raise CannotRun("give at least 1 run, 6 seconds, and 0 to 4096 MiB")
         for s in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
             signal.signal(s, ask_to_stop)
-        return run(pc, a.out, a.runs, a.seconds, a.over_mib)
+        return run(pc, a.out, a.runs, a.seconds, a.over_mib, a.tearing, a.only)
     except (CannotRun, OSError, subprocess.SubprocessError) as e:
         print(f"vramfull: {e}", file=sys.stderr)
         return 2

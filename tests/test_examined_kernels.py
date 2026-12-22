@@ -135,6 +135,9 @@ def test_the_rule_reaches_every_tested_release():
 
 # --- the rule catches what it is for (copies in tmp_path; the tree is not changed) ---------------------------------------------
 
+BEFORE_019 = ("0.1.6", "0.1.7", "0.1.8")
+
+
 @pytest.fixture
 def tree(tmp_path):
     fixtures = tmp_path / "kernel"
@@ -142,7 +145,10 @@ def tree(tmp_path):
     for p in FIX.glob("*.tsv"):
         shutil.copy(p, fixtures / p.name)
     boot_files, tested = _load()
-    return boot_files, tested, fixtures
+    # The state before 0.1.9 was tested, whatever has been released since: the tests below use 0.1.9 as the version that is not
+    # tested yet and expect the names of the releases before it. Found when 0.1.9's digests came into tested-images.json (E-286).
+    assert set(BEFORE_019) <= tested
+    return boot_files, set(BEFORE_019), fixtures
 
 
 def _new_kernel(boot_files: dict, release: str, kver: str = "7.4.1-ogc1.1.fc45.x86_64", digest: str = "ab" * 32) -> None:

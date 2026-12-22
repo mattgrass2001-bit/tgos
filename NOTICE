@@ -36,6 +36,9 @@ source, and the README or record next to it names that source.
 - docs/upstream/patches/: drafts of patches for other projects. A patch for
   the Linux kernel is under the kernel's licence, GPL-2.0-only, and so is the
   kernel test change evidence/upstream-iommu-2026-12-15/test-only-sleep.diff.
+  The two experiments experiment-A.diff and experiment-B.diff in
+  evidence/fixes/vram-full/kernel-run/ change files of the kernel's TTM and are
+  under those files' licence, GPL-2.0 OR MIT.
   The change for Mesa is under Mesa's licence, MIT, and the change for KWin
   under KWin's, GPL-2.0-or-later. The change for greenboot is under
   greenboot's, BSD-3-Clause.

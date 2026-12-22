@@ -1,0 +1,300 @@
+{
+  "format": "tgos-security-report/1",
+  "generated_at": "2026-12-22T16:16:10+00:00",
+  "hardware": "VIRTUAL",
+  "virtual_hardware_note": "Every executed test ran on VIRTUAL hardware: QEMU/KVM + OVMF (Secure Boot) + swtpm vTPM (EK certificate from the lab CA) + emulated Intel VT-d. Results validate the software path only and do not establish physical platform trust.",
+  "verifier_disclaimer": "Attestation verdicts come from the TGOS DEVELOPMENT verifier; they are not decisions of Epic Games / Easy Anti-Cheat or any other anti-cheat vendor.",
+  "target": {
+    "adapter": "tgos-bootc",
+    "vm": "tgos-dev",
+    "kernel": "7.3.6-ogc4.1.fc45.x86_64"
+  },
+  "verifier": {
+    "url": "http://10.0.2.2:8080",
+    "public_key": "TzG0BkFzWYf8Q5QdDpTWJyoADjLHSNeb05kH7/L7hYI=",
+    "name": "tgos-dev-verifier",
+    "version": "0.1.9"
+  },
+  "setup": {
+    "deploy": "using the image's tgos 0.1.9",
+    "guest_packages": [
+      "tpm2-tools-5.8-1.fc45.x86_64",
+      "mokutil-0.7.2-7.fc45.x86_64",
+      "package msr-tools is not installed",
+      "keyutils-1.6.3-8.fc45.x86_64",
+      "python3-pyyaml-6.0.3-6.fc45.x86_64",
+      "python3-cryptography-50.0.0-1.fc45.x86_64",
+      "gcc-16.2.1-3.fc45.x86_64",
+      "make-4.4.1-13.fc45.x86_64"
+    ],
+    "rogue_mok": {
+      "subject": "O=TGOS lab negative tests,CN=TGOS suite rogue MOK (self-made test CA\\, NOT well-known)",
+      "spki_sha256": "9265776a5b87b9fa151fc07e3fdc8edfe13ea8b9a28d714f8ca4b2babf2fb3cd",
+      "owner_guid": "4d4f4b5f-5447-4f53-8000-524f47554521"
+    },
+    "modules": {
+      "rc": 0,
+      "output": "unsigned /var/tmp/tgos-suite/modules/7.3.6-ogc4.1.fc45.x86_64/tgos_suite_unsigned.ko\nrogue-signed /var/tmp/tgos-suite/modules/7.3.6-ogc4.1.fc45.x86_64/tgos_suite_rogue.ko"
+    },
+    "kernel": "7.3.6-ogc4.1.fc45.x86_64"
+  },
+  "final_state": {
+    "mode": "protected",
+    "ok": true,
+    "rogue_mok_left_in_vars": false,
+    "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-12b6c61e922271068743ec241386152137df73e27d8cad7ba87b8fffb78ac911/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/12b6c61e922271068743ec241386152137df73e27d8cad7ba87b8fffb78ac911/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data"
+  },
+  "final_state_after_revert": {
+    "reverted_to_snapshot": "m6-protected-0.1.9",
+    "mode": "protected",
+    "ok": true,
+    "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-12b6c61e922271068743ec241386152137df73e27d8cad7ba87b8fffb78ac911/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/12b6c61e922271068743ec241386152137df73e27d8cad7ba87b8fffb78ac911/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data",
+    "secure_boot": "1",
+    "tpm": "yes",
+    "dmar": "yes"
+  },
+  "runs": [
+    {
+      "phases": "all",
+      "only": "P-04",
+      "seconds": 355
+    }
+  ],
+  "findings": [],
+  "src_fixes": [
+    {
+      "id": "FIX-1",
+      "test": "N-09h",
+      "file": "src/tgos/verifier/service.py",
+      "defect": "verify_result_signature() checked a result only against the public key embedded in the result, so an edited result re-signed with an attacker key verified ('tgos verify-result' prints 'signature valid').",
+      "fix": "optional expected_public_key parameter pins the verifier key (backward compatible). The CLI side was done in parallel verifier work: `tgos verify-result --public-key KEY` (or VERIFIER_PUBLIC_KEY) now rejects both N-09h forgeries and reports unpinned checks as UNAUTHENTICATED (manual check on this run's files: evidence/M6/N-09h/cli-pinned-key-check.txt)."
+    },
+    {
+      "id": "FIX-2",
+      "test": "N-09c",
+      "file": "src/tgos/policy/checks.py, src/tgos/verifier/service.py",
+      "defect": "When the event log was not bound to the TPM (quote/PCR replay mismatch) every other 'measured' check was still evaluated on the unbound, attester-supplied log and could report 'pass (measured)' - e.g. K-3/K-4 pass on a forged command line (the verdict was already not_met via MB-1/TPM-1).",
+      "fix": "measured-basis checks (and MB-3) derived from an unbound log are reported 'unknown' with an UNVERIFIED prefix."
+    },
+    {
+      "id": "FIX-3",
+      "test": "(code review while adding FIX-2)",
+      "file": "src/tgos/policy/checks.py",
+      "defect": "eac_v2_verdict() ignored 'unknown' EAC v2 checks, so a requirement that could not be evaluated (e.g. K-5 with an unreadable LSM list) still produced 'met'.",
+      "fix": "unknown EAC v2 checks make the verdict not_met and are listed in a new 'unverified' field."
+    },
+    {
+      "id": "FIX-4",
+      "test": "N-04",
+      "file": "src/tgos/policy/checks.py",
+      "defect": "K-3's detail attributed any runtime lockdown without an explicit measured lockdown= to 'Secure Boot auto-lockdown'; with 'lockdown=integrity ... lockdown=none' the kernel keeps [integrity] from the first value (it rejects 'none' as a malformed early option), so the message was wrong (status was right).",
+      "fix": "wording only: 'active only implicitly (not requested by the last lockdown= value ...)'."
+    },
+    {
+      "id": "FIX-5",
+      "test": "N-09i (before-fix run: evidence/M6/before-fix/)",
+      "file": "src/tgos/policy/checks.py",
+      "defect": "IO-1 required intel_iommu=on on the measured command line only when the ATTESTER-REPORTED CPU vendor was GenuineIntel. An Intel boot without intel_iommu=on (VT-d left off by the Fedora/Bazzite kernel default) whose attester claimed 'AuthenticAMD' plus DMA-translated IOMMU groups was appraised met_on_virtual_tpm by the remote verifier - a full bypass of EAC v2 requirement 5 by a lying attester.",
+      "fix": "in remote attestation intel_iommu=on is required whatever vendor is claimed (harmless on AMD; the TGOS protected entry always carries it); local evaluation keeps the vendor-specific rule."
+    },
+    {
+      "id": "FIX-6",
+      "test": "N-09j (before-fix run: evidence/M6/before-fix/)",
+      "file": "src/tgos/policy/checks.py",
+      "defect": "IO-1's handheld exemption (EAC v2 requires the IOMMU on non-handheld devices) was granted from the ATTESTER-REPORTED SMBIOS chassis type. A measured iommu.passthrough=1 boot whose attester claimed a tablet chassis (0x1E) got IO-1 'n/a' and was appraised met_on_virtual_tpm.",
+      "fix": "in remote attestation the exemption is only granted by an explicit verifier-side policy (EvalContext.treat_as_handheld), never by attester data; IO-1 then fails and says why. Local evaluation keeps the exemption."
+    }
+  ],
+  "coverage": {},
+  "summary": {
+    "total": 6,
+    "PASS": 1,
+    "NOT_EXECUTABLE": 5,
+    "positive": 1,
+    "negative": 0,
+    "not_executable": 5
+  },
+  "tests": [
+    {
+      "id": "P-04",
+      "title": "Quote freshness: every attestation uses a new session nonce; stale sessions are refused",
+      "category": "positive",
+      "requirement": "D-004 (nonce = SHA-256('tgos-attest-v1'||session||activated secret)); replay resistance",
+      "phase": "protected",
+      "precondition": {
+        "boot_mode": "protected",
+        "secure_boot": "on",
+        "vtpm": "on",
+        "viommu": "on"
+      },
+      "action": "Two consecutive honest attestations; then correct evidence for a new session is built at once but submitted 125 s later (measured on the verifier's clock), i.e. after the 120 s session lifetime",
+      "expected": "both fresh attestations verified (met_on_virtual_tpm) with distinct sessions and quote clocks increasing within one TPM reset; the late submission is refused (HTTP 400)",
+      "outcome": "PASS",
+      "observed": {
+        "fresh_runs": [
+          {
+            "session_id": "9e57537d0194e3057a90b9d3d4fa8a8c",
+            "verdict": "met_on_virtual_tpm",
+            "quote_ok": true,
+            "tpm_clock_ms": 1846218,
+            "reset_count": 15,
+            "restart_count": 0,
+            "counters_tag": "e2eee0e8e743d279c609a961dee83026"
+          },
+          {
+            "session_id": "b47ba6b696fcc0064dcee9da93649e74",
+            "verdict": "met_on_virtual_tpm",
+            "quote_ok": true,
+            "tpm_clock_ms": 1849602,
+            "reset_count": 15,
+            "restart_count": 0,
+            "counters_tag": "e2eee0e8e743d279c609a961dee83026"
+          }
+        ],
+        "late_submission": {
+          "step": "submit saved evidence",
+          "http_status": 400,
+          "verifier_response": {
+            "error": "unknown, expired or already used session"
+          }
+        },
+        "lab_seconds_between_prepare_and_submit": 147.5,
+        "guest_clock_rate_vs_lab_clock": 1.0
+      },
+      "caught_by": [
+        "verifier refused stale session (HTTP 400): unknown, expired or already used session"
+      ],
+      "evidence": [
+        "/srv/tgos-lab/work/p04-alone/phases/protected/precondition.txt",
+        "/srv/tgos-lab/work/p04-alone/phases/protected/serial-console.txt",
+        "/srv/tgos-lab/work/p04-alone/phases/protected/eventlog.bin",
+        "/srv/tgos-lab/work/p04-alone/phases/protected/measured-boot.json",
+        "/srv/tgos-lab/work/p04-alone/P-04/attestation-1.json",
+        "/srv/tgos-lab/work/p04-alone/P-04/attestation-2.json",
+        "/srv/tgos-lab/work/p04-alone/P-04/stale-session.json"
+      ],
+      "notes": [],
+      "started": "2026-12-22T16:11:43",
+      "duration_s": 155.5,
+      "precondition_observed": {
+        "kernel": "7.3.6-ogc4.1.fc45.x86_64",
+        "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-12b6c61e922271068743ec241386152137df73e27d8cad7ba87b8fffb78ac911/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/12b6c61e922271068743ec241386152137df73e27d8cad7ba87b8fffb78ac911/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data",
+        "sb_state": "SecureBoot enabled",
+        "secureboot_efivar": "1",
+        "setupmode_efivar": "0",
+        "tpm_dev": "yes",
+        "dmar_table": "yes",
+        "iommu_groups": "6",
+        "iommu_types": "DMAx6,",
+        "lockdown": "none [integrity] confidentiality",
+        "kexec_load_disabled": "1",
+        "mok_enrolled": "C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;O=Universal Blue, OU=kernel signing, CN=ublue kernel/emailAddress=security@universal-blue.org;",
+        "dmesg_security": "Kernel is locked down from command line; see man kernel_lockdown.7;DMAR: IOMMU enabled;Unknown kernel command line parameters \"rhgb boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 ostree=/ostree/boot.0/default/12b6c61e922271068743ec241386152137df73e27d8cad7ba87b8fffb78ac911/0\", will be passed to user space.;DMAR-IR: Enabled IRQ remapping in x2apic mode;iommu: Default domain type: Translated (set via kernel command line);iommu: DMA domain TLB invalidation policy: strict mode (set via kernel command line);Lockdown: swapper/0: hibernation is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;Lockdown: cardwired: use of bpf to write user RAM is restricted; see man kernel_lockdown.7;",
+        "virt": "kvm",
+        "boot_to_ssh_s": 34.9,
+        "transition": "in-guest reboot: tgos mode protected --reboot  (scheduled via systemd-run; ssh back with a new boot_id after 34s; system state running)",
+        "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-12b6c61e922271068743ec241386152137df73e27d8cad7ba87b8fffb78ac911/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/12b6c61e922271068743ec241386152137df73e27d8cad7ba87b8fffb78ac911/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no ima_policy=critical_data"
+      }
+    },
+    {
+      "id": "X-01",
+      "title": "Physical DMA attack from a malicious PCIe/Thunderbolt device against the IOMMU",
+      "category": "not_executable",
+      "requirement": "EAC v2 req. 5",
+      "phase": "-",
+      "precondition": {},
+      "action": "-",
+      "expected": "-",
+      "outcome": "NOT_EXECUTABLE",
+      "observed": {},
+      "caught_by": [],
+      "evidence": [],
+      "notes": [
+        "Needs physical hardware and a DMA attack device (e.g. FPGA/PCILeech). The lab only has QEMU's emulated VT-d; IO-1 is validated as configuration + measurement (N-03a/b/c, N-11), not against a real DMA attacker."
+      ],
+      "started": "",
+      "duration_s": 0.0,
+      "precondition_observed": {}
+    },
+    {
+      "id": "X-02",
+      "title": "TPM bus interposer / TPM reset attack on a discrete TPM (replaying PCRs after a TPM-only reset)",
+      "category": "not_executable",
+      "requirement": "EAC v2 req. 2/4",
+      "phase": "-",
+      "precondition": {},
+      "action": "-",
+      "expected": "-",
+      "outcome": "NOT_EXECUTABLE",
+      "observed": {},
+      "caught_by": [],
+      "evidence": [],
+      "notes": [
+        "Physical attack on the LPC/SPI bus of a discrete TPM; swtpm has no physical bus. Firmware TPMs (PTT/fTPM) are not exposed to it."
+      ],
+      "started": "",
+      "duration_s": 0.0,
+      "precondition_observed": {}
+    },
+    {
+      "id": "X-03",
+      "title": "Genuine physical TPM provenance (EK certificate chaining to a TPM manufacturer CA)",
+      "category": "not_executable",
+      "requirement": "EAC v2 req. 2",
+      "phase": "-",
+      "precondition": {},
+      "action": "-",
+      "expected": "-",
+      "outcome": "NOT_EXECUTABLE",
+      "observed": {},
+      "caught_by": [],
+      "evidence": [],
+      "notes": [
+        "Only virtual TPMs exist in this lab and the host's own TPM must not be used; the verifier therefore reports met_on_virtual_tpm and N-12 shows a physical-TPM policy rejects it."
+      ],
+      "started": "",
+      "duration_s": 0.0,
+      "precondition_observed": {}
+    },
+    {
+      "id": "X-04",
+      "title": "Firmware that does not verify or does not measure (e.g. 'always execute' image policy, buggy TCG2, SMM compromise)",
+      "category": "not_executable",
+      "requirement": "EAC v2 req. 3/4",
+      "phase": "-",
+      "precondition": {},
+      "action": "-",
+      "expected": "-",
+      "outcome": "NOT_EXECUTABLE",
+      "observed": {},
+      "caught_by": [],
+      "evidence": [],
+      "notes": [
+        "Requires real vendor firmware; OVMF always measures and enforces. By design MB-2 flags a log without Secure Boot / boot-loader measurements and K-1 requires measured verifying authorities, but behaviour against real non-conforming firmware is untested."
+      ],
+      "started": "",
+      "duration_s": 0.0,
+      "precondition_observed": {}
+    },
+    {
+      "id": "X-05",
+      "title": "Live relay of a verifier challenge to a different, compliant machine (cuckoo attack)",
+      "category": "not_executable",
+      "requirement": "EAC v2 remote attestation",
+      "phase": "-",
+      "precondition": {},
+      "action": "-",
+      "expected": "-",
+      "outcome": "NOT_EXECUTABLE",
+      "observed": {},
+      "caught_by": [],
+      "evidence": [],
+      "notes": [
+        "Not a failing test but a known limit of TPM attestation without platform identity binding: a relayed live quote from another genuine TPM would verify. Mitigations live in the anti-cheat vendor's account/device binding, outside TGOS."
+      ],
+      "started": "",
+      "duration_s": 0.0,
+      "precondition_observed": {}
+    }
+  ]
+}

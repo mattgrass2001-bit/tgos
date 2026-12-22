@@ -1,0 +1,2 @@
+
+publish/: home folders, the account's name and the PC's name were replaced by ~, <user> and <host>; no file has them any more. Held back, because a name was left inside a longer word: SUMMARY.txt, idle/trace-setup.txt, log.txt, main/00-tearing-A/balloon.csv, main/01-tearing-B/balloon.csv, main/02-tearing-A/balloon.csv, main/03-tearing-B/balloon.csv, main/04-vsync-A/balloon.csv, main/05-vsync-B/balloon.csv, main/trace-setup.txt.

@@ -187,6 +187,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-201](#d-201) | A launcher's database is read from a copy, all launchers together get a time limit, and Steam's games never wait for them | accepted | 2026-12-22 |
 | [D-205](#d-205) | The image leaves the desktop without a share of the graphics card's memory until a test on a real card has shown what a share does | done: the test ran (E-444), and D-206 follows from it | 2026-12-22 |
 | [D-206](#d-206) | The desktop gets the same right to the graphics card's memory as the games: a user service writes the whole card into `session.slice/dmem.low` at each login | accepted | 2026-12-22 |
+| [D-207](#d-207) | On the owner's PC the heavy test of a full card is not repeated while other work runs there; the test with tearing uses a gentle filler in a slice of its own | accepted; the gentle test ran (E-446) | 2026-12-22 |
+| [D-208](#d-208) | TGOS leaves KWin's screen tearing on and prepares no change for KWin | accepted; checked again after the test with tearing (E-446), no change | 2026-12-22 |
 | [D-210](#d-210) | An update that did not get into the boot menu is told at the login, on the Updates page and in `status`, with the reason | accepted | 2026-12-22 |
 | [D-211](#d-211) | The help screen for the kernel's key opens by itself also while an update is pending: it is GRUB's second fallback, after the other version | accepted | 2026-12-22 |
 | [D-212](#d-212) | greenboot's line for the login is kept in memory, so that a full disk does not end the start-up check before it began | accepted | 2026-12-22 |
@@ -200,6 +202,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-221](#d-221) | No program without root brings one of 89 rarely used modules into the kernel, and TLS and bonding stay closed with the fixed kernel too | accepted, for the version after 0.1.9; VIRTUAL | 2026-12-22 |
 | [D-222](#d-222) | Only root may use io_uring, and memory addresses are drawn from the largest range | accepted, for the version after 0.1.9; VIRTUAL on the base with kernel 7.3.9, Steam's start and a Proton among it | 2026-12-22 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
+| [D-226](#d-226) | 0.1.9 is released with the slow minutes of its first start (fs-verity for every file); the development PC's first start says whether `stable` may move | accepted | 2026-12-22 |
 | [D-230](#d-230) | The build has bootupd write its record of the boot loader again when the base's record does not name the GRUB and shim that the base carries, so that the newer GRUB reaches PCs | accepted, for the version after 0.1.9 | 2026-12-22 |
 | [D-231](#d-231) | Every program that runs with root's rights for whoever starts it is on a list that was read; two of the base's lose those rights, and a new one stops the build | accepted, for the version after 0.1.9; UNIT | 2026-12-22 |
 | [D-232](#d-232) | The base's rule that keeps HDMI and DisplayPort sound awake stays as Bazzite has it | accepted, for the version after 0.1.9 | 2026-12-22 |
@@ -5002,8 +5005,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 **After GRUB's fallback TGOS itself makes the running version the boot menu's first entry**
 
 - **Status:** accepted. UNIT (E-315); the order was changed by the real ostree 2026.4. VIRTUAL: after GRUB's fallback in a lab VM the
-  version that works was the first entry and started again ([records](../evidence/fixes/keep-version/vm/README.md), step 3), and in a
-  second run of that step SELinux, enforcing, recorded no denial of it ([records](../evidence/fixes/keep-version/vm/run-selinux/README.md)).
+  version that works was the first entry and started again ([records](../evidence/fixes/keep-version/vm/README.md), step 3), also with
+  SELinux enforcing ([second run](../evidence/fixes/keep-version/vm/run-selinux/README.md)).
 - **Context:** when a version does not start four times, GRUB starts the second entry, and greenboot is to make that the default
   ([D-112](#d-112)). It runs `bootc rollback` or `rpm-ostree rollback`. bootc refuses if the failed version has local changes, so that version
   stays first ([KI-192](known-issues.md)). rpm-ostree puts the entry after the running one first: right with two entries, an even older
@@ -5025,9 +5028,10 @@ Open decisions that only the project's owner can take are not recorded here unti
   - A choice in the boot menu at the first start after an update becomes the default also on a PC with extra packages, as it did without them
     (greenboot cannot tell it from a fallback).
   - The next start after the fallback is the version that works, also if greenboot's own step failed.
-  - SELinux may see `ostree` started from greenboot's service for the first time. In a lab VM, under Enforcing, the order was changed,
-    auditd's log had no AVC record from the start on, and none of the journal's 19 denials named `ostree`
-    ([records](../evidence/fixes/keep-version/vm/run-selinux/README.md); VIRTUAL). What those 19 were was not kept. On a PC **[UNTESTED]**.
+  - SELinux may see `ostree` started from greenboot's service for the first time. In a lab VM, under Enforcing, the order was changed, so
+    SELinux did not stop the step, and none of the journal's 19 denials named `ostree`
+    ([records](../evidence/fixes/keep-version/vm/run-selinux/README.md); VIRTUAL). What those 19 were was not kept, and auditd's log was not read
+    (corrected on 2026-12-22: the run's `ausearch` had read an empty input). On a PC **[UNTESTED]**.
 - **Evidence:** E-315; `image/files/usr/libexec/tgos/tgos-failed-updates` (`put_first`, `not_started`, `record`, `plan`), `tests/test_failed_updates.py`,
   [record](../evidence/fixes/keep-version/README.md), cases 12 and 13.
 
@@ -5800,6 +5804,7 @@ names it (2026-12-22).**
   base protects the memory of the program with the focus and of `app.slice`, but not of `session.slice`, where KWin and Xwayland run
   (KI-245). Since Linux 7.3 a game that fills the card may therefore push out the desktop's pictures before its own memory goes to the
   PC's. Whether that happened in the two cases is not known.
+  *Corrected on 2026-12-22 (E-447):* in the second case the logs show 17 failed commits in 25 s, not a picture that stood still all the time.
 - **Decision:** nothing is changed in the image. `bench/vramfull.py` compares `session.slice` without a share (as today) and with the whole
   card on a real, full card. A share is built in when that test shows fewer or shorter stalls and names the cost.
 - **Why:** the rule of this project is no tuning without a measurement ([game-performance-measurement.md](game-performance-measurement.md#1-the-rule)).
@@ -5816,6 +5821,7 @@ names it (2026-12-22).**
      all the time, and the player can do little during a match.
   5. The parameters `ttm.pages_limit` and `amdgpu.gttsize`. They set how much of the PC's memory the card may use, not who keeps the card's own.
   6. A kernel with a changed amdgpu, or without 7.3's change. TGOS uses the base's signed kernel (D-002), and no patch for amdgpu has been written.
+     *Since E-449 (2026-12-22)* there is one for the refused tearing flip (KI-247), not for the pin, and it was not tried on a card.
 - **Consequences:** until D-206 is in a release, the picture can stand still again on a full card.
 - **Evidence:** E-440 to E-444, [record](../evidence/fixes/vram-full/README.md), [notes for the kernel and the booster](upstream/amdgpu-pin-full-card.md).
 
@@ -5843,8 +5849,66 @@ names it (2026-12-22).**
   5. Switching the boost off, and the others of D-205.
 - **Consequences:** a full card no longer costs the desktop its pictures. amdgpu's second fault (it does not wait for a busy game's memory) stays, but has no occasion while nothing is pushed
   out. The way to switch the service off for one user is `systemctl --user stop tgos-desktop-vram.service`, then `systemctl --user mask tgos-desktop-vram.service`; `mask --now` leaves the value behind.
-- **Evidence:** E-444, E-445, [record](../evidence/fixes/vram-full/README.md#5-the-run-on-the-development-pc-e-444-physical), `tests/test_desktop_vram.py`. Not seen yet: the installed
-  service at a real login, and a full card with it on.
+- **Evidence:** E-444, E-445, [record](../evidence/fixes/vram-full/README.md#5-the-run-on-the-development-pc-e-444-physical), `tests/test_desktop_vram.py`.
+  E-446 ([record](../evidence/fixes/vram-full/tearing/pc-run-2026-12-22/README.md), PHYSICAL, on 0.1.8, mostly with tearing): with the whole card as `dmem.low` of `session.slice` the kernel's trace shows no buffer of any size that was
+  moved from the card to the PC's memory, in 7 of 7 traced turns. Without it, pictures of KWin were moved off the card in 8 of 8. With tearing on, KWin logged no "Invalid argument" in six turns with the share. That alone proves
+  little, because five of the six tearing turns without it had none either. The filler got about 400 MiB less of the card with the share.
+  In the one refusal of E-446, without the share, the last push came from another program in `app.slice`: it brought a buffer back onto a card that the test's balloon had filled, and a picture of the unprotected desktop had to go
+  (a reading of the raw trace made on the PC, [readings](../evidence/fixes/vram-full/tearing/pc-run-2026-12-22/raw-trace-readings.md); the trace is not published). This fits KI-245. It adds nothing to the turns with the share.
+  The limits of E-446: the test wrote the value by hand, each hold lasted about 4 s, one 1 s, the desktop asked for no new memory in it, and a buffer that is thrown away makes no such event in the trace.
+  Not seen yet: the installed service at a real login, a full card with it on, and a real game.
+
+### D-207
+**On the owner's PC the heavy test of a full graphics card is not repeated while other work runs there; the test with tearing uses a gentle filler (2026-12-22).**
+- **Status:** accepted. The gentle test ran on 2026-12-22, after this was written (E-446): one turn by hand, then the whole plan twice. The first run ended by itself after 9 turns, the second was ended by an alarm in its turn 6 of 9.
+- **Situation:** the reading of E-447 says why KWin's pictures are refused with "Invalid argument" when a game uses tearing (KI-247). Only a full card with a tearing window can show whether that is so. The test that
+  filled the card in the night, `bench/vramfull.py run` (E-444), also hit the programs that happened to be open: 10 graphics resets of KWin with the trial, and another program's graphics process crashed 6 times. The owner's programs and
+  other work of the project run on the same PC.
+- **Decision:** `vramfull.py run` is not started there while other work depends on running programs. The test with tearing fills the card with discardable buffers from a program that never submits work to the card. It runs in a slice of its own,
+  beside `app.slice` and not in it ([its tools](../evidence/fixes/vram-full/tearing/README.md)).
+- **Why:**
+  - A program that submits nothing holds no lock during a submission, so it does not cause the refusals of KI-248 itself (read and UNIT, E-448). Discardable buffers are dropped when they have to go, and need no room in the PC's memory.
+  - In `app.slice` the filler would be a neighbour of the owner's programs, and they have no protection of their own against a neighbour (KI-249). Seen from another slice, `app.slice` has the whole card as its `dmem.low`
+    and hands it down. `session.slice` has 0, so the desktop stands to the filler as it does to a game today. This is read in the kernel's source.
+- **Rejected alternatives:**
+  1. The heavy test again, with a tearing window. It is closer to a game, but its harm to other programs is known.
+  2. No test. The explanation would stay read only, and the patch for the kernel (E-449) without any sign from a card.
+  3. The filler in `app.slice`, as in E-444. It would push the owner's other programs off the card.
+- **Consequences:** the filler is not a game. It stands for "a protected program has filled the card" and for nothing more: not for a busy game's locks, so not for the failed pins and refused submissions of KI-82.
+  *Since E-446 (PHYSICAL):*
+  - **Other programs were left alone, as far as the files can show.** After each of the two runs all 9 programs that held graphics buffers still ran with the same process id. `kwin_wayland` and `Xwayland` kept theirs in all 16 turns. No refused
+    submission, failed pin, graphics reset or core dump was counted. In no traced turn did `app.slice`'s part of the card fall by more than 22 MiB from the turn's first sample. The files do not show how a program drew, or who
+    owned the smaller buffers that left the card in the turns without a share for the desktop.
+  - **The alarm that ended the second run was most likely false.** `app.slice` fell by exactly the same 28 MiB in an earlier turn when the card had room, and the trace has no move off the card in the turn with the alarm.
+  - **The plan reaches the refusal seldom:** in 1 of 6 tearing turns without a share for the desktop. The other five were NOT REACHED, which is not "no refusal". For the same reason two steps never began: more pressure after a first
+    refusal, and the kernel's debug lines during one. So the test says nothing about refusals that repeat under lasting pressure.
+  - The PC ran the tools of commit `480e0558`. Later changes to them are **[UNTESTED]** on the PC, and a changed filler needs a review before it runs there.
+- **What would change it:** the owner allows the heavy test at a time when nothing else runs on the PC, or a second PC with a Radeon.
+- **Evidence:** E-446 ([record](../evidence/fixes/vram-full/tearing/pc-run-2026-12-22/README.md)), E-444, E-447, E-448, [the run of the night](../evidence/fixes/vram-full/README.md#5-the-run-on-the-development-pc-e-444-physical), [readings](../evidence/physical/ki-82-readings-2026-12-22.md#4-which-group-had-a-right-to-the-card).
+
+### D-208
+**TGOS leaves KWin's screen tearing on and prepares no change for KWin (2026-12-22).**
+- **Status:** accepted. Checked again after the test with tearing ([D-207](#d-207), E-446): what would change it did not come, so it stays as it is.
+- **Situation:** with tearing, amdgpu refuses a picture that was pushed off the card (KI-247; read when this was decided, seen once on a card since, E-446). KWin 6.8.4 allows tearing by default, for a fullscreen window that has the focus and asks for it. When the kernel refuses the real
+  flip, KWin drops the frame and does not send it again without tearing. Its fallback to a flip without tearing works only in the test before the next frame.
+- **Decision:** the image keeps KWin's default, and no change for KWin is written. [D-206](#d-206) is what TGOS does against KI-247.
+- **Why:**
+  - D-206 keeps the desktop's pictures on the card, and the refusal needs a picture that is not there. In E-444 no picture was refused in the five turns with the share (PHYSICAL, without tearing).
+    In E-446 no buffer was moved off the card in the 7 traced turns with it, 5 of them with tearing (PHYSICAL).
+  - Tearing is a player's choice: it shortens the delay, and a game has to ask for it.
+  - The fault is the kernel's, and a patch for it is prepared ([draft](upstream/amdgpu-async-flip-full-card.md)).
+  - KWin takes no text that an AI wrote ([rules](upstream/README.md#what-each-project-says-about-ai)), so the owner would have to write and defend a change that he did not ask for. KWin's development version has moved the fallbacks since 6.8.4, so a change
+    would have to be made and tried there, not on the version in the image.
+- **Rejected alternatives:**
+  1. `AllowTearing` off by default. By the reading it avoids "Invalid argument", but every player would lose tearing for a fault that D-206 takes the occasion from. The failed pins of KI-82 would remain without D-206.
+  2. A change for KWin that sends a refused tearing frame again without tearing. By the reading it would save the frame if the picture can be brought back at that moment, and not on a card where the pin fails.
+  3. A patched KWin in the image. TGOS would have to rebuild KWin for every update of the base.
+- **Consequences:** a player whose card is full can still meet KI-247 until D-206 is in a release, and wherever D-206 does not hold, for example when somebody else has set `session.slice`'s value.
+- **What would change it:** "Invalid argument" with tearing on although the desktop has its share, in the test or in play.
+- **Evidence:** E-444, E-447, E-449, [readings](../evidence/physical/ki-82-readings-2026-12-22.md).
+  E-446 ([record](../evidence/fixes/vram-full/tearing/pc-run-2026-12-22/README.md), PHYSICAL): with the desktop's share and tearing on, KWin logged no "Invalid argument" in six turns, and the window tore while the card was full. Without the share one of six turns had a refusal.
+  There KWin fell back as read: two pictures without tearing, then tearing again, 93 ms after the refusal.
+  The raw trace, read on the PC ([readings](../evidence/fixes/vram-full/tearing/pc-run-2026-12-22/raw-trace-readings.md); not published), has the order: a refused commit, twice a refused test and at once a test without tearing that passed, then two commits without tearing. Not tried: the installed service, a real game, and a full card for longer than about 4 s with the share.
 
 ### D-210
 **An update that did not get into the boot menu is told at the login, on the Updates page and in `status`, with the reason (2026-12-22).**
@@ -6391,6 +6455,28 @@ does (2026-12-22)**
   - The kernel's fixes between 7.3.6 and 7.3.9 were not read one by one. When one of them closes a hole that a program without root can use, 0.1.10 becomes urgent.
     *Later (E-478, the same day):* this has happened. 7.3.9 fixes CVE-2026-145930, with which a program without root becomes root, and a program that does it is public ([KI-261](known-issues.md)).
     0.1.9 keeps its base and closes the way to that module ([D-220](#d-220)); 0.1.10 is urgent.
+
+### D-226
+
+**0.1.9 is released with the slow minutes of its first start; its first real PC says whether `stable` may move (2026-12-22)**
+
+- **Status:** accepted.
+- **Context:** once, two minutes into the first start after the update, a program in the background gives every file of the system
+  fs-verity ([D-115](#d-115), E-263). In the release run's VM this made everything that writes to the disk slow, and one security test got no answer
+  for 20 s. Measured on its own (E-490, VIRTUAL): the work took 631 s (in the suite's second run about 13 minutes), a login meanwhile 3.2 s at the median and 45.8 s at worst, against 0.24 s without it.
+  An earlier VM, freshly installed, took 131 s (E-269). No real PC has run it.
+- **Decision:** the tag does not wait for a change. The development PC's first start of the published 0.1.9 ([D-140](#d-140)) is also the first
+  measurement on real hardware: the unit's lines (`journalctl -b -u tgos-verity-migrate`: when it began and ended, and how long it waited for its syncs).
+  `stable` does not move if that start shows the VM's slowness, that is, if the work takes more than five minutes or a sync takes more than a second at the average.
+- **Why:**
+  - It happens once on a PC. Nothing fails, nothing is lost, and a restart in the middle of it is safe (VIRTUAL: E-231 step 10, [D-214](#d-214)).
+  - The VM's disk is a file on another btrfs and tells the kernel that it is a spinning disk, so each sync costs far more than an NVMe SSD's. How much more is not known **[UNTESTED]**.
+  - A change to the walk is a change to the image: a new candidate, and the whole run again. The fixes that wait in 0.1.9 (KI-254, [KI-261](known-issues.md)) matter more than some slow minutes.
+- **Rejected alternatives:**
+  1. Take the pacing of E-269 out before the release. Without it the work was shorter, but up to 445 MB of written data then waited at once, and one switch of the power profile took 18.6 s.
+  2. Do the work during the start, before the login. The start would take those minutes, and E-231 step 8b saw other parts of the start fail meanwhile.
+- **Consequences:** the release notes and [KI-270](known-issues.md) say it. A gentler walk is work for 0.1.10.
+- **Evidence:** E-490, [record](../evidence/fixes/verity-pacing/vm-update-path/README.md).
 
 ### D-230
 

@@ -1,0 +1,4 @@
+exit 2
+
+--- stderr ---
+attestation failed: refusing plain http:// to the non-loopback verifier 10.0.2.2: the EK certificate and the event log would cross the network in clear and anyone on the path could answer for the verifier. Use https://, or allow it explicitly for a lab network you control (--allow-insecure-http, or ALLOW_INSECURE_HTTP=yes in /etc/tgos/attestation.conf)

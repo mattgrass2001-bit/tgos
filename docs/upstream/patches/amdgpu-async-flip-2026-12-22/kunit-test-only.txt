@@ -1,0 +1,2544 @@
+# Run ii: test changes only, driver unpatched
+# commit: c912c0c963de8cfd561de2f7711a06eb3a623f6c
+# changes on top of it:  1 file changed, 167 insertions(+), 15 deletions(-)
+# started: 2026-12-22T15:25:03Z
+# command: nice -n 10 ./tools/testing/kunit/kunit.py build --kunitconfig=<work>/kunitconfig-nogcov --jobs=4 --build_dir=<work>/build-um
+[15:25:03] Configuring KUnit Kernel ...
+[15:25:03] Building KUnit Kernel ...
+Populating config with:
+$ make ARCH=um O=<work>/build-um olddefconfig
+Building with:
+$ make all compile_commands.json scripts_gdb ARCH=um O=<work>/build-um --jobs=4
+[15:25:18] Elapsed time: 14.584s
+
+# build seconds: 15
+# command: nice -n 10 ./tools/testing/kunit/kunit.py exec --build_dir=<work>/build-um amdgpu_dm
+[15:25:18] Starting KUnit Kernel (1/1)...
+[15:25:18] ============================================================
+Running tests with:
+$ <work>/build-um/linux kunit.filter_glob=amdgpu_dm kunit.enable=1 mem=1G console=tty kunit_shutdown=halt
+[15:25:18] ================= amdgpu_dm (215 subtests) =================
+[15:25:18] [PASSED] dm_test_wait_for_idle
+[15:25:18] [PASSED] dm_test_set_clockgating_state
+[15:25:18] [PASSED] dm_test_set_powergating_state
+[15:25:18] [PASSED] dm_test_bandwidth_update
+[15:25:18] [PASSED] dm_test_crtc_complete_writeback_no_connector
+[15:25:18] [PASSED] dm_test_crtc_complete_writeback_not_pending
+[15:25:18] [PASSED] dm_test_vblank_get_counter_out_of_range
+[15:25:18] [PASSED] dm_test_vblank_get_counter_no_stream
+[15:25:18] [PASSED] dm_test_crtc_get_scanoutpos_invalid_crtc
+[15:25:18] [PASSED] dm_test_crtc_get_scanoutpos_no_stream
+[15:25:18] [PASSED] dm_test_atomic_get_new_state_empty
+[15:25:18] [PASSED] dm_test_atomic_get_new_state_match
+[15:25:18] [PASSED] dm_test_atomic_destroy_state_no_context
+[15:25:18] [PASSED] dm_test_plane_layer_index_cmp_equal
+[15:25:18] [PASSED] dm_test_plane_layer_index_cmp_descending
+[15:25:18] [PASSED] dm_test_plane_layer_index_cmp_ascending
+[15:25:18] [PASSED] dm_test_update_planes_adapter_sorts_and_forwards
+[15:25:18] [PASSED] dm_test_update_planes_adapter_propagates_failure
+[15:25:18] [PASSED] dm_test_fill_color_attr_rgb_format
+[15:25:18] [PASSED] dm_test_fill_color_attr_bt601_full
+[15:25:18] [PASSED] dm_test_fill_color_attr_bt601_limited
+[15:25:18] [PASSED] dm_test_fill_color_attr_bt709_full
+[15:25:18] [PASSED] dm_test_fill_color_attr_bt709_limited
+[15:25:18] [PASSED] dm_test_fill_color_attr_bt2020_full
+[15:25:18] [PASSED] dm_test_fill_color_attr_bt2020_limited
+[15:25:18] [PASSED] dm_test_fill_color_attr_invalid_encoding
+[15:25:18] [PASSED] dm_test_modereset_required_when_inactive_and_modeset
+[15:25:18] [PASSED] dm_test_modereset_not_required_when_active_and_modeset
+[15:25:18] [PASSED] dm_test_modereset_not_required_when_inactive_without_modeset
+[15:25:18] [PASSED] dm_test_scaling_state_same
+[15:25:18] [PASSED] dm_test_scaling_state_scaling_changed
+[15:25:18] [PASSED] dm_test_scaling_state_underscan_enabled
+[15:25:18] [PASSED] dm_test_scaling_state_underscan_disabled
+[15:25:18] [PASSED] dm_test_scaling_state_underscan_border_changed
+[15:25:18] [PASSED] dm_test_multisync_trigger_disabled
+[15:25:18] [PASSED] dm_test_multisync_trigger_rising
+[15:25:18] [PASSED] dm_test_multisync_trigger_falling
+[15:25:18] [PASSED] dm_test_master_stream_highest_refresh
+[15:25:18] [PASSED] dm_test_master_stream_defaults_to_first
+[15:25:18] [PASSED] dm_test_cp_diff_hdcp_type_change
+[15:25:18] [PASSED] dm_test_cp_diff_reenable_mode_changed
+[15:25:18] [PASSED] dm_test_cp_diff_reenable_no_change
+[15:25:18] [PASSED] dm_test_cp_diff_undesired
+[15:25:18] [PASSED] dm_test_cp_diff_desired_mode_changed
+[15:25:18] [PASSED] dm_test_cp_diff_desired_no_change
+[15:25:18] [PASSED] dm_test_cp_diff_update_hdcp_hotplug
+[15:25:18] [PASSED] dm_test_cp_diff_stream_reenabled
+[15:25:18] [PASSED] dm_test_cp_diff_s3_undesired_to_enabled
+[15:25:18] [PASSED] dm_test_cp_diff_desired_to_enabled
+[15:25:18] [PASSED] dm_test_cp_diff_desired_to_undesired
+[15:25:18] [PASSED] dm_test_per_frame_master_sync_single_stream
+[15:25:18] [PASSED] dm_test_per_frame_master_sync_two_streams
+[15:25:18] [PASSED] dm_test_per_frame_master_sync_skips_null_stream
+[15:25:18] [PASSED] dm_test_apply_delay_null_sink
+[15:25:18] [PASSED] dm_test_apply_delay_zero_wait
+[15:25:18] [PASSED] dm_test_apply_delay_nonzero_wait
+[15:25:18] [PASSED] dm_test_vblank_get_counter_unmapped_stream
+[15:25:18] [PASSED] dm_test_crtc_get_scanoutpos_unmapped_stream
+[15:25:18] [PASSED] dm_test_crtc_get_scanoutpos_exits_idle
+[15:25:18] [PASSED] dm_test_atomic_get_state_already_acquired
+[15:25:18] [PASSED] dm_test_atomic_duplicate_state_no_context
+[15:25:18] [PASSED] dm_test_add_affected_mst_dsc_crtcs_no_connector
+[15:25:18] [PASSED] dm_test_add_affected_mst_dsc_crtcs_writeback
+[15:25:18] [PASSED] dm_test_add_affected_mst_dsc_crtcs_not_mst
+[15:25:18] [PASSED] dm_test_add_affected_mst_dsc_crtcs_other_crtc
+[15:25:18] [PASSED] dm_test_add_affected_mst_dsc_crtcs_disabled
+[15:25:18] [PASSED] dm_test_commit_cursors_no_planes
+[15:25:18] [PASSED] dm_test_commit_cursors_skips_non_cursor
+[15:25:18] [PASSED] dm_test_commit_cursors_updates_cursor
+[15:25:18] [PASSED] dm_test_update_cursor_no_framebuffer
+[15:25:18] [PASSED] dm_test_update_cursor_disables_stream
+[15:25:18] [PASSED] dm_test_arm_vblank_event_no_event
+[15:25:18] [PASSED] dm_test_arm_vblank_event_no_active_planes
+[15:25:18] [PASSED] dm_test_arm_vblank_event_pflip
+[15:25:18] [PASSED] dm_test_arm_vblank_event_cursor
+[15:25:18] [PASSED] dm_test_arm_vblank_pre_programming_no_event
+[15:25:18] [PASSED] dm_test_arm_vblank_pre_programming_no_planes
+[15:25:18] [PASSED] dm_test_arm_vblank_pre_programming_update
+[15:25:18] [PASSED] dm_test_update_pflip_irq_state_dcn
+[15:25:18] [PASSED] dm_test_update_pflip_irq_state_dce
+[15:25:18] [PASSED] dm_test_mem_type_changed_no_planes
+[15:25:18] [PASSED] dm_test_mem_type_changed_missing_state
+[15:25:18] [PASSED] dm_test_mem_type_changed_same_domain
+[15:25:18] # dm_test_mem_type_changed_vram_only_gtt: EXPECTATION FAILED at drivers/gpu/drm/amd/amdgpu/../display/amdgpu_dm/tests/amdgpu_dm_test.c:2106
+[15:25:18] Expected dm_test_mem_type_changed(test, ctx, 2, 0, 1, 0) to be false, but is true
+[15:25:18] # dm_test_mem_type_changed_vram_only_gtt: EXPECTATION FAILED at drivers/gpu/drm/amd/amdgpu/../display/amdgpu_dm/tests/amdgpu_dm_test.c:2108
+[15:25:18] Expected dm_test_mem_type_changed(test, ctx, 2, uswc, 1, uswc) to be false, but is true
+[15:25:18] [FAILED] dm_test_mem_type_changed_vram_only_gtt
+[15:25:18] # dm_test_mem_type_changed_vram_only_system: EXPECTATION FAILED at drivers/gpu/drm/amd/amdgpu/../display/amdgpu_dm/tests/amdgpu_dm_test.c:2121
+[15:25:18] Expected dm_test_mem_type_changed(test, ctx, 2, 0, 0, 0) to be false, but is true
+[15:25:18] # dm_test_mem_type_changed_vram_only_system: EXPECTATION FAILED at drivers/gpu/drm/amd/amdgpu/../display/amdgpu_dm/tests/amdgpu_dm_test.c:2123
+[15:25:18] Expected dm_test_mem_type_changed(test, ctx, 2, uswc, 0, uswc) to be false, but is true
+[15:25:18] [FAILED] dm_test_mem_type_changed_vram_only_system
+[15:25:18] # dm_test_mem_type_changed_cursor: EXPECTATION FAILED at drivers/gpu/drm/amd/amdgpu/../display/amdgpu_dm/tests/amdgpu_dm_test.c:2140
+[15:25:18] Expected dm_test_mem_type_changed(test, ctx, 2, uswc, 1, uswc) to be false, but is true
+[15:25:18] # dm_test_mem_type_changed_cursor: EXPECTATION FAILED at drivers/gpu/drm/amd/amdgpu/../display/amdgpu_dm/tests/amdgpu_dm_test.c:2142
+[15:25:18] Expected dm_test_mem_type_changed(test, ctx, 2, uswc, 0, uswc) to be false, but is true
+[15:25:18] [FAILED] dm_test_mem_type_changed_cursor
+[15:25:18] # dm_test_mem_type_changed_sg_no_uswc: EXPECTATION FAILED at drivers/gpu/drm/amd/amdgpu/../display/amdgpu_dm/tests/amdgpu_dm_test.c:2156
+[15:25:18] Expected dm_test_mem_type_changed(test, ctx, 2, 0, 1, 0) to be false, but is true
+[15:25:18] [FAILED] dm_test_mem_type_changed_sg_no_uswc
+[15:25:18] [PASSED] dm_test_mem_type_changed_sg_same_domain
+[15:25:18] # dm_test_mem_type_changed_sg_to_vram_only: EXPECTATION FAILED at drivers/gpu/drm/amd/amdgpu/../display/amdgpu_dm/tests/amdgpu_dm_test.c:2193
+[15:25:18] Expected dm_test_mem_type_changed(test, ctx, 1, uswc, 1, 0) to be true, but is false
+[15:25:18] [FAILED] dm_test_mem_type_changed_sg_to_vram_only
+[15:25:18] [PASSED] dm_test_mem_type_changed_sg_from_vram_only
+[15:25:18] [PASSED] dm_test_mem_type_changed_different_domain
+[15:25:18] [PASSED] dm_test_dirty_rects_cursor_plane
+[15:25:18] [PASSED] dm_test_dirty_rects_rotation_ffu
+[15:25:18] [PASSED] dm_test_dirty_rects_no_clips_ffu
+[15:25:18] [PASSED] dm_test_dirty_rects_ignored_damage_clips
+[15:25:18] [PASSED] dm_test_dirty_rects_too_many_clips_ffu
+[15:25:18] [PASSED] dm_test_dirty_rects_damage_clips
+[15:25:18] [PASSED] dm_test_dirty_rects_mpo_bb_changed
+[15:25:18] [PASSED] dm_test_dirty_rects_mpo_fb_changed
+[15:25:18] [PASSED] dm_test_dirty_rects_psr_su_ffu
+[15:25:18] [PASSED] dm_test_dirty_rects_mpo_clips
+[15:25:18] [PASSED] dm_test_dirty_rects_mpo_overflow_ffu
+[15:25:18] [PASSED] dm_test_reset_plane_pre_dcn32_modeset
+[15:25:18] [PASSED] dm_test_reset_plane_writeback_job
+[15:25:18] [PASSED] dm_test_reset_plane_crtc_changed
+[15:25:18] [PASSED] dm_test_reset_plane_not_in_context
+[15:25:18] [PASSED] dm_test_reset_plane_no_new_crtc_state
+[15:25:18] [PASSED] dm_test_reset_plane_cursor_mode_changed
+[15:25:18] [PASSED] dm_test_reset_plane_color_mgmt_changed
+[15:25:18] [PASSED] dm_test_reset_plane_zpos_changed
+[15:25:18] [PASSED] dm_test_reset_plane_modeset
+[15:25:18] [PASSED] dm_test_reset_plane_fast_update
+[15:25:18] [PASSED] dm_test_reset_plane_skips_non_writeback
+[15:25:18] [PASSED] dm_test_reset_plane_other_cursor_skipped
+[15:25:18] [PASSED] dm_test_reset_plane_other_crtc_skipped
+[15:25:18] [PASSED] dm_test_reset_plane_other_crtc_moved
+[15:25:18] [PASSED] dm_test_reset_plane_other_scaling
+[15:25:18] [PASSED] dm_test_reset_plane_other_rotation
+[15:25:18] [PASSED] dm_test_reset_plane_other_blending
+[15:25:18] [PASSED] dm_test_reset_plane_other_alpha
+[15:25:18] [PASSED] dm_test_reset_plane_other_colorspace
+[15:25:18] [PASSED] dm_test_reset_plane_other_hdr_mult
+[15:25:18] [PASSED] dm_test_reset_plane_other_no_fb
+[15:25:18] [PASSED] dm_test_reset_plane_other_format
+[15:25:18] [PASSED] dm_test_reset_plane_other_modifier
+[15:25:18] [PASSED] dm_test_dump_links_no_dc
+[15:25:18] [PASSED] dm_test_dump_links_no_links
+[15:25:18] [PASSED] dm_test_dump_links_with_sinks
+[15:25:18] [PASSED] dm_test_dump_links_unnamed_sinks
+[15:25:18] [PASSED] dm_test_update_hdcp_no_workqueue
+[15:25:18] [PASSED] dm_test_update_hdcp_writeback_skipped
+[15:25:18] [PASSED] dm_test_update_hdcp_unchanged
+[15:25:18] [PASSED] dm_test_atomic_setup_commit_empty
+[15:25:18] [PASSED] dm_test_atomic_setup_commit_color_mgmt
+[15:25:18] [PASSED] dm_test_atomic_setup_commit_modeset
+[15:25:18] [PASSED] dm_test_atomic_setup_commit_bad_lut
+[15:25:18] [PASSED] dm_test_atomic_check_empty
+[15:25:18] [PASSED] dm_test_aquire_global_lock_no_crtc
+[15:25:18] [PASSED] dm_test_aquire_global_lock_no_commit
+[15:25:18] [PASSED] dm_test_aquire_global_lock_waits_commit
+[15:25:18] [PASSED] dm_test_update_crtc_state_unchanged
+[15:25:18] [PASSED] dm_test_update_plane_state_detached
+[15:25:18] [PASSED] dm_test_mod_power_update_streams_empty
+[15:25:18] [PASSED] dm_test_mod_power_update_streams_no_modeset
+[15:25:18] [PASSED] dm_test_mod_power_update_streams_enable
+[15:25:18] [PASSED] dm_test_mod_power_update_streams_replace
+[15:25:18] [PASSED] dm_test_mod_power_update_streams_disable
+[15:25:18] [PASSED] dm_test_mod_power_setup_streams_empty
+[15:25:18] [PASSED] dm_test_mod_power_setup_streams_modeset
+[15:25:18] [PASSED] dm_test_mod_power_setup_streams_no_modeset
+[15:25:18] [PASSED] dm_test_trigger_timing_sync_no_state
+[15:25:18] [PASSED] dm_test_trigger_timing_sync_streams
+[15:25:18] [PASSED] dm_test_acpi_phy_transition_interlock
+[15:25:18] [PASSED] dm_test_early_fini_audio_disabled
+[15:25:18] [PASSED] dm_test_sw_fini_releases_state
+[15:25:18] [PASSED] dm_test_oem_i2c_hw_init_no_device
+[15:25:18] [PASSED] dm_test_resume_mst_no_primary
+[15:25:18] [PASSED] dm_test_s3_handle_mst_empty
+[15:25:18] [PASSED] dm_test_gpureset_commit_state_no_streams
+[15:25:18] [PASSED] dm_test_emulated_link_detect_bad_signal
+[15:25:18] [PASSED] dm_test_mmhub_agp_disabled
+[15:25:18] [PASSED] dm_test_mmhub_agp_disabled_raven2
+[15:25:18] [PASSED] dm_test_mmhub_agp_enabled
+[15:25:18] [PASSED] dm_test_mmhub_agp_enabled_renoir
+[15:25:18] [PASSED] dm_test_init_power_module_no_edp
+[15:25:18] [PASSED] dm_test_init_power_module_alloc_failure
+[15:25:18] [PASSED] dm_test_plane_info_graphics_formats
+[15:25:18] [PASSED] dm_test_plane_info_video_formats
+[15:25:18] [PASSED] dm_test_plane_info_unsupported_format
+[15:25:18] [PASSED] dm_test_plane_info_bad_color_encoding
+[15:25:18] [PASSED] dm_test_plane_info_rotations
+[15:25:18] [PASSED] dm_test_plane_info_layer_and_blending
+[15:25:18] [PASSED] dm_test_self_refresh_full_update
+[15:25:18] [PASSED] dm_test_self_refresh_unsupported_link
+[15:25:18] [PASSED] dm_test_self_refresh_decrements_skip_count
+[15:25:18] [PASSED] dm_test_self_refresh_allows_entry
+[15:25:18] [PASSED] dm_test_self_refresh_within_settle_window
+[15:25:18] [PASSED] dm_test_self_refresh_replay_link
+[15:25:18] [PASSED] dm_test_manage_interrupts_offdelay
+[15:25:18] [PASSED] dm_test_manage_interrupts_offdelay_fallback
+[15:25:18] [PASSED] dm_test_manage_interrupts_apu_instant_off
+[15:25:18] [PASSED] dm_test_manage_interrupts_disable
+[15:25:18] [PASSED] dm_test_early_init_no_object_header
+[15:25:18] [PASSED] dm_test_early_init_legacy_asics
+[15:25:18] [PASSED] dm_test_early_init_dcn_versions
+[15:25:18] [PASSED] dm_test_early_init_unsupported_version
+[15:25:18] [PASSED] dm_test_commit_zero_streams_empty
+[15:25:18] [PASSED] dm_test_cache_state_empty_device
+[15:25:18] [PASSED] dm_test_cache_state_error
+[15:25:18] [PASSED] dm_test_destroy_cached_state_none
+[15:25:18] [PASSED] dm_test_clear_writeback_removes_stream
+[15:25:18] [PASSED] dm_test_set_writeback_no_pipe
+[15:25:18] [PASSED] dm_test_mst_vcpi_slots_no_connector
+[15:25:18] [PASSED] dm_test_mst_vcpi_slots_skips_writeback
+[15:25:18] [PASSED] dm_test_mst_vcpi_slots_skips_non_mst
+[15:25:18] [PASSED] dm_test_mst_vcpi_slots_no_matching_stream
+[15:25:18] [PASSED] dm_test_plane_attributes_success
+[15:25:18] [PASSED] dm_test_plane_attributes_bad_scaling
+[15:25:18] [PASSED] dm_test_plane_attributes_bad_format
+[15:25:18] [PASSED] dm_test_plane_attributes_bad_color_mgmt
+[15:25:18] [PASSED] dm_test_load_dmcu_fw_no_dmcu
+[15:25:18] [PASSED] dm_test_load_dmcu_fw_dcn
+[15:25:18] [PASSED] dm_test_load_dmcu_fw_unsupported
+[15:25:18] [PASSED] dm_test_load_dmcu_fw_raven
+[15:25:18] [PASSED] dm_test_load_dmcu_fw_missing_firmware
+[15:25:18] [PASSED] dm_test_sw_init_no_dmub
+[15:25:18] [PASSED] dm_test_sw_fini_releases_bounding_box
+[15:25:18] [PASSED] dm_test_late_init_no_dmcu
+[15:25:18] [PASSED] dm_test_late_init_boot_crc_no_dmub
+[15:25:18] [PASSED] dm_test_late_init_boot_crc_disabled
+[15:25:18] [PASSED] dm_test_mode_config_init
+[15:25:18] [PASSED] dm_test_mode_config_init_hawaii
+[15:25:18] [PASSED] dm_test_initialize_plane_primary
+[15:25:18] [PASSED] dm_test_initialize_plane_overlay
+[15:25:18] [PASSED] dm_test_gpureset_toggle_interrupts_dcn
+[15:25:18]     # module: amdgpu_dm_test
+[15:25:18] # amdgpu_dm: pass:210 fail:5 skip:0 total:215
+[15:25:18] # Totals: pass:210 fail:5 skip:0 total:215
+[15:25:18] ==================== [FAILED] amdgpu_dm ====================
+[15:25:18] ============================================================
+[15:25:18] Testing complete. Ran 215 tests: passed: 210, failed: 5
+[15:25:18] Failures: amdgpu_dm.dm_test_mem_type_changed_vram_only_gtt, amdgpu_dm.dm_test_mem_type_changed_vram_only_system, amdgpu_dm.dm_test_mem_type_changed_cursor, amdgpu_dm.dm_test_mem_type_changed_sg_no_uswc, amdgpu_dm.dm_test_mem_type_changed_sg_to_vram_only
+[15:25:18] Elapsed time: 0.193s
+
+# command: nice -n 10 ./tools/testing/kunit/kunit.py exec --build_dir=<work>/build-um amdgpu_dm_audio
+[15:25:18] Starting KUnit Kernel (1/1)...
+[15:25:18] ============================================================
+Running tests with:
+$ <work>/build-um/linux kunit.filter_glob=amdgpu_dm_audio kunit.enable=1 mem=1G console=tty kunit_shutdown=halt
+[15:25:19] ============== amdgpu_dm_audio (28 subtests) ===============
+[15:25:19] [PASSED] dm_test_audio_init_disabled
+[15:25:19] [PASSED] dm_test_audio_init_enabled_success
+[15:25:19] [PASSED] dm_test_audio_init_pins_sets_defaults
+[15:25:19] [PASSED] dm_test_audio_init_pins_zero_count
+[15:25:19] [PASSED] dm_test_audio_fini_without_enabled_audio
+[15:25:19] [PASSED] dm_test_fill_audio_info_ids_name_flags
+[15:25:19] [PASSED] dm_test_fill_audio_info_cea_lt_3_skips_modes
+[15:25:19] [PASSED] dm_test_fill_audio_info_cea_ge_3_copies_modes
+[15:25:19] [PASSED] dm_test_fill_audio_info_cea_ge_3_zero_modes
+[15:25:19] [PASSED] dm_test_fill_audio_info_latency_present
+[15:25:19] [PASSED] dm_test_fill_audio_info_latency_absent_keeps_zero
+[15:25:19] [PASSED] dm_test_audio_component_bind_sets_fields
+[15:25:19] [PASSED] dm_test_audio_component_unbind_clears_fields
+[15:25:19] [PASSED] dm_test_eld_notify_invokes_callback
+[15:25:19] [PASSED] dm_test_eld_notify_no_component
+[15:25:19] [PASSED] dm_test_eld_notify_null_audio_ops
+[15:25:19] [PASSED] dm_test_eld_notify_null_callback
+[15:25:19] [PASSED] dm_test_audio_component_get_eld_copies_matching_connector
+[15:25:19] [PASSED] dm_test_audio_component_get_eld_no_match
+[15:25:19] [PASSED] dm_test_commit_audio_notifies_removed_connector
+[15:25:19] [PASSED] dm_test_commit_audio_notifies_added_connector
+[15:25:19] [PASSED] dm_test_commit_audio_skips_writeback_removal
+[15:25:19] [PASSED] dm_test_commit_audio_skips_without_new_crtc_state
+[15:25:19] [PASSED] dm_test_commit_audio_skips_without_stream_status
+[15:25:19] [PASSED] dm_test_commit_audio_skips_detached_connector
+[15:25:19] [PASSED] dm_test_commit_audio_skips_without_modeset
+[15:25:19] [PASSED] dm_test_commit_audio_skips_addition_without_stream
+[15:25:19] [PASSED] dm_test_commit_audio_skips_writeback_addition
+[15:25:19] ================= [PASSED] amdgpu_dm_audio =================
+[15:25:19] ============================================================
+[15:25:19] Testing complete. Ran 28 tests: passed: 28
+[15:25:19] Elapsed time: 0.086s
+
+# command: nice -n 10 ./tools/testing/kunit/kunit.py exec --build_dir=<work>/build-um amdgpu_dm_backlight
+[15:25:19] Starting KUnit Kernel (1/1)...
+[15:25:19] ============================================================
+Running tests with:
+$ <work>/build-um/linux kunit.filter_glob=amdgpu_dm_backlight kunit.enable=1 mem=1G console=tty kunit_shutdown=halt
+[15:25:19] ============ amdgpu_dm_backlight (70 subtests) =============
+[15:25:19] [PASSED] dm_test_find_stream_with_link_returns_match
+[15:25:19] [PASSED] dm_test_find_stream_with_link_missing
+[15:25:19] [PASSED] dm_test_backlight_set_level_connector_off
+[15:25:19] [PASSED] dm_test_backlight_set_level_no_stream
+[15:25:19] [PASSED] dm_test_backlight_set_level_aux_programs_power_module
+[15:25:19] [PASSED] dm_test_backlight_set_level_pwm_programs_power_module
+[15:25:19] [PASSED] dm_test_backlight_set_level_reallows_idle
+[15:25:19] [PASSED] dm_test_backlight_update_status_no_stream
+[15:25:19] [PASSED] dm_test_backlight_get_level_pwm_success
+[15:25:19] [PASSED] dm_test_backlight_get_level_pwm_error
+[15:25:19] [PASSED] dm_test_backlight_get_level_aux_success
+[15:25:19] [PASSED] dm_test_backlight_get_level_aux_error
+[15:25:19] [PASSED] dm_test_backlight_get_brightness_uses_device_index
+[15:25:19] [PASSED] dm_test_register_backlight_device_negative_index
+[15:25:19] [PASSED] dm_test_register_backlight_device_success
+[15:25:19] [PASSED] dm_test_panel_power_savings_show_maps_disable_to_zero
+[15:25:19] [PASSED] dm_test_panel_power_savings_show_reports_level
+[15:25:19] [PASSED] dm_test_panel_power_savings_store_sets_disable
+[15:25:19] [PASSED] dm_test_panel_power_savings_store_forbidden
+[15:25:19] [PASSED] dm_test_panel_power_savings_store_rejects_invalid_text
+[15:25:19] [PASSED] dm_test_panel_power_savings_store_rejects_out_of_range
+[15:25:19] [PASSED] dm_test_backlight_device_index_matches_second
+[15:25:19] [PASSED] dm_test_backlight_device_index_missing_fallback
+[15:25:19] [PASSED] dm_test_backlight_caps_valid_short_circuit
+[15:25:19] [PASSED] dm_test_backlight_caps_aux_support_noop
+[15:25:19] ============= dm_test_validate_backlight_caps  =============
+[15:25:19] [PASSED] sane
+[15:25:19] [PASSED] max_too_large
+[15:25:19] [PASSED] negative_min
+[15:25:19] [PASSED] narrow_spread
+[15:25:19] ========= [PASSED] dm_test_validate_backlight_caps =========
+[15:25:19] [PASSED] dm_test_brightness_range_null_caps
+[15:25:19] [PASSED] dm_test_brightness_range_pwm
+[15:25:19] [PASSED] dm_test_brightness_range_aux
+[15:25:19] [PASSED] dm_test_brightness_to_user_null_caps
+[15:25:19] [PASSED] dm_test_brightness_to_user_below_min
+[15:25:19] [PASSED] dm_test_brightness_to_user_at_max
+[15:25:19] [PASSED] dm_test_brightness_to_user_at_min
+[15:25:19] [PASSED] dm_test_brightness_to_user_midpoint_pwm
+[15:25:19] [PASSED] dm_test_brightness_from_user_null_caps
+[15:25:19] [PASSED] dm_test_brightness_from_user_zero
+[15:25:19] [PASSED] dm_test_brightness_from_user_max
+[15:25:19] [PASSED] dm_test_brightness_from_user_aux
+[15:25:19] [PASSED] dm_test_custom_brightness_no_data_points
+[15:25:19] [PASSED] dm_test_custom_brightness_debug_mask_disables
+[15:25:19] [PASSED] dm_test_custom_brightness_exact_match
+[15:25:19] [PASSED] dm_test_custom_brightness_below_first
+[15:25:19] [PASSED] dm_test_custom_brightness_interpolation
+[15:25:19] [PASSED] dm_test_custom_brightness_above_last
+[15:25:19] [PASSED] dm_test_custom_brightness_single_data_point
+[15:25:19] [PASSED] dm_test_custom_brightness_lower_lum_zero
+[15:25:19] [PASSED] dm_test_brightness_to_user_above_max
+[15:25:19] [PASSED] dm_test_brightness_from_user_midrange
+[15:25:19] [PASSED] dm_test_brightness_from_user_with_curve
+[15:25:19] [PASSED] dm_test_brightness_range_zero_signals
+[15:25:19] [PASSED] dm_test_backlight_fill_props_ac_linear
+[15:25:19] [PASSED] dm_test_backlight_fill_props_dc_nonlinear
+[15:25:19] [PASSED] dm_test_backlight_fill_props_default_range
+[15:25:19] [PASSED] dm_test_update_connector_ext_caps_negative_bl_idx
+[15:25:19] [PASSED] dm_test_update_connector_ext_caps_non_edp
+[15:25:19] [PASSED] dm_test_update_connector_ext_caps_oled_defaults
+[15:25:19] [PASSED] dm_test_update_connector_ext_caps_luminance_values
+[15:25:19] [PASSED] dm_test_update_connector_ext_caps_force_aux
+[15:25:19] [PASSED] dm_test_update_connector_ext_caps_force_pwm
+[15:25:19] [PASSED] dm_test_should_create_sysfs_abm_forced
+[15:25:19] [PASSED] dm_test_should_create_sysfs_non_edp
+[15:25:19] [PASSED] dm_test_should_create_sysfs_no_backlight_index
+[15:25:19] [PASSED] dm_test_should_create_sysfs_oled_no_cacp
+[15:25:19] [PASSED] dm_test_should_create_sysfs_oled_cacp
+[15:25:19] [PASSED] dm_test_should_create_sysfs_lcd_panel
+[15:25:19] [PASSED] dm_test_setup_backlight_device_non_edp
+[15:25:19] [PASSED] dm_test_setup_backlight_device_connection_none
+[15:25:19] [PASSED] dm_test_setup_backlight_device_max_edps
+[15:25:19] [PASSED] dm_test_setup_backlight_device_oled_success
+[15:25:19] [PASSED] dm_test_setup_backlight_device_attaches_abm_property
+[15:25:19] =============== [PASSED] amdgpu_dm_backlight ===============
+[15:25:19] ============================================================
+[15:25:19] Testing complete. Ran 73 tests: passed: 73
+[15:25:19] Elapsed time: 0.275s
+
+# command: nice -n 10 ./tools/testing/kunit/kunit.py exec --build_dir=<work>/build-um amdgpu_dm_color
+[15:25:19] Starting KUnit Kernel (1/1)...
+[15:25:19] ============================================================
+Running tests with:
+$ <work>/build-um/linux kunit.filter_glob=amdgpu_dm_color kunit.enable=1 mem=1G console=tty kunit_shutdown=halt
+[15:25:19] ============== amdgpu_dm_color (116 subtests) ==============
+[15:25:19] [PASSED] dm_test_fixpt_from_s3132_zero
+[15:25:19] [PASSED] dm_test_fixpt_from_s3132_one
+[15:25:19] [PASSED] dm_test_fixpt_from_s3132_negative_one
+[15:25:19] [PASSED] dm_test_fixpt_from_s3132_half
+[15:25:19] [PASSED] dm_test_fixpt_from_s3132_neg_half
+[15:25:19] [PASSED] dm_test_is_lut_linear_with_linear_lut
+[15:25:19] [PASSED] dm_test_is_lut_linear_with_nonlinear_lut
+[15:25:19] [PASSED] dm_test_is_lut_linear_rgb_mismatch
+[15:25:19] [PASSED] dm_test_drm_ctm_to_dc_matrix_identity
+[15:25:19] [PASSED] dm_test_drm_ctm_to_dc_matrix_negative
+[15:25:19] [PASSED] dm_test_drm_ctm_to_dc_matrix_4th_col_zero
+[15:25:19] [PASSED] dm_test_drm_ctm_3x4_to_dc_matrix_identity
+[15:25:19] [PASSED] dm_test_drm_ctm_3x4_to_dc_matrix_offset
+[15:25:19] [PASSED] dm_test_tf_to_dc_tf_default
+[15:25:19] [PASSED] dm_test_tf_to_dc_tf_identity
+[15:25:19] [PASSED] dm_test_tf_to_dc_tf_srgb
+[15:25:19] [PASSED] dm_test_tf_to_dc_tf_bt709
+[15:25:19] [PASSED] dm_test_tf_to_dc_tf_pq
+[15:25:19] [PASSED] dm_test_tf_to_dc_tf_gamma22
+[15:25:19] [PASSED] dm_test_tf_to_dc_tf_gamma24
+[15:25:19] [PASSED] dm_test_tf_to_dc_tf_gamma26
+[15:25:19] [PASSED] dm_test_colorop_tf_to_dc_tf_srgb
+[15:25:19] [PASSED] dm_test_colorop_tf_to_dc_tf_pq
+[15:25:19] [PASSED] dm_test_colorop_tf_to_dc_tf_bt2020
+[15:25:19] [PASSED] dm_test_colorop_tf_to_dc_tf_gamma22
+[15:25:19] [PASSED] dm_test_colorop_tf_to_dc_tf_default
+[15:25:19] [PASSED] dm_test_drm_lut_to_dc_gamma_legacy_zero
+[15:25:19] [PASSED] dm_test_drm_lut_to_dc_gamma_legacy_max
+[15:25:19] [PASSED] dm_test_drm_lut_to_dc_gamma_legacy_channels
+[15:25:19] [PASSED] dm_test_drm_lut_to_dc_gamma_nonlegacy_zero
+[15:25:19] [PASSED] dm_test_drm_lut_to_dc_gamma_nonlegacy_max
+[15:25:19] [PASSED] dm_test_drm_lut32_to_dc_gamma_zero
+[15:25:19] [PASSED] dm_test_drm_lut32_to_dc_gamma_max
+[15:25:19] [PASSED] dm_test_drm_lut32_to_dc_gamma_channels
+[15:25:19] [PASSED] dm_test_extract_blob_lut_null
+[15:25:19] [PASSED] dm_test_extract_blob_lut_valid
+[15:25:19] [PASSED] dm_test_extract_blob_lut32_null
+[15:25:19] [PASSED] dm_test_extract_blob_lut32_valid
+[15:25:19] [PASSED] dm_test_to_dc_lut3d_color_zero
+[15:25:19] [PASSED] dm_test_to_dc_lut3d_color_max
+[15:25:19] [PASSED] dm_test_to_dc_lut3d_color_channels
+[15:25:19] [PASSED] dm_test_3dlut_to_dc_3dlut_distribution
+[15:25:19] [PASSED] dm_test_3dlut_to_dc_3dlut_tetrahedral_17
+[15:25:19] [PASSED] dm_test_3dlut_to_dc_3dlut_green_blue
+[15:25:19] [PASSED] dm_test_to_dc_lut3d_32_color_zero
+[15:25:19] [PASSED] dm_test_to_dc_lut3d_32_color_max
+[15:25:19] [PASSED] dm_test_to_dc_lut3d_32_color_channels
+[15:25:19] [PASSED] dm_test_3dlut32_to_dc_3dlut_distribution
+[15:25:19] [PASSED] dm_test_3dlut32_to_dc_3dlut_tetrahedral_17
+[15:25:19] [PASSED] dm_test_3dlut32_to_dc_3dlut_green_blue
+[15:25:19] [PASSED] dm_test_verify_lut_sizes_null_luts
+[15:25:19] [PASSED] dm_test_verify_lut_sizes_valid_degamma
+[15:25:19] [PASSED] dm_test_verify_lut_sizes_invalid_degamma
+[15:25:19] [PASSED] dm_test_verify_lut_sizes_valid_gamma_atomic
+[15:25:19] [PASSED] dm_test_verify_lut_sizes_valid_gamma_legacy
+[15:25:19] [PASSED] dm_test_verify_lut_sizes_invalid_gamma
+[15:25:19] [PASSED] dm_test_verify_lut_sizes_both_valid
+[15:25:19] [PASSED] dm_test_verify_lut_sizes_invalid_degamma_valid_gamma
+[15:25:19] [PASSED] dm_test_atomic_lut3d_zero_size
+[15:25:19] [PASSED] dm_test_atomic_lut3d_nonzero_state_bits
+[15:25:19] [PASSED] dm_test_atomic_lut3d_data_forwarded
+[15:25:19] [PASSED] dm_test_set_colorop_3dlut_zero_size
+[15:25:19] [PASSED] dm_test_set_colorop_3dlut_nonzero_state_bits
+[15:25:19] [PASSED] dm_test_set_colorop_3dlut_data_forwarded
+[15:25:19] [PASSED] dm_test_set_tf_bypass
+[15:25:19] [PASSED] dm_test_set_tf_distributed_points_srgb
+[15:25:19] [PASSED] dm_test_set_tf_distributed_points_pq
+[15:25:19] [PASSED] dm_test_set_legacy_tf_identity
+[15:25:19] [PASSED] dm_test_set_output_tf_linear
+[15:25:19] [PASSED] dm_test_set_output_tf_32_srgb_rom
+[15:25:19] [PASSED] dm_test_set_input_tf_srgb
+[15:25:19] [PASSED] dm_test_set_input_tf_32_srgb
+[15:25:19] [PASSED] dm_test_set_transfer_funcs_with_luts
+[15:25:19] [PASSED] dm_test_set_atomic_regamma_bypass
+[15:25:19] [PASSED] dm_test_set_atomic_regamma_srgb
+[15:25:19] [PASSED] dm_test_atomic_shaper_lut_bypass
+[15:25:19] [PASSED] dm_test_atomic_blend_lut_bypass
+[15:25:19] [PASSED] dm_test_atomic_shaper_blend_srgb
+[15:25:19] [PASSED] dm_test_set_colorop_in_tf_1d_curve_invalid_type
+[15:25:19] [PASSED] dm_test_set_colorop_in_tf_1d_curve_unsupported_curve
+[15:25:19] [PASSED] dm_test_set_colorop_in_tf_1d_curve_bypass
+[15:25:19] [PASSED] dm_test_init_color_mod
+[15:25:19] [PASSED] dm_test_verify_lut3d_no_luts
+[15:25:19] [PASSED] dm_test_verify_lut3d_bad_shaper
+[15:25:19] [PASSED] dm_test_verify_lut3d_bad_lut3d
+[15:25:19] [PASSED] dm_test_verify_lut3d_valid
+[15:25:19] [PASSED] dm_test_colorop_multiplier_applied
+[15:25:19] [PASSED] dm_test_colorop_multiplier_no_match
+[15:25:19] [PASSED] dm_test_colorop_3x4_matrix_applied
+[15:25:19] [PASSED] dm_test_colorop_3x4_matrix_bad_length
+[15:25:19] [PASSED] dm_test_colorop_degamma_predefined
+[15:25:19] [PASSED] dm_test_colorop_degamma_no_match
+[15:25:19] [PASSED] dm_test_check_crtc_color_mgmt_no_luts
+[15:25:19] [PASSED] dm_test_check_crtc_color_mgmt_legacy_regamma
+[15:25:19] [PASSED] dm_test_check_crtc_color_mgmt_degamma
+[15:25:19] [PASSED] dm_test_update_crtc_color_mgmt_no_ctm
+[15:25:19] [PASSED] dm_test_update_crtc_color_mgmt_ctm
+[15:25:19] [PASSED] dm_test_update_plane_color_mgmt_bad_lut3d
+[15:25:19] [PASSED] dm_test_update_plane_color_mgmt_fallback_defaults
+[15:25:19] [PASSED] dm_test_update_plane_color_mgmt_maps_crtc_degamma
+[15:25:19] [PASSED] dm_test_update_plane_color_mgmt_maps_crtc_degamma_lut
+[15:25:19] [PASSED] dm_test_update_plane_color_mgmt_maps_bt709_degamma
+[15:25:19] [PASSED] dm_test_update_plane_color_mgmt_plane_degamma_lut
+[15:25:19] [PASSED] dm_test_update_plane_color_mgmt_rejects_dual_degamma
+[15:25:19] [PASSED] dm_test_update_plane_color_mgmt_uses_color_caps
+[15:25:19] [PASSED] dm_test_update_plane_color_mgmt_legacy_luts
+[15:25:19] [PASSED] dm_test_update_plane_color_mgmt_plane_ctm
+[15:25:19] [PASSED] dm_test_update_plane_color_mgmt_colorop_bypass_pipeline
+[15:25:19] [PASSED] dm_test_update_plane_color_mgmt_colorop_missing_multiplier
+[15:25:19] [PASSED] dm_test_update_plane_color_mgmt_colorop_missing_3x4
+[15:25:19] [PASSED] dm_test_update_plane_color_mgmt_colorop_truncated
+[15:25:19] [PASSED] dm_test_update_plane_color_mgmt_colorop_no_3dlut_hw
+[15:25:19] # dm_test_update_plane_color_mgmt_colorop_shaper: EXPECTATION FAILED at drivers/gpu/drm/amd/amdgpu/../display/amdgpu_dm/tests/amdgpu_dm_color_test.c:2729
+[15:25:19] Expected f.dc_plane_state->cm.flags.bits.shaper_enable to be true, but is false
+[15:25:19] # dm_test_update_plane_color_mgmt_colorop_shaper: EXPECTATION FAILED at drivers/gpu/drm/amd/amdgpu/../display/amdgpu_dm/tests/amdgpu_dm_color_test.c:2730
+[15:25:19] Expected (int)f.dc_plane_state->cm.shaper_func.type == (int)TF_TYPE_DISTRIBUTED_POINTS, but
+[15:25:19]     (int)f.dc_plane_state->cm.shaper_func.type == 2 (0x2)
+[15:25:19]     (int)TF_TYPE_DISTRIBUTED_POINTS == 1 (0x1)
+[15:25:19] [FAILED] dm_test_update_plane_color_mgmt_colorop_shaper
+[15:25:19] # dm_test_update_plane_color_mgmt_colorop_3dlut: EXPECTATION FAILED at drivers/gpu/drm/amd/amdgpu/../display/amdgpu_dm/tests/amdgpu_dm_color_test.c:2784
+[15:25:19] Expected f.dc_plane_state->cm.flags.bits.lut3d_enable to be true, but is false
+[15:25:19] # dm_test_update_plane_color_mgmt_colorop_3dlut: EXPECTATION FAILED at drivers/gpu/drm/amd/amdgpu/../display/amdgpu_dm/tests/amdgpu_dm_color_test.c:2785
+[15:25:19] Expected (int)f.dc_plane_state->cm.shaper_func.type == (int)TF_TYPE_DISTRIBUTED_POINTS, but
+[15:25:19]     (int)f.dc_plane_state->cm.shaper_func.type == 2 (0x2)
+[15:25:19]     (int)TF_TYPE_DISTRIBUTED_POINTS == 1 (0x1)
+[15:25:19] [FAILED] dm_test_update_plane_color_mgmt_colorop_3dlut
+[15:25:19] [PASSED] dm_test_update_plane_color_mgmt_colorop_3dlut_no_data
+[15:25:19] # dm_test_update_plane_color_mgmt_colorop_blend: EXPECTATION FAILED at drivers/gpu/drm/amd/amdgpu/../display/amdgpu_dm/tests/amdgpu_dm_color_test.c:2876
+[15:25:19] Expected f.dc_plane_state->cm.flags.bits.blend_enable to be true, but is false
+[15:25:19] # dm_test_update_plane_color_mgmt_colorop_blend: EXPECTATION FAILED at drivers/gpu/drm/amd/amdgpu/../display/amdgpu_dm/tests/amdgpu_dm_color_test.c:2877
+[15:25:19] Expected (int)f.dc_plane_state->cm.blend_func.type == (int)TF_TYPE_DISTRIBUTED_POINTS, but
+[15:25:19]     (int)f.dc_plane_state->cm.blend_func.type == 2 (0x2)
+[15:25:19]     (int)TF_TYPE_DISTRIBUTED_POINTS == 1 (0x1)
+[15:25:19] [FAILED] dm_test_update_plane_color_mgmt_colorop_blend
+[15:25:19]     # module: amdgpu_dm_color_test
+[15:25:19] # amdgpu_dm_color: pass:113 fail:3 skip:0 total:116
+[15:25:19] # Totals: pass:113 fail:3 skip:0 total:116
+[15:25:19] ================= [FAILED] amdgpu_dm_color =================
+[15:25:19] ============================================================
+[15:25:19] Testing complete. Ran 116 tests: passed: 113, failed: 3
+[15:25:19] Failures: amdgpu_dm_color.dm_test_update_plane_color_mgmt_colorop_shaper, amdgpu_dm_color.dm_test_update_plane_color_mgmt_colorop_3dlut, amdgpu_dm_color.dm_test_update_plane_color_mgmt_colorop_blend
+[15:25:19] Elapsed time: 0.151s
+
+# command: nice -n 10 ./tools/testing/kunit/kunit.py exec --build_dir=<work>/build-um amdgpu_dm_colorop
+[15:25:20] Starting KUnit Kernel (1/1)...
+[15:25:20] ============================================================
+Running tests with:
+$ <work>/build-um/linux kunit.filter_glob=amdgpu_dm_colorop kunit.enable=1 mem=1G console=tty kunit_shutdown=halt
+[15:25:20] ============= amdgpu_dm_colorop (22 subtests) ==============
+[15:25:20] [PASSED] dm_test_supported_degam_tfs_has_srgb_eotf
+[15:25:20] [PASSED] dm_test_supported_degam_tfs_has_pq125_eotf
+[15:25:20] [PASSED] dm_test_supported_degam_tfs_has_bt2020_inv_oetf
+[15:25:20] [PASSED] dm_test_supported_degam_tfs_has_gamma22
+[15:25:20] [PASSED] dm_test_supported_degam_tfs_no_extra_bits
+[15:25:20] [PASSED] dm_test_supported_shaper_tfs_has_srgb_inv_eotf
+[15:25:20] [PASSED] dm_test_supported_shaper_tfs_has_pq125_inv_eotf
+[15:25:20] [PASSED] dm_test_supported_shaper_tfs_has_bt2020_oetf
+[15:25:20] [PASSED] dm_test_supported_shaper_tfs_has_gamma22_inv
+[15:25:20] [PASSED] dm_test_supported_shaper_tfs_no_extra_bits
+[15:25:20] [PASSED] dm_test_supported_blnd_tfs_has_srgb_eotf
+[15:25:20] [PASSED] dm_test_supported_blnd_tfs_has_pq125_eotf
+[15:25:20] [PASSED] dm_test_supported_blnd_tfs_has_bt2020_inv_oetf
+[15:25:20] [PASSED] dm_test_supported_blnd_tfs_has_gamma22
+[15:25:20] [PASSED] dm_test_supported_blnd_tfs_no_extra_bits
+[15:25:20] [PASSED] dm_test_degam_and_blnd_tfs_match
+[15:25:20] # dm_test_initialize_default_pipeline: EXPECTATION FAILED at drivers/gpu/drm/amd/amdgpu/../display/amdgpu_dm/tests/amdgpu_dm_colorop_test.c:181
+[15:25:20] Expected op->type == expected[i], but
+[15:25:20]     op->type == 5 (0x5)
+[15:25:20]     expected[i] == 0 (0x0)
+[15:25:20] # dm_test_initialize_default_pipeline: EXPECTATION FAILED at drivers/gpu/drm/amd/amdgpu/../display/amdgpu_dm/tests/amdgpu_dm_colorop_test.c:181
+[15:25:20] Expected op->type == expected[i], but
+[15:25:20]     op->type == 0 (0x0)
+[15:25:20]     expected[i] == 3 (0x3)
+[15:25:20] # dm_test_initialize_default_pipeline: EXPECTATION FAILED at drivers/gpu/drm/amd/amdgpu/../display/amdgpu_dm/tests/amdgpu_dm_colorop_test.c:181
+[15:25:20] Expected op->type == expected[i], but
+[15:25:20]     op->type == 3 (0x3)
+[15:25:20]     expected[i] == 2 (0x2)
+[15:25:20] # dm_test_initialize_default_pipeline: EXPECTATION FAILED at drivers/gpu/drm/amd/amdgpu/../display/amdgpu_dm/tests/amdgpu_dm_colorop_test.c:181
+[15:25:20] Expected op->type == expected[i], but
+[15:25:20]     op->type == 2 (0x2)
+[15:25:20]     expected[i] == 0 (0x0)
+[15:25:20] # dm_test_initialize_default_pipeline: EXPECTATION FAILED at drivers/gpu/drm/amd/amdgpu/../display/amdgpu_dm/tests/amdgpu_dm_colorop_test.c:181
+[15:25:20] Expected op->type == expected[i], but
+[15:25:20]     op->type == 0 (0x0)
+[15:25:20]     expected[i] == 1 (0x1)
+[15:25:20] # dm_test_initialize_default_pipeline: EXPECTATION FAILED at drivers/gpu/drm/amd/amdgpu/../display/amdgpu_dm/tests/amdgpu_dm_colorop_test.c:181
+[15:25:20] Expected op->type == expected[i], but
+[15:25:20]     op->type == 1 (0x1)
+[15:25:20]     expected[i] == 4 (0x4)
+[15:25:20] # dm_test_initialize_default_pipeline: EXPECTATION FAILED at drivers/gpu/drm/amd/amdgpu/../display/amdgpu_dm/tests/amdgpu_dm_colorop_test.c:181
+[15:25:20] Expected op->type == expected[i], but
+[15:25:20]     op->type == 4 (0x4)
+[15:25:20]     expected[i] == 0 (0x0)
+[15:25:20] # dm_test_initialize_default_pipeline: EXPECTATION FAILED at drivers/gpu/drm/amd/amdgpu/../display/amdgpu_dm/tests/amdgpu_dm_colorop_test.c:181
+[15:25:20] Expected op->type == expected[i], but
+[15:25:20]     op->type == 0 (0x0)
+[15:25:20]     expected[i] == 1 (0x1)
+[15:25:20] # dm_test_initialize_default_pipeline: ASSERTION FAILED at drivers/gpu/drm/amd/amdgpu/../display/amdgpu_dm/tests/amdgpu_dm_colorop_test.c:180
+[15:25:20] Expected i < expected_count, but
+[15:25:20]     i == 8 (0x8)
+[15:25:20]     expected_count == 8 (0x8)
+[15:25:20] [FAILED] dm_test_initialize_default_pipeline
+[15:25:20] # dm_test_initialize_default_pipeline_dpp_3d_lut: EXPECTATION FAILED at drivers/gpu/drm/amd/amdgpu/../display/amdgpu_dm/tests/amdgpu_dm_colorop_test.c:181
+[15:25:20] Expected op->type == expected[i], but
+[15:25:20]     op->type == 5 (0x5)
+[15:25:20]     expected[i] == 0 (0x0)
+[15:25:20] # dm_test_initialize_default_pipeline_dpp_3d_lut: EXPECTATION FAILED at drivers/gpu/drm/amd/amdgpu/../display/amdgpu_dm/tests/amdgpu_dm_colorop_test.c:181
+[15:25:20] Expected op->type == expected[i], but
+[15:25:20]     op->type == 0 (0x0)
+[15:25:20]     expected[i] == 3 (0x3)
+[15:25:20] # dm_test_initialize_default_pipeline_dpp_3d_lut: EXPECTATION FAILED at drivers/gpu/drm/amd/amdgpu/../display/amdgpu_dm/tests/amdgpu_dm_colorop_test.c:181
+[15:25:20] Expected op->type == expected[i], but
+[15:25:20]     op->type == 3 (0x3)
+[15:25:20]     expected[i] == 2 (0x2)
+[15:25:20] # dm_test_initialize_default_pipeline_dpp_3d_lut: EXPECTATION FAILED at drivers/gpu/drm/amd/amdgpu/../display/amdgpu_dm/tests/amdgpu_dm_colorop_test.c:181
+[15:25:20] Expected op->type == expected[i], but
+[15:25:20]     op->type == 2 (0x2)
+[15:25:20]     expected[i] == 0 (0x0)
+[15:25:20] # dm_test_initialize_default_pipeline_dpp_3d_lut: EXPECTATION FAILED at drivers/gpu/drm/amd/amdgpu/../display/amdgpu_dm/tests/amdgpu_dm_colorop_test.c:181
+[15:25:20] Expected op->type == expected[i], but
+[15:25:20]     op->type == 0 (0x0)
+[15:25:20]     expected[i] == 1 (0x1)
+[15:25:20] # dm_test_initialize_default_pipeline_dpp_3d_lut: EXPECTATION FAILED at drivers/gpu/drm/amd/amdgpu/../display/amdgpu_dm/tests/amdgpu_dm_colorop_test.c:181
+[15:25:20] Expected op->type == expected[i], but
+[15:25:20]     op->type == 1 (0x1)
+[15:25:20]     expected[i] == 4 (0x4)
+[15:25:20] # dm_test_initialize_default_pipeline_dpp_3d_lut: EXPECTATION FAILED at drivers/gpu/drm/amd/amdgpu/../display/amdgpu_dm/tests/amdgpu_dm_colorop_test.c:181
+[15:25:20] Expected op->type == expected[i], but
+[15:25:20]     op->type == 4 (0x4)
+[15:25:20]     expected[i] == 0 (0x0)
+[15:25:20] # dm_test_initialize_default_pipeline_dpp_3d_lut: EXPECTATION FAILED at drivers/gpu/drm/amd/amdgpu/../display/amdgpu_dm/tests/amdgpu_dm_colorop_test.c:181
+[15:25:20] Expected op->type == expected[i], but
+[15:25:20]     op->type == 0 (0x0)
+[15:25:20]     expected[i] == 1 (0x1)
+[15:25:20] # dm_test_initialize_default_pipeline_dpp_3d_lut: ASSERTION FAILED at drivers/gpu/drm/amd/amdgpu/../display/amdgpu_dm/tests/amdgpu_dm_colorop_test.c:180
+[15:25:20] Expected i < expected_count, but
+[15:25:20]     i == 8 (0x8)
+[15:25:20]     expected_count == 8 (0x8)
+[15:25:20] [FAILED] dm_test_initialize_default_pipeline_dpp_3d_lut
+[15:25:20] # dm_test_initialize_default_pipeline_mpc_preblend: EXPECTATION FAILED at drivers/gpu/drm/amd/amdgpu/../display/amdgpu_dm/tests/amdgpu_dm_colorop_test.c:181
+[15:25:20] Expected op->type == expected[i], but
+[15:25:20]     op->type == 5 (0x5)
+[15:25:20]     expected[i] == 0 (0x0)
+[15:25:20] # dm_test_initialize_default_pipeline_mpc_preblend: EXPECTATION FAILED at drivers/gpu/drm/amd/amdgpu/../display/amdgpu_dm/tests/amdgpu_dm_colorop_test.c:181
+[15:25:20] Expected op->type == expected[i], but
+[15:25:20]     op->type == 0 (0x0)
+[15:25:20]     expected[i] == 3 (0x3)
+[15:25:20] # dm_test_initialize_default_pipeline_mpc_preblend: EXPECTATION FAILED at drivers/gpu/drm/amd/amdgpu/../display/amdgpu_dm/tests/amdgpu_dm_colorop_test.c:181
+[15:25:20] Expected op->type == expected[i], but
+[15:25:20]     op->type == 3 (0x3)
+[15:25:20]     expected[i] == 2 (0x2)
+[15:25:20] # dm_test_initialize_default_pipeline_mpc_preblend: EXPECTATION FAILED at drivers/gpu/drm/amd/amdgpu/../display/amdgpu_dm/tests/amdgpu_dm_colorop_test.c:181
+[15:25:20] Expected op->type == expected[i], but
+[15:25:20]     op->type == 2 (0x2)
+[15:25:20]     expected[i] == 0 (0x0)
+[15:25:20] # dm_test_initialize_default_pipeline_mpc_preblend: EXPECTATION FAILED at drivers/gpu/drm/amd/amdgpu/../display/amdgpu_dm/tests/amdgpu_dm_colorop_test.c:181
+[15:25:20] Expected op->type == expected[i], but
+[15:25:20]     op->type == 0 (0x0)
+[15:25:20]     expected[i] == 1 (0x1)
+[15:25:20] # dm_test_initialize_default_pipeline_mpc_preblend: EXPECTATION FAILED at drivers/gpu/drm/amd/amdgpu/../display/amdgpu_dm/tests/amdgpu_dm_colorop_test.c:181
+[15:25:20] Expected op->type == expected[i], but
+[15:25:20]     op->type == 1 (0x1)
+[15:25:20]     expected[i] == 4 (0x4)
+[15:25:20] # dm_test_initialize_default_pipeline_mpc_preblend: EXPECTATION FAILED at drivers/gpu/drm/amd/amdgpu/../display/amdgpu_dm/tests/amdgpu_dm_colorop_test.c:181
+[15:25:20] Expected op->type == expected[i], but
+[15:25:20]     op->type == 4 (0x4)
+[15:25:20]     expected[i] == 0 (0x0)
+[15:25:20] # dm_test_initialize_default_pipeline_mpc_preblend: EXPECTATION FAILED at drivers/gpu/drm/amd/amdgpu/../display/amdgpu_dm/tests/amdgpu_dm_colorop_test.c:181
+[15:25:20] Expected op->type == expected[i], but
+[15:25:20]     op->type == 0 (0x0)
+[15:25:20]     expected[i] == 1 (0x1)
+[15:25:20] # dm_test_initialize_default_pipeline_mpc_preblend: ASSERTION FAILED at drivers/gpu/drm/amd/amdgpu/../display/amdgpu_dm/tests/amdgpu_dm_colorop_test.c:180
+[15:25:20] Expected i < expected_count, but
+[15:25:20]     i == 8 (0x8)
+[15:25:20]     expected_count == 8 (0x8)
+[15:25:20] [FAILED] dm_test_initialize_default_pipeline_mpc_preblend
+[15:25:20] # dm_test_initialize_default_pipeline_no_3d_lut: EXPECTATION FAILED at drivers/gpu/drm/amd/amdgpu/../display/amdgpu_dm/tests/amdgpu_dm_colorop_test.c:181
+[15:25:20] Expected op->type == expected[i], but
+[15:25:20]     op->type == 5 (0x5)
+[15:25:20]     expected[i] == 0 (0x0)
+[15:25:20] # dm_test_initialize_default_pipeline_no_3d_lut: EXPECTATION FAILED at drivers/gpu/drm/amd/amdgpu/../display/amdgpu_dm/tests/amdgpu_dm_colorop_test.c:181
+[15:25:20] Expected op->type == expected[i], but
+[15:25:20]     op->type == 0 (0x0)
+[15:25:20]     expected[i] == 3 (0x3)
+[15:25:20] # dm_test_initialize_default_pipeline_no_3d_lut: EXPECTATION FAILED at drivers/gpu/drm/amd/amdgpu/../display/amdgpu_dm/tests/amdgpu_dm_colorop_test.c:181
+[15:25:20] Expected op->type == expected[i], but
+[15:25:20]     op->type == 3 (0x3)
+[15:25:20]     expected[i] == 2 (0x2)
+[15:25:20] # dm_test_initialize_default_pipeline_no_3d_lut: EXPECTATION FAILED at drivers/gpu/drm/amd/amdgpu/../display/amdgpu_dm/tests/amdgpu_dm_colorop_test.c:181
+[15:25:20] Expected op->type == expected[i], but
+[15:25:20]     op->type == 2 (0x2)
+[15:25:20]     expected[i] == 0 (0x0)
+[15:25:20] # dm_test_initialize_default_pipeline_no_3d_lut: EXPECTATION FAILED at drivers/gpu/drm/amd/amdgpu/../display/amdgpu_dm/tests/amdgpu_dm_colorop_test.c:181
+[15:25:20] Expected op->type == expected[i], but
+[15:25:20]     op->type == 0 (0x0)
+[15:25:20]     expected[i] == 1 (0x1)
+[15:25:20] # dm_test_initialize_default_pipeline_no_3d_lut: ASSERTION FAILED at drivers/gpu/drm/amd/amdgpu/../display/amdgpu_dm/tests/amdgpu_dm_colorop_test.c:180
+[15:25:20] Expected i < expected_count, but
+[15:25:20]     i == 5 (0x5)
+[15:25:20]     expected_count == 5 (0x5)
+[15:25:20] [FAILED] dm_test_initialize_default_pipeline_no_3d_lut
+[15:25:20] ============ dm_test_build_pipeline_alloc_fail  ============
+[15:25:20] [PASSED] degam_tf
+[15:25:20] [PASSED] multiplier
+[15:25:20] [PASSED] ctm_3x4
+[15:25:20] [PASSED] shaper_tf
+[15:25:20] [PASSED] shaper_lut
+[15:25:20] [PASSED] lut3d
+[15:25:20] [PASSED] blnd_tf
+[15:25:20] [PASSED] blnd_lut
+[15:25:20] ======== [PASSED] dm_test_build_pipeline_alloc_fail ========
+[15:25:20] ============ dm_test_build_pipeline_init_fail  =============
+[15:25:20] [PASSED] degam_tf
+[15:25:20] [PASSED] multiplier
+[15:25:20] [PASSED] ctm_3x4
+[15:25:20] [PASSED] shaper_tf
+[15:25:20] [PASSED] shaper_lut
+[15:25:20] [PASSED] lut3d
+[15:25:20] [PASSED] blnd_tf
+[15:25:20] [PASSED] blnd_lut
+[15:25:20] ======== [PASSED] dm_test_build_pipeline_init_fail =========
+[15:25:20]     # module: amdgpu_dm_colorop_test
+[15:25:20] # amdgpu_dm_colorop: pass:18 fail:4 skip:0 total:22
+[15:25:20] # Totals: pass:32 fail:4 skip:0 total:36
+[15:25:20] ================ [FAILED] amdgpu_dm_colorop ================
+[15:25:20] ============================================================
+[15:25:20] Testing complete. Ran 36 tests: passed: 32, failed: 4
+[15:25:20] Elapsed time: 0.076s
+
+# command: nice -n 10 ./tools/testing/kunit/kunit.py exec --build_dir=<work>/build-um amdgpu_dm_connector
+[15:25:20] Starting KUnit Kernel (1/1)...
+[15:25:20] ============================================================
+Running tests with:
+$ <work>/build-um/linux kunit.filter_glob=amdgpu_dm_connector kunit.enable=1 mem=1G console=tty kunit_shutdown=halt
+[15:25:20] ============ amdgpu_dm_connector (350 subtests) ============
+[15:25:20] [PASSED] dm_test_subconnector_type_none
+[15:25:20] [PASSED] dm_test_subconnector_type_vga
+[15:25:20] [PASSED] dm_test_subconnector_type_dvi_converter
+[15:25:20] [PASSED] dm_test_subconnector_type_dvi_dongle
+[15:25:20] [PASSED] dm_test_subconnector_type_hdmi_converter
+[15:25:20] [PASSED] dm_test_subconnector_type_hdmi_dongle
+[15:25:20] [PASSED] dm_test_subconnector_type_mismatched
+[15:25:20] [PASSED] dm_test_subconnector_type_default_unknown
+[15:25:20] [PASSED] dm_test_content_type_no_data
+[15:25:20] [PASSED] dm_test_content_type_graphics
+[15:25:20] [PASSED] dm_test_content_type_photo
+[15:25:20] [PASSED] dm_test_content_type_cinema
+[15:25:20] [PASSED] dm_test_content_type_game
+[15:25:20] [PASSED] dm_test_content_type_unknown_defaults_no_data
+[15:25:20] [PASSED] dm_test_adjust_colour_depth_fits_at_888
+[15:25:20] [PASSED] dm_test_adjust_colour_depth_reduces_to_888
+[15:25:20] [PASSED] dm_test_adjust_colour_depth_10bpc_passes
+[15:25:20] [PASSED] dm_test_adjust_colour_depth_420_halves_clk
+[15:25:20] [PASSED] dm_test_adjust_colour_depth_420_reduces
+[15:25:20] [PASSED] dm_test_adjust_colour_depth_reduces_12bpc_to_10bpc
+[15:25:20] [PASSED] dm_test_adjust_colour_depth_16bpc_no_fallback
+[15:25:20] [PASSED] dm_test_adjust_colour_depth_none_fits
+[15:25:20] [PASSED] dm_test_adjust_colour_depth_invalid_depth
+[15:25:20] [PASSED] dm_test_output_color_space_default_rgb_full
+[15:25:20] [PASSED] dm_test_output_color_space_default_rgb_limited
+[15:25:20] [PASSED] dm_test_output_color_space_default_ycbcr709
+[15:25:20] [PASSED] dm_test_output_color_space_default_ycbcr601_limited
+[15:25:20] [PASSED] dm_test_output_color_space_bt601_y_only
+[15:25:20] [PASSED] dm_test_output_color_space_bt601
+[15:25:20] [PASSED] dm_test_output_color_space_bt709
+[15:25:20] [PASSED] dm_test_output_color_space_bt709_y_only
+[15:25:20] [PASSED] dm_test_output_color_space_oprgb
+[15:25:20] [PASSED] dm_test_output_color_space_bt2020_rgb
+[15:25:20] [PASSED] dm_test_output_color_space_bt2020_rgb_limited
+[15:25:20] [PASSED] dm_test_output_color_space_default_rgb_auto_hdmi_cta
+[15:25:20] [PASSED] dm_test_output_color_space_default_rgb_auto_hdmi_vga
+[15:25:20] [PASSED] dm_test_output_color_space_default_rgb_auto_dp_cta
+[15:25:20] [PASSED] dm_test_output_color_space_default_rgb_auto_dp_hdmi_vsdb
+[15:25:20] [PASSED] dm_test_output_color_space_default_rgb_full_hdmi_cta
+[15:25:20] [PASSED] dm_test_output_color_space_bt2020_rgb_auto_hdmi_cta
+[15:25:20] [PASSED] dm_test_output_color_space_bt2020_ycc
+[15:25:20] [PASSED] dm_test_output_color_space_default_ycbcr709_y_only
+[15:25:20] [PASSED] dm_test_output_color_space_default_ycbcr601
+[15:25:20] [PASSED] dm_test_output_color_space_bt2020_ycc_rgb_encoding
+[15:25:20] [PASSED] dm_test_output_color_space_bt2020_ycc_rgb_encoding_limited
+[15:25:20] [PASSED] dm_test_output_color_space_bt2020_rgb_ycc_encoding
+[15:25:20] [PASSED] dm_test_convert_color_depth_bpc_mappings
+[15:25:20] [PASSED] dm_test_convert_color_depth_bpc_unknown
+[15:25:20] [PASSED] dm_test_color_depth_from_info_bpc8
+[15:25:20] [PASSED] dm_test_color_depth_from_info_bpc10
+[15:25:20] [PASSED] dm_test_color_depth_from_info_zero_bpc_defaults_888
+[15:25:20] [PASSED] dm_test_color_depth_from_info_requested_bpc_caps
+[15:25:20] [PASSED] dm_test_color_depth_from_info_y420_default
+[15:25:20] [PASSED] dm_test_color_depth_from_info_y420_10bpc
+[15:25:20] [PASSED] dm_test_color_depth_from_info_y420_12bpc
+[15:25:20] [PASSED] dm_test_color_depth_from_info_y420_16bpc
+[15:25:20] [PASSED] dm_test_color_depth_from_info_requested_odd_bpc
+[15:25:20] [PASSED] dm_test_color_depth_from_info_unsupported_bpc
+[15:25:20] [PASSED] dm_test_to_connector_type_hdmi
+[15:25:20] [PASSED] dm_test_to_connector_type_edp
+[15:25:20] [PASSED] dm_test_to_connector_type_lvds
+[15:25:20] [PASSED] dm_test_to_connector_type_rgb
+[15:25:20] [PASSED] dm_test_to_connector_type_dp
+[15:25:20] [PASSED] dm_test_to_connector_type_dp_mst
+[15:25:20] [PASSED] dm_test_to_connector_type_dvi_dvii
+[15:25:20] [PASSED] dm_test_to_connector_type_dual_link_dvii
+[15:25:20] [PASSED] dm_test_to_connector_type_dvi_dvid
+[15:25:20] [PASSED] dm_test_to_connector_type_dual_link_dvid
+[15:25:20] [PASSED] dm_test_to_connector_type_virtual
+[15:25:20] [PASSED] dm_test_to_connector_type_unknown
+[15:25:20] [PASSED] dm_test_is_duplicate_mode_empty_list
+[15:25:20] [PASSED] dm_test_is_duplicate_mode_match
+[15:25:20] [PASSED] dm_test_is_duplicate_mode_no_match
+[15:25:20] [PASSED] dm_test_is_duplicate_mode_same_size_different_clock
+[15:25:20] [PASSED] dm_test_encoder_crtc_mask_1
+[15:25:20] [PASSED] dm_test_encoder_crtc_mask_2
+[15:25:20] [PASSED] dm_test_encoder_crtc_mask_3
+[15:25:20] [PASSED] dm_test_encoder_crtc_mask_4
+[15:25:20] [PASSED] dm_test_encoder_crtc_mask_5
+[15:25:20] [PASSED] dm_test_encoder_crtc_mask_6
+[15:25:20] [PASSED] dm_test_encoder_crtc_mask_default
+[15:25:20] [PASSED] dm_test_aspect_ratio_no_data
+[15:25:20] [PASSED] dm_test_aspect_ratio_4_3
+[15:25:20] [PASSED] dm_test_aspect_ratio_16_9
+[15:25:20] [PASSED] dm_test_aspect_ratio_64_27
+[15:25:20] [PASSED] dm_test_aspect_ratio_256_135
+[15:25:20] [PASSED] dm_test_copy_crtc_timing_copies_all_fields
+[15:25:20] [PASSED] dm_test_copy_crtc_timing_leaves_non_crtc_fields
+[15:25:20] [PASSED] dm_test_decide_crtc_timing_scale_enabled
+[15:25:20] [PASSED] dm_test_decide_crtc_timing_matching_mode
+[15:25:20] [PASSED] dm_test_decide_crtc_timing_no_copy
+[15:25:20] [PASSED] dm_test_decide_crtc_timing_no_crtc_clock
+[15:25:20] [PASSED] dm_test_decide_crtc_timing_sink_mode_same_totals
+[15:25:20] [PASSED] dm_test_decide_crtc_timing_inserted_mode
+[15:25:20] [PASSED] dm_test_funcs_reset_sets_defaults
+[15:25:20] [PASSED] dm_test_funcs_reset_edp_abm_level
+[15:25:20] [PASSED] dm_test_funcs_reset_edp_abm_disabled
+[15:25:20] [PASSED] dm_test_atomic_dup_state_copies_fields
+[15:25:20] [PASSED] dm_test_fill_hdr_null_metadata
+[15:25:20] [PASSED] dm_test_fill_hdr_zeroes_output
+[15:25:20] [PASSED] dm_test_fill_hdr_hdmi
+[15:25:20] [PASSED] dm_test_fill_hdr_dp
+[15:25:20] [PASSED] dm_test_fill_hdr_unsupported_connector
+[15:25:20] [PASSED] dm_test_fill_hdr_bad_metadata
+[15:25:20] [PASSED] dm_test_conn_atomic_check_no_crtc
+[15:25:20] [PASSED] dm_test_conn_atomic_check_dp_mst
+[15:25:20] [PASSED] dm_test_conn_atomic_check_no_change
+[15:25:20] [PASSED] dm_test_conn_atomic_check_privacy_change
+[15:25:20] [PASSED] dm_test_conn_atomic_check_colorspace_change
+[15:25:20] [PASSED] dm_test_conn_atomic_check_content_type_change
+[15:25:20] [PASSED] dm_test_conn_atomic_check_hdr_exit
+[15:25:20] [PASSED] dm_test_conn_atomic_check_hdr_fill_error
+[15:25:20] [PASSED] dm_test_set_property_scaling_center
+[15:25:20] [PASSED] dm_test_set_property_scaling_aspect
+[15:25:20] [PASSED] dm_test_set_property_scaling_fullscreen
+[15:25:20] [PASSED] dm_test_set_property_scaling_none
+[15:25:20] [PASSED] dm_test_set_property_scaling_unchanged
+[15:25:20] [PASSED] dm_test_set_property_underscan_hborder
+[15:25:20] [PASSED] dm_test_set_property_underscan_vborder
+[15:25:20] [PASSED] dm_test_set_property_underscan_enable
+[15:25:20] [PASSED] dm_test_set_property_abm_sysfs_control
+[15:25:20] [PASSED] dm_test_set_property_abm_level_off
+[15:25:20] [PASSED] dm_test_set_property_abm_level_value
+[15:25:20] [PASSED] dm_test_set_property_unknown
+[15:25:20] [PASSED] dm_test_get_property_scaling_center
+[15:25:20] [PASSED] dm_test_get_property_scaling_aspect
+[15:25:20] [PASSED] dm_test_get_property_scaling_full
+[15:25:20] [PASSED] dm_test_get_property_scaling_off
+[15:25:20] [PASSED] dm_test_get_property_underscan_borders
+[15:25:20] [PASSED] dm_test_get_property_abm_sysfs_allowed
+[15:25:20] [PASSED] dm_test_get_property_abm_level
+[15:25:20] [PASSED] dm_test_get_property_abm_disabled_zero
+[15:25:20] [PASSED] dm_test_get_property_unknown
+[15:25:20] [PASSED] dm_test_highest_refresh_writeback_null
+[15:25:20] [PASSED] dm_test_highest_refresh_cached_base
+[15:25:20] [PASSED] dm_test_highest_refresh_preferred_mode
+[15:25:20] [PASSED] dm_test_is_freesync_video_mode_null_mode
+[15:25:20] [PASSED] dm_test_is_freesync_video_mode_match
+[15:25:20] [PASSED] dm_test_is_freesync_video_mode_no_match
+[15:25:20] [PASSED] dm_test_update_subconnector_dp_with_sink
+[15:25:20] [PASSED] dm_test_update_subconnector_dp_no_sink
+[15:25:20] [PASSED] dm_test_update_subconnector_non_dp_noop
+[15:25:20] [PASSED] dm_test_cacp_caps_unsupported_ip
+[15:25:20] [PASSED] dm_test_cacp_caps_excluded_ip_316
+[15:25:20] [PASSED] dm_test_cacp_caps_edp_oled_supported
+[15:25:20] [PASSED] dm_test_cacp_caps_lvds_oled_supported
+[15:25:20] [PASSED] dm_test_cacp_caps_non_edp_signal
+[15:25:20] [PASSED] dm_test_cacp_caps_lcd_panel
+[15:25:20] [PASSED] dm_test_set_panel_type_vsdb_oled
+[15:25:20] [PASSED] dm_test_set_panel_type_vsdb_miniled
+[15:25:20] [PASSED] dm_test_set_panel_type_dpcd_oled
+[15:25:20] [PASSED] dm_test_set_panel_type_dpcd_miniled
+[15:25:20] [PASSED] dm_test_set_panel_type_did_oled
+[15:25:20] [PASSED] dm_test_set_panel_type_did_lcd
+[15:25:20] [PASSED] dm_test_set_panel_type_vendor_lum_heuristic
+[15:25:20] [PASSED] dm_test_set_panel_type_defaults_to_lcd
+[15:25:20] [PASSED] dm_test_fbc_init_no_compressor
+[15:25:20] [PASSED] dm_test_fbc_init_non_edp
+[15:25:20] [PASSED] dm_test_fbc_init_already_allocated
+[15:25:20] [PASSED] dm_test_fbc_init_no_modes
+[15:25:20] [PASSED] dm_test_detect_mst_no_connectors
+[15:25:20] [PASSED] dm_test_detect_mst_skips_writeback
+[15:25:20] [PASSED] dm_test_detect_mst_non_mst_link
+[15:25:20] [PASSED] dm_test_detect_mst_branch_without_aux
+[15:25:20] [PASSED] dm_test_detect_mst_start_fail
+[15:25:20] [PASSED] dm_test_find_first_crtc_match
+[15:25:20] [PASSED] dm_test_find_first_crtc_no_match
+[15:25:20] [PASSED] dm_test_find_first_crtc_empty_state
+[15:25:20] [PASSED] dm_test_find_first_crtc_skips_null_ptr
+[15:25:20] [PASSED] dm_test_find_first_crtc_returns_first
+[15:25:20] [PASSED] dm_test_set_panel_type_samsung_miniled
+[15:25:20] [PASSED] dm_test_set_panel_type_samsung_below_threshold
+[15:25:20] [PASSED] dm_test_set_panel_type_default_lcd
+[15:25:20] [PASSED] dm_test_cacp_caps_edp_supported
+[15:25:20] [PASSED] dm_test_cacp_caps_lvds_supported
+[15:25:20] [PASSED] dm_test_cacp_caps_old_ip_unsupported
+[15:25:20] [PASSED] dm_test_cacp_caps_ip_3_1_6_unsupported
+[15:25:20] [PASSED] dm_test_cacp_caps_non_edp_lvds_unsupported
+[15:25:20] [PASSED] dm_test_cacp_caps_lcd_unsupported
+[15:25:20] [PASSED] dm_test_fill_stream_borders_zeroed
+[15:25:20] [PASSED] dm_test_fill_stream_rgb_defaults
+[15:25:20] [PASSED] dm_test_fill_stream_sync_polarity_positive
+[15:25:20] [PASSED] dm_test_fill_stream_sync_polarity_negative
+[15:25:20] [PASSED] dm_test_fill_stream_inherits_old_stream
+[15:25:20] [PASSED] dm_test_fill_stream_timing_from_crtc
+[15:25:20] [PASSED] dm_test_fill_stream_color_depth_requested_bpc
+[15:25:20] [PASSED] dm_test_fill_stream_content_type
+[15:25:20] [PASSED] dm_test_fill_stream_aspect_ratio
+[15:25:20] [PASSED] dm_test_fill_stream_encoding_from_caller_ycbcr420
+[15:25:20] [PASSED] dm_test_fill_stream_encoding_from_caller_ycbcr422
+[15:25:20] [PASSED] dm_test_fill_stream_encoding_from_caller_ycbcr444
+[15:25:20] [PASSED] dm_test_fill_stream_hdmi_ep_clamps_depth
+[15:25:20] [PASSED] dm_test_fill_stream_non_hdmi_ep_keeps_depth
+[15:25:20] [PASSED] dm_test_fill_stream_hdmi_infoframe
+[15:25:20] [PASSED] dm_test_fill_stream_freesync_video
+[15:25:20] [PASSED] dm_test_create_stream_fake_sink_success
+[15:25:20] [PASSED] dm_test_create_stream_sets_dm_context
+[15:25:20] [PASSED] dm_test_create_stream_virtual_signal
+[15:25:20] [PASSED] dm_test_create_stream_scaling_src
+[15:25:20] [PASSED] dm_test_create_stream_existing_sink
+[15:25:20] [PASSED] dm_test_create_stream_preferred_mode
+[15:25:20] [PASSED] dm_test_create_stream_scaled_keeps_refresh
+[15:25:20] [PASSED] dm_test_create_stream_timing_override
+[15:25:20] [PASSED] dm_test_create_stream_dp_vsc_colorimetry
+[15:25:20] [PASSED] dm_test_create_stream_dp_colorimetry_quirk
+[15:25:20] [PASSED] dm_test_create_stream_hdmi_vsif
+[15:25:20] [PASSED] dm_test_detect_force_on
+[15:25:20] [PASSED] dm_test_detect_force_on_digital
+[15:25:20] [PASSED] dm_test_detect_force_off
+[15:25:20] [PASSED] dm_test_detect_sink_present
+[15:25:20] [PASSED] dm_test_detect_no_sink
+[15:25:20] # dm_test_detect_hides_secondary_tile: EXPECTATION FAILED at drivers/gpu/drm/amd/amdgpu/../display/amdgpu_dm/tests/amdgpu_dm_connector_test.c:4745
+[15:25:20] Expected (int)amdgpu_dm_connector_detect(&aconnector->base, false) == (int)connector_status_disconnected, but
+[15:25:20]     (int)amdgpu_dm_connector_detect(&aconnector->base, false) == 1 (0x1)
+[15:25:20]     (int)connector_status_disconnected == 2 (0x2)
+[15:25:20] [FAILED] dm_test_detect_hides_secondary_tile
+[15:25:20] [PASSED] dm_test_poll_dac_load_returns_cached
+[15:25:20] [PASSED] dm_test_poll_connected_cached_sink
+[15:25:20] [PASSED] dm_test_poll_connected_new_sink
+[15:25:20] [PASSED] dm_test_poll_disconnect_releases_sink
+[15:25:20] [PASSED] dm_test_late_register_non_dp_succeeds
+[15:25:20] [PASSED] dm_test_unregister_non_dp_noop
+[15:25:20] [PASSED] dm_test_destroy_minimal
+[15:25:20] [PASSED] dm_test_destroy_releases_dc_sink
+[15:25:20] [PASSED] dm_test_destroy_releases_dc_em_sink
+[15:25:20] [PASSED] dm_test_encoder_disable_noop
+[15:25:20] [PASSED] dm_test_atomic_check_edp_native_keeps_scaling
+[15:25:20] [PASSED] dm_test_atomic_check_lvds_non_native_enables_scaling
+[15:25:20] [PASSED] dm_test_atomic_check_non_mst_returns_zero
+[15:25:20] [PASSED] dm_test_atomic_check_mst_no_change_returns_zero
+[15:25:20] [PASSED] dm_test_atomic_check_mst_finds_vcpi_slots
+[15:25:20] [PASSED] dm_test_atomic_check_mst_duplicated_skips_pbn
+[15:25:20] [PASSED] dm_test_atomic_check_mst_topology_err_propagates
+[15:25:20] [PASSED] dm_test_atomic_check_mst_vcpi_error_propagates
+[15:25:20] [PASSED] dm_test_encoder_init_success
+[15:25:20] [PASSED] dm_test_hdmi_cec_unset_edid_no_notifier
+[15:25:20] [PASSED] dm_test_create_eml_sink_no_edid
+[15:25:20] [PASSED] dm_test_create_eml_sink_reads_edid
+[15:25:20] [PASSED] dm_test_create_eml_sink_force_on_em
+[15:25:20] [PASSED] dm_test_create_eml_sink_force_on_local
+[15:25:20] [PASSED] dm_test_handle_edid_mgmt_dp_sets_link_caps
+[15:25:20] [PASSED] dm_test_handle_edid_mgmt_non_dp_leaves_caps
+[15:25:20] [PASSED] dm_test_funcs_force_no_edid
+[15:25:20] [PASSED] dm_test_funcs_force_reads_edid
+[15:25:20] [PASSED] dm_test_get_modes_noedid_default
+[15:25:20] [PASSED] dm_test_get_modes_noedid_128b_adds_more
+[15:25:20] [PASSED] dm_test_get_modes_noedid_analog_adds_common
+[15:25:20] [PASSED] dm_test_get_modes_with_edid
+[15:25:20] [PASSED] dm_test_panel_orientation_non_edp
+[15:25:20] [PASSED] dm_test_panel_orientation_no_native_mode
+[15:25:20] [PASSED] dm_test_panel_orientation_applies_quirk
+[15:25:20] [PASSED] dm_test_prune_no_sink
+[15:25:20] [PASSED] dm_test_prune_no_patch
+[15:25:20] [PASSED] dm_test_prune_no_tile
+[15:25:20] [PASSED] dm_test_prune_secondary_tile
+[15:25:20] [PASSED] dm_test_prune_removes_per_tile
+[15:25:20] [PASSED] dm_test_validate_stream_null_stream
+[15:25:20] [PASSED] dm_test_validate_stream_dc_ok_no_pipe
+[15:25:20] [PASSED] dm_test_to_encoder_no_encoder
+[15:25:20] [PASSED] dm_test_to_encoder_returns_attached
+[15:25:20] [PASSED] dm_test_native_mode_no_encoder
+[15:25:20] [PASSED] dm_test_native_mode_empty_probed_zeroes_clock
+[15:25:20] [PASSED] dm_test_native_mode_copies_preferred
+[15:25:20] [PASSED] dm_test_create_common_mode_overrides
+[15:25:20] [PASSED] dm_test_add_common_modes_non_edp_noop
+[15:25:20] [PASSED] dm_test_add_common_modes_edp_adds
+[15:25:20] [PASSED] dm_test_ddc_get_modes_null_edid
+[15:25:20] [PASSED] dm_test_add_fs_modes_no_preferred_mode
+[15:25:20] [PASSED] dm_test_add_fs_modes_generates
+[15:25:20] [PASSED] dm_test_add_fs_modes_out_of_range
+[15:25:20] [PASSED] dm_test_add_fs_modes_skips_illegal
+[15:25:20] [PASSED] dm_test_add_freesync_modes_null_edid_noop
+[15:25:20] [PASSED] dm_test_i2c_func_returns_flags
+[15:25:20] [PASSED] dm_test_i2c_xfer_no_ddc_pin
+[15:25:20] [PASSED] dm_test_i2c_xfer_hw_submit_fails
+[15:25:20] [PASSED] dm_test_i2c_xfer_oem_no_device
+[15:25:20] [PASSED] dm_test_create_i2c_oem
+[15:25:20] [PASSED] dm_test_create_i2c_hw_bus
+[15:25:20] [PASSED] dm_test_restore_state_writeback
+[15:25:20] [PASSED] dm_test_restore_state_no_dc_sink
+[15:25:20] [PASSED] dm_test_restore_state_no_connector_state
+[15:25:20] [PASSED] dm_test_restore_state_no_encoder
+[15:25:20] [PASSED] dm_test_restore_state_no_stream
+[15:25:20] [PASSED] dm_test_restore_state_same_sink
+[15:25:20] [PASSED] dm_test_get_amd_vsdb_unsupported
+[15:25:20] [PASSED] dm_test_get_amd_vsdb_supported
+[15:25:20] [PASSED] dm_test_parse_displayid_vrr_null_edid
+[15:25:20] [PASSED] dm_test_parse_displayid_vrr_no_displayid
+[15:25:20] [PASSED] dm_test_parse_displayid_vrr_sets_range
+[15:25:20] [PASSED] dm_test_mode_valid_interlace_rejected
+[15:25:20] [PASSED] dm_test_mode_valid_dblscan_rejected
+[15:25:20] [PASSED] dm_test_mode_valid_no_dc_sink
+[15:25:20] [PASSED] dm_test_mode_valid_force_on_no_stream
+[15:25:20] [PASSED] dm_test_mode_valid_edid_mgmt_forced
+[15:25:20] [PASSED] dm_test_hdmi_cec_set_edid_no_notifier
+[15:25:20] [PASSED] dm_test_s3_handle_hdmi_cec_suspend
+[15:25:20] [PASSED] dm_test_s3_handle_hdmi_cec_resume
+[15:25:20] [PASSED] dm_test_create_validate_stream_null_dm_state
+[15:25:20] [PASSED] dm_test_create_validate_stream_writeback
+[15:25:20] [PASSED] dm_test_create_validate_stream_no_valid_bpc
+[15:25:20] [PASSED] dm_test_create_validate_stream_hdmi_ycbcr
+[15:25:20] [PASSED] dm_test_create_validate_stream_force_ycbcr420
+[15:25:20] [PASSED] dm_test_create_validate_stream_force_ycbcr422
+[15:25:20] [PASSED] dm_test_create_validate_stream_force_ycbcr444
+[15:25:20] [PASSED] dm_test_create_validate_stream_prune_timing
+[15:25:20] [PASSED] dm_test_create_validate_stream_prune_context
+[15:25:20] [PASSED] dm_test_create_validate_stream_hdmi_rgb_first
+[15:25:20] [PASSED] dm_test_update_after_detect_mst_noop
+[15:25:20] [PASSED] dm_test_update_after_detect_sink_unchanged
+[15:25:20] [PASSED] dm_test_update_after_detect_mst_sink
+[15:25:20] [PASSED] dm_test_update_after_detect_connect_edid
+[15:25:20] [PASSED] dm_test_update_after_detect_replace_no_edid
+[15:25:20] [PASSED] dm_test_update_after_detect_disconnect
+[15:25:20] [PASSED] dm_test_update_after_detect_force_em_adopt
+[15:25:20] [PASSED] dm_test_update_after_detect_force_em_replace
+[15:25:20] [PASSED] dm_test_update_after_detect_force_em_fake
+[15:25:20] [PASSED] dm_test_update_after_detect_force_em_keep
+[15:25:20] [PASSED] dm_test_update_scaling_null_mode
+[15:25:20] [PASSED] dm_test_update_scaling_fullscreen_default
+[15:25:20] [PASSED] dm_test_update_scaling_rmx_full
+[15:25:20] [PASSED] dm_test_update_scaling_rmx_aspect_pillarbox
+[15:25:20] [PASSED] dm_test_update_scaling_rmx_aspect_letterbox
+[15:25:20] [PASSED] dm_test_update_scaling_rmx_center
+[15:25:20] [PASSED] dm_test_update_scaling_underscan
+[15:25:20] [PASSED] dm_test_frl_no_links
+[15:25:20] [PASSED] dm_test_frl_skips_no_local_sink
+[15:25:20] [PASSED] dm_test_frl_skips_non_hdmi
+[15:25:20] [PASSED] dm_test_frl_skips_zero_rate
+[15:25:20] [PASSED] dm_test_frl_poll_no_update
+[15:25:20] [PASSED] dm_test_frl_poll_retrains
+[15:25:20] [PASSED] dm_test_init_helper_common_defaults
+[15:25:20] [PASSED] dm_test_init_helper_hdmi
+[15:25:20] [PASSED] dm_test_init_helper_dp
+[15:25:20] [PASSED] dm_test_init_helper_dp_mst_root
+[15:25:20] [PASSED] dm_test_init_helper_dvid
+[15:25:20] [PASSED] dm_test_init_helper_vga
+[15:25:20] [PASSED] dm_test_init_helper_unpolled_default
+[15:25:20] [PASSED] dm_test_init_helper_edp
+[15:25:20] [PASSED] dm_test_init_helper_hdcp_property
+[15:25:20] [PASSED] dm_test_init_helper_hpd_debounce_disabled
+[15:25:20] [PASSED] dm_test_initialize_hdmi_cec_registers
+[15:25:20] [PASSED] dm_test_fs_caps_dp_msa_range
+[15:25:20] [PASSED] dm_test_fs_caps_dp_narrow_range
+[15:25:20] [drm] DisplayID checksum invalid, remainder is 46
+[15:25:20] [drm] DisplayID checksum invalid, remainder is 46
+[15:25:20] [drm] DisplayID checksum invalid, remainder is 46
+[15:25:20] [drm] DisplayID checksum invalid, remainder is 46
+[15:25:20] [drm] DisplayID checksum invalid, remainder is 46
+[15:25:20]     # dm_test_fs_caps_dp_msa_not_allowed: EXPECTATION FAILED at drivers/gpu/drm/amd/amdgpu/../display/amdgpu_dm/tests/amdgpu_dm_connector_test.c:9585
+[15:25:20]     Expected ctx->aconnector->min_vfreq == 0, but
+[15:25:20]         ctx->aconnector->min_vfreq == 40 (0x28)
+[15:25:20]     # dm_test_fs_caps_dp_msa_not_allowed: EXPECTATION FAILED at drivers/gpu/drm/amd/amdgpu/../display/amdgpu_dm/tests/amdgpu_dm_connector_test.c:9586
+[15:25:20]     Expected ctx->aconnector->max_vfreq == 0, but
+[15:25:20]         ctx->aconnector->max_vfreq == 144 (0x90)
+[15:25:20] [FAILED] dm_test_fs_caps_dp_msa_not_allowed
+[15:25:20] [PASSED] dm_test_fs_caps_edp_replay_mode
+[15:25:20] [PASSED] dm_test_fs_caps_hdmi_no_vsdb
+[15:25:20] [PASSED] dm_test_fs_caps_force_min_hz_quirk
+[15:25:20] [PASSED] dm_test_fs_caps_mccs_clears_capability
+[15:25:20] [PASSED] dm_test_fs_caps_disables_replay
+[15:25:20] [PASSED] dm_test_conn_init_hdmi
+[15:25:20] [PASSED] dm_test_conn_init_dvi
+[15:25:20] [PASSED] dm_test_conn_init_get_modes_hook
+[15:25:20] [PASSED] dm_test_force_commit_succeeds
+[15:25:20] [PASSED] dm_test_force_commit_conn_state_error
+[15:25:20]     # module: amdgpu_dm_connector_test
+[15:25:20] # amdgpu_dm_connector: pass:348 fail:2 skip:0 total:350
+[15:25:20] # Totals: pass:348 fail:2 skip:0 total:350
+[15:25:20] =============== [FAILED] amdgpu_dm_connector ===============
+[15:25:20] ============================================================
+[15:25:20] Testing complete. Ran 350 tests: passed: 348, failed: 2
+[15:25:20] Failures: amdgpu_dm_connector.dm_test_detect_hides_secondary_tile, amdgpu_dm_connector.dm_test_fs_caps_dp_msa_not_allowed
+[15:25:20] Elapsed time: 0.103s
+
+# command: nice -n 10 ./tools/testing/kunit/kunit.py exec --build_dir=<work>/build-um amdgpu_dm_crc
+[15:25:20] Starting KUnit Kernel (1/1)...
+[15:25:20] ============================================================
+Running tests with:
+$ <work>/build-um/linux kunit.filter_glob=amdgpu_dm_crc kunit.enable=1 mem=1G console=tty kunit_shutdown=halt
+[15:25:20] =============== amdgpu_dm_crc (32 subtests) ================
+[15:25:20] [PASSED] dm_test_parse_crc_source_none
+[15:25:20] [PASSED] dm_test_parse_crc_source_crtc
+[15:25:20] [PASSED] dm_test_parse_crc_source_dprx
+[15:25:20] [PASSED] dm_test_parse_crc_source_crtc_dither
+[15:25:20] [PASSED] dm_test_parse_crc_source_dprx_dither
+[15:25:20] [PASSED] dm_test_parse_crc_source_invalid
+[15:25:20] [PASSED] dm_test_is_crc_source_crtc
+[15:25:20] [PASSED] dm_test_is_crc_source_dprx
+[15:25:20] [PASSED] dm_test_need_crc_dither
+[15:25:20] [PASSED] dm_test_is_valid_crc_source
+[15:25:20] [PASSED] dm_test_crtc_get_crc_sources
+[15:25:20] [PASSED] dm_test_crtc_verify_crc_source_valid
+[15:25:20] [PASSED] dm_test_crtc_verify_crc_source_invalid
+[15:25:20] [PASSED] dm_test_crtc_configure_crc_source_no_stream
+[15:25:20] [PASSED] dm_test_crtc_configure_crc_source_dprx
+[15:25:20] [PASSED] dm_test_crtc_configure_crc_source_dprx_dither
+[15:25:20] [PASSED] dm_test_crtc_configure_crc_source_crtc
+[15:25:20] [PASSED] dm_test_crtc_configure_crc_source_crtc_dcn36_poly
+[15:25:20] [PASSED] dm_test_crtc_configure_crc_source_crtc_configure_fails
+[15:25:20] [PASSED] dm_test_crtc_configure_crc_source_none
+[15:25:20] [PASSED] dm_test_crtc_set_crc_source_invalid
+[15:25:20] [PASSED] dm_test_crtc_set_crc_source_none_no_stream
+[15:25:20] [PASSED] dm_test_crtc_set_crc_source_none_commit
+[15:25:20] [PASSED] dm_test_crtc_set_crc_source_dprx_no_connector
+[15:25:20] [PASSED] dm_test_crtc_handle_crc_irq_early_returns
+[15:25:20] [PASSED] dm_test_crtc_handle_crc_irq_disabled_source
+[15:25:20] [PASSED] dm_test_crtc_handle_crc_irq_skips_initial_frames
+[15:25:20] [PASSED] dm_test_crtc_handle_crc_irq_dprx_after_skip
+[15:25:20] [PASSED] dm_test_crtc_handle_crc_irq_get_crc_fails
+[15:25:20] [PASSED] dm_test_need_dp_aux
+[15:25:20] [PASSED] dm_test_crc_source_should_start_dprx
+[15:25:20] [PASSED] dm_test_crc_source_should_stop_dprx
+[15:25:20] ================== [PASSED] amdgpu_dm_crc ==================
+[15:25:20] ============================================================
+[15:25:20] Testing complete. Ran 32 tests: passed: 32
+[15:25:20] Elapsed time: 0.128s
+
+# command: nice -n 10 ./tools/testing/kunit/kunit.py exec --build_dir=<work>/build-um amdgpu_dm_crtc
+[15:25:20] Starting KUnit Kernel (1/1)...
+[15:25:20] ============================================================
+Running tests with:
+$ <work>/build-um/linux kunit.filter_glob=amdgpu_dm_crtc kunit.enable=1 mem=1G console=tty kunit_shutdown=halt
+[15:25:20] =============== amdgpu_dm_crtc (73 subtests) ===============
+[15:25:20] [PASSED] dm_test_crtc_modeset_required_active_mode_changed
+[15:25:20] [PASSED] dm_test_crtc_modeset_required_active_state_changed
+[15:25:20] [PASSED] dm_test_crtc_modeset_required_active_connectors_changed
+[15:25:20] [PASSED] dm_test_crtc_modeset_required_inactive
+[15:25:20] [PASSED] dm_test_crtc_modeset_required_no_changes
+[15:25:20] [PASSED] dm_test_crtc_vrr_active_irq_variable
+[15:25:20] [PASSED] dm_test_crtc_vrr_active_irq_fixed
+[15:25:20] [PASSED] dm_test_crtc_vrr_active_irq_inactive
+[15:25:20] [PASSED] dm_test_crtc_vrr_active_irq_disabled
+[15:25:20] [PASSED] dm_test_crtc_vrr_active_irq_unsupported
+[15:25:20] [PASSED] dm_test_crtc_vrr_active_variable
+[15:25:20] [PASSED] dm_test_crtc_vrr_active_fixed
+[15:25:20] [PASSED] dm_test_crtc_vrr_active_inactive
+[15:25:20] [PASSED] dm_test_crtc_vrr_active_disabled
+[15:25:20] [PASSED] dm_test_crtc_vrr_active_unsupported
+[15:25:20] [PASSED] dm_test_crtc_is_headless_null_adev
+[15:25:20] [PASSED] dm_test_crtc_is_headless_no_connectors
+[15:25:20] [PASSED] dm_test_crtc_is_headless_writeback_only
+[15:25:20] [PASSED] dm_test_crtc_is_headless_disconnected_display
+[15:25:20] [PASSED] dm_test_crtc_is_headless_connected_display
+[15:25:20] [PASSED] dm_test_crtc_is_headless_mixed_connectors
+[15:25:20] [PASSED] dm_test_crtc_helper_mode_fixup_returns_true
+[15:25:20] [PASSED] dm_test_crtc_set_vupdate_irq_no_otg
+[15:25:20] [PASSED] dm_test_crtc_set_vupdate_irq_dc_busy
+[15:25:20] [PASSED] dm_test_crtc_set_vupdate_irq_enable
+[15:25:20] [PASSED] dm_test_idle_create_workqueue
+[15:25:22] [PASSED] dm_test_idle_worker_disabled_clears_running
+[15:25:25] [PASSED] dm_test_idle_worker_enabled_breaks_when_idle_disallowed
+[15:25:29] [PASSED] dm_test_idle_worker_enabled_breaks_when_not_headless
+[15:25:29] [PASSED] dm_test_idle_worker_enabled_runs_body
+[15:25:29] [PASSED] dm_test_crtc_set_static_screen_optimze_no_sr_entry
+[15:25:29] [PASSED] dm_test_crtc_set_static_screen_optimze_sr_entry_psr
+[15:25:29] [PASSED] dm_test_crtc_set_static_screen_optimze_psr_su_skips
+[15:25:29] [PASSED] dm_test_crtc_enable_vblank_rejects_unconfigured
+[15:25:29] [PASSED] dm_test_crtc_enable_vblank_full_path
+[15:25:29] [PASSED] dm_test_crtc_enable_vblank_vupdate_busy
+[15:25:29] [PASSED] dm_test_crtc_enable_vblank_crtc_irq_error
+[15:25:29] [PASSED] dm_test_crtc_enable_vblank_in_reset
+[15:25:29] [PASSED] dm_test_crtc_enable_vblank_queues_work
+[15:25:29] [PASSED] dm_test_crtc_enable_vblank_ips_restore
+[15:25:29] [PASSED] dm_test_crtc_enable_vblank_ips_restore_replay
+[15:25:29] [PASSED] dm_test_crtc_set_vline0_irq_dce_noop
+[15:25:29] [PASSED] dm_test_crtc_set_vline0_irq_error
+[15:25:29] [PASSED] dm_test_crtc_set_vline0_irq_enable_disable
+[15:25:29] [PASSED] dm_test_crtc_update_active_planes_no_stream
+[15:25:29] [PASSED] dm_test_count_crtc_active_planes_none
+[15:25:29] [PASSED] dm_test_count_crtc_active_planes_mixed
+[15:25:29] [PASSED] dm_test_crtc_duplicate_state_copies_fields
+[15:25:29] [PASSED] dm_test_crtc_duplicate_state_retains_stream
+[15:25:29] [PASSED] dm_test_crtc_duplicate_state_null_state_returns_null
+[15:25:29] [PASSED] dm_test_crtc_destroy_cleans_up_and_frees
+[15:25:29] [PASSED] dm_test_crtc_create_state_allocates_state
+[15:25:29] # dm_test_crtc_reset_state_replaces_existing: EXPECTATION FAILED at drivers/gpu/drm/amd/amdgpu/../display/amdgpu_dm/tests/amdgpu_dm_crtc_test.c:1706
+[15:25:29] Expected kref_read(&stream->refcount) == 1, but
+[15:25:29]     kref_read(&stream->refcount) == 2 (0x2)
+[15:25:29] [FAILED] dm_test_crtc_reset_state_replaces_existing
+[15:25:29] [PASSED] dm_test_crtc_destroy_state_no_stream
+[15:25:29] [PASSED] dm_test_crtc_destroy_state_releases_stream
+[15:25:29] [PASSED] dm_test_crtc_handle_vblank_no_event
+[15:25:29] [PASSED] dm_test_crtc_handle_vblank_skips_when_flip_submitted
+[15:25:29] [PASSED] dm_test_crtc_handle_vblank_completes_cursor_only
+[15:25:29] [PASSED] dm_test_vblank_control_worker_enable_increments
+[15:25:29] [PASSED] dm_test_vblank_control_worker_disable_decrements
+[15:25:29] [PASSED] dm_test_vblank_control_worker_disable_clamps_zero
+[15:25:29] [PASSED] dm_test_crtc_disable_vblank_no_irq_installed
+[15:25:29] [PASSED] dm_test_crtc_disable_vblank_vrr
+[15:25:29] [PASSED] dm_test_crtc_disable_vblank_queues_work
+[15:25:29] [PASSED] dm_test_crtc_late_register_inits_debugfs
+[15:25:29] [PASSED] dm_test_crtc_init_registers_crtc
+[15:25:29] [PASSED] dm_test_crtc_init_enables_degamma
+[15:25:29] [PASSED] dm_test_crtc_atomic_check_no_stream_passes
+[15:25:29] [PASSED] dm_test_crtc_atomic_check_enable_without_primary_fails
+[15:25:29] [PASSED] dm_test_crtc_atomic_check_async_flip_non_fast_fails
+[15:25:29] [PASSED] dm_test_crtc_atomic_check_vrr_pulls_primary
+[15:25:29] [PASSED] dm_test_crtc_atomic_check_valid_stream_passes
+[15:25:29] [PASSED] dm_test_crtc_atomic_check_invalid_stream_fails
+[15:25:29]     # module: amdgpu_dm_crtc_test
+[15:25:29] # amdgpu_dm_crtc: pass:72 fail:1 skip:0 total:73
+[15:25:29] # Totals: pass:72 fail:1 skip:0 total:73
+[15:25:29] ================= [FAILED] amdgpu_dm_crtc ==================
+[15:25:29] ============================================================
+[15:25:29] Testing complete. Ran 73 tests: passed: 72, failed: 1
+[15:25:29] Elapsed time: 8.590s
+
+# command: nice -n 10 ./tools/testing/kunit/kunit.py exec --build_dir=<work>/build-um amdgpu_dm_cursor
+[15:25:29] Starting KUnit Kernel (1/1)...
+[15:25:29] ============================================================
+Running tests with:
+$ <work>/build-um/linux kunit.filter_glob=amdgpu_dm_cursor kunit.enable=1 mem=1G console=tty kunit_shutdown=halt
+[15:25:29] ============== amdgpu_dm_cursor (37 subtests) ==============
+[15:25:29] [PASSED] dm_test_check_cursor_fb_valid_linear
+[15:25:29] [PASSED] dm_test_check_cursor_fb_rejects_size
+[15:25:29] [PASSED] dm_test_check_cursor_fb_rejects_cropping
+[15:25:29] [PASSED] dm_test_check_cursor_fb_rejects_pitch
+[15:25:29] [PASSED] dm_test_check_cursor_fb_rejects_unsupported_pitch
+[15:25:29] [PASSED] dm_test_check_cursor_fb_rejects_tiling
+[15:25:29] [PASSED] dm_test_check_cursor_fb_gfx12_tiling
+[15:25:29] [PASSED] dm_test_check_cursor_fb_pre_ai_tiling
+[15:25:29] [PASSED] dm_test_check_cursor_fb_modifier_skips_tiling
+[15:25:29] [PASSED] dm_test_check_native_cursor_state_disabled
+[15:25:29] [PASSED] dm_test_check_native_cursor_state_rejects_offset
+[15:25:29] [PASSED] dm_test_check_native_cursor_state_checks_fb
+[15:25:29] [PASSED] dm_test_plane_color_pipeline_active
+[15:25:29] [PASSED] dm_test_plane_color_pipeline_ignores_other_plane
+[15:25:29] [PASSED] dm_test_crtc_get_cursor_mode_disabled_crtc
+[15:25:29] [PASSED] dm_test_crtc_get_cursor_mode_new_hardware
+[15:25:29] [PASSED] dm_test_crtc_get_cursor_mode_new_hardware_hole
+[15:25:29] [PASSED] dm_test_crtc_get_cursor_mode_no_change
+[15:25:29] [PASSED] dm_test_crtc_get_cursor_mode_disabled_cursor
+[15:25:29] [PASSED] dm_test_crtc_get_cursor_mode_yuv_plane
+[15:25:29] [PASSED] dm_test_crtc_get_cursor_mode_scale_mismatch
+[15:25:29] [PASSED] dm_test_crtc_get_cursor_mode_full_coverage
+[15:25:29] [PASSED] dm_test_crtc_get_cursor_mode_hole
+[15:25:29] [PASSED] dm_test_crtc_get_cursor_mode_without_cursor
+[15:25:29] [PASSED] dm_test_crtc_get_cursor_mode_scale_changed
+[15:25:29] [PASSED] dm_test_crtc_get_cursor_mode_position_changed
+[15:25:29] [PASSED] dm_test_crtc_get_cursor_mode_color_pipeline
+[15:25:29] [PASSED] dm_test_should_update_native_cursor_without_crtc
+[15:25:29] [PASSED] dm_test_should_update_native_cursor_disable_native
+[15:25:29] [PASSED] dm_test_should_update_native_cursor_enable_overlay
+[15:25:29] [PASSED] dm_test_oriented_plane_size_rotate_0
+[15:25:29] [PASSED] dm_test_oriented_plane_size_rotate_90
+[15:25:29] [PASSED] dm_test_oriented_plane_size_rotate_180
+[15:25:29] [PASSED] dm_test_oriented_plane_size_rotate_270
+[15:25:29] [PASSED] dm_test_get_plane_scale_identity
+[15:25:29] [PASSED] dm_test_get_plane_scale_rotate_90_identity
+[15:25:29] [PASSED] dm_test_get_plane_scale_zero_src_width
+[15:25:29] ================ [PASSED] amdgpu_dm_cursor =================
+[15:25:29] ============================================================
+[15:25:29] Testing complete. Ran 37 tests: passed: 37
+[15:25:29] Elapsed time: 0.069s
+
+# command: nice -n 10 ./tools/testing/kunit/kunit.py exec --build_dir=<work>/build-um amdgpu_dm_dmub
+[15:25:29] Starting KUnit Kernel (1/1)...
+[15:25:29] ============================================================
+Running tests with:
+$ <work>/build-um/linux kunit.filter_glob=amdgpu_dm_dmub kunit.enable=1 mem=1G console=tty kunit_shutdown=halt
+[15:25:29] =============== amdgpu_dm_dmub (43 subtests) ===============
+[15:25:29] [PASSED] dm_test_register_dmub_notify_callback_null_callback
+[15:25:29] [PASSED] dm_test_register_dmub_notify_callback_type_out_of_range
+[15:25:29] [PASSED] dm_test_register_dmub_notify_callback_valid
+[15:25:29] [PASSED] dm_test_register_dmub_notify_callback_offload_false
+[15:25:29] [PASSED] dm_test_dmub_aux_setconfig_callback_copies_and_completes
+[15:25:29] [PASSED] dm_test_dmub_aux_setconfig_callback_non_aux_no_complete
+[15:25:29] [PASSED] dm_test_dmub_aux_setconfig_callback_aux_with_null_dm_notify
+[15:25:29] [PASSED] dm_test_dmub_aux_setconfig_callback_set_config_reply
+[15:25:29] [PASSED] dm_test_dmub_aux_fused_io_callback_copies_reply_and_completes
+[15:25:29] [PASSED] dm_test_dmub_aux_fused_io_callback_max_ddc_line
+[15:25:29] [PASSED] dm_test_dmub_aux_fused_io_callback_null_args
+[15:25:29] [PASSED] dm_test_get_default_ips_mode_dcn35
+[15:25:29] [PASSED] dm_test_get_default_ips_mode_dcn351
+[15:25:29] [PASSED] dm_test_get_default_ips_mode_dcn36
+[15:25:29] [PASSED] dm_test_get_default_ips_mode_older_than_dcn35
+[15:25:29] [PASSED] dm_test_get_default_ips_mode_newer_default
+[15:25:29] [PASSED] dm_test_dmub_hw_init_no_dmub_srv
+[15:25:29] [PASSED] dm_test_dmub_hw_init_no_fb_info
+[15:25:29] [PASSED] dm_test_dmub_hw_init_no_firmware
+[15:25:29] [PASSED] dm_test_dmub_hw_init_success_fake_dmub
+[15:25:29] [PASSED] dm_test_dmub_hw_init_no_hw_support
+[15:25:29] [PASSED] dm_test_dmub_hw_init_bss_data
+[15:25:29] [PASSED] dm_test_dmub_hw_init_hw_init_fails
+[15:25:29] [PASSED] dm_test_dmub_hw_init_auto_load_timeout
+[15:25:29] [PASSED] dm_test_dmub_hw_init_apu_dpia_dcn35
+[15:25:29] [PASSED] dm_test_dmub_hw_init_sanity_checks_dcn31
+[15:25:29] [PASSED] dm_test_dmub_hw_init_sanity_checks_dcn314
+[15:25:29] [PASSED] dm_test_dmub_hw_init_dmcu_abm
+[15:25:29] [PASSED] dm_test_dmub_hw_resume_no_dmub_srv
+[15:25:29] [PASSED] dm_test_dmub_hw_resume_initialized_dmub
+[15:25:29] [PASSED] dm_test_dmub_hw_resume_full_init
+[15:25:30] [PASSED] dm_test_dmub_hw_resume_init_check_failed
+[15:25:30] [PASSED] dm_test_dmub_hw_resume_auto_load_timeout
+[15:25:30] [PASSED] dm_test_dmub_sw_init_unsupported_asic
+[15:25:30] [PASSED] dm_test_init_microcode_unsupported_asic
+[15:25:30] [PASSED] dm_test_dmub_get_vbios_bounding_box_default_null
+[15:25:30] [PASSED] dm_test_execute_dmub_cmd_null_dmub_srv
+[15:25:30] [PASSED] dm_test_process_dmub_aux_transfer_sync_engine_acquire
+[15:25:30] [PASSED] dm_test_process_dmub_aux_transfer_sync_protocol_error
+[15:25:30] [PASSED] dm_test_process_dmub_aux_transfer_sync_copies_data
+[15:25:30] [PASSED] dm_test_process_dmub_aux_transfer_sync_zero_length
+[15:25:30] [PASSED] dm_test_process_dmub_set_config_sync_unknown_error
+[15:25:30] [PASSED] dm_test_abort_fused_io_no_dmub_srv
+[15:25:30] ================= [PASSED] amdgpu_dm_dmub ==================
+[15:25:30] ============================================================
+[15:25:30] Testing complete. Ran 43 tests: passed: 43
+[15:25:30] Elapsed time: 0.332s
+
+# command: nice -n 10 ./tools/testing/kunit/kunit.py exec --build_dir=<work>/build-um amdgpu_dm_dmub_hw_access
+[15:25:30] Starting KUnit Kernel (1/1)...
+[15:25:30] ============================================================
+Running tests with:
+$ <work>/build-um/linux kunit.filter_glob=amdgpu_dm_dmub_hw_access kunit.enable=1 mem=1G console=tty kunit_shutdown=halt
+[15:25:30] ========== amdgpu_dm_dmub_hw_access (12 subtests) ==========
+[15:25:30] [PASSED] dm_test_dmub_reg_write_then_read
+[15:25:30] [PASSED] dm_test_dmub_get_vbios_bounding_box_success
+[15:25:30] [PASSED] dm_test_dmub_get_vbios_bounding_box_alloc_fails
+[15:25:30] [PASSED] dm_test_dmub_get_vbios_bounding_box_addr_timeout
+[15:25:30] [PASSED] dm_test_dmub_get_vbios_bounding_box_copy_timeout
+[15:25:30] [PASSED] dm_test_init_microcode_fw_names
+[15:25:30] [PASSED] dm_test_init_microcode_request_fails
+[15:25:30] [PASSED] dm_test_dmub_sw_init_asic_mapping
+[15:25:30] (NULL device *): [drm] *ERROR* Error getting DMUB FW meta info: 4
+[15:25:30]     # dm_test_dmub_sw_init_gtt_only_asic: EXPECTATION FAILED at drivers/gpu/drm/amd/amdgpu/../display/amdgpu_dm/tests/amdgpu_dm_dmub_test.c:1803
+[15:25:30]     Expected dm_test_bo.create_domain == (u32)0x2, but
+[15:25:30]         dm_test_bo.create_domain == 6 (0x6)
+[15:25:30]         (u32)0x2 == 2 (0x2)
+[15:25:30] (NULL device *): [drm] *ERROR* Error getting DMUB FW meta info: 4
+[15:25:30] [FAILED] dm_test_dmub_sw_init_gtt_only_asic
+[15:25:30] [PASSED] dm_test_dmub_sw_init_success
+[15:25:30] [PASSED] dm_test_dmub_sw_init_bss_data
+[15:25:30] [PASSED] dm_test_dmub_sw_init_psp_load
+[15:25:30]     # module: amdgpu_dm_dmub_test
+[15:25:30] # amdgpu_dm_dmub_hw_access: pass:11 fail:1 skip:0 total:12
+[15:25:30] # Totals: pass:11 fail:1 skip:0 total:12
+[15:25:30] ============ [FAILED] amdgpu_dm_dmub_hw_access =============
+[15:25:30] ============================================================
+[15:25:30] Testing complete. Ran 12 tests: passed: 11, failed: 1
+[15:25:30] Elapsed time: 0.375s
+
+# command: nice -n 10 ./tools/testing/kunit/kunit.py exec --build_dir=<work>/build-um amdgpu_dm_freesync
+[15:25:30] Starting KUnit Kernel (1/1)...
+[15:25:30] ============================================================
+Running tests with:
+$ <work>/build-um/linux kunit.filter_glob=amdgpu_dm_freesync kunit.enable=1 mem=1G console=tty kunit_shutdown=halt
+[15:25:30] ============= amdgpu_dm_freesync (41 subtests) =============
+[15:25:30] [PASSED] dm_test_timing_unchanged_null_args
+[15:25:30] [PASSED] dm_test_timing_unchanged_identical_modes
+[15:25:30] [PASSED] dm_test_timing_unchanged_vrr_shift
+[15:25:30] [PASSED] dm_test_timing_unchanged_clock_changed
+[15:25:30] [PASSED] dm_test_set_freesync_fixed_config_60hz
+[15:25:30] [PASSED] dm_test_dc_timing_adjust_pending
+[15:25:30] [PASSED] dm_test_dc_timing_adjust_active_fixed
+[15:25:30] [PASSED] dm_test_dc_timing_adjust_vrr_toggle
+[15:25:30] [PASSED] dm_test_dc_timing_adjust_not_needed
+[15:25:30] [PASSED] dm_test_freesync_config_writeback
+[15:25:30] [PASSED] dm_test_freesync_config_not_capable
+[15:25:30] [PASSED] dm_test_freesync_config_out_of_range
+[15:25:30] [PASSED] dm_test_freesync_config_active_variable
+[15:25:30] [PASSED] dm_test_freesync_config_inactive
+[15:25:30] [PASSED] dm_test_freesync_config_active_fixed
+[15:25:30] [PASSED] dm_test_reset_freesync_config
+[15:25:30] [PASSED] dm_test_update_freesync_state_no_stream
+[15:25:30] [PASSED] dm_test_update_freesync_state_invalid_timing
+[15:25:30] [PASSED] dm_test_update_freesync_state_default_packet
+[15:25:30] [PASSED] dm_test_update_freesync_state_packet_changed
+[15:25:30] [PASSED] dm_test_update_freesync_state_pre_ai_active
+[15:25:30] [PASSED] dm_test_update_freesync_state_pcon_v1
+[15:25:30] [PASSED] dm_test_update_freesync_state_pcon_v2
+[15:25:30] [PASSED] dm_test_update_freesync_state_pcon_v3
+[15:25:30] [PASSED] dm_test_update_freesync_state_pcon_default
+[15:25:30] [PASSED] dm_test_update_freesync_state_dp_v2_saturates
+[15:25:30] [PASSED] dm_test_update_freesync_state_dp_v3_above_255
+[15:25:30] [PASSED] dm_test_update_freesync_state_dp_v3_mode_240
+[15:25:30] [PASSED] dm_test_update_freesync_state_dp_v3_at_255
+[15:25:30] [PASSED] dm_test_update_freesync_state_hdmi_v3_above_255
+[15:25:30] [PASSED] dm_test_update_stream_irq_parameters_no_stream
+[15:25:30] [PASSED] dm_test_update_stream_irq_parameters_invalid_timing
+[15:25:30] [PASSED] dm_test_update_stream_irq_parameters_unsupported
+[15:25:30] [PASSED] dm_test_update_stream_irq_parameters_variable
+[15:25:30] [PASSED] dm_test_update_stream_irq_parameters_inactive
+[15:25:30] [PASSED] dm_test_update_stream_irq_parameters_fixed
+[15:25:30] [PASSED] dm_test_handle_vrr_transition_inactive
+[15:25:30] [PASSED] dm_test_handle_vrr_transition_round_trip
+[15:25:30] [PASSED] dm_test_vrr_transition_crtc_off_drops_ref
+[15:25:30] [PASSED] dm_test_vrr_transition_crtc_on_takes_ref
+[15:25:30] [PASSED] dm_test_vrr_transition_crtc_off_keeps_ref
+[15:25:30] =============== [PASSED] amdgpu_dm_freesync ================
+[15:25:30] ============================================================
+[15:25:30] Testing complete. Ran 41 tests: passed: 41
+[15:25:30] Elapsed time: 0.115s
+
+# command: nice -n 10 ./tools/testing/kunit/kunit.py exec --build_dir=<work>/build-um amdgpu_dm_hdcp
+[15:25:31] Starting KUnit Kernel (1/1)...
+[15:25:31] ============================================================
+Running tests with:
+$ <work>/build-um/linux kunit.filter_glob=amdgpu_dm_hdcp kunit.enable=1 mem=1G console=tty kunit_shutdown=halt
+[15:25:31] =============== amdgpu_dm_hdcp (74 subtests) ===============
+[15:25:31] [PASSED] dm_test_hdcp_get_cp_disabled_returns_desired
+[15:25:31] [PASSED] dm_test_hdcp_get_cp_type0_returns_enabled
+[15:25:31] [PASSED] dm_test_hdcp_get_cp_type1_returns_enabled
+[15:25:31] [PASSED] dm_test_hdcp_get_cp_type1_rejects_type0_status
+[15:25:31] [PASSED] dm_test_hdcp_get_cp_type0_rejects_type1_status
+[15:25:31] [PASSED] dm_test_hdcp_get_adjustments_disable_authentication
+[15:25:31] [PASSED] dm_test_hdcp_get_adjustments_type0_policy
+[15:25:31] [PASSED] dm_test_hdcp_get_adjustments_type1_policy
+[15:25:31] [PASSED] dm_test_hdcp_get_adjustments_fused_io_enables_fw_check
+[15:25:31] [PASSED] dm_test_process_output_property_validate_always_scheduled
+[15:25:31] [PASSED] dm_test_process_output_callback_needed
+[15:25:31] [PASSED] dm_test_process_output_callback_stop
+[15:25:31] [PASSED] dm_test_process_output_watchdog_needed
+[15:25:31] [PASSED] dm_test_process_output_watchdog_stop
+[15:25:31] [PASSED] dm_test_process_output_callback_and_watchdog_needed
+[15:25:31] [PASSED] dm_test_process_output_callback_stop_and_needed_requeues
+[15:25:31] [PASSED] dm_test_process_output_watchdog_stop_and_needed_requeues
+[15:25:31] [PASSED] dm_test_event_property_update_skips_null_connector
+[15:25:31] [PASSED] dm_test_event_property_update_skips_disconnected
+[15:25:31] [PASSED] dm_test_event_property_update_skips_null_state
+[15:25:31] [PASSED] dm_test_event_property_update_skips_null_dev
+[15:25:31] [PASSED] dm_test_event_property_update_desired_when_off
+[15:25:31] [PASSED] dm_test_event_property_update_enabled_when_encrypted
+[15:25:31] [PASSED] dm_test_event_callback_cancels_callback_dwork
+[15:25:31] [PASSED] dm_test_event_callback_schedules_property_validate
+[15:25:31] [PASSED] dm_test_event_property_validate_skips_null_connector
+[15:25:31] [PASSED] dm_test_event_property_validate_skips_disconnected
+[15:25:31] [PASSED] dm_test_event_property_validate_skips_null_state
+[15:25:31] [PASSED] dm_test_event_property_validate_updates_on_status_change
+[15:25:31] [PASSED] dm_test_event_property_validate_no_update_when_unchanged
+[15:25:31] [PASSED] dm_test_event_watchdog_timer_cancels_watchdog_dwork
+[15:25:31] [PASSED] dm_test_event_watchdog_timer_schedules_property_validate
+[15:25:31] [PASSED] dm_test_event_cpirq_schedules_property_validate
+[15:25:31] [PASSED] dm_test_event_cpirq_leaves_callback_and_watchdog_idle
+[15:25:31] [PASSED] dm_test_hdcp_handle_cpirq_schedules_work
+[15:25:31] [PASSED] dm_test_hdcp_handle_cpirq_selects_link_index
+[15:25:31] [PASSED] dm_test_hdcp_update_display_enable_schedules_property_validate
+[15:25:31] [PASSED] dm_test_hdcp_update_display_disable_resets_status_and_cancels_validate
+[15:25:31] [PASSED] dm_test_hdcp_create_workqueue_zero_max_links_returns_null
+[15:25:31] [PASSED] dm_test_hdcp_create_workqueue_initializes_work
+[15:25:31] [PASSED] dm_test_hdcp_create_workqueue_sets_dtm_v3_for_dcn31
+[15:25:31] [PASSED] dm_test_hdcp_create_workqueue_initializes_all_links
+[15:25:31] [PASSED] dm_test_hdcp_destroy_frees_and_removes_sysfs
+[15:25:31] [PASSED] dm_test_hdcp_destroy_zero_links_null_srm
+[15:25:31] [PASSED] dm_test_link_lock_locks_and_unlocks_all_links
+[15:25:31] [PASSED] dm_test_link_lock_zero_links_is_noop
+[15:25:31] [PASSED] dm_test_psp_get_srm_uninitialized_returns_null
+[15:25:31] [PASSED] dm_test_psp_set_srm_uninitialized_returns_einval
+[15:25:31] [PASSED] dm_test_psp_set_srm_initialized_stages_command
+[15:25:31] [PASSED] dm_test_srm_data_write_uninitialized_ta_keeps_srm
+[15:25:31] [PASSED] dm_test_srm_data_read_uninitialized_ta_returns_einval
+[15:25:31] [PASSED] dm_test_srm_data_read_empty_srm_returns_zero
+[15:25:31] [PASSED] dm_test_lp_write_i2c_builds_single_write_payload
+[15:25:31] [PASSED] dm_test_lp_read_i2c_builds_offset_then_read
+[15:25:31] [PASSED] dm_test_lp_write_dpcd_forwards_native_write
+[15:25:31] [PASSED] dm_test_lp_read_dpcd_forwards_native_read
+[15:25:31] [PASSED] dm_test_lp_write_i2c_no_connector_returns_false
+[15:25:31] [PASSED] dm_test_lp_read_dpcd_no_connector_returns_false
+[15:25:31] [PASSED] dm_test_lp_atomic_i2c_null_handle_returns_false
+[15:25:31] [PASSED] dm_test_lp_atomic_i2c_oversized_op_returns_false
+[15:25:31] [PASSED] dm_test_lp_atomic_aux_null_handle_returns_false
+[15:25:31] [PASSED] dm_test_lp_atomic_aux_oversized_op_returns_false
+[15:25:31] [PASSED] dm_test_hdcp_update_display_enable_registers_connector
+[15:25:31] [PASSED] dm_test_hdcp_update_display_disable_sets_status_off
+[15:25:31] [PASSED] dm_test_hdcp_remove_display_enabled_resets_cp
+[15:25:31] [PASSED] dm_test_hdcp_remove_display_null_state_clears_connector
+[15:25:31] [PASSED] dm_test_hdcp_reset_display_clears_all_state
+[15:25:31] [PASSED] dm_test_enable_assr_uninitialized_dtm_returns_false
+[15:25:31] [PASSED] dm_test_enable_assr_uninitialized_dtm_ignores_link
+[15:25:31] [PASSED] dm_test_enable_assr_initialized_builds_command_and_fails
+[15:25:31] [PASSED] dm_test_update_config_null_connector_is_noop
+[15:25:31] [PASSED] dm_test_update_config_null_dc_link_is_noop
+[15:25:31] [PASSED] dm_test_update_config_dpms_off_removes_display
+[15:25:31] [PASSED] dm_test_update_config_populates_display_and_link
+[15:25:31] ================= [PASSED] amdgpu_dm_hdcp ==================
+[15:25:31] ============================================================
+[15:25:31] Testing complete. Ran 74 tests: passed: 74
+[15:25:31] Elapsed time: 0.145s
+
+# command: nice -n 10 ./tools/testing/kunit/kunit.py exec --build_dir=<work>/build-um amdgpu_dm_helpers
+[15:25:31] Starting KUnit Kernel (1/1)...
+[15:25:31] ============================================================
+Running tests with:
+$ <work>/build-um/linux kunit.filter_glob=amdgpu_dm_helpers kunit.enable=1 mem=1G console=tty kunit_shutdown=halt
+[15:25:31] ============= amdgpu_dm_helpers (173 subtests) =============
+[15:25:31] [PASSED] dm_test_edid_extract_panel_id_basic
+[15:25:31] [PASSED] dm_test_edid_extract_panel_id_zeros
+[15:25:31] [PASSED] dm_test_apply_edid_quirks_dpcd_poweroff_delay
+[15:25:31] [PASSED] dm_test_apply_edid_quirks_disable_fams
+[15:25:31] [PASSED] dm_test_apply_edid_quirks_remove_sink_ext_caps
+[15:25:31] [PASSED] dm_test_apply_edid_quirks_disable_colorimetry
+[15:25:31] [PASSED] dm_test_apply_edid_quirks_psr_phy_power_down
+[15:25:31] [PASSED] dm_test_apply_edid_quirks_skip_phy_ssc
+[15:25:31] [PASSED] dm_test_apply_edid_quirks_force_freesync_min
+[15:25:31] [PASSED] dm_test_apply_edid_quirks_unknown_noop
+[15:25:31] [PASSED] dm_test_apply_edid_quirks_disable_second_tile
+[15:25:31] [PASSED] dm_test_apply_edid_quirks_force_freesync_min_60
+[15:25:31] [PASSED] dm_test_parse_edid_caps_null_edid
+[15:25:31] [PASSED] dm_test_parse_edid_caps_null_caps
+[15:25:31] [PASSED] dm_test_parse_edid_caps_valid
+[15:25:31] [PASSED] dm_test_parse_edid_caps_bad_checksum
+[15:25:31] [PASSED] dm_test_parse_edid_caps_hdmi_frl
+[15:25:31] [PASSED] dm_test_parse_edid_caps_hdmi_frl_dsc
+[15:25:31] [PASSED] dm_test_parse_edid_caps_hdmi_comp_auto
+[15:25:31] [PASSED] dm_test_parse_edid_caps_cea_audio
+[15:25:31] [PASSED] dm_test_parse_edid_caps_cea_no_speaker
+[15:25:31] [PASSED] dm_test_probe_acpi_edid_no_companion
+[15:25:31] [PASSED] dm_test_read_acpi_edid_debug_mask_disabled
+[15:25:31] [PASSED] dm_test_read_acpi_edid_non_panel_connector
+[15:25:31] [PASSED] dm_test_read_acpi_edid_force_off
+[15:25:31] [PASSED] dm_test_read_acpi_edid_panel_connector
+[15:25:31] [PASSED] dm_test_read_vbios_edid_non_embedded
+[15:25:31] [PASSED] dm_test_read_vbios_edid_missing_callback
+[15:25:31] [PASSED] dm_test_read_vbios_edid_callback_error
+[15:25:31] [PASSED] dm_test_read_vbios_edid_missing_fake_edid
+[15:25:31] [PASSED] dm_test_read_vbios_edid_invalid_fake_edid
+[15:25:31] [PASSED] dm_test_read_vbios_edid_valid
+[15:25:31] [PASSED] dm_test_freesync_pcon_whitelist_all_known
+[15:25:31] [PASSED] dm_test_freesync_pcon_whitelist_not_in_list
+[15:25:31] [PASSED] dm_test_freesync_pcon_whitelist_zero
+[15:25:31] [PASSED] dm_test_populate_hdmi_scdc_present_true
+[15:25:31] [PASSED] dm_test_populate_hdmi_scdc_present_false
+[15:25:31] [PASSED] dm_test_populate_hdmi_frl_dsc_10bpc
+[15:25:31] [PASSED] dm_test_populate_hdmi_frl_dsc_12bpc
+[15:25:31] [PASSED] dm_test_populate_hdmi_frl_dsc_unknown_values
+[15:25:31] [PASSED] dm_test_adaptive_sync_type_none_default
+[15:25:31] [PASSED] dm_test_adaptive_sync_type_converter_no_conditions
+[15:25:31] [PASSED] dm_test_adaptive_sync_type_converter_partial_conditions
+[15:25:31] [PASSED] dm_test_adaptive_sync_type_pcon_whitelist
+[15:25:31] [PASSED] dm_test_adaptive_sync_type_converter_nonwhitelist
+[15:25:31] [PASSED] dm_test_helpers_is_fullscreen_returns_false
+[15:25:31] [PASSED] dm_test_helpers_is_hdr_on_returns_false
+[15:25:31] [PASSED] dm_test_get_max_frl_rate_3lanes_3gbps
+[15:25:31] [PASSED] dm_test_get_max_frl_rate_3lanes_6gbps
+[15:25:31] [PASSED] dm_test_get_max_frl_rate_4lanes_6gbps
+[15:25:31] [PASSED] dm_test_get_max_frl_rate_4lanes_8gbps
+[15:25:31] [PASSED] dm_test_get_max_frl_rate_4lanes_10gbps
+[15:25:31] [PASSED] dm_test_get_max_frl_rate_4lanes_12gbps
+[15:25:31] [PASSED] dm_test_get_max_frl_rate_4lanes_16gbps
+[15:25:31] [PASSED] dm_test_get_max_frl_rate_4lanes_20gbps
+[15:25:31] [PASSED] dm_test_get_max_frl_rate_4lanes_24gbps
+[15:25:31] [PASSED] dm_test_get_max_frl_rate_unknown
+[15:25:31] [PASSED] dm_test_dtn_log_buffer_accumulates
+[15:25:31] [PASSED] dm_test_dtn_log_null_ctx_no_crash
+[15:25:31] [PASSED] dm_test_dp_read_dpcd_null_priv
+[15:25:31] [PASSED] dm_test_dp_write_dpcd_null_priv
+[15:25:31] [PASSED] dm_test_dp_read_dpcd_success
+[15:25:31] [PASSED] dm_test_dp_write_dpcd_success
+[15:25:31] [PASSED] dm_test_execute_fused_io_null_dmub_srv
+[15:25:31] [PASSED] dm_test_execute_synaptics_rc_command_write_success
+[15:25:31] [PASSED] dm_test_execute_synaptics_rc_command_read_success
+[15:25:32] [PASSED] dm_test_execute_synaptics_rc_command_write_fail
+[15:25:32] [PASSED] dm_test_execute_synaptics_rc_command_data_fail
+[15:25:32] [PASSED] dm_test_execute_synaptics_rc_command_offset_fail
+[15:25:32] [PASSED] dm_test_execute_synaptics_rc_command_command_fail
+[15:25:32] [PASSED] dm_test_execute_synaptics_rc_command_busy_poll
+[15:25:32] [PASSED] dm_test_apply_synaptics_fifo_reset_wa_full
+[15:25:32] [PASSED] dm_test_apply_synaptics_fifo_reset_wa_first_fail
+[15:25:32] [PASSED] dm_test_write_dsc_enable_synaptics_enable_inactive
+[15:25:32] [PASSED] dm_test_write_dsc_enable_synaptics_enable_active
+[15:25:32] [PASSED] dm_test_write_dsc_enable_synaptics_disable_inactive
+[15:25:32] [PASSED] dm_test_write_dsc_enable_synaptics_disable_active
+[15:25:32] [PASSED] dm_test_write_dsc_enable_synaptics_enable_non_synaptics
+[15:25:32] [PASSED] dm_test_dp_write_dsc_enable_routes_synaptics
+[15:25:32] [PASSED] dm_test_mst_start_top_mgr_null_priv
+[15:25:32] [PASSED] dm_test_mst_stop_top_mgr_null_priv
+[15:25:32] [PASSED] dm_test_mst_start_top_mgr_boot
+[15:25:33] [PASSED] dm_test_mst_start_top_mgr_set_mst_fail
+[15:25:33] [PASSED] dm_test_mst_start_top_mgr_already_started
+[15:25:33] [PASSED] dm_test_mst_stop_top_mgr_active
+[15:25:33] [PASSED] dm_test_dp_write_hblank_reduction_false
+[15:25:33] [PASSED] dm_test_get_dsc_max_slices_1_340
+[15:25:33] [PASSED] dm_test_get_dsc_max_slices_2_340
+[15:25:33] [PASSED] dm_test_get_dsc_max_slices_4_340
+[15:25:33] [PASSED] dm_test_get_dsc_max_slices_8_340
+[15:25:33] [PASSED] dm_test_get_dsc_max_slices_8_400
+[15:25:33] [PASSED] dm_test_get_dsc_max_slices_12_400
+[15:25:33] [PASSED] dm_test_get_dsc_max_slices_16_400
+[15:25:33] [PASSED] dm_test_get_dsc_max_slices_unknown
+[15:25:33] [PASSED] dm_test_init_panel_settings_pps
+[15:25:33] [PASSED] dm_test_init_panel_settings_dsc
+[15:25:33] [PASSED] dm_test_override_panel_settings_debug_mask_disables_dsc
+[15:25:33] [PASSED] dm_test_override_panel_settings_second_edp_disables_psr
+[15:25:33] [PASSED] dm_test_fill_mst_payload_table_enable
+[15:25:33] [PASSED] dm_test_fill_mst_payload_table_disable
+[15:25:33] [PASSED] dm_test_fill_mst_payload_table_empty
+[15:25:33] [PASSED] dm_test_submit_i2c_null_priv
+[15:25:33] [PASSED] dm_test_submit_i2c_success
+[15:25:33] [PASSED] dm_test_submit_i2c_partial_transfer
+[15:25:33] [PASSED] dm_test_dmub_aux_transfer_sync_hpd_discon
+[15:25:33] [PASSED] dm_test_dmub_aux_transfer_sync_hpd_connected
+[15:25:33] [PASSED] dm_test_dp_update_branch_info_no_crash
+[15:25:33] [PASSED] dm_test_mst_poll_pending_down_reply_no_crash
+[15:25:33] [PASSED] dm_test_mst_clear_payload_alloc_table_no_crash
+[15:25:33] [PASSED] dm_test_set_dcn_clocks_no_crash
+[15:25:33] [PASSED] dm_test_dmu_timeout_no_crash
+[15:25:33] [PASSED] dm_test_smu_timeout_no_crash
+[15:25:33] [PASSED] dm_test_set_phyd32clk_no_crash
+[15:25:33] [PASSED] dm_test_mst_update_branch_bandwidth_no_crash
+[15:25:33] [PASSED] dm_test_write_payload_alloc_table_enable
+[15:25:33] [PASSED] dm_test_write_payload_alloc_table_disable
+[15:25:33] [PASSED] dm_test_mst_write_payload_alloc_table_null_ctx
+[15:25:33] [PASSED] dm_test_mst_poll_for_act_null_ctx
+[15:25:33] [PASSED] dm_test_poll_for_act_no_mst_state
+[15:25:34] [PASSED] dm_test_poll_for_act_success
+[15:25:34] [PASSED] dm_test_poll_for_act_status_failed
+[15:25:34] [PASSED] dm_test_mst_send_payload_alloc_null_ctx
+[15:25:34] [PASSED] dm_test_mst_update_mgr_dealloc_null_ctx
+[15:25:34] [PASSED] dm_test_mst_send_payload_alloc_part2_fail
+[15:25:34] [PASSED] dm_test_mst_update_mgr_dealloc_success
+[15:25:34] [PASSED] dm_test_is_dp_sink_present_null_priv
+[15:25:34] [PASSED] dm_test_dmub_outbox_interrupt_control_null_dc
+[15:25:34] [PASSED] dm_test_mst_enable_stream_features_aux_disabled
+[15:25:34] [PASSED] dm_test_mst_enable_stream_features_writes_downspread
+[15:25:34] [PASSED] dm_test_mst_enable_stream_features_read_fail
+[15:25:34] [PASSED] dm_test_enable_periodic_detection_no_workqueue
+[15:25:34] [PASSED] dm_test_enable_periodic_detection_updates_enable
+[15:25:34] [PASSED] dm_test_enable_periodic_detection_schedules_work
+[15:25:34] [PASSED] dm_test_read_mccs_caps_null_ctx
+[15:25:34] [PASSED] dm_test_read_mccs_caps_null_link
+[15:25:34] [PASSED] dm_test_read_mccs_caps_no_vcp_code
+[15:25:34] [PASSED] dm_test_read_mccs_caps_i2c_vcp_request
+[15:25:34] [PASSED] dm_test_read_mccs_caps_hdmi_vcp_request
+[15:25:34] [PASSED] dm_test_read_mccs_caps_legacy_pcon_vcp_request
+[15:25:35] [PASSED] dm_test_read_mccs_caps_i2c_failure
+[15:25:35] [PASSED] dm_test_read_mccs_caps_aux_mode
+[15:25:35] [PASSED] dm_test_mccs_vcp_set_null_ctx
+[15:25:35] [PASSED] dm_test_mccs_vcp_set_not_supported
+[15:25:35] [PASSED] dm_test_mccs_vcp_set_null_link
+[15:25:35] [PASSED] dm_test_mccs_vcp_set_i2c_packet
+[15:25:35] [PASSED] dm_test_mccs_vcp_set_i2c_failure
+[15:25:35] [PASSED] dm_test_mccs_vcp_set_aux_mode
+[15:25:35] [PASSED] dm_test_construct_old_payload_empty_list
+[15:25:35] [PASSED] dm_test_construct_old_payload_intervening
+[15:25:35] [PASSED] dm_test_dp_write_dsc_enable_mst_no_aux
+[15:25:35] [PASSED] dm_test_dp_write_dsc_enable_non_dp
+[15:25:35] [PASSED] dm_test_dp_write_dsc_enable_mst_enable_decode_only
+[15:25:35] [PASSED] dm_test_dp_write_dsc_enable_mst_enable_passthrough
+[15:25:35] [PASSED] dm_test_dp_write_dsc_enable_mst_disable_decode_only
+[15:25:35] [PASSED] dm_test_dp_write_dsc_enable_mst_disable_passthrough
+[15:25:35] [PASSED] dm_test_dp_write_dsc_enable_sst_rx_enable
+[15:25:35] [PASSED] dm_test_dp_write_dsc_enable_sst_rx_disable
+[15:25:35] [PASSED] dm_test_dp_write_dsc_enable_pcon_enable
+[15:25:35] [PASSED] dm_test_dp_write_dsc_enable_pcon_disable
+[15:25:35] [PASSED] dm_test_dp_handle_test_pattern_no_pipe
+[15:25:35] [PASSED] dm_test_dp_handle_test_pattern_patterns
+[15:25:35] [PASSED] dm_test_dp_handle_test_pattern_color_spaces
+[15:25:35] [PASSED] dm_test_dp_handle_test_pattern_timing_change
+[15:25:35] [PASSED] dm_test_dp_handle_test_pattern_no_timing_storage
+[15:25:35] [PASSED] dm_test_submit_i2c_over_aux_unimplemented
+[15:25:35] [PASSED] dm_test_gpu_mem_alloc_and_free
+[15:25:35] [PASSED] dm_test_dmub_set_config_sync_unknown_error
+[15:25:35] [PASSED] dm_test_is_dp_sink_present_queries_link_service
+[15:25:35] [PASSED] dm_test_read_local_edid_aux_mode
+[15:25:35] [PASSED] dm_test_read_local_edid_test_request
+[15:25:35] [PASSED] dm_test_read_local_edid_i2c_no_response
+[15:25:35] [PASSED] dm_test_read_local_edid_vbios_embedded
+[15:25:35] [PASSED] dm_test_read_local_edid_corrupt_checksum
+[15:25:35] ================ [PASSED] amdgpu_dm_helpers ================
+[15:25:35] ============================================================
+[15:25:35] Testing complete. Ran 173 tests: passed: 173
+[15:25:35] Elapsed time: 4.091s
+
+# command: nice -n 10 ./tools/testing/kunit/kunit.py exec --build_dir=<work>/build-um amdgpu_dm_irq
+[15:25:35] Starting KUnit Kernel (1/1)...
+[15:25:35] ============================================================
+Running tests with:
+$ <work>/build-um/linux kunit.filter_glob=amdgpu_dm_irq kunit.enable=1 mem=1G console=tty kunit_shutdown=halt
+[15:25:35] =============== amdgpu_dm_irq (156 subtests) ===============
+[15:25:35] [PASSED] dm_test_hpd_to_dal_irq_source_hpd1
+[15:25:35] [PASSED] dm_test_hpd_to_dal_irq_source_hpd2
+[15:25:35] [PASSED] dm_test_hpd_to_dal_irq_source_hpd3
+[15:25:35] [PASSED] dm_test_hpd_to_dal_irq_source_hpd4
+[15:25:35] [PASSED] dm_test_hpd_to_dal_irq_source_hpd5
+[15:25:35] [PASSED] dm_test_hpd_to_dal_irq_source_hpd6
+[15:25:35] [PASSED] dm_test_hpd_to_dal_irq_source_invalid
+[15:25:35] [PASSED] dm_test_are_sinks_equal_first_null
+[15:25:35] [PASSED] dm_test_are_sinks_equal_second_null
+[15:25:35] [PASSED] dm_test_are_sinks_equal_different_signal
+[15:25:35] [PASSED] dm_test_are_sinks_equal_different_edid_length
+[15:25:35] [PASSED] dm_test_are_sinks_equal_different_edid_data
+[15:25:35] [PASSED] dm_test_are_sinks_equal_zero_length
+[15:25:35] [PASSED] dm_test_are_sinks_equal_full_edid_identical
+[15:25:35] [PASSED] dm_test_are_sinks_equal_full_edid_last_byte_differs
+[15:25:35] [PASSED] dm_test_notification_str_no_data
+[15:25:35] [PASSED] dm_test_notification_str_aux_reply
+[15:25:35] [PASSED] dm_test_notification_str_hpd
+[15:25:35] [PASSED] dm_test_notification_str_hpd_irq
+[15:25:35] [PASSED] dm_test_notification_str_set_config
+[15:25:35] [PASSED] dm_test_notification_str_dpia
+[15:25:35] [PASSED] dm_test_notification_str_hpd_sense
+[15:25:35] [PASSED] dm_test_notification_str_fused_io
+[15:25:35] [PASSED] dm_test_notification_str_unknown
+[15:25:35] [PASSED] dm_test_irq_init_initializes_lists
+[15:25:35] [PASSED] dm_test_irq_register_rejects_null_params
+[15:25:35] [PASSED] dm_test_irq_register_rejects_invalid_context
+[15:25:35] [PASSED] dm_test_irq_register_rejects_invalid_source
+[15:25:35] [PASSED] dm_test_irq_register_separate_contexts
+[15:25:35] [PASSED] dm_test_irq_unregister_rejects_invalid_source
+[15:25:35] [PASSED] dm_test_irq_unregister_rejects_null_handler
+[15:25:35] [PASSED] dm_test_irq_unregister_handler_not_found
+[15:25:35] [PASSED] dm_test_irq_fini_removes_registered_handlers
+[15:25:35] [PASSED] dm_test_irq_fini_on_empty_tables
+[15:25:35] [PASSED] dm_test_get_crtc_by_otg_inst_returns_match
+[15:25:35] [PASSED] dm_test_get_crtc_by_otg_inst_returns_null
+[15:25:35] [PASSED] dm_test_get_crtc_by_otg_inst_empty_list
+[15:25:35] [PASSED] dm_test_get_crtc_by_otg_inst_unassigned_otg
+[15:25:35] [PASSED] dm_test_set_irq_funcs
+[15:25:35] [PASSED] dm_test_irq_suspend_empty
+[15:25:35] [PASSED] dm_test_irq_resume_early_empty
+[15:25:35] [PASSED] dm_test_irq_resume_late_empty
+[15:25:35] [PASSED] dm_test_irq_suspend_registered
+[15:25:35] [PASSED] dm_test_irq_suspend_disables_polling
+[15:25:35] [PASSED] dm_test_irq_resume_early_registered
+[15:25:35] [PASSED] dm_test_irq_resume_late_registered
+[15:25:35] [PASSED] dm_test_irq_resume_late_enables_polling
+[15:25:35] [PASSED] dm_test_hpd_rx_irq_create_workqueue
+[15:25:35] [PASSED] dm_test_hpd_rx_irq_work_suspend_null
+[15:25:35] [PASSED] dm_test_hpd_rx_irq_work_suspend_flushes
+[15:25:35] [PASSED] dm_test_set_crtc_irq_state_no_crtc
+[15:25:35] [PASSED] dm_test_set_pflip_irq_state_no_crtc
+[15:25:35] [PASSED] dm_test_set_vline0_irq_state_no_crtc
+[15:25:35] [PASSED] dm_test_set_vupdate_irq_state_no_crtc
+[15:25:35] [PASSED] dm_test_set_crtc_irq_state_otg_disabled
+[15:25:35] [PASSED] dm_test_set_crtc_irq_state_enable
+[15:25:35] [PASSED] dm_test_set_pflip_irq_state_disable
+[15:25:35] [PASSED] dm_test_set_crtc_irq_state_allows_idle
+[15:25:35] [PASSED] dm_test_irq_immediate_work_empty
+[15:25:35] [PASSED] dm_test_irq_immediate_work_invokes_all
+[15:25:35] [PASSED] dm_test_irq_schedule_work_empty
+[15:25:35] [PASSED] dm_test_irq_schedule_work_queues_handler
+[15:25:35] [PASSED] dm_test_irq_schedule_work_requeue_fallback
+[15:25:35] [PASSED] dm_test_irq_schedule_work_no_workqueue
+[15:25:35] [PASSED] dm_test_set_hpd_irq_state_null_dc
+[15:25:35] [PASSED] dm_test_set_dmub_outbox_irq_state_null_dc
+[15:25:35] [PASSED] dm_test_set_dmub_trace_irq_state_null_dc
+[15:25:35] [PASSED] dm_test_outbox_init_null_dc
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] 
+[15:25:35] Pid: 164, comm: kunit_try_catch Tainted: G        W        N  7.4.0-04179-gc912c0c963de-dirty
+[15:25:35] RIP: 0033:amdgpu_dm_hpd_init+0x37/0x2a0
+[15:25:35] RSP: 00000000a08b3ee0  EFLAGS: 00010202
+[15:25:35] RAX: 0000000000000000 RBX: 0000000061880000 RCX: 0000000060ba704a
+[15:25:35] RDX: 0000000000000000 RSI: 00000000613cec00 RDI: 0000000061880000
+[15:25:35] RBP: 000000006135d320 R08: 000000006138d280 R09: 0000000060ba71df
+[15:25:35] R10: 0000000060352da0 R11: fefefefefefefeff R12: 000000006011e860
+[15:25:35] R13: 00000000a0803cd0 R14: 0000000061139580 R15: 0000000060c26488
+[15:25:35] Kernel panic - not syncing: Segfault with no mm
+[15:25:35] CPU: 0 UID: 0 PID: 164 Comm: kunit_try_catch Tainted: G        W        N  7.4.0-04179-gc912c0c963de-dirty #13 VOLUNTARY
+[15:25:35] Tainted: [W]=WARN, [N]=TEST
+[15:25:35] Stack:
+[15:25:35]  613cec00 61880020 00000000 00000000
+[15:25:35]  a08b3f30 a0803c90 6135d320 6011e860
+[15:25:35]  a0803cd0 61139580 60c26488 602cbf4f
+[15:25:35] Call Trace:
+[15:25:35]  [<6011e860>] ? ktime_get_snapshot_id+0x380/0x380
+[15:25:35]  [<602cbf4f>] ? kunit_try_run_case+0x7f/0x100
+[15:25:35]  [<602ce270>] ? kunit_mem_assert_format+0x170/0x170
+[15:25:35]  [<602ce286>] ? kunit_generic_run_threadfn_adapter+0x16/0x30
+[15:25:35]  [<600cebba>] ? kthread+0xea/0x150
+[15:25:35]  [<60091245>] ? new_thread_handler+0x45/0x60
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing expected subtest!
+[15:25:35] [CRASHED] 
+[15:25:35] [ERROR] Test: amdgpu_dm_irq: missing subtest result line!
+[15:25:35] # module: amdgpu_dm_irq_test
+[15:25:35] ================= [CRASHED] amdgpu_dm_irq ==================
+[15:25:35] ============================================================
+[15:25:35] Testing complete. Ran 156 tests: passed: 68, crashed: 88, errors: 89
+The kernel seems to have crashed; you can decode the stack traces with:
+$ scripts/decode_stacktrace.sh <work>/build-um/vmlinux <work>/build-um < <work>/build-um/test.log | tee <work>/build-um/decoded.log | ./tools/testing/kunit/kunit.py parse
+[15:25:35] Elapsed time: 0.117s
+
+# command: nice -n 10 ./tools/testing/kunit/kunit.py exec --build_dir=<work>/build-um amdgpu_dm_ism
+[15:25:35] Starting KUnit Kernel (1/1)...
+[15:25:35] ============================================================
+Running tests with:
+$ <work>/build-um/linux kunit.filter_glob=amdgpu_dm_ism kunit.enable=1 mem=1G console=tty kunit_shutdown=halt
+[15:25:35] =============== amdgpu_dm_ism (62 subtests) ================
+[15:25:35] [PASSED] dm_test_ism_next_state_running_enter_idle
+[15:25:35] [PASSED] dm_test_ism_next_state_running_begin_cursor
+[15:25:35] [PASSED] dm_test_ism_next_state_running_invalid
+[15:25:35] [PASSED] dm_test_ism_next_state_busy_enter_idle
+[15:25:35] [PASSED] dm_test_ism_next_state_busy_end_cursor
+[15:25:35] [PASSED] dm_test_ism_next_state_hyst_wait_exit_idle
+[15:25:35] [PASSED] dm_test_ism_next_state_hyst_wait_begin_cursor
+[15:25:35] [PASSED] dm_test_ism_next_state_hyst_wait_timer
+[15:25:35] [PASSED] dm_test_ism_next_state_hyst_wait_immediate
+[15:25:35] [PASSED] dm_test_ism_next_state_hyst_busy_exit_idle
+[15:25:35] [PASSED] dm_test_ism_next_state_hyst_busy_end_cursor
+[15:25:35] [PASSED] dm_test_ism_next_state_opt_idle_exit
+[15:25:35] [PASSED] dm_test_ism_next_state_opt_idle_begin_cursor
+[15:25:35] [PASSED] dm_test_ism_next_state_opt_idle_sso_timer
+[15:25:35] [PASSED] dm_test_ism_next_state_opt_idle_immediate
+[15:25:35] [PASSED] dm_test_ism_next_state_opt_idle_sso_exit
+[15:25:35] [PASSED] dm_test_ism_next_state_opt_idle_sso_cursor
+[15:25:35] [PASSED] dm_test_ism_next_state_aborted_immediate
+[15:25:35] [PASSED] dm_test_ism_next_state_aborted_invalid
+[15:25:35] [PASSED] dm_test_ism_sso_delay_null_stream
+[15:25:35] [PASSED] dm_test_ism_sso_delay_zero_frames
+[15:25:35] [PASSED] dm_test_ism_sso_delay_1080p60_3frames
+[15:25:35] [PASSED] dm_test_ism_sso_delay_4k60_1frame
+[15:25:35] [PASSED] dm_test_ism_idle_delay_null_stream
+[15:25:35] [PASSED] dm_test_ism_idle_delay_zero_filter_frames
+[15:25:35] [PASSED] dm_test_ism_idle_delay_zero_entry_count
+[15:25:35] [PASSED] dm_test_ism_idle_delay_zero_delay_frames
+[15:25:35] [PASSED] dm_test_ism_idle_delay_no_short_idles
+[15:25:35] [PASSED] dm_test_ism_idle_delay_enough_short_idles
+[15:25:35] [PASSED] dm_test_ism_idle_delay_wraps_around_buffer
+[15:25:35] [PASSED] dm_test_ism_idle_delay_old_history_cutoff
+[15:25:35] [PASSED] dm_test_ism_idle_delay_mixed_durations
+[15:25:35] [PASSED] dm_test_ism_idle_delay_entry_count_exceeds_history_size
+[15:25:35] [PASSED] dm_test_ism_init_sets_initial_state
+[15:25:35] [PASSED] dm_test_ism_flush_after_init
+[15:25:35] [PASSED] dm_test_ism_set_last_idle_ts_updates_timestamp
+[15:25:35] [PASSED] dm_test_ism_insert_record_basic
+[15:25:35] [PASSED] dm_test_ism_insert_record_wraps_around
+[15:25:35] [PASSED] dm_test_ism_trigger_event_valid_transition
+[15:25:35] [PASSED] dm_test_ism_trigger_event_invalid_transition
+[15:25:35] [PASSED] dm_test_dispatch_next_event_hyst_wait_no_delay
+[15:25:35] [PASSED] dm_test_dispatch_next_event_hyst_wait_with_delay
+[15:25:35] [PASSED] dm_test_dispatch_next_event_opt_idle_no_sso_delay
+[15:25:35] [PASSED] dm_test_dispatch_next_event_opt_idle_with_sso_delay
+[15:25:35] [PASSED] dm_test_dispatch_next_event_timer_aborted
+[15:25:35] [PASSED] dm_test_dispatch_next_event_no_action_state
+[15:25:35] [PASSED] dm_test_ism_commit_event_no_state
+[15:25:35] [PASSED] dm_test_ism_commit_event_cursor_transition
+[15:25:35] [PASSED] dm_test_ism_commit_event_invalid_event
+[15:25:35] [PASSED] dm_test_ism_force_full_power
+[15:25:35] [PASSED] dm_test_ism_disable_enable_cycle
+[15:25:35] [PASSED] dm_test_ism_dispatch_hysteresis_schedule_and_cancel
+[15:25:35] [PASSED] dm_test_ism_dispatch_optimized_idle_defers_sso
+[15:25:35] [PASSED] dm_test_ism_commit_allows_idle_on_optimized_idle
+[15:25:35] [PASSED] dm_test_ism_commit_enables_sso_on_optimized_idle_sso
+[15:25:35] [PASSED] dm_test_ism_commit_disallows_idle_on_timer_aborted
+[15:25:35] [PASSED] dm_test_ism_cursor_in_hysteresis_disallows_idle
+[15:25:35] [PASSED] dm_test_ism_cursor_in_full_power_leaves_idle
+[15:25:35] [PASSED] dm_test_ism_exit_from_optimized_idle_disallows_idle
+[15:25:35] [PASSED] dm_test_ism_exit_from_sso_disallows_idle
+[15:25:35] [PASSED] dm_test_ism_delayed_work_runs_timer_elapsed
+[15:25:35] [PASSED] dm_test_ism_sso_delayed_work_runs_sso_elapsed
+[15:25:35] ================== [PASSED] amdgpu_dm_ism ==================
+[15:25:35] ============================================================
+[15:25:35] Testing complete. Ran 62 tests: passed: 62
+[15:25:36] Elapsed time: 0.118s
+
+# command: nice -n 10 ./tools/testing/kunit/kunit.py exec --build_dir=<work>/build-um amdgpu_dm_mst_types
+[15:25:36] Starting KUnit Kernel (1/1)...
+[15:25:36] ============================================================
+Running tests with:
+$ <work>/build-um/linux kunit.filter_glob=amdgpu_dm_mst_types kunit.enable=1 mem=1G console=tty kunit_shutdown=halt
+[15:25:36] ============ amdgpu_dm_mst_types (112 subtests) ============
+[15:25:36] [PASSED] dm_mst_test_needs_dsc_aux_workaround_match
+[15:25:36] [PASSED] dm_mst_test_needs_dsc_aux_workaround_rev12
+[15:25:36] [PASSED] dm_mst_test_needs_dsc_aux_workaround_wrong_dev_id
+[15:25:36] [PASSED] dm_mst_test_needs_dsc_aux_workaround_wrong_rev
+[15:25:36] [PASSED] dm_mst_test_needs_dsc_aux_workaround_low_sink_count
+[15:25:36] [PASSED] dm_mst_test_needs_dsc_aux_workaround_zero_sink_count
+[15:25:36] [PASSED] dm_mst_test_pbn_divider_null_link
+[15:25:36] [PASSED] dm_mst_test_pbn_divider_uses_link_bandwidth
+[15:25:36] [PASSED] dm_mst_test_reset_connector_setting
+[15:25:36] [PASSED] dm_mst_test_retrieve_downstream_no_aux
+[15:25:36] [PASSED] dm_mst_test_retrieve_downstream_present
+[15:25:36] [PASSED] dm_mst_test_retrieve_downstream_aux_error
+[15:25:36] [PASSED] dm_mst_test_retrieve_branch_no_parent
+[15:25:36] [PASSED] dm_mst_test_retrieve_branch_reads_oui
+[15:25:36] [PASSED] dm_mst_test_aux_result_success
+[15:25:36] [PASSED] dm_mst_test_aux_result_eio
+[15:25:36] [PASSED] dm_mst_test_aux_result_ebusy
+[15:25:36] [PASSED] dm_mst_test_aux_result_timeout
+[15:25:36] [PASSED] dm_mst_test_aux_transfer_native_read
+[15:25:36] [PASSED] dm_mst_test_aux_transfer_native_write
+[15:25:36] [PASSED] dm_mst_test_aux_transfer_partial_write
+[15:25:36] [PASSED] dm_mst_test_aux_transfer_error_result
+[15:25:36] [PASSED] dm_mst_test_aux_transfer_hpd_discon_quirk
+[15:25:36] [PASSED] dm_mst_test_aux_transfer_non_ack_reply
+[15:25:36] [PASSED] dm_mst_test_aux_transfer_oversized
+[15:25:36] [PASSED] dm_mst_test_fill_payload_flags_native_write
+[15:25:36] [PASSED] dm_mst_test_fill_payload_flags_native_read
+[15:25:36] [PASSED] dm_mst_test_fill_payload_flags_i2c_read_mot
+[15:25:36] [PASSED] dm_mst_test_fill_payload_flags_write_status
+[15:25:36] [PASSED] dm_mst_test_msg_ready_mask
+[15:25:36] [PASSED] dm_mst_test_select_esi_dpcd_legacy
+[15:25:36] [PASSED] dm_mst_test_select_esi_dpcd_esi
+[15:25:36] [PASSED] dm_mst_test_sideband_msg_ready_no_ready_bits
+[15:25:36] [PASSED] dm_mst_test_sideband_msg_ready_read_error
+[15:25:36] [PASSED] dm_mst_test_sideband_msg_ready_without_mst_state
+[15:25:36] [PASSED] dm_mst_test_sideband_msg_ready_acks_down_rep
+[15:25:37] [PASSED] dm_mst_test_sideband_msg_ready_ack_write_fails
+[15:25:37] [PASSED] dm_mst_test_down_rep_msg_ready_wrapper
+[15:25:37] [PASSED] dm_mst_test_initialize_dp_connector_edp
+[15:25:37] [PASSED] dm_mst_test_initialize_dp_connector_mst
+[15:25:37] [PASSED] dm_mst_test_atomic_best_encoder
+[15:25:37] [PASSED] dm_mst_test_create_fake_mst_encoders
+[15:25:37] [PASSED] dm_mst_test_add_mst_connector_creates
+[15:25:37] [PASSED] dm_mst_test_add_mst_connector_inherits_props
+[15:25:37] [PASSED] dm_mst_test_add_mst_connector_init_fails
+[15:25:37] [PASSED] dm_mst_test_atomic_check_no_old_crtc
+[15:25:37] [PASSED] dm_mst_test_detect_unregistered
+[15:25:37] [PASSED] dm_mst_test_detect_reads_port_dpcd_rev
+[15:25:38] [PASSED] dm_mst_test_detect_unknown_dpcd_rev
+[15:25:38] [PASSED] dm_mst_test_detect_dpcd_read_error
+[15:25:38] [PASSED] dm_mst_test_detect_disconnect_releases_sink
+[15:25:38] [PASSED] dm_mst_test_get_modes_no_edid_adds_default_sink
+[15:25:38] [PASSED] dm_mst_test_get_modes_no_edid_sink_alloc_fails
+[15:25:38] [PASSED] dm_mst_test_get_modes_no_edid_keeps_existing_sink
+[15:25:38] [PASSED] dm_mst_test_get_modes_cached_edid_replaces_virtual_sink
+[15:25:38] [PASSED] dm_mst_test_get_modes_cached_edid_sink_alloc_fails
+[15:25:38] [PASSED] dm_mst_test_get_modes_restores_hdcp_properties
+[15:25:38] [PASSED] dm_mst_test_get_modes_reads_remote_edid
+[15:25:38] [PASSED] dm_mst_test_connector_late_register
+[15:25:38] [PASSED] dm_mst_test_connector_early_unregister_no_sink
+[15:25:38] [PASSED] dm_mst_test_connector_early_unregister_releases_sink
+[15:25:38] [PASSED] dm_mst_test_connector_destroy_no_sink
+[15:25:38] [PASSED] dm_mst_test_connector_destroy_releases_sink
+[15:25:38] ============= dm_mst_test_link_current_set_bw  =============
+[15:25:38] [PASSED] hbr2_8b_10b
+[15:25:38] [PASSED] uhbr10
+[15:25:38] [PASSED] uhbr13_5
+[15:25:38] [PASSED] uhbr20
+[15:25:38] [PASSED] unlisted_uhbr_rate
+[15:25:38] [PASSED] unknown_encoding
+[15:25:38] [PASSED] dpcd_read_error
+[15:25:38] ========= [PASSED] dm_mst_test_link_current_set_bw =========
+[15:25:38] ============= dm_mst_test_synaptics_cascaded  ==============
+[15:25:38] [PASSED] cascaded_hub
+[15:25:38] [PASSED] wrong_dev_id
+[15:25:38] [PASSED] not_panamera
+[15:25:38] [PASSED] not_cascaded
+[15:25:38] [PASSED] dpcd_read_error
+[15:25:38] ========= [PASSED] dm_mst_test_synaptics_cascaded ==========
+[15:25:38] [PASSED] dm_mst_test_validate_dsc_caps_no_aux
+[15:25:38] [PASSED] dm_mst_test_validate_dsc_caps_aux_workaround
+[15:25:39] [PASSED] dm_mst_test_validate_dsc_caps_cascaded_hub
+[15:25:39] [PASSED] dm_mst_test_validate_dsc_caps_read_error
+[15:25:39] [PASSED] dm_mst_test_validate_dsc_caps_unsupported
+[15:25:39] [PASSED] dm_mst_test_port_mode_fits_without_dsc
+[15:25:39] [PASSED] dm_mst_test_port_mode_no_dsc_aux
+[15:25:39] [PASSED] dm_mst_test_port_mode_no_common_dsc_config
+[15:25:39] [PASSED] dm_mst_test_port_mode_dsc_passthrough_fits
+[15:25:39] [PASSED] dm_mst_test_port_mode_dsc_passthrough_too_narrow
+[15:25:39] [PASSED] dm_mst_test_port_mode_last_link_too_slow
+[15:25:39] [PASSED] dm_mst_test_port_mode_last_link_cached_bw
+[15:25:39] [PASSED] dm_mst_test_port_mode_last_link_synaptics_quirk
+[15:25:39] [PASSED] dm_mst_test_port_mode_upstream_vc_too_small
+[15:25:39] [PASSED] dm_mst_test_port_mode_branch_throughput_exceeded
+[15:25:39] [PASSED] dm_mst_test_conv_frl_bw_no_pcon_support
+[15:25:39] [PASSED] dm_mst_test_conv_frl_bw_not_hdmi_port
+[15:25:39] [PASSED] dm_mst_test_conv_frl_bw_sink_without_frl
+[15:25:39] [PASSED] dm_mst_test_conv_frl_bw_bottleneck
+[15:25:39] [PASSED] dm_mst_test_log_dsc_params
+[15:25:39] [PASSED] dm_mst_test_find_crtc_index_matches
+[15:25:39] [PASSED] dm_mst_test_find_crtc_index_no_match
+[15:25:39] ============ dm_mst_test_dsc_precompute_needed  ============
+[15:25:39] [PASSED] no_connector
+[15:25:39] [PASSED] dsc_hub
+[15:25:39] [PASSED] dsc_passthrough_hub
+[15:25:39] [PASSED] sst_link
+[15:25:39] [PASSED] mst_without_dsc
+[15:25:39] [PASSED] no_stream
+[15:25:39] ======== [PASSED] dm_mst_test_dsc_precompute_needed ========
+[15:25:39] [PASSED] dm_mst_test_recompute_not_mst_branch
+[15:25:39] [PASSED] dm_mst_test_recompute_legacy_hub_without_dsc
+[15:25:39] [PASSED] dm_mst_test_recompute_no_stream_on_link
+[15:25:39] [PASSED] dm_mst_test_recompute_on_mode_change
+[15:25:39] [PASSED] dm_mst_test_recompute_unchanged_stream
+[15:25:39] [PASSED] dm_mst_test_recompute_stream_removed
+[15:25:39] [PASSED] dm_mst_test_recompute_stream_without_connector
+[15:25:39] [PASSED] dm_mst_test_recompute_connector_without_crtc
+[15:25:39] [PASSED] dm_mst_test_compute_configs_skips_sst
+[15:25:39] [PASSED] dm_mst_test_compute_configs_skips_incomplete
+[15:25:39] [PASSED] dm_mst_test_compute_configs_remove_stream_fails
+[15:25:39] [PASSED] dm_mst_test_compute_configs_no_recompute
+[15:25:39] [PASSED] dm_mst_test_pre_validate_dsc_not_needed
+[15:25:39] [PASSED] dm_mst_test_pre_compute_configs_skips_sst
+[15:25:39] [PASSED] dm_mst_test_pre_compute_configs_skips_incomplete
+[15:25:39] [PASSED] dm_mst_test_pre_compute_configs_no_recompute
+[15:25:39] [PASSED] dm_mst_test_dsc_link_fits_uncompressed
+[15:25:39] [PASSED] dm_mst_test_dsc_link_enables_compression
+[15:25:39] [PASSED] dm_mst_test_dsc_link_out_of_slots
+[15:25:39] [PASSED] dm_mst_test_dsc_link_forced_dsc
+[15:25:39] [PASSED] dm_mst_test_dsc_link_forced_dsc_stays_on
+[15:25:39] [PASSED] dm_mst_test_dsc_link_bpp_overwrite
+[15:25:39] [PASSED] dm_mst_test_dsc_link_compression_disabled
+[15:25:39] [PASSED] dm_mst_test_dsc_link_bpp_between_limits
+[15:25:39] =============== [PASSED] amdgpu_dm_mst_types ===============
+[15:25:39] ============================================================
+[15:25:39] Testing complete. Ran 127 tests: passed: 127
+[15:25:39] Elapsed time: 2.973s
+
+# command: nice -n 10 ./tools/testing/kunit/kunit.py exec --build_dir=<work>/build-um amdgpu_dm_plane
+[15:25:39] Starting KUnit Kernel (1/1)...
+[15:25:39] ============================================================
+Running tests with:
+$ <work>/build-um/linux kunit.filter_glob=amdgpu_dm_plane kunit.enable=1 mem=1G console=tty kunit_shutdown=halt
+[15:25:39] ============== amdgpu_dm_plane (68 subtests) ===============
+[15:25:39] [PASSED] dm_test_plane_is_video_format_known_video
+[15:25:39] [PASSED] dm_test_get_format_info
+[15:25:39] [PASSED] dm_test_fill_blending_pixel_blend_modes
+[15:25:39] [PASSED] dm_test_fill_blending_global_alpha
+[15:25:39] [PASSED] dm_test_modifier_has_dcc
+[15:25:39] [PASSED] dm_test_modifier_gfx9_swizzle_mode
+[15:25:39] [PASSED] dm_test_get_plane_formats
+[15:25:39] [PASSED] dm_test_get_plane_modifiers
+[15:25:39] [PASSED] dm_test_get_plane_modifiers_gfx6
+[15:25:39] [PASSED] dm_test_get_plane_modifiers_gfx9
+[15:25:39] [PASSED] dm_test_get_plane_modifiers_rv
+[15:25:39] [PASSED] dm_test_get_plane_modifiers_gfx10_and_gfx12
+[15:25:39] [PASSED] dm_test_get_plane_modifiers_gfx11_64k_first
+[15:25:39] [PASSED] dm_test_get_plane_modifiers_gfx11_256k_first
+[15:25:39] [PASSED] dm_test_fill_dc_scaling_info
+[15:25:39] [PASSED] dm_test_fill_dc_scaling_info_nv12_dcn1x
+[15:25:39] [PASSED] dm_test_fill_dc_scaling_info_plane_caps
+[15:25:39] [PASSED] dm_test_get_min_max_dc_plane_scaling
+[15:25:39] [PASSED] dm_test_fill_plane_buffer_attributes_video
+[15:25:39] [PASSED] dm_test_fill_plane_buffer_attributes_gfx12
+[15:25:39] [PASSED] dm_test_fill_plane_buffer_attributes_gfx6
+[15:25:39] [PASSED] dm_test_get_cursor_position
+[15:25:39] [PASSED] dm_test_format_mod_supported
+[15:25:39] [PASSED] dm_test_format_mod_supported_d_swizzle_reject
+[15:25:39] [PASSED] dm_test_format_mod_supported_gfx6
+[15:25:39] [PASSED] dm_test_fill_gfx12_plane_attributes_dcc_blocks
+[15:25:39] [PASSED] dm_test_fill_gfx12_plane_attributes_validate_fails
+[15:25:39] [PASSED] dm_test_fill_gfx9_plane_attributes_from_modifiers
+[15:25:39] [PASSED] dm_test_fill_gfx9_plane_attributes_dcc
+[15:25:39] [PASSED] dm_test_fill_gfx9_plane_attributes_validate_fails
+[15:25:39] [PASSED] dm_test_fill_gfx9_plane_attributes_dcc_ind_blk
+[15:25:39] [PASSED] dm_test_helper_check_state_viewport_rejects
+[15:25:39] [PASSED] dm_test_helper_check_state_scaling_caps
+[15:25:39] [PASSED] dm_test_helper_prepare_fb_no_fb
+[15:25:39] [PASSED] dm_test_helper_cleanup_fb_no_fb
+[15:25:39] [PASSED] dm_test_handle_cursor_update_no_fb
+[15:25:39] [PASSED] dm_test_handle_cursor_update_disabled
+[15:25:39] [PASSED] dm_test_handle_cursor_update_no_stream
+[15:25:39] [PASSED] dm_test_atomic_async_update_copies_state
+[15:25:39] [PASSED] dm_test_atomic_async_check_rejects
+[15:25:39] [PASSED] dm_test_atomic_async_check_overlay_cursor
+[15:25:39] [PASSED] dm_test_atomic_check_no_dc_state
+[15:25:39] [PASSED] dm_test_atomic_check_missing_crtc_state
+[15:25:39] [PASSED] dm_test_atomic_check_rejects
+[15:25:39] [PASSED] dm_test_atomic_check_success
+[15:25:39] [PASSED] dm_test_panic_flush_no_dc_state
+[15:25:39] [PASSED] dm_test_panic_flush_disables_dcc
+[15:25:39] [PASSED] dm_test_plane_create_state_initializes_state
+[15:25:39] [PASSED] dm_test_plane_duplicate_state_copies_fields
+[15:25:39] [PASSED] dm_test_plane_duplicate_state_copies_resources
+[15:25:39] [PASSED] dm_test_plane_destroy_state_minimal
+[15:25:39] [PASSED] dm_test_plane_destroy_state_releases_resources
+[15:25:39] [PASSED] dm_test_add_modifier_appends_and_grows
+[15:25:39] [PASSED] dm_test_add_modifier_failure_paths
+[15:25:39] [PASSED] dm_test_add_modifier_dedup
+[15:25:39] [PASSED] dm_test_fill_gfx6_tiling_info_from_modifier
+[15:25:39] [PASSED] dm_test_get_gfx6_tile_idx
+[15:25:39] [PASSED] dm_test_calc_gfx7_tile_split
+[15:25:39] [PASSED] dm_test_get_gfx7_macro_tile_idx
+[15:25:39] [PASSED] dm_test_calc_gfx6_mod
+[15:25:39] [PASSED] dm_test_gfx6_format_mod_supported
+[15:25:39] [PASSED] dm_test_fill_gfx9_tiling_info_from_device
+[15:25:39] [PASSED] dm_test_fill_gfx9_tiling_info_from_modifier
+[15:25:39] [PASSED] dm_test_validate_dcc_early_exits
+[15:25:39] [PASSED] dm_test_validate_dcc_rejects_from_cap
+[15:25:39] [PASSED] dm_test_validate_dcc_success_and_scan_mapping
+[15:25:39] [PASSED] dm_test_plane_init_creates_optional_properties
+[15:25:39] [PASSED] dm_test_plane_init_creates_color_pipeline
+[15:25:39] ================= [PASSED] amdgpu_dm_plane =================
+[15:25:39] ============================================================
+[15:25:39] Testing complete. Ran 68 tests: passed: 68
+[15:25:39] Elapsed time: 0.088s
+
+# command: nice -n 10 ./tools/testing/kunit/kunit.py exec --build_dir=<work>/build-um amdgpu_dm_pp_smu
+[15:25:39] Starting KUnit Kernel (1/1)...
+[15:25:39] ============================================================
+Running tests with:
+$ <work>/build-um/linux kunit.filter_glob=amdgpu_dm_pp_smu kunit.enable=1 mem=1G console=tty kunit_shutdown=halt
+[15:25:39] ============== amdgpu_dm_pp_smu (86 subtests) ==============
+[15:25:39] [PASSED] dm_test_default_clock_levels_display
+[15:25:39] [PASSED] dm_test_default_clock_levels_engine
+[15:25:39] [PASSED] dm_test_default_clock_levels_memory
+[15:25:39] [PASSED] dm_test_default_clock_levels_unknown
+[15:25:39] [PASSED] dm_test_dc_to_pp_clock_type_display
+[15:25:39] [PASSED] dm_test_dc_to_pp_clock_type_engine
+[15:25:39] [PASSED] dm_test_dc_to_pp_clock_type_memory
+[15:25:39] [PASSED] dm_test_dc_to_pp_clock_type_dcefclk
+[15:25:39] [PASSED] dm_test_dc_to_pp_clock_type_dcfclk
+[15:25:39] [PASSED] dm_test_dc_to_pp_clock_type_pixelclk
+[15:25:39] [PASSED] dm_test_dc_to_pp_clock_type_fclk
+[15:25:39] [PASSED] dm_test_dc_to_pp_clock_type_phyclk
+[15:25:39] [PASSED] dm_test_dc_to_pp_clock_type_dppclk
+[15:25:39] [PASSED] dm_test_dc_to_pp_clock_type_invalid
+[15:25:39] [PASSED] dm_test_pp_to_dc_clock_levels_within_limit
+[15:25:39] [PASSED] dm_test_pp_to_dc_clock_levels_caps_at_max
+[15:25:39] [PASSED] dm_test_pp_to_dc_clock_levels_latency_within_limit
+[15:25:39] [PASSED] dm_test_pp_to_dc_clock_levels_latency_caps_at_max
+[15:25:39] [PASSED] dm_test_pp_to_dc_clock_levels_voltage_within_limit
+[15:25:39] [PASSED] dm_test_pp_to_dc_clock_levels_voltage_caps_at_max
+[15:25:39] [PASSED] dm_test_get_funcs_rv
+[15:25:39] [PASSED] dm_test_get_funcs_rv_101
+[15:25:39] [PASSED] dm_test_get_funcs_nv
+[15:25:39] [PASSED] dm_test_get_funcs_rn
+[15:25:39] [PASSED] dm_test_get_funcs_unsupported
+[15:25:39] [PASSED] dm_test_apply_display_requirements_dpm_disabled
+[15:25:39] [PASSED] dm_test_apply_clock_for_voltage_invalid_type
+[15:25:39] [PASSED] dm_test_build_pm_display_cfg_scalar_fields
+[15:25:39] [PASSED] dm_test_build_pm_display_cfg_per_display
+[15:25:39] [PASSED] dm_test_build_wm_clock_ranges_dmif
+[15:25:39] [PASSED] dm_test_build_wm_clock_ranges_mcif
+[15:25:39] [PASSED] dm_test_cap_clock_levels_engine_caps
+[15:25:39] [PASSED] dm_test_cap_clock_levels_engine_first_exceeds
+[15:25:39] [PASSED] dm_test_cap_clock_levels_memory_caps
+[15:25:39] [PASSED] dm_test_cap_clock_levels_within_limit
+[15:25:39] [PASSED] dm_test_cap_clock_levels_other_type
+[15:25:39] [PASSED] dm_test_nv_clock_id_dispclk
+[15:25:39] [PASSED] dm_test_nv_clock_id_phyclk
+[15:25:39] [PASSED] dm_test_nv_clock_id_pixelclk
+[15:25:39] [PASSED] dm_test_nv_clock_id_invalid
+[15:25:39] [PASSED] dm_test_apply_display_requirements_dpm_enabled
+[15:25:39] [PASSED] dm_test_get_clock_levels_by_type_dpm_error
+[15:25:39] [PASSED] dm_test_get_clock_levels_by_type_success
+[15:25:39] [PASSED] dm_test_get_clock_levels_by_type_validation_fallback
+[15:25:39] [PASSED] dm_test_get_clock_levels_with_latency_success
+[15:25:39] [PASSED] dm_test_get_clock_levels_with_latency_failure
+[15:25:39] [PASSED] dm_test_get_clock_levels_with_voltage_success
+[15:25:39] [PASSED] dm_test_get_clock_levels_with_voltage_failure
+[15:25:39] [PASSED] dm_test_notify_wm_clock_changes_polaris
+[15:25:39] [PASSED] dm_test_notify_wm_clock_changes_non_polaris
+[15:25:39] [PASSED] dm_test_apply_clock_for_voltage_success
+[15:25:39] [PASSED] dm_test_apply_clock_for_voltage_eopnotsupp
+[15:25:39] [PASSED] dm_test_apply_clock_for_voltage_fail
+[15:25:39] [PASSED] dm_test_nv_set_display_count_ok
+[15:25:39] [PASSED] dm_test_nv_set_display_count_unsupported
+[15:25:39] [PASSED] dm_test_nv_set_display_count_fail
+[15:25:39] [PASSED] dm_test_nv_set_voltage_by_freq_ok
+[15:25:39] [PASSED] dm_test_nv_set_voltage_by_freq_invalid_id
+[15:25:39] [PASSED] dm_test_nv_pstate_handshake_ok
+[15:25:39] [PASSED] dm_test_nv_pstate_handshake_fail
+[15:25:39] [PASSED] dm_test_rn_get_dpm_clock_table_ok
+[15:25:39] [PASSED] dm_test_rn_get_dpm_clock_table_unsupported
+[15:25:39] [PASSED] dm_test_rn_get_dpm_clock_table_fail
+[15:25:39] [PASSED] dm_test_rv_set_wm_ranges
+[15:25:39] [PASSED] dm_test_rv_set_pme_wa_enable
+[15:25:39] [PASSED] dm_test_rv_set_active_display_count
+[15:25:39] [PASSED] dm_test_rv_set_min_deep_sleep_dcfclk
+[15:25:39] [PASSED] dm_test_rv_set_hard_min_dcefclk_by_freq
+[15:25:39] [PASSED] dm_test_rv_set_hard_min_fclk_by_freq
+[15:25:39] [PASSED] dm_test_nv_set_wm_ranges
+[15:25:39] [PASSED] dm_test_nv_set_min_deep_sleep_dcfclk_ok
+[15:25:39] [PASSED] dm_test_nv_set_min_deep_sleep_dcfclk_unsupported
+[15:25:39] [PASSED] dm_test_nv_set_min_deep_sleep_dcfclk_fail
+[15:25:39] [PASSED] dm_test_nv_set_hard_min_dcefclk_ok
+[15:25:39] [PASSED] dm_test_nv_set_hard_min_dcefclk_unsupported
+[15:25:39] [PASSED] dm_test_nv_set_hard_min_dcefclk_fail
+[15:25:39] [PASSED] dm_test_nv_set_hard_min_uclk_ok
+[15:25:39] [PASSED] dm_test_nv_set_hard_min_uclk_unsupported
+[15:25:39] [PASSED] dm_test_nv_set_hard_min_uclk_fail
+[15:25:39] [PASSED] dm_test_nv_get_max_sustainable_clocks_ok
+[15:25:39] [PASSED] dm_test_nv_get_max_sustainable_clocks_unsupported
+[15:25:39] [PASSED] dm_test_nv_get_max_sustainable_clocks_fail
+[15:25:39] [PASSED] dm_test_nv_get_uclk_dpm_states_ok
+[15:25:39] [PASSED] dm_test_nv_get_uclk_dpm_states_unsupported
+[15:25:39] [PASSED] dm_test_nv_get_uclk_dpm_states_fail
+[15:25:39] [PASSED] dm_test_smu_write_watermarks_table_default
+[15:25:39] ================ [PASSED] amdgpu_dm_pp_smu =================
+[15:25:39] ============================================================
+[15:25:39] Testing complete. Ran 86 tests: passed: 86
+[15:25:39] Elapsed time: 0.121s
+
+# command: nice -n 10 ./tools/testing/kunit/kunit.py exec --build_dir=<work>/build-um amdgpu_dm_psr
+[15:25:39] Starting KUnit Kernel (1/1)...
+[15:25:39] ============================================================
+Running tests with:
+$ <work>/build-um/linux kunit.filter_glob=amdgpu_dm_psr kunit.enable=1 mem=1G console=tty kunit_shutdown=halt
+[15:25:39] =============== amdgpu_dm_psr (39 subtests) ================
+[15:25:39] [PASSED] dm_test_link_supports_psrsu_no_dmcub
+[15:25:39] [PASSED] dm_test_link_supports_psrsu_old_dcn
+[15:25:39] [PASSED] dm_test_link_supports_psrsu_panel_unsupported
+[15:25:39] [PASSED] dm_test_link_supports_psrsu_missing_alpm
+[15:25:39] [PASSED] dm_test_link_supports_psrsu_missing_y_coordinate
+[15:25:39] [PASSED] dm_test_link_supports_psrsu_missing_granularity
+[15:25:39] [PASSED] dm_test_link_supports_psrsu_debug_mask_disabled
+[15:25:39] [PASSED] dm_test_link_supports_psrsu_temporarily_disabled
+[15:25:39] [PASSED] dm_test_set_psr_caps_null_link
+[15:25:39] [PASSED] dm_test_set_psr_caps_null_connector
+[15:25:39] [PASSED] dm_test_set_psr_caps_no_dmub_psr
+[15:25:39] [PASSED] dm_test_set_psr_caps_non_edp
+[15:25:39] [PASSED] dm_test_set_psr_caps_disconnected
+[15:25:39] [PASSED] dm_test_set_psr_caps_no_dpcd_psr
+[15:25:39] [PASSED] dm_test_set_psr_caps_edp1_disabled
+[15:25:39] [PASSED] dm_test_set_psr_caps_success_psr1
+[15:25:39] [PASSED] dm_test_psr_fill_caps_version_1
+[15:25:39] [PASSED] dm_test_psr_fill_caps_version_su1
+[15:25:39] [PASSED] dm_test_psr_fill_caps_version_unsupported
+[15:25:39] [PASSED] dm_test_psr_fill_caps_setup_time_zero
+[15:25:39] [PASSED] dm_test_psr_fill_caps_setup_time_mid
+[15:25:39] [PASSED] dm_test_psr_fill_caps_setup_time_max
+[15:25:39] [PASSED] dm_test_psr_fill_caps_link_training_required
+[15:25:39] [PASSED] dm_test_psr_fill_caps_link_training_not_required
+[15:25:39] [PASSED] dm_test_psr_fill_caps_dpcd_fields
+[15:25:39] [PASSED] dm_test_psr_fill_caps_dpcd_fields_unset
+[15:25:39] [PASSED] dm_test_psr_fill_caps_rate_control_always_zero
+[15:25:39] [PASSED] dm_test_psr_fill_caps_power_opts_z10_always_set
+[15:25:39] [PASSED] dm_test_psr_fill_caps_power_opts_smu_opt_set
+[15:25:39] [PASSED] dm_test_psr_set_event_null_stream
+[15:25:39] [PASSED] dm_test_psr_set_event_null_link
+[15:25:39] [PASSED] dm_test_psr_set_event_psr_not_enabled
+[15:25:39] [PASSED] dm_test_psr_set_event_get_event_fails
+[15:25:39] [PASSED] dm_test_psr_set_event_already_set
+[15:25:39] [PASSED] dm_test_psr_set_event_updates_event
+[15:25:39] [PASSED] dm_test_psr_is_active_allowed_no_streams
+[15:25:39] [PASSED] dm_test_psr_is_active_allowed_null_link
+[15:25:39] [PASSED] dm_test_psr_is_active_allowed_requires_enabled_and_allowed
+[15:25:39] [PASSED] dm_test_psr_is_active_allowed_any_stream
+[15:25:39] ================== [PASSED] amdgpu_dm_psr ==================
+[15:25:39] ============================================================
+[15:25:39] Testing complete. Ran 39 tests: passed: 39
+[15:25:39] Elapsed time: 0.111s
+
+# command: nice -n 10 ./tools/testing/kunit/kunit.py exec --build_dir=<work>/build-um amdgpu_dm_quirks
+[15:25:40] Starting KUnit Kernel (1/1)...
+[15:25:40] ============================================================
+Running tests with:
+$ <work>/build-um/linux kunit.filter_glob=amdgpu_dm_quirks kunit.enable=1 mem=1G console=tty kunit_shutdown=halt
+[15:25:40] ============== amdgpu_dm_quirks (6 subtests) ===============
+[15:25:40] [PASSED] dm_test_quirks_aux_hpd_discon_reset
+[15:25:40] [PASSED] dm_test_quirks_edp0_on_dp1_reset
+[15:25:40] [PASSED] dm_test_quirks_no_dmi_match_both_false
+[15:25:40] [PASSED] dm_test_should_disable_stutter_match
+[15:25:40] [PASSED] dm_test_should_disable_stutter_no_match
+[15:25:40] [PASSED] dm_test_should_disable_stutter_revision_differs
+[15:25:40] ================ [PASSED] amdgpu_dm_quirks =================
+[15:25:40] ============================================================
+[15:25:40] Testing complete. Ran 6 tests: passed: 6
+[15:25:40] Elapsed time: 0.118s
+
+# command: nice -n 10 ./tools/testing/kunit/kunit.py exec --build_dir=<work>/build-um amdgpu_dm_replay
+[15:25:40] Starting KUnit Kernel (1/1)...
+[15:25:40] ============================================================
+Running tests with:
+$ <work>/build-um/linux kunit.filter_glob=amdgpu_dm_replay kunit.enable=1 mem=1G console=tty kunit_shutdown=halt
+[15:25:40] ============== amdgpu_dm_replay (27 subtests) ==============
+[15:25:40] [PASSED] dm_test_replay_supports_all_caps
+[15:25:40] [PASSED] dm_test_replay_no_freesync
+[15:25:40] [PASSED] dm_test_replay_no_vsdb_replay_mode
+[15:25:40] [PASSED] dm_test_replay_edp_rev_too_low
+[15:25:40] [PASSED] dm_test_replay_no_alpm_aux_wake
+[15:25:40] [PASSED] dm_test_replay_no_adaptive_sync_sdp
+[15:25:40] [PASSED] dm_test_replay_zero_pixel_deviation
+[15:25:40] [PASSED] dm_test_replay_zero_max_deviation_line
+[15:25:40] [PASSED] dm_test_replay_both_deviations_zero
+[15:25:40] [PASSED] dm_test_replay_set_caps_already_supported
+[15:25:40] [PASSED] dm_test_replay_set_caps_non_embedded_signal
+[15:25:40] [PASSED] dm_test_replay_set_caps_disallowed_by_panel
+[15:25:40] [PASSED] dm_test_replay_set_caps_link_not_supported
+[15:25:40] [PASSED] dm_test_replay_set_caps_missing_dmub_srv
+[15:25:40] [PASSED] dm_test_replay_set_caps_success
+[15:25:40] [PASSED] dm_test_replay_link_setup_null_stream
+[15:25:40] [PASSED] dm_test_replay_link_setup_null_link
+[15:25:40] [PASSED] dm_test_replay_link_setup_null_vrr_params
+[15:25:40] [PASSED] dm_test_replay_link_setup_not_supported
+[15:25:40] [PASSED] dm_test_replay_link_setup_already_enabled
+[15:25:40] [PASSED] dm_test_replay_link_setup_success
+[15:25:40] [PASSED] dm_test_replay_set_event_null_stream
+[15:25:40] [PASSED] dm_test_replay_set_event_null_link
+[15:25:40] [PASSED] dm_test_replay_set_event_feature_disabled
+[15:25:40] [PASSED] dm_test_replay_set_event_missing_power_module
+[15:25:40] [PASSED] dm_test_replay_set_event_already_set
+[15:25:40] [PASSED] dm_test_replay_set_event_already_clear
+[15:25:40] ================ [PASSED] amdgpu_dm_replay =================
+[15:25:40] ============================================================
+[15:25:40] Testing complete. Ran 27 tests: passed: 27
+[15:25:40] Elapsed time: 0.117s
+
+# command: nice -n 10 ./tools/testing/kunit/kunit.py exec --build_dir=<work>/build-um amdgpu_dm_services
+[15:25:40] Starting KUnit Kernel (1/1)...
+[15:25:40] ============================================================
+Running tests with:
+$ <work>/build-um/linux kunit.filter_glob=amdgpu_dm_services kunit.enable=1 mem=1G console=tty kunit_shutdown=halt
+[15:25:40] ============= amdgpu_dm_services (16 subtests) =============
+[15:25:40] [PASSED] dm_test_get_elapse_time_zero_delta
+[15:25:40] [PASSED] dm_test_get_elapse_time_positive_delta
+[15:25:40] [PASSED] dm_test_get_elapse_time_large_delta
+[15:25:40] [PASSED] dm_test_get_elapse_time_wraparound
+[15:25:40] [PASSED] dm_test_perf_trace_timestamp_basic
+[15:25:40] [PASSED] dm_test_trace_smu_enter_null_ctx
+[15:25:40] [PASSED] dm_test_trace_smu_enter_with_params
+[15:25:40] [PASSED] dm_test_trace_smu_exit_success_null_ctx
+[15:25:40] [PASSED] dm_test_trace_smu_exit_failure_null_ctx
+[15:25:40] [PASSED] dm_test_trace_smu_exit_with_response
+[15:25:40] [PASSED] dm_test_query_brightness_caps_null_ctx
+[15:25:40] [PASSED] dm_test_query_brightness_caps_null_caps
+[15:25:40] [PASSED] dm_test_query_brightness_caps_null_driver_ctx
+[15:25:40] [PASSED] dm_test_query_brightness_caps_lcd2_null_ctx
+[15:25:40] [PASSED] dm_test_query_brightness_caps_lcd1_success
+[15:25:40] [PASSED] dm_test_query_brightness_caps_non_lcd1_uses_second_slot
+[15:25:40] =============== [PASSED] amdgpu_dm_services ================
+[15:25:40] ============================================================
+[15:25:40] Testing complete. Ran 16 tests: passed: 16
+[15:25:40] Elapsed time: 0.108s
+
+# command: nice -n 10 ./tools/testing/kunit/kunit.py exec --build_dir=<work>/build-um amdgpu_dm_services_gpu_mem
+[15:25:40] Starting KUnit Kernel (1/1)...
+[15:25:40] ============================================================
+Running tests with:
+$ <work>/build-um/linux kunit.filter_glob=amdgpu_dm_services_gpu_mem kunit.enable=1 mem=1G console=tty kunit_shutdown=halt
+[15:25:40] ========= amdgpu_dm_services_gpu_mem (6 subtests) ==========
+[15:25:40] [PASSED] dm_test_allocate_gpu_mem_gart
+[15:25:40] [PASSED] dm_test_allocate_gpu_mem_frame_buffer
+[15:25:40] [PASSED] dm_test_allocate_gpu_mem_create_fails
+[15:25:40] [PASSED] dm_test_free_gpu_mem_matching
+[15:25:40] [PASSED] dm_test_free_gpu_mem_no_match
+[15:25:40] [PASSED] dm_test_free_gpu_mem_empty_list
+[15:25:40] =========== [PASSED] amdgpu_dm_services_gpu_mem ============
+[15:25:40] ============================================================
+[15:25:40] Testing complete. Ran 6 tests: passed: 6
+[15:25:40] Elapsed time: 0.069s
+
+# command: nice -n 10 ./tools/testing/kunit/kunit.py exec --build_dir=<work>/build-um amdgpu_dm_wb
+[15:25:41] Starting KUnit Kernel (1/1)...
+[15:25:41] ============================================================
+Running tests with:
+$ <work>/build-um/linux kunit.filter_glob=amdgpu_dm_wb kunit.enable=1 mem=1G console=tty kunit_shutdown=halt
+[15:25:41] ================ amdgpu_dm_wb (19 subtests) ================
+[15:25:41] [PASSED] dm_test_wb_atomic_check_no_job
+[15:25:41] [PASSED] dm_test_wb_atomic_check_no_fb
+[15:25:41] [PASSED] dm_test_wb_atomic_check_valid
+[15:25:41] [PASSED] dm_test_wb_atomic_check_size_mismatch
+[15:25:41] [PASSED] dm_test_wb_atomic_check_width_mismatch
+[15:25:41] [PASSED] dm_test_wb_atomic_check_height_mismatch
+[15:25:41] [PASSED] dm_test_wb_atomic_check_invalid_format
+[15:25:41] [PASSED] dm_test_wb_get_modes_returns_modes
+[15:25:41] [PASSED] dm_test_wb_get_modes_bounded_by_max
+[15:25:41] [PASSED] dm_test_wb_connector_init_success
+[15:25:41] [PASSED] dm_test_wb_prepare_job_no_fb
+[15:25:41] [PASSED] dm_test_wb_prepare_job_success
+[15:25:41] [PASSED] dm_test_wb_prepare_job_reserve_failure
+[15:25:41] [PASSED] dm_test_wb_prepare_job_fence_failure
+[15:25:41] [PASSED] dm_test_wb_prepare_job_pin_failure
+[15:25:41] [PASSED] dm_test_wb_prepare_job_gart_failure
+[15:25:41] [PASSED] dm_test_wb_cleanup_job_no_fb
+[15:25:41] [PASSED] dm_test_wb_cleanup_job_success
+[15:25:41] [PASSED] dm_test_wb_cleanup_job_reserve_failure
+[15:25:41] ================== [PASSED] amdgpu_dm_wb ===================
+[15:25:41] ============================================================
+[15:25:41] Testing complete. Ran 19 tests: passed: 19
+[15:25:41] Elapsed time: 0.073s
+
+# run seconds: 23
+# total: 25 suites, 1915 tests: passed 1811, failed 16, crashed 88
