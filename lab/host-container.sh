@@ -37,10 +37,15 @@ if [[ -n "$have" ]]; then
 fi
 reserve="${LAB_MEM_RESERVE_MB:-$(( total - limit + ${LAB_BUILD_MB:-1024} ))}"
 no_game() { [[ "${LAB_DURING_GAME:-0}" == 1 || -z "$(pc_games)" ]] || die "a game runs on this PC. The lab waits until it has ended (LAB_DURING_GAME=1 to start all the same)"; }
+room_for() {  # beside the commands of tools/capped.sh that run now
+  local busy; busy=$(pc_commands_mib)
+  (( busy == 0 || $1 + busy <= 8192 )) || die "commands of ours may use $busy MiB of this PC now (tools/capped.sh): with $1 more it would be over 8192. Wait until they have ended"
+}
 case "${1:-}" in
-  build) no_game; podman build --memory 4g --memory-swap 4g -t "$IMAGE" "$REPO/lab/host-container" ;;
+  build) no_game; [[ -z "$(pc_lab_mib)" ]] || die "the lab runs: 'stop' it first, both together would use too much memory"
+    room_for 4096; podman build --memory 4g --memory-swap 4g -t "$IMAGE" "$REPO/lab/host-container" ;;
   start)
-    no_game
+    no_game; room_for "$limit"
     DIR="$(realpath "${2:?DIR for the lab data}")"; [[ -d "$DIR" ]] || die "no folder $DIR"
     fs=$(findmnt -nro FSTYPE -T "$DIR"); case "$fs" in ext4|xfs|btrfs) ;; *) die "$DIR is on $fs; the lab needs ext4, xfs or btrfs" ;; esac
     free=$(df --output=avail -BG "$DIR" | tail -1 | tr -dc 0-9); (( free >= ${LAB_MIN_FREE_GB:-100} )) || die "only $free GB free at $DIR: is the lab's disk mounted? (LAB_MIN_FREE_GB=20 for a small try)"
@@ -61,9 +66,10 @@ case "${1:-}" in
       -v "$DIR:/srv/tgos-lab" -v "$DIR/containers:/var/lib/containers" -v "$DIR/var-tmp:/var/tmp" -v "$REPO:/work/tgos" "$IMAGE" >/dev/null
     state=""; for _ in $(seq 60); do state=$(podman exec "$NAME" systemctl is-system-running 2>/dev/null || true); [[ "$state" == running || "$state" == degraded ]] && break; sleep 1; done
     echo "$NAME: $state"; podman exec "$NAME" systemctl --failed --no-legend --plain || true ;;
-  again) no_game; podman start "$NAME" ;;
+  again) no_game; room_for "$limit"; podman start "$NAME" ;;
   run) shift; (( $# )) || die "run needs a command"
-    case "$* " in "bash " | *vm-stop.sh\ * | *vm-ssh.sh\ *) ;; *) no_game ;; esac
+    script=$1; [[ "$1" != bash ]] || script=${2:-}
+    case "$script" in "" | */vm-stop.sh | */vm-ssh.sh) ;; *) no_game ;; esac
     tty=-i; [[ ! -t 0 || ! -t 1 ]] || tty=-it
     exec podman exec "$tty" -w /work/tgos -e LAB_MEM_RESERVE_MB="$reserve" ${LAB_KEEP_FREE_MB:+-e "LAB_KEEP_FREE_MB=$LAB_KEEP_FREE_MB"} "$NAME" "$@" ;;
   stop) podman stop "$NAME" >/dev/null 2>&1 || true; podman rm -f "$NAME" >/dev/null 2>&1 || true; echo "$NAME stopped and removed" ;;

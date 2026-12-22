@@ -60,8 +60,8 @@ while :; do
   if (( size < MEM && size < min_mb )); then why="another VM to stop (the lab's VMs may use $budget MiB together)"
   elif (( keep && $(awk '/^MemAvailable:/ {print int($2 / 1024)}' /proc/meminfo) - size < keep )); then why="this PC's people to need less ($keep MiB stay free for them, LAB_KEEP_FREE_MB)"; fi
   [[ -n "$why" ]] || break
+  [[ "$why" == "$said" ]] || log "$NAME needs $MEM MiB: waiting up to ${max_wait}s for $why; running: $(vm_list | tr '\n' ';')"
   (( waited < max_wait )) || die "no memory for $NAME after ${max_wait}s of waiting for $why; running: $(vm_list | tr '\n' ';')"
-  [[ "$why" == "$said" ]] || log "$NAME needs $size MiB: waiting up to ${max_wait}s for $why; running: $(vm_list | tr '\n' ';')"
   said=$why; sleep 10; waited=$((waited + 10))
 done
 (( size == MEM )) || log "lab memory limit: $NAME starts with $size MiB instead of $MEM"

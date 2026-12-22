@@ -1,7 +1,7 @@
 """Work on a PC that people use must not take their memory (KI-326, D-281): the limit of the lab, a VM's place in the kernel's order, and tools/capped.sh.
 
 On 2026-12-22 a script without a limit took 27 GB on the owner's PC and froze a game, and the lab's VM stood at -900 there, so that the kernel would have ended the owner's
-programs before it (E-560). podman, systemd and QEMU are stand-ins here that write down what they are asked for; lab/edge-cases.py runs tools/capped.sh with the real systemd.
+programs before it (E-560). podman, systemd and QEMU are stand-ins here that write down what they are asked for.
 """
 import os
 import subprocess
@@ -87,6 +87,7 @@ def test_the_container_starts_with_its_limits(tmp_path):
     assert words[0] == "run" and "--oom-score-adj=1000" in words
     assert [words[words.index(option) + 1] for option in ("--memory", "--memory-swap")] == ["7168m", "7168m"]      # equal: no swap
     assert f"LAB_MEM_RESERVE_MB={31539 - 6144}" in words
+    assert "12288m" in lab(tmp_path, "start", tmp_path, LAB_MEMORY="12g")[1][0].split()      # somebody's own larger PC
     _, asked = lab(tmp_path, "build")
     assert asked[0].startswith("build --memory 4g --memory-swap 4g ")
 
@@ -94,7 +95,7 @@ def test_the_container_starts_with_its_limits(tmp_path):
 @pytest.mark.parametrize("kind", ["game", "wine"])
 def test_the_lab_waits_while_a_game_runs(tmp_path, kind):
     env = pc(tmp_path, **{kind: True})
-    for words in (["build"], ["start", tmp_path], ["again"], ["run", "lab/vm-start.sh", "tgos-dev"], ["run", "bash", "-c", "true"], ["run", "lab/image-build.sh"]):
+    for words in (["build"], ["start", tmp_path], ["again"], ["run", "lab/vm-start.sh", "tgos-dev"], ["run", "bash", "-c", "lab/vm-stop.sh x; lab/vm-start.sh x"], ["run", "lab/image-build.sh", "lab/vm-ssh.sh "]):
         p, asked = lab(tmp_path, *words, env=env)
         assert p.returncode == 1 and "a game runs" in p.stderr and not asked, words
         assert lab(tmp_path, *words, env=env, LAB_DURING_GAME="1")[0].returncode == 0
@@ -153,7 +154,7 @@ def test_a_vm_still_shrinks_to_the_labs_own_share_and_the_record_says_so(tmp_pat
     p, size, _ = start_vm(tmp_path, available=30000, LAB_MEM_RESERVE_MB=str(31539 - 4000))
     assert size == 4000 and "starts with 4000 MiB instead of 6144" in p.stderr and "mem=4000" in (tmp_path / "lab/vms/tgos-x/logs/boots.log").read_text()
     p, size, _ = start_vm(tmp_path, available=30000, LAB_MEM_RESERVE_MB=str(31539 - 2000))
-    assert p.returncode == 1 and size is None and "another VM to stop" in p.stderr
+    assert p.returncode == 1 and size is None and "needs 6144 MiB: waiting up to 0s for another VM to stop" in p.stderr
 
 
 def test_on_a_machine_of_our_own_a_vm_needs_no_room_for_people_and_is_not_put_first(tmp_path):
@@ -258,12 +259,48 @@ def test_beside_the_lab_the_commands_have_what_it_leaves(tmp_path):
     assert capped(tmp_path, "true", env=env).returncode == 125
 
 
-def test_roots_commands_and_the_users_share_too(tmp_path):
+USERS, ROOTS = "user.slice/user-1000.slice/user@1000.service/tgoswork.slice", "tgoswork.slice"
+
+
+def runs(tmp_path, where: str, mib, populated=1, n=1) -> None:
+    """A command of tools/capped.sh that runs already, on the user's or on root's side."""
+    scope = tmp_path / "cg" / where / f"run-r{n}.scope"
+    scope.mkdir(parents=True, exist_ok=True)
+    (scope / "memory.max").write_text("max\n" if mib == "max" else f"{mib << 20}\n"); (scope / "cgroup.events").write_text(f"populated {populated}\nfrozen 0\n")
+    (scope.parent / "memory.max").write_text(f"{8192 << 20}\n"); (scope.parent / "cgroup.events").write_text("populated 1\nfrozen 0\n")
+
+
+@pytest.mark.parametrize("where", [USERS, ROOTS])
+def test_the_limits_of_all_commands_add_up_to_the_projects_share(tmp_path, where):
     env = pc(tmp_path)
-    other = tmp_path / "cg" / ("user.slice/user-1000.slice/user@1000.service/tgoswork.slice" if os.geteuid() == 0 else "tgoswork.slice")
-    other.mkdir(parents=True)
-    (other / "memory.max").write_text(f"{5000 << 20}\n"); (other / "cgroup.events").write_text("populated 1\nfrozen 0\n")
-    p = capped(tmp_path, 4096, "true", shown=4096, env=env, OWN="/x.slice/tgoswork.slice/run-1.scope")
-    assert p.returncode == 125 and "3192 are left" in p.stderr
-    (other / "cgroup.events").write_text("populated 0\nfrozen 0\n")
-    assert capped(tmp_path, 4096, "true", shown=4096, env=env, OWN="/x.slice/tgoswork.slice/run-1.scope").returncode == 0
+    runs(tmp_path, where, 4096); runs(tmp_path, where, 1000, n=2)
+    p = capped(tmp_path, 3193, "true", shown=3193, env=env)
+    assert p.returncode == 125 and "other commands of ours may use 5096" in p.stderr and not (tmp_path / "notes").exists()
+    assert capped(tmp_path, 3096, "true", shown=3096, env=env).returncode == 0
+    runs(tmp_path, where, 4096, populated=0)                                              # ended, but systemd has not cleaned up yet
+    assert capped(tmp_path, 3193, "true", shown=3193, env=env).returncode == 0
+    runs(tmp_path, where, "max")
+    assert capped(tmp_path, 200, "true", shown=200, env=env).returncode == 125
+
+
+def test_in_a_game_a_command_that_runs_already_counts(tmp_path):
+    env = pc(tmp_path, game=True)
+    runs(tmp_path, USERS, 800)
+    assert capped(tmp_path, 300, "true", shown=300, env=env).returncode == 125
+    assert capped(tmp_path, 200, "true", shown=200, env=env).returncode == 0
+    assert shared(tmp_path) == 1024
+
+
+def test_the_lab_does_not_start_beside_commands_that_hold_too_much(tmp_path):
+    env = pc(tmp_path)
+    runs(tmp_path, USERS, 1025)
+    for words in (["start", tmp_path], ["again"]):
+        p, asked = lab(tmp_path, *words, env=env)
+        assert p.returncode == 1 and "1025 MiB" in p.stderr and not asked
+    assert lab(tmp_path, "build", env=env)[0].returncode == 0
+    runs(tmp_path, USERS, 1024)
+    assert lab(tmp_path, "again", env=env)[0].returncode == 0
+    runs(tmp_path, USERS, 4097)
+    assert lab(tmp_path, "build", env=env)[0].returncode == 1
+    p, asked = lab(tmp_path, "build", env=pc(tmp_path, lab=7168 << 20))
+    assert p.returncode == 1 and "the lab runs" in p.stderr and not asked

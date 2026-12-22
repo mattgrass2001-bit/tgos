@@ -12,3 +12,14 @@ pc_lab_mib() {
   max=$(cat "$PC_CGROUP/machine.slice/libpod-$id.scope/memory.max" 2>/dev/null) || true
   if [[ "$max" =~ ^[0-9]+$ ]]; then echo $(( max / 1048576 )); else echo 8192; fi         # no limit to be read: as if it had all that the project may use
 }
+
+# The MiB that the commands of tools/capped.sh which run now may use together, root's and the users'.
+pc_commands_mib() {
+  local sum=0 scope max
+  for scope in "$PC_CGROUP"/tgoswork.slice/*.scope "$PC_CGROUP"/user.slice/user-*.slice/user@*.service/tgoswork.slice/*.scope; do
+    grep -qs '^populated 1' "$scope/cgroup.events" || continue
+    max=$(cat "$scope/memory.max" 2>/dev/null) || true
+    if [[ "$max" =~ ^[0-9]+$ ]]; then sum=$(( sum + max / 1048576 )); else sum=$(( sum + 8192 )); fi
+  done
+  echo "$sum"
+}
