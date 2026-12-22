@@ -300,10 +300,22 @@ def test_the_image_build_reads_its_initramfs_back_and_stops_on_a_problem():
     text = BUILD.read_text()
     s7c = text[text.index("# --- 7c."):text.index("# --- 8b.")]
     gate = s7c[s7c.index("# E-268"):]
-    assert '\nif ! python3 -I -B - "$(awk \'{print $2}\' "$REPORT_DIR/initramfs-tgos.txt")" <<\'PY\'\n' in gate
+    assert '\nif ! python3 -I -B - "$(tail -n 1 "$REPORT_DIR/initramfs-tgos.txt" | awk \'{print $2}\')" <<\'PY\'\n' in gate
     assert "initramfs.pin_problems(entries, Path(\"/\") / initramfs.MODULE)" in gate
     assert "sys.exit(1 if problems else 0)" in gate and "  exit 1\nfi\nrm -rf /var/tmp/tgos-initramfs" in gate
     assert s7c.index('bash "$CTX/image/build/build-initramfs.sh"') < s7c.index("# E-268")
+
+
+def test_the_gate_reads_the_path_from_the_reports_last_line(tmp_path):
+    """Release thread's review of PR 191: the gate takes the path from the report's last line, so a line that
+    build-initramfs.sh might print before it cannot add words to the path."""
+    text = BUILD.read_text()
+    line = next(ln for ln in text.splitlines() if ln.startswith("if ! python3 -I -B - ") and "initramfs-tgos.txt" in ln)
+    expr = line[len("if ! python3 -I -B - "):line.index(" <<'PY'")]
+    (tmp_path / "initramfs-tgos.txt").write_text("build-initramfs: a note\nabc123  /usr/lib/modules/7.3.6/initramfs.img\n")
+    r = subprocess.run(["bash", "-c", f"printf '%s\\n' {expr}"], capture_output=True, text=True,
+                       env={"REPORT_DIR": str(tmp_path), "PATH": os.environ.get("PATH", "/usr/bin:/bin")})
+    assert r.stdout == "/usr/lib/modules/7.3.6/initramfs.img\n", (r.stdout, r.stderr)
 
 
 def test_the_report_line_the_gate_reads_names_the_initramfs():

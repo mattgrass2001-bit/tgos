@@ -282,7 +282,7 @@ echo "TGOS initramfs (D-115): $(cat "$REPORT_DIR/initramfs-tgos.txt")"
 # initramfs is read back: each of the module's files byte for byte, its start links and programs, that no other unit or
 # drop-in changes its units or the base's units it needs, and the crash restart as the initrd's systemd will read it
 # (tgos.policy.initramfs.pin_problems). Nothing in the initramfs is run.
-if ! python3 -I -B - "$(awk '{print $2}' "$REPORT_DIR/initramfs-tgos.txt")" <<'PY'
+if ! python3 -I -B - "$(tail -n 1 "$REPORT_DIR/initramfs-tgos.txt" | awk '{print $2}')" <<'PY'
 import sys
 from pathlib import Path
 sys.path.insert(0, "/usr/lib/tgos/src")

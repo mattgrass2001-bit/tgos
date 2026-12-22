@@ -3497,7 +3497,15 @@ Open decisions that only the project's owner can take are not recorded here unti
     step 8b). It runs at `Nice=19` with idle I/O priority and `MemoryHigh=512M`: above 512 MB the kernel reclaims the
     unit's own memory, page cache included (review RE263-7; the effect on a running game is not measured; its peak was
     512.6 MB in step 11). The idle I/O priority has no effect under the `none` I/O scheduler, which the lab VM's disk
-    uses (step 11); NVMe disks commonly use it too (not checked on a PC).
+    uses (step 11); NVMe disks commonly use it too (not checked on a PC). So since E-269 the walk syncs its own
+    filesystem (`syncfs`) whenever it has dirtied 64 MiB, when the system's Dirty reaches 128 MiB (at most once a second,
+    or once in four times as long as the last sync took), and once at its end, before post-copy. In a btrfs stand-in
+    without fs-verity (extended attributes in place of Merkle trees; UNIT, [record](../evidence/fixes/verity-pacing/README.md))
+    the peak Dirty fell from 692-727 MiB to 106-126 MiB and a remount during the walk from 0.38-0.48 s to 0.11-0.24 s, for
+    about 30 % more writes to the disk. A sync commits the whole filesystem, other programs' dirty data too (on Bazzite
+    `/var` shares it, a Steam download for example): each commit is smaller, but there are more of them, so other writers
+    meet more short commit waits during the walk (not measured). The 18.6 s wait was not reproduced there; a VM run is to
+    come **[UNTESTED]**.
   - The measurement and the shells' cap use `--graceful` only where the firmware has no TPM 2.0 (no ACPI TPM2 table). Where
     it has one, a failed measurement restarts the PC (`FailureAction=reboot-force`) and a failed cap keeps the shell from
     starting, so PCR 11 cannot stay zero for root to extend the whole sequence (review RV40-1). UNIT, in a sandbox: E-231 C
