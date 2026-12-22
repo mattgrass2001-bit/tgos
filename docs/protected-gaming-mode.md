@@ -73,7 +73,8 @@ counts (decision D-009):
   published TGOS release (§3.3).
 
 One counted check that fails, or that cannot be decided, makes the verdict `NOT_MET`. The other rows (for example K-7,
-K-9, IO-2, and on `dev` K-11, the pinned deployment of §2, and K-12, the kernel modules IMA recorded) are information. The dashboard marks the counted rows `COUNTS IN VERDICT`.
+K-9, IO-2, and on `dev` K-11, the pinned deployment of §2, K-12, the kernel modules IMA recorded, and K-13, the
+security state the initrd measured) are information. The dashboard marks the counted rows `COUNTS IN VERDICT`.
 
 ---
 
@@ -147,6 +148,8 @@ above takes away. On 0.1.7 root cannot open it in protected mode and can in Gene
 which `tgos-verity-migrate` gives them after a start, a protected start mounts the system with fs-verity required: a file
 behind `/usr` that was changed cannot be read, and a start that cannot run the system's init restarts (§6). TGOS's
 initramfs measures the mounted deployment into PCR 11. K-11 shows it and does not count ([D-121](decisions.md#d-121)).
+Before that word it measures the start's security state (lockdown, security modules, module signatures, kexec, the
+IOMMU groups), once no process holds `CAP_SYS_RAWIO`; K-13 shows it and does not count ([D-180](decisions.md#d-180)).
 General mode does not require fs-verity.
 
 ---

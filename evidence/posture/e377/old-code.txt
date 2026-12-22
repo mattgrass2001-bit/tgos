@@ -1,0 +1,39 @@
+E-377: the new tests on the old code (dev 66e74c9, before E-377), 2026-12-22.
+
+== 1. tests/test_posture.py as it is: the module tgos.policy.posture does not exist
+1 error in 0.18s
+
+== 2. with only src/tgos/policy/posture.py copied in (the script, deployment.py and checks.py stay old; the test helpers in tests/test_pin_initrd_scripts.py are the new ones)
+_ test_with_a_tpm_a_failed_posture_measurement_stops_before_the_deployment_word _
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-7228/test_with_a_tpm_a_failed_postu0')
+    def test_with_a_tpm_a_failed_posture_measurement_stops_before_the_deployment_word(tmp_path):
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-7228/test_with_a_tpm_a_failed_postu0')
+PASSED tests/test_posture.py::test_a_word_not_written_by_this_initrd_version_is_not_read[tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,landlock,yama,selinux,bpf,ima,evm;sig_enforce=N;kexec_load_disabled=1;iommus=2;groups=DMA:3,blocked:1;no_group=none]
+PASSED tests/test_posture.py::test_a_word_not_written_by_this_initrd_version_is_not_read[tgos-posture:v1;lockdown=integrity;lsm=lockdown,capability,landlock,yama,selinux,bpf,ima,evm;sig_enforce=N;kexec_load_disabled=1;iommus=2;groups=DMA:3,blocked:1;no_group=none;x=1]
+PASSED tests/test_posture.py::test_a_word_not_written_by_this_initrd_version_is_not_read[tgos-posture:v1;lockdown=integrity;lsm=lockdown,capability,landlock,yama,selinux,bpf,ima,evm;sig_enforce=N;kexec_load_disabled=1;iommus=2;groups=DMA:3,DMA:1,blocked:1;no_group=none]
+PASSED tests/test_posture.py::test_a_word_not_written_by_this_initrd_version_is_not_read[tgos-posture:v1;lockdown=integrity;lsm=Selinux;sig_enforce=N;kexec_load_disabled=1;iommus=2;groups=DMA:3,blocked:1;no_group=none]
+PASSED tests/test_posture.py::test_a_word_not_written_by_this_initrd_version_is_not_read[tgos-posture:v1;lockdown=integrity;lsm=lockdown,capability,landlock,yama,selinux,bpf,ima,evm;sig_enforce=N;kexec_load_disabled=1;iommus=2;groups=DMA:3,blocked:1;no_group=0]
+PASSED tests/test_posture.py::test_a_word_not_written_by_this_initrd_version_is_not_read[tgos-posture:v1;lockdown=integrity;lsm=lockdown,capability,landlock,yama,selinux,bpf,ima,evm;sig_enforce=N;kexec_load_disabled=1;iommus=2;groups=DMA:3,blocked:1;no_group=0600:1,0600:1]
+PASSED tests/test_posture.py::test_a_word_not_written_by_this_initrd_version_is_not_read[tgos-posture:v1;lockdown=integrity;lsm=lockdown,capability,landlock,yama,selinux,bpf,ima,evm;sig_enforce=N;kexec_load_disabled=1;iommus=2;groups=DMA:3,blocked:1;no_group=06A0:1]
+PASSED tests/test_posture.py::test_a_word_not_written_by_this_initrd_version_is_not_read[tgos-posture:v1;lockdown=integrity;lsm=lockdown,capability,landlock,yama,selinux,bpf,ima,evm;sig_enforce=N;kexec_load_disabled=1;iommus=2;groups=DMA:3,blocked:1;no_group=0000:1,0100:1,0200:1,0300:1,0400:1,0500:1,0600:1]
+PASSED tests/test_posture.py::test_a_word_not_written_by_this_initrd_version_is_not_read[tgos-posture:v1;lockdown=integrity;lsm=lockdown,capability,landlock,yama,selinux,bpf,ima,evm;sig_enforce=1;kexec_load_disabled=1;iommus=2;groups=DMA:3,blocked:1;no_group=none]
+PASSED tests/test_posture.py::test_a_word_not_written_by_this_initrd_version_is_not_read[tgos-posture:v1;lockdown=integrity;lsm=lockdown,capability,landlock,yama,selinux,bpf,ima,evm;sig_enforce=N;kexec_load_disabled=1;groups=DMA:3,blocked:1;no_group=none]
+PASSED tests/test_posture.py::test_a_word_not_written_by_this_initrd_version_is_not_read[tgos-posture:v1;lockdown=integrity;x;lsm=lockdown,capability,landlock,yama,selinux,bpf,ima,evm;sig_enforce=N;kexec_load_disabled=1;iommus=2;groups=DMA:3,blocked:1;no_group=none]
+PASSED tests/test_posture.py::test_a_word_not_written_by_this_initrd_version_is_not_read[ tgos-posture:v1;lockdown=integrity;lsm=lockdown,capability,landlock,yama,selinux,bpf,ima,evm;sig_enforce=N;kexec_load_disabled=1;iommus=2;groups=DMA:3,blocked:1;no_group=none]
+PASSED tests/test_posture.py::test_a_word_not_written_by_this_initrd_version_is_not_read[tgos-posture:v1;lsm=lockdown,capability,landlock,yama,selinux,bpf,ima,evm;lockdown=integrity;lsm=lockdown,capability,landlock,yama,selinux,bpf,ima,evm;sig_enforce=N;kexec_load_disabled=1;iommus=2;groups=DMA:3,blocked:1;no_group=none]
+PASSED tests/test_posture.py::test_control_the_healthy_word_is_read_field_by_field
+PASSED tests/test_posture.py::test_each_state_that_falls_short_is_named[change0-BPF LSM]
+PASSED tests/test_posture.py::test_each_state_that_falls_short_is_named[change1-no IOMMU]
+PASSED tests/test_posture.py::test_each_state_that_falls_short_is_named[change2-1 identity]
+PASSED tests/test_posture.py::test_each_state_that_falls_short_is_named[change3-2 unmanaged]
+PASSED tests/test_posture.py::test_each_state_that_falls_short_is_named[change4-1 unknown]
+PASSED tests/test_posture.py::test_each_state_that_falls_short_is_named[change5-no group]
+PASSED tests/test_posture.py::test_each_state_that_falls_short_is_named[change6-2 DMA-FQ]
+PASSED tests/test_posture.py::test_each_state_that_falls_short_is_named[change7-3 of class 0300]
+PASSED tests/test_posture.py::test_each_state_that_falls_short_is_named[change8-2 of class 0c03]
+PASSED tests/test_posture.py::test_each_state_that_falls_short_is_named[change9-kexec]
+PASSED tests/test_posture.py::test_signatures_count_as_enforced_under_lockdown_or_with_sig_enforce
+PASSED tests/test_posture.py::test_unread_fields_are_unread_not_bad
+PASSED tests/test_posture.py::test_without_the_lock_the_groups_types_are_not_proven
+FAILED tests/test_posture.py::test_with_a_tpm_a_failed_posture_measurement_stops_before_the_deployment_word
+89 failed, 27 passed in 2.10s

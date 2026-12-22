@@ -521,6 +521,11 @@ nothing is loaded over a metered connection. A new TGOS on the same Bazzite is 1
 - **Only signed versions.** TGOS accepts an image from that address, and from any other name under
   `ghcr.io/mattgrass2001-bit`, only with a signature of the project's key or of its spare. Anything else is refused, and the
   PC stays as it is.
+- **A PC that was switched off for a very long time** can refuse every update with a signature error: that happens when TGOS changed its keys twice
+  meanwhile. (TGOS has never changed them so far.) The release notes then name a version between the two changes. Load it by its number,
+  restart, and follow the updates again: `sudo bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos:X.Y.Z` (NVIDIA:
+  `tgos-nvidia:X.Y.Z`), restart, `ujust tgos-updates`, restart. **[UNTESTED]** on a PC; the signatures of these steps were tried with test keys
+  (E-355, UNIT, [D-177](decisions.md#d-177)).
 - **There is no fixed schedule.** Security fixes of Bazzite reach TGOS only when the project publishes a version with them.
 - **Messages of the updater.** "Some System Updates Failed" means that the address could not be reached or that a signature
   was wrong: the PC stays as it is and tries again the next day (`journalctl -b -u uupd.service` says why). The updater also puts
@@ -651,7 +656,8 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   failed one until the next version ([D-112](decisions.md#d-112); not tried with a working version, **[UNTESTED]**). To try
   such a version once more, see the end of this bullet. On `dev`, the next starts of a version that has started well are
   counted too ([D-135](decisions.md#d-135), [D-176](decisions.md#d-176); UNIT, **[UNTESTED]** on a PC): the count begins as soon as
-  greenboot's check has passed, so it also covers a session that ends with a power cut. Such a version is also left after four
+  greenboot's check has passed, so it also covers a session that ends with a power cut. When no version on the PC passes the check, the PC
+  restarts by itself and then stays with the one you can use; the next update is tried as usual (KI-227, E-356, UNIT). Such a version is also left after four
   starts in a row that do not get that far, but it is not put on the list, so updates can load it again. A PC with a single
   version, as after an installation, is not counted, because there is nothing to go back to. A kernel panic between the initramfs and that check restarts the PC
   after 30 seconds by itself ([D-130](decisions.md#d-130); UNIT, **[UNTESTED]**). Up to 0.1.7,

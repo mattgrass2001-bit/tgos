@@ -28,6 +28,8 @@ name: TGOS image
 # check collaborators, branches, tags and workflow runs, and treat the PCs that held the key as compromised. Only then sign the next version with the spare, preferably outside
 # GitHub with the sign job's skopeo command; in that version tgos-updates.pub is the former spare and tgos-updates-backup.pub a new key. Tell users of "ujust tgos-updates hold" to
 # end it. Never sign with a key that the version before did not ship: no PC would accept it. Keep the spare offline, never on the build PC.
+# An old key that is neither lost nor stolen signs every later version as well (a second "skopeo copy --sign-by-sigstore-private-key" of the same digest): a PC that was off during
+# two changes of keys accepts the newest version only then. Otherwise the release notes name the last version that the old key signed, and its tag must stay (D-177, E-355).
 on:
   push:
     tags: ["v[0-9]+.[0-9]+.[0-9]+"]

@@ -1,4 +1,4 @@
-# Edge cases for 1.0 (E-350 to E-354, D-175, D-176)
+# Edge cases for 1.0 (E-350 to E-356, D-175 to D-177)
 
 The project's owner sent a list of about 145 edge cases on 2026-12-22 that TGOS has to pass before 1.0. The list, the state of each case and the
 release criteria are in [docs/release-criteria-1.0.md](../../docs/release-criteria-1.0.md). This folder holds what was tried without the lab.
@@ -22,6 +22,7 @@ was started for this record, and nothing ran on a PC.
 | KI-209 | Four starts switched off early on a PC with one version ended in the firmware's settings, at every start from then on | 1.12 |
 | KI-225 | A damaged GRUB environment stayed damaged, and nothing was counted any more | review |
 | KI-226 | Seven of TGOS's programs stopped in the middle of their work when the journal was gone | 7.14 |
+| KI-227 | A single version that fails greenboot's check ended in the firmware's settings at every start, also in 0.1.8; an update that never starts held a PC on which no version passes | review of pull request 216 |
 
 ## What was tried
 
@@ -29,14 +30,17 @@ was started for this record, and nothing ran on a PC.
 |---|---|---|
 | E-350 | `tests/test_edge_attestation.py`: the real agent, verifier (HTTP) and software TPMs in the cases of sections 6, 7, 8 and 11. `tests/test_edge_units.py`: clocks, a full disk, a silent TPM. [versions_and_load.py](tools/versions_and_load.py): TGOS 0.1.6, 0.1.7, 0.1.8 and this tree as agent and verifier in all pairs ([output](out/versions.txt)) | all as wanted |
 | E-351 | [open_window.py](tools/open_window.py): the dashboard's window with the real GTK stays open while its result expires, its snapshot grows old and a new one arrives ([before](out/open-window-old.txt), [now](out/open-window-new.txt)). [after_sleep.sh](tools/after_sleep.sh): the real systemd and the real unit around four kinds of sleep ([before](out/after-sleep-old.txt), [now](out/after-sleep-new.txt)). [thirty_dashboards.sh](tools/thirty_dashboards.sh): 30 starts at once ([output](out/thirty-dashboards.txt)) | the window tells the truth within 10 s; one check after each sleep; one window |
-| E-352 | [recovery_walk.py](tools/recovery_walk.py): every order of power cuts before each single write, broken versions, choices in the menu, `back`, a second entry of the same image and a full `/boot`, around the real `tgos-failed-updates` ([before](out/recovery-walk-old.txt), [now](out/recovery-walk-new.txt)) | before: 665 of 19,272 states never left a broken version. Now: 4 of 19,676, all from a power cut between the two writes of `ujust tgos-updates back`; from every other state at most 6 starts. With `--wide`, 16,928 more states: 105 are stuck, all with a broken version that a person chose in the boot menu again and again (limits (a) and (e) of [D-176](../../docs/decisions.md#d-176)) |
+| E-352 | [recovery_walk.py](tools/recovery_walk.py): every order of power cuts before each single write, broken versions, choices in the menu, `back`, a second entry of the same image and a full `/boot`, around the real `tgos-failed-updates` ([before](out/recovery-walk-old.txt), [with D-176](out/recovery-walk-216.txt), the first 31 cases) | before: 665 of 19,272 states never left a broken version. With D-176: 4 of 19,676, all from a power cut between the two writes of `ujust tgos-updates back`; from every other state at most 6 starts. Since E-357 none (see [below](#a-pc-on-which-no-version-passes-the-check)) |
 | | [grub_real.py](tools/grub_real.py): the simulation's GRUB against the base's own GRUB, menu file and kernel in QEMU ([output](out/grub-real.txt)) | see [below](#the-real-grub) |
 | | [histories_d176.py](tools/histories_d176.py): E-314's random histories with extra packages, pins and three versions ([output](out/histories.txt)) | the same kinds of history are left as before D-176 |
 | | [hibernation_cache.sh](tools/hibernation_cache.sh): what a woken kernel reads of a file that GRUB changed meanwhile ([output](out/hibernation-cache.txt)) | the old value, until `read_afresh` |
-| | [faults.py](tools/faults.py): 60 faults, one at a time, in the program and its units ([output](out/faults.txt)) | all found. The first runs of the two versions of the program missed two each, and each of the four got a test |
-| | Two independent reviews that ran the program: [review.md](review.md) | seven findings and six, all handled |
-| E-353 | [password_prompt.py](tools/password_prompt.py): TGOS's own kernel and initramfs wait at the disk password ([output](out/password-prompt-short.txt)) | see [below](#the-disk-passwords-prompt) |
+| | [faults.py](tools/faults.py): 80 faults, one at a time, in the program and its units ([output](out/faults.txt)) | all found. The first runs of the versions of the program missed seven, and each of the seven got a test |
+| | Two independent reviews that ran the program, and the release thread's: [review.md](review.md) | seven findings, six and one, all handled |
+| E-353 | [password_prompt.py](tools/password_prompt.py): TGOS's own kernel and initramfs wait at the disk password ([a minute](out/password-prompt-short.txt), [90 minutes](out/password-prompt.txt)) | see [below](#the-disk-passwords-prompt) |
 | E-354 | Everyday cases: [names.sh](tools/names.sh), user names and home folders with accents, spaces and other scripts ([output](out/names.txt)). [timezone.sh](tools/timezone.sh), a new time zone while the daily update is scheduled, with the image's own systemd ([output](out/timezone.txt)). [older_reads_newer.py](tools/older_reads_newer.py), what older versions read of the files that this one writes ([output](out/older-reads-newer.txt)). [released_files.py](tools/released_files.py), a search of both published 0.1.8 images for keys, tokens and lab settings ([output](out/released-files-0.1.8.txt)). Programs without a journal: `tests/test_edge_units.py` | as wanted; the programs without a journal after KI-226 |
+| E-355 | [key_changes.py](tools/key_changes.py): a lost, a revoked and twice changed update keys, and a registry that answers with old, foreign or cut data, with test keys ([output](out/key-changes.txt)) | see [below](#changed-update-keys) |
+| E-356 | The same walk with PCs on which no version passes the check ([with D-176](out/recovery-walk-216.txt), [now](out/recovery-walk-new.txt)); [greenboot_at_rest.sh](tools/greenboot_at_rest.sh), the base's own greenboot with a failing check at each count ([output](out/greenboot-at-rest.txt)); [grub_real.py](tools/grub_real.py) with counts of -2 and -3 ([output](out/grub-real-at-rest.txt)) | see [below](#a-pc-on-which-no-version-passes-the-check) |
+| E-357 | The same walk with 27 more cases, 24 of them without any choice in the boot menu, after the review of E-356 ([now](out/recovery-walk-new.txt)) | five more orders of failures were found and fixed; none of 97,694 states is stuck. See [below](#a-pc-on-which-no-version-passes-the-check) |
 
 **On the code before.** 64 of the 119 new tests that can be loaded there fail, and `tests/test_edge_units.py` asks for names that did not exist
 ([list](old-code/dev-before.txt)). Of the tests for the seven programs without a journal, 14 of 16 fail. The tests that came with the review fail on
@@ -54,10 +58,58 @@ The first run differed in 29 of 240: 26 times the simulation said "menu" where t
 ### The disk password's prompt
 
 TGOS's own kernel and initramfs, started in QEMU with a small encrypted disk, asked for the password, waited, took it, and mounted the file system behind it
-5 s later. In the first run the prompt waited for a little over a minute ([output](out/password-prompt-short.txt)). A run that waits for 90 minutes is under way.
+5 s later. In the first run the prompt waited for a little over a minute ([output](out/password-prompt-short.txt)), in the second for 90 minutes
+([output](out/password-prompt.txt)). In both the job that waits for the password has no time limit on the console. The limit of 1 min 31 s that the second output
+shows is of the job that waited for the encrypted disk itself, before the prompt.
 
 GRUB's count goes down once, before the prompt, and nothing behind the prompt has a time limit. So a prompt that waits for hours is one start, and
 does not bring the previous version.
+
+### A PC on which no version passes the check
+
+greenboot's check fails, but the desktop works. That can be a check of the person's own, or a fault of the PC. Before, a PC with a single version, as
+after an installation, restarted three times, was usable once, and opened the firmware's settings at every start from then on: greenboot
+leaves its ended count, GRUB starts the second entry, and that is "UEFI Firmware Settings" (KI-227). This is so in 0.1.8 as well.
+
+Now the count is set to -2 after the first failed check. The base's GRUB starts the first entry then and counts on downwards (96 starts, all as
+simulated, VIRTUAL). The base's greenboot 0.16.6 takes every number below 1 for an ended count: it does not restart the PC, and a check that
+passes removes the count (12 runs of the real program with stand-ins for `systemctl` and `bootc`, UNIT). An update that is loaded then gets
+its own count.
+
+The walk had 12 new cases for this. Before, 56 of 8,508 states in them were stuck, and none afterwards.
+
+**E-357: the review of that change, and what it led to.** Five more orders of failures ended in a PC that did not come back by itself:
+
+- The running version worked and never starts again, and the older one fails the check. One damaged disk can cause both. GRUB then started the
+  version that never starts, at every start.
+- The boot menu was turned round, and the power went before an ended count was cleared, with no note that says whose count it was. The second
+  entry ran at every start, although the first one works.
+- Neither greenboot nor bootc could name an update at the shutdown. It had no count, and one that never starts held the PC.
+- A person took the older version at the last start of the running version's count, and that ended the count.
+- The power went between the two writes of `ujust tgos-updates back`: the 4 stuck states that D-176 had left.
+
+All are fixed. The walk with 27 more cases and `--wide` ([output](out/recovery-walk-new.txt)): 97,694 states, **none of them stuck**, at most 15 starts
+until the PC is back or at rest. In 71 states the PC stays with a version that fails the check although a good update is there: the person took just that version
+in the boot menu before the update had its starts (limit (a) of [D-176](../../docs/decisions.md#d-176)). In the 24 cases without a choice
+in the boot menu there is no such exception, and nothing is stuck either.
+
+32 of the 80 faults of [faults.py](tools/faults.py) belong to these two changes ([output](out/faults.txt)).
+
+### Changed update keys
+
+Each version ships two public keys, the main one and the spare. Two programs of the base asked a small registry for updates with the rule
+and the keys that each version puts in place: skopeo, and bootc's own code for signed addresses. They agreed in all 21 situations
+([output](out/key-changes.txt)), and all ended as the rule says:
+
+- A version signed with the spare alone is accepted, and the next one after it too (9.4, 9.5).
+- A revoked key is refused as soon as the next version runs. An update that it signed and that is loaded already still starts (9.6).
+- **A PC that goes back to an older version trusts that version's keys again**, a revoked one too, as long as it runs (9.6).
+- **A PC that was off during two changes of keys refuses the newest version.** By its number it still gets the version between, and from there the
+  newest. A version that the old key signed as well is accepted by all (9.7).
+- An older version is accepted when the PC trusts its key (KI-11), and refused when it does not. So are an image without its signature, with
+  another version's signature, and with half a manifest (9.8).
+
+What follows for a change of keys is [D-177](../../docs/decisions.md#d-177). No update was installed, and TGOS's own keys were not used.
 
 ### A start without the internet
 

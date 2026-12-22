@@ -165,12 +165,15 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-158](#d-158) | After GRUB's fallback TGOS itself makes the running version the boot menu's first entry, and takes the failed version's name from greenboot's line | accepted; UNIT | 2026-12-22 |
 | [D-160](#d-160) | A disk or partition gets 90 s to appear at the start, systemd's own default, instead of Fedora's 45 s | accepted; UNIT | 2026-12-22 |
 | [D-161](#d-161) | TGOS ships `/etc/default/grub` with one line, so that a boot menu written by Bazzite's own commands does not name `gfxterm` and keeps the verdict | accepted; UNIT | 2026-12-22 |
-| [D-162](#d-162) | When greenboot names no update at a shutdown although one is loaded, TGOS sets greenboot's trigger with the name that bootc gives | accepted; UNIT | 2026-12-22 |
+| [D-162](#d-162) | When greenboot names no update at a shutdown although one is loaded, TGOS sets greenboot's trigger with the name that bootc gives | accepted; UNIT; VIRTUAL in a lab VM | 2026-12-22 |
 | [D-163](#d-163) | A daily update that `uupd` refused to run is tried again an hour later by a timer of its own | accepted; UNIT | 2026-12-22 |
 | [D-164](#d-164) | When the installer left only the router as time server, Fedora's servers are asked too, without changing `/etc/chrony.conf` | accepted; UNIT | 2026-12-22 |
 | [D-165](#d-165) | Faults of other projects are fixed as patches for those projects; TGOS does not carry the patched packages | accepted | 2026-12-22 |
 | [D-175](#d-175) | A signed result that lies more than five minutes in the reader's future is not current ("early"); the verifier counts a session's age without the wall clock, and gives no result that it cannot record | accepted; UNIT | 2026-12-22 |
 | [D-176](#d-176) | TGOS settles a count of starts at every start, starts the next count right after greenboot's check instead of at the shutdown only, and never lets a count end in a version that never passed the check on this PC | accepted; UNIT, GRUB's part VIRTUAL; a VM run pending | 2026-12-22 |
+| [D-177](#d-177) | A new pair of update keys comes with a version that a key of the pair before signs; an old key that is not stolen signs along; version tags stay | accepted; UNIT with test keys; no real key was changed | 2026-12-22 |
+| [D-180](#d-180) | TGOS's initrd measures the start's security state into PCR 11 (lockdown, security modules, module signatures, the kexec latch, the IOMMU groups' types, PCI devices without a group), once no process can hold CAP_SYS_RAWIO; check K-13 shows it, not counted (`TGOS-MB-4`) | accepted; UNIT; no start has measured it | 2026-12-22 |
+| [D-181](#d-181) | `tgos attest` sends the firmware's events that name the PC without their data (GPT, boot entries, handoff tables, PCR 1, 3, 5 and 6), and an image's device path only as far as the checks show it; signed results hide the file-system identifiers of GRUB's text (`TGOS-PRIV-1`) | accepted; `dev` (0.1.9) | 2026-12-22 |
 | [D-190](#d-190) | No made-up microphone in the image for games that crash without one | working default; the owner has not answered | 2026-12-22 |
 | [D-200](#d-200) | Games of every launcher are recognised by the store's id, then by their whole name; a Wine prefix is read when a launcher names it | accepted; extends D-046 | 2026-12-22 |
 | [D-201](#d-201) | A launcher's database is read from a copy, all launchers together get a time limit, and Steam's games never wait for them | accepted | 2026-12-22 |
@@ -4943,7 +4946,9 @@ Open decisions that only the project's owner can take are not recorded here unti
 
 **TGOS sets greenboot's trigger when greenboot cannot (2026-12-22)**
 
-- **Status:** accepted. UNIT (`tests/test_unfinalized_trigger.py`, E-325). **[UNTESTED]** at a real update.
+- **Status:** accepted. UNIT (`tests/test_unfinalized_trigger.py`, E-325). VIRTUAL: in a lab VM with one layered package an
+  update that failed its check was taken back by greenboot after four starts, and without the fix it was not
+  ([records](../evidence/fixes/real-systemd/vm-ki186/README.md)). Not at an update of a PC.
 - **Context:** greenboot's shutdown step names the loaded update in GRUB's environment, and only then takes back a version that
   fails. On a PC with layered packages it asks rpm-ostree, whose service has ended itself by then and cannot be started during a
   shutdown. It then reports no update and ends well (KI-186, seen on the real PC). TGOS's count of an update's first starts
@@ -4964,9 +4969,10 @@ Open decisions that only the project's owner can take are not recorded here unti
     A shutdown without a loaded update asks nothing more than before.
   - With the trigger, these PCs now behave like all others in one more way: who chooses the previous version in the boot menu at an
     update's first start keeps it, because greenboot takes that start for GRUB's way back and makes the previous version the default.
-  - When bootc cannot name the update either, the journal says that this update has no automatic way back.
+  - When bootc cannot name the update either, its starts are counted without a name since [D-176](#d-176) (E-357), so GRUB goes back from it. At
+    first the journal only said that this update had no automatic way back.
   - If greenboot's own step fails or is killed, systemd skips TGOS's step, as before.
-- **Evidence:** E-325, [record](../evidence/fixes/real-systemd/README.md).
+- **Evidence:** E-325, [record](../evidence/fixes/real-systemd/README.md), [lab VM records](../evidence/fixes/real-systemd/vm-ki186/README.md).
 
 ### D-163
 
@@ -5080,7 +5086,10 @@ patched packages (2026-12-22).**
   **[UNTESTED]**. It amends [D-112](#d-112) and [D-135](#d-135).
 - **Decided:** 2026-12-22 (E-352), from the owner's list ([release-criteria-1.0.md](release-criteria-1.0.md), section 1) and its principle to
   test combinations of failures. Two independent reviews found seven faults in the first version and five in
-  the second; each is handled ([review](../evidence/edge-cases-1.0/review.md)).
+  the second; each is handled ([review](../evidence/edge-cases-1.0/review.md)). **Amended** on the same day (E-356): the PC comes to rest with a count of
+  -2 instead of `boot_success=1`, also with a single version, and an update that is loaded after a failed check is counted. **Amended** once
+  more after the review of that change (E-357): a version that used up a whole count gets no further turn, a first entry that nothing speaks
+  against gets one, an update that nothing can name is counted without a name, and a choice by hand does not end another version's count.
 - **Context:** the way back after a failed version has three parts that do not know of each other. GRUB counts starts and, at the end of
   a count, starts the boot menu's **second** entry, at every start until a check passes. greenboot turns the menu round and clears its
   trigger, but not the count. TGOS starts the count. Each part writes several times, and the power can go between any two writes.
@@ -5096,15 +5105,28 @@ patched packages (2026-12-22).**
     that a power cut brings the PC back to this point and not to the broken version. A version that was chosen in the boot menu stays a
     choice for one start, as in D-135. When the counted version itself runs, as the second entry and at the end of its count, the first
     entry is counted: it may be the version that came back, but also one that never starts (the same image with another kernel parameter,
-    or the older version after `ujust tgos-updates back`). An update that takes over a count gets all of its own starts.
+    or the older version after `ujust tgos-updates back`). An update that takes over a count gets all of its own starts. The first entry is
+    counted in the same way when a count has ended, the second entry runs and no note says why: the boot menu was turned round and the power
+    went before the count was cleared. When the start in which a person chose the other version was the last one of a count, the version
+    counted keeps one start.
   - **Count early.** `tgos-count-after-check.service` runs `arm-next` right after greenboot's check has passed, and after each wake-up from a
     hibernation, which passes GRUB and takes one off the count. The run at the shutdown stays, for a menu that changed in between, and
-    `ujust tgos-updates back` runs it as soon as it has turned the menu round.
+    `ujust tgos-updates back` counts the older version right before it turns the menu round.
   - **Remember what was left.** `tgos_left` in GRUB's environment names the version that the PC left before it passed the check. No count is
-    started whose end would be that version, and the count of a single version is not started at all.
-  - **Come to rest.** When a check has failed for good and the only other version is the one in `tgos_left`, `rest` (`ExecStopPost=` of
-    greenboot's check, and before the check of each later start) makes GRUB stay with the running version, whose desktop may well work. An
-    update that is loaded then is counted, although the running version has not passed: without that, one that never starts would hold the PC.
+    started whose end would be that version, and the count of a single version is not started at all. The note also says how it was left: because
+    GRUB ended its count (`ended:`, and `told:` once the person has been told), or because greenboot went back from it after failed checks.
+  - **Come to rest.** When the running version did not pass greenboot's check, and it is the only one or the other one is the one in `tgos_left`,
+    there is nothing better to go to. An older version that worked here once and that greenboot went back from is the exception: it reached the check, may
+    pass it again, and keeps its turn. One that used up a whole count may never start again, and gets none: before, GRUB
+    started such a version at every start, for good, while the other one could be used. `rest` (`ExecStopPost=` of greenboot's check, and before the check of each later start) then sets
+    `boot_counter=-2`. GRUB goes on with the first entry and counts on downwards, whatever is cut off, and greenboot takes the number for an
+    ended count and restarts no more (tried with the real GRUB and the real greenboot). The desktop of that version may well work. Without
+    this, greenboot's own count ended in the second entry, on a PC with a single version the firmware's settings, at every start (KI-227). A check
+    that passes removes the count. When a version that may be better is the other one again, the count is 0, and GRUB goes on to it.
+  - **An update that is loaded after the check has failed for good is counted**, although the running version has not passed. Without that, GRUB
+    passed over it first, and one that never starts then held the PC (KI-227).
+  - **An update that nothing can name at the shutdown is counted without a name** (`tgos_counted=unnamed`): greenboot could not ask
+    rpm-ostree ([D-162](#d-162)), and bootc did not answer in time. At the end of its count it is the boot menu's first entry, and that names it.
   - **Write it where GRUB reads it.** GRUB reads ext4 without its journal. The review measured that a change was not in its place for about
     30 s. Each change of the environment is followed by `sync -f`.
   - A damaged GRUB environment is written anew, empty (KI-225).
@@ -5116,20 +5138,178 @@ patched packages (2026-12-22).**
 - **Consequences:**
   - The cost of D-135 is now paid without a shutdown too: four starts in a row that end before greenboot's check bring the previous
     version, whatever ended them.
+  - When greenboot's own count ends without a count of TGOS's beside it (`arm-next` could not write, for example), nothing says that the first
+    entry does not work. It then gets a second whole count: eight starts instead of four until the previous version is the default. The journal
+    of the start before could tell the two cases apart; it is not read, because it may be missing after a power cut, and the cost is bounded.
   - Between greenboot's passing check and `arm-next` nothing is counted, for a moment. A power cut right there that also damages the
     version is not seen. Apart from the limits below, the simulation finds no other gap.
   - Limits that stay: (a) an update that is loaded while a version runs that was chosen by hand and does not pass the check pushes the last working version off
-    the PC. If that update is broken too, no working version is left; and after more choices by hand and power cuts, a good one may get no start. (b) After `rpm-ostree cleanup -r` in a session and a power cut,
-    four starts that end before `unfinalized` still end in the firmware's settings. (c) When no version passes the check, a power cut
-    between GRUB and `unfinalized` (the kernel's and the initramfs's part of a start) ends the rest: the version left starts from then on. If that
-    one does not come as far as `unfinalized` either, the running one has to be chosen in the boot menu once. (d) With 0.1.8 as the previous version,
-    its own old code settles nothing (KI-207 stays there), and a choice of 0.1.8 in the menu becomes the default (D-135). (e) Between the two
-    writes of `back`, turning the menu round and starting the count, a power cut leaves the older version uncounted. (f) After
+    the PC. If that update is broken too, no working version is left; and a good one that a person passed over in the
+    boot menu gets no start by itself when the version they chose fails the check: the PC rests in their choice. The same holds for a version
+    that works but used up its count in four starts that were cut off, when the other one fails the check: it can be chosen in the boot menu,
+    and the next update is counted as usual. (b) After `rpm-ostree cleanup -r` in a session and a power cut,
+    four starts that end before `unfinalized` still end in the firmware's settings. (c) A PC that
+    came to rest in one version stays there also when that version stops starting later, until the other one is chosen in the boot menu. (d) With 0.1.8 as the previous version,
+    its own old code settles nothing (KI-207 stays there), and a choice of 0.1.8 in the menu becomes the default (D-135). (e) After
     `rpm-ostree kargs` with a parameter that keeps the PC from starting, greenboot sees one image and does not turn the menu round: each restart
     tries the new entry four times and then starts the old one, until the old entry is made the first one again (`ujust tgos-updates
-    back` names the command, `sudo ostree admin set-default`).
+    back` names the command, `sudo ostree admin set-default`). (f) When `arm` cannot write GRUB's environment at a shutdown at all, the update has no
+    count. On a PC at rest it is then started at every start, also when it never works, until the other version is chosen in the boot menu.
   - The first start after an installation is not counted, because there is nothing to go back to. D-135 said that it was.
-- **Evidence:** E-352, `tests/softboot.py`, `tests/test_edge_recovery.py`, `tests/test_unfinalized_trigger.py`.
+- **Evidence:** E-352, E-356, E-357, `tests/softboot.py`, `tests/test_edge_recovery.py`, `tests/test_unfinalized_trigger.py`.
+
+### D-177
+
+**How the update keys are changed: a version ships the next pair, an old key that is not stolen signs along, and version tags stay (2026-12-22)**
+
+- **Status:** accepted. UNIT (E-355, [output](../evidence/edge-cases-1.0/out/key-changes.txt)): test keys, a small registry, the base's own `skopeo` and
+  bootc's own code for signed addresses. No key of TGOS was ever changed, and no PC went through a change: **[UNTESTED]** as a whole. It adds
+  to [D-028](#d-028) and to the steps in `.github/workflows/image.yml`; risk R8 in [threat-model.md](threat-model.md).
+- **Decided:** 2026-12-22, from the owner's cases 9.4 to 9.8 ([release-criteria-1.0.md](release-criteria-1.0.md)).
+- **Context:** each version ships two public keys, the main one and the spare, and a PC accepts an update signed with one of the two that its
+  running version ships. With the pairs AB, BC, CD in a row, each version can follow the one before. A PC that was switched off during two changes
+  knows A and B, and the newest version is signed with C: it refuses every update from then on, and the updater only says "Some System
+  Updates Failed".
+- **Decision:**
+  1. The first version with a new pair is signed with a key of the pair before, as until now. A lost main key: the spare signs, and the version ships a
+     new spare.
+  2. As long as an old key is neither lost nor stolen, it signs each later version too, next to the new main key. Any one valid signature is enough, so
+     PCs with the old pair, the new one and the one between accept that version.
+  3. When the old key cannot sign any more, the release notes name the last version that it signed. A PC that is two changes behind gets
+     there by its number, and from there on by itself ([guide, section 6](install-and-recovery.md#6-updates)).
+  4. So the tag of a published version is never deleted, except for a version that must not run any more.
+- **Rejected alternatives and why:**
+  1. Shipping all former public keys. A stolen key would stay trusted for good.
+  2. Keeping a list of revoked keys in `/var`, so that an older version that is started again does not trust them. Older versions do not read such
+     a list, and a wrong entry would lock a PC out of its updates.
+  3. Signing every version with the spare as well. The spare belongs offline.
+- **Consequences:**
+  - **Going back trusts an old key again.** The keys belong to the version. After `ujust tgos-updates back`, or a start of the older entry, the PC
+    accepts what a revoked key of that version signed, as long as that version runs. A thief also needs the right to publish under the
+    project's address. After a theft the release notes have to say: do not go back past this version.
+  - An update that was signed with a key before its revocation and is loaded already starts: a loaded version is not checked again. It then takes the
+    next version as usual.
+  - Old data in the registry is accepted when it is signed with a key that the PC still trusts ([KI-11](known-issues.md)), and refused when it is not.
+- **Evidence:** E-355, [key_changes.py](../evidence/edge-cases-1.0/tools/key_changes.py).
+
+### D-180
+
+**TGOS's initrd measures the start's security state into PCR 11, and K-13 shows it (2026-12-22)**
+
+- **Status:** accepted and built (E-377, UNIT). No start has measured it: no PC, no lab VM. K-13 is shown and not
+  counted.
+- **Context:** Epic asks for an IOMMU, the BPF LSM, enforced module signatures, lockdown and no kexec (EAC v2), and
+  Vanguard and FACEIT ask for an IOMMU. TGOS proved only what the measured command line asked for (K-3, K-4, K-5, IO-1).
+  Whether the kernel did it came from the attester's report, which can add a failure but never prove a pass (KI-30,
+  [D-023](#d-023)). The trust gap's row "States at run time" and `TGOS-MB-4` asked for a measured record of the states.
+  [D-097](#d-097) proposed such a record in the kernel (IMA critical data `iommu`, patch 3, not sent) and rejected a
+  user-space event for that proposal, because a program reads the state once and cannot see a change after boot. Since
+  [D-129](#d-129) no process can change a group's type after the initrd's check, so one reading holds for what it
+  covers; the kernel's record would still cover what it cannot (below). D-180 does not replace D-097's proposal.
+- **Decision:**
+  - `tgos-measure-deployment` (`99tgos-pin`, D-115) measures one more word into PCR 11, after D-129's check found no
+    process with `CAP_SYS_RAWIO` and before the deployment word:
+    `tgos-posture:v1;lockdown=..;lsm=..;sig_enforce=..;kexec_load_disabled=..;iommus=N;groups=TYPE:n,...;no_group=CLASS:n,...`.
+    It reads the lockdown level and the running security modules from securityfs, `sig_enforce`, the kexec latch from
+    `/proc/sys`, the IOMMUs, each IOMMU group's default type, and the PCI devices without a group by the class they
+    report. A part it cannot read is `?`, a missing directory too. A word the script could not make at all is measured
+    as `tgos-posture:unreadable`, so that a fault in it does not restart every start (the release thread's review). A
+    failed measurement stops the start, as a failed deployment word does.
+  - The words that D-129's check and the check before it measure (`unpinned:cmdline`, `unpinned:rawio`,
+    `unpinned:rawio-holder`) come without a posture word.
+  - K-11 accepts the posture word in one place only, right after `enter-initrd`.
+  - K-13 judges the word where K-11's words prove something: K-10 matched an initrd marked `pins_deployment`, K-6
+    passes, systemd's own reading of the line holds `tgos.mode=protected`, and PCR 11 replays (`pcr11_reading()` in
+    `checks.py`). It does so whether or not the deployment is listed. It passes when the kernel is locked down
+    (integrity or confidentiality), the BPF LSM runs, module signatures are enforced (`sig_enforce` Y, or lockdown,
+    which also refuses unsigned modules: `module_sig_check()`), kexec is disabled, at least one IOMMU runs, every group
+    is `DMA` or `blocked`, no PCI device is without a group except the IOMMU's own function (class `0806`)
+    and a host bridge (`0600`), and the deployment word after the posture shows that D-129's lock held. A field read as
+    `?` makes it `unknown`; a state that falls short makes it `fail`. `unpinned:rawio` and `unpinned:rawio-holder` fail it.
+    A `DMA-FQ` group falls short: the kernel picks it only when `iommu.strict` is off (`iommu_subsys_init`), and the
+    protected entry sets `iommu.strict=1`, so it shows lazy flushing, in which a device can reach memory freed a moment
+    ago (the release thread's review).
+  - The states hold for the rest of the start (Linux v7.3): lockdown only rises (`lock_kernel_down`), the list of
+    security modules is fixed at boot, `sig_enforce` and `kexec_load_disabled` only switch on, and a group's type
+    changes only with `CAP_SYS_ADMIN` and `CAP_SYS_RAWIO` (`iommu_group_store_type`), which D-129's lock takes from
+    every process.
+- **Rejected alternatives and why:**
+  1. Trust the attester's report of the states (today's K-3, K-5, IO-1 remote path). Root writes that report.
+  2. Measure the state from the system's root after the switch, for example in a unit of its own. Root can extend PCR
+     11 after the initrd, so the word would prove nothing; between the initrd's barriers only the pinned initrd runs.
+  3. Read the state before D-129's check. A process that still holds `CAP_SYS_RAWIO` could change a group's type
+     after the read (review of E-377).
+  4. Count every PCI device without a group as bad. On AMD PCs the IOMMU's own function and often the host bridge have
+     no group, so K-13 would fail on healthy PCs (review RP77-1).
+  5. Systemd's measured-OS mode or an NvPCR. Measured-OS mode starts `systemd-tpm2-setup`, which makes keys persistent
+     in a TPM that Windows shares (D-115, review B1, CLAUDE.md rule 5).
+  6. Count K-13 in the verdict now. It has not run on a start; [D-121](#d-121)'s reason for K-11 applies.
+- **Consequences:**
+  - A verifier from before E-377 reads an E-377 initrd's PCR 11 as "an initrd without TGOS's module": K-11 fails there.
+    K-11 is not counted, and no release marks its initrd `pins_deployment` yet.
+  - The word is one reading. It says nothing about a device that appears later: Thunderbolt or USB4 tunnels, children of
+    Intel's VMD when its driver loads later, SR-IOV virtual functions. Their groups get the type the kernel and the IOMMU
+    driver choose then (`iommu_get_default_domain_type()`), not only the command line's default (review RP77-2). `type` is
+    a group's default domain, so a later bind to VFIO does not show either. D-097's kernel record would follow these.
+  - A device reports its class itself. One that reports a false class to hide without a group is not caught.
+  - The word counts group types and names no device. From Linux 7.4 the AMD IOMMU driver gives the GPU in an APU an
+    `identity` group whatever `amd_iommu=force_isolation` says; IO-1 exempts exactly that group, K-13 cannot (KI-210).
+    Before TGOS boots such a kernel, the word must name the devices of each `identity` group.
+  - The word does not say whether the kernel has `CONFIG_BPF_LSM`: the list of running modules shows whether bpf runs,
+    which is the state K-5 asks for.
+  - Later, after a start has measured it, IO-1, K-3, K-4 and K-5 could take the word as proof on the remote path. That
+    needs its own decision, because it changes [D-023](#d-023).
+- **Evidence:** E-377, [record](../evidence/posture/e377/README.md), `tests/test_posture.py`, `tests/test_pin_initrd_scripts.py`;
+  the Linux v7.3 source lines in the record.
+
+### D-181
+
+**`tgos attest` sends no firmware data that names the PC, and signed results hide its file systems' identifiers (2026-12-22)**
+
+- **Status:** accepted and built (E-379, UNIT). Not seen on a PC or in a lab VM.
+- **Context:** the agent sent the whole firmware log. PCR 5's GPT event holds the disk's GUID and each partition's GUID
+  and name; PCR 1's boot variables hold the firmware's boot entries with their device paths; an image's device path in
+  PCR 4 holds the partition's GUID. The development verifier stores every evidence body, and every signed result showed
+  the measured kernel command line with `root=UUID=` and `boot=UUID=`. Each of these names one installation for as long
+  as it exists, so results could be linked even where the EK is named by a pseudonym (INV-19). The protocol had planned a
+  digests-only upload for PCR 1 and 5 ([protocol §12](attestation-protocol.md#12-privacy)).
+- **Decision:**
+  1. `tcg.without_private_data()` rebuilds the log from the parsed events with every PCR, type, digest and their order.
+     It drops the data of the types that name the PC (GPT, boot variables, handoff tables, platform configuration flags,
+     table of devices, non-host records) in every PCR, and of every type in PCR 1, 3, 5 and 6 except those whose data the
+     parser binds to the digest (`DATA_KEPT`: separators, action strings, configuration variables), because MB-2 fails an
+     event whose data contradicts its digest.
+  2. An image load event keeps its header and only the device-path parts that `describe_device_path` shows (PCI, ACPI,
+     the file path, a firmware volume, a hard drive's partition number). The rest of the path is zeros. The digest is the
+     image's Authenticode hash, so nothing changes for replay. `describe_device_path` writes `HD(n,GPT)` without the GUID.
+  3. `tgos attest` reads and rebuilds the log after the TPM key step and before its first request. A log the parser
+     refuses ends the attestation with nothing sent.
+  4. Before it signs a result, the verifier replaces every file-system identifier in GRUB's PCR 8 text and the kernel's
+     line with `<uuid>`, wherever it appears in the result, and also where a check cut it short. That covers UUIDs, the
+     values of `UUID=`, `PARTUUID=` and `systemd.machine_id=`, and the volume a GRUB `search --fs-uuid` names.
+- **Why:** replay needs only the digests. No check reads the dropped data: `tests/test_firmware_log_privacy.py` gives
+  every check of every vector the same result with that data gone, random, reversed or taken from another event, locally
+  and remotely, and the real verifier gives the same signed result on the sent log. The checks read the command line's
+  values, but the relying party that gets the result does not need them.
+- **Rejected alternatives:**
+  1. Dropping whole events: the PCRs would no longer replay.
+  2. A hash of each value in place of the value: one disk would still have one hash, so results could still be linked.
+  3. Dropping the data of the bound types too: MB-2 would fail every PC whose firmware puts a configuration variable
+     into PCR 1. Such a variable is sent whole (none of the vectors has one).
+  4. Taking the identifiers out of PCR 8 in the evidence: GRUB's PCR 8 digest is the digest of the text, and K-6 and K-10
+     read it.
+  5. An option to send the whole log: nothing reads it; a relying party that wants it can ask for the option later.
+- **Consequences:**
+  - The stored evidence still holds the file-system UUIDs of GRUB's text and the kernel's line, the device-mapper names
+    and UUIDs of IMA's critical data ([D-133](#d-133)), the MOK lists and the certificates of PCR 7, and the EK certificate
+    (INV-19).
+  - Results show names that people choose (`LABEL=`, a volume group) and device names (`/dev/disk/by-id/...`,
+    `ifname=`) as they are; TGOS's lines carry none.
+  - A check that starts to read withheld data fails `test_no_check_reads_the_data_of_those_events` first; the data must
+    then be sent, with a new decision.
+  - `TGOS-PRIV-1` stays partly built: one AK for every verifier, and no consent step.
+- **Evidence:** E-379, [record](../evidence/privacy/e379/README.md), `tests/test_firmware_log_privacy.py`; review RE79-1
+  to RE79-6 in the record.
 
 ### D-190
 **TGOS ships no made-up microphone for games that crash without one (2026-12-22).**

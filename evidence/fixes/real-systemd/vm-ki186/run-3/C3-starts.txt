@@ -1,0 +1,8 @@
+[05:39:21] a start answered: 5209e661d8344184b44aabcdfb217e81 1c3d03a9e4f95dd9e4c96182166e58071796680316f5488eff9c5c8e15c039ad
+[05:40:57] a start answered: 106c34f571cc497d91b13e24b88b1899 6f8beb8fe154dabf7342400d48596302a4c2234a9498fd7a1d626162369fef2a
+[   17.200729] reboot: Restarting system
+[   12.712947] reboot: Restarting system
+[   12.301427] reboot: Restarting system
+[   17.039940] reboot: Restarting system
+the update's first start (the boot after the poweroff's): 5209e661d8344184b44aabcdfb217e81
+GRUB kernel fallback detected in the first start: 0
