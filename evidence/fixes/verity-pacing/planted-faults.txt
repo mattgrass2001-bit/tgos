@@ -1,0 +1,25 @@
+CAUGHT: the walk never paces  FAILED tests/test_verity_migrate.py::test_the_walk_ends_with_a_sync_so_post_copy_starts_clean
+CAUGHT: its own bytes ignored  FAILED tests/test_verity_migrate.py::test_the_walk_syncs_after_dirtying_pace_bytes_of_its_own
+CAUGHT: the system's Dirty ignored  FAILED tests/test_verity_migrate.py::test_the_systems_dirty_pages_count_too_but_at_most_once_in_pace_gap
+CAUGHT: no gap between syncs  FAILED tests/test_verity_migrate.py::test_the_systems_dirty_pages_count_too_but_at_most_once_in_pace_gap
+CAUGHT: the gap does not grow after a slow sync  FAILED tests/test_verity_migrate.py::test_after_a_slow_sync_the_systems_dirty_pages_wait_four_times_as_long
+CAUGHT: the count not restarted after a sync  FAILED tests/test_verity_migrate.py::test_the_walk_syncs_after_dirtying_pace_bytes_of_its_own
+CAUGHT: a failed sync keeps the pacing on  FAILED tests/test_verity_migrate.py::test_a_failed_sync_turns_the_pacing_off_and_the_walk_goes_on
+CAUGHT: a look at every object  FAILED tests/test_verity_migrate.py::test_it_looks_only_every_pace_every_objects
+CAUGHT: syncs not counted  FAILED tests/test_verity_migrate.py::test_the_walk_syncs_after_dirtying_pace_bytes_of_its_own
+CAUGHT: syncs not told apart  FAILED tests/test_verity_migrate.py::test_the_systems_dirty_pages_count_too_but_at_most_once_in_pace_gap
+CAUGHT: the time not counted  FAILED tests/test_verity_migrate.py::test_the_walk_syncs_after_dirtying_pace_bytes_of_its_own
+CAUGHT: no sync at the walk's end  FAILED tests/test_verity_migrate.py::test_the_walk_ends_with_a_sync_so_post_copy_starts_clean
+CAUGHT: a sync at the end after a failed one  FAILED tests/test_verity_migrate.py::test_a_failed_sync_turns_the_pacing_off_and_the_walk_goes_on
+CAUGHT: a sync at the end of an empty walk  FAILED tests/test_verity_migrate.py::test_the_walk_follows_no_link - Assertio...
+CAUGHT: the walk's line not printed  FAILED tests/test_verity_migrate.py::test_the_walk_paces_each_object_and_reports_it
+CAUGHT: the failed pacing not reported  FAILED tests/test_verity_migrate.py::test_a_pacing_that_failed_is_reported - ...
+CAUGHT: the pacing's end not reported  FAILED tests/test_verity_migrate.py::test_the_walk_ends_with_a_sync_so_post_copy_starts_clean
+CAUGHT: read_bytes taken for write_bytes  FAILED tests/test_verity_migrate.py::test_the_proc_readers_read_the_right_lines
+CAUGHT: Dirty taken as bytes  FAILED tests/test_verity_migrate.py::test_the_proc_readers_read_the_right_lines
+CAUGHT: syncfs never fails  FAILED tests/test_verity_migrate.py::test_the_proc_readers_and_syncfs_work_here
+CAUGHT: syncfs's error number lost  FAILED tests/test_verity_migrate.py::test_the_proc_readers_and_syncfs_work_here
+CAUGHT: main's pacer not used  FAILED tests/test_verity_migrate.py::test_the_walk_paces_each_object_and_reports_it
+CAUGHT: no pacing by default  FAILED tests/test_verity_migrate.py::test_by_default_the_walk_paces_with_the_real_readers
+CAUGHT: a limit ten times higher  FAILED tests/test_verity_migrate.py::test_the_limits_keep_what_a_remount_waits_for_small
+24/24 planted faults caught

@@ -1,0 +1,24 @@
+_________ test_a_failed_sync_turns_the_pacing_off_and_the_walk_goes_on _________
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-6411/test_a_failed_sync_turns_the_p0')
+    def test_a_failed_sync_turns_the_pacing_off_and_the_walk_goes_on(tmp_path):
+____________________ test_a_pacing_that_failed_is_reported _____________________
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-6411/test_a_pacing_that_failed_is_r0')
+    def test_a_pacing_that_failed_is_reported(tmp_path, capsys):
+FAILED tests/test_verity_migrate.py::test_the_walk_follows_no_link - Assertio...
+FAILED tests/test_verity_migrate.py::test_the_walk_syncs_after_dirtying_pace_bytes_of_its_own
+FAILED tests/test_verity_migrate.py::test_it_looks_only_every_pace_every_objects
+FAILED tests/test_verity_migrate.py::test_the_systems_dirty_pages_count_too_but_at_most_once_in_pace_gap
+FAILED tests/test_verity_migrate.py::test_after_a_slow_sync_the_systems_dirty_pages_wait_four_times_as_long
+FAILED tests/test_verity_migrate.py::test_a_sync_for_the_systems_dirty_pages_restarts_the_walks_own_count_too
+FAILED tests/test_verity_migrate.py::test_below_both_limits_or_without_proc_it_never_syncs_during_the_walk
+FAILED tests/test_verity_migrate.py::test_the_walk_ends_with_a_sync_so_post_copy_starts_clean
+FAILED tests/test_verity_migrate.py::test_a_failed_sync_turns_the_pacing_off_and_the_walk_goes_on
+FAILED tests/test_verity_migrate.py::test_the_walk_paces_each_object_and_reports_it
+FAILED tests/test_verity_migrate.py::test_a_pacing_that_failed_is_reported - ...
+FAILED tests/test_verity_migrate.py::test_the_proc_readers_and_syncfs_work_here
+FAILED tests/test_verity_migrate.py::test_syncfs_gives_the_kernels_error_number
+FAILED tests/test_verity_migrate.py::test_the_proc_readers_say_none_rather_than_guess
+FAILED tests/test_verity_migrate.py::test_by_default_the_walk_paces_with_the_real_readers
+FAILED tests/test_verity_migrate.py::test_the_proc_readers_read_the_right_lines
+FAILED tests/test_verity_migrate.py::test_the_limits_keep_what_a_remount_waits_for_small
+17 failed, 48 passed in 1.01s
