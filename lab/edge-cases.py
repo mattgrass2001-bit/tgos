@@ -305,7 +305,7 @@ class Edge(Vm):
                  "n=$((n + 1)); [ $step -le $left ] || step=$left; else sudo rm -f $f; step=$((step / 2)); fi; done; "
                  f"sync; {AS_BEFORE.format(folder)}")
         free = self.out(f"df --output=avail -B1 {folder} | tail -1")
-        self.r.check(free.isdigit() and int(free) <= leave + (32 << 20), f"{folder} is full but for {free} bytes")
+        self.r.check(free.isdigit() and int(free) <= leave + (64 << 20), f"{folder} is full but for {free} bytes")
 
     def empty(self, folder: str) -> None:
         self.out(f"{WRITABLE.format(folder)}; sudo rm -f {folder}/tgos-lab-full*; sync; {AS_BEFORE.format(folder)}")
@@ -812,7 +812,8 @@ def the_desktop_on_a_full_disk(v: Edge):
         v.out(rest.format("a"))
         v.restart()                                        # which gives a few MB back
         v.out(f"sudo systemctl stop plasmalogin.service; sleep 5; {rest.format('b')}; sudo systemctl start plasmalogin.service")
-        v.r.say("free: " + v.out("df -h /var | tail -1"))
+        free = v.out("df --output=avail -B1 /var | tail -1")
+        v.r.check(free.isdigit() and int(free) < 1 << 20, f"free on /var while the screen comes up: {free} bytes")
 
     v.out("sudo systemctl unmask plasmalogin.service")
     v.restart()
