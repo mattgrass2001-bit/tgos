@@ -251,7 +251,7 @@ def two_equal_disks(v: Pc):
     v.settled("both disks in the PC", nvme(other, "TGOSLAB0001", "other"), LAB_DISK_DEVICE="nvme,serial=TGOSLAB0002")
     v.r.say(v.out("lsblk -o NAME,MODEL,SERIAL,SIZE,FSTYPE,MOUNTPOINTS"))
     v.off()
-    v.start(nvme(other, "TGOSLAB0001", "other").replace("-device nvme,", "-device nvme,addr=0x2,"), LAB_DISK_DEVICE="nvme,serial=TGOSLAB0002,addr=0x1d")
+    v.start(nvme(other, "TGOSLAB0001", "other").replace("-device nvme,", "-device nvme,addr=0x1c,"), LAB_DISK_DEVICE="nvme,serial=TGOSLAB0002,addr=0x1d")
     v.r.say(v.out("lsblk -o NAME,MODEL,SERIAL,SIZE,FSTYPE,MOUNTPOINTS"))
     v.healthy("the two in other places")
     v.off()
@@ -316,8 +316,8 @@ def the_stick_is_pulled_out(v: Pc):
         while v.running() and time.time() - t < 420:
             time.sleep(3)
         v.r.say(f"{name}: pulled out when {written:.1f} GiB were on the disk, {t - began:.0f} s after the start; after {time.time() - t:.0f} s the PC {'is still on' if v.running() else 'is off'}")
-        log = v.log()
-        v.r.check(DONE not in log, f"{name}: the installer does not say that it has finished")
+        log = v.log()                                      # DONE is there after an error too; a finished installation turns the PC off
+        v.r.check(v.running() and "input/output error" in log, f"{name}: the installer stops and says that it cannot read any more")
         v.r.say("\n".join(log.splitlines()[-25:]))
         if v.running():
             v.picture(f"the-stick-is-pulled-out-{name}")
@@ -378,7 +378,7 @@ def installed_again_over_itself(v: Pc):
     v.install("the second installation, over the first", again, extra)
     v.settled("the second installation", extra)
     new = v.out("sha256sum ~/save-game; cat /etc/machine-id; sudo cat /etc/ssh/ssh_host_ed25519_key.pub | cut -d' ' -f2; sudo efibootmgr | grep -c '^Boot0'").splitlines()
-    v.r.say(f"before: {old}\nafter:  {new}\n" + v.out("sudo efibootmgr; sudo ls -R /boot/efi/EFI | head -40; ls -l /boot/loader/entries; tgos bootentries list 2>&1 | head"))
+    v.r.say(f"before: {old}\nafter:  {new}\n" + v.out("sudo efibootmgr; sudo ls -R /boot/efi/EFI | head -40; ls -l /boot/loader/entries; tgos bootentries status 2>&1 | head"))
     v.r.check(new[:1] == old[:1] and v.out("cat ~/.config/of-the-first-installation") == "mine", "the files at home are there, with their owner")
     v.r.check(len(new) == 4 and new[1] != old[1] and new[2] != old[2], "the PC has a new machine number and new ssh keys")
     v.r.check(new[3:] == old[3:], f"no more firmware entries than before ({old[3:]}, {new[3:]})")

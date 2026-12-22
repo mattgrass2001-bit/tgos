@@ -323,7 +323,7 @@ def test_an_installed_version_is_tested_without_images(tmp_path, monkeypatch):
 def test_a_service_that_is_started_again_and_again_fails_the_case(tmp_path):
     """KI-228: cardwired.service ended every few seconds, and neither `systemctl --failed` nor greenboot's check said a word."""
     show = ("NRestarts=0\nId=a.service\nSubState=running\n\nNRestarts=16\nId=cardwired.service\nSubState=start\n\nId=b.service\nNRestarts=2\nSubState=running\n\n"
-            "NRestarts=1\nId=slow.service\nSubState=auto-restart\n")
+            "NRestarts=1\nId=slow.service\nSubState=auto-restart\n\nNRestarts=0\nId=uupd.service\nSubState=auto-restart\n")     # uupd's own second try is no loop
     awk = ec.AGAIN.split(" | ", 1)[1]
     assert subprocess.run(["bash", "-c", awk], input=show, capture_output=True, text=True).stdout == "cardwired.service (16 times) slow.service (1 times) "
     v = Dry(tmp_path)

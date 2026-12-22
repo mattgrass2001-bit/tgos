@@ -107,6 +107,8 @@ installer() {
   cp "$tools/usr/share/pki/rpm-gpg/RPM-GPG-KEY-fedora-45-primary" /usr/share/pki/rpm-gpg/
   rpm --version
   step "the installer"
+  local bib try; bib=$(sed -n 's/^BIB=//p' "$REPO/lab/image-iso.sh")
+  for try in 1 2 3 4; do podman pull -q "$bib" && break; sleep $((try * 20)); done      # quay.io breaks off now and then; without it lab/image-iso.sh says so
   BIB_CPUS=0-$(($(nproc) - 1)) TMPDIR=$W/podman "$REPO/lab/image-iso.sh" --iso --image localhost/tgos:pc
   ls -l "$LAB_ROOT/images/tgos"; df -h "$W" | tail -1
 }
