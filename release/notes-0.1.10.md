@@ -34,6 +34,7 @@ TGOS 0.1.10 is a research prototype: a Linux gaming system built on Bazzite, mad
 - TVs and receivers on HDMI or DisplayPort should no longer swallow the first seconds of a sound, because the output stays awake. The graphics card may draw a little more power while the monitor sleeps (D-232; UNIT).
 - The page "Game Controller" in KDE's System Settings should be gone, because Bazzite hides it (read, **[UNTESTED]**). Steam's own controller settings do not depend on it.
 - Bazzite's updater app is now called "System Updater" and has a switch for automatic updates (read, **[UNTESTED]**). With it off, no fix arrives by itself.
+- HORI's truck wheel: to give a button another key through the driver's file `keymap`, you need `sudo` now (D-231; UNIT). Games read the wheel as before.
 - KDE's remote desktop client can no longer hand a USB device of this PC to a virtual machine over SPICE (D-231; **[UNTESTED]**).
 - Two network cards joined into one connection (a "bond") do not work, as in 0.1.9. A few uncommon programs, Docker Swarm and MACsec networks for example, now need `sudo modprobe NAME` after each start; [D-221](https://github.com/mattgrass2001-bit/tgos/blob/main/docs/decisions.md#d-221) names them and the way back.
 - By the notes of their own projects, not tried here: Mesa 26.3.2 repairs the water in Far Cry 6 on Radeon RX 9000 cards and figures in Death Stranding 2. The kernel repairs FreeSync above 255 Hz and FreeSync with HDR in KDE, and knows more controllers of GameSir, Hori, 8BitDo and Hyperkin.
