@@ -327,7 +327,7 @@ def ended_with(s: Session) -> str:
     if s.signal:
         return f"Its launcher wrote that signal {s.signal} ended it ({gamelogs.SIGNALS.get(s.signal, 'no known meaning')})."
     n = s.exit_code or 0
-    if n in NO_START and s.lasted <= AT_START:
+    if n in NO_START and s.lasted <= AT_START and not s.clock_moved:
         return f"Its program could not be started (code {n}): a file is missing, or Proton is not installed."
     if n - 128 in gamelogs.SIGNALS:
         return f"It ended with the code {n}, which usually stands for {gamelogs.SIGNALS[n - 128]}."
@@ -386,7 +386,7 @@ def explain(f: Facts) -> Why:
                    [f"{next(games.ANTI_CHEAT_NAMES[a] for a, (_, tool) in RUNTIMES.items() if tool == f.missing_runtime)} runs on Linux through Steam's tool \"{f.missing_runtime}\". TGOS does not find it in your Steam library.",
                     *([f"Easy Anti-Cheat wrote: \"{refused.words}\" (number {refused.code})."] if refused else [])], [*_runtime(f), *again(s, "If that does not help, start it once more.")[:1]], True, soon)
     if refused and (early or s.clock_moved or refused.who == "Fortnite"):             # a game that ran on for longer did not end because of it
-        return _refused(f, refused, kind, shut, found, asked)
+        return _refused(f, refused, kind, shut, found, asked, v2)
     if stopped:
         return Why("stopped", "recorded")
 
@@ -498,8 +498,9 @@ def _fixes(f: Facts) -> list[str]:
     return [MODE_FIX, *todo] if general else todo or ["Open the TGOS Security Dashboard: it says what to do about each failed check."]
 
 
-def _refused(f: Facts, said: Said, kind: str, shut: bool = False, found: list[str] = (), asked: list[str] = ()) -> Why:
-    """The words of an anti-cheat or of the game. `shut`: the game list says that this game does not open on Linux. `found`, `asked`: as in _not_ready()."""
+def _refused(f: Facts, said: Said, kind: str, shut: bool = False, found: list[str] = (), asked: list[str] = (), v2: bool = False) -> Why:
+    """The words of an anti-cheat or of the game. `shut`: the game list says that this game does not open on Linux. `found`, `asked`: as in _not_ready();
+    `v2`: the game asks for Easy Anti-Cheat Linux v2."""
     s, c = f.session, f.checks
     when = length(f)
     if said.who == "Fortnite":
@@ -515,7 +516,7 @@ def _refused(f: Facts, said: Said, kind: str, shut: bool = False, found: list[st
     if said.code not in (204, 505):                               # those two say why; the others leave it open, and these are the likely reasons
         if shut:
             likely, more, todo = f"Most likely reason: {_list_says(f, kind, words(anti_cheats(f)) or 'its anti-cheat')}.", "", [ONLY_WINDOWS, *_windows_too(f)]
-        elif c.virtual and (found or asked or f.ready):
+        elif c.virtual and v2:
             likely, more, todo = "Most likely reason: this is a virtual machine, and Easy Anti-Cheat does not support those.", "", ["Play it on a real PC. TGOS never pretends to be one."]
         elif found or asked:
             likely = (f"Most likely reason: before this start, Epic's launcher found this problem for Easy Anti-Cheat on this PC: {words(found)}." if found else
@@ -573,7 +574,7 @@ def _windows_too(f: Facts) -> list[str]:
     c = f.checks
     asked = {sig for e in f.entries for t in games.trust_statements(e) if t.kind == "required_on_windows" for sig in t.signals}
     return [f"On Windows its publisher asks for {name}, for the whole game or for a part of it (see below), and TGOS's own check of it fails on this PC. If what you play there needs it: {c.fixes.get(cid) or WITHOUT_FIX}"
-            for sig, cid, name in SIGNALS_HERE if sig in asked and cid in c.failed and cid not in c.unproven]
+            for sig, cid, name in SIGNALS_HERE if sig in asked and cid in c.failed]
 
 
 # --- the report -------------------------------------------------------------------------------------------------------------------------------
@@ -594,7 +595,7 @@ def asks_for(f: Facts) -> Section | None:
     for t in [t for e in f.entries for t in games.trust_statements(e)]:
         have = ["This is a virtual machine, not a real PC."] if c.virtual else []
         for sig, cid, name in SIGNALS_HERE:
-            if sig in t.signals and cid in c.passed + c.failed and cid not in c.unproven:
+            if sig in t.signals and cid in c.passed + c.failed:
                 have.append(f"{WARNED[cid]}." if cid in c.warned and cid in WARNED else f"This PC has {name}: {'yes' if cid in c.passed else 'no'}.")
         lines += [f"{t.by}, {t.date}: {t.said}", " ".join(have + [t.meaning])]
     return Section("What its publisher asks for", list(dict.fromkeys(lines))[:12]) if lines else None

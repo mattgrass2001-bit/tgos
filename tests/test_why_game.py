@@ -1174,6 +1174,85 @@ def test_a_name_that_reads_like_a_sentence_stands_in_quotation_marks(pc):
     assert W.identify(L.Session("steam", "77", T0), pc.home, [])[0] == "Steam's game 77"
 
 
+def test_small_things_that_only_a_changed_program_would_show(pc):
+    """Each line is a change of the code that no test had noticed and a player would (third review, and the changes made afterwards)."""
+    general = W.Checks(list(ALL), mode="general", virtual=True)
+    general.passed.remove("K-3")
+    general.failed.append("K-3")
+    w, _ = of([entry()], checks=general)
+    assert W.MODE_FIX not in w.summary and w.title.endswith("this is a virtual machine")
+    assert not any("Proton" in t for t in of(OPEN, code=127, lasted=1, proton=False)[0].todo) and not any("in Steam" in t for t in of([entry()], code=127, lasted=1, launcher="epic", proton=True)[0].todo)
+    assert "could not be started" not in of(OPEN, code=127, clock_moved=True, crash=None)[1]
+    assert "Another Proton version" in " ".join(of(OPEN, said=[L.Said("Easy Anti-Cheat", False, "x", 206)], proton=True)[0].todo)
+    assert "Another Proton version" not in " ".join(of([entry()], said=[L.Said("Easy Anti-Cheat", False, "x", 206)], proton=True, checks=failing("SB-1"))[0].todo)
+    vm = W.Checks(list(ALL), mode="protected", virtual=True)
+    e210 = [L.Said("Easy Anti-Cheat", False, "x", 210)]
+    assert "does not support those" in of([entry()], said=e210, checks=vm)[0].summary and "does not support" not in of(OPEN, said=e210, checks=vm)[0].summary
+    for entries, lasted, notify in ((OPEN, 100.0, True), (OPEN, 200.0, False), ([], 100.0, False)):             # one of its processes crashed long before the end
+        assert [(w.save, w.notify) for w in [of(entries, lasted=lasted, crashed_before=T0 + 5.0)[0]]] == [(True, notify)], lasted
+    w, _ = of([entry()], crash=11, checks=failing("SB-3"), said=[L.Said("Fortnite", True, "x", 0)])
+    assert "Apart from the crash" not in w.summary                                                            # Epic's servers had let the player in
+    for status, kind in (("fully_verified", "verified"), ("platform_requirements_satisfied", "open")):
+        e = entry(profile="proton-runtime", status=status)
+        assert G.advice(e).kind == kind and "TGOS's list says that this game's publisher had turned Linux on." in of([e], said=[L.Said("Easy Anti-Cheat", False, "x", 204)])[0].todo[0]
+
+
+def test_the_row_ends_where_a_start_says_nothing_about_the_next():
+    def row(**k):
+        one = lambda i, **k: L.Session(**{"launcher": "epic", "app": "5", "start": T0 + 100.0 * i, "end": T0 + 100.0 * i + 70, "nth": i, **k})  # noqa: E731
+        return W.in_a_row(one(3), [one(1), one(2, **k), one(3)])
+    assert row() == 3 and row(signal=15) == row(clock_moved=True) == row(exit_code=143) == row(end=T0 + 199.0 + 500) == 1
+    assert row(app="6") == 2                                                                                  # another game in between: neither counted nor the end of the row
+
+
+def test_which_start_came_later(pc):
+    now = time.time()
+    s = L.Session("epic", "5", now - 500, now - 400, nth=2, log="a")
+    later = lambda start, nth=1, log="b": W.later(L.Session("epic", "5", start, nth=nth, log=log), s)  # noqa: E731
+    assert later(now - 300) and not later(now - 600) and not later(now - 450) and not later(now + 900)
+    assert later(now - 900, 3, "a") and not later(now + 900, 1, "a")
+
+
+def test_a_leftover_crash_counts_only_after_the_games_own_end(pc):
+    logs = pc.home / L.EPIC_HOMES[0] / L.FORTNITE_LOGS
+    logs.mkdir(parents=True)
+    (logs / "FortniteGame.log").write_text(unreal(T0 + 40, "LogExit: Game engine shut down") + "\n")
+    os.utime(logs / "FortniteGame.log", (T0 + 41, T0 + 41))
+    pc.epic_ran(lasted=60)
+    f, _w, _t = explained(pc, journal((9, 11, "app-Fortnite@0a1b.service", T0 + 38)))
+    assert (f.signal, f.crashed_after, f.shut) == (11, 0.0, T0 + 40)
+    f, _w, _t = explained(pc, journal((9, 11, "app-Fortnite@0a1b.service", T0 + 50)))
+    assert (f.signal, f.crashed_after) == (0, T0 + 50)
+
+
+def test_a_new_log_of_epics_launcher_is_news_from_its_first_line_an_older_one_is_not(pc, at_once):
+    log, seen = "EpicGamesLauncher_2026-12-1{}_05-00-00.log".format, []
+    w = W.Watcher(pc.home, lambda s: seen.append(s.lasted))
+    pc.epic_ran(start=T0, lasted=1, name=log(4))
+    w.look()
+    pc.epic_ran(start=T0 - 9000, lasted=2, name=log(3))                        # put back from somewhere
+    w.look()
+    assert seen == []
+    pc.epic_ran(start=T0 + 60, lasted=3, name=log(5))
+    w.look()
+    assert seen == [3.0]
+
+
+def test_the_command_reads_the_older_half_of_steams_log_and_names_the_newest_open_start(pc, monkeypatch, capsys):
+    base = ("--home", str(pc.home))
+    pc.game("1938090", "Call of Duty")
+    pc.log.with_name("gameprocess_log.previous.txt").write_text("\n".join(steam_lines("1938090", T0, 14)) + "\n")
+    pc.log.write_text("")
+    assert "Call of Duty closed after 14 seconds" in why(monkeypatch, capsys, *base)[1].out
+    assert "No start of a game named 'zed'" in why(monkeypatch, capsys, *base, "zed")[1].out
+    late = steam_lines("1938090", T0 + 20, 5, pid=5009, command=False)[0]                 # a rest of that start is no later start
+    pc.log.write_text(late + "\n")
+    assert why(monkeypatch, capsys, *base)[1].out.startswith("Call of Duty closed")
+    pc.game("77", "Zed")
+    pc.log.write_text("\n".join(steam_lines("77", T0 + 100, 5)[:2] + steam_lines("5", T0 + 900, 5)[:2]) + "\n")
+    assert why(monkeypatch, capsys, *base)[1].out.startswith("Steam's game 5 was started at ")
+
+
 def test_steams_install_step_before_a_first_start_is_no_start_of_the_game():
     log, seen = L.SteamLog(), []
     for line in [x.replace("/x/common/Game/game.exe", "/x/legacycompat/iscriptevaluator.exe --get-current-step 5") for x in steam_lines("5", T0, 9)] + steam_lines("5", T0 + 9, 600, pid=8000):
@@ -1351,6 +1430,12 @@ def test_only_the_newest_log_of_easy_anti_cheat_counts(pc):
     other.write_text(eac_lines(T0 + 1, 206, "older"))
     os.utime(other, (T0 + 3, T0 + 3))
     assert L.eac_said(prefix, s).words == "new"
+    log.write_text(eac_lines(T0 - 500, 206, "the start before") + eac_lines(T0 + 2, 204, "this start"))
+    os.utime(log, (T0 + 5, T0 + 5))
+    assert L.eac_said(prefix, s).words == "this start"
+    log.write_text(eac_lines(T0 - 10, 206, "ten seconds before"))
+    os.utime(log, (T0 + 5, T0 + 5))
+    assert L.eac_said(prefix, s) is None
     log.write_text(eac_lines(T0 - 500, 206, "the start before") + "".join(eac_lines(T0 + 2, 204, "x").splitlines(True)[:2]))        # one file for several starts,
     os.utime(log, (T0 + 5, T0 + 5))                                                                                       # and this one has no result yet
     assert L.eac_said(prefix, s) is None
