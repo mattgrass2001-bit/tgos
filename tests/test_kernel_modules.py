@@ -654,3 +654,56 @@ def test_k12_through_the_real_verifier_needs_an_intact_seal(vfy):  # noqa: F811
 
 if __name__ == "__main__":
     sys.exit(pytest.main([__file__, "-q"]))
+
+
+# --- KI-136: a renamed IMA template ----------------------------------------------------------------------------------
+RENAMES = ("ima-ngv2", "ima-sig", "ima-buf", "ima-ng", "ima", "ima-modsig", "d|n-ng", "d-ng|n-ng", "d-ngv2|n-ng",
+           "n-ng|d-ng", "d-ng|buf", "buf|d-ng", "d-ngv2|buf", "d-ng|n-ng|buf", "n-ng|d-ng|buf", "buf|d-ng|n-ng",
+           "d-ng|buf|n-ng", "d-ng|n-ng|sig", "x", "ima-ng ")
+
+
+def _renamed(es: list, index: int, name: str) -> list:
+    """The list with entry `index` under another template name: the template data and its digest stay the kernel's, so
+    the list still replays to the quoted PCR 10 (the name is outside the template digest, KI-136)."""
+    import struct
+    out = bytearray()
+    for e in es:
+        n = (name if e.index == index else e.template).encode()
+        out += struct.pack("<I", e.pcr) + e.template_digest + struct.pack("<I", len(n)) + n
+        out += struct.pack("<I", len(e.hash_input)) + e.hash_input
+    return ima.parse(bytes(out)).entries
+
+
+RANK = {PASS: 2, WARN: 1}          # a rename may turn fail into unknown (D-133); it must never reach pass or warn
+
+
+@pytest.mark.parametrize("case", ["genuine", "unknown module", "critical data"])
+def test_ki136_a_renamed_entry_never_makes_k12_better(case):
+    """KI-136: the attester can rename any entry's template, and the list still replays. test_relabelling_a_template_never_
+    hides_an_unlisted_entry tries every label on the unlisted entry itself; this test renames each entry of the 0.1.8 list
+    in turn and runs the whole evaluation. K-12 splits an entry by its name,
+    so a rename can make an entry unreadable (open), turn its digest into another one (unknown) or leave it as it was;
+    it can never make a module known that was not. Like an entry that root appends, it can turn fail into unknown (an
+    unreadable entry before the unknown module opens the list), never into pass or warn (D-133)."""
+    d, _ = a_listed("unpacked")
+    extra = {"genuine": (), "unknown module": (file_entry(hashlib.sha256(b"not a module of 0.1.8").digest()),),
+             "critical data": (buf_entry("kernel_version", K736.encode()), buf_entry("init_module", bytes.fromhex(d)))}
+    es = with_entries(*extra[case], at=1 if case == "critical data" else None)
+    base_f, base = judge(es), run(es)["K-12"].status
+    known = lambda f: f.files_known + f.buffers_known                     # noqa: E731
+    seen = set()
+    for e in es[1:]:
+        for name in RENAMES:
+            if name == e.template:
+                continue
+            try:
+                es2 = _renamed(es, e.index, name)
+            except ima.ImaLogError:
+                continue                                                  # the verifier refuses such a list outright
+            f = judge(es2)
+            assert known(f) <= known(base_f), (case, e.index, name)
+            if e.index == es[-1].index or e.index == 1:                  # the full evaluation for the entries that matter
+                status = run(es2)["K-12"].status
+                assert status not in RANK or RANK[status] <= RANK.get(base, -1), (case, e.index, name, status, base)
+                seen.add(status)
+    assert seen, case

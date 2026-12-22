@@ -673,7 +673,7 @@ def test_the_agent_sends_the_log_read_after_the_quote(monkeypatch, tmp_path):
     from tgos.agent import agent
     from tgos.status import collectors
     order: list[str] = []
-    (tmp_path / "el").write_bytes(b"EVENT-LOG")
+    (tmp_path / "el").write_bytes((cs.VM / "eventlog.bin").read_bytes())  # the agent parses it before sending (E-379)
     log_path = tmp_path / "tpm2-measure.log"
     log_path.write_bytes(genuine_log())
     monkeypatch.setattr(sl, "LOG_PATH", log_path)

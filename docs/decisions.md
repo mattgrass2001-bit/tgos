@@ -173,6 +173,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-176](#d-176) | TGOS settles a count of starts at every start, starts the next count right after greenboot's check instead of at the shutdown only, and never lets a count end in a version that never passed the check on this PC | accepted; UNIT, GRUB's part VIRTUAL; a VM run pending | 2026-12-22 |
 | [D-177](#d-177) | A new pair of update keys comes with a version that a key of the pair before signs; an old key that is not stolen signs along; version tags stay | accepted; UNIT with test keys; no real key was changed | 2026-12-22 |
 | [D-180](#d-180) | TGOS's initrd measures the start's security state into PCR 11 (lockdown, security modules, module signatures, the kexec latch, the IOMMU groups' types, PCI devices without a group), once no process can hold CAP_SYS_RAWIO; check K-13 shows it, not counted (`TGOS-MB-4`) | accepted; UNIT; no start has measured it | 2026-12-22 |
+| [D-181](#d-181) | `tgos attest` sends the firmware's events that name the PC without their data (GPT, boot entries, handoff tables, PCR 1, 3, 5 and 6), and an image's device path only as far as the checks show it; signed results hide the file-system identifiers of GRUB's text (`TGOS-PRIV-1`) | accepted; `dev` (0.1.9) | 2026-12-22 |
 | [D-190](#d-190) | No made-up microphone in the image for games that crash without one | working default; the owner has not answered | 2026-12-22 |
 | [D-200](#d-200) | Games of every launcher are recognised by the store's id, then by their whole name; a Wine prefix is read when a launcher names it | accepted; extends D-046 | 2026-12-22 |
 | [D-201](#d-201) | A launcher's database is read from a copy, all launchers together get a time limit, and Steam's games never wait for them | accepted | 2026-12-22 |
@@ -5260,6 +5261,55 @@ patched packages (2026-12-22).**
     needs its own decision, because it changes [D-023](#d-023).
 - **Evidence:** E-377, [record](../evidence/posture/e377/README.md), `tests/test_posture.py`, `tests/test_pin_initrd_scripts.py`;
   the Linux v7.3 source lines in the record.
+
+### D-181
+
+**`tgos attest` sends no firmware data that names the PC, and signed results hide its file systems' identifiers (2026-12-22)**
+
+- **Status:** accepted and built (E-379, UNIT). Not seen on a PC or in a lab VM.
+- **Context:** the agent sent the whole firmware log. PCR 5's GPT event holds the disk's GUID and each partition's GUID
+  and name; PCR 1's boot variables hold the firmware's boot entries with their device paths; an image's device path in
+  PCR 4 holds the partition's GUID. The development verifier stores every evidence body, and every signed result showed
+  the measured kernel command line with `root=UUID=` and `boot=UUID=`. Each of these names one installation for as long
+  as it exists, so results could be linked even where the EK is named by a pseudonym (INV-19). The protocol had planned a
+  digests-only upload for PCR 1 and 5 ([protocol §12](attestation-protocol.md#12-privacy)).
+- **Decision:**
+  1. `tcg.without_private_data()` rebuilds the log from the parsed events with every PCR, type, digest and their order.
+     It drops the data of the types that name the PC (GPT, boot variables, handoff tables, platform configuration flags,
+     table of devices, non-host records) in every PCR, and of every type in PCR 1, 3, 5 and 6 except those whose data the
+     parser binds to the digest (`DATA_KEPT`: separators, action strings, configuration variables), because MB-2 fails an
+     event whose data contradicts its digest.
+  2. An image load event keeps its header and only the device-path parts that `describe_device_path` shows (PCI, ACPI,
+     the file path, a firmware volume, a hard drive's partition number). The rest of the path is zeros. The digest is the
+     image's Authenticode hash, so nothing changes for replay. `describe_device_path` writes `HD(n,GPT)` without the GUID.
+  3. `tgos attest` reads and rebuilds the log after the TPM key step and before its first request. A log the parser
+     refuses ends the attestation with nothing sent.
+  4. Before it signs a result, the verifier replaces every file-system identifier in GRUB's PCR 8 text and the kernel's
+     line with `<uuid>`, wherever it appears in the result, and also where a check cut it short. That covers UUIDs, the
+     values of `UUID=`, `PARTUUID=` and `systemd.machine_id=`, and the volume a GRUB `search --fs-uuid` names.
+- **Why:** replay needs only the digests. No check reads the dropped data: `tests/test_firmware_log_privacy.py` gives
+  every check of every vector the same result with that data gone, random, reversed or taken from another event, locally
+  and remotely, and the real verifier gives the same signed result on the sent log. The checks read the command line's
+  values, but the relying party that gets the result does not need them.
+- **Rejected alternatives:**
+  1. Dropping whole events: the PCRs would no longer replay.
+  2. A hash of each value in place of the value: one disk would still have one hash, so results could still be linked.
+  3. Dropping the data of the bound types too: MB-2 would fail every PC whose firmware puts a configuration variable
+     into PCR 1. Such a variable is sent whole (none of the vectors has one).
+  4. Taking the identifiers out of PCR 8 in the evidence: GRUB's PCR 8 digest is the digest of the text, and K-6 and K-10
+     read it.
+  5. An option to send the whole log: nothing reads it; a relying party that wants it can ask for the option later.
+- **Consequences:**
+  - The stored evidence still holds the file-system UUIDs of GRUB's text and the kernel's line, the device-mapper names
+    and UUIDs of IMA's critical data ([D-133](#d-133)), the MOK lists and the certificates of PCR 7, and the EK certificate
+    (INV-19).
+  - Results show names that people choose (`LABEL=`, a volume group) and device names (`/dev/disk/by-id/...`,
+    `ifname=`) as they are; TGOS's lines carry none.
+  - A check that starts to read withheld data fails `test_no_check_reads_the_data_of_those_events` first; the data must
+    then be sent, with a new decision.
+  - `TGOS-PRIV-1` stays partly built: one AK for every verifier, and no consent step.
+- **Evidence:** E-379, [record](../evidence/privacy/e379/README.md), `tests/test_firmware_log_privacy.py`; review RE79-1
+  to RE79-6 in the record.
 
 ### D-190
 **TGOS ships no made-up microphone for games that crash without one (2026-12-22).**

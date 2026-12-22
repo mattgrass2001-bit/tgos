@@ -1,0 +1,5 @@
+CAUGHT: a buffer's digest not checked against its buffer  FAILED tests/test_kernel_modules.py::test_ki136_a_renamed_entry_never_makes_k12_better[unknown module]
+    K-12's other tests: fail  FAILED tests/test_kernel_modules.py::test_a_buffer_entry_whose_digest_is_not_its_buffers_leaves_the_result_open
+CAUGHT: an entry without a readable digest skipped  FAILED tests/test_kernel_modules.py::test_ki136_a_renamed_entry_never_makes_k12_better[unknown module]
+    K-12's other tests: fail  FAILED tests/test_kernel_modules.py::test_relabelling_a_template_never_hides_an_unlisted_entry
+2/2 planted faults caught by the new test
