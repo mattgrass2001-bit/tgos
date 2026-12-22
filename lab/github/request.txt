@@ -1,4 +1,4 @@
 # One line for each machine: NAME CASE... (lab/edge-cases.py list; "updates" in front for cases that load updates; "installs" in front for lab/install-cases.py).
 # A push that changes this file starts them; an empty list starts nothing.
-install-stick installs the-stick-is-pulled-out
-install-bitlocker installs bitlocker-on-the-other-disk a-german-keyboard-and-an-encrypted-disk
+full-disk-after the-desktop-on-a-full-disk
+install-older installs-0.1.8 an-older-installer

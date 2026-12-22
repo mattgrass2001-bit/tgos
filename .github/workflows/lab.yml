@@ -58,11 +58,11 @@ jobs:
           persist-credentials: false
       - name: Get the machine ready
         run: sudo bash lab/github/run.sh machine
-      - name: A TGOS PC in a VM, or the installation media
+      - name: A TGOS PC in a VM, or the installer
         env:
           TAG: ${{ inputs.tag || 'latest' }}
-          WHAT: ${{ startsWith(matrix.machine.cases, 'installs') && 'installer' || 'pc' }}
-        run: sudo bash lab/github/run.sh "$WHAT" "$TAG"
+          CASES: ${{ matrix.machine.cases }}
+        run: sudo bash lab/github/run.sh ready "$TAG" $CASES
       - name: The cases
         env:
           CASES: ${{ matrix.machine.cases }}

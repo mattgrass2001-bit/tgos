@@ -281,13 +281,16 @@ class Edge(Vm):
 
     def fill(self, folder: str, leave: int) -> None:
         """All of FOLDER's file system but LEAVE bytes is taken. `/boot` is mounted read-only (E-207)."""
-        self.out(f"{WRITABLE.format(folder)}; free=$(df --output=avail -B1 {folder} | tail -1); [ $free -le {leave} ] || "
-                 f"sudo fallocate -l $((free - {leave})) {folder}/tgos-lab-full; sync; {AS_BEFORE.format(folder)}")
+        # btrfs does not give all that df says in one piece (seen with an update loaded): what is refused is tried again in halves.
+        self.out(f"{WRITABLE.format(folder)}; free=$(df --output=avail -B1 {folder} | tail -1); left=$((free - {leave})); step=$left; n=0; "
+                 f"while [ $step -gt 1048576 ]; do f={folder}/tgos-lab-full$n; if sudo fallocate -l $step $f; then left=$((left - step)); "
+                 "n=$((n + 1)); [ $step -le $left ] || step=$left; else sudo rm -f $f; step=$((step / 2)); fi; done; "
+                 f"sync; {AS_BEFORE.format(folder)}")
         free = self.out(f"df --output=avail -B1 {folder} | tail -1")
         self.r.check(free.isdigit() and int(free) <= leave + (32 << 20), f"{folder} is full but for {free} bytes")
 
     def empty(self, folder: str) -> None:
-        self.out(f"{WRITABLE.format(folder)}; sudo rm -f {folder}/tgos-lab-full; sync; {AS_BEFORE.format(folder)}")
+        self.out(f"{WRITABLE.format(folder)}; sudo rm -f {folder}/tgos-lab-full*; sync; {AS_BEFORE.format(folder)}")
 
     def sleep(self, seconds: int) -> bool:
         """To sleep as the menu's "Sleep" does it (logind and systemd; suspend-to-idle, for the VM's firmware has no other), and back by a key, or
@@ -763,9 +766,11 @@ def the_desktop_on_a_full_disk(v: Edge):
     screen, desktop = opens.format("plasmalogin", "plasma-login-greeter"), opens.format("tgos", "/usr/bin/plasmashell")
 
     def full() -> None:
+        rest = "for n in 1 2 3; do sudo dd if=/dev/urandom of=/var/tgos-lab-full-{0}$n bs=4k status=none; sync; done"
         v.fill("/var", 0)
-        v.out("for n in 1 2 3; do sudo dd if=/dev/urandom of=/var/tgos-lab-full-$n bs=4k status=none; sync; done")
-        v.restart()
+        v.out(rest.format("a"))
+        v.restart()                                        # which gives a few MB back
+        v.out(f"sudo systemctl stop plasmalogin.service; sleep 5; {rest.format('b')}; sudo systemctl start plasmalogin.service")
         v.r.say("free: " + v.out("df -h /var | tail -1"))
 
     v.out("sudo systemctl unmask plasmalogin.service")
@@ -774,7 +779,6 @@ def the_desktop_on_a_full_disk(v: Edge):
     full()
     v.r.check(v.ssh(screen)[0] == 0, "with no free block the login screen opens")
     v.r.say(v.out("sudo lsattr -d /var/lib/plasmalogin/.cache; sudo ausearch -m avc -ts boot 2>&1 | grep -E 'chattr|lsattr|tgos-desktop' || echo 'SELinux refused none of its steps'"))
-    v.out("sudo rm -f /var/tgos-lab-full-*")
     v.empty("/var")
     v.out("printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
     v.restart()
@@ -782,7 +786,6 @@ def the_desktop_on_a_full_disk(v: Edge):
     full()
     v.r.check(v.ssh(desktop)[0] == 0, "with no free block the desktop opens")
     v.r.say(v.out("lsattr -d ~/.cache; coredumpctl --no-pager --no-legend 2>&1 | tail -5"))
-    v.out("sudo rm -f /var/tgos-lab-full-*")
     v.empty("/var")
     v.restart()
     v.runs("older", "with room again")

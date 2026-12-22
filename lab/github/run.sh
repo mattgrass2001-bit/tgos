@@ -3,9 +3,11 @@
 #
 #   lab/github/run.sh machine              packages, room on the disk, KVM
 #   lab/github/run.sh pc TAG               a TGOS PC in a VM (tgos-dev) with the published image tgos-dev:TAG or tgos:TAG
-#   lab/github/run.sh installer TAG        TGOS's installation media with that image, one that asks and one that does not (LAB ONLY)
+#   lab/github/run.sh installer TAG        TGOS's installer: made from tgos-dev:latest, or the published one of a version
+#   lab/github/run.sh ready TAG CASE...    what these cases need: pc or installer
 #   lab/github/run.sh cases CASE...        lab/edge-cases.py run --installed on the PC. With the word "updates" in front: the cases that load updates, which are made
-#                                          from the image and served by a registry on this machine. With "installs" in front: lab/install-cases.py with the media
+#                                          from the image and served by a registry on this machine. With "installs" in front: lab/install-cases.py with the installer;
+#                                          with "installs-0.1.8", with the published installer of that version
 #
 # The PC is made by lab/cloud/install-disk.sh, as on a cloud machine; its first starts are here. Nothing is uploaded, signed or published, and no secret is used.
 set -euo pipefail
@@ -25,7 +27,7 @@ machine() {
   printf '[storage]\ndriver = "overlay"\ngraphroot = "%s"\nrunroot = "/run/tgos-podman"\n' "$W/podman" >/etc/containers/storage.conf
   apt-get update -qq
   DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends qemu-system-x86 qemu-utils ovmf swtpm swtpm-tools podman netavark aardvark-dns skopeo gdisk mtools btrfs-progs \
-    xorriso socat openssl openssh-client >/dev/null
+    xorriso isomd5sum squashfs-tools cpio dosfstools ntfs-3g socat openssl openssh-client >/dev/null
   pip3 install -q --break-system-packages virt-firmware==26.12.1
   # Ubuntu's AppArmor profile keeps swtpm in libvirt's folders
   [[ ! -e /etc/apparmor.d/usr.bin.swtpm ]] || apparmor_parser -R /etc/apparmor.d/usr.bin.swtpm || true
@@ -85,10 +87,16 @@ pc() {
 }
 
 installer() {
-  local root name tools=$W/tools; image "$1"
+  local root name part tools=$W/tools; image "$1"
+  if [[ $1 != latest ]]; then
+    step "the published installer of $1"
+    name=$(cd "$REPO/release"; ls tgos-*-tgos."$1"-x86_64-installer.iso.sha256); mkdir -p "$LAB_ROOT/images/tgos"
+    for part in 1 2 3; do curl -fsSL --retry 5 "https://github.com/mattgrass2001-bit/tgos/releases/download/v$1/${name%.sha256}.part$part"; done >"$LAB_ROOT/images/tgos/${name%.sha256}"
+    (cd "$LAB_ROOT/images/tgos"; sha256sum -c "$REPO/release/$name")
+    return
+  fi
   bash "$REPO/.github/scripts/make-room.sh" | tail -2
   step "what lab/image-iso.sh needs"
-  DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends isomd5sum squashfs-tools cpio dosfstools ntfs-3g >/dev/null
   # It checks every package of the installer with rpmkeys and reads what a new version of it says. Ubuntu's is too old: TGOS's own runs in TGOS's files.
   mkdir -p "$tools" "$W/tools-changes/upper" "$W/tools-changes/work" /usr/share/pki/rpm-gpg /var/lib/containers/storage
   mount -t overlay overlay -o "lowerdir=$root,upperdir=$W/tools-changes/upper,workdir=$W/tools-changes/work" "$tools"
@@ -98,13 +106,21 @@ installer() {
   mkdir -p "$tools/usr/share/pki/rpm-gpg"; cp /usr/share/pki/rpm-gpg/RPM-GPG-KEY-fedora-45-primary "$tools/usr/share/pki/rpm-gpg/"
   rpm --version
   mount --bind "$W/podman" /var/lib/containers/storage                  # where the builder's container looks for the image
-  step "the installation media"
-  BIB_CPUS=0-$(($(nproc) - 1)) TMPDIR=$W/podman "$REPO/lab/image-iso.sh" --iso --iso-unattended --image localhost/tgos:pc
+  step "the installer"
+  BIB_CPUS=0-$(($(nproc) - 1)) TMPDIR=$W/podman "$REPO/lab/image-iso.sh" --iso --image localhost/tgos:pc
   ls -l "$LAB_ROOT/images/tgos"; df -h "$W" | tail -1
 }
 
+ready() {
+  case "$2" in
+    installs) installer "$1" ;;
+    installs-*) installer "${2#installs-}" ;;
+    *) pc "$1" ;;
+  esac
+}
+
 cases() {
-  if [[ $1 == installs ]]; then
+  if [[ $1 == installs* ]]; then
     shift; step "installations: $*"
     python3 "$REPO/lab/install-cases.py" run "$@"
     return
