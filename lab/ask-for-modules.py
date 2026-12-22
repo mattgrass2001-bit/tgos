@@ -19,18 +19,37 @@ def netlink(protocol, kind, flags, body):
             if code:
                 raise OSError(code, os.strerror(code))
 
-def nf_table_object(name):                                           # nftables: a "ct helper" object for this helper, under a new name each time, in a table
-    number = lambda n: struct.pack(">I", n)
-    def message(kind, flags, body, family=2, subsystem=10):
+def nftables(kind, body, family=2, chain=False):                      # nftables: a table and, for a rule, a chain in it, and then this message
+    def message(kind, flags, body, family=family, subsystem=10):
         return struct.pack("=IHHIIBBH", 20 + len(body), subsystem << 8 | kind if subsystem else kind, 1 | flags, 1, 0, family, 0, 0 if subsystem else 10 << 8) + body
-    helper = attr(1, text(name)) + attr(2, struct.pack(">H", 2)) + attr(3, b"\x11")
+    lab = attr(1, text("lab"))
+    first = message(16, 0, b"", 0, 0) + message(0, 0x400, lab) + (message(3, 0x400, lab + attr(3, text("lab"))) if chain else b"")
     with socket.socket(socket.AF_NETLINK, socket.SOCK_RAW, 12) as s:
         s.settimeout(20)
-        s.sendto(message(16, 0, b"", 0, 0) + message(0, 0x400, attr(1, text("lab"))) + message(18, 0x404, attr(1, text("lab")) + attr(2, text(f"lab{next(handle)}")) + attr(3, number(3)) + attr(4 | 0x8000, helper))
-                 + message(17, 0, b"", 0, 0), (0, 0))
+        s.sendto(first + message(kind, 0x404, lab + body) + message(17, 0, b"", 0, 0), (0, 0))
         code = -struct.unpack_from("=i", s.recv(65536), 16)[0]
         if code:
             raise OSError(code, os.strerror(code))
+
+number = lambda n: struct.pack(">I", n)
+def nf_table_object(kind, data=b"\0\0\0\0"):                         # an object of this kind, under a new name each time
+    nftables(18, attr(2, text(f"lab{next(handle)}")) + attr(3, number(int(kind))) + attr(4 | 0x8000, data))
+
+def nf_helper(name):                                                 # an object that names a "ct helper"
+    nf_table_object(3, attr(1, text(name)) + attr(2, struct.pack(">H", 2)) + attr(3, b"\x11"))
+
+def nf_rule(name, family=1):                                         # a rule with this expression
+    nftables(6, attr(2, text("lab")) + attr(4 | 0x8000, attr(1 | 0x8000, attr(1, text(name)[:-1]))), int(family), True)
+
+def xtables(family, name):                                           # does the kernel know this match (0) or target (1) of iptables? The question alone loads its module
+    error = []
+    for target in (0, 1):
+        try:
+            netlink(12, 11 << 8, 0, struct.pack("=BBH", family, 0, 0) + attr(1, text(name)) + attr(2, number(0)) + attr(3, number(target)))
+        except OSError as e:
+            error.append(e)
+    if len(error) == 2:
+        raise error[0]
 
 def text(s):
     return s.encode() + b"\0"
@@ -105,7 +124,13 @@ ASK = {                                                              # how a pro
     r"net-act-(.+)": action,
     r"ematch-kind-(\d+)": match,
     r"rtnl-lwt-(MPLS|ILA)": route,
-    r"nfct-helper-(.+)": nf_table_object,
+    r"nfct-helper-(.+)": nf_helper,
+    r"nft-obj-(\d+)": nf_table_object,
+    r"nft-expr-(\d+)-(.+)": lambda f, n: nf_rule(n, f),
+    r"nft-expr-(\D.*)": nf_rule,
+    r"nfnetlink-subsys-(\d+)": lambda n: netlink(12, int(n) << 8 | 0xFF, 0, struct.pack("=BBH", 2, 0, 0)),
+    r"ipt_(.+)": lambda n: xtables(2, n),
+    r"ip6t_(.+)": lambda n: xtables(10, n),
     r"xfrm-type-(\d+)-(50|51|108)": ipsec,
     r"xfrm-offload-(\d+)-(\d+)": lambda f, p: ipsec(f, p, attr(28, struct.pack("=iBxxx", 1, 0))),       # the same, to be done by the loopback device
     r"tcp-ulp-(.+)": kernel_tcp,                                     # the kernel asks for these only if the PC's own root wants them

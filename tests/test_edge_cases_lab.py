@@ -888,6 +888,8 @@ def test_the_program_of_that_case_knows_how_to_ask():
     assert kind("net-pf-16-proto-4-type-2-132").endswith(r"type-(\d+)-(\d+)") and kind("net-pf-16-proto-4-type-43").startswith("net-pf-16-proto-4-type")
     assert all(kind(a) for a in ("ematch-kind-3", "rtnl-lwt-MPLS", "nfct-helper-h323", "nfct-helper-Q.931")) and kind("rtnl-lwt-SEG6") is None
     assert kind("xfrm-type-10-50") == r"xfrm-type-(\d+)-(50|51|108)" and kind("xfrm-type-2-4") is None and kind("xfrm-offload-2-50") == r"xfrm-offload-(\d+)-(\d+)"
+    assert kind("ipt_TEE") == "ipt_(.+)" and kind("ip6t_hbh") == "ip6t_(.+)" and kind("nfnetlink-subsys-5") and kind("nft-obj-10") == r"nft-obj-(\d+)"
+    assert kind("nft-expr-5-fwd") == r"nft-expr-(\d+)-(.+)" and kind("nft-expr-synproxy") == r"nft-expr-(\D.*)" and kind("ebt_AUDIT") is None
     assert kind("net-pf-16-proto-16-family-ovs_meter").endswith("family-(.+)") and kind("net-pf-2-proto-132") == r"net-pf-(\d+)-proto-(\d+)" and kind("net-pf-21") == r"net-pf-(\d+)"
     assert all(kind(a) for a in ("rtnl-link-bond", "net-sch-hfsc", "net-cls-route", "net-act-ct", "can-proto-2", "tcp-ulp-tls", "fs-afs")) and kind("pci:v000015B3d*") is None
 

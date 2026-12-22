@@ -15,7 +15,7 @@ The 89 closed modules had 548 records in 2026 and 121 in 2025. SCTP, `batman_adv
 
 | Module | Records 2026 / 2025 | Why it stays |
 |---|---|---|
-| `bluetooth`, `rfcomm`, `cfg80211`, `fuse`, `overlay`, `bridge`, `veth`, `tun`, `nf_tables`, `nf_conntrack`, `ppp_generic` | 210/26 to 5/3 | Controllers, headsets, Wi-Fi, AppImage, Flatpak, containers, the firewall, VPN and modems use them |
+| `bluetooth`, `rfcomm`, `cfg80211`, `fuse`, `overlay`, `bridge`, `veth`, `tun`, `nf_tables`, `nf_conntrack`, `ppp_generic` | 210/26 to 5/3 | Controllers, headsets, Wi-Fi, AppImage, Flatpak, containers, the firewall, VPN and modems use them. The firewall's rare kinds of rules are closed since [E-483](../firewall/README.md) |
 | `qrtr` | 11/0 | Wi-Fi 7 cards of Qualcomm (`ath12k`) and modems talk through it |
 | `wireguard`, `ovpn`, `l2tp_ppp`, `pppox`, `vrf` | 17/0 and fewer | VPNs. `ip_vti`, `xfrm_interface` and the rest of IPsec stood here too; [E-482](../ipsec/README.md) closed them the same day |
 | `vxlan`, `macvlan`, `vsock`, `team` | 19/7 and fewer | Containers and virtual machines; `team` is the way left to join two network cards |
@@ -53,7 +53,21 @@ It found nothing that breaks an ordinary game, and eleven points:
 
 ## In a VM
 
-@@VM@@
+[Output](vm/case-7.3.9.txt) of the case `what-a-program-can-make-the-kernel-load`, on an image built from this change on the base with kernel 7.3.9 (2026-12-22, one of GitHub's machines, 22 checks passed, VIRTUAL).
+
+| The image | A program asked for 219 aliases | Closed modules that came |
+|---|---|---|
+| as it is | without root | none; 137 others did |
+| as it is | with root (its own namespaces, and kernel TLS with root's real rights) | none |
+| with empty files of the same names in `/etc/modprobe.d` | without root | 80 of the 89 |
+| after a restart without those files | without root | none |
+
+- For nine modules no request is known: `act_meta_mark`, `act_meta_skbprio`, `act_meta_skbtcindex`, `l2tp_eth`, `nf_nat_amanda`, `nf_nat_h323`, `tipc`, `tipc_diag`, `xt_ipvs`. The case names them. That they stay away was not put to the test, only the build's check covers them.
+- `modprobe NAME` as root still loads a closed module. A copy of the file in `/etc` without one module's line opens that module and no other (tried with `sctp`).
+- A network bond is refused, for root too, and works with the empty file.
+- A line discipline is not loaded for a program without root.
+- An earlier run of the same day also saw none of the 89 with the image as it is, but its asking program made three mistakes (the wrong family for the firewall's helpers, one place for all filters, and a question that `tipc` never gets), so its
+  run with the way back missed eight modules that should have come. The program was corrected.
 
 ## Not shown
 
