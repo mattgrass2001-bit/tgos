@@ -84,7 +84,8 @@ a scan that takes linear time for every body bounds the structure.
 
 `503` means that the verifier is at its limit, `429` that this client address is at its own. Both carry `Retry-After: 5`. On `dev` a
 verifier that cannot write its records answers `503` too, with `Retry-After: 60`. The age of a session is counted from the machine's start (on `dev`, [KI-201](known-issues.md)), not by the wall clock.
-Neither is a verdict: nothing is signed, and a session that was open stays open until it expires.
+None of them is a verdict: nothing is signed. A session that was open stays open until it expires, except after a `503` for records: the
+evidence that could not be stored has used its session up, and the agent starts again with a new one.
 
 **Strict JSON.** A request must be strict JSON: a key twice in one object, a number that is not finite (`NaN`, `Infinity`,
 `1e999`) and nesting that is too deep are refused with `400`. The verifier signs and sends strict JSON only. The agent and
