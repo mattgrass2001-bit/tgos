@@ -1,6 +1,6 @@
 {
   "format": "tgos-boot-files/1",
-  "description": "Reference values for the kernel and the initrd of each TGOS release (D-106, check K-10). TGOS boots the kernel and the initramfs of its Bazzite base unchanged (image/build/build.sh), so one entry covers every image built on that base. vmlinuz_authenticode_sha256 is what PCR 4 holds for the kernel, vmlinuz_sha256 and initrd what GRUB measures into PCR 9. Written by tools/bootfiles.py from the published images' files; a non-empty 'withdrawn' refuses an entry.",
+  "description": "Reference values for the kernel and the initrd of each TGOS release (D-106, check K-10). TGOS boots the kernel of its Bazzite base unchanged. Up to 0.1.8 it booted the base's initramfs too, so one entry covers every image built on that base; since 0.1.9 it builds its own (D-115, image/build/build-initramfs.sh). vmlinuz_authenticode_sha256 is what PCR 4 holds for the kernel, vmlinuz_sha256 and initrd what GRUB measures into PCR 9. Written by tools/bootfiles.py from the published images' files; a non-empty 'withdrawn' refuses an entry.",
   "entries": [
     {
       "image": "tgos",
