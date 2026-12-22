@@ -10,7 +10,7 @@ by who decides. (For five of them the image has only the policy file and no serv
 
 | Service | Who may call it | What it does for them |
 |---|---|---|
-| Waydroid's (`waydroid-container.service`, Waydroid 1.6.3), for Android apps | every program of every account, a service without a login too. The bus starts it when somebody calls | It runs as root, loads Android's images from the internet without a password, and builds the container from what the caller tells it. **It does this on every PC, also where nobody has ever wanted Android apps** |
+| Waydroid's (`waydroid-container.service`, Waydroid 1.6.3), for Android apps | every program of every account, a service without a login too. The bus starts it when somebody calls | It runs as root, loads Android's images from the internet without a password (it asks for one only before it takes them from another source), and builds the container from what the caller tells it. It takes a session only from a program of the account that the session names, and lets everybody stop or pause it. **It does this on every PC, also where nobody has ever wanted Android apps** |
 | `ratbagd` 0.18, for the settings of mice (the program Piper) | the same | It writes into the mouse what its buttons do, rows of keys too, and the mouse keeps it. TGOS closed the same door for `input-remapper` in [D-076](../../../docs/decisions.md#d-076) |
 | `cardwired` 0.12.4, which hides graphics cards from programs | the same. It runs on every PC | It runs as root with a program of its own in the kernel (eBPF). A caller changes for everybody which graphics cards programs can open, which programs may, and its settings |
 

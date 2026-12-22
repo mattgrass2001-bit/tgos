@@ -1883,7 +1883,7 @@ def a_driver_that_hands_out_the_processor(v: Edge):
 @case("KI-213", 15)
 def programs_that_read_each_other(v: Edge):
     """A program without root opens the memory of another program of the same person, which it did not start (D-244): refused in both modes. Root and a debugger's own program go on, and the owner's
-    file gives General Mode Bazzite's value back, but not Protected Gaming Mode, whose command line is measured."""
+    file gives General Mode Bazzite's value back, but not Protected Gaming Mode, whose command line is measured, also when TuneD applies the owner's files again (the profile Performance)."""
     def reads(who: str = "") -> str:
         return v.out(f"sleep 60 & {who}python3 -I -c 'import sys; open(\"/proc/\" + sys.argv[1] + \"/mem\", \"rb\"); print(\"it reads\")' $! 2>&1 | tail -1; kill $!").strip()
 
@@ -1906,6 +1906,9 @@ def programs_that_read_each_other(v: Edge):
     state("General Mode with the owner's file", False, True)
     v.restart()
     state("Protected Gaming Mode with the owner's file", True, False)
+    said = v.out("sudo tuned-adm profile throughput-performance-bazzite 2>&1; sleep 3; tuned-adm active; sudo grep -c 'reapplying system sysctl' /var/log/tuned/tuned.log").splitlines()
+    v.r.check(said[-2:-1] == ["Current active profile: throughput-performance-bazzite"] and said[-1] != "0", f"TuneD goes to Performance and reads the owner's files again: {said}")
+    state("Protected Gaming Mode with the owner's file, and Performance", True, False)
     v.out(f"sudo rm {owners}")
     v.verdict()
 

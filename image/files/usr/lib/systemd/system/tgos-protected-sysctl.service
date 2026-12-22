@@ -2,7 +2,7 @@
 Description=TGOS Protected Gaming Mode: re-apply the measured sysctl.* kernel parameters after sysctl.d
 Documentation=file:///usr/share/doc/tgos/image-README.md
 # Only the protected entry carries tgos.mode=protected (measured in PCR 8). General mode keeps the distribution's
-# sysctl.d values (e.g. Bazzite's ptrace_scope=0).
+# sysctl.d values.
 ConditionKernelCommandLine=tgos.mode=protected
 DefaultDependencies=no
 After=systemd-sysctl.service
