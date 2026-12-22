@@ -34,6 +34,7 @@ spec.loader.exec_module(edge)
 NAME = "days-without-a-restart"
 # What each of GitHub's machines with an AMD processor can give. A VM cannot go on where something that it uses is missing, nor on another maker's processor.
 CPU = "EPYC-Rome-v2"
+CPUINFO = Path("/proc/cpuinfo")
 
 
 def until(v: edge.Edge, command: str, field: str, wanted: str, limit: float = 1200) -> None:
@@ -71,7 +72,7 @@ def main(argv: list[str]) -> int:
     a = ap.parse_args(argv)
     state_file, memory = a.kept / "state.json", a.kept / "memory.zst"
     a.kept.mkdir(parents=True, exist_ok=True)
-    maker = next((x.split(":")[1].strip() for x in Path("/proc/cpuinfo").read_text().split("\n") if x.startswith("vendor_id")), "")
+    maker = next((x.split(":")[1].strip() for x in CPUINFO.read_text().split("\n") if x.startswith("vendor_id")), "")
     if maker != "AuthenticAMD":
         print(f"this machine's processor is {maker}: the VM's kind of processor ({CPU}) needs an AMD")
         return 2
