@@ -1,0 +1,5 @@
+E-377: the whole unit suite after the change (cloud container, Python 3.13.18, 2026-12-22).
+Command: PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/ bench/tests/
+
+8368 passed, 112 skipped in 460.22s (0:07:40)
+exit 0

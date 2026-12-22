@@ -70,7 +70,7 @@ BEFORE_POSTURE = ("tgos-deployment:unpinned:cmdline", "tgos-deployment:unpinned:
                   "tgos-deployment:unpinned:rawio-holder")
 HEALTHY_LSM = "lockdown,capability,landlock,yama,selinux,bpf,ima,evm"
 HEALTHY_POSTURE = (f"tgos-posture:v1;lockdown=integrity;lsm={HEALTHY_LSM};sig_enforce=N;kexec_load_disabled=1;iommus=2;"
-                   "groups=DMA-FQ:3,blocked:1;no_group=0")
+                   "groups=DMA-FQ:3,blocked:1;no_group=none")
 
 
 def fake_sys(tmp_path: Path, lockdown: str | None = "none [integrity] confidentiality\n",
@@ -78,7 +78,8 @@ def fake_sys(tmp_path: Path, lockdown: str | None = "none [integrity] confidenti
              groups: tuple = ("DMA-FQ\n", "DMA-FQ\n", "blocked\n", "DMA-FQ\n"), pci: tuple = (True, True, True, True))\
         -> Path:
     """A /sys of the test's own for E-377's posture word (never the host's): the files as Linux v7.3 writes them, None for
-    a file that is missing. `groups` are the groups' type files (None: missing), `pci` whether each device has a group."""
+    a file that is missing. `groups` are the groups' type files (None: missing); `pci` says for each device whether it
+    has a group, as True/False (class 0x030000) or (grouped, class file or None)."""
     sys_ = tmp_path / "fakesys"
     for rel, text in (("kernel/security/lockdown", lockdown), ("kernel/security/lsm", lsm),
                       ("module/module/parameters/sig_enforce", sig)):
@@ -86,8 +87,9 @@ def fake_sys(tmp_path: Path, lockdown: str | None = "none [integrity] confidenti
         f.parent.mkdir(parents=True, exist_ok=True)
         if text is not None:
             f.write_text(text)
+    (sys_ / "class/iommu").mkdir(parents=True, exist_ok=True)
     for i in range(iommus):
-        (sys_ / f"class/iommu/dmar{i}").mkdir(parents=True)
+        (sys_ / f"class/iommu/dmar{i}").mkdir()
     (sys_ / "kernel/iommu_groups").mkdir(parents=True, exist_ok=True)
     for i, t in enumerate(groups):
         g = sys_ / f"kernel/iommu_groups/{i}"
@@ -95,9 +97,12 @@ def fake_sys(tmp_path: Path, lockdown: str | None = "none [integrity] confidenti
         if t is not None:
             (g / "type").write_text(t)
     (sys_ / "bus/pci/devices").mkdir(parents=True, exist_ok=True)
-    for i, grouped in enumerate(pci):
+    for i, dev in enumerate(pci):
+        grouped, klass = dev if isinstance(dev, tuple) else (dev, "0x030000\n")
         d = sys_ / f"bus/pci/devices/0000:00:{i:02x}.0"
         d.mkdir()
+        if klass is not None:
+            (d / "class").write_text(klass)
         if grouped:
             (d / "iommu_group").symlink_to(sys_ / "kernel/iommu_groups/0")
     return sys_

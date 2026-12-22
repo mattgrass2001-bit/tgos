@@ -111,23 +111,56 @@ def test_the_kexec_latch_is_read_from_proc_or_unread(tmp_path, text, kexec):
 
 def test_iommus_and_devices_without_a_group_are_counted(tmp_path):
     word = posture_of(tmp_path / "a", iommus=1, groups=("DMA-FQ\n",), pci=(True, False, False))
-    assert word.endswith(";iommus=1;groups=DMA-FQ:1;no_group=2"), word
+    assert word.endswith(";iommus=1;groups=DMA-FQ:1;no_group=0300:2"), word
     word = posture_of(tmp_path / "b", iommus=0, groups=(), pci=())
-    assert word.endswith(";iommus=0;groups=none;no_group=0"), word
+    assert word.endswith(";iommus=0;groups=none;no_group=none"), word
 
 
-def test_a_system_without_the_directories_gives_zero_and_none(tmp_path):
+AMD = ((False, "0x060000\n"), True, (False, "0x080600\n"), True, True)     # 00:00.0 host bridge, 00:02.0 the IOMMU
+
+
+def test_review_rp77_1_an_amd_pcs_iommu_and_host_bridge_without_a_group_are_named_and_accepted(tmp_path):
+    """On AMD PCs the IOMMU's own function and often the host bridge have no group: counted by class, not a failure."""
+    word = posture_of(tmp_path, pci=AMD)
+    assert word.endswith(";no_group=0600:1,0806:1"), word
+    f = ps.judge(ps.parse(word), rawio_locked=True)
+    assert not f.bad and not f.unread, f.bad
+
+
+@pytest.mark.parametrize("pci, want", [
+    (((False, "0x060000\n"), (False, "0x020000\n"), (False, "0x060000\n")), "0600:2,0200:1"),   # by address, then counted
+    (((False, None),), "?"), (((False, "0x0600\n"),), "?"), (((False, "0x06000g\n"),), "?"), (((False, "060000\n"),), "?"),
+    (tuple((False, f"0x0{i}0000\n") for i in range(6)), "0000:1,0100:1,0200:1,0300:1,0400:1,0500:1"),
+    (tuple((False, f"0x0{i}0000\n") for i in range(7)), "?"),                  # more classes than the word holds
+    (((True, None), (True, "junk")), "none"),                                  # a grouped device's class is not read
+])
+def test_devices_without_a_group_are_counted_by_their_class_or_unread(tmp_path, pci, want):
+    assert posture_of(tmp_path, pci=pci).endswith(f";no_group={want}")
+
+
+def test_review_rp77_3_a_missing_directory_is_unread_not_empty(tmp_path):
+    for i, rel in enumerate(("class/iommu", "kernel/iommu_groups", "bus/pci/devices")):
+        sys_ = fake_sys(tmp_path / str(i))
+        import shutil
+        shutil.rmtree(sys_ / rel)
+        rc, calls = run(tmp_path / str(i), "tgos-measure-deployment.sh", NO_OSTREE, tpm2=True, sys_=sys_, keep_posture=True)
+        field = {"class/iommu": "iommus", "kernel/iommu_groups": "groups", "bus/pci/devices": "no_group"}[rel]
+        assert f";{field}=?" in calls[0] and calls[0].count("=?") == 1, calls[0]
+
+
+def test_a_system_without_the_directories_is_unread(tmp_path):
     sys_ = tmp_path / "empty-sys"
     sys_.mkdir()
     rc, calls = run(tmp_path, "tgos-measure-deployment.sh", NO_OSTREE, tpm2=True, sys_=sys_, keep_posture=True)
-    assert calls[0] == ("tgos-posture:v1;lockdown=?;lsm=?;sig_enforce=?;kexec_load_disabled=1;iommus=0;groups=none;"
-                        "no_group=0"), calls
+    assert calls[0] == ("tgos-posture:v1;lockdown=?;lsm=?;sig_enforce=?;kexec_load_disabled=1;iommus=?;groups=?;"
+                        "no_group=?"), calls
 
 
 def test_every_word_the_script_writes_is_one_the_verifier_reads_and_stays_short(tmp_path):
     cases = [{}, {"lockdown": None, "lsm": None, "sig": None}, {"lsm": ",".join(["abcdefghijklmnopqrstuvwxyz"] * 7)[:200]},
              {"groups": ("DMA\n", "DMA-FQ\n", "blocked\n", "identity\n", "unknown\n", "unmanaged\n") * 3000},
-             {"groups": ("x\n",)}, {"iommus": 0, "groups": (), "pci": ()}]
+             {"groups": ("x\n",)}, {"iommus": 0, "groups": (), "pci": ()},
+             {"pci": tuple((False, f"0x{i:02x}{j:02x}00\n") for i in range(3) for j in range(2)) * 5000}]
     for i, kw in enumerate(cases):
         word = posture_of(tmp_path / str(i), **kw)
         assert len(word) <= 512 and ps.parse(word) is not None, word
@@ -150,7 +183,9 @@ GOOD = ps.parse(HEALTHY_POSTURE)
 
 @pytest.mark.parametrize("word", [
     HEALTHY_POSTURE.replace("v1", "v2"), HEALTHY_POSTURE + ";x=1", HEALTHY_POSTURE.replace("groups=DMA-FQ:3,", "groups=DMA-FQ:3,DMA-FQ:1,"),
-    HEALTHY_POSTURE.replace(f"lsm={HEALTHY_LSM}", "lsm=Selinux"), HEALTHY_POSTURE.replace(";sig_enforce=N", ";sig_enforce=1"),
+    HEALTHY_POSTURE.replace(f"lsm={HEALTHY_LSM}", "lsm=Selinux"), HEALTHY_POSTURE.replace("no_group=none", "no_group=0"),
+    HEALTHY_POSTURE.replace("no_group=none", "no_group=0600:1,0600:1"), HEALTHY_POSTURE.replace("no_group=none", "no_group=06A0:1"),
+    HEALTHY_POSTURE.replace("no_group=none", "no_group=" + ",".join(f"0{i}00:1" for i in range(7))), HEALTHY_POSTURE.replace(";sig_enforce=N", ";sig_enforce=1"),
     HEALTHY_POSTURE.replace(";iommus=2", ""), HEALTHY_POSTURE.replace("lockdown=integrity;", "lockdown=integrity;x;"),
     " " + HEALTHY_POSTURE, HEALTHY_POSTURE.replace(";lockdown=integrity;lsm=", ";lsm=" + HEALTHY_LSM + ";lockdown=integrity;lsm=")])
 def test_a_word_not_written_by_this_initrd_version_is_not_read(word):
@@ -159,7 +194,7 @@ def test_a_word_not_written_by_this_initrd_version_is_not_read(word):
 
 def test_control_the_healthy_word_is_read_field_by_field():
     assert GOOD.lockdown == "integrity" and "bpf" in GOOD.lsm and GOOD.sig_enforce == "N" and GOOD.iommus == 2
-    assert GOOD.groups == {"DMA-FQ": 3, "blocked": 1} and GOOD.no_group == 0
+    assert GOOD.groups == {"DMA-FQ": 3, "blocked": 1} and GOOD.no_group == {}
 
 
 def judged(word: str, locked: bool = True) -> ps.PostureFinding:
@@ -175,7 +210,8 @@ def judged(word: str, locked: bool = True) -> ps.PostureFinding:
     (("groups=DMA-FQ:3,blocked:1", "groups=unmanaged:2"), "2 unmanaged"),
     (("groups=DMA-FQ:3,blocked:1", "groups=unknown:1,DMA:1"), "1 unknown"),
     (("groups=DMA-FQ:3,blocked:1", "groups=none"), "no group"),
-    (("no_group=0", "no_group=3"), "3 PCI device"),
+    (("no_group=none", "no_group=0300:3"), "3 of class 0300"),
+    (("no_group=none", "no_group=0806:1,0c03:2"), "2 of class 0c03"),
     (("kexec_load_disabled=1", "kexec_load_disabled=0"), "kexec"),
 ])
 def test_each_state_that_falls_short_is_named(change, bad):
@@ -305,14 +341,33 @@ def test_an_unread_field_leaves_k13_unknown_and_a_bad_one_fails_it():
     unread = HEALTHY_POSTURE.replace("groups=DMA-FQ:3,blocked:1", "groups=?")
     c, _ = T.appraise(words=[unread if w == HEALTHY_POSTURE else w for w in WITH])
     assert c["K-13"].status == UNKNOWN and "the IOMMU groups" in c["K-13"].detail
-    both = unread.replace("no_group=0", "no_group=1")
+    both = unread.replace("no_group=none", "no_group=0200:1")
     c, _ = T.appraise(words=[both if w == HEALTHY_POSTURE else w for w in WITH])
-    assert c["K-13"].status == FAIL and "1 PCI device" in c["K-13"].detail
+    assert c["K-13"].status == FAIL and "1 of class 0200" in c["K-13"].detail
 
 
 def test_k13_shows_what_was_measured():
     c, _ = T.appraise(words=WITH)
     d = c["K-13"].detail
     for part in ("lockdown integrity", HEALTHY_LSM, "sig_enforce N", "kexec_load_disabled 1", "2 IOMMU(s)", "3 DMA-FQ", "1 blocked",
-                 "0 PCI device(s) without a group"):
+                 "PCI devices without a group: none", "not covered"):
         assert part in d, (part, d)
+    amd = HEALTHY_POSTURE.replace("no_group=none", "no_group=0600:1,0806:1")
+    c, _ = T.appraise(words=[amd if w == HEALTHY_POSTURE else w for w in WITH])
+    assert c["K-13"].status == PASS and "1 of class 0806 (the IOMMU itself)" in c["K-13"].detail, c["K-13"].detail
+
+
+@pytest.mark.parametrize("word", ["SYSTEMD_FORCE_MEASURE=0", "systemd.mask=systemd-pcrphase-initrd.service"])
+def test_k13_needs_k6(word):
+    c, _ = T.appraise(T.ARGV + [word], words=WITH)
+    assert c["K-6"].status == FAIL and c["K-13"].status == UNKNOWN and "K-6 does not pass" in c["K-13"].detail
+
+
+def test_k13_needs_systemds_own_protected_word():
+    c, _ = T.appraise(T.cs.STOCK_ARGV + T.UNMARKED + ['x="y tgos.mode=protected"'], words=WITH)
+    assert c["K-13"].status == UNKNOWN and "systemd's own reading" in c["K-13"].detail, c["K-13"].detail
+
+
+def test_review_rp77_5_a_posture_word_without_a_deployment_word_says_so():
+    f = T.judged(["enter-initrd", HEALTHY_POSTURE, "leave-initrd", "sysinit", "ready"])
+    assert f.problems == ["no TGOS deployment measurement follows the posture word"], f.problems

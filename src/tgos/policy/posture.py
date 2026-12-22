@@ -5,7 +5,7 @@ tgos-measure-deployment (image/files/usr/lib/dracut/modules.d/99tgos-pin) measur
 word, between systemd's `enter-initrd` and `leave-initrd`:
 
   tgos-posture:v1;lockdown=<level>;lsm=<list>;sig_enforce=<Y|N>;kexec_load_disabled=<0|1>;iommus=<n>;
-                  groups=<type>:<n>,...;no_group=<n>                                      (one word)
+                  groups=<type>:<n>,...;no_group=<class>:<n>,...                          (one word)
 
 - lockdown: the bracketed level of /sys/kernel/security/lockdown (none, integrity, confidentiality);
 - lsm: /sys/kernel/security/lsm, the security modules the kernel started (bpf among them when the BPF LSM runs);
@@ -18,8 +18,11 @@ word, between systemd's `enter-initrd` and `leave-initrd`:
 - iommus: the IOMMUs in /sys/class/iommu;
 - groups: how many IOMMU groups have each default domain type (/sys/kernel/iommu_groups/*/type: DMA, DMA-FQ, identity,
   blocked, unmanaged, unknown), or `none`;
-- no_group: the PCI devices without an IOMMU group (/sys/bus/pci/devices/*/iommu_group missing).
-A field the initrd could not read is `?`.
+- no_group: the PCI devices without an IOMMU group (/sys/bus/pci/devices/*/iommu_group missing), counted by the class
+  they report (base class and subclass, four hex digits), or `none`. On AMD PCs the IOMMU's own PCI function (0806) and
+  often the host bridge (0600) have no group (review RP77-1); neither is a device whose DMA the IOMMU could translate,
+  so those two are accepted. A device reports its class itself: one that reports a false class is not caught here.
+A field the initrd could not read is `?`, and so is one whose directory is missing.
 
 These are states, not requests: the command line (K-3, K-5, IO-1) says what was asked for, and until now a verifier
 learnt the states only from the attester's report, which can add a failure and never prove a pass (D-023, KI-30). The
@@ -29,7 +32,8 @@ start: the lockdown level can only rise and the list of security modules is fixe
 and kexec_load_disabled cannot be switched off once on; and a group's type can be changed only with CAP_SYS_ADMIN and CAP_SYS_RAWIO
 (drivers/iommu/iommu.c, iommu_group_store_type), which D-129's lock takes from every process, as the deployment word
 after the posture proves (AFTER_LOCK). A device that appears later (hot plug) gets a group
-of the kernel's default type, which the measured command line decides (K-6, IO-1).
+of the type the kernel chooses then (iommu_get_default_domain_type(): the command line's default, unless the IOMMU
+driver asks for another, identity included, or the device is untrusted): the word says nothing about it (review RP77-2).
 
 The word proves something only where K-11's word does: the same initrd, measuring from the start (checks.py).
 """
@@ -47,9 +51,11 @@ WORD = re.compile(
     r";kexec_load_disabled=(0|1|\?)"
     r";iommus=([0-9]{1,4}|\?)"
     r";groups=((?:[A-Za-z-]{1,16}:[0-9]{1,5})(?:,[A-Za-z-]{1,16}:[0-9]{1,5}){0,7}|none|\?)"
-    r";no_group=([0-9]{1,5}|\?)")
+    r";no_group=((?:[0-9a-f]{4}:[0-9]{1,5})(?:,[0-9a-f]{4}:[0-9]{1,5}){0,5}|none|\?)")
 SAFE_GROUPS = ("DMA", "DMA-FQ", "blocked")      # every device's DMA goes through the IOMMU's tables, or nowhere
 LOCKED_DOWN = ("integrity", "confidentiality")
+# PCI classes (base class, subclass) that may have no IOMMU group: the IOMMU's own function and the host bridge.
+UNGROUPED_ACCEPTED = {"0806": "the IOMMU itself", "0600": "host bridge"}
 # The unpinned deployment words that tgos-measure-deployment measures after D-129's check and the posture word: only they,
 # and the pinned words, say that the lock held. The ones before (cmdline, rawio, rawio-holder) come without a posture
 # word; an unknown reason (another initrd version) proves nothing either (tests/test_posture.py reads the script's order).
@@ -66,7 +72,7 @@ class Posture:
     kexec_load_disabled: str
     iommus: int | None
     groups: dict[str, int] | None        # None: unreadable; {} for `none`
-    no_group: int | None
+    no_group: dict[str, int] | None      # PCI class -> devices without a group; None: unreadable; {} for `none`
 
 
 def parse(word: str) -> Posture | None:
@@ -75,20 +81,24 @@ def parse(word: str) -> Posture | None:
     if not m:
         return None
     lockdown, lsm, sig, kexec, iommus, groups, no_group = m.groups()
-    table: dict[str, int] | None
-    if groups == "?":
-        table = None
-    elif groups == "none":
-        table = {}
-    else:
-        table = {}
-        for part in groups.split(","):
-            kind, n = part.rsplit(":", 1)
-            if kind in table:
-                return None                        # the initrd names each type once
-            table[kind] = int(n)
+    table, classes = _counts(groups), _counts(no_group)
+    if table is False or classes is False:
+        return None
     return Posture(lockdown, None if lsm == "?" else tuple(lsm.split(",")), sig, kexec,
-                   None if iommus == "?" else int(iommus), table, None if no_group == "?" else int(no_group))
+                   None if iommus == "?" else int(iommus), table, classes)
+
+
+def _counts(field: str) -> dict[str, int] | None | bool:
+    """`name:n,...` as a table, `none` as {}, `?` as None; False when a name comes twice (the initrd names each once)."""
+    if field == "?":
+        return None
+    table: dict[str, int] = {}
+    for part in () if field == "none" else field.split(","):
+        name, n = part.rsplit(":", 1)
+        if name in table:
+            return False
+        table[name] = int(n)
+    return table
 
 
 @dataclass
@@ -141,8 +151,11 @@ def judge(p: Posture, rawio_locked: bool) -> PostureFinding:
             f.bad.append("the IOMMUs had no group")
     if p.no_group is None:
         f.unread.append("the PCI devices without an IOMMU group")
-    elif p.no_group:
-        f.bad.append(f"{p.no_group} PCI device(s) had no IOMMU group, so the IOMMU does not translate their DMA")
+    else:
+        loose = {k: n for k, n in sorted(p.no_group.items()) if k not in UNGROUPED_ACCEPTED and n}
+        if loose:
+            f.bad.append("PCI devices without an IOMMU group, so the IOMMU does not translate their DMA: " +
+                         ", ".join(f"{n} of class {k}" for k, n in loose.items()))
     if not rawio_locked:
         f.bad.append("the deployment word after the posture does not show that D-129's lock held, so a process could "
                      "have changed an IOMMU group's type")

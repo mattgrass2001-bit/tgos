@@ -3,10 +3,11 @@
 # enter-initrd and leave-initrd barriers. Once D-129's check has passed, the start's security state is measured first
 # (E-377, D-180, TGOS-MB-4; the verifier's check K-13 reads it):
 #   tgos-posture:v1;lockdown=<level>;lsm=<list>;sig_enforce=<Y|N>;kexec_load_disabled=<0|1>;iommus=<n>;
-#                   groups=<type>:<n>,...;no_group=<n>                                    (one word, no line break)
+#                   groups=<type>:<n>,...;no_group=<class>:<n>,...                       (one word, no line break)
 # lockdown and lsm from securityfs, sig_enforce from the module parameter, the kexec latch from /proc/sys, the IOMMUs in
-# /sys/class/iommu, how many IOMMU groups have each default domain type, and how many PCI devices have no group; `?` for
-# what cannot be read. Each stays true for the start: lockdown only rises, the security modules are fixed at boot,
+# /sys/class/iommu, how many IOMMU groups have each default domain type, and how many PCI devices without a group have
+# each class (base class and subclass, as the device reports it: on AMD the IOMMU's own function 0806 and the host bridge
+# 0600 have none, review RP77-1); `none` for an empty list, `?` for what cannot be read, a missing directory too. Each stays true for the start: lockdown only rises, the security modules are fixed at boot,
 # sig_enforce and kexec_load_disabled cannot be switched off,
 # and a group's type needs CAP_SYS_RAWIO to change, which D-129's lock (checked below) takes from every process. The
 # words measured before or by that check (unpinned:cmdline, unpinned:rawio, unpinned:rawio-holder) have no posture word.
@@ -76,9 +77,10 @@ measure() {
 # characters that the verifier reads of a PCR 11 word (eventlog/systemd_log.py MAX_WORD).
 SYS=/sys
 GROUP_TYPES="DMA DMA-FQ blocked identity unknown unmanaged"   # what iommu_group_show_type() writes (Linux v7.3), in order
+MAX_CLASSES=6                                                  # the word's limit: more classes without a group give `?`
 posture_word() {
-    local v lockdown='?' lsm='?' sig='?' kexec='?' iommus=0 groups='' no_group=0 d k n t
-    local -A count=()
+    local v lockdown='?' lsm='?' sig='?' kexec='?' iommus=0 groups='' no_group='' order='' d k n t c
+    local -A count=() ungrouped=()
     if { v=$(< "$SYS/kernel/security/lockdown"); } 2> /dev/null; then
         case "$v" in
             *"[none]"*) lockdown=none ;;
@@ -118,11 +120,38 @@ posture_word() {
         esac
         count[$t]=$(( ${count[$t]:-0} + 1 ))
     done
-    for d in "$SYS"/bus/pci/devices/*; do
+    for d in "$SYS"/bus/pci/devices/*; do                     # in the order of their addresses
         [ -e "$d" ] || continue
-        [ -e "$d/iommu_group" ] || no_group=$((no_group + 1))
+        [ -e "$d/iommu_group" ] && continue
+        if ! { c=$(< "$d/class"); } 2> /dev/null; then
+            no_group='?'
+            break
+        fi
+        case "$c" in
+            0x[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]) c=${c:2:4} ;;
+            *) no_group='?'; break ;;
+        esac
+        if [ -z "${ungrouped[$c]:-}" ]; then
+            order="${order:+$order }$c"
+            ungrouped[$c]=0
+        fi
+        ungrouped[$c]=$(( ${ungrouped[$c]} + 1 ))
     done
     set -f
+    [ -d "$SYS/class/iommu" ] || iommus='?'
+    [ -d "$SYS/kernel/iommu_groups" ] || groups='?'
+    [ -d "$SYS/bus/pci/devices" ] || no_group='?'
+    if [ "$no_group" != '?' ]; then
+        set -- $order
+        if [ "$#" -gt "$MAX_CLASSES" ]; then
+            no_group='?'
+        else
+            for c in $order; do
+                no_group="${no_group:+$no_group,}$c:${ungrouped[$c]}"
+            done
+            no_group=${no_group:-none}
+        fi
+    fi
     if [ "$groups" != '?' ]; then
         for k in $GROUP_TYPES; do
             n=${count[$k]:-0}

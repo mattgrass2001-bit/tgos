@@ -238,7 +238,9 @@ def judge(pcr11: bytes, log: Pcr11Log, reference: DeploymentList) -> DeploymentF
     if len(words) > 1 and words[1].startswith(POSTURE_PREFIX):     # E-377: the posture word, only in this place
         posture, words = words[1], [words[0]] + words[2:]
     if len(words) < 3 or words[2] != LEAVE:
-        if len(words) > 1 and not words[1].startswith("tgos-deployment:"):
+        if posture is not None and (len(words) < 2 or not words[1].startswith("tgos-deployment:")):
+            f.problems.append("no TGOS deployment measurement follows the posture word")
+        elif len(words) > 1 and not words[1].startswith("tgos-deployment:"):
             f.problems.append(f"no TGOS deployment measurement follows {ENTER} (an initrd without TGOS's module)")
         else:
             f.problems.append(f"PCR 11 does not hold {ENTER}, one TGOS word and {LEAVE} in this order")

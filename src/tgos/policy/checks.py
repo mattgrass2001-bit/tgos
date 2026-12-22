@@ -884,6 +884,7 @@ def posture_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk: W
     for. The word proves something only where K-11's words do (pcr11_reading()), whether or not the deployment is listed.
     Shown and NOT counted in the verdict (D-180): no start has measured it yet."""
     from .deployment import deployments_for
+    from . import posture as ps
     from .posture import AFTER_LOCK, LOCK_MISSING, judge, parse
     title, req = "Security state measured by the initrd (shown, not counted)", "TGOS-MB-4"
     if mb is None or cmd is None or not cmd.protected:
@@ -917,10 +918,13 @@ def posture_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk: W
     f = judge(p, rawio_locked=reason is None or reason in AFTER_LOCK)
     evidence["facts"] = f.facts
     groups = ", ".join(f"{n} {k}" for k, n in sorted((p.groups or {}).items())) or "none"
+    ungrouped = ("?" if p.no_group is None else ", ".join(
+        f"{n} of class {k}" + (f" ({ps.UNGROUPED_ACCEPTED[k]})" if k in ps.UNGROUPED_ACCEPTED else "")
+        for k, n in sorted(p.no_group.items())) or "none")
     seen = (f"In PCR 11, before leave-initrd, the published initrd measured lockdown {p.lockdown}, security modules "
             f"{','.join(p.lsm) if p.lsm else '?'}, sig_enforce {p.sig_enforce}, kexec_load_disabled {p.kexec_load_disabled}, "
             f"{p.iommus if p.iommus is not None else '?'} IOMMU(s) with groups {groups if p.groups is not None else '?'}, "
-            f"and {p.no_group if p.no_group is not None else '?'} PCI device(s) without a group")
+            f"and PCI devices without a group: {ungrouped}")
     if f.bad:
         return Check("K-13", title, FAIL, "measured", f"{seen}; " + "; ".join(f.bad) + ". Shown, not counted (D-180).",
                      "Nothing to do for the verdict: K-13 is not counted. Compare with K-3, K-5 and IO-1, which judge "
@@ -930,9 +934,9 @@ def posture_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk: W
                      ". Shown, not counted (D-180).", "", req, evidence)
     return Check("K-13", title, PASS, "measured", f"{seen}. These states hold for the rest of the start: lockdown only "
                  "rises, the security modules are fixed at boot, signatures stay enforced, kexec stays disabled, and "
-                 "D-129's lock keeps every process from changing a group's type. A device that appears later gets the "
-                 "kernel's default type, which the measured command line sets. Shown, not counted (D-180).", "", req,
-                 evidence)
+                 "D-129's lock keeps every process from changing a group's type. A device that appears later is not "
+                 "covered: its group gets the type the kernel and the IOMMU driver choose then. Shown, not counted "
+                 "(D-180).", "", req, evidence)
 
 
 MAX_SHOWN_K12 = 20
