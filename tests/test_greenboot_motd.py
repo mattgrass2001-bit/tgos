@@ -33,9 +33,10 @@ def pc(tmp_path):
     return root
 
 
-def test_greenboot_gives_up_when_it_cannot_write_its_first_line():
+@pytest.mark.parametrize("version", ["v0.16.6", "v0.16.7"])         # the bases of 0.1.9 and 0.1.10
+def test_greenboot_gives_up_when_it_cannot_write_its_first_line(version):
     """Why there is a rule: the first line is asked for with `?`, before the checks run. When greenboot lets it pass one day, the rule can go."""
-    source = (REPO / "evidence/fixes/boot-counting/sources/v0.16.6-main.rs").read_text()
+    source = (REPO / f"evidence/fixes/boot-counting/sources/{version}-main.rs").read_text()
     first = source.index('"Greenboot healthcheck is in progress"')
     assert re.match(r'"Greenboot healthcheck is in progress",\s*previous_rollback,\s*\)\?\)\?;\s*match run_diagnostics', source[first:])
 

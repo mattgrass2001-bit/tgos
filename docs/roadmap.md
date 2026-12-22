@@ -166,13 +166,22 @@ graphics memory, KI-222), both tested without hardware. Next for the Mesa one, t
 0.1.9 keeps the base of 0.1.8 ([D-225](decisions.md#d-225)). Bazzite's stable of 2026-12-21 has kernel 7.3.9 and GRUB 2.12-84 with 16 security fixes.
 **Urgent since 2026-12-22 (E-478):** 7.3.9 fixes CVE-2026-145930, with which any program becomes root ([KI-261](known-issues.md)). 0.1.9 closes the way to that module
 ([D-220](decisions.md#d-220)), but not on PCs whose network card needs it, and not the flaws in the kernel's built-in part.
-Work on a branch of its own until 0.1.9 is tagged. Done when:
+0.1.10 does not wait for a newer base ([D-233](decisions.md#d-233)). The work is in pull request 260, which goes into `dev` after the tag of 0.1.9;
+the steps from there are in [HANDOFF-release-0.1.10.md](../HANDOFF-release-0.1.10.md). Done when:
 
-- both new bases are compared with the old ones as for 0.1.8 ([record](../evidence/M4/0.1.8/base/README.md)), and pinned in `lab/bases.sh` with their
-  entries in `data/reference/boot-files.json` and `kernel-modules.json` ([Changing the base](build-and-test.md#changing-the-base));
-- the new kernel's three tables exist ([D-127](decisions.md#d-127)); the sweep needs VMs with KVM, in the lab or on GitHub's machines;
+- both new bases are compared with the old ones as for 0.1.8, and pinned in `lab/bases.sh` with their
+  entries in `data/reference/boot-files.json` and `kernel-modules.json` ([Changing the base](build-and-test.md#changing-the-base)): **done** (E-479, [record](../evidence/M4/0.1.10/base/README.md));
+- the new kernel's three tables exist ([D-127](decisions.md#d-127)): **done** (E-479, the sweep in VMs on GitHub's machines);
+- the rest of the new base was read, and what it needs is in the build: **done** (E-500, [record](../evidence/M4/0.1.10/base/reviews.md); [D-230](decisions.md#d-230), [D-231](decisions.md#d-231));
 - the wider list of modules that no program can bring into the kernel is in the image, and `tgos-closed-tls.conf` stays with the fixed kernel too ([D-221](decisions.md#d-221), E-480);
 - a VM went from 0.1.9 to a build on the new base: GRUB 2.12-84 on the EFI partition after its first start, SB-5 passes at the next one, and K-10 passes (VIRTUAL).
+
+### 10. The base after 0.1.10
+
+0.1.10 has three costs that only a newer base takes away ([D-233](decisions.md#d-233)): a freeze at the start on some ASUS boards ([KI-276](known-issues.md)), flaws that Linux 7.3.10 fixes
+([KI-278](known-issues.md)), and no driver for Fanatec wheels ([KI-277](known-issues.md); it also needs Terra's package repaired). The next base is the first stable Bazzite whose kernel has both the USB change taken back (`b8aedefa151e`) and the
+fixes of 7.3.10. If it has the repair for AMD's built-in graphics too (`8125240b6d69`, [KI-280](known-issues.md)), so much the better. Look for it before the tag of 0.1.10, and each week after it: Bazzite's `build.py` names its kernel, and the kernel's change log names the change.
+Done when such a base is pinned by the steps of task 9, or 0.1.10 already stands on one.
 
 ## What version 1.0 needs
 
@@ -181,8 +190,8 @@ state of each case and the criteria have their home in [release-criteria-1.0.md]
 (E-350 to E-354, UNIT), and those about updates and recovery also with the image's real programs and an emulated PC, without the lab (E-450 to E-452,
 [lab/cloud](../lab/cloud/README.md)). Next:
 
-- run the VM cases that are left, on GitHub's machines ([how](build-and-test.md#the-lab-on-githubs-machines)); nobody's PC is needed. The first ones are
-  done (E-362 to E-369, [record](../evidence/edge-cases-1.0/vm/README.md));
+- run the VM cases that are left, on GitHub's machines ([how](build-and-test.md#the-lab-on-githubs-machines)); nobody's PC is needed. Most are
+  done (E-362 to E-369, [record](../evidence/edge-cases-1.0/vm/README.md); updates and recovery: E-453, [record](../evidence/update-recovery-edges/README.md#on-githubs-machines-e-453-virtual));
 - the same cases again on each release candidate, because a result counts for the version that it was seen with.
 
 Done when: every case that the project can run says **shown**, and every release criterion that the project can meet holds. Nobody is asked to

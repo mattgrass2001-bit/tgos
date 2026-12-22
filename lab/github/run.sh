@@ -11,7 +11,8 @@
 #                                          "on-dev-COMMIT": with the developer build of that commit ("g" and 7 digits); "on-this-checkout": with today's developer
 #                                          build and this checkout's files over it (lab/github/this-checkout.sh), for a change that has no build yet;
 #                                          "on-this-build": with the whole image built here on the Bazzite base of lab/bases.sh, for a new base;
-#                                          "to-this-build": the cases that begin with an older version, from today's developer build to that image;
+#                                          "to-this-build": the cases that begin with an older version, from today's developer build to that image,
+#                                          and "to-this-build-from-0.1.8" from that published version;
 #                                          "keys": lab/key-cases.py, on a PC whose update keys were made here. "from-0.1.6" in front: the cases that begin with
 #                                          an older version (that one) and update it to today's developer build; "from-nvidia": the same with the NVIDIA edition
 #                                          "sweep DIGEST intel|amd I N": part I of N of the kernel's parameter sweep (D-127) for the kernel of the Bazzite base
@@ -148,8 +149,8 @@ ready() {
       step "the version that it gets: tgos-dev:$1"
       python3 "$REPO/lab/cloud/images.py" "$STORE" pull new "tgos-dev:$1"
       unpacked new >/dev/null; podman image unmount --all >/dev/null ;;
-    to-this-build)
-      pc "$1"
+    to-this-build | to-this-build-from-*)
+      if [[ $2 == *-from-* ]]; then pc "${2#to-this-build-from-}"; else pc "$1"; fi
       this_build new
       unpacked new >/dev/null; podman image unmount --all >/dev/null ;;
     installs) installer "$1" ;;
@@ -177,7 +178,7 @@ sweep() {  # sweep DIGEST intel|amd I N: evidence/fixes/real-pc/kernel/param_swe
 }
 
 compare_bases() {  # compare_bases VERSION
-  local ref out=$W/compare/logs
+  local ref rc=0 out=$W/compare/logs
   mkdir -p "$out"; curl -fsS --retry 5 -o "$W/compare/bases.sh" "https://raw.githubusercontent.com/mattgrass2001-bit/tgos/v$1/lab/bases.sh"
   DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends binutils sbsigntool kmod jq zstd file >/dev/null
   source "$REPO/lab/bases.sh"
@@ -187,9 +188,10 @@ compare_bases() {  # compare_bases VERSION
   done | tee "$out/identity.txt"
   df -h "$W" | tail -1
   step "the bases of $1 against those of this checkout"
-  OLD_BASES="$W/compare/bases.sh" LOGS=$out W=$W/compare/work bash "$REPO/lab/compare-bases/compare.sh"
+  OLD_BASES="$W/compare/bases.sh" LOGS=$out W=$W/compare/work bash "$REPO/lab/compare-bases/compare.sh" || rc=$?
   ls -l "$out"
   echo "==> compare-bases.tar.xz, base64 <=="; tar -C "$out" -cJf - . | tee "$W/compare/all.tar.xz" | base64 -w0; echo; echo "==> end of compare-bases.tar.xz, SHA-256 $(sha256sum "$W/compare/all.tar.xz" | cut -d' ' -f1) <=="
+  return $rc
 }
 
 cases() {

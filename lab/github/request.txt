@@ -2,9 +2,12 @@
 # "keys" for lab/key-cases.py, "on-0.1.8" or "installs-0.1.8" for a published version, "on-dev-COMMIT" for an older developer build instead of today's,
 # "on-this-checkout" for today's developer build with this branch's files over it,
 # "on-this-build" for the whole image, built there from this branch on the base of lab/bases.sh, "to-this-build" for the cases marked --before from today's build to that image,
+# "to-this-build-from-0.1.8" for the same from that published version,
 # "compare-bases 0.1.8" for the Bazzite bases of that version against this branch's, without a PC,
 # "from-0.1.6" or "from-nvidia" for a PC that has that version or edition before and gets today's build (the cases marked --before).
 # "sweep DIGEST intel|amd I N" for part I of N of a kernel's parameter sweep (docs/build-and-test.md, "Changing the base").
 # A push that changes this file starts them; an empty list starts nothing.
 # fourteenth run: what root does without a password (KI-266) after the review of its case, and in 0.1.8, where most of it must fail
-services2-0.1.8 on-0.1.8 services-of-root-that-ask-nobody
+services3 on-this-build services-of-root-that-ask-nobody
+android on-this-build androids-driver-and-programs
+android-0.1.8 on-0.1.8 androids-driver-and-programs

@@ -1,0 +1,44 @@
+what-root-does-without-a-password: cases KI-266. VIRTUAL. 2026-12-22 20:32:36Z, seed 1797971517, ea2acb63ec6a96350d845e2d27bde824516b2f44
++++ ok: the desktop is open
++++ ok: polkit wants the password: org.spice-space.lowlevelusbaccess (2)
++++ ok: polkit wants the password: org.fedoraproject.FirewallD1.all (2)
++++ ok: polkit wants the password: org.fedoraproject.FirewallD1.config (2)
++++ ok: polkit wants the password: org.fedoraproject.FirewallD1.direct (2)
++++ ok: polkit wants the password: org.fedoraproject.FirewallD1.policies (2)
++++ ok: polkit wants the password: org.freedesktop.fwupd.update-internal (2)
++++ ok: polkit wants the password: org.freedesktop.machine1.register-machine (2)
++++ ok: polkit wants the password: org.freedesktop.login1.set-reboot-to-boot-loader-entry (2)
++++ ok: polkit says yes: org.freedesktop.login1.reboot (0)
++++ ok: polkit says yes: org.fedoraproject.FirewallD1.config.info (0)
++++ ok: polkit says yes: org.projectatomic.rpmostree1.client-management (0)
++++ ok: polkit says yes: org.freedesktop.fwupd.update-internal-trusted (0)
++++ ok: the keyboard's USB node belongs to root: user::rw- group::rw- other::r--
++++ ok: and the USB helper does not give it to a program: there Not authorized user::rw- group::rw- other::r--
++++ ok: a program does not open a port in the firewall: no, Call failed: Connection timed out
++++ ok: nor does firewalld run iptables for it: Call failed: Connection timed out
++++ ok: a program does not stop the daily update, and does not cut it off from the network: '', d operation requires interactive authentication. However, interactive authentication has not been enabled by the calling program.
+See system logs and 'systemctl status uupd.service' for details.
+Failed to set unit properties on uupd.service: Access denied as the requested operation requires interactive authentication. However, interactive authentication has not been enabled by the calling program.
++++ ok: systemd remembers the update by hand for a program that waits for its end, without a question, and does not stop it: free
+Call failed: Access denied as the requested operation requires interactive authentication. However, interactive authentication has not been enabled by the calling program.
++++ ok: the updater app's program starts an update and sees its end: Starting uupd-manual.service - Universal Blue Update Oneshot Service - Manual Activation...
+lab-update
+ended-0
+uupd-manual.service: Deactivated successfully.
+Finished uupd-manual.service - Universal Blue Update Oneshot Service - Manual Activation.
++++ ok: root changes the firewall as before: success
+yes
+success
++++ ok: with the administrator's password polkit says yes: ins_authorization_after_challenge=1
+==== AUTHENTICATING FOR org.fedoraproject.FirewallD1.config ====
+System policy prevents changing the firewall configuration
+Authenticating as: TGOS lab (tgos)
+Password: 
+==== AUTHENTICATION COMPLETE ====
+polkit\56result=auth_admin_keep
+polkit\56temporary_authorization_id=tmpauthz0
+polkit\56retains_authorization_after_challenge=true
+answer-0
++++ ok: polkit complains about no rules file: 
++++ ok: tgos status: exit 3
+RESULT: PASS (24 checks passed, 0 failed)

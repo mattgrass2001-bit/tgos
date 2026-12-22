@@ -59,7 +59,7 @@ def test_only_root_and_wheel_call_ratbagd(bus, files, says):
 
 
 READS = [("org.freedesktop.DBus.Properties", "Get"), ("org.freedesktop.DBus.Properties", "GetAll"), ("org.freedesktop.DBus.ObjectManager", "GetManagedObjects"), ("org.freedesktop.DBus.Introspectable", "Introspect"),
-         (f"{CARDWIRE}.Mode", "AvailableModes"), (f"{CARDWIRE}.Gpu", "GetDevice"), (f"{CARDWIRE}.Gpu", "PowerState")]
+         (f"{CARDWIRE}.Manager", "Status"), (f"{CARDWIRE}.Debug", "GetPciDevices"), (f"{CARDWIRE}.Mode", "AvailableModes"), (f"{CARDWIRE}.Gpu", "GetDevice"), (f"{CARDWIRE}.Gpu", "PowerState")]
 
 
 def test_everybody_reads_the_graphics_cards_and_only_root_and_wheel_change_something(bus):

@@ -1,0 +1,44 @@
+what-root-does-without-a-password: cases KI-266. VIRTUAL. 2026-12-22 20:12:26Z, seed 1797970309, 87fd787f31ff5374c8894467a4591226839405f6
++++ ok: the desktop is open
++++ FAILED: polkit wants the password: org.spice-space.lowlevelusbaccess (127)
++++ ok: polkit wants the password: org.fedoraproject.FirewallD1.all (2)
++++ FAILED: polkit wants the password: org.fedoraproject.FirewallD1.config (0)
++++ FAILED: polkit wants the password: org.fedoraproject.FirewallD1.direct (0)
++++ ok: polkit wants the password: org.fedoraproject.FirewallD1.policies (2)
++++ FAILED: polkit wants the password: org.freedesktop.fwupd.update-internal (0)
++++ FAILED: polkit wants the password: org.freedesktop.machine1.register-machine (0)
++++ FAILED: polkit wants the password: org.freedesktop.login1.set-reboot-to-boot-loader-entry (0)
++++ ok: polkit says yes: org.freedesktop.login1.reboot (0)
++++ ok: polkit says yes: org.fedoraproject.FirewallD1.config.info (0)
++++ ok: polkit says yes: org.projectatomic.rpmostree1.client-management (0)
++++ ok: polkit says yes: org.freedesktop.fwupd.update-internal-trusted (0)
++++ ok: the keyboard's USB node belongs to root: user::rw- group::rw- other::r--
++++ FAILED: and the USB helper does not give it to a program: timeout: failed to run command ‘/usr/libexec/spice-gtk-x86_64/spice-client-glib-usb-acl-helper’: No such file or directory user::rw- group::rw- other::r--
++++ FAILED: a program does not open a port in the firewall: yes, s "FedoraWorkstation"
++++ FAILED: nor does firewalld run iptables for it: s "-P INPUT ACCEPT\n"
++++ FAILED: a program does not stop the daily update, and does not cut it off from the network: '0.0.0.0/0 ::/0', 
++++ FAILED: systemd remembers the update by hand for a program that waits for its end, without a question, and does not stop it: free
+o "/org/freedesktop/systemd1/job/5302"
+stopped
++++ ok: the updater app's program starts an update and sees its end: Starting uupd-manual.service - Universal Blue Update Oneshot Service - Manual Activation...
+ended-0
+lab-update
+uupd-manual.service: Deactivated successfully.
+Finished uupd-manual.service - Universal Blue Update Oneshot Service - Manual Activation.
++++ FAILED: root changes the firewall as before: Warning: ALREADY_ENABLED: '4:tcp' already in 'FedoraWorkstation'
+success
+yes
+success
++++ ok: with the administrator's password polkit says yes: ins_authorization_after_challenge=1
+==== AUTHENTICATING FOR org.fedoraproject.FirewallD1.config ====
+System policy prevents changing the firewall configuration
+Authenticating as: TGOS lab (tgos)
+Password: 
+==== AUTHENTICATION COMPLETE ====
+polkit\56result=auth_admin_keep
+polkit\56temporary_authorization_id=tmpauthz0
+polkit\56retains_authorization_after_challenge=true
+answer-0
++++ ok: polkit complains about no rules file: 
++++ ok: tgos status: exit 3
+RESULT: FAIL (12 checks passed, 12 failed)

@@ -61,6 +61,17 @@ s_bootchain() {
   section "1b. bootupd's own record of the payload (usr/lib/bootupd/updates/*.json)"
   for n in "${NAMES[@]}"; do
     for f in "${MNT[$n]}"/usr/lib/bootupd/updates/*.json; do echo "--- <$n> ${f#"${MNT[$n]}"/}"; cat "$f"; echo; done
+    # bootupd compares the record alone. The build has it written again where it is behind (image/build/bootupd-record.py, KI-275, D-230).
+    py - "${MNT[$n]}" "$n" <<'PY'
+import json, sys
+from pathlib import Path
+root, name = Path(sys.argv[1]), sys.argv[2]
+carried = {(v.parent.name, v.name) for v in (root / "usr/lib/efi").glob("*/*")}
+for record, want in (("EFI.json", carried), ("BIOS.json", {c for c in carried if c[0] == "grub2"})):        # (BIOS.json names grub2-tools, which comes from the same source)
+    named = {(m["name"], m["rpm_evr"]) for m in json.loads((root / "usr/lib/bootupd/updates" / record).read_text())["versions"]}
+    for component, version in sorted(want - named):
+        print(f"RECORD IS BEHIND: <{name}> carries {component} {version}, and {record} does not name it: the TGOS build corrects that")
+PY
   done
   section "1c. old against new, and desktop against NVIDIA: diff -r of usr/lib/efi and usr/lib/bootupd"
   for p in "${PAIRS[@]}" "old-desktop old-nvidia" "new-desktop new-nvidia"; do
@@ -140,6 +151,8 @@ s_keys() {
     echo "--- module files, <$a> -> <$b> (paths without the .ko suffix kind): only in <$a> | only in <$b>"
     comm -23 <(cut -d'|' -f1 "$W/census-$a.txt" | sed -E 's/\.ko(\.xz|\.zst|\.gz)?$//' | sort) <(cut -d'|' -f1 "$W/census-$b.txt" | sed -E 's/\.ko(\.xz|\.zst|\.gz)?$//' | sort) | sed 's/^/  only old: /'
     comm -13 <(cut -d'|' -f1 "$W/census-$a.txt" | sed -E 's/\.ko(\.xz|\.zst|\.gz)?$//' | sort) <(cut -d'|' -f1 "$W/census-$b.txt" | sed -E 's/\.ko(\.xz|\.zst|\.gz)?$//' | sort) | sed 's/^/  only new: /'
+    echo "--- hardware ids that a module of <$a> takes and none of <$b> does (modules.alias; a driver may be gone, as hid-fanatecff in 45.20261221, KI-277):"
+    awk 'NR == FNR { there[$2]; next } $1 == "alias" && !($2 in there) { print "  id gone: " $2, $3 }' "${MNT[$b]}/usr/lib/modules/$(kver "$b")/modules.alias" "${MNT[$a]}/usr/lib/modules/$(kver "$a")/modules.alias" | LC_ALL=C sort -u
   done
   section "2e. the NVIDIA modules of the NVIDIA bases (lab/release_judge.py wants nvidia, nvidia_drm, nvidia_modeset, nvidia_peermem, nvidia_uvm, signer 'ublue kernel')"
   for n in old-nvidia new-nvidia old-desktop new-desktop; do
@@ -298,16 +311,17 @@ s_kargs() {
   show python3 -B -I "$HERE/k6_probe.py"
   py "$HERE/k6_probe.py" 2>&1
   section "4g. the protected parameters the TGOS build would generate from each base's kernel (image/build/gen-kargs.py, output into the lab folder only)"
-  for n in "${NAMES[@]}"; do
+  for n in "${NAMES[@]}"; do                                             # a folder each: gen-kargs.py also reads the other files beside its own, the base's parameters
+    rm -rf "$W/gen-kargs-$n"; cp -r "${MNT[$n]}/usr/lib/bootc/kargs.d" "$W/gen-kargs-$n"
     run python3 -B -I "$REPO/image/build/gen-kargs.py" --conf "$REPO/data/protected-kargs.conf" --modules "${MNT[$n]}/usr/lib/modules" \
-      --out "$W/gen-kargs-$n.toml" --report "$W/gen-kargs-$n.json" >"$W/gen-kargs-$n.log"
-    echo "--- <$n>: $(grep -m1 '^# Kernel' "$W/gen-kargs-$n.toml")"
+      --out "$W/gen-kargs-$n/10-tgos-protected.toml" --report "$W/gen-kargs-$n.json" >"$W/gen-kargs-$n.log"
+    echo "--- <$n>: $(grep -m1 '^# Kernel' "$W/gen-kargs-$n/10-tgos-protected.toml" || echo "STOPS THE BUILD: $(tail -n 2 "$W/gen-kargs-$n.log")")"
   done
   for p in "${PAIRS[@]}" "new-desktop new-nvidia"; do
     read -r a b <<<"$p"; echo "--- generated file <$a> -> <$b>:"
-    diff "$W/gen-kargs-$a.toml" "$W/gen-kargs-$b.toml" | sed 's/^/  /' || true
+    diff "$W/gen-kargs-$a/10-tgos-protected.toml" "$W/gen-kargs-$b/10-tgos-protected.toml" | sed 's/^/  /' || true
   done
-  echo "--- the file for <new-desktop>:"; sed 's/^/  | /' "$W/gen-kargs-new-desktop.toml"
+  echo "--- the file for <new-desktop>:"; sed 's/^/  | /' "$W/gen-kargs-new-desktop/10-tgos-protected.toml"
 }
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -334,7 +348,7 @@ s_userspace() {
 s_bazzite() {
   local n p a b f u
   local paths=(usr/share/ublue-os/just usr/share/ublue-os/justfile usr/share/ublue-os/motd usr/share/yafti usr/share/applications/io.github.ublue_os.yafti_gtk.desktop
-    usr/bin/yafti_gtk.py etc/bazzite-updater usr/bin/bazzite-rollback-helper usr/bin/brh usr/bin/bruh usr/share/ublue-os/update-services etc/containers
+    usr/bin/yafti_gtk.py etc/bazzite-updater usr/share/bazzite-updater usr/bin/bazzite-rollback-helper usr/bin/brh usr/bin/bruh usr/share/ublue-os/update-services etc/containers
     etc/pki/containers usr/share/containers usr/lib/os-release usr/share/ublue-os/image-info.json
     usr/bin/uupd usr/lib/uupd usr/libexec/uupd-update usr/share/polkit-1/rules.d/uupd.rules etc/uupd
     usr/lib/systemd/system/uupd.service usr/lib/systemd/system/uupd.timer usr/lib/systemd/system/uupd-manual.service
@@ -342,14 +356,16 @@ s_bazzite() {
     usr/lib/systemd/system/rpm-ostreed.service usr/lib/systemd/system/rpm-ostreed-automatic.service usr/lib/systemd/system/rpm-ostreed-automatic.timer
     usr/lib/systemd/system/ostree-finalize-staged.service usr/lib/systemd/system/bootc-finalize-staged.service usr/lib/systemd/system/bootloader-update.service
     etc/rpm-ostreed.conf usr/lib/systemd/system-preset etc/systemd/system-preset usr/lib/systemd/system/timers.target.wants etc/systemd/system/timers.target.wants
-    etc/systemd/system/multi-user.target.wants usr/share/ublue-os/signing usr/lib/greenboot etc/greenboot usr/share/ublue-os/bazzite)
+    etc/systemd/system/multi-user.target.wants usr/share/ublue-os/signing usr/lib/greenboot etc/greenboot usr/share/ublue-os/bazzite
+    usr/lib/systemd/system/greenboot-healthcheck.service usr/lib/systemd/system/greenboot-set-rollback-trigger.service usr/lib/systemd/system/greenboot-success.target
+    usr/share/wireplumber/wireplumber.conf.d usr/share/polkit-1/actions etc/xdg/kdeglobals)
   section "6a. Bazzite's files that TGOS replaces, rewrites, checks or depends on: old -> new, per variant (diff -ru --no-dereference)"
   for p in "${PAIRS[@]}"; do
     read -r a b <<<"$p"; echo "--- <$a> -> <$b>"
     for f in "${paths[@]}"; do same_or_diff "$a" "$b" "$f"; done
   done
   echo "--- the same files, <new-desktop> -> <new-nvidia> (what the NVIDIA base has of its own)"
-  for f in usr/share/ublue-os/just usr/share/yafti etc/bazzite-updater usr/bin/bazzite-rollback-helper etc/containers usr/lib/bootc/kargs.d usr/lib/os-release; do
+  for f in usr/share/ublue-os/just usr/share/yafti etc/bazzite-updater usr/share/bazzite-updater usr/bin/bazzite-rollback-helper etc/containers usr/lib/bootc/kargs.d usr/lib/os-release; do
     same_or_diff new-desktop new-nvidia "$f"
   done
   section "6b. the units behind TGOS's drop-ins, and the update timers that are switched on"
@@ -363,6 +379,11 @@ s_bazzite() {
     echo "  presets naming them: $(grep -rhE 'uupd|bootc|rpm-ostree' "${MNT[$n]}"/usr/lib/systemd/system-preset "${MNT[$n]}"/etc/systemd/system-preset 2>/dev/null | tr '\n' ';')"
     echo "  ExecStart of uupd.service: $(grep -h '^ExecStart' "${MNT[$n]}/usr/lib/systemd/system/uupd.service" 2>/dev/null)"
     echo "  uupd config: $(ls "${MNT[$n]}"/etc/uupd "${MNT[$n]}"/usr/lib/uupd 2>/dev/null | tr '\n' ' ')"
+  done
+  section "6b2. programs that run with more rights than the person who starts them (image/build/root-programs.py stops the build at one that nobody read, D-231)"
+  for p in "${PAIRS[@]}"; do
+    read -r a b <<<"$p"; echo "--- <$a> -> <$b>"
+    diff <(cd "${MNT[$a]}" && find . -xdev -type f -perm /6000 -printf '%m %p\n' | sort -k2) <(cd "${MNT[$b]}" && find . -xdev -type f -perm /6000 -printf '%m %p\n' | sort -k2) || true
   done
   section "6c. uupd (the daily update that TGOS's drop-ins steer) and Bazzite's updater: versions, flags, effective configuration (inside a container of each)"
   for n in "${NAMES[@]}"; do
@@ -464,3 +485,4 @@ for s in "${SECTIONS[@]}"; do
   ( set +e; legend; echo "# lab/compare-bases/compare.sh $s"; "s_$s"; true ) 2>&1 | tidy >"$LOGS/$s.txt" || echo "section $s: exit status $?" >&2
 done
 echo "[$(date -u +%H:%M:%SZ)] done"
+! grep -n "STOPS THE BUILD" "$LOGS"/*.txt                                 # exit status 1 if the image could not be built on one of the bases

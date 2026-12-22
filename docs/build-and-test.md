@@ -200,7 +200,7 @@ their logs hold the player's name and ids and are never published as they are), 
 
 | Script | Arguments | What it does, and where it writes |
 |---|---|---|
-| `lab/release-all.sh` | `--from SNAPSHOT [--start-at STEP]` | the whole release |
+| `lab/release-all.sh` | `--from SNAPSHOT [--start-at STEP] [--stages LIST]` | the whole release |
 | `lab/release-build.sh` | `[--skip-tests] [--skip-nvidia]` | step 1; `evidence/M4/VERSION/` |
 | `lab/release-test.sh` | `VERSION --from SNAPSHOT [--vm VM] [--stages update,fallback,runtime,suite,leave,nvidia]` | step 2; `evidence/M5/VERSION/`, `evidence/M6/tgos-dev-VERSION/` |
 | `lab/release_judge.py` | `update\|negative\|fallback\|leave\|nvidia\|suite\|build\|deployments ...` | decides each stage from the facts the scripts recorded |
@@ -365,6 +365,7 @@ keys keys all
 | `on-this-checkout` | a PC with the newest developer build and this branch's own files over it (`lab/github/this-checkout.sh`), for a change that has no build yet; `updates` may follow. What the branch takes away from the image stays in it, so it does not replace a run on the real build |
 | `on-this-build` | a PC with the whole image, built on that machine from this branch on the desktop base of `lab/bases.sh`, which comes in with Universal Blue's signature only: for a new base, before it is on `dev`. The digest differs from GitHub's build |
 | `to-this-build` | a PC with the newest developer build, and a registry with the image built from this branch, for the cases marked `--before`: the update across a change of the base |
+| `to-this-build-from-VERSION` | the same, but the PC has that published version: the update of a PC that skipped the versions between |
 | `compare-bases VERSION` | no PC: the two Bazzite bases of that version against those of this branch (`lab/compare-bases/`); the output is in the log, packed |
 | `keys` | a PC whose update keys were made on that machine |
 | `from-VERSION`, `from-nvidia` | a PC with that published version, or with the newest developer build of the NVIDIA edition, and a registry with versions made from it and from the newest developer build, for the cases that `lab/edge-cases.py list` marks `--before` |
@@ -496,6 +497,12 @@ bash lab/release-all.sh --start-at STEP          # STEP 3, 4 or 5
   or `lab/ublue-os.pub` (GitHub's build runs them too), or to `lab/helper-harness.sh` or `lab/image-helper-test.sh`, start again at step 1.
 - `--from` is needed when the run starts at step 1 or 2. At step 2 the images must be those of step 1's record; from step 3 on
   they must also be the ones that passed step 2.
+- When one stage of step 2 failed because of a fault of the test itself, `--start-at 2 --stages suite` (or another list of
+  stages) runs only that stage again, on the same images. Step 2 has then passed when the last run of every stage on this build
+  passed: `lab/release_judge.py stages` reads all runs in `evidence/M5/VERSION/summary.txt` and writes `judged-stages.txt`. Say in the
+  release record which stage ran twice, and why. A stage that failed because of the image needs a new image, so step 1. After
+  `update` has run again, the stages after it have to run again too (they start from its snapshot). The suite's earlier results are
+  kept in `evidence/M6/VM-VERSION-earlier-N/`.
 - A continuation starts the lab registry again, and the verifier from the code that step 1 froze.
 - The judgement of the installation and steps 5 and 6 run in every continuation.
 
@@ -735,6 +742,18 @@ Since D-115 the base's entry names the kernel that TGOS boots; the initramfs tha
 build before the release run ([Publishing a version](#publishing-a-version)). Until then every TGOS build adds its own
 initramfs to the image's copy of the list, under the name `image build VERSION`, and only for a kernel that the list
 already holds for the image.
+
+Before the entries, compare the two bases: a line `NAME compare-bases VERSION` in `lab/github/request.txt` on a `wip/` branch does it on
+GitHub's machines ([the lab there](#the-lab-on-githubs-machines)), and `lab/compare-bases/compare.sh` holds the steps. It ends with an error when something would stop the
+build. Four of its findings need a person, because the build passes with them (E-500):
+
+- "only old: extra/..." or "hardware ids gone": a driver dropped out of the base. Say so in the notes, and look why ([KI-277](known-issues.md)).
+- "RECORD IS BEHIND": bootupd's record names another boot loader than the base has. The build corrects it ([D-230](decisions.md#d-230)).
+- A new program under "programs that run with more rights than the person who starts them": the build stops until somebody has read it and put it on the list in `image/build/root-programs.py` ([D-231](decisions.md#d-231)).
+- The change logs of the kernel between the two versions, for faults that came as well as for those that went ([KI-276](known-issues.md)). Bazzite's kernel is not the kernel project's:
+  a change that is missing in the change log may be in Bazzite's kernel all the same ([KI-191](known-issues.md)).
+
+When the driver for Fanatec wheels comes back, `udev-check.py` will stop at two lines of `71-fanatec.rules`: read them, then add them to its list.
 
 To refuse a released kernel (a vulnerable one, threat-model R10), set `withdrawn` of its entries to the reason by hand,
 run `tools/bootfiles.py verify`, and publish a version and a verifier with the changed list.
