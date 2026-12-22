@@ -443,7 +443,7 @@ def _unpinned_agent(monkeypatch, tmp_path: Path, simulate_quote: bool = True) ->
     from tgos.status import collectors
     monkeypatch.setattr(agent, "STATE", tmp_path / "state")
     monkeypatch.setattr(agent, "CONFIG", tmp_path / "none.conf")
-    monkeypatch.setattr(agent, "prepare_keys", lambda w: (b"ek", None, b"ak"))
+    monkeypatch.setattr(agent, "prepare_keys", lambda w, home=None: (b"ek", None, b"ak"))
     monkeypatch.setattr(agent, "read_ek_chain", lambda w: [])
     monkeypatch.setattr(agent, "activate", lambda w, c: b"s" * 32)
     if simulate_quote:

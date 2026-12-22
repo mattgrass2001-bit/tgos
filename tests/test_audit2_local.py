@@ -88,7 +88,7 @@ def stubbed(tmp_path, monkeypatch):
     eventlog.write_bytes((Path(__file__).parent / "vectors" / "fc45-generic" / "eventlog.bin").read_bytes())
     (tmp_path / "mok").mkdir()
     (tmp_path / "mok" / "MokListRT").write_bytes(b"MOKLIST")
-    monkeypatch.setattr(agent, "prepare_keys", lambda w: (b"EK-PUBLIC", b"EK-CERTIFICATE-DER", b"AK-PUBLIC"))
+    monkeypatch.setattr(agent, "prepare_keys", lambda w, home=None: (b"EK-PUBLIC", b"EK-CERTIFICATE-DER", b"AK-PUBLIC"))
     monkeypatch.setattr(agent, "read_ek_chain", lambda w: [])
     monkeypatch.setattr(agent, "activate", lambda w, cred: b"\x11" * 32)
     monkeypatch.setattr(agent, "quote", lambda w, nonce: (b"QUOTE-MSG", b"QUOTE-SIG", {"sha256": {0: b"\0" * 32}}))
@@ -680,7 +680,7 @@ def test_l5_allow_insecure_http_is_read_as_the_service_reads_it(stubbed, monkeyp
 
     (stubbed / "attestation.conf").write_text(line + "\n")
     assert parse_attestation_conf(line + "\n").allow_insecure_http is True
-    monkeypatch.setattr(agent, "prepare_keys", lambda w: (_ for _ in ()).throw(agent.AgentError("reached the TPM step")))
+    monkeypatch.setattr(agent, "prepare_keys", lambda w, home=None: (_ for _ in ()).throw(agent.AgentError("reached the TPM step")))
     with pytest.raises(agent.AgentError, match="reached the TPM step"):
         agent.attest("http://192.0.2.10:8080", save=False)     # past the transport policy: the allowance was read
 

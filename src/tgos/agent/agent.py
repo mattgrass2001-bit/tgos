@@ -6,10 +6,13 @@ to an independent verifier. TPM operations use tpm2-tools (the standard, package
 from __future__ import annotations
 
 import binascii
+import fcntl
+import hashlib
 import http.client
 import ipaddress
 import json
 import os
+import re
 import struct
 import subprocess
 import sys
@@ -18,6 +21,7 @@ import time
 import urllib.error
 import urllib.request
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import yaml
 
@@ -164,8 +168,80 @@ def _create_ak(w: Path, akpub: Path, akpriv: Path) -> None:
     _write_atomic(akpub, (w / "ak.pub").read_bytes(), 0o644)
 
 
-def prepare_keys(w: Path) -> tuple[bytes, bytes | None, bytes]:
-    """Recreate the EK (deterministic from the TPM's endorsement seed) and load or create the AK."""
+_UNRESERVED = frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
+
+
+def _path_identity(path: str) -> str:
+    """A URL path as RFC 3986 section 6.2.2 compares it: escapes of unreserved characters decoded, other escapes in upper
+    case, "." and ".." segments removed; then without a trailing slash."""
+    def escape(m: re.Match) -> str:
+        c = chr(int(m[1], 16))
+        return c if c in _UNRESERVED else "%" + m[1].upper()
+    out: list[str] = []
+    for seg in re.sub(r"%([0-9A-Fa-f]{2})", escape, path).split("/"):
+        if seg == ".":
+            continue
+        if seg == "..":
+            if len(out) > 1:
+                out.pop()
+            continue
+        out.append(seg)
+    return "/".join(out).rstrip("/")
+
+
+def _host_identity(host: str) -> str:
+    """A host in lower case and without a final dot; an IP address in its short form; a name with letters outside ASCII
+    in its IDNA form (Python's codec, IDNA 2003). An IPv4 address in a short spelling such as 127.1 stays as written."""
+    host = host.lower().rstrip(".")
+    try:
+        ip = ipaddress.ip_address(host)
+        return f"[{ip.compressed}]" if ip.version == 6 else ip.compressed
+    except ValueError:
+        pass
+    if not host.isascii():
+        try:
+            host = host.encode("idna").decode("ascii")
+        except UnicodeError:
+            pass
+    return host
+
+
+def verifier_identity(verifier: str) -> str:
+    """The verifier as one text, whatever its spelling: scheme, host (_host_identity), port (the scheme's default when
+    the URL names none) and path (_path_identity). User info is not part of it; verifier_url_problem refuses a query or
+    a fragment. One verifier is one URL: two verifiers behind one URL, with two signing keys, share an AK."""
+    u = urlsplit(verifier)
+    scheme = u.scheme.lower()
+    port = u.port or {"https": 443, "http": 80}.get(scheme, 0)
+    return f"{scheme}://{_host_identity(u.hostname or '')}:{port}{_path_identity(u.path)}"
+
+
+def ak_home(verifier: str) -> Path:
+    """Where `tgos attest` keeps the AK it uses with `verifier`. Each verifier gets its own AK, so the results of two
+    verifiers name two AKs and `subject.ak_name` does not link them (D-182, TGOS-PRIV-1). The directory's name is a
+    digest of verifier_identity(), so the state directory does not list the verifiers by name."""
+    identity = verifier_identity(verifier).encode("utf-8", "backslashreplace")
+    digest = hashlib.sha256(b"tgos-ak-per-verifier-v1\0" + identity).hexdigest()
+    return STATE / "aks" / digest[:32]
+
+
+def _private_dir(path: Path) -> None:
+    """Create `path` and its missing parents below STATE with mode 0700, and set 0700 on those that exist already
+    (Path.mkdir gives parents the umask's mode). STATE itself keeps its mode: TGOS's tmpfiles rule makes it 0755, so that
+    the dashboard can read the saved result (review RA80-7)."""
+    STATE.mkdir(parents=True, exist_ok=True, mode=0o700)
+    for d in reversed([path, *path.parents]):
+        if STATE in d.parents:
+            d.mkdir(exist_ok=True, mode=0o700)
+            os.chmod(d, 0o700)
+
+
+def prepare_keys(w: Path, home: Path | None = None) -> tuple[bytes, bytes | None, bytes]:
+    """Recreate the EK (deterministic from the TPM's endorsement seed) and load or create the AK kept in `home`.
+
+    `tgos attest` passes ak_home(verifier), so each verifier has its own AK (D-182). Without `home` the AK is the one in
+    STATE itself, which `tgos attest` used for every verifier up to E-380; the lab's malicious agent
+    (lab/suite/guest/tamper_agent.py) still uses that one."""
     _run(["tpm2_createek", "-c", "ek.ctx", "-G", "rsa", "-u", "ek.pub"], w)
     cert = None
     try:
@@ -175,8 +251,22 @@ def prepare_keys(w: Path) -> tuple[bytes, bytes | None, bytes]:
         cert = None
     if cert is None:
         cert = _online_ek_certificate(w)
-    STATE.mkdir(parents=True, exist_ok=True, mode=0o700)
-    akpub, akpriv = STATE / "ak.pub", STATE / "ak.priv"
+    home = STATE if home is None else home
+    _private_dir(home)
+    akpub, akpriv = home / "ak.pub", home / "ak.priv"
+    # Two runs at once (the dashboard's and a command's) must not make two AKs for one verifier, or leave a pair whose
+    # halves come from two keys (review RA80-3): the rest holds the lock of that verifier's directory.
+    lock = os.open(home / "ak.lock", os.O_WRONLY | os.O_CREAT | os.O_CLOEXEC, 0o600)
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        ek_pub, ak_pub = _load_or_create_ak(w, akpub, akpriv)
+        return ek_pub, cert, ak_pub
+    finally:
+        os.close(lock)
+
+
+def _load_or_create_ak(w: Path, akpub: Path, akpriv: Path) -> tuple[bytes, bytes]:
+    """The EK public area and the AK public area, with the AK loaded as ak.ctx in `w`: the stored AK, or a new one."""
     loaded = False
     if akpub.exists() and akpriv.exists():
         (w / "ak.pub").write_bytes(akpub.read_bytes())
@@ -194,7 +284,7 @@ def prepare_keys(w: Path) -> tuple[bytes, bytes | None, bytes]:
             _run(["tpm2_flushcontext", "s.ctx"], w)
     if not loaded:
         _create_ak(w, akpub, akpriv)
-    return (w / "ek.pub").read_bytes(), cert, (w / "ak.pub").read_bytes()
+    return (w / "ek.pub").read_bytes(), (w / "ak.pub").read_bytes()
 
 
 def activate(w: Path, credential_file: bytes) -> bytes:
@@ -505,7 +595,7 @@ def attest(verifier: str, save: bool = True, pinned_key: str | None = None, chal
     pinned_key = check_pinned_key(pinned_key or conf.verifier_public_key)
     with tempfile.TemporaryDirectory(prefix="tgos-attest-") as tmp:
         w = Path(tmp)
-        ek_pub, ek_cert, ak_pub = prepare_keys(w)
+        ek_pub, ek_cert, ak_pub = prepare_keys(w, ak_home(verifier))   # one AK per verifier (D-182)
         chain = read_ek_chain(w)
         event_log = firmware_log_to_send()       # before anything is sent: a log it cannot read sends nothing (E-379)
         request = {"ek_public": b64(ek_pub), "ek_certificate": b64(ek_cert),

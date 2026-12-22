@@ -406,7 +406,7 @@ def test_agent7_only_results_for_this_session_and_the_pinned_key_are_accepted():
 def test_agent7_refused_results_are_never_saved(tmp_path, monkeypatch):
     monkeypatch.setattr(agent, "STATE", tmp_path / "state")
     monkeypatch.setattr(agent, "CONFIG", tmp_path / "attestation.conf")
-    monkeypatch.setattr(agent, "prepare_keys", lambda w: (b"ek", None, b"ak"))
+    monkeypatch.setattr(agent, "prepare_keys", lambda w, home=None: (b"ek", None, b"ak"))
     monkeypatch.setattr(agent, "read_ek_chain", lambda w: [])
     monkeypatch.setattr(agent, "activate", lambda w, c: b"s" * 32)
     monkeypatch.setattr(agent, "quote", lambda w, n: (b"m", b"s", {"sha256": {}}))

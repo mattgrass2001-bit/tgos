@@ -62,10 +62,14 @@ def verifier_url_problem(url: str | None, allow_insecure_http: bool = False) -> 
     try:
         u = urlsplit(url or "")
         host = u.hostname
+        u.port                      # a port that is no number or out of range is refused here (E-380)
     except ValueError as exc:
         return f"verifier URL {url!r} is malformed ({exc})"
     if u.scheme not in ("http", "https") or not host:
         return f"verifier URL {url!r} must be an https:// URL (or http:// to a loopback address)"
+    if u.query or u.fragment or "?" in (url or "") or "#" in (url or ""):
+        return (f"verifier URL {url!r} must not have a query or a fragment: the agent adds the protocol's paths to it "
+                "(review RA80-4)")
     if u.scheme == "http" and not allow_insecure_http and host.lower() == "localhost":
         return ("refusing plain http:// to 'localhost': write the loopback address itself (http://127.0.0.1:PORT or "
                 "http://[::1]:PORT), so that it is clear which socket answers")

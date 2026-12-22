@@ -1,0 +1,26 @@
+CAUGHT: attest uses the shared AK  FAILED tests/test_ak_per_verifier.py::test_each_verifier_gets_its_own_ak_and_keeps_it
+CAUGHT: prepare_keys ignores its home  FAILED tests/test_ak_per_verifier.py::test_each_verifier_gets_its_own_ak_and_keeps_it
+CAUGHT: one AK per host, not per verifier  FAILED tests/test_ak_per_verifier.py::test_another_scheme_port_path_or_host_is_another_verifier[http://a.example]
+CAUGHT: the path not part of the verifier  FAILED tests/test_ak_per_verifier.py::test_another_scheme_port_path_or_host_is_another_verifier[https://a.example/other]
+CAUGHT: the port not part of the verifier  FAILED tests/test_ak_per_verifier.py::test_another_scheme_port_path_or_host_is_another_verifier[https://a.example:8443]
+CAUGHT: a final dot makes a new AK  FAILED tests/test_ak_per_verifier.py::test_more_spellings_of_one_verifier_are_one_verifier[https://a.example.-https://a.example]
+CAUGHT: an IPv6 address in another spelling makes a new AK  FAILED tests/test_ak_per_verifier.py::test_more_spellings_of_one_verifier_are_one_verifier[http://[0:0:0:0:0:0:0:1]:9-http://[::1]:9]
+CAUGHT: a name outside ASCII not written in IDNA  FAILED tests/test_ak_per_verifier.py::test_more_spellings_of_one_verifier_are_one_verifier[https://b\xfccher.example-https://xn--bcher-kva.e
+CAUGHT: no default port  FAILED tests/test_ak_per_verifier.py::test_one_verifier_in_another_spelling_keeps_its_ak[https://a.example:443]
+CAUGHT: a trailing slash makes a new AK  FAILED tests/test_ak_per_verifier.py::test_the_identity_of_a_verifier_ignores_its_spelling_also_when_called_directly[https://a.example/x/-ht
+CAUGHT: escapes of unreserved characters not decoded  FAILED tests/test_ak_per_verifier.py::test_more_spellings_of_one_verifier_are_one_verifier[https://a.example/%7e/x-https://a.example/~/x]
+CAUGHT: an escaped slash decoded  FAILED tests/test_ak_per_verifier.py::test_paths_and_addresses_that_differ_stay_apart[https://a.example/a%2Fb-https://a.example/a/b]
+CAUGHT: dot segments kept  FAILED tests/test_ak_per_verifier.py::test_more_spellings_of_one_verifier_are_one_verifier[https://a.example/x/./y-https://a.example/x/y]
+CAUGHT: user info makes a new AK  FAILED tests/test_ak_per_verifier.py::test_one_verifier_in_another_spelling_keeps_its_ak[https://someone@a.example]
+CAUGHT: the directory named after the verifier  FAILED tests/test_ak_per_verifier.py::test_the_keys_are_kept_where_only_root_reads_them_and_not_under_the_verifiers_name
+CAUGHT: parents made with the umask's mode  FAILED tests/test_ak_per_verifier.py::test_the_keys_are_kept_where_only_root_reads_them_and_not_under_the_verifiers_name
+CAUGHT: a loose aks/ left loose  FAILED tests/test_ak_per_verifier.py::test_on_tgos_the_state_directory_keeps_its_mode_and_the_keys_are_still_root_only
+CAUGHT: the state directory made private  FAILED tests/test_ak_per_verifier.py::test_on_tgos_the_state_directory_keeps_its_mode_and_the_keys_are_still_root_only
+CAUGHT: no lock around the AK  FAILED tests/test_ak_per_verifier.py::test_two_runs_at_once_for_a_new_verifier_make_one_ak
+CAUGHT: an unloadable AK replaced in the shared place  FAILED tests/test_ak_per_verifier.py::test_each_verifier_gets_its_own_ak_and_keeps_it
+CAUGHT: the shared AK moved into the first verifier's place  FAILED tests/test_ak_per_verifier.py::test_the_shared_ak_of_older_versions_is_neither_used_nor_removed
+CAUGHT: a bad port reaches the TPM  FAILED tests/test_ak_per_verifier.py::test_a_verifier_url_with_a_bad_port_is_refused_before_the_tpm_is_used[https://a.example:99999]
+CAUGHT: a query reaches the TPM  FAILED tests/test_ak_per_verifier.py::test_a_verifier_url_with_a_query_or_a_fragment_is_refused_before_the_tpm_is_used[https://a.example/?te
+CAUGHT: an empty query allowed  FAILED tests/test_ak_per_verifier.py::test_a_verifier_url_with_a_query_or_a_fragment_is_refused_before_the_tpm_is_used[https://a.example/?]
+CAUGHT: a host that IDNA refuses raises  FAILED tests/test_ak_per_verifier.py::test_a_host_that_cannot_be_written_in_idna_still_gives_a_place_and_no_exception
+25/25 planted faults caught

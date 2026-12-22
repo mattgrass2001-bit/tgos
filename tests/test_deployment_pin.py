@@ -679,7 +679,7 @@ def test_the_agent_sends_the_log_read_after_the_quote(monkeypatch, tmp_path):
     monkeypatch.setattr(sl, "LOG_PATH", log_path)
     real_read = sl.read
     monkeypatch.setattr(sl, "read", lambda *a, **k: order.append("log") or real_read(*a, **k))
-    monkeypatch.setattr(agent, "prepare_keys", lambda w: (b"EK", None, b"AK"))
+    monkeypatch.setattr(agent, "prepare_keys", lambda w, home=None: (b"EK", None, b"AK"))
     monkeypatch.setattr(agent, "read_ek_chain", lambda w: [])
     monkeypatch.setattr(agent, "activate", lambda w, cred: b"\x11" * 32)
     monkeypatch.setattr(agent, "quote", lambda w, nonce: order.append("quote") or (b"M", b"S", {"sha256": {}}))
