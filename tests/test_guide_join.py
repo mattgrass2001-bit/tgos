@@ -19,8 +19,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / ".github/scripts/guide-join.py"
 WORKFLOW = ROOT / ".github/workflows/guide-join.yml"
 GUIDE = "docs/install-and-recovery.md"
-NAME = "tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso"
-SHA = "84d4999516961606bf7b9a962fd7936f8fd8a6a849fe54b363fc2c32f206a2a2"
+NAME = "tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso"
+SHA = "ISO-SHA256"
 
 
 def load():
@@ -66,38 +66,38 @@ def in_step(old: str, new: str, count: int = 1):
 
 def test_the_real_step_is_consistent(capsys):
     assert gj.main(["check"]) == 0
-    assert f"consistent: {NAME}, 3 parts, release v0.1.8, lines for Windows, Linux, macOS" in capsys.readouterr().out
+    assert f"consistent: {NAME}, 4 parts, release v0.1.9, lines for Windows, Linux, macOS" in capsys.readouterr().out
 
 
 def test_the_real_step_as_read():
     step, bad = gj.check(ROOT)
     assert bad == []
-    assert (step.repo, step.tag, step.version, step.sha) == ("mattgrass2001-bit/tgos", "v0.1.8", "0.1.8", SHA)
-    assert step.parts == [f"{NAME}.part{i}" for i in (1, 2, 3)]
+    assert (step.repo, step.tag, step.version, step.sha) == ("mattgrass2001-bit/tgos", "v0.1.9", "0.1.9", SHA)
+    assert step.parts == [f"{NAME}.part{i}" for i in (1, 2, 3, 4)]
     assert step.blocks["windows"][0].startswith("cmd /c copy /b ")
     assert step.blocks["linux"][1].endswith("| sha256sum -c")
     assert step.blocks["macos"][1].endswith("| shasum -a 256 -c")
     assert step.expect == {"windows": "True", "linux": f"{NAME}: OK", "macos": f"{NAME}: OK"}
 
 
-P1, P2, P3 = (f"{NAME}.part{i}" for i in (1, 2, 3))
+P1, P2, P3, P4 = (f"{NAME}.part{i}" for i in (1, 2, 3, 4))
 BROKEN = {
     "windows join out of order": (in_step(f"copy /b {P1} + {P2}", f"copy /b {P2} + {P1}"), "join line for Windows names the parts"),
-    "linux join without part 3": (in_step(f"{P2} {P3} > {NAME}", f"{P2} > {NAME}"), "join line for Linux names the parts"),
+    "linux join without part 3": (in_step(f"{P2} {P3} {P4} > {NAME}", f"{P2} {P4} > {NAME}"), "join line for Linux names the parts"),
     "macos check with another SHA-256": (
         in_step(f'echo "{SHA}  {NAME}" | shasum', f'echo "{"0" * 64}  {NAME}" | shasum'),
         "check line for macOS does not compare",
     ),
-    "join into another name": (in_step(f"{P3} {NAME}\n", f"{P3} other.iso\n"), "does not end with the ISO's name"),
-    "prose names four parts": (in_step("Download the three parts", "Download the four parts"), '"four parts" but lists 3'),
+    "join into another name": (in_step(f"{P4} {NAME}\n", f"{P4} other.iso\n"), "does not end with the ISO's name"),
+    "prose names three parts": (in_step("Download the four parts", "Download the three parts"), '"three parts" but lists 4'),
     "windows must print False": (in_step("must print `True`", "must print `False`"), "must print `False`"),
     "no macOS bullet": (in_step("**On macOS:**", "**On a Mac:**"), 'has 0 bullets "**On macOS:**"'),
-    "release link of another version": (in_step("releases/tag/v0.1.8", "releases/tag/v0.1.7"), "links the release v0.1.7"),
+    "release link of another version": (in_step("releases/tag/v0.1.9", "releases/tag/v0.1.8"), "links the release v0.1.8"),
     "three lines in a block": (
         in_step(f'| sha256sum -c\n     ```', f"| sha256sum -c\n     rm {P1}\n     ```"),
         "block for Linux has 3 lines",
     ),
-    "a part skipped in the list": (in_step("`, `.part2` and `.part3`", "` and `.part3`"), "lists the parts 1, "),
+    "a part skipped in the list": (in_step("`, `.part2`, `.part3` and `.part4`", "`, `.part3` and `.part4`"), "lists the parts 1, "),
     "two SHA-256 in the prose": (in_step("SHA-256 written here", "SHA-256 written here, `" + "1" * 64 + "`, and the"), None),
 }
 
@@ -150,13 +150,13 @@ def test_windows_lines_are_typed_into_both_powershells():
 ISO = bytes(range(256)) * 4000 + b"end"
 
 
-def release(tmp_path: Path, monkeypatch, iso: bytes = ISO, parts: int = 3, digest=True, serve=None):
+def release(tmp_path: Path, monkeypatch, iso: bytes = ISO, parts: int = 4, digest=True, serve=None):
     """Serve iso in parts through file:// links; the guide's SHA-256 and sizes become the small ISO's."""
     sha = hashlib.sha256(ISO).hexdigest()
     gb = f"{len(ISO) / 1e9:.2f}"
     root = tree(
         tmp_path,
-        lambda t: t.replace(SHA, sha).replace(f"`{NAME}` (6.21 GB;", f"`{NAME}` ({gb} GB;"),
+        lambda t: t.replace(SHA, sha).replace(f"`{NAME}` (ISO-SIZE-GB GB;", f"`{NAME}` ({gb} GB;"),
         sha_file=f"{sha}  {NAME}\n",
     )
     files = tmp_path / "served"
@@ -196,7 +196,7 @@ def test_linux_lines_as_the_guide_says(tmp_path, monkeypatch):
     root, seen = release(tmp_path, monkeypatch)
     ok, report = go("linux", root, tmp_path)
     assert ok, report
-    assert seen == [("mattgrass2001-bit/tgos", "v0.1.8")]
+    assert seen == [("mattgrass2001-bit/tgos", "v0.1.9")]
     assert f"as expected: bash" in report and f"last line '{NAME}: OK'" in report
     assert f"parts 1 and 2 swapped: last line '{NAME}: FAILED'" in report
     assert "(equal to GitHub's digest)" in report
@@ -220,17 +220,17 @@ def test_a_broken_join_line_fails(tmp_path, monkeypatch):
     root, _ = release(tmp_path, monkeypatch)
     g = root / GUIDE
     # A join line that ends on a part, not the ISO: refused before anything is downloaded.
-    g.write_text(g.read_text().replace(f"{P3} > {NAME}\n", f"{P3} > {NAME}.part9\n", 1))
+    g.write_text(g.read_text().replace(f"{P4} > {NAME}\n", f"{P4} > {NAME}.part9\n", 1))
     ok, report = go("linux", root, tmp_path)
     assert not ok and "does not end with the ISO's name" in report and "downloaded" not in report
 
 
 @needs_sh
 def test_more_or_fewer_parts_than_the_step(tmp_path, monkeypatch):
-    root, _ = release(tmp_path, monkeypatch, parts=4)
+    root, _ = release(tmp_path, monkeypatch, parts=5)
     ok, report = go("linux", root, tmp_path)
     assert not ok and "the release serves the parts" in report
-    root, _ = release(tmp_path / "b", monkeypatch, parts=3, serve=lambda a: a[1:])
+    root, _ = release(tmp_path / "b", monkeypatch, parts=4, serve=lambda a: a[1:])
     ok, report = go("linux", root, tmp_path / "b")
     assert not ok and "the release serves the parts" in report
 
@@ -239,7 +239,7 @@ def test_more_or_fewer_parts_than_the_step(tmp_path, monkeypatch):
 def test_sizes_in_the_prose_must_fit(tmp_path, monkeypatch):
     root, _ = release(tmp_path, monkeypatch)
     g = root / GUIDE
-    g.write_text(g.read_text().replace(f"({len(ISO) / 1e9:.2f} GB;", "(6.21 GB;").replace("needs about 12.5 GB", "needs about 0 GB"))
+    g.write_text(g.read_text().replace(f"({len(ISO) / 1e9:.2f} GB;", "(6.21 GB;").replace("needs about JOIN-GB GB", "needs about 0 GB"))
     ok, report = go("linux", root, tmp_path)
     assert not ok
     assert "the step says 6.21 GB" in report and "the step says 0 GB" in report
@@ -269,6 +269,115 @@ def test_macos_lines_with_shasum(tmp_path, monkeypatch):
     ok, report = go("macos", root, tmp_path)
     assert ok, report
     assert f"parts 1 and 2 swapped: last line '{NAME}: FAILED'" in report
+
+
+@needs_sh
+def test_main_writes_the_summary(tmp_path, monkeypatch, capsys):
+    root, _ = release(tmp_path, monkeypatch)
+    summary = tmp_path / "summary.md"
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
+    rc = gj.main(["run", "linux", str(tmp_path / "w")], root=root)
+    assert rc == 0
+    assert "- result: AS THE GUIDE SAYS on Linux" in summary.read_text()
+
+
+def test_the_workflow():
+    yaml = pytest.importorskip("yaml")
+    wf = yaml.safe_load(WORKFLOW.read_text())
+    on = wf.get("on", wf.get(True))
+    assert set(on) == {"workflow_dispatch", "pull_request"}
+    assert on["pull_request"]["branches"] == ["main"]
+    assert {GUIDE, "release/**", ".github/scripts/guide-join.py", ".github/workflows/guide-join.yml"} <= set(on["pull_request"]["paths"])
+    assert wf["permissions"] == {"contents": "read"}
+    job = wf["jobs"]["lines"]
+    assert sorted(m["system"] for m in job["strategy"]["matrix"]["include"]) == ["linux", "macos", "windows"]
+    assert job["strategy"]["fail-fast"] is False
+    text = WORKFLOW.read_text()
+    assert "secrets." not in text
+    for line in text.splitlines():
+        if "uses:" in line:
+            assert "@" in line and len(line.split("@")[1].split()[0]) == 40, line
+    assert "guide-join.py run ${{ matrix.system }}" in text
+
+
+@needs_sh
+@pytest.mark.parametrize(
+    "shell, words",
+    [
+        ("bash -s; exit 1", "exit 1"),  # the right last line, but the shell ends with an error
+        ("bash -s >/dev/null", "last line ''"),  # the shell ends well, but prints nothing
+    ],
+)
+def test_the_last_line_and_the_exit_code_both_count(tmp_path, monkeypatch, shell, words):
+    root, _ = release(tmp_path, monkeypatch)
+    monkeypatch.setattr(gj, "shells", lambda s: [("bash", ["bash", "-c", shell], ["bash", "-c", "echo x"])])
+    ok, report = go("linux", root, tmp_path)
+    assert not ok
+    assert "NOT AS EXPECTED: bash x:" in report and words in report
+
+
+@needs_sh
+def test_main_exits_1_when_not_as_the_guide_says(tmp_path, monkeypatch, capsys):
+    bad = bytearray(ISO)
+    bad[7] ^= 1
+    root, _ = release(tmp_path, monkeypatch, iso=bytes(bad))
+    assert gj.main(["run", "linux", str(tmp_path / "w")], root=root) == 1
+    assert "result: NOT AS THE GUIDE SAYS on Linux" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    "system, good, want, got, rc, joined, fine",
+    [
+        ("windows", True, "True", "True", 0, 10, True),
+        ("windows", True, "True", "True", 1, 10, False),
+        # Windows: `-eq` prints False and PowerShell ends with 0 (its exit code follows $?): the swapped run passes on its line.
+        ("windows", False, "False", "False", 0, 10, True),
+        ("windows", False, "False", "True", 0, 10, False),
+        ("linux", False, "x: FAILED", "x: FAILED", 1, 10, True),
+        ("linux", False, "x: FAILED", "x: FAILED", 0, 10, False),
+        ("macos", False, "x: FAILED", "x: FAILED", 1, 10, True),
+        ("macos", True, "x: OK", "x: OK", 0, 9, False),  # a joined file of the wrong size
+    ],
+)
+def test_how_a_run_is_judged(system, good, want, got, rc, joined, fine):
+    assert gj.as_expected(system, good, want, got, rc, joined, 10) is fine
+
+
+@pytest.mark.parametrize("text, fits", [("6.21", True), ("6.2", True), ("6", True), ("6.22", False), ("6.3", False), ("7", False)])
+def test_sizes_as_printed(text, fits):
+    assert gj.within(text, 6_214_385_664 / 1e9) is fits
+
+
+def test_a_guide_with_windows_line_ends(tmp_path, capsys):
+    assert gj.main(["check", str(tree(tmp_path, lambda t: t.replace("\n", "\r\n")))]) == 0
+    assert "consistent: " in capsys.readouterr().out
+
+
+def test_the_folder(tmp_path, monkeypatch):
+    assert gj.pick_folder(str(tmp_path / "given" / "x"), "linux") == tmp_path / "given" / "x"
+    assert (tmp_path / "given" / "x").is_dir()
+    monkeypatch.setenv("RUNNER_TEMP", str(tmp_path / "temp"))
+    monkeypatch.setattr(gj.Path, "home", classmethod(lambda cls: tmp_path / "home"))
+    got = gj.pick_folder(None, "macos")
+    assert got in (tmp_path / "temp" / "guide-join", tmp_path / "home" / "guide-join")
+    assert (tmp_path / "temp" / "guide-join").is_dir() and (tmp_path / "home" / "guide-join").is_dir()
+
+
+@needs_sh
+def test_a_release_in_five_parts(tmp_path, monkeypatch):
+    # A later release may need another number of parts: the step changed in every place that names them still runs as the guide says.
+    root, _ = release(tmp_path, monkeypatch, parts=5)
+    g = root / GUIDE
+    t = g.read_text()
+    p5 = f"{NAME}.part5"
+    t = (t.replace(f"{P4} {NAME}\n", f"{P4} + {p5} {NAME}\n", 1)
+          .replace(f"{P4} > {NAME}", f"{P4} {p5} > {NAME}")
+          .replace("`, `.part2`, `.part3` and `.part4`", "`, `.part2`, `.part3`, `.part4` and `.part5`")
+          .replace("four parts", "five parts"))
+    g.write_text(t)
+    ok, report = go("linux", root, tmp_path)
+    assert ok, report
+    assert "5 parts" in report
 
 
 @needs_sh
