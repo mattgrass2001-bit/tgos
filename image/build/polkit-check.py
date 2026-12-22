@@ -16,8 +16,8 @@ build stops when
   * a rules file that decides on systemd's units (manage-units) names one that the image does not have. polkitd sees only a unit's name,
     and a program can ask systemd for a new unit under a name that is free, with a command of its own.
 
-What it does not see: services of root that ask nobody because they do not know polkit (ratbagd and cardwired of the base, for
-example), and setuid programs. Whether polkitd really runs TGOS's files is shown only on a running system (docs/known-issues.md, KI-96
+What it does not see: services of root that ask nobody because they do not know polkit (dbus-check.py looks at those on the
+system bus), and setuid programs. Whether polkitd really runs TGOS's files is shown only on a running system (docs/known-issues.md, KI-96
 and KI-266).
 """
 import argparse

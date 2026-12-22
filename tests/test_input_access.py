@@ -539,6 +539,7 @@ def test_dbus_check_passes_tgos_policy_and_refuses_input_remappers_own(tmp_path)
     ('<policy user="gamer"><allow own="inputremapper.Control"/></policy>', "the user gamer may own inputremapper.Control"),
     ('<policy at_console="true"><allow send_destination="inputremapper.Control"/></policy>', "a user at the console may call"),
     ('<policy context="mandatory"><allow send_path="/inputremapper/Control"/></policy>', "a user in no group but their own may call"),
+    ('<policy context="default"><allow send_destination="inputremapper.Control" send_requested_reply="true"/></policy>', "a user in no group but their own may call"),     # says nothing about a call
     ('<policy context="mandatory"><deny send_destination="inputremapper.Control"/></policy>', "root may not call stop_injecting"),
     ('<policy group="wheel"><deny send_destination="inputremapper.Control" send_member="set_config_dir"/></policy>', "a member of wheel may not call set_config_dir"),
     ('<policy context="mandatory"><deny own="*"/></policy>', "root may not own inputremapper.Control"),
@@ -552,7 +553,6 @@ def test_dbus_check_reads_every_file_of_the_bus(tmp_path, etc, finding):
 @pytest.mark.parametrize("etc", [
     '<policy context="default"><allow send_destination="org.freedesktop.other" send_interface="inputremapper.Control"/></policy>',     # another destination
     '<policy context="default"><allow send_destination="inputremapper.Control" send_type="signal"/></policy>',                        # signals only
-    '<policy context="default"><allow send_destination="inputremapper.Control" send_requested_reply="true"/></policy>',               # replies only
     '<policy group="wheel"><allow own="org.freedesktop.other"/></policy>',
     '<policy context="default"><allow receive_sender="inputremapper.Control"/></policy>',
 ])

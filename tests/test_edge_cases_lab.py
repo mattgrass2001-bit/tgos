@@ -976,9 +976,19 @@ class OpenServices:
 
     def __init__(self):
         self.gate, self.answers, self.nobody, self.wheel = True, True, "Failed to get property: Access denied", "i 2"
-        self.made = False
+        self.made, self.read, self.change, self.own, self.lists = False, "b true", "Failed to set property: Access denied\nended 1", "ended 0", "0 AMD\nended 0"
+        self.entry = "Exec=/usr/libexec/tgos/tgos-waydroid\nExec=waydroid session stop\n-rwxr-xr-x. 1 root root 600 Jan  1  1970 /usr/libexec/tgos/tgos-waydroid"
 
     def ssh(self, command):
+        if "cardwire list" in command:
+            return 0, self.lists
+        if "get-property org.opengamingcollective.cardwire" in command:
+            return 0, self.read
+        if "set-property org.opengamingcollective.cardwire" in command:
+            assert "AutoApplyGpuState b true " in command
+            return 0, self.change if command.startswith("sudo -u nobody ") else self.own
+        if "Waydroid.desktop" in command:
+            return 0, self.entry
         if "GetSession" in command:
             if self.gate and not self.made:
                 return 0, "Call failed: Could not activate remote peer 'id.waydro.Container'\ninactive"
@@ -993,8 +1003,10 @@ class OpenServices:
 
 @pytest.mark.parametrize("change, says", [
     ({}, None), ({"gate": False}, "a program does not get Waydroid's service started"), ({"nobody": "i 2"}, "an account that is not in wheel does not reach ratbagd"),
-    ({"wheel": "Failed to get property: Access denied"}, "the administrator's programs do"), ({"answers": False}, "its service starts and answers"),
-], ids=["healthy", "no gate", "an open ratbagd", "ratbagd for nobody", "no way to use Waydroid"])
+    ({"wheel": "Failed to get property: Access denied"}, "the administrator's programs reach it"), ({"answers": False}, "its service starts and answers"),
+    ({"lists": "Error: Access denied\nended 1"}, "sees the graphics cards"), ({"read": "Failed to get property: Access denied"}, "and cardwired's settings"), ({"change": "ended 0"}, "but it does not change them"),
+    ({"own": "Failed to set property: Access denied\nended 1"}, "the administrator's programs do"), ({"entry": "Exec=waydroid"}, "Waydroid's menu entry says how to set it up"),
+], ids=["healthy", "no gate", "an open ratbagd", "ratbagd for nobody", "no way to use Waydroid", "no graphics cards", "nothing to read", "an open cardwired", "cardwired for nobody", "the old menu entry"])
 def test_the_case_of_the_open_services_sees_what_is_wrong(change, says, tmp_path):
     v = Dry(tmp_path)
     v.disks = OpenServices()
