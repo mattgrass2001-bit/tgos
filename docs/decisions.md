@@ -6472,7 +6472,8 @@ does (2026-12-22)**
 - **Rejected alternatives and why:**
   1. Remove the base's files. The one for `uupd` also lets the updater app start an update, and a file that is gone in one version comes back in the next without a word.
   2. Say no instead of asking. The owner may want each of these.
-  3. Take the setuid bit from the USB helper. A program that needs it would fail without saying why; so the owner is asked.
+  3. Take the setuid bit from the USB helper instead. A program that needs it would fail without saying why. ([D-231](#d-231), decided the same day beside this one, takes the bit as well: no program of the image needs the helper. The question stays as a second
+     lock, for a base that brings the bit back.)
   4. Take over openSUSE's whole list. It would also ask for Wi-Fi hotspots, programs from Flathub and their updates, which a gaming PC's owner does every day.
   5. Ask for Thunderbolt devices too. A dock would need the password at its first use. Somebody has to plug the device in, and the IOMMU limits what it can reach (IO-1).
 - **Consequences:** programs that talk to firewalld themselves ask for the password, as `firewall-config` and `firewall-cmd --add-port` did before; while they do, firewalld answers nobody else, up to a minute. A program can still move a

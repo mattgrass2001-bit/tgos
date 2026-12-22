@@ -1698,7 +1698,7 @@ def what_root_does_without_a_password(v: Edge):
     said = v.out(f"getfacl -cp {node}")
     v.r.check("group::" in said and not re.search(r"^user:\w+:", said, re.M), f"the keyboard's USB node belongs to root: {' '.join(said.split())}")
     helper = "/usr/libexec/spice-gtk-x86_64/spice-client-glib-usb-acl-helper"
-    said = program(f"test -u {helper} && echo there; (echo '{where}'; sleep 6) | timeout 8 {helper} & sleep 4; getfacl -cp {node}; wait")
+    said = program(f"test -x {helper} && echo there; (echo '{where}'; sleep 6) | timeout 8 {helper} & sleep 4; getfacl -cp {node}; wait")
     v.r.check("there" in said.split() and "group::" in said and not re.search(r"^user:\w+:", said, re.M), f"and the USB helper does not give it to a program: {' '.join(said.split())}")
 
     # Straight to firewalld: firewall-cmd asks polkit for "all" before it changes something, and the base always wanted a password for that
