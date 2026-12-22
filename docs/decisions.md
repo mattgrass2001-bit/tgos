@@ -189,6 +189,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-206](#d-206) | The desktop gets the same right to the graphics card's memory as the games: a user service writes the whole card into `session.slice/dmem.low` at each login | accepted | 2026-12-22 |
 | [D-210](#d-210) | An update that did not get into the boot menu is told at the login, on the Updates page and in `status`, with the reason | accepted | 2026-12-22 |
 | [D-211](#d-211) | The help screen for the kernel's key opens by itself also while an update is pending: it is GRUB's second fallback, after the other version | accepted | 2026-12-22 |
+| [D-212](#d-212) | greenboot's line for the login is kept in memory, so that a full disk does not end the start-up check before it began | accepted | 2026-12-22 |
+| [D-213](#d-213) | An update that is loaded in a start whose check did not run gets a count of its own when the running version has one | accepted | 2026-12-22 |
 | [D-215](#d-215) | TGOS baseline 1: 19 checks passed on a basis the TPM binds, and no failure the attester reports; every signed result judges it, and `tgos verify-result --require-baseline 1` asks for it; a released version never changes | accepted; `dev` (0.1.9) | 2026-12-22 |
 
 ## Records
@@ -2919,7 +2921,8 @@ Open decisions that only the project's owner can take are not recorded here unti
     `boot_success=0` (on PCs with fact 2's glued line GRUB never writes it) and `tgos_counted=<the trigger's id>`.
   - It does so only when an update is loaded, greenboot's trigger names it, its finalization is not locked (D-086), greenboot is not
     counting failed starts of the running version itself, and greenboot's check passed in this very start (`record`'s note of this
-    start, D-110). Anything unclear leaves GRUB's environment as it is.
+    start, D-110). Anything unclear leaves GRUB's environment as it is. *Later, 2026-12-22:* or in an earlier start, while the count that
+    began there goes on ([D-213](#d-213)).
   - `unfinalized` (D-089) clears the count together with the trigger when the update was not written into the boot menu, but only
     a count that `tgos_counted` names; greenboot's own count stays greenboot's.
   - When the count ends, GRUB starts the previous version and sets `boot_counter=-1`; greenboot sees its trigger's deployment not
@@ -4871,7 +4874,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 
 **The dashboard's page Updates shows what updates do on this PC and goes back to the version before with a button**
 
-- **Status:** accepted. UNIT (E-310); the window was opened with real GTK and stand-ins for rpm-ostree and pkexec.
+- **Status:** accepted. UNIT (E-310); the window was opened with real GTK and stand-ins for rpm-ostree and pkexec. VIRTUAL: in a lab VM
+  ([records](../evidence/fixes/updates-page/vm/README.md)).
 - **Context:** going back from a bad update is one command since [D-085](#d-085), but it needs a terminal and somebody who knows
   the command. The dashboard showed nothing about updates ([D-110](#d-110), alternative 2).
 - **Decision:**
@@ -4898,7 +4902,9 @@ Open decisions that only the project's owner can take are not recorded here unti
   - After going back, a newer version that the daily update loads before the restart takes the place of the version gone back to
     ([KI-180](known-issues.md)). The page and the question say so. *Later: [D-157](#d-157) keeps that version on the PC too, and the texts say that.*
   - The page's help link names `main`, where the help page is only from the release on that brings it.
-  - UNIT only. A real rpm-ostree, polkit's window and the page on the image's GTK are **[UNTESTED]**.
+  - In a lab VM (VIRTUAL): the page drawn by the image's GTK 4.24.2 and libadwaita 1.10.0, polkit's text in pkexec's text agent, and
+    `back-now` as root, which left the same state as `ujust tgos-updates back`. polkit's graphical window, a click on the button and
+    anything on a PC are **[UNTESTED]**.
 - **Evidence:** E-310; `src/tgos/dashboard/updates.py`, `src/tgos/dashboard/app.py`,
   `image/files/usr/libexec/tgos/tgos-failed-updates`, `image/files/usr/share/polkit-1/actions/org.tgos.updates.policy`,
   `tests/test_dashboard_updates.py`, `tests/test_dashboard_window.py`, [record](../evidence/fixes/updates-page/README.md).
@@ -4907,7 +4913,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 
 **The first healthy start of a newer TGOS version is told in a login notice, and every update notice opens the page Updates**
 
-- **Status:** accepted. UNIT (E-311). Amends [D-110](#d-110).
+- **Status:** accepted. UNIT (E-311); VIRTUAL: a real first start after an update in a lab VM
+  ([records](../evidence/fixes/updates-page/vm/README.md)). Amends [D-110](#d-110).
 - **Context:** the daily update loads a version in the background, and the next restart starts it without a word. A player whose
   game then stops working does not know that anything changed, nor that the version before is still on the PC.
 - **Decision:**
@@ -4929,7 +4936,8 @@ Open decisions that only the project's owner can take are not recorded here unti
     autostart does not run there, D-110), it is not told. The page always shows the running version.
   - Developer builds of one version have one number and are not told. Nor is a change from stock Bazzite.
   - A full or read-only `/var`: the update is told at the first start that can note it.
-  - UNIT only. KDE Plasma's notice and a real first start after an update are **[UNTESTED]**.
+  - A real first start after an update (0.1.8 to a lab-only 0.1.9) wrote the note `updated` with both versions, and the next start
+    `none` (VIRTUAL). KDE Plasma's notice is **[UNTESTED]**.
 - **Evidence:** E-311; `image/files/usr/libexec/tgos/tgos-failed-updates` (`updated_from`), `src/tgos/dashboard/notice.py`,
   `tests/test_failed_updates.py`, `tests/test_login_notice.py`, [record](../evidence/fixes/updates-page/README.md).
 
@@ -4976,7 +4984,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 **After GRUB's fallback TGOS itself makes the running version the boot menu's first entry**
 
 - **Status:** accepted. UNIT (E-315); the order was changed by the real ostree 2026.4. VIRTUAL: after GRUB's fallback in a lab VM the
-  version that works was the first entry and started again ([records](../evidence/fixes/keep-version/vm/README.md), step 3).
+  version that works was the first entry and started again ([records](../evidence/fixes/keep-version/vm/README.md), step 3), and in a
+  second run of that step SELinux, enforcing, recorded no denial of it ([records](../evidence/fixes/keep-version/vm/run-selinux/README.md)).
 - **Context:** when a version does not start four times, GRUB starts the second entry, and greenboot is to make that the default
   ([D-112](#d-112)). It runs `bootc rollback` or `rpm-ostree rollback`. bootc refuses if the failed version has local changes, so that version
   stays first ([KI-192](known-issues.md)). rpm-ostree puts the entry after the running one first: right with two entries, an even older
@@ -4998,8 +5007,9 @@ Open decisions that only the project's owner can take are not recorded here unti
   - A choice in the boot menu at the first start after an update becomes the default also on a PC with extra packages, as it did without them
     (greenboot cannot tell it from a fallback).
   - The next start after the fallback is the version that works, also if greenboot's own step failed.
-  - SELinux may see `ostree` started from greenboot's service for the first time. In the lab VM the order was changed, but its denials were
-    not recorded: **[UNTESTED]** whether SELinux denied anything ([records](../evidence/fixes/keep-version/vm/README.md), "What this does not show").
+  - SELinux may see `ostree` started from greenboot's service for the first time. In a lab VM, under Enforcing, the order was changed,
+    auditd's log had no AVC record from the start on, and none of the journal's 19 denials named `ostree`
+    ([records](../evidence/fixes/keep-version/vm/run-selinux/README.md); VIRTUAL). What those 19 were was not kept. On a PC **[UNTESTED]**.
 - **Evidence:** E-315; `image/files/usr/libexec/tgos/tgos-failed-updates` (`put_first`, `not_started`, `record`, `plan`), `tests/test_failed_updates.py`,
   [record](../evidence/fixes/keep-version/README.md), cases 12 and 13.
 
@@ -5865,6 +5875,46 @@ names it (2026-12-22).**
   skip the new version, "did not finish starting here", until a newer one comes or `sudo bootc upgrade` loads it. The count cannot tell why a kernel did not start,
   because no program of TGOS ran.
 - **Evidence:** E-451, [record](../evidence/update-recovery-edges/README.md): the real GRUB before and after (VIRTUAL).
+
+### D-212
+**greenboot's line for the login is kept in memory, so that a full disk does not end the start-up check before it began (2026-12-22).**
+- **Status:** accepted; `dev` (0.1.9).
+- **Situation:** the first thing that greenboot's health check does is to write "Greenboot healthcheck is in progress" into
+  `/etc/motd.d/boot-status`, which a login on a terminal shows. When that fails, greenboot ends with the error and runs no check
+  ([source](../evidence/fixes/boot-counting/sources/v0.16.6-main.rs)). On a disk without a free block it always fails, although the PC works. Such a start never passes, so GRUB's
+  count of starts (D-176) goes on. After four of them the PC runs the version before, although nothing is wrong with the one that ran (KI-252).
+- **Decision:** a rule for systemd-tmpfiles makes `/etc/motd.d/boot-status` a link to `/run/motd.d/boot-status`. greenboot writes through the
+  link into memory. `pam_motd` follows links and shows a name that is in both folders once, so the login looks as before.
+- **Why:** a full disk is the PC's state and not the version's fault, and the version before would have the same full disk. The line is about this start
+  only, so memory is the right place for it.
+- **Rejected alternatives:**
+  1. `BindPaths=/run/motd.d:/etc/motd.d` for greenboot's unit. It needs no free block even the first time, but when systemd cannot make the
+     mount, the check does not start at all.
+  2. A file that keeps some room free and is removed when the disk is full. btrfs may need room to remove a file, and the room is gone after the first time.
+  3. A changed greenboot. The change is two lines ([draft](upstream/greenboot-full-disk.md)), but TGOS would have to build a part of the base itself. When greenboot has it,
+     the rule can go; `tests/test_greenboot_motd.py` names the lines.
+- **Consequences:** the link is made at a start with room. A PC whose disk is already full at its first start of 0.1.9 gets it at the first start after room was made. The build stops
+  when greenboot's program no longer has that path or nothing makes `/run/motd.d`.
+- **Evidence:** E-454, [record](../evidence/update-recovery-edges/README.md), `tests/test_greenboot_motd.py`.
+
+### D-213
+**An update that is loaded in a start whose check did not run gets a count of its own when the running version has one (2026-12-22).**
+- **Status:** accepted; `dev` (0.1.9). It amends [D-112](#d-112) and [D-176](#d-176).
+- **Situation:** `arm` counted an update's first starts only when greenboot's check had passed in the very start that loaded it (D-112). Since D-176 the
+  running version's own next starts are counted from its last passing check on, and that count goes on through starts without a check. An update that was
+  loaded in such a start therefore began with what was left of it: three starts, two, or one. Its end brought the PC back, but it named the running version, so
+  the update was not listed as failed. The login said only that the older of the two runs, which can also be a person's choice in the boot menu. The next daily update loaded the
+  update again, every day (KI-253).
+- **Decision:** when the count in GRUB's environment is the running version's (`tgos_counted=running:…`), `arm` starts the update's count, whether the check has
+  passed in this start or not.
+- **Why:** such a count is written only after a check that passed. So the running version did work here, and the reason of D-112 not to count (a PC on which the check never ends would
+  be kept on an old version for good, without a word) does not apply: that PC has no such count, or this count takes it back anyway.
+- **Rejected alternatives:**
+  1. Giving the ended count to the update afterwards, in `settle`. It cannot tell how many starts the update had: with one left, it had a single one.
+  2. Counting always. D-112's reason stands where no start of the running version ever passed.
+- **Consequences:** a locked update (D-086) in such a start changes nothing: the running version's count goes on.
+- **Evidence:** E-454, `tests/test_edge_recovery.py` (every number of starts without a check, four kinds of updates, power cuts at each write of the restart), and the
+  image's real programs ([record](../evidence/update-recovery-edges/README.md)).
 
 ### D-215
 

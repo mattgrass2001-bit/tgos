@@ -65,8 +65,14 @@ waits until a page is laid out. Without `--pages` it still draws the four pages 
 one, once the answer of `tgos-failed-updates` is there. Seen in the container: 16 pictures in two runs. Found after the review, not
 reviewed.
 
+## In a lab VM (VIRTUAL)
+
+[vm/](vm/README.md), on `dev` at `c0e5c10`, updated to a lab-only build of the same commit labelled 0.1.9: the note `updated` with
+both versions at the first start and `none` at the next; `status --json` as the user; the page drawn by the image's GTK 4.24.2 and
+libadwaita 1.10.0; polkit's text for `org.tgos.updates.back` in pkexec's text agent; and the button's privileged step,
+`back-now` as root, which left the same state as `ujust tgos-updates back`.
+
 ## Not shown
 
-- A real rpm-ostree, polkit's password window with the new text, KDE Plasma's notifications, a restart from the page, a real first
-  start after an update.
-- The page in the 0.1.9 image: GTK 4.24 and libadwaita 1.10 are there, and the window has not been opened on them with this page.
+- polkit's graphical password window, a click on the page's button, KDE Plasma's notifications, a restart from the page.
+- Anything on a PC, or a real 0.1.9 release.

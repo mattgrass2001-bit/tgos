@@ -1,0 +1,1 @@
+registry.tgos.lab:5000/tgos:devc0e5c10 serves the lab-only build: sha256:10713deadc01dd6a1b7223a0e1261cc483f29c99c0bd8dcb0183f6577c8f32d8
