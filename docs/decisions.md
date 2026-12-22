@@ -176,7 +176,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-177](#d-177) | A new pair of update keys comes with a version that a key of the pair before signs; an old key that is not stolen signs along; version tags stay | accepted; VIRTUAL with test keys; no real key was changed | 2026-12-22 |
 | [D-178](#d-178) | KDE's cache folder gets btrfs's attribute C (changed in place), so that the desktop opens on a full disk | accepted; UNIT with the image's own Plasma | 2026-12-22 |
 | [D-179](#d-179) | TGOS writes boot files to a shared EFI partition only when they fit: the installer asks for 30 MB there, and an update of the boot loader is put off without room | accepted; VIRTUAL | 2026-12-22 |
-| [D-180](#d-180) | TGOS's initrd measures the start's security state into PCR 11 (lockdown, security modules, module signatures, the kexec latch, the IOMMU groups' types, PCI devices without a group), once no process can hold CAP_SYS_RAWIO; check K-13 shows it, not counted (`TGOS-MB-4`) | accepted; UNIT; no start has measured it | 2026-12-22 |
+| [D-180](#d-180) | TGOS's initrd measures the start's security state into PCR 11 (lockdown, security modules, module signatures, the kexec latch, the IOMMU groups' types, PCI devices without a group), once no process can hold CAP_SYS_RAWIO; check K-13 shows it, not counted (`TGOS-MB-4`) | accepted; VIRTUAL; no PC has measured it | 2026-12-22 |
 | [D-181](#d-181) | `tgos attest` sends the firmware's events that name the PC without their data (GPT, boot entries, handoff tables, PCR 1, 3, 5 and 6), and an image's device path only as far as the checks show it; signed results hide the file-system identifiers of GRUB's text (`TGOS-PRIV-1`) | accepted; `dev` (0.1.9) | 2026-12-22 |
 | [D-182](#d-182) | `tgos attest` keeps one attestation key per verifier, so the results of two verifiers name two AKs (`TGOS-PRIV-1`) | accepted; `dev` (0.1.9) | 2026-12-22 |
 | [D-183](#d-183) | A listed GRUB build that lacks published security fixes stays accepted by K-1; SB-5 shows what it lacks, not counted | accepted; `dev` (0.1.9) | 2026-12-22 |
@@ -5399,8 +5399,8 @@ patched packages (2026-12-22).**
 
 - **Status:** accepted and built (E-377, UNIT). A lab VM's protected start measured it (VIRTUAL, `c49ddf4`, one run,
   [records](../evidence/posture/e377/vm/README.md)), with an emulated IOMMU (`iommus=1;groups=DMA:6`) and without one (`iommus=0`). K-13 said `unknown` in
-  both, because the published initrd that K-10 matched has no `pins_deployment: true`, so its own verdict is **[UNTESTED]**.
-  No PC has measured it. K-13 is shown and not counted.
+  both, because the published initrd that K-10 matched has no `pins_deployment: true`. With that mark set for a developer build's initrd in the verifier's copy of the list,
+  K-13 said `pass` with the IOMMU and `fail` without one (VIRTUAL, version 2 of the word, [E-475](../evidence/posture/e475/README.md)). No PC has measured it. K-13 is shown and not counted.
 - **Context:** Epic asks for an IOMMU, the BPF LSM, enforced module signatures, lockdown and no kexec (EAC v2), and
   Vanguard and FACEIT ask for an IOMMU. TGOS proved only what the measured command line asked for (K-3, K-4, K-5, IO-1).
   Whether the kernel did it came from the attester's report, which can add a failure but never prove a pass (KI-30,
@@ -6036,7 +6036,7 @@ names it (2026-12-22).**
 **Version 2 of the initrd's posture word names the devices of identity groups, and K-13 exempts an AMD APU's GPU as IO-1
 does (2026-12-22)**
 
-- **Status:** accepted and built (E-471, UNIT). No start has measured version 2: not a lab VM, not a PC. K-13 stays shown
+- **Status:** accepted and built (E-471, UNIT). A lab VM's protected start measured version 2 (VIRTUAL, [E-475](../evidence/posture/e475/README.md)), without an `identity` group; no PC has. K-13 stays shown
   and not counted ([D-180](#d-180)). The exemption has not met a real AMD APU on Linux 7.4 **[UNTESTED]**, and whether
   its GPU driver has registered the card when the initrd reads the state, or within the wait below, is not known
   **[UNTESTED]**: where it has not, K-13 says `unknown` on that PC.
@@ -6187,7 +6187,8 @@ does (2026-12-22)**
 **TGOS's evidence goes to other verifiers as the files of tpm2-tools, checked by a tool without TGOS's code; a withheld firmware event keeps an empty header (2026-12-22)**
 
 - **Status:** accepted and built (E-473, UNIT). Checked on the eight genuine lab vectors (made in lab VMs with swtpm, so
-  VIRTUAL by origin) and on the bundle of the real agent with a software TPM. No vendor has used it.
+  VIRTUAL by origin) and on the bundle of the real agent with a software TPM. Run once in a lab VM's TGOS on that
+  PC's own evidence, with tpm2-tools 5.8 (VIRTUAL, [E-475](../evidence/posture/e475/README.md)). No vendor has used it.
 - **Context:** the protocol said that another verifier can appraise the standard parts of TGOS's evidence (the quote, the
   TCG log, IMA's list, the EK certificate), but that the JSON around them is TGOS's own: "another verifier needs a
   converter; none has been written or tested" ([protocol §13](attestation-protocol.md#13-how-a-commercial-vendor-could-consume-or-replace-this)).
