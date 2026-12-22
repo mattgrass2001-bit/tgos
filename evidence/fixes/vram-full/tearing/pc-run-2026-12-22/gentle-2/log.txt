@@ -1,0 +1,27 @@
+19:36:09 preconditions passed; plan gentle; kwin_wayland 4401, Xwayland 4634
+trace.sh: not traceable on this kernel and left out: amdgpu_dm_crtc_mem_type_changed
+trace.sh: recording in /sys/kernel/tracing/instances/tgos-ki82
+trace.sh: tracer function_graph, return values: yes, functions: 9 of 10
+trace.sh: arguments of the calls: yes (funcgraph-args)
+trace.sh: threads of kwin_wayland: 103 recorded, 54 of Mesa left out
+trace.sh: tracepoints: amdgpu_dm/amdgpu_dm_atomic_check_finish; amdgpu_dm/amdgpu_dm_plane_atomic_check; amdgpu_dm/amdgpu_dm_crtc_atomic_check; amdgpu/amdgpu_bo_move (no filter, as asked with BO_SIZE=0: every buffer of every size is recorded)
+trace.sh: buffer: 16384 KiB for each of 24 CPUs, clock mono
+trace.sh: all CPUs: entries=52 overrun=0 dropped_events=0
+trace.sh: wrote /var/tmp/tgos-ki82-freeze/17-gentle-2/raw/idle/trace.txt.xz (1456 bytes) and /var/tmp/tgos-ki82-freeze/17-gentle-2/raw/idle/trace-setup.txt
+trace.sh: the instance is removed
+19:36:34 == main: the kernel trace and the watch of the compositor's buffers start
+trace.sh: not traceable on this kernel and left out: amdgpu_dm_crtc_mem_type_changed
+trace.sh: recording in /sys/kernel/tracing/instances/tgos-ki82
+trace.sh: tracer function_graph, return values: yes, functions: 9 of 10
+trace.sh: arguments of the calls: yes (funcgraph-args)
+trace.sh: threads of kwin_wayland: 103 recorded, 54 of Mesa left out
+trace.sh: tracepoints: amdgpu_dm/amdgpu_dm_atomic_check_finish; amdgpu_dm/amdgpu_dm_plane_atomic_check; amdgpu_dm/amdgpu_dm_crtc_atomic_check; amdgpu/amdgpu_bo_move (no filter, as asked with BO_SIZE=0: every buffer of every size is recorded)
+trace.sh: buffer: 16384 KiB for each of 24 CPUs, clock mono
+19:36:57 == main: vramgentle.py run  (its output: main.log)
+19:39:02 == main: vramgentle.py ended with 3
+trace.sh: all CPUs: entries=118835 overrun=0 dropped_events=0
+trace.sh: wrote /var/tmp/tgos-ki82-freeze/17-gentle-2/raw/main/trace.txt.xz (865812 bytes) and /var/tmp/tgos-ki82-freeze/17-gentle-2/raw/main/trace-setup.txt
+trace.sh: the instance is removed
+19:39:08 STOPPED: the gentle test raised an alarm in main (05-vsync-B: one program in app.slice lost memory of the card while it still ran (it held 368 MiB, now 352))
+19:39:08 STOPPED: the gentle test raised an alarm in main (05-vsync-B: one program in app.slice lost memory of the card while it still ran (it held 368 MiB, now 352))
+19:39:10 done: /var/tmp/tgos-ki82-freeze/17-gentle-2/SUMMARY.txt; end: the gentle test raised an alarm in main (05-vsync-B: one program in app.slice lost memory of the card while it still ran (it held 368 MiB, now 352))

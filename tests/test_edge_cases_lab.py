@@ -98,6 +98,23 @@ class Modules:
         return 0, ""
 
 
+class Walk:
+    """A walk that gives files fs-verity, and what others wait for meanwhile (KI-270)."""
+
+    def __init__(self):
+        self.polls, self.said, self.waits = 3, {"begin": 100.0, "end": 160.0, "enabled": 47000, "stop": None, "left": 0}, ["50.0 0.01"] * 20 + ["101.0 0.2"] * 50 + ["159.0 1.5", "170.0 9.0"]
+
+    def ssh(self, command):
+        if command == "systemctl is-active -q lab-walk.service":
+            self.polls -= 1
+            return (0, "") if self.polls > 0 else (3, "")
+        if command == "cat /var/tmp/lab-walk.json":
+            return 0, json.dumps(self.said) if self.said else ""
+        if command == "cat /var/tmp/lab-other.txt":
+            return 0, "\n".join(self.waits) + "\n171."
+        return None
+
+
 class Dry(ec.Edge):
     """No VM: the commands are kept, and the answers are those of a healthy PC."""
 
@@ -106,7 +123,7 @@ class Dry(ec.Edge):
         self.dir, self.asked, self.now, self.next, self.last = tmp, [], "older", "older", "older"
         self.served, self.full, self.mode, self.runs_in = "older", False, "protected", "protected"
         self.slept, self.devices, self.stopped, self.year = 0, ["0000:00:00.0"], [], "2026"
-        self.due_in, self.modules = 40000, Modules()
+        self.due_in, self.modules, self.walk = 40000, Modules(), Walk()
         self.failing = []
         self.refused = 'avc:  denied  { read } for comm="other" name="x"'
         self.usb, self.lang, self.window, self.sb, self.package = 0, "en_US.UTF-8", False, "on", False
@@ -129,8 +146,9 @@ class Dry(ec.Edge):
     def ssh(self, command, timeout=900):
         """A healthy PC: an update that is asked for is loaded, but on a full disk."""
         self.asked.append(("ssh", command))
-        if (answer := self.modules.ssh(command)) is not None:
-            return answer
+        for part in (self.modules, self.walk):
+            if (answer := part.ssh(command)) is not None:
+                return answer
         if command == "rpm-ostree status --json":
             return 0, json.dumps({"deployments": [
                 {"version": "45-tgos.0.1.9", "container-image-reference-digest": IMAGES[n], "booted": n == self.now, "staged": n == self.next != self.now}
@@ -766,3 +784,27 @@ def test_the_program_of_that_case_asks_what_the_case_reads():
     """It is only read here: run on the PC of whoever runs these tests, it would load the modules there."""
     compile(ec.ASK_FOR_MODULES, "ask", "exec")
     assert re.findall(r'\("([A-Za-z_ ]+)", (?:lambda|kernel_tls)', ec.ASK_FOR_MODULES) == list(Modules.COMES)
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"waits": ["50.0 0.01"] * 20 + ["101.0 0.2"] * 50 + ["99.0 45.8"]}, "another program's write during the walk: 51 times, median 0.20 s, 9 of 10 within 0.20 s, worst 45.80 s"),
+    ({"waits": ["50.0 0.01"] * 20 + ["101.0 3.2"] * 50}, "another program's write during the walk: 50 times, median 3.20 s"),
+    ({"said": {"begin": 100.0, "end": 160.0, "enabled": 3, "stop": "Read-only file system", "left": 0}}, "3 files got fs-verity"),
+], ids=["healthy", "one long wait", "long waits", "no walk"])
+def test_the_case_of_the_walk_sees_what_others_wait_for(change, says, tmp_path, monkeypatch):
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    v = Dry(tmp_path)
+    vars(v.walk).update(change)
+    ec.others_while_the_files_get_fs_verity(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert not failed if says is None else any(says in line for line in failed), failed
+
+
+@pytest.mark.parametrize("change, says", [({"said": None}, "the walk did not end or said nothing"), ({"waits": ["101.0 0.2"]}, "0 times before the walk")])
+def test_the_case_of_the_walk_ends_when_nothing_was_measured(change, says, tmp_path, monkeypatch):
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    v = Dry(tmp_path)
+    vars(v.walk).update(change)
+    with pytest.raises(ec.Failed, match=says):
+        ec.others_while_the_files_get_fs_verity(v)

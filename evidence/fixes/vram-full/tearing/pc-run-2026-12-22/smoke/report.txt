@@ -1,0 +1,7 @@
+| turn | mode | arm | first sign | at MiB | "Invalid argument" commits | of them while the card was being squeezed | "Cannot allocate memory" commits | failed pins | refused submissions | most of the card in use, of (MiB) | saturated at MiB | torn pictures in squeeze_and_hold | longest standstill in squeeze_and_hold (s) | pictures per s: before, squeeze_and_hold, after | KWin's memory, start -> least (MiB) | alarm |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | tearing | B | none |  | 0 | 0 | 0 | 0 | 0 | 16265 of 16304 | 15396.0 | 81 | 0.054 | 20.0, 19.89, 20.0 | 358 -> 358 |  |
+
+No tearing:A turn has a result that counts, so this run says nothing about commits refused with "Invalid argument" while the desktop is unprotected.
+Every tearing:B and vsync turn that counts (1) had none.
+

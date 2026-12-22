@@ -1,0 +1,39 @@
+# base: c912c0c963de8cfd561de2f7711a06eb3a623f6c, 2026-12-22T15:26:16Z, suite amdgpu_dm only
+## wrong helper: flags of the old framebuffer for both
+-		    get_scanout_mem_type(plane, new_plane_state->fb))
++		    (amdgpu_display_supported_domains(drm_to_adev(dev), gem_to_amdgpu_bo(old_plane_state->fb->obj[0])->flags) == AMDGPU_GEM_DOMAIN_VRAM ? TTM_PL_VRAM : get_mem_type(new_plane_state->fb)))
+[15:26:29] Elapsed time: 12.956s
+[15:26:29] [FAILED] dm_test_mem_type_changed_cursor
+[15:26:29] [FAILED] dm_test_mem_type_changed_sg_to_vram_only
+[15:26:29] [FAILED] dm_test_mem_type_changed_sg_from_vram_only
+[15:26:29] Testing complete. Ran 215 tests: passed: 212, failed: 3
+## wrong helper: flags of the new framebuffer for both
+-		    get_scanout_mem_type(plane, old_plane_state->fb) !=
++		    (amdgpu_display_supported_domains(drm_to_adev(dev), gem_to_amdgpu_bo(new_plane_state->fb->obj[0])->flags) == AMDGPU_GEM_DOMAIN_VRAM ? TTM_PL_VRAM : get_mem_type(old_plane_state->fb)) !=
+[15:26:43] Elapsed time: 13.494s
+[15:26:43] [FAILED] dm_test_mem_type_changed_sg_to_vram_only
+[15:26:43] Testing complete. Ran 215 tests: passed: 214, failed: 1
+## wrong helper: gpu_vm_support ignored, only the USWC flag read
+-	    amdgpu_display_supported_domains(drm_to_adev(plane->dev), abo->flags) ==
+-	    AMDGPU_GEM_DOMAIN_VRAM)
++	    !(abo->flags & AMDGPU_GEM_CREATE_CPU_GTT_USWC))
+[15:26:56] Elapsed time: 12.624s
+[15:26:56] [FAILED] dm_test_mem_type_changed_vram_only_gtt
+[15:26:56] [FAILED] dm_test_mem_type_changed_vram_only_system
+[15:26:56] Testing complete. Ran 215 tests: passed: 213, failed: 2
+## wrong helper: no cursor rule
+-	if (plane->type == DRM_PLANE_TYPE_CURSOR ||
+-	    amdgpu_display_supported_domains(drm_to_adev(plane->dev), abo->flags) ==
++	if (amdgpu_display_supported_domains(drm_to_adev(plane->dev), abo->flags) ==
+[15:27:10] Elapsed time: 13.131s
+[15:27:10] [FAILED] dm_test_mem_type_changed_cursor
+[15:27:10] Testing complete. Ran 215 tests: passed: 214, failed: 1
+## wrong helper: always VRAM
+-	return get_mem_type(fb);
++	return TTM_PL_VRAM;
+[15:27:23] Elapsed time: 12.093s
+[15:27:23] [FAILED] dm_test_mem_type_changed_sg_to_vram_only
+[15:27:23] [FAILED] dm_test_mem_type_changed_sg_from_vram_only
+[15:27:23] [FAILED] dm_test_mem_type_changed_different_domain
+[15:27:23] Testing complete. Ran 215 tests: passed: 212, failed: 3
+# driver file restored: identical

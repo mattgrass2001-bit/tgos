@@ -1,0 +1,24 @@
+[
+  {
+    "deployment": "cba976f517d8fd7d0881da7165efc7adc410b387d0a6b6cbf29b51721730eead.0",
+    "stateroot": "default",
+    "booted": false,
+    "image": "tgos",
+    "tgos_version": "0.1.8",
+    "image_version": "45.20261207-tgos.0.1.8",
+    "build_id": "release",
+    "cfs_sha256": "c98ad545df683a88acd82a148b6c14c8d305c0363bb805e6a29a2bebb50b2665",
+    "problem": ""
+  },
+  {
+    "deployment": "f51c096570c6839553cae64457a19101d61268d7743086f29d10cbeb7c823c14.0",
+    "stateroot": "default",
+    "booted": true,
+    "image": "tgos",
+    "tgos_version": "0.1.9",
+    "image_version": "45.20261207-tgos.0.1.9",
+    "build_id": "release",
+    "cfs_sha256": "f14d6319a3c8b16445acdeef74ca6ec5d2c0716cea0f2c971d7a95f4763ce588",
+    "problem": ""
+  }
+]

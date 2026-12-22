@@ -73,10 +73,10 @@ def test_the_wait_lasts_until_the_walk_has_marked_the_deployments():
     (walk(unmarked="0"), "every deployment is marked (waited 0 s)"),
     (walk(active="inactive", ended="250000000", unmarked="2"), "the walk has ended, 2 deployment(s) not marked"),
     (walk(active="failed", ended="250000000", unmarked="2"), "the walk has ended, 2 deployment(s) not marked"),
-    (walk(active="active", ended="0"), "NOT ended within 900 s"),
-    (walk(active="active", ended="250000000"), "NOT ended within 900 s"),     # a second run of the unit is still at work
-    (walk(), "NOT ended within 900 s"),                                       # the timer has not started it yet
-    (DROPPED, "NOT ended within 900 s: {}"),
+    (walk(active="active", ended="0"), "NOT ended within 3600 s"),
+    (walk(active="active", ended="250000000"), "NOT ended within 3600 s"),     # a second run of the unit is still at work
+    (walk(), "NOT ended within 3600 s"),                                       # the timer has not started it yet
+    (DROPPED, "NOT ended within 3600 s: {}"),
 ])
 def test_what_the_wait_says(answer, said):
     ctx, _ = ctx_with([answer])

@@ -6,6 +6,12 @@ repeat them. Delete it when 0.1.9 is released.
 
 ## Where it stands
 
+**2026-12-22, 21:00 UTC: steps 1 to 6 are done.** Candidate 4 (`eae9c50b`) passed the release run, and its interactive ISO an
+installation by hand (E-286, VIRTUAL). The commit that brings these records into `dev` gets the tag `v0.1.9`. What is left, in order:
+the lists for K-10, K-11 and K-12 on `dev`, the development PC's start on the published 0.1.9 ([D-140](docs/decisions.md#d-140),
+[D-226](docs/decisions.md#d-226)), `stable`, the update tests against GitHub, `main`, the release page with the ISO's four parts, `iso.yml`.
+The text below is older.
+
 - **Code:** `dev` at or after `44da939` holds what 0.1.9 has so far. It includes the shown check SB-5 and the fixed GRUB on the GRUB list
   (E-381, `87e7b650`; the image itself keeps 2.12-83, [D-225](docs/decisions.md#d-225)), tracefs on protected starts (KI-228, `672b188`), one attestation key per verifier (D-182, `ca72ef4`) and
   the desktop's share of graphics memory (KI-245, `4d19dd0`). PR 228 (KI-250, KI-251, `a9a7836`), PR 243 (KI-230,
