@@ -1,4 +1,4 @@
-# Edge cases on a whole PC in a VM (E-362 to E-369, E-410 to E-414)
+# Edge cases on a whole PC in a VM (E-362 to E-369, E-410 to E-415)
 
 Level: **VIRTUAL**. A PC in QEMU/KVM with OVMF, Secure Boot, a TPM in software and an emulated Intel VT-d IOMMU, on GitHub's machines
 ([how](../../../docs/build-and-test.md#the-lab-on-githubs-machines)). It was installed with `bootc install` from a published image, except in the cases that
@@ -44,6 +44,7 @@ failed once was not looked for in the runs of E-362.
 | 9.7 | [an-old-key-signs-along](an-old-key-signs-along.txt) | dev-g0c2a0a4,test-keys | passed, 9 of 9 checks |
 | 9.7 | [off-during-two-changes-of-keys](off-during-two-changes-of-keys.txt) | dev-g0c2a0a4,test-keys | passed, 9 of 9 checks |
 | 9.8, 9.1 | [the-registry-answers-with-old-or-wrong-data](the-registry-answers-with-old-or-wrong-data.txt) | dev-g0c2a0a4,test-keys | passed, 16 of 16 checks |
+| 9.12 | [an-older-installer](an-older-installer.txt) | 0.1.8,then-dev-gfec1ff4 | passed, 10 of 10 checks |
 | 11.2 | [the-ship-of-theseus](the-ship-of-theseus.txt) | dev-g0349400 | passed, 12 of 12 checks |
 | 11.4 | [the-worst-possible-tuesday-1](the-worst-possible-tuesday-1.txt) | dev-g0349400 | **failed**, 5 of 7 checks |
 | 11.4 | [the-worst-possible-tuesday](the-worst-possible-tuesday.txt) | dev-g0c2a0a4 | **failed**, 35 of 40 checks |

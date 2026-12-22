@@ -1,0 +1,27 @@
+an-older-installer: cases 9.12. VIRTUAL. 2026-12-22 11:10:26Z, tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso (sha256 84d4999516961606bf7b9a962fd7936f8fd8a6a849fe54b363fc2c32f206a2a2), 45f8149437c976aeb5c8a51d16ab29d4f7759d05
+    TGOS: ostree leaves the boot loader configuration to bootupd (sysroot.bootloader=none)
+the older version: the installer has finished after 690 s
++++ ok: the older version: the installation goes through
++++ ok: the older version, the first start: the start is healthy
++++ ok: the older version, the first start: tgos status: exit 3
++++ ok: the older version, the next start: the start is healthy
++++ ok: the older version, the next start: tgos status: exit 3
+OSTREE_VERSION="45.20261207-tgos.0.1.8"
+BUILD_ID="TGOS 0.1.8 release on Bazzite Stable (F45.20261207)"
+Developer builds are made from every change, before any test has run on them. One of them can break this PC.
+The version you run now stays in the boot menu, and 'ujust tgos-updates' brings the tested versions back.
+Follow the developer builds? [y/N] y
+Updates come from ghcr.io/mattgrass2001-bit/tgos-dev:latest and must be signed with TGOS's key.
+layers already present: 257; layers needed: 1 (270.6 MB)
+Deploying...done (2 minutes)
+Pruned images: 1 (layers: 0, objsize: 0 bytes)
+Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-dev:latest
+  Version: 45.20261207-tgos.0.1.8
+  Digest: sha256:feaa85e79d5dd7c15c67e0a4cb5fa0cf67e40edbc8c11e055ec4699438622a3c
+Restart the computer now.
++++ ok: the newer version: the start is healthy
++++ ok: the newer version: tgos status: exit 3
++++ ok: the PC runs the newer version: OSTREE_VERSION="45.20261207-tgos.0.1.8" BUILD_ID="TGOS 0.1.8 dev-gfec1ff4 on Bazzite Stable (F45.20261207)"
++++ ok: the newer version, the next start: the start is healthy
++++ ok: the newer version, the next start: tgos status: exit 3
+RESULT: PASS (10 checks passed, 0 failed)
