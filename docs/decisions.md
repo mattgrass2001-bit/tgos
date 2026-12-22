@@ -128,7 +128,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-106](#d-106) | The verdict counts K-10 on TGOS protected boots: the kernel and the initrd of a published release, by PCR 4 and PCR 9 digests | accepted; UNIT and VIRTUAL vectors | 2026-12-15 |
 | [D-107](#d-107) | A firmware log that does not replay in a PCR the policy never reads still fails MB-1, but no longer hides the other checks | accepted; UNIT | 2026-12-15 |
 | [D-108](#d-108) | The development verifier keeps at most 1 GiB of evidence and results and rotates its audit log: the oldest records go first | accepted; UNIT | 2026-12-15 |
-| [D-110](#d-110) | At the login, one desktop notice says that greenboot took an update back, or that GRUB started the previous version instead of it | accepted | 2026-12-15 |
+| [D-110](#d-110) | At the login, one desktop notice says that greenboot took an update back, or that GRUB started the previous version instead of it | accepted; "no button" amended by [D-156](#d-156) | 2026-12-15 |
 | [D-111](#d-111) | `ujust tgos-updates status` says in words what updates do on this PC, and changes nothing | accepted; UNIT | 2026-12-15 |
 | [D-112](#d-112) | TGOS starts greenboot's count of starts at the shutdown that writes an update into the boot menu, so that a first start that never reaches the health check is counted too | accepted; UNIT; VIRTUAL (E-204, one lab VM run); not on a PC | 2026-12-15 |
 | [D-113](#d-113) | Where greenboot is installed, only greenboot's health check says that a start went well: Fedora's two-minute boot-success timer does not run | accepted; UNIT; VIRTUAL (E-207); not on a PC | 2026-12-15 |
@@ -151,6 +151,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-130](#d-130) | From the initramfs until greenboot's check has passed, a kernel panic restarts the PC after 30 s instead of leaving it stopped, so GRUB's count of failed starts (D-135) goes on by itself; after a passed check the system's own setting comes back | accepted; UNIT, lab VM case to come | 2026-12-16 |
 | [D-131](#d-131) | `tgos verify-result --require-min-release VERSION` lets a relying party refuse a PC whose kernel and initrd (K-10's match) only releases older than VERSION shipped, a rollback to a known kernel, without waiting for every verifier's list to withdraw them | accepted; UNIT | 2026-12-16 |
 | [D-135](#d-135) | TGOS counts the next starts of the running version at every shutdown with nothing loaded, so that GRUB starts the previous version after four starts that stop before greenboot's check (a Protected Gaming Mode start that cannot check its files) | accepted; UNIT; a VM run pending | 2026-12-16 |
+| [D-155](#d-155) | The dashboard's page Updates shows what updates do on this PC and goes back to the version before with a button, through the same program and plan as `ujust tgos-updates back` | accepted; UNIT | 2026-12-22 |
+| [D-156](#d-156) | The first healthy start of a newer TGOS version is told in a login notice, and every update notice opens the page Updates | accepted; UNIT | 2026-12-22 |
 
 ## Records
 
@@ -2774,7 +2776,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 
 **At the login, one desktop notice says that greenboot took an update back, or that GRUB started the previous version instead of it**
 
-- **Status:** accepted.
+- **Status:** accepted. Amended by [D-156](#d-156) (2026-12-22): the notices open the dashboard's page Updates, and an update is told too.
 - **Decided:** 2026-12-15 ([E-222](../DEVELOPMENT.md)).
 - **Context:** greenboot takes a new version back by itself after failed start-up health checks. When GRUB starts another
   version than the loaded update, greenboot makes that start permanent. It tells the person of either only in
@@ -4389,3 +4391,69 @@ Open decisions that only the project's owner can take are not recorded here unti
   - Exit 1 now also means "a floor not met" ([attestation-protocol.md](attestation-protocol.md)).
 - **Evidence:** E-266, [tests/test_verify_result_release.py](../tests/test_verify_result_release.py),
   [record](../evidence/fixes/require-min-release/README.md).
+
+### D-155
+
+**The dashboard's page Updates shows what updates do on this PC and goes back to the version before with a button**
+
+- **Status:** accepted. UNIT (E-310); the window was opened with real GTK and stand-ins for rpm-ostree and pkexec.
+- **Context:** going back from a bad update is one command since [D-085](#d-085), but it needs a terminal and somebody who knows
+  the command. The dashboard showed nothing about updates ([D-110](#d-110), alternative 2).
+- **Decision:**
+  - `tgos-failed-updates status --json` gives the facts of `status` ([D-111](#d-111)) and what `back` would do, from the same
+    `plan()`. The page works nothing out by itself. The text of `status` is made from the same facts.
+  - The button asks a question with both versions, whose safe answer is the default. Then it runs
+    `/usr/bin/pkexec /usr/libexec/tgos/tgos-failed-updates back-now DIGEST CHECKSUM`, as the terminal does. The program plans
+    again as root and refuses if the versions are not those of the question.
+  - The polkit action `org.tgos.updates.back` gives that password window a text in words. It matches only that program with
+    `back-now` as its first argument (`exec.argv1`), and needs an administrator's password every time, as before.
+  - A restart is offered after its own question, and runs `systemctl reboot` as the user, so logind's locks hold. It is not
+    offered while an update runs, or while the running version is the one to keep.
+  - The page is read again when it comes into view, on Refresh, after going back, and every 15 s while an update runs.
+- **Rejected alternatives and why:**
+  1. A polkit action without a password for the active user: going back changes which system starts for everybody
+     who uses the PC, and the terminal's way asks for the password too.
+  2. The command line in the password window, as the dashboard's other action has it (KI-99): two 64-digit numbers say nothing to
+     a person. The action is fixed to one word, so one sentence is true for every call. Every other word of the program keeps
+     polkit's own question, which shows the command line.
+  3. The dashboard reads rpm-ostree itself: a second copy of the plan could offer what the program refuses.
+  4. A button to go forward again, or to change between images: `sudo bootc upgrade` and `ujust tgos-updates` do that, and a
+     wrong press there costs a player more than a missing button.
+- **Consequences:**
+  - After going back, a newer version that the daily update loads before the restart takes the place of the version gone back to
+    ([KI-180](known-issues.md)). The page and the question say so.
+  - The page's help link names `main`, where the help page is only from the release on that brings it.
+  - UNIT only. A real rpm-ostree, polkit's window and the page on the image's GTK are **[UNTESTED]**.
+- **Evidence:** E-310; `src/tgos/dashboard/updates.py`, `src/tgos/dashboard/app.py`,
+  `image/files/usr/libexec/tgos/tgos-failed-updates`, `image/files/usr/share/polkit-1/actions/org.tgos.updates.policy`,
+  `tests/test_dashboard_updates.py`, `tests/test_dashboard_window.py`, [record](../evidence/fixes/updates-page/README.md).
+
+### D-156
+
+**The first healthy start of a newer TGOS version is told in a login notice, and every update notice opens the page Updates**
+
+- **Status:** accepted. UNIT (E-311). Amends [D-110](#d-110).
+- **Context:** the daily update loads a version in the background, and the next restart starts it without a word. A player whose
+  game then stops working does not know that anything changed, nor that the version before is still on the PC.
+- **Decision:**
+  - `tgos-failed-updates record` notes the version of each healthy start that is the boot menu's first entry, in
+    `/var/lib/tgos/last-start.json`. If the running TGOS version has a higher number than the noted one, the note for the desktop
+    has the kind `updated`, with both versions. Without that file, or if the noted version is no longer on the PC, the boot
+    menu's next other version counts as the one before.
+  - What greenboot or GRUB did is told first: one notice per start.
+  - The notice names both versions, and says that the page Updates tells whether the PC can go back, and does it. It promises no way
+    back, because some PCs have none (after a hold, or with one version on the PC).
+  - A click on any update notice opens the page Updates (`tgos-dashboard --page updates`), for 30 minutes as D-062's notice.
+- **Rejected alternatives and why:**
+  1. Release notes in the notice: they would need the network or another file in the image, and the page links to them.
+  2. A notice when an update is loaded, before the restart: nothing has changed for the player at that point, and it would come
+     again at each login until the restart.
+  3. A mark per user, so that a missed login is told later: a second memory of versions, for a notice that says "nothing to do".
+- **Consequences:**
+  - It is told at one start only. If nobody logs in to the desktop at that start, or only the Steam session is used (XDG
+    autostart does not run there, D-110), it is not told. The page always shows the running version.
+  - Developer builds of one version have one number and are not told. Nor is a change from stock Bazzite.
+  - A full or read-only `/var`: the update is told at the first start that can note it.
+  - UNIT only. KDE Plasma's notice and a real first start after an update are **[UNTESTED]**.
+- **Evidence:** E-311; `image/files/usr/libexec/tgos/tgos-failed-updates` (`updated_from`), `src/tgos/dashboard/notice.py`,
+  `tests/test_failed_updates.py`, `tests/test_login_notice.py`, [record](../evidence/fixes/updates-page/README.md).

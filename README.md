@@ -124,7 +124,8 @@ Weaknesses go to a private report ([SECURITY.md](SECURITY.md)). The repository i
 - **Attestation:** `tgos attest` sends TPM-signed evidence to a separate pure-Python **development verifier**
   (`tgos verifier`), which checks the TPM's certificate, the quote and the boot log and signs its result
   ([docs/attestation-protocol.md](docs/attestation-protocol.md)).
-- **Dashboard:** a GTK4/libadwaita app that shows the same checks ([src/tgos/dashboard](src/tgos/dashboard)).
+- **Dashboard:** a GTK4/libadwaita app that shows the same checks ([src/tgos/dashboard](src/tgos/dashboard)). On `dev`, not
+  released yet, it also has a page that shows what updates do on the PC and goes back to the version before with a button (E-310).
 - **Updates (since 0.1.6):** the installer sets `ghcr.io/mattgrass2001-bit/tgos:stable` as the update source, and the image
   has one signature rule for the project's namespace with two public keys
   ([unattended installation in a VM](evidence/M5/0.1.7/iso/tgos-iso-install.txt), [image/](image/README.md)). They are
