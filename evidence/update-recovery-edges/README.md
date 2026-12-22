@@ -1,4 +1,4 @@
-# Updates and recovery on test PCs in the cloud (E-450 to E-454, D-210 to D-213, KI-250 to KI-253)
+# Updates and recovery on test PCs in the cloud (E-450 to E-455, D-210 to D-214, KI-250 to KI-254)
 
 The cases of sections 1, 2 and 11 of [release-criteria-1.0.md](../../docs/release-criteria-1.0.md), tried on 2026-12-22 on a cloud machine without
 KVM. The tools are in [lab/cloud](../../lab/cloud/README.md). Two kinds of PC were used:
@@ -8,6 +8,7 @@ KVM. The tools are in [lab/cloud](../../lab/cloud/README.md). Two kinds of PC we
   simulation that was compared with the real one in [E-352](../edge-cases-1.0/README.md#the-real-grub). A power cut is a copy of the disk at one moment. There
   is no Secure Boot, TPM, SELinux or desktop; [pc.py](../../lab/cloud/pc.py) lists everything that is not real.
 - **The whole PC (VIRTUAL).** QEMU computes every instruction: firmware, Secure Boot, GRUB, TGOS's kernel, the TPM and the desktop.
+- **The same VM as in the lab (VIRTUAL, E-453),** on GitHub's machines, which have KVM ([below](#on-githubs-machines-e-453-virtual)).
 
 Nothing here ran on a real PC, and a power cut here loses no write that the disk had confirmed. What a real disk does is not shown.
 
@@ -19,6 +20,7 @@ Nothing here ran on a real PC, and a power cut here loses no write that the disk
 | KI-251 | A BIOS update that forgets the keys, while a TGOS update was pending: the help for the kernel's key did not open by itself | cases 1.6 and 1.8 together |
 | KI-252 | On a disk without a free block greenboot's start-up check ended before it began. After four such starts the PC left a version that works | case 2.2 in a VM (E-453) |
 | KI-253 | An update loaded in such a start got too few starts, and when it never started, updates loaded it again and again | the same |
+| KI-254 | An update that works did not start, and was skipped, when it was loaded before every file had fs-verity | cases 1.1, 2.8 and 2.12 in VMs (E-453); [its own record](../fixes/verity-mark/README.md) |
 
 ## The soft PC's cases (E-450, UNIT)
 
@@ -79,6 +81,35 @@ full, so there the file refuses every change (`chattr +i`), which gives greenboo
 | 2.2, 1.1 | One such start, then room again, and in the same session an update that never starts | The update gets three starts and not four. The version before runs again, but the update is not on the list, so the next daily update loads it again (KI-253) | Four starts, then the version before; the login says that the update did not finish starting, and updates skip it | [before](out/soft/a-broken-update-after-a-start-without-a-check-before.txt), [after](out/soft/a-broken-update-after-a-start-without-a-check.txt) |
 
 In the second case the soft PC's image had the program without the fix; for "after" the new `tgos-failed-updates` was mounted over it before the restart.
+
+## On GitHub's machines (E-453, VIRTUAL)
+
+[lab/edge-cases.py](../../lab/edge-cases.py) runs each case in a whole PC in a VM: firmware with Secure Boot, a TPM, GRUB, TGOS's kernel, SELinux. GitHub's machines for public
+repositories have `/dev/kvm`, so the cases ran there and not on the owner's PC ([how](../../docs/build-and-test.md)). The versions under test are made in the machine from the newest
+developer build. An "update" is the same system with one more layer, and some of them are broken on purpose. The builds: `fec1ff4`, `8a7ca19`, and `565a0e2`, which has the fixes of
+KI-252 and KI-253. Some cases ran with KI-254's fix before it had a build: `8a7ca19` or newer with the fix's files over it.
+
+| Case | What happens | What the PC did | Output |
+|---|---|---|---|
+| 1.1, 1.7 | An update that works is loaded and the PC restarts. The power goes 3 to 42 s after that, up to three times in a row; five rounds | Came back by itself each time with a passed check, four times in the update. The cut after 3 s came before the update was in the boot menu | [text](out/vm/cuts-with-a-good-update.txt) |
+| 1.1, 1.7 | The same with an update that never starts | Ends in the version before each time, in five rounds. When the first cut came 6 s after the restart was asked for, the update was not in the boot menu yet. Before KI-254's fix the first round stood still, with neither a login nor the emergency shell for ten minutes | [text](out/vm/cuts-with-a-broken-update.txt), [before](out/vm/cuts-with-a-broken-update-before.txt) |
+| 1.3 | An update never starts, and the version before fails its check | Rests in the version that starts, and is healthy once its check passes | [text](out/vm/neither-version-passes.txt) |
+| 1.4 | General mode is chosen before the first start of an update, and taken back | As chosen; the update is counted and stays | [text](out/vm/general-right-after-the-update.txt) |
+| 1.5 | The older version is chosen in the boot menu after two stopped starts of an update | The older version runs and stays | [text](out/vm/older-version-chosen-while-the-way-back-is-pending.txt) |
+| 1.10, 11.5 | The clock chip says 2001, then 2035, and nothing sets the clock | Both starts pass the check; `tgos status` and the update work | [text](out/vm/wrong-clocks.txt) |
+| 1.12 | The power button at nine moments of a start | In the first 25 s nothing listens to it, and the start goes on; later the PC shuts down. The next start is an ordinary one | [text](out/vm/power-button-at-every-stage.txt) |
+| 2.1 | The network goes at 99 % of an update's last piece, then a restart | The version that ran; the next daily update arrives | [text](out/vm/network-goes-at-99-percent.txt) |
+| 2.2, 5.8 | 700 MB, 50 MB and nothing free on the disk, with a restart each | The version that ran each time; `565a0e2` with 12 KB free: the check passes, and the update arrives with room again. `fec1ff4`, before the fix, failed its check (KI-252) and took the next update back (KI-253). In a start in which not one line could be written the check passed too | [text](out/vm/full-disk.txt), [before](out/vm/full-disk-before.txt), [no room for a line](out/vm/full-disk-no-room-for-a-line.txt) |
+| 2.3 | Not a byte free on `/boot` when the update has to be written there | The version that ran, with the reason in the journal; with room again the update arrives | [text](out/vm/full-boot-partition.txt) |
+| 2.4 | The daily update, `bootc upgrade` and `rpm-ostree upgrade` at the same moment | One loaded update, which runs | [text](out/vm/three-updaters-at-once.txt) |
+| 2.5 | The new base has a package that does not go with one the person added | The update is refused on both days, the PC keeps its version with the package, and `ujust tgos-updates status` says that the last update failed; without the package the update arrives | [text](out/vm/an-extra-package-does-not-fit.txt) |
+| 2.8, 5.12 | No internet, no name server and no registry, while the clock goes on 31 days | The PC starts as usual twice, a daily update that cannot ask for anything fails in between, and the first update after that arrives. Before KI-254's fix that update did not start. `tgos status` failed with the fix for K-10 only: the lab had not named the initramfs in the image's own list, as a build does | [text](out/vm/a-month-without-the-internet.txt), [before](out/vm/a-month-without-the-internet-before.txt) |
+| 2.9 | The network card goes in the middle of a download; a second one is there | The update goes on over the other card and is loaded six minutes later | [text](out/vm/another-network-card-in-the-middle.txt) |
+| 2.12 | Three sleeps with a loaded update, then the restart | The update stays loaded and starts. Before KI-254's fix it did not start | [text](out/vm/sleep-with-a-loaded-update.txt), [before](out/vm/sleep-with-a-loaded-update-before.txt) |
+| 2.13 | A newer release comes during the download | The newest one runs | [text](out/vm/a-release-during-a-download.txt) |
+| 2.11, 11.6 | An update, General mode, a package added and removed, all taken back; the update, back by hand, and the update again | Every step as asked, and healthy | [text](out/vm/zombie-update.txt) |
+
+In the VMs a power cut is a QEMU that is killed, and a sleep is suspend-to-idle for a minute. `tgos status` cannot say `met` in a VM (exit code 3).
 
 ## A BIOS update that forgets everything, while a TGOS update is pending (E-451, VIRTUAL)
 

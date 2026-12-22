@@ -1,0 +1,10 @@
+three-updaters-at-once: cases 2.4. VIRTUAL. 2026-12-22 11:52:44Z, seed 1797938262, 7adb14368e9d1a980deec6506c26f52b21e1ea63
+Staging deployment...done
+Run "systemctl reboot" to start a reboot
+No changes in ostree-image-signed:docker://registry.tgos.lab:5000/tgos:edge-cases => sha256:c78d4c1d70ca7c454c5f036e126cd2bc8c9576d17d6cf17f98da5cdc2089f396
+Staged update present, not changed
++++ ok: the update is there once (+good | *older | 0.1.8)
++++ ok: and runs: no service is started again and again
++++ ok: and runs (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:c78d4c1d70ca7c454c5f036e126cd2bc8c9576d17d6cf17f98da5cdc2089f396 greenboot_next_deployment_id=sha256:c78d4c1d70ca7c454c5f036e126cd2bc8c9576d17d6cf17f98da5cdc2089f396 boot_counter=4)
++++ ok: tgos status: exit 3
+RESULT: PASS (4 checks passed, 0 failed)

@@ -1,0 +1,55 @@
+full-disk: cases 2.2, 5.8. VIRTUAL. 2026-12-22 12:39:49Z, seed 1797942011, 4ae2765ab832cc3ee47f91d04720da6f08d91f9e
++++ ok: /var is full but for 733741056 bytes
+uupd.service: Job for uupd.service failed because the control process exited with error code.
+See "systemctl status uupd.service" and "journalctl -xeu uupd.service" for details.
+exit 1
++++ ok: the update "big" is not loaded (*older | 0.1.8)
++++ ok: with 700 MB free: no service is started again and again
++++ ok: with 700 MB free (boot menu: *older | 0.1.8; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:03ced8e292638ca8b17e5d9e43fc8c191670bb8815c17a5eda4f8d90c381a3f1 greenboot_next_deployment_id=sha256:03ced8e292638ca8b17e5d9e43fc8c191670bb8815c17a5eda4f8d90c381a3f1 boot_counter=4)
++++ ok: tgos status: exit 3
++++ ok: /var is full but for 52191232 bytes
+uupd.service: Job for uupd.service failed because the control process exited with error code.
+See "systemctl status uupd.service" and "journalctl -xeu uupd.service" for details.
+exit 1
++++ ok: the update "big" is not loaded (*older | 0.1.8)
++++ ok: with 50 MB free: no service is started again and again
++++ ok: with 50 MB free (boot menu: *older | 0.1.8; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:03ced8e292638ca8b17e5d9e43fc8c191670bb8815c17a5eda4f8d90c381a3f1 greenboot_next_deployment_id=sha256:03ced8e292638ca8b17e5d9e43fc8c191670bb8815c17a5eda4f8d90c381a3f1 boot_counter=4)
++++ ok: tgos status: exit 3
++++ ok: /var is full but for 12288 bytes
+uupd.service: Job for uupd.service failed because the control process exited with error code.
+See "systemctl status uupd.service" and "journalctl -xeu uupd.service" for details.
+exit 1
++++ ok: the update "big" is not loaded (*older | 0.1.8)
++++ FAILED: a file of one line has no room in this start: 4096
++++ ok: with 0 MB free: no service is started again and again
++++ ok: with 0 MB free (boot menu: *older | 0.1.8; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:03ced8e292638ca8b17e5d9e43fc8c191670bb8815c17a5eda4f8d90c381a3f1 greenboot_next_deployment_id=sha256:03ced8e292638ca8b17e5d9e43fc8c191670bb8815c17a5eda4f8d90c381a3f1 boot_counter=4)
++++ ok: tgos status: exit 3
++++ ok: greenboot's line for the login is in memory: Enforcing
+lrwxrwxrwx. 1 root root system_u:object_r:etc_t:s0 23 Dec 22 12:38 /etc/motd.d/boot-status -> /run/motd.d/boot-status
+-rw-r--r--. 1 root root system_u:object_r:motd_var_run_t:s0 47 Dec 22 12:43 /etc/motd.d/boot-status
+Greenboot healthcheck passed - status is GREEN.
++++ ok: SELinux refused neither the link nor the line; what it refused in this start:
+AVC avc:  denied  { getattr } for  pid=2040 comm="bootupctl" path="/sysroot/.bootc-aleph.json" dev="vda3" ino=1103894 scontext=system_u:system_r:bootupd_t:s0 tcontext=system_u:object_r:unlabeled_t:s0 tclass=file permissive=1
+AVC avc:  denied  { mac_admin } for  pid=2325 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=2328 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=2344 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=2345 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=2352 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=2353 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=2412 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=2413 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=2464 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=2467 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { open } for  pid=2040 comm="bootupctl" path="/sysroot/.bootc-aleph.json" dev="vda3" ino=1103894 scontext=system_u:system_r:bootupd_t:s0 tcontext=system_u:object_r:unlabeled_t:s0 tclass=file permissive=1
+AVC avc:  denied  { read } for  pid=2040 comm="bootupctl" name=".bootc-aleph.json" dev="vda3" ino=1103894 scontext=system_u:system_r:bootupd_t:s0 tcontext=system_u:object_r:unlabeled_t:s0 tclass=file permissive=1
+uupd.service: exit 0
++++ ok: the update "big" is loaded (+big | *older | 0.1.8)
++++ ok: every file of every version is whole: fsck objects (237728/240751) 98%
+fsck objects (239040/240751) 99%
+fsck objects (240502/240751) 99%
+fsck objects (240751/240751) 100%
+object fsck of 262 commits completed successfully - no errors found.
+fsck exit 0
++++ ok: with room again the update arrives: no service is started again and again
++++ ok: with room again the update arrives (boot menu: *big | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:ac57c3fc3adee2fde10b4388c22bb4330a7a6fc543e4844bd6ff2afb64fe389d greenboot_next_deployment_id=sha256:ac57c3fc3adee2fde10b4388c22bb4330a7a6fc543e4844bd6ff2afb64fe389d boot_counter=4)
+RESULT: FAIL (21 checks passed, 1 failed)
