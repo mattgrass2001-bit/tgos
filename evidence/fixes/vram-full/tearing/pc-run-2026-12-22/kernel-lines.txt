@@ -1,0 +1,9 @@
+# Kernel lines that name amdgpu, drm or ttm during both runs, with CLOCK_MONOTONIC times (PHYSICAL). Command: journalctl -k -o short-monotonic --no-hostname --since "2026-12-22 19:17:00 UTC" | grep -iE 'amdgpu|drm|ttm'
+[70334.933157] kernel: amdgpu 0000:03:00.0: VM memory stats for proc (0) task (0) is non-zero when fini
+[70378.675202] kernel: amdgpu 0000:03:00.0: VM memory stats for proc (0) task (0) is non-zero when fini
+[70422.203053] kernel: amdgpu 0000:03:00.0: VM memory stats for proc (0) task (0) is non-zero when fini
+[70495.272153] kernel: amdgpu 0000:03:00.0: VM memory stats for proc (0) task (0) is non-zero when fini
+[70565.209014] kernel: amdgpu 0000:03:00.0: VM memory stats for proc (0) task (0) is non-zero when fini
+[71163.732012] kernel: amdgpu 0000:03:00.0: VM memory stats for proc (0) task (0) is non-zero when fini
+[71207.228107] kernel: amdgpu 0000:03:00.0: VM memory stats for proc (0) task (0) is non-zero when fini
+[71250.374013] kernel: amdgpu 0000:03:00.0: VM memory stats for proc (0) task (0) is non-zero when fini
