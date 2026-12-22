@@ -467,8 +467,9 @@ def test_a_second_start_hands_its_page_to_the_open_window(app, screen, monkeypat
 
 # --- the page Problems (tgos.problems; E-530, D-255) -------------------------------------------------------------------------------------
 @pytest.fixture
-def home(tmp_path, monkeypatch):
+def home(tmp_path, monkeypatch, app):
     from tgos import problems
+    monkeypatch.setattr(app.GLib, "idle_add", lambda fn, *a: fn(*a), raising=False)
     for name in ("XDG_STATE_HOME", "XDG_CONFIG_HOME"):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
@@ -496,6 +497,16 @@ def test_the_page_problems_shows_the_reports_newest_first(screen, home):
     (mine / next(p.name for p in mine.iterdir() if p.suffix == ".json")).write_text("{")
     s.win.show_page("problems")
     assert "Could not be read" in problems_text(s)
+
+
+def test_the_page_is_not_redrawn_inside_the_stacks_own_signal(screen, home, app, monkeypatch):
+    """Seen with real GTK 4.14: the bar went on marking the page before (E-530)."""
+    later, drawn = [], []
+    s = screen("--page", "updates")
+    monkeypatch.setattr(app.GLib, "idle_add", lambda fn, *a: later.append(fn), raising=False)
+    monkeypatch.setattr(s.win, "render_page", drawn.append)
+    s.win.show_page("problems")
+    assert drawn == [] and [fn() for fn in later] == [False] and drawn == ["problems"]
 
 
 def test_the_notices_about_games_can_be_switched_off_on_the_page(screen, home):

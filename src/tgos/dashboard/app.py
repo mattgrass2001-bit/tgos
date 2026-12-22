@@ -288,7 +288,7 @@ class DashboardWindow(Adw.ApplicationWindow):
         self.reload()
         self.connect("notify::is-active", lambda *_: self.on_return())
         GLib.timeout_add_seconds(WATCH_SECONDS, self.watch)
-        self.stack.connect("notify::visible-child-name", lambda *_: (self.read_updates(), self.read_problems()))
+        self.stack.connect("notify::visible-child-name", lambda *_: self.page_changed())
         self.show_page(getattr(args, "page", None))
 
     # ---- data ---------------------------------------------------------------------------------------------------
@@ -368,10 +368,15 @@ class DashboardWindow(Adw.ApplicationWindow):
             self.read_problems()
         self.stack.set_visible_child_name(name)
 
-    def read_problems(self):
+    def page_changed(self):
+        self.read_updates()
+        GLib.idle_add(self.read_problems)          # not inside the stack's own signal: the bar above would go on marking the page before
+
+    def read_problems(self) -> bool:
         """The page Problems came into view: with the reports that are there now."""
         if self.stack.get_visible_child_name() == "problems":
             self.render_page("problems")
+        return False
 
     def read_updates(self):
         """Ask tgos-failed-updates what updates do: each time the Updates page comes into view, on a refresh, after going back, and every
@@ -713,8 +718,9 @@ class DashboardWindow(Adw.ApplicationWindow):
             if i == 0:
                 parts = [label(p.title, "title-3"), label(problems.local_time(p.time), "dim-label"), label(p.summary, selectable=True)]
                 for s in p.sections:
-                    parts.append(label(s.heading, "tgos-tile-title"))
-                    parts += [label(line, selectable=True) for line in s.lines]
+                    head = label(s.heading, "tgos-tile-title")
+                    head.set_margin_top(10)
+                    parts += [head, *(label(line, selectable=True) for line in s.lines)]
                 parts.append(label(problems.where(p, home), "dim-label", "tgos-section-note", selectable=True))
                 box.append(card(*parts, spacing=8, css="tgos-verdict"))
                 continue

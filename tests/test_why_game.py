@@ -103,6 +103,7 @@ def pc(tmp_path, monkeypatch):
     monkeypatch.delenv("XDG_STATE_HOME", raising=False)
     monkeypatch.setattr(W, "this_pcs_checks", lambda: (W.Checks(list(ALL), [], [], {}, "protected", T0 - 900.0), ""))
     monkeypatch.setattr(W, "_started_before", lambda s: False)
+    monkeypatch.setattr(P.read_all, "__defaults__", ({}, tmp_path / "root", os.geteuid()))          # never the reports of the PC that runs the tests
     return Pc(tmp_path)
 
 
@@ -489,7 +490,7 @@ def test_one_check_saves_the_report_and_tells(pc):
     assert name == f"steam-1938090-{T0}"
     assert W.check(name, pc.home, ENTRIES, waited.append, told.append, journal()) == 0
     assert waited == [W.SETTLE] and [p.title for p in told] == ["Call of Duty closed after 14 seconds"]
-    (saved,), bad = P.read_all(pc.home, {}, pc.home / "none")
+    (saved,), bad = P.read_all(pc.home)
     assert bad == [] and saved.title == told[0].title and saved.kind == "game_quit" and Path(saved.text_file).read_text() == P.as_text(told[0])
     W.set_notices(pc.home, False)
     assert W.check(name, pc.home, ENTRIES, waited.append, told.append, journal()) == 0 and len(told) == 1

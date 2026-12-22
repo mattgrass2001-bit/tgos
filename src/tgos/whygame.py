@@ -252,7 +252,7 @@ def explain(f: Facts) -> Why:
     if f.ready and f.ready.failing and v2 and early:
         found = epic_words(f.ready)
         return Why("not_ready", "said", f"{f.name} closed {when}: this PC does not meet Easy Anti-Cheat's requirements",
-                   f"Epic's launcher checked this PC for Easy Anti-Cheat and found: {words(found)}. {_fix_short(c)}",
+                   f"Epic's launcher checked this PC for Easy Anti-Cheat and found: {words(found)}. {checks_in_short(c)} {_fix_short(c)}",
                    [f"Epic's launcher wrote before this start what Easy Anti-Cheat for Linux misses on this PC: {words(found)}.",
                     "That it closed for this reason is very likely; the game itself did not say so."], _fixes(c), True, True)
     if s.exit_code in STOPPED and not f.signal:
@@ -350,6 +350,10 @@ def eac_meaning(said: Said) -> tuple[str, list[str]]:
                                      ["Start the game once more. If it happens every time, look the message up on the game's support pages."]))
 
 
+# A box that the anti-cheat shows itself, which TGOS cannot see (evidence/why-game-quit/README.md).
+OWN_BOX = {"javelin": "If a small window said \"Wine, Proton, and Steam Deck are not supported by this application!\", that was the game's own answer: it does not let Linux in."}
+
+
 def _not_on_linux(f: Facts, kind: str, ac: str, when: str, ifyou: str) -> Why:
     c = f.checks
     entry = f.entries[0]
@@ -368,6 +372,7 @@ def _not_on_linux(f: Facts, kind: str, ac: str, when: str, ifyou: str) -> Why:
     dates = sorted(str(e.get("last_reviewed")) for e in f.entries if e.get("last_reviewed"))
     if dates:
         reason.append(f"That entry was last checked on {clean(dates[0], 20)}. If the publisher has opened the game for Linux since then, TGOS does not know it yet.")
+    reason += [t for ac_id, t in OWN_BOX.items() if any(ac_id in (e.get("anti_cheat") or []) for e in f.entries)]
     if f.signal:
         reason.append(f"The system also recorded a crash of the game (signal {f.signal}).")
     return Why("steamos" if steamos else kind, "known", f"{f.name} closed {when}",
@@ -414,12 +419,9 @@ def report(f: Facts, w: Why, boot_id: str = "") -> Problem:
     acs = anti_cheats(f)
     if acs and not f.said:
         seen.append(f"Its anti-cheat: {words(acs)}. TGOS found no message of it that it can read. Anti-cheats often do not say which check failed.")
-    sections = [Section("What TGOS saw", seen), Section("Why it closed", w.reason + [SOURCES[w.source]]), checks_section(f.checks, w.source == "said")]
-    asked = asks_for(f)
-    if asked:
-        sections.append(asked)
-    if w.todo:
-        sections.append(Section("What you can do", w.todo))
+    sections = [Section("Why it closed", w.reason + [SOURCES[w.source]]), Section("What you can do", w.todo), checks_section(f.checks, w.source == "said"),
+                Section("What TGOS saw", seen), asks_for(f)]
+    sections = [x for x in sections if x and x.lines]
     end = s.end if s.end is not None else s.start
     return Problem("game_quit", problems.make_id(f"game/{f.name}", end), problems.utc(end), clean(w.title, problems.MAX_TITLE), clean(w.summary, problems.MAX_SUMMARY),
                    [Section(clean(x.heading, problems.MAX_TITLE), [clean(line, problems.MAX_LINE) for line in x.lines]) for x in sections], boot_id)

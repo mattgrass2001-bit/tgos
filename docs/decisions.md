@@ -202,6 +202,9 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 | [D-226](#d-226) | 0.1.9 is released with the slow minutes of its first start (fs-verity for every file); the development PC's first start says whether `stable` may move | accepted | 2026-12-22 |
 | [D-238](#d-238) | The walk that gives files fs-verity goes by inode, rests after each sync and fits its portions to the disk | accepted, for the version after 0.1.9; VIRTUAL | 2026-12-22 |
+| [D-255](#d-255) | One saved format and one page of the dashboard, Problems, for everything that went wrong: a game that closed, a crash of the PC | accepted, for the version after 0.1.10; UNIT | 2026-12-22 |
+| [D-256](#d-256) | Why a game closed is read from log files after its end; no process of a game or an anti-cheat is opened, watched or changed | accepted, for the version after 0.1.10; UNIT | 2026-12-22 |
+| [D-257](#d-257) | The explanation says how it knows: written down, known about the game, likely, or not known; TGOS's checks are never shown as the game's, and a likely reason gets a notice only in the first two minutes | accepted, for the version after 0.1.10; UNIT | 2026-12-22 |
 
 ## Records
 
@@ -6429,3 +6432,57 @@ does (2026-12-22)**
   5. Walk only while nobody uses the PC. A gaming PC may have no such time, and its protected starts would stay unpinned.
 - **Consequences:** the walk keeps the names and inodes of all files in memory while it runs, about 53 MiB for 200,000 files; the unit's `MemoryHigh` is 512 MiB. Until it is done a protected start is not pinned (K-11), as before.
 - **Evidence:** E-487, [record](../evidence/fixes/verity-pacing/rests/README.md), `tests/test_verity_migrate.py`, the VM case `others-while-the-files-get-fs-verity`.
+
+### D-255
+
+**One saved format and one page of the dashboard, Problems, for everything that went wrong (2026-12-22)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-530). UNIT.
+- **Context:** the owner asked for a plain-English log and pop-up when a game closes because of a security check, and, on the same day, for a saved report after a crash of the whole PC. Two programs find these out, one as the player and
+  one as root. A player should not have to look in two places.
+- **Decision:** both write the format `tgos-problem/1` (`src/tgos/problems.py`): one JSON file with a title, a summary and sections of plain lines, and the same as text beside it. The player's reports lie in `~/.local/state/tgos/problems` (the newest
+  50, readable by the player alone), root's in `/var/lib/tgos/problems`. The dashboard's page Problems and `tgos why --list` show both, newest first. A report of root counts only if the folder and the file belong to root and nobody else can
+  write them, as with `/run/tgos/status.json`. Every text in a report is data: it is made printable and cut before it is shown, and nothing in it is opened or run.
+- **Rejected alternatives and why:**
+  1. The journal alone. A player does not read it, and it is not kept for long.
+  2. Reports in a folder that every program can write, so that root's program can put the player's there too. Then a game could write a report in root's name.
+  3. A page of its own for each kind. Nobody knows beforehand whether the game or the PC was at fault.
+- **Consequences:** a new kind of report needs a word in `KINDS`. The page shows what this person played, so the release run's pictures leave it out.
+- **Evidence:** E-530, `tests/test_problems.py`, `tests/test_dashboard_window.py`.
+
+### D-256
+
+**Why a game closed is read from log files after its end (2026-12-22)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-530). UNIT.
+- **Context:** an anti-cheat watches for programs that look into the game. Vendors object to reading or changing a game's memory, to code loaded into it and to made-up input. None of them says in writing that reading its log files is harmless, so
+  that is an inference, and the way to be safe is to do as little as possible.
+- **Decision:** `tgos-game-watch.service` reads only the lines that Steam and the Epic Games Launcher add to their own logs. When one says that a game has ended, `tgos-game-check@.service` reads the anti-cheat's log, the launchers' logs, systemd's
+  list of crashes, TGOS's own result and the names of the files in the game's folder. Both run as the player, without root and without network. No process of a game, a launcher or an anti-cheat is opened: no `/proc/<pid>`, no signal, no trace, nothing
+  preloaded, no window read. `test_it_never_touches_a_process` holds the code to it.
+- **Rejected alternatives and why:**
+  1. A wrapper in Steam's launch options, or a preloaded library, that sees the exit code and the messages. It would sit between the launcher and the anti-cheat, and it is what cheats do too.
+  2. Watching the processes (`/proc`, a kernel tracepoint, the audit system). It needs root or looks at the anti-cheat while it runs.
+  3. Reading the text of the game's message box from the screen. It would be the best source for a game that says why, and it needs a picture of the game's window.
+- **Consequences:** a game that says why only in its own window stays "TGOS does not know". Games started outside Steam and Epic's launcher are not watched ([KI-305](known-issues.md)).
+- **Evidence:** E-530, [record](../evidence/why-game-quit/README.md).
+
+### D-257
+
+**The explanation says how it knows (2026-12-22)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-530). UNIT.
+- **Context:** the owner's example is Call of Duty, which closes on Linux without a word. The game makes its own checks and tells nobody their results. TGOS has a list of its own checks. Put side by side without a word, a player would read them as the
+  game's, and a failed one as the reason.
+- **Decision:** every report has one reason, and names its source: **written down** (the anti-cheat's or the launcher's own words, quoted), **known** (the game list says that the game has no Linux path), **likely** (a check that this game's Linux path
+  asks for fails here, or the game ended with an error code), **recorded** (systemd has a crash of the game) or **not known**. They are asked in this order, except that a recorded crash comes before "not known" only: a game whose anti-cheat
+  has no Linux version may well crash because of that. TGOS's checks follow under "Security checks of this PC", the failed ones first, with the sentence that they are TGOS's and that the game did not tell its own results. A message number of Easy
+  Anti-Cheat gets a meaning only if reports show one ([table](../evidence/why-game-quit/README.md#what-the-numbers-of-easy-anti-cheats-launcher-mean)).
+  A notice comes when the game's end is worth one: always for what was written down; for a likely or known reason in the first two minutes; for no reason at all in the first minute, and only for a game with an anti-cheat. A report is saved up to five
+  minutes. A game that was stopped from outside (Steam's Stop button) gets neither, nor does an ordinary crash of a game without an anti-cheat get a notice.
+- **Rejected alternatives and why:**
+  1. Name the failed checks as the reason whenever one fails. For a game that runs on Windows only it would send the player into the firmware for nothing.
+  2. Stay silent unless the reason is proven. For Call of Duty nothing is ever written down, so the owner's own example would get no answer.
+  3. Notices for every game that closes early. Most of those are closed by the player.
+- **Consequences:** a wrong entry in the game list gives a wrong likely reason; the report says when the entry was last checked. `ujust tgos-why notices-off` or the page's button stops the notices; the reports stay.
+- **Evidence:** E-530, `tests/test_why_game.py`.
