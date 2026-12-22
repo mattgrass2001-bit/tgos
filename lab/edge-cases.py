@@ -676,7 +676,8 @@ def a_disk_with_read_errors(v: Edge):
     v.r.check(errors.isdigit() and int(errors) > 0, f"the kernel saw read errors: {errors or 'the PC did not start'}")
     rc, text = v.ssh("sudo tgos status")
     v.r.check(rc != 0, f"tgos status with a disk that fails: exit {rc}")
-    v.r.say(v.out("sudo btrfs device stats /sysroot; sudo btrfs scrub start -B /sysroot 2>&1 | tail -9; systemctl --failed --no-legend"))
+    v.r.say(v.out("sudo btrfs device stats /sysroot; sudo btrfs scrub start -B /var 2>&1 | tail -9; "
+                  "for u in $(systemctl --failed --no-legend --plain | cut -d' ' -f1); do echo \"--- $u\"; sudo journalctl -b -u $u -o cat --no-pager | tail -20; done"))
     v.cut()
     bad.unlink()
     v.start()
