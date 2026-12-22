@@ -1,0 +1,52 @@
+
+=================== [00:10:47Z] 1. localhost/tgos:pin-cb3eb86 served as registry.tgos.lab:5000/tgos:devcb3eb86 (signed with the lab's test key); tgos-dev from m6-protected-0.1.8 switched to it
+2026/12/22 00:10:47 INFO Not using native diff for overlay, this may cause degraded performance for building images: kernel has CONFIG_OVERLAY_FS_REDIRECT_DIR enabled
+registry.tgos.lab:5000/tgos:devcb3eb86 serves sha256:8d5ac94c33f69eb0c3578e96ce12cdc69b90cb4cced4ee52cf2cebc0b970f997
+[lab 00:11:40] reverted tgos-dev to m6-protected-0.1.8
+[lab 00:13:26] ssh is up after ~51s
+running
+Removed '/etc/systemd/system/timers.target.wants/uupd.timer'.
+Queued for next boot: ostree-image-signed:docker://registry.tgos.lab:5000/tgos:devcb3eb86
+  Version: 45.20261207-tgos.0.1.8
+  Digest: sha256:8d5ac94c33f69eb0c3578e96ce12cdc69b90cb4cced4ee52cf2cebc0b970f997
+bootc switch took 666 s
+
+=================== [00:24:36Z] 2. the first start of the new deployment (protected); the lab probe into its /etc
+2-first: a new start answered: 19.37 s of uptime (boot 0b2fed8b-95c4-4cc2-91e2-7166d0a006f7)
+running
+booted: sha256:8d5ac94c33f69eb0c3578e96ce12cdc69b90cb4cced4ee52cf2cebc0b970f997
+Created symlink '/etc/systemd/system/sysinit.target.wants/lab-early-a.service' → '/etc/systemd/system/lab-early-a.service'.
+Created symlink '/etc/systemd/system/multi-user.target.wants/lab-early-b.service' → '/etc/systemd/system/lab-early-b.service'.
+unconfined_u:object_r:systemd_unit_file_t:s0 /etc/systemd/system/lab-early-a.service
+unconfined_u:object_r:systemd_unit_file_t:s0 /etc/systemd/system/lab-early-b.service
+
+/etc/lab-early:
+unconfined_u:object_r:etc_t:s0 lab-early-a.sh
+unconfined_u:object_r:etc_t:s0 lab-early-b.sh
+
+=================== [00:25:36Z] 3. the migration to its end (the timer, two minutes in; up to 30 minutes)
+ActiveState=inactive
+Result=success
+[  122.591384] tgos systemd[1]: Starting tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+[  122.619777] tgos systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[  122.884408] tgos tgos-verity-migrate[5424]: tgos-verity-migrate: ex-integrity.fsverity = maybe (was unset)
+[  228.197295] tgos tgos-verity-migrate[5424]: tgos-verity-migrate: fs-verity switched on for 187435 objects without the sysroot lock (0 had it, 17720 skipped)
+[  228.197295] tgos tgos-verity-migrate[5424]: tgos-verity-migrate: ostree admin post-copy (fs-verity for any object still without it, then for each composefs image)
+[  233.242009] tgos tgos-verity-migrate[5424]: tgos-verity-migrate: done; the next protected start mounts the deployment with fs-verity required
+[  233.248283] tgos systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[  233.248477] tgos systemd[1]: tgos-verity-migrate.service: Consumed 28.476s CPU time over 1min 50.656s wall clock time, 512.7M memory peak.
+
+=================== [00:29:12Z] 4. a protected start: pinned?
+4-protected: a new start answered: 12.67 s of uptime (boot 657a6f24-45cb-43b2-91b6-c30f6af6be7e)
+running
+tgos.mode=protected
+overlay ro,relatime,seclabel,lowerdir+=/run/ostree/.private/cfsroot-lower,datadir+=/sysroot/ostree/repo/objects,redirect_dir=on,metacopy=on,verity=require
+  tgos-deployment:composefs-verity:cfs-sha256:5b952df2ad2f31aeefd6a30e12cd8d4eed6054dfbaa1eaa0aa8f3cb786fda4f8  sha256=3b4f4e27dfa2d2d222e6cb121256a8bf7b6e0367f
+[    3.198684] tgos tgos-measure-deployment[602]: tgos-measure-deployment: measuring 'tgos-deployment:composefs-verity:cfs-sha256:5b952df2ad2f31aeefd6a30e12cd8d
+[    3.213867] tgos systemd-pcrextend[602]: Extended PCR index 11 with 'tgos-deployment:composefs-verity:cfs-sha256:5b952df2ad2f31aeefd6a30e12cd8d4eed6054dfbaa1
+K-11 fail the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 prove
+
+=================== [00:29:40Z] 5. a clean shutdown (E-273 arms a count), the snapshot cb3-ready
+[lab 00:29:42] tgos-dev stopped
+[lab 00:29:42] snapshot cb3-ready created
+##### cb3-base done 00:29:42

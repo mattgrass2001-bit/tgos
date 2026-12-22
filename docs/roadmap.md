@@ -122,9 +122,9 @@ UNIT), which ran in two lab VMs (E-231 steps 8b and 9, VIRTUAL). The first start
 ends `degraded` (E-231 steps 8b and 9); with the fix, E-263, the first start was usable in lab VMs (E-231 step 11, VIRTUAL: logins at 13 to 14 s,
 no `bootc` timeout), but the migration's write-back still delayed one power-profile switch by 18.6 s. Since E-269 the walk syncs its
 filesystem as it goes (UNIT, a btrfs stand-in: peak Dirty about six times lower, remounts about three times faster); a VM run is next. Left:
-listing the first release that way; a lab run of the first release build, then `pins_deployment`; a physical protected start; a lab run of a start that panics
-([D-130](decisions.md#d-130), E-265, UNIT; the stopped start with boot counting and the initrd's restart ran in a lab VM: E-273's lab case,
-VIRTUAL, [KI-151](known-issues.md)); what a choice of 0.1.8 in the boot menu during a count should do (it makes 0.1.8 the default, E-273's
+listing the first release that way; a lab run of the first release build, then `pins_deployment`; a physical protected start (in lab VMs a stopped start ended in the previous version after four counted starts, E-273's lab case,
+[KI-151](known-issues.md), and a start that panics restarted after 30 s, E-265's, [D-130](decisions.md#d-130), both VIRTUAL); what a protected
+start should do when the system's init is missing (it stops at a shell prompt and does not restart, [KI-152](known-issues.md), VIRTUAL); what a choice of 0.1.8 in the boot menu during a count should do (it makes 0.1.8 the default, E-273's
 lab case, [D-135](decisions.md#d-135)); and the decision to count K-11 ([D-121](decisions.md#d-121)).
 
 ### 7. PCs with an incomplete firmware log

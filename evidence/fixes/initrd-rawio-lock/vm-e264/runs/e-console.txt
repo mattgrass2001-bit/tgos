@@ -1,0 +1,237 @@
+[!p78]3008;end=9a5e8[  OK  ] Unmounted run-user-1000.mount - /run/user/1000.
+[  OK  ] Stopped user-runtime-dir@1000.serv…r Runtime Directory /run/user/1000.
+[  OK  ] Removed slice user-1000.slice - User Slice of UID 1000.
+[  OK  ] Started plymouth-reboot.service - Show Plymouth Reboot Screen.
+[  OK  ] Stopped user@966.service - User Manager for UID 966.
+         Stopping systemd-oomd.service - Us…space Out-Of-Memory (OOM) Killer...
+         Stopping systemd-user-sessions.service - Permit User Sessions...
+         Stopping uresourced.service - User resource assignment daemon...
+         Stopping user-runtime-dir@966.serv… Runtime Directory /run/user/966...
+[  OK  ] Stopped systemd-oomd.service - Userspace Out-Of-Memory (OOM) Killer.
+[  OK  ] Unmounted run-user-966.mount - /run/user/966.
+[  OK  ] Stopped systemd-user-sessions.service - Permit User Sessions.
+[  OK  ] Stopped user-runtime-dir@966.servi…er Runtime Directory /run/user/966.
+[  OK  ] Removed slice user-966.slice - User Slice of UID 966.
+[  OK  ] Stopped target remote-fs.target - Remote File Systems.
+[  OK  ] Stopped target remote-fs-pre.targe…reparation for Remote File Systems.
+[  OK  ] Stopped target nfs-client.target - NFS client services.
+[  OK  ] Stopped bazzite-hardware-setup.ser…igure Bazzite for current hardware.
+         Stopping gssproxy.service - GSSAPI Proxy Daemon...
+         Stopping rpm-ostreed.service - rpm-ostree System Management Daemon...
+         Stopping systemd-homed-activate.service - Home Area Activation...
+         Stopping systemd-logind.service - User Login Management...
+         Stopping tuned.service - Dynamic System Tuning Daemon...
+[  OK  ] Stopped systemd-logind.service - User Login Management.
+[  OK  ] Stopped gssproxy.service - GSSAPI Proxy Daemon.
+[  OK  ] Stopped rpm-ostreed.service - rpm-ostree System Management Daemon.
+[  OK  ] Stopped uresourced.service - User resource assignment daemon.
+[  OK  ] Stopped systemd-homed-activate.service - Home Area Activation.
+[  OK  ] Stopped target nss-user-lookup.target - User and Group Name Lookups.
+[  OK  ] Stopped authselect-apply-changes.service - Apply authselect changes.
+         Stopping systemd-homed.service - Home Area Manager...
+[  OK  ] Stopped systemd-userdb-load-creden…ser/group Records from Credentials.
+[  OK  ] Stopped systemd-homed.service - Home Area Manager.
+[  OK  ] Stopped tuned.service - Dynamic System Tuning Daemon.
+[  OK  ] Stopped target network.target - Network.
+         Stopping NetworkManager.service - Network Manager...
+         Stopping polkit.service - Authorization Manager...
+[  OK  ] Stopped polkit.service - Authorization Manager.
+[  OK  ] Stopped NetworkManager.service - Network Manager.
+[  OK  ] Stopped target network-pre.target - Preparation for Network.
+[  OK  ] Stopped bazzite-iwd-migration.service - Handle IWD migration.
+         Stopping firewalld.service - firewalld - dynamic firewall daemon...
+[  OK  ] Stopped systemd-network-generator.…ork Units from Kernel Command Line.
+[  OK  ] Stopped firewalld.service - firewalld - dynamic firewall daemon.
+[  OK  ] Stopped target basic.target - Basic System.
+[  OK  ] Stopped systemd-ask-password-plymo…quests to Plymouth Directory Watch.
+[  OK  ] Stopped target paths.target - Path Units.
+[  OK  ] Stopped bootc-status-updated.path - Monitor bootc for status changes.
+[  OK  ] Stopped cups.path - CUPS Scheduler.
+[  OK  ] Stopped lvm-devices-import.path - …es-import to create system.devices.
+[  OK  ] Stopped target slices.target - Slice Units.
+[  OK  ] Removed slice user.slice - User and Session Slice.
+[  OK  ] Stopped target sockets.target - Socket Units.
+[  OK  ] Closed avahi-daemon.socket - Avahi…DNS/DNS-SD Stack Activation Socket.
+[  OK  ] Closed cups.socket - CUPS Scheduler.
+[  OK  ] Closed pcscd.socket - PC/SC Smart Card Daemon Activation Socket.
+[  OK  ] Closed sshd-unix-local.socket - Op…temd-ssh-generator, AF_UNIX Local).
+[  OK  ] Closed sssd-kcm.socket - SSSD Kerberos Cache Manager responder socket.
+[  OK  ] Closed systemd-hostnamed.socket - Hostname Service Socket.
+[  OK  ] Closed systemd-importd.socket - Disk Image Download Service Socket.
+[  OK  ] Closed systemd-logind-varlink.sock…er Login Management Varlink Socket.
+[  OK  ] Closed systemd-machined.socket - V…tainer Registration Service Socket.
+[  OK  ] Closed systemd-mountfsd.socket - DDI File System Mounter Socket.
+[  OK  ] Closed systemd-mute-console.socket…nsole Output Muting Service Socket.
+[  OK  ] Closed systemd-oomd.socket - Users… Out-Of-Memory (OOM) Killer Socket.
+[  OK  ] Closed systemd-repart.socket - Disk Repartitioning Service Socket.
+[  OK  ] Closed systemd-report-cgroup.socket - CGroup Report Varlink Socket.
+[  OK  ] Closed systemd-report-files.socket - Report Files Metrics Socket.
+[  OK  ] Closed systemd-report-sign-plain.s…igning Socket (Local Software Key).
+[  OK  ] Closed systemd-sysinstall.socket - System Install Tool.
+         Stopping dbus-broker.service - D-Bus System Message Bus...
+         Stopping tgos-bootentries-finalize…r staged-deployment finalization...
+         Stopping tgos-count-next-starts.se…vious one after starts that stop...
+[  OK  ] Stopped dbus-broker.service - D-Bus System Message Bus.
+[  OK  ] Closed dbus.socket - D-Bus System Message Bus Socket.
+[  OK  ] Stopped target sysinit.target - System Initialization.
+[  OK  ] Stopped target clonesetup.target - Local dm-clone Devices.
+[  OK  ] Stopped target cryptsetup.target - Local Encrypted Volumes.
+[  OK  ] Stopped systemd-ask-password-wall.…d Requests to Wall Directory Watch.
+[  OK  ] Stopped target imports.target - Image Downloads.
+[  OK  ] Stopped target integritysetup.targ… Local Integrity Protected Volumes.
+[  OK  ] Stopped target veritysetup.target - Local Verity Protected Volumes.
+[  OK  ] Stopped bootc-update-ca-trust.serv…enerate CA certificate trust store.
+[  OK  ] Stopped bootc-update-crypto-polici…pto-policies backend configuration.
+         Stopping systemd-binfmt.service - Set Up Additional Binary Formats...
+         Stopping systemd-nsresourced.service - Namespace Resource Manager...
+         Stopping systemd-resolved.service - Network Name Resolution...
+         Stopping systemd-update-utmp.servi…ord System Boot/Shutdown in UTMP...
+[  OK  ] Stopped systemd-nsresourced.service - Namespace Resource Manager.
+[  OK  ] Stopped systemd-resolved.service - Network Name Resolution.
+[  OK  ] Stopped systemd-update-utmp.servic…ecord System Boot/Shutdown in UTMP.
+[  OK  ] Closed systemd-nsresourced.socket - Namespace Resource Manager Socket.
+[  OK  ] Closed systemd-resolved-monitor.so…t - Resolve Monitor Varlink Socket.
+[  OK  ] Closed systemd-resolved-varlink.so…t - Resolve Service Varlink Socket.
+         Stopping auditd.service - Security Audit Logging Service...
+[  OK  ] Stopped systemd-sysctl.service - Apply Kernel Variables.
+[  OK  ] Closed systemd-coredump.socket - Process Core Dump Socket.
+[  OK  ] Stopped systemd-modules-load.service - Load Kernel Modules.
+[  OK  ] Stopped systemd-binfmt.service - Set Up Additional Binary Formats.
+[  OK  ] Unset automount proc-sys-fs-binfmt…ormats File System Automount Point.
+[  OK  ] Stopped tgos-bootentries-finalize.…ter staged-deployment finalization.
+[  OK  ] Stopped auditd.service - Security Audit Logging Service.
+[  OK  ] Stopped systemd-tmpfiles-setup.ser…reate System Files and Directories.
+[  OK  ] Stopped tgos-count-next-starts.ser…revious one after starts that stop.
+[  OK  ] Stopped target local-fs.target - Local File Systems.
+         Unmounting boot-efi.mount - /boot/efi...
+         Unmounting sysroot-ostree-deploy-d…ysroot/ostree/deploy/default/var...
+         Unmounting tmp.mount - Temporary Directory /tmp...
+[  OK  ] Stopped ostree-remount.service - OSTree Remount OS/ Bind Mounts.
+[  OK  ] Unmounted boot-efi.mount - /boot/efi.
+[  OK  ] Unmounted sysroot-ostree-deploy-de…/sysroot/ostree/deploy/default/var.
+[  OK  ] Unmounted tmp.mount - Temporary Directory /tmp.
+[  OK  ] Stopped target swap.target - Swaps.
+         Deactivating swap dev-disk-by\x2dd…-4.swap - /dev/disk/by-diskseq/4...
+         Unmounting boot.mount - /boot...
+[  OK  ] Deactivated swap dev-disk-by\x2dla…m0.swap - /dev/disk/by-label/zram0.
+[  OK  ] Deactivated swap dev-disk-by\x2duu…0bee70-f1d7-42ef-9566-859a860ae3b5.
+[  OK  ] Deactivated swap dev-disk-by\x2ddi…eq-4.swap - /dev/disk/by-diskseq/4.
+[  OK  ] Deactivated swap dev-zram0.swap - Compressed Swap on /dev/zram0.
+         Stopping systemd-zram-setup@zram0.…vice - Create swap on /dev/zram0...
+[  OK  ] Stopped systemd-zram-setup@zram0.service - Create swap on /dev/zram0.
+[  OK  ] Removed slice system-systemd\x2dzr…- Slice /system/systemd-zram-setup.
+[  OK  ] Unmounted boot.mount - /boot.
+[  OK  ] Stopped target local-fs-pre.target…Preparation for Local File Systems.
+[  OK  ] Reached target umount.target - Unmount All Filesystems.
+         Stopping lvm2-monitor.service - Mo…ing dmeventd or progress polling...
+[  OK  ] Stopped systemd-tmpfiles-setup-dev…Create Static Device Nodes in /dev.
+[  OK  ] Stopped systemd-tmpfiles-setup-dev…ic Device Nodes in /dev gracefully.
+[  OK  ] Stopped lvm2-monitor.service - Mon…using dmeventd or progress polling.
+[  OK  ] Reached target shutdown.target - System Shutdown.
+[  OK  ] Reached target final.target - Late Shutdown Services.
+[  OK  ] Finished systemd-reboot.service - System Reboot.
+[  OK  ] Reached target reboot.target - System Reboot.
+watchdog: watchdog0: watchdog did not stop!
+[   19.294356] watchdog: watchdog0: watchdog did not stop!
+[   19.346652] reboot: Restarting system
+BdsDxe: loading Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+BdsDxe: starting Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+GRUB version 2.12
+
+┌────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││└────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘     Use the ▲ and ▼ keys to select which entry is highlighted.                                                                                          
+      Press enter to boot the selected OS, `e' to edit the commands before booting or `c' for a command-line. ESC to return previous menu.                 *TGOS (Bazzite-based) (ostree:0)                                                                                                                             TGOS (Bazzite-based) (ostree:1)                                                                                                                             UEFI Firmware Settings                                                                                                                                      TGOS (Bazzite-based) (ostree:0) - General (developer) mode                                                                                                  TGOS (Bazzite-based) (ostree:1) - General (developer) mode                                                                                                  TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 The highlighted entry will be executed automatically in 5s.                                                                                                    The highlighted entry will be executed automatically in 4s.                                                                                                    The highlighted entry will be executed automatically in 3s.                                                                                                    The highlighted entry will be executed automatically in 2s.                                                                                                    The highlighted entry will be executed automatically in 1s.                                                                                                    The highlighted entry will be executed automatically in 0s.                                                                                                   Booting `TGOS (Bazzite-based) (ostree:0)'
+
+78[!p         Expecting device dev-tpm0.device - /dev/tpm0...
+[  OK  ] Started plymouth-start.service - Show Plymouth Boot Screen.
+[  OK  ] Started systemd-ask-password-plymo…quests to Plymouth Directory Watch.
+[  OK  ] Reached target cryptsetup.target - Local Encrypted Volumes.
+[  OK  ] Reached target paths.target - Path Units.
+[  OK  ] Reached target sysinit.target - System Initialization.
+[  OK  ] Reached target basic.target - Basic System.
+[  OK  ] Found device dev-disk-by\x2duuid-c…9e9258-69a0-430f-9264-a3178ab59e4c.
+[  OK  ] Found device dev-tpm0.device - /dev/tpm0.
+[  OK  ] Reached target initrd-root-device.target - Initrd Root Device.
+[  OK  ] Reached target tpm2.target - Trusted Platform Module.
+[  OK  ] Stopped systemd-vconsole-setup.service - Virtual Console Setup.
+         Stopping systemd-vconsole-setup.service - Virtual Console Setup...
+         Starting systemd-vconsole-setup.service - Virtual Console Setup...
+[  OK  ] Stopped systemd-vconsole-setup.service - Virtual Console Setup.
+         Starting systemd-vconsole-setup.service - Virtual Console Setup...
+[  OK  ] Finished systemd-vconsole-setup.service - Virtual Console Setup.
+[  OK  ] Finished dracut-initqueue.service - dracut initqueue hook.
+[  OK  ] Reached target remote-fs-pre.targe…reparation for Remote File Systems.
+[  OK  ] Reached target remote-cryptsetup.target - Remote Encrypted Volumes.
+[  OK  ] Reached target remote-fs.target - Remote File Systems.
+         Starting dracut-pre-mount.service - dracut pre-mount hook...
+[  OK  ] Finished dracut-pre-mount.service - dracut pre-mount hook.
+         Starting systemd-fsck-root.service…9258-69a0-430f-9264-a3178ab59e4c...
+[  OK  ] Finished systemd-fsck-root.service…9e9258-69a0-430f-9264-a3178ab59e4c.
+         Mounting sysroot.mount - /sysroot...
+[  OK  ] Mounted sysroot.mount - /sysroot.
+         Starting tgos-pin-config.service -… have it (Protected Gaming Mode)...
+[  OK  ] Finished tgos-pin-config.service -…es have it (Protected Gaming Mode).
+         Starting ostree-prepare-root.service - OSTree Prepare OS/...
+[  OK  ] Finished ostree-prepare-root.service - OSTree Prepare OS/.
+[  OK  ] Reached target initrd-root-fs.target - Initrd Root File System.
+         Starting initrd-parse-etc.service …ints Configured in the Real Root...
+         Starting tgos-measure-deployment.s…nt's composefs image into PCR 11...
+[  OK  ] Finished initrd-parse-etc.service …points Configured in the Real Root.
+[  OK  ] Reached target initrd-fs.target - Initrd File Systems.
+         Starting dracut-mount.service - dracut mount hook...
+[  OK  ] Finished dracut-mount.service - dracut mount hook.
+[  OK  ] Finished tgos-measure-deployment.s…ment's composefs image into PCR 11.
+[  OK  ] Reached target initrd.target - Initrd Default Target.
+         Starting dracut-pre-pivot.service …racut pre-pivot and cleanup hook...
+[  OK  ] Finished dracut-pre-pivot.service - dracut pre-pivot and cleanup hook.
+         Starting initrd-cleanup.service - …ing Up and Shutting Down Daemons...
+[  OK  ] Stopped target remote-cryptsetup.target - Remote Encrypted Volumes.
+[  OK  ] Stopped target timers.target - Timer Units.
+[  OK  ] Closed pcscd.socket - PC/SC Smart … Daemon Activation Socket (Dracut).
+[  OK  ] Stopped dracut-pre-pivot.service - dracut pre-pivot and cleanup hook.
+[  OK  ] Stopped target initrd.target - Initrd Default Target.
+[  OK  ] Stopped target basic.target - Basic System.
+[  OK  ] Stopped target initrd-root-device.target - Initrd Root Device.
+[  OK  ] Stopped target initrd-usr-fs.target - Initrd /usr File System.
+[  OK  ] Stopped target paths.target - Path Units.
+[  OK  ] Stopped target remote-fs.target - Remote File Systems.
+[  OK  ] Stopped target remote-fs-pre.targe…reparation for Remote File Systems.
+[  OK  ] Stopped target slices.target - Slice Units.
+[  OK  ] Stopped target sockets.target - Socket Units.
+[  OK  ] Stopped target sysinit.target - System Initialization.
+[  OK  ] Stopped target swap.target - Swaps.
+[  OK  ] Stopped dracut-mount.service - dracut mount hook.
+[  OK  ] Stopped dracut-pre-mount.service - dracut pre-mount hook.
+[  OK  ] Stopped target cryptsetup.target - Local Encrypted Volumes.
+[  OK  ] Stopped dracut-initqueue.service - dracut initqueue hook.
+         Starting plymouth-switch-root.serv…e - Plymouth switch root service...
+[  OK  ] Stopped systemd-sysctl.service - Apply Kernel Variables.
+[  OK  ] Stopped systemd-modules-load.service - Load Kernel Modules.
+[  OK  ] Stopped systemd-tmpfiles-setup.ser…reate System Files and Directories.
+[  OK  ] Stopped target local-fs.target - Local File Systems.
+[  OK  ] Stopped target local-fs-pre.target…Preparation for Local File Systems.
+[  OK  ] Stopped systemd-udev-trigger.service - Coldplug All udev Devices.
+[  OK  ] Stopped dracut-pre-trigger.service - dracut pre-trigger hook.
+         Stopping systemd-udevd.service - R…ager for Device Events and Files...
+[  OK  ] Stopped tgos-measure-deployment.se…ment's composefs image into PCR 11.
+         Stopping systemd-pcrphase-initrd.service - TPM PCR Barrier (initrd)...
+[  OK  ] Finished initrd-cleanup.service - …aning Up and Shutting Down Daemons.
+[  OK  ] Stopped systemd-udevd.service - Ru…anager for Device Events and Files.
+[  OK  ] Closed systemd-udevd-varlink.socket - udev Varlink Socket.
+[  OK  ] Stopped dracut-pre-udev.service - dracut pre-udev hook.
+[  OK  ] Stopped dracut-cmdline.service - dracut cmdline hook.
+[  OK  ] Stopped dracut-cmdline-ask.service… for additional cmdline parameters.
+         Starting initrd-udevadm-cleanup-db.service - Cleanup udev Database...
+[  OK  ] Stopped systemd-tmpfiles-setup-dev…Create Static Device Nodes in /dev.
+[  OK  ] Stopped systemd-tmpfiles-setup-dev…ic Device Nodes in /dev gracefully.
+[  OK  ] Stopped kmod-static-nodes.service …Create List of Static Device Nodes.
+[  OK  ] Stopped tgos-panic-restart.service…'s health check has passed (D-130).
+[  OK  ] Stopped tgos-rawio-lock.service - …ock, Protected Gaming Mode; D-129).
+[  OK  ] Stopped tgos-initrd-smart.service …A disks before the capability lock.
+[  OK  ] Finished initrd-udevadm-cleanup-db.service - Cleanup udev Database.
+[  OK  ] Stopped systemd-pcrphase-initrd.service - TPM PCR Barrier (initrd).
+[  OK  ] Reached target initrd-switch-root.target - Switch Root.
+[  OK  ] Stopped target tpm2.target - Trusted Platform Module.
+[  OK  ] Finished plymouth-switch-root.service - Plymouth switch root service.
+         Starting initrd-switch-root.service - Switch Root...
+78[!p[  !!  ] Failed to execute /sbin/init
+sh-5.3# 
