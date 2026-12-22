@@ -225,6 +225,18 @@ def test_a_boot_menu_that_back_cannot_turn_round_leaves_the_running_version_coun
     assert pc.menu == ["N", "A"] and pc.env == before
 
 
+def test_a_choice_in_the_boot_menu_does_not_end_a_count_without_a_name():
+    """Only the end of such a count says that the first entry did not work. The older version, chosen by hand before that, stays a choice."""
+    pc = PC({"A": "ok", "O": "ok", "N": "ok"}, ["A", "O"])
+    assert pc.start() == "healthy"
+    pc.names_updates, pc.bootc_silent = False, True
+    pc.shut_down("N")
+    assert pc.start(1) == "healthy" and pc.booted == "A" and pc.menu == ["N", "A"]
+    assert "tgos_left" not in pc.env and not pc.listed
+    pc.shut_down()
+    assert pc.start() == "healthy" and pc.booted == "N"
+
+
 def test_the_moment_without_a_count_is_the_only_gap_left():
     """greenboot clears the count when its check has passed, and `arm-next` starts it again a moment later. A power cut right there that also
     damages the running version leaves it uncounted, as before D-135. The walk finds this gap and no other one."""

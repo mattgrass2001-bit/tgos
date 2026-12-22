@@ -88,7 +88,7 @@ E- numbers are rows of [DEVELOPMENT.md](../DEVELOPMENT.md) section 4, KI- number
 
 | No. | Case | Run | State |
 |---|---|---|---|
-| 5.1 | The wireless keyboard's battery is empty at the disk password | V | **partly**: as 1.2, the prompt waits without a limit |
+| 5.1 | The wireless keyboard's battery is empty at the disk password | V | **partly** (VIRTUAL, E-353): the prompt has no time limit, and after 90 minutes without a key it took the password |
 | 5.2 | A user name with accents, spaces or other scripts, where supported | U | **shown** (UNIT, E-354): the base refuses such account names (`jürgen`, `max muster`, `юзер`), so nobody can choose one; TGOS's programs work in a home folder with such a name, in three locales |
 | 5.3 | Another keyboard layout, and special characters in the disk password | V | **to run** |
 | 5.4 | The language is changed after the installation | U, V | **partly** (UNIT): every shell script of TGOS reads other programs' output in one fixed language, and a test keeps it so. A changed language in a VM is left |

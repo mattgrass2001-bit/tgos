@@ -34,9 +34,9 @@ was started for this record, and nothing ran on a PC.
 | | [grub_real.py](tools/grub_real.py): the simulation's GRUB against the base's own GRUB, menu file and kernel in QEMU ([output](out/grub-real.txt)) | see [below](#the-real-grub) |
 | | [histories_d176.py](tools/histories_d176.py): E-314's random histories with extra packages, pins and three versions ([output](out/histories.txt)) | the same kinds of history are left as before D-176 |
 | | [hibernation_cache.sh](tools/hibernation_cache.sh): what a woken kernel reads of a file that GRUB changed meanwhile ([output](out/hibernation-cache.txt)) | the old value, until `read_afresh` |
-| | [faults.py](tools/faults.py): 80 faults, one at a time, in the program and its units ([output](out/faults.txt)) | all found. The first runs of the versions of the program missed five, and each of the five got a test |
+| | [faults.py](tools/faults.py): 80 faults, one at a time, in the program and its units ([output](out/faults.txt)) | all found. The first runs of the versions of the program missed seven, and each of the seven got a test |
 | | Two independent reviews that ran the program, and the release thread's: [review.md](review.md) | seven findings, six and one, all handled |
-| E-353 | [password_prompt.py](tools/password_prompt.py): TGOS's own kernel and initramfs wait at the disk password ([output](out/password-prompt-short.txt)) | see [below](#the-disk-passwords-prompt) |
+| E-353 | [password_prompt.py](tools/password_prompt.py): TGOS's own kernel and initramfs wait at the disk password ([a minute](out/password-prompt-short.txt), [90 minutes](out/password-prompt.txt)) | see [below](#the-disk-passwords-prompt) |
 | E-354 | Everyday cases: [names.sh](tools/names.sh), user names and home folders with accents, spaces and other scripts ([output](out/names.txt)). [timezone.sh](tools/timezone.sh), a new time zone while the daily update is scheduled, with the image's own systemd ([output](out/timezone.txt)). [older_reads_newer.py](tools/older_reads_newer.py), what older versions read of the files that this one writes ([output](out/older-reads-newer.txt)). [released_files.py](tools/released_files.py), a search of both published 0.1.8 images for keys, tokens and lab settings ([output](out/released-files-0.1.8.txt)). Programs without a journal: `tests/test_edge_units.py` | as wanted; the programs without a journal after KI-226 |
 | E-355 | [key_changes.py](tools/key_changes.py): a lost, a revoked and twice changed update keys, and a registry that answers with old, foreign or cut data, with test keys ([output](out/key-changes.txt)) | see [below](#changed-update-keys) |
 | E-356 | The same walk with PCs on which no version passes the check ([with D-176](out/recovery-walk-216.txt), [now](out/recovery-walk-new.txt)); [greenboot_at_rest.sh](tools/greenboot_at_rest.sh), the base's own greenboot with a failing check at each count ([output](out/greenboot-at-rest.txt)); [grub_real.py](tools/grub_real.py) with counts of -2 and -3 ([output](out/grub-real-at-rest.txt)) | see [below](#a-pc-on-which-no-version-passes-the-check) |
@@ -58,7 +58,9 @@ The first run differed in 29 of 240: 26 times the simulation said "menu" where t
 ### The disk password's prompt
 
 TGOS's own kernel and initramfs, started in QEMU with a small encrypted disk, asked for the password, waited, took it, and mounted the file system behind it
-5 s later. In the first run the prompt waited for a little over a minute ([output](out/password-prompt-short.txt)). A run that waits for 90 minutes is under way.
+5 s later. In the first run the prompt waited for a little over a minute ([output](out/password-prompt-short.txt)), in the second for 90 minutes
+([output](out/password-prompt.txt)). In both the job that waits for the password has no time limit on the console. The limit of 1 min 31 s that the second output
+shows is of the job that waited for the encrypted disk itself, before the prompt.
 
 GRUB's count goes down once, before the prompt, and nothing behind the prompt has a time limit. So a prompt that waits for hours is one start, and
 does not bring the previous version.

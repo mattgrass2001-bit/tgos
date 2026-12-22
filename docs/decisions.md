@@ -5071,6 +5071,9 @@ patched packages (2026-12-22).**
 - **Consequences:**
   - The cost of D-135 is now paid without a shutdown too: four starts in a row that end before greenboot's check bring the previous
     version, whatever ended them.
+  - When greenboot's own count ends without a count of TGOS's beside it (`arm-next` could not write, for example), nothing says that the first
+    entry does not work. It then gets a second whole count: eight starts instead of four until the previous version is the default. The journal
+    of the start before could tell the two cases apart; it is not read, because it may be missing after a power cut, and the cost is bounded.
   - Between greenboot's passing check and `arm-next` nothing is counted, for a moment. A power cut right there that also damages the
     version is not seen. Apart from the limits below, the simulation finds no other gap.
   - Limits that stay: (a) an update that is loaded while a version runs that was chosen by hand and does not pass the check pushes the last working version off

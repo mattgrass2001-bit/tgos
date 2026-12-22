@@ -1301,6 +1301,14 @@ def test_a_left_version_that_is_the_first_entry_gets_no_second_round(fu):
     assert fu.main(["tgos-failed-updates", "unfinalized"]) == 0 and pc.env == env
 
 
+def test_the_first_entry_that_runs_after_an_ended_count_gets_no_new_count(fu):
+    """`first_again` is for the PC that GRUB starts with the second entry. The first one runs here, by a choice in the menu, and greenboot's
+    check of this start says whether it works."""
+    env = {"boot_success": "0", "boot_counter": "-1"}
+    pc = on(fu, PC([d(NEW, booted=True), d(RUNNING)], env))
+    assert fu.main(["tgos-failed-updates", "unfinalized"]) == 0 and pc.env == env
+
+
 def test_a_count_whose_end_would_be_a_left_version_is_taken_away(fu):
     checked(fu)
     pc = on(fu, PC([d(RUNNING, booted=True), d(OLDER)], counted_for(RUNNING) | {"tgos_counted": "running:" + RUNNING, "tgos_left": OLDER}))
