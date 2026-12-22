@@ -1,5 +1,5 @@
-the-stick-is-pulled-out: cases 3.3. VIRTUAL. 2026-12-22 13:25:21Z, tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso (sha256 1c8a40c9d1badce08e94c1bcbc6e69293687cf8286de4c96808bd33a5cd6b5ca), 76bcb0a79d23bc900114105b124d7f1209940d54
-early: pulled out when 0.5 GiB were on the disk, 116 s after the start; after 420 s the PC is still on
+the-stick-is-pulled-out: cases 3.3. VIRTUAL. 2026-12-22 15:48:43Z, tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso (sha256 19b9683116b1bc04767a020ee16313b1592d7724b9dba638e6c71fdd79493386), 4762a3d5fa75bc5c5ff9e912f0b937cd57404e49
+early: pulled out when 0.5 GiB were on the disk, 117 s after the start; after 420 s the PC is still on
 +++ ok: early: the installer stops and says that it cannot read any more
     ~~~~~~~~~~~~~~~~~~~~~~~^^
 
@@ -27,41 +27,41 @@ error: Performing deployment: Importing: Parsing layer blob sha256:7dc1749fac5a4
 
 picture: the-stick-is-pulled-out-early.png
 +++ ok: early: every byte of the other disk is as before
-late: pulled out when 6.1 GiB were on the disk, 211 s after the start; after 420 s the PC is still on
-+++ FAILED: late: the installer stops and says that it cannot read any more
-13:36:59,718 INF ui.lib.space: fs space: 46,38 GiB  needed: 476,84 MiB
-13:36:59,719 DBG simpleline: New signal CloseScreenSignal enqueued with source SummaryHub
-13:36:59,719 DBG simpleline: Closing screen ScreenData(SummaryHub,None,False) from SummaryHub
-13:36:59,719 DBG simpleline: New signal RenderScreenSignal enqueued with source ScreenScheduler
-13:36:59,719 DBG simpleline: Processing screen ScreenData(ProgressSpoke,None,False)
-13:36:59,725 DBG ui.tui.spokes.installation_progress: The installation has started.
+late: pulled out when 6.1 GiB were on the disk, 216 s after the start; after 420 s the PC is still on
++++ ok: late: the installer stops and says that it cannot read any more
+16:00:23,780 INF ui.lib.space: fs space: 46,38 GiB  needed: 476,84 MiB
+16:00:23,781 DBG simpleline: New signal CloseScreenSignal enqueued with source SummaryHub
+16:00:23,781 DBG simpleline: Closing screen ScreenData(SummaryHub,None,False) from SummaryHub
+16:00:23,781 DBG simpleline: New signal RenderScreenSignal enqueued with source ScreenScheduler
+16:00:23,781 DBG simpleline: Processing screen ScreenData(ProgressSpoke,None,False)
+16:00:23,787 DBG ui.tui.spokes.installation_progress: The installation has started.
 
 ==> /tmp/program.log <==
-13:37:05,423 INF program: hwclock: select() to /dev/rtc to wait for clock tick timed out
-13:37:05,426 DBG program: Return code of hwclock: 1
+16:00:30,459 INF program: hwclock: select() to /dev/rtc to wait for clock tick timed out
+16:00:30,460 DBG program: Return code of hwclock: 1
 
 ==> /tmp/anaconda.log <==
-13:37:05,428 INF core.threads: Thread Done: AnaTimeInitThread (140488207746752)
+16:00:30,460 INF core.threads: Thread Done: AnaTimeInitThread (140006461343424)
 
 ==> /tmp/tgos-ks-pre-install.log <==
 TGOS: ostree leaves the boot loader configuration to bootupd (sysroot.bootloader=none)
 
 ==> /tmp/anaconda.log <==
-13:38:46,699 ERR ui.tui: Beim Installieren der Nutzlast ist der folgende Fehler aufgetreten. Dies ist ein schwerwiegender Fehler und die Installation wird abgebrochen.
+16:02:13,800 ERR ui.tui: Beim Installieren der Nutzlast ist der folgende Fehler aufgetreten. Dies ist ein schwerwiegender Fehler und die Installation wird abgebrochen.
 
 The command 'ostree container image deploy --sysroot=/mnt/sysimage --image=/run/install/repo/container --transport=oci' exited with the code 1:
-error: Performing deployment: Importing: failed to invoke method GetRawBlob: open blobs/sha256/95c5ff67bc54639eaaaab932c31711a732f6e2804fa5cd4c486a09144408272d: no such file or directory
+error: Performing deployment: Importing: Parsing layer blob sha256:7154a6d4285f3e6794e47866a750eb7cdc707f6e960fd65e4c54c936fd799746: client error: : Processing tar: Filtering tar stream: unexpected end of file: other error: read /run/install/repo/container/blobs/sha256/7154a6d4285f3e6794e47866a750eb7cdc707f6e960fd65e4c54c936fd799746: input/output error
 
-13:38:46,705 DBG ui.tui.spokes.installation_progress: The installation has finished.
-13:38:46,715 DBG exception: running handleException
+16:02:13,807 DBG ui.tui.spokes.installation_progress: The installation has finished.
+16:02:13,822 DBG exception: running handleException
 picture: the-stick-is-pulled-out-late.png
 +++ ok: late: every byte of the other disk is as before
     TGOS: ostree leaves the boot loader configuration to bootupd (sysroot.bootloader=none)
-the next try, on the disk that was left half written: the installer has finished after 564 s
+the next try, on the disk that was left half written: the installer has finished after 543 s
 +++ ok: the next try, on the disk that was left half written: the installation goes through
 +++ ok: after the next try, the first start: the start is healthy
 +++ ok: after the next try, the first start: tgos status: exit 3
 +++ ok: after the next try, the next start: the start is healthy
 +++ ok: after the next try, the next start: tgos status: exit 3
 +++ ok: every byte of the other disk is as before
-RESULT: FAIL (9 checks passed, 1 failed)
+RESULT: PASS (10 checks passed, 0 failed)
