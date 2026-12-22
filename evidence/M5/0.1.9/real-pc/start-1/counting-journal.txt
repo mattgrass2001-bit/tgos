@@ -1,0 +1,14 @@
+## this start, tgos-failed-updates
+[   20.112117] tgos tgos-failed-updates[4221]: the next starts of 596f905f950be55949e are counted (boot_counter=4): a start that passes greenboot's check ends the count; if none of 4 starts does (a Protected Gaming Mode start that stops, KI-151), GRUB starts the previous version (D-135)
+## the start before, tgos-failed-updates
+-- No entries --
+## this start, the counting units
+[   10.366565] tgos systemd[1]: Starting tgos-count-next-starts.service - TGOS: count the next starts of this version, so that GRUB starts the previous one after starts that stop...
+[   10.370557] tgos systemd[1]: Finished tgos-count-next-starts.service - TGOS: count the next starts of this version, so that GRUB starts the previous one after starts that stop.
+[   19.977461] tgos systemd[1]: Starting tgos-count-after-check.service - TGOS: count the next starts from now on, so that a power cut does not leave the next one uncounted...
+[   20.112117] tgos tgos-failed-updates[4221]: the next starts of 596f905f950be55949e are counted (boot_counter=4): a start that passes greenboot's check ends the count; if none of 4 starts does (a Protected Gaming Mode start that stops, KI-151), GRUB starts the previous version (D-135)
+[   20.116438] tgos systemd[1]: tgos-count-after-check.service: Deactivated successfully.
+[   20.116649] tgos systemd[1]: Finished tgos-count-after-check.service - TGOS: count the next starts from now on, so that a power cut does not leave the next one uncounted.
+## tgos-count-after-check
+inactive
+success

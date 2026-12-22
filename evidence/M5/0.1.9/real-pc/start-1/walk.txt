@@ -1,0 +1,4 @@
+unit: inactive (success), exit 0; runs in this start: 1; the script waited 0 s
+the walk ran from 126.0 s to 161.5 s of this start: 35.4 s; syncs: 65 in 7.1 s, mean 0.109 s
+marked: 2 deployment(s); 'done' line: True; nothing to do: False
+D-226: within its limits (300 s, 1 s per sync)
