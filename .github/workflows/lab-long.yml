@@ -68,8 +68,15 @@ jobs:
           if grep -qx the-end <<<"$names"; then echo "done=yes" >>"$GITHUB_OUTPUT"; exit 0; fi
           last=$(sed -n 's/^part-//p' <<<"$names" | sort -n | tail -1)
           [[ -n $last ]] || exit 0
-          gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n "part-$last" -D "$KEPT"
-          if grep -qx base <<<"$names"; then gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n base -D "$KEPT"; fi
+          get() {                                          # a download of several GB may hang
+            for try in 1 2 3; do
+              if timeout 900 gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n "$1" -D "$KEPT/$1"; then mv "$KEPT/$1"/* "$KEPT/"; rmdir "$KEPT/$1"; return 0; fi
+              echo "try $try of $1 failed"; rm -rf "${KEPT:?}/$1"; sleep 20
+            done
+            return 1
+          }
+          get "part-$last"
+          if grep -qx base <<<"$names"; then get base; fi
           ls -l "$KEPT"
       - name: This part
         if: steps.last.outputs.done != 'yes'
