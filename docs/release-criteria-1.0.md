@@ -204,7 +204,7 @@ The owner's proposal of 2026-12-22, "engineering targets, not official certifica
 |---|---|---|
 | Confirmed P0 defects | 0 unresolved | Open: 6.7's local half (KI-42). The other P0 cases have no known defect, but many are not shown yet |
 | Starts in a row without a fault | 50 | **shown** (VIRTUAL, E-364, [output](../evidence/edge-cases-1.0/vm/fifty-starts.txt)): 50 of 50 protected starts, 36 minutes, each with the expected verdict and no failed unit. No real PC did 50 in a row |
-| Cycles of update and way back | 10 | Ten of ten with the image's real programs (UNIT, E-450). To run in a VM |
+| Cycles of update and way back | 10 | **shown** (VIRTUAL, E-453, [output](../evidence/update-recovery-edges/out/vm/ten-updates-and-ways-back.txt)): ten of ten, each update by `bootc upgrade` and each way back by `ujust tgos-updates back`, with a passed check after all 20 restarts. Also with the image's real programs (UNIT, E-450) |
 | Cycles of sleep and wake-up | 50 | **shown** (VIRTUAL, E-414, [output](../evidence/edge-cases-1.0/vm/fifty-sleeps.txt)): 50 of 50 without a restart between them, each with the expected verdict. A VM has no graphics card and no S3 sleep; the development PC did five of five (PHYSICAL, E-340) |
 | Days without a restart | 7 | To run in a VM, on a PC that stays on |
 | Protected matches per title that is called supported | 10 | Not something the project can run. So no title is called supported on the project's word; [the matrix](game-compatibility-matrix.md) says what was seen |

@@ -108,6 +108,7 @@ KI-252 and KI-253. Some cases ran with KI-254's fix before it had a build: `8a7c
 | 2.12 | Three sleeps with a loaded update, then the restart | The update stays loaded and starts. Before KI-254's fix it did not start | [text](out/vm/sleep-with-a-loaded-update.txt), [before](out/vm/sleep-with-a-loaded-update-before.txt) |
 | 2.13 | A newer release comes during the download | The newest one runs | [text](out/vm/a-release-during-a-download.txt) |
 | 2.11, 11.6 | An update, General mode, a package added and removed, all taken back; the update, back by hand, and the update again | Every step as asked, and healthy | [text](out/vm/zombie-update.txt) |
+| release criterion | Ten updates by `bootc upgrade`, each with a way back by `ujust tgos-updates back` | Each of the 20 restarts ends in the version asked for, with a passed check | [text](out/vm/ten-updates-and-ways-back.txt) |
 
 In the VMs a power cut is a QEMU that is killed, and a sleep is suspend-to-idle for a minute. `tgos status` cannot say `met` in a VM (exit code 3).
 
