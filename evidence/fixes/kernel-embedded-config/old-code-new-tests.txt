@@ -39,6 +39,7 @@ FAILED tests/test_kernel_embedded_config.py::test_a_shim_or_other_pe_without_a_s
 FAILED tests/test_kernel_embedded_config.py::test_a_payload_that_grows_too_large_is_not_unpacked
 FAILED tests/test_kernel_embedded_config.py::test_a_config_inside_that_grows_too_large_is_not_unpacked
 FAILED tests/test_kernel_embedded_config.py::test_a_config_file_that_is_not_the_kernels_is_named
+FAILED tests/test_kernel_embedded_config.py::test_a_line_the_file_holds_twice_is_counted
 FAILED tests/test_kernel_embedded_config.py::test_the_same_lines_with_other_line_ends_are_not_the_same_file
 FAILED tests/test_kernel_embedded_config.py::test_the_gate_stops_an_image_whose_config_file_is_not_its_kernels
 FAILED tests/test_kernel_embedded_config.py::test_the_gate_stops_an_image_whose_kernel_carries_no_config
@@ -47,4 +48,4 @@ FAILED tests/test_kernel_config_gate.py::test_a_kernel_built_otherwise_is_refuse
 FAILED tests/test_kernel_config_gate.py::test_a_kernel_built_otherwise_is_refused[ikconfig-missing]
 FAILED tests/test_kernel_config_gate.py::test_a_registry_kernel_built_otherwise_is_named[not-the-kernels]
 FAILED tests/test_kernel_config_gate.py::test_a_tgos_layer_that_replaces_the_kernel_but_not_its_config_is_named
-46 failed, 200 passed in 3.14s
+47 failed, 200 passed in 3.12s
