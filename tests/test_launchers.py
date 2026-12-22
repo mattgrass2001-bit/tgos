@@ -139,7 +139,7 @@ def test_fortnite_from_epics_own_linux_launcher_is_found(tmp_path):
     rep = report(tmp_path)
     (m,) = rep.listed
     assert (m.id, m.launcher, m.launcher_id, m.fully_installed, m.by_name, m.advice.kind) == ("fortnite", "epic", "Fortnite", True, False, "verified")
-    assert m.through == "Epic Games Launcher for Linux" and "TGOS has not recorded a start of it another way" not in m.advice.text      # Epic's own way
+    assert m.through == G.PROGRAMS["epic-linux"] == "Epic Games Launcher for Linux" and "TGOS has not recorded a start of it another way" not in m.advice.text      # Epic's own way
     assert rep.found and rep.programs == ["Epic Games Launcher for Linux"] and not rep.problems
     assert rep.other_sources == ["~/.local/share/com.epicgames.eglv2/installations.jsonl"]
 
@@ -194,12 +194,15 @@ def test_heroics_stores_gog_amazon_and_games_added_by_hand(tmp_path, base):
     put(h / "nile_config/nile/installed.json", [{"id": "amzn1.adg.product.1", "version": "v", "path": g("Lost Ark"), "size": 1}])
     put(h / "nile_config/nile/library.json", [{"id": "e", "product": {"id": "amzn1.adg.product.1", "title": "Lost Ark"}}])
     put(h / "sideload_apps/library.json", {"games": [
-        {"runner": "sideload", "app_name": "abc123", "title": "The Finals", "install": {"executable": "/x/f.exe", "platform": "Windows"}, "is_installed": True},
+        {"runner": "sideload", "app_name": "abc123", "title": "The Finals", "install": {"executable": put(tmp_path / "f.exe", "").as_posix(), "platform": "Windows"},
+         "folder_name": str(tmp_path), "is_installed": True},
+        {"runner": "sideload", "app_name": "gone", "title": "Once Human", "install": {"executable": "/gone/f.exe", "platform": "Windows"}, "is_installed": True},
+        {"runner": "sideload", "app_name": "never", "title": "Apex Legends", "install": {"platform": "Windows"}, "is_installed": False},
         {"runner": "sideload", "app_name": "web", "title": "Rocket League", "install": {"platform": "Browser"}, "browserUrl": "https://x", "is_installed": True},
         {"runner": "sideload", "app_name": "preset-ubisoft-connect", "title": "Ubisoft Connect", "install": {"platform": "Windows"}, "is_installed": True}]})
     rep = report(tmp_path)
-    assert [(m.id, m.launcher, m.by_name, m.through) for m in rep.listed] == [
-        ("lost-ark", "amazon", True, "Heroic"), ("bannerlord", "gog", False, "Heroic"), ("the-finals", "heroic", True, "Heroic")]
+    assert [(m.id, m.launcher, m.by_name, m.fully_installed) for m in rep.listed] == [
+        ("lost-ark", "amazon", True, True), ("bannerlord", "gog", False, True), ("the-finals", "heroic", True, True), ("once-human", "heroic", True, False)]
     assert rep.not_listed == ["Stardew Valley"] and rep.programs == ["Heroic"] and rep.problems == []         # its folder's name: the title is not cached
 
 
@@ -249,7 +252,7 @@ def test_lutris_games_by_store_and_by_name(tmp_path, data, config):
     assert {(m.id, m.launcher, m.by_name, m.fully_installed) for m in rep.listed} == {
         ("rocket-league", "epic", False, True), ("bannerlord", "gog", False, True), ("league-of-legends", "lutris", True, True),
         ("once-human", "lutris", True, False)}
-    assert rep.not_listed == ["0 A.D.", "Marathon"] and rep.programs == ["Lutris"] and rep.problems == []       # Aleph One's Marathon is not Bungie's of 2026
+    assert rep.not_listed == ["0 A.D."] and rep.unsure == ["Marathon"] and rep.programs == ["Lutris"] and rep.problems == []   # Aleph One's, or Bungie's of 2026
     assert before == (sorted(p.name for p in db.parent.iterdir()), db.read_bytes())                               # nothing written next to it
 
 
@@ -286,11 +289,17 @@ def test_bottles_programs_count_only_when_the_list_knows_them(tmp_path, base):
     put(b / "data.yml", json.dumps({"custom_bottles_path": folder(tmp_path / "more")}))
     third = prefix(tmp_path / "more/third")
     riot_product(third / "drive_c/ProgramData/Riot Games/Metadata", "league_of_legends.live")
-    put(b / "umu/games/1/game.yml", json.dumps({"schema_version": 1, "name": "Genshin Impact", "executable": str(root / "drive_c/x/rl.exe"), "state": "ready"}))
+    put(b / "umu/games/1/game.yml", json.dumps({"schema_version": 1, "name": "Genshin Impact", "executable": str(root / "drive_c/x/rl.exe"), "state": "ready",
+                                                "prefix": {"path": "prefixes/1", "managed": True}}))            # below umu, as Bottles writes it
+    riot_product(prefix(b / "umu/prefixes/1") / "drive_c/ProgramData/Riot Games/Metadata", "bacon.live")
+    moved = prefix(tmp_path / "moved")
+    prefix(b / "bottles/moved")
+    put(b / "bottles/moved/bottle.yml", json.dumps({"Name": "moved", "Path": str(moved), "Custom_Path": True}))
+    riot_product(moved / "drive_c/ProgramData/Riot Games/Metadata", "moved.live")
     rep = report(tmp_path)
     assert {(m.id, m.through) for m in rep.listed} == {("rocket-league", "Bottles"), ("genshin-impact", "Bottles"),
                                                        ("valorant", "Riot Client, in Wine or Proton"), ("league-of-legends", "Riot Client, in Wine or Proton")}
-    assert rep.not_listed == [] and rep.problems == []
+    assert rep.not_listed == ["bacon.live", "moved.live"] and rep.problems == []
 
 
 # --- GOG, itch, Faugus, Steam's shortcuts ---------------------------------------------------------------------------------------------------
@@ -319,7 +328,7 @@ def test_itch_reads_what_butler_has_not_yet_moved_out_of_its_write_ahead_log(tmp
         assert others(lib) == [("itch", "1", "Celeste Classic", True, "itch"), ("itch", "3", "Rocket League", False, "itch")] and lib.problems == []
         assert before == {p.name: p.read_bytes() for p in db.parent.iterdir() if not p.name.endswith("-shm")}
         rep = G.match(lib, real_entries())
-        assert rep.listed == [] and rep.not_listed == ["Celeste Classic", "Rocket League"]       # on itch.io anyone can use any title
+        assert rep.listed == [] and rep.not_listed == ["Celeste Classic"] and rep.unsure == ["Rocket League"]       # on itch.io anyone can use any title
     finally:
         con.close()
 
@@ -349,7 +358,10 @@ def test_steam_shortcuts_count_only_when_the_list_knows_them(tmp_path):
     shortcuts(root, ("War Thunder", exe), ("Some editor", exe), ("Genshin Impact", str(tmp_path / "gone.exe")), ("Marathon", exe), ("Epic Games", exe))
     rep = report(tmp_path)
     assert [(m.id, m.through, m.by_name) for m in rep.listed] == [("war-thunder", "a shortcut you added to Steam", True)] and rep.not_listed == []
-    assert rep.problems == []
+    assert rep.unsure == ["Marathon"] and rep.problems == []
+    f = shortcuts(root, ("Fortnite", "/usr/bin/env"), ("Halo Infinite", exe))                      # streamed from the web: not on this PC
+    f.write_bytes(f.read_bytes().replace(b"LaunchOptions\0\0", b"LaunchOptions\0--app=https://www.xbox.com/play/launch/x\0"))
+    assert not report(tmp_path).listed
 
 
 def test_prefixes_of_steams_shortcuts_are_read_and_those_of_steam_games_are_not(tmp_path):
@@ -537,7 +549,7 @@ def test_cli_find_says_whether_the_game_is_installed_and_with_what(user, capsys,
     rc, out, _ = run(capsys, "--home", str(tmp_path), "--find", "counter strike")
     assert rc == 0 and "Installed on this PC: Steam." in out and "On this PC: played through Counter-Strike 2." in out
     assert "Installed on this PC, and not on TGOS's list: Counter-Strike 1.6" in out
-    assert "On this PC, not fully installed: Lutris" in run(capsys, "--home", str(tmp_path), "--find", "once human")[1]
+    assert f"On this PC, {G.NOT_WHOLE}: Lutris" in run(capsys, "--home", str(tmp_path), "--find", "once human")[1]
     assert "On this PC" not in run(capsys, "--home", str(tmp_path), "--find", "fortnite")[1].replace("Installed on this PC", "On this PC")
     d = json.loads(run(capsys, "--home", str(tmp_path), "--find", "counter", "--json")[1])
     assert {g["id"]: (g["installed"] or {}).get("through") for g in d["found"]} == {"counter-strike-2": "", "counter-strike-2-faceit": ""}
@@ -565,3 +577,211 @@ def test_the_windows_precheck_needs_no_other_reader():
             "G.match(G.read_library(Path('/nonexistent'), roots=[], other_launchers=False), []); print('ok')")
     r = subprocess.run([sys.executable, "-c", code], env={**os.environ, "PYTHONPATH": str(Path(G.__file__).parents[1])}, capture_output=True, text=True)
     assert r.stdout == "ok\n", r.stderr
+
+
+# --- the independent review's findings (evidence/games/launchers-2026-12-22/review.md) -------------------------------------------------------------
+def test_r1_a_slow_launcher_does_not_cost_steams_games(tmp_path, monkeypatch):
+    from tgos.dashboard import sources as S
+    assert L.READ_SECONDS <= S.LIBRARY_SECONDS / 2
+    manifest(steam(tmp_path), 1245620, "ELDEN RING")
+    monkeypatch.setattr(L, "read_lutris", lambda r: time.sleep(3))
+    lib, note = S.read_library_in_time(str(tmp_path), seconds=1)
+    assert [a.name for a in lib.apps] == ["ELDEN RING"] and lib.folders == ["~/.local/share/Steam"] and "Only Steam's games are shown" in note
+    monkeypatch.undo()
+    lib, note = S.read_library_in_time(str(tmp_path), seconds=30)
+    assert [a.name for a in lib.apps] == ["ELDEN RING"] and note == ""
+
+
+def test_r2_the_newer_epic_launcher_for_windows_in_a_prefix(tmp_path):
+    root = prefix(tmp_path / ".wine")
+    base = root / "drive_c/users/steamuser/AppData/Local/com.epicgames.eglv2"
+    where = lambda n: (folder(root / "drive_c/Epic" / n), f"C:\\Epic\\{n}")[1]  # noqa: E731
+    space = "9773aa1aa54f4f7b80e44bef04986cea"
+    records = [epic_record(1, "Fortnite", where("Fortnite"), namespace="fn"), epic_record(2, "0" * 32, where("xyz"), namespace="other"),
+               epic_record(3, "Gone", "C:\\Epic\\Gone"), {**epic_record(4, "x", where("x")), "installationId": "overlay"}, epic_record(5, "1" * 32, where("dbd"))]
+    put(base / "installations.jsonl", "".join(json.dumps(r) + "\n" for r in records))
+    app = lambda space, art, title, name: {"recordType": "APPLICATION", "relationshipId": f"{space}:{'a' * 32}:{art}", "title": title, "appId": {"appName": name}}  # noqa: E731
+    put(base / "cache/prod/account/0123/library-cache.json", {"data": [{"records": [app("other", "0" * 32, "Alan Wake 2", "Heron"), 5,
+                                                                                    app("ns", "1" * 32, "Dead by Daylight", "Brill")]}]})
+    rep = report(tmp_path)
+    assert [(m.id, m.launcher_id, m.through) for m in rep.listed] == [("fortnite", "Fortnite", G.PROGRAMS["epic-wine"]), ("dead-by-daylight", "Brill", G.PROGRAMS["epic-wine"])]
+    assert rep.not_listed == ["Alan Wake 2", "Gone"] and rep.problems == [] and space not in str(rep.to_dict())
+
+
+def test_r3_a_game_that_lutris_imported_is_there_only_if_its_launcher_says_so(tmp_path):
+    root = prefix(tmp_path / "Games/epic", reg_section(UNINSTALL + "x", DisplayName="The Sims™ 4", Publisher="Electronic Arts", InstallLocation="C:\\Sims"))
+    folder(root / "drive_c/Sims")
+    items = root / "drive_c/ProgramData/Epic/EpicGamesLauncher/Data/Manifests"
+    epic_item(items, "A", AppName="Sugar", DisplayName="Rocket League", InstallLocation="Z:" + folder(tmp_path / "rl"))
+    row = lambda name, service, sid: {"name": name, "service": service, "service_id": sid, "directory": str(root), "config": json.dumps({"game": {"prefix": str(root)}})}  # noqa: E731
+    lutris(tmp_path, row("Rocket League", "egs", "Sugar"), row("Fortnite", "egs", "Fortnite"), row("The Sims 4", "ea_app", "123"), row("FOR HONOR", "ubisoft", "space"))
+    rep = report(tmp_path)
+    assert {(m.id, m.fully_installed) for m in rep.listed} == {("rocket-league", True), ("fortnite", False), ("for-honor", False)}
+    assert rep.not_listed == ["The Sims™ 4"]                                                             # once, from the EA app's own entry
+
+
+def test_r3_a_lutris_game_whose_program_is_gone_and_the_dashboard_says_so(tmp_path):
+    from test_games_library import dashboard
+    lutris(tmp_path, {"name": "League of Legends", "directory": "", "config": "game:\n  exe: /gone/League.exe\n"},
+           {"name": "War Thunder", "runner": "linux", "config": f"game:\n  exe: {put(tmp_path / 'wt/launcher', '')}\n"})
+    rep = report(tmp_path)
+    assert {(m.id, m.fully_installed) for m in rep.listed} == {("league-of-legends", False), ("war-thunder", True)}
+    gv = dashboard(read(tmp_path)).games
+    assert {g.id: g.whole for g in gv.items if g.on_this_pc} == {"league-of-legends": False, "war-thunder": True}
+    assert gv.library.message.startswith("2 of the 2 games found on this PC are on")
+
+
+def test_r4_a_game_found_only_in_the_registry_is_found(user, capsys, tmp_path):  # noqa: F811
+    root = prefix(tmp_path / ".wine", reg_section(INSTALLS + "635", InstallDir="C:/R6"))
+    folder(root / "drive_c/R6")
+    rc, out, _ = run(capsys, "--home", str(tmp_path))
+    assert rc == 0 and "Read: Ubisoft Connect, in Wine or Proton." in out and "No game library" not in out
+    prefix(tmp_path / ".wine", user=reg_section(UNINSTALL.replace("Wow6432Node\\", "") + "r", DisplayName="Roblox"))
+    rc, out, _ = run(capsys, "--home", str(tmp_path))
+    assert rc == 0 and "Read: a Windows program in Wine or Proton." in out
+
+
+def test_r5_a_name_that_says_too_little_is_not_called_unknown(user, capsys, tmp_path):  # noqa: F811
+    lutris(tmp_path, {"name": "Rust"}, {"name": "Squad"}, {"name": "Stardew Valley"})
+    out = run(capsys, "--home", str(tmp_path))[1]
+    assert f"{G.UNSURE}:\n  Rust; Squad\n" in out and "Not on TGOS's list (1)" in out
+    out = run(capsys, "--home", str(tmp_path), "--find", "rust")[1]
+    assert "TGOS cannot tell whether it is this game" in out and "not on TGOS's list" not in out
+
+
+def test_r8_epic_games_that_another_launcher_installs_for_heroic(tmp_path):
+    h = heroic(tmp_path)
+    put(h / "legendaryConfig/legendary/third-party-installed.json", [["f9b5d1f1a85e4a63acd3a4471cafed29", "Windows"], ["abc", "Windows"], "x", []])
+    put(h / "legendaryConfig/legendary/metadata/abc.json", {"app_name": "abc", "app_title": "FOR HONOR™", "metadata": {"namespace": "sundrop"}})
+    root = prefix(tmp_path / "p", reg_section(INSTALLS + "5487", InstallDir="C:/rr"))
+    folder(root / "drive_c/rr")
+    put(h / "GamesConfig/abc.json", {"abc": {"winePrefix": str(root)}})
+    rep = report(tmp_path)
+    assert {(m.id, m.launcher, m.by_name) for m in rep.listed} == {("skull-and-bones", "epic", False), ("for-honor", "epic", False), ("riders-republic", "ubisoft", False)}
+
+
+@pytest.mark.parametrize("content, why", [
+    (b"a: &a {x: 1}\nb: {<<: [*a, *a]}", "merge keys"), (b"External_Programs: {" + b"a: 1, " * 60000 + b"}", "too large"), (b"[" * 500, "nested deeper")])
+def test_r9_a_small_yaml_file_cannot_fill_the_memory(tmp_path, content, why):
+    p = put(tmp_path / "x.yml", content)
+    with pytest.raises(G.VdfError, match=why):
+        L.read_yaml(p)
+
+
+def test_r9_a_database_cannot_fill_the_memory_and_long_lists_are_quick(tmp_path):
+    db = tmp_path / L.LUTRIS_DATA[0] / "pga.db"
+    db.parent.mkdir(parents=True)
+    con = sqlite3.connect(db)
+    con.execute("CREATE VIEW games AS SELECT printf('%.*c', 200000000, 'x') AS name, 1 AS installed, 'wine' AS runner")
+    con.commit()
+    con.close()
+    lib = read(tmp_path)
+    assert lib.others == [] and "not a readable database" in lib.problems[0]
+    db.unlink()
+    epic_linux(tmp_path, *(epic_record(i, f"app{i}", "/x") for i in range(4000)))
+    start = time.monotonic()
+    assert len(read(tmp_path).others) == 4000 and time.monotonic() - start < 3
+
+
+def test_r12_only_epics_own_linux_launcher_gets_no_note(tmp_path):
+    for program in G.PROGRAMS:
+        lib = G.Library(others=[G.OtherApp("epic", "Fortnite", "Fortnite", through=program)])
+        (m,) = G.match(lib, real_entries()).listed
+        assert ("another way" in m.advice.text) == (program != "epic-linux")
+
+
+@pytest.mark.parametrize("service, store, runner", [("zoomplatform", "zoom", "wine"), ("humblebundle", "humble", "linux"), ("itchio", "itch", "linux"),
+                                                    ("amazon", "amazon", "wine"), ("steamwindows", "steam", "wine"), ("ea_app", "ea", "wine"), ("ubisoft", "ubisoft", "wine")])
+def test_r13_lutris_store_names(tmp_path, service, store, runner):
+    lutris(tmp_path, {"name": "Rust", "service": service, "service_id": "252490", "runner": runner})
+    lib = read(tmp_path)
+    assert [(o.launcher, o.id) for o in lib.others] == [(store, "252490")]
+    assert [m.id for m in G.match(lib, real_entries()).listed] == (["rust"] if store in ("steam", "amazon", "ea", "ubisoft") else [])
+
+
+@pytest.mark.parametrize("store, installed, cache", L.HEROIC_STORES)
+def test_r18_each_of_heroics_stores(tmp_path, store, installed, cache):
+    h = heroic(tmp_path)
+    put(h / installed, {"installed": [{"appName": "1245620", "install_path": folder(tmp_path / "x")}]})
+    put(h / f"store_cache/{cache}_library.json", {"games": [{"app_name": "1245620", "title": "Some Title"}]})
+    lib = read(tmp_path)
+    assert others(lib) == [(store, "1245620", "Some Title", True, "heroic")]
+    if store == "steam":                                                      # a Steam game is found once, also when Steam lists it too
+        manifest(steam(tmp_path), 1245620, "ELDEN RING")
+        rep = report(tmp_path)
+        assert [(m.id, m.through) for m in rep.listed] == [("elden-ring", "")] and rep.games_listed == 1 and rep.other_launchers == []
+
+
+def test_r18_heroics_itch_games_and_a_folder_of_ones_own(tmp_path):
+    con = butler(heroic(tmp_path) / "itchio_config/butler.db", (7, "A Game", "game", tmp_path / "gone/a"))
+    con.execute("UPDATE caves SET custom_install_folder = ?", (folder(tmp_path / "own"),))
+    con.commit()
+    con.close()
+    assert others(read(tmp_path)) == [("itch", "7", "A Game", True, "heroic")]
+
+
+def test_r18_small_things_in_a_prefix(tmp_path):
+    """GOG Galaxy's folder, an add-on that has a task of its own, a text value that Windows expands, a game's prefix found by its program."""
+    root = prefix(tmp_path / "deep/prefix", reg_section(INSTALLS + "569", InstallDir="C:/fh").replace('"InstallDir"="', '"InstallDir"=str(2):"'),
+                  reg_section(UNINSTALL + "u", DisplayName="Ubisoft Connect"), reg_section(UNINSTALL + "h", DisplayName="Epic Games Launcher"))
+    folder(root / "drive_c/fh")
+    game = root / "drive_c/Program Files (x86)/GOG Galaxy/Games/B"
+    put(game / "goggame-1.info", {"gameId": "1", "rootGameId": "1564781494", "name": "DLC", "playTasks": [{}]})
+    put(game / "goggame-2.info", {"gameId": "1564781494", "rootGameId": "1564781494", "name": "B", "playTasks": [{}]})
+    exe = put(root / "drive_c/x/game.exe", "")
+    put(heroic(tmp_path) / "sideload_apps/library.json", {"games": [{"app_name": "a", "title": "Mine", "install": {"executable": str(exe), "platform": "Windows"}}]})
+    rep = report(tmp_path)
+    assert {m.id for m in rep.listed} == {"for-honor", "bannerlord"} and rep.not_listed == ["Mine"] and rep.unsure == []
+    assert L.wine_root(tmp_path / "deep") == root and [o.id for o in read(tmp_path).others if o.launcher == "windows"] == []
+
+
+def test_r15_a_journal_that_goes_while_it_is_copied_and_one_that_stays(tmp_path, monkeypatch):
+    db = lutris(tmp_path, {"name": "League of Legends"})
+    journal = put(db.with_name("pga.db-journal"), b"x" * 600)
+    real = G.read_small
+    calls = []
+
+    def small(path, *a):
+        if path == journal and not calls:
+            calls.append(path)
+            journal.unlink()                                                 # the change was complete in this moment
+        return real(path, *a)
+
+    monkeypatch.setattr(G, "read_small", small)
+    lib = read(tmp_path)
+    assert calls and [o.name for o in lib.others] == ["League of Legends"] and lib.problems == []
+    monkeypatch.undo()
+    db.unlink()
+    con = sqlite3.connect(db, isolation_level=None)                          # a change that the launcher has begun and not finished: the old state counts
+    con.execute(f"CREATE TABLE games ({LUTRIS_COLUMNS})")
+    con.execute("INSERT INTO games (name, slug, runner, installed) VALUES ('League of Legends', 'lol', 'wine', 1)")
+    con.execute("PRAGMA cache_size=1")
+    con.execute("BEGIN EXCLUSIVE")
+    con.execute("UPDATE games SET installed = 0")
+    con.execute("CREATE TABLE filler (x)")
+    con.executemany("INSERT INTO filler VALUES (?)", [("y" * 3000,)] * 200)
+    try:
+        assert journal.stat().st_size > 512
+        assert [o.name for o in read(tmp_path).others] == ["League of Legends"]
+    finally:
+        con.execute("ROLLBACK")
+        con.close()
+
+
+def test_a_folder_name_that_is_no_unicode_is_shown_with_a_sign(tmp_path):
+    path = tmp_path / "GOG Games"
+    path.mkdir()
+    os.mkdir(os.fsencode(path) + b"/caf\xe9")
+    put(Path(os.fsdecode(os.fsencode(path) + b"/caf\xe9")) / "goggame-5.info", {"gameId": "5", "playTasks": [{}]})
+    assert report(tmp_path).not_listed == ["caf?"]
+
+
+def test_the_windows_precheck_reads_epics_newer_list(tmp_path):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("precheck", Path(__file__).resolve().parents[1] / "tools/check-windows-pc.py")
+    M = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(M)
+    put(tmp_path / "eglv2/installations.jsonl", json.dumps(epic_record(1, "Fortnite", folder(tmp_path / "Fortnite"))) + "\n")
+    rep = G.match(M.read_games({"epic_log": str(tmp_path / "eglv2")}, tmp_path), real_entries())
+    lines, counts = M.assess_games(rep)
+    assert counts["verified"] == 1 and any("Fortnite (anti-cheat" in x for x in lines) and "another way" not in rep.listed[0].advice.text

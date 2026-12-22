@@ -295,7 +295,7 @@ def test_dashboard_puts_your_games_first_with_the_same_advice(tmp_path):
     assert lib.read and lib.steam_found and lib.installed == ["counter-strike-2", "apex-legends", "counter-strike-2-faceit"]
     # FACEIT is a way of playing Counter-Strike 2, not a third installed game (prover finding 4)
     assert lib.games_listed == 2 and lib.not_listed == ["Stardew Valley"]
-    assert lib.message == "2 of your 3 installed games are on TGOS's list of games with an anti-cheat."
+    assert lib.message == "2 of the 3 games found on this PC are on TGOS's list of games with an anti-cheat."
     # the rest keep the list's order
     rest = [g.id for g in gv.items if not g.on_this_pc]
     assert rest == [e["id"] for e in real_entries() if e["id"] not in ("counter-strike-2", "apex-legends", "counter-strike-2-faceit")]
@@ -474,7 +474,7 @@ def test_f5_a_library_that_blocks_does_not_hold_up_the_window(monkeypatch):
 
     from tgos.dashboard import sources
     gate = threading.Event()
-    monkeypatch.setattr(G, "read_library", lambda home: gate.wait(5) or G.Library())
+    monkeypatch.setattr(G, "read_library", lambda home, **kw: gate.wait(5) or G.Library())
     t0 = _time.monotonic()
     lib, note = sources.read_library_in_time("/nowhere", seconds=0.2)
     assert lib is None and "took longer than 0.2 s" in note and _time.monotonic() - t0 < 2

@@ -16,8 +16,9 @@ be read is one line in `problems`, never an exception.
   Wine and Proton prefixes            what the Windows launchers in them installed: the Epic Games Launcher, the Riot Client, Battle.net,
                                       Ubisoft Connect, the EA app, GOG, and other programs that entered themselves in Windows's list
 
-A prefix is read when one of the programs above names it, when it is Steam's folder for a shortcut, or when it lies in a default place of
-wine or umu. TGOS does not search the disk for prefixes (D-046's objection to them, answered in D-200).
+A prefix is read when Lutris, Bottles or Faugus Launcher names it, when Heroic names it for a game added by hand or for one that Epic sold and
+another launcher installs, when it is Steam's folder for a shortcut, or when it lies in a default place of wine, umu or Faugus. TGOS does not
+search the disk for prefixes (D-046's objection to them, answered in D-200). The prefix of a Steam game is not read.
 """
 from __future__ import annotations
 
@@ -28,20 +29,24 @@ import re
 import struct
 import tempfile
 import time
+from dataclasses import replace
 from pathlib import Path
 
 from . import games as G
 from .games import Library, OtherApp, VdfError, clean
 
 READ_SECONDS = 1.5                      # for everything in read_all(): the dashboard gives all libraries 3 s (tgos.dashboard.sources)
-MAX_LOG_BYTES = 16 * 1024 * 1024        # Epic's log is appended to between two clean-ups
 MAX_DB_BYTES = 64 * 1024 * 1024
-MAX_REG_BYTES = 64 * 1024 * 1024        # a real system.reg is 3 to 6 MB
+MAX_DB_VALUE = 1024 * 1024              # one text or row of a database
+MAX_REG_BYTES = 32 * 1024 * 1024        # a real system.reg is 3 to 6 MB
+MAX_YAML_BYTES = 256 * 1024
 MAX_PREFIXES = 500
 MAX_YAML_DEPTH = 64
+MAX_NAME = 1000
 FIRST_SHORTCUT_ID = 2 ** 31             # Steam gives a shortcut to a program that is not from Steam an id with the highest of 32 bits set
 
 HEROIC = (".config/heroic", ".var/app/com.heroicgameslauncher.hgl/config/heroic")
+EPIC_WINDOWS = "AppData/Local/com.epicgames.eglv2"        # below drive_c/users/<user>
 EPIC_LINUX = (".local/share/com.epicgames.eglv2", ".var/app/com.epicgames.launcher/data/com.epicgames.eglv2")
 LUTRIS_DATA = (".local/share/lutris", ".var/app/net.lutris.Lutris/data/lutris")
 LUTRIS_CONFIG = (".config/lutris", ".var/app/net.lutris.Lutris/config/lutris")
@@ -72,6 +77,8 @@ class Reader:
         self.home, self.lib, self.problems = home, lib, problems
         self.end = time.monotonic() + seconds
         self.prefixes: dict[str, Path] = {}          # resolved path -> the prefix (the folder that holds drive_c)
+        self.claims: list[tuple[OtherApp, str]] = []   # a game that Lutris imported from a Windows launcher, and the key of its prefix
+        self.found_in: dict[str, list[OtherApp]] = {}  # the key of a prefix that was read -> the games of the launchers in it
 
     def tick(self) -> None:
         if time.monotonic() > self.end:
@@ -87,14 +94,37 @@ class Reader:
             self.lib.programs.append(program)
 
     def add(self, store: str, app_id: str, name: str, through: str, installed: bool = True, **kw) -> None:
+        self.tick()
         app_id, name = clean(app_id, 120), clean(name, 120)
         if app_id:
             G._add_other(self.lib, OtherApp(store, app_id, name or app_id, installed, through, **kw), self.problems)
 
-    def add_prefix(self, path) -> None:
+    def add_prefix(self, path) -> str | None:
+        """Remember a prefix to read later; its key, or None when there is none at this path."""
+        self.tick()
         root = wine_root(path)
-        if root is not None and len(self.prefixes) < MAX_PREFIXES:
-            self.prefixes.setdefault(G._key(root), root)
+        if root is None:
+            return None
+        key = G._key(root)
+        if key in self.prefixes or len(self.prefixes) < MAX_PREFIXES:
+            self.prefixes.setdefault(key, root)
+        return key
+
+    def claim(self, app: OtherApp, key: str | None) -> None:
+        """A game that a program imported from a Windows launcher. The program is not told when that launcher removes the game, so the
+        launcher's own list in the prefix decides (settle)."""
+        if key is None:
+            G._add_other(self.lib, app, self.problems)
+        else:
+            self.claims.append((app, key))
+
+    def settle(self) -> None:
+        for app, key in self.claims:
+            games = self.found_in.get(key)                      # None: the prefix was not read, so the program's word counts
+            if games is None:
+                G._add_other(self.lib, app, self.problems)
+            elif not any(o.launcher == app.launcher and (o.id == app.id or G.name_key(o.name) == G.name_key(app.name)) for o in games):
+                G._add_other(self.lib, replace(app, fully_installed=False), self.problems)
 
     def json(self, path: Path):
         """The file's JSON, or None when it is not there (or, with a problem, when it cannot be read)."""
@@ -131,9 +161,9 @@ class Reader:
 # small helpers
 # --------------------------------------------------------------------------------------------------------------
 def text(value) -> str:
-    """A string, or a whole number as text (ids are written both ways); else ''."""
+    """A string (no longer than any name or id), or a whole number as text (ids are written both ways); else ''."""
     if isinstance(value, str):
-        return value.strip()
+        return value[:MAX_NAME].strip()
     return str(value) if isinstance(value, int) and not isinstance(value, bool) and abs(value) < 10 ** 18 else ""
 
 
@@ -153,6 +183,15 @@ def there(value) -> bool:
     """Is the game's folder still there? A launcher's list that names no absolute path says nothing about it: then True, as the list says."""
     path = local_path(value)
     return path is None or is_dir(path)
+
+
+def exists(value) -> bool:
+    """Is the program there? As there(), for a file."""
+    path = value if isinstance(value, Path) else local_path(value)
+    try:
+        return path is None or path.exists()
+    except OSError:
+        return False
 
 
 def dicts(value) -> list[dict]:
@@ -194,12 +233,13 @@ def windows_path(root: Path, value) -> Path | None:
 
 def read_yaml(path: Path):
     """A launcher's small YAML file. PyYAML builds nested values with recursion, and its fast C loader ends the whole program when they are
-    nested tens of thousands deep; so the nesting is counted first, on the parser's events, which needs no recursion."""
+    nested tens of thousands deep; and it copies what a merge key ("<<") names, so a few hundred bytes can fill the memory. So both are
+    looked for first, on the parser's events, which needs no recursion."""
     try:
         import yaml
     except ImportError:
         raise VdfError("PyYAML is not installed") from None
-    raw = G.read_small(path)
+    raw = G.read_small(path, MAX_YAML_BYTES)
     loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
     depth = 0
     try:
@@ -210,8 +250,10 @@ def read_yaml(path: Path):
                     raise VdfError(f"nested deeper than {MAX_YAML_DEPTH} levels")
             elif isinstance(event, (yaml.MappingEndEvent, yaml.SequenceEndEvent)):
                 depth -= 1
+            elif isinstance(event, yaml.ScalarEvent) and (event.value == "<<" or (event.tag or "").endswith("merge")):
+                raise VdfError("uses merge keys, which no launcher writes")
         return yaml.load(raw, Loader=loader)
-    except (yaml.YAMLError, ValueError, TypeError, RecursionError) as exc:      # ValueError: a date such as 2026-13-45
+    except (yaml.YAMLError, ValueError, TypeError, RecursionError, MemoryError) as exc:      # ValueError: a date such as 2026-13-45
         if isinstance(exc, VdfError):
             raise
         raise VdfError(f"not YAML: {G._short(' '.join(str(exc).split()))}") from None
@@ -237,12 +279,17 @@ def database(path: Path, seconds: float):
     with tempfile.TemporaryDirectory(prefix="tgos-games-") as tmp:
         copy = Path(tmp) / "copy.db"
         parts = [(path, copy)] + [(path.with_name(path.name + end), Path(tmp) / f"copy.db{end}") for end in ("-journal", "-wal")]
-        for _ in range(3):                                     # again when the launcher wrote while it was copied
+        for attempt in range(5):                               # again when the launcher wrote while it was copied
             before = [_stamp(src) for src, _ in parts]
-            for src, dst in parts:
-                dst.unlink(missing_ok=True)
-                if src == path or _stamp(src):
-                    dst.write_bytes(G.read_small(src, MAX_DB_BYTES))
+            try:
+                for src, dst in parts:
+                    dst.unlink(missing_ok=True)
+                    if src == path or _stamp(src):
+                        dst.write_bytes(G.read_small(src, MAX_DB_BYTES))
+            except VdfError:                                   # a -journal that was there a moment ago is gone when its change is complete
+                if attempt == 4 or before == [_stamp(src) for src, _ in parts]:
+                    raise
+                continue
             if before == [_stamp(src) for src, _ in parts]:
                 break
         try:
@@ -250,6 +297,7 @@ def database(path: Path, seconds: float):
             try:
                 con.text_factory = lambda b: b.decode("utf-8", "replace")
                 con.row_factory = sqlite3.Row
+                con.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, MAX_DB_VALUE)
                 con.execute("PRAGMA trusted_schema=OFF")
                 stop = time.monotonic() + seconds              # a view in a made-up file could count forever
                 con.set_progress_handler(lambda: time.monotonic() > stop, 10000)
@@ -260,51 +308,33 @@ def database(path: Path, seconds: float):
             raise VdfError(f"not a readable database: {G._short(str(exc))}") from None
 
 
+def table(r: Reader, con, query: str) -> list[dict]:
+    """The rows of a query, at most MAX_OTHER, with a look at the clock at each."""
+    rows = []
+    for row in con.execute(query):
+        r.tick()
+        rows.append(dict(row))
+        if len(rows) >= G.MAX_OTHER:
+            break
+    return rows
+
+
 # --------------------------------------------------------------------------------------------------------------
 # the Epic Games Launcher for Linux
 # --------------------------------------------------------------------------------------------------------------
 def read_epic_linux(r: Reader) -> None:
-    """Epic's own launcher for Linux (December 2026) appends one JSON object per change to installations.jsonl: a header line first, then for
-    an installation its installationId, artifactId (the AppName), namespace, dir, complete and, once a version is there, version. The last
-    line of an installationId counts. The format was read from the file of one real PC and from the launcher's own strings
-    (evidence/games/launchers-2026-12-22/); `deleted` was seen in the strings only."""
+    """Epic's own launcher for Linux (tgos.games.read_epic_log; the Windows one in a prefix is read by read_prefix)."""
     for rel in EPIC_LINUX:
-        path = r.home / rel / "installations.jsonl"
         r.tick()
-        try:
-            if not path.is_file():
-                continue
-            lines = G.read_small(path, MAX_LOG_BYTES).split(b"\n")
-        except (OSError, VdfError) as exc:
-            r.problem(path, exc)
-            continue
-        r.source(path, "epic-linux")
-        state: dict[str, dict] = {}
-        broken = 0
-        for i, line in enumerate(lines):
-            if not line.strip():
-                continue
-            try:
-                record = json.loads(line)
-            except (ValueError, RecursionError):
-                broken += i < len(lines) - 1                   # the last line may be half written
-                continue
-            key = record.get("installationId") if isinstance(record, dict) else None
-            if not isinstance(key, str) or not key:
-                continue                                       # the header, or a record of another kind
-            if record.get("deleted"):
-                state.pop(key, None)
-            else:
-                state[key] = {**state.get(key, {}), **record}
-        if broken:
-            r.problem(path, f"{broken} lines are not JSON; the others were read")
-        for game in state.values():
-            app, where = text(game.get("artifactId")), game.get("dir")
-            if not app or text(game.get("parentInstallationId")) or game.get("isFab") is True or app.startswith("UE_"):
-                continue                                       # an add-on, an asset of Epic's Fab shop, or Unreal Engine
-            folder = local_path(where)
-            r.add("epic", app, folder.name if folder else "", "epic-linux", there(where) and (game.get("complete") is not False or bool(text(game.get("version")))),
-                  namespace=clean(text(game.get("namespace")), 120))
+        if is_dir(r.home / rel):
+            read_epic_log(r, r.home / rel, "epic-linux")
+
+
+def read_epic_log(r: Reader, folder: Path, program: str, local=None) -> None:
+    before = len(r.lib.other_sources)
+    G.read_epic_log(folder, r.lib, r.problems, program, local, r.tick)
+    if len(r.lib.other_sources) > before:
+        r.source(folder / G.EPIC_LOG, program)
 
 
 # --------------------------------------------------------------------------------------------------------------
@@ -355,17 +385,41 @@ def read_heroic(r: Reader) -> None:
         if data is not None:
             r.source(base / "sideload_apps/library.json", "heroic")
             for g in dicts(data.get("games") if isinstance(data, dict) else None):
-                app, install = text(g.get("app_name")), g.get("install") if isinstance(g.get("install"), dict) else {}
+                app, name, install = text(g.get("app_name")), text(g.get("title")), g.get("install") if isinstance(g.get("install"), dict) else {}
                 if not app or install.get("platform") == "Browser" or g.get("is_installed") is False:
                     continue
-                if re.fullmatch(r"[A-Za-z0-9._-]{1,100}", app):          # the prefix of a preset holds that launcher's games
-                    config = r.json(base / "GamesConfig" / f"{app}.json")
-                    config = config.get(app) if isinstance(config, dict) else None
-                    r.add_prefix(config.get("winePrefix") if isinstance(config, dict) else None)
-                r.add_prefix(prefix_of(install.get("executable")))
-                if text(g.get("title")) and not is_launcher(text(g.get("title"))):
-                    r.add("heroic", app, text(g.get("title")), "heroic")
+                exe, folder = install.get("executable"), g.get("folder_name")
+                key = heroic_prefix(r, base, app) or r.add_prefix(prefix_of(exe))        # a preset's prefix holds the games of its launcher
+                store = HEROIC_PRESETS.get(text(g.get("sourcePresetId")))
+                if not name or is_launcher(name):
+                    continue
+                if store and text(g.get("storeGameId")):                 # Heroic found it in the prefix of that launcher, and does not look again by itself
+                    r.claim(OtherApp(store, clean(text(g["storeGameId"]), 120), clean(name, 120), exists(exe) and there(folder), "heroic"), key)
+                else:
+                    r.add("heroic", app, name, "heroic", exists(exe or None) and there(folder or None))
+        data = r.json(base / "legendaryConfig/legendary/third-party-installed.json")      # Epic games that the EA app or Ubisoft Connect installs
+        if isinstance(data, list):
+            r.source(base / "legendaryConfig/legendary/third-party-installed.json", "heroic")
+            for pair in data[:G.MAX_OTHER]:
+                app = text(pair[0]) if isinstance(pair, list) and pair else ""
+                if app:
+                    meta = r.json(base / "legendaryConfig/legendary/metadata" / f"{app}.json") if PLAIN_NAME.fullmatch(app) else None
+                    meta = meta if isinstance(meta, dict) else {}
+                    space = meta["metadata"].get("namespace") if isinstance(meta.get("metadata"), dict) else None
+                    heroic_prefix(r, base, app)
+                    r.add("epic", app, text(meta.get("app_title")), "heroic", namespace=clean(text(space), 120), store_title=bool(text(meta.get("app_title"))))
         read_itch_database(r, base / "itchio_config/butler.db", "heroic")
+
+
+HEROIC_PRESETS = {"ubisoft-connect": "ubisoft", "ea-app": "ea", "battlenet": "battlenet"}      # Heroic's sourcePresetId -> the store
+PLAIN_NAME = re.compile(r"[A-Za-z0-9._-]{1,100}")
+
+
+def heroic_prefix(r: Reader, base: Path, app: str) -> str | None:
+    """The key of the prefix that Heroic's settings of one game name (GamesConfig/<app>.json: {"<app>": {"winePrefix": ...}})."""
+    config = r.json(base / "GamesConfig" / f"{app}.json") if PLAIN_NAME.fullmatch(app) else None
+    config = config.get(app) if isinstance(config, dict) else None
+    return r.add_prefix(config.get("winePrefix") if isinstance(config, dict) else None)
 
 
 def is_launcher(name: str) -> bool:
@@ -377,7 +431,9 @@ def is_launcher(name: str) -> bool:
 # --------------------------------------------------------------------------------------------------------------
 # lutris/services/*.py `id`: the store that a game was imported from. Only the stores whose ids another reader here also gives.
 LUTRIS_STORES = {"egs": "epic", "gog": "gog", "battlenet": "battlenet", "ea_app": "ea", "ubisoft": "ubisoft", "amazon": "amazon", "itchio": "itch",
-                 "humblebundle": "humble", "zoom": "zoom"}
+                 "humblebundle": "humble", "zoomplatform": "zoom", "steamwindows": "steam"}
+# For these Lutris starts the store's Windows launcher in the prefix where that is installed, and `directory` is the launcher's folder.
+LUTRIS_IN_LAUNCHER = ("epic", "battlenet", "ea", "ubisoft")
 
 
 def read_lutris(r: Reader) -> None:
@@ -395,7 +451,7 @@ def read_lutris(r: Reader) -> None:
                 if not {"name", "installed"} <= cols:
                     raise VdfError("no table of games")
                 want = [c for c in ("id", "name", "slug", "installer_slug", "runner", "directory", "executable", "configpath", "service", "service_id") if c in cols]
-                rows = [dict(x) for x in con.execute(f"SELECT {', '.join(want)} FROM games WHERE installed = 1 LIMIT {G.MAX_OTHER}")]
+                rows = table(r, con, "SELECT " + ", ".join(f"substr({c}, 1, {MAX_NAME * 4}) AS {c}" for c in want) + " FROM games WHERE installed = 1")
         except (OSError, VdfError) as exc:
             r.problem(path, exc)
             continue
@@ -404,24 +460,24 @@ def read_lutris(r: Reader) -> None:
             runner, service = text(row.get("runner")), text(row.get("service"))
             if runner not in ("wine", "linux", "flatpak") or service == "steam":
                 continue
-            name, where, game = text(row.get("name")), row.get("directory"), {}
-            if runner == "wine":
-                conf = text(row.get("configpath"))
-                if conf and "/" not in conf and "\0" not in conf:
-                    for folder in (r.home / config / "games", r.home / data / "games"):
-                        y = r.yaml(folder / f"{conf}.yml")
-                        if isinstance(y, dict):
-                            game = y["game"] if isinstance(y.get("game"), dict) else {}
-                            break
-                for p in (game.get("prefix"), prefix_of(game.get("exe")), prefix_of(row.get("executable")), where or None):
-                    r.add_prefix(p)
+            name, where, game, conf = text(row.get("name")), row.get("directory") or None, {}, text(row.get("configpath"))
+            if conf and "/" not in conf and "\0" not in conf:
+                for folder in (r.home / config / "games", r.home / data / "games"):
+                    y = r.yaml(folder / f"{conf}.yml")
+                    if isinstance(y, dict):
+                        game = y["game"] if isinstance(y.get("game"), dict) else {}
+                        break
+            exe = game.get("exe") or row.get("executable") or None
+            keys = [k for k in map(r.add_prefix, (game.get("prefix"), prefix_of(exe), where)) if k] if runner == "wine" else []
             if not name or is_launcher(name) or is_launcher(text(row.get("slug"))):
                 continue
             store, sid = LUTRIS_STORES.get(service, ""), text(row.get("service_id"))
-            if store and sid:
-                r.add(store, sid, name, "lutris", there(where or None), store_title=store in ("epic", "ea", "battlenet", "amazon"))
+            if store in LUTRIS_IN_LAUNCHER and sid:
+                r.claim(OtherApp(store, clean(sid, 120), clean(name, 120), there(where), "lutris", store_title=True), keys[0] if keys else None)
+            elif store and sid:
+                r.add(store, sid, name, "lutris", there(where) and exists(exe), store_title=store == "amazon")
             else:
-                r.add("lutris", text(row.get("slug")) or f"game {text(row.get('id'))}", name, "lutris", there(where or None))
+                r.add("lutris", text(row.get("slug")) or f"game {text(row.get('id'))}", name, "lutris", there(where) and exists(exe))
 
 
 # --------------------------------------------------------------------------------------------------------------
@@ -442,8 +498,11 @@ def read_bottles(r: Reader) -> None:
             other = r.yaml(folder / "placeholder.yml")
             if isinstance(other, dict) and local_path(other.get("Path")):
                 folder = local_path(other["Path"])
-            r.add_prefix(folder)
             bottle = r.yaml(folder / "bottle.yml")
+            if isinstance(bottle, dict) and bottle.get("Custom_Path") is True and is_dir(local_path(bottle.get("Path"))) and local_path(bottle["Path"]) != folder:
+                folder = local_path(bottle["Path"])                     # a bottle that was moved
+                bottle = r.yaml(folder / "bottle.yml") or bottle
+            r.add_prefix(folder)
             programs = bottle.get("External_Programs") if isinstance(bottle, dict) else None
             for p in programs.values() if isinstance(programs, dict) else ():
                 if isinstance(p, dict) and not p.get("removed"):
@@ -451,19 +510,16 @@ def read_bottles(r: Reader) -> None:
         for folder in r.folders(base / "umu/games"):
             game = r.yaml(folder / "game.yml")
             if isinstance(game, dict):
-                r.add_prefix(game["prefix"].get("path") if isinstance(game.get("prefix"), dict) else None)
+                where = game["prefix"].get("path") if isinstance(game.get("prefix"), dict) else None
+                if isinstance(where, str) and "\0" not in where:
+                    r.add_prefix(base / "umu" / where)                  # prefixes/<id>, or an absolute path, which wins here
                 added_program(r, "bottles", game.get("executable"), text(game.get("name")), None)
 
 
 def added_program(r: Reader, program: str, exe, name: str, root: Path | None) -> None:
     """A program the player added by hand. It may be a game or a text editor: it counts only when its name is a listed game's (quiet), and
     only while the program is there."""
-    path = local_path(exe) or (windows_path(root, exe) if root else None)
-    try:
-        gone = path is not None and not path.exists()
-    except OSError:
-        gone = True
-    if name and not gone:
+    if name and exists(local_path(exe) or (windows_path(root, exe) if root else None)):
         r.add(program, name, name, program, quiet=True)
 
 
@@ -531,9 +587,10 @@ def read_itch_database(r: Reader, path: Path, program: str) -> None:
         if not path.is_file():
             return
         with database(path, max(0.1, r.end - time.monotonic())) as con:
-            rows = [dict(x) for x in con.execute(
-                "SELECT c.game_id, g.title, g.classification, c.custom_install_folder, c.install_folder_name, l.path AS location FROM caves c "
-                f"LEFT JOIN games g ON g.id = c.game_id LEFT JOIN install_locations l ON l.id = c.install_location_id LIMIT {G.MAX_OTHER}")]
+            cols = {"game_id": "c.game_id", "title": "g.title", "classification": "g.classification", "custom": "c.custom_install_folder",
+                    "folder": "c.install_folder_name", "location": "l.path"}
+            rows = table(r, con, "SELECT " + ", ".join(f"substr({c}, 1, {MAX_NAME * 4}) AS {n}" for n, c in cols.items()) + " FROM caves c LEFT JOIN games g "
+                         "ON g.id = c.game_id LEFT JOIN install_locations l ON l.id = c.install_location_id")
     except (OSError, VdfError) as exc:
         r.problem(path, exc)
         return
@@ -541,10 +598,8 @@ def read_itch_database(r: Reader, path: Path, program: str) -> None:
     for row in rows:
         if text(row["classification"]) not in ("", "game"):
             continue                                            # a tool, assets, a soundtrack, a book ...
-        where = text(row["custom_install_folder"])
-        if not where and text(row["location"]) and text(row["install_folder_name"]):
-            where = f"{text(row['location'])}/{text(row['install_folder_name'])}"
-        r.add("itch", text(row["game_id"]), text(row["title"]), program, there(where or None))
+        where = row["custom"] or (f"{row['location']}/{row['folder']}" if row["location"] and row["folder"] else None)
+        r.add("itch", text(row["game_id"]), text(row["title"]), program, there(where))
 
 
 def read_itch(r: Reader) -> None:
@@ -571,12 +626,7 @@ def read_faugus(r: Reader) -> None:
                 continue
             store, app = next(((s, text(g.get(k))) for s, k in (("epic", "epic_app"), ("gog", "gog_app"), ("steam", "steam_app"), ("battlenet", "bnet_app"))
                                if text(g.get(k))), ("faugus", text(g.get("gameid")) or name))
-            path_there = local_path(exe)
-            try:
-                gone = path_there is not None and not path_there.exists()
-            except OSError:
-                gone = True
-            r.add(store, app, name, "faugus", not gone)
+            r.add(store, app, name, "faugus", exists(exe))
 
 
 # --------------------------------------------------------------------------------------------------------------
@@ -620,6 +670,10 @@ def parse_binary_vdf(data: bytes) -> dict:
     raise VdfError("ends inside a map")
 
 
+# A shortcut that streams the game from another PC or from the web: the game is not installed here.
+STREAMED = re.compile(r"https?://|geforcenow|geforce now|moonlight|greenlight|chiaki|steamlink|xbox\.com|boosteroid", re.I)
+
+
 def read_steam_shortcuts(r: Reader, roots: list[Path]) -> None:
     for root in roots:
         for user in r.folders(root / "userdata"):
@@ -633,9 +687,9 @@ def read_steam_shortcuts(r: Reader, roots: list[Path]) -> None:
                 continue
             r.source(path, "steam-shortcut")
             for s in shortcuts.values() if isinstance(shortcuts, dict) else ():
-                name = G.get_ci(s, "AppName") if isinstance(s, dict) else None
-                if isinstance(name, str) and not is_launcher(name):
-                    added_program(r, "steam-shortcut", str(G.get_ci(s, "Exe") or "").strip('"'), name.strip(), None)
+                name, exe, options = (text(G.get_ci(s, k)) if isinstance(s, dict) else "" for k in ("AppName", "Exe", "LaunchOptions"))
+                if name and not is_launcher(name) and not STREAMED.search(f"{exe} {options}"):
+                    added_program(r, "steam-shortcut", exe.strip('"'), name, None)
 
 
 def add_steam_prefixes(r: Reader, folders: list[Path]) -> None:
@@ -654,7 +708,7 @@ def add_steam_prefixes(r: Reader, folders: list[Path]) -> None:
 # --------------------------------------------------------------------------------------------------------------
 REG_KEYS = (rb"\\ubisoft\\launcher\\installs\\", rb"\\microsoft\\windows\\currentversion\\uninstall\\")
 REG_SECTION = re.compile(rb"\[Software\\\\(?:Wow6432Node\\\\)?(Ubisoft\\\\Launcher\\\\Installs|Microsoft\\\\Windows\\\\CurrentVersion\\\\Uninstall)"
-                         rb"\\\\((?:[^\n\\\]]|\\[^\n\\]){1,1000})\][^\n]*\n", re.I)
+                         rb"\\\\((?:[^\n\\\]]|\\[^\n\\]){1,300})\][^\n]*\n", re.I)
 REG_VALUE = re.compile(r'^"((?:\\.|[^"\\])+)"=(?:str\(\d\):)?"((?:\\.|[^"\\])*)"\s*$', re.M)
 REG_ESCAPE = re.compile(r"\\(?:x([0-9a-fA-F]{1,4})|(.))", re.S)
 MAX_SECTIONS = 5000
@@ -668,7 +722,7 @@ def reg_text(value: str) -> str:
 
 
 def reg_sections(data: bytes):
-    """The heads of the sections that registry() reads, as matches of REG_SECTION. Looking for the words first is four times as fast as the
+    """The heads of the sections that registry() reads (and None between them, for a look at the clock), as matches of REG_SECTION. Looking for the words first is four times as fast as the
     pattern on the whole file, and a player can have a hundred prefixes."""
     low = data.lower()
     for key in REG_KEYS:
@@ -676,8 +730,7 @@ def reg_sections(data: bytes):
         while at != -1:
             start = low.rfind(b"\n", max(0, at - 64), at) + 1            # the words stand at most 21 bytes behind the start of the line
             m = REG_SECTION.match(data, start) if start or at <= 64 else None
-            if m:
-                yield m
+            yield m
             at = low.find(key, max(at + 1, m.end() if m else 0))
 
 
@@ -697,6 +750,8 @@ def registry(root: Path, r: Reader) -> list[tuple[str, str, dict[str, str]]]:
             continue
         for m in reg_sections(data):
             r.tick()
+            if m is None:
+                continue
             last = m.end() + MAX_SECTION_BYTES
             end = data.find(b"\n[", m.end() - 1, last)
             body = data[m.end():end if end != -1 else last].decode("utf-8", "replace").replace("\r", "")
@@ -711,6 +766,21 @@ def read_prefix(r: Reader, root: Path) -> None:
     """What the Windows launchers in one prefix installed. Epic's and Riot's own files are the ones that tgos.games reads on Windows; the others are
     found as Heroic finds them (src/backend/storeManagers/sideload/scan.ts): Ubisoft Connect enters each game's folder under
     Launcher\\Installs\\<id>, and Battle.net, the EA app and GOG enter their games in Windows's list of installed programs."""
+    all_games, r.lib = r.lib, Library()
+    try:
+        read_prefix_lists(r, root)
+    finally:
+        here, r.lib = r.lib, all_games
+        r.lib.other_sources += [p for p in here.other_sources if p not in r.lib.other_sources]
+        r.lib.programs += [p for p in here.programs if p not in r.lib.programs]
+        for app in here.others:
+            G._add_other(r.lib, app, r.problems)
+            if not app.quiet and app.through not in here.programs:         # known from the registry or a game's folder
+                r.source(root, app.through)
+    r.found_in[G._key(root)] = here.others
+
+
+def read_prefix_lists(r: Reader, root: Path) -> None:
     program_data = root / "drive_c/ProgramData"
     for folder, program, read in ((program_data / "Epic/EpicGamesLauncher/Data/Manifests", "epic-wine", G.read_epic_manifests),
                                   (program_data / "Riot Games/Metadata", "riot-wine", G.read_riot_metadata)):
@@ -718,6 +788,9 @@ def read_prefix(r: Reader, root: Path) -> None:
         if is_dir(folder):
             r.source(folder, program)
             read(folder, r.lib, r.problems, program, lambda value: windows_path(root, value))
+    for person in r.folders(root / "drive_c/users"):            # where the Epic Games Launcher keeps its list now
+        if is_dir(person / EPIC_WINDOWS):
+            read_epic_log(r, person / EPIC_WINDOWS, "epic-wine", lambda value: windows_path(root, value))
     entries = registry(root, r)
     ubisoft = {}
     for kind, key, values in entries:
@@ -763,6 +836,7 @@ def read_all(home: Path, steam_roots: list[Path], steam_folders: list[Path], lib
         except OutOfTime:
             left = ", ".join([n for n, _ in steps[i:]] + ["Wine prefixes"])
             problems.append(f"Reading the launchers' lists took longer than {seconds:g} s; not (or not wholly) read: {left}")
+            r.settle()
             return
     done = 0
     try:
@@ -776,3 +850,4 @@ def read_all(home: Path, steam_roots: list[Path], steam_folders: list[Path], lib
             done += 1
     except OutOfTime:
         problems.append(f"Reading the launchers' lists took longer than {seconds:g} s; {len(r.prefixes) - done} of {len(r.prefixes)} Wine prefixes were not read")
+    r.settle()

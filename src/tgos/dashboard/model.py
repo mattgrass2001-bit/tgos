@@ -424,6 +424,7 @@ class GameView:
     virtual_platform: bool = False
     on_this_pc: bool = False      # found in this user's game libraries (tgos.games); installed games come first
     installed_as: str = ""        # on_this_pc: the launcher it is from, unless that is Steam's own library (tgos.games.installed_as)
+    whole: bool = True            # on_this_pc: fully installed, and its folder is there
     played_through: str = ""      # on_this_pc only through another game of the library (played_via_steam_appid): that game's name
     advice_kind: str = ""         # tgos.games.advice: verified | open | pending | windows | unknown
     advice_headline: str = ""
@@ -439,6 +440,7 @@ class LibraryView:
     installed: list[str] = field(default_factory=list)      # ids of listed games (and ways of playing them) found on this PC, in the order of tgos.games.match
     games_listed: int = 0                                   # how many installed games those are (a game in two launchers once)
     not_listed: list[str] = field(default_factory=list)     # names of installed games that the list does not know
+    unsure: list[str] = field(default_factory=list)         # names that a listed game has too, but that do not say enough (tgos.games.name_index)
     problems: list[str] = field(default_factory=list)
     note: str = _games.NOT_A_PROMISE      # with a game list: games.promise_note(), which adds NO_MATCH_YET while no entry is fully_verified
 
@@ -1133,16 +1135,16 @@ def build_library(inp: Inputs, entries: list[dict], mode: str) -> tuple[LibraryV
     if lib is None:
         return LibraryView(message="Your game libraries were not read.", note=_games.promise_note(entries)), {}
     rep = _games.match(lib, entries, mode if mode in ("protected", "general", "unmarked") else None)
-    n, other = rep.games_listed, len(rep.not_listed)
+    n, other = rep.games_listed, len(rep.not_listed) + len(rep.unsure)
     if not rep.found:
         msg = f"No game library was found for you. This page looks for: {_games.WHERE_IT_LOOKS}."
     elif n:
-        msg = f"{n} of your {n + other} installed games " + ("is" if n == 1 else "are") + " on TGOS's list of games with an anti-cheat."
+        msg = f"{n} of the {n + other} games found on this PC " + ("is" if n == 1 else "are") + " on TGOS's list of games with an anti-cheat."
     elif rep.listed:
-        msg = f"None of your {other} installed games is on TGOS's list itself, but a way of playing one of them is."
+        msg = f"None of the {other} games found on this PC is on TGOS's list itself, but a way of playing one of them is."
     else:
-        msg = f"None of your {other} installed games is on TGOS's list of games with an anti-cheat."
-    view = LibraryView(True, rep.steam_found, msg, [m.id for m in rep.listed], n, list(rep.not_listed), list(rep.problems), rep.note)
+        msg = f"None of the {other} games found on this PC is on TGOS's list of games with an anti-cheat."
+    view = LibraryView(True, rep.steam_found, msg, [m.id for m in rep.listed], n, list(rep.not_listed), list(rep.unsure), list(rep.problems), rep.note)
     return view, {m.id: m for m in rep.listed}
 
 
@@ -1218,7 +1220,8 @@ def build_games(inp: Inputs, local_by: dict[str, CheckRow], att: AttestationView
         gv.on_this_pc = gv.id in found
         gv.played_through = found[gv.id].steam_name if gv.on_this_pc and found[gv.id].via else ""
         if gv.on_this_pc:
-            gv.installed_as, gv.advice = _games.installed_as(found[gv.id]), found[gv.id].advice.text     # it knows how the game was installed
+            m = found[gv.id]
+            gv.installed_as, gv.whole, gv.advice = _games.installed_as(m), m.fully_installed, m.advice.text     # the advice knows how it was installed
     items.sort(key=lambda gv: (0, rank[gv.id]) if gv.on_this_pc else (1, 0))       # stable: the rest keep the list's order
     msg = f"{len(items)} games from {path}" if path else f"{len(items)} games"
     if inp.games_untrusted:

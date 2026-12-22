@@ -34,8 +34,9 @@
 #                   installations.jsonl. Source: the CODENAME of the store `egs` in https://github.com/Open-Wine-Components/umu-database;
 #                   "Fortnite" per https://jayd.ml/games/2020/05/16/epic-games-store-steam-libraries.html and the file of a real PC.
 #   epic_namespace  Epic's namespace of the product, which its AppNames share; the Linux launcher and the *.item manifests name it. Source: Epic's own
-#                   list of namespaces and store pages, https://store-content.ak.epicgames.com/api/content/productmapping (read on 2026-12-22).
-#                   Left out where two titles share one (Grand Theft Auto V and its Enhanced edition).
+#                   list of namespaces and the names of their store pages, https://store-content.ak.epicgames.com/api/content/productmapping (read on 2026-12-22).
+#                   Any program in it counts as the title, a test version too. Left out for Grand Theft Auto V, whose old and Enhanced
+#                   editions share one.
 #   gog             GOG's product id (the store `gog` of umu-database).
 #   riot            the Riot Client's product, the folder name under C:\ProgramData\Riot Games\Metadata; as in the crate game-scanner 1.1.1, src/riotgames/types.rs.
 #   ubisoft         Ubisoft Connect's number under Ubisoft\Launcher\Installs in the registry. Source: a list that players keep,
@@ -389,6 +390,7 @@ games:
     title: "Squad"
     publisher: "Offworld Industries"
     anti_cheat: [easy-anti-cheat, vac]
+    launcher_ids: {epic_namespace: [squad]}
     profile: proton-runtime
     status: platform_requirements_satisfied
     blocker: "Not run end-to-end by TGOS. Linux path: EAC through Proton; Valve rates it Playable on Steam Deck, SteamOS and Steam Machine (2026-12-21). Offworld wrote on 2025-09-06: 'Squad doesn't have a native Linux build, but can be played through Proton'; 'EAC has Linux support, and we do our best to integrate the latest updates as needed', but 'we don't usually test on Linux clients', so an update can break it for a while. GamingOnLinux's list (read 2026-12-21) says 'Works' and AreWeAntiCheatYet (entry of 2024-08-14) 'Supported'."
@@ -422,7 +424,7 @@ games:
     other_names: ["The Division 2"]
     publisher: "Ubisoft"
     anti_cheat: [easy-anti-cheat]
-    launcher_ids: {ubisoft: ["4932"]}
+    launcher_ids: {epic_namespace: [impala], ubisoft: ["4932"]}
     profile: proton-runtime
     status: platform_requirements_satisfied
     blocker: "Not run end-to-end by TGOS. Linux path: EAC through Proton; Valve rates it Playable on Steam Deck, SteamOS and Steam Machine (2026-12-21). Ubisoft's Steam update of 2023-01-18 'Fixed an issue that caused the game to be unable to boot on Steam Deck'; AreWeAntiCheatYet dates EAC's Proton support from it, but the update itself does not name EAC or Proton. Ubisoft withdrew another title's Linux path in 2026 (FOR HONOR, docs/requirements-matrix.md UBI-2), so this path can end without notice. GamingOnLinux's list (read 2026-12-21) says 'Works' and AreWeAntiCheatYet (entry of 2024-01-19) 'Supported'."
@@ -507,7 +509,7 @@ games:
     other_names: ["Tom Clancy's Rainbow Six Siege", "Rainbow Six Siege", "Rainbow Six Siege X"]
     publisher: "Ubisoft"
     anti_cheat: [battleye]
-    launcher_ids: {ubisoft: ["635", "1842", "1843"]}
+    launcher_ids: {epic_namespace: [carnation], ubisoft: ["635", "1842", "1843"]}
     profile: proton-runtime
     status: pending_publisher_authorization
     blocker: "BattlEye's Proton runtime exists, but Ubisoft has not requested the per-title configuration: Valve rates it Unsupported with token UnsupportedAntiCheatConfiguration. Ubisoft is also rolling out the 'R6 ShieldGuard Secure Platform', built around Secure Boot, for top-ranked play (2026-01-30); the playlist 'Legend Division', new with the season's middle update (Ubisoft's post of 2026-11-02), requires it together with Secure Boot, so a protected Linux path would additionally need a Linux-aware attestation that Ubisoft accepts."
@@ -1502,7 +1504,7 @@ games:
     aliases: ["Mount and Blade 2", "Bannerlord 2"]
     publisher: "TaleWorlds Entertainment"
     anti_cheat: [battleye]
-    launcher_ids: {gog: ["1564781494"]}
+    launcher_ids: {epic_namespace: [aeac94c7a11048758064b82f8f8d20ed], gog: ["1564781494"]}
     profile: proton-runtime
     status: platform_requirements_satisfied
     blocker: "Not run end-to-end by TGOS. Linux path: the Windows game through Proton with BattlEye's Proton runtime; Valve rates it Playable on Steam Deck, SteamOS and Steam Machine (2026-12-21). The anti-cheat's name is from GamingOnLinux's list and AreWeAntiCheatYet (the Steam page discloses none). GamingOnLinux's list (read 2026-12-21) says 'Works' and AreWeAntiCheatYet (entry of 2024-01-19) 'Supported'."

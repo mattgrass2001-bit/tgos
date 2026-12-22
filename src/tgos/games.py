@@ -34,7 +34,8 @@ import re
 import stat
 import sys
 import unicodedata
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
+from itertools import islice
 from pathlib import Path
 
 GAMES_SCHEMA = "tgos-games/1"
@@ -133,16 +134,17 @@ PROGRAMS = {
     "gog-wine": "GOG installer or Galaxy, in Wine or Proton",
     "windows-program": "a Windows program in Wine or Proton",
 }
-WHERE_IT_LOOKS = ("Steam, the Epic Games Launcher, Heroic, legendary, Rare, Lutris, Bottles, Faugus Launcher, Minigalaxy, itch, and what Epic, Riot, "
-                  "Battle.net, Ubisoft Connect, EA and GOG installed in those programs' Wine or Proton folders")
-# Another way than Epic's own launcher for Linux to install a game that Epic opened for Linux (Fortnite).
-NOT_EPICS_WAY = ("heroic", "legendary", "rare", "faugus", "lutris", "epic-wine")
+WHERE_IT_LOOKS = ("Steam, the Epic Games Launcher, Heroic, legendary, Rare, Lutris, Bottles, Faugus Launcher, Minigalaxy, itch, and what the Windows launchers of "
+                  "Epic, Riot, Battle.net, Ubisoft, EA and GOG installed in the Wine or Proton folders of Heroic, Lutris, Bottles, Faugus Launcher and your "
+                  "own shortcuts in Steam")
+UNSURE = "A game on TGOS's list has this name, but so do other programs, and TGOS cannot tell which one you installed"
+NOT_WHOLE = "not fully installed, or its folder is gone"
 
 
 def not_epics_way(program: str) -> str:
-    name = PROGRAMS[program] + ("'s installer" if program == "lutris" else "")
-    return (f"You installed it with: {name}. Epic names its own Epic Games Launcher for Linux, which starts the game through Proton, as the way to play it "
-            "on Linux; TGOS has not recorded a start of it another way.")
+    """For a game that Epic opened for Linux (Fortnite) and that was not found in Epic's own launcher for Linux."""
+    return (f"TGOS found it through: {PROGRAMS.get(program, program)}. Epic names its own Epic Games Launcher for Linux, which starts the game through Proton, as "
+            "the way to play it on Linux; TGOS has not recorded a start of it another way.")
 
 
 class VdfError(ValueError):
@@ -240,8 +242,9 @@ def _short(text: str, limit: int = 60) -> str:
 
 
 def clean(text: str, limit: int = MAX_TEXT) -> str:
-    """Text from a file, made safe to print: no control characters (a name with an escape sequence would reach the terminal), and short."""
-    return _short(_CONTROL.sub(" ", text).strip(), limit)
+    """Text from a file, made safe to print: no control characters (a name with an escape sequence would reach the terminal), nothing that is
+    not Unicode (a folder's name need not be), and short."""
+    return _short(_CONTROL.sub(" ", text[:20 * limit].encode("utf-8", "replace").decode("utf-8")).strip(), limit)
 
 
 def number(raw) -> int | None:
@@ -410,10 +413,12 @@ def _tilde(text: str, home: Path) -> str:
     return text.replace(h + "/", "~/").replace(h + "\\", "~\\") if h else text
 
 
-def read_library(home: Path, roots: list[Path] | None = None, other_launchers: bool = True, seconds: float | None = None) -> Library:
+def read_library(home: Path, roots: list[Path] | None = None, other_launchers: bool = True, seconds: float | None = None,
+                 steam_read=None) -> Library:
     """Every app with a manifest in every Steam library of this user, and (other_launchers) the games of the other launchers
     (tgos.launchers), for which `seconds` is the most time they may take. A library or a file that cannot be read is listed in `problems`,
-    never raised. Paths are shown with ~ for the home directory."""
+    never raised. Paths are shown with ~ for the home directory. `steam_read` is called with a Library of Steam's games alone as soon as they
+    are read: another launcher's folder on a disk that sleeps can block for longer than the caller waits."""
     lib = Library()
     roots = steam_roots(home) if roots is None else roots
     problems: list[str] = []
@@ -470,11 +475,13 @@ def read_library(home: Path, roots: list[Path] | None = None, other_launchers: b
             lib.apps.append(SteamApp(appid, app_name, flags is not None and bool(flags & STATE_FULLY_INSTALLED), _tilde(str(folder), home)))
     if len(folders) > MAX_LIBRARIES:
         problems.append(f"{len(folders)} library folders; only the first {MAX_LIBRARIES} were read")
+    lib.roots = [_tilde(str(r), home) for r in roots]
+    lib.folders = [_tilde(str(f), home) for f in read]
+    if steam_read:
+        steam_read(replace(lib, apps=list(lib.apps), problems=[clean(_tilde(p, home)) for p in problems], others=[], other_sources=[], programs=[]))
     if other_launchers:
         from . import launchers              # it imports this module; the Windows pre-check does without it
         launchers.read_all(home, roots, read, lib, problems, launchers.READ_SECONDS if seconds is None else seconds)
-    lib.roots = [_tilde(str(r), home) for r in roots]
-    lib.folders = [_tilde(str(f), home) for f in read]
     lib.other_sources = [_tilde(p, home) for p in lib.other_sources]
     lib.problems = [clean(_tilde(p, home)) for p in problems]
     return lib
@@ -497,7 +504,9 @@ MAX_OTHER = 5000
 def _add_other(lib: Library, app: OtherApp, problems: list[str]) -> None:
     """Each (launcher, id) once: the first, unless a later one is fully installed and it is not. At most MAX_OTHER games, and one problem
     when more are found."""
-    seen = lib.__dict__.setdefault("_other_keys", {(o.launcher, o.id): i for i, o in enumerate(lib.others)})   # not a field: asdict() leaves it out
+    if "_other_keys" not in lib.__dict__:         # not a field: asdict() leaves it out
+        lib.__dict__["_other_keys"] = {(o.launcher, o.id): i for i, o in enumerate(lib.others)}
+    seen = lib.__dict__["_other_keys"]
     at = seen.get((app.launcher, app.id))
     if at is not None:
         old = lib.others[at]
@@ -593,6 +602,93 @@ def read_epic_manifests(folder: Path, lib: Library, problems: list[str], program
         space = item.get("CatalogNamespace") if isinstance(item.get("CatalogNamespace"), str) else ""
         _add_other(lib, OtherApp("epic", clean(item["AppName"], 120), clean(title, 120) or clean(item["AppName"], 120),
                                  item.get("bIsIncompleteInstall") is not True and there, program, clean(space, 120), bool(title)), problems)
+
+
+EPIC_LOG = "installations.jsonl"
+MAX_LOG_BYTES = 16 * 1024 * 1024                         # it is appended to between two clean-ups
+MAX_LOG_LINE = 1024 * 1024
+EPIC_NOT_GAMES = ("overlay", "service", "support")      # installationIds of the launcher's own parts
+
+
+def epic_titles(folder: Path) -> dict[tuple[str, str], tuple[str, str]]:
+    """(namespace, artifactId) -> (title, AppName), from the launcher's copy of the account's library, cache/prod/account/<account>/.../
+    library-cache.json: records with recordType "APPLICATION", relationshipId "namespace:itemId:artifactId", title and appId.appName. Empty
+    when it is not there: the titles are only nicer names, and an AppName that differs from the artifactId another way to know a game."""
+    out: dict[tuple[str, str], tuple[str, str]] = {}
+    base = folder / "cache/prod/account"
+    files = [p for depth in ("*", "*/*", "*/*/*") for p in islice(base.glob(f"{depth}/library-cache.json"), 8)]
+    for path in files[:8]:
+        try:
+            todo = [json.loads(read_small(path, MAX_LOG_BYTES))]
+        except (VdfError, ValueError, RecursionError):
+            continue
+        while todo:
+            x = todo.pop()
+            if isinstance(x, list):
+                todo += x
+            elif isinstance(x, dict):
+                todo += [v for v in x.values() if isinstance(v, (dict, list))]
+                key, title = x.get("relationshipId"), x.get("title")
+                if x.get("recordType") == "APPLICATION" and isinstance(key, str) and key.count(":") == 2 and isinstance(title, str):
+                    app = x["appId"].get("appName") if isinstance(x.get("appId"), dict) else None
+                    space, _, artifact = key.split(":")
+                    out[space, artifact] = title, app if isinstance(app, str) else ""
+    return out
+
+
+def read_epic_log(folder: Path, lib: Library, problems: list[str], program: str = "", local=None, tick=lambda: None) -> None:
+    """The list of installed games of Epic's newer launcher: its version for Linux (December 2026), and the one for Windows, which keeps the
+    same file in %LOCALAPPDATA%\\com.epicgames.eglv2. installations.jsonl gets one JSON object per change: a header line first, then for an
+    installation its installationId, artifactId, namespace, itemId, dir, complete and, once a version is there, version. The last line of an
+    installationId counts. On Linux the format was read from the file of one real PC and from the launcher's own strings
+    (evidence/games/launchers-2026-12-22/), where `deleted` was seen only; for Windows it is as NonSteamLaunchers reads it
+    (NSLGameScanner.py, "Epic Games Scanner"). `local` turns `dir` into a path of this system."""
+    path = folder / EPIC_LOG
+    try:
+        if not path.is_file():
+            return
+        lines = read_small(path, MAX_LOG_BYTES).split(b"\n")
+    except (OSError, VdfError) as exc:
+        problems.append(f"{path}: {exc}")
+        return
+    lib.other_sources.append(str(path))
+    state: dict[str, dict] = {}
+    broken = 0
+    for i, line in enumerate(lines):
+        tick()
+        if not line.strip():
+            continue
+        try:
+            record = json.loads(line) if len(line) <= MAX_LOG_LINE else None
+        except (ValueError, RecursionError):
+            record = None
+        if record is None:
+            broken += i < len(lines) - 1                       # the last line may be half written
+            continue
+        key = record.get("installationId") if isinstance(record, dict) else None
+        if not isinstance(key, str) or not key or key in EPIC_NOT_GAMES:
+            continue                                           # the header, or a record of another kind
+        if record.get("deleted"):
+            state.pop(key, None)
+        else:
+            state[key] = {**state.get(key, {}), **record}
+    if broken:
+        problems.append(f"{path}: {broken} lines are not JSON; the others were read")
+    titles = epic_titles(folder) if state else {}
+    for game in state.values():
+        tick()
+        app, space, where = (game.get(k) if isinstance(game.get(k), str) else "" for k in ("artifactId", "namespace", "dir"))
+        if not app or game.get("parentInstallationId") or game.get("isFab") is True or app.startswith("UE_"):
+            continue                                           # an add-on, an asset of Epic's Fab shop, or Unreal Engine
+        title, app_name = titles.get((space, app), ("", ""))
+        try:
+            place = None if not where or "\0" in where else local(where) if local else Path(where) if where.startswith("/") else None
+            there = place is not None and place.is_dir()
+        except (OSError, ValueError):
+            place, there = None, False
+        name = title or (place.name if place else "") or app
+        _add_other(lib, OtherApp("epic", clean(app_name or app, 120), clean(name, 120), there and (game.get("complete") is not False or bool(game.get("version"))),
+                                 program, clean(space, 120), bool(title)), problems)
 
 
 RIOT_SUFFIX = ".product_settings.yaml"
@@ -906,14 +1002,15 @@ class Report:
     programs: list[str] = field(default_factory=list)          # the programs besides Steam whose lists were read, as PROGRAMS names them
     other_sources: list[str] = field(default_factory=list)     # their files and folders that were read
     not_listed: list[str] = field(default_factory=list)     # names of installed games it does not know
+    unsure: list[str] = field(default_factory=list)         # names that a listed game has too, but that do not say enough (name_index)
     tools: int = 0
     problems: list[str] = field(default_factory=list)
     note: str = NOT_A_PROMISE
 
     @property
     def found(self) -> bool:
-        """Some launcher's list of games was read."""
-        return self.steam_found or bool(self.other_sources)
+        """Some launcher's list of games was read, or a listed game was found without one."""
+        return self.steam_found or bool(self.other_sources) or bool(self.listed)
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -950,19 +1047,22 @@ def match(lib: Library, entries: list[dict], mode: str | None = None) -> Report:
     others = [o for o in lib.others if not (o.launcher == "steam" and o.id in from_steam)]
     for o in others:
         found, by_name = find_other(o, by_launcher, by, names)
-        if o.quiet and not found:
+        unsure = not found and bool(names.get(name_key(o.name)))
+        if o.quiet and not found and not unsure:
             continue
         rep.other_launchers.append(o.launcher)
         if not found:
-            rep.not_listed.append(o.name)
+            (rep.unsure if unsure else rep.not_listed).append(o.name)
             continue
+        if o.through and PROGRAMS.get(o.through, o.through) not in rep.programs:
+            rep.programs.append(PROGRAMS.get(o.through, o.through))
         counted.update(str(e["id"]) for e in found)
         for e in found:
             status = e.get("status") if isinstance(e.get("status"), str) else "not_tested"
             profile = e.get("profile") if isinstance(e.get("profile"), str) else None
             ac = [str(a) for a in e["anti_cheat"]] if isinstance(e.get("anti_cheat"), list) else []
             a = advice(e, mode)
-            if o.through in NOT_EPICS_WAY and profile == "eac-linux-v2" and a.kind in ("verified", "open"):
+            if o.through not in ("", "epic-linux") and profile == "eac-linux-v2" and a.kind in ("verified", "open"):
                 a = Advice(a.kind, a.headline, f"{a.text} {not_epics_way(o.through)}")
             rep.listed.append(Match(str(e["id"]), str(e["title"]), None, o.name, o.fully_installed, status, ac, profile, a,
                                     launcher=o.launcher, launcher_id=o.id, through=PROGRAMS.get(o.through, o.through), by_name=by_name,
@@ -972,6 +1072,7 @@ def match(lib: Library, entries: list[dict], mode: str | None = None) -> Report:
     rep.listed = [m for m in sorted(rep.listed, key=lambda m: (ORDER.index(m.advice.kind), m.title.lower(), m.via, not m.fully_installed, m.by_name))
                   if not (m.id in seen or seen.add(m.id))]
     rep.not_listed = sorted(set(rep.not_listed), key=str.lower)
+    rep.unsure = sorted(set(rep.unsure), key=str.lower)
     rep.games_listed = len(counted)
     return rep
 
@@ -1040,7 +1141,7 @@ def _print_report(rep: Report, entries: list[dict], show_all: bool, details: boo
                 via = f"  [played through {m.steam_name}]" if m.via else ""
                 only = f"  [{m.advice.headline}]" if m.advice.headline != HEADLINE[kind] else ""      # "SteamOS only" among the pending ones
                 how = f"  [{installed_as(m)}]" if installed_as(m) else ""
-                w(f"  {m.title}, anti-cheat: {ac}{'' if m.fully_installed else '  [not fully installed]'}{via}{how}{only}")
+                w(f"  {m.title}, anti-cheat: {ac}{'' if m.fully_installed else f'  [{NOT_WHOLE}]'}{via}{how}{only}")
                 w(f"      {m.advice.text}")
                 if details and blockers.get(m.id):
                     w(f"      Why: {blockers[m.id]}")
@@ -1054,13 +1155,18 @@ def _print_report(rep: Report, entries: list[dict], show_all: bool, details: boo
             w("the three a statement is about is the list's reading" + ("." if details else " (tgos games --details gives their words and the source).")
               + " " + SEE_STATUS)
             w()
+        if rep.unsure:
+            w(f"{UNSURE}:")
+            w("  " + "; ".join(rep.unsure))
+            w("  If one of these is that game, see what the list says about it with: tgos games --find TITLE")
+            w()
         if rep.not_listed:
             w(f"Not on TGOS's list ({len(rep.not_listed)}): TGOS has no information about these games.")
             w("  " + "; ".join(rep.not_listed))
             w()
     if rep.found:
-        w("A game of yours that is missing here was installed in a way that TGOS does not read (the emulators of Lutris and web games are left")
-        w("out). See the whole list with: tgos games --all, or look a game up with: tgos games --find TITLE")
+        w("A game of yours that is missing here may be from a launcher that TGOS does not read, or one that it leaves out: games in Lutris's")
+        w("emulators and games that stream from the web. See the whole list with: tgos games --all, or look a game up with: tgos games --find TITLE")
         w()
     if show_all:
         w("Every game on TGOS's list:")
@@ -1123,7 +1229,11 @@ def _print_found(found: list[dict], text: str, mode: str | None, details: bool, 
         w(f"[{a.headline}] {clean(str(e['title']))}, anti-cheat: {clean(', '.join(anti_cheat_names(e))) or 'not named'}")
         if m:
             how = f"played through {m.steam_name}" if m.via else (installed_as(m) or "Steam")
-            w(f"    {'On this PC' if m.via else 'Installed on this PC' if m.fully_installed else 'On this PC, not fully installed'}: {how}.")
+            state = ("On this PC" if m.via or m.through == PROGRAMS["steam-shortcut"] else        # a shortcut does not say that the game is there
+                     "Installed on this PC" if m.fully_installed else f"On this PC, {NOT_WHOLE}")
+            w(f"    {state}: {how}.")
+        elif name_key(str(e["title"])) in {name_key(n) for n in rep.unsure}:
+            w("    You installed something with this name; other programs have it too, and TGOS cannot tell whether it is this game.")
         w(f"    {clean(a.text)}")
         for t in trust_statements(e):
             w(f"    Publisher on {', '.join(t.signal_names)}: {t.label[0].lower() + t.label[1:]} ({t.by}, {t.date})")
