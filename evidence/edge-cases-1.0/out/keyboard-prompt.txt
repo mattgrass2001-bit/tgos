@@ -1,0 +1,9 @@
+keyboard_prompt.py, runs of 2026-12-22 (three at a time, QEMU without KVM; each line is one start of the machine).
+de-text  vconsole.keymap=de-nodeadkeys  text     'Zy#ä?@€x': taken, and the file system behind it is mounted
+de       vconsole.keymap=de-nodeadkeys  Plymouth 'Zy#ä?@€x': taken, and the file system behind it is mounted
+fr-text  vconsole.keymap=fr             text     'aZ!é@m': taken, and the file system behind it is mounted
+fr       vconsole.keymap=fr             Plymouth 'aZ!é@m': taken, and the file system behind it is mounted
+us       vconsole.keymap=us             Plymouth 'Zy#?@x': taken, and the file system behind it is mounted
+control  vconsole.keymap=us             Plymouth 'Zy#?@x': refused with the keys of another keyboard, then taken, and the file system behind it is mounted
+Two more starts of "us" ended without a result: the tool waited for the message that Plymouth's prompt is there, and the serial console had lost it.
+The tool now waits for the start of systemd-cryptsetup instead; "us" and "control" above ran that way.

@@ -1,0 +1,42 @@
+TGOS 45.20261207-tgos.0.1.8, KWin kwin 6.8.4, systemd systemd 262 (262.2-1.fc45)
+== 5.5: two desktops at once
+      one: compositor 1, Xwayland 1, panel 1, full-screen program 1, dashboard 1, tgos-controller-activity 1
+      two: compositor 1, Xwayland 1, panel 1, full-screen program 1, dashboard 1, tgos-controller-activity 1
+PASS  one: the desktop, a full-screen program and the dashboard run
+PASS  one: no unit of TGOS failed
+PASS  one: nothing was started again and again
+PASS  two: the desktop, a full-screen program and the dashboard run
+PASS  two: no unit of TGOS failed
+PASS  two: nothing was started again and again
+PASS  the full-screen programs draw in both
+== 5.9: the compositor of the first desktop ends, three times
+      SEGV: another compositor after 270 ms
+      one: compositor 1, Xwayland 1, panel 1, full-screen program 0, dashboard 0, tgos-controller-activity 1
+      two: compositor 1, Xwayland 1, panel 1, full-screen program 1, dashboard 1, tgos-controller-activity 1
+PASS  SEGV: the first desktop is back, in the same session
+PASS  SEGV: the second desktop noticed nothing
+      the first desktop's full-screen program (X11): X connection to :0 broken (explicit kill or server shutdown).
+      the first desktop's dashboard: ended: Gdk-Message: 07:38:19.102: Lost connection to Wayland compositor.
+PASS  SEGV: both can be opened again
+      KILL: another compositor after 461 ms
+      one: compositor 1, Xwayland 1, panel 1, full-screen program 0, dashboard 0, tgos-controller-activity 1
+      two: compositor 1, Xwayland 1, panel 1, full-screen program 1, dashboard 1, tgos-controller-activity 1
+PASS  KILL: the first desktop is back, in the same session
+PASS  KILL: the second desktop noticed nothing
+      the first desktop's full-screen program (X11): X connection to :0 broken (explicit kill or server shutdown).
+      the first desktop's dashboard: ended: Gdk-Message: 07:38:47.776: Error flushing display: Broken pipe
+PASS  KILL: both can be opened again
+      ABRT: another compositor after 330 ms
+      one: compositor 1, Xwayland 1, panel 1, full-screen program 0, dashboard 0, tgos-controller-activity 1
+      two: compositor 1, Xwayland 1, panel 1, full-screen program 1, dashboard 1, tgos-controller-activity 1
+PASS  ABRT: the first desktop is back, in the same session
+PASS  ABRT: the second desktop noticed nothing
+      the first desktop's full-screen program (X11): X connection to :0 broken (explicit kill or server shutdown).
+      the first desktop's dashboard: ended: Gdk-Message: 07:39:18.516: Error flushing display: Broken pipe
+PASS  ABRT: both can be opened again
+== 5.5: the first account logs out
+      one: compositor 0, Xwayland 0, panel 0, full-screen program 0, dashboard 0, tgos-controller-activity 0
+      two: compositor 1, Xwayland 1, panel 1, full-screen program 1, dashboard 1, tgos-controller-activity 1
+PASS  nothing of the first desktop is left
+PASS  the second desktop goes on
+RESULT: PASS

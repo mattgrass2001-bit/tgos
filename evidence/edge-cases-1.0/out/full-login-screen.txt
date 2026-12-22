@@ -1,0 +1,8 @@
+PASS  with room, without TGOS's drop-in: compositor and login screen: 1 1
+      0 KiB free
+PASS  on the full disk, without the drop-in (the fault): compositor and login screen: 0 0
+      plasma-login-kwin_wayland.service: Main process exited, code=killed, status=7/BUS
+      plasma-login.service: Main process exited, code=killed, status=6/ABRT
+PASS  on the full disk, with the drop-in: compositor and login screen: 1 1
+PASS  and once more: compositor and login screen: 1 1
+RESULT: PASS
