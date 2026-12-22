@@ -117,7 +117,7 @@ E- numbers are rows of [DEVELOPMENT.md](../DEVELOPMENT.md) section 4, KI- number
 | 6.8 | P1 | The TPM is busy during the start | a few tries, and an honest state | U | **shown** (UNIT, E-350, KI-204) |
 | 6.9 | P1 | The maker's certificate service is down | the missing check is explained | U | **shown** (UNIT, E-350, KI-203) |
 | 6.10 | P1 | Hundreds of enrolled certificates | bounded time and memory | U | **shown** (UNIT, E-350) |
-| 6.11 | P1 | The TPM's firmware is updated | read again | U | **partly** (UNIT: nothing about a TPM is kept from one start to the next; versions with known faults are named, E-102) |
+| 6.11 | P1 | The TPM's firmware is updated | read again | U | **shown** (UNIT): the version is read anew at each look, the notes of the old one go and nothing of it stays; versions with known faults are named (E-102). An update that also gives the TPM new keys is a new TPM (3.7) |
 | 6.12 | P1 | Certificates cannot be judged because the clock is wrong | the doubt is named | U | **shown** for the PC's clock (UNIT, E-350, KI-200). A verifier cannot tell that its own clock is wrong (D-175) |
 
 ## 7. Protected Gaming Mode while it runs
@@ -168,8 +168,8 @@ E- numbers are rows of [DEVELOPMENT.md](../DEVELOPMENT.md) section 4, KI- number
 | 9.6 | A key is revoked while an update that it signed is loaded | U, V | **shown** (UNIT, E-355; VIRTUAL with test keys, E-412, [VM](../evidence/edge-cases-1.0/vm/README.md)): the loaded update starts, takes the next one, and from then on the revoked key is refused. An older version that is started again trusts it again ([R8](threat-model.md)) |
 | 9.7 | A PC was off during several changes of keys | U, V | **shown** (UNIT, E-355; VIRTUAL with test keys, E-412, [VM](../evidence/edge-cases-1.0/vm/README.md)): after two changes the PC refuses the newest version, unless the old key signed that one too. By its number it still gets the version between, and from there the newest. The rules for a change of keys follow from that ([D-177](decisions.md#d-177)) |
 | 9.8 | The registry answers with old data | U, V | **shown** (UNIT, E-355; VIRTUAL with test keys, E-412, [VM](../evidence/edge-cases-1.0/vm/README.md)): an older version signed with a revoked key is refused, and so is a version without its signature or with another version's; the PC then takes the right answer. An older version signed with a key that the PC trusts is accepted (KI-11, as 9.1). Half a manifest: UNIT only |
-| 9.9 | GitHub fails halfway through publishing | V | **partly** (the scripts against a local registry, E-054, E-055: images are signed together only after both were built, and PCs follow a version only after a second, separate run) |
-| 9.10 | The desktop edition is published, the NVIDIA one is not | V | **partly**, as 9.9 |
+| 9.9 | GitHub fails halfway through publishing | V | **shown**: images are signed together only after both were built, and PCs follow a version only after a second, separate run (the scripts against a local registry, E-054, E-055). A PC that meets a version without its signature refuses it and takes the next good one (VIRTUAL, E-412) |
+| 9.10 | The desktop edition is published, the NVIDIA one is not | V | **shown**, as 9.9. A PC follows the address of its own edition only (9.2), so the one without a new version stays as it is |
 | 9.11 | A release holds a development credential or a lab setting | U | **shown** for 0.1.8 (UNIT, E-354, [output](../evidence/edge-cases-1.0/out/released-files-0.1.8.txt)): every file that TGOS adds to the base was searched in both published editions, and no key, token, password or lab setting was found. The tool runs again on each release |
 | 9.12 | A new installation from an ISO that is several versions old | V | **partly** (VIRTUAL, one version old, E-059) |
 | 9.13 | The lab's build and GitHub's build differ | U | **shown** (E-055, E-059: then nothing is published) |
