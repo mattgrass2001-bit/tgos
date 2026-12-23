@@ -1,0 +1,199 @@
+the-worst-possible-tuesday: cases 11.4. VIRTUAL. 2026-12-23 00:30:17Z, seed 1797983070, 2c76e08d3a7659418256f39741e50dc1a9e98070
++++ ok: /var is full but for 2621239296 bytes
+the sleep was refused: Started lab-sleep.service - [systemd-run] /usr/sbin/bash -c "sleep 2; exec systemctl suspend".
+Call to Suspend failed: Operation denied due to active block inhibitor
+lab-sleep.service: Main process exited, code=exited, status=1/FAILURE
+lab-sleep.service: Failed with result 'exit-code'.
+WHO            UID USER PID  COMM           WHAT              WHY                                         MODE
+ModemManager   0   root 1196 ModemManager   sleep             ModemManager needs to reset devices         delay
+NetworkManager 0   root 1138 NetworkManager sleep             NetworkManager needs to turn off networks   delay
+Realtime Kit   0   root 999  rtkit-daemon   sleep             Demote realtime scheduling and stop canary. delay
+UPower         0   root 1017 upowerd        sleep             Pause device polling                        delay
+uupd           0   root 1604 uupd           handle-lid-switch System update in progress                   block
+uupd           0   root 1604 uupd           sleep             System update in progress                   block
+
+6 inhibitors listed.
++++ ok: round 1: the PC was not let to sleep while the update came (uupd: activating)
+the sleep was refused: Started lab-sleep.service - [systemd-run] /usr/sbin/bash -c "sleep 2; exec systemctl suspend".
+Call to Suspend failed: Operation denied due to active block inhibitor
+lab-sleep.service: Main process exited, code=exited, status=1/FAILURE
+lab-sleep.service: Failed with result 'exit-code'.
+WHO            UID USER PID  COMM           WHAT              WHY                                         MODE
+ModemManager   0   root 1196 ModemManager   sleep             ModemManager needs to reset devices         delay
+NetworkManager 0   root 1138 NetworkManager sleep             NetworkManager needs to turn off networks   delay
+Realtime Kit   0   root 999  rtkit-daemon   sleep             Demote realtime scheduling and stop canary. delay
+UPower         0   root 1017 upowerd        sleep             Pause device polling                        delay
+uupd           0   root 1604 uupd           handle-lid-switch System update in progress                   block
+uupd           0   root 1604 uupd           sleep             System update in progress                   block
+
+6 inhibitors listed.
++++ FAILED: round 1: and it slept when nobody asked uupd
+--- round 1: ['login']
++++ ok: round 1: older runs
++++ ok: round 1: no service is started again and again
+round 1: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 1 (boot menu: *older | 0.1.9; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:4b60909f36e31179681b8d8730b23124e5fe5aca18fbe3d42f4c39b4fbade00d greenboot_next_deployment_id=sha256:4b60909f36e31179681b8d8730b23124e5fe5aca18fbe3d42f4c39b4fbade00d boot_counter=4)
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older | 0.1.9)
++++ ok: round 1: the next good update arrives: no service is started again and again
+round 1: the next good update arrives: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 1: the next good update arrives (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:8fe89dc46e255364d2d6a78188943d29289a6e5f7da746ff1de33dd0ad533b68 greenboot_next_deployment_id=sha256:8fe89dc46e255364d2d6a78188943d29289a6e5f7da746ff1de33dd0ad533b68 boot_counter=4)
++++ ok: /var is full but for 2621202432 bytes
+the sleep was refused: Started lab-sleep.service - [systemd-run] /usr/sbin/bash -c "sleep 2; exec systemctl suspend".
+Call to Suspend failed: Operation denied due to active block inhibitor
+lab-sleep.service: Main process exited, code=exited, status=1/FAILURE
+lab-sleep.service: Failed with result 'exit-code'.
+WHO            UID USER PID  COMM           WHAT              WHY                                         MODE
+ModemManager   0   root 1176 ModemManager   sleep             ModemManager needs to reset devices         delay
+NetworkManager 0   root 1173 NetworkManager sleep             NetworkManager needs to turn off networks   delay
+Realtime Kit   0   root 1011 rtkit-daemon   sleep             Demote realtime scheduling and stop canary. delay
+UPower         0   root 1023 upowerd        sleep             Pause device polling                        delay
+uupd           0   root 1619 uupd           handle-lid-switch System update in progress                   block
+uupd           0   root 1619 uupd           sleep             System update in progress                   block
+
+6 inhibitors listed.
++++ ok: round 2: the PC was not let to sleep while the update came (uupd: activating)
+the sleep was refused: Started lab-sleep.service - [systemd-run] /usr/sbin/bash -c "sleep 2; exec systemctl suspend".
+Call to Suspend failed: Operation denied due to active block inhibitor
+lab-sleep.service: Main process exited, code=exited, status=1/FAILURE
+lab-sleep.service: Failed with result 'exit-code'.
+WHO            UID USER PID  COMM           WHAT              WHY                                         MODE
+ModemManager   0   root 1176 ModemManager   sleep             ModemManager needs to reset devices         delay
+NetworkManager 0   root 1173 NetworkManager sleep             NetworkManager needs to turn off networks   delay
+Realtime Kit   0   root 1011 rtkit-daemon   sleep             Demote realtime scheduling and stop canary. delay
+UPower         0   root 1023 upowerd        sleep             Pause device polling                        delay
+uupd           0   root 1619 uupd           handle-lid-switch System update in progress                   block
+uupd           0   root 1619 uupd           sleep             System update in progress                   block
+
+6 inhibitors listed.
++++ FAILED: round 2: and it slept when nobody asked uupd
+--- round 2: ['login']
++++ ok: round 2: older runs
++++ ok: round 2: no service is started again and again
+round 2: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 2 (boot menu: *older | 0.1.9; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:4b60909f36e31179681b8d8730b23124e5fe5aca18fbe3d42f4c39b4fbade00d greenboot_next_deployment_id=sha256:4b60909f36e31179681b8d8730b23124e5fe5aca18fbe3d42f4c39b4fbade00d boot_counter=4)
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older | 0.1.9)
++++ ok: round 2: the next good update arrives: no service is started again and again
+round 2: the next good update arrives: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 2: the next good update arrives (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:8fe89dc46e255364d2d6a78188943d29289a6e5f7da746ff1de33dd0ad533b68 greenboot_next_deployment_id=sha256:8fe89dc46e255364d2d6a78188943d29289a6e5f7da746ff1de33dd0ad533b68 boot_counter=4)
++++ ok: /var is full but for 2621263872 bytes
+the sleep was refused: Started lab-sleep.service - [systemd-run] /usr/sbin/bash -c "sleep 2; exec systemctl suspend".
+Call to Suspend failed: Operation denied due to active block inhibitor
+lab-sleep.service: Main process exited, code=exited, status=1/FAILURE
+lab-sleep.service: Failed with result 'exit-code'.
+WHO            UID USER PID  COMM           WHAT              WHY                                         MODE
+ModemManager   0   root 1214 ModemManager   sleep             ModemManager needs to reset devices         delay
+NetworkManager 0   root 1136 NetworkManager sleep             NetworkManager needs to turn off networks   delay
+Realtime Kit   0   root 1004 rtkit-daemon   sleep             Demote realtime scheduling and stop canary. delay
+UPower         0   root 1022 upowerd        sleep             Pause device polling                        delay
+uupd           0   root 1606 uupd           handle-lid-switch System update in progress                   block
+uupd           0   root 1606 uupd           sleep             System update in progress                   block
+
+6 inhibitors listed.
++++ ok: round 3: the PC was not let to sleep while the update came (uupd: activating)
+the sleep was refused: Started lab-sleep.service - [systemd-run] /usr/sbin/bash -c "sleep 2; exec systemctl suspend".
+Call to Suspend failed: Operation denied due to active block inhibitor
+lab-sleep.service: Main process exited, code=exited, status=1/FAILURE
+lab-sleep.service: Failed with result 'exit-code'.
+WHO            UID USER PID  COMM           WHAT              WHY                                         MODE
+ModemManager   0   root 1214 ModemManager   sleep             ModemManager needs to reset devices         delay
+NetworkManager 0   root 1136 NetworkManager sleep             NetworkManager needs to turn off networks   delay
+Realtime Kit   0   root 1004 rtkit-daemon   sleep             Demote realtime scheduling and stop canary. delay
+UPower         0   root 1022 upowerd        sleep             Pause device polling                        delay
+uupd           0   root 1606 uupd           handle-lid-switch System update in progress                   block
+uupd           0   root 1606 uupd           sleep             System update in progress                   block
+
+6 inhibitors listed.
++++ FAILED: round 3: and it slept when nobody asked uupd
+--- round 3: ['login']
++++ ok: round 3: older runs
++++ ok: round 3: no service is started again and again
+round 3: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 3 (boot menu: *older | 0.1.9; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:4b60909f36e31179681b8d8730b23124e5fe5aca18fbe3d42f4c39b4fbade00d greenboot_next_deployment_id=sha256:4b60909f36e31179681b8d8730b23124e5fe5aca18fbe3d42f4c39b4fbade00d boot_counter=4)
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older | 0.1.9)
++++ ok: round 3: the next good update arrives: no service is started again and again
+round 3: the next good update arrives: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 3: the next good update arrives (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:8fe89dc46e255364d2d6a78188943d29289a6e5f7da746ff1de33dd0ad533b68 greenboot_next_deployment_id=sha256:8fe89dc46e255364d2d6a78188943d29289a6e5f7da746ff1de33dd0ad533b68 boot_counter=4)
++++ ok: /var is full but for 314470400 bytes
+the sleep was refused: Started lab-sleep.service - [systemd-run] /usr/sbin/bash -c "sleep 2; exec systemctl suspend".
+Call to Suspend failed: Operation denied due to active block inhibitor
+lab-sleep.service: Main process exited, code=exited, status=1/FAILURE
+lab-sleep.service: Failed with result 'exit-code'.
+WHO            UID USER PID  COMM           WHAT              WHY                                         MODE
+ModemManager   0   root 1171 ModemManager   sleep             ModemManager needs to reset devices         delay
+NetworkManager 0   root 1167 NetworkManager sleep             NetworkManager needs to turn off networks   delay
+Realtime Kit   0   root 1006 rtkit-daemon   sleep             Demote realtime scheduling and stop canary. delay
+UPower         0   root 1024 upowerd        sleep             Pause device polling                        delay
+uupd           0   root 1607 uupd           handle-lid-switch System update in progress                   block
+uupd           0   root 1607 uupd           sleep             System update in progress                   block
+
+6 inhibitors listed.
++++ ok: round 4: the PC was not let to sleep while the update came (uupd: activating)
+the sleep was refused: Started lab-sleep.service - [systemd-run] /usr/sbin/bash -c "sleep 2; exec systemctl suspend".
+Call to Suspend failed: Operation denied due to active block inhibitor
+lab-sleep.service: Main process exited, code=exited, status=1/FAILURE
+lab-sleep.service: Failed with result 'exit-code'.
+WHO            UID USER PID  COMM           WHAT              WHY                                         MODE
+ModemManager   0   root 1171 ModemManager   sleep             ModemManager needs to reset devices         delay
+NetworkManager 0   root 1167 NetworkManager sleep             NetworkManager needs to turn off networks   delay
+Realtime Kit   0   root 1006 rtkit-daemon   sleep             Demote realtime scheduling and stop canary. delay
+UPower         0   root 1024 upowerd        sleep             Pause device polling                        delay
+uupd           0   root 1607 uupd           handle-lid-switch System update in progress                   block
+uupd           0   root 1607 uupd           sleep             System update in progress                   block
+
+6 inhibitors listed.
++++ FAILED: round 4: and it slept when nobody asked uupd
+--- round 4: ['login']
++++ ok: round 4: older runs
++++ ok: round 4: no service is started again and again
+round 4: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 4 (boot menu: *older | 0.1.9; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:4b60909f36e31179681b8d8730b23124e5fe5aca18fbe3d42f4c39b4fbade00d greenboot_next_deployment_id=sha256:4b60909f36e31179681b8d8730b23124e5fe5aca18fbe3d42f4c39b4fbade00d boot_counter=4)
+uupd.service: Job for uupd.service failed because the control process exited with error code.
+See "systemctl status uupd.service" and "journalctl -xeu uupd.service" for details.
+exit 1
++++ ok: the update "good" is loaded (+good | *older | 0.1.9)
++++ ok: round 4: the next good update arrives: no service is started again and again
+round 4: the next good update arrives: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 4: the next good update arrives (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:8fe89dc46e255364d2d6a78188943d29289a6e5f7da746ff1de33dd0ad533b68 greenboot_next_deployment_id=sha256:8fe89dc46e255364d2d6a78188943d29289a6e5f7da746ff1de33dd0ad533b68 boot_counter=4)
++++ ok: /var is full but for 2621198336 bytes
+the sleep was refused: Started lab-sleep.service - [systemd-run] /usr/sbin/bash -c "sleep 2; exec systemctl suspend".
+Call to Suspend failed: Operation denied due to active block inhibitor
+lab-sleep.service: Main process exited, code=exited, status=1/FAILURE
+lab-sleep.service: Failed with result 'exit-code'.
+WHO            UID USER PID  COMM           WHAT              WHY                                         MODE
+ModemManager   0   root 1204 ModemManager   sleep             ModemManager needs to reset devices         delay
+NetworkManager 0   root 1150 NetworkManager sleep             NetworkManager needs to turn off networks   delay
+Realtime Kit   0   root 1006 rtkit-daemon   sleep             Demote realtime scheduling and stop canary. delay
+UPower         0   root 1018 upowerd        sleep             Pause device polling                        delay
+uupd           0   root 1611 uupd           handle-lid-switch System update in progress                   block
+uupd           0   root 1611 uupd           sleep             System update in progress                   block
+
+6 inhibitors listed.
++++ ok: round 5: the PC was not let to sleep while the update came (uupd: activating)
+the sleep was refused: Started lab-sleep.service - [systemd-run] /usr/sbin/bash -c "sleep 2; exec systemctl suspend".
+Call to Suspend failed: Operation denied due to active block inhibitor
+lab-sleep.service: Main process exited, code=exited, status=1/FAILURE
+lab-sleep.service: Failed with result 'exit-code'.
+WHO            UID USER PID  COMM           WHAT              WHY                                         MODE
+ModemManager   0   root 1204 ModemManager   sleep             ModemManager needs to reset devices         delay
+NetworkManager 0   root 1150 NetworkManager sleep             NetworkManager needs to turn off networks   delay
+Realtime Kit   0   root 1006 rtkit-daemon   sleep             Demote realtime scheduling and stop canary. delay
+UPower         0   root 1018 upowerd        sleep             Pause device polling                        delay
+uupd           0   root 1611 uupd           handle-lid-switch System update in progress                   block
+uupd           0   root 1611 uupd           sleep             System update in progress                   block
+
+6 inhibitors listed.
++++ FAILED: round 5: and it slept when nobody asked uupd
+--- round 5: ['login']
++++ ok: round 5: older runs
++++ ok: round 5: no service is started again and again
+round 5: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 5 (boot menu: *older | 0.1.9; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:4b60909f36e31179681b8d8730b23124e5fe5aca18fbe3d42f4c39b4fbade00d greenboot_next_deployment_id=sha256:4b60909f36e31179681b8d8730b23124e5fe5aca18fbe3d42f4c39b4fbade00d boot_counter=4)
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older | 0.1.9)
++++ ok: round 5: the next good update arrives: no service is started again and again
+round 5: the next good update arrives: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 5: the next good update arrives (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:8fe89dc46e255364d2d6a78188943d29289a6e5f7da746ff1de33dd0ad533b68 greenboot_next_deployment_id=sha256:8fe89dc46e255364d2d6a78188943d29289a6e5f7da746ff1de33dd0ad533b68 boot_counter=4)
+RESULT: FAIL (40 checks passed, 5 failed)

@@ -96,11 +96,17 @@ def bootc(kargs, old, new):
     return out
 
 
+WORKS = "error: Transaction in progress: upgrade (uupd)\n You can cancel the current transaction with `rpm-ostree cancel`"
+HELD = "error: System transaction in progress"
+
+
 class PC:
     """rpm-ostree and the deployments' folders of one PC."""
 
     def __init__(self, tmp, kargsd, kargs, local_changes=None):
         self.tmp, self.state, self.calls, self.busy, self.vanish = tmp, "running", [], 0, False
+        self.why = WORKS
+        self.held = 0                                       # so many times `cleanup` finds ostree's lock with another program
         self.local = LAYERED[0] if local_changes is None else local_changes
         self.stage_kargs, self.commits = True, 0
         self.deps, self.kargs, self.files = [], {}, {}
@@ -157,6 +163,9 @@ class PC:
         if cmd == ["rpm-ostree", "status", "--json"]:
             return ok(json.dumps({"deployments": self.deps}))
         if cmd == ["rpm-ostree", "cleanup", "--pending"]:          # every deployment before the running one, staged or not
+            if self.held:
+                self.held -= 1
+                return ok("", 1, HELD)
             i = next(i for i, d in enumerate(self.deps) if d["booted"])
             self.deps = self.deps[i:]
             return ok()
@@ -164,7 +173,7 @@ class PC:
             assert all(re.fullmatch(r"--(append-if-missing|delete-if-present)=\S+", a) for a in cmd[3:]), cmd
             if self.busy:
                 self.busy -= 1
-                return ok("", 1, "error: Transaction in progress: upgrade (uupd)\n You can cancel the current transaction with `rpm-ostree cancel`")
+                return ok("", 1, self.why)
             if self.vanish:                                 # the loaded update goes away just before this command
                 self.vanish = False
                 self.deps = [d for d in self.deps if not d.get("staged")]
@@ -519,9 +528,11 @@ def test_a_missing_deployment_folder_is_not_read_as_no_parameters(uk, tmp_path):
     assert kargs_calls(pc) == []
 
 
-def test_it_waits_while_another_rpm_ostree_command_is_at_work(uk, tmp_path):
+@pytest.mark.parametrize("why", [WORKS, HELD], ids=["rpm-ostree works for another client", "another program holds ostree's lock"])
+def test_it_waits_while_another_rpm_ostree_command_is_at_work(uk, tmp_path, why):
+    """KI-283: the second refusal was taken for an error that stays, and the new version started without its kernel parameters."""
     pc = pc_with(uk, tmp_path)
-    pc.busy = 2
+    pc.busy, pc.why = 2, why
     assert daily(uk, pc, "0.1.9", kd(PROTECTED + ["init_on_free=1"])) == 0
     assert pc.of(pc.staged())[-1] == "init_on_free=1" and uk.slept == [10, 10]
 
@@ -559,6 +570,101 @@ def test_if_the_loaded_update_went_away_the_copy_of_the_running_version_is_remov
         assert any(p == 3 and "sudo rpm-ostree cleanup --pending" in msg for p, msg in uk.logged)
     else:
         assert pc.staged() is None and ["rpm-ostree", "cleanup", "--pending"] in pc.calls
+
+
+@pytest.mark.parametrize("held", [2, 99])
+def test_the_copy_is_removed_once_the_lock_is_free(uk, tmp_path, held, layering):
+    if layering:
+        return                                              # that copy is left to the user (KI-165, the test above)
+    pc = pc_with(uk, tmp_path)
+    pc.vanish, pc.held = True, held
+    assert daily(uk, pc, "0.1.9", kd(PROTECTED + ["init_on_free=1"])) == 1
+    assert (pc.staged() is None) == (held == 2) and len(uk.slept) == (2 if held == 2 else 5)
+    assert any("System transaction in progress" in msg and "run: sudo rpm-ostree cleanup --pending" in msg for p, msg in uk.logged if p == 3) == (held == 99)
+
+
+@pytest.mark.parametrize("meanwhile", ["gone", "another version"])
+def test_only_the_copy_of_the_running_version_is_removed(uk, tmp_path, meanwhile, layering):
+    if layering:
+        return
+    pc = pc_with(uk, tmp_path)
+    pc.vanish, pc.held = True, 1
+
+    def then(s):                                            # in the wait before the second try
+        uk.slept.append(s)
+        pc.deps = pc.deps[next(i for i, d in enumerate(pc.deps) if d["booted"]):]
+        if meanwhile == "another version":
+            pc.add("0.2.0", kd(PROTECTED), pc.of(pc.deps[0]), staged=True, checksum="9" * 64)
+    uk.time.sleep = then
+    assert daily(uk, pc, "0.1.9", kd(PROTECTED + ["init_on_free=1"])) == 1
+    assert uk.slept == [10] and sum(c == ["rpm-ostree", "cleanup", "--pending"] for c in pc.calls) == 1
+    assert (pc.staged() is None) == (meanwhile == "gone")
+
+
+@pytest.mark.parametrize("how", ["error", "time limit", "status"])
+def test_another_failure_of_the_cleanup_is_named_and_not_tried_again(uk, tmp_path, layering, how):
+    if layering:
+        return
+    pc = pc_with(uk, tmp_path)
+    pc.vanish = True
+    real, after_kargs = pc.run, []
+
+    def run(cmd, timeout=30):
+        if cmd[1:2] == ["kargs"]:
+            after_kargs.append(cmd)
+        if cmd == ["rpm-ostree", "cleanup", "--pending"]:
+            if how == "time limit":
+                raise subprocess.TimeoutExpired(cmd, timeout)
+            return subprocess.CompletedProcess(cmd, 1, "", "error: No space left on device")
+        if how == "status" and after_kargs and cmd[1:2] == ["status"]:
+            after_kargs.append(cmd)
+            if len(after_kargs) == 3:                       # the first one after the change is `apply`'s own
+                return subprocess.CompletedProcess(cmd, 1, "", "error: the service is gone")
+        return real(cmd, timeout)
+    uk.run = run
+    assert daily(uk, pc, "0.1.9", kd(PROTECTED + ["init_on_free=1"])) == 1 and uk.slept == []
+    why = {"error": "No space left on device", "time limit": "TimeoutExpired", "status": "the service is gone"}[how]
+    assert [m for p, m in uk.logged if p == 3 and why in m and "run: sudo rpm-ostree cleanup --pending" in m]
+
+
+@pytest.mark.parametrize("meanwhile", ["gone", "another version"])
+def test_the_parameters_of_one_version_never_go_to_another(uk, tmp_path, meanwhile):
+    """rpm-ostree changes whatever starts next. While another program held the lock, it loaded another version: the next try would have changed that one."""
+    pc = pc_with(uk, tmp_path)
+    pc.busy, pc.why = 1, HELD
+
+    def then(s):
+        uk.slept.append(s)
+        pc.deps = pc.deps[next(i for i, d in enumerate(pc.deps) if d["booted"]):]
+        if meanwhile == "another version":
+            pc.add("0.2.0", kd(PROTECTED), pc.of(pc.deps[0]), staged=True, checksum="9" * 64)
+    uk.time.sleep = then
+    assert daily(uk, pc, "0.1.9", kd(PROTECTED + ["init_on_free=1"])) == 1
+    assert len(kargs_calls(pc)) == 1 and "init_on_free=1" not in pc.of(pc.deps[0])
+    assert [m for p, m in uk.logged if p == 4 and "went away before its kernel parameters could be changed" in m]
+
+
+def test_no_further_try_begins_while_the_pc_shuts_down(uk, tmp_path):
+    pc = pc_with(uk, tmp_path)
+    pc.busy = 99
+    uk.time.sleep = lambda s: (uk.slept.append(s), setattr(pc, "state", "stopping"))
+    assert daily(uk, pc, "0.1.9", kd(PROTECTED + ["init_on_free=1"])) == 1
+    assert len(kargs_calls(pc)) == 1 and [m for p, m in uk.logged if "Before the restart, run: sudo rpm-ostree kargs" in m]
+
+
+def test_a_status_that_fails_before_a_further_try_ends_with_the_parameters_and_the_command(uk, tmp_path):
+    """What is loaded is not known then, so nothing is changed; the journal still names what is missing and how to add it."""
+    pc = pc_with(uk, tmp_path)
+    pc.busy, pc.why = 1, HELD
+    real = uk.run
+
+    def run(cmd, timeout=30):
+        if cmd[:2] == ["rpm-ostree", "status"] and uk.slept and len(kargs_calls(pc)) == 1:
+            return subprocess.CompletedProcess(cmd, 1, "", "error: Timeout was reached")
+        return real(cmd, timeout)
+    uk.run = run
+    assert daily(uk, pc, "0.1.9", kd(PROTECTED + ["init_on_free=1"])) == 1 and len(kargs_calls(pc)) == 1
+    assert [m for p, m in uk.logged if p == 4 and "Before the restart, run: sudo rpm-ostree kargs --append-if-missing=init_on_free=1" in m]
 
 
 def test_errors_never_stop_an_update(uk):

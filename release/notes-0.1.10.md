@@ -27,7 +27,7 @@ TGOS 0.1.10 is a research prototype: a Linux gaming system built on Bazzite, mad
 - **81 more rarely used parts of the kernel**, 89 with those of 0.1.9, can no longer be loaded by a program without root: network protocols of data centres, tunnels, rare queues for network packets, test devices. That puts four flaws that 7.3.9 still carries out of reach; one of them, a crash in `tls`, stays possible where the network card's driver loads that module (D-221, KI-278; VIRTUAL).
 - **Only root may use `io_uring`**, a part of the kernel with 73 published flaws in two years, and 64-bit programs start at less predictable places in memory (D-222; VIRTUAL: Steam starts, and Windows programs ran in a Proton; no game was started). A program that insists on `io_uring` fails, for example Ghostty before 1.2.0 or a virtual machine whose disk is set to `io='io_uring'`; the file `/usr/lib/sysctl.d/60-tgos-io-uring.conf` says how to give it back.
 - **Two programs of the new base lose root's rights.** One of them opened every USB device, keyboards included, to any program of the person at the screen (D-231; UNIT).
-- **Still open:** flaws in the drivers for Intel and AMD graphics, `tun`, `perf` and IPv6 that Linux 7.3.10 repairs. No Bazzite with that kernel existed when this version was made. 0.1.8 and 0.1.9 have them too, so they are no reason to wait (KI-278).
+- **Still open:** flaws in the drivers for Intel and AMD graphics, `tun`, `perf`, IPv6 and the sockets between a PC and its virtual machines (KI-214) that Linux 7.3.10 repairs. No Bazzite with that kernel existed when this version was made. 0.1.8 and 0.1.9 have them too, so they are no reason to wait (KI-278).
 
 **What you may notice**
 
