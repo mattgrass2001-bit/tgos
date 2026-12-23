@@ -255,12 +255,15 @@ def show(notice: LoginNotice, gi_modules=None, seconds: int = SHOWN, on_open=Non
         return False
     if on_sent:
         on_sent()
-    if notice.urgent and notice.on_screen > 0:              # Plasma 6.8.4 shows an urgent one until it is closed, whatever time was asked for (libnotificationmanager)
-        def close():
+    if notice.urgent and notice.on_screen > 0:
+        # Plasma 6.8.4 shows an urgent one until it is closed, whatever time was asked for (libnotificationmanager), and one that a program closes is gone from its history too. So the same
+        # notice takes its place as an ordinary one: that is hidden behind a full screen, runs out by itself and stays in the history.
+        def calm():
+            hints["urgency"] = GLib.Variant("y", 1)
             with contextlib.suppress(Exception):
-                bus.call_sync(name, path, name, "CloseNotification", GLib.Variant("(u)", (sent[0],)), None, Gio.DBusCallFlags.NONE, 10000, None)
+                bus.call_sync(name, path, name, "Notify", GLib.Variant("(susssasa{sv}i)", (APP, sent[0], ICON, notice.title, body, actions, hints, 1000)), None, Gio.DBusCallFlags.NONE, 10000, None)
             return False
-        GLib.timeout_add_seconds(notice.on_screen, close)
+        GLib.timeout_add_seconds(notice.on_screen, calm)
     GLib.timeout_add_seconds(seconds, lambda: (loop.quit(), False)[1])
     loop.run()
     return True

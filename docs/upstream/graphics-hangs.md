@@ -28,8 +28,8 @@
 The change was not built and not tried. TGOS does not need it: its unit writes the keys once ([D-290](../decisions.md#d-290)).
 
 **In the same file, without a patch yet: the count goes wrong after Alt+SysRq.** `sysrq_detect_reset_sequence()` runs only while no SysRq combination is active, also when `kernel.sysrq` allows none of them. With Ctrl, Alt and Delete as the keys: Ctrl, Alt and PrtSc down, then Ctrl up before Alt. The release of Ctrl is not
-counted, so `reset_seq_cnt` stays one too high. If Ctrl and Alt are then held for the time that is set, the PC restarts without Delete; after any other key `reset_canceled` is set, and is cleared only when the count reaches 0, which it no longer does, so the keys are dead until the next start. A second review saw both, twice (VIRTUAL,
-Linux 7.3.9 in QEMU, its log is not kept here). A repair would count the keys anew from `key_down` when the SysRq mode ends.
+counted, so `reset_seq_cnt` stays one too high. If Ctrl and Alt are then held for the time that is set, the PC restarts without Delete; after any other key `reset_canceled` is set, and is cleared only when the count reaches 0, which it no longer does, so the keys are dead until the next start. Seen (VIRTUAL, Linux 7.3.9 in QEMU):
+`lab/cloud/crash-lab.sh`, case `keys`, starts 5 and 6 ([log](../../evidence/fixes/graphics-hangs/keys.log)). A repair would count the keys anew from `key_down` when the SysRq mode ends.
 
 ## 2. amdgpu: two places that can leave a repaired or a broken card unusable
 

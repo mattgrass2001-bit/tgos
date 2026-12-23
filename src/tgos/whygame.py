@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import contextlib
 import datetime as dt
+import functools
 import json
 import os
 import re
@@ -51,6 +52,7 @@ FROM_OUTSIDE = (2, 9, 15) # ... the same three as Epic's launcher names them
 MANY, MANY_SECONDS, MANY_OF_ONE = 6, 600, 3        # short starts in ten minutes, and of them those of one game: after so many the next one is told only when ...
 QUIET = 60                # ... its game has stayed closed for this long: a restart loop never does, and somebody who gives up is still told
 EPIC_LOGS = 3             # the newest logs of Epic's launcher that are read: each start of the launcher has its own
+KILLED = re.compile(r"[Oo]ut of memory: Killed process (\d{1,10}) ")
 GRAPHICS = 3 * 60         # seconds before a game's end in which a graphics card that stopped can be the reason: a game that stands still is closed by hand after a while
 GRAPHICS_CLEAN = 60       # ... and within this one also where the game ended without an error and nobody knows whose picture was lost
 MEMORY = 512 * 1024 * 1024
@@ -395,8 +397,9 @@ def explain(f: Facts) -> Why:
                     *([f"Easy Anti-Cheat wrote: \"{refused.words}\" (number {refused.code})."] if refused else [])], [*_runtime(f), *again(s, "If that does not help, start it once more.")[:1]], True, soon)
     if refused and (early or s.clock_moved or refused.who == "Fortnite"):             # a game that ran on for longer did not end because of it
         return _refused(f, refused, kind, shut, found, asked, v2)
-    if f.graphics and not f.shut:                                                     # also before `stopped`: a game that stands still is ended with Steam's button
-        return _graphics(f, when)
+    if f.graphics and not f.shut and not no_start:                                    # also before `stopped`: a game that stands still is ended with Steam's button
+        tool = f"Apart from that: the game needs Steam's free tool \"{f.missing_runtime}\" for its anti-cheat, and TGOS does not find it in your Steam library." if f.missing_runtime and early and not let_in else ""
+        return _graphics(f, when, apart("that") or tool, [ONLY_WINDOWS, *_windows_too(f)] if shut else _runtime(f) if tool else [])
     if stopped:
         return Why("stopped", "recorded")
 
@@ -475,18 +478,18 @@ def _not_ready(f: Facts, found: list[str], asked: list[str], when: str, soon: bo
                ["Play it on a real PC. TGOS never pretends to be one."] if c.virtual else _fixes(f), True, soon)
 
 
-def _graphics(f: Facts, when: str) -> Why:
-    """The card stopped answering shortly before the end, by the kernel's log."""
+def _graphics(f: Facts, when: str, else_: str, first: list[str]) -> Why:
+    """The card stopped answering shortly before the end, by the kernel's log. `else_`: what keeps the game out all the same, and `first` what to do about that."""
     s, g = f.session, f.graphics
     gap = after(max(0.0, (s.end or g.at) - g.at)).removeprefix("after ")
     how, before = f"the graphics card {graphics.did(g)}, and {graphics.how(g)}. {graphics.effect(g)}", "Right" if gap == "right away" else gap[0].upper() + gap[1:]
     its = any(pid in s.pids for _, pid in g.named) and not s.flatpak
     crash = [f"The system also recorded a crash of the game (signal {f.signal}). Programs often crash when they lose the card."] if f.signal else []
     return Why("graphics", "recorded", f"{f.name} closed{when}: the graphics card {graphics.did(g, had=True)}",
-               f"{before} before the end {how} That is the most likely reason, and no sign of a failed security check. {checks_in_short(f.checks)}",
+               f"{before} before the end {how} That is the most likely reason, and no sign of a failed security check. {else_ or checks_in_short(f.checks)}",
                [f"{before} before the end of the game {how}", *graphics.seen(g, its), *crash,
-                "That the game closed because of it is likely, not proven: the game itself did not say why."],
-               [*([] if g.fine else [graphics.RESTART]), f"Start the game again. {graphics.AFTER_THAT}" if g.fine else "Start the game again after that.", graphics.AGAIN, *again(s)[1:], graphics.AFTER_AN_UPDATE],
+                "That the game closed because of it is likely, not proven: the game itself did not say why.", *([else_] if else_ else [])],
+               [*([] if g.fine else [graphics.RESTART]), *(first or [f"Start the game again. {graphics.AFTER_THAT}" if g.fine else "Start the game again after that."]), graphics.AGAIN, *again(s)[1:], graphics.AFTER_AN_UPDATE],
                True, not f.graphics_told)
 
 
@@ -658,8 +661,8 @@ def report(f: Facts, w: Why, boot_id: str = "") -> Problem:
         seen.append(f"At {clock(g.at)} the graphics card {graphics.did(g, had=True)}, and {graphics.how(g)}.{whose}{' TGOS sees no sign that this ended the game.' if g is f.graphics_other else ''}")
     elif not f.graphics and not s.clock_moved:
         if f.graphics_before:
-            seen.append(f"At {clock(f.graphics_before)}, while the game was running, the graphics card had stopped answering. TGOS showed a notice about it then.")
-        seen.append(f"The graphics card did not stop answering {'in the last three minutes ' if f.lasted > GRAPHICS else ''}before the end, by the kernel's log." if f.graphics_read else
+            seen.append(f"At {clock(f.graphics_before)}, while the game was running, the graphics driver had reported a stop or an error. TGOS showed a notice about it then.")
+        seen.append(f"TGOS found no line of the graphics driver that says that the card stopped answering {'in the last three minutes ' if f.lasted > GRAPHICS else ''}before the end." if f.graphics_read else
                     "TGOS could not read the kernel's log, so it does not know whether the graphics card had stopped answering.")
     if s.exit_code not in (None, 0):
         seen.append(f"The launcher wrote the code {s.exit_code} for its end. A game that is closed as usual ends with the code 0.")
@@ -677,7 +680,7 @@ def report(f: Facts, w: Why, boot_id: str = "") -> Problem:
         seen.append(f"{no_anti_cheat(f)}.")
     elif not acs:
         seen.append("TGOS does not know whether this game has an anti-cheat: its list of games does not name one, and TGOS found no files of one that it knows.")
-    sections = [Section("Why it closed", w.reason + [SOURCES[w.source].format({"crash": "crash", "graphics": "stop of the graphics card"}.get(w.cause) or ("signal" if s.signal else "code"))]), Section("What you can do", w.todo),
+    sections = [Section("Why it closed", w.reason + [SOURCES[w.source].format({"crash": "crash", "graphics": f.graphics and graphics.recorded(f.graphics)}.get(w.cause) or ("signal" if s.signal else "code"))]), Section("What you can do", w.todo),
                 checks_section(f.checks, OURS if w.source == "said" or w.cause == "not_ready" else NOT_OURS), Section("What TGOS saw", seen), asks_for(f)]
     sections = [x for x in sections if x and x.lines]
     end = f.shut or (s.end if s.end is not None else s.start)
@@ -766,14 +769,16 @@ def stopped_card(s: Session, end: float | None, crashed: bool, run=gamelogs.run_
     if every program lost its picture, or if the end came soon after: whoever plays on for longer still had a picture."""
     if s.clock_moved or end is None:
         return None, None, False
-    found = graphics.stops(max(s.start, end - GRAPHICS), end + 2, run)
+    rows = graphics.kernel_rows(max(s.start, end - GRAPHICS), end + graphics.AROUND, run)            # beyond the end: a game can be gone before the driver has restarted the card
     clean_end = not crashed and s.exit_code in (None, 0) and not s.signal and s.lasted > EARLY
-    mine = [g for g in found or [] if g.at < end + 1]            # the launcher's log has whole seconds
+    mine = [g for g in graphics.stops_in(rows or []) if g.at < end + 1]      # the launcher's log has whole seconds
+    if any(m and int(m[1]) in s.pids for m in (KILLED.search(x.text) for x in rows or [])) and not s.flatpak:
+        return None, mine[-1] if mine else None, True            # the kernel ended the game because the memory was full
     for g in reversed(mine):
         hit = graphics.touches(g, set() if s.flatpak else s.pids)
         if hit or (hit is None and (not clean_end or end - g.last <= GRAPHICS_CLEAN)):
             return g, None, True
-    return None, mine[-1] if mine else None, found is not None
+    return None, mine[-1] if mine else None, rows is not None
 
 
 def epic_logs(home: Path) -> list[Path]:
@@ -1003,8 +1008,11 @@ def watch(home: Path, ended=start_check, sleep=time.sleep, turns: int | None = N
     from .dashboard import notice, sources
     # Once per login, not when this program is started again. The folder of the mark outlives a login by some seconds, and who sees the desktop end logs in again at once: so the login's number is in its name.
     login = "".join(c for c in os.environ.get("XDG_SESSION_ID", "")[:20] if c.isalnum())
-    if notice.first_time(notice.mark_path(sources.local_boot_id(), kind=f"graphics-login-{login}")):
+    mark = notice.mark_path(sources.local_boot_id(), kind=f"graphics-login-{login}")
+    if notice.first_time(mark):
         ended(graphics.UNIT[1].format(at=int(time.time())))
+    elif mark is not None:
+        w.born = min(w.born, _written(mark) or w.born)                     # this program was started again: a game that began since the login still runs
     while turns is None or turns > 0:
         w.look()
         card.look(w.runs())
@@ -1013,12 +1021,12 @@ def watch(home: Path, ended=start_check, sleep=time.sleep, turns: int | None = N
     return 0
 
 
-def check(name: str, home: Path, entries: list[dict] | None = None, tell=None, run=gamelogs.run_bounded) -> int:
+def check(name: str, home: Path, entries: list[dict] | None = None, tell=None, run=gamelogs.run_bounded, sleep=time.sleep) -> int:
     """`tgos why --check steam-1938090-1797397424`: explain this start, save the explanation, and show it if that helps. `tell(problem)` shows a notice; for a stop of
     the graphics card it gets a second argument, which it calls when the desktop has taken the notice."""
     m = graphics.INSTANCE.fullmatch(name)
     if m:
-        return check_card(m, home, entries, tell or _tell_card, run)
+        return check_card(m, home, entries, tell, run)
     m = INSTANCE.fullmatch(name)
     if not m:
         print(f"tgos why: not a start of a game: {clean(name, 80)}", file=sys.stderr)
@@ -1031,7 +1039,11 @@ def check(name: str, home: Path, entries: list[dict] | None = None, tell=None, r
     if any(same_game(x, s) and later(x, s) and x.launched for x in (*mine, *running)):
         print("The same game has been started again: nothing to tell about the start before.")
         return 0
-    f, w, p = look_into(s, home, game_entries() if entries is None else entries, run, mine)
+    entries = game_entries() if entries is None else entries
+    f, w, p = look_into(s, home, entries, run, mine)
+    if w.cause == "graphics" and f.graphics.state == "open" and 0 <= time.time() - f.graphics.last < graphics.SETTLE:
+        sleep(graphics.SETTLE)                                   # the driver may still be restarting the card
+        f, w, p = look_into(s, home, entries, run, mine)
     if not w.save:
         print(f"{f.name} ended{length(f)}: nothing to explain.")
         return 0
@@ -1041,13 +1053,16 @@ def check(name: str, home: Path, entries: list[dict] | None = None, tell=None, r
     except (OSError, ValueError) as exc:
         print(f"tgos why: the report could not be saved: {exc}", file=sys.stderr)
     if w.notify and notices_on(home):
-        (tell or _tell)(p, *([lambda: graphics.note(home, f.graphics, "game")] if w.cause == "graphics" else []))     # so that the next login does not tell it again
+        if w.cause == "graphics":
+            (tell or functools.partial(_tell_card, urgent=False))(p, lambda: graphics.note(home, f.graphics, "game"))     # so that the next login does not tell it again
+        else:
+            (tell or _tell)(p)
     return 0
 
 
-def check_card(m: re.Match, home: Path, entries: list[dict] | None, tell, run=gamelogs.run_bounded) -> int:
+def check_card(m: re.Match, home: Path, entries: list[dict] | None, tell=None, run=gamelogs.run_bounded) -> int:
     """The other two forms of `--check` (tgos.graphics): a graphics card that stopped while a game runs, and one that stopped before this login."""
-    show = tell if notices_on(home) else lambda *_: None
+    show = (tell or _tell_card) if notices_on(home) else lambda *_: None
     if m[4]:
         from .dashboard import sources
         return graphics.after_a_login(home, sources.local_boot_id() or "", show, float(m[5]), run)
@@ -1063,24 +1078,26 @@ def check_card(m: re.Match, home: Path, entries: list[dict] | None, tell, run=ga
         return 0
     p = graphics.in_the_game(g, identify(s, home, game_entries() if entries is None else entries)[0])
     graphics.save(p, home)
+    if show is _tell_card:                                       # it can wait a minute for the desktop: not if the game has ended by then, or its end has told it
+        show = functools.partial(_tell_card, still=lambda: any(map(same, read_logs(home)[1])) and not graphics.was_told(home, g))
     show(p, lambda: graphics.note(home, g, "game"))
     return 0
 
 
-def _tell_card(p: Problem, on_sent) -> None:
-    """The notice about the card. The desktop may just be drawing itself anew, or not be ready after a login, so it is tried for a while."""
+def _tell_card(p: Problem, on_sent, urgent: bool = True, still=lambda: True) -> None:
+    """The notice about the card. The desktop may just be drawing itself anew, or not be ready after a login, so it is tried for a while, as long as it is `still` news."""
     from .dashboard import notice
-    what = notice.LoginNotice(p.title, f"{p.summary} A click shows more.", page="problems", on_screen=ON_SCREEN, urgent=True)
+    what = notice.LoginNotice(p.title, f"{p.summary} A click shows more.", page="problems", on_screen=ON_SCREEN, urgent=urgent)
     for attempt in range(notice.TRIES):
-        if notice.show(what, on_open=open_page, on_sent=on_sent):
+        if (attempt and not still()) or notice.show(what, on_open=open_page, on_sent=on_sent):
             return
         if attempt + 1 < notice.TRIES:
             time.sleep(notice.STEP * 2)
 
 
-def _tell(p: Problem, on_sent=None) -> None:
+def _tell(p: Problem) -> None:
     from .dashboard import notice
-    notice.show(notice.LoginNotice(p.title, f"{p.summary} A click shows more.", page="problems", on_screen=ON_SCREEN), on_open=open_page, on_sent=on_sent)
+    notice.show(notice.LoginNotice(p.title, f"{p.summary} A click shows more.", page="problems", on_screen=ON_SCREEN), on_open=open_page)
 
 
 def open_page(run=subprocess.run) -> None:

@@ -205,7 +205,7 @@ armed="allow='yes' kernel.panic=10 store=efi_pstore" off="kernel.panic=0 store=\
     must "a shutdown that hangs" 'start 2: the shutdown hangs'; never "ends when the keys are pressed again" 'start 2: nothing ended it'; must "and the PC starts" 'start 3: allow='
     must "the unit that runs again leaves the keys alone" 'start 3: the unit ran again: 29,56,111$'; must "and they work: not after four seconds" 'start 3: still running after four seconds'; must "but after five" 'start 3: shutdown, .* stopping-[0-9a-f]'
     must "after a second write they do not (why the unit writes once)" 'start 4: the keys did nothing'
-    must "after Ctrl+Alt+PrtSc, Ctrl and Alt are enough (a fault of the kernel)" 'start 5: shutdown, '; must "or the three keys are dead (the same fault)" 'start 6: the keys did nothing'
+    must "after Ctrl+Alt+PrtSc, Ctrl and Alt are enough (a fault of the kernel)" 'start 5: shutdown, '; never "and that was not the lab's own restart" 'start 5: Ctrl and Alt did nothing'; must "or the three keys are dead (the same fault)" 'start 6: the keys did nothing'
     must "where the console reads the keyboard, a restart" 'start 7: shutdown, '; never "that comes sooner, from systemd" 'start 7: still running after four seconds' ;;
 esac; } | tee -a "$case.log"
 ! grep -qa '^FAILED' "$case.log"

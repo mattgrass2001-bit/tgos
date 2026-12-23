@@ -54,7 +54,8 @@ that otherwise runs is not noticed, so do not wait for this.
 1. Hold the left **Ctrl**, the left **Alt** and the **Del** key (not the one on the number pad) down together for five seconds, once. Then wait two minutes. The PC should close
    everything and restart, also when the screen shows nothing. If an update was waiting or running, give it up to ten minutes.
    If nothing happens, press the three keys once more: then the PC restarts at once, and what is not saved is lost. This needs a version after 0.1.10. **[UNTESTED]** on a real PC.
-   Do not do it while a firmware update (BIOS) is running.
+   Do not do it while a firmware update (BIOS) is running. If the PC did not restart and works again, restart it from the menu soon: until then even a short press of these three keys
+   restarts it at once, and what is not saved is lost.
 2. If that does not help, hold the power button until the PC is off, then switch it on.
 3. If it hangs again at the next start: in the boot menu, pick the line ending in `General (developer) mode`. You have to choose it again at every start.
    Games with Easy Anti-Cheat for Linux may refuse to start in General mode. A normal restart returns to Protected Gaming Mode.

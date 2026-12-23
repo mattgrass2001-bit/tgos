@@ -3875,6 +3875,7 @@ RESTART_KEYS, LEFT_KEYS = "/sys/module/sysrq/parameters", ("ctrl", "alt", "delet
 CARD_BACK = ("ring gfx_0.0.0 timeout, signaled seq=2698804, emitted seq=2698806", " Process game.exe pid {pid} thread dxvk-submit pid {pid}", "Starting gfx_0.0.0 ring reset", "Ring gfx_0.0.0 reset succeeded")
 CARD_GONE = ("ring gfx_0.0.0 timeout, signaled seq=5, emitted seq=7", "Ring gfx_0.0.0 reset failed", "GPU reset begin!. Source:  1", "GPU reset end with ret = -62", "GPU Recovery Failed: -62")
 STEAMS_LOG = "~/.local/share/Steam/logs/gameprocess_log.txt"
+CLOSED = "type='signal',interface='org.freedesktop.Notifications',member='NotificationClosed'"
 LEAVE = "pgrep -c -f '[k]smserver-logout-greeter' || true"          # Plasma's question whether to switch off
 
 
@@ -3937,9 +3938,14 @@ def a_dead_screen_and_three_keys(v: Edge):
     wait(5)
 
     pid = steams_game(v, 289070)
+    v.out(f"systemd-run --user --quiet --unit=lab-notices dbus-monitor --session \"{CLOSED}\"")
     wait(10)
     drivers_lines(v, CARD_BACK, pid)
     notice_of_the_card(v, "card-came-back", "now-*-steam-289070", "The graphics card stopped answering", 1)
+    how = v.out("for i in $(seq 120); do systemctl --user is-active --quiet 'tgos-game-check@graphics-now-*' || break; sleep 1; done; sleep 2; "
+                "journalctl --user -b -o cat --no-pager -u lab-notices | grep -A2 NotificationClosed | tail -2 | xargs")
+    v.picture("card-came-back-a-minute-later")
+    v.r.check(re.fullmatch(r"uint32 \d+ uint32 1", how) is not None, f"after a minute the message runs out, which keeps it in the desktop's list of notices (1; one that is closed is gone from it, 2 or 3): {how}")
     v.out(f"systemctl --user stop lab-game-289070; d=$(date '+%F %T'); printf '%s\\n' \"[$d] AppID 289070 no longer tracking PID {pid}, exit code 1\" \"[$d] Remove 289070 from running list\" >>{STEAMS_LOG}")
     wait(15)
     said = v.out("tgos why")

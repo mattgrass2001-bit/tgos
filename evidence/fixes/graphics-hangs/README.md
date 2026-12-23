@@ -62,7 +62,10 @@ Those reports were read through GitLab's public interface, although gitlab.freed
 - How long a restart took, where the log shows both ends: a part of the card 0 to 0.1 seconds (after the 2 seconds of waiting); the whole card 0, 1, 1.4, 3, 4.7, 5, 5.4, 5.7, 6.5, 14.3 and once 57.8 seconds. So TGOS waits 10 seconds before it says anything.
 - It showed three faults, all repaired: the last line of an unfinished restart was not the one that was quoted, a hang of the part for video was told like one of the picture, and more helper programs of browsers had to be known by name.
 
-The lines in `tests/test_graphics.py` are such lines, or the texts in the drivers' source.
+The lines in `tests/test_graphics.py` are such lines, or the texts in the drivers' source. The base's own `journalctl` (systemd 262.2) was run on a journal made of them, with the arguments that TGOS gives it: it finds the stop, its end and the start before (UNIT).
+
+Two independent reviews followed. The first found, among other things, that a repaired part of an older Radeon was called lost, and that the sentence about programs which forbid a shutdown was wrong. The second found that a card which came back only after the game had ended was called lost,
+that a second stop soon after a first one was not told, and that a later login went back to an older stop. Each repair has a test that fails on the code before it.
 
 ## The three keys (E-581, VIRTUAL)
 

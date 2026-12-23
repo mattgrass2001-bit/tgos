@@ -48,7 +48,7 @@ What TGOS saw
 -------------
   It started at 05:03:44 and ended at 05:03:58, after 14 seconds.
   The system recorded no crash of the game. A Windows game can crash without such a record.
-  The graphics card did not stop answering before the end, by the kernel's log.
+  TGOS found no line of the graphics driver that says that the card stopped answering before the end.
   Its anti-cheat: RICOCHET. TGOS found no message of it that it can read. Anti-cheats often do not say which check failed.
 
 What its publisher asks for
@@ -103,7 +103,7 @@ What TGOS saw
 -------------
   It started at 05:03:44 and ended at 05:03:58, after 14 seconds.
   The system recorded no crash of the game. A Windows game can crash without such a record.
-  The graphics card did not stop answering before the end, by the kernel's log.
+  TGOS found no line of the graphics driver that says that the card stopped answering before the end.
   Its anti-cheat: RICOCHET. TGOS found no message of it that it can read. Anti-cheats often do not say which check failed.
 
 What its publisher asks for
@@ -144,7 +144,7 @@ What TGOS saw
 -------------
   It started at 05:03:44 and ended at 05:04:24, after 40 seconds.
   The system recorded a crash of the game (signal 11).
-  The graphics card did not stop answering before the end, by the kernel's log.
+  TGOS found no line of the graphics driver that says that the card stopped answering before the end.
   Its anti-cheat: RICOCHET. TGOS found no message of it that it can read. Anti-cheats often do not say which check failed.
 
 What its publisher asks for
@@ -187,7 +187,7 @@ What TGOS saw
 -------------
   It started at 05:03:44 and ended at 05:03:58, after 14 seconds.
   The system recorded no crash of the game. A Windows game can crash without such a record.
-  The graphics card did not stop answering before the end, by the kernel's log.
+  TGOS found no line of the graphics driver that says that the card stopped answering before the end.
   Epic's launcher found a problem for Easy Anti-Cheat on this PC: Secure Boot is off.
   Its anti-cheat: Easy Anti-Cheat. TGOS found no message of it that it can read. Anti-cheats often do not say which check failed.
 ```
@@ -228,7 +228,7 @@ What TGOS saw
 -------------
   It started at 05:03:44 and ended at 05:03:58, after 14 seconds.
   The system recorded no crash of the game. A Windows game can crash without such a record.
-  The graphics card did not stop answering before the end, by the kernel's log.
+  TGOS found no line of the graphics driver that says that the card stopped answering before the end.
   Epic's launcher found a problem for Easy Anti-Cheat on this PC: the kernel lockdown is not set in the start options, kexec is not switched off in the start options, the BPF guard is missing and the memory protection IOMMU lets everything through.
   Its anti-cheat: Easy Anti-Cheat. TGOS found no message of it that it can read. Anti-cheats often do not say which check failed.
 ```
@@ -265,7 +265,7 @@ What TGOS saw
 -------------
   It started at 05:03:44 and ended at 05:03:58, after 14 seconds.
   The system recorded no crash of the game. A Windows game can crash without such a record.
-  The graphics card did not stop answering before the end, by the kernel's log.
+  TGOS found no line of the graphics driver that says that the card stopped answering before the end.
   Epic's launcher found a problem for Easy Anti-Cheat on this PC: the memory protection IOMMU is off and "SomethingNew".
   Its anti-cheat: Easy Anti-Cheat. TGOS found no message of it that it can read. Anti-cheats often do not say which check failed.
 ```
@@ -301,7 +301,7 @@ What TGOS saw
 -------------
   It started at 05:03:44 and ended at 05:08:44, after 5 minutes.
   The system recorded no crash of the game. A Windows game can crash without such a record.
-  The graphics card did not stop answering in the last three minutes before the end, by the kernel's log.
+  TGOS found no line of the graphics driver that says that the card stopped answering in the last three minutes before the end.
   Fortnite wrote: "Sanction state updated: restriction active, 2 requirement(s), blocked from play: yes".
   Epic's launcher found nothing missing for Easy Anti-Cheat on this PC (it does not look at the Secure Boot keys).
 ```
@@ -340,7 +340,7 @@ What TGOS saw
 -------------
   It started at 05:03:44 and ended at 05:05:24, after 100 seconds.
   The system recorded no crash of the game. A Windows game can crash without such a record.
-  The graphics card did not stop answering before the end, by the kernel's log.
+  TGOS found no line of the graphics driver that says that the card stopped answering before the end.
   Its anti-cheat: Easy Anti-Cheat. TGOS found no message of it that it can read. Anti-cheats often do not say which check failed.
 ```
 
@@ -377,7 +377,7 @@ What TGOS saw
 -------------
   It started at 05:03:44 and ended at 05:03:58, after 14 seconds.
   The system recorded no crash of the game. A Windows game can crash without such a record.
-  The graphics card did not stop answering before the end, by the kernel's log.
+  TGOS found no line of the graphics driver that says that the card stopped answering before the end.
   Its anti-cheat: Easy Anti-Cheat. TGOS found no message of it that it can read. Anti-cheats often do not say which check failed.
 ```
 
@@ -413,7 +413,7 @@ What TGOS saw
 -------------
   It started at 05:03:44 and ended at 05:03:58, after 14 seconds.
   The system recorded no crash of the game. A Windows game can crash without such a record.
-  The graphics card did not stop answering before the end, by the kernel's log.
+  TGOS found no line of the graphics driver that says that the card stopped answering before the end.
   Easy Anti-Cheat wrote: "No anti-cheat module has been found for this game and platform." (number 204).
 ```
 
@@ -450,7 +450,7 @@ What TGOS saw
 -------------
   It started at 05:03:44 and ended at 05:03:58, after 14 seconds.
   The system recorded no crash of the game. A Windows game can crash without such a record.
-  The graphics card did not stop answering before the end, by the kernel's log.
+  TGOS found no line of the graphics driver that says that the card stopped answering before the end.
   Easy Anti-Cheat wrote: "No anti-cheat module has been found for this game and platform." (number 204).
 ```
 
@@ -489,7 +489,7 @@ What TGOS saw
 -------------
   It started at 05:03:44 and ended at 05:03:58, after 14 seconds.
   The system recorded no crash of the game. A Windows game can crash without such a record.
-  The graphics card did not stop answering before the end, by the kernel's log.
+  TGOS found no line of the graphics driver that says that the card stopped answering before the end.
   Easy Anti-Cheat wrote: "Failed to load the anti-cheat module." (number 206).
 ```
 
@@ -530,7 +530,7 @@ What TGOS saw
 -------------
   It started at 05:03:44 and ended at 05:03:58, after 14 seconds.
   The system recorded no crash of the game. A Windows game can crash without such a record.
-  The graphics card did not stop answering before the end, by the kernel's log.
+  TGOS found no line of the graphics driver that says that the card stopped answering before the end.
   Easy Anti-Cheat wrote: "Failed to load the anti-cheat module." (number 206).
   Epic's launcher found a problem for Easy Anti-Cheat on this PC: Secure Boot is off.
 ```
@@ -567,7 +567,7 @@ What TGOS saw
 -------------
   It started at 05:03:44 and ended at 05:03:58, after 14 seconds.
   The system recorded no crash of the game. A Windows game can crash without such a record.
-  The graphics card did not stop answering before the end, by the kernel's log.
+  TGOS found no line of the graphics driver that says that the card stopped answering before the end.
   Easy Anti-Cheat wrote: "Could not reach the Easy Anti-Cheat CDN, launching with null client" (number 505).
 ```
 
@@ -604,7 +604,7 @@ What TGOS saw
 -------------
   It started at 05:03:44 and ended at 05:04:54, after 70 seconds.
   The system recorded a crash of the game (signal 11).
-  The graphics card did not stop answering before the end, by the kernel's log.
+  TGOS found no line of the graphics driver that says that the card stopped answering before the end.
   Easy Anti-Cheat wrote: "Easy Anti-Cheat successfully loaded in-game" (number 301).
 ```
 
@@ -643,7 +643,7 @@ What TGOS saw
 -------------
   It started at 05:03:44 and ended at 05:04:54, after 70 seconds.
   The system recorded a crash of the game (signal 6).
-  The graphics card did not stop answering before the end, by the kernel's log.
+  TGOS found no line of the graphics driver that says that the card stopped answering before the end.
   Its anti-cheat: Easy Anti-Cheat. TGOS found no message of it that it can read. Anti-cheats often do not say which check failed.
 ```
 
@@ -679,7 +679,7 @@ What TGOS saw
 -------------
   It started at 05:03:44 and ended at 08:03:44, after 3 hours.
   The system recorded a crash of the game (signal 11).
-  The graphics card did not stop answering in the last three minutes before the end, by the kernel's log.
+  TGOS found no line of the graphics driver that says that the card stopped answering in the last three minutes before the end.
   Its anti-cheat: Easy Anti-Cheat. TGOS found no message of it that it can read. Anti-cheats often do not say which check failed.
 ```
 
@@ -714,7 +714,7 @@ What TGOS saw
 -------------
   It started at 05:03:44 and ended at 05:03:58, after 14 seconds.
   The system recorded no crash of the game.
-  The graphics card did not stop answering before the end, by the kernel's log.
+  TGOS found no line of the graphics driver that says that the card stopped answering before the end.
   The launcher wrote the code 139 for its end. A game that is closed as usual ends with the code 0.
   Its anti-cheat: Easy Anti-Cheat. TGOS found no message of it that it can read. Anti-cheats often do not say which check failed.
 ```
@@ -751,7 +751,7 @@ What TGOS saw
 -------------
   It started at 05:03:44 and ended at 05:03:58, after 14 seconds.
   The system recorded no crash of the game. A Windows game can crash without such a record.
-  The graphics card did not stop answering before the end, by the kernel's log.
+  TGOS found no line of the graphics driver that says that the card stopped answering before the end.
   The launcher wrote the code 1 for its end. A game that is closed as usual ends with the code 0.
   Easy Anti-Cheat wrote: "Easy Anti-Cheat successfully loaded in-game" (number 301).
 ```
@@ -784,7 +784,7 @@ What TGOS saw
 -------------
   It started at 05:03:44 and ended at 05:03:45, right away.
   The system recorded no crash of the game. A Windows game can crash without such a record.
-  The graphics card did not stop answering before the end, by the kernel's log.
+  TGOS found no line of the graphics driver that says that the card stopped answering before the end.
   The launcher wrote the code 127 for its end. A game that is closed as usual ends with the code 0.
   TGOS does not know whether this game has an anti-cheat: its list of games does not name one, and TGOS found no files of one that it knows.
 ```
@@ -820,7 +820,7 @@ What TGOS saw
 -------------
   It started at 05:03:44 and ended at 05:03:45, right away.
   The system recorded no crash of the game. A Windows game can crash without such a record.
-  The graphics card did not stop answering before the end, by the kernel's log.
+  TGOS found no line of the graphics driver that says that the card stopped answering before the end.
   The launcher wrote the code 127 for its end. A game that is closed as usual ends with the code 0.
   Its anti-cheat: RICOCHET. TGOS found no message of it that it can read. Anti-cheats often do not say which check failed.
 
@@ -861,7 +861,7 @@ What TGOS saw
 -------------
   It started at 05:03:44 and ended at 05:03:58, after 14 seconds.
   The system recorded no crash of the game. A Windows game can crash without such a record.
-  The graphics card did not stop answering before the end, by the kernel's log.
+  TGOS found no line of the graphics driver that says that the card stopped answering before the end.
   Its anti-cheat: Easy Anti-Cheat. TGOS found no message of it that it can read. Anti-cheats often do not say which check failed.
 ```
 
@@ -896,7 +896,7 @@ What TGOS saw
 -------------
   It started at 05:03:44 and ended at 05:03:58, after 14 seconds.
   TGOS cannot match the system's list of crashes to a game whose launcher runs in a Flatpak.
-  The graphics card did not stop answering before the end, by the kernel's log.
+  TGOS found no line of the graphics driver that says that the card stopped answering before the end.
   Easy Anti-Cheat wrote: "Easy Anti-Cheat successfully loaded in-game" (number 301).
 ```
 
@@ -931,7 +931,7 @@ What TGOS saw
 -------------
   It started at 05:03:44 and ended at 05:03:58, after 14 seconds.
   TGOS could not read the system's list of crashes.
-  The graphics card did not stop answering before the end, by the kernel's log.
+  TGOS found no line of the graphics driver that says that the card stopped answering before the end.
   TGOS does not know whether this game has an anti-cheat: its list of games does not name one, and TGOS found no files of one that it knows.
 ```
 
@@ -967,7 +967,7 @@ What TGOS saw
 -------------
   It started at 05:03:44 and ended at 05:03:58, after 14 seconds.
   The system recorded no crash of the game. A Windows game can crash without such a record.
-  The graphics card did not stop answering before the end, by the kernel's log.
+  TGOS found no line of the graphics driver that says that the card stopped answering before the end.
   Its anti-cheat: BattlEye. TGOS found no message of it that it can read. Anti-cheats often do not say which check failed.
 ```
 
@@ -1004,7 +1004,7 @@ What TGOS saw
 -------------
   It started at 05:03:44 and ended at 05:03:58, after 14 seconds.
   The system recorded no crash of the game. A Windows game can crash without such a record.
-  The graphics card did not stop answering before the end, by the kernel's log.
+  TGOS found no line of the graphics driver that says that the card stopped answering before the end.
   The launcher wrote the code 5 for its end. A game that is closed as usual ends with the code 0.
   Its anti-cheat: BattlEye. TGOS found no message of it that it can read. Anti-cheats often do not say which check failed.
 ```
@@ -1044,7 +1044,7 @@ What TGOS saw
 -------------
   It started at 05:03:44 and ended at 05:03:58, after 14 seconds.
   The system recorded no crash of the game. A Windows game can crash without such a record.
-  The graphics card did not stop answering before the end, by the kernel's log.
+  TGOS found no line of the graphics driver that says that the card stopped answering before the end.
   Its anti-cheat: Easy Anti-Cheat. TGOS found no message of it that it can read. Anti-cheats often do not say which check failed.
 
 What its publisher asks for
@@ -1085,7 +1085,7 @@ What TGOS saw
 -------------
   It started at 05:03:44 and ended at 05:05:24, after 100 seconds.
   The system recorded no crash of the game. A Windows game can crash without such a record.
-  The graphics card did not stop answering before the end, by the kernel's log.
+  TGOS found no line of the graphics driver that says that the card stopped answering before the end.
   Its anti-cheat: BattlEye. TGOS found no message of it that it can read. Anti-cheats often do not say which check failed.
 ```
 
@@ -1134,7 +1134,7 @@ What TGOS saw
 -------------
   It started at 05:03:44 and ended at 05:03:58, after 14 seconds.
   The system recorded no crash of the game. A Windows game can crash without such a record.
-  The graphics card did not stop answering before the end, by the kernel's log.
+  TGOS found no line of the graphics driver that says that the card stopped answering before the end.
   Its anti-cheat: RICOCHET. TGOS found no message of it that it can read. Anti-cheats often do not say which check failed.
 
 What its publisher asks for
@@ -1183,7 +1183,7 @@ What TGOS saw
 -------------
   It started at 05:03:44 and ended at 05:03:58, after 14 seconds.
   The system recorded no crash of the game. A Windows game can crash without such a record.
-  The graphics card did not stop answering before the end, by the kernel's log.
+  TGOS found no line of the graphics driver that says that the card stopped answering before the end.
   Its anti-cheat: Easy Anti-Cheat. TGOS found no message of it that it can read. Anti-cheats often do not say which check failed.
 ```
 
@@ -1216,7 +1216,7 @@ What TGOS saw
 -------------
   It started at 05:03:44 and ended at 05:03:58, after 14 seconds.
   The system recorded no crash of the game. A Windows game can crash without such a record.
-  The graphics card did not stop answering before the end, by the kernel's log.
+  TGOS found no line of the graphics driver that says that the card stopped answering before the end.
   Its anti-cheat: RICOCHET. TGOS found no message of it that it can read. Anti-cheats often do not say which check failed.
 
 What its publisher asks for
@@ -1254,7 +1254,7 @@ What TGOS saw
 -------------
   It started at 05:03:44 and ended at 05:03:58, after 14 seconds.
   The system recorded no crash of the game. A Windows game can crash without such a record.
-  The graphics card did not stop answering before the end, by the kernel's log.
+  TGOS found no line of the graphics driver that says that the card stopped answering before the end.
   Epic's launcher found a problem for Easy Anti-Cheat on this PC: Secure Boot is off.
   Its anti-cheat: Easy Anti-Cheat. TGOS found no message of it that it can read. Anti-cheats often do not say which check failed.
 ```
@@ -1326,7 +1326,7 @@ What TGOS saw
 -------------
   It started at 05:03:44 and ended at 05:04:56, after 72 seconds.
   The system recorded no crash of the game. A Windows game can crash without such a record.
-  The graphics card did not stop answering before the end, by the kernel's log.
+  TGOS found no line of the graphics driver that says that the card stopped answering before the end.
   TGOS does not know whether this game has an anti-cheat: its list of games does not name one, and TGOS found no files of one that it knows.
 ```
 
@@ -1361,7 +1361,7 @@ What TGOS saw
 -------------
   It started at 05:03:44 and ended at 05:04:34, after 50 seconds.
   One of its processes crashed at 05:03:46, before the end. The system recorded no crash at the end.
-  The graphics card did not stop answering before the end, by the kernel's log.
+  TGOS found no line of the graphics driver that says that the card stopped answering before the end.
   Its anti-cheat: Easy Anti-Cheat. TGOS found no message of it that it can read. Anti-cheats often do not say which check failed.
 ```
 
@@ -1396,7 +1396,7 @@ What TGOS saw
 -------------
   It started at 05:03:44 and ended at 05:03:58, after 14 seconds.
   The system recorded no crash of the game. A Windows game can crash without such a record.
-  The graphics card did not stop answering before the end, by the kernel's log.
+  TGOS found no line of the graphics driver that says that the card stopped answering before the end.
   Easy Anti-Cheat wrote: "Something else." (number 999).
 ```
 
@@ -1432,7 +1432,7 @@ What TGOS saw
 -------------
   It started at 05:03:44 and ended at 05:03:58, after 14 seconds.
   The system recorded no crash of the game. A Windows game can crash without such a record.
-  The graphics card did not stop answering before the end, by the kernel's log.
+  TGOS found no line of the graphics driver that says that the card stopped answering before the end.
   Its anti-cheat: Javelin. TGOS found no message of it that it can read. Anti-cheats often do not say which check failed.
 ```
 
@@ -1467,7 +1467,7 @@ What TGOS saw
 -------------
   It started at 05:03:44 and ended at 05:03:58, after 14 seconds.
   The system recorded no crash of the game. A Windows game can crash without such a record.
-  The graphics card did not stop answering before the end, by the kernel's log.
+  TGOS found no line of the graphics driver that says that the card stopped answering before the end.
   Its anti-cheat is Valve's own (VAC), which runs on Linux. TGOS knows of no case where it keeps a game from starting.
 ```
 
@@ -1502,7 +1502,7 @@ What TGOS saw
 -------------
   It started at 05:03:44 and ended at 05:03:58, after 14 seconds.
   The system recorded no crash of the game. A Windows game can crash without such a record.
-  The graphics card did not stop answering before the end, by the kernel's log.
+  TGOS found no line of the graphics driver that says that the card stopped answering before the end.
   The launcher wrote that signal 11 ended it.
   Its anti-cheat: Easy Anti-Cheat. TGOS found no message of it that it can read. Anti-cheats often do not say which check failed.
 ```
@@ -1539,7 +1539,7 @@ What TGOS saw
 -------------
   It started at 05:03:44 and ended at 06:10:24, after 67 minutes.
   The system recorded a crash of the game (signal 11).
-  The graphics card did not stop answering in the last three minutes before the end, by the kernel's log.
+  TGOS found no line of the graphics driver that says that the card stopped answering in the last three minutes before the end.
   Easy Anti-Cheat wrote: "Could not reach the Easy Anti-Cheat CDN, launching with null client" (number 505).
 ```
 
@@ -1734,7 +1734,7 @@ What TGOS saw
 -------------
   It started at 05:03:44 and ended at 05:04:14, after 30 seconds.
   Its own log says that it shut down in order. A process that was left over crashed at 05:53:34.
-  The graphics card did not stop answering before the end, by the kernel's log.
+  TGOS found no line of the graphics driver that says that the card stopped answering before the end.
   Its anti-cheat: Easy Anti-Cheat. TGOS found no message of it that it can read. Anti-cheats often do not say which check failed.
 ```
 
@@ -1752,7 +1752,7 @@ That was at 05:08, while Game X was running, and the driver restarted the part o
 What happened
 -------------
   The graphics card stopped answering while Game X was running, and the driver restarted the part of it that had stopped. The program whose work was stopped loses its picture then, and most games end or stand still.
-  How sure this is: the stop is recorded. What caused it is not known.
+  How sure this is: the stop of the graphics card is recorded. What caused it is not known.
 
 What you can do
 ---------------
@@ -1782,7 +1782,7 @@ That was at 05:08, while Game X was running, and the driver could not restart it
 What happened
 -------------
   The graphics card stopped answering while Game X was running, and the driver could not restart it. Every open program can lose its picture then, and most games end or stand still.
-  How sure this is: the stop is recorded. What caused it is not known.
+  How sure this is: the stop of the graphics card is recorded. What caused it is not known.
 
 What you can do
 ---------------
@@ -1813,7 +1813,7 @@ What happened
 -------------
   At 05:08 the graphics card stopped answering, and the driver restarted it. Every open program loses its picture then, and most games end or stand still.
   The desktop needs the card too. If it cannot go on after that, it ends, and the login screen comes back.
-  How sure this is: the stop is recorded. What caused it is not known.
+  How sure this is: the stop of the graphics card is recorded. What caused it is not known.
 
 What you can do
 ---------------
@@ -1843,7 +1843,7 @@ What happened
 -------------
   On 16 December at 05:08 the graphics card stopped answering, and the driver could not restart it. Soon after that the PC was restarted or switched off.
   After such a stop the screen can stay black although the rest of the PC still works. The start after it begins afresh, so nothing of it is left.
-  How sure this is: the stop is recorded. What caused it is not known.
+  How sure this is: the stop of the graphics card is recorded. What caused it is not known.
 
 What you can do
 ---------------

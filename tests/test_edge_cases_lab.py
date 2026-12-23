@@ -240,11 +240,11 @@ class Crashes:
 
 
 class DeadScreen:
-    """D-290 and D-291 on a PC as it should be. Each of the first ones below is False for a PC that lacks it: the keys, the messages, the second message only, a restart in order, a program that is really stopped, a lock that holds."""
+    """D-290 and D-291 on a PC as it should be. Each of the first ones below is False for a PC that lacks it: the keys, the messages, the second message only, a restart in order, a program that is really stopped, a lock that holds, a message that stays in the list."""
     BOOT = "cat /proc/sys/kernel/random/boot_id"
 
     def __init__(self, v, monkeypatch):
-        self.set = self.told = self.second = self.ordered = self.frozen = self.locks = True
+        self.set = self.told = self.second = self.ordered = self.frozen = self.locks = self.kept = True
         self.v, self.starts, self.lock, self.stops, self.leave, self.clock, self.since, self.requested = v, 1, False, [], "0", 0.0, None, False
         monkeypatch.setattr(ec.time, "sleep", lambda s: setattr(self, "clock", self.clock + s))
         (v.dir / "logs/serial.log").touch()
@@ -282,8 +282,10 @@ class DeadScreen:
             return (0 if f'" = {there} ]' in command else 1), ""
         elif "-u 'tgos-game-check@graphics-" in command:
             return 0, "The graphics card stopped answering" + (" before the PC was restarted" if "login" in command else "") if self.told else ""
+        elif "-u lab-notices" in command:
+            return 0, f"uint32 7 uint32 {1 if self.kept else 3}"
         elif command == "tgos why":
-            return 0, "Game X closed after 45 seconds: the graphics card had stopped answering" if self.told else "Game X closed\nThe graphics card did not stop answering before the end, by the kernel's log."
+            return 0, "Game X closed after 45 seconds: the graphics card had stopped answering" if self.told else "Game X closed\nTGOS found no line of the graphics driver that says that the card stopped answering before the end."
         elif "kwin_wayland" in command:
             return 0, "Tsl" if self.frozen else "Ssl"
         elif ec.LEAVE in command:
@@ -657,7 +659,7 @@ def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, 
     assert "MEM=6144" in (tmp_path / "vm.conf").read_text()                       # what a case changes in the VM's settings goes back
 
 
-@pytest.mark.parametrize("without, bad", [("set", 1), ("told", 7), ("second", 2), ("ordered", 1), ("frozen", 1), ("locks", 2)])
+@pytest.mark.parametrize("without, bad", [("set", 1), ("told", 7), ("second", 2), ("ordered", 1), ("frozen", 1), ("locks", 2), ("kept", 1)])
 def test_a_pc_without_the_keys_or_the_messages_does_not_pass(without, bad, tmp_path, monkeypatch):
     without_a_vm(tmp_path, monkeypatch)
     v = Dry(tmp_path)
