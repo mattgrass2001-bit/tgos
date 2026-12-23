@@ -36,6 +36,14 @@ and this program does the migration on the running system:
    it a start is measured as not pinned (K-11), and set by hand on a deployment with files that lack fs-verity it stops the start.
    An update is marked while it waits for its restart (tgos-verity-migrate.path), so that its first start is pinned already.
 
+It ends only between two files (KI-284). A program that is killed while the kernel switches fs-verity on for a file of a btrfs can
+take the whole file system with it: the kernel has to undo the half-done file, may have to wait for room for that, does not wait in a
+program that is being killed (-EINTR), and then makes the file system read-only (Linux 7.3.6 to 7.3.10, fs/btrfs/verity.c
+rollback_verity). Nothing is written from then on. At a restart systemd ended this program that way, and the update that was waiting
+for the restart was gone, with whatever else was written last (seen in 2 of 64 restarts in lab VMs, VIRTUAL). So SIGTERM only sets a mark here: the
+walk stops after the file it is at, and the next start does the rest. The commands that it starts, post-copy above all, do not hear
+SIGTERM, and the unit waits for the one that runs.
+
 Nothing is done when every deployment has fs-verity and the mark and the config asks for it, and nothing at a start
 whose greenboot check failed: greenboot rolls back or restarts inside its check, and a failed check that leaves the PC running
 waits for the owner (review RE263-3). The program asks the kernel itself (FS_IOC_MEASURE_VERITY) and needs no fsverity
@@ -51,6 +59,7 @@ import errno
 import fcntl
 import os
 import re
+import signal
 import stat
 import struct
 import subprocess
@@ -105,6 +114,29 @@ PACE_REST = 20.0
 PACE_DIRTY = 128 << 20
 PACE_GAP = 1.0
 PACE_EVERY = 64
+STOPPED = "the PC shuts down, or the service was stopped"
+_asked = []                                      # the signals that asked this program to stop
+SIGNALS = (signal.SIGTERM, signal.SIGINT, signal.SIGHUP)
+
+
+def _stop(number, frame) -> None:
+    _asked.append(number)
+
+
+def listen() -> None:
+    for number in SIGNALS:
+        signal.signal(number, _stop)
+
+
+def asked_to_stop() -> bool:
+    return bool(_asked)
+
+
+def rest(seconds: float) -> None:
+    """Sleeps, but not on after a signal (time.sleep itself goes on after one)."""
+    end = time.monotonic() + seconds
+    while not asked_to_stop() and (left := end - time.monotonic()) > 0:
+        time.sleep(min(left, 0.2))
 
 
 def verity_state(path) -> str:
@@ -194,7 +226,7 @@ class Pacer:
     fails turns the pacing off; the walk goes on. `syncs` counts them by reason: 'own' (the walk's bytes), 'dirty' (the system's
     Dirty) and 'end'; `waited`, `longest` and `rested` are seconds, `portions` the smallest and the largest that it synced."""
 
-    def __init__(self, fd: int, written=own_written, dirty=system_dirty, sync=syncfs, clock=time.monotonic, rest=time.sleep) -> None:
+    def __init__(self, fd: int, written=own_written, dirty=system_dirty, sync=syncfs, clock=time.monotonic, rest=rest) -> None:
         self.fd, self.written, self.dirty, self.sync, self.clock, self.rest = fd, written, dirty, sync, clock, rest
         self.base, self.last, self.gap = written(), None, PACE_GAP
         self.portion, self.portions = PACE_LEAST, None
@@ -275,6 +307,9 @@ def _walk(repo: Path, enable, counts: dict, pacer) -> dict:
             except OSError:                        # one folder that cannot be read does not keep the others from the walk, but no deployment is marked
                 counts["left"] += 1
         for _, name, folder in sorted(objects):
+            if asked_to_stop():
+                counts["stop"] = STOPPED
+                return counts
             answer = enable(folder, name)
             if answer.startswith("stop:"):
                 counts["stop"] = answer[len("stop:"):]
@@ -282,7 +317,8 @@ def _walk(repo: Path, enable, counts: dict, pacer) -> dict:
             counts[answer] += 1
             pace.tick()
     finally:
-        pace.finish()
+        if not asked_to_stop():                # a shutdown writes everything itself
+            pace.finish()
         for folder in folders:
             os.close(folder)
         counts.update(syncs=dict(pace.syncs), sync_s=round(pace.waited, 1), longest_s=round(pace.longest, 1), rest_s=round(pace.rested, 1),
@@ -313,8 +349,14 @@ def booted_target(cmdline: str) -> str | None:
     return None
 
 
+def _deaf() -> None:
+    for number in SIGNALS:
+        signal.signal(number, signal.SIG_IGN)
+
+
 def run(argv: list[str]) -> subprocess.CompletedProcess:
-    return subprocess.run(argv, capture_output=True, text=True)
+    """The command does not hear the signals that ask to stop: post-copy switches fs-verity on too, and a kill there does the same harm."""
+    return subprocess.run(argv, capture_output=True, text=True, preexec_fn=_deaf)
 
 
 def config_value(runner=run) -> str | None:
@@ -377,6 +419,9 @@ def main(root: Path = Path("/"), runner=run, state=verity_state, sysroot=None, e
         post_copy = True
     why_not = sysroot(runner)
     for _ in range(ROUNDS):
+        if asked_to_stop():
+            print(f"tgos-verity-migrate: {STOPPED}; the next start does the rest")
+            return 0
         there = images(root)                   # before the walk: every file of these deployments is in the repository by now
         whole = False
         if why_not is None:
@@ -384,7 +429,7 @@ def main(root: Path = Path("/"), runner=run, state=verity_state, sysroot=None, e
             whole = counts["stop"] is None and counts["left"] == 0
             print(f"tgos-verity-migrate: fs-verity switched on for {counts['enabled']} objects without the sysroot lock "
                   f"({counts['had']} had it, {counts['skipped']} skipped, {counts['left']} left without)"
-                  + (f"; stopped early: {counts['stop']}, post-copy does the rest" if counts["stop"] else ""))
+                  + (f"; stopped early: {counts['stop']}, {'the next start' if asked_to_stop() else 'post-copy'} does the rest" if counts["stop"] else ""))
             n = counts["syncs"]
             print(f"tgos-verity-migrate: the walk synced its filesystem {sum(n.values())} times in {counts['sync_s']} s "
                   f"({n['own']} for its own data"
@@ -392,6 +437,8 @@ def main(root: Path = Path("/"), runner=run, state=verity_state, sysroot=None, e
                   + f", {n['dirty']} for the system's Dirty, {n['end']} at its end), the longest {counts['longest_s']} s, and rested "
                   f"{counts['rest_s']} s"
                   + (f"; pacing turned off: syncfs failed ({counts['pacing_off']})" if counts["pacing_off"] else ""))
+            if asked_to_stop():
+                return 0
         elif post_copy:
             print(f"tgos-verity-migrate: {why_not}; post-copy switches fs-verity on for every object, holding the sysroot lock")
         else:
@@ -504,4 +551,5 @@ if __name__ == "__main__":
     # Line by line, so that each phase reaches the journal when it happens, with its own time (block-buffered under
     # systemd, all lines got the time of the exit; E-231 step 9, VIRTUAL).
     sys.stdout.reconfigure(line_buffering=True)
+    listen()
     sys.exit(main())
