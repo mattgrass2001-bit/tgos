@@ -1,0 +1,36 @@
+# Without systemd's two lines for each stop ("Main process exited, code=killed, status=15/TERM", "Failed with result 'signal'") and the terminal's codes.
+[    0.762075] virt/tdx: TDX not supported by the host platform
+[    3.773488] systemd[1]: Failed to initialize kmod context: Operation not supported
+[    4.942130] systemd[1]: Neither libbpf.so.1 nor libbpf.so.0 are installed, cgroup BPF features disabled.
+[    5.180690] systemd[1]: /etc/systemd/system/driver.service:10: Unknown key 'SuccessAction' in section [Service], ignoring.
+@@ 9.6 kernel 7.3.9-ogc1.1.fc45.x86_64 libostree:  Version: '2026.4' systemd 262 (262.2-1.fc45)
+@@ 161.5 a whole pull took 151 s; layers already present: 0; layers needed: 1 (300.1 MB) | Wrote: ostree-unverified-image:oci:/oci => b2a15d09a173b82ecd2ef43aaba4187c9f48de1ebffa02c79a0672f362505386 | TimeoutStopUSec=45s | Result=success | KillMode=control-group | KillSignal=15
+@@ 161.6 objects 1500 with fs-verity 1500 | seen inside the ioctl: {}
+@@ 161.6 signals: bootc(/usr/libexec/libostree/ext/ostree-container): SIGTERM default, kills
+@@ 161.6 signals: ostree-containe(/usr/libexec/libostree/ext/ostree-container): SIGTERM default, kills
+@@ 161.6 signals: skopeo(): SIGTERM default, kills
+@@ 161.6 signals: skopeo(skopeo): SIGTERM caught
+@@ 179.0 full: No space left on device after 29 files
+@@ 179.3 free 611 MiB
+@@ 225.5 round 5: running at the stop 5, seen inside the ioctl just before 0, READ-ONLY 0; last log: Wrote: ostree-unverified-image:oci:/oci => b2a15d09a173b82ecd2ef43aaba4187c9f48de1ebffa02c79a0672f362505386
+@@ 300.7 round 10: running at the stop 10, seen inside the ioctl just before 0, READ-ONLY 0; last log: Wrote: ostree-unverified-image:oci:/oci => b2a15d09a173b82ecd2ef43aaba4187c9f48de1ebffa02c79a0672f362505386
+@@ 386.2 round 15: running at the stop 15, seen inside the ioctl just before 0, READ-ONLY 0; last log: Wrote: ostree-unverified-image:oci:/oci => b2a15d09a173b82ecd2ef43aaba4187c9f48de1ebffa02c79a0672f362505386
+@@ 454.8 round 20: running at the stop 20, seen inside the ioctl just before 2, READ-ONLY 0; last log: Wrote: ostree-unverified-image:oci:/oci => b2a15d09a173b82ecd2ef43aaba4187c9f48de1ebffa02c79a0672f362505386
+@@ 499.7 round 25: running at the stop 25, seen inside the ioctl just before 2, READ-ONLY 0; last log: Wrote: ostree-unverified-image:oci:/oci => b2a15d09a173b82ecd2ef43aaba4187c9f48de1ebffa02c79a0672f362505386
+[  535.041529] fs-verity (vdb, inode 77715): Error -4 building Merkle tree
+[  535.065813] BTRFS: error (device vdb) in rollback_verity:481: errno=-4 unknown (failed to start transaction in verity rollback 77715)
+[  535.066339] BTRFS error (device vdb state E): failed to rollback verity items: -EINTR
+[  535.081199] BTRFS error (device vdb state E): failed to run delalloc range, root=5 ino=77617 folio=0 submit_bitmap=0 start=0 len=4096: -EROFS
+@@ 535.2 round 29: READ-ONLY after 'systemctl stop' (SIGTERM) of the real pull; inside just before: []
+@@ 546.2 round 30: running at the stop 30, seen inside the ioctl just before 3, READ-ONLY 1; last log: Wrote: ostree-unverified-image:oci:/oci => b2a15d09a173b82ecd2ef43aaba4187c9f48de1ebffa02c79a0672f362505386
+@@ 610.5 round 35: running at the stop 35, seen inside the ioctl just before 3, READ-ONLY 1; last log: Wrote: ostree-unverified-image:oci:/oci => b2a15d09a173b82ecd2ef43aaba4187c9f48de1ebffa02c79a0672f362505386
+@@ 674.5 round 40: running at the stop 40, seen inside the ioctl just before 3, READ-ONLY 1; last log: Wrote: ostree-unverified-image:oci:/oci => b2a15d09a173b82ecd2ef43aaba4187c9f48de1ebffa02c79a0672f362505386
+[  718.811774] fs-verity (vdb, inode 112156): Error -4 reading file data
+[  718.812179] fs-verity (vdb, inode 112156): Error -4 building Merkle tree
+@@ 730.4 round 45: running at the stop 45, seen inside the ioctl just before 3, READ-ONLY 1; last log: Wrote: ostree-unverified-image:oci:/oci => b2a15d09a173b82ecd2ef43aaba4187c9f48de1ebffa02c79a0672f362505386
+@@ 784.0 round 50: running at the stop 50, seen inside the ioctl just before 3, READ-ONLY 1; last log: Wrote: ostree-unverified-image:oci:/oci => b2a15d09a173b82ecd2ef43aaba4187c9f48de1ebffa02c79a0672f362505386
+[  830.613941] fs-verity (vdb, inode 136935): Error -4 reading file data
+[  830.614520] fs-verity (vdb, inode 136935): Error -4 building Merkle tree
+@@ 831.0 round 55: running at the stop 55, seen inside the ioctl just before 3, READ-ONLY 1; last log: Wrote: ostree-unverified-image:oci:/oci => b2a15d09a173b82ecd2ef43aaba4187c9f48de1ebffa02c79a0672f362505386
+@@ 855.5 THE END: 57 rounds, running 57, inside 3, READ-ONLY 1
+qemu-system-x86_64: terminating on signal 15 from pid 26484 (/bin/bash)

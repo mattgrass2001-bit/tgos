@@ -1,6 +1,6 @@
-PASS  0.1.10/deployments-update.json: booted tgos 0.1.10, build id release, digest read: d348634b8adb9e415446: image 'tgos', version '0.1.10', build id 'release', cfs_sha256 '88def4c4fdb260c0f1edb81138b86b75d171d7a03d9696847f441181d9c28285'
-PASS  iso/deployments.json: booted tgos 0.1.10, build id release, digest read: 06add1366d31fefcd0d5: image 'tgos', version '0.1.10', build id 'release', cfs_sha256 '88def4c4fdb260c0f1edb81138b86b75d171d7a03d9696847f441181d9c28285'
-PASS  0.1.10/deployments-nvidia.json: booted tgos-nvidia 0.1.10, build id release, digest read: 4d1df3cd837a72830f62: image 'tgos-nvidia', version '0.1.10', build id 'release', cfs_sha256 '0775d76a9b01325ee7fa8d256bb91ad75072fc3d49aca0d051e71cf639cfea61'
-PASS  tgos: one .ostree.cfs digest in 2 or more reads: cfs_sha256 88def4c4fdb260c0f1edb81138b86b75d171d7a03d9696847f441181d9c28285 (0.1.10/deployments-update.json, iso/deployments.json)
-PASS  tgos-nvidia: one .ostree.cfs digest in 1 or more reads: cfs_sha256 0775d76a9b01325ee7fa8d256bb91ad75072fc3d49aca0d051e71cf639cfea61 (0.1.10/deployments-nvidia.json)
+PASS  0.1.10/deployments-update.json: booted tgos 0.1.10, build id release, digest read: cdf41b91cc93d4f5ff0e: image 'tgos', version '0.1.10', build id 'release', cfs_sha256 '74ad452c56f0a7cb955e632a6a51c29958f2f06285ffa32c9bb8b38288f4002b'
+PASS  iso/deployments.json: booted tgos 0.1.10, build id release, digest read: fc0f14c87035b7ef5441: image 'tgos', version '0.1.10', build id 'release', cfs_sha256 '74ad452c56f0a7cb955e632a6a51c29958f2f06285ffa32c9bb8b38288f4002b'
+PASS  0.1.10/deployments-nvidia.json: booted tgos-nvidia 0.1.10, build id release, digest read: 0ae0e5fa91d6dd92cf03: image 'tgos-nvidia', version '0.1.10', build id 'release', cfs_sha256 '8af192cf8233ca0e436c0914cf4d999535c82572253315b7c14d82e5d67c87ff'
+PASS  tgos: one .ostree.cfs digest in 2 or more reads: cfs_sha256 74ad452c56f0a7cb955e632a6a51c29958f2f06285ffa32c9bb8b38288f4002b (0.1.10/deployments-update.json, iso/deployments.json)
+PASS  tgos-nvidia: one .ostree.cfs digest in 1 or more reads: cfs_sha256 8af192cf8233ca0e436c0914cf4d999535c82572253315b7c14d82e5d67c87ff (0.1.10/deployments-nvidia.json)
 RESULT: PASS (5/5 facts)

@@ -16,18 +16,18 @@
   },
   "tpm_pcrs_sha256": {
     "0": "dd6f2aaa932eba7a21db4ab9de0b69b39424a6aabfd047aebde46cb689e735a6",
-    "1": "29040d80c5a38984e3ed87340dea3ac0f746737a63189855b29f7889958dee8e",
+    "1": "047c8ca05fdc76436f0a248d339db8a3c28c3926844ae75c112ff50278e4f68a",
     "2": "2ef8e58d741c2bb0a4cc3459c2638cc61a7f680d267cb3540c1d70d7fbc21031",
     "3": "3d458cfe55cc03ea1f443f1562beec8df51c75e14a9fcf9a7234a13f198e7969",
     "4": "d7b154ff8a3a6a72cf3268f4a1bcc1d3aa3e8f38d6f46421d3f86f80b63d60fd",
-    "5": "735eb9a50e29d0817903c9b77a0b9a52315a8a70e745afc9224473b2cee33734",
+    "5": "877d71900ca8d83d8e0aaa4257ec8103cedc00c42d168c7d35c11662bf9f305a",
     "6": "3d458cfe55cc03ea1f443f1562beec8df51c75e14a9fcf9a7234a13f198e7969",
     "7": "eadc303c7bee3566320dd530ad024021bb1ec2f2e36aa58af97b23253cd853a8",
-    "8": "081cdf1a051fc91d762613cfb08b828d013d0e8725c61e88a8f96a91cb608bc8",
-    "9": "c863bb136892f1e62ff847be7f61f0ab7050e10c0c1f64283ae01775b3d86af8",
+    "8": "26420458392dd211dc68f5402012313d6ce7002295d626ebdb436c824d941d2d",
+    "9": "45a84cf3f2279b49c68d9bc3778308bf56b6e6ecd12c026aa2218efb9a1b4292",
     "14": "6efb67fefae23cc6e3ea40ee49f4eff5786fb8b0f97d5aeff0075c814b46577f"
   },
-  "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/vmlinuz-7.3.9-ogc1.1.fc45.x86_64 root=UUID=583c533e-ea74-4174-b477-3dcd15e036ec rootflags=subvol=/root rw boot=UUID=981a25bd-5a12-4d54-bab6-31aadc301c8c quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 systemd.import_credentials=no ima_policy=critical_data tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/0 bluetooth.disable_ertm=1 iommu.passthrough=1",
+  "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/vmlinuz-7.3.9-ogc1.1.fc45.x86_64 root=UUID=c8ab592d-55c9-47aa-9e1d-a92c474aba2e rootflags=subvol=/root rw boot=UUID=538d45b7-2546-4774-9b89-794a51f852c2 quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 systemd.import_credentials=no ima_policy=critical_data tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/0 bluetooth.disable_ertm=1 iommu.passthrough=1",
   "kernel_cmdline_events": 1,
   "secure_boot": true,
   "pk_kek_db_dbx_present": [
@@ -159,7 +159,7 @@
       "i": 16,
       "pcr": 1,
       "type": "EV_EFI_VARIABLE_BOOT",
-      "sha256": "cf9fede6ab7c218d8a6e50bed641cc1b819778d6b09c681ba12993f8be8fb7f5",
+      "sha256": "72f389810094c8662dcdb08691c063a5677bd2068cc23c312f96170d0ef78676",
       "text": "Boot0003"
     },
     {
@@ -236,7 +236,7 @@
       "i": 28,
       "pcr": 1,
       "type": "EV_EFI_HANDOFF_TABLES",
-      "sha256": "84aa97a60ad4698bc7a8e24be62784f47eae496233cc9ab068262c7b45576f88"
+      "sha256": "d5fe7f260f22b89468cca0e4f90c0ef680be29139deedd9ca0115fe6f019b679"
     },
     {
       "i": 29,
@@ -249,7 +249,7 @@
       "i": 30,
       "pcr": 5,
       "type": "EV_EFI_GPT_EVENT",
-      "sha256": "767a1b6a5d83c701511d6ef2e1e004f4f302feb192f641ba0ce12505cea9890e"
+      "sha256": "1b6928571370cb63c7bda7a92d0e8cd500f713c3cd5c2c07ad58b7bb1e045d6f"
     },
     {
       "i": 31,
@@ -339,29 +339,29 @@
       "i": 43,
       "pcr": 9,
       "type": "EV_IPL",
-      "sha256": "cea93ca129be6c220e5aa97f71deaafa3df2fc3ce1d3fa0514bc6db5a72cd756",
+      "sha256": "e0a6ea9a14680bf20043e2543237a2edf07d787a394bc7035aa4783de29a72ce",
       "text": "(hd0,gpt2)/EFI/fedora/bootuuid.cfg"
     },
     {
       "i": 44,
       "pcr": 8,
       "type": "EV_IPL",
-      "sha256": "443661ec812e1201156a8f4afa92fb982e6b94f49188921c84492f18211c628c",
-      "text": "grub_cmd: set BOOT_UUID=981a25bd-5a12-4d54-bab6-31aadc301c8c"
+      "sha256": "96ba1160d954ca8e06eccb8262bca3fc308131f1e94336117183fdd45d93c8b7",
+      "text": "grub_cmd: set BOOT_UUID=538d45b7-2546-4774-9b89-794a51f852c2"
     },
     {
       "i": 45,
       "pcr": 8,
       "type": "EV_IPL",
-      "sha256": "f59987c5f25d450073decfe5838bb8f546e5603cb23cf5038d2575a0a9d4c794",
-      "text": "grub_cmd: [ -n 981a25bd-5a12-4d54-bab6-31aadc301c8c ]"
+      "sha256": "5771ee3b84424d26c1b7264b3ee1e321b9a6ec5c8d5c569976bd67cbbd1b5255",
+      "text": "grub_cmd: [ -n 538d45b7-2546-4774-9b89-794a51f852c2 ]"
     },
     {
       "i": 46,
       "pcr": 8,
       "type": "EV_IPL",
-      "sha256": "630297d0e9335e90ebc8bcaa9d220247df06579e0522a98cdf83df1cdf337deb",
-      "text": "grub_cmd: search --fs-uuid 981a25bd-5a12-4d54-bab6-31aadc301c8c --set prefix --no-floppy"
+      "sha256": "17f1b3912dfc672110b03a04faf89aa728db51f862560d7b1fa1250bab87d1f4",
+      "text": "grub_cmd: search --fs-uuid 538d45b7-2546-4774-9b89-794a51f852c2 --set prefix --no-floppy"
     },
     {
       "i": 47,
@@ -416,29 +416,29 @@
       "i": 54,
       "pcr": 9,
       "type": "EV_IPL",
-      "sha256": "cea93ca129be6c220e5aa97f71deaafa3df2fc3ce1d3fa0514bc6db5a72cd756",
+      "sha256": "e0a6ea9a14680bf20043e2543237a2edf07d787a394bc7035aa4783de29a72ce",
       "text": "(hd0,gpt3)/grub2/bootuuid.cfg"
     },
     {
       "i": 55,
       "pcr": 8,
       "type": "EV_IPL",
-      "sha256": "443661ec812e1201156a8f4afa92fb982e6b94f49188921c84492f18211c628c",
-      "text": "grub_cmd: set BOOT_UUID=981a25bd-5a12-4d54-bab6-31aadc301c8c"
+      "sha256": "96ba1160d954ca8e06eccb8262bca3fc308131f1e94336117183fdd45d93c8b7",
+      "text": "grub_cmd: set BOOT_UUID=538d45b7-2546-4774-9b89-794a51f852c2"
     },
     {
       "i": 56,
       "pcr": 8,
       "type": "EV_IPL",
-      "sha256": "f59987c5f25d450073decfe5838bb8f546e5603cb23cf5038d2575a0a9d4c794",
-      "text": "grub_cmd: [ -n 981a25bd-5a12-4d54-bab6-31aadc301c8c ]"
+      "sha256": "5771ee3b84424d26c1b7264b3ee1e321b9a6ec5c8d5c569976bd67cbbd1b5255",
+      "text": "grub_cmd: [ -n 538d45b7-2546-4774-9b89-794a51f852c2 ]"
     },
     {
       "i": 57,
       "pcr": 8,
       "type": "EV_IPL",
-      "sha256": "5e95d0c4616887343ddbb463875d352109e891a5b140ec3a064fca3e9493f182",
-      "text": "grub_cmd: search --fs-uuid 981a25bd-5a12-4d54-bab6-31aadc301c8c --set boot --no-floppy"
+      "sha256": "d527ad1ce33ad066dcc28689ae0a682ed591d426a019b7858031f81545f79249",
+      "text": "grub_cmd: search --fs-uuid 538d45b7-2546-4774-9b89-794a51f852c2 --set boot --no-floppy"
     },
     {
       "i": 58,
@@ -465,7 +465,7 @@
       "i": 61,
       "pcr": 9,
       "type": "EV_IPL",
-      "sha256": "ccbbaed8558c449c5bafffff8997b455995a64b5ed8750c246c506ea443dca5d",
+      "sha256": "c9a73ae7cf7cd9b8fb2851930aada54bc39d61ebd7c40529c96a90f0ecf69fdb",
       "text": "(hd0,gpt3)/grub2/grubenv"
     },
     {
@@ -563,21 +563,21 @@
       "i": 75,
       "pcr": 9,
       "type": "EV_IPL",
-      "sha256": "57ae9dcca66033dff6eb2d2552a860a48bbbe3a0da0cd55764db85012c24b944",
+      "sha256": "b912ec524770696e8d07e21e53d29093e194478d8c182445c707190b10f4faf4",
       "text": "(hd0,gpt3)/loader/entries//ostree-2.conf"
     },
     {
       "i": 76,
       "pcr": 9,
       "type": "EV_IPL",
-      "sha256": "ee1276c6ee642a3c3b7f30f2f3539ad117c68e50fc7f0d08643dfa95360bd569",
+      "sha256": "8d1aa5b31fdf5b669f081097fc5c4caae0eb819d10be1ddc9d3bda8369b753d5",
       "text": "(hd0,gpt3)/loader/entries//ostree-1.conf"
     },
     {
       "i": 77,
       "pcr": 9,
       "type": "EV_IPL",
-      "sha256": "46a2a31644a93e381c324e7816859d85b34c340207a33ec500be2f799814aa0f",
+      "sha256": "73f5dd7db8437831a62831c9c4761c2aeb35d53e9495d17581cc0c548fc23e6a",
       "text": "(hd0,gpt3)/loader/entries//a-tgos-suite-iommu-passthrough-1.conf"
     },
     {
@@ -619,7 +619,7 @@
       "i": 83,
       "pcr": 9,
       "type": "EV_IPL",
-      "sha256": "9fb84f8cbccf275dc67e741cdb8d1881dc9ae9296503b72be9e61c679ab05701",
+      "sha256": "8cc30f3e1adcbfb4a82c8e84b9f19052b1bcca426adb4ad169cf812a869d3663",
       "text": "(hd0,gpt3)/grub2/custom.cfg"
     },
     {
@@ -675,7 +675,7 @@
       "i": 91,
       "pcr": 8,
       "type": "EV_IPL",
-      "sha256": "182e8ddd85a6ca21b15696079b3924621bf8f7bdb690a0ec13d80ca15bd12517",
+      "sha256": "0e1eb4eb1f53bc7efc58740194e307b4cd611d09adadc0cace645356dabd971d",
       "text": "grub_cmd: menuentry TGOS (Bazzite-based) (ostree:0) - General (developer) mode --id tgos-general-0 --unrestricted {\n\tinsmod all_video\n\tset gfxpayload=keep\n\tinsmod gzio\n\tlinux ($root)/boot/ostree/defau"
     },
     {
@@ -689,7 +689,7 @@
       "i": 93,
       "pcr": 8,
       "type": "EV_IPL",
-      "sha256": "4c6ef3d11411b70e4c8d0f8e9eec8add5bbf0ae4aa1778a6c4ece20e98a97ed8",
+      "sha256": "ae8d97fb2ef0fb21469c353b5e5816149fff49316a760d8ebce35c663cbe2ef5",
       "text": "grub_cmd: menuentry TGOS (Bazzite-based) (ostree:0) [tgos-suite: iommu-passthrough-1] - General (developer) mode --id tgos-general-1 --unrestricted {\n\tinsmod all_video\n\tset gfxpayload=keep\n\tinsmod gzi"
     },
     {
@@ -703,7 +703,7 @@
       "i": 95,
       "pcr": 8,
       "type": "EV_IPL",
-      "sha256": "4e957f65561c1a8932824e68fc562760a7ef3fc88882ec39c2f8be61a78f9db7",
+      "sha256": "3bd95a330825e6a99b5aa5f5b9428fac779b8c9ec987f01b429f0e975843d5d0",
       "text": "grub_cmd: menuentry TGOS (Bazzite-based) (ostree:1) - General (developer) mode --id tgos-general-2 --unrestricted {\n\tinsmod all_video\n\tset gfxpayload=keep\n\tinsmod gzio\n\tlinux ($root)/boot/ostree/defau"
     },
     {
@@ -766,8 +766,8 @@
       "i": 104,
       "pcr": 8,
       "type": "EV_IPL",
-      "sha256": "9db1399e7cac77c5abb6ea67c470a13a60761cb2ffb61b3595740adf3c3f6587",
-      "text": "grub_cmd: linux (hd0,gpt3)/boot/ostree/default-a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/vmlinuz-7.3.9-ogc1.1.fc45.x86_64 root=UUID=583c533e-ea74-4174-b477-3dcd15e036ec rootflag"
+      "sha256": "0aba31ba85b1e913f8770536f40d303cb9c0611d24f8f479b6e95aad0fd76d71",
+      "text": "grub_cmd: linux (hd0,gpt3)/boot/ostree/default-a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/vmlinuz-7.3.9-ogc1.1.fc45.x86_64 root=UUID=c8ab592d-55c9-47aa-9e1d-a92c474aba2e rootflag"
     },
     {
       "i": 105,
@@ -794,8 +794,8 @@
       "i": 108,
       "pcr": 8,
       "type": "EV_IPL",
-      "sha256": "76b33ed8824ed9aeb856ccf81567715bfb545945603acab21fb151621b6d76c2",
-      "text": "kernel_cmdline: (hd0,gpt3)/boot/ostree/default-a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/vmlinuz-7.3.9-ogc1.1.fc45.x86_64 root=UUID=583c533e-ea74-4174-b477-3dcd15e036ec rootflag"
+      "sha256": "b475d40a3d44af3d02a5e7df0e9f8837aca120025529c318e70ec244814abc71",
+      "text": "kernel_cmdline: (hd0,gpt3)/boot/ostree/default-a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/vmlinuz-7.3.9-ogc1.1.fc45.x86_64 root=UUID=c8ab592d-55c9-47aa-9e1d-a92c474aba2e rootflag"
     },
     {
       "i": 109,
