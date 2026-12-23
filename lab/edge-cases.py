@@ -2274,7 +2274,8 @@ def shortage(v: Edge, what: str) -> dict:
     v.out("systemctl --user kill -s KILL app-org.example.Hog-1.scope || true")
     r |= {"alive": dict(zip(("game", "browser", "hog"), alive)), "same_desktop": v.out(DESKTOP) == before and len(before.split()) > 2, "last": said.splitlines()[-1] if said else ""}
     r["ended_by"] = v.out(ENDED_BY)
-    r |= {"scores": scores.removeprefix("scores: "), "weight_and_swap_max": now, "most": int((re.findall(r"most (\d+)$", said) or [-1])[0])}
+    r |= {"scores": scores.removeprefix("scores: "), "weight_and_swap_max": now, "most": int((re.findall(r"most (\d+)$", said) or [-1])[0]),
+          "swap_left": int((re.findall(r" swap (\d+) ", said) or [0])[-1])}
     v.r.say(f"{what}: {json.dumps(r)}\n{said}\n{texts}")
     return r
 
@@ -2288,7 +2289,8 @@ def judge_shortage(v: Edge, name: str, what: str, r: dict) -> None:
         return
     frame = r.get("game", {}).get("longest_ms")
     v.r.check(ended and all(re.search(r"\(python3\)|Hog-1", x) for x in lines), f"{what}: the kernel ended the program that took the memory, and only that ({r['ended_by'] or 'nobody'})")
-    v.r.check("Memory cgroup out of memory: Killed process" in r["ended_by"], f"{what}: it was ended at a limit of its own, not because the PC had nothing left ({r['ended_by'] or 'nobody'})")
+    v.r.check("Memory cgroup out of memory: Killed process" in r["ended_by"] or r["swap_left"] > 1000,                              # the kernel sometimes ends a program in the first moment in which it takes memory back (E-561)
+              f"{what}: it was ended at a limit of its own, or at the start of the shortage, not because the PC had nothing left ({r['ended_by'] or 'nobody'}, {r['swap_left']} MiB of the swap free)")
     v.r.check(0 <= r["most"] <= 100, f"{what}: at most 100 MiB of the game went into the swap, although systemd wrote its settings again every three seconds ({r['most']} MiB)")
     v.r.check(r["weight_and_swap_max"] == ["1234", "0"], f"{what}: a second after such a change the setting is there again ({r['weight_and_swap_max']})")
     v.r.check(frame is not None and frame < 500, f"{what}: the longest frame of the game took {frame} ms")

@@ -328,13 +328,14 @@ NEW = "app-new-1.scope"
 
 
 class Shortage:
-    """A PC with a game that is using 4 GiB of files and has to keep 2 of them, a browser of 3 GiB and a program of 9 that takes 200 MiB each second. The swap has 1 GiB of 16 left, and half a GiB can
+    """A PC with a game that is using 2 GiB of files, a browser of 3 GiB and a program of 9 that takes 200 MiB each second. The swap has 1 GiB of 16 left, and half a GiB can
     be had beside these two. Each step is a quarter of a second. What is taken comes from that half GiB first, then from the swap, and after that from the game's files, which must not happen. An app that has all that
     its limit allows is ended, as the kernel does it."""
 
-    def __init__(self, pc, swap_free=1.0, spare=0.5, files=2.0, cold=0.0, hog=200, total=32, swap=None, packed=0.0, hog_had=9.0):
+    def __init__(self, pc, swap_free=1.0, spare=0.5, files=2.0, cold=0.0, hog=200, total=32, swap=None, packed=0.0, hog_had=9.0, blind=False):
         self.pc, self.swap, self.total, self.of_swap, self.packed, self.cold = pc, pc.m.Last(), total, total / 2 if swap is None else swap, packed, cold
         self.left, self.spare, self.files, self.outside = swap_free * GIB, spare * GIB, files * GIB, 0
+        self.blind = blind                                                                                                         # once the swap is full the kernel takes the game's files as soon as others
         self.sizes, self.grows, self.ended = {BROWSER: 3 * GIB, HOG: hog_had * GIB}, {BROWSER: 0, HOG: hog * MIB}, {}
         self.played = [pc.apps / GAME]
         self.step(0)
@@ -347,6 +348,8 @@ class Shortage:
             if (self.pc.apps / name).exists() and "max" not in (limits := [self.limit(name), self.limit(name, "memory.swap.max")]) and self.sizes[name] > (
                     int(limits[0]) + min(int(limits[1]), int((self.pc.apps / name / "memory.swap.current").read_text()) + self.left)):
                 self.ended[name] = self.pc.clock; self.left += min(self.sizes.pop(name), 2 * GIB); self.pc.gone(name)
+        if self.blind and self.left < 1:
+            self.files -= take / 2; take /= 2
         self.spare, take = max(self.spare - take, 0), max(take - self.spare, 0)
         self.left, take = max(self.left - take / (1 - self.packed), 0), max(take - self.left * (1 - self.packed), 0)
         self.files = max(self.files - take, 0)
@@ -362,7 +365,7 @@ class Shortage:
     def meminfo(self):
         self.pc.group(GAME, 6 * GIB, files=int(self.files), swap="0")
         stat = self.pc.apps / GAME / "memory.stat"
-        stat.write_text(f"anon {6 * GIB}\nfile {int(self.files + self.cold * GIB)}\nshmem 0\nfile_mapped {int(self.files * 2)}\nactive_file {int(self.files / 5)}\ninactive_file {int(self.files * 1.8 + self.cold * GIB)}\n")
+        stat.write_text(f"anon {6 * GIB}\nfile {int(self.files + self.cold * GIB)}\nshmem 0\nfile_mapped {int(self.files)}\nactive_file {int(self.files / 5)}\ninactive_file {int(self.files * 1.8 + self.cold * GIB)}\n")
         self.pc.memory(self.total, 2, zram=(self.of_swap - self.left / GIB) * self.packed, swap_free=self.left / GIB, available=(self.spare + self.files) / GIB + self.cold, swap=self.of_swap)
 
     def steps(self, n):
@@ -397,6 +400,21 @@ def test_the_app_that_would_take_the_files_of_the_game_may_take_what_is_left_and
     assert both() == pytest.approx(at, abs=70 * MIB) and s.limit(BROWSER) == "max" and capsys.readouterr().out == ""              # no more than at first, once, and nobody else for it
     s.steps(12)
     assert list(s.ended) == [name] and s.files > 1.9 * GIB
+
+
+def test_files_that_the_kernel_has_taken_from_the_game_are_not_what_is_left(pc):
+    """It does not take other files first. In a whole TGOS the limit grew with each of the game's files that was gone, and the program at the limit took the rest too (E-562)."""
+    s = Shortage(pc, swap_free=0.6, spare=1.0, files=0.8, blind=True); s.left = 0; s.steps(60)
+    assert list(s.ended) == [HOG] and s.spare + s.files > 0.75 * GIB and s.files > 0.3 * GIB
+
+
+def test_a_game_that_needs_fewer_files_than_before_gives_the_others_back_in_time(pc):
+    s = Shortage(pc, hog=0, files=2.0, spare=0); group = pc.apps / GAME
+    assert s.swap.files[group] == 2 * GIB
+    s.files = 1.0 * GIB; s.spare = 1.0 * GIB; s.steps(1); assert 1.99 * GIB < s.swap.files[group] < 2 * GIB
+    s.steps(1439); assert s.swap.files[group] == pytest.approx(1 * GIB, rel=0.001)                                                 # after six minutes half of the number, which is what the game uses
+    s.files = 3.0 * GIB; s.steps(1); assert s.swap.files[group] == 3 * GIB                                                         # more is seen at once
+    s.step(played=[]); assert s.swap.files == {}                                                                                   # and the next game begins anew
 
 
 def test_what_can_be_had_beside_the_games_files_is_part_of_what_is_left(pc):

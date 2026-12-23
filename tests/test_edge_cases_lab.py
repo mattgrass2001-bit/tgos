@@ -171,14 +171,14 @@ class Dry(ec.Edge):
     def ssh(self, command, timeout=900):
         """A healthy PC: an update that is asked for is loaded, but on a full disk."""
         self.asked.append(("ssh", command))
-        assert not re.search(r"(?<![$%])\{[A-Za-z_]+\}", command), f"a name of Python's in the shell's text: {command}"
+        assert not re.search(r"(?<![$%\w])\{[A-Za-z_]+\}", command), f"a name of Python's in the shell's text: {command}"
         self.big = self.big or "Big-1.scope" in command
         if self.big and "Killed process [0-9]" in command:
             return 0, self.programs.get("ended beside the big app", "")
         if "mask tgos-game-memory.service" in command:
             self.old_settings = "unmask" not in command
         if "for i in $(seq 900); do [" in command:
-            return 0, "100.1 free 5000 swap 6000 game 0\nend 200.2 most " + ("700" if self.old_settings else "0")
+            return 0, "100.1 free 5000 swap 0 game 0\nend 200.2 most " + ("700" if self.old_settings else "0")
         for ask, answer in self.programs.items():
             if ask in command:
                 return answer if isinstance(answer, tuple) else (0, answer)
@@ -499,6 +499,17 @@ def test_the_case_of_a_memory_shortage_notices_each_fault(asked, answer, said, t
     ec.CASES["a-program-takes-all-the-memory"][0](v)
     failed = [line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED")]
     assert failed and all(said in line for line in failed), failed
+
+
+def test_the_kernel_may_end_the_program_before_it_has_a_limit(tmp_path, monkeypatch):
+    """It sometimes does so in the first moment in which it takes memory back, with most of the swap free. That is the right program too, and no fault of the limit."""
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None); monkeypatch.setattr(ec, "compiled", lambda name: b"a program")
+    v = Dry(tmp_path); ssh = v.ssh
+    v.programs = {"Killed process [0-9]": "Out of memory: Killed process 4711 (python3)"} | v.programs
+    v.ssh = lambda command, timeout=900: (lambda code, text: (code, text.replace(" swap 0 ", " swap 4392 ")))(*ssh(command, timeout))
+    ec.CASES["a-program-takes-all-the-memory"][0](v)
+    text = (tmp_path / "case.txt").read_text()
+    assert "FAILED" not in text and "4392 MiB of the swap free" in text
 
 
 def test_a_vm_of_the_installer_has_all_that_a_restart_needs():
