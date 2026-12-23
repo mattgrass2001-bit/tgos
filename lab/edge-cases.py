@@ -890,6 +890,8 @@ def an_update_is_stopped_while_it_is_loaded(v: Edge):
         wrong = "; ".join(filter(None, [wrong, *broken[:4]]))
         v.r.check(when == "written" and now.startswith("*good") and kept == f"kept-{n}" and not wrong, f"restart {n}, while {kind} loads the update, at the moment \"{when}\", took {took:.0f} s"
                   f"{', ' + wrong if wrong else ''}; the version that runs: {now}; what was saved right before the restart: {kept}")
+        if took > 10:
+            v.r.say("--- a slow shutdown, the end of its journal:\n" + v.out("sudo journalctl -b -1 -o short-monotonic --no-hostname --no-pager | tail -60 | cut -c1-220"))
     v.out("sudo rm -rf /var/lab-fill/small-*")             # this update arrives whole, and its new version needs room for metadata
     v.out("sudo systemctl stop tgos-verity-migrate.timer; sudo systemd-run --unit=lab-walk --collect sh -c 'exec python3 -I /var/tmp/lab-stop.py walk >/var/tmp/lab-walk.json'")
     v.update("big")
@@ -3830,6 +3832,7 @@ def own_verifier(v: Edge, measures: bool = False, whole: bool = False, of_the_ve
             if c["id"] in show:
                 v.r.say(f"{c['id']} {c['status']} ({c['basis']}): {c['detail']}")
         return result if whole else result.get("subject", {})
+    attest.key = key
     return attest
 
 
@@ -3867,6 +3870,136 @@ def two_identical_computers(v: Edge):
     finally:
         twin.cut()
         shutil.rmtree(twin.dir)
+        end_verifier(v)
+
+
+GAME, GAME_ASKS_EVERY, GAME_WAITS = REPO / "examples/player-session", 20, 240                 # seconds
+
+
+class Game:
+    """The example's game server (examples/player-session) on the lab's own machine, and what it says. `--lab`: it takes a virtual TPM, as nothing else here can answer."""
+
+    def __init__(self, v: Edge, key: str):
+        self.folder, self.log = v.dir / "game", v.dir / "game/server.txt"
+        shutil.rmtree(self.folder, ignore_errors=True)          # of a run that was broken off
+        self.folder.mkdir()
+        made = run("openssl", "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:P-256", "-nodes", "-days", "30", "-subj", "/CN=game", "-addext", "subjectAltName=IP:10.0.2.2",
+                   "-keyout", self.folder / "key.pem", "-out", self.folder / "cert.pem")
+        if made.returncode:
+            raise Failed(f"no certificate for the game server: {made.stdout[-600:]}")
+        self.server = subprocess.Popen([sys.executable, "-B", str(GAME / "server.py"), "--port", "7777", "--certificate", str(self.folder / "cert.pem"), "--key", str(self.folder / "key.pem"),
+                                        "--verifier-key", key, "--ask-every", str(GAME_ASKS_EVERY * SLOWER), "--answer-within", str(GAME_WAITS * SLOWER), "--lab"],
+                                       stdout=self.log.open("w"), stderr=subprocess.STDOUT, env={**os.environ, "PYTHONPATH": str(REPO / "src")})
+        if not self.says("listening on port", 30):
+            said = self.said()
+            self.end()
+            raise Failed(f"the game server did not start: {said[-600:]}")
+
+    def files(self) -> bytes:
+        """What a player needs, as a tar archive."""
+        out = io.BytesIO()
+        with tarfile.open(fileobj=out, mode="w:gz") as t:
+            for path in (GAME / "player.py", GAME / "tls.py", self.folder / "cert.pem"):
+                t.add(path, path.name)
+        return out.getvalue()
+
+    def said(self) -> str:
+        return self.log.read_text()
+
+    def says(self, words: str, limit: float, times: int = 1) -> bool:
+        """It says WORDS for the TIMES-th time within LIMIT seconds."""
+        end = time.monotonic() + limit * SLOWER
+        while self.said().count(words) < times:
+            if time.monotonic() > end:
+                return False
+            time.sleep(1)
+        return True
+
+    def end(self) -> None:
+        self.server.terminate()
+        self.server.wait(30)
+        shutil.rmtree(self.folder)
+
+
+# What the owner of a clean PC would run to answer for somebody else: each question goes to that PC until it answers. With SWAP, the clean PC answers for a connection of its own.
+ASK_THE_CLEAN_PC = """while read -r question; do
+  [ -z "$SWAP" ] || question=$(sed -E "s|(\\"exported\\": \\")[^\\"]*|\\1$SWAP|" <<<"$question")
+  until answer=$(ssh -i ~/.ssh/lab-helper -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o ConnectTimeout=5 -p "$PORT" 10.0.2.2 "$ASK" <<<"$question") && [ -n "$answer" ]; do sleep 2; done
+  echo "$answer"
+done
+"""
+
+
+@case("KI-390 D-350", 30)
+def a_clean_pc_answers_for_another(v: Edge):
+    """Two PCs: this one is clean, the other has Secure Boot off and cannot prove itself. First the gap: the game's own challenge, answered by the clean PC for the other, passes the judge.
+    Then the example of docs/one-pc-one-player.md, whose proof belongs to one connection and one account: who still gets in, who does not, and that a clean PC which helps all along still can."""
+    attest = own_verifier(v, whole=True)
+    ask = f"sudo tgos session --verifier http://10.0.2.2:8089 --verifier-key {attest.key} --allow-insecure-http"
+    port = re.search(r"^SSH_PORT=(\d+)$", (v.dir / "vm.conf").read_text(), re.M)[1]
+    game = other = None
+
+    def command(account: str, answers: str, moves: int) -> str:
+        return (f"cd lab-game && ASK={shlex.quote(ask)} PORT={port} PYTHONPATH=/usr/lib/tgos/src timeout 900 python3 -B player.py --server 10.0.2.2:7777 --trust cert.pem --account {account} "
+                f"--moves {moves} --answer-with {shlex.quote(answers)}")
+
+    def plays(pc: Edge, account: str, answers: str) -> tuple[int, str]:
+        rc, text = pc.ssh(command(account, answers, 5), 1000)
+        v.r.say(f"--- {account} on {pc.name}, answers by `{answers}`: exit {rc}\n{text[-1500:]}")
+        return rc, text
+
+    def ends(account: str, why: str, limit: float, what: str) -> None:
+        v.r.check(game.says(f" {account}: ended: {why}", limit), what)
+
+    try:
+        game = Game(v, attest.key)
+        v.out("mkdir -p lab-game ~/.ssh && ssh-keygen -q -t ed25519 -N '' -C lab-helper -f ~/.ssh/lab-helper && cat ~/.ssh/lab-helper.pub >> ~/.ssh/authorized_keys; "
+              f"base64 -d <<<{base64.b64encode(game.files()).decode()} | tar -C lab-game -xz; base64 -d <<<{base64.b64encode(ASK_THE_CLEAN_PC.encode()).decode()} > lab-game/ask.sh")
+        v.off()
+        other = v.second("tgos-other-pc")                                                   # with a copy of the disk, so it has the files and the key too
+        v.start(wait=False)
+        other.start(sb="off")
+        v.up()
+        failing = attest(other, want=1).get("verdicts", {}).get("eac_linux_v2_platform_requirements", {}).get("failing", [])
+        v.r.check(bool(failing), f"the other PC cannot prove itself: {', '.join(failing)}")
+        challenge = os.urandom(32).hex()
+        proof = v.dir / "proof.json"
+        text = v.out(f"sudo tgos attest --verifier http://10.0.2.2:8089 --verifier-key {attest.key} --allow-insecure-http --json --challenge {challenge}")
+        proof.write_text(text[max(0, text.find("{")):])
+        judged = run(sys.executable, "-B", "-m", "tgos", "verify-result", proof, "--public-key", attest.key, "--challenge", challenge, "--require-pass", "PM-1", env={**os.environ, "PYTHONPATH": str(REPO / "src")})
+        v.r.say(judged.stdout[-1500:])
+        v.r.check(judged.returncode == 0, "THE GAP: the clean PC's answer to the challenge that the game gave the other PC passes `tgos verify-result`, and nothing in it says who asked")
+
+        rc, text = plays(v, "honest", ask)
+        v.r.check(rc == 0 and "played 5 moves" in text, "the clean PC plays with its own proof")
+        rc, text = plays(other, "alone", ask)
+        v.r.check(rc == 1 and "after 0 moves: the platform requirements are not_met" in text, "the other PC does not play with its own")
+        rc, text = plays(other, "borrowed", f"env SWAP={base64.b64encode(bytes(32)).decode()} bash ask.sh")
+        v.r.check(rc == 1 and "after 0 moves: the proof was made for another connection, account or question" in text, "nor with one that the clean PC made for a connection of its own")
+
+        def helped() -> None:
+            before = game.said().count(" helped: the PC has proved itself")
+            other.out("cd; nohup setsid bash -c " + shlex.quote(command("helped", "bash ask.sh", 0)) + " >lab-game/helped.txt 2>&1 </dev/null &")
+            v.r.check(game.says(" helped: the PC has proved itself", 180, before + 1), "WHAT STAYS POSSIBLE: the other PC plays while the clean one answers each question for this very connection")
+
+        helped()
+        v.r.check(game.says(" helped: the PC has proved itself", 3 * GAME_ASKS_EVERY + 60, 2), "also when it is asked again during play")
+        rc, text = plays(v, "helper", ask)
+        v.r.check(rc == 0, "the clean PC plays under its own account")
+        ends("helped", "the same PC has proved itself for another account", 60, "and with that the other PC's game has ended: one PC, one account")
+        helped()
+        v.restart()
+        ends("helped", "the PC that answers was restarted or slept while the player stayed connected", GAME_WAITS + 60, "the clean PC was restarted, and the other PC's game has ended")
+        helped()
+        v.out("sed -i /lab-helper/d ~/.ssh/authorized_keys")
+        ends("helped", "no answer within", 2 * GAME_ASKS_EVERY + GAME_WAITS + 60, "the clean PC answers no more, and the other PC's game has ended")
+    finally:
+        if game:
+            v.r.say("--- the game server said:\n" + game.said())
+            game.end()
+        if other:
+            other.cut()
+            shutil.rmtree(other.dir)
         end_verifier(v)
 
 

@@ -1,0 +1,51 @@
+a-clean-pc-answers-for-another: cases KI-390, D-350. VIRTUAL. 2026-12-23 18:46:31Z, seed 1798051553, 8516ca038491241c2a06ca1e9cc9cb60dc518714
++++ ok: tgos-other-pc: tgos attest: exit 1
++++ ok: the other PC cannot prove itself: MB-2, SB-1, SB-2, K-1, K-10
+signature valid (pinned verifier key); challenge as expected; required: PM-1 pass; valid until 2026-12-23 18:58:14 UTC (599 s left by this machine's clock); note: hardware_trust is 'virtual', and --require-pass does not ask for the TPM (add --require-met); signed verdict: met_on_virtual_tpm, hardware_trust: virtual
+
++++ ok: THE GAP: the clean PC's answer to the challenge that the game gave the other PC passes `tgos verify-result`, and nothing in it says who asked
+--- honest on tgos-dev, answers by `sudo tgos session --verifier http://10.0.2.2:8089 --verifier-key KPNlQ1Mul1Y/VIWQrlq78nZNx5Zjnw2LwWw6lnbS9QE= --allow-insecure-http`: exit 0
+the server lets us play
+played 5 moves
++++ ok: the clean PC plays with its own proof
+--- alone on tgos-other-pc, answers by `sudo tgos session --verifier http://10.0.2.2:8089 --verifier-key KPNlQ1Mul1Y/VIWQrlq78nZNx5Zjnw2LwWw6lnbS9QE= --allow-insecure-http`: exit 1
+the server ended the game after 0 moves: the platform requirements are not_met
++++ ok: the other PC does not play with its own
+--- borrowed on tgos-other-pc, answers by `env SWAP=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= bash ask.sh`: exit 1
+the server ended the game after 0 moves: the proof was made for another connection, account or question
++++ ok: nor with one that the clean PC made for a connection of its own
++++ ok: WHAT STAYS POSSIBLE: the other PC plays while the clean one answers each question for this very connection
++++ ok: also when it is asked again during play
+--- helper on tgos-dev, answers by `sudo tgos session --verifier http://10.0.2.2:8089 --verifier-key KPNlQ1Mul1Y/VIWQrlq78nZNx5Zjnw2LwWw6lnbS9QE= --allow-insecure-http`: exit 0
+the server lets us play
+played 5 moves
++++ ok: the clean PC plays under its own account
++++ ok: and with that the other PC's game has ended: one PC, one account
++++ ok: WHAT STAYS POSSIBLE: the other PC plays while the clean one answers each question for this very connection
++++ ok: the clean PC was restarted, and the other PC's game has ended
++++ ok: WHAT STAYS POSSIBLE: the other PC plays while the clean one answers each question for this very connection
++++ ok: the clean PC answers no more, and the other PC's game has ended
+--- the game server said:
+listening on port 7777
+1 honest: connected
+1 honest: the PC has proved itself
+1: gone: the other end closed the connection
+2 alone: connected
+2 alone: ended: the platform requirements are not_met
+3 borrowed: connected
+3 borrowed: ended: the proof was made for another connection, account or question
+4 helped: connected
+4 helped: the PC has proved itself
+4 helped: the PC has proved itself
+5 helper: connected
+5 helper: the PC has proved itself
+4 helped: ended: the same PC has proved itself for another account
+5: gone: the other end closed the connection
+6 helped: connected
+6 helped: the PC has proved itself
+6 helped: ended: the PC that answers was restarted or slept while the player stayed connected
+7 helped: connected
+7 helped: the PC has proved itself
+7 helped: ended: no answer within 240 s
+
+RESULT: PASS (14 checks passed, 0 failed)
