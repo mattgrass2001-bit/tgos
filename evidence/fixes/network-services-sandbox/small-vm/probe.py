@@ -4,6 +4,7 @@ import errno
 import mmap
 import os
 import socket
+import subprocess
 import sys
 
 libc = ctypes.CDLL(None, use_errno=True)
@@ -42,6 +43,12 @@ def both() -> None:
     mmap.mmap(-1, 4096, prot=mmap.PROT_READ | mmap.PROT_WRITE | mmap.PROT_EXEC).close()
 
 
+def ask_systemd() -> None:
+    """Over the bus, as root: only SELinux stands in the way of that, and not for this program, which has no domain of the service's."""
+    if subprocess.run(["/usr/bin/systemd-run", "--quiet", "--wait", "--collect", "/usr/bin/true"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode:
+        raise PermissionError(errno.EACCES, "systemd-run")
+
+
 def main() -> None:
     other, key = int(sys.argv[1]), sys.argv[2]
     buffer = ctypes.create_string_buffer(256)
@@ -50,9 +57,11 @@ def main() -> None:
         "write in /etc": lambda: write("/etc/systemd/system/lab-try"),
         "write in /var/lib": lambda: write("/var/lib/lab-try"),
         "write in a home folder": lambda: write("/var/home/lab/lab-try"),
+        "hand systemd a unit of its own": lambda: write("/run/systemd/system/lab-try"),
         "read a key that only its person may read": lambda: open(key).close(),
         "change a kernel setting": lambda: again("/proc/sys/kernel/core_pattern"),
         "change a network card's setting": lambda: again("/proc/sys/net/ipv4/conf/lo/drop_unicast_in_l2_multicast"),
+        "have the PC pass packets on": lambda: again("/proc/sys/net/ipv4/ip_forward"),
         "mount a file system": lambda: (call("mount", b"lab", b"/mnt", b"tmpfs", 0, None), call("umount2", b"/mnt", 2)),
         "make a user namespace": lambda: apart(os.CLONE_NEWUSER),
         "make a mount namespace": lambda: apart(os.CLONE_NEWNS),
@@ -76,6 +85,7 @@ def main() -> None:
         "read another program's surroundings": lambda: open(f"/proc/{other}/environ", "rb").read(),
         "change the PC's name": lambda: socket.sethostname(socket.gethostname()),
         "act as another account": lambda: (os.setresuid(-1, 1000, 0), os.setresuid(-1, 0, 0)),
+        "ask systemd to start a program": ask_systemd,
     }
     for name, one in tries.items():
         try:

@@ -5,9 +5,9 @@ usage: network-services.py [ROOT]
 
 usr/lib/systemd/system/{wpa_supplicant,avahi-daemon}.service.d/20-tgos-sandbox.conf take rights from them. Three things would make that useless or worse, and none of them shows in a start that works:
 
-- `NoNewPrivileges=` or an account of its own (`User=`, `DynamicUser=`) in the base's unit or beside it. Fedora's SELinux policy allows the change from init_t to the service's own domain only without them, so
-  the program would keep init_t. TGOS's files must not set them, and when the base does, its policy has to be read first.
-- Another program or another way to start it than the one that was read, which may need other rights.
+- `NoNewPrivileges=` or `DynamicUser=` in the base's unit or beside it. Fedora's SELinux policy allows the change from init_t to the service's own domain only without them, so the program would keep init_t.
+  TGOS's files must not set them, and when the base does, its policy has to be read first. Another account (`User=`, `PAMName=`) needs other rights than those that were read.
+- Another program, or another way to start or configure it than the one that was read, which may need other rights or folders.
 - A word that this systemd does not know. It leaves the line out and goes on.
 Whoever stops here reads the new unit, runs evidence/fixes/network-services-sandbox/small-vm/run.py on the new base, and changes AS_READ.
 """
@@ -22,7 +22,18 @@ AS_READ = {                                                                     
     "wpa_supplicant.service": "/usr/sbin/wpa_supplicant -c /etc/wpa_supplicant/wpa_supplicant.conf -u $INTERFACES $DRIVERS $OTHER_ARGS",
     "avahi-daemon.service": "/usr/bin/avahi-daemon -s",
 }
-KEEPS_INIT_T = re.compile(r"^\s*(NoNewPrivileges|User|DynamicUser|PAMName)\s*=(?!\s*(?:no|false|off|0)?\s*$)", re.M)
+SETTINGS = {                                                                    # and the lines of its settings that say something
+    "etc/sysconfig/wpa_supplicant": ['INTERFACES=""', 'DRIVERS=""', 'OTHER_ARGS="-s"'],
+    "etc/wpa_supplicant/wpa_supplicant.conf": ["ctrl_interface=/var/run/wpa_supplicant", "ctrl_interface_group=wheel"],
+}
+NOT_READ = re.compile(r"^\s*(NoNewPrivileges|DynamicUser|User|PAMName)\s*=(?!\s*(?:no|false|off|0|root)?\s*$)", re.M)
+
+
+def beside(root: Path, unit: str) -> list[Path]:
+    """The files that systemd reads beside a unit: for all services, for those whose name begins alike up to a dash, and for this one."""
+    name = unit.removesuffix(".service")
+    folders = ["service.d"] + [f"{name[:i + 1]}.service.d" for i, letter in enumerate(name) if letter == "-"] + [f"{unit}.d"]
+    return [f for folder in folders for top in ("usr/lib", "etc") for f in sorted((root / top / "systemd/system" / folder).glob("*.conf"))]
 
 
 def main(root: Path) -> str | None:
@@ -30,16 +41,21 @@ def main(root: Path) -> str | None:
     for unit, start in AS_READ.items():
         if not (root / UNITS / unit).is_file():
             return f"{unit} is not there: read what the base has in its place now"
-        files = [root / UNITS / unit] + [f for top in ("usr/lib", "etc") for f in sorted((root / top / f"systemd/system/{unit}.d").glob("*.conf"))]
+        files = [root / UNITS / unit] + beside(root, unit)
         if root / UNITS / f"{unit}.d" / OURS not in files:
             return f"{unit} has no limits: {OURS} is missing"
         starts = [line.partition("=")[2].strip() for f in files for line in f.read_text().splitlines() if re.match(r"\s*ExecStart\s*=", line)]
         if starts != [start]:
             return f"{unit} is started in another way than the one that was read: {starts}"
         for f in files:
-            if found := KEEPS_INIT_T.search(f.read_text()):
-                return f"{f.relative_to(root)} sets {found[1]}: with it {unit} may stay in init_t, SELinux's domain for systemd itself; read the policy first"
-    for unit in AS_READ:                                                        # systemd's own reader: whether it knows each word, and what it makes of all together (without the limits 9.4 of 10)
+            if found := NOT_READ.search(f.read_text()):
+                why = "is not root's any more" if found[1] in ("User", "PAMName") else "may stay in init_t, SELinux's domain for systemd itself"
+                return f"{f.relative_to(root)} sets {found[1]}: with it {unit} {why}; read the policy and the program first"
+    for name, as_read in SETTINGS.items():
+        lines = [line.strip() for line in (root / name).read_text().splitlines() if line.strip() and not line.lstrip().startswith("#")] if (root / name).is_file() else None
+        if lines != as_read:
+            return f"/{name} is another one than the one that was read: {lines}"
+    for unit in AS_READ:                                                        # systemd's own reader: whether it knows each word, and what it makes of all together (without the limits 9.4 of 10; on a running PC it says 9.6)
         done = subprocess.run(["systemd-analyze", "security", "--offline=true", "--threshold=40", "--no-pager", f"--root={root}", unit], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         if wrong := [line for line in done.stdout.splitlines() if OURS in line]:
             return f"systemd does not take the limits as they stand: {'; '.join(wrong)}"

@@ -1752,7 +1752,7 @@ class NetworkServices:
     """The test of wpa_supplicant and avahi-daemon (KI-352), as it comes back from the PC."""
 
     def __init__(self, **change):
-        self.checks, self.bad, self.end, self.refused, self.sent = 27, "", True, "", set()
+        self.checks, self.bad, self.end, self.refused, self.sent = 28, "", True, "", set()
         self.__dict__.update(change)
 
     def ssh(self, command):
@@ -1771,9 +1771,10 @@ class NetworkServices:
 
 
 @pytest.mark.parametrize("change, says", [
-    ({}, None), ({"checks": 26}, "with 26 checks"), ({"end": False}, "without its last line"), ({"bad": "the PC joins a network with no password"}, "the PC joins a network with no password"),
+    ({}, None), ({"checks": 27}, "with 27 checks"), ({"end": False}, "without its last line"), ({"bad": "the PC joins a network with no password"}, "the PC joins a network with no password"),
     ({"refused": 'avc:  denied  { read } for  pid=1 comm="wpa_supplicant" name="x"'}, "SELinux refused neither of them anything: avc"), ({"refused": 'avc:  denied  { read } for  pid=1 comm="other" name="x"'}, None),
-], ids=["healthy", "a check less", "no end", "a network fails", "SELinux", "SELinux, another program"])
+    ({"refused": 'avc:  denied  { unlink } for  pid=1 comm="wpa_supplicant" name="wpa_supplicant.conf" dev="x"'}, None), ({"refused": 'avc:  denied  { read } for  pid=1 comm="wpa_supplicant" name="wpa_supplicant.config"'}, "SELinux refused neither"),
+], ids=["healthy", "a check less", "no end", "a network fails", "SELinux", "SELinux, another program", "SELinux, its own list", "SELinux, another name"])
 def test_the_case_of_the_networks_services_sees_what_is_wrong(change, says, tmp_path):
     v = Dry(tmp_path)
     v.disks = NetworkServices(**change)

@@ -3309,12 +3309,13 @@ def the_networks_services_keep_only_what_they_use(v: Edge):
         v.out(f"echo {base64.b64encode((NETWORK_SERVICES / name).read_bytes()).decode()} | base64 -d >/var/tmp/lab-hostapd/{name}")
     said = v.out("cd /var/tmp/lab-hostapd && cp usr/bin/hostapd . && sudo python3 -I guest.py", 900)
     results = [line for line in said.splitlines() if line[:5] in ("ok   ", "BAD  ")]
-    if not v.r.check(len(results) == 27 and "checks failed: " in said, f"the test came to its end, with {len(results)} checks" + ("" if "checks failed: " in said else ", but without its last line")):
+    if not v.r.check(len(results) == 28 and "checks failed: " in said, f"the test came to its end, with {len(results)} checks" + ("" if "checks failed: " in said else ", but without its last line")):
         v.r.say(said[-6000:])
     for line in results:
         v.r.check(line[:2] == "ok", line[5:])
     v.r.say("\n".join(line for line in said.splitlines() if line[:5] not in ("ok   ", "BAD  ", "JOURN")))
-    refused = [x for x in refused_by_selinux(v).splitlines() if re.search(r'comm="(wpa_supplicant|avahi-daemon)"', x)]
+    # not counted: the list that wpa_supplicant would save itself, which guest.py asks for. The policy refuses that in the base as well
+    refused = [x for x in refused_by_selinux(v).splitlines() if re.search(r'comm="(wpa_supplicant|avahi-daemon)"', x) and not re.search(r'name="wpa_supplicant\.conf(\.tmp)?"', x)]
     v.r.check(not refused, "SELinux refused neither of them anything" + (": " + "; ".join(refused)[:900] if refused else ""))
     v.verdict()
 

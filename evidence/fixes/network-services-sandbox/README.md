@@ -19,12 +19,12 @@ A file `20-tgos-sandbox.conf` beside each unit. What each program needs was read
 
 | What | Level | How |
 |---|---|---|
-| The PC joins Wi-Fi networks: without a password, WPA2, WPA3, encryption without a password (OWE), and a company's (PEAP, TTLS, and TLS with a key in a home folder that only its person may read). It is a hotspot. It joins without NetworkManager, with `wpa_cli` and a list that it saves itself. The radio goes off and on. Another computer finds the PC by its name, and the PC finds another computer and its service; files in `/etc/avahi/services`, programs that announce something, and a restart of the service work | VIRTUAL, in a [small VM](small-vm/run.py) with the base's own kernel, systemd and programs, and the kernel's two simulated radios. All 30 checks passed with the limits, and the 24 that apply passed without them | [with the limits](small-vm/tgos.txt), [without](small-vm/plain.txt) |
+| The PC joins Wi-Fi networks: without a password, WPA2, WPA3, encryption without a password (OWE), and a company's (PEAP, TTLS, and TLS with a key in a home folder that only its person may read). It is a hotspot. It joins without NetworkManager, with `wpa_cli` and a list that it saves itself (without SELinux; see below). The radio goes off and on. Another computer finds the PC by its name, and the PC finds another computer and its service; files in `/etc/avahi/services`, programs that announce something, and a restart of the service work | VIRTUAL, in a [small VM](small-vm/run.py) with the base's own kernel, systemd and programs, and the kernel's two simulated radios. All 30 checks passed with the limits, and the 24 that apply passed without them | [with the limits](small-vm/tgos.txt), [without](small-vm/plain.txt) |
 | What a program in the place of each may still do | the same VM; the table below | the same |
 | The same with the whole image, where SELinux runs too | @@VM607@@ | |
-| The build's check | UNIT, 59 tests | `tests/test_network_services.py` |
+| The files and the build's check | UNIT, 80 tests. All 73 planted faults are noticed | `tests/test_network_services.py` |
 
-**[UNTESTED]** on a PC, with a real Wi-Fi card, with a smart card, and with Hotspot 2.0 and Wi-Fi Direct.
+**[UNTESTED]** on a PC, with a real Wi-Fi card, with several of them, with a smart card, with Hotspot 2.0, and after a sleep of the PC.
 
 ## What a program in the place of each may still do
 
@@ -67,13 +67,30 @@ Without the limits 27 of the 30 worked. The other three failed because of what t
 
 `systemd-analyze security` gives `wpa_supplicant` 3.4 with the limits and 9.6 without them, `avahi-daemon` 2.9 and 9.6 (0: nothing allowed, 10: everything).
 
-## Three traps
+## Four traps
 
+- **`/run` stayed open.** `ProtectSystem=strict` makes the whole system read-only. But where a unit also has `ProtectControlGroups=`, `ProtectKernelTunables=` or `ProtectProc=`, systemd 262 leaves `/run` as it is, and says nothing. A program of root that can write there can hand systemd a unit of its own and is out of its limits. The first version had this gap, and nothing here had
+  looked at `/run`. The review found it. `ReadOnlyPaths=/run` closes it, and the small VM tries it now.
 - **A start that works says little.** The first version left `avahi-daemon` without `CAP_DAC_OVERRIDE`. It started, and all checks but one passed. It leaves its pid file behind when it ends, in a folder that belongs to the account `avahi` by then. At the next start it could not delete that file, and stopped. After any restart of the service nothing on the network would have been found by name until the next start of the PC.
 - **`wpa_cli` got no answer.** `wpa_supplicant` answers into a socket that `wpa_cli` makes in `/tmp`. A `/tmp` of its own (`PrivateTmp=`) hid that socket, and without `CAP_DAC_OVERRIDE` it may not write to the socket of somebody who is not root. NetworkManager talks to it over D-Bus, so Wi-Fi worked, and only the check without NetworkManager showed it.
-- **`NoNewPrivileges=` would have made it worse.** With it Fedora's policy does not let systemd change to the program's own SELinux domain (`sesearch` finds no `nnp_transition` for `NetworkManager_t` and `avahi_t`, but one for `bluetooth_t`). The kernel then keeps the old domain, `init_t`, and says nothing. The small VM has no SELinux, so only the whole image shows the domain.
+- **`NoNewPrivileges=` would have made it worse.** With it, or with `DynamicUser=`, Fedora's policy does not let systemd change to the program's own SELinux domain (`sesearch` finds no `nnp_transition` for `NetworkManager_t` and `avahi_t`, but one for `bluetooth_t`). The kernel then keeps the old domain, `init_t`, and says nothing. The small VM has no SELinux, so only the whole image shows the domain.
 
 ## What stays
 
+- Root may ask systemd over the bus to start a program, and the limits of a unit do not change that. For the two services themselves only SELinux stands in the way: `NetworkManager_t` may have systemd read its units again, and neither domain may start one of its own (read in the policy with `sesearch`). The program that the VM puts in their place has no such domain, so it can.
+- `wpa_supplicant` cannot save its own network list (`wpa_cli save_config`) where SELinux runs, with these limits or without them: Fedora's policy does not let it replace a file in `/etc/wpa_supplicant`. NetworkManager keeps its networks elsewhere and is not concerned.
+- Somebody who gives `wpa_supplicant` a log file in `/var/log`, or a global control socket (`-g`) in `/run`, has to add a line `ReadWritePaths=` for it. Without that line the program starts and writes no log, without a word.
 - `wpa_supplicant` is still root's program. It may change the network, read files that only their person may read where SELinux allows it, and send signals to other programs of root where SELinux allows it.
 - The kernel's own Wi-Fi code and the cards' firmware read the same frames, and `NetworkManager` reads the network's answers for the PC's address.
+
+## Review
+
+A reader who had not written the change read it and tried it in copies of the small VM. The reader found:
+
+- that `/run` was still open, the first of the four traps;
+- that the whole-PC case would have failed on a healthy PC in two places: `avahi-daemon` does not see `/var/tmp`, where the test program lay, and SELinux refuses `save_config`;
+- that systemd adds up lists from several files, so a new base with a wider list in its own unit would have widened ours. Each list begins with an empty line now, and the build's check also looks at files for all services and at the base's settings for `wpa_supplicant`;
+- three further limits that cost nothing: `wpa_supplicant` changes settings of network cards only, sees no other device than the radios' switch, and has one right less;
+- a wrong reason in D-306: another account (`User=`) would not have kept systemd's domain. It is corrected.
+
+The reader also tried two things that nothing here had: Wi-Fi Direct (a group forms and the other side joins), and `avahi-daemon` killed, ended by its own command, and as a reflector between two networks. All of it worked with the limits (VIRTUAL).

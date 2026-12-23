@@ -27,8 +27,8 @@ NETWORKS = {"no password": ("", ""), "a password (WPA2)": (RSN + PSK, "wifi-sec.
             "a certificate from the person's home folder (TLS)": (RSN + EAP, f"{COMPANY} person.lab 802-1x.eap tls 802-1x.client-cert {CERTS}/person.pem 802-1x.private-key {CERTS}/person.key 802-1x.private-key-password-flags 4")}
 # What probe.py may still do in the place of each, and nothing else
 MAY = {"wpa_supplicant": {"read a key that only its person may read", "change a network card's setting", "open a packet socket", "open an internet socket", "open the radio switch", "stop another program",
-                          "see another program"},
-       "avahi-daemon": {"open an internet socket", "stop another program", "see another program", "act as another account"}}
+                          "see another program", "ask systemd to start a program"},
+       "avahi-daemon": {"open an internet socket", "stop another program", "see another program", "act as another account", "ask systemd to start a program"}}
 bad = 0
 
 
@@ -71,8 +71,9 @@ def by_hand(own: str, other: str) -> None:
     networks.write_text(before[1] + 'update_config=1\nnetwork={\nssid="hand"\npsk="lab-password"\n}\n')
     said = out(f"nmcli dev set {own} managed no; sleep 1; systemctl restart wpa_supplicant; sleep 8; wpa_cli -i {own} status; wpa_cli -i {own} set_network 0 priority 7; wpa_cli -i {own} save_config; stat -c '%U %G' /run/wpa_supplicant")
     saved = "priority=7" in networks.read_text()
-    if not check("wpa_state=COMPLETED" in said and said.endswith("root wheel") and saved, "without NetworkManager: joined from its own file, asked with `wpa_cli`, and the list is saved"):
-        print(said[-900:], saved)
+    if not check("wpa_state=COMPLETED" in said and said.endswith("root wheel"), "without NetworkManager: joined from its own file, and asked with `wpa_cli`"):
+        print(said[-900:])
+    check(saved != SELINUX, "it saves its own list" if not SELINUX else "it does not save its own list, which Fedora's SELinux policy refuses, with these limits and without them")
     said = out(f"setpriv --reuid 1000 --regid 1000 --groups wheel wpa_cli -i {own} status")
     check("wpa_state=COMPLETED" in said, f"somebody of the group wheel asks it without root: {'' if 'COMPLETED' in said else said[-300:]}")
     settings.write_text(before[0])
@@ -163,7 +164,7 @@ def tried(unit: str) -> None:
     folder = Path(f"/run/systemd/system/{unit}.service.d")
     folder.mkdir(parents=True, exist_ok=True)
     other = out("systemctl show -P MainPID NetworkManager")
-    (folder / "90-try.conf").write_text(f"[Service]\nType=oneshot\nBusName=\nRestart=no\nExecStart=\nExecStart=/usr/bin/python3 -I {HERE}/probe.py {other} {CERTS}/person.key\nStandardOutput=file:/run/tried-{unit}\nStandardError=file:/run/tried-{unit}\n")
+    (folder / "90-try.conf").write_text(f"[Service]\nType=oneshot\nBusName=\nRestart=no\nExecStart=\nExecStart=/usr/bin/python3 -I /run/lab/probe.py {other} {CERTS}/person.key\nStandardOutput=file:/run/tried-{unit}\nStandardError=file:/run/tried-{unit}\n")
     said = out(f"systemctl daemon-reload; systemctl restart {unit}")               # in one step: NetworkManager starts wpa_supplicant again as soon as it is gone
     lines = Path(f"/run/tried-{unit}").read_text().splitlines()
     for line in lines:
@@ -172,7 +173,7 @@ def tried(unit: str) -> None:
         print(said)
     can = {line.removesuffix(": yes") for line in lines if line.endswith(": yes")}
     if not PLAIN:
-        check(can == MAY[unit] and len(lines) == 30, f"of {len(lines)} things that a program in the place of {unit} tried, {len(can)} worked, those that it needs: more {sorted(can - MAY[unit])}, less {sorted(MAY[unit] - can)}")
+        check(can == MAY[unit] and len(lines) == 33, f"of {len(lines)} things that a program in the place of {unit} tried, {len(can)} worked, those that it needs: more {sorted(can - MAY[unit])}, less {sorted(MAY[unit] - can)}")
 
 
 def main() -> None:
@@ -183,6 +184,7 @@ def main() -> None:
         out("systemctl daemon-reload; systemctl restart wpa_supplicant avahi-daemon")
     Path("/run/lab").mkdir(exist_ok=True)
     certificates(Path("/run/lab"))
+    Path("/run/lab/probe.py").write_bytes((HERE / "probe.py").read_bytes())         # the services do not see /var/tmp, where the lab puts it
     print(out(f"mkdir -p {CERTS} && cp /run/lab/ca.pem /run/lab/person.pem /run/lab/person.key {CERTS} && chown -R 1000:1000 /var/home/lab && chmod 700 /var/home/lab {CERTS} && chmod 600 {CERTS}/*"
               + (" && restorecon -R /var/home/lab" if SELINUX else "")), end="")
     out("ip netns add lab; ip -n lab link set lo up; modprobe mac80211_hwsim radios=2; sleep 4")
