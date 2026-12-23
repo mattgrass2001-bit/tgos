@@ -873,8 +873,9 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `tests/test_round4_protocol.py::test_the_status_snapshot_is_used_only_when_root_owned_and_not_writable_by_others`
   (runs only as root), `tests/test_dashboard_updates.py` (the action and the command of the way back),
   `tests/test_dashboard_window.py`, `tests/test_round4_protocol.py::test_tgos_run_dir_is_ignored_without_the_testing_flag`,
-  `tests/test_round4_protocol.py::test_the_testing_flag_shows_tgos_run_dir_as_untrusted`. No test covers the grammar of
-  `tgos-mode` (the image build only checks that `tgos-mode --bogus` fails) or the defaults of `org.tgos.mode.switch`.
+  `tests/test_round4_protocol.py::test_the_testing_flag_shows_tgos_run_dir_as_untrusted`, `tests/test_together_people.py`
+  (the defaults of every action, `org.tgos.mode.switch` too). No test covers the grammar of
+  `tgos-mode` (the image build only checks that `tgos-mode --bogus` fails).
 - **Level:** UNIT. The files of 0.1.7 are in its image
   ([diff](../evidence/M4/0.1.7/desktop/image-diff-vs-bazzite.txt)), and on the real PC the boot snapshot ran as this
   unit ([record](../evidence/physical/start-2026-12-14.txt)). The trigger (since 0.1.9) has run with no polkitd,
