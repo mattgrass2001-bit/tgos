@@ -159,6 +159,7 @@ def test_each_start_sets_ostree_right_before_anything_loads_an_update():
     before = next(x for x in unit if x.startswith("Before="))[len("Before="):].split()
     assert before == ["uupd.service", "uupd-manual.service", "rpm-ostreed.service", "bootc-fetch-apply-updates.service"]
     assert [x for x in unit if x.startswith("After=")] == ["After=local-fs.target"]      # and nothing that comes late in the start
+    assert "StartLimitIntervalSec=0" in unit                               # each updater starts it
     assert "TimeoutStartSec=20" in unit and "TimeoutStopSec=5" in unit     # a oneshot has no limit of its own for its start, and updates wait for this one
     assert not [x for x in unit if x.startswith("RemainAfterExit")]        # or it would not run again before an updater
     assert not [x for x in unit if x.startswith(("CapabilityBoundingSet", "RestrictNamespaces", "ProtectSystem", "[Install]"))]     # ostree remounts /sysroot in a namespace of its own

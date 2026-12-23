@@ -205,8 +205,9 @@ def busy():
 
 def load(kind):
     if kind == "uupd.service":
-        sh("systemctl reset-failed uupd.service; systemctl start --no-block uupd.service")
-        return None, lambda: sh("systemctl show -P ActiveState uupd.service") in ("activating", "active", "deactivating")
+        sh("systemctl reset-failed uupd.service")            # the start is over when the update is: the unit is a oneshot. Its state is still "inactive" while it waits for another unit
+        p = subprocess.Popen(["systemctl", "start", "uupd.service"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL)
+        return None, lambda: p.poll() is None
     p = subprocess.Popen(["bootc", "upgrade"], stdout=open("/run/lab-bootc.txt", "w"), stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True)
     return p, lambda: p.poll() is None
 

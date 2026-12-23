@@ -201,6 +201,17 @@ def test_a_command_of_the_program_is_one_that_bash_can_read(stop, monkeypatch, t
     assert subprocess.run(["sh", "-n", "-c", inner]).returncode == 0
 
 
+def test_an_update_that_waits_for_another_unit_goes_on(stop, tmp_path, monkeypatch):
+    """uupd.service is "inactive" until the unit before it is through. 20 rounds ended at once for that reason, and looked like updates that had nothing to do."""
+    (tmp_path / "systemctl").write_text("#!/bin/sh\n[ $1 = start ] && exec sleep 0.6\n[ $1 = show ] && echo inactive\nexit 0\n")
+    (tmp_path / "systemctl").chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tmp_path}:{os.environ['PATH']}")
+    p, goes_on = stop.load("uupd.service")
+    assert p is None and goes_on()
+    time.sleep(1.5)
+    assert not goes_on()
+
+
 def test_what_a_stopped_update_left_goes(stop, tmp_path, monkeypatch):
     """The half-done files, and also a layer that was finished: the next update has to write the big file again."""
     here, asked, left = tmp_path / "layers", [], []

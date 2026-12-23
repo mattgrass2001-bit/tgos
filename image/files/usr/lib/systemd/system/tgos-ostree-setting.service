@@ -8,6 +8,8 @@ Documentation=file:///usr/share/doc/tgos/image-README.md
 ConditionPathExists=/run/ostree-booted
 After=local-fs.target
 Before=uupd.service uupd-manual.service rpm-ostreed.service bootc-fetch-apply-updates.service
+# Several of them may start within seconds; that is no loop.
+StartLimitIntervalSec=0
 
 [Service]
 Type=oneshot
