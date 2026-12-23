@@ -620,6 +620,13 @@ def test_the_next_one_gets_no_limit_in_the_moment_in_which_the_first_one_is_ende
         s.step(); assert BROWSER in s.ended or s.limit(BROWSER) != "max"
 
 
+def test_the_half_second_begins_with_the_first_limit(pc):
+    """The game misses files before anybody has a limit, for example because of a virtual machine of the system's. Then two apps begin to take memory at once."""
+    s = Shortage(pc, swap_free=0.2, spare=0, hog=0); s.files -= 400 * MIB; s.taken += 400 * MIB; s.left = 0; s.steps(8); assert s.limit(HOG) == s.limit(BROWSER) == "max" and s.swap.missed > 380 * MIB
+    s.grows[HOG], s.grows[BROWSER] = 250 * MIB, 240 * MIB; assert s.until_a_limit(HOG); s.grows[HOG] = 0
+    assert s.limit(BROWSER) == "max"; s.step(); assert s.limit(BROWSER) == "max"; s.step(); assert s.limit(BROWSER) != "max"
+
+
 def test_what_a_closed_program_gave_back_counts_as_taken_when_it_is_gone_again(pc):
     s = Shortage(pc, swap_free=1.4, spare=0.1, hog=0); s.steps(8); s.outside = -2.5 * GIB; s.steps(4); s.outside = 0
     s.grows[HOG] = 1200 * MIB; s.steps(8)
