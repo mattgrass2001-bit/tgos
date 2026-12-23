@@ -1,5 +1,5 @@
-# 2026-12-23, dev at 3ee4245a plus the new tests, Python 3.13.18, cloud container, root (UNIT).
-$ JOBS=3 python evidence/together/mutants.py
+# 2026-12-23, dev at 9a60eceb plus the new tests, Python 3.13.18, cloud container, root (UNIT).
+$ JOBS=2 python evidence/together/mutants.py
 tests/test_together_updates.py
   unchanged: 23 passed
   noticed   going back does not compare the installation with the approved one: test_of_two_installations_of_one_version_only_the_approved_one_is_taken
@@ -53,7 +53,9 @@ tests/test_together_decisions.py
   noticed   a try that failed removes the saved result: test_a_pc_wakes_offline_and_the_verifier_has_stricter_rules, test_the_rules_change_in_the_middle_of_a_session
   noticed   what the start measured about the IOMMU decides nothing: test_a_result_says_whether_memory_protection_was_requested_reported_or_proven
   noticed   a setting that is only requested is called measured: test_a_result_says_whether_memory_protection_was_requested_reported_or_proven
-  noticed   a check whose evidence is missing passes: test_a_result_says_whether_memory_protection_was_requested_reported_or_proven
+  noticed   a PC's own report is enough where its record is missing: test_a_result_says_whether_memory_protection_was_requested_reported_or_proven
+  noticed   the day after which 0.1.8's own report no longer counts never comes: test_a_result_says_whether_memory_protection_was_requested_reported_or_proven
+  noticed   a record that could not be read counts as good: test_a_result_says_whether_memory_protection_was_requested_reported_or_proven
   noticed   a relying party's requirement takes an unknown: test_a_result_says_whether_memory_protection_was_requested_reported_or_proven
   noticed   the page leaves out that the PC itself reported it: test_a_result_says_whether_memory_protection_was_requested_reported_or_proven
   noticed   the simple page is silent about it: test_a_result_says_whether_memory_protection_was_requested_reported_or_proven

@@ -53,6 +53,7 @@ def test_a_refresh_leaves_a_loaded_update_alone_also_when_it_is_cancelled_or_sto
     in the middle, after one that systemd stopped in the middle, and after a restart of the service."""
     loaded, first = update(pc), snapshot(pc)
     assert loaded["written at the shutdown by"][0] == "active" and loaded["rpm-ostree's service"] == ("inactive", "")
+    files = sorted(os.listdir(pc.path("/run/tgos")))                              # what the check of the start leaves there
 
     done = pc.run(*TRIGGER)                                                       # the ordinary refresh
     second = snapshot(pc)
@@ -78,7 +79,7 @@ def test_a_refresh_leaves_a_loaded_update_alone_also_when_it_is_cancelled_or_sto
     assert pc.run("systemctl", "stop", STATUS).returncode == 0
     assert asked.wait(timeout=20) != 0                                            # it is not told as a success
     (pc.base / "hold").unlink()
-    assert snapshot(pc) == third and os.listdir(pc.path("/run/tgos")) == ["status.json"]
+    assert snapshot(pc) == third and sorted(os.listdir(pc.path("/run/tgos"))) == files       # no half-written file
     assert update(pc) == loaded and pc.jobs() == ""
 
     assert pc.run("systemctl", "restart", STATUS).returncode == 0                 # the service starts again

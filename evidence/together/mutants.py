@@ -23,7 +23,7 @@ SRC = "src/tgos/"
 CLI, AGENT, SERVICE, CHECKS, HELPER = SRC + "cli.py", SRC + "agent/agent.py", SRC + "verifier/service.py", SRC + "policy/checks.py", SRC + "dashboard/helper.py"
 MODEL, SIMPLE, NOTICE, PROBLEMS, LOGS = SRC + "dashboard/model.py", SRC + "dashboard/simple.py", SRC + "dashboard/notice.py", SRC + "problems.py", SRC + "gamelogs.py"
 ATTEST_UNIT = "packaging/dashboard/tgos-attest.service"
-UNREACHABLE = '        raise AgentError(f"verifier unreachable: {exc}") from exc\n'
+UNREACHABLE = '        raise VerifierAway(f"verifier unreachable: {exc}") from exc\n'
 FAILED = '        print(f"attestation failed: {exc}", file=sys.stderr)\n        return EXIT_ERROR'
 SAY = "    notice, _report = say\n"
 IN_PLACE = '''    fd, tmp = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)'''
@@ -31,7 +31,7 @@ IN_PLACE = '''    fd, tmp = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.p
 # file of the tests: (what is taken away, the file, what stands there, what stands there instead, which tests: pytest's -k)
 TAKEN_AWAY = {
     "updates": [
-        ("going back does not compare the installation with the approved one", UPDATES, ' or p["good"].get("checksum") != good_checksum:', ":", "two_installations"),
+        ("going back does not compare the installation with the approved one", UPDATES, 'p["good"].get("checksum") != good_checksum', "False", "two_installations"),
         ("the note names the two versions the wrong way round", UPDATES, '"left": label(left, now) if left else "", "now": label(now, left) if now else ""}', '"left": label(now, left) if now else "", "now": label(left, now) if left else ""}', "came_back_to"),
         ("two builds with one number get one name", UPDATES, "        return f\"{short(d)} (build {digest(d)[7:19] or 'unknown'})\"\n", "        pass\n", "came_back_to"),
         ("no version counts as older", UPDATES, "    return a is not None and b is not None and a < b and address(new or {}) == address(now or {})", "    return False", "restored or internet"),
@@ -56,10 +56,10 @@ TAKEN_AWAY = {
     ],
     "releases": [
         ("the release goes on with images that no test passed", "lab/release-all.sh", '  [[ -f "$TESTED" && "$(ids)" == "$(cat "$TESTED")" ]] || die', "  true || die", "only_the_build"),
-        ("a stage counts for a build that is newer than it", "lab/release_judge.py", "        if t is None or t <= built:\n", "        if t is None:\n", "only_the_build"),
+        ("a stage counts for a build that is newer than it", "lab/release_judge.py", "    built = time_of(when.group(1)) if when", '    built = time_of("2000-01-01T00:00:00+00:00") if when', "only_the_build"),
         ("a recorded version can be recorded again", "tools/tested-images.py", "        if doc.get(version, entry) != entry:\n", "        if False:\n", "only_the_build"),
         ("GitHub publishes whatever it built", ".github/scripts/build.sh", '  [[ "$MUST_MATCH" == 1 ]] &&', "  false &&", "github"),
-        ("a part of the suite counts as the suite", "lab/release_judge.py", '    j.check("complete suite", len(tests) >= min_total,', '    j.check("complete suite", True,', "judge_counts"),
+        ("a part of the suite counts as the suite", "lab/release_judge.py", '    j.check("complete suite", ', '    j.check("complete suite", True or ', "judge_counts"),
         ("a lab report says PHYSICAL", "tests/system/securitysuite/report.py", '        "hardware": "VIRTUAL",\n', '        "hardware": "PHYSICAL",\n', "judge_counts"),
         ("the series for a real PC starts in a VM", "lab/suite/physical.py", '    if sh("systemd-detect-virt").stdout.strip() != "none":\n', "    if False:\n", "real_pc"),
         ("the series for a real PC starts with a virtual TPM", "lab/suite/physical.py", '    if before["verdict"] != "met":\n', "    if False:\n", "real_pc"),
@@ -111,7 +111,7 @@ TAKEN_AWAY = {
         ("another program shows a notice", PROBLEMS, 'FORMAT = "tgos-problem/1"\n', 'FORMAT = "tgos-problem/1"\nTELL = ["notify-send", "x"]\n', "every_program"),
         ("the home directory stays in quoted words", LOGS, 'HOME_IN_PATH.sub("~", QUOTES.sub', '(lambda _a, t: t)("~", QUOTES.sub', "private_field"),
         ("the whole line of a game's log is quoted", LOGS, "quoted(m[0]), int(m[2]))", "quoted(line, 600), int(m[2]))", "private_field"),
-        ("a report is written in the folder for temporary files", PROBLEMS, 'tempfile.mkstemp(prefix=".new-", dir=folder)', 'tempfile.mkstemp(prefix=".new-")', "killed or whole"),
+        ("a report is written in the folder for temporary files", PROBLEMS, ', dir=folder)     # mode 0600', ')     # mode 0600', "killed or whole"),
         ("everybody may look into the folder of the reports", PROBLEMS, "folder.mkdir(mode=0o700", "folder.mkdir(mode=0o755", "private_field or killed"),
         ("a half-written report is not removed", PROBLEMS, "        os.unlink(tmp)\n", "        pass\n", "whole"),
     ],
