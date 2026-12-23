@@ -1,6 +1,6 @@
 # Nothing out of Homebrew's folder runs for another account than its owner (E-558, E-559; D-278, D-279; KI-324)
 
-2026-12-23, for the version after 0.1.10.
+2026-12-23, for 0.1.10.
 
 ## What the base does
 
@@ -45,7 +45,7 @@ system has none of that name.
 | The answer for 16 combinations of owners; the shells' files run nothing without a yes; the changed lines; the build stops at what nobody has read | UNIT, 59 tests with those for the update. All 42 planted faults are noticed | `tests/test_homebrew_owner.py` |
 | The base's own `bash`, `fish`, `sudo` and start of a desktop session (`wayland-session` of its login manager), for the first account, a second one and root. Stand-ins for `brew` and for an installed program wrote down who ran them. Before: 13 of 13 ways ran them, 9 of these as somebody else than the owner. After: only the owner's four | UNIT, in a layer over the unpacked base 45.20261221, in a cloud container | [output](on-the-base.txt), [program](on-the-base.py) |
 | The base's `uupd` reads the changed setting: `modules.brew.disable` is `true` | UNIT, in a layer over the unpacked base | `uupd config-dump` |
-| @@SEEN558@@ | | |
+| The case `homebrews-folder-is-run-only-for-its-owner` with the whole image and the real Homebrew: its owner has `brew` in a new terminal; root, `sudo` and a second account, also at the start of its desktop, run nothing out of the folder; after `uupd` the service updates Homebrew as account 1000. The published 0.1.9 fails six of the ten checks, as expected | VIRTUAL, on GitHub's machines with KVM: 10 of 10, twice | [this build](vm/this-build.txt), [the same change on the base and the files of 0.1.10](vm/base-of-0.1.10.txt), [0.1.9](vm/0.1.9.txt) (colour codes removed) |
 
 **[UNTESTED]** on a PC, and with Sunshine from Homebrew. Also where account 1000 is gone but Homebrew is there: the service then probably fails, and changes nothing.
 

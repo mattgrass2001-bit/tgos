@@ -232,8 +232,8 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-275](#d-275) | SD cards, devices in the card slot, memory sticks and FireWire devices that are plugged in while the PC is locked wait too | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-276](#d-276) | While the PC is locked the kernel asks no empty card reader or DVD drive for a new card or disc | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-277](#d-277) | input-remapper's helper of root opens only pipes that belong to the person, and writes no file; `pkexec` runs only the two commands that the window needs | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
-| [D-278](#d-278) | Shells run Homebrew's programs only for the account that Homebrew's folder belongs to, and `sudo` does not look for programs there | accepted for the version after 0.1.10; @@LEVEL558S@@ | 2026-12-23 |
-| [D-279](#d-279) | The daily update leaves Homebrew's programs to a service that is never root | accepted for the version after 0.1.10; @@LEVEL559S@@ | 2026-12-23 |
+| [D-278](#d-278) | Shells run Homebrew's programs only for the account that Homebrew's folder belongs to, and `sudo` does not look for programs there | accepted for 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
+| [D-279](#d-279) | The daily update leaves Homebrew's programs to a service that is never root | accepted for 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 | [D-226](#d-226) | 0.1.9 is released with the slow minutes of its first start (fs-verity for every file); the development PC's first start says whether `stable` may move | accepted | 2026-12-22 |
 | [D-230](#d-230) | The build has bootupd write its record of the boot loader again when the base's record does not name the GRUB and shim that the base carries, so that the newer GRUB reaches PCs | accepted, for the version after 0.1.9 | 2026-12-22 |
@@ -7170,7 +7170,7 @@ does (2026-12-22)**
 
 **Shells run Homebrew's programs only for the account that Homebrew's folder belongs to**
 
-- **Status:** accepted, for the version after 0.1.10 (E-558). @@LEVEL558@@; **[UNTESTED]** on a PC.
+- **Status:** accepted, for 0.1.10 (E-558). Shown in a VM with the whole image (10 of 10 checks) and with the base's own shells; **[UNTESTED]** on a PC.
 - **Context:** at the first start the base unpacks Homebrew into `/home/linuxbrew` and gives the folder to the account with the number 1000, the first one. Three of the base's files then have each shell run something out of it: `brew.sh` and `brew-bash-completion.sh` in `/etc/profile.d`, and a file for `fish`. The first is read when a desktop starts, too. So
   every account that logs in runs files that the first account can change, and so does a shell of root (`sudo -i`, `su -`, the emergency shell). `sudo` also looks there for a program that the system does not have. A harmful program of the first account could so act as another person of the PC, or as root ([KI-324](known-issues.md)).
 - **Decision:** the three files ask `/usr/libexec/tgos/tgos-own-homebrew` first. It says yes to the account that owns the folder, never to root. The upper folder, `/home/linuxbrew`, has to belong to the same account or to root, because its owner can put something else in the place of the folder at any moment. The build takes the folder out of `secure_path` in
@@ -7186,7 +7186,7 @@ does (2026-12-22)**
 
 **The daily update leaves Homebrew's programs to a service that is never root**
 
-- **Status:** accepted, for the version after 0.1.10 (E-559). @@LEVEL559@@; **[UNTESTED]** on a PC.
+- **Status:** accepted, for 0.1.10 (E-559). Shown in a VM with the whole image and the real Homebrew; **[UNTESTED]** on a PC.
 - **Context:** `uupd` updates the system, the programs from Flathub and those of Homebrew, once a day and whenever somebody asks for it. It runs as root, and its part for Homebrew trusts something that the first account controls ([KI-324](known-issues.md)). This was read in the source of `uupd`; its makers get the
   details before anybody else.
 - **Decision:** `/usr/lib/uupd/config.json` switches that part off (`modules.brew.disable`). `tgos-homebrew-update.service` does the same work, `brew update` and `brew upgrade`, after each successful update of the system. It starts as the account with the number 1000 (`User=`), to which the base gives Homebrew's folder, and cannot get more rights (`NoNewPrivileges=`). The build asks
