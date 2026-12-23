@@ -526,10 +526,10 @@ def test_the_case_of_a_memory_shortage_notices_each_fault(asked, answer, said, t
     assert failed and all(any(x in line for x in said.split("|")) for line in failed), failed
 
 
-@pytest.mark.parametrize("kills, passes", [("LLLLL", True), ("LELLL", True), ("LEELL", False), ("LELLEL", True), ("EEEEE", False), ("LTLLL", False), ("LNLLL", False), ("LHLLL", False), ("LELELL", False)])
+@pytest.mark.parametrize("kills, passes", [("LLLLL", True), ("LELLL", True), ("LEELL", False), ("LELLEL", True), ("EEEEE", False), ("LTLLL", False), ("LBLLL", True), ("LBBLL", False), ("LNLLL", False), ("LHLLL", False), ("LELELL", False)])
 def test_the_kernel_may_end_the_program_before_it_has_a_limit_but_not_often(kills, passes, tmp_path, monkeypatch):
-    """It sometimes does so in the first moment in which it takes memory back, with most of the swap free (E): the right program too, and no fault of the limit (L). At the end of the swap (T) it is one,
-    and so is a limit that ends a program with most of the swap free (N), or an end with a third of the swap free (H). Too many of them must not be second starts."""
+    """It sometimes does so in the first moment in which it takes memory back, with most of the swap free (E): the right program too, and no fault of the limit (L). At the end of the swap (T) it is one, unless the program has its limit and both come to
+    their end in the same moment (B), and so is a limit that ends a program with most of the swap free (N), or an end with a third of the swap free (H). Too many of them must not be second starts."""
     monkeypatch.setattr(ec.time, "sleep", lambda s: None); monkeypatch.setattr(ec, "compiled", lambda name: b"a program")
     v = Dry(tmp_path); ssh = v.ssh; v.rounds = len(kills)
     v.programs = {k: x for k, x in v.programs.items() if k != "Killed process [0-9]"}
@@ -538,8 +538,10 @@ def test_the_kernel_may_end_the_program_before_it_has_a_limit_but_not_often(kill
     def answer(command, timeout=900):
         if "for i in $(seq 900); do [ 1 ]" in command and not v.old_settings:
             v.kill = next(turn)
+        if "grep -F Hog-1.scope" in command:
+            return 0, "app-org.example.Hog-1.scope has grown by 784 MiB in 5 s, and 727 MiB are left: it may take that and no more" if v.kill == "B" else ""
         if "Killed process [0-9]" in command and not v.beside:
-            return 0, ("Out" if not v.old_settings and v.kill in "ETH" else "Memory cgroup out") + " of memory: Killed process 4711 (python3)"
+            return 0, ("Out" if not v.old_settings and v.kill in "ETHB" else "Memory cgroup out") + " of memory: Killed process 4711 (python3)"
         code, text = ssh(command, timeout)
         return code, text.replace("100.1 free 5000 swap 0 game 0", "99 free 5000 swap 4392 game 0\n100 free 9000 swap 5391 game 0" if v.kill in "EN" else "99 free 5000 swap 2000 game 0\n100 free 9000 swap 5391 game 0" if v.kill == "H" else "99 free 5000 swap 9 game 0\n100 free 9000 swap 5391 game 0") if "for i in $(seq 900); do [ 1 ]" in command and not v.old_settings else text
 

@@ -2297,8 +2297,11 @@ def judge_shortage(v: Edge, name: str, what: str, r: dict, again: bool) -> bool 
     frame, lost = r.get("game", {}).get("longest_ms"), r.get("game", {}).get("lost_s")
     v.r.check(ended and all(re.search(r"\(python3\)|Hog-1", x) for x in lines), f"{what}: the kernel ended the program that took the memory, and only that ({r['ended_by'] or 'nobody'})")
     at_its_limit, late = "Memory cgroup out of memory: Killed process" in r["ended_by"], r["swap_left"] < 1000
-    v.r.check(late if at_its_limit else r["swap_left"] > 3000,   # the kernel sometimes ends a program in the first moment in which it takes memory back, with most of the swap free (E-561)
-              f"{what}: it was ended at a limit of its own when the swap was nearly full, or at the start of the shortage, not because the PC had nothing left ({r['ended_by'] or 'nobody'}, {r['swap_left']} MiB of the swap free)")
+    # The limit is what is left, so both can come to their end in the same moment, and then the kernel can be first (E-562, once). In the first moment in which it takes memory back it sometimes ends a program with most of the swap free (E-561).
+    limited = "no more" in v.out("journalctl --user -b -o cat -u tgos-game-memory.service | grep -F Hog-1.scope | tail -n 1")
+    v.r.check(late and (at_its_limit or limited) or not at_its_limit and r["swap_left"] > 3000,
+              f"{what}: it was ended at a limit of its own when the swap was nearly full, or with such a limit in the moment in which nothing was left, or at the start of the shortage ({r['ended_by'] or 'nobody'}, "
+              f"{'with' if limited else 'without'} a limit, {r['swap_left']} MiB of the swap free)")
     v.r.check(0 <= r["most"] <= 100, f"{what}: at most 100 MiB of the game went into the swap, although systemd wrote its settings again every three seconds ({r['most']} MiB)")
     v.r.check(r["weight_and_swap_max"] == ["1234", "0"], f"{what}: a second after such a change the setting is there again ({r['weight_and_swap_max']})")
     v.r.check(frame is not None and frame < 500 and lost < 1.5, f"{what}: the longest frame of the game took {frame} ms, and it lost {lost} s in all")                                  # with the old settings 1.6 to 29 s
@@ -2410,7 +2413,7 @@ def a_program_takes_all_the_memory(v: Edge):
         early = at_the_limit.count(False)
         second = [x for x in at_the_limit if x is not None][1::2]
         v.r.check(True in at_the_limit and early <= max(v.rounds // 3, 1) and second.count(True) * 2 >= len(second),                                                                  # 1 of 9 until now (E-562)
-                  f"the limit ended the program in {at_the_limit.count(True)} of {v.rounds} rounds and in {second.count(True)} of {len(second)} second starts, and at most one in three ended before it ({early})")
+                  f"the limit ended the program in {at_the_limit.count(True)} of {v.rounds} rounds and in {second.count(True)} of {len(second)} second starts, and at most one in three ended in another way ({early})")
         v.restart()
         an_app_that_fits_beside_a_full_swap(v)
         v.restart()
