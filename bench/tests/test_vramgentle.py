@@ -1032,8 +1032,18 @@ def test_a_balloon_that_ignores_sigterm_is_killed_and_its_scope_stopped(pc, root
 
 def test_a_scope_that_stays_after_its_turn_is_stopped_and_one_that_cannot_be_stopped_ends_the_run(pc, root, monkeypatch, tmp_path):
     world = install(monkeypatch, World(pc, root))
-    monkeypatch.setattr(vramfull.comes_true, "__defaults__", (0.3,))
     turn = vramgentle.turn
+
+    def quick(wait):
+        """Only the waits for a scope or a slice that stays here are cut to 0.3 s: what they wait for is decided by this world's systemctl, not by a process. Every
+        other wait of the run keeps its 5 s. Cut too, the wait for the window's first picture ended the run when the window's process got no time for 0.3 s."""
+        def cut(*a):
+            with monkeypatch.context() as m:
+                m.setattr(vramfull.comes_true, "__defaults__", (0.3,))
+                return wait(*a)
+        return cut
+    monkeypatch.setattr(vramgentle, "gone", quick(vramgentle.gone))
+    monkeypatch.setattr(vramgentle, "stop_slice", quick(vramgentle.stop_slice))
     monkeypatch.setattr(vramgentle, "turn", lambda *a: (turn(*a), world.active.add("tgos-vramgentle-window.scope"))[0])
     assert vramgentle.run(pc, tmp_path / "out", options(plan="vsync:B,vsync:B", hold=0.1)) == 0
     assert world.systemctl_calls.count(("stop", "tgos-vramgentle-window.scope")) == 2 and len(world.args("tgosbench.vramballoon")) == 2
