@@ -1933,11 +1933,10 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
         if booted:
             detail += " Measured boot parameters: " + ", ".join(booted) + " (boot-time values; root can change them later)."
         if values["ptrace_scope"][0] in (1, 2, 3):
-            detail += (" ptrace_scope 1 is sufficient: a non-root process can attach only to its own descendants or to a "
-                       "process that allowed it with PR_SET_PTRACER. Scope 2 (CAP_SYS_PTRACE for every attach) is not "
-                       "required because it also ignores PR_SET_PTRACER, which Wine's wineserver needs (D-006). It holds back neither "
-                       "root nor, from a game in Steam's container, a program of the same account (KI-385). TGOS's memory guard "
-                       "does; K-13 says whether it was in (D-345).")
+            detail += (" ptrace_scope 1 is enough: a non-root process attaches only to its own descendants or to one that named it "
+                       "(PR_SET_PTRACER), which scope 2 ignores and Wine's server needs (D-006). Root, and for a game in Steam's "
+                       "container any program of the account, are held back by TGOS's memory guard alone (KI-385); K-13 says "
+                       "whether it was in.")
         k9_bad = bool(mem_reasons or drift)
         add(Check("K-9", "Process memory access restricted", WARN if k9_bad else PASS, "runtime", detail,
                   ("Protected Gaming Mode sets these as measured sysctl.* boot parameters (see data/protected-kargs.conf)."
