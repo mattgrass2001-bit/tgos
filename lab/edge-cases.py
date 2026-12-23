@@ -851,6 +851,10 @@ def pinned(v: Edge):
     v.r.check("tgos-deployment:composefs-verity:" in how, f"this start is pinned: {how}")
 
 
+# D-270: for each filter that a program puts on its own socket (kmscon with libudev's) the kernel asks whether it has the right CAP_BPF, to write the machine code in the plainer way. A no refuses nothing.
+A_FILTER_OF_ITS_OWN = re.compile(r'\{ bpf \} for .* comm="(?!tgos-).* tclass=capability2')
+
+
 def refused_by_selinux(v: Edge) -> str:
     """The denials of this start, from auditd's log and from the journal. Through ssh ausearch reads its input, which is empty, unless it is told to read the logs. On a full
     disk auditd may write nothing, so how much each of the two holds is said too. When both are empty or SELinux is off, no denial proves nothing."""
@@ -2444,9 +2448,74 @@ def kernel_parts_that_no_game_needs(v: Edge):
     v.out("cd /etc/tgos && sudo rm programs-may-use-*")
     v.r.say(v.out(guards))
     ask("again", "without them", False, ("program", "namespace"))
-    refused = [x for x in refused_by_selinux(v).splitlines() if "tgos-kernel-guards" in x or "bpf" in x]
+    refused = [x for x in refused_by_selinux(v).splitlines() if "tgos-kernel-guards" in x or "bpf" in x and not A_FILTER_OF_ITS_OWN.search(x)]
     v.r.check(not refused, "SELinux refused nothing of it" + (": " + refused[0][:600] if refused else ""))
     v.restart()                                                                # General Mode was for one start
+    v.verdict()
+
+
+@case("KI-385", 15)
+def memory_of_games(v: Edge):
+    """In Protected Gaming Mode no program reads the memory of a game that it did not start, an administrator's neither (D-345). In General Mode both an administrator and a program of the same account
+    do, the latter where the game runs in a container of its own, as Steam starts Proton's games. What has to go on: crash reports, a debugger with the program that it started, Easy Anti-Cheat's place."""
+    tool = base64.b64encode((REPO / "lab/guest/memory-guard-init.py").read_bytes()).decode()
+    at = "python3 -I /var/tmp/lab-memory.py"
+    games = {"a game": f"{at} game", "a game in a container": f"bwrap --unshare-user --dev-bind / / {at} game"}
+    memory = ("process_vm_readv", "/proc/PID/mem", "attach", "take a file")
+    guard = "/usr/libexec/tgos/tgos-memory-guard"
+    for protected in (True, False):
+        mode = "Protected Gaming Mode" if protected else "General Mode"
+        v.r.check(("Current boot: protected" in v.out("tgos mode status")) == protected, mode)
+        v.out(f"echo {tool} | base64 -d >/var/tmp/lab-memory.py; sudo loginctl enable-linger $USER")
+        said = v.out("sudo grep -ao 'tgos-posture:[^\"]*' /run/log/systemd/tpm2-measure.log; journalctl -b -o short-monotonic -u tgos-memory-guard.service --no-pager")
+        v.r.say(said)
+        v.r.check((";guard=on" in said and "no program reaches the memory" in said) == protected, f"{mode}: the guard is {'in, and PCR 11 says so' if protected else 'not in'}")
+        rc, text = v.ssh(f"sudo {guard} check 2>&1")
+        v.r.check((rc == 0) == protected, f"{mode}: tried again on the running system: exit {rc}: {text.strip()[-300:]}")
+        for name, command in games.items():
+            v.out(f"systemctl --user reset-failed lab-game 2>/dev/null; systemd-run --user --unit=lab-game {command}")
+            wait(3)
+            where = (v.out("journalctl --user -u lab-game -o cat --no-pager | grep -E '^[0-9]+ [0-9]+$' | tail -1").split() + ["0", "0"])[:2]
+            for who, before in (("a program of the same account", ""), ("root", "sudo "), ("root in the place of Easy Anti-Cheat", "sudo systemd-run --quiet --pipe --wait --unit=easyanticheat_eos.service ")):
+                said = v.out(f"{before}{at} look '{who}' {' '.join(where)} 2>&1")
+                got = {m[1]: m[2] for m in re.finditer(r"^now: [^:]+: (.+): (\S+)$", said, re.M)}
+                open_ = "Easy" in who or not protected and (who == "root" or "container" in name)
+                right = all((got.get(way) == "yes") == open_ for way in memory) and len(got) == 5 and got.get("look at its maps") == "yes"
+                v.r.check(right, f"{mode}: {who} {'reads' if open_ else 'does not read'} {name}'s memory, and sees its maps as crash reports do: {got or said[-400:]}")
+            v.out("systemctl --user stop lab-game")
+        said = v.out("cd /var/tmp && python3 -I -c 'import ctypes, faulthandler; ctypes.string_at(0)'; sleep 8; sudo coredumpctl --no-pager info -1 2>&1 | head -60", 120)
+        v.r.check("Signal: 11 (SEGV)" in said and re.search(r"#[0-9]+ +0x\w+ \S+", said) is not None, f"{mode}: a crash is reported with its stack: {' '.join(said.split())[-300:]}")
+        said = v.out("env -u DEBUGINFOD_URLS gdb -nx -batch -ex starti -ex 'info registers rip' /usr/bin/true </dev/null 2>&1 | tail -3", 120)
+        v.r.check("rip " in said, f"{mode}: a debugger runs a program that it starts: {said}")
+        rc, said = v.ssh("sudo mkdir -p /run/lab-debugfs && sudo mount -t debugfs none /run/lab-debugfs 2>&1 && sudo umount /run/lab-debugfs")
+        v.r.check((rc == 0) != protected and (rc == 0 or re.search("permission denied|not permitted", said) is not None), f"{mode}: root and the drivers' debugging files, which show the graphics card's memory (D-348): {said.strip()[-200:] or 'they are there'}")
+        said = v.out("systemctl is-active sys-kernel-debug.mount")
+        v.r.check(said == ("inactive" if protected else "active"), f"{mode}: systemd mounts them only where that is allowed: {said}")
+        said = v.out("sleep 60 & sudo env -u DEBUGINFOD_URLS gdb -nx -batch -p $! -ex 'info registers rip' </dev/null 2>&1 | tail -3; kill $!", 120)
+        v.r.check(("rip " in said) != protected, f"{mode}: root's debugger with a program that runs already: {' '.join(said.split())[-200:]}")
+        refused = [x for x in refused_by_selinux(v).splitlines() if "tgos-memory-guard" in x or "bpf" in x and not A_FILTER_OF_ITS_OWN.search(x)]
+        v.r.check(not refused, f"{mode}: SELinux refused nothing of it" + (": " + refused[0][:600] if refused else ""))
+        if protected:
+            v.r.say(v.out("systemd-analyze; sudo tgos status --json | python3 -c 'import json, sys; [print(c[\"id\"], c[\"status\"], c[\"detail\"][:300]) for c in json.load(sys.stdin)[\"checks\"] if c[\"id\"] in (\"PM-2\", \"K-13\")]'"))
+            v.out("sudo tgos mode general")
+            v.restart()
+    v.restart()                                                                # General Mode was for one start
+    v.verdict()
+
+
+@case("KI-385", 60)
+def windows_games_and_the_guard_of_the_memory(v: Edge):
+    """Proton with the guard (D-345): Direct3D 9 to 12, and a Windows program that writes and reads the memory of another one, which Wine's server does for it (lab/proton-test.sh). Then the service of Easy
+    Anti-Cheat is installed, started and removed with Epic's own commands (lab/eac-service-test.sh). Needs the internet, and a compiler for Windows programs on this machine."""
+    if not shutil.which("x86_64-w64-mingw32-gcc"):
+        run("apt-get", "install", "-y", "-qq", "--no-install-recommends", "gcc-mingw-w64-x86-64", timeout=900)
+    v.r.check("Current boot: protected" in v.out("tgos mode status") and ";guard=on" in v.out("sudo grep -ao 'tgos-posture:[^\"]*' /run/log/systemd/tpm2-measure.log"), "Protected Gaming Mode, and the guard is in")
+    p = run(REPO / "lab/proton-test.sh", v.name, v.dir / "proton", timeout=3000)
+    v.r.say(p.stdout[-12000:])
+    v.r.check(p.returncode == 0 and "RESULT: PASS" in p.stdout and "xproc_mem pass" in p.stdout.lower(), f"Proton's five tests: exit {p.returncode}")
+    p = run(REPO / "lab/eac-service-test.sh", v.name, timeout=900)
+    v.r.say(p.stdout[-14000:])
+    v.r.check("installer exit code: 0" in p.stdout and "uninstaller exit code: 0" in p.stdout, "Easy Anti-Cheat's service can be installed and removed")
     v.verdict()
 
 
@@ -4380,7 +4449,7 @@ def a_new_grub_with_the_update_and_the_2011_certificates(v: Edge):
 
 @case("KI-210", 25)
 def a_protected_start_judged_by_two_verifiers(v: Edge):
-    """A protected start is attested to TGOS's verifier, which judges the initrd's posture word (K-13, version 2 of the word, D-216). The evidence it kept is written as tpm2-tools'
+    """A protected start is attested to TGOS's verifier, which judges the initrd's posture word (K-13, version 3 of the word, D-216, D-345). The evidence it kept is written as tpm2-tools'
     files and checked in the PC with the image's own tpm2-tools and OpenSSL alone (E-473, E-474). Then a start without an IOMMU, for which K-13 must fail."""
     ca = Path(os.environ.get("LAB_CA", LAB / "swtpm-ca")) / "state"
     attest = own_verifier(v, measures=True, whole=True)
@@ -4390,8 +4459,8 @@ def a_protected_start_judged_by_two_verifiers(v: Edge):
         words, kernel = v.out("sudo grep -ao 'tgos-[a-z]*:[^\"]*' /run/log/systemd/tpm2-measure.log").splitlines(), v.out("uname -r")
         v.r.say("TGOS's words in the log of PCR 11: " + " | ".join(words))
         posture = [w for w in words if w.startswith("tgos-posture:")]
-        v.r.check(len(posture) == 1 and posture[0].startswith("tgos-posture:v2;") and f";kernel={kernel};" in posture[0],
-                  f"{what}: the initrd measured one posture word, of version 2, with this kernel ({kernel})")
+        v.r.check(len(posture) == 1 and posture[0].startswith("tgos-posture:v3;") and f";kernel={kernel};" in posture[0] and posture[0].endswith(";guard=on"),
+                  f"{what}: the initrd measured one posture word, of version 3, with this kernel ({kernel}) and with the guard of the memory")
         k13 = {c["id"]: c for c in attest(v, ("IO-1", "K-3", "K-4", "K-5", "K-10", "K-11", "K-12", "K-13"), exit_code).get("checks", [])}.get("K-13", {})
         v.r.check(k13.get("status") == want, f"{what}: K-13 says {k13.get('status')}")
         return k13

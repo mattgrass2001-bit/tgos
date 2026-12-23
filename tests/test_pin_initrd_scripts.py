@@ -84,7 +84,8 @@ BEFORE_POSTURE = ("tgos-deployment:unpinned:cmdline", "tgos-deployment:unpinned:
 HEALTHY_LSM = "lockdown,capability,landlock,yama,selinux,bpf,ima,evm"
 HEALTHY_POSTURE_V1 = (f"tgos-posture:v1;lockdown=integrity;lsm={HEALTHY_LSM};sig_enforce=N;kexec_load_disabled=1;"
                       "iommus=2;groups=DMA:3,blocked:1;no_group=none")     # what the initrd of E-377 measured
-HEALTHY_POSTURE = HEALTHY_POSTURE_V1.replace(":v1;", ":v2;") + f";kernel={KERNEL};mem_encrypt=0;identity=none"
+HEALTHY_POSTURE_V2 = HEALTHY_POSTURE_V1.replace(":v1;", ":v2;") + f";kernel={KERNEL};mem_encrypt=0;identity=none"   # 0.1.9, 0.1.10
+HEALTHY_POSTURE = HEALTHY_POSTURE_V2.replace(":v2;", ":v3;") + ";guard=on"
 # The GPU of an AMD APU as Linux writes it in sysfs: 1002:15bf VGA behind AMD's internal GPP bridge 00:08.1, an AMD-Vi
 # unit, fixed, amdgpu bound and its card registered (evidence/fixes/round4b/verdict/repro/r08_amd_igpu_exemption_premise.py).
 APU_GPU = {"address": "0000:c4:00.0", "vendor": "0x1002\n", "class": "0x030000\n", "bridge": ("0000:00:08.1", "0x1022\n"),
@@ -166,12 +167,14 @@ def add_device(sys_: Path, group: int, dev: dict) -> Path:
 
 def run(tmp_path: Path, script: str, cmdline: str, tpm2: bool, rc: int = 0, shell: str | None = None,
         proc: Path | None = None, sysroot: Path | None = None, sys_: Path | None = None,
-        keep_posture: bool = False, change: tuple[str, str] | None = None) -> tuple[int, list[str]]:
+        keep_posture: bool = False, change: tuple[str, str] | None = None,
+        guard: str | None = "exit 0") -> tuple[int, list[str]]:
     """Run a copy of the script whose fixed paths point into tmp_path; return its exit code and pcrextend's arguments.
     The shell is the script's own (its #! line) unless the test names one. The measuring script's /sysroot and
     /proc/self/mountinfo are a system root the test made (fake_sysroot), or a healthy one made here; its /sys is one the
     test made (fake_sys) or a healthy one. E-377: the measuring script measures the posture word first, every time; it
-    is checked here and left out of the list (written to posture.txt) unless the test keeps it."""
+    is checked here and left out of the list (written to posture.txt) unless the test keeps it. `guard` is what the
+    stand-in for tgos-memory-guard does when it is asked "check" (D-345); None: the program is missing."""
     log = tmp_path / "pcrextend.log"
     fake = tmp_path / "pcrextend"
     fake.write_text(f'#!/bin/sh\necho "$*" >> "{log}"\necho "${{SYSTEMD_FORCE_MEASURE-unset}}" >> "{log}.env"\nexit {rc}\n')
@@ -192,6 +195,13 @@ def run(tmp_path: Path, script: str, cmdline: str, tpm2: bool, rc: int = 0, shel
     if script == "tgos-measure-deployment.sh":                       # D-129's check reads a /proc of the test's own,
         assert "\nPROC=/proc\n" in text                                 # never the host's (review RL-6)
         text = text.replace("\nPROC=/proc\n", f"\nPROC={proc or fake_proc(tmp_path)}\n")
+        checker = tmp_path / "tgos-memory-guard"
+        assert "\nMEMORY_GUARD=/usr/libexec/tgos/tgos-memory-guard\n" in text
+        text = text.replace("\nMEMORY_GUARD=/usr/libexec/tgos/tgos-memory-guard\n", f"\nMEMORY_GUARD={checker}\n")
+        checker.unlink(missing_ok=True)
+        if guard is not None:
+            checker.write_text(f'#!/bin/sh\n[ "$*" = check ] || exit 9\necho "said by the check"\n{guard}\n')
+            checker.chmod(0o755)
         assert "\nSYS=/sys\n" in text                                   # E-377's posture reads a /sys of the test's own
         made_sys = tmp_path / "fakesys"
         text = text.replace("\nSYS=/sys\n", f"\nSYS={sys_ or (made_sys if made_sys.exists() else fake_sys(tmp_path))}\n")
@@ -209,7 +219,7 @@ def run(tmp_path: Path, script: str, cmdline: str, tpm2: bool, rc: int = 0, shel
     (tmp_path / "output.txt").write_text(r.stdout + r.stderr)
     calls = log.read_text().splitlines() if log.exists() else []
     if script == "tgos-measure-deployment.sh" and not keep_posture:
-        if calls and calls[0].removeprefix("--graceful ").startswith("tgos-posture:v2;"):
+        if calls and calls[0].removeprefix("--graceful ").startswith("tgos-posture:v3;"):
             (tmp_path / "posture.txt").write_text(calls[0])
             calls = calls[1:]
         else:                                                   # only the words of D-129's check and the one before it
@@ -778,14 +788,15 @@ def test_the_install_step_installs_and_starts_every_piece(tmp_path):
     assert wants == {("initrd-root-fs.target.wants", "tgos-pin-config.service"),
                      ("initrd.target.wants", "tgos-measure-deployment.service"),
                      ("sysinit.target.wants", "tgos-rawio-lock.service"),
+                     ("sysinit.target.wants", "tgos-memory-guard.service"),
                      ("sysinit.target.wants", "tgos-initrd-smart.service"),
                      ("sysinit.target.wants", "tgos-panic-restart.service")}
     for unit in ("tgos-measure-deployment.service", "tgos-pin-config.service", "tgos-rawio-lock.service", "tgos-initrd-smart.service",
-                 "tgos-panic-restart.service",
+                 "tgos-panic-restart.service", "tgos-memory-guard.service",
                  "systemd-pcrphase-initrd.service.d/tgos-protected.conf", "emergency.service.d/tgos-pcr-cap.conf",
                  "rescue.service.d/tgos-pcr-cap.conf", "dracut-emergency.service.d/tgos-pcr-cap.conf"):
         assert (tree / "usr/lib/systemd/system" / unit).is_file(), unit
-    assert {"sha256sum", "readlink", "lsattr", "sleep", "systemctl", "smartctl"} <= set(
+    assert {"sha256sum", "readlink", "lsattr", "sleep", "systemctl", "smartctl", "/usr/libexec/tgos/tgos-memory-guard"} <= set(
         (tree / ".inst_multiple").read_text().split())
 
 

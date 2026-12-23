@@ -1,0 +1,51 @@
+memory-of-games: cases KI-385. VIRTUAL. 2026-12-23 19:11:08Z, seed 1798053020, dc76ce3d5b8b7ee159a3a4f4f4c46e13a4de136e
++++ ok: Protected Gaming Mode
+tgos-posture:v3;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=1;groups=DMA:6;no_group=none;kernel=7.3.9-ogc1.1.fc45.x86_64;mem_encrypt=0;identity=none;guard=on
+[    2.972565] tgos tgos-memory-guard[243]: tgos-memory-guard: no program reaches the memory of another one that it did not start, root's neither, until the PC goes off
+[    3.359692] tgos systemd[1]: Finished tgos-memory-guard.service - TGOS: no program reaches another one's memory, from the initrd on (Protected Gaming Mode; KI-385, D-345).
+[    5.002232] tgos systemd[1]: tgos-memory-guard.service: Deactivated successfully.
+[    5.002341] tgos systemd[1]: Stopped tgos-memory-guard.service - TGOS: no program reaches another one's memory, from the initrd on (Protected Gaming Mode; KI-385, D-345).
++++ ok: Protected Gaming Mode: the guard is in, and PCR 11 says so
++++ ok: Protected Gaming Mode: tried again on the running system: exit 0: tgos-memory-guard: no program reaches the memory of another one that it did not start, root's neither, until the PC goes off
++++ ok: Protected Gaming Mode: a program of the same account does not read a game's memory, and sees its maps as crash reports do: {'process_vm_readv': 'EPERM', '/proc/PID/mem': 'EACCES', 'attach': 'EPERM', 'take a file': 'EPERM', 'look at its maps': 'yes'}
++++ ok: Protected Gaming Mode: root does not read a game's memory, and sees its maps as crash reports do: {'process_vm_readv': 'EPERM', '/proc/PID/mem': 'EACCES', 'attach': 'EPERM', 'take a file': 'EPERM', 'look at its maps': 'yes'}
++++ ok: Protected Gaming Mode: root in the place of Easy Anti-Cheat reads a game's memory, and sees its maps as crash reports do: {'process_vm_readv': 'yes', '/proc/PID/mem': 'yes', 'attach': 'yes', 'take a file': 'yes', 'look at its maps': 'yes'}
++++ ok: Protected Gaming Mode: a program of the same account does not read a game in a container's memory, and sees its maps as crash reports do: {'process_vm_readv': 'EPERM', '/proc/PID/mem': 'EACCES', 'attach': 'EPERM', 'take a file': 'EPERM', 'look at its maps': 'yes'}
++++ ok: Protected Gaming Mode: root does not read a game in a container's memory, and sees its maps as crash reports do: {'process_vm_readv': 'EPERM', '/proc/PID/mem': 'EACCES', 'attach': 'EPERM', 'take a file': 'EPERM', 'look at its maps': 'yes'}
++++ ok: Protected Gaming Mode: root in the place of Easy Anti-Cheat reads a game in a container's memory, and sees its maps as crash reports do: {'process_vm_readv': 'yes', '/proc/PID/mem': 'yes', 'attach': 'yes', 'take a file': 'yes', 'look at its maps': 'yes'}
++++ ok: Protected Gaming Mode: a crash is reported with its stack: 000723dac6d263c Py_BytesMain (libpython3.15.so.1.0 + 0x4d863c) #17 0x0000723dac076341 __libc_start_call_main (libc.so.6 + 0x7d341) #18 0x0000723dac076458 __libc_start_main@@GLIBC_2.34 (libc.so.6 + 0x7d458) #19 0x00005cd8a7625095 _start (python3.15 + 0x1095) ELF object binary architecture: AMD x86-64
++++ ok: Protected Gaming Mode: a debugger runs a program that it starts: Program stopped.
+0x00007ffff7fee9e0 in _start () from /lib64/ld-linux-x86-64.so.2
+rip            0x7ffff7fee9e0      0x7ffff7fee9e0 <_start>
++++ ok: Protected Gaming Mode: root and the drivers' debugging files, which show the graphics card's memory (D-348): mount: /run/lab-debugfs: permission denied.
+       dmesg(1) may have more information after failed mount system call.
++++ ok: Protected Gaming Mode: systemd mounts them only where that is allowed: inactive
++++ ok: Protected Gaming Mode: root's debugger with a program that runs already: warning: the /proc/sys/kernel/yama/ptrace_scope setting of 1 might prevent attaching, see 'man 2 ptrace' ptrace: Operation not permitted. The program has no registers now.
+audit records of this start: 798 in auditd's log, 857 in the journal
++++ ok: Protected Gaming Mode: SELinux refused nothing of it
+Startup finished in 1.348s (kernel) + 3.882s (initrd) + 17.364s (userspace) = 22.595s 
+graphical.target reached after 16.947s in userspace.
+K-13 unknown the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root. Shown, not counted (D-180).
+PM-2 pass Enforcement in force (read from this machine's running kernel and /run/tgos): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protec
++++ ok: General Mode
+grep: /run/log/systemd/tpm2-measure.log: No such file or directory
+-- No entries --
++++ ok: General Mode: the guard is not in
++++ ok: General Mode: tried again on the running system: exit 1: tgos-memory-guard: a program could read another one's memory
++++ ok: General Mode: a program of the same account does not read a game's memory, and sees its maps as crash reports do: {'process_vm_readv': 'EPERM', '/proc/PID/mem': 'EACCES', 'attach': 'EPERM', 'take a file': 'EPERM', 'look at its maps': 'yes'}
++++ ok: General Mode: root reads a game's memory, and sees its maps as crash reports do: {'process_vm_readv': 'yes', '/proc/PID/mem': 'yes', 'attach': 'yes', 'take a file': 'yes', 'look at its maps': 'yes'}
++++ ok: General Mode: root in the place of Easy Anti-Cheat reads a game's memory, and sees its maps as crash reports do: {'process_vm_readv': 'yes', '/proc/PID/mem': 'yes', 'attach': 'yes', 'take a file': 'yes', 'look at its maps': 'yes'}
++++ ok: General Mode: a program of the same account reads a game in a container's memory, and sees its maps as crash reports do: {'process_vm_readv': 'yes', '/proc/PID/mem': 'yes', 'attach': 'yes', 'take a file': 'yes', 'look at its maps': 'yes'}
++++ ok: General Mode: root reads a game in a container's memory, and sees its maps as crash reports do: {'process_vm_readv': 'yes', '/proc/PID/mem': 'yes', 'attach': 'yes', 'take a file': 'yes', 'look at its maps': 'yes'}
++++ ok: General Mode: root in the place of Easy Anti-Cheat reads a game in a container's memory, and sees its maps as crash reports do: {'process_vm_readv': 'yes', '/proc/PID/mem': 'yes', 'attach': 'yes', 'take a file': 'yes', 'look at its maps': 'yes'}
++++ ok: General Mode: a crash is reported with its stack: 0007b08538eb63c Py_BytesMain (libpython3.15.so.1.0 + 0x4d863c) #17 0x00007b085328f341 __libc_start_call_main (libc.so.6 + 0x7d341) #18 0x00007b085328f458 __libc_start_main@@GLIBC_2.34 (libc.so.6 + 0x7d458) #19 0x0000563263eef095 _start (python3.15 + 0x1095) ELF object binary architecture: AMD x86-64
++++ ok: General Mode: a debugger runs a program that it starts: Program stopped.
+0x00007ffff7fee9e0 in _start () from /lib64/ld-linux-x86-64.so.2
+rip            0x7ffff7fee9e0      0x7ffff7fee9e0 <_start>
++++ ok: General Mode: root and the drivers' debugging files, which show the graphics card's memory (D-348): they are there
++++ ok: General Mode: systemd mounts them only where that is allowed: active
++++ ok: General Mode: root's debugger with a program that runs already: 0x0000794fad334cdb in clock_nanosleep@GLIBC_2.2.5 () from /usr/lib64/libc.so.6 rip 0x794fad334cdb 0x794fad334cdb <clock_nanosleep@GLIBC_2.2.5+75> [Inferior 1 (process 1915) detached]
+audit records of this start: 826 in auditd's log, 884 in the journal
++++ ok: General Mode: SELinux refused nothing of it
++++ ok: tgos status: exit 3
+RESULT: PASS (31 checks passed, 0 failed)
