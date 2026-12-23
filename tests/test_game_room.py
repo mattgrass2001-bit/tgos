@@ -171,28 +171,29 @@ def test_the_app_that_has_grown_since_the_game_started_gives_it_back_in_steps(pc
     pc.group(GAME, 6 * GIB); pc.group(HOG, 1 * GIB); pc.group(BROWSER, 14 * GIB); room = pc.room()
     pc.available(7 * GIB); room.look(); pc.has(HOG, 7 * GIB)
     pc.available(4 * GIB - 300 * MIB); assert room.look() == 0.2                                                                  # at once again
-    assert pc.high(HOG) == 7 * GIB - 300 * MIB and pc.high(BROWSER) == 14 * GIB
+    assert pc.high(HOG) == 7 * GIB - 300 * MIB and pc.high(BROWSER) == 18 * GIB
     pc.available(1 * GIB); room.look()
-    assert pc.high(HOG) == 7 * GIB - 512 * MIB and pc.high(BROWSER) == 14 * GIB                                                   # not 3 GiB at once: the write waits for it
+    assert pc.high(HOG) == 7 * GIB - 512 * MIB and pc.high(BROWSER) == 18 * GIB                                                   # not 3 GiB at once: the write waits for it
     said = capsys.readouterr().out
     assert said.count(HOG) == 1 and "has 7168 MiB and may not have more while a game runs" in said
 
 
-def test_what_an_app_had_when_the_game_started_stays_and_so_does_an_eighth(pc):
+def test_what_an_app_had_when_the_game_started_and_an_eighth_more_stays(pc):
+    """The browser with a video beside the game may open more pages on a full PC, as before."""
     pc.group(GAME, 6 * GIB); pc.group(BROWSER, 9 * GIB); pc.group(HOG, 1 * GIB)
     pc.available(50 * MIB); room = pc.room()
     assert room.look() == 1                                                                                                       # nobody has anything to give back
-    assert pc.high(BROWSER) == 9 * GIB and pc.high(HOG) == 4 * GIB
-    pc.has(BROWSER, 9 * GIB + 100 * MIB); pc.has(HOG, 4 * GIB + 50 * MIB); assert room.look() == 0.2
-    assert pc.high(BROWSER) == 9 * GIB and pc.high(HOG) == 4 * GIB + 50 * MIB                                                     # one at a time
+    assert pc.high(BROWSER) == 13 * GIB and pc.high(HOG) == 5 * GIB
+    pc.has(BROWSER, 13 * GIB + 100 * MIB); pc.has(HOG, 5 * GIB + 50 * MIB); assert room.look() == 0.2
+    assert pc.high(BROWSER) == 13 * GIB and pc.high(HOG) == 5 * GIB + 50 * MIB                                                    # one at a time
     pc.has(BROWSER, 5 * GIB); room.look()
-    assert pc.high(BROWSER) == 9 * GIB                                                                                            # it may have it again
+    assert pc.high(BROWSER) == 13 * GIB                                                                                           # it may have it again
 
 
 def test_on_a_large_pc_an_app_keeps_an_eighth_and_not_only_4_gib(pc):
     pc.total = 96 * GIB; pc.available(20 * GIB); pc.group(HOG, 1 * GIB); room = pc.room(); room.look()
-    pc.has(HOG, 12 * GIB + 10 * MIB); pc.available(1 * GIB); room.look()
-    assert pc.high(HOG) == 12 * GIB
+    pc.has(HOG, 13 * GIB + 10 * MIB); pc.available(1 * GIB); room.look()
+    assert pc.high(HOG) == 13 * GIB
 
 
 def test_a_limit_rises_again_when_there_is_more(pc):
@@ -262,7 +263,7 @@ def test_a_program_that_is_a_game_or_runs_one_has_no_limit(pc, app):
 @pytest.mark.parametrize("name", ["app-steamtinkerlaunch-1.scope", "app-org.example.steam-1.scope", "run-u5.scope", "app-dbus.slice", "app-heroicx@1.service", "run-app-steam-1.scope", "app-net.lutrisx-1.scope"])
 def test_what_only_sounds_like_one_has_a_limit(pc, name):
     pc.group(name, 9 * GIB); pc.available(1 * GIB); pc.room().look()
-    assert pc.high(name) == 9 * GIB
+    assert pc.high(name) == 13 * GIB
 
 
 @pytest.mark.parametrize("name, counts", [("app-steam-app10-5.scope", True), ("app-steam-app3735928559-12.scope", True), ("app-steam-app570-3.service", False), ("x-app-steam-app570-3.scope", False),
@@ -354,7 +355,7 @@ def test_the_limits_follow_during_the_whole_game(pc):
     pc.rounds = [lambda: (pc.has(HOG, 15 * GIB), pc.available(1 * GIB)), lambda: at.append(pc.high(HOG)), lambda: pc.group("app-late-1.scope", 9 * GIB), nothing,
                  lambda: at.append(pc.high("app-late-1.scope")), lambda: pc.group(GAME, 0, populated=0)]
     pc.m.on()
-    assert at == [15 * GIB - 512 * MIB, 9 * GIB]
+    assert at == [15 * GIB - 512 * MIB, 13 * GIB]
 
 
 def test_a_game_that_starts_in_the_last_second_is_seen(pc):
@@ -400,8 +401,8 @@ def test_the_note_is_on_the_disk_before_any_limit(pc, monkeypatch):
 
 
 def test_limits_of_a_run_that_could_not_clean_up_are_not_taken_for_somebody_elses(pc):
-    pc.group(HOG, 9 * GIB); pc.group(GAME, 1 * GIB); pc.available(5 * GIB); pc.room().look()
-    assert pc.high(HOG) == 10 * GIB
+    pc.group(HOG, 9 * GIB); pc.group(GAME, 1 * GIB); pc.available(12 * GIB); pc.room().look()
+    assert pc.high(HOG) == 17 * GIB
     pc.available(20 * GIB); at = []
     pc.rounds = [lambda: at.append(pc.high(HOG)), lambda: pc.group(GAME, 0, populated=0)]
     pc.m.on(); pc.m.off()
