@@ -289,6 +289,10 @@ class Dry(ec.Edge):
             return 1 if self.failing else 3, json.dumps({"result": {"subject": {"ak_name": self.name, "ek_pseudonym": self.name}, "verdicts": verdict}})
         if "/etc/motd.d/boot-status" in command:
             return 0, "Enforcing\nlrwxrwxrwx. 1 root root system_u:object_r:etc_t:s0 23 /etc/motd.d/boot-status -> /run/motd.d/boot-status\nGreenboot healthcheck passed - status is GREEN."
+        if f"test -e {ec.FLUSHED}" in command:
+            return int(self.full), ""
+        if "-u systemd-journal-flush.service" in command:
+            return 0, "The disk is full (0 MB are free): the system's log of this start stays in memory" if self.full else ""
         if command == "cat /run/tgos-lab-full-said":
             return 0, "no room for one line"
         if "sudo python3 -I -" in command and "https://" not in command:

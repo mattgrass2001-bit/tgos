@@ -399,6 +399,49 @@ published, and the workflow has no secrets and read access only. The PC in the V
 (`lab/cloud/install-disk.sh`), so it did not go through Anaconda, except in the `installs` cases. Before a branch is merged,
 `request.txt` goes back to its comments only.
 
+### The release run on GitHub's machines
+
+**[UNTESTED]** as a whole; the first trials run since 2026-12-22.
+
+[.github/workflows/lab-release.yml](../.github/workflows/lab-release.yml) makes [the whole release run](#a-release) on one of these machines, in the
+same container that the lab has on a PC (`lab/host-container.sh`), so nobody's PC is needed for it. One line with the version before in
+[lab/github/release.txt](../lab/github/release.txt), pushed on a branch `release/...` or `wip/...`, starts it:
+
+```
+0.1.9
+```
+
+[lab/github/release-run.sh](../lab/github/release-run.sh) builds the container, installs the published image of that version on `tgos-dev` (by its digest in
+`release/tested-images.json`), waits until its files have fs-verity and `tgos status` says `met_on_virtual_tpm`, takes the snapshot `m6-protected-VERSION`, and
+runs `lab/release-all.sh` from it. The lab's keys are made there and go with the machine. A second machine builds the same version, installs it, and runs the three tests
+that otherwise follow the run in the same VM: `lab/count-starts-test.sh`, `lab/updates-back-test.sh` and `lab/rpmostree-shutdown-test.sh`.
+Three artifacts stay for two weeks:
+
+| Artifact | What it holds |
+|---|---|
+| `records-run`, `records-after` | `evidence.tar.zst`, every file of the repository that the run made or changed (`evidence/`, `release/tested-images.json`); `deleted.txt`, those that it took away, mostly records of an earlier candidate; `lab-logs.tar.zst`, the logs of the VMs and builds, also of a run that stopped |
+| `installer` | the installer for users in parts of less than 2 GiB, with its SHA-256; only of a run in which every step passed |
+
+Then:
+
+1. Unpack `evidence.tar.zst` of both parts in a checkout of the same commit, delete the files that `deleted.txt` names, look at the records, scan them for personal
+   data ([recording results](#recording-results)), and commit them.
+2. Compare the image id of the three tests' `vm.txt` with the desktop image's in `evidence/M4/VERSION/release.txt`. It must be the same, because both machines build the same
+   commit. Another id means that the tests ran on another image than the one that is released.
+3. Put the installer together: `cat NAME.part* >NAME && sha256sum -c NAME.sha256`.
+4. Before the branch is merged, `release.txt` goes back to its comments only.
+
+A run that stopped begins again from the start, on a new machine: "Re-run" on GitHub takes the same commit, and a push with a fix must also change `release.txt`.
+
+What is different from a run in the lab:
+
+- `m6-protected-VERSION` is the published image installed anew, not a PC that came to that version by updates. The update of a PC with a longer history is what the 1.0 cases
+  `from-VERSION` and the owner's PC show.
+- Nothing stays behind for later: no `…-LAB-unattended.iso`, no snapshot of the new version, no frozen code under `/srv/tgos-lab/snap/`, no image in the lab's storage. A step
+  that needs one of them ([publishing a version](#publishing-a-version), step 7, takes the ISO and the frozen code's verifier) makes it again from a worktree of the tag
+  **[UNTESTED]**: `lab/verifier-start.sh 8080`; the published image, pulled by its digest and tagged `localhost/tgos:VERSION`, then
+  `lab/image-iso.sh --iso-unattended --image localhost/tgos:VERSION`; the VM and its snapshot as [in an empty lab](#in-an-empty-lab).
+
 ### Runs longer than a job
 
 GitHub ends a job after six hours. [.github/workflows/lab-long.yml](../.github/workflows/lab-long.yml) carries a VM from one machine to the next:
@@ -501,7 +544,7 @@ lab shell is root.
 
 ### The run
 
-In the lab shell, for the version after 0.1.8:
+On one of GitHub's machines ([how](#the-release-run-on-githubs-machines)), or in the lab shell, for the version after 0.1.8:
 
 ```
 bash lab/release-all.sh --from m6-protected-0.1.8
@@ -510,7 +553,7 @@ bash lab/release-all.sh --from m6-protected-0.1.8
 It stops at the first failed step. It writes no log of the whole run: keep its output as `evidence/M5/VERSION/release-run.log`,
 as for [0.1.6](../evidence/M5/0.1.6/release-run.log) and [0.1.7](../evidence/M5/0.1.7/release-run.log). In those logs the
 line `##### TIME start: release-all.sh ... (commit ...)` and the last line, `##### chain exit 0`, come from the person who ran
-it; no script writes them.
+it in the lab; on GitHub's machines `lab/github/release-run.sh` writes the file and both lines.
 
 ### The steps
 
@@ -587,6 +630,7 @@ those digests. The images are at `ghcr.io/OWNER/tgos` and `ghcr.io/OWNER/tgos-nv
 | a pull request into `dev` or `main` from a branch of this repository that changes the image (`image/`, `src/`, `data/`, `packaging/`, the build scripts) | `.github/workflows/image-check.yml`: `build tgos`, `build tgos-nvidia` with every check of the image build (`rollback-check.py`, `udev-check.py`, ...), read access only, no secret, nothing uploaded (since 2026-12-15, E-133) | a pull request whose image does not build shows a failed check |
 | a push to a branch `release/...` (a candidate for a release, pinned at a commit of `dev` for the lab's release run) | `.github/workflows/image-check.yml`: the same two builds with every check, built as the tag will be (build id `release`, not `dev-g...`), read access only, no secret, nothing uploaded (since 2026-12-15) | the candidate's GitHub build; a later push to `dev` cannot cancel it, so `dev` need not be held still while it runs |
 | a push to a branch `claude/...` or `wip/...` that changes `lab/github/request.txt` | `.github/workflows/lab.yml`: one machine for each line, with a TGOS PC in a VM ([The lab on GitHub's machines](#the-lab-on-githubs-machines)); read access only, no secret, nothing uploaded | the cases' output in the log |
+| a push to a branch `release/...` or `wip/...` that changes `lab/github/release.txt` | `.github/workflows/lab-release.yml`: the whole release run and the tests after it, on two machines ([the release run](#the-release-run-on-githubs-machines)); read access only, no secret | the records and the installer, two weeks |
 | a push to any other branch, a pull request from a fork | nothing | |
 
 Runs for tags and runs by hand go one at a time. Pushes to `dev` have a group of their own, in which a newer push cancels
