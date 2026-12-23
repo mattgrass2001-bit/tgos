@@ -53,6 +53,15 @@ The PC was restarted at 21:55 UTC, not by this session; the record was read from
 So D-140 step 2 is met on this PC: on a counted protected start of the published 0.1.9, `tgos attest` gave K-10's pass and `met`
 (PHYSICAL, one start).
 
+## The kernel's "FILE CORRUPTED!" lines
+
+Start 2's kernel log holds 20 lines `fs-verity (...): FILE CORRUPTED!`, start 1's none ([fs-verity-lines.txt](fs-verity-lines.txt)). All
+name one file, the rpm database that rpm-ostree wrote on this PC for its added packages. They came in two bursts of ten (the kernel
+writes at most ten such lines in five seconds): when `rpm-ostree rebase` read it, and when another reader read it whole. 18 lines have the
+hash of an empty block, 2 another one. No program got a read error in either start, and the rebase went through. The cause is this
+kernel's: `btrfs_verify_folio()` of Linux 7.3.6 checks the whole folio each time a part of it has been read, so also the parts that
+are still empty or half written; mainline's checks only the part that was read. The known issue is KI-279.
+
 ## Not shown
 
 Other PCs, a hard disk, an NVIDIA card. A start that does not pass greenboot's check, and the way back to 0.1.8. Why this PC's deployment

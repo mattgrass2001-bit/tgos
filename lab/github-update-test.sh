@@ -3,24 +3,28 @@
 # changes once to the published address, gets the new version from GitHub, and from then on accepts only images signed with one of TGOS's keys.
 #
 #   lab/github-update-test.sh OLD-UNATTENDED-ISO [--by-itself]
+#   lab/github-update-test.sh --installed VM [--by-itself]
 #
+#   --installed   VM has the previous version already and is off: there is no installation from an ISO. For GitHub's machines (lab/github/run.sh, "published-0.1.8"),
+#                 whose PC is made by lab/cloud/install-disk.sh.
 #   --by-itself   for an old version that already follows the published address (0.1.6 and later): there is no switch. The new version must come from the daily
 #                 update, uupd.service, which uupd.timer starts every day at 04:00; here it is started at once instead of at that time. (The image switches
 #                 the timer on, /etc/systemd/system/timers.target.wants/uupd.timer, and the installer ISO keeps it; only the lab's unattended ISO turns it off.)
 #
-# Uses the VM tgos-iso, which is deleted and installed again. Needs internet access and public packages on ghcr.io, and the lab verifier on port 8080
+# Uses the VM tgos-iso, which is deleted and installed again (without --installed). Needs internet access and public packages on ghcr.io, and the lab verifier on port 8080
 # (started here from the code that step 1 of lab/release-all.sh froze, if none runs).
 # Evidence: evidence/M5/VERSION/github-update/ (the installation of the old version) and evidence/M5/VERSION/github-update.txt, which always ends in RESULT: PASS or FAIL.
 # The helper runs as root (sudo ujust): over ssh, pkexec has no agent and no terminal to ask in. As root it asks nobody, and the rest of the recipe is the same.
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 need python3 curl skopeo
-OLD_ISO="${1:?usage: github-update-test.sh OLD-UNATTENDED-ISO [--by-itself]}"
+usage="usage: github-update-test.sh OLD-UNATTENDED-ISO|--installed VM [--by-itself]"
+OLD_ISO="${1:?$usage}" VM=tgos-iso
+if [[ $OLD_ISO == --installed ]]; then OLD_ISO="" VM="${2:?$usage}"; shift; fi
 BY_ITSELF=0
 case "${2:-}" in --by-itself) BY_ITSELF=1 ;; "") ;; *) die "unknown option $2" ;; esac
-[[ -f "$OLD_ISO" ]] || die "no ISO $OLD_ISO"
+[[ -z "$OLD_ISO" || -f "$OLD_ISO" ]] || die "no ISO $OLD_ISO"
 VER=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' "$REPO/src/tgos/__init__.py")
 SRC=$(python3 -I -c 'import json, sys; s = json.load(open(sys.argv[1])); print(s["desktop"] + ":" + s["tag"])' "$REPO/data/update-source.json")
-VM=tgos-iso
 EV="$REPO/evidence/M5/$VER"
 SNAP="$LAB_ROOT/snap/release-$VER"
 curl -fs http://127.0.0.1:8080/v1/verifier >/dev/null || { [[ -f "$SNAP/lab/verifier-start.sh" ]] && bash "$SNAP/lab/verifier-start.sh" 8080 >/dev/null 2>&1; } || true
@@ -57,7 +61,7 @@ expect() {  # TEXT PATTERN WHAT: one judged line
   if grep -qE -- "$2" <<<"$1"; then echo "+++ ok: $3"; else echo "+++ FAILED: $3"; fi
 }
 HOLD="${SRC%:*}:$VER"
-mkdir -p "$EV/github-update"
+mkdir -p "$EV"
 {
 step "the published images, read without a login as a PC does"
 published=yes
@@ -71,9 +75,14 @@ for n in tgos tgos-nvidia; do
 done
 [[ $published == yes ]] || die "GitHub does not serve the tested images at :stable: the steps below would test another image, or none"
 
-step "installation of the previous version from its ISO"
-EV="$EV/github-update" "$REPO/lab/image-install-test.sh" "$OLD_ISO" >/dev/null 2>&1 \
-  || { "$REPO/lab/vm-stop.sh" "$VM" --force >/dev/null 2>&1; die "the installation of the old version failed (see $EV/github-update)"; }
+if [[ -n "$OLD_ISO" ]]; then
+  step "installation of the previous version from its ISO"
+  mkdir -p "$EV/github-update"
+  EV="$EV/github-update" "$REPO/lab/image-install-test.sh" "$OLD_ISO" >/dev/null 2>&1 \
+    || { "$REPO/lab/vm-stop.sh" "$VM" --force >/dev/null 2>&1; die "the installation of the old version failed (see $EV/github-update)"; }
+else
+  step "the previous version is installed already in the VM $VM"
+fi
 "$REPO/lab/vm-start.sh" "$VM" --sb on --tpm on --iommu on --wait-ssh 600 2>&1 | tail -1
 vm_oom "$VM"
 gssh 'sudo systemctl disable --now uupd.timer' >/dev/null 2>&1   # the unattended ISO of 0.1.5 leaves Bazzite's daily updater on (0.1.6's turns it off): it would hold uupd's lock when a later step starts the updater
