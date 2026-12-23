@@ -123,6 +123,17 @@ still writes, as Fedora's image-based systems had until 2024. Two of them end as
 | [`an-old-boot-menu-and-new-kernel-arguments`](release-build/an-old-boot-menu-and-new-kernel-arguments.txt) | KI-233 | 13 of 13 |
 | [`a-firmware-without-the-2023-certificate`](release-build/a-firmware-without-the-2023-certificate.txt) | KI-260 | 11 of 11. GRUB 2.12-81 became 2.12-84 at the first start, and SB-5 and K-10 passed at the next |
 
+### The network, a release at the wrong moment, and the walk through the files
+
+[Run 51298797575](https://github.com/mattgrass2001-bit/tgos/actions/runs/51298797575), 2026-12-23, on the developer build of the desktop edition.
+
+| Case | Belongs to | Result |
+|---|---|---|
+| [`a-month-without-the-internet`](release-build/a-month-without-the-internet.txt) | 2.8, 5.12 | 10 of 10 |
+| [`another-network-card-in-the-middle`](release-build/another-network-card-in-the-middle.txt) | 2.9 | 2 of 2. The first card went after 376 MB of the update, and it arrived over the second one |
+| [`a-release-during-a-download`](release-build/a-release-during-a-download.txt) | 2.13 | 3 of 3 |
+| [`others-while-the-files-get-fs-verity`](release-build/others-while-the-files-get-fs-verity.txt) | [KI-270](../../../../docs/known-issues.md) | 3 of 3. The walk took 7 minutes. A login took 1.76 seconds at worst meanwhile, and another program's write 0.99 |
+
 ### Update keys that change
 
 [Run 51299797124](https://github.com/mattgrass2001-bit/tgos/actions/runs/51299797124), 2026-12-23, `lab/key-cases.py`: ten small versions on the same developer build, signed with four keys that were made for this run.
