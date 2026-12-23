@@ -220,7 +220,7 @@ class Last:
         rest = memory + free
         keep = sum(in_use(group) for group in (*played, apps.parent / "session.slice")) // 2                                # KDE's own programs are in that slice
         memory -= min(keep, m["MemAvailable"])
-        left, little = max(int(memory + free), much), much // 4
+        left = max(int(memory + free), much)
         into_swap = min(free, left - much)
         if self.half is None:
             self.half = {app: needs(app) for app in others(apps)}
@@ -233,11 +233,11 @@ class Last:
                 self.lift(app, why)
             else:
                 self.renew(app, left, into_swap, much)
-        if not self.looks or free * 10 > swap or (taken := self.looks[0][1] - rest) < little:                               # mostly this: nobody took much
+        if not self.looks or free * 10 > swap or (taken := self.looks[0][1] - rest) < much // 4:                            # mostly this: nobody took much
             return
         (since, _, sizes), half = self.looks[0], self.half
         grew = {app: needs(app) - sizes.get(app, 0) for app in others(apps)}
-        growing = [app for app in grew if grew[app] > max(little, taken / 8)]
+        growing = [app for app in grew if grew[app] > taken / 8]
         most = max(growing, key=lambda app: sizes.get(app, 0) + grew[app] - half.get(app, 0), default=None)                 # the one that fills the memory, not one that takes a little beside it
         if most and grew[most] > max(memory + free, taken / 2) and read(most / "memory.max") == read(most / "memory.swap.max") == "max":
             if values := cap(most, left - into_swap, into_swap):

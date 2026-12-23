@@ -455,10 +455,10 @@ def test_an_app_that_needs_less_than_what_is_left_gets_it(pc, need, total):
     assert s.ended == {} and s.files == 2 * GIB and s.limit(NEW) == "max"
 
 
-@pytest.mark.parametrize("leak", [20, 50, 100, 150])
-def test_a_browser_that_opens_pages_is_not_taken_for_the_program_that_fills_the_memory(pc, leak):
-    """A program with a leak has filled the swap. In the last tenth the browser takes more than it for six seconds. Without this program the kernel would have ended the leaking one, which is larger."""
-    s = Shortage(pc, swap_free=6, spare=0, hog=leak); s.sizes[HOG] += 4 * GIB; s.left = 1.6 * GIB
+@pytest.mark.parametrize("leak, had", [(20, 9), (50, 9), (100, 9), (150, 9), (100, 0.1)])
+def test_a_browser_that_opens_pages_is_not_taken_for_the_program_that_fills_the_memory(pc, leak, had):
+    """A program with a leak has filled the swap. In the last tenth the browser takes more than it for six seconds. The leaking one is the larger of the two, or the smaller one."""
+    s = Shortage(pc, swap_free=6, spare=0, hog=leak, hog_had=had); s.sizes[HOG] += 4 * GIB; s.sizes[BROWSER] += (had < 1) * 3 * GIB; s.left = 1.6 * GIB
     while s.left > 1 * GIB:
         s.step(1)
     s.grows[BROWSER] = 120 * MIB; s.steps(24); s.grows[BROWSER] = 0
@@ -509,10 +509,10 @@ def test_a_large_program_that_was_there_first_is_not_taken_for_it_either(pc):
     assert list(s.ended) == [NEW] and s.limit(HOG) == "max" and s.files > 1.9 * GIB
 
 
-@pytest.mark.parametrize("swap_free", [1.4, 6])
-def test_nobody_gets_a_limit_for_what_something_else_takes(pc, swap_free):
+@pytest.mark.parametrize("swap_free, browser", [(1.4, 25), (6, 25), (1.4, 75)])
+def test_nobody_gets_a_limit_for_what_something_else_takes(pc, swap_free, browser):
     """A virtual machine of the system's takes the memory, and a browser opens some pages beside it."""
-    s = Shortage(pc, swap_free=swap_free, spare=0, hog=0); s.outside, s.grows[BROWSER] = 300 * MIB, 25 * MIB
+    s = Shortage(pc, swap_free=swap_free, spare=0, hog=0); s.outside, s.grows[BROWSER] = 300 * MIB, browser * MIB
     while s.left:
         s.step(); assert s.limit(BROWSER) == "max"
 
@@ -561,8 +561,18 @@ def test_what_the_graphics_driver_can_give_back_is_left_too(pc):
 
 def test_what_the_swap_takes_from_the_memory_itself_is_not_left(pc):
     """zram keeps the swap in the memory. When it packs to a half, a free GiB there is worth half a GiB."""
-    s = Shortage(pc, packed=0.5); s.until_a_limit(); s.steps(40)
+    s = Shortage(pc, packed=0.5, swap_free=1.5); s.until_a_limit()
+    more = sum(int(s.limit(HOG, f"memory.{x}max")) - int((pc.apps / HOG / f"memory.{x}current").read_text()) for x in ("", "swap."))
+    assert more / MIB == pytest.approx((s.spare + s.left / 2) / MIB, abs=2)
+    s.steps(40)
     assert HOG in s.ended and s.files > 1.9 * GIB
+
+
+@pytest.mark.parametrize("stat, used", [(dict(file_mapped=5, active_file=1, inactive_file=9), 5), (dict(file_mapped=5, active_file=1, inactive_file=2), 3), ({}, 0)],
+                         ids=["not what was only read", "shared memory is mapped too, but it is no file", "the group is gone"])
+def test_the_files_in_use_are_the_mapped_ones(pc, stat, used):
+    pc.group(GAME); (pc.apps / GAME / "memory.stat").write_text("".join(f"{k} {v}\n" for k, v in stat.items()))
+    assert pc.m.in_use(pc.apps / GAME) == used
 
 
 def test_a_limit_is_whole_pages(pc):
@@ -639,6 +649,23 @@ def test_a_limit_that_systemd_has_taken_away_comes_back(pc):
     assert "max" not in (s.limit(HOG), s.limit(HOG, "memory.swap.max"))
 
 
+def test_it_comes_back_as_well_when_the_app_does_not_grow_at_that_moment(pc):
+    s = Shortage(pc); s.until_a_limit(); s.grows[HOG] = 0; s.steps(52); (pc.apps / HOG / "memory.max").write_text("max\n"); (pc.apps / HOG / "memory.swap.max").write_text("max\n"); s.step()
+    assert "max" not in (s.limit(HOG), s.limit(HOG, "memory.swap.max"))
+
+
+def test_a_new_limit_that_cannot_be_written_leaves_none_behind(pc, monkeypatch):
+    """The mark is written first. If it had the new numbers and the files the old ones, nobody would ever take that limit away."""
+    s = Shortage(pc, spare=1.5); s.until_a_limit(); s.grows[HOG] = 0; write = Path.write_text
+    def full(self, text, *a, **k):
+        if self.name == "memory.swap.max" and text.isdigit():                                                                     # what the program writes; the model's lines have an end
+            raise OSError(errno.ENOMEM, "x")
+        return write(self, text, *a, **k)
+    monkeypatch.setattr(Path, "write_text", full)
+    s.spare += 0.5 * GIB; s.step()
+    assert (s.limit(HOG), s.limit(HOG, "memory.swap.max"), s.marked(HOG)) == ("max", "max", False)
+
+
 def test_somebody_elses_limit_stays(pc):
     s = Shortage(pc)
     for name, file in ((HOG, "memory.max"), (BROWSER, "memory.swap.max")):
@@ -655,6 +682,8 @@ def test_an_app_with_somebody_elses_limit_for_the_swap_gets_none(pc):
 def test_a_limit_that_somebody_sets_in_the_meantime_stays_too(pc):
     """`systemctl --user set-property APP MemoryMax=11G` while the app has one from here."""
     s = Shortage(pc); s.until_a_limit(); (pc.apps / HOG / "memory.max").write_text(f"{11 * GIB}\n"); (pc.apps / HOG / "memory.swap.max").write_text("max\n")
+    s.steps(8)
+    assert (s.limit(HOG), s.limit(HOG, "memory.swap.max")) == (str(11 * GIB), "max")
     s.step(played=[])
     assert (s.limit(HOG), s.limit(HOG, "memory.swap.max"), s.marked(HOG)) == (str(11 * GIB), "max", False)
 
