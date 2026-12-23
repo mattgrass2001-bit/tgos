@@ -790,6 +790,8 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   One exception since [D-230](decisions.md#d-230): when the base's own record of its boot loader is wrong, the build has bootupd
   write the two files `/usr/lib/bootupd/updates/EFI.json` and `BIOS.json` again. They hold version numbers and a date, no program
   and no key, and nothing measures them. Without that a PC never takes the base's newer GRUB.
+  At run time the kernel may write into the firmware too, since [D-250](decisions.md#d-250): only when it crashes after a passed health check, only its own
+  variables with the end of its log (`dump-type0-...`), and the next start deletes them. They are no part of the boot chain, and nothing reads them to start the PC.
 - **Why:** [D-002](decisions.md#d-002); [DEVELOPMENT.md section 0](../DEVELOPMENT.md#0-ground-rules-from-the-project-brief)
   (prefer existing distribution signing keys); requirements EAC-1, EAC-3, TGOS-KEY-1.
 - **Enforced in:** `image/build/build.sh` (`boot_path_digest` before and after: every file, folder and link with its mode and

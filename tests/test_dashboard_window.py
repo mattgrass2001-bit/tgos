@@ -275,7 +275,7 @@ def test_keeping_the_older_version_needs_no_restart_and_offers_none(screen):
 def test_a_loaded_update_offers_only_the_restart(screen):
     s = screen(loaded=LOADED, back={"possible": False, "why": "TGOS 0.1.10 is loaded for the next start."})
     assert [b.props["label"] for b in s.win.page_content["updates"].buttons()] == ["Restart now..."]
-    assert "TGOS 0.1.10 is loaded. It is used from the next restart on." in s.text() and "No newer version" not in s.text()
+    assert "TGOS 0.1.10 is loaded. It is used after the next normal restart or shutdown." in s.text() and "No newer version" not in s.text()
 
 
 def test_one_question_at_a_time(screen):

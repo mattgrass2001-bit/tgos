@@ -91,7 +91,10 @@ for u in tgos-bootentries.service tgos-bootentries-finalize.service tgos-count-n
 install -d -m 0755 /usr/lib/systemd/system/timers.target.wants /usr/lib/systemd/system/paths.target.wants
 ln -sfn ../tgos-verity-migrate.timer /usr/lib/systemd/system/timers.target.wants/tgos-verity-migrate.timer
 ln -sfn ../tgos-verity-migrate.path /usr/lib/systemd/system/paths.target.wants/tgos-verity-migrate.path
-# Once greenboot's check has passed, a kernel panic stops the PC again (D-130; the initramfs made it restart).
+# Once greenboot's check has passed, a kernel panic restarts the PC only if a report of it is kept, else it stops the PC (D-130, D-250). The report is
+# made at the next start, and that start also counts the ends without a shutdown; a unit of its own notes that a shutdown began.
+ln -sfn ../tgos-crash-report.service /usr/lib/systemd/system/sysinit.target.wants/tgos-crash-report.service
+ln -sfn ../tgos-crash-shutdown.service /usr/lib/systemd/system/sysinit.target.wants/tgos-crash-shutdown.service
 install -d -m 0755 /usr/lib/systemd/system/greenboot-success.target.wants
 ln -sfn ../tgos-panic-restart-end.service /usr/lib/systemd/system/greenboot-success.target.wants/tgos-panic-restart-end.service
 # ... and the next starts are counted from then on, so that a power cut leaves none uncounted (D-176).
@@ -109,6 +112,7 @@ ln -sfn ../tgos-twin-disk.service /usr/lib/systemd/user/graphical-session.target
 ln -sfn ../tgos-controller-activity.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-controller-activity.service
 ln -sfn ../tgos-desktop-vram.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-desktop-vram.service
 ln -sfn ../tgos-game-watch.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-game-watch.service
+ln -sfn ../tgos-crash-notice.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-crash-notice.service
 # Unit syntax check: fail only on diagnostics about our own unit files. (/run is a tmpfs during this RUN step, so
 # the state systemd-analyze leaves in /run never reaches the image; bootc lint: nonempty-run-tmp.)
 systemd-analyze verify --man=no /usr/lib/systemd/system/tgos-*.service /usr/lib/systemd/system/tgos-*.{timer,path} >"$REPORT_DIR/systemd-analyze-verify.txt" 2>&1 \
@@ -217,6 +221,16 @@ grep -qF 'Hardware checks failed' /usr/bin/uupd || { echo "uupd no longer says \
 /usr/bin/tgos mode --help >/dev/null
 bash -n /usr/libexec/tgos/tgos-protected-hardening
 bash -n /usr/libexec/tgos/tgos-panic-restart-end
+# Reports of kernel panics (D-250) were written for a kernel that can keep a dump in the firmware's variables, leaves that off until somebody switches it on, and does not
+# restart after a panic by itself, and for systemd-pstore.service, which keeps the dump where tgos-crash-report could not. A base with others stops the build.
+python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' /usr/libexec/tgos/tgos-crash-report
+type mount stat sync >/dev/null
+for c in /usr/lib/modules/*/config; do
+  for o in CONFIG_EFI_VARS_PSTORE=y CONFIG_EFI_VARS_PSTORE_DEFAULT_DISABLE=y CONFIG_PANIC_TIMEOUT=0; do
+    grep -qx "$o" "$c" || { echo "$c has no $o: read tgos-panic-restart-end and tgos-crash-report again (D-250)" >&2; exit 1; }; done; done
+u=/usr/lib/systemd/system/systemd-pstore.service
+[[ "$(systemctl --root=/ is-enabled systemd-pstore.service 2>&1)" == enabled ]] && grep -qx 'ConditionDirectoryNotEmpty=/sys/fs/pstore' "$u" && grep -qx 'Before=sysinit.target shutdown.target' "$u" \
+  || { echo "$u is not enabled, or has other conditions or another order: read it for tgos-crash-report.service (D-250)" >&2; exit 1; }
 # bootloader-update.service runs tgos-boot-loader-update in place of `bootupctl update` (KI-260, D-217). 30-tgos-update.conf empties ExecStart=
 # and adds that program: the base's unit must still run `bootupctl update` alone, no drop-in before TGOS's may add a command (the empty
 # ExecStart= would drop it without a word), and none after it may empty ExecStart= again. The program needs these tools.
