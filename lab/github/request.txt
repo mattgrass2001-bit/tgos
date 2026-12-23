@@ -8,5 +8,3 @@
 # "sweep DIGEST intel|amd I N" for part I of N of a kernel's parameter sweep (docs/build-and-test.md, "Changing the base").
 # "memory SCENARIO.SETTING..." for a small VM that runs out of memory while a game's stand-in plays (bench/memshort/run.py), without a PC.
 # A push that changes this file starts them; an empty list starts nothing.
-whole on-this-build kernel-parts-that-no-game-needs androids-driver-and-programs sockets-of-root-that-any-program-reaches systemds-services-for-containers a-wifi-network-without-a-password disks-that-a-person-or-a-program-brings the-mainboards-bus what-root-does-without-a-password
-stack on-this-build what-a-program-can-make-the-kernel-load networks-that-people-use services-of-root-that-ask-nobody a-driver-that-hands-out-the-processor programs-that-read-each-other what-programs-get-of-virtual-machines what-another-computer-reaches steam-and-a-windows-program-start

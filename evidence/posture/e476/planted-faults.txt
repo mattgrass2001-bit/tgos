@@ -1,0 +1,58 @@
+CAUGHT: the state is not counted  tests/test_measured_state.py::test_a_measured_state_that_contradicts_a_check_fails_it_whatever_is_reported[K-3-fields0-not locked dow
+CAUGHT: the state is counted before K-10 may be taken back (RS476-1)  tests/test_measured_state.py::test_a_word_that_rests_on_an_unverified_k10_decides_nothing[mismatch]
+CAUGHT: K-10 is not looked at  tests/test_posture.py::test_ki210_a_kernel_from_74_on_needs_the_word_that_names_identity_devices
+CAUGHT: a version 1 word counts  tests/test_measured_state.py::test_a_healthy_state_takes_the_attesters_report_out_of_the_pass
+CAUGHT: a contradicted check keeps its pass  tests/test_measured_state.py::test_a_measured_state_that_contradicts_a_check_fails_it_whatever_is_reported[K-3-fields0-not locked dow
+CAUGHT: an unknown that is contradicted stays unknown (RS476-6)  tests/test_measured_state.py::test_an_unknown_that_the_word_contradicts_fails
+CAUGHT: IO-2 fails instead of warning  tests/test_measured_state.py::test_lazy_flushing_is_io2s_warning_and_no_passthrough
+CAUGHT: a contradicted check keeps the reported basis  tests/test_measured_state.py::test_a_measured_state_that_contradicts_a_check_fails_it_whatever_is_reported[K-5-fields2-the BPF LSM wa
+CAUGHT: a contradicted check does not say why  tests/test_measured_state.py::test_a_measured_state_that_contradicts_a_check_fails_it_whatever_is_reported[K-3-fields0-not locked dow
+CAUGHT: a check that fails already loses its remedy  tests/test_measured_state.py::test_a_check_that_fails_already_keeps_its_own_reason_and_remedy
+CAUGHT: the IOMMU's remedy is a restart  tests/test_measured_state.py::test_each_contradicted_check_says_what_helps
+CAUGHT: every remedy is the IOMMU's  tests/test_measured_state.py::test_each_contradicted_check_says_what_helps
+CAUGHT: K-5's remedy is a restart (RS476-4)  tests/test_measured_state.py::test_each_contradicted_check_says_what_helps
+CAUGHT: a failure becomes a pass  tests/test_measured_state.py::test_a_healthy_state_never_turns_a_failure_or_an_unknown_into_a_pass[rt0-K-3]
+CAUGHT: a failure gets a pass's words  tests/test_measured_state.py::test_a_healthy_state_never_turns_a_failure_or_an_unknown_into_a_pass[rt0-K-3]
+CAUGHT: a local pass changes  tests/test_measured_state.py::test_a_measured_state_that_contradicts_a_check_fails_it_whatever_is_reported[K-3-fields0-not locked dow
+CAUGHT: the contradiction counts only remotely  tests/test_measured_state.py::test_a_measured_state_that_contradicts_a_check_fails_it_whatever_is_reported[K-3-fields0-not locked dow
+CAUGHT: an exempted handheld fails (RS476-2)  tests/test_measured_state.py::test_a_handheld_that_the_verifiers_policy_exempts_is_exempted_whatever_it_reports[healthy]
+CAUGHT: an exempted handheld passes  tests/test_measured_state.py::test_a_handheld_that_the_verifiers_policy_exempts_is_exempted_whatever_it_reports[healthy]
+CAUGHT: an unread state fails  tests/test_measured_state.py::test_a_state_that_was_not_read_or_that_the_check_does_not_name_leaves_it_as_it_was[fields0-not_shown0]
+CAUGHT: an unread state is taken as shown  tests/test_measured_state.py::test_a_state_that_was_not_read_or_that_the_check_does_not_name_leaves_it_as_it_was[fields0-not_shown0]
+CAUGHT: an unread state is recorded as shown  tests/test_measured_state.py::test_a_state_that_was_not_read_or_that_the_check_does_not_name_leaves_it_as_it_was[fields0-not_shown0]
+CAUGHT: the text still says what cannot be proven  tests/test_measured_state.py::test_a_measured_state_that_contradicts_a_check_fails_it_whatever_is_reported[K-5-fields2-the BPF LSM wa
+CAUGHT: a failure still says that nothing records the state (RS476-4)  tests/test_measured_state.py::test_a_measured_state_that_contradicts_a_check_fails_it_whatever_is_reported[K-5-fields2-the BPF LSM wa
+CAUGHT: the evidence still says that the hardware state is reported  tests/test_measured_state.py::test_a_measured_state_that_contradicts_a_check_fails_it_whatever_is_reported[K-3-fields0-not locked dow
+CAUGHT: IO-1 does not say what the word leaves out (RS476-5)  tests/test_measured_state.py::test_a_healthy_state_takes_the_attesters_report_out_of_the_pass
+CAUGHT: the evidence holds tuples (RS476-7)  tests/test_measured_state.py::test_the_evidence_is_the_same_after_json
+CAUGHT: a state is shown whatever is open  tests/test_measured_state.py::test_a_state_that_was_not_read_or_that_the_check_does_not_name_leaves_it_as_it_was[fields0-not_shown0]
+CAUGHT: no lockdown contradicts nothing  tests/test_measured_state.py::test_a_measured_state_that_contradicts_a_check_fails_it_whatever_is_reported[K-3-fields0-not locked dow
+CAUGHT: confidentiality shows K-3 (RS476-3)  tests/test_measured_state.py::test_a_state_that_was_not_read_or_that_the_check_does_not_name_leaves_it_as_it_was[fields8-not_shown8]
+CAUGHT: no BPF LSM contradicts nothing  tests/test_measured_state.py::test_a_measured_state_that_contradicts_a_check_fails_it_whatever_is_reported[K-5-fields2-the BPF LSM wa
+CAUGHT: unenforced signatures contradict nothing  tests/test_measured_state.py::test_no_lockdown_and_no_enforced_signatures_fail_both_checks
+CAUGHT: unread signatures are K-3's (RS476-6)  tests/test_measured_state.py::test_a_state_that_was_not_read_or_that_the_check_does_not_name_leaves_it_as_it_was[fields0-not_shown0]
+CAUGHT: kexec contradicts nothing  tests/test_measured_state.py::test_a_measured_state_that_contradicts_a_check_fails_it_whatever_is_reported[K-4-fields1-kexec was not 
+CAUGHT: a missing IOMMU contradicts nothing  tests/test_measured_state.py::test_a_measured_state_that_contradicts_a_check_fails_it_whatever_is_reported[IO-1-fields3-no IOMMU was 
+CAUGHT: IOMMUs without a group contradict nothing  tests/test_measured_state.py::test_a_measured_state_that_contradicts_a_check_fails_it_whatever_is_reported[IO-1-fields4-the IOMMUs ha
+CAUGHT: an identity group contradicts nothing  tests/test_measured_state.py::test_a_measured_state_that_contradicts_a_check_fails_it_whatever_is_reported[IO-1-fields5-1 identity-re
+CAUGHT: an unknown kind of group contradicts IO-1  tests/test_measured_state.py::test_a_state_that_was_not_read_or_that_the_check_does_not_name_leaves_it_as_it_was[fields7-not_shown7]
+CAUGHT: lazy flushing contradicts IO-1  tests/test_measured_state.py::test_lazy_flushing_is_io2s_warning_and_no_passthrough
+CAUGHT: lazy flushing contradicts nothing (RS476-8)  tests/test_measured_state.py::test_lazy_flushing_is_io2s_warning_and_no_passthrough
+CAUGHT: no group at all shows strict flushing  tests/test_posture.py::test_ki210_a_kernel_from_74_on_needs_the_word_that_names_identity_devices
+CAUGHT: a device without a group contradicts IO-1  tests/test_measured_state.py::test_a_state_that_was_not_read_or_that_the_check_does_not_name_leaves_it_as_it_was[fields6-not_shown6]
+CAUGHT: a device without a group leaves IO-1 proven  tests/test_measured_state.py::test_a_state_that_was_not_read_or_that_the_check_does_not_name_leaves_it_as_it_was[fields6-not_shown6]
+CAUGHT: group types that can change leave IO-1 proven  tests/test_measured_state.py::test_without_the_lock_on_group_types_io1_keeps_resting_on_the_report
+CAUGHT: group types that can change leave IO-2 proven  tests/test_measured_state.py::test_without_the_lock_on_group_types_io1_keeps_resting_on_the_report
+CAUGHT: group types that can change fail IO-1  tests/test_measured_state.py::test_without_the_lock_on_group_types_io1_keeps_resting_on_the_report
+CAUGHT: an unread field leaves its check proven  tests/test_measured_state.py::test_a_state_that_was_not_read_or_that_the_check_does_not_name_leaves_it_as_it_was[fields0-not_shown0]
+CAUGHT: an unread lockdown level is K-4's  tests/test_measured_state.py::test_a_state_that_was_not_read_or_that_the_check_does_not_name_leaves_it_as_it_was[fields0-not_shown0]
+CAUGHT: an unread list of modules is K-3's  tests/test_measured_state.py::test_a_state_that_was_not_read_or_that_the_check_does_not_name_leaves_it_as_it_was[fields2-not_shown2]
+CAUGHT: unread groups leave IO-2 proven  tests/test_measured_state.py::test_a_state_that_was_not_read_or_that_the_check_does_not_name_leaves_it_as_it_was[fields4-not_shown4]
+CAUGHT: too many identity devices are not IO-1's (RS476-6)  tests/test_measured_state.py::test_an_apus_gpu_that_the_word_does_not_prove_leaves_io1_on_the_report[identity ?]
+CAUGHT: an unread kernel is not IO-1's (RS476-6)  tests/test_measured_state.py::test_an_apus_gpu_that_the_word_does_not_prove_leaves_io1_on_the_report[kernel ?]
+CAUGHT: unread memory encryption is not IO-1's (RS476-6)  tests/test_measured_state.py::test_an_apus_gpu_that_the_word_does_not_prove_leaves_io1_on_the_report[encryption ?]
+CAUGHT: a GPU without a card is not IO-1's (RS476-6)  tests/test_measured_state.py::test_an_apus_gpu_that_the_word_does_not_prove_leaves_io1_on_the_report[no driver]
+CAUGHT: K-2 is not decided by the state  tests/test_measured_state.py::test_no_lockdown_and_no_enforced_signatures_fail_both_checks
+CAUGHT: IO-1 is not decided by the state  tests/test_measured_state.py::test_a_measured_state_that_contradicts_a_check_fails_it_whatever_is_reported[K-3-fields0-not locked dow
+CAUGHT: IO-2 is not decided by the state  tests/test_measured_state.py::test_a_state_that_was_not_read_or_that_the_check_does_not_name_leaves_it_as_it_was[fields4-not_shown4]
+57/57 planted faults caught

@@ -1,0 +1,20 @@
+8,000 made-up inputs through the new code (82fb3a86) and through dev (1dd0c461), 2026-12-22, UNIT.
+Four runs of review/c_fuzz.py (2,000 inputs each, seeds 476 to 479), compared by review/c_cmp.py.
+No line "STATUS BETTER", "VERDICT BETTER", "another check differs", "differs although K-13 read nothing" or "pass although
+contradicted" appears. The two lines "IO-1 fails by the measurement and says none exists" and "contradicted by the
+measurement, basis stays runtime" are inputs whose K-10 and K-6 are unknown at the end, so the measured state decides
+nothing there. "K-3 passes on measured confidentiality" are inputs where the word leaves K-3 open and its own rule decides.
+
+   174 IO-1 fails by the measurement and says none exists
+   159 K-3 passes on measured confidentiality
+    26 contradicted by the measurement, basis stays runtime
+   580 met new met
+    53 met new met_on_virtual_tpm
+  7367 met new not_met
+   933 met old met
+    84 met old met_on_virtual_tpm
+  6983 met old not_met
+  1248 new failure
+  8000 runs
+   145 unknown although the state was shown (by design)
+   384 verdict worse

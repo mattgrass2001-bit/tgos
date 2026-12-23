@@ -134,6 +134,11 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   alone, but an attester that reports nothing gets n/a, which the verdict counts the same, so the report can only move
   the verdict towards `not_met` ([R2](threat-model.md#r2--runtime-iommu-downgrade-on-an-unbound-device--partial-closed-for-a-running-protected-boot-not-attestable),
   [D-009](decisions.md#d-009)).
+- **Measured states** (E-476, for the version after 0.1.10; [D-219](decisions.md#d-219)): a state that the published initrd
+  measured into PCR 11 is not the attester's report. Where K-13 can read it, it decides K-2 to K-5, IO-1 and IO-2: a
+  contradiction fails the check whatever is reported, and a state that meets the check gives a remote pass the basis
+  `measured`. It never makes a pass of a fail, a warning or an unknown (`count_measured_state` in `checks.py`;
+  `tests/test_measured_state.py`).
 - **Why:** [D-023](decisions.md#d-023);
   [threat model §4.4](threat-model.md#44-attestation-agent-attester-root-and-local-status),
   [R12](threat-model.md#r12--handheld-iommu-exemption--by-design-fails-closed); requirements EAC-5, EAC-8, TGOS-PM-2,
@@ -203,13 +208,15 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `::test_k12_through_the_real_verifier_needs_an_intact_seal`, `::test_the_local_collector_passes_the_bound_entries`).
   A module that a release withdrew (`withdrawn_modules`) fails K-12 by the rule of an unknown module, and a withdrawal in any
   list wins ([D-134](decisions.md#d-134); `tests/test_module_withdrawal.py`).
-- **K-13** (since 0.1.9, not counted in the verdict) judges the initrd's posture word only where K-11's words prove something
+- **K-13** (since 0.1.9, not counted in the verdict; its states decide six other checks, last sentence) judges the initrd's posture word only where K-11's words prove something
   (`pcr11_reading()` in `checks.py`: K-10 matched a `pins_deployment` initrd, K-6 passes, systemd's own reading holds
   `tgos.mode=protected`, PCR 11 is TPM-bound and its log replays), only in the place right after `enter-initrd`, and
   proves the IOMMU groups' types only with a deployment word measured after D-129's check (`posture.AFTER_LOCK`). The
   initrd measures the word only after that check ([D-180](decisions.md#d-180); `tests/test_posture.py`, for example
   `::test_k13_needs_k11s_preconditions`, `::test_a_posture_proves_the_lock_only_with_a_word_from_after_the_check`,
-  `::test_the_lock_words_after_the_posture_are_the_verifiers_list`).
+  `::test_the_lock_words_after_the_posture_are_the_verifiers_list`). K-2 to K-5, IO-1 and IO-2 take its states only after
+  the downgrades of this rule, and only while K-10 still passes ([D-219](decisions.md#d-219);
+  `tests/test_measured_state.py::test_a_word_that_rests_on_an_unverified_k10_decides_nothing`).
 - **Why:** [D-007](decisions.md#d-007);
   [R1](threat-model.md#r1--post-boot-pcr-8--pcr-14-append--mitigated-e-018-e-020-e-034-live-proofs-e-023-e-036),
   [threat model §4.3](threat-model.md#43-measured-boot-event-log); requirements EAC-4 and TGOS-LOG-1.
@@ -673,7 +680,9 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
 
 - **Rule:** IO-1 passes only if the measured line asks for DMA remapping with translation, using only the allowlisted
   IOMMU spellings, the firmware measured no "DMA Protection Disabled" event into PCR 7, and the IOMMU groups translate
-  (read locally; remotely the attester's report can only add a failure). On protected boots no IOMMU group can be
+  (read locally; remotely the attester's report can only add a failure). Where the published initrd measured the IOMMUs
+  and their groups into PCR 11, that state decides too, whatever is reported ([D-219](decisions.md#d-219), E-476, for the
+  version after 0.1.10). On protected boots no IOMMU group can be
   switched to an identity domain after the start ([INV-13](#inv-13)).
 - **Details:** remotely, the handheld exemption comes only from the verifier's own policy (`EvalContext.treat_as_handheld`,
   a library option without a `tgos verifier` switch), never from the chassis type that the attester reports. An AMD

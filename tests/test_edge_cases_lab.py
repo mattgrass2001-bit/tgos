@@ -3,9 +3,11 @@ import base64
 import calendar
 import importlib.util
 import inspect
+import io
 import json
 import random
 import re
+import shlex
 import subprocess
 import sys
 import tarfile
@@ -150,6 +152,15 @@ class Dry(ec.Edge):
     def lab(self, script, *args, **kw):
         assert (REPO / "lab" / script).exists()
         self.asked.append((script, *args))
+        if script == "vm-start.sh":
+            self.iommu = "off" not in args[-2:]
+        if script == "verifier-start.sh":
+            self.old_verifier = "VERIFIER_SRC" in kw
+        if script == "verifier-start.sh" and "VERIFIER_DATA" in kw:
+            self.pinned = [e["releases"] for e in json.loads((Path(kw["VERIFIER_DATA"]) / "reference/boot-files.json").read_text())["entries"] if e["pins_deployment"]]
+        if script == "verifier-start.sh" and "VERIFIER_STATE" in kw:                   # the evidence that it will keep
+            (Path(kw["VERIFIER_STATE"]) / "results").mkdir(parents=True, exist_ok=True)
+            (Path(kw["VERIFIER_STATE"]) / "results" / "evidence-0.json").write_text("{}")
         return 'Running\n{"public_key": "x"}\n' if script == "verifier-start.sh" else ""
 
     programs = {"xwininfo -root -tree": '0x20000a "Sign in to Steam": ("steamwebhelper" "steam")', "pgrep -c steamwebhelper": "7",
@@ -186,9 +197,19 @@ class Dry(ec.Edge):
             self.awake = False
         if command.endswith("tgos-failed-updates status"):
             return 0, "The last update ended with an error"
-        if "tgos attest" in command:
-            verdict = {"eac_linux_v2_platform_requirements": {"failing": self.failing}}
-            return 1 if self.failing else 3, json.dumps({"result": {"subject": {"ak_name": self.name, "ek_pseudonym": self.name}, "verdicts": verdict}})
+        if " attest --verifier " in command:
+            rc, status, detail = self.judged[self.iommu]
+            lies = "rt.iommu_groups" in command
+            assert shlex.split(command)[:2] == ["sudo", "tgos"] or lies and shlex.split(command)[:5] == ["sudo", "python3", "-I", "-c", ec.LIAR]
+            io1 = self.io1.get((self.old_verifier, self.iommu, lies), ("pass", "measured"))
+            failing = self.failing or (["IO-1"] if io1[0] == "fail" else [])
+            return 1 if failing else 3 if lies else rc, json.dumps({"result": {
+                "subject": {"ak_name": self.name, "ek_pseudonym": self.name}, "verdicts": {"eac_linux_v2_platform_requirements": {"failing": failing}},
+                "checks": [{"id": "K-13", "status": status, "basis": "measured", "detail": detail}, {"id": "IO-1", "status": io1[0], "basis": io1[1], "detail": "x"}]}})
+        if "tpm2-measure.log" in command:
+            return 0, self.word
+        if "check.py files" in command:
+            return self.checked
         if "/etc/motd.d/boot-status" in command:
             return 0, "Enforcing\nlrwxrwxrwx. 1 root root system_u:object_r:etc_t:s0 23 /etc/motd.d/boot-status -> /run/motd.d/boot-status\nGreenboot healthcheck passed - status is GREEN."
         if f"test -e {ec.FLUSHED}" in command:
@@ -271,8 +292,18 @@ class Dry(ec.Edge):
             return 0, f"quiet {self.words}"
         if command == ec.MENU:
             return 0, "unset ../loader/grub.cfg" if self.old_menu else "none file"
+        if command == "tar -C /usr/lib/tgos/data -c . | base64 -w0":
+            with tarfile.open(fileobj=(data := io.BytesIO()), mode="w") as t:
+                text = json.dumps({"entries": [{"releases": [r], "initrd": [{"sha256": digest}], "pins_deployment": False} for r, digest in self.listed.items()]}).encode()
+                (member := tarfile.TarInfo("./reference/boot-files.json")).size = len(text)
+                t.addfile(member, io.BytesIO(text))
+            return 0, base64.b64encode(data.getvalue()).decode()
         if command.endswith("base64 -w0"):
             return 0, base64.b64encode(b"\0" * 10240).decode()                      # an empty folder
+        if command.startswith("grep -q '^def count_measured_state' /usr/lib/tgos/src/"):
+            return int(not self.knows), ""
+        if command.startswith("sudo sha256sum /usr/lib/modules/"):
+            return 0, f"{self.initrd}  /usr/lib/modules/x/initramfs.img"
         if command == "ls /sys/bus/pci/devices":
             return 0, "\n".join(self.devices)
         if command.startswith("sudo systemctl stop systemd-journald"):
@@ -294,6 +325,15 @@ class Dry(ec.Edge):
         return (3 if "tgos status" in command else 0), "1"
 
     clock, again, awake, efi_full = 0.0, "", True, False
+    old_verifier, initrd, knows = False, "bb", False
+    iommu, listed = True, {"0.1.8": "aa", "image build 45-tgos.0.1.9": "bb"}
+    judged = {True: (3, "pass", "all measured"), False: (1, "fail", "no IOMMU was running")}
+    # (the installed version's verifier, an IOMMU, a report that lies): IO-1's status and basis
+    io1 = {(True, True, False): ("pass", "measured+attester-reported"), (True, False, False): ("fail", "runtime"), (True, False, True): ("pass", "measured+attester-reported"),
+           (False, False, False): ("fail", "measured"), (False, False, True): ("fail", "measured")}
+    word = ("tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;"
+            "iommus=1;groups=DMA:6;no_group=none;kernel=1;mem_encrypt=0;identity=none")
+    checked = 3, "PASS firmware event data: 30 events' data fit their digests\nNOTE freshness: not checked (--nonce-unknown)"
 
     def start(self, extra="", wait=True, sb="on", **env):
         super().start(extra, wait, sb, **env)
@@ -356,11 +396,27 @@ class Dry(ec.Edge):
         return IMAGES[name]
 
 
-@pytest.mark.parametrize("name", ec.CASES)
-def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, tmp_path, monkeypatch):
+def without_a_vm(tmp_path, monkeypatch):
+    """What a case asks of the lab's own machine: images have sizes, the lab's TPM CA has its files, and the tools write theirs."""
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
     layers = json.dumps({"layers": [{"size": 5}, {"size": 1 << 30}, {"size": 34}]})
-    monkeypatch.setattr(ec, "run", lambda *a, **kw: (Path(a[5]).write_text("") if a[0] == "qemu-img" else None) or subprocess.CompletedProcess(a, 0, layers))
+
+    def run(*a, **kw):
+        if a[0] == "qemu-img":
+            Path(a[5]).write_text("")
+        if a[:3] == ("python3", "-I", REPO / "tools/evidence-files.py"):
+            Path(a[-1]).mkdir()
+        return subprocess.CompletedProcess(a, 0, layers)
+    monkeypatch.setattr(ec, "run", run)
+    (tmp_path / "ca/state").mkdir(parents=True)
+    for pem in ("swtpm-localca-rootca-cert.pem", "issuercert.pem"):
+        (tmp_path / "ca/state" / pem).write_text("")
+    monkeypatch.setenv("LAB_CA", str(tmp_path / "ca"))
+
+
+@pytest.mark.parametrize("name", ec.CASES)
+def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
     v = Dry(tmp_path)
     if ec.CASES[name][4]:
         v.now = v.next = v.last = "before"
@@ -386,6 +442,75 @@ def test_the_lab_notices_a_tuned_that_waited_for_the_way_back(order, tmp_path, m
     v.order = order
     ec.CASES["cuts-with-a-broken-update"][0](v)
     assert v.r.bad == 1 and "FAILED: round 1, the start that made the way back permanent: TuneD was up before greenboot's check began" in (tmp_path / "case.txt").read_text()
+
+
+GOOD = Dry.word
+
+
+@pytest.mark.parametrize("answers, said", [
+    ({"word": GOOD.replace("v2", "v1").split(";kernel=")[0]}, "of version 2"),
+    ({"word": GOOD.replace("kernel=1", "kernel=7.3.5")}, "with this kernel"),
+    ({"word": GOOD + "\n" + GOOD}, "one posture word"),
+    ({"word": ""}, "one posture word"),
+    ({"judged": {**Dry.judged, True: (3, "unknown", "")}}, "a start with an IOMMU: K-13 says unknown"),
+    ({"judged": {**Dry.judged, False: (3, "pass", "")}}, "a start without an IOMMU: K-13 says pass"),
+    ({"judged": {**Dry.judged, False: (1, "fail", "a group was identity")}}, "and it says why"),
+    ({"listed": {"0.1.8": "aa"}}, "own list names its initrd"),
+    ({"checked": (1, Dry.checked[1] + "\nFAIL signature: not the AK's")}, "nothing failed"),
+    ({"checked": (3, Dry.checked[1] + "\nFAIL signature: not the AK's")}, "nothing failed"),
+    ({"checked": (2, "tpm2_checkquote is missing")}, "nothing failed"),
+    ({"checked": (3, "NOTE freshness: not checked (--nonce-unknown)")}, "the data of the firmware's events"),
+])
+def test_an_answer_that_falls_short_fails_the_case_of_two_verifiers(answers, said, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    for name, answer in answers.items():
+        setattr(v, name, answer)
+    ec.CASES["a-protected-start-judged-by-two-verifiers"][0](v)
+    v.r.file.flush()
+    assert any(said in line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED"))
+
+
+@pytest.mark.parametrize("which, answer, said", [
+    ((False, False, True), ("pass", "measured+attester-reported"), "this checkout's verifier, a report that lies"),       # it believes the report
+    ((False, False, True), ("fail", "runtime"), "this checkout's verifier, a report that lies"),                         # it fails for another reason
+    ((False, True, False), ("pass", "measured+attester-reported"), "this checkout's verifier, an honest report"),
+    ((False, True, False), ("fail", "measured"), "this checkout's verifier, an honest report"),
+    ((True, False, True), ("fail", "runtime"), "the version's own verifier, a report that lies"),                        # the lie did not work: nothing is shown
+])
+def test_an_answer_that_falls_short_fails_the_case_of_the_report_that_lies(which, answer, said, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.io1 = {**Dry.io1, which: answer}
+    ec.CASES["a-report-that-hides-an-iommu-that-is-off"][0](v)
+    v.r.file.flush()
+    assert any(said in line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED"))
+
+
+@pytest.mark.parametrize("change, wrong", [
+    ({}, []), ({(True, False, True): ("pass", "measured+attester-reported")}, ["a report that lies"]), ({(True, True, False): ("pass", "measured+attester-reported")}, ["an honest report"])])
+def test_a_version_that_has_the_newer_verifier_must_see_the_lie_too(change, wrong, tmp_path, monkeypatch):
+    """The first run on a build with D-219 said FAILED three times although both verifiers were right (E-479)."""
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.knows = True
+    v.io1 = {**Dry.io1, **{(True, iommu, lies): ("pass", "measured") if iommu else ("fail", "measured") for iommu, lies in ((True, False), (False, False), (False, True))}, **change}
+    ec.CASES["a-report-that-hides-an-iommu-that-is-off"][0](v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED: the version's own verifier")]
+    assert len(failed) == len(wrong) and all(w in line for w, line in zip(wrong, failed))
+
+
+def test_only_the_case_that_shows_what_the_initrd_measures_marks_it_and_only_its_own(tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    ec.own_verifier(v)
+    assert v.pinned == []
+    ec.own_verifier(v, measures=True)
+    assert v.pinned == [["image build 45-tgos.0.1.9"]]
+    v.initrd = "aa"                                                                     # a build whose initrd a release has already adds no entry of its own
+    ec.own_verifier(v, measures=True)
+    assert v.pinned == [["0.1.8"]]
 
 
 class Idle(Dry):
