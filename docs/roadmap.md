@@ -218,8 +218,8 @@ Each half has a page of its own with the state of each case: [release-criteria-0
 
 What 0.9 still needs is in one table there, [What is left](release-criteria-0.9.md#what-is-left). In order:
 
-1. the changes to TGOS that a case asks for: a repair for old versions that are offered as updates (9.1), a memory shortage in a game (12.3), a restart while an update is loaded
-   (12.5), and the dashboard's simple view (12.6);
+1. the changes to TGOS that a case asks for: a repair for old versions that are offered as updates (9.1), a memory shortage in a game (12.3), and a restart while an update is loaded
+   (12.5);
 2. the cases that are left, on GitHub's machines ([how](build-and-test.md#the-lab-on-githubs-machines)); nobody's PC is needed;
 3. the freeze, one pass of everything on the version itself, and the release. [When testing ends](release-criteria-0.9.md#when-testing-ends) says how much is tested then, and which
    faults hold the release.

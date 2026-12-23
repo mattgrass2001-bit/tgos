@@ -32,11 +32,11 @@ Tests compare both files with what the code writes.
   the warning about Windows' BitLocker recovery key.
 - **Nothing gets lost on the way to the screen.** [`tests/test_dashboard_window.py`](../../tests/test_dashboard_window.py) compares what the window draws, with a stand-in for GTK, with what the page has to say: the sign, the colour, the
   words, the button.
-- **The tests notice mistakes.** We planted 139 mistakes in the code, one at a time, such as a failed check that is left out or a green headline for a PC that fails. A test noticed each one.
-- **Reviews.** Two rounds with fresh reviewers looked for a problem that the page hides or an advice that harms. The first found 40 points and the second 29; all are repaired or answered. The worst of the first round: the advice about an unknown
+- **The tests notice mistakes.** We planted 170 mistakes in the code, one at a time, such as a failed check that is left out or a green headline for a PC that fails. A test noticed each one.
+- **Reviews.** Three rounds with fresh reviewers looked for a problem that the page hides or an advice that harms. The first found 40 points, the second 29, and the third, which read only the last repairs, 11; all are repaired or answered. The worst of the first round: the advice about an unknown
   Secure Boot key could make a player delete the key that TGOS needs to start. The worst of the second: when the record of the start did not match the security chip, the page said that the PC had not started in Protected Gaming Mode, which was not
-  true. REVIEW3
-- **The unit tests of the whole project** passed: SUITE.
+  true. The worst of the third: when an update of the firmware forbids the restart into another mode, the page told the player to restart the PC.
+- **The unit tests of the whole project** passed before the third round's repairs: 13,889 passed, 294 were skipped, none failed. After them we ran the tests of the dashboard, the updates, the modes, the game list and `tgos why` again, and all passed.
 
 ## What this does not show
 

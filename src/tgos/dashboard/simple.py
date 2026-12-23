@@ -492,7 +492,7 @@ def parts(m: DashboardModel, c: whygame.Checks, by: dict[str, CheckRow]) -> list
         if "SB-1" in ids and "K-1" not in c.passed:                  # a firmware can show Secure Boot as on and check nothing: K-1 notices that
             good = "It is on."
         failed, unclear = [i for i in ids if i in c.failed and i not in unproven], [i for i in ids if i in c.open or i in unproven]
-        if ids == ("PM-2",) and not failed and (not unclear or c.mode == "general" and all(i in unproven for i in unclear)) and c.mode != "protected":
+        if ids == ("PM-2",) and not failed and all(i in unproven for i in unclear) and c.mode != "protected":
             out.append(Item("warn" if c.mode in MODE_OFF else "unknown", title, MODE_OFF.get(c.mode, "TGOS cannot tell whether it is on.")))
         elif failed:
             off = all(_off(i, c) for i in failed)
