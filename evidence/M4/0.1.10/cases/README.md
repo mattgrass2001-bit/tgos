@@ -123,6 +123,18 @@ still writes, as Fedora's image-based systems had until 2024. Two of them end as
 | [`an-old-boot-menu-and-new-kernel-arguments`](release-build/an-old-boot-menu-and-new-kernel-arguments.txt) | KI-233 | 13 of 13 |
 | [`a-firmware-without-the-2023-certificate`](release-build/a-firmware-without-the-2023-certificate.txt) | KI-260 | 11 of 11. GRUB 2.12-81 became 2.12-84 at the first start, and SB-5 and K-10 passed at the next |
 
+### Update keys that change
+
+[Run 51299797124](https://github.com/mattgrass2001-bit/tgos/actions/runs/51299797124), 2026-12-23, `lab/key-cases.py`: ten small versions on the same developer build, signed with four keys that were made for this run.
+
+| Case | Row of the list | Result |
+|---|---|---|
+| [`the-main-key-is-lost`](release-build/the-main-key-is-lost.txt) | 9.4, 9.5 | 9 of 9 |
+| [`a-key-is-revoked-while-its-update-is-loaded`](release-build/a-key-is-revoked-while-its-update-is-loaded.txt) | 9.6 | 12 of 12. After the next version, an update signed with the revoked key was refused |
+| [`an-old-key-signs-along`](release-build/an-old-key-signs-along.txt) | 9.7 | 9 of 9 |
+| [`off-during-two-changes-of-keys`](release-build/off-during-two-changes-of-keys.txt) | 9.7 | 9 of 9. The newest version was refused until the version between was installed by its number, as the guide says |
+| [`the-registry-answers-with-old-or-wrong-data`](release-build/the-registry-answers-with-old-or-wrong-data.txt) | 9.8, 9.1 | 16 of 16. A version without a signature and one with another version's signature were refused. An older version with a good signature is accepted ([KI-11](../../../../docs/known-issues.md), known) |
+
 ### Why three cases ran again
 
 Three more cases of run 51228708127 did not pass there. Two failed for reasons in the lab: `the-worst-possible-tuesday` (explained below; that run printed polkit's refusal), and
