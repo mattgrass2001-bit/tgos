@@ -1070,7 +1070,7 @@ def build_attestation(signed, inp: Inputs, current_mode: str, meta: dict, now: f
     tpm_clock = meta.get("tpm_clock") if isinstance(meta.get("tpm_clock"), dict) else {}
     q_clock = (r.get("quote") or {}).get("clock") or {}
     cur_reset, att_reset = tpm_clock.get("reset_count"), q_clock.get("reset_count")
-    cur_boot = (inp.local_boot_id if inp.status_source not in UNTRUSTED_SOURCES else None) or meta.get("boot_id")      # also while there is no snapshot
+    cur_boot = inp.local_boot_id or meta.get("boot_id")      # also while there is no snapshot. A file on the command line does not get here
     att_boot = signed.get("boot_id") if isinstance(signed.get("boot_id"), str) else None
     if isinstance(cur_reset, int) and isinstance(att_reset, int):
         view.same_boot = cur_reset == att_reset

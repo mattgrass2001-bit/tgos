@@ -2,6 +2,7 @@
 The real helper, agent, verifier and `tgos` run as processes against a software TPM (tests/softpc.py). Each test shows first that the same thing is good and current when nothing else happens."""
 from __future__ import annotations
 
+import fcntl
 import json
 import shutil
 import subprocess
@@ -102,6 +103,22 @@ def test_the_attestation_of_the_later_quote_stays(pc, verifier, net, tmp_path, h
     assert eac(said["last_attestation"])["state"] == "not_met"
     pc.runtime = facts()(pc.boot_id)                    # normal use afterwards
     assert state(attest(pc, net.url, verifier.key)) == VIRTUAL and eac(pc.latest())["state"] == VIRTUAL
+
+
+@needs_tpm
+def test_two_attestations_do_not_save_at_once(pc, verifier, tmp_path):  # noqa: F811
+    """The other one has looked at the saved result and is about to write its own, of a later quote."""
+    pc.config(verifier.url, verifier.key)
+    assert state(attest(pc, verifier.url, verifier.key)) == VIRTUAL
+    latest = pc.disk / "var/attestation/latest.json"
+    lock, later = latest.with_name("latest.lock"), pc.latest() | {"quoted_at": pc.latest()["quoted_at"] + 3600}
+    with lock.open() as other:
+        fcntl.flock(other, fcntl.LOCK_EX)
+        this = start(pc, tmp_path, "this", "tgos", "attest", "--verifier", verifier.url, "--json", "--verifier-key", verifier.key, "--allow-insecure-http")
+        until(lambda: this.poll() is not None or somebody_waits_for(lock))
+        assert this.poll() is None
+        latest.write_text(json.dumps(later))
+    assert state(finish(this)) == VIRTUAL and pc.latest() == later
 
 
 def test_a_check_from_before_a_sleep_is_old(tmp_path, monkeypatch):
