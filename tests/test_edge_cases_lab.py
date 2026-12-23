@@ -2931,8 +2931,9 @@ class OlderUpdate:
             return 0, "Versions that updates skip:\n  - 0.1.9 (0123456789ab), older than 0.1.10, which ran here" if self.says else "Versions that updates skip: none."
         if "/run/tgos/update-notice.json" in command:
             return 0, "older_offered 0.1.9 0.1.10" if self.tells else "none 0.1.10"
-        if "'.entries | length'" in command:
-            return 0, "0" if self.forgets else "1"
+        if command.endswith("/var/lib/tgos/failed-updates.json"):                       # as the program writes it: an offered version stands apart (D-377)
+            words, held = shlex.split(command), {"entries": [], "offered": [] if self.forgets else [{"by": "older"}]}
+            return 0, subprocess.run(words[1:-1], input=json.dumps(held), capture_output=True, text=True, check=True).stdout.strip()
         return None
 
 
