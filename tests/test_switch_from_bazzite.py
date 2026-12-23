@@ -35,7 +35,7 @@ def test_the_keys_the_address_and_the_rule_are_those_of_the_image():
     assert list(sw.KEYS) == SRC["keys"]
     for path, text in sw.KEYS.items():
         assert (REPO / "image" / "files" / path.lstrip("/")).read_text() == text, path
-    assert {sw.NAMESPACE: sw.RULE} == us.rules_for(SRC) and sw.RULE == RULE
+    assert sw.RULE == us.rules_for(SRC)[sw.NAMESPACE] == RULE
     assert sw.REGISTRIES_TEXT == us.registries(SRC)
     bases = (REPO / "lab" / "bases.sh").read_text()
     assert sorted(sw.TARGETS) == ["ghcr.io/ublue-os/bazzite", "ghcr.io/ublue-os/bazzite-nvidia-open"]
@@ -51,7 +51,7 @@ def test_the_policy_it_writes_is_one_that_tgos_keeps_as_it_is():
     again = sw.with_rule(sw.with_rule(BAZZITE))
     assert again == sw.with_rule(BAZZITE)
     wrong, removed = rule.repair(json.loads(json.dumps(again)), us.rules_for(SRC))      # tgos-update-rule at TGOS's first start
-    assert wrong == [] and removed == []
+    assert removed == [] and set(wrong) == set(us.rules_for(SRC)) - {sw.NAMESPACE}       # it adds TGOS's rules for the developer builds, if there are any
     stale = json.loads(json.dumps(BAZZITE))
     stale["transports"]["docker"][f"{sw.NAMESPACE}/tgos"] = [{"type": "insecureAcceptAnything"}]   # would win over the namespace's rule
     stale["transports"]["docker"][sw.NAMESPACE] = [{"type": "insecureAcceptAnything"}]

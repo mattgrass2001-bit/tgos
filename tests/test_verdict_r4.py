@@ -220,12 +220,13 @@ def test_honest_protected_lines_keep_k6_and_the_verdict(extra):
 
 
 @pytest.mark.parametrize("word", ["mitigations=off", "init_on_alloc=0", "clearcpuid=avx512f", "nousershstk",
-                                  "hardened_usercopy=off", "memmap=64M$0x12000000", "efi=noruntime", "nokaslr"])
+                                  "hardened_usercopy=off", "memmap=64M$0x12000000", "efi=noruntime", "nokaslr",
+                                  "vsyscall=emulate", "vsyscall=emulate vsyscall=none"])
 def test_honest_but_weakening_parameters_now_fail_the_verdict(word):
     """Deliberate (listed in false_fail_risks): honest-but-weakening parameters count since K-6 gates the verdict."""
-    _, c, v = cs.appraise(PROTECTED_ARGV + [word])
+    _, c, v = cs.appraise(PROTECTED_ARGV + word.split())
     assert c["K-6"].status == FAIL and v["state"] == "not_met" and "K-6" in v["failing"], (word, c["K-6"].detail)
-    _, c, v = cs.appraise(cs.STOCK_ARGV + cs.without("tgos.mode") + [word])     # every distribution: same rule
+    _, c, v = cs.appraise(cs.STOCK_ARGV + cs.without("tgos.mode") + word.split())     # every distribution: same rule
     assert c["K-6"].status == FAIL and v["state"] == "not_met", word
 
 
@@ -236,6 +237,8 @@ def test_honest_but_weakening_parameters_now_fail_the_verdict(word):
     ("rd.shell=false", True),          # dracut's getargbool() knows only 0/no/off: 'false' ENABLES the shell
     ("rd.shell=NO", True), ("selinux=0", False), ("enforcing=0x0", False), ("lockdown=none", False),
     ("rodata=n", True), ("rodata=on", False), ("init_on_alloc=no", True),
+    # E-644: xonly is the kernel's default and none is stricter; only emulate clears LASS (vsyscall_setup(), Linux 7.3)
+    ("vsyscall=emulate", True), ("vsyscall=xonly", False), ("vsyscall=none", False), ("vsyscall", False),
     ("rodata=full", True),   # arm64's word; a kernel that reads rodata= with kstrtobool() takes 'f' as false (v5.19+)
 ])
 def test_k6_reads_values_like_their_parsers(word, counted):

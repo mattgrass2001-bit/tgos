@@ -1,0 +1,630 @@
+a-start-with-single-files-without-fs-verity: cases KI-232. VIRTUAL. 2026-12-23 16:19:25Z, seed 1798041711, 4ecb4dd1a44ec9b5a02b84f8fa2c33cf6db2016d
++++ ok: no walk goes on beside the case: Failed to stop tgos-verity-migrate.path: Unit tgos-verity-migrate.path not loaded. inactive inactive
+Digest: sha256:3ed49d5477cc5d616b559fab0b192335506a81801c714ff7ae6c8cc1adf1a04e
++++ ok: the first update is loaded (+good | *0.1.8)
+=== the walk stopped at g, without /usr/lib64/libblkid.so.1 /usr/lib/systemd/system/emergency.service
+/usr/lib64/libgcc_s.so.1 is b5240572, has fs-verity; /usr/lib/systemd/system-generators/zram-generator is a8cf130c, has fs-verity; /usr/lib64/libblkid.so.1 is ed248c6c, has none; /usr/lib/systemd/system/emergency.service is ec4246ea, has none; /usr/lib/udev/rules.d/99-systemd.rules is c5f16593, has fs-verity; /usr/lib/systemd/systemd-pcrextend is f265f969, has fs-verity
+without fs-verity: 2 of 172252 files, the first ec4246ea; the newest image: enabled, marked; the walk: -; not possible: []
+--- the console, the end of start 1:
+FAILED
+] Failed to start
+dbus-broker.service
+- D-Bus System Message Bus.
+See 'systemctl status dbus-broker.service' for details.
+FAILED
+] Failed to start
+greenboot-healthch…e
+- Greenboot Health Checks Runner.
+See 'systemctl status greenboot-healthcheck.service' for details.
+[[0;1;38:5:185mDEPEND
+] Dependency failed for
+greenboot-su…
+eenBoot Healthcheck Success Target.
+[[0;1;38:5:185mDEPEND
+] Dependency failed for
+tgos-panic-r…
+'s health check has passed (D-130).
+[[0;1;38:5:185mDEPEND
+] Dependency failed for
+tgos-count-a…
+s not leave the next one uncounted.
+] Reached target
+boot-complete.target
+- Boot Completion Check.
+Starting
+dbus-broker.service
+- D-Bus System Message Bus...
+Starting
+plymouth-quit-wait.servic…
+d until boot process finishes up...
+Starting
+plymouth-quit.service
+- Terminate Plymouth Boot Screen...
+Starting
+systemd-logind.service
+- User Login Management...
+FAILED
+] Failed to start
+dbus-broker.service
+- D-Bus System Message Bus.
+See 'systemctl status dbus-broker.service' for details.
+FAILED
+] Failed to start
+dbus-broker.service
+- D-Bus System Message Bus.
+See 'systemctl status dbus-broker.service' for details.
+FAILED
+] Failed to start
+avahi-daemon.service
+- Avahi mDNS/DNS-SD Stack.
+See 'systemctl status avahi-daemon.service' for details.
+FAILED
+] Failed to start
+systemd-logind.service
+- User Login Management.
+See 'systemctl status systemd-logind.service' for details.
+] Listening on
+dbus.socket
+- D-Bus System Message Bus Socket.
++++ ok: the walk stopped at g, without /usr/lib64/libblkid.so.1 /usr/lib/systemd/system/emergency.service: neither login nor emergency shell after 720 s; waited for: dev-ttyS0.device 90 s, dev-zram0.device 89 s; neither login nor emergency shell
++++ ok: no walk goes on beside the case: Failed to stop tgos-verity-migrate.path: Unit tgos-verity-migrate.path not loaded. inactive inactive
+Digest: sha256:3ed49d5477cc5d616b559fab0b192335506a81801c714ff7ae6c8cc1adf1a04e
++++ ok: the first update is loaded (+good | *0.1.8)
+=== the walk stopped at g, without /usr/lib/udev/rules.d/99-systemd.rules
+/usr/lib64/libgcc_s.so.1 is b5240572, has fs-verity; /usr/lib/systemd/system-generators/zram-generator is a8cf130c, has fs-verity; /usr/lib64/libblkid.so.1 is ed248c6c, has fs-verity; /usr/lib/systemd/system/emergency.service is ec4246ea, has fs-verity; /usr/lib/udev/rules.d/99-systemd.rules is c5f16593, has none; /usr/lib/systemd/systemd-pcrextend is f265f969, has fs-verity
+without fs-verity: 1 of 172252 files, the first c5f16593; the newest image: enabled, marked; the walk: -; not possible: []
+--- the console, the end of start 1:
+kernel parameters after sysctl.d...
+] Started
+auditd.service
+- Security Audit Logging Service.
+Starting
+audit-rules.service
+- Load Audit Rules...
+Starting
+systemd-update-utmp.servi…
+ord System Boot/Shutdown in UTMP...
+] Finished
+systemd-update-utmp.servi…
+ecord System Boot/Shutdown in UTMP.
+] Finished
+systemd-journal-catalog-u….service
+- Rebuild Journal Catalog.
+] Finished
+audit-rules.service
+- Load Audit Rules.
+] Finished
+tgos-protected-sysctl.ser…
+* kernel parameters after sysctl.d.
+] Mounted
+var-lib-nfs-rpc_pipefs.mount
+- RPC Pipe File System.
+] Reached target
+rpc_pipefs.target
+] Reached target
+nfs-client.target
+- NFS client services.
+] Reached target
+remote-fs-pre.targe…
+reparation for Remote File Systems.
+] Reached target
+remote-cryptsetup.target
+- Remote Encrypted Volumes.
+] Reached target
+remote-fs.target
+- Remote File Systems.
+] Reached target
+remote-integrityset…
+Remote Integrity Protected Volumes.
+] Reached target
+remote-veritysetup.…
+- Remote Verity Protected Volumes.
+] Finished
+ldconfig.service
+- Rebuild Dynamic Linker Cache.
+Starting
+systemd-update-done.service
+- Update is Completed...
+] Finished
+systemd-update-done.service
+- Update is Completed.
+You are in emergency mode. After logging in, type "journalctl -xb" to view
+system logs, "systemctl reboot" to reboot, or "exit"
+to continue bootup.
+Cannot open access to console, the root account is locked.
+See sulogin(8) man page for more details.
+Press Enter to continue.
++++ ok: the walk stopped at g, without /usr/lib/udev/rules.d/99-systemd.rules: You are in emergency mode after 113 s; waited for: dev-zram0.device 89 s, dev-ttyS0.device 87 s; You are in emergency mode
++++ ok: no walk goes on beside the case: Failed to stop tgos-verity-migrate.path: Unit tgos-verity-migrate.path not loaded. inactive inactive
+Digest: sha256:3ed49d5477cc5d616b559fab0b192335506a81801c714ff7ae6c8cc1adf1a04e
++++ ok: the first update is loaded (+good | *0.1.8)
+=== the walk stopped at g, without /usr/lib64/libblkid.so.1
+/usr/lib64/libgcc_s.so.1 is b5240572, has fs-verity; /usr/lib/systemd/system-generators/zram-generator is a8cf130c, has fs-verity; /usr/lib64/libblkid.so.1 is ed248c6c, has none; /usr/lib/systemd/system/emergency.service is ec4246ea, has fs-verity; /usr/lib/udev/rules.d/99-systemd.rules is c5f16593, has fs-verity; /usr/lib/systemd/systemd-pcrextend is f265f969, has fs-verity
+without fs-verity: 1 of 172252 files, the first ed248c6c; the newest image: enabled, marked; the walk: -; not possible: []
+--- the console, the end of start 1:
+FAILED
+] Failed to start
+systemd-resolved.service
+- Network Name Resolution.
+See 'systemctl status systemd-resolved.service' for details.
+] Reached target
+network.target
+- Network.
+] Reached target
+network-online.target
+- Network is Online.
+] Reached target
+nss-lookup.target
+- Host and Network Name Lookups.
+] Finished
+systemd-hwdb-update.service
+- Rebuild Hardware Database.
+Starting
+systemd-udevd.service
+- R…ager for Device Events and Files...
+FAILED
+] Failed to start
+systemd-udevd.serv…
+anager for Device Events and Files.
+See 'systemctl status systemd-udevd.service' for details.
+Starting
+systemd-udevd.service
+- R…ager for Device Events and Files...
+FAILED
+] Failed to start
+systemd-udevd.serv…
+anager for Device Events and Files.
+See 'systemctl status systemd-udevd.service' for details.
+Starting
+systemd-udevd.service
+- R…ager for Device Events and Files...
+FAILED
+] Failed to start
+systemd-udevd.serv…
+anager for Device Events and Files.
+See 'systemctl status systemd-udevd.service' for details.
+Starting
+systemd-udevd.service
+- R…ager for Device Events and Files...
+FAILED
+] Failed to start
+systemd-udevd.serv…
+anager for Device Events and Files.
+See 'systemctl status systemd-udevd.service' for details.
+FAILED
+] Failed to start
+systemd-udevd.serv…
+anager for Device Events and Files.
+See 'systemctl status systemd-udevd.service' for details.
+You are in emergency mode. After logging in, type "journalctl -xb" to view
+system logs, "systemctl reboot" to reboot, or "exit"
+to continue bootup.
+Cannot open access to console, the root account is locked.
+See sulogin(8) man page for more details.
+Press Enter to continue.
++++ ok: the walk stopped at g, without /usr/lib64/libblkid.so.1: You are in emergency mode after 28 s; waited for: no device; You are in emergency mode
++++ ok: no walk goes on beside the case: Failed to stop tgos-verity-migrate.path: Unit tgos-verity-migrate.path not loaded. inactive inactive
+Digest: sha256:3ed49d5477cc5d616b559fab0b192335506a81801c714ff7ae6c8cc1adf1a04e
++++ ok: the first update is loaded (+good | *0.1.8)
+=== the walk stopped at g, without /usr/lib/systemd/systemd-pcrextend
+/usr/lib64/libgcc_s.so.1 is b5240572, has fs-verity; /usr/lib/systemd/system-generators/zram-generator is a8cf130c, has fs-verity; /usr/lib64/libblkid.so.1 is ed248c6c, has fs-verity; /usr/lib/systemd/system/emergency.service is ec4246ea, has fs-verity; /usr/lib/udev/rules.d/99-systemd.rules is c5f16593, has fs-verity; /usr/lib/systemd/systemd-pcrextend is f265f969, has none
+without fs-verity: 1 of 172252 files, the first f265f969; the newest image: enabled, marked; the walk: -; not possible: []
+--- the console, the end of start 1:
+avahi-daemon.socket
+-…DNS/DNS-SD Stack Activation Socket.
+] Listening on
+cups.socket
+- CUPS Scheduler.
+] Listening on
+dbus.socket
+- D-Bus System Message Bus Socket.
+Starting
+pcscd.socket
+- PC/SC Smart Card Daemon Activation Socket...
+] Listening on
+sshd-unix-local.socke…
+temd-ssh-generator, AF_UNIX Local).
+] Listening on
+sssd-kcm.socket
+- SSS…ros Cache Manager responder socket.
+] Listening on
+systemd-logind-varlin…
+er Login Management Varlink Socket.
+] Listening on
+systemd-machined.sock…
+tainer Registration Service Socket.
+Starting
+dbus-broker.service
+- D-Bus System Message Bus...
+Starting
+systemd-pcrphase-sysinit.…
+TPM PCR Barrier (Initialization)...
+] Listening on
+pcscd.socket
+- PC/SC Smart Card Daemon Activation Socket.
+] Reached target
+sockets.target
+- Socket Units.
+FAILED
+] Failed to start
+systemd-pcrphase-s…
+- TPM PCR Barrier (Initialization).
+See 'systemctl status systemd-pcrphase-sysinit.service' for details.
+] Forcibly rebooting: unit systemd-pc…t.service failed, proceeding in 5s
+]3008;end=e19719e3138b492287d9dd97746c23ca\
+watchdog: watchdog0: watchdog did not stop!
+[   25.339625] kauditd_printk_skb: 48 callbacks suppressed
+[   25.379376] (sd-remount)[2027]: Failed to remount '/run/shutdown/mounts/7a76b058f9a91d7d' read-only: Device or resource busy
+[   25.380387] (sd-umount)[2028]: Failed to unmount /run/shutdown/mounts/7a76b058f9a91d7d: Device or resource busy
+(sd-remou[   25.383886] (sd-umount)[2028]: Unmounting '/run/shutdown/mounts/7a76b058f9a91d7d' blocked by: plymouthd(531)
+nt)[2027]: Faile[   25.386803] (sd-remount)[2029]: Failed to remount '/run/shutdown/mounts/895aea376519ab69' read-only: Device or resource busy
+d to remount '/r[   25.388040] (sd-umount)[2030]: Failed to unmount /run/shutdown/mounts/895aea376519ab69: Device or resource busy
+un/shutdown/mounts/7a76b058f9a91d7d' read-only: Device or resource busy
+(sd-umount)[2028]: Failed to unmount /run/shutdown/mounts/7a76b058f9a91d7d: Device or resource busy
+(sd-remount)[2029]: Failed to remount '/run/shutdown/mounts/895aea376519ab69' read-only: Device or resource busy
+(sd-umount)[2030]: Failed to unmount /run/shutdown/mounts/895aea376519ab69: Device or resource busy
+[   25.401962] watchdog: watchdog0: watchdog did not stop!
+watchdog: watchdog0: watchdog did not stop!
+[   25.425831] systemd-shutdown[1]: Unable to finalize remaining file systems, ignoring.
+systemd-shutdown[1]: Unable to finalize remaining file systems, ignoring.
+[   25.518029] reboot: Restarting system
+[=3h
+BdsDxe: loading Boot0002 "Fedora" from HD(1,GPT,093C2715-0DA9-4099-A4CB-3AE42D7190F2,0x800,0x12C000)/\EFI\fedora\shimx64.efi
+--- the console, the end of start 2:
+avahi-daemon.socket
+-…DNS/DNS-SD Stack Activation Socket.
+] Listening on
+cups.socket
+- CUPS Scheduler.
+] Listening on
+dbus.socket
+- D-Bus System Message Bus Socket.
+Starting
+pcscd.socket
+- PC/SC Smart Card Daemon Activation Socket...
+] Listening on
+sshd-unix-local.socke…
+temd-ssh-generator, AF_UNIX Local).
+] Listening on
+sssd-kcm.socket
+- SSS…ros Cache Manager responder socket.
+] Listening on
+systemd-logind-varlin…
+er Login Management Varlink Socket.
+] Listening on
+systemd-machined.sock…
+tainer Registration Service Socket.
+Starting
+dbus-broker.service
+- D-Bus System Message Bus...
+Starting
+systemd-pcrphase-sysinit.…
+TPM PCR Barrier (Initialization)...
+] Listening on
+pcscd.socket
+- PC/SC Smart Card Daemon Activation Socket.
+] Reached target
+sockets.target
+- Socket Units.
+FAILED
+] Failed to start
+systemd-pcrphase-s…
+- TPM PCR Barrier (Initialization).
+See 'systemctl status systemd-pcrphase-sysinit.service' for details.
+] Forcibly rebooting: unit systemd-pc…t.service failed, proceeding in 5s
+]3008;end=8536ac195f6246f298811cc0efa351a6\
+watchdog: watchdog0: watchdog did not stop!
+[   21.253362] kauditd_printk_skb: 72 callbacks suppressed
+[   21.290551] (sd-remount)[2012]: Failed to remount '/run/shutdown/mounts/518435e58da6db9f' read-only: Device or resource busy
+[   21.291791] (sd-umount)[2013]: Failed to unmount /run/shutdown/mounts/518435e58da6db9f: Device or resource busy
+(sd-remou[   21.293833] (sd-umount)[2013]: Unmounting '/run/shutdown/mounts/518435e58da6db9f' blocked by: plymouthd(530)
+nt)[2012]: Failed to remount '/run/shutdown/mounts/518435e58da6db9f' read-only: Device or resource busy
+(sd-umount)[2013]: Failed to unmount /run/shutdown/mounts/518435e58da6db9f: Device or resource busy
+(sd-remount)[2014]: Failed to remount '/run/shutdown/mounts/2f767f4780e1ea25' read-only: Device or resource busy
+(sd-umount)[2015]: Failed to unmount /run/shutdown/mounts/2f767f4780e1ea25: Device or resource busy
+watchdog: watchdog0: watchdog did not stop!
+[   21.294974] (sd-remount)[2014]: Failed to remount '/run/shutdown/mounts/2f767f4780e1ea25' read-only: Device or resource busy
+[   21.296110] (sd-umount)[2015]: Failed to unmount /run/shutdown/mounts/2f767f4780e1ea25: Device or resource busy
+[   21.297992] watchdog: watchdog0: watchdog did not stop!
+[   21.324483] systemd-shutdown[1]: Unable to finalize remaining file systems, ignoring.
+systemd-shutdown[1]: Unable to finalize remaining file systems, ignoring.
+[   21.404227] reboot: Restarting system
+[=3h
+BdsDxe: loading Boot0002 "Fedora" from HD(1,GPT,093C2715-0DA9-4099-A4CB-3AE42D7190F2,0x800,0x12C000)/\EFI\fedora\shimx64.efi
+--- the console, the end of start 3:
+avahi-daemon.socket
+-…DNS/DNS-SD Stack Activation Socket.
+] Listening on
+cups.socket
+- CUPS Scheduler.
+] Listening on
+dbus.socket
+- D-Bus System Message Bus Socket.
+Starting
+pcscd.socket
+- PC/SC Smart Card Daemon Activation Socket...
+] Listening on
+sshd-unix-local.socke…
+temd-ssh-generator, AF_UNIX Local).
+] Listening on
+sssd-kcm.socket
+- SSS…ros Cache Manager responder socket.
+] Listening on
+systemd-logind-varlin…
+er Login Management Varlink Socket.
+] Listening on
+systemd-machined.sock…
+tainer Registration Service Socket.
+Starting
+dbus-broker.service
+- D-Bus System Message Bus...
+Starting
+systemd-pcrphase-sysinit.…
+TPM PCR Barrier (Initialization)...
+] Listening on
+pcscd.socket
+- PC/SC Smart Card Daemon Activation Socket.
+] Reached target
+sockets.target
+- Socket Units.
+FAILED
+] Failed to start
+systemd-pcrphase-s…
+- TPM PCR Barrier (Initialization).
+See 'systemctl status systemd-pcrphase-sysinit.service' for details.
+] Forcibly rebooting: unit systemd-pc…t.service failed, proceeding in 5s
+]3008;end=cd0466d76f1044e6ac6eb413dfa74344\
+watchdog: watchdog0: watchdog did not stop!
+[   21.176615] kauditd_printk_skb: 73 callbacks suppressed
+(sd-remou[   21.215945] (sd-remount)[2025]: Failed to remount '/run/shutdown/mounts/5466dff4d4073b97' read-only: Device or resource busy
+nt)[2025]: Failed to remount '/run/shutdown/mounts/5466dff4d4073b97' read-only: Device or resource busy
+[   21.220765] (sd-umount)[2026]: Failed to unmount /run/shutdown/mounts/5466dff4d4073b97: Device or resource busy
+[   21.222718] (sd-umount)[2026]: Unmounting '/run/shutdown/mounts/5466dff4d4073b97' blocked by: plymouthd(543)
+(sd-umount)[2026]: Failed[   21.223664] (sd-remount)[2027]: Failed to remount '/run/shutdown/mounts/0bacafaebc2607bc' read-only: Device or resource busy
+to unmount /run[   21.224514] (sd-umount)[2028]: Failed to unmount /run/shutdown/mounts/0bacafaebc2607bc: Device or resource busy
+/shutdown/mounts[   21.226636] watchdog: watchdog0: watchdog did not stop!
+/5466dff4d4073b97: Device or resource busy
+(sd-remount)[2027]: Failed to remount '/run/shutdown/mounts/0bacafaebc2607bc' read-only: Device or resource busy
+(sd-umount)[2028]: Failed to unmount /run/shutdown/mounts/0bacafaebc2607bc: Device or resource busy
+watchdog: watchdog0: watchdog did not stop!
+[   21.258582] systemd-shutdown[1]: Unable to finalize remaining file systems, ignoring.
+systemd-shutdown[1]: Unable to finalize remaining file systems, ignoring.
+[   21.334536] reboot: Restarting system
+[=3h
+BdsDxe: loading Boot0002 "Fedora" from HD(1,GPT,093C2715-0DA9-4099-A4CB-3AE42D7190F2,0x800,0x12C000)/\EFI\fedora\shimx64.efi
+--- the console, the end of start 4:
+avahi-daemon.socket
+-…DNS/DNS-SD Stack Activation Socket.
+] Listening on
+cups.socket
+- CUPS Scheduler.
+] Listening on
+dbus.socket
+- D-Bus System Message Bus Socket.
+Starting
+pcscd.socket
+- PC/SC Smart Card Daemon Activation Socket...
+] Listening on
+sshd-unix-local.socke…
+temd-ssh-generator, AF_UNIX Local).
+] Listening on
+sssd-kcm.socket
+- SSS…ros Cache Manager responder socket.
+] Listening on
+systemd-logind-varlin…
+er Login Management Varlink Socket.
+] Listening on
+systemd-machined.sock…
+tainer Registration Service Socket.
+Starting
+dbus-broker.service
+- D-Bus System Message Bus...
+Starting
+systemd-pcrphase-sysinit.…
+TPM PCR Barrier (Initialization)...
+] Listening on
+pcscd.socket
+- PC/SC Smart Card Daemon Activation Socket.
+] Reached target
+sockets.target
+- Socket Units.
+FAILED
+] Failed to start
+systemd-pcrphase-s…
+- TPM PCR Barrier (Initialization).
+See 'systemctl status systemd-pcrphase-sysinit.service' for details.
+] Forcibly rebooting: unit systemd-pc…t.service failed, proceeding in 5s
+]3008;end=ea8cf3cbc1414059b9235828646a6145\
+watchdog: watchdog0: watchdog did not stop!
+[   21.122471] kauditd_printk_skb: 68 callbacks suppressed
+[   21.170032] (sd-remount)[2017]: Failed to remount '/run/shutdown/mounts/eae6950f489eec21' read-only: Device or resource busy
+(sd-remou[   21.172752] (sd-umount)[2018]: Failed to unmount /run/shutdown/mounts/eae6950f489eec21: Device or resource busy
+nt)[2017]: Faile[   21.174611] (sd-umount)[2018]: Unmounting '/run/shutdown/mounts/eae6950f489eec21' blocked by: plymouthd(536)
+d to remount '/r[   21.177474] (sd-remount)[2019]: Failed to remount '/run/shutdown/mounts/568c05d9a027ca0e' read-only: Device or resource busy
+un/shutdown/mounts/eae6950f489ee[   21.178522] (sd-umount)[2020]: Failed to unmount /run/shutdown/mounts/568c05d9a027ca0e: Device or resource busy
+c21' read-only: [   21.180477] watchdog: watchdog0: watchdog did not stop!
+Device or resource busy
+(sd-umount)[2018]: Failed to unmount /run/shutdown/mounts/eae6950f489eec21: Device or resource busy
+(sd-remount)[2019]: Failed to remount '/run/shutdown/mounts/568c05d9a027ca0e' read-only: Device or resource busy
+(sd-umount)[2020]: Failed to unmount /run/shutdown/mounts/568c05d9a027ca0e: Device or resource busy
+watchdog: watchdog0: watchdog did not stop!
+[   21.204104] systemd-shutdown[1]: Unable to finalize remaining file systems, ignoring.
+systemd-shutdown[1]: Unable to finalize remaining file systems, ignoring.
+[   21.288902] reboot: Restarting system
+[=3h
+BdsDxe: loading Boot0002 "Fedora" from HD(1,GPT,093C2715-0DA9-4099-A4CB-3AE42D7190F2,0x800,0x12C000)/\EFI\fedora\shimx64.efi
+--- the console, the end of start 5:
+Starting
+rpm-ostreed.service
+- rpm-ostree System Management Daemon...
+] Started
+rpm-ostreed.service
+- rpm-ostree System Management Daemon.
+] (2 of 2) Job greenboot-healthcheck.…ice/start running (14s / no limit)
+] (1 of 2) Job tuned.service/start running (16s / 56s)
+] (2 of 2) Job greenboot-healthcheck.…ice/start running (17s / no limit)
+] (1 of 2) Job tuned.service/start running (19s / 56s)
+] (2 of 2) Job greenboot-healthcheck.…ice/start running (20s / no limit)
+] (1 of 2) Job tuned.service/start running (22s / 56s)
+] (2 of 2) Job greenboot-healthcheck.…ice/start running (23s / no limit)
+] (1 of 2) Job tuned.service/start running (24s / 56s)
+] (2 of 2) Job greenboot-healthcheck.…ice/start running (26s / no limit)
+] (1 of 2) Job tuned.service/start running (27s / 56s)
+] (2 of 2) Job greenboot-healthcheck.…ice/start running (29s / no limit)
+] (1 of 2) Job tuned.service/start running (30s / 56s)
+] (2 of 2) Job greenboot-healthcheck.…ice/start running (32s / no limit)
+] (1 of 2) Job tuned.service/start running (33s / 56s)
+] (2 of 2) Job greenboot-healthcheck.…ice/start running (35s / no limit)
+] (1 of 2) Job tuned.service/start running (36s / 56s)
+] (2 of 2) Job greenboot-healthcheck.…ice/start running (38s / no limit)
+] (1 of 2) Job tuned.service/start running (39s / 56s)
+] (2 of 2) Job greenboot-healthcheck.…ice/start running (41s / no limit)
+] Reached target
+bootc-status-update…
+- Target for bootc status changes.
+] Stopped target
+bootc-status-update…
+- Target for bootc status changes.
+] Started
+tuned.service
+- Dynamic System Tuning Daemon.
+Starting
+bazzite-hardware-setup.se…
+ure Bazzite for current hardware...
+Starting
+tuned-ppd.service
+- PPD-to-TuneD API Translation Daemon...
+] Finished
+bazzite-hardware-setup.se…
+igure Bazzite for current hardware.
+Starting
+systemd-user-sessions.service
+- Permit User Sessions...
+] Finished
+systemd-user-sessions.service
+- Permit User Sessions.
+Starting
+plymouth-quit-wait.servic…
+d until boot process finishes up...
+Starting
+plymouth-quit.service
+- Terminate Plymouth Boot Screen...
+[!p]104\
+]3008;start=c604f7f470d94f4d9603709e481aabec;user=root;hostname=tgos-lab;machineid=80d2a07039c041138c47f8ac675e4cb6;bootid=f464d9676d04409f98064e7f9903d11d;pid=2432;pidfdid=4714;comm=(agetty);servicename=serial-getty@ttyS0.service;invocationid=0cd6db0979364f5b8ff657f317c0c18f;type=service\P+q6E61
+TGOS (Bazzite-based)
+Kernel 7.3.6-ogc4.1.fc45.x86_64 on x86_64 (ttyS0)
+tgos-lab login:
++++ ok: the walk stopped at g, without /usr/lib/systemd/systemd-pcrextend: login after 223 s, at start 5; waited for: no device; the version before runs
+--- the version that runs: *0.1.8 | good
+--- Filename				Type		Size		Used		Priority
+/dev/zram0                              partition	3014652		0		100
+active
+--- [    4.344374] systemd[1]: Starting tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode)...
+[    4.358876] tgos-pin-config[597]: tgos-pin-config: /sysroot/ostree/boot.0/default/d60fdcdf82a89940813fd7ac304c13e0fdab3d6de71c9a0094935b38746130b9/1/.ostree.cfs has no fs-verity yet (tgos-verity-migrate has not finished): composefs without fs-verity on this start, so the deployment is not pinned 
+[    4.359451] systemd[1]: Finished tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode).
+[    7.680883] kernel: zram: Added device: zram0
+[    7.681051] systemd[1]: Created slice system-systemd\x2dzram\x2dsetup.slice - Slice /system/systemd-zram-setup.
+[    7.681177] systemd[1]: Expecting device dev-zram0.device - /dev/zram0...
+[    9.165083] kernel: zram0: detected capacity change from 0 to 6029312
+[    9.081316] systemd[1]: Found device dev-zram0.device - /dev/zram0.
+[    9.096146] systemd[1]: Starting systemd-zram-setup@zram0.service - Create swap on /dev/zram0...
+[    9.136063] systemd-makefs[870]: Formatting /dev/zram0 as swap
+[    9.167195] systemd-makefs[870]: /dev/zram0 successfully formatted as swap (label "zram0", uuid b26fbb41-b7fe-49ab-ba05-2e5579b88e41)
+[    9.175586] systemd[1]: Finished systemd-zram-setup@zram0.service - Create swap on /dev/zram0.
+[    9.174412] audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-zram-setup@zram0 comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    9.179125] systemd[1]: Activating swap dev-zram0.swap - Compressed Swap on /dev/zram0...
+[    9.237154] kernel: Adding 3014652k swap on /dev/zram0.  Priority:100 extents:1 across:3014652k SSDsc
+[    9.238084] systemd[1]: Activated swap dev-zram0.swap - Compressed Swap on /dev/zram0.
+[   15.762639] systemd[1]: Started tgos-verity-migrate.timer - TGOS: give the deployment's files fs-verity once the start has finished (D-115, E-263).
++++ ok: no walk goes on beside the case: Failed to stop tgos-verity-migrate.path: Unit tgos-verity-migrate.path not loaded. inactive inactive
+Digest: sha256:3ed49d5477cc5d616b559fab0b192335506a81801c714ff7ae6c8cc1adf1a04e
++++ ok: the first update is loaded (+good | *0.1.8)
+=== the walk stopped at g
+/usr/lib64/libgcc_s.so.1 is b5240572, has fs-verity; /usr/lib/systemd/system-generators/zram-generator is a8cf130c, has fs-verity; /usr/lib64/libblkid.so.1 is ed248c6c, has fs-verity; /usr/lib/systemd/system/emergency.service is ec4246ea, has fs-verity; /usr/lib/udev/rules.d/99-systemd.rules is c5f16593, has fs-verity; /usr/lib/systemd/systemd-pcrextend is f265f969, has fs-verity
+without fs-verity: 0 of 172252 files, the first -; the newest image: enabled, marked; the walk: -; not possible: []
+--- the console, the end of start 1:
+- Remote Verity Protected Volumes.
+Starting
+systemd-pcrphase.service
+- TPM PCR Barrier (User)...
+] Finished
+NetworkManager-wait-onlin…vice
+- Network Manager Wait Online.
+] Reached target
+network-online.target
+- Network is Online.
+Starting
+greenboot-healthcheck.ser…
+- Greenboot Health Checks Runner...
+Starting
+rpc-statd-notify.service
+- Notify NFS peers of a restart...
+] Finished
+systemd-pcrphase.service
+- TPM PCR Barrier (User).
+] Started
+rpc-statd-notify.service
+- Notify NFS peers of a restart.
+] Started
+cardwired.service
+- Cardwire Daemon.
+Starting
+rpm-ostreed.service
+- rpm-ostree System Management Daemon...
+] Started
+rpm-ostreed.service
+- rpm-ostree System Management Daemon.
+] Started
+tuned.service
+- Dynamic System Tuning Daemon.
+Starting
+bazzite-hardware-setup.se…
+ure Bazzite for current hardware...
+Starting
+tuned-ppd.service
+- PPD-to-TuneD API Translation Daemon...
+] Finished
+bazzite-hardware-setup.se…
+igure Bazzite for current hardware.
+Starting
+systemd-user-sessions.service
+- Permit User Sessions...
+] Finished
+systemd-user-sessions.service
+- Permit User Sessions.
+Starting
+plymouth-quit-wait.servic…
+d until boot process finishes up...
+Starting
+plymouth-quit.service
+- Terminate Plymouth Boot Screen...
+[!p]104\
+]3008;start=375699c21bee4ea8a9e11818ef46dc96;user=root;hostname=tgos-lab;machineid=80d2a07039c041138c47f8ac675e4cb6;bootid=0219ef9200754dae91b0d05859e04177;pid=2406;pidfdid=681;comm=(agetty);servicename=serial-getty@ttyS0.service;invocationid=c9644b6499b542ca8b6f70ebfba95b3c;type=service\P+q6E616
+TGOS (Bazzite-based)
+Kernel 7.3.6-ogc4.1.fc45.x86_64 on x86_64 (ttyS0)
+tgos-lab login:
++++ ok: the walk stopped at g: login after 42 s; waited for: dev-ttyS0.device 5 s; the update runs
+--- the version that runs: *good | 0.1.8
+--- Filename				Type		Size		Used		Priority
+/dev/zram0                              partition	3014652		0		100
+active
+--- [    4.370439] systemd[1]: Starting tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode)...
+[    4.389609] tgos-pin-config[589]: tgos-pin-config: composefs with fs-verity required on this start
+[    4.390203] systemd[1]: Finished tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode).
+[    4.734216] tgos-measure-deployment[602]: tgos-measure-deployment: measuring 'tgos-deployment:composefs-verity:cfs-sha256:38cfc9f22f221ae6c338a346742d8d5773bece7274d881fefa30db9376968144' into PCR 11
+[    4.755193] systemd-pcrextend[602]: Extended PCR index 11 with 'tgos-deployment:composefs-verity:cfs-sha256:38cfc9f22f221ae6c338a346742d8d5773bece7274d881fefa30db9376968144' (banks sha1, sha256).
+[    8.001989] kernel: zram: Added device: zram0
+[    8.002717] systemd[1]: Created slice system-systemd\x2dzram\x2dsetup.slice - Slice /system/systemd-zram-setup.
+[    8.002835] systemd[1]: Expecting device dev-zram0.device - /dev/zram0...
+[   14.168709] systemd[1]: Found device dev-zram0.device - /dev/zram0.
+[   14.178973] systemd[1]: Starting systemd-zram-setup@zram0.service - Create swap on /dev/zram0...
+[   14.202050] kernel: zram0: detected capacity change from 0 to 6029312
+[   14.215593] systemd-makefs[878]: Formatting /dev/zram0 as swap
+[   14.239047] systemd-makefs[878]: /dev/zram0 successfully formatted as swap (label "zram0", uuid 5c0c0514-f2d0-4a7f-a1b9-bbd6b8653f60)
+[   14.241178] audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-zram-setup@zram0 comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[   14.242137] systemd[1]: Finished systemd-zram-setup@zram0.service - Create swap on /dev/zram0.
+[   14.249822] systemd[1]: Activating swap dev-zram0.swap - Compressed Swap on /dev/zram0...
+[   14.306072] kernel: Adding 3014652k swap on /dev/zram0.  Priority:100 extents:1 across:3014652k SSDsc
+[   14.308967] systemd[1]: Activated swap dev-zram0.swap - Compressed Swap on /dev/zram0.
+[   19.037369] systemd[1]: Started tgos-verity-migrate.timer - TGOS: give the deployment's files fs-verity once the start has finished (D-115, E-263).
+RESULT: PASS (15 checks passed, 0 failed)
