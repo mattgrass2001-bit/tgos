@@ -69,11 +69,12 @@ def ostree(folder, size=1 << 30, pause=0.02, after=0.0, then=0.0):
     return p
 
 
-@pytest.mark.parametrize("ours, word", [(True, "=="), (False, "!=")])
-def test_the_kernel_is_asked_for_big_files_of_the_right_program_only(stop, ours, word):
+@pytest.mark.parametrize("ours, word, least", [(True, "==", 1024), (False, "!=", 100)])
+def test_the_kernel_is_asked_for_big_files_of_the_right_program_only(stop, ours, word, least):
+    """TGOS's program was stopped at a file of the base that is larger than 100 MB and had fs-verity before: the kernel says "enable" before it finds that out."""
     k = stop.Kernel(ours)
     for event in ("fsverity_enable", "fsverity_tree_done"):
-        assert {f.name: f.read_text() for f in (stop.here / "events/fsverity" / event).iterdir()} == {"filter": f'data_size >= {100 * MB} && comm {word} "tgos-verity-mig"', "enable": "1"}
+        assert {f.name: f.read_text() for f in (stop.here / "events/fsverity" / event).iterdir()} == {"filter": f'data_size >= {least * MB} && comm {word} "tgos-verity-mig"', "enable": "1"}
     k.look()
     assert k.asked == k.finished == set()
     k.close()

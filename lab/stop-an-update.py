@@ -60,14 +60,15 @@ def big_files(p):
 
 class Kernel:
     """What the kernel says from now on about the big files for which TGOS's own program (OURS) asks, or any other program: ASKED, and those of them that it FINISHED. The kernel compares the
-    program's name itself, because its lines often have only "<...>" for a program that has just begun."""
+    program's name itself, because its lines often have only "<...>" for a program that has just begun. TGOS's own program asks for every file of the system, also for those that have
+    fs-verity already, and the kernel says so before it looks: so of its files only the update's own counts."""
 
     def __init__(self, ours):
         self.asked, self.finished, self.rest = set(), set(), b""
         here = TRACING + "/instances/lab-stop"               # a buffer of our own: what others listen to stays as it is
         os.makedirs(here, exist_ok=True)
         for event in ("fsverity_enable", "fsverity_tree_done"):
-            for name, word in (("filter", f'data_size >= {BIG} && comm {"==" if ours else "!="} "{OURS[:15]}"'), ("enable", "1")):
+            for name, word in (("filter", f'data_size >= {WHOLE if ours else BIG} && comm {"==" if ours else "!="} "{OURS[:15]}"'), ("enable", "1")):
                 with open(f"{here}/events/fsverity/{event}/{name}", "w") as f:
                     f.write(word)
         with open(here + "/trace", "w"):                     # that empties it
