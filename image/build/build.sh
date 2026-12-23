@@ -107,7 +107,7 @@ done
 ln -sfn ../tgos-protected-hardening.service /usr/lib/systemd/system/sysinit.target.wants/tgos-protected-hardening.service
 ln -sfn ../tgos-protected-sysctl.service /usr/lib/systemd/system/sysinit.target.wants/tgos-protected-sysctl.service
 ln -sfn ../tgos-disk-health.service /usr/lib/systemd/system/sysinit.target.wants/tgos-disk-health.service
-# New USB devices wait while the PC is locked, except keyboards, mice and hubs (D-273). It belongs to a PC with a screen.
+# New devices wait while the PC is locked (D-273, D-274). It belongs to a PC with a screen.
 install -d -m 0755 /usr/lib/systemd/system/graphical.target.wants
 ln -sfn ../tgos-devices-while-locked.service /usr/lib/systemd/system/graphical.target.wants/tgos-devices-while-locked.service
 install -d -m 0755 /usr/lib/systemd/user/graphical-session.target.wants

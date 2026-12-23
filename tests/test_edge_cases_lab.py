@@ -580,7 +580,7 @@ def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, 
     v = Dry(tmp_path)
     if ec.CASES[name][4]:
         v.now = v.next = v.last = "before"
-    v.disks = {"a-usb-device-waits-until-the-pc-is-unlocked": lambda: Usb(v), "an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
+    v.disks = {"a-usb-device-waits-until-the-pc-is-unlocked": lambda: Usb(v), "a-pci-device-waits-until-the-pc-is-unlocked": lambda: Slots(v), "an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
                "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "kernel-parts-that-no-game-needs": KernelDoors, "what-another-computer-reaches": Ports, "a-driver-that-hands-out-the-processor": lambda: Driver(v),
                "programs-that-read-each-other": lambda: Attach(v), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: None)()
     ec.CASES[name][0](v)
@@ -2239,6 +2239,77 @@ def test_the_case_of_the_usb_devices_sees_what_is_wrong(change, says, tmp_path, 
     v = Dry(tmp_path)
     v.disks = Usb(v, **change)
     ec.a_usb_device_waits_until_the_pc_is_unlocked(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert not failed if says is None else failed and says in failed[0], failed
+    assert not list(tmp_path.glob("edge-*"))
+
+
+class Slots:
+    """A PC with slots of PCI Express that take devices while it runs (KI-321)."""
+    IDS = {"0x1b36:0x0010": ("SSD", "nvme"), "0x8086:0x10d3": ("networkcard", "e1000e"), "0x1b36:0x000d": ("USBcontroller", "xhci_hcd"), "0x8086:0x10c9": ("secondcard", "igb")}
+
+    def __init__(self, v, **change):
+        self.v, self.login, self.locked, self.there, self.known, self.masked = v, False, False, {}, set(), False
+        self.open_too = self.no_dock = self.forgets = self.never = self.no_keys = self.lost = self.falls = self.no_way_back = self.in_the_sleep = False
+        self.__dict__.update(change)
+        v.qmp = self.qmp
+
+    def restarted(self):
+        pass
+
+    def qmp(self, command, **a):
+        if command == "device_del":
+            return self.there.pop(a["id"], None)
+        if command == "device_add" and a["driver"] != "usb-kbd":
+            assert a["id"] not in self.there and a["bus"] not in [port for port, _ in self.there.values()], "the slot is taken"
+            own = next(driver for name, driver in self.IDS.values() if name == a["id"])
+            free = self.open_too or not self.locked or a["id"] in self.known and not self.forgets or a["id"] == "USBcontroller" and not self.no_dock or a["id"] == "secondcard" and self.in_the_sleep
+            self.there[a["id"]] = [a["bus"], own if free else "-"]
+        return None
+
+    def lets_in(self):
+        for name, d in self.there.items():
+            d[1] = next(driver for n, driver in self.IDS.values() if n == name)
+
+    def ssh(self, command):
+        if "90-lab.conf" in command:
+            self.login = True
+        if "exec systemctl suspend" in command:
+            self.ssh("loginctl lock-sessions")
+        if "loginctl lock-sessions" in command:
+            self.locked, self.known = True, set(self.there)
+        if "loginctl unlock-sessions" in command:
+            self.locked = False
+            self.lets_in() if not self.never else None
+        if "loginctl show-session" in command:
+            return 0, f"LockedHint={'yes' if self.locked else 'no'}\nClass={'user' if self.login else 'greeter'}"
+        if "mask --now" in command and "unmask" not in command and not self.no_way_back:
+            self.lets_in()
+        if ids := re.search(r"/device\) = (\S+) \]", command):
+            return 0, self.there.get(self.IDS[ids[1]][0], ["", ""])[1]
+        if "echo ${d##*/}" in command:
+            return 0, "0000:00:02.0 virtio-pci\n0000:00:1f.2 " + ("-" if self.lost and self.locked else "ahci")
+        if "QEMU USB Keyboard" in command:
+            return 0, "-" if self.no_keys else "usbhid"
+        if "/sys/class/net" in command:
+            return 0, str(2 + (self.there.get("networkcard", ["", "-"])[1] != "-"))
+        if "-p NRestarts" in command:
+            return 0, f"NRestarts={int(self.falls)}\nActiveState=active"
+        return None
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"open_too": True}, "a network card waits, a USB controller works, and what was there goes on: SSD nvme, network card e1000e"), ({"no_dock": True}, "what was there goes on: SSD nvme, network card -, USB controller -"),
+    ({"no_keys": True}, "a keyboard at that controller works: ['-']"), ({"forgets": True}, "it comes back to its slot while the screen is locked, and works: SSD -"), ({"never": True}, "once the screen is unlocked everything works: SSD nvme, network card -"),
+    ({"in_the_sleep": True}, "a card that was plugged in during the sleep waits: SSD nvme, network card e1000e, USB controller xhci_hcd, second card igb"), ({"lost": True}, "still has its driver: ['0000:00:1f.2 ahci']"),
+    ({"falls": True}, "the service did not have to be started again"), ({"no_way_back": True}, "the help's way to switch it off lets it in at once: second card -"),
+], ids=["healthy", "works while locked", "no controller of a dock", "no keyboard at it", "a known device waits", "never let in", "a sleep lets in", "a device of the PC loses its driver", "the service falls", "no way back"])
+def test_the_case_of_the_pci_devices_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    v = Dry(tmp_path)
+    v.disks = Slots(v, **change)
+    ec.a_pci_device_waits_until_the_pc_is_unlocked(v)
     v.r.file.flush()
     failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
     assert not failed if says is None else failed and says in failed[0], failed
