@@ -206,7 +206,8 @@ On the one physical PC a Radeon RX 9070 XT draws the desktop with acceleration (
 
 (Since 0.1.9 the same is true of an initramfs built on the PC: `rpm-ostree initramfs --enable`, `initramfs-etc`, and a TPM
 disk unlock set up with `ujust setup-luks-tpm-unlock` make K-10 fail in Protected Gaming Mode, because only a published
-release's initrd passes. A TPM disk unlock and a met verdict exclude each other: KI-135, D-106.)
+release's initrd passes. On 0.1.9 and 0.1.10 a TPM disk unlock and a met verdict therefore exclude each other (KI-135, D-106); from the
+version after 0.1.10 on that recipe builds no initramfs, and both go together, D-269.)
 
 
 Parameters you add with `rpm-ostree kargs` land on the protected entry too. Some that tuning guides recommend switch a

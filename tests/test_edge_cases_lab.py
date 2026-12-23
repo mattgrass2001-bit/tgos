@@ -1668,7 +1668,7 @@ class Secret:
         self.open = True                                                          # what is on now has started
         # what may be wrong
         self.keyboard = self.counts = self.pin_kept = self.bound = True
-        self.builds = self.any_pin = self.bazzites = self.refuses = self.by_line = False
+        self.builds = self.any_pin = self.bazzites = self.refuses = self.by_line = self.deaf = False
         self.__dict__.update(change)
         (v.dir / "run").mkdir(exist_ok=True)
         self.socket = socket.socket(socket.AF_UNIX)
@@ -1678,6 +1678,7 @@ class Secret:
     def begins(self):
         self.start_no, self.typed = self.start_no + 1, ""
         chip = self.sealed if (self.sb == "on" or not self.bound) and not (self.by_line and "lab.changed" in self.words) else None
+        chip = None if ec.WITHOUT_THE_CHIP in self.words and not self.deaf else chip
         self.open = not self.asks or chip == "without"
         self.question = "Please enter LUKS2 token PIN:" if chip == "pin" else "Please enter passphrase for disk labsecret:"
         with (self.v.dir / "logs/serial.log").open("a") as f:
@@ -1718,8 +1719,8 @@ class Secret:
             return 0, "0a1b2c3d-1111-2222-3333-444455556666"
         elif "kargs --append=rd.luks.uuid=luks-0a1b2c3d-1111-2222-3333-444455556666" in command:
             self.asks = True
-        elif "kargs --append=lab.changed=1" in command:
-            self.words = "lab.changed=1"
+        elif word := re.match(r"sudo rpm-ostree kargs --(append|delete)=(\S+)", command):
+            self.words = word[2] if word[1] == "append" else ""
         elif command == "cat /proc/cmdline":
             return 0, "quiet " + self.words
         elif command.startswith("lsblk -nro TYPE"):
@@ -1749,13 +1750,17 @@ class Secret:
     ({}, None), ({"keyboard": False}, None), ({"refuses": True}, "the chip gets a key for the disk: Nothing more was done"), ({"counts": False}, "the start asks for the PIN; a wrong one opens nothing"),
     ({"any_pin": True}, "the start asks for the PIN; a wrong one opens nothing"), ({"pin_kept": False}, "the start asks for the PIN"), ({"builds": True}, "no initramfs was built on the PC: true"),
     ({"bazzites": True}, "no initramfs was built on the PC: true"), ({"bazzites": True}, "tgos status: exit 1"), ({"by_line": True}, "then the disk opens by itself"), ({"bound": False}, "with Secure Boot off the chip gives nothing"),
-], ids=["healthy", "asks at the serial console only", "refused", "the chip counts nothing", "any PIN opens", "no PIN", "an initramfs of its own", "Bazzite's program", "and its verdict", "bound to the line", "not bound to Secure Boot"])
+    ({"deaf": True}, "the disk did not open"),
+], ids=["healthy", "asks at the serial console only", "refused", "the chip counts nothing", "any PIN opens", "no PIN", "an initramfs of its own", "Bazzite's program", "and its verdict", "bound to the line", "not bound to Secure Boot", "no way past a forgotten PIN"])
 def test_the_case_of_the_encrypted_disk_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
     monkeypatch.setattr(ec, "run", lambda *a, **kw: subprocess.CompletedProcess(a, 0, ""))
     v = Dry(tmp_path)
     v.disks = Secret(v, **change)
-    ec.an_encrypted_disk_and_the_security_chip(v)
+    try:
+        ec.an_encrypted_disk_and_the_security_chip(v)
+    except ec.Failed as e:                                                        # as the lab's runner writes it down
+        v.r.check(False, str(e))
     v.r.file.flush()
     failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
     assert not failed if says is None else any(says in line for line in failed), failed

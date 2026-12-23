@@ -144,6 +144,25 @@ From the version after 0.1.10 on, TGOS treats a Wi-Fi network without a password
 Is it your own network? Give it a password; that is the better way. Or say that you trust it: System Settings, Wi-Fi & Networking, your network, "Firewall zone": `FedoraWorkstation`. Or in a terminal, with the network's name:
 `nmcli connection modify "NAME" connection.zone FedoraWorkstation`. Then connect again. TGOS leaves a zone alone that you chose yourself (seen in a VM).
 
+## "The start asks for a PIN, and I forgot it" or asks for the disk's passphrase again
+
+This is about a PC with an encrypted disk on which you ran `ujust setup-luks-tpm-unlock` (with a PIN from the version after 0.1.10 on).
+
+**It asks for the passphrase again.** That is right after a change in the firmware settings, a firmware update or a new Secure Boot key: the security chip then keeps the disk's key to itself. Type the passphrase that you chose when you installed TGOS.
+To use the PIN again, run `ujust setup-luks-tpm-unlock` once more.
+
+**You forgot the PIN.** Your passphrase still opens the disk. (@@HELP547@@)
+
+1. Restart. In the boot menu, stay on the entry you want and press `e`.
+2. Find the line that begins with `linux`. At its end add a space and
+   `systemd.setenv=SYSTEMD_CRYPTSETUP_USE_TOKEN_MODULE=0`. The keyboard is an American one here.
+3. Press Ctrl and X. The start asks for the passphrase. The change is gone at the next start.
+4. Run `ujust setup-luks-tpm-unlock` and choose a new PIN.
+
+**You typed many wrong PINs.** The chip then makes everybody wait, Windows on the same PC too. The passphrase still works (steps 1 to 3).
+
+**You have neither the PIN nor the passphrase.** Then nobody can open the disk, and TGOS cannot either.
+
 ## "Windows starts instead of TGOS"
 
 1. Get the BitLocker recovery key first (link above).

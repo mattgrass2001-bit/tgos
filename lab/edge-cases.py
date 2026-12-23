@@ -2215,7 +2215,10 @@ def programs_that_run_as_root_for_anybody(v: Edge):
     v.verdict()
 
 
-@case("KI-135", 30)
+WITHOUT_THE_CHIP = "systemd.setenv=SYSTEMD_CRYPTSETUP_USE_TOKEN_MODULE=0"      # docs/when-something-goes-wrong.md: systemd leaves the disk's keys for chips alone and asks for the passphrase
+
+
+@case("KI-135", 35)
 def an_encrypted_disk_and_the_security_chip(v: Edge):
     """A second disk, encrypted, that the start opens. `ujust setup-luks-tpm-unlock` gives a key for it to the TPM (D-269): then the start asks for the PIN and not for the passphrase, a wrong PIN opens
     nothing and the chip counts it, no initramfs is built on the PC, and the verdict stays. Without a PIN the disk opens by itself, with a changed line in the boot menu too (KI-316), and not where Secure
@@ -2290,6 +2293,11 @@ def an_encrypted_disk_and_the_security_chip(v: Edge):
     v.verdict()
     if bazzites:
         return
+
+    v.r.say(v.out(f"sudo rpm-ostree kargs --append={WITHOUT_THE_CHIP} 2>&1 | tail -2"))
+    again(passphrase)
+    v.r.check(is_open() and "passphrase" in questions[-1], "whoever forgot the PIN adds the help page's words to the kernel's line, and the start asks for the passphrase")
+    v.r.say(v.out(f"sudo rpm-ostree kargs --delete={WITHOUT_THE_CHIP} 2>&1 | tail -2"))
 
     said = sets_up("\\nn\\nWITHOUT PIN\\n")
     v.r.check("ended 0" in said.splitlines(), f"a key that needs no PIN takes its place: {said[-300:]}")
