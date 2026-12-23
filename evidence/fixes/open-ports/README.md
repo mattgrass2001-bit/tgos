@@ -12,7 +12,7 @@ everything in from port 1025 up, because games and programs that play or share o
 | **Passim**, port 27500 on every network | It shares files with the other computers of a network, by their hash. fwupd's default (`P2pPolicy=metadata`) hands it the lists of new firmware, so that ten computers in an office load them once. **Any program may start it**, by a call on the system bus | Closed here |
 | `sshd` | Off in the base (its preset). The lab switches it on for itself | nothing to do |
 | `avahi-daemon` (UDP 5353) | Finds printers and other devices by name | stays: printing and streaming in the home network need it |
-| `systemd-resolved`, port 5355 on every network | It asks for the names of other computers by LLMNR, the way of older Windows PCs. It does not answer such questions (`LLMNR=resolve`), but it waits there, and the second computer reached it over TCP. mDNS is off | stays: without it the PC does not find a Windows PC by its bare name |
+| `systemd-resolved`, port 5355 on every network | It asks for the names of other computers by LLMNR, the way of older Windows PCs. It does not answer such questions (`LLMNR=resolve`), but it waits there, and the second computer reached it over TCP. mDNS is off | stayed at first, so that the PC finds a Windows PC by its bare name. Off since [E-545](#e-545-names-that-every-computer-may-answer) |
 | `chronyd` | Asks for the time; its port for commands listens on the PC itself only | nothing to do |
 | `kdeconnectd` (from port 1716) | The owner's phone. It starts with the desktop and takes commands only from devices that the owner paired | stays: Bazzite's users expect it |
 
@@ -48,3 +48,29 @@ In a network with several such PCs each loads fwupd's lists from the internet it
 
 Another agent (Opus 5.6) reviewed the change on 2026-12-22. It found nothing else in the base's files that uses Passim, and the value `nothing` right by fwupd's source. The case's text had promised more than it does: it tries TCP over IPv4 only. Two faults planted in the case, a wrong
 last line and forgotten UDP ports, had passed its tests. Both were changed.
+
+## E-545: names that every computer may answer
+
+2026-12-23, for the version after 0.1.10 ([D-267](../../../docs/decisions.md#d-267), [KI-315](../../../docs/known-issues.md)).
+
+**What was found.** With `LLMNR=resolve`, the default of Fedora's systemd, a program that looks for a name without a dot makes `systemd-resolved` ask every computer of the network. The first answer counts, and nothing in it can be checked. `systemd-resolved` also opens port 5355 on every
+network, over TCP and UDP, to hear the answers. The first look at this port (above) had weighed only that the PC answers nobody there.
+
+**What needs it.** Read in the base's files:
+
+- The file manager lists Windows PCs with WS-Discovery (`libKDSoapWSDiscoveryClient`), and Samba's programs have a way of their own to find a name (`nmblookup`). Neither goes through LLMNR.
+- Names that end in `.local` go through Avahi (`mdns4_minimal` in `nsswitch.conf`).
+- A name that the router knows is found when the router also gives the network's domain.
+
+What is lost is the bare name of a computer that only LLMNR knew.
+
+**What was done.** `/usr/lib/systemd/resolved.conf.d/90-tgos-no-llmnr.conf` says `LLMNR=no`. In systemd's source (`link_get_llmnr_support`) the stricter of this value and a connection's own counts, and with `no` the four sockets on port 5355 are never opened (`manager_llmnr_start`).
+
+**Seen.**
+
+| What | Level | How |
+|---|---|---|
+| systemd reads the file, it comes after a setting of the base, and an empty file of the same name in `/etc` takes it away | UNIT | `tests/test_bare_names.py` |
+| A whole PC | @@SEEN545R@@ | the VM case `what-another-computer-reaches`: a second computer writes down what it is asked for, while the PC looks for `lab-other-pc`. A question of the lab's own shows that it hears |
+
+**Not shown:** a network drive, a printer and a Windows PC in a real network; IPv6; how many people use bare names without a router that knows them.
