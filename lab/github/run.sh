@@ -33,6 +33,7 @@ REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 if [[ -d /var/tgos ]]; then W=/var/tgos; elif [[ -d /mnt/tgos || $(df --output=avail /mnt | tail -1) -gt $(df --output=avail / | tail -1) ]]; then W=/mnt/tgos; else W=/var/tgos; fi
 export LAB_ROOT=$W/lab OVMF_DIR=$W/ovmf
 STORE=$W/store
+PINNED=g9fc421a      # this branch only: the developer build of 0.1.10's candidate, whatever dev builds later
 step() { echo; echo "=== [$(date -u +%T)] $*"; }
 
 machine() {
@@ -83,7 +84,7 @@ this_build() {  # this_build NAME: the whole image, built from this checkout on 
 
 image() {  # image TAG: $root is where its files are
   local tag=${1:?TAG} repo=tgos
-  case $tag in latest) repo=tgos-dev ;; nvidia) repo=tgos-nvidia-dev; tag=latest ;; dev-*) repo=tgos-dev; tag=${tag#dev-} ;; esac
+  case $tag in latest) repo=tgos-dev; tag=$PINNED ;; nvidia) repo=tgos-nvidia-dev; tag=$PINNED ;; dev-*) repo=tgos-dev; tag=${tag#dev-} ;; esac
   step "the image $repo:$tag"
   if [[ $tag == this-build ]]; then
     this_build pc
@@ -154,7 +155,7 @@ ready() {
     from-*)
       pc "${2#from-}"
       step "the version that it gets: tgos-dev:$1"
-      python3 "$REPO/lab/cloud/images.py" "$STORE" pull new "tgos-dev:$1"
+      python3 "$REPO/lab/cloud/images.py" "$STORE" pull new "tgos-dev:$PINNED"
       unpacked new >/dev/null; podman image unmount --all >/dev/null ;;
     published-*) pc "${2#published-}" ;;
     to-this-build | to-this-build-from-*)
