@@ -64,8 +64,8 @@ Those reports were read through GitLab's public interface, although gitlab.freed
 
 The lines in `tests/test_graphics.py` are such lines, or the texts in the drivers' source. The base's own `journalctl` (systemd 262.2) was run on a journal made of them, with the arguments that TGOS gives it: it finds the stop, its end and the start before (UNIT).
 
-Two independent reviews followed. The first found, among other things, that a repaired part of an older Radeon was called lost, and that the sentence about programs which forbid a shutdown was wrong. The second found that a card which came back only after the game had ended was called lost,
-that a second stop soon after a first one was not told, and that a later login went back to an older stop. Each repair has a test that fails on the code before it.
+Three independent reviews followed. The first found, among other things, that a repaired part of an older Radeon was called lost, and that the sentence about programs which forbid a shutdown was wrong. The second found that a card which came back only after the game had ended was called lost,
+that a second stop soon after a first one was not told, and that a later login went back to an older stop. The third, a short one of these repairs, found that a slow restart was told twice. Each repair has a test that fails on the code before it.
 
 ## The three keys (E-581, VIRTUAL)
 
@@ -88,3 +88,30 @@ The first two runs were wrong, and we keep what they taught: the console read th
 
 **While a program forbids a shutdown** the first press does nothing at all. The kernel starts `/sbin/reboot` and does not wait for its answer (`UMH_WAIT_EXEC` in `kernel/reboot.c`), and systemd 262 refuses root as well. `sysrq.c` keeps the request, so the next press of the three keys, even a short one, restarts the PC
 at once. We had first written that the kernel restarts the PC at once there; the first run in a whole PC and a second review showed that it does not.
+
+## In a whole virtual PC (E-582, VIRTUAL)
+
+[lab/edge-cases.py](../../../lab/edge-cases.py), case `a-dead-screen-and-three-keys`, on GitHub's machines with KVM: the developer build of the day with this change over it, installed on an empty disk, with Secure Boot, a virtual TPM and Plasma. **A VM's graphics card cannot hang**, so root wrote the driver's lines
+into the kernel's log, and the game was a stand-in in Steam's log. What the PC said: [whole-pc.txt](whole-pc.txt).
+
+| Step | Seen |
+|---|---|
+| The three keys for one second, and a short press of the power button | nothing, and Plasma's question whether to switch off |
+| The lines of a part that was restarted, while a game runs | the message in the game after ten seconds ([picture](card-came-back.png)). After a minute an ordinary message takes its place: it leaves the screen ([picture](card-came-back-a-minute-later.png)), and the bell in the bar shows that Plasma's list has one |
+| The game ends | `tgos why` names the graphics card, and there is no second message |
+| The lines of a card that does not come back, while another game runs | the message says that the driver could not restart it, and to restart the PC ([picture](card-is-gone.png)) |
+| KWin is stopped, so that nothing is drawn any more; a short press of the power button | nothing |
+| The three keys for seven seconds | a shutdown in order, and the desktop again after about a minute (56 to 73 seconds in the four runs). TGOS does not call it a crash |
+| The next login | the message that the card had stopped before the restart, and the three keys for the next time ([picture](card-the-next-login.png)) |
+| The three keys for seven seconds while a program forbids a shutdown | nothing |
+| The three keys for half a second after that | `sysrq: Resetting`, and the PC starts again at once |
+
+SELinux refused none of it. The first of four runs failed in four checks. What the program had printed reached the journal only at its end, so the reports were missing there: now it writes at once. And we had expected a restart at once in the step before the last. The second passed. The third,
+after the repairs of the reviews, failed in one new check: it waited for a signal that Plasma sends only for a message without buttons. The fourth is the one in the file, with the program as it is now.
+
+## What nobody has seen yet
+
+- **A graphics card that really hangs under TGOS.** The lines of the drivers are real, the hang is not. If a TGOS PC ever has one, `journalctl -k -b -1 | grep -E "amdgpu|i915|xe |NVRM"` after the restart holds what is missing here.
+- **The three keys on a real PC**, with its own keyboard **[UNTESTED]**.
+- Whether the desktop, Steam and the games come back as the source says, on each kind of card.
+- A shutdown after a card that did not come back. By the source the driver can hold it up (KI-336); for that there is the second press.
