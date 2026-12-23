@@ -9,6 +9,8 @@ import json
 import os
 import sys
 
+SIMPLE_PAGES = ("overview", "games", "updates", "problems")      # tgos.dashboard.simple.PAGES, without loading the policy engine for --help
+
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(prog="tgos-dashboard", description="TGOS platform security dashboard")
@@ -38,6 +40,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     # and the second shows what this person played.
     p.add_argument("--pages", default="overview,checks,games,attestation", help="pages for --screenshot (also: updates, problems)")
     p.add_argument("--page", choices=("overview", "checks", "games", "updates", "problems", "attestation"), help="open the window on this page")
+    p.add_argument("--view", choices=("simple", "advanced"), help="open in this view and leave the saved choice as it is (default: the choice made with the switch in the window, simple at "
+                                                                  "first; advanced with --screenshot)")
     p.add_argument("--size", default="1280x900", help="window size WxH")
     p.add_argument("--dark", action="store_true", help="force the dark colour scheme")
     p.add_argument("--login-notice", action="store_true",
@@ -58,6 +62,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     if args.now is not None and not (args.status_file or args.testing_env_run_dir):
         p.error("--now (a fixed clock for tests) needs --status-file or --testing-env-run-dir: it would make root's "
                 "own results look current")
+    if args.screenshot and not args.view:
+        args.view = "advanced"
+    if args.view == "simple":
+        asked = [x for x in ((args.pages.split(",") if args.screenshot else []) + [args.page]) if x and x not in SIMPLE_PAGES]
+        if asked:
+            p.error(f"the simple view has no page {asked[0]}: use --view advanced")
     return args
 
 

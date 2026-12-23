@@ -2,8 +2,13 @@
 
 GTK4 + libadwaita (PyGObject) dashboard that shows the platform-integrity state measured by the TGOS policy
 engine, the last remote attestation, the current boot mode and per-game platform readiness. Its pages are Overview, All checks,
-Games, Updates (on `dev`, D-155) and Attestation. The overview also has cards for this PC's TPM, its board and BIOS, and (on `dev`) its Secure Boot
+Games, Updates (on `dev`, D-155), Problems (on `dev`, D-255) and Attestation. The overview also has cards for this PC's TPM, its board and BIOS, and (on `dev`) its Secure Boot
 certificates; they are shown only and never part of the verdict.
+
+The window has two views of the same results (on `dev`, D-325). The **simple** one is what everybody sees first: the pages Overview, Games, Updates
+and Problems, with the result, what is wrong and what to do in everyday words (`tgos.dashboard.simple`). The switch **Advanced** in the header bar shows all pages
+as described here. The choice is kept as an empty file in the user's own settings, `~/.config/tgos/dashboard-advanced`; without it the view is simple.
+`--view simple|advanced` opens one view without changing the choice. `--screenshot` draws the Advanced view unless `--view simple` is given.
 Code: `src/tgos/dashboard/` (part of the `tgos` Python package). Start: `tgos-dashboard` or
 `python3 -m tgos.dashboard`; `--dump-model` prints the view-model as JSON without GTK.
 

@@ -256,6 +256,8 @@ REMEDIATION = {
     "no_record": "Update TGOS to the newest version, restart into Protected Gaming Mode and attest again: the start of version 0.1.9 and later "
                  "writes this state into the TPM's record.",
     "mok": "Remove Machine Owner Keys that are not on the well-known list (mokutil --export writes the enrolled keys as files; sudo mokutil --delete FILE, restart, confirm on the blue screen), or move personal keys to the firmware db.",
+    "mok_unread": "The list of the enrolled Machine Owner Keys could not be read or checked, so nothing shows that all of them are well-known. Delete no key because of this. "
+                  "Restart once in the normal way; if this comes back, report it to TGOS with the output of sudo tgos status --json.",
     "bpf": "Use a kernel built with CONFIG_BPF_LSM=y and include 'bpf' in CONFIG_LSM or lsm=.",
     # Review FF3-9: no 'or systemd-boot' - K-1 accepts only shim -> an allowlisted GRUB build -> one kernel.
     "measured": "Boot through the distribution's Microsoft-signed shim and an allowlisted GRUB build, with TPM "
@@ -1308,8 +1310,7 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
             problems.append(f"IMA boot_aggregate seal {ctx.boot_seal} - post-boot PCR extension or substituted log "
                             f"cannot be excluded: {ctx.boot_seal_detail or 'PCRs 0-9 at kernel start are unproven'}")
             queue.append(("unsealed", ""))
-        tamper = REMEDIATION["tamper"] + (" The kernel must run IMA with the TPM (its first measurement, boot_aggregate, "
-                                          "seals PCRs 0-9)." if ctx.boot_seal == "missing" else "")
+        tamper = REMEDIATION["tamper"] + (IMA_NEEDED if ctx.boot_seal == "missing" else "")
 
         def remedy_for(kind: str, raw: str) -> str | None:
             if kind in ("boot", "anomaly", "seal"):
@@ -1422,7 +1423,7 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
         if not mb.mok_event_digests and shim_in_chain:
             # shim always measures its MOK lists; their absence with shim in the chain means stripped events (tpm-3)
             add(Check("SB-3", "All enrolled MOKs are well-known", FAIL, "measured",
-                      "shim verified part of the boot chain but no PCR 14 MOK measurements are present.", REMEDIATION["mok"], "EAC-1/EAC-3"))
+                      "shim verified part of the boot chain but no PCR 14 MOK measurements are present.", REMEDIATION["mok_unread"], "EAC-1/EAC-3"))
         elif not mb.mok_event_digests:
             add(Check("SB-3", "All enrolled MOKs are well-known", NA, "measured", "No shim MOK measurements (boot path without shim)."))
         else:
@@ -1430,7 +1431,7 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
             raw = ctx.mok_variables.get("MokListRT")
             if binding != "bound" or raw is None:
                 add(Check("SB-3", "All enrolled MOKs are well-known", FAIL, "measured",
-                          f"MokListRT contents not bound to the PCR 14 measurement (status: {binding}).", REMEDIATION["mok"], "EAC-1/EAC-3"))
+                          f"MokListRT contents not bound to the PCR 14 measurement (status: {binding}).", REMEDIATION["mok_unread"], "EAC-1/EAC-3"))
             else:
                 try:
                     moks = mok_certificates(raw)
@@ -1444,7 +1445,7 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
                             f"MokListRT is bound to PCR 14 but cannot be read as EFI_SIGNATURE_LISTs: {exc}")
                     add(Check("SB-3", "All enrolled MOKs are well-known", FAIL, "measured",
                               what + ". Its entries cannot be judged, so they are not shown to be well-known.",
-                              REMEDIATION["mok"], "EAC-1/EAC-3", {"unreadable": str(exc)}))
+                              REMEDIATION["mok" if too_long else "mok_unread"], "EAC-1/EAC-3", {"unreadable": str(exc)}))
                 if moks is not None:
                     # shim mirrors its built-in vendor_db/vendor_cert into MokListRT (mok.c: an ESL vendor_db is used
                     # "wholesale"), so those entries are not user-enrolled MOKs (policy-7). A leaf with role
@@ -1628,7 +1629,7 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
                   (f" The measured command line is malformed ({cmd_malformed})." if cmd_malformed else "") +
                   ("" if enforced_measured else " Enforcement is implied by Secure Boot (not an explicit boot parameter)."),
                   "" if st == PASS else REMEDIATION["unsigned_module"] if taint_unsigned and (enforced_measured or implied) else
-                  _restore(cmd, "lockdown", [p for p, there in (("lockdown=integrity", lockdown_measured in kcmd.LOCKDOWN_RANK), ("module.sig_enforce=1", sig_measured)) if not there]),
+                  (REMEDIATION["unsigned_module"] + " " if taint_unsigned else "") + _restore(cmd, "lockdown", [p for p, there in (("lockdown=integrity", lockdown_measured in kcmd.LOCKDOWN_RANK), ("module.sig_enforce=1", sig_measured)) if not there]),
                   "EAC-1"))
 
     if cmd is not None or rt_lockdown is not None:
@@ -2089,6 +2090,7 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
     return checks
 
 
+IMA_NEEDED = " The kernel must run IMA with the TPM (its first measurement, boot_aggregate, seals PCRs 0-9)."       # after REMEDIATION["tamper"], when the seal is missing
 SB5_CVES_LISTED = 20           # CVE ids SB-5's evidence lists per fix
 SB5_FLAWS_LISTED = 8           # fixes (advisories) SB-5's evidence lists (review RG81-5)
 

@@ -756,18 +756,23 @@ def test_a_failed_switch_does_not_make_false_statements_about_the_rest():
     assert "4 failed" not in W.checks_in_short(c) and "1 failed (the TPM security chip) and 9 are not proven because of that" in W.checks_in_short(c)
 
 
-def measured_by_tgos(eventlog=None, context=None, **state) -> W.Checks:
+def status_by_tgos(eventlog=None, context=None, **state) -> dict:
     """What `tgos status` says of a PC in this state, by TGOS's real policy; without a TPM, unless `eventlog` is one that was read."""
     from tgos.policy import checks as C
     from tgos.policy.wellknown import WellKnownKeys
     good = dict(kernel_release="7.2", os_id="bazzite", lockdown="integrity", lsm=["lockdown", "bpf"], sig_enforce=True, kexec_load_disabled=1, tainted=0, iommu_groups=20,
                 dmar_or_ivrs_present=True, secure_boot_efivar=1, setup_mode_efivar=0, tpm_present=True, tpm_version=2, eventlog_present=False, virtualization="none")
     rows = C.evaluate(eventlog, C.RuntimeState(**{**good, **state}), WellKnownKeys.load(), context or C.EvalContext(log_bound=None))
-    return W.read_checks({"meta": {"boot_id": "b", "generated_at": T0 - 900}, "checks": [r.to_dict() for r in rows], "verdict": C.eac_v2_verdict(rows)}, "b")
+    return {"meta": {"boot_id": "b", "generated_at": T0 - 900}, "checks": [r.to_dict() for r in rows], "verdict": C.eac_v2_verdict(rows)}
 
 
-def a_pc(log="tgos-0.1.8-protected", secure_boot=True, **state) -> W.Checks:
-    """The same for a PC with a TPM, from the event log of a TGOS 0.1.8 in the lab (tests/vectors), as the real policy judges it."""
+def measured_by_tgos(eventlog=None, context=None, **state) -> W.Checks:
+    return W.read_checks(status_by_tgos(eventlog, context, **state), "b")
+
+
+def a_pc(log="tgos-0.1.8-protected", secure_boot=True, read=measured_by_tgos, mok=None, context=None, edit=None, **state):
+    """The same for a PC with a TPM, from the event log of a TGOS 0.1.8 in the lab (tests/vectors), as the real policy judges it. `mok`: other lists of added keys.
+    `context`: what TGOS found out about the record itself (EvalContext). `edit`: changes the raw event log."""
     import test_ima_critical_data as IC
     import test_ima_seal as S
     from pm2_support import enforcement_ok
@@ -781,10 +786,12 @@ def a_pc(log="tgos-0.1.8-protected", secure_boot=True, **state) -> W.Checks:
     if not secure_boot:                                                            # the firmware checked nothing then
         raw = IC.secure_boot_off(raw)
         raw = S.rewrite(raw, {e.index: None for e in tcg.parse(raw).by_pcr(7) if e.type == tcg.EV_EFI_VARIABLE_AUTHORITY})
+    raw = edit(raw) if edit else raw
     mb = measured.interpret(tcg.parse(raw), bound_pcrs=set(REQUIRED_BOUND_PCRS), shims=WellKnownKeys.load().shims)
-    mok = {n: (VEC / log / "mok" / n).read_bytes() for n in S.MOK_NAMES}
+    mok = {n: (VEC / log / "mok" / n).read_bytes() for n in S.MOK_NAMES} if mok is None else mok
     general = dict(lockdown="none", kexec_load_disabled=0) if "general" in log else {}
-    return measured_by_tgos(mb, C.EvalContext(mode="local", log_bound=True, mok_binding=measured.bind_mok_variables(mb, mok), mok_variables=mok, boot_seal="ok"),
+    known = dict(mode="local", log_bound=True, mok_binding=measured.bind_mok_variables(mb, mok), mok_variables=mok, boot_seal="ok") | (context or {})
+    return read(mb, C.EvalContext(**known),
                             **{"eventlog_present": True, "secure_boot_efivar": int(secure_boot), **enforcement_ok(mb.kernel_cmdline.raw), **general, **state})
 
 
@@ -794,6 +801,81 @@ def test_the_real_policy_says_what_the_examples_show():
     assert set(c.failed) == {"SB-1", "SB-2", "K-1"} == {"SB-1", *c.unproven} and "enroll-secure-boot-key" in c.fixes["SB-1"] and "BitLocker" in c.fixes["SB-1"]
     c = a_pc("tgos-0.1.8-general")
     assert c.mode == "general" and {"K-3", "K-4", "IO-1"} <= set(c.failed) <= set(W.OF_THE_MODE)
+
+
+def test_what_a_restart_does_not_repair_is_named_in_general_mode_too():
+    """An added start option or a driver without a signature stands in the way of Protected Gaming Mode as well: "restart into it" alone would send a player round in a circle."""
+    from tgos.policy.checks import REMEDIATION
+    c = a_pc("tgos-0.1.8-general", tainted=1 << 13)
+    w, _text = of([entry()], checks=c)
+    assert "K-2" in c.failed and REMEDIATION["unsigned_module"] in c.fixes["K-2"] and any(t.startswith(W.PLAIN["K-2"][1]) for t in w.todo), w.todo
+    assert not any(t.startswith(W.PLAIN[i][1]) for t in w.todo for i in ("K-3", "K-4", "IO-1"))                                    # these need the restart only
+    plain = of([entry()], checks=a_pc("tgos-0.1.8-general"))[0].todo
+    assert not any(t.startswith(W.PLAIN[i][1]) for t in plain for i in W.OF_THE_MODE)
+    c = W.Checks(["TPM-1"], ["K-6"], [], {"K-6": "Remove mitigations=off from the default boot entry: sudo rpm-ostree kargs --delete=mitigations=off, then reboot."}, "general")
+    assert W._more_than_a_restart(c, "K-6") and not W._more_than_a_restart(W.Checks([], ["K-3"], [], {"K-3": REMEDIATION["lockdown"]}, "general"), "K-3")
+
+
+def test_a_driver_without_a_signature_is_seen_without_the_security_chip():
+    """The kernel itself says that it loaded one: that is not "not proven because of the TPM"."""
+    from tgos.policy.checks import REMEDIATION
+    c = measured_by_tgos(tpm_present=False, tpm_version=None, tainted=1 << 13)
+    assert "K-2" in c.failed and "K-2" not in c.unproven and c.fixes["K-2"].startswith(REMEDIATION["unsigned_module"]) and REMEDIATION["no_cmdline"] in c.fixes["K-2"]
+    assert "K-2" in measured_by_tgos(tpm_present=False, tpm_version=None).unproven
+
+
+@pytest.mark.parametrize("mok", [{}, {"MokListRT": b"changed"}])
+def test_nobody_is_told_to_delete_a_key_because_the_list_could_not_be_read(mok):
+    """Without the keys of Fedora and Universal Blue, TGOS does not start with Secure Boot on."""
+    from tgos.policy.checks import REMEDIATION
+    c = a_pc(mok=mok)
+    assert "SB-3" in c.failed and c.fixes["SB-3"] == REMEDIATION["mok_unread"] and "mokutil" not in c.fixes["SB-3"] and "Delete no key" in c.fixes["SB-3"]
+
+
+def without(pcr, which):
+    """A change of the event log: the events of this PCR for which `which` is true are gone."""
+    import test_ima_seal as S
+
+    from tgos.eventlog import tcg
+    return lambda raw: S.rewrite(raw, {e.index: None for e in tcg.parse(raw).by_pcr(pcr) if which(e)})
+
+
+def key_list(raw: bytes) -> dict:
+    """The record of the start vouches for this list of added keys, whatever is in it."""
+    return {"mok_binding": {"MokList": "bound"}, "mok_variables": {"MokListRT": raw}}
+
+
+def test_only_a_list_of_keys_that_was_read_leads_to_removing_one():
+    """The other places where the list cannot be judged: no record of it, and a list that no program can read. A list that is only too long was read: its keys can be removed."""
+    from test_audit_policy import minimal_entries
+
+    from tgos.eventlog import uefi
+    from tgos.policy.checks import REMEDIATION
+    for how in ({"edit": without(14, lambda _e: True)}, {"context": key_list(b"not a list of keys")}):
+        c = a_pc(**how)
+        assert "SB-3" in c.failed and c.fixes["SB-3"] == REMEDIATION["mok_unread"], how
+    c = a_pc(context=key_list(minimal_entries(uefi.MAX_SIGNATURE_ENTRIES + 1)))
+    assert "SB-3" in c.failed and c.fixes["SB-3"] == REMEDIATION["mok"]
+
+
+@pytest.mark.parametrize("log", ["tgos-0.1.8-protected", "tgos-0.1.8-general"])
+@pytest.mark.parametrize("context, root, why", [({"log_bound": False}, "MB-1", "without the record of the start nothing can prove it"),
+                                                ({"boot_seal": "mismatch"}, "MB-2", "the record of the start has gaps, so it proves nothing")])
+def test_what_rests_on_a_record_that_is_not_proven_is_no_finding_of_its_own(log, context, root, why):
+    """The policy takes the results back that it read from such a record. Only the record itself needs something done about it."""
+    c = a_pc(log, context=context)
+    own = [i for i in c.failed + c.open if i not in c.unproven]
+    assert root in own and set(own) - {root} <= {"K-3", "K-4", "IO-1"} and set(c.unproven.values()) == {why} and len(c.unproven) >= 8
+    assert not [i for i in own if i != root] or "general" in log                                                     # what General mode itself switches off is known all the same
+    lines = "\n".join(W.checks_section(c, "").lines)
+    assert "Not clear" not in lines and f"Not proven, because {why}: \"Secure Boot is on\" (SB-1)" in lines
+
+
+def test_a_check_is_unproven_only_when_the_one_it_rests_on_failed():
+    c = W.Checks(["TPM-1", "MB-2"], [], ["K-5"], rests={"K-5": "MB-2"})
+    assert c.unproven == {}
+    c = W.Checks([], ["TPM-1"], ["MB-1", "PM-2"], rests={"PM-2": "MB-1"})
+    assert set(c.unproven) == {"MB-1", "PM-2"} and len(set(c.unproven.values())) == 1                                # the first reason, not the one in between
 
 
 def test_after_a_reset_of_the_firmware_every_switch_is_named_with_what_to_do():
@@ -1160,11 +1242,16 @@ def test_a_year_that_nobody_can_write_ends_nothing(pc, monkeypatch, capsys):
 
 
 def test_a_log_full_of_short_starts_is_read_quickly(pc):
-    """20,000 starts took three seconds once, each start with a look at all those after it (third review)."""
-    pc.log.write_text("".join(f"[{stamp(T0 + 2 * i)}] AppID 5 adding PID 5 as a tracked process x\n[{stamp(T0 + 2 * i + 1)}] Remove 5 from running list\n" for i in range(12000)))
-    t = time.process_time()
-    found = W.sessions(pc.home)
-    assert len(found) > 9000 and [s.start for s in found] == sorted(s.start for s in found) and time.process_time() - t < 3
+    """20,000 starts took three seconds once, each start with a look at all those after it (third review). Eight times as many starts may take about eight times as long;
+    with that look it is 19 times. Compared like this, a slow machine says the same as a fast one."""
+    def took(starts: int) -> float:
+        pc.log.write_text("".join(f"[{stamp(T0 + 2 * i)}] AppID 5 adding PID 5 as a tracked process x\n[{stamp(T0 + 2 * i + 1)}] Remove 5 from running list\n" for i in range(starts)))
+        t = time.process_time()
+        found = W.sessions(pc.home)
+        t = time.process_time() - t
+        assert len(found) > starts * 3 // 4 and [s.start for s in found] == sorted(s.start for s in found)
+        return t
+    assert min(took(12000), took(12000)) < 13 * min(took(1500) for _ in range(3))
 
 
 def test_a_name_that_reads_like_a_sentence_stands_in_quotation_marks(pc):

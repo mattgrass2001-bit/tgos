@@ -1,0 +1,754 @@
+"""The simple view of the dashboard: the same results as the Advanced view, in everyday words (D-325). GTK-free; app.py draws it.
+
+It computes no status. Everything comes from the view-model that the Advanced view shows, and it keeps three promises, each with a test:
+ * it is never milder than the verdict: green only where the verdict is green, and every failed or unclear check that counts is named or counted here;
+ * an advice is never cut: a sentence of the policy engine that this module has no plain words for is shown as it is;
+ * a check, note or message that it does not know is shown in its technical words, not left out.
+The words for the checks that count are those of `tgos why` (tgos.whygame), the words for K-11, K-12, K-13 and SB-5 those of plain.py."""
+from __future__ import annotations
+
+import os
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from .. import games as _games
+from .. import whygame
+from ..policy import measured
+from ..policy.checks import BITLOCKER_NOTE, IMA_NEEDED, REMEDIATION, STATE_NOT_IN_EFFECT
+from . import plain
+from .model import CheckRow, DashboardModel, SourceView, fmt_age
+from .updates import PROJECT
+
+PAGES = ("overview", "games", "updates", "problems")       # the pages of this view; the others are for the Advanced view
+ADVANCED_MARK = Path("tgos/dashboard-advanced")            # below the settings folder: this person chose the Advanced view
+
+AGAIN = "Check now"
+TO_PROTECTED = "Restart into Protected Gaming Mode..."
+BITLOCKER = "If Windows is on this PC, first get its BitLocker recovery key (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards."
+BITLOCKER_AGAIN = "If Windows is on this PC, its BitLocker recovery key comes first here too."
+BIOS_HELP = ("The BIOS settings", "They are the PC's own settings (also called firmware setup). Restart the PC and press Del or F2 again and again right after it starts. "
+                                  "Some PCs use another key: the manual names it.")
+BLUE_HELP = ("The blue screen", "It comes once, right after the restart, and it is not a crash. Take a photo of these lines before you restart. On each of its first three screens press the down "
+                                "arrow once, then Enter: that chooses Enroll MOK, Continue and Yes. Then type universalblue and press Enter, and press Enter once more for "
+                                "Reboot. Nothing is shown while you type, and the keys are those of a US keyboard: on a French one, press Q for the letter a. If no blue screen comes, the key is "
+                                "usually there already. If you left the blue screen without choosing Enroll MOK, run the command again first.")
+BLUE_CHECKS = ("The blue screen", "It comes once, right after the restart, and it is not a crash. The command asks for a password of 8 to 16 characters first: choose one and write it down. When the "
+                                  "blue screen comes, press a key within 10 seconds, or the request is dropped. Choose \"Change Secure Boot state\" with the arrow keys. It asks for three "
+                                  "characters of your password by their numbers: type each one and press Enter. At the question \"Enable Secure Boot\" press the down arrow once for Yes, then Enter, and "
+                                  "Enter once more for Reboot. The keys are those of a US keyboard.")
+KONSOLE_HELP = ("The commands", "Open the program Konsole (the dark icon with the sign > in the bar at the bottom), type the command and press Enter. If it asks for your password, nothing is shown while you type it.")
+
+
+MODE_NAMES = {"protected": "Protected Gaming Mode", "general": "General mode"}
+MODE_WORDS = {
+    "protected": "The PC then starts in Protected Gaming Mode, the mode for games that check the PC's security.",
+    "general": "General mode is for work on the system itself. Games that check the PC's security may refuse to start in it. It lasts for one start: the next restart brings Protected Gaming Mode "
+               "back.",
+}
+ABOUT = ("It shows whether this PC meets the security requirements, as TGOS measured it on this PC. That is not a decision of an anti-cheat's maker or of a game's publisher.")
+
+
+def advanced_on(home: Path, env=os.environ) -> bool:
+    return os.path.lexists(whygame.settings_dir(home, env) / ADVANCED_MARK)
+
+
+def set_advanced(home: Path, on: bool, env=os.environ) -> None:
+    mark = whygame.settings_dir(home, env) / ADVANCED_MARK
+    if on:
+        mark.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        mark.touch(mode=0o600)
+    else:
+        mark.unlink(missing_ok=True)
+
+
+# --- what to do, in plain words (`...`: a command to type; app.py draws it in another letter) ---------------------------------------------------------------------------------------------------------------
+
+RESTART = "Restart into Protected Gaming Mode, the normal start of TGOS."
+GUIDE = f"{PROJECT}/blob/main/docs/install-and-recovery.md"
+RESTORE = ("The normal start of TGOS has lost a protection setting, and a restart alone does not bring it back. In Konsole, run `ujust tgos-restore-parameters`. "
+           "Then restart.")
+RESTORE_IF = ("Restart the PC in the normal way. If this comes back, the normal start of TGOS has lost a protection setting: in Konsole, run `ujust tgos-restore-parameters`. Then "
+              "restart.")
+IOMMU_BIOS = "Turn on the memory protection in the BIOS settings: it is called VT-d, AMD-Vi or IOMMU."
+START_FILES = "Start TGOS in the normal way, without a boot menu or start program of your own. If this stays, run `sudo bootupctl update` in Konsole, then restart."
+START_AGAIN = "Restart the PC in the normal way."
+REPORT = "If this comes back, report it to TGOS."
+PRINTED = "Add what `sudo tgos status --json` prints in Konsole."
+AFTER = f"{START_AGAIN} If this comes back, TGOS cannot rule out that a program changed the record after the start. Report it to TGOS. {PRINTED}"
+NO_RECORD = "TGOS can check this only when the problem with the record of the PC's start is solved."
+NO_CHIP = "TGOS can check this only when the security chip (TPM) works."                  # ... when that is the reason why there is no record
+BOOT_ORDER = "Restart. If this comes back, run `sudo bootupctl update` in Konsole, and check in the BIOS settings that TGOS is the first in the boot order."
+
+ENFORCE = "The PC's firmware has to enforce it."
+
+# The policy engine's fixed sentences. The key is the sentence itself: when it changes there, it is shown as it is until somebody gives it plain words here.
+SENTENCES = {
+    REMEDIATION["lockdown"]: RESTART,
+    REMEDIATION["kexec"]: RESTART,
+    REMEDIATION["iommu_restart"]: RESTART,
+    REMEDIATION["iommu"]: f"{IOMMU_BIOS} Then restart into Protected Gaming Mode, the normal start of TGOS.",
+    REMEDIATION["iommu_fw"]: f"{IOMMU_BIOS} Then restart.",
+    REMEDIATION["fw_dma"]: "The PC's firmware says that its own memory protection is off. Turn on \"Kernel DMA Protection\" or \"Pre-boot DMA Protection\" in the BIOS "
+                           "settings, and VT-d or AMD-Vi.",
+    REMEDIATION["no_cmdline"]: NO_RECORD,
+    REMEDIATION["sha256_bank"]: "The security chip works, but the PC's firmware does not record the start in the form that is needed. Turn on the \"SHA-256 PCR bank\" in the "
+                                "BIOS settings (under TPM, Security Device or Trusted Computing), or install the newest BIOS.",
+    REMEDIATION["no_log"]: "Shut the PC down fully and start it again. If this stays: check in the BIOS settings that the TPM is on and that the PC starts in UEFI mode, not CSM "
+                           "or Legacy. Then install the newest BIOS.",
+    REMEDIATION["log_mismatch"]: "Restart once, without opening the BIOS settings or a boot menu. If this comes back after every restart, the PC's own firmware has a fault: "
+                                 "install the newest BIOS. On an AMD PC that offers both, choose \"AMD fTPM\" and not \"Pluton\" in the BIOS settings.",
+    REMEDIATION["log_gap"]: "Restart once, without opening the BIOS settings or a boot menu. If this comes back after every restart, the PC's own firmware most likely leaves "
+                            "something out of the record. Install the newest BIOS. On an AMD PC that offers both, choose \"AMD fTPM\" and not \"Pluton\" in the BIOS settings. "
+                            "Report it to the PC's maker.",
+    REMEDIATION["pcrs_unreadable"]: "Check in the BIOS settings that the TPM is on, and its \"SHA-256 PCR bank\" too. Then restart.",
+    REMEDIATION["unsigned_module"]: "A driver without a valid signature was loaded since the PC started. Think of what you installed last that brings a driver of its own. In Konsole, "
+                                    "`grep -l E /sys/module/*/taint` names such a driver while it is loaded. Remove it, or the program that loads it. Then restart.",
+    REMEDIATION["secureboot"]: "In Konsole, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS does not start with "
+                               "Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys.",
+    REMEDIATION["pk_test_key"]: "The main key of this PC's Secure Boot is a test key that has been published. With it, somebody who has administrator rights on this PC could add Secure Boot "
+                                "keys of their own. Install the newest BIOS from the board's maker, or ask the maker for one that replaces this key. Until then the result stays the same: TGOS would notice a start with such a key.",
+    REMEDIATION["tpm"]: "Turn on the TPM 2.0 in the BIOS settings. It is also called Intel PTT or AMD fTPM.",
+    REMEDIATION["mok"]: "Remove the key that TGOS does not know, and only that one: without the keys of Fedora and Universal Blue, TGOS does not start with Secure Boot on. You, or a program "
+                        "such as a driver's installer, added it. In Konsole, `mokutil --export` saves all added keys as files, and `sudo mokutil --delete FILE` marks one for removal. "
+                        f"The guide shows how to find the right file, and what to do on the blue screen: {GUIDE}#73-removing-an-extra-secure-boot-key-sb-3",
+    REMEDIATION["mok_unread"]: f"{START_AGAIN} {REPORT} {PRINTED} Do not delete a key because of this.",
+    REMEDIATION["bpf"]: "Use TGOS's own kernel. If you added the start option lsm= yourself, remove it.",
+    REMEDIATION["measured"]: START_FILES,
+    REMEDIATION["tamper"]: AFTER,
+    REMEDIATION["tamper"] + IMA_NEEDED: f"{START_AGAIN} If this comes back, TGOS cannot seal the record when the system starts. A start option that was added can be the reason: "
+                                        f"`sudo rpm-ostree kargs --delete=NAME` in Konsole removes it, with the option in place of NAME. Then restart. If that does not help, report it to TGOS. {PRINTED}",
+    STATE_NOT_IN_EFFECT: f"{START_AGAIN} No setting of yours causes this. {REPORT}",
+    BITLOCKER_NOTE: BITLOCKER,
+    measured._R_ACTION_ON_PATH: BOOT_ORDER,
+    measured._R_BOOT_ATTEMPT: BOOT_ORDER,
+    measured._R_AFTER_KERNEL: AFTER,
+    measured._R_ANOMALY: f"{START_AGAIN} {REPORT} {PRINTED}",
+    measured._R_MOK_MISSING: f"{START_AGAIN} {REPORT}",
+    measured._R_PCR9: f"{START_AGAIN} {REPORT}",
+    measured._R_DEBUG_MODE: "Turn off the debug mode in the BIOS settings. While it is on, Secure Boot protects nothing.",
+    measured._R_PATH: START_FILES,
+    measured._R_DIRECT: START_FILES,
+    measured._R_NOT_GRUB: "Start TGOS through its own boot menu.",
+    measured._R_GRUB_UNLISTED: "This can happen after going back to an older version. Start the newest installed version again, or install TGOS's updates.",
+    measured._R_MOKMANAGER: "Restart once. If this comes back at every start, a request to change the Secure Boot keys is still waiting. In Konsole, `sudo mokutil --revoke-import` and "
+                            "`sudo mokutil --revoke-delete` withdraw it.",
+    measured._R_PRESHIM: "Restart once, without opening the BIOS settings or a boot menu. If this comes back at every start, another program starts before TGOS, for example from a USB "
+                         "stick or the network. Remove it, or put TGOS first in the boot order. On some business laptops the PC's own firmware starts one (Absolute or "
+                         "Computrace): turn it off in the BIOS settings, under Security. If that is not possible, this PC cannot meet the requirements.",
+    measured._R_REVOKED: "A start program or driver that Microsoft has blocked took part in this start. The Advanced view names it. Take it out of the boot order, or remove the device "
+                         "that brings it. Then run `sudo bootupctl update` and `fwupdmgr update` in Konsole, and restart.",
+    measured._R_SHIM_VALIDATION: "In Konsole, run `sudo mokutil --enable-validation`. Then restart and confirm it on the blue screen.",
+    "Boot the distribution-signed kernel through the distribution's Microsoft-signed shim and TGOS's GRUB (the boot menu entries) with Secure Boot enabled and enforced by "
+    "the firmware; a kernel or UKI started from a firmware boot entry is not accepted.":
+        f"Start TGOS through its own boot menu, with Secure Boot on. {ENFORCE}",
+    "Boot only components signed by well-known keys (see Epic's list); custom-signed boot paths are fine for the general boot entry but not for protected play.":
+        "Start TGOS with its own start files. Files that were signed with a key of your own do not count here.",
+    "Use exactly lockdown=integrity (not confidentiality) on the protected entry.":
+        "The start option lockdown=confidentiality was added to TGOS. It has to be lockdown=integrity.",
+    "Remove the listed parameters from the default (Protected Gaming Mode) boot entry with sudo rpm-ostree kargs --delete=<parameter>, then reboot.":
+        "A start option was added to TGOS that weakens the protection. The Advanced view names it. In Konsole, `sudo rpm-ostree kargs --delete=NAME` removes it. Then restart.",
+    "Boot an unchanged TGOS release in Protected Gaming Mode. An initramfs built on this PC is not the release's: `rpm-ostree initramfs --disable` (and `rpm-ostree "
+    "initramfs-etc --untrack-all`), then reboot. An encrypted disk that opens with the TPM needs none (KI-135); have its passphrase ready all the same. Name the root file "
+    "system by UUID (root=UUID=..., as TGOS's installer does) and leave out initrd=, initrdmem= and a rootfstype= other than btrfs, xfs or ext4 (D-125). A verifier must "
+    "know the release: update its TGOS package (data/reference/boot-files.json).":
+        "Use an unchanged TGOS version. If this PC builds start files of its own, stop that in Konsole: run `rpm-ostree initramfs --disable`, then "
+        "`rpm-ostree initramfs-etc --untrack-all`, then restart. If your disk is encrypted, have its passphrase ready first. The Advanced view says more.",
+    "plymouthd (the boot splash) started before the capability drop and normally exits when the login screen appears: run tgos status again after logging in.":
+        f"The start of the PC was not finished yet. Press \"{AGAIN}\".",
+    "Restore the measured sysctl values: sudo systemctl restart tgos-protected-sysctl.service, or reboot.":
+        "A program changed a protection setting after the start. Restart the PC: that sets it again.",
+    "Update TGOS: tgos 0.1.2 or later writes the boot_id this check needs, then reboot.": "Install TGOS's updates, then restart.",
+}
+# Sentences with something of this PC in them: a pattern and its plain words. What a person has to type is always kept.
+NOT_ENFORCED = ("If you do that already, the firmware may show Secure Boot as on and check nothing, as some boards of MSI do. In the BIOS settings, \"Image Execution Policy: Deny Execute\" or "
+                "\"Secure Boot Preset: Maximum Security\" is reported to help. TGOS has not tried that.")
+PATTERNS = tuple((re.compile(p, re.S), to) for p, to in (
+    (r"The default boot entry has lost [^\n]+?, and a restart does not bring it back: run ujust tgos-restore-parameters \(or sudo rpm-ostree kargs [^()]*\), then restart\.", RESTORE),
+    (r"The boot entry that was started does not have [^\n]+?\. If it was the default start of TGOS: run ujust tgos-restore-parameters \(or sudo rpm-ostree kargs [^()]*\), then "
+     r"restart\. On another distribution, add [^\n]+? to the kernel command line\.", RESTORE_IF),
+    (r"This start carries no TGOS marker\. If it was the default start of TGOS, its boot entry has lost the protected parameters: run ujust tgos-restore-parameters, then restart\.",
+     RESTORE_IF),
+    (r"Remove [^\n:]+? from the default boot entry: (?P<cmd>sudo rpm-ostree kargs [^\n]+?), then reboot\.", None),
+    (r"Remove [^\n:]+? from TGOS's boot entries: (?P<cmd>sudo rpm-ostree kargs [^\n]+?) \(spelled as 'rpm-ostree kargs' lists it\), then reboot\. TGOS never sets these parameters and "
+     r"the protected entry needs none of them\.", None),
+    (r"The parameter [^\n]+? needs quotes, and a protected start must not have any: [^\n]+? Remove it with (?P<cmd>sudo rpm-ostree kargs [^\n]+?), then reboot\. What it was for, such as "
+     r"a laptop workaround, then does not work in Protected Gaming Mode\.",
+     "A start option with quotation marks was added to TGOS, and Protected Gaming Mode allows none. In Konsole, run `{cmd}`. Then restart. If the option made something on this PC work, that "
+     "no longer works in Protected Gaming Mode."),
+    (r"Unmask the units \((?P<cmd>sudo systemctl unmask [^;)\n]+); remove any systemd\.mask= from the kernel command line\) and reboot into Protected Gaming Mode\.",
+     "A part of Protected Gaming Mode was switched off on this PC. In Konsole, run `{cmd}`. If the start option systemd.mask= was added, remove it. Then restart."),
+    (r"Reboot into Protected Gaming Mode and check `systemctl status [^`\n]+` and `journalctl -b -u tgos-protected-hardening\.service`\.",
+     f"{START_AGAIN} {REPORT}"),
+))
+OPTION = "A start option was added to TGOS that weakens the protection. In Konsole, run `{cmd}`. Then restart."
+_BY_LENGTH = sorted(SENTENCES, key=len, reverse=True)          # one sentence can stand inside a longer one
+
+
+def advice(text: str) -> tuple[str, bool]:
+    """(what to do, whether all of it is in plain words). The parts without plain words stay where they are, in full."""
+    parts: list[tuple[str, bool]] = [(text or "", False)]          # (text, it is plain already)
+
+    def swap(find, plain_words):
+        out = []
+        for s, done in parts:
+            if done:
+                out.append((s, done))
+                continue
+            at = 0
+            for start, end, m in find(s):
+                out += [(s[at:start], False), (plain_words(m), True)]
+                at = end
+            out.append((s[at:], False))
+        return [p for p in out if p[0]]
+
+    def exactly(sentence):
+        def find(s):
+            i = s.find(sentence)
+            while i >= 0:
+                yield i, i + len(sentence), None
+                i = s.find(sentence, i + len(sentence))
+        return find
+    for rx, to in PATTERNS:
+        parts = swap(lambda s, rx=rx: ((m.start(), m.end(), m) for m in rx.finditer(s)), lambda m, to=to: (to or OPTION).replace("{cmd}", m.groupdict().get("cmd") or ""))
+    for sentence in _BY_LENGTH:
+        parts = swap(exactly(sentence), lambda _m, sentence=sentence: SENTENCES[sentence])
+    all_plain = all(done or not s.strip() for s, done in parts)
+    said: list[str] = []
+    for s, _done in parts:
+        s = s.strip()
+        if s and s not in said:                                      # two checks' worth of advice can end in the same step
+            said.append(s)
+    out = " ".join(said)
+    if BITLOCKER in said or needs_the_key(out):                      # once, and before the steps: the page cannot be read in the BIOS
+        out = " ".join([BITLOCKER, *(s for s in said if s != BITLOCKER)])
+    return out, all_plain
+
+
+def needs_the_key(do: str) -> bool:
+    """A change that can make Windows ask for its BitLocker recovery key: in the BIOS settings, or of the PC's or the TPM's firmware."""
+    return "BIOS" in do or "fwupdmgr" in do or "TPM's firmware" in do
+
+
+# --- what is good to know: checks and notes that do not change the result ---------------------------------------------------------------------
+
+NEWEST_BIOS = "Install the newest BIOS from the support page of the PC's or board's maker."
+FWUPD = ("Windows Update brings it on {} PCs that also run Windows. In TGOS, run `fwupdmgr refresh` and then `fwupdmgr update` in Konsole. If that offers nothing, there is no such update for "
+         "this PC yet. A newer BIOS can bring it too.")
+FWUPD, FWUPD_KEK = FWUPD.format("most"), FWUPD.format("many")
+# (check, status): (title, what it means, what to do). A status that is missing here is shown in the check's own words.
+CHECKS = {
+    ("SB-4", "warn"): ("The PC's list of withdrawn start programs is old", "Start programs with known flaws may still run.", "Install TGOS's updates, and run `fwupdmgr update` in Konsole."),
+    ("IO-2", "warn"): ("The memory protection is not in its strictest setting", "For a short moment a device could still reach memory that it had to give back.", ""),
+    ("K-7", "fail"): ("SELinux, the guard between programs, is not active", "Somebody switched it off. A program that was taken over could then do more harm.",
+                      "If the start option selinux=0 or enforcing=0 was added to TGOS, `sudo rpm-ostree kargs --delete=NAME` in Konsole removes it. If not, write "
+                      "`SELINUX=enforcing` in the file /etc/selinux/config. Then restart. Files that were written while it was off may need new labels."),
+    ("K-8", "fail"): ("Programs lie at predictable places in memory", "That makes attacks on them easier.",
+                      "If you added the start options nokaslr or norandmaps, or changed kernel.randomize_va_space, undo that. Then restart."),
+    ("K-9", "warn"): ("Programs can see more of each other than they should", "A limit on what programs may read of each other and of the system is not set.",
+                      "Protected Gaming Mode sets these limits. If you are in it, restart."),
+    ("CPU-1", "fail"): ("A protection of the processor is missing", "The processor does not have it, or it is switched off.", "If you added the start options nosmep or nosmap, remove them."),
+    ("SB-2", "warn"): ("A device was checked with a key of its own kind", "At the start, the PC checked a device, for example a graphics card, with a key that is not one for starting systems. "
+                       "The start of TGOS itself is in order, so TGOS does not count it. Epic has not said whether it accepts that.", ""),
+    ("K-6", "warn"): ("A start option was added to TGOS", "It does not count in the result. The Advanced view names it and says what it does.",
+                      "If you do not need it, `sudo rpm-ostree kargs --delete=NAME` in Konsole removes it. Then restart."),
+}
+# The warnings about the TPM, the board and its certificates, by the id of the note (tpminfo, ekroca, boardinfo, sbcerts).
+NOTES = {
+    "SOFTWARE-TPM": ("The security chip looks like a software one", "It names a maker (IBM) whose code imitated chips use. TGOS saw no virtual machine, so it counts it like a real chip. "
+                     "Only a remote check of its certificate can tell.", ""),
+    "AMD-FTPM-ATTEST": ("The security chip's firmware has a known problem", "On Windows it can fail when a game checks it, and the game may then turn off features such as ranked play. Whether "
+                        "it also fails on Linux is not known.", NEWEST_BIOS),
+    "INTC-302-303": ("The security chip's firmware may be too old for a game", "Activision says that it may need an update for Call of Duty.", NEWEST_BIOS),
+    "ST-TPM-FAIL": ("The security chip's firmware has a known flaw", "It can give away a secret key by how long it takes to answer (TPM-Fail).", "Get the update of the TPM's firmware from the PC's maker."),
+    "ROCA": ("The security chip has a weak key", "With enough computing power somebody could make software pass as this chip (ROCA), so an anti-cheat may refuse it. No update repairs a key that was "
+             "made at the factory.", "Ask the maker of the PC or of the chip for a replacement."),
+    "PREBOOT-DMA": ("This BIOS is missing a security fix", "The maker names this kind of board: a device in the PC could read and change memory before the system starts. Riot's Vanguard may ask for "
+                    "the update before VALORANT starts.", f"{NEWEST_BIOS} Then turn on the setting that the Advanced view names."),
+    "THIRD-PARTY-CA": ("This PC lets only Windows start with Secure Boot on", "TGOS would not start then.", "In the BIOS settings, look for \"Allow Microsoft 3rd Party UEFI CA\" or a similar name, and turn it "
+                       "on."),
+    "UEFI-CA-2023": ("A newer Secure Boot certificate is missing", "TGOS starts today. A future version may not start on this PC while Secure Boot is on.", FWUPD),
+    "KEK-2023": ("A newer key for Secure Boot updates is missing", "Without it, this PC may no longer get security updates for Secure Boot.", FWUPD_KEK),
+    "DBX-UEFI-CA": ("This PC's firmware may refuse to start TGOS", "Its list of blocked programs names a certificate that TGOS's start is signed with. With Secure Boot on, TGOS may not start.",
+                    "The Advanced view says what can be done, and what speaks against it."),
+    "DBX-PCA-2011": ("Windows may not start on this PC with Secure Boot on", "The PC blocks the old signature of Windows' start program and does not know the new one. TGOS is not affected.",
+                     "The Advanced view says more."),
+    "DBX-OLD": ("The PC's list of blocked start programs is out of date", "Old start programs with known flaws can still run here with Secure Boot on, and malware could use them.", FWUPD),
+}
+NOT_OUT_YET = "was not out yet"                                                       # boardinfo.flaw_note: no update for this board when the maker was last asked
+ADD_STRICT = "Add iommu.strict=1 (Protected Gaming Mode sets it)."                 # the policy engine's advice for IO-2; what it means depends on the mode
+STRICT_IN_GENERAL = "Restart into Protected Gaming Mode: it uses the strictest setting."
+DETAILS = re.compile(r"\b([Tt])he details\b")                                          # plain.py stands above the Advanced view's own details; here they are one switch away
+CODES = re.compile(r" \((?:[A-Z]+-\d+(?:, | and |))+\)")                              # " (K-3, K-5 and IO-1)"
+ATTENTION_ANYWAY = ("SB-1", "TPM-1")      # a warning about a check that counts and holds, and that somebody should do something about
+
+
+@dataclass
+class Item:
+    """One line of the page."""
+    look: str                    # pass | fail | warn | unknown | n/a: the icon
+    title: str
+    text: str = ""
+    do: str = ""                 # what to do about it
+    code: str = ""               # the check's name in the Advanced view and in the help pages
+
+    @property
+    def said(self) -> str:
+        return "\n".join(x for x in (self.text, self.do) if x)
+
+
+@dataclass
+class SimpleView:
+    look: str
+    title: str
+    text: str
+    button: str = ""                                          # "" | "refresh" | "protected"
+    attention: list[Item] = field(default_factory=list)       # what is wrong or unclear, and what to do
+    help: list[tuple[str, str]] = field(default_factory=list)       # how to do it: (what, how)
+    parts: list[Item] = field(default_factory=list)           # what was checked, in five lines
+    notes: list[Item] = field(default_factory=list)           # what does not change the result
+    virtual: str = ""                                         # the line above the page in a virtual machine
+    old: str = ""                                             # ... when the result is missing or old
+    mode: str = ""                                            # protected | general | unmarked | unknown: see mode_of
+
+
+def rows_of(m: DashboardModel) -> dict[str, CheckRow]:
+    out: dict[str, CheckRow] = {}
+    for g in m.groups:
+        for r in g.rows:
+            out.setdefault(r.id, r)
+    return out
+
+
+def checks_of(m: DashboardModel) -> whygame.Checks:
+    """The checks that count, as `tgos why` groups them, from the rows on the page and the verdict: what either calls failed or open is so here."""
+    v, by, c = m.verdict, rows_of(m), whygame.Checks()
+    failing, unclear = {f["id"] for f in v.failing}, {*v.not_evaluated, *v.unknown}
+    for i in dict.fromkeys([*v.gating, *failing, *v.not_evaluated, *v.unknown]):
+        r = by.get(i)
+        st = "unknown" if r is None else r.status
+        if i in failing or st == "fail":
+            c.failed.append(i)
+        elif i in unclear or st == "unknown":
+            c.open.append(i)
+        elif st in ("pass", "warn"):
+            c.passed.append(i)
+            if st == "warn":
+                c.warned.append(i)
+        if r is not None and r.remediation and st != "pass":
+            c.fixes[i] = r.remediation
+            if i in c.failed and r.basis != "runtime" and REMEDIATION["no_cmdline"] in r.remediation and REMEDIATION["unsigned_module"] not in r.remediation:
+                c.blind.append(i)
+        if r is not None and i in c.open and (rests := whygame.RESTS_ON.match(r.detail)):
+            c.rests[i] = rests[1]
+    c.mode, c.virtual = mode_of(m), bool(v.virtual or v.state == "met_on_virtual_tpm")
+    return c
+
+
+def mode_of(m: DashboardModel) -> str:
+    """The mode of this start. "unknown" when the record is not proven and its mark is not General mode's: the Advanced view then says "Unmarked", and a page of plain words
+    must not turn that into "this PC did not start in Protected Gaming Mode". A mark of General mode is believed: it promises nothing."""
+    return "unknown" if m.mode.current == "unmarked" and m.mode.status == "unknown" else m.mode.current
+
+
+def todo(fix: str) -> str:
+    said, all_plain = advice(fix)
+    return "" if not said else f"What to do: {said}" if all_plain else f"What to do, in technical words: {said}"
+
+
+def _technical(detail: str) -> str:
+    return f"In technical words: {detail}" if detail else ""
+
+
+def _bare(name: str) -> str:
+    return re.sub(r" \([^()]*\)", "", name)                          # without the technical name in brackets
+
+
+def _named(i: str, by: dict[str, CheckRow], good: bool) -> str:
+    if i in whygame.PLAIN:
+        return _bare(whygame.PLAIN[i][0 if good else 1])
+    return by[i].title if i in by else f"The check {i}"
+
+
+# Titles that say more than the check's own, by the advice that goes with them.
+BY_ADVICE = {
+    REMEDIATION["unsigned_module"]: "A driver without a valid signature was loaded",
+    REMEDIATION["mok_unread"]: "The keys that were added to Secure Boot could not be read",
+}
+
+
+ONE_KEY = ("Remove the key that TGOS does not know, and only that one:", "added it.", "the right file,")
+KEYS = ("Remove the keys that are named here, and only those:", "added them.", "the right files,")
+TOO_MANY_KEYS = ("Remove added keys that you do not need, but never those of Fedora and Universal Blue:", "added them.", "the right files,")
+
+
+def _keys(r: CheckRow, do: str) -> tuple[str, str, str]:
+    """(title, text, what to do) for unknown Secure Boot keys (SB-3): a person has to find the ones to remove among those that must stay."""
+    names = r.evidence.get("not_well_known") if isinstance(r.evidence, dict) else None
+    names = [whygame.clean(n, 120) for n in names if isinstance(n, str)] if isinstance(names, list) else []
+    if len(names) == 1:
+        return "A key was added to Secure Boot that TGOS does not know", f"Its name: {names[0]}.", do
+    for one, more in zip(ONE_KEY, KEYS if names else TOO_MANY_KEYS):
+        do = do.replace(one, more)
+    if names:
+        total = r.evidence.get("not_well_known_count")
+        left = total - len(names) if isinstance(total, int) else 0
+        return "Keys were added to Secure Boot that TGOS does not know", f"Their names: {'; '.join(names)}{f'; and {left} more' if left > 0 else ''}.", do
+    return "TGOS could not judge the keys that were added to Secure Boot", _technical(r.detail), do
+
+
+def _finding(i: str, c: whygame.Checks, by: dict[str, CheckRow]) -> Item:
+    fix = c.fixes.get(i, "")
+    do, detail = todo(fix), _technical(by[i].detail) if i in by else ""
+    if i in c.failed:
+        said = "Only TGOS asks for this: no anti-cheat is known to." if i in whygame.OWN else "" if do and i in whygame.PLAIN else detail
+        title = next((t for sentence, t in BY_ADVICE.items() if sentence in fix), _named(i, by, False))
+        if i in by and ENFORCE in do and (by[i].evidence or {}).get("db_authority_before_shim") is False:         # the firmware did not check TGOS's first program
+            do = f"What to do: {BITLOCKER} {do.removeprefix('What to do: ')} {NOT_ENFORCED}"
+        if i in by and REMEDIATION["mok"] in fix:
+            title, said, do = _keys(by[i], do)
+        return Item("fail", title, said, do, i)
+    if i in c.warned:
+        return Item("warn", whygame.WARNED.get(i, _named(i, by, True)), "" if do else detail, do, i)
+    return Item("unknown", f"Could not be checked: \"{_named(i, by, True)}\"", "" if do else detail, do or f"What to do: Press \"{AGAIN}\". If this stays, restart the PC.", i)
+
+
+def _in_order(ids: list[str]) -> list[str]:
+    first = [i for i in whygame.SHORT if i in ids]                   # what a person can know and change comes first
+    return first + [i for i in ids if i not in first]
+
+
+def _off(i: str, c: whygame.Checks) -> bool:
+    """General mode itself switched this protection off, and a restart into Protected Gaming Mode is all that it needs. A start option that somebody added, or a
+    driver without a signature, is not that: it needs its own line, because the restart would not help."""
+    return c.mode == "general" and i in c.failed and i in whygame.OF_THE_MODE and bool(c.fixes.get(i)) and not whygame._more_than_a_restart(c, i)
+
+
+def _here(text: str) -> str:
+    """A text of the Advanced view that names its button "Refresh"."""
+    return re.sub(r"\bRefresh\b", f"\"{AGAIN}\"", text)
+
+
+def _message(n, here: bool) -> Item:
+    """One of the model's messages. `here`: the page is about this PC, so there is a button to check it."""
+    look, again = {"error": "fail", "warning": "warn"}.get(n.level, "unknown"), f"What to do: Press \"{AGAIN}\". If this comes back, restart the PC." if here else ""
+    if n.kind == "refused":
+        return Item(look, "TGOS found a result that it does not trust", f"The system did not write it, so it is not shown. {_technical(_here(n.text))}", again)
+    if n.kind == "unreadable":
+        return Item(look, "The saved result cannot be read", _technical(_here(n.text)), again)
+    return Item(look, _here(n.text))
+
+
+def attention(m: DashboardModel, c: whygame.Checks, by: dict[str, CheckRow]) -> tuple[list[Item], int, int]:
+    """(the lines, how many of them are findings about this PC's checks, how many protections General mode has switched off)."""
+    out = [_message(n, m.source.kind not in ("file", "testing")) for n in m.notices if n.kind not in ("stale", "no_status")]
+    unproven = c.unproven
+    roots = [i for i in _in_order(c.failed + c.open) if i not in unproven]
+    off = [i for i in roots if _off(i, c)]
+    absent = [i for i in roots if i not in by and i not in c.failed]
+    found = [_finding(i, c, by) for i in roots if i not in off and i not in absent]
+    if absent and (by or m.verdict.available):                       # nothing measured yet: the page says that once, at its top
+        found.append(Item("unknown", f"{counted(len(absent), 'check has', 'checks have')} no result",
+                          f"The last check says nothing about {whygame.words(whygame.short(absent, 99) or absent)}.", f"What to do: Press \"{AGAIN}\"."))
+    found += [_finding(i, c, by) for i in _in_order(c.warned) if i in ATTENTION_ANYWAY and not (i == "TPM-1" and c.virtual)]
+    pm = by.get("PM-1")
+    if c.mode == "unmarked" and pm is not None and "PM-2" not in roots:                 # not "unknown": then the line about the record says it
+        found.insert(0, Item("warn", "The PC did not start in Protected Gaming Mode", "" if pm.remediation else _technical(pm.detail), todo(pm.remediation), "PM-1"))
+    count, seen, key = len(found), set(), False
+    for x in found:                                                  # one step often helps with several of them
+        if "TPM-1" in c.failed:
+            x.do = x.do.replace(NO_RECORD, NO_CHIP)
+        if x.do and x.do in seen:
+            x.do = "What to do: the same step as above."
+            continue
+        seen.add(x.do)
+        if key:
+            x.do = x.do.replace(BITLOCKER, BITLOCKER_AGAIN)
+        key = key or BITLOCKER in x.do
+    for why in dict.fromkeys(unproven.values()):
+        ids = [i for i, w in unproven.items() if w == why]
+        found.append(Item("unknown", f"{len(ids)} more {'check has' if len(ids) == 1 else 'checks have'} no proof yet",
+                          f"The reason: {why}. Solve that first, then check again. The Advanced view names {'it' if len(ids) == 1 else 'them'}."))
+    return out + found, count, len(off)
+
+
+PARTS = (
+    ("Secure Boot", ("SB-1", "SB-2", "SB-3"), "It is on, and only software signed with well-known keys started this PC."),
+    ("Security chip (TPM)", ("TPM-1", "MB-1", "MB-2"), "It is there, and it recorded how this PC started."),
+    ("The system's core (kernel)", ("K-1", "K-2", "K-3", "K-4", "K-5", "K-6", "K-10"), "It is signed, and locked against changes while the PC runs."),
+    ("Memory protection", ("IO-1",), "It is on: devices cannot read the PC's memory freely."),
+    ("Protected Gaming Mode", ("PM-2",), "It is on."),
+)
+
+
+MODE_OFF = {"general": "It is off: this is General mode.", "unmarked": "It is off: the PC did not start in it."}
+
+
+def parts(m: DashboardModel, c: whygame.Checks, by: dict[str, CheckRow]) -> list[Item]:
+    if not by:
+        return []
+    out, unproven = [], c.unproven
+    for title, ids, good in PARTS:
+        if "SB-1" in ids and "K-1" not in c.passed:                  # a firmware can show Secure Boot as on and check nothing: K-1 notices that
+            good = "It is on."
+        failed, unclear = [i for i in ids if i in c.failed and i not in unproven], [i for i in ids if i in c.open or i in unproven]
+        if ids == ("PM-2",) and not failed and all(i in unproven for i in unclear) and c.mode != "protected":
+            out.append(Item("warn" if c.mode in MODE_OFF else "unknown", title, MODE_OFF.get(c.mode, "TGOS cannot tell whether it is on.")))
+        elif failed:
+            off = all(_off(i, c) for i in failed)
+            out.append(Item("fail", title, "It is not fully protected in General mode." if off else "It needs your attention: see above."))
+        elif unclear:
+            out.append(Item("unknown", title, "It could not be checked: see above."))
+        elif not any(i in c.passed for i in ids):
+            out.append(Item("n/a", title, "This kind of PC does not need it."))
+        elif any(i in c.warned for i in ids):
+            virtual = "TPM-1" in ids and c.virtual
+            out.append(Item("warn", title, "It is a virtual one, not a real chip." if virtual else f"{good} There is a note about it on this page."))
+        else:
+            out.append(Item("pass", title, good))
+    return out
+
+
+def _known(entry: tuple[str, str, str], look: str, code: str = "", bitlocker: bool = False) -> Item:
+    title, text, do = entry
+    if bitlocker or needs_the_key(do):
+        do = f"{BITLOCKER} {do}".strip()
+    return Item(look, title, text, f"What to do: {do}" if do else "", code)
+
+
+def notes(m: DashboardModel, c: whygame.Checks, by: dict[str, CheckRow]) -> list[Item]:
+    out, taken_back = [], 0
+    counting = {*c.passed, *c.failed, *c.open}
+    for r in by.values():
+        look = r.shown or r.status
+        if look not in ("fail", "warn", "unknown") or r.id in ("PM-1",) or (r.id == "VIRT-1" and m.platform.is_virtual):       # said above, in words of their own
+            continue
+        if r.id in counting and (r.id not in c.warned or r.id in ATTENTION_ANYWAY):
+            continue
+        if r.status == "unknown" and whygame.RESTS_ON.match(r.detail):         # the line about the record of the start says why
+            taken_back += 1
+        elif r.plain:                                                # the words of plain.py; the names of checks stand beside a line here, not in it
+            out.append(Item(look, r.plain_title.replace(f" ({r.id})", ""), CODES.sub("", DETAILS.sub(r"\1he Advanced view's details", r.plain)), "", r.id))
+        elif (r.id, r.status) == ("IO-2", "warn"):
+            title, text, _ = CHECKS["IO-2", "warn"]
+            fix = r.remediation if r.remediation != ADD_STRICT else ""
+            out.append(Item(look, title, text, todo(fix) if fix else f"What to do: {STRICT_IN_GENERAL if c.mode == 'general' else RESTORE_IF}", r.id))
+        elif (r.id, r.status) in CHECKS:
+            out.append(_known(CHECKS[r.id, r.status], look, r.id))
+        else:
+            out.append(Item(look, r.title, _technical(r.detail), todo(r.remediation), r.id))
+    if taken_back:
+        out.append(Item("unknown", f"{counted(taken_back, 'other check has', 'other checks have')} no proof either", f"The reason is the same record of the start. The Advanced view names {'it' if taken_back == 1 else 'them'}."))
+    for view in (m.tpm, m.board, m.secure_boot_certs):
+        for n in view.notes:
+            if n["level"] == "warn":
+                known = NOTES.get(n["id"])
+                if known and NOT_OUT_YET in n["text"]:
+                    known = (known[0], known[1], f"{known[2]} The maker said in December 2025 that the update for this board was not out yet: look whether it is out now.")
+                out.append(_known(known, "warn", bitlocker=BITLOCKER_NOTE in n["text"]) if known else Item("warn", "A note about this PC's hardware", n["text"]))
+    a = m.attestation
+    if not a.not_set_up:
+        run = a.last_run if isinstance(a.last_run, dict) else {}
+        failed = f" The last try did not work: {run.get('error')}." if run and not run.get("ok") else ""
+        out.append(Item(a.status, "The remote check of this PC", f"{a.headline}{failed} The Advanced view has the details, on the page Attestation."))
+    rank = {"fail": 0, "warn": 1, "unknown": 2}
+    return sorted(out, key=lambda x: rank.get(x.look, 3))
+
+
+NOT_USABLE = "The result of the last check cannot be used."
+NONE_YET = "This PC has not been checked yet."
+MEANS = ("They are what Epic publishes for Easy Anti-Cheat on Linux{own}. This is TGOS's result, not Epic's: whether a game runs here is still decided by its "
+         "publisher. The page Games says more.")
+
+
+def never(m: DashboardModel) -> bool:
+    """No result at all yet, and not one that was refused or could not be read."""
+    return m.source.kind == "none" and not any(n.kind in ("refused", "unreadable") for n in m.notices)
+
+
+def old_words(m: DashboardModel) -> str:
+    """Why the result is old or missing, in plain words. How old it is stands in the line that a window left open keeps right (checked_text)."""
+    s = m.source
+    if s.kind == "none":
+        return NONE_YET if never(m) else NOT_USABLE
+    if not s.stale:
+        return ""
+    return ("The last security check is from before the last restart." if "different boot" in s.stale_reason else
+            "The last security check is old." if s.age_seconds is not None and s.age_seconds > 0 else "Nobody can say when the last security check was made.")
+
+
+def checked_text(s: SourceView, now: float) -> str:
+    """The small line that says how old the result is at `now`."""
+    if s.kind == "none":
+        return ""
+    if s.kind in ("file", "testing"):
+        return "These results come from a file, not from this PC."
+    if s.generated_at is None:
+        return "Nobody can say when this was measured."
+    age = now - s.generated_at
+    return f"Last checked {fmt_age(age)} ago." if age >= 0 else f"Last checked at {s.generated_at_text}."
+
+
+def counted(n: int, one: str, many: str) -> str:
+    return f"{n} {one if n == 1 else many}"
+
+
+def build(m: DashboardModel) -> SimpleView:
+    v, s, by = m.verdict, m.source, rows_of(m)
+    c = checks_of(m)
+    vm = c.virtual or bool(m.platform.is_virtual)
+    todo_list, count, off = attention(m, c, by)
+    look = "fail" if c.failed else "unknown" if c.open and v.status == "pass" else v.status       # the rows and the verdict could disagree: the worse of them counts
+    out = SimpleView(look, "", "", attention=todo_list, parts=parts(m, c, by), notes=notes(m, c, by), virtual=whygame.VIRTUAL if vm else "", old=old_words(m), mode=c.mode)
+    pc, old = ("virtual machine" if vm else "PC"), s.stale
+    other = s.kind in ("file", "testing") or v.untrusted_source
+    this = f"The {pc} in this file" if other else f"This {pc}"
+    last = " when it was last checked" if old else ""
+    met = v.state in ("met", "met_on_virtual_tpm") and not (c.failed or c.open)
+    own = sum(i in whygame.OWN for i in c.passed)
+    needs = f"{counted(count, 'thing needs', 'things need')} your attention: see below." if count else ""
+    refuse = "Until then, games that check this may refuse to start."
+    if not v.available:
+        none, told = not by and never(m), any(n.kind in ("refused", "unreadable") for n in m.notices)
+        out.title = "This PC has not been checked yet" if none else NOT_USABLE.rstrip(".")
+        out.text = ("" if other else f"Press \"{AGAIN}\". It takes a few seconds.") + ("" if none or told else f" In technical words: {_here(v.note)}") + (f" {needs}" if needs and not none else "")
+        out.button = "refresh"
+    elif met:
+        out.title = f"{this} {'passed the checks' if vm else 'met the security requirements' if old else 'meets the security requirements'}{last}"
+        out.text = f"It passed all {len(c.passed)} security checks that count. {MEANS.format(own=f', and {own} more that only TGOS asks for' if own else '')}"
+        if vm:
+            out.text = f"It passed all {len(c.passed)} security checks that count. That describes the virtual machine, not a real PC."
+        if old:
+            out.text, out.button = "Something may have changed since then. Check now to see how it is today.", "refresh"
+        elif count:
+            out.text += f" {needs}"
+    elif v.state not in ("met", "met_on_virtual_tpm", "not_met"):
+        out.title, out.button = NOT_USABLE.rstrip("."), "refresh"
+        out.text = f"TGOS does not know this result: {v.state}. {needs}".strip()
+    elif c.mode == "general":
+        out.title = f"{this} {'was' if old else 'is'} in General mode{last}"
+        out.text = (f"In this mode {counted(off, 'protection is', 'protections are') if off else 'some protection is'} off, so it does not meet the security requirements, and games that check "
+                    f"them may refuse to start. {needs + ' Then restart' if count else 'Restart'} into Protected Gaming Mode to play them.")
+        out.button = "refresh" if old else "protected"
+    elif c.failed:
+        out.title = f"{this} {'did' if old else 'does'} not meet the security requirements{last}"
+        out.text, out.button = f"{needs} {refuse}".strip(), "refresh"
+    else:
+        out.title = f"{this} could not be checked completely"
+        out.text, out.button = f"{needs} What is not proven counts as not met. {refuse}".strip(), "refresh"
+    if old:
+        out.text = f"{out.old} {out.text}"
+    if other:
+        out.button, out.look = "", "unknown" if out.look == "pass" else out.look
+        out.text = f"You are looking at a file, not at this PC. {out.text}"
+    said = " ".join(x.said for x in out.attention + out.notes)
+    out.help = [h for h, there in ((KONSOLE_HELP, "Konsole" in said), (BLUE_HELP, "enroll-secure-boot-key" in said), (BLUE_CHECKS, "--enable-validation" in said), (BIOS_HELP, "BIOS settings" in said)) if there]
+    return out
+
+
+# --- the page Games ---------------------------------------------------------------------------------------------------------------------------
+
+GAMES_INTRO = ("Whether a game with anti-cheat runs on Linux is decided by its publisher. This page says what TGOS knows about each game. It is no promise that a game lets you play. "
+               "Proton, which some lines name, is the part of Steam that runs Windows games on Linux.")
+HEADLINES = {"verified": "Played on TGOS", "open": "Opened for Linux, not tried by TGOS", "pending": "Not on Linux yet", "windows": "Windows only", "unknown": "Not known"}
+KINDS = {
+    "verified": "A whole match was played on a TGOS PC and recorded.",
+    "open": "The publisher has opened a way to play it on Linux. TGOS has no record of a whole match.",
+    "pending": "The anti-cheat could run on Linux, but the publisher has not turned it on, or only for Valve's SteamOS. Play these games on Windows.",
+    "windows": "The anti-cheat runs on Windows only.",
+    "unknown": "What TGOS found is missing or does not agree, so TGOS makes no claim.",
+}
+KIND_LOOK = {"verified": "pass", "open": "unknown", "pending": "fail", "windows": "fail", "unknown": "unknown"}       # what a player can do with it; only a recorded match is green
+
+
+def game_advice(text: str, button: str) -> str:
+    """`button`: what the page Overview offers (SimpleView.button). A restart is not promised where that page says that it does not help."""
+    for a, b in ((_games.SEE_STATUS_HERE, "the page Overview shows whether this PC meets what it checks"),
+                 (f"restart into Protected Gaming Mode first ({_games.SWITCH_HERE})", "restart into Protected Gaming Mode first (the button is on the page Overview)" if button == "protected" else
+                  "the page Overview says what to do"),
+                 ("opened a Linux path for this game's anti-cheat", "turned on Linux for this game's anti-cheat")):
+        text = text.replace(a, b)
+    return text
+
+
+def game_text(gm, v: SimpleView) -> str:
+    """What to know about one game, with what this PC lacks for it."""
+    text = gm.advice if v.mode != "unknown" else gm.advice.replace(_games.NOT_PROTECTED.format("not Protected Gaming Mode"), "")        # nobody can say that then
+    text = game_advice(text, v.button)
+    if gm.advice_kind in ("verified", "open") and gm.platform.required:
+        if gm.platform.state == "not_satisfied":
+            text += f" {'When it was last checked, this PC did not meet it' if v.old else 'Right now this PC does not meet it'}: see the page Overview."
+        elif gm.platform.state == "not_evaluated":
+            text += " Whether this PC meets it is not known right now: see the page Overview."
+        elif gm.virtual_platform:
+            text += " This is a virtual machine, which its anti-cheat may refuse."
+    return text
+
+
+def game_headline(gm) -> str:
+    """The Advanced view's headline of a kind in words of this view; one of its own ("SteamOS only") stays."""
+    return HEADLINES[gm.advice_kind] if gm.advice_headline == _games.HEADLINE[gm.advice_kind] else gm.advice_headline
+
+
+def all_games(items, v: SimpleView) -> list[tuple[Item, list[Item]]]:
+    """Every game of TGOS's list, by what is known about it."""
+    out = []
+    for kind in _games.ORDER:
+        those = [gm for gm in items if gm.advice_kind == kind]
+        if those:
+            out.append((Item(KIND_LOOK[kind], f"{HEADLINES[kind]} ({len(those)})", KINDS[kind]),
+                        [Item("", gm.title + ("" if gm.advice_headline == _games.HEADLINE[kind] else f": {gm.advice_headline}"), game_text(gm, v)) for gm in sorted(those, key=lambda g: g.title.lower())]))
+    return out
+
+
+# --- the page Problems ------------------------------------------------------------------------------------------------------------------------
+
+_KNOWN = re.compile("|".join([*(re.escape(x.strip()) for x in _BY_LENGTH), *(rx.pattern.replace("(?P<cmd>", "(?:") for rx, _to in PATTERNS)]), re.S)
+
+
+def report_line(line: str) -> tuple[str, str]:
+    """One line of a saved report (tgos.problems), which quotes the policy engine: (what stays as it is, its advice in this view's words)."""
+    for good, bad in whygame.PLAIN.values():
+        for name in (good, bad):
+            line = line.replace(name, _bare(name))
+    m = _KNOWN.search(line)
+    return (line, "") if m is None else (line[:m.start()], advice(line[m.start():])[0])
+
+
+def report_lines(lines: list[str]) -> list[tuple[str, str]]:
+    """All lines of a section. A report cuts a long line after a sentence (whygame.in_lines), and an advice can be longer than one line: its parts are read together."""
+    out, i = [], 0
+    while i < len(lines):
+        n = 1
+        for more in range(2, 5):
+            whole = " ".join(lines[i:i + more])
+            if i + more <= len(lines) and any(m.start() < len(lines[i]) and m.end() > len(" ".join(lines[i:i + more - 1])) + 1 for m in _KNOWN.finditer(whole)):
+                n = more
+                break
+        out.append(report_line(" ".join(lines[i:i + n])))
+        i += n
+    return out
+
+
+# --- when a button did not work ---------------------------------------------------------------------------------------------------------------
+
+DID_NOT_WORK = {
+    "check": f"The check did not finish. Restart the PC and try again. {REPORT}",
+    "protected": "Changing the mode did not finish. Restart the PC in the normal way. Then this window shows in which mode it started.",
+    "general": f"Changing the mode did not finish. Restart the PC and try again. {REPORT}",
+}
+BLOCKED = ("The PC did not restart: another program does not allow it right now, for example because it installs new firmware. Do not switch the PC off. Wait until that is finished, then try "
+           "again.")
+WHY_NOT = {                                                          # actions.Outcome.why
+    "cancelled": "The question for the password was cancelled, so nothing was done.",
+    "not here": "The system did not allow it. Only somebody who is signed in at this PC itself may do this.",
+    "password": "The system did not allow it. It needs the password of an administrator of this PC. Try again, and type it carefully.",
+    "blocked": f"{BLOCKED} Nothing was changed.",
+    "armed": f"{BLOCKED} General mode stays chosen for the next start. If you do not want that, run `sudo tgos mode protected` in Konsole.",
+}
+RESTARTS = "The PC restarts now."
+
+
+def did_not_work(what: str, why: str, message: str) -> str:
+    """The text of the window that opens then. `what`: check | protected | general."""
+    return WHY_NOT["cancelled"] if why == "cancelled" else f"{WHY_NOT.get(why) or DID_NOT_WORK[what]}\n\n{_technical(message)}".strip()
