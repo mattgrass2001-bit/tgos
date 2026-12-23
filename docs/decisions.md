@@ -210,6 +210,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-232](#d-232) | The base's rule that keeps HDMI and DisplayPort sound awake stays as Bazzite has it | accepted, for the version after 0.1.9 | 2026-12-22 |
 | [D-233](#d-233) | 0.1.10 is made on Bazzite 45.20261221 with kernel 7.3.9 now: without the driver for Fanatec wheels, and with a freeze on some ASUS boards named at the top of its notes | accepted | 2026-12-22 |
 | [D-234](#d-234) | greenboot's health check starts after TuneD, so that TuneD does not wait for the lock of greenboot's way back | accepted, for the version after 0.1.9 | 2026-12-22 |
+| [D-281](#d-281) | Work on a PC that people use has a memory limit that the kernel enforces: `tools/capped.sh` for commands, 7 GiB for the lab, no lab during a game, and the project's programs go first | accepted | 2026-12-22 |
 | [D-238](#d-238) | The walk that gives files fs-verity goes by inode, rests after each sync and fits its portions to the disk | accepted, for the version after 0.1.9; VIRTUAL | 2026-12-22 |
 
 ## Records
@@ -434,7 +435,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Decision:** everything that `lab/*.sh` needs runs in one rootful podman container with systemd and Fedora 45
   (`lab/host-container.sh`, [Containerfile](../lab/host-container/Containerfile)). Nothing is installed on the PC. The
   container gets the KVM, tun, fuse and loop devices only, not the disks or the TPM; a private network behind NAT; a
-  read-only `/sys`; and by default at most 70 % of the PC's memory. It needs root (`sudo lab/host-container.sh ...`).
+  read-only `/sys`; and by default at most 70 % of the PC's memory. (*Later, [D-281](#d-281):* 7 GiB, or 70 % when that is less.) It needs root (`sudo lab/host-container.sh ...`).
   The PC stays in Protected Gaming Mode while the lab runs.
 - **Rejected alternatives and why:** installing the lab's tools on the PC: its `/usr` is read-only and it is in daily
   use ([lab record](../evidence/fixes/real-pc/lab/README.md)). The WSL lab: the PC runs TGOS now (E-066).
@@ -6664,3 +6665,28 @@ does (2026-12-22)**
   5. Walk only while nobody uses the PC. A gaming PC may have no such time, and its protected starts would stay unpinned.
 - **Consequences:** the walk keeps the names and inodes of all files in memory while it runs, about 53 MiB for 200,000 files; the unit's `MemoryHigh` is 512 MiB. Until it is done a protected start is not pinned (K-11), as before.
 - **Evidence:** E-487, [record](../evidence/fixes/verity-pacing/rests/README.md), `tests/test_verity_migrate.py`, the VM case `others-while-the-files-get-fs-verity`.
+
+### D-281
+
+**Work on a PC that people use has a memory limit that the kernel enforces (2026-12-22)**
+
+- **Status:** accepted, in use for the work on the development PC. UNIT: with stand-ins for systemd, podman and QEMU.
+- **Context:** the owner's rule since 2026-12-15 is 8 GB for all of the project's work on that PC. On 2026-12-22 a script of ours, which only read the journal, took 27 GiB during a game (E-560, KI-326). The lab kept to its limit, but its VM
+  held 6 GiB at that moment, and the scripts gave every VM `oom_score_adj` -900, so the kernel would have ended the owner's programs before it.
+- **Decision:**
+  1. Every command there that could hold more than about 200 MB runs through [tools/capped.sh](../tools/capped.sh): 1 GiB unless told otherwise, 4 GiB at most, no swap, in a systemd scope of its own. The limits of all
+     that run add up to 8 GiB at most, the lab's included, and to 1 GiB while a game runs; a command that does not fit any more is refused. Their common group, `tgoswork.slice`, has that limit too. The scope reads both limits back from the
+     kernel before the command starts, and does not start it without them.
+  2. The lab gets 7 GiB (or 70 % of the memory when that is less) without swap, where it had 70 %; that leaves the 1 GiB for commands. `build`, `start`, `again` and `run` refuse while a game runs, and the first three while commands of `tools/capped.sh` hold too much.
+  3. A VM waits there until a quarter of the PC's memory stays free beside it. It waits and does not shrink: a VM whose size follows from the owner's open programs would make two runs of a test incomparable.
+  4. When memory runs out, the project's programs go first: `oom_score_adj` is 1000 for commands and for the lab, and 600 for its VM. A person's programs have 200, some pages of a browser 300.
+     When only the lab reaches its own limit, the VM is its biggest program and goes first, whatever these numbers say.
+     On machines that are the lab's own (GitHub's) the VM stays at -900, because there the VM is the test.
+- **Rejected alternatives and why:**
+  1. A sentence in CLAUDE.md alone. That is what the rule was.
+  2. A limit on the Claude app's own scope on that PC. It would hold for whatever a session starts there, which `tools/capped.sh` cannot do for a command that forgets it. It is a setting in the owner's own account, so it is the owner's to make. It was offered.
+  3. No work on that PC at all. Some tests need its TPM, its graphics card or its boot. The owner said on the same day that the PC may still be used.
+- **Consequences:** a second VM beside one of 6 GiB waits. The release run of 0.1.8 used 6.2 GiB at most in a lab of 8 GiB; no release run with 7 GiB is on record yet. Release runs need the PC without a game, or GitHub's machines. A command that forgets `tools/capped.sh` has no limit, and a program that systemd or podman starts for a command
+  (a new unit, a container) has its own group and not this limit. A lab or a command that is running when a game starts goes on; the rule to stop it is still a sentence.
+- **Evidence:** E-560, [record](../evidence/physical/memory-shortage-2026-12-22.md); `tests/test_shared_pc_memory.py` (planted faults, all noticed). An independent reviewer broke the first version in eight places and the second in four: among them `systemd-run` replaced `$1`
+  and `${d}` in the command's words, which would have made `rm -rf "${d}"/*` into `rm -rf /*`.

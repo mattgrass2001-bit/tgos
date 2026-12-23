@@ -1138,6 +1138,11 @@ def test_the_test_of_the_real_way_judges_what_it_sees():
     assert "echo helper=" in t and 'expect "$o" "^helper=0$"' in t
     # a version that already follows the published address gets the next one with no switch: from the service that the daily timer starts
     assert "--by-itself) BY_ITSELF=1" in t and "sudo systemctl start uupd.service" in t and 'expect "$o" "uupd.service: exit 0"' in t
+    # on GitHub's machines the PC is there already, and it must not know the lab's registry any more: else the test would say nothing about GitHub's
+    assert 'if [[ $OLD_ISO == --installed ]]; then OLD_ISO="" VM="${2:?$usage}"; shift; fi' in t
+    run = (REPO / "lab/github/run.sh").read_text()
+    published = run[run.index("published() {"):run.index("cases() {")]
+    assert published.index("/registry.tgos.lab/d /etc/hosts") < published.index("$said != *10.0.2.2*") < published.index("github-update-test.sh") < published.index("github-nvidia-test.sh")
     by_itself = t[t.index("if (( BY_ITSELF )); then"):t.index("\nelse\n", t.index("if (( BY_ITSELF )); then"))]
     assert "bootc switch" not in by_itself and "ujust" not in by_itself and 'staged: [^ ]*tgos\\.$VER\\$' in by_itself
     install = (REPO / "lab/image-install-test.sh").read_text()
