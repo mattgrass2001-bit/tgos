@@ -71,6 +71,9 @@ You need:
 
 - a PC with an **Intel or AMD processor**, not a Steam Deck or another handheld
 - an **AMD or Intel graphics card**. NVIDIA cards are untested, so do not start with a PC that has one
+- **not one of these ASUS boards for now**: PRIME B350-PLUS, PRIME A320M-K, PRIME A320I-K, PRIME 450-PLUS. People report that Linux of this
+  age stops there right after the boot menu, with a dark screen. Other ASUS boards for older AMD Ryzen processors may do the same. The
+  [release page](https://github.com/mattgrass2001-bit/tgos/releases/tag/v0.1.10) says what to do
 - **64 GB** of free disk space or more, best on a disk of its own
 - **Secure Boot**, a **TPM 2.0** security chip, and **VT-d** (Intel) or **IOMMU** (AMD). PCs made for Windows 11 usually have all
   of these, but they may be switched off. The guide says where to find them

@@ -6467,7 +6467,7 @@ does (2026-12-22)**
 
 **The boot loader is updated where db lacks Microsoft UEFI CA 2023, when the update changes no file that the firmware checks (2026-12-22)**
 
-- **Status:** accepted and built (0.1.9; E-472, UNIT). In a VM whose db lacks the certificate it brought a newer GRUB (E-419, VIRTUAL), and so it did on the development PC (E-497, PHYSICAL, one PC).
+- **Status:** accepted and built (0.1.9; E-472, UNIT). In a VM whose db lacks the certificate it brought a newer GRUB (E-419, VIRTUAL). **[UNTESTED]** on a PC.
 - **Context:** bootupd 0.3.2 refuses every `bootupctl update` while Secure Boot is on and the firmware's db lacks Microsoft UEFI
   CA 2023, because a new shim that only that certificate signed would not start there
   ([source](../evidence/boot-loaders/e381/bootupd-0.3.2-update-gate.txt)). Since 2026-06-26 Microsoft signs new shims only with
@@ -8655,7 +8655,7 @@ does (2026-12-22)**
   3. Take the builds out of the list. K-1 would then say "unknown GRUB", which sends people to look for a manipulation.
 - **Consequences:**
   - Until the day, "a boot loader with known flaws" stays an open gap. SB-5 shows it.
-  - Some PCs may not get the new GRUB: with Secure Boot on and without Microsoft's certificate of 2023, bootupd refuses the update (KI-260). [D-217](#d-217) repairs that since 0.1.9 (seen in a VM, and on one PC, E-497), and
+  - Some PCs may not get the new GRUB: with Secure Boot on and without Microsoft's certificate of 2023, bootupd refuses the update (KI-260). [D-217](#d-217) repairs that since 0.1.9 (seen in a VM, not on a PC), and
     K-1's text says what else helps. How many PCs that are is not known.
   - Fedora PCs are judged by the same day.
 - **Evidence:** E-642, [record](../evidence/judge-strictness/README.md), `tests/test_refusal_dates.py`, `tests/test_grub_fixes.py`.
