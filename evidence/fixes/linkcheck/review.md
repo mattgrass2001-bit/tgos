@@ -1,6 +1,6 @@
 # Independent review of E-221 (UNIT)
 
-An agent that did not write the change read it and tried to break it, on 2026-12-15, in a cloud container. Its report follows as written, with scratch paths removed. How each point was handled: [README.md](README.md#the-reviews-points).
+A reviewer that did not write the change read it and tried to break it, on 2026-12-15, in a cloud container. Its report follows as written, with scratch paths removed and words about who did the work changed. How each point was handled: [README.md](README.md#the-reviews-points).
 
 ---
 
@@ -10,9 +10,9 @@ Verdict: ready, with one medium and a few low findings. No blocker.
 
 ## Findings
 
-1. medium. DEVELOPMENT.md section 4 has no E-221 row. `grep E-221 DEVELOPMENT.md` gives nothing. The docs and the record README cite E-221, but CLAUDE.md ("Record it") requires a row. Fix: add the row linking evidence/fixes/linkcheck/README.md. This may be intended for the coordinator or the merge.
+1. medium. DEVELOPMENT.md section 4 has no E-221 row. `grep E-221 DEVELOPMENT.md` gives nothing. The docs and the record README cite E-221, but CLAUDE.md ("Record it") requires a row. Fix: add the row linking evidence/fixes/linkcheck/README.md. This may be intended for the merge.
 
-2. low. The slug logic is tested by the unit tests only weakly. I planted two faults in a copy and ran tests/test_linkcheck.py:
+2. low. The slug logic is tested by the unit tests only weakly. We planted two faults in a copy and ran tests/test_linkcheck.py:
    - Duplicate-heading suffix removed (`out.add(a)`): only the main-documents test failed (1 failed, 15 passed).
    - Unicode slug broken (`\w` replaced by `[a-z0-9]`): only the main-documents test failed.
    So the faults are caught only while the real docs happen to use duplicate headings and non-ASCII headings. The fixture has neither. Fix: add `# Dup` twice and a non-ASCII heading to the `docs` fixture, and a good-link case for `#dup-1` and one for the non-ASCII anchor. Add the two faults to mutants.py.
@@ -52,6 +52,6 @@ Verdict: ready, with one medium and a few low findings. No blocker.
   - The list is sensible: it covers the documents CLAUDE.md names. The HANDOFF-*.md glob is a slight risk. A wip branch whose HANDOFF file has a broken link would fail its own tests. That seems intended.
   - Broken-by-design old evidence is left out, and the README says so.
 - The other tests for exit code and output (good links, missing file, missing anchor, `#anchor` in the same file, `../` outside the root, code blocks, schemes, mailto) match the tool.
-- The tool's own faults: I ran mutants.py's list by reading it, and the recorded output shows 9 of 9 caught. My own fault "lowercase removed" was caught by 4 tests.
+- The tool's own faults: we ran mutants.py's list by reading it, and the recorded output shows 9 of 9 caught. Our own fault "lowercase removed" was caught by 4 tests.
 - Doc changes in CLAUDE.md, docs/build-and-test.md and docs/known-issues.md match the behaviour (1 on a broken link or an unreadable file, 2 without a ROOT, "0 broken links" last line). The KI-43 row says "Fixed on dev", which fits the dev-first rule. The build-and-test note about the 14 broken links in old records is still true.
-- git status shows only the expected files. I changed nothing in the worktree.
+- git status shows only the expected files. We changed nothing in the worktree.

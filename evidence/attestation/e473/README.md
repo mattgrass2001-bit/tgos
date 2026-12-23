@@ -58,7 +58,7 @@ with swtpm, so VIRTUAL by origin).
 
 ## Review
 
-An independent review ("review this change", Sonnet, 2026-12-22) of commit `51111ded`: [review.md](review.md). Every
+An independent review ("review this change", 2026-12-22) of commit `51111ded`: [review.md](review.md). Every
 finding was taken:
 
 | Finding | What was done |

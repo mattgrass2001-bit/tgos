@@ -62,7 +62,7 @@ verify). Both cannot change a result; F18 removes F17's guard and the replay tog
 
 ## Independent review
 
-An agent that did not write the change tried to break it: [review/REPORT.md](review/REPORT.md), its tests
+A reviewer who did not write the change tried to break it: [review/REPORT.md](review/REPORT.md), its tests
 [review/test_review_firmware_log_gap.py](review/test_review_firmware_log_gap.py), and a run of its cases on the old and the
 new code ([review/rg1-old-vs-new.txt](review/rg1-old-vs-new.txt)). No case changed the verdict from `not_met`.
 

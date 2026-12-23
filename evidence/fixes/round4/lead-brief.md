@@ -1,12 +1,12 @@
-# Round 4 lead brief (2026-12-03, written by the project lead before the round-4 fix workflow)
+# Round 4 brief (2026-12-03, written before the round-4 fixes)
 
 Input: the round-3 adversarial review, [review-summary.md](../round3/review-summary.md) and
 [review-summary.json](../round3/review-summary.json) (findings with the reviewers' repro paths and the skeptics'
-verdicts), and the lead's own findings L1-L5 below. Round 4 closes every confirmed finding. TGOS 0.1.2 will be built
+verdicts), and our own findings L1-L5 below. Round 4 closes every confirmed finding. TGOS 0.1.2 will be built
 from the result.
 
 **Restart note (2026-12-04).** The first round-4 run (started 2026-12-03 23:19) was stopped at 23:45 for a host
-shutdown, before any engineer had finished. Its partial edits are kept as
+shutdown, before any part had finished. Its partial edits are kept as
 `evidence/fixes/round4/partial-at-shutdown-{src,tests,image}.patch`, for reference only. The tree was restored to the
 pre-round-4 snapshot, so this run starts from that state. You may read the patches for ideas, but re-derive and
 re-test everything you take from them.
@@ -49,14 +49,14 @@ The existing rule stays: UNKNOWN or missing in a gating check means `not_met`.
 
 ## Ownership (disjoint files)
 
-| Engineer | Owns |
+| Part | Owns |
 |---|---|
 | verdict | `src/tgos/policy/checks.py`, `src/tgos/policy/cmdline.py`, `src/tgos/status/collectors.py`, tests for these |
 | bootpath | `src/tgos/policy/measured.py`, `src/tgos/policy/wellknown.py`, `src/tgos/eventlog/*`, `data/reference/*`, `tools/refvalues.py`, tests for these |
 | protocol | `src/tgos/verifier/service.py`, `src/tgos/agent/agent.py`, `src/tgos/evidence.py`, `src/tgos/cli.py`, `src/tgos/tpm/*`, `src/tgos/dashboard/*`, `packaging/dashboard/*`, `data/tpm-roots/*` (only if unavoidable), `lab/verifier-start.sh`, `lab/deploy-tgos.sh`, tests for these |
 | image | `image/**`, `src/tgos/bootentries.py`, `src/tgos/mode.py`, `lab/image-*.sh` (new: `lab/image-runtime-checks.sh`), `tests/test_bootentries.py`, `tests/test_mode.py`, new tests for these |
 
-Cross-file interface for remediation texts (FF3-9, FF3-6, FF3-4, FF3-3, FF3-1). The bootpath engineer adds this to
+Cross-file interface for remediation texts (FF3-9, FF3-6, FF3-4, FF3-3, FF3-1). The bootpath part adds this to
 `policy/measured.py`:
 
 ```python
@@ -64,7 +64,7 @@ def boot_problem_remediation(problem: str) -> str | None:
     """Specific remediation for an MB-2/K-1 problem string that measured.py produced, else None."""
 ```
 
-The verdict engineer builds the MB-2 and K-1 remediation from the first non-None answer for the failing problems, and
+The verdict part builds the MB-2 and K-1 remediation from the first non-None answer for the failing problems, and
 falls back to a generic text that no longer mentions systemd-boot. During the parallel work, use
 `getattr(measured, "boot_problem_remediation", None)` so that either side can land first.
 
@@ -89,13 +89,13 @@ falls back to a generic text that no longer mentions systemd-boot. During the pa
 | FF3-7 (falsefail) | low | verdict | `amd_iommu=on` (a no-op) on a protected line fails IO-1 with a useless remediation |
 | FF3-8 (falsefail) | low | bootpath | A PFP 1.06 SPDM device-policy event in PCR 7 fails MB-2/SB-2/K-1 |
 | FF3-9 (falsefail) | low | verdict (+ bootpath interface) | `REMEDIATION["measured"]` recommends systemd-boot, which K-1 rejects |
-| L1 (lead) | medium | protocol (+ verdict: comment in checks.py) | the dashboard labels every result with a VIRT-1 row VIRTUAL |
-| L2 (lead) | low | protocol | the dashboard has no labels for the `attester-reported` and `measured+attester-reported` bases |
-| L3 (lead) | medium | image | the General block is left behind after leaving TGOS |
-| L4 (lead) | low | image, verdict | pre-existing CAP_SYS_RAWIO holders (plymouthd) while the lock is reported active |
-| L5 (lead) | low | image (comment only); the lead does the docs and the bench | In Protected Gaming Mode, binaries with a forced `cap_sys_rawio` file capability cannot be executed at all (DEVELOPMENT.md E-040) |
+| L1 (ours) | medium | protocol (+ verdict: comment in checks.py) | the dashboard labels every result with a VIRT-1 row VIRTUAL |
+| L2 (ours) | low | protocol | the dashboard has no labels for the `attester-reported` and `measured+attester-reported` bases |
+| L3 (ours) | medium | image | the General block is left behind after leaving TGOS |
+| L4 (ours) | low | image, verdict | pre-existing CAP_SYS_RAWIO holders (plymouthd) while the lock is reported active |
+| L5 (ours) | low | image (comment only); docs and bench are done separately | In Protected Gaming Mode, binaries with a forced `cap_sys_rawio` file capability cannot be executed at all (DEVELOPMENT.md E-040) |
 
-The skeptic verdicts for FF3-* are in review-summary.json. If the skeptic refuted one, the owner checks it and
+The skeptic verdicts for FF3-* are in review-summary.json. If the skeptic refuted one, its part checks it and
 fixes it only if it is real, saying why either way.
 
 ### L1: the dashboard calls every result with a VIRT-1 row VIRTUAL
@@ -106,7 +106,7 @@ when the attester claims none. A physical machine's attested result would theref
 hypervisor)", and a met verdict would get " (VIRTUAL MACHINE)" appended. Fix: virtual only for VIRT-1 WARN or FAIL. For
 UNKNOWN show "virtualization: the attester reports none (not TPM-bound, not proof of bare metal)". The comment near
 `checks.py` VIRT-1 ("the dashboard treats any VIRT-1 row as a virtual platform") must be updated by the verdict
-engineer (comment only).
+part (comment only).
 
 ### L2: basis labels
 
@@ -140,13 +140,13 @@ The entries go stale as Bazzite updates and old deployments are pruned (`/boot/o
   source;
 - add `tgos bootentries remove`, which removes the block and leaves everything else byte for byte.
 
-The lead re-runs `lab/image-leave-test.sh` on 0.1.2.
+`lab/image-leave-test.sh` is run again on 0.1.2.
 
 ### L4: pre-existing CAP_SYS_RAWIO holders
 
 `evidence/M5/tgos-dev-protected.txt` (0.1.0) shows the hardening logging plymouthd as a process started before the
 capability drop that still holds CAP_SYS_RAWIO. Yet the result was ok and the lock was reported active. Record holders
-in the result file. The verdict engineer's PM-2 checks for live holders at status time, so a holder that has since
+in the result file. The verdict part's PM-2 checks for live holders at status time, so a holder that has since
 exited does not fail the check but one that is still running does.
 
 ### L5: binaries with forced CAP_SYS_RAWIO file capabilities
@@ -156,8 +156,8 @@ CAP_SYS_RAWIO from the bounding set. The kernel then refuses to execute a binary
 capabilities include a capability outside the bounding set: `bprm_caps_from_vfs_caps()` returns EPERM, even for root.
 The bench observed exactly that (E-040). Neither 0.1.1 image contains such a binary: `getcap -r /usr` finds only
 `cap_sys_nice`, `cap_net_raw`, `cap_setuid`/`cap_setgid`, `cap_perfmon` and `cap_dac_read_search`. Only tools a user
-adds are affected. Image engineer: add this cost to the cost paragraph in the header comment of
-`tgos-protected-hardening`. No code change. The lead documents it and makes the bench run cyclictest from a copy
+adds are affected. Image part: add this cost to the cost paragraph in the header comment of
+`tgos-protected-hardening`. No code change. It gets documented, and the bench is made to run cyclictest from a copy
 without file capabilities.
 
 ## Interfaces (match these exactly)
@@ -166,18 +166,18 @@ without file capabilities.
   - `"boot_id"`: the content of `/proc/sys/kernel/random/boot_id`;
   - `"rawio_holders"`: `[{"pid": int, "comm": str}]` for processes that held CAP_SYS_RAWIO when the drop ran.
 
-  Reader: verdict engineer, tolerant of missing fields (a missing `boot_id` means the file is from an older tgos, so PM-2
+  Reader: verdict part, tolerant of missing fields (a missing `boot_id` means the file is from an older tgos, so PM-2
   fails with that reason).
 - `/run/tgos/protected-sysctl.json` (writer: image): add `"boot_id"`; keep `applied: [{sysctl, measured, before,
   after}]`.
-- RuntimeState (verdict engineer, `status/collectors.py` and `policy/checks.py`): new fields flow to the verifier
+- RuntimeState (verdict part, `status/collectors.py` and `policy/checks.py`): new fields flow to the verifier
   automatically. The agent sends `asdict(collect_runtime())` and the verifier keeps the fields RuntimeState knows.
   Every new field must default to `None`, meaning "not reported", so older agents keep working.
 - `tgos bootentries remove` (image): exit 0 whether or not a block was present; print what was removed.
 
 ## Rules for everyone
 
-- Do not touch the lead's VMs (`tgos-dev`, `tgos-iso`, `bench-fc45`, `dash-fc45`, `fc45-generic`, `fc45-uki`), the podman
+- Do not touch the main VMs (`tgos-dev`, `tgos-iso`, `bench-fc45`, `dash-fc45`, `fc45-generic`, `fc45-uki`), the podman
   image storage, the registry or `tgos-verifier.service`.
 - Genuine vectors must keep their verdicts:
   - `tgos-dev-protected`: `met_on_virtual_tpm`;

@@ -29,7 +29,7 @@ import pytest
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import padding, rsa
 
-import test_ima_seal as seal   # the prover's protected-boot construction (tests/test_ima_seal.py), reused verbatim
+import test_ima_seal as seal   # the tester's protected-boot construction (tests/test_ima_seal.py), reused verbatim
 from tgos import cli
 from tgos.agent import agent
 from tgos.dashboard.model import AttestationConfig, Inputs, build_model

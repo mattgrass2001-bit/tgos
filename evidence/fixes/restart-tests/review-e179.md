@@ -1,6 +1,6 @@
 # Independent review of E-179 (UNIT and THEORETICAL)
 
-An agent that did not write the change read it and tried to break it, on 2026-12-15, in a cloud container with stand-ins (no VM, no PC). Its report follows as written, with scratch paths removed. Every finding was handled before the pull request: see [README.md](README.md#e-179-a-stop-signal-while-the-restart-is-queued).
+A reviewer who did not write the change read it and tried to break it, on 2026-12-15, in a cloud container with stand-ins (no VM, no PC). Its report follows as written, with scratch paths removed. Every finding was handled before the pull request: see [README.md](README.md#e-179-a-stop-signal-while-the-restart-is-queued).
 
 ---
 

@@ -25,7 +25,7 @@ The pictures were looked at: they show the lab's own registry address and nothin
 - The page's "Go back" button clicked in the window: its privileged step was run as root, as the button runs it after
   polkit's prompt.
 
-## Records review (release thread, 2026-12-22)
+## Records review (release review, 2026-12-22)
 
 Each row was checked against its file: the notice of each start, the status JSON, pkexec's text and its exit by the time
 limit, and [run-2/D3-compare.txt](run-2/D3-compare.txt), whose only differences are `failed_at` and the boot ids and times.

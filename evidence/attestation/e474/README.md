@@ -47,7 +47,7 @@ Secure Boot's state, db and dbx, or GRUB's commands from `tpm2_eventlog`'s outpu
 
 ## Review
 
-An independent review ("review this change", Sonnet, 2026-12-22) of `4be27a90`: [review.md](review.md).
+An independent review ("review this change", 2026-12-22) of `4be27a90`: [review.md](review.md).
 
 | Finding | What was done |
 |---|---|

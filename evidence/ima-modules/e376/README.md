@@ -37,7 +37,7 @@ requirement `TGOS-REV-1` (BattlEye's `BE-3`, Windows's driver blocklist `WIN-6`)
 
 ## Review
 
-An independent review (Sonnet, [review/REPORT.md](review/REPORT.md), its tests in
+An independent review ([review/REPORT.md](review/REPORT.md), its tests in
 [review/test_review.py](review/test_review.py)) found eight points, all taken:
 
 - RW76-1 (high): the first version withdrew a path, so a fixed build of the module that a later release lists for the

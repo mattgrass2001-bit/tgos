@@ -1,4 +1,4 @@
-# The test lab on the project lead's PC, under TGOS itself (2026-12-11, E-066)
+# The test lab on the development PC, under TGOS itself (2026-12-11, E-066)
 
 Until 0.1.7 the lab ran in WSL on Windows. The PC now runs TGOS, whose `/usr` is read-only and which people use every day, so the lab runs in one container with systemd (Fedora 45,
 [Containerfile](../../../../lab/host-container/Containerfile)). Nothing is installed on the PC. Everything that `lab/*.sh` needs works there: virtual machines with KVM, Secure Boot and software

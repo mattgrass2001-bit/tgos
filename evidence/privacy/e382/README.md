@@ -69,7 +69,7 @@ The result that `tgos attest` saves (`latest.json`) and prints with `--json` is 
 
 ## Review
 
-An independent reviewer (Sonnet, "review this change") read the first version, which kept the reset counter and had the
+An independent reviewer ("review this change") read the first version, which kept the reset counter and had the
 agent save its quote's clock next to the result. Eight points ([review.md](review.md), the reviewer's own tests in
 [review-tests/](review-tests/)):
 

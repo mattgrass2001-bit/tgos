@@ -1,12 +1,12 @@
 # The PC ran out of memory during a game, 2026-12-22 (E-560)
 
 **Level:** PHYSICAL, one PC, read from its logs after the event. TGOS 0.1.9 (kernel `7.3.6-ogc4.1`, KDE), 31,539 MiB of memory, 15.4 GiB of compressed swap in memory (zram),
-Radeon RX 9070 XT. No raw log is here, because the lines name the owner's programs and folders. Two readers went through the logs separately and agree on everything below.
+Radeon RX 9070 XT. No raw log is here, because the lines name private programs and folders. Two readers went through the logs separately and agree on everything below.
 
-**In one line:** a script of this project, which was to explain why a game had been blocked, read a week of the journal into memory without a limit. It grew to about 27 GiB while the
-owner played War Thunder. The kernel ended the script after 131 s, but for the last half minute of them the game and the desktop stood still, and the game ended itself.
+**In one line:** a script of this project, which was to explain why a game had been blocked, read a week of the journal into memory without a limit. It grew to about 27 GiB while
+War Thunder was being played. The kernel ended the script after 131 s, but for the last half minute of them the game and the desktop stood still, and the game ended itself.
 
-## What the owner saw
+## What was seen at the screen
 
 The picture stood still. War Thunder showed "Freeze detected [8111000A]". KDE showed two notices, "Memory Shortage Avoided: Claude has been terminated by the Linux kernel"
 (a photo from 22:32 UTC, not kept here).
@@ -18,7 +18,7 @@ The picture stood still. War Thunder showed "Freeze detected [8111000A]". KDE sh
 | 22:09:08 | The lab's container starts (the update tests after the release of 0.1.9; limit 8 GiB, no swap) |
 | 22:11:24 | Its test VM starts |
 | 22:24:14 | War Thunder is started |
-| 22:29:19 | The script starts, in a Claude session that a second thread of this project had opened on the PC |
+| 22:29:19 | The script starts, from the Claude app on the PC, as part of this project's work on why games close (E-530) |
 | 22:29:37 | 14 GiB are still free |
 | 22:31:08 to 22:31:19 | KWin: "your system is too slow", then "main thread was hanging temporarily" |
 | 22:31:30 | The swap is full (24 kB of 16,147,964 kB free). The kernel ends the script |
@@ -58,7 +58,7 @@ That the game's own watchdog ended it is inferred from its message and the times
 
 ## Whose rule failed
 
-The project's work on that PC has a limit of 8 GB together (the owner, 2026-12-15). The lab's container kept to its limit, and the script had none: the rule was a sentence, and nothing enforced it
+The project's work on that PC has a limit of 8 GB together (decided on 2026-12-15). The lab's container kept to its limit, and the script had none: the rule was a sentence, and nothing enforced it
 (KI-326). Even inside the rule the lab's VM took 6 GiB during a game. What changed: [D-281](../../docs/decisions.md#d-281).
 
 ## Settings read on the PC

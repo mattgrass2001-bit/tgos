@@ -1,6 +1,6 @@
-# E-283: the installer firmware's lab case (KI-06, KI-118, D-114; the release thread's lab run, 2026-12-16)
+# E-283: the installer firmware's lab case (KI-06, KI-118, D-114; the release work's lab run, 2026-12-16)
 
-The lab case of the [record](../README.md#lab-case-for-the-release-thread), from the lab clone of `dev` at 750f390 (E-270's #149 and
+The lab case of the [record](../README.md#lab-case-for-the-release-work), from the lab clone of `dev` at 750f390 (E-270's #149 and
 E-272's #153 in it), payload `localhost/tgos:dev` (`c999b500dcc9`, dev 750f390, version label `45.20261207-tgos.0.1.8`), the pinned
 bootc-image-builder. [e270.sh](e270.sh), [e270.log](e270.log), 19:28 to 19:58 UTC. Levels: a lab build fact (1, 2), VIRTUAL (3). The
 script was reviewed before its first run; 7 points, all changed ([review-script.md](review-script.md)); the main one: the builder's
@@ -58,7 +58,7 @@ TPM, kvm); K-11 fails and is not counted, as on every current release ([tgos-iso
 ## Not shown
 
 A real PC: the interactive ISO without "GPU failed to initialize" and at the screen's own resolution, and a MediaTek Wi-Fi card in the
-installer (step 4 of the lab case, the owner's); a remote attestation of the installed VM (no verifier was started).
+installer (step 4 of the lab case, to be done by hand); a remote attestation of the installed VM (no verifier was started).
 
 An independent review of these records found 7 points, all changed; the seventh gave this run its own row, E-283
 ([review.md](review.md)).

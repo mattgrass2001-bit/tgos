@@ -59,7 +59,7 @@ A PC's own disk, a hard disk, portions that grow or shrink on any disk but the m
 
 ## Review
 
-Another agent (Opus 5.6) reviewed the first version, which had the rests and the portions only, on 2026-12-22. It found that the order of the names was what made the syncs large, which led to the main change above. It also found that a sync for the system's own unwritten data
+An independent reviewer read the first version, which had the rests and the portions only, on 2026-12-22. It found that the order of the names was what made the syncs large, which led to the main change above. It also found that a sync for the system's own unwritten data
 changed the size of the portions, though it says nothing about them; that a comparison over a quarter of the files, new copies of them, was milder than a real walk; that the lab counted a walk that ended with an error as finished; and that the text promised more for a PC's
 disk than was measured. All of it was changed.
 

@@ -1,11 +1,11 @@
 # Open decisions of the everyday-annoyances work (E-115, D-090, D-091)
 
-**Level: THEORETICAL (derived from source and pages, never exercised). Nothing here was run on a PC.** On 2026-12-15 the thread listed what in
+**Level: THEORETICAL (derived from source and pages, never exercised). Nothing here was run on a PC.** On 2026-12-15 we listed what in
 [docs/linux-annoyances.md](../../../docs/linux-annoyances.md) needs a decision and gave each a recommendation. The
-project's coordinator told the thread to go with the recommendations as working defaults. **The owner has not answered these
-questions** and can overrule any of them; the records say what would change each one.
+recommendations are taken as working defaults. **They are still to be confirmed: nobody has answered these
+questions** and any of them can be overruled; the records say what would change each one.
 
-| Question | Recommended answer (not the owner's) | Record |
+| Question | Recommended answer (not confirmed) | Record |
 |---|---|---|
 | An SELinux policy module for old Source engine games (missing sound and custom maps)? | No | [D-090](../../../docs/decisions.md#d-090), [KI-120](../../../docs/known-issues.md) |
 | Keep the `game-performance` stand-in; keep the three defaults that give something up; no DualSense rule; no NVIDIA cleanup variable | Yes, yes, no, no | [D-091](../../../docs/decisions.md#d-091) |

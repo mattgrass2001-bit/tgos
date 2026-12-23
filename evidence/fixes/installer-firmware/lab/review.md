@@ -1,7 +1,7 @@
 # Review of the installer firmware lab records (2026-12-16)
 
 One reviewer, read-only; a verifier tried to refute each finding. 7 findings, all confirmed, all changed; finding 6 gave the lab run
-its own row, E-283 (the number from the release thread).
+its own row, E-283 (the number assigned for the release).
 
 | # | Severity | Where | Finding | Verifier |
 |---|---|---|---|---|

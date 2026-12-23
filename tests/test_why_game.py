@@ -132,7 +132,7 @@ def failing(*ids, mode="protected", **fixes):
     return W.Checks([i for i in ALL if i not in ids], list(ids), [], {k.replace("_", "-"): v for k, v in fixes.items()}, mode)
 
 
-# --- Matt's example: Call of Duty closes without a word ------------------------------------------------------------------------------------
+# --- the example that started this: Call of Duty closes without a word ------------------------------------------------------------------------------------
 
 def test_call_of_duty_that_closes_silently_is_explained(pc):
     pc.game("1938090", "Call of Duty")

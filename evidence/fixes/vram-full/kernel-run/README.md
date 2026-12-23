@@ -1,7 +1,7 @@
 # The kernel's own rules tried without a card (E-443 and E-448, 2026-12-22)
 
 **Level: UNIT.** The kernel's real memory manager (TTM), control groups (dmem) and locks run here, in a user-mode kernel in a cloud container. The card is TTM's mock manager of its own KUnit tests, 64 MiB
-large. No amdgpu, no KWin, no game and no picture is in it. The owner allowed the build of this kernel on 2026-12-22.
+large. No amdgpu, no KWin, no game and no picture is in it. The build of this kernel was allowed on 2026-12-22.
 
 Two kernels of Bazzite's base, built from the [public source](https://github.com/OpenGamingCollective/linux) with the same driver and the same steps: `v7.2.9-ogc7`, the last of the 7.2 series there (
 [Bazzite 6388](https://github.com/ublue-os/bazzite/issues/6388) calls 7.2.9 good), and `v7.3.6-ogc4`, the one of TGOS 0.1.8. Sections 1 to 3 are E-443. Section 4 is E-448; it uses 7.3.6 and
@@ -89,7 +89,7 @@ program. The rule is that a ticket's owner lets go of everything after `-EDEADLK
 
 ### The independent check
 
-Another agent, which had not written this, built `7.3.6-ogc4` itself, repeated the 53 cases there were then (the same result in every row), compared the outputs of mainline, A and B without running them again, and wrote a second stand-in without using this one: [ttm_ki82v.c](ttm_ki82v.c), [init-v.sh](init-v.sh),
+An independent tester, who had not written this, built `7.3.6-ogc4` itself, repeated the 53 cases there were then (the same result in every row), compared the outputs of mainline, A and B without running them again, and wrote a second stand-in without using this one: [ttm_ki82v.c](ttm_ki82v.c), [init-v.sh](init-v.sh),
 [output](run-reviewer-7.3.6-ogc4.txt). It could not refute the refusal. The two cases of a protected program with an older ticket were added after its check. It found two faults in this text, a missing pointer to the work that Linux developers have already posted against this, and a sentence about TTM's own tests without evidence, and some smaller points; all are corrected.
 
 In the table above the buffer's place at the start was set by hand. In the second stand-in TTM itself pushes the buffers out, by the rules of `amdgpu_evict_flags()` (UNIT):
@@ -132,7 +132,7 @@ Mainline of 2026-12-21 (`c912c0c963`) has the same code in these functions, and 
 
 ### Which buffers of a real program can that be?
 
-**This is a reading of the sources (7.3.6-ogc4, Mesa 26.3.1) by the author and the independent agent, not a measurement.** Nothing on the PC logged which program or which buffer was refused.
+**This is a reading of the sources (7.3.6-ogc4, Mesa 26.3.1) by the author and the independent tester, not a measurement.** Nothing on the PC logged which program or which buffer was refused.
 
 **What the PC's log excludes**, if it is complete ([section 5 of the record](../README.md#5-the-run-on-the-development-pc-e-444-physical), PHYSICAL): it has 83 lines "Not enough memory for command submission!" (74 in the five turns A, 9 in the trial before them),
 none "amdgpu_vm_validate() failed.", and none from TTM. So none of the 83 was a page table or an "always valid" buffer, which is what most of a game's memory is with RADV. They were buffers in the submission's list or, less likely,

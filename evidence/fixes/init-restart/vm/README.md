@@ -3,7 +3,7 @@
 **Level: VIRTUAL.** A lab VM (`tgos-dev`: QEMU with OVMF, Secure Boot on, a software TPM, an emulated IOMMU) on `dev` at
 `c49ddf4`, built in the lab ([build/](build/); [its GitHub image run passed](build/github-image-run-c49ddf4.json)).
 `c49ddf4` contains PR 210 (`6de1ea4`, E-372), D-176 (PR 216) and its follow-up (PR 219). Run on 2026-12-22. Nothing here
-was seen on a PC. This is the lab case that [../README.md](../README.md) names under "Not shown": the release thread's case
+was seen on a PC. This is the lab case that [../README.md](../README.md) names under "Not shown": the release review's case
 (e) again, on a build with this change.
 
 ## How it was run

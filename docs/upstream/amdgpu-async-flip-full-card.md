@@ -38,7 +38,7 @@ PHYSICAL, 2026-12-22, the same PC, the **unpatched** driver of `7.3.6-ogc4`, KWi
 - **Without tearing** the driver refused nothing in two of two turns without a share, although KWin's commit thread brought 4 and 14 pictures back from the PC's memory in the pin.
 - **With the whole card as the desktop's share** no buffer was moved off the card in 7 of 7 traced turns, 5 of them with tearing. Without it pictures of KWin were, in 8 of 8.
 
-**From the raw traces, read on the PC by one session** (PHYSICAL, [readings](../../evidence/fixes/vram-full/tearing/pc-run-2026-12-22/raw-trace-readings.md); the traces are not published, and nobody else has read them):
+**From the raw traces, read on the PC once** (PHYSICAL, [readings](../../evidence/fixes/vram-full/tearing/pc-run-2026-12-22/raw-trace-readings.md); the traces are not published, and nobody has read them a second time):
 
 - **Each check, by where its picture lay.** The four traces hold 19687 checks:
 
@@ -106,11 +106,11 @@ Line numbers: `v7.3.6-ogc4`, and mainline `c912c0c963` (2026-12-21) in brackets 
 [patches/amdgpu-async-flip-2026-12-22/](patches/amdgpu-async-flip-2026-12-22/README.md): the patch against mainline with its KUnit cases, a backport of the code for `7.3.6-ogc4`, the test outputs, the limits, and the questions the maintainers
 would likely ask. It is kernel code under GPL-2.0-only.
 
-## If the owner wants to send it
+## Before sending it
 
 - **Where:** the `amd-gfx` list, with the maintainers and `dri-devel`. Take the names and addresses from the file `MAINTAINERS`, section "AMD DISPLAY CORE", on the day of sending: `scripts/get_maintainer.pl` prints them for the patch.
-- **First a better result from a card.** The kernel's `coding-assistants.rst` asks for a reproducer and warns that reports without one may be ignored. One refusal in six turns is not a reproducer. The patched driver cannot be tried on the owner's PC, which loads only signed modules. What the comparison must show is in the
+- **First a better result from a card.** The kernel's `coding-assistants.rst` asks for a reproducer and warns that reports without one may be ignored. One refusal in six turns is not a reproducer. The patched driver cannot be tried on the development PC, which loads only signed modules. What the comparison must show is in the
   [patch folder](patches/amdgpu-async-flip-2026-12-22/README.md#what-is-missing-before-it-can-be-sent).
 - Read the patch until you can explain each line. Then put your name in the `From:` line, add your `Signed-off-by`, and bring the changelog's paragraph on hardware up to date.
 - Keep the note on the use of an AI, which stands below the `---` in the patch.
-- When to send kernel patches at all is decided: only once TGOS is in its final release state (owner, 2026-12-15).
+- When to send kernel patches at all was decided on 2026-12-15: only once TGOS is in its final release state.

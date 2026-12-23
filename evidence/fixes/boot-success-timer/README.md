@@ -85,7 +85,7 @@ flags is **VIRTUAL**: it comes from the lab's event logs.
 
 ## Review
 
-An independent review (Sonnet) of the first commit ([report](review.md)) said "not ready": 4 medium and 5 low findings, all answered.
+An independent review of the first commit ([report](review.md)) said "not ready": 4 medium and 5 low findings, all answered.
 
 | Finding | Answer |
 |---|---|

@@ -7,15 +7,15 @@ researchers found in public sources ([research.md](research.md); each claim was 
 | Point | Level | In one line |
 |---|---|---|
 | (a) core dumps, E-117 | **PHYSICAL**: one real game crash read from the journal, and a test with a made-up crashing program | Steam games run with no core size limit. A real game's core was 1.86 GiB and took 3.4 s. A 3 GiB test core took about 4.3 s whole and 2.6 s cut at 2 GiB; the cut cores had no usable stack trace. A running Vulkan program did not stutter in either case. Windows games under Proton usually leave no core at all (source reading, not tested). |
-| (b) memory pressure, E-118 | **PHYSICAL** reading of the settings; nothing run | `systemd-oomd` acts only on a slice whose full memory stall stays above 80 % for 20 s, and then kills one app's scope below it. Nothing kills on swap use. zram is 15.4 GiB. No OOM kill of any kind is in the journal since 2026-12-10. A test that runs out of memory was not made: the owner's 8 GB rule forbids it, and oomd would choose among his own apps. |
+| (b) memory pressure, E-118 | **PHYSICAL** reading of the settings; nothing run | `systemd-oomd` acts only on a slice whose full memory stall stays above 80 % for 20 s, and then kills one app's scope below it. Nothing kills on swap use. zram is 15.4 GiB. No OOM kill of any kind is in the journal since 2026-12-10. A test that runs out of memory was not made: the 8 GB rule forbids it, and oomd would choose among the apps in use. |
 | (c) the DualSense touchpad, E-119 | **PHYSICAL** reading of the installed program; no controller | `ds-inhibit` switches off a PlayStation touchpad's kernel input device only while a process named `steam` holds the controller open; then the desktop and every program that reads it through the kernel get nothing from it. With Steam closed it is never switched off. No PlayStation controller was connected to this PC since 2026-12-10 (journal). |
 
 **An incident during the test (a).** systemd-coredump keeps about 4 GiB of cores (plus the newest one) and deletes the
 oldest first (systemd v262.1, `coredump-vacuum.c`). The test's cores pushed eight older cores out
-([coredump-vacuum.txt](core-dumps/coredump-vacuum.txt)). Six were the owner's: three of a desktop app, one of a browser,
+([coredump-vacuum.txt](core-dumps/coredump-vacuum.txt)). Six were from everyday use: three of a desktop app, one of a browser,
 Xwayland's crash of 2026-12-14 (KI-82) and last night's Civilization VI crash. Two were the test's own: a trial crash of
 0.25 GiB made by hand 26 s before the first run, and the first `full` run's core. The six journal entries, with their stack
-traces, are still there. The test did not check that limit first. The owner was told. The remaining test cores were then
+traces, are still there. The test did not check that limit first. This was reported. The remaining test cores were then
 deleted with `sudo rm`, one by one by process id. [run-crash-test.sh](core-dumps/run-crash-test.sh) now refuses to start while
 the store holds any core; that check was added after the run.
 
@@ -123,10 +123,10 @@ Read on the PC ([settings.txt](memory/settings.txt)); nothing was changed.
   time of reading, 8.6 GiB was in zram, and the PSI line showed no memory stall over the last 10 s and 0.11 % over 5
   minutes. An hour earlier, a reading that was not kept had shown a full stall of about 2.4 % (avg10).
 
-**Why no test was run.** A freeze at full memory needs all 30.8 GiB of RAM and most of the 15.4 GiB of zram used. The owner's
+**Why no test was run.** A freeze at full memory needs all 30.8 GiB of RAM and most of the 15.4 GiB of zram used. The
 standing rule keeps work on this PC under 8 GB. A smaller test inside one scope would still add its stall to `app.slice`'s.
-If `app.slice` passed 80 % for 20 s, oomd would choose among all its apps: Steam, the browser, the owner's other programs. The
-owner's programs must not be stopped. So the values were read, and a choice of other values is still open (KI-77 b).
+If `app.slice` passed 80 % for 20 s, oomd would choose among all its apps: Steam, the browser, other programs in use. Those
+programs must not be stopped. So the values were read, and a choice of other values is still open (KI-77 b).
 
 ## (c) The DualSense touchpad (E-119)
 
@@ -171,15 +171,15 @@ Steam opens or closes it. The touchpad itself was not seen.
 | [ds-inhibit/facts.txt](ds-inhibit/facts.txt) | The package, the script's checksum and key lines, the unit, the journal |
 | [research.md](research.md) | The three research answers, every claim with its source, and what could not be found |
 
-Host name, boot and machine ids, home paths, the owner's account name, the names of his other programs and devices, and an
+Host name, boot and machine ids, home paths, the account name, the names of other programs and devices, and an
 upstream author's e-mail address are replaced. `tools/redact.py` was run on this folder.
 
 ## Review
 
 Two reviewers who did not write this change checked it, each finding checked by a skeptic: one against the journal and the raw
 data (and privacy), one for the method, the scripts and the claims against systemd's, Wine's and the kernel's sources. 22
-findings were confirmed and 1 was unclear (some were found by both); all were acted on. The main ones: the incident's count (eight cores, six of them the
-owner's, and a trial crash that was not recorded), 10 boots and not 11, 4.9:1 and not 5.1:1, binary units, that an inhibited
+findings were confirmed and 1 was unclear (some were found by both); all were acted on. The main ones: the incident's count (eight cores, six of them from
+everyday use, and a trial crash that was not recorded), 10 boots and not 11, 4.9:1 and not 5.1:1, binary units, that an inhibited
 touchpad is cut off only from the kernel's input handlers (Steam and hidraw readers still get it), that systemd-coredump writes
 the whole core to a temporary file first, that the cut cores lost their stack traces, the missing guard in the test script, and
 that the evidence weakens D-052's reason rather than supports it.

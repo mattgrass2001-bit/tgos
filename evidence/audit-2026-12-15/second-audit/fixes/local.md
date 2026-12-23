@@ -13,8 +13,8 @@ which tests show it, and what is not shown.
   `src/tgos/status/collectors.py`, new `src/tgos/attestconf.py`; `lab/suite/physical.py`; three older tests
   (see [Other changes in behaviour](#other-changes-in-behaviour)); documents (see [Documents changed](#documents-changed)).
   New tests: `tests/test_audit2_local.py`. Not changed, on purpose: `src/tgos/dashboard/*` and `src/tgos/tpm/ekcert.py`
-  (other threads change them).
-- **Numbers:** known issues KI-97 and KI-102 to KI-105, experiment E-151, decision D-070, from the coordinator's block.
+  (other work changes them).
+- **Numbers:** known issues KI-97 and KI-102 to KI-105, experiment E-151, decision D-070, from this work's block.
   The rows are in `docs/known-issues.md`, `DEVELOPMENT.md` section 4 and `docs/decisions.md` (see
   [Records](#records)). A second round followed an independent review ([Review](#review): RL-1 to RL-3).
 
@@ -207,7 +207,7 @@ output with a failure code, a program that cannot run) means "cannot tell": the 
 is the auditor's reading of systemd's `run()`, THEORETICAL). Unchanged, as INV-03 states: when the program cannot tell
 and the CPU shows no hypervisor flag, `unknown` counts as not virtual, so a VM that hides the flag and makes the program
 fail reads as bare metal locally. Counting `unknown` as virtual would turn a bare-metal PC whose detection fails into
-`met_on_virtual_tpm`; that is a policy choice for the owner, not made here. Remote attestation decides by the EK
+`met_on_virtual_tpm`; that is a policy choice still to be made, not made here. Remote attestation decides by the EK
 certificate (INV-03).
 
 ## L-5: two parsers read /etc/tgos/attestation.conf differently

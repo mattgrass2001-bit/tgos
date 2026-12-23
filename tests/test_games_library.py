@@ -293,7 +293,7 @@ def test_dashboard_puts_your_games_first_with_the_same_advice(tmp_path):
     assert faceit.played_through == "Counter-Strike 2" and not apex.played_through
     lib = gv.library
     assert lib.read and lib.steam_found and lib.installed == ["counter-strike-2", "apex-legends", "counter-strike-2-faceit"]
-    # FACEIT is a way of playing Counter-Strike 2, not a third installed game (prover finding 4)
+    # FACEIT is a way of playing Counter-Strike 2, not a third installed game (tester finding 4)
     assert lib.games_listed == 2 and lib.not_listed == ["Stardew Valley"]
     assert lib.message == "2 of the 3 games found on this PC are on TGOS's list of games with an anti-cheat."
     # the rest keep the list's order
@@ -390,7 +390,7 @@ def test_the_games_recipe_with_just(tmp_path, what, rc, argv, recipe):
     assert r.stdout.strip() == (argv if argv else "usage: ujust tgos-games [all|details]")
 
 
-# --- the independent prover's findings (evidence/games/prover/PROVER.md) ------------------------------------------------------------------------
+# --- the independent tester's findings (evidence/games/prover/PROVER.md) ------------------------------------------------------------------------
 def test_f1_only_ascii_digits_are_numbers(tmp_path):
     """'²' passes str.isdigit() and breaks int(); '٧٣٠' passed as 730 (Counter-Strike 2). Both are a broken file now, not a crash."""
     root = steam(tmp_path)
@@ -548,7 +548,7 @@ def test_a_game_in_two_launchers_is_listed_once(tmp_path):
     entries = real_entries()
     next(e for e in entries if e["id"] == "dead-by-daylight")["launcher_ids"] = {"epic": ["Brill"]}
     rep = G.match(G.read_library(tmp_path), entries)
-    assert [m.id for m in rep.listed] == ["dead-by-daylight"] and rep.games_listed == 1 and rep.not_listed == []   # prover 2, finding 8
+    assert [m.id for m in rep.listed] == ["dead-by-daylight"] and rep.games_listed == 1 and rep.not_listed == []   # tester 2, finding 8
 
 
 def test_launcher_ids_are_checked():
@@ -669,7 +669,7 @@ def test_the_windows_precheck_prints_games_and_writes_only_counts(tmp_path, monk
     assert pc.main([]) == 0 and "Not checked: ModuleNotFoundError" in capsys.readouterr().out
 
 
-# --- the second prover's findings (evidence/games/prover-2/FINDINGS.md) ----------------------------------------------------------------------
+# --- the second tester's findings (evidence/games/prover-2/FINDINGS.md) ----------------------------------------------------------------------
 def test_p2_f2_json_that_nests_too_deep_is_a_problem_not_a_crash(tmp_path):
     f = tmp_path / ".config/heroic/legendaryConfig/legendary/installed.json"
     f.parent.mkdir(parents=True)
@@ -954,7 +954,7 @@ def test_a_steamos_only_title_is_pending_and_says_so_plainly():
 
 
 def test_no_advice_tells_a_player_to_pretend_to_be_steamos():
-    """CLAUDE.md, rule 1: nothing that tells an anti-cheat something false about the PC. That such settings exist is said as a reason (D-150); no text
+    """CONTRIBUTING.md, rule 1: nothing that tells an anti-cheat something false about the PC. That such settings exist is said as a reason (D-150); no text
     of the list, the advice or the matrix spells one out. The sources' addresses are left out: they are other people's pages."""
     trick = re.compile(r"steam(os|deck)\s*=\s*1|%command%|dw-?proton", re.I)
     for e in real_entries():

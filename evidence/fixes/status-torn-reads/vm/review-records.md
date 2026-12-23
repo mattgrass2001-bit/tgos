@@ -1,7 +1,7 @@
 # Review of the records (E-370 in a lab VM)
 
-An independent reviewer (Sonnet) checked the README against the raw files: every row of the table, the boot ids, the
-mode, the commit, the migration numbers and the 39 % arithmetic. A second agent (Sonnet) tried to refute each point.
+An independent reviewer checked the README against the raw files: every row of the table, the boot ids, the
+mode, the commit, the migration numbers and the 39 % arithmetic. A second reviewer tried to refute each point.
 
 | # | Point | Verdict | Done |
 |---|---|---|---|

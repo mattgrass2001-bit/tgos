@@ -1,21 +1,21 @@
 # Final review of TGOS 0.1.8, part B: image, data, packaging, games and dashboard
 
-Reviewer: an independent agent that wrote none of this code. Tree: `3e08846`, compared with the last final review's tree `335cd30`
-(`git diff 335cd30 3e08846`). My part only: `image/` (helpers in `image/files/usr/libexec/tgos/`, the `uupd` drop-ins, the udev rule,
+Reviewer: an independent reviewer who wrote none of this code. Tree: `3e08846`, compared with the last final review's tree `335cd30`
+(`git diff 335cd30 3e08846`). This part only: `image/` (helpers in `image/files/usr/libexec/tgos/`, the `uupd` drop-ins, the udev rule,
 the systemd units, `60-custom.just`, `usr/bin/gamemoderun`, `environment.d`, NetworkManager and Plasma defaults, `image/build/build.sh`,
 `udev-check.py`, `rollback-check.py`, the installer), `data/` without `tpm-roots`, `packaging/`, `src/tgos/games.py` and
-`src/tgos/dashboard/`. I worked in a private worktree `/tmp/review-B` and in `/tmp/review-B-scratch`. The repository was not changed.
-What I ran: the unit tests of my part (903 passed, 10 skipped, 1 failed) and the whole suite (`tests/ bench/tests/`: 3382 passed,
+`src/tgos/dashboard/`. We worked in a private worktree `/tmp/review-B` and in `/tmp/review-B-scratch`. The repository was not changed.
+What we ran: the unit tests of this part (903 passed, 10 skipped, 1 failed) and the whole suite (`tests/ bench/tests/`: 3382 passed,
 19 skipped, 1 failed). The one failure is `tests/test_everyday_tweaks.py::test_a_file_that_cannot_be_removed_is_an_error_not_a_success`.
 It fails only because this container's venv Python lives under `/root` (mode 0700), so the user `nobody` cannot load it. With
-`/usr/bin/python3` the test passes. I also ran `bash -n` and `py_compile` on every new script, a random-sequence test of
+`/usr/bin/python3` the test passes. We also ran `bash -n` and `py_compile` on every new script, a random-sequence test of
 `tgos-update-kargs` (1500 sequences), and small scripts for the green.d hook, the installer's key file, the GPU rule's decisions and the
 shutdown wait. shellcheck is not installed. Nothing ran on real hardware or in a VM, and there is no TPM. **Level: UNIT, and THEORETICAL
 where marked.**
 
 ## Verdict
 
-**Ready.** I found no critical or high finding. One medium finding, B-1, should be fixed before the release run (step 8). The fix is one
+**Ready.** We found no critical or high finding. One medium finding, B-1, should be fixed before the release run (step 8). The fix is one
 line under `image/`, and any change under `image/` after the release run means the run must be done again. Without the fix, the
 failed-update protection (D-036, E-087, E-132, KI-55) does nothing in a built image, although the documents say that it works.
 
@@ -33,8 +33,8 @@ failed-update protection (D-036, E-087, E-132, KI-55) does nothing in a built im
   wait never happens either. No data is lost, and nothing fails to start. But `image/README.md` (line 209 and after), D-036, E-087 and
   E-132 describe a protection that the built image does not have. No test catches this.
   `tests/test_failed_updates.py:407-411` checks the mode of the file in the repository, not the mode it is installed with.
-- **Proof:** I ran step 3's loop unchanged, with only the destination moved into a scratch root
-  (`review scratch: greenboot/step3.sh`). Then I applied greenboot-rs v0.16.7's filter, ported line for line
+- **Proof:** We ran step 3's loop unchanged, with only the destination moved into a scratch root
+  (`review scratch: greenboot/step3.sh`). Then we applied greenboot-rs v0.16.7's filter, ported line for line
   (`review scratch: greenboot/gbfilter.py`; the source was fetched from raw.githubusercontent.com at tags v0.16.4 to v0.16.7, and all four
   have the same filter):
 
@@ -86,7 +86,7 @@ failed-update protection (D-036, E-087, E-132, KI-55) does nothing in a built im
   `cmp` fails, the warning is printed, and `rm -f` cannot remove a folder. The result is a folder `TGOS-KERNEL-KEY.cer/` that holds a copy
   of the key, on the partition that Windows shares. Nothing creates such a folder, so this is unlikely. No data is lost, and the
   installation goes on.
-- **Proof:** I extracted the `%post` block, changed its paths to a scratch folder, and replaced `mountpoint -q` with `true`
+- **Proof:** We extracted the `%post` block, changed its paths to a scratch folder, and replaced `mountpoint -q` with `true`
   (`review scratch: ks/post.sh`):
 
   ```
@@ -98,7 +98,7 @@ failed-update protection (D-036, E-087, E-132, KI-55) does nothing in a built im
   ```
 
   Last review's L-1 case (a folder at the key's name) is fixed: the folder stays, and nothing is put inside it.
-- **Fix:** `cp -T "$KEY" "$FILE.new"`. I tried it: with a folder at `.new`, `cp` refuses, the warning is printed, and the folder stays
+- **Fix:** `cp -T "$KEY" "$FILE.new"`. We tried it: with a folder at `.new`, `cp` refuses, the warning is printed, and the folder stays
   untouched. An empty partition and a folder at the key's name behave as before. Add the folder-at-`.new` case to
   `tests/test_installer.py`.
 
@@ -116,14 +116,14 @@ failed-update protection (D-036, E-087, E-132, KI-55) does nothing in a built im
 ### B-5 (low): stale "no record" text about Fortnite next to the new record
 
 - **Where:** `data/games/anticheat-test-environments.yaml:90`. Also `src/tgos/dashboard/model.py:404`.
-- **Problem:** line 90 says that the owner "reports it plays on TGOS, but there is no record of the run". Line 33 of the same file,
+- **Problem:** line 90 says that a first-hand report "reports it plays on TGOS, but there is no record of the run". Line 33 of the same file,
   `games.yaml` (`fully_verified`) and E-122 (`evidence/physical/fortnite-2026-12-13-and-14.md`) say that the run is recorded. This
   understates rather than overclaims, but the data now contradicts itself, and `bench/gen_game_matrix.py` reads this file. In the same
   way, `LibraryView`'s default `note` (`model.py:404`) still adds `NO_MATCH_YET` ("TGOS has not recorded a whole match of any game yet").
   That note is used when the game list cannot be read, and then it shows only in `--dump-model` output. `build_library` already uses
   `promise_note(entries)`.
 - **Proof:** `grep -n "no record of the run\|E-122" data/games/anticheat-test-environments.yaml` gives lines 33 and 90.
-- **Fix:** change line 90 to name E-122, for example "the owner played 8 online matches in Protected Gaming Mode with TGOS 0.1.7, two whole
+- **Fix:** change line 90 to name E-122, for example "8 online matches were played by hand in Protected Gaming Mode with TGOS 0.1.7, two whole
   and won (E-122)". Make `LibraryView`'s default note `_games.NOT_A_PROMISE`.
 
 ### B-6 (low): D-061 understates how long a shutdown can wait
@@ -145,7 +145,7 @@ failed-update protection (D-036, E-087, E-132, KI-55) does nothing in a built im
 
 - **`tgos-update-kargs` never drops a protected parameter by itself (E-133, D-060).** A protected word is removed only when the new kargs.d
   gives the same key another value. `image/build/gen-kargs.py` already refuses any other kargs.d file that names a protected parameter,
-  so only TGOS's own file can give that key. I wrote a random-sequence test (`review scratch: fuzz/fuzz_kargs.py`) that uses the suite's
+  so only TGOS's own file can give that key. We wrote a random-sequence test (`review scratch: fuzz/fuzz_kargs.py`) that uses the suite's
   own rpm-ostree stand-in. It mixes rpm-ostree and bootc updates, both updaters, user edits of the loaded update, restarts, changed `lsm=`
   lists, dropped protected words and base kargs.d files. Over 1500 sequences, no protected word that was on the loaded update before the
   program ran was missing afterwards unless the new kargs.d named that key: `violations: 0`. With `kept_protected` replaced by a function
@@ -175,11 +175,11 @@ failed-update protection (D-036, E-087, E-132, KI-55) does nothing in a built im
   A line copied from a device cannot pose as amdgpu's, because the patterns are anchored at the start of a record.
 - **Installer.** Last review's L-1 is fixed (`mv -fT`). B-3 is a remaining case of the same kind. Nothing else under `image/installer/`
   changed.
-- **Ground rules.** Nothing in my part touches the TPM, hides virtualization, impersonates Windows, or works against an anti-cheat.
+- **Ground rules.** Nothing in this part touches the TPM, hides virtualization, impersonates Windows, or works against an anti-cheat.
   `gamemoderun` says that GameMode is not there. Fortnite is the only `fully_verified` title, and E-122's record shows two whole matches
   won in Protected Gaming Mode, which meets D-033. The record also says that TGOS's own verdict at match time was `not_met` (PM-2,
   plymouth), and `games.yaml` repeats that. The login notice, the disk notice, `tgos games` and the dashboard texts say "may", name their
-  source, and carry `NOT_A_PROMISE`. B-4 and B-5 are the only wording faults I found.
+  source, and carry `NOT_A_PROMISE`. B-4 and B-5 are the only wording faults we found.
 - **INV-18.** `helper.py` is unchanged. Importing `tgos.games` from `sources.py`/`model.py` only defines constants. The dashboard reads
   game libraries only as the user, never as root (unless `--library-home` is given).
 - **Personal data** (CLAUDE.md rule 4) in the in-scope diff: the only hit is Epic's public address (`linux-gaming@` at Epic's domain) in an unchanged
@@ -193,6 +193,6 @@ failed-update protection (D-036, E-087, E-132, KI-55) does nothing in a built im
 - Real behaviour of rpm-ostree, bootc, greenboot, udev, systemd at a shutdown, smartctl, KDE Plasma's notification service, WirePlumber
   and KWin. Everything here rests on the suite's stand-ins and on source read at upstream tags. greenboot-rs was read on GitHub. Bazzite's
   `timeout.conf` was read on its main branch, not in the pinned base.
-- The udev-check changes beyond reading them. The second base prover covered them, and I found nothing wrong in the new `ATTR`, `DEVNAME`
+- The udev-check changes beyond reading them. The second base tester covered them, and we found nothing wrong in the new `ATTR`, `DEVNAME`
   and removal rules. The `KNOWN` entries were not checked against the real base files.
 - Whether TuneD or any other base program writes `auto` to a card's `power/control` later (D-055 says that would bring KI-80 back).

@@ -16,7 +16,7 @@ reads and what it does not: [build-and-test.md](../../../docs/build-and-test.md#
 
 ## Round 2: UTF-16
 
-A review of round 1 by a session that did not write it put crafted archives through the checker. A uid of 1001 with no name, a
+A review of round 1 by a reviewer that did not write it put crafted archives through the checker. A uid of 1001 with no name, a
 home path in a member, a disk id, a pax comment, an e-mail address in a `.gz`, and a tar inside a zip were all reported.
 `C:\Users\<name>\...` written as UTF-16 was not: 0 hits. Windows tools write UTF-16 (Windows PowerShell 5.1's `>`, `.reg`
 exports, event logs, UEFI variable names), and read byte by byte a zero byte stands between the letters, so no pattern and no
@@ -40,7 +40,7 @@ pass, and a UTF-16 file without a name exits 0). **After:** 91 passed.
 
 ## Round 3: an independent review
 
-A reviewer that wrote none of this code (a separate agent, told only what the tools are for) built crafted inputs against
+A reviewer that wrote none of this code (told only what the tools are for) built crafted inputs against
 round 2 and found 12 faults. No crash or write in `tools/archive_privacy.py`; one crash and one write in `tools/redact.py`.
 
 | Id | What was missed | Now |

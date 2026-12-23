@@ -1,6 +1,6 @@
 """Round 3 boot-path anchor: TGOS's protected policy must hold even when IMA never extended PCR 10 at boot.
 
-Prover residual (prove-result.txt not_closed #1; evidence/fixes/prover2-probe-ima-not-extended-seal-bypass.txt): the IMA
+Tester residual (prove-result.txt not_closed #1; evidence/fixes/prover2-probe-ima-not-extended-seal-bypass.txt): the IMA
 boot_aggregate seal holds only if the kernel's IMA extended PCR 10 at boot. If IMA was kept from initialising
 (initcall_blacklist, kdump-mode ima=off, IMA in TPM-bypass), root on a boot whose PCR 8 holds no GRUB command line can
 append a well-formed GRUB chain to PCR 8 (and 4, 9) AND extend PCR 10 with a fabricated IMA list whose boot_aggregate
@@ -13,7 +13,7 @@ root can produce and the IMA list fabricated to match (seal 'ok'), so only the r
 Positive controls (the same fabricated-IMA conditions on a genuine protected boot) stay met_on_virtual_tpm.
 
 Genuine data: tests/vectors/fc45-{generic,uki}; data/reference/grub-allowlist.json (Fedora 45 grub2-efi-x64 2.12-81 /
-2.12-83, proven in evidence/fixes/round3/grub-allowlist-build.txt); tests/vectors/tgos-dev-* when the lead captured them.
+2.12-83, proven in evidence/fixes/round3/grub-allowlist-build.txt); tests/vectors/tgos-dev-* when they were captured.
 """
 from __future__ import annotations
 
@@ -163,7 +163,7 @@ def assert_rejected_by_anchor(res: dict, *phrases: str) -> None:
         assert ph in text, (ph, summary(res))
 
 
-# === 1. The prover's residual: shim -> kernel/UKI boot + forged GRUB chain + fabricated IMA list =====================
+# === 1. The tester's residual: shim -> kernel/UKI boot + forged GRUB chain + fabricated IMA list =====================
 def test_prover_residual_pcr8_pair_on_the_uki_boot_is_rejected_without_the_seal(vfy):
     """ima_disabled_bypass.py: genuine fc45-uki (shim -> signed kernel, PCR 8 empty) + 'grub_cmd: linux' and its
     kernel_cmdline extended into PCR 8 + fabricated IMA list. Before round 3: met_on_virtual_tpm."""
@@ -557,7 +557,7 @@ def test_grub_allowlist_rehashes_the_verified_packages():
         assert info["authenticode_sha256"] in (GRUB_81, GRUB_83)
 
 
-# === 7. The lead's genuine TGOS vectors (shim 16.1-7 -> GRUB 2.12-83.fc45 -> kernel 7.3.5-ogc3.1.fc45) =============
+# === 7. The genuine TGOS vectors (shim 16.1-7 -> GRUB 2.12-83.fc45 -> kernel 7.3.5-ogc3.1.fc45) =============
 def _tgos_runtime(vm: str) -> dict:
     """runtime.txt (kernel release, /proc/cmdline, lockdown, active LSMs) - attester-reported, it can only add failures."""
     kernel, cmdline, lockdown, lsm = (VEC / vm / "runtime.txt").read_text().splitlines()[:4]

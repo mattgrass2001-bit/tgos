@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Changes of the update keys on a whole PC (the owner's edge cases 9.4 to 9.8, docs/release-criteria-1.0.md; D-177), in a lab VM.
+"""Changes of the update keys on a whole PC (edge cases 9.4 to 9.8, docs/release-criteria-1.0.md; D-177), in a lab VM.
 
   lab/key-cases.py make STORE ROOT                    versions of the image "pc" of STORE (lab/cloud/images.py), unpacked at ROOT, with keys made here
   lab/key-cases.py run STORE [--from SNAPSHOT] CASE... | all

@@ -1,6 +1,6 @@
 """Work on a PC that people use must not take their memory (KI-326, D-281): the limit of the lab, a VM's place in the kernel's order, and tools/capped.sh.
 
-On 2026-12-22 a script without a limit took 27 GB on the owner's PC and froze a game, and the lab's VM stood at -900 there, so that the kernel would have ended the owner's
+On 2026-12-22 a script without a limit took 27 GB on the development PC and froze a game, and the lab's VM stood at -900 there, so that the kernel would have ended the person's
 programs before it (E-560). podman, systemd and QEMU are stand-ins here that write down what they are asked for.
 """
 import os

@@ -69,7 +69,7 @@ digest, saves the initramfs, and runs the check against the module files of a ch
 
 ## Reviews
 
-Two independent reviews (Sonnet), each with its scripts:
+Two independent reviews, each with its scripts:
 
 - [review/](review/REPORT.md), of `63fcc20`, found 9 things. All are fixed:
   - drop-ins and masks on the base units that the module changes were not judged (HIGH);

@@ -2,7 +2,7 @@
 
 The same VM as the first session ([record](../by-hand/README.md)): `tgos-try`, installed by hand from the delivered installer ISO of 0.1.6 the night before. 6 GB memory, 4 CPUs,
 OVMF with Secure Boot on and only Microsoft's keys, virtual TPM, emulated VT-d, no GPU. Mouse and keyboard only, sent to the virtual screen with `lab/vm-display.py`.
-The operator was the project's AI assistant, not a human tester. Local time 08:51 to 09:10 (CST). A virtual PC proves nothing about a real one.
+Automated input ([what that means](../../../../docs/overview.md#method)), no human tester. Local time 08:51 to 09:10 (CST). A virtual PC proves nothing about a real one.
 
 **When:** the four packages had been public for about half an hour, `stable` was 0.1.6 (run 48566458043), and the first real update from GitHub's registry had just passed in another
 VM ([log](../github-update.txt)). In the first session `hold` had ended with the registry's "unauthorized", because the packages were still private; this session shows what that

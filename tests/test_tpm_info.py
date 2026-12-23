@@ -136,7 +136,7 @@ def test_out_of_order_answers_and_moredata_at_the_end_send_no_extra_command():
 
 
 def test_a_firmware_update_of_the_tpm_shows_at_once_and_nothing_of_the_old_one_stays():
-    """The owner's case 6.11 (docs/release-criteria-1.0.md): the same PC before and after its maker's update, and back to a faulty one."""
+    """Edge case 6.11 (docs/release-criteria-1.0.md): the same PC before and after its maker's update, and back to a faulty one."""
     tpm = FakeTpm(props(b"AMD", 0x00030036, 5))                                   # 3.54.0.5: AMD's list of firmware whose attestation may fail
     def look():
         return T.read_linux("none", send=tpm, cpu=("AuthenticAMD", 0x19, 0x61))
@@ -229,7 +229,7 @@ def test_only_amd_and_intel_get_firmware_notes_and_a_vm_gets_none():
 
 
 def test_software_tpm_without_a_detected_vm_says_that_the_local_checks_count_it():
-    """Prover 3, finding 1: in a VM that hides itself the local TPM-1 passes (KI-42); the note must not say otherwise."""
+    """Tester 3, finding 1: in a VM that hides itself the local TPM-1 passes (KI-42); the note must not say otherwise."""
     i = info(b"IBM", 0x20240125, 0x00120000, b"SW   TPM", virt="none")
     (n,) = i.notes
     assert (i.kind, n.id, n.level, i.status) == ("software", "SOFTWARE-TPM", "warn", "warn")
@@ -245,7 +245,7 @@ def test_no_note_says_more_than_its_sources():
     assert "on Windows" in attest and "on Linux is not known" in attest
     stutter = info(b"AMD", 0x00030050, 0x00020001).notes[0].text
     assert "for Windows" in stutter and "was not measured" in stutter and "AMD names" not in stutter
-    assert "3.57.y.5 and 6.0.18.6; which reading AMD meant is not known" in stutter                 # prover 3, finding 2
+    assert "3.57.y.5 and 6.0.18.6; which reading AMD meant is not known" in stutter                 # tester 3, finding 2
     assert "does not always bring firmware above the kernel's limit" in stutter
 
 
@@ -277,7 +277,7 @@ def test_the_dashboard_shows_what_status_read_and_checks_every_field():
     from tgos.dashboard.model import TpmView, build_tpm
     assert build_tpm(None) == TpmView() and build_tpm(None).text == "No status yet."
     assert build_tpm({"tpm": "x"}).read is False and build_tpm({"checks": []}).text.startswith("Not reported")
-    for odd in (5, True, 1.5, "https://a.example/", {"a": 1}):                     # prover 3, finding 5
+    for odd in (5, True, 1.5, "https://a.example/", {"a": 1}):                     # tester 3, finding 5
         v = build_tpm({"tpm": {"read": True, "notes": [{"level": "warn", "text": "t", "sources": odd}]}})
         assert v.notes[0]["sources"] == []
     assert build_tpm({"tpm": {"read": False, "error": "needs root"}}).text == "Not read: needs root"
