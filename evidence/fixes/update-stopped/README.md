@@ -29,12 +29,12 @@ There are three ways to load an update, and each was stopped in its own way: `uu
 | After ([output](after-little-room-three-ways.txt), [run](https://github.com/mattgrass2001-bit/tgos/actions/runs/51399848404)) | 62 MB | each of the three ways 14 times, 10 restarts | 0 of 52 | 0 |
 | After ([output](after-little-room.txt), [run](https://github.com/mattgrass2001-bit/tgos/actions/runs/51389700277)) | 63 MB | 40 stops and 10 restarts, `uupd` and `bootc` | 0 of 50 | 0 |
 | After ([output](after-with-room.txt), [run](https://github.com/mattgrass2001-bit/tgos/actions/runs/51362309521)) | 0.9 GB | 40 stops and 10 restarts, `uupd` and `bootc` | 0 of 50 | 0 |
-AFTERSEVEN
+| After, on `dev` of that evening ([output](after-on-dev.txt), [run](https://github.com/mattgrass2001-bit/tgos/actions/runs/51407606492)) | 60 MB | each of the three ways 6 times, 4 restarts | 0 of 22 | 0 |
 
 **Before the change, 23 of 24 stops at the worst moment made the disk read-only, once the metadata had little room.** Nothing that is written after that reaches the disk. A file that the test saved right before the restart was gone after 16 of the 20 restarts. After a stop without a restart the disk stays
 read-only until the PC is restarted; the test ends its stops there, which is why there is only one of each way. The version from before started each time, and the update arrived whole in the end.
 
-**After it no program that loads updates asks for the seal, so there is nothing to undo.** The saved file was there after all 30 restarts. The kernel's count over all files says the same: before, `bootc` asked for 2 files of an ordinary small update (`tokio-rt-worker` is the name of its threads), and after, only
+**After it no program that loads updates asks for the seal, so there is nothing to undo.** The saved file was there after all 34 restarts. The kernel's count over all files says the same: before, `bootc` asked for 2 files of an ordinary small update (`tokio-rt-worker` is the name of its threads), and after, only
 `tgos-verity-migrate` asked for any. That program was stopped at the same file of 1 GB: it finished the file within 0.7 to 1.2 s, ended, and did the rest at the next start. At that point the small files were gone already, so this was with room. With little room the program itself was stopped only in the small VM
 of [E-508](../../M4/0.1.10/lost-update/README.md).
 
@@ -55,11 +55,11 @@ The case that stops the walk itself, loads an update during it and looks at the 
 - `FAILED` is what we expect in the three outputs "before". Each check says what should be so, and there it is not.
 - The word after `round N` or in quotes is the moment that was hit. `switch`: the kernel was in the middle of the seal. `written`: the file had just been written, and nobody had asked.
 - "TGOS's own program was stopped in the middle of the big file" says nothing in the outputs "before" and in the one with 0.9 GB. The file had its seal already there, or the program was stopped at another one.
-- The first line has the commit of the test. The builds of "before" are `dev-gf77c66e`, `dev-g0484e80` and `dev-g825197a`, in the order of the table; the runs "after" lie over `dev-gf77c66e`, `dev-g8ccbf8d` and `dev-g825197a`.
+- The first line has the commit of the test, and of the change in the runs "after". The builds of "before" are `dev-gf77c66e`, `dev-g0484e80` and `dev-g825197a`, in the order of the table; the runs "after" lie over `dev-gf77c66e`, `dev-g8ccbf8d`, `dev-g825197a` and `dev-gf77c66e`.
 
 ### What differs between the runs
 
-The run "after" with three ways has the change as it is merged. The one with 63 MB has it without `rpm-ostree` in the test. In the one with 0.9 GB the setting was still written by a line in `uupd.service` instead of the unit, and the limits for the unit's time were others.
+The last run of the table has the change as it is merged. The one with 62 MB has the same program and units, without what `dev` got in the two hours between. The one with 63 MB has it without `rpm-ostree` in the test. In the one with 0.9 GB the setting was still written by a line in `uupd.service` instead of the unit, and the limits for the unit's time were others.
 
 Two more runs with little room had a fault in the test. `uupd.service` counts as "inactive" while it waits for the new unit, and the test took that for an update that had ended, so it stopped nothing. Their 40 stops of `bootc upgrade` and 18 restarts did count, and none did harm ([one](https://github.com/mattgrass2001-bit/tgos/actions/runs/51374378807),
 [two](https://github.com/mattgrass2001-bit/tgos/actions/runs/51379528348)).
