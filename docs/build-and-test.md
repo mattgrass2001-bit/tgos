@@ -459,8 +459,8 @@ Then:
 3. Put the installer together: `cat NAME.part* >NAME && sha256sum -c NAME.sha256`.
 4. Before the branch is merged, `release.txt` goes back to its comments only.
 
-The installers' packages (Fedora) and Proton (GitHub and Valve) are downloaded during the run. Both are tried up to three times, because one refused file would cost the whole
-run; a test that ran is never repeated. A run that stopped begins again from the start, on a new machine: "Re-run" on GitHub takes the same commit, and a push with a fix must also change `release.txt`.
+The installers' packages (Fedora) and Proton (GitHub and Valve) are downloaded during the run. Both are tried up to three times when a download was refused, because one file
+would cost the whole run **[UNTESTED]** in a real run. A build that failed for another reason and a test that ran are never repeated. A run that stopped begins again from the start, on a new machine: "Re-run" on GitHub takes the same commit, and a push with a fix must also change `release.txt`.
 
 What is different from a run in the lab:
 

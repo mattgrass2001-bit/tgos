@@ -52,7 +52,7 @@ def main() -> int:
            "image": re.search(r'IMAGE_VERSION="?([^"\n]*)', text("/etc/os-release") + "\nIMAGE_VERSION=?")[1],
            "lockdown": text("/sys/kernel/security/lockdown").strip(), "ptrace_scope": text("/proc/sys/kernel/yama/ptrace_scope").strip(),
            "virtualization": subprocess.run(["systemd-detect-virt"], capture_output=True, text=True).stdout.strip(),
-           "umu": subprocess.run(["rpm", "-q", "umu-launcher"], capture_output=True, text=True).stdout.strip(), "tests": {}}
+           "umu": subprocess.run(["rpm", "-q", "umu-launcher"], capture_output=True, text=True).stdout.strip(), "downloads_tried_again": 0, "tests": {}}
     for t in TESTS:
         exe = a.exes / f"{t}.exe"
         for old in glob.glob(str(logs / f"{t}*")):
@@ -60,7 +60,7 @@ def main() -> int:
         env["VKD3D_LOG_FILE"] = str(logs / f"{t}_vkd3d.log")
         result = logs / f"{t}_result.txt"                         # Proton does not pass a program's stdout on; Z: is the Linux root
         env["TGOS_DX_OUT"] = "Z:" + str(result).replace("/", "\\")
-        for attempt in range(1, DOWNLOADS + 1):
+        while True:
             t0 = time.monotonic()
             try:
                 r = subprocess.run(["umu-run", str(exe)], env=env, capture_output=True, text=True, errors="replace", timeout=1500)
@@ -68,12 +68,13 @@ def main() -> int:
             except subprocess.TimeoutExpired as e:
                 rc, out, err = "timeout", (e.stdout or b"").decode(errors="replace"), (e.stderr or b"").decode(errors="replace")
             ran = "TGOS-DX " in text(result) + out or bool(installed(PROTONS) and installed(RUNTIMES))      # a program that ran is never tried again, whatever it said
-            if ran or attempt == DOWNLOADS:
+            again = doc["downloads_tried_again"]                                # over all tests: what is refused three times is refused
+            if ran or again == DOWNLOADS - 1:
                 break
-            (logs / f"download-{attempt}.stderr.txt").write_text(err)
-            doc["downloads_tried_again"] = attempt
-            print("Proton or its runtime is not there after try", attempt, "of", DOWNLOADS, "of the download:", err[-300:], flush=True)
-            time.sleep(60 * attempt)
+            doc["downloads_tried_again"] = again = again + 1
+            (logs / f"download-{again}.stderr.txt").write_text(err)
+            print("Proton or its runtime is not there after try", again, "of", DOWNLOADS, "of the download:", err[-300:], flush=True)
+            time.sleep(60 * again)
         (logs / f"{t}.stderr.txt").write_text(err)
         line = next((ln for ln in text(result).splitlines() + out.splitlines() if ln.startswith("TGOS-DX ")), None)
         dxvk = " ".join(text(p) for p in glob.glob(str(logs / f"{t}_d3d*.log")) + glob.glob(str(logs / f"{t}_dxgi.log")))
