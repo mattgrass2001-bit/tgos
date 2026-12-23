@@ -204,13 +204,13 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-220](#d-220) | TGOS's image keeps programs from making the kernel load `tls` (CVE-2026-145930, "Dirty Wrap") and the protocols SCTP, RDS, RxRPC and PF_KEY: `blacklist` lines, a check in the build, and `tls.ko` of 7.3.6 withdrawn; a network bond stops working | accepted; VIRTUAL | 2026-12-22 |
 | [D-221](#d-221) | No program without root brings one of 89 rarely used modules into the kernel, and TLS and bonding stay closed with the fixed kernel too | accepted, for the version after 0.1.9; VIRTUAL | 2026-12-22 |
 | [D-222](#d-222) | Only root may use io_uring, and memory addresses are drawn from the largest range | accepted, for the version after 0.1.9; VIRTUAL on the base with kernel 7.3.9, Steam's start and a Proton among it | 2026-12-22 |
-| [D-223](#d-223) | No program without root brings ESP, AH or IPComp (IPsec) into the kernel | accepted, for the version after 0.1.9; VIRTUAL | 2026-12-22 |
-| [D-224](#d-224) | No program without root brings the firewall's rarely used parts into the kernel | accepted, for the version after 0.1.9; VIRTUAL | 2026-12-22 |
-| [D-235](#d-235) | The driver of CDEmu's virtual drives, with which any program could make up a disk, and 12 rare file systems stay out of the kernel | accepted, for the version after 0.1.9; VIRTUAL | 2026-12-22 |
-| [D-236](#d-236) | Only root asks systemd's image mounter | accepted, for the version after 0.1.9; VIRTUAL | 2026-12-22 |
-| [D-237](#d-237) | The mainboard's I2C and SMBus buses belong to root, until the owner opens them or has OpenRGB | accepted, for the version after 0.1.9; VIRTUAL | 2026-12-22 |
-| [D-239](#d-239) | An administrator's password before root opens USB devices, changes the firewall, or stops the daily update for a program | accepted, for the version after 0.1.9; VIRTUAL for the whole PC, UNIT for the rules | 2026-12-22 |
-| [D-240](#d-240) | Waydroid's service of root waits until the owner has set Waydroid up, only root and `wheel` call `ratbagd` or change something at `cardwired`, and the build stops at a service on the bus that nobody has read | accepted, for the version after 0.1.9; VIRTUAL (10 of 10 checks in a VM; with 0.1.8 four of them fail) | 2026-12-22 |
+| [D-223](#d-223) | No program without root brings ESP, AH or IPComp (IPsec) into the kernel | accepted, for the version after 0.1.10; VIRTUAL | 2026-12-22 |
+| [D-224](#d-224) | No program without root brings the firewall's rarely used parts into the kernel | accepted, for the version after 0.1.10; VIRTUAL | 2026-12-22 |
+| [D-235](#d-235) | The driver of CDEmu's virtual drives, with which any program could make up a disk, and 12 rare file systems stay out of the kernel | accepted, for the version after 0.1.10; VIRTUAL | 2026-12-22 |
+| [D-236](#d-236) | Only root asks systemd's image mounter | accepted, for the version after 0.1.10; VIRTUAL | 2026-12-22 |
+| [D-237](#d-237) | The mainboard's I2C and SMBus buses belong to root, until the owner opens them or has OpenRGB | accepted, for the version after 0.1.10; VIRTUAL | 2026-12-22 |
+| [D-239](#d-239) | An administrator's password before root opens USB devices, changes the firewall, or stops the daily update for a program | accepted, for the version after 0.1.10; VIRTUAL for the whole PC, UNIT for the rules | 2026-12-22 |
+| [D-240](#d-240) | Waydroid's service of root waits until the owner has set Waydroid up, only root and `wheel` call `ratbagd` or change something at `cardwired`, and the build stops at a service on the bus that nobody has read | accepted, for the version after 0.1.10; VIRTUAL (10 of 10 checks in a VM; with 0.1.8 four of them fail) | 2026-12-22 |
 | [D-241](#d-241) | A small guard in the kernel leaves Android's driver `binder` to root and Waydroid | accepted for the version after 0.1.10 |
 | [D-242](#d-242) | No program shares files with the other computers of a network by itself: Passim is off and fwupd does not ask for it | accepted for the version after 0.1.10 |
 | [D-243](#d-243) | Protected Gaming Mode refuses `ryzen_smu`, a signed driver that hands root the processor's registers, by a measured word; nothing loads it by itself any more | accepted for the version after 0.1.10 |
@@ -6525,7 +6525,7 @@ does (2026-12-22)**
 
 **No program without root brings ESP, AH or IPComp (IPsec) into the kernel (2026-12-22)**
 
-- **Status:** accepted, for the version after 0.1.9 (E-482). VIRTUAL; **[UNTESTED]** on a PC.
+- **Status:** accepted, for the version after 0.1.10 (E-482). VIRTUAL; **[UNTESTED]** on a PC.
 - **Context:** [D-221](#d-221) left the modules of IPsec open for VPNs. Then the public programs of 2026 were compared with the list: two of them ("Dirty Frag", "Fragnesia") become root through `esp4` or `esp6`. The
   advice against them was to close these two and `rxrpc`, which [D-220](#d-220) had closed. The image has no program that uses IPsec ([record](../evidence/fixes/closed-modules/ipsec/README.md)).
 - **Decision:** `tgos-closed-ipsec.conf` names 11 modules: ESP, AH and IPComp for IPv4 and IPv6, and the network devices that lead into IPsec. With the 89 of D-221 there are 100. A file of its own, so that
@@ -6542,7 +6542,7 @@ does (2026-12-22)**
 
 **No program without root brings the firewall's rarely used parts into the kernel (2026-12-22)**
 
-- **Status:** accepted, for the version after 0.1.9 (E-483). VIRTUAL; **[UNTESTED]** on a PC.
+- **Status:** accepted, for the version after 0.1.10 (E-483). VIRTUAL; **[UNTESTED]** on a PC.
 - **Context:** [D-221](#d-221) left the firewall open as a whole. Each kind of rule is a module of its own, any program can ask for it in a network namespace of its own, and many kinds are made for servers and networks of providers.
 - **Decision:** `tgos-closed-firewall.conf` names 42 modules, with which 142 are closed. What firewalld, Podman, Docker, virtual machines, Waydroid, VPN programs and common firewall scripts normally use stays open, and the
   [record](../evidence/fixes/closed-modules/firewall/README.md) names the exceptions and the parts that looked rare and are not. Five of the 42 the kernel asks for by their own names. They get a line `alias NAME NAME` as well, because a
@@ -6560,7 +6560,7 @@ does (2026-12-22)**
 
 **The driver of CDEmu's virtual drives and 12 rare file systems stay out of the kernel (2026-12-22)**
 
-- **Status:** accepted, for the version after 0.1.9 (E-484). VIRTUAL; **[UNTESTED]** on a PC.
+- **Status:** accepted, for the version after 0.1.10 (E-484). VIRTUAL; **[UNTESTED]** on a PC.
 - **Context:** Bazzite loads the driver `vhba` at every start and lets every program of the person at the screen use it. It is made for CDEmu's virtual CD drives, which the image does not have, and a program can answer through it as any
   disk ([KI-263](known-issues.md)). The desktop's disk service mounts such a drive without a password. The build's check of udev rules had passed the rule. The kernel also loads a file system for every program that asks, and the one that
   a stick wants.
@@ -6581,7 +6581,7 @@ does (2026-12-22)**
 
 **Only root asks systemd's image mounter (2026-12-22)**
 
-- **Status:** accepted, for the version after 0.1.9 (E-485). VIRTUAL; **[UNTESTED]** on a PC.
+- **Status:** accepted, for the version after 0.1.10 (E-485). VIRTUAL; **[UNTESTED]** on a PC.
 - **Context:** `systemd-mountfsd` mounts disk images for programs without root. It makes a disk of the program's file and lets the kernel read its partition table before it asks for the administrator's password.
   On TGOS SELinux refuses the service that disk, in 0.1.8 too, so this was seen only with SELinux switched off ([KI-264](known-issues.md), [what was read](../evidence/fixes/closed-modules/disks/README.md#systemds-image-mounter-ki-264)). Nothing that a player uses needs it. A later policy of Fedora's that lets the service
   do its work would open the way without a word.
@@ -6599,7 +6599,7 @@ does (2026-12-22)**
 
 **The mainboard's I2C and SMBus buses belong to root, until the owner opens them or has OpenRGB (2026-12-22)**
 
-- **Status:** accepted, for the version after 0.1.9 (E-486). VIRTUAL; **[UNTESTED]** on a PC.
+- **Status:** accepted, for the version after 0.1.10 (E-486). VIRTUAL; **[UNTESTED]** on a PC.
 - **Context:** `openrgb-udev-rules` gives every I2C bus to every program of the person at the screen, and the kernel asks for nothing more. The memory modules' descriptions, voltage regulators and fan chips are on such buses, and a wrong write
   there can break a PC for good ([KI-265](known-issues.md), [record](../evidence/fixes/mainboard-bus/README.md)). OpenRGB is not in the image.
 - **Decision:** `72-tgos-mainboard-bus.rules` takes the tag `uaccess` from these nodes, except on graphics cards, DisplayLink docks and USB devices (but not Intel's USB bridges inside laptops). The owner's file `/etc/tgos/programs-may-use-the-mainboard-bus` gives it back, and
@@ -6618,7 +6618,7 @@ does (2026-12-22)**
 
 **An administrator's password before root opens USB devices, changes the firewall, or stops the daily update for a program (2026-12-22)**
 
-- **Status:** accepted, for the version after 0.1.9 (E-488). VIRTUAL for the whole PC, UNIT for the rules; **[UNTESTED]** on a PC.
+- **Status:** accepted, for the version after 0.1.10 (E-488). VIRTUAL for the whole PC, UNIT for the rules; **[UNTESTED]** on a PC.
 - **Context:** the base's polkit files let programs without root have six things from root without a password that a program should not have: raw access to any USB device (0.1.8 does not have that helper), every change of the firewall, firmware without its maker's signature,
   everything that systemd can do to the daily update's units, an entry in systemd's list of machines, and the next start's entry in a boot menu that offers it ([KI-266](known-issues.md), [record](../evidence/fixes/ask-first/README.md)).
 - **Decision:** `49-tgos-ask-first.rules` asks for an administrator's password first. Starting an update and waiting for its end stay free. The build stops at any yes in the base's polkit files that does not stand in `polkit-asks-nobody.txt` or in the
@@ -6639,7 +6639,7 @@ does (2026-12-22)**
 
 **Waydroid's service of root waits until the owner has set Waydroid up, and only root and `wheel` call `ratbagd` or change something at `cardwired` (2026-12-22)**
 
-- **Status:** accepted, for the version after 0.1.9 (E-489). VIRTUAL (10 of 10 checks in a VM; with 0.1.8 four of them fail); **[UNTESTED]** on a PC.
+- **Status:** accepted, for the version after 0.1.10 (E-489). VIRTUAL (10 of 10 checks in a VM; with 0.1.8 four of them fail); **[UNTESTED]** on a PC.
 - **Context:** three services of root on the base's system bus answer every program of every account and ask nobody for a password. Waydroid's loads Android's images and builds a container from what the caller tells it, also on a PC on which
   nobody uses Android apps. `ratbagd` writes into a mouse what its buttons type. `cardwired` hides graphics cards from programs, for the whole PC ([KI-267](known-issues.md), [record](../evidence/fixes/open-services/README.md)).
 - **Decision:** a drop-in lets Waydroid's service start only when `/var/lib/waydroid/waydroid.cfg` is there, which `ujust configure-waydroid` makes as root; Waydroid's menu entry says so where it is missing. TGOS replaces the bus files of

@@ -1,6 +1,6 @@
 # Services of root that ask nobody (E-489; D-240; KI-267)
 
-2026-12-22, for the version after 0.1.9.
+2026-12-22, for the version after 0.1.10.
 
 E-488 read what polkit answers without a password. A service of root can also answer without asking polkit at all. Then only the bus's policy files say who may call it. Here every name on the system bus of Bazzite 45.20261221 was read: which
 ones an ordinary program may ask for more than reading, and who decides there. The policy files open 73 names and one interface in this way. Three of the names are closed now; [the list](../../../image/build/bus-answers.txt) names the rest,

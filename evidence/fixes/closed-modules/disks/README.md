@@ -1,6 +1,6 @@
 # Disks that a program makes up, and rare file systems (E-484, E-485; D-235, D-236; KI-263, KI-264)
 
-2026-12-22, for the version after 0.1.9.
+2026-12-22, for the version after 0.1.10.
 
 A program without root had a way to show the kernel a disk with contents of its own choice. It is closed. A second one, which only SELinux kept shut, has a second lock now.
 

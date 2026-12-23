@@ -1,6 +1,6 @@
 # ESP, AH and IPComp closed to programs (E-482, D-223)
 
-2026-12-22, for the version after 0.1.9. The [wider list](../wider/README.md) left IPsec open: its record counted the parts for IPsec's encryption, saw few flaws in them, and named VPNs as the reason. This page corrects that.
+2026-12-22, for the version after 0.1.10. The [wider list](../wider/README.md) left IPsec open: its record counted the parts for IPsec's encryption, saw few flaws in them, and named VPNs as the reason. This page corrects that.
 
 ## Why
 

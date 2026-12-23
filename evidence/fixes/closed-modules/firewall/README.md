@@ -1,6 +1,6 @@
 # The firewall's rarely used parts closed to programs (E-483, D-224)
 
-2026-12-22, for the version after 0.1.9. The [wider list](../wider/README.md) left the firewall open as a whole, because containers, virtual machines, VPN programs and firewalld use it. Its VM case could not ask for the firewall's parts
+2026-12-22, for the version after 0.1.10. The [wider list](../wider/README.md) left the firewall open as a whole, because containers, virtual machines, VPN programs and firewalld use it. Its VM case could not ask for the firewall's parts
 either: about 130 of the modules under "cannot ask for" were the firewall's. This page looks at them one by one.
 
 ## Why

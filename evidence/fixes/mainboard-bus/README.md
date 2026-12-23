@@ -1,6 +1,6 @@
 # The mainboard's service bus (E-486, D-237, KI-265)
 
-2026-12-22, for the version after 0.1.9.
+2026-12-22, for the version after 0.1.10.
 
 A PC has small serial buses (I2C, and its relative SMBus) on which the mainboard talks to its parts: the memory modules' own description, voltage regulators, fan and temperature chips, lighting, and in laptops the touchpad and sometimes the
 keyboard. The base gives all of them to every program of the person at the screen, for one program that lights memory modules and mainboards. TGOS now keeps them for root, unless the owner opens them or already had that program.
