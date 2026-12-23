@@ -51,6 +51,7 @@ failed once was not looked for in the runs of E-362.
 | 5.8, KI-229 | [the-login-screen-on-a-full-disk](the-login-screen-on-a-full-disk.txt) | dev-g36a02f4 | **failed**, 96 of 100 checks |
 | 5.10 | [the-sound-devices-go](the-sound-devices-go.txt) | dev-g8ccbf8d | passed, 9 of 9 checks |
 | 5.11 | [two-controllers-with-the-same-ids](two-controllers-with-the-same-ids.txt) | dev-g0349400 | passed, 5 of 5 checks |
+| 5.12 | [the-first-week-without-the-internet](the-first-week-without-the-internet.txt) | dev-gf77c66e | passed, 55 of 55 checks |
 | 5.13 | [days-without-a-restart-trial](days-without-a-restart-trial.txt) | dev-ga990351 | a trial of the method, no result |
 | 5.13 | [five-hours-without-a-restart](five-hours-without-a-restart.txt) | dev-g8a7ca19 | passed, 9 of 9 checks |
 | 5.15 | [a-network-folder-that-is-not-there](a-network-folder-that-is-not-there.txt) | dev-g0349400 | passed, 4 of 4 checks |

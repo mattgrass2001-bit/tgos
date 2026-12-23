@@ -18,8 +18,7 @@ Every case that is not shown yet is in this table, and nothing else is.
 | Cases | What is missing | How it ends |
 |---|---|---|
 | 5.13 | Seven days without a restart | runs in a VM since 2026-12-22, until about 2026-12-30 |
-| 11.7 | Hours at the screen for the kernel's key | a VM case |
-| 5.12 | The first week after an installation without the internet | a VM case |
+| 11.7 | Hours at the screen for the kernel's key | a VM case of five hours, tried with ten minutes |
 | 12.3, 12.5 | A memory shortage in a game, a restart while an update is loaded | changes to TGOS that are in work, each with its case |
 
 After that only the [last pass on the version itself](#when-testing-ends) is left.
@@ -123,7 +122,7 @@ The other cases of this section need a graphics card ([1.0](release-criteria-1.0
 | 5.9 | KDE's compositor restarts behind a full-screen program | U | **shown** with a program drawn in software (UNIT, the image's own Plasma, E-359): another compositor after 0.3 to 0.4 s, three times, in the same session. The X11 program in front ends, and so does the dashboard; both can be opened again. A real graphics card: 1.0 (4.3) |
 | 5.10 | Every sound device goes while a program plays and records, and comes back | V | **shown** (VIRTUAL, E-429, [output](../evidence/edge-cases-1.0/vm/the-sound-devices-go.txt)) with programs that stand in for the call: both live through it and use the devices again. A real call: 1.0 |
 | 5.11 | Two controllers with the same identifiers | V | **shown** with made-up controllers (VIRTUAL, E-362, [VM](../evidence/edge-cases-1.0/vm/README.md)): both are there, the person may read both, and a button belongs to one of them only |
-| 5.12 | No internet in the first week | V | **to run**: from the installation on, without the internet at any start. A PC that had been online before went through a month without it (2.8) |
+| 5.12 | No internet in the first week | V | **shown** (VIRTUAL, E-456, [output](../evidence/edge-cases-1.0/vm/the-first-week-without-the-internet.txt)): from the installation on, without the internet at seven starts on seven days, and then with it. A PC that had been online before went through a month without it (2.8) |
 | 5.13 | Seven days without a restart | V | **partly** (VIRTUAL, E-422, [VM](../evidence/edge-cases-1.0/vm/five-hours-without-a-restart.txt)): five hours with the desktop open, nothing grows but a little memory. The seven days run since 2026-12-22 in a VM that moves from machine to machine ([D-197](decisions.md#d-197), E-425) |
 | 5.14 | The time zone changes while an update is scheduled | U | **shown** (UNIT, the image's own systemd, E-354): the timer moves to 4 o'clock of the new zone without a restart |
 | 5.15 | A network folder with games that cannot be reached at the start | V | **shown** (VIRTUAL, E-362, [VM](../evidence/edge-cases-1.0/vm/README.md)): with an NFS and a Windows share that do not answer, both without `nofail`, the desktop's target is reached after 18 s and the start is healthy. systemd tries the NFS share for two minutes more in the background |
