@@ -260,12 +260,13 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   does not is refused before the session is used up (audit TPM-1, TPM-3).
 - **Why:** [D-004](decisions.md#d-004); [threat model §4.5](threat-model.md#45-development-verifier);
   [protocol §7](attestation-protocol.md#7-cryptographic-bindings-the-core-of-the-protocol); requirement TGOS-ATT-1. A
-  live relay to another, compliant PC passes with a challenge. A binding refuses it unless that PC's administrator helps
-  during the whole match ([R6](threat-model.md#r6--relay--cuckoo-attestation--partial--out-of-scope-fixable)).
+  live relay to another, compliant PC passes with a challenge. A binding refuses it unless that PC's administrator, or a
+  program with administrator rights on it, gives the TPM the other connection's value. That helper has to stay for the next
+  question: up to 420 seconds later with the numbers a game server starts with (KI-390, [R6](threat-model.md#r6--relay--cuckoo-attestation--partial--out-of-scope-fixable)).
 - **Enforced in:** `src/tgos/evidence.py` `derive_nonce`, `REQUIRED_BOUND_PCRS`; `src/tgos/verifier/service.py`
   `SESSION_TTL`, `Verifier.create_session`, `Verifier._open_session`, `Verifier._consume`, `Verifier._admit`,
   `Verifier.appraise`, `PCR_BANKS`; `src/tgos/tpm/quote.py` `verify_quote`; `src/tgos/tpm/structures.py`
-  `parse_pcr_selection_list`.
+  `parse_pcr_selection_list`. The binding: `src/tgos/session.py` `binding`, `PlayerSessions`.
 - **Tests:** `tests/test_vectors_core.py::test_wrong_nonce_rejected`,
   `tests/test_vectors_core.py::test_modified_quote_rejected`,
   `tests/test_vectors_core.py::test_quote_verifies_with_replayed_and_quoted_pcrs`,
@@ -280,7 +281,8 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
 - **Level:** PHYSICAL: with the real TPM, evidence handed in after 125 s was refused (P-04), accepted evidence sent again
   in three ways was refused (N-09ap), and a correctly signed quote over PCR 0 to 7 only failed MB-1 and TPM-1 (N-09f)
   ([record](../evidence/physical/security-2026-12-11.md), E-067). VIRTUAL: P-04, N-09a, N-09f (PCR 8, 9 and 14 left
-  out) ([report](../evidence/M6/tgos-dev-0.1.7/security-report.md)). Not executable in the lab: a relay (X-05).
+  out) ([report](../evidence/M6/tgos-dev-0.1.7/security-report.md)). Not executable in the security suite: a relay (X-05).
+  UNIT only: the binding to a player's connection (E-680).
 - **If broken:** old or borrowed evidence passes as the PC's present state.
 
 ## INV-08

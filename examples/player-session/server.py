@@ -64,6 +64,8 @@ class Server:
             # A real server checks here who the player is. The example takes the name as given.
             hello = connection.receive(tls.PATIENCE)
             account = strict_json_loads(hello or b"{}")["login"]
+            if not (isinstance(account, str) and account.isprintable()):
+                raise ValueError("the login is no name")
             print(f"{number} {account}: connected", flush=True)
             box.put({"question": self.sessions.open(number, account, connection.export)})
             while True:
@@ -106,7 +108,12 @@ def main() -> None:
     p.add_argument("--ask-every", type=float, default=300, help="seconds between two questions")
     p.add_argument("--answer-within", type=float, default=60, help="seconds a PC has for an answer")
     p.add_argument("--lab", action="store_true", help="accept a virtual TPM: for trying this out in virtual machines ONLY, it proves nothing")
-    Server(p.parse_args()).run()
+    args = p.parse_args()
+    try:
+        server = Server(args)
+    except ValueError as exc:
+        p.error(str(exc))
+    server.run()
 
 
 if __name__ == "__main__":

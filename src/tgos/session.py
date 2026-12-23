@@ -39,6 +39,8 @@ MAX_LINE = 4096                     # bytes of one question to `tgos session`
 
 def binding(nonce: bytes, exported: bytes, account: str, sequence: int) -> bytes:
     """What ties the answer to one question on one connection. ValueError for parts that are not as described above."""
+    if not isinstance(account, str):
+        raise ValueError("the account's name is text")
     name = account.encode("utf-8")
     if len(nonce) != SIZE or len(exported) != SIZE:
         raise ValueError(f"the nonce and the exported value have {SIZE} bytes each")
@@ -89,12 +91,17 @@ def answer_questions(questions, answers, make_attester: Callable) -> None:
 
 # --- the game server's part -------------------------------------------------------------------------------------------
 def strict_rules(min_release: str | None = None, require_pass: tuple[str, ...] = (), baseline: int = 1) -> Callable[[dict], list[str]]:
-    """The strictest rules this TGOS has, as a function from a signed result to what it lacks: `tgos verify-result --require-met
-    --require-baseline 1`, with --require-min-release and --require-pass if given. A maker's own function can ask for more, such as a TPM
-    (`result["subject"]["ek_pseudonym"]`) that is not banned."""
-    from .cli import _requirement_problems
+    """The rules to start from, as a function from a signed result to what it lacks: `tgos verify-result --require-met --require-baseline 1`,
+    with --require-min-release and --require-pass if given. A maker's own function can ask for more, such as a TPM
+    (`result["subject"]["ek_pseudonym"]`) that is not banned. ValueError for a rule that no result could ever meet."""
+    from .cli import CHECK_ID, _baseline_version, _release, _requirement_problems
 
-    return lambda result: _requirement_problems(result, True, list(require_pass), min_release, baseline)
+    checks, number = list(require_pass), _baseline_version(str(baseline))
+    if not all(isinstance(c, str) and CHECK_ID.fullmatch(c) for c in checks):
+        raise ValueError("require_pass is a list of checks, as ('K-10', 'PM-1')")
+    if min_release is not None and _release(min_release) is None:
+        raise ValueError("min_release is not a release name, as 0.1.9")
+    return lambda result: _requirement_problems(result, True, checks, min_release, number)
 
 
 @dataclass
@@ -103,7 +110,8 @@ class _Player:
     export: Callable[[bytes], bytes]        # the exported value of this connection for a nonce
     sequence: int = 0
     nonce: bytes | None = None              # of the question that waits for its answer
-    due: float = 0.0                        # until when the answer must be here, or when the next question goes out
+    judging: bool = False                   # an answer is here and answer() looks at it
+    due: float = 0.0                        # until when the answer must be here and judged, or when the next question goes out
     tpm: str | None = None                  # from the first accepted answer on: the TPM, and its count of starts
     start: str | None = None
 
@@ -111,16 +119,28 @@ class _Player:
 class PlayerSessions:
     """Which connections may play. The caller owns the connections: it sends the questions, hands the answers over, ends the connections
     that answer() and tick() name, and lets a player do only what may_play() allows, whatever way the player's data comes in. A connection
-    may be any value that a dict takes as a key. Safe to call from several threads.
+    is any value that a dict takes as a key and that never comes back, such as a running number: not a socket's number, nor an address.
+    Safe to call from several threads.
+
+    `rules` gets a signed result and returns a list of what it lacks; an empty one lets the player in. It may take its time, as for a look
+    into a list of banned TPMs, and holds up nobody else.
 
     One TPM carries one account: when it proves itself for another one, the connections of the first end. So one PC cannot carry two players
     at once, and a player who reconnects or has two connections is not locked out. That holds within one object and one verifier: all
     servers of a game share one table, and all its verifiers the keys that name a TPM (docs/one-pc-one-player.md).
 
-    No reason given here proves that somebody cheats. A PC that slept is a reason too; a new connection and a new proof mend it."""
+    The reasons are for the maker's log. None proves that somebody cheats: a PC that slept is a reason too, and a new connection and a new
+    proof mend it."""
 
     def __init__(self, verifier_key: str, rules: Callable[[dict], list[str]], answer_within: float = 60, ask_every: float = 300,
                  clock: Callable[[], float] = time.monotonic):
+        # Without a key every result would pass that carries any key of its own, and a server whose setting is missing would not know.
+        try:
+            known = isinstance(verifier_key, str) and len(strict_b64decode(verifier_key)) == 32
+        except ValueError:
+            known = False
+        if not known:
+            raise ValueError("verifier_key is the public key of the verifier whose results count: 32 bytes in base64")
         self.verifier_key, self.rules, self.answer_within, self.ask_every = verifier_key, rules, answer_within, ask_every
         self._clock, self._lock = clock, threading.RLock()
         self._players: dict[Hashable, _Player] = {}
@@ -128,7 +148,7 @@ class PlayerSessions:
 
     def open(self, connection: Hashable, account: str, export: Callable[[bytes], bytes]) -> dict:
         """A player has logged in as `account` on `connection`. Returns the first question. `export(nonce)` is TLS-Exporter(EXPORTER_LABEL,
-        nonce, 32) of this connection, taken at the server's end of it and nowhere else."""
+        nonce, 32) of this connection, taken at the server's end of it and nowhere else; answer() calls it, in the thread that calls answer()."""
         with self._lock:
             if connection in self._players:
                 raise ValueError("this connection is open already")
@@ -141,23 +161,44 @@ class PlayerSessions:
         p.sequence, p.nonce, p.due = p.sequence + 1, secrets.token_bytes(SIZE), self._clock() + self.answer_within
         return {"nonce": base64.b64encode(p.nonce).decode(), "sequence": p.sequence}
 
-    def may_play(self, connection: Hashable) -> bool:
-        """True from the first accepted answer until the connection ends."""
+    def ask_now(self, connection: Hashable) -> dict | None:
+        """A question for a player who has proved the PC, before tick() would ask: as before a ranked match, or while a level loads. None
+        when no question can go out, because one is open or the connection is not."""
         with self._lock:
-            return connection in self._players and self._players[connection].tpm is not None
+            p = self._players.get(connection)
+            return None if p is None or p.nonce is not None or p.judging else self._ask(connection)
+
+    def may_play(self, connection: Hashable) -> bool:
+        """True from the first accepted answer until the connection ends or a question is overdue. So it turns False by itself when nobody
+        calls tick() any more."""
+        with self._lock:
+            p = self._players.get(connection)
+            asked = p is not None and (p.judging or p.nonce is not None)
+            return p is not None and p.tpm is not None and self._clock() <= p.due + (0 if asked else self.answer_within)
 
     def answer(self, connection: Hashable, signed: dict) -> list[tuple[Hashable, str]]:
         """Judge the answer to the open question. Returns the connections to end now, each with the reason: this one when it is refused, or
         those of another account that the same TPM has carried until now."""
+        arrived = self._clock()
         with self._lock:
             p = self._players.get(connection)
             if p is None:
                 return [(connection, "this connection is not open")]
-            why = self._problem(p, signed)
+            nonce, sequence, due = p.nonce, p.sequence, p.due
+            if nonce is not None and arrived <= due:
+                p.nonce, p.judging, p.due = None, True, arrived + self.answer_within        # one answer to each question, and time to judge it
+        try:            # without the lock: the maker's rules may be slow
+            why = self._problem(p, nonce, sequence, arrived > due, signed)
+        except Exception as exc:  # noqa: BLE001 - the connection has ended meanwhile, or the maker's rules failed: nobody plays on that
+            why = f"the answer could not be judged ({type(exc).__name__}: {exc})"
+        with self._lock:
+            if self._players.get(connection) is not p:
+                return [(connection, "this connection is not open")]
             if why:
                 self.close(connection)
                 return [(connection, why)]
-            p.nonce, p.tpm, p.start = None, signed["result"]["subject"]["ek_pseudonym"], signed["result"]["quote"]["counters_tag"]
+            p.tpm, p.start = signed["result"]["subject"]["ek_pseudonym"], signed["result"]["quote"]["counters_tag"]
+            p.judging = False
             p.due = self._clock() + self.ask_every * random.uniform(0.8, 1.2)       # so that not all PCs are asked at once
             mine = self._of_tpm.setdefault(p.tpm, set())
             others = [c for c in mine if self._players[c].account != p.account]
@@ -166,24 +207,26 @@ class PlayerSessions:
                 self.close(c)
             return [(c, "the same PC has proved itself for another account") for c in others]
 
-    def _problem(self, p: _Player, signed: dict) -> str:
+    def _problem(self, p: _Player, nonce: bytes | None, sequence: int, late: bool, signed: dict) -> str:
         """Why the answer is refused, or "". The order matters: the maker's rules, and with them a list of banned TPMs, see only a result
         that was made for this very question, so nobody can hand in another player's proof to harm that player."""
         from .verifier.service import verify_result_signature
 
-        if p.nonce is None:
+        if nonce is None:
             return "an answer to no question"
-        if self._clock() > p.due:
+        if late:
             return self._late()
         if not isinstance(signed, dict) or not verify_result_signature(signed, self.verifier_key):
             return "the answer is not signed by our verifier"
         # The nonce is new and the time since we asked is ours, so the proof is fresh by our own clock. The result's own lifetime is by the
         # verifier's clock; it adds nothing here, and clocks that differ would lock players out.
         result = signed["result"]
-        want = binding(p.nonce, p.export(p.nonce), p.account, p.sequence)
+        want = binding(nonce, p.export(nonce), p.account, sequence)
         if result.get("session_binding") != base64.b64encode(want).decode():
             return "the proof was made for another connection, account or question"
         problems = self.rules(result)
+        if not isinstance(problems, list):
+            return "the rules gave no list of what the result lacks"
         if problems:
             return "; ".join(problems)
         subject, quote = result.get("subject"), result.get("quote")
@@ -207,11 +250,11 @@ class PlayerSessions:
             for connection, p in list(self._players.items()):
                 if now <= p.due:
                     continue
-                if p.nonce is None:
+                if p.nonce is None and not p.judging:
                     ask.append((connection, self._ask(connection)))
                 else:
                     self.close(connection)
-                    end.append((connection, self._late()))
+                    end.append((connection, "judging the answer took too long" if p.judging else self._late()))
             return ask, end
 
     def give_time(self, seconds: float) -> None:

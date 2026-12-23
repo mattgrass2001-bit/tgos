@@ -47,7 +47,7 @@ def test_the_binding_is_the_one_that_the_page_describes():
     want = hashlib.sha256(data).digest()
     assert session.binding(nonce, exported, account, 7) == want
     page = (ROOT / "docs" / "one-pc-one-player.md").read_text()
-    assert want.hex() in page
+    assert want.hex() in page and all(base64.b64encode(part).decode() in page for part in (nonce, exported, want))
 
 
 def test_no_two_questions_share_a_binding():
@@ -59,7 +59,7 @@ def test_no_two_questions_share_a_binding():
 
 @pytest.mark.parametrize("parts", [(bytes(31), bytes(32), "a", 1), (bytes(32), bytes(33), "a", 1), (bytes(32), b"", "a", 1), (bytes(32), bytes(32), "", 1),
                                    (bytes(32), bytes(32), "a" * 257, 1), (bytes(32), bytes(32), "\ud800", 1), (bytes(32), bytes(32), "a", 0),
-                                   (bytes(32), bytes(32), "a", 2**32), (bytes(32), bytes(32), "a", True), (bytes(32), bytes(32), "a", "1")])
+                                   (bytes(32), bytes(32), b"a", 1), (bytes(32), bytes(32), 7, 1), (bytes(32), bytes(32), None, 1), (bytes(32), bytes(32), "a", 2**32), (bytes(32), bytes(32), "a", True), (bytes(32), bytes(32), "a", "1")])
 def test_parts_that_are_not_as_described_are_refused(parts):
     with pytest.raises(ValueError):
         session.binding(*parts)
@@ -305,14 +305,153 @@ def test_the_strict_rules_refuse_a_virtual_tpm_and_a_result_without_the_baseline
     assert all(word in problems for word in ("physical", "TGOS baseline 1", "0.1.9", "K-10", "K-12"))
 
 
-def test_a_connection_is_opened_once_and_with_a_name():
+@pytest.mark.parametrize("wrong", [{"require_pass": "K-12"}, {"require_pass": ("K-12", "secure boot")}, {"require_pass": (7,)}, {"min_release": "0.1"},
+                                   {"min_release": "latest"}, {"min_release": ""}, {"baseline": 99}, {"baseline": 0}])
+def test_a_rule_that_nothing_could_meet_is_refused_when_the_server_starts(wrong):
+    with pytest.raises(ValueError):
+        session.strict_rules(**wrong)
+
+
+@pytest.mark.parametrize("key", [None, "", "AAAA", "not base64", 7, bytes(32), base64.b64encode(bytes(31)).decode(), base64.b64encode(bytes(33)).decode()])
+def test_without_the_verifiers_key_there_is_no_table(key):
+    """An empty key would take every result that carries any key of its own."""
+    with pytest.raises(ValueError, match="public key of the verifier"):
+        session.PlayerSessions(key, lambda result: [])
+
+
+@pytest.mark.parametrize("account", ["", 7, b"anna", None])
+def test_a_connection_is_opened_once_and_with_a_name(account):
     g = Game()
     g.open("c1")
     with pytest.raises(ValueError):
         g.open("c1")
     with pytest.raises(ValueError):
-        g.open("c2", "")
-    assert not g.sessions.may_play("c2")
+        g.open("c2", account)
+    assert not g.sessions.may_play("c2") and g.sessions.answer("c2", {})[0][1] == "this connection is not open"
+
+
+def test_nobody_plays_on_when_the_server_no_longer_asks():
+    """The loop that calls tick() has died: may_play() turns False by itself, with a question open and with none."""
+    g = Game()
+    g.open("c1")
+    assert g.answer("c1") == []
+    g.now += 299
+    assert g.sessions.may_play("c1"), "not before the next question is due"
+    g.now = 421
+    assert not g.sessions.may_play("c1")
+    g = Game()
+    g.open("c1")
+    assert g.answer("c1") == [] and g.tick(361) == []
+    g.now += 60
+    assert g.sessions.may_play("c1")
+    g.now += 0.5
+    assert not g.sessions.may_play("c1")
+
+
+def test_a_question_before_a_match():
+    g = Game()
+    g.open("c1")
+    assert g.sessions.ask_now("c1") is None, "the first question is open"
+    assert g.answer("c1") == []
+    g.questions["c1"] = g.sessions.ask_now("c1")
+    assert g.questions["c1"]["sequence"] == 2 and g.sessions.ask_now("c1") is None and g.sessions.may_play("c1")
+    assert g.tick(59) == [] and g.answer("c1") == []
+    g.questions["c1"] = g.sessions.ask_now("c1")
+    assert g.tick(60.5) == [("c1", "no answer within 60 s")]
+    assert g.sessions.ask_now("c1") is None and g.sessions.ask_now("c2") is None
+
+
+def broken(result):
+    raise KeyError("no such list")
+
+
+@pytest.mark.parametrize("rules, why", [(broken, "KeyError: 'no such list'"), (lambda r: None, "gave no list"), (lambda r: True, "gave no list"),
+                                        (lambda r: "", "gave no list"), (lambda r: [7], "TypeError")])
+def test_rules_that_fail_let_nobody_play(rules, why):
+    g = Game()
+    g.open("c1")
+    assert g.answer("c1") == []
+    g.tick(361)
+    g.sessions.rules = rules
+    [(connection, reason)] = g.answer("c1")
+    assert connection == "c1" and why in reason and not g.sessions.may_play("c1")
+
+
+def test_a_connection_that_is_gone_exports_nothing_and_ends():
+    g = Game()
+    g.open("c1")
+    signed = g.proof("c1")
+
+    def gone(connection, nonce):
+        raise ConnectionError("the connection is closed")
+    g.exported = gone
+    assert g.sessions.answer("c1", signed) == [("c1", "the answer could not be judged (ConnectionError: the connection is closed)")]
+    assert not g.sessions.may_play("c1")
+
+
+class SlowRules:
+    """Rules that wait, as for a list of banned TPMs, until the test lets them go on."""
+
+    def __init__(self):
+        self.asked, self.go_on, self.ends = threading.Event(), threading.Event(), None
+
+    def __call__(self, result):
+        if result.get("slow"):
+            self.asked.set()
+            assert self.go_on.wait(20)
+        return []
+
+    @contextlib.contextmanager
+    def judging(self, g, connection):
+        signed = g.proof(connection, slow=True)
+        t = threading.Thread(target=lambda: setattr(self, "ends", g.sessions.answer(connection, signed)), daemon=True)
+        t.start()
+        assert self.asked.wait(20)
+        try:
+            yield
+        finally:
+            self.go_on.set()
+            t.join(20)
+
+
+def test_slow_rules_hold_up_nobody_else():
+    rules = SlowRules()
+    g = Game(rules)
+    g.open("c1")
+    g.open("c2", "bert")
+    with rules.judging(g, "c1"):
+        others = []
+        t = threading.Thread(target=lambda: others.extend([g.answer("c2", tpm="bb"), g.sessions.may_play("c2"), g.sessions.may_play("c1")]), daemon=True)
+        t.start()
+        t.join(5)
+        assert others == [[], True, False] and g.sessions.ask_now("c1") is None
+    assert rules.ends == [] and g.sessions.may_play("c1")
+
+
+@pytest.mark.parametrize("meanwhile, why", [
+    (lambda g: g.sessions.close("c1"), None), (lambda g: g.answer("c1"), "an answer to no question"), (lambda g: g.tick(61), "judging the answer took too long")])
+def test_what_happens_while_an_answer_is_judged(meanwhile, why):
+    """The player leaves, sends a second answer, or the rules take longer than an answer may: the first answer lets nobody in any more."""
+    rules = SlowRules()
+    g = Game(rules)
+    g.open("c1")
+    with rules.judging(g, "c1"):
+        assert meanwhile(g) == (why and [("c1", why)])
+    assert rules.ends == [("c1", "this connection is not open")] and not g.sessions.may_play("c1")
+    g.open("c2", "bert")
+    assert g.answer("c2") == [], "the player who is gone still held the PC"
+
+
+def test_a_player_plays_on_while_an_answer_is_judged():
+    rules = SlowRules()
+    g = Game(rules)
+    g.open("c1")
+    assert g.answer("c1") == [] and g.tick(361) == []
+    with rules.judging(g, "c1"):
+        g.now += 60
+        assert g.sessions.may_play("c1")
+        g.now += 0.5
+        assert not g.sessions.may_play("c1"), "no longer than an answer may take"
 
 
 # --- the exporter of the example -------------------------------------------------------------------------------------
@@ -507,6 +646,27 @@ def test_no_move_counts_before_the_proof(table):
         player.send(json.dumps(line))
     assert "question" in json.loads(player.receive(10)) and json.loads(player.receive(10)) == {"refused": "prove your PC first"}
     player.close()
+
+
+@pytest.mark.parametrize("option", [("--verifier-key", ""), ("--min-release", "newest")])
+def test_the_example_does_not_start_with_a_setting_that_cannot_work(certificate, option):
+    server = subprocess.run([sys.executable, str(EXAMPLE / "server.py"), "--certificate", "cert.pem", "--key", "key.pem", "--verifier-key",
+                             base64.b64encode(bytes(32)).decode(), *option], env={"PYTHONPATH": str(ROOT / "src")}, capture_output=True, text=True, timeout=30)
+    assert server.returncode == 2 and "error: " in server.stderr and "Traceback" not in server.stderr
+
+
+@whole_pcs
+def test_a_name_that_would_forge_a_line_of_the_log_is_refused(table):
+    table.serve("--lab")
+    host, port = table.address.split(":")
+    for name in ("anna\n9 bert: the PC has proved itself", 7):
+        player = tls.Connection(socket.create_connection((host, int(port))), trust=str(table.certificate / "cert.pem"), host=host)
+        player.send(json.dumps({"login": name}))
+        with pytest.raises(ConnectionError):
+            player.receive(10)
+        player.close()
+    table.wait_for("2: gone: the login is no name")
+    assert "bert" not in table.log.read_text()
 
 
 @whole_pcs

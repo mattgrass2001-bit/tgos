@@ -7717,7 +7717,8 @@ does (2026-12-22)**
   2. The binding has a field of its own in the request and in the signed result (`session_binding`), and the TPM signs it under a label of its own (`tgos-attest-session-v1`). A request with a challenge and a binding is refused.
   3. The PC's part is `tgos session`: questions in, signed answers out, one line of JSON each. It opens no socket and no service.
   4. The judge's part is `tgos.session.PlayerSessions`: signature, binding, the maker's rules, the same TPM and the same start as before, in this order; a new question every few minutes, at a time that differs from player to player; the end of the game when no
-     answer comes. The default rules are the strictest there are: `met` on a physical TPM and TGOS baseline 1.
+     answer comes, also when the server's own loop has died. A game server that has no key of a verifier, or rules that could never be met, does not start; rules that fail with an error let nobody play. `strict_rules` is where to start (`met` on a physical TPM and TGOS
+     baseline 1); it is no default, and a maker can ask for more.
   5. One TPM carries one account at a time, and the newest wins. Several connections of one account are fine, so a player who reconnects is not locked out.
   6. The maker's rules, and with them a list of banned TPMs, see a result only after its signature and its binding have matched. So nobody can hand in another player's proof and get that player banned.
 - **Rejected alternatives and why:**
@@ -7725,18 +7726,19 @@ does (2026-12-22)**
      connection which that PC never had. With a label of its own the TPM's signature says what was asked for.
   2. *The fixed value `tls-exporter` of [RFC 9266](https://www.rfc-editor.org/rfc/rfc9266.html).* It is the same for the whole connection, and that RFC allows one authentication with it per connection. We ask again during play.
   3. *A key in the TPM for the connection (`TPM2_Certify`, or a client certificate whose key the TPM holds).* It shows that this TPM takes part in the connection, which the binding shows too. The PC's administrator can use such a key for any connection, so it stops nobody more.
-  4. *A short renewal during play: a quote alone, without logs.* A second way into the verifier with rules of its own. A whole proof took under a second here, and the keys stay prepared. To be looked at again if a measurement on real TPMs shows that it disturbs a game.
+  4. *A short renewal during play: a quote alone, without logs.* A second way into the verifier with rules of its own. A whole proof took 0.7 to 1.1 seconds with a TPM in software (UNIT; not measured on a physical one, which is slower), and the keys stay prepared. To be looked at again if a measurement on real TPMs shows that it disturbs a game.
   5. *A time limit as a test of distance.* A PC in the same network adds 1.5 ms, and TPMs differ among each other by some 600 ms (sources in the page).
   6. *One TPM, one connection.* Locks out a player whose old connection has not ended yet.
   7. *A local service that any program may ask for a proof.* A harmful program could then lend an honest player's PC to somebody else, without administrator rights.
   8. *A list of the programs that ran, from IMA.* Passing a line of text on takes no special program, so the list would show nothing.
 - **Not built, and could narrow it:** only one measured program may ask the TPM for a proof, and SELinux keeps the administrator from giving it an exported value by hand. That holds only when there is no permissive or unconfined way to it, when the judge reads the policy's hash and the enforcing state
   from the TPM-bound part of IMA's list, and when the judge knows the programs of the running version (K-11). Then a helper would need a flaw or a changed system, which the proof shows. It would not stop a second PC that steers the game.
-- **Consequences:** a game server that follows the page refuses a saved proof, a proof that a clean PC made for a connection of its own, and a second account on the same TPM at the same time, and it ends the game when the clean PC is gone or was restarted. **A clean PC whose administrator, or a program with such rights,
-  answers for one other player during the whole match still passes** (KI-390); so does a game that runs on the clean PC and is steered from another. A cheater then needs one more genuine PC per account, which can be banned. Whether a proof during play makes a game stutter was not measured.
+- **Consequences:** a game server that follows the page refuses a saved proof and a proof that a clean PC made for a connection of its own. It lets one TPM carry one account at a time: a second one takes the first one's place. It ends the game at the next question when the clean PC is gone or was restarted. With the
+  numbers it starts with, an answer is good for up to 420 seconds, so a helper who leaves after the login can carry a match under seven minutes; a server for short matches asks before each. **A clean PC whose administrator, or a program with such rights,
+  answers for one other player during the whole match still passes** (KI-390); so does a game that runs on the clean PC and is steered from another. A cheater then needs one more genuine PC, or TPM, for each account that plays at the same time, and it can be banned. Whether a proof during play makes a game stutter was not measured.
   A verifier older than this ignores the field and refuses the quote, so nothing passes by mistake.
-- **Evidence:** E-680, [record](../evidence/player-session/README.md), `tests/test_player_session.py`. A second review read the design for how a game's operator would use it, and for claims that go too far; its findings are in it (points 2 and 6, the spread questions, more time while the verifier is down, and the page's
-  sections on several verifiers, bans and load balancers). A planned third reading, of the protocol alone, was not done. [attestation-protocol.md §7c](attestation-protocol.md#7c-tied-to-a-players-connection).
+- **Evidence:** E-680, [record](../evidence/player-session/README.md), `tests/test_player_session.py`. Two readings of the design, one for how a game's operator would use it and one for claims that go too far, changed points 2 and 6, the spread questions, more time while the verifier is down, and the page's
+  sections on several verifiers, bans and load balancers. A third, of the protocol alone, was planned and not done. Two reviews of the finished change found more, and E-682 has what they found and what was repaired. [attestation-protocol.md §7c](attestation-protocol.md#7c-tied-to-a-players-connection).
 
 ### D-290
 

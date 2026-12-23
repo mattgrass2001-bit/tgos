@@ -270,9 +270,10 @@ from the TPM to the verdict, not a judgement by a separate machine (§9). TGOS w
   is well.
 - **Which machine is playing.** A quote relayed from another genuine, compliant machine verifies. For the version after
   0.1.10 TGOS has an offer for this, with an example of both sides ([one-pc-one-player.md](one-pc-one-player.md), E-680,
-  UNIT, used by no game): the proof is tied to the player's own TLS connection, account and question. It ends the use of a PC
-  whose owner does not know, of a PC that helps at the login only, and of one PC for many players at once. A PC whose
-  administrator helps one other player during the whole match still passes.
+  UNIT, used by no game): the proof is tied to the player's own TLS connection, account and question. It refuses
+  the answer of a PC whose player only visits another server, ends the game at the next question when a helping PC has left
+  (up to seven minutes later with the numbers it starts with), and lets one PC carry one account at a time. A PC still
+  passes if its administrator, or a program with administrator rights on it, helps one other player during the whole match.
 
 ## 6. Findings that may matter to any Linux attestation verifier
 

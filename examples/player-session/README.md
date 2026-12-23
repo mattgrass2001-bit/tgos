@@ -8,21 +8,30 @@ It is an example, not a product: the server believes the player's name, and one 
 
 ## Try it on one PC
 
-You need this repository, Python 3.13 with `cryptography` and `PyYAML`, OpenSSL 3, and TGOS on the PC that plays. **[UNTESTED]** on a real PC so far; with simulated PCs the tests run exactly these programs
-([tests/test_player_session.py](../../tests/test_player_session.py)). The name of the server's certificate is `127.0.0.1` here.
+**[UNTESTED]** on a real PC so far; with simulated PCs the tests run exactly these programs ([tests/test_player_session.py](../../tests/test_player_session.py)). You need:
+
+- TGOS **after 0.1.10** on the PC, which has `tgos session` (up to then a developer build from `dev`). The verifier must be as new;
+- this repository, Python 3.13 with `cryptography` and `PyYAML`, OpenSSL 3, `curl` and `jq`;
+- three terminals, all in the repository's root. The first two programs run until you stop them with Ctrl+C.
+
+**First terminal: the verifier**, as root ([data/tpm-roots](../../data/tpm-roots/README.md) has the certificates of the TPM makers):
 
 ```sh
-export PYTHONPATH=src
-openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 30 -subj /CN=game -addext subjectAltName=IP:127.0.0.1 -keyout key.pem -out cert.pem
-
-# 1. The verifier, as root (see docs/build-and-test.md for the lists of TPM makers' certificates it needs)
 sudo tgos verifier --trust-physical-dir data/tpm-roots/physical --physical-intermediates-dir data/tpm-roots/intermediates
-KEY=$(curl -s http://127.0.0.1:8080/v1/verifier | jq -r .public_key)
+```
 
-# 2. The game server
+**Second terminal: the game server.** Its certificate is for the name `127.0.0.1` here.
+
+```sh
+export PYTHONPATH=src KEY=$(curl -s http://127.0.0.1:8080/v1/verifier | jq -r .public_key)
+openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 30 -subj /CN=game -addext subjectAltName=IP:127.0.0.1 -keyout key.pem -out cert.pem
 python3 examples/player-session/server.py --port 7777 --certificate cert.pem --key key.pem --verifier-key "$KEY" --ask-every 20
+```
 
-# 3. The player
+**Third terminal: the player.** `sudo` asks for your password here, because only root may use the TPM.
+
+```sh
+export PYTHONPATH=src KEY=$(curl -s http://127.0.0.1:8080/v1/verifier | jq -r .public_key)
 python3 examples/player-session/player.py --server 127.0.0.1:7777 --trust cert.pem --account anna \
     --answer-with "sudo tgos session --verifier http://127.0.0.1:8080 --verifier-key $KEY"
 ```
@@ -38,6 +47,7 @@ One line of JSON for each message.
 | player | `{"login": "anna"}` | a real server checks who this is |
 | server | `{"question": {"nonce": base64, "sequence": 1}}` | at the start and again during play |
 | player | `{"answer": the signed result}` | from `tgos session` |
-| server | `{"welcome": "anna"}` | from now on moves count |
+| server | `{"welcome": "anna"}` | after each good answer; from the first one on moves count |
 | player, server | `{"move": 1}`, `{"moved": 1}` | the game |
+| server | `{"refused": "prove your PC first"}` | in place of `moved`, for a move before the first good answer or when a question is overdue |
 | server | `{"end": "why"}` | and the server closes the connection |

@@ -1,4 +1,4 @@
-What the example's game server (examples/player-session/server.py) said in each test with whole simulated PCs. 2026-12-23, UNIT.
+What the example's game server (examples/player-session/server.py) said in each test that runs it. 2026-12-23, UNIT, before the repairs of E-682.
 PYTHONPATH=src python3 -m pytest -q -rP tests/test_player_session.py
 
 --- test_a_player_on_a_clean_pc_plays_and_is_asked_again

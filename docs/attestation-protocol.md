@@ -540,8 +540,8 @@ session_binding = SHA-256( "tgos-session-binding-v1" ‖ 00 ‖ LV(nonce) ‖ LV
 quote nonce     = SHA-256( "tgos-attest-session-v1" ‖ session_id ‖ secret ‖ session_binding )
 ```
 
-1. The game's program on the PC gives `{"nonce", "exported", "account", "sequence"}` to `tgos session` (root, [cli.py](../src/tgos/cli.py)), one line of JSON for each question, and gets
-   `{"sequence", "answer"}` or `{"sequence", "error"}` back. `answer` is a signed result as in §5.2. The keys are prepared once for all questions of one `tgos session`.
+1. The game maker's part on the PC gives `{"nonce", "exported", "account", "sequence"}` to `tgos session` (root, [cli.py](../src/tgos/cli.py)), one line of JSON of at most 4,096 bytes for each question, `nonce` and `exported` in base64, and gets
+   `{"sequence", "answer"}` or `{"sequence", "error"}` back (an example is in the page). `answer` is a signed result as in §5.2. The keys are prepared once for all questions of one `tgos session`.
 2. The agent sends only `session_binding`. The verifier signs it into the result (`result.session_binding`) after the quote over it has verified (§5.1). The verifier learns neither the account nor the
    exported value, and it judges the PC as always: the binding changes no check and no verdict.
 3. The game server computes the same 32 bytes at its own end of the connection and compares them, together with the signature of the verifier's pinned key

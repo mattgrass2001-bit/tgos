@@ -368,8 +368,9 @@ that answers it for another one passes (E-680, shown with two simulated PCs).
 For the version after 0.1.10 a proof can be tied to the player's own TLS connection, account and question
 (`session_binding`, [D-350](decisions.md#d-350), [one-pc-one-player.md](one-pc-one-player.md), UNIT). A game server that uses it
 as described there refuses a saved proof, one that a clean PC made for a connection of its own (its owner does not know
-that it is used), and a second account on the same TPM at the same time; and it ends the game when the clean PC stops
-answering or was restarted. It is an offer: no game or anti-cheat uses it.
+that it is used). It lets one TPM carry one account at a time, and it ends the game at the next question when the clean PC
+no longer answers or was restarted: up to 420 seconds later with the numbers it starts with, so a server for short matches
+has to ask before each. It is an offer: no game or anti-cheat uses it.
 
 **What stays open** (KI-390): the administrator of a clean PC who lets its TPM answer for one other player's connection for
 as long as that player plays; a program with administrator rights that does the same without the owner's knowledge; the

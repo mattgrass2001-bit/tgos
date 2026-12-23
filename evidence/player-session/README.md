@@ -38,11 +38,27 @@ OpenSSL's exporter, which the example calls, was compared with the value that RF
 
 ## 3. Planted faults
 
-The code broken in one place at a time, 44 times ([planted-faults.txt](planted-faults.txt)): in the binding, the judge's part, the agent, the verifier and the example. The tests notice 43. Six of these were missed at first: the TPM's label for a binding, the binding left out of the signed
+The code broken in one place at a time, 44 times: in the binding, the judge's part, the agent, the verifier and the example. The tests notice 43. Six of these were missed at first: the TPM's label for a binding, the binding left out of the signed
 nonce, a request with a challenge and a binding, a binding of another length, session tickets, and a move before the proof in the example. Four tests were added, and the six were planted again. One is not noticed and does no harm: when the example's server
-forgets a player who has left, the table ends that connection by itself after the time for an answer.
+forgets a player who has left, the table ends that connection by itself after the time for an answer. After the repairs below, 18 more were planted in what they added, and all 62 were run again: the tests notice 61 ([planted-faults.txt](planted-faults.txt)).
 
-## 4. What was not shown
+## 4. Two reviews of the finished change, and what was repaired (E-682)
 
-A physical TPM; a real game or anti-cheat; game traffic over UDP; a load balancer; more than two players; whether a proof during play makes a game stutter. A planned reading of the protocol by a second reviewer was not done; two other readings were, of how a game's operator would use it and of claims that go
-too far, and changed the design (D-350).
+One review read and ran the code; a second one compared every sentence with the code and the tests, and a third reader checked its findings. The way the proof is tied held, and so did the order in which an answer is refused. Repaired before the change was merged:
+
+| Found | Now |
+|---|---|
+| A game server that is started without the verifier's public key took a result with any key of its own | `PlayerSessions` refuses to start without 32 bytes in base64 |
+| When the loop that asks the questions died, everybody played on for ever | `may_play` turns false by itself once a question, or its answer, is overdue |
+| Rules of the maker that fail with an error left the connection open, and rules that gave no list let the player in | Both end the game, with the reason |
+| Slow rules, as for a look into a list of banned TPMs, held up all players | An answer is judged beside the others; meanwhile the same connection can neither be asked again nor answer twice |
+| A server could be started with rules that no PC can meet, or, in the example, with a name that writes a false line into the log | Both are refused |
+| There was no way to ask before a short match | `ask_now` |
+| The documents said too much or too little in 19 places: that a helper who does not know is always stopped, that the strictest rules are the default, that one PC costs a cheater one account; and they did not say how long one answer is good for, that `tgos session` needs root, or which of two keys several verifiers must share | Corrected where they stood |
+
+38 tests came with the repairs. The new ones fail on the code before them.
+
+## 5. What was not shown
+
+A physical TPM; a real game or anti-cheat; a program without administrator rights that tries to get a proof; a PC that slept behind a living connection; game traffic over UDP; a load balancer; several verifiers; more than two players; whether a proof during play makes a game stutter. Before the code was written, two readings of
+the design were done, one of how a game's operator would use it and one of claims that go too far, and both changed the design (D-350). A third, of the protocol alone, was planned and not done.

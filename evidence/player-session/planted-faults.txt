@@ -1,4 +1,5 @@
 The code of D-350, broken in one place at a time (2026-12-23, UNIT). Each line: the planted fault, and the first test of tests/test_player_session.py that failed.
+The run after the repairs of E-682. Before them the first 44 gave the same result.
 
 noticed | the binding leaves the nonce out | test_the_binding_is_the_one_that_the_page_describes
 noticed | the binding leaves the exported value out | test_the_binding_is_the_one_that_the_page_describes
@@ -26,26 +27,42 @@ noticed | a connection that ended still names its TPM | test_one_pc_carries_one_
 noticed | a player may play before the first proof | test_a_player_plays_while_the_pc_keeps_proving_itself
 noticed | a refused connection stays | test_what_a_first_answer_is_refused_for[how0-another connection]
 noticed | give_time lets newcomers wait too | test_more_time_while_the_verifier_is_down
-noticed | all PCs are asked at once | test_questions_are_spread
+noticed | all PCs are asked at once | test_questions_are_spread - assert 0 < 0
 noticed | an error does not make new keys | test_the_keys_stay_prepared_until_an_error
 noticed | a line that is too long is cut and answered | test_an_endless_question_ends_the_program
-noticed | the verifier does not mix the binding in | test_a_player_on_a_clean_pc_plays_and_is_asked_again
-noticed | the verifier signs the challenge as a binding | test_an_answer_to_a_challenge_is_no_answer_for_a_connection
-noticed | the agent sends the binding as a challenge | test_a_player_on_a_clean_pc_plays_and_is_asked_again
-noticed | the agent forgets the binding in the nonce | test_a_player_on_a_clean_pc_plays_and_is_asked_again
-NOT NOTICED | the example forgets to close | the example's server keeps a player who has left; the table ends such a connection by itself when no answer comes, so nothing but some memory is lost for that time
-noticed | TLS 1.2 is taken | test_tls_1_2_is_refused
-noticed | the server's name is not checked | test_the_player_refuses_a_server_that_it_does_not_know[client0]
-noticed | the server's certificate is not checked | test_the_player_refuses_a_server_that_it_does_not_know[client0]
-noticed | the exporter ignores the nonce | test_both_ends_export_one_value_and_another_connection_another
-
-Not noticed at first, and planted again after four tests were added:
-
 noticed | the TPM signs a binding under the challenge's label | test_the_tpm_signs_a_binding_under_a_label_of_its_own
 noticed | the nonce leaves the binding out | test_the_tpm_signs_a_binding_under_a_label_of_its_own
+noticed | the verifier does not mix the binding in | test_a_player_on_a_clean_pc_plays_and_is_asked_again
+noticed | the verifier signs the challenge as a binding | test_an_answer_to_a_challenge_is_no_answer_for_a_connection
 noticed | a challenge and a binding together | test_the_verifier_refuses_a_binding_that_is_not_as_described
 noticed | a binding of another length | test_the_verifier_refuses_a_binding_that_is_not_as_described
-noticed | the example lets a player move before the proof | test_no_move_counts_before_the_proof
+noticed | the agent sends the binding as a challenge | test_a_player_on_a_clean_pc_plays_and_is_asked_again
+noticed | the agent forgets the binding in the nonce | test_a_player_on_a_clean_pc_plays_and_is_asked_again
+noticed | the example lets a player move before the proof | test_no_move_counts_before_the_proof - a...
+noticed | TLS 1.2 is taken | test_tls_1_2_is_refused - Failed: DID NO...
+noticed | the server's name is not checked | test_the_player_refuses_a_server_that_it_does_not_know[client0]
+noticed | the server's certificate is not checked | test_the_player_refuses_a_server_that_it_does_not_know[client0]
 noticed | tickets are sent | test_no_connection_can_be_taken_up_again
+noticed | the exporter ignores the nonce | test_both_ends_export_one_value_and_another_connection_another
+NOT noticed | the example forgets to close | harmless: the table ends the connection by itself when the time for an answer is over
 
-44 planted faults, 43 noticed
+Planted in what the repairs added:
+
+noticed | no verifier's key is taken | test_without_the_verifiers_key_there_is_no_table[None]
+noticed | a verifier's key of another length is taken | test_without_the_verifiers_key_there_is_no_table[AAAA]
+noticed | a player plays on when nobody asks any more | test_nobody_plays_on_when_the_server_no_longer_asks
+noticed | a player plays on longer than an answer may take | test_nobody_plays_on_when_the_server_no_longer_asks
+noticed | an account that is no text | test_parts_that_are_not_as_described_are_refused[parts7]
+noticed | while an answer is judged another question goes out | test_slow_rules_hold_up_nobody_else - As...
+noticed | an accepted answer counts as judged for ever | test_a_player_plays_while_the_pc_keeps_proving_itself
+noticed | one question takes two answers | test_a_player_plays_while_the_pc_keeps_proving_itself
+noticed | rules that fail let a player in | test_rules_that_fail_let_nobody_play[broken-KeyError: 'no such list']
+noticed | rules that say nothing let a player in | test_rules_that_fail_let_nobody_play[<lambda>-gave no list0]
+noticed | slow rules hold up everybody | test_slow_rules_hold_up_nobody_else - as...
+noticed | a player who left while the answer was judged is let in | test_what_happens_while_an_answer_is_judged[<lambda>-None]
+noticed | ask_now takes an open question's place | test_a_question_before_a_match - Asserti...
+noticed | ask_now asks while an answer is judged | test_slow_rules_hold_up_nobody_else - As...
+noticed | a check that does not exist | test_a_rule_that_nothing_could_meet_is_refused_when_the_server_starts[wrong1]
+noticed | a release that is no release | test_a_rule_that_nothing_could_meet_is_refused_when_the_server_starts[wrong3]
+noticed | the example takes any name | test_a_name_that_would_forge_a_line_of_the_log_is_refused
+noticed | the example starts with an error of Python | test_the_example_does_not_start_with_a_setting_that_cannot_work[option0]
