@@ -1304,18 +1304,25 @@ def test_a_stop_during_the_walk_ends_after_the_file_it_came_in(tmp_path, monkeyp
     assert ["admin", "post-copy"] not in ran and not pc.marked(old)
     out = capsys.readouterr().out
     assert f"stopped early: {m.STOPPED}, the next start does the rest" in out and "post-copy" not in out
-    monkeypatch.undo()                                                     # the next start
-    m._asked.clear()
-    pc.run = inner
-    assert pc.migrate(monkeypatch) == 0 and pc.marked(old) and pc.starts(old)
+    monkeypatch.setattr(NoPace, "finish", lambda self: None)
+    _next_start_does_the_rest(pc, old, monkeypatch, inner)
 
 
 def _no_post_copy(pc):
     inner = pc.run
     pc.run = lambda argv: pytest.fail("post-copy") if argv[1:3] == ["admin", "post-copy"] else inner(argv)
+    return inner
 
 
-def test_a_stop_in_the_last_file_marks_nothing_and_starts_no_post_copy(tmp_path, monkeypatch, listening):
+def _next_start_does_the_rest(pc, old, monkeypatch, run):
+    """No note says that this deployment was tried in vain, which would keep it from ever being pinned."""
+    assert not (pc.root / m.TRIED).exists()
+    m._asked.clear()
+    pc.run = run
+    assert pc.migrate(monkeypatch) == 0 and pc.marked(old) and pc.starts(old)
+
+
+def test_a_stop_in_the_last_file_marks_nothing_and_starts_no_post_copy(tmp_path, monkeypatch, capsys, listening):
     pc, old = _old_pc(tmp_path)
     left = [len({*pc.objects.glob("*/*.file")})]
     assert left[0] == 3
@@ -1325,8 +1332,23 @@ def test_a_stop_in_the_last_file_marks_nothing_and_starts_no_post_copy(tmp_path,
         if not left[0]:
             os.kill(os.getpid(), signal.SIGTERM)
         return pc.enable(dir_fd, name)
-    _no_post_copy(pc)
+    inner = _no_post_copy(pc)
     assert pc.migrate(monkeypatch, enable) == 0 and not left[0] and not pc.marked(old)
+    assert "the next start does the rest" in capsys.readouterr().out
+    _next_start_does_the_rest(pc, old, monkeypatch, inner)
+
+
+def test_after_a_stop_the_walk_waits_for_no_sync(tmp_path, listening):
+    """The signal comes in the file after which a sync is due. On a slow disk one took seconds (KI-270), and the shutdown writes everything itself."""
+    p, seen = Proc(dirty=m.PACE_DIRTY), []
+
+    def enable(fd, name):
+        seen.append(name)
+        if len(seen) == m.PACE_EVERY:
+            os.kill(os.getpid(), signal.SIGTERM)
+        return "enabled"
+    counts = m.enable_objects(_many_objects(tmp_path, m.PACE_EVERY * 2), enable, p.pacer)
+    assert len(seen) == counts["enabled"] == m.PACE_EVERY and counts["stop"] == m.STOPPED and counts["syncs"] == {"own": 0, "dirty": 0, "end": 0}
 
 
 def test_a_stop_before_the_walk_begins_nothing(tmp_path, monkeypatch, capsys, listening):
@@ -1335,9 +1357,10 @@ def test_a_stop_before_the_walk_begins_nothing(tmp_path, monkeypatch, capsys, li
     def namespace(runner):
         os.kill(os.getpid(), signal.SIGTERM)
         return "unshare refused"                                           # where post-copy would do all of it, for minutes
-    _no_post_copy(pc)
+    inner = _no_post_copy(pc)
     assert pc.migrate(monkeypatch, sysroot=namespace) == 0 and not pc.verity
     assert "the next start does the rest" in capsys.readouterr().out
+    _next_start_does_the_rest(pc, old, monkeypatch, inner)
 
 
 def test_a_stop_during_post_copy_waits_for_it_and_begins_no_new_round(tmp_path, monkeypatch, listening):
@@ -1373,9 +1396,8 @@ def test_a_rest_ends_at_a_signal(listening):
 SLOW_KERNEL = '''
 import errno, sys
 from pathlib import Path
-helper, root = sys.argv[1:]
+helper, root, end = *sys.argv[1:], "sys.exit(main())"
 program = Path(helper).read_text()
-end = "sys.exit(main())"
 assert program.count(end) == 1
 program = program.replace(end, """
 def ioctl(fd, number, *more):
@@ -1387,32 +1409,58 @@ def ioctl(fd, number, *more):
         time.sleep(0.05)
     print("ends", flush=True)
 
-def runner(argv):
-    print("ran", *argv[1:3], flush=True)
-    return subprocess.CompletedProcess(argv, 0, "maybe", "")
-
 fcntl.ioctl = ioctl
-sys.exit(main(Path(sys.argv[2]), runner, sysroot=lambda r: None))
-""")
+sys.exit(main(Path(sys.argv[2]), sysroot=lambda r: why_not))
+""".replace("why_not", repr(None if "walk" in root else "no namespace")))
 exec(compile(program, "tgos-verity-migrate", "exec"), {"__name__": "__main__"})
 '''
+# ostree and systemctl for the program's own runner: post-copy says when it begins and ends, and which signals it does not hear
+OSTREE = """#!/bin/sh
+case "$1 $2" in
+  "admin post-copy") exec >/proc/$PPID/fd/1; echo begins; grep SigIgn /proc/self/status; sleep 1; echo ends ;;
+  config*) echo maybe ;;
+  *) echo active ;;
+esac
+"""
 
 
-def test_the_program_itself_finishes_the_file_when_systemd_stops_it(tmp_path):
-    """The whole program and a real SIGTERM from outside, in the middle of the kernel's work for a file (a slow stand-in for it)."""
-    pc, old = _old_pc(tmp_path)
-    p = subprocess.Popen([sys.executable, "-I", "-c", SLOW_KERNEL, str(HELPER), str(pc.root)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+@pytest.mark.parametrize("part", ["walk", "post-copy"])
+def test_the_program_itself_finishes_its_work_when_systemd_stops_it(tmp_path, part):
+    """The whole program with its own runner, and SIGTERM from outside, three times, to it and to all that it started: in the middle of the kernel's work for a file (a slow
+    stand-in for it), and in the middle of post-copy."""
+    (tmp_path / part).mkdir()
+    pc, old = _old_pc(tmp_path / part)
+    (tmp_path / "bin").mkdir()
+    for name in ("ostree", "systemctl"):
+        (tmp_path / "bin" / name).write_text(OSTREE)
+        (tmp_path / "bin" / name).chmod(0o755)
+    p = subprocess.Popen([sys.executable, "-I", "-c", SLOW_KERNEL, str(HELPER), str(pc.root)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True,
+                         env={**os.environ, "PATH": f"{tmp_path}/bin:{os.environ['PATH']}"})
     said = []
     for line in p.stdout:
         said.append(line.strip())
         if said[-1] == "begins":
-            p.send_signal(signal.SIGTERM)
+            for _ in range(3):
+                os.killpg(p.pid, signal.SIGTERM)
+                time.sleep(0.1)
     assert p.wait(30) == 0, said
-    assert said.count("begins") == said.count("ends") == 1 and "ran admin post-copy" not in said, said
+    assert said.count("begins") == said.count("ends") == 1, said
+    ignored = [int(x.split()[1], 16) for x in said if x.startswith("SigIgn")]
+    assert len(ignored) == (part == "post-copy") and all(ignored[0] & 1 << number - 1 for number in m.SIGNALS if ignored), said
 
 
-def test_systemd_asks_only_the_program_and_waits_for_it():
-    """The base's own limit is 15 s (/etc/systemd/system.conf.d/timeout.conf), after which systemd kills. ostree gives its own work at the shutdown five minutes."""
+def test_the_commands_have_no_limit_after_which_they_are_killed(monkeypatch):
+    asked = []
+    monkeypatch.setattr(m.subprocess, "run", lambda *a, **k: asked.append(k))
+    m.run(["ostree", "admin", "post-copy"])
+    assert asked == [{"capture_output": True, "text": True, "preexec_fn": m._deaf}]
+    assert inspect.signature(m.main).parameters["runner"].default is m.run
+    assert inspect.getsource(m).count("subprocess.run(") == 1
+
+
+def test_systemd_waits_for_the_program_and_nothing_else_ends_it():
+    """The base's own limit is 15 s (/etc/systemd/system.conf.d/timeout.conf), after which systemd kills. Whatever else can end the program is not set."""
     unit = _unit("tgos-verity-migrate.service")
-    assert "KillMode=mixed" in unit and "TimeoutStopSec=5min" in unit
-    assert not any(x.startswith(("SendSIGKILL", "KillSignal", "SendSIGHUP", "TimeoutSec", "RuntimeMaxSec")) for x in unit)
+    service = [x.split("=", 1) for x in unit[unit.index("[Service]") + 1:]]
+    ends = [(k, v) for k, v in service if k.startswith(("Kill", "Send", "Timeout", "Watchdog", "RuntimeMax", "FinalKill", "RestartKill", "OOM", "ManagedOOM", "Memory", "ExecStop", "Slice", "JobTimeout"))]
+    assert sorted(ends) == [("ManagedOOMPreference", "omit"), ("MemoryHigh", "512M"), ("OOMScoreAdjust", "-900"), ("TimeoutStopSec", "15min")]

@@ -725,8 +725,10 @@ def an_update_while_the_files_get_fs_verity(v: Edge):
     first start is pinned (D-214)."""
     fs_verity(v)
     v.out("sudo systemctl start --no-block tgos-verity-migrate.service; for i in $(seq 600); do sudo ostree config --repo=/sysroot/ostree/repo get ex-integrity.fsverity 2>/dev/null "
-          "| grep -q maybe && break; sleep 0.1; done; sleep 2; sudo systemctl kill --signal=SIGKILL tgos-verity-migrate.service")
+          "| grep -q maybe && break; sleep 0.1; done; sleep 2; sudo systemctl stop tgos-verity-migrate.service")       # as a restart does; SIGKILL could end the btrfs too (KI-284)
     v.r.check("maybe" in fs_verity(v), "it has begun")
+    said = v.out("sudo journalctl -b -o cat --no-pager -u tgos-verity-migrate.service")
+    v.r.check("the next start does the rest" in said, f"it ended between two files, before all were done:\n{said}")
     v.restart()
     v.out("sudo systemctl stop tgos-verity-migrate.timer tgos-verity-migrate.path 2>&1")
     v.update("good")
