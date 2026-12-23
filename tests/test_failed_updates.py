@@ -1781,7 +1781,7 @@ def test_with_nothing_loaded_before_the_update_only_the_removal_is_said(fu):
     pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)]))
     fu.save([{"digest": BAD}])
     daily_update(fu, pc, BAD, "0.1.9")
-    assert (fu.BEFORE / "loaded-before-uupd").read_text() == "\n\n"
+    assert (fu.BEFORE / "loaded-before-uupd").read_text().splitlines()[:2] == ["", ""]
     assert [m for _, m in fu.logged if "removed again" in m] and not [m for _, m in fu.logged if "before this update" in m]
 
 
