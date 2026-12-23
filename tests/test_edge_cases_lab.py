@@ -382,6 +382,7 @@ class Dry(ec.Edge):
             return 0, "The last update ended with an error"
         if " attest --verifier " in command:
             rc, status, detail = self.judged[self.iommu]
+            self.judged_in_this_start = True
             lies = "rt.iommu_groups" in command
             assert shlex.split(command)[:2] == ["sudo", "tgos"] or lies and shlex.split(command)[:5] == ["sudo", "python3", "-I", "-c", ec.LIAR]
             io1 = self.io1.get((self.old_verifier, self.iommu, lies), ("pass", "measured"))
@@ -412,7 +413,10 @@ class Dry(ec.Edge):
         if command.startswith("sudo ostree fsck"):
             return 0, "fsck exit 0"
         if "last_attestation_check" in command:
-            return 0, "False"
+            return 0, str(self.pins_the_key and self.judged_in_this_start)
+        self.pins_the_key = self.pins_the_key or "echo VERIFIER_PUBLIC_KEY=x " in command
+        if "audit records of this start" in command:
+            return 0, "Enforcing\naudit records of this start: 0 in auditd's log, 66 in the journal"
         if "tgos-updates back" in command:
             self.next = self.last
         if modes := re.findall(r"tgos mode (general|protected)", command):
@@ -431,7 +435,7 @@ class Dry(ec.Edge):
         if command.startswith("findmnt /var/mnt/nas"):
             return 1, ""
         if self.sb == "off" and command == "sudo tgos status":
-            return 1, "FAIL Secure Boot is off"
+            return 1, "EAC Linux v2 platform requirements: NOT_MET  failing: MB-2, SB-1, SB-2, K-1, K-10"
         if command == "tgos mode status":
             return 0, f"Current boot: {self.runs_in}"
         if "ActiveEnterTimestampMonotonic tuned.service" in command:
@@ -534,6 +538,7 @@ class Dry(ec.Edge):
     hung, at_the_shutdown, removes_it, shutdown_lines, keeps = False, False, True, "", True
     asks, removed, lock_is_met, wrong, switched = False, False, True, "", False
     service, had_service, stays = True, True, False
+    pins_the_key, judged_in_this_start = False, False
     old_verifier, initrd, knows = False, "bb", False
     iommu, listed = True, {"0.1.8": "aa", "image build 45-tgos.0.1.9": "bb"}
     judged = {True: (3, "pass", "all measured"), False: (1, "fail", "no IOMMU was running")}
@@ -585,6 +590,7 @@ class Dry(ec.Edge):
         if self.updates_its_boot_loader and self.now != "before":
             self.grub = "b"                                                       # and an older version leaves it there
         self.runs_in, self.mode = self.mode, "protected"                          # General is a choice for one start
+        self.judged_in_this_start = False
         if hasattr(self.disks, "restarted"):
             self.disks.restarted()
 
@@ -825,7 +831,7 @@ def test_the_first_week_without_the_internet_is_one(wrong, bad, tmp_path, monkey
         broken = "uupd.service other.service" if wrong == "another service fails" and "start uupd.service" in " ".join(asked[-2:-1]) else ""
         for ask, answer in (("/dev/tcp/1.1.1.1", (0 if wrong == "online" else 1, "")), ("start uupd.service", (0, "exit 1")), ("bootc upgrade --check", (0, "exit 0")), ("systemctl --failed", (0, broken)),
                             ("date +%s", (0, str(int(time.time()) if wrong == "the clock stands still" else on and on[0] + 90))), ("--failed", (0, "")), (ec.AGAIN, (0, "")),
-                            ("sudo tgos status", (3, "")), ("/etc/subuid", (0, "tgos:100000:65536\ntgos:100000:65536")), ("-x plasmashell", (0, "100"))):
+                            ("sudo tgos status", (3, "")), ("rpm-ostree status --json", (0, '{"deployments": []}')), ("/etc/subuid", (0, "tgos:100000:65536\ntgos:100000:65536")), ("-x plasmashell", (0, "100"))):
             if ask in command:
                 return answer
         return 0, ""
@@ -1395,7 +1401,10 @@ def test_the_cases_of_the_keys_hold_together(name, tmp_path, monkeypatch):
                 self.load(self.stable if m[1] == "stable" else list(kc.VERSIONS)[int(m[1][-1])])
             if "cat tgos-updates.pub" in command:
                 return 0, "".join(f"key {k}\n" for k in kc.VERSIONS[self.now][0]).strip()
-            return (3 if "tgos status" in command else 0), "" if command == ec.AGAIN else "Source image rejected: None of the signatures were accepted"
+            if kc.OLDER in command:                                  # what the journal says of each; test_key_refusals.py asks the real programs
+                return 0, {"unsigned": kc.NO_SIGNATURE, "mixed-up": "Signature for digest sha256:0 does not match", "two": kc.OTHER_KEY}.get(
+                    self.stable, kc.OTHER_KEY if self.now in ("one", "three") else kc.OLDER)
+            return (3 if "tgos status" in command else 0), ""
 
         def restart(self):
             self.now, self.staged = self.staged or self.now, ""
@@ -1714,6 +1723,8 @@ class Asks:
             return 0, "lab-update\nended-0" if self.runs else "ended-1"
         if command.startswith("for i in $(seq 9); do said=$(sudo firewall-cmd --query-port=4/tcp"):
             return 0, self.port
+        if command.startswith("sudo busctl") and "FirewallD1" in command:
+            return 0, 's "FedoraWorkstation"\nyes\nsuccess' if "addPort" in command else 's "-P INPUT ACCEPT\\n"'
         if command == "systemctl show -P IPAddressDeny uupd.service":
             return 0, self.deny
         if command.startswith("sudo firewall-cmd --add-port=4/tcp;"):
@@ -1841,7 +1852,7 @@ class KernelDoors:
             return 0, "Current boot: " + ("protected" if self.protected else "general")
         if "is-active tgos-kernel-guards" in command:
             return 0, self.guard
-        if "ausearch" in command:
+        if "avc: +denied" in command:
             return 0, self.refusals
         if "touch programs-may-use-" in command:
             self.opened = set(re.findall(r"programs-may-use-([a-z-]+)", command))

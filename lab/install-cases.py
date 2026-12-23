@@ -146,6 +146,7 @@ class Pc(edge.Vm):
     # --- after it
     def healthy(self, what: str) -> None:
         """This start of the installed PC."""
+        self.r.say(f"{what}: {self.image()}")
         good = self.ssh("systemctl is-active -q greenboot-success.target")[0] == 0
         failed, again = self.out("systemctl --failed --no-legend --plain | cut -d' ' -f1 | tr '\\n' ' '"), self.out(edge.AGAIN)
         self.r.check(good and not failed and not again, f"{what}: the start is healthy" + (f" (failed: {failed}; again and again: {again})" if failed or again else ""))
@@ -489,7 +490,7 @@ def main(argv: list[str]) -> int:
         try:
             v.new()
             CASES[name][0](v)
-        except (Failed, subprocess.SubprocessError, OSError) as exc:
+        except Exception as exc:                           # as in lab/edge-cases.py
             r.check(False, f"the case ended early: {exc}\n{getattr(exc, 'stdout', '') or ''}\n{traceback.format_exc(limit=-3)}")
             if v.running():
                 v.picture(f"{name}-end")

@@ -17,6 +17,7 @@ import base64
 import importlib.util
 import json
 import random
+import re
 import subprocess
 import sys
 import time
@@ -40,6 +41,9 @@ CONTROL = 8443
 #           ships (main, spare)  signed with
 VERSIONS = {"one": ("AB", "A"), "one-more": ("AB", "A"), "two": ("BC", "B"), "three": ("BC", "B"), "four": ("CD", "C"), "five": ("CD", "CB"), "six": ("CD", "C"),
             "thief": ("AB", "A"), "unsigned": ("CD", ""), "mixed-up": ("CD", "")}
+# Why a version is refused, in bootc's words (evidence/edge-cases-1.0/vm/the-registry-answers-with-old-or-wrong-data.txt), and for OLDER in TGOS's (evidence/fixes/older-update/vm/this-build.txt)
+OTHER_KEY, NO_SIGNATURE, ANOTHER_ONES = "invalid signature when validating", "A signature was required, but no signature exists", r"Signature for digest sha256:\w+ does not match"
+OLDER = "is older than the running version"
 CASES: dict[str, tuple] = {}                               # name: (function, numbers in the list)
 
 
@@ -106,11 +110,13 @@ class Pc(edge.Edge):
         want = "".join(self.shop.public(k).decode() for k in VERSIONS[name][0]).strip()
         self.r.check(here.replace("\r", "") == want, f"the PC trusts {VERSIONS[name][0]} now")
 
-    def refuses(self, name: str, why: str) -> None:
+    def refuses(self, name: str, why: str, because: str) -> None:
+        """Version NAME is not loaded, and the reason given for this try, not for one before it, is BECAUSE."""
+        since = self.out("date +%s")
         self.r.say(f"--- stable leads to \"{name}\" (ships {VERSIONS[name][0]}, signed with {VERSIONS[name][1] or 'no key'}): {why}")
         self.update(name, arrives=False)
-        said = self.out("sudo journalctl -b --no-pager -o cat | grep -iE 'signature|rejected' | tail -n 2")
-        self.r.check("ignature" in said, f"and the journal says why: {said[-400:]}")
+        said = self.out(f"sudo journalctl -b -S @{since} --no-pager -o cat | grep -E 'failed to invoke method OpenImage|{OLDER}' | tail -n 2")
+        self.r.check(re.search(because, said) is not None, f"and the journal says that this is why: {said[-700:]}")
 
 
 @case("9.4 9.5")
@@ -129,14 +135,14 @@ def a_key_is_revoked_while_its_update_is_loaded(v: Pc):
     v.restart()
     v.runs("one-more", "the loaded version starts")
     v.takes("three", ": the next version, without A")
-    v.refuses("thief", "a newer number, signed with the revoked key")
+    v.refuses("thief", "a newer number, signed with the revoked key", OTHER_KEY)
     v.runs("three", "after it")
     v.verdict()
 
 
 @case("9.7")
 def off_during_two_changes_of_keys(v: Pc):
-    v.refuses("four", "the PC knows A and B only")
+    v.refuses("four", "the PC knows A and B only", OTHER_KEY)
     number = v.shop.json(v.shop.json(v.images["three"])["config"]["digest"])["config"]["Labels"]["version"].split("-tgos.")[1]
     v.r.say("--- the guide's way (section 6): the version between, by its number, then stable again")
     v.r.say(v.out(f"sudo bootc switch --enforce-container-sigpolicy ghcr.io/{OURS}:{number} 2>&1 | tail -n 2", 1800))
@@ -161,12 +167,14 @@ def an_old_key_signs_along(v: Pc):
 @case("9.8 9.1")
 def the_registry_answers_with_old_or_wrong_data(v: Pc):
     v.takes("five")
-    v.refuses("two", "an older version, signed with a key that the PC trusts no more")
-    v.refuses("unsigned", "a version without a signature")
-    v.refuses("mixed-up", "a version that has another version's signature")
+    # TGOS's question leaves an older version out before bootc looks at its signature (D-305). Here it is not asked, so the signature alone has to stop this one.
+    v.out(f"sudo mkdir -p /run/systemd/system/uupd.service.d; printf '[Service]\\n{edge.DO_NOT_ASK}\\n' | sudo tee /run/systemd/system/uupd.service.d/90-lab.conf; sudo systemctl daemon-reload")
+    v.refuses("two", "an older version, signed with a key that the PC trusts no more", OTHER_KEY)
+    v.out("sudo rm /run/systemd/system/uupd.service.d/90-lab.conf; sudo systemctl daemon-reload")
+    v.refuses("unsigned", "a version without a signature", NO_SIGNATURE)
+    v.refuses("mixed-up", "a version that has another version's signature", ANOTHER_ONES)
     v.takes("six", ": the right answer again")
-    v.r.say("--- stable leads to \"four\" again, an older version signed with a key that the PC trusts: it does not come by itself (KI-350, D-304)")
-    v.update("four", arrives=False)
+    v.refuses("four", "an older version, signed with a key that the PC trusts, does not come by itself (KI-350, D-304)", OLDER)
     v.verdict()
 
 
@@ -210,8 +218,9 @@ def main(argv: list[str]) -> int:
                 v.serve("one")
                 v.revert("key-base")
                 v.start()
+                r.say(v.image())
                 f(v)
-            except (edge.Failed, subprocess.SubprocessError, OSError) as exc:
+            except Exception as exc:                       # as in lab/edge-cases.py
                 r.check(False, f"the case ended early: {exc}\n{traceback.format_exc(limit=-3)}")
             r.say(f"RESULT: {'FAIL' if r.bad or not r.good else 'PASS'} ({r.good} checks passed, {r.bad} failed)")
             if r.bad or not r.good:

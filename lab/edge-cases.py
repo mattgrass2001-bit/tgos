@@ -321,6 +321,10 @@ class Vm:
         return [{"version": str(d.get("version")).split("-tgos.")[-1], "digest": d.get("container-image-reference-digest"),
                  "booted": bool(d.get("booted")), "staged": bool(d.get("staged"))} for d in deployments]
 
+    def image(self) -> str:
+        """Which image this PC runs, for the output: two builds can have the same version number, and so can the two editions."""
+        return f"the PC runs {next((e['digest'] for e in self.menu() if e['booted']), None)}: " + self.out("grep -E '^(VARIANT_ID|BUILD_ID)=' /etc/os-release | xargs")
+
     def console_length(self) -> int:
         log = self.dir / "logs/serial.log"
         return log.stat().st_size if log.exists() else 0
@@ -753,7 +757,7 @@ def an_update_while_the_files_get_fs_verity(v: Edge):
     pinned(v)
     # its path unit sees at the shutdown that ostree takes the file away again: that must start nothing
     v.r.say("--- the shutdown before\n" + v.out("sudo journalctl -b -1 -o short-monotonic --no-pager -u tgos-verity-migrate.path -u tgos-verity-migrate.service -u ostree-finalize-staged.service"))
-    denied = [x for x in v.out('sudo journalctl -o short-monotonic --no-pager --grep "avc:  denied"').splitlines() if "ostree.cfs" in x or "verity" in x]
+    denied = [x for x in (refused_by_selinux(v) + "\n" + v.out('sudo journalctl -o short-monotonic --no-pager --grep "avc:  denied"')).splitlines() if "ostree.cfs" in x or "verity" in x]
     v.r.check(not denied, f"SELinux refused the mark nowhere: {denied}")
 
 
@@ -807,9 +811,10 @@ def pinned(v: Edge):
 
 def refused_by_selinux(v: Edge) -> str:
     """The denials of this start, from auditd's log and from the journal. Through ssh ausearch reads its input, which is empty, unless it is told to read the logs. On a full
-    disk auditd may write nothing, so how much each of the two holds is said too."""
-    v.r.say(v.out("echo \"audit records of this start: $(sudo ausearch --input-logs -ts boot </dev/null 2>/dev/null | grep -c '^type=') in auditd's log, "
-                  "$(sudo journalctl -b --no-pager -o cat _TRANSPORT=audit | wc -l) in the journal\""))
+    disk auditd may write nothing, so how much each of the two holds is said too. When both are empty or SELinux is off, no denial proves nothing."""
+    held = v.out("sudo getenforce; echo \"audit records of this start: $(sudo ausearch --input-logs -ts boot </dev/null 2>/dev/null | grep -c '^type=') in auditd's log, "
+                  "$(sudo journalctl -b --no-pager -o cat _TRANSPORT=audit | wc -l) in the journal\"")
+    v.r.check("Enforcing" in held and re.search(r"\b[1-9]\d* in ", held) is not None, f"SELinux is on, and what it refuses is written down: {held}")
     return v.out("{ sudo ausearch --input-logs -m avc,user_avc -ts boot </dev/null 2>/dev/null; sudo journalctl -b --no-pager -o cat; } | grep -E 'avc: +denied' | sort -u")
 
 
@@ -1299,7 +1304,7 @@ def a_disk_with_read_errors(v: Edge):
     errors = v.out("sudo journalctl -k -b --no-pager | grep -c 'I/O error, dev'")
     v.r.check(errors.isdigit() and int(errors) > 0, f"the kernel saw read errors: {errors or 'the PC did not start'}")
     rc, text = v.ssh("sudo tgos status")
-    v.r.check(rc != 0, f"tgos status with a disk that fails: exit {rc}")
+    v.r.check(rc == MET_IN_A_VM, f"tgos status with a disk that fails: exit {rc}")
     v.r.say(v.out("sudo btrfs device stats /sysroot; sudo btrfs scrub start -B /var 2>&1 | tail -9; "
                   "for u in $(systemctl --failed --no-legend --plain | cut -d' ' -f1); do echo \"--- $u\"; sudo journalctl -b -u $u -o cat --no-pager | tail -20; done"))
     v.cut()
@@ -1971,9 +1976,12 @@ def what_root_does_without_a_password(v: Edge):
     port = "for i in $(seq 9); do said=$(sudo firewall-cmd --query-port=4/tcp 2>&1); case $said in yes|no) break;; esac; sleep 10; done; echo $said"
     said = program(f"{bus}.zone addPort sssi '' 4 tcp 0")
     open_now = v.out(port, 200)
-    v.r.check(open_now == "no", f"a program does not open a port in the firewall: {open_now}, {said[-200:]}")
+    root = v.out(f"sudo {bus}.zone addPort sssi '' 4 tcp 0 2>&1; {port}; sudo firewall-cmd --remove-port=4/tcp")       # the same call works for who may make it
+    v.r.check(open_now == "no" and root.split()[-2:] == ["yes", "success"], f"a program does not open a port in the firewall, and root does: {open_now}, {said[-200:]}; root: {root[-200:]}")
     said = program(f"{bus}.direct passthrough sas ipv4 2 -S INPUT")
-    v.r.check("-P INPUT" not in said and v.out(port, 200) in ("yes", "no"), f"nor does firewalld run iptables for it: {said[-200:]}")
+    answers = v.out(port, 200)
+    root = v.out(f"sudo {bus}.direct passthrough sas ipv4 2 -S INPUT 2>&1")
+    v.r.check("-P INPUT" not in said and answers in ("yes", "no") and "-P INPUT" in root, f"nor does firewalld run iptables for it, but for root: {said[-200:]}; root: {root[-200:]}")
     said = program("systemctl --no-ask-password stop uupd.service && echo stopped; systemctl --no-ask-password set-property --runtime uupd.service IPAddressDeny=any && echo cut-off")
     deny = v.out("systemctl show -P IPAddressDeny uupd.service")
     v.r.check(deny == "" and not {"stopped", "cut-off"} & set(said.split()) and said.count("nteractive authentication") >= 2, f"a program does not stop the daily update, and does not cut it off from the network: {deny!r}, {said[-400:]}")
@@ -3724,6 +3732,7 @@ def own_verifier(v: Edge, measures: bool = False, whole: bool = False, of_the_ve
             if c["id"] in show:
                 v.r.say(f"{c['id']} {c['status']} ({c['basis']}): {c['detail']}")
         return result if whole else result.get("subject", {})
+    attest.key = key
     return attest
 
 
@@ -3738,6 +3747,9 @@ def two_identical_computers(v: Edge):
     """The disk, with a saved attestation, copied into a second PC of the same kind. Both run at once, are judged by one verifier and take the same update."""
     attest = own_verifier(v)
     first = attest(v)
+    v.out(f"sudo mkdir -p /etc/tgos; echo VERIFIER_PUBLIC_KEY={attest.key} | sudo tee -a /etc/tgos/attestation.conf")       # without a pinned key no result is ever current
+    current = "sudo tgos status --json | python3 -c 'import json, sys; print(json.load(sys.stdin)[\"last_attestation_check\"][\"current\"])'"
+    v.r.check((saved := v.out(current)) == "True", f"the PC that was judged takes the saved result for its own (current: {saved})")
     v.off()
     twin = v.second("tgos-twin")
     try:
@@ -3746,8 +3758,8 @@ def two_identical_computers(v: Edge):
         v.up()
         ids = [pc.out("cat /etc/machine-id") for pc in (v, twin)]
         v.r.check(ids[0] == ids[1] != "", "both have the same machine id, as copies do")
-        saved = twin.out("sudo tgos status --json | python3 -c 'import json, sys; print(json.load(sys.stdin)[\"last_attestation_check\"][\"current\"])'")
-        v.r.check(saved == "False", f"the copy does not take the saved result for its own (current: {saved})")
+        saved = twin.out(current)
+        v.r.check(saved == "False", f"the copy does not, for a result counts only in the start that saved it (current: {saved})")
         for pc in (v, twin):
             pc.runs("older", pc.name)
         second, again = attest(twin), attest(v)
@@ -3771,7 +3783,7 @@ def a_firmware_update_that_loses_the_settings(v: Edge):
     v.start(sb="off")
     v.runs("older", "a start with Secure Boot off")
     rc, text = v.ssh("sudo tgos status")
-    v.r.check(rc == 1 and "Secure Boot" in text, f"tgos status: exit {rc}, and Secure Boot is named")
+    v.r.check(rc == 1 and re.search(r"failing: .*\bSB-1\b", text) is not None, f"tgos status: exit {rc}, and Secure Boot is named (SB-1)")
     v.r.say(text[-3000:])
     v.off()
     v.start()
@@ -5094,20 +5106,23 @@ def main(argv: list[str]) -> int:
     if a.before:
         images |= make_images(a.before, BEFORE)
     head = run("git", "-C", REPO, "rev-parse", "HEAD").stdout.strip()
+    # The images of a run with updates are made here, so their digests say nothing about IMAGE.
+    source = "as installed" if a.installed else " after ".join(i + run("podman", "image", "inspect", i, "--format", " (id {{.Id}})").stdout.rstrip() for i in (a.image, a.before) if i)
     first = Edge(Report(OUT / "prepare.txt"), images, a.rounds, a.hours, random.Random(a.seed))
-    first.r.say(f"checkout {head}, {'as installed' if a.installed else a.image}{f' after {a.before}' if a.before else ''}, snapshot {a.snapshot}, seed {a.seed}, LAB_SLOWER {SLOWER:g}, images {json.dumps(images, indent=1)}")
+    first.r.say(f"checkout {head}, {source}, snapshot {a.snapshot}, seed {a.seed}, LAB_SLOWER {SLOWER:g}, images {json.dumps(images, indent=1)}")
     (as_installed if a.installed else prepare)(first, a.snapshot)
     try:
         for name in names:
             f = CASES[name][0]
             r = Report(OUT / f"{name}.txt")
             v = Edge(r, images, a.rounds, a.hours, random.Random(f"{a.seed}-{name}"))
-            r.say(f"{name}: cases {', '.join(CASES[name][1]) or 'of the release criteria'}. VIRTUAL. {time.strftime('%F %TZ', time.gmtime())}, seed {a.seed}, {head}")
+            r.say(f"{name}: cases {', '.join(CASES[name][1]) or 'of the release criteria'}. VIRTUAL. {time.strftime('%F %TZ', time.gmtime())}, seed {a.seed}, {head}, {source}")
             try:
                 v.revert("edge-base")
                 v.start()
+                r.say(v.image())
                 f(v)
-            except (Failed, subprocess.SubprocessError, OSError, ValueError) as exc:              # ValueError: a number was asked for, and the PC gave none
+            except Exception as exc:                       # also an answer that the case cannot read: the other cases go on
                 r.check(False, f"the case ended early: {exc}\n{traceback.format_exc(limit=-3)}")
                 if v.running():
                     r.say("--- the console since the last restart:\n" + v.console())
