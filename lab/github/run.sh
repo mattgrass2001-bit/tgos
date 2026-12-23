@@ -7,7 +7,8 @@
 #   lab/github/run.sh ready TAG CASE...    what these cases need: pc or installer
 #   lab/github/run.sh cases CASE...        lab/edge-cases.py run --installed on the PC. With the word "updates" in front: the cases that load updates, which are made
 #                                          from the image and served by a registry on this machine. With "installs" in front: lab/install-cases.py with the installer;
-#                                          with "installs-0.1.8", with the published installer of that version. "on-0.1.8" in front: on a PC with that version;
+#                                          with "installs-0.1.8", with the published installer of that version, or with "installs-0.1.10-of-run-ID", before it is published, with
+#                                          the one that release run ID made (needs $GH_TOKEN). "on-0.1.8" in front: on a PC with that version;
 #                                          "on-dev-COMMIT": with the developer build of that commit ("g" and 7 digits); "on-this-checkout": with today's developer
 #                                          build and this checkout's files over it (lab/github/this-checkout.sh), for a change that has no build yet;
 #                                          "on-this-build": with the whole image built here on the Bazzite base of lab/bases.sh, for a new base;
@@ -126,15 +127,29 @@ pc() {  # pc TAG [keys]: with "keys", version "one" of lab/key-cases.py, whose k
   "$REPO/lab/vm-snapshot.sh" tgos-dev create installed
 }
 
+# The installer of VERSION as people get it, in one file and with the SHA-256 that release/ has for it: from its release page, or, before it is published, from the release run ID.
+finished_installer() {  # finished_installer VERSION [ID]
+  local name part out api=https://api.github.com/repos/mattgrass2001-bit/tgos/actions
+  name=$(cd "$REPO/release"; ls tgos-*-tgos."$1"-x86_64-installer.iso.sha256); mkdir -p "$LAB_ROOT/images/tgos"; out=$LAB_ROOT/images/tgos/${name%.sha256}
+  if [[ -n ${2:-} ]]; then
+    part=$(curl -fsSL --retry 5 -H "Authorization: Bearer $GH_TOKEN" "$api/runs/$2/artifacts" | jq -r '.artifacts[] | select(.name == "installer") | .id')
+    curl -fsSL --retry 5 -H "Authorization: Bearer $GH_TOKEN" -o "$W/installer.zip" "$api/artifacts/$part/zip"      # curl keeps the token from the other host that this leads to
+    python3 -I -c 'import shutil, sys, zipfile; z = zipfile.ZipFile(sys.argv[1])
+for n in sorted(n for n in z.namelist() if n.startswith(sys.argv[2])): shutil.copyfileobj(z.open(n), sys.stdout.buffer, 1 << 20)' "$W/installer.zip" "${name%.sha256}.part" >"$out"
+    rm "$W/installer.zip"
+  else
+    for part in 1 2 3 4 5 6 7 8 9; do curl -fsSL --retry 5 "https://github.com/mattgrass2001-bit/tgos/releases/download/v$1/${name%.sha256}.part$part" || break; done >"$out"
+  fi
+  (cd "${out%/*}"; sha256sum -c "$REPO/release/$name")
+}
 installer() {
-  local root name part tools=$W/tools; image "$1"
-  if [[ $1 != latest ]]; then
-    step "the published installer of $1"
-    name=$(cd "$REPO/release"; ls tgos-*-tgos."$1"-x86_64-installer.iso.sha256); mkdir -p "$LAB_ROOT/images/tgos"
-    for part in 1 2 3; do curl -fsSL --retry 5 "https://github.com/mattgrass2001-bit/tgos/releases/download/v$1/${name%.sha256}.part$part"; done >"$LAB_ROOT/images/tgos/${name%.sha256}"
-    (cd "$LAB_ROOT/images/tgos"; sha256sum -c "$REPO/release/$name")
+  local root name tools=$W/tools
+  if [[ $1 == *-of-run-* ]]; then
+    image latest; step "the installer of ${1%-of-run-*} that release run ${1##*-} made"; finished_installer "${1%-of-run-*}" "${1##*-}"
     return
   fi
+  image "$1"
+  if [[ $1 != latest ]]; then step "the published installer of $1"; finished_installer "$1"; return; fi
   step "what lab/image-iso.sh needs"
   # It checks every package of the installer with rpmkeys and reads what a new version of it says. Ubuntu's is too old: TGOS's own runs in TGOS's files.
   mkdir -p "$tools" "$W/tools-changes/upper" "$W/tools-changes/work" /usr/share/pki/rpm-gpg

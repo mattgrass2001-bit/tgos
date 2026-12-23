@@ -19,6 +19,7 @@ on:
 
 permissions:
   contents: read
+  actions: read      # the installer that a release run made, before it is published
 
 jobs:
   plan:
@@ -62,7 +63,8 @@ jobs:
         env:
           TAG: ${{ inputs.tag || 'latest' }}
           CASES: ${{ matrix.machine.cases }}
-        run: sudo bash lab/github/run.sh ready "$TAG" $CASES
+          GH_TOKEN: ${{ github.token }}
+        run: sudo --preserve-env=GH_TOKEN bash lab/github/run.sh ready "$TAG" $CASES
       - name: The cases
         env:
           CASES: ${{ matrix.machine.cases }}
