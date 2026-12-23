@@ -152,6 +152,7 @@ behind `/usr` that was changed cannot be read, and a start that cannot run the s
 initramfs measures the mounted deployment into PCR 11. K-11 shows it and does not count ([D-121](decisions.md#d-121)).
 Before that word it measures the start's security state (lockdown, security modules, module signatures, kexec, the
 IOMMU groups), once no process holds `CAP_SYS_RAWIO`; K-13 shows it and does not count ([D-180](decisions.md#d-180)).
+For the version after 0.1.10 this state decides K-2 to K-5, IO-1 and IO-2, whatever the PC reports ([D-219](decisions.md#d-219)).
 General mode does not require fs-verity.
 
 ---
@@ -374,7 +375,8 @@ emergency shell, E-204, VIRTUAL, [record](../evidence/fixes/count-starts/vm-e204
 Also since 0.1.9, so that a version that ran well and then stops at every start is left too ([D-135](decisions.md#d-135),
 [D-176](decisions.md#d-176), UNIT): once a start's check has passed, the same count begins for the running version, also when the
 session then ends with a power cut. After four starts that stop before the check, the previous version returns and becomes the default. A kernel panic restarts the PC
-after 30 s until the check has passed ([D-130](decisions.md#d-130), UNIT, **[UNTESTED]** in a VM), and a protected start
+after 30 s until the check has passed ([D-130](decisions.md#d-130), VIRTUAL), and after 10 s from then on, at most three times without a shutdown in between
+([D-250](decisions.md#d-250), for the version after 0.1.10, VIRTUAL; not counted). A protected start
 that cannot check or measure the system's files restarts too ([D-115](decisions.md#d-115), UNIT), so these starts are
 counted.
 

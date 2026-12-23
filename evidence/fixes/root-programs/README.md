@@ -19,7 +19,7 @@ For each program on the list that runs as root, and for the network tools among 
 | `gst-ptp-helper` | GStreamer's network library, for a program that asks for the clock PTP; none of the image was found | right taken |
 | `arping` | dracut's network scripts, as root | right taken |
 | `vmware-user-suid-wrapper` | its own entry in `/etc/xdg/autostart` | right taken |
-| `Xorg.wrap` | the NVIDIA edition only; that base was not unpacked here | right taken, after its manual |
+| `Xorg.wrap` | the NVIDIA edition only: X.org's server; that base has no session that uses it | right taken, after its manual. The program was run on that base's files: it took the bit from this one too |
 | `mount.nfs`, `newgrp` | the file manager through `mount`; people, after guides | stays |
 | `mtr-packet` (a capability) | `mtr`, which shows where a connection loses packets. Without the capability no station on the way answered in a try with three network namespaces | stays |
 | `lockdev`, `utempter` (a group's rights, not root's) | cameras on a serial port; `tmux` | stay |
@@ -37,7 +37,7 @@ after one that says that it went well. A program that says so at each start keep
 | What | Level | How |
 |---|---|---|
 | The twelve lose their bits and capabilities, the rest keeps them, a link in the place of one is not followed, and a capability is really gone from a real file | UNIT | `tests/test_root_programs.py` |
-| A whole PC | @@SEEN546@@ | the VM case `programs-that-run-as-root-for-anybody`: the running PC's programs against the list, GRUB's flag without root and with it, the tools behind `sudo`, containers without root |
+| A whole PC | VIRTUAL: 7 of 7 checks with a developer build ([output](vm/this-build.txt)). The published 0.1.9 fails 2 of them: 11 programs more have their rights, and a program without root set GRUB's flag ([output](vm/published-0.1.9.txt)) | the VM case `programs-that-run-as-root-for-anybody`: the running PC's programs against the list, GRUB's flag without root and with it, the tools behind `sudo`, containers without root |
 
 ## Not shown
 

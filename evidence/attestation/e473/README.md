@@ -81,7 +81,7 @@ finding was taken:
   (protocol §4) ties the attestation key to the EK's TPM.
 - The data of each firmware event is not checked against its digest; PCRs 12, 13 and 15 are not checked.
 - Only RSA endorsement keys are compared with their certificate (TGOS's agent makes an RSA EK).
-- tpm2-tools 5.7 and later were not run here (CI installs its image's version). The checker does not rely on the
+- tpm2-tools 5.7 and later were not run here (CI installs its image's version). Later the same day the checker ran in a lab VM with 5.8 (VIRTUAL, [E-475](../../posture/e475/README.md)). The checker does not rely on the
   difference: it reads the selection itself.
 - Not seen on a real PC's firmware log or with a real TPM's quote.
 

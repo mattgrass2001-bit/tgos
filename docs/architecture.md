@@ -286,6 +286,7 @@ flowchart TB
 | **CLI** — `tgos status`, `attest`, `verifier`, `verify-result`, `mode`, `bootentries` | [cli.py](../src/tgos/cli.py) | **[VERIFIED, virtual]** (E-028, E-052, E-054) |
 | **`games`** — which installed games (Steam, and since 0.1.9 the launchers that `launchers.py` reads: Epic's for Linux, Heroic, Lutris, Bottles, GOG, itch and others, and the Windows launchers in Wine prefixes) are on the game list, and what their status means for a player, and what a game's publisher said about Secure Boot, a TPM or attestation (the dashboard puts this PC's checks next to it); the dashboard's Games page and the Windows pre-check use the same code | [games.py](../src/tgos/games.py), [launchers.py](../src/tgos/launchers.py) | UNIT; PHYSICAL on one PC for Steam and Epic's launcher (E-431) (E-100, [D-045](decisions.md#d-045); E-101, [D-046](decisions.md#d-046); E-108, [D-096](decisions.md#d-096); E-430, [D-200](decisions.md#d-200), [D-201](decisions.md#d-201)) |
 | **`why`** (for the version after 0.1.10) — why a game closed at its start: reads the logs of Steam, the Epic Games Launcher and Easy Anti-Cheat after the game's end, systemd's list of crashes and the last result of `tgos status`, and names one reason with its source; the watcher and the notice are user units; reports in the format `tgos-problem/1`, which the crash report of the PC shares ([D-255](decisions.md#d-255) to [D-257](decisions.md#d-257)) | [whygame.py](../src/tgos/whygame.py), [gamelogs.py](../src/tgos/gamelogs.py), [problems.py](../src/tgos/problems.py) | **[IMPLEMENTED]**: UNIT (E-530) |
+| **Crash report** (for the version after 0.1.10) — after greenboot's check: the kernel's store in the firmware and the restart after a panic, both or neither; at the next start: the dump becomes a report in the format `tgos-problem/1` below `/var/lib/tgos/problems`, and is deleted from the firmware; after the login: one notice ([D-250](decisions.md#d-250), [D-251](decisions.md#d-251)) | `image/files/usr/libexec/tgos/tgos-panic-restart-end`, `image/files/usr/libexec/tgos/tgos-crash-report`, [notice.py](../src/tgos/dashboard/notice.py) | **[IMPLEMENTED]**: VIRTUAL, UNIT (E-520) |
 | **Security dashboard** — GUI + root status helper | `src/tgos/dashboard/**`, `packaging/dashboard/**` | **[VERIFIED, virtual]**: its pages were rendered without a screen on the 0.1.7 image in both modes (E-057, pictures: [protected](../evidence/dashboard/screens/tgos-0.1.7-protected/), [General](../evidence/dashboard/screens/tgos-0.1.7-general/)); its two restart buttons were used by hand on 0.1.4 (E-051, [pictures](../evidence/M5/0.1.4/by-hand/README.md)) |
 | **`bootentries` / `mode`** — General-entry generator, mode switch | [mode.py](../src/tgos/mode.py), [bootentries.py](../src/tgos/bootentries.py) | **[VERIFIED, virtual]** on the TGOS image (E-028, E-051, E-052, E-054) |
 | **Protected-mode runtime units** — IOMMU domain-type lock, measured-sysctl re-apply, MOK hygiene check | `image/files/usr/libexec/tgos/*` | **[VERIFIED, virtual]** (E-022, E-028, E-029, E-052, E-054) |
@@ -295,7 +296,8 @@ On one physical PC the collectors, the agent, the verifier and the runtime units
 
 The verifier and dashboard run the **same** `policy/checks.py`, so local self-check and remote attestation agree
 on what each requirement means; only the *basis* differs. Locally the running system may confirm what was measured.
-Remotely such facts are attester-reported: they can add a failure, and a pass that uses them says so. The verifier is
+Remotely such facts are attester-reported: they can add a failure, and a pass that uses them says so. The states that
+TGOS's initrd measures into PCR 11 are not such facts ([D-219](decisions.md#d-219), for the version after 0.1.10). The verifier is
 pure Python (with the `cryptography` package) and needs no tpm2-tools, so an anti-cheat vendor can audit it (decision
 **D-004**, [research/R9 §I](../research/R9-attestation-prior-art.md)). With the policy, TPM and event-log modules it is
 about 10,900 lines since 0.1.9, comments included; most of that is policy. It is a development tool, not a public service: it
@@ -579,7 +581,7 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   ([D-135](decisions.md#d-135), [D-176](decisions.md#d-176), UNIT): `tgos-count-after-check.service` starts the count, and
   `tgos-failed-updates unfinalized` settles it at every start before greenboot's check, so that a power cut at any moment of the way
   back does not bring the broken version back. A kernel panic restarts the PC until the start's check has passed
-  ([D-130](decisions.md#d-130), UNIT). Since 0.1.8 (E-087,
+  ([D-130](decisions.md#d-130), VIRTUAL), and after it without being counted ([D-250](decisions.md#d-250), for the version after 0.1.10). Since 0.1.8 (E-087,
   [D-036](decisions.md#d-036)) `tgos-failed-updates` remembers a version that greenboot took back, so that the daily update does not
   load it again the next day; up to 0.1.7 it does (KI-55). A person who finds that a new version causes trouble runs `ujust tgos-updates
   back` (since 0.1.9, E-170, [D-085](decisions.md#d-085)) or uses the button on the dashboard's page Updates (since 0.1.9, E-310,
@@ -623,14 +625,17 @@ the project forbids.
 ### 8.1 The structural gap: no hypervisor-enforced kernel integrity on bare-metal Linux
 
 This is the one gap TGOS **cannot** close and must be honest about
-([research/R3 §5.2](../research/R3-windows-platform-security-and-maa.md), as of 2026-12-01):
+([research/R3 §5.2](../research/R3-windows-platform-security-and-maa.md), [survey](../evidence/kernel-layer/survey.md), as of 2026-12-23):
 
-- Mainline (7.4-rc5) has **no HVCI/VBS equivalent** for a self-hosting bare-metal kernel.
+- Mainline (7.4) has **no HVCI/VBS equivalent** for a self-hosting bare-metal kernel.
 - **Heki** (Hypervisor-Enforced Kernel Integrity) stalled at RFC v3 (2024), not merged.
-- **LVBS for Hyper-V guests** (Microsoft, RFC 2026-09-01) and **VBS/VSM on KVM "VM planes"** (RFC 2026-08) are
-  both **guest-only** and unmerged.
-- Conclusion: an HVCI-like guarantee would need TGOS to boot as a guest of a small, measured hypervisor it
-  cannot modify. **No upstream path exists; TGOS plans nothing on it for 2027.**
+- **LVBS for Hyper-V guests** (Microsoft, RFC 2026-09-01) and **VBS/VSM on KVM "VM planes"** (RFCs since 2026-08) are
+  **guest-only** and unmerged, and what is public of them does not seal a Linux guest's kernel today.
+- **pKVM for x86** runs under a bare-metal Linux, but it is out of tree, for Intel only, and leaves the host kernel's code writable.
+- Conclusion: an HVCI-like guarantee would need TGOS to boot on top of a small, measured hypervisor it
+  cannot modify. **No upstream path exists; TGOS waits for one and plans nothing on it for 2027**
+  ([D-285](decisions.md#d-285)). A trial in VMs shows what a simple layer stops and what it does not
+  ([record](../evidence/kernel-layer/README.md)).
 
 Consequence for the three-way split: a title whose anti-cheat *requires* HVCI (e.g. Riot Vanguard's Memory
 Integrity requirement, [research/R3 §1](../research/R3-windows-platform-security-and-maa.md)) is blocked on Linux
@@ -666,7 +671,8 @@ well. It does not change the verdict or the exit codes.
 All other checks (MB-3, SB-4, K-7, K-8, K-9, IO-2, CPU-1, PM-1, VIRT-1, and since 0.1.9 K-11, the deployment in PCR 11,
 [D-121](decisions.md#d-121), K-12, the kernel modules in IMA's list, [D-133](decisions.md#d-133), K-13, the security
 state the initrd measured, [D-180](decisions.md#d-180), and SB-5, the published fixes the boot path's GRUB build lacks,
-[D-183](decisions.md#d-183)) are informational.
+[D-183](decisions.md#d-183)) are informational. For the version after 0.1.10 the states behind K-13 also decide K-2 to K-5, IO-1
+and IO-2 ([D-219](decisions.md#d-219), E-476).
 
 | EAC req | TGOS checks | Basis | Status on the protected boot |
 |---|---|---|---|

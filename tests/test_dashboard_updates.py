@@ -98,10 +98,10 @@ def test_a_version_that_failed_here_is_skipped_already_and_nothing_is_left_to_do
 def test_a_loaded_update_is_named_and_a_restart_offered():
     no = {"possible": False, "why": "Restart the PC first."}
     v = seen(loaded={"version": "TGOS 0.1.10", "same": False, "follows": "x"}, back=no)
-    assert v.ready == "TGOS 0.1.10 is loaded. It is used from the next restart on." and not v.next_start
+    assert v.ready == "TGOS 0.1.10 is loaded. It is used after the next normal restart or shutdown." and not v.next_start
     assert v.restart == "TGOS 0.1.10 starts then." and (v.back, v.back_text) == ("none", "Restart the PC first.")
     v = seen(loaded={"version": "the same build as now", "same": True}, back=no)
-    assert v.ready == "A change of this version is loaded. It is used from the next restart on."
+    assert v.ready == "A change of this version is loaded. It is used after the next normal restart or shutdown."
     assert v.restart == "This version starts again then, with the change that is loaded."
     v = seen(next={"version": "x", "same": True}, back=no)
     assert v.next_start == "The next start runs this version with other packages, another address or other kernel parameters."

@@ -1,0 +1,166 @@
+== dmesg-efi_pstore-179797547401001 ==
+Panic#1 Part1
+<4>[    4.964838]  <TASK>
+<4>[    4.964941]  dump_stack_lvl+0x5d/0x80
+<4>[    4.965236]  vpanic+0x164/0x370
+<4>[    4.965279]  panic+0x6b/0x70
+<4>[    4.965317]  sysrq_handle_crash+0x1a/0x20
+<4>[    4.965361]  __handle_sysrq.cold+0xba/0x1b9
+<4>[    4.965406]  write_sysrq_trigger+0x7b/0xe0
+<4>[    4.965451]  proc_reg_write+0x5a/0xb0
+<4>[    4.965492]  vfs_write+0xe6/0x570
+<4>[    4.965536]  ksys_write+0x7b/0x110
+<4>[    4.965573]  do_syscall_64+0xc2/0x4a0
+<4>[    4.965615]  ? filp_flush+0x58/0x80
+<4>[    4.965655]  ? __x64_sys_close+0x47/0xa0
+<4>[    4.965758]  ? do_syscall_64+0xff/0x4a0
+<4>[    4.965802]  ? do_syscall_64+0x37/0x4a0
+<4>[    4.965841]  ? __irq_exit_rcu+0x4c/0x110
+<4>[    4.965884]  entry_SYSCALL_64_after_hwframe+0x76/0x7e
+<4>[    4.966001] RIP: 0033:0x464314
+<4>[    4.966236] Code: c7 00 16 00 00 00 b8 ff ff ff ff c3 66 2e 0f 1f 84 00 00 00 00 00 f3 0f 1e fa 80 3d 7c 1a 1a 00 00 74 13 b8 01 00 00 00 0f 05 <48> 3d 00 f0 ff ff 77 54 c3 0f 1f 00 55 48 89 e5 48 83 ec 20 48 89
+<4>[    4.966383] RSP: 002b:00007ffc84c1a998 EFLAGS: 00000202 ORIG_RAX: 0000000000000001
+<4>[    4.966484] RAX: ffffffffffffffda RBX: 0000000000000001 RCX: 0000000000464314
+<4>[    4.966604] RDX: 0000000000000002 RSI: 000000001b8f4800 RDI: 0000000000000001
+<4>[    4.966687] RBP: 00007ffc84c1a9c0 R08: 0000000000000001 R09: 0000000000000007
+<4>[    4.966801] R10: 00000000000001b6 R11: 0000000000000202 R12: 000000001b8f4800
+<4>[    4.966868] R13: 0000000000000002 R14: 0000000000000000 R15: 000000001b8f4458
+<4>[    4.966956]  </TASK>
+<0>[    4.967818] Kernel Offset: 0x5c00000 from 0xffffffff81000000 (relocation range: 0xffffffff80000000-0xffffffffbfffffff)
+== dmesg-efi_pstore-179797547402001 ==
+Panic#1 Part2
+<6>[    4.921360] 
+<6>[    4.921360] RIP: 0010:nvi[172]: segfault at 0 ip 0000000000401a8f sp 00007ffe9bc40050 error 6 in a
+<6>[    4.921360] BUG: kernel NULL pointer dereference, address: 0000000000000008
+<6>[    4.921360] RIP: 0010:nv_drm_forged+0x1c [nvidia_drm]
+<6>[    4.921360] Call Trace:
+<6>[    4.921360]  <TASK>
+<6>[    4.921360]  nv_forged+0x5 [nvidia]
+<6>[    4.921360]  <_TASK>
+<6>[    4.921360] Kernel panic - not syncing: Fatal exception [2J end[1a8f,401000+80000] likely on CPU 0 (core 0, socket 0)
+<6>[    4.921932] Code: 39 48 8d 35 40 f6 07 00 41 83 fc 02 7e 0d 48 8b 75 10 eb 07 48 8d 35 2d f6 07 00 bf 0f 00 00 00 b8 00 00 00 00 e8 21 8e 01 00 <c7> 04 25 00 00 00 00 01 00 00 00 bb 00 00 00 00 48 8b 84 24 28 10
+<4>[    4.936673] process 't' launched 'd
+<4>[    4.936673] Kernel panic - not syncing: Fatal exception in interrupt
+<4>[    4.936673] RIP: 0010:nvidia_forged+0x1c/0x40 [nvidia]' with NULL argv: empty string added
+<6>[    4.951765] x[173]: segfault at 0 ip 0000000000401a8f sp 00007fff55ba1150 error 6 in 0x40 [nvidia][1a8f,401000+80000] likely on CPU 1 (core 1, socket 0)
+<6>[    4.952673] Code: 39 48 8d 35 40 f6 07 00 41 83 fc 02 7e 0d 48 8b 75 10 eb 07 48 8d 35 2d f6 07 00 bf 0f 00 00 00 b8 00 00 00 00 e8 21 8e 01 00 <c7> 04 25 00 00 00 00 01 00 00 00 bb 00 00 00 00 48 8b 84 24 28 10
+<6>[    4.963388] sysrq: Trigger a crash
+<0>[    4.963666] Kernel panic - not syncing: sysrq triggered crash
+<4>[    4.964110] CPU: 1 UID: 0 PID: 1 Comm: init Not tainted 7.3.6-ogc4.1.fc45.x86_64 #1 PREEMPT(lazy) 
+<4>[    4.964470] Hardware name: QEMU Standard PC (Q35 + ICH9, 2009), BIOS 2024.02-2ubuntu0.10 09/23/2026
+<4>[    4.964737] Call Trace:
+== dmesg-efi_pstore-179797547403001 ==
+Panic#1 Part3
+<6>[    2.737045] evm: security.selinux
+<6>[    2.737086] evm: security.SMACK64 (disabled)
+<6>[    2.737090] evm: security.SMACK64EXEC (disabled)
+<6>[    2.737095] evm: security.SMACK64TRANSMUTE (disabled)
+<6>[    2.737098] evm: security.SMACK64MMAP (disabled)
+<6>[    2.737103] evm: security.apparmor
+<6>[    2.737106] evm: security.ima
+<6>[    2.737136] evm: security.capability
+<6>[    2.737152] evm: HMAC attrs: 0x1
+<6>[    2.767072] alg: No test for 842 (842-scomp)
+<6>[    2.908680] alg: No test for mldsa65 (mldsa65-lib)
+<6>[    2.908914] alg: No test for mldsa44 (mldsa44-lib)
+<6>[    2.992589] PM:   Magic number: 6:501:652
+<6>[    2.999430] RAS: Correctable Errors collector initialized.
+<6>[    3.015794] clk: Disabling unused clocks
+<6>[    3.016028] PM: genpd: Disabling unused power domains
+<6>[    3.180988] input: ImExPS/2 Generic Explorer Mouse as /devices/platform/i8042/serio1/input/input3
+<6>[    3.306548] Freeing unused decrypted memory: 2028K
+<6>[    4.110695] Freeing unused kernel image (initmem) memory: 5432K
+<6>[    4.111079] Write protecting the kernel read-only data: 47104k
+<6>[    4.117647] Freeing unused kernel image (text/rodata gap) memory: 1420K
+<6>[    4.120846] Freeing unused kernel image (rodata/data gap) memory: 1020K
+<6>[    4.217584] x86/mm: Checked W+X mappings: passed, no W+X pages found.
+<6>[    4.218130] Run /init as init process
+<7>[    4.218440]   with arguments:
+<7>[    4.218489]     /init
+<7>[    4.218510]   with environment:
+<7>[    4.218526]     HOME=/
+<7>[    4.218540]     TERM=linux
+<6>[    4.790356] pstore: Using crash dump compression: deflate
+<6>[    4.800044] pstore: Registered efi_pstore as persistent store backend
+== dmesg-efi_pstore-179797547404001 ==
+Panic#1 Part4
+<6>[    2.593651] registered taskstats version 1
+<5>[    2.601405] Loading compiled-in X.509 certificates
+<6>[    2.609359] alg: No test for mldsa87 (mldsa87-lib)
+<5>[    2.619853] Loaded X.509 cert 'Build time autogenerated kernel key: fd87f4bba8f96fc7f32c62b298905ad7a2de23a7'
+<6>[    2.635708] tsc: Refined TSC clocksource calibration: 2300.000 MHz
+<6>[    2.636206] clocksource: tsc: mask: 0xffffffffffffffff max_cycles: 0x212735223b2, max_idle_ns: 440795277976 ns
+<6>[    2.648136] clocksource: Switched to clocksource tsc
+<6>[    2.694644] Demotion targets for Node 0: null
+<6>[    2.695609] page_owner is disabled
+<5>[    2.696402] Key type .fscrypt registered
+<5>[    2.696433] Key type fscrypt-provisioning registered
+<6>[    2.706622] Btrfs loaded, zoned=yes, fsverity=yes
+<5>[    2.708079] Key type big_key registered
+<5>[    2.717262] Key type encrypted registered
+<6>[    2.717838] ima: No TPM chip found, activating TPM-bypass!
+<5>[    2.717952] Loading compiled-in module X.509 certificates
+<6>[    2.718508] ata1: SATA link down (SStatus 0 SControl 300)
+<6>[    2.726456] ata2: SATA link down (SStatus 0 SControl 300)
+<5>[    2.727176] Loaded X.509 cert 'Build time autogenerated kernel key: fd87f4bba8f96fc7f32c62b298905ad7a2de23a7'
+<6>[    2.727678] ata5: SATA link down (SStatus 0 SControl 300)
+<6>[    2.728090] ata6: SATA link down (SStatus 0 SControl 300)
+<6>[    2.728211] ata4: SATA link down (SStatus 0 SControl 300)
+<6>[    2.728440] ata3: SATA link down (SStatus 0 SControl 300)
+<6>[    2.730798] ima: Allocated hash algorithm: sha256
+<6>[    2.736239] ima: No architecture policies found
+<6>[    2.737012] evm: Initialising EVM extended attributes:
+== dmesg-efi_pstore-179797547405001 ==
+Panic#1 Part5
+<6>[    2.433402] serio: i8042 AUX port at 0x60,0x64 irq 12
+<6>[    2.435449] mousedev: PS/2 mouse device common for all mice
+<6>[    2.443920] rtc_cmos PNP0B00:00: RTC can wake from S4
+<6>[    2.444584] input: AT Translated Set 2 keyboard as /devices/platform/i8042/serio0/input/input1
+<6>[    2.455769] rtc_cmos PNP0B00:00: registered as rtc0
+<6>[    2.462340] rtc_cmos PNP0B00:00: setting system clock to 2026-12-22T21:37:51 UTC (1797975471)
+<6>[    2.464020] rtc_cmos PNP0B00:00: alarms up to one day, y3k, 242 bytes nvram
+<6>[    2.464364] device-mapper: core: CONFIG_IMA_DISABLE_HTABLE is disabled. Duplicate IMA measurements will not be recorded in the IMA log.
+<6>[    2.464364] device-mapper: uevent: version 1.0.3
+<6>[    2.464364] device-mapper: ioctl: 4.50.0-ioctl (2025-04-28) initialised: dm-devel@lists.linux.dev
+<6>[    2.482976] hid: raw HID events driver (C) Jiri Kosina
+<6>[    2.483792] usbcore: registered new interface driver usbhid
+<6>[    2.483820] usbhid: USB HID core driver
+<6>[    2.491360] drop_monitor: Initializing network drop monitor service
+<6>[    2.499184] Initializing XFRM netlink socket
+<6>[    2.499981] NET: Registered PF_INET6 protocol family
+<6>[    2.525951] Segment Routing with IPv6
+<6>[    2.526028] RPL Segment Routing with IPv6
+<6>[    2.526272] In-situ OAM (IOAM) with IPv6
+<6>[    2.526319] mip6: Mobile IPv6
+<6>[    2.526319] NET: Registered PF_PACKET protocol family
+<6>[    2.526319] can: controller area network core
+<6>[    2.526319] NET: Registered PF_CAN protocol family
+<6>[    2.537905] IPI shorthand broadcast: enabled
+<6>[    2.587056] sched_clock: Marking stable (2607297050, -20787085)->(3545030778, -958520813)
+== dmesg-efi_pstore-179797547406001 ==
+Panic#1 Part6
+<6>[    2.221177] Non-volatile memory driver v1.3
+<6>[    2.222350] ACPI: bus type drm_connector registered
+<5>[    2.239544] Key type psk registered
+<6>[    2.253409] ACPI: \_SB_.GSIA: Enabled at IRQ 16
+<6>[    2.265595] ahci 0000:00:1f.2: AHCI vers 0001.0000, 32 command slots, 1.5 Gbps, SATA mode
+<6>[    2.265657] ahci 0000:00:1f.2: 6/6 ports implemented (port mask 0x3f)
+<6>[    2.265774] ahci 0000:00:1f.2: flags: 64bit ncq only 
+<6>[    2.281955] scsi host0: ahci
+<6>[    2.298769] scsi host1: ahci
+<6>[    2.302515] scsi host2: ahci
+<6>[    2.330192] scsi host3: ahci
+<6>[    2.339634] scsi host4: ahci
+<6>[    2.366716] scsi host5: ahci
+<6>[    2.366724] ata1: SATA max UDMA/133 abar m4096@0x80000000 port 0x80000100 irq 24 lpm-pol 1
+<6>[    2.366724] ata2: SATA max UDMA/133 abar m4096@0x80000000 port 0x80000180 irq 24 lpm-pol 1
+<6>[    2.366724] ata3: SATA max UDMA/133 abar m4096@0x80000000 port 0x80000200 irq 24 lpm-pol 1
+<6>[    2.366724] ata4: SATA max UDMA/133 abar m4096@0x80000000 port 0x80000280 irq 24 lpm-pol 1
+<6>[    2.366724] ata5: SATA max UDMA/133 abar m4096@0x80000000 port 0x80000300 irq 24 lpm-pol 1
+<6>[    2.366724] ata6: SATA max UDMA/133 abar m4096@0x80000000 port 0x80000380 irq 24 lpm-pol 1
+<6>[    2.379753] CAN device driver interface
+<6>[    2.397276] usbcore: registered new interface driver usb-storage
+<6>[    2.422043] usbcore: registered new interface driver usbserial_generic
+<6>[    2.422544] usbserial: USB Serial support registered for generic
+<6>[    2.423851] i8042: PNP: PS/2 Controller [PNP0303:KBD,PNP0f13:MOU] at 0x60,0x64 irq 1,12
+<6>[    2.432980] serio: i8042 KBD port at 0x60,0x64 irq 1

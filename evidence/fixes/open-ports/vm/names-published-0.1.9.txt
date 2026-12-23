@@ -1,0 +1,45 @@
+what-another-computer-reaches: cases KI-269. VIRTUAL. 2026-12-23 03:02:58Z, seed 1797994940, 3e862b82a083fa117d16d144d544a12ff7e3dbcd
++++ ok: the desktop is open
++++ ok: fwupd gets its new lists: : 90.3%
+Downloading…: 90.3%
+Downloading…: 90.3%
+Downloading…: 90.3%
+Downloading…: 90.3%
+Downloading…: 90.3%
+Downloading…: 90.3%
+Downloading…: 90.3%
+Downloading…: 90.3%
+Downloading…: 90.3%
+Downloading…: 91.1%
+Downloading…: 91.9%
+Downloading…: 93.6%
+Downloading…: 93.6%
+Downloading…: 94.9%
+Downloading…: 95.7%
+Downloading…: 96.5%
+Downloading…: 100.0%
+Downloading…: 100.0%
+Downloading…: 100.0%
+Downloading…: 100.0%
+Downloading…: 100.0%
+Successfully downloaded new metadata:
+ • 6 devices are updatable
+ • 3 devices are supported in the enabled remotes (an update has been published)
+ended 0
+active
+active
+a program asks for Passim: s "0.1.13"
+waits for other computers: avahi-daemon: udp 5353
+waits for other computers: kdeconnectd: tcp 1716, udp 1716
+waits for other computers: passimd: tcp 27500
+waits for other computers: sshd: tcp 22
+waits for other computers: systemd-resolve: tcp 5355, udp 5355
+another computer reaches over TCP: sshd at 22, kdeconnectd at 1716, systemd-resolve at 5355, passimd at 27500
++++ ok: the way from there to the PC is open (the lab's own sshd answers): 22 open 1716 open 5355 open 27500 open
+the PC looks for a computer by its bare name: lab-other-pc: resolve call failed: Name 'lab-other-pc' not found
++++ FAILED: another computer hears a question for all, and none for that name (KI-315): asked for lab-other-pc, asked for lab-other-pc, asked for lab-other-pc, asked for lab-other-pc, asked for lab-other-pc, asked for lab-other-pc, asked for control, ended
+the PC looks for a computer by its bare name: lab-other-pc: resolve call failed: Name 'lab-other-pc' not found
++++ ok: with an empty file in /etc in the place of TGOS's the PC asks for it, so that the silence before was the setting's: asked for lab-other-pc, asked for lab-other-pc, asked for lab-other-pc, asked for lab-other-pc, asked for lab-other-pc, asked for lab-other-pc, asked for control, ended
++++ FAILED: nothing waits for other computers but avahi-daemon, NetworkManager, dhcpcd, chronyd, kdeconnectd, sshd: passimd, systemd-resolve
++++ ok: tgos status: exit 3
+RESULT: FAIL (5 checks passed, 2 failed)

@@ -1,0 +1,30 @@
+a-crash-before-the-health-check: cases D-250. VIRTUAL. 2026-12-23 02:14:40Z, seed 1797992032, ef449952dc213574457b932f00c9a25b4f27857d
++++ ok: the panic before the health check restarted the PC after 30 seconds
++++ ok: after the crash: a panic is kept and restarts the PC (kernel.panic 10, store efi_pstore, answer: yes, 200464 bytes free in the firmware)
++++ ok: no dump in the firmware: {}
++++ ok: 1 report(s): ['This PC stopped without being shut down']
+{
+ "format": "tgos-problem/1",
+ "kind": "system_crash",
+ "id": "unclean-end-20261223T021549Z",
+ "time": "2026-12-23T02:15:49Z",
+ "boot_id": "",
+ "title": "This PC stopped without being shut down",
+ "summary": "The session that began on 23 December at 02:15 ended without a shutdown, and there is no crash report.",
+ "sections": [
+  {
+   "heading": "What is known",
+   "lines": [
+    "A freeze, a power cut and a held power button look the same afterwards.",
+    "TGOS could not keep a crash report at that time, so it may also have been a crash of the system."
+   ]
+  }
+ ]
+}
++++ ok: the newest: "This PC stopped without being shut down", without a notice
++++ ok: who may read them: {'unclean-end-20261223T021549Z.json': '644 root root', 'unclean-end-20261223T021549Z.txt': '644 root root'}
++++ ok: the start after the crash: no service is started again and again
+the start after the crash: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the start after the crash (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: tgos status: exit 3
+RESULT: PASS (9 checks passed, 0 failed)
