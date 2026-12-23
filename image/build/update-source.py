@@ -3,6 +3,8 @@
 
   * /etc/containers/policy.json: every image under the project's namespace is accepted only with a signature of one of the project's two keys, whoever asks for it (bootc,
     podman, skopeo), also images whose names Bazzite's recipes derive (ujust toggle-nvk asks for tgos-nvidia-open). Bazzite's own rules stay as they are.
+    The developer builds have a key of their own ("keys" of "dev"), and two rules for their two repositories: that key counts there and nowhere else, so whoever
+    steals it cannot sign a tested version (D-360). Without such a key in the source they follow the rule of the namespace.
   * /usr/share/tgos/update-rules.json: the same rule again, for tgos-update-rule.service. It puts it back if an older, changed policy.json has survived an update.
   * /etc/containers/registries.d/tgos.yaml: the signatures are stored next to the images.
   * "update_source" in /usr/share/tgos/image-info.json: the address of this variant. The installer writes it into the installed system (image/installer/update-source.ks).
@@ -43,11 +45,18 @@ def load_source(path: Path) -> dict:
             raise SystemExit(f"update-source: {dev[v]!r} is not a repository of its own under {src['namespace']!r}")
     if dev["desktop"] == dev["nvidia-open"] or not re.fullmatch(r"[a-z0-9][a-z0-9._-]*", dev["tag"]):
         raise SystemExit("update-source: wrong addresses or tag of the developer builds")
+    own = dev.get("keys", [])
+    if len(own) > 1 or not all(k.startswith("/etc/pki/containers/") and k not in src["keys"] for k in own):
+        raise SystemExit("update-source: the developer builds have at most one key of their own, and it is none of the keys of the tested versions")
     return src
 
 
 def rules_for(src: dict) -> dict:
-    return {src["namespace"]: [{"type": "sigstoreSigned", "keyPaths": src["keys"], "signedIdentity": {"type": "matchRepository"}}]}
+    """SCOPE: its rule. The longest scope that fits an image counts. The keys of the tested versions stay good for the developer builds, so that one of them can still carry these PCs
+    over when the developer key is lost or stolen."""
+    rule = lambda keys: [{"type": "sigstoreSigned", "keyPaths": keys, "signedIdentity": {"type": "matchRepository"}}]
+    dev = src.get("dev", {})
+    return {src["namespace"]: rule(src["keys"])} | {dev[v]: rule(dev["keys"] + src["keys"]) for v in ("desktop", "nvidia-open") if dev.get("keys")}
 
 
 def without_rebase(config: str) -> str:
@@ -125,9 +134,9 @@ def main() -> int:
     src = load_source(a.source)
     from cryptography.hazmat.primitives.asymmetric import ec
     from cryptography.hazmat.primitives.serialization import load_pem_public_key
-    keys = [load_pem_public_key(at(k).read_bytes()) for k in src["keys"]]
-    if not all(isinstance(k, ec.EllipticCurvePublicKey) and k.curve.name == "secp256r1" for k in keys) or keys[0].public_numbers() == keys[1].public_numbers():
-        raise SystemExit("update-source: not two different P-256 public keys")
+    keys = [load_pem_public_key(at(k).read_bytes()) for k in src["keys"] + src["dev"].get("keys", [])]
+    if not all(isinstance(k, ec.EllipticCurvePublicKey) and k.curve.name == "secp256r1" for k in keys) or len({k.public_numbers() for k in keys}) != len(keys):
+        raise SystemExit("update-source: the public keys are not all different P-256 keys")
     policy = at("/etc/containers/policy.json")
     policy.write_text(json.dumps(with_rules(json.loads(policy.read_text()), src), indent=4) + "\n")
     updater = [at(f) for f in UPDATER_CONFIGS if at(f).exists()]
@@ -148,6 +157,7 @@ def main() -> int:
     greeting = tgos_motd(motd, doc["tgos_version"]) if motd.is_dir() else 0
     info.write_text(json.dumps(doc, indent=2) + "\n")
     print("updates from", doc["update_source"], "and every image under", src["namespace"], "signed with one of", *src["keys"])
+    print("developer builds:", "signed with " + " ".join(src["dev"]["keys"]) + ", which counts for nothing else" if src["dev"].get("keys") else "signed with the same keys")
     print(changed, "of Bazzite's terminal tips about going back replaced or removed;", greeting, "image line(s) of the greeting name TGOS")
     return 0
 

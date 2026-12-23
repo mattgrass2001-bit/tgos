@@ -23,7 +23,10 @@ check() {  # check NAME DIGEST: can a PC load this version from the registry, wi
   accepts "$(keys "$VERSION")" "$1:$VERSION" || { echo "$ref:$VERSION has no valid signature" >&2; return 1; }
   now=$(skopeo inspect --authfile "$AUTH" --no-tags --format '{{index .Labels "io.tgos.version"}}' "docker://$ref:stable" 2>/dev/null) || now=""
   if [[ -n "$now" ]]; then
-    accepts "$(keys "$now")" "$1:$VERSION" || { echo "PCs with $now would refuse $ref:$VERSION" >&2; return 1; }
+    if ! accepts "$(keys "$now")" "$1:$VERSION"; then
+      if newest "$now" "$VERSION" || newest "$now" 0.1.10; then echo "PCs with $now would refuse $ref:$VERSION" >&2; return 1; fi
+      echo "::warning::PCs with $now trust other keys and refuse $1:$VERSION. They keep $now, as they would anyway."       # a way back past a change of keys must stay open (D-360)
+    fi
     older "$ref" "$now"
     newest "$now" "$VERSION" || newest "$now" 0.1.10 ||        # PCs with 0.1.10 or an earlier version do go back
       echo "::warning::$1:$VERSION has a lower number than $now. It stops $now from spreading, but a PC that already runs $now keeps it: an older version does not come by itself (D-304). To take those PCs back, publish the older content as a new version with a higher number (D-088)."

@@ -140,6 +140,7 @@ jobs:
           RUN: ${{ github.run_id }}
           SHA: ${{ github.sha }}
           TOKEN: ${{ github.token }}
+          DEV_SIGNING_KEY: ${{ secrets.TGOS_DEV_SIGNING_KEY }}
           SIGNING_KEY: ${{ secrets.TGOS_SIGNING_KEY }}
         run: bash .github/scripts/dev.sh
 
