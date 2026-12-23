@@ -319,18 +319,25 @@ def give_passphrase(kind: str) -> bytes:
 
 
 # --- the present keys -------------------------------------------------------------------------------------------------------------------------------------------------------------
+def as_utf8(data: bytes) -> bytes:
+    """A text file as Windows' editor may have written it."""
+    if data[:2] in (b"\xff\xfe", b"\xfe\xff"):
+        return data.decode("utf-16", "replace").encode()
+    return data.removeprefix(b"\xef\xbb\xbf")
+
+
 def present_keys(folder: Path) -> dict[str, ec.EllipticCurvePrivateKey]:
-    """The keys of 0.1.6 to 0.1.10 in FOLDER, whatever their files are called: each closed key is tried with each short text file and with the line before it (the form of GitHub's secret)."""
-    texts = [f.read_bytes() for f in sorted(folder.rglob("*")) if f.is_file() and not f.is_symlink() and f.stat().st_size < 1 << 16]
+    """The keys of 0.1.6 to 0.1.10 in FOLDER, whatever their files are called. Each closed key is tried with each line of text there: first those that stand in a file with a key (GitHub's secret has the passphrase in the line before it)."""
+    texts = [as_utf8(f.read_bytes()) for f in sorted(folder.rglob("*")) if f.is_file() and not f.is_symlink() and f.stat().st_size < 1 << 16]
     closed = {m[1]: None for t in texts for m in COSIGN.finditer(t)}
-    phrases = {line: None for t in texts for line in [*(t.splitlines() if len(t) < 1000 and b"-----" not in t else []), *(t.splitlines()[:1] if COSIGN.search(t) else [])] if 0 < len(line) < 200}
-    phrases = {p: None for line in phrases if not line.startswith(b"-----") for p in (line, line.strip())}
+    lines = [x for t in sorted(texts, key=lambda t: not COSIGN.search(t)) for x in COSIGN.sub(b"\n", t).splitlines() if x.strip() and len(x) < 200 and not x.startswith(b"-----")]
+    phrases = {p: None for x in lines for p in (x, x.strip(), x.rpartition(b":")[2].strip()) if p}             # "Passphrase: ..." counts too
     found: dict[str, ec.EllipticCurvePrivateKey] = {}
     names = {v: k for k, v in FIRST.items()}
     for body in closed:
         key = next((k for p in phrases if (k := open_cosign(body, p))), None)
         while key is None:
-            phrase = typed("A key in the folder needs a passphrase that is not in the folder. Type it, or nothing to leave this key out: ").encode()
+            phrase = typed("No line of text in the folder opens one of the keys there. Type its passphrase, or nothing to leave this key out: ").encode()
             if not phrase:
                 break
             key = open_cosign(body, phrase)
@@ -385,7 +392,7 @@ def make(a) -> None:
     if out.exists():
         raise Stop(f"{out} is there already, from another `make`. Its two sticks have the keys that count. If they do not exist any more, delete that file first")
     say("\n1 of 5: the present keys\n"
-        "They are in the folder \"TGOS signing keys\". If it is on Windows' drive: open that drive in the file manager (Dolphin, on the left), then Users, then your name. It is only read.")
+        "This program only reads them. If their folder is on a drive that is not open yet, open it in the file manager first (Dolphin, on the left).")
     while True:
         old = Path(re.sub(r"^['\"]|['\"]$", "", a.old or input("The folder with the present keys (you can drag it from the file manager into this window): ").strip())).expanduser()
         a.old = None
@@ -679,7 +686,7 @@ def finish(a) -> None:
     if p.returncode or left.returncode or OLD_SECRET in left.stdout.split():
         raise Stop(f"gh could not do it: {(p.stderr or left.stderr).strip()[:300]}\n{by_hand}")
     say(f"GitHub has only these secrets now: {', '.join(left.stdout.split()) or 'none'}.\n\n"
-        "The last step is yours: delete the folder \"TGOS signing keys\" on this PC, empty the bin, and delete other copies of it (a backup, a cloud folder). If it is on Windows' drive, do that in Windows.\n"
+        "The last step is yours: delete the folder with the old keys on this PC, empty the bin, and delete every other copy of it (another system on this PC, a backup, a cloud folder).\n"
         "Then take both sticks out and put the safe one back in its place.")
 
 

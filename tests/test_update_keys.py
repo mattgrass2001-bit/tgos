@@ -436,6 +436,24 @@ def test_make_puts_the_keys_on_two_sticks_and_deletes_nothing(world):
     assert everything.count(world.papers["safe"]) == 1 and "PRIVATE" not in everything
 
 
+@pytest.mark.parametrize("text", [
+    lambda key: b"the phrase\r\n" + key.replace(b"\n", b"\r\n"),                                                          # the form of GitHub's secret, saved by Windows
+    lambda key: b"\xef\xbb\xbfthe phrase\r\n" + key,                                                                     # Windows' editor writes a mark in front of the first line
+    lambda key: ("the phrase\r\n" + key.decode()).encode("utf-16"),
+    lambda key: b"TGOS update key\r\n\r\nFirst line for GitHub, then the key:\r\nPassphrase: the phrase\r\n\r\n" + key + b"\r\nKeep this file.\r\n",
+    lambda key: key + b"\nthe phrase\n",
+])
+def test_the_present_keys_are_found_however_their_file_was_written(world, text):
+    """Nobody but the maintainer may look into the real folder, so the program must not depend on one form."""
+    for f in world.folder.iterdir():
+        f.unlink()
+    (world.folder / "a (main).txt").write_bytes(text(cosign_file(world.old["first-main"], b"the phrase")))
+    (world.folder / "READ ME.txt").write_bytes(b"What these files are.\r\n" * 60)
+    world.mp.setattr(builtins, "input", lambda q: pytest.fail("it asked for a passphrase"))
+    found = uk.present_keys(world.folder)
+    assert list(found) == ["first-main"] and uk.public_text(found["first-main"]) == uk.FIRST["first-main"]
+
+
 def test_make_stops_when_a_present_key_is_missing_or_a_stick_is_damaged(world):
     (world.folder / "spare.private").rename(world.tmp / "elsewhere")
     asked = []

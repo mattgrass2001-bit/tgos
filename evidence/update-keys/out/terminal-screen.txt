@@ -3,19 +3,19 @@ This makes the new keys for TGOS's updates and copies the present ones, on two U
 You need two USB sticks, paper and a pen. Nothing is deleted, on this PC or on GitHub, and PCs with TGOS notice nothing.
 Ready? Type yes and press Enter to go on: yes
 1 of 5: the present keys
-They are in the folder "TGOS signing keys". If it is on Windows' drive: open that drive in the file manager (Dolphin, on the left), then Users, then your name. It is only read.
+This program only reads them. If their folder is on a drive that is not open yet, open it in the file manager first (Dolphin, on the left).
 The folder with the present keys (you can drag it from the file manager into this window): '/tmp/keytest/old'
   the main key: found, it opens, and it is the one that PCs know
   the spare key: found, it opens, and it is the one that PCs know
 2 of 5: the passphrases, one for each stick
 The passphrase of the SAFE stick. Write it on paper now, with the word "safe". Without it the stick is worth nothing, and nobody can help.
-      VXDR-6CCG-2F2X-TYCK-WJMN
+      KAW5-8R8Q-STA6-D9Q9-DMNV
 Press Enter when it is on paper. It then disappears from the screen: 
-Type it from the paper (safe stick): vxdr 6ccg 2f2x tyck wjmn
+Type it from the paper (safe stick): kaw5 8r8q sta6 d9q9 dmnv
 The passphrase of the WORKING stick. Write it on paper now, with the word "working". Without it the stick is worth nothing, and nobody can help.
-      9Q1X-NZ7Y-QWXG-K6EH-9X0X
+      6G7A-302X-TA26-AKBX-E1FB
 Press Enter when it is on paper. It then disappears from the screen: 
-Type it from the paper (working stick): 9q1x nz7y qwxg k6eh 9x0x
+Type it from the paper (working stick): 6g7a 302x ta26 akbx e1fb
 3 of 5: the safe stick
 Plug in the SAFE stick, which will stay in another place. It needs a few kilobytes of room; the files on it stay.
 The desktop does not open a stick by itself: click it in the file manager (Dolphin, on the left), or "Mount and Open" in the message that appears.
@@ -26,7 +26,7 @@ Its number, or nothing to look again: 1
 Now take the safe stick out (in the file manager: Safely Remove) and plug it in again.
   It is out. Plug it in again. The desktop does not open a stick by itself: click it in the file manager (Dolphin, on the left), or "Mount and Open" in the message that appears.
   It is back.
-Passphrase of the safe stick, from the paper: VXDR-6CCG-2F2X-TYCK-WJMN
+Passphrase of the safe stick, from the paper: KAW5-8R8Q-STA6-D9Q9-DMNV
   The safe stick is good: every key on it was read back, opened with the paper's passphrase, and has signed.
 4 of 5: the working stick
 Plug in the WORKING stick, for the releases. It needs a few kilobytes of room; the files on it stay.
@@ -37,7 +37,7 @@ Its number, or nothing to look again: 1
 Now take the working stick out (in the file manager: Safely Remove) and plug it in again.
   It is out. Plug it in again. The desktop does not open a stick by itself: click it in the file manager (Dolphin, on the left), or "Mount and Open" in the message that appears.
   It is back.
-Passphrase of the working stick, from the paper: 9Q1X-NZ7Y-QWXG-K6EH-9X0X
+Passphrase of the working stick, from the paper: 6G7A-302X-TA26-AKBX-E1FB
   The working stick is good: every key on it was read back, opened with the paper's passphrase, and has signed.
 5 of 5: GitHub, and the public halves
 The key for developer builds goes to GitHub, as the new secret TGOS_DEV_SIGNING_KEY. Nothing else changes there.
@@ -48,16 +48,16 @@ Send it now with the program gh? [Y/n]
   They are not secret. The project puts them into the next version (tools/new-update-keys.py).
 Done. Take both sticks out, and put the safe one and its paper in two other places.
 The old folder and GitHub's old key stay until 0.1.10 is published. Then run:   python3 -I update-keys.py finish   from the working stick.
-Passphrase of the safe stick, from the paper: VXDR-6CCG-2F2X-TYCK-WJMN
+Passphrase of the safe stick, from the paper: KAW5-8R8Q-STA6-D9Q9-DMNV
 The safe stick can be read. Each of its keys opens and signs: main, spare, first-main, first-spare.
 NOT compared with the project's keys (<urlopen error [Errno -3] Temporary failure in name resolution>). Before the project has them, that is as it should be.
-Passphrase of the working stick, from the paper: 9Q1X-NZ7Y-QWXG-K6EH-9X0X
+Passphrase of the working stick, from the paper: 6G7A-302X-TA26-AKBX-E1FB
 The working stick can be read. Each of its keys opens and signs: main, first-main.
 NOT compared with the project's keys (<urlopen error [Errno -3] Temporary failure in name resolution>). Before the project has them, that is as it should be.
-Passphrase of the working stick, from the paper: VXDR-6CCG-2F2X-TYCK-WJMN
+Passphrase of the working stick, from the paper: KAW5-8R8Q-STA6-D9Q9-DMNV
   the key main cannot be opened: the passphrase is not the one of the working stick, or the file is damaged
-Passphrase of the working stick, from the paper: VXDR-6CCG-2F2X-TYCK-WJMN
+Passphrase of the working stick, from the paper: KAW5-8R8Q-STA6-D9Q9-DMNV
   the key main cannot be opened: the passphrase is not the one of the working stick, or the file is damaged
-Passphrase of the working stick, from the paper: VXDR-6CCG-2F2X-TYCK-WJMN
+Passphrase of the working stick, from the paper: KAW5-8R8Q-STA6-D9Q9-DMNV
   the key main cannot be opened: the passphrase is not the one of the working stick, or the file is damaged
 STOP: three wrong tries. Nothing was changed.
