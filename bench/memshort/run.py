@@ -100,8 +100,8 @@ SETTINGS = {
     "plain": dict(program="plain"),
     # the first limit for the app that grows, which was too small and could go to the wrong one
     "limit-128": dict(program="limit-128"),
-    "limit-half": dict(program="limit-half"),                                             # this checkout's, but the app may take only half of what is left
-    "limit-plus": dict(program="limit-plus"),                                             # or a 128th of the memory more than that
+    # the second one: what is left, but counted once, and with the kernel's "active" files as the ones that the game is using
+    "limit-once": dict(program="limit-once"),
     "plain-ttl": dict(program="plain", ttl=1000),
     "plain-oomd": dict(program="plain", oomd=2),
     # limits for every other app, tried and left out (D-280): the second and the third version, and the third without its look at the files that the game uses
@@ -139,7 +139,7 @@ def initramfs(kernel: Path, work: Path) -> Path:
         shutil.copy(kernel / module, root)
     python3(kernel.parents[3], root)
     shutil.copy(HERE.parents[1] / "image/files/usr/libexec/tgos/tgos-game-memory", root / "tgos")
-    for name in ("limits-2", "limits-3", "plain", "limit-128", "limit-half", "limit-plus"):
+    for name in ("limits-2", "limits-3", "plain", "limit-128", "limit-once"):
         shutil.copy(HERE.parents[1] / f"evidence/fixes/memory-shortage/tried/{name}.py", root / name)
     shutil.copy(HERE / "init", root / "init")
     (root / "init").chmod(0o755)
@@ -213,7 +213,7 @@ def judge(text: str, setting: str = "as-it-is", scenario: str = "pc") -> dict:
     fault = any(w in x for x in said for w in ("Traceback", "Error", "is not kept out"))
     r["capped"] = [m[1] for x in said if (m := re.search(r"^(?:app-)?(\w+)\S* has grown by ", x))]
     # What the run was meant to show has to be there: the program at work, its scores, the changes of the window, and the end of a program that takes memory without a limit.
-    ours = s["program"] in ("tgos", "plain", "limit-128", "limit-half", "limit-plus")
+    ours = s["program"] in ("tgos", "plain", "limit-128", "limit-once")
     r["program_ok"] = (s["program"] == "no" or any("a game runs" in x for x in said) and not fault) and (not ours or "\nscores: game 100, desktop 100\n" in text)
     windows = int((re.findall(r"^window changes: (\d+)$", text, re.M) or [0])[0])
     ran_out = SCENARIOS[scenario][4][1] < 1 or r["hog"] == "killed"

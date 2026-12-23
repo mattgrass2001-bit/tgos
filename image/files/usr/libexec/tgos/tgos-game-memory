@@ -14,10 +14,10 @@ The other programs give up memory first, and one that never stops is ended by th
 person's other programs have 200 (KDE's window manager and panel get 100 from their own units). `off` puts the setting for the swap back.
 
 The end of a shortage. Once the swap is full the kernel can only take the files that the programs read, among them the game's, and for some seconds it takes them again and again before it ends
-a program: the picture stands still then too. So when less than a tenth of the swap is free, this program looks at the app that has grown most since the swap was half full. If it has grown by
-more in about ten seconds than what is left, it may take what is left and no more. What is left is the free swap, for what it holds packed, and the memory that can be had without the files that the
-game is using. An app that stops before that lives on; one that goes on is ended by the kernel at this limit, while the game still has its files. The limit goes away after a minute, when there is
-room again, and with the game.
+a program: the picture stands still then too. So when less than a tenth of the swap is free, this program looks at the apps that are growing, and among them at the one that has grown most since the
+swap was half full. If it has grown by more in about ten seconds than what is left, it may take what is left and no more. What is left is the free swap, for what it holds packed, and the memory
+that can be had without the files that are mapped into the memory of the game and of KDE, as their code is. The limit follows when more or less is left for another reason. An app that stops before
+that lives on; one that goes on is ended by the kernel at this limit, while the game still has its files. The limit goes away after a minute, when there is room again, and with the game.
 
 Before the PC sleeps the graphics driver moves the card's memory into the main memory, so everything may go into the swap then: /usr/lib/systemd/system-sleep/tgos-game-memory.
 
@@ -144,6 +144,13 @@ def look(apps: Path, seen: dict[Path, tuple[int, float, float]]) -> list[Path]:
     return list(need) if fit else []
 
 
+def in_use(group: Path) -> int:
+    """The files that are mapped into these programs' memory, as their own code is: when one of them is taken, the program stops until it has been read again. The kernel's "active" files are not
+    these. In a shortage it calls most of them inactive although they were read a second ago (E-561). What was only read lies beside them, and the kernel can take it."""
+    stat = numbers(group / "memory.stat")
+    return min(stat.get("file_mapped", 0), stat.get("active_file", 0) + stat.get("inactive_file", 0))                       # the first one also counts shared memory, which is no file
+
+
 def others(apps: Path) -> list[Path]:
     return [group for group in apps.iterdir() if group.is_dir() and not GAME.fullmatch(group.name)]
 
@@ -159,20 +166,20 @@ def uncap(app: Path) -> None:
         pass                                                                                                                # no limit from here, or the group has just ended
 
 
-def cap(app: Path, memory: int, swap: int) -> bool:
+def cap(app: Path, memory: int, swap: int) -> list[int]:
     """The app may take so much more memory, and so much more of it may go into the swap. The mark comes first, so that a limit is never left behind."""
     values = [(int(read(app / f"memory.{name}current") or 0) + more) // 4096 * 4096 for name, more in (("", memory), ("swap.", swap))]
     try:
         os.setxattr(app, CAPPED, " ".join(map(str, values)).encode())
         (app / "memory.swap.max").write_text(str(values[1]))
         (app / "memory.max").write_text(str(values[0]))
-        return True
+        return values
     except OSError as e:
         uncap(app)
         if e.errno not in (errno.ENOENT, errno.ENODEV) and app.name not in told:
             told.add(app.name)
             print(f"{app.name} gets no limit: {e}", flush=True)
-        return False
+        return []
 
 
 class Last:
@@ -180,13 +187,25 @@ class Last:
     def __init__(self) -> None:
         self.half: dict[Path, int] | None = None                                                                            # the size of each app when half of the swap was used
         self.looks: list[tuple[float, float, dict[Path, int]]] = []                                                         # every two seconds for ten seconds: when, what was left, and the size of each app
-        self.capped: dict[Path, tuple[float, int]] = {}                                                                     # the apps with a limit: since when, and how much each had grown
+        self.capped: dict[Path, tuple[float, int, list[int]]] = {}                                                          # the apps with a limit: since when, how much each had grown, and the limit
 
     def lift(self, app: Path, why: str) -> None:
         del self.capped[app]
         uncap(app)
         if app.exists():
             print(f"{app.name} has no limit any more: {why}", flush=True)
+
+    def renew(self, app: Path, left: int, into_swap: int, much: int) -> None:
+        """What is left changes: the kernel puts other programs into the swap, a program is closed, the game needs more of its files. The limit follows, but not what the app has taken itself."""
+        since, grown, values = self.capped[app]
+        now = [read(app / "memory.max"), read(app / "memory.swap.max")]
+        if not all(x in ("max", str(value)) for x, value in zip(now, values)):
+            return                                                                                                          # somebody has set another one
+        may = values[0] - int(read(app / "memory.current") or 0) + min(values[1] - int(read(app / "memory.swap.current") or 0), into_swap)
+        if "max" in now or not -much // 2 <= left - may <= much:
+            uncap(app)
+            if values := cap(app, left - into_swap, into_swap):
+                self.capped[app] = since, grown, values
 
     def look(self, apps: Path, played: list[Path]) -> None:
         m, now = {name: size * 1024 for name, size in numbers(PROC / "meminfo").items()}, time.monotonic()
@@ -199,27 +218,30 @@ class Last:
         packed = min(4096 * numbers(PROC / "vmstat").get("nr_zspages", 0) / max(swap - free, 1), 1)                         # the memory that a byte in zram takes
         memory = m["MemAvailable"] + m.get("GPUReclaim", 0) - free * packed
         rest = memory + free
-        memory -= min(sum(numbers(game / "memory.stat").get("active_file", 0) for game in played), m["MemAvailable"])       # the files that the games are using
-        left = max(int(memory + free), much)
+        memory -= min(sum(in_use(group) for group in (*played, apps.parent / "session.slice")), m["MemAvailable"])          # KDE's own programs are in that slice
+        left, little = max(int(memory + free), much), much // 4
+        into_swap = min(free, left - much)
         if self.half is None:
             self.half = {app: needs(app) for app in others(apps)}
         if free * 4 > swap:
             self.looks = []
         elif not self.looks or now - self.looks[-1][0] >= EVERY:
             self.looks = [x for x in self.looks if now - x[0] <= LAST] + [(now, rest, {app: needs(app) for app in others(apps)})]
-        for app, (since, grown) in list(self.capped.items()):
+        for app, (since, grown, _) in list(self.capped.items()):
             if why := "the swap has room again" if free * 8 > swap else "a minute is over" if now - since > MINUTE else "there is room again" if left > 2 * grown else "":
                 self.lift(app, why)
-        if not self.looks or free * 10 > swap or self.looks[0][1] - rest < much:                                            # mostly this: nobody took much
+            else:
+                self.renew(app, left, into_swap, much)
+        if not self.looks or free * 10 > swap or (taken := self.looks[0][1] - rest) < little:                               # mostly this: nobody took much
             return
-        (since, before, sizes), half = self.looks[0], self.half
-        growth, most = max(((needs(app) - half.get(app, 0), app) for app in others(apps)), default=(0, apps))               # the one that fills the memory, not one that takes a little beside it
-        grown = growth + half.get(most, 0) - sizes.get(most, 0)
-        if grown > max(left, (before - rest) / 2) and read(most / "memory.max") == read(most / "memory.swap.max") == "max":
-            into_swap = min(free, left - much)
-            if cap(most, left - into_swap, into_swap):
-                self.capped[most] = now, grown
-                print(f"{most.name} has grown by {grown // MIB} MiB in {now - since:.0f} s, and {left // MIB} MiB are left: it may take that and no more", flush=True)
+        (since, _, sizes), half = self.looks[0], self.half
+        grew = {app: needs(app) - sizes.get(app, 0) for app in others(apps)}
+        growing = [app for app in grew if grew[app] > max(little, taken / 8)]
+        most = max(growing, key=lambda app: sizes.get(app, 0) + grew[app] - half.get(app, 0), default=None)                 # the one that fills the memory, not one that takes a little beside it
+        if most and grew[most] > max(memory + free, taken / 2) and read(most / "memory.max") == read(most / "memory.swap.max") == "max":
+            if values := cap(most, left - into_swap, into_swap):
+                self.capped[most] = now, grew[most], values
+                print(f"{most.name} has grown by {grew[most] // MIB} MiB in {now - since:.0f} s, and {left // MIB} MiB are left: it may take that and no more", flush=True)
 
 
 def on() -> int:

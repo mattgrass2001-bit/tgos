@@ -157,7 +157,7 @@ class Dry(ec.Edge):
                 "pgrep -u tgos -x plasmashell; pgrep": "1200\n1100\n0", "| xargs echo scores:": "scores: 100 200 100 100",
                 "systemctl --user show -P CPUWeight app-steam-app236390-4711.scope": "1234\n0",
                 "tail -n +1 ~/lab-short/*.txt": '{"name": "game", "longest_ms": 34, "lost_s": 0.1}\n{"name": "kwin", "longest_ms": 80}',
-                "Killed process [0-9]": "Memory cgroup out of memory: Killed process 4711 (python3)", "| xargs echo memory:": "memory: current 5 high max swap.max 0 swap.current 0 current 9 high max swap.max max swap.current 7",
+                "ended beside the big app": "", "Killed process [0-9]": "Memory cgroup out of memory: Killed process 4711 (python3)", "| xargs echo memory:": "memory: current 5 high max swap.max 0 swap.current 0 current 9 high max swap.max max swap.current 7",
                 "-u systemd-suspend.service | tail": "now 0\ntgos-game-memory: for the sleep, app-steam-app236390-4711.scope may go into the swap",
                 "for u in app-steam-app236390-4711.scope ": "active\nactive\nfailed",
                 "for i in $(seq 25); do case $(systemctl --user is-active tgos-game-memory.service)": "inactive success\na game runs"}
@@ -171,6 +171,10 @@ class Dry(ec.Edge):
     def ssh(self, command, timeout=900):
         """A healthy PC: an update that is asked for is loaded, but on a full disk."""
         self.asked.append(("ssh", command))
+        assert not re.search(r"(?<![$%])\{[A-Za-z_]+\}", command), f"a name of Python's in the shell's text: {command}"
+        self.big = self.big or "Big-1.scope" in command
+        if self.big and "Killed process [0-9]" in command:
+            return 0, self.programs.get("ended beside the big app", "")
         if "mask tgos-game-memory.service" in command:
             self.old_settings = "unmask" not in command
         if "for i in $(seq 900); do [" in command:
@@ -303,7 +307,7 @@ class Dry(ec.Edge):
                 return 0, str(answer)
         return (3 if "tgos status" in command else 0), "1"
 
-    clock, again, awake, efi_full, old_settings = 0.0, "", True, False, False
+    clock, again, awake, efi_full, old_settings, big = 0.0, "", True, False, False, False
 
     def start(self, extra="", wait=True, sb="on", **env):
         super().start(extra, wait, sb, **env)
@@ -482,6 +486,7 @@ def test_a_case_that_did_not_happen_does_not_pass(name, words, tmp_path, monkeyp
     ("| xargs echo scores:", "scores: 100 200 200 200", "not the kernel's first choice"),
     ("Killed process [0-9]", "Out of memory: Killed process 9 (kwin_wayland)\nMemory cgroup out of memory: Killed process 4711 (python3)", "and only that"),
     ("Killed process [0-9]", "Out of memory: Killed process 4711 (python3)", "at a limit of its own"),
+    ("ended beside the big app", "Out of memory: Killed process 7 (plasmashell)", "nobody was ended"),
     ("systemctl --user show -P CPUWeight app-steam", "1234\nmax", "the setting is there again"),
     ("systemctl --user show -P CPUWeight app-steam", "240\n0", "the setting is there again"),
     ("| xargs echo memory:", "memory: current 5 high max swap.max 0 swap.current 3000000000 current 9 high max swap.max max swap.current 7", "nothing of the game went into the swap"),

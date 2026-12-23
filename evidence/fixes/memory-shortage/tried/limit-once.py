@@ -217,7 +217,7 @@ class Last:
         grown = growth + half.get(most, 0) - sizes.get(most, 0)
         if grown > max(left, (before - rest) / 2) and read(most / "memory.max") == read(most / "memory.swap.max") == "max":
             into_swap = min(free, left - much)
-            if cap(most, left - into_swap + 4 * much, into_swap):
+            if cap(most, left - into_swap, into_swap):
                 self.capped[most] = now, grown
                 print(f"{most.name} has grown by {grown // MIB} MiB in {now - since:.0f} s, and {left // MIB} MiB are left: it may take that and no more", flush=True)
 
