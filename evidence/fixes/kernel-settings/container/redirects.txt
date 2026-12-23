@@ -1,0 +1,16 @@
+--- the kernel's own values
+{"IPv4": {"setting of a new network card": "1", "before": "10.77.1.1", "after": "10.77.1.3", "answers of 4": 4}}
+--- TGOS's file, given to the kernel by the base's systemd-sysctl
+{"IPv4": {"setting of a new network card": "0", "before": "10.77.1.1", "after": "10.77.1.1", "answers of 4": 4}}
+--- the same, and the card's own value set to 1
+{"IPv4": {"setting of a new network card": "0", "before": "10.77.1.1", "after": "10.77.1.3", "answers of 4": 4}}
+--- forwarding on
+{"IPv4": {"setting of a new network card": "0", "before": "10.77.1.1", "after": "10.77.1.1", "answers of 4": 4}}
+--- forwarding off again: the kernel has set all.accept_redirects to 1
+{"IPv4": {"setting of a new network card": "0", "before": "10.77.1.1", "after": "10.77.1.3", "answers of 4": 4}}
+--- the file given to the kernel once more
+{"IPv4": {"setting of a new network card": "0", "before": "10.77.1.1", "after": "10.77.1.1", "answers of 4": 4}}
+--- accept_redirects=1 with secure_redirects=1 and shared_media=1, the kernel's default
+{"IPv4": {"setting of a new network card": "1", "before": "10.77.1.1", "after": "10.77.1.3", "answers of 4": 4}}
+--- the same with shared_media=0
+{"IPv4": {"setting of a new network card": "1", "before": "10.77.1.1", "after": "10.77.1.1", "answers of 4": 4}}

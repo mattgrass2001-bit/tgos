@@ -1665,21 +1665,26 @@ class Settings:
 
     def __init__(self, **change):
         self.obeys, self.harden, self.arrives, self.costs, self.old_card, self.reaches, self.way_back, self.files, self.filter = False, "1", True, 4.0, False, 4, True, False, True
+        self.versions, self.forwarded, self.remedy, self.hides = (4, 6), False, True, False
         self.__dict__.update(change)
 
     def restarted(self):
         if self.files and self.way_back:
-            self.obeys, self.harden = True, "0"
+            self.obeys, self.harden = True, "1" if self.hides else "0"
 
     def ssh(self, command):
         if command.startswith("cd /proc/sys/net && grep"):
             cards = [f"ipv{n}/conf/{card}/accept_redirects:{int(self.obeys)}" for n in (4, 6) for card in ("all", "default", "lo", "enp1s0")]
             return 0, "\n".join(cards[:-1] + [cards[-1][:-1] + str(int(self.obeys or self.old_card))])
         if "lab-redirects.py" in command:
-            to = "3" if self.arrives and (self.obeys or "obey" in command) else "1"
-            return 0, json.dumps({f"IPv{n}": {"before": net + "1", "after": net + to, "answers of 4": self.reaches} for n, net in ((4, "10.77.1."), (6, "fe80::"))})
+            to = {n: "3" if self.arrives and (self.obeys or "obey" in command or self.forwarded and n == 4) else "1" for n in (4, 6)}
+            return 0, json.dumps({f"IPv{n}": {"before": net + "1", "after": net + to[n], "answers of 4": self.reaches} for n, net in ((4, "10.77.1."), (6, "fe80::")) if n in self.versions})
+        if "net.ipv4.ip_forward=0" in command:
+            self.forwarded = True
+        if "restart systemd-sysctl" in command and self.remedy:
+            self.forwarded = False
         if "lab-filter-cost.py" in command:
-            rows = [f"{title} | 9 steps | user {user} | bpf_jit_harden {value} | 70.1 | {100 + value * self.costs * (user > 0)}" for title in ("no filter", "rules like Flatpak's", "300 comparisons") for user in (1000, 0) for value in (0, 1)]
+            rows = [f"{title} | 9 steps | user {user} | bpf_jit_harden {value} | 70.1 | {100 + value * self.costs * (user > 0)} | 31" for title in ("no filter", "rules like Flatpak's", "300 comparisons") for user in (1000, 0) for value in (0, 1)]
             return 0, "\n".join(["model name : lab", *rows, self.harden])
         if command.endswith("cat /proc/sys/net/core/bpf_jit_harden"):
             return 0, self.harden
@@ -1697,7 +1702,8 @@ class Settings:
 @pytest.mark.parametrize("change, says", [
     ({}, None), ({"old_card": True}, "ipv6/conf/enp1s0/accept_redirects"), ({"arrives": False}, "so it does arrive"), ({"reaches": 0}, "the PC keeps its way"), ({"harden": "0"}, "net.core.bpf_jit_harden = 0"),
     ({"costs": 200.0}, "a filter costs a program little more: +0.0, +200.0"), ({"filter": False}, "what its filter refuses is refused"), ({"way_back": False}, "bring both defaults of the kernel back"),
-], ids=["healthy", "a card that was there before the setting", "the redirect does not arrive", "the address does not answer", "the numbers are not hidden", "a filter became slow", "a filter that filters nothing", "no way back"])
+    ({"hides": True}, "bring both defaults of the kernel back"), ({"versions": (4,)}, "the PC keeps its way"), ({"remedy": False}, "its remedy helps"),
+], ids=["healthy", "a card that was there before the setting", "the redirect does not arrive", "the address does not answer", "the numbers are not hidden", "a filter became slow", "a filter that filters nothing", "no way back", "a way back for one setting only", "no answer for IPv6", "the remedy does not help"])
 def test_the_case_of_the_kernels_settings_sees_what_is_wrong(change, says, tmp_path):
     v = Dry(tmp_path)
     v.disks = Settings(**change)

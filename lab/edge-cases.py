@@ -2020,20 +2020,25 @@ def settings_of_the_kernel_that_the_base_leaves_open(v: Edge):
         except (IndexError, ValueError):
             return {}
 
-    def moved(found: dict, answer: bool) -> bool:
-        return set(found) == {"IPv4", "IPv6"} and all((x["before"] != x["after"]) == answer and x["answers of 4"] == 4 for x in found.values())
+    def moved(found: dict, *who: str) -> bool:
+        """The way moved for these and no others, and the address answered over both."""
+        return set(found) == {"IPv4", "IPv6"} and all((x["before"] != x["after"]) == (ip in who) and x["answers of 4"] == 4 for ip, x in found.items())
 
     cards = dict(line.rsplit(":", 1) for line in v.out(every).split())
     wrong = [name for name, value in cards.items() if value != "0"]
     v.r.check(len(cards) >= 8 and not wrong, f"no network card obeys a redirect: {len(cards)} settings" + (f", {len(wrong)} of them say yes: {' '.join(wrong)[:400]}" if wrong else ""))
     found = way("the image as it is")
-    v.r.check(moved(found, False), "the first router says that another one is nearer, and the PC keeps its way; the address behind the second router answers all the same")
-    v.r.check(moved(way("with the kernel's default for this one card", "obey"), True), "with the kernel's default the same message moves the traffic, so it does arrive")
+    v.r.check(moved(found), "the first router says that another one is nearer, and the PC keeps its way; the address behind the second router answers all the same")
+    v.r.check(moved(way("with the kernel's default for this one card", "obey"), "IPv4", "IPv6"), "with the kernel's default the same message moves the traffic, so it does arrive")
+    v.out("old=$(cat /proc/sys/net/ipv4/ip_forward); sudo sysctl -qw net.ipv4.ip_forward=$((1 - old)); sudo sysctl -qw net.ipv4.ip_forward=0")
+    again = way("after forwarding was on and off again")
+    v.out("sudo systemctl restart systemd-sysctl.service")
+    v.r.check(moved(again, "IPv4") and moved(way("after `systemctl restart systemd-sysctl`")), "switching forwarding on and off makes the PC obey over IPv4 again, as the settings' file says, and its remedy helps")
     harden = v.out("cat /proc/sys/net/core/bpf_jit_harden 2>&1; sudo cat /proc/sys/net/core/bpf_jit_harden").split()[-1]
     v.r.check(harden == "1", f"the numbers in the filters of programs without root are hidden (net.core.bpf_jit_harden = {harden})")
     said = v.out("grep -m1 'model name' /proc/cpuinfo; sudo python3 -I /var/tmp/lab-filter-cost.py /var/tmp/lab-filter-cost 15 2>&1; sudo cat /proc/sys/net/core/bpf_jit_harden", 900)
     v.r.say(f"--- what the filters cost:\n{said}")
-    cost = {(m[1], m[2], m[3]): (float(m[4]), float(m[5])) for m in re.finditer(r"^(.+) \| \d+ steps \| user (\d+) \| bpf_jit_harden (\d) \| ([\d.]+) \| ([\d.]+)$", said, re.M)}
+    cost = {(m[1], m[2], m[3]): (float(m[4]), float(m[5])) for m in re.finditer(r"^(.+) \| \d+ steps \| user (\d+) \| bpf_jit_harden (\d) \| ([\d.]+) \| ([\d.]+) \| \d+$", said, re.M)}
     more = [cost[title, "1000", "1"][n] - cost[title, "1000", "0"][n] for title in ("rules like Flatpak's", "300 comparisons") for n in (0, 1)] if len(cost) == 12 else []
     v.r.check(bool(more) and max(more[:3]) < 30 and more[3] < 150 and said.split()[-1] == harden,      # a VM's clock jumps: these bounds only stop a filter that became many times slower
               "a filter costs a program little more: " + (", ".join(f"{x:+.1f}" for x in more) + " ns for one call (Flatpak's rules: a call allowed by its number, one looked at; the same for 300 comparisons)" if more else "not measured"))
@@ -2046,7 +2051,7 @@ def settings_of_the_kernel_that_the_base_leaves_open(v: Edge):
     v.out("sed -n 's/ = 0$/ = 1/p' /usr/lib/sysctl.d/60-tgos-redirects.conf | sudo tee /etc/sysctl.d/60-tgos-redirects.conf; echo 'net.core.bpf_jit_harden = 0' | sudo tee /etc/sysctl.d/60-tgos-packet-filters.conf")
     v.restart()
     harden = v.out("sudo cat /proc/sys/net/core/bpf_jit_harden").strip()
-    v.r.check(moved(way("with the kernel's own values in /etc/sysctl.d"), True) and harden == "0", f"the two files in /etc bring both defaults of the kernel back (net.core.bpf_jit_harden = {harden})")
+    v.r.check(moved(way("with the kernel's own values in /etc/sysctl.d"), "IPv4", "IPv6") and harden == "0", f"the two files in /etc bring both defaults of the kernel back (net.core.bpf_jit_harden = {harden})")
     v.out("cd /etc/sysctl.d && sudo rm 60-tgos-redirects.conf 60-tgos-packet-filters.conf")
 
 

@@ -223,7 +223,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-267](#d-267) | `systemd-resolved` does not ask every computer of a network for a name | accepted for the version after 0.1.10; @@LEVEL545S@@ | 2026-12-23 |
 | [D-268](#d-268) | Twelve programs more lose rights of root that no program of the image needs | accepted for the version after 0.1.10; @@LEVEL546S@@ | 2026-12-23 |
 | [D-269](#d-269) | The TPM opens an encrypted disk with a PIN, and no initramfs is built on the PC for it | accepted for the version after 0.1.10; @@LEVEL547S@@ | 2026-12-23 |
-| [D-270](#d-270) | No message from a network moves the PC's traffic, and the numbers in programs' filters are hidden | accepted for the version after 0.1.10; @@LEVEL548S@@ | 2026-12-23 |
+| [D-270](#d-270) | The PC does not obey ICMP redirects, and the numbers in programs' filters are hidden | accepted for the version after 0.1.10; @@LEVEL548S@@ | 2026-12-23 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 | [D-226](#d-226) | 0.1.9 is released with the slow minutes of its first start (fs-verity for every file); the development PC's first start says whether `stable` may move | accepted | 2026-12-22 |
 | [D-230](#d-230) | The build has bootupd write its record of the boot loader again when the base's record does not name the GRUB and shim that the base carries, so that the newer GRUB reaches PCs | accepted, for the version after 0.1.9 | 2026-12-22 |
@@ -6916,21 +6916,22 @@ does (2026-12-22)**
 
 ### D-270
 
-**No message from a network moves the PC's traffic, and the numbers in programs' filters are hidden (2026-12-23)**
+**The PC does not obey ICMP redirects, and the numbers in programs' filters are hidden (2026-12-23)**
 
 - **Status:** accepted, for the version after 0.1.10 (E-548). @@LEVEL548@@; **[UNTESTED]** on a PC.
-- **Context:** two settings of the kernel were open in the base and cost little. Linux obeys "ICMP redirects", with which a router tells a PC to use another router. Nothing in such a message proves who sent it, and a study of 2023 led the traffic of other computers through its own with them in 109 of
+- **Context:** two settings of the kernel were open in the base and cost little. Linux obeys "ICMP redirects", with which a router tells a PC to use another router. Nothing in such a message proves who sent it, and in a study of 2023 another computer's traffic could be led away with a forged one in 109 of
   122 real Wi-Fi networks ([KI-317](known-issues.md)). And the filters that programs give the kernel for their own system calls stand in the kernel's executable memory with the numbers that the program chose, which published attacks on other flaws have used ([record](../evidence/fixes/kernel-settings/README.md)).
 - **Decision:**
   1. `accept_redirects = 0` for IPv4 and IPv6 and every network card, in `60-tgos-redirects.conf`, in every mode.
   2. `net.core.bpf_jit_harden = 1` in `60-tgos-packet-filters.conf`. The filters of programs without root are hidden, those of root are not.
-  3. The build stops when a file of the base sets another value for a card that TGOS's pattern covers, because systemd takes a whole name before a pattern.
+  3. The build stops when a file of the base sets another value for a card that TGOS's pattern covers, by its name or by a pattern of its own.
 - **Rejected alternatives and why:**
-  1. Redirects from the known routers only (`secure_redirects`). This is on in the kernel, and it does not help: the sender's address is what a hostile computer writes itself.
+  1. Only redirects to routers that the PC knows (`secure_redirects`). It is on in the kernel and has no effect there, because `shared_media` is on too. With `shared_media=0` it refuses the forged message and the useful one alike, and there is no such setting for IPv6.
   2. Off only in networks without a password. The study got around the encryption of the others too.
   3. `bpf_jit_harden = 2`. It hides the numbers in root's programs too, which include the scheduler extensions for games and TGOS's own guards, and it gains nothing: root loads what it wants.
   4. Wait for the kernel's own default. A proposal of July 2026 would switch the value 1 on for some kernels only.
-- **Consequences:** a network with two routers may need a route in its settings ([help](when-something-goes-wrong.md)). A filter costs a program without root a little more for each call that the filter looks at: 8 ns for 300 comparisons, less than the noise for Flatpak's rules. The names of BPF programs are gone from `/proc/kallsyms`. A verifier sees neither setting.
+- **Consequences:** a network with two routers may need a route in its settings ([help](when-something-goes-wrong.md)). A filter costs a program without root a little more for each call that the filter looks at (7 ns for 300 comparisons, less than the noise for rules like Flatpak's), and up to 1.3 ms more once, when it is loaded. The names
+  of BPF programs are gone from `/proc/kallsyms`. Whoever switches `net.ipv4.ip_forward` on and off again has the kernel obey over IPv4 until the next restart or `systemctl restart systemd-sysctl`; the kernel does that by itself. A verifier sees neither setting.
 - **Evidence:** E-548, [record](../evidence/fixes/kernel-settings/README.md), `tests/test_sysctl_check.py`, the VM case `settings-of-the-kernel-that-the-base-leaves-open`.
 
 ### D-225

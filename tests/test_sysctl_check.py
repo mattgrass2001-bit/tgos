@@ -37,8 +37,13 @@ def root(tmp_path):
     ("usr/lib/sysctl.d/10-x.conf", "net.ipv4.conf.eth0.accept_redirects = 1\n", "sets net.ipv4.conf.*.accept_redirects = 0, and /usr/lib/sysctl.d/10-x.conf sets net.ipv4.conf.eth0.accept_redirects = 1"),
     ("usr/lib/sysctl.d/99-x.conf", "net/ipv6/conf/wl*/accept_redirects = 1\n", "sets net.ipv6.conf.wl*.accept_redirects = 1"),
     ("usr/lib/sysctl.d/99-x.conf", "-net.ipv4.conf.eth0.accept_redirects\n", "sets net.ipv4.conf.eth0.accept_redirects = nothing"),
-    ("usr/lib/sysctl.d/99-x.conf", "net.ipv4.conf.eth0.accept_redirects = 0\nnet.ipv4.conf.*.rp_filter = 2\n", None),
-], ids=["TGOS's files", "comments and other names", "an earlier name", "a later name", "by its path", "from /etc", "from /usr/local", "hidden by an empty file, and the base's holds", "hidden by an empty file", "without a line", "one card, in an earlier file", "some cards, by their path", "one card left out", "one card with the same value, and another setting"])
+    ("usr/lib/sysctl.d/99-x.conf", "net.ipv4.conf.eth0.accept_redirects = 0\nnet.ipv4.conf.*.rp_filter = 2\nnet.ipv4.conf.*.accept_r?_x = 1\nnet.*.accept_redirects = 1\n", None),
+    ("usr/lib/sysctl.d/99-x.conf", "net.ipv4.conf.*.accept_* = 1\n", "sets net.ipv4.conf.*.accept_* = 1"),
+    ("usr/lib/sysctl.d/99-x.conf", "net.ipv[46].conf.*.accept_redirects = 1\n", "sets net.ipv[46].conf.*.accept_redirects = 1"),
+    ("usr/lib/sysctl.d/99-x.conf", "net.ipv?.conf.w*0.accept_redirects = 1\n", "sets net.ipv?.conf.w*0.accept_redirects = 1"),
+    ("usr/lib/sysctl.d/99-x.conf", "/net/ipv4/conf/*/accept_redirects = 1\n", "sets net.ipv4.conf.*.accept_redirects = 0, and /usr/lib/sysctl.d/99-x.conf sets 1 after it"),
+    ("usr/lib/sysctl.d/99-x.conf", "net.core.bpf_jit_* = 0\n", None),                                    # TGOS has the whole name, which goes before a pattern
+], ids=["TGOS's files", "comments and other names", "an earlier name", "a later name", "by its path", "from /etc", "from /usr/local", "hidden by an empty file, and the base's holds", "hidden by an empty file", "without a line", "one card, in an earlier file", "some cards, by their path", "one card left out", "one card with the same value, and other settings", "a wider pattern", "a pattern for both", "a pattern across", "with a slash in front", "a pattern over a whole name"])
 def test_a_later_file_stops_the_build(root, name, text, says):
     if name:
         (root / name).parent.mkdir(parents=True, exist_ok=True)

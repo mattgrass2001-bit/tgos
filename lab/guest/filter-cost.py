@@ -3,7 +3,7 @@
 
     filter-cost.py PROGRAM [ROUNDS]     PROGRAM is the built lab/guest/filter-cost.c
 
-Every round starts PROGRAM anew for each pair of filter and setting, because the kernel translates a filter when it is loaded. The printed numbers are the medians of the rounds, in nanoseconds for one system call.
+Every round starts PROGRAM anew for each pair of filter and setting, because the kernel translates a filter when it is loaded. The printed numbers are the medians of the rounds: nanoseconds for one system call, and microseconds for loading the filter.
 """
 import ctypes
 import errno
@@ -27,7 +27,7 @@ class Compare(ctypes.Structure):
 
 
 def like_flatpak(path: str) -> None:
-    """The rules that Flatpak gives its programs (common/flatpak-run.c), made with the same library: everything is allowed but these calls, and ioctl, clone, personality and socket by an argument."""
+    """Rules like those that Flatpak gives its programs (common/flatpak-run.c), written from its lists and made with the same library: everything is allowed but these calls, and ioctl, clone, personality and socket by an argument."""
     lib = ctypes.CDLL("libseccomp.so.2")
     lib.seccomp_init.restype = ctypes.c_void_p
     context = ctypes.c_void_p(lib.seccomp_init(ctypes.c_uint32(ALLOW)))
@@ -82,10 +82,10 @@ def main(program: str, rounds: int) -> None:
                     seen[case].append([float(word) for word in done.stdout.split()])
         finally:
             SETTING.write_text(before)
-    print(f"{rounds} rounds; medians in ns for one call: getppid (the kernel remembers the filter's answer), ioctl (the filter runs every time)")
+    print(f"{rounds} rounds; medians in ns for one call: getppid (the kernel remembers the filter's answer), ioctl (the filter runs every time); then the time to load the filter, in microseconds")
     for (title, _, user, value), found in seen.items():
-        steps, cached, looked = (statistics.median(column) for column in zip(*found))
-        print(f"{title} | {steps:.0f} steps | user {user} | bpf_jit_harden {value} | {cached:.1f} | {looked:.1f}")
+        steps, cached, looked, load = (statistics.median(column) for column in zip(*found))
+        print(f"{title} | {steps:.0f} steps | user {user} | bpf_jit_harden {value} | {cached:.1f} | {looked:.1f} | {load:.0f}")
 
 
 if __name__ == "__main__":

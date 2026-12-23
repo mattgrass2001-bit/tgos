@@ -63,6 +63,8 @@ def way(version: int) -> str:
 def main(obey: bool) -> None:
     try:
         build()
+        if Path("/run/udev/control").exists():                                           # udev gives a new card the PC's settings a moment later
+            run("udevadm settle --timeout=30")
         kept = {version: open(f"/proc/sys/net/ipv{version}/conf/{WIRE}/accept_redirects").read().strip() for version in FAR}
         if obey:
             for version in FAR:

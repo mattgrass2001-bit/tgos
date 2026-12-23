@@ -128,7 +128,7 @@ From version 0.1.9 on, TGOS keeps programs away from parts of the kernel that ga
 | `gssproxy` with settings of your own and a key in another place than `/etc/krb5.keytab` does not start, from the version after 0.1.10 on | `sudo mkdir -p /etc/systemd/system/gssproxy.service.d && sudo touch /etc/systemd/system/gssproxy.service.d/50-tgos-when-used.conf` |
 | A debugger does not attach to a program that runs already | start it with `sudo` |
 | A tool that reads a running game does not find it (automatic splits, positional audio, some overlays), from the version after 0.1.10 on | `echo 'kernel.yama.ptrace_scope = 0' \| sudo tee /etc/sysctl.d/60-tgos-attach.conf`. It counts in General Mode only |
-| In a network with two routers (a VPN box beside the internet router, for example) the computers behind the second one stopped answering, from the version after 0.1.10 on | a route to them in the network's settings: System Settings, Wi-Fi & Internet, the network, IPv4, Routes. Or as before: `sudo sed 's/ = 0$/ = 1/' /usr/lib/sysctl.d/60-tgos-redirects.conf \| sudo tee /etc/sysctl.d/60-tgos-redirects.conf` |
+| In a network with two routers (a VPN box beside the internet router, for example) the computers behind the second one stopped answering, from the version after 0.1.10 on | a route to them in the network's settings: System Settings, Wi-Fi & Internet, the network, IPv4 (or IPv6), Routes. Or as before: `sed 's/ = 0$/ = 1/' /usr/lib/sysctl.d/60-tgos-redirects.conf \| sudo tee /etc/sysctl.d/60-tgos-redirects.conf` |
 
 To close it again, delete the file and restart.
 
