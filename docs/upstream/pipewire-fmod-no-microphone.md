@@ -1,6 +1,6 @@
 # PipeWire 1.6.12: a game with FMOD sound is reported to crash at start on a PC without a microphone
 
-**Status: notes for the owner. Not reproduced, no fix written, nothing filed.** PipeWire does not accept issue texts, comments
+**Status: notes. Not reproduced, no fix written, nothing filed.** PipeWire does not accept issue texts, comments
 or merge requests written by an AI ([the rules](README.md#what-each-project-says-about-ai)). So this is **not text to
 paste**. Everything here is read from the report and the source (THEORETICAL).
 
@@ -39,7 +39,7 @@ From the report, **[UNTESTED]** by this project:
 
 TGOS changes nothing about this ([D-190](../decisions.md#d-190), KI-220).
 
-## If the owner wants to do something about it
+## What could be done about it
 
 Whether this project can add anything to #5624 depends on a run on a PC: a game with FMOD, once with and once without a
-microphone, on PipeWire 1.6.12. With that, a comment in the owner's own words and the game's original log would help.
+microphone, on PipeWire 1.6.12. With that, a comment in the sender's own words and the game's original log would help.

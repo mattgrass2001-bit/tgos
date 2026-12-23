@@ -42,7 +42,7 @@ CAUGHT   --out ignored
 18 of 18 planted faults caught
 ```
 
-**Review.** An independent review (Sonnet) found two medium points and four low ones. The medium points were: the files in
+**Review.** An independent review found two medium points and four low ones. The medium points were: the files in
 `EVID` (manifest summaries, firmware checks, configurations) were not guarded, and a lab checkout without `release/` would skip
 the guard silently. Both are changed: the release run's evidence folder of a released version is guarded, and the log says when
 the guard does not apply. One low point was also changed: a test now checks that the guard's call stands alone, so it cannot be

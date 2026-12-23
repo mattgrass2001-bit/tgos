@@ -1,7 +1,7 @@
 # TGOS 0.1.5 installed by hand from the delivered ISO (2026-12-08, VIRTUAL, DEVELOPMENT.md E-052)
 
 The delivered installer ISO (SHA-256 `b29759b448e05f40a209f02adfe257fb44120129a113dd6608e578981e3f6c3f`, the file in `release/`) was installed and used like a person would do it: only mouse and keyboard, sent to the virtual screen with `lab/vm-display.py`.
-The operator was the project's AI assistant, not a human tester. VM `tgos-try`: 6 GB memory, 4 CPUs, OVMF with Secure Boot on and only Microsoft's keys, virtual TPM, emulated VT-d, no GPU, the ISO attached as a USB stick.
+This was automated input, no human tester ([what that means](../../../../docs/overview.md#method)). VM `tgos-try`: 6 GB memory, 4 CPUs, OVMF with Secure Boot on and only Microsoft's keys, virtual TPM, emulated VT-d, no GPU, the ISO attached as a USB stick.
 
 **The test is about two disks.** Both had the partitions that Windows 11 makes, with our own test files in them (`lab/windows-disk.sh`, no Microsoft software): a 32 GB disk "Windows-SSD" that must stay as it is, and a 64 GB disk for TGOS.
 The earlier installer ticked every disk of a PC by itself. How that was found and repaired: [review](../../../fixes/hands-on/interactive-iso-review.md).

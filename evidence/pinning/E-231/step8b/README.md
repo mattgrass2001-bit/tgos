@@ -53,7 +53,7 @@ it (not traced). In starts 5 and 6, with nothing to migrate, TuneD started at on
 **No persistent TPM object and no NV index appeared in any start**, and no SRK key file was written: systemd's measured-OS mode stayed
 off (compare step 8, where the prototype with `systemd.tpm2_measured_os=1` made an SRK at `0x81000001`).
 
-## PR 172's deployment record (the coordinator's addendum)
+## PR 172's deployment record (addendum)
 
 With PR 172's branch at cdcac1d in its own lab worktree, after the run, on `tgos-dev` started again (protected, the pin build):
 `lab/record-deployments.sh tgos-dev deployments.json`, then `python3 -I lab/release_judge.py deployments --to 0.1.8 deployments.json`

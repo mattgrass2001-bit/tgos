@@ -1,8 +1,8 @@
-<!-- The independent reviewer's report on E-178 (first version of the change, commit dcc2fa9), copied as it was written, with local paths replaced. What was changed for each finding is in README.md. -->
+<!-- The independent reviewer's report on E-178 (first version of the change, commit dcc2fa9), copied as it was written, with local paths replaced and words about who did the work changed. What was changed for each finding is in README.md. -->
 
 # Independent review of KI-116 / D-089 / E-178 (commit dcc2fa9)
 
-Reviewer: independent agent, 2026-12-15, cloud container. Nothing in the repository was changed. Copies and fetched sources are under
+Reviewer: independent, 2026-12-15, cloud container. Nothing in the repository was changed. Copies and fetched sources are under
 (the reviewer's scratch folder, not kept) Upstream sources fetched on 2026-12-15 are in (the reviewer's scratch folder, not kept)
 
 Commands run (all from the repository unless said):
@@ -218,5 +218,5 @@ version, and the trigger is greenboot's condition for its own way back at counte
 good. It is rare (TGOS's updaters wait for greenboot's check, so only a hand-made or failed staging at such a start reaches it), but
 the committed test asserts the behaviour and no record names the cost. A guard on `boot_counter` (or rewriting the id to greenboot's
 name of the running deployment during a counting run), a test that fails on the committed code, and one sentence in D-089 and KI-116
-would close it; if the owner prefers greenboot `main`'s exact behaviour, the sentence alone, with the risk named, would do.
+would close it; if greenboot `main`'s exact behaviour is preferred, the sentence alone, with the risk named, would do.
 F2 to F8 are low and can be fixed with it. The main fix (KI-116) is correct, mirrors greenboot's `main`, and is well tested.

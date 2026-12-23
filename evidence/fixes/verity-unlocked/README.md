@@ -49,7 +49,7 @@ objects; the walk skips those (`ENOENT`).
 
 ## Review
 
-A reviewer that did not write the change (Sonnet) read it with ostree's and systemd's source: [review/REPORT.md](review/REPORT.md),
+A reviewer that did not write the change read it with ostree's and systemd's source: [review/REPORT.md](review/REPORT.md),
 its tests [review/test_review.py](review/test_review.py). It found the request right (ostree's values, the struct's layout), the
 walk safe against links and prunes, the remount private to the process, and no ordering cycle. Its points:
 

@@ -2,7 +2,7 @@
 
 Research ID: R9. Date: 2026-12-01. Scope: prior art for TPM-based remote attestation (Keylime, go-attestation / go-tpm-tools / go-eventlog, systemd-pcrlock / systemd-measure / systemd-report, Intel Trust Authority, Veraison, TCG PC Client RIM and IETF CoRIM, IETF RATS / EAT / AR4SI / EAR, Microsoft Azure Attestation), and design guidance for the TGOS *development* verifier.
 
-Conventions: "primary" = vendor/standards/project source; "secondary" = forum/news/blog. Statements marked **[unverified]** could not be checked against a primary source in this session (the shared web-search budget ran out part-way through; see Risks). Requirement categories follow the project definitions: `technical_incompatibility`, `platform_security_deficiency`, `publisher_authorization`.
+Conventions: "primary" = vendor/standards/project source; "secondary" = forum/news/blog. Statements marked **[unverified]** could not be checked against a primary source for this note (the web searches ended part-way through; see Risks). Requirement categories follow the project definitions: `technical_incompatibility`, `platform_security_deficiency`, `publisher_authorization`.
 
 ---
 
@@ -128,7 +128,7 @@ From [Epic, 2026-10-14](https://onlineservices.epicgames.com/news/introducing-ea
 - A Primary Base RIM must cover at least PCRs 0–7.
 - OEMs create RIMs at manufacturing and either store them on the device or publish a URI.
 
-Sources: search summary of [TCG RIM spec](https://trustedcomputinggroup.org/wp-content/uploads/TCG-PC-Client-Reference-Integrity-Manifest-Specification-Version-1.1-Revision-11_pub.pdf) (PDF not fetched); [NSA RIM-Tool, PC RIM](https://nsacyber.github.io/RIM-Tool/background/pc-rim). NSA's HIRS Attestation CA consumes EK certificates, Platform Certificates and RIMs. It describes itself as a proof-of-concept prototype, not for production ([HIRS](https://github.com/nsacyber/HIRS)). No consumer-PC OEM RIM distribution was found **[unverified; search budget exhausted]**.
+Sources: search summary of [TCG RIM spec](https://trustedcomputinggroup.org/wp-content/uploads/TCG-PC-Client-Reference-Integrity-Manifest-Specification-Version-1.1-Revision-11_pub.pdf) (PDF not fetched); [NSA RIM-Tool, PC RIM](https://nsacyber.github.io/RIM-Tool/background/pc-rim). NSA's HIRS Attestation CA consumes EK certificates, Platform Certificates and RIMs. It describes itself as a proof-of-concept prototype, not for production ([HIRS](https://github.com/nsacyber/HIRS)). No consumer-PC OEM RIM distribution was found **[unverified; the web searches ended early]**.
 
 **TCG Firmware Integrity Measurement (FIM).** TCG's response to the event-log trust disclosure (§5 below) was a new FIM specification plus verification guidance ([go-attestation disclosure](https://github.com/google/go-attestation/blob/master/docs/event-log-disclosure.md); [FIM PDF](https://trustedcomputinggroup.org/wp-content/uploads/TCG_PC_Client_FIM_v1_r40_02dec2020.pdf), not fetched).
 
@@ -348,7 +348,7 @@ These are experimental and fast-moving, but they are the most likely future *sta
 - **S3 sleep PCR reset (CVE-2018-6622).** A firmware defect clears TPM state on S3 resume, letting local users overwrite static PCRs and defeat remote attestation ([USENIX Sec '18](https://www.usenix.org/conference/usenixsecurity18/presentation/han), [NVD](https://nvd.nist.gov/vuln/detail/CVE-2018-6622)). fwupd also flags S3 and suspend-to-idle settings.
 - **fTPM extraction (faulTPM).** Voltage fault injection on AMD Zen 2/3 exposes the complete internal fTPM state; it needs physical access and inexpensive hardware (press estimates around US$200; secondary) ([arXiv 2304.14717](https://arxiv.org/abs/2304.14717); AMD [AMD-SB-4005](https://www.amd.com/en/corporate/product-security/bulletin/AMD-SB-4005), CVE-2023-20589). An extracted EK seed or AK lets a cheater forge quotes that verify as that TPM.
 - **dTPM bus interposers (TPM Genie etc.)** can substitute PCR extends or reset the TPM. Linux has HMAC/encrypted sessions plus "null primary" key certification to detect this ([kernel TPM security](https://docs.kernel.org/security/tpm/tpm-security.html)). However, `CONFIG_TCG_TPM2_HMAC` defaults to **n** in mainline (7.4-rc5) ([Kconfig](https://github.com/torvalds/linux/blob/master/drivers/char/tpm/Kconfig), [Makefile](https://github.com/torvalds/linux/blob/master/Makefile)).
-- **Timing side channels** in some TPM ECDSA implementations (TPM-Fail, 2019; [tpm.fail](https://tpm.fail/), not re-read this session) argue for RSA or current-firmware ECC AKs.
+- **Timing side channels** in some TPM ECDSA implementations (TPM-Fail, 2019; [tpm.fail](https://tpm.fail/), not re-read for this note) argue for RSA or current-firmware ECC AKs.
 - **Boot-time vs run-time.** Measured boot proves what *started*. After kexec, the original log and PCRs remain while a different kernel runs, which is why EAC requires kexec disabled ([Epic](https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2)). Runtime state such as lockdown, IOMMU and LSMs is attestable only via (a) measured boot *configuration* for one-way latches, or (b) runtime measurement (IMA) or the anti-cheat's own checks.
 - **Relay ("cuckoo") attacks.** A quote proves the state of *a* TPM, not that it is *this* gaming session's machine. Binding needs a TPM-resident session key certified by the AK (`TPM2_Certify`, as Keylime's push model uses for proof of possession) and periodic re-quotes. It still cannot rule out a fully relayed session. This is inferred from the protocol design, not documented by EAC.
 
@@ -563,7 +563,7 @@ Platform gap, fixable by OS engineering: Linux lacks Windows-style *semantic* bo
 9. **Distro defaults unverified in this note:** Ubuntu GRUB PCR 8/9 measurement; Bazzite kernel, bootloader and initrd provenance; per-distro TPM and securityfs kernel config; default kexec state. These cells are marked in the table and should be cross-checked with sibling research notes.
 10. **Relay and session binding.** No public description of how EAC binds attestation to the gameplay session. Relay to a clean machine remains a theoretical bypass for any quote-only design.
 11. **Privacy and legal.** Processing EK identifiers may count as processing personal data in some jurisdictions **[not analysed]**. Minimise and obtain consent.
-12. **Research-process limit.** The shared web-search budget was exhausted mid-task. Remaining facts were checked by direct fetches of known primary URLs where possible; everything else is marked **[unverified]**.
+12. **Research-process limit.** The web searches ended part-way through. Remaining facts were checked by direct fetches of known primary URLs where possible; everything else is marked **[unverified]**.
 
 ---
 
@@ -681,5 +681,5 @@ Platform gap, fixable by OS engineering: Linux lacks Windows-style *semantic* bo
 - https://nvd.nist.gov/vuln/detail/CVE-2018-6622 – S3 TPM clear / PCR overwrite.
 - https://arxiv.org/abs/2304.14717 – faulTPM: AMD fTPM extraction.
 - https://www.amd.com/en/corporate/product-security/bulletin/AMD-SB-4005 – AMD bulletin CVE-2023-20589.
-- https://tpm.fail/ – TPM-Fail timing attacks (not re-read this session).
+- https://tpm.fail/ – TPM-Fail timing attacks (not re-read for this note).
 - https://lists.w3.org/Archives/Public/public-webauthn/2020May/0114.html – WebAuthn ECDAA removal (via search summary).

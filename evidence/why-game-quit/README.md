@@ -1,11 +1,11 @@
 # Why did my game close? What the logs say, and what they do not (E-530)
 
-The owner asked for a plain-English explanation when a game closes because of a failed security check, "like if I try to load CoD, and it silently
-crashes". This record says where TGOS's explanation (`tgos why`, `src/tgos/whygame.py`, `src/tgos/gamelogs.py`) gets its facts, how sure each one is,
+The aim is an explanation in plain English when a game closes because of a failed security check, also for a game that closes without a word, as Call of Duty does on Linux.
+This record says where TGOS's explanation (`tgos why`, `src/tgos/whygame.py`, `src/tgos/gamelogs.py`) gets its facts, how sure each one is,
 and what was not seen. Decisions: [D-255](../../docs/decisions.md#d-255), [D-256](../../docs/decisions.md#d-256), [D-257](../../docs/decisions.md#d-257).
 
 **Level.** The formats of the logs were read on the development PC (PHYSICAL, 2026-12-22, read-only, without root; TGOS 0.1.8). The program itself ran
-in the unit tests, with such lines and with made-up ones (UNIT). Its second version also ran once, read-only, over all 83 starts in that PC's logs (PHYSICAL, TGOS 0.1.9, 2026-12-22; [below](#what-a-fresh-reviewer-and-the-owners-own-logs-found-in-the-second-version)); what was
+in the unit tests, with such lines and with made-up ones (UNIT). Its second version also ran once, read-only, over all 83 starts in that PC's logs (PHYSICAL, TGOS 0.1.9, 2026-12-22; [below](#what-a-fifth-reviewer-and-a-real-pcs-logs-found-in-the-second-version)); what was
 changed after that has not run on a PC. In a container the notice went over a real D-Bus session to a stand-in for the desktop's
 notification service, a click on it opened the page, and the page was drawn with GTK 4.14 and libadwaita 1.5, all with made-up data. On a KDE desktop, under a real
 `systemd --user` and with a real game it has not run **[UNTESTED]**. No start of a game that an anti-cheat turned away was on that PC: all of its 11 Easy Anti-Cheat
@@ -119,7 +119,7 @@ it. They reported 46 points, some of them twice. All that they showed was fixed,
 - One reviewer changed the code in 93 places, one at a time, and the tests noticed 37. After that every condition of the three modules was changed the same way, and tests were added for what
   slipped through and matters.
 
-## What a fresh reviewer and the owner's own logs found in the second version
+## What a fifth reviewer and a real PC's logs found in the second version
 
 On 2026-12-22 a fifth reviewer, who had not seen the first round, tried to break commit `7cd0d221` (15 points; 680,400 combinations of games and facts without a broken sentence), and the same commit ran once,
 read-only, on the development PC against all 83 starts in its logs of Steam and Epic's launcher (**PHYSICAL**, TGOS 0.1.9; 0.65 s in all). There it never named a security check as a reason that was none, and
@@ -141,7 +141,7 @@ would have shown two notices in those 83 starts, both for games with an anti-che
 - A game was started six times in ten minutes, and one of these starts got a report (real logs). Three short starts in a row now count like one that ends at once.
 
 **Fortnite's end.** In one evening on that PC the game's own log said, 48 minutes after the start, that the exit had been requested and that the engine had shut down. A process that was left over crashed 50 minutes later, and Epic's launcher wrote the
-end of the session only then. TGOS told a crash after an hour and a half. Now the game's own last words decide, if they are there. Two things about it are **not confirmed**, because the second look at that PC was stopped (next section): the exact form of
+end of the session only then. TGOS told a crash after an hour and a half. Now the game's own last words decide, if they are there. Two things about it are **not confirmed**, because the second look at that PC ended early ([why](#the-memory-that-the-reading-takes)): the exact form of
 the line, for which the reader takes `LogExit: Game engine shut down`, the form that the Unreal Engine writes; and the name of the crashed process. If the form is another one, the report is the old one: a crash.
 
 The crash record's unit, `app-Fortnite@<id>.service`, belongs to the desktop icon with which the player opened Epic's launcher, and both the launcher and the game run in it. So a crash of the launcher itself is no longer taken for the
@@ -168,8 +168,8 @@ them no test notices. They were read through: most only turn off a second safegu
 
 ## The memory that the reading takes
 
-On 2026-12-22 at 22:31 UTC the development PC ran out of memory while its owner played, and the game froze. The kernel's report named a helper script of this work, not a part of TGOS: it read the crash records and logs of that PC to learn the two forms above,
-loaded days of the journal at once, and held about 27 GiB. It had been told in words to stay small, and nothing enforced it. It was stopped, and nothing of this work ran there again. (That the script belonged to this work follows from its folder and its
+On 2026-12-22 at 22:31 UTC the development PC ran out of memory while a game was being played, and the game froze. The kernel's report named a helper script of this work, not a part of TGOS: it read the crash records and logs of that PC to learn the two forms above,
+loaded days of the journal at once, and held about 27 GiB. The rule that all of the project's work on that PC stays within 8 GB was only a sentence, and nothing enforced it. The kernel ended the script, and nothing of this work ran there again. (That the script belonged to this work follows from its folder and its
 times; the script itself was not read afterwards.)
 
 That was the reason to look at what `tgos why` does with a large journal. `systemd-journal-remote` made one of 1.4 GB in a container: 200,000 entries, 50,000 of them crash records with 24 KB of fields each. One question for the crash of one game, with systemd 255's real

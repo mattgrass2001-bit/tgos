@@ -1,6 +1,6 @@
 # Edge cases for 1.0 (E-350 to E-356, D-175 to D-177)
 
-The project's owner sent a list of about 145 edge cases on 2026-12-22 that TGOS has to pass before 1.0. The list, the state of each case and the
+On 2026-12-22 a list of about 145 edge cases was set that TGOS has to pass before 1.0. The list, the state of each case and the
 release criteria are in [docs/release-criteria-1.0.md](../../docs/release-criteria-1.0.md). This page holds what was tried without a whole PC. What ran on a
 whole PC in a VM, on GitHub's machines, is in [vm/](vm/README.md).
 
@@ -38,7 +38,7 @@ was started for this record, and nothing ran on a PC.
 | | [histories_d176.py](tools/histories_d176.py): E-314's random histories with extra packages, pins and three versions ([output](out/histories.txt)) | the same kinds of history are left as before D-176 |
 | | [hibernation_cache.sh](tools/hibernation_cache.sh): what a woken kernel reads of a file that GRUB changed meanwhile ([output](out/hibernation-cache.txt)) | the old value, until `read_afresh` |
 | | [faults.py](tools/faults.py): 80 faults, one at a time, in the program and its units ([output](out/faults.txt)) | all found. The first runs of the versions of the program missed seven, and each of the seven got a test |
-| | Two independent reviews that ran the program, and the release thread's: [review.md](review.md) | seven findings, six and one, all handled |
+| | Two independent reviews that ran the program, and the release review: [review.md](review.md) | seven findings, six and one, all handled |
 | E-353 | [password_prompt.py](tools/password_prompt.py): TGOS's own kernel and initramfs wait at the disk password ([a minute](out/password-prompt-short.txt), [90 minutes](out/password-prompt.txt)) | see [below](#the-disk-passwords-prompt) |
 | E-354 | Everyday cases: [names.sh](tools/names.sh), user names and home folders with accents, spaces and other scripts ([output](out/names.txt)). [timezone.sh](tools/timezone.sh), a new time zone while the daily update is scheduled, with the image's own systemd ([output](out/timezone.txt)). [older_reads_newer.py](tools/older_reads_newer.py), what older versions read of the files that this one writes ([output](out/older-reads-newer.txt)). [released_files.py](tools/released_files.py), a search of both published 0.1.8 images for keys, tokens and lab settings ([output](out/released-files-0.1.8.txt)). Programs without a journal: `tests/test_edge_units.py` | as wanted; the programs without a journal after KI-226 |
 | E-355 | [key_changes.py](tools/key_changes.py): a lost, a revoked and twice changed update keys, and a registry that answers with old, foreign or cut data, with test keys ([output](out/key-changes.txt)) | see [below](#changed-update-keys) |
@@ -105,7 +105,7 @@ in the boot menu there is no such exception, and nothing is stuck either.
 ### The virtual PC in the cloud
 
 A disk with `dev` (built from 6b947a8b) was made with the image's own `bootc install` and started in QEMU without KVM, with OVMF, Secure Boot and a
-software TPM, by the tools that the thread for updates and recovery is writing. A start takes 6 to 10 minutes. The first one ended in Protected Gaming
+software TPM, by the tools that are being written for updates and recovery. A start takes 6 to 10 minutes. The first one ended in Protected Gaming
 Mode with `tgos status` at `met_on_virtual_tpm` (exit 3), 22 checks passed, and greenboot's check passed.
 
 **What it showed (KI-228).** `cardwired.service`, Bazzite's graphics card manager, ended with "tracefs not found" at every try, 45 s after its first start and then

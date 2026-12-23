@@ -44,7 +44,7 @@ Binarly found boards that shipped with such keys, and the private key of one of 
 
 ## Independent review
 
-A reviewer who did not write the change (Sonnet) found no blocker and no change to any verdict. What was fixed:
+A reviewer who did not write the change found no blocker and no change to any verdict. What was fixed:
 
 1. A certificate name with control characters (terminal escapes, line breaks) reached the detail. Now they are shown as
    `?`. Test `test_control_characters_in_a_name_are_not_shown`.

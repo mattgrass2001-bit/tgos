@@ -85,7 +85,7 @@ In the second case the soft PC's image had the program without the fix; for "aft
 ## On GitHub's machines (E-453, VIRTUAL)
 
 [lab/edge-cases.py](../../lab/edge-cases.py) runs each case in a whole PC in a VM: firmware with Secure Boot, a TPM, GRUB, TGOS's kernel, SELinux. GitHub's machines for public
-repositories have `/dev/kvm`, so the cases ran there and not on the owner's PC ([how](../../docs/build-and-test.md)). The versions under test are made in the machine from the newest
+repositories have `/dev/kvm`, so the cases ran there and not on the development PC ([how](../../docs/build-and-test.md)). The versions under test are made in the machine from the newest
 developer build. An "update" is the same system with one more layer, and some of them are broken on purpose. The builds: `fec1ff4`, `8a7ca19`, and `6525fdd9`, which has the fixes of
 KI-252 to KI-254; for the row of KI-10 `d6b0eb74`, the first one with the version 0.1.9. Four cases ran with KI-254's fix before it had a build, with the fix's files over the newest one: the broken update, the extra package, the sleeps and the ten updates.
 

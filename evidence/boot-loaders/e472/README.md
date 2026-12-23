@@ -10,7 +10,7 @@ bootupd 0.3.2 refuses every `bootupctl update` while Secure Boot is on and the f
 ([its source](../e381/bootupd-0.3.2-update-gate.txt)). It refuses the whole update, not only a new shim. TGOS 0.1.9 is to bring
 GRUB 2.12-84.fc45 with 16 security fixes ([D-183](../../../docs/decisions.md#d-183)) and keep shim 16.1-7, so on such a PC GRUB
 would never reach the EFI partition, `bootloader-update.service` would fail at every start, and SB-5 would warn for good
-([KI-260](../../../docs/known-issues.md)). The release thread found the gate while it read the 0.1.9 update path.
+([KI-260](../../../docs/known-issues.md)). The gate was found while the 0.1.9 update path was read for the release.
 
 ## What was read
 
@@ -56,7 +56,7 @@ would never reach the EFI partition, `bootloader-update.service` would fail at e
   run before it missed nine faults: six got tests (an update without GRUB, where only the state's rules decide; a file of GRUB's
   component that is no GRUB program; a missing tool in the build). Three were dropped as equivalent, since a second rule of the
   script catches the same case and no test can tell them apart; the tool names them and why.
-- [review/review.md](review/review.md): an independent review (Sonnet) found no blocker. Its points were taken:
+- [review/review.md](review/review.md): an independent review found no blocker. Its points were taken:
   - **RB472-1:** bootupd removes each path its state tracks that the update lacks, in any folder. The script now reads the state
     and skips the check only when the update brings every tracked path. Tests: `test_a_path_the_state_tracks_...`,
     `test_a_state_that_cannot_be_read_is_left_to_bootupd`.
@@ -91,4 +91,4 @@ would never reach the EFI partition, `bootloader-update.service` would fail at e
   it failed at every start. Later VMs showed both kinds of installation. On TGOS's own the migration finds nothing to do, and the next
   protected start passes K-10 (E-419). On one still on the config that `grub2-mkconfig` wrote, bootupd's update stops before
   it, with or without this change (KI-233, E-420, [result](../../edge-cases-1.0/vm/an-old-boot-menu-and-the-2011-certificates.txt)).
-  The release thread's review of the image part found this (2026-12-22).
+  The release review of the image part found this (2026-12-22).

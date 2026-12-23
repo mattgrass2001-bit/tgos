@@ -1,10 +1,10 @@
 # Second safety review of lab/suite/physical_restarts.py
 
-The reviewer's report as it wrote it, unchanged except for this heading and note. It read a working copy of `dev` with `a158335`
+The reviewer's report as written, unchanged except for this heading and note and words about who did the work. It read a working copy of `dev` with `a158335`
 (the branch `wip/restart-tests`) and the first changes for S1 to S6 (local commit `c15e3ed`; `91e5a12` is `a158335` cherry-picked onto `dev` at `d8fc19f`; neither
 was pushed). Line numbers refer to that copy. How each point was handled: [README.md](README.md#the-second-reviews-points-and-their-changes).
 
-Reviewer: independent agent, 2026-12-15. Level: UNIT and THEORETICAL only (cloud container; no VM, no PC).
+Reviewer: independent, 2026-12-15. Level: UNIT and THEORETICAL only (cloud container; no VM, no PC).
 Nothing in the repository was changed. Planted faults were made in copies under the review's own scratch folder.
 
 (Written as the review goes; the verdict is at the end.)
@@ -69,7 +69,7 @@ starts (chosen in the boot menu, `rpm-ostree rollback`, or greenboot's automatic
 the new `ExecStartPre=-/usr/bin/systemctl stop uupd.timer`, and then fails (the program folder in the shared `/var` is gone), at
 every start. The daily update is then off on that deployment, silently.
 The way in is real: `start()` (`:265`) checks `uupd.service` and `rpm-ostreed-automatic.service`, but not `uupd-manual.service`
-(Bazzite's updater app; the image has drop-ins for it) and not an rpm-ostree transaction in progress, so an update the owner started
+(Bazzite's updater app; the image has drop-ins for it) and not an rpm-ostree transaction in progress, so an update the maintainer started
 in the updater app shortly before can stage during N-08a or the first start.
 Fix: add `ConditionPathExists=/var/lib/tgos-restart-tests/program/lab/suite/physical_restarts.py` to `[Unit]` (without that file
 the program cannot run anyway, so this costs nothing, and a stale unit then does nothing); in `start()` also refuse while
@@ -129,7 +129,7 @@ Fix: decide `changed_start()` once in `finish()`; when a restart follows, `remov
 and does not start the timer (it is enabled and starts by itself at the next start).
 
 **L5. S2: when `leave()`'s restart fails, the summary still says the PC restarts once more, and only the journal says otherwise.**
-`:239-240`, `:179-181`. The owner then logs in to a changed start that the summary calls handled. Fix: append the failure to
+`:239-240`, `:179-181`. The maintainer then logs in to a changed start that the summary calls handled. Fix: append the failure to
 `summary.txt`/`summary.json`. In the guide, one sentence covers this, S5 and a timed-out `ExecStartPre`: "Before you start a game,
 check that `tgos status` (or the dashboard) says met; if it does not, restart once." Every changed start is `not_met` by design.
 
@@ -155,7 +155,7 @@ Fix: return the first try's reason with the result and add it to `observed` ("ne
   (S2, S6), not in S5; update the wording.
 - Hand-off S3 row: "no ordering cycle ... read in systemd's units": right for upstream v257 to main (checked here, with
   `systemd-analyze`), but name the level (THEORETICAL/UNIT) and say that Fedora's and Bazzite's units were not read.
-- The guide does not tell the owner where `warn()` writes (`journalctl -t tgos-restart-tests`), nor what to do after closing the
+- The guide does not tell the maintainer where `warn()` writes (`journalctl -t tgos-restart-tests`), nor what to do after closing the
   terminal before the first restart ("restart once before you start a game").
 
 **L9. Test hygiene.**

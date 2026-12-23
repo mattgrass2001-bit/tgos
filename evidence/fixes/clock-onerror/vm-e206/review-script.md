@@ -1,6 +1,6 @@
 # Review of e206.sh before its first run (2026-12-15)
 
-One reviewer read the script, the Anaconda 45.30 sources of the ISO's installer image and the lab's scripts, read-only; a second agent tried
+One reviewer read the script, the Anaconda 45.30 sources of the ISO's installer image and the lab's scripts, read-only; a second reviewer tried
 to refute each finding. 4 findings: 3 confirmed and changed before the run, 1 refuted (a nit; its mark was added anyway).
 
 | # | Severity | Finding | Verifier | Change |

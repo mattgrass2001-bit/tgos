@@ -3,7 +3,7 @@
 The harness starts only what it is told to start, in its own process group, and stops only that group. It never
 restarts the machine, never touches a game's own files, and removes only the shader-cache directories it made
 itself (a marker file proves that). A run with a memory cap that the machine cannot apply is refused, not run
-uncapped: the project owner's rule is that work on his PC stays within 8 GB.
+uncapped: the project's rule is that work on the development PC stays within 8 GB.
 """
 from __future__ import annotations
 
@@ -200,7 +200,7 @@ def plan_cap(requested: int | None, ambient: int | None, *, which=None, run=None
     run = run or subprocess.run
     if not which("systemd-run"):
         raise CapError(f"cannot cap memory at {requested} bytes: systemd-run is not here. Run it where it is, "
-                       "or pass --memory-max none if this machine is not the owner's PC")
+                       "or pass --memory-max none if this machine is not the development PC")
     prefix = ["systemd-run", "--user", "--scope", "--quiet", "-p", f"MemoryMax={requested}", "-p", "MemorySwapMax=0", "--"]
     # a trial: start a shell in such a scope and read back the limit that the kernel holds for it
     probe = 'cat "/sys/fs/cgroup$(sed -n s/^0:://p /proc/self/cgroup)/memory.max"'

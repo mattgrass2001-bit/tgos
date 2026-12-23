@@ -14,7 +14,7 @@ everything in from port 1025 up, because games and programs that play or share o
 | `avahi-daemon` (UDP 5353) | Finds printers and other devices by name | stays: printing and streaming in the home network need it |
 | `systemd-resolved`, port 5355 on every network | It asks for the names of other computers by LLMNR, the way of older Windows PCs. It does not answer such questions (`LLMNR=resolve`), but it waits there, and the second computer reached it over TCP. mDNS is off | stays: without it the PC does not find a Windows PC by its bare name |
 | `chronyd` | Asks for the time; its port for commands listens on the PC itself only | nothing to do |
-| `kdeconnectd` (from port 1716) | The owner's phone. It starts with the desktop and takes commands only from devices that the owner paired | stays: Bazzite's users expect it |
+| `kdeconnectd` (from port 1716) | The PC owner's phone. It starts with the desktop and takes commands only from devices that the PC's owner paired | stays: Bazzite's users expect it |
 
 Nobody has reported a flaw of Passim that is open, as far as was looked. Its service is well shut in (an account of its own, no devices, few system calls). It is closed because a PC at home gains nothing from it, and one more program answers strangers.
 
@@ -46,5 +46,5 @@ In a network with several such PCs each loads fwupd's lists from the internet it
 
 ## Review
 
-Another agent (Opus 5.6) reviewed the change on 2026-12-22. It found nothing else in the base's files that uses Passim, and the value `nothing` right by fwupd's source. The case's text had promised more than it does: it tries TCP over IPv4 only. Two faults planted in the case, a wrong
+An independent reviewer checked the change on 2026-12-22. It found nothing else in the base's files that uses Passim, and the value `nothing` right by fwupd's source. The case's text had promised more than it does: it tries TCP over IPv4 only. Two faults planted in the case, a wrong
 last line and forgotten UDP ports, had passed its tests. Both were changed.

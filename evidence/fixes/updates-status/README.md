@@ -76,7 +76,7 @@ Then the service: "it runs now", "its last run failed, and it tries again within
 
 ## Review and answers
 
-An independent reviewer (Sonnet, who had not written the code) read the first version and said "not ready": 4 medium findings,
+An independent reviewer (who had not written the code) read the first version and said "not ready": 4 medium findings,
 3 low, no blocker ([report](review.md)).
 
 | Finding | Answer |

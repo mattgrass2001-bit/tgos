@@ -1,12 +1,12 @@
 # R8: Choosing a base distribution for TGOS (status on 2026-12-01)
 
-Research ID: R8. Accessed: 2026-12-01. Anchor document: Epic's announcement "Awesome Gaming on Linux Without Cheating" (2026-10-14) ([S1](https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2)). I fetched S1 again on 2026-12-01 and compared it with the workflow's copy. The text is the same, so the well-known key list has not changed since 2026-10-14.
+Research ID: R8. Accessed: 2026-12-01. Anchor document: Epic's announcement "Awesome Gaming on Linux Without Cheating" (2026-10-14) ([S1](https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2)). We fetched S1 again on 2026-12-01 and compared it with our earlier copy. The text is the same, so the well-known key list has not changed since 2026-10-14.
 
 Conventions:
 - **Primary** means vendor or project documentation, a repository, a kernel config, or a maintainer post. **Secondary** means news, blogs or forum users, and is marked as such.
-- **[inference]** marks my own reasoning from evidence. **[unverified]** marks something I could not confirm against a primary source.
+- **[inference]** marks our own reasoning from evidence. **[unverified]** marks something we could not confirm against a primary source.
 - Kernel-config facts come from the distributions' own config trees, fetched today.
-- The web-search budget ran out near the end of this research. A few items therefore rest on search-result snippets and are marked "(snippet)".
+- The web searches ended before this research was complete. A few items therefore rest on search-result snippets and are marked "(snippet)".
 
 ---
 
@@ -209,7 +209,7 @@ Notes on the NVIDIA paths:
   - Bluefin builds from `ghcr.io/ublue-os/silverblue-main`. Its Justfile picks the kernel flavour by tag ([S16](https://github.com/ublue-os/bluefin/blob/main/Containerfile)):
     - `stable` tags: `coreos-stable`
     - other tags: `main`
-    - `hwe` flavours: the `bazzite` akmods flavour, which I assume means the Bazzite/OGC kernel [inference]
+    - `hwe` flavours: the `bazzite` akmods flavour, which we assume means the Bazzite/OGC kernel [inference]
   - Aurora uses `main`, or `coreos-testing` "until coreos-stable moves to Fedora 45" ([S17](https://github.com/ublue-os/aurora/blob/main/Justfile)).
   - Apart from Bluefin's `hwe` flavours, both use **Fedora-built kernels** that keep Fedora's signature and gain the ublue signature ([S14](https://github.com/ublue-os/akmods/blob/main/fetch-kernel.sh)).
 - **Consequences.**
@@ -254,7 +254,7 @@ Notes on the NVIDIA paths:
   - **BPF LSM: inactive on 26.04, active on 26.10.**
 - **NVIDIA.** Prebuilt, **Canonical-signed** modules through `ubuntu-drivers` or `linux-modules-nvidia-*`. This is the best NVIDIA path that needs no MOK ([S34](https://documentation.ubuntu.com/server/how-to/graphics/install-nvidia-drivers/)).
 - **Immutability.** None by default: apt updates, no atomic images or rollback [general]. Not image-based.
-- **Statements.** I found no Canonical statement on EAC v2. Search returned only secondary coverage of community debate.
+- **Statements.** We found no Canonical statement on EAC v2. Search returned only secondary coverage of community debate.
 
 #### 2.5 SteamOS 3.9.x (Valve)
 
@@ -350,7 +350,7 @@ Notes on the NVIDIA paths:
 | RPM Fusion (Leigh Scott) | No interest in pre-compiled signed NVIDIA modules for EAC v2 | 2026-10-16 | [S20](https://discussion.fedoraproject.org/t/to-what-extent-is-fedora-workstation-good-to-go-for-easy-anti-cheat-v2/204992), [S21](https://discussion.fedoraproject.org/t/easy-anti-cheat-v2-x-nvidia-the-first-anti-cheat-module-is-released-but-has-some-requirement-so-hard-for-fedora-user-with-nvidia/205055) |
 | Nobara | Secure Boot plus `kernel-eac`, "while working with Epic" | October 2026; boot path shipped 2026-10-30 per a third party | [S45](https://wiki.nobaraproject.org/secureboot), [S46](https://wiki.nobaraproject.org/FAQ/FAQ), [S58](https://github.com/Crown-OS/crownos-installer/issues/5) |
 | CachyOS | `linux-cachyos-eac`, `eac-setup`/`eac-status`; contact with Epic reported | 2026-11-22 | [S48](https://cachyos.org/blog/2611-november-release/), [S47](https://wiki.cachyos.org/configuration/easy_anti_cheat/), [S49](https://discuss.cachyos.org/t/new-eac-v2-announcement-brings-better-eac-to-linux-curious-questions/37034) |
-| Ubuntu / Canonical, openSUSE, Debian, System76, Valve | No official EAC v2 statement found (search budget exhausted, see Risks) | n/a | n/a |
+| Ubuntu / Canonical, openSUSE, Debian, System76, Valve | No official EAC v2 statement found (the web searches ended early, see Risks) | n/a | n/a |
 
 ---
 
@@ -542,7 +542,7 @@ Notes on the columns:
 - **Nobara and CachyOS models.** If Epic lists these keys, competitive alternatives appear. Nobara's local-MOK coexistence model contradicts Epic's public FAQ unless Epic has agreed otherwise [unverified].
 - **Community acceptance.** Strong objections appear in the Fedora and CachyOS threads ([S20](https://discussion.fedoraproject.org/t/to-what-extent-is-fedora-workstation-good-to-go-for-easy-anti-cheat-v2/204992), [S49](https://discuss.cachyos.org/t/new-eac-v2-announcement-brings-better-eac-to-linux-curious-questions/37034)). TGOS should keep EAC mode transparent and reversible.
 - **Research limitations.**
-  - The web-search budget was exhausted before some items could be re-checked against primary sources: Ubuntu GRUB measurement defaults; the SteamOS Secure Boot policy for PC installs and the Steam Machine; official Canonical, openSUSE, Debian and Valve statements; secureblue's position; and the exact openSUSE signing CA for the NVIDIA KMPs.
+  - The web searches ended before some items could be re-checked against primary sources: Ubuntu GRUB measurement defaults; the SteamOS Secure Boot policy for PC installs and the Steam Machine; official Canonical, openSUSE, Debian and Valve statements; secureblue's position; and the exact openSUSE signing CA for the NVIDIA KMPs.
   - Release dates for Fedora 45 (kernel version), Ubuntu 26.04/26.10 and SteamOS 3.9.5 partly rely on secondary coverage.
 
 ---

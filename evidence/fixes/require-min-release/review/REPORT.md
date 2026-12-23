@@ -1,9 +1,9 @@
 # Review: `--require-min-release` (wip/require-min-release)
 
-Tests: `test_verify_result_release.py` and `test_verify_result_require.py`: 110 passed. I edited nothing. I also probed `_release_floor_problem` directly with odd inputs.
+Tests: `test_verify_result_release.py` and `test_verify_result_require.py`: 110 passed. We edited nothing. We also probed `_release_floor_problem` directly with odd inputs.
 
 ## Verdict
-I found no way to make a result pass the floor when it should not. There are no high findings. The medium findings are a rule that is easy to over-read, a test gap, and missing records. `src/tgos/cli.py` line numbers are from the working tree.
+We found no way to make a result pass the floor when it should not. There are no high findings. The medium findings are a rule that is easy to over-read, a test gap, and missing records. `src/tgos/cli.py` line numbers are from the working tree.
 
 ## What I tried and found sound
 - **Release names.** `RELEASE.fullmatch` uses explicit `[0-9]`, so there are no Unicode digits. There is no trailing-newline hole, because `"0.1.9\n"` is rejected (probed). Leading zeros, spaces, `v`, suffixes and `"0.1"` are all rejected.
@@ -32,12 +32,12 @@ Two consequences:
 Every positive case lists the latest release last, or alone. A mutation that takes `releases[-1]`, or `releases[0]` for the older-but-fine direction, would pass nearly everything. Add `(["0.1.9", "0.1.8"], "0.1.9")` as accepted and `(["0.1.8", "0.1.7"], "0.1.9")` as refused. Also add `["dev", "0.1.8"]` refused and `["0.1.9", {"x": 1}]` accepted (junk next to a valid name is ignored). Right now the junk-name test covers only all-junk lists, plus `["0.1.9", "dev"]` accepted.
 
 ### MEDIUM-3: Records missing (CLAUDE.md "Record it")
-The diff and docstrings cite D-131 and E-266. `grep` finds no `require-min-release` in `docs/`, `README.md` or `DEVELOPMENT.md`, and there is no D-131 or E-266 row yet. An untracked `evidence/fixes/require-min-release/` exists; I did not read it. The change also needs:
+The diff and docstrings cite D-131 and E-266. `grep` finds no `require-min-release` in `docs/`, `README.md` or `DEVELOPMENT.md`, and there is no D-131 or E-266 row yet. An untracked `evidence/fixes/require-min-release/` exists; we did not read it. The change also needs:
 - a `docs/decisions.md` record, which should state the any-listed-release rule from MEDIUM-1;
 - a `DEVELOPMENT.md` section 4 row;
 - the `docs/status.md` wording;
 - a threat-model note on the BYOVK rollback, saying that withdrawal covers only verifiers that update their list;
-- confirmation that these numbers come from this thread's coordinator block.
+- confirmation that these numbers come from this work's number block.
 
 The docstring says the tests FAIL on dev ea38a34, which is fine for the option test. Also show that the floor tests fail on old code with no argparse shortcut; "argparse exits 2" would make every test fail trivially, including those that expect 2. So show one case that fails for a real logic reason, for example by temporarily making `max` into `min`.
 
@@ -54,6 +54,6 @@ With `--require-pass K-10 --require-min-release X` and a K-10 present twice, the
 `cmd_verify_result` prints "cannot check FILE: --require-min-release …" and exits 2. That matches `--require-pass`, so it is consistent. Nothing to fix.
 
 ## Unsure
-- I did not run the full test suite or the link check; only the two files named. The new help text and any doc edits should go through `tools/linkcheck.py`.
-- I did not check whether the real `boot-files.json` has any entry with more than one release name today. If none has, the any-listed-release rule is untested against real data; the real-verifier test covers 0.1.8 only (VIRTUAL vectors, so the evidence level should say so).
+- We did not run the full test suite or the link check; only the two files named. The new help text and any doc edits should go through `tools/linkcheck.py`.
+- We did not check whether the real `boot-files.json` has any entry with more than one release name today. If none has, the any-listed-release rule is untested against real data; the real-verifier test covers 0.1.8 only (VIRTUAL vectors, so the evidence level should say so).
 - Whether `matched.releases` is ever sorted or de-duplicated by the producer does not matter to the code, which sorts and takes the maximum itself.

@@ -66,7 +66,7 @@ upstream's own test on a VM.
 stay without a full way back: GRUB fell back from an update that added the first package, and an update that is an image again
 after added packages and fails its check. That would be a second report.
 
-## If the owner wants to send it
+## Before sending it
 
 - A pull request starts upstream's own checks; a maintainer can start the tests on VMs, which would be the first real restart.
 - To: a pull request at `fedora-iot/greenboot-rs`; the message already names issue 261. Look first whether somebody was faster: on

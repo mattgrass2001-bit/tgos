@@ -31,7 +31,7 @@ What they confirmed, and what changed:
 | The records said Proton games outside Steam "often" lack an inhibitor; Heroic and Lutris hold one, and Steam does for any controller activity it sees | Records say who holds the screen awake and who is left; impact lowered to "low to medium" |
 | The records said Plasma 6.6 had not fixed it "and in 6.7.1 and later" it is part of a switch; the plugin was on in 6.7.0 only | Corrected; the base pinned for 0.1.8 (Plasma 6.8.4) named |
 | The records called this item (then numbered 15) PHYSICAL and said KWin's idle reset could not be seen | The item is UNIT with the service tried on the PC; `idle-watch.py` shows KWin's idle notifications resuming at each call (PHYSICAL) |
-| A detail of the owner's own settings was in the records | Removed |
+| A detail of private settings was in the records | Removed |
 | Two base rules found in the sweep were recorded only in passing | KI-83 and KI-84, [record](../../physical/base-input-access-2026-12-15.md) |
 | VRR note: "worst on OLED" was in neither source; the change was also in 6.3.6 | Corrected |
 
@@ -39,7 +39,7 @@ A second check of the fixed version (one verifier, the same day) found the name 
 the kernel's `struct hid_driver` calls it `hid-steam`, read in this PC's module), so the 2015 Steam Controller would still have been opened;
 five gaps in the tests (joystick buttons without axes, the wheel, pedal and rudder axes, a late loop giving `select` a negative timeout, garbage
 in sysfs, pointer motion on the open file); a wider list of controllers left out (the Steam Deck's controls, the Wii U Pro Controller, the
-Balance Board); and two more details of the owner's setup in the records. All were fixed or removed. It ran the fixed helper on the PC with all
+Balance Board); and two more details of the private setup in the records. All were fixed or removed. It ran the fixed helper on the PC with all
 of the unit's limits in effect (`cpu.max 20000 100000`, `pids.max 8`, `memory.max 96M`, umask 0077, no new privileges, seccomp) and got the
 expected four calls. The tests then caught 50 of 50 planted faults.
 

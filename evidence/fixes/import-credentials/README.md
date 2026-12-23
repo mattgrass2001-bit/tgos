@@ -1,7 +1,7 @@
 # E-241: the protected entry imports no system credentials (KI-146)
 
 Level: UNIT, in a cloud container, 2026-12-16. Decision: [D-122](../../../docs/decisions.md#d-122). Known issue:
-[KI-146](../../../docs/known-issues.md). Asked for by the release thread after the review of E-240 (RV40-7).
+[KI-146](../../../docs/known-issues.md). Asked for by the release review after the review of E-240 (RV40-7).
 **[UNTESTED]** in a booted VM and on a real PC: the lab case E-242 (below) is queued. *Later, 2026-12-16:* run in a lab VM (E-242,
 VIRTUAL, [record](vm-e242/README.md)): the protected entry imported no credential, the General entry did, and both update paths put
 the word on the new protected entry only; on rpm-ostree's path TGOS's kernel-parameter step logged a wrong "went away" message.
@@ -61,9 +61,9 @@ main branch. Recorded: RV41-1 (in a VM with vsock, `systemd-ssh-generator` adds 
 such a boot is never `met`), RV41-4 (the base image's own units were not listed: the lab case checks them), RV41-8 (KI-146
 stays open until the absence counts).
 
-## Lab case E-242 (VIRTUAL, for the release thread)
+## Lab case E-242 (VIRTUAL, for the release work)
 
-On a 0.1.9 dev image that has this change, in a VM with swtpm, one VM at a time, within the owner's 8 GB limit:
+On a 0.1.9 dev image that has this change, in a VM with swtpm, one VM at a time, within the 8 GB limit:
 
 1. Build a harmless unit as a credential, for example
    `-smbios type=11,value=io.systemd.credential.binary:systemd.extra-unit.tgos-cred-probe.service=<base64>`, where the

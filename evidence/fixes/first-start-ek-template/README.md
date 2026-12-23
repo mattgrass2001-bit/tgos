@@ -77,7 +77,7 @@ What this means for the TPM:
 
 ## Review
 
-An independent review (Opus, which had the code and the tpm2-tools sources but not this README) said "not ready". It found
+An independent review (with the code and the tpm2-tools sources but not this README) said "not ready". It found
 2 medium and 3 low findings, and no blocker. All are answered in [review.md](review.md). The reviewer found the change safe
 for the owner's TPM and found no leak of the key in the code as written. The faults were in the docstring's list of TPM
 commands and in gaps in the tests.

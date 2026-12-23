@@ -1,7 +1,7 @@
 """Policy honesty, round 3: each check says what it proved and on which basis (review verifier-1, verifier-5, policy-3).
 
 Genuine data: tests/vectors/fc45-generic (Fedora 45, shim -> GRUB, OVMF Secure Boot, swtpm vTPM) and fc45-uki. Protected
-boots are built from the genuine GRUB vector the way tests/test_ima_seal.py and the round-2 prover build them (GRUB's two
+boots are built from the genuine GRUB vector the way tests/test_ima_seal.py and the round-2 tester build them (GRUB's two
 PCR 8 measurements redone with recomputed digests, IMA boot_aggregate and PCR 10 consistent with the log), and the
 end-to-end tests drive the REAL Verifier with a simulated TPM whose EK chains to a VIRTUAL test anchor.
 
@@ -393,7 +393,7 @@ def test_e2e_protected_boot_is_met_on_virtual_tpm_with_honest_bases(harness):
 
 
 def _tgos_runtime(vm: str) -> dict:
-    """What the lead captured on the TGOS VM (runtime.txt: kernel, /proc/cmdline, lockdown, LSMs) - nothing else."""
+    """What was captured on the TGOS VM (runtime.txt: kernel, /proc/cmdline, lockdown, LSMs) - nothing else."""
     lines = (seal.VEC / vm / "runtime.txt").read_text().splitlines()
     return {"kernel_release": lines[0], "proc_cmdline": lines[1], "lsm": lines[3].split(","),
             "lockdown": next((w.strip("[]") for w in lines[2].split() if w.startswith("[")), None)}

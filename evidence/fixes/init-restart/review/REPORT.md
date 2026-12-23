@@ -1,4 +1,4 @@
-# Independent review of E-372 (Sonnet, 2026-12-22)
+# Independent review of E-372 (2026-12-22)
 
 A reviewer that did not write the change read the diff, the script, its unit, the tests, KI-152, D-115 and D-129, and ran
 the tests and mutated copies of the unit in a scratch copy. It found nothing high. Its findings and what was done:
@@ -11,7 +11,7 @@ the tests and mutated copies of the unit in a scratch copy. It found nothing hig
 | RE372-4 | medium | Nothing tested what makes the restart come before the switch: emptying `Before=`, `ExecStart=-...` or `Type=simple` left all tests passing. | New test `test_the_measuring_unit_ends_before_the_switch_and_its_failure_counts` (oneshot, the exact `ExecStart=`, `Before=` both targets, the `add-wants initrd.target` line); four planted faults for these. |
 | RE372-5 | low | The script said the VM waited "until the power button"; the lab record says 15 minutes. | Fixed. |
 | RE372-6 | low | D-129's status left out the one `unpinned:rawio-holder` start of the same build. | Added, with E-370 and KI-153. |
-| RE372-7 | low | D-129 said "The 0.1.9 release notes say so", but no notes exist yet. | Now: the release thread keeps a line for the 0.1.9 notes. |
+| RE372-7 | low | D-129 said "The 0.1.9 release notes say so", but no notes exist yet. | Now: a line is kept for the 0.1.9 notes. |
 | RE372-8 | low | A wrong finding now restarts every protected start instead of only marking it. | Written in KI-152, with the build's `init_link_problems` check and the lab's good starts. |
 
 What the reviewer checked and found right: the ordering (initrd.target waits for the unit; `initrd-cleanup.service`, which

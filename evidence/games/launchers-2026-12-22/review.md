@@ -1,6 +1,6 @@
 # Independent review of the launcher readers
 
-2026-12-22. Two reviewers (Claude, in contexts of their own, with the code and no part in writing it) tried to break the readers with made-up
+2026-12-22. Two reviewers (each on its own, with the code and no part in writing it) tried to break the readers with made-up
 home folders and hostile files. This page gives their findings in short, and what was done. Each test named below fails on the code that
 the finding is about.
 

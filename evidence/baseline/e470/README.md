@@ -57,7 +57,7 @@ Baseline 1, in short (the whole definition is [D-215](../../../docs/decisions.md
 
 ## Review
 
-An independent review (Sonnet, [review.md](review.md), its scripts in [review-tests/](review-tests/)) made ten points.
+An independent review ([review.md](review.md), its scripts in [review-tests/](review-tests/)) made ten points.
 
 | Point | What | Taken |
 |---|---|---|

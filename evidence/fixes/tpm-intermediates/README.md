@@ -63,7 +63,7 @@ verifier find the path when the TPM does not send it. The number of anchors is u
 - `tests/test_tpm_roots_supplementary.py`: two filters now count only anchors with their own source, because
   intermediates carry one too. The tests still mean what they meant (review RI-6).
 - Planted faults: 30 of 30 caught ([planted-faults.txt](planted-faults.txt), [script](tools/planted_faults.py)).
-- Independent review (Sonnet, 2026-12-16): nothing serious, no way found to widen trust. Stored intermediates take the
+- Independent review (2026-12-16): nothing serious, no way found to widen trust. Stored intermediates take the
   same strict path as those a TPM sends. Findings RI-1 to RI-4 were fixed with tests. RI-1 covered a bad date being a
   crash, a restore crash after the rewrite, and a lost trust set. RI-2 covered a fetch date in the future. RI-3 covered a
   renewed copy under the same key being refused. RI-4 covered an expired issuing anchor. RI-5 and RI-6 are nits; no

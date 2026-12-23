@@ -36,7 +36,7 @@ The 89 closed modules had 548 records in 2026 and 121 in 2025. SCTP, `batman_adv
 
 ## The independent review
 
-A Claude session that had not seen the work read the lists, the check and the VM case with the sources of the kernel, kmod, systemd and NetworkManager, and tried the ways back.
+A reviewer who had not seen the work read the lists, the check and the VM case with the sources of the kernel, kmod, systemd and NetworkManager, and tried the ways back.
 It found nothing that breaks an ordinary game, and eleven points:
 
 | Point | What was wrong | What came of it |

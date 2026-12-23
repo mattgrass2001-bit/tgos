@@ -1,6 +1,6 @@
 # Draft: Xwayland aborted by radeonsi on a rejected submission (KI-82)
 
-**Status: draft, not filed.** For the owner to file, or not. See [README.md](README.md).
+**Status: draft, not filed.** Whether to file it is not decided. See [README.md](README.md).
 
 **Changed on 2026-12-22:**
 

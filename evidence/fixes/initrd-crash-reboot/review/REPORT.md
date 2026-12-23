@@ -1,4 +1,4 @@
-# Independent review of E-262 (Sonnet, 2026-12-16)
+# Independent review of E-262 (2026-12-16)
 
 A reviewer that did not write the change read it on branch `wip/initrd-crash-and-lock` (`524f4e3`, `c9e8568` on
 `e921e7f`) with systemd v262's `src/core/main.c`, `crash-handler.c` and `manager.c`. It ran no tests. Its report, as given

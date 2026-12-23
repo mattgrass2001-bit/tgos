@@ -330,7 +330,7 @@ def _first_token(problem: str) -> str:
 
 
 def _boot_remediation(problem: str) -> str | None:
-    """measured.boot_problem_remediation (review FF3-9 interface, owned by the boot-path engineer) when it exists."""
+    """measured.boot_problem_remediation (review FF3-9) when it exists."""
     from . import measured
     fn = getattr(measured, "boot_problem_remediation", None)
     if fn is None or not isinstance(problem, str):
@@ -343,8 +343,8 @@ def _boot_remediation(problem: str) -> str | None:
 
 
 def _device_authority_warning(mb, wk) -> str | None:
-    """SB-2's disclosure of SPDM device authorities (review FF3-8): measured.device_authority_warning() (boot-path
-    engineer). Should it be missing or fail while the log has device authorities, a generic text still discloses them -
+    """SB-2's disclosure of SPDM device authorities (review FF3-8): measured.device_authority_warning().
+    Should it be missing or fail while the log has device authorities, a generic text still discloses them -
     a lookup problem must never hide them."""
     from . import measured
     auths = list(getattr(mb, "device_authorities", None) or [])
@@ -366,7 +366,7 @@ def _device_authority_warning(mb, wk) -> str | None:
 
 def _boot_path_summary(bp) -> str:
     """The accepted boot path with its PCR 4 event numbers, from the places measured.tgos_boot_path() found (review P-MM:
-    never mb.boot_apps[1], which is MokManager when a MOK request was pending). BootPath.summary (boot-path engineer)
+    never mb.boot_apps[1], which is MokManager when a MOK request was pending). BootPath.summary
     when it has one, else built from shim_app/mokmanager/grub_app/kernel; '' if the path is incomplete."""
     s = getattr(bp, "summary", None)
     if isinstance(s, str) and s:
@@ -380,7 +380,7 @@ def _boot_path_summary(bp) -> str:
 
 
 def _k6_seal_findings(cmd: kcmd.KernelCmdline) -> list[str]:
-    """The measured.ima_seal_params() findings (boot-path engineer's classification) that count in K-6.
+    """The measured.ima_seal_params() findings that count in K-6.
 
     On every line: what keeps IMA from extending PCR 10 or weakens its seal (disables, weakens), and - review DV-R02 - every
     initcall_blacklist= finding of protected_only:
@@ -404,7 +404,7 @@ def _k6_seal_findings(cmd: kcmd.KernelCmdline) -> list[str]:
 
 def _kexec_sysctl_blocked(cmd: kcmd.KernelCmdline | None) -> list[str]:
     """Review DV-R02: the measured initcall_blacklist= entries that keep /proc/sys/kernel/kexec_load_disabled from being
-    registered: kcmd.kexec_sysctl_blocked() and whatever measured.blocked_sysctls() (the boot-path engineer's table of
+    registered: kcmd.kexec_sysctl_blocked() and whatever measured.blocked_sysctls() (the table of
     measured sysctls and the initcalls that register them) names. The table can only add: K-4 does not depend on it."""
     from . import measured
     fn = getattr(measured, "blocked_sysctls", None)
@@ -1160,7 +1160,7 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
         cmdline_problems = kcmd.integrity_problems(mb.kernel_cmdline)  # policy-1/6: malformed, bootconfig, unclean line
         problems += cmdline_problems
         queue += [("cmdline", p) for p in cmdline_problems]
-        # Round 3 (prover residual "IMA never extended PCR 10"): anchors that hold without the IMA seal. A GRUB kernel
+        # Round 3 (tester residual "IMA never extended PCR 10"): anchors that hold without the IMA seal. A GRUB kernel
         # load in PCR 8 must be backed by the TPM-bound PCR 4 path shim -> allowlisted GRUB -> one kernel (and by GRUB's
         # PCR 9 file measurements: labels only), and the measured line must not keep IMA from extending PCR 10.
         from .measured import grub_allowlist_for, ima_seal_params, tgos_boot_path
@@ -1371,7 +1371,7 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
         # anywhere in PCR 7 (firmware logs each authority once, so an option ROM verified first by the same CA
         # carries it). Option-ROM-only authorities are not boot-path authorities (policy-9).
         #
-        # Round 3 (prover residual "IMA never extended PCR 10"): both anchors below are TPM-bound without IMA.
+        # Round 3 (tester residual "IMA never extended PCR 10"): both anchors below are TPM-bound without IMA.
         #  * PCR 4: TGOS accepts exactly one path, shim -> allowlisted GRUB build -> one kernel (measured.tgos_boot_path):
         #    a kernel or UKI that shim started directly is the second application, and root can only append after it.
         #  * PCR 7 order: firmware logs its 'db' authority when it verifies shim (LoadImage, before shim runs); shim's

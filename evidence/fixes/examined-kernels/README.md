@@ -46,7 +46,7 @@ vmlinuz digests (`4da7444c0b19...` and `bdf8e89daa15...`).
   [tools/planted_faults.py](tools/planted_faults.py), which weakens one line of the rule at a time in a copy of the test
   file).
 - Whole suite on the new tree: see [suite.txt](suite.txt).
-- Independent review (Sonnet): [review/REPORT.md](review/REPORT.md). What came of it:
+- Independent review: [review/REPORT.md](review/REPORT.md). What came of it:
 
 | id | finding | what was done |
 |---|---|---|

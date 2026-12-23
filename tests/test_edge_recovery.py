@@ -1,6 +1,6 @@
 """Broken versions, power cuts and choices in the boot menu, in every order (E-352, D-176, KI-207 to KI-209).
 
-The owner's list of edge cases for 1.0 puts it so: test combinations of failures. The automatic way back is made of three parts that do
+The list of edge cases for 1.0 puts it so: test combinations of failures. The automatic way back is made of three parts that do
 not know of each other (GRUB's count, greenboot's check, `tgos-failed-updates`), each with several writes to the disk, and the power can
 go between any two of them. `walk` (tests/softboot.py) goes through every state that they can leave behind. UNIT: a simulation of GRUB
 and greenboot by their sources around the real `tgos-failed-updates`.
@@ -111,7 +111,7 @@ def test_two_versions_that_fail_the_check_and_an_update(kind):
 
 @pytest.mark.parametrize("kind", ["ok", *BROKEN])
 def test_an_update_that_turns_bad_and_another_one_after_it(kind):
-    """The release thread's finding W-1 (review of PR 216): the older version is gone, the running one never passed the check, and the update
+    """The release review's finding W-1 (review of PR 216): the older version is gone, the running one never passed the check, and the update
     after it never starts. The PC comes to rest in the one that can be used."""
     states, bad, worst = walk({"A": "ok", "O": "ok", "N": "dies", "M": kind}, ["A", "O"], ["N", "M"], turns={"N": "dies"}, cuts=2, failing_writes=False)
     assert not bad, told(bad)
@@ -131,7 +131,7 @@ def test_without_a_choice_in_the_boot_menu_there_is_no_exception(kinds, menu, up
 @pytest.mark.parametrize("bootc_silent", [False, True])
 @pytest.mark.parametrize("first", ["ok", *BROKEN])
 def test_the_first_entry_gets_its_turn_when_nothing_says_that_it_does_not_work(first, bootc_silent):
-    """The release thread's finding R219-1: the boot menu was turned round, and the power went before the ended count was cleared. GRUB then
+    """The release review's finding R219-1: the boot menu was turned round, and the power went before the ended count was cleared. GRUB then
     started the second entry at every start. When that one fails the check, the working version never ran again."""
     pc = PC({"A": first, "N": "fails"}, ["A", "N"], {COUNT: "-1", SUCCESS: "0"})
     pc.bootc_silent = bootc_silent

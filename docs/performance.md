@@ -198,14 +198,14 @@ the delivered 0.1.6 ISO installed by hand in a VM, [record](../evidence/M5/0.1.6
 (0.1.5 does not know TGOS's key, so only HTTPS protected this one download). After the restart 0.1.6 followed `stable`
 under its signature rule, and a signature that matches no key of the PC was refused (30 checks passed,
 [log](../evidence/M5/0.1.6/github-update.txt), DEVELOPMENT.md E-056). Then the hand-installed 0.1.6 was used by hand
-again, with the packages public (VIRTUAL, mouse and keyboard only; the operator was the project's AI assistant, not
-a human tester; [record](../evidence/M5/0.1.6/by-hand-public/README.md)). In its desktop, `ujust tgos-updates hold`
+again, with the packages public (VIRTUAL, mouse and keyboard only; [automated input](overview.md#method), no
+human tester; [record](../evidence/M5/0.1.6/by-hand-public/README.md)). In its desktop, `ujust tgos-updates hold`
 and its end (`ujust tgos-updates`) worked, each with the desktop's password window. The updater app's "Start update"
 asked `stable` on GitHub, found nothing new and ended with exit code 0. Later that day GitHub signed 0.1.7, and since
 11:23 CST `stable` is 0.1.7 ([record](../evidence/M4/0.1.7/github-publish.txt)). Then a 0.1.6, installed from its lab
 ISO, found 0.1.7 by itself, in a lab VM (VIRTUAL, commands over ssh as root, DEVELOPMENT.md E-059). There was no switch,
 no helper and no other command: only its daily update service ran (`uupd.service`, which `uupd.timer` starts every day
-at 04:00; the operator started it at once over ssh instead of waiting). It loaded 0.1.7 from GitHub under the signature rule.
+at 04:00; it was started at once over ssh instead of waiting). It loaded 0.1.7 from GitHub under the signature rule.
 After the restart 0.1.7 followed `stable` under its rule, and the verdict was met on a virtual TPM (33 checks passed,
 [log](../evidence/M5/0.1.7/github-update.txt)). On that PC, `ujust tgos-updates nvidia` then loaded the NVIDIA image of
 0.1.7 from GitHub under the rule, and `ujust tgos-updates desktop` brought the desktop image back (VIRTUAL, over ssh as
