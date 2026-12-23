@@ -64,8 +64,9 @@ Files (each is listed with its SHA-256 in SHA256SUMS; `sha256sum -c SHA256SUMS`)
   attester.json     the runtime facts and agent name the attester reported. The TPM binds none of them
 
 What these files cannot show: that a TPM made the quote. A software key that signs a quote of its own making, under the
-name of a real EK, gives files that pass every step above. Only a credential activation ties the attestation key to the
-EK's TPM (TPM2_MakeCredential to ek.pub with the AK's name, in a session your verifier runs; protocol §4), and only the EK
+name of a real EK, gives files that pass every step above. Only a credential activation and a key proof tie the attestation
+key to the EK's TPM (TPM2_MakeCredential to ek.pub with the AK's name, and TPM2_Certify with keys of your own, in a session your verifier runs; protocol §4. On a TPM
+with CVE-2026-6726 the first alone does not), and only the EK
 certificate's chain to roots you trust ties the EK to a TPM maker. The data of each firmware event is not checked against
 its digest either: TGOS's agent withholds some of it (D-181).
 """

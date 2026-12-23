@@ -29,6 +29,7 @@ import pytest
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import padding, rsa
 
+import keyproof_support
 import test_ima_seal as seal   # the tester's protected-boot construction (tests/test_ima_seal.py), reused verbatim
 from tgos import cli
 from tgos.agent import agent
@@ -446,6 +447,7 @@ def wire_agent(monkeypatch, tmp_path: Path, tpm: QNTPM, log_bytes: bytes, pcrs: 
     monkeypatch.setattr(agent, "prepare_keys", lambda w, home=None: (tpm.ek_public, tpm.ek_cert_der, tpm.ak_public))
     monkeypatch.setattr(agent, "read_ek_chain", lambda w: [])
     monkeypatch.setattr(agent, "activate", lambda w, c: tpm.activate_credential(c))
+    monkeypatch.setattr(agent, "prove_key", lambda w, challenges: [keyproof_support.answer(tpm, c) for c in challenges])
     monkeypatch.setattr(agent, "quote", lambda w, n: tpm.quote(n, pcrs) + ({"sha256": dict(pcrs)},))
     monkeypatch.setattr(agent, "read_ima_log", lambda *a, **k: ima_bytes)
     (tmp_path / "eventlog.bin").write_bytes(log_bytes)
@@ -462,7 +464,7 @@ def wire_agent(monkeypatch, tmp_path: Path, tpm: QNTPM, log_bytes: bytes, pcrs: 
 @pytest.fixture
 def live(tmp_path):
     tpm = QNTPM(tmp_path / "t")
-    v = verifier_for(tpm, tmp_path / "state", qualified_signer="enforce")
+    v = verifier_for(tpm, tmp_path / "state", qualified_signer="enforce", key_proof="enforce")
     httpd, port = _server(service.make_handler(v), service.VerifierHTTPServer, max_threads=40)
     yield tpm, v, f"http://127.0.0.1:{port}"
     httpd.shutdown()

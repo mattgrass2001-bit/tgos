@@ -21,7 +21,7 @@ Every case that is not shown yet is in this table, and nothing else is.
 | 11.7 | Hours at the screen for the kernel's key | a VM case of five hours, tried with ten minutes |
 | 12.5 | A restart while an update is loaded | a change to TGOS that is in work, with its case |
 
-After that only the [last pass on the version itself](#when-testing-ends) is left.
+After that only the [last pass on the version itself](#when-testing-ends) is left, and one look at a real chip before `stable` moves: two attestations of 0.9 on the development PC ([roadmap](roadmap.md) task 15, case 8.13).
 
 ## How to read the tables
 
@@ -178,7 +178,9 @@ The other cases of this section need a graphics card ([1.0](release-criteria-1.0
 | 8.8 | P0 | Evidence from an earlier start | refused | U | **shown** (UNIT, E-350) |
 | 8.9 | P1 | Incomplete or unknown evidence | refused, no crash | U | **shown** (UNIT, E-350; fuzzed in E-218, E-247) |
 | 8.10 | P1 | The revocation data grows old during an outage | the documented rule | U | **shown** (UNIT, E-237: the list is part of the version, and its date is told; D-119) |
-| 8.11 | P1 | Agent and verifier of different versions | they agree, or refuse clearly | U | **shown** (UNIT, E-350: 0.1.6, 0.1.7, 0.1.8 and `dev` in all pairs) |
+| 8.11 | P1 | Agent and verifier of different versions | they agree, or refuse clearly | U | **shown** (UNIT, E-350: 0.1.6, 0.1.7, 0.1.8 and `dev` in all pairs). A verifier of 0.9 refuses a PC with an older TGOS and says to update it (UNIT, E-710, [D-365](decisions.md#d-365)) |
+| 8.13 | P0 | The PC's TPM has the flaw CVE-2026-6726 of August 2026, so that it can vouch for a key outside it | not accepted | U | **shown** (UNIT, E-710, [record](../evidence/tpm-reference-code/README.md)): the TPM has to certify its key itself, and a statement of the shape that the TCG describes for such a TPM is refused ([D-365](decisions.md#d-365)). No TPM with a flaw was tried. The new proof on a real chip: [roadmap](roadmap.md) task 15, before `stable` moves to 0.9 |
+| 8.14 | P1 | The PC's TPM has the flaw CVE-2026-6727 of August 2026: it gives secrets away by the time it takes | an answer has 30 s | U | **shown** (UNIT, E-710, [D-366](decisions.md#d-366)) that a later answer is refused. That 30 s are too short for an attack is arithmetic: no TPM's time was measured. 0.9 names that limit |
 
 8.12, many real PCs at once, is a limit that 0.9 names ([1.0](release-criteria-1.0.md#limits-that-09-names)).
 
