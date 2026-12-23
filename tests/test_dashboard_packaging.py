@@ -78,6 +78,21 @@ def test_an_attestation_that_was_asked_for_does_not_wait_for_a_network(dest):
     assert unit["Service"]["RestrictAddressFamilies"] == ["AF_UNIX AF_INET AF_INET6"] and "PrivateNetwork" not in unit["Service"]       # it does use the network
 
 
+def test_the_lab_can_lay_a_checkout_over_an_image_that_has_the_units(dest, tmp_path):
+    """lab/github/this-checkout.sh runs section 5 of build.sh, which stops at a unit that `systemctl is-enabled` calls disabled, before section 7 installs these. With [Install], and links below /usr only,
+    a unit is that. So the ones of the image below go first, with their links."""
+    image = shutil.copytree(dest, tmp_path / "image", symlinks=True)
+    system = image / "usr/lib/systemd/system"
+    (system / "suspend.target.wants/tgos-status.service").symlink_to("../tgos-status.service")                  # as up to 0.1.10
+
+    def left():
+        return {f.name for f in system.glob("*.service") if "Install" in unit_entries(f)} | {p.name for p in system.glob("*.wants/*")}
+    assert left() == {"tgos-status.service", "tgos-status-after-sleep.service"}
+    parts = subprocess.run(["bash", str(REPO / "lab/github/this-checkout.sh"), "parts", str(REPO)], capture_output=True, text=True, check=True, timeout=60).stdout.split("# --- 5.")[0].splitlines()
+    subprocess.run(["bash", "-c", "\n".join(ln for ln in parts if ln.startswith("rm ")).replace("/usr/", f"{image}/usr/")], check=True, timeout=60)
+    assert left() == set() and (system / "tgos-attest.service").is_file()
+
+
 def test_no_placeholders_left(dest):
     for p in dest.rglob("*"):
         if p.is_file() and not p.is_symlink():
