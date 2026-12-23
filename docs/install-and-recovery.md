@@ -671,7 +671,13 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   stays on that version of the other image ([log](../evidence/M4/0.1.7/helper.txt), scenario images). In 0.1.6 they end the
   hold and follow the newest version: go back from a failed NVIDIA image there with `ujust tgos-updates hold` in the previous
   entry instead of `desktop`.
-- **When the project gives an older version back to all PCs**, because a new one was bad, it arrives the next day like an
+- **An older version does not come by itself** (from the version after 0.1.10 on; [D-304](decisions.md#d-304)). Its signature stays good for
+  ever, so somebody who can change what the address names could otherwise bring back a version whose flaws are known. If the
+  address names one, TGOS does not load it, tells you at the next login, and `ujust tgos-updates status` names it. If the version you run was taken
+  back, [the page for releases](https://github.com/mattgrass2001-bit/tgos/releases) says so. A new version with a higher number then comes like every
+  update. A PC that has loaded the bad version but not started it yet starts it at the next
+  restart; `sudo rpm-ostree cleanup -p` before the restart avoids that. You need not wait for the new version: `ujust tgos-updates back`, or `sudo bootc upgrade` and a restart if the older version is no longer on the PC.
+- **When the project gives an older version back to all PCs**, because a new one was bad, a PC with 0.1.10 or an earlier version gets it the next day like an
   update. Two kinds of PC need a hand. One that has already loaded the bad version but not restarted starts it once; run
   `sudo rpm-ostree cleanup -p` before restarting, which removes the loaded update. One with local rpm-ostree changes (see
   below) gets the older version only if both have the same Bazzite base; otherwise it stays on the bad version until a newer
@@ -708,14 +714,14 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   version that came back and restart. If the updater has already loaded the failing version again, hold names it and asks:
   answer yes there, because the version you run is the good one. **Since 0.1.8** (E-087: UNIT; in a lab VM on `dev`, case 8 of
   E-170's run, and on 0.1.8 with a layered package, E-202 and E-203 steps 2 and 3; KI-55): TGOS notes a version that greenboot took back after failed health checks, and the daily update and
-  the updater app do not load it again. Then you need not hold; the next version that is published is loaded as usual
+  the updater app do not load it again. Up to 0.1.10 they load it each day and TGOS removes it again; the version after it asks first and loads nothing (E-606). Then you need not hold; the next version that is published is loaded as usual
   **[UNTESTED]**. One exception: on 0.1.8 with local rpm-ostree changes, a shutdown while the daily update loads that version
   again can make it the default again (KI-116, E-202); then use the way out for 0.1.8 in the bullet above (E-203, VIRTUAL). Since 0.1.9 a notice at the login says that TGOS went back and names both versions (E-222, D-110, UNIT); without it,
   greenboot says so only in a terminal ("FALLBACK BOOT DETECTED!"). A version that you left by choosing an older entry in the boot
   menu is not noted. Right after an update was loaded, greenboot cannot tell that choice from an update that GRUB could not start,
   and keeps the older version as the next start in both cases; since 0.1.9 a notice at the login then says "TGOS started the previous
   version", and `ujust tgos-updates back` skips the newer one. `ujust update` does not show
-  that a version was removed again; `journalctl -b -u uupd.service -u uupd-manual.service` does (seen for `uupd.service` in a lab VM). To try that
+  that a version was left out or removed again; `journalctl -b -u uupd.service -u uupd-manual.service` does (seen for `uupd.service` in a lab VM). To try that
   version once more: `sudo bootc upgrade` (with local rpm-ostree changes: `sudo rpm-ostree upgrade`) and restart; once it
   starts healthy it is taken off the list **[UNTESTED]**.
 - **A PC with 0.1.5** does not know the address or the key yet. Run once

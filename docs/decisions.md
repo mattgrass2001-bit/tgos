@@ -70,7 +70,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-025](#d-025) | Round 4c: the code frozen for 0.1.2, four verifier limits documented instead of fixed | accepted | 2026-12-07 |
 | [D-026](#d-026) | The firmware-log rules stay strict; a relaxation for incomplete logs waits for real logs | accepted; decided further by D-107 | 2026-12-08 |
 | [D-027](#d-027) | The installer: Anaconda ISO with the image inside; the kickstart writes the protected parameters | accepted | 2026-12-03 and 08 |
-| [D-028](#d-028) | An older signed version is accepted: it is the way to take a bad version back | accepted | 2026-12-08 |
+| [D-028](#d-028) | An older signed version is accepted: it is the way to take a bad version back | changed by [D-304](#d-304) for the version after 0.1.10; accepted before | 2026-12-08 |
 | [D-029](#d-029) | Going back: `hold`, Bazzite's rollback tools closed, no health check of TGOS's own | accepted | 2026-12-08 to 10 |
 | [D-030](#d-030) | 0.1.6 was published with known issues | accepted | 2026-12-09 |
 | [D-031](#d-031) | Tests record facts, judge them separately, and use the real programs | accepted | 2026-12-03 to 11 |
@@ -238,6 +238,9 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-301](#d-301) | Sunshine's virtual display gets a network that leads nowhere | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-300](#d-300) | A program of TGOS makes Steam's folders on an SD card, and follows no link there | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-303](#d-303) | A keyboard that was plugged in while the PC was locked is named in a message after the unlocking | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
+| [D-304](#d-304) | An older version does not come by itself as an update; a bad version is taken back by a new one with a higher number | accepted for the version after 0.1.10, changes [D-028](#d-028); shown in a VM (VIRTUAL) | 2026-12-23 |
+| [D-305](#d-305) | TGOS asks what the address names before an update, and downloads nothing that it would remove again | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
+| [D-306](#d-306) | `wpa_supplicant` and `avahi-daemon`, which read what strangers send, keep only the rights they use | accepted for the version after 0.1.10 | 2026-12-23 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 | [D-226](#d-226) | 0.1.9 is released with the slow minutes of its first start (fs-verity for every file); the development PC's first start says whether `stable` may move | accepted | 2026-12-22 |
 | [D-230](#d-230) | The build has bootupd write its record of the boot loader again when the base's record does not name the GRUB and shim that the base carries, so that the newer GRUB reaches PCs | accepted, for the version after 0.1.9 | 2026-12-22 |
@@ -968,7 +971,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 
 **An older signed version is accepted: it is the way to take a bad version back**
 
-- **Status:** accepted. The risk stays open on purpose.
+- **Status:** accepted. The risk stays open on purpose. *Changed on 2026-12-23 by [D-304](#d-304), for the version after 0.1.10:* an older version does not come by itself any more, and a bad one is taken back by a new version with a higher number.
 - **Decided:** 2026-12-08 (first review of the update path, UY-6).
 - **Context:** bootc compares only digests, and a signature names the repository but neither the tag nor a date. So a PC
   accepts any signed TGOS image under the rule ([D-012](#d-012)), an older one too.
@@ -1707,7 +1710,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 - **Consequences:** a shutdown that comes while rpm-ostree is at work can take up to 120 s longer, plus one question to rpm-ostree
   (at most 30 s). *Corrected on 2026-12-15 (final review B-6, UNIT with a fake clock):* the wait can last up to
   about 165 s, and about 285 s with the removal; still within `TimeoutStopSec=600`. *Later (E-503):* up to about 530 s,
-  because the removal itself is tried again for up to 180 s ([KI-283](known-issues.md)); D-060's limit of 600 s per command still holds it (UNIT with a fake clock). That happens only when this PC has a failed version on its list. The wait is for any transaction, also one that
+  because the removal itself is tried again for up to 180 s ([KI-283](known-issues.md)); D-060's limit of 600 s per command still holds it (UNIT with a fake clock). That happens only when this PC has a failed version on its list; one that is listed only because it is older than the running one ([D-304](#d-304)) does not count. The wait is for any transaction, also one that
   the user started, because the program cannot tell them apart. D-060's drop-in (`30-`, read after this one) sets 600 s per stop
   command, more than the `20-` drop-in's 180 s.
   Still open: on the bootc path, `bootc upgrade` runs inside the updater and needs no service. rpm-ostree's service ends 60 s
@@ -5405,7 +5408,7 @@ patched packages (2026-12-22).**
     project's address. After a theft the release notes have to say: do not go back past this version.
   - An update that was signed with a key before its revocation and is loaded already starts: a loaded version is not checked again. It then takes the
     next version as usual.
-  - Old data in the registry is accepted when it is signed with a key that the PC still trusts ([KI-11](known-issues.md)), and refused when it is not.
+  - Old data in the registry is accepted when it is signed with a key that the PC still trusts ([KI-11](known-issues.md)), and refused when it is not. *Later (2026-12-23):* the version after 0.1.10 removes an older version that an update brings ([D-304](#d-304)).
 - **Evidence:** E-355, [key_changes.py](../evidence/edge-cases-1.0/tools/key_changes.py); E-412, [lab/key-cases.py](../lab/key-cases.py).
 
 ### D-178
@@ -7273,6 +7276,39 @@ does (2026-12-22)**
 - **Consequences:** a laptop that is put into a dock while it is locked shows the message once after each start of the PC. Mice for games often have a keyboard inside for their extra buttons, and are named too.
 - **Limits:** the message comes after the unlocking, and a device that types at once is faster. A device can also pretend to be a mouse at first and a keyboard later, or copy the description of the keyboard that is there. A new keyboard at a wireless receiver that was there before, or over Bluetooth, is not named. Neither is one that is there when the PC starts, or that comes in the first minute after that: somebody at a locked PC can restart it with their device in place.
 - **Evidence:** E-604, [record](../evidence/fixes/keyboard-while-locked/README.md), `tests/test_keyboard_notice.py`, `tests/test_devices_while_locked.py`, the VM case `a-keyboard-at-a-locked-pc-is-named-after-the-unlocking`.
+
+### D-304
+
+**An older version does not come by itself as an update; a bad version is taken back by a new one with a higher number (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-605). It changes [D-028](#d-028). Shown in a VM with the whole image (17 of 17 checks); **[UNTESTED]** on a PC and with GitHub's registry.
+- **Context:** D-028 left the risk of an old signed version open on purpose, because moving `stable` back was the way to take a bad version back. Two things have changed since. [D-088](#d-088) says that a take-back is a new version with its own number and its own release run, since only that reaches PCs with added packages. And the list of repaired flaws has grown: each one
+  that a release repairs would come back with an older version.
+- **Decision:**
+  1. After each update `tgos-failed-updates` compares the number of the version that was loaded with the running one's. At the same address a lower number is removed again, in the way that [D-036](#d-036) removes a version that failed here.
+  2. The person is told once, at the first login after the next restart, and `ujust tgos-updates status` and the page Updates name the version and the reason.
+  3. What a person does by hand counts: `ujust tgos-updates back`, a version loaded with `sudo bootc upgrade`, and a change of the address.
+  4. A bad version is taken back by publishing the older content under a higher number. Moving `stable` back still helps at once: it keeps the bad version from the PCs that do not have it yet. The run says both.
+- **What it costs:** a PC that already runs the bad version does not go back the next day by itself. It waits for the new number, which needs a build and a release run, some hours. The daily update looks once a day, so for most PCs that is the same day or one later. Until then nothing tells such a PC that its version was taken back, except the page for releases: the message at the login comes after a restart and names the page Updates, which shows how to go back. A PC that has loaded the bad version and not started it yet starts it at the next restart, as before, and now stays on it.
+- **Rejected:** (1) A second signature that says "this older version may replace that newer one". It would keep the quick way, but the job that moves `stable` would need the signing key, which is kept to one job, and each PC would need a reader of its own for such statements. (2) To compare dates, as rpm-ostree does: TGOS's images carry the date of their Bazzite base, and a later version may have
+  an older base (D-088). (3) A lowest version that is stored on the PC. It would also hold after a person has gone back, and would then refuse the updates in between; the running version is what a person chose. (4) To stop the update before it loads anything, instead of looking at what it loaded: the address can name something else a moment later. It was added on top the same day ([D-305](#d-305)).
+- **Consequences:** the threat model's row is **[PARTIAL]** now, no longer open. What stays is in the [record](../evidence/fixes/older-update/README.md#what-stays). The most important: whoever changes what the address names can still withhold newer versions, and nothing tells the PC.
+- **Evidence:** E-605, [record](../evidence/fixes/older-update/README.md), `tests/test_older_update.py`, the VM case `an-older-version-does-not-come-by-itself`.
+
+### D-305
+
+**TGOS asks what the address names before an update, and downloads nothing that it would remove again (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-606). It adds to [D-036](#d-036) and [D-304](#d-304). Shown in a VM with the whole image (17 of 17 checks); **[UNTESTED]** on a PC and with GitHub's registry on a whole system.
+- **Context:** `tgos-failed-updates` removed a version that failed here, that a person left, or that is older than the running one after the daily update had loaded it. That cost what a person had loaded for the next start, and probably a download each day when the version was not on the PC any more (0.27 GB for 0.1.9 on a PC with 0.1.8, more with another base). An older version could also start after a shutdown in the middle of the update.
+- **Decision:**
+  1. `uupd` starts `bootc` and `rpm-ostree` through two small programs, which it is told by the environment. Before an upgrade they ask the registry for the digest and the version that the address names.
+  2. If that version would have to be removed again, the upgrade is left out, and the journal says why. The rest of `uupd`'s work goes on.
+  3. Without an answer the upgrade goes on. The look afterwards stays, because the address may name something else a moment later.
+  4. The image build stops when `uupd` no longer takes its tools from the environment, and when one of the two programs does not hand on to its tool.
+- **Rejected:** (1) To switch off `uupd`'s system part for one run, by a configuration file or by its command line: the question would come before `uupd` has looked at the network and the battery, and the command of the unit would have to be repeated in TGOS's drop-in. (2) To replace `/usr/bin/bootc`: a person's own command would be changed too. (3) `bootc upgrade --check` or `rpm-ostree upgrade --check`: two answers in two forms, written for people to read, and `bootc` updates no PC with added packages. (4) To ask only when the list is not empty: an older version would still be loaded once. (5) To check the signature of the answer: it decides only that nothing is installed.
+- **Consequences:** each daily update sends one request more, of some kilobytes. When a newer version is loaded and the address then goes back past the running version, the loaded one stays and starts; before, it was replaced and removed by accident. A version is taken back by a higher number ([D-304](#d-304)). With an error in the two programs `uupd` could not update the system at all; they do nothing but ask and hand on, and the build tries both.
+- **Evidence:** E-606, [record](../evidence/fixes/ask-before-the-update/README.md), `tests/test_ask_first.py`, the VM case `an-older-version-does-not-come-by-itself`.
 
 ### D-306
 
