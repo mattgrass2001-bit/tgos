@@ -178,7 +178,10 @@ class Dry(ec.Edge):
         if " cowsay" in command and "rpm-ostree" in command:
             self.package = "uninstall" not in command.rsplit("rpm-ostree", 1)[1]
         if ("uupd.service" in command and " start " in command or "bootc upgrade" in command) and not self.full and "lab-cut" not in command and not (self.package and self.served == "clash"):
-            self.next = self.served
+            # With an extra package, a version that never finished a start is removed: at once, or at the shutdown while the updater still runs.
+            again = self.package and self.hung and self.served == "hang"
+            self.at_the_shutdown = again and "90-lab.conf" in command
+            self.next = self.now if again and not self.at_the_shutdown else self.served
         if "tgos-updates desktop" in command:
             self.next = self.served
         if "nmcli dev disconnect" in command:
@@ -293,6 +296,7 @@ class Dry(ec.Edge):
         return (3 if "tgos status" in command else 0), "1"
 
     clock, again, awake, efi_full = 0.0, "", True, False
+    hung, at_the_shutdown, removes_it = False, False, True
 
     def start(self, extra="", wait=True, sb="on", **env):
         super().start(extra, wait, sb, **env)
@@ -323,7 +327,10 @@ class Dry(ec.Edge):
         self.restart()                                                            # an ordinary shutdown writes a loaded update into the menu
 
     def until_login(self, *a, choose_at=None, **kw):
+        if self.at_the_shutdown and self.removes_it:
+            self.next = self.now
         stops = 4 if self.next == "hang" else 0
+        self.hung = self.hung or bool(stops)
         self.restart()
         return ["stopped"] * stops + ["login"] if choose_at is None else ["stopped"] * choose_at + ["second entry chosen", "login"]
 
@@ -370,6 +377,15 @@ def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, 
         if kind == "vm-start.sh" and "--extra" in rest:
             assert "'" not in rest[-1] and '"' not in rest[-1]                    # vm-start.sh splits it at spaces
     assert "MEM=6144" in (tmp_path / "vm.conf").read_text()                       # what a case changes in the VM's settings goes back
+
+
+def test_a_failed_version_that_starts_again_after_the_shutdown_is_a_failure_and_its_journal_is_kept(tmp_path, monkeypatch):
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    v = Dry(tmp_path)
+    v.removes_it = False
+    ec.CASES["a-failed-version-comes-again-at-the-shutdown"][0](v)
+    said = (tmp_path / "case.txt").read_text()
+    assert v.r.bad == 1 and "FAILED: round 1: TGOS removed it at the shutdown" in said and "--- the journal of that shutdown:" in said
 
 
 @pytest.mark.parametrize("order", ["0\n12000001\n80000000\n75000000", "42000000\n12000001\n60000000\n43000000"], ids=["TuneD gave up", "TuneD waited"])

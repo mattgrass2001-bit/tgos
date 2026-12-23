@@ -8,9 +8,7 @@
 # "sweep DIGEST intel|amd I N" for part I of N of a kernel's parameter sweep (docs/build-and-test.md, "Changing the base").
 # "memory SCENARIO.SETTING..." for a small VM that runs out of memory while a game's stand-in plays (bench/memshort/run.py), without a PC.
 # A push that changes this file starts them; an empty list starts nothing.
+shutdown updates a-failed-version-comes-again-at-the-shutdown --rounds 12
+sleeps updates the-worst-possible-tuesday sleep-with-a-loaded-update sleep-while-a-flatpak-is-installed steam-and-a-windows-program-start fifty-sleeps
 full updates full-disk the-login-screen-on-a-full-disk the-desktop-on-a-full-disk what-a-program-can-make-the-kernel-load --rounds 10
 from019 from-0.1.9 a-new-grub-with-the-update a-new-grub-with-the-update-and-the-2011-certificates an-old-version-loads-one-that-hangs
-single a-single-version-that-fails-its-check services-go-and-come the-dashboard-ends a-device-after-the-check general-mode-chosen-and-taken-back checks-under-load a-slow-disk
-sleeps updates steam-and-a-windows-program-start fifty-sleeps sleep-with-a-loaded-update sleep-while-a-flatpak-is-installed
-installs installs all
-from018 from-0.1.8 a-new-grub-with-the-update a-new-grub-with-the-update-and-the-2011-certificates an-old-version-takes-the-newest an-old-version-loads-one-that-hangs

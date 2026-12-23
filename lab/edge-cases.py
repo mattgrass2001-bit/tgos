@@ -396,7 +396,9 @@ class Edge(Vm):
         end = time.time() + (seconds + 120) * SLOWER
         while self.ssh("true", 5)[0] == 0 and time.time() < end:                             # until it answers no more
             if self.ssh("systemctl is-failed -q lab-sleep.service", 10)[0] == 0:
-                self.r.say("the sleep was refused: " + self.out("journalctl -b -o cat --no-pager -u lab-sleep.service | head -4; systemd-inhibit --list --no-pager"))
+                self.r.say("the sleep was refused: " + self.out(
+                    "journalctl -b -o cat --no-pager -u lab-sleep.service | tail -4; systemd-inhibit --list --no-pager; echo; echo '--- logind, polkit and SELinux in the last minute:'; "
+                    "sudo journalctl -b -S -1min -o short-monotonic --no-hostname --no-pager | grep -E 'logind|polkit|avc: |PM: |systemd-sleep' | tail -12 | cut -c1-300"))
                 return False
             time.sleep(1)
         time.sleep(seconds)
@@ -872,6 +874,42 @@ def an_extra_package_does_not_fit(v: Edge):
     v.update("clash")
     v.restart()
     v.runs("clash", "without the package the update arrives")
+
+
+@case("2.5", 90)
+def a_failed_version_comes_again_at_the_shutdown(v: Edge):
+    """A PC with an extra package takes its updates through rpm-ostree. A version that never finished a start is loaded again by the daily update, and the PC
+    is restarted while the updater still runs, --rounds times: TGOS removes it at the shutdown (D-036), and no start of it follows. The whole journal of a
+    shutdown that did not remove it is kept (lab/rpmostree-shutdown-test.sh saw one on a slow machine, and could not read why)."""
+    v.r.say(v.out("sudo rpm-ostree install cowsay 2>&1 | tail -3", 1800))
+    v.restart()
+    v.runs("older", "with the package")
+    v.update("hang")
+    v.ssh("sudo systemctl reboot --no-block", 60)
+    seen = v.until_login()
+    v.runs("older", f"the version that hangs was tried {seen.count('stopped')} times")
+    v.update("hang", arrives=False)
+    # The updater stays "at work" after its own command, so that what TGOS does after it happens at the shutdown.
+    v.out("sudo mkdir -p /run/systemd/system/uupd.service.d; printf '[Service]\\nExecStart=\\nExecStart=/bin/sh -c \"/usr/bin/uupd --log-level=debug --json; exec /usr/bin/sleep 900\"\\n' "
+          "| sudo tee /etc/tgos-lab-uupd.conf")
+    for n in range(1, v.rounds + 1):
+        v.out("sudo mkdir -p /run/systemd/system/uupd.service.d; sudo cp /etc/tgos-lab-uupd.conf /run/systemd/system/uupd.service.d/90-lab.conf; sudo systemctl daemon-reload; "
+              "sudo systemctl reset-failed uupd.service; sudo systemctl start --no-block uupd.service")
+        until = time.time() + 900 * SLOWER
+        while not any(e["staged"] for e in v.menu()) and time.time() < until:
+            time.sleep(5)
+        old, at, there = v.out(BOOT_ID), v.out("date +%s"), v.names()
+        if not v.r.check(there.startswith("+hang"), f"round {n}: the update is loaded again, and the updater still runs ({there}, {v.out('systemctl is-active uupd.service')})"):
+            break
+        v.ssh("sudo systemctl reboot --no-block", 60)
+        seen = v.until_login()
+        journal = f"sudo journalctl _BOOT_ID={old.replace('-', '')} -S @{at} -o short-monotonic --no-hostname --no-pager"
+        said = v.out(f"{journal} | grep -c 'It was removed again'")
+        named = v.out(f"{journal} | grep -c 'Setting rollback trigger for deployment'")
+        if not v.r.check(seen == ["login"] and said == "1", f"round {n}: TGOS removed it at the shutdown (greenboot had {'' if named != '0' else 'not '}named it as the next start), "
+                                                             f"and the next start was the version that works ({seen})"):
+            v.r.say("--- the journal of that shutdown:\n" + v.out(f"{journal} | cut -c1-400 | grep -v 'audit\\[' | head -700"))
+        v.runs("older", f"round {n}")
 
 
 @case("2.6 11.1", 30, p0=True, before=True)
