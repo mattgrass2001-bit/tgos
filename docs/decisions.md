@@ -131,7 +131,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-108](#d-108) | The development verifier keeps at most 1 GiB of evidence and results and rotates its audit log: the oldest records go first | accepted; UNIT | 2026-12-15 |
 | [D-110](#d-110) | At the login, one desktop notice says that greenboot took an update back, or that GRUB started the previous version instead of it | accepted; "no button" amended by [D-156](#d-156) | 2026-12-15 |
 | [D-111](#d-111) | `ujust tgos-updates status` says in words what updates do on this PC, and changes nothing | accepted; UNIT | 2026-12-15 |
-| [D-112](#d-112) | TGOS starts greenboot's count of starts at the shutdown that writes an update into the boot menu, so that a first start that never reaches the health check is counted too | accepted; UNIT; VIRTUAL (E-204, one lab VM run); not on a PC | 2026-12-15 |
+| [D-112](#d-112) | TGOS starts greenboot's count of starts at the shutdown that writes an update into the boot menu, so that a first start that never reaches the health check is counted too | accepted; UNIT; VIRTUAL (E-204, one lab VM run); the count on one PC (E-492, E-497), a way back not | 2026-12-15 |
 | [D-113](#d-113) | Where greenboot is installed, only greenboot's health check says that a start went well: Fedora's two-minute boot-success timer does not run | accepted; UNIT; VIRTUAL (E-207); not on a PC | 2026-12-15 |
 | [D-114](#d-114) | The installer ISO gets Fedora's graphics firmware through bootc-image-builder's own definitions, copied byte for byte with three packages added (a fourth since E-272), and its build stops when the firmware is not in the ISO | accepted; UNIT; a lab build passed and an unattended install worked in a VM (VIRTUAL); a real PC **[UNTESTED]** | 2026-12-16 |
 | [D-115](#d-115) | Pin the deployment on protected boots with TGOS's own initramfs: fs-verity required and the composefs digest measured into PCR 11 between systemd's initrd barriers (option B of the feasibility note) | accepted; built (0.1.9) (E-258, UNIT), the lab VM run E-231 VIRTUAL; K-11 still not counted | 2026-12-15 |
@@ -2926,7 +2926,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 
 **TGOS starts greenboot's count of starts at the shutdown that writes an update into the boot menu, so that a first start that never reaches the health check is counted too**
 
-- **Status:** accepted; UNIT; VIRTUAL (E-204, one lab VM run); not on a PC. It amends [D-029](#d-029)'s consequence "a hang does not trigger the way back" and adds
+- **Status:** accepted; UNIT; VIRTUAL (E-204, one lab VM run); PHYSICAL for the count alone (E-492, E-497), a way back was not seen on a PC. It amends [D-029](#d-029)'s consequence "a hang does not trigger the way back" and adds
   no health check of TGOS's own: the check is still greenboot's. *Later, 2026-12-16:* [D-135](#d-135) starts the same count at every
   shutdown with nothing loaded, for the running version's next starts (KI-151).
 - **Decided:** 2026-12-15 ([E-224](../DEVELOPMENT.md)).
@@ -4765,8 +4765,8 @@ Open decisions that only the maintainer can take are not recorded here until the
   - The PC is checked with its own state, for example its added packages. On such a PC `bootc switch` drops the added packages (E-203, VIRTUAL; corrected on 2026-12-22, this record said
     that it refuses, but that is `bootc upgrade`, KI-08), and the daily update still follows `stable`, which gives the older version until step 6. There the switch is
     `sudo rpm-ostree rebase ostree-image-signed:docker://ghcr.io/OWNER/tgos:VERSION`, and after step 6 the same command with
-    `stable` puts the PC back on the published address, which then names the same image (**[UNTESTED]**; 0.1.8 was staged with
-    `rpm-ostree upgrade` after `stable` had moved, E-148).
+    `stable` puts the PC back on the published address, which then names the same image (PHYSICAL on 2026-12-23 with 0.1.10,
+    [output](../evidence/M5/0.1.10/real-pc/back-to-stable.txt): the same image, packages and parameters were loaded; the restart into it is not seen yet).
   - Until step 2 had passed once, D-135's `met` was **[UNTESTED]** on a PC. It passed on 2026-12-22 (E-492).
 - **Evidence:** step 1: E-286 ([judged results](../evidence/M5/0.1.9/judged-stages.txt)). Step 2: E-492 ([record](../evidence/M5/0.1.9/real-pc/README.md)). The PC was
   loaded with the `rpm-ostree rebase` above; it does not bring a new version's kernel parameters (KI-08), so 0.1.9's two new ones
@@ -5103,7 +5103,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 
 - **Status:** accepted. UNIT (`tests/test_unfinalized_trigger.py`, E-325). VIRTUAL: in a lab VM with one layered package an
   update that failed its check was taken back by greenboot after four starts, and without the fix it was not
-  ([records](../evidence/fixes/real-systemd/vm-ki186/README.md)). Not at an update of a PC.
+  ([records](../evidence/fixes/real-systemd/vm-ki186/README.md)). PHYSICAL for the trigger and the count, at the development PC's update to 0.1.10 (E-497); a version that is taken back was not seen on a PC.
 - **Context:** greenboot's shutdown step names the loaded update in GRUB's environment, and only then takes back a version that
   fails. On a PC with layered packages it asks rpm-ostree, whose service has ended itself by then and cannot be started during a
   shutdown. It then reports no update and ends well (KI-186, seen on the real PC). TGOS's count of an update's first starts
@@ -5793,7 +5793,7 @@ patched packages (2026-12-22).**
 
 **With a full disk the journal of a start stays in memory (2026-12-22)**
 
-- **Status:** accepted. VIRTUAL (E-426); the parts with the image's own systemd on a btrfs, UNIT. On `dev`, unreleased.
+- **Status:** accepted. VIRTUAL (E-426); the parts with the image's own systemd on a btrfs, UNIT. Since 0.1.10.
 - **Decided:** 2026-12-22, from edge case 5.8 ([release-criteria-1.0.md](release-criteria-1.0.md)).
 - **Context:** at each start `systemd-journal-flush.service` lets the journal service move its files from memory to `/var/log/journal`. The service writes the new file
   through a memory mapping, and it does nothing else until the move is done. On a btrfs without a free block the kernel looks for room at each page's first
@@ -6562,7 +6562,7 @@ does (2026-12-22)**
 
 **The build has bootupd write its record again when the base's record does not name the base's own boot loader (2026-12-22)**
 
-- **Status:** accepted, for the version after 0.1.9 (E-500). UNIT with the base's own programs; VIRTUAL from 0.1.8 to a build with this change, with both of Microsoft's certificates and with only the 2011 ones; **[UNTESTED]** on a PC. It makes one exception to [INV-17](security-invariants.md#inv-17).
+- **Status:** accepted, for the version after 0.1.9 (E-500). UNIT with the base's own programs; VIRTUAL from 0.1.8 to a build with this change, with both of Microsoft's certificates and with only the 2011 ones; PHYSICAL for the first half: the development PC took GRUB 2.12-84 at its first start of 0.1.10 (E-497), and a start from it was not seen on a PC yet. It makes one exception to [INV-17](security-invariants.md#inv-17).
 - **Context:** Bazzite 45.20261221 carries GRUB 2.12-84 with 16 security fixes, and that is one of the two reasons for 0.1.10. But `/usr/lib/bootupd/updates/EFI.json` in the same image names 2.12-83:
   Fedora's image build writes the file, and Universal Blue's image between Fedora's and Bazzite's then installs `grub2-tools-extra`, which brought the newer GRUB along (inferred from the rpm database, where all of them have one transaction; [draft of a report](upstream/universal-blue-bootupd-record.md)). bootupd 0.3.2 compares only this record with its note about the PC (`can_upgrade_to`
   in its source), never the files. So every PC would hear "At latest version" and keep the old GRUB ([KI-275](known-issues.md)). A test of the image, which has the new GRUB, does not show it.

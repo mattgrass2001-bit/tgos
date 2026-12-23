@@ -2,13 +2,13 @@
 
 **Something broke? Start with the short page [When something goes wrong](when-something-goes-wrong.md).**
 
-> **Development build. Only one physical PC has run TGOS so far** ([physical-validation.md](physical-validation.md)): 0.1.7,
-> installed by hand next to Windows ([record of its first start](../evidence/physical/first-start-2026-12-10.md)).
+> **Development build. Only one physical PC has run TGOS so far** ([physical-validation.md](physical-validation.md)): 0.1.7 was
+> installed on it by hand next to Windows ([record of its first start](../evidence/physical/first-start-2026-12-10.md)), and 0.1.8, 0.1.9 and 0.1.10 came as updates (E-280, E-492, E-497).
 > Unless it says otherwise, everything below
 > was exercised only on **virtual hardware** in the lab (QEMU/KVM, OVMF Secure Boot, swtpm vTPM). Steps that have not been
 > run anywhere are marked **[UNTESTED]**. The tests of version 0.1.7 are in DEVELOPMENT.md E-057, E-059
-> and E-062 to E-069; those of 0.1.8 in E-144 to E-146 (E-146 PHYSICAL, the others VIRTUAL); the release run of 0.1.9, the
-> current version, is E-286 ([judged results](../evidence/M5/0.1.9/judged-stages.txt)) (VIRTUAL)
+> and E-062 to E-069; those of 0.1.8 in E-144 to E-146 (E-146 PHYSICAL, the others VIRTUAL); the release run of 0.1.9 is E-286 (VIRTUAL);
+> that of 0.1.10, the current version, is E-509 ([judged results](../evidence/M5/0.1.10/judged-stages.txt), VIRTUAL), and its first start on that PC is E-497 (PHYSICAL)
 > (numbers such as E-057 and D-006 are entries in that file), those of 0.1.6 in E-054 to E-056. The steps that a person does
 > with mouse and keyboard were done that way with 0.1.4 and 0.1.5, and the installation, the first start, `hold` and the
 > updater app again with 0.1.6; with 0.1.7 the installation, the first start and the updater app, on the physical PC
@@ -682,7 +682,7 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   it only if both had the same image date, or with `--allow-downgrade`. In TGOS the image date is that of the Bazzite base.
 - **A new version that fails its start-up health check** at four starts is taken back by itself. On a real PC few things
   trigger that check. Up to 0.1.8 this can be missing on a PC with packages that you added with `rpm-ostree install`
-  ([KI-186](known-issues.md); fixed since 0.1.9, but the update from 0.1.8 to 0.1.9 still runs 0.1.8's code). Up to 0.1.8 a new
+  ([KI-186](known-issues.md); fixed since 0.1.9, but an update that 0.1.8 loads, to 0.1.9 or 0.1.10, still runs 0.1.8's code). Up to 0.1.8 a new
   version whose first start never gets that far (it hangs, the kernel panics, or an emergency shell
   opens) starts again at every restart (KI-10, read in greenboot's source, E-177; the hang was seen in VMs with 0.1.6 and
   0.1.8, E-453, VIRTUAL). A black screen on a running system is not noticed. Choose the previous version in the boot menu then; it shows for five seconds at every start, unless the
@@ -690,7 +690,7 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   [protected-gaming-mode.md §6](protected-gaming-mode.md#6-recovery-if-a-protected-boot-fails)), and use `back` (since 0.1.9) or `hold`
   as above. **Since 0.1.9** (E-224, [D-112](decisions.md#d-112), UNIT;
   in a lab VM, E-204, VIRTUAL: four starts, the previous version at the fifth, the version listed and the login note written; a later
-  update skipping it and the notice on a desktop not shown; **[UNTESTED]** on a PC; not for the update from 0.1.8 to 0.1.9, which
+  update skipping it and the notice on a desktop not shown; **[UNTESTED]** on a PC; not for an update that 0.1.8 loads, to 0.1.9 or 0.1.10, which
   runs 0.1.8's code): TGOS counts a new version's first starts too, so after four starts that never finish, the fifth start
   runs the previous version by itself, updates skip the version left, and a notice at the login says so. A start finishes when
   greenboot's check has passed; how long that takes on a PC was not timed (in E-204's lab VM each start whose check failed was
@@ -698,7 +698,7 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   starts are all switched off before the check (at the boot menu or by a power cut, for example) is left and skipped like a
   failed one until the next version ([D-112](decisions.md#d-112); not tried with a working version, **[UNTESTED]**). To try
   such a version once more, see the end of this bullet. Since 0.1.9 the next starts of a version that has started well are
-  counted too ([D-135](decisions.md#d-135), [D-176](decisions.md#d-176); UNIT, **[UNTESTED]** on a PC): the count begins as soon as
+  counted too ([D-135](decisions.md#d-135), [D-176](decisions.md#d-176); the counting PHYSICAL on one PC, E-492 and E-497; the way back after such starts UNIT, **[UNTESTED]** on a PC): the count begins as soon as
   greenboot's check has passed, so it also covers a session that ends with a power cut. When no version on the PC passes the check, the PC
   restarts by itself and then stays with the one you can use; the next update is tried as usual (KI-227, E-356, UNIT). Such a version is also left after four
   starts in a row that do not get that far, but it is not put on the list, so updates can load it again. A PC with a single
@@ -709,7 +709,8 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   answer yes there, because the version you run is the good one. **Since 0.1.8** (E-087: UNIT; in a lab VM on `dev`, case 8 of
   E-170's run, and on 0.1.8 with a layered package, E-202 and E-203 steps 2 and 3; KI-55): TGOS notes a version that greenboot took back after failed health checks, and the daily update and
   the updater app do not load it again. Then you need not hold; the next version that is published is loaded as usual
-  **[UNTESTED]**. One exception: on 0.1.8 with local rpm-ostree changes, a shutdown while the daily update loads that version
+  **[UNTESTED]**. Two exceptions. On 0.1.9 and 0.1.10, mostly with packages that you added, a shutdown while the daily update is at work can let that version start
+  once more; after four failed starts the PC takes it back again ([KI-283](known-issues.md), repaired in the version after 0.1.10). And on 0.1.8 with local rpm-ostree changes, a shutdown while the daily update loads that version
   again can make it the default again (KI-116, E-202); then use the way out for 0.1.8 in the bullet above (E-203, VIRTUAL). Since 0.1.9 a notice at the login says that TGOS went back and names both versions (E-222, D-110, UNIT); without it,
   greenboot says so only in a terminal ("FALLBACK BOOT DETECTED!"). A version that you left by choosing an older entry in the boot
   menu is not noted. Right after an update was loaded, greenboot cannot tell that choice from an update that GRUB could not start,
@@ -792,6 +793,7 @@ The bold words say what to do. The firmware setup is explained in §1, the termi
 | K-10 names `gfxterm` | **Run `ujust regenerate-grub`, then restart.** The boot menu was written again by `ujust regenerate-grub` or `ujust grub-timeout` before TGOS 0.1.9, with GRUB's graphical screen, which the check refuses. Since 0.1.9 the same commands write a menu that passes (KI-185) **[UNTESTED]** on a PC. If you have written an `/etc/default/grub` of your own, it is kept: it needs the line `GRUB_TERMINAL_OUTPUT="console"` first. |
 | SB-3 (an unknown key) | **Remove the extra key:** [§7.3](#73-removing-an-extra-secure-boot-key-sb-3). |
 | K-6, or IO-1 names a parameter | **Run the `sudo rpm-ostree kargs --delete=…` command it prints, then restart.** A kernel parameter you added weakens the system ([protected-gaming-mode.md §3.3](protected-gaming-mode.md)). |
+| K-11 failed and K-13 unknown (0.1.9 and 0.1.10), or a warning of SB-5 | **You need not do anything.** They are shown and not counted, so the answer stays `MET`. K-11 and K-13 need a mark that these versions cannot carry themselves. SB-5 says that the boot loader GRUB lacks repairs; 0.1.10 brings the newer one at its first start, so the warning should be gone from the second start on (VIRTUAL, E-500). |
 | Any check that says that the default boot entry **has lost** a parameter | **Run `ujust tgos-restore-parameters`, then restart.** Somebody removed one of TGOS's kernel parameters, for example while undoing a guide. A restart alone does not bring it back. The command puts back every missing one. |
 | MB-1 on every start | **Do what the message says: usually a firmware setting or a firmware update.** The measurement log of the PC's firmware is missing, has no SHA-256 values or does not match the TPM; the message says which. `tools/check-windows-pc.py` shows the same on Windows (§1). |
 | MB-2 and K-1 | **Restart normally and check again.** The start did not go straight from the firmware to TGOS, for example because you used the firmware's one-time boot menu or the firmware had lost its boot entries. If Windows is first in the boot order, put TGOS first (§1). If the checks fail at every start, follow the printed advice. |
@@ -948,7 +950,7 @@ Then restart the PC. (In a lab VM with 0.1.8 a program could load the module bef
 `sudo rm /etc/modprobe.d/dirty-wrap.conf`.
 
 - **What it costs:** two network cards joined into one (a "bond") stop working. An ordinary cable or Wi-Fi connection does not change.
-- **Your PC uses a bond, and you update to 0.1.9:** the bond stops working there too. `sudo touch /etc/modprobe.d/tgos-closed-tls.conf` brings it back and leaves the flaw open.
+- **Your PC uses a bond, and you update to 0.1.9 or later:** the bond stops working there too. `sudo rm -f /etc/modprobe.d/dirty-wrap.conf`, then `sudo touch /etc/modprobe.d/tgos-closed-tls.conf` and a restart bring it back. On 0.1.9 that leaves the flaw open; 0.1.10 has the repaired kernel.
 - **It does not help** when `lsmod | grep -w tls` prints a line that names `mlx5_core`, `cxgb4`, `csiostor`, `nfp` or `funeth`: the driver of your network card (Mellanox/NVIDIA, Chelsio, Netronome,
   Fungible) needs the module. The flaw then stays open until you update to 0.1.10, which has the repaired kernel. Until then, run only programs that you trust.
 
@@ -1008,7 +1010,7 @@ driver's signature in Protected Gaming Mode (the VM has no NVIDIA card), and the
 E-059). On the first real PC the updater app's "Start update" asked GitHub, accepted the signed image and found the version that
 already runs ([record](../evidence/physical/first-start-2026-12-10.md), E-064). The daily update, started by its timer the next morning, found
 the same ([log](../evidence/physical/first-start-2026-12-10/update-by-timer.txt), E-069).
-Not shown yet: an NVIDIA card, a version taken back on GitHub, `hold` used by hand in 0.1.7, and a change of version on a physical PC.
+Not shown with 0.1.7: an NVIDIA card, a version taken back on GitHub, and `hold` used by hand. A change of version on a physical PC was seen later (E-280, E-492, E-497).
 
 **Issues of 0.1.6, fixed in 0.1.7** (found by the fourth review after the release run of 0.1.6 began;
 [record](../evidence/fixes/updates/review-0.1.6.md)). A PC with 0.1.6 that follows `stable` loads 0.1.7 with its daily update

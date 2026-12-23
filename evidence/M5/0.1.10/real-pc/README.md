@@ -37,7 +37,7 @@ The PC was restarted by hand at 22:48 UTC. The record was made at 22:54 UTC, 311
 
 So D-140 step 2 is met: on a counted protected start of the published 0.1.10, `tgos attest` gave K-10's pass and `met` (PHYSICAL, one start).
 
-0.1.8, which was the older entry, left the boot menu with this update. The guide says so: an older version stays as a third entry only until the next update (D-157).
+0.1.8, which was the older entry, left the boot menu with this update, as after every update: the system keeps the running version and the one before.
 
 ## Back to the address `stable` ([back-to-stable.txt](back-to-stable.txt))
 
