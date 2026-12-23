@@ -3,58 +3,54 @@
 
 TGOS's initramfs mounts the deployment with fs-verity required on protected starts (overlayfs verity=require), and measures the
 deployment's composefs image into PCR 11 (K-11). A file without fs-verity cannot be opened under that mount: the start stops
-before /sbin/init (E-231 A, VIRTUAL). The files of a PC that updates from a version before this one have none, and the ostree
-repository does not give them any by itself. So the initramfs asks for fs-verity only for a deployment that this program has marked,
-and this program does the migration on the running system:
+before /sbin/init (E-231 A, VIRTUAL). The files of a new deployment have none, and ostree is told not to give them any (step 1).
+So the initramfs asks for fs-verity only for a deployment that this program has marked, and this program, the only one that
+switches fs-verity on, does it on the running system:
 
-1. It sets `ex-integrity.fsverity = maybe` in the repository's config (/sysroot/ostree/repo/config), unless the config already
-   says yes or maybe. Without that setting `ostree admin post-copy` does nothing at all, and with it ostree gives every object it
-   writes later fs-verity too (ostree 2026.4: _ostree_repo_parse_fsverity_config, _ostree_tmpf_fsverity), and every composefs
-   image it writes for a new deployment. "maybe", not "yes": on a filesystem without fs-verity (ext4 without its 'verity'
-   feature) ostree then goes on without it, and the initramfs keeps composefs without fs-verity; "yes" would stop updates there.
+1. It sets `ex-integrity.fsverity = no` in the repository's config (/sysroot/ostree/repo/config), unless it says so already. With
+   "yes" or "maybe", which TGOS 0.1.9 and 0.1.10 set, ostree has the kernel switch fs-verity on for each file of an update while it
+   loads it (ostree 2026.4: _ostree_repo_parse_fsverity_config, _ostree_tmpf_fsverity), and a restart or Ctrl+C that kills it in
+   there can make a whole btrfs read-only (KI-285; why: below). Without any value ostree decides by another setting, so "no" is written
+   out. `tgos-verity-migrate setting` does only this step: tgos-ostree-setting.service runs it at every start, before anything loads an update.
    /sysroot is mounted read-only; `ostree config` on the system repository remounts it writable in a mount namespace of its
    own, as `ostree admin` does (ostree 2026.4 src/ostree/ot-main.c parse_repo_option_and_maybe_remount; E-231 B5, VIRTUAL:
    exit 0 on the read-only /sysroot, review RP-1).
-2. It switches fs-verity on for every regular file object of the repository itself, holding no lock (E-263). This is the slow
-   part: the kernel reads each file to build its Merkle tree. While `ostree admin post-copy` did it, ostree held the sysroot lock
-   for minutes, every `bootc` call waited, and at the first start after the update greenboot's check and tuned timed out (E-231
-   step 8b, VIRTUAL). An object that is still open for writing (ostree can link a new object into place before it closes it) or
-   that a prune removes meanwhile is skipped, and post-copy takes what is left. The request is ostree's own (ostree 2026.4
+2. It switches fs-verity on for every regular file object of the repository, holding no lock (E-263), and then for the composefs image
+   (.ostree.cfs) of each deployment that was there before. This is the slow part: the kernel reads each file to build its Merkle tree. An
+   object that is still open for writing (ostree can link a new object into place before it closes it) is left out, and the walk is
+   repeated a little later; one that a prune removes meanwhile is skipped. The request is ostree's own (ostree 2026.4
    _ostree_fsverity_enable: version 1, SHA-256, 4096-byte blocks, no salt), because the composefs image's digests were computed
-   with those values. /sysroot is read-only, so this runs in a mount namespace of its own with /sysroot remounted writable, as
-   ostree does; if that fails, post-copy does all of it.
-3. It runs `ostree admin post-copy`, which switches fs-verity on for every loose object still without it and then for each
-   deployment's .ostree.cfs (ostree_sysroot_update_post_copy). The image already holds every file's digest: TGOS's own
-   prepare-root.conf says `enabled = verity`, so the deploy computed them (checkout_one_composefs_file_at).
-4. It marks each deployment whose files it has all seen with fs-verity (KI-254, D-214): the sticky bit of the deployment's
+   with those values: TGOS's own prepare-root.conf says `enabled = verity`, so every deploy computes each file's digest
+   (checkout_one_composefs_file_at), whether the file has fs-verity or not. /sysroot is read-only, so this runs in a mount
+   namespace of its own with /sysroot remounted writable, as ostree does.
+3. It marks each deployment whose files it has all seen with fs-verity (KI-254, D-214): the sticky bit of the deployment's
    .ostree.cfs, which means nothing else on a file. The initramfs requires fs-verity only with this mark. The image's own
-   fs-verity does not say enough: from step 1 on ostree writes the image of every new deployment with it, also when step 2 was
-   stopped by a restart or still runs, and then the new deployment shares files that have none. Such an update did not start
+   fs-verity does not say enough: ostree of 0.1.9 and 0.1.10 writes the image of every new deployment with it, also when some of the files
+   that the deployment shares with older ones have none. Such an update did not start
    (VIRTUAL, E-453). A deployment is marked only when it was there before a walk began that then saw every object of the
    repository: a deployment's files are in the repository before its image is written. The bit belongs to this one file, so it goes
    with the deployment, and a deployment that is written again begins without it. It proves nothing and is not measured: without
    it a start is measured as not pinned (K-11), and set by hand on a deployment with files that lack fs-verity it stops the start.
-   An update is marked while it waits for its restart (tgos-verity-migrate.path), so that its first start is pinned already.
+   An update is marked while it waits for its restart (tgos-verity-migrate.path), so that its first start is pinned already, unless the
+   restart comes before this program is through.
 
 A signal that asks it to stop ends it only between two files (KI-284). A program that is killed while the kernel switches fs-verity on
 for a file of a btrfs can take the whole file system with it: the kernel has to undo the half-done file, may have to wait for room for
 that, does not wait in a program that is being killed (-EINTR), and then makes the file system read-only (Linux 7.3.6 to 7.3.10,
 fs/btrfs/verity.c rollback_verity). Nothing is written from then on. At a restart systemd ended this program that way, and the update
 that was waiting for the restart was gone, with whatever else was written last (seen in 2 of 64 restarts in lab VMs, VIRTUAL). So
-SIGTERM only sets a mark here: the walk stops after the file it is at, and the next start does the rest. The commands that it starts,
-post-copy above all, do not hear SIGTERM, and the unit waits for the one that runs. What this does not cover: a SIGKILL, and ostree
-itself, which switches fs-verity on for each file of an update that it loads (step 1) and can be killed there too (KI-285).
+SIGTERM only sets a mark here: the walk stops after the file it is at, and the next start does the rest. What this does not cover: a SIGKILL.
+ostree, bootc and rpm-ostree cannot be made to wait like that, so they do not switch fs-verity on at all (step 1, D-320).
 
-Nothing is done when every deployment has fs-verity and the mark and the config asks for it, and nothing at a start
+Nothing is done when every deployment has fs-verity and the mark, and nothing but step 1 at a start
 whose greenboot check failed: greenboot rolls back or restarts inside its check, and a failed check that leaves the PC running
 waits for the owner (review RE263-3). The program asks the kernel itself (FS_IOC_MEASURE_VERITY) and needs no fsverity
 program: a filesystem without fs-verity answers EOPNOTSUPP (ext4 without its 'verity' feature) or ENOTTY (xfs), and nothing is
-done there. If post-copy ends without giving the composefs image fs-verity,
-the deployment is written to TRIED and post-copy does not run again for it: post-copy reads every object (7.6 minutes in E-231 B)
-and holds the sysroot lock, during which an update has to wait (review RP-3). The next deployment is tried again.
-Exit 0: migrated, or nothing to do, or nothing possible; 1: setting the config or post-copy failed (it runs again at the next
-start).
+done there.
+Exit 0: done, or nothing to do, or nothing possible, or stopped by a signal; 1: setting the config failed, /sysroot could not be made
+writable, or the kernel refused a file (it runs again at the next start, and when the next update is loaded).
 """
+import contextlib
 import ctypes
 import errno
 import fcntl
@@ -69,7 +65,7 @@ import time
 from pathlib import Path
 
 REPO = "/sysroot/ostree/repo"
-TRIED = "var/lib/tgos/verity-migrate-tried"      # below the root: the deployment whose post-copy gave its image no fs-verity
+TRIED = "var/lib/tgos/verity-migrate-tried"      # below the root: a note of 0.1.9 and 0.1.10, which nothing reads any more
 SETTING = "ex-integrity.fsverity"
 # include/uapi/linux/fsverity.h: FS_IOC_MEASURE_VERITY = _IOWR('f', 134, struct fsverity_digest), the struct being
 # { __u16 digest_algorithm; __u16 digest_size; __u8 digest[]; } (4 bytes without the digest)
@@ -81,13 +77,14 @@ FS_IOC_ENABLE_VERITY = (1 << 30) | (128 << 16) | (ord("f") << 8) | 133
 FS_VERITY_HASH_ALG_SHA256 = 1
 ENABLE_ARG = struct.pack("=IIIIQIIQ88x", 1, FS_VERITY_HASH_ALG_SHA256, 4096, 0, 0, 0, 0, 0)
 # Answers after which the next object is tried: it is gone (a prune), became a link, is open for writing, or is too large for
-# fs-verity. Any other answer ends the walk, and post-copy decides (it reports what it cannot do). EINVAL and EMSGSIZE are about
+# fs-verity. Any other answer ends the walk, and the unit fails with it. EINVAL and EMSGSIZE are about
 # the request, which is the same for every object, so they end the walk too (review RE263-6).
 SKIP = (errno.ENOENT, errno.ELOOP, errno.ETXTBSY, errno.EFBIG)
 # Of these, the ones after which a file without fs-verity is left in the repository: nothing is marked after such a walk.
 LEFT = (errno.ETXTBSY, errno.EFBIG)
 MARK = stat.S_ISVTX
-ROUNDS = 5                                       # walks in one run, for deployments that come while it runs
+ROUNDS = 5                                       # walks in one run, for deployments that come while it runs, and for files that were open for writing
+PAUSE = 5.0                                      # seconds before another walk because of the latter
 DEPLOYMENT = re.compile(r"[0-9a-f]{64}\.[0-9]+")
 GREENBOOT_CHECK = "greenboot-healthcheck.service"
 # Write-back pacing (E-269). On btrfs, switching fs-verity on writes each object's Merkle tree into the filesystem's metadata,
@@ -96,8 +93,7 @@ GREENBOOT_CHECK = "greenboot-healthcheck.service"
 # nothing under the `none` scheduler. So the walk syncs its own filesystem whenever it has dirtied PACE_BYTES since the last
 # sync (its own count: /proc/self/io write_bytes, counted when a page is dirtied), or when the system's Dirty is above
 # PACE_DIRTY (at most once in PACE_GAP seconds, or four times as long as the last sync took, so that another writer's data
-# on the same filesystem cannot keep the walk syncing), and once at its end, so that post-copy, which holds the sysroot
-# lock, starts clean. Another sync then finds little to wait for. The cost: each commit writes the tree's changed leaves
+# on the same filesystem cannot keep the walk syncing), and once at its end. Another sync then finds little to wait for. The cost: each commit writes the tree's changed leaves
 # again, so the walk writes more in all (about 30% more reached the disk in a btrfs stand-in, E-269). It looks every
 # PACE_EVERY objects.
 # On a slow disk that was not enough (KI-270): in a lab VM the walk of an update took 631 s, 546 s of them in 72 such syncs, and
@@ -281,7 +277,7 @@ def enable_objects(repo: Path, enable=enable_verity, pacer=None) -> dict:
               "longest_s": 0.0, "rest_s": 0.0, "portions": None, "pacing_off": None}
     try:
         return _walk(repo, enable, counts, pacer or Pacer)
-    except OSError as exc:                     # reading a directory failed: post-copy still runs and decides (review RE263-4)
+    except OSError as exc:                     # reading a directory failed (review RE263-4)
         counts["stop"] = f"reading the objects failed ({exc.strerror})"
         return counts
 
@@ -357,23 +353,32 @@ def _deaf() -> None:
 
 
 def run(argv: list[str]) -> subprocess.CompletedProcess:
-    """The command does not hear the signals that ask to stop: post-copy switches fs-verity on too, and a kill there does the same harm."""
+    """The command does not hear the signals that ask to stop, so that one that is under way does not look like one that failed. Each takes a moment only."""
     return subprocess.run(argv, capture_output=True, text=True, preexec_fn=_deaf)
 
 
-def config_value(runner=run) -> str | None:
+def leave_it_to_us(runner=run) -> bool:
+    """ostree does not switch fs-verity on for the files that it writes from now on (step 1). An ostree or bootc that is at work already has read the setting."""
     r = runner(["ostree", "config", f"--repo={REPO}", "get", SETTING])
-    return r.stdout.strip().lower() if r.returncode == 0 else None
+    value = r.stdout.strip().lower() if r.returncode == 0 else None
+    if value in ("no", "false", "0"):          # ostree 2026.4 _ostree_parse_tristate
+        return True
+    r = runner(["ostree", "config", f"--repo={REPO}", "set", SETTING, "no"])
+    if r.returncode != 0:
+        print(f"tgos-verity-migrate: setting {SETTING} failed: {(r.stderr or r.stdout).strip()[:500]}")
+        return False
+    print(f"tgos-verity-migrate: {SETTING} = no (was {value or 'unset'}): only this program switches fs-verity on, and not while an update is loaded")
+    return True
 
 
-def wants_verity(value: str | None) -> bool:
-    return value in ("maybe", "yes", "true", "1")
-
-
-def main(root: Path = Path("/"), runner=run, state=verity_state, sysroot=None, enable=None, pacer=None) -> int:
+def main(root: Path = Path("/"), runner=run, state=verity_state, sysroot=None, enable=None, pacer=None, only_setting: bool = False) -> int:
     sysroot, enable, pacer = sysroot or writable_sysroot, enable or enable_verity, pacer or Pacer
     if not (root / "run/ostree-booted").exists():
         print("tgos-verity-migrate: not an ostree system; nothing to do")
+        return 0
+    if not leave_it_to_us(runner):
+        return 1
+    if only_setting:
         return 0
     try:
         cmdline = (root / "proc/cmdline").read_text(encoding="utf-8", errors="replace").strip()
@@ -384,25 +389,19 @@ def main(root: Path = Path("/"), runner=run, state=verity_state, sysroot=None, e
     if target is None:
         print("tgos-verity-migrate: no usable ostree= word on the command line; nothing to do")
         return 0
-    # Of the running deployment; but when the order of the boot menu changed since the start (a way back), ostree's link can lead to
-    # the other one. So the files are done for all deployments, whatever this one says.
+    # Of the running deployment. When the order of the boot menu changed since the start (a way back), ostree's link can lead to the
+    # other one or be gone (another kernel is first now), and then any image answers. The files are done for all deployments anyway.
     cfs = root / ("sysroot" + target) / ".ostree.cfs"
-    before = state(cfs)
+    before = next((answer for image in (cfs, *images(root)) if (answer := state(image)) != "absent"), "absent")
     if before == "absent":
         print(f"tgos-verity-migrate: the booted deployment has no composefs image ({cfs}); nothing to do")
         return 0
-    value = config_value(runner)
-    if before == "enabled" and wants_verity(value) and not unmarked(root, state):
+    if before == "enabled" and not unmarked(root, state):
         print("tgos-verity-migrate: the files of every deployment have fs-verity already")
         return 0
     if before == "unsupported":
         print("tgos-verity-migrate: this filesystem has no fs-verity; protected starts mount the deployment without it, and K-11 "
               "shows it as not pinned")
-        return 0
-    tried = root / TRIED
-    if before == "missing" and _read(tried) == target:
-        print(f"tgos-verity-migrate: post-copy ran for this deployment once and gave its composefs image no fs-verity ({tried}); "
-              "not again until the next deployment. Protected starts stay without fs-verity, and K-11 shows it as not pinned")
         return 0
     # greenboot rolls back or restarts inside its own check (greenboot 0.16.7 health_check); a check that failed and left the PC
     # running wants the owner to choose. The migration waits for a start whose check did not fail (review RE263-3).
@@ -411,68 +410,49 @@ def main(root: Path = Path("/"), runner=run, state=verity_state, sysroot=None, e
         print(f"tgos-verity-migrate: greenboot's check failed at this start ({GREENBOOT_CHECK}); the migration waits for a start "
               "whose check passes")
         return 0
-    post_copy = before == "missing"
-    if not wants_verity(value):
-        r = runner(["ostree", "config", f"--repo={REPO}", "set", SETTING, "maybe"])
-        if r.returncode != 0:
-            print(f"tgos-verity-migrate: setting {SETTING} failed: {(r.stderr or r.stdout).strip()[:500]}")
-            return 1
-        print(f"tgos-verity-migrate: {SETTING} = maybe (was {value or 'unset'})")
-        post_copy = True
-    why_not = sysroot(runner)
-    for _ in range(ROUNDS):
-        if asked_to_stop():
-            print(f"tgos-verity-migrate: {STOPPED}; the next start does the rest")
-            return 0
+    with contextlib.suppress(OSError):
+        (root / TRIED).unlink()
+    if why_not := sysroot(runner):
+        print(f"tgos-verity-migrate: {why_not}, so no file can get fs-verity; protected starts stay without it, and K-11 shows them as not pinned")
+        return 1
+    for n in range(ROUNDS):
         there = images(root)                   # before the walk: every file of these deployments is in the repository by now
-        whole = False
-        if why_not is None:
-            counts = enable_objects(root / REPO.lstrip("/"), enable, pacer)
-            whole = counts["stop"] is None and counts["left"] == 0
-            print(f"tgos-verity-migrate: fs-verity switched on for {counts['enabled']} objects without the sysroot lock "
-                  f"({counts['had']} had it, {counts['skipped']} skipped, {counts['left']} left without)"
-                  + (f"; stopped early: {counts['stop']}, {'the next start' if asked_to_stop() else 'post-copy'} does the rest" if counts["stop"] else ""))
-            n = counts["syncs"]
-            print(f"tgos-verity-migrate: the walk synced its filesystem {sum(n.values())} times in {counts['sync_s']} s "
-                  f"({n['own']} for its own data"
-                  + (f" in portions of {counts['portions'][0] >> 20} to {counts['portions'][1] >> 20} MiB" if counts["portions"] else "")
-                  + f", {n['dirty']} for the system's Dirty, {n['end']} at its end), the longest {counts['longest_s']} s, and rested "
-                  f"{counts['rest_s']} s"
-                  + (f"; pacing turned off: syncfs failed ({counts['pacing_off']})" if counts["pacing_off"] else ""))
-            if asked_to_stop():
-                if not counts["stop"]:         # it came in the last file
-                    print(f"tgos-verity-migrate: {STOPPED}; the next start does the rest")
-                return 0
-        elif post_copy:
-            print(f"tgos-verity-migrate: {why_not}; post-copy switches fs-verity on for every object, holding the sysroot lock")
-        else:
-            print(f"tgos-verity-migrate: {why_not}, so no deployment can be marked")
-        if post_copy or (why_not is None and not whole) or any(state(p) == "missing" for p in images(root)):
-            print("tgos-verity-migrate: ostree admin post-copy (fs-verity for any object still without it, then for each composefs "
-                  "image)")
-            r = runner(["ostree", "admin", "post-copy"])
-            if r.returncode != 0:
-                print(f"tgos-verity-migrate: ostree admin post-copy failed: {(r.stderr or r.stdout).strip()[:500]}")
-                return 1
-            post_copy = False
-        if whole:
+        counts = enable_objects(root / REPO.lstrip("/"), enable, pacer)
+        if counts["stop"] is None and not counts["left"]:
+            counts["stop"] = give_images(there, enable)
+        report(counts)
+        if asked_to_stop():
+            if not counts["stop"]:             # it came in the last file
+                print(f"tgos-verity-migrate: {STOPPED}; the next start does the rest")
+            return 0
+        if counts["stop"]:
+            return 1
+        if not counts["left"]:
             mark(root, there, state)
-        if not whole or not unmarked(root, state):    # what is unmarked after a whole walk came while it ran
-            break
-    after = state(cfs)
-    if after != "enabled":
-        # With "maybe" ostree goes on quietly where it cannot give a file fs-verity. The unit must not fail for that, and must not
-        # read the whole repository again at every start: the deployment is written down, and the next one is tried again.
-        _write(tried, target)
-        print(f"tgos-verity-migrate: post-copy ended, but the composefs image's fs-verity is {after}; protected starts stay without "
-              "it, and K-11 shows the deployment as not pinned. Not tried again for this deployment")
-        return 0
-    if left := unmarked(root, state):
-        print(f"tgos-verity-migrate: not marked, so a protected start of them is not pinned (K-11): {', '.join(p.parent.name[:12] for p in left)}. "
-              "The next run looks again")
-        return 0
-    print("tgos-verity-migrate: done; the next protected start mounts the deployment with fs-verity required")
+        if not unmarked(root, state):
+            print("tgos-verity-migrate: done; the next protected start mounts the deployment with fs-verity required")
+            return 0
+        if counts["left"] and n + 1 < ROUNDS:  # what is unmarked after a whole walk came while it ran, and needs no pause
+            rest(PAUSE)
+            if asked_to_stop():
+                print(f"tgos-verity-migrate: {STOPPED}; the next start does the rest")
+                return 0
+    print(f"tgos-verity-migrate: not marked, so a protected start of them is not pinned (K-11): {', '.join(p.parent.name[:12] for p in unmarked(root, state))}. "
+          "The next run looks again")
     return 0
+
+
+def report(counts: dict) -> None:
+    print(f"tgos-verity-migrate: fs-verity switched on for {counts['enabled']} objects without the sysroot lock "
+          f"({counts['had']} had it, {counts['skipped']} skipped, {counts['left']} left without)"
+          + (f"; stopped early: {counts['stop']}, the next {'start' if asked_to_stop() else 'run'} does the rest" if counts["stop"] else ""))
+    n = counts["syncs"]
+    print(f"tgos-verity-migrate: the walk synced its filesystem {sum(n.values())} times in {counts['sync_s']} s "
+          f"({n['own']} for its own data"
+          + (f" in portions of {counts['portions'][0] >> 20} to {counts['portions'][1] >> 20} MiB" if counts["portions"] else "")
+          + f", {n['dirty']} for the system's Dirty, {n['end']} at its end), the longest {counts['longest_s']} s, and rested "
+          f"{counts['rest_s']} s"
+          + (f"; pacing turned off: syncfs failed ({counts['pacing_off']})" if counts["pacing_off"] else ""))
 
 
 def _this_file(st: os.stat_result) -> tuple[int, int]:
@@ -492,6 +472,24 @@ def images(root: Path) -> dict[Path, tuple[int, int]]:
             if stat.S_ISREG(st.st_mode):
                 found[cfs] = _this_file(st)
     return found
+
+
+def give_images(there: dict[Path, tuple[int, int]], enable) -> str | None:
+    """Switches fs-verity on for the composefs images THERE (see `images`), after a walk that left no object without it. None, or why it ended early."""
+    for cfs in there:
+        if asked_to_stop():
+            return STOPPED
+        try:
+            folder = os.open(cfs.parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
+        except OSError:                        # the deployment went meanwhile
+            continue
+        try:
+            answer = enable(folder, cfs.name)
+        finally:
+            os.close(folder)
+        if answer.startswith("stop:"):
+            return answer[len("stop:"):]
+    return None
 
 
 def unmarked(root: Path, state) -> list[Path]:
@@ -533,27 +531,9 @@ def mark(root: Path, there: dict[Path, tuple[int, int]], state) -> None:
         os.close(top)
 
 
-def _read(path: Path) -> str | None:
-    try:
-        return path.read_text(encoding="utf-8").strip()
-    except (OSError, UnicodeDecodeError):
-        return None
-
-
-def _write(path: Path, text: str) -> None:
-    """Best effort: without the note, post-copy runs again at the next start, as before."""
-    try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = path.with_name(path.name + ".new")
-        tmp.write_text(text + "\n", encoding="utf-8")
-        os.replace(tmp, path)
-    except OSError as exc:
-        print(f"tgos-verity-migrate: cannot write {path} ({exc}); post-copy runs again at the next start")
-
-
 if __name__ == "__main__":
     # Line by line, so that each phase reaches the journal when it happens, with its own time (block-buffered under
     # systemd, all lines got the time of the exit; E-231 step 9, VIRTUAL).
     sys.stdout.reconfigure(line_buffering=True)
     listen()
-    sys.exit(main())
+    sys.exit(main(only_setting=sys.argv[1:] == ["setting"]))
