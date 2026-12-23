@@ -85,6 +85,24 @@ commit (`g9fc421a`, image id `1836c76d...`). It has no NVIDIA card, so `nvidia-c
 |---|---|---|
 | [`to-the-other-edition-with-an-update-pending`](release-build/to-the-other-edition-with-an-update-pending.txt) | 2.10 | 7 of 7. With an update of the NVIDIA edition loaded, the desktop edition was asked for. It ran, the NVIDIA version was the way back, and the desktop edition's next update arrived |
 
+### Hardware that changes or fails
+
+[Run 51293511482](https://github.com/mattgrass2001-bit/tgos/actions/runs/51293511482), 2026-12-23, on the developer build of the desktop edition. The answers are those that the cases gave on the older base.
+
+| Case | Row of the list | Result |
+|---|---|---|
+| [`the-cloned-disk-is-connected-too`](release-build/the-cloned-disk-is-connected-too.txt) | 3.6 | 7 of 7. Six starts and an update with both disks, and one start without the copy. In two of the six starts `/boot` came from the copy, and in one the system did ([KI-231](../../../../docs/known-issues.md), known) |
+| [`another-tpm`](release-build/another-tpm.txt) | 3.7, 6.3 | 3 of 3 |
+| [`the-memory-changes`](release-build/the-memory-changes.txt) | 3.8, 3.11 | 9 of 9. An update loaded with 6 GB started with 3 GB, and the next one loaded there without swap |
+| [`a-disk-with-read-errors`](release-build/a-disk-with-read-errors.txt) | 3.9 | 5 of 5. The kernel saw the errors, the PC went on, and the next start without them was healthy |
+| [`a-usb-hub-goes`](release-build/a-usb-hub-goes.txt) | 3.10 | 6 of 6 |
+| [`twelve-more-disks`](release-build/twelve-more-disks.txt) | 3.12 | 3 of 3 |
+| [`another-language`](release-build/another-language.txt), German and Turkish | 5.4 | 8 of 8 |
+| [`two-controllers-with-the-same-ids`](release-build/two-controllers-with-the-same-ids.txt) | 5.11 | 5 of 5 |
+| [`a-network-folder-that-is-not-there`](release-build/a-network-folder-that-is-not-there.txt) | 5.15 | 4 of 4. The desktop's target was reached after 15 seconds; systemd gave the NFS folder up 45 seconds after it had begun |
+| [`two-identical-computers`](release-build/two-identical-computers.txt) | 11.3 | 19 of 19 |
+| [`a-firmware-update-that-loses-the-settings`](release-build/a-firmware-update-that-loses-the-settings.txt) | 11.8 | 6 of 6. With Secure Boot off `tgos status` said `not_met` and named it, and with Secure Boot on again it passed as before |
+
 ### Why three cases ran again
 
 Three more cases of run 51228708127 did not pass there. Two failed for reasons in the lab: `the-worst-possible-tuesday` (explained below; that run printed polkit's refusal), and
