@@ -1,29 +1,32 @@
-an-update-during-the-first-walk: cases KI-232. VIRTUAL. 2026-12-23 11:23:04Z, seed 1798022733, 7ee388b5efde29c7f0e6ccc52cf6a3eca4cd49d9
+an-update-during-the-first-walk: cases KI-232. VIRTUAL. 2026-12-23 15:18:47Z, seed 1798037066, 942595d8f63de0afbd0b895c77b52419130cd852
 === round 1: the walk is held where 75% of the files have fs-verity
-/usr/lib64/libgcc_s.so.1 is b5240572, has fs-verity; /usr/lib/systemd/system-generators/zram-generator is a8cf130c, has fs-verity; /usr/lib/udev/rules.d/99-systemd.rules is c5f16593, has fs-verity
-without fs-verity: 42618 of 173528 files, the first 000496dc; the update's image: missing, not-marked; not possible: []
-Digest: sha256:6adda85b726828d7416890e22b80f9ac552c19b5ec4fca279bfc927e244b2582
+/usr/lib64/libgcc_s.so.1 is b5240572, has fs-verity; /usr/lib/systemd/system-generators/zram-generator is a8cf130c, has fs-verity; /usr/lib64/libblkid.so.1 is ed248c6c, has fs-verity; /usr/lib/systemd/system/emergency.service is ec4246ea, has fs-verity; /usr/lib/udev/rules.d/99-systemd.rules is c5f16593, has fs-verity
+without fs-verity: 48164 of 173545 files, the first 000496dc; the newest image: missing, not marked; the walk: T; not possible: []
+Digest: sha256:9b935ddcdcc5c51c501e2848db4adef1ff29188fe9cbc03c9e8eea765832430a
 +++ ok: the first update is loaded (+good | *0.1.10)
 when the update is loaded:
-/usr/lib64/libgcc_s.so.1 is b5240572, has fs-verity; /usr/lib/systemd/system-generators/zram-generator is a8cf130c, has fs-verity; /usr/lib/udev/rules.d/99-systemd.rules is c5f16593, has fs-verity
-without fs-verity: 42618 of 173528 files, the first 000496dc; the update's image: enabled, not-marked; not possible: []
-+++ ok: round 1, where a start that requires fs-verity does not wait for the compressed memory: login after 39 s; waited for: no device
+/usr/lib64/libgcc_s.so.1 is b5240572, has fs-verity; /usr/lib/systemd/system-generators/zram-generator is a8cf130c, has fs-verity; /usr/lib64/libblkid.so.1 is ed248c6c, has fs-verity; /usr/lib/systemd/system/emergency.service is ec4246ea, has fs-verity; /usr/lib/udev/rules.d/99-systemd.rules is c5f16593, has fs-verity
+without fs-verity: 48164 of 173545 files, the first 000496dc; the newest image: enabled, not marked; the walk: T; not possible: []
++++ ok: the walk is held, and files are left without fs-verity
++++ ok: round 1: login after 34 s; waited for: dev-zram0.device 4 s; the update runs
 === round 2: the walk is held where 40% of the files have fs-verity
-/usr/lib64/libgcc_s.so.1 is b5240572, has fs-verity; /usr/lib/systemd/system-generators/zram-generator is a8cf130c, has fs-verity; /usr/lib/udev/rules.d/99-systemd.rules is c5f16593, has fs-verity
-without fs-verity: 110930 of 173528 files, the first 00004877; the update's image: missing, not-marked; not possible: []
-Digest: sha256:6adda85b726828d7416890e22b80f9ac552c19b5ec4fca279bfc927e244b2582
+/usr/lib64/libgcc_s.so.1 is b5240572, has fs-verity; /usr/lib/systemd/system-generators/zram-generator is a8cf130c, has fs-verity; /usr/lib64/libblkid.so.1 is ed248c6c, has fs-verity; /usr/lib/systemd/system/emergency.service is ec4246ea, has fs-verity; /usr/lib/udev/rules.d/99-systemd.rules is c5f16593, has fs-verity
+without fs-verity: 108293 of 173545 files, the first 00004877; the newest image: missing, not marked; the walk: T; not possible: []
+Digest: sha256:9b935ddcdcc5c51c501e2848db4adef1ff29188fe9cbc03c9e8eea765832430a
 +++ ok: the first update is loaded (+good | *0.1.10)
 when the update is loaded:
-/usr/lib64/libgcc_s.so.1 is b5240572, has fs-verity; /usr/lib/systemd/system-generators/zram-generator is a8cf130c, has fs-verity; /usr/lib/udev/rules.d/99-systemd.rules is c5f16593, has fs-verity
-without fs-verity: 110930 of 173528 files, the first 00004877; the update's image: enabled, not-marked; not possible: []
-+++ ok: round 2, where a start that requires fs-verity does not wait for the compressed memory: login after 37 s; waited for: no device
+/usr/lib64/libgcc_s.so.1 is b5240572, has fs-verity; /usr/lib/systemd/system-generators/zram-generator is a8cf130c, has fs-verity; /usr/lib64/libblkid.so.1 is ed248c6c, has fs-verity; /usr/lib/systemd/system/emergency.service is ec4246ea, has fs-verity; /usr/lib/udev/rules.d/99-systemd.rules is c5f16593, has fs-verity
+without fs-verity: 108293 of 173545 files, the first 00004877; the newest image: enabled, not marked; the walk: T; not possible: []
++++ ok: the walk is held, and files are left without fs-verity
++++ ok: round 2: login after 34 s; waited for: no device; the update runs
 === round 3: the walk is held where 72% of the files have fs-verity
-/usr/lib64/libgcc_s.so.1 is b5240572, has fs-verity; /usr/lib/systemd/system-generators/zram-generator is a8cf130c, has fs-verity; /usr/lib/udev/rules.d/99-systemd.rules is c5f16593, has fs-verity
-without fs-verity: 49355 of 173528 files, the first 000496dc; the update's image: missing, not-marked; not possible: []
-Digest: sha256:6adda85b726828d7416890e22b80f9ac552c19b5ec4fca279bfc927e244b2582
+/usr/lib64/libgcc_s.so.1 is b5240572, has fs-verity; /usr/lib/systemd/system-generators/zram-generator is a8cf130c, has fs-verity; /usr/lib64/libblkid.so.1 is ed248c6c, has fs-verity; /usr/lib/systemd/system/emergency.service is ec4246ea, has fs-verity; /usr/lib/udev/rules.d/99-systemd.rules is c5f16593, has fs-verity
+without fs-verity: 51783 of 173545 files, the first 000496dc; the newest image: missing, not marked; the walk: T; not possible: []
+Digest: sha256:9b935ddcdcc5c51c501e2848db4adef1ff29188fe9cbc03c9e8eea765832430a
 +++ ok: the first update is loaded (+good | *0.1.10)
 when the update is loaded:
-/usr/lib64/libgcc_s.so.1 is b5240572, has fs-verity; /usr/lib/systemd/system-generators/zram-generator is a8cf130c, has fs-verity; /usr/lib/udev/rules.d/99-systemd.rules is c5f16593, has fs-verity
-without fs-verity: 49355 of 173528 files, the first 000496dc; the update's image: enabled, not-marked; not possible: []
-+++ ok: round 3, where a start that requires fs-verity does not wait for the compressed memory: login after 37 s; waited for: no device
-RESULT: PASS (6 checks passed, 0 failed)
+/usr/lib64/libgcc_s.so.1 is b5240572, has fs-verity; /usr/lib/systemd/system-generators/zram-generator is a8cf130c, has fs-verity; /usr/lib64/libblkid.so.1 is ed248c6c, has fs-verity; /usr/lib/systemd/system/emergency.service is ec4246ea, has fs-verity; /usr/lib/udev/rules.d/99-systemd.rules is c5f16593, has fs-verity
+without fs-verity: 51783 of 173545 files, the first 000496dc; the newest image: enabled, not marked; the walk: T; not possible: []
++++ ok: the walk is held, and files are left without fs-verity
++++ ok: round 3: login after 34 s; waited for: no device; the update runs
+RESULT: PASS (9 checks passed, 0 failed)

@@ -87,8 +87,8 @@ kept. In two rounds the lab left 10 MB free by mistake; the login screen opened 
 The files with `fixed` in their name (E-426) are the same cases with the journal in memory (D-198). `dev-g86bc6df+PR267` is that developer build with the files of pull request 267
 over it.
 
-The start that waited for a device in `the-worst-possible-tuesday-1.txt` (KI-232) was the first start of an update whose files did not all have fs-verity yet; the cause and its cases are in
-[fixes/zram-wait](../../fixes/zram-wait/README.md) (E-590). The two files `starts-until-one-waits` hold starts of one version only, so they could not show it.
+The start that waited for a device in `the-worst-possible-tuesday-1.txt` (KI-232) was very probably the first start of an update whose files did not all have fs-verity yet; the cause and its
+cases are in [fixes/zram-wait](../../fixes/zram-wait/README.md) (E-590). The two files `starts-until-one-waits` hold starts of one version only, so they could not show it.
 
 `days-without-a-restart-trial.txt` (E-425) is a trial of a run in parts, stopped before its end. Its "hours" were five minutes long.
 
