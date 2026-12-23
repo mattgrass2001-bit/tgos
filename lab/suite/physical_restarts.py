@@ -135,7 +135,7 @@ def settle() -> None:
 
 def examine(pc, st: dict, plan: tuple) -> None:
     """One start: the local check and an attestation, each compared with what the plan says; then the attack, if there is one."""
-    from tests.system.securitysuite.cases import caught, expect
+    from tests.system.securitysuite.cases import FORGED_IOMMU, caught, expect
     tid, what, mode, add, drop, fails, attack = plan
     good = ("met_on_virtual_tpm",) if st["lab_ca"] else ("met",)
     seen, words, probs = facts(), CMDLINE.read_text().split(), []
@@ -158,7 +158,7 @@ def examine(pc, st: dict, plan: tuple) -> None:
     ph.add(tid, what, f"not met: {', '.join(fails)} fail, locally and for the verifier" if fails else "met, locally and for the verifier", probs, names or [f"{local['verdict']}, locally and for the verifier"], seen)
     if attack:
         aid, scenario, lie = attack
-        p, c, x = ph.judge(pc, pc.tamper(scenario), not_met={"IO-1": "[measured]"})
+        p, c, x = ph.judge(pc, pc.tamper(scenario), not_met={"IO-1": FORGED_IOMMU[scenario]})
         ph.add(aid, lie, "not met: IO-1 fails all the same, because it rests on the kernel parameters that the TPM has measured", p, c, x)
 
 

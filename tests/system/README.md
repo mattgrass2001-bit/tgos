@@ -66,7 +66,7 @@ Preconditions:
 Guest packages the probes need are installed with dnf when the target is package-based: `msr-tools`, `keyutils`,
 `mokutil`, `tpm2-tools`, PyYAML, cryptography, `gcc`/`make` and `kernel-devel-$(uname -r)`. On an image-based target
 they must already be present. When `kernel-devel` is missing, the module probes are reported as skipped ("NOT
-EXECUTED" in N-08a's notes) and the other probes still run. To cover them anyway, build the two modules for that kernel
+EXECUTED" in N-08a's notes) and the other probes still run. A release run refuses such a result. To cover them anyway, build the two modules for that kernel
 elsewhere and copy them to `/var/tmp/tgos-suite/modules/<uname -r>/`.
 
 Time-based checks (P-04 session expiry) wait on the **lab clock**, which is also the verifier's clock. The nested guest
@@ -152,7 +152,10 @@ Each `results/<ID>.json` is merged into `security-report.json` with these fields
 | `outcome` | PASS, FAIL, NOT_EXECUTABLE or ERROR |
 | `observed`, `caught_by`, `evidence[]`, `notes[]` | What happened, which check caught it, the evidence files, and remarks |
 
-**PASS** means the security property held. For a negative test, that means the manipulation was rejected or refused.
+**PASS** means the security property held. For a negative test, that means the manipulation was rejected or refused, for the
+reason that the test is about. **ERROR** means that nothing was shown: the attack was not made, or something else stopped it (a
+verifier that was restarted in between refuses every session). Such a note begins with "not tested:"
+([D-370](../../docs/decisions.md#d-370)). N-08b is an ERROR too when the general boot refuses what N-08a claims for Protected Gaming Mode.
 
 The report also has a coverage table that lists which check or component caught which manipulation.
 

@@ -258,6 +258,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-257](#d-257) | The explanation says how it knows: written down, known about the game, likely, or not known; TGOS's checks are never shown as the game's, and a likely reason gets a notice only in the first two minutes | accepted, for the version after 0.1.10; UNIT | 2026-12-22 |
 | [D-258](#d-258) | The dashboard shows checks that do not count, and a PC without a verifier, in plain words: grey only where no PC can pass the check yet, a note for a real gap; the results themselves do not change | accepted, for the version after 0.1.10; UNIT, the pages drawn with GTK 4.14 | 2026-12-22 |
 | [D-325](#d-325) | The dashboard opens in a simple view in everyday words; the switch "Advanced" shows every check and its proof, and is remembered. The simple view is never milder than the result, and it cuts no advice | accepted, for the version after 0.1.10; UNIT | 2026-12-23 |
+| [D-370](#d-370) | An attack of the security suite counts only when it was refused for its own reason; anything else is "not tested" and holds a release. The judge names the build by its image and digest | accepted, for the version after 0.1.10; UNIT | 2026-12-23 |
 | [D-290](#d-290) | The left Ctrl, the left Alt and Delete, held for five seconds, restart a PC whose screen is dead: the kernel's own key combination, switched on by TGOS | accepted, for the version after 0.1.10; VIRTUAL | 2026-12-23 |
 | [D-291](#d-291) | TGOS tells the player that the graphics card stopped answering: during the game, as the reason when the game closes, and at the next login; by the kernel's log alone | accepted, for the version after 0.1.10; UNIT, VIRTUAL with written lines | 2026-12-23 |
 | [D-292](#d-292) | TGOS restarts nothing by itself after a hang of the graphics card, ends no program for it, and changes no setting of the drivers | accepted, for the version after 0.1.10 | 2026-12-23 |
@@ -7706,6 +7707,30 @@ does (2026-12-22)**
 - **Rejected:** a second program for beginners (two programs can disagree). Asking at the first start which view a person wants (somebody who does not know the terms cannot answer that). Keeping the Advanced view for people who used the
   dashboard before (one click brings it back, and stays). Hiding the notes that do not count (SB-5 is a real gap). A click on each line for its details (the page would be the Advanced view again).
 - **Evidence:** E-630, [record](../evidence/simple-dashboard/README.md), `tests/test_dashboard_simple.py`, `tests/test_dashboard_window.py`.
+
+### D-370
+
+**An attack counts only when it was refused for its own reason, on the build under test (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-721, E-722). UNIT; no lab run with it yet **[UNTESTED]**.
+- **Context:** the suite counted any refusal: HTTP 400 for whatever reason, `not_met` with the right check, a command that failed. A verifier that was restarted, a lost connection or a claim that never arrived looked like a protection that held. The release judge
+  counted 35 results without their names, and knew a build by its version number, of which 0.1.9 and 0.1.10 had four builds each ([KI-410](known-issues.md)).
+- **Decision:**
+  1. Each attack names the words of the reason with which it has to be refused, how many submissions it makes and how often the TPM must refuse. The judge of the tests on a real PC did this already; both use it now (`judge_tamper` in
+     `tests/system/securitysuite/cases.py`).
+  2. An attack that was not made, or that something else stopped, is an ERROR ("not tested: ..."), not a FAIL: it says nothing about the protection. A release needs a suite without errors, so it stops there too.
+  3. N-08b passes only when the general boot allows the four actions that only Protected Gaming Mode refuses: writing `/dev/mem`, writing an MSR, `iopl(3)` and `kexec_file_load`. Attaching to another program is not among them, because
+     [D-244](#d-244) refuses it in every mode.
+  4. A passed case that left a part of its attack out stays allowed in a run by hand and is refused in a release.
+  5. After the update and on the NVIDIA image, the judge compares the name and the digest of the image that started with step 1's `release.txt`. A run counts when it began after the build, and a stage after `update` only on the VM whose `update` ran last,
+     because the snapshot's name holds the version alone.
+- **Rejected alternatives and why:**
+  1. Repeat a case that is an ERROR. A fault that comes now and then would go unseen, and the stage can be run again by hand (`--start-at 2 --stages suite`).
+  2. Digests in the lines of `summary.txt`. The rule about the VM closes the same gap without a new format, and older records can still be judged.
+  3. Compare the digest in the stages `fallback` and `leave` too. In `fallback` the new version never stays up, and `leave` starts from the snapshot of `update`, whose image was compared.
+- **Consequences:** when the verifier or the policy words one of these reasons anew, the suite's words have to follow, or the next release run stops with "refused for another reason". `tests/test_suite_attacks.py` finds that before a release run for ten
+  of the attacks and P-03: it makes them against the real verifier. A broken connection in the suite stops a release that would have passed before.
+- **Evidence:** E-721, E-722, `tests/test_suite_refusals.py`, `tests/test_suite_attacks.py`, `tests/test_release_judge.py`, `tests/test_release_of_one_build.py`.
 
 ### D-290
 
