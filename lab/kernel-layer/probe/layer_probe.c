@@ -11,6 +11,7 @@
 
 #include <linux/module.h>
 #include <linux/mm.h>
+#include <linux/smp.h>
 #include <linux/vmalloc.h>
 #include <asm/pgtable.h>
 
@@ -21,14 +22,19 @@ static unsigned long at;
 module_param(what, charp, 0);
 module_param(at, ulong, 0);
 
-/* Forgets every address of this CPU, the global ones too: a change of CR4.PGE does that. */
-static void forget_addresses(void)
+/* Every CPU forgets every address, the global ones too: a change of CR4.PGE does that. */
+static void forget_here(void *unused)
 {
 	unsigned long cr4;
 
 	asm volatile("mov %%cr4, %0" : "=r" (cr4));
 	asm volatile("mov %0, %%cr4" : : "r" (cr4 & ~X86_CR4_PGE) : "memory");
 	asm volatile("mov %0, %%cr4" : : "r" (cr4) : "memory");
+}
+
+static void forget_addresses(void)
+{
+	on_each_cpu(forget_here, NULL, 1);
 }
 
 /* endbr64; mov $ANSWER, %eax; ret; int3 */
