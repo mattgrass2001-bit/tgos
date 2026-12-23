@@ -7171,7 +7171,7 @@ does (2026-12-22)**
 
 - **Status:** accepted, for the version after 0.1.10 (E-603). @@LEVEL603@@; **[UNTESTED]** on a PC.
 - **Context:** the base's `ujust setup-boot-windows-steam` puts the program `boot-windows` into Steam. It sets the firmware's choice for the next start to Windows, and restarts. Only root may set that, and Steam cannot ask for a password in Game Mode, so the recipe writes a rule for `sudo`. The rule gave every administrator account the whole of
-  `efibootmgr` without a password, with any arguments. So every program of such an account could also delete the PC's boot entries, make others or change their order ([KI-348](known-issues.md)).
+  `efibootmgr` without a password, with any arguments. So every program of such an account could also delete the PC's boot entries, make others or change their order, and some arguments go beyond the boot entries ([KI-348](known-issues.md)).
 - **Decision:**
   1. The recipe writes a rule for `efibootmgr -n` with four hexadecimal digits, and nothing before or after them. That is the one command that `boot-windows` runs as root.
   2. Where the wide rule stands as an earlier version wrote it, `tgos-boot-windows-rule.service` puts the narrow one in its place at the next start. A rule that somebody has changed stays.

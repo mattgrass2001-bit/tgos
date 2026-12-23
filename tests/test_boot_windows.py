@@ -48,7 +48,7 @@ def base(tmp_path, recipe=RECIPE, boots=BOOTS, program=None):
 def test_the_recipe_writes_the_narrow_rule_and_keeps_the_rest(tmp_path):
     code, said, recipe = base(tmp_path)
     assert (code, said) == (0, "")
-    assert recipe == RECIPE.replace(f'echo "{WIDE}"', f"echo '{NARROW}'") and "'" not in NARROW and "{{" not in NARROW
+    assert recipe == RECIPE.replace(f'echo "{WIDE}"', f"echo '{NARROW}'").replace("efibootmgr-config\n", "efibootmgr-config\n    sudo chmod 0440 /etc/sudoers.d/efibootmgr-config\n") and "'" not in NARROW and "{{" not in NARROW
     line = next(l for l in recipe.splitlines() if "tee" in l).strip()
     assert subprocess.run(["bash", "-c", line.split(" | ")[0]], capture_output=True, text=True).stdout == NARROW + "\n"                  # nothing is lost to the shell
 
@@ -79,6 +79,8 @@ def narrow(tmp_path, text=None, checks="exit 0"):
 
 
 def test_a_pc_with_the_wide_rule_gets_the_narrow_one(tmp_path):
+    (tmp_path / "sudoers.d").mkdir()
+    (tmp_path / "sudoers.d/.tgos-ab12CD.new").write_text("")                                             # a power cut in the middle of an earlier start
     code, file, left = narrow(tmp_path, WIDE + "\n")
     assert (code, left) == (0, []) and file.read_text() == NARROW + "\n" and file.stat().st_mode & 0o7777 == 0o440
     assert (tmp_path / "asked").read_text() == f"-cqf 440\n{NARROW}\n"

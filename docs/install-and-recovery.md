@@ -110,7 +110,7 @@ Windows. On the PC this project is developed on it finds nothing to change
     --bootnext`), so the firmware starts Windows itself, as from its one-time boot menu. Read in Bazzite's source,
     **[UNTESTED]** on TGOS. Bazzite's `ujust setup-boot-windows-steam` puts the same command into Steam. Up to
     0.1.10 it also lets every administrator account change the firmware's boot entries without a password (KI-348); later versions
-    allow only the choice for the next start;
+    allow only the choice for the next start, also where the recipe was run before;
   - or use the firmware's one-time boot menu (§1).
 
   Not the other way round: a start of TGOS through the firmware's menu can fail the check MB-2 (§7) **[UNTESTED]**. If

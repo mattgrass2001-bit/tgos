@@ -8,6 +8,7 @@ FILE=${1:-/etc/sudoers.d/efibootmgr-config}
 WIDE='%wheel ALL=(root) NOPASSWD: /usr/sbin/efibootmgr'
 NARROW='%wheel ALL=(root) NOPASSWD: /usr/sbin/efibootmgr ^-n [0-9A-F]{4}$'
 
+rm -f "${FILE%/*}"/.tgos-??????.new                       # what a power cut left of an earlier start
 [[ -f $FILE && ! -L $FILE && "$(< "$FILE")" == "$WIDE" ]] || exit 0
 new=$(mktemp "${FILE%/*}/.tgos-XXXXXX.new")              # sudo passes over a file with a dot in its name
 trap 'rm -f "$new"' EXIT

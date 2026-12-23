@@ -1,6 +1,6 @@
 #!/usr/bin/python3
 """`ujust setup-boot-windows-steam` puts "Boot Windows" into Steam, and lets it choose the next start without a password. The base's rule for that gives every administrator account the whole of
-efibootmgr as root, with any arguments: a program of the person could then also delete or change the PC's boot entries. Only the one command that `boot-windows` runs needs the right (KI-348, D-302).
+efibootmgr as root, with any arguments: a program of the person could then also delete or change the PC's boot entries, and more. Only the one command that `boot-windows` runs needs the right (KI-348, D-302).
 
 This step writes the narrow rule into the recipe, and stops the build when the recipe or `boot-windows` is not the one that was read. tgos-boot-windows-rule does the same on a PC that has the wide rule already.
 """
@@ -26,7 +26,7 @@ def main() -> int:
     ours = (root / OURS).read_text(encoding="utf-8")
     if f"\nWIDE='{WIDE}'\n" not in ours or f"\nNARROW='{NARROW}'\n" not in ours:
         raise SystemExit(f"boot-windows: {OURS} has another rule than this step")
-    (root / RECIPE).write_text(recipe.replace(line, f"    echo '{NARROW}' | sudo tee /etc/sudoers.d/efibootmgr-config\n"), encoding="utf-8")
+    (root / RECIPE).write_text(recipe.replace(line, f"    echo '{NARROW}' | sudo tee /etc/sudoers.d/efibootmgr-config\n    sudo chmod 0440 /etc/sudoers.d/efibootmgr-config\n"), encoding="utf-8")
     print('boot-windows: "Boot Windows" in Steam may choose the next start without a password, and nothing else')
     return 0
 
