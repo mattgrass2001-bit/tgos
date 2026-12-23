@@ -2,6 +2,7 @@
 import base64
 import calendar
 import contextlib
+import hashlib
 import importlib.util
 import inspect
 import io
@@ -300,6 +301,35 @@ class DeadScreen:
         return None
 
 
+class StoppedWalk:
+    """A PC whose update has files without fs-verity (KI-232). REQUIRES: whether its start asks for it, by what the mark is. AS_IT_CAME: where the walk is when nobody stops it."""
+    MARK = base64.b64encode(ec.AS_A_STOPPED_WALK_LEFT_IT.encode()).decode()
+    NAMES = "b52405aa", "a8cf13aa", "c5f16593"
+
+    def __init__(self, **change):
+        self.requires, self.as_it_came, self.waits, self.swap, self.there = (lambda mark: mark == "marked"), "c0", True, "/dev/zram0 partition 3014652 0 100", [True] * 3
+        self.asks = False
+        vars(self).update(change)
+
+    def ssh(self, command):
+        if command == "cat /proc/swaps":
+            return 0, self.swap
+        if self.MARK not in command:
+            return None
+        upto, how, mark, *files = command.split("sudo python3 -I - ")[1].split()
+        self.there = [name < (self.as_it_came if upto == "as-it-is" else upto) for name in self.NAMES]
+        if files:
+            self.there[2] = how == "with"
+        self.asks = self.requires(mark)
+        return 0, "; ".join(f"/usr/lib/x is {name}, {'has fs-verity' if there else 'has none'}" for name, there in zip(self.NAMES, self.there))
+
+    def watched(self):
+        if self.asks and not self.there[0]:
+            return "Kernel panic after 5 s; waited for: no device"
+        waits = self.asks and self.there == [True, True, False] and self.waits
+        return "login after 20 s; waited for: " + ("dev-zram0.device (seen from 12 s on)" if waits else "no device")
+
+
 class Dry(ec.Edge):
     """No VM: the commands are kept, and the answers are those of a healthy PC."""
 
@@ -572,6 +602,10 @@ class Dry(ec.Edge):
     def another_start(self, old, limit=360):
         self.restart()
 
+    def restart_and_watch(self, seconds):
+        self.restart()
+        return self.disks.watched() if hasattr(self.disks, "watched") else "login after 20 s; waited for: no device"
+
     def restart_and_look(self, old):
         self.lines, self.switched = "2" if self.switched else "1", False         # ostree's own unit stops only when an update is loaded
         self.restart()
@@ -646,6 +680,7 @@ def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, 
     if ec.CASES[name][4]:
         v.now = v.next = v.last = "before"
     v.disks = {"a-usb-device-waits-until-the-pc-is-unlocked": lambda: Usb(v), "an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
+               "a-start-whose-files-have-no-fs-verity-yet": StoppedWalk, "a-start-after-a-walk-that-stopped": StoppedWalk, "an-update-right-after-a-start-that-walks": StoppedWalk,
                "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "kernel-parts-that-no-game-needs": KernelDoors, "what-another-computer-reaches": Ports, "a-driver-that-hands-out-the-processor": lambda: Driver(v),
                "programs-that-read-each-other": lambda: Attach(v), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "a-dead-screen-and-three-keys": lambda: DeadScreen(v, monkeypatch), "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: None)()
     ec.CASES[name][0](v)
@@ -2566,3 +2601,88 @@ def test_a_restart_after_a_hanging_report_that_is_taken_for_a_crash_does_not_pas
     monkeypatch.setattr(v.crashes, "begin", forgets)
     ec.CASES["the-report-of-a-crash-hangs"][0](v)
     assert v.r.bad == 1
+
+
+@pytest.mark.parametrize("name, change, bad", [
+    ("a-start-whose-files-have-no-fs-verity-yet", {}, 0),
+    ("a-start-whose-files-have-no-fs-verity-yet", {"waits": False}, 4),                       # nobody waits: the file alone, b8, c0 and c5f1
+    ("a-start-after-a-walk-that-stopped", {"requires": lambda mark: True}, 2),                # as before D-214
+    ("a-start-after-a-walk-that-stopped", {"swap": ""}, 2),
+    ("an-update-right-after-a-start-that-walks", {"requires": lambda mark: True}, 14),
+    ("an-update-right-after-a-start-that-walks", {"requires": lambda mark: True, "as_it_came": "80"}, 14),
+    ("an-update-right-after-a-start-that-walks", {"requires": lambda mark: True, "as_it_came": "c8"}, 0)])
+def test_the_cases_of_the_stopped_walk_see_a_start_that_waits(name, change, bad, tmp_path):
+    v = Dry(tmp_path)
+    v.disks, v.rounds = StoppedWalk(**change), 14
+    ec.CASES[name][0](v)
+    assert v.r.bad == bad and v.r.good >= (0 if bad == 14 else 1)
+
+
+def test_a_pc_that_says_nothing_of_the_three_files_ends_the_case(tmp_path):
+    v = Dry(tmp_path)
+    with pytest.raises(ec.Failed, match="no answer about the three files"):
+        ec.CASES["a-start-whose-files-have-no-fs-verity-yet"][0](v)
+
+
+def stopped_walk(tmp_path, *words):
+    """AS_A_STOPPED_WALK_LEFT_IT on a made-up repository. fs-verity belongs to a file's inode, so a list of inodes stands for it."""
+    top, deployments, verity = tmp_path / "objects", tmp_path / "deploy", tmp_path / "verity"
+    code = ec.AS_A_STOPPED_WALK_LEFT_IT
+    for real, here in (("/sysroot/ostree/repo/objects", top), ("/sysroot/ostree/deploy/default/deploy", deployments), ("/usr/libexec/tgos/tgos-verity-migrate", REPO / "image/files/usr/libexec/tgos/tgos-verity-migrate")):
+        assert real in code
+        code = code.replace(real, str(here))
+    stand_in = f"""
+from pathlib import Path
+import os
+kept = Path({str(verity)!r})
+def enable(fd, name):
+    inode = str(os.stat(name, dir_fd=fd).st_ino)
+    if inode in kept.read_text().split():
+        return "had"
+    kept.write_text(kept.read_text() + inode + " ")
+    return "enabled"
+walk.enable_verity, walk.writable_sysroot = enable, lambda run: None
+walk.verity_state = lambda path: "enabled" if str(os.stat(path).st_ino) in kept.read_text().split() else "missing"
+"""
+    assert code.count("loader.exec_module(walk)\n") == 1
+    code = code.replace("loader.exec_module(walk)\n", "loader.exec_module(walk)\n" + stand_in)
+    done = subprocess.run([sys.executable, "-I", "-", *words], input=code, capture_output=True, text=True)
+    assert done.returncode == 0, done.stderr
+    return done.stdout
+
+
+def test_an_update_gets_the_state_of_a_stopped_walk(tmp_path):
+    names = [hashlib.sha256(str(i).encode()).hexdigest() for i in range(400)]
+    file = {name: tmp_path / "objects" / name[:2] / f"{name[2:]}.file" for name in names}
+    for name, path in file.items():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(name)
+    (tmp_path / "verity").write_text("")
+    paths = "usr/lib64/libgcc_s.so.1", "usr/lib/systemd/system-generators/zram-generator", ec.FOR_SYSTEMD[1:]
+    three = [next(n for n in sorted(names) if n > least) for least in ("20", "40", "c0")]
+    old, new = (tmp_path / "deploy" / f"{c * 64}.0" for c in "ab")
+    for d in (old, new):
+        for path, name in zip(paths, three):
+            (d / path).parent.mkdir(parents=True, exist_ok=True)
+            os.link(file[name], d / path)
+        (d / ".ostree.cfs").write_text("")
+        time.sleep(0.02)
+    os.chmod(new / ".ostree.cfs", 0o644)                   # the newest
+    says = lambda *there: "; ".join(f"/{p} is {n[:8]}, {'has fs-verity' if t else 'has none'}" for p, n, t in zip(paths, three, there))      # noqa: E731
+    said = stopped_walk(tmp_path, "80", "with", "not-marked")
+    left = sorted(n for n in names if n >= "80")
+    assert says(True, True, False) in said and f"{len(left)} of 400 files, the first {left[0][:8]}" in said and "not possible: []" in said and ec.would_wait(said)
+    assert not os.stat(new / ".ostree.cfs").st_mode & 0o1000
+    said = stopped_walk(tmp_path, "as-it-is", "with", "not-marked")
+    assert f"come to {left[0][:8]} of 400" in said and says(True, True, False) in said
+    said = stopped_walk(tmp_path, "80", "with", "marked", ec.FOR_SYSTEMD)
+    assert says(True, True, True) in said and f"{len(left) - 1} of 400 files" in said and not ec.would_wait(said)
+    assert os.stat(new / ".ostree.cfs").st_mode & 0o1000 and not os.stat(old / ".ostree.cfs").st_mode & 0o1000
+
+
+def test_one_file_alone_can_lose_its_fs_verity(tmp_path):
+    test_an_update_gets_the_state_of_a_stopped_walk(tmp_path)
+    assert not ec.would_wait(stopped_walk(tmp_path, "g", "with", "marked"))
+    assert "its end of 400" in stopped_walk(tmp_path, "as-it-is", "with", "not-marked")
+    said = stopped_walk(tmp_path, "g", "without", "marked", ec.FOR_SYSTEMD)
+    assert "1 of 400 files, the first c" in said and ec.would_wait(said)
