@@ -8,4 +8,4 @@
 # "sweep DIGEST intel|amd I N" for part I of N of a kernel's parameter sweep (docs/build-and-test.md, "Changing the base").
 # "memory SCENARIO.SETTING..." for a small VM that runs out of memory while a game's stand-in plays (bench/memshort/run.py), without a PC.
 # A push that changes this file starts them; an empty list starts nothing.
-restart-kept updates an-ordinary-restart-right-after-the-first-update --rounds 32
+from018 from-0.1.8 a-new-grub-with-the-update a-new-grub-with-the-update-and-the-2011-certificates an-old-version-takes-the-newest an-old-version-loads-one-that-hangs
