@@ -2244,6 +2244,7 @@ def shortage(v: Edge, what: str) -> dict:
     said = v.out(IN_A_SCOPE.format("app-org.example.Hog-1.scope", f"python3 {SHORT}/journal_hog.py 220", "hog") + "; sleep 3; most=0; for n in $(seq 400); do "
                  f"set -- $(awk '/^(MemAvailable|SwapFree):/ {{printf \"%d \", $2 / 1024}}' /proc/meminfo) $(($(cat {APPS}/{GAME_UNIT}/memory.swap.current) >> 20)); [ $((n % 10)) = 1 ] && echo \"$(cut -d' ' -f1 /proc/uptime) free $1 swap $2 game $3\"; "
                  "[ \"$3\" -gt $most ] && most=$3; systemctl --user is-active -q app-org.example.Hog-1.scope || break; sleep 0.5; done; echo \"end $(cut -d' ' -f1 /proc/uptime) most $most\"", 1500)
+    v.r.say(v.out("systemctl --user show tgos-game-room.service -p ActiveState -p CPUUsageNSec -p MemoryPeak -p ExecMainStartTimestampMonotonic | xargs; cut -d' ' -f1 /proc/uptime; ls -d " + APPS + "/*/ | wc -l"))
     alive = v.out(f"sleep 5; for u in {GAME_UNIT} app-org.example.Browser-1.scope app-org.example.Hog-1.scope; do systemctl --user is-active $u; done").split()
     v.out(f"pkill -TERM -x frames; sudo systemctl kill -s TERM lab-probe; for i in $(seq 60); do pgrep -x frames >/dev/null || systemctl is-active -q lab-probe || break; sleep 1; done; sleep 2")
     texts = v.out(f"tail -n +1 {SHORT}/*.txt | cut -c1-300 | tail -400")

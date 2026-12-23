@@ -2,7 +2,7 @@
 Description=TGOS: room for the running game (no other app can take the memory that it needs)
 Documentation=file:///usr/share/doc/tgos/image-README.md
 # D-280, KI-325. Each game that Steam starts wants this unit (app-steam-.scope.d/50-tgos-memory.conf). It ends by itself some seconds after the last of them.
-# StopWhenUnneeded=yes would do without the program's own look, but a game that ends while systemd reads its files again stays "active" without a process, and with it this unit (systemd 262).
+# StopWhenUnneeded=yes would do without the program's own look, but a game that ends while systemd reads its files again can stay "active" without a process, and with it this unit (seen with systemd 262).
 # To switch it off for one user: systemctl --user stop tgos-game-room.service, then systemctl --user mask tgos-game-room.service
 
 [Service]
@@ -11,6 +11,8 @@ RuntimeDirectory=tgos-game-room
 ExecStart=/usr/libexec/tgos/tgos-game-room on
 ExecStopPost=/usr/libexec/tgos/tgos-game-room off
 TimeoutStopSec=15
+Restart=on-failure
+RestartSec=2
 NoNewPrivileges=yes
 RestrictAddressFamilies=AF_UNIX
 LockPersonality=yes

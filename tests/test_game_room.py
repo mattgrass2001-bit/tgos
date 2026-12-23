@@ -1,9 +1,11 @@
-"""While a game runs, no other app can take the memory that it needs (KI-325, D-280).
+"""While a game runs, no other app can take the memory that the game needs (KI-325, D-280).
 
-image/files/usr/libexec/tgos/tgos-game-room is run here with a stand-in for systemctl and with made-up control groups. What the limits do to a game in a real shortage was measured in
-VMs (evidence/fixes/memory-shortage/), and how the unit starts and ends was tried on the image's own systemd (evidence/fixes/memory-shortage/service/).
+image/files/usr/libexec/tgos/tgos-game-room is run here on made-up control groups. What it does for a game in a real shortage was measured in VMs with the image's kernel, and how its unit starts and
+ends was tried on the image's own systemd (evidence/fixes/memory-shortage/README.md).
 """
 import configparser
+import importlib.machinery
+import importlib.util
 import re
 import subprocess
 from pathlib import Path
@@ -13,135 +15,192 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 UNITS = ROOT / "image/files/usr/lib/systemd/user"
 PROGRAM = ROOT / "image/files/usr/libexec/tgos/tgos-game-room"
-CODE = PROGRAM.read_text()
-OWN = "user.slice/user-1000.slice/user@1000.service/app.slice/tgos-game-room.service"
+APPS = "user.slice/user-1000.slice/user@1000.service/app.slice"
+GIB, MIB = 1 << 30, 1 << 20
+GAME, HOG, BROWSER = "app-steam-app236390-4711.scope", "app-hog-1.scope", "app-org.mozilla.firefox@1f.service"
 
 
 class Pc:
-    def __init__(self, tmp: Path):
-        self.run, self.groups = tmp / "run", tmp / "cgroup"
-        self.apps = (self.groups / OWN).parent
-        (self.groups / OWN).mkdir(parents=True); (tmp / "bin").mkdir(); self.run.mkdir()
-        (tmp / "own").write_text(f"1:name=systemd:/something\n0::/{OWN}\n")
-        (tmp / "meminfo").write_text("MemTotal:       32295936 kB\nMemFree:  1 kB\n")
-        fake = tmp / "bin/systemctl"
-        fake.write_text(f'#!/bin/bash\necho "$*: $(cd {self.run} && find . -name "6*.conf" | wc -l)" >>{tmp}/asked\n'); fake.chmod(0o755)
-        self.asked = tmp / "asked"
-        self.program = tmp / "tgos-game-room"
-        code = CODE
-        for real, here in (("/proc/self/cgroup", tmp / "own"), ("/sys/fs/cgroup", self.groups), ("/proc/meminfo", tmp / "meminfo"), ("read -rt 5 ", "read -rt 0.2 ")):
-            assert real in code, real
-            code = code.replace(real, str(here))
-        self.program.write_text(code)
-        self.env = {"PATH": f"{tmp}/bin:/usr/bin:/bin", "XDG_RUNTIME_DIR": str(self.run)}
+    """32 GiB of memory. An app's memory.current and what is free are set by the tests; a write to memory.high takes the memory away at once, as the kernel's does when it can."""
 
-    def start(self, *words):
-        return subprocess.Popen(["bash", str(self.program), *words], env=self.env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    def __init__(self, tmp, m):
+        self.m, self.apps, self.run, self.total, self.free = m, tmp / APPS, tmp / "run", 32 * GIB, 20 * GIB
+        self.apps.mkdir(parents=True); self.run.mkdir()
+        self.info = tmp / "meminfo"
+        self.group("tgos-game-room.service", 12 * MIB)
+        (tmp / "own").write_text(f"1:name=systemd:/x\n0::/{APPS}/tgos-game-room.service\n")
+        self.available(self.free)
+        self.clock, self.rounds = 0.0, []
 
-    def __call__(self, *words):
-        p = self.start(*words)
-        out, err = p.communicate(timeout=30)
-        return p.returncode, out + err
+    def group(self, name, has, high="max", swap="max", populated=1):
+        g = self.apps / name
+        g.mkdir(exist_ok=True)
+        for file, value in (("memory.current", has), ("memory.high", high), ("memory.swap.max", swap), ("cgroup.events", f"populated {populated}\nfrozen 0")):
+            (g / file).write_text(f"{value}\n")
+        return g
 
-    def game(self, name="app-steam-app236390-4711.scope", populated=1):
-        (self.apps / name).mkdir(exist_ok=True)
-        (self.apps / name / "cgroup.events").write_text(f"populated {populated}\nfrozen 0\n")
+    def available(self, n):
+        self.free = n
+        self.info.write_text(f"MemTotal: {self.total >> 10} kB\nMemFree: 5 kB\nMemAvailable: {n >> 10} kB\nSwapTotal: {16 << 20} kB\nHugePages_Total:       0\n")
 
-    def files(self):
-        return {str(p.relative_to(self.run / "systemd/user")): p.read_text().splitlines()[1:] for p in self.run.rglob("*.conf")}
+    def room(self):
+        return self.m.Room(self.apps, self.m.note())
+
+    def high(self, name):
+        text = (self.apps / name / "memory.high").read_text().strip()
+        return text if text == "max" else int(text)
+
+    def swap(self, name):
+        return (self.apps / name / "memory.swap.max").read_text().strip()
 
 
 @pytest.fixture
-def pc(tmp_path):
-    return Pc(tmp_path)
+def pc(tmp_path, monkeypatch):
+    loader = importlib.machinery.SourceFileLoader("tgos_game_room", str(PROGRAM))
+    m = importlib.util.module_from_spec(importlib.util.spec_from_loader("tgos_game_room", loader))
+    monkeypatch.setattr("sys.dont_write_bytecode", True)
+    loader.exec_module(m)
+    assert (m.CGROUP, m.OWN, m.MEMINFO) == (Path("/sys/fs/cgroup"), Path("/proc/self/cgroup"), Path("/proc/meminfo"))             # the real places, before they are replaced
+    pc = Pc(tmp_path, m)
+    monkeypatch.setattr(m, "CGROUP", tmp_path); monkeypatch.setattr(m, "OWN", tmp_path / "own"); monkeypatch.setattr(m, "MEMINFO", pc.info)
+    monkeypatch.setenv("RUNTIME_DIRECTORY", str(pc.run))
+    monkeypatch.setattr(m.time, "monotonic", lambda: pc.clock)
+
+    def sleep(seconds):
+        pc.clock += seconds
+        assert pc.clock < 1000, "it does not end"
+        if pc.rounds:
+            pc.rounds.pop(0)()
+    monkeypatch.setattr(m.time, "sleep", sleep)
+    return pc
 
 
-def wait_for(what, seconds=10):
-    import time
-    end = time.monotonic() + seconds
-    while not what():
-        assert time.monotonic() < end, "it did not happen"
-        time.sleep(0.05)
+def test_an_app_may_have_what_is_free_beyond_the_reserve(pc):
+    pc.group(GAME, 6 * GIB); pc.group(HOG, 3 * GIB); pc.group(BROWSER, 5 * GIB)
+    assert pc.room().look() is False                                                                                              # 16 GiB beyond the reserve of 4
+    assert pc.high(HOG) == 19 * GIB and pc.high(BROWSER) == 21 * GIB and pc.high(GAME) == "max"
+    assert pc.swap(HOG) == str(8 * GIB) and pc.swap(GAME) == "max"                                                                # half of the swap
 
 
-def test_every_app_gets_a_limit_and_the_launchers_and_steam_get_none(pc):
-    assert pc("on") == (0, "")
-    files = pc.files()
-    assert files["app-.scope.d/60-tgos-game-room.conf"] == ["[Scope]", "MemoryHigh=15769M", "MemorySwapMax=3942M"]
-    assert files["app-.service.d/60-tgos-game-room.conf"] == ["[Service]", "MemoryHigh=15769M", "MemorySwapMax=3942M"]
-    free = {k: v for k, v in files.items() if "/61-" in k}                         # systemd reads all files of a unit in the order of their names, so 61 wins over 60
-    assert len(free) == len(files) - 2 and all(v[1:] == ["MemoryHigh=infinity", "MemorySwapMax=infinity"] for v in free.values())
-    assert all(v[0] == ("[Service]" if ".service.d/" in k else "[Scope]") for k, v in free.items())
-    for unit in ("app-steam-.scope.d", "app-steam@.service.d", "app-flatpak-com.valvesoftware.Steam-.scope.d", r"app-flatpak-io.github.Faugus.faugus\x2dlauncher-.scope.d", "app-net.lutris.Lutris@.service.d"):
-        assert f"{unit}/61-tgos-game-room.conf" in free, unit
-    assert not any(re.search(r"faugus-launcher", k) for k in free)                 # a dash inside a name is written \x2d, or systemd would take it for a prefix's end
-    assert pc.asked.read_text().splitlines()[0] == f"--user daemon-reload: {len(files)}"     # after all of them are written
+def test_the_limit_of_an_app_that_grows_stays_where_it_was(pc):
+    """What the app takes is what is free less: the kernel holds it at the same place between two looks and after them."""
+    pc.group(GAME, 6 * GIB); pc.group(HOG, 3 * GIB)
+    room = pc.room(); room.look()
+    before = pc.high(HOG)
+    for has in (8, 13, 18):
+        (pc.apps / HOG / "memory.current").write_text(str(has * GIB)); pc.available((23 - has) * GIB)
+        room.look()
+        assert pc.high(HOG) == before == 19 * GIB
+    assert room.look() is True                                                                                                    # near the reserve it looks twice as often
 
 
-@pytest.mark.parametrize("gib, high, swap", [(8, 4096, 1024), (16, 8192, 2048), (32, 16384, 4096), (48, 32768, 6144), (64, 49152, 8192)])
-def test_half_of_the_memory_or_all_but_16_gib(pc, tmp_path, gib, high, swap):
-    (tmp_path / "meminfo").write_text(f"MemTotal: {gib << 20} kB\n")
-    assert pc("on")[0] == 0
-    assert pc.files()["app-.scope.d/60-tgos-game-room.conf"] == ["[Scope]", f"MemoryHigh={high}M", f"MemorySwapMax={swap}M"]
+def test_when_the_game_needs_more_the_largest_app_gives_it_back_in_steps(pc, capsys):
+    pc.group(GAME, 6 * GIB); pc.group(HOG, 15 * GIB); pc.group(BROWSER, 5 * GIB)
+    room = pc.room()
+    pc.available(4 * GIB - 300 * MIB); room.look()
+    assert pc.high(HOG) == 15 * GIB - 300 * MIB and pc.high(BROWSER) == 5 * GIB                                                   # no more for the other, but nothing back either
+    pc.available(1 * GIB); room.look()
+    assert pc.high(HOG) == 14 * GIB                                                                                               # not 3 GiB at once
+    said = capsys.readouterr().out
+    assert said.count(HOG) == 1 and "has 15360 MiB and may not have more while a game runs" in said
 
 
-def test_it_goes_on_while_a_game_has_a_process_and_ends_after_the_last(pc):
-    pc.game(); pc.game("app-steam-app570-12.scope")
-    p = pc.start("on")
-    try:
-        with pytest.raises(subprocess.TimeoutExpired):
-            p.wait(2)
-        pc.game(populated=0)                                                       # the group of a game that has ended can stay, empty
-        with pytest.raises(subprocess.TimeoutExpired):
-            p.wait(1.5)
-        pc.game("app-steam-app570-12.scope", 0)
-        assert p.wait(5) == 0
-    finally:
-        p.kill(); p.communicate()
+def test_every_app_keeps_an_eighth_of_the_memory(pc):
+    pc.group(GAME, 6 * GIB); pc.group(HOG, 4 * GIB + 10 * MIB); pc.group(BROWSER, 1 * GIB)
+    pc.available(50 * MIB); pc.room().look()
+    assert pc.high(HOG) == pc.high(BROWSER) == 4 * GIB
 
 
-def test_a_game_that_starts_a_moment_after_the_unit_is_seen(pc):
-    p = pc.start("on")
-    try:
-        wait_for(pc.asked.exists)
-        pc.game()
-        with pytest.raises(subprocess.TimeoutExpired):
-            p.wait(1.5)
-    finally:
-        p.kill(); p.communicate()
+@pytest.mark.parametrize("total, reserve", [(8, 1024), (16, 2048), (32, 4096), (96, 4096)])
+def test_the_reserve_is_an_eighth_and_4_gib_at_most(pc, total, reserve):
+    pc.total = total * GIB; pc.available(5 * GIB)
+    assert pc.room().reserve == reserve * MIB
 
 
-@pytest.mark.parametrize("name", ["app-steam-1234.scope", "app-org.kde.konsole-1.scope", "app-steam@autostart.service"])
-def test_steam_itself_and_other_apps_are_no_game(pc, name):
-    pc.game(name)
-    assert pc("on") == (0, "")
+@pytest.mark.parametrize("name", ["app-steam@autostart.service", "app-steam-812.scope", "app-steam-app570-3.scope", "app-flatpak-com.valvesoftware.Steam-9.scope", "app-net.lutris.Lutris@4d.service",
+                                  r"app-flatpak-io.github.Faugus.faugus\x2dlauncher-99.scope", "app-heroic-2.scope", "app-com.heroicgameslauncher.hgl@5.service", "tgos-game-room.service"])
+def test_games_steam_and_launchers_have_no_limit(pc, name):
+    pc.group(name, 9 * GIB); pc.available(1 * GIB); pc.room().look()
+    assert pc.high(name) == "max" and pc.swap(name) == "max"
 
 
-def test_the_end_takes_away_its_own_files_only(pc):
-    assert pc("on")[0] == 0
-    other = pc.run / "systemd/user/app-org.kde.konsole-1.scope.d/50-CPUWeight.conf"           # what Plasma's booster writes there
-    other.parent.mkdir(); other.write_text("[Scope]\nCPUWeight=200\n")
-    assert pc("off") == (0, "") and list(pc.files()) == ["app-org.kde.konsole-1.scope.d/50-CPUWeight.conf"]
-    assert pc.asked.read_text().splitlines()[-1] == "--user daemon-reload: 0"
-    assert pc("off") == (0, "")
+@pytest.mark.parametrize("name", ["app-steamtinkerlaunch-1.scope", "app-org.example.steam-1.scope", "run-u5.scope", "app-dbus.slice", "app-heroicx@1.service"])
+def test_what_only_sounds_like_one_has_a_limit(pc, name):
+    pc.group(name, 9 * GIB); pc.available(1 * GIB); pc.room().look()
+    assert pc.high(name) == 8 * GIB
 
 
-def test_the_end_without_a_beginning(pc):
-    assert pc("off") == (0, "")
+def test_somebody_elses_limit_is_left_alone(pc):
+    pc.group(HOG, 9 * GIB, high=10 * GIB); pc.group(BROWSER, 9 * GIB, swap=0)
+    room = pc.room(); pc.available(1 * GIB); room.look(); room.look()
+    assert pc.high(HOG) == 10 * GIB and pc.high(BROWSER) == "max" and pc.swap(BROWSER) == "0"
+    pc.m.off()
+    assert pc.high(HOG) == 10 * GIB and pc.swap(BROWSER) == "0"
 
 
-def test_without_its_unit_or_with_another_word_it_says_so(pc, tmp_path):
-    assert pc()[0] == 2 and pc("both")[0] == 2 and not pc.files()
-    (tmp_path / "own").write_text("0::/user.slice/user-1000.slice/session-2.scope\n")
-    rc, said = pc("on")
-    assert rc == 1 and "not started by its unit" in said
+def test_a_pc_without_swap(pc):
+    pc.group(HOG, 9 * GIB)
+    pc.info.write_text(re.sub("SwapTotal.*", "SwapTotal: 0 kB", pc.info.read_text()))
+    pc.room().look()
+    assert pc.swap(HOG) == "max" and pc.high(HOG) == 25 * GIB                                                                     # not 0: swap that is added later may be used
 
 
-def test_every_flatpak_launcher_that_tgos_knows_has_no_limit():
+def test_an_app_that_ends_and_comes_again_is_a_new_one(pc):
+    g = pc.group(HOG, 9 * GIB)
+    room = pc.room(); room.look()
+    for file in g.iterdir():
+        file.unlink()
+    room.look(); g.rmdir(); room.look()
+    pc.group(HOG, 9 * GIB); room.look()
+    assert pc.high(HOG) == 25 * GIB and pc.swap(HOG) == str(8 * GIB)
+
+
+def test_a_limit_that_systemd_has_taken_away_comes_back(pc):
+    pc.group(HOG, 9 * GIB)
+    room = pc.room(); room.look(); (pc.apps / HOG / "memory.high").write_text("max\n"); room.look()
+    assert pc.high(HOG) == 25 * GIB
+
+
+def test_it_ends_ten_seconds_after_the_last_game_and_takes_the_limits_away(pc):
+    pc.group(GAME, 6 * GIB); pc.group("app-steam-app570-12.scope", 1 * GIB); pc.group(HOG, 9 * GIB)
+    end = lambda name: lambda: pc.group(name, 0, populated=0)                                                                     # noqa: E731  (the empty group can stay)
+    pc.rounds = [lambda: None] * 10 + [end(GAME)] + [lambda: None] * 10 + [end("app-steam-app570-12.scope")]
+    assert pc.m.main(["", "on"]) == 0
+    assert pc.clock == 21 * 2 + 10 and pc.high(HOG) == 25 * GIB                                                                   # the last look that saw it, and ten seconds
+    assert pc.m.main(["", "off"]) == 0 and pc.high(HOG) == "max" and pc.swap(HOG) == "max"
+
+
+def test_a_game_whose_group_comes_a_moment_later_is_seen(pc):
+    pc.rounds = [lambda: None] * 3 + [lambda: pc.group(GAME, 1 * GIB)] + [lambda: None] * 30 + [lambda: pc.group(GAME, 0, populated=0)]
+    assert pc.m.main(["", "on"]) == 0 and pc.clock > 70
+
+
+def test_only_a_game_of_steams_counts(pc):
+    pc.group("app-steam@autostart.service", 1 * GIB); pc.group("app-steam-812.scope", 1 * GIB); pc.group("app-net.lutris.Lutris@4d.service", 1 * GIB)
+    assert pc.m.main(["", "on"]) == 0 and pc.clock <= 12
+
+
+def test_the_end_works_without_a_beginning_and_with_apps_that_are_gone(pc):
+    assert pc.m.main(["", "off"]) == 0
+    (pc.run / "limited").write_text("app-gone-1.scope\n")
+    assert pc.m.main(["", "off"]) == 0
+
+
+def test_without_its_unit_or_with_another_word_it_does_nothing(pc, tmp_path, monkeypatch):
+    assert pc.m.main([""]) == 2 and pc.m.main(["", "both"]) == 2
+    for own in ("0::/user.slice/user-1000.slice/session-2.scope\n", "0::/system.slice/tgos-game-room.service\n"):
+        (tmp_path / "own").write_text(own)
+        with pytest.raises(SystemExit, match="not started by its unit"):
+            pc.m.main(["", "on"])
+    monkeypatch.delenv("RUNTIME_DIRECTORY")
+    with pytest.raises(SystemExit, match="RUNTIME_DIRECTORY"):
+        pc.m.note()
+
+
+def test_every_flatpak_launcher_that_tgos_knows_has_no_limit(pc):
     """A launcher's games run inside its own unit, so a limit for the launcher would be one for the game."""
     known = set(re.findall(r'\.var/app/([\w.-]+)/', (ROOT / "src/tgos/launchers.py").read_text()))
-    free = set(re.search(r"^games=\((.*?)\)$", CODE, re.M | re.S)[1].split())
-    assert len(known) > 5 and known <= free, known - free
+    assert len(known) > 5 and known <= set(pc.m.RUN_GAMES), known - set(pc.m.RUN_GAMES)
 
 
 def read(path: Path) -> dict:
@@ -151,11 +210,14 @@ def read(path: Path) -> dict:
 
 
 def test_each_steam_game_brings_the_unit_and_the_unit_cleans_up():
-    game = read(UNITS / "app-steam-.scope.d/50-tgos-memory.conf")
-    assert game == {"Unit": {"Wants": "tgos-game-room.service"}, "Scope": {"OOMPolicy": "continue"}}
+    assert read(UNITS / "app-steam-.scope.d/50-tgos-memory.conf") == {"Unit": {"Wants": "tgos-game-room.service"}, "Scope": {"OOMPolicy": "continue"}}
     assert read(UNITS / "app-steam@.service.d/50-tgos-memory.conf") == {"Service": {"OOMPolicy": "continue", "OOMScoreAdjust": "100"}}
     unit = read(UNITS / "tgos-game-room.service")
-    assert unit["Service"]["ExecStart"] == "/usr/libexec/tgos/tgos-game-room on"
-    assert unit["Service"]["ExecStopPost"] == "/usr/libexec/tgos/tgos-game-room off"           # also after a kill or a failed start, where ExecStop= does not run
+    s = unit["Service"]
+    assert s["ExecStart"] == "/usr/libexec/tgos/tgos-game-room on" and s["RuntimeDirectory"] == "tgos-game-room"
+    assert s["ExecStopPost"] == "/usr/libexec/tgos/tgos-game-room off"                                                            # also after a kill or a failed start, where ExecStop= does not run
+    assert s["Restart"] == "on-failure"                                                                                          # or a game would go on without it
     assert "StopWhenUnneeded" not in unit["Unit"] and "Install" not in unit
-    assert PROGRAM.stat().st_mode & 0o111
+    assert not {"ProtectControlGroups", "Slice"} & set(s)                                                                         # it writes there, and finds its neighbours by its own place
+    assert PROGRAM.stat().st_mode & 0o111 and PROGRAM.read_text().startswith("#!/usr/bin/python3 -I\n")
+    assert subprocess.run(["git", "check-ignore", "-q", PROGRAM], cwd=ROOT).returncode == 1
