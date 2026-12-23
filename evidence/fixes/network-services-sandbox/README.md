@@ -68,6 +68,8 @@ The VM starts a small program as root with the limits of the unit, which tries 3
 
 Without the limits 30 of the 33 worked. The other three failed because of what they tried, not for want of a right: the module and the BPF program were empty, and QEMU gives no performance counters. `avahi-daemon` gives root's account up after its start and can do less from then on; the table shows the moment before that.
 
+The table shows systemd's limits alone. The small program is not the service's own, so with the whole image SELinux does not put it into the service's domain either, and what SELinux would refuse on top does not show.
+
 `systemd-analyze security` gives `wpa_supplicant` 3.2 with the limits and 9.6 without them, `avahi-daemon` 2.9 and 9.6 (0: nothing allowed, 10: everything).
 
 ## Four traps
