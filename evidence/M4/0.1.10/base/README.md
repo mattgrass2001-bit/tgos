@@ -12,6 +12,7 @@ GRUB 2.12-84), desktop and NVIDIA (open modules). [D-225](../../../../docs/decis
 | `reviews.md` | What was read in the rest of the base, and what TGOS changed because of it (E-500) |
 | `vm/` | What VMs showed on this base ([list](reviews.md#what-the-vms-showed); VIRTUAL) |
 | `bootupd-record.txt`, `hori-nodes.txt`, `hdmi-sound.txt` | The base's own programs on what E-500 changed or decided |
+| `kexec/` | The answers of N-06 on the new kernel: the PC before and after the kexec, the kernel that was started, `tgos status` and `tgos attest` (E-502, VIRTUAL, [run 51197138303](https://github.com/mattgrass2001-bit/tgos/actions/runs/51197138303)) |
 | `icons.txt` | Which icons KDE's own program finds in the bases of 0.1.9 and 0.1.10, before and after the build's repair (E-522) |
 | `kernel-flaws-7.3.9.txt`, `kernel-flaws-7.3.6.txt` | The published flaws that the kernel still has by the kernel project's records, and in which of its parts (E-541, `tools/kernel-flaws.py`); for 7.3.6 only the counts |
 | `builds.txt` | Both editions built with every check: what each check printed (UNIT, [run 51176522008](https://github.com/mattgrass2001-bit/tgos/actions/runs/51176522008)) |
@@ -63,6 +64,15 @@ with an error when it finds something that stops the build.
 
 The script listed files and packages. It did not say that bootupd's record names another GRUB than the image has, that programs with root's rights came, or that hardware numbers lost
 their driver. Readers found these (E-500, [reviews.md](reviews.md)). `lab/compare-bases` prints all three now.
+
+## After a kexec, the new kernel ignores the event log
+
+Until 7.3.7 a kernel started by kexec still read the TPM event log of the PC's start. Since 7.3.8 it ignores it on purpose, because the memory that holds the log may
+be overwritten by then ("efi/tpm: Allocate the event log from EFI loader data again", [change log of 7.3.8](https://cdn.kernel.org/pub/linux/kernel/v7.x/ChangeLog-7.3.8)). TGOS starts no
+kernel by kexec, and Protected Gaming Mode forbids it. The suite's test N-06 does it from General mode, as an attacker would. On the new base the answer is still no, for another
+reason: `tgos attest` stops with "cannot read the firmware's event log", and `tgos status` says `not_met` with MB-1, K-2, K-3 and K-4 failing. PCR 8 is the same before and after
+([kexec/](kexec/), VIRTUAL). IO-1 passes, which the test had not expected: without a measured line that check judges the running IOMMU, and says so. The advice under MB-1 blamed the
+firmware, which is wrong after a kexec ([KI-282](../../../../docs/known-issues.md)).
 
 ## Not shown
 

@@ -120,7 +120,10 @@ def test_a_tpm_without_sha256_values_gets_the_setting_that_helps(detail):
 
 def test_no_log_at_all():
     c = no_log("Event log unreadable (run as root) or not provided by firmware.")
-    assert "hands over no measurement log" in c["MB-1"].remediation and "sudo" in c["MB-1"].remediation
+    advice = c["MB-1"].remediation
+    assert "hands over no log" in advice and "sudo" in advice
+    # KI-282: since Linux 7.3.8 a kexec ends here too, on a PC whose firmware is in order, so the full restart is named before the firmware
+    assert 0 < advice.index("started by kexec") < advice.index("restart the PC fully") < advice.index("update the firmware")
 
 
 def test_a_firmware_log_that_does_not_match_the_tpm():

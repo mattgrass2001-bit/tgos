@@ -1,0 +1,49 @@
+an-extra-package-does-not-fit: cases 2.5. VIRTUAL. 2026-12-23 01:09:37Z, seed 1797983074, 2c76e08d3a7659418256f39741e50dc1a9e98070
+cowsay-3.8.4-6.fc45.noarch
+  perl-File-Find-1.44-527.fc45.noarch
+Changes queued for next boot. Run "systemctl reboot" to start a reboot
++++ ok: the package is there
++++ ok: with the package: no service is started again and again
+with the package: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: with the package (boot menu: *older | older | 0.1.9; check passed: True; grubenv: boot_success=0 tgos_counted=running:ae17252eaef248eb3fe7fd77475997f21bfef1986c0dd293e750fe4de4b4382d greenboot_next_deployment_id=ae17252eaef248eb3fe7fd77475997f21bfef1986c0dd293e750fe4de4b4382d boot_counter=4)
+uupd.service: Job for uupd.service failed because the control process exited with error code.
+See "systemctl status uupd.service" and "journalctl -xeu uupd.service" for details.
+exit 1
++++ ok: the update "clash" is not loaded (*older | older | 0.1.9)
++++ ok: day 1: `ujust tgos-updates status` says that the last update failed: What updates do on this PC. Nothing is changed.
+Running: TGOS 0.1.9
+Updates follow: registry.tgos.lab:5000/tgos:edge-cases, which is not an address that TGOS publishes to; `ujust tgos-updates` brings the PC back to the tested versions.
+Nothing is loaded for the next start.
+An update is running right now.
+Versions that updates skip: none.
+Daily update: switched off (uupd.timer is disabled); `sudo systemctl enable --now uupd.timer` turns it on again; its last run failed, and it tries again within a minute.
+To change it: `ujust tgos-updates back`, `hold`, `dev`, `nvidia` or `desktop`, as section 6 of TGOS's guide "Installing, updating and recovering TGOS" says; `ujust tgos-updates` alone follows the tested versions again.
++++ ok: the package is still there
++++ ok: day 1, after the refused update: no service is started again and again
+day 1, after the refused update: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: day 1, after the refused update (boot menu: *older | older | 0.1.9; check passed: True; grubenv: boot_success=0 tgos_counted=running:ae17252eaef248eb3fe7fd77475997f21bfef1986c0dd293e750fe4de4b4382d greenboot_next_deployment_id=ae17252eaef248eb3fe7fd77475997f21bfef1986c0dd293e750fe4de4b4382d boot_counter=4)
+uupd.service: Job for uupd.service failed because the control process exited with error code.
+See "systemctl status uupd.service" and "journalctl -xeu uupd.service" for details.
+exit 1
++++ ok: the update "clash" is not loaded (*older | older | 0.1.9)
++++ ok: day 2: `ujust tgos-updates status` says that the last update failed: What updates do on this PC. Nothing is changed.
+Running: TGOS 0.1.9
+Updates follow: registry.tgos.lab:5000/tgos:edge-cases, which is not an address that TGOS publishes to; `ujust tgos-updates` brings the PC back to the tested versions.
+Nothing is loaded for the next start.
+An update is running right now.
+Versions that updates skip: none.
+Daily update: switched off (uupd.timer is disabled); `sudo systemctl enable --now uupd.timer` turns it on again; its last run failed, and it tries again within a minute.
+To change it: `ujust tgos-updates back`, `hold`, `dev`, `nvidia` or `desktop`, as section 6 of TGOS's guide "Installing, updating and recovering TGOS" says; `ujust tgos-updates` alone follows the tested versions again.
++++ ok: the package is still there
++++ ok: day 2, after the refused update: no service is started again and again
+day 2, after the refused update: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: day 2, after the refused update (boot menu: *older | older | 0.1.9; check passed: True; grubenv: boot_success=0 tgos_counted=running:ae17252eaef248eb3fe7fd77475997f21bfef1986c0dd293e750fe4de4b4382d greenboot_next_deployment_id=ae17252eaef248eb3fe7fd77475997f21bfef1986c0dd293e750fe4de4b4382d boot_counter=4)
+cowsay-3.8.4-6.fc45.noarch
+  perl-File-Find-1.44-527.fc45.noarch
+Changes queued for next boot. Run "systemctl reboot" to start a reboot
+uupd.service: exit 0
++++ ok: the update "clash" is loaded (+clash | *older | older | 0.1.9)
++++ ok: without the package the update arrives: no service is started again and again
+without the package the update arrives: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: without the package the update arrives (boot menu: *clash | older; check passed: True; grubenv: boot_success=0 greenboot_next_deployment_id=sha256:866c149346df5f390f560f710fbe41d1c314d6efea33c500292be5cd08287474 boot_counter=4 tgos_counted=running:sha256:866c149346df5f390f560f710fbe41d1c314d6efea33c500292be5cd08287474)
+RESULT: PASS (16 checks passed, 0 failed)
