@@ -413,7 +413,7 @@ def fresh_run_problems(runs: list[dict]) -> list[str]:
 
 @test("P-04", "Quote freshness: every attestation uses a new session nonce; stale sessions are refused", "positive",
       "D-004 (nonce = SHA-256('tgos-attest-v1'||session||activated secret)); replay resistance",
-      "Two consecutive honest attestations; then correct evidence for a new session is built at once but submitted 125 s later (measured on the verifier's clock), i.e. after the 120 s session lifetime",
+      "Two consecutive honest attestations; then correct evidence for a new session is built at once but submitted 125 s later (measured on the verifier's clock), i.e. after the 30 s in which an answer has to arrive (120 s up to version 0.1.10)",
       "both fresh attestations verified (met_on_virtual_tpm) with distinct sessions and quote clocks increasing within one TPM reset; the late submission is refused (HTTP 400)")
 def p04(ctx: Ctx) -> Result:
     r = new(p04, ctx)
@@ -431,7 +431,7 @@ def p04(ctx: Ctx) -> Result:
             runs.append({"verdict": None, "raw": raw[-400:]})
         time.sleep(2)
     probs += fresh_run_problems(runs)
-    # Stale session: correct evidence is built at once but submitted only after the 120 s session lifetime. The wait is
+    # Stale session: correct evidence is built at once but submitted only after its time (30 s; 120 s up to 0.1.10). The wait is
     # measured on the lab clock (= the verifier's clock): the nested guest's monotonic clock does not run at the same
     # rate (measured below), so a guest-side sleep would not be a reliable 125 s for the verifier.
     prep = ctx.tamper("prepare-session", "--save", f"{GUEST_OUT}/late-evidence.json")

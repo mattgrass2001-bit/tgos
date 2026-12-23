@@ -29,7 +29,8 @@ SRC = ROOT / "src"
 VEC = ROOT / "tests" / "vectors"
 PROGRAMS = ("swtpm", "swtpm_setup", "swtpm_localca", "tpm2_quote", "tpm2_pcrextend", "tpm2_flushcontext")
 TOOLS = ("tpm2_createek", "tpm2_createak", "tpm2_load", "tpm2_nvread", "tpm2_getcap", "tpm2_startauthsession", "tpm2_policysecret",
-         "tpm2_flushcontext", "tpm2_activatecredential", "tpm2_quote", "tpm2_readclock", "tpm2_getekcertificate")
+         "tpm2_flushcontext", "tpm2_activatecredential", "tpm2_quote", "tpm2_readclock", "tpm2_getekcertificate", "tpm2_import",
+         "tpm2_certify")
 
 
 def missing_programs() -> list[str]:

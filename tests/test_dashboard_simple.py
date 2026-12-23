@@ -496,7 +496,7 @@ def test_an_advice_is_never_cut():
 def test_every_warning_about_the_hardware_has_plain_words():
     names = ("tpminfo", "boardinfo", "sbcerts", "ekroca")
     source = "\n".join((REPO / f"src/tgos/status/{n}.py").read_text() for n in names)
-    warned = set(re.findall(r"Note\(\s*\"([A-Z0-9-]+)\",\s*\"warn\"", source))
+    warned = set(re.findall(r"Note\(\s*\"([A-Z0-9-]+)\",\s*\"warn\"", source)) | {"TPM-REF-CODE"}                             # its level comes from tpmrefcode.note()
     assert warned == set(S.NOTES) and len(warned) > 10
     for i, (title, text, do) in S.NOTES.items():
         x = S._known((title, text, do), "warn")

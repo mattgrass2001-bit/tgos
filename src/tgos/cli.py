@@ -103,7 +103,7 @@ def describe_last_attestation(att: dict, pinned_key: str | None, boot_id: str | 
 def cmd_status(args) -> int:
     from .policy.checks import eac_v2_verdict, evaluate
     from .policy.wellknown import WellKnownKeys
-    from .status import boardinfo, collectors, sbcerts, tpminfo
+    from .status import boardinfo, collectors, sbcerts, tpminfo, tpmrefcode
 
     if hasattr(os, "geteuid") and os.geteuid() != 0:
         # Without root the event log and EFI variables are unreadable; reporting that as platform failures would be
@@ -117,6 +117,7 @@ def cmd_status(args) -> int:
     verdict = eac_v2_verdict(checks)
     tpm = tpminfo.read_linux(rt.virtualization)   # shown only: never part of a check, the verdict or the exit code (D-047)
     board = boardinfo.read_linux(rt.virtualization)   # the same (D-048)
+    tpm = tpminfo.with_reference_code(tpm, board.bios_date, tpmrefcode.me_version(), tpminfo.read_cpu())       # the same (D-367)
     certs = sbcerts.read_linux(rt.virtualization)     # the same (D-080)
     attestation, att_problem = _load_last_attestation()
     att_check = None
@@ -215,6 +216,14 @@ def _at_least_one(text: str) -> int:
     return n
 
 
+def _answer_limit(text: str) -> int:
+    """An argparse type: --answer-limit, 1 to 60 whole seconds."""
+    n = _at_least_one(text)
+    if n > 60:
+        raise argparse.ArgumentTypeError(f"must be at most 60, not {n}")
+    return n
+
+
 def cmd_verifier(args) -> int:
     from .policy.wellknown import WellKnownKeys
     from .tpm.ekcert import TrustStore
@@ -251,7 +260,8 @@ def cmd_verifier(args) -> int:
             print(f"[verifier]   trust anchor NOT used: {item[:300]}", flush=True)
     v = Verifier(store, WellKnownKeys.load(Path(args.wellknown)) if args.wellknown else WellKnownKeys.load(),
                  Path(args.state), require_physical=args.require_physical,
-                 qualified_signer=args.qualified_signer_check, max_connections=args.max_connections,
+                 qualified_signer=args.qualified_signer_check, key_proof=args.key_proof_check, answer_limit=args.answer_limit,
+                 max_connections=args.max_connections,
                  max_appraisals=args.max_appraisals, max_open_sessions=args.max_open_sessions,
                  # Per client address (P-SESS). The defaults follow the global limits: a fixed default at or above a
                  # lowered --max-connections or --max-open-sessions would switch the per-address limit off.
@@ -545,6 +555,12 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--require-physical", action="store_true")
     s.add_argument("--qualified-signer-check", choices=("enforce", "report"), default="enforce",
                    help="enforce (default): a quote whose qualifiedSigner is not the AK's qualified name under the EK fails")
+    s.add_argument("--key-proof-check", choices=("enforce", "report"), default="enforce",
+                   help="enforce (default): the TPM itself must certify the attestation key, which also holds on a TPM with the flaw "
+                        "CVE-2026-6726; report: accept evidence without this proof, from TGOS before 0.9, and say so in the result")
+    s.add_argument("--answer-limit", type=_answer_limit, default=30, metavar="SECONDS",
+                   help="seconds from the challenge to the complete answer (default 30, at most 60). A longer limit gives an attack on a "
+                        "TPM with the flaw CVE-2026-6727 more time")
     s.add_argument("--max-connections", type=int, default=16,
                    help="concurrent connections served; more are answered 503 at once (default 16)")
     s.add_argument("--max-appraisals", type=int, default=2,

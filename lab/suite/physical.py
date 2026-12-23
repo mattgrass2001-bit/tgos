@@ -327,7 +327,7 @@ def p04(pc: Pc) -> None:
     late = pc.tamper("submit", "--body", pc.raw / "late-evidence.json")
     p, c, seen = judge(pc, late, refused=("expired or already used session",))
     add("P-04", "Genuine evidence that is handed in 125 seconds after it was prepared. For comparison, two attestations in time",
-        "the late evidence is refused, because a session lives for 120 seconds; the two in time are met", probs + p, caught + c, {"late": seen, "seconds": round(time.monotonic() - t0)})
+        "the late evidence is refused, because an answer has to arrive within 30 seconds (120 up to version 0.1.10); the two in time are met", probs + p, caught + c, {"late": seen, "seconds": round(time.monotonic() - t0)})
 
 
 def n09a(pc: Pc) -> None:

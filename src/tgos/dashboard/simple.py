@@ -94,6 +94,9 @@ SENTENCES = {
     REMEDIATION["no_cmdline"]: NO_RECORD,
     REMEDIATION["sha256_bank"]: "The security chip works, but the PC's firmware does not record the start in the form that is needed. Turn on the \"SHA-256 PCR bank\" in the "
                                 "BIOS settings (under TPM, Security Device or Trusted Computing), or install the newest BIOS.",
+    REMEDIATION["key_proof_missing"]: "Update TGOS on the PC that is checked to version 0.9 or newer. No other setting has to be changed.",
+    REMEDIATION["key_proof_failed"]: "Check this PC again. If it fails again, update TGOS, and install the newest BIOS from the maker of the board or PC. If it still fails, "
+                                     "tell the people who run the check the name of the security chip and what is written here.",
     REMEDIATION["no_log"]: "Shut the PC down fully and start it again. If this stays: check in the BIOS settings that the TPM is on and that the PC starts in UEFI mode, not CSM "
                            "or Legacy. Then install the newest BIOS.",
     REMEDIATION["log_mismatch"]: "Restart once, without opening the BIOS settings or a boot menu. If this comes back after every restart, the PC's own firmware has a fault: "
@@ -261,6 +264,8 @@ NOTES = {
                         "it also fails on Linux is not known.", NEWEST_BIOS),
     "INTC-302-303": ("The security chip's firmware may be too old for a game", "Activision says that it may need an update for Call of Duty.", NEWEST_BIOS),
     "ST-TPM-FAIL": ("The security chip's firmware has a known flaw", "It can give away a secret key by how long it takes to answer (TPM-Fail).", "Get the update of the TPM's firmware from the PC's maker."),
+    "TPM-REF-CODE": ("The security chip is missing a security fix", "Two flaws of the chip's program became known in August 2026. Somebody with administrator rights on this PC could make the chip "
+                     "vouch for a key that is not in it, so an anti-cheat may refuse this PC.", f"{NEWEST_BIOS} If there is none from after August 2026 yet, look again later."),
     "ROCA": ("The security chip has a weak key", "With enough computing power somebody could make software pass as this chip (ROCA), so an anti-cheat may refuse it. No update repairs a key that was "
              "made at the factory.", "Ask the maker of the PC or of the chip for a replacement."),
     "PREBOOT-DMA": ("This BIOS is missing a security fix", "The maker names this kind of board: a device in the PC could read and change memory before the system starts. Riot's Vanguard may ask for "

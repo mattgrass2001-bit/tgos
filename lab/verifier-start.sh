@@ -20,7 +20,8 @@
 #   VERIFIER_STATE       state directory (default $LAB_ROOT/verifier)
 #   VERIFIER_MEMORY_MAX  MemoryMax (default 2G)
 #   VERIFIER_DATA        a copy of an image's /usr/lib/tgos/data, in place of this checkout's: only a developer build's own list names its initrd (K-10)
-#   VERIFIER_SRC         a copy of an image's /usr/lib/tgos/src, in place of this checkout's: the verifier of that version, next to this one's
+#   VERIFIER_SRC         a copy of an image's /usr/lib/tgos/src, in place of this checkout's: the verifier of that version, next to this one's.
+#                        Needed for an image before 0.9: this checkout's verifier refuses its evidence, which has no key proof (D-365)
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 PORT="${1:-8080}"
 UNIT="${VERIFIER_UNIT:-tgos-verifier}"

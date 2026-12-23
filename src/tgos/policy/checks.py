@@ -175,6 +175,9 @@ class EvalContext:
     ek_ok: bool | None = None
     ak_bound: bool | None = None
     quote_ok: bool | None = None
+    # Whether the TPM itself certified the AK (remote only, tpm/keyproof.py, D-365): certified | missing | failed | "". ak_bound
+    # already takes it into account; this only picks the advice.
+    key_proof: str = ""
     log_bound: bool | None = None                # event log replay equals quoted/local PCRs
     log_detail: str = ""
     # D-107: the PCRs whose replay differs from the TPM when every PCR the policy reads (measured.POLICY_PCRS) replays;
@@ -255,6 +258,11 @@ REMEDIATION = {
     "ek_mismatch": "The EK certificate presented does not belong to this TPM, so the TPM's identity cannot be established; "
                    "no firmware setting changes that. Present the TPM's own EK certificate (tpm2_getekcertificate) or "
                    "report the TPM model to the verifier's operator.",
+    # KI-405, D-365: the credential was opened and the quote verified, but nothing shows that the key is inside the TPM.
+    "key_proof_missing": "Update TGOS on the PC being checked to version 0.9 or newer: only then does it send the proof that this "
+                         "verifier asks for. No firmware setting is needed.",
+    "key_proof_failed": "Check this PC again. If it fails again, update TGOS and install the newest BIOS from the maker of the board or "
+                        "PC. If it still fails, report the TPM model and the detail to the verifier's operator.",
     # Review FF3-5: the firmware's own PCR 7 event, not the kernel parameters.
     "fw_dma": "The firmware reports its DMA protection disabled or lowered on this boot: enable 'Kernel DMA Protection' / "
               "'Pre-boot DMA Protection' (and VT-d / AMD-Vi) in firmware setup. The kernel parameters are not the cause.",
@@ -1161,7 +1169,8 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
             # certificate chain this verifier could not complete (e.g. Intel's first On-Die CA generation).
             tpm_works = bool(ctx.ak_bound and ctx.quote_ok and not ctx.ek_ok)
             remedy = (REMEDIATION["ek_mismatch"] if tpm_works and "does not match" in (ctx.tpm_detail or "") else
-                      REMEDIATION["ek_chain"] if tpm_works else REMEDIATION["tpm"])
+                      REMEDIATION["ek_chain"] if tpm_works else
+                      REMEDIATION[f"key_proof_{ctx.key_proof}"] if ctx.quote_ok and ctx.key_proof in ("missing", "failed") else REMEDIATION["tpm"])
             add(Check("TPM-1", "TPM 2.0 present and genuine", FAIL, "tpm",
                       f"EK chain ok={ctx.ek_ok}, AK bound={ctx.ak_bound}, quote ok={ctx.quote_ok}. {ctx.tpm_detail}".strip(),
                       remedy, "EAC-2"))
