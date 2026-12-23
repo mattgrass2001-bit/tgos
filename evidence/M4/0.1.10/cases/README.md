@@ -1,7 +1,7 @@
 # The cases of the 1.0 list on the base of 0.1.10
 
 `lab/edge-cases.py` on GitHub's machines, with a virtual TPM (VIRTUAL). Each file is the output of one case; what a case does stands in its description
-(`python3 lab/edge-cases.py list`, and the text above each case). Which requirement it belongs to is in [the 1.0 list](../../../../docs/release-criteria-0.9.md).
+(`python3 lab/edge-cases.py list`, and the text above each case). Which requirement it belongs to is in [the 1.0 list](../../../../docs/release-criteria-1.0.md).
 
 ## On the developer build of 0.1.10
 
