@@ -4386,7 +4386,8 @@ def a_protected_start_judged_by_two_verifiers(v: Edge):
 LABS_SETTINGS = re.compile(
     r"/etc/pki/ca-trust/(source/anchors/tgos-lab\.crt|extracted/(edk2|openssl|pem)/.*)|/etc/pki/tls/certs/[0-9a-f]{8}\.0|/etc/ssh/sshd_config\.d/40-tgos-lab\.conf|/etc/sudoers\.d/90-tgos-lab|/root/\.ssh/authorized_keys|"
     r"/etc/systemd/system/(multi-user\.target\.wants/sshd|bazzite-flatpak-manager|brew-setup|fedora-atomic-desktop-mandb-update|flatpak-add-fedora-repos|plasmalogin)\.service|"
-    r"/etc/systemd/system/timers\.target\.wants/uupd\.timer")
+    r"/etc/systemd/system/timers\.target\.wants/uupd\.timer|"
+    r"/etc/containers/(policy\.json|registries\.conf\.d/50-tgos-lab\.conf|registries\.d/tgos-lab\.yaml)|/etc/pki/containers/tgos-lab-updates\.pub")       # the lab's own registry and key
 UNIT = "[Unit]\\nDescription=TGOS lab\\n[Service]\\nType=oneshot\\nRemainAfterExit=yes\\nExecStart=/usr/bin/touch /run/{0}\\n[Install]\\nWantedBy=multi-user.target\\n"
 
 
