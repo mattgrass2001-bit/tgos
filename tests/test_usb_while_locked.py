@@ -21,9 +21,11 @@ class Kernel:
     """/sys/bus/usb with what the kernel does when a device comes and when somebody writes there."""
 
     def __init__(self, root: Path):
-        self.root, self.number, self.log, self.by_numbers, self.refuses = root, 1, [], {}, set()
-        for d in ("devices", "drivers"):
-            (root / d).mkdir(parents=True)
+        self.root, self.number, self.log, self.by_numbers, self.refuses, self.special = root, 1, [], {}, set(), {}
+        self.hid, self.plain = root.parent / "hid", root.parent / "ignore_special_drivers"
+        self.plain.write_text("0\n")
+        for d in (root / "devices", root / "drivers", self.hid / "devices", self.hid / "drivers/hid-generic", self.hid / "drivers/special"):
+            d.mkdir(parents=True)
         for name in (*BY_KIND.values(), "usb", "evil"):
             (root / "drivers" / name).mkdir()
             (root / "drivers" / name / "bind").touch()
@@ -57,6 +59,7 @@ class Kernel:
     def pull(self, name: str):
         for d in (self.root / "devices").iterdir():
             if d.name == name or d.name.startswith((name + ":", name + ".")):
+                self.no_hid(d)
                 for f in d.iterdir():
                     f.unlink()
                 d.rmdir()
@@ -72,10 +75,48 @@ class Kernel:
         name = self.by_numbers.get(numbers, BY_KIND[kind]) if not only else only
         if name not in self.refuses and (not only or BY_KIND[kind] == only):
             (i / "driver").symlink_to(self.root / "drivers" / name)
+            if name == "usbhid":
+                self.new_hid(i, numbers)
+
+    def new_hid(self, parent: Path, numbers: str) -> Path:
+        self.number += 1
+        h = parent / f"0003:{numbers}:0001.{self.number:04X}"
+        h.mkdir()
+        (h / "numbers").write_text(numbers)
+        (self.hid / "devices" / h.name).symlink_to(h)
+        self.probe_hid(h)
+        return h
+
+    def probe_hid(self, h: Path):
+        (h / "driver").symlink_to(self.hid / "drivers" / ("special" if self.special.get((h / "numbers").read_text()) and self.plain.read_text().strip() == "0" else "hid-generic"))
+
+    def no_hid(self, i: Path):
+        for h in [h for h in (self.hid / "devices").iterdir() if h.resolve().parent == i]:
+            real = h.resolve()
+            h.unlink()
+            for f in real.iterdir():
+                f.unlink()
+            real.rmdir()
+
+    def hids(self) -> dict:
+        return {h.resolve().parent.name: (h / "driver").readlink().name for h in sorted((self.hid / "devices").iterdir())}
 
     def write(self, path: Path, value: str) -> bool:
-        where = str(path.relative_to(self.root))
+        where = str(path.relative_to(self.root if path.is_relative_to(self.root) else self.root.parent))
         self.log.append((where, value))
+        if where == "ignore_special_drivers":
+            path.write_text(value)
+            return True
+        if where == "hid/drivers/hid-generic/unbind":
+            (self.hid / "devices" / value / "driver").unlink()
+            return True
+        if where == "hid/drivers_probe":
+            self.probe_hid(self.hid / "devices" / value)
+            return True
+        if where == "drivers/usbhid/unbind":
+            self.no_hid(self.root / "devices" / value)
+            (self.root / "devices" / value / "driver").unlink()
+            return True
         if where == "drivers_probe":
             self.probe(self.root / "devices" / value)
         elif where.endswith("/bind"):
@@ -87,6 +128,7 @@ class Kernel:
         else:
             path.write_text(value + "\n")
             if where.endswith("/authorized") and value == "0":
+                self.no_hid(path.parent)
                 (path.parent / "driver").unlink(missing_ok=True)
             elif where.endswith("/authorized") and self.get("drivers_autoprobe") == "1":
                 self.probe(path.parent) if self.loading else None                 # a driver that is being loaded in this moment asks for everything that is free
@@ -102,6 +144,8 @@ class Kernel:
 def pc(tmp_path, monkeypatch):
     k = Kernel(tmp_path / "usb")
     monkeypatch.setattr(uw, "USB", tmp_path / "usb")
+    monkeypatch.setattr(uw, "HID", tmp_path / "hid")
+    monkeypatch.setattr(uw, "PLAIN", tmp_path / "ignore_special_drivers")
     monkeypatch.setattr(uw, "HELD", tmp_path / "run/held")
     monkeypatch.setattr(uw, "write", k.write)
     k.door = uw.Door()
@@ -116,7 +160,7 @@ def pc(tmp_path, monkeypatch):
 
 
 def held(pc) -> list:
-    return uw.HELD.read_text().split()
+    return [line.split()[1] for line in uw.HELD.read_text().splitlines() if line.startswith("waits ")]
 
 
 def test_with_the_screen_open_everything_works_and_nothing_is_asked(pc):
@@ -150,6 +194,50 @@ def test_keyboards_and_hubs_work_at_once(pc, kinds, name):
     pc.plug("1-1", kinds)
     pc.door.look()
     assert set(pc.drivers().values()) == {name} and held(pc) == [] and pc.get("drivers_autoprobe") == "1"
+
+
+def test_a_new_keyboard_has_the_plain_driver_until_the_pc_is_unlocked(pc):
+    pc.special = {"1234": True, "5555": True, "7777": True}
+    pc.plug("1-1", KEYS, says=b"keyboard of the house")
+    pc.door.close()
+    assert pc.hids() == {"1-1:1.0": "special"} and pc.plain.read_text().strip() == "0"
+    pc.plug("1-2", KEYS, ids=("5555", "0001"))
+    pc.plug("1-3", KEYS, ids=("9999", "0001"))
+    pc.door.look()
+    assert pc.hids() == {"1-1:1.0": "special", "1-2:1.0": "hid-generic", "1-3:1.0": "hid-generic"} and pc.plain.read_text().strip() == "1"
+    pc.pull("1-1")
+    pc.plug("1-1", KEYS, says=b"keyboard of the house")                           # was there before: with its own driver, and the next stranger without
+    pc.door.look()
+    pc.plug("1-4", KEYS, ids=("7777", "0001"))
+    pc.door.look()
+    radio = pc.new_hid(pc.root / "devices/usb1", "5555")                          # a keyboard over Bluetooth: the kernel's switch is for all of them
+    assert pc.hids() == {"1-1:1.0": "special", "1-2:1.0": "hid-generic", "1-3:1.0": "hid-generic", "1-4:1.0": "hid-generic", "usb1": "hid-generic"}
+    assert sorted(line for line in uw.HELD.read_text().splitlines()) == ["plain 1-2:1.0", "plain 1-3:1.0", "plain 1-4:1.0"]
+    pc.door.open()
+    assert pc.hids() == {"1-1:1.0": "special", "1-2:1.0": "special", "1-3:1.0": "hid-generic", "1-4:1.0": "special", "usb1": "special"} and (pc.hid / "devices" / radio.name).exists()
+    assert pc.plain.read_text().strip() == "0" and pc.door.before is None and uw.HELD.read_text() == ""
+    pc.door.close()                                                               # known now
+    pc.pull("1-2")
+    pc.plug("1-2", KEYS, ids=("5555", "0001"))
+    pc.door.look()
+    assert pc.hids()["1-2:1.0"] == "special" and pc.plain.read_text().strip() == "0"
+
+
+def test_a_keyboard_that_came_in_the_sleep_starts_again_with_the_plain_driver(pc):
+    pc.special = {"1234": True}
+    pc.door.remember()
+    pc.plug("1-1", KEYS)
+    pc.close_at_once()
+    assert pc.hids() == {"1-1:1.0": "hid-generic"} and set(pc.drivers().values()) == {"usbhid"}
+
+
+def test_whoever_wants_the_plain_driver_for_good_keeps_it(pc):
+    pc.plain.write_text("1\n")
+    pc.door.close()
+    pc.plug("1-1", KEYS)
+    pc.door.look()
+    pc.door.open()
+    assert pc.plain.read_text() == "1\n"
 
 
 def test_a_keyboard_with_a_disk_in_it_is_a_keyboard_only(pc):
@@ -273,13 +361,16 @@ def test_another_device_at_the_place_of_one_that_waited(pc):
 
 
 def test_release_lets_in_what_waits_also_after_a_crash(pc, monkeypatch, capsys):
+    pc.special = {"1234": True}
     pc.door.close()
     pc.plug("1-1", DISK)
+    pc.plug("1-2", KEYS)
     pc.door.look()
     pc.write(pc.root / "drivers_autoprobe", "0")
     monkeypatch.setattr(uw.sys, "argv", ["x", "release"])
     assert uw.main() == 0
-    assert pc.drivers() == {"1-1:1.0": "usb-storage"} and pc.get("drivers_autoprobe") == "1" and pc.get("devices/usb1/interface_authorized_default") == "1" and not uw.HELD.exists()
+    assert pc.hids() == {"1-2:1.0": "special"} and pc.plain.read_text() == "0"
+    assert pc.drivers() == {"1-1:1.0": "usb-storage", "1-2:1.0": "usbhid"} and pc.get("drivers_autoprobe") == "1" and pc.get("devices/usb1/interface_authorized_default") == "1" and not uw.HELD.exists()
     assert uw.main() == 0                                                         # with nothing to do
 
 

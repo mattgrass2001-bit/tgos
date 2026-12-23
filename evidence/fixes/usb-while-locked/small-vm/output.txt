@@ -6,53 +6,55 @@ usbnet: failed control transaction: request 0x8006 value 0x600 index 0x0 length 
 usbnet: failed control transaction: request 0x8006 value 0x600 index 0x0 length 0xa
 usbnet: failed control transaction: request 0x8006 value 0x600 index 0x0 length 0xa
 HOST: device_add {"driver": "usb-ccid", "id": "reader", "bus": "x.0", "port": "5"}
-PASS screen open: a mouse, a disk, a network adapter and a card reader work | port 1: usbhid, port 4: cdc_ether cdc_ether, port 5: -, port 2: usb-storage
+PASS screen open: a mouse, a disk, a network adapter and a card reader work | port 1: usbhid cherry, port 4: cdc_ether cdc_ether, port 5: -, port 2: usb-storage
 PASS and a program can have the reader | it is theirs
 New USB devices wait until the PC is unlocked
-PASS locked: what is there goes on | port 1: usbhid, port 4: cdc_ether cdc_ether, port 5: -, port 2: usb-storage
+PASS locked: what is there goes on | port 1: usbhid cherry, port 4: cdc_ether cdc_ether, port 5: -, port 2: usb-storage
 HOST: device_add {"driver": "usb-storage", "id": "two", "bus": "x.0", "port": "3", "drive": "d2", "serial": "TWO"}
 2-3:1.0 (kind 08, 46f4:0001) waits until the PC is unlocked
-PASS locked: a second disk waits | port 1: usbhid, port 4: cdc_ether cdc_ether, port 5: -, port 2: usb-storage, port 3: -
+PASS locked: a second disk waits | port 1: usbhid cherry, port 4: cdc_ether cdc_ether, port 5: -, port 2: usb-storage, port 3: -
 HOST: device_add {"driver": "usb-kbd", "id": "keys", "bus": "x.0", "port": "6"}
-PASS locked: a keyboard works | port 1: usbhid, port 4: cdc_ether cdc_ether, port 5: -, port 6: usbhid, port 2: usb-storage, port 3: -
+PASS locked: a keyboard works, with the plain driver | port 1: usbhid cherry, port 4: cdc_ether cdc_ether, port 5: -, port 6: usbhid hid-generic, port 2: usb-storage, port 3: -
 HOST: device_add {"driver": "usb-mouse", "id": "liar", "bus": "x.0", "port": "7"}
-PASS locked: a mouse with numbers that the disks' driver takes goes to the keyboards' driver | port 1: usbhid, port 4: cdc_ether cdc_ether, port 5: -, port 6: usbhid, port 7: usbhid, port 2: usb-storage, port 3: -
+PASS locked: a mouse with numbers that the disks' driver takes goes to the keyboards' driver | port 1: usbhid cherry, port 4: cdc_ether cdc_ether, port 5: -, port 6: usbhid hid-generic, port 7: usbhid hid-generic, port 2: usb-storage, port 3: -
 HOST: device_add {"driver": "usb-hub", "id": "hub", "bus": "x.0", "port": "8"}
 HOST: device_add {"driver": "usb-kbd", "id": "far", "bus": "x.0", "port": "8.1"}
-PASS locked: a hub works, and a keyboard behind it | port 1: usbhid, port 4: cdc_ether cdc_ether, port 5: -, port 6: usbhid, port 7: usbhid, port 8.1: usbhid, port 8: hub, port 2: usb-storage, port 3: -
+PASS locked: a hub works, and a keyboard behind it | port 1: usbhid cherry, port 4: cdc_ether cdc_ether, port 5: -, port 6: usbhid hid-generic, port 7: usbhid hid-generic, port 8.1: usbhid hid-generic, port 8: hub, port 2: usb-storage, port 3: -
 HOST: device_del {"id": "one"}
 HOST: device_add {"driver": "usb-storage", "id": "one", "bus": "x.0", "port": "2", "drive": "d1", "serial": "ONE"}
 2-2:1.0 was here before: it goes on
-PASS locked: the first disk is pulled out and comes back at its port, and works | port 1: usbhid, port 4: cdc_ether cdc_ether, port 5: -, port 6: usbhid, port 7: usbhid, port 8.1: usbhid, port 8: hub, port 2: usb-storage, port 3: -
+PASS locked: the first disk is pulled out and comes back at its port, and works | port 1: usbhid cherry, port 4: cdc_ether cdc_ether, port 5: -, port 6: usbhid hid-generic, port 7: usbhid hid-generic, port 8.1: usbhid hid-generic, port 8: hub, port 2: usb-storage, port 3: -
 HOST: device_del {"id": "one"}
 HOST: device_add {"driver": "usb-storage", "id": "one", "bus": "x.0", "port": "2", "drive": "d1", "serial": "OTHER"}
 2-2:1.0 (kind 08, 46f4:0001) waits until the PC is unlocked
-PASS locked: a disk with another serial number at that port waits | port 1: usbhid, port 4: cdc_ether cdc_ether, port 5: -, port 6: usbhid, port 7: usbhid, port 8.1: usbhid, port 8: hub, port 2: -, port 3: -
+PASS locked: a disk with another serial number at that port waits | port 1: usbhid cherry, port 4: cdc_ether cdc_ether, port 5: -, port 6: usbhid hid-generic, port 7: usbhid hid-generic, port 8.1: usbhid hid-generic, port 8: hub, port 2: -, port 3: -
 HOST: device_del {"id": "reader"}
 HOST: device_add {"driver": "usb-ccid", "id": "reader", "bus": "x.0", "port": "9"}
 1-9:1.0 (kind 0b, 08e6:4433) waits until the PC is unlocked
 PASS locked: a card reader at another port waits too, for programs | No such device
-waiting: ['2-3:1.0', '2-2:1.0', '1-9:1.0']
+waiting: ['waits', '2-3:1.0', 'waits', '2-2:1.0', 'waits', '1-9:1.0', 'plain', '1-6:1.0', 'plain', '1-7:1.0', 'plain', '1-8.1:1.0']
 The PC is unlocked: new USB devices work at once
 2-3:1.0 works now
 2-2:1.0 works now
 1-9:1.0 works now
-PASS unlocked: everything works | port 1: usbhid, port 4: cdc_ether cdc_ether, port 6: usbhid, port 7: usbhid, port 8.1: usbhid, port 8: hub, port 9: -, port 2: usb-storage, port 3: usb-storage
+PASS unlocked: everything works, and the keyboards have their own driver | port 1: usbhid cherry, port 4: cdc_ether cdc_ether, port 6: usbhid cherry, port 7: usbhid cherry, port 8.1: usbhid cherry, port 8: hub, port 9: -, port 2: usb-storage, port 3: usb-storage
 PASS the reader too | it is theirs
 New USB devices wait until the PC is unlocked
 -- locked, to sleep and back
 ASLEEP: ...
-PASS everything that was there works | port 1: usbhid, port 4: cdc_ether cdc_ether, port 6: usbhid, port 7: usbhid, port 8.1: usbhid, port 8: hub, port 9: -, port 2: usb-storage, port 3: usb-storage
+PASS everything that was there works | port 1: usbhid cherry, port 4: cdc_ether cdc_ether, port 6: usbhid cherry, port 7: usbhid cherry, port 8.1: usbhid cherry, port 8: hub, port 9: -, port 2: usb-storage, port 3: usb-storage
 PASS the reader too | it is theirs
 -- locked, and during the sleep the disk, the network adapter, the reader and the hub with its keyboard lose their power
 ASLEEP: ...
 QEMU: Device 'far' not found
-PASS they are back and work | port 1: usbhid, port 4: cdc_ether cdc_ether, port 6: usbhid, port 7: usbhid, port 8.1: usbhid, port 8: hub, port 9: -, port 2: usb-storage, port 3: usb-storage
+PASS they are back and work | port 1: usbhid cherry, port 4: cdc_ether cdc_ether, port 6: usbhid cherry, port 7: usbhid cherry, port 8.1: usbhid cherry, port 8: hub, port 9: -, port 2: usb-storage, port 3: usb-storage
 PASS the reader too | it is theirs
 -- locked, and during the sleep somebody changes the second disk for another
 ASLEEP: ...
 2-3:1.0 (kind 08, 46f4:0001) waits until the PC is unlocked
-PASS the new one waits | port 1: usbhid, port 4: cdc_ether cdc_ether, port 6: usbhid, port 7: usbhid, port 8.1: usbhid, port 8: hub, port 9: -, port 2: usb-storage, port 3: -
+PASS the new one waits | port 1: usbhid cherry, port 4: cdc_ether cdc_ether, port 6: usbhid cherry, port 7: usbhid cherry, port 8.1: usbhid cherry, port 8: hub, port 9: -, port 2: usb-storage, port 3: -
+HOST: device_add {"driver": "usb-kbd", "id": "last", "bus": "x.0", "port": "10"}
+PASS a new keyboard has the plain driver | port 10: usbhid hid-generic, port 1: usbhid cherry, port 4: cdc_ether cdc_ether, port 6: usbhid cherry, port 7: usbhid cherry, port 8.1: usbhid cherry, port 8: hub, port 9: -, port 2: usb-storage, port 3: -
 2-3:1.0 works now
-PASS the program was killed, and its way back lets everything in | port 1: usbhid, port 4: cdc_ether cdc_ether, port 6: usbhid, port 7: usbhid, port 8.1: usbhid, port 8: hub, port 9: -, port 2: usb-storage, port 3: usb-storage
+PASS the program was killed, and its way back lets everything in, and the keyboard has its own driver | port 10: usbhid cherry, port 1: usbhid cherry, port 4: cdc_ether cdc_ether, port 6: usbhid cherry, port 7: usbhid cherry, port 8.1: usbhid cherry, port 8: hub, port 9: -, port 2: usb-storage, port 3: usb-storage
 checks failed: 0

@@ -72,7 +72,8 @@ def drivers() -> dict:
     found = {}
     for part in sorted((USB / "devices").glob("*-*:*")):
         if "-0:" not in part.name:
-            found.setdefault(part.name.partition(":")[0].partition("-")[2], []).append((part / "driver").readlink().name if (part / "driver").exists() else "-")
+            names = [(p / "driver").readlink().name if (p / "driver").exists() else "-" for p in (part, *part.glob("0003:*"))]          # a HID device has a second driver, one level down
+            found.setdefault(part.name.partition(":")[0].partition("-")[2], []).append(" ".join(names))
     return {port: " ".join(names) for port, names in found.items()}
 
 
@@ -85,14 +86,15 @@ def check(says: str, **wanted) -> None:
 
 
 DISK = {"driver": "usb-storage", "bus": "x.0"}
-ALL = {"p1": "usbhid", "p2": "usb-storage", "p4": "cdc_ether cdc_ether", "p5": "-"}                 # what is there when the screen is locked: port 5 is the card reader
+ALL = {"p1": "usbhid cherry", "p2": "usb-storage", "p4": "cdc_ether cdc_ether", "p5": "-"}                 # what is there when the screen is locked: port 5 is the card reader
 try:
     print("kernel", os.uname().release, flush=True)
     Path("/sys/power/pm_test").write_text("devices")
     Path("/sys/module/suspend/parameters/pm_test_delay").write_text("6")
-    for module in ("/mii.ko", "/usb/usbnet.ko", "/usb/cdc_ether.ko"):
+    for module in ("/mii.ko", "/usbnet.ko", "/cdc_ether.ko", "/hid-cherry.ko"):
         assert libc.syscall(313, fd := os.open(module, os.O_RDONLY), b"", 0) == 0, module        # finit_module; udev is not here to load it
         os.close(fd)
+    Path("/sys/bus/hid/drivers/cherry/new_id").write_text("3 0627 0001")           # one of the drivers for single models takes QEMU's mice and keyboards from now on
     screen(True)
     add("usb-mouse", "mouse", "1")
     program = subprocess.Popen([PROGRAM])
@@ -107,13 +109,13 @@ try:
     add("usb-storage", "two", "3", drive="d2", serial="TWO")
     check("locked: a second disk waits", **ALL, p3="-")
     add("usb-kbd", "keys", "6")
-    check("locked: a keyboard works", **ALL, p3="-", p6="usbhid")
+    check("locked: a keyboard works, with the plain driver", **ALL, p3="-", p6="usbhid hid-generic")
     (USB / "drivers/usb-storage/new_id").write_text("0627 0001")                  # QEMU's own mouse has these numbers
     add("usb-mouse", "liar", "7")
-    check("locked: a mouse with numbers that the disks' driver takes goes to the keyboards' driver", **ALL, p3="-", p6="usbhid", p7="usbhid")
+    check("locked: a mouse with numbers that the disks' driver takes goes to the keyboards' driver", **ALL, p3="-", p6="usbhid hid-generic", p7="usbhid hid-generic")
     add("usb-hub", "hub", "8")
     add("usb-kbd", "far", "8.1")
-    ALL |= {"p6": "usbhid", "p7": "usbhid", "p8": "hub", "p8_1": "usbhid"}
+    ALL |= {"p6": "usbhid hid-generic", "p7": "usbhid hid-generic", "p8": "hub", "p8_1": "usbhid hid-generic"}
     check("locked: a hub works, and a keyboard behind it", **ALL, p3="-")
     gone("one")
     add("usb-storage", "one", "2", drive="d1", serial="ONE")
@@ -127,8 +129,8 @@ try:
     print("waiting:", Path("/run/tgos-usb/held").read_text().split(), flush=True)
     screen(True)
     del ALL["p5"]
-    ALL["p9"] = "-"
-    check("unlocked: everything works", **ALL, p3="usb-storage")
+    ALL |= {"p9": "-", "p6": "usbhid cherry", "p7": "usbhid cherry", "p8_1": "usbhid cherry"}
+    check("unlocked: everything works, and the keyboards have their own driver", **ALL, p3="usb-storage")
     programs("the reader too", "it is theirs")
 
     screen(False)
@@ -145,11 +147,13 @@ try:
     sleep("locked, and during the sleep somebody changes the second disk for another", ["device_del", {"id": "two"}], ["device_add", {**DISK, "id": "two", "drive": "d2", "serial": "NEW", "port": "3"}])
     check("the new one waits", **ALL, p3="-")
 
+    add("usb-kbd", "last", "10")
+    check("a new keyboard has the plain driver", **ALL, p3="-", p10="usbhid hid-generic")
     program.kill()
     program.wait()
     subprocess.run([PROGRAM, "release"], check=True)
     time.sleep(1)
-    check("the program was killed, and its way back lets everything in", **ALL, p3="usb-storage")
+    check("the program was killed, and its way back lets everything in, and the keyboard has its own driver", **ALL, p3="usb-storage", p10="usbhid cherry")
     print("checks failed:", len(FAILED), flush=True)
 finally:
     libc.sync()

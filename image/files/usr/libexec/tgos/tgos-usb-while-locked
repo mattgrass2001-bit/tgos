@@ -9,7 +9,8 @@ driver by what they plug in. This holds new devices back while the screen is loc
 Documentation/usb/authorization.rst in the kernel). When somebody unlocks the PC they start to work, without a question.
 
 Not held back:
-- keyboards, mice and whatever else says that it is a HID device, because a person needs them to unlock. They get the kernel's driver for these (usbhid) and no other;
+- keyboards, mice and whatever else says that it is a HID device, because a person needs them to unlock. They get the kernel's drivers for all of these (usbhid and hid-generic) and no other. About 150 more drivers
+  know the extras of single models, such as the wheel of a tablet. When the PC is unlocked, the device starts again and gets its own driver;
 - hubs, or a keyboard behind one would be dead;
 - a device that was at the same port, with the same description of itself, while the PC was unlocked: many devices leave and come back when the PC wakes up, and the Bluetooth adapter of a keyboard is one of them.
 """
@@ -22,8 +23,9 @@ import sys
 import time
 from pathlib import Path
 
-USB = Path("/sys/bus/usb")
-HELD = Path("/run/tgos-usb/held")                                               # the names of what waits, for "release" after a crash
+USB, HID = Path("/sys/bus/usb"), Path("/sys/bus/hid")
+PLAIN = Path("/sys/module/hid/parameters/ignore_special_drivers")               # 1: every HID device that comes gets hid-generic (drivers/hid/hid-core.c)
+HELD = Path("/run/tgos-usb/held")                                               # for "release" after a crash: "waits NAME" and "plain NAME"
 SCREEN_OPEN = "/usr/libexec/tgos/tgos-screen-open"
 ALONE = {"03": "usbhid", "09": "hub"}                                           # these kinds go to these drivers, whatever else would take such a device by its numbers
 START = 60                                                                      # so many seconds after the start of this program nothing is held back: slow devices of the PC itself still come
@@ -83,6 +85,7 @@ def by_default(value: str) -> None:
 class Door:
     def __init__(self):
         self.closed, self.known, self.passed, self.held = False, set(), set(), {}
+        self.plain, self.before = set(), None                                   # new HID devices, and the names of those that were there when the first of them came
 
     def close(self) -> None:
         """Hold back what comes from now on. What was there while the PC was unlocked stays as it is, also what its administrator switched off by hand. A PC that is locked and goes to sleep in the same moment
@@ -97,8 +100,13 @@ class Door:
         self.closed = False
         print("The PC is unlocked: new USB devices work at once", flush=True)
         by_default("1")
-        release([name for name, number in self.held if which(USB / "devices" / name) == (name, number)])
-        self.held = {}
+        again = [name for name, number in self.plain if which(USB / "devices" / name) == (name, number)]
+        # Also what came meanwhile without a USB port of its own, over Bluetooth or through a receiver that was there before.
+        others = [] if self.before is None else [h for h in sorted((HID / "devices").iterdir()) if h.name not in self.before and driver(h) == "hid-generic" and h.resolve().parent.name not in again]
+        if self.before is not None:
+            write(PLAIN, "0")
+        release([name for name, number in self.held if which(USB / "devices" / name) == (name, number)], again, others)
+        self.held, self.plain, self.before = {}, set(), None
         self.write_down()
         self.remember()
 
@@ -118,10 +126,14 @@ class Door:
             device = USB / "devices" / i.name.partition(":")[0]
             if description(device) in self.known:
                 print(f"{i.name} was here before: it goes on", flush=True)
+                if self.before is not None:
+                    write(PLAIN, "0")
                 write(i / "authorized", "1")
                 write(USB / "drivers_probe", i.name)
+                if self.before is not None:
+                    write(PLAIN, "1")
                 self.passed.add(me)
-            elif alone(i, ALONE.get(read(i / "bInterfaceClass"), "")):
+            elif self.alone(i, ALONE.get(read(i / "bInterfaceClass"), "")):
                 self.passed.add(me)
             else:
                 write(i / "authorized", "0")                                    # also one that got in before the bus was closed
@@ -129,21 +141,30 @@ class Door:
                 print(f"{i.name} (kind {read(i / 'bInterfaceClass')}, {read(device / 'idVendor')}:{read(device / 'idProduct')}) waits until the PC is unlocked", flush=True)
         here = {which(i) for i in interfaces()}
         self.passed &= here
+        self.plain &= here
         self.held = {me: what for me, what in self.held.items() if me in here}
         self.write_down()
 
     def write_down(self) -> None:
         HELD.parent.mkdir(mode=0o755, exist_ok=True)
         new = HELD.with_name(HELD.name + ".new")
-        new.write_text("".join(f"{name}\n" for name, _ in self.held))
+        new.write_text("".join([f"waits {name}\n" for name, _ in self.held] + [f"plain {name}\n" for name, _ in sorted(self.plain)]))
         new.rename(HELD)
+
+    def alone(self, interface: Path, name: str) -> bool:
+        if name == "usbhid":
+            if self.before is None and read(PLAIN) == "0":                      # whoever has it at 1 for good keeps it
+                self.before = {h.name for h in (HID / "devices").iterdir()}
+                write(PLAIN, "1")
+            self.plain.add(which(interface))
+        return alone(interface, name)
 
 
 def alone(interface: Path, name: str) -> bool:
     """Give the interface to this driver and to no other. Many drivers take a device by its numbers, whatever kind it says it is, and one that is loaded in this moment would try."""
     if not name:
         return False
-    if driver(interface) == name:
+    if driver(interface) == name == "hub":                                      # what is behind it would be gone. A HID device starts again, for the plain driver
         return True
     write(interface / "authorized", "0")                                        # takes it away from another driver
     write(USB / "drivers_autoprobe", "0")
@@ -161,8 +182,14 @@ def alone(interface: Path, name: str) -> bool:
                 write(USB / "drivers_probe", one.name)
 
 
-def release(names: list[str]) -> None:
-    """First every part of a device, then the drivers: some drivers want several parts at once."""
+def release(names: list[str], again: list[str], others: list[Path] = ()) -> None:
+    """Let everything in. First every part of a device, then the drivers: some drivers want several parts at once. HID devices start again, for their own drivers."""
+    for n in again:
+        write(USB / "drivers/usbhid/unbind", n)
+        write(USB / "drivers_probe", n)
+    for h in others:
+        write(HID / "drivers/hid-generic/unbind", h.name)
+        write(HID / "drivers_probe", h.name)
     names = [n for n in names if read(USB / "devices" / n / "authorized") == "0"]
     for n in names:
         write(USB / "devices" / n / "authorized", "1")
@@ -185,7 +212,10 @@ def main() -> int:
     if sys.argv[1:] == ["release"]:
         write(USB / "drivers_autoprobe", "1")
         by_default("1")
-        release(read(HELD).split())
+        held = [line.split() for line in read(HELD).splitlines()]
+        if any(what == "plain" for what, _ in held):
+            write(PLAIN, "0")
+        release([n for what, n in held if what == "waits"], [n for what, n in held if what == "plain"])
         HELD.unlink(missing_ok=True)
         return 0
     news = socket.socket(socket.AF_NETLINK, socket.SOCK_DGRAM | socket.SOCK_NONBLOCK, 15)          # NETLINK_KOBJECT_UEVENT: the kernel says what was plugged in

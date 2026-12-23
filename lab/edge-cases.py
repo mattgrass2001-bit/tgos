@@ -2352,6 +2352,8 @@ def a_usb_device_waits_until_the_pc_is_unlocked(v: Edge):
 
     plug("disk 1")
     check({"disk 1": "usb-storage"}, "with the screen open a disk works as before")
+    v.out("sudo modprobe hid-cherry; echo '3 0627 0001' | sudo tee /sys/bus/hid/drivers/cherry/new_id")      # a driver for one maker's keyboards takes QEMU's from now on
+    own = lambda: v.out("for h in /sys/bus/hid/devices/0003:0627:0001.*/driver; do basename $(readlink $h); done | sort -u").strip()
     screen(v, "lock-sessions", "Class=user LockedHint=yes")
     wait(3)
     for name in ("disk 2", "sound card", "keyboard"):
@@ -2360,6 +2362,7 @@ def a_usb_device_waits_until_the_pc_is_unlocked(v: Edge):
     check({"keyboard": "usbhid", "disk 2": "", "sound card": "", "disk 1": "usb-storage"}, "with the screen locked a keyboard works, a second disk and a sound card wait, and what was there goes on")
     seen = "ls /dev/disk/by-id | grep -c '^usb-.*LAB2'; true"
     v.r.check((n := v.out(seen).strip()) == "0", f"the kernel has read nothing from the second disk: {n}")
+    v.r.check((n := own()) == "hid-generic", f"the keyboard has the plain driver, not the one for its model: {n}")
     v.qmp("device_del", id="disk1")
     wait(4)
     v.r.check(works("disk 1", 1) == "", "the first disk is pulled out")
@@ -2369,6 +2372,7 @@ def a_usb_device_waits_until_the_pc_is_unlocked(v: Edge):
     screen(v, "unlock-sessions", "Class=user LockedHint=no")
     check({"disk 2": "usb-storage", "sound card": "snd-usb-audio", "keyboard": "usbhid", "disk 1": "usb-storage"}, "once the screen is unlocked everything works")
     v.r.check((n := v.out(seen).strip()) != "0", f"and the second disk is there: {n}")
+    v.r.check((n := own()) == "cherry", f"and the keyboard has the driver for its model: {n}")
 
     # Sleep, with the lock screen that Plasma puts up for it. Whatever has lost its power meanwhile comes back as if it had just been plugged in, or the kernel takes it for the same one and goes on.
     plug("card reader")                                                           # a device without a driver of the kernel, which a program talks to itself, as with a reader for fingerprints

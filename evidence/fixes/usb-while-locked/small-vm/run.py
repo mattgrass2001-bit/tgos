@@ -36,8 +36,8 @@ def initrd(target: Path) -> None:
     vm = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(vm)
     vm.INIT = (HERE / "guest.py").read_text()
-    modules = next((BASE / "usr/lib/modules").glob("*/kernel/drivers/net"))
-    vm.EXTRA = {f"{n}.ko": modules / f"{n}.ko" for n in ("mii", "usb/usbnet", "usb/cdc_ether")} | {L + "tgos-usb-while-locked": REPO / "image/files" / L / "tgos-usb-while-locked", L + "tgos-screen-open": SCREEN, "usr/bin/gdbus": LOGIND}
+    drivers = next((BASE / "usr/lib/modules").glob("*/kernel/drivers"))
+    vm.EXTRA = {Path(n).name: drivers / n for n in ("net/mii.ko", "net/usb/usbnet.ko", "net/usb/cdc_ether.ko", "hid/hid-cherry.ko")} | {L + "tgos-usb-while-locked": REPO / "image/files" / L / "tgos-usb-while-locked", L + "tgos-screen-open": SCREEN, "usr/bin/gdbus": LOGIND}
     text = source[source.index("def initrd("):source.index("def start(")]
     for old, new in (('    files["usr/lib64/ld-linux-x86-64.so.2"] = loader\n', '    files["usr/lib64/ld-linux-x86-64.so.2"] = loader\n    files |= EXTRA\n'),
                      ('next(library.glob("lib-dynload/_ctypes.*.so"))', '*(next(library.glob(f"lib-dynload/{m}.*.so")) for m in ("_ctypes", "_hashlib", "_socket", "select", "_posixsubprocess", "_json"))')):
