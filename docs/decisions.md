@@ -2772,7 +2772,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   start ran the older version. greenboot then ran `bootc rollback`, which made the kept-out version the next start (KI-116, high).
   *Amended by [D-089](#d-089) (E-178):* before greenboot's check, TGOS clears greenboot's trigger when the running deployment is the
   default one; the lock itself stays. Never seen on a PC.
-  *Later (E-503, UNIT):* a deployment with added packages, which bootc shows without an image, is covered too. bootc names its commit. That commit carries the image's
+  *Later (E-503, UNIT; at three shutdowns of a VM, E-507, VIRTUAL):* a deployment with added packages, which bootc shows without an image, is covered too. bootc names its commit. That commit carries the image's
   digest (`ostree.manifest-digest`) when the image has all that was asked for; otherwise its parent does, which is the image's own commit. `ostree show` prints it:
   alternative 5, only where bootc cannot say it. All waits together end within 410 s then. Two gaps stay on the rpm-ostree path: `ostree admin set-default` waits up to 120 s for ostree's lock and uses the index it was given,
   and `ostree admin pin` in `tgos-keep-version` waits 20 s.
@@ -6263,6 +6263,9 @@ names it (2026-12-22).**
      (`/run/ostree/staged-deployment`), so that the update's first start is pinned. A deployment that comes during a walk gets another walk in the same run, five at most.
 - **Why this weakens nothing:** the mark is not evidence and is not measured. `tgos-measure-deployment` still reads what was mounted. A mark that root sets by hand can only stop a start; one
   that root takes away gives a start that is measured as not pinned, as removing ostree's setting always did.
+- *Later (E-508):* the program ends only between two files, and systemd waits for it up to 15 minutes ([KI-284](known-issues.md)): a kill in the middle of a file can make the whole btrfs read-only. Two other ways were
+  rejected. Without `maybe`, only this program would switch fs-verity on, and no killed `bootc` could do the same harm ([KI-285](known-issues.md), open); but then the files of an update have none until the walk is done, and more first starts are not pinned.
+  Without `post-copy`, the program would do the images of the deployments itself and ostree's lock would not be held; that is a larger change than a release candidate should take.
 - **Rejected alternatives:**
   1. One file for the whole system that says "the migration has finished" (the first plan). It would be stale for a deployment that came from a program with the old setting
      (the security audit's review).
@@ -7452,6 +7455,7 @@ does (2026-12-22)**
   `stable` does not move if that start shows the VM's slowness, that is, if the work takes more than five minutes or a sync takes more than a second at the average.
 - **Why:**
   - It happens once on a PC. Nothing fails, nothing is lost, and a restart in the middle of it is safe (VIRTUAL: E-231 step 10, [D-214](#d-214)).
+    *Later (E-508):* a restart in the middle of it was not safe on btrfs: in 2 of 64 restarts in VMs the kernel made the file system read-only, and the update that was waiting was lost ([KI-284](known-issues.md)). Fixed in 0.1.10.
   - The VM's disk is a file on another btrfs and tells the kernel that it is a spinning disk, so each sync costs far more than an NVMe SSD's. How much more is not known **[UNTESTED]**.
   - A change to the walk is a change to the image: a new candidate, and the whole run again. The fixes that wait in 0.1.9 (KI-254, [KI-261](known-issues.md)) matter more than some slow minutes.
 - **Rejected alternatives:**

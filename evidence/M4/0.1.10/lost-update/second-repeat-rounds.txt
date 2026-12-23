@@ -1,0 +1,260 @@
+# The second repeat, from the job's log (job 158287792261, 2026-12-23 04:09 to 09:32 UTC). Of each round: the PC's uptime when the update was loaded, right before the restart, whether the
+# walk through the files still ran, when it began, the result of both restarts, and the last line of the journal that each of them ended. "FAILED" is the lab's old count of lines that stand in the journal more than once.
+an-ordinary-restart-right-after-the-first-update: cases 1.7. VIRTUAL. 2026-12-23 04:39:08Z, seed 1797999705, cf9e004d8887d0530f7567d9b51dc679be40c785
+371.78
+active
+before the restart: +older | *0.1.10
+[  120.263458] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ FAILED: round 1, the restart took 10 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (4 of 2)
+  the last line of the journal before: [  382.057464] systemd-journald[708]: Journal stopped
++++ FAILED: round 1, the restart after that took 3 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (3 of 1)
+  the last line of the journal before: [  124.117921] systemd-journald[714]: Journal stopped
+358.76
+active
+before the restart: +older | *0.1.10
+[  120.317751] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ FAILED: round 2, the restart took 9 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (4 of 2)
+  the last line of the journal before: [  368.416840] systemd-journald[702]: Journal stopped
++++ FAILED: round 2, the restart after that took 3 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (3 of 1)
+  the last line of the journal before: [  124.435848] systemd-journald[704]: Journal stopped
+355.51
+active
+before the restart: +older | *0.1.10
+[  120.328674] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ FAILED: round 3, the restart took 9 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (4 of 2)
+  the last line of the journal before: [  365.028956] systemd-journald[710]: Journal stopped
++++ FAILED: round 3, the restart after that took 3 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (3 of 1)
+  the last line of the journal before: [  124.082792] systemd-journald[708]: Journal stopped
+351.10
+active
+before the restart: +older | *0.1.10
+[  120.505816] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ FAILED: round 4, the restart took 9 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (4 of 2)
+  the last line of the journal before: [  360.841870] systemd-journald[712]: Journal stopped
++++ FAILED: round 4, the restart after that took 3 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (3 of 1)
+  the last line of the journal before: [  123.832841] systemd-journald[713]: Journal stopped
+355.63
+active
+before the restart: +older | *0.1.10
+[  120.062869] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ FAILED: round 5, the restart took 10 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (4 of 2)
+  the last line of the journal before: [  365.620985] systemd-journald[710]: Journal stopped
++++ FAILED: round 5, the restart after that took 3 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (3 of 1)
+  the last line of the journal before: [  123.625066] systemd-journald[712]: Journal stopped
+357.89
+active
+before the restart: +older | *0.1.10
+[  120.231388] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ FAILED: round 6, the restart took 9 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (4 of 2)
+  the last line of the journal before: [  367.877486] systemd-journald[701]: Journal stopped
++++ FAILED: round 6, the restart after that took 3 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (3 of 1)
+  the last line of the journal before: [  124.056631] systemd-journald[711]: Journal stopped
+352.80
+active
+before the restart: +older | *0.1.10
+[  120.110351] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ FAILED: round 7, the restart took 9 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (4 of 2)
+  the last line of the journal before: [  362.005486] systemd-journald[710]: Journal stopped
++++ FAILED: round 7, the restart after that took 3 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (3 of 1)
+  the last line of the journal before: [  124.013683] systemd-journald[709]: Journal stopped
+360.64
+active
+before the restart: +older | *0.1.10
+[  120.268864] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ FAILED: round 8, the restart took 9 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (4 of 2)
+  the last line of the journal before: [  370.583620] systemd-journald[714]: Journal stopped
++++ FAILED: round 8, the restart after that took 3 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (3 of 1)
+  the last line of the journal before: [  123.711049] systemd-journald[708]: Journal stopped
+352.49
+active
+before the restart: +older | *0.1.10
+[  120.830585] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ FAILED: round 9, the restart took 9 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (4 of 2)
+  the last line of the journal before: [  362.718284] systemd-journald[707]: Journal stopped
++++ FAILED: round 9, the restart after that took 3 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (3 of 1)
+  the last line of the journal before: [  124.141814] systemd-journald[714]: Journal stopped
+352.64
+active
+before the restart: +older | *0.1.10
+[  120.972700] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ FAILED: round 10, the restart took 9 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (4 of 2)
+  the last line of the journal before: [  362.521582] systemd-journald[712]: Journal stopped
++++ FAILED: round 10, the restart after that took 3 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (3 of 1)
+  the last line of the journal before: [  124.530742] systemd-journald[705]: Journal stopped
+348.86
+active
+before the restart: +older | *0.1.10
+[  120.110853] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ FAILED: round 11, the restart took 9 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (4 of 2)
+  the last line of the journal before: [  358.793359] systemd-journald[713]: Journal stopped
++++ FAILED: round 11, the restart after that took 3 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (3 of 1)
+  the last line of the journal before: [  124.010443] systemd-journald[712]: Journal stopped
+355.90
+active
+before the restart: +older | *0.1.10
+[  120.886464] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ FAILED: round 12, the restart took 9 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (4 of 2)
+  the last line of the journal before: [  365.717827] systemd-journald[714]: Journal stopped
++++ FAILED: round 12, the restart after that took 3 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (3 of 1)
+  the last line of the journal before: [  124.327752] systemd-journald[705]: Journal stopped
+351.97
+active
+before the restart: +older | *0.1.10
+[  120.975286] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ FAILED: round 13, the restart took 9 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (4 of 2)
+  the last line of the journal before: [  361.868345] systemd-journald[714]: Journal stopped
++++ FAILED: round 13, the restart after that took 3 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (3 of 1)
+  the last line of the journal before: [  124.029417] systemd-journald[713]: Journal stopped
+342.49
+active
+before the restart: +older | *0.1.10
+[  120.088557] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ FAILED: round 14, the restart took 9 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (4 of 2)
+  the last line of the journal before: [  352.453504] systemd-journald[702]: Journal stopped
++++ FAILED: round 14, the restart after that took 3 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (3 of 1)
+  the last line of the journal before: [  124.746971] systemd-journald[713]: Journal stopped
+350.77
+active
+before the restart: +older | *0.1.10
+[  120.069868] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ FAILED: round 15, the restart took 9 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (4 of 2)
+  the last line of the journal before: [  360.452378] systemd-journald[710]: Journal stopped
++++ FAILED: round 15, the restart after that took 3 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (3 of 1)
+  the last line of the journal before: [  124.468488] systemd-journald[711]: Journal stopped
+347.13
+active
+before the restart: +older | *0.1.10
+[  120.083479] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ FAILED: round 16, the restart took 9 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (4 of 2)
+  the last line of the journal before: [  356.992469] systemd-journald[711]: Journal stopped
++++ FAILED: round 16, the restart after that took 3 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (3 of 1)
+  the last line of the journal before: [  123.908634] systemd-journald[704]: Journal stopped
+358.10
+active
+before the restart: +older | *0.1.10
+[  120.128979] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ FAILED: round 17, the restart took 9 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (4 of 2)
+  the last line of the journal before: [  367.885790] systemd-journald[706]: Journal stopped
++++ FAILED: round 17, the restart after that took 3 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (3 of 1)
+  the last line of the journal before: [  124.289679] systemd-journald[707]: Journal stopped
+353.39
+active
+before the restart: +older | *0.1.10
+[  120.460640] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ FAILED: round 18, the restart took 9 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (4 of 2)
+  the last line of the journal before: [  362.942545] systemd-journald[703]: Journal stopped
++++ FAILED: round 18, the restart after that took 3 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (3 of 1)
+  the last line of the journal before: [  124.070185] systemd-journald[715]: Journal stopped
+352.52
+active
+before the restart: +older | *0.1.10
+[  120.033036] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ FAILED: round 19, the restart took 10 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (4 of 2)
+  the last line of the journal before: [  362.706285] systemd-journald[707]: Journal stopped
++++ FAILED: round 19, the restart after that took 3 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (3 of 1)
+  the last line of the journal before: [  123.872824] systemd-journald[712]: Journal stopped
+360.98
+active
+before the restart: +older | *0.1.10
+[  120.999931] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ FAILED: round 20, the restart took 9 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (4 of 2)
+  the last line of the journal before: [  371.064683] systemd-journald[712]: Journal stopped
++++ FAILED: round 20, the restart after that took 3 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (3 of 1)
+  the last line of the journal before: [  124.423983] systemd-journald[706]: Journal stopped
+351.92
+active
+before the restart: +older | *0.1.10
+[  120.752584] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ FAILED: round 21, the restart took 9 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (4 of 2)
+  the last line of the journal before: [  362.063075] systemd-journald[704]: Journal stopped
++++ FAILED: round 21, the restart after that took 3 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (3 of 1)
+  the last line of the journal before: [  124.530674] systemd-journald[710]: Journal stopped
+351.21
+active
+before the restart: +older | *0.1.10
+[  120.681856] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ FAILED: round 22, the restart took 9 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (4 of 2)
+  the last line of the journal before: [  360.953908] systemd-journald[711]: Journal stopped
++++ FAILED: round 22, the restart after that took 3 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (3 of 1)
+  the last line of the journal before: [  123.807418] systemd-journald[709]: Journal stopped
+351.70
+active
+before the restart: +older | *0.1.10
+[  120.989639] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ FAILED: round 23, the restart took 10 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (4 of 2)
+  the last line of the journal before: [  362.154613] systemd-journald[709]: Journal stopped
++++ FAILED: round 23, the restart after that took 3 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (3 of 1)
+  the last line of the journal before: [  124.148590] systemd-journald[716]: Journal stopped
+350.59
+active
+before the restart: +older | *0.1.10
+[  120.451903] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ FAILED: round 24, the restart took 9 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (4 of 2)
+  the last line of the journal before: [  360.550810] systemd-journald[710]: Journal stopped
++++ FAILED: round 24, the restart after that took 3 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (3 of 1)
+  the last line of the journal before: [  123.767709] systemd-journald[709]: Journal stopped
+351.92
+active
+before the restart: +older | *0.1.10
+[  120.144782] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ FAILED: round 25, the restart took 9 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (4 of 2)
+  the last line of the journal before: [  362.132834] systemd-journald[701]: Journal stopped
++++ FAILED: round 25, the restart after that took 3 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (3 of 1)
+  the last line of the journal before: [  124.584373] systemd-journald[716]: Journal stopped
+358.33
+active
+before the restart: +older | *0.1.10
+[  120.100569] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ FAILED: round 26, the restart took 10 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (4 of 2)
+  the last line of the journal before: [  368.616140] systemd-journald[705]: Journal stopped
++++ FAILED: round 26, the restart after that took 3 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (3 of 1)
+  the last line of the journal before: [  123.856071] systemd-journald[713]: Journal stopped
+358.47
+active
+before the restart: +older | *0.1.10
+[  120.548746] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ FAILED: round 27, the restart took 9 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (4 of 2)
+  the last line of the journal before: [  368.217467] systemd-journald[706]: Journal stopped
++++ FAILED: round 27, the restart after that took 3 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (3 of 1)
+  the last line of the journal before: [  123.810721] systemd-journald[714]: Journal stopped
+358.43
+active
+before the restart: +older | *0.1.10
+[  120.774062] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ FAILED: round 28, the restart took 10 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (4 of 2)
+  the last line of the journal before: [  368.990729] systemd-journald[707]: Journal stopped
++++ FAILED: round 28, the restart after that took 3 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (3 of 1)
+  the last line of the journal before: [  124.165625] systemd-journald[707]: Journal stopped
+361.65
+active
+before the restart: +older | *0.1.10
+[  120.779825] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ FAILED: round 29, the restart took 10 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (4 of 2)
+  the last line of the journal before: [  372.000897] systemd-journald[714]: Journal stopped
++++ FAILED: round 29, the restart after that took 3 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (3 of 1)
+  the last line of the journal before: [  124.165482] systemd-journald[717]: Journal stopped
+362.37
+active
+before the restart: +older | *0.1.10
+[  120.884598] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ FAILED: round 30, the restart took 10 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (4 of 2)
+  the last line of the journal before: [  372.950260] systemd-journald[715]: Journal stopped
++++ FAILED: round 30, the restart after that took 3 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (3 of 1)
+  the last line of the journal before: [  124.024195] systemd-journald[711]: Journal stopped
+350.40
+active
+before the restart: +older | *0.1.10
+[  120.543659] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ FAILED: round 31, the restart took 9 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (4 of 2)
+  the last line of the journal before: [  360.322261] systemd-journald[713]: Journal stopped
++++ FAILED: round 31, the restart after that took 3 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (3 of 1)
+  the last line of the journal before: [  123.817121] systemd-journald[711]: Journal stopped
+361.49
+active
+before the restart: +older | *0.1.10
+[  120.327345] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ FAILED: round 32, the restart took 10 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (4 of 2)
+  the last line of the journal before: [  371.711726] systemd-journald[709]: Journal stopped
++++ FAILED: round 32, the restart after that took 3 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (3 of 1)
+  the last line of the journal before: [  124.221412] systemd-journald[714]: Journal stopped
+RESULT: FAIL (0 checks passed, 64 failed)
