@@ -21,7 +21,7 @@
 #   VERIFIER_MEMORY_MAX  MemoryMax (default 2G)
 #   VERIFIER_DATA        a copy of an image's /usr/lib/tgos/data, in place of this checkout's: only a developer build's own list names its initrd (K-10)
 #   VERIFIER_SRC         a copy of an image's /usr/lib/tgos/src, in place of this checkout's: the verifier of that version, next to this one's.
-#                        Needed for an image before 0.9: this checkout's verifier refuses its evidence, which has no key proof (D-365)
+#   VERIFIER_KEY_PROOF   "report" accepts an image before 0.9, which sends no key proof (D-365). Without it this checkout's verifier says not_met for one
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 PORT="${1:-8080}"
 UNIT="${VERIFIER_UNIT:-tgos-verifier}"
@@ -34,6 +34,7 @@ systemd-run --unit="$UNIT" --collect --property=WorkingDirectory="$REPO" --seten
   --property=Restart=on-failure --property=RestartSec=2 \
   python3 -m tgos verifier --host 127.0.0.1 --port "$PORT" --state "$STATE" \
   --trust-virtual "$LAB_CA/state/swtpm-localca-rootca-cert.pem" \
-  --trust-virtual-intermediate "$LAB_CA/state/issuercert.pem" ${VERIFIER_DATA:+--wellknown "$VERIFIER_DATA/wellknown-keys"}
+  --trust-virtual-intermediate "$LAB_CA/state/issuercert.pem" ${VERIFIER_DATA:+--wellknown "$VERIFIER_DATA/wellknown-keys"} \
+  ${VERIFIER_KEY_PROOF:+--key-proof-check "$VERIFIER_KEY_PROOF"}
 for _ in $(seq 30); do curl -fs "http://127.0.0.1:$PORT/healthz" >/dev/null && break; sleep 0.3; done
 curl -fs "http://127.0.0.1:$PORT/v1/verifier" && echo

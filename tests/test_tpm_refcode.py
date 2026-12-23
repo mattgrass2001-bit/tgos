@@ -11,7 +11,7 @@ from tgos.policy.tpmfirmware import tpm_firmware_check
 from tgos.status import tpminfo, tpmrefcode
 from tgos.status.tpmrefcode import AFFECTED, CLEAR, UNKNOWN, Flaws
 
-ZEN5, ZEN1 = ("AuthenticAMD", 0x1A, 0x44), ("AuthenticAMD", 0x17, 0x08)
+ZEN5 = ("AuthenticAMD", 0x1A, 0x44)
 
 
 def version(*parts: int) -> int:
@@ -59,7 +59,11 @@ def test_the_management_engines_version_as_the_kernel_shows_it(tmp_path):
     assert shown("0:16.1.25.2124\n0:16.1.25.2124\n0:16.1.25.2124\n") == (16, 1, 25)
     assert shown("16.1.25.2124\n") == (16, 1, 25)
     assert shown("") is None and shown("0:0.0\n") is None and shown("\0\xff" * 9) is None
+    assert shown("0:0.0.0.0\n" * 3) is None                              # the engine did not answer the driver's question
     assert tpmrefcode.me_version(str(tmp_path / "none" / "fw_ver")) is None
+
+
+BITLOCKER = "if Windows with BitLocker is on this PC, have its recovery key ready first."
 
 
 def notes(maker: str, parts=(6, 32, 0, 6), date="", me=None, cpu=None, virtualization="none", vendor="") -> list[tpminfo.Note]:
@@ -68,26 +72,32 @@ def notes(maker: str, parts=(6, 32, 0, 6), date="", me=None, cpu=None, virtualiz
              tpminfo.PT_FIRMWARE_VERSION_2: v & 0xFFFFFFFF,
              **{p: int.from_bytes(vendor.encode()[4 * i:4 * i + 4].ljust(4, b"\0"), "big") for i, p in enumerate(tpminfo.PT_VENDOR_STRINGS)}}
     info = tpminfo.with_reference_code(tpminfo.describe(props, virtualization), date, me, cpu)
-    return [n for n in info.notes if n.id == "TPM-REF-CODE"]
+    return [n for n in info.notes if n.id.startswith("TPM-REF-CODE")]
 
 
-@pytest.mark.parametrize("case, level, words", [
-    (dict(maker="AMD", date="2026-03-02", cpu=ZEN5), "warn", ("2026-03-02", "newest BIOS", "BitLocker")),
-    (dict(maker="AMD", date="2026-03-02", cpu=ZEN1), "warn", ("Ryzen 1000 and 2000",)),
-    (dict(maker="AMD", date="2026-09-01", cpu=ZEN5), "info", ("AGESA", "1.2.0.12")),
-    (dict(maker="AMD"), "info", ("AGESA",)),
-    (dict(maker="INTC", me=(14, 1, 70)), "warn", ("14.1.70", "CVE-2026-6726. ", "newest BIOS", "BitLocker")),
-    (dict(maker="INTC", me=(11, 8, 70)), "warn", ("CVE-2026-6726 and CVE-2026-6727. ",)),
-    (dict(maker="INTC", me=(16, 1, 40)), "info", ("does not decide version 16.1.40",)),
-    (dict(maker="INTC"), "info", ("could not be read",)),
-    (dict(maker="NTC", parts=(7, 2, 3, 1)), "warn", ("CVE-2026-6726. ", "firmware update", "BitLocker")),
-    (dict(maker="IFX", parts=(7, 85)), "info", ("not known",)), (dict(maker="MSFT"), "info", ("not known",)),
-    (dict(maker="MSFT", vendor="Pluton", date="2026-03-02", cpu=ZEN5), "warn", ("AMD gave the board makers",)),
+@pytest.mark.parametrize("case, kind, level, words", [
+    (dict(maker="AMD", date="2026-03-02", cpu=ZEN5), "", "warn", ("2026-03-02", "newest BIOS", "a desktop Ryzen 1000 or 2000, it names no repair", BITLOCKER)),
+    (dict(maker="AMD", date="2026-09-01", cpu=ZEN5), "", "info", ("AGESA", "1.2.0.12 for the desktop Ryzen 4000 and 5000", "a desktop Ryzen 1000 or 2000, it names no repair", BITLOCKER)),
+    (dict(maker="AMD"), "", "info", ("AGESA",)),
+    (dict(maker="INTC", me=(14, 1, 70)), "-ME", "warn", ("14.1.70", "CVE-2026-6726. ", "a newer BIOS, or as a download of its own", BITLOCKER)),
+    (dict(maker="INTC", me=(11, 8, 70)), "-ME", "warn", ("CVE-2026-6726 and CVE-2026-6727. ",)),
+    (dict(maker="INTC", me=(16, 1, 40)), "-ME", "info", ("does not decide version 16.1.40", BITLOCKER)),
+    (dict(maker="INTC"), "-ME", "info", ("could not be read", "as a download of its own", BITLOCKER)),                         # every Intel PC in the Windows pre-check
+    (dict(maker="NTC", parts=(7, 2, 3, 1)), "-CHIP", "warn", ("CVE-2026-6726. ", "Get the TPM's firmware update", BITLOCKER)),
+    (dict(maker="STM", parts=(1, 769)), "-CHIP", "warn", ("without the repair for CVE-2026-6727. ", "Get the TPM's firmware update", BITLOCKER)),
+    (dict(maker="STM", parts=(73, 64)), "-CHIP", "info", ("has CVE-2026-6727 in every version and names no update", "nothing to do on this PC")),
+    (dict(maker="STM", parts=(9, 257)), "-CHIP", "info", ("no TPM of its own has CVE-2026-6726", "Whether this TPM has CVE-2026-6727 is not known")),
+    (dict(maker="IFX", parts=(7, 85)), "-CHIP", "info", ("Whether this TPM has CVE-2026-6726 or CVE-2026-6727 is not known",)),
+    (dict(maker="MSFT"), "-CHIP", "info", ("not known",)),
+    (dict(maker="MSFT", vendor="Pluton", date="2026-03-02", cpu=ZEN5), "", "warn", ("AMD gave the board makers",)),
+    (dict(maker="MSFT", vendor="Pluton", date="2026-09-01", cpu=ZEN5), "", "info", ("whether it repairs the fTPM, Pluton or both",)),
 ])
-def test_a_player_reads_what_to_do(case, level, words):
+def test_a_player_reads_what_to_do(case, kind, level, words):
     (n,) = notes(**case)
-    assert n.level == level and all(w in n.text for w in words) and n.sources and all(u.startswith("https://") for u in n.sources)
-    assert "administrator rights" in n.text
+    assert (n.id, n.level) == ("TPM-REF-CODE" + kind, level) and n.sources and all(u.startswith("https://") for u in n.sources)
+    assert [w for w in words if w not in n.text] == [] and "administrator rights" in n.text
+    assert "1.3.0.1b" not in n.text                                          # AMD names it for the fTPM only
+    assert (BITLOCKER in n.text) is any(w in n.text for w in ("newest BIOS", "newer BIOS", "firmware update"))       # every advice to update says it
 
 
 @pytest.mark.parametrize("case", [dict(maker="INTC", me=(16, 1, 42)), dict(maker="NTC", parts=(7, 2, 5, 1)), dict(maker="STM", parts=(1, 771)), dict(maker="IBM"),
@@ -100,9 +110,11 @@ def test_a_tpm_that_could_not_be_read_gets_no_note():
     assert tpminfo.with_reference_code(tpminfo.TpmInfo(error="needs root"), "2020-01-01").notes == []
 
 
-def test_the_simple_view_has_words_for_it():
-    title, what, do = simple.NOTES["TPM-REF-CODE"]
-    assert "BIOS" in do and simple.needs_the_key(do) and "CVE" not in title + what + do
+@pytest.mark.parametrize("kind, there, not_there", [("", "newest BIOS", "firmware"), ("-ME", "\"Intel ME\"", "TPM's"), ("-CHIP", "update of the TPM's firmware", "BIOS")])
+def test_the_simple_view_names_the_update_that_the_maker_has(kind, there, not_there):
+    title, what, do = simple.NOTES["TPM-REF-CODE" + kind]
+    assert there in do and not_there not in do and "look again later" in do and simple.needs_the_key(do) and "CVE" not in title + what + do
+    assert "2026" not in do                                                   # AMD's first repairs are from May, before the flaws were public
 
 
 # --- the remote check --------------------------------------------------------------------------------------------------
@@ -119,7 +131,22 @@ def test_tpm_2_from_the_quotes_firmware_version(trust, maker, parts, status):
     c = tpm_firmware_check(trust, maker.hex().upper(), version(*parts), True)
     assert (c.id, c.status, c.basis) == ("TPM-2", status, "tpm") and c.detail.endswith("Shown, not counted (D-367).")
     assert ("certified its key" in c.detail) is (status in ("warn", "unknown"))
-    assert "certified its key" not in tpm_firmware_check(trust, maker.hex(), version(*parts), False).detail
+    unproven = tpm_firmware_check(trust, maker.hex(), version(*parts), False)
+    assert "certified its key" not in unproven.detail and unproven.status == ("unknown" if status == "pass" else status)
+    assert ("is no proof" in unproven.detail) is (trust == "physical")
+    assert ("BitLocker" in c.remediation) is (status == "warn" and maker != b"STM ")
+
+
+@pytest.mark.parametrize("maker", ["", "NTC", "INTC", "4E54430", "0x494E5443", "NTC ", "FF", "4E54430A"])
+def test_a_certificate_that_names_its_maker_in_another_way_changes_nothing(maker):
+    """Nothing checks this text in a certificate with the TPM's EKU: TPM-2 raised for it, and the PC got no result at all."""
+    c = tpm_firmware_check("physical", maker, version(7, 2, 5, 1), True)
+    assert c.status == "unknown" and "firmware 7.2.5.1 has CVE-2026-6726 or CVE-2026-6727 is not known" in c.detail and "  " not in c.detail
+
+
+def test_tpm_2_says_what_st_says():
+    c = tpm_firmware_check("physical", b"STM ".hex(), version(9, 257), True)
+    assert c.status == "unknown" and "no TPM of its own has CVE-2026-6726" in c.detail and "Whether STM firmware 9.257.0.0 has CVE-2026-6727 is not known" in c.detail
 
 
 def test_tpm_2_says_nothing_about_a_tpm_that_is_not_proven():

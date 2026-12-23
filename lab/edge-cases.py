@@ -3684,11 +3684,16 @@ from tgos.cli import main
 sys.exit(main())"""
 
 
+def proves_its_key(v: Edge) -> bool:
+    return v.ssh("grep -q '^def prove_key(' /usr/lib/tgos/src/tgos/agent/agent.py")[0] == 0
+
+
 def own_verifier(v: Edge, measures: bool = False, whole: bool = False, of_the_version: bool = False):
     """A verifier for this case alone, with the lists of the version that runs, as it gets them with each release. What comes back attests a PC to it and gives the
     subject of the signed result, or the WHOLE result; with SHOW the report gets those checks too. K-11 and K-13 judge nothing until boot-files.json says that a lab run showed the
     initrd measuring them (`pins_deployment`, set by hand). MEASURES says so in this verifier's copy, for the build's own initrd, in a case that shows it.
-    OF_THE_VERSION: the verifier's code is the installed version's too, not this checkout's. Another call puts its verifier in the place of the one before."""
+    OF_THE_VERSION: the verifier's code is the installed version's too, not this checkout's. Another call puts its verifier in the place of the one before.
+    This checkout's verifier takes a PC from before 0.9 too, which has no key proof (D-365), and each answer must then say what the PC's version can do."""
     data = v.dir / "edge-verifier-data"
     with tarfile.open(fileobj=io.BytesIO(base64.b64decode(v.out("tar -C /usr/lib/tgos/data -c . | base64 -w0")))) as t:
         t.extractall(data, filter="data")
@@ -3707,6 +3712,8 @@ def own_verifier(v: Edge, measures: bool = False, whole: bool = False, of_the_ve
         with tarfile.open(fileobj=io.BytesIO(base64.b64decode(v.out("tar -C /usr/lib/tgos --exclude=__pycache__ -c src | base64 -w0")))) as t:
             t.extractall(v.dir / "edge-verifier-src", filter="data")
         source = {"VERIFIER_SRC": str(v.dir / "edge-verifier-src/src")}
+    elif not proves_its_key(v):
+        source = {"VERIFIER_KEY_PROOF": "report"}
     said = v.lab("verifier-start.sh", "8089", VERIFIER_UNIT="tgos-verifier-edge", VERIFIER_STATE=str(v.dir / "edge-verifier"), VERIFIER_DATA=str(data), **source).splitlines()
     key = json.loads([line for line in said if line.startswith("{")][-1])["public_key"]
 
@@ -3714,6 +3721,9 @@ def own_verifier(v: Edge, measures: bool = False, whole: bool = False, of_the_ve
         rc, text = pc.ssh(f"sudo {agent} attest --verifier http://10.0.2.2:8089 --verifier-key {key} --allow-insecure-http --json")
         v.r.check(rc == want, f"{pc.name}: tgos attest: exit {rc}" + ("" if rc == want else "\n" + text[-1500:]))
         result = json.loads(text[text.index("{"):])["result"] if "{" in text else {}
+        if result and not of_the_version:
+            proof = result.get("attestation_key", {}).get("proof")
+            v.r.check(proof == ("certified" if proves_its_key(pc) else "missing"), f"{pc.name}: the key proof is {proof}")
         for c in result.get("checks", []):
             if c["id"] in show:
                 v.r.say(f"{c['id']} {c['status']} ({c['basis']}): {c['detail']}")

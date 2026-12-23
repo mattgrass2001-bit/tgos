@@ -311,6 +311,8 @@ def key_challenges(sess: dict) -> list[dict[str, bytes]] | None:
         out = [{part: strict_b64decode(c[part]) for part in ("public", "private", "seed")} for c in asked]
         if any(len(blob) > keyproof.MAX_MESSAGE for c in out for blob in c.values()):
             raise ValueError(f"one is longer than {keyproof.MAX_MESSAGE} bytes")
+        if not all(keyproof.is_challenge(c["public"]) for c in out):
+            raise ValueError("one is not the kind of key that a TGOS verifier makes, and this TPM uses no other")
         return out
     except (KeyError, TypeError, ValueError) as exc:
         raise AgentError(f"verifier answer has unusable key_challenges: {_cut(str(exc))}") from None

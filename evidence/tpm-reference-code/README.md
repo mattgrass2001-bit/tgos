@@ -1,4 +1,4 @@
-# Two published flaws of many TPMs, and a proof that holds in spite of them (E-710, D-365 to D-367, KI-405)
+# Two published flaws of many TPMs: a proof that holds in spite of the first, and a time limit against the second (E-710, D-365 to D-367, KI-405)
 
 2026-12-23. **UNIT**: TGOS's real programs with a software TPM (swtpm 0.7.3, libtpms 0.9.3) and tables made from the makers' notices. No physical TPM was used, none with a flaw was tried, and
 no attack was written.
@@ -20,10 +20,10 @@ What the makers say, and how TGOS uses it ([tpmrefcode.py](../../src/tgos/status
 
 | Maker | Its notice | Repaired from | Can the PC tell? |
 |---|---|---|---|
-| AMD (firmware TPM and Pluton in Ryzen) | [AMD-SB-7064](https://www.amd.com/en/resources/product-security/bulletin/amd-sb-7064.html), 2026-08-25 | AGESA versions, given to the board makers from 2026-05-08 on (for example ComboAM5 PI 1.0.0.F, 1.2.0.3k, 1.3.0.1b; ComboAM4v2 PI 1.2.0.12) | Only that a BIOS from before that day has no repair |
-| Intel (firmware TPM) | [INTEL-SA-01372](https://www.intel.com/content/www/us/en/security-center/advisory/intel-sa-01372.html) and [-01371](https://www.intel.com/content/www/us/en/security-center/advisory/intel-sa-01371.html), 2026-09-09 | versions of the Management Engine | Yes, Linux shows that version. 16.1.38 to 16.1.41 stays open: the notice gives two numbers for two chipsets |
+| AMD (firmware TPM and Pluton in Ryzen) | [AMD-SB-7064](https://www.amd.com/en/resources/product-security/bulletin/amd-sb-7064.html), 2026-08-25 | AGESA versions, given to the board makers from 2026-05-08 on (for example ComboAM5 PI 1.2.0.3k; ComboAM4v2 PI 1.2.0.12 for the desktop Ryzen 4000 and 5000). Some versions repair only the fTPM and not Pluton (1.3.0.1b). The desktop Ryzen 1000 and 2000 are not in the notice | Only that a BIOS from before that day has no repair |
+| Intel (firmware TPM) | [INTEL-SA-01372](https://www.intel.com/content/www/us/en/security-center/advisory/intel-sa-01372.html) and [-01371](https://www.intel.com/content/www/us/en/security-center/advisory/intel-sa-01371.html), 2026-09-09 | versions of the Management Engine; the notices name no BIOS. The update comes with a BIOS or, on many boards, [as a download of its own](https://www.asus.com/global/support/faq/1047868/) | Yes, Linux shows that version; the Windows pre-check cannot read it. 16.1.38 to 16.1.41 stays open: the notice gives two numbers for two chipsets. It also puts the C230 chipsets into the row of C420 and X299 (11.13.6); TGOS judges a version by its own line (11.9.6 for 11.0 to 11.9) |
 | Nuvoton (NPCT7xx) | [SA-006](https://www.nuvoton.com/support/security/security-advisories/sa-006/), [SA-007](https://www.nuvoton.com/support/security/security-advisories/sa-007/) | 7.2.4.1, and 7.2.5.1 and later (6726); 7.2.3.0 (6727) | Yes, from the TPM's version |
-| ST | SB0081, [SA0080](https://www.st.com/resource/en/security_advisory/sa0080-applicability-of-security-vulnerability-tcg-vrt0011-on-stsafetpm-products-stmicroelectronics.pdf) | no TPM of ST has the first flaw; the second: ST33TPHF2X from 1.771 and 2.771, never ST33TPHF2E and ST33TPHF20 | Yes, for these |
+| ST | SB0081, [SA0080](https://www.st.com/resource/en/security_advisory/sa0080-applicability-of-security-vulnerability-tcg-vrt0011-on-stsafetpm-products-stmicroelectronics.pdf) | no TPM of ST has the first flaw; the second: ST33TPHF2X from 1.771 and 2.771, never ST33TPHF2E and ST33TPHF20, for which it names no update; the ST33K does not have it | Yes, but not for the ST33K, whose version numbers ST does not give |
 | Infineon and others | none found | - | No |
 
 ## Was TGOS affected? Yes, by both
@@ -38,7 +38,7 @@ decides ([D-367](../../docs/decisions.md#d-367)). The messages are in [attestati
 
 **Does it lock out good PCs?** The proof needs no list of good firmware. The TCG's profile for PC TPMs makes `TPM2_Import`, `TPM2_Certify` and HMAC keys mandatory
 ([1.06](https://cdn.trustedcomputinggroup.org/production/PC_Client_Specific_Platform_TPM_Profile_for_TPM_2p0_Version_1p06_pub_dfe1482304.pdf), also in 1.04 and 1.05). An unknown firmware version leads to a line of text and to nothing else. That a real chip does all three in time has to be
-seen on the development PC before 0.9 is released ([roadmap](../../docs/roadmap.md), task 15).
+seen on the development PC before `stable` moves to 0.9 ([roadmap](../../docs/roadmap.md), task 15).
 
 ## What was tried
 
@@ -51,8 +51,28 @@ seen on the development PC before 0.9 is released ([roadmap](../../docs/roadmap.
 | The software TPM is asked to certify a key of which it has only the public half | it refuses by itself (0x12F). libtpms has not had the first flaw since 0.8.5 and 0.9.0, so this says nothing about a flawed TPM |
 | An answer after the limit; one whose last byte is late over HTTP; one that is complete in time and waits for the verifier | refused; refused; accepted |
 | The makers' versions as tables, on both sides of each border | as in the notices |
-| 28 planted faults ([program](planted-faults.py), [output](runs/planted-faults.txt)) | each makes a test fail |
-| All unit tests | 14,426 passed and 5 failed in the full run. The five were repaired (one only needs a machine that is not busy) and pass |
+| 42 planted faults ([program](planted-faults.py), [output](runs/planted-faults.txt)) | each makes a test fail |
+| All unit tests | 14,426 passed and 5 failed in the full run before the second review. The five were repaired (one only needs a machine that is not busy) and pass. After the review the files of tests that touch the changed code ran again |
+
+## A second review, and what it changed
+
+It looked from four sides (the verifier's judgement, time and protocol, the notes about firmware, the claims in the documents) and found no way to get a wrong `met`. It found these faults, all repaired, each with a test where a program was wrong:
+
+- **The agent's TPM took any key that the verifier sent.** The verifier's answer is not signed, so whoever sits on an unprotected line could have made the TPM count one wrong try for each attestation, up to a lockout. Now the agent accepts only a key of exactly the kind that
+  TGOS's verifier makes; with the software TPM a wrong use of such a key counts nothing.
+- **The lab's release test would have failed for 0.9**, because it attests the version before to the new verifier and wanted "met". It now wants `not_met` for the missing proof alone, and `certified` for the new version.
+- The lab's case P-04 waited for the end of the session, so it could not show the limit of 30 s.
+- Check TPM-2 failed for a certificate that names its maker in an unusual form, and said `pass` for a version that nothing proves.
+- The notes sent owners of a separate chip and of an Intel PC only to a BIOS update, and one did not name the BitLocker key.
+- TPM-1 still said "proven" where an operator accepts a missing proof, and some documents claimed more than was shown.
+
+A third review, by somebody who had built neither part, read the state before these repairs: the proof and the time limit hold. It also ran two attestations with the desktop's own tpm2-tools (5.8; the tests here use 5.6), both `certified`, and showed that
+a TPM uses the verifier's key for nothing but statements of its own. It found six things. Two are in the list above (TPM-2 and "proven"). The other four are repaired as well:
+
+- **The reader of a result did not learn that the proof was missing.** An operator can accept that (`--key-proof-check report`), and a verifier before 0.9 has no such proof; `tgos verify-result --require-met` said "met on a physical TPM" all the same. Now it names every result whose
+  proof is not `certified`, `--require-met` and `--require-baseline` refuse it, and its pseudonym is not marked as bound.
+- A session without challenges would have counted as proven. No program makes one.
+- AMD's notice names only the second flaw for two rows of processors (the module says so now), and [D-365](../../docs/decisions.md#d-365) did not say why TGOS leaves out the TCG's label "IDENTITY2".
 
 ## What this does not show
 

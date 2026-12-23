@@ -42,7 +42,7 @@ def result(state: str = "met", trust: str = "physical", checks: list | None = No
     now = int(time.time())
     r = {"format": "tgos-attestation-result/1", "session_id": "s1", "issued_at": now, "expires_at": now + 600,
          "subject": {"ak_name": "000b" + "11" * 32, "ek_pseudonym": "22" * 16, "ek_pseudonym_bound": True},
-         "relying_party_challenge": None,
+         "relying_party_challenge": None, "attestation_key": {"proof": "certified", "problems": [], "enforced": True},
          "checks": checks if checks is not None else [check("PM-1"), check("K-10"), check("K-11", "fail"),
                                                       check("TPM-1", "pass", "tpm"),
                                                       check("IO-1", "pass", "measured+attester-reported"),
@@ -185,6 +185,31 @@ def test_a_tampered_status_breaks_the_signature(tmp_path, capsys):
     Path(path).write_text(json.dumps(signed))
     code, out = run(capsys, path, *PIN, "--require-pass", "K-10")
     assert code == 1 and "SIGNATURE INVALID" in out, out
+
+
+# === 2b. a result without the TPM's own word on its key (D-365) =========================================================
+GAPS = {"a verifier that was told to accept it": ({"attestation_key": {"proof": "missing", "enforced": False}}, "attestation_key.proof is 'missing'"),
+        "a proof that does not hold": ({"attestation_key": {"proof": "failed"}}, "attestation_key.proof is 'failed'"),
+        "a verifier before 0.9": ({"attestation_key": None}, "its verifier is older than 0.9"),
+        "a field without its word": ({"attestation_key": {}}, "its verifier is older than 0.9"),
+        "a word nobody knows": ({"attestation_key": {"proof": ["certified"]}}, "attestation_key.proof is ['certified']")}
+
+
+@pytest.mark.parametrize("case", GAPS)
+def test_a_result_without_the_key_proof_says_so_and_is_not_met(tmp_path, capsys, case):
+    """The verifier's operator chose to accept it; whoever relies on the result did not. FAILS on 7062caf8: exit 0 and no note."""
+    field, says = GAPS[case]
+    path = write(tmp_path, result(**field))
+    code, out = run(capsys, path, *PIN)
+    assert code == 0 and f"; note: {says}" in out.replace("the result has no attestation_key.proof (its", "its") and "is in the TPM" in out, out
+    code, out = run(capsys, path, *PIN, "--require-met")
+    assert code == 1 and "--require-met needs a key that the TPM certified" in out and says in out, out
+
+
+def test_a_certified_key_needs_no_note(tmp_path, capsys):
+    for extra in ([], ["--require-met"]):
+        code, out = run(capsys, write(tmp_path, result()), *PIN, *extra)
+        assert code == 0 and "attestation_key" not in out and "note:" not in out, out
 
 
 # === 3. the real verifier on the genuine 0.1.8 boots ===================================================================

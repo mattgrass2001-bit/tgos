@@ -494,10 +494,10 @@ def test_an_advice_is_never_cut():
 # --- what is good to know ---------------------------------------------------------------------------------------------------------------------
 
 def test_every_warning_about_the_hardware_has_plain_words():
-    names = ("tpminfo", "boardinfo", "sbcerts", "ekroca")
+    names = ("tpminfo", "tpmrefcode", "boardinfo", "sbcerts", "ekroca")
     source = "\n".join((REPO / f"src/tgos/status/{n}.py").read_text() for n in names)
-    warned = set(re.findall(r"Note\(\s*\"([A-Z0-9-]+)\",\s*\"warn\"", source)) | {"TPM-REF-CODE"}                             # its level comes from tpmrefcode.note()
-    assert warned == set(S.NOTES) and len(warned) > 10
+    warned = set(re.findall(r"(?:Note|return )\(\s*\"([A-Z0-9-]+)\",\s*\"warn\"", source))
+    assert warned == set(S.NOTES) and {"TPM-REF-CODE", "TPM-REF-CODE-ME", "TPM-REF-CODE-CHIP"} < warned and len(warned) > 12
     for i, (title, text, do) in S.NOTES.items():
         x = S._known((title, text, do), "warn")
         assert not re.search("BIOS|fwupdmgr|firmware from", x.do) or x.do.startswith(f"What to do: {S.BITLOCKER}"), i

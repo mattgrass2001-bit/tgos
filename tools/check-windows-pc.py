@@ -191,7 +191,7 @@ def assess_tpm(info: dict | None) -> list[tuple[str, str, str]]:
     out = [(INFO, "TPM type", f"{info.get('text')}{fw}")]
     for n in info.get("notes") or []:
         src = f" ({', '.join(n.get('sources') or [])})" if n.get("sources") else ""
-        what = "TPM firmware" if n.get("id") in (*FIRMWARE_NOTES, "TPM-REF-CODE") else "TPM key" if n.get("id") == "ROCA" else "TPM type"
+        what = "TPM firmware" if n.get("id") in FIRMWARE_NOTES or str(n.get("id")).startswith("TPM-REF-CODE") else "TPM key" if n.get("id") == "ROCA" else "TPM type"
         out.append((INFO, what, f"{n.get('text')}{src}"))
     return out
 
@@ -249,7 +249,7 @@ def closing(facts: dict) -> list[str]:
         return [n for n in (block.get("notes") or [] if isinstance(block, dict) else []) if isinstance(n, dict)]
     out = []
     tpm = notes("tpm_info")
-    if any(n.get("id") in FIRMWARE_NOTES or (n.get("id") in ("ROCA", "TPM-REF-CODE") and n.get("level") == "warn") for n in tpm):
+    if any(n.get("id") in FIRMWARE_NOTES or (str(n.get("id")).startswith(("ROCA", "TPM-REF-CODE")) and n.get("level") == "warn") for n in tpm):
         out.append("The TPM's firmware or key is on a list of faulty ones (the INFO lines above). That does not stop TGOS, but a firmware update from the maker "
                    "of the board or PC is worth looking for, for Windows too.")
     if any(n.get("id") in ("UEFI-CA-2023", "KEK-2023") and n.get("level") == "warn" for n in notes("sb_certs")):

@@ -274,8 +274,9 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `tests/test_audit_verifier.py::test_tpm3_a_quote_with_an_sm3_bank_is_refused_before_the_session_is_used` (0.1.8),
   `tests/test_key_proof.py::test_an_answer_after_the_limit_is_refused`,
   `tests/test_key_proof.py::test_waiting_for_the_verifier_is_not_counted_against_the_pc`,
-  `tests/test_key_proof.py::test_over_http_the_limit_ends_with_the_last_byte_of_the_answer` (for 0.9). P-04 sends evidence after the limit in the lab.
-- **Level:** PHYSICAL: with the real TPM, evidence handed in after 125 s was refused (P-04), accepted evidence sent again
+  `tests/test_key_proof.py::test_over_http_the_limit_ends_with_the_last_byte_of_the_answer` (for 0.9). P-04 sends evidence after the limit in the lab
+  (`tests/test_result_linkers.py::test_p04_waits_for_the_answer_limit_and_a_verifier_without_one_does_not_pass`).
+- **Level:** the limit of 30 s (for 0.9) is UNIT (E-710). The rest: PHYSICAL: with the real TPM, evidence handed in after 125 s, when the session of 120 s was over, was refused (P-04), accepted evidence sent again
   in three ways was refused (N-09ap), and a correctly signed quote over PCR 0 to 7 only failed MB-1 and TPM-1 (N-09f)
   ([record](../evidence/physical/security-2026-12-11.md), E-067). VIRTUAL: P-04, N-09a, N-09f (PCR 8, 9 and 14 left
   out) ([report](../evidence/M6/tgos-dev-0.1.7/security-report.md)). Not executable in the lab: a relay (X-05).
@@ -356,7 +357,8 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   CVE-2026-6726 ([KI-405](known-issues.md)). So the TPM must also certify the AK (`TPM2_Certify`) with three HMAC keys that the verifier made
   for this session and wrapped for the EK. Each statement must carry the AK's Name and, as its Qualified Name, the AK's under this EK; the
   second is what a key outside the TPM does not get. TPM-1, the TPM's trust and `ek_pseudonym_bound` need all three. A proof that is there and
-  does not hold is never accepted; one that is missing only with `--key-proof-check report`, which the result shows. A TPM whose RSA
+  does not hold is never accepted; one that is missing only with `--key-proof-check report`. The result then says `missing`, its pseudonym is not
+  bound, and `tgos verify-result` says so and refuses it with `--require-met` or `--require-baseline`. A TPM whose RSA
   decryptions can be timed (CVE-2026-6727) could still give the secret and the HMAC keys away: the 30 s of [INV-07](#inv-07) are the only guard
   against that ([D-366](decisions.md#d-366)).
 - **Why:** [D-004](decisions.md#d-004); [threat model §4.2](threat-model.md#42-tpm--the-ekak-identity);

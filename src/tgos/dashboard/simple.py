@@ -256,6 +256,8 @@ CHECKS = {
     ("K-6", "warn"): ("A start option was added to TGOS", "It does not count in the result. The Advanced view names it and says what it does.",
                       "If you do not need it, `sudo rpm-ostree kargs --delete=NAME` in Konsole removes it. Then restart."),
 }
+REF_CODE = ("The security chip is missing a security fix", "Two flaws of the chip's program became known in August 2026. Somebody with administrator rights on this PC could make the chip "
+            "vouch for a key that is not in it, so an anti-cheat may refuse this PC.")
 # The warnings about the TPM, the board and its certificates, by the id of the note (tpminfo, ekroca, boardinfo, sbcerts).
 NOTES = {
     "SOFTWARE-TPM": ("The security chip looks like a software one", "It names a maker (IBM) whose code imitated chips use. TGOS saw no virtual machine, so it counts it like a real chip. "
@@ -264,8 +266,10 @@ NOTES = {
                         "it also fails on Linux is not known.", NEWEST_BIOS),
     "INTC-302-303": ("The security chip's firmware may be too old for a game", "Activision says that it may need an update for Call of Duty.", NEWEST_BIOS),
     "ST-TPM-FAIL": ("The security chip's firmware has a known flaw", "It can give away a secret key by how long it takes to answer (TPM-Fail).", "Get the update of the TPM's firmware from the PC's maker."),
-    "TPM-REF-CODE": ("The security chip is missing a security fix", "Two flaws of the chip's program became known in August 2026. Somebody with administrator rights on this PC could make the chip "
-                     "vouch for a key that is not in it, so an anti-cheat may refuse this PC.", f"{NEWEST_BIOS} If there is none from after August 2026 yet, look again later."),
+    "TPM-REF-CODE": (*REF_CODE, f"{NEWEST_BIOS} If there is no newer one yet, look again later."),
+    "TPM-REF-CODE-ME": (*REF_CODE, "On the support page of the PC's or board's maker, look for the newest BIOS and for an update of \"Intel ME\" or \"CSME\", and install what is newer than what "
+                                   "the PC has. If there is nothing yet, look again later."),
+    "TPM-REF-CODE-CHIP": (*REF_CODE, "Get the update of the TPM's firmware from the PC's or board's maker. If there is none yet, look again later."),
     "ROCA": ("The security chip has a weak key", "With enough computing power somebody could make software pass as this chip (ROCA), so an anti-cheat may refuse it. No update repairs a key that was "
              "made at the factory.", "Ask the maker of the PC or of the chip for a replacement."),
     "PREBOOT-DMA": ("This BIOS is missing a security fix", "The maker names this kind of board: a device in the PC could read and change memory before the system starts. Riot's Vanguard may ask for "

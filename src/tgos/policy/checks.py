@@ -1162,7 +1162,7 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
             st = PASS if ctx.tpm_trust == "physical" else WARN
             anchor = (ctx.tpm_trust or "unknown") if st == PASS else f"{str(ctx.tpm_trust).upper()} (not physical)"
             add(Check("TPM-1", "TPM 2.0 present and genuine", st, "tpm",
-                      f"EK certificate chains to a {anchor} trust anchor; AK proven resident via credential activation; quote verified. {ctx.tpm_detail}".strip(),
+                      f"EK certificate chains to a {anchor} trust anchor; the TPM opened the credential for this AK; quote verified. {ctx.tpm_detail}".strip(),
                       "" if st == PASS else "VIRTUAL TPM: validates the software path only. Repeat on physical hardware.", "EAC-2"))
         else:
             # Review FF3-2: 'enable the TPM' is wrong for a TPM that answered - AK bound and quote verified - whose EK

@@ -38,8 +38,8 @@ from .structures import (ALG_AES, ALG_CFB, ALG_HMAC, ALG_KEYEDHASH, ALG_SHA256, 
 KEYS = 3                    # challenges in one session
 MAX_ANSWERS = 8             # answers read from one evidence body
 MAX_MESSAGE = 1024          # bytes of one TPMS_ATTEST or TPMT_SIGNATURE; the genuine ones have 169 and 36
-# A key that signs only what the TPM writes (restricted), needs no authorization value and no lockout. It can neither be
-# fixedTPM nor fixedParent, because it comes from outside.
+# A key that signs only what the TPM writes (restricted), needs no authorization value, and whose wrong use never counts
+# towards the TPM's lockout (noDA). It can neither be fixedTPM nor fixedParent, because it comes from outside.
 ATTRIBUTES = OA_SIGN_ENCRYPT | OA_RESTRICTED | OA_NO_DA | OA_USER_WITH_AUTH
 
 
@@ -57,15 +57,26 @@ class Challenge:
         return parent
 
 
+def _public(unique: bytes) -> bytes:
+    """TPMT_PUBLIC of a challenge's key: KEYEDHASH, its attributes, no policy, scheme HMAC with SHA-256, unique."""
+    return (struct.pack(">HHI", ALG_KEYEDHASH, ALG_SHA256, ATTRIBUTES) + _tpm2b(b"") + struct.pack(">HH", ALG_HMAC, ALG_SHA256)
+            + _tpm2b(unique))
+
+
+def is_challenge(public: bytes) -> bool:
+    """Whether the TPM2B_PUBLIC that a verifier sent is of exactly the kind that make_challenge() makes. The agent lets its TPM use no
+    other key: the verifier's answer is not signed, and a key without noDA whose authorization value the agent does not know would
+    raise the TPM's lockout counter with each use, which other systems on the PC (BitLocker with a PIN) feel."""
+    return public == _tpm2b(_public(public[-32:]))
+
+
 def make_challenge(ek: PublicArea) -> tuple[Challenge, dict[str, bytes]]:
     """A fresh HMAC key, and the three files with which tpm2_import takes it in under `ek`: public (TPM2B_PUBLIC), private
     (TPM2B_PRIVATE, the duplicate) and seed (TPM2B_ENCRYPTED_SECRET). check_endorsement_key() has accepted `ek`."""
     if ek.sym_alg != ALG_AES or ek.sym_mode != ALG_CFB or ek.name_alg != ALG_SHA256:
         raise TPMParseError("the EK must be a SHA-256 storage key with AES-CFB (TCG EK template L-1)")
     key, obfuscation = os.urandom(32), os.urandom(32)
-    # TPMT_PUBLIC of a KEYEDHASH object: type, nameAlg, attributes, no policy, scheme HMAC with SHA-256, unique
-    public = (struct.pack(">HHI", ALG_KEYEDHASH, ALG_SHA256, ATTRIBUTES) + _tpm2b(b"") + struct.pack(">HH", ALG_HMAC, ALG_SHA256)
-              + _tpm2b(hashlib.sha256(obfuscation + key).digest()))
+    public = _public(hashlib.sha256(obfuscation + key).digest())
     name = struct.pack(">H", ALG_SHA256) + hashlib.sha256(public).digest()
     # TPMT_SENSITIVE: type, no authorization value, the obfuscation value (seedValue), the key
     sensitive = struct.pack(">H", ALG_KEYEDHASH) + _tpm2b(b"") + _tpm2b(obfuscation) + _tpm2b(key)
@@ -102,7 +113,7 @@ def problem(challenge: Challenge, ek: PublicArea, ak: PublicArea, message: bytes
 def problems(challenges: tuple[Challenge, ...], ek: PublicArea, ak: PublicArea,
              answers: list[tuple[bytes, bytes]]) -> list[str]:
     """What is wrong with the answers of one session, in the order of its challenges; empty if every one proves the key."""
-    if len(answers) != len(challenges):
+    if not challenges or len(answers) != len(challenges):        # no challenge proves nothing
         return [f"{len(answers)} answers to {len(challenges)} challenges"]
     found = [(n, problem(c, ek, ak, *a)) for n, (c, a) in enumerate(zip(challenges, answers, strict=True), 1)]
     return [f"answer {n}: {why}" for n, why in found if why]

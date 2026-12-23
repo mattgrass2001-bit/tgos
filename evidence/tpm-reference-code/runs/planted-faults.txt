@@ -5,13 +5,18 @@ CAUGHT | the magic is not checked | test_one_wrong_answer_of_three_is_never_acce
 CAUGHT | the signer is not checked | test_one_wrong_answer_of_three_is_never_accepted[another signer-enforce]
 CAUGHT | the key's name is not checked | test_one_wrong_answer_of_three_is_never_accepted[neither name-enforce]
 CAUGHT | the qualified name is not checked | test_one_wrong_answer_of_three_is_never_accepted[no qualified name-enforce]
-CAUGHT | the number of answers is not checked | test_every_challenge_needs_its_own_answer[one missing]
+CAUGHT | the number of answers is not checked | test_no_challenges_prove_nothing
+CAUGHT | no challenges prove the key | test_no_challenges_prove_nothing
 CAUGHT | only the first answer is judged | test_one_wrong_answer_of_three_is_never_accepted[qualified name = name-enforce]
 CAUGHT | one key for all challenges | test_every_challenge_needs_its_own_answer[another order]
 CAUGHT | the HMAC key is not restricted | test_a_tpm_that_certifies_its_key_is_accepted
 CAUGHT | the key proof does not count in ak_bound | test_without_a_key_proof_nothing_is_accepted
 CAUGHT | the key proof does not count in the trust | test_without_a_key_proof_nothing_is_accepted
 CAUGHT | the pseudonym counts as bound | test_without_a_key_proof_nothing_is_accepted
+CAUGHT | the pseudonym counts as bound where the operator accepts a missing proof | test_the_operator_can_accept_older_agents_and_the_result_says_so
+CAUGHT | verify-result does not name a missing key proof | test_a_result_without_the_key_proof_says_so_and_is_not_met[a verifier that was told to accept it]
+CAUGHT | --require-met takes a result without the key proof | test_a_result_without_the_key_proof_says_so_and_is_not_met[a verifier that was told to accept it]
+CAUGHT | --require-baseline takes a result without the key proof | test_a_baseline_needs_the_tpms_word_on_its_key
 CAUGHT | a bad proof is accepted in report mode | test_one_wrong_answer_of_three_is_never_accepted[qualified name = name-report]
 CAUGHT | a missing proof is accepted | test_without_a_key_proof_nothing_is_accepted
 CAUGHT | tgos verifier does not enforce | test_the_command_enforces_both_by_default
@@ -21,9 +26,18 @@ CAUGHT | the limit ends with the request's first byte | test_over_http_the_limit
 CAUGHT | a waiting session is dropped | test_waiting_for_the_verifier_is_not_counted_against_the_pc
 CAUGHT | the agent hides the failure | test_a_tpm_that_cannot_do_it_is_reported_not_hidden
 CAUGHT | the agent does not send the proof | test_unpinned_attest_is_never_authoritative
+CAUGHT | the agent takes any kind of key | test_the_agent_lets_its_tpm_use_only_the_kind_of_key_that_a_verifier_makes
+CAUGHT | only the start of the key's kind is checked | test_the_agent_lets_its_tpm_use_only_the_kind_of_key_that_a_verifier_makes
+CAUGHT | wrong tries of the key count for the lockout | test_a_tpm_that_certifies_its_key_is_accepted
+CAUGHT | TPM-1 says proven for a missing proof | test_the_operator_can_accept_older_agents_and_the_result_says_so
+CAUGHT | TPM-2 trusts a version that nothing proves | test_tpm_2_from_the_quotes_firmware_version[physical-NTC\x00-parts0-pass]
+CAUGHT | TPM-2 stops at an unusual maker's name | test_a_certificate_that_names_its_maker_in_another_way_changes_nothing[NTC]
+CAUGHT | zeros count as a Management Engine version | test_the_management_engines_version_as_the_kernel_shows_it
+CAUGHT | the Intel note forgets the BitLocker key | test_a_player_reads_what_to_do[case5--ME-info-words5]
+CAUGHT | a chip without any update gets a warning | test_a_player_reads_what_to_do[case9--CHIP-info-words9]
 CAUGHT | no advice for a missing proof | test_without_a_key_proof_nothing_is_accepted
 CAUGHT | TPM-2 calls an unknown version repaired | test_tpm_2_from_the_quotes_firmware_version[physical-AMD\x00-parts3-unknown]
 CAUGHT | Nuvoton 7.2.5.0 counts as repaired | test_what_the_makers_say_about_a_tpms_version[NTC-parts4-affected-clear]
 CAUGHT | 16.1.38 to .41 count as affected | test_intels_list_of_management_engine_versions[me13-unknown-clear]
 CAUGHT | AMD's day itself counts as before | test_an_amd_bios_from_before_amds_first_repair_cannot_have_it[2026-05-08-unknown]
-28 of 28 caught
+42 of 42 caught

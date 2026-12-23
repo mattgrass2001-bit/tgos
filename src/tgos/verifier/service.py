@@ -116,8 +116,8 @@ AUDIT_KEEP = 3
 AUDIT_TEXT = 300
 AUDIT_ITEMS = 10
 ATTESTER_REPORTED = "attester-reported"
-PLATFORM_NOTE = ("tpm_* and ek_chain come from the EK certificate chain and are filled in only after credential "
-                 "activation and the quote proved that this TPM holds the AK (basis 'tpm'). virtualization, kernel and os "
+PLATFORM_NOTE = ("tpm_* and ek_chain come from the EK certificate chain and are filled in only after TPM-1's proofs that this "
+                 "TPM holds the AK (basis 'tpm'; attestation_key says which there were). virtualization, kernel and os "
                  "are ATTESTER-REPORTED by the agent's software: not TPM-bound, display only, never a basis for a decision.")
 
 
@@ -1042,12 +1042,13 @@ class Verifier:
             "issued_at": issued_at, "expires_at": issued_at + RESULT_TTL, "session_id": sid,
             # Audit A4-3: the presented EK area is tied to the TPM only through the EK's Name in the AK's Qualified Name, so
             # the pseudonym names one TPM only when the quote's qualifiedSigner matches (always, where it is enforced), and
-            # only when the key that signed the quote is the TPM's (the key proof, D-365).
+            # only when the key that signed the quote is shown to be the TPM's (the key proof, D-365), also where the
+            # operator accepts a missing proof.
             "subject": {"ek_pseudonym": sess.ek_pseudonym, "ak_name": sess.ak.name.hex(),
-                        "ek_pseudonym_bound": qn_matches and proof.accepted,
+                        "ek_pseudonym_bound": qn_matches and proof.state == "certified",
                         "note": "ek_pseudonym is per-verifier (HMAC of the EK's public key), not the globally unique EK; "
                                 "it identifies one TPM only when ek_pseudonym_bound is true (the quote's qualifiedSigner "
-                                "names the AK under this EK, D-123)"},
+                                "names the AK under this EK, D-123, and the TPM certified the AK, D-365)"},
             "attestation_key": {"proof": proof.state, "problems": proof.problems, "enforced": self.key_proof == "enforce",
                                 "note": "certified: the TPM itself certified the attestation key with keys that only this "
                                         "session's verifier and this TPM know, which also holds on a TPM with the flaw "
@@ -1382,8 +1383,9 @@ def make_handler(verifier: Verifier):
                 if endpoint == "evidence":    # bounded parsing + appraisal memory: max_appraisals at a time
                     if not verifier.appraisal_slots.acquire(timeout=APPRAISAL_WAIT):
                         verifier.note_busy(self.client_address[0], "appraisals")
-                        return self._refuse(503, "verifier busy appraising other evidence; retry later (the session "
-                                                 "stays open until it expires)", audit=False,
+                        # The wait is longer than any answer limit: the session is over, but nothing here may close it (verifier-10).
+                        return self._refuse(503, "verifier busy appraising other evidence; attest again with a new session (the "
+                                                 "time for an answer in this one is over)", audit=False,
                                             headers={"Retry-After": "5"})
                     slot = verifier.appraisal_slots
                 body = parse_request_json(raw, limits)

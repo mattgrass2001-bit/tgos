@@ -373,6 +373,18 @@ def _baseline_version(text) -> int | None:
     return int(text)
 
 
+def _key_proof_gap(result: dict) -> str:
+    """Why the signed result does not show that the key behind it is in the TPM (D-365); empty when the TPM certified the key.
+    An operator can accept a PC without that proof (--key-proof-check report), and a verifier before 0.9 asks for none:
+    whoever relies on the result has to see it."""
+    field = result.get("attestation_key")
+    proof = field.get("proof") if isinstance(field, dict) else None
+    if proof == "certified":
+        return ""
+    return (("the result has no attestation_key.proof (its verifier is older than 0.9)" if proof is None else
+             f"attestation_key.proof is {_short(proof)}") + ", so it does not show that the key behind it is in the TPM")
+
+
 def _requirement_problems(result: dict, require_met: bool, require_pass: list[str], min_release: str | None = None,
                           require_baseline: int | None = None) -> list[str]:
     """What the signed result lacks for --require-met, each --require-pass CHECK, --require-min-release and
@@ -386,6 +398,9 @@ def _requirement_problems(result: dict, require_met: bool, require_pass: list[st
         if state != "met" or trust != "physical":
             problems.append(f"--require-met asks for the verdict 'met' on a 'physical' TPM, and the result says "
                             f"{_short(state)} on {_short(trust)}")
+    gap = _key_proof_gap(result)
+    if gap and (require_met or require_baseline is not None):       # both ask for a physical TPM: for its key, not for any key
+        problems.append(f"{'--require-met' if require_met else '--require-baseline'} needs a key that the TPM certified, and {gap}")
     checks = result.get("checks") if isinstance(result.get("checks"), list) else []
     for cid in require_pass:
         found = [c for c in checks if isinstance(c, dict) and c.get("id") == cid]
@@ -485,9 +500,11 @@ def cmd_verify_result(args) -> int:
     # also when the TPM did not certify the AK (D-365): then nothing shows that the AK is in the TPM with this pseudonym.
     unbound = ("; note: subject.ek_pseudonym_bound is false (the verifier could not tie this pseudonym to the AK; the same "
                "TPM can have another pseudonym, or the AK is not shown to be in it)") if subject.get("ek_pseudonym_bound") is False else ""
+    gap = _key_proof_gap(r)
+    gap = f"; note: {gap}" if gap else ""
     print("signature valid (pinned verifier key)" + (f"; {', '.join(checked)} as expected" if checked else "")
           + (f"; required: {', '.join(required)}" if required else "")
-          + f"; {lifetime_text}{unbound}{tpm_note}; {_signed_verdict(r)}")
+          + f"; {lifetime_text}{unbound}{gap}{tpm_note}; {_signed_verdict(r)}")
     return 0
 
 
@@ -589,7 +606,8 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--expect-ak-name", help="the AK Name (hex, as in result.subject.ak_name) the result must name")
     s.add_argument("--expect-ek-pseudonym", help="the EK pseudonym (hex, result.subject.ek_pseudonym) the result must name")
     s.add_argument("--require-met", action="store_true",
-                   help="the signed verdict must be 'met' with hardware_trust 'physical'")
+                   help="the signed verdict must be 'met' with hardware_trust 'physical', and the TPM must have certified the "
+                        "key behind the result (a verifier since 0.9; attestation_key.proof 'certified')")
     s.add_argument("--require-pass", action="append", metavar="CHECK",
                    help="this check (for example K-10) must be in the result once, with the status 'pass' on a basis the "
                         "TPM binds (not 'attester-reported'); repeat for more. It does not ask for the TPM: an unchanged "

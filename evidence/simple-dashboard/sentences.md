@@ -311,7 +311,11 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 **ST-TPM-FAIL: The security chip's firmware has a known flaw** It can give away a secret key by how long it takes to answer (TPM-Fail). Get the update of the TPM's firmware from the PC's maker.
 
-**TPM-REF-CODE: The security chip is missing a security fix** Two flaws of the chip's program became known in August 2026. Somebody with administrator rights on this PC could make the chip vouch for a key that is not in it, so an anti-cheat may refuse this PC. Install the newest BIOS from the support page of the PC's or board's maker. If there is none from after August 2026 yet, look again later.
+**TPM-REF-CODE: The security chip is missing a security fix** Two flaws of the chip's program became known in August 2026. Somebody with administrator rights on this PC could make the chip vouch for a key that is not in it, so an anti-cheat may refuse this PC. Install the newest BIOS from the support page of the PC's or board's maker. If there is no newer one yet, look again later.
+
+**TPM-REF-CODE-ME: The security chip is missing a security fix** Two flaws of the chip's program became known in August 2026. Somebody with administrator rights on this PC could make the chip vouch for a key that is not in it, so an anti-cheat may refuse this PC. On the support page of the PC's or board's maker, look for the newest BIOS and for an update of "Intel ME" or "CSME", and install what is newer than what the PC has. If there is nothing yet, look again later.
+
+**TPM-REF-CODE-CHIP: The security chip is missing a security fix** Two flaws of the chip's program became known in August 2026. Somebody with administrator rights on this PC could make the chip vouch for a key that is not in it, so an anti-cheat may refuse this PC. Get the update of the TPM's firmware from the PC's or board's maker. If there is none yet, look again later.
 
 **ROCA: The security chip has a weak key** With enough computing power somebody could make software pass as this chip (ROCA), so an anti-cheat may refuse it. No update repairs a key that was made at the factory. Ask the maker of the PC or of the chip for a replacement.
 

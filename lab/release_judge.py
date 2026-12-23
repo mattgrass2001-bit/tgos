@@ -39,8 +39,9 @@ RESTARTS_MAX = 2              # restarts that a service may have (as lab/edge-ca
 RESTARTS_MIN_SERVICES = 20    # fewer services in the read means that the read itself went wrong
 SUITE_TESTS = 35              # tests/system/securitysuite: P-01..P-04, S-01, N-*, X-01..X-05
 SECTION = re.compile(r"^={10,} \[\d\d:\d\d:\d\dZ\] (.*)$")
-ATTEST = re.compile(r"^--- (?:remote )?attestation: (\S+) \| trust: (\S+) \| authenticated: (.*?) \| measured mode: (\S+) \| seal: (\S+)",
-                    re.M)
+ATTEST = re.compile(r"^--- (?:remote )?attestation: (\S+) \| trust: (\S+) \| authenticated: (.*?) \| measured mode: (\S+) \| seal: (\S+)"
+                    r"(?: \| key proof: (\S+) \| failing: (\S+))?", re.M)
+KEY_PROOF_SINCE = (0, 9)      # the first version whose TPM certifies its key for the verifier (D-365)
 BOOTED = re.compile(r"^booted\s+(\S+)\s+(\S+)", re.M)
 RC = re.compile(r"^rc=(\d+)\s*$", re.M)
 # The refusal must be a signature decision: a registry that is down also gives rc=1 and stages nothing.
@@ -86,15 +87,21 @@ def find(secs: list[tuple[str, str]], prefix: str) -> str | None:
     return hits[-1] if hits else None
 
 
-def _attested(j: Judge, label: str, body: str | None) -> None:
+def _attested(j: Judge, label: str, body: str | None, version: str) -> None:
+    """`version` attested to the verifier of the version under test. One from before 0.9 has no key proof, and a verifier of 0.9 says not_met for that reason
+    alone (D-365): everything else about it must still be as it was."""
     m = ATTEST.search(body or "")
     if m is None:
         j.check(f"{label}: attestation", False, "no attestation line in this step")
         return
-    state, trust, auth, mode, seal = m.groups()
-    j.check(f"{label}: attestation", (state, trust, auth, mode, seal) ==
-            ("met_on_virtual_tpm", "virtual", "authenticated", "protected", "ok"),
-            f"{state}, trust {trust}, {auth}, mode {mode}, seal {seal}")
+    state, trust, auth, mode, seal, proof, failing = m.groups()
+    proves = tuple(int(x) for x in version.split(".")) >= KEY_PROOF_SINCE
+    if proof == "missing" and not proves:
+        want = ("not_met", "untrusted", "authenticated", "protected", "ok", "missing", "TPM-1")
+    else:
+        want = ("met_on_virtual_tpm", "virtual", "authenticated", "protected", "ok", "certified" if proves else proof, "none" if proof else None)
+    j.check(f"{label}: attestation", m.groups() == want, f"{state}, trust {trust}, {auth}, mode {mode}, seal {seal}"
+            + (f", key proof {proof}, failing {failing}" if proof else ""))
 
 
 def _booted(j: Judge, label: str, body: str | None, version: str) -> None:
@@ -116,12 +123,12 @@ def judge_update(text: str, old: str, new: str) -> Judge:
     after = find(secs, "reboot into the new deployment")
     back, forward = find(secs, "bootc rollback"), find(secs, "roll forward again")
     _booted(j, "before", before, old)
-    _attested(j, "before", before)
+    _attested(j, "before", before, old)
     rc = RC.search(switch or "")
     j.check("signed switch accepted", rc is not None and rc.group(1) == "0", f"rc={rc.group(1) if rc else 'missing'}")
     for label, body, ver in (("after update", after, new), ("rolled back", back, old), ("rolled forward", forward, new)):
         _booted(j, label, body, ver)
-        _attested(j, label, body)
+        _attested(j, label, body, ver)
         _rule(j, label, body, ver)
     return j
 
@@ -156,7 +163,7 @@ def judge_fallback(text: str, old: str, new: str) -> Judge:
     j.check(f"{old} came back without a person", bool(starts) and starts[-1][:2] == (old, "pass"), " ".join(starts[-1][:2]) if starts else "no start recorded")
     after = find(secs, "fallback: the system that came back")
     _booted(j, "after", after, old)
-    _attested(j, "after", after)
+    _attested(j, "after", after, old)
     return j
 
 
@@ -216,7 +223,7 @@ def judge_nvidia(text: str, version: str) -> Judge:
             refused.group(0) if refused else (nodev.group(0) if nodev else "the driver was never loaded"))
     st = re.search(r"^(?:--- local status: |verdict: )(\S+)(?: failing:)? (\[.*?\])", text, re.M)
     j.check("local status", st is not None and st.groups() == ("met_on_virtual_tpm", "[]"), " ".join(st.groups()) if st else "missing")
-    _attested(j, "NVIDIA image", text)
+    _attested(j, "NVIDIA image", text, version)
     return j
 
 

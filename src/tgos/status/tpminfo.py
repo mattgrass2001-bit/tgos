@@ -378,9 +378,9 @@ def with_reference_code(info: TpmInfo, bios_date: str = "", me: tuple[int, int, 
     from . import tpmrefcode
     if info.read:
         found = tpmrefcode.note(info.kind, info.manufacturer, int(info.firmware_raw, 16) if info.firmware_raw else None, bios_date, me,
-                                *((True, zen(cpu[1], cpu[2])) if cpu and cpu[0] == "AuthenticAMD" else ()))
+                                bool(cpu and cpu[0] == "AuthenticAMD"))
         if found:
-            info.notes.append(Note("TPM-REF-CODE", *found))
+            info.notes.append(Note(*found))
     return info
 
 

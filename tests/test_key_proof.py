@@ -86,7 +86,14 @@ def test_without_a_key_proof_nothing_is_accepted(tmp_path, tpm, boot):
 def test_the_operator_can_accept_older_agents_and_the_result_says_so(tmp_path, tpm, boot):
     r = judged(verifier_for(tpm, tmp_path / "v", qualified_signer="enforce", key_proof="report"), tpm, boot)
     assert verdict(r) == "met_on_virtual_tpm" and r["attestation_key"] == {**r["attestation_key"], "proof": "missing", "enforced": False}
-    assert "which this verifier was told to accept" in by_id(r)["TPM-1"]["detail"]
+    detail = by_id(r)["TPM-1"]["detail"]
+    assert "which this verifier was told to accept" in detail and "resident" not in detail and "proved" not in detail       # nothing in it says the opposite
+    assert "attestation_key says which" in r["platform"]["note"]
+    assert r["subject"]["ek_pseudonym_bound"] is False         # what the operator accepts is not shown to who relies on it (7062caf8: True)
+
+
+def test_no_challenges_prove_nothing(tpm):
+    assert keyproof.problems((), s.parse_public(tpm.ek_public), s.parse_public(tpm.ak_public), []) == ["0 answers to 0 challenges"]
 
 
 WRONG = {
@@ -269,11 +276,27 @@ def test_the_command_enforces_both_by_default(tmp_path, monkeypatch, capsys):
 # --- the agent ----------------------------------------------------------------------------------------------------------
 def test_the_agent_does_not_need_the_challenges_and_refuses_broken_ones():
     assert agent.key_challenges({}) is None                                              # a verifier before 0.9
-    good = {"public": "AAA=", "private": "AAA=", "seed": "AAA="}
-    assert agent.key_challenges({"key_challenges": [good]}) == [dict.fromkeys(good, b"\0\0")]
+    public = keyproof._tpm2b(keyproof._public(bytes(32)))
+    good = {"public": base64.b64encode(public).decode(), "private": "AAA=", "seed": "AAA="}
+    assert agent.key_challenges({"key_challenges": [good]}) == [{"public": public, "private": b"\0\0", "seed": b"\0\0"}]
     for bad in (7, "abc", {"a": 1}, [7], [{}], [{**good, "seed": 7}], [{**good, "seed": "?"}], [good] * 9, [{**good, "seed": "A" * 1400}]):
         with pytest.raises(agent.AgentError, match="unusable key_challenges"):
             agent.key_challenges({"key_challenges": bad})
+
+
+def test_the_agent_lets_its_tpm_use_only_the_kind_of_key_that_a_verifier_makes(tpm):
+    """The answer to POST /v1/sessions is not signed. A key without noDA could raise the TPM's lockout counter, which BitLocker with a PIN feels too."""
+    public = keyproof.make_challenge(s.parse_public(tpm.ek_public))[1]["public"]
+    assert keyproof.is_challenge(public)
+    bits = struct.unpack(">I", public[6:10])[0]
+    assert bits == keyproof.ATTRIBUTES and bits & s.OA_NO_DA
+    others = [public[:6] + struct.pack(">I", bits ^ 1 << n) + public[10:] for n in range(32)]                              # each attribute alone
+    others += [public[:n] + bytes([public[n] ^ 1]) + public[n + 1:] for n in range(len(public) - 32)]                      # each byte before the unique value
+    others += [public + b"\0", public[:-1], public[2:], public[:2], b"", tpm.ak_public, tpm.ek_public]
+    for other in others:
+        assert not keyproof.is_challenge(other)
+        with pytest.raises(agent.AgentError, match="this TPM uses no other"):
+            agent.key_challenges({"key_challenges": [{"public": base64.b64encode(other).decode(), "private": "AAA=", "seed": "AAA="}]})
 
 
 def test_a_tpm_that_cannot_do_it_is_reported_not_hidden(tmp_path, monkeypatch, capsys):
@@ -312,30 +335,61 @@ def test_a_software_tpm_proves_its_key_to_the_verifier(pc, tmp_path, maker):
         v.kill()
 
 
-@swtpm
-def test_a_software_tpm_does_not_certify_a_key_of_which_it_has_only_the_public_half(pc, tmp_path):
-    """swtpm (libtpms has not had CVE-2026-6726 since 0.8.5 and 0.9.0) refuses the command itself, before the verifier's own check of the two names. How
-    a TPM with the flaw answers was not tried: WRONG has the shape that the TCG describes."""
+def with_keys(pc, tmp_path):
+    """(a function that runs one of tpm2-tools' programs on the PC's TPM, its EK, a new AK in ak.ctx)"""
     def tool(*args):
         return subprocess.run(args, cwd=tmp_path, check=True, capture_output=True, timeout=30,
                               env={"PATH": "/usr/bin:/bin:/usr/local/bin", "TPM2TOOLS_TCTI": pc.tcti})
+    tool("tpm2_createek", "-c", "ek.ctx", "-G", "rsa", "-u", "ek.pub")
+    tool("tpm2_createak", "-C", "ek.ctx", "-c", "ak.ctx", "-G", "rsa", "-g", "sha256", "-s", "rsassa", "-u", "ak.pub", "-n", "ak.name")
+    tool("tpm2_flushcontext", "-t")
+    return tool, *(s.parse_public((tmp_path / f).read_bytes()) for f in ("ek.pub", "ak.pub"))
 
-    def with_policy(*args):
+
+def take_in(tool, tmp_path, files):
+    """Import the challenge `files` and load it as h.ctx."""
+    for k, blob in files.items():
+        (tmp_path / k).write_bytes(blob)
+    for args in (("tpm2_import", "-C", "ek.ctx", "-u", "public", "-i", "private", "-s", "seed", "-r", "h.priv"),
+                 ("tpm2_load", "-C", "ek.ctx", "-u", "public", "-r", "h.priv", "-c", "h.ctx")):
         tool("tpm2_startauthsession", "--policy-session", "-S", "s.ctx")
         tool("tpm2_policysecret", "-S", "s.ctx", "-c", "e")
         tool(*args, "-P", "session:s.ctx")
         tool("tpm2_flushcontext", "s.ctx")
         tool("tpm2_flushcontext", "-t")
-    tool("tpm2_createek", "-c", "ek.ctx", "-G", "rsa", "-u", "ek.pub")
-    tool("tpm2_createak", "-C", "ek.ctx", "-c", "ak.ctx", "-G", "rsa", "-g", "sha256", "-s", "rsassa", "-u", "ak.pub", "-n", "ak.name")
-    tool("tpm2_flushcontext", "-t")
+
+
+@swtpm
+def test_a_key_of_the_kind_that_the_agent_accepts_never_counts_towards_the_lockout(pc, tmp_path, monkeypatch):
+    """A hostile verifier can still give such a key an authorization value that the agent does not know. The TPM then refuses to sign, and counts nothing (noDA)."""
+    tool, ek, _ = with_keys(pc, tmp_path)
+    real = keyproof.protect
+    empty = struct.pack(">H", s.ALG_KEYEDHASH) + b"\0\0"
+
+    def with_a_value(ek, seed, name, sensitive):
+        assert sensitive[2:].startswith(empty)
+        return real(ek, seed, name, keyproof._tpm2b(empty[:2] + keyproof._tpm2b(b"unknown to the agent") + sensitive[2 + len(empty):]))
+    monkeypatch.setattr(keyproof, "protect", with_a_value)
+    files = keyproof.make_challenge(ek)[1]
+    assert keyproof.is_challenge(files["public"])                                          # what the agent checks says nothing about the value
+    take_in(tool, tmp_path, files)
+    for _ in range(4):                                                                     # one more than swtpm's limit
+        with pytest.raises(subprocess.CalledProcessError) as e:
+            tool("tpm2_certify", "-c", "ak.ctx", "-C", "h.ctx", "-g", "sha256", "-o", "m", "-s", "s")
+        assert b"authorization failure without DA implications" in e.value.stderr           # TPM_RC_BAD_AUTH (DA: the lockout)
+        tool("tpm2_flushcontext", "-t")
+    state = tool("tpm2_getcap", "properties-variable").stdout.decode()
+    assert "TPM2_PT_LOCKOUT_COUNTER: 0x0\n" in state and "inLockout:                 0" in state
+
+
+@swtpm
+def test_a_software_tpm_does_not_certify_a_key_of_which_it_has_only_the_public_half(pc, tmp_path):
+    """swtpm (libtpms has not had CVE-2026-6726 since 0.8.5 and 0.9.0) refuses the command itself, before the verifier's own check of the two names. How
+    a TPM with the flaw answers was not tried: WRONG has the shape that the TCG describes."""
+    tool, ek, ak = with_keys(pc, tmp_path)
     tool("tpm2_loadexternal", "-C", "n", "-u", "ak.pub", "-c", "public.ctx")
-    ek, ak = (s.parse_public((tmp_path / f).read_bytes()) for f in ("ek.pub", "ak.pub"))
     challenge, files = keyproof.make_challenge(ek)
-    for k, blob in files.items():
-        (tmp_path / k).write_bytes(blob)
-    with_policy("tpm2_import", "-C", "ek.ctx", "-u", "public", "-i", "private", "-s", "seed", "-r", "h.priv")
-    with_policy("tpm2_load", "-C", "ek.ctx", "-u", "public", "-r", "h.priv", "-c", "h.ctx")
+    take_in(tool, tmp_path, files)
     tool("tpm2_certify", "-c", "ak.ctx", "-C", "h.ctx", "-g", "sha256", "-o", "m", "-s", "s")
     tool("tpm2_flushcontext", "-t")
     assert keyproof.problem(challenge, ek, ak, (tmp_path / "m").read_bytes(), (tmp_path / "s").read_bytes()) is None
