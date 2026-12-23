@@ -11,6 +11,35 @@ marked **[UNTESTED]**. Everything run in the lab is VIRTUAL.
 
 ## The lab
 
+### Quick start
+The lab is one container with Fedora 45 and every program that the scripts need. Nothing is installed on the PC, which may run TGOS
+itself: it stays in Protected Gaming Mode. You need Linux with `/dev/kvm`, podman and root, 16 GB of memory (calculated, not tried: [what it needs](#what-it-needs)), and
+20 GB of disk space for this example (200 GB to build images). What the container can reach on the PC, and what it cannot: [record](../evidence/fixes/real-pc/lab/README.md).
+```
+mkdir ~/tgos-lab                               # for all lab data, on ext4, xfs or btrfs
+sudo lab/host-container.sh build
+sudo LAB_MIN_FREE_GB=20 lab/host-container.sh start ~/tgos-lab
+sudo lab/host-container.sh run bash            # a root shell in the lab, in this repository
+```
+These commands have no recorded run in this form, with `LAB_MIN_FREE_GB=20` **[UNTESTED]**; without it they ran on 2026-12-11
+([record](../evidence/fixes/real-pc/lab/README.md)).
+
+In that shell the lab's data is in `/srv/tgos-lab`. The next commands run the TGOS tools on a stock Fedora VM, not the TGOS image,
+so the expected verdict is `NOT_MET`. They ran as written on 2026-12-11 in an empty lab, in under two minutes (VIRTUAL,
+[log](../evidence/fixes/real-pc/lab/quick-start.txt)):
+```
+bash lab/fetch-images.sh                       # verified Fedora 45 cloud images
+bash lab/vm-create.sh demo --base Fedora-Cloud-Base-Generic-45-1.4.x86_64.qcow2 --cloud-init
+bash lab/vm-start.sh demo --wait-ssh 240       # OVMF Secure Boot + swtpm vTPM + emulated VT-d
+bash lab/verifier-start.sh                     # development verifier on 127.0.0.1:8080
+bash lab/deploy-tgos.sh demo
+KEY=$(curl -s http://127.0.0.1:8080/v1/verifier | python3 -c 'import json,sys; print(json.load(sys.stdin)["public_key"])')
+bash lab/vm-ssh.sh demo "sudo tgos status; sudo tgos attest --verifier http://10.0.2.2:8080 --verifier-key $KEY --allow-insecure-http"
+```
+The scripts stop with an `error:` line if a program, image or VM is missing. The VM's console log is
+`/srv/tgos-lab/vms/demo/logs/serial.log`. To clean up, run `bash lab/vm-stop.sh demo` and delete `/srv/tgos-lab/vms/demo`;
+`vm-create.sh` refuses a name that exists. What `sudo lab/host-container.sh stop` removes: [below](#start-and-stop).
+
 ### What it is
 
 The lab is one container with systemd, `tgos-lab`, on a Linux PC. `lab/host-container.sh` builds it from
@@ -37,7 +66,7 @@ scripts run as written here.
 
 - Linux with `/dev/kvm`, podman and root: `lab/host-container.sh` stops without root.
 - A folder for all lab data, on ext4, xfs or btrfs. `start` refuses a folder with less than 100 GB free
-  (`LAB_MIN_FREE_GB`, default 100); `LAB_MIN_FREE_GB=20` is enough for the [quick start](../README.md#quick-start-lab). The
+  (`LAB_MIN_FREE_GB`, default 100); `LAB_MIN_FREE_GB=20` is enough for the [quick start](#quick-start). The
   script's header asks for 200 GB or more.
 - Memory. `lab/host-container.sh` passes `LAB_MEM_RESERVE_MB` (the PC's memory less 70 %, plus 4,500 MB), and
   `lab/vm-start.sh` takes it off the PC's memory: with the default limit the VMs get the container's limit less 4.5 GB, which
@@ -311,11 +340,7 @@ with the results shown.
 
 ## Lab VMs and snapshots
 
-**A first VM:** the [quick start](../README.md#quick-start-lab) of the README makes the VM `demo` from Fedora's cloud image,
-puts the TGOS tools on it and checks it; the verdict is `NOT_MET` because it is not the TGOS image. Its commands in the lab
-ran as written in an empty container lab on 2026-12-11, in under two minutes
-([log](../evidence/fixes/real-pc/lab/quick-start.txt)). Its commands on the PC, with `LAB_MIN_FREE_GB=20`, have no recorded
-run **[UNTESTED]**.
+**A first VM:** the [quick start](#quick-start) makes the VM `demo` from Fedora's cloud image, puts the TGOS tools on it and checks it.
 
 **The VMs that the scripts use:**
 
@@ -775,8 +800,8 @@ and replace what is there: `lab/image-build.sh` and `lab/image-iso.sh` (`evidenc
 unless `--out DIR`). The files there now are records of 0.1.0, 0.1.1 and the Fedora prototype: give a trial a folder of its
 own.
 
-**The experiment's row.** Every experiment gets a row in [DEVELOPMENT.md](../DEVELOPMENT.md) section 4, with the next free
-number; E-070 is reserved. The columns are `ID`, `Date`, `Experiment`, `Result` and `Root cause / resolution`. As in the rows
+**The experiment's row.** Every experiment gets a row in [DEVELOPMENT.md](../DEVELOPMENT.md) section 4, with the next number
+of your block; E-070 is reserved. The columns are `ID`, `Date`, `Experiment`, `Result` and `Root cause / resolution`. As in the rows
 E-064, E-065 and E-067 to E-069: the experiment begins with a bold title that says VIRTUAL or PHYSICAL, and links its record; the result
 begins with a bold verdict (`**Works.**`, `**13 passed, 0 failed, in three minutes:**`); the last column says what failed and
 why, and what was not shown. A choice between alternatives also gets a record in [decisions.md](decisions.md).
