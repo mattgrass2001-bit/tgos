@@ -58,19 +58,23 @@ def main(argv: list[str] | None = None, now: datetime.datetime | None = None) ->
     parser.add_argument("--records", type=Path)
     records, newer = parser.parse_args(argv).records, False
     now = now or datetime.datetime.now(datetime.UTC)
+
+    def age(image: dict) -> str:
+        days = (now - image["made"]).days
+        return f"{days} day{'s' * (days != 1)} old"
     try:
         for variant in ("desktop", "nvidia"):
             repo, digest = base.pinned(variant)
             registry = base.Registry(repo)
             pinned, today = about(registry, digest), about(registry, "stable")
-            line = f"{variant}: TGOS is built on Bazzite {pinned['version']} (kernel {pinned['kernel']}, {(now - pinned['made']).days} days old)"
+            line = f"{variant}: TGOS is built on Bazzite {pinned['version']} (kernel {pinned['kernel']}, {age(pinned)})"
             if today["digest"] == digest:
                 print(f"{line}, which is `stable` today")
             elif today["made"] <= pinned["made"]:
                 print(f"{line}, and `stable` names an older image today: {today['version']}. Bazzite may have taken a version back; find out why")
                 newer = True
             else:
-                print(f"{line}. NEWER: {today['version']} (kernel {today['kernel']}, {(now - today['made']).days} days old), {today['digest']}")
+                print(f"{line}. NEWER: {today['version']} (kernel {today['kernel']}, {age(today)}), {today['digest']}")
                 newer = True
                 if kernel.number(today["kernel"]) == kernel.number(pinned["kernel"]):
                     print("  the kernel has the same version; other packages can still bring repairs")
