@@ -1,0 +1,45 @@
+name: Pull request text
+
+# A pull request's title and text must not link to a chat with an AI tool or carry its id (CONTRIBUTING.md, rule 4): nobody but the chat's owner can open it.
+# Correct the text, and this check runs again by itself. It has no secrets, and it runs nothing from the text: the text is only read.
+# The commit messages get a warning and not a failure: a pushed message can only be changed by rewriting the branch. Merge such a pull request with "squash"
+# and a commit message of your own, because GitHub's suggested one repeats every message.
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tgos-pull-request-text-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  no-chat-links:
+    name: no links to chats
+    if: github.event.pull_request.state == 'open'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: tools
+      - name: The title and the text
+        shell: bash
+        run: |
+          jq -r '.pull_request | .title, .body // ""' "$GITHUB_EVENT_PATH" | python3 -I tools/chatlinks.py text || {
+            echo "::error::The title or the text of this pull request links to a chat (CONTRIBUTING.md, rule 4). Take the link out; the check then runs again."
+            exit 1
+          }
+      - name: The commit messages (a warning only)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$NUMBER/commits?per_page=100" --jq '.[].commit.message' >"$RUNNER_TEMP/messages"
+          python3 -I tools/chatlinks.py text <"$RUNNER_TEMP/messages" || {
+            echo "::warning::Commit messages of this pull request link to a chat (CONTRIBUTING.md, rule 4). Merge it with squash and a commit message of your own."
+          }
