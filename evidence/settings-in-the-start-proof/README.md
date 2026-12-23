@@ -1,0 +1,59 @@
+# The system's changed settings in the proof of a start (E-650, E-651, E-652)
+
+For the version after 0.1.10. Decision [D-335](../../docs/decisions.md#d-335), requirement [TGOS-MB-5](../../docs/requirements-matrix.md), check K-14, known issues KI-375 and KI-376
+([list](../../docs/known-issues.md)).
+
+**Level.** The comparison, the word and the judge: UNIT. What a real installation changes by itself, and the word of whole starts: VIRTUAL. No PC has measured it.
+
+**K-14 proves nothing yet.** It counts only together with K-11, and no release's initrd is marked for that ([KI-314](../../docs/known-issues.md)). The system's own files below `/usr` belong to that part, and the repair it waits for has not been reviewed.
+
+## What a start measures now
+
+Before anything of the system runs, TGOS's initrd compares `/etc` with the version's own copy, reads the places in `/var` from which a start takes services, programs and settings, and measures one word into PCR 11, between the start's security state and the deployment:
+
+```
+tgos-settings:v1;services=0;dropins=0;switches=0;loader=0;kernel=0;devices=0;rights=0;scripts=0;programs=0;extensions=0;mounts=0;other=0
+```
+
+| Kind | What counts, for example |
+|---|---|
+| `services`, `dropins`, `switches` | a unit that was added or changed; a part added to one; a start link, a preset, a unit that was switched off |
+| `loader` | `ld.so.preload`, variables for every program, settings that name a library |
+| `kernel`, `devices` | settings of kernel modules and of the kernel; rules for devices |
+| `rights` | sudo, polkit, PAM, keys for SSH, where updates may come from; an account with root's number, or one of the version's accounts with another number, home folder or group |
+| `scripts`, `programs` | shell code that root's programs read; everything in `/usr/local` |
+| `extensions`, `mounts` | layers over `/usr` and `/etc`; a line in `/etc/fstab` that covers a part of the system, starts a unit or a program |
+| `other` | every other difference in `/etc` |
+
+A judge gets the numbers. The names stay in `/run/tgos-settings/changed` on the PC, which only root can read, and are gone when it is switched off.
+
+## E-650: the comparison and the check (UNIT)
+
+- `tests/test_settings.py` runs the initrd's script on small systems of its own, with the list of what a real installation changes (E-651), and the judge on the words. `tests/test_pin_initrd_scripts.py` runs the measuring script with the new word in its place.
+- [planted_faults.py](planted_faults.py) puts PLANTED faults into copies of the scripts and of the check, one at a time. ALLNOTICED
+- On the `/etc` of the unpacked desktop base (about 2,900 files) the comparison takes 0.6 to 0.8 seconds on a cloud machine with warm files.
+- Older judges were tried with a log that has the new word: the code of 0.1.9 and of `dev` before this change reads no deployment there, so K-11 is `fail` and K-13 `unknown`, which do not count ([D-335](../../docs/decisions.md#d-335)).
+
+**What a second review found in the first version.** It read the code and tried it with the tests' own system. Nine changes that a start reads were counted as zero, among them three that matter most: an option in `/etc/fstab` that starts a unit, a type of drive in `/etc/fstab`
+whose mounting runs a program, and one of the version's accounts with a player's number. The others were places and names that were left out too widely. All were repaired, each with a test that fails without the repair. REVIEWSTATE
+
+## E-651: what a PC changes by itself (VIRTUAL)
+
+[what-a-pc-changes-by-itself.txt](what-a-pc-changes-by-itself.txt): `ostree admin config-diff` on a virtual PC from the installer, and on one from `bootc install`. The list decides what the comparison leaves out.
+
+- Most of it is each PC's own: its name, language, keyboard, networks, SSH keys, accounts, marks of steps that are done.
+- Systemd writes two large files again at each version's first start, and not as the base ships them: `/etc/udev/hwdb.bin` and `/etc/ld.so.cache`. Every PC would have shown two changes. The image build now writes them in the same way.
+- `uresourced` writes a share of memory and processor time below `/etc/systemd/system.control` for each account that logs in. The two PCs here had none, because nobody logged in at their screen. Its files were read in its source and written with `systemctl set-property` in the VM case below.
+- **Not seen:** a PC on which somebody has logged in at the screen and set up a printer or Bluetooth, and one with the NVIDIA edition.
+
+## E-652: whole starts (VIRTUAL)
+
+VMRESULTS
+
+## What it does not show
+
+- What a changed setting does, or whether it is bad. A printer's driver, a tool for a mouse and a game's own anti-cheat (`/var/lib/extensions/easyanticheat_eos.raw`) are changes too.
+- A later change of a program that an added service starts, while the number stays the same.
+- The programs that a person's own account starts after the login, and programs from Flathub and Homebrew.
+- Who may use root's rights on this PC, and the passwords: every PC has its own.
+- What root does after the start.

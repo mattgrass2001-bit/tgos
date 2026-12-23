@@ -144,18 +144,18 @@ text_of() {                                            # path below the system's
 }
 
 differs() {                                            # A or M, path below /etc, type:mode:owner..., a link's target
-    own_writing "$2" "$3" "$4" && return
+    ignored "$2" || own_writing "$2" "$3" "$4" && return
     kind_of "/etc$2" "${3%%:*}"
     changed "$kind" "$1" "/etc$2"
 }
 
-# One tree's names, each as "<type>:<mode>:<uid>:<gid>:<size>/<path>" NUL "<link target>" NUL. find's own exit code says
-# whether all of it could be read.
-list_tree() { names_in "$1" "$2" '%y:%m:%U:%G:%s/%P\0%l\0' -mindepth 1; }
-names_in() {                                           # folder, output file, how each is written, find's options
-    local folder=$1 out=$2 form=$3
-    shift 3
-    { ( ulimit -f "$MAX_LIST" && exec find "$folder" "$@" -printf "$form" ) > "$out"; } 2> /dev/null
+# The names in a folder, each as "<type>:<mode>:<uid>:<gid>[:<size of a file>]/<path>" NUL "<link target>" NUL. find's own exit
+# code says whether all of it could be read.
+list_tree() { names_in "$1" "$2" -mindepth 1 '(' -type f -printf '%y:%m:%U:%G:%s/%P\0%l\0' -o -printf '%y:%m:%U:%G/%P\0%l\0' ')'; }
+names_in() {                                           # folder, output file, find's options
+    local folder=$1 out=$2
+    shift 2
+    { ( ulimit -f "$MAX_LIST" && exec find "$folder" "$@" ) > "$out"; } 2> /dev/null
 }
 
 unreadable() { echo "tgos-settings:unreadable"; rm -f changed tree.was tree.is; exit 0; }
@@ -173,67 +173,78 @@ hash_files() {                                         # folder, output file, th
     done > "$OUT/$out"
 }
 same_bytes() {
+    local -a a b
     local -A was=() is=()
-    local line path pid
+    local line path pid n
     [ "$#" -gt 0 ] || return 0
     START=$SECONDS
     hash_files "$SYSROOT/usr/etc" tree.was "$@" &
     pid=$!
     ( hash_files "$SYSROOT/etc" tree.is "$@" )
     wait "$pid"
-    while IFS= read -r -d '' line; do was[${line:66}]=${line:0:64}; done < tree.was
-    while IFS= read -r -d '' line; do is[${line:66}]=${line:0:64}; done < tree.is
+    mapfile -d '' -t a < tree.was
+    mapfile -d '' -t b < tree.is
+    if [ "${#a[@]}" = "$#" ] && [ "${#b[@]}" = "$#" ]; then            # all were read, so both lists have the same order
+        for n in "${!a[@]}"; do
+            [ "${a[n]}" = "${b[n]}" ] || was[${a[n]:66}]=1
+        done
+        for path in "${!was[@]}"; do differs M "${path#.}" f:600:0:0 ""; done      # (mode and owner are the version's own here)
+        return
+    fi
+    for line in "${a[@]}"; do was[${line:66}]=${line:0:64}; done
+    for line in "${b[@]}"; do is[${line:66}]=${line:0:64}; done
     for path in "$@"; do
-        [ -n "${was[$path]:-}" ] && [ "${was[$path]}" = "${is[$path]:-}" ] && continue
         if [ -n "${was[$path]:-}" ] && [ -n "${is[$path]:-}" ]; then
-            differs M "${path#.}" f:600:0:0 ""         # (the mode and the owner are the version's own here)
-        else
+            [ "${was[$path]}" = "${is[$path]}" ] || differs M "${path#.}" f:600:0:0 ""
+        elif ! ignored "${path#.}"; then
             kind_of "/etc${path#.}" f
             unread[$kind]=1                            # a read error, or the time is over
         fi
     done
 }
 
+# What is in both trees with the same properties and target needs no further look, except for a file's bytes. Bash is slow, so
+# each of the thousands of names gets one test, and only what differs gets the others.
 etc_differences() {
-    local -A meta=() link=() seen=()
-    local head target path type n=0
-    local -a both=()
+    local -a list both=()
+    local -A was=() same=() before=() now=()
+    local key target path type n
     list_tree "$SYSROOT/usr/etc" tree.was && list_tree "$SYSROOT/etc" tree.is && [ -s tree.was ] || unreadable
-    while IFS= read -r -d '' head && IFS= read -r -d '' target; do
-        [ $((n += 1)) -le "$MAX_ENTRIES" ] || unreadable
-        path=/${head#*/}
-        head=${head%%/*}
-        case "$head" in f*) ;; *) head=${head%:*} ;; esac                   # a size says something for a file only
-        meta[$path]=$head
-        link[$path]=$target
-    done < tree.was
-    n=0
-    while IFS= read -r -d '' head && IFS= read -r -d '' target; do
-        [ $((n += 1)) -le "$MAX_ENTRIES" ] || unreadable
-        path=/${head#*/}
-        head=${head%%/*}
-        type=${head%%:*}
-        [ "$type" = f ] || head=${head%:*}
-        seen[$path]=1
-        ignored "$path" && continue
-        if [ -z "${meta[$path]:-}" ]; then
-            if [ "$type" = d ]; then                                        # an added folder alone does nothing,
-                case "$path" in                                             # but of these names the existence is asked for
-                    /system-update|/initrd-release|/bootc-destructive-cleanup|/nologin) ;;
-                    *) continue ;;
-                esac
-            fi
-            differs A "$path" "$head" "$target"
-        elif [ "${meta[$path]}" != "$head" ] || [ "${link[$path]}" != "$target" ]; then
-            differs M "$path" "$head" "$target"
-        elif [ "$type" = f ]; then
-            both+=(".$path")
+    mapfile -d '' -t list < tree.was
+    [ "${#list[@]}" -le $((2 * MAX_ENTRIES)) ] || unreadable
+    for ((n = 0; n < ${#list[@]}; n += 2)); do was[${list[n]}]=/${list[n + 1]}; done
+    mapfile -d '' -t list < tree.is
+    [ "${#list[@]}" -le $((2 * MAX_ENTRIES)) ] || unreadable
+    for ((n = 0; n < ${#list[@]}; n += 2)); do
+        key=${list[n]}
+        if [ "${was[$key]:-}" = "/${list[n + 1]}" ]; then
+            same[$key]=1
+            [ "${key:0:1}" != f ] || both+=("./${key#*/}")
+        else
+            now[/${key#*/}]=${key%%/*}/${list[n + 1]}
         fi
-    done < tree.is
-    for path in "${!meta[@]}"; do
-        type=${meta[$path]%%:*}
+    done
+    for key in "${!was[@]}"; do
+        [ -n "${same[$key]:-}" ] || before[/${key#*/}]=$key
+    done
+    for path in "${!now[@]}"; do
+        key=${now[$path]%%/*}
+        target=${now[$path]#*/}
+        if [ -n "${before[$path]:-}" ]; then
+            differs M "$path" "$key" "$target"
+            continue
+        elif [ "${key:0:1}" = d ]; then                                     # an added folder alone does nothing,
+            case "$path" in                                                 # but of these names the existence is asked for
+                /system-update|/initrd-release|/bootc-destructive-cleanup|/nologin) ;;
+                *) continue ;;
+            esac
+        fi
+        differs A "$path" "$key" "$target"
+    done
+    for path in "${!before[@]}"; do
+        type=${before[$path]%%:*}
         # of a removed folder only its files count, which are in the list themselves
-        if [ -n "${seen[$path]:-}" ] || [ "$type" = d ] || ignored "$path"; then continue; fi
+        if [ -n "${now[$path]:-}" ] || [ "$type" = d ] || ignored "$path"; then continue; fi
         kind_of "/etc$path" "$type"
         changed "$kind" D "/etc$path"
     done
@@ -366,7 +377,7 @@ place() {
         fi
     done
     [ -e "$VAR$part" ] || return 0
-    names_in "$VAR$part" tree.is '%y/%P\0' ${4:-! -type d} || return 1
+    names_in "$VAR$part" tree.is ${4:-! -type d} -printf '%y/%P\0' || return 1
     while IFS= read -r -d '' path; do
         [ $((n += 1)) -le "$MAX_ENTRIES" ] || return 1
         type=${path%%/*}

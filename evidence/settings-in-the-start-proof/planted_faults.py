@@ -18,12 +18,13 @@ TESTS = ["tests/test_settings.py", "tests/test_dashboard_plain.py"]
 
 FAULTS = [
     # --- what the initrd counts
-    ("a changed file is not hashed", R, 'both+=(".$path")', ":"),
+    ("a changed file is not hashed", R, 'both+=("./${key#*/}")', ":"),
+    ("a changed file of the same size does not count", R, '[ "${a[n]}" = "${b[n]}" ] || was[', '[ "${a[n]:66}" = "${b[n]:66}" ] || was['),
     ("a file's mode and owner are not compared", R, "'%y:%m:%U:%G:%s/%P\\0%l\\0'", "'%y:0:%U:%G:%s/%P\\0%l\\0'"),
-    ("a link's target is not compared", R, ' || [ "${link[$path]}" != "$target" ]', ""),
+    ("a link's target is not compared", R, '"${was[$key]:-}" = "/${list[n + 1]}" ]; then', '-n "${was[$key]:-}" ]; then'),
     ("a removed file does not count", R, 'changed "$kind" D "/etc$path"', ":"),
     ("a removed file counts although it is ignored", R, '[ "$type" = d ] || ignored "$path"; then', '[ "$type" = d ]; then'),
-    ("an added empty folder counts", R, "                    *) continue ;;\n", ""),
+    ("an added empty folder counts", R, "                *) continue ;;\n", ""),
     ("a folder with the name of a switch does not count", R, "/system-update|/initrd-release|/bootc-destructive-cleanup|/nologin) ;;", "/nowhere) ;;"),
     ("a file without a kind of its own is lost", R, "    kind=other\n", "    kind=none\n"),
     ("a unit counts as a drop-in", R, "*)  kind=services; [ \"$2\" != l ] || kind=switches ;;", "*)  kind=dropins ;;"),
@@ -69,7 +70,7 @@ FAULTS = [
     # --- what it says when it cannot know
     ("a /var that is not found reads as empty", R, "find_var && places || for k in", "find_var && places || true; for k in none; do :; done; for k in"),
     ("contents that were not read read as the same", R, "            unread[$kind]=1                            # a read error", "            : # a read error"),
-    ("too many names read as none", R, '[ $((n += 1)) -le "$MAX_ENTRIES" ] || unreadable\n        path=/${head#*/}\n        head=${head%%/*}\n        type=', '[ $((n += 1)) -le "$MAX_ENTRIES" ] || break\n        path=/${head#*/}\n        head=${head%%/*}\n        type='),
+    ("too many names read as none", R, 'mapfile -d \'\' -t list < tree.is\n    [ "${#list[@]}" -le $((2 * MAX_ENTRIES)) ] || unreadable', "mapfile -d '' -t list < tree.is"),
     ("a mount over what is compared is not seen", R, "&& ! covered || unreadable", "|| unreadable"),
     ("a second mount on /etc is not seen", R, '[ "$etc" -gt 1 ]', "false"),
     ("ten changes read as nine", R, "[ \"$n\" -le 9 ] || n=many", "[ \"$n\" -le 9 ] || n=9"),

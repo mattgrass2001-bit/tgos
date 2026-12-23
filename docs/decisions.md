@@ -7717,13 +7717,15 @@ does (2026-12-22)**
   1. On a protected start `tgos-measure-deployment` runs `tgos-read-settings` after the posture word and before the deployment's word, so before anything of the system runs and before the initrd mounts what the system's
      `/etc/fstab` asks for. It compares `/etc` with `/usr/etc`, the copy that the version came with and that the deployment's digest covers: kind of file, mode, owner, a link's target, and the bytes (SHA-256 of both). It
      also reads the places in `/var` from which systemd or root's programs take units, programs, libraries or extensions (`/usr/local`, `/var/lib/extensions`, root's and the login screen's own units, and others: `places()` in the script).
+     Three files are every PC's own and are read line by line: `/etc/passwd` and `/etc/group` for root's number, the version's own accounts and its groups, and `/etc/fstab` for a drive in an unusual place, a type whose mounting starts a program, and
+     an option of systemd's that starts a unit.
   2. It measures **one word of twelve numbers**: `tgos-settings:v1;services=<n>;dropins=<n>;switches=<n>;loader=<n>;kernel=<n>;devices=<n>;rights=<n>;scripts=<n>;programs=<n>;extensions=<n>;mounts=<n>;other=<n>`. Each is 0 to 9,
      `many`, or `?` where something of that kind could not be read. What fits no kind counts as `other`, so a place that nobody thought of is still seen. When the comparison fails or takes more than 60 seconds the word is
      `tgos-settings:unreadable`; it never stops a start.
   3. **No name, no content and no digest of a setting leaves the PC.** The names stay in `/run/tgos-settings/changed`, which only root can read, until the PC is switched off. `sudo tgos status` and the dashboard show them there when they fit the measured numbers.
-  4. **An untouched PC shows twelve zeros.** What every PC writes into `/etc` by itself is left out: by name where the file can start or load nothing (host name, keyboard, networks, printers, `/etc/bazzite`), and by name and content where the place
-     could hold more (TuneD's files, the start target that the installer sets, the shares of memory and processor time that `uresourced` writes for each account). The list comes from a PC straight from the installer (E-651). Two files that
-     systemd writes again at a version's first start, `/etc/udev/hwdb.bin` and `/etc/ld.so.cache`, are now written in the image build in the same way, so that they do not differ.
+  4. **An untouched PC shows twelve zeros.** What every PC writes into `/etc` by itself is left out: by name where the file can start or load nothing (host name, networks, printers, `/etc/bazzite`), and by name and content where the place
+     could hold more (the language and the keyboard, which root's shells read as shell code, TuneD's files, the start target that the installer sets, the shares of memory and processor time that `uresourced` writes for each account). The list comes from a PC straight from the installer (E-651). Two files that
+     systemd writes again at each version's first start, `/etc/udev/hwdb.bin` and `/etc/ld.so.cache`, are now written in the image build in the same way, so that they do not differ.
   5. K-14 is `pass` for zero, `warn` for any change, `unknown` where the word proves nothing (K-11's conditions), where a kind was not read, or where no list names the version. It is never `fail`, and it does not count.
   6. A layer over `/usr` is a start that is not pinned: `tgos-deployment:unpinned:usr-covered` ([KI-376](known-issues.md)). ostree mounts one when `ostree admin unlock --hotfix` was used; the initrd still measured the version's digest then.
 - **Why a warning and not a failure:** the numbers do not say who changed something or whether it is bad. A launcher's service, a driver tool, a printer's driver and Epic's own anti-cheat (a system extension) are changes too. A judge that wants an
@@ -7743,7 +7745,9 @@ does (2026-12-22)**
     while other files run.
   - A number says that something changed, not what it does. The program behind an added service can change while the number stays the same. A setting that was changed once also stays different after updates.
   - What a person's own account starts after the login is not covered, and neither is what root does after the start: the next protected start shows only what was left in the settings.
-  - The first start after an update from 0.1.10 or older can count the two files of point 4 once, because the old version left its own.
+  - An account that was added counts only when it takes the number of root or of one of the version's accounts. Which people may use root's rights, and any password, is not counted: every PC has its own. Of the login screen's
+    account only the places are read from which it takes units, variables and programs. Programs from Flathub and Homebrew are a player's own and are not looked at.
+  - The first start after an update from 0.1.10 or older counts the two files of point 4 once (`loader=1`, `devices=1`), because the old version's own copies are still there. The next start shows zero again (E-652).
 - **Evidence:** E-650, E-651, E-652, [record](../evidence/settings-in-the-start-proof/README.md), `tests/test_settings.py`, `tests/test_pin_initrd_scripts.py`.
 
 ### D-290
