@@ -90,6 +90,8 @@ EXPECTED = {
     "traffic control: a filter": CHANGE("EPERM", "the kernel says EINVAL"),
     "traffic control: a chain": CHANGE("EPERM", "the kernel says EINVAL"),
     "encryption between networks": ("yes", "yes -> EPERM", "yes", "yes -> EPERM"),
+    **{f"IPsec for one socket{which}": (EPERM, "yes -> EPERM", "yes", "yes -> EPERM") for which in ("", ", the old way", ", IPv6", ", IPv6, the old way")},
+    "an ordinary option": SAME("yes"), "an ordinary option, IPv6": SAME("yes"),
     "an ordinary route": ("the kernel says EPERM", "done", "done", "done"),
     "a route into other packets": CHANGE("EPERM", "the kernel says EINVAL"),  # of a kind that no kernel knows: it has read the message when it says so
     "a route into other packets, segments": CHANGE("EPERM", "the kernel says EINVAL"),
@@ -102,6 +104,7 @@ EXPECTED = {
     "packets for a program": CHANGE("EPERM", "the kernel says EINVAL"),        # its module is missing in the small VMs
     "a file system in memory": (None, "yes", "yes", "yes"), "Android's driver": (None, "yes -> EPERM", "yes", "yes -> EPERM"),
     "a child's network: a question": ("told", None, "told", None), "a child's network: a queue": ("done -> EPERM", None, "done", None),
+    "a child's network: IPsec for one socket": ("yes -> EPERM", None, "yes", None),
 }
 CLOSED = f"{LOOKED} -> its module is not looked for"
 MODULES = {                                                                    # only in the small VMs, which have no module at all

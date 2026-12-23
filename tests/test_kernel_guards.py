@@ -18,11 +18,11 @@ REPO = Path(__file__).resolve().parent.parent
 FILES = REPO / "image/files"
 PROGRAM, UNIT = FILES / "usr/libexec/tgos/tgos-kernel-guards", FILES / "usr/lib/systemd/system/tgos-kernel-guards.service"
 BINDERFS, TMPFS = 0x6C6F6F70, 0x01021994
-ALL = {"binderfs": {"android-driver"}, "perf": {"perf"}, "sockets": {"crypto-sockets", "mptcp", "network-tools", "firewall"}, "traffic": {"network-tools"}, "modules": {"network-tools"}}
-HOOKS = {"sb_set_mnt_opts": 4, "perf_event_open": 1, "socket_create": 4, "netlink_send": 2, "kernel_module_request": 1}
+ALL = {"binderfs": {"android-driver"}, "perf": {"perf"}, "sockets": {"crypto-sockets", "mptcp", "network-tools", "firewall"}, "traffic": {"network-tools"}, "modules": {"network-tools"}, "options": {"network-tools"}}
+HOOKS = {"sb_set_mnt_opts": 4, "perf_event_open": 1, "socket_create": 4, "netlink_send": 2, "kernel_module_request": 1, "socket_setsockopt": 3}
 # other places than any real kernel has them
 STRUCTS = {"super_block": {"s_list": 0, "s_magic": 104, "s_user_ns": 1128}, "user_namespace": {"uid_map": 0, "level": 216}, "task_struct": {"flags": 0, "cred": 2008, "comm": 2016},
-           "cred": {"usage": 0, "euid": 28, "cap_effective": 72, "user_ns": 160}, "sock_common": {"skc_family": 16, "skc_net": 56}, "sock": {"__sk_common": 8, "sk_protocol": 532},
+           "cred": {"usage": 0, "euid": 28, "cap_effective": 72, "user_ns": 160}, "sock_common": {"skc_family": 16, "skc_net": 56}, "sock": {"__sk_common": 8, "sk_protocol": 532}, "socket": {"state": 0, "sk": 24},
            "net": {"count": 0, "user_ns": 112}, "sk_buff": {"next": 0, "len": 116, "data": 216}}
 
 
@@ -80,7 +80,7 @@ FIRST_HOOK = 4 + len(STRUCTS) + 5 + 2                                           
 def test_the_places_come_from_the_kernels_own_description(g, bits):
     t = g.Btf(btf(bits=bits))
     assert t.structs == STRUCTS and t.functions == {f"bpf_lsm_{h}": (FIRST_HOOK + 2 * i, n) for i, (h, n) in enumerate(HOOKS.items())}
-    assert [t.hook(h, n) for h, n in HOOKS.items()] == [FIRST_HOOK + 2 * i for i in range(5)]
+    assert [t.hook(h, n) for h, n in HOOKS.items()] == [FIRST_HOOK + 2 * i for i in range(len(HOOKS))]
 
 
 @pytest.mark.parametrize("many", [300, 70_000])
@@ -104,7 +104,7 @@ def test_a_hook_with_other_arguments_is_not_used(g, has):
 
 class Machine:
     """The kernel's memory with the things that a guard looks at, and the few instructions, as Documentation/bpf/standardization/instruction-set.rst describes them."""
-    PLACES = {"task": 0x1000, "cred": 0x2000, "ns": 0x3000, "sb": 0x4000, "sock": 0x5000, "net": 0x6000, "skb": 0x7000, "data": 0x8000, "other ns": 0xC000, "ctx": 0xD000, "stack": 0xE000, "name": 0xF000}
+    PLACES = {"task": 0x1000, "cred": 0x2000, "ns": 0x3000, "sb": 0x4000, "sock": 0x5000, "net": 0x6000, "skb": 0x7000, "data": 0x8000, "other ns": 0xC000, "ctx": 0xD000, "stack": 0xE000, "name": 0xF000, "socket": 0xB000}
 
     def __init__(self, level=0, euid=0, caps=0):
         self.memory, self.steps, self.unreadable, self.rounds = bytearray(1 << 16), 0, False, 1 << 23      # rounds: how often the kernel lets a loop go on (BPF_MAX_LOOPS)
@@ -335,6 +335,26 @@ def test_what_the_kernel_does_not_let_it_read_to_the_end_is_refused(g, what, nee
     assert send(g, INSIDE, what, rounds=needs) == 0 and {send(g, INSIDE, what, rounds=n) for n in range(needs)} == {-1}
 
 
+def sets(g, who, level, number, network=1, its=True):
+    machine, at = Machine(*who), Machine.PLACES
+    common = STRUCTS["sock"]["__sk_common"] + STRUCTS["sock_common"]["skc_net"]
+    machine.memory[at["sock"] + common:at["sock"] + common + 8] = at["net"].to_bytes(8, "little")
+    machine.put("net", "net", "user_ns", at["other ns"])
+    machine.put("other ns", "user_namespace", "level", network, 4)
+    machine.put("socket", "socket", "sk", at["sock"] * its)
+    return machine.run(guard(g, "options"), at["socket"], level, number)
+
+
+@pytest.mark.parametrize("who, network, answer", [(INSIDE, 1, -errno.EPERM), (ROOT_INSIDE, 3, -errno.EPERM), (PLAYER, 1, -errno.EPERM), ((0, 1000, ~0 ^ NET_ADMIN), 1, -errno.EPERM), (ROOT, 1, 0), (INSIDE, 0, 0), (PLAYER, 0, 0), (ROOT, 0, 0)],
+                         ids=["a program in its namespace", "root in a namespace", "a program with its child's socket", "without the right", "root in a container's network", "the PC's network", "the PC's network, outside", "root"])
+def test_who_gives_a_socket_rules_for_ipsec_where(g, who, network, answer):
+    """IP_IPSEC_POLICY, IP_XFRM_POLICY, IPV6_IPSEC_POLICY and IPV6_XFRM_POLICY, whatever stands in the upper half of the kernel's two numbers. Every other option of a socket goes on."""
+    ours = {(0, 16), (0, 17), (41, 34), (41, 35)}
+    assert {sets(g, who, level | upper << 32, number | upper << 32, network) for level, number in ours for upper in (0, 1)} == {answer}
+    assert {sets(g, who, level, number, network) for level in (0, 1, 6, 17, 41, 270) for number in range(80) if (level, number) not in ours} == {0}
+    assert sets(g, who, 0, 17, network, its=False) == 0                        # a socket with nothing behind it: the kernel has nothing to give a rule to
+
+
 def asks_for(g, who, name, closed=None, unreadable=False):
     machine = Machine(*who)
     machine.unreadable = unreadable
@@ -458,7 +478,7 @@ def test_what_the_kernel_is_asked(g, monkeypatch, tmp_path, capsys):
     assert g.main() == 0
     said = capsys.readouterr()
     assert said.out.splitlines() == [f"tgos-kernel-guards: {name}: closed for programs without root: {', '.join(sorted(closes))}" for name, closes in ALL.items()] and not said.err
-    assert len(calls) == 20 and pins(tmp_path) == PINS
+    assert len(calls) == 24 and pins(tmp_path) == PINS
     for i, name in enumerate(ALL):
         load, link, closed, pin = calls[4 * i:4 * i + 4]
         assert load == (5, {"kind": 29, "code": guard(g, name), "licence": b"Dual MIT/GPL", "log": (0, 0, False), "name": f"tgos_{name}", "attach": 27, "hook": FIRST_HOOK + 2 * i, "length": 112})
@@ -475,7 +495,7 @@ def test_the_firewall_is_closed_in_protected_gaming_mode_only(g, monkeypatch, tm
 @pytest.mark.parametrize("files, left, said", [
     ({"perf"}, set(PINS) - {"tgos-guard-perf"}, {"perf: left open, as /etc/tgos says", "binderfs: closed for programs without root: android-driver"}),
     ({"android-driver"}, set(PINS) - {"tgos-guard-binderfs"}, {"binderfs: left open, as /etc/tgos says"}),
-    ({"network-tools"}, set(PINS) - {"tgos-guard-traffic", "tgos-guard-modules"}, {"traffic: left open, as /etc/tgos says", "modules: left open, as /etc/tgos says", "sockets: closed for programs without root: crypto-sockets, mptcp"}),
+    ({"network-tools"}, set(PINS) - {"tgos-guard-traffic", "tgos-guard-modules", "tgos-guard-options"}, {"traffic: left open, as /etc/tgos says", "modules: left open, as /etc/tgos says", "options: left open, as /etc/tgos says", "sockets: closed for programs without root: crypto-sockets, mptcp"}),
     ({"network-tools", "mptcp", "crypto-sockets"}, {"tgos-guard-binderfs", "tgos-guard-perf"}, {"sockets: left open, as /etc/tgos says"}),
     ({"use-perf", "PERF", ""}, set(PINS), {"perf: closed for programs without root: perf"}),
 ], ids=["perf", "Android's driver", "network tools", "all sockets", "words that mean nothing"])
@@ -498,7 +518,7 @@ def test_a_second_run_has_a_guard_in_at_every_moment(g, monkeypatch, tmp_path):
         there.append((command, (tmp_path / "pins/tgos-guard-binderfs").exists()))
         return known(command, attr)
     monkeypatch.setattr(g, "bpf", look)
-    assert g.main() == 0 and there[:3] == [(5, True), (28, True), (6, True)] and len(calls) == 40 and pins(tmp_path) == PINS
+    assert g.main() == 0 and there[:3] == [(5, True), (28, True), (6, True)] and len(calls) == 48 and pins(tmp_path) == PINS
 
 
 def test_the_call_itself(g, monkeypatch):
@@ -539,8 +559,9 @@ def without(kind, member):
     ({"blob": btf(hooks=HOOKS | {"perf_event_open": 2})}, [p for p in PINS if "perf" not in p], "perf: every program still reaches perf: ValueError: this kernel asks"),
     ({"blob": without("super_block", "s_magic")}, PINS[1:], "binderfs: every program still reaches android-driver: KeyError: 's_magic'"),
     ({"blob": btf(hooks={h: n for h, n in HOOKS.items() if h != "kernel_module_request"})}, [p for p in PINS if "modules" not in p], "modules: every program still reaches network-tools: KeyError"),
+    ({"blob": without("socket", "sk")}, [p for p in PINS if "options" not in p], "options: every program still reaches network-tools: KeyError: 'sk'"),
     ({"blob": without("sk_buff", "data")}, PINS[:-1], "traffic: every program still reaches network-tools: KeyError: 'data'"),
-], ids=["the kernel refuses the guards", "to put them in", "to keep them", "another byte order", "no description", "lsm= without bpf", "a name that only ends in it", "no such hook", "a hook with other arguments", "no such member", "no such last hook", "no such member of the last structure"])
+], ids=["the kernel refuses the guards", "to put them in", "to keep them", "another byte order", "no description", "lsm= without bpf", "a name that only ends in it", "no such hook", "a hook with other arguments", "no such member", "no such last hook", "no such member of a socket", "no such member of the last structure"])
 def test_when_it_does_not_work_it_says_so_and_the_others_go_in(g, monkeypatch, tmp_path, capsys, change, left, says):
     kernel(g, monkeypatch, tmp_path, **change)
     assert g.main() == 1
@@ -560,7 +581,7 @@ def test_a_guard_that_the_kernel_refuses_leaves_the_old_one_in(g, monkeypatch, t
         return known(command, attr)
     monkeypatch.setattr(g, "bpf", refuse)
     assert g.main() == 1 and pins(tmp_path) == PINS
-    assert capsys.readouterr().err.count(": the guard from before stays as it was: OSError: ") == 5
+    assert capsys.readouterr().err.count(": the guard from before stays as it was: OSError: ") == len(ALL)
 
 
 def test_a_half_done_run_leaves_nothing_behind_for_good(g, monkeypatch, tmp_path):
@@ -688,7 +709,7 @@ def test_the_questions_ask_for_what_they_name(own, small, monkeypatch, capsys):
     monkeypatch.setattr(m.os, "makedirs", lambda *a, **k: None)
     monkeypatch.setattr(m, "own_namespaces", lambda: asked.append("own"))
     monkeypatch.setattr(m, "route", lambda *a, **k: "told")
-    monkeypatch.setattr(m, "with_a_childs_socket", lambda f: f(None))
+    monkeypatch.setattr(m, "with_a_childs_socket", lambda f, *a: f(None))
     monkeypatch.setattr(m, "multipath_address", lambda: "done")
     monkeypatch.setattr(m, "packets_for_a_program", lambda: "done")
     monkeypatch.setattr(m, "module", lambda name, ask: names.append(name) or "its module is looked for")

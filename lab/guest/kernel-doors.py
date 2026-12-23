@@ -39,6 +39,13 @@ def a_socket(family, kind, protocol):
     os.close(call(libc.socket(family, kind, protocol)))
 
 
+def option(level, number, value=None, over=None):
+    """setsockopt(2) of a UDP socket. Without a value the options of IPsec only take a rule away, and there is none; the kernel asks for the right first."""
+    s = over or socket.socket(INET6 if level == 41 else INET, socket.SOCK_DGRAM)
+    with s:
+        call(libc.setsockopt(s.fileno(), level, number, value, len(value or b"")))
+
+
 def message(kind, body, flags=5):
     return struct.pack("<IHHII", 16 + len(body), kind, flags, 1, 0) + body
 
@@ -133,12 +140,12 @@ def mount(kind):
     call(libc.umount(b"/tmp/kernel-doors"))
 
 
-def with_a_childs_socket(f):
+def with_a_childs_socket(f, family=NETLINK, kind=socket.SOCK_RAW):
     """A child makes a user namespace and a network in it, and hands a socket of that network out. The program that started it owns the namespace, so the kernel takes it for its administrator."""
     here, there = socket.socketpair()
     if not (child := os.fork()):
         os.unshare(os.CLONE_NEWUSER | os.CLONE_NEWNET)
-        its = socket.socket(NETLINK, socket.SOCK_RAW, 0)
+        its = socket.socket(family, kind, 0)
         socket.send_fds(there, [b"x"], [its.fileno()])
         here.close()
         there.recv(1)
@@ -169,6 +176,8 @@ def main() -> int:
              ("a route into other packets, the last of 30 parts", lambda: route(new_route(attribute(8, b"") * 30 + in_others(200, b"")))), ("a route into other packets, as the second of two ways", lambda: route(new_route(attribute(9, way() + way(in_others(200, b"")))))),
              ("a route into other packets, taken away", lambda: route(new_route(in_others(200, b""), 25, 5))), ("a route with several ways", lambda: route(new_route(attribute(9, way() + way())))),
              ("a route with several ways, taken away", lambda: route(new_route(attribute(9, way() + way()), 25, 5))),
+             ("IPsec for one socket", lambda: option(0, 17)), ("IPsec for one socket, the old way", lambda: option(0, 16)), ("IPsec for one socket, IPv6", lambda: option(41, 35)),
+             ("IPsec for one socket, IPv6, the old way", lambda: option(41, 34)), ("an ordinary option", lambda: option(0, 1, bytes(4))), ("an ordinary option, IPv6", lambda: option(41, 16, bytes((1, 0, 0, 0)))),
              ("a way for many routes", lambda: route(NEXT_HOP)), ("packets for a program", packets_for_a_program),
              ("traffic control: a filter", lambda: route(tc(44, attribute(1, b"basic\0")))), ("traffic control: a chain", lambda: route(tc(100)))]
     if os.path.exists("/asked/trace"):                                         # only in lab/small-kernel-vm.py, where no module exists: on a PC the answer depends on what is loaded already
@@ -182,7 +191,8 @@ def main() -> int:
         asks += [("multipath TCP: an address with a port", multipath_address)]
     else:
         asks += [("a child's network: a question", lambda: with_a_childs_socket(lambda s: route(LINK, over=s))),
-                 ("a child's network: a queue", lambda: with_a_childs_socket(lambda s: route(tc(36, QUEUE, handle=0x10000), over=s)))]
+                 ("a child's network: a queue", lambda: with_a_childs_socket(lambda s: route(tc(36, QUEUE, handle=0x10000), over=s))),
+                 ("a child's network: IPsec for one socket", lambda: with_a_childs_socket(lambda s: option(0, 17, over=s), INET, socket.SOCK_DGRAM))]
     for what, ask in asks:
         try:
             answer = ask() or "yes"

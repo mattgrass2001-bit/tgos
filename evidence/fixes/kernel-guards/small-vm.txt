@@ -1,4 +1,4 @@
-=== Protected Gaming Mode: all 683 answers are the expected ones
+=== Protected Gaming Mode: all 774 answers are the expected ones
 kernel 7.3.9-ogc1.1.fc45.x86_64 security modules lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm lockdown none [integrity] confidentiality
 before program: performance counters: yes
 before program: packets by hand: EPERM
@@ -33,6 +33,12 @@ before program: a route into other packets, as the second of two ways: the kerne
 before program: a route into other packets, taken away: the kernel says EPERM
 before program: a route with several ways: the kernel says EPERM
 before program: a route with several ways, taken away: the kernel says EPERM
+before program: IPsec for one socket: EPERM
+before program: IPsec for one socket, the old way: EPERM
+before program: IPsec for one socket, IPv6: EPERM
+before program: IPsec for one socket, IPv6, the old way: EPERM
+before program: an ordinary option: yes
+before program: an ordinary option, IPv6: yes
 before program: a way for many routes: the kernel says EPERM
 before program: packets for a program: the kernel says EPERM
 before program: traffic control: a filter: the kernel says EPERM
@@ -48,6 +54,7 @@ before program: Bluetooth: its module is looked for
 before program: packets for a program: the kernel's part for them: the kernel says EPERM
 before program: a child's network: a question: told
 before program: a child's network: a queue: done
+before program: a child's network: IPsec for one socket: yes
 before namespace: performance counters: yes
 before namespace: packets by hand: yes
 before namespace: packets by hand, the old way: yes
@@ -81,6 +88,12 @@ before namespace: a route into other packets, as the second of two ways: the ker
 before namespace: a route into other packets, taken away: the kernel says EINVAL
 before namespace: a route with several ways: done
 before namespace: a route with several ways, taken away: done
+before namespace: IPsec for one socket: yes
+before namespace: IPsec for one socket, the old way: yes
+before namespace: IPsec for one socket, IPv6: yes
+before namespace: IPsec for one socket, IPv6, the old way: yes
+before namespace: an ordinary option: yes
+before namespace: an ordinary option, IPv6: yes
 before namespace: a way for many routes: done
 before namespace: packets for a program: the kernel says EINVAL
 before namespace: traffic control: a filter: the kernel says EINVAL
@@ -130,6 +143,12 @@ before root: a route into other packets, as the second of two ways: the kernel s
 before root: a route into other packets, taken away: the kernel says EINVAL
 before root: a route with several ways: done
 before root: a route with several ways, taken away: done
+before root: IPsec for one socket: yes
+before root: IPsec for one socket, the old way: yes
+before root: IPsec for one socket, IPv6: yes
+before root: IPsec for one socket, IPv6, the old way: yes
+before root: an ordinary option: yes
+before root: an ordinary option, IPv6: yes
 before root: a way for many routes: done
 before root: packets for a program: the kernel says EINVAL
 before root: traffic control: a filter: the kernel says EINVAL
@@ -147,6 +166,7 @@ before root: a file system in memory: yes
 before root: Android's driver: yes
 before root: a child's network: a question: told
 before root: a child's network: a queue: done
+before root: a child's network: IPsec for one socket: yes
 before root's namespace: performance counters: yes
 before root's namespace: packets by hand: yes
 before root's namespace: packets by hand, the old way: yes
@@ -180,6 +200,12 @@ before root's namespace: a route into other packets, as the second of two ways: 
 before root's namespace: a route into other packets, taken away: the kernel says EINVAL
 before root's namespace: a route with several ways: done
 before root's namespace: a route with several ways, taken away: done
+before root's namespace: IPsec for one socket: yes
+before root's namespace: IPsec for one socket, the old way: yes
+before root's namespace: IPsec for one socket, IPv6: yes
+before root's namespace: IPsec for one socket, IPv6, the old way: yes
+before root's namespace: an ordinary option: yes
+before root's namespace: an ordinary option, IPv6: yes
 before root's namespace: a way for many routes: done
 before root's namespace: packets for a program: the kernel says EINVAL
 before root's namespace: traffic control: a filter: the kernel says EINVAL
@@ -202,7 +228,8 @@ tgos-kernel-guards: perf: closed for programs without root: perf
 tgos-kernel-guards: sockets: closed for programs without root: crypto-sockets, firewall, mptcp, network-tools
 tgos-kernel-guards: traffic: closed for programs without root: network-tools
 tgos-kernel-guards: modules: closed for programs without root: network-tools
-exit 0 files tgos-guard-binderfs tgos-guard-modules tgos-guard-perf tgos-guard-sockets tgos-guard-traffic
+tgos-kernel-guards: options: closed for programs without root: network-tools
+exit 0 files tgos-guard-binderfs tgos-guard-modules tgos-guard-options tgos-guard-perf tgos-guard-sockets tgos-guard-traffic
 after program: performance counters: EACCES
 after program: packets by hand: EPERM
 after program: packets by hand, the old way: EPERM
@@ -236,6 +263,12 @@ after program: a route into other packets, as the second of two ways: the kernel
 after program: a route into other packets, taken away: the kernel says EPERM
 after program: a route with several ways: the kernel says EPERM
 after program: a route with several ways, taken away: the kernel says EPERM
+after program: IPsec for one socket: EPERM
+after program: IPsec for one socket, the old way: EPERM
+after program: IPsec for one socket, IPv6: EPERM
+after program: IPsec for one socket, IPv6, the old way: EPERM
+after program: an ordinary option: yes
+after program: an ordinary option, IPv6: yes
 after program: a way for many routes: the kernel says EPERM
 after program: packets for a program: the kernel says EPERM
 after program: traffic control: a filter: the kernel says EPERM
@@ -251,6 +284,7 @@ after program: Bluetooth: its module is looked for
 after program: packets for a program: the kernel's part for them: the kernel says EPERM
 after program: a child's network: a question: told
 after program: a child's network: a queue: EPERM
+after program: a child's network: IPsec for one socket: EPERM
 after namespace: performance counters: EACCES
 after namespace: packets by hand: EPERM
 after namespace: packets by hand, the old way: EPERM
@@ -284,6 +318,12 @@ after namespace: a route into other packets, as the second of two ways: EPERM
 after namespace: a route into other packets, taken away: EPERM
 after namespace: a route with several ways: done
 after namespace: a route with several ways, taken away: done
+after namespace: IPsec for one socket: EPERM
+after namespace: IPsec for one socket, the old way: EPERM
+after namespace: IPsec for one socket, IPv6: EPERM
+after namespace: IPsec for one socket, IPv6, the old way: EPERM
+after namespace: an ordinary option: yes
+after namespace: an ordinary option, IPv6: yes
 after namespace: a way for many routes: EPERM
 after namespace: packets for a program: EPERM
 after namespace: traffic control: a filter: EPERM
@@ -333,6 +373,12 @@ after root: a route into other packets, as the second of two ways: the kernel sa
 after root: a route into other packets, taken away: the kernel says EINVAL
 after root: a route with several ways: done
 after root: a route with several ways, taken away: done
+after root: IPsec for one socket: yes
+after root: IPsec for one socket, the old way: yes
+after root: IPsec for one socket, IPv6: yes
+after root: IPsec for one socket, IPv6, the old way: yes
+after root: an ordinary option: yes
+after root: an ordinary option, IPv6: yes
 after root: a way for many routes: done
 after root: packets for a program: the kernel says EINVAL
 after root: traffic control: a filter: the kernel says EINVAL
@@ -350,6 +396,7 @@ after root: a file system in memory: yes
 after root: Android's driver: yes
 after root: a child's network: a question: told
 after root: a child's network: a queue: done
+after root: a child's network: IPsec for one socket: yes
 after root's namespace: performance counters: EACCES
 after root's namespace: packets by hand: EPERM
 after root's namespace: packets by hand, the old way: EPERM
@@ -383,6 +430,12 @@ after root's namespace: a route into other packets, as the second of two ways: E
 after root's namespace: a route into other packets, taken away: EPERM
 after root's namespace: a route with several ways: done
 after root's namespace: a route with several ways, taken away: done
+after root's namespace: IPsec for one socket: EPERM
+after root's namespace: IPsec for one socket, the old way: EPERM
+after root's namespace: IPsec for one socket, IPv6: EPERM
+after root's namespace: IPsec for one socket, IPv6, the old way: EPERM
+after root's namespace: an ordinary option: yes
+after root's namespace: an ordinary option, IPv6: yes
 after root's namespace: a way for many routes: EPERM
 after root's namespace: packets for a program: EPERM
 after root's namespace: traffic control: a filter: EPERM
@@ -405,6 +458,7 @@ tgos-kernel-guards: perf: left open, as /etc/tgos says
 tgos-kernel-guards: sockets: left open, as /etc/tgos says
 tgos-kernel-guards: traffic: left open, as /etc/tgos says
 tgos-kernel-guards: modules: left open, as /etc/tgos says
+tgos-kernel-guards: options: left open, as /etc/tgos says
 exit 0 files 
 opened program: performance counters: yes
 opened program: packets by hand: EPERM
@@ -439,6 +493,12 @@ opened program: a route into other packets, as the second of two ways: the kerne
 opened program: a route into other packets, taken away: the kernel says EPERM
 opened program: a route with several ways: the kernel says EPERM
 opened program: a route with several ways, taken away: the kernel says EPERM
+opened program: IPsec for one socket: EPERM
+opened program: IPsec for one socket, the old way: EPERM
+opened program: IPsec for one socket, IPv6: EPERM
+opened program: IPsec for one socket, IPv6, the old way: EPERM
+opened program: an ordinary option: yes
+opened program: an ordinary option, IPv6: yes
 opened program: a way for many routes: the kernel says EPERM
 opened program: packets for a program: the kernel says EPERM
 opened program: traffic control: a filter: the kernel says EPERM
@@ -454,6 +514,7 @@ opened program: Bluetooth: its module is looked for
 opened program: packets for a program: the kernel's part for them: the kernel says EPERM
 opened program: a child's network: a question: told
 opened program: a child's network: a queue: done
+opened program: a child's network: IPsec for one socket: yes
 opened namespace: performance counters: yes
 opened namespace: packets by hand: yes
 opened namespace: packets by hand, the old way: yes
@@ -487,6 +548,12 @@ opened namespace: a route into other packets, as the second of two ways: the ker
 opened namespace: a route into other packets, taken away: the kernel says EINVAL
 opened namespace: a route with several ways: done
 opened namespace: a route with several ways, taken away: done
+opened namespace: IPsec for one socket: yes
+opened namespace: IPsec for one socket, the old way: yes
+opened namespace: IPsec for one socket, IPv6: yes
+opened namespace: IPsec for one socket, IPv6, the old way: yes
+opened namespace: an ordinary option: yes
+opened namespace: an ordinary option, IPv6: yes
 opened namespace: a way for many routes: done
 opened namespace: packets for a program: the kernel says EINVAL
 opened namespace: traffic control: a filter: the kernel says EINVAL
@@ -509,6 +576,7 @@ tgos-kernel-guards: perf: closed for programs without root: perf
 tgos-kernel-guards: sockets: closed for programs without root: crypto-sockets, mptcp
 tgos-kernel-guards: traffic: left open, as /etc/tgos says
 tgos-kernel-guards: modules: left open, as /etc/tgos says
+tgos-kernel-guards: options: left open, as /etc/tgos says
 exit 0 files tgos-guard-binderfs tgos-guard-perf tgos-guard-sockets
 half program: performance counters: EACCES
 half program: packets by hand: EPERM
@@ -543,6 +611,12 @@ half program: a route into other packets, as the second of two ways: the kernel 
 half program: a route into other packets, taken away: the kernel says EPERM
 half program: a route with several ways: the kernel says EPERM
 half program: a route with several ways, taken away: the kernel says EPERM
+half program: IPsec for one socket: EPERM
+half program: IPsec for one socket, the old way: EPERM
+half program: IPsec for one socket, IPv6: EPERM
+half program: IPsec for one socket, IPv6, the old way: EPERM
+half program: an ordinary option: yes
+half program: an ordinary option, IPv6: yes
 half program: a way for many routes: the kernel says EPERM
 half program: packets for a program: the kernel says EPERM
 half program: traffic control: a filter: the kernel says EPERM
@@ -558,6 +632,7 @@ half program: Bluetooth: its module is looked for
 half program: packets for a program: the kernel's part for them: the kernel says EPERM
 half program: a child's network: a question: told
 half program: a child's network: a queue: done
+half program: a child's network: IPsec for one socket: yes
 half namespace: performance counters: EACCES
 half namespace: packets by hand: yes
 half namespace: packets by hand, the old way: yes
@@ -591,6 +666,12 @@ half namespace: a route into other packets, as the second of two ways: the kerne
 half namespace: a route into other packets, taken away: the kernel says EINVAL
 half namespace: a route with several ways: done
 half namespace: a route with several ways, taken away: done
+half namespace: IPsec for one socket: yes
+half namespace: IPsec for one socket, the old way: yes
+half namespace: IPsec for one socket, IPv6: yes
+half namespace: IPsec for one socket, IPv6, the old way: yes
+half namespace: an ordinary option: yes
+half namespace: an ordinary option, IPv6: yes
 half namespace: a way for many routes: done
 half namespace: packets for a program: the kernel says EINVAL
 half namespace: traffic control: a filter: the kernel says EINVAL
@@ -613,14 +694,16 @@ tgos-kernel-guards: perf: closed for programs without root: perf
 tgos-kernel-guards: sockets: closed for programs without root: crypto-sockets, firewall, mptcp, network-tools
 tgos-kernel-guards: traffic: closed for programs without root: network-tools
 tgos-kernel-guards: modules: closed for programs without root: network-tools
-exit 0 files tgos-guard-binderfs tgos-guard-modules tgos-guard-perf tgos-guard-sockets tgos-guard-traffic
+tgos-kernel-guards: options: closed for programs without root: network-tools
+exit 0 files tgos-guard-binderfs tgos-guard-modules tgos-guard-options tgos-guard-perf tgos-guard-sockets tgos-guard-traffic
 --- and once more
 tgos-kernel-guards: binderfs: closed for programs without root: android-driver
 tgos-kernel-guards: perf: closed for programs without root: perf
 tgos-kernel-guards: sockets: closed for programs without root: crypto-sockets, firewall, mptcp, network-tools
 tgos-kernel-guards: traffic: closed for programs without root: network-tools
 tgos-kernel-guards: modules: closed for programs without root: network-tools
-exit 0 files tgos-guard-binderfs tgos-guard-modules tgos-guard-perf tgos-guard-sockets tgos-guard-traffic
+tgos-kernel-guards: options: closed for programs without root: network-tools
+exit 0 files tgos-guard-binderfs tgos-guard-modules tgos-guard-options tgos-guard-perf tgos-guard-sockets tgos-guard-traffic
 again program: performance counters: EACCES
 again program: packets by hand: EPERM
 again program: packets by hand, the old way: EPERM
@@ -654,6 +737,12 @@ again program: a route into other packets, as the second of two ways: the kernel
 again program: a route into other packets, taken away: the kernel says EPERM
 again program: a route with several ways: the kernel says EPERM
 again program: a route with several ways, taken away: the kernel says EPERM
+again program: IPsec for one socket: EPERM
+again program: IPsec for one socket, the old way: EPERM
+again program: IPsec for one socket, IPv6: EPERM
+again program: IPsec for one socket, IPv6, the old way: EPERM
+again program: an ordinary option: yes
+again program: an ordinary option, IPv6: yes
 again program: a way for many routes: the kernel says EPERM
 again program: packets for a program: the kernel says EPERM
 again program: traffic control: a filter: the kernel says EPERM
@@ -669,6 +758,7 @@ again program: Bluetooth: its module is looked for
 again program: packets for a program: the kernel's part for them: the kernel says EPERM
 again program: a child's network: a question: told
 again program: a child's network: a queue: EPERM
+again program: a child's network: IPsec for one socket: EPERM
 again namespace: performance counters: EACCES
 again namespace: packets by hand: EPERM
 again namespace: packets by hand, the old way: EPERM
@@ -702,6 +792,12 @@ again namespace: a route into other packets, as the second of two ways: EPERM
 again namespace: a route into other packets, taken away: EPERM
 again namespace: a route with several ways: done
 again namespace: a route with several ways, taken away: done
+again namespace: IPsec for one socket: EPERM
+again namespace: IPsec for one socket, the old way: EPERM
+again namespace: IPsec for one socket, IPv6: EPERM
+again namespace: IPsec for one socket, IPv6, the old way: EPERM
+again namespace: an ordinary option: yes
+again namespace: an ordinary option, IPv6: yes
 again namespace: a way for many routes: EPERM
 again namespace: packets for a program: EPERM
 again namespace: traffic control: a filter: EPERM
@@ -719,9 +815,9 @@ again namespace: a file system in memory: yes
 again namespace: Android's driver: EPERM
 again namespace: multipath TCP: an address with a port: the kernel says EPROTONOSUPPORT
 THE END
-[   35.450601] reboot: Power down
+[   40.066312] reboot: Power down
 
-=== General Mode: all 683 answers are the expected ones
+=== General Mode: all 774 answers are the expected ones
 kernel 7.3.9-ogc1.1.fc45.x86_64 security modules lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm lockdown [none] integrity confidentiality
 before program: performance counters: yes
 before program: packets by hand: EPERM
@@ -756,6 +852,12 @@ before program: a route into other packets, as the second of two ways: the kerne
 before program: a route into other packets, taken away: the kernel says EPERM
 before program: a route with several ways: the kernel says EPERM
 before program: a route with several ways, taken away: the kernel says EPERM
+before program: IPsec for one socket: EPERM
+before program: IPsec for one socket, the old way: EPERM
+before program: IPsec for one socket, IPv6: EPERM
+before program: IPsec for one socket, IPv6, the old way: EPERM
+before program: an ordinary option: yes
+before program: an ordinary option, IPv6: yes
 before program: a way for many routes: the kernel says EPERM
 before program: packets for a program: the kernel says EPERM
 before program: traffic control: a filter: the kernel says EPERM
@@ -771,6 +873,7 @@ before program: Bluetooth: its module is looked for
 before program: packets for a program: the kernel's part for them: the kernel says EPERM
 before program: a child's network: a question: told
 before program: a child's network: a queue: done
+before program: a child's network: IPsec for one socket: yes
 before namespace: performance counters: yes
 before namespace: packets by hand: yes
 before namespace: packets by hand, the old way: yes
@@ -804,6 +907,12 @@ before namespace: a route into other packets, as the second of two ways: the ker
 before namespace: a route into other packets, taken away: the kernel says EINVAL
 before namespace: a route with several ways: done
 before namespace: a route with several ways, taken away: done
+before namespace: IPsec for one socket: yes
+before namespace: IPsec for one socket, the old way: yes
+before namespace: IPsec for one socket, IPv6: yes
+before namespace: IPsec for one socket, IPv6, the old way: yes
+before namespace: an ordinary option: yes
+before namespace: an ordinary option, IPv6: yes
 before namespace: a way for many routes: done
 before namespace: packets for a program: the kernel says EINVAL
 before namespace: traffic control: a filter: the kernel says EINVAL
@@ -853,6 +962,12 @@ before root: a route into other packets, as the second of two ways: the kernel s
 before root: a route into other packets, taken away: the kernel says EINVAL
 before root: a route with several ways: done
 before root: a route with several ways, taken away: done
+before root: IPsec for one socket: yes
+before root: IPsec for one socket, the old way: yes
+before root: IPsec for one socket, IPv6: yes
+before root: IPsec for one socket, IPv6, the old way: yes
+before root: an ordinary option: yes
+before root: an ordinary option, IPv6: yes
 before root: a way for many routes: done
 before root: packets for a program: the kernel says EINVAL
 before root: traffic control: a filter: the kernel says EINVAL
@@ -870,6 +985,7 @@ before root: a file system in memory: yes
 before root: Android's driver: yes
 before root: a child's network: a question: told
 before root: a child's network: a queue: done
+before root: a child's network: IPsec for one socket: yes
 before root's namespace: performance counters: yes
 before root's namespace: packets by hand: yes
 before root's namespace: packets by hand, the old way: yes
@@ -903,6 +1019,12 @@ before root's namespace: a route into other packets, as the second of two ways: 
 before root's namespace: a route into other packets, taken away: the kernel says EINVAL
 before root's namespace: a route with several ways: done
 before root's namespace: a route with several ways, taken away: done
+before root's namespace: IPsec for one socket: yes
+before root's namespace: IPsec for one socket, the old way: yes
+before root's namespace: IPsec for one socket, IPv6: yes
+before root's namespace: IPsec for one socket, IPv6, the old way: yes
+before root's namespace: an ordinary option: yes
+before root's namespace: an ordinary option, IPv6: yes
 before root's namespace: a way for many routes: done
 before root's namespace: packets for a program: the kernel says EINVAL
 before root's namespace: traffic control: a filter: the kernel says EINVAL
@@ -925,7 +1047,8 @@ tgos-kernel-guards: perf: closed for programs without root: perf
 tgos-kernel-guards: sockets: closed for programs without root: crypto-sockets, mptcp, network-tools
 tgos-kernel-guards: traffic: closed for programs without root: network-tools
 tgos-kernel-guards: modules: closed for programs without root: network-tools
-exit 0 files tgos-guard-binderfs tgos-guard-modules tgos-guard-perf tgos-guard-sockets tgos-guard-traffic
+tgos-kernel-guards: options: closed for programs without root: network-tools
+exit 0 files tgos-guard-binderfs tgos-guard-modules tgos-guard-options tgos-guard-perf tgos-guard-sockets tgos-guard-traffic
 after program: performance counters: EACCES
 after program: packets by hand: EPERM
 after program: packets by hand, the old way: EPERM
@@ -959,6 +1082,12 @@ after program: a route into other packets, as the second of two ways: the kernel
 after program: a route into other packets, taken away: the kernel says EPERM
 after program: a route with several ways: the kernel says EPERM
 after program: a route with several ways, taken away: the kernel says EPERM
+after program: IPsec for one socket: EPERM
+after program: IPsec for one socket, the old way: EPERM
+after program: IPsec for one socket, IPv6: EPERM
+after program: IPsec for one socket, IPv6, the old way: EPERM
+after program: an ordinary option: yes
+after program: an ordinary option, IPv6: yes
 after program: a way for many routes: the kernel says EPERM
 after program: packets for a program: the kernel says EPERM
 after program: traffic control: a filter: the kernel says EPERM
@@ -974,6 +1103,7 @@ after program: Bluetooth: its module is looked for
 after program: packets for a program: the kernel's part for them: the kernel says EPERM
 after program: a child's network: a question: told
 after program: a child's network: a queue: EPERM
+after program: a child's network: IPsec for one socket: EPERM
 after namespace: performance counters: EACCES
 after namespace: packets by hand: EPERM
 after namespace: packets by hand, the old way: EPERM
@@ -1007,6 +1137,12 @@ after namespace: a route into other packets, as the second of two ways: EPERM
 after namespace: a route into other packets, taken away: EPERM
 after namespace: a route with several ways: done
 after namespace: a route with several ways, taken away: done
+after namespace: IPsec for one socket: EPERM
+after namespace: IPsec for one socket, the old way: EPERM
+after namespace: IPsec for one socket, IPv6: EPERM
+after namespace: IPsec for one socket, IPv6, the old way: EPERM
+after namespace: an ordinary option: yes
+after namespace: an ordinary option, IPv6: yes
 after namespace: a way for many routes: EPERM
 after namespace: packets for a program: EPERM
 after namespace: traffic control: a filter: EPERM
@@ -1056,6 +1192,12 @@ after root: a route into other packets, as the second of two ways: the kernel sa
 after root: a route into other packets, taken away: the kernel says EINVAL
 after root: a route with several ways: done
 after root: a route with several ways, taken away: done
+after root: IPsec for one socket: yes
+after root: IPsec for one socket, the old way: yes
+after root: IPsec for one socket, IPv6: yes
+after root: IPsec for one socket, IPv6, the old way: yes
+after root: an ordinary option: yes
+after root: an ordinary option, IPv6: yes
 after root: a way for many routes: done
 after root: packets for a program: the kernel says EINVAL
 after root: traffic control: a filter: the kernel says EINVAL
@@ -1073,6 +1215,7 @@ after root: a file system in memory: yes
 after root: Android's driver: yes
 after root: a child's network: a question: told
 after root: a child's network: a queue: done
+after root: a child's network: IPsec for one socket: yes
 after root's namespace: performance counters: EACCES
 after root's namespace: packets by hand: EPERM
 after root's namespace: packets by hand, the old way: EPERM
@@ -1106,6 +1249,12 @@ after root's namespace: a route into other packets, as the second of two ways: E
 after root's namespace: a route into other packets, taken away: EPERM
 after root's namespace: a route with several ways: done
 after root's namespace: a route with several ways, taken away: done
+after root's namespace: IPsec for one socket: EPERM
+after root's namespace: IPsec for one socket, the old way: EPERM
+after root's namespace: IPsec for one socket, IPv6: EPERM
+after root's namespace: IPsec for one socket, IPv6, the old way: EPERM
+after root's namespace: an ordinary option: yes
+after root's namespace: an ordinary option, IPv6: yes
 after root's namespace: a way for many routes: EPERM
 after root's namespace: packets for a program: EPERM
 after root's namespace: traffic control: a filter: EPERM
@@ -1128,6 +1277,7 @@ tgos-kernel-guards: perf: left open, as /etc/tgos says
 tgos-kernel-guards: sockets: left open, as /etc/tgos says
 tgos-kernel-guards: traffic: left open, as /etc/tgos says
 tgos-kernel-guards: modules: left open, as /etc/tgos says
+tgos-kernel-guards: options: left open, as /etc/tgos says
 exit 0 files 
 opened program: performance counters: yes
 opened program: packets by hand: EPERM
@@ -1162,6 +1312,12 @@ opened program: a route into other packets, as the second of two ways: the kerne
 opened program: a route into other packets, taken away: the kernel says EPERM
 opened program: a route with several ways: the kernel says EPERM
 opened program: a route with several ways, taken away: the kernel says EPERM
+opened program: IPsec for one socket: EPERM
+opened program: IPsec for one socket, the old way: EPERM
+opened program: IPsec for one socket, IPv6: EPERM
+opened program: IPsec for one socket, IPv6, the old way: EPERM
+opened program: an ordinary option: yes
+opened program: an ordinary option, IPv6: yes
 opened program: a way for many routes: the kernel says EPERM
 opened program: packets for a program: the kernel says EPERM
 opened program: traffic control: a filter: the kernel says EPERM
@@ -1177,6 +1333,7 @@ opened program: Bluetooth: its module is looked for
 opened program: packets for a program: the kernel's part for them: the kernel says EPERM
 opened program: a child's network: a question: told
 opened program: a child's network: a queue: done
+opened program: a child's network: IPsec for one socket: yes
 opened namespace: performance counters: yes
 opened namespace: packets by hand: yes
 opened namespace: packets by hand, the old way: yes
@@ -1210,6 +1367,12 @@ opened namespace: a route into other packets, as the second of two ways: the ker
 opened namespace: a route into other packets, taken away: the kernel says EINVAL
 opened namespace: a route with several ways: done
 opened namespace: a route with several ways, taken away: done
+opened namespace: IPsec for one socket: yes
+opened namespace: IPsec for one socket, the old way: yes
+opened namespace: IPsec for one socket, IPv6: yes
+opened namespace: IPsec for one socket, IPv6, the old way: yes
+opened namespace: an ordinary option: yes
+opened namespace: an ordinary option, IPv6: yes
 opened namespace: a way for many routes: done
 opened namespace: packets for a program: the kernel says EINVAL
 opened namespace: traffic control: a filter: the kernel says EINVAL
@@ -1232,6 +1395,7 @@ tgos-kernel-guards: perf: closed for programs without root: perf
 tgos-kernel-guards: sockets: closed for programs without root: crypto-sockets, mptcp
 tgos-kernel-guards: traffic: left open, as /etc/tgos says
 tgos-kernel-guards: modules: left open, as /etc/tgos says
+tgos-kernel-guards: options: left open, as /etc/tgos says
 exit 0 files tgos-guard-binderfs tgos-guard-perf tgos-guard-sockets
 half program: performance counters: EACCES
 half program: packets by hand: EPERM
@@ -1266,6 +1430,12 @@ half program: a route into other packets, as the second of two ways: the kernel 
 half program: a route into other packets, taken away: the kernel says EPERM
 half program: a route with several ways: the kernel says EPERM
 half program: a route with several ways, taken away: the kernel says EPERM
+half program: IPsec for one socket: EPERM
+half program: IPsec for one socket, the old way: EPERM
+half program: IPsec for one socket, IPv6: EPERM
+half program: IPsec for one socket, IPv6, the old way: EPERM
+half program: an ordinary option: yes
+half program: an ordinary option, IPv6: yes
 half program: a way for many routes: the kernel says EPERM
 half program: packets for a program: the kernel says EPERM
 half program: traffic control: a filter: the kernel says EPERM
@@ -1281,6 +1451,7 @@ half program: Bluetooth: its module is looked for
 half program: packets for a program: the kernel's part for them: the kernel says EPERM
 half program: a child's network: a question: told
 half program: a child's network: a queue: done
+half program: a child's network: IPsec for one socket: yes
 half namespace: performance counters: EACCES
 half namespace: packets by hand: yes
 half namespace: packets by hand, the old way: yes
@@ -1314,6 +1485,12 @@ half namespace: a route into other packets, as the second of two ways: the kerne
 half namespace: a route into other packets, taken away: the kernel says EINVAL
 half namespace: a route with several ways: done
 half namespace: a route with several ways, taken away: done
+half namespace: IPsec for one socket: yes
+half namespace: IPsec for one socket, the old way: yes
+half namespace: IPsec for one socket, IPv6: yes
+half namespace: IPsec for one socket, IPv6, the old way: yes
+half namespace: an ordinary option: yes
+half namespace: an ordinary option, IPv6: yes
 half namespace: a way for many routes: done
 half namespace: packets for a program: the kernel says EINVAL
 half namespace: traffic control: a filter: the kernel says EINVAL
@@ -1336,14 +1513,16 @@ tgos-kernel-guards: perf: closed for programs without root: perf
 tgos-kernel-guards: sockets: closed for programs without root: crypto-sockets, mptcp, network-tools
 tgos-kernel-guards: traffic: closed for programs without root: network-tools
 tgos-kernel-guards: modules: closed for programs without root: network-tools
-exit 0 files tgos-guard-binderfs tgos-guard-modules tgos-guard-perf tgos-guard-sockets tgos-guard-traffic
+tgos-kernel-guards: options: closed for programs without root: network-tools
+exit 0 files tgos-guard-binderfs tgos-guard-modules tgos-guard-options tgos-guard-perf tgos-guard-sockets tgos-guard-traffic
 --- and once more
 tgos-kernel-guards: binderfs: closed for programs without root: android-driver
 tgos-kernel-guards: perf: closed for programs without root: perf
 tgos-kernel-guards: sockets: closed for programs without root: crypto-sockets, mptcp, network-tools
 tgos-kernel-guards: traffic: closed for programs without root: network-tools
 tgos-kernel-guards: modules: closed for programs without root: network-tools
-exit 0 files tgos-guard-binderfs tgos-guard-modules tgos-guard-perf tgos-guard-sockets tgos-guard-traffic
+tgos-kernel-guards: options: closed for programs without root: network-tools
+exit 0 files tgos-guard-binderfs tgos-guard-modules tgos-guard-options tgos-guard-perf tgos-guard-sockets tgos-guard-traffic
 again program: performance counters: EACCES
 again program: packets by hand: EPERM
 again program: packets by hand, the old way: EPERM
@@ -1377,6 +1556,12 @@ again program: a route into other packets, as the second of two ways: the kernel
 again program: a route into other packets, taken away: the kernel says EPERM
 again program: a route with several ways: the kernel says EPERM
 again program: a route with several ways, taken away: the kernel says EPERM
+again program: IPsec for one socket: EPERM
+again program: IPsec for one socket, the old way: EPERM
+again program: IPsec for one socket, IPv6: EPERM
+again program: IPsec for one socket, IPv6, the old way: EPERM
+again program: an ordinary option: yes
+again program: an ordinary option, IPv6: yes
 again program: a way for many routes: the kernel says EPERM
 again program: packets for a program: the kernel says EPERM
 again program: traffic control: a filter: the kernel says EPERM
@@ -1392,6 +1577,7 @@ again program: Bluetooth: its module is looked for
 again program: packets for a program: the kernel's part for them: the kernel says EPERM
 again program: a child's network: a question: told
 again program: a child's network: a queue: EPERM
+again program: a child's network: IPsec for one socket: EPERM
 again namespace: performance counters: EACCES
 again namespace: packets by hand: EPERM
 again namespace: packets by hand, the old way: EPERM
@@ -1425,6 +1611,12 @@ again namespace: a route into other packets, as the second of two ways: EPERM
 again namespace: a route into other packets, taken away: EPERM
 again namespace: a route with several ways: done
 again namespace: a route with several ways, taken away: done
+again namespace: IPsec for one socket: EPERM
+again namespace: IPsec for one socket, the old way: EPERM
+again namespace: IPsec for one socket, IPv6: EPERM
+again namespace: IPsec for one socket, IPv6, the old way: EPERM
+again namespace: an ordinary option: yes
+again namespace: an ordinary option, IPv6: yes
 again namespace: a way for many routes: EPERM
 again namespace: packets for a program: EPERM
 again namespace: traffic control: a filter: EPERM
@@ -1442,9 +1634,9 @@ again namespace: a file system in memory: yes
 again namespace: Android's driver: EPERM
 again namespace: multipath TCP: an address with a port: the kernel says EPROTONOSUPPORT
 THE END
-[   35.737178] reboot: Power down
+[   40.971745] reboot: Power down
 
-=== Protected Gaming Mode without BPF: all 683 answers are the expected ones
+=== Protected Gaming Mode without BPF: all 774 answers are the expected ones
 kernel 7.3.9-ogc1.1.fc45.x86_64 security modules lockdown,capability,yama,selinux,ima,evm lockdown none [integrity] confidentiality
 before program: performance counters: yes
 before program: packets by hand: EPERM
@@ -1479,6 +1671,12 @@ before program: a route into other packets, as the second of two ways: the kerne
 before program: a route into other packets, taken away: the kernel says EPERM
 before program: a route with several ways: the kernel says EPERM
 before program: a route with several ways, taken away: the kernel says EPERM
+before program: IPsec for one socket: EPERM
+before program: IPsec for one socket, the old way: EPERM
+before program: IPsec for one socket, IPv6: EPERM
+before program: IPsec for one socket, IPv6, the old way: EPERM
+before program: an ordinary option: yes
+before program: an ordinary option, IPv6: yes
 before program: a way for many routes: the kernel says EPERM
 before program: packets for a program: the kernel says EPERM
 before program: traffic control: a filter: the kernel says EPERM
@@ -1494,6 +1692,7 @@ before program: Bluetooth: its module is looked for
 before program: packets for a program: the kernel's part for them: the kernel says EPERM
 before program: a child's network: a question: told
 before program: a child's network: a queue: done
+before program: a child's network: IPsec for one socket: yes
 before namespace: performance counters: yes
 before namespace: packets by hand: yes
 before namespace: packets by hand, the old way: yes
@@ -1527,6 +1726,12 @@ before namespace: a route into other packets, as the second of two ways: the ker
 before namespace: a route into other packets, taken away: the kernel says EINVAL
 before namespace: a route with several ways: done
 before namespace: a route with several ways, taken away: done
+before namespace: IPsec for one socket: yes
+before namespace: IPsec for one socket, the old way: yes
+before namespace: IPsec for one socket, IPv6: yes
+before namespace: IPsec for one socket, IPv6, the old way: yes
+before namespace: an ordinary option: yes
+before namespace: an ordinary option, IPv6: yes
 before namespace: a way for many routes: done
 before namespace: packets for a program: the kernel says EINVAL
 before namespace: traffic control: a filter: the kernel says EINVAL
@@ -1576,6 +1781,12 @@ before root: a route into other packets, as the second of two ways: the kernel s
 before root: a route into other packets, taken away: the kernel says EINVAL
 before root: a route with several ways: done
 before root: a route with several ways, taken away: done
+before root: IPsec for one socket: yes
+before root: IPsec for one socket, the old way: yes
+before root: IPsec for one socket, IPv6: yes
+before root: IPsec for one socket, IPv6, the old way: yes
+before root: an ordinary option: yes
+before root: an ordinary option, IPv6: yes
 before root: a way for many routes: done
 before root: packets for a program: the kernel says EINVAL
 before root: traffic control: a filter: the kernel says EINVAL
@@ -1593,6 +1804,7 @@ before root: a file system in memory: yes
 before root: Android's driver: yes
 before root: a child's network: a question: told
 before root: a child's network: a queue: done
+before root: a child's network: IPsec for one socket: yes
 before root's namespace: performance counters: yes
 before root's namespace: packets by hand: yes
 before root's namespace: packets by hand, the old way: yes
@@ -1626,6 +1838,12 @@ before root's namespace: a route into other packets, as the second of two ways: 
 before root's namespace: a route into other packets, taken away: the kernel says EINVAL
 before root's namespace: a route with several ways: done
 before root's namespace: a route with several ways, taken away: done
+before root's namespace: IPsec for one socket: yes
+before root's namespace: IPsec for one socket, the old way: yes
+before root's namespace: IPsec for one socket, IPv6: yes
+before root's namespace: IPsec for one socket, IPv6, the old way: yes
+before root's namespace: an ordinary option: yes
+before root's namespace: an ordinary option, IPv6: yes
 before root's namespace: a way for many routes: done
 before root's namespace: packets for a program: the kernel says EINVAL
 before root's namespace: traffic control: a filter: the kernel says EINVAL
@@ -1678,6 +1896,12 @@ after program: a route into other packets, as the second of two ways: the kernel
 after program: a route into other packets, taken away: the kernel says EPERM
 after program: a route with several ways: the kernel says EPERM
 after program: a route with several ways, taken away: the kernel says EPERM
+after program: IPsec for one socket: EPERM
+after program: IPsec for one socket, the old way: EPERM
+after program: IPsec for one socket, IPv6: EPERM
+after program: IPsec for one socket, IPv6, the old way: EPERM
+after program: an ordinary option: yes
+after program: an ordinary option, IPv6: yes
 after program: a way for many routes: the kernel says EPERM
 after program: packets for a program: the kernel says EPERM
 after program: traffic control: a filter: the kernel says EPERM
@@ -1693,6 +1917,7 @@ after program: Bluetooth: its module is looked for
 after program: packets for a program: the kernel's part for them: the kernel says EPERM
 after program: a child's network: a question: told
 after program: a child's network: a queue: done
+after program: a child's network: IPsec for one socket: yes
 after namespace: performance counters: yes
 after namespace: packets by hand: yes
 after namespace: packets by hand, the old way: yes
@@ -1726,6 +1951,12 @@ after namespace: a route into other packets, as the second of two ways: the kern
 after namespace: a route into other packets, taken away: the kernel says EINVAL
 after namespace: a route with several ways: done
 after namespace: a route with several ways, taken away: done
+after namespace: IPsec for one socket: yes
+after namespace: IPsec for one socket, the old way: yes
+after namespace: IPsec for one socket, IPv6: yes
+after namespace: IPsec for one socket, IPv6, the old way: yes
+after namespace: an ordinary option: yes
+after namespace: an ordinary option, IPv6: yes
 after namespace: a way for many routes: done
 after namespace: packets for a program: the kernel says EINVAL
 after namespace: traffic control: a filter: the kernel says EINVAL
@@ -1775,6 +2006,12 @@ after root: a route into other packets, as the second of two ways: the kernel sa
 after root: a route into other packets, taken away: the kernel says EINVAL
 after root: a route with several ways: done
 after root: a route with several ways, taken away: done
+after root: IPsec for one socket: yes
+after root: IPsec for one socket, the old way: yes
+after root: IPsec for one socket, IPv6: yes
+after root: IPsec for one socket, IPv6, the old way: yes
+after root: an ordinary option: yes
+after root: an ordinary option, IPv6: yes
 after root: a way for many routes: done
 after root: packets for a program: the kernel says EINVAL
 after root: traffic control: a filter: the kernel says EINVAL
@@ -1792,6 +2029,7 @@ after root: a file system in memory: yes
 after root: Android's driver: yes
 after root: a child's network: a question: told
 after root: a child's network: a queue: done
+after root: a child's network: IPsec for one socket: yes
 after root's namespace: performance counters: yes
 after root's namespace: packets by hand: yes
 after root's namespace: packets by hand, the old way: yes
@@ -1825,6 +2063,12 @@ after root's namespace: a route into other packets, as the second of two ways: t
 after root's namespace: a route into other packets, taken away: the kernel says EINVAL
 after root's namespace: a route with several ways: done
 after root's namespace: a route with several ways, taken away: done
+after root's namespace: IPsec for one socket: yes
+after root's namespace: IPsec for one socket, the old way: yes
+after root's namespace: IPsec for one socket, IPv6: yes
+after root's namespace: IPsec for one socket, IPv6, the old way: yes
+after root's namespace: an ordinary option: yes
+after root's namespace: an ordinary option, IPv6: yes
 after root's namespace: a way for many routes: done
 after root's namespace: packets for a program: the kernel says EINVAL
 after root's namespace: traffic control: a filter: the kernel says EINVAL
@@ -1877,6 +2121,12 @@ opened program: a route into other packets, as the second of two ways: the kerne
 opened program: a route into other packets, taken away: the kernel says EPERM
 opened program: a route with several ways: the kernel says EPERM
 opened program: a route with several ways, taken away: the kernel says EPERM
+opened program: IPsec for one socket: EPERM
+opened program: IPsec for one socket, the old way: EPERM
+opened program: IPsec for one socket, IPv6: EPERM
+opened program: IPsec for one socket, IPv6, the old way: EPERM
+opened program: an ordinary option: yes
+opened program: an ordinary option, IPv6: yes
 opened program: a way for many routes: the kernel says EPERM
 opened program: packets for a program: the kernel says EPERM
 opened program: traffic control: a filter: the kernel says EPERM
@@ -1892,6 +2142,7 @@ opened program: Bluetooth: its module is looked for
 opened program: packets for a program: the kernel's part for them: the kernel says EPERM
 opened program: a child's network: a question: told
 opened program: a child's network: a queue: done
+opened program: a child's network: IPsec for one socket: yes
 opened namespace: performance counters: yes
 opened namespace: packets by hand: yes
 opened namespace: packets by hand, the old way: yes
@@ -1925,6 +2176,12 @@ opened namespace: a route into other packets, as the second of two ways: the ker
 opened namespace: a route into other packets, taken away: the kernel says EINVAL
 opened namespace: a route with several ways: done
 opened namespace: a route with several ways, taken away: done
+opened namespace: IPsec for one socket: yes
+opened namespace: IPsec for one socket, the old way: yes
+opened namespace: IPsec for one socket, IPv6: yes
+opened namespace: IPsec for one socket, IPv6, the old way: yes
+opened namespace: an ordinary option: yes
+opened namespace: an ordinary option, IPv6: yes
 opened namespace: a way for many routes: done
 opened namespace: packets for a program: the kernel says EINVAL
 opened namespace: traffic control: a filter: the kernel says EINVAL
@@ -1977,6 +2234,12 @@ half program: a route into other packets, as the second of two ways: the kernel 
 half program: a route into other packets, taken away: the kernel says EPERM
 half program: a route with several ways: the kernel says EPERM
 half program: a route with several ways, taken away: the kernel says EPERM
+half program: IPsec for one socket: EPERM
+half program: IPsec for one socket, the old way: EPERM
+half program: IPsec for one socket, IPv6: EPERM
+half program: IPsec for one socket, IPv6, the old way: EPERM
+half program: an ordinary option: yes
+half program: an ordinary option, IPv6: yes
 half program: a way for many routes: the kernel says EPERM
 half program: packets for a program: the kernel says EPERM
 half program: traffic control: a filter: the kernel says EPERM
@@ -1992,6 +2255,7 @@ half program: Bluetooth: its module is looked for
 half program: packets for a program: the kernel's part for them: the kernel says EPERM
 half program: a child's network: a question: told
 half program: a child's network: a queue: done
+half program: a child's network: IPsec for one socket: yes
 half namespace: performance counters: yes
 half namespace: packets by hand: yes
 half namespace: packets by hand, the old way: yes
@@ -2025,6 +2289,12 @@ half namespace: a route into other packets, as the second of two ways: the kerne
 half namespace: a route into other packets, taken away: the kernel says EINVAL
 half namespace: a route with several ways: done
 half namespace: a route with several ways, taken away: done
+half namespace: IPsec for one socket: yes
+half namespace: IPsec for one socket, the old way: yes
+half namespace: IPsec for one socket, IPv6: yes
+half namespace: IPsec for one socket, IPv6, the old way: yes
+half namespace: an ordinary option: yes
+half namespace: an ordinary option, IPv6: yes
 half namespace: a way for many routes: done
 half namespace: packets for a program: the kernel says EINVAL
 half namespace: traffic control: a filter: the kernel says EINVAL
@@ -2080,6 +2350,12 @@ again program: a route into other packets, as the second of two ways: the kernel
 again program: a route into other packets, taken away: the kernel says EPERM
 again program: a route with several ways: the kernel says EPERM
 again program: a route with several ways, taken away: the kernel says EPERM
+again program: IPsec for one socket: EPERM
+again program: IPsec for one socket, the old way: EPERM
+again program: IPsec for one socket, IPv6: EPERM
+again program: IPsec for one socket, IPv6, the old way: EPERM
+again program: an ordinary option: yes
+again program: an ordinary option, IPv6: yes
 again program: a way for many routes: the kernel says EPERM
 again program: packets for a program: the kernel says EPERM
 again program: traffic control: a filter: the kernel says EPERM
@@ -2095,6 +2371,7 @@ again program: Bluetooth: its module is looked for
 again program: packets for a program: the kernel's part for them: the kernel says EPERM
 again program: a child's network: a question: told
 again program: a child's network: a queue: done
+again program: a child's network: IPsec for one socket: yes
 again namespace: performance counters: yes
 again namespace: packets by hand: yes
 again namespace: packets by hand, the old way: yes
@@ -2128,6 +2405,12 @@ again namespace: a route into other packets, as the second of two ways: the kern
 again namespace: a route into other packets, taken away: the kernel says EINVAL
 again namespace: a route with several ways: done
 again namespace: a route with several ways, taken away: done
+again namespace: IPsec for one socket: yes
+again namespace: IPsec for one socket, the old way: yes
+again namespace: IPsec for one socket, IPv6: yes
+again namespace: IPsec for one socket, IPv6, the old way: yes
+again namespace: an ordinary option: yes
+again namespace: an ordinary option, IPv6: yes
 again namespace: a way for many routes: done
 again namespace: packets for a program: the kernel says EINVAL
 again namespace: traffic control: a filter: the kernel says EINVAL
@@ -2145,5 +2428,5 @@ again namespace: a file system in memory: yes
 again namespace: Android's driver: yes
 again namespace: multipath TCP: an address with a port: done
 THE END
-[   21.764260] reboot: Power down
+[   28.107927] reboot: Power down
 

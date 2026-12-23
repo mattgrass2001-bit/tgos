@@ -30,14 +30,14 @@ None of these flaws was tried, and nothing here says how one is used.
 
 ## What was done
 
-`tgos-kernel-guards` replaces `tgos-android-driver`. It puts five small programs into the kernel (BPF LSM) before `systemd-logind`, at the places where the kernel asks its security modules: a new mount, a performance counter, a new socket, a message to the network's administration, and (E-661) the loading of a module. Each says no to what stands in the table and lets everything else go on. A no of another security module stands.
+`tgos-kernel-guards` replaces `tgos-android-driver`. It puts six small programs into the kernel (BPF LSM) before `systemd-logind`, at the places where the kernel asks its security modules: a new mount, a performance counter, a new socket, a message to the network's administration, and (E-661) the loading of a module and an option of a socket. Each says no to what stands in the table and lets everything else go on. A no of another security module stands.
 
 - **Counters:** closed without `CAP_PERFMON` on the PC itself.
 - **Encryption service:** closed in every user namespace and without root. The answer is "no such family", as from a kernel without it.
 - **MPTCP:** closed for everybody, and for the listener that the kernel itself opens when a program sets up an address for it in a network of its own. The answer is "no such protocol".
 - **Packets by hand, traffic control:** closed where the network belongs to a user namespace. The guard reads every message of a piece, however many there are (before E-661: up to 128, and more were refused), and refuses a piece that it cannot read. Questions about traffic control are answered as before.
 - **The firewall's rules (nftables):** the same, in Protected Gaming Mode only.
-- **IPsec's settings, NFQUEUE, changes of shared next hops, and routes with a tunnel** (E-661): closed where the network belongs to a user namespace. A route with a tunnel can neither be made nor taken away, also when it is one of several ways of a route. Other routes go on. All of this is the part `network-tools`, as packets by hand are.
+- **IPsec's settings, those for one socket too (four options of `setsockopt`), NFQUEUE, changes of shared next hops, and routes with a tunnel** (E-661): closed where the network belongs to a user namespace. A route with a tunnel can neither be made nor taken away, also when it is one of several ways of a route. Other routes go on. All of this is the part `network-tools`, as packets by hand are.
 - **Kinds of sockets and network devices that the kernel does not have yet** (E-661): not loaded for a program without root, except those that programs and containers use: Bluetooth, what the firewall is spoken to with, the administration of Wi-Fi and WireGuard, and the devices `veth`, `bridge`, `vlan`, `macvlan`, `macvtap`, `ipvlan`, `ipvtap`, `vxlan`, `wireguard`, `dummy` and `netkit`. That stops
   `sit`, `gre`, PPP, `vrf`, `team`, `ifb`, InfiniBand and others, and the module behind NFQUEUE. The lists of sockets that `ss` shows are built into this kernel and need no loading.
 
@@ -48,7 +48,7 @@ Each part is opened by an empty file `/etc/tgos/programs-may-use-NAME` and a res
 | What | Level | How |
 |---|---|---|
 | The instructions of each guard in a small model of the kernel's machine; the places in the kernel's structures, read from made-up descriptions of its types; how `lab/small-kernel-vm.py` judges what a VM says | UNIT | `tests/test_kernel_guards.py` |
-| The real kernel of 0.1.10, with its real description of its types, and with nothing but Python: 683 answers in each of the two modes, all as expected ([output](small-vm.txt); 389 in the first form of E-542). Four kinds of programs (one without root, the same in a user namespace, root, root in a user namespace) ask for each part before the guards, with them, with everything opened, with only the network tools open, and with all closed again. Ordinary TCP, UDP, local sockets, questions about the network and what Flatpak's sandbox does with its own network go on. A third VM starts with an `lsm=` that leaves BPF out: nothing is closed, and the program says so | VIRTUAL | `lab/small-kernel-vm.py`, about a minute, without KVM too |
+| The real kernel of 0.1.10, with its real description of its types, and with nothing but Python: 774 answers in each of the two modes, all as expected ([output](small-vm.txt); 389 in the first form of E-542). Four kinds of programs (one without root, the same in a user namespace, root, root in a user namespace) ask for each part before the guards, with them, with everything opened, with only the network tools open, and with all closed again. Ordinary TCP, UDP, local sockets, questions about the network and what Flatpak's sandbox does with its own network go on. A third VM starts with an `lsm=` that leaves BPF out: nothing is closed, and the program says so | VIRTUAL | `lab/small-kernel-vm.py`, about a minute, without KVM too |
 | A whole PC with the image of E-542 | VIRTUAL: 18 of 18 checks with a developer build ([output](vm/this-build.txt)), and 8 of 8 for Android's driver, whose guard this program now puts in ([output](vm/android-this-build.txt)). The published 0.1.9 fails 6 of the 18 ([output](vm/published-0.1.9.txt)). A container on a network that podman made is refused in Protected Gaming Mode and works in General Mode | the VM cases `kernel-parts-that-no-game-needs` and `androids-driver-and-programs` |
 | podman's helper `pasta` on a PC with two routers, whose route has several ways: it works with the guards in both modes ([output](two-routers.txt)) | VIRTUAL | the same kernel with the base's `ip` and `pasta`, in a small VM |
 
@@ -86,5 +86,6 @@ A second review read the change of E-661, also in small VMs with the real kernel
 - **A route with a tunnel could still be taken away,** and the kernel sets the tunnel up from the program's own words before it looks for the route. That is refused now as the making is.
 - **A program could still have the kernel load the part for NFQUEUE,** though not use it. That is closed.
 - The record named one kind of socket too many as still loaded, and an old number.
+- **IPsec's rules can also be given to a single socket, as an option of it.** The guard for sockets does not see that. A sixth guard refuses it where the socket's network belongs to a user namespace.
 
-Afterwards 90 faults were planted in the guards, in K-15 and in the tools for a new base, one at a time. 85 are noticed by the tests; the other five change nothing that anybody could see.
+Afterwards 102 faults were planted in the guards, in K-15 and in the tools for a new base, one at a time. 97 are noticed by the tests; the other five change nothing that anybody could see.
