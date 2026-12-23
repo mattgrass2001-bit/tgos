@@ -69,7 +69,8 @@ the number of starts is smaller.
 ### The installer of the release run itself
 
 [Run 51289633271](https://github.com/mattgrass2001-bit/tgos/actions/runs/51289633271), 2026-12-23: the ISO that the release run of candidate 3 made
-(SHA-256 `d80dbdb2...`, the one in [release/](../../../../release/tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso.sha256)) went through two of the cases above. It gave the same answers.
+(SHA-256 `d80dbdb2...`, not published) went through two of the cases above. It gave the same answers. The ISO that is published comes from candidate 4's release run (E-509, SHA-256 `89598fa0...`, the one in
+[release/](../../../../release/tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso.sha256)). The same two cases with it started on 2026-12-23 ([run](https://github.com/mattgrass2001-bit/tgos/actions/runs/51403511908)); their answers are not in this table yet.
 
 | Case | Row of the list | Result |
 |---|---|---|

@@ -1,4 +1,4 @@
-<!-- DRAFT for the release page of 0.1.10, not published. PC-START is a placeholder for the start on the development PC, which is still to come;
+<!-- DRAFT for the release page of 0.1.10, not published. PC-START is a placeholder for the start on the development PC, which is still to come, and the sentence before it (the installer in VMs) was seen with the installer of the candidate before and waits for run 51403511908;
      the open points are in HANDOFF-release-0.1.10.md. Raise a level only from the release run's own record. -->
 
 TGOS 0.1.10 is a research prototype: a Linux gaming system built on Bazzite, made to meet the platform requirements that anti-cheat vendors publish, legitimately. Read the [README](https://github.com/mattgrass2001-bit/tgos#readme) and the [install guide](https://github.com/mattgrass2001-bit/tgos/blob/main/docs/install-and-recovery.md) before you install it. Use a spare PC: the installation erases the disk you choose unless TGOS goes into free space next to Windows.
