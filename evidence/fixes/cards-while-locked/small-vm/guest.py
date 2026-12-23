@@ -159,6 +159,9 @@ try:
     program = subprocess.Popen([PROGRAM])
     time.sleep(6)
     reader("the program was killed and started again: the same", "64 MB", "0/499")
+    host("block_resize", 4, **{"node-name": "c3", "size": 65 << 20})              # QEMU's reader then says "maybe changed", as others do after a sleep
+    reader.reads += 1
+    reader("locked: the reader says that something has changed, with the same card in it. It is still asked", "65 MB", "0/499")
     take_out("reader")
     reader("locked: the card is taken out, and the kernel knows it. The reader is not asked any more", "0 MB", "0/-1")
     put_in(4, "reader")

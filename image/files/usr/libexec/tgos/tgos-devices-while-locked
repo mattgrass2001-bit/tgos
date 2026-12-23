@@ -16,7 +16,7 @@ Not held back:
 - a device that was at the same port, with the same description of itself, while the PC was unlocked: many devices leave and come back when the PC wakes up, and the Bluetooth adapter of a keyboard is one of them.
 
 A Thunderbolt or USB4 socket, OCuLink and ExpressCard carry PCI Express, and there a device chooses its driver in the same way (class Bus below). Bridges and USB controllers work at once there, for the keyboard at a dock.
-A card reader or DVD drive that is a disk to the kernel is not asked for a new card or disc before the unlocking (KI-323, D-276). One with a card in it is asked until that card is gone: a program that still uses the old card would write onto the next one.
+A card reader or DVD drive that is a disk to the kernel is not asked for a new card or disc before the unlocking (KI-323, D-276). One with a card in it is asked until it is empty: a program that still uses the old card would write onto the next one.
 In a slot for SD cards a card may also be a device, such as a network card (SDIO). At FireWire the driver for disks lets the disk read and write the PC's memory (sbp2.c, fw_device_enable_phys_dma).
 """
 import hashlib
@@ -229,7 +229,7 @@ class Bus:
 
 class Door:
     """Sets of devices and of their parts, each with its number. To let one in can take seconds, in which another one leaves and comes back: numbers are read before that, never after it."""
-    WRITTEN = "closed", "known", "off", "passed", "back", "told", "held", "plain", "before", "media", "asked"
+    WRITTEN = "closed", "known", "off", "passed", "back", "told", "held", "plain", "before", "media"
 
     def __init__(self):
         self.closed, self.late_until = False, 0.0
@@ -242,7 +242,6 @@ class Door:
         self.plain = set()                                                      # HID parts that came while the PC was locked
         self.before = None                                                      # the names of the HID devices that were there when the first of these came
         self.media = "2000"                                                     # what MEDIA is while the PC is unlocked
-        self.asked = {}                                                         # card readers and DVD drives that were not empty when the PC was locked, and the kernel's number for what was in them
         self.buses = [Bus(name) for name in Bus.SAYS]
 
     def save(self) -> None:
@@ -267,7 +266,6 @@ class Door:
             for bus in self.buses:
                 bus.remember()
                 bus.known, bus.off = set(), set()
-            self.asked = {d.name: read(d / "diskseq") for d in readers() if read(d / "events_poll_msecs") in OURS.values()}
         return True
 
     def close(self) -> None:
@@ -310,8 +308,8 @@ class Door:
         by_default("1")
         for disk in readers():
             if read(disk / "events_poll_msecs") in OURS.values():
+                tell_systemd("WATCHDOG=1")
                 write(disk / "events_poll_msecs", "-1")                         # as often as all others
-        self.asked = {}
         self.closed, self.held, self.plain, self.back, self.told, self.before = False, set(), set(), set(), set(), None
         self.passed |= numbers
         self.late_until = time.monotonic() + LATE
@@ -348,7 +346,6 @@ class Door:
 
     def look(self) -> None:
         """Something came or went while the PC is locked."""
-        self.readers()
         for bus in self.buses:
             bus.look()
         by_default("0")                                                         # also for a new controller, such as the one in a Thunderbolt dock
@@ -379,21 +376,24 @@ class Door:
             self.held.add(me)
             print(f"{i.name} (kind {kind}, {read(device / 'idVendor')}:{read(device / 'idProduct')}) waits until the PC is unlocked", flush=True)
         self.save()
+        self.readers()                                                          # last, because a reader that hangs can hold this up for a minute
 
     def readers(self) -> None:
-        """An empty card reader is not asked any more. Each write makes the kernel ask once, so nothing is written twice."""
+        """Ask a card reader for a new card only while the kernel knows of a card in it. That the kernel says "changed" is not enough: a reader says so after a sleep, too, with the same card in it, and a card that is not asked for can be
+        swapped unseen. Each of these writes makes the kernel ask once, and waits for a question that is under way."""
         if (often := read(MEDIA)) not in ("0", ""):                             # also when udev sets it only while the PC is locked
             self.media = often
-            self.asked |= {d.name: read(d / "diskseq") for d in readers() if read(d / "events_poll_msecs") == "-1" and is_full(d)}
             self.save()
-            for name in self.asked:
-                write(DISKS / name / "events_poll_msecs", OURS[name[:2]])
+        if self.media in ("0", ""):
+            return
+        for disk in readers():
+            now, wanted = read(disk / "events_poll_msecs"), OURS[disk.name[:2]] if is_full(disk) else "-1"
+            if now != wanted and now in ("-1", *OURS.values()):
+                tell_systemd("WATCHDOG=1")
+                write(disk / "events_poll_msecs", wanted)
+                print(f"{disk.name}: {'asked until it is empty' if wanted != '-1' else 'empty. A new card or disc waits until the PC is unlocked'}", flush=True)
+        if often not in ("0", ""):
             write(MEDIA, "0")
-        for name in [name for name, what in self.asked.items() if read(DISKS / name / "diskseq") != what]:
-            print(f"{name}: what was in it is gone. The next card or disc waits until the PC is unlocked", flush=True)
-            del self.asked[name]
-            self.save()                                                         # first: a second write would find the next card
-            write(DISKS / name / "events_poll_msecs", "-1")
 
     def alone(self, i: Path, name: str) -> bool:
         """Give the interface to this driver and to no other. Many drivers take a device by its numbers, whatever kind it says it is, and one that is loaded in this moment would try."""
@@ -520,6 +520,7 @@ def watch(door: Door) -> None:
         logind.start()
         if nothing_waits() == door.closed:
             door.open() if door.closed else door.close()
+            pause = 1                                                           # udev may be busy with a card that came just before
         elif door.closed:
             door.look()
         tell_systemd("WATCHDOG=1")
