@@ -24,7 +24,7 @@ open there to at least the same people. openSUSE asks for the password for all f
 
 `49-tgos-ask-first.rules` is read before the base's files and asks for an administrator's password for these. For all but the USB helper it gives back what the programs' own `.policy` files say. The USB helper asks again for every
 device. Starting an update still needs no password, because the updater app and `ujust update` start `uupd-manual.service` as the user. They do it with `systemctl start --wait`, which asks systemd for two things, `start` and `ref` (remember the unit until its end
-was seen), so both stay free. Root is never asked, so NetworkManager, Podman, libvirt and `sudo firewall-cmd` work as before.
+was seen), so both stay free. (On 2026-12-23 the file got a part for [input-remapper](../remapper-pipes/README.md), the only one that says no.) Root is never asked, so NetworkManager, Podman, libvirt and `sudo firewall-cmd` work as before.
 
 `image/build/polkit-check.py` now reads the image's polkit files and stops a build in which
 

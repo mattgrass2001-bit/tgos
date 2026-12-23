@@ -66,6 +66,20 @@ def test_what_stays_as_it_was():
     assert evaluate(rules(), ["org.projectatomic.rpmostree1.client-management"]) == {"org.projectatomic.rpmostree1.client-management": "yes"}
 
 
+@needs_node
+def test_root_runs_two_commands_of_input_remapper_for_a_password_and_no_other():
+    """pkexec tells polkit the whole command line. The first two are the ones that input-remapper's window runs, with `-d` when it was started with it (KI-110, D-277)."""
+    def says(line, who=PLAYER, ours=True):
+        return evaluate(rules(ours), ["inputremapper"], who, {"command_line": line, "program": line.split(" ")[0]} if line else {})["inputremapper"]
+    here = "/usr/bin/input-remapper-control --command "
+    for line in (here + "start-reader-service", here + "start-daemon", here + "start-reader-service -d", here.replace("/bin", "/sbin") + "start-daemon", here.replace("/usr", "") + "start-daemon"):
+        assert [says(line, who) for who in (PLAYER, GUEST, AWAY, FAR, NOBODY)] == ["auth_admin"] * 3 + ["no"] * 2, line
+        assert says(line, ours=False) == OPEN                                         # the .policy file: the password, kept for some minutes
+    for line in (here + "autoload", here + "start --device x --preset y", here + "start-reader-service --config-dir /tmp/x", here + "start-daemon -d -d", here + "start-daemonx", "/usr/bin/input-remapper-control --symbol-names",
+                 "/usr/bin/input-remapper-control --config-dir /tmp/x --command start-daemon", "/tmp/usr/bin/input-remapper-control --command start-daemon", "/usr/bin/input-remapper-control", None):
+        assert [says(line, who) for who in (PLAYER, GUEST, NOBODY)] == ["no"] * 3, line
+
+
 def test_the_rule_is_one_that_polkitd_can_run():
     """duktape knows ECMAScript 5.1. polkitd leaves out a file that it cannot run, with a line in the journal, and the base's yes would be back."""
     code = re.sub(r"//[^\n]*", "", (RULES / "49-tgos-ask-first.rules").read_text())

@@ -28,7 +28,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 HOME = "usr/share/polkit-1/rules.d"
-OURS = {"49-tgos-ask-first.rules": ("the actions of TGOS's rule", ("lowlevelusbaccess", "FirewallD1", "fwupd.update-internal", "manage-units", "uupd", "register-machine", "boot-loader-entry")),
+OURS = {"49-tgos-ask-first.rules": ("the actions of TGOS's rule", ("lowlevelusbaccess", "FirewallD1", "fwupd.update-internal", "manage-units", "uupd", "register-machine", "boot-loader-entry", "inputremapper")),
         "49-tgos-rpm-ostree.rules": ("rpm-ostree's actions", ("rpmostree1", "projectatomic"))}
 RULES = ("etc/polkit-1/rules.d", "run/polkit-1/rules.d", "usr/local/share/polkit-1/rules.d", HOME)
 ACTIONS = ("etc/polkit-1/actions", "run/polkit-1/actions", "usr/local/share/polkit-1/actions", "usr/share/polkit-1/actions")
