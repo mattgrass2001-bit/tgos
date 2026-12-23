@@ -8,7 +8,9 @@ own list of published flaws. This one stood out: many flaws, and no use on this 
 ## What was found
 
 - systemd's `50-udev-default.rules` of the base says `SUBSYSTEM=="accel", GROUP="render", MODE="0666"`: everybody may use it. (The 0666 is Fedora's choice at the build.)
-- No program of the base opens it. We looked for the name `accel/accel` in the programs and for packages with "npu", "xrt", "xdna", "openvino", "onnx" and "level-zero" in their names. Only QEMU's emulators for other processors hold the name.
+- No program of the base opens it. We looked for the name `accel/accel` in the programs and libraries, and for packages with "npu", "xrt", "xdna", "openvino", "onnx" and "level-zero" in their names. Only QEMU's emulators for other
+  processors hold the name. Two packages fit: `intel-npu-firmware`, which the driver loads, and `onnxruntime`, which FFmpeg's filters need. Its parts
+  for these devices (OpenVINO, VitisAI) are files of their own that the base does not have.
 - The kernel's CVE records ([source](https://git.kernel.org/pub/scm/linux/security/vulns.git), as of 2026-12-22; a flaw is counted when its repair changed a file of the driver):
 
 | Part | Device | Published flaws | of them in 2026 |
@@ -17,8 +19,9 @@ own list of published flaws. This one stood out: many flaws, and no use on this 
 | `intel_vpu`, Intel's | `/dev/accel/accel0` | 20 | 10 |
 | `amdkfd`, calculations on AMD's graphics cards | `/dev/kfd` | 104 | 67 |
 
-  Among AMD's: a write past the end of a command's memory (CVE-2026-23288), memory used after it was freed (CVE-2026-139774, CVE-2026-72093), and a crash that any user of the device can cause (CVE-2026-74716).
-- **None of those for the first two is open in kernel 7.3.9** by the records ([tool](../../../tools/kernel-flaws.py)). So this closes no hole that is known today. It takes away a place where new ones keep being found.
+  `/dev/accel` is also the place for two families of AI cards for servers, Qualcomm's (`qaic`) and Intel's (`habanalabs`). Among AMD's flaws: a write past the end of a command's memory (CVE-2026-23288), memory used after it was freed (CVE-2026-139774, CVE-2026-72093), and a crash that any user of the device can cause (CVE-2026-74716).
+- **None of those for the first two is open in kernel 7.3.9** by the records ([tool](../../../tools/kernel-flaws.py)). One of `qaic` is open there (CVE-2026-157564), which matters only on a
+  PC with such a card. So on a gaming PC this closes no hole that is known today. It takes away a place where new ones keep being found.
 
 ## What was done
 
@@ -37,6 +40,14 @@ puts them there; how is in the file and in the [help](../../../docs/when-somethi
 
 | What | Level | How |
 |---|---|---|
-| The rule gives the device to root and `render`; ten ways to undo it stop the build, and rules about keyboards and graphics cards do not | UNIT | `tests/test_ai_processor.py` |
+| The rule gives the device to root and `render`; thirteen ways to undo it stop the build, and rules about keyboards, scanners and graphics cards do not | UNIT | `tests/test_ai_processor.py` |
 | On the unpacked base 45.20261221 the check finds nothing with TGOS's rule, and systemd's own rule without it | The base's files, not a running system | `udev-check.py --root` |
 | A PC with an AI processor | **[UNTESTED]** | The VMs have none |
+
+## Review
+
+An independent reviewer compared the numbers with the kernel's records and tried rules of their own on the build's check. The numbers were right. What was found and changed:
+
+- The check passed over rules that name the device by its driver, its place on the PCI bus, its kind (`accel_minor`) or an attribute that only the driver has. These differ from model to model, so each counts as "may be this device" now.
+- This page and the decision said that containers reach the device as before once a person is in the group. Podman without root drops the groups of a person; the [help](../../../docs/when-something-goes-wrong.md) names the option that keeps them.
+- `qaic` and `onnxruntime` were missing above.

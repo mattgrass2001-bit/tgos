@@ -7015,13 +7015,14 @@ does (2026-12-22)**
 - **Decision:**
   1. A line in the base's `block-device-event.sh` waits, before the repair and the mount, until the session at the PC's own screen is a person's and is not locked. Then everything goes on as before.
   2. What `logind` does not answer counts as locked.
-  3. The build stops when the base's script has changed, or when another file starts the program that mounts.
+  3. `logind` forgets that the screen is locked when it is started again, so Plasma's lock screen itself counts too.
+  4. The build stops when one of the base's four files for this has changed at all, when another file starts one of its scripts, or when another udev rule mounts something.
 - **Rejected alternatives and why:**
   1. No mounting without a click. People who keep games on a card would lose what works today, also with the screen open.
   2. Leave out what was plugged in while the PC was locked. The card would stay closed after the unlocking, and nobody would know why.
   3. A udev rule that starts nothing while the screen is locked. A rule runs once, at the moment of plugging in, and cannot wait.
   4. No new USB devices at all while the screen is locked, as GNOME does with USBGuard. A keyboard, a controller or a headset that is plugged in at the lock screen has to work, and a stranger's device can say that it is a keyboard. That needs its own look.
-- **Consequences:** a PC at whose login screen nobody logs in does not open its cards any more. A small program asks `logind` every two seconds while a card waits. A lock of Steam's Game Mode is not seen.
+- **Consequences:** a PC at whose login screen nobody logs in does not open its cards any more. A card that is in at the start is ready after the login, not before. A small program asks `logind` every two seconds while a card waits. Each new base with other files for this stops the build until somebody has read them.
 - **Evidence:** E-550, [record](../evidence/fixes/card-when-unlocked/README.md), `tests/test_card_wait.py`, the VM case `a-card-waits-until-the-pc-is-unlocked`.
 
 ### D-272
@@ -7036,7 +7037,7 @@ does (2026-12-22)**
   1. Not loading the drivers. The part would then stay switched on without anybody to switch it off, which could cost a handheld battery **[UNTESTED]**, and a program that uses it would need more than a group.
   2. The same for `/dev/kfd`, the graphics card's part for calculations, with 104 published flaws, 67 of them in 2026. Programs that people do use on a gaming PC need it (Blender, video editors, local AI on an AMD card), and they would fall back to the processor without a word.
   3. Leaving it, because the records name no flaw of the two drivers that is open in 7.3.9. The next one is a matter of weeks at this year's rate, and an update of the base takes longer.
-- **Consequences:** whoever runs an AI program on the NPU joins the group first ([help](when-something-goes-wrong.md)). Intel's guide asks for the same. Containers and Flatpaks of that person then reach it as before.
+- **Consequences:** whoever runs an AI program on the NPU joins the group first ([help](when-something-goes-wrong.md)). Intel's guide asks for the same. That person's Flatpaks with access to all devices then reach it, and so does Distrobox; Podman without root needs `--group-add keep-groups` **[UNTESTED]**.
 - **Evidence:** E-551, [record](../evidence/fixes/ai-processor/README.md), `tests/test_ai_processor.py`.
 
 ### D-225
