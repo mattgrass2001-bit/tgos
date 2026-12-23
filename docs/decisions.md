@@ -229,8 +229,8 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-272](#d-272) | Only root and the group `render` use the AI processor | accepted for the version after 0.1.10; UNIT | 2026-12-23 |
 | [D-273](#d-273) | A USB device that is plugged in while the PC is locked waits until it is unlocked, except keyboards, mice and hubs | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-274](#d-274) | PCI Express and Thunderbolt devices that are plugged in while the PC is locked wait too, except bridges and USB controllers | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
-| [D-275](#d-275) | SD cards, devices in the card slot, memory sticks and FireWire devices that are plugged in while the PC is locked wait too | accepted for the version after 0.1.10; @@LEVEL554S@@ | 2026-12-23 |
-| [D-276](#d-276) | While the PC is locked the kernel asks no empty card reader or DVD drive for a new card or disc | accepted for the version after 0.1.10; @@LEVEL555S@@ | 2026-12-23 |
+| [D-275](#d-275) | SD cards, devices in the card slot, memory sticks and FireWire devices that are plugged in while the PC is locked wait too | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
+| [D-276](#d-276) | While the PC is locked the kernel asks no empty card reader or DVD drive for a new card or disc | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 | [D-226](#d-226) | 0.1.9 is released with the slow minutes of its first start (fs-verity for every file); the development PC's first start says whether `stable` may move | accepted | 2026-12-22 |
 | [D-230](#d-230) | The build has bootupd write its record of the boot loader again when the base's record does not name the GRUB and shim that the base carries, so that the newer GRUB reaches PCs | accepted, for the version after 0.1.9 | 2026-12-22 |
@@ -7108,7 +7108,7 @@ does (2026-12-22)**
 
 **SD cards, devices in the card slot, memory sticks and FireWire devices that are plugged in while the PC is locked wait too (2026-12-23)**
 
-- **Status:** accepted, for the version after 0.1.10 (E-554). @@LEVEL554@@; **[UNTESTED]** on a PC, with a device in the card slot (SDIO), with a memory stick and with FireWire.
+- **Status:** accepted, for the version after 0.1.10 (E-554). Shown in a VM with the whole image (17 of 17 checks) and in a small VM with the base's own kernel (11 of 11), with SD cards; **[UNTESTED]** on a PC, with a device in the card slot (SDIO), with a memory stick and with FireWire.
 - **Context:** [D-273](#d-273) and [D-274](#d-274) left two sockets that a person reaches from outside. What is in a slot for SD cards may be a disk, whose partition table the kernel reads at once, or a device with one of 22 drivers, most of them for Wi-Fi ([KI-322](known-issues.md)). At FireWire a device
   reaches 12 drivers, and the one for disks opens the controller's direct way to the lowest 4 GB of the PC's memory for that device. [D-271](#d-271) keeps a card from being mounted, not from the kernel.
 - **Decision:**
@@ -7125,7 +7125,7 @@ does (2026-12-22)**
 
 **While the PC is locked the kernel asks no empty card reader or DVD drive for a new card or disc (2026-12-23)**
 
-- **Status:** accepted, for the version after 0.1.10 (E-555). @@LEVEL555@@; **[UNTESTED]** on a PC and with a DVD drive.
+- **Status:** accepted, for the version after 0.1.10 (E-555). Shown in a VM with the whole image (25 of 25 checks) and in a small VM with the base's own kernel (12 of 12); **[UNTESTED]** on a PC, and with a disc that is put into or taken out of a DVD drive.
 - **Context:** many card readers, also built-in ones, are USB disks to the kernel. The reader itself was there before the PC was locked, so [D-273](#d-273) lets it go on, and [D-275](#d-275) only knows cards in a slot of their own. The kernel asks such a reader every two seconds whether its card has changed. When it has, `udev` opens the
   disk, and the kernel reads the new card's partition table ([KI-323](known-issues.md)). Of a disc in a DVD drive the kernel reads no partition table, but `udev` looks at what is on it, as root.
 - **Decision:** `tgos-devices-while-locked.service` does three things when the PC is locked.
