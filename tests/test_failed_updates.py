@@ -1185,7 +1185,7 @@ def test_the_page_gets_what_status_says_and_what_back_would_do(fu, capsys, monke
         "follows": "the tested versions of the desktop image", "loaded": None, "next": None, "updating": False, "not_written": "",
         "skipped_list": "read", "skipped": [], "daily": "Daily update: on, next run Wed 2026-12-16 04:00:00 CST; last run ended Tue 2026-12-15 04:03:12 CST, successfully.",
         "back": {"possible": True, "leave": "0.1.9", "keep": "0.1.8", "restart": True, "drop": False, "missing": "", "instead": "", "done": False, "failed": False,
-                 "digest": BAD, "checksum": "e" * 64, "drop_checksum": ""}}
+                 "digest": BAD, "checksum": "e" * 64 + ".0", "drop_checksum": ""}}
     assert not fu.STATE.exists() and fu.logged == []
 
 
@@ -1220,7 +1220,7 @@ def test_back_finds_the_third_entry_when_the_first_is_the_running_version_with_a
     b = page(fu, capsys, deps)["back"]
     assert (b["possible"], b["leave"], b["keep"], b["restart"]) == (True, "0.1.9", "0.1.8", True)
     pc = on(fu, PC(deps))
-    assert fu.back_now(BAD, "e" * 64) == 0 and pc.deps[0]["checksum"] == "e" * 64 and listed(fu) == [BAD]
+    assert fu.back_now(BAD, "e" * 64 + ".0") == 0 and pc.deps[0]["checksum"] == "e" * 64 and listed(fu) == [BAD]
     # ... and from ostree:2 the same version is kept, without a restart.
     capsys.readouterr()
     deps = [deps[0], deps[1] | {"booted": False}, deps[2] | {"booted": True}]
@@ -1236,9 +1236,9 @@ def test_a_listed_version_does_not_hide_an_older_one_that_is_not(fu, capsys):
     assert (b["possible"], b["leave"], b["keep"]) == (True, "0.1.10", "0.1.8")
     pc = on(fu, PC(deps))
     # Asked by somebody who may not read the list: the question named 0.1.9.
-    assert fu.back_now(NEXT, BAD[7:]) == 1 and pc.deps[0]["booted"] and "is one that updates skip on this PC" in (out := capsys.readouterr().out)
+    assert fu.back_now(NEXT, BAD[7:] + ".0") == 1 and pc.deps[0]["booted"] and "is one that updates skip on this PC" in (out := capsys.readouterr().out)
     assert "0.1.8" in out and f"sudo {fu.SELF} back" in out
-    assert fu.back_now(NEXT, "e" * 64) == 0 and pc.deps[0]["checksum"] == "e" * 64
+    assert fu.back_now(NEXT, "e" * 64 + ".0") == 0 and pc.deps[0]["checksum"] == "e" * 64
     capsys.readouterr()
     b = page(fu, capsys, [dep(v("0.1.10"), NEXT), deps[2], dep(v("0.1.9"), BAD, booted=True)])["back"]       # 0.1.9 was started once more
     assert not b["possible"] and "To go back to 0.1.8, start that one from the boot menu" in b["why"]
@@ -2271,7 +2271,8 @@ def test_errors_never_stop_a_start_or_an_update(fu):
 @pytest.mark.parametrize("argv", [[], ["bogus"], ["before"], ["after"], ["record", "uupd"], ["before", "../../etc/x"], ["after", "a b"],
                                   ["before", ""], ["before", "u" * 65], ["before", "uupd", "more"], ["back", "now"], ["back-now"],
                                   ["back-now", BAD], ["back-now", "sha256:xyz", "a" * 64], ["back-now", BAD, "a" * 63], ["back-now", BAD, "a" * 64, "more"],
-                                  ["back-now", BAD, *["a" * 64] * 3], ["put-first", "now"]])
+                                  ["back-now", BAD, *["a" * 64] * 3], ["back-now", BAD, "a" * 64 + "."], ["back-now", BAD, "a" * 64 + ".x"], ["back-now", BAD, "a" * 64 + ".0\n"],
+                                  ["back-now", BAD, "a" * 64 + ".1234567"], ["put-first", "now"]])
 def test_a_wrong_call_changes_nothing(fu, argv):
     fu.run = lambda cmd, timeout=120: pytest.fail(f"ran {cmd}")
     assert fu.main(["x", *argv]) == 2
@@ -2594,7 +2595,7 @@ def test_back_waits_while_rpm_ostree_works(fu, monkeypatch, capsys):
             pc.busy = calls["n"] >= 2
         return real(cmd, timeout)
     fu.run = busy_on_the_second_look
-    assert fu.main(["x", "back-now", BAD, "a" * 64]) == 1
+    assert fu.main(["x", "back-now", BAD, "a" * 64 + ".0"]) == 1
     assert "An update is running right now" in capsys.readouterr().out and acted(pc) == [] and not fu.STATE.exists()
 
 
@@ -2628,7 +2629,7 @@ def test_back_as_a_person_runs_the_root_part_through_pkexec_with_both_versions(f
         return subprocess.CompletedProcess(cmd, fu.main(cmd[1:]))
     monkeypatch.setattr(fu.subprocess, "run", pkexec)
     assert fu.main(["x", "back"]) == 0
-    assert seen == [(["pkexec", "/usr/libexec/tgos/tgos-failed-updates", "back-now", BAD, "a" * 64], "/usr/bin/bash")]
+    assert seen == [(["pkexec", "/usr/libexec/tgos/tgos-failed-updates", "back-now", BAD, "a" * 64 + ".0"], "/usr/bin/bash")]
     assert pc.next_start() == GOOD and listed(fu) == [BAD]
 
 
@@ -2645,13 +2646,13 @@ def test_a_refused_permission_is_said_plainly(fu, monkeypatch, capsys, rc, says)
 def test_the_root_part_needs_root_and_the_same_versions_as_the_question(fu, monkeypatch, capsys):
     pc = on(fu, PC([dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)]))
     monkeypatch.setattr(fu.os, "geteuid", lambda: 1000)
-    assert fu.main(["x", "back-now", BAD, "a" * 64]) == 2 and pc.calls == []
+    assert fu.main(["x", "back-now", BAD, "a" * 64 + ".0"]) == 2 and pc.calls == []
     monkeypatch.setattr(fu.os, "geteuid", lambda: 0)
-    for args in ([NEXT, "a" * 64], [BAD, "c" * 64], [GOOD, "b" * 64]):     # another version left, or another one to start
+    for args in ([NEXT, "a" * 64 + ".0"], [BAD, "c" * 64 + ".0"], [GOOD, "b" * 64 + ".0"], [BAD, "a" * 64 + ".1"], [BAD, "a" * 64]):     # another version left, another one to start, its twin, or a commit without the serial
         assert fu.main(["x", "back-now", *args]) == 1
         assert "changed since the question" in capsys.readouterr().out
     assert pc.next_start() == BAD and not fu.STATE.exists()
-    assert fu.main(["x", "back-now", BAD, "a" * 64]) == 0 and pc.next_start() == GOOD
+    assert fu.main(["x", "back-now", BAD, "a" * 64 + ".0"]) == 0 and pc.next_start() == GOOD
 
 
 @pytest.mark.parametrize("ostree", ["does nothing", "fails", "keeps the copy"])
@@ -2791,7 +2792,7 @@ def test_the_second_look_plans_again_and_an_update_loaded_in_between_stops_it(fu
         return real(cmd, timeout)
     fu.run = loads_on_the_second_look
     monkeypatch.setattr(fu.os, "geteuid", lambda: 0)
-    assert fu.main(["x", "back-now", BAD, "a" * 64]) == 1
+    assert fu.main(["x", "back-now", BAD, "a" * 64 + ".0"]) == 1
     assert "An update is loaded for the next start: 45.20261207-tgos.0.1.10" in capsys.readouterr().out
     assert acted(pc) == [] and pc.next_start() == NEXT and not fu.STATE.exists()
 
@@ -2810,7 +2811,7 @@ def test_the_older_entry_gone_between_the_two_looks_is_said_plainly(fu, monkeypa
         return real(cmd, timeout)
     fu.run = gone_on_the_second_look
     monkeypatch.setattr(fu.os, "geteuid", lambda: 0)
-    assert fu.main(["x", "back-now", BAD, "a" * 64]) == 1
+    assert fu.main(["x", "back-now", BAD, "a" * 64 + ".0"]) == 1
     out = capsys.readouterr().out
     assert "no other version in the boot menu" in out and "StopIteration" not in out and acted(pc) == []
 
@@ -2925,7 +2926,7 @@ def test_the_second_look_wants_the_same_plan(fu, monkeypatch, capsys):
         return real(cmd, timeout)
     fu.run = reordered_on_the_second_look
     monkeypatch.setattr(fu.os, "geteuid", lambda: 0)
-    assert fu.main(["x", "back-now", BAD, "a" * 64]) == 1
+    assert fu.main(["x", "back-now", BAD, "a" * 64 + ".0"]) == 1
     assert "changed since the question" in capsys.readouterr().out and acted(pc) == [] and not fu.STATE.exists()
 
 

@@ -22,7 +22,7 @@ from tgos.dashboard import updates as upd
 from tgos.dashboard.actions import CommandResult
 
 REPO = Path(__file__).resolve().parents[1]
-BAD, SUM = "sha256:" + "b" * 64, "a" * 64
+BAD, SUM = "sha256:" + "b" * 64, "a" * 64 + ".0"
 BACK = {"possible": True, "leave": "0.1.9", "keep": "0.1.8", "restart": True, "drop": False, "done": False, "failed": False, "digest": BAD,
         "checksum": SUM}
 DOC = {"format": upd.STATUS_FORMAT, "source_error": "", "error": "", "running": "TGOS 0.1.9", "follows": "the tested versions of the desktop image",

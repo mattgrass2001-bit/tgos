@@ -166,6 +166,7 @@ LOCKED = Path("/run/ostree/staged-deployment-locked")
 # the lock (2 x 60 s) they end within 230 s, or 410 s where ostree has to name the image (6 x 30 s, `built_on`), inside the updaters' TimeoutStopSec= of 600 s (30-tgos-update-kargs.conf).
 BOOTC_WAIT, LOCK_WAIT = 30, 60
 CHECKSUM = re.compile(r"[0-9a-f]{64}")
+ENTRY = re.compile(r"[0-9a-f]{64}(\.[0-9]{1,6})?")            # `entry_of`
 # greenboot 0.16.4 to 0.16.7 (src/lib/grub.rs GRUB_PATH, set_next_deployment_id, set_fallback; src/lib/handler.rs detect_os_deployment):
 # where it keeps its update trigger, the trigger's two variables, and the mark of an ostree system. image/build/build.sh stops on another
 # greenboot version until a person has read it again (evidence/fixes/boot-counting/).
@@ -1816,9 +1817,16 @@ def missing(p: dict) -> str:
     return own_changes(p["last"], p["good"]) if p["restart"] or p["drop"] else ""
 
 
+def entry_of(d: dict) -> str:
+    """ostree's own name of an entry of the boot menu, CHECKSUM.SERIAL: a kernel parameter puts the same commit there once more, with the next
+    serial. The commit alone where rpm-ostree names no serial."""
+    serial = d.get("serial")
+    return str(d.get("checksum") or "") + (f".{serial}" if type(serial) is int else "")
+
+
 def goes(p: dict) -> str:
-    """The commit of the loaded copy that going back drops, "" when none is loaded: a part of what the person says yes to (D-376)."""
-    return str(p["last"].get("checksum") or "") if p["drop"] else ""
+    """The loaded copy that going back drops, "" when none is loaded: a part of what the person says yes to (D-376)."""
+    return entry_of(p["last"]) if p["drop"] else ""
 
 
 def reply(question: str) -> bool:
@@ -1995,7 +2003,7 @@ def facts() -> dict:
     by = None if p["moves"] else next((e.get("by") or "greenboot" for e in entries if e["digest"] == digest(p["bad"])), None)
     return out | {"back": {"possible": True, "leave": short(p["bad"]), "keep": short(p["good"]), "restart": p["restart"],
                            "drop": p["drop"], "missing": missing(p), "instead": twin(deps), "done": by == "user", "failed": by not in (None, "user"), "digest": digest(p["bad"]),
-                           "checksum": str(p["good"].get("checksum") or ""), "drop_checksum": goes(p)}}
+                           "checksum": entry_of(p["good"]), "drop_checksum": goes(p)}}
 
 
 def show_status() -> int:
@@ -2072,7 +2080,7 @@ def back() -> int:
     if not reply(f"Keep {short(good)} and skip {short(bad)}?"):
         print("Nothing changed.")
         return 1
-    args = ["back-now", digest(bad), str(good.get("checksum") or ""), *filter(None, [goes(p)])]
+    args = ["back-now", digest(bad), entry_of(good), *filter(None, [goes(p)])]
     if os.geteuid() == 0:
         return main([SELF, *args])
     # pkexec asks for the password. It refuses a SHELL that is not in /etc/shells, as the other pkexec calls of `ujust tgos-updates` know.
@@ -2109,7 +2117,7 @@ def count_again(turning_to: dict | None = None) -> None:
         log(4, f"the next starts could not be counted ({exc!r}); the shutdown tries it again")
 
 
-def back_now(bad_digest: str, good_checksum: str, drop_checksum: str = "") -> int:
+def back_now(bad_digest: str, good_entry: str, drop_entry: str = "") -> int:
     """As root: check that nothing changed since the question, then put the good version first (which drops a loaded copy of the bad
     one, by ostree's rule), and note the bad one for the updates."""
     entries = load()
@@ -2118,8 +2126,8 @@ def back_now(bad_digest: str, good_checksum: str, drop_checksum: str = "") -> in
     if isinstance(p, str):
         print(p)
         return 1
-    if digest(p["bad"]) != bad_digest or p["good"].get("checksum") != good_checksum or goes(p) != drop_checksum:
-        if digest(next((d for d in deployments() if d.get("checksum") == good_checksum), None)) in skipped:
+    if digest(p["bad"]) != bad_digest or entry_of(p["good"]) != good_entry or goes(p) != drop_entry:
+        if digest(next((d for d in deployments() if entry_of(d) == good_entry), None)) in skipped:
             print(f"Nothing changed. The version you were asked about is one that updates skip on this PC; only an administrator can read that "
                   f"list. The version to go back to is {name(p['good'])}: run `sudo {SELF} back`.")
             return 1
@@ -2149,8 +2157,7 @@ def back_now(bad_digest: str, good_checksum: str, drop_checksum: str = "") -> in
             return 1
         count_again()
         after_deps = deployments()
-        first = next_start(after_deps) or {}
-        if any(first.get(k) != good.get(k) for k in ("checksum", "serial")) or loaded(after_deps) is not None:
+        if entry_of(next_start(after_deps) or {}) != entry_of(good) or loaded(after_deps) is not None:
             print(f"{name(good)} could not be made the next start. {now_starts()} The list of skipped versions was not changed."
                   + ("" if loaded(after_deps) else f" {MEANWHILE} Run it again."))
             return 1
@@ -2181,7 +2188,7 @@ def main(argv: list[str]) -> int:
     if not ((len(argv) == 2 and argv[1] in ("record", "back", "put-first", "unfinalized", "rest", "status", "arm", "arm-next")) or
             argv[1:] == ["status", "--json"] or argv[1:] in (["offered", "bootc"], ["offered", "rpm-ostree"]) or
             (len(argv) == 3 and argv[1] in ("before", "after") and re.fullmatch(r"[A-Za-z0-9_.@-]{1,64}", unit)) or
-            (len(argv) in (4, 5) and argv[1] == "back-now" and DIGEST.fullmatch(argv[2]) and all(CHECKSUM.fullmatch(a) for a in argv[3:]))):
+            (len(argv) in (4, 5) and argv[1] == "back-now" and DIGEST.fullmatch(argv[2]) and all(ENTRY.fullmatch(a) for a in argv[3:]))):
         print(f"usage: {Path(argv[0]).name} record | before UNIT | offered bootc | offered rpm-ostree | after UNIT | unfinalized | rest | arm | arm-next | back | put-first | status [--json]", file=sys.stderr)
         return 2
     if argv[1] == "back-now" and os.geteuid() != 0:

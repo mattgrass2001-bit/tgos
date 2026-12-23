@@ -4,9 +4,9 @@ Everything comes from one program of the image, /usr/libexec/tgos/tgos-failed-up
 
 * `tgos-failed-updates status --json` runs as the desktop user, only reads, and says what `ujust tgos-updates status` says, plus
   what `back` would do. Nothing is worked out here.
-* `pkexec tgos-failed-updates back-now DIGEST CHECKSUM [CHECKSUM]` (polkit action org.tgos.updates.back, an administrator's password) is
+* `pkexec tgos-failed-updates back-now DIGEST ENTRY [ENTRY]` (polkit action org.tgos.updates.back, an administrator's password) is
   what `ujust tgos-updates back` runs after its question. The program plans again as root and does nothing if the two versions, or the
-  loaded copy that goes (the last word), are not the ones of the question.
+  loaded copy that goes (the last word), are not the ones of the question. ENTRY is ostree's name CHECKSUM.SERIAL, "checksum" below.
 * `systemctl reboot`, as the desktop user: logind says whether that user may.
 """
 from __future__ import annotations
@@ -22,7 +22,7 @@ STATUS_COMMAND = [PROGRAM, "status", "--json"]
 RESTART_COMMAND = ["/usr/bin/systemctl", "reboot"]
 STATUS_FORMAT = "tgos-updates-status/1"          # tgos-failed-updates, STATUS_FORMAT
 DIGEST = re.compile(r"sha256:[0-9a-f]{64}")
-CHECKSUM = re.compile(r"[0-9a-f]{64}")
+CHECKSUM = re.compile(r"[0-9a-f]{64}(\.[0-9]{1,6})?")           # ostree's name of an entry of the boot menu: the commit and its serial
 RELEASE = re.compile(r"TGOS (\d+\.\d+\.\d+)")
 PROJECT = "https://github.com/mattgrass2001-bit/tgos"
 HELP_URL = f"{PROJECT}/blob/main/docs/when-something-goes-wrong.md"
