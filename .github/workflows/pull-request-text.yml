@@ -3,7 +3,7 @@ name: Pull request text
 # A pull request's title and text must not link to a chat with an AI tool or carry its id (CONTRIBUTING.md, rule 4): nobody but the chat's owner can open it.
 # Correct the text, and this check runs again by itself. It has no secrets, and it runs nothing from the text: the text is only read.
 # The commit messages get a warning and not a failure: a pushed message can only be changed by rewriting the branch. Merge such a pull request with "squash"
-# and a commit message of your own, because GitHub's suggested one repeats every message.
+# and a commit message of your own, because GitHub's suggested one repeats every message. GitHub gives the first 250 commits of a pull request.
 on:
   pull_request:
     types: [opened, edited, reopened, synchronize]
@@ -39,7 +39,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           NUMBER: ${{ github.event.pull_request.number }}
         run: |
-          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$NUMBER/commits?per_page=100" --jq '.[].commit.message' >"$RUNNER_TEMP/messages"
+          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$NUMBER/commits?per_page=100" --jq '.[].commit.message' >"$RUNNER_TEMP/messages" || {
+            echo "::warning::The commit messages could not be read."
+            exit 0
+          }
           python3 -I tools/chatlinks.py text <"$RUNNER_TEMP/messages" || {
             echo "::warning::Commit messages of this pull request link to a chat (CONTRIBUTING.md, rule 4). Merge it with squash and a commit message of your own."
           }

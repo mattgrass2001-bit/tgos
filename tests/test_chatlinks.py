@@ -4,6 +4,7 @@ The ids below are made up. They are put together here, so that this file holds n
 of a pull request; that workflow's own steps run on GitHub only."""
 from __future__ import annotations
 
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -27,10 +28,16 @@ def run(*args: str, text: str = "") -> subprocess.CompletedProcess:
     f"_Requested by **somebody** · [project thread](https://claude.ai/code/project/{PROJECT}?thread={THREAD})_",
     "https://claude.ai/" + "chat/1b2c3d4e-0000-4000-8000-000000000000",
     "https://claude.ai/" + "share/1b2c3d4e-0000-4000-8000-000000000000",
-    f"as said in {THREAD}.", PROJECT, SESSION, "cse_" + MADE_UP])
+    "https://Claude.ai/" + "chat/1b2c3d4e-0000-4000-8000-000000000000", "https%3A%2F%2Fclaude.ai%2F" + "chat%2F1b2c3d4e-0000-4000-8000-000000000000",
+    "Claude-Session: a word", f"as said in {THREAD}.", f"_{SESSION}_", SESSION.replace("_", "\\_"), PROJECT, SESSION, "cse_" + MADE_UP])
 def test_a_link_or_an_id_is_found_with_its_line(line):
     r = run("text", text=f"A title\n\n{line}\n")
     assert r.returncode == 1 and "line 3: " in r.stdout and not r.stdout.endswith("\n0 links or ids of chats\n"), (r.stdout, r.stderr)
+
+
+def test_many_places_are_numbered_fast():
+    r = run("text", text=f"{SESSION}\n" * 100_000)
+    assert r.returncode == 1 and r.stdout.splitlines()[-2:] == [f"line 100000: {SESSION}", "100000 links or ids of chats"]
 
 
 @pytest.mark.parametrize("line", [
@@ -42,16 +49,46 @@ def test_the_name_of_the_tool_and_other_words_may_stay(line):
     assert (r.returncode, r.stdout) == (0, "0 links or ids of chats\n"), r.stderr
 
 
-def test_files_and_their_names_are_read_and_git_is_not(tmp_path):
-    (tmp_path / ".git").mkdir()
+def a_folder(root: Path) -> list[str]:
+    (root / "sub").mkdir()
+    (root / "sub" / "picture.bin").write_bytes(b"\x00\xff\n" + SESSION.encode() + b"\x00")
+    (root / "utf16.txt").write_bytes(f"one\ntwo\n{PROJECT}\n".encode("utf-16"))
+    (root / f"{THREAD}.txt").write_text("nothing\n")
+    (root / "gone").symlink_to("nowhere/" + SESSION)
+    return [f"{THREAD}.txt, in its name: {THREAD}", f"gone, line 1: {SESSION}", f"sub/picture.bin, line 2: {SESSION}", f"utf16.txt, line 3: {PROJECT}",
+            "4 links or ids of chats"]
+
+
+def test_files_names_and_where_a_link_points_to_are_read_and_the_git_folder_is_not(tmp_path):
+    said = a_folder(tmp_path)
+    (tmp_path / ".git").mkdir()                                    # not a real checkout: the files are found without git
     (tmp_path / ".git" / "log").write_text(SESSION)
-    (tmp_path / "sub").mkdir()
-    (tmp_path / "sub" / "picture.bin").write_bytes(b"\x00\xff\n" + SESSION.encode() + b"\x00")
-    (tmp_path / f"{THREAD}.txt").write_text("nothing\n")
-    (tmp_path / "gone").symlink_to("nowhere")
     r = run("files", str(tmp_path))
-    assert r.returncode == 1
-    assert r.stdout.splitlines() == [f"{THREAD}.txt, in its name: {THREAD}", f"sub/picture.bin, line 2: {SESSION}", "2 links or ids of chats"]
+    assert (r.returncode, r.stdout.splitlines()) == (1, said), r.stderr
+
+
+@pytest.mark.skipif(not shutil.which("git"), reason="git is not installed")
+def test_in_a_checkout_only_what_git_has_or_would_add_is_read(tmp_path):
+    said = a_folder(tmp_path)
+    (tmp_path / ".gitignore").write_text("notes\n")
+    (tmp_path / "notes").write_text(SESSION)
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    r = run("files", str(tmp_path))
+    assert (r.returncode, r.stdout.splitlines()) == (1, said), r.stderr
+
+
+def test_a_link_to_a_file_outside_is_not_followed(tmp_path):
+    (tmp_path / "outside").write_text(SESSION)
+    (tmp_path / "root").mkdir()
+    (tmp_path / "root" / "link").symlink_to("../outside")
+    assert run("files", str(tmp_path / "root")).returncode == 0
+
+
+def test_a_file_that_was_not_read_is_not_a_pass(tmp_path):
+    with open(tmp_path / "big", "wb") as f:
+        f.truncate((64 << 20) + 1)
+    r = run("files", str(tmp_path))
+    assert (r.returncode, r.stdout) == (1, "big: not read (over 64 MiB)\n0 links or ids of chats\n")
 
 
 def test_a_wrong_call_is_not_a_pass(tmp_path):
