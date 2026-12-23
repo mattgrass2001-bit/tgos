@@ -198,7 +198,7 @@ class Proof:
         if command == "sudo cat /run/log/systemd/tpm2-measure.log":
             return 0, "".join("\x1e" + json.dumps({"pcr": 11, "digests": [{"hashAlg": "sha256", "digest": ec.sha256(w)}], "content": {"string": w}}) + "\n" for w in self.words()).strip()
         if command.startswith("sed -n 's/^Cap"):
-            return 0, "\n".join(["0000000000000000", self.init_cap] * 2 + ["0000000000000000", self.helper_cap])
+            return 0, "\n".join(["0000000000000000", self.init_cap] * 2 + ["0000000000000000", self.helper_cap if "; sudo cut " in command else "cut: Permission denied"])
         if "-m tgos status --json" in command:
             return 3, json.dumps({"checks": [{"id": i, "status": self.here[self.package], "detail": self.said} for i in ("K-11", "K-13")]})
         if command.startswith("sudo lsinitrd -f "):

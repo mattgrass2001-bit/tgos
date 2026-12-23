@@ -30,6 +30,18 @@ start ended before it had a journal. When asked, it answers the N-th measurement
 - A start whose command line lacks `systemd.import_credentials=no`. K-11 and K-13 do not pass there ([D-261](../../../../docs/decisions.md#d-261), point 5).
 - That the running system is still the one that was measured: nothing looks at that after the start.
 
+## Review
+
+An agent that did not write the change read it and planted faults. What it found, and what was done:
+
+- **A start whose command line lacks `systemd.import_credentials=no` could be believed**, although the firmware's tables, or a VM's host, can give such a start's initrd units of its own (KI-146). On paper only: it was not tried. K-11 and K-13 ask for the word now ([D-261](../../../../docs/decisions.md#d-261), point 5).
+- `tgos status` read the added packages of the deployment that the boot menu names, which after a rollback is not the one that runs. It finds the running one by its device and inode now (`booted_deployment()`), and counts kernel modules that were installed or replaced with the packages.
+- Of 24 faults planted in the lab case 19 went unnoticed, because its stand-in could only be right or very wrong. The stand-in can be wrong in 24 ways now, each at one check, and of 26 faults planted afterwards all were noticed.
+- The case did not look at a start before the files have fs-verity, nor at the fourth word of the initrd. Both were added.
+- The decision had not said that a mark cannot be taken back, and gave a reason about digests of added packages that nobody had checked. Both are repaired.
+
+The first run of the case in the two VMs failed four checks that were wrong themselves: the case lost the first record of systemd's log, because Python takes the sign between two records for white space. The numbers above are from the run after the repairs.
+
 ## Files
 
 - [vm/desktop.txt](vm/desktop.txt), [vm/nvidia.txt](vm/nvidia.txt): what the case printed.

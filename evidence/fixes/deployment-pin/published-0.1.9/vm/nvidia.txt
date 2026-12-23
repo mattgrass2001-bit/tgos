@@ -1,0 +1,129 @@
+what-a-protected-start-proves: cases of the release criteria. VIRTUAL. 2026-12-23 00:00:04Z, seed 1797983962, 0d6c423a5fc7e795a4da0c11c6b3edb70ee333d1
++++ ok: tgos-dev: tgos attest: exit 3
+K-10 pass (measured): The kernel (PCR 4 Authenticode b063c38eeef0b281...) and its initrd (PCR 9, directly after the kernel file #88, nothing after them) are those of tgos-nvidia 7.3.6-ogc4.1.fc45.x86_64 (0.1.9), as published in boot-files.json (8 entries, SHA-256 0cf6650905474cd0...).
+K-11 fail (measured): the deployment is mounted as composefs without fs-verity, so its files are not checked when they are read. Shown, not counted (D-121).
+K-13 pass (measured): In PCR 11, before leave-initrd, the published initrd measured lockdown integrity, security modules lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm, sig_enforce Y, kexec_load_disabled 1, 1 IOMMU(s) with groups 6 DMA, and PCI devices without a group: none; kernel 7.3.6-ogc4.1.fc45.x86_64, memory encryption flags 0, identity groups' devices (vendor.class.bridge.iommu.removable.driver.drm): none. These states hold for the rest of the start: lockdown only rises, the security modules are fixed at boot, signatures stay enforced, kexec stays disabled, and D-129's lock keeps every process from changing a group's type. A device that appears later is not covered: its group gets the type the kernel and the IOMMU driver choose then. Shown, not counted (D-180).
++++ ok: a start before the files have fs-verity: K-11 is "fail" at the verifier ({'K-10': 'pass', 'K-11': 'fail', 'K-13': 'pass'})
+--- Starting tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+tgos-verity-migrate: ex-integrity.fsverity = maybe (was unset)
+tgos-verity-migrate: fs-verity switched on for 172300 objects without the sysroot lock (0 had it, 17461 skipped, 0 left without)
+tgos-verity-migrate: the walk synced its filesystem 64 times in 118.5 s (63 for its own 64 MiB, 0 for the system's Dirty, 1 at its end)
+tgos-verity-migrate: ostree admin post-copy (fs-verity for any object still without it, then for each composefs image)
+tgos-verity-migrate: every file of e0dceb80d596 has fs-verity: marked
+tgos-verity-migrate: done; the next protected start mounts the deployment with fs-verity required
+tgos-verity-migrate.service: Deactivated successfully.
+tgos-verity-migrate.service: Consumed 1min 2.615s CPU time over 4min 6.859s wall clock time, 512.6M memory peak.
+--- 0 of 172300 files of the repository have no fs-verity; ostree's setting: maybe
+e0dceb80d596.0: the image has fs-verity: True, the mark: True, files of it without fs-verity: 0 []
+State: idle
+BootedDeployment:
+* ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable
+                   Digest: sha256:90dea79ce647222cec51689e31008bd5eb5676207f88a5756dde6601075758bb
+                  Version: 45.20261207-tgos.0.1.9 (2026-12-07T04:44:02Z)
+601814d22701b76c46a554d2daa2f289dcbc1054fdeca1ba274e69655ba91e9d  /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img
++++ ok: the initrd holds the image's tgos-measure-deployment.sh: ['917efa17e5e504982ace36eff9cc3336ddc8d30bb693c12ffe89a6e341f37a39', '917efa17e5e504982ace36eff9cc3336ddc8d30bb693c12ffe89a6e341f37a39']
++++ ok: the initrd holds the image's tgos-measure-deployment.service: ['5407372e5a9309018d6c176937e55ec6184fb2277415771fa039369d194c42f1', '5407372e5a9309018d6c176937e55ec6184fb2277415771fa039369d194c42f1']
++++ ok: the initrd holds the image's tgos-rawio-lock.sh: ['47067bab659d376d12bb2cabd41c549fb658e510a7ab6bb7c23f90a69eabb4c3', '47067bab659d376d12bb2cabd41c549fb658e510a7ab6bb7c23f90a69eabb4c3']
++++ ok: the initrd holds the image's tgos-pcrphase-initrd.conf: ['4f411ba81baa10cb9f8b2e027d3812a8e7bbfe33df90778c5d9c853bb34a6fcf', '4f411ba81baa10cb9f8b2e027d3812a8e7bbfe33df90778c5d9c853bb34a6fcf']
+systemd's log of PCR 11:
+  51e6b92f405d1f98 enter-initrd
+  3b36b65c2f848b5a tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=1;groups=DMA:6;no_group=none;kernel=7.3.6-ogc4.1.fc45.x86_64;mem_encrypt=0;identity=none
+  ed9bb96598414b8e tgos-deployment:composefs-verity:cfs-sha256:190b201c304165c13f179ad3c483993c96170316862aa1a04960a0ef6307e1c4
+  3be261aff7db92bf leave-initrd
+  730bb5a583ba880c sysinit
+  b24d6d33736ecd56 ready
++++ ok: an ordinary start measures the barrier, its security state, its deployment and the barrier again
++++ ok: and the TPM was given these words, in this order, and no other
++++ FAILED: neither the system's init nor the kernel's helpers have CAP_SYS_RAWIO (D-129): 0000000000000000 000001fffffdffff 000001fffffdffff 000001fffffdffff 0000000000000000 cut: /proc/sys/kernel/usermodehelper/bset: Permission denied
++++ ok: tgos-dev: tgos attest: exit 3
+K-10 pass (measured): The kernel (PCR 4 Authenticode b063c38eeef0b281...) and its initrd (PCR 9, directly after the kernel file #88, nothing after them) are those of tgos-nvidia 7.3.6-ogc4.1.fc45.x86_64 (0.1.9), as published in boot-files.json (8 entries, SHA-256 0cf6650905474cd0...).
+K-11 pass (measured): Between enter-initrd and leave-initrd in PCR 11, the published initrd reported that it mounted the deployment 190b201c304165c1... (SHA-256 of its .ostree.cfs) with fs-verity required; deployments.json (2 entries, SHA-256 cfc205181f28de56...) names it as tgos-nvidia (0.1.9). Nothing after the boot checks that the running root is still that deployment. Shown, not counted (D-121).
+K-13 pass (measured): In PCR 11, before leave-initrd, the published initrd measured lockdown integrity, security modules lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm, sig_enforce Y, kexec_load_disabled 1, 1 IOMMU(s) with groups 6 DMA, and PCI devices without a group: none; kernel 7.3.6-ogc4.1.fc45.x86_64, memory encryption flags 0, identity groups' devices (vendor.class.bridge.iommu.removable.driver.drm): none. These states hold for the rest of the start: lockdown only rises, the security modules are fixed at boot, signatures stay enforced, kexec stays disabled, and D-129's lock keeps every process from changing a group's type. A device that appears later is not covered: its group gets the type the kernel and the IOMMU driver choose then. Shown, not counted (D-180).
++++ ok: an ordinary start: K-11 is "pass" at the verifier ({'K-10': 'pass', 'K-11': 'pass', 'K-13': 'pass'})
++++ ok: the verifier's list names this kernel and initrd
+on the PC itself: K-11 pass: Between enter-initrd and leave-initrd in PCR 11, the published initrd reported that it mounted the deployment 190b201c304165c1... (SHA-256 of its .ostree.cfs) with fs-verity required; deployments.json (2 entries, SHA-256 cfc205181f28de56...) + 1 installed deployment list(s) (2 entries in all) names it as tgos-nvidia (0.1.9). Nothing after the boot checks that the running root is still that deployment. Read from this PC's own lists, which root can change, as every local check trusts root. Shown, not counted (D-121).
+on the PC itself: K-13 pass: In PCR 11, before leave-initrd, the published initrd measured lockdown integrity, security modules lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm, sig_enforce Y, kexec_load_disabled 1, 1 IOMMU(s) with groups 6 DMA, and PCI devices without a group: none; kernel 7.3.6-ogc4.1.fc45.x86_64, memory encryption flags 0, identity groups' devices (vendor.class.bridge.iommu.removable.driver.drm): none. These states hold for the rest of the start: lockdown only rises, the security modules are fixed at boot, signatures stay enforced, kexec stays disabled, and D-129's lock keeps every process from changing a group's type. A device that appears later is not covered: its group gets the type the kernel and the IOMMU driver choose then. Shown, not counted (D-180).
++++ ok: and it is "pass" on the PC itself with the same lists
++++ ok: one bit of /usr/share/licenses/7zip-standalone/License.txt is changed, without fs-verity: whoever reads it gets an error (cat: /usr/share/licenses/7zip-standalone/License.txt: Input/output error)
++++ ok: one bit of /usr/share/licenses/7zip-standalone/copying.txt is changed, with fs-verity of its own: whoever reads it gets an error (cat: /usr/share/licenses/7zip-standalone/copying.txt: Input/output error)
++++ ok: tgos-dev: tgos attest: exit 3
+K-10 pass (measured): The kernel (PCR 4 Authenticode b063c38eeef0b281...) and its initrd (PCR 9, directly after the kernel file #88, nothing after them) are those of tgos-nvidia 7.3.6-ogc4.1.fc45.x86_64 (0.1.9), as published in boot-files.json (8 entries, SHA-256 0cf6650905474cd0...).
+K-11 pass (measured): Between enter-initrd and leave-initrd in PCR 11, the published initrd reported that it mounted the deployment 190b201c304165c1... (SHA-256 of its .ostree.cfs) with fs-verity required; deployments.json (2 entries, SHA-256 cfc205181f28de56...) names it as tgos-nvidia (0.1.9). Nothing after the boot checks that the running root is still that deployment. Shown, not counted (D-121).
+K-13 pass (measured): In PCR 11, before leave-initrd, the published initrd measured lockdown integrity, security modules lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm, sig_enforce Y, kexec_load_disabled 1, 1 IOMMU(s) with groups 6 DMA, and PCI devices without a group: none; kernel 7.3.6-ogc4.1.fc45.x86_64, memory encryption flags 0, identity groups' devices (vendor.class.bridge.iommu.removable.driver.drm): none. These states hold for the rest of the start: lockdown only rises, the security modules are fixed at boot, signatures stay enforced, kexec stays disabled, and D-129's lock keeps every process from changing a group's type. A device that appears later is not covered: its group gets the type the kernel and the IOMMU driver choose then. Shown, not counted (D-180).
++++ ok: what was measured is still the published system: the changed files are not part of what runs: K-11 is "pass" at the verifier ({'K-10': 'pass', 'K-11': 'pass', 'K-13': 'pass'})
+start 1: 51e6b92f405d1f98; 3b36b65c2f848b5a; 84d400dcc61583e7
+start 2: 51e6b92f405d1f98; 3b36b65c2f848b5a; 84d400dcc61583e7
+start 3: (nothing)
++++ ok: one bit of the system's init is changed: the PC started again by itself, twice (2 starts ended)
++++ ok: one bit of the system's init is changed, start 1: PCR 11 was given 3 words, and nothing after the last one
++++ ok: one bit of the system's init is changed, start 2: PCR 11 was given 3 words, and nothing after the last one
++++ ok: one bit of the system's init is changed: its system was not reached
+start 1: 51e6b92f405d1f98; 3b36b65c2f848b5a; 84d400dcc61583e7
+start 2: 51e6b92f405d1f98; 3b36b65c2f848b5a; 84d400dcc61583e7
+start 3: (nothing)
++++ ok: the system's init is gone: the PC started again by itself, twice (2 starts ended)
++++ ok: the system's init is gone, start 1: PCR 11 was given 3 words, and nothing after the last one
++++ ok: the system's init is gone, start 2: PCR 11 was given 3 words, and nothing after the last one
++++ ok: the system's init is gone: its system was not reached
+start 1: 51e6b92f405d1f98 REFUSED
+start 2: 51e6b92f405d1f98 REFUSED
+start 3: (nothing)
++++ ok: the TPM refuses the word for the start of the initrd: the PC started again by itself, twice (2 starts ended)
++++ ok: the TPM refuses the word for the start of the initrd, start 1: PCR 11 was given 1 words, and nothing after the refused one
++++ ok: the TPM refuses the word for the start of the initrd, start 2: PCR 11 was given 1 words, and nothing after the refused one
++++ ok: the TPM refuses the word for the start of the initrd: its system was not reached
+start 1: 51e6b92f405d1f98; 3b36b65c2f848b5a REFUSED
+start 2: 51e6b92f405d1f98; 3b36b65c2f848b5a REFUSED
+start 3: (nothing)
++++ ok: the TPM refuses the word for the security state: the PC started again by itself, twice (2 starts ended)
++++ ok: the TPM refuses the word for the security state, start 1: PCR 11 was given 2 words, and nothing after the refused one
++++ ok: the TPM refuses the word for the security state, start 2: PCR 11 was given 2 words, and nothing after the refused one
++++ ok: the TPM refuses the word for the security state: its system was not reached
+start 1: 51e6b92f405d1f98; 3b36b65c2f848b5a; ed9bb96598414b8e REFUSED
+start 2: 51e6b92f405d1f98; 3b36b65c2f848b5a; ed9bb96598414b8e REFUSED
+start 3: (nothing)
++++ ok: the TPM refuses the word for the deployment: the PC started again by itself, twice (2 starts ended)
++++ ok: the TPM refuses the word for the deployment, start 1: PCR 11 was given 3 words, and nothing after the refused one
++++ ok: the TPM refuses the word for the deployment, start 2: PCR 11 was given 3 words, and nothing after the refused one
++++ ok: the TPM refuses the word for the deployment: its system was not reached
+start 1: 51e6b92f405d1f98; 3b36b65c2f848b5a; ed9bb96598414b8e; 3be261aff7db92bf REFUSED
+start 2: 51e6b92f405d1f98; 3b36b65c2f848b5a; ed9bb96598414b8e; 3be261aff7db92bf REFUSED
+start 3: (nothing)
++++ ok: the TPM refuses the word for the end of the initrd: the PC started again by itself, twice (2 starts ended)
++++ ok: the TPM refuses the word for the end of the initrd, start 1: PCR 11 was given 4 words, and nothing after the refused one
++++ ok: the TPM refuses the word for the end of the initrd, start 2: PCR 11 was given 4 words, and nothing after the refused one
++++ ok: the TPM refuses the word for the end of the initrd: its system was not reached
++++ ok: an added package: nning systemd-sysusers...done
+Running pre scripts...done
+Running post scripts...done
+Running posttrans scripts...done
+Writing rpmdb...done
+Writing OSTree commit...done
+Staging deployment...done
+Added:
+  cowsay-3.8.4-6.fc45.noarch
+Changes queued for next boot. Run "systemctl reboot" to start a reboot
+--- Starting tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+tgos-verity-migrate: the files of every deployment have fs-verity already
+tgos-verity-migrate.service: Deactivated successfully.
++++ ok: tgos-dev: tgos attest: exit 3
+K-10 pass (measured): The kernel (PCR 4 Authenticode b063c38eeef0b281...) and its initrd (PCR 9, directly after the kernel file #94, nothing after them) are those of tgos-nvidia 7.3.6-ogc4.1.fc45.x86_64 (0.1.9), as published in boot-files.json (8 entries, SHA-256 0cf6650905474cd0...).
+K-11 fail (measured): no published list names the deployment ead93172ea5b3211... (deployments.json (2 entries, SHA-256 cfc205181f28de56...)). Shown, not counted (D-121).
+K-13 pass (measured): In PCR 11, before leave-initrd, the published initrd measured lockdown integrity, security modules lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm, sig_enforce Y, kexec_load_disabled 1, 1 IOMMU(s) with groups 6 DMA, and PCI devices without a group: none; kernel 7.3.6-ogc4.1.fc45.x86_64, memory encryption flags 0, identity groups' devices (vendor.class.bridge.iommu.removable.driver.drm): none. These states hold for the rest of the start: lockdown only rises, the security modules are fixed at boot, signatures stay enforced, kexec stays disabled, and D-129's lock keeps every process from changing a group's type. A device that appears later is not covered: its group gets the type the kernel and the IOMMU driver choose then. Shown, not counted (D-180).
++++ ok: a PC with an added package (D-261): K-11 is "fail" at the verifier ({'K-10': 'pass', 'K-11': 'fail', 'K-13': 'pass'})
+on the PC itself: K-11 unknown: no published list names the deployment ead93172ea5b3211... (deployments.json (2 entries, SHA-256 cfc205181f28de56...) + 2 installed deployment list(s) (2 entries in all)). This system has 1 added package: rpm-ostree built it on this PC, and no published list can name it. Programs installed as Flatpaks or with Homebrew leave the system as it was published (D-261). Shown, not counted (D-121).
+on the PC itself: K-13 pass: In PCR 11, before leave-initrd, the published initrd measured lockdown integrity, security modules lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm, sig_enforce Y, kexec_load_disabled 1, 1 IOMMU(s) with groups 6 DMA, and PCI devices without a group: none; kernel 7.3.6-ogc4.1.fc45.x86_64, memory encryption flags 0, identity groups' devices (vendor.class.bridge.iommu.removable.driver.drm): none. These states hold for the rest of the start: lockdown only rises, the security modules are fixed at boot, signatures stay enforced, kexec stays disabled, and D-129's lock keeps every process from changing a group's type. A device that appears later is not covered: its group gets the type the kernel and the IOMMU driver choose then. Shown, not counted (D-180).
++++ ok: and on the PC itself it is "unknown" and names the reason
++++ ok: the package is taken out again
+--- Starting tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+tgos-verity-migrate: the files of every deployment have fs-verity already
+tgos-verity-migrate.service: Deactivated successfully.
++++ ok: tgos-dev: tgos attest: exit 3
+K-10 pass (measured): The kernel (PCR 4 Authenticode b063c38eeef0b281...) and its initrd (PCR 9, directly after the kernel file #94, nothing after them) are those of tgos-nvidia 7.3.6-ogc4.1.fc45.x86_64 (0.1.9), as published in boot-files.json (8 entries, SHA-256 0cf6650905474cd0...).
+K-11 pass (measured): Between enter-initrd and leave-initrd in PCR 11, the published initrd reported that it mounted the deployment 190b201c304165c1... (SHA-256 of its .ostree.cfs) with fs-verity required; deployments.json (2 entries, SHA-256 cfc205181f28de56...) names it as tgos-nvidia (0.1.9). Nothing after the boot checks that the running root is still that deployment. Shown, not counted (D-121).
+K-13 pass (measured): In PCR 11, before leave-initrd, the published initrd measured lockdown integrity, security modules lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm, sig_enforce Y, kexec_load_disabled 1, 1 IOMMU(s) with groups 6 DMA, and PCI devices without a group: none; kernel 7.3.6-ogc4.1.fc45.x86_64, memory encryption flags 0, identity groups' devices (vendor.class.bridge.iommu.removable.driver.drm): none. These states hold for the rest of the start: lockdown only rises, the security modules are fixed at boot, signatures stay enforced, kexec stays disabled, and D-129's lock keeps every process from changing a group's type. A device that appears later is not covered: its group gets the type the kernel and the IOMMU driver choose then. Shown, not counted (D-180).
++++ ok: the same PC without the package: K-11 is "pass" at the verifier ({'K-10': 'pass', 'K-11': 'pass', 'K-13': 'pass'})
+RESULT: FAIL (47 checks passed, 1 failed)
