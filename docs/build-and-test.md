@@ -796,6 +796,17 @@ build. Four of its findings need a person, because the build passes with them (E
 - A new program under "programs that run with more rights than the person who starts them": the build stops until somebody has read it and put it on the list in `image/build/root-programs.py` ([D-231](decisions.md#d-231)).
 - The change logs of the kernel between the two versions, for faults that came as well as for those that went ([KI-276](known-issues.md)). Bazzite's kernel is not the kernel project's:
   a change that is missing in the change log may be in Bazzite's kernel all the same ([KI-191](known-issues.md)).
+- `flaws.txt`, the published flaws of both kernels by the kernel project's CVE records: how many the new kernel repairs, which it still has, which came with it, and in which part of the kernel each one sits
+  (E-541). Begin with the group "programs", and with parts that a program without root can make the kernel load. A module that few people need can be closed ([D-221](decisions.md#d-221)).
+
+The same for any unpacked base, and for a question between two releases, such as how much a waiting kernel update would repair, without a comparison:
+
+```
+git clone --depth 1 https://git.kernel.org/pub/scm/linux/security/vulns.git RECORDS
+python3 -I tools/kernel-flaws.py --records RECORDS --base ROOT --closed image/files/usr/lib/modprobe.d --other 7.3.10
+```
+
+It finds the parts by the kernel's own build files, which Bazzite's image holds in `/usr/src/kernels`. It goes by the version's number, so a fix that Fedora or Bazzite took in early still counts as open, and a flaw without a CVE is not there at all.
 
 When the driver for Fanatec wheels comes back, `udev-check.py` will stop at two lines of `71-fanatec.rules`: read them, then add them to its list.
 
