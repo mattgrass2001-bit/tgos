@@ -2166,9 +2166,10 @@ if not looks:
 FOR_UDEVD, FOR_EMERGENCY, FOR_SYSTEMD, FOR_THE_TPM = "/usr/lib64/libblkid.so.1", "/usr/lib/systemd/system/emergency.service", "/usr/lib/udev/rules.d/99-systemd.rules", "/usr/lib/systemd/systemd-pcrextend"
 # How the update's start goes on when it requires fs-verity, in the build of E-413 (`how_it_ended`), and whether it waits for /dev/zram0; what the walk had reached; and the files that are given or
 # taken fs-verity. The names of the six files are b524..., a8cf..., ed24..., ec42..., c5f1... and f265... there. At b8 each start takes as long as at c0, but the console names no wait.
-UPDATE_RUNS, OLDER_RUNS, NO_END = "the update runs", "the version before runs", "neither login nor emergency shell"
-STOPPED_WALKS = ((OLDER_RUNS, True, "c0", "with"), (OLDER_RUNS, False, "b8", "with"), (OLDER_RUNS, False, "f0", "with"), (OLDER_RUNS, True, "e0", "with"), (OLDER_RUNS, True, "d0", "with"),
-                 ("Kernel panic", False, "b0", "with"), (OLDER_RUNS, True, "c0", "with", FOR_SYSTEMD), (OLDER_RUNS, False, "80", "with"), (UPDATE_RUNS, False, "fe", "with"))
+# At fe the login comes, but rpm-ostree cannot answer any more, so nobody says which version it is.
+UPDATE_RUNS, OLDER_RUNS, NO_END, NOT_SAID = "the update runs", "the version before runs", "neither login nor emergency shell", "rpm-ostree does not say which version runs"
+STOPPED_WALKS = ((f"a login, but {NOT_SAID}", False, "fe", "with"), (OLDER_RUNS, True, "c0", "with"), (OLDER_RUNS, False, "b8", "with"), (OLDER_RUNS, False, "f0", "with"), (OLDER_RUNS, True, "e0", "with"), (OLDER_RUNS, True, "d0", "with"),
+                 ("Kernel panic", False, "b0", "with"), (OLDER_RUNS, True, "c0", "with", FOR_SYSTEMD), (OLDER_RUNS, False, "80", "with"))
 SINGLE_FILES = ((NO_END, True, "g", "without", FOR_UDEVD, FOR_EMERGENCY), (EMERGENCY, True, "g", "without", FOR_SYSTEMD), (EMERGENCY, False, "g", "without", FOR_UDEVD),
                 (OLDER_RUNS, False, "g", "without", FOR_THE_TPM), (UPDATE_RUNS, False, "g", "with"))
 PAUSED_WALKS = 0.75, 0.4, 0.72, 0.9, 0.76, 0.6
@@ -2183,12 +2184,19 @@ def waits(said: str) -> bool:
     return any("zram0" in device and int(seconds) >= 60 * SLOWER for device, seconds in re.findall(r"(\S+) (\d+) s(?:,|$)", said.partition("waited for: ")[2]))
 
 
+def which_runs(v: Edge) -> str:
+    try:
+        return v.names()
+    except Failed:
+        return NOT_SAID
+
+
 def how_it_ended(v: Edge, said: str) -> str:
     """A PC whose update cannot start goes back to the version before after a few starts, and that comes to a login too: so it is asked which one runs."""
     if not said.startswith("login"):
         return said.partition(" after ")[0]
     v.up()
-    now = v.names().split(" | ")[0]
+    now = which_runs(v).split(" | ")[0]
     return UPDATE_RUNS if now == "*good" and ", at start" not in said else OLDER_RUNS if now.startswith("*") and now != "*good" and ", at start" in said else f"a login, but {now}"
 
 
@@ -2244,7 +2252,7 @@ def what_the_console_says_of_it(v: Edge, most: int) -> None:
 
 def what_the_pc_says_of_it(v: Edge) -> None:
     if v.ssh("true", 15)[0] == 0:
-        v.r.say(f"--- the version that runs: {v.names()}")
+        v.r.say(f"--- the version that runs: {which_runs(v)}")
         v.r.say("--- " + v.out("cat /proc/swaps; systemctl show -P ActiveState dev-zram0.device"))
         v.r.say("--- " + v.out("journalctl -b -o short-monotonic --no-hostname --no-pager | grep -iE 'zram|fs-verity|rules file|Input/output' | cut -c1-300 | head -40"))
 

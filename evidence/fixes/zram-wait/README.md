@@ -24,15 +24,17 @@ the times in the logs both updates were loaded while `tgos-verity-migrate` went 
    files' names in ostree's store. The names are hashes, so the order is the same on every PC, but it has nothing to do with what a file is for: an important library can come near the end. A
    restart stops the walk.
 2. An update that was loaded meanwhile then required fs-verity for every file. A file without it cannot be opened: "Input/output error".
-3. `libblkid.so.1` is such a file. Its name begins with `ed24` in this build, so it comes late. `libmount.so.1` needs it (`readelf -d`), and systemd loads `libmount` when it sets up a service's own view of the
-   file system. When that fails, it answers "Operation not supported" **(read** in systemd 262.2: `dlopen_verbose()` in `src/basic/dlfcn-util.c`, reached from `src/core/namespace.c` through
-   `src/shared/mount-util.c` and `libmount-util.c`**)**.
-4. `systemd-udevd.service` has such a view (`PrivateMounts=yes`, `ProtectHostname=yes`). Seen on the console, four times in a row, then systemd gives up:
+3. `libblkid.so.1` is such a file. Its name begins with `ed24` in this build, so it comes late. `libmount.so.1` needs it, and systemd loads `libmount` to look at mounts and to change them. Seen on the console at
+   the end of such a start: `Shared library 'libmount.so.1' is not available: libblkid.so.1: cannot open shared object file: Input/output error`. systemd then answers "Operation not supported"
+   **(read** in systemd 262.2: `dlopen_verbose()` in `src/basic/dlfcn-util.c`, reached from `src/core/namespace.c` through `src/shared/mount-util.c` and `libmount-util.c`**)**.
+4. `systemd-udevd.service` gets its own view of the file system (`PrivateMounts=yes`, `ProtectHostname=yes`), and for that systemd needs `libmount`. Seen on the console, four times in a row, then systemd gives up:
    `systemd-udevd.service: Failed to set up mount namespacing: /proc/sys/kernel/domainname: Operation not supported`.
 5. `zram-generator` has already made the unit for the compressed memory, and that waits for `dev-zram0.device`. Nobody reports the device, which the kernel should have made by then **(inferred)**.
-6. A start that has waited does not come to a login. `systemd-pcrextend`, which measures each phase of a protected start into the TPM, lacks fs-verity too (`f265...`), and systemd's units for that restart the PC
-   when they fail (`FailureAction=reboot-force`). GRUB counts the starts, and after four of them it starts the version before ([D-112](../../../docs/decisions.md#d-112)). In the VM that took nine minutes. The
-   update is then listed as failed, as in KI-254.
+   Seen after 90 s: `Timed out waiting for device dev-zram0.device - /dev/zram0`.
+6. Such a start does not come to a login. `systemd-pcrextend`, which measures each phase of a protected start into the TPM, has no fs-verity either (`f265...`). Seen right after the wait:
+   `systemd-pcrphase.service: Failed to execute /usr/lib/systemd/systemd-pcrextend: Input/output error`, and then the restart of the PC, which that unit asks for when it fails
+   (`FailureAction=reboot-force`). GRUB counts the starts, and after four of them it starts the version before ([D-112](../../../docs/decisions.md#d-112)). In the VMs that took eight to nine
+   minutes. The update is then listed as failed, as in KI-254.
 
 ## Shown in VMs: an update during the walk
 
@@ -62,31 +64,31 @@ update did before D-214. Twelve states on the same build ([output](places.txt)).
 
 | Files without fs-verity | Waited for `/dev/zram0` | How it went on |
 |---|---|---|
-| names from `c0` on (43,004) | **90 s** at each start | the version before, at the fifth start, after ##c0 s |
-| the same, but `99-systemd.rules` has it | **90 s** | the same, after ##c0r s |
-| names from `d0` on (32,267) | **90 s** | the same, after ##d0 s |
-| names from `e0` on (21,518) | **90 s**, and for `ttyS0` | the same, after ##e0 s |
-| names from `b8` on (48,219) | no wait is named | the same, after ##b8 s. Each start takes as long as at `c0`, so it probably waits too **(inferred)** |
-| names from `80` on (86,289) | no | the version before, at the fifth start, after ##80 s |
-| names from `f0` on (10,722) | no | the same, after ##f0 s |
+| names from `c0` on (43,004) | **90 s** at each start | the version before, at the fifth start, after 512 s |
+| the same, but `99-systemd.rules` has it | **90 s** | the same, after 511 s |
+| names from `d0` on (32,267) | **90 s** | the same, after 496 s |
+| names from `e0` on (21,518) | **90 s**, and for `ttyS0` | the same, after 498 s |
+| names from `b8` on (48,219) | no wait is named | the same, after 511 s. Each start restarts the PC after 101 s, as at `c0`, so it probably waits too **(inferred)** |
+| names from `80` on (86,289) | no | the version before, at the fifth start, after 167 s |
+| names from `f0` on (10,722) | no | the same, after 199 s |
 | names from `b0` on (53,606) | no | kernel panic: PID 1 cannot load `libgcc_s`. The watch ended there |
-| names from `fe` on (1,319) | no | the update's login after ##fe s |
+| names from `fe` on (1,319) | no | a login at the first start, after ##fe s ([output](last-place.txt)). It is the update, for fs-verity was required, but `rpm-ostree` could not answer |
 
 And with single files taken away ([output](single-files.txt)):
 
 | The only files without fs-verity | Waited for `/dev/zram0` | How it went on |
 |---|---|---|
 | `libblkid.so.1` and `emergency.service` | **90 s** | neither a login nor an emergency shell in 720 s, and no restart |
-| `99-systemd.rules` | **90 s** | emergency mode after ##rules s. `systemd-udevd` starts, but without this file it does not tell systemd of the devices **(inferred)** |
-| `libblkid.so.1` | no | emergency mode after ##blkid s |
-| `systemd-pcrextend` | no | the version before, at the fifth start, after ##pcr s |
-| none | no | the update's login after ##none s |
+| `99-systemd.rules` | **90 s** | emergency mode after 113 s. `systemd-udevd` starts, but without this file it does not tell systemd of the devices **(inferred)** |
+| `libblkid.so.1` | no | emergency mode after 28 s |
+| `systemd-pcrextend` | no | the version before, at the fifth start, after 223 s |
+| none | no | the update's login after 42 s |
 
 So `libblkid` alone keeps `systemd-udevd` from starting, but it does not alone make a PC wait: the start goes into emergency mode at once, because without `libblkid` nothing can be mounted. When
 `emergency.service` (`ec42...`) cannot be read either, there is no emergency mode to go into, and the start goes on to wait for the devices. With names from `c0`, `d0` or `e0` on, both are missing.
 
 We did not know that at first. The first version of this case expected a wait with `libblkid` alone and from `b8` on, and was wrong in both. The reason above was then written down as a prediction (commit
-`f64d7471`) before the state with both files was tried, and so was the reason for the restarts (`4ecb4dd1`).
+`f64d7471`) before the state with both files was tried, and so was the reason for the restarts (`4ecb4dd1`). Both came true.
 
 ## With the fix
 
@@ -120,11 +122,12 @@ These outputs are not kept.
 ## Files
 
 - `first-walk-1.txt`, `first-walk-2.txt`: `an-update-during-the-first-walk` on `dev-g0349400`, run 51308994442, commit `7ee388b5`.
-- `places.txt`, `single-files.txt`: the chosen states on the same build, run ##run, commit `4ecb4dd1`.
+- `places.txt`, `single-files.txt`: the chosen states on the same build, run 51372862704, commit `4ecb4dd1`. The last state in `places.txt`, `fe`, ended early, because the case asked `rpm-ostree` which version ran.
+- `last-place.txt`: that state again, run ##run2, commit ##commit2.
 - `fixed-stopped-walk.txt`, `fixed-first-walk.txt`: on `dev-g825197a`, run 51356665833, commit `942595d8`.
 - `second-sighting.txt`: from the log of run 51025491686, job "clock", whose first lines name the build `dev-g0c2a0a4`. Colours are taken out, and the lines of other cases are left out.
 - `lab-runs-2026-12-22.txt`: the runs that were searched.
 - The cases are in `lab/edge-cases.py` (search for KI-232), their tests in `tests/test_edge_cases_lab.py`.
 
-A line that begins with `+++ FAILED` is a failed check of the lab; in `first-walk-1.txt` and `first-walk-2.txt` that is the fault that the case is for. `FAILED` alone on a line is systemd's, for a service.
+A line that begins with `+++ FAILED` is a failed check of the lab; in `first-walk-1.txt` and `first-walk-2.txt` that is the fault that the case is for, and in `places.txt` it is the state `fe`. `FAILED` alone on a line is systemd's, for a service.
 The outputs call the old build `0.1.8`, because developer builds before 0.1.9 still had that number. The released 0.1.8 does not have the fault.
