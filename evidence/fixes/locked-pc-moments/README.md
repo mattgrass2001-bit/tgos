@@ -1,0 +1,30 @@
+# A locked PC stays closed when the program that closes it fails (E-724; D-371, D-372; KI-412)
+
+2026-12-23, for the version after 0.1.10. Everything here is UNIT: no VM and no PC ran it.
+
+## What was found
+
+`tgos-devices-while-locked` holds new devices back while the PC is locked ([USB](../usb-while-locked/README.md), [PCI Express and Thunderbolt](../pci-while-locked/README.md), [cards](../cards-while-locked/README.md)). A search for moments in which it does not found six on
+`dev`. No released version has the program.
+
+| What happens at a locked PC | Before | Now |
+|---|---|---|
+| A device says something that is no UTF-8, such as another PC at a Thunderbolt cable with the byte `0xff` in the name of its service ([KI-412](../../../docs/known-issues.md)) | The program ended at each start. After five new starts systemd gave up, and `tgos-devices-release.service` let everything in | Every byte is read. An error with one device is written into the journal, and the program goes on with the next one |
+| The program ends again and again, for whatever reason | the same | systemd starts it for as long as it takes, and after a failure only an open screen lets in what waits ([D-371](../../../docs/decisions.md#d-371)) |
+| The PC falls asleep in the first minute after its start, before anybody has logged in | The rest of the minute was left at the wake-up, hours later | The minute goes on in the sleep |
+| A dock's graphics card gets its driver right after the locking, which can take seconds | New USB devices got a driver in that time, and lost it again | USB is closed first |
+| A known device takes the place of a strange one while the program looks at the parts of the strange one | The known device stayed dead until the unlocking | It works |
+| The PC is shut down | In 5 of 40 runs everything was let in for the last moments. systemd's signal also ended the `systemctl` that the program asks whether the PC shuts down, and no answer counted as "no" | In none of 40 |
+
+Two more stay as they are, and are named: a sleep that begins in the moment of the locking ([D-372](../../../docs/decisions.md#d-372)), and a disk at an eSATA socket ([D-275](../../../docs/decisions.md#d-275)).
+
+## Seen
+
+| What | Level | How |
+|---|---|---|
+| Each row of the table but the last. With the program and the unit from before 15 of the test cases in this file fail. All 17 faults planted in the new lines of the two are noticed | UNIT, with a stand-in for the kernel | `tests/test_devices_while_locked.py` |
+| Five new starts after a planted failure, and then everything open: before the change. With it, 80 seconds in which every start fails: new starts after 0.6 to 31 seconds, and the switches never open; the reason goes away, and it works again, with a new keyboard let in and a new disk not; an unlocking while every start fails; a stop by an administrator; a shutdown | UNIT: a real systemd 255 as the first process of namespaces of its own, the real unit and the real program, with a made-up `/sys` and stand-ins for `loginctl` and `gdbus` | [`with_systemd.py`](with_systemd.py), [output](output.txt) |
+| 40 shutdowns of a locked PC with the unit and the program from before, and 40 with the new ones | the same | `with_systemd.py REPO REVISION shutdown`, [output](output.txt) |
+
+Not shown: the base's systemd (262); a real kernel; the changed end of the VM case `a-usb-device-waits-until-the-pc-is-unlocked`, which now asks for all of this and has run only against its own stand-ins (`tests/test_edge_cases_lab.py`). That the kernel hands a Thunderbolt service's name on
+with bytes above `0xa0` in it is from knowledge of its source (`key_show` in `drivers/thunderbolt/xdomain.c`), and was not looked up or tried.

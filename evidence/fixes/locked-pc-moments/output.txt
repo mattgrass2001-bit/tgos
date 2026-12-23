@@ -1,0 +1,26 @@
+UNIT. A real systemd in namespaces of its own, the real unit and the real program, a made-up /sys, stand-ins for loginctl and gdbus. 0: closed, 1: open.
+systemd of the machine: systemd 255 (255.4-1ubuntu8.19)
+
+$ python3 -I with_systemd.py REPO 3ee4245a      (before the change)
+the screen is open | switches (USB, PCI, Thunderbolt): 111 | {'NRestarts': '0', 'ActiveState': 'active', 'SubState': 'running'}
+the screen is locked | switches (USB, PCI, Thunderbolt): 000 | {'NRestarts': '0', 'ActiveState': 'active', 'SubState': 'running'}
+80 seconds in which every start fails: new starts at the seconds [0.0, 0.2, 0.5, 0.8, 1.2, 1.6]; the switches were ['000', '111'] | switches (USB, PCI, Thunderbolt): 111 | {'NRestarts': '5', 'ActiveState': 'failed', 'SubState': 'failed'}
+
+$ python3 -I with_systemd.py REPO ""            (with the change)
+the screen is open | switches (USB, PCI, Thunderbolt): 111 | {'NRestarts': '0', 'ActiveState': 'active', 'SubState': 'running'}
+the screen is locked | switches (USB, PCI, Thunderbolt): 000 | {'NRestarts': '0', 'ActiveState': 'active', 'SubState': 'running'}
+80 seconds in which every start fails: new starts at the seconds [0.0, 0.5, 1.2, 2.4, 3.9, 6.2, 10.3, 18.1, 33.4, 64.1]; the switches were ['000'] | switches (USB, PCI, Thunderbolt): 000 | {'NRestarts': '9', 'ActiveState': 'activating', 'SubState': 'auto-restart'}
+the reason is gone: it works again after 14.9 s; keyboard let in: 1, disk: 0 | switches (USB, PCI, Thunderbolt): 000 | {'NRestarts': '10', 'ActiveState': 'active', 'SubState': 'running'}
+every start fails again | switches (USB, PCI, Thunderbolt): 000 | {'NRestarts': '10', 'ActiveState': 'activating', 'SubState': 'auto-restart'}
+the screen is unlocked: everything is let in after 30.4 s; disk: 1 | switches (USB, PCI, Thunderbolt): 111 | {'NRestarts': '11', 'ActiveState': 'activating', 'SubState': 'auto-restart'}
+it works, and the screen is locked again | switches (USB, PCI, Thunderbolt): 000 | {'NRestarts': '12', 'ActiveState': 'active', 'SubState': 'running'}
+an administrator stops it, which takes 0.3 s | switches (USB, PCI, Thunderbolt): 111 | {'NRestarts': '12', 'ActiveState': 'inactive', 'SubState': 'dead'}
+it is started again, and the screen is opened and locked | switches (USB, PCI, Thunderbolt): 000 | {'NRestarts': '0', 'ActiveState': 'active', 'SubState': 'running'}
+the PC is shut down while it is locked | switches (USB, PCI, Thunderbolt): 000 | down after 0.8 s
+
+$ for i in $(seq 40); do python3 -I with_systemd.py REPO 3ee4245a shutdown; done | sed "s/| down.*//" | sort | uniq -c      (before the change; other programs kept the machine busy)
+     35 the PC is shut down while it is locked | switches (USB, PCI, Thunderbolt): 000
+      5 the PC is shut down while it is locked | switches (USB, PCI, Thunderbolt): 111
+
+$ for i in $(seq 40); do python3 -I with_systemd.py REPO "" shutdown; done | sed "s/| down.*//" | sort | uniq -c            (with the change)
+     40 the PC is shut down while it is locked | switches (USB, PCI, Thunderbolt): 000
