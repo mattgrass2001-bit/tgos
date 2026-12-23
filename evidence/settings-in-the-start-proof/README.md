@@ -31,7 +31,7 @@ A judge gets the numbers. The names stay in `/run/tgos-settings/changed` on the 
 
 - `tests/test_settings.py` runs the initrd's script on small systems of its own, with the list of what a real installation changes (E-651), and the judge on the words. `tests/test_pin_initrd_scripts.py` runs the measuring script with the new word in its place.
 - [planted_faults.py](planted_faults.py) puts 78 faults into copies of the scripts and of the check, one at a time. The tests notice every one.
-- On the `/etc` of the unpacked desktop base (about 2,900 files) the comparison takes about 0.4 seconds on a cloud machine with warm files. The first version took 0.7. In a VM each start with it was 2.1 seconds longer; with the loops written anew it is 1.8 to 2.0 seconds. On a real PC the time has not been measured.
+- On the `/etc` of the unpacked desktop base (about 2,900 files) the comparison takes about 0.4 seconds on a cloud machine with warm files. The first version took 0.7. With nothing of the disk in memory, as at a start, it is 1.1 to 2.1 seconds: most of it is reading the files. In the VMs each protected start was 1.8 to 2.2 seconds longer, with the first version and with this one. On a real PC the time has not been measured.
 - Older judges were tried with a log that has the new word: the code of 0.1.9 and of `dev` before this change reads no deployment there, so K-11 is `fail` and K-13 `unknown`, which do not count ([D-335](../../docs/decisions.md#d-335)).
 
 **What a second review found in the first version.** It read the code and tried it with the tests' own system. Nine changes that a start reads were counted as zero, among them three that matter most: an option in `/etc/fstab` that starts a unit, a type of drive in `/etc/fstab`
@@ -64,7 +64,8 @@ The case [`settings-in-the-start-proof`](../../lab/edge-cases.py) changes the se
 
 - **Before the change** ([record](vm/before-the-change.txt), a developer build with the initrd of 0.1.10): there is no word about the settings, and with the layer over `/usr` the word about the deployment was still the version's digest. The program in the layer ran, and K-11 said `pass` (KI-376).
 - **What the login found** ([record](vm/a-login-finds-the-printer-service.txt)): the first run with a login at the screen failed, because the start after it counted the two changes of the printer service (see E-651). Everything else in that run was as in the table.
-- **With the change**: SECONDRUN
+- **With the change** ([record](vm/with-the-change.txt), all 50 checks passed): the table above.
+- **The first start after an update** from a version that did not measure: SECONDRUN
 
 ## What it does not show
 

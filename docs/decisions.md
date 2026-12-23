@@ -7734,6 +7734,8 @@ does (2026-12-22)**
   6. A layer over `/usr` is a start that is not pinned: `tgos-deployment:unpinned:usr-covered` ([KI-376](known-issues.md)). ostree mounts one when `ostree admin unlock --hotfix` was used; the initrd still measured the version's digest then.
 - **Why a warning and not a failure:** the numbers do not say who changed something or whether it is bad. A launcher's service, a driver tool, a printer's driver and Epic's own anti-cheat (a system extension) are changes too. A judge that wants an
   unchanged system can ask for it: `tgos verify-result --require-pass K-14`.
+- **What it costs:** each protected start of the lab's VMs was 1.8 to 2.2 seconds longer, most of it for reading the files of `/etc` and of its copy (about 5,800, 80 MB). Two readers run at once; eight gained 0.15 seconds more in a trial. On a real PC it has not been
+  measured.
 - **What a judge of an older version makes of the word:** for 0.1.9 and 0.1.10 the new version's initrd is in no list, so K-10 fails and the result is `not_met`, as for every version newer than the judge. With newer lists and the old code, K-10 passes, K-11
   says "no TGOS deployment measurement follows the posture word" and K-13 is `unknown`; both do not count, and the six checks that take the posture word's states ([D-219](#d-219)) fall back to what they were without it. So lists and code belong together, as each
   release brings them. Tried with the code of 0.1.9 and of `dev` before this change (UNIT).
