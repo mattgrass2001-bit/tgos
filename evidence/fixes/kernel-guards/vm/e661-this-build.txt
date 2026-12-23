@@ -1,0 +1,56 @@
+kernel-parts-that-no-game-needs: cases 12.8, KI-313, KI-380. VIRTUAL. 2026-12-23 19:22:11Z, seed 1798053572, 734ecd94cc8c7c5c35c0072e5510d45527bf42fe
++++ ok: Protected Gaming Mode
++++ ok: Protected Gaming Mode: the guards are in: active
+Starting tgos-kernel-guards.service - TGOS: keep programs away from parts of the kernel that no game needs...
+tgos-kernel-guards: binderfs: closed for programs without root: android-driver
+tgos-kernel-guards: perf: closed for programs without root: perf
+tgos-kernel-guards: sockets: closed for programs without root: crypto-sockets, firewall, mptcp, network-tools
+tgos-kernel-guards: traffic: closed for programs without root: network-tools
+tgos-kernel-guards: modules: closed for programs without root: network-tools
+tgos-kernel-guards: options: closed for programs without root: network-tools
+Finished tgos-kernel-guards.service - TGOS: keep programs away from parts of the kernel that no game needs.
++++ ok: Protected Gaming Mode, with the guards: 186 answers as they should be
++++ ok: Protected Gaming Mode: a program without root does not make the kernel load a tunnel or a rare kind of network: Error: Unknown device type.
+OSError: [Errno 97] Address family not supported by protocol
+loaded 0
+rare kinds of networks that are there already, because something else loaded them: NET: Registered PF_NETLINK/PF_ROUTE protocol family NET: Registered PF_MCTP protocol family NET: Registered PF_INET protocol family NET: Registered PF_UNIX/PF_LOCAL protocol family NET: Registered PF_XDP protocol family NET: Registered PF_ALG protocol family NET: Registered PF_INET6 protocol family NET: Registered PF_PACKET protocol family NET: Registered PF_CAN protocol family NET: Registered PF_VSOCK protocol family NET: Registered PF_QIPCRTR protocol family qrtr 61440 2 vsock 77824 2 vmw_vsock_virtio_transport_common,vmw_vsock_virtio_transport
++++ ok: Protected Gaming Mode: the sandbox of Flatpak and Steam, with a network of its own goes on
++++ ok: Protected Gaming Mode: a container without root and its network goes on
++++ ok: Protected Gaming Mode: a container without root on a PC with two routers goes on
++++ ok: Protected Gaming Mode: the devices of containers goes on
++++ ok: Protected Gaming Mode: a tunnel that root sets up goes on
++++ ok: Protected Gaming Mode: the firewall of the PC goes on
++++ ok: Protected Gaming Mode: a capture of packets by root goes on
+Protected Gaming Mode: a container on a network that podman made: lab-net Error: netavark: nftables error: "nft" did not return successfully while getting the current ruleset: src/mnl.c:66: Unable to initialize Netlink socket: Operation not permitted lab-net
++++ ok: General Mode
++++ ok: General Mode: the guards are in: active
+Starting tgos-kernel-guards.service - TGOS: keep programs away from parts of the kernel that no game needs...
+tgos-kernel-guards: binderfs: closed for programs without root: android-driver
+tgos-kernel-guards: perf: closed for programs without root: perf
+tgos-kernel-guards: sockets: closed for programs without root: crypto-sockets, mptcp, network-tools
+tgos-kernel-guards: traffic: closed for programs without root: network-tools
+tgos-kernel-guards: modules: closed for programs without root: network-tools
+tgos-kernel-guards: options: closed for programs without root: network-tools
+Finished tgos-kernel-guards.service - TGOS: keep programs away from parts of the kernel that no game needs.
++++ ok: General Mode, with the guards: 186 answers as they should be
++++ ok: General Mode: a program without root does not make the kernel load a tunnel or a rare kind of network: Error: Unknown device type.
+OSError: [Errno 97] Address family not supported by protocol
+loaded 0
+rare kinds of networks that are there already, because something else loaded them: NET: Registered PF_NETLINK/PF_ROUTE protocol family NET: Registered PF_MCTP protocol family NET: Registered PF_INET protocol family NET: Registered PF_UNIX/PF_LOCAL protocol family NET: Registered PF_XDP protocol family NET: Registered PF_ALG protocol family NET: Registered PF_INET6 protocol family NET: Registered PF_PACKET protocol family NET: Registered PF_CAN protocol family NET: Registered PF_VSOCK protocol family NET: Registered PF_QIPCRTR protocol family qrtr 61440 2 vsock 77824 2 vmw_vsock_virtio_transport_common,vmw_vsock_virtio_transport
++++ ok: General Mode: the sandbox of Flatpak and Steam, with a network of its own goes on
++++ ok: General Mode: a container without root and its network goes on
++++ ok: General Mode: a container on a network that podman made goes on
++++ ok: General Mode: a container without root on a PC with two routers goes on
++++ ok: General Mode: the devices of containers goes on
++++ ok: General Mode: a tunnel that root sets up goes on
++++ ok: General Mode: the firewall of the PC goes on
++++ ok: General Mode: a capture of packets by root goes on
+active
++++ ok: with the owner's five empty files: 92 answers as they should be
+active
+tgos-guard-binderfs tgos-guard-modules tgos-guard-options tgos-guard-perf tgos-guard-sockets tgos-guard-traffic
++++ ok: without them: 92 answers as they should be
+audit records of this start: 824 in auditd's log, 887 in the journal
++++ ok: SELinux refused nothing of it
++++ ok: tgos status: exit 3
+RESULT: PASS (27 checks passed, 0 failed)

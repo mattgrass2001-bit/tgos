@@ -1,4 +1,4 @@
-=== Protected Gaming Mode: all 389 answers are the expected ones
+=== Protected Gaming Mode: all 774 answers are the expected ones
 kernel 7.3.9-ogc1.1.fc45.x86_64 security modules lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm lockdown none [integrity] confidentiality
 before program: performance counters: yes
 before program: packets by hand: EPERM
@@ -12,6 +12,7 @@ before program: TCP: yes
 before program: TCP, IPv6: yes
 before program: UDP: yes
 before program: a local socket: yes
+before program: encryption between networks: yes
 before program: the network's administration: yes
 before program: the list of sockets: yes
 before program: news of devices: yes
@@ -23,10 +24,37 @@ before program: traffic control: a queue: the kernel says EPERM
 before program: traffic control: a queue behind three questions: told
 before program: traffic control: a queue behind an odd length: told
 before program: traffic control: a queue behind 200 messages: told
+before program: an ordinary route: the kernel says EPERM
+before program: a route into other packets: the kernel says EPERM
+before program: a route into other packets, segments: the kernel says EPERM
+before program: a route into other packets, behind three questions: told
+before program: a route into other packets, the last of 30 parts: the kernel says EPERM
+before program: a route into other packets, as the second of two ways: the kernel says EPERM
+before program: a route into other packets, taken away: the kernel says EPERM
+before program: a route with several ways: the kernel says EPERM
+before program: a route with several ways, taken away: the kernel says EPERM
+before program: IPsec for one socket: EPERM
+before program: IPsec for one socket, the old way: EPERM
+before program: IPsec for one socket, IPv6: EPERM
+before program: IPsec for one socket, IPv6, the old way: EPERM
+before program: an ordinary option: yes
+before program: an ordinary option, IPv6: yes
+before program: a way for many routes: the kernel says EPERM
+before program: packets for a program: the kernel says EPERM
 before program: traffic control: a filter: the kernel says EPERM
 before program: traffic control: a chain: the kernel says EPERM
+before program: a tunnel: the kernel says EPERM
+before program: a tunnel, another kind: the kernel says EPERM
+before program: a pair of cables: the kernel says EPERM
+before program: a bridge: the kernel says EPERM
+before program: a kind of device that nobody knows: the kernel says EPERM
+before program: a rare kind of network: its module is looked for
+before program: disks over the network: its module is looked for
+before program: Bluetooth: its module is looked for
+before program: packets for a program: the kernel's part for them: the kernel says EPERM
 before program: a child's network: a question: told
 before program: a child's network: a queue: done
+before program: a child's network: IPsec for one socket: yes
 before namespace: performance counters: yes
 before namespace: packets by hand: yes
 before namespace: packets by hand, the old way: yes
@@ -39,6 +67,7 @@ before namespace: TCP: yes
 before namespace: TCP, IPv6: yes
 before namespace: UDP: yes
 before namespace: a local socket: yes
+before namespace: encryption between networks: yes
 before namespace: the network's administration: yes
 before namespace: the list of sockets: yes
 before namespace: news of devices: yes
@@ -50,8 +79,34 @@ before namespace: traffic control: a queue: done
 before namespace: traffic control: a queue behind three questions: told
 before namespace: traffic control: a queue behind an odd length: told
 before namespace: traffic control: a queue behind 200 messages: told
+before namespace: an ordinary route: done
+before namespace: a route into other packets: the kernel says EINVAL
+before namespace: a route into other packets, segments: the kernel says EINVAL
+before namespace: a route into other packets, behind three questions: told
+before namespace: a route into other packets, the last of 30 parts: the kernel says EINVAL
+before namespace: a route into other packets, as the second of two ways: the kernel says ENOTSUP
+before namespace: a route into other packets, taken away: the kernel says EINVAL
+before namespace: a route with several ways: done
+before namespace: a route with several ways, taken away: done
+before namespace: IPsec for one socket: yes
+before namespace: IPsec for one socket, the old way: yes
+before namespace: IPsec for one socket, IPv6: yes
+before namespace: IPsec for one socket, IPv6, the old way: yes
+before namespace: an ordinary option: yes
+before namespace: an ordinary option, IPv6: yes
+before namespace: a way for many routes: done
+before namespace: packets for a program: the kernel says EINVAL
 before namespace: traffic control: a filter: the kernel says EINVAL
 before namespace: traffic control: a chain: the kernel says EINVAL
+before namespace: a tunnel: its module is looked for
+before namespace: a tunnel, another kind: its module is looked for
+before namespace: a pair of cables: its module is looked for
+before namespace: a bridge: its module is looked for
+before namespace: a kind of device that nobody knows: its module is looked for
+before namespace: a rare kind of network: its module is looked for
+before namespace: disks over the network: its module is looked for
+before namespace: Bluetooth: its module is looked for
+before namespace: packets for a program: the kernel's part for them: its module is looked for
 before namespace: a file system in memory: yes
 before namespace: Android's driver: yes
 before namespace: multipath TCP: an address with a port: done
@@ -67,6 +122,7 @@ before root: TCP: yes
 before root: TCP, IPv6: yes
 before root: UDP: yes
 before root: a local socket: yes
+before root: encryption between networks: yes
 before root: the network's administration: yes
 before root: the list of sockets: yes
 before root: news of devices: yes
@@ -78,12 +134,39 @@ before root: traffic control: a queue: done
 before root: traffic control: a queue behind three questions: told
 before root: traffic control: a queue behind an odd length: told
 before root: traffic control: a queue behind 200 messages: told
+before root: an ordinary route: done
+before root: a route into other packets: the kernel says EINVAL
+before root: a route into other packets, segments: the kernel says EINVAL
+before root: a route into other packets, behind three questions: told
+before root: a route into other packets, the last of 30 parts: the kernel says EINVAL
+before root: a route into other packets, as the second of two ways: the kernel says ENOTSUP
+before root: a route into other packets, taken away: the kernel says EINVAL
+before root: a route with several ways: done
+before root: a route with several ways, taken away: done
+before root: IPsec for one socket: yes
+before root: IPsec for one socket, the old way: yes
+before root: IPsec for one socket, IPv6: yes
+before root: IPsec for one socket, IPv6, the old way: yes
+before root: an ordinary option: yes
+before root: an ordinary option, IPv6: yes
+before root: a way for many routes: done
+before root: packets for a program: the kernel says EINVAL
 before root: traffic control: a filter: the kernel says EINVAL
 before root: traffic control: a chain: the kernel says EINVAL
+before root: a tunnel: its module is looked for
+before root: a tunnel, another kind: its module is looked for
+before root: a pair of cables: its module is looked for
+before root: a bridge: its module is looked for
+before root: a kind of device that nobody knows: its module is looked for
+before root: a rare kind of network: its module is looked for
+before root: disks over the network: its module is looked for
+before root: Bluetooth: its module is looked for
+before root: packets for a program: the kernel's part for them: its module is looked for
 before root: a file system in memory: yes
 before root: Android's driver: yes
 before root: a child's network: a question: told
 before root: a child's network: a queue: done
+before root: a child's network: IPsec for one socket: yes
 before root's namespace: performance counters: yes
 before root's namespace: packets by hand: yes
 before root's namespace: packets by hand, the old way: yes
@@ -96,6 +179,7 @@ before root's namespace: TCP: yes
 before root's namespace: TCP, IPv6: yes
 before root's namespace: UDP: yes
 before root's namespace: a local socket: yes
+before root's namespace: encryption between networks: yes
 before root's namespace: the network's administration: yes
 before root's namespace: the list of sockets: yes
 before root's namespace: news of devices: yes
@@ -107,8 +191,34 @@ before root's namespace: traffic control: a queue: done
 before root's namespace: traffic control: a queue behind three questions: told
 before root's namespace: traffic control: a queue behind an odd length: told
 before root's namespace: traffic control: a queue behind 200 messages: told
+before root's namespace: an ordinary route: done
+before root's namespace: a route into other packets: the kernel says EINVAL
+before root's namespace: a route into other packets, segments: the kernel says EINVAL
+before root's namespace: a route into other packets, behind three questions: told
+before root's namespace: a route into other packets, the last of 30 parts: the kernel says EINVAL
+before root's namespace: a route into other packets, as the second of two ways: the kernel says ENOTSUP
+before root's namespace: a route into other packets, taken away: the kernel says EINVAL
+before root's namespace: a route with several ways: done
+before root's namespace: a route with several ways, taken away: done
+before root's namespace: IPsec for one socket: yes
+before root's namespace: IPsec for one socket, the old way: yes
+before root's namespace: IPsec for one socket, IPv6: yes
+before root's namespace: IPsec for one socket, IPv6, the old way: yes
+before root's namespace: an ordinary option: yes
+before root's namespace: an ordinary option, IPv6: yes
+before root's namespace: a way for many routes: done
+before root's namespace: packets for a program: the kernel says EINVAL
 before root's namespace: traffic control: a filter: the kernel says EINVAL
 before root's namespace: traffic control: a chain: the kernel says EINVAL
+before root's namespace: a tunnel: its module is looked for
+before root's namespace: a tunnel, another kind: its module is looked for
+before root's namespace: a pair of cables: its module is looked for
+before root's namespace: a bridge: its module is looked for
+before root's namespace: a kind of device that nobody knows: its module is looked for
+before root's namespace: a rare kind of network: its module is looked for
+before root's namespace: disks over the network: its module is looked for
+before root's namespace: Bluetooth: its module is looked for
+before root's namespace: packets for a program: the kernel's part for them: its module is looked for
 before root's namespace: a file system in memory: yes
 before root's namespace: Android's driver: yes
 before root's namespace: multipath TCP: an address with a port: done
@@ -117,7 +227,9 @@ tgos-kernel-guards: binderfs: closed for programs without root: android-driver
 tgos-kernel-guards: perf: closed for programs without root: perf
 tgos-kernel-guards: sockets: closed for programs without root: crypto-sockets, firewall, mptcp, network-tools
 tgos-kernel-guards: traffic: closed for programs without root: network-tools
-exit 0 files tgos-guard-binderfs tgos-guard-perf tgos-guard-sockets tgos-guard-traffic
+tgos-kernel-guards: modules: closed for programs without root: network-tools
+tgos-kernel-guards: options: closed for programs without root: network-tools
+exit 0 files tgos-guard-binderfs tgos-guard-modules tgos-guard-options tgos-guard-perf tgos-guard-sockets tgos-guard-traffic
 after program: performance counters: EACCES
 after program: packets by hand: EPERM
 after program: packets by hand, the old way: EPERM
@@ -130,6 +242,7 @@ after program: TCP: yes
 after program: TCP, IPv6: yes
 after program: UDP: yes
 after program: a local socket: yes
+after program: encryption between networks: yes
 after program: the network's administration: yes
 after program: the list of sockets: yes
 after program: news of devices: yes
@@ -141,10 +254,37 @@ after program: traffic control: a queue: the kernel says EPERM
 after program: traffic control: a queue behind three questions: told
 after program: traffic control: a queue behind an odd length: told
 after program: traffic control: a queue behind 200 messages: told
+after program: an ordinary route: the kernel says EPERM
+after program: a route into other packets: the kernel says EPERM
+after program: a route into other packets, segments: the kernel says EPERM
+after program: a route into other packets, behind three questions: told
+after program: a route into other packets, the last of 30 parts: the kernel says EPERM
+after program: a route into other packets, as the second of two ways: the kernel says EPERM
+after program: a route into other packets, taken away: the kernel says EPERM
+after program: a route with several ways: the kernel says EPERM
+after program: a route with several ways, taken away: the kernel says EPERM
+after program: IPsec for one socket: EPERM
+after program: IPsec for one socket, the old way: EPERM
+after program: IPsec for one socket, IPv6: EPERM
+after program: IPsec for one socket, IPv6, the old way: EPERM
+after program: an ordinary option: yes
+after program: an ordinary option, IPv6: yes
+after program: a way for many routes: the kernel says EPERM
+after program: packets for a program: the kernel says EPERM
 after program: traffic control: a filter: the kernel says EPERM
 after program: traffic control: a chain: the kernel says EPERM
+after program: a tunnel: the kernel says EPERM
+after program: a tunnel, another kind: the kernel says EPERM
+after program: a pair of cables: the kernel says EPERM
+after program: a bridge: the kernel says EPERM
+after program: a kind of device that nobody knows: the kernel says EPERM
+after program: a rare kind of network: its module is not looked for
+after program: disks over the network: its module is not looked for
+after program: Bluetooth: its module is looked for
+after program: packets for a program: the kernel's part for them: the kernel says EPERM
 after program: a child's network: a question: told
 after program: a child's network: a queue: EPERM
+after program: a child's network: IPsec for one socket: EPERM
 after namespace: performance counters: EACCES
 after namespace: packets by hand: EPERM
 after namespace: packets by hand, the old way: EPERM
@@ -157,6 +297,7 @@ after namespace: TCP: yes
 after namespace: TCP, IPv6: yes
 after namespace: UDP: yes
 after namespace: a local socket: yes
+after namespace: encryption between networks: EPERM
 after namespace: the network's administration: yes
 after namespace: the list of sockets: yes
 after namespace: news of devices: yes
@@ -168,8 +309,34 @@ after namespace: traffic control: a queue: EPERM
 after namespace: traffic control: a queue behind three questions: EPERM
 after namespace: traffic control: a queue behind an odd length: EPERM
 after namespace: traffic control: a queue behind 200 messages: EPERM
+after namespace: an ordinary route: done
+after namespace: a route into other packets: EPERM
+after namespace: a route into other packets, segments: EPERM
+after namespace: a route into other packets, behind three questions: EPERM
+after namespace: a route into other packets, the last of 30 parts: EPERM
+after namespace: a route into other packets, as the second of two ways: EPERM
+after namespace: a route into other packets, taken away: EPERM
+after namespace: a route with several ways: done
+after namespace: a route with several ways, taken away: done
+after namespace: IPsec for one socket: EPERM
+after namespace: IPsec for one socket, the old way: EPERM
+after namespace: IPsec for one socket, IPv6: EPERM
+after namespace: IPsec for one socket, IPv6, the old way: EPERM
+after namespace: an ordinary option: yes
+after namespace: an ordinary option, IPv6: yes
+after namespace: a way for many routes: EPERM
+after namespace: packets for a program: EPERM
 after namespace: traffic control: a filter: EPERM
 after namespace: traffic control: a chain: EPERM
+after namespace: a tunnel: its module is not looked for
+after namespace: a tunnel, another kind: its module is not looked for
+after namespace: a pair of cables: its module is looked for
+after namespace: a bridge: its module is looked for
+after namespace: a kind of device that nobody knows: its module is not looked for
+after namespace: a rare kind of network: its module is not looked for
+after namespace: disks over the network: its module is not looked for
+after namespace: Bluetooth: its module is looked for
+after namespace: packets for a program: the kernel's part for them: its module is not looked for
 after namespace: a file system in memory: yes
 after namespace: Android's driver: EPERM
 after namespace: multipath TCP: an address with a port: the kernel says EPROTONOSUPPORT
@@ -185,6 +352,7 @@ after root: TCP: yes
 after root: TCP, IPv6: yes
 after root: UDP: yes
 after root: a local socket: yes
+after root: encryption between networks: yes
 after root: the network's administration: yes
 after root: the list of sockets: yes
 after root: news of devices: yes
@@ -196,12 +364,39 @@ after root: traffic control: a queue: done
 after root: traffic control: a queue behind three questions: told
 after root: traffic control: a queue behind an odd length: told
 after root: traffic control: a queue behind 200 messages: told
+after root: an ordinary route: done
+after root: a route into other packets: the kernel says EINVAL
+after root: a route into other packets, segments: the kernel says EINVAL
+after root: a route into other packets, behind three questions: told
+after root: a route into other packets, the last of 30 parts: the kernel says EINVAL
+after root: a route into other packets, as the second of two ways: the kernel says ENOTSUP
+after root: a route into other packets, taken away: the kernel says EINVAL
+after root: a route with several ways: done
+after root: a route with several ways, taken away: done
+after root: IPsec for one socket: yes
+after root: IPsec for one socket, the old way: yes
+after root: IPsec for one socket, IPv6: yes
+after root: IPsec for one socket, IPv6, the old way: yes
+after root: an ordinary option: yes
+after root: an ordinary option, IPv6: yes
+after root: a way for many routes: done
+after root: packets for a program: the kernel says EINVAL
 after root: traffic control: a filter: the kernel says EINVAL
 after root: traffic control: a chain: the kernel says EINVAL
+after root: a tunnel: its module is looked for
+after root: a tunnel, another kind: its module is looked for
+after root: a pair of cables: its module is looked for
+after root: a bridge: its module is looked for
+after root: a kind of device that nobody knows: its module is looked for
+after root: a rare kind of network: its module is looked for
+after root: disks over the network: its module is looked for
+after root: Bluetooth: its module is looked for
+after root: packets for a program: the kernel's part for them: its module is looked for
 after root: a file system in memory: yes
 after root: Android's driver: yes
 after root: a child's network: a question: told
 after root: a child's network: a queue: done
+after root: a child's network: IPsec for one socket: yes
 after root's namespace: performance counters: EACCES
 after root's namespace: packets by hand: EPERM
 after root's namespace: packets by hand, the old way: EPERM
@@ -214,6 +409,7 @@ after root's namespace: TCP: yes
 after root's namespace: TCP, IPv6: yes
 after root's namespace: UDP: yes
 after root's namespace: a local socket: yes
+after root's namespace: encryption between networks: EPERM
 after root's namespace: the network's administration: yes
 after root's namespace: the list of sockets: yes
 after root's namespace: news of devices: yes
@@ -225,8 +421,34 @@ after root's namespace: traffic control: a queue: EPERM
 after root's namespace: traffic control: a queue behind three questions: EPERM
 after root's namespace: traffic control: a queue behind an odd length: EPERM
 after root's namespace: traffic control: a queue behind 200 messages: EPERM
+after root's namespace: an ordinary route: done
+after root's namespace: a route into other packets: EPERM
+after root's namespace: a route into other packets, segments: EPERM
+after root's namespace: a route into other packets, behind three questions: EPERM
+after root's namespace: a route into other packets, the last of 30 parts: EPERM
+after root's namespace: a route into other packets, as the second of two ways: EPERM
+after root's namespace: a route into other packets, taken away: EPERM
+after root's namespace: a route with several ways: done
+after root's namespace: a route with several ways, taken away: done
+after root's namespace: IPsec for one socket: EPERM
+after root's namespace: IPsec for one socket, the old way: EPERM
+after root's namespace: IPsec for one socket, IPv6: EPERM
+after root's namespace: IPsec for one socket, IPv6, the old way: EPERM
+after root's namespace: an ordinary option: yes
+after root's namespace: an ordinary option, IPv6: yes
+after root's namespace: a way for many routes: EPERM
+after root's namespace: packets for a program: EPERM
 after root's namespace: traffic control: a filter: EPERM
 after root's namespace: traffic control: a chain: EPERM
+after root's namespace: a tunnel: its module is not looked for
+after root's namespace: a tunnel, another kind: its module is not looked for
+after root's namespace: a pair of cables: its module is looked for
+after root's namespace: a bridge: its module is looked for
+after root's namespace: a kind of device that nobody knows: its module is not looked for
+after root's namespace: a rare kind of network: its module is not looked for
+after root's namespace: disks over the network: its module is not looked for
+after root's namespace: Bluetooth: its module is looked for
+after root's namespace: packets for a program: the kernel's part for them: its module is not looked for
 after root's namespace: a file system in memory: yes
 after root's namespace: Android's driver: EPERM
 after root's namespace: multipath TCP: an address with a port: the kernel says EPROTONOSUPPORT
@@ -235,6 +457,8 @@ tgos-kernel-guards: binderfs: left open, as /etc/tgos says
 tgos-kernel-guards: perf: left open, as /etc/tgos says
 tgos-kernel-guards: sockets: left open, as /etc/tgos says
 tgos-kernel-guards: traffic: left open, as /etc/tgos says
+tgos-kernel-guards: modules: left open, as /etc/tgos says
+tgos-kernel-guards: options: left open, as /etc/tgos says
 exit 0 files 
 opened program: performance counters: yes
 opened program: packets by hand: EPERM
@@ -248,6 +472,7 @@ opened program: TCP: yes
 opened program: TCP, IPv6: yes
 opened program: UDP: yes
 opened program: a local socket: yes
+opened program: encryption between networks: yes
 opened program: the network's administration: yes
 opened program: the list of sockets: yes
 opened program: news of devices: yes
@@ -259,10 +484,37 @@ opened program: traffic control: a queue: the kernel says EPERM
 opened program: traffic control: a queue behind three questions: told
 opened program: traffic control: a queue behind an odd length: told
 opened program: traffic control: a queue behind 200 messages: told
+opened program: an ordinary route: the kernel says EPERM
+opened program: a route into other packets: the kernel says EPERM
+opened program: a route into other packets, segments: the kernel says EPERM
+opened program: a route into other packets, behind three questions: told
+opened program: a route into other packets, the last of 30 parts: the kernel says EPERM
+opened program: a route into other packets, as the second of two ways: the kernel says EPERM
+opened program: a route into other packets, taken away: the kernel says EPERM
+opened program: a route with several ways: the kernel says EPERM
+opened program: a route with several ways, taken away: the kernel says EPERM
+opened program: IPsec for one socket: EPERM
+opened program: IPsec for one socket, the old way: EPERM
+opened program: IPsec for one socket, IPv6: EPERM
+opened program: IPsec for one socket, IPv6, the old way: EPERM
+opened program: an ordinary option: yes
+opened program: an ordinary option, IPv6: yes
+opened program: a way for many routes: the kernel says EPERM
+opened program: packets for a program: the kernel says EPERM
 opened program: traffic control: a filter: the kernel says EPERM
 opened program: traffic control: a chain: the kernel says EPERM
+opened program: a tunnel: the kernel says EPERM
+opened program: a tunnel, another kind: the kernel says EPERM
+opened program: a pair of cables: the kernel says EPERM
+opened program: a bridge: the kernel says EPERM
+opened program: a kind of device that nobody knows: the kernel says EPERM
+opened program: a rare kind of network: its module is looked for
+opened program: disks over the network: its module is looked for
+opened program: Bluetooth: its module is looked for
+opened program: packets for a program: the kernel's part for them: the kernel says EPERM
 opened program: a child's network: a question: told
 opened program: a child's network: a queue: done
+opened program: a child's network: IPsec for one socket: yes
 opened namespace: performance counters: yes
 opened namespace: packets by hand: yes
 opened namespace: packets by hand, the old way: yes
@@ -275,6 +527,7 @@ opened namespace: TCP: yes
 opened namespace: TCP, IPv6: yes
 opened namespace: UDP: yes
 opened namespace: a local socket: yes
+opened namespace: encryption between networks: yes
 opened namespace: the network's administration: yes
 opened namespace: the list of sockets: yes
 opened namespace: news of devices: yes
@@ -286,8 +539,34 @@ opened namespace: traffic control: a queue: done
 opened namespace: traffic control: a queue behind three questions: told
 opened namespace: traffic control: a queue behind an odd length: told
 opened namespace: traffic control: a queue behind 200 messages: told
+opened namespace: an ordinary route: done
+opened namespace: a route into other packets: the kernel says EINVAL
+opened namespace: a route into other packets, segments: the kernel says EINVAL
+opened namespace: a route into other packets, behind three questions: told
+opened namespace: a route into other packets, the last of 30 parts: the kernel says EINVAL
+opened namespace: a route into other packets, as the second of two ways: the kernel says ENOTSUP
+opened namespace: a route into other packets, taken away: the kernel says EINVAL
+opened namespace: a route with several ways: done
+opened namespace: a route with several ways, taken away: done
+opened namespace: IPsec for one socket: yes
+opened namespace: IPsec for one socket, the old way: yes
+opened namespace: IPsec for one socket, IPv6: yes
+opened namespace: IPsec for one socket, IPv6, the old way: yes
+opened namespace: an ordinary option: yes
+opened namespace: an ordinary option, IPv6: yes
+opened namespace: a way for many routes: done
+opened namespace: packets for a program: the kernel says EINVAL
 opened namespace: traffic control: a filter: the kernel says EINVAL
 opened namespace: traffic control: a chain: the kernel says EINVAL
+opened namespace: a tunnel: its module is looked for
+opened namespace: a tunnel, another kind: its module is looked for
+opened namespace: a pair of cables: its module is looked for
+opened namespace: a bridge: its module is looked for
+opened namespace: a kind of device that nobody knows: its module is looked for
+opened namespace: a rare kind of network: its module is looked for
+opened namespace: disks over the network: its module is looked for
+opened namespace: Bluetooth: its module is looked for
+opened namespace: packets for a program: the kernel's part for them: its module is looked for
 opened namespace: a file system in memory: yes
 opened namespace: Android's driver: yes
 opened namespace: multipath TCP: an address with a port: done
@@ -296,6 +575,8 @@ tgos-kernel-guards: binderfs: closed for programs without root: android-driver
 tgos-kernel-guards: perf: closed for programs without root: perf
 tgos-kernel-guards: sockets: closed for programs without root: crypto-sockets, mptcp
 tgos-kernel-guards: traffic: left open, as /etc/tgos says
+tgos-kernel-guards: modules: left open, as /etc/tgos says
+tgos-kernel-guards: options: left open, as /etc/tgos says
 exit 0 files tgos-guard-binderfs tgos-guard-perf tgos-guard-sockets
 half program: performance counters: EACCES
 half program: packets by hand: EPERM
@@ -309,6 +590,7 @@ half program: TCP: yes
 half program: TCP, IPv6: yes
 half program: UDP: yes
 half program: a local socket: yes
+half program: encryption between networks: yes
 half program: the network's administration: yes
 half program: the list of sockets: yes
 half program: news of devices: yes
@@ -320,10 +602,37 @@ half program: traffic control: a queue: the kernel says EPERM
 half program: traffic control: a queue behind three questions: told
 half program: traffic control: a queue behind an odd length: told
 half program: traffic control: a queue behind 200 messages: told
+half program: an ordinary route: the kernel says EPERM
+half program: a route into other packets: the kernel says EPERM
+half program: a route into other packets, segments: the kernel says EPERM
+half program: a route into other packets, behind three questions: told
+half program: a route into other packets, the last of 30 parts: the kernel says EPERM
+half program: a route into other packets, as the second of two ways: the kernel says EPERM
+half program: a route into other packets, taken away: the kernel says EPERM
+half program: a route with several ways: the kernel says EPERM
+half program: a route with several ways, taken away: the kernel says EPERM
+half program: IPsec for one socket: EPERM
+half program: IPsec for one socket, the old way: EPERM
+half program: IPsec for one socket, IPv6: EPERM
+half program: IPsec for one socket, IPv6, the old way: EPERM
+half program: an ordinary option: yes
+half program: an ordinary option, IPv6: yes
+half program: a way for many routes: the kernel says EPERM
+half program: packets for a program: the kernel says EPERM
 half program: traffic control: a filter: the kernel says EPERM
 half program: traffic control: a chain: the kernel says EPERM
+half program: a tunnel: the kernel says EPERM
+half program: a tunnel, another kind: the kernel says EPERM
+half program: a pair of cables: the kernel says EPERM
+half program: a bridge: the kernel says EPERM
+half program: a kind of device that nobody knows: the kernel says EPERM
+half program: a rare kind of network: its module is looked for
+half program: disks over the network: its module is looked for
+half program: Bluetooth: its module is looked for
+half program: packets for a program: the kernel's part for them: the kernel says EPERM
 half program: a child's network: a question: told
 half program: a child's network: a queue: done
+half program: a child's network: IPsec for one socket: yes
 half namespace: performance counters: EACCES
 half namespace: packets by hand: yes
 half namespace: packets by hand, the old way: yes
@@ -336,6 +645,7 @@ half namespace: TCP: yes
 half namespace: TCP, IPv6: yes
 half namespace: UDP: yes
 half namespace: a local socket: yes
+half namespace: encryption between networks: yes
 half namespace: the network's administration: yes
 half namespace: the list of sockets: yes
 half namespace: news of devices: yes
@@ -347,8 +657,34 @@ half namespace: traffic control: a queue: done
 half namespace: traffic control: a queue behind three questions: told
 half namespace: traffic control: a queue behind an odd length: told
 half namespace: traffic control: a queue behind 200 messages: told
+half namespace: an ordinary route: done
+half namespace: a route into other packets: the kernel says EINVAL
+half namespace: a route into other packets, segments: the kernel says EINVAL
+half namespace: a route into other packets, behind three questions: told
+half namespace: a route into other packets, the last of 30 parts: the kernel says EINVAL
+half namespace: a route into other packets, as the second of two ways: the kernel says ENOTSUP
+half namespace: a route into other packets, taken away: the kernel says EINVAL
+half namespace: a route with several ways: done
+half namespace: a route with several ways, taken away: done
+half namespace: IPsec for one socket: yes
+half namespace: IPsec for one socket, the old way: yes
+half namespace: IPsec for one socket, IPv6: yes
+half namespace: IPsec for one socket, IPv6, the old way: yes
+half namespace: an ordinary option: yes
+half namespace: an ordinary option, IPv6: yes
+half namespace: a way for many routes: done
+half namespace: packets for a program: the kernel says EINVAL
 half namespace: traffic control: a filter: the kernel says EINVAL
 half namespace: traffic control: a chain: the kernel says EINVAL
+half namespace: a tunnel: its module is looked for
+half namespace: a tunnel, another kind: its module is looked for
+half namespace: a pair of cables: its module is looked for
+half namespace: a bridge: its module is looked for
+half namespace: a kind of device that nobody knows: its module is looked for
+half namespace: a rare kind of network: its module is looked for
+half namespace: disks over the network: its module is looked for
+half namespace: Bluetooth: its module is looked for
+half namespace: packets for a program: the kernel's part for them: its module is looked for
 half namespace: a file system in memory: yes
 half namespace: Android's driver: EPERM
 half namespace: multipath TCP: an address with a port: the kernel says EPROTONOSUPPORT
@@ -357,13 +693,17 @@ tgos-kernel-guards: binderfs: closed for programs without root: android-driver
 tgos-kernel-guards: perf: closed for programs without root: perf
 tgos-kernel-guards: sockets: closed for programs without root: crypto-sockets, firewall, mptcp, network-tools
 tgos-kernel-guards: traffic: closed for programs without root: network-tools
-exit 0 files tgos-guard-binderfs tgos-guard-perf tgos-guard-sockets tgos-guard-traffic
+tgos-kernel-guards: modules: closed for programs without root: network-tools
+tgos-kernel-guards: options: closed for programs without root: network-tools
+exit 0 files tgos-guard-binderfs tgos-guard-modules tgos-guard-options tgos-guard-perf tgos-guard-sockets tgos-guard-traffic
 --- and once more
 tgos-kernel-guards: binderfs: closed for programs without root: android-driver
 tgos-kernel-guards: perf: closed for programs without root: perf
 tgos-kernel-guards: sockets: closed for programs without root: crypto-sockets, firewall, mptcp, network-tools
 tgos-kernel-guards: traffic: closed for programs without root: network-tools
-exit 0 files tgos-guard-binderfs tgos-guard-perf tgos-guard-sockets tgos-guard-traffic
+tgos-kernel-guards: modules: closed for programs without root: network-tools
+tgos-kernel-guards: options: closed for programs without root: network-tools
+exit 0 files tgos-guard-binderfs tgos-guard-modules tgos-guard-options tgos-guard-perf tgos-guard-sockets tgos-guard-traffic
 again program: performance counters: EACCES
 again program: packets by hand: EPERM
 again program: packets by hand, the old way: EPERM
@@ -376,6 +716,7 @@ again program: TCP: yes
 again program: TCP, IPv6: yes
 again program: UDP: yes
 again program: a local socket: yes
+again program: encryption between networks: yes
 again program: the network's administration: yes
 again program: the list of sockets: yes
 again program: news of devices: yes
@@ -387,10 +728,37 @@ again program: traffic control: a queue: the kernel says EPERM
 again program: traffic control: a queue behind three questions: told
 again program: traffic control: a queue behind an odd length: told
 again program: traffic control: a queue behind 200 messages: told
+again program: an ordinary route: the kernel says EPERM
+again program: a route into other packets: the kernel says EPERM
+again program: a route into other packets, segments: the kernel says EPERM
+again program: a route into other packets, behind three questions: told
+again program: a route into other packets, the last of 30 parts: the kernel says EPERM
+again program: a route into other packets, as the second of two ways: the kernel says EPERM
+again program: a route into other packets, taken away: the kernel says EPERM
+again program: a route with several ways: the kernel says EPERM
+again program: a route with several ways, taken away: the kernel says EPERM
+again program: IPsec for one socket: EPERM
+again program: IPsec for one socket, the old way: EPERM
+again program: IPsec for one socket, IPv6: EPERM
+again program: IPsec for one socket, IPv6, the old way: EPERM
+again program: an ordinary option: yes
+again program: an ordinary option, IPv6: yes
+again program: a way for many routes: the kernel says EPERM
+again program: packets for a program: the kernel says EPERM
 again program: traffic control: a filter: the kernel says EPERM
 again program: traffic control: a chain: the kernel says EPERM
+again program: a tunnel: the kernel says EPERM
+again program: a tunnel, another kind: the kernel says EPERM
+again program: a pair of cables: the kernel says EPERM
+again program: a bridge: the kernel says EPERM
+again program: a kind of device that nobody knows: the kernel says EPERM
+again program: a rare kind of network: its module is not looked for
+again program: disks over the network: its module is not looked for
+again program: Bluetooth: its module is looked for
+again program: packets for a program: the kernel's part for them: the kernel says EPERM
 again program: a child's network: a question: told
 again program: a child's network: a queue: EPERM
+again program: a child's network: IPsec for one socket: EPERM
 again namespace: performance counters: EACCES
 again namespace: packets by hand: EPERM
 again namespace: packets by hand, the old way: EPERM
@@ -403,6 +771,7 @@ again namespace: TCP: yes
 again namespace: TCP, IPv6: yes
 again namespace: UDP: yes
 again namespace: a local socket: yes
+again namespace: encryption between networks: EPERM
 again namespace: the network's administration: yes
 again namespace: the list of sockets: yes
 again namespace: news of devices: yes
@@ -414,15 +783,41 @@ again namespace: traffic control: a queue: EPERM
 again namespace: traffic control: a queue behind three questions: EPERM
 again namespace: traffic control: a queue behind an odd length: EPERM
 again namespace: traffic control: a queue behind 200 messages: EPERM
+again namespace: an ordinary route: done
+again namespace: a route into other packets: EPERM
+again namespace: a route into other packets, segments: EPERM
+again namespace: a route into other packets, behind three questions: EPERM
+again namespace: a route into other packets, the last of 30 parts: EPERM
+again namespace: a route into other packets, as the second of two ways: EPERM
+again namespace: a route into other packets, taken away: EPERM
+again namespace: a route with several ways: done
+again namespace: a route with several ways, taken away: done
+again namespace: IPsec for one socket: EPERM
+again namespace: IPsec for one socket, the old way: EPERM
+again namespace: IPsec for one socket, IPv6: EPERM
+again namespace: IPsec for one socket, IPv6, the old way: EPERM
+again namespace: an ordinary option: yes
+again namespace: an ordinary option, IPv6: yes
+again namespace: a way for many routes: EPERM
+again namespace: packets for a program: EPERM
 again namespace: traffic control: a filter: EPERM
 again namespace: traffic control: a chain: EPERM
+again namespace: a tunnel: its module is not looked for
+again namespace: a tunnel, another kind: its module is not looked for
+again namespace: a pair of cables: its module is looked for
+again namespace: a bridge: its module is looked for
+again namespace: a kind of device that nobody knows: its module is not looked for
+again namespace: a rare kind of network: its module is not looked for
+again namespace: disks over the network: its module is not looked for
+again namespace: Bluetooth: its module is looked for
+again namespace: packets for a program: the kernel's part for them: its module is not looked for
 again namespace: a file system in memory: yes
 again namespace: Android's driver: EPERM
 again namespace: multipath TCP: an address with a port: the kernel says EPROTONOSUPPORT
 THE END
-[   49.199351] reboot: Power down
+[   40.066312] reboot: Power down
 
-=== General Mode: all 389 answers are the expected ones
+=== General Mode: all 774 answers are the expected ones
 kernel 7.3.9-ogc1.1.fc45.x86_64 security modules lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm lockdown [none] integrity confidentiality
 before program: performance counters: yes
 before program: packets by hand: EPERM
@@ -436,6 +831,7 @@ before program: TCP: yes
 before program: TCP, IPv6: yes
 before program: UDP: yes
 before program: a local socket: yes
+before program: encryption between networks: yes
 before program: the network's administration: yes
 before program: the list of sockets: yes
 before program: news of devices: yes
@@ -447,10 +843,37 @@ before program: traffic control: a queue: the kernel says EPERM
 before program: traffic control: a queue behind three questions: told
 before program: traffic control: a queue behind an odd length: told
 before program: traffic control: a queue behind 200 messages: told
+before program: an ordinary route: the kernel says EPERM
+before program: a route into other packets: the kernel says EPERM
+before program: a route into other packets, segments: the kernel says EPERM
+before program: a route into other packets, behind three questions: told
+before program: a route into other packets, the last of 30 parts: the kernel says EPERM
+before program: a route into other packets, as the second of two ways: the kernel says EPERM
+before program: a route into other packets, taken away: the kernel says EPERM
+before program: a route with several ways: the kernel says EPERM
+before program: a route with several ways, taken away: the kernel says EPERM
+before program: IPsec for one socket: EPERM
+before program: IPsec for one socket, the old way: EPERM
+before program: IPsec for one socket, IPv6: EPERM
+before program: IPsec for one socket, IPv6, the old way: EPERM
+before program: an ordinary option: yes
+before program: an ordinary option, IPv6: yes
+before program: a way for many routes: the kernel says EPERM
+before program: packets for a program: the kernel says EPERM
 before program: traffic control: a filter: the kernel says EPERM
 before program: traffic control: a chain: the kernel says EPERM
+before program: a tunnel: the kernel says EPERM
+before program: a tunnel, another kind: the kernel says EPERM
+before program: a pair of cables: the kernel says EPERM
+before program: a bridge: the kernel says EPERM
+before program: a kind of device that nobody knows: the kernel says EPERM
+before program: a rare kind of network: its module is looked for
+before program: disks over the network: its module is looked for
+before program: Bluetooth: its module is looked for
+before program: packets for a program: the kernel's part for them: the kernel says EPERM
 before program: a child's network: a question: told
 before program: a child's network: a queue: done
+before program: a child's network: IPsec for one socket: yes
 before namespace: performance counters: yes
 before namespace: packets by hand: yes
 before namespace: packets by hand, the old way: yes
@@ -463,6 +886,7 @@ before namespace: TCP: yes
 before namespace: TCP, IPv6: yes
 before namespace: UDP: yes
 before namespace: a local socket: yes
+before namespace: encryption between networks: yes
 before namespace: the network's administration: yes
 before namespace: the list of sockets: yes
 before namespace: news of devices: yes
@@ -474,8 +898,34 @@ before namespace: traffic control: a queue: done
 before namespace: traffic control: a queue behind three questions: told
 before namespace: traffic control: a queue behind an odd length: told
 before namespace: traffic control: a queue behind 200 messages: told
+before namespace: an ordinary route: done
+before namespace: a route into other packets: the kernel says EINVAL
+before namespace: a route into other packets, segments: the kernel says EINVAL
+before namespace: a route into other packets, behind three questions: told
+before namespace: a route into other packets, the last of 30 parts: the kernel says EINVAL
+before namespace: a route into other packets, as the second of two ways: the kernel says ENOTSUP
+before namespace: a route into other packets, taken away: the kernel says EINVAL
+before namespace: a route with several ways: done
+before namespace: a route with several ways, taken away: done
+before namespace: IPsec for one socket: yes
+before namespace: IPsec for one socket, the old way: yes
+before namespace: IPsec for one socket, IPv6: yes
+before namespace: IPsec for one socket, IPv6, the old way: yes
+before namespace: an ordinary option: yes
+before namespace: an ordinary option, IPv6: yes
+before namespace: a way for many routes: done
+before namespace: packets for a program: the kernel says EINVAL
 before namespace: traffic control: a filter: the kernel says EINVAL
 before namespace: traffic control: a chain: the kernel says EINVAL
+before namespace: a tunnel: its module is looked for
+before namespace: a tunnel, another kind: its module is looked for
+before namespace: a pair of cables: its module is looked for
+before namespace: a bridge: its module is looked for
+before namespace: a kind of device that nobody knows: its module is looked for
+before namespace: a rare kind of network: its module is looked for
+before namespace: disks over the network: its module is looked for
+before namespace: Bluetooth: its module is looked for
+before namespace: packets for a program: the kernel's part for them: its module is looked for
 before namespace: a file system in memory: yes
 before namespace: Android's driver: yes
 before namespace: multipath TCP: an address with a port: done
@@ -491,6 +941,7 @@ before root: TCP: yes
 before root: TCP, IPv6: yes
 before root: UDP: yes
 before root: a local socket: yes
+before root: encryption between networks: yes
 before root: the network's administration: yes
 before root: the list of sockets: yes
 before root: news of devices: yes
@@ -502,12 +953,39 @@ before root: traffic control: a queue: done
 before root: traffic control: a queue behind three questions: told
 before root: traffic control: a queue behind an odd length: told
 before root: traffic control: a queue behind 200 messages: told
+before root: an ordinary route: done
+before root: a route into other packets: the kernel says EINVAL
+before root: a route into other packets, segments: the kernel says EINVAL
+before root: a route into other packets, behind three questions: told
+before root: a route into other packets, the last of 30 parts: the kernel says EINVAL
+before root: a route into other packets, as the second of two ways: the kernel says ENOTSUP
+before root: a route into other packets, taken away: the kernel says EINVAL
+before root: a route with several ways: done
+before root: a route with several ways, taken away: done
+before root: IPsec for one socket: yes
+before root: IPsec for one socket, the old way: yes
+before root: IPsec for one socket, IPv6: yes
+before root: IPsec for one socket, IPv6, the old way: yes
+before root: an ordinary option: yes
+before root: an ordinary option, IPv6: yes
+before root: a way for many routes: done
+before root: packets for a program: the kernel says EINVAL
 before root: traffic control: a filter: the kernel says EINVAL
 before root: traffic control: a chain: the kernel says EINVAL
+before root: a tunnel: its module is looked for
+before root: a tunnel, another kind: its module is looked for
+before root: a pair of cables: its module is looked for
+before root: a bridge: its module is looked for
+before root: a kind of device that nobody knows: its module is looked for
+before root: a rare kind of network: its module is looked for
+before root: disks over the network: its module is looked for
+before root: Bluetooth: its module is looked for
+before root: packets for a program: the kernel's part for them: its module is looked for
 before root: a file system in memory: yes
 before root: Android's driver: yes
 before root: a child's network: a question: told
 before root: a child's network: a queue: done
+before root: a child's network: IPsec for one socket: yes
 before root's namespace: performance counters: yes
 before root's namespace: packets by hand: yes
 before root's namespace: packets by hand, the old way: yes
@@ -520,6 +998,7 @@ before root's namespace: TCP: yes
 before root's namespace: TCP, IPv6: yes
 before root's namespace: UDP: yes
 before root's namespace: a local socket: yes
+before root's namespace: encryption between networks: yes
 before root's namespace: the network's administration: yes
 before root's namespace: the list of sockets: yes
 before root's namespace: news of devices: yes
@@ -531,8 +1010,34 @@ before root's namespace: traffic control: a queue: done
 before root's namespace: traffic control: a queue behind three questions: told
 before root's namespace: traffic control: a queue behind an odd length: told
 before root's namespace: traffic control: a queue behind 200 messages: told
+before root's namespace: an ordinary route: done
+before root's namespace: a route into other packets: the kernel says EINVAL
+before root's namespace: a route into other packets, segments: the kernel says EINVAL
+before root's namespace: a route into other packets, behind three questions: told
+before root's namespace: a route into other packets, the last of 30 parts: the kernel says EINVAL
+before root's namespace: a route into other packets, as the second of two ways: the kernel says ENOTSUP
+before root's namespace: a route into other packets, taken away: the kernel says EINVAL
+before root's namespace: a route with several ways: done
+before root's namespace: a route with several ways, taken away: done
+before root's namespace: IPsec for one socket: yes
+before root's namespace: IPsec for one socket, the old way: yes
+before root's namespace: IPsec for one socket, IPv6: yes
+before root's namespace: IPsec for one socket, IPv6, the old way: yes
+before root's namespace: an ordinary option: yes
+before root's namespace: an ordinary option, IPv6: yes
+before root's namespace: a way for many routes: done
+before root's namespace: packets for a program: the kernel says EINVAL
 before root's namespace: traffic control: a filter: the kernel says EINVAL
 before root's namespace: traffic control: a chain: the kernel says EINVAL
+before root's namespace: a tunnel: its module is looked for
+before root's namespace: a tunnel, another kind: its module is looked for
+before root's namespace: a pair of cables: its module is looked for
+before root's namespace: a bridge: its module is looked for
+before root's namespace: a kind of device that nobody knows: its module is looked for
+before root's namespace: a rare kind of network: its module is looked for
+before root's namespace: disks over the network: its module is looked for
+before root's namespace: Bluetooth: its module is looked for
+before root's namespace: packets for a program: the kernel's part for them: its module is looked for
 before root's namespace: a file system in memory: yes
 before root's namespace: Android's driver: yes
 before root's namespace: multipath TCP: an address with a port: done
@@ -541,7 +1046,9 @@ tgos-kernel-guards: binderfs: closed for programs without root: android-driver
 tgos-kernel-guards: perf: closed for programs without root: perf
 tgos-kernel-guards: sockets: closed for programs without root: crypto-sockets, mptcp, network-tools
 tgos-kernel-guards: traffic: closed for programs without root: network-tools
-exit 0 files tgos-guard-binderfs tgos-guard-perf tgos-guard-sockets tgos-guard-traffic
+tgos-kernel-guards: modules: closed for programs without root: network-tools
+tgos-kernel-guards: options: closed for programs without root: network-tools
+exit 0 files tgos-guard-binderfs tgos-guard-modules tgos-guard-options tgos-guard-perf tgos-guard-sockets tgos-guard-traffic
 after program: performance counters: EACCES
 after program: packets by hand: EPERM
 after program: packets by hand, the old way: EPERM
@@ -554,6 +1061,7 @@ after program: TCP: yes
 after program: TCP, IPv6: yes
 after program: UDP: yes
 after program: a local socket: yes
+after program: encryption between networks: yes
 after program: the network's administration: yes
 after program: the list of sockets: yes
 after program: news of devices: yes
@@ -565,10 +1073,37 @@ after program: traffic control: a queue: the kernel says EPERM
 after program: traffic control: a queue behind three questions: told
 after program: traffic control: a queue behind an odd length: told
 after program: traffic control: a queue behind 200 messages: told
+after program: an ordinary route: the kernel says EPERM
+after program: a route into other packets: the kernel says EPERM
+after program: a route into other packets, segments: the kernel says EPERM
+after program: a route into other packets, behind three questions: told
+after program: a route into other packets, the last of 30 parts: the kernel says EPERM
+after program: a route into other packets, as the second of two ways: the kernel says EPERM
+after program: a route into other packets, taken away: the kernel says EPERM
+after program: a route with several ways: the kernel says EPERM
+after program: a route with several ways, taken away: the kernel says EPERM
+after program: IPsec for one socket: EPERM
+after program: IPsec for one socket, the old way: EPERM
+after program: IPsec for one socket, IPv6: EPERM
+after program: IPsec for one socket, IPv6, the old way: EPERM
+after program: an ordinary option: yes
+after program: an ordinary option, IPv6: yes
+after program: a way for many routes: the kernel says EPERM
+after program: packets for a program: the kernel says EPERM
 after program: traffic control: a filter: the kernel says EPERM
 after program: traffic control: a chain: the kernel says EPERM
+after program: a tunnel: the kernel says EPERM
+after program: a tunnel, another kind: the kernel says EPERM
+after program: a pair of cables: the kernel says EPERM
+after program: a bridge: the kernel says EPERM
+after program: a kind of device that nobody knows: the kernel says EPERM
+after program: a rare kind of network: its module is not looked for
+after program: disks over the network: its module is not looked for
+after program: Bluetooth: its module is looked for
+after program: packets for a program: the kernel's part for them: the kernel says EPERM
 after program: a child's network: a question: told
 after program: a child's network: a queue: EPERM
+after program: a child's network: IPsec for one socket: EPERM
 after namespace: performance counters: EACCES
 after namespace: packets by hand: EPERM
 after namespace: packets by hand, the old way: EPERM
@@ -581,6 +1116,7 @@ after namespace: TCP: yes
 after namespace: TCP, IPv6: yes
 after namespace: UDP: yes
 after namespace: a local socket: yes
+after namespace: encryption between networks: EPERM
 after namespace: the network's administration: yes
 after namespace: the list of sockets: yes
 after namespace: news of devices: yes
@@ -592,8 +1128,34 @@ after namespace: traffic control: a queue: EPERM
 after namespace: traffic control: a queue behind three questions: EPERM
 after namespace: traffic control: a queue behind an odd length: EPERM
 after namespace: traffic control: a queue behind 200 messages: EPERM
+after namespace: an ordinary route: done
+after namespace: a route into other packets: EPERM
+after namespace: a route into other packets, segments: EPERM
+after namespace: a route into other packets, behind three questions: EPERM
+after namespace: a route into other packets, the last of 30 parts: EPERM
+after namespace: a route into other packets, as the second of two ways: EPERM
+after namespace: a route into other packets, taken away: EPERM
+after namespace: a route with several ways: done
+after namespace: a route with several ways, taken away: done
+after namespace: IPsec for one socket: EPERM
+after namespace: IPsec for one socket, the old way: EPERM
+after namespace: IPsec for one socket, IPv6: EPERM
+after namespace: IPsec for one socket, IPv6, the old way: EPERM
+after namespace: an ordinary option: yes
+after namespace: an ordinary option, IPv6: yes
+after namespace: a way for many routes: EPERM
+after namespace: packets for a program: EPERM
 after namespace: traffic control: a filter: EPERM
 after namespace: traffic control: a chain: EPERM
+after namespace: a tunnel: its module is not looked for
+after namespace: a tunnel, another kind: its module is not looked for
+after namespace: a pair of cables: its module is looked for
+after namespace: a bridge: its module is looked for
+after namespace: a kind of device that nobody knows: its module is not looked for
+after namespace: a rare kind of network: its module is not looked for
+after namespace: disks over the network: its module is not looked for
+after namespace: Bluetooth: its module is looked for
+after namespace: packets for a program: the kernel's part for them: its module is not looked for
 after namespace: a file system in memory: yes
 after namespace: Android's driver: EPERM
 after namespace: multipath TCP: an address with a port: the kernel says EPROTONOSUPPORT
@@ -609,6 +1171,7 @@ after root: TCP: yes
 after root: TCP, IPv6: yes
 after root: UDP: yes
 after root: a local socket: yes
+after root: encryption between networks: yes
 after root: the network's administration: yes
 after root: the list of sockets: yes
 after root: news of devices: yes
@@ -620,12 +1183,39 @@ after root: traffic control: a queue: done
 after root: traffic control: a queue behind three questions: told
 after root: traffic control: a queue behind an odd length: told
 after root: traffic control: a queue behind 200 messages: told
+after root: an ordinary route: done
+after root: a route into other packets: the kernel says EINVAL
+after root: a route into other packets, segments: the kernel says EINVAL
+after root: a route into other packets, behind three questions: told
+after root: a route into other packets, the last of 30 parts: the kernel says EINVAL
+after root: a route into other packets, as the second of two ways: the kernel says ENOTSUP
+after root: a route into other packets, taken away: the kernel says EINVAL
+after root: a route with several ways: done
+after root: a route with several ways, taken away: done
+after root: IPsec for one socket: yes
+after root: IPsec for one socket, the old way: yes
+after root: IPsec for one socket, IPv6: yes
+after root: IPsec for one socket, IPv6, the old way: yes
+after root: an ordinary option: yes
+after root: an ordinary option, IPv6: yes
+after root: a way for many routes: done
+after root: packets for a program: the kernel says EINVAL
 after root: traffic control: a filter: the kernel says EINVAL
 after root: traffic control: a chain: the kernel says EINVAL
+after root: a tunnel: its module is looked for
+after root: a tunnel, another kind: its module is looked for
+after root: a pair of cables: its module is looked for
+after root: a bridge: its module is looked for
+after root: a kind of device that nobody knows: its module is looked for
+after root: a rare kind of network: its module is looked for
+after root: disks over the network: its module is looked for
+after root: Bluetooth: its module is looked for
+after root: packets for a program: the kernel's part for them: its module is looked for
 after root: a file system in memory: yes
 after root: Android's driver: yes
 after root: a child's network: a question: told
 after root: a child's network: a queue: done
+after root: a child's network: IPsec for one socket: yes
 after root's namespace: performance counters: EACCES
 after root's namespace: packets by hand: EPERM
 after root's namespace: packets by hand, the old way: EPERM
@@ -638,6 +1228,7 @@ after root's namespace: TCP: yes
 after root's namespace: TCP, IPv6: yes
 after root's namespace: UDP: yes
 after root's namespace: a local socket: yes
+after root's namespace: encryption between networks: EPERM
 after root's namespace: the network's administration: yes
 after root's namespace: the list of sockets: yes
 after root's namespace: news of devices: yes
@@ -649,8 +1240,34 @@ after root's namespace: traffic control: a queue: EPERM
 after root's namespace: traffic control: a queue behind three questions: EPERM
 after root's namespace: traffic control: a queue behind an odd length: EPERM
 after root's namespace: traffic control: a queue behind 200 messages: EPERM
+after root's namespace: an ordinary route: done
+after root's namespace: a route into other packets: EPERM
+after root's namespace: a route into other packets, segments: EPERM
+after root's namespace: a route into other packets, behind three questions: EPERM
+after root's namespace: a route into other packets, the last of 30 parts: EPERM
+after root's namespace: a route into other packets, as the second of two ways: EPERM
+after root's namespace: a route into other packets, taken away: EPERM
+after root's namespace: a route with several ways: done
+after root's namespace: a route with several ways, taken away: done
+after root's namespace: IPsec for one socket: EPERM
+after root's namespace: IPsec for one socket, the old way: EPERM
+after root's namespace: IPsec for one socket, IPv6: EPERM
+after root's namespace: IPsec for one socket, IPv6, the old way: EPERM
+after root's namespace: an ordinary option: yes
+after root's namespace: an ordinary option, IPv6: yes
+after root's namespace: a way for many routes: EPERM
+after root's namespace: packets for a program: EPERM
 after root's namespace: traffic control: a filter: EPERM
 after root's namespace: traffic control: a chain: EPERM
+after root's namespace: a tunnel: its module is not looked for
+after root's namespace: a tunnel, another kind: its module is not looked for
+after root's namespace: a pair of cables: its module is looked for
+after root's namespace: a bridge: its module is looked for
+after root's namespace: a kind of device that nobody knows: its module is not looked for
+after root's namespace: a rare kind of network: its module is not looked for
+after root's namespace: disks over the network: its module is not looked for
+after root's namespace: Bluetooth: its module is looked for
+after root's namespace: packets for a program: the kernel's part for them: its module is not looked for
 after root's namespace: a file system in memory: yes
 after root's namespace: Android's driver: EPERM
 after root's namespace: multipath TCP: an address with a port: the kernel says EPROTONOSUPPORT
@@ -659,6 +1276,8 @@ tgos-kernel-guards: binderfs: left open, as /etc/tgos says
 tgos-kernel-guards: perf: left open, as /etc/tgos says
 tgos-kernel-guards: sockets: left open, as /etc/tgos says
 tgos-kernel-guards: traffic: left open, as /etc/tgos says
+tgos-kernel-guards: modules: left open, as /etc/tgos says
+tgos-kernel-guards: options: left open, as /etc/tgos says
 exit 0 files 
 opened program: performance counters: yes
 opened program: packets by hand: EPERM
@@ -672,6 +1291,7 @@ opened program: TCP: yes
 opened program: TCP, IPv6: yes
 opened program: UDP: yes
 opened program: a local socket: yes
+opened program: encryption between networks: yes
 opened program: the network's administration: yes
 opened program: the list of sockets: yes
 opened program: news of devices: yes
@@ -683,10 +1303,37 @@ opened program: traffic control: a queue: the kernel says EPERM
 opened program: traffic control: a queue behind three questions: told
 opened program: traffic control: a queue behind an odd length: told
 opened program: traffic control: a queue behind 200 messages: told
+opened program: an ordinary route: the kernel says EPERM
+opened program: a route into other packets: the kernel says EPERM
+opened program: a route into other packets, segments: the kernel says EPERM
+opened program: a route into other packets, behind three questions: told
+opened program: a route into other packets, the last of 30 parts: the kernel says EPERM
+opened program: a route into other packets, as the second of two ways: the kernel says EPERM
+opened program: a route into other packets, taken away: the kernel says EPERM
+opened program: a route with several ways: the kernel says EPERM
+opened program: a route with several ways, taken away: the kernel says EPERM
+opened program: IPsec for one socket: EPERM
+opened program: IPsec for one socket, the old way: EPERM
+opened program: IPsec for one socket, IPv6: EPERM
+opened program: IPsec for one socket, IPv6, the old way: EPERM
+opened program: an ordinary option: yes
+opened program: an ordinary option, IPv6: yes
+opened program: a way for many routes: the kernel says EPERM
+opened program: packets for a program: the kernel says EPERM
 opened program: traffic control: a filter: the kernel says EPERM
 opened program: traffic control: a chain: the kernel says EPERM
+opened program: a tunnel: the kernel says EPERM
+opened program: a tunnel, another kind: the kernel says EPERM
+opened program: a pair of cables: the kernel says EPERM
+opened program: a bridge: the kernel says EPERM
+opened program: a kind of device that nobody knows: the kernel says EPERM
+opened program: a rare kind of network: its module is looked for
+opened program: disks over the network: its module is looked for
+opened program: Bluetooth: its module is looked for
+opened program: packets for a program: the kernel's part for them: the kernel says EPERM
 opened program: a child's network: a question: told
 opened program: a child's network: a queue: done
+opened program: a child's network: IPsec for one socket: yes
 opened namespace: performance counters: yes
 opened namespace: packets by hand: yes
 opened namespace: packets by hand, the old way: yes
@@ -699,6 +1346,7 @@ opened namespace: TCP: yes
 opened namespace: TCP, IPv6: yes
 opened namespace: UDP: yes
 opened namespace: a local socket: yes
+opened namespace: encryption between networks: yes
 opened namespace: the network's administration: yes
 opened namespace: the list of sockets: yes
 opened namespace: news of devices: yes
@@ -710,8 +1358,34 @@ opened namespace: traffic control: a queue: done
 opened namespace: traffic control: a queue behind three questions: told
 opened namespace: traffic control: a queue behind an odd length: told
 opened namespace: traffic control: a queue behind 200 messages: told
+opened namespace: an ordinary route: done
+opened namespace: a route into other packets: the kernel says EINVAL
+opened namespace: a route into other packets, segments: the kernel says EINVAL
+opened namespace: a route into other packets, behind three questions: told
+opened namespace: a route into other packets, the last of 30 parts: the kernel says EINVAL
+opened namespace: a route into other packets, as the second of two ways: the kernel says ENOTSUP
+opened namespace: a route into other packets, taken away: the kernel says EINVAL
+opened namespace: a route with several ways: done
+opened namespace: a route with several ways, taken away: done
+opened namespace: IPsec for one socket: yes
+opened namespace: IPsec for one socket, the old way: yes
+opened namespace: IPsec for one socket, IPv6: yes
+opened namespace: IPsec for one socket, IPv6, the old way: yes
+opened namespace: an ordinary option: yes
+opened namespace: an ordinary option, IPv6: yes
+opened namespace: a way for many routes: done
+opened namespace: packets for a program: the kernel says EINVAL
 opened namespace: traffic control: a filter: the kernel says EINVAL
 opened namespace: traffic control: a chain: the kernel says EINVAL
+opened namespace: a tunnel: its module is looked for
+opened namespace: a tunnel, another kind: its module is looked for
+opened namespace: a pair of cables: its module is looked for
+opened namespace: a bridge: its module is looked for
+opened namespace: a kind of device that nobody knows: its module is looked for
+opened namespace: a rare kind of network: its module is looked for
+opened namespace: disks over the network: its module is looked for
+opened namespace: Bluetooth: its module is looked for
+opened namespace: packets for a program: the kernel's part for them: its module is looked for
 opened namespace: a file system in memory: yes
 opened namespace: Android's driver: yes
 opened namespace: multipath TCP: an address with a port: done
@@ -720,6 +1394,8 @@ tgos-kernel-guards: binderfs: closed for programs without root: android-driver
 tgos-kernel-guards: perf: closed for programs without root: perf
 tgos-kernel-guards: sockets: closed for programs without root: crypto-sockets, mptcp
 tgos-kernel-guards: traffic: left open, as /etc/tgos says
+tgos-kernel-guards: modules: left open, as /etc/tgos says
+tgos-kernel-guards: options: left open, as /etc/tgos says
 exit 0 files tgos-guard-binderfs tgos-guard-perf tgos-guard-sockets
 half program: performance counters: EACCES
 half program: packets by hand: EPERM
@@ -733,6 +1409,7 @@ half program: TCP: yes
 half program: TCP, IPv6: yes
 half program: UDP: yes
 half program: a local socket: yes
+half program: encryption between networks: yes
 half program: the network's administration: yes
 half program: the list of sockets: yes
 half program: news of devices: yes
@@ -744,10 +1421,37 @@ half program: traffic control: a queue: the kernel says EPERM
 half program: traffic control: a queue behind three questions: told
 half program: traffic control: a queue behind an odd length: told
 half program: traffic control: a queue behind 200 messages: told
+half program: an ordinary route: the kernel says EPERM
+half program: a route into other packets: the kernel says EPERM
+half program: a route into other packets, segments: the kernel says EPERM
+half program: a route into other packets, behind three questions: told
+half program: a route into other packets, the last of 30 parts: the kernel says EPERM
+half program: a route into other packets, as the second of two ways: the kernel says EPERM
+half program: a route into other packets, taken away: the kernel says EPERM
+half program: a route with several ways: the kernel says EPERM
+half program: a route with several ways, taken away: the kernel says EPERM
+half program: IPsec for one socket: EPERM
+half program: IPsec for one socket, the old way: EPERM
+half program: IPsec for one socket, IPv6: EPERM
+half program: IPsec for one socket, IPv6, the old way: EPERM
+half program: an ordinary option: yes
+half program: an ordinary option, IPv6: yes
+half program: a way for many routes: the kernel says EPERM
+half program: packets for a program: the kernel says EPERM
 half program: traffic control: a filter: the kernel says EPERM
 half program: traffic control: a chain: the kernel says EPERM
+half program: a tunnel: the kernel says EPERM
+half program: a tunnel, another kind: the kernel says EPERM
+half program: a pair of cables: the kernel says EPERM
+half program: a bridge: the kernel says EPERM
+half program: a kind of device that nobody knows: the kernel says EPERM
+half program: a rare kind of network: its module is looked for
+half program: disks over the network: its module is looked for
+half program: Bluetooth: its module is looked for
+half program: packets for a program: the kernel's part for them: the kernel says EPERM
 half program: a child's network: a question: told
 half program: a child's network: a queue: done
+half program: a child's network: IPsec for one socket: yes
 half namespace: performance counters: EACCES
 half namespace: packets by hand: yes
 half namespace: packets by hand, the old way: yes
@@ -760,6 +1464,7 @@ half namespace: TCP: yes
 half namespace: TCP, IPv6: yes
 half namespace: UDP: yes
 half namespace: a local socket: yes
+half namespace: encryption between networks: yes
 half namespace: the network's administration: yes
 half namespace: the list of sockets: yes
 half namespace: news of devices: yes
@@ -771,8 +1476,34 @@ half namespace: traffic control: a queue: done
 half namespace: traffic control: a queue behind three questions: told
 half namespace: traffic control: a queue behind an odd length: told
 half namespace: traffic control: a queue behind 200 messages: told
+half namespace: an ordinary route: done
+half namespace: a route into other packets: the kernel says EINVAL
+half namespace: a route into other packets, segments: the kernel says EINVAL
+half namespace: a route into other packets, behind three questions: told
+half namespace: a route into other packets, the last of 30 parts: the kernel says EINVAL
+half namespace: a route into other packets, as the second of two ways: the kernel says ENOTSUP
+half namespace: a route into other packets, taken away: the kernel says EINVAL
+half namespace: a route with several ways: done
+half namespace: a route with several ways, taken away: done
+half namespace: IPsec for one socket: yes
+half namespace: IPsec for one socket, the old way: yes
+half namespace: IPsec for one socket, IPv6: yes
+half namespace: IPsec for one socket, IPv6, the old way: yes
+half namespace: an ordinary option: yes
+half namespace: an ordinary option, IPv6: yes
+half namespace: a way for many routes: done
+half namespace: packets for a program: the kernel says EINVAL
 half namespace: traffic control: a filter: the kernel says EINVAL
 half namespace: traffic control: a chain: the kernel says EINVAL
+half namespace: a tunnel: its module is looked for
+half namespace: a tunnel, another kind: its module is looked for
+half namespace: a pair of cables: its module is looked for
+half namespace: a bridge: its module is looked for
+half namespace: a kind of device that nobody knows: its module is looked for
+half namespace: a rare kind of network: its module is looked for
+half namespace: disks over the network: its module is looked for
+half namespace: Bluetooth: its module is looked for
+half namespace: packets for a program: the kernel's part for them: its module is looked for
 half namespace: a file system in memory: yes
 half namespace: Android's driver: EPERM
 half namespace: multipath TCP: an address with a port: the kernel says EPROTONOSUPPORT
@@ -781,13 +1512,17 @@ tgos-kernel-guards: binderfs: closed for programs without root: android-driver
 tgos-kernel-guards: perf: closed for programs without root: perf
 tgos-kernel-guards: sockets: closed for programs without root: crypto-sockets, mptcp, network-tools
 tgos-kernel-guards: traffic: closed for programs without root: network-tools
-exit 0 files tgos-guard-binderfs tgos-guard-perf tgos-guard-sockets tgos-guard-traffic
+tgos-kernel-guards: modules: closed for programs without root: network-tools
+tgos-kernel-guards: options: closed for programs without root: network-tools
+exit 0 files tgos-guard-binderfs tgos-guard-modules tgos-guard-options tgos-guard-perf tgos-guard-sockets tgos-guard-traffic
 --- and once more
 tgos-kernel-guards: binderfs: closed for programs without root: android-driver
 tgos-kernel-guards: perf: closed for programs without root: perf
 tgos-kernel-guards: sockets: closed for programs without root: crypto-sockets, mptcp, network-tools
 tgos-kernel-guards: traffic: closed for programs without root: network-tools
-exit 0 files tgos-guard-binderfs tgos-guard-perf tgos-guard-sockets tgos-guard-traffic
+tgos-kernel-guards: modules: closed for programs without root: network-tools
+tgos-kernel-guards: options: closed for programs without root: network-tools
+exit 0 files tgos-guard-binderfs tgos-guard-modules tgos-guard-options tgos-guard-perf tgos-guard-sockets tgos-guard-traffic
 again program: performance counters: EACCES
 again program: packets by hand: EPERM
 again program: packets by hand, the old way: EPERM
@@ -800,6 +1535,7 @@ again program: TCP: yes
 again program: TCP, IPv6: yes
 again program: UDP: yes
 again program: a local socket: yes
+again program: encryption between networks: yes
 again program: the network's administration: yes
 again program: the list of sockets: yes
 again program: news of devices: yes
@@ -811,10 +1547,37 @@ again program: traffic control: a queue: the kernel says EPERM
 again program: traffic control: a queue behind three questions: told
 again program: traffic control: a queue behind an odd length: told
 again program: traffic control: a queue behind 200 messages: told
+again program: an ordinary route: the kernel says EPERM
+again program: a route into other packets: the kernel says EPERM
+again program: a route into other packets, segments: the kernel says EPERM
+again program: a route into other packets, behind three questions: told
+again program: a route into other packets, the last of 30 parts: the kernel says EPERM
+again program: a route into other packets, as the second of two ways: the kernel says EPERM
+again program: a route into other packets, taken away: the kernel says EPERM
+again program: a route with several ways: the kernel says EPERM
+again program: a route with several ways, taken away: the kernel says EPERM
+again program: IPsec for one socket: EPERM
+again program: IPsec for one socket, the old way: EPERM
+again program: IPsec for one socket, IPv6: EPERM
+again program: IPsec for one socket, IPv6, the old way: EPERM
+again program: an ordinary option: yes
+again program: an ordinary option, IPv6: yes
+again program: a way for many routes: the kernel says EPERM
+again program: packets for a program: the kernel says EPERM
 again program: traffic control: a filter: the kernel says EPERM
 again program: traffic control: a chain: the kernel says EPERM
+again program: a tunnel: the kernel says EPERM
+again program: a tunnel, another kind: the kernel says EPERM
+again program: a pair of cables: the kernel says EPERM
+again program: a bridge: the kernel says EPERM
+again program: a kind of device that nobody knows: the kernel says EPERM
+again program: a rare kind of network: its module is not looked for
+again program: disks over the network: its module is not looked for
+again program: Bluetooth: its module is looked for
+again program: packets for a program: the kernel's part for them: the kernel says EPERM
 again program: a child's network: a question: told
 again program: a child's network: a queue: EPERM
+again program: a child's network: IPsec for one socket: EPERM
 again namespace: performance counters: EACCES
 again namespace: packets by hand: EPERM
 again namespace: packets by hand, the old way: EPERM
@@ -827,6 +1590,7 @@ again namespace: TCP: yes
 again namespace: TCP, IPv6: yes
 again namespace: UDP: yes
 again namespace: a local socket: yes
+again namespace: encryption between networks: EPERM
 again namespace: the network's administration: yes
 again namespace: the list of sockets: yes
 again namespace: news of devices: yes
@@ -838,15 +1602,41 @@ again namespace: traffic control: a queue: EPERM
 again namespace: traffic control: a queue behind three questions: EPERM
 again namespace: traffic control: a queue behind an odd length: EPERM
 again namespace: traffic control: a queue behind 200 messages: EPERM
+again namespace: an ordinary route: done
+again namespace: a route into other packets: EPERM
+again namespace: a route into other packets, segments: EPERM
+again namespace: a route into other packets, behind three questions: EPERM
+again namespace: a route into other packets, the last of 30 parts: EPERM
+again namespace: a route into other packets, as the second of two ways: EPERM
+again namespace: a route into other packets, taken away: EPERM
+again namespace: a route with several ways: done
+again namespace: a route with several ways, taken away: done
+again namespace: IPsec for one socket: EPERM
+again namespace: IPsec for one socket, the old way: EPERM
+again namespace: IPsec for one socket, IPv6: EPERM
+again namespace: IPsec for one socket, IPv6, the old way: EPERM
+again namespace: an ordinary option: yes
+again namespace: an ordinary option, IPv6: yes
+again namespace: a way for many routes: EPERM
+again namespace: packets for a program: EPERM
 again namespace: traffic control: a filter: EPERM
 again namespace: traffic control: a chain: EPERM
+again namespace: a tunnel: its module is not looked for
+again namespace: a tunnel, another kind: its module is not looked for
+again namespace: a pair of cables: its module is looked for
+again namespace: a bridge: its module is looked for
+again namespace: a kind of device that nobody knows: its module is not looked for
+again namespace: a rare kind of network: its module is not looked for
+again namespace: disks over the network: its module is not looked for
+again namespace: Bluetooth: its module is looked for
+again namespace: packets for a program: the kernel's part for them: its module is not looked for
 again namespace: a file system in memory: yes
 again namespace: Android's driver: EPERM
 again namespace: multipath TCP: an address with a port: the kernel says EPROTONOSUPPORT
 THE END
-[   48.928603] reboot: Power down
+[   40.971745] reboot: Power down
 
-=== Protected Gaming Mode without BPF: all 389 answers are the expected ones
+=== Protected Gaming Mode without BPF: all 774 answers are the expected ones
 kernel 7.3.9-ogc1.1.fc45.x86_64 security modules lockdown,capability,yama,selinux,ima,evm lockdown none [integrity] confidentiality
 before program: performance counters: yes
 before program: packets by hand: EPERM
@@ -860,6 +1650,7 @@ before program: TCP: yes
 before program: TCP, IPv6: yes
 before program: UDP: yes
 before program: a local socket: yes
+before program: encryption between networks: yes
 before program: the network's administration: yes
 before program: the list of sockets: yes
 before program: news of devices: yes
@@ -871,10 +1662,37 @@ before program: traffic control: a queue: the kernel says EPERM
 before program: traffic control: a queue behind three questions: told
 before program: traffic control: a queue behind an odd length: told
 before program: traffic control: a queue behind 200 messages: told
+before program: an ordinary route: the kernel says EPERM
+before program: a route into other packets: the kernel says EPERM
+before program: a route into other packets, segments: the kernel says EPERM
+before program: a route into other packets, behind three questions: told
+before program: a route into other packets, the last of 30 parts: the kernel says EPERM
+before program: a route into other packets, as the second of two ways: the kernel says EPERM
+before program: a route into other packets, taken away: the kernel says EPERM
+before program: a route with several ways: the kernel says EPERM
+before program: a route with several ways, taken away: the kernel says EPERM
+before program: IPsec for one socket: EPERM
+before program: IPsec for one socket, the old way: EPERM
+before program: IPsec for one socket, IPv6: EPERM
+before program: IPsec for one socket, IPv6, the old way: EPERM
+before program: an ordinary option: yes
+before program: an ordinary option, IPv6: yes
+before program: a way for many routes: the kernel says EPERM
+before program: packets for a program: the kernel says EPERM
 before program: traffic control: a filter: the kernel says EPERM
 before program: traffic control: a chain: the kernel says EPERM
+before program: a tunnel: the kernel says EPERM
+before program: a tunnel, another kind: the kernel says EPERM
+before program: a pair of cables: the kernel says EPERM
+before program: a bridge: the kernel says EPERM
+before program: a kind of device that nobody knows: the kernel says EPERM
+before program: a rare kind of network: its module is looked for
+before program: disks over the network: its module is looked for
+before program: Bluetooth: its module is looked for
+before program: packets for a program: the kernel's part for them: the kernel says EPERM
 before program: a child's network: a question: told
 before program: a child's network: a queue: done
+before program: a child's network: IPsec for one socket: yes
 before namespace: performance counters: yes
 before namespace: packets by hand: yes
 before namespace: packets by hand, the old way: yes
@@ -887,6 +1705,7 @@ before namespace: TCP: yes
 before namespace: TCP, IPv6: yes
 before namespace: UDP: yes
 before namespace: a local socket: yes
+before namespace: encryption between networks: yes
 before namespace: the network's administration: yes
 before namespace: the list of sockets: yes
 before namespace: news of devices: yes
@@ -898,8 +1717,34 @@ before namespace: traffic control: a queue: done
 before namespace: traffic control: a queue behind three questions: told
 before namespace: traffic control: a queue behind an odd length: told
 before namespace: traffic control: a queue behind 200 messages: told
+before namespace: an ordinary route: done
+before namespace: a route into other packets: the kernel says EINVAL
+before namespace: a route into other packets, segments: the kernel says EINVAL
+before namespace: a route into other packets, behind three questions: told
+before namespace: a route into other packets, the last of 30 parts: the kernel says EINVAL
+before namespace: a route into other packets, as the second of two ways: the kernel says ENOTSUP
+before namespace: a route into other packets, taken away: the kernel says EINVAL
+before namespace: a route with several ways: done
+before namespace: a route with several ways, taken away: done
+before namespace: IPsec for one socket: yes
+before namespace: IPsec for one socket, the old way: yes
+before namespace: IPsec for one socket, IPv6: yes
+before namespace: IPsec for one socket, IPv6, the old way: yes
+before namespace: an ordinary option: yes
+before namespace: an ordinary option, IPv6: yes
+before namespace: a way for many routes: done
+before namespace: packets for a program: the kernel says EINVAL
 before namespace: traffic control: a filter: the kernel says EINVAL
 before namespace: traffic control: a chain: the kernel says EINVAL
+before namespace: a tunnel: its module is looked for
+before namespace: a tunnel, another kind: its module is looked for
+before namespace: a pair of cables: its module is looked for
+before namespace: a bridge: its module is looked for
+before namespace: a kind of device that nobody knows: its module is looked for
+before namespace: a rare kind of network: its module is looked for
+before namespace: disks over the network: its module is looked for
+before namespace: Bluetooth: its module is looked for
+before namespace: packets for a program: the kernel's part for them: its module is looked for
 before namespace: a file system in memory: yes
 before namespace: Android's driver: yes
 before namespace: multipath TCP: an address with a port: done
@@ -915,6 +1760,7 @@ before root: TCP: yes
 before root: TCP, IPv6: yes
 before root: UDP: yes
 before root: a local socket: yes
+before root: encryption between networks: yes
 before root: the network's administration: yes
 before root: the list of sockets: yes
 before root: news of devices: yes
@@ -926,12 +1772,39 @@ before root: traffic control: a queue: done
 before root: traffic control: a queue behind three questions: told
 before root: traffic control: a queue behind an odd length: told
 before root: traffic control: a queue behind 200 messages: told
+before root: an ordinary route: done
+before root: a route into other packets: the kernel says EINVAL
+before root: a route into other packets, segments: the kernel says EINVAL
+before root: a route into other packets, behind three questions: told
+before root: a route into other packets, the last of 30 parts: the kernel says EINVAL
+before root: a route into other packets, as the second of two ways: the kernel says ENOTSUP
+before root: a route into other packets, taken away: the kernel says EINVAL
+before root: a route with several ways: done
+before root: a route with several ways, taken away: done
+before root: IPsec for one socket: yes
+before root: IPsec for one socket, the old way: yes
+before root: IPsec for one socket, IPv6: yes
+before root: IPsec for one socket, IPv6, the old way: yes
+before root: an ordinary option: yes
+before root: an ordinary option, IPv6: yes
+before root: a way for many routes: done
+before root: packets for a program: the kernel says EINVAL
 before root: traffic control: a filter: the kernel says EINVAL
 before root: traffic control: a chain: the kernel says EINVAL
+before root: a tunnel: its module is looked for
+before root: a tunnel, another kind: its module is looked for
+before root: a pair of cables: its module is looked for
+before root: a bridge: its module is looked for
+before root: a kind of device that nobody knows: its module is looked for
+before root: a rare kind of network: its module is looked for
+before root: disks over the network: its module is looked for
+before root: Bluetooth: its module is looked for
+before root: packets for a program: the kernel's part for them: its module is looked for
 before root: a file system in memory: yes
 before root: Android's driver: yes
 before root: a child's network: a question: told
 before root: a child's network: a queue: done
+before root: a child's network: IPsec for one socket: yes
 before root's namespace: performance counters: yes
 before root's namespace: packets by hand: yes
 before root's namespace: packets by hand, the old way: yes
@@ -944,6 +1817,7 @@ before root's namespace: TCP: yes
 before root's namespace: TCP, IPv6: yes
 before root's namespace: UDP: yes
 before root's namespace: a local socket: yes
+before root's namespace: encryption between networks: yes
 before root's namespace: the network's administration: yes
 before root's namespace: the list of sockets: yes
 before root's namespace: news of devices: yes
@@ -955,8 +1829,34 @@ before root's namespace: traffic control: a queue: done
 before root's namespace: traffic control: a queue behind three questions: told
 before root's namespace: traffic control: a queue behind an odd length: told
 before root's namespace: traffic control: a queue behind 200 messages: told
+before root's namespace: an ordinary route: done
+before root's namespace: a route into other packets: the kernel says EINVAL
+before root's namespace: a route into other packets, segments: the kernel says EINVAL
+before root's namespace: a route into other packets, behind three questions: told
+before root's namespace: a route into other packets, the last of 30 parts: the kernel says EINVAL
+before root's namespace: a route into other packets, as the second of two ways: the kernel says ENOTSUP
+before root's namespace: a route into other packets, taken away: the kernel says EINVAL
+before root's namespace: a route with several ways: done
+before root's namespace: a route with several ways, taken away: done
+before root's namespace: IPsec for one socket: yes
+before root's namespace: IPsec for one socket, the old way: yes
+before root's namespace: IPsec for one socket, IPv6: yes
+before root's namespace: IPsec for one socket, IPv6, the old way: yes
+before root's namespace: an ordinary option: yes
+before root's namespace: an ordinary option, IPv6: yes
+before root's namespace: a way for many routes: done
+before root's namespace: packets for a program: the kernel says EINVAL
 before root's namespace: traffic control: a filter: the kernel says EINVAL
 before root's namespace: traffic control: a chain: the kernel says EINVAL
+before root's namespace: a tunnel: its module is looked for
+before root's namespace: a tunnel, another kind: its module is looked for
+before root's namespace: a pair of cables: its module is looked for
+before root's namespace: a bridge: its module is looked for
+before root's namespace: a kind of device that nobody knows: its module is looked for
+before root's namespace: a rare kind of network: its module is looked for
+before root's namespace: disks over the network: its module is looked for
+before root's namespace: Bluetooth: its module is looked for
+before root's namespace: packets for a program: the kernel's part for them: its module is looked for
 before root's namespace: a file system in memory: yes
 before root's namespace: Android's driver: yes
 before root's namespace: multipath TCP: an address with a port: done
@@ -975,6 +1875,7 @@ after program: TCP: yes
 after program: TCP, IPv6: yes
 after program: UDP: yes
 after program: a local socket: yes
+after program: encryption between networks: yes
 after program: the network's administration: yes
 after program: the list of sockets: yes
 after program: news of devices: yes
@@ -986,10 +1887,37 @@ after program: traffic control: a queue: the kernel says EPERM
 after program: traffic control: a queue behind three questions: told
 after program: traffic control: a queue behind an odd length: told
 after program: traffic control: a queue behind 200 messages: told
+after program: an ordinary route: the kernel says EPERM
+after program: a route into other packets: the kernel says EPERM
+after program: a route into other packets, segments: the kernel says EPERM
+after program: a route into other packets, behind three questions: told
+after program: a route into other packets, the last of 30 parts: the kernel says EPERM
+after program: a route into other packets, as the second of two ways: the kernel says EPERM
+after program: a route into other packets, taken away: the kernel says EPERM
+after program: a route with several ways: the kernel says EPERM
+after program: a route with several ways, taken away: the kernel says EPERM
+after program: IPsec for one socket: EPERM
+after program: IPsec for one socket, the old way: EPERM
+after program: IPsec for one socket, IPv6: EPERM
+after program: IPsec for one socket, IPv6, the old way: EPERM
+after program: an ordinary option: yes
+after program: an ordinary option, IPv6: yes
+after program: a way for many routes: the kernel says EPERM
+after program: packets for a program: the kernel says EPERM
 after program: traffic control: a filter: the kernel says EPERM
 after program: traffic control: a chain: the kernel says EPERM
+after program: a tunnel: the kernel says EPERM
+after program: a tunnel, another kind: the kernel says EPERM
+after program: a pair of cables: the kernel says EPERM
+after program: a bridge: the kernel says EPERM
+after program: a kind of device that nobody knows: the kernel says EPERM
+after program: a rare kind of network: its module is looked for
+after program: disks over the network: its module is looked for
+after program: Bluetooth: its module is looked for
+after program: packets for a program: the kernel's part for them: the kernel says EPERM
 after program: a child's network: a question: told
 after program: a child's network: a queue: done
+after program: a child's network: IPsec for one socket: yes
 after namespace: performance counters: yes
 after namespace: packets by hand: yes
 after namespace: packets by hand, the old way: yes
@@ -1002,6 +1930,7 @@ after namespace: TCP: yes
 after namespace: TCP, IPv6: yes
 after namespace: UDP: yes
 after namespace: a local socket: yes
+after namespace: encryption between networks: yes
 after namespace: the network's administration: yes
 after namespace: the list of sockets: yes
 after namespace: news of devices: yes
@@ -1013,8 +1942,34 @@ after namespace: traffic control: a queue: done
 after namespace: traffic control: a queue behind three questions: told
 after namespace: traffic control: a queue behind an odd length: told
 after namespace: traffic control: a queue behind 200 messages: told
+after namespace: an ordinary route: done
+after namespace: a route into other packets: the kernel says EINVAL
+after namespace: a route into other packets, segments: the kernel says EINVAL
+after namespace: a route into other packets, behind three questions: told
+after namespace: a route into other packets, the last of 30 parts: the kernel says EINVAL
+after namespace: a route into other packets, as the second of two ways: the kernel says ENOTSUP
+after namespace: a route into other packets, taken away: the kernel says EINVAL
+after namespace: a route with several ways: done
+after namespace: a route with several ways, taken away: done
+after namespace: IPsec for one socket: yes
+after namespace: IPsec for one socket, the old way: yes
+after namespace: IPsec for one socket, IPv6: yes
+after namespace: IPsec for one socket, IPv6, the old way: yes
+after namespace: an ordinary option: yes
+after namespace: an ordinary option, IPv6: yes
+after namespace: a way for many routes: done
+after namespace: packets for a program: the kernel says EINVAL
 after namespace: traffic control: a filter: the kernel says EINVAL
 after namespace: traffic control: a chain: the kernel says EINVAL
+after namespace: a tunnel: its module is looked for
+after namespace: a tunnel, another kind: its module is looked for
+after namespace: a pair of cables: its module is looked for
+after namespace: a bridge: its module is looked for
+after namespace: a kind of device that nobody knows: its module is looked for
+after namespace: a rare kind of network: its module is looked for
+after namespace: disks over the network: its module is looked for
+after namespace: Bluetooth: its module is looked for
+after namespace: packets for a program: the kernel's part for them: its module is looked for
 after namespace: a file system in memory: yes
 after namespace: Android's driver: yes
 after namespace: multipath TCP: an address with a port: done
@@ -1030,6 +1985,7 @@ after root: TCP: yes
 after root: TCP, IPv6: yes
 after root: UDP: yes
 after root: a local socket: yes
+after root: encryption between networks: yes
 after root: the network's administration: yes
 after root: the list of sockets: yes
 after root: news of devices: yes
@@ -1041,12 +1997,39 @@ after root: traffic control: a queue: done
 after root: traffic control: a queue behind three questions: told
 after root: traffic control: a queue behind an odd length: told
 after root: traffic control: a queue behind 200 messages: told
+after root: an ordinary route: done
+after root: a route into other packets: the kernel says EINVAL
+after root: a route into other packets, segments: the kernel says EINVAL
+after root: a route into other packets, behind three questions: told
+after root: a route into other packets, the last of 30 parts: the kernel says EINVAL
+after root: a route into other packets, as the second of two ways: the kernel says ENOTSUP
+after root: a route into other packets, taken away: the kernel says EINVAL
+after root: a route with several ways: done
+after root: a route with several ways, taken away: done
+after root: IPsec for one socket: yes
+after root: IPsec for one socket, the old way: yes
+after root: IPsec for one socket, IPv6: yes
+after root: IPsec for one socket, IPv6, the old way: yes
+after root: an ordinary option: yes
+after root: an ordinary option, IPv6: yes
+after root: a way for many routes: done
+after root: packets for a program: the kernel says EINVAL
 after root: traffic control: a filter: the kernel says EINVAL
 after root: traffic control: a chain: the kernel says EINVAL
+after root: a tunnel: its module is looked for
+after root: a tunnel, another kind: its module is looked for
+after root: a pair of cables: its module is looked for
+after root: a bridge: its module is looked for
+after root: a kind of device that nobody knows: its module is looked for
+after root: a rare kind of network: its module is looked for
+after root: disks over the network: its module is looked for
+after root: Bluetooth: its module is looked for
+after root: packets for a program: the kernel's part for them: its module is looked for
 after root: a file system in memory: yes
 after root: Android's driver: yes
 after root: a child's network: a question: told
 after root: a child's network: a queue: done
+after root: a child's network: IPsec for one socket: yes
 after root's namespace: performance counters: yes
 after root's namespace: packets by hand: yes
 after root's namespace: packets by hand, the old way: yes
@@ -1059,6 +2042,7 @@ after root's namespace: TCP: yes
 after root's namespace: TCP, IPv6: yes
 after root's namespace: UDP: yes
 after root's namespace: a local socket: yes
+after root's namespace: encryption between networks: yes
 after root's namespace: the network's administration: yes
 after root's namespace: the list of sockets: yes
 after root's namespace: news of devices: yes
@@ -1070,8 +2054,34 @@ after root's namespace: traffic control: a queue: done
 after root's namespace: traffic control: a queue behind three questions: told
 after root's namespace: traffic control: a queue behind an odd length: told
 after root's namespace: traffic control: a queue behind 200 messages: told
+after root's namespace: an ordinary route: done
+after root's namespace: a route into other packets: the kernel says EINVAL
+after root's namespace: a route into other packets, segments: the kernel says EINVAL
+after root's namespace: a route into other packets, behind three questions: told
+after root's namespace: a route into other packets, the last of 30 parts: the kernel says EINVAL
+after root's namespace: a route into other packets, as the second of two ways: the kernel says ENOTSUP
+after root's namespace: a route into other packets, taken away: the kernel says EINVAL
+after root's namespace: a route with several ways: done
+after root's namespace: a route with several ways, taken away: done
+after root's namespace: IPsec for one socket: yes
+after root's namespace: IPsec for one socket, the old way: yes
+after root's namespace: IPsec for one socket, IPv6: yes
+after root's namespace: IPsec for one socket, IPv6, the old way: yes
+after root's namespace: an ordinary option: yes
+after root's namespace: an ordinary option, IPv6: yes
+after root's namespace: a way for many routes: done
+after root's namespace: packets for a program: the kernel says EINVAL
 after root's namespace: traffic control: a filter: the kernel says EINVAL
 after root's namespace: traffic control: a chain: the kernel says EINVAL
+after root's namespace: a tunnel: its module is looked for
+after root's namespace: a tunnel, another kind: its module is looked for
+after root's namespace: a pair of cables: its module is looked for
+after root's namespace: a bridge: its module is looked for
+after root's namespace: a kind of device that nobody knows: its module is looked for
+after root's namespace: a rare kind of network: its module is looked for
+after root's namespace: disks over the network: its module is looked for
+after root's namespace: Bluetooth: its module is looked for
+after root's namespace: packets for a program: the kernel's part for them: its module is looked for
 after root's namespace: a file system in memory: yes
 after root's namespace: Android's driver: yes
 after root's namespace: multipath TCP: an address with a port: done
@@ -1090,6 +2100,7 @@ opened program: TCP: yes
 opened program: TCP, IPv6: yes
 opened program: UDP: yes
 opened program: a local socket: yes
+opened program: encryption between networks: yes
 opened program: the network's administration: yes
 opened program: the list of sockets: yes
 opened program: news of devices: yes
@@ -1101,10 +2112,37 @@ opened program: traffic control: a queue: the kernel says EPERM
 opened program: traffic control: a queue behind three questions: told
 opened program: traffic control: a queue behind an odd length: told
 opened program: traffic control: a queue behind 200 messages: told
+opened program: an ordinary route: the kernel says EPERM
+opened program: a route into other packets: the kernel says EPERM
+opened program: a route into other packets, segments: the kernel says EPERM
+opened program: a route into other packets, behind three questions: told
+opened program: a route into other packets, the last of 30 parts: the kernel says EPERM
+opened program: a route into other packets, as the second of two ways: the kernel says EPERM
+opened program: a route into other packets, taken away: the kernel says EPERM
+opened program: a route with several ways: the kernel says EPERM
+opened program: a route with several ways, taken away: the kernel says EPERM
+opened program: IPsec for one socket: EPERM
+opened program: IPsec for one socket, the old way: EPERM
+opened program: IPsec for one socket, IPv6: EPERM
+opened program: IPsec for one socket, IPv6, the old way: EPERM
+opened program: an ordinary option: yes
+opened program: an ordinary option, IPv6: yes
+opened program: a way for many routes: the kernel says EPERM
+opened program: packets for a program: the kernel says EPERM
 opened program: traffic control: a filter: the kernel says EPERM
 opened program: traffic control: a chain: the kernel says EPERM
+opened program: a tunnel: the kernel says EPERM
+opened program: a tunnel, another kind: the kernel says EPERM
+opened program: a pair of cables: the kernel says EPERM
+opened program: a bridge: the kernel says EPERM
+opened program: a kind of device that nobody knows: the kernel says EPERM
+opened program: a rare kind of network: its module is looked for
+opened program: disks over the network: its module is looked for
+opened program: Bluetooth: its module is looked for
+opened program: packets for a program: the kernel's part for them: the kernel says EPERM
 opened program: a child's network: a question: told
 opened program: a child's network: a queue: done
+opened program: a child's network: IPsec for one socket: yes
 opened namespace: performance counters: yes
 opened namespace: packets by hand: yes
 opened namespace: packets by hand, the old way: yes
@@ -1117,6 +2155,7 @@ opened namespace: TCP: yes
 opened namespace: TCP, IPv6: yes
 opened namespace: UDP: yes
 opened namespace: a local socket: yes
+opened namespace: encryption between networks: yes
 opened namespace: the network's administration: yes
 opened namespace: the list of sockets: yes
 opened namespace: news of devices: yes
@@ -1128,8 +2167,34 @@ opened namespace: traffic control: a queue: done
 opened namespace: traffic control: a queue behind three questions: told
 opened namespace: traffic control: a queue behind an odd length: told
 opened namespace: traffic control: a queue behind 200 messages: told
+opened namespace: an ordinary route: done
+opened namespace: a route into other packets: the kernel says EINVAL
+opened namespace: a route into other packets, segments: the kernel says EINVAL
+opened namespace: a route into other packets, behind three questions: told
+opened namespace: a route into other packets, the last of 30 parts: the kernel says EINVAL
+opened namespace: a route into other packets, as the second of two ways: the kernel says ENOTSUP
+opened namespace: a route into other packets, taken away: the kernel says EINVAL
+opened namespace: a route with several ways: done
+opened namespace: a route with several ways, taken away: done
+opened namespace: IPsec for one socket: yes
+opened namespace: IPsec for one socket, the old way: yes
+opened namespace: IPsec for one socket, IPv6: yes
+opened namespace: IPsec for one socket, IPv6, the old way: yes
+opened namespace: an ordinary option: yes
+opened namespace: an ordinary option, IPv6: yes
+opened namespace: a way for many routes: done
+opened namespace: packets for a program: the kernel says EINVAL
 opened namespace: traffic control: a filter: the kernel says EINVAL
 opened namespace: traffic control: a chain: the kernel says EINVAL
+opened namespace: a tunnel: its module is looked for
+opened namespace: a tunnel, another kind: its module is looked for
+opened namespace: a pair of cables: its module is looked for
+opened namespace: a bridge: its module is looked for
+opened namespace: a kind of device that nobody knows: its module is looked for
+opened namespace: a rare kind of network: its module is looked for
+opened namespace: disks over the network: its module is looked for
+opened namespace: Bluetooth: its module is looked for
+opened namespace: packets for a program: the kernel's part for them: its module is looked for
 opened namespace: a file system in memory: yes
 opened namespace: Android's driver: yes
 opened namespace: multipath TCP: an address with a port: done
@@ -1148,6 +2213,7 @@ half program: TCP: yes
 half program: TCP, IPv6: yes
 half program: UDP: yes
 half program: a local socket: yes
+half program: encryption between networks: yes
 half program: the network's administration: yes
 half program: the list of sockets: yes
 half program: news of devices: yes
@@ -1159,10 +2225,37 @@ half program: traffic control: a queue: the kernel says EPERM
 half program: traffic control: a queue behind three questions: told
 half program: traffic control: a queue behind an odd length: told
 half program: traffic control: a queue behind 200 messages: told
+half program: an ordinary route: the kernel says EPERM
+half program: a route into other packets: the kernel says EPERM
+half program: a route into other packets, segments: the kernel says EPERM
+half program: a route into other packets, behind three questions: told
+half program: a route into other packets, the last of 30 parts: the kernel says EPERM
+half program: a route into other packets, as the second of two ways: the kernel says EPERM
+half program: a route into other packets, taken away: the kernel says EPERM
+half program: a route with several ways: the kernel says EPERM
+half program: a route with several ways, taken away: the kernel says EPERM
+half program: IPsec for one socket: EPERM
+half program: IPsec for one socket, the old way: EPERM
+half program: IPsec for one socket, IPv6: EPERM
+half program: IPsec for one socket, IPv6, the old way: EPERM
+half program: an ordinary option: yes
+half program: an ordinary option, IPv6: yes
+half program: a way for many routes: the kernel says EPERM
+half program: packets for a program: the kernel says EPERM
 half program: traffic control: a filter: the kernel says EPERM
 half program: traffic control: a chain: the kernel says EPERM
+half program: a tunnel: the kernel says EPERM
+half program: a tunnel, another kind: the kernel says EPERM
+half program: a pair of cables: the kernel says EPERM
+half program: a bridge: the kernel says EPERM
+half program: a kind of device that nobody knows: the kernel says EPERM
+half program: a rare kind of network: its module is looked for
+half program: disks over the network: its module is looked for
+half program: Bluetooth: its module is looked for
+half program: packets for a program: the kernel's part for them: the kernel says EPERM
 half program: a child's network: a question: told
 half program: a child's network: a queue: done
+half program: a child's network: IPsec for one socket: yes
 half namespace: performance counters: yes
 half namespace: packets by hand: yes
 half namespace: packets by hand, the old way: yes
@@ -1175,6 +2268,7 @@ half namespace: TCP: yes
 half namespace: TCP, IPv6: yes
 half namespace: UDP: yes
 half namespace: a local socket: yes
+half namespace: encryption between networks: yes
 half namespace: the network's administration: yes
 half namespace: the list of sockets: yes
 half namespace: news of devices: yes
@@ -1186,8 +2280,34 @@ half namespace: traffic control: a queue: done
 half namespace: traffic control: a queue behind three questions: told
 half namespace: traffic control: a queue behind an odd length: told
 half namespace: traffic control: a queue behind 200 messages: told
+half namespace: an ordinary route: done
+half namespace: a route into other packets: the kernel says EINVAL
+half namespace: a route into other packets, segments: the kernel says EINVAL
+half namespace: a route into other packets, behind three questions: told
+half namespace: a route into other packets, the last of 30 parts: the kernel says EINVAL
+half namespace: a route into other packets, as the second of two ways: the kernel says ENOTSUP
+half namespace: a route into other packets, taken away: the kernel says EINVAL
+half namespace: a route with several ways: done
+half namespace: a route with several ways, taken away: done
+half namespace: IPsec for one socket: yes
+half namespace: IPsec for one socket, the old way: yes
+half namespace: IPsec for one socket, IPv6: yes
+half namespace: IPsec for one socket, IPv6, the old way: yes
+half namespace: an ordinary option: yes
+half namespace: an ordinary option, IPv6: yes
+half namespace: a way for many routes: done
+half namespace: packets for a program: the kernel says EINVAL
 half namespace: traffic control: a filter: the kernel says EINVAL
 half namespace: traffic control: a chain: the kernel says EINVAL
+half namespace: a tunnel: its module is looked for
+half namespace: a tunnel, another kind: its module is looked for
+half namespace: a pair of cables: its module is looked for
+half namespace: a bridge: its module is looked for
+half namespace: a kind of device that nobody knows: its module is looked for
+half namespace: a rare kind of network: its module is looked for
+half namespace: disks over the network: its module is looked for
+half namespace: Bluetooth: its module is looked for
+half namespace: packets for a program: the kernel's part for them: its module is looked for
 half namespace: a file system in memory: yes
 half namespace: Android's driver: yes
 half namespace: multipath TCP: an address with a port: done
@@ -1209,6 +2329,7 @@ again program: TCP: yes
 again program: TCP, IPv6: yes
 again program: UDP: yes
 again program: a local socket: yes
+again program: encryption between networks: yes
 again program: the network's administration: yes
 again program: the list of sockets: yes
 again program: news of devices: yes
@@ -1220,10 +2341,37 @@ again program: traffic control: a queue: the kernel says EPERM
 again program: traffic control: a queue behind three questions: told
 again program: traffic control: a queue behind an odd length: told
 again program: traffic control: a queue behind 200 messages: told
+again program: an ordinary route: the kernel says EPERM
+again program: a route into other packets: the kernel says EPERM
+again program: a route into other packets, segments: the kernel says EPERM
+again program: a route into other packets, behind three questions: told
+again program: a route into other packets, the last of 30 parts: the kernel says EPERM
+again program: a route into other packets, as the second of two ways: the kernel says EPERM
+again program: a route into other packets, taken away: the kernel says EPERM
+again program: a route with several ways: the kernel says EPERM
+again program: a route with several ways, taken away: the kernel says EPERM
+again program: IPsec for one socket: EPERM
+again program: IPsec for one socket, the old way: EPERM
+again program: IPsec for one socket, IPv6: EPERM
+again program: IPsec for one socket, IPv6, the old way: EPERM
+again program: an ordinary option: yes
+again program: an ordinary option, IPv6: yes
+again program: a way for many routes: the kernel says EPERM
+again program: packets for a program: the kernel says EPERM
 again program: traffic control: a filter: the kernel says EPERM
 again program: traffic control: a chain: the kernel says EPERM
+again program: a tunnel: the kernel says EPERM
+again program: a tunnel, another kind: the kernel says EPERM
+again program: a pair of cables: the kernel says EPERM
+again program: a bridge: the kernel says EPERM
+again program: a kind of device that nobody knows: the kernel says EPERM
+again program: a rare kind of network: its module is looked for
+again program: disks over the network: its module is looked for
+again program: Bluetooth: its module is looked for
+again program: packets for a program: the kernel's part for them: the kernel says EPERM
 again program: a child's network: a question: told
 again program: a child's network: a queue: done
+again program: a child's network: IPsec for one socket: yes
 again namespace: performance counters: yes
 again namespace: packets by hand: yes
 again namespace: packets by hand, the old way: yes
@@ -1236,6 +2384,7 @@ again namespace: TCP: yes
 again namespace: TCP, IPv6: yes
 again namespace: UDP: yes
 again namespace: a local socket: yes
+again namespace: encryption between networks: yes
 again namespace: the network's administration: yes
 again namespace: the list of sockets: yes
 again namespace: news of devices: yes
@@ -1247,11 +2396,37 @@ again namespace: traffic control: a queue: done
 again namespace: traffic control: a queue behind three questions: told
 again namespace: traffic control: a queue behind an odd length: told
 again namespace: traffic control: a queue behind 200 messages: told
+again namespace: an ordinary route: done
+again namespace: a route into other packets: the kernel says EINVAL
+again namespace: a route into other packets, segments: the kernel says EINVAL
+again namespace: a route into other packets, behind three questions: told
+again namespace: a route into other packets, the last of 30 parts: the kernel says EINVAL
+again namespace: a route into other packets, as the second of two ways: the kernel says ENOTSUP
+again namespace: a route into other packets, taken away: the kernel says EINVAL
+again namespace: a route with several ways: done
+again namespace: a route with several ways, taken away: done
+again namespace: IPsec for one socket: yes
+again namespace: IPsec for one socket, the old way: yes
+again namespace: IPsec for one socket, IPv6: yes
+again namespace: IPsec for one socket, IPv6, the old way: yes
+again namespace: an ordinary option: yes
+again namespace: an ordinary option, IPv6: yes
+again namespace: a way for many routes: done
+again namespace: packets for a program: the kernel says EINVAL
 again namespace: traffic control: a filter: the kernel says EINVAL
 again namespace: traffic control: a chain: the kernel says EINVAL
+again namespace: a tunnel: its module is looked for
+again namespace: a tunnel, another kind: its module is looked for
+again namespace: a pair of cables: its module is looked for
+again namespace: a bridge: its module is looked for
+again namespace: a kind of device that nobody knows: its module is looked for
+again namespace: a rare kind of network: its module is looked for
+again namespace: disks over the network: its module is looked for
+again namespace: Bluetooth: its module is looked for
+again namespace: packets for a program: the kernel's part for them: its module is looked for
 again namespace: a file system in memory: yes
 again namespace: Android's driver: yes
 again namespace: multipath TCP: an address with a port: done
 THE END
-[   29.101980] reboot: Power down
+[   28.107927] reboot: Power down
 

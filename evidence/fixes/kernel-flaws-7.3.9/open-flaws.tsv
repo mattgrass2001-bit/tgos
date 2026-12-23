@@ -1,0 +1,305 @@
+# The published flaws of Linux 7.3.9 in the groups "programs" and "devices that somebody plugs in, and radios" of tools/kernel-flaws.py, and who reaches them on TGOS (E-660). By reading, on 2026-12-23: the kernel project's CVE records
+# (commit 78dc2a5b), the repairs, the source of 7.3.9, and the base's configuration. Nothing was tried. README.md says what the words mean.
+# CVE	part of the kernel	who reaches it	what it does
+CVE-2026-157525	ALSA memory	any program	leak or slow
+CVE-2026-157456	ALSA PCM	any program	nothing for security
+CVE-2026-157452	ALSA sequencer	any program	writes to or uses freed memory
+CVE-2026-146344	AMD ISP4 camera	any program	crash or hang
+CVE-2026-157398	amdgpu gfx9 reset	any program	crash or hang
+CVE-2026-157395	amdgpu memory clearing	any program	nothing for security
+CVE-2026-146249	amdgpu page tables	any program	writes to or uses freed memory
+CVE-2026-157394	amdgpu page tables	any program	nothing for security
+CVE-2026-157396	amdgpu page tables	any program	crash or hang
+CVE-2026-157393	amdgpu queue reset	any program	crash or hang
+CVE-2026-157388	amdgpu suspend	any program	crash or hang
+CVE-2026-157389	amdgpu userptr	any program	writes to or uses freed memory
+CVE-2026-157391	amdgpu userptr	any program	writes to or uses freed memory
+CVE-2026-157383	amdkfd debugger	any program	leak or slow
+CVE-2026-157378	amdkfd events	any program	writes to or uses freed memory
+CVE-2026-157382	amdkfd migration	any program	writes to or uses freed memory
+CVE-2026-157387	amdkfd migration	any program	writes to or uses freed memory
+CVE-2026-157384	amdkfd process setup	any program	writes to or uses freed memory
+CVE-2026-157386	amdkfd process setup	any program	wrong data or rights
+CVE-2026-157379	amdkfd shared memory	any program	crash or hang
+CVE-2026-157380	amdkfd shared memory	any program	crash or hang
+CVE-2026-157385	amdkfd shared memory	any program	writes to or uses freed memory
+CVE-2026-157544	Bluetooth connections	any program	leak or slow
+CVE-2026-157574	Bluetooth connections	any program	writes to or uses freed memory
+CVE-2026-157568	Bluetooth management	any program	leak or slow
+CVE-2026-157565	BPF program freeing	any program	crash or hang
+CVE-2026-157485	btrfs direct I/O	any program	nothing for security
+CVE-2026-157614	btrfs reflink	any program	wrong data or rights
+CVE-2026-157483	btrfs tree log	any program	wrong data or rights
+CVE-2026-156716	cgroup freezer	any program	nothing for security
+CVE-2026-157478	core scheduling	any program	leak or slow
+CVE-2026-157479	core scheduling	any program	leak or slow
+CVE-2026-157481	core scheduling	any program	leak or slow
+CVE-2026-157416	dma-buf fences	any program	nothing for security
+CVE-2026-157518	executable memory cache	any program	writes to or uses freed memory
+CVE-2026-157497	ext4 extents	any program	writes to or uses freed memory
+CVE-2026-157506	ext4 extents	any program	reads kernel memory
+CVE-2026-157496	ext4 fallocate	any program	wrong data or rights
+CVE-2026-157502	ext4 migrate	any program	wrong data or rights
+CVE-2026-157500	ext4 migration	any program	wrong data or rights
+CVE-2026-157511	ext4 write	any program	wrong data or rights
+CVE-2026-157504	ext4 writeback	any program	wrong data or rights
+CVE-2026-156712	FUSE direct I/O	any program	crash or hang
+CVE-2026-156711	FUSE readdir	any program	nothing for security
+CVE-2026-146367	HMM, Intel xe	any program	wrong data or rights
+CVE-2026-146248	i915 memory	any program	leak or slow
+CVE-2026-157374	i915 memory	any program	leak or slow
+CVE-2026-157373	i915 relocations	any program	writes to or uses freed memory
+CVE-2026-146341	Intel IPU6 camera	any program	writes to or uses freed memory
+CVE-2026-146342	Intel IPU6 camera	any program	writes to or uses freed memory
+CVE-2026-157365	Intel xe	any program	unclear
+CVE-2026-157363	Intel xe VM	any program	writes to or uses freed memory
+CVE-2026-157575	iomap (XFS)	any program	wrong data or rights
+CVE-2026-157468	IPv6 flow labels	any program	wrong data or rights
+CVE-2026-146346	kernel keyrings	any program	wrong data or rights
+CVE-2026-157691	KVM memory pre-fault	any program	crash or hang
+CVE-2026-157470	memory cgroups	any program	nothing for security
+CVE-2026-146366	memory reclaim	any program	writes to or uses freed memory
+CVE-2026-157367	nouveau fences	any program	writes to or uses freed memory
+CVE-2026-157668	nouveau fifo	any program	crash or hang
+CVE-2026-146333	SD card core	any program	crash or hang
+CVE-2026-146278	SELinux	any program	nothing for security
+CVE-2026-146281	SELinux	any program	wrong data or rights
+CVE-2026-146276	SELinux overlayfs	any program	wrong data or rights
+CVE-2026-146280	SELinux overlayfs	any program	wrong data or rights
+CVE-2026-146395	SysV message queues	any program	wrong data or rights
+CVE-2026-156708	SysV message queues	any program	wrong data or rights
+CVE-2026-157637	TCP listener	any program	crash or hang
+CVE-2026-146253	UDP ports	any program	wrong data or rights
+CVE-2026-146343	videobuf2	any program	writes to or uses freed memory
+CVE-2026-157611	videobuf2	any program	leak or slow
+CVE-2026-157359	workqueues	any program	crash or hang
+CVE-2026-157576	xarray, page cache	any program	writes to or uses freed memory
+CVE-2026-157678	xHCI driver	any program	writes to or uses freed memory
+CVE-2026-157675	IPv4 routing	own namespace	nothing for security
+CVE-2026-157466	IPv6 flow labels	own namespace	nothing for security
+CVE-2026-157555	IPv6 IOAM	own namespace	nothing for security
+CVE-2026-157467	IPv6 routing	own namespace	writes to or uses freed memory
+CVE-2026-146383	IPv6 segment routing	own namespace	reads kernel memory
+CVE-2026-157643	netfilter NFQUEUE	own namespace	writes to or uses freed memory
+CVE-2026-157524	TCP timers	own namespace	leak or slow
+CVE-2026-146388	tun	own namespace	writes to or uses freed memory
+CVE-2026-157536	tun with MCTP	own namespace	nothing for security
+CVE-2026-157526	veth	own namespace	nothing for security
+CVE-2026-157661	VRF	own namespace	nothing for security
+CVE-2026-156717	6LoWPAN	closed in TGOS	writes to or uses freed memory
+CVE-2026-157650	AF_PACKET	closed in TGOS	wrong data or rights
+CVE-2026-146368	AF_XDP sending	closed in TGOS	reads kernel memory
+CVE-2026-157562	BPF verifier	closed in TGOS	writes to or uses freed memory
+CVE-2026-157446	CAN raw sockets	closed in TGOS	crash or hang
+CVE-2026-157480	core scheduling	closed in TGOS	writes to or uses freed memory
+CVE-2026-157654	GRE tunnels	closed in TGOS	reads kernel memory
+CVE-2026-157655	GRE tunnels	closed in TGOS	reads kernel memory
+CVE-2026-157656	GRE tunnels	closed in TGOS	reads kernel memory
+CVE-2026-157634	i915 counters	closed in TGOS	crash or hang
+CVE-2026-157635	i915 counters	closed in TGOS	crash or hang
+CVE-2026-156709	IEEE 802.15.4	closed in TGOS	wrong data or rights
+CVE-2026-157693	io_uring SQPOLL	closed in TGOS	crash or hang
+CVE-2026-146284	MPTCP	closed in TGOS	crash or hang
+CVE-2026-146285	MPTCP	closed in TGOS	leak or slow
+CVE-2026-146286	MPTCP	closed in TGOS	leak or slow
+CVE-2026-146287	MPTCP	closed in TGOS	leak or slow
+CVE-2026-146288	MPTCP	closed in TGOS	leak or slow
+CVE-2026-146289	MPTCP	closed in TGOS	leak or slow
+CVE-2026-146297	perf cgroup events	closed in TGOS	leak or slow
+CVE-2026-146294	perf events	closed in TGOS	writes to or uses freed memory
+CVE-2026-146295	perf events	closed in TGOS	wrong data or rights
+CVE-2026-157517	perf events	closed in TGOS	unclear
+CVE-2026-157615	perf events	closed in TGOS	writes to or uses freed memory
+CVE-2026-157616	perf events	closed in TGOS	wrong data or rights
+CVE-2026-146299	perf filters	closed in TGOS	reads kernel memory
+CVE-2026-157519	perf trace filters	closed in TGOS	reads kernel memory
+CVE-2026-146376	RDS over TCP	closed in TGOS	leak or slow
+CVE-2026-157469	UDP receive, GTP	closed in TGOS	crash or hang
+CVE-2026-157667	vsock	closed in TGOS	writes to or uses freed memory
+CVE-2026-157357	vsock sockmap	closed in TGOS	crash or hang
+CVE-2026-157489	ext4 data journalling	device or disk	nothing for security
+CVE-2026-157488	ext4 fast commit	device or disk	wrong data or rights
+CVE-2026-157490	ext4 fast commit	device or disk	wrong data or rights
+CVE-2026-157493	ext4 fast commit	device or disk	leak or slow
+CVE-2026-157505	ext4 fast commit	device or disk	wrong data or rights
+CVE-2026-157507	ext4 fast commit	device or disk	wrong data or rights
+CVE-2026-157508	ext4 fast commit	device or disk	crash or hang
+CVE-2026-157513	ext4 fast commit	device or disk	writes to or uses freed memory
+CVE-2026-157501	ext4 indirect blocks	device or disk	leak or slow
+CVE-2026-157494	ext4 inline data	device or disk	reads kernel memory
+CVE-2026-157512	ext4 inline data	device or disk	crash or hang
+CVE-2026-157515	ext4 inline data	device or disk	nothing for security
+CVE-2026-157495	ext4 journal	device or disk	wrong data or rights
+CVE-2026-157492	ext4 migration	device or disk	wrong data or rights
+CVE-2026-157498	ext4 mount	device or disk	writes to or uses freed memory
+CVE-2026-157514	ext4 writeback	device or disk	wrong data or rights
+CVE-2026-157491	ext4 xattrs	device or disk	leak or slow
+CVE-2026-157503	ext4 xattrs	device or disk	writes to or uses freed memory
+CVE-2026-146363	FireWire	device or disk	writes to or uses freed memory
+CVE-2026-157360	Intel xe	device or disk	writes to or uses freed memory
+CVE-2026-157368	nouveau display	device or disk	crash or hang
+CVE-2026-157457	Realtek Bluetooth	device or disk	crash or hang
+CVE-2026-157458	Realtek Bluetooth	device or disk	crash or hang
+CVE-2026-146352	Synaptics RMI4	device or disk	crash or hang
+CVE-2026-157450	TASCAM USB audio	device or disk	wrong data or rights
+CVE-2026-156722	Thunderbolt USB4	device or disk	writes to or uses freed memory
+CVE-2026-156723	Thunderbolt XDomain	device or disk	leak or slow
+CVE-2026-156752	USB core	device or disk	writes to or uses freed memory
+CVE-2026-157354	USB PCI quirks	device or disk	crash or hang
+CVE-2026-157356	USB serial f81232	device or disk	writes to or uses freed memory
+CVE-2026-157355	USB serial mct_u232	device or disk	crash or hang
+CVE-2026-156730	xHCI driver	device or disk	writes to or uses freed memory
+CVE-2026-156731	xHCI driver	device or disk	crash or hang
+CVE-2026-156732	xHCI driver	device or disk	leak or slow
+CVE-2026-156733	xHCI driver	device or disk	crash or hang
+CVE-2026-156734	xHCI driver	device or disk	crash or hang
+CVE-2026-157558	Bluetooth L2CAP	network or radio	writes to or uses freed memory
+CVE-2026-157567	Bluetooth L2CAP	network or radio	leak or slow
+CVE-2026-157569	Bluetooth pairing	network or radio	wrong data or rights
+CVE-2026-146313	cfg80211 A-MSDU	network or radio	reads kernel memory
+CVE-2026-146314	cfg80211 scan list	network or radio	writes to or uses freed memory
+CVE-2026-157681	cfg80211 scan list	network or radio	writes to or uses freed memory
+CVE-2026-157642	IPv6 defragmentation	network or radio	wrong data or rights
+CVE-2026-146271	SMB client	network or radio	wrong data or rights
+CVE-2026-146272	SMB client	network or radio	wrong data or rights
+CVE-2026-157662	TCP ICMP errors	network or radio	wrong data or rights
+CVE-2026-157663	TCP TTL check	network or radio	wrong data or rights
+CVE-2026-157664	TCP TTL check	network or radio	wrong data or rights
+CVE-2026-157665	TCP TTL check	network or radio	wrong data or rights
+CVE-2026-157377	amdkfd CRIU	root only	writes to or uses freed memory
+CVE-2026-157381	amdkfd CRIU	root only	reads kernel memory
+CVE-2026-157563	BPF LSM	root only	crash or hang
+CVE-2026-157566	BPF sockmap	root only	writes to or uses freed memory
+CVE-2026-157582	BPF sockmap	root only	leak or slow
+CVE-2026-157583	BPF sockmap	root only	wrong data or rights
+CVE-2026-157584	BPF sockmap	root only	writes to or uses freed memory
+CVE-2026-157585	BPF sockmap	root only	writes to or uses freed memory
+CVE-2026-157586	BPF sockmap	root only	reads kernel memory
+CVE-2026-157587	BPF sockmap	root only	reads kernel memory
+CVE-2026-157588	BPF sockmap	root only	crash or hang
+CVE-2026-157589	BPF sockmap	root only	crash or hang
+CVE-2026-157590	BPF sockmap	root only	crash or hang
+CVE-2026-157591	BPF sockmap	root only	crash or hang
+CVE-2026-157592	BPF sockmap	root only	wrong data or rights
+CVE-2026-157593	BPF sockmap	root only	wrong data or rights
+CVE-2026-157594	BPF sockmap	root only	writes to or uses freed memory
+CVE-2026-146389	BPF TCP congestion	root only	writes to or uses freed memory
+CVE-2026-157674	BPF TCP congestion	root only	crash or hang
+CVE-2026-156715	cgroup task lists	root only	wrong data or rights
+CVE-2026-157477	cpuset isolation	root only	writes to or uses freed memory
+CVE-2026-146356	cyapa touchpad	root only	reads kernel memory
+CVE-2026-157554	data centre bridging	root only	leak or slow
+CVE-2026-157418	efivarfs	root only	wrong data or rights
+CVE-2026-146246	erofs	root only	reads kernel memory
+CVE-2026-157679	erofs	root only	crash or hang
+CVE-2026-157499	ext4 inodes	root only	crash or hang
+CVE-2026-156713	function probes	root only	writes to or uses freed memory
+CVE-2026-146245	FUSE passthrough	root only	wrong data or rights
+CVE-2026-157361	Intel xe OA	root only	unclear
+CVE-2026-157362	Intel xe OA	root only	reads kernel memory
+CVE-2026-146345	kernel keyrings	root only	crash or hang
+CVE-2026-146349	kernel keyrings	root only	crash or hang
+CVE-2026-146244	kprobes	root only	writes to or uses freed memory
+CVE-2026-146312	mac80211	root only	nothing for security
+CVE-2026-157680	mac80211	root only	wrong data or rights
+CVE-2026-157682	mac80211	root only	nothing for security
+CVE-2026-157683	mac80211	root only	crash or hang
+CVE-2026-157685	mac80211 AP VLAN	root only	leak or slow
+CVE-2026-157684	mac80211 suspend	root only	unclear
+CVE-2026-146391	macvtap tap	root only	writes to or uses freed memory
+CVE-2026-157628	network device removal	root only	crash or hang
+CVE-2026-146311	nl80211 multi-link	root only	crash or hang
+CVE-2026-146300	perf PMU removal	root only	writes to or uses freed memory
+CVE-2026-146296	perf sysfs	root only	crash or hang
+CVE-2026-146298	perf with BPF	root only	reads kernel memory
+CVE-2026-146254	sched_ext	root only	nothing for security
+CVE-2026-146255	sched_ext	root only	crash or hang
+CVE-2026-157475	sched_ext	root only	wrong data or rights
+CVE-2026-157476	sched_ext	root only	reads kernel memory
+CVE-2026-157482	sched_ext	root only	crash or hang
+CVE-2026-157509	sched_ext	root only	crash or hang
+CVE-2026-157516	sched_ext	root only	crash or hang
+CVE-2026-146279	SELinux	root only	wrong data or rights
+CVE-2026-146282	SELinux	root only	wrong data or rights
+CVE-2026-146283	SELinux	root only	wrong data or rights
+CVE-2026-146353	stinger joystick	root only	writes to or uses freed memory
+CVE-2026-146390	TCP port table	root only	writes to or uses freed memory
+CVE-2026-157553	team driver	root only	reads kernel memory
+CVE-2026-157622	trace histograms	root only	nothing for security
+CVE-2026-157619	trace probes	root only	writes to or uses freed memory
+CVE-2026-157620	trace probes	root only	writes to or uses freed memory
+CVE-2026-156719	trace ring buffer	root only	nothing for security
+CVE-2026-146386	tracefs	root only	writes to or uses freed memory
+CVE-2026-146387	tracefs	root only	writes to or uses freed memory
+CVE-2026-157623	tracepoints	root only	crash or hang
+CVE-2026-156718	tty line disciplines	root only	writes to or uses freed memory
+CVE-2026-157689	UART Bluetooth	root only	writes to or uses freed memory
+CVE-2026-146385	uprobes	root only	crash or hang
+CVE-2026-157658	uprobes	root only	leak or slow
+CVE-2026-157572	virtual Bluetooth adapter	root only	writes to or uses freed memory
+CVE-2026-157573	virtual Bluetooth adapter	root only	writes to or uses freed memory
+CVE-2026-157358	AF_XDP	other hardware	nothing for security
+CVE-2026-157392	amdgpu ACP sound	other hardware	writes to or uses freed memory
+CVE-2026-157390	amdgpu PCIe recovery	other hardware	crash or hang
+CVE-2026-146357	applespi	other hardware	writes to or uses freed memory
+CVE-2026-157484	btrfs zoned	other hardware	crash or hang
+CVE-2026-157613	btrfs zoned	other hardware	nothing for security
+CVE-2026-157366	DRM GPU scheduler	other hardware	nothing for security
+CVE-2026-146392	IEEE 802.15.4	other hardware	writes to or uses freed memory
+CVE-2026-146393	IEEE 802.15.4	other hardware	nothing for security
+CVE-2026-146394	IEEE 802.15.4	other hardware	leak or slow
+CVE-2026-157364	Intel xe SR-IOV	other hardware	leak or slow
+CVE-2026-157692	io_uring buffers	other hardware	writes to or uses freed memory
+CVE-2026-146304	nxpwifi Wi-Fi	other hardware	writes to or uses freed memory
+CVE-2026-146305	nxpwifi Wi-Fi	other hardware	writes to or uses freed memory
+CVE-2026-146306	nxpwifi Wi-Fi	other hardware	reads kernel memory
+CVE-2026-146307	nxpwifi Wi-Fi	other hardware	reads kernel memory
+CVE-2026-146308	nxpwifi Wi-Fi	other hardware	writes to or uses freed memory
+CVE-2026-146309	nxpwifi Wi-Fi	other hardware	writes to or uses freed memory
+CVE-2026-146310	nxpwifi Wi-Fi	other hardware	reads kernel memory
+CVE-2026-157462	PSP encryption	other hardware	wrong data or rights
+CVE-2026-146354	Raydium touchscreen	other hardware	reads kernel memory
+CVE-2026-146270	SMB client	other hardware	crash or hang
+CVE-2026-146275	SMB compression	other hardware	writes to or uses freed memory
+CVE-2026-146373	TLS/PSP offload	other hardware	wrong data or rights
+CVE-2026-157463	TLS/PSP offload	other hardware	reads kernel memory
+CVE-2026-157464	TLS/PSP offload	other hardware	reads kernel memory
+CVE-2026-157465	TLS/PSP offload	other hardware	reads kernel memory
+CVE-2026-156751	USB core PHY	other hardware	nothing for security
+CVE-2026-146318	virtiofs	other hardware	crash or hang
+CVE-2026-146319	virtiofs	other hardware	crash or hang
+CVE-2026-157521	virtiofs	other hardware	reads kernel memory
+CVE-2026-157550	vmwgfx	other hardware	crash or hang
+CVE-2026-146350	Xen keyboard frontend	other hardware	crash or hang
+CVE-2026-146351	Xen keyboard frontend	other hardware	reads kernel memory
+CVE-2026-157532	zonefs	other hardware	nothing for security
+CVE-2026-156714	AES cipher	not built or not used	nothing for security
+CVE-2026-157453	ALSA PCM (OSS)	not built or not used	nothing for security
+CVE-2026-157454	ALSA PCM (OSS)	not built or not used	nothing for security
+CVE-2026-157455	ALSA PCM (OSS)	not built or not used	nothing for security
+CVE-2026-157397	amdgpu MES scheduler	not built or not used	wrong data or rights
+CVE-2026-157486	btrfs transactions	not built or not used	crash or hang
+CVE-2026-146348	encrypted keys	not built or not used	nothing for security
+CVE-2026-98941	ext4 encryption	not built or not used	crash or hang
+CVE-2026-157371	imagination powervr	not built or not used	leak or slow
+CVE-2026-157399	imagination powervr	not built or not used	crash or hang
+CVE-2026-157487	jbd2 commit	not built or not used	wrong data or rights
+CVE-2026-157510	jbd2 fast commit	not built or not used	wrong data or rights
+CVE-2026-68086	khugepaged	not built or not used	wrong data or rights
+CVE-2026-146243	LSM audit	not built or not used	crash or hang
+CVE-2026-146334	MMC block	not built or not used	nothing for security
+CVE-2026-157697	overlayfs xattrs	not built or not used	wrong data or rights
+CVE-2026-157471	Rust binder	not built or not used	writes to or uses freed memory
+CVE-2026-157472	Rust binder	not built or not used	leak or slow
+CVE-2026-157473	Rust binder	not built or not used	crash or hang
+CVE-2026-146277	SELinux NetLabel	not built or not used	nothing for security
+CVE-2026-146269	SMB Direct	not built or not used	writes to or uses freed memory
+CVE-2026-157439	trace ring buffer	not built or not used	crash or hang
+CVE-2026-146347	trusted keys	not built or not used	nothing for security
+CVE-2026-156750	USB gadget configfs	not built or not used	reads kernel memory
+CVE-2026-157612	videobuf2	not built or not used	reads kernel memory
+CVE-2026-156728	xHCI sideband	not built or not used	writes to or uses freed memory
+CVE-2026-157632	i915 GuC messages	unclear	wrong data or rights
+CVE-2026-157633	i915 GuC messages	unclear	reads kernel memory
+CVE-2026-146252	UART Bluetooth	unclear	writes to or uses freed memory
+CVE-2026-157690	workqueues	unclear	leak or slow

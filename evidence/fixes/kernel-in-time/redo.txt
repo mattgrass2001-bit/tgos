@@ -1,0 +1,40 @@
+# tools/new-base.py on the commit before the base change of 2026-12-22 (11b29435^), 2026-12-23, in a cloud container without KVM. Only the checkout's folder is shortened.
+Bazzite 45.20261207 with 7.3.6-ogc4.1.fc45.x86_64 -> 45.20261221 with 7.3.9-ogc1.1.fc45.x86_64, made 2026-12-21 04:44 UTC
+$ tools/bootfiles.py add --image tgos --release 0.1.10 --base ghcr.io/ublue-os/bazzite@sha256:f4657136464032661431b24559223ad54e7a1f5181ab5c8718eae0a55259f94c --registry ghcr.io/ublue-os/bazzite@sha256:f4657136464032661431b24559223ad54e7a1f5181ab5c8718eae0a55259f94c
+tgos 7.3.9-ogc1.1.fc45.x86_64: new entry (vmlinuz 6b02d2ff62cacdea..., initramfs abbb448fa489879c...)
+data/reference/boot-files.json: 7 entries, 0 problems
+$ tools/kernelmodules.py add --image tgos --release 0.1.10 ghcr.io/ublue-os/bazzite@sha256:f4657136464032661431b24559223ad54e7a1f5181ab5c8718eae0a55259f94c
+7.3.9-ogc1.1.fc45.x86_64: 5134 module files of tgos (33 compressed); 5134 new digests, 5134 in the list
+7.3.6-ogc4.1.fc45.x86_64 (tgos, tgos-nvidia; 0.1.8, 0.1.9; 5140 module files)
+  withdrawn module kernel/net/tls/tls.ko (6f8d1323246909b5...): CVE-2026-145930 (Dirty Wrap): a program without root can change the cached contents of files it can only read, and so become root; fixed in Linux 7.3.9
+7.3.9-ogc1.1.fc45.x86_64 (tgos; 0.1.10; 5134 module files)
+$ tools/bootfiles.py add --image tgos-nvidia --release 0.1.10 --base ghcr.io/ublue-os/bazzite-nvidia-open@sha256:04f56e1b3dea820a3d93a9c7f592b706a4f8ad8d0a41c1fab4888ab282c15746 --registry ghcr.io/ublue-os/bazzite-nvidia-open@sha256:04f56e1b3dea820a3d93a9c7f592b706a4f8ad8d0a41c1fab4888ab282c15746
+tgos-nvidia 7.3.9-ogc1.1.fc45.x86_64: new entry (vmlinuz 6b02d2ff62cacdea..., initramfs c757ef5bc3fe3ae8...)
+data/reference/boot-files.json: 8 entries, 0 problems
+$ tools/kernelmodules.py add --image tgos-nvidia --release 0.1.10 ghcr.io/ublue-os/bazzite-nvidia-open@sha256:04f56e1b3dea820a3d93a9c7f592b706a4f8ad8d0a41c1fab4888ab282c15746
+7.3.9-ogc1.1.fc45.x86_64: 5139 module files of tgos-nvidia (38 compressed); 5 new digests, 5139 in the list
+7.3.6-ogc4.1.fc45.x86_64 (tgos, tgos-nvidia; 0.1.8, 0.1.9; 5140 module files)
+  withdrawn module kernel/net/tls/tls.ko (6f8d1323246909b5...): CVE-2026-145930 (Dirty Wrap): a program without root can change the cached contents of files it can only read, and so become root; fixed in Linux 7.3.9
+7.3.9-ogc1.1.fc45.x86_64 (tgos, tgos-nvidia; 0.1.10; 5139 module files)
+
+Left to do (docs/build-and-test.md, "Changing the base"):
+
+1. On a wip/ branch, in lab/github/request.txt (2026-12-23):
+
+   bases compare-bases 0.1.8
+
+2. Read what the comparison names, and the kernel's change log.
+3. The unit tests, then a pull request into dev.
+4. tools/kernel-fixes.py, with a clone of the CVE records.
+
+real	7m49.038s
+user	1m17.801s
+sys	0m41.940s
+
+# Compared with what that base change had committed (11b29435; the tables 1ff742d5):
+data/reference/boot-files.json: the same, byte for byte
+data/reference/kernel-modules.json: the same, byte for byte
+lab/bases.sh: the same digests; a comment does not name the evidence folder
+# That checkout had the two tables already, so the step had left them out. Taken away and made again with the same function (3 seconds, the kernel's files fetched again):
+tests/fixtures/kernel/early-words-7.3.9-ogc1.1.fc45.x86_64.tsv: the same, byte for byte
+tests/fixtures/kernel/initcalls-7.3.9-ogc1.1.fc45.x86_64.tsv: the same, byte for byte

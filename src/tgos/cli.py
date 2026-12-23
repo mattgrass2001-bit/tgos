@@ -412,9 +412,9 @@ def _key_proof_gap(result: dict) -> str:
 
 
 def _requirement_problems(result: dict, require_met: bool, require_pass: list[str], min_release: str | None = None,
-                          require_baseline: int | None = None) -> list[str]:
-    """What the signed result lacks for --require-met, each --require-pass CHECK, --require-min-release and
-    --require-baseline (empty when it has all)."""
+                          require_baseline: int | None = None, require_fixes: int | None = None) -> list[str]:
+    """What the signed result lacks for --require-met, each --require-pass CHECK, --require-min-release,
+    --require-baseline and --require-fixes (empty when it has all)."""
     problems = []
     verdicts = result.get("verdicts") if isinstance(result.get("verdicts"), dict) else {}
     if require_met:
@@ -447,6 +447,10 @@ def _requirement_problems(result: dict, require_met: bool, require_pass: list[st
         problem = _baseline_problem(result, require_baseline)
         if problem:
             problems.append(problem)
+    if require_fixes is not None:
+        from .policy import kernelfixes, refusal
+
+        problems += kernelfixes.missing_fixes_problems(checks, require_fixes, TPM_BOUND_BASES, refusal.utc_today())
     return problems
 
 
@@ -476,6 +480,9 @@ def cmd_verify_result(args) -> int:
         if args.require_min_release is not None and _release(args.require_min_release) is None:
             raise ValueError(f"--require-min-release {args.require_min_release!r:.40} is not a release name (as 0.1.9)")
         require_baseline = _baseline_version(args.require_baseline)
+        if args.require_fixes is not None and not re.fullmatch(r"0|[1-9][0-9]{0,3}", args.require_fixes):
+            raise ValueError(f"--require-fixes {args.require_fixes!r:.40} is not a number of days (as 30)")
+        require_fixes = None if args.require_fixes is None else int(args.require_fixes)
         want_challenge = base64.b64encode(bytes.fromhex(args.challenge)).decode() if args.challenge is not None else None
     except (OSError, ValueError) as exc:
         print(f"cannot check {args.file}: {exc}", file=sys.stderr)
@@ -506,7 +513,7 @@ def cmd_verify_result(args) -> int:
         want = getattr(args, flag)
         if want and str(subject.get(key, "")).lower() != want.strip().lower():
             problems.append(f"subject.{key} is {subject.get(key)!r}, expected {want.strip().lower()!r}")
-    problems += _requirement_problems(r, args.require_met, require_pass, args.require_min_release, require_baseline)
+    problems += _requirement_problems(r, args.require_met, require_pass, args.require_min_release, require_baseline, require_fixes)
     if problems:
         print("signature valid (pinned key) but " + "; ".join(problems) + f"; {_signed_verdict(r)}")
         return 1
@@ -514,12 +521,15 @@ def cmd_verify_result(args) -> int:
                               ("EK pseudonym", args.expect_ek_pseudonym)) if v]
     required = ((["verdict met on a physical TPM"] if args.require_met else []) + [f"{c} pass" for c in require_pass]
                 + ([f"the kernel and initrd of {args.require_min_release} or later (K-10)"] if args.require_min_release else [])
-                + ([f"TGOS baseline {require_baseline} met"] if require_baseline is not None else []))
+                + ([f"TGOS baseline {require_baseline} met"] if require_baseline is not None else [])
+                + ([f"every repair of the kernel and the boot loader that the verifier's lists know and that is older than {require_fixes} days (K-15, SB-5)"]
+                   if require_fixes is not None else []))
     # Review RR-1: a check's pass says nothing about the TPM that quoted it (K-10 passes on a software TPM's consistent log)
     verdicts = r.get("verdicts") if isinstance(r.get("verdicts"), dict) else {}
-    asked = " and ".join(o for o, on in (("--require-pass", require_pass), ("--require-min-release", args.require_min_release)) if on)
+    asked = " and ".join(o for o, on in (("--require-pass", require_pass), ("--require-min-release", args.require_min_release),
+                                         ("--require-fixes", require_fixes is not None)) if on)
     tpm_note = (f"; note: hardware_trust is {_short(verdicts.get('hardware_trust'))}, and {asked} {'do' if ' and ' in asked else 'does'} not ask "
-                "for the TPM (add --require-met)") if ((require_pass or args.require_min_release) and not args.require_met
+                "for the TPM (add --require-met)") if (asked and not args.require_met
                                                        and verdicts.get("hardware_trust") != "physical") else ""
     # Review RA4-5 (fourth audit, D-123): a verifier in 'report' mode marks a pseudonym that the quote's qualifiedSigner
     # did not tie to the AK: the same TPM can have another pseudonym, so a ban list by pseudonym is not complete. False
@@ -656,6 +666,10 @@ def main(argv: list[str] | None = None) -> int:
                    help="the result's TGOS baseline VERSION (as 1) must be 'met', and its signed checks must meet it when "
                         "this program judges them too. Baseline 1 asks for a physical TPM and the protected start of a "
                         "published TGOS release; its criteria never change (D-215)")
+    s.add_argument("--require-fixes", metavar="DAYS",
+                   help="the kernel (K-15) and GRUB (SB-5) that were started must have every published repair that is older than DAYS (as 30), by the lists of "
+                        "the verifier; its list of kernel repairs must not be older than that either. How old its list for GRUB is, no result says. It goes by the kernel's version number, and it does not ask "
+                        "for the TPM (add --require-met)")
     s.set_defaults(fn=cmd_verify_result)
     from . import bootentries as _be, mode as _mode  # light modules (no third-party imports)
     s = sub.add_parser("mode", help="show or switch the boot mode (Protected Gaming Mode / General developer mode)")
