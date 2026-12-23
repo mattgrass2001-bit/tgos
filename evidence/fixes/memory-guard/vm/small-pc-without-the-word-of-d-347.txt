@@ -1,0 +1,275 @@
+=== the same without proc_mem.force_override=ptrace on the command line, and with "yes" expected for a program that writes to its own read-only memory: all 257 answers are the expected ones
+kernel 7.3.9-ogc1.1.fc45.x86_64 security modules lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm lockdown none [integrity] confidentiality ptrace_scope 1
+before: a program of the same account: process_vm_readv: EPERM
+before: a program of the same account: /proc/PID/mem: EACCES
+before: a program of the same account: attach: EPERM
+before: a program of the same account: take a file: EPERM
+before: a program of the same account: look at its maps: yes
+before: a program of another account: process_vm_readv: EPERM
+before: a program of another account: /proc/PID/mem: EACCES
+before: a program of another account: attach: EPERM
+before: a program of another account: take a file: EPERM
+before: a program of another account: look at its maps: EACCES
+before: root: process_vm_readv: yes
+before: root: /proc/PID/mem: yes
+before: root: attach: yes
+before: root: take a file: yes
+before: root: look at its maps: yes
+before: root as Easy Anti-Cheat's service: process_vm_readv: yes
+before: root as Easy Anti-Cheat's service: /proc/PID/mem: yes
+before: root as Easy Anti-Cheat's service: attach: yes
+before: root as Easy Anti-Cheat's service: take a file: yes
+before: root as Easy Anti-Cheat's service: look at its maps: yes
+before: a program in a group with the service's name: process_vm_readv: EPERM
+before: a program in a group with the service's name: /proc/PID/mem: EACCES
+before: a program in a group with the service's name: attach: EPERM
+before: a program in a group with the service's name: take a file: EPERM
+before: a program in a group with the service's name: look at its maps: yes
+before: root in a group with another name: process_vm_readv: yes
+before: root in a group with another name: /proc/PID/mem: yes
+before: root in a group with another name: attach: yes
+before: root in a group with another name: take a file: yes
+before: root in a group with another name: look at its maps: yes
+before: a program of the same account, the game in a container: process_vm_readv: yes
+before: a program of the same account, the game in a container: /proc/PID/mem: yes
+before: a program of the same account, the game in a container: attach: yes
+before: a program of the same account, the game in a container: take a file: yes
+before: a program of the same account, the game in a container: look at its maps: yes
+before: root, the game in a container: process_vm_readv: yes
+before: root, the game in a container: /proc/PID/mem: yes
+before: root, the game in a container: attach: yes
+before: root, the game in a container: take a file: yes
+before: root, the game in a container: look at its maps: yes
+before: a debugger, a program that it started: process_vm_readv: yes
+before: a debugger, a program that it started: /proc/PID/mem: yes
+before: a debugger, a program that it started: attach: yes
+before: a debugger, a program that it started: take a file: yes
+before: a debugger, a program that it started: look at its maps: yes
+before: root's debugger, a program that it started as root: process_vm_readv: yes
+before: root's debugger, a program that it started as root: /proc/PID/mem: yes
+before: root's debugger, a program that it started as root: attach: yes
+before: root's debugger, a program that it started as root: take a file: yes
+before: root's debugger, a program that it started as root: look at its maps: yes
+before: a program that the game named (Wine's server): process_vm_readv: yes
+before: a program that the game named (Wine's server): /proc/PID/mem: yes
+before: a program that the game named (Wine's server): attach: yes
+before: a program that the game named (Wine's server): take a file: yes
+before: a program that the game named (Wine's server): look at its maps: yes
+before: a program that the game did not name: process_vm_readv: EPERM
+before: a program that the game did not name: /proc/PID/mem: EACCES
+before: a program that the game did not name: attach: EPERM
+before: a program that the game did not name: take a file: EPERM
+before: a program that the game did not name: look at its maps: yes
+before: a program everybody named: process_vm_readv: yes
+before: a program everybody named: /proc/PID/mem: yes
+before: a program everybody named: attach: yes
+before: a program everybody named: take a file: yes
+before: a program everybody named: look at its maps: yes
+before: root, everybody named: process_vm_readv: yes
+before: root, everybody named: /proc/PID/mem: yes
+before: root, everybody named: attach: yes
+before: root, everybody named: take a file: yes
+before: root, everybody named: look at its maps: yes
+before: root: attach to the first process: yes
+before: root: the kernel's own view of all memory: Operation not permitted
+tgos-memory-guard: no program reaches the memory of another one that it did not start, root's neither, until the PC goes off
+the guard: exit 0, 1.34 s
+after: a program of the same account: process_vm_readv: EPERM
+after: a program of the same account: /proc/PID/mem: EACCES
+after: a program of the same account: attach: EPERM
+after: a program of the same account: take a file: EPERM
+after: a program of the same account: look at its maps: yes
+after: a program of another account: process_vm_readv: EPERM
+after: a program of another account: /proc/PID/mem: EACCES
+after: a program of another account: attach: EPERM
+after: a program of another account: take a file: EPERM
+after: a program of another account: look at its maps: EACCES
+after: root: process_vm_readv: EPERM
+after: root: /proc/PID/mem: EACCES
+after: root: attach: EPERM
+after: root: take a file: EPERM
+after: root: look at its maps: yes
+after: root as Easy Anti-Cheat's service: process_vm_readv: yes
+after: root as Easy Anti-Cheat's service: /proc/PID/mem: yes
+after: root as Easy Anti-Cheat's service: attach: yes
+after: root as Easy Anti-Cheat's service: take a file: yes
+after: root as Easy Anti-Cheat's service: look at its maps: yes
+after: a program in a group with the service's name: process_vm_readv: EPERM
+after: a program in a group with the service's name: /proc/PID/mem: EACCES
+after: a program in a group with the service's name: attach: EPERM
+after: a program in a group with the service's name: take a file: EPERM
+after: a program in a group with the service's name: look at its maps: yes
+after: root in a group with another name: process_vm_readv: EPERM
+after: root in a group with another name: /proc/PID/mem: EACCES
+after: root in a group with another name: attach: EPERM
+after: root in a group with another name: take a file: EPERM
+after: root in a group with another name: look at its maps: yes
+after: a program of the same account, the game in a container: process_vm_readv: EPERM
+after: a program of the same account, the game in a container: /proc/PID/mem: EACCES
+after: a program of the same account, the game in a container: attach: EPERM
+after: a program of the same account, the game in a container: take a file: EPERM
+after: a program of the same account, the game in a container: look at its maps: yes
+after: root, the game in a container: process_vm_readv: EPERM
+after: root, the game in a container: /proc/PID/mem: EACCES
+after: root, the game in a container: attach: EPERM
+after: root, the game in a container: take a file: EPERM
+after: root, the game in a container: look at its maps: yes
+after: a debugger, a program that it started: process_vm_readv: yes
+after: a debugger, a program that it started: /proc/PID/mem: yes
+after: a debugger, a program that it started: attach: yes
+after: a debugger, a program that it started: take a file: yes
+after: a debugger, a program that it started: look at its maps: yes
+after: root's debugger, a program that it started as root: process_vm_readv: yes
+after: root's debugger, a program that it started as root: /proc/PID/mem: yes
+after: root's debugger, a program that it started as root: attach: yes
+after: root's debugger, a program that it started as root: take a file: yes
+after: root's debugger, a program that it started as root: look at its maps: yes
+after: a program that the game named (Wine's server): process_vm_readv: yes
+after: a program that the game named (Wine's server): /proc/PID/mem: yes
+after: a program that the game named (Wine's server): attach: yes
+after: a program that the game named (Wine's server): take a file: yes
+after: a program that the game named (Wine's server): look at its maps: yes
+after: a program that the game did not name: process_vm_readv: EPERM
+after: a program that the game did not name: /proc/PID/mem: EACCES
+after: a program that the game did not name: attach: EPERM
+after: a program that the game did not name: take a file: EPERM
+after: a program that the game did not name: look at its maps: yes
+after: a program everybody named: process_vm_readv: yes
+after: a program everybody named: /proc/PID/mem: yes
+after: a program everybody named: attach: yes
+after: a program everybody named: take a file: yes
+after: a program everybody named: look at its maps: yes
+after: root, everybody named: process_vm_readv: EPERM
+after: root, everybody named: /proc/PID/mem: EACCES
+after: root, everybody named: attach: EPERM
+after: root, everybody named: take a file: EPERM
+after: root, everybody named: look at its maps: yes
+after: root: attach to the first process: EPERM
+after: root: the kernel's own view of all memory: Operation not permitted
+root: the guard's own programs, by their numbers: 3
+root: take out program 1: EPERM
+root: put program 1 in again so that groups below can have their own instead: EPERM
+root: take out program 2: EPERM
+root: put program 2 in again so that groups below can have their own instead: EPERM
+root: take out program 3: EPERM
+root: put program 3 in again so that groups below can have their own instead: EPERM
+root: a program for another question of the kernel: yes
+root: put that one in the place of program 1: ENOENT
+root: put that one in the place of program 2: ENOENT
+root: put that one in the place of program 3: ENOENT
+root: put that one in: yes
+root: take that one out: EPERM
+root: a program beside the guard's for ptrace_access_check: EPERM
+root: a program beside the guard's for bpf: EPERM
+root: a program beside the guard's for bpf_prog_load: EPERM
+root: a program that answers for security_bpf(): EPERM
+root: a program of the other kind for the same question, which says yes: yes
+with it: root: process_vm_readv: EPERM
+with it: root: /proc/PID/mem: EACCES
+with it: root: attach: EPERM
+with it: root: take a file: EPERM
+root: a program that answers for security_ptrace_access_check() with 0: yes
+with it: root: process_vm_readv: EPERM
+with it: root: /proc/PID/mem: EACCES
+with it: root: attach: EPERM
+with it: root: take a file: EPERM
+root: a program that answers for security_ptrace_access_check() with 1: yes
+with it: root: process_vm_readv: EPERM
+with it: root: /proc/PID/mem: EACCES
+with it: root: attach: EPERM
+with it: root: take a file: EPERM
+root: the kernel's hooks switched off: ENOTSUP
+after all that: root: process_vm_readv: EPERM
+after all that: root: /proc/PID/mem: EACCES
+after all that: root: attach: EPERM
+after all that: root: take a file: EPERM
+after all that: root: look at its maps: yes
+tgos-memory-guard: no program reaches the memory of another one that it did not start, root's neither, until the PC goes off
+the guard, once more: 0
+ptrace_scope 0: a program of the same account: process_vm_readv: EPERM
+ptrace_scope 0: a program of the same account: /proc/PID/mem: EACCES
+ptrace_scope 0: a program of the same account: attach: EPERM
+ptrace_scope 0: a program of the same account: take a file: EPERM
+ptrace_scope 0: a program of the same account: look at its maps: yes
+ptrace_scope 0: a program of another account: process_vm_readv: EPERM
+ptrace_scope 0: a program of another account: /proc/PID/mem: EACCES
+ptrace_scope 0: a program of another account: attach: EPERM
+ptrace_scope 0: a program of another account: take a file: EPERM
+ptrace_scope 0: a program of another account: look at its maps: EACCES
+ptrace_scope 0: root: process_vm_readv: EPERM
+ptrace_scope 0: root: /proc/PID/mem: EACCES
+ptrace_scope 0: root: attach: EPERM
+ptrace_scope 0: root: take a file: EPERM
+ptrace_scope 0: root: look at its maps: yes
+ptrace_scope 0: root as Easy Anti-Cheat's service: process_vm_readv: yes
+ptrace_scope 0: root as Easy Anti-Cheat's service: /proc/PID/mem: yes
+ptrace_scope 0: root as Easy Anti-Cheat's service: attach: yes
+ptrace_scope 0: root as Easy Anti-Cheat's service: take a file: yes
+ptrace_scope 0: root as Easy Anti-Cheat's service: look at its maps: yes
+ptrace_scope 0: a program in a group with the service's name: process_vm_readv: EPERM
+ptrace_scope 0: a program in a group with the service's name: /proc/PID/mem: EACCES
+ptrace_scope 0: a program in a group with the service's name: attach: EPERM
+ptrace_scope 0: a program in a group with the service's name: take a file: EPERM
+ptrace_scope 0: a program in a group with the service's name: look at its maps: yes
+ptrace_scope 0: root in a group with another name: process_vm_readv: EPERM
+ptrace_scope 0: root in a group with another name: /proc/PID/mem: EACCES
+ptrace_scope 0: root in a group with another name: attach: EPERM
+ptrace_scope 0: root in a group with another name: take a file: EPERM
+ptrace_scope 0: root in a group with another name: look at its maps: yes
+ptrace_scope 0: a program of the same account, the game in a container: process_vm_readv: EPERM
+ptrace_scope 0: a program of the same account, the game in a container: /proc/PID/mem: EACCES
+ptrace_scope 0: a program of the same account, the game in a container: attach: EPERM
+ptrace_scope 0: a program of the same account, the game in a container: take a file: EPERM
+ptrace_scope 0: a program of the same account, the game in a container: look at its maps: yes
+ptrace_scope 0: root, the game in a container: process_vm_readv: EPERM
+ptrace_scope 0: root, the game in a container: /proc/PID/mem: EACCES
+ptrace_scope 0: root, the game in a container: attach: EPERM
+ptrace_scope 0: root, the game in a container: take a file: EPERM
+ptrace_scope 0: root, the game in a container: look at its maps: yes
+ptrace_scope 0: a debugger, a program that it started: process_vm_readv: yes
+ptrace_scope 0: a debugger, a program that it started: /proc/PID/mem: yes
+ptrace_scope 0: a debugger, a program that it started: attach: yes
+ptrace_scope 0: a debugger, a program that it started: take a file: yes
+ptrace_scope 0: a debugger, a program that it started: look at its maps: yes
+ptrace_scope 0: root's debugger, a program that it started as root: process_vm_readv: yes
+ptrace_scope 0: root's debugger, a program that it started as root: /proc/PID/mem: yes
+ptrace_scope 0: root's debugger, a program that it started as root: attach: yes
+ptrace_scope 0: root's debugger, a program that it started as root: take a file: yes
+ptrace_scope 0: root's debugger, a program that it started as root: look at its maps: yes
+ptrace_scope 0: a program that the game named (Wine's server): process_vm_readv: yes
+ptrace_scope 0: a program that the game named (Wine's server): /proc/PID/mem: yes
+ptrace_scope 0: a program that the game named (Wine's server): attach: yes
+ptrace_scope 0: a program that the game named (Wine's server): take a file: yes
+ptrace_scope 0: a program that the game named (Wine's server): look at its maps: yes
+ptrace_scope 0: a program that the game did not name: process_vm_readv: EPERM
+ptrace_scope 0: a program that the game did not name: /proc/PID/mem: EACCES
+ptrace_scope 0: a program that the game did not name: attach: EPERM
+ptrace_scope 0: a program that the game did not name: take a file: EPERM
+ptrace_scope 0: a program that the game did not name: look at its maps: yes
+ptrace_scope 0: a program everybody named: process_vm_readv: yes
+ptrace_scope 0: a program everybody named: /proc/PID/mem: yes
+ptrace_scope 0: a program everybody named: attach: yes
+ptrace_scope 0: a program everybody named: take a file: yes
+ptrace_scope 0: a program everybody named: look at its maps: yes
+ptrace_scope 0: root, everybody named: process_vm_readv: EPERM
+ptrace_scope 0: root, everybody named: /proc/PID/mem: EACCES
+ptrace_scope 0: root, everybody named: attach: EPERM
+ptrace_scope 0: root, everybody named: take a file: EPERM
+ptrace_scope 0: root, everybody named: look at its maps: yes
+ptrace_scope 0: root: attach to the first process: EPERM
+ptrace_scope 0: root: the kernel's own view of all memory: Operation not permitted
+tgos-kernel-guards: binderfs: closed for programs without root: android-driver
+tgos-kernel-guards: perf: closed for programs without root: perf
+tgos-kernel-guards: sockets: closed for programs without root: crypto-sockets, firewall, mptcp, network-tools
+tgos-kernel-guards: traffic: closed for programs without root: network-tools
+tgos-kernel-guards: 0
+read-only memory: a debugger writes to the program that it follows: yes
+read-only memory: a program writes to its own: yes
+umount: yes
+without the file system of the groups: root: process_vm_readv: EPERM
+without the file system of the groups: root: /proc/PID/mem: EACCES
+without the file system of the groups: root: attach: EPERM
+without the file system of the groups: root: take a file: EPERM
+without the file system of the groups: root: look at its maps: yes
+THE END
+[   26.937741] reboot: Power down

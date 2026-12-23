@@ -58,8 +58,10 @@ account of the PC, and stay closed until the next start.
 ## What was tried
 
 **On the base's own kernel in a small VM** (E-670, VIRTUAL, `lab/memory-guard-vm.py`, [output](vm/small-pc-kernel-7.3.9.txt)): kernel 7.3.9-ogc1.1 with its lockdown on, Python and the guard, and nothing else. Twelve kinds of programs try four ways into another program's memory and one question that shows none, before the
-guard is in, after it, and with Yama's setting at 0. Then root tries to get the guard out: it takes each program out by its number, puts one in its place, puts others beside it, answers in place of the kernel's check, switches the kernel's tracing off, and takes the file system of the groups away. All 255 answers are the expected ones.
+guard is in, after it, and with Yama's setting at 0. Then root tries to get the guard out: it takes each program out by its number, puts one in its place, puts others beside it, answers in place of the kernel's check, switches the kernel's tracing off, and takes the file system of the groups away. All 257 answers are the expected ones.
 What the attempts were, and what each answered, is in the output.
+
+**`proc_mem.force_override=ptrace`** (E-672, VIRTUAL, the lines `read-only memory:` in the same output): a program that writes to its own read-only memory through `/proc/self/mem` gets an error, and a debugger that follows a program writes to that program's. [Without the word](vm/small-pc-without-the-word-of-d-347.txt) both write.
 
 **The rule itself** (UNIT, `tests/test_memory_guard.py`): the guard's instructions run in a small model of the kernel. Each of 19 changes to them, one at a time, makes a test fail.
 

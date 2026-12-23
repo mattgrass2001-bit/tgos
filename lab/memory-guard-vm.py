@@ -16,7 +16,7 @@ import tempfile
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-WORDS = "tgos.mode=protected lockdown=integrity sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1"
+WORDS = "tgos.mode=protected lockdown=integrity sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 proc_mem.force_override=ptrace"
 spec = importlib.util.spec_from_file_location("small_kernel_vm", REPO / "lab/small-kernel-vm.py")
 vm = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(vm)
@@ -53,6 +53,7 @@ def expected() -> dict:
     for when in ("with it", "after all that", "without the file system of the groups"):
         lines |= ways(when, "root", False, True)
     del lines[f"with it: root: {LOOK}"]
+    lines |= {"read-only memory: a debugger writes to the program that it follows": "yes", "read-only memory: a program writes to its own": "EIO"}       # without the word: yes, twice
     return lines | {"tgos-kernel-guards": "0", "umount": "yes"}
 
 

@@ -237,6 +237,29 @@ def root_takes_it_out(alone, at):
     tries("after all that", "root", alone, at)
 
 
+def own_code():
+    """proc_mem.force_override=ptrace (D-347): who may write to memory that is marked read-only, as a game's code is, through /proc/PID/mem."""
+    def write(pid):
+        try:
+            with open(f"/proc/{pid}/mem", "r+b", buffering=0) as f:
+                f.seek(at)
+                return "yes" if f.write(b"changed") == 7 and ctypes.string_at(at, 7) == (b"changed" if pid == "self" else b"\0" * 7) else "nonsense"
+        except OSError as e:
+            return errno.errorcode[e.errno]
+    libc.mmap.restype = ctypes.c_void_p
+    at = libc.mmap(None, ctypes.c_size_t(4096), 1, 0x22, -1, ctypes.c_long(0))                # PROT_READ; MAP_PRIVATE | MAP_ANONYMOUS
+    child = os.fork()
+    if not child:
+        libc.ptrace(0, 0, None, None)                                                         # PTRACE_TRACEME
+        os.kill(os.getpid(), signal.SIGSTOP)
+        os._exit(0)
+    os.waitpid(child, 0)
+    print("read-only memory: a debugger writes to the program that it follows:", write(child), flush=True)
+    os.kill(child, signal.SIGKILL)
+    os.waitpid(child, 0)
+    print("read-only memory: a program writes to its own:", write("self"), flush=True)
+
+
 def main():
     for kind, where in (("proc", "/proc"), ("sysfs", "/sys"), ("devtmpfs", "/dev"), ("tmpfs", "/tmp"), ("cgroup2", "/sys/fs/cgroup"), ("bpf", "/sys/fs/bpf"), ("securityfs", "/sys/kernel/security"), ("tmpfs", "/etc")):
         os.makedirs(where, exist_ok=True)
@@ -256,6 +279,7 @@ def main():
     open("/proc/sys/kernel/yama/ptrace_scope", "w").write("0")
     everybody("ptrace_scope 0")
     print("tgos-kernel-guards:", subprocess.run(["/usr/bin/python3", "-I", "/tgos-kernel-guards"], timeout=300).returncode, flush=True)
+    own_code()
     print("umount:", said(not libc.umount2(b"/sys/fs/cgroup", 2)), flush=True)
     as_somebody(0, lambda: tries("without the file system of the groups", "root", alone, at))
     print("THE END", flush=True)
