@@ -1,0 +1,29 @@
+[Unit]
+Description=TGOS: the running game stays out of the swap
+Documentation=file:///usr/share/doc/tgos/image-README.md
+# D-280, KI-325. Each game that Steam starts wants this unit (app-steam-.scope.d/50-tgos-memory.conf). It ends by itself some seconds after the last of them.
+# StopWhenUnneeded=yes would do without the program's own look, but a game that ends while systemd reads its files again can stay "active" without a process, and with it this unit (seen with systemd 262).
+# To switch it off for one user: systemctl --user stop tgos-game-memory.service, then systemctl --user mask tgos-game-memory.service
+# Without these two, a fault that comes back each time would start it every two seconds until the person logs out: the program is what notices that no game runs. The next game after that minute starts it again.
+StartLimitIntervalSec=60
+StartLimitBurst=8
+
+[Service]
+Type=exec
+ExecStart=/usr/libexec/tgos/tgos-game-memory on
+ExecStopPost=/usr/libexec/tgos/tgos-game-memory off
+Restart=on-failure
+RestartSec=2
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX
+LockPersonality=yes
+RestrictRealtime=yes
+SystemCallArchitectures=native
+RestrictNamespaces=yes
+MemoryDenyWriteExecute=yes
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+RestrictSUIDSGID=yes
+UMask=0077
+TasksMax=8
+MemoryMax=96M

@@ -205,6 +205,9 @@ class EvalContext:
     # K-12 (D-133): the IMA entries the TPM's PCR 10 binds (eventlog.ima.ImaEntry, boot_aggregate first). Set only with
     # an `ok` boot_aggregate seal (BootSeal.entries); None otherwise.
     ima_entries: list | None = None
+    # K-14 (D-335), local only: the names of the changed settings that the initrd left on this PC (settings.names()); a
+    # verifier never gets them.
+    changed_settings: list | None = None
     # The judge's day, which a refusal with a first day is compared with (refusal.py, D-331, D-332). None: today, UTC.
     today: _dt.date | None = None
 
@@ -851,7 +854,7 @@ NO_STATE_RECORD = ("the published initrd that K-10 matched is not one that recor
 
 
 def pcr11_reading(cmd: kcmd.KernelCmdline, ctx: EvalContext, earlier: list[Check], reference, *, state: bool = False):
-    """What K-11 and K-13 need before PCR 11's words prove anything, and deployment.judge()'s reading of them: (problems,
+    """What K-11, K-13 and K-14 need before PCR 11's words prove anything, and deployment.judge()'s reading of them: (problems,
     finding). The order in PCR 11 proves something only if the initrd measured from the start: so K-10 must match an
     initrd that a lab run showed to measure the deployment (boot-files.json `pins_deployment`, review RV40-1), K-6 must
     pass (no word that stops the measuring, such as a masked pcrphase unit, RV40-2), and systemd's own reading of the line
@@ -938,6 +941,8 @@ def deployment_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk
                  "Nothing to do for the verdict: K-11 is not counted. A TGOS release that pins its deployment (D-115) "
                  "is needed first.", req, evidence)
 
+
+NAMES_SHOWN, NAMES_IN_EVIDENCE = 12, 500        # K-14's names of changed settings: in the text, and in the evidence of a local result
 
 LSM_REQUEST_ONLY = ("A measured lsm= proves the request only: the kernel enables bpf only if it was built with "
                     "CONFIG_BPF_LSM=y (lsm_order_parse() silently skips names that are not built in), and kernel build "
@@ -1040,6 +1045,72 @@ def posture_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk: W
                  + ("the guard of the memory stays in, " if p.memory_guard else "") + "and "
                  "D-129's lock keeps every process from changing a group's type. A device that appears later is not "
                  "covered: its group gets the type the kernel and the IOMMU driver choose then. " + closing, "", req, evidence)
+
+
+def settings_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk: WellKnownKeys, ctx: EvalContext,
+                   earlier: list[Check]) -> Check:
+    """K-14 (TGOS-MB-5, D-335, E-650): on a measured TGOS Protected Gaming Mode boot, how many of the system's local settings (services
+    and their drop-ins, device rules, libraries for every program and the rest of settings.KINDS) the published initrd found different
+    from the ones the mounted deployment came with. The word proves something only where K-11's words do (pcr11_reading()). A change is
+    a WARN, never a FAIL: the numbers do not say who made it or whether it is bad. PASS needs a deployment that a list names, because the
+    comparison is with that deployment's own files (locally, one that only the release's own list cannot name will do, as in K-11).
+    Shown and NOT counted in the verdict. evidence["kinds"] has each number, evidence["names"] the names, on the PC itself only."""
+    from .deployment import deployments_for
+    from . import settings as st
+    title, req = "Local settings unchanged at the start (shown, not counted)", "TGOS-MB-5"
+    if mb is None or cmd is None or not cmd.protected:
+        return Check("K-14", title, NA, "measured", "Not a measured TGOS Protected Gaming Mode boot: TGOS's initrd does "
+                     "not compare its settings.", "", req, {"applies": False, "counted": False})
+    problems, finding = pcr11_reading(cmd, ctx, earlier, deployments_for(wk))
+    evidence: dict = {"applies": True, "counted": False, "problems": problems, "word": None, "kinds": None, "names": None,
+                      "only_unproven": False}
+    kinds = None
+    if finding is not None:
+        evidence["word"] = finding.settings
+        if not finding.sequence_ok:
+            problems = problems + finding.problems
+        elif finding.settings is None:
+            problems = problems + ["PCR 11 holds no settings word after the posture word: the initrd is older than E-650, or it measured "
+                                   "the deployment before it could compare the settings"]
+        elif finding.settings == st.UNREADABLE:
+            problems = problems + ["the initrd could not compare the settings (or it took too long)"]
+        else:
+            kinds = st.parse(finding.settings)
+            if kinds is None:
+                problems = problems + ["the settings word in PCR 11 is not one this verifier reads (tgos-settings:v1)"]
+    evidence["problems"], evidence["only_unproven"] = problems, problems == [UNPROVEN_INITRD]          # D-258, as in K-11
+    evidence["kinds"] = kinds
+    closing = " Shown, not counted (D-335)."
+    if problems:
+        said = f" The word itself says: {st.in_words(st.changed(kinds)) or 'no change'}. Here nothing proves it." if kinds is not None else ""
+        return Check("K-14", title, UNKNOWN, "measured", "; ".join(problems) + "." + said + closing, "", req, evidence)
+    changes, unread = st.changed(kinds), [st.KINDS[k] for k, n in kinds.items() if n == st.UNREAD]
+    seen = ("In PCR 11, before leave-initrd, the published initrd measured how the system's settings (/etc, and what a start reads in "
+            "/var) differ from the ones this version came with: ")
+    not_read = f" Not read: {', '.join(unread)}." if unread else ""
+    if changes:
+        listed = ctx.changed_settings if ctx.mode == "local" else None
+        where = ""
+        if listed is not None and st.fits(listed, kinds):
+            evidence["names"] = [list(x) for x in listed[:NAMES_IN_EVIDENCE]]
+            where = (" On this PC (root can change this list): " + ", ".join(f"{name} ({how})" for _, how, name in listed[:NAMES_SHOWN])
+                     + (f" and {len(listed) - NAMES_SHOWN} more" if len(listed) > NAMES_SHOWN else "") + ".")
+        elif listed is not None:
+            where = " The list of names on this PC does not fit the measured numbers, so it is not shown."
+        elif ctx.mode == "local":
+            where = " The names are in /run/tgos-settings/changed, which only root can read."
+        return Check("K-14", title, WARN, "measured", seen + st.in_words(changes) + "." + not_read + where +
+                     " A change is not a fault: drivers, launchers and a game's own anti-cheat add services too. But the numbers do not say "
+                     "who made it, and what a changed setting starts is not covered by any other check." + closing,
+                     "Nothing to do for the verdict: K-14 is not counted. If you did not make these changes, look at the names (sudo tgos "
+                     "status).", req, evidence)
+    if unread:
+        return Check("K-14", title, UNKNOWN, "measured", seen + "no difference in what it could read." + not_read + closing, "", req, evidence)
+    if not (finding.ok or (ctx.mode == "local" and finding.unlisted)):
+        return Check("K-14", title, UNKNOWN, "measured", seen + "none. But which version that is, is not shown (K-11: "
+                     + "; ".join(finding.problems) + "), so its own settings are not known." + closing, "", req, evidence)
+    return Check("K-14", title, PASS, "measured", seen + "none. Later changes show at the next protected start. Programs that a person's own "
+                 "account starts are not covered." + closing, "", req, evidence)
 
 
 # D-331: the states that count and that, without a record, only the PC's own report shows: check -> the fields of the record
@@ -1987,6 +2058,7 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
     add(deployment_check(mb, cmd, wk, ctx, checks))
     add(kernel_modules_check(mb, cmd, wk, ctx, checks))
     add(posture_check(mb, cmd, wk, ctx, checks))
+    add(settings_check(mb, cmd, wk, ctx, checks))
     if rt.selinux is not None:
         st = PASS if rt.selinux == "enforcing" else FAIL
         add(Check("K-7", "SELinux enforcing", st, "runtime", f"SELinux mode: {rt.selinux}.",
@@ -2244,7 +2316,7 @@ def grub_fixes_check(mb, boot_path, day: _dt.date) -> Check:
 #     distribution that meets Epic's list is judged by the same rules as TGOS.
 #  4. K-10 (D-106): the kernel and the initrd are a published release's. Without the mark of a TGOS protected boot on the
 #     measured line they are not compared, so K-10 is unknown and the verdict is not met, on every system (D-330).
-# PM-1, K-7, K-8, K-9, K-11 (D-121), IO-2, CPU-1, VIRT-1 (and the verifier's MB-3) stay informational. A FAIL, an UNKNOWN, any other
+# PM-1, K-7, K-8, K-9, K-11 (D-121), K-14 (D-335), IO-2, CPU-1, VIRT-1 (and the verifier's MB-3) stay informational. A FAIL, an UNKNOWN, any other
 # status than pass, warn and n/a (SATISFIED), or a missing check among VERDICT_CHECKS means not_met.
 EPIC_EAC_V2_CHECKS = ("TPM-1", "MB-1", "MB-2", "SB-1", "SB-2", "SB-3", "K-1", "K-2", "K-3", "K-4", "K-5", "IO-1")
 VERDICT_CHECKS = EPIC_EAC_V2_CHECKS + ("K-6", "PM-2", "K-10")
