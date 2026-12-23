@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import fcntl
 import io
 import json
 import os
@@ -29,7 +30,7 @@ from pathlib import Path
 from .. import __version__
 from ..evidence import strict_json_loads
 from .model import SNAPSHOT_FORMAT
-from .sources import ATTEST_RUN, ATTESTATION_CONF, RUN_DIR, STATUS_SNAPSHOT, load_attestation_conf
+from .sources import ATTEST_RUN, ATTESTATION_CONF, RUN_DIR, STATUS_SNAPSHOT, load_attestation_conf, measured_from_now
 
 # The check during the start and the processes from before the capability drop (DEVELOPMENT.md E-064). PM-2 fails while one
 # of them is alive, and that stays so: it can still change an IOMMU group's type. But the boot splash is such a process, and
@@ -95,12 +96,11 @@ def os_name() -> str:
     return fields.get("PRETTY_NAME") or f"{fields.get('ID', '')} {fields.get('VERSION_ID', '')}".strip()
 
 
-def collect_meta(rc: int | None, error: str = "", now: float | None = None) -> dict:
+def collect_meta(rc: int | None, error: str = "") -> dict:
     from ..status.collectors import detect_virtualization
     clock, clock_err = read_tpm_clock()
     return {
         "format": SNAPSHOT_FORMAT,
-        "generated_at": int(now if now is not None else time.time()),
         "generator": {"name": "tgos.dashboard.helper", "version": __version__,
                       "source": "tgos status --json (tgos.status.collectors + tgos.policy.checks)"},
         "euid": os.geteuid(),
@@ -117,6 +117,7 @@ def collect_meta(rc: int | None, error: str = "", now: float | None = None) -> d
 
 
 def build_snapshot(runner=run_tgos_status, meta_fn=collect_meta) -> dict:
+    began = measured_from_now()
     try:
         status, rc = runner()
         if not isinstance(status, dict):
@@ -124,7 +125,7 @@ def build_snapshot(runner=run_tgos_status, meta_fn=collect_meta) -> dict:
         error = ""
     except Exception as exc:  # noqa: BLE001 - any failure must reach the GUI as text, never as a fake status
         status, rc, error = {"checks": [], "verdict": None, "last_attestation": None}, None, f"{type(exc).__name__}: {exc}"
-    status["meta"] = meta_fn(rc, error)
+    status["meta"] = {**meta_fn(rc, error), **began}
     return status
 
 
@@ -142,6 +143,20 @@ def write_atomic(path: Path, obj: dict, mode: int = 0o644) -> None:
         with contextlib.suppress(OSError):
             os.unlink(tmp)
         raise
+
+
+def write_snapshot(path: Path) -> dict:
+    """Measure and write, one after the other: tgos-status.service, tgos-attest.service and a run by hand can meet, and the check that began
+    first could be written last. Only root can open the lock's file, so no other program can hold it."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    lock = os.open(path.with_name(f".{path.name}.lock"), os.O_WRONLY | os.O_CREAT | os.O_CLOEXEC | os.O_NOFOLLOW, 0o600)
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        snap = build_snapshot()
+        write_atomic(path, snap)
+        return snap
+    finally:
+        os.close(lock)
 
 
 def _require_root(args) -> None:
@@ -216,8 +231,7 @@ def cmd_status(args) -> int:
         waited = wait_for_earlier_processes()
     except Exception as exc:  # noqa: BLE001 - the wait is a courtesy: whatever happens in it, the snapshot is taken
         waited = f"did not wait for processes from before the capability drop: {exc!r}"
-    snap = build_snapshot()
-    write_atomic(Path(args.output), snap)
+    snap = write_snapshot(Path(args.output))
     if waited:
         print(waited)
     v = snap.get("verdict") or {}
@@ -278,7 +292,7 @@ def cmd_attest(args) -> int:
             record["error"] = f"{type(exc).__name__}: {exc}"
     record["finished_at"] = int(time.time())
     write_atomic(Path(args.run_record), record)
-    write_atomic(Path(args.output), build_snapshot())
+    write_snapshot(Path(args.output))
     print(f"attestation {'completed: ' + str(record['state']) if record['ok'] else 'FAILED: ' + record['error']}")
     return rc
 

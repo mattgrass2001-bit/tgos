@@ -51,6 +51,8 @@ RESULT_FORMAT = "tgos-attestation-result/1"
 SNAPSHOT_FORMAT = "tgos-status-snapshot/1"
 STALE_AFTER_SECONDS = 15 * 60
 PAGE_OLD_AFTER_SECONDS = 60
+ROOTS = ("helper", "pkexec")                   # sources of this PC's own status, measured by root
+WHEN = " (when last measured)"                 # behind what an old snapshot says: never green, never written as if it were so now (KI-205)
 
 
 def look_again(active: bool, busy: bool, built_at: float | None, now: float) -> bool:
@@ -66,7 +68,7 @@ def next_change(m: DashboardModel) -> float | None:
     due = []
     if m.attestation.lifetime == "valid" and m.attestation.expires_at is not None:
         due.append(m.attestation.expires_at)
-    if m.source.kind == "helper" and not m.source.stale and m.source.generated_at is not None:
+    if m.source.kind in ROOTS and not m.source.stale and m.source.generated_at is not None:
         due.append(m.source.generated_at + STALE_AFTER_SECONDS)
     return min(due, default=None)
 
@@ -612,6 +614,7 @@ class Inputs:
     config: AttestationConfig = field(default_factory=AttestationConfig)
     now: float | None = None
     local_boot_id: str | None = None
+    slept: float | None = None    # sources.slept(), for a snapshot from before a sleep
     tgos_command: str = "/usr/bin/tgos"
     mode_helper: str | None = None
     status_unit: bool = False     # tgos-status.service and the trigger that starts it installed (actions.unit_startable)
@@ -805,14 +808,18 @@ def build_verdict(status: dict | None, by: dict[str, CheckRow], platform: Platfo
     if virtual and state.startswith("met"):
         label += " (VIRTUAL MACHINE)"
         st = "warn" if st == "pass" else st
-    if stale:                         # KI-205: never green, never written as if it were so now
-        label += " (when last measured)"
-        st = "warn" if st == "pass" else st
+    if stale:
+        label += WHEN
+        st = not_green(st, stale)
     if untrusted_source:              # PROTO-3: never shown as this machine's state
         label = f"UNTRUSTED TEST DATA: {label}"
         st = "unknown"
     return VerdictView(True, state, label, st, failing, not_eval, undetermined, _str(v.get("note")), scope, virtual,
                        list(gating), untrusted_source)
+
+
+def not_green(status: str, stale: bool) -> str:
+    return "warn" if stale and status == "pass" else status
 
 
 def build_mode(by: dict[str, CheckRow]) -> ModeView:
@@ -837,7 +844,7 @@ def build_mode(by: dict[str, CheckRow]) -> ModeView:
     return ModeView(current, MODE_LABEL[current], pm.status, pm.detail, MODE_EXPLANATION[current])
 
 
-def build_tiles(by: dict[str, CheckRow], platform: PlatformView) -> list[Tile]:
+def build_tiles(by: dict[str, CheckRow], platform: PlatformView, stale: bool = False) -> list[Tile]:
     tiles = []
     for key, title, ids, texts in TILES:
         rows = [by[i] for i in ids if i in by]
@@ -857,7 +864,7 @@ def build_tiles(by: dict[str, CheckRow], platform: PlatformView) -> list[Tile]:
                 seen.add(r.basis_kind)
                 bases.append(Badge(r.basis_kind, r.basis_label, basis_info(r.basis)[2]))
         detail = "\n".join(f"{r.id}: {r.detail}" for r in rows)
-        tiles.append(Tile(key, title, st, STATUS_LABEL[st], text, detail, list(ids), bases, rows[0].provenance,
+        tiles.append(Tile(key, title, not_green(st, stale), STATUS_LABEL[st], text + (WHEN if stale else ""), detail, list(ids), bases, rows[0].provenance,
                           bool(platform.is_virtual and key in HARDWARE_TILES)))
     return tiles
 
@@ -1006,6 +1013,8 @@ def build_attestation(signed, inp: Inputs, current_mode: str, meta: dict, now: f
         view.headline = f"The attestation result has an unexpected shape ({why}) - ignored."
         return view
     view.usable = True
+    if (finite_number(signed.get("received_at")) or 0) > (finite_number((inp.attest_run or {}).get("finished_at")) or 0):
+        view.last_run = None          # `tgos attest` in a terminal leaves no record, so the recorded run was not the last one
     ver = r.get("verifier") or {}
     view.verifier_name, view.verifier_version = _str(ver.get("name")), _str(ver.get("version"))
     view.verifier_mode = _str(ver.get("mode"))
@@ -1060,7 +1069,7 @@ def build_attestation(signed, inp: Inputs, current_mode: str, meta: dict, now: f
     tpm_clock = meta.get("tpm_clock") if isinstance(meta.get("tpm_clock"), dict) else {}
     q_clock = (r.get("quote") or {}).get("clock") or {}
     cur_reset, att_reset = tpm_clock.get("reset_count"), q_clock.get("reset_count")
-    cur_boot = meta.get("boot_id") or (inp.local_boot_id if inp.status_source in ("helper", "pkexec") else None)
+    cur_boot = (inp.local_boot_id if inp.status_source not in UNTRUSTED_SOURCES else None) or meta.get("boot_id")      # also while there is no snapshot
     att_boot = signed.get("boot_id") if isinstance(signed.get("boot_id"), str) else None
     if isinstance(cur_reset, int) and isinstance(att_reset, int):
         view.same_boot = cur_reset == att_reset
@@ -1091,7 +1100,7 @@ def build_attestation(signed, inp: Inputs, current_mode: str, meta: dict, now: f
     stale = view.same_boot is False or view.mode_matches is False
     # KI-204: this status check (made in this boot, by root) heard nothing from the TPM whose quote the result stands on
     checked = inp.status.get("last_attestation_check") if isinstance(inp.status, dict) else None
-    silent = inp.status_source in ("helper", "pkexec") and isinstance(checked, dict) and checked.get("tpm_answers") is False
+    silent = inp.status_source in ROOTS and isinstance(checked, dict) and checked.get("tpm_answers") is False
     view.current = view.lifetime == "valid" and not stale and not silent
     if view.state == "not_met":
         view.status = "fail"
@@ -1287,6 +1296,8 @@ def build_games(inp: Inputs, local_by: dict[str, CheckRow], att: AttestationView
             req = profiles[str(prof)]["checks"]
             ptitle = profiles[str(prof)]["title"]
             plat = readiness(req, local_by, "local")
+            if stale:
+                plat.label, plat.status = plat.label + WHEN, not_green(plat.status, stale)
             attested = readiness(req, att_by, "verifier", att_label) if att_by else None
         raw_status = _str(e.get("status"), "not_tested")
         kind, plabel = PUBLISHER_STATUS.get(raw_status, ("unknown", f"Unrecognised status {raw_status!r}"))
@@ -1339,9 +1350,12 @@ def build_source(inp: Inputs, meta: dict, now: float) -> SourceView:
     gen = finite_number(gen)
     age = (now - gen) if gen is not None else None
     stale, reason = False, ""
-    if inp.status_source == "helper":
+    was = finite_number(meta.get("slept"))
+    if inp.status_source in ROOTS:
         if meta.get("boot_id") and inp.local_boot_id and meta["boot_id"] != inp.local_boot_id:
             stale, reason = True, "The snapshot was taken during a different boot."
+        elif was is not None and inp.slept is not None and inp.slept - was > 1:       # two readings of two clocks: a check that began before a sleep and ended after it is old too
+            stale, reason = True, "The PC has slept since this measurement began."
         elif age is not None and age > STALE_AFTER_SECONDS:
             stale, reason = True, f"The snapshot is {fmt_age(age)} old; runtime values may have changed since."
         elif age is not None and age < -60:        # a wrong hardware clock was corrected after the snapshot (review ENV-2)
@@ -1554,6 +1568,7 @@ def build_model(inp: Inputs) -> DashboardModel:
     verdict = build_verdict(status, by, platform, gating, untrusted_source=inp.status_source == "testing", stale=source.stale)
     if source.stale:
         notices.append(Notice("warning", f"Status snapshot may be out of date: {source.stale_reason} Use Refresh.", "stale"))
+        mode.status = not_green(mode.status, True)
     att = build_attestation(inp.attestation, inp, mode.current, meta, now)
     att_tile = Tile("attestation", "Remote attestation", att.status, "NOT SET UP" if att.not_set_up else STATUS_LABEL[att.status], att.headline,
                     att.freshness_text, [], [Badge("tpm", "TPM", BASIS["tpm"][2])] if att.usable else [], "verifier",
@@ -1561,7 +1576,7 @@ def build_model(inp: Inputs) -> DashboardModel:
     mode_tile = Tile("boot_mode", "Boot mode", mode.status if status else "unknown",
                      STATUS_LABEL[mode.status if status else "unknown"], mode.label, mode.detail, ["PM-1"],
                      [Badge("measured", "MEASURED", BASIS["measured"][2])] if "PM-1" in by else [], "local")
-    tiles = build_tiles(by, platform) if status else []
+    tiles = build_tiles(by, platform, source.stale) if status else []
     summary = ([mode_tile] + tiles + [att_tile]) if status else [att_tile]
     if inp.config.problems:
         notices.extend(Notice("warning", p) for p in inp.config.problems)

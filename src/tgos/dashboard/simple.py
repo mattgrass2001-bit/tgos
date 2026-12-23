@@ -17,7 +17,7 @@ from .. import whygame
 from ..policy import measured
 from ..policy.checks import BITLOCKER_NOTE, IMA_NEEDED, REMEDIATION, SB5_NO_UEFI_CA_2023, STATE_NOT_IN_EFFECT
 from . import plain
-from .model import CheckRow, DashboardModel, SourceView, fmt_age
+from .model import CheckRow, DashboardModel, SourceView, fmt_age, not_green
 from .updates import PROJECT
 
 PAGES = ("overview", "games", "updates", "problems")       # the pages of this view; the others are for the Advanced view
@@ -519,7 +519,8 @@ def parts(m: DashboardModel, c: whygame.Checks, by: dict[str, CheckRow]) -> list
             out.append(Item("warn", title, f"{c.vm}. Then it says nothing about a real PC." if virtual and c.by_signs else
                             "It belongs to a virtual machine, so it says nothing about a real PC." if virtual else f"{good} There is a note about it on this page."))
         else:
-            out.append(Item("pass", title, good))
+            old = m.source.stale
+            out.append(Item(not_green("pass", old), title, f"{good} That was so when it was last checked." if old else good))
     return out
 
 
@@ -590,6 +591,7 @@ def old_words(m: DashboardModel) -> str:
     if not s.stale:
         return ""
     return ("The last security check is from before the last restart." if "different boot" in s.stale_reason else
+            "The last security check is from before the PC slept." if "slept" in s.stale_reason else
             "The last security check is old." if s.age_seconds is not None and s.age_seconds > 0 else "Nobody can say when the last security check was made.")
 
 

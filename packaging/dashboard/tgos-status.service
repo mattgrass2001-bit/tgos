@@ -19,9 +19,7 @@ Documentation=file:///usr/share/doc/tgos-dashboard/README.md
 # this one is multi-user.target, which waits for both plymouth units in any case. The ordering is void
 # if plymouth is not installed, and both units finish at once if it is disabled (plymouth.enable=0).
 After=local-fs.target tpm2.target plymouth-quit.service plymouth-quit-wait.service
-# Once more after every sleep (KI-206): suspend.target and the others are reached when the PC is awake again, and pull this unit in.
-# While it slept, the PC was out of the system's sight, and a snapshot from before a short sleep would still count as fresh.
-After=suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target
+# After every sleep tgos-status-after-sleep.service starts it once more.
 StartLimitIntervalSec=60
 StartLimitBurst=10
 
@@ -41,6 +39,8 @@ RestrictAddressFamilies=AF_UNIX
 PrivateTmp=yes
 ProtectHome=yes
 ProtectSystem=strict
+# strict leaves /run open beside ProtectKernelTunables= and ProtectControlGroups= (E-607). RuntimeDirectory= stays writable.
+ReadOnlyPaths=/run
 ProtectKernelModules=yes
 ProtectKernelTunables=yes
 ProtectControlGroups=yes
@@ -55,4 +55,4 @@ DevicePolicy=closed
 DeviceAllow=/dev/tpmrm0 rw
 
 [Install]
-WantedBy=multi-user.target suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target
+WantedBy=multi-user.target

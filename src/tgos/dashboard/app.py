@@ -28,8 +28,8 @@ from . import actions as act  # noqa: E402
 from . import plain, simple  # noqa: E402
 from . import updates as upd  # noqa: E402
 from .model import (BASIS, GATING_TEXT, PROVENANCE, STATUS_LABEL, CheckRow, DashboardModel, build_model,  # noqa: E402
-                    lifetime_now, look_again, outdated, source_text)
-from .sources import ATTEST_RUN, gather, read_root_json, root_files, tgos_command  # noqa: E402
+                    lifetime_now, look_again, not_green, outdated, source_text)
+from .sources import ATTEST_RUN, gather, measured_from_now, read_root_json, root_files, slept, tgos_command  # noqa: E402
 
 APP_ID = "org.tgos.Dashboard"
 # Own symbolic icons (src/tgos/dashboard/icons): identical on GNOME (Adwaita) and KDE (Breeze) icon themes.
@@ -221,21 +221,21 @@ def details_row(title: str, text: str, status: str | None = None) -> Adw.Expande
     return row
 
 
-def check_row(r: CheckRow) -> Adw.ActionRow | Adw.ExpanderRow:
+def check_row(r: CheckRow, stale: bool = False) -> Adw.ActionRow | Adw.ExpanderRow:
     sub = r.detail
     if r.remediation and r.status != "pass":
         sub += f"\nRemediation: {r.remediation}"
     if r.plain:                          # shown and not counted: plain words first, the technical text one click away (D-258)
-        row = details_row(r.plain_title, r.plain, r.shown)
+        row = details_row(r.plain_title, r.plain, not_green(r.shown, stale))
         row.add_suffix(flag_badge("DOES NOT COUNT", "tgos-basis-other", plain.NOTES_TEXT))      # an ExpanderRow puts the last one first
-        row.add_suffix(status_word(r.shown, r.shown_label))
+        row.add_suffix(status_word(not_green(r.shown, stale), r.shown_label))
         inner = action_row(f"{r.id}  {r.title}", f"Technical result: {r.status_label}. {sub}")
         inner.add_suffix(basis_badge(r.basis_kind, r.basis_label, BASIS.get(r.basis, ("", "", ""))[2]))
         inner.add_suffix(provenance_badge(r.provenance))
         row.add_row(inner)
         return row
-    row = action_row(f"{r.id}  {r.title}", sub, r.status)
-    row.add_suffix(status_word(r.status))
+    row = action_row(f"{r.id}  {r.title}", sub, not_green(r.status, stale))
+    row.add_suffix(status_word(not_green(r.status, stale), r.status_label))
     row.add_suffix(basis_badge(r.basis_kind, r.basis_label, BASIS.get(r.basis, ("", "", ""))[2]))
     row.add_suffix(provenance_badge(r.provenance))
     if r.eac_v2:   # D-009: the verdict's check list, as the view-model resolved it (Epic's list + K-6 + PM-2 + K-10)
@@ -255,6 +255,7 @@ class DashboardWindow(Adw.ApplicationWindow):
         self.busy = False
         self.built_at: float | None = None
         self.files: tuple = ()                          # what root's files looked like when the pages were built
+        self.slept = 0.0                                # ... and how long the PC had slept
         self.asked_for: tuple | None = None             # the snapshot that this window has already asked root to replace by itself
         self.updates = upd.UpdatesView()
         self.updates_reading = self.updates_again = False
@@ -391,10 +392,10 @@ class DashboardWindow(Adw.ApplicationWindow):
             self.remove_css_class("tgos-dark")
 
     def reload(self, status_override: dict | None = None):
-        if status_override is not None:
+        a, files = self.args, root_files()
+        if status_override is not None or files[:1] != self.files[:1]:        # what pkexec said counts until root's own snapshot is replaced
             self.status_override = status_override
-        a = self.args
-        self.files = root_files()
+        self.files, self.slept = files, slept()
         inp = gather(a.status_file, a.games, a.attestation_file, a.attestation_conf,
                      status_override=self.status_override if not a.status_file else None,
                      env_run_dir=getattr(a, "testing_env_run_dir", False), library_home=getattr(a, "library_home", None),
@@ -430,7 +431,7 @@ class DashboardWindow(Adw.ApplicationWindow):
         if a.screenshot or a.now is not None or a.status_file or m is None or self.busy or self.dialog_open() or not self.get_mapped():
             return True
         now = time.time()
-        if outdated(m, self.built_at, now, root_files() != self.files):
+        if outdated(m, self.built_at, now, root_files() != self.files or slept() - self.slept > 1):
             places = {name: sw.get_vadjustment().get_value() for name, sw in self.pages.items()}
             self.reload()
             GLib.idle_add(self.go_back_to, places)
@@ -782,7 +783,7 @@ class DashboardWindow(Adw.ApplicationWindow):
         failed = [r for r in m.problems if not r.plain]
         if not failed:
             g.add(action_row("No failed or warning checks" + (", apart from the notes below" if notes else ""), "" if m.groups else "No status data.",
-                             "pass" if m.groups else "unknown"))
+                             not_green("pass", m.source.stale) if m.groups else "unknown"))
         for r in failed:
             row = check_row(r)
             if r.status != "pass" and not r.remediation:
@@ -823,7 +824,7 @@ class DashboardWindow(Adw.ApplicationWindow):
         for gr in m.groups:
             g = group(gr.title, f"Group status: {STATUS_LABEL[gr.status]}")
             for r in gr.rows:
-                g.add(check_row(r))
+                g.add(check_row(r, m.source.stale))
             box.append(g)
         self.add_legend(box)
 
@@ -1098,7 +1099,7 @@ class DashboardWindow(Adw.ApplicationWindow):
                 desc = f"NOT CURRENT ({a.lifetime_text}): shown as history. " + desc
             g = group("Checks evaluated by the verifier", desc)
             for r in a.checks:
-                g.add(check_row(r))
+                g.add(check_row(r, not a.current))
             box.append(g)
 
     def no_verifier_details(self, a, reason: str) -> Adw.PreferencesGroup:
@@ -1176,6 +1177,7 @@ class DashboardWindow(Adw.ApplicationWindow):
             return
         units = act.unit_startable(act.STATUS_UNIT)
         argv = act.refresh_command(tgos_command(), units)
+        asked = measured_from_now()                # before the question for a password
         self.set_busy(True)
 
         def done(res):
@@ -1183,7 +1185,7 @@ class DashboardWindow(Adw.ApplicationWindow):
             self.set_busy(False)
             print(f"[dashboard] refresh: {'ok' if out.ok else 'failed'}: {out.message}", file=sys.stderr, flush=True)
             if out.ok:
-                self.reload(out.status)
+                self.reload(out.status and {**out.status, "meta": asked})
                 self.toast(out.message if self.advanced else "This PC was checked again.")
             elif interactive:
                 self.alert(*(("Refresh failed", out.message) if self.advanced else ("This PC could not be checked", simple.did_not_work("check", out.why, out.message))))
@@ -1214,7 +1216,7 @@ class DashboardWindow(Adw.ApplicationWindow):
 
     def on_mode(self, target: str):
         st = self.action_state(f"mode_{target}")
-        if self.busy or not st or not st.enabled:
+        if self.busy or self.dialog_open() or not st or not st.enabled:
             return
         name = "Protected Gaming Mode" if target == "protected" else "General (developer) mode"
         body = "The computer restarts immediately. Save your work first.\n\n"
@@ -1229,7 +1231,9 @@ class DashboardWindow(Adw.ApplicationWindow):
                      "After the restart the dashboard shows the mode that was actually measured.")
 
         def respond(_d, response):
-            if response == "restart":
+            if response == "restart" and self.busy:
+                self.alert("Not now", upd.BUSY)
+            elif response == "restart":
                 self._run_mode(target)
         if hasattr(Adw, "AlertDialog"):
             d = Adw.AlertDialog.new(f"Restart into {name}?", body)

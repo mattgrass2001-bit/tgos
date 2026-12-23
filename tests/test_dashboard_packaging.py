@@ -22,6 +22,7 @@ EXPECTED = {
     "usr/libexec/tgos/tgos-dashboard-helper": 0o755,
     "usr/libexec/tgos/tgos-dashboard-trigger": 0o755,
     "usr/lib/systemd/system/tgos-status.service": 0o644,
+    "usr/lib/systemd/system/tgos-status-after-sleep.service": 0o644,
     "usr/lib/systemd/system/tgos-attest.service": 0o644,
     "usr/lib/systemd/system-preset/80-tgos-dashboard.preset": 0o644,
     "usr/lib/tmpfiles.d/tgos-dashboard.conf": 0o644,
@@ -54,13 +55,27 @@ def test_files_and_modes(dest):
         p = dest / rel
         assert p.is_file(), rel
         assert p.stat().st_mode & 0o777 == mode, rel
-    unit = (dest / "usr/lib/systemd/system/tgos-status.service").read_text()
-    wanted_by = next(ln for ln in unit.splitlines() if ln.startswith("WantedBy=")).split("=")[1].split()
-    assert wanted_by == [f"{t}.target" for t in ("multi-user", *SLEEPS)]        # KI-206: at the start, and after every sleep
-    for target in wanted_by:
-        link = dest / "usr/lib/systemd/system" / f"{target}.wants/tgos-status.service"
-        assert link.is_symlink() and os.readlink(link) == "../tgos-status.service", target
-    assert f"After={' '.join(f'{t}.target' for t in SLEEPS)}" in unit.splitlines(), "without it the check runs before the sleep"
+    links = {str(p.relative_to(dest / "usr/lib/systemd/system")): os.readlink(p) for p in (dest / "usr/lib/systemd/system").glob("*.wants/*")}
+    assert links == {"multi-user.target.wants/tgos-status.service": "../tgos-status.service",
+                     **{f"{t}.target.wants/tgos-status-after-sleep.service": "../tgos-status-after-sleep.service" for t in SLEEPS}}
+
+
+def test_the_check_after_a_sleep_cannot_be_used_up(dest):
+    """KI-206, KI-414. A start of tgos-status.service itself is refused after ten in a minute, on a clock that stands still during the sleep, and is lost in a check that runs when the PC
+    falls asleep. So a unit of its own lets the count begin anew and restarts the check. With the real systemd: evidence/fixes/status-over-time/README.md."""
+    status, after = (unit_entries(dest / "usr/lib/systemd/system" / name) for name in ("tgos-status.service", "tgos-status-after-sleep.service"))
+    sleeps = " ".join(f"{t}.target" for t in SLEEPS)
+    assert after["Unit"]["After"] == [sleeps] == after["Install"]["WantedBy"], "without After= the check runs before the sleep"
+    assert after["Service"] == {"Type": ["oneshot"], "ExecStart": ["-/usr/bin/systemctl reset-failed tgos-status.service", "/usr/bin/systemctl --no-block restart tgos-status.service"]}
+    assert status["Install"]["WantedBy"] == ["multi-user.target"] and not any(t in " ".join(status["Unit"]["After"]).split() for t in sleeps.split())
+    assert (status["Unit"]["StartLimitIntervalSec"], status["Unit"]["StartLimitBurst"]) == (["60"], ["10"])          # any program of the person at the PC can ask for a check
+
+
+def test_an_attestation_that_was_asked_for_does_not_wait_for_a_network(dest):
+    """KI-415: a unit that waits for network-online.target is sent later, when the program that asked has long ended and nobody at the PC knows of it."""
+    unit = unit_entries(dest / "usr/lib/systemd/system/tgos-attest.service")
+    assert not any("network" in v for values in unit["Unit"].values() for v in values)
+    assert unit["Service"]["RestrictAddressFamilies"] == ["AF_UNIX AF_INET AF_INET6"] and "PrivateNetwork" not in unit["Service"]       # it does use the network
 
 
 def test_no_placeholders_left(dest):
