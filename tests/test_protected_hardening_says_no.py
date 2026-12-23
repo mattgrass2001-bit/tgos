@@ -4,7 +4,9 @@ PM-2 reads /run/tgos/protected-hardening.json (docs/security-invariants.md; src/
 process that systemd starts AFTER the change still gets the right, and what the kernel answered to a write to an IOMMU group's type. Until now the unit tests ran only pieces of the program
 (its Python part, the search for earlier processes, the list of IOMMU groups), so ten of twelve decisions could be taken out of it and no test failed.
 
-The real script runs here with its folders below a temporary one, and with stand-ins for systemctl and sysctl. Nothing of this machine is read or changed."""
+The real script runs here with its folders below a temporary one, and with stand-ins for systemctl and sysctl. Nothing of this machine is read or changed. The self-test, which systemd starts
+as a process of its own, is the same script with the word --selftest: the whole-program tests write its answer for it, and it has a test of its own at the end. Not shown here: a refusal by
+a kernel. A made-up folder takes every write of root; on a real PC it was "Permission denied" (docs/security-invariants.md, INV-13)."""
 from __future__ import annotations
 
 import json
@@ -61,15 +63,20 @@ class PC:
         code = "\n".join(line for line in self.script.splitlines() if not line.lstrip().startswith("#"))
         assert places >= 15 and not re.search(r"/(proc|run|sys)/", re.sub(re.escape(str(root)) + r"/\S*", "", code)), "the script would reach this machine's own files"
 
-    def put(self, name: str, text: str = "") -> Path:
+    def put(self, name: str, text: str | None = "") -> Path:
+        """A file with TEXT; None takes it away."""
         f = self.root / name
-        f.write_text(text)
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.unlink(missing_ok=True) if text is None else f.write_text(text)
         return f
 
-    def run(self) -> tuple[int, dict | None, str]:
+    def bash(self, *words: str) -> subprocess.CompletedProcess:
         self.put("hardening", self.script)
         env = {"PATH": f"{self.root}/bin:{os.environ['PATH']}", "LANG": "de_DE.UTF-8"}
-        r = subprocess.run(["bash", str(self.root / "hardening")], env=env, capture_output=True, text=True, timeout=60)
+        return subprocess.run(["bash", str(self.root / "hardening"), *words], env=env, capture_output=True, text=True, timeout=60)
+
+    def run(self) -> tuple[int, dict | None, str]:
+        r = self.bash()
         out = self.root / "run/tgos/protected-hardening.json"
         return r.returncode, json.loads(out.read_text()) if out.exists() else None, r.stdout + r.stderr
 
@@ -94,14 +101,18 @@ def test_control_the_right_is_gone_everywhere_and_the_result_is_ok(pc):
 @pytest.mark.parametrize("change, why, active", [
     ({"pid1-keeps-it": ""}, "PID 1 still has CAP_SYS_RAWIO in its bounding set", False),
     ({"helpers-keep-it": ""}, "usermode-helper bounding set still contains CAP_SYS_RAWIO", True),
+    ({"helpers-keep-it": "", "proc/sys/kernel/usermodehelper/bset": ""}, "usermode-helper bounding set still contains CAP_SYS_RAWIO ()", True),                     # it cannot be read
     ({"reexec-fails": ""}, "systemctl daemon-reexec failed", False),
     ({"selftest": f"capbnd={WITH}\nwrite={REFUSED}\n"}, "a new process still gets CAP_SYS_RAWIO", False),
     ({"selftest": f"capbnd={WITHOUT}\nwrite=accepted group=1\n"}, "IOMMU type write self-test: accepted group=1", True),
     # with the right the kernel looks at the group and answers EPERM, because its devices have drivers: that is no proof of the lock
     ({"selftest": f"capbnd={WITHOUT}\nwrite=refused group=1 error=Operation not permitted\n"}, "IOMMU type write self-test: refused group=1 error=Operation not permitted", True),
     ({"selftest": ""}, "a new process still gets CAP_SYS_RAWIO (self-test: no output", False),
+    # the self-test did not run this time, and its good answer of an earlier run still lies there
+    ({"selftest": None, "run/tgos/protected-selftest.txt": f"capbnd={WITHOUT}\nwrite={REFUSED}\n"}, "a new process still gets CAP_SYS_RAWIO (self-test: no output", False),
     ({"sysctl-fails": ""}, "sysctl dev.tty.ldisc_autoload=0 failed", True),
-], ids=["pid-1-keeps-it", "helpers-keep-it", "reexec-fails", "a-new-process-gets-it", "the-write-is-accepted", "refused-for-another-reason", "the-self-test-says-nothing", "sysctl-fails"])
+], ids=["pid-1-keeps-it", "helpers-keep-it", "nobody-knows-about-the-helpers", "reexec-fails", "a-new-process-gets-it", "the-write-is-accepted", "refused-for-another-reason", "the-self-test-says-nothing",
+        "only-an-old-answer", "sysctl-fails"])
 def test_one_thing_that_is_not_so_makes_the_result_degraded_and_the_unit_fail(pc, change, why, active):
     """Each case differs from the control in one thing, and the problem that is named is that thing's own."""
     for name, text in change.items():
@@ -120,3 +131,17 @@ def test_another_start_is_left_alone(tmp_path, cmdline):
     rc, doc, said = pc.run()
     assert rc == 0 and doc is None and "not a Protected Gaming Mode boot" in said
     assert not (pc.root / "asked").exists() and (pc.root / "proc/sys/dev/tty/ldisc_autoload").read_text() == "1\n"
+
+
+@pytest.mark.parametrize("bounding_set", [WITH, WITHOUT], ids=["with-the-right", "without-it"])
+@pytest.mark.parametrize("driver, says, after", [(True, "accepted group=1", "DMA\n"), (False, "skipped (no DMA group with every device bound yet)", "DMA")], ids=["with-drivers", "a-device-without-a-driver"])
+def test_the_self_test_says_what_it_sees_and_leaves_a_group_without_drivers_alone(pc, bounding_set, driver, says, after):
+    """Its own bounding set, and a write that went through as "accepted". It writes only to a group whose devices all have a driver: there the kernel refuses in any case."""
+    pc.put("proc/self/status", f"Name:\tbash\nCapBnd:\t{bounding_set}\n")
+    group = pc.put("sys/kernel/iommu_groups/1/type", "DMA")                      # without a line end: a write adds one
+    if not driver:
+        (pc.root / "sys/kernel/iommu_groups/1/devices/0000:01:00.0/driver").rmdir()
+    r = pc.bash("--selftest")
+    assert (r.returncode, r.stdout + r.stderr) == (0, "")
+    assert (pc.root / "run/tgos/protected-selftest.txt").read_text() == f"capbnd={bounding_set}\nwrite={says}\n" and group.read_text() == after
+    assert not (pc.root / "asked").exists() and not (pc.root / "run/tgos/protected-hardening.json").exists()
