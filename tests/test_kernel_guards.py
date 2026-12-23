@@ -634,8 +634,8 @@ def test_the_small_vms_two_modes_differ_where_the_guards_do():
     assert "lsm=" in m.MODES["Protected Gaming Mode without BPF"] and "bpf" not in m.MODES["Protected Gaming Mode without BPF"].lower()
 
 
-@pytest.mark.parametrize("own", [False, True])
-def test_the_questions_ask_for_what_they_name(own, monkeypatch, capsys):
+@pytest.mark.parametrize("own, small", [(False, True), (True, True), (True, False)], ids=["a program", "in a namespace", "on a whole PC"])
+def test_the_questions_ask_for_what_they_name(own, small, monkeypatch, capsys):
     """lab/guest/kernel-doors.py with a stand-in for the kernel that counts: each question of the list reaches the kernel once at least, and `own` makes the namespaces first."""
     spec = importlib.util.spec_from_file_location("kernel_doors", REPO / "lab/guest/kernel-doors.py")
     m = importlib.util.module_from_spec(spec)
@@ -656,8 +656,9 @@ def test_the_questions_ask_for_what_they_name(own, monkeypatch, capsys):
     monkeypatch.setattr(m, "packets_for_a_program", lambda: "done")
     monkeypatch.setattr(m, "module", lambda name, ask: names.append(name) or "its module is looked for")
     monkeypatch.setattr(m.sys, "argv", ["kernel-doors.py", "after program"] + ["own"] * own)
+    monkeypatch.setattr(m.os.path, "exists", lambda path: small and path == "/asked/trace")
     assert m.main() == 0
-    said = small_vm().answers("\n" + capsys.readouterr().out)
-    assert {what for _, what in said} == {what for what, row in small_vm().EXPECTED.items() if row[int(own)] is not None}
+    said, vm = small_vm().answers("\n" + capsys.readouterr().out), small_vm()
+    assert {what for _, what in said} == {what for what, row in (vm.EXPECTED if small else vm.ON_A_PC).items() if row[int(own)] is not None}
     assert (asked[0] == "own") == own and ("syscall", 298) in asked and sum(a[0] == "socket" for a in asked if a != "own") == 15
-    assert names == ["rtnl-link-sit", "rtnl-link-gretap", "rtnl-link-veth", "rtnl-link-bridge", "rtnl-link-brid", "net-pf-42", "net-pf-16-proto-8", "net-pf-31"]
+    assert names == ["rtnl-link-sit", "rtnl-link-gretap", "rtnl-link-veth", "rtnl-link-bridge", "rtnl-link-brid", "net-pf-42", "net-pf-16-proto-8", "net-pf-31"] * small

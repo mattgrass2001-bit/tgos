@@ -1829,7 +1829,8 @@ class KernelDoors:
 
     def __init__(self):
         self.next, self.protected, self.guard, self.wrong, self.refusals, self.dead = True, True, "active\ntgos-kernel-guards: closed", {}, "", False
-        self.goes_on = {"bwrap": "inside", "--network=pasta": "Hello Podman World", "firewall-cmd --reload": "success\n1", "tcpdump": "1 packet captured", "network create": "lab-net"}
+        self.goes_on = {"bwrap": "inside", "--network=pasta": "Hello Podman World", "firewall-cmd --reload": "success\n1", "tcpdump": "1 packet captured", "network create": "lab-net\nHello Podman World",
+                        "type veth": "all made", "ip link del lab-sit": "it is made", "socket(42": "RTNETLINK answers: Operation not supported\nloaded 0"}
 
     def restarted(self):
         self.protected, self.next = self.next, True                            # General Mode is for one start
@@ -1853,8 +1854,8 @@ class KernelDoors:
         if "kernel-doors.py" in command:
             asked = re.findall(r"""kernel-doors\.py ['"](\w+) ([a-z' ]+?)['"](?: own)? 2>&1""", command)
             assert asked, command
-            return 0, "" if self.dead else "\n".join(f"{when} {who}: {what}: {self.wrong.get((when, who, what), right)}" for when, who in asked for what in ec.kernel_doors.EXPECTED
-                                                    if (right := ec.kernel_doors.expected(when, who, what, self.protected)) is not None)
+            return 0, "" if self.dead else "\n".join(f"{when} {who}: {what}: {self.wrong.get((when, who, what), right)}" for when, who in asked for what in ec.kernel_doors.ON_A_PC
+                                                    if (right := ec.kernel_doors.expected(when, who, what, self.protected, ec.kernel_doors.ON_A_PC)) is not None)
         return None
 
 
@@ -1863,7 +1864,8 @@ class KernelDoors:
     ({"wrong": {("after", "program", "multipath TCP"): "yes"}}, ["with the guards"] * 2), ({"wrong": {("after", "root", "performance counters"): "EACCES"}}, ["with the guards"] * 2),
     ({"wrong": {("after", "namespace", "a question about the network"): "EPERM"}}, ["with the guards"] * 2),
     ({"wrong": {("opened", "program", "the kernel's encryption"): "EPERM"}}, ["five empty files"]), ({"wrong": {("again", "program", "the kernel's encryption"): "yes"}}, ["without them"]),
-    ({"goes_on": {"bwrap": "bwrap: loopback: Failed RTM_NEWADDR"}}, ["the sandbox of Flatpak and Steam", "a container without root", "the firewall of the PC", "a capture of packets"] * 2),
+    ({"goes_on": {"bwrap": "bwrap: loopback: Failed RTM_NEWADDR"}}, ["a rare kind of network", "the sandbox of Flatpak and Steam", "a container without root", "the devices of containers", "a tunnel that root sets up", "the firewall of the PC", "a capture of packets",
+                                                                     "a rare kind of network", "the sandbox of Flatpak and Steam", "a container without root", "a container on a network", "the devices of containers", "a tunnel that root sets up", "the firewall of the PC", "a capture of packets"]),
     ({"refusals": 'avc:  denied  { prog_load } for  comm="tgos-kernel-gua" tclass=bpf'}, ["SELinux refused nothing of it"]),
 ], ids=["healthy", "no guards", "no answers", "a program still gets one", "root does not", "a sandbox may not ask", "not opened", "not closed again", "nothing else goes on", "SELinux"])
 def test_the_case_of_the_kernels_parts_sees_what_is_wrong(change, says, tmp_path):

@@ -91,20 +91,24 @@ EXPECTED = {
     "traffic control: a chain": CHANGE("EPERM", "the kernel says EINVAL"),
     "encryption between networks": ("yes", "yes -> EPERM", "yes", "yes -> EPERM"),
     "an ordinary route": ("the kernel says EPERM", "done", "done", "done"),
-    "a route into other packets": CHANGE("EPERM", "the kernel says ENOTSUP"),  # the first four are refused by this kernel as they stand: it has read them, and knows no such kind or has not all it needs
+    "a route into other packets": CHANGE("EPERM", "the kernel says EINVAL"),  # of a kind that no kernel knows: it has read the message when it says so
     "a route into other packets, segments": CHANGE("EPERM", "the kernel says EINVAL"),
     "a route into other packets, behind three questions": ("told", "told -> EPERM", "told", "told -> EPERM"),
-    "a route into other packets, the last of 30 parts": CHANGE("EPERM", "the kernel says ENOTSUP"),
+    "a route into other packets, the last of 30 parts": CHANGE("EPERM", "the kernel says EINVAL"),
     "a route with several ways": CHANGE("EPERM", "the kernel says ENOTSUP"),
     "a way for many routes": CHANGE("EPERM", "done"),
-    "packets for a program": CHANGE("EPERM", "the kernel says EINVAL"),
-    **{what: ("the kernel says EPERM", f"{LOOKED} -> its module is not looked for", LOOKED, f"{LOOKED} -> its module is not looked for") for what in ("a tunnel", "a tunnel, another kind", "a kind of device that nobody knows")},
-    **{what: ("the kernel says EPERM", LOOKED, LOOKED, LOOKED) for what in ("a pair of cables", "a bridge")},
-    **{what: (f"{LOOKED} -> its module is not looked for", f"{LOOKED} -> its module is not looked for", LOOKED, f"{LOOKED} -> its module is not looked for") for what in ("a rare kind of network", "disks over the network")},
-    "Bluetooth": SAME(LOOKED),
+    "packets for a program": CHANGE("EPERM", "the kernel says EINVAL"),        # its module is missing in the small VMs
     "a file system in memory": (None, "yes", "yes", "yes"), "Android's driver": (None, "yes -> EPERM", "yes", "yes -> EPERM"),
     "a child's network: a question": ("told", None, "told", None), "a child's network: a queue": ("done -> EPERM", None, "done", None),
 }
+CLOSED = f"{LOOKED} -> its module is not looked for"
+MODULES = {                                                                    # only in the small VMs, which have no module at all
+    **{what: ("the kernel says EPERM", CLOSED, LOOKED, CLOSED) for what in ("a tunnel", "a tunnel, another kind", "a kind of device that nobody knows")},
+    **{what: ("the kernel says EPERM", LOOKED, LOOKED, LOOKED) for what in ("a pair of cables", "a bridge")},
+    **{what: (CLOSED, CLOSED, LOOKED, CLOSED) for what in ("a rare kind of network", "disks over the network")}, "Bluetooth": SAME(LOOKED),
+}
+ON_A_PC = EXPECTED | {"packets for a program": CHANGE("EPERM", "done")}
+EXPECTED |= MODULES
 WHO = ("program", "namespace", "root", "root's namespace")
 STEPS = ("before", "after", "opened", "half", "again")
 NO_NETWORK = ("performance counters", "the kernel's encryption", "multipath TCP", "Android's driver")      # what programs-may-use-network-tools does not open
@@ -145,9 +149,9 @@ def answers(said: str) -> dict:
     return {(m[1], m[2]): m[3] for m in re.finditer(r"^((?:before|after|opened|half|again) [a-z' ]+): (.+): ([^:\n]+)$", said, re.M)}
 
 
-def expected(when: str, who: str, what: str, protected: bool) -> str | None:
+def expected(when: str, who: str, what: str, protected: bool, table: dict = EXPECTED) -> str | None:
     """What a program should be told: before the guards, after them, with everything opened again, with only the network tools open (half), and with everything closed once more. None: not asked."""
-    answer = EXPECTED[what][WHO.index(who)]
+    answer = table[what][WHO.index(who)]
     if answer is None:
         return None
     without, _, closed = answer.partition(" -> ")
@@ -155,12 +159,12 @@ def expected(when: str, who: str, what: str, protected: bool) -> str | None:
     return {"before": without, "after": closed, "opened": without, "half": closed if what.startswith(NO_NETWORK) else without, "again": closed}[when]
 
 
-def unexpected(got: dict, asked: list, protected: bool) -> list:
+def unexpected(got: dict, asked: list, protected: bool, table: dict = EXPECTED) -> list:
     """Every answer that is not the expected one, in words. ASKED: the pairs of when and who."""
     wrong = []
-    for what in EXPECTED:
+    for what in table:
         for when, who in asked:
-            right, answer = expected(when, who, what, protected), got.get((f"{when} {who}", what))
+            right, answer = expected(when, who, what, protected, table), got.get((f"{when} {who}", what))
             if right is not None and answer != right:
                 wrong.append(f"{when} {who}: {what}: {answer} and not {right}")
     return wrong

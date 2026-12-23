@@ -2121,9 +2121,9 @@ kernel_doors = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(kernel_doors)
 
 
-@case("12.8 KI-313", 20)
+@case("12.8 KI-313 KI-380", 20)
 def kernel_parts_that_no_game_needs(v: Edge):
-    """Performance counters, the kernel's encryption, multipath TCP, and network tools in user namespaces (D-264): what programs get from them on a whole PC, in both modes, and what goes on. The same
+    """Performance counters, the kernel's encryption, multipath TCP, network tools in user namespaces (D-264), and tunnels, IPsec's set-up and rare parts of the network (D-341): what programs get from them on a whole PC, in both modes, and what goes on. The same
     questions as in lab/small-kernel-vm.py, with the same answers; here systemd, SELinux and the image's own settings are around the kernel."""
     doors = base64.b64encode((REPO / "lab/guest/kernel-doors.py").read_bytes()).decode()
     ways = {"program": "python3 -I /var/tmp/kernel-doors.py '{} program'", "namespace": "python3 -I /var/tmp/kernel-doors.py '{} namespace' own",
@@ -2132,7 +2132,7 @@ def kernel_parts_that_no_game_needs(v: Edge):
     def ask(when: str, what: str, protected: bool, who: tuple[str, ...] = tuple(ways)) -> None:
         said = v.out(f"echo {doors} | base64 -d >/var/tmp/kernel-doors.py; " + "; ".join(ways[w].format(when) + " 2>&1" for w in who))
         got = kernel_doors.answers("\n" + said + "\n")
-        wrong = kernel_doors.unexpected(got, [(when, w) for w in who], protected)
+        wrong = kernel_doors.unexpected(got, [(when, w) for w in who], protected, kernel_doors.ON_A_PC)
         v.r.check(not wrong, f"{what}: {len(got)} answers as they should be" + ("".join("\n  " + w for w in wrong) if wrong else "") + ("" if got else f": {said[-600:]}"))
 
     guards = "sudo systemctl restart tgos-kernel-guards.service; systemctl is-active tgos-kernel-guards.service; sudo ls /sys/fs/bpf | grep tgos | xargs"
@@ -2142,14 +2142,20 @@ def kernel_parts_that_no_game_needs(v: Edge):
         said = v.out("systemctl is-active tgos-kernel-guards.service; journalctl -b -o cat -u tgos-kernel-guards.service")
         v.r.check(said.split()[:1] == ["active"], f"{mode}: the guards are in: {said[-900:]}")
         ask("after", f"{mode}, with the guards", protected)
+        said = v.out("unshare -Urn ip link add lab type sit remote 10.9.9.9 2>&1; python3 -c 'import socket; socket.socket(42, 2)' 2>&1 | tail -1; echo loaded $(lsmod | grep -cE '^(sit|qrtr) ')")
+        v.r.check(said.split()[-2:] == ["loaded", "0"], f"{mode}: a program without root does not make the kernel load a tunnel or a rare kind of network: {said[-400:]}")
+        made = "podman network create lab-net 2>&1; podman run --rm --network=lab-net quay.io/podman/hello 2>&1 | head -4; podman network rm lab-net 2>&1"
         for name, command, wanted in (("the sandbox of Flatpak and Steam, with a network of its own", "bwrap --unshare-all --ro-bind / / --proc /proc --dev /dev --tmpfs /tmp echo inside 2>&1", "inside"),
                                       ("a container without root and its network", "podman run --rm --network=pasta quay.io/podman/hello 2>&1", "Hello Podman World"),
+                                      *[("a container on a network that podman made", made, "Hello Podman World")] * (not protected),
+                                      ("the devices of containers", "unshare -Urn sh -c 'ip link add lab0 type veth peer name lab1 && ip link add lab2 type bridge && ip link add lab3 link lab0 type macvlan && ip link add lab4 type wireguard && echo all made' 2>&1", "all made"),
+                                      ("a tunnel that root sets up", "sudo ip link add lab-sit type sit remote 10.9.9.9 2>&1 && sudo ip link del lab-sit && echo it is made", "it is made"),
                                       ("the firewall of the PC", "sudo firewall-cmd --reload 2>&1; sudo nft list ruleset | grep -c 'table inet firewalld'", "success"),
                                       ("a capture of packets by root", "sudo timeout 10 tcpdump -c 1 -i lo -n port 22 2>&1 & sleep 3; timeout 2 bash -c '</dev/tcp/127.0.0.1/22' 2>/dev/null; wait", "1 packet captured")):
             said = v.out(command, 600)
             v.r.check(wanted in said, f"{mode}: {name} goes on" + ("" if wanted in said else f": {said[-500:]}"))
-        v.r.say(f"{mode}: a container on a network that podman made: " + " ".join(v.out("podman network create lab-net 2>&1; podman run --rm --network=lab-net quay.io/podman/hello 2>&1 | head -4; podman network rm lab-net 2>&1", 600).split())[-400:])
         if protected:
+            v.r.say(f"{mode}: a container on a network that podman made: " + " ".join(v.out(made, 600).split())[-400:])
             v.out("sudo tgos mode general")
             v.restart()
     v.out("sudo mkdir -p /etc/tgos; cd /etc/tgos && sudo touch programs-may-use-perf programs-may-use-crypto-sockets programs-may-use-mptcp programs-may-use-network-tools programs-may-use-android-driver")
