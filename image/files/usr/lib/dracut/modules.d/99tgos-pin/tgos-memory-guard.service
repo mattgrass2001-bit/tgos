@@ -1,0 +1,16 @@
+[Unit]
+Description=TGOS: no program reaches another one's memory, from the initrd on (Protected Gaming Mode; KI-385, D-345)
+DefaultDependencies=no
+ConditionPathExists=/etc/initrd-release
+# Protected Gaming Mode starts only, as the deployment's measurement, which tries the guard and measures whether it holds.
+ConditionKernelCommandLine=tgos.mode=protected
+After=systemd-journald.socket
+Before=sysinit.target initrd-switch-root.target shutdown.target
+Conflicts=shutdown.target
+
+[Service]
+# A failure does not stop the start: games run as before, and the measured word says that the guard is missing.
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/tgos/tgos-memory-guard
+TimeoutStartSec=30

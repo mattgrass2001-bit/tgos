@@ -92,11 +92,11 @@ STEPS = ("before", "after", "opened", "half", "again")
 NETWORK = ("packets by hand", "the firewall", "traffic control:", "a child's network")
 
 
-def initrd(base: Path, to: Path) -> None:
-    """Python out of the base and nothing else, as an archive that the kernel unpacks (Documentation/driver-api/early-userspace/buffer-format.rst)."""
+def initrd(base: Path, to: Path, init: bytes = INIT.encode(), more: dict = {"kernel-doors.py": ASKS}) -> None:
+    """Python out of the base, tgos-kernel-guards, INIT as the only program that runs and MORE files, as an archive that the kernel unpacks (Documentation/driver-api/early-userspace/buffer-format.rst)."""
     python = next(p for p in (base / "usr/bin").glob("python3.*") if re.fullmatch(r"python3\.\d+", p.name))
     library = base / "usr/lib64" / python.name
-    files = {f"usr/bin/{python.name}": python, "usr/bin/python3": python, "init": INIT.encode(), "kernel-doors.py": ASKS, "tgos-kernel-guards": GUARDS}
+    files = {f"usr/bin/{python.name}": python, "usr/bin/python3": python, "init": init, "tgos-kernel-guards": GUARDS} | more
     skip = re.compile(r"/(__pycache__|site-packages|test|idlelib|tkinter|ensurepip|pydoc_data|lib2to3)(/|$)")
     files |= {f"usr/lib64/{f.relative_to(base / 'usr/lib64')}": f for f in library.rglob("*") if f.is_file() and not skip.search(str(f.relative_to(base)))}
     loader = base / "usr/lib64/ld-linux-x86-64.so.2"
