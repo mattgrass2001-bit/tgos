@@ -38,9 +38,9 @@ from tgos.policy.checks import FAIL
 
 OTHER = hashlib.sha256(b"an application that is not a shim").hexdigest()
 RETURN = S.tcg_event(4, tcg.EV_EFI_ACTION, b"Returning from EFI Application from Boot Option")
-BOUND = 22 * 1024                      # bytes of checks JSON for any of these logs (2026-12-23, with K-15 and TPM-2: a flood's up to
-                                       # 19.7 KB, a cut path in every text 21.3 KB). It grows with the checks' own texts, not with the log
-RESULT_BOUND = 28 * 1024               # bytes of the real Verifier's signed result (floods, the same day: up to 25.1 KB)
+BOUND = 24 * 1024                      # bytes of checks JSON for any of these logs (2026-12-23, with K-14, K-15 and TPM-2: a flood's up
+                                       # to 20.5 KB, a cut path in every text 22.1 KB). It grows with the checks' own texts, not with the log
+RESULT_BOUND = 28 * 1024               # bytes of the real Verifier's signed result (floods, the same day: up to 26.1 KB)
 STRING_BOUND = 6 * 1024                # the longest string of the checks (MB-2's detail names up to four kinds: about 4 KB)
 
 

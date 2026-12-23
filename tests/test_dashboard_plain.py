@@ -16,7 +16,7 @@ from test_posture import HEALTHY_POSTURE
 FIX = Path(__file__).parent / "fixtures"
 NOW = 1796300000.0
 TITLE = {"K-11": "Deployment pinned in PCR 11 (shown, not counted)", "K-12": "Kernel modules are a release's own (shown, not counted)",
-         "K-13": "Security state measured by the initrd (shown, not counted)", "K-15": "Kernel has the published security fixes (shown, not counted)", "SB-5": "Boot loader has the published security fixes (shown, not counted)"}
+         "K-13": "Security state measured by the initrd (shown, not counted)", "K-14": "Local settings unchanged at the start (shown, not counted)", "K-15": "Kernel has the published security fixes (shown, not counted)", "SB-5": "Boot loader has the published security fixes (shown, not counted)"}
 
 
 def check(cid, status, evidence=None):
@@ -42,7 +42,7 @@ def group(m, cid):
     return next(g for g in m.groups if any(r.id == cid for r in g.rows))
 
 
-@pytest.mark.parametrize("cid, status", [("K-11", "fail"), ("K-11", "unknown"), ("K-13", "unknown")])
+@pytest.mark.parametrize("cid, status", [("K-11", "fail"), ("K-11", "unknown"), ("K-13", "unknown"), ("K-14", "unknown")])
 def test_a_check_that_no_pc_can_pass_yet_does_not_look_failed(cid, status):
     m = model(check(cid, status, {"only_unproven": True, "only_unsealed": False}))
     r = row(m, cid)
@@ -59,7 +59,7 @@ def test_files_without_their_seal_are_a_note():
 
 
 @pytest.mark.parametrize("evidence", [{}, {"only_unproven": False}, {"only_unproven": "true"}, {"only_unproven": 1}, {"only_unsealed": "yes"}, None, [], "x"])
-@pytest.mark.parametrize("cid", ["K-11", "K-13"])
+@pytest.mark.parametrize("cid", ["K-11", "K-13", "K-14"])
 def test_a_failure_goes_on_looking_like_one_without_clear_evidence(cid, evidence):
     c = {**check(cid, "fail"), "evidence": evidence}
     m = model(c)
@@ -120,7 +120,7 @@ def test_every_status_has_an_honest_look(cid, status):
         assert r.shown == status and r.plain_title.endswith(f"({cid})")
         assert ("does not change this PC's result" in r.plain) == (status in ("fail", "warn", "unknown"))
     else:                                                              # no words for a status that the policy never gives: the technical row
-        assert (cid, status) in {("K-11", "warn"), ("K-13", "warn"), ("K-15", "fail"), ("SB-5", "fail")} and r.shown == status
+        assert (cid, status) in {("K-11", "warn"), ("K-13", "warn"), ("K-14", "fail"), ("K-15", "fail"), ("SB-5", "fail")} and r.shown == status
 
 
 def test_checks_that_count_and_the_verdict_keep_their_look():

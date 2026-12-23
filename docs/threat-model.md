@@ -294,7 +294,7 @@ On 0.1.7 a masked hardening unit gave `not_met` ([log](../evidence/M5/0.1.7/runt
 
 Residuals:
 - The drop is **not measured**. Root can mask the unit in `/etc` for a later boot (R10). A remote verifier never sees
-  that mask. It gets only the facts the agent reports, which can add a failure and never prove the lock. An honest agent
+  that mask (for the version after 0.1.10 it is one of the switches that K-14 counts, once K-14 proves something). It gets only the facts the agent reports, which can add a failure and never prove the lock. An honest agent
   reports the missing lock; a lying one can report "ok", or leave the facts out (n/a), and the verdict stays met. A
   `systemd.mask=` on the kernel command line is measured and fails K-6. *Later, since 0.1.9:* TGOS's
   initramfs makes the drop first, before udev and the boot splash, where nothing in the real root's `/etc` can stop it,
@@ -495,8 +495,11 @@ MokManager with reference digests, and it judges the command line. The rest is o
   ([D-121](decisions.md#d-121)). What the initrd of 0.1.9 and 0.1.10 measures is also not yet shown to be all that it
   starts ([KI-314](known-issues.md)), so no release's initrd is marked.
 - **Userspace.** The image's `/usr` (Bazzite's composefs is not signature-enforced) and the mutable `/etc` are not
-  measured. Since 0.1.9, protected boots measure the composefs image behind `/usr` into PCR 11 (K-11, not counted, above);
-  `/etc` is still not measured.
+  measured. Since 0.1.9, protected boots measure the composefs image behind `/usr` into PCR 11 (K-11, not counted, above).
+  Up to 0.1.10 `/etc` and `/var` are not measured at all. For the version after 0.1.10 the initrd measures how many local settings of twelve
+  kinds differ from the version's own, in numbers without names ([D-335](decisions.md#d-335), K-14, not counted). It shows that a service,
+  a drop-in or a library setting was added, not what it does, and it rests on K-11's conditions, so it proves nothing before
+  [KI-314](known-issues.md) is closed. A layer over `/usr`, which was measured as the unchanged version, is now measured as not pinned ([KI-376](known-issues.md)).
 
 The kernel-enforced properties cannot be undone by userspace: lockdown cannot be lowered and `kexec_load_disabled`
 cannot be reset. But root can disable TGOS's own userspace hardening for later boots: the `CAP_SYS_RAWIO` drop (R2), the

@@ -371,7 +371,7 @@ The effect on titles is our estimate (**Assumption**).
    every signed result judges TGOS baseline 1 and `tgos verify-result --require-baseline 1` asks for it (UNIT, E-470,
    [D-215](decisions.md#d-215)): 19 checks passed on a basis the TPM binds, no failure the attester reports, and a
    physical TPM; judged offline, the development PC's protected start meets it (E-282, PHYSICAL). No vendor has said it
-   accepts it, and the deployment, modules and posture word (K-11, K-12, K-13) do not count in version 1. A vendor can
+   accepts it, and the deployment, modules and posture word (K-11, K-12, K-13), and for the version after 0.1.10 the settings word (K-14, [D-335](decisions.md#d-335)), do not count in version 1. A vendor can
    check the evidence without TGOS's code: the repository's `tools/evidence-files.py` (since 0.1.9, not in the image) writes it as tpm2-tools' files and
    `tools/check-evidence-files.py` checks them with tpm2-tools and OpenSSL alone (UNIT, E-473, [D-218](decisions.md#d-218)). The measured
    posture event (`TGOS-MB-4`) is built, and for the version after 0.1.10 its states decide the checks that ask for them

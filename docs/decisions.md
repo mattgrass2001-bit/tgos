@@ -276,6 +276,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-331](#d-331) | A PC's own report of its IOMMU and BPF LSM no longer makes a pass: the record that the initrd of 0.1.9 and later writes decides, and 0.1.6 to 0.1.8 are believed until 2027-01-21 | accepted, for the version after 0.1.10; amends D-219 and D-121; UNIT | 2026-12-23 |
 | [D-332](#d-332) | A listed GRUB with published flaws can be refused from a day on, at the earliest 30 days after a stable version that brings a repaired one; no day is set yet | accepted, for the version after 0.1.10; amends D-183; UNIT | 2026-12-23 |
 | [D-333](#d-333) | IO-1 asks for `amd_iommu=force_isolation`, which keeps cards in AMD PCs from sending ready-made addresses past the IOMMU; `pci=noats` stays off the line, because some Intel graphics need what it switches off | accepted, for the version after 0.1.10; UNIT, VIRTUAL | 2026-12-23 |
+| [D-335](#d-335) | TGOS's initrd counts the system's local settings that differ from the ones the version came with, and measures the numbers into PCR 11, without a name or a content; check K-14 shows them, not counted (`TGOS-MB-5`) | accepted for the version after 0.1.10; UNIT, and VIRTUAL for whole starts (E-652) | 2026-12-23 |
 | [D-350](#d-350) | A proof can be tied to one player's TLS connection, account and question, in a field and under a label of its own; one TPM carries one account at a time. A clean PC whose administrator helps during the whole match stays possible, and we say so | accepted, for the version after 0.1.10; UNIT, no game uses it | 2026-12-23 |
 | [D-355](#d-355) | A PC counts as a virtual machine by its own signs too, not only by systemd's word, and a real security chip in a virtual machine no longer gives `met` |
 | [D-356](#d-356) | No virtual machine is disguised in the lab; to test a machine that systemd does not report, the test changes systemd's answer |
@@ -7985,6 +7986,57 @@ does (2026-12-22)**
 - **Rejected:** a second program for beginners (two programs can disagree). Asking at the first start which view a person wants (somebody who does not know the terms cannot answer that). Keeping the Advanced view for people who used the
   dashboard before (one click brings it back, and stays). Hiding the notes that do not count (SB-5 is a real gap). A click on each line for its details (the page would be the Advanced view again).
 - **Evidence:** E-630, [record](../evidence/simple-dashboard/README.md), `tests/test_dashboard_simple.py`, `tests/test_dashboard_window.py`.
+
+### D-335
+
+**TGOS's initrd counts the changed local settings and measures the numbers; K-14 shows them (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-650, UNIT; what a real installation changes by itself: E-651, VIRTUAL; whole starts: E-652, VIRTUAL). K-14 is shown and not counted. Like K-11 and K-13 it
+  proves nothing for a release until that release's initrd is marked `pins_deployment` ([D-121](#d-121)), and that waits for [KI-314](known-issues.md).
+- **Context:** the proof of a start covers the firmware, the boot loader, the kernel, the initrd and the command line, and K-11 is to cover the files below `/usr`. It said nothing about `/etc` and `/var`
+  (threat model, [R10](threat-model.md#r10--the-deployment-is-not-pinned-and-userspace-and-etc-are-not-measured--open)). There an administrator can add a service that starts right after the initrd, switch one of TGOS's own off,
+  or name a library that every program loads, and the evidence of that start was the same as before ([KI-375](known-issues.md)).
+- **Decision:**
+  1. On a protected start `tgos-measure-deployment` runs `tgos-read-settings` after the posture word and before the deployment's word, so before anything of the system runs and before the initrd mounts what the system's
+     `/etc/fstab` asks for. It compares `/etc` with `/usr/etc`, the copy that the version came with and that the deployment's digest covers: kind of file, mode, owner, a link's target, and the bytes (SHA-256 of both). It
+     also reads the places in `/var` from which systemd or root's programs take units, programs, libraries or extensions (`/usr/local`, `/var/lib/extensions`, root's and the login screen's own units, and others: `places()` in the script).
+     Three files are every PC's own and are read line by line: `/etc/passwd` and `/etc/group` for root's number, the version's own accounts and its groups, and `/etc/fstab` for a drive in an unusual place, a type whose mounting starts a program, and
+     an option of systemd's that starts a unit. A link in the place of a file that is left out counts, and so does a link on the way to the folder of a drive: systemd follows both.
+  2. It measures **one word of twelve numbers**: `tgos-settings:v1;services=<n>;dropins=<n>;switches=<n>;loader=<n>;kernel=<n>;devices=<n>;rights=<n>;scripts=<n>;programs=<n>;extensions=<n>;mounts=<n>;other=<n>`. Each is 0 to 9,
+     `many`, or `?` where something of that kind could not be read. What fits no kind counts as `other`, so a place that nobody thought of is still seen. When the comparison fails or takes more than 60 seconds the word is
+     `tgos-settings:unreadable`; it never stops a start.
+  3. **No name, no content and no digest of a setting leaves the PC.** The names stay in `/run/tgos-settings/changed`, which only root can read, until the PC is switched off. `sudo tgos status` and the dashboard show them there when they fit the measured numbers.
+  4. **An untouched PC shows twelve zeros.** What every PC writes into `/etc` by itself is left out: by name where the file can start or load nothing (host name, networks, printers, `/etc/bazzite`), and by name and content where the place
+     could hold more (the language and the keyboard, which root's shells read as shell code, TuneD's files, the start target that the installer sets, the shares of memory and processor time that `uresourced` writes for each account, the group of `/etc/cups`). The list comes from a PC straight from the installer (E-651) and one after a login at the screen (E-652). Two files that
+     systemd writes again at each version's first start, `/etc/udev/hwdb.bin` and `/etc/ld.so.cache`, are now written in the image build in the same way, so that they do not differ.
+     An update does the same to SELinux's policy: ostree builds it again in each new version (`semodule -N --refresh`), with the same rules in another order. The image build therefore runs that command too, and a changed policy still counts; only ostree's counter
+     (`commit_num`) is left out. `/etc/crypto-policies/config` is left out while it says `DEFAULT` and nothing else, because the base of 0.1.9 wrote it like that at each start (E-652).
+  5. K-14 is `pass` for zero, `warn` for any change, `unknown` where the word proves nothing (K-11's conditions), where a kind was not read, or where no list names the version. It is never `fail`, and it does not count.
+  6. A layer over `/usr` is a start that is not pinned: `tgos-deployment:unpinned:usr-covered` ([KI-376](known-issues.md)). ostree mounts one when `ostree admin unlock --hotfix` was used; the initrd still measured the version's digest then.
+- **Why a warning and not a failure:** the numbers do not say who changed something or whether it is bad. A launcher's service, a driver tool, a printer's driver and Epic's own anti-cheat (a system extension) are changes too. A judge that wants an
+  unchanged system can ask for it: `tgos verify-result --require-pass K-14`.
+- **What it costs:** each protected start of the lab's VMs was 1.8 to 2.2 seconds longer, most of it for reading the files of `/etc` and of its copy (about 5,800, 80 MB). Two readers run at once; eight gained 0.15 seconds more in a trial. On a real PC it has not been
+  measured.
+- **What a judge of an older version makes of the word:** for 0.1.9 and 0.1.10 the new version's initrd is in no list, so K-10 fails and the result is `not_met`, as for every version newer than the judge. With newer lists and the old code, K-10 passes, K-11
+  says "no TGOS deployment measurement follows the posture word" and K-13 is `unknown`; both do not count, and the six checks that take the posture word's states ([D-219](#d-219)) fall back to what they were without it. So lists and code belong together, as each
+  release brings them. Tried with the code of 0.1.9 and of `dev` before this change (UNIT).
+- **Rejected alternatives and why:**
+  1. A digest of `/etc` in the word. It would be different on every PC and the same at each start, so it would name the PC to every judge ([INV-19](security-invariants.md#inv-19)), and a short setting could be guessed from it.
+  2. A digest with a random number that stays on the PC. It proves nothing by itself: a player would first have to hand over the settings and the number. It can be added as a second version of the word when a judge has a use for it.
+  3. The list of changed names to the judge. A file name in `/etc` can hold a person's name, an employer's VPN or a program's name.
+  4. The content of each added unit and of the program that it starts. A unit can start anything anywhere, so the list would never be complete, and the word would sound as if it were.
+  5. A comparison in a service of the running system. Root can change that service, and extend PCR 11 with whatever it should have said.
+  6. Count K-14 in the verdict. Then a printer's driver would keep a player out of a game.
+- **What stays open, also with this:**
+  - The system's own files below `/usr` are proven only when K-11 is, and the repair that K-11 waits for has not been reviewed ([KI-314](known-issues.md)). Until then nobody should read K-14 as proof: somebody with root's rights could prepare a start whose word is right
+    while other files run.
+  - A number says that something changed, not what it does. The program behind an added service can change while the number stays the same. A setting that was changed once also stays different after updates.
+  - A drive whose folder lies in a person's own folder (`/home/<name>/...`) is mounted where a link there leads. The initrd sees such a link only when `/var/home` is no file system of its own, and the installer makes a btrfs subvolume for it.
+  - What a person's own account starts after the login is not covered, and neither is what root does after the start: the next protected start shows only what was left in the settings.
+  - An account that was added counts only when it takes the number of root or of one of the version's accounts. Which people may use root's rights, and any password, is not counted: every PC has its own. Of the login screen's
+    account only the places are read from which it takes units, variables and programs. Programs from Flathub and Homebrew are a player's own and are not looked at.
+  - The first start after an update from 0.1.10 or older counts the two files of point 4 that systemd writes once (`loader=1`, `devices=1`), because the old version's own copies are still there. The next start shows zero again (E-652).
+- **Evidence:** E-650, E-651, E-652, [record](../evidence/settings-in-the-start-proof/README.md), `tests/test_settings.py`, `tests/test_pin_initrd_scripts.py`.
 
 ### D-350
 

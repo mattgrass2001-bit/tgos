@@ -77,7 +77,7 @@ counts (decision D-009):
 
 One counted check that fails, or that cannot be decided, makes the verdict `NOT_MET`. The other rows (for example K-7,
 K-9, IO-2, and since 0.1.9 K-11, the pinned deployment of §2, K-12, the kernel modules IMA recorded, K-13, the
-security state the initrd measured, SB-5, the published fixes the GRUB build lacks, and for the version after 0.1.10 K-15,
+security state the initrd measured, SB-5, the published fixes the GRUB build lacks, and for the version after 0.1.10 K-14, the changed local settings, and K-15,
 the published repairs the kernel lacks) are information. The dashboard marks the counted rows `COUNTS IN VERDICT`.
 
 ---
@@ -161,6 +161,9 @@ initramfs measures the mounted deployment into PCR 11. K-11 shows it and does no
 Before that word it measures the start's security state (lockdown, security modules, module signatures, kexec, the
 IOMMU groups), once no process holds `CAP_SYS_RAWIO`; K-13 shows it and does not count ([D-180](decisions.md#d-180)).
 For the version after 0.1.10 this state decides K-2 to K-5, IO-1 and IO-2, whatever the PC reports ([D-219](decisions.md#d-219)).
+In that version the start also counts how many settings in `/etc` and `/var` differ from the ones TGOS came with: added services, start
+links, device rules and the like. A judge gets twelve numbers and no names; `sudo tgos status` names them on the PC itself. K-14 shows them and
+does not count, because a printer's driver or a game's own anti-cheat is a change too ([D-335](decisions.md#d-335)).
 General mode does not require fs-verity.
 
 ---

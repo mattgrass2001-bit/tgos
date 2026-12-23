@@ -274,7 +274,7 @@ flowchart TB
 
 | Component | Path | Status |
 |---|---|---|
-| **Policy engine** — the 27 check IDs of 0.1.9 (23 in 0.1.8; K-10, K-11, K-12 and K-13 are new; K-15 comes with the version after 0.1.10); local and remote paths share all but MB-3, which is remote only. For 0.9 also TPM-2, remote only ([policy/tpmfirmware.py](../src/tgos/policy/tpmfirmware.py), [D-367](decisions.md#d-367)) | [policy/checks.py](../src/tgos/policy/checks.py), `cmdline.py`, `measured.py`, `wellknown.py`; since 0.1.9 also `bootfiles.py`, `deployment.py`, `authenticode.py`, `kernelmodules.py` | **[VERIFIED]** unit suite: 1,717 passed, 1 skipped ([0.1.7](../evidence/M4/0.1.7/unit-tests.txt)) |
+| **Policy engine** — the 27 check IDs of 0.1.9 (23 in 0.1.8; K-10, K-11, K-12 and K-13 are new; K-14 and K-15 come with the version after 0.1.10); local and remote paths share all but MB-3, which is remote only. For 0.9 also TPM-2, remote only ([policy/tpmfirmware.py](../src/tgos/policy/tpmfirmware.py), [D-367](decisions.md#d-367)) | [policy/checks.py](../src/tgos/policy/checks.py), `cmdline.py`, `measured.py`, `wellknown.py`; since 0.1.9 also `bootfiles.py`, `deployment.py`, `authenticode.py`, `kernelmodules.py`; for the version after 0.1.10 `settings.py` and `kernelfixes.py` | **[VERIFIED]** unit suite: 1,717 passed, 1 skipped ([0.1.7](../evidence/M4/0.1.7/unit-tests.txt)) |
 | **Collectors** — runtime security state from kernel interfaces, plus the state of TGOS's enforcement units | [status/collectors.py](../src/tgos/status/collectors.py) | **[VERIFIED, virtual]** on the TGOS image (E-028, E-052, E-054) |
 | **TPM type** — the TPM's maker and firmware (one TPM2_GetCapability) and firmware on a list of faulty versions; faulTPM by processor; for 0.9 the two flaws of August 2026 by the makers' lists ([status/tpmrefcode.py](../src/tgos/status/tpmrefcode.py), [D-367](decisions.md#d-367)); ROCA in an Infineon TPM's EK certificate (NV_ReadPublic, NV_Read only without lockout counting); shown by `tgos status`, the dashboard and the Windows pre-check, never part of the verdict | [status/tpminfo.py](../src/tgos/status/tpminfo.py), [status/ekroca.py](../src/tgos/status/ekroca.py) | UNIT only (E-102, E-103, [D-047](decisions.md#d-047), [D-048](decisions.md#d-048)) |
 | **Board and BIOS** — the board's maker and model, the BIOS's version and date, the chipset, the Kernel DMA Protection flag, and the pre-boot DMA flaw (CERT VU#382314) by the makers' chipset lists; shown the same way, never part of the verdict | [status/boardinfo.py](../src/tgos/status/boardinfo.py) | UNIT only (E-103, [D-048](decisions.md#d-048)) |
@@ -680,7 +680,8 @@ state the initrd measured, [D-180](decisions.md#d-180), SB-5, the published fixe
 [D-183](decisions.md#d-183), and for 0.9 TPM-2, the flaws of the TPM's firmware, [D-367](decisions.md#d-367), and K-15, the published repairs
 the kernel lacks, [D-340](decisions.md#d-340)) are informational. For the version after 0.1.10 the states behind K-13 also decide K-2 to K-5, IO-1
 and IO-2 ([D-219](decisions.md#d-219), E-476), and whether the initrd's guard of the memory is in decides PM-2 where it is missing
-([D-345](decisions.md#d-345), E-671).
+([D-345](decisions.md#d-345), E-671). K-14, the
+changed local settings that the initrd counted ([D-335](decisions.md#d-335)), is informational too.
 
 | EAC req | TGOS checks | Basis | Status on the protected boot |
 |---|---|---|---|
