@@ -29,7 +29,7 @@
 #                                          that is not restarted (lab/long-run.py), or "prompt", the disk's password prompt that nobody answers. What the next part
 #                                          needs is left in the folder KEPT: kept.tar, and from the first part of "pc" base.tar.zst, the disk as installed
 #
-# The PC is made by lab/cloud/install-disk.sh, as on a cloud machine; its first starts are here. Nothing is uploaded, signed or published, and no secret is used.
+# The PC is made by lab/cloud/install-disk.sh, as on a cloud machine; its first starts are here. Nothing is uploaded, signed or published, and no secret is used but the job's own token, which can only read ($GH_TOKEN, above).
 set -euo pipefail
 REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 # the bigger one of the machine's two disks, chosen once

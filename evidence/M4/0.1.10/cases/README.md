@@ -20,7 +20,7 @@ reads (E-505), and in the build's report about that list. [Run 51228708127](http
 | [`fifty-sleeps`](release-build/fifty-sleeps.txt) | 7.3 | 7 of 7. The PC slept and woke 50 times, `tgos status` answered as before after each tenth, and an ordinary start followed |
 | [`sleep-with-a-loaded-update`](release-build/sleep-with-a-loaded-update.txt) | 2.12 | 7 of 7. The update was still loaded after three sleeps, and started |
 | [`sleep-while-a-flatpak-is-installed`](release-build/sleep-while-a-flatpak-is-installed.txt) | 5.7 | 7 of 7. The download went on after the sleep, and Flatpak found nothing to repair |
-| [`what-a-program-can-make-the-kernel-load`](release-build/what-a-program-can-make-the-kernel-load.txt) | D-221 | 22 of 22. None of the 89 closed modules came when a program without root asked for it |
+| [`what-a-program-can-make-the-kernel-load`](release-build/what-a-program-can-make-the-kernel-load.txt) | D-221 | 22 of 22. None of the 89 closed modules came for a program without root that asked for 219 aliases. 80 of them came with the lines taken away; for the other nine no request is known, so their absence says nothing |
 
 ### From 0.1.8 to the same build
 
@@ -60,7 +60,7 @@ the number of starts is smaller.
 | Case | Row of the list | Result |
 |---|---|---|
 | [`two-equal-disks`](release-build/two-equal-disks.txt) | 3.1 | 10 of 10. The disk that was not chosen is byte for byte as before |
-| [`a-nearly-full-efi-partition`](release-build/a-nearly-full-efi-partition.txt) | 3.2, KI-230 | 11 of 11. With 3 MB and 12 MB free the installer stopped before it changed a file there and said why; with 40 MB it installed, and Windows' files stayed as they were |
+| [`a-nearly-full-efi-partition`](release-build/a-nearly-full-efi-partition.txt) | 3.2, KI-230 | 11 of 11. With 3 MB and 12 MB free the installer stopped before it changed a file there and said why; with 40 MB it installed, and Windows' own files stayed as they were; only the fallback loader `EFI/Boot/bootx64.efi` became TGOS's (KI-130) |
 | [`the-stick-is-pulled-out`](release-build/the-stick-is-pulled-out.txt) | 3.3 | 10 of 10. The installer stopped with an error twice, and the next try worked on the half-written disk |
 | [`bitlocker-on-the-other-disk`](release-build/bitlocker-on-the-other-disk.txt) | 3.5 | 9 of 9. The disk with BitLocker is byte for byte as before, also after three starts |
 | [`a-german-keyboard-and-an-encrypted-disk`](release-build/a-german-keyboard-and-an-encrypted-disk.txt) | 5.3 | 4 of 4 |

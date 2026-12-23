@@ -94,6 +94,9 @@ def test_the_workflow_reads_only_and_takes_a_version_or_names_of_tests_and_nothi
     assert all(re.fullmatch(r"actions/[a-z-]+@[0-9a-f]{40}", x) for x in re.findall(r"uses: (\S+)", WORKFLOW))
     assert 'branches: ["wip/**", "release/**"]' in WORKFLOW and "${{" not in "".join(re.findall(r"^ +run: (?!\|)(.*)$", WORKFLOW, re.M))      # names go in through the environment
     assert "    needs: plan\n    if: needs.plan.outputs.parts != ''\n" in WORKFLOW                    # with comments only the run is shown as skipped, and not as passed
+    for wire in ("      parts: ${{ steps.old.outputs.parts }}\n", "      tests: ${{ steps.old.outputs.tests }}\n", "        include: ${{ fromJSON(needs.plan.outputs.parts) }}\n",
+                 "          TESTS: ${{ needs.plan.outputs.tests }}\n", "        run: sudo bash lab/github/release-run.sh after $TESTS\n"):
+        assert wire in WORKFLOW                                            # what the plan says reaches the machines
     body = re.search(r"name: The version before\n.*?run: \|\n(.*?)\n  release-run:", WORKFLOW, re.S)[1]
     both = '[{"part":"run","name":"release run"},{"part":"after","name":"the tests after it"}]'
     after = '[{"part":"after","name":"the tests after it"}]'

@@ -13,7 +13,9 @@ from pathlib import Path
 import pytest
 
 REPO = Path(__file__).resolve().parent.parent
-FUNCTION = re.search(r"^finished_installer\(\) \{.*?^\}\n", (REPO / "lab/github/run.sh").read_text(), re.S | re.M)[0]
+RUN = (REPO / "lab/github/run.sh").read_text()
+FUNCTION = re.search(r"^finished_installer\(\) \{.*?^\}\n", RUN, re.S | re.M)[0]
+WORKFLOW = (REPO / ".github/workflows/lab.yml").read_text()
 NAME = "tgos-45.1-tgos.9.8.7-x86_64-installer.iso"
 WHOLE = b"".join(bytes([i]) * 1000 for i in range(4))
 pytestmark = pytest.mark.skipif(not shutil.which("jq"), reason="needs jq")
@@ -57,6 +59,22 @@ def test_the_installer_of_a_release_run_before_it_is_published(tmp_path):
     r, iso, asked = fetch(tmp_path, "9.8.7", "123")
     assert r.returncode == 0 and iso.read_bytes() == WHOLE, r.stdout + r.stderr
     assert "/actions/runs/123/artifacts" in asked and "/actions/artifacts/7/zip" in asked and not (tmp_path / "w/installer.zip").exists()
+    assert len(asked.splitlines()) == 2 and all("Authorization: Bearer a-token" in line for line in asked.splitlines())           # GitHub gives an artifact only to somebody who is signed in
+
+
+@pytest.mark.parametrize("words, asks", [("9.8.7", "9.8.7"), ("9.8.7-of-run-123", "9.8.7 123")])
+def test_the_word_of_a_case_names_the_version_and_the_run(tmp_path, words, asks):
+    """"installs-VERSION-of-run-ID" in a request gives "VERSION-of-run-ID" to installer()."""
+    head = re.search(r"^installer\(\) \{.*?(?=^  step \"what lab/image-iso.sh needs\")", RUN, re.S | re.M)[0] + "}\n"
+    stand_ins = 'W=/nowhere; image() { :; }; step() { :; }; finished_installer() { echo "asks: $*"; }\n'
+    r = subprocess.run(["bash", "-euo", "pipefail", "-c", stand_ins + head + 'installer "$1"', "x", words], capture_output=True, text=True)
+    assert r.returncode == 0 and r.stdout == f"asks: {asks}\n", r.stdout + r.stderr
+
+
+def test_the_workflow_reads_only_and_gives_its_token_only_to_that_case():
+    assert re.search(r"^permissions:\n  contents: read\n  actions: read +#.*\n\njobs:", WORKFLOW, re.M) and "secrets." not in WORKFLOW
+    assert re.findall(r"^.*github\.token.*$", WORKFLOW, re.M) == ["          GH_TOKEN: ${{ contains(matrix.machine.cases, '-of-run-') && github.token || '' }}"]
+    assert re.findall(r"^ +run: (.*GH_TOKEN.*)$", WORKFLOW, re.M) == ['sudo --preserve-env=GH_TOKEN bash lab/github/run.sh ready "$TAG" $CASES']
 
 
 @pytest.mark.parametrize("words", [("9.8.7",), ("9.8.7", "123")])
