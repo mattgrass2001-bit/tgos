@@ -83,6 +83,16 @@ def test_two_entries_of_one_commit_change_places_after_the_question(fu, monkeypa
     assert rc == 0 and ids(pc)[0] == plain["id"] and listed(fu) == [BAD], out
 
 
+@pytest.mark.parametrize("serial", [9, 10, 123456])
+def test_the_serial_may_have_more_than_one_digit(fu, monkeypatch, capsys, serial):
+    """Each kernel parameter that is tried counts one further."""
+    stays = entry("0.1.9", GOOD, B, serial=serial)
+    pc = on(fu, PC([entry("0.1.10", BAD, A, booted=True), stays]))
+    _seen, args = question(fu, capsys, pc)
+    rc, out = approve(fu, monkeypatch, capsys, args)
+    assert rc == 0 and ids(pc)[0] == stays["id"] and listed(fu) == [BAD], out
+
+
 def test_a_loaded_copy_of_the_same_commit_with_another_serial_is_another_one(fu, monkeypatch, capsys):
     """A kernel parameter for the running version loads its own commit once more; the yes names the copy that goes by its serial too."""
     pc = on(fu, runs_110())
