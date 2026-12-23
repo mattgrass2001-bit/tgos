@@ -275,6 +275,10 @@ class Dry(ec.Edge):
             return 0, "unset ../loader/grub.cfg" if self.old_menu else "none file"
         if command.endswith("base64 -w0"):
             return 0, base64.b64encode(b"\0" * 10240).decode()                      # an empty folder
+        if command.endswith("|Stopped target basic.target'"):
+            return 0, self.shutdown_lines
+        if command == "cat ~/tgos-lab-kept":
+            return 0, "kept" if self.keeps else ""
         if command == "ls /sys/bus/pci/devices":
             return 0, "\n".join(self.devices)
         if command.startswith("sudo systemctl stop systemd-journald"):
@@ -296,7 +300,7 @@ class Dry(ec.Edge):
         return (3 if "tgos status" in command else 0), "1"
 
     clock, again, awake, efi_full = 0.0, "", True, False
-    hung, at_the_shutdown, removes_it = False, False, True
+    hung, at_the_shutdown, removes_it, shutdown_lines, keeps = False, False, True, "2", True
 
     def start(self, extra="", wait=True, sb="on", **env):
         super().start(extra, wait, sb, **env)
@@ -322,6 +326,10 @@ class Dry(ec.Edge):
 
     def another_start(self, old, limit=360):
         self.restart()
+
+    def restart_and_look(self, old):
+        self.restart()
+        return 9.0
 
     def off(self):
         self.restart()                                                            # an ordinary shutdown writes a loaded update into the menu
