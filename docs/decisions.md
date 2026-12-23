@@ -267,6 +267,9 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-355](#d-355) | A PC counts as a virtual machine by its own signs too, not only by systemd's word, and a real security chip in a virtual machine no longer gives `met` |
 | [D-356](#d-356) | No virtual machine is disguised in the lab; to test a machine that systemd does not report, the test changes systemd's answer |
 | [D-360](#d-360) | No key for tested versions stays on GitHub or on a PC: they are signed by hand from a USB stick, and the developer builds have a key of their own | accepted for the version after 0.1.10, changes [D-012](#d-012); UNIT, VIRTUAL with test keys; the real keys are unchanged so far | 2026-12-23 |
+| [D-373](#d-373) | One check at a time writes the status, a check from before a sleep is old, and a unit of its own starts the check after a sleep | accepted, for the version after 0.1.10; UNIT | 2026-12-23 |
+| [D-374](#d-374) | The attestation with the later quote stays, and with a verifier configured only its results are saved | accepted, for the version after 0.1.10; UNIT | 2026-12-23 |
+| [D-375](#d-375) | A password for each change of the mode, for the mode that the question names; an attestation is tried at once or not at all | accepted, for the version after 0.1.10; UNIT | 2026-12-23 |
 | [D-290](#d-290) | The left Ctrl, the left Alt and Delete, held for five seconds, restart a PC whose screen is dead: the kernel's own key combination, switched on by TGOS | accepted, for the version after 0.1.10; VIRTUAL | 2026-12-23 |
 | [D-291](#d-291) | TGOS tells the player that the graphics card stopped answering: during the game, as the reason when the game closes, and at the next login; by the kernel's log alone | accepted, for the version after 0.1.10; UNIT, VIRTUAL with written lines | 2026-12-23 |
 | [D-292](#d-292) | TGOS restarts nothing by itself after a hang of the graphics card, ends no program for it, and changes no setting of the drivers | accepted, for the version after 0.1.10 | 2026-12-23 |
@@ -2325,7 +2328,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 
 **The dashboard starts its units through a pkexec trigger with one word, not through a polkit rule for `manage-units`**
 
-- **Status:** accepted. **[UNTESTED]** with a real polkitd, pkexec and systemd.
+- **Status:** accepted. Since E-727 seen with a real polkitd (124) and systemd (255), UNIT; **[UNTESTED]** with the real pkexec.
 - **Decided:** 2026-12-15 (E-153), after the second audit's H-1 (KI-95).
 - **Context:** the dashboard's Refresh and Run attestation start `tgos-status.service` and `tgos-attest.service`, and the
   user of the active local session must be able to do that without a password (INV-18). Until now a polkit rule said yes to
@@ -2367,12 +2370,12 @@ Open decisions that only the maintainer can take are not recorded here until the
   that user now asks for an administrator's password (systemd's default). The trigger is found by the window only at
   `/usr/libexec/tgos`; an installation with another `LIBEXECDIR` falls back to `pkexec` of the `tgos` CLI, which asks for an
   administrator's password. What a lab run must show is listed in the record.
-  **A session that polkit does not know is mapped to the user's display session** (RD review, N-1): for a process outside any
-  session, polkit's `sd_uid_get_display` gives the session the user has at the seat, so a login over SSH of a user who is
-  also active at the seat's console gets `yes`, for example through `systemd-run --user pkexec ...`. The rule it replaces
-  behaved the same (it tested `subject.local && subject.active` on the same mapping). The trigger starts only the two units,
-  so the user gains nothing the active session did not have; a different user, or no active session, gets `no`. Read in the
-  polkit source, not tried **[UNTESTED]**; lab check 2 in the record says what to expect.
+  **A process outside any session is mapped to the user's display session** (RD review, N-1): polkit's `sd_uid_get_display` gives
+  the session the user has at the seat. A login over SSH is a session of its own and gets `no`, but what it starts through
+  `systemd-run --user` gets `yes` while the same user is active at the seat. The rule it replaces behaved the same (it tested
+  `subject.local && subject.active` on the same mapping). A locked session is still the active one for polkit, so its programs get
+  `yes` too, until another session comes to the front. The trigger starts only the two units, so nobody gains anything the active
+  session did not have; a different user, or no active session, gets `no`. Seen with polkit 124 (E-727).
 - **Evidence:** E-153, [record](../evidence/audit-2026-12-15/second-audit/fixes/dashboard.md),
   [audit](../evidence/audit-2026-12-15/second-audit/helper-audit.md); `tests/test_audit2_dashboard.py`;
   [INV-18](security-invariants.md#inv-18).
@@ -7835,6 +7838,59 @@ does (2026-12-22)**
   - What it does not solve is listed in the [guide](update-keys.md#what-this-does-not-solve).
 - **Evidence:** E-700 (the plan, the program and the base's own `skopeo` and `bootc`), E-701 (GitHub's scripts), E-702 (a whole TGOS in a VM); [record](../evidence/update-keys/README.md); `tests/test_update_keys.py`, `tests/test_update_source.py`.
 
+
+### D-373
+
+**One check at a time writes the status, a check from before a sleep is old, and a unit of its own starts the check after a sleep (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-726). UNIT; **[UNTESTED]** with a real sleep.
+- **Context:** `tgos-status.service`, `tgos-attest.service` and a run by hand write `/run/tgos/status.json`, and the last to end stood there, not the last to begin. systemd keeps a program over a sleep. A start of
+  `tgos-status.service` at `suspend.target` ([KI-206](known-issues.md)) is refused after ten in a minute, on a clock that stands still during the sleep, and joins a check that is running when the sleep is asked for, although that check
+  saw the PC before the sleep ([KI-414](known-issues.md)).
+- **Decision:**
+  1. The helper measures and writes under a lock (`/run/tgos/.status.json.lock`, which only root can open). A second check waits and then measures, so what is written last was measured last.
+  2. The snapshot holds the time at which the measurement began and how long the PC had slept until then. If it has slept since, the dashboard calls the check old. That holds whatever became of the check after the sleep.
+  3. `tgos-status-after-sleep.service` runs after every kind of sleep. It lets the count of starts begin anew and restarts the check.
+  4. Nothing is green over an old check: the verdict, the mode, the tiles, the games and both views. What `pkexec tgos status` said counts for as long as a snapshot would, or until root's own is newer.
+- **Rejected alternatives and why:**
+  1. Compare the times before writing, without a lock. Two programs can both compare first and then write.
+  2. A lock on the folder or on `status.json`. Every program can open those, and then hold root's check up for ever.
+  3. A helper that measures again when the PC slept meanwhile. A check that is over just before the sleep takes the start for after the sleep with it too, so the unit is needed anyway, and then the loop is not.
+  4. No limit on the starts of `tgos-status.service`. Any program of the person at the screen may start it (INV-18), and it runs as root.
+- **Consequences:** right after a sleep the dashboard says "from before the PC slept" until the new check is written, some seconds. A machine whose host stops it does not count that as a sleep.
+- **Evidence:** E-726, [record](../evidence/fixes/status-over-time/README.md), `tests/test_status_over_time.py`, `tests/test_dashboard_packaging.py`, `tests/test_dashboard_model.py`, `tests/test_dashboard_window.py`.
+
+### D-374
+
+**The attestation with the later quote stays, and with a verifier configured only its results are saved (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-726). UNIT.
+- **Context:** `latest.json` is one file, and the last answer to arrive stood in it. An attestation that a sleep or the network held up could replace the one after it. And `tgos attest --verifier B --verifier-key KB`, for a game with a
+  verifier of its own, replaced the result of the PC's verifier, which the dashboard and `tgos status` then called wrongly signed ([KI-414](known-issues.md)).
+- **Decision:** the agent notes the PC's uptime at the quote (`quoted_at`, an unsigned note in `latest.json` only) and saves, under a lock, unless the saved result is of the same start and a later quote. With `VERIFIER_PUBLIC_KEY` in
+  `/etc/tgos/attestation.conf` a result of another key is not saved. `tgos attest` says so, and `--json` prints it as before.
+- **Rejected alternatives and why:**
+  1. Order by the signed `issued_at`. It says when the verifier judged, and a verifier can get the older evidence later.
+  2. A file for each verifier. Nothing in TGOS would read the others: the one who asks for a result has it from `--json`.
+- **Consequences:** a PC without a configured verifier keeps the last result of any verifier, as before. The run record `attest-last.json` is not shown as "the last try" once a later result is saved.
+- **Evidence:** E-726, [record](../evidence/fixes/status-over-time/README.md), `tests/test_status_over_time.py`.
+
+### D-375
+
+**A password for each change of the mode, for the mode that the question names; an attestation is tried at once or not at all (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-727). UNIT; **[UNTESTED]** in Plasma's password window.
+- **Context:** `org.tgos.mode.switch` was `auth_admin_keep` for the person at the screen. polkit keeps such a yes for the program that asked, for five minutes, whatever it asks for then, and does not look again at the person's session or
+  groups. And `tgos-attest.service` waited for `network-online.target`, so systemd held an attestation that nobody was waiting for any more ([KI-415](known-issues.md)).
+- **Decision:**
+  1. `auth_admin` for everybody, and the question ends with the command line, as for `pkexec tgos` ([D-074](#d-074)). The image's build stops if an action of TGOS keeps a yes.
+  2. `tgos-attest.service` does not wait for the network. Without one the attestation fails at once and says that the verifier is unreachable.
+- **Rejected alternatives and why:**
+  1. Two actions, one for each mode, told apart by `exec.argv1`. The words would be nicer; a kept yes would still last for five minutes, and without it one action with the command line says the same.
+  2. A time limit on the waiting (`JobTimeoutSec=`). An attestation within that time would still go out after the person had given up.
+- **Consequences:** a person who changes the mode twice types the password twice. Nothing in the image starts an attestation by itself; an administrator who lets one start with the PC needs `After=network-online.target` and
+  `Wants=network-online.target` in a file of their own beside the unit.
+- **Evidence:** E-727, [record](../evidence/fixes/status-over-time/README.md), `tests/test_polkit_check.py`, `tests/test_dashboard_packaging.py`, `tests/test_dashboard_window.py`.
 
 ### D-290
 

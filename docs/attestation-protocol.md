@@ -514,7 +514,8 @@ answer is read up to 4 MiB, a refusal text is cut to 300 characters, and a resul
 than 4 MiB is refused and not saved; `tgos status` reads no more than that (audit L-2).
 
 `/var/lib/tgos/attestation/latest.json` carries the unsigned agent annotations `agent_check`, `authenticated`, `boot_id`,
-`verifier_url` and `received_at`. What `tgos attest --json` prints has only the first two and `verifier_url` beside the
+`verifier_url`, `received_at` and, since the version after 0.1.10, `quoted_at` (the PC's uptime at the quote: a result does not replace one of a later quote of the same start, and with
+`VERIFIER_PUBLIC_KEY` configured a result of another verifier is not saved, [D-374](decisions.md#d-374)). What `tgos attest --json` prints has only the first two and `verifier_url` beside the
 signed result (since 0.1.9, [D-184](decisions.md#d-184)): give a relying party that, not `latest.json`. `tgos status` and the dashboard re-verify the signature with their own pinned key and check the signed
 lifetime. They compare the result's boot with the running one: `tgos status` by the recorded `boot_id`, the dashboard
 by the TPM reset counter in the signed quote where a result of a verifier up to 0.1.8 has one, else by `boot_id` too
