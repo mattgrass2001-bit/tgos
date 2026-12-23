@@ -1,0 +1,11 @@
+sleep-with-a-loaded-update: cases 2.12. VIRTUAL. 2026-12-23 03:09:49Z, seed 1797994361, 9385c52005b0de102134b12d3128b5d4ea3c9d08
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older | 0.1.10)
++++ ok: sleep 1: the kernel says that it slept
++++ ok: sleep 2: the kernel says that it slept
++++ ok: sleep 3: the kernel says that it slept
++++ ok: after three sleeps the update is still loaded (+good | *older | 0.1.10)
++++ ok: and starts: no service is started again and again
+and starts: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: and starts (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:fd3759c0901ccddc7f9fc7c87af5f37fcac293fbdcbdf8597657b061dd488696 greenboot_next_deployment_id=sha256:fd3759c0901ccddc7f9fc7c87af5f37fcac293fbdcbdf8597657b061dd488696 boot_counter=4)
+RESULT: PASS (7 checks passed, 0 failed)

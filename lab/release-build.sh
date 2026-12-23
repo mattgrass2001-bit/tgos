@@ -62,7 +62,7 @@ grep -q "\"version\": *\"$VER\"" "$EV/verifier.json" || die "the verifier on 808
 
 log "building the desktop image (with a bit-identical rebuild check)"
 "$REPO/lab/image-build.sh" --tag "localhost/tgos:$VER" --build-id release --no-cache --evidence "$EV/desktop" --repro-check 2>&1 | quiet | tail -4
-python3 -I "$REPO/lab/release_judge.py" build "$EV/desktop" --repro | tee "$EV/desktop/judged.txt"
+python3 -I "$REPO/lab/release_judge.py" build "$EV/desktop" --repro --release | tee "$EV/desktop/judged.txt"
 grep -q '^RESULT: PASS' "$EV/desktop/judged.txt" || die "the desktop image did not pass its build checks"
 log "the update helper of the image against the real bootc, ostree and rpm-ostree daemon"
 "$REPO/lab/image-helper-test.sh" "localhost/tgos:$VER" --out "$EV/helper.txt" | tail -3
@@ -74,7 +74,7 @@ if (( NVIDIA )); then
   log "building the NVIDIA-open image"
   "$REPO/lab/image-build.sh" --tag "localhost/tgos-nvidia:$VER" --build-id release --no-cache --base "$NVIDIA_BASE" --variant nvidia-open \
     --evidence "$EV/nvidia-open" 2>&1 | quiet | tail -3
-  python3 -I "$REPO/lab/release_judge.py" build "$EV/nvidia-open" | tee "$EV/nvidia-open/judged.txt"
+  python3 -I "$REPO/lab/release_judge.py" build "$EV/nvidia-open" --release | tee "$EV/nvidia-open/judged.txt"
   grep -q '^RESULT: PASS' "$EV/nvidia-open/judged.txt" || die "the NVIDIA image did not pass its build checks"
 fi
 

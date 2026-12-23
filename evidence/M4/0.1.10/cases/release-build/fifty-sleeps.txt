@@ -1,0 +1,10 @@
+fifty-sleeps: cases 7.3. VIRTUAL. 2026-12-23 03:23:22Z, seed 1797994361, 9385c52005b0de102134b12d3128b5d4ea3c9d08
++++ ok: sleep 10: slept, tgos status exit 3, the last check is 14 s old
++++ ok: sleep 20: slept, tgos status exit 3, the last check is 15 s old
++++ ok: sleep 30: slept, tgos status exit 3, the last check is 14 s old
++++ ok: sleep 40: slept, tgos status exit 3, the last check is 15 s old
++++ ok: sleep 50: slept, tgos status exit 3, the last check is 15 s old
++++ ok: an ordinary start after them: no service is started again and again
+an ordinary start after them: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: an ordinary start after them (boot menu: *older | 0.1.10; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:02fa6787b53c8468d4c6b0ad1ac2d02e02edf592b18d75f1d9b96318f0c98c9e greenboot_next_deployment_id=sha256:02fa6787b53c8468d4c6b0ad1ac2d02e02edf592b18d75f1d9b96318f0c98c9e boot_counter=4)
+RESULT: PASS (7 checks passed, 0 failed)
