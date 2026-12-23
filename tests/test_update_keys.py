@@ -475,6 +475,11 @@ def test_what_else_stops_a_signature(world):
     assert sign(world, "0.9.0", 1, None, "--leave-behind", "0.1.6") == 1 and "does reach" in world.said[-1]
     world.pages[next(u for u in world.pages if "/blobs/" in u)] = b"something else"
     assert sign(world) == 1 and "the registry sent something else" in world.said[-1]
+    world.publish("0.9.0", public)
+    layer = next(u for u, data in world.pages.items() if "/blobs/" in u and data[:2] == b"\x1f\x8b" and len(gzip.decompress(data)) > 1024)
+    good, world.pages[layer] = world.pages[layer], gzip.compress(gzip.decompress(world.pages[layer]), 1) + gzip.compress(b"")
+    assert sign(world) == 1 and "the registry sent something else" in world.said[-1]                                  # a layer that can be read and is another one
+    world.pages[layer] = good
     world.publish("0.9.0", public, label="0.9.1")
     assert sign(world) == 1 and "says that it is version 0.9.1" in world.said[-1]
     assert world.tool(1, "sign", "0.9.5", "a" * 12, "b" * 12) == 1 and "HTTP Error 404" in world.said[-1]
@@ -489,12 +494,17 @@ def test_what_else_stops_a_signature(world):
 
 def test_finish_takes_the_old_key_from_github_only_after_both_sticks_were_good(world):
     public = world.make()["public"]
+    older = world.publish("0.1.9", public, before=())
     world.publish("0.1.10", public, before=("0.1.6",))
+    world.tested["0.1.9"] = older | {"keys": []}
+    world.pages[f"{uk.RAW}/main/release/tested-images.json"] = json.dumps(world.tested).encode()
     page = "https://ghcr.io/v2/mattgrass2001-bit/tgos/manifests/"
     stable = lambda v: world.pages.update({page + "stable": world.pages.get(page + world.tested[v]["tgos"], b"another")})
     source = lambda keys: world.pages.update({f"{uk.RAW}/dev/data/update-source.json": json.dumps({"dev": keys}).encode()})
     world.github.clear(), stable("0.1.6"), source({"keys": [D_FILE]})
     assert world.tool(1, "finish") == 1 and "wait until PCs get 0.1.10" in world.said[-1]
+    stable("0.1.9")
+    assert world.tool(1, "finish") == 1 and "PCs get 0.1.9 today" in world.said[-1]
     stable("0.1.10"), source({})
     assert world.tool(1, "finish") == 1 and "developer builds are still signed with that key" in world.said[-1]
     source({"keys": [D_FILE]})
@@ -506,6 +516,28 @@ def test_finish_takes_the_old_key_from_github_only_after_both_sticks_were_good(w
     assert world.tool(1, "finish") == 1 and "three wrong tries" in world.said[-1] and any("another key than it should be" in t for t in world.said)
     assert not world.github
     spare.write_bytes(kept)
+    main = world.sticks[1] / uk.FOLDER / "main.key"                                                                  # the same for the stick that the program runs from
+    kept = main.read_bytes()
+    main.write_bytes(spare.read_bytes())
+    assert world.tool(1, "finish") == 1 and "three wrong tries" in world.said[-1]
+    main.write_bytes(kept)
+    safe = world.sticks[0] / uk.FOLDER                                                                                # a second copy of the working stick is not the safe one
+    safe.rename(world.tmp / "safe kept")
+    shutil.copytree(world.sticks[1] / uk.FOLDER, safe)
+    (safe / "keys.json").write_text(json.dumps(uk.Stick(safe).about | {"id": "a copy"}))
+
+    def nobody_brings_it(question, left=iter(range(2))):
+        if "Press Enter when it is plugged in" in question and next(left, None) is None:
+            raise EOFError
+        return world.answer(question)
+    world.mp.setattr(builtins, "input", nobody_brings_it)
+    assert world.tool(1, "finish") == 1 and any("The other stick of this pair is not there" in t for t in world.said)
+    shutil.rmtree(safe)
+    (world.tmp / "safe kept").rename(safe)
+    world.mp.setattr(builtins, "input", lambda q: "yes" if "Delete the secret" in q else world.answer(q))              # not the word that was asked for
+    assert world.tool(1, "finish") == 1 and "stopped, as asked" in world.said[-1]
+    world.mp.setattr(builtins, "input", world.answer)
+    assert not world.github
     assert world.tool(1, "finish") == 0 and [a[:4] for a, _ in world.github] == [["gh", "secret", "delete", "TGOS_SIGNING_KEY"], ["gh", "secret", "list", "--repo"]]
     assert world.folder.is_dir()                                                                                     # the folder on the PC is deleted by hand
 
