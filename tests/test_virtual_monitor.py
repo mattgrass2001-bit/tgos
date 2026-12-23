@@ -63,8 +63,9 @@ def pc(base, tmp_path):
             put(tmp_path, "bin/unshare", f"#!/bin/bash\n{unshare}\n")
         for f in (tmp_path / "bin").iterdir():
             f.chmod(0o755)
-        subprocess.run(["bash", base / name], check=True, timeout=30, env={"PATH": f"{tmp_path}/bin:{os.environ['PATH']}", "XDG_RUNTIME_DIR": str(tmp_path / "run"), "SUNSHINE_CLIENT_WIDTH": "1280", "SUNSHINE_CLIENT_HEIGHT": "720"})
+        subprocess.run(["bash", base / name], check=True, timeout=30, stdout=(out := (tmp_path / "said").open("w+")), env={"PATH": f"{tmp_path}/bin:{os.environ['PATH']}", "XDG_RUNTIME_DIR": str(tmp_path / "run"), "SUNSHINE_CLIENT_WIDTH": "1280", "SUNSHINE_CLIENT_HEIGHT": "720"})
         told = (tmp_path / "told").read_text().splitlines()
+        run.said = Path(out.name).read_text()
         return told[0], told[1]
     run.number = tmp_path / "run/sunshine-vmon.pid"
     yield run
@@ -89,12 +90,12 @@ def test_the_display_gets_a_network_that_leads_nowhere(pc):
     else:
         told, network = pc(vm.START)
         assert network.startswith("net:[") and network != os.readlink("/proc/self/ns/net")
-    assert PASSWORD.fullmatch(told)
+    assert PASSWORD.fullmatch(told) and "only a new password" not in pc.said
 
 
 def test_without_the_right_to_that_it_starts_all_the_same(pc):
     told, network = pc(vm.START, "exit 1")
-    assert PASSWORD.fullmatch(told) and network == os.readlink("/proc/self/ns/net")
+    assert PASSWORD.fullmatch(told) and network == os.readlink("/proc/self/ns/net") and "only a new password protects it" in pc.said
 
 
 def test_each_start_has_another_password(pc):

@@ -2509,7 +2509,7 @@ class VirtualDisplay:
 
     def __init__(self, **change):
         self.on = False
-        self.no_display = self.both = self.reached = self.stays = self.not_told = False
+        self.no_display = self.both = self.reached = self.stays = self.not_told = self.dead = self.deaf = self.not_alone = False
         self.__dict__.update(change)
 
     def restarted(self):
@@ -2525,7 +2525,9 @@ class VirtualDisplay:
         if "sunshine-stop-vmon" in command:
             self.on = self.stays
         if "output_name" in command:
-            return 0, "1" if self.not_told else "1\noutput_name = Virtual-sunshine-vmon"
+            return 0, "1" if self.not_told else f"{int(not self.dead)}\noutput_name = Virtual-sunshine-vmon"
+        if "/ns/net" in command:
+            return 0, ("" if self.not_alone else "alone\n") + ("0" if self.deaf or self.dead else "2")
         if "/dev/tcp/" in command:
             return 0, "at 10.0.2.15\nRFBLISTEN 0 32 0.0.0.0:5905 0.0.0.0:*" if self.reached else "at 10.0.2.15\nbash: connect: Connection refused"
         if "pgrep -c -x krfb-virtualmon" in command:
@@ -2534,9 +2536,10 @@ class VirtualDisplay:
 
 
 @pytest.mark.parametrize("change, says", [
-    ({}, None), ({"no_display": True}, "the stream has a display of its own"), ({"both": True}, "the stream has a display of its own"), ({"not_told": True}, "Sunshine is told"), ({"reached": True}, "nobody can reach it over the network: at 10"),
+    ({}, None), ({"no_display": True}, "the stream has a display of its own"), ({"both": True}, "the stream has a display of its own"), ({"not_told": True}, "Sunshine is told"), ({"dead": True}, "the program runs"), ({"deaf": True}, "it listens in a network of its own: ['alone', '0']"),
+    ({"not_alone": True}, "it listens in a network of its own: ['2']"), ({"reached": True}, "nobody can reach it over the network: at 10"),
     ({"stays": True}, "the stream ends"),
-], ids=["healthy", "no display", "the others stay on", "Sunshine is not told", "on the network", "it does not end"])
+], ids=["healthy", "no display", "the others stay on", "Sunshine is not told", "it has died", "it does not listen", "the PC's network", "on the network", "it does not end"])
 def test_the_case_of_the_virtual_display_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
     v = Dry(tmp_path)

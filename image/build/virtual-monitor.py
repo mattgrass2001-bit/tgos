@@ -4,8 +4,8 @@
 usage: virtual-monitor.py [ROOT]
 
 `ujust setup-sunshine` can give a stream a display of its own. The base's /usr/libexec/sunshine-start-vmon makes it with krfb-virtualmonitor, which is made for another purpose: it also
-offers the display to every computer that can reach the PC, over VNC, with the keyboard and the mouse. Sunshine takes the picture from the desktop and does not need that. So the
-program gets a network of its own that leads nowhere. Where the PC does not allow that, a new password at each start, which nobody is told, still stands in the way.
+shows the display to every computer that can reach the PC, over VNC. Sunshine takes the picture from the desktop and does not need that. So the program gets a network of its own that
+leads nowhere. Where the PC does not allow that, a new password at each start still stands in the way of other computers. Other accounts of the same PC can read it (/proc/PID/cmdline).
 The file with the program's number moves from /tmp, where another account can put one first, to the person's own folder in /run.
 The build stops when one of the base's two files is no longer the one that was read (AS_READ), or when another file starts krfb-virtualmonitor.
 """
@@ -23,9 +23,9 @@ PROGRAM = re.compile(rb"krfb-virtualmonitor")
 ITS_OWN = {START, "usr/share/applications/org.kde.krfb.virtualmonitor.desktop"}  # the second one says what KWin lets it do, and is not in the menu
 LOOKED_AT = ("etc", "usr/bin", "usr/lib/systemd", "usr/libexec", "usr/share/applications", "usr/share/dbus-1", "usr/share/ublue-os/just")
 OLD = re.compile(r'^krfb-virtualmonitor --resolution "\$RES" --name "\$NAME" --password "[^"$]+" --port 5905 &\n', re.M)
-NEW = '''# TGOS (D-301): the program also offers the display over VNC. Nothing here uses that, so it gets a network that leads nowhere, and a password that nobody is told.
+NEW = '''# TGOS (D-301): the program also shows the display over VNC. Nothing here uses that, so it gets a network that leads nowhere, and a new password.
 alone=(unshare --map-current-user --net --)
-"${alone[@]}" true 2>/dev/null || alone=()
+"${alone[@]}" true 2>/dev/null || { alone=(); echo "This PC allows no network of its own for the virtual display: only a new password protects it"; }
 "${alone[@]}" krfb-virtualmonitor --resolution "$RES" --name "$NAME" --password "$(head -c 6 /dev/urandom | base64)" --port 5905 &
 '''
 OLD_NUMBER, NEW_NUMBER = "/tmp/sunshine-vmon.pid", '"${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/sunshine-vmon.pid"'

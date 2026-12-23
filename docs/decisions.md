@@ -7170,11 +7170,11 @@ does (2026-12-22)**
 **Sunshine's virtual display gets a network that leads nowhere (2026-12-23)**
 
 - **Status:** accepted, for the version after 0.1.10 (E-602). @@LEVEL602@@; **[UNTESTED]** on a PC, and with Sunshine itself.
-- **Context:** Sunshine sends the picture of a PC to another device. `ujust setup-sunshine` can add an entry "Virtual Monitor", which gives such a stream a display of its own with the size of the other device's screen. The base makes that display with `krfb-virtualmonitor`. This program is made for something else: it offers the
-  new display to other computers over VNC, with the keyboard and the mouse, at every address of the PC. The base's script gave it the same password on every PC, and the firewall lets the port in on a network that asks for a password ([KI-347](known-issues.md)). Sunshine takes the picture from the desktop and needs nothing of that.
+- **Context:** Sunshine sends the picture of a PC to another device. `ujust setup-sunshine` can add an entry "Virtual Monitor", which gives such a stream a display of its own with the size of the other device's screen. The base makes that display with `krfb-virtualmonitor`. This program is made for something else: it shows the
+  new display to other computers over VNC, at every address of the PC. The base's script gave it the same password on every PC, and the firewall lets the port in on a network that asks for a password ([KI-347](known-issues.md)). Sunshine takes the picture from the desktop and needs nothing of that.
 - **Decision:** the build changes two scripts of the base (`sunshine-start-vmon` and `sunshine-stop-vmon`).
   1. The program starts in a network of its own that has no way out. The desktop and the display work as before, because they talk to it through files and not through the network.
-  2. Where the PC does not allow such a network, the program starts all the same. A new password at each start, which nobody is told, then stands in the way.
+  2. Where the PC does not allow such a network, the program starts all the same, and says so. A new password at each start then stands in the way of other computers. Other accounts of the same PC can read it.
   3. The file with the program's number moves from `/tmp`, where another account can put one first, to the person's own folder in `/run`.
   4. The build stops when one of the two scripts is not the one that was read, or when something else starts the program.
 - **Rejected:** (1) Only a new password: the port would stay open, and other accounts of the same PC can read a program's command line. (2) A rule for the firewall: it would have to know the port, and a person's own zone would not have it. (3) No virtual display: people use it for devices with another screen size.

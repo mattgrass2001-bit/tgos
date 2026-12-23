@@ -2572,7 +2572,7 @@ def input_remappers_window_and_its_helper_of_root(v: Edge):
 
 @case("KI-347", 12)
 def a_virtual_display_is_not_on_the_network(v: Edge):
-    """The base gives a stream of Sunshine a display of its own with a program that also offers it to every computer in the network, with the keyboard and the mouse, and with the same password on every PC. Now that program has a network that
+    """The base gives a stream of Sunshine a display of its own with a program that also shows it to every computer in the network, with the same password on every PC. Now that program has a network that
     leads nowhere (D-301), and the display is there as before. Sunshine itself is not in the image; the base's two scripts run as it would start them."""
     v.out("sudo systemctl unmask plasmalogin.service; printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
     v.restart()
@@ -2586,6 +2586,8 @@ def a_virtual_display_is_not_on_the_network(v: Edge):
     v.r.check("Virtual-sunshine-vmon true" in now and not [s for s in now if s.endswith(" true") and "sunshine" not in s], f"the stream has a display of its own, and the others are off: {now}")
     said = v.out("pgrep -c -x krfb-virtualmon; grep output_name .config/sunshine/sunshine.conf").split("\n")
     v.r.check(said[:2] == ["1", "output_name = Virtual-sunshine-vmon"], f"the program runs, and Sunshine is told which display to take: {said}")
+    said = v.out("p=$(pgrep -x krfb-virtualmon); [ \"$(readlink /proc/$p/ns/net)\" != \"$(readlink /proc/self/ns/net)\" ] && echo alone; grep -ci ':1711 ' /proc/$p/net/tcp").split()       # 5905
+    v.r.check(said[:1] == ["alone"] and said[-1] not in ("0", "alone"), f"it listens in a network of its own: {said}")
     said = v.out("at=$(hostname -I | cut -d' ' -f1); echo \"at $at\"; timeout 5 bash -c \"exec 3<>/dev/tcp/$at/5905 && head -c 3 <&3\" 2>&1; ss -Hltn 'sport = :5905'").strip()
     v.r.check(re.match(r"at \d", said) is not None and "refused" in said and "RFB" not in said and "LISTEN" not in said, f"nobody can reach it over the network: {said[:300]}")
     v.out("systemd-run --user --quiet --pipe --wait /usr/libexec/sunshine-stop-vmon; sleep 3")
