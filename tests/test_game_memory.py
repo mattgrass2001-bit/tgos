@@ -139,6 +139,15 @@ def test_neither_programs_nor_files_nor_the_store_of_the_swap_move_the_bound(pc)
     assert abs(pc.m.room() - before) < 2 * MIB
 
 
+def test_what_the_graphics_driver_keeps_without_need_does_not_count(pc):
+    """After a level change the driver holds pages that the game gave back. The kernel can take them at any time."""
+    before = pc.m.room(); pc.memory(32, 4)
+    assert before - pc.m.room() == 2 * GIB
+    with (pc.proc / "meminfo").open("a") as f:
+        f.write(f"GPUActive:      {1 << 20} kB\nGPUReclaim:     {2 << 20} kB\n")
+    assert pc.m.room() == before
+
+
 def test_two_games_count_together_and_the_answer_can_change(pc):
     seen = {}
     pc.group(GAME, 12 * GIB); pc.look(seen)
@@ -156,7 +165,7 @@ def test_a_small_game_counts_too(pc):
 
 def test_a_game_that_was_only_left_open_may_go_there_and_comes_back(pc, capsys):
     """Paused in the menu it draws on and counts as played. Behind other windows or stopped it uses next to nothing, and the programs in use need the memory."""
-    pc.group(GAME, 6 * GIB); pc.group(OTHER, 1 * GIB, cores=0.19)
+    pc.group(GAME, 6 * GIB); pc.group(OTHER, 4 * GIB, cores=0.19)
     at = {}
 
     def note():
@@ -169,6 +178,13 @@ def test_a_game_that_was_only_left_open_may_go_there_and_comes_back(pc, capsys):
     pc.m.on()
     assert at["max"] - 86400 == pytest.approx(300, abs=2.1) and at["last max"] - 86400 == pytest.approx(402, abs=2.1) and pc.swap(GAME) == "0"
     assert capsys.readouterr().out.count("is only left open") == 1
+
+
+@pytest.mark.parametrize("gib, stays", [(3.1, True), (3.3, False)])
+def test_a_small_game_that_needs_little_of_the_processor_counts_as_played(pc, gib, stays):
+    """A card game at 60 frames a second can stay below a fifth of a core. With less than a tenth of the memory it takes little from the others."""
+    pc.group(GAME, gib * GIB, cores=0.05); seen = {}; pc.look(seen); pc.passes(400); pc.look(seen)
+    assert pc.swap(GAME) == ("0" if stays else "max")
 
 
 def test_a_game_that_was_only_left_open_does_not_count_against_the_one_that_is_played(pc):
@@ -373,11 +389,23 @@ def test_an_app_that_grows_slowly_or_only_reads_files_is_left_alone(pc):
 
 def test_the_one_that_grows_most_is_the_first_and_the_next_one_follows(pc):
     s = Shortage(pc); s.sizes["app-new-1.scope"], s.grows["app-new-1.scope"] = 0, 300 * MIB
-    (pc.apps / "tgos-game-memory.service/memory.max").write_text("max\n")
     s.step()
     assert s.limit("app-new-1.scope") != "max" and s.limit(HOG) == "max"                                                         # it was not there before: all that it has is new
     s.step()
-    assert s.limit(HOG) != "max" and s.limit(BROWSER) == "max" == s.limit("tgos-game-memory.service") == s.limit(GAME)
+    assert s.limit(HOG) != "max" and s.limit(BROWSER) == "max" == s.limit(GAME)
+
+
+def test_an_eighth_of_the_time_is_enough_and_one_of_two_games(pc):
+    s = Shortage(pc, waits=0.12); pc.group(OTHER, 1 * GIB, swap="0"); s.held.append(pc.apps / OTHER)
+    (pc.apps / OTHER / "memory.pressure").write_text("some avg10=0.00 avg60=0.00 avg300=0.00 total=5\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=5\n")
+    s.steps(2)
+    assert s.limit(HOG) != "max"
+
+
+def test_a_game_never_gets_a_limit(pc):
+    """Not even one that was only left open and that is not held."""
+    s = Shortage(pc); s.sizes[OTHER], s.grows[OTHER] = 1 * GIB, 400 * MIB; s.steps(9)
+    assert s.limit(OTHER) == s.limit(GAME) == "max" and s.limit(HOG) != "max"
 
 
 @pytest.mark.parametrize("change", ["room", "minute", "game"])

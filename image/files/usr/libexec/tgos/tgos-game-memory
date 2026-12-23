@@ -8,7 +8,8 @@ How. The unit tgos-game-memory.service runs `on` while a game of Steam's runs. I
 (memory.swap.max "max", the kernel's own value) or not ("0"). It may not while both of these hold:
 - The games fit. What the kernel and the graphics driver hold is taken off the PC's memory, and a fifth of the memory, 2.5 GiB at least, stays for the desktop and the other programs. Without a
   way out the kernel would have to end a larger game instead.
-- The game is played. One that has used less than a fifth of one processor core for five minutes was only left open, and the programs in use need the memory more.
+- The game is played. One that has used less than a fifth of one processor core for five minutes was only left open, and the programs in use need the memory more. A game with less than a tenth
+  of the memory takes little from them and counts as played, because a card game needs no more of the processor than that.
 The other programs give up memory first, and one that never stops is ended by the kernel sooner. So that it is not the game: the game's processes get the score 100 for that choice, where a
 person's other programs have 200 (KDE's window manager and panel get 100 from their own units). `off` puts the setting for the swap back.
 
@@ -84,9 +85,10 @@ def needs(game: Path) -> int:
 
 
 def room() -> int:
-    """What the games may need and still stay out of the swap. The kernel's and the driver's part is the memory that is not free, not a program's, not a file and not zram's own store."""
+    """What the games may need and still stay out of the swap. The kernel's and the driver's part is the memory that is not free, not a program's, not a file, not zram's own store and not a page
+    that the graphics driver keeps although it does not need it."""
     m = numbers(PROC / "meminfo")
-    system = m["MemTotal"] - sum(m[x] for x in ("MemFree", "Buffers", "Cached", "AnonPages", "SReclaimable")) - 4 * numbers(PROC / "vmstat").get("nr_zspages", 0)
+    system = m["MemTotal"] - sum(m[x] for x in ("MemFree", "Buffers", "Cached", "AnonPages", "SReclaimable")) - 4 * numbers(PROC / "vmstat").get("nr_zspages", 0) - m.get("GPUReclaim", 0)
     return (m["MemTotal"] - max(system, 0) - max(m["MemTotal"] // 5, 2560 * 1024)) * 1024
 
 
@@ -114,7 +116,7 @@ def spare(game: Path) -> None:
 
 def look(apps: Path, seen: dict[Path, tuple[int, float, float]]) -> list[Path]:
     """One round; the answer is the games that stay out of the swap. `seen` holds for each game its processor time at the last look, when that was, and when the game was last at work."""
-    now, need = time.monotonic(), {}
+    now, need, little = time.monotonic(), {}, numbers(PROC / "meminfo")["MemTotal"] * 1024 // 10
     for game in games(apps):
         spare(game)
         used = numbers(game / "cpu.stat").get("usage_usec", 0)
@@ -122,8 +124,9 @@ def look(apps: Path, seen: dict[Path, tuple[int, float, float]]) -> list[Path]:
         if used - before > PLAYED * 1_000_000 * (now - at):
             worked = now
         seen[game] = used, now, worked
-        if now - worked < IDLE:
-            need[game] = needs(game)
+        size = needs(game)
+        if now - worked < IDLE or size < little:
+            need[game] = size
         elif f"idle {game.name}" not in told:
             told.add(f"idle {game.name}")
             print(f"{game.name} is only left open: it may go into the swap while it does nothing", flush=True)
@@ -145,7 +148,7 @@ def write(file: Path, value: str) -> None:
 
 
 def others(apps: Path) -> list[Path]:
-    return [group for group in apps.iterdir() if (group / "memory.max").exists() and not GAME.fullmatch(group.name) and group.name != "tgos-game-memory.service"]
+    return [group for group in apps.iterdir() if group.is_dir() and not GAME.fullmatch(group.name)]
 
 
 def uncap(apps: Path) -> None:
