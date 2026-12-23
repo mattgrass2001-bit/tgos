@@ -442,6 +442,7 @@ keys keys all
 | `updates` | the same, and a registry with versions made from that image, for the cases that load an update |
 | `installs` | the installer ISO, built from the newest developer build with `lab/image-iso.sh` |
 | `installs-VERSION` | the published installer of that version, checked against the SHA-256 in `release/` |
+| `installs-VERSION-of-run-ID` | the same before it is published: the installer that the release run with that number keeps for two weeks |
 | `on-VERSION` | a PC with that published version |
 | `on-dev-gCOMMIT` | a PC with the developer build of that commit (`g` and seven digits); `updates` may follow |
 | `on-this-checkout` | a PC with the newest developer build and this branch's own files over it (`lab/github/this-checkout.sh`), for a change that has no build yet; `updates` may follow. What the branch takes away from the image stays in it, so it does not replace a run on the real build |
@@ -464,7 +465,7 @@ published, and the workflow has no secrets and read access only. The PC in the V
 
 ### The release run on GitHub's machines
 
-**[UNTESTED]** as a whole; the first trials run since 2026-12-22.
+Used for 0.1.10: the third candidate passed every step on 2026-12-23, in 2 hours and 25 minutes (E-506). The first two candidates stopped, one at a fault in a lab test (E-502) and one at a wrong entry in a list (E-505).
 
 [.github/workflows/lab-release.yml](../.github/workflows/lab-release.yml) makes [the whole release run](#a-release) on one of these machines, in the
 same container that the lab has on a PC (`lab/host-container.sh`), so nobody's PC is needed for it. One line with the version before in
@@ -478,6 +479,8 @@ same container that the lab has on a PC (`lab/host-container.sh`), so nobody's P
 `release/tested-images.json`), waits until its files have fs-verity and `tgos status` says `met_on_virtual_tpm`, takes the snapshot `m6-protected-VERSION`, and
 runs `lab/release-all.sh` from it. The lab's keys are made there and go with the machine. A second machine builds the same version, installs it, and runs the three tests
 that otherwise follow the run in the same VM: `lab/count-starts-test.sh`, `lab/updates-back-test.sh` and `lab/rpmostree-shutdown-test.sh`.
+The line `after rpmostree-shutdown-test` (or another of the three, or several) starts only this second machine with that test. It is for a test that gave no answer; the image
+is built again, and its id shows that it is the same.
 Three artifacts stay for two weeks:
 
 | Artifact | What it holds |

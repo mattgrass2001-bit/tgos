@@ -1,0 +1,160 @@
+checkout 9385c52005b0de102134b12d3128b5d4ea3c9d08, localhost/tgos:pc, snapshot installed, seed 1797994433, LAB_SLOWER 1, images {
+ "older": "sha256:02fa6787b53c8468d4c6b0ad1ac2d02e02edf592b18d75f1d9b96318f0c98c9e",
+ "good": "sha256:fd3759c0901ccddc7f9fc7c87af5f37fcac293fbdcbdf8597657b061dd488696",
+ "hang": "sha256:1c07d24fcb7a4f4176bc93173e6fec9f4e28c59ff51b89591394574f5b8bf867",
+ "big": "sha256:c451613cc402fe6df6d27b4d893f88b0499bea990c41479431c63df3e82ef3bf",
+ "kernel": "sha256:5f75a31f0cd806f05a96ef64259fb72c215d4b1f9b607a5c317516a69ac6a593",
+ "clash": "sha256:5513a6586dee5330ecb1097a0f658b7648ba3ce3dc2e49844d154b6ac8b50060"
+}
+Removed '/etc/systemd/system/timers.target.wants/uupd.timer'.
+  Digest: sha256:02fa6787b53c8468d4c6b0ad1ac2d02e02edf592b18d75f1d9b96318f0c98c9e
++++ ok: the version of the cases runs: no service is started again and again
+the version of the cases runs: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ FAILED: the version of the cases runs (boot menu: *0.1.10; check passed: True; grubenv: boot_success=1)
+--- start -2:
+[   23.870369] systemd[1]: tgos-update-rule.service: Deactivated successfully.
+[   23.870970] systemd[1]: Finished tgos-update-rule.service - TGOS: updates are accepted only with the project's signature.
+[   24.422653] systemd[1]: tgos-bootentries.service: Deactivated successfully.
+[   24.423372] systemd[1]: Finished tgos-bootentries.service - TGOS: generate the General (developer) mode GRUB entries for the current deployments.
+[   29.103424] systemd[1]: Starting greenboot-healthcheck.service - Greenboot Health Checks Runner...
+[   29.294371] systemd[1]: Starting tgos-status.service - TGOS platform status snapshot (policy engine, for the security dashboard)...
+[   30.270659] greenboot[1416]: none
+[   30.886588] greenboot[1415]:  INFO  greenboot::greenboot > Skipping disabled script: 01_repository_dns_check.sh
+[   30.886588] greenboot[1415]:  INFO  greenboot::greenboot > running required check /usr/lib/greenboot/check/required.d/02_watchdog.sh
+[   30.890744] tgos-dashboard-helper[1400]: wrote /run/tgos/status.json: EAC v2 local verdict met_on_virtual_tpm
+[   30.932654] systemd[1]: tgos-status.service: Deactivated successfully.
+[   30.933324] systemd[1]: Finished tgos-status.service - TGOS platform status snapshot (policy engine, for the security dashboard).
+[   30.960604] greenboot[1415]:  INFO  greenboot::greenboot > required script /usr/lib/greenboot/check/required.d/02_watchdog.sh success!
+[   30.960604] greenboot[1415]:  INFO  greenboot::greenboot > Device:        /dev/watchdog0
+[   30.960604] greenboot[1415]: Identity:      iTCO_wdt [version 2]
+[   30.960604] greenboot[1415]: Timeout:       30 seconds
+[   30.960604] greenboot[1415]: Timeleft:      15 seconds
+[   30.960604] greenboot[1415]: FLAG           DESCRIPTION               STATUS BOOT-STATUS
+[   30.960604] greenboot[1415]: KEEPALIVEPING  Keep alive ping reply          0           0
+[   30.960604] greenboot[1415]: MAGICCLOSE     Supports magic close char      0           0
+[   30.960604] greenboot[1415]: SETTIMEOUT     Set timeout (in seconds)       0           0
+[   30.960857] greenboot[1415]:  INFO  greenboot::greenboot > Skipping disabled script: 01_update_platforms_check.sh
+[   30.960935] greenboot[1415]:  INFO  greenboot            > greenboot health-check passed.
+[   30.961101] greenboot[1415]:  INFO  greenboot::greenboot > running green check /usr/lib/greenboot/green.d/50-tgos-failed-updates
+[   31.324437] greenboot[1415]:  INFO  greenboot::greenboot > green script /usr/lib/greenboot/green.d/50-tgos-failed-updates success!
+[   31.324775] greenboot[1415]:  INFO  greenboot            > Initial /boot mount state: ro
+[   31.324775] greenboot[1415]:  INFO  greenboot            > Remounting /boot as rw for operation
+[   31.439237] greenboot[1415]:  INFO  greenboot::grub      > Set grubenv: boot_success=1
+[   31.500997] greenboot[1415]:  INFO  greenboot::grub      > Clear grubenv: boot_counter
+[   31.500997] greenboot[1415]:  INFO  greenboot            > Restoring /boot mount to ro
+[   31.610469] systemd[1]: Finished greenboot-healthcheck.service - Greenboot Health Checks Runner.
+[   31.611415] systemd[1]: Reached target greenboot-success.target - GreenBoot Healthcheck Success Target.
+[   31.614113] systemd[1]: Starting tgos-count-after-check.service - TGOS: count the next starts from now on, so that a power cut does not leave the next one uncounted...
+[   31.616144] systemd[1]: Starting tgos-panic-restart-end.service - TGOS: a kernel panic stops the PC again once this start's health check has passed (D-130)...
+[   31.648353] tgos-panic-restart-end[1458]: tgos-panic-restart-end: the health check passed; kernel.panic is '0' again (the system's own setting)
+[   31.650419] systemd[1]: tgos-panic-restart-end.service: Deactivated successfully.
+[   31.650791] systemd[1]: Finished tgos-panic-restart-end.service - TGOS: a kernel panic stops the PC again once this start's health check has passed (D-130).
+[   32.202114] tgos-failed-updates[1457]: sha256:1338bc62c636 is the only deployment: its next starts are not counted. At the end of a count GRUB starts the boot menu's second entry, which is "UEFI Firmware Settings" here (KI-209, D-176)
+[   32.217486] systemd[1]: tgos-count-after-check.service: Deactivated successfully.
+[   32.218133] systemd[1]: Finished tgos-count-after-check.service - TGOS: count the next starts from now on, so that a power cut does not leave the next one uncounted.
+[  121.066563] systemd[1]: Starting tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+[  121.102828] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[  125.720811] tgos-verity-migrate[1708]: tgos-verity-migrate: ex-integrity.fsverity = maybe (was unset)
+[  182.863896] systemd[1]: Finished ostree-finalize-staged.service - OSTree Finalize Staged Deployment.
+[  182.864843] systemd[1]: Finished greenboot-set-rollback-trigger.service - Greenboot Rollback trigger.
+--- start -1:
+[   23.526955] greenboot[1411]:  INFO  greenboot            > greenboot health-check passed.
+[   23.527112] greenboot[1411]:  INFO  greenboot::greenboot > running green check /usr/lib/greenboot/green.d/50-tgos-failed-updates
+[   23.673090] tgos-dashboard-helper[1400]: wrote /run/tgos/status.json: EAC v2 local verdict met_on_virtual_tpm
+[   23.706816] systemd[1]: tgos-status.service: Deactivated successfully.
+[   23.707489] systemd[1]: Finished tgos-status.service - TGOS platform status snapshot (policy engine, for the security dashboard).
+[   23.817920] greenboot[1411]:  INFO  greenboot::greenboot > green script /usr/lib/greenboot/green.d/50-tgos-failed-updates success!
+[   23.818412] greenboot[1411]:  INFO  greenboot            > Initial /boot mount state: ro
+[   23.818412] greenboot[1411]:  INFO  greenboot            > Remounting /boot as rw for operation
+[   23.882115] greenboot[1411]:  INFO  greenboot::grub      > Set grubenv: boot_success=1
+[   23.938529] greenboot[1411]:  INFO  greenboot::grub      > Clear grubenv: boot_counter
+[   23.938529] greenboot[1411]:  INFO  greenboot            > Restoring /boot mount to ro
+[   24.037281] systemd[1]: Finished greenboot-healthcheck.service - Greenboot Health Checks Runner.
+[   24.038392] systemd[1]: Reached target greenboot-success.target - GreenBoot Healthcheck Success Target.
+[   24.040831] systemd[1]: Starting tgos-count-after-check.service - TGOS: count the next starts from now on, so that a power cut does not leave the next one uncounted...
+[   24.042478] systemd[1]: Starting tgos-panic-restart-end.service - TGOS: a kernel panic stops the PC again once this start's health check has passed (D-130)...
+[   24.072282] tgos-panic-restart-end[1456]: tgos-panic-restart-end: the health check passed; kernel.panic is '0' again (the system's own setting)
+[   24.074295] systemd[1]: tgos-panic-restart-end.service: Deactivated successfully.
+[   24.074814] systemd[1]: Finished tgos-panic-restart-end.service - TGOS: a kernel panic stops the PC again once this start's health check has passed (D-130).
+[   24.309603] tgos-failed-updates[1455]: sha256:1338bc62c636 is the only deployment: its next starts are not counted. At the end of a count GRUB starts the boot menu's second entry, which is "UEFI Firmware Settings" here (KI-209, D-176)
+[   24.317982] systemd[1]: tgos-count-after-check.service: Deactivated successfully.
+[   24.318528] systemd[1]: Finished tgos-count-after-check.service - TGOS: count the next starts from now on, so that a power cut does not leave the next one uncounted.
+[   27.359280] systemd[1]: Stopped target greenboot-success.target - GreenBoot Healthcheck Success Target.
+[   27.360596] systemd[1]: tgos-verity-migrate.timer: Deactivated successfully.
+[   27.360625] systemd[1]: Stopped tgos-verity-migrate.timer - TGOS: give the deployment's files fs-verity once the start has finished (D-115, E-263).
+[   27.419119] systemd[1]: Stopping greenboot-healthcheck.service - Greenboot Health Checks Runner...
+[   27.887477] systemd[1]: greenboot-healthcheck.service: Deactivated successfully.
+[   27.887829] systemd[1]: Stopped greenboot-healthcheck.service - Greenboot Health Checks Runner.
+[   28.329704] systemd[1]: tgos-verity-migrate.path: Deactivated successfully.
+[   28.330447] systemd[1]: Stopped tgos-verity-migrate.path - TGOS: look at the files of an update as soon as it is loaded, so that its first start is pinned (D-115, D-214).
+[   28.382611] systemd[1]: Stopping tgos-bootentries-finalize.service - TGOS: refresh General (developer) mode GRUB entries after staged-deployment finalization...
+[   28.386110] systemd[1]: Stopping tgos-count-next-starts.service - TGOS: count the next starts of this version, so that GRUB starts the previous one after starts that stop...
+[   28.392958] systemd[1]: Stopping tgos-keep-version.service - TGOS: keep an older version to go back to when the running one is loaded once more...
+[   28.453914] systemd[1]: tgos-protected-sysctl.service: Deactivated successfully.
+[   28.454157] systemd[1]: Stopped tgos-protected-sysctl.service - TGOS Protected Gaming Mode: re-apply the measured sysctl.* kernel parameters after sysctl.d.
+[   28.525693] systemd[1]: tgos-keep-version.service: Deactivated successfully.
+[   28.526184] systemd[1]: Stopped tgos-keep-version.service - TGOS: keep an older version to go back to when the running one is loaded once more.
+[   28.533918] systemd[1]: tgos-bootentries-finalize.service: Deactivated successfully.
+[   28.534571] systemd[1]: Stopped tgos-bootentries-finalize.service - TGOS: refresh General (developer) mode GRUB entries after staged-deployment finalization.
+[   28.808480] tgos-failed-updates[1648]: sha256:1338bc62c636 is the only deployment: its next starts are not counted. At the end of a count GRUB starts the boot menu's second entry, which is "UEFI Firmware Settings" here (KI-209, D-176)
+[   28.817244] systemd[1]: tgos-count-next-starts.service: Deactivated successfully.
+[   28.817571] systemd[1]: Stopped tgos-count-next-starts.service - TGOS: count the next starts of this version, so that GRUB starts the previous one after starts that stop.
+[   28.903488] systemd[1]: tgos-protected-hardening.service: Deactivated successfully.
+[   28.903537] systemd[1]: Stopped tgos-protected-hardening.service - TGOS Protected Gaming Mode runtime hardening (IOMMU domain type lock: no CAP_SYS_RAWIO this boot).
+[   28.903877] systemd[1]: tgos-disk-health.service: Deactivated successfully.
+[   28.903917] systemd[1]: Stopped tgos-disk-health.service - TGOS Protected Gaming Mode: read the health of SATA disks once, before the capability lock.
+--- start 0:
+[   17.307582] tgos-mok-check[1013]: MOK well-known: Fedora Secure Boot CA (20200709) (spki a4dd15ca4435f5d2...)
+[   17.307582] tgos-mok-check[1013]: MOK well-known: Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel) (spki d4a2d02f646009ad...)
+[   17.307582] tgos-mok-check[1013]: MOK check: 2 enrolled, 0 not well-known (source /sys/firmware/efi/mok-variables/MokListRT)
+[   17.382850] systemd[1]: tgos-mok-check.service: Deactivated successfully.
+[   17.383244] systemd[1]: Finished tgos-mok-check.service - TGOS: check that every enrolled Machine Owner Key is well-known (read-only).
+[   17.389234] systemd[1]: tgos-update-rule.service: Deactivated successfully.
+[   17.389849] systemd[1]: Finished tgos-update-rule.service - TGOS: updates are accepted only with the project's signature.
+[   17.589439] systemd[1]: tgos-bootentries.service: Deactivated successfully.
+[   17.593194] systemd[1]: Finished tgos-bootentries.service - TGOS: generate the General (developer) mode GRUB entries for the current deployments.
+[   19.997548] systemd[1]: Starting greenboot-healthcheck.service - Greenboot Health Checks Runner...
+[   20.153286] systemd[1]: Starting tgos-status.service - TGOS platform status snapshot (policy engine, for the security dashboard)...
+[   20.438808] greenboot[1419]: none
+[   20.745563] greenboot[1418]:  INFO  greenboot::greenboot > Skipping disabled script: 01_repository_dns_check.sh
+[   20.745563] greenboot[1418]:  INFO  greenboot::greenboot > running required check /usr/lib/greenboot/check/required.d/02_watchdog.sh
+[   20.848515] greenboot[1418]:  INFO  greenboot::greenboot > required script /usr/lib/greenboot/check/required.d/02_watchdog.sh success!
+[   20.848515] greenboot[1418]:  INFO  greenboot::greenboot > Device:        /dev/watchdog0
+[   20.848515] greenboot[1418]: Identity:      iTCO_wdt [version 2]
+[   20.848515] greenboot[1418]: Timeout:       30 seconds
+[   20.848515] greenboot[1418]: Timeleft:       0 seconds
+[   20.848515] greenboot[1418]: FLAG           DESCRIPTION               STATUS BOOT-STATUS
+[   20.848515] greenboot[1418]: KEEPALIVEPING  Keep alive ping reply          0           0
+[   20.848515] greenboot[1418]: MAGICCLOSE     Supports magic close char      0           0
+[   20.848515] greenboot[1418]: SETTIMEOUT     Set timeout (in seconds)       0           0
+[   20.848828] greenboot[1418]:  INFO  greenboot::greenboot > Skipping disabled script: 01_update_platforms_check.sh
+[   20.848914] greenboot[1418]:  INFO  greenboot            > greenboot health-check passed.
+[   20.849090] greenboot[1418]:  INFO  greenboot::greenboot > running green check /usr/lib/greenboot/green.d/50-tgos-failed-updates
+[   20.959751] tgos-dashboard-helper[1407]: wrote /run/tgos/status.json: EAC v2 local verdict met_on_virtual_tpm
+[   20.992290] systemd[1]: tgos-status.service: Deactivated successfully.
+[   20.992897] systemd[1]: Finished tgos-status.service - TGOS platform status snapshot (policy engine, for the security dashboard).
+[   21.079776] greenboot[1418]:  INFO  greenboot::greenboot > green script /usr/lib/greenboot/green.d/50-tgos-failed-updates success!
+[   21.080228] greenboot[1418]:  INFO  greenboot            > Initial /boot mount state: ro
+[   21.080228] greenboot[1418]:  INFO  greenboot            > Remounting /boot as rw for operation
+[   21.188320] greenboot[1418]:  INFO  greenboot::grub      > Set grubenv: boot_success=1
+[   21.224550] greenboot[1418]:  INFO  greenboot::grub      > Clear grubenv: boot_counter
+[   21.224550] greenboot[1418]:  INFO  greenboot            > Restoring /boot mount to ro
+[   21.310657] systemd[1]: Finished greenboot-healthcheck.service - Greenboot Health Checks Runner.
+[   21.311608] systemd[1]: Reached target greenboot-success.target - GreenBoot Healthcheck Success Target.
+[   21.313888] systemd[1]: Starting tgos-count-after-check.service - TGOS: count the next starts from now on, so that a power cut does not leave the next one uncounted...
+[   21.315885] systemd[1]: Starting tgos-panic-restart-end.service - TGOS: a kernel panic stops the PC again once this start's health check has passed (D-130)...
+[   21.346886] tgos-panic-restart-end[1461]: tgos-panic-restart-end: the health check passed; kernel.panic is '0' again (the system's own setting)
+[   21.348622] systemd[1]: tgos-panic-restart-end.service: Deactivated successfully.
+[   21.349119] systemd[1]: Finished tgos-panic-restart-end.service - TGOS: a kernel panic stops the PC again once this start's health check has passed (D-130).
+[   21.624204] tgos-failed-updates[1460]: sha256:1338bc62c636 is the only deployment: its next starts are not counted. At the end of a count GRUB starts the boot menu's second entry, which is "UEFI Firmware Settings" here (KI-209, D-176)
+[   21.632335] systemd[1]: tgos-count-after-check.service: Deactivated successfully.
+[   21.632810] systemd[1]: Finished tgos-count-after-check.service - TGOS: count the next starts from now on, so that a power cut does not leave the next one uncounted.
+--- what went wrong on the console since the last restart:
+[   29.033886] reboot: Restarting system
+Booting `TGOS (Bazzite-based) (ostree:0)'
+tgos-panic-restart.service
+--- the console since the last restart:
+- User and Group Name Lookups.
+Starting
+NetworkManager.service
+- Network Manager...
