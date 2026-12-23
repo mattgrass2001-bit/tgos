@@ -123,7 +123,7 @@ class Report:
 
 class Vm:
     """tgos-dev, through the lab's own scripts."""
-    name = "tgos-dev"
+    name, said = "tgos-dev", ""                            # SAID: what the last restart at a chosen moment said of it
 
     def __init__(self, report: Report):
         self.r, self.dir, self.console_from = report, LAB / "vms" / self.name, 0
@@ -215,8 +215,11 @@ class Vm:
         """A restart from the start OLD by HOW, which may wait for its moment first: the seconds until the kernel ended it, and "" or what went wrong. While it takes longer than 25 s, Alt+SysRq+W is pressed now and then: the
         kernel names the tasks that wait. Where the watchdog stopped the VM (KEEP_A_CRASH) the processors' registers are kept, and the VM is reset as the watchdog would have done."""
         self.console_from, since, shown, wrong = self.console_length(), time.time(), 0, "the kernel did not end it"
-        if (said := self.ssh(how, 60 if how == "sudo systemctl reboot" else 300)[1]) and how != "sudo systemctl reboot":
-            self.r.say(said)
+        if how == "sudo systemctl reboot":
+            self.ssh(how, 60)
+        else:
+            self.said = self.ssh(how, 300)[1]              # what it says of the moment is the caller's to judge
+            self.r.say(self.said)
             since = time.time()
         while time.time() - since < 700 * SLOWER:
             said = self.console(100000)
@@ -747,7 +750,15 @@ def an_update_while_the_files_get_fs_verity(v: Edge):
     v.restart()
     v.runs("good", "the start after the rest is done")
     pinned(v)
+    # An update in the first minutes after the change from 0.1.10, before TGOS's own program has run: uupd.service sets ostree right first (D-320).
+    copy_lab_stop(v)
+    v.r.say(v.out("sudo systemctl stop tgos-verity-migrate.timer tgos-verity-migrate.path tgos-verity-migrate.service 2>&1; "
+                  "sudo ostree config --repo=/sysroot/ostree/repo set ex-integrity.fsverity maybe"))
+    v.r.say(lab_stop(v, "listen"))
     v.update("big")
+    who = last_line(lab_stop(v, "who"))
+    v.r.check(not who and "setting: no" in fs_verity(v), f"the daily update set ostree right before it began, and switched fs-verity on for no file (files by program: {who})")
+    v.out("sudo systemctl start tgos-verity-migrate.path tgos-verity-migrate.timer; sudo systemctl start --no-block tgos-verity-migrate.service")
     v.out("for i in $(seq 120); do sudo find /sysroot/ostree/deploy/default/deploy -maxdepth 2 -name .ostree.cfs ! -perm -1000 | grep -q . || break; sleep 5; done")
     v.r.check("mark: False" not in fs_verity(v), "the next update has its mark before the restart")
     v.restart()
@@ -809,6 +820,22 @@ def by_itself(v: Edge) -> str:
                  "sudo journalctl -b -o short-monotonic --no-hostname --no-pager -u tgos-verity-migrate.service", 1800)
 
 
+def lab_stop(v: Edge, *words: object, timeout: float = 900) -> str:
+    """What lab/stop-an-update.py says, as root in the PC."""
+    return v.out(f"sudo python3 -I /var/tmp/lab-stop.py {' '.join(map(str, words))}", timeout)
+
+
+def copy_lab_stop(v: Edge) -> None:
+    v.out(f"echo {base64.b64encode((REPO / 'lab/stop-an-update.py').read_bytes()).decode()} | base64 -d > /var/tmp/lab-stop.py")
+
+
+def last_line(said: str) -> dict:
+    try:
+        return json.loads(said.splitlines()[-1])
+    except (ValueError, IndexError):
+        raise Failed(f"the program in the PC gave no numbers: {said[-600:]}") from None
+
+
 def until_every_version_has_its_mark(v: Edge) -> None:
     v.out("for i in $(seq 120); do sudo find /sysroot/ostree/deploy/default/deploy -maxdepth 2 -name .ostree.cfs ! -perm -1000 | grep -q . || break; sleep 5; done")
 
@@ -817,22 +844,15 @@ def until_every_version_has_its_mark(v: Edge) -> None:
 def an_update_is_stopped_while_it_is_loaded(v: Edge):
     """A restart, the end of uupd.service, or Ctrl+C in `bootc upgrade`, at the worst moment of the loading: when the kernel would switch fs-verity on for the update's biggest file. A program
     that is killed there can make the whole btrfs read-only, when its metadata has little room (lab/stop-an-update.py). The disk was full once, and three other programs write small files.
-    --rounds times a restart, and four times as many stops without one. Then the update arrives, and TGOS's own program is stopped in the middle of the same file (KI-285, D-320)."""
-    def program(*words: object, timeout: float = 900) -> str:
-        return v.out(f"sudo python3 -I /var/tmp/lab-stop.py {' '.join(map(str, words))}", timeout)
-
-    def numbers(said: str) -> dict:
-        try:
-            return json.loads(said.splitlines()[-1])
-        except (ValueError, IndexError):
-            raise Failed(f"the program in the PC gave no numbers: {said[-600:]}") from None
-
-    v.out(f"echo {base64.b64encode((REPO / 'lab/stop-an-update.py').read_bytes()).decode()} | base64 -d > /var/tmp/lab-stop.py; sudo systemctl stop uupd.timer tgos-update-retry.timer 2>&1")
+    --rounds times a restart, and four times as many stops without one. Then the update arrives, and TGOS's own program is stopped in the middle of the same file, which it finishes first
+    (KI-285, D-320). On a version from before D-320 the case fails: there an updater asks for the switch, and is killed in the middle of it."""
+    copy_lab_stop(v)
+    v.out("sudo systemctl stop uupd.timer tgos-update-retry.timer 2>&1")
     v.r.say(by_itself(v))
-    v.r.say(program("listen"))
+    v.r.say(lab_stop(v, "listen"))
     v.update("good")
     until_every_version_has_its_mark(v)
-    who = numbers(program("who"))
+    who = last_line(lab_stop(v, "who"))
     v.r.check(set(who) == {"tgos-verity-mig"}, f"only TGOS's own program, which ends between two files, switches fs-verity on (files by program: {who})")
     v.r.say("seconds from the loaded update to its mark: " + v.out("sudo sh -c 'echo $(stat -c %.Z /sysroot/ostree/deploy/default/deploy/*/.ostree.cfs | sort -n | tail -1) - $(stat -c %.Y "
                                                                    "/run/ostree/staged-deployment)' | bc"))
@@ -841,27 +861,27 @@ def an_update_is_stopped_while_it_is_loaded(v: Edge):
     v.runs("good", "an update that nobody stopped")
     pinned(v)
     v.serve("big")
-    v.r.say(program("tight"))
-    said = program("rounds", 4 * v.rounds, timeout=600 * v.rounds + 600)
+    v.r.say(lab_stop(v, "tight"))
+    said = lab_stop(v, "rounds", 4 * v.rounds, timeout=600 * v.rounds + 600)
     v.r.say(said)
-    did = numbers(said)
+    did = last_line(said)
     v.r.check(not did["read-only"], f"no stop made the file system read-only{': ' + did['read-only'] if did['read-only'] else ''}")
-    v.r.check(did["switch"] + did["written"] > 2 * v.rounds or bool(did["read-only"]), f"the stops came at the moment that was meant: {did}")
+    v.r.check(did["written"] > 2 * v.rounds and not did["switch"] + did["switched"], f"no updater asked for the switch, and most stops came when the big file had just been written: {did}")
     if did["read-only"]:
         v.restart()
     for n in range(1, v.rounds + 1):
-        old = v.out(f"echo kept-{n} >~/tgos-lab-kept; {BOOT_ID}")
-        took, wrong = v.restart_and_look(old, "sudo python3 -I /var/tmp/lab-stop.py restart")
-        kept, now = v.out("cat ~/tgos-lab-kept"), v.names()
-        broken = [x for x in v.console(100000).splitlines() if re.search(r"rollback_verity|forced readonly|BTRFS (error|critical)", x)]
-        wrong = "; ".join(filter(None, [wrong, *broken[:3]]))
-        v.r.check(now.startswith("*good") and kept == f"kept-{n}" and not wrong, f"restart {n} in the middle of the loading took {took:.0f} s{', ' + wrong if wrong else ''}; the version from before "
-                  f"runs ({now}), the file from before is there ({kept or 'gone'})")
+        old = v.out(f"{TELL_THE_CONSOLE} >/dev/null; {BOOT_ID}")
+        took, wrong = v.restart_and_look(old, f"sudo python3 -I /var/tmp/lab-stop.py restart kept-{n}")
+        kept, now, when = v.out("sudo cat /var/lab-just-before"), v.names(), (re.findall("^(switch|written|ended|too late)$", v.said, re.M) or ["it said nothing"])[-1]
+        broken = [x for x in v.console(100000).splitlines() if re.search(r"building Merkle tree|rollback_verity|forced readonly|BTRFS (error|critical)", x)]
+        wrong = "; ".join(filter(None, [wrong, *broken[:4]]))
+        v.r.check(when == "written" and now.startswith("*good") and kept == f"kept-{n}" and not wrong, f"restart {n}, when the big file had just been written ({when}), took {took:.0f} s"
+                  f"{', ' + wrong if wrong else ''}; the version from before runs ({now}), what was written right before the restart is there ({kept or 'gone'})")
     v.out("sudo systemctl stop tgos-verity-migrate.timer; sudo systemd-run --unit=lab-walk --collect sh -c 'exec python3 -I /var/tmp/lab-stop.py walk >/var/tmp/lab-walk.json'")
     v.update("big")
     v.out("for i in $(seq 300); do systemctl is-active -q lab-walk.service || break; sleep 2; done")
-    did = numbers(v.out("cat /var/tmp/lab-walk.json"))
-    v.r.check(did["when"] == "switch" and not did["read-only"], f"TGOS's own program was stopped in the middle of the big file: {did}")
+    did = last_line(v.out("cat /var/tmp/lab-walk.json"))
+    v.r.check(did["when"] == "switch" and did["finished"] and not did["read-only"], f"TGOS's own program was stopped in the middle of the big file, and finished it first: {did}")
     v.r.say(v.out("sudo journalctl -b -o short-monotonic --no-hostname --no-pager -u tgos-verity-migrate.service | tail -5"))
     v.restart()
     v.runs("big", "the update after all these stops")

@@ -144,7 +144,8 @@ class Stops:
     """A PC whose update is stopped while it is loaded (KI-285): what lab/stop-an-update.py says there."""
 
     def __init__(self):
-        self.who, self.did, self.walk = {"tgos-verity-mig": 9}, {"switch": 0, "written": 4, "ended": 0, "too late": 0, "read-only": ""}, {"when": "switch", "took": 0.4, "read-only": ""}
+        self.who, self.did = {"tgos-verity-mig": 9}, {"switch": 0, "switched": 0, "written": 4, "ended": 0, "too late": 0, "read-only": ""}
+        self.walk, self.when = {"when": "switch", "took": 0.4, "finished": True, "read-only": ""}, "written"
         self.kept, self.loses, self.unmarked = "", False, 0
 
     def ssh(self, command):
@@ -152,9 +153,10 @@ class Stops:
                           ("sudo python3 -I -", f"the image has fs-verity: True, the mark: {not self.unmarked}")):
             if ask in command:
                 return 0, said
-        if found := re.search(r"echo (kept-\d+) >~/tgos-lab-kept", command):
+        if found := re.search(r"lab-stop.py restart (kept-\d+)$", command):
             self.kept = self.kept if self.loses else found[1]
-        return (0, self.kept) if command == "cat ~/tgos-lab-kept" else None
+            return 255, f"{self.when}\nConnection to 127.0.0.1 closed by remote host."
+        return (0, self.kept) if command == "sudo cat /var/lab-just-before" else None
 
 
 class Crashes:
@@ -335,6 +337,7 @@ class Dry(ec.Edge):
         (tmp / "vm.conf").write_text("NAME=x\nMEM=6144\nCPUS=4\n")
         (tmp / "disk.qcow2").write_text("")
 
+    setting, asked_by, uupd_sets = "no", {}, "no"                                # ostree's setting, who had fs-verity switched on, and what the setting is after uupd's update
     order = "12000000\n12000001\n60000000\n13000000"                             # TuneD up, greenboot's check begun and ended, logins allowed
 
     def lab(self, script, *args, **kw):
@@ -411,7 +414,11 @@ class Dry(ec.Edge):
         if command == "cat /run/tgos-lab-full-said":
             return 0, "no room for one line"
         if "sudo python3 -I -" in command and "https://" not in command:
-            return 0, "3 of 9 files of the repository have no fs-verity; ostree's setting: no"
+            return 0, f"3 of 9 files of the repository have no fs-verity; ostree's setting: {self.setting}"
+        if command.endswith("set ex-integrity.fsverity maybe"):
+            self.setting = self.uupd_sets
+        if "lab-stop.py who" in command:
+            return 0, json.dumps(self.asked_by)
         if "tgos-measure-deployment.service" in command:
             return 0, "tgos-measure-deployment: measuring 'tgos-deployment:composefs-verity:cfs-sha256:00' into PCR 11"
         if "NextElapseUSecRealtime uupd.timer" in command:
@@ -591,7 +598,7 @@ class Dry(ec.Edge):
 
     def restart_and_look(self, old, how=""):
         if how:
-            self.ssh(how)
+            self.said = self.ssh(how)[1]
         self.lines, self.switched = "2" if self.switched else "1", False         # ostree's own unit stops only when an update is loaded
         self.restart()
         return 9.0, self.wrong
@@ -771,8 +778,13 @@ def test_the_lab_notices_a_restart_that_lost_something(what, tmp_path, monkeypat
     (lambda s: s.who.update({"tokio-rt-worker": 40}), "only TGOS's own program"),
     (lambda s: s.who.clear(), "only TGOS's own program"),
     (lambda s: s.did.update({"read-only": "uupd.service"}), "no stop made the file system read-only"),
-    (lambda s: s.did.update({"written": 2, "ended": 2}), "the stops came at the moment that was meant"),
-    (lambda s: setattr(s, "loses", True), "restart 1 in the middle of the loading"),
+    (lambda s: s.did.update({"written": 2, "ended": 2}), "no updater asked for the switch, and most stops came"),
+    (lambda s: s.did.update({"written": 3, "switch": 1}), "no updater asked for the switch, and most stops came"),
+    (lambda s: s.did.update({"written": 3, "switched": 1}), "no updater asked for the switch, and most stops came"),
+    (lambda s: setattr(s, "loses", True), "restart 1, when the big file had just been written"),
+    *((lambda s, when=when: setattr(s, "when", when), "restart 1, when the big file had just been written") for when in ("switch", "ended", "too late", "", "Traceback\nOSError: no")),
+    (lambda s: s.walk.update({"when": "switched"}), "TGOS's own program was stopped"),
+    (lambda s: s.walk.update({"finished": False}), "TGOS's own program was stopped"),
     (lambda s: s.walk.update({"when": "too late"}), "TGOS's own program was stopped"),
     (lambda s: s.walk.update({"read-only": "Read-only file system"}), "TGOS's own program was stopped"),
     (lambda s: setattr(s, "unmarked", 1), "every version has its mark")])
@@ -784,6 +796,16 @@ def test_the_case_of_the_stopped_update_sees_what_is_wrong(change, says, tmp_pat
     ec.CASES["an-update-is-stopped-while-it-is-loaded"][0](v)
     failed = [x for x in (tmp_path / "case.txt").read_text().splitlines() if x.startswith("+++ FAILED")]
     assert len(failed) == v.r.bad == 1 and says in failed[0], failed
+
+
+@pytest.mark.parametrize("what", [{"asked_by": {"ostree": 40}}, {"asked_by": {"tgos-verity-mig": 1}}, {"uupd_sets": "maybe"}], ids=str)
+def test_the_lab_notices_a_daily_update_that_does_not_set_ostree_right(what, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    vars(v).update(what)
+    ec.CASES["an-update-while-the-files-get-fs-verity"][0](v)
+    failed = [x for x in (tmp_path / "case.txt").read_text().splitlines() if x.startswith("+++ FAILED")]
+    assert len(failed) == v.r.bad == 1 and "the daily update set ostree right before it began" in failed[0], failed
 
 
 @pytest.mark.parametrize("order", ["0\n12000001\n80000000\n75000000", "42000000\n12000001\n60000000\n43000000"], ids=["TuneD gave up", "TuneD waited"])

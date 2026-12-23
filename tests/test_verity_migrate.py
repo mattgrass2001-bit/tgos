@@ -11,6 +11,7 @@ import importlib.util
 import inspect
 import os
 import random
+import re
 import signal
 import subprocess
 import sys
@@ -743,6 +744,29 @@ def test_nothing_is_marked_while_a_file_is_left(tmp_path, monkeypatch, capsys):
     assert pc.migrate(monkeypatch) == 0 and pc.marked(old)
 
 
+@pytest.mark.parametrize("why", ["a program writes to it", "its folder cannot be read"])
+def test_an_image_that_has_fs_verity_gets_no_mark_while_a_file_of_it_has_none(tmp_path, monkeypatch, why):
+    """KI-254 again: the updater of 0.1.9 or 0.1.10 gave the image fs-verity, so its state says nothing about the files that it shares with the version before."""
+    pc, _ = _old_pc(tmp_path)
+    monkeypatch.setattr(m, "PAUSE", 0.0)
+    pc.setting, enable = "maybe", None
+    update = pc.deploy(pc.pull(["0a", "5b", "d4"]))
+    assert pc.state(update) == "enabled" and pc.state(pc.object("5b")) == "missing", "the simulation does not show the danger"
+    if why == "a program writes to it":
+        def enable(fd, name):
+            return "left" if name.startswith("5") else pc.enable(fd, name)
+    else:
+        real, broken = os.scandir, pc.object("5b").parent
+
+        def scandir(path):
+            if isinstance(path, int) and os.path.samestat(os.fstat(path), os.stat(broken)):
+                raise OSError(errno.EIO, "x")
+            return real(path)
+        monkeypatch.setattr(m.os, "scandir", scandir)
+    assert pc.migrate(monkeypatch, enable) == 0
+    assert not pc.marked(update) and pc.starts(update)
+
+
 def test_a_deployment_that_goes_before_its_image_is_done_harms_nothing(tmp_path, monkeypatch):
     pc, old = _old_pc(tmp_path)
     gone = pc.deploy(pc.pull(["0a", "d4"]))
@@ -866,8 +890,8 @@ def test_no_deployment_is_marked_too_early_whatever_happens_meanwhile(tmp_path, 
             raise Stopped
     for _ in range(4):
         pc.at = meanwhile
-        with contextlib.suppress(Stopped):
-            pc.migrate(monkeypatch)
+        with contextlib.suppress(Stopped):                                 # now and then a program has a file open for writing
+            pc.migrate(monkeypatch, lambda fd, name: "left" if dice.random() < 0.04 else pc.enable(fd, name))
         pc.at = lambda: None
         assert all(pc.starts(c) for c in pc.uses), "a start would stop"
         assert all(c.stat().st_ino in pc.verity for c in pc.uses if pc.marked(c))
@@ -1415,3 +1439,12 @@ def test_systemd_waits_for_the_program_and_nothing_else_ends_it():
     service = [x.split("=", 1) for x in unit[unit.index("[Service]") + 1:]]
     ends = [(k, v) for k, v in service if k.startswith(("Kill", "Send", "Timeout", "Watchdog", "RuntimeMax", "FinalKill", "RestartKill", "OOM", "ManagedOOM", "Memory", "ExecStop", "Slice", "JobTimeout"))]
     assert sorted(ends) == [("ManagedOOMPreference", "omit"), ("MemoryHigh", "512M"), ("OOMScoreAdjust", "-900"), ("TimeoutStopSec", "5min")]
+
+
+def test_the_service_runs_this_program_and_nothing_else():
+    """`setting` there would end every pin without a failed unit, and post-copy does not hear a stop. Without CAP_DAC_OVERRIDE, or in a user namespace, the kernel refuses every object."""
+    unit = _unit("tgos-verity-migrate.service")
+    assert [x for x in unit if x.startswith("Exec")] == ["ExecStart=/usr/libexec/tgos/tgos-verity-migrate"]
+    assert not [x for x in unit if x.startswith(("CapabilityBoundingSet", "AmbientCapabilities", "RestrictNamespaces", "PrivateUsers", "User=", "DynamicUser", "ReadOnlyPaths", "SystemCall", "ConditionPath"))
+                and x != "ConditionPathExists=/run/ostree-booted"]
+    assert not re.search(r"post-copy|Popen|os\.(system|popen|exec|spawn|posix_spawn)", inspect.getsource(m))
