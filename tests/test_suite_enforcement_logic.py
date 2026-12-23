@@ -4,6 +4,7 @@ The probe runs in a lab VM; these tests pin how its output is judged: only a ker
 refusal, the runtime Yama ptrace_scope must be >= 1, and the attach to the caller's own child is checked against
 the scope the kernel reports (permitted at scope 1, the measured value per D-006; refused from scope 2 upwards).
 """
+import json
 import sys
 from pathlib import Path
 
@@ -72,3 +73,47 @@ def test_missing_probe_fails():
 def test_skipped_module_probe_is_not_a_failure():
     res = probe_set(1, overrides={"module-rogue-signed": {"outcome": "skipped", "errno": ""}})
     assert problems(res) == []
+
+
+# --- N-06: the answers after a kexec out of the general boot, with the log (kernels before 7.3.8) and without it --------------------------------
+
+REPO = Path(__file__).resolve().parent.parent
+WITH_LOG = REPO / "evidence/M6/tgos-dev-0.1.9/N-06"          # kernel 7.3.6: the kexec'd kernel still has the first start's log
+WITHOUT_LOG = REPO / "evidence/M4/0.1.10/base/kexec"         # kernel 7.3.9: it has none
+
+
+def answers(folder, remote):
+    local = cases.summarize(json.loads((folder / "local-status.json").read_text()))
+    text = (folder / remote).read_text()
+    return local, cases.summarize(json.loads(text) if text.startswith("{") else None), text
+
+
+def test_n06_real_answers_of_both_kernels_pass():
+    for folder, remote, log_there in ((WITH_LOG, "remote-attestation.json", True), (WITHOUT_LOG, "remote-attestation.txt", False)):
+        assert json.loads((folder / "state-after-kexec.json").read_text())["eventlog_present"] is log_there
+        assert cases.after_kexec_problems(log_there, *answers(folder, remote)) == []
+
+
+def test_n06_a_kernel_with_the_log_is_held_to_the_measured_line():
+    local, _, text = answers(WITHOUT_LOG, "remote-attestation.txt")
+    probs = cases.after_kexec_problems(True, local, {"verdict": None}, text)
+    assert any("remote attestation failed unexpectedly" in p for p in probs)
+    assert "local: IO-1 is 'pass', expected fail" in probs
+
+
+def test_n06_without_the_log_nothing_may_be_attested_and_the_refusal_must_name_the_log():
+    local, _, text = answers(WITHOUT_LOG, "remote-attestation.txt")
+    for verdict in ("met_on_virtual_tpm", "met", "not_met"):
+        assert any("without an event log" in p for p in cases.after_kexec_problems(False, local, {"verdict": verdict}, "{}"))
+    probs = cases.after_kexec_problems(False, local, {"verdict": None}, "ssh: connection timed out")
+    assert probs == ["the attestation failed for another reason than the missing event log: ssh: connection timed out"]
+    assert cases.after_kexec_problems(False, local, {"verdict": None}, text) == []
+
+
+def test_n06_without_the_log_the_local_answer_must_still_be_no():
+    local, _, text = answers(WITHOUT_LOG, "remote-attestation.txt")
+    for check in ("MB-1", "K-2", "K-3", "K-4"):
+        changed = {**local, "statuses": {**local["statuses"], check: "pass"}}
+        assert cases.after_kexec_problems(False, changed, {"verdict": None}, text) == [f"local: {check} is 'pass', expected fail"]
+    assert any("expected one of ['not_met']" in p for p in cases.after_kexec_problems(
+        False, {**local, "verdict": "met_on_virtual_tpm"}, {"verdict": None}, text))

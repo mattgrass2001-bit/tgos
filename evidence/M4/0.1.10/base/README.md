@@ -64,6 +64,14 @@ with an error when it finds something that stops the build.
 The script listed files and packages. It did not say that bootupd's record names another GRUB than the image has, that programs with root's rights came, or that hardware numbers lost
 their driver. Readers found these (E-500, [reviews.md](reviews.md)). `lab/compare-bases` prints all three now.
 
+## After a kexec, the new kernel has no event log
+
+Until 7.3.7 a kernel started by kexec still had the TPM event log of the PC's start. Since 7.3.8 it has none: the kernel leaves it out on purpose, because the memory that holds it may
+be overwritten by then ("efi/tpm: Allocate the event log from EFI loader data again", [change log of 7.3.8](https://cdn.kernel.org/pub/linux/kernel/v7.x/ChangeLog-7.3.8)). TGOS starts no
+kernel by kexec, and Protected Gaming Mode forbids it. The suite's test N-06 does it from General mode, as an attacker would. On the new base the answer is a clearer no than
+before: `tgos attest` stops with "cannot read the firmware's event log", and `tgos status` says `not_met` with MB-1, K-2, K-3 and K-4 failing ([kexec/](kexec/), VIRTUAL). The test
+expected IO-1 to fail too. Without a measured line that check judges the running IOMMU, says so, and passes. The test now knows both kernels (E-502).
+
 ## Not shown
 
 - No PC has run this base. What was seen in VMs stands in [reviews.md](reviews.md#what-the-vms-showed) (updates, power cuts, GRUB), in [closed-modules/wider](../../../fixes/closed-modules/wider/README.md) and in [kernel-surface](../../../fixes/kernel-surface/README.md) (Steam, a Proton).
