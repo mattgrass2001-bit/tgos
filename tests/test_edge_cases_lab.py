@@ -656,7 +656,7 @@ def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, 
     v = Dry(tmp_path)
     if ec.CASES[name][4]:
         v.now = v.next = v.last = "before"
-    v.disks = {"a-usb-device-waits-until-the-pc-is-unlocked": lambda: Usb(v), "an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
+    v.disks = {"a-keyboard-at-a-locked-pc-is-named-after-the-unlocking": lambda: NewKeyboard(v), "steams-folders-are-made-on-an-sd-card": lambda: SteamCard(v), "a-virtual-display-is-not-on-the-network": VirtualDisplay, "input-remappers-window-and-its-helper-of-root": Remapper, "a-usb-device-waits-until-the-pc-is-unlocked": lambda: Usb(v), "a-pci-device-waits-until-the-pc-is-unlocked": lambda: Slots(v), "a-new-sd-card-waits-until-the-pc-is-unlocked": lambda: CardSlot(v), "a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked": lambda: UsbReader(v), "homebrews-folder-is-run-only-for-its-owner": lambda: Homebrew(v), "an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
                "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "kernel-parts-that-no-game-needs": KernelDoors, "what-another-computer-reaches": Ports, "a-driver-that-hands-out-the-processor": lambda: Driver(v),
                "programs-that-read-each-other": lambda: Attach(v), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "a-dead-screen-and-three-keys": lambda: DeadScreen(v, monkeypatch), "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: None)()
     ec.CASES[name][0](v)
@@ -2342,6 +2342,483 @@ def test_the_case_of_the_usb_devices_sees_what_is_wrong(change, says, tmp_path, 
     v = Dry(tmp_path)
     v.disks = Usb(v, **change)
     ec.a_usb_device_waits_until_the_pc_is_unlocked(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert not failed if says is None else failed and says in failed[0], failed
+    assert not list(tmp_path.glob("edge-*"))
+
+
+class Slots:
+    """A PC with slots of PCI Express that take devices while it runs (KI-321)."""
+    IDS = {"0x1b36:0x0010": ("SSD", "nvme"), "0x8086:0x10d3": ("networkcard", "e1000e"), "0x1b36:0x000d": ("USBcontroller", "xhci_hcd"), "0x8086:0x10c9": ("secondcard", "igb")}
+
+    def __init__(self, v, **change):
+        self.v, self.login, self.locked, self.there, self.known, self.masked = v, False, False, {}, set(), False
+        self.open_too = self.no_dock = self.forgets = self.never = self.no_keys = self.lost = self.falls = self.no_way_back = self.in_the_sleep = False
+        self.__dict__.update(change)
+        v.qmp = self.qmp
+
+    def restarted(self):
+        pass
+
+    def qmp(self, command, **a):
+        if command == "device_del":
+            return self.there.pop(a["id"], None)
+        if command == "device_add" and a["driver"] != "usb-kbd":
+            assert a["id"] not in self.there and a["bus"] not in [port for port, _ in self.there.values()], "the slot is taken"
+            own = next(driver for name, driver in self.IDS.values() if name == a["id"])
+            free = self.open_too or not self.locked or a["id"] in self.known and not self.forgets or a["id"] == "USBcontroller" and not self.no_dock or a["id"] == "secondcard" and self.in_the_sleep
+            self.there[a["id"]] = [a["bus"], own if free else "-"]
+        return None
+
+    def lets_in(self):
+        for name, d in self.there.items():
+            d[1] = next(driver for n, driver in self.IDS.values() if n == name)
+
+    def ssh(self, command):
+        if "90-lab.conf" in command:
+            self.login = True
+        if "exec systemctl suspend" in command:
+            self.ssh("loginctl lock-sessions")
+        if "loginctl lock-sessions" in command:
+            self.locked, self.known = True, set(self.there)
+        if "loginctl unlock-sessions" in command:
+            self.locked = False
+            self.lets_in() if not self.never else None
+        if "loginctl show-session" in command:
+            return 0, f"LockedHint={'yes' if self.locked else 'no'}\nClass={'user' if self.login else 'greeter'}"
+        if "mask --now" in command and "unmask" not in command and not self.no_way_back:
+            self.lets_in()
+        if ids := re.search(r"/device\) = (\S+) \]", command):
+            return 0, self.there.get(self.IDS[ids[1]][0], ["", ""])[1]
+        if "echo ${d##*/}" in command:
+            return 0, "0000:00:02.0 virtio-pci\n0000:00:1f.2 " + ("-" if self.lost and self.locked else "ahci")
+        if "QEMU USB Keyboard" in command:
+            return 0, "-" if self.no_keys else "usbhid"
+        if "/sys/class/net" in command:
+            return 0, str(2 + (self.there.get("networkcard", ["", "-"])[1] != "-"))
+        if "-p NRestarts" in command:
+            return 0, f"NRestarts={int(self.falls)}\nActiveState=active"
+        return None
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"open_too": True}, "a network card waits, a USB controller works, and what was there goes on: SSD nvme, network card e1000e"), ({"no_dock": True}, "what was there goes on: SSD nvme, network card -, USB controller -"),
+    ({"no_keys": True}, "a keyboard at that controller works: ['-']"), ({"forgets": True}, "it comes back to its slot while the screen is locked, and works: SSD -"), ({"never": True}, "once the screen is unlocked everything works: SSD nvme, network card -"),
+    ({"in_the_sleep": True}, "a card that was plugged in during the sleep waits: SSD nvme, network card e1000e, USB controller xhci_hcd, second card igb"), ({"lost": True}, "still has its driver: ['0000:00:1f.2 ahci']"),
+    ({"falls": True}, "the service did not have to be started again"), ({"no_way_back": True}, "the help's way to switch it off lets it in at once: second card -"),
+], ids=["healthy", "works while locked", "no controller of a dock", "no keyboard at it", "a known device waits", "never let in", "a sleep lets in", "a device of the PC loses its driver", "the service falls", "no way back"])
+def test_the_case_of_the_pci_devices_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    v = Dry(tmp_path)
+    v.disks = Slots(v, **change)
+    ec.a_pci_device_waits_until_the_pc_is_unlocked(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert not failed if says is None else failed and says in failed[0], failed
+    assert not list(tmp_path.glob("edge-*"))
+
+
+class CardSlot:
+    """A PC with a slot for SD cards (KI-322). "disk" is the size in MB that the kernel's disk has, if it made one."""
+
+    def __init__(self, v, **change):
+        self.v, self.login, self.locked, self.card, self.known, self.disk = v, False, False, "", set(), 0
+        self.open_too = self.forgets = self.never = self.lost_in_sleep = self.no_mount = False
+        self.__dict__.update(change)
+        v.qmp = self.qmp
+
+    def restarted(self):
+        pass
+
+    def makes_a_disk(self):
+        self.disk = 64 * int(self.card[1]) if self.card else 0
+
+    def qmp(self, command, **a):
+        if command == "blockdev-remove-medium":
+            assert self.card, "nothing is in the slot"
+            self.card, self.disk = "", 0
+        if command == "blockdev-insert-medium":
+            assert not self.card, "the slot is taken"
+            self.card = a["node-name"]
+            if self.open_too or not self.locked or self.card in self.known and not self.forgets:
+                self.makes_a_disk()
+
+    def ssh(self, command):
+        if "90-lab.conf" in command:
+            self.login = True
+        if "loginctl lock-sessions" in command:
+            self.locked, self.known = True, {self.card}
+        if "loginctl unlock-sessions" in command:
+            self.locked = False
+            self.makes_a_disk() if not self.never else None
+        if "exec systemctl suspend" in command and self.lost_in_sleep:
+            self.disk = 0
+        if "loginctl show-session" in command:
+            return 0, f"LockedHint={'yes' if self.locked else 'no'}\nClass={'user' if self.login else 'greeter'}"
+        if "/sys/block/mmcblk*" in command:
+            return 0, str(self.disk or "-" * bool(self.card))
+        if label := re.search(r"-S LABEL=lab(one|two)", command):
+            return 0, "/run/media/x ext4" if self.disk == {"one": 64, "two": 128}[label[1]] and not self.no_mount else ""
+        return None
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"open_too": True}, "with the screen locked another card gets no disk: 128"), ({"forgets": True}, "the first card comes back, and works: -"), ({"never": True}, "once the screen is unlocked the other card works: -"),
+    ({"lost_in_sleep": True}, "after a sleep the card is still there: -"), ({"no_mount": True}, "and it is mounted: no"),
+], ids=["healthy", "works while locked", "a known card waits", "never let in", "a sleep loses it", "it is not mounted"])
+def test_the_case_of_the_new_sd_card_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    monkeypatch.setattr(ec, "run", lambda *a, **kw: subprocess.CompletedProcess(a, 0, ""))                   # and no mkfs.ext4
+    v = Dry(tmp_path)
+    v.disks = CardSlot(v, **change)
+    ec.a_new_sd_card_waits_until_the_pc_is_unlocked(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert not failed if says is None else failed and says in failed[0], failed
+    assert not list(tmp_path.glob("edge-*"))
+
+
+class Remapper:
+    """input-remapper's window and its helper of root (KI-110). `writes` and `tells`: the helper opens a file of root, or another account's pipe."""
+
+    def __init__(self, **change):
+        self.writes = self.tells = self.deaf = self.not_root = self.breaks = self.saves = self.others = self.another_line = self.names = self.waits = self.no_display = self.far = False
+        self.behind, self.tried = "", 0
+        self.__dict__.update(change)
+
+    def ssh(self, command):
+        if "xmodmap.json" in command:
+            self.names = True
+            return 0, f"xmodmap: {0 if self.no_display else 248}\nnames: 700"
+        if "--symbol-names" in command:
+            return 0, "KEY_A\nKEY_B" if self.others else "Error executing command as another user: Not authorized\n\nThis incident has been reported."
+        if "49-tgos-ask-first.rules" in command:
+            return 0, (REPO / "image/files/usr/share/polkit-1/rules.d/49-tgos-ask-first.rules").read_text()
+        if "-u polkit.service" in command:
+            return 0, f"Started\nlab: local={'false' if self.far else 'true'} /usr/bin/input-remapper-control --command start-reader-service{' --more' if self.another_line else ' -d'}\nlab: local=true /usr/bin/input-remapper-control --symbol-names"
+        if "lab2" in command:
+            assert "pkill -f input" not in command, "ends the shell that runs it, too"
+        if link := re.search(r"ln -s (/\S+) ", command):
+            self.behind, self.tried = link[1], self.tried + 1
+            return 0, "Waiting for pipes to be created by the GUI" if self.waits else f'PermissionError: "/run/user/1000/input-remapper/reader-resultsw" is not a pipe of tgos ({self.tried})'
+        if "get_pipe_paths" in command:
+            return 0, "/run/user/1000/input-remapper"
+        if "'groups'" in command:
+            return 0, "" if self.deaf or self.breaks and self.tried else "received {'type': 'groups', 'message': '[{\"key\": \"QEMU QEMU USB Keyboard\"}]'}"
+        if "ps -eo" in command:
+            return 0, f"{'tgos' if self.not_root else 'root'} /usr/bin/python3 /usr/bin/input-remapper-reader-service"
+        if "sudo cat /etc/lab-file" in command:
+            return 0, "[1798021395, {\"type\": \"status\"}]" if self.writes or self.saves and self.names else "a file that only root may change"
+        if "/run/lab-heard" in command and "exec 3" not in command:
+            return 0, "[1798021395, {\"type\": \"status\"}]" if self.tells else ""
+        return None
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"deaf": True}, "the window gets the list of keyboards"), ({"not_root": True}, "the helper runs as root"), ({"writes": True}, "finds a file of root there"), ({"tells": True}, "another account's pipe"), ({"waits": True}, "says so"),
+    ({"breaks": True}, "afterwards the window works again"), ({"saves": True}, "where they are saved"), ({"no_display": True}, "root can ask `xmodmap`"), ({"others": True}, "no other command"),
+    ({"another_line": True}, "TGOS's rule lets"), ({"far": True}, "TGOS's rule lets"),
+], ids=["healthy", "no list", "not root", "writes to the file", "writes to the other pipe", "looks at nothing", "does not come back", "saves the names", "no names", "other commands", "another command line", "not at the screen"])
+def test_the_case_of_input_remappers_helper_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    v = Dry(tmp_path)
+    v.disks = Remapper(**change)
+    ec.input_remappers_window_and_its_helper_of_root(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert not failed if says is None else failed and says in failed[0], failed
+
+
+class Homebrew:
+    """A PC with Homebrew's folder (KI-324). "lets" holds who else runs `brew` out of it, and when."""
+
+    def __init__(self, v, *lets, no_brew=False, sudo=False, silent=False, as_before=False, by_root=False):
+        self.v, self.lets, self.no_brew, self.sudo, self.silent, self.as_before, self.by_root, self.starts = v, lets, no_brew, sudo, silent, as_before, by_root, 0
+
+    def restarted(self):
+        self.starts += 1
+
+    def ssh(self, command):
+        if "brew --version" in command:
+            return 0, "" if self.no_brew else "Welcome\n/home/linuxbrew/.linuxbrew/bin/brew\nHomebrew 7.0.21"
+        if command in ("id -u", "id -u lab2"):
+            return 0, "1001" if "lab2" in command else "1000"
+        if "uupd config-dump" in command:
+            return 0, "\n\nfalse\nuupd: updated\n1000 /usr/bin/pkexec" if self.as_before else "tgos-homebrew-update.service\ntgos-homebrew-update.service\ntrue\nuupd: updated"
+        if "start tgos-homebrew-update.service" in command:
+            return 0, f"\n{0 if self.by_root else 1000} /usr/bin/bash /usr/libexec/tgos/tgos-homebrew-update"
+        if "sudo lab-of-homebrew" in command:
+            return 0, "0 sudo lab-of-homebrew" if self.sudo else "sudo: lab-of-homebrew: command not found"
+        if "cat /run/lab-who" in command:
+            assert ("truncate" in command) == (self.starts == 0), "a new start empties it, and what is in it then counts"
+            when = "sudo" if "sudo -i " in command else "lab2" if "-iu lab2" in command else "own" if "bash -lic" in command else "desktop"
+            return 0, "\n".join([""] + ([] if self.silent else ["1000 bash -c"]) + [f"{n} sh /usr/share/plasmalogin/scripts/wayland-session" for w, n in self.lets if w == when])
+        return None
+
+
+@pytest.mark.parametrize("lets, change, says", [
+    ((), {}, None), ((), {"no_brew": True}, "its owner has Homebrew"), ((), {"silent": True}, "is seen to run"), ((("sudo", 0),), {}, "a shell of root"), ((), {"sudo": True}, "`sudo` does not look"),
+    ((), {"as_before": True}, "the update of the system"), ((), {"by_root": True}, "which works as the owner"), ((("lab2", 1001),), {}, "one of another account"), ((("desktop", 1001),), {}, "ran nothing out of the folder"),
+], ids=["healthy", "no Homebrew", "the stand-in says nothing", "root", "sudo", "uupd does it", "as root", "a second account", "the second one's desktop"])
+def test_the_case_of_homebrews_folder_sees_what_is_wrong(lets, change, says, tmp_path, monkeypatch):
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    v = Dry(tmp_path)
+    v.disks = Homebrew(v, *lets, **change)
+    ec.homebrews_folder_is_run_only_for_its_owner(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert not failed if says is None else len(failed) == 1 and says in failed[0], failed
+
+
+class VirtualDisplay:
+    """A PC that gives a stream a display of its own (KI-347)."""
+
+    def __init__(self, **change):
+        self.on = False
+        self.no_display = self.both = self.reached = self.stays = self.not_told = self.dead = self.deaf = self.not_alone = False
+        self.__dict__.update(change)
+
+    def restarted(self):
+        pass
+
+    def ssh(self, command):
+        if "loginctl show-session" in command:
+            return 0, "LockedHint=no\nClass=user"
+        if "kscreen-doctor" in command:
+            return 0, "\n".join([f"Virtual-1 {'true' if self.both or not self.on else 'false'}"] + ["Virtual-sunshine-vmon null"] * (self.on and not self.no_display))
+        if "sunshine-start-vmon" in command:
+            self.on = True
+        if "sunshine-stop-vmon" in command:
+            self.on = self.stays
+        if "output_name" in command:
+            return 0, "1" if self.not_told else f"{int(not self.dead)}\noutput_name = Virtual-sunshine-vmon"
+        if "/ns/net" in command:
+            return 0, ("" if self.not_alone else "alone\n") + ("0" if self.deaf or self.dead else "2")
+        if "/dev/tcp/" in command:
+            return 0, "at 10.0.2.15\nRFBLISTEN 0 32 0.0.0.0:5905 0.0.0.0:*" if self.reached else "at 10.0.2.15\nbash: connect: Connection refused"
+        if "pgrep -c -x krfb-virtualmon" in command:
+            return 0, str(int(self.on))
+        return None
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"no_display": True}, "the stream has a display of its own"), ({"both": True}, "the stream has a display of its own"), ({"not_told": True}, "Sunshine is told"), ({"dead": True}, "the program runs"), ({"deaf": True}, "it listens in a network of its own: ['alone', '0']"),
+    ({"not_alone": True}, "it listens in a network of its own: ['2']"), ({"reached": True}, "nobody can reach it over the network: at 10"),
+    ({"stays": True}, "the stream ends"),
+], ids=["healthy", "no display", "the others stay on", "Sunshine is not told", "it has died", "it does not listen", "the PC's network", "on the network", "it does not end"])
+def test_the_case_of_the_virtual_display_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    v = Dry(tmp_path)
+    v.disks = VirtualDisplay(**change)
+    ec.a_virtual_display_is_not_on_the_network(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert not failed if says is None else failed and says in failed[0], failed
+
+
+class SteamCard:
+    """A PC with one SD card that is formatted, taken out and put in again, and what the base's program makes on it (KI-345)."""
+
+    def __init__(self, v, **change):
+        self.v, self.login, self.inside, self.fs, self.on, self.made, self.game, self.option, self.joined, self.prefix = v, False, False, "", False, False, False, False, False, False
+        self.no_btrfs = self.no_mount = self.no_folders = self.of_root = self.read_only = self.lost = self.no_join = self.stays = self.folder_stays = self.refused = False
+        self.__dict__.update(change)
+        v.qmp = self.qmp
+
+    def restarted(self):
+        pass
+
+    def qmp(self, command, **a):
+        assert self.inside == (command == "blockdev-remove-medium") and a["id"] == "card"
+        self.inside = not self.inside
+        self.on = self.inside and bool(self.fs) and not self.no_mount
+        self.made = self.made or self.on and self.fs == "btrfs" and not self.no_folders
+        self.joined = self.on and self.fs == "vfat" and self.option and not self.no_join or self.joined and self.stays
+
+    def ssh(self, command):
+        if "90-lab.conf" in command:
+            self.login = True
+        if "umount /dev/mmcblk0" in command:
+            self.on = False
+        if "mkfs.btrfs" in command:
+            assert self.inside and not self.on
+            self.fs = "" if self.no_btrfs else "btrfs"
+            return 0, self.fs
+        if "mkfs.vfat" in command:
+            assert self.inside and not self.on and "BIND_MOUNT" in command
+            self.fs, self.option = "vfat", True
+        if "loginctl show-session" in command:
+            return 0, f"LockedHint=no\nClass={'user' if self.login else 'greeter'}"
+        if "findmnt -nro TARGET -S LABEL=LABFAT" in command and "$at" not in command:
+            return 0, "/run/media/tgos/LABFAT" if self.folder_stays else ""
+        if label := re.search(r"-S LABEL=(\w+)", command):
+            return 0, "/run/media/tgos/" + label[1] if self.on and {"labbtrfs": "btrfs", "LABFAT": "vfat"}[label[1]] == self.fs else ""
+        if "stat -c '%n %i %u'" in command:
+            who = 0 if self.of_root else 1000
+            return 0, f"steamapps/downloading 256 {who}\nsteamapps/temp 256 {who}\nsteamapps {who}\n2" if self.made else "0"
+        if "echo game" in command:
+            self.game = self.made and not self.read_only
+            return 0, "written" if self.game else "Permission denied"
+        if "downloading/half" in command:
+            return 0, "game" if self.game and not self.lost else ""
+        if "echo prefix" in command:
+            self.prefix = True
+            return 0, "prefix\n1000" if self.joined else "1000"
+        if "steamos-automount.sh remove ${part" in command:
+            self.joined = self.joined and self.stays
+            return 0, f"{int(self.joined)}\nvfat\nprefix"
+        if "grep -E" in command and "folders on" in command:
+            return 0, "Steam's folders on /run/media/tgos/labbtrfs: no" if self.refused else ""
+        return None
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"no_btrfs": True}, "an empty card is given btrfs"), ({"no_mount": True}, "it is put in again, and is mounted: no"), ({"no_folders": True}, "Steam's two folders are subvolumes"), ({"of_root": True}, "Steam's two folders are subvolumes"),
+    ({"read_only": True}, "the person writes there: Permission denied"), ({"lost": True}, "what lay there is still there"), ({"no_join": True}, "Proton's folder in the home shows up"), ({"stays": True}, "Proton's folder is taken off it"), ({"folder_stays": True}, "the card is pulled out, and its folder goes: /run"),
+    ({"refused": True}, "the program refused nothing and did not fail: Steam's folders on"),
+], ids=["healthy", "no btrfs", "not mounted", "no folders", "folders of root", "read-only", "lost", "no Proton folder", "a mount stays", "its folder stays", "refused"])
+def test_the_case_of_steams_folders_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    v = Dry(tmp_path)
+    v.disks = SteamCard(v, **change)
+    ec.steams_folders_are_made_on_an_sd_card(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert not failed if says is None else failed and says in failed[0], failed
+    assert not list(tmp_path.glob("edge-*"))
+
+
+class NewKeyboard:
+    """A PC that names a keyboard which came while it was locked (KI-349)."""
+
+    def __init__(self, v, **change):
+        self.v, self.locked, self.here, self.seen, self.said = v, False, {"HOUSE"}, {"HOUSE"}, 0
+        self.silent = self.at_once = self.always = self.twice = self.by_port = self.mouse = self.file = self.gone = False
+        self.__dict__.update(change)
+        v.qmp = self.qmp
+
+    def restarted(self):
+        self.said += self.always
+
+    def qmp(self, what, **more):
+        if what == "device_add" and more["driver"] == "usb-kbd":
+            self.here.add(more["serial"] + ("2" if self.by_port and more["serial"] == "HOUSE" else ""))
+            self.said += self.at_once
+        elif what == "device_del":
+            self.here.discard("HOUSE")
+
+    def ssh(self, command):
+        if "loginctl lock-sessions" in command:
+            self.locked = True
+        elif "loginctl unlock-sessions" in command:
+            self.locked = False
+            self.said += 0 if self.silent or self.at_once else (1 + self.twice) * len(self.here - self.seen)
+            self.seen |= self.here
+        elif "loginctl show-session" in command:
+            return 0, f"LockedHint={'yes' if self.locked else 'no'}\nClass=user"
+        elif "It calls itself" in command:
+            return 0, "\n".join(['It calls itself "QEMU USB Keyboard"' + ', and there is "QEMU USB Mouse"' * self.mouse + ". If that was you"] * self.said)
+        elif "/run/tgos-devices/keyboards" in command:
+            return 0, "QEMU USB Keyboard" if self.file else "cat: /run/tgos-devices/keyboards: No such file or directory"
+        elif "grep -lx HOUSE" in command:
+            return 0, "" if self.gone else "1-2"
+        return None
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"silent": True}, "after the unlocking a message names the new keyboard, once"), ({"at_once": True}, "nothing is said while the screen is locked"),
+    ({"always": True}, "nothing is said about the keyboard that is there from the start"), ({"twice": True}, "after the unlocking a message names the new keyboard, once"), ({"by_port": True}, "the keyboard of the PC comes back at another port"),
+    ({"mouse": True}, "after the unlocking a message names the new keyboard, once"), ({"file": True}, "nothing is said about the keyboard that is there from the start"), ({"gone": True}, "the keyboard of the PC comes back at another port ()"),
+], ids=["healthy", "it says nothing", "it says it too early", "it names every keyboard", "it says it twice", "it goes by the port", "it names the mouse too", "it named one at the login", "the keyboard does not come back"])
+def test_the_case_of_the_new_keyboard_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    v = Dry(tmp_path)
+    v.disks = NewKeyboard(v, **change)
+    ec.a_keyboard_at_a_locked_pc_is_named_after_the_unlocking(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert not failed if says is None else failed and says in failed[0], failed
+
+
+class UsbReader:
+    """A PC with a card reader at USB (KI-323). "seen" is the size in MB that the kernel knows, and "mounted" the card whose folder is there."""
+
+    def __init__(self, v, **change):
+        self.v, self.login, self.locked, self.card, self.tray, self.seen, self.reads, self.mounted, self.files = v, False, False, "", False, 0, 0, "", 0
+        self.disc_forgotten = self.asks_a_drive = self.asks = self.sleeps = self.never = self.no_mount = self.only_reads = self.folder_stays = self.writes = self.asks_an_empty_one = False
+        self.__dict__.update(change)
+        v.qmp = self.qmp
+
+    def restarted(self):
+        pass
+
+    def looks(self):
+        size = 64 * int(self.card[1]) if self.card and not self.tray else 0
+        self.reads += size not in (0, self.seen)
+        self.seen = size
+        if not size and not self.folder_stays:
+            self.mounted = ""
+
+    def qmp(self, command, **a):
+        assert a["id"] == "reader"
+        if command == "blockdev-open-tray":
+            self.tray = True
+        else:
+            assert self.tray, "the tray is closed"
+        if command == "blockdev-remove-medium":
+            self.card = ""
+        if command == "blockdev-insert-medium":
+            assert not self.card, "a card is in it"
+            self.card = a["node-name"]
+            if self.locked and self.writes:
+                (self.v.dir / "edge-labtwo.raw").write_bytes(b"x")
+        if command == "blockdev-close-tray":
+            self.tray = False
+        if self.asks or not self.locked or self.seen and not self.sleeps or self.asks_an_empty_one and not self.mounted and self.card == "c1":
+            self.looks()
+        elif self.only_reads:
+            self.reads += 1
+
+    def ssh(self, command):
+        if "90-lab.conf" in command:
+            self.login = True
+        if "loginctl lock-sessions" in command:
+            self.locked = True
+        if "loginctl unlock-sessions" in command:
+            self.locked = False
+            self.looks() if not self.never else None
+        if "loginctl show-session" in command:
+            return 0, f"LockedHint={'yes' if self.locked else 'no'}\nClass={'user' if self.login else 'greeter'}"
+        if "/sys/block/sd*" in command:
+            return 0, f"{self.seen} MB, {self.reads} reads"
+        if "/sys/block/sr*" in command:
+            return 0, "1999:0 1999:1" if self.locked and self.asks_a_drive else "-1:0 1999:1" if self.locked and not self.disc_forgotten else "-1:0 -1:1"
+        if label := re.search(r"udisksctl mount -b /dev/disk/by-label/lab(one|two)", command):
+            self.mounted = {64: "c1", 128: "c2"}.get(self.seen, "") if not self.no_mount else ""
+            return 0, f"Mounted /dev/sdb at /run/media/root/lab{label[1]}" if self.mounted == {"one": "c1", "two": "c2"}[label[1]] else "Error"
+        if "labone/after" in command:
+            return 0, str(16 << 20) if self.mounted == "c1" else ""
+        if "ls -A /run/media/root/labtwo" in command:
+            return 0, "lost+found "
+        if "sudo umount" in command:
+            self.mounted = ""
+        if "findmnt -nro TARGET /run/media/root/labone" in command:
+            return 0, "/run/media/root/labone" if self.mounted == "c1" else ""
+        return None
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"asks": True}, "with the screen locked the kernel reads nothing of another card: 128 MB, 2 reads, before 0 MB, 1 reads"), ({"only_reads": True}, "the kernel reads nothing of another card: 0 MB"),
+    ({"sleeps": True}, "it is taken out, and the kernel knows it: 64 MB"), ({"folder_stays": True}, "its folder is gone: /run/media/root/labone"), ({"writes": True}, "nothing was written to it"),
+    ({"never": True}, "once the screen is unlocked the kernel sees it: 0 MB"), ({"no_mount": True}, "and it can be mounted: Error"), ({"disc_forgotten": True}, "is asked every two seconds, and the empty one not: -1:0 -1:1"), ({"asks_a_drive": True}, "is asked every two seconds, and the empty one not: 1999:0 1999:1"), ({"asks_an_empty_one": True}, "the screen was locked with an empty reader: the kernel reads nothing of a new card: 64 MB"),
+], ids=["healthy", "asked while locked", "read while locked", "the card in use is not asked for", "the folder stays", "something writes to it", "never asked again", "it is not mounted", "a disc is not asked for", "an empty DVD drive is asked", "an empty one is asked"])
+def test_the_case_of_the_usb_card_reader_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    monkeypatch.setattr(ec, "run", lambda *a, **kw: subprocess.CompletedProcess(a, 0, ""))                   # and no mkfs.ext4
+    v = Dry(tmp_path)
+    v.disks = UsbReader(v, **change)
+    ec.a_card_in_a_usb_reader_waits_until_the_pc_is_unlocked(v)
     v.r.file.flush()
     failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
     assert not failed if says is None else failed and says in failed[0], failed

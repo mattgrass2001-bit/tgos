@@ -1,0 +1,8 @@
+# Only after tgos-devices-while-locked.service has failed for good (D-273, D-274).
+[Unit]
+Description=Let devices in that waited for the PC to be unlocked
+Documentation=file:///usr/libexec/tgos/tgos-devices-while-locked
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/tgos/tgos-devices-while-locked release

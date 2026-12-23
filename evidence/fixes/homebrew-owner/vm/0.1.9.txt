@@ -1,0 +1,22 @@
+homebrews-folder-is-run-only-for-its-owner: cases KI-324. VIRTUAL. 2026-12-23 12:45:02Z, seed 1798029864, b00027b717dfe4204a30811bc5e6df0d365c6e55
+1000 /home/linuxbrew
+1000 /home/linuxbrew/.linuxbrew
+1000 /home/linuxbrew/.linuxbrew/bin/brew
+1000
++++ ok: its owner has Homebrew in a new terminal: Bluesky https://bluesky.bazzite.gg/                                     
+/home/linuxbrew/.linuxbrew/bin/brew
+Homebrew 7.0.19
++++ ok: what lies there is seen to run, for its owner: {'1000': '1000 fish -ic true'}
++++ FAILED: a shell of root runs nothing out of it: 0 fish -ic true
++++ FAILED: and `sudo` does not look for programs there: 0 sudo lab-of-homebrew
++++ FAILED: nor does one of another account: 1001 fish -ic true
++++ FAILED: the update of the system runs nothing out of it, and has another service do that afterwards: false
+uupd: Updating Brew (CLI Apps) Step: [1/2] ... done! [0 in 219ms]
+uupd: Updating                             ...  ???  ║▒█▒░░░░░░░░░░░░░░░░░░░░║ [0 in 157µs]
+uupd: INFO: Updates Completed Successfully 
+1000 uupd
++++ FAILED: which works as the owner: {} Result=success
++++ ok: the second account's desktop has started
++++ FAILED: and ran nothing out of the folder: {'1001': '1001 /bin/bash --login /etc/plasmalogin/wayland-session /usr/libexec/plasma-dbus-run-session-if-needed /usr/bin/startplasma-wayland'}
++++ ok: tgos status: exit 3
+RESULT: FAIL (4 checks passed, 6 failed)

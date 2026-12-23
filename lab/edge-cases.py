@@ -2268,7 +2268,7 @@ def a_card_waits_until_the_pc_is_unlocked(v: Edge):
     at = mounted("labcard", 60)
     v.r.check(at.endswith("ext4"), f"and the SD card is mounted: {at or 'no'}")
 
-    v.out("sudo systemctl stop tgos-usb-while-locked.service 2>/dev/null; true")      # it would keep the disk from the kernel altogether: this is about what comes after it
+    v.out("sudo systemctl stop tgos-devices-while-locked.service 2>/dev/null; true")      # it would keep the disk from the kernel altogether: this is about what comes after it
     plug()
     at = mounted("steamgames", 60)
     v.r.check(at.endswith("ext4"), f"with the screen open a disk with games is mounted as before: {at or 'no'}")
@@ -2320,7 +2320,7 @@ def a_usb_device_waits_until_the_pc_is_unlocked(v: Edge):
         with disk.open("wb") as f:
             f.truncate(16 << 20)
     v.start("-device qemu-xhci,id=xhci,p2=8,p3=8 -audiodev none,id=mute " + " ".join(f"-blockdev driver=raw,node-name=usb{n},file.driver=file,file.filename={disk}" for n, disk in enumerate(disks, 1)))
-    service = "tgos-usb-while-locked.service"
+    service = "tgos-devices-while-locked.service"
     kinds = {"disk 1": ("usb-storage", 1, "LAB1", {"drive": "usb1", "serial": "LAB1"}), "disk 2": ("usb-storage", 2, "LAB2", {"drive": "usb2", "serial": "LAB2"}),
              "changed disk 2": ("usb-storage", 2, "LAB3", {"drive": "usb2", "serial": "LAB3"}), "card reader": ("usb-ccid", 6, "QEMU USB CCID", {}), "phone": ("usb-ccid", 8, "QEMU USB CCID", {}), "sound card": ("usb-audio", 3, "QEMU USB Audio", {"audiodev": "mute"}), "keyboard": ("usb-kbd", 4, "QEMU USB Keyboard", {})}      # QEMU's name, the port, the device's own name
 
@@ -2340,7 +2340,7 @@ def a_usb_device_waits_until_the_pc_is_unlocked(v: Edge):
     v.out("sudo systemctl unmask plasmalogin.service")
     v.restart()
     v.r.check(v.ssh(OPENS.format("plasmalogin", "plasma-login-greeter"))[0] == 0 and shown(v) == "Class=greeter LockedHint=no", f"the login screen is open: {shown(v)}")
-    v.out("for i in $(seq 60); do journalctl -b -u tgos-usb-while-locked.service --no-pager -o cat | grep -q 'New USB devices wait' && break; sleep 2; done")   # a minute after its start
+    v.out("for i in $(seq 60); do journalctl -b -u tgos-devices-while-locked.service --no-pager -o cat | grep -q 'New devices wait' && break; sleep 2; done")   # a minute after its start
     plug("disk 2")
     plug("keyboard")
     wait(8)
@@ -2443,10 +2443,10 @@ sudo udevadm control --reload; sudo systemd-run -q --unit=lab-phone /usr/bin/pyt
     elsewhere(5, "locked again, the sound card at another port waits")
     v.r.check(sorted(v.out(dies + stands).split()) == ["ActiveState=active", "NRestarts=1"], "the program dies, and systemd starts it again")
     check({"sound card": ""}, "and the sound card still waits")
-    said = v.out(dies * 6 + f"systemctl is-failed {service}; systemctl show tgos-usb-release.service -p Result").split()
+    said = v.out(dies * 6 + f"systemctl is-failed {service}; systemctl show tgos-devices-release.service -p Result").split()
     v.r.check(said == ["failed", "Result=success"], f"it dies again and again, and systemd gives up: {said}")
     check({"sound card": "snd-usb-audio"}, "then whatever waits is let in")
-    v.out(f"sudo systemctl reset-failed {service}; sudo systemctl start {service}; for i in $(seq 60); do journalctl -b -S -90s -u {service} --no-pager -o cat | tail -1 | grep -q 'New USB devices wait' && break; sleep 2; done")
+    v.out(f"sudo systemctl reset-failed {service}; sudo systemctl start {service}; for i in $(seq 60); do journalctl -b -S -90s -u {service} --no-pager -o cat | tail -1 | grep -q 'New devices wait' && break; sleep 2; done")
     elsewhere(7, "started again, after its minute, the sound card at a third port waits")
     v.out(f"sudo systemctl mask --now {service} 2>&1; true")
     check({"sound card": "snd-usb-audio"}, "the help's way to switch it off lets it in at once")
@@ -2456,6 +2456,447 @@ sudo udevadm control --reload; sudo systemd-run -q --unit=lab-phone /usr/bin/pyt
     v.off()
     for disk in disks:
         disk.unlink()
+    v.start()
+
+
+@case("KI-322", 15)
+def a_new_sd_card_waits_until_the_pc_is_unlocked(v: Edge):
+    """An SD card that is put into the PC's slot while the screen is locked: the kernel makes no disk of it, so it reads nothing (D-275). The one that was there when the screen was locked works again. When somebody unlocks the PC the
+    new one works, and is mounted."""
+    v.off()
+    cards = {"card 1": v.dir / "edge-labone.raw", "card 2": v.dir / "edge-labtwo.raw"}
+    for n, (name, path) in enumerate(cards.items(), 1):                           # the size is all that tells QEMU's cards apart
+        with path.open("wb") as f:
+            f.truncate(n * (64 << 20))
+        run("mkfs.ext4", "-q", "-F", "-L", path.stem.removeprefix("edge-"), path, check=True)
+    v.start("-device sdhci-pci -drive if=none,id=slot -device sd-card,id=card,drive=slot " + " ".join(f"-blockdev driver=raw,node-name=c{n},file.driver=file,file.filename={path}" for n, path in enumerate(cards.values(), 1)))
+
+    def put_in(name: str) -> None:
+        v.qmp("blockdev-insert-medium", id="card", **{"node-name": f"c{name[-1]}"})
+
+    def take_out() -> None:
+        v.qmp("blockdev-remove-medium", id="card")
+
+    def slot(wanted: str, seconds: int = 20) -> str:
+        """The size in MB of the disk in the slot, "-" for a card without a disk, or nothing."""
+        return v.out(f"for i in $(seq {seconds}); do said=$(ls /sys/bus/mmc/devices | grep -q . && echo -); for d in /sys/block/mmcblk*; do [ -e $d/size ] && said=$(($(cat $d/size) / 2048)); done; "
+                     f"[ \"$said\" = '{wanted}' ] && break; sleep 1; done; echo $said").strip()
+
+    def check(wanted: str, says: str) -> None:
+        got = slot(wanted)
+        v.r.check(got == wanted, f"{says}: {got or 'nothing'}")
+    mounted = lambda label: v.out(f"for i in $(seq 40); do at=$(findmnt -nro TARGET,FSTYPE -S LABEL={label}) && break; sleep 1; done; echo \"$at\"").strip()
+    v.out("sudo systemctl unmask plasmalogin.service")
+    v.out("printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
+    v.restart()
+    v.r.check(v.ssh("for i in $(seq 180); do pgrep -u $USER -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0 and shown(v) == "Class=user LockedHint=no", f"somebody has logged in: {shown(v)}")
+    put_in("card 1")
+    check("64", "with the screen open a card works")
+    v.r.check((at := mounted("labone")).endswith("ext4"), f"and it is mounted: {at or 'no'}")
+    screen(v, "lock-sessions", "Class=user LockedHint=yes")
+    wait(3)
+    check("64", "with the screen locked it goes on")
+    v.out("sudo umount /dev/disk/by-label/labone; true")
+    take_out()
+    check("", "it is taken out")
+    put_in("card 2")
+    wait(5)
+    check("-", "with the screen locked another card gets no disk")
+    take_out()
+    check("", "it is taken out")
+    put_in("card 1")
+    check("64", "the first card comes back, and works")
+    take_out()
+    check("", "it is taken out")
+    put_in("card 2")
+    wait(5)
+    screen(v, "unlock-sessions", "Class=user LockedHint=no")
+    check("128", "once the screen is unlocked the other card works")
+    v.r.check((at := mounted("labtwo")).endswith("ext4"), f"and it is mounted: {at or 'no'}")
+    v.r.check(v.sleep(10), "the PC slept")
+    check("128", "after a sleep the card is still there")
+    v.r.check((at := mounted("labtwo")).endswith("ext4"), f"and mounted: {at or 'no'}")
+    v.r.say(v.out("journalctl -b -u tgos-devices-while-locked.service --no-pager -o cat | tail -12"))
+    v.verdict()
+    v.off()
+    for path in cards.values():
+        path.unlink()
+    v.start()
+
+
+@case("KI-110", 20)
+def input_remappers_window_and_its_helper_of_root(v: Edge):
+    """input-remapper's window has a helper of root read the keyboards and mice, and talks to it through pipes in a folder of the person. The window still gets the list of devices. When something else than the window's pipes lies in
+    that folder, the helper leaves it alone (D-277): a file that only root may change, and a pipe of another account. It does not save the names of the keys, either. `pkexec` has root run no other command of `input-remapper-control`."""
+    v.out("sudo systemctl unmask plasmalogin.service; printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf; "
+          "echo 'polkit.addRule(function(action, subject) { var line = action.lookup(\"command_line\"); if (action.id != \"inputremapper\") return; polkit.log(\"lab: local=\" + subject.local + \" \" + line); if (/ start-/.test(line)) return polkit.Result.YES; });' "
+          "| sudo tee /etc/polkit-1/rules.d/10-lab.rules; sudo mkdir -p /etc/systemd/system/polkit.service.d; "
+          "printf '[Service]\nExecStart=\nExecStart=/usr/lib/polkit-1/polkitd\n' | sudo tee /etc/systemd/system/polkit.service.d/90-lab.conf")                  # with --no-debug, as it is started otherwise, it says nothing
+    v.restart()
+    v.r.check(v.ssh("for i in $(seq 180); do pgrep -u $USER -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0, f"somebody has logged in: {shown(v)}")
+    folder = v.out("python3 -B -c 'import os; from inputremapper.gui.reader_service import ReaderService as r; print(os.path.dirname(r.get_pipe_paths()[0]))' 2>/dev/null").strip().splitlines()[-1]
+    v.out("systemd-run --user --quiet --collect --unit=lab-remap -E PYTHONUNBUFFERED=1 input-remapper-gtk -d")
+    got = v.out("for i in $(seq 60); do journalctl --user -b -o cat --no-pager -u lab-remap.service | grep -m1 -o \"received .*'type': 'groups'.*\" && break; sleep 1; done").strip()
+    v.r.check("QEMU" in got or "keyboard" in got.lower(), f"the window gets the list of keyboards and mice from its helper: {got[:300] or v.out('journalctl --user -b -o cat --no-pager -u lab-remap.service | tail -5')}")
+    v.r.check((said := v.out("ps -eo user=,args= | grep '[i]nput-remapper-reader-service' | grep -v -e pkexec -e 'sh -c'").strip()).startswith("root"), f"the helper runs as root: {said[:200]}")
+    v.r.say(v.out(f"ls -ld '{folder}'; ls -l '{folder}'"))
+    v.out("systemctl --user stop lab-remap.service; sudo pkill -f '[i]nput-remapper-reader-service'; sleep 2; echo 'a file that only root may change' | sudo tee /etc/lab-file; sudo chmod 600 /etc/lab-file; touch lab-empty; "
+          "sudo useradd lab2; sudo mkfifo -m 666 /run/lab-pipe; sudo chown lab2 /run/lab-pipe")
+
+    def instead(behind: str) -> str:
+        """The last line that the helper writes when this lies in the folder in place of the window's pipes."""
+        return v.out(f"rm -rf '{folder}'; mkdir -p '{folder}'; for n in results commands; do ln -s $PWD/lab-empty '{folder}'/reader-${{n}}r; ln -s {behind} '{folder}'/reader-${{n}}w; done; "
+                     "sudo env USER=root PKEXEC_UID=$(id -u) timeout 10 input-remapper-reader-service 2>&1 | grep -v '^ ' | tail -1").strip()
+    said = instead("/etc/lab-file")
+    v.r.check((text := v.out("sudo cat /etc/lab-file").strip()) == "a file that only root may change" and "is not a pipe of" in said, f"the helper finds a file of root there, says so, and does not write to it: {text[:120]} ({said[-200:]})")
+    v.out("sudo bash -c 'exec 3<>/run/lab-pipe; timeout 25 cat <&3 > /run/lab-heard' >/dev/null 2>&1 &")
+    said = instead("/run/lab-pipe")
+    v.r.check((text := v.out("sleep 1; sudo cat /run/lab-heard").strip()) == "" and "is not a pipe of" in said, f"it finds another account's pipe there, says so, and tells it nothing: {text[:120] or 'nothing'} ({said[-200:]})")
+    root = "sudo env USER=root PKEXEC_UID=$(id -u) $(systemctl --user show-environment | grep -E '^(DISPLAY|XAUTHORITY)=')"
+    said = v.out("mkdir -p .config/input-remapper-2; rm -f .config/input-remapper-2/xmodmap.json; ln -s /etc/lab-file .config/input-remapper-2/xmodmap.json; echo 'a file that only root may change' | sudo tee /etc/lab-file >/dev/null; "
+                 f"echo \"xmodmap: $({root} xmodmap -pke 2>&1 | grep -c ' = [^ ]')\"; "
+                 f"{root} python3 -B -c 'import sys; sys.argv[0] = \"/usr/bin/input-remapper-reader-service\"; "
+                 "from inputremapper.configs.keyboard_layout import keyboard_layout as k; print(\"names:\", len(list(k.list_names())))' 2>&1 | tail -1; rm .config/input-remapper-2/xmodmap.json").strip()
+    v.r.check(all(int((re.findall(rf"^{what}: (\d+)$", said, re.M) or [0])[0]) > 100 for what in ("xmodmap", "names")), f"root can ask `xmodmap` for the names of the keys: {said[-200:]}")
+    v.r.check((text := v.out("sudo cat /etc/lab-file").strip()) == "a file that only root may change", f"nor does it write to one that lies where they are saved: {text[:120]}")
+    said = v.out("systemd-run --user --quiet --pipe --wait timeout 15 pkexec input-remapper-control --symbol-names 2>&1").strip()
+    v.r.check("Not authorized" in said, f"root runs no other command of it for the person: {said[:300]}")
+    rule = re.search(r"var asked = /(.+)/\.test\(", v.out("cat /usr/share/polkit-1/rules.d/49-tgos-ask-first.rules"))
+    lines = re.findall(r"lab: local=(\w+) (.+)", v.out("journalctl -b -o cat --no-pager -u polkit.service"))
+    v.r.check(bool(rule) and any(local == "true" and re.search(rule[1], line) for local, line in lines), f"TGOS's rule lets the command of the window through: {lines[:3]} ({rule[1] if rule else 'there is no such rule'})")
+    v.out(f"rm -rf '{folder}'; sudo rm -f /etc/lab-file; systemd-run --user --quiet --collect --unit=lab-remap2 -E PYTHONUNBUFFERED=1 input-remapper-gtk -d")
+    got = v.out("for i in $(seq 60); do journalctl --user -b -o cat --no-pager -u lab-remap2.service | grep -m1 -o \"received .*'type': 'groups'.*\" && break; sleep 1; done").strip()
+    v.r.check("groups" in got, f"afterwards the window works again: {got[:120] or 'no'}")
+    v.verdict()
+
+
+
+@case("KI-324", 15)
+def homebrews_folder_is_run_only_for_its_owner(v: Edge):
+    """Homebrew's folder belongs to the first account. A shell runs `brew` out of it for that account alone (D-278): not for root, not for a second account, and not when the second one's desktop starts. The daily update, which is root, leaves it to a service that works as the
+    owner (D-279)."""
+    folder = "/home/linuxbrew/.linuxbrew"
+    # The lab's disk is made without the unit that unpacks Homebrew at the very first start (lab/cloud/install-disk.sh).
+    v.out("sudo systemctl unmask brew-setup.service; sudo systemctl start brew-setup.service")
+    v.r.say(v.out(f"for i in $(seq 60); do [ -e /etc/.linuxbrew ] && break; sleep 2; done; stat -c '%u %n' /home/linuxbrew {folder} {folder}/bin/brew; id -u"))
+    said = v.out(f"[ -O {folder} ] && bash -lic 'command -v brew && brew --version' 2>&1").strip()
+    v.r.check(bool(re.search(rf"^{folder}/bin/brew$", said, re.M) and re.search(r"^Homebrew \d", said, re.M)), f"its owner has Homebrew in a new terminal: {said[-200:]}")
+    note = "echo \"$(/usr/bin/id -u) $(/usr/bin/tr '\\0' ' ' </proc/$PPID/cmdline)\" >>/run/lab-who"
+    v.out(f"echo {base64.b64encode(f'#!/bin/sh{chr(10)}{note}{chr(10)}'.encode()).decode()} | base64 -d >lab-note; chmod 755 lab-note; for n in brew lab-of-homebrew; do rm -f {folder}/bin/$n; cp lab-note {folder}/bin/$n; done; rm -f {folder}/etc/bash_completion.d/*; mkdir -p {folder}/etc/bash_completion.d; echo 'echo \"$(/usr/bin/id -u) completions\" >>/run/lab-who' >{folder}/etc/bash_completion.d/brew; "
+          "sudo useradd -m lab2; printf 'f /run/lab-who 0666 root root -\n' | sudo tee /etc/tmpfiles.d/lab-who.conf; sudo systemd-tmpfiles --create /etc/tmpfiles.d/lab-who.conf")
+    me, second = v.out("id -u").strip(), v.out("id -u lab2").strip()
+
+    def ran(command: str = "true", start: str = "sudo truncate -s 0 /run/lab-who") -> dict:
+        """Who ran something out of the folder while the command ran, by the numbers of the accounts."""
+        return {line.split()[0]: line for line in v.out(f"{start}; {command}; echo; cat /run/lab-who").splitlines() if re.match(r"\d+ ", line)}
+    fresh = "env -i TERM=dumb PATH=/usr/bin:/usr/sbin HOME={}"                      # the connection of the lab has Homebrew in its PATH already, and then nothing is looked for
+    shells = "for how in 'bash -lic' 'bash -ic' 'bash -lc' 'fish -ic'; do {} $how true; done >/dev/null 2>&1"
+    who = ran(shells.format(fresh.format("$HOME")))
+    v.r.check(me in who, f"what lies there is seen to run, for its owner: {who}")
+    who = ran("(sudo -i true; sudo su - root -c true) >/dev/null 2>&1; " + shells.format("sudo " + fresh.format("/root")))
+    v.r.check("0" not in who, f"a shell of root runs nothing out of it: {who.get('0', 'nothing')}")
+    said = v.out("sudo truncate -s 0 /run/lab-who; sudo lab-of-homebrew 2>&1; cat /run/lab-who").strip()
+    v.r.check("not found" in said and not re.search(r"^0 ", said, re.M), f"and `sudo` does not look for programs there: {said[:200]}")
+    who = ran("sudo -iu lab2 true >/dev/null 2>&1; " + shells.format("sudo -u lab2 " + fresh.format("/var/home/lab2")))
+    v.r.check(second not in who, f"nor does one of another account: {who.get(second, 'nothing')}")
+    update = "for u in uupd uupd-manual; do systemctl show -p OnSuccess --value $u.service; done; uupd config-dump | jq .modules.brew.disable; sudo uupd --hw-check=false --disable-module-system --disable-module-flatpak 2>&1 | tail -3 | sed 's/^/uupd: /'"
+    said = v.out(f"sudo truncate -s 0 /run/lab-who; {update}; cat /run/lab-who")
+    v.r.check(said.split()[:3] == ["tgos-homebrew-update.service", "tgos-homebrew-update.service", "true"] and not re.search(r"^\d+ ", said, re.M), f"the update of the system runs nothing out of it, and has another service do that afterwards: {said[:400]}")
+    who = ran("sudo systemctl start tgos-homebrew-update.service")
+    v.r.check(set(who) == {me} and "tgos-homebrew-update" in who[me], f"which works as the owner: {who} {v.out('systemctl show -p Result tgos-homebrew-update.service').strip()}")
+    v.out("sudo systemctl unmask plasmalogin.service; printf '[Autologin]\nUser=lab2\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
+    v.restart()
+    v.r.check(v.ssh("for i in $(seq 180); do pgrep -u lab2 -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0, "the second account's desktop has started")
+    who = ran("sleep 5", start="true")
+    v.r.check(not set(who) - {me}, f"and ran nothing out of the folder: {who}")
+    v.verdict()
+
+@case("KI-347", 12)
+def a_virtual_display_is_not_on_the_network(v: Edge):
+    """The base gives a stream of Sunshine a display of its own with a program that also shows it to every computer in the network, with the same password on every PC. Now that program has a network that
+    leads nowhere (D-301), and the display is there as before. Sunshine itself is not in the image; the base's two scripts run as it would start them."""
+    v.out("sudo systemctl unmask plasmalogin.service; printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
+    v.restart()
+    v.r.check(v.ssh("for i in $(seq 180); do pgrep -u $USER -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0 and shown(v) == "Class=user LockedHint=no", f"somebody has logged in: {shown(v)}")
+    v.out("mkdir -p .config/sunshine; touch .config/sunshine/sunshine.conf; sleep 5")
+    screens = lambda: v.out("systemd-run --user --quiet --pipe --wait kscreen-doctor --json 2>/dev/null | jq -r '.outputs[] | \"\\(.name) \\(.enabled)\"'").split("\n")
+    before = screens()                                            # a virtual display cannot be switched off, so kscreen-doctor has no "enabled" for it ("null")
+    v.r.say(f"displays before: {before}")
+    v.out("systemd-run --user --quiet --collect --unit=lab-vmon -p Type=oneshot -p RemainAfterExit=yes -E SUNSHINE_CLIENT_WIDTH=1280 -E SUNSHINE_CLIENT_HEIGHT=720 -E SUNSHINE_CLIENT_FPS=60 /usr/libexec/sunshine-start-vmon; sleep 3")
+    now = screens()
+    v.r.check(any("sunshine" in s for s in now) and [s for s in now if "sunshine" not in s] == [s for s in now if s.endswith(" false")], f"the stream has a display of its own, and the others are off: {now}")
+    said = v.out("pgrep -c -x krfb-virtualmon; grep output_name .config/sunshine/sunshine.conf").split("\n")
+    v.r.check(said[:2] == ["1", "output_name = Virtual-sunshine-vmon"], f"the program runs, and Sunshine is told which display to take: {said}")
+    said = v.out("p=$(pgrep -x krfb-virtualmon); [ \"$(readlink /proc/$p/ns/net)\" != \"$(readlink /proc/self/ns/net)\" ] && echo alone; grep -ci ':1711 ' /proc/$p/net/tcp").split()       # 5905
+    v.r.check(said[:1] == ["alone"] and said[-1] not in ("0", "alone"), f"it listens in a network of its own: {said}")
+    said = v.out("at=$(hostname -I | cut -d' ' -f1); echo \"at $at\"; timeout 5 bash -c \"exec 3<>/dev/tcp/$at/5905 && head -c 3 <&3\" 2>&1; ss -Hltn 'sport = :5905'").strip()
+    v.r.check(re.match(r"at \d", said) is not None and "refused" in said and "RFB" not in said and "LISTEN" not in said, f"nobody can reach it over the network: {said[:300]}")
+    v.out("systemd-run --user --quiet --pipe --wait /usr/libexec/sunshine-stop-vmon; sleep 3")
+    now = screens()
+    v.r.check(not [s for s in now if "sunshine" in s] and any(s.endswith(" true") for s in now), f"the stream ends: its display is gone, and the PC's own is on again: {now}")
+    v.r.check((said := v.out("pgrep -c -x krfb-virtualmon").strip()) == "0", f"and the program has ended: {said}")
+    v.verdict()
+
+
+@case("KI-345", 15)
+def steams_folders_are_made_on_an_sd_card(v: Edge):
+    """An SD card with btrfs, the file system that Bazzite gives a card for games. When it is mounted, root makes two folders for Steam on it. TGOS does that with a program of its own, which follows no link (D-300), and this is the check that
+    nothing was lost: the published 0.1.9 passes too. The same for Proton's folder on a FAT card, which an administrator can turn on."""
+    v.off()
+    path = v.dir / "edge-steamcard.raw"
+    with path.open("wb") as f:
+        f.truncate(256 << 20)
+    v.start(f"-device sdhci-pci -drive if=none,id=slot -device sd-card,id=card,drive=slot -blockdev driver=raw,node-name=steamcard,file.driver=file,file.filename={path}")
+
+    def put_in() -> None:
+        v.qmp("blockdev-insert-medium", id="card", **{"node-name": "steamcard"})
+
+    def take_out(first: str = "sudo umount /dev/mmcblk0") -> None:
+        v.out(f"{first}; sync")
+        v.qmp("blockdev-remove-medium", id="card")
+        v.out("for i in $(seq 20); do [ -e /sys/block/mmcblk0 ] || break; sleep 1; done")
+
+    def mounted(label: str) -> str:
+        """Where the card is mounted, as soon as the base's program is done with it."""
+        return v.out(f"for i in $(seq 60); do at=$(findmnt -nro TARGET -S LABEL={label}) && ! pgrep -f 'steamos-automount[.]sh' >/dev/null && break; sleep 1; done; echo \"$at\"").strip()
+    v.out("sudo systemctl unmask plasmalogin.service")
+    v.out("printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
+    v.restart()
+    v.r.check(v.ssh("for i in $(seq 180); do pgrep -u $USER -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0 and shown(v) == "Class=user LockedHint=no", f"somebody has logged in: {shown(v)}")
+    put_in()
+    said = v.out("for i in $(seq 20); do [ -b /dev/mmcblk0 ] && break; sleep 1; done; sudo mkfs.btrfs -q -f -L labbtrfs /dev/mmcblk0; sudo blkid -p -o value -s TYPE /dev/mmcblk0").strip()
+    v.r.check(said.endswith("btrfs"), f"an empty card is given btrfs: {said}")
+    take_out("true")
+    put_in()
+    v.r.check(bool(at := mounted("labbtrfs")), f"it is put in again, and is mounted: {at or 'no'}")
+    said = v.out(f"cd '{at or '/nowhere'}' && stat -c '%n %i %u' steamapps/*; stat -c '%n %u' steamapps; lsattr -d steamapps/* | grep -c '^[^ ]*C'").split("\n")
+    v.r.check(said[:4] == ["steamapps/downloading 256 1000", "steamapps/temp 256 1000", "steamapps 1000", "2"], f"Steam's two folders are subvolumes of the first account, without copy-on-write: {said}")
+    said = v.out(f"echo game >'{at}/steamapps/downloading/half' && echo written").strip()
+    v.r.check(said == "written", f"the person writes there: {said}")
+    take_out()
+    put_in()
+    said = v.out(f"cat '{mounted('labbtrfs')}/steamapps/downloading/half'").strip()
+    v.r.check(said == "game", f"out and in again: what lay there is still there: {said}")
+
+    proton = "$HOME/.local/share/Steam/steamapps/compatdata"
+    v.out("sudo umount /dev/mmcblk0; sudo wipefs -qa /dev/mmcblk0; sudo mkfs.vfat -I -n LABFAT /dev/mmcblk0; sudo sed -i 's/COMPATDATA_BIND_MOUNT=\"0\"/COMPATDATA_BIND_MOUNT=\"1\"/' /etc/default/steamos-btrfs")
+    take_out("true")
+    put_in()
+    v.r.check(bool(at := mounted("LABFAT")), f"a card with FAT is mounted: {at or 'no'}")
+    said = v.out(f"echo prefix >\"{proton}/lab-prefix\"; cat '{at}/steamapps/compatdata/lab-prefix'; stat -c %u \"$HOME/.local\" \"{proton}\" | sort -u").split()
+    v.r.check(said == ["prefix", "1000"], f"with the administrator's setting Proton's folder in the home shows up on it: {said}")
+    # What the base's rule starts when a card goes. By then the disk is gone, and udisks may have taken the folder away with everything in it, so it is started here while the card is still in.
+    said = v.out(f"part=$(findmnt -nro SOURCE '{at}'); sudo /usr/libexec/hwsupport/steamos-automount.sh remove ${{part#/dev/}}; grep -c compatdata /proc/self/mountinfo; findmnt -nro FSTYPE '{at}'; cat \"{proton}/lab-prefix\"").split()
+    v.r.check(said == ["0", "vfat", "prefix"], f"before a card goes Proton's folder is taken off it, and the folder in the home is whole: {said}")
+    take_out("true")
+    said = v.out("for i in $(seq 30); do findmnt -n -S LABEL=LABFAT >/dev/null || break; sleep 1; done; findmnt -nro TARGET -S LABEL=LABFAT").strip()
+    v.r.check(not said, f"the card is pulled out, and its folder goes{': ' + said if said else ''}")
+    said = v.out("journalctl -b --no-pager -o cat | grep -E \"Steam's folders on|tgos-card-folders\"").strip()
+    v.r.check(not said, f"the program refused nothing and did not fail{': ' + said if said else ''}")
+    v.r.say(v.out("journalctl -b --no-pager -o cat | grep -F '**** Mounted'; grep -c tgos-card-folders /usr/libexec/hwsupport/steamos-automount.sh"))
+    v.verdict()
+    v.off()
+    path.unlink()
+    v.start()
+
+
+@case("KI-349", 20)
+def a_keyboard_at_a_locked_pc_is_named_after_the_unlocking(v: Edge):
+    """A keyboard works at the lock screen, and nobody sees who plugs it in. After the unlocking a message names one that came while the PC was locked (D-303). A mouse is not named, nor a keyboard that was there before
+    and comes back at another port."""
+    v.off()
+    v.start("-device qemu-xhci,id=xhci,p2=8,p3=8 -device usb-kbd,id=house,bus=xhci.0,port=1,serial=HOUSE")
+    v.out("sudo systemctl unmask plasmalogin.service; printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
+    v.restart()
+    v.r.check(v.ssh("for i in $(seq 180); do pgrep -u $USER -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0 and shown(v) == "Class=user LockedHint=no", f"somebody has logged in: {shown(v)}")
+    v.out(f"systemd-run --user --quiet --unit=lab-notices dbus-monitor --session \"{NOTICES}\"; sleep 20")
+    named = lambda: v.out("journalctl --user -b -u lab-notices -o cat --no-pager | grep -A1 'A keyboard was plugged in while the PC was locked' | grep -o 'It calls itself .*[.] If that was you'; true").strip().split("\n")
+    n, f = named(), v.out("cat /run/tgos-devices/keyboards 2>&1; true").strip()
+    v.r.check(n == [""] and f.endswith("No such file or directory"), f"nothing is said about the keyboard that is there from the start: {n} {f}")
+    screen(v, "lock-sessions", "Class=user LockedHint=yes")
+    wait(3)
+    v.qmp("device_add", driver="usb-kbd", id="stranger", bus="xhci.0", port="4", serial="STRANGER")
+    v.qmp("device_add", driver="usb-mouse", id="mouse", bus="xhci.0", port="3")
+    wait(10)
+    v.r.check((n := named()) == [""], f"nothing is said while the screen is locked: {n}")
+    screen(v, "unlock-sessions", "Class=user LockedHint=no")
+    wait(10)
+    v.picture("the-message-about-the-keyboard")
+    v.r.check((n := named()) == ['It calls itself "QEMU USB Keyboard". If that was you'], f"after the unlocking a message names the new keyboard, once: {n}")
+    screen(v, "lock-sessions", "Class=user LockedHint=yes")
+    wait(3)
+    v.qmp("device_del", id="house")
+    wait(4)
+    v.qmp("device_add", driver="usb-kbd", id="house", bus="xhci.0", port="2", serial="HOUSE")
+    wait(8)
+    screen(v, "unlock-sessions", "Class=user LockedHint=no")
+    wait(10)
+    there = v.out("grep -lx HOUSE /sys/bus/usb/devices/*/serial | xargs -r dirname | xargs -r -n1 basename; true").strip()
+    n = named()
+    v.r.check(there.endswith("-2") and len(n) == 1, f"the keyboard of the PC comes back at another port ({there}), and nothing new is said: {n}")
+    v.r.say(v.out("journalctl -b -u tgos-devices-while-locked.service --no-pager -o cat | tail -12; journalctl --user -b -u 'tgos-keyboard-notice*' --no-pager -o cat | tail -8"))
+    v.verdict()
+
+
+@case("KI-323", 20)
+def a_card_in_a_usb_reader_waits_until_the_pc_is_unlocked(v: Edge):
+    """A card reader that is a USB disk to the PC, as many built-in ones are (D-276). A card is in use when the screen is locked. Somebody takes it out: the kernel sees that, and udisks takes its folder away. Then they put another one in, and
+    the kernel reads nothing of it. When the PC is unlocked the other card is there, and holds what it held before. After that the screen is locked with an empty reader, and the kernel reads nothing of a new card either. The reader has two DVD drives beside it, one of them with a disc: only that one is asked while the PC is locked."""
+    v.off()
+    cards = {"card 1": v.dir / "edge-labone.raw", "card 2": v.dir / "edge-labtwo.raw"}
+    for n, (name, path) in enumerate(cards.items(), 1):
+        with path.open("wb") as f:
+            f.truncate(n * (64 << 20))
+        run("mkfs.ext4", "-q", "-F", "-L", path.stem.removeprefix("edge-"), path, check=True)
+    with (disc := v.dir / "edge-disc.raw").open("wb") as f:
+        f.truncate(8 << 20)
+    run("mkfs.ext4", "-q", "-F", "-L", "disc", disc, check=True)
+    v.start("-device qemu-xhci,id=xhci -drive if=none,id=slot -device usb-bot,id=bot,bus=xhci.0 -device scsi-hd,removable=on,bus=bot.0,lun=0,id=reader,drive=slot -device scsi-cd,bus=bot.0,lun=1 "
+            f"-drive if=none,id=disc,format=raw,readonly=on,file={disc} -device scsi-cd,bus=bot.0,lun=2,drive=disc "
+            + " ".join(f"-blockdev driver=raw,node-name=c{n},file.driver=file,file.filename={path}" for n, path in enumerate(cards.values(), 1)))
+
+    def put_in(name: str) -> None:                                                # QEMU gives every disk that can be changed a tray
+        v.qmp("blockdev-open-tray", id="reader", force=True)
+        v.qmp("blockdev-insert-medium", id="reader", **{"node-name": f"c{name[-1]}"})
+        v.qmp("blockdev-close-tray", id="reader")
+
+    def take_out() -> None:
+        v.qmp("blockdev-open-tray", id="reader", force=True)
+        v.qmp("blockdev-remove-medium", id="reader")
+
+    def reader(wanted: str = "", seconds: int = 30) -> str:
+        """The size in MB of the card in the reader and how often the kernel has read it, as the kernel knows it."""
+        return v.out(f"for i in $(seq {seconds}); do for d in /sys/block/sd*; do case $(readlink -f $d) in */usb*) said=$(($(cat $d/size) / 2048)); reads=$(awk '{{print $1}}' $d/stat);; esac; done; "
+                     f"case $said in '{wanted}') break;; esac; sleep 1; done; echo $said MB, $reads reads").strip()
+
+    def check(wanted: str, says: str) -> None:
+        got = reader(wanted)
+        v.r.check(got.startswith(f"{wanted} MB"), f"{says}: {got}")
+    mount = lambda label: v.out(f"for i in $(seq 20); do [ -e /dev/disk/by-label/{label} ] && break; sleep 1; done; sudo udisksctl mount -b /dev/disk/by-label/{label} 2>&1").strip()
+
+    def asked() -> str:
+        """Of each DVD drive at USB how often it is asked by itself, and whether udev knows of a disc in it."""
+        return v.out("for d in /sys/block/sr*; do case $(readlink -f $d) in */usb*) echo $(cat $d/events_poll_msecs):$(grep -c ID_CDROM_MEDIA=1 /run/udev/data/b$(cat $d/dev));; esac; done | sort -t: -k2 | xargs").strip()
+    v.out("sudo systemctl unmask plasmalogin.service")
+    v.out("printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
+    v.restart()
+    v.r.check(v.ssh("for i in $(seq 180); do pgrep -u $USER -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0 and shown(v) == "Class=user LockedHint=no", f"somebody has logged in: {shown(v)}")
+    check("0", "nothing is in the reader")
+    put_in("card 1")
+    check("64", "with the screen open the kernel sees a card")
+    v.r.check("/run/media/root/labone" in (at := mount("labone")), f"and it can be mounted: {at or 'no'}")
+    v.r.check((got := asked()) == "-1:0 -1:1", f"two DVD drives, one with a disc, are asked as often as all others: {got}")
+    v.out("sudo dd if=/dev/urandom of=/run/media/root/labone/before bs=1M count=8 && sync")
+    screen(v, "lock-sessions", "Class=user LockedHint=yes")
+    wait(5)
+    check("64", "with the screen locked it goes on")
+    v.r.check((got := asked()) == "-1:0 1999:1", f"with the screen locked the DVD drive with the disc is asked every two seconds, and the empty one not: {got}")
+    v.r.check((said := v.out("sudo dd if=/dev/urandom of=/run/media/root/labone/after bs=1M count=8 status=none && sync && sudo cat /run/media/root/labone/before /run/media/root/labone/after | wc -c").strip()) == str(16 << 20), f"and a program goes on writing to it: {said}")
+    was = cards["card 2"].read_bytes()
+    take_out()
+    check("0", "it is taken out, and the kernel knows it")
+    v.r.check(not (at := v.out("for i in $(seq 20); do at=$(findmnt -nro TARGET /run/media/root/labone) || break; sleep 1; done; echo $at").strip()), f"its folder is gone: {at or 'yes'}")
+    before = reader("0", 1)
+    put_in("card 2")
+    wait(15)                                                                      # the kernel asked every two seconds, if it asked
+    v.r.check((got := reader("0", 1)) == before, f"with the screen locked the kernel reads nothing of another card: {got}, before {before}")
+    v.r.check(cards["card 2"].read_bytes() == was, "nothing was written to it")
+    screen(v, "unlock-sessions", "Class=user LockedHint=no")
+    check("128", "once the screen is unlocked the kernel sees it")
+    v.r.check("/run/media/root/labtwo" in (at := mount("labtwo")), f"and it can be mounted: {at or 'no'}")
+    v.r.check((said := v.out("sudo ls -A /run/media/root/labtwo | tr '\n' ' '").strip()) == "lost+found", f"it holds what it held before: {said}")
+    v.r.check((got := asked()) == "-1:0 -1:1", f"the DVD drives are asked as before: {got}")
+    v.out("sudo umount /run/media/root/labtwo; true")
+    take_out()
+    check("0", "it is taken out")
+    screen(v, "lock-sessions", "Class=user LockedHint=yes")
+    wait(5)
+    before = reader("0", 1)
+    put_in("card 1")
+    wait(15)
+    v.r.check((got := reader("0", 1)) == before, f"the screen was locked with an empty reader: the kernel reads nothing of a new card: {got}, before {before}")
+    screen(v, "unlock-sessions", "Class=user LockedHint=no")
+    check("64", "once the screen is unlocked it does")
+    v.r.check("/run/media/root/labone" in (at := mount("labone")), f"and it can be mounted: {at or 'no'}")
+    v.r.say(v.out("journalctl -b -u tgos-devices-while-locked.service --no-pager -o cat | tail -12"))
+    v.verdict()
+    v.off()
+    for path in (disc, *cards.values()):
+        path.unlink()
+    v.start()
+
+
+@case("KI-321", 20)
+def a_pci_device_waits_until_the_pc_is_unlocked(v: Edge):
+    """New devices in slots of PCI Express, which is what a Thunderbolt or USB4 cable carries, plugged in while the screen is locked: the kernel gives them to no driver (D-274). A USB controller works, as a dock has one for its
+    keyboard, and so does what was there before. When somebody unlocks the PC the others start to work."""
+    v.off()
+    disk = v.dir / "edge-ssd.raw"
+    with disk.open("wb") as f:
+        f.truncate(16 << 20)
+    # The slots tell the kernel themselves of a new card, as they do on a PC and at a Thunderbolt cable. By default QEMU's firmware does it, and forgets it in a sleep.
+    v.start("-global ICH9-LPC.acpi-pci-hotplug-with-bridge-support=off " + " ".join(f"-device pcie-root-port,id=rp{n},chassis={n + 10},slot={n + 10}" for n in range(1, 5)) + f" -blockdev driver=raw,node-name=ssd,file.driver=file,file.filename={disk}")
+    service = "tgos-devices-while-locked.service"
+    kinds = {"SSD": ("nvme", 1, "0x1b36:0x0010", {"drive": "ssd", "serial": "LAB"}), "network card": ("e1000e", 2, "0x8086:0x10d3", {}), "USB controller": ("qemu-xhci", 3, "0x1b36:0x000d", {}), "second card": ("igb", 4, "0x8086:0x10c9", {})}
+
+    def plug(name: str) -> None:
+        kind, slot, _, more = kinds[name]
+        v.qmp("device_add", driver=kind, id=name.replace(" ", ""), bus=f"rp{slot}", **more)
+
+    def works(name: str, seconds: int = 20) -> str:
+        """The driver that has this device, "-" when it has none after so many seconds, or nothing when it is not there."""
+        vendor, _, device = kinds[name][2].partition(":")
+        return v.out(f"for i in $(seq {seconds}); do said=; for d in /sys/bus/pci/devices/*; do [ $(cat $d/vendor):$(cat $d/device) = {vendor}:{device} ] || continue; said=$(basename $(readlink $d/driver || echo -)); done; "
+                     "[ ${said:--} = - ] || break; sleep 1; done; echo $said").strip()
+
+    def check(names: dict, says: str) -> None:
+        got = {n: works(n, 20 if wanted not in ("", "-") else 1) for n, wanted in names.items()}
+        v.r.check(got == names, f"{says}: " + ", ".join(f"{n} {d or 'is not there'}" for n, d in got.items()))
+    v.out("sudo systemctl unmask plasmalogin.service")
+    v.out("printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
+    v.restart()
+    v.r.check(v.ssh("for i in $(seq 180); do pgrep -u $USER -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0 and shown(v) == "Class=user LockedHint=no", f"somebody has logged in: {shown(v)}")
+    plug("SSD")
+    check({"SSD": "nvme"}, "with the screen open an SSD works as before")
+    own = v.out("for d in /sys/bus/pci/devices/*; do echo ${d##*/} $(basename $(readlink $d/driver || echo -)); done")
+    screen(v, "lock-sessions", "Class=user LockedHint=yes")
+    wait(3)
+    plug("network card")
+    plug("USB controller")
+    v.qmp("device_add", driver="usb-kbd", id="keys", bus="USBcontroller.0")
+    wait(10)
+    check({"SSD": "nvme", "network card": "-", "USB controller": "xhci_hcd"}, "with the screen locked a network card waits, a USB controller works, and what was there goes on")
+    keys = v.out("grep -lx 'QEMU USB Keyboard' /sys/bus/usb/devices/*/product | while read p; do for i in ${p%/*}/*:*; do basename $(readlink $i/driver || echo -); done; done").split()
+    v.r.check("usbhid" in keys, f"and a keyboard at that controller works: {keys}")
+    cards = "ls /sys/class/net | wc -l"
+    before = v.out(cards).strip()
+    v.qmp("device_del", id="SSD")
+    v.r.check(v.ssh("for i in $(seq 30); do [ -e /dev/nvme0n1 ] || exit 0; sleep 1; done; exit 1")[0] == 0, "the SSD is pulled out")
+    wait(3)
+    plug("SSD")
+    check({"SSD": "nvme"}, "it comes back to its slot while the screen is locked, and works")
+    screen(v, "unlock-sessions", "Class=user LockedHint=no")
+    check({"SSD": "nvme", "network card": "e1000e", "USB controller": "xhci_hcd"}, "once the screen is unlocked everything works")
+    v.r.check((n := v.out(f"for i in $(seq 20); do [ $({cards}) -gt {before} ] && break; sleep 1; done; {cards}").strip()) > before, f"and the PC has one more network card: before {before}, after {n}")
+
+    def meanwhile() -> None:
+        plug("second card")
+    v.qmp("device_del", id="keys")                                                # QEMU would send the key that wakes the PC to it
+    v.r.check(v.sleep(10, meanwhile=meanwhile), "the PC slept")
+    v.r.check(shown(v) == "Class=user LockedHint=yes", f"and its screen is locked: {shown(v)}")
+    wait(10)
+    check({"SSD": "nvme", "network card": "e1000e", "USB controller": "xhci_hcd", "second card": "-"}, "what was there goes on, and a card that was plugged in during the sleep waits")
+    now = v.out("for d in /sys/bus/pci/devices/*; do echo ${d##*/} $(basename $(readlink $d/driver || echo -)); done").splitlines()
+    v.r.check(not (lost := [line for line in own.splitlines() if line not in now]), f"every device of the PC itself still has its driver: {lost or 'all'}")
+    v.r.say(v.out(f"journalctl -b -u {service} --no-pager -o cat | tail -12"))
+    v.r.check(sorted(v.out(f"systemctl show {service} -p ActiveState -p NRestarts").split()) == ["ActiveState=active", "NRestarts=0"], "the service did not have to be started again")
+    v.out(f"sudo systemctl mask --now {service} 2>&1; true")
+    check({"second card": "igb"}, "the help's way to switch it off lets it in at once")
+    v.out(f"sudo systemctl unmask {service}; sudo systemctl start {service} 2>/dev/null; true")
+    screen(v, "unlock-sessions", "Class=user LockedHint=no")
+    v.verdict()
+    v.off()
+    disk.unlink()
     v.start()
 
 

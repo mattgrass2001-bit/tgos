@@ -15,7 +15,7 @@ os.environ["PATH"] = "/usr/bin"
 for kind, where in (("proc", "/proc"), ("sysfs", "/sys"), ("devtmpfs", "/dev"), ("tmpfs", "/tmp"), ("tmpfs", "/run"), ("tmpfs", "/etc")):
     os.makedirs(where, exist_ok=True)
     libc.mount(b"none", where.encode(), kind.encode(), 0, None)
-USB, PROGRAM = Path("/sys/bus/usb"), "/usr/libexec/tgos/tgos-usb-while-locked"
+USB, PROGRAM = Path("/sys/bus/usb"), "/usr/libexec/tgos/tgos-devices-while-locked"
 FAILED = []
 
 
@@ -162,7 +162,7 @@ try:
     gone("reader")
     add("usb-ccid", "reader", "9")
     programs("locked: a card reader at another port waits too, for programs", "No such device")
-    print("waiting:", [name for name, _ in json.loads(Path("/run/tgos-usb/state").read_text())["held"]], flush=True)
+    print("waiting:", [name for name, _ in json.loads(Path("/run/tgos-devices/state").read_text())["held"]], flush=True)
     screen(True)
     del ALL["p5"]
     ALL |= {"p9": "-", "p6": "usbhid cherry", "p7": "usbhid cherry", "p8_1": "usbhid cherry"}

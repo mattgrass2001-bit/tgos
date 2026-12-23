@@ -1,8 +1,0 @@
-# Only after tgos-usb-while-locked.service has failed for good (KI-320, D-273).
-[Unit]
-Description=Let USB devices in that waited for the PC to be unlocked
-Documentation=file:///usr/libexec/tgos/tgos-usb-while-locked
-
-[Service]
-Type=oneshot
-ExecStart=/usr/libexec/tgos/tgos-usb-while-locked release
