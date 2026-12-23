@@ -16,6 +16,8 @@ your games that TGOS's list knows. It reads, through Windows' own functions:
   * the TPM's maker and firmware version (TPM2_GetCapability), and whether AMD, Activision, ST or the Linux kernel name that firmware as faulty
     (src/tgos/status/tpminfo.py); on an AMD fTPM of a Zen 1 to Zen 3 processor, the faulTPM attack; on an Infineon TPM, whether the key in its
     endorsement certificate has the ROCA weakness (src/tgos/status/ekroca.py: the certificate is read, never printed or saved);
+    and whether its firmware has the two flaws of the TPM reference code of August 2026 (src/tgos/status/tpmrefcode.py: on an AMD PC by the BIOS's
+    date; Intel's version cannot be read here);
   * the board's maker and model, the BIOS's version and date, the chipset, and the firmware's Kernel DMA Protection flag, and whether the
     board's maker lists such boards as having the pre-boot DMA flaw (src/tgos/status/boardinfo.py).
     These, and the certificates, never change the exit status.
@@ -189,7 +191,7 @@ def assess_tpm(info: dict | None) -> list[tuple[str, str, str]]:
     out = [(INFO, "TPM type", f"{info.get('text')}{fw}")]
     for n in info.get("notes") or []:
         src = f" ({', '.join(n.get('sources') or [])})" if n.get("sources") else ""
-        what = "TPM firmware" if n.get("id") in FIRMWARE_NOTES else "TPM key" if n.get("id") == "ROCA" else "TPM type"
+        what = "TPM firmware" if n.get("id") in FIRMWARE_NOTES or str(n.get("id")).startswith("TPM-REF-CODE") else "TPM key" if n.get("id") == "ROCA" else "TPM type"
         out.append((INFO, what, f"{n.get('text')}{src}"))
     return out
 
@@ -247,7 +249,7 @@ def closing(facts: dict) -> list[str]:
         return [n for n in (block.get("notes") or [] if isinstance(block, dict) else []) if isinstance(n, dict)]
     out = []
     tpm = notes("tpm_info")
-    if any(n.get("id") in FIRMWARE_NOTES or (n.get("id") == "ROCA" and n.get("level") == "warn") for n in tpm):
+    if any(n.get("id") in FIRMWARE_NOTES or (str(n.get("id")).startswith(("ROCA", "TPM-REF-CODE")) and n.get("level") == "warn") for n in tpm):
         out.append("The TPM's firmware or key is on a list of faulty ones (the INFO lines above). That does not stop TGOS, but a firmware update from the maker "
                    "of the board or PC is worth looking for, for Windows too.")
     if any(n.get("id") in ("UEFI-CA-2023", "KEK-2023") and n.get("level") == "warn" for n in notes("sb_certs")):
@@ -312,12 +314,12 @@ def assess_games(rep: games.Report) -> tuple[list[str], dict]:
             lines.append(f"{heading}:")
             for m in group:
                 ac = ", ".join(games.ANTI_CHEAT_NAMES.get(a.lower(), a) for a in m.anti_cheat) or "not named"
-                via = f", played through {m.steam_name}" if m.via else ", recognised by its name" if m.by_name else ""
+                via = f", played through {games.in_quotes([m.steam_name])}" if m.via else ", recognised by its name" if m.by_name else ""
                 lines.append(f"    {m.title} (anti-cheat: {ac}{via})")
     if not rep.listed and not rep.unsure:
         lines.append("None of your installed games is on TGOS's list of games with an anti-cheat.")
     if rep.unsure:
-        lines.append(f"{games.UNSURE}: {', '.join(rep.unsure)}.")
+        lines.append(f"{games.UNSURE}: {games.in_quotes(rep.unsure)}.")
     if rep.not_listed:
         lines.append(f"{len(rep.not_listed)} other installed game(s) are not on TGOS's list: TGOS has no information about them.")
     if any(m.advice.kind in ("windows", "pending") for m in rep.listed):
@@ -414,7 +416,8 @@ def collect() -> dict:
         facts["pcrs"] = read_pcrs(lambda cmd: submit(tbs, ctx, cmd))
         try:
             send = lambda cmd: submit(tbs, ctx, cmd)  # noqa: E731
-            facts["tpm_info"] = tpminfo.with_roca(tpminfo.describe(tpminfo.read_properties(send), cpu=cpu), send).to_dict()
+            tpm = tpminfo.with_roca(tpminfo.describe(tpminfo.read_properties(send), cpu=cpu), send)
+            facts["tpm_info"] = tpminfo.with_reference_code(tpm, facts["board_info"].get("bios_date") or "", cpu=cpu).to_dict()
         except (OSError, tpminfo.TpmInfoError, struct.error) as exc:
             facts["tpm_info"] = tpminfo.TpmInfo(error=str(exc) or exc.__class__.__name__).to_dict()
         size = wintypes.UINT(0)

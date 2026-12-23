@@ -40,6 +40,7 @@ from pathlib import Path
 from .. import problems
 from . import sources
 from .model import _by_id, _id_list, build_mode, check_rows
+from .updates import UNTIL_THEN
 
 WAIT = 180            # seconds: tgos-status.service runs after the boot splash; a login can come before it is done
 STEP = 5
@@ -95,9 +96,9 @@ def notice_for(status: dict) -> LoginNotice | None:
                   f"{what}Games with Easy Anti-Cheat for Linux may not start. The TGOS Security Dashboard says what to do.")
 
 
-def _version(value) -> str:
+def _version(value, most: int = 64) -> str:
     """A version from the note, as plain text: rpm-ostree's version of an image, shortened to TGOS's number by tgos-failed-updates."""
-    return value if isinstance(value, str) and 0 < len(value) <= 64 and value.isprintable() else ""
+    return value if isinstance(value, str) and 0 < len(value) <= most and value.isprintable() else ""
 
 
 def update_notice_for(note: dict) -> LoginNotice | None:
@@ -106,8 +107,14 @@ def update_notice_for(note: dict) -> LoginNotice | None:
         return None
     left, now = _version(note.get("left")), _version(note.get("now"))
     kind = note.get("kind")
-    went = (f"The update {left or 'that was loaded'} did not pass its checks at the start, so this PC runs "
-            f"{now or 'the previous version'} again.")
+    lost = _version(note.get("lost"), 300)                  # packages and the like that went with what did not start (KI-416)
+    missing = (f" {now or 'This version'} does not have what you changed with rpm-ostree since: {lost}. Make such a change again if you need it "
+               "(sudo rpm-ostree install NAME for a package).") if lost else ""
+    what, end = f"The update {left or 'that was loaded'}", f"so this PC runs {now or 'the previous version'} again.{missing}"
+    if lost and not left:                                   # no update: the running version with that change
+        what, end = f"The start with what you changed with rpm-ostree ({lost})", f"so this PC runs {now or 'this version'} without that change."
+    went = f"{what} did not pass its checks at the start, {end}"
+    skip = f"Updates skip {left or 'that version'}; the next version comes as usual. {UNTIL_THEN.format(leave=left or 'that version')}"
     if kind == "updated":                                   # the first healthy start of a newer version (E-311)
         return LoginNotice(f"TGOS was updated{f' to {now}' if now else ''}",
                            f"This PC ran {left or 'an older version'} before. If something stopped working since then, open the page Updates "
@@ -126,26 +133,25 @@ def update_notice_for(note: dict) -> LoginNotice | None:
                            "of TGOS's guide \"Installing, updating and recovering TGOS\".", page="updates")
     if kind == "went_back":                                 # the version left is on the list of versions that updates skip
         return LoginNotice("TGOS went back to the previous version",
-                           f"{went} Updates skip {left or 'that version'}; the next version comes as usual.", page="updates")
+                           f"{went} {skip}", page="updates")
     if kind == "went_back_unlisted":                        # greenboot went back, but nothing could be put on that list
         return LoginNotice("TGOS went back to the previous version", went, page="updates")
-    ended = (f"The update {left or 'that was loaded'} did not finish starting, several times in a row, so this PC runs "
-             f"{now or 'the previous version'} again.")
+    ended = f"{what} did not finish starting, several times in a row, {end}"
     if kind == "count_ended":                               # GRUB started the previous version when the count of starts ended (D-112)
         return LoginNotice("TGOS went back to the previous version",
-                           f"{ended} Updates skip {left or 'that version'}; the next version comes as usual.", page="updates")
+                           f"{ended} {skip}", page="updates")
     if kind == "count_ended_unlisted":
         return LoginNotice("TGOS went back to the previous version", ended, page="updates")
     if kind == "start_count_ended":                         # the count of the running version's next starts ended (KI-151, D-135)
         return LoginNotice("TGOS started the previous version",
                            f"{f'Version {left}' if left else 'The version that ran before'} did not finish starting, or did not pass its "
-                           f"checks at the start, several times in a row, so this PC now runs {now or 'the previous version'}. That happens, for example, when a start in Protected "
+                           f"checks at the start, several times in a row, so this PC now runs {now or 'the previous version'}.{missing} That happens, for example, when a start in Protected "
                            "Gaming Mode cannot check or measure the system's files. Updates can load "
                            f"{left or 'that version'} again. If this happens again, see section 7 of TGOS's guide \"Installing, updating "
                            "and recovering TGOS\".", page="updates")
     if kind == "not_started":
         return LoginNotice("TGOS started the previous version",
-                           f"This start runs {now or 'the previous version'} instead of the update {left or 'that was loaded'}. "
+                           f"This start runs {now or 'the previous version'} instead of the update {left or 'that was loaded'}.{missing} "
                            "Either the update could not start, or the previous version was chosen in the boot menu. The daily "
                            "update can load it again. If the screen said \"bad shim signature\" at the start, see section 7.2 of "
                            "TGOS's guide \"Installing, updating and recovering TGOS\". To keep the older of the two versions and "

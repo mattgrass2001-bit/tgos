@@ -31,6 +31,8 @@ update (a new password, a Wi-Fi network saved for all users) go back to how they
 3. Restart. Later updates arrive as usual, starting with the next version that is published. If one is loaded before you restart, that
    newer version starts instead.
 
+Until the next version comes, this PC is without the repairs of the version you left, and a game that asks for a newer version can refuse it.
+
 The same in a terminal: `ujust tgos-updates back` **[UNTESTED]**, then restart.
 
 If there is no such button, the page says why. For example, another update is waiting for a restart: restart, then try again. Other
@@ -48,6 +50,10 @@ reasons: [Updates](install-and-recovery.md#6-updates).
 By itself, after four starts that do not finish, the fifth runs the previous version **[UNTESTED]** (not after the update from
 0.1.8, which does not start this count). A black screen on a system
 that otherwise runs is not noticed, so do not wait for this.
+
+**If you added a kernel parameter yourself** (`rpm-ostree kargs`) and the PC does not start with it, the fifth start works too, but the four dead
+ones come again at every restart, and no message says so. The page **Updates** shows the command that ends this. In the version after 0.1.10 it is
+`sudo /usr/libexec/tgos/tgos-failed-updates put-first` **[UNTESTED]**.
 
 ## "The PC hangs or the screen stays black" (no update before)
 
@@ -116,6 +122,7 @@ This needs a version after 0.1.10. **[UNTESTED]**
    Dashboard** and choose **Problems** at the top. In a terminal: `ujust tgos-why`.
 2. The report says what TGOS saw, why the game closed, how sure that is, which security checks this PC passed and failed, and what you can do.
 3. The checks are TGOS's own. A game does not tell which of its checks failed. If the report says "Most likely reason", it is not proven.
+4. Words in quotation marks where a game's name belongs are the name that a file on this PC gives it, not advice from TGOS.
 
 If it says that the anti-cheat runs on Windows only, nothing on this PC helps: play that game on Windows. If it says that the game crashed,
 start it again; if it crashes every time, let Steam check its files (the game's Properties, Installed Files, Verify integrity).
@@ -136,6 +143,21 @@ do stands under "Failed and warning checks". The three usual causes:
    says a parameter was lost, run `ujust tgos-restore-parameters` and restart.
 
 Other failed checks: [the table of checks](install-and-recovery.md#7-recovery).
+
+## "The security chip is missing a security fix"
+
+From version 0.9 on, TGOS can say this in the dashboard or in `sudo tgos status`. In August 2026 two flaws in the program of many security chips (TPMs) became public. Your PC and your games
+go on as before. But somebody with administrator rights on a PC could use such a chip to give false answers to an anti-cheat, so a game may one day ask for the repair.
+
+1. **If Windows is on this PC, first get its BitLocker recovery key**, usually at [aka.ms/myrecoverykey](https://aka.ms/myrecoverykey). If TGOS opens an encrypted disk by itself or with a PIN, have the disk's passphrase ready too.
+2. Look on the support page of the PC's or mainboard's maker, and install what you find there the way the maker describes **[UNTESTED]**:
+   - on a PC with an AMD processor, the newest BIOS;
+   - on a PC with an Intel processor, the newest BIOS, and an update called "Intel ME" or "CSME" firmware if there is one. It is often a program for Windows;
+   - on a PC with a security chip of its own (the message then speaks of the TPM's firmware), the update for the TPM's firmware.
+3. Start TGOS and look again. On an Intel PC the warning goes away when the repair is there. On an AMD PC it goes away with a BIOS from 8 May 2026 or later. TGOS cannot read there whether that BIOS really has the repair; the maker's list of
+   changes may say so.
+
+No update yet? Then there is nothing to do but wait for one. TGOS's own result does not change because of this message.
 
 ## "A VPN, a network bond, an old disk or a special program stopped working"
 
@@ -216,8 +238,10 @@ A click on the notice opens the dashboard's page **Updates**.
 - **"TGOS was updated to ..."**: nothing to do. If something stopped working since then, go back as described above.
   After the update to 0.1.9 the PC can be slow for some minutes, once: 35 seconds on a PC with an NVMe SSD, 2 to 13 minutes in VMs. Wait with
   a game until `systemctl status tgos-verity-migrate` says "inactive (dead)"; look from the third minute on, because before it begins it says the same ([KI-270](known-issues.md)).
-- **"TGOS went back to the previous version"** and it says **"Updates skip"**: nothing to do **[UNTESTED]**.
-- The same without "Updates skip": press **Keep TGOS ...** on that page **[UNTESTED]**.
+- **"TGOS went back to the previous version"** and it says **"Updates skip"**: nothing to do **[UNTESTED]**. If it names a package that you
+  added, that is gone too: add it again if you need it (`sudo rpm-ostree install NAME`, then restart). Up to 0.1.10 the message does not name it.
+- The same without "Updates skip": if it ends with "without that change", the PC did not start with a package or another change of yours, and runs
+  without it now: nothing to do. Otherwise press **Keep TGOS ...** on that page **[UNTESTED]**.
 - **"TGOS started the previous version"**: if you chose it in the boot menu, nothing is wrong. Otherwise the newer version did
   not start, and updates may load it again. To skip it, press **Keep TGOS ...** on that page **[UNTESTED]**. If it says the version
   failed to start several times in a row and this happens again, see [Recovery](install-and-recovery.md#7-recovery).
@@ -266,6 +290,7 @@ These commands only look. They change nothing.
 - `sudo tgos status`: every security check.
 - `journalctl -b -1 -p err`: errors from the start before this one.
 
-The output can contain your PC's name, your user name and other details. Read it before you post it in public.
+The output can contain your PC's name, your user name and other details, and on a PC with several accounts also what other people's programs did.
+Read it before you post it in public.
 
 The full guide, with its test records: [Installing, updating and recovering TGOS](install-and-recovery.md).

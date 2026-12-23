@@ -113,6 +113,8 @@ NOT_OURS = ("These are TGOS's own checks of this PC. The game makes its own chec
             "stopped the game.")
 OURS = "These are TGOS's own checks of this PC, not the game's. The game did not tell TGOS the results of its own."
 VIRTUAL = "This is a virtual machine. The results describe the virtual machine, not a real PC, and anti-cheats may refuse virtual machines."
+SIGNS = ("TGOS sees signs of a virtual machine (the check VIRT-1 names them). In one, the results describe the virtual machine, not a real PC, and anti-cheats may refuse "
+         "virtual machines.")
 IF_YOU = " If you closed the game yourself, it did not fail."
 MORE_THAN_A_RESTART = re.compile(r"(?i)firmware|\bremove\b")      # in the advice for a check that General mode fails anyway
 
@@ -128,9 +130,19 @@ class Checks:
     at: float = 0.0                                          # when they were measured
     warned: list[str] = field(default_factory=list)          # those of `passed` that hold with a warning
     virtual: bool = False                                    # a virtual machine, or a virtual TPM: nothing here describes a real PC
+    by_signs: bool = False                                   # systemd names no virtual machine, TGOS sees signs of one (D-355)
     blind: list[str] = field(default_factory=list)           # those of `failed` that failed only because the measured start options are missing
     restarted: bool = False                                  # there is no result because the game ran before this start of the PC
     rests: dict[str, str] = field(default_factory=dict)      # those of `open` that the engine took back because another check failed, each with that one
+
+    @property
+    def vm(self) -> str:
+        return "TGOS sees signs of a virtual machine" if self.by_signs else "This is a virtual machine"
+
+    @property
+    def not_here(self) -> str:
+        return ("In a virtual machine, play it on a real PC. If this is a real PC, look at the signs that the dashboard's Advanced view lists under VIRT-1." if self.by_signs else
+                "Play it on a real PC. TGOS never pretends to be one.")
 
     @property
     def known(self) -> bool:
@@ -220,6 +232,8 @@ def read_checks(status: object, boot_id: str | None = None) -> Checks:
             if cid in out.failed and r.get("basis") != "runtime" and REMEDIATION["no_cmdline"] in fix and REMEDIATION["unsigned_module"] not in fix:
                 out.blind.append(cid)
     out.virtual = by.get("VIRT-1", {}).get("status") in ("warn", "fail") or verdict.get("state") == "met_on_virtual_tpm"
+    seen = by.get("VIRT-1", {}).get("evidence")
+    out.by_signs = out.virtual and isinstance(seen, dict) and bool(seen.get("signs")) and seen.get("attester_virtualization") in (None, "", "none", "unknown")
     pm1 = by.get("PM-1", {}).get("evidence")
     mode = pm1.get("mode") if isinstance(pm1, dict) else None
     out.mode = mode if isinstance(mode, str) and mode in ("protected", "general", "unmarked") else ""
@@ -253,10 +267,10 @@ def checks_in_short(c: Checks, vm_said: bool = False) -> str:
     total = len(c.passed) + len(c.failed) + len(c.open)
     if not c.known:
         return NO_RESULT[c.restarted]
-    vm = "This is a virtual machine, and anti-cheats may refuse those. " if c.virtual and not vm_said else ""
+    vm = f"{c.vm}, and anti-cheats may refuse those. " if c.virtual and not vm_said else ""
     if not c.failed and not c.open:
         warned = f", {len(c.warned)} of them with a warning" if c.warned and not c.virtual else ""
-        return f"{vm}This {'virtual machine' if c.virtual else 'PC'} passed all {total} of TGOS's own security checks{warned}."
+        return f"{vm}This {'virtual machine' if c.virtual and not c.by_signs else 'PC'} passed all {total} of TGOS's own security checks{warned}."
     said = []
     unproven = c.unproven
     own, unclear = [i for i in c.failed if i not in unproven], [i for i in c.open if i not in unproven]
@@ -278,7 +292,7 @@ def checks_section(c: Checks, note: str) -> Section:
     if not c.known:
         return Section("Security checks of this PC", [f"{NO_RESULT[c.restarted]} For the checks of now, open the TGOS Security Dashboard, or run: ujust tgos-status"])
     unproven = c.unproven
-    lines = [VIRTUAL] if c.virtual else []
+    lines = [SIGNS if c.by_signs else VIRTUAL] if c.virtual else []
     todo = {i: f". What to do: {fix}" for i, fix in c.fixes.items()}
     lines += [f"\u2718 Failed: {failed_name(c, i)} ({i}){todo.get(i, '.')}" for i in c.failed if i not in unproven]
     lines += [f"? Not proven, because {why}: \"{PLAIN[i][0]}\" ({i})" for i, why in unproven.items()]
@@ -470,14 +484,14 @@ def _not_ready(f: Facts, found: list[str], asked: list[str], when: str, soon: bo
     c = f.checks
     general = c.mode == "general" and not c.virtual and any(i in OF_THE_MODE for i in [*asked, *(EPIC_NAMES[n][1] for n in (f.ready.failing if found else []) if n in EPIC_NAMES)])
     vm = c.virtual and not found
-    title = ("this is a virtual machine" if vm else "TGOS is in General mode" if general else "this PC does not meet Easy Anti-Cheat's requirements" if found else
+    title = (c.vm.replace("This", "this") if vm else "TGOS is in General mode" if general else "this PC does not meet Easy Anti-Cheat's requirements" if found else
              "this PC does not meet all of Easy Anti-Cheat's requirements")
     start = ("Easy Anti-Cheat does not support virtual machines." if vm else "Its anti-cheat needs protections that are off in General mode." if general else
              f"Epic's launcher checked this PC for Easy Anti-Cheat and found: {words(found)}." if found else
              f"Easy Anti-Cheat for Linux asks for more than this PC has. What fails here: {words(short(asked))}.")
     other = [i for i in c.failed if (i not in OF_THE_MODE and i not in c.unproven) or _more_than_a_restart(c, i)] if general else []
     also = f" A restart alone does not repair {words(short(other))}: the report says what does." if other else ""
-    reason = ["This is a virtual machine. Easy Anti-Cheat does not support virtual machines."] if c.virtual else []
+    reason = [f"{c.vm}. Easy Anti-Cheat does not support virtual machines."] if c.virtual else []
     if found:
         reason.append(f"Before this start, Epic's launcher wrote what does not fit Easy Anti-Cheat for Linux on this PC: {words(found)} (in its log: {', '.join(clean(n, 40) for n in f.ready.failing)}).")
         apart = [i for n in f.ready.failing if n in EPIC_NAMES for i in [EPIC_NAMES[n][1]] if i in c.passed]
@@ -489,7 +503,7 @@ def _not_ready(f: Facts, found: list[str], asked: list[str], when: str, soon: bo
         reason.append("This start of the PC is General mode, which switches some of these protections off.")
     return Why("not_ready", "found" if found else "likely", f"{f.name} closed{when}: {title}",
                f"{start} That is the most likely reason. {f'{MODE_FIX}{also} ' if general else ''}{checks_in_short(c, vm)}{ifyou}", reason + ["So the game may have been turned away."],
-               ["Play it on a real PC. TGOS never pretends to be one."] if c.virtual else _fixes(f), True, soon)
+               [c.not_here] if c.virtual else _fixes(f), True, soon)
 
 
 def _graphics(f: Facts, when: str, else_: str, first: list[str]) -> Why:
@@ -561,7 +575,7 @@ def _refused(f: Facts, said: Said, kind: str, shut: bool = False, found: list[st
         if shut:
             likely, more, todo = f"Most likely reason: {_list_says(f, kind, words(anti_cheats(f)) or 'its anti-cheat')}.", "", [ONLY_WINDOWS, *_windows_too(f)]
         elif c.virtual and v2:
-            likely, more, todo = "Most likely reason: this is a virtual machine, and Easy Anti-Cheat does not support those.", "", ["Play it on a real PC. TGOS never pretends to be one."]
+            likely, more, todo = f"Most likely reason: {c.vm.replace('This', 'this')}, and Easy Anti-Cheat does not support those.", "", [c.not_here]
         elif found or asked:
             likely = (f"Most likely reason: before this start, Epic's launcher found this problem for Easy Anti-Cheat on this PC: {words(found)}." if found else
                       f"Most likely reason: Easy Anti-Cheat for Linux asks for more than this PC has. What fails here: {words(short(asked))}.")
@@ -637,7 +651,7 @@ def asks_for(f: Facts) -> Section | None:
     """What the publisher says it asks for (Secure Boot, a TPM, attestation), and what this PC has."""
     lines, c = [], f.checks
     for t in [t for e in f.entries for t in games.trust_statements(e)]:
-        have = ["This is a virtual machine, not a real PC."] if c.virtual else []
+        have = [f"{c.vm}{'' if c.by_signs else ', not a real PC'}."] if c.virtual else []
         for sig, cid, name in SIGNALS_HERE:
             if sig in t.signals and cid in c.passed + c.failed:
                 have.append(f"{WARNED[cid]}." if cid in c.warned and cid in WARNED else f"This PC has {name}: {'yes' if cid in c.passed else 'no'}.")
@@ -717,13 +731,15 @@ def identify(s: Session, home: Path, entries: list[dict]) -> tuple[str, list[dic
     if s.launcher != "steam":
         own = epic_entries(s, entries)
         return (clean(str(own[0]["title"]), 120) if own else "A game from Epic's launcher that TGOS does not know" if re.fullmatch(r"[0-9a-f]{16,}", s.app) else
-                clean(s.app, 80)), own, gamelogs.Installed()
+                f'"{s.app}"'), own, gamelogs.Installed()
     there, number = gamelogs.installed(home, s.app), games.number(s.app)
     mine = games.steam_index(entries)[0].get(number, []) if number is not None else []
     # Another way of playing the same app (FACEIT for Counter-Strike 2) says nothing about the app itself, unless the app has no entry of its own.
     own = [e for e in mine if games.number(e.get("steam_appid")) == number] or mine
-    if re.search(r"[.!?] ", there.name):                         # a name that could be read as sentences of TGOS's: a file that any program of the player can write
-        there.name = f'"{gamelogs.quoted(there.name, 80)}"'
+    if there.name:                                               # from a file that any program of the player can write: in quotation marks, unless this app's title in TGOS's list begins so
+        plain = re.sub("[\u2122\u00ae]", "", there.name).strip()      # Steam's "Call of Duty" is "Call of Duty: Warzone" in the list
+        listed = plain and any(str(e["title"]).casefold().startswith(plain.casefold()) for e in own)
+        there.name = plain if listed else f'"{gamelogs.quoted(there.name, 80)}"'
     return (there.name or (clean(str(own[0]["title"]), 120) if own else "A game that you added to Steam" if len(s.app) > 9 else f"Steam's game {s.app}")), own, there
 
 
@@ -905,7 +921,7 @@ def look_into(s: Session, home: Path, entries: list[dict], run=gamelogs.run_boun
 def _started_before(s: Session, uptime: Path = Path("/proc/uptime")) -> bool:
     """Was the game started before this start of the PC?"""
     try:
-        return (s.end or s.start) < time.time() - float(uptime.read_text().split()[0]) - 60       # by its end: the clock can have been corrected since the start
+        return (s.end or s.start) < time.time() - float(uptime.read_text().split()[0])       # by its end: the clock can have been corrected since the start
     except (OSError, ValueError, IndexError):
         return False
 
@@ -1115,10 +1131,14 @@ def check_card(m: re.Match, home: Path, entries: list[dict] | None, tell=None, r
     return 0
 
 
+def _body(p: Problem) -> str:
+    return f"{p.summary} {'A click shows more.' if p.text_file else 'The report could not be saved: the disk may be full.'}"
+
+
 def _tell_card(p: Problem, on_sent, urgent: bool = True, still=lambda: True) -> None:
     """The notice about the card. The desktop may just be drawing itself anew, or not be ready after a login, so it is tried for a while, as long as it is `still` news."""
     from .dashboard import notice
-    what = notice.LoginNotice(p.title, f"{p.summary} A click shows more.", page="problems", on_screen=ON_SCREEN, urgent=urgent)
+    what = notice.LoginNotice(p.title, _body(p), page="problems", on_screen=ON_SCREEN, urgent=urgent)
     for attempt in range(notice.TRIES):
         if (attempt and not still()) or notice.show(what, on_open=open_page, on_sent=on_sent):
             return
@@ -1128,7 +1148,7 @@ def _tell_card(p: Problem, on_sent, urgent: bool = True, still=lambda: True) -> 
 
 def _tell(p: Problem) -> None:
     from .dashboard import notice
-    notice.show(notice.LoginNotice(p.title, f"{p.summary} A click shows more.", page="problems", on_screen=ON_SCREEN), on_open=open_page)
+    notice.show(notice.LoginNotice(p.title, _body(p), page="problems", on_screen=ON_SCREEN), on_open=open_page)
 
 
 def open_page(run=subprocess.run) -> None:
@@ -1235,13 +1255,13 @@ def _cli_main(args) -> int:
     began = problems.utc(still.start) if still else None
     if s is None:
         if args.json:
-            print(json.dumps({"name": identify(still, home, entries)[0], "started": began, "ended": None, "cause": "open", "source": "unknown", "report": None}, indent=2, ensure_ascii=False))
+            print(json.dumps({"name": identify(still, home, entries)[0].strip('"'), "started": began, "ended": None, "cause": "open", "source": "unknown", "report": None}, indent=2, ensure_ascii=False))
             return 0
         print(NO_END.format(identify(still, home, entries)[0], problems.local_time(began)))
         return 0
     f, w, p = look_into(s, home, entries, ended=ended)
     if args.json:
-        print(json.dumps({"name": f.name, "started": problems.utc(s.start), "ended": problems.utc(f.shut or s.end or s.start), "cause": w.cause, "source": w.source,
+        print(json.dumps({"name": f.name.strip('"'), "started": problems.utc(s.start), "ended": problems.utc(f.shut or s.end or s.start), "cause": w.cause, "source": w.source,
                           "report": p.to_json() if w.title else None, "later_start_without_an_end": began}, indent=2, ensure_ascii=False))
         return 0
     if still:

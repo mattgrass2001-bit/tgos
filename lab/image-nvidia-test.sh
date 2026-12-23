@@ -62,7 +62,8 @@ try:
     d = json.loads(raw[raw.index("{"):])
     r = d["result"]; v = r["verdicts"]
     print("--- attestation:", v["eac_linux_v2_platform_requirements"]["state"], "| trust:", v["hardware_trust"],
-          "| authenticated:", d.get("agent_check"), "| measured mode:", r["boot"]["mode"], "| seal:", r["boot"]["boot_seal"]["state"])
+          "| authenticated:", d.get("agent_check"), "| measured mode:", r["boot"]["mode"], "| seal:", r["boot"]["boot_seal"]["state"],
+          "| key proof:", (r.get("attestation_key") or {}).get("proof", "none"), "| failing:", ",".join(v["eac_linux_v2_platform_requirements"].get("failing") or []) or "none")
 except (ValueError, KeyError, TypeError) as e:
     print("--- attestation: unparseable", e, raw[-300:])
 EOF

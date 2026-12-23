@@ -3,7 +3,9 @@
 Protocol (two round trips, see docs/attestation-protocol.md):
   1. POST /v1/sessions            {ek_public, ek_certificate?, ak_public}  -> {session_id, credential}
      The verifier validates the EK certificate and AK attributes, then MakeCredential(EK, secret, Name(AK)).
+     With the credential come fresh HMAC keys, wrapped for the EK (key_challenges, tpm/keyproof.py).
   2. Agent: secret = ActivateCredential(...)   (only the TPM holding that EK, with that AK loaded, can do this)
+     key proof = Certify(AK) with each of the HMAC keys (holds also on a TPM with CVE-2026-6726, D-365)
      nonce = SHA-256("tgos-attest-v1" || session_id || secret); quote PCRs with that nonce.
   3. POST /v1/sessions/<id>/evidence {Evidence}                            -> signed attestation result
 Deriving the nonce from the activated secret makes a single quote prove freshness AND AK residency. The same quote is
@@ -190,6 +192,25 @@ def _bytes(d: dict, key: str, where: str = "evidence", optional: bool = False) -
         raise ValueError(f"{where}: field {key!r} is not base64 ({exc})") from None
 
 
+def _key_proof(d: dict) -> list[tuple[bytes, bytes]] | None:
+    from .tpm.keyproof import MAX_ANSWERS, MAX_MESSAGE
+    answers = _field(d, "key_proof", list, optional=True)
+    if answers is None:
+        return None
+    if len(answers) > MAX_ANSWERS:
+        raise ValueError(f"evidence: field 'key_proof' has more than {MAX_ANSWERS} entries")
+    out = []
+    for n, a in enumerate(answers):
+        where = f"evidence.key_proof[{n}]"
+        if not isinstance(a, dict):
+            raise ValueError(f"{where} must be an object")
+        pair = _bytes(a, "message", where), _bytes(a, "signature", where)
+        if max(map(len, pair)) > MAX_MESSAGE:
+            raise ValueError(f"{where} is longer than {MAX_MESSAGE} bytes")
+        out.append(pair)
+    return out
+
+
 @dataclass
 class Evidence:
     session_id: str
@@ -207,6 +228,9 @@ class Evidence:
     # systemd's userspace measurement log, PCR 11's records only, read after the quote (D-115, K-11; optional: agents
     # before 0.1.9). eventlog.systemd_log.Pcr11Log.
     pcr11_log: object | None = None
+    # (TPMS_ATTEST, TPMT_SIGNATURE) of TPM2_Certify over the AK, one for each of the session's key_challenges, in their
+    # order (D-365, tpm.keyproof; None: agents before 0.9)
+    key_proof: list[tuple[bytes, bytes]] | None = None
 
     def to_json(self) -> str:
         d = {
@@ -220,6 +244,8 @@ class Evidence:
         }
         if self.pcr11_log is not None:
             d["pcr11_log"] = self.pcr11_log.to_dict()
+        if self.key_proof is not None:
+            d["key_proof"] = [{"message": b64(m), "signature": b64(s)} for m, s in self.key_proof]
         return json.dumps(d)
 
     @classmethod
@@ -263,7 +289,7 @@ class Evidence:
             ek_certificate=_bytes(d, "ek_certificate", optional=True),
             uefi_variables={str(k): _bytes(uefi, k, "evidence.uefi_variables") for k in uefi},
             runtime=_field(d, "runtime", dict, optional=True) or {}, agent=_field(d, "agent", dict, optional=True) or {},
-            ima_log=_bytes(d, "ima_log", optional=True), pcr11_log=pcr11_log)
+            ima_log=_bytes(d, "ima_log", optional=True), pcr11_log=pcr11_log, key_proof=_key_proof(d))
 
 
 def runtime_to_dict(rt) -> dict:

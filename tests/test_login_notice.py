@@ -320,7 +320,8 @@ def test_an_update_that_greenboot_took_back_is_told_with_both_versions():
     n = notice.update_notice_for(note("went_back"))
     assert n.title == "TGOS went back to the previous version" and n.page == "updates"
     assert n.body == ("The update 0.1.9 did not pass its checks at the start, so this PC runs 0.1.8 again. Updates skip 0.1.9; "
-                      "the next version comes as usual.")
+                      "the next version comes as usual. Until then this PC is without the repairs of 0.1.9, and a game that asks for a "
+                      "newer version can refuse it.")
 
 
 def test_an_update_that_grub_did_not_start_is_told_with_both_causes():
@@ -358,12 +359,14 @@ def test_an_update_that_did_not_finish_starting_is_told_as_such():
     n = notice.update_notice_for(note("count_ended"))
     assert n.title == "TGOS went back to the previous version" and n.page == "updates"
     assert n.body == ("The update 0.1.9 did not finish starting, several times in a row, so this PC runs 0.1.8 again. Updates skip "
-                      "0.1.9; the next version comes as usual.")
+                      "0.1.9; the next version comes as usual. Until then this PC is without the repairs of 0.1.9, and a game that "
+                      "asks for a newer version can refuse it.")
     n = notice.update_notice_for(note("count_ended_unlisted"))
     assert n.body == "The update 0.1.9 did not finish starting, several times in a row, so this PC runs 0.1.8 again."
     n = notice.update_notice_for(note("count_ended", left="", now=""))
     assert n.body == ("The update that was loaded did not finish starting, several times in a row, so this PC runs the previous version "
-                      "again. Updates skip that version; the next version comes as usual.")
+                      "again. Updates skip that version; the next version comes as usual. Until then this PC is without the repairs of "
+                      "that version, and a game that asks for a newer version can refuse it.")
 
 
 def test_a_version_whose_next_starts_stopped_is_told_as_such_and_not_as_skipped():
@@ -391,7 +394,8 @@ def test_nothing_is_said_for_a_normal_start_or_a_note_of_another_kind():
 def test_a_version_that_is_no_short_line_of_text_is_not_shown(bad):
     n = notice.update_notice_for(note("went_back", left=bad, now=bad))
     assert n.body == ("The update that was loaded did not pass its checks at the start, so this PC runs the previous version "
-                      "again. Updates skip that version; the next version comes as usual.")
+                      "again. Updates skip that version; the next version comes as usual. Until then this PC is without the repairs of "
+                      "that version, and a game that asks for a newer version can refuse it.")
     n = notice.update_notice_for(note("not_started", left=bad, now=bad))
     assert n.body.startswith("This start runs the previous version instead of the update that was loaded. ")
 

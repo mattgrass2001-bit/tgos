@@ -180,45 +180,9 @@ def view(doc: dict) -> dict:
 
 
 def judge(pc: Pc, res: dict, refused=(), not_met=None, tpm: int = 0) -> tuple[list[str], list[str], list]:
-    """`refused`: for each submission, words of the reason with which the verifier must refuse it (HTTP 400). Without it the one submission must be answered not_met, with a
-    valid signature, and `not_met` names the checks that must fail and words of their reason. `tpm`: how many steps the TPM must refuse. A step that was not made is a failure."""
-    from tgos.verifier.service import verify_result_signature
-    steps, probs, caught, seen = res.get("steps") or [], [], [], []
-    if res.get("harness_error"):
-        probs.append("not executed: " + res["harness_error"])
-    probs += [f"the agent stopped: {s.get('error')}" for s in steps if s["step"] == "exception"]
-    probs += [f"{s['step']}: HTTP {s['http_status']}, so this part of the attack was not made" for s in steps if s["step"].endswith("create session") and s["http_status"] != 200]
-    subs = [s for s in steps if s.get("http_status") is not None and not s["step"].endswith("create session")]
-    if len(subs) != (len(refused) or 1):
-        probs.append(f"{len(subs)} of {len(refused) or 1} submissions were made")
-    for s, words in zip(subs, refused or (None,)):
-        state, fails = (s.get("verdict") or {}).get("state"), s.get("failing_checks") or []
-        seen.append({"step": s["step"], "http": s["http_status"], "verdict": state, "failing": fails})
-        if words and s["http_status"] == 400:
-            why = (s.get("response") or {}).get("error") or ""
-            (caught if words in why else probs).append(f"verifier refused: {why}")
-        elif not words and s["http_status"] == 200 and state == "not_met":
-            detail = {c["id"]: c["detail"] for c in s["response"]["result"]["checks"]}
-            caught.append("not_met: " + ", ".join(fails))
-            for c, reason in (not_met or {}).items():
-                (caught if c in fails and reason in detail.get(c, "") else probs).append(f"{c} {'failed' if c in fails else 'did NOT fail'}: {detail.get(c, '')[:300]}")
-            if not verify_result_signature(s["response"], pc.pubkey):
-                probs.append(f"{s['step']}: the answer is not signed by the verifier")
-        else:
-            probs.append(f"NOT refused as expected: {s['step']}: HTTP {s['http_status']}, {state}")
-    asked = [s for s in steps if "rc" in s]
-    for s in asked:
-        why = re.search(r"tpm:(?!warn)[^\n]*", s.get("stderr") or "")
-        seen.append({"step": s["step"], "tpm": "accepted" if not s["rc"] else "refused" if why else "no answer"})
-        if not s["rc"]:
-            probs.append(f"the TPM did NOT refuse: {s['step']}")
-        elif why:
-            caught.append(f"TPM refused: {s['step']} ({why.group(0)})")
-        else:
-            probs.append(f"{s['step']}: failed, but not because the TPM refused: {(s.get('stderr') or '')[-200:]}")
-    if len(asked) != tpm:
-        probs.append(f"the TPM was asked {len(asked)} times, not {tpm}")
-    return probs, caught, seen
+    """The suite's own judge, with the key of this run's verifier."""
+    from tests.system.securitysuite.cases import judge_tamper
+    return judge_tamper(pc.pubkey, res, refused, not_met, tpm)
 
 
 # --- the tests ------------------------------------------------------------------------------------------------------
@@ -311,6 +275,7 @@ def tpm_clock(doc: dict, audit: Path) -> int | None:
 
 
 def p04(pc: Pc) -> None:
+    from tests.system.securitysuite.cases import answer_limit
     probs, caught, clocks = [], [], []
     for i in (1, 2):
         d = pc.attest(f"fresh-{i}"); v = view(d)
@@ -322,12 +287,12 @@ def p04(pc: Pc) -> None:
         probs.append(f"the session repeats, or the TPM's clock cannot be read or does not go on ({clocks[0][1]}, {clocks[1][1]})")
     else:
         caught.append("two fresh attestations: met, different sessions, the TPM's clock goes on")
-    pc.tamper("prepare-session", "--save", pc.raw / "late-evidence.json"); t0 = time.monotonic()
-    time.sleep(125)
+    limit, words = answer_limit(pc.tamper("prepare-session", "--save", pc.raw / "late-evidence.json")); t0 = time.monotonic()
+    time.sleep(limit + 5)
     late = pc.tamper("submit", "--body", pc.raw / "late-evidence.json")
-    p, c, seen = judge(pc, late, refused=("expired or already used session",))
-    add("P-04", "Genuine evidence that is handed in 125 seconds after it was prepared. For comparison, two attestations in time",
-        "the late evidence is refused, because a session lives for 120 seconds; the two in time are met", probs + p, caught + c, {"late": seen, "seconds": round(time.monotonic() - t0)})
+    p, c, seen = judge(pc, late, refused=(words,))
+    add("P-04", f"Genuine evidence that is handed in {limit + 5} seconds after it was prepared. For comparison, two attestations in time",
+        f"the late evidence is refused, because an answer has to arrive within {limit} seconds; the two in time are met", probs + p, caught + c, {"late": seen, "seconds": round(time.monotonic() - t0)})
 
 
 def n09a(pc: Pc) -> None:

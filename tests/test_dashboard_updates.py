@@ -3,6 +3,7 @@ it runs to go back, and what it says afterwards. The program's own side is in te
 from __future__ import annotations
 
 import ast
+import dataclasses
 import json
 import os
 import re
@@ -138,13 +139,20 @@ def test_the_skipped_versions_are_sentences_and_a_list_that_cannot_be_read_is_no
 
 @pytest.mark.parametrize("spoil", [
     {"digest": "sha256:" + "b" * 63}, {"digest": BAD + "\n"}, {"digest": "--help"}, {"digest": None}, {"checksum": "a" * 65}, {"checksum": SUM + " "},
-    {"checksum": 7}, {"keep": ""}, {"leave": None}, {"keep": ["0.1.8"]}])
+    {"checksum": 7}, {"keep": ""}, {"leave": None}, {"keep": ["0.1.8"]},
+    {"drop_checksum": "a" * 63}, {"drop_checksum": "--help"}, {"drop_checksum": None}])
 def test_a_way_back_without_two_whole_names_is_not_offered(spoil):
     """The two names become arguments of a command that runs as root: the program checks them again, and the page sends nothing else."""
     v = back(**spoil)
     assert v.back == "none" and v.back_text == "Which version this PC would go back to could not be read." and not (v.digest or v.checksum)
     with pytest.raises(ValueError):
         upd.back_command(v)
+
+
+@pytest.mark.parametrize("name", ["digest", "checksum", "drop_checksum"])
+def test_the_command_checks_each_name_once_more(name):
+    with pytest.raises(ValueError):
+        upd.back_command(dataclasses.replace(back(drop_checksum="c" * 64), **{name: "--help"}))
 
 
 @pytest.mark.parametrize("value", [None, [], "yes", {}, {"possible": "true"} | {k: x for k, x in BACK.items() if k != "possible"}, BACK | {"possible": 1}])

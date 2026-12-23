@@ -200,9 +200,10 @@ tgos-updates WHAT="":
         [[ -z $hold ]] || ask "Make $now the next start, and keep it?"
         # ostree itself puts the running entry first. `bootc rollback` refuses when the other version has changes from rpm-ostree, and `rpm-ostree rollback` would
         # put the entry AFTER the running one first, which is a third version if there is one (fourth review, with the real programs). Judge by the order.
-        SHELL=/usr/bin/bash pkexec ostree admin set-default "$(jq -r '[.deployments[] | .booted] | index(true)' <<<"$status")" || true
+        # The place is read behind the password (D-376): an update that was loaded meanwhile moves it.
+        SHELL=/usr/bin/bash pkexec /usr/libexec/tgos/tgos-failed-updates put-first || true
         if [[ $(rpm-ostree status --json | jq -r '.deployments[0].booted') != true ]]; then
-            echo "The order did not change (see the message above)."
+            echo "The order did not change (see the message above). Run this again."
             exit 1
         fi
         echo "$now starts next; $other stays as the previous version."

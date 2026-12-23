@@ -146,10 +146,18 @@ def check(root: Path) -> list[str]:
     return found + bad
 
 
+def nothing_read(root: Path) -> list[str]:
+    """Without the base's files check() finds nothing, and that must not count as a base that was read (E-734)."""
+    if any((root / HOME / name).is_file() for name in READ_RULES) and any(not f.name.startswith("org.tgos.") for _, f in files(root, ACTIONS, "*.policy")):
+        return []
+    return [f"none of the base's rules is in {HOME}, or no .policy file of the base is there: where does the base keep them now?"]
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", default="/", type=Path)
-    found = check(ap.parse_args().root)
+    root = ap.parse_args().root
+    found = check(root) + nothing_read(root)
     for f in found:
         print("polkit-check:", f, file=sys.stderr)
     if not found:
