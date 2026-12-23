@@ -33,7 +33,7 @@ New devices wait until the PC is unlocked
 PASS locked with an empty reader: it is not asked | 0 MB, 3 reads so far, asks every 0/-1 ms
 PASS locked: a card is put in, and the kernel reads nothing | 0 MB, 3 reads so far, asks every 0/-1 ms
 The PC is unlocked: new devices work at once
-FAILED the program is stopped: as before | 65 MB, 4 reads so far, asks every 2000/-1 ms
+PASS the program is stopped: as before | 65 MB, 4 reads so far, asks every 2000/-1 ms
 PASS without the program the kernel reads a new card at once | 128 MB, 5 reads so far, asks every 2000/-1 ms
-checks failed: 1
-[  187.578344] reboot: Power down
+checks failed: 0
+[  188.857396] reboot: Power down

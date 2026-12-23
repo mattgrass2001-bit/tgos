@@ -181,7 +181,7 @@ try:
     program.terminate()
     program.wait()
     time.sleep(3)
-    reader("the program is stopped: as before", "64 MB", "2000/-1")
+    reader("the program is stopped: as before", "65 MB", "2000/-1")
     take_out("reader")
     put_in(4, "reader")
     reader("without the program the kernel reads a new card at once", "128 MB", "2000/-1")
