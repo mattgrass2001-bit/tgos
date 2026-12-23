@@ -1,0 +1,17 @@
+androids-driver-and-programs: cases KI-268. VIRTUAL. 2026-12-23 02:36:19Z, seed 1797992894, da1c18e12caf8a7bc6adc21e4cd3807a0533b11a
++++ ok: the guard is in: active
+Starting tgos-kernel-guards.service - TGOS: keep programs away from parts of the kernel that no game needs...
+tgos-kernel-guards: binderfs: closed for programs without root: android-driver
+tgos-kernel-guards: perf: closed for programs without root: perf
+tgos-kernel-guards: sockets: closed for programs without root: crypto-sockets, firewall, mptcp, network-tools
+tgos-kernel-guards: traffic: closed for programs without root: network-tools
+Finished tgos-kernel-guards.service - TGOS: keep programs away from parts of the kernel that no game needs.
++++ ok: and it was before logind, which starts what lingering accounts have: 11304428 11380108 microseconds after the kernel
+a program without root mounts, in a user namespace of its own: binfmt_misc devpts mqueue proc ramfs sysfs tmpfs
++++ ok: what containers and Flatpak need is among them
++++ ok: a program without root does not get Android's driver
++++ ok: nor by the older way to mount: answer -1 1
++++ ok: root still mounts it, as Waydroid does: binder binder-control features hwbinder vndbinder
++++ ok: the sandbox of Flatpak and Steam starts: inside
++++ ok: tgos status: exit 3
+RESULT: PASS (8 checks passed, 0 failed)

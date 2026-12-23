@@ -1,0 +1,58 @@
+
+=================== [00:54:03Z] 0. baseline: tgos-dev
+    PRETTY_NAME="TGOS (Bazzite-based)"
+    IMAGE_VERSION="45.20261221-tgos.0.1.10"
+    0.1.10
+    State: idle
+    Deployments:
+    ● ostree-image-signed:docker://registry.tgos.lab:5000/tgos:0.1.10
+                       Digest: sha256:86fb3a0a65a01ef5f636999b6cb0b036361e27e16e55c7cf00da5e802be1c225
+                      Version: 45.20261221-tgos.0.1.10 (2026-12-21T04:44:46Z)
+    
+      ostree-image-signed:docker://localhost/tgos:dev
+                       Digest: sha256:739541a962cbec927c2d5f45e79c84da82e792b11db83acda05d406ea607ea9c
+                      Version: 45.20261207-tgos.0.1.9 (2026-12-07T04:43:55Z)
+    cmdline: ...emd.import_credentials=no ima_policy=critical_data tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/0 bluetooth.disable_ertm=1
+    PID 1 CapBnd 000001fffffdffff; usermodehelper/bset 4294836223 511 
+    tgos-protected-hardening.service: is-enabled=static LoadState=loaded ActiveState=active Result=success ExecMainStartTimestampMonotonic=7200204 
+    tgos-protected-sysctl.service: is-enabled=static LoadState=loaded ActiveState=active Result=success ExecMainStartTimestampMonotonic=9288967 
+    ptrace_scope=1 dmesg_restrict=1 ldisc_autoload=0
+    /run/tgos/protected-hardening.json result ok | boot_id this boot | rawio_holders []
+    /run/tgos/protected-sysctl.json result ok | boot_id this boot | rawio_holders {'path': '/run/sysctl.d/99-tgos-protected.conf', 'written': True, 'keys': ['kernel.kexec_load_disabled', 'kernel.yama.ptrace_scope', 'kernel.kptr_restrict', 'kernel.dmesg_restrict', 'kernel.unprivileged_bpf_disabled', 'kernel.perf_event_paranoid'], 'error': None}
+    /run/sysctl.d/99-tgos-protected.conf: -kernel.kexec_load_disabled = 1 -kernel.yama.ptrace_scope = 1 -kernel.kptr_restrict = 1 -kernel.dmesg_restrict = 1 -kernel.unprivileged_bpf_disabled = 1 -kernel.perf_event_paranoid = 2 
+    PCR 8 GRUB events of custom.cfg (L3: '[ -f <kernel> ]' guard before each General menuentry; no PCR 9 file event for it):
+      #80 PCR8 grub_cmd: [ -f (hd0,gpt3)/grub2/custom.cfg ]
+      #81 PCR8 grub_cmd: source (hd0,gpt3)/grub2/custom.cfg
+      #82 PCR9 (hd0,gpt3)/grub2/custom.cfg
+      #83 PCR8 grub_cmd: [ -n  ]
+      #84 PCR8 grub_cmd: [ menu = menu -a 1 = 1 ]
+      #85 PCR8 grub_cmd: set timeout=5
+      #86 PCR8 grub_cmd: [ -f (hd0,gpt3)/boot/ostree/default-a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/vmlinuz-7.3.9-ogc1.1.fc45.x86_64 ]
+      #87 PCR8 grub_cmd: menuentry TGOS (Bazzite-based) (ostree:0) - General (developer) mode --id tgos-general-0 --unrestricted {
+      #88 PCR8 grub_cmd: [ -f (hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 ]
+      #89 PCR8 grub_cmd: menuentry TGOS (Bazzite-based) (ostree:1) - General (developer) mode --id tgos-general-1 --unrestricted {
+      #90 PCR8 grub_cmd: [ y = y -a -f (hd0,gpt2)/EFI/fedora/mmx64.efi -a -f (hd0,gpt2)/EFI/fedora/../../TGOS-KERNEL-KEY.cer ]
+      #91 PCR8 grub_cmd: menuentry TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel --id tgos-enroll-key {
+      #92 PCR8 grub_cmd: [ -z  ]
+      #93 PCR8 grub_cmd: set fallback=tgos-enroll-key
+      #94 PCR8 grub_cmd: load_video
+      #95 PCR8 grub_cmd: insmod all_video
+      #96 PCR8 grub_cmd: set gfxpayload=keep
+      #97 PCR8 grub_cmd: insmod gzio
+      #98 PCR8 grub_cmd: linux (hd0,gpt3)/boot/ostree/default-a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/vmlinuz-7.3.9-ogc1.1.fc45.x86_64 root=
+    tgos status exit code 3
+    state=met_on_virtual_tpm
+    failing=-
+    PM-2=pass :: Enforcement in force (read from this machine's running kernel and /run/tgos): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither masked nor failed, and the measured sysctl values are unchanged since
+    K-9=pass :: Running values (runtime): ptrace_scope=1, unprivileged_bpf_disabled=1, perf_event_paranoid=2, kptr_restrict=1, dmesg_restrict=1, dev.tty.ldisc_autoload=0. Measured boot parameters: sysctl.kernel.kexec_load_disabled=1, sysctl.kernel.yama.ptrace_scope=1, sysctl.kernel.kptr_restrict=1, sysctl.kernel.dmesg_restrict=1, sysctl.kernel.unprivileged_bpf_disabled=1, sysctl.kernel.perf_event_paranoid=2 (boot
+    tgos attest exit code 1 (3 = met only on a virtual TPM)
+    state=not_met
+    failing=K-10
+    PM-2=pass :: Enforcement in force (attester-reported, not TPM-bound): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither masked nor failed, and the measured sysctl values are unchanged since boot (as measured; s
+    K-6=pass :: None of the known weakening or boot-control parameters that count in the verdict are present.
+>>> 0 baseline: FAIL - local met_on_virtual_tpm (PM-2 pass), remote not_met: later steps are not interpretable
+
+=================== [00:54:08Z] summary (tgos-dev, raw JSON in /work/tgos/evidence/M5/0.1.10/runtime-checks)
+FAIL  0 baseline: local met_on_virtual_tpm (PM-2 pass), remote not_met: later steps are not interpretable
+FAILED steps: 1
+RESULT: FAIL (see above)

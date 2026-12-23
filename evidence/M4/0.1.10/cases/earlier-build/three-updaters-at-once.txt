@@ -1,0 +1,11 @@
+three-updaters-at-once: cases 2.4. VIRTUAL. 2026-12-23 01:03:02Z, seed 1797983074, 2c76e08d3a7659418256f39741e50dc1a9e98070
+Staging deployment...done
+Run "systemctl reboot" to start a reboot
+No changes in ostree-image-signed:docker://registry.tgos.lab:5000/tgos:edge-cases => sha256:8fe89dc46e255364d2d6a78188943d29289a6e5f7da746ff1de33dd0ad533b68
+Staged update present, not changed
++++ ok: the update is there once (+good | *older | 0.1.9)
++++ ok: and runs: no service is started again and again
+and runs: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: and runs (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:8fe89dc46e255364d2d6a78188943d29289a6e5f7da746ff1de33dd0ad533b68 greenboot_next_deployment_id=sha256:8fe89dc46e255364d2d6a78188943d29289a6e5f7da746ff1de33dd0ad533b68 boot_counter=4)
++++ ok: tgos status: exit 3
+RESULT: PASS (4 checks passed, 0 failed)
