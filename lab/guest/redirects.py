@@ -9,6 +9,8 @@ taken away at the end.
 """
 import json
 import re
+import socket
+import struct
 import subprocess
 import sys
 import time
@@ -40,7 +42,7 @@ def build() -> None:
     for end, space in ((WIRE, None), ("first", FIRST), ("second", SECOND)):
         run(f"ip link add {end} {f'netns {space} ' if space else ''}type veth peer name port netns {WIRE}")
         run(f"ip -n {WIRE} link set port name {end} master wire up")
-        if not space and Path("/run/udev/control").exists():         # udev gives the PC's new card another hardware address and the PC's settings a moment later: wait for both, or answers get lost
+        if not space and Path("/run/udev/control").exists():         # udev gives the PC's new card another hardware address and the PC's settings a moment later: wait for both
             run("udevadm settle --timeout=30")
         inside = f"ip -n {space}" if space else "ip"
         number = {None: 2, FIRST: 1, SECOND: 3}[space]
@@ -60,6 +62,26 @@ def way(version: int) -> str:
     return re.search(r" via (\S+)", run(f"ip -{version} route get {FAR[version]}"))[1]
 
 
+def ask(version: int, far: str) -> int:
+    """How many of four echo questions, 0.3 seconds apart, are answered. Not with `ping`: it counts the router's messages as errors, and stops before its questions are asked."""
+    question = lambda n: struct.pack("!BBHHH", *((8, 0, 0xFFFF - 0x0800 - 0x4C42 - n) if version == 4 else (128, 0, 0)), 0x4C42, n)      # (over IPv6 the kernel fills the checksum in)
+    with socket.socket({4: socket.AF_INET, 6: socket.AF_INET6}[version], socket.SOCK_RAW, {4: socket.IPPROTO_ICMP, 6: socket.IPPROTO_ICMPV6}[version]) as s:
+        answered = set()
+        for n in range(4):
+            s.sendto(question(n), (far, 0))
+            end = time.monotonic() + (0.3 if n < 3 else 2)
+            while len(answered) < 4 and (left := end - time.monotonic()) > 0:
+                s.settimeout(left)
+                try:
+                    got, who = s.recvfrom(2000)
+                except TimeoutError:
+                    break
+                got = got[(got[0] & 15) * 4:] if version == 4 else got                 # an IPv4 packet comes with its head
+                if who[0] == far and got[0] == {4: 0, 6: 129}[version] and got[4:6] == b"\x4c\x42":
+                    answered.add(got[7])
+    return len(answered)
+
+
 def main(obey: bool) -> None:
     try:
         build()
@@ -70,9 +92,9 @@ def main(obey: bool) -> None:
         said = {}
         for version, far in FAR.items():
             before = way(version)
-            answers = re.findall(r"^\d+ bytes from .*icmp_seq=(\d+) ", run(f"ping -{version} -c 4 -i 0.3 -W 2 {far}", check=False), re.M)
+            answers = ask(version, far)
             time.sleep(0.5)
-            said[f"IPv{version}"] = {"setting of a new network card": kept[version], "before": before, "after": way(version), "answers of 4": len(answers)} | ({"answered": " ".join(answers)} if len(answers) != 4 else {})
+            said[f"IPv{version}"] = {"setting of a new network card": kept[version], "before": before, "after": way(version), "answers of 4": answers}
         print(json.dumps(said))
     finally:
         run(f"ip link delete {WIRE}", check=False)

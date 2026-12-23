@@ -1944,10 +1944,10 @@ class Settings:
 
 
 @pytest.mark.parametrize("change, says", [
-    ({}, None), ({"old_card": True}, "ipv6/conf/enp1s0/accept_redirects"), ({"arrives": False}, "so it does arrive"), ({"reaches": 0}, "the PC keeps its way"), ({"harden": "0"}, "net.core.bpf_jit_harden = 0"),
+    ({}, None), ({"old_card": True}, "ipv6/conf/enp1s0/accept_redirects"), ({"arrives": False}, "so it does arrive"), ({"reaches": 0}, "the PC keeps its way"), ({"reaches": 3}, "the PC keeps its way"), ({"harden": "0"}, "net.core.bpf_jit_harden = 0"),
     ({"costs": 200.0}, "a filter costs a program little more: +0.0, +200.0"), ({"filter": False}, "what its filter refuses is refused"), ({"way_back": False}, "bring both defaults of the kernel back"),
     ({"hides": True}, "bring both defaults of the kernel back"), ({"versions": (4,)}, "the PC keeps its way"), ({"remedy": False}, "its remedy helps"),
-], ids=["healthy", "a card that was there before the setting", "the redirect does not arrive", "the address does not answer", "the numbers are not hidden", "a filter became slow", "a filter that filters nothing", "no way back", "a way back for one setting only", "no answer for IPv6", "the remedy does not help"])
+], ids=["healthy", "a card that was there before the setting", "the redirect does not arrive", "the address does not answer", "one answer is lost", "the numbers are not hidden", "a filter became slow", "a filter that filters nothing", "no way back", "a way back for one setting only", "no answer for IPv6", "the remedy does not help"])
 def test_the_case_of_the_kernels_settings_sees_what_is_wrong(change, says, tmp_path):
     v = Dry(tmp_path)
     v.disks = Settings(**change)
