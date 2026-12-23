@@ -1,0 +1,103 @@
+# 2026-12-23, dev at 3ee4245a plus the new tests, Python 3.13.18, cloud container, root (UNIT).
+$ JOBS=3 python evidence/together/mutants.py
+tests/test_together_updates.py
+  unchanged: 23 passed
+  noticed   going back does not compare the installation with the approved one: test_of_two_installations_of_one_version_only_the_approved_one_is_taken
+  noticed   the note names the two versions the wrong way round: test_the_notice_and_the_page_name_the_version_that_the_pc_came_back_to
+  noticed   two builds with one number get one name: test_the_notice_and_the_page_name_the_version_that_the_pc_came_back_to
+  noticed   no version counts as older: test_a_restored_pc_follows_what_the_project_offers_now, test_a_restored_pc_with_the_withdrawn_version_can_go_back_today, test_without_the_internet_nothing_changes_and_nothing_is_forgotten
+  noticed   an offer of an older version counts as a failure here: test_a_restored_pc_follows_what_the_project_offers_now, test_a_restored_pc_with_the_withdrawn_version_can_go_back_today
+  noticed   every update forgets the offer of an older version: test_without_the_internet_nothing_changes_and_nothing_is_forgotten
+  noticed   an older version is shown as one that failed: test_the_three_reasons_to_skip_a_version_are_told_apart
+  noticed   nobody asks the address before the update: test_a_queued_package_survives_the_daily_update_and_three_more_failures
+  noticed   the package that an update replaced is not named: test_when_the_failed_version_comes_all_the_same_the_lost_package_is_named
+tests/test_together_devices.py
+  unchanged: 19 passed
+  noticed   a disk is let in like a keyboard: test_a_known_dock_comes_back_whole_and_what_is_new_in_it_waits, test_each_function_of_a_new_dock_waits_or_works_by_what_it_is
+  noticed   a device is known by its place and its serial number alone: test_a_known_dock_comes_back_whole_and_what_is_new_in_it_waits
+  noticed   a device is known at every socket: test_a_known_dock_comes_back_whole_and_what_is_new_in_it_waits
+  noticed   what was let in is remembered by its name alone: test_a_keyboard_that_becomes_a_network_adapter_waits
+  noticed   anybody's lock screen counts: test_of_two_people_the_one_in_front_counts
+  noticed   a session in the background counts as the one in front: test_of_two_people_the_one_in_front_counts
+  noticed   a controller's activity is not passed on: test_a_controller_that_leaves_takes_its_activity_with_it, test_a_screen_locked_by_hand_stays_locked_whatever_the_controller_does, test_play_holds_the_lock_off_and_the_configured_time_counts_from_its_end
+  noticed   every movement of a stick counts: test_a_controller_that_nobody_touches_does_not_hold_the_lock_off, test_play_holds_the_lock_off_and_the_configured_time_counts_from_its_end
+  noticed   a call that is owed is never done with: test_a_controller_that_leaves_takes_its_activity_with_it, test_a_controller_that_nobody_touches_does_not_hold_the_lock_off
+  noticed   the program calls without any input: test_a_controller_that_nobody_touches_does_not_hold_the_lock_off, test_the_same_play_locks_the_screen_where_the_program_does_not_run
+  noticed   it asks for the screen to be opened: test_a_screen_locked_by_hand_stays_locked_whatever_the_controller_does
+tests/test_together_releases.py
+  unchanged: 7 passed
+  noticed   the release goes on with images that no test passed: test_only_the_build_and_the_edition_that_passed_are_recorded
+  noticed   a stage counts for a build that is newer than it: test_only_the_build_and_the_edition_that_passed_are_recorded
+  noticed   a recorded version can be recorded again: test_only_the_build_and_the_edition_that_passed_are_recorded
+  noticed   GitHub publishes whatever it built: test_github_does_not_publish_another_build_of_the_version
+  noticed   a part of the suite counts as the suite: test_the_release_judge_counts_neither_record_for_the_other
+  noticed   a lab report says PHYSICAL: test_the_release_judge_counts_neither_record_for_the_other
+  noticed   the series for a real PC starts in a VM: test_the_series_for_a_real_pc_does_not_start_in_a_vm
+  noticed   the series for a real PC starts with a virtual TPM: test_the_series_for_a_real_pc_does_not_start_in_a_vm
+tests/test_together_status.py
+  unchanged: 5 passed
+  noticed   a check asks rpm-ostree: test_a_refresh_measures_and_does_nothing_else
+  noticed   a check writes into another folder: test_a_refresh_measures_and_does_nothing_else
+  noticed   the result is written in place: test_a_check_that_is_ended_while_it_writes_leaves_the_result_before
+  noticed   an attestation of another start is current: test_what_the_desktop_brings_back_is_never_shown_as_the_state_of_the_new_mode
+  noticed   a check of another start is fresh: test_what_the_desktop_brings_back_is_never_shown_as_the_state_of_the_new_mode
+  noticed   the notice takes a check of another start: test_what_the_desktop_brings_back_is_never_shown_as_the_state_of_the_new_mode
+tests/test_together_decisions.py
+  unchanged: 7 passed
+  noticed   the challenge of a relying party is not compared: test_a_relying_party_raises_its_minimum_while_the_pc_sleeps, test_two_games_that_ask_at_the_same_time_get_two_decisions
+  noticed   the minimum release is not compared: test_a_relying_party_raises_its_minimum_while_the_pc_sleeps, test_two_games_that_ask_at_the_same_time_get_two_decisions
+  noticed   the pinned key is not compared: test_two_games_that_ask_at_the_same_time_get_two_decisions
+  noticed   the verifier does not apply its new rule: test_a_pc_wakes_offline_and_the_verifier_has_stricter_rules, test_the_rules_change_in_the_middle_of_a_session
+  noticed   a result never expires: test_a_pc_wakes_offline_and_the_verifier_has_stricter_rules
+  noticed   a verifier that is away looks like a check that failed: test_a_pc_wakes_offline_and_the_verifier_has_stricter_rules, test_the_rules_change_in_the_middle_of_a_session
+  noticed   a try that failed removes the saved result: test_a_pc_wakes_offline_and_the_verifier_has_stricter_rules, test_the_rules_change_in_the_middle_of_a_session
+  noticed   what the start measured about the IOMMU decides nothing: test_a_result_says_whether_memory_protection_was_requested_reported_or_proven
+  noticed   a setting that is only requested is called measured: test_a_result_says_whether_memory_protection_was_requested_reported_or_proven
+  noticed   a check whose evidence is missing passes: test_a_result_says_whether_memory_protection_was_requested_reported_or_proven
+  noticed   a relying party's requirement takes an unknown: test_a_result_says_whether_memory_protection_was_requested_reported_or_proven
+  noticed   the page leaves out that the PC itself reported it: test_a_result_says_whether_memory_protection_was_requested_reported_or_proven
+  noticed   the simple page is silent about it: test_a_result_says_whether_memory_protection_was_requested_reported_or_proven
+tests/test_together_networks.py
+  unchanged: 11 passed
+  noticed   an open network keeps the usual zone: test_a_firewall_that_loads_its_settings_again_at_any_moment_keeps_the_open_one_public, test_a_zone_chosen_for_the_network_at_home_is_not_the_open_ones, test_what_is_shared_at_home_stays_at_home
+  noticed   the script goes by the network's name: test_a_zone_chosen_for_the_network_at_home_is_not_the_open_ones, test_what_is_shared_at_home_stays_at_home
+  noticed   the public zone is written into the saved network: test_a_firewall_that_loads_its_settings_again_at_any_moment_keeps_the_open_one_public, test_a_zone_chosen_for_the_network_at_home_is_not_the_open_ones, test_what_is_shared_at_home_stays_at_home
+  noticed   a network that is encrypted without a password counts as one with a password: test_what_is_shared_at_home_stays_at_home
+  noticed   a cable is public too: test_what_is_shared_at_home_stays_at_home
+  noticed   the agent does not look at the certificate: test_a_sign_in_page_over_https_gets_nothing
+  noticed   an answer that is no JSON counts as an empty one: test_the_page_in_place_of_an_answer_is_no_answer
+  noticed   a request that failed is kept for later: test_a_request_that_was_withdrawn_or_found_no_network_is_never_sent_later
+  noticed   a request that failed is tried again in the background: test_a_request_that_was_withdrawn_or_found_no_network_is_never_sent_later
+  noticed   systemd starts a failed attestation again: test_nothing_in_the_image_asks_for_an_attestation_by_itself
+  noticed   an attestation starts with the PC: test_nothing_in_the_image_asks_for_an_attestation_by_itself
+tests/test_together_notices.py
+  unchanged: 9 passed
+  noticed   the notice about a crash covers a game: test_the_notice_about_a_crash_names_nobody_and_the_report_still_explains_it
+  noticed   the public report quotes the kernel's log: test_the_notice_about_a_crash_names_nobody_and_the_report_still_explains_it
+  noticed   the login notice shows a check's details: test_no_notice_holds_a_name_a_home_directory_or_a_number_of_this_pc
+  noticed   a disk's serial number is in its notice: test_no_notice_holds_a_name_a_home_directory_or_a_number_of_this_pc
+  noticed   another program shows a notice: test_every_program_that_shows_a_notice_is_looked_at_here
+  noticed   the home directory stays in quoted words: test_no_private_field_of_a_launchers_record_comes_out_anywhere
+  noticed   the whole line of a game's log is quoted: test_no_private_field_of_a_launchers_record_comes_out_anywhere
+  noticed   a report is written in the folder for temporary files: test_a_check_that_is_killed_at_any_step_leaves_nothing_private_and_the_next_one_works
+  noticed   everybody may look into the folder of the reports: test_a_check_that_is_killed_at_any_step_leaves_nothing_private_and_the_next_one_works, test_no_private_field_of_a_launchers_record_comes_out_anywhere
+  noticed   a half-written report is not removed: test_a_report_that_may_not_be_written_whole_leaves_no_half_file
+tests/test_together_people.py
+  unchanged: 1 passed
+  noticed   the person's own password is enough: test_only_an_administrators_own_answer_changes_the_pc_whoever_opened_the_window
+  noticed   a person in the background may have the PC measured: test_only_an_administrators_own_answer_changes_the_pc_whoever_opened_the_window
+tests that nothing made fail: none
+
+$ python evidence/together/mutants.py by-hand
+evidence/together/by-hand/test_polkit_people.py
+  unchanged: 4 passed
+  noticed   the person's own password is enough for the mode: test_a_question_stays_with_the_person_at_whose_desktop_it_opened, test_an_open_program_of_somebody_who_is_no_administrator_any_more
+  noticed   the person's own password is enough for the way back: test_an_open_program_of_somebody_who_is_no_administrator_any_more
+  noticed   a person in the background may have the PC measured: test_who_may_have_the_pc_measured_without_a_password
+  noticed   a rules file is written in a JavaScript that polkitd cannot run: test_polkitd_runs_tgos_rules_files
+evidence/together/by-hand/test_refresh_beside_an_update.py
+  unchanged: 4 passed
+  noticed   a check asks rpm-ostree: test_a_refresh_leaves_a_loaded_update_alone_also_when_it_is_cancelled_or_stopped
+  noticed   the check's unit may write everywhere: test_even_a_check_that_went_wrong_could_not_write_grubs_memory
+  noticed   a refresh takes the place of the jobs that wait: test_a_refresh_never_calls_off_a_restart_that_has_begun
+tests that nothing made fail: none
