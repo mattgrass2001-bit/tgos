@@ -30,8 +30,8 @@ A judge gets the numbers. The names stay in `/run/tgos-settings/changed` on the 
 ## E-650: the comparison and the check (UNIT)
 
 - `tests/test_settings.py` runs the initrd's script on small systems of its own, with the list of what a real installation changes (E-651), and the judge on the words. `tests/test_pin_initrd_scripts.py` runs the measuring script with the new word in its place.
-- [planted_faults.py](planted_faults.py) puts 76 faults into copies of the scripts and of the check, one at a time. The tests notice every one.
-- On the `/etc` of the unpacked desktop base (about 2,900 files) the comparison takes about 0.4 seconds on a cloud machine with warm files. The first version took 0.7; in a VM it made each start 2.1 seconds longer, so its loops were written anew.
+- [planted_faults.py](planted_faults.py) puts 78 faults into copies of the scripts and of the check, one at a time. The tests notice every one.
+- On the `/etc` of the unpacked desktop base (about 2,900 files) the comparison takes about 0.4 seconds on a cloud machine with warm files. The first version took 0.7. In a VM each start with it was 2.1 seconds longer; with the loops written anew it is 1.8 to 2.0 seconds. On a real PC the time has not been measured.
 - Older judges were tried with a log that has the new word: the code of 0.1.9 and of `dev` before this change reads no deployment there, so K-11 is `fail` and K-13 `unknown`, which do not count ([D-335](../../docs/decisions.md#d-335)).
 
 **What a second review found in the first version.** It read the code and tried it with the tests' own system. Nine changes that a start reads were counted as zero, among them three that matter most: an option in `/etc/fstab` that starts a unit, a type of drive in `/etc/fstab`
@@ -46,7 +46,9 @@ Both count now, and so does a link in the place of any file that the comparison 
 - Most of it is each PC's own: its name, language, keyboard, networks, SSH keys, accounts, marks of steps that are done.
 - systemd writes two large files again at each version's first start, and not as the base ships them: `/etc/udev/hwdb.bin` and `/etc/ld.so.cache`. Every PC would have shown two changes. The image build now writes them in the same way.
 - `uresourced` writes a share of memory and processor time below `/etc/systemd/system.control` for each account that logs in. The two PCs here had none, because nobody logged in at their screen. Its files were read in its source and written with `systemctl set-property` in the VM case below.
-- **Not seen:** a PC on which somebody has logged in at the screen and set up a printer or Bluetooth, and one with the NVIDIA edition.
+- Nobody had logged in at the screen of these two PCs. The first login brings two more changes, which the VM case below found: the printer service waits behind a socket until a program asks for printers, which happened then. `cupsd` gives the folder `/etc/cups` to its group `lp`, and a service of the
+  base that runs before it (`foomaticrip-upgrade`) writes an empty list, `/etc/foomatic/hashes.d/hashes.foomatic-opt-update`. Every PC in use would have shown them, so exactly these two are left out: the folder with this group, and the list while it is empty.
+- **Not seen:** a PC on which somebody has set up a printer or Bluetooth, and one with the NVIDIA edition.
 
 ## E-652: whole starts (VIRTUAL)
 
@@ -55,12 +57,13 @@ The case [`settings-in-the-start-proof`](../../lab/edge-cases.py) changes the se
 | What root did before the start | The word about the settings, beside the lab's own changes | The word about the deployment | K-11 | K-14 |
 |---|---|---|---|---|
 | nothing | nothing more | the version's digest | `pass` | `warn`, for the lab's own changes |
-| the files that `uresourced` writes for each account | nothing more | the version's digest | `pass` | `warn`, the same |
+| a login at the screen (first the login screen, then a desktop for a minute), and the files that `uresourced` writes for each account | nothing more | the version's digest | `pass` | `warn`, the same |
 | two units, a drop-in and a start link | `services` +2, `dropins` +1, `switches` +1 | the version's digest | `pass` | `warn` |
 | a `/var` of its own on the same disk, with a program in `/usr/local/bin` | `programs` +1, `other` +1 (a copy of `/etc/fstab`) | the version's digest | `pass` | `warn` |
 | `ostree admin unlock --hotfix`, and a program in `/usr/bin` | `tgos-settings:unreadable` | `unpinned:usr-covered` | `fail` | `unknown` |
 
 - **Before the change** ([record](vm/before-the-change.txt), a developer build with the initrd of 0.1.10): there is no word about the settings, and with the layer over `/usr` the word about the deployment was still the version's digest. The program in the layer ran, and K-11 said `pass` (KI-376).
+- **What the login found** ([record](vm/a-login-finds-the-printer-service.txt)): the first run with a login at the screen failed, because the start after it counted the two changes of the printer service (see E-651). Everything else in that run was as in the table.
 - **With the change**: SECONDRUN
 
 ## What it does not show
