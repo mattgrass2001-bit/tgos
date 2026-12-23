@@ -46,7 +46,8 @@ A reader who had not written the change found eight points, and no way in which 
 
 ## What stays
 
-- A PC runs one version, a newer one is loaded, and the address goes back to one that is older than both. Before, the older one replaced the loaded one and was removed, so the running version started again. Now nothing is loaded, and the newer one starts. When the address goes back to the running version, the loaded one is replaced, as before.
+- A PC runs one version, a newer one is loaded, and the address goes back to one that is older than both. Before, the older one replaced the loaded one and was removed, so the running version started again. Now nothing is loaded, and the newer one starts. The same holds when the address goes back to the running version: `bootc upgrade` loads an image only when it is neither the loaded nor the running one
+  ([its source](../../audit-2026-12-15/second-audit/fixes/update-path-source.txt), 1.17.1), so the loaded one stays and starts, as before. On a PC with added packages `rpm-ostree` compares with the loaded version and would load the running one's image again, or refuse it if its date is older **[UNTESTED]**.
 
 - The question and the update are two requests. When the registry names another version in between, the update loads it, and TGOS removes it afterwards.
 - A person who runs `sudo bootc upgrade` or `sudo rpm-ostree upgrade` is not asked anything and gets the version, as before.

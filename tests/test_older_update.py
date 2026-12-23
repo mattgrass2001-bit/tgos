@@ -235,6 +235,19 @@ def test_a_refused_version_that_then_fails_here_is_listed_as_failed(fu):
     assert [(e["digest"], e.get("by")) for e in fu.load()] == [(BAD, None)]
 
 
+def test_released_versions_find_only_what_failed_or_was_left_here_under_entries(fu):
+    """0.1.8 to 0.1.10 skip everything under "entries" as a version that failed here. One of them may be the version to go back to, and the offered one a good update for it (D-377)."""
+    pc = pc_with(fu)
+    fu.save([{"digest": NEXT, "version": v("0.1.12")}, {"digest": "sha256:" + "d" * 64, "version": v("0.1.13"), "by": "user"}])
+    daily_update(fu, pc, BAD, OLD)
+    doc = json.loads(fu.STATE.read_text())
+    assert doc["format"] == "tgos-failed-updates/1" and [e["digest"] for e in doc["entries"]] == [NEXT, "sha256:" + "d" * 64]
+    assert [e["digest"] for e in doc["offered"]] == [BAD] and listed(fu) == [NEXT, "sha256:" + "d" * 64, BAD]
+    pc.journal, pc.deps = BACK, [dep(NEW, GOOD, booted=True), dep(OLD, BAD)]
+    fu.main(["x", "record"])                                # loaded by hand, and it failed here: now it is one for them too
+    assert [e["digest"] for e in json.loads(fu.STATE.read_text())["entries"]][-1] == BAD and "offered" not in [k for k, x in json.loads(fu.STATE.read_text()).items() if x]
+
+
 # --- what the person is told -------------------------------------------------------------------------------------------------------------------------------------------------------
 
 
@@ -250,6 +263,23 @@ def test_the_person_is_told_once_at_the_next_start(desk):
     assert started(desk, kept)[0] == "none"
     daily_update(desk, on(desk, pc), NEXT, v("0.1.8"))      # another one
     assert started(desk, kept) == ("older_offered", "0.1.8", "0.1.10")
+
+
+def test_an_offer_that_was_made_to_another_version_is_a_new_one(desk):
+    """The person went back since, or the list came from a backup."""
+    pc = pc_with(desk)
+    desk.save([{"digest": BAD, "version": OLD, "image": REF, "by": "older", "told": True, "came_back_to": v("0.1.11"), "failed_at": "2026-12-01T04:00:00Z"}])
+    daily_update(desk, pc, BAD, OLD)
+    assert pc.next_start() == GOOD and any(f"is older than the running version, {NEW}" in m for m in said(desk, 4)), said(desk, 4)
+    assert started(desk, pc.deps) == ("older_offered", "0.1.9", "0.1.10") and started(desk, pc.deps)[0] == "none"
+
+
+def test_a_version_that_failed_here_is_not_called_only_an_older_one(desk):
+    """It failed when 0.1.8 ran, and 0.1.10 runs now: that it did not start here is the more important word, and one that outlives the next newer version."""
+    pc = pc_with(desk)
+    desk.save([{"digest": BAD, "version": OLD, "image": REF, "came_back_to": v("0.1.8"), "failed_at": "2026-12-01T04:00:00Z"}])
+    daily_update(desk, pc, BAD, OLD)
+    assert pc.next_start() == GOOD and [(e["digest"], e.get("by"), e["came_back_to"]) for e in desk.load()] == [(BAD, None, v("0.1.8"))]
 
 
 def test_a_more_important_word_goes_first_and_the_offer_is_told_at_the_start_after_it(desk):
