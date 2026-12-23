@@ -949,7 +949,7 @@ class DashboardWindow(Adw.ApplicationWindow):
 
         box.append(card(label("If the PC does not reach the desktop after an update", "title-4"), label(upd.NOT_STARTING), help_link,
                         spacing=8, css="tgos-tile"))
-        g = group("Versions that updates skip on this PC", "Versions that failed to start here, or that you left. A newer version comes as usual.")
+        g = group("Versions that updates skip on this PC", "Versions that failed to start here, that you left, or that are older than the one that ran. A newer version comes as usual.")
         for text in u.skipped:
             g.add(action_row(text))
         if u.skipped_note or not u.skipped:

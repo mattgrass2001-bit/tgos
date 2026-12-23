@@ -165,8 +165,8 @@ def the_registry_answers_with_old_or_wrong_data(v: Pc):
     v.refuses("unsigned", "a version without a signature")
     v.refuses("mixed-up", "a version that has another version's signature")
     v.takes("six", ": the right answer again")
-    v.r.say("--- stable leads to \"four\" again, an older version signed with a key that the PC trusts: KI-11, it is accepted")
-    v.update("four")
+    v.r.say("--- stable leads to \"four\" again, an older version signed with a key that the PC trusts: it does not come by itself (KI-350, D-304)")
+    v.update("four", arrives=False)
     v.verdict()
 
 

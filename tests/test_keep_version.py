@@ -198,6 +198,8 @@ def test_a_version_that_updates_skip_is_not_kept_and_a_list_that_cannot_be_read_
     restart(pc, "v8+vlc")
     assert pc.menu() == ["v8+vlc*", "v8"]
     pc.deps.append(pc.deps.pop(0))
+    kv.SKIPPED.write_text(json.dumps({"entries": [{"digest": digest("v6"), "by": "older"}, {"digest": digest("v7"), "by": "user"}]}))
+    assert kv.skipped() == {digest("v7")}                            # one that is only older than the running version is a good way back (D-304)
     for text in ("{", "[]", '{"entries": [1]}', '{"entries": null}'):
         kv.SKIPPED.write_text(text)
         assert kv.skipped() == set() and "cannot be read" in capsys.readouterr().out

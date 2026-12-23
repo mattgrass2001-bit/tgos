@@ -13,7 +13,9 @@ name: TGOS image
 # every TGOS (matchRepository) accepts it only there, so a developer build can never be handed out as tgos:stable, although the key is the same. The job "dev" writes only
 # to names that end in -dev; the tested versions are signed only by the job "sign", only from a tag, and only if their digests are in release/tested-images.json.
 #
-# Back to an older version reaches every PC the next day, with two exceptions. A PC that has already loaded the bad version but not restarted starts it once ("sudo rpm-ostree
+# Back to an older version: it stops the bad one from reaching more PCs. A PC that runs the bad one keeps it when it has the version after 0.1.10 or a later one, because an older version
+# does not come by itself there (D-304: the signature of an old version stays good, and its repaired flaws would come back with it). To take those PCs back, publish the older content as a new
+# version with a higher number. A PC with 0.1.10 or an earlier version goes back the next day, with two exceptions. A PC that has already loaded the bad version but not restarted starts it once ("sudo rpm-ostree
 # cleanup -p" before the restart avoids that). A PC with local rpm-ostree changes (added packages, overrides, initramfs settings) is updated by rpm-ostree, which refuses a base that
 # is older than its own; within the same Bazzite base that never happens. Across a base change those PCs stay on the bad version until a newer one comes; their owners can go back
 # with "sudo rpm-ostree upgrade --allow-downgrade", or start the previous version from the boot menu and run "ujust tgos-updates hold". A take-back version that the project

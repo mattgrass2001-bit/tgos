@@ -1,0 +1,11 @@
+#!/usr/bin/bash
+# The daily update (uupd) runs this in place of /usr/bin/bootc (UUPD_BOOTC_BINARY in uupd.service.d/20-tgos-failed-updates.conf; KI-351, D-305).
+# Right before an upgrade it asks which version the address names now. When that is one that updates skip on this PC (it failed here, or it is older than the
+# running one), nothing is downloaded. Everything else, and an upgrade without an answer, goes to bootc unchanged. tgos-ask-first-rpm-ostree is its twin.
+tool=/usr/bin/bootc
+if [[ "${1:-}" == upgrade && " $* " != *" --check"* ]]; then
+  # uupd keeps what its commands print to itself, so the reason goes to the journal directly; it stays under uupd's unit there.
+  systemd-cat -t tgos-failed-updates -p warning timeout 150 /usr/libexec/tgos/tgos-failed-updates offered bootc </dev/null
+  [[ $? != 77 ]] || exit 0
+fi
+exec "$tool" "$@"
