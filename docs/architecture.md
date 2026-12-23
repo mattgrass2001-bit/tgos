@@ -198,7 +198,8 @@ Switching modes is **reboot-only**. There is no in-place transition into a prote
   `/proc/cmdline` with the measured `kernel_cmdline`. A difference (kexec or tampering after boot) fails the check. A
   match is reported as *unknown*, because the attester supplies `/proc/cmdline`: MB-3 can reveal a mismatch, never prove
   a match. It does not count in the verdict. After a kexec from General mode the verdict fails anyway, on the measured
-  General command line.
+  General command line. Kernels since 7.3.8 do not hand the event log to a kernel started by kexec: the agent then has
+  nothing to send, and the local status fails without a measured line (MB-1, K-2, K-3, K-4; E-502).
 
 > A distinct path is a root attacker *appending* a forged `kernel_cmdline:` event to PCR 8 after a General-mode
 > boot. It is closed in four layers:
