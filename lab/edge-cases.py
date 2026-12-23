@@ -905,8 +905,9 @@ def an_old_version_takes_the_newest(v: Edge):
 def an_old_version_loads_one_that_hangs(v: Edge):
     """Up to 0.1.8 nothing counts starts that stop before greenboot's check (KI-10): the update starts again and again, until a person chooses the older version in the
     boot menu. Since 0.1.9 the PC goes back by itself after four such starts. The older version has to stay, and to take the next version."""
-    version = v.out("sed -n 's/^OSTREE_VERSION=.*tgos\\.//p' /usr/lib/os-release").strip("'\"\n ")
-    counts = tuple(int(n) for n in version.split(".")) >= (0, 1, 9)
+    version = v.out("grep ^OSTREE_VERSION= /usr/lib/os-release").strip()
+    # not by the number: a developer build of the days before 0.1.9 calls itself 0.1.8 and counts
+    counts = v.ssh("test -e /usr/lib/systemd/system/greenboot-set-rollback-trigger.service.d/20-tgos-count-starts.conf")[0] == 0
     v.update("hang")
     v.ssh("sudo systemctl reboot --no-block", 30)
     starts = v.until_login(choose_at=None if counts else 5)
@@ -2347,7 +2348,7 @@ def main(argv: list[str]) -> int:
                 v.revert("edge-base")
                 v.start()
                 f(v)
-            except (Failed, subprocess.SubprocessError, OSError) as exc:
+            except (Failed, subprocess.SubprocessError, OSError, ValueError) as exc:              # ValueError: a number was asked for, and the PC gave none
                 r.check(False, f"the case ended early: {exc}\n{traceback.format_exc(limit=-3)}")
                 if v.running():
                     r.say("--- the console since the last restart:\n" + v.console())
