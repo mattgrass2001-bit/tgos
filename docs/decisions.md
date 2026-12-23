@@ -7800,8 +7800,9 @@ does (2026-12-22)**
   counted 35 results without their names, and knew a build by its version number, of which 0.1.9 and 0.1.10 had four builds each ([KI-410](known-issues.md)).
 - **Decision:**
   1. Each attack names the words of the reason with which it has to be refused, how many submissions it makes and how often the TPM must refuse. The judge of the tests on a real PC did this already; both use it now (`judge_tamper` in
-     `tests/system/securitysuite/cases.py`).
-  2. An attack that was not made, or that something else stopped, is an ERROR ("not tested: ..."), not a FAIL: it says nothing about the protection. A release needs a suite without errors, so it stops there too.
+     `tests/system/securitysuite/cases.py`). The verifier has one sentence for a session that is late, used or unknown. So P-04 also asks systemd whether the verifier is still the same process: one that was started again knows no session.
+  2. An attack that was not made, or that something else stopped, is an ERROR ("not tested: ..."), not a FAIL: it says nothing about the protection. A release needs a suite without errors, so it stops there too. The cases that only ask for a
+     verdict (N-01 to N-05, N-07 and N-12) are a FAIL when none comes, as before.
   3. N-08b passes only when the general boot allows the four actions that only Protected Gaming Mode refuses: writing `/dev/mem`, writing an MSR, `iopl(3)` and `kexec_file_load`. Attaching to another program is not among them, because
      [D-244](#d-244) refuses it in every mode.
   4. A passed case that left a part of its attack out stays allowed in a run by hand and is refused in a release.
@@ -7812,7 +7813,7 @@ does (2026-12-22)**
   2. Digests in the lines of `summary.txt`. The rule about the VM closes the same gap without a new format, and older records can still be judged.
   3. Compare the digest in the stages `fallback` and `leave` too. In `fallback` the new version never stays up, and `leave` starts from the snapshot of `update`, whose image was compared.
 - **Consequences:** when the verifier or the policy words one of these reasons anew, the suite's words have to follow, or the next release run stops with "refused for another reason". `tests/test_suite_attacks.py` finds that before a release run for ten
-  of the attacks and P-03: it makes them against the real verifier. A broken connection in the suite stops a release that would have passed before.
+  of the attacks, P-03 and P-04: it makes them against the real verifier. A broken connection in the suite stops a release that would have passed before.
 - **Evidence:** E-721, E-722, `tests/test_suite_refusals.py`, `tests/test_suite_attacks.py`, `tests/test_release_judge.py`, `tests/test_release_of_one_build.py`.
 
 ### D-290
