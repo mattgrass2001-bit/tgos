@@ -1,181 +1,173 @@
-[    0.844352] virt/tdx: TDX not supported by the host platform
-[   18.240512] systemd[1]: Failed to initialize kmod context: Operation not supported
+[    0.880413] virt/tdx: TDX not supported by the host platform
+[    9.918449] systemd[1]: Failed to initialize kmod context: Operation not supported
 tgos-crash-report: automatic restart after a crash of this start: no: the crash of an earlier start could not be read
 tgos-crash-report: automatic restart after a crash of this start: yes
 tgos-panic-restart-end: the health check passed; kernel.panic is '0' again (the system's own setting)
 tgos-panic-restart-end: a kernel panic is kept in the firmware (242008 bytes free) and restarts the PC after 10 s
-LAB 52.30  start 1: tgos-crash-report active success 0
-LAB 53.97  start 1: tgos-crash-shutdown active success 0
-LAB 55.01  start 1: systemd-pstore inactive success 0
-LAB 55.95  start 1: tgos-panic-restart-end active success 0
-LAB 56.92  start 1: allow='yes' kernel.panic=10 store=efi_pstore kmsg_bytes=4096 room=242008*1
-LAB 57.51    /run/tgos-crash:
-LAB 57.70    total 8
-LAB 57.90    drwxr-xr-x 2 root root  80 Dec 22 23:36 .
-LAB 58.06    drwxr-xr-x 7 root root 140 Dec 22 23:36 ..
-LAB 58.25    -rw-r--r-- 1 root root   4 Dec 22 23:36 allow
-LAB 58.39    -rw-r--r-- 1 root root   3 Dec 22 23:36 restart
-LAB 58.56
-LAB 58.67    /var/lib/tgos:
-LAB 58.80    total 0
-LAB 59.00    drwxr-xr-x 1 root root 26 Dec 22 23:36 .
-LAB 59.13    drwxr-xr-x 1 root root  8 Dec 22 23:36 ..
-LAB 59.21    drwxr-xr-x 1 root root 34 Dec 22 23:36 crash
-LAB 59.27    drwxr-xr-x 1 root root  0 Dec 22 23:36 problems
-LAB 59.35
-LAB 59.42    /var/lib/tgos/crash:
-LAB 59.49    total 8
-LAB 59.56    drwxr-xr-x 1 root root  34 Dec 22 23:36 .
-LAB 59.63    drwxr-xr-x 1 root root  26 Dec 22 23:36 ..
-LAB 59.67    -rw------- 1 root root  37 Dec 22 23:36 armed
-LAB 59.72    -rw------- 1 root root 178 Dec 22 23:36 session.json
-LAB 59.76
-LAB 59.80    /var/lib/tgos/problems:
-LAB 59.85    total 0
-LAB 59.89    drwxr-xr-x 1 root root  0 Dec 22 23:36 .
-LAB 59.94    drwxr-xr-x 1 root root 26 Dec 22 23:36 ..
-{"boot_id": "c3be6bc8-0367-47d6-9911-a06b438d9ace", "version": "0.1.99", "kernel": "7.3.6-ogc4.1.fc45.x86_64", "started": "2026-12-22T23:36:12Z", "state": "open", "open_ends": 0}
+LAB 23.10  start 1: tgos-crash-report active success 0
+LAB 23.59  start 1: tgos-crash-shutdown active success 0
+LAB 24.01  start 1: systemd-pstore inactive success 0
+LAB 24.44  start 1: tgos-panic-restart-end active success 0
+LAB 24.82  start 1: allow='yes' kernel.panic=10 store=efi_pstore kmsg_bytes=4096 room=242008*1
+LAB 24.96    /run/tgos-crash:
+LAB 25.02    total 8
+LAB 25.08    drwxr-xr-x 2 root root  80 Dec 23 02:15 .
+LAB 25.14    drwxr-xr-x 7 root root 140 Dec 23 02:15 ..
+LAB 25.22    -rw-r--r-- 1 root root   4 Dec 23 02:15 allow
+LAB 25.28    -rw-r--r-- 1 root root   3 Dec 23 02:15 restart
+LAB 25.33
+LAB 25.38    /var/lib/tgos:
+LAB 25.44    total 0
+LAB 25.50    drwxr-xr-x 1 root root 26 Dec 23 02:15 .
+LAB 25.56    drwxr-xr-x 1 root root  8 Dec 23 02:15 ..
+LAB 25.61    drwxr-xr-x 1 root root 34 Dec 23 02:15 crash
+LAB 25.67    drwxr-xr-x 1 root root  0 Dec 23 02:15 problems
+LAB 25.72
+LAB 25.79    /var/lib/tgos/crash:
+LAB 25.87    total 8
+LAB 25.96    drwxr-xr-x 1 root root  34 Dec 23 02:15 .
+LAB 26.05    drwxr-xr-x 1 root root  26 Dec 23 02:15 ..
+LAB 26.13    -rw------- 1 root root  37 Dec 23 02:15 armed
+LAB 26.21    -rw------- 1 root root 161 Dec 23 02:15 session.json
+LAB 26.29
+LAB 26.38    /var/lib/tgos/problems:
+LAB 26.45    total 0
+LAB 26.53    drwxr-xr-x 1 root root  0 Dec 23 02:15 .
+LAB 26.61    drwxr-xr-x 1 root root 26 Dec 23 02:15 ..
+{"boot_id": "e631e76a-59ee-42e1-aecc-df761c9bc3e1", "version": "0.1.99", "kernel": "7.3.9-ogc1.1.fc45.x86_64", "started": "2026-12-23T02:15:25Z", "open_ends": 0}
 dd: error writing '/var/fill': No space left on device
 dd: error writing '/var/fill2': No space left on device
-LAB 86.24  Filesystem     1K-blocks   Used Available Use% Mounted on
-LAB 86.34  /dev/vda          307200 230784         0 100% /var
-LAB 86.52  start 1: panic
-[   86.529732] sysrq: Trigger a crash
-[   86.530189] Kernel panic - not syncing: sysrq triggered crash
-[   86.531199] CPU: 0 UID: 0 PID: 208 Comm: lab Not tainted 7.3.6-ogc4.1.fc45.x86_64 #1 PREEMPT(lazy)
-[   86.531582] Hardware name: QEMU Standard PC (Q35 + ICH9, 2009), BIOS 2024.02-2ubuntu0.10 09/23/2026
-[   86.532008] Call Trace:
-[   86.532208]  <TASK>
-[   86.532479]  dump_stack_lvl+0x5d/0x80
-[   86.532992]  vpanic+0x164/0x370
-[   86.533087]  panic+0x6b/0x70
-[   86.533152]  sysrq_handle_crash+0x1a/0x20
-[   86.533238]  __handle_sysrq.cold+0xba/0x1b9
-[   86.533310]  ? f_dupfd+0x58/0x90
-[   86.533377]  ? security_file_permission+0x40/0x100
-[   86.533519]  write_sysrq_trigger+0x7b/0xe0
-[   86.533601]  proc_reg_write+0x5a/0xb0
-[   86.533668]  vfs_write+0xe6/0x570
-[   86.533727]  ? __x64_sys_fcntl+0xb0/0x120
-[   86.533804]  ? do_syscall_64+0xff/0x4a0
-[   86.533874]  ksys_write+0x7b/0x110
-[   86.533931]  do_syscall_64+0xc2/0x4a0
-[   86.533997]  ? filp_flush+0x58/0x80
-[   86.534053]  ? __x64_sys_close+0x47/0xa0
-[   86.534128]  ? do_syscall_64+0xff/0x4a0
-[   86.534201]  ? filp_flush+0x58/0x80
-[   86.534261]  ? filp_close+0x25/0x40
-[   86.534320]  ? do_dup2+0xb0/0x150
-[   86.534382]  ? ksys_dup3+0x73/0x110
-[   86.534515]  ? __x64_sys_dup2+0x24/0x120
-[   86.534593]  ? do_syscall_64+0xff/0x4a0
-[   86.534659]  ? ksys_write+0x7b/0x110
-[   86.538854]  ? do_syscall_64+0xff/0x4a0
-[   86.538980]  ? __schedule+0x2c8/0x6f0
-[   86.539046]  ? arch_exit_to_user_mode_prepare.isra.0+0x84/0xc0
-[   86.539123]  ? irqentry_exit+0x45/0x740
-[   86.539178]  ? do_syscall_64+0x37/0x4a0
-[   86.539226]  ? __irq_exit_rcu+0x4c/0x110
-[   86.539284]  entry_SYSCALL_64_after_hwframe+0x76/0x7e
-[   86.539583] RIP: 0033:0x7fb5c9591078
-[   86.540159] Code: 86 dd 08 00 64 89 10 48 c7 c2 ff ff ff ff c9 48 89 d0 c3 0f 1f 80 00 00 00 00 45 31 c9 45 31 c0 45 31 d2 b8 01 00 00 00 0f 05 <48> 89 c2 48 3d 00 f0 ff ff 77 0d c9 48 89 d0 c3 0f 1f 84 00 00 00
-[   86.540548] RSP: 002b:00007ffc4da825e0 EFLAGS: 00000246 ORIG_RAX: 0000000000000001
-[   86.540739] RAX: ffffffffffffffda RBX: 00007fb5c9620580 RCX: 00007fb5c9591078
-[   86.540837] RDX: 0000000000000002 RSI: 0000556f1f4f8470 RDI: 0000000000000001
-[   86.540929] RBP: 00007ffc4da825f0 R08: 0000000000000000 R09: 0000000000000000
-[   86.541011] R10: 0000000000000000 R11: 0000000000000246 R12: 0000000000000002
-[   86.541091] R13: 0000000000000002 R14: 0000556f1f4f8470 R15: 0000000000000000
-[   86.541268]  </TASK>
-[   86.542106] Kernel Offset: 0x5600000 from 0xffffffff81000000 (relocation range: 0xffffffff80000000-0xffffffffbfffffff)
-[   86.927343] Rebooting in 10 seconds..
-[    1.177361] virt/tdx: TDX not supported by the host platform
-[   28.878347] systemd[1]: Failed to initialize kmod context: Operation not supported
+LAB 40.91  start 1: Filesystem     1K-blocks   Used Available Use% Mounted on
+LAB 40.96  start 1: /dev/vda          307200 230648         8 100% /var
+LAB 41.03  start 1: panic
+[   41.026127] sysrq: Trigger a crash
+[   41.026522] Kernel panic - not syncing: sysrq triggered crash
+[   41.027086] CPU: 0 UID: 0 PID: 198 Comm: lab Not tainted 7.3.9-ogc1.1.fc45.x86_64 #1 PREEMPT(lazy)
+[   41.027275] Hardware name: QEMU Standard PC (Q35 + ICH9, 2009), BIOS 2024.02-2ubuntu0.10 09/23/2026
+[   41.027596] Call Trace:
+[   41.027713]  <TASK>
+[   41.027842]  dump_stack_lvl+0x5d/0x80
+[   41.028185]  vpanic+0x164/0x370
+[   41.028238]  panic+0x6b/0x70
+[   41.028281]  sysrq_handle_crash+0x1a/0x20
+[   41.028355]  __handle_sysrq.cold+0xba/0x1b9
+[   41.028408]  ? security_file_permission+0x40/0x100
+[   41.028466]  write_sysrq_trigger+0x7b/0xd0
+[   41.028515]  proc_reg_write+0x5a/0xb0
+[   41.028561]  vfs_write+0xe6/0x570
+[   41.028638]  ? do_dup2+0xb0/0x150
+[   41.028688]  ? ksys_dup3+0x73/0x110
+[   41.028733]  ? __x64_sys_dup2+0x24/0x120
+[   41.028778]  ksys_write+0x7b/0x110
+[   41.028823]  do_syscall_64+0xc2/0x4a0
+[   41.028871]  ? ksys_write+0x7b/0x110
+[   41.028941]  ? get_close_on_exec+0x34/0x40
+[   41.028990]  ? do_fcntl+0x62b/0x800
+[   41.029045]  ? __x64_sys_fcntl+0xb0/0x120
+[   41.029096]  ? do_syscall_64+0xff/0x4a0
+[   41.029148]  ? do_syscall_64+0x37/0x4a0
+[   41.029194]  ? __irq_exit_rcu+0x4c/0x110
+[   41.029244]  entry_SYSCALL_64_after_hwframe+0x76/0x7e
+[   41.029402] RIP: 0033:0x7f7f07a3b8c8
+[   41.029841] Code: 36 f5 08 00 64 89 10 48 c7 c2 ff ff ff ff c9 48 89 d0 c3 0f 1f 80 00 00 00 00 45 31 c9 45 31 c0 45 31 d2 b8 01 00 00 00 0f 05 <48> 89 c2 48 3d 00 f0 ff ff 77 0d c9 48 89 d0 c3 0f 1f 84 00 00 00
+[   41.030098] RSP: 002b:00007fff7da135d0 EFLAGS: 00000246 ORIG_RAX: 0000000000000001
+[   41.030216] RAX: ffffffffffffffda RBX: 00007f7f07acc580 RCX: 00007f7f07a3b8c8
+[   41.030282] RDX: 0000000000000002 RSI: 000055622dd29740 RDI: 0000000000000001
+[   41.030368] RBP: 00007fff7da135e0 R08: 0000000000000000 R09: 0000000000000000
+[   41.030448] R10: 0000000000000000 R11: 0000000000000246 R12: 0000000000000002
+[   41.030511] R13: 0000000000000002 R14: 000055622dd29740 R15: 0000000000000000
+[   41.030620]  </TASK>
+[   41.031183] Kernel Offset: 0x25a00000 from 0xffffffff81000000 (relocation range: 0xffffffff80000000-0xffffffffbfffffff)
+[   41.315443] Rebooting in 10 seconds..
+[    0.948441] virt/tdx: TDX not supported by the host platform
+[   12.059601] systemd[1]: Failed to initialize kmod context: Operation not supported
 tgos-crash-report: automatic restart after a crash of this start: no: the crash of an earlier start could not be read
-tgos-crash-report: this start cannot be noted: [Errno 28] No space left on device
+tgos-crash-report: the crash dump stays in the firmware until the next start: it could not be saved ([Errno 28] No space left on device)
 tgos-crash-report: automatic restart after a crash of this start: no: disk
 tgos-panic-restart-end: the health check passed; kernel.panic is '0' again (the system's own setting)
 tgos-panic-restart-end: no automatic restart after a crash: no: disk
-LAB 70.02  start 2: tgos-crash-report failed exit-code 1
-LAB 71.03  start 2: tgos-crash-shutdown active success 0
-LAB 72.01  start 2: systemd-pstore inactive success 0
-LAB 72.75  start 2: tgos-panic-restart-end active success 0
-LAB 73.68  start 2: allow='no: disk' kernel.panic=0 store=(null) kmsg_bytes=10240 room=233444*1
-LAB 74.11    /run/tgos-crash:
-LAB 74.26    total 4
-LAB 74.39    drwxr-xr-x 2 root root  60 Dec 22 23:38 .
-LAB 74.76    drwxr-xr-x 7 root root 140 Dec 22 23:38 ..
-LAB 75.18    -rw-r--r-- 1 root root   9 Dec 22 23:38 allow
-LAB 75.53
-LAB 75.79    /var/lib/tgos:
-LAB 76.02    total 0
-LAB 76.36    drwxr-xr-x 1 root root 26 Dec 22 23:36 .
-LAB 76.65    drwxr-xr-x 1 root root  8 Dec 22 23:36 ..
-LAB 76.88    drwxr-xr-x 1 root root 34 Dec 22 23:38 crash
-LAB 77.04    drwxr-xr-x 1 root root  0 Dec 22 23:36 problems
-LAB 77.22
-LAB 77.37    /var/lib/tgos/crash:
-LAB 77.53    total 8
-LAB 77.70    drwxr-xr-x 1 root root  34 Dec 22 23:38 .
-LAB 77.85    drwxr-xr-x 1 root root  26 Dec 22 23:36 ..
-LAB 77.95    -rw------- 1 root root  37 Dec 22 23:36 armed
-LAB 78.06    -rw------- 1 root root 178 Dec 22 23:36 session.json
-LAB 78.15
-LAB 78.27    /var/lib/tgos/problems:
-LAB 78.38    total 0
-LAB 78.49    drwxr-xr-x 1 root root  0 Dec 22 23:36 .
-LAB 78.59    drwxr-xr-x 1 root root 26 Dec 22 23:36 ..
-{"boot_id": "c3be6bc8-0367-47d6-9911-a06b438d9ace", "version": "0.1.99", "kernel": "7.3.6-ogc4.1.fc45.x86_64", "started": "2026-12-22T23:36:12Z", "state": "open", "open_ends": 0}
+LAB 25.56  start 2: tgos-crash-report active success 0
+LAB 26.18  start 2: tgos-crash-shutdown active success 0
+LAB 26.86  start 2: systemd-pstore inactive success 0
+LAB 27.44  start 2: tgos-panic-restart-end active success 0
+LAB 27.85  start 2: allow='no: disk' kernel.panic=0 store=(null) kmsg_bytes=10240 room=233240*1
+LAB 28.04    /run/tgos-crash:
+LAB 28.12    total 4
+LAB 28.19    drwxr-xr-x 2 root root  60 Dec 23 02:16 .
+LAB 28.27    drwxr-xr-x 7 root root 140 Dec 23 02:16 ..
+LAB 28.35    -rw-r--r-- 1 root root   9 Dec 23 02:16 allow
+LAB 28.43
+LAB 28.51    /var/lib/tgos:
+LAB 28.59    total 0
+LAB 28.66    drwxr-xr-x 1 root root 26 Dec 23 02:15 .
+LAB 28.73    drwxr-xr-x 1 root root  8 Dec 23 02:15 ..
+LAB 28.80    drwxr-xr-x 1 root root 34 Dec 23 02:16 crash
+LAB 28.86    drwxr-xr-x 1 root root  0 Dec 23 02:16 problems
+LAB 28.92
+LAB 28.98    /var/lib/tgos/crash:
+LAB 29.03    total 8
+LAB 29.09    drwxr-xr-x 1 root root  34 Dec 23 02:16 .
+LAB 29.14    drwxr-xr-x 1 root root  26 Dec 23 02:15 ..
+LAB 29.19    -rw------- 1 root root  37 Dec 23 02:15 armed
+LAB 29.25    -rw------- 1 root root 300 Dec 23 02:16 session.json
+LAB 29.31
+LAB 29.37    /var/lib/tgos/problems:
+LAB 29.43    total 0
+LAB 29.49    drwxr-xr-x 1 root root  0 Dec 23 02:16 .
+LAB 29.55    drwxr-xr-x 1 root root 26 Dec 23 02:15 ..
+{"boot_id": "7904d2e2-35fe-4207-9c76-950539c8eb7c", "version": "0.1.99", "kernel": "7.3.9-ogc1.1.fc45.x86_64", "started": "2026-12-23T02:16:36Z", "open_ends": 1, "crashed": {"state": "open", "version": "0.1.99", "kernel": "7.3.9-ogc1.1.fc45.x86_64", "started": "2026-12-23T02:15:25Z", "stopped": ""}}
 Failed to connect to system scope bus via local transport: No such file or directory
 Failed to connect to system scope bus via local transport: No such file or directory
-LAB 94.55  start 2: shutdown, kernel.panic=0 store=(null) {"boot_id": "c3be6bc8-0367-47d6-9911-a06b438d9ace", "version": "0.1.99", "kernel": "7.3.6-ogc4.1.fc45.x86_64", "started": "2026-12-22T23:36:12Z", "state": "open", "open_ends": 0}
-[   95.522476] reboot: Restarting system
-[    0.689624] virt/tdx: TDX not supported by the host platform
-[   11.451807] systemd[1]: Failed to initialize kmod context: Operation not supported
+tgos-crash-report: noted that a shutdown began
+LAB 43.27  start 2: shutdown, kernel.panic=0 store=(null) {"boot_id": "7904d2e2-35fe-4207-9c76-950539c8eb7c", "version": "0.1.99", "kernel": "7.3.9-ogc1.1.fc45.x86_64", "started": "2026-12-23T02:16:36Z", "open_ends": 1, "crashed": {"state": "open", "version": "0.1.99", "kernel": "7.3.9-ogc1.1.fc45.x86_64", "started": "2026-12-23T02:15:25Z", "stopped": ""}} stopping-7904d2e2-35fe-4207-9c76-950539c8eb7c
+[   44.230129] reboot: Restarting system
+[    0.778234] virt/tdx: TDX not supported by the host platform
+[   10.110546] systemd[1]: Failed to initialize kmod context: Operation not supported
 tgos-crash-report: automatic restart after a crash of this start: no: the crash of an earlier start could not be read
-tgos-crash-report: saved system-crash-20261222T233702Z (6 records, reason asked_for)
+tgos-crash-report: saved system-crash-20261223T021548Z (6 records, reason asked_for)
 tgos-crash-report: automatic restart after a crash of this start: yes
 tgos-panic-restart-end: the health check passed; kernel.panic is '0' again (the system's own setting)
-tgos-panic-restart-end: a kernel panic is kept in the firmware (230060 bytes free) and restarts the PC after 10 s
-LAB 36.14  start 3: tgos-crash-report active success 0
-LAB 36.84  start 3: tgos-crash-shutdown active success 0
-LAB 37.50  start 3: systemd-pstore inactive success 0
-LAB 37.91  start 3: tgos-panic-restart-end active success 0
-LAB 38.49  start 3: allow='yes' kernel.panic=10 store=efi_pstore kmsg_bytes=4096 room=230060*1
-LAB 38.78    /run/tgos-crash:
-LAB 38.88    total 8
-LAB 38.98    drwxr-xr-x 2 root root  80 Dec 22 23:40 .
-LAB 39.08    drwxr-xr-x 7 root root 140 Dec 22 23:40 ..
-LAB 39.15    -rw-r--r-- 1 root root   4 Dec 22 23:39 allow
-LAB 39.21    -rw-r--r-- 1 root root   3 Dec 22 23:40 restart
-LAB 39.29
-LAB 39.36    /var/lib/tgos:
-LAB 39.41    total 0
-LAB 39.48    drwxr-xr-x 1 root root  26 Dec 22 23:36 .
-LAB 39.56    drwxr-xr-x 1 root root   8 Dec 22 23:36 ..
-LAB 39.63    drwxr-xr-x 1 root root  34 Dec 22 23:40 crash
-LAB 39.72    drwxr-xr-x 1 root root 200 Dec 22 23:39 problems
-LAB 39.81
-LAB 39.88    /var/lib/tgos/crash:
-LAB 39.95    total 8
-LAB 40.11    drwxr-xr-x 1 root root  34 Dec 22 23:40 .
-LAB 40.22    drwxr-xr-x 1 root root  26 Dec 22 23:36 ..
-LAB 40.30    -rw------- 1 root root  37 Dec 22 23:40 armed
-LAB 40.38    -rw------- 1 root root 178 Dec 22 23:39 session.json
-LAB 40.44
-LAB 40.50    /var/lib/tgos/problems:
-LAB 40.59    total 20
-LAB 40.69    drwxr-xr-x 1 root root    200 Dec 22 23:39 .
-LAB 40.80    drwxr-xr-x 1 root root     26 Dec 22 23:36 ..
-LAB 40.89    -rw-r--r-- 1 root root   1281 Dec 22 23:39 system-crash-20261222T233702Z.json
-LAB 41.01    -rw------- 1 root root  10238 Dec 22 23:39 system-crash-20261222T233702Z.raw
-LAB 41.07    -rw-r----- 1 root wheel  2829 Dec 22 23:39 system-crash-20261222T233702Z.txt
-{"boot_id": "8dda550c-5242-4475-a22b-a51685fadbca", "version": "0.1.99", "kernel": "7.3.6-ogc4.1.fc45.x86_64", "started": "2026-12-22T23:39:58Z", "state": "open", "open_ends": 1}
-LAB 41.21  == /var/lib/tgos/problems/system-crash-20261222T233702Z.json
+tgos-panic-restart-end: a kernel panic is kept in the firmware (229856 bytes free) and restarts the PC after 10 s
+LAB 25.13  start 3: tgos-crash-report active success 0
+LAB 25.68  start 3: tgos-crash-shutdown active success 0
+LAB 26.32  start 3: systemd-pstore inactive success 0
+LAB 26.98  start 3: tgos-panic-restart-end active success 0
+LAB 27.28  start 3: allow='yes' kernel.panic=10 store=efi_pstore kmsg_bytes=4096 room=229856*1
+LAB 27.43    /run/tgos-crash:
+LAB 27.48    total 8
+LAB 27.53    drwxr-xr-x 2 root root  80 Dec 23 02:17 .
+LAB 27.59    drwxr-xr-x 7 root root 140 Dec 23 02:17 ..
+LAB 27.68    -rw-r--r-- 1 root root   4 Dec 23 02:17 allow
+LAB 27.76    -rw-r--r-- 1 root root   3 Dec 23 02:17 restart
+LAB 27.84
+LAB 27.92    /var/lib/tgos:
+LAB 28.00    total 0
+LAB 28.09    drwxr-xr-x 1 root root  26 Dec 23 02:15 .
+LAB 28.17    drwxr-xr-x 1 root root   8 Dec 23 02:15 ..
+LAB 28.26    drwxr-xr-x 1 root root  34 Dec 23 02:17 crash
+LAB 28.33    drwxr-xr-x 1 root root 200 Dec 23 02:17 problems
+LAB 28.42
+LAB 28.49    /var/lib/tgos/crash:
+LAB 28.58    total 8
+LAB 28.66    drwxr-xr-x 1 root root  34 Dec 23 02:17 .
+LAB 28.73    drwxr-xr-x 1 root root  26 Dec 23 02:15 ..
+LAB 28.81    -rw------- 1 root root  37 Dec 23 02:17 armed
+LAB 28.89    -rw------- 1 root root 161 Dec 23 02:17 session.json
+LAB 28.96
+LAB 29.06    /var/lib/tgos/problems:
+LAB 29.13    total 20
+LAB 29.21    drwxr-xr-x 1 root root    200 Dec 23 02:17 .
+LAB 29.29    drwxr-xr-x 1 root root     26 Dec 23 02:15 ..
+LAB 29.35    -rw-r--r-- 1 root root   1281 Dec 23 02:17 system-crash-20261223T021548Z.json
+LAB 29.41    -rw------- 1 root root  10292 Dec 23 02:17 system-crash-20261223T021548Z.raw
+LAB 29.46    -rw-r----- 1 root wheel  2439 Dec 23 02:17 system-crash-20261223T021548Z.txt
+{"boot_id": "01f448a5-d2e5-498f-9b3b-97dba10954da", "version": "0.1.99", "kernel": "7.3.9-ogc1.1.fc45.x86_64", "started": "2026-12-23T02:17:37Z", "open_ends": 0}
+LAB 29.56  == /var/lib/tgos/problems/system-crash-20261223T021548Z.json
 {
  "format": "tgos-problem/1",
  "kind": "system_crash",
- "id": "system-crash-20261222T233702Z",
- "time": "2026-12-22T23:37:02Z",
+ "id": "system-crash-20261223T021548Z",
+ "time": "2026-12-23T02:15:48Z",
  "boot_id": "",
  "title": "This PC crashed and had to restart",
  "summary": "The core of the system (the kernel) stopped with an error. Anything that was not saved is lost.",
@@ -185,7 +177,7 @@ LAB 41.21  == /var/lib/tgos/problems/system-crash-20261222T233702Z.json
    "lines": [
     "The crash was asked for with the kernel's SysRq function, as a test does it.",
     "The PC had been running for less than two minutes, sleep not counted.",
-    "TGOS 0.1.99 was running with kernel 7.3.6-ogc4.1.fc45.x86_64."
+    "TGOS 0.1.99 was running with kernel 7.3.9-ogc1.1.fc45.x86_64."
    ]
   },
   {
@@ -205,10 +197,18 @@ LAB 41.21  == /var/lib/tgos/problems/system-crash-20261222T233702Z.json
   "last_restart": false
  }
 }
-LAB 44.52  start 3: power off
+LAB 32.73  start 3: power off
 Failed to connect to system scope bus via local transport: No such file or directory
 Failed to connect to system scope bus via local transport: No such file or directory
 tgos-panic-restart-end: the shutdown has begun: a kernel panic does not restart the PC any more
-LAB 55.61  start 3: shutdown, kernel.panic=0 store=efi_pstore {"boot_id": "8dda550c-5242-4475-a22b-a51685fadbca", "version": "0.1.99", "kernel": "7.3.6-ogc4.1.fc45.x86_64", "started": "2026-12-22T23:39:58Z", "state": "stopping", "open_ends": 1, "stopped": "2026-12-22T23:40:27Z"}
-[   57.868822] reboot: Power down
+tgos-crash-report: noted that a shutdown began
+LAB 41.97  start 3: shutdown, kernel.panic=0 store=efi_pstore {"boot_id": "01f448a5-d2e5-498f-9b3b-97dba10954da", "version": "0.1.99", "kernel": "7.3.9-ogc1.1.fc45.x86_64", "started": "2026-12-23T02:17:37Z", "open_ends": 0} stopping-01f448a5-d2e5-498f-9b3b-97dba10954da
+[   43.182100] reboot: Power down
 LAB the machine is off
+ok: the disk was full
+ok: start 2 keeps the dump in the firmware
+ok: and notes which start it is about
+ok: start 3 has the report
+ok: with the version that crashed
+ok: with a notice
+ok: and is armed
