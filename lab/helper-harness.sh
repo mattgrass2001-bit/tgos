@@ -27,10 +27,11 @@ NS=ghcr.io/mattgrass2001-bit
 P=ostree-image-signed:docker://$NS
 D=/ostree/deploy/default/deploy
 V6=45.20261125-tgos.0.1.6; V7=45.20261207-tgos.0.1.7; V8=45.20261220-tgos.0.1.8; V9=45.20261220-tgos.0.1.9
-# With --tree, lab/image-helper-test.sh mounts the recipe and the update data of the working tree at /x. They are copied into place: the normal user who runs the recipe
+# With --tree, lab/image-helper-test.sh mounts the recipe, tgos-failed-updates and the update data of the working tree at /x. They are copied into place: the normal user who runs the recipe
 # cannot read a file that is mounted from /mnt/c (input/output error; the sceptic of HARN-3).
 if [[ -e /x/60-custom.just ]]; then
     install -m 0644 /x/60-custom.just /usr/share/ublue-os/just/60-custom.just && install -m 0644 /x/update-source.json /usr/lib/tgos/data/update-source.json \
+        && install -m 0755 /x/tgos-failed-updates /usr/libexec/tgos/tgos-failed-updates \
         || { echo "cannot copy the files of the working tree"; exit 1; }
 fi
 

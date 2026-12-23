@@ -138,7 +138,8 @@ def test_the_skipped_versions_are_sentences_and_a_list_that_cannot_be_read_is_no
 
 @pytest.mark.parametrize("spoil", [
     {"digest": "sha256:" + "b" * 63}, {"digest": BAD + "\n"}, {"digest": "--help"}, {"digest": None}, {"checksum": "a" * 65}, {"checksum": SUM + " "},
-    {"checksum": 7}, {"keep": ""}, {"leave": None}, {"keep": ["0.1.8"]}])
+    {"checksum": 7}, {"keep": ""}, {"leave": None}, {"keep": ["0.1.8"]},
+    {"drop_checksum": "a" * 63}, {"drop_checksum": "--help"}, {"drop_checksum": None}])
 def test_a_way_back_without_two_whole_names_is_not_offered(spoil):
     """The two names become arguments of a command that runs as root: the program checks them again, and the page sends nothing else."""
     v = back(**spoil)

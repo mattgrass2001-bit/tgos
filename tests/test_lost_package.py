@@ -1,0 +1,70 @@
+"""A package that waited for the next start and went with the version that did not start is named (KI-416).
+
+rpm-ostree puts a new package on the version that is loaded. When that version fails, greenboot goes back to the one before, which has no such package. The
+journal and the notice at the login (tgos-failed-updates, `record`; src/tgos/dashboard/notice.py) spoke of the version alone.
+
+UNIT: greenboot's part is the boot menu and the journal lines that it leaves. The stand-in for rpm-ostree is test_failed_updates.py's.
+"""
+import pytest
+
+from test_failed_updates import BACK, BAD, GOOD, PC, dep, desk, fu, grub_says, on, told, v      # noqa: F401
+from tgos.dashboard import notice
+
+GRUB, ENDED = grub_says(BAD), {"boot_counter": "-1", "tgos_counted": BAD}
+AGAIN = "does not have what you changed with rpm-ostree since: package vlc. Make such a change again if you need it (sudo rpm-ostree install NAME for a package)."
+
+
+def with_packages(d, *names):
+    return d | {"requested-packages": list(names)}
+
+
+def came_back(fu, left, runs, journal=BACK, grubenv=None):
+    """The start after the way back: RUNS is the first entry, LEFT the second. Returns the journal's warnings and the notice."""
+    pc = on(fu, PC([runs, left], journal=journal))
+    pc.grubenv |= grubenv or {}
+    fu.logged.clear()
+    assert fu.main(["x", "record"]) == 0
+    return "\n".join(m for p, m in fu.logged if p == 4), notice.update_notice_for(told(fu)).body
+
+
+@pytest.mark.parametrize("before, loaded, lost", [([], [], False), (["mpv"], ["mpv"], False), ([], ["vlc"], True), (["mpv"], ["mpv", "vlc"], True)],
+                         ids=["no package", "the package is in both", "a package was added", "one more was added"])
+@pytest.mark.parametrize("journal, grubenv, says", [(BACK, {}, "did not pass its checks at the start"), (GRUB, ENDED, "did not finish starting"),
+                                                     (GRUB, {}, "instead of the update 0.1.10")], ids=["failed its checks", "the count ended", "GRUB chose"])
+def test_a_package_that_went_with_the_update_is_named(desk, before, loaded, lost, journal, grubenv, says):
+    left, runs = with_packages(dep(v("0.1.10"), BAD), *loaded), with_packages(dep(v("0.1.9"), GOOD, booted=True), *before)
+    log, body = came_back(desk, left, runs, journal, grubenv)
+    assert says in body and "mpv" not in log + body
+    assert ("package vlc: added on this PC and not in the running version" in log and f"0.1.9 {AGAIN}" in body) if lost else "vlc" not in log + body, (log, body)
+
+
+@pytest.mark.parametrize("journal, grubenv, says", [(BACK, {}, "did not pass its checks at the start"), (GRUB, ENDED, "did not finish starting, several times in a row")])
+def test_a_package_that_itself_kept_the_pc_from_starting_is_no_update(desk, journal, grubenv, says):
+    left, runs = with_packages(dep(v("0.1.10"), BAD), "vlc"), dep(v("0.1.10"), BAD, booted=True, checksum="a" * 64)
+    log, body = came_back(desk, left, runs, journal, grubenv)
+    assert desk.load() == []                                # the image works without it, so updates do not skip it
+    assert "package vlc: added on this PC" in log
+    assert body == f"The start with what you changed with rpm-ostree (package vlc) {says}, so this PC runs 0.1.10 without that change."
+
+
+def test_an_ordinary_start_beside_a_version_with_a_package_says_nothing(desk):
+    """After `ujust tgos-updates back`, whose question named the package."""
+    pc = on(desk, PC([dep(v("0.1.9"), GOOD, booted=True), with_packages(dep(v("0.1.10"), BAD), "vlc")]))
+    assert desk.main(["x", "record"]) == 0 and pc.deps[0]["booted"]
+    assert "lost" not in told(desk) and not any("vlc" in m for _p, m in desk.logged)
+
+
+def test_after_the_checks_of_a_version_that_had_run_the_package_is_named_too():
+    say = notice.update_notice_for({"format": notice.UPDATE_FORMAT, "kind": "start_count_ended", "left": "0.1.10", "now": "0.1.9", "lost": "package vlc"})
+    assert f"so this PC now runs 0.1.9. 0.1.9 {AGAIN} That happens, for example" in say.body
+
+
+@pytest.mark.parametrize("bad", [None, 7, ["vlc"], "", "a\nb", "x" * 301])
+def test_a_note_with_something_else_there_is_the_notice_without_it(bad):
+    note = {"format": notice.UPDATE_FORMAT, "kind": "went_back", "left": "0.1.10", "now": "0.1.9"}
+    assert notice.update_notice_for(note | {"lost": bad}) == notice.update_notice_for(note)
+
+
+def test_a_long_list_of_packages_still_reaches_the_notice(desk):
+    _log, body = came_back(desk, with_packages(dep(v("0.1.10"), BAD), *(f"package-number-{n}" for n in range(40))), dep(v("0.1.9"), GOOD, booted=True))
+    assert "since: package package-number-0, " in body and "... Make such a change again" in body

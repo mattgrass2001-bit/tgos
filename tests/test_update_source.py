@@ -241,7 +241,7 @@ def test_the_updater_follows_the_systems_rule_and_not_one_in_roots_home(unit):
                                             ("refuses", 1, "The order did not change (see the message above).")])
 def test_the_helper_judges_the_change_of_order_by_the_order(tmp_path, tool, rc, says):
     """A tool can change the order and still report an error (bootc 1.17.1 did, when /sysroot/ostree/bootc was missing), or be refused (a cancelled password dialog). The
-    order decides what the helper says. It uses `ostree admin set-default`: `bootc rollback` refuses when the other version has local rpm-ostree changes, and the
+    order decides what the helper says. It has tgos-failed-updates use `ostree admin set-default` (tests/test_way_back_approved.py): `bootc rollback` refuses when the other version has local rpm-ostree changes, and the
     `rpm-ostree rollback` that the helper once advised puts a third version first if there is one (fourth review, tried with the real programs)."""
     test_the_helper_for_updates(tmp_path, "hold", "desktop", HELD_FROM_MENU, "y\n", rc, FIRST if rc == 0 else None, [says], [SWITCH], tool=tool)
 
@@ -457,7 +457,7 @@ NORMAL = [dep(V6, "tgos:stable", booted=True), dep(V5, "tgos:stable")]
 DIGEST = "sha256:" + "d" * 64
 ON_DEV = [dep(V7, "tgos-dev:latest", booted=True, digest=DIGEST), dep(V6, "tgos:stable")]                # a PC that follows the developer builds
 DEV_ASKS = "before any test has run on them"
-SWITCH, FIRST = "AS ROOT: env CONTAINERS_POLICY_JSON=/etc/containers/policy.json bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/", "AS ROOT: ostree admin set-default 1"
+SWITCH, FIRST = "AS ROOT: env CONTAINERS_POLICY_JSON=/etc/containers/policy.json bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/", "AS ROOT: /usr/libexec/tgos/tgos-failed-updates put-first"
 GOES = "The next restart removes: "
 ASKED = "Without hold, the next start would run "
 
@@ -521,7 +521,7 @@ ASKED = "Without hold, the next start would run "
     ("", "desktop", [dep(V7, "tgos-dev:latest"), dep(V6, "tgos:stable", booted=True)], "", 0, FIRST, ["already follows ghcr.io/mattgrass2001-bit/tgos:stable", "stays as the previous version"], [SWITCH]),
     ("", "desktop", [dep(V5, "tgos:0.1.5"), dep(V6, "tgos:stable", booted=True)], "", 0, FIRST, ["stays as the previous version", "no restart is needed"], [SWITCH, "stays on version"]),
     # the running entry is not always the second one: a pinned version between (fifth review, R5M-05 and HARN-5)
-    ("hold", "desktop", [dep(V7, "tgos:stable"), dep(V5, "tgos:stable", pinned=True), dep(V6, "tgos:0.1.6", booted=True)], "y\n", 0, "AS ROOT: ostree admin set-default 2",
+    ("hold", "desktop", [dep(V7, "tgos:stable"), dep(V5, "tgos:stable", pinned=True), dep(V6, "tgos:0.1.6", booted=True)], "y\n", 0, FIRST,
      ["stays as the previous version"], [SWITCH]),
     # two developer builds have one version number: the question names them by the start of their digest (fifth review, HARN-2)
     ("hold", "desktop", [dep(V7, "tgos-dev:latest", checksum="newer", digest="sha256:" + "b" * 64), dep(V7, "tgos-dev:latest", booted=True, checksum="older", digest=DIGEST)], "y\n", 0,
@@ -565,7 +565,7 @@ def test_the_helper_for_updates(tmp_path, argument, variant, deployments, answer
     body = (FILES / "usr/share/ublue-os/just/60-custom.just").read_text().split('\ntgos-updates WHAT="":\n', 1)[1].split("\n\n", 1)[0]
     (tmp_path / "info.json").write_text(json.dumps({"variant": variant, "tgos_version": "0.1.6"}))
     (tmp_path / "status.json").write_text(json.dumps({"deployments": deployments, "transaction": None}))
-    after = [d for d in deployments if d["booted"]] + [d for d in deployments if not d["booted"]]                   # what `ostree admin set-default` leaves: the running one first
+    after = [d for d in deployments if d["booted"]] + [d for d in deployments if not d["booted"]]                   # what `put-first` leaves: the running one first
     (tmp_path / "after.json").write_text(json.dumps({"deployments": after, "transaction": None}))
     loaded = [{"version": "loaded", "checksum": "loaded", "booted": False, "staged": True}] + [d for d in deployments if not d["staged"]]    # what `bootc switch` leaves
     (tmp_path / "loaded.json").write_text(json.dumps({"deployments": loaded, "transaction": None}))
@@ -577,7 +577,7 @@ def test_the_helper_for_updates(tmp_path, argument, variant, deployments, answer
     first = {"works": f"touch '{tmp_path}/first'; exit 0", "complains": f"touch '{tmp_path}/first'; exit 1", "refuses": "exit 1", "unchanged": "exit 0", "cancelled": "exit 126"}[tool]
     switch = {"unchanged": "exit 0", "refuses": "echo 'error: Switching: unauthorized'; exit 1",
               "cancelled": "echo 'Error executing command as another user: Request dismissed'; exit 126"}.get(tool, f"touch '{tmp_path}/loaded'; exit 0")
-    for name, text in (("pkexec", f'echo "AS ROOT: $*"\nif [ "$1" = ostree ]; then {first}; fi\nif [ "$1" = env ]; then {switch}; fi'),
+    for name, text in (("pkexec", f'echo "AS ROOT: $*"\nif [ "$2" = put-first ]; then {first}; fi\nif [ "$1" = env ]; then {switch}; fi'),
                        ("rpm-ostree", f"for f in first loaded; do if [ -e '{tmp_path}'/$f ]; then cat '{tmp_path}'/$f.json 2>/dev/null || cat '{tmp_path}/after.json'; exit 0; fi; done; cat '{tmp_path}/status.json'")):
         (tmp_path / "bin" / name).write_text(f"#!/bin/sh\n{text}\n")
         (tmp_path / "bin" / name).chmod(0o755)
@@ -586,7 +586,7 @@ def test_the_helper_for_updates(tmp_path, argument, variant, deployments, answer
     assert r.returncode == rc, out + r.stderr
     assert all(t in out for t in says) and not any(t in out for t in never), out
     if want is None:
-        assert ("ostree admin set-default" not in out and "bootc switch" not in out) or tool in ("refuses", "cancelled"), out
+        assert ("put-first" not in out and "bootc switch" not in out) or tool in ("refuses", "cancelled"), out
     else:
         assert want + ("\n" if want.startswith(SWITCH) else "") in out and out.count("AS ROOT") == 1, out
         if tool == "works":                                                                                         # a restart is asked for exactly when something was loaded

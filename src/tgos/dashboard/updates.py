@@ -4,9 +4,9 @@ Everything comes from one program of the image, /usr/libexec/tgos/tgos-failed-up
 
 * `tgos-failed-updates status --json` runs as the desktop user, only reads, and says what `ujust tgos-updates status` says, plus
   what `back` would do. Nothing is worked out here.
-* `pkexec tgos-failed-updates back-now DIGEST CHECKSUM` (polkit action org.tgos.updates.back, an administrator's password) is what
-  `ujust tgos-updates back` runs after its question. The program plans again as root and does nothing if the two versions are not the
-  ones of the question.
+* `pkexec tgos-failed-updates back-now DIGEST CHECKSUM [CHECKSUM]` (polkit action org.tgos.updates.back, an administrator's password) is
+  what `ujust tgos-updates back` runs after its question. The program plans again as root and does nothing if the two versions, or the
+  loaded copy that goes (the last word), are not the ones of the question.
 * `systemctl reboot`, as the desktop user: logind says whether that user may.
 """
 from __future__ import annotations
@@ -34,6 +34,7 @@ NOT_STARTING = ("Restart the PC. At every start the boot menu is on the screen f
                 "do it again with \"(ostree:2)\", if the menu has it. When one has started, open this page again: it says what to keep.")
 KEPT = ("Your files, games and saves in your home folder stay. System settings that changed since the update are as they were in "
         "{keep}: a password you changed since then is the old one again, and Wi-Fi networks saved for all users since then are gone.")
+UNTIL_THEN = "Until then this PC is without the repairs of {leave}, and a game that asks for a newer version can refuse it."
 # An update loaded before that restart starts instead. tgos-keep-version then keeps the version to go back to, if there is room (KI-180, D-157).
 SOON = "If an update loads a newer version before you restart, that one starts instead; {keep} normally stays on this PC, to go back to."
 BUSY = "Nothing was changed: the dashboard is still busy with something else. Try again in a moment."
@@ -65,6 +66,7 @@ class UpdatesView:
     back_restart: bool = False       # the older version starts only after a restart (the newer one runs now)
     digest: str = ""
     checksum: str = ""
+    drop_checksum: str = ""          # of the loaded copy that goes, "" when there is none
     release_url: str = ""
 
     def news(self) -> list[str]:
@@ -141,15 +143,15 @@ def _follows(text: str) -> str:
 def _back(v: UpdatesView, back) -> None:
     back = back if isinstance(back, dict) else {}
     keep, leave = _text(back.get("keep")), _text(back.get("leave"))
-    digest, checksum = back.get("digest"), back.get("checksum")
+    digest, checksum, drop = back.get("digest"), back.get("checksum"), str(back.get("drop_checksum", ""))
     if back.get("possible") is not True:
         v.back_text = _text(back.get("why")) or "Whether this PC can go back to another version is not known."
         return
     if not (keep and leave and isinstance(digest, str) and DIGEST.fullmatch(digest) and isinstance(checksum, str)
-            and CHECKSUM.fullmatch(checksum)):
+            and CHECKSUM.fullmatch(checksum) and (not drop or CHECKSUM.fullmatch(drop))):
         v.back_text = "Which version this PC would go back to could not be read."
         return
-    v.keep, v.leave, v.digest, v.checksum = keep, leave, digest, checksum
+    v.keep, v.leave, v.digest, v.checksum, v.drop_checksum = keep, leave, digest, checksum, drop
     v.back_restart, v.back_drop, v.back_missing = back.get("restart") is True, back.get("drop") is True, _text(back.get("missing"))
     if back.get("done") is True:
         v.back = "done"
@@ -176,14 +178,15 @@ def question(v: UpdatesView) -> tuple[str, str, str]:
     first += (f" TGOS {v.keep} does not have what you changed with rpm-ostree since: {v.back_missing}. Make such a change again there if you "
               "need it.") if v.back_missing else ""
     heading = f"Go back to TGOS {v.keep}?" if v.back_restart else f"Keep TGOS {v.keep}?"
-    return heading, f"{first} The next version that is published comes as usual.\n\n{KEPT.format(keep=v.keep)}", \
+    return heading, f"{first} The next version that is published comes as usual. {UNTIL_THEN.format(leave=v.leave)}\n\n{KEPT.format(keep=v.keep)}", \
         "Go back" if v.back_restart else "Keep it"
 
 
 def back_command(v: UpdatesView) -> list[str]:
-    if v.back != "possible" or not DIGEST.fullmatch(v.digest) or not CHECKSUM.fullmatch(v.checksum):
+    checksums = [v.checksum, *filter(None, [v.drop_checksum])]
+    if v.back != "possible" or not DIGEST.fullmatch(v.digest) or not all(CHECKSUM.fullmatch(c) for c in checksums):
         raise ValueError("there is no version to go back to")
-    return [PKEXEC, PROGRAM, "back-now", v.digest, v.checksum]
+    return [PKEXEC, PROGRAM, "back-now", v.digest, *checksums]
 
 
 def interpret_back(v: UpdatesView, res: CommandResult) -> Outcome:

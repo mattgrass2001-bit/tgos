@@ -739,7 +739,7 @@ def test_an_order_that_cannot_be_changed_is_said_and_the_rest_goes_on(desk, how)
         return real(cmd, timeout)
     desk.run = run
     assert desk.main(["x", "record"]) == 0 and listed(desk) == [BAD] and told(desk)["kind"] == "count_ended"
-    assert any(prio == 4 and "first entry" in m and ("CalledProcessError" if how == "fails" else "the next start runs 45.20261207-tgos.0.1.9") in m
+    assert any(prio == 4 and "first entry" in m and ("(error: no)" if how == "fails" else "the next start runs 45.20261207-tgos.0.1.9") in m
                for prio, m in desk.logged)
 
 
@@ -1172,7 +1172,7 @@ def test_the_page_gets_what_status_says_and_what_back_would_do(fu, capsys, monke
         "follows": "the tested versions of the desktop image", "loaded": None, "next": None, "updating": False, "not_written": "",
         "skipped_list": "read", "skipped": [], "daily": "Daily update: on, next run Wed 2026-12-16 04:00:00 CST; last run ended Tue 2026-12-15 04:03:12 CST, successfully.",
         "back": {"possible": True, "leave": "0.1.9", "keep": "0.1.8", "restart": True, "drop": False, "missing": "", "instead": "", "done": False, "failed": False,
-                 "digest": BAD, "checksum": "e" * 64}}
+                 "digest": BAD, "checksum": "e" * 64, "drop_checksum": ""}}
     assert not fu.STATE.exists() and fu.logged == []
 
 
@@ -1236,7 +1236,7 @@ def test_a_listed_version_does_not_hide_an_older_one_that_is_not(fu, capsys):
 
 def test_back_says_how_to_keep_the_running_one_of_two_entries_of_one_version(fu, capsys, monkeypatch):
     on(fu, PC([dep(v("0.1.9"), BAD, checksum="d" * 64), dep(v("0.1.9"), BAD, booted=True)]))
-    says = "The next start runs 0.1.9 with other packages or kernel parameters than now. If the one that runs now works, `sudo ostree admin set-default 1`"
+    says = "The next start runs 0.1.9 with other packages or kernel parameters than now. If the one that runs now works, `sudo /usr/libexec/tgos/tgos-failed-updates put-first`"
     assert fu.back() == 1 and says in capsys.readouterr().out
     # ... and beside the question, when there is an older version too (second review, 3b): 0.1.9 without the package may well work.
     monkeypatch.setattr(fu, "reply", lambda q: False)
@@ -1244,9 +1244,9 @@ def test_back_says_how_to_keep_the_running_one_of_two_entries_of_one_version(fu,
     on(fu, PC(deps))
     assert fu.back() == 1 and says in capsys.readouterr().out
     assert says in page(fu, capsys, deps)["back"]["instead"]
-    # Something loaded: set-default would drop it, so nothing is offered, and the place in ostree's list would be another one.
+    # Something loaded: set-default would drop it, so nothing is offered.
     on(fu, PC([dep(v("0.1.9"), BAD, staged=True, checksum="e" * 64), *deps]))
-    assert fu.back() == 1 and "set-default" not in capsys.readouterr().out
+    assert fu.back() == 1 and "put-first" not in capsys.readouterr().out
     on(fu, PC([dep(v("0.1.10"), NEXT, staged=True), *deps[:2]]))
     assert fu.back() == 1 and capsys.readouterr().out.startswith("There is no other version in the boot menu")
 
@@ -1304,7 +1304,7 @@ def test_the_page_hears_of_a_loaded_update_and_waits_for_it(fu, capsys):
 
 @pytest.mark.parametrize("deps, says", [
     ([dep(v("0.1.9"), BAD, booted=True)], "There is no other version on this PC to go back to. After the next update, 0.1.9 stays"),
-    ([dep(v("0.1.9"), BAD, checksum="d" * 64), dep(v("0.1.9"), BAD, booted=True)], "`sudo ostree admin set-default 1` makes it the next start instead. There is no other version on this PC"),
+    ([dep(v("0.1.9"), BAD, checksum="d" * 64), dep(v("0.1.9"), BAD, booted=True)], "tried four times at every restart. There is no other version on this PC"),
     ([dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.9"), NEXT)], "cannot be told"),
     ([dep(v("0.1.9"), "", booted=True), dep(v("0.1.8"), GOOD)], "Updates cannot skip version 0.1.9"),
     ([dep(v("0.1.8"), GOOD, staged=True, checksum="d" * 64), dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)], "A change of 0.1.8 is loaded"),
@@ -2257,7 +2257,8 @@ def test_errors_never_stop_a_start_or_an_update(fu):
 
 @pytest.mark.parametrize("argv", [[], ["bogus"], ["before"], ["after"], ["record", "uupd"], ["before", "../../etc/x"], ["after", "a b"],
                                   ["before", ""], ["before", "u" * 65], ["before", "uupd", "more"], ["back", "now"], ["back-now"],
-                                  ["back-now", BAD], ["back-now", "sha256:xyz", "a" * 64], ["back-now", BAD, "a" * 63], ["back-now", BAD, "a" * 64, "more"]])
+                                  ["back-now", BAD], ["back-now", "sha256:xyz", "a" * 64], ["back-now", BAD, "a" * 63], ["back-now", BAD, "a" * 64, "more"],
+                                  ["back-now", BAD, *["a" * 64] * 3], ["put-first", "now"]])
 def test_a_wrong_call_changes_nothing(fu, argv):
     fu.run = lambda cmd, timeout=120: pytest.fail(f"ran {cmd}")
     assert fu.main(["x", *argv]) == 2
@@ -2663,10 +2664,11 @@ def test_a_set_default_that_does_not_take_is_not_called_done(fu, monkeypatch, ca
     assert ("The next start runs the loaded 45.20261207-tgos.0.1.9" if staged else "The next start runs 45.20261207-tgos.0.1.9") in out, out
 
 
-def test_the_older_version_is_put_first_by_its_own_entry(fu, monkeypatch):
-    """The running 0.1.8 and another entry of 0.1.8 with other kernel parameters: the running one goes first (by its commit, not by its
-    image)."""
-    pc = on(fu, PC([dep(v("0.1.9"), BAD), dep(v("0.1.8"), GOOD, checksum="d" * 64), dep(v("0.1.8"), GOOD, booted=True)]))
+@pytest.mark.parametrize("other", [{"checksum": "d" * 64}, {"serial": 1}], ids=["a package", "a kernel parameter"])
+def test_the_older_version_is_put_first_by_its_own_entry(fu, monkeypatch, other):
+    """The running 0.1.8 and another entry of 0.1.8 before it: the running one goes first. A package gives the other entry a commit of its own; a
+    kernel parameter only the next serial (evidence/fixes/keep-version/rehearsal.txt, case 3; D-376)."""
+    pc = on(fu, PC([dep(v("0.1.9"), BAD), dep(v("0.1.8"), GOOD) | other, dep(v("0.1.8"), GOOD, booted=True)]))
     ask(fu, monkeypatch, "y")
     assert fu.main(["x", "back"]) == 0
     assert acted(pc) == [["ostree", "admin", "set-default", "2"]] and pc.deps[0]["booted"] is True
