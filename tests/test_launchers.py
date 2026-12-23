@@ -8,7 +8,10 @@ from __future__ import annotations
 import json
 import os
 import sqlite3
+import stat
 import struct
+import subprocess
+import sys
 import threading
 import time
 from pathlib import Path
@@ -984,6 +987,26 @@ def test_s10_and_s11_what_is_shown_names_no_account(tmp_path):
 
 def test_s14_a_plus_is_part_of_a_name():
     assert G.name_key("Rust+") != G.name_key("Rust") and G.name_key("Rust +") == G.name_key("RUST plus")
+
+
+def test_the_copy_of_a_database_that_a_killed_run_leaves_ends_with_the_login(tmp_path):
+    """itch's database can hold the key of the player's account. SIGKILL leaves no time to delete the copy: it lies in the folder that the system removes at the logout, not in /tmp."""
+    db = tmp_path / "butler.db"
+    butler(db, (1, "The mark of this game", "game", tmp_path)).close()
+    session, temp = Path(folder(tmp_path / "session")), Path(folder(tmp_path / "tmp"))
+    code = ("import os, signal, sys\nfrom pathlib import Path\nfrom tgos import launchers as L\nwith L.database(Path(sys.argv[1]), 5) as con:\n    print(con.execute('SELECT title FROM games').fetchone()[0], flush=True)\n"
+            "    if sys.argv[2:]: os.kill(os.getpid(), signal.SIGKILL)")
+
+    def read_it(*how, where=session):
+        r = subprocess.run([sys.executable, "-c", code, str(db), *how], env={**os.environ, "PYTHONPATH": str(Path(L.__file__).parents[1]), "TMPDIR": str(temp), "XDG_RUNTIME_DIR": str(where)},
+                           capture_output=True, text=True, timeout=60)
+        assert r.stdout == "The mark of this game\n", r.stderr
+        return r.returncode
+    assert read_it() == 0 and list(session.iterdir()) == list(temp.iterdir()) == []                            # the control: a run that ends leaves nothing
+    assert read_it(where=tmp_path / "not there") == 0 and list(temp.iterdir()) == []                          # and no login session is needed
+    assert read_it("killed") == -9
+    (left,) = session.iterdir()
+    assert list(temp.iterdir()) == [] and stat.S_IMODE(left.stat().st_mode) == 0o700
 
 
 def test_a_name_that_reads_like_a_warning_is_marked_as_a_name_in_the_lists(user, capsys, tmp_path):  # noqa: F811

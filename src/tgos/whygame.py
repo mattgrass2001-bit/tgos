@@ -1111,10 +1111,14 @@ def check_card(m: re.Match, home: Path, entries: list[dict] | None, tell=None, r
     return 0
 
 
+def _body(p: Problem) -> str:
+    return f"{p.summary} {'A click shows more.' if p.text_file else 'The report could not be saved: the disk may be full.'}"
+
+
 def _tell_card(p: Problem, on_sent, urgent: bool = True, still=lambda: True) -> None:
     """The notice about the card. The desktop may just be drawing itself anew, or not be ready after a login, so it is tried for a while, as long as it is `still` news."""
     from .dashboard import notice
-    what = notice.LoginNotice(p.title, f"{p.summary} A click shows more.", page="problems", on_screen=ON_SCREEN, urgent=urgent)
+    what = notice.LoginNotice(p.title, _body(p), page="problems", on_screen=ON_SCREEN, urgent=urgent)
     for attempt in range(notice.TRIES):
         if (attempt and not still()) or notice.show(what, on_open=open_page, on_sent=on_sent):
             return
@@ -1124,7 +1128,7 @@ def _tell_card(p: Problem, on_sent, urgent: bool = True, still=lambda: True) -> 
 
 def _tell(p: Problem) -> None:
     from .dashboard import notice
-    notice.show(notice.LoginNotice(p.title, f"{p.summary} A click shows more.", page="problems", on_screen=ON_SCREEN), on_open=open_page)
+    notice.show(notice.LoginNotice(p.title, _body(p), page="problems", on_screen=ON_SCREEN), on_open=open_page)
 
 
 def open_page(run=subprocess.run) -> None:

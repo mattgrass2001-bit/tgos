@@ -1,10 +1,13 @@
 """Why a game closed: told to the person whose game it was, about the right start of the PC, and with every strange name marked as a name (E-731, D-378; tgos.whygame, tgos.gamelogs, tgos.graphics,
-tgos.problems). The control of each test is the ordinary case: my own crash, a game of this start, a title that TGOS's list has."""
+tgos.problems). The control of each test is the ordinary case: my own crash, a game of this start, a title that TGOS's list has, a disk with room."""
 from __future__ import annotations
 
+import errno
 import json
 import os
 import re
+import subprocess
+import sys
 import time
 import types
 
@@ -16,6 +19,7 @@ from tgos import gamelogs as L
 from tgos import graphics as C
 from tgos import problems as P
 from tgos import whygame as W
+from tgos.dashboard import notice
 
 ANNA, BEN = 1000, 1001
 STARTED_BEFORE = W._started_before           # the fixture pc puts something else in its place
@@ -177,3 +181,39 @@ def test_a_game_from_just_before_a_restart_is_not_explained_with_the_checks_of_n
     for after in (30, 900):                                                            # the control: a game of this start gets this start's checks
         f, _w, p = told(kernels_start + after)
         assert f.checks.mode == now and "passed" in p.summary and p.boot_id == boot, after
+
+
+# --- a report that could not be saved, and one that was half written -------------------------------------------------------------------------------------------
+
+def test_a_notice_promises_no_report_that_is_not_there(pc, monkeypatch):  # noqa: F811
+    shown, write = [], P._write
+    monkeypatch.setattr(notice, "show", lambda n, **k: (shown.append(n.body), True)[1])
+
+    def full(*_a, **_k):
+        raise OSError(errno.ENOSPC, os.strerror(errno.ENOSPC))
+    play(pc, "Reference Racer", "BattlEye/BEService_x64.exe")
+    stop = hung(5000)
+    for writing, end, saved in ((full, "The report could not be saved: the disk may be full.", 0), (write, "A click shows more.", 2)):
+        monkeypatch.setattr(P, "_write", writing)
+        shown.clear()
+        assert W.check(f"steam-5-{T0}", pc.home, ENTRIES, run=journal()) == 0
+        card = C.in_the_game(stop, "Game X")
+        C.save(card, pc.home)
+        W._tell_card(card, None)
+        assert len(shown) == 2 and all(x.endswith(f". {end}") for x in shown) and len(P.read_all(pc.home)[0]) == saved, end
+
+
+def test_what_a_killed_check_left_half_written_goes_with_a_later_report(tmp_path):
+    folder = tmp_path / "problems"
+    report = 'P.Problem("game_quit", P.make_id("game/x", 1797397424), P.utc(1797397424), "The mark of this report", "Why.")'
+    killed = f"import os, signal\nfrom pathlib import Path\nfrom tgos import problems as P\nP.os.replace = lambda *a: os.kill(os.getpid(), signal.SIGKILL)\nP.save({report}, Path({str(folder)!r}))"
+    assert subprocess.run([sys.executable, "-c", killed], env={**os.environ, "PYTHONPATH": str(REPO / "src")}, timeout=60).returncode == -9
+    (left,) = folder.iterdir()
+    assert left.name.startswith(".new-") and "The mark of this report" in left.read_text()
+    save = lambda n: P.save(P.Problem("game_quit", P.make_id(f"game/{n}", T0 + n), P.utc(T0 + n), f"Game {n} closed", "Why."), folder)  # noqa: E731
+    save(1)
+    assert left.exists()                                                               # the control: another check may be writing it right now
+    os.utime(left, (time.time() - 7200,) * 2)
+    save(2)
+    assert not left.exists() and sorted(p.suffix for p in folder.iterdir()) == [".json", ".json", ".txt", ".txt"]
+    assert [p.title for p in P.read_folder(folder, os.geteuid())[0]] == ["Game 2 closed", "Game 1 closed"]

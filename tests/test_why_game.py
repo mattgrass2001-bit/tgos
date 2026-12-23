@@ -1526,7 +1526,7 @@ def test_what_the_notice_is_made_of(monkeypatch):
     from tgos.dashboard import notice
     seen = []
     monkeypatch.setattr(notice, "show", lambda n, on_open=None, on_sent=None: seen.append((n.title, n.body, n.page, n.on_screen, on_open)))
-    W._tell(P.Problem("game_quit", "x", "", "Title", "Summary"))
+    W._tell(P.Problem("game_quit", "x", "", "Title", "Summary", text_file="x.txt"))
     assert seen == [("Title", "Summary A click shows more.", "problems", W.ON_SCREEN, W.open_page)] and W.ON_SCREEN >= 30
 
 
