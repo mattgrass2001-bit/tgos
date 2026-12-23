@@ -45,17 +45,17 @@ round 1, until-0.1.9: {"browser": {"start": 57.081, "seconds": 209.7, "frames": 
 250.50 free 876 swap 258 game 476
 257.73 free 229 swap 0 game 483
 end 259.64 most 726
-==> /var/home/tgos/lab-short/browser.txt <==
+==> ~/lab-short/browser.txt <==
 browser ready
 {"name": "browser", "start": 57.081, "seconds": 209.7, "frames": 2089, "over_50ms": 35, "longest_ms": 237, "longest_at_s": 79.3, "lost_s": 0.65}
 
-==> /var/home/tgos/lab-short/game.txt <==
+==> ~/lab-short/game.txt <==
 game ready
 {"name": "game", "start": 57.462, "seconds": 209.4, "frames": 11731, "over_50ms": 101, "longest_ms": 626, "longest_at_s": 199.4, "lost_s": 12.99}
 
-==> /var/home/tgos/lab-short/hog.txt <==
+==> ~/lab-short/hog.txt <==
 
-==> /var/home/tgos/lab-short/probe.txt <==
+==> ~/lab-short/probe.txt <==
 probe ready
 {"name": "kwin", "asked": 2048, "longest_ms": 603, "longest_at_s": 203.2, "lost_s": 1.2, "errors": []}
 {"name": "plasmashell", "asked": 1989, "longest_ms": 2503, "longest_at_s": 205.0, "lost_s": 7.16, "errors": []}
@@ -104,17 +104,17 @@ round 1, shipped: {"browser": {"start": 50.945, "seconds": 219.7, "frames": 2197
 254.02 free 2340 swap 3177 game 476
 259.22 free 2383 swap 3108 game 476
 end 264.41 most 476
-==> /var/home/tgos/lab-short/browser.txt <==
+==> ~/lab-short/browser.txt <==
 browser ready
 {"name": "browser", "start": 50.945, "seconds": 219.7, "frames": 2197, "over_50ms": 0, "longest_ms": 0, "longest_at_s": 76.6, "lost_s": 0.00}
 
-==> /var/home/tgos/lab-short/game.txt <==
+==> ~/lab-short/game.txt <==
 game ready
 {"name": "game", "start": 53.157, "seconds": 217.4, "frames": 13045, "over_50ms": 0, "longest_ms": 5, "longest_at_s": 211.3, "lost_s": 0.00}
 
-==> /var/home/tgos/lab-short/hog.txt <==
+==> ~/lab-short/hog.txt <==
 
-==> /var/home/tgos/lab-short/probe.txt <==
+==> ~/lab-short/probe.txt <==
 probe ready
 {"name": "kwin", "asked": 2187, "longest_ms": 75, "longest_at_s": 100.5, "lost_s": 0.03, "errors": []}
 {"name": "plasmashell", "asked": 2186, "longest_ms": 126, "longest_at_s": 100.3, "lost_s": 0.08, "errors": []}
@@ -161,17 +161,17 @@ round 2, until-0.1.9: {"browser": {"start": 50.948, "seconds": 209.5, "frames": 
 242.90 free 1065 swap 136 game 478
 249.77 free 274 swap 0 game 483
 end 252.59 most 605
-==> /var/home/tgos/lab-short/browser.txt <==
+==> ~/lab-short/browser.txt <==
 browser ready
 {"name": "browser", "start": 50.948, "seconds": 209.5, "frames": 2090, "over_50ms": 9, "longest_ms": 330, "longest_at_s": 200.8, "lost_s": 0.40}
 
-==> /var/home/tgos/lab-short/game.txt <==
+==> ~/lab-short/game.txt <==
 game ready
 {"name": "game", "start": 52.826, "seconds": 207.6, "frames": 12197, "over_50ms": 32, "longest_ms": 708, "longest_at_s": 198.7, "lost_s": 4.24}
 
-==> /var/home/tgos/lab-short/hog.txt <==
+==> ~/lab-short/hog.txt <==
 
-==> /var/home/tgos/lab-short/probe.txt <==
+==> ~/lab-short/probe.txt <==
 probe ready
 {"name": "kwin", "asked": 2063, "longest_ms": 810, "longest_at_s": 201.8, "lost_s": 0.81, "errors": []}
 {"name": "plasmashell", "asked": 2006, "longest_ms": 3933, "longest_at_s": 203.4, "lost_s": 6.48, "errors": []}
@@ -220,17 +220,17 @@ round 2, shipped: {"browser": {"start": 49.033, "seconds": 218.8, "frames": 2189
 252.11 free 1966 swap 3635 game 310
 257.25 free 2016 swap 3594 game 333
 end 262.38 most 333
-==> /var/home/tgos/lab-short/browser.txt <==
+==> ~/lab-short/browser.txt <==
 browser ready
 {"name": "browser", "start": 49.033, "seconds": 218.8, "frames": 2189, "over_50ms": 0, "longest_ms": 1, "longest_at_s": 75.3, "lost_s": 0.00}
 
-==> /var/home/tgos/lab-short/game.txt <==
+==> ~/lab-short/game.txt <==
 game ready
 {"name": "game", "start": 50.848, "seconds": 217.0, "frames": 13022, "over_50ms": 0, "longest_ms": 3, "longest_at_s": 73.4, "lost_s": 0.00}
 
-==> /var/home/tgos/lab-short/hog.txt <==
+==> ~/lab-short/hog.txt <==
 
-==> /var/home/tgos/lab-short/probe.txt <==
+==> ~/lab-short/probe.txt <==
 probe ready
 {"name": "kwin", "asked": 2180, "longest_ms": 9, "longest_at_s": 144.8, "lost_s": 0, "errors": []}
 {"name": "plasmashell", "asked": 2180, "longest_ms": 16, "longest_at_s": 115.1, "lost_s": 0, "errors": []}
@@ -271,17 +271,17 @@ round 3, until-0.1.9: {"browser": {"start": 52.997, "seconds": 174.1, "frames": 
 211.59 free 722 swap 0 game 548
 217.08 free 223 swap 1 game 545
 end 220.06 most 709
-==> /var/home/tgos/lab-short/browser.txt <==
+==> ~/lab-short/browser.txt <==
 browser ready
 {"name": "browser", "start": 52.997, "seconds": 174.1, "frames": 1739, "over_50ms": 8, "longest_ms": 296, "longest_at_s": 92.5, "lost_s": 0.21}
 
-==> /var/home/tgos/lab-short/game.txt <==
+==> ~/lab-short/game.txt <==
 game ready
 {"name": "game", "start": 56.177, "seconds": 170.9, "frames": 9893, "over_50ms": 55, "longest_ms": 493, "longest_at_s": 163.0, "lost_s": 5.97}
 
-==> /var/home/tgos/lab-short/hog.txt <==
+==> ~/lab-short/hog.txt <==
 
-==> /var/home/tgos/lab-short/probe.txt <==
+==> ~/lab-short/probe.txt <==
 probe ready
 {"name": "kwin", "asked": 1729, "longest_ms": 223, "longest_at_s": 167.3, "lost_s": 0.2, "errors": []}
 {"name": "plasmashell", "asked": 1692, "longest_ms": 2050, "longest_at_s": 169.0, "lost_s": 3.9, "errors": []}
@@ -330,17 +330,17 @@ round 3, shipped: {"browser": {"start": 50.474, "seconds": 216.5, "frames": 2166
 251.33 free 1463 swap 4472 game 0
 256.47 free 1465 swap 4472 game 0
 end 261.59 most 0
-==> /var/home/tgos/lab-short/browser.txt <==
+==> ~/lab-short/browser.txt <==
 browser ready
 {"name": "browser", "start": 50.474, "seconds": 216.5, "frames": 2166, "over_50ms": 0, "longest_ms": 1, "longest_at_s": 98.4, "lost_s": 0.00}
 
-==> /var/home/tgos/lab-short/game.txt <==
+==> ~/lab-short/game.txt <==
 game ready
 {"name": "game", "start": 51.594, "seconds": 215.4, "frames": 12924, "over_50ms": 0, "longest_ms": 1, "longest_at_s": 0.8, "lost_s": 0.00}
 
-==> /var/home/tgos/lab-short/hog.txt <==
+==> ~/lab-short/hog.txt <==
 
-==> /var/home/tgos/lab-short/probe.txt <==
+==> ~/lab-short/probe.txt <==
 probe ready
 {"name": "kwin", "asked": 2160, "longest_ms": 5, "longest_at_s": 41.8, "lost_s": 0, "errors": []}
 {"name": "plasmashell", "asked": 2160, "longest_ms": 6, "longest_at_s": 0.3, "lost_s": 0, "errors": []}

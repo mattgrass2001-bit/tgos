@@ -193,7 +193,7 @@ def test_a_fault_is_not_hidden_from_systemd(pc, monkeypatch):
 
 def test_without_its_unit_or_with_another_word_it_does_nothing(pc, tmp_path):
     assert pc.m.main([""]) == 2 and pc.m.main(["", "both"]) == 2
-    for own in ("0::/user.slice/user-1000.slice/session-2.scope\n", "0::/system.slice/tgos-game-memory.service\n"):
+    for own in ("0::/user.slice/user-1000.slice/session-2.scope\n", "0::/system.slice/tgos-game-memory.service\n", "0::/user.slice/x/session.slice/tgos-game-memory.service\n"):
         (tmp_path / "own").write_text(own)
         for word in ("on", "off"):
             with pytest.raises(SystemExit, match="not started by its unit"):
