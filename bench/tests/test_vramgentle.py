@@ -15,6 +15,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -658,37 +659,99 @@ def test_the_command_line(pc, monkeypatch, capsys, tmp_path):
 
 # ------------------------------------------------------------------------------------------------ whole turns with stand-ins
 def test_a_tearing_turn_stops_the_balloon_at_the_first_sign_and_records_everything(pc, root, monkeypatch, tmp_path, capsys):
-    world = install(monkeypatch, World(pc, root, at=claim(root), speed=6))
+    """No check here needs a process to run on time. What the driver writes down is compared with what the stand-ins wrote into their own files, with the driver's own
+    clock, and with the order of the driver's own steps. A process that stands still for a moment changes the numbers on both sides.
+    The balloon grows by 256 MiB per second (2 x 128). So the first eviction is about 1.1 s before the sign's event and the cap about 1.6 s after it: a driver or a journal
+    that stands still for less than that sees them in this order. At one level the picture stops first, and KWin's line comes after it."""
+    steps, held = [], {}                                                      # the driver's looks, pauses, --at-first-sign's command and SIGUSR1, as they came; the clock when the signal had done its work
+    command, send, out = vramgentle.start_at_first_sign, subprocess.Popen.send_signal, tmp_path / "out/00-tearing-A"
+
+    def told(self, sig):
+        """After SIGUSR1 the driver goes on only when the balloon has logged that it holds and the window has seen that it must stand still. So the whole hold is one in
+        which the stand-ins are in that state, however late they got time for it."""
+        send(self, sig)
+        if sig == signal.SIGUSR1:
+            steps.append(("signal", self, time.monotonic()))
+            give_up = time.monotonic() + 30
+            while not (rows_of(tmp_path / "out")[-1]["phase"] == "hold" and (root / "still.seen").exists()) and time.monotonic() < give_up:
+                time.sleep(0.002)
+            time.sleep(0.1)                                                   # longer than a pause of the driver's loop: a hold that counts from an older clock reading ends too early by so much
+            held["from"] = time.monotonic()
+    monkeypatch.setattr(subprocess.Popen, "send_signal", told)                # before install(), which puts a function in the place of subprocess.Popen
+    world = install(monkeypatch, World(pc, root, at=[[FREE + 300, {"touch": str(root / "still")}, "A"], [FREE + 300, {"journal": INVALID}, "A"]], speed=2))
+    # Limits that are about a stand-in that gets no time are not under test here; other tests have them. The waits for a child's end return as soon as it has ended.
+    for name, value in (("SIGN_STILL", 30), ("ALARM_STILL", 60), ("BALLOON_SILENT", 30), ("BALLOON_GONE", 30), ("STILL_RUNS", 30)):
+        monkeypatch.setattr(vramgentle, name, value)
+    patient = vramgentle.Watch.look                                           # install()'s
+
+    def noted_look(self, now):
+        waiting = not self.follower.queue.empty()                             # a line of the journal has reached the driver before this look
+        patient(self, now)
+        if self.balloon is not None:
+            steps.append(("look", {"now": now, "waiting": waiting, "sign": self.sign, "until": time.monotonic()}))
+    monkeypatch.setattr(vramgentle.Watch, "look", noted_look)
+    monkeypatch.setattr(vramgentle, "start_at_first_sign", lambda *a: (steps.append(("command",)), command(*a))[1])
+    monkeypatch.setattr(vramgentle, "time", SimpleNamespace(monotonic=time.monotonic, time=time.time, sleep=lambda s: (steps.append(("pause", s)), time.sleep(s))[1]))
     hook = f"{sys.executable} -c \"import os, sys; print('hook', os.getsid(0) == os.getpid(), sys.argv[1])\" 'two words'"
     began = time.monotonic()
     assert vramgentle.run(pc, tmp_path / "out", options(at_first_sign=hook)) == 0
     r = result(tmp_path / "out")
     assert (r["mode"], r["arm"], r["fill_to_mib"], r["cap_mib"], r["hold_s"], r["alarm"], r["void"], r["stopped"], r["saturated_at_mib"]) == ("tearing", "A", FILL_TO, CAP, 0.3, None, None, None, None)
     sign = r["first_sign"]
-    assert sign["kind"] == "commit_failed" and FREE + 200 <= sign["asked_mib"] <= FREE + 350 and sign["resident_mib"] == sign["asked_mib"] and 0 < sign["seconds_after_balloon_start"] 
-    rows = [vramgentle.balloon_row(x) for x in (tmp_path / "out/00-tearing-A/balloon.csv").read_text().splitlines() if not x.startswith("#")]
-    assert max(x["asked_mib"] for x in rows) <= sign["asked_mib"] + 62 < CAP and rows[-1]["phase"] == "hold"          # SIGUSR1: it grew by two of its ticks at most, and held
+    p, t, rows = r["pictures"], r["times"], rows_of(tmp_path / "out")
+    looks = [x[1] for x in steps if x[0] == "look"]
+    at_sign = next(x for x in looks if x["sign"])                             # the look that read KWin's line
+    by = lambda clock: [x["asked_mib"] for x in rows if x["t"] <= clock]      # noqa: E731  what the balloon had logged by then; it takes the time of a line right before it writes it, so the last one may still be missing in the file
+    assert sign["kind"] == "commit_failed" and FREE + 300 <= sign["asked_mib"] and sign["resident_mib"] == sign["asked_mib"]
+    # The sign's level is the balloon's last one when the sign was written down: not older than the look that read the line (but for a line that was not in the file yet), and not newer than the sign's time.
+    assert max(by(at_sign["until"])[:-1]) <= sign["asked_mib"] and sign["asked_mib"] in by(sign["monotonic"] + 0.001)          # 0.001: the result's times are rounded
+    assert sign["monotonic"] >= at_sign["until"] - 0.001 and sign["seconds_after_balloon_start"] == pytest.approx(sign["monotonic"] - t["balloon"]["begin_monotonic"], abs=0.002)
+    # At once, counted in the driver's steps: no look leaves a line of the journal unread, the driver asks for no more than one TICK of pause between two looks, and the look that reads the sign is
+    # followed by the command and by one SIGUSR1 to the balloon, with no pause and no further look before them.
+    assert all(x["sign"] for x in looks if x["waiting"])
+    assert all(sum(x[1] for x in steps[i:k] if x[0] == "pause") <= 0.05 for i, k in zip(*[[n for n, x in enumerate(steps) if x[0] == "look"][d:] for d in (0, 1)]))
+    names, first = [x[0] for x in steps], next(n for n, x in enumerate(steps) if x[0] == "look" and x[1]["sign"])
+    assert names[first:first + 3] == ["look", "command", "signal"] and names.count("command") == 1 == names.count("signal")
+    _, to, sent_by = steps[first + 2]
+    later = {x["asked_mib"] for x in rows if x["t"] > sent_by}
+    assert to is world.kids["balloon"] and later <= {rows[-1]["asked_mib"]} == {max(x["asked_mib"] for x in rows)} and rows[-1]["asked_mib"] < CAP and rows[-1]["phase"] == "hold"          # it finished one step at most, and held
     assert "# signal SIGUSR1" in (tmp_path / "out/00-tearing-A/balloon.csv").read_text() and r["balloon"] == {"exit_code": 0, "top_asked_mib": rows[-1]["asked_mib"],
                                                                                                           "top_resident_mib": rows[-1]["asked_mib"], "last_phase": "hold"}
     assert r["counts"] == {"pin_failed": 0, "commands_refused": 0, "commit_failed": 1, "xwayland_ended": 0, "commit_invalid": 1, "commit_nomem": 0}
     assert r["seen_live"]["commit_failed"] == 1 and r["signs_without_balloon"] == 0
     evicted = r["first_eviction"]
-    # The made-up balloon writes what session.slice holds before it writes its own row, so the row this program has read may be one step older: 128 MiB/s x 6 x 0.02 s, under 16 MiB.
-    assert FREE + 8 - 16 <= evicted["asked_mib"] <= FREE + 120 and evicted["seconds_after_balloon_start"] < sign["seconds_after_balloon_start"] and evicted["session_mib"] <= (SESSION >> 20) - 8
-    p, t = r["pictures"], r["times"]
+    samples = (out / "samples.csv").read_text().splitlines()
+    sampled = [x.split(",") for x in samples[1:] if float(x.split(",")[0]) >= t["balloon"]["begin_monotonic"]]
+    fell = next(n for n, x in enumerate(sampled) if int(x[3]) <= SESSION - (8 << 20))          # the first sample in which session.slice held 8 MiB less
+    # The first eviction is written down in the pass of that sample, before the next one. How much the made-up session.slice has lost says at which level the balloon was. The balloon writes that before it writes
+    # its own row, so the row this program has read may be one step older: 128 MiB/s x 2 x 0.02 s, under 6 MiB.
+    assert evicted["session_mib"] == int(sampled[fell][3]) >> 20 and float(sampled[fell][0]) <= evicted["monotonic"] <= float(sampled[fell + 1][0])
+    assert FREE + (SESSION - int(sampled[fell][3])) / 2 ** 20 - 6 <= evicted["asked_mib"] and evicted["asked_mib"] in by(evicted["monotonic"] + 0.001)
+    assert evicted["seconds_after_balloon_start"] == pytest.approx(evicted["monotonic"] - t["balloon"]["begin_monotonic"], abs=0.002)
+    # After every look of the balloon's time there is a sample that is no older than SAMPLE (0.1 s) on the clock reading of that look.
+    assert all(x["now"] - max(float(s.split(",")[0]) for s in samples[1:] if float(s.split(",")[0]) <= x["now"] + 0.001) <= 0.1 + 0.001 for x in looks if x["now"] <= t["balloon"]["end_monotonic"])
     assert p["squeeze_and_hold_begins_with"] == "the first eviction" and p["squeeze_and_hold"]["begin_monotonic"] == evicted["monotonic"]
-    assert p["before"]["pictures_per_s"] > 25 and p["before"]["longest_gap_s"] < 0.2 and p["before"]["without_vsync"] == p["before"]["pictures"] > 5
-    assert p["squeeze_and_hold"]["longest_gap_s"] > 0.28 and p["squeeze_and_hold"]["end_monotonic"] == t["balloon"]["end_monotonic"]          # the picture stood still to the end of the hold
-    assert p["after"]["end_monotonic"] - p["after"]["begin_monotonic"] >= 0.25 and p["after"]["pictures"] == 0                     # and nothing brought it back
+    shown = [float(x.split(",")[0]) for x in (out / "shown.csv").read_text().splitlines() if not x.startswith("#")]
+    for x in (p["before"], p["squeeze_and_hold"], p["after"]):                # the numbers of the pictures are those of the window's own file for the same seconds. 0.0005: the edges are rounded
+        begin, end = x["begin_monotonic"], x["end_monotonic"]
+        inside = [s for s in shown if begin < s < end]
+        assert sum(begin + 0.0005 < s < end - 0.0005 for s in shown) <= x["pictures"] <= sum(begin - 0.0005 <= s <= end + 0.0005 for s in shown) and x["without_vsync"] == x["pictures"]
+        assert x["pictures_per_s"] == pytest.approx(x["pictures"] / (end - begin), rel=0.01, abs=0.01)
+        assert x["longest_gap_s"] == pytest.approx(max(b - a for a, b in zip([begin, *inside], [*inside, end])), abs=0.003)
+    assert p["before"]["pictures"] >= 1 and p["before"]["end_monotonic"] - p["before"]["begin_monotonic"] >= 0.2 - 0.001          # install() waits for one picture; how many more come is the window's affair
+    assert p["squeeze_and_hold"]["longest_gap_s"] >= 0.3 and p["squeeze_and_hold"]["end_monotonic"] == t["balloon"]["end_monotonic"]          # the picture stood still to the end of the hold
+    assert p["after"]["end_monotonic"] - p["after"]["begin_monotonic"] >= 0.25 - 0.001 and p["after"]["pictures"] == 0             # and nothing brought it back
     assert began < t["turn"]["begin_monotonic"] < p["before"]["begin_monotonic"] < p["before"]["end_monotonic"] <= t["balloon"]["begin_monotonic"] < evicted["monotonic"] < sign["monotonic"]
-    assert sign["monotonic"] + 0.3 <= t["balloon"]["end_monotonic"] and t["balloon"]["end_monotonic"] <= p["after"]["begin_monotonic"] < t["turn"]["end_monotonic"] < time.monotonic()
+    assert sent_by <= held["from"] <= t["balloon"]["end_monotonic"] - 0.3 + 0.001          # the hold counts from the signal
+    assert t["balloon"]["end_monotonic"] <= p["after"]["begin_monotonic"] < t["turn"]["end_monotonic"] < time.monotonic()
+    ahead = min((c - a, b - a) for a, b, c in [(time.monotonic(), time.time(), time.monotonic()) for _ in range(5)])[1]          # of five tries the closest: this process may stand still between two readings
     for x in (t["turn"], t["balloon"], p["before"], p["squeeze_and_hold"], p["after"]):          # the same moments in UTC
         for edge in ("begin", "end"):
             utc = vramgentle.dt.datetime.fromisoformat(x[f"{edge}_utc"])
-            assert utc.utcoffset() == vramgentle.dt.timedelta(0) and utc.timestamp() - x[f"{edge}_monotonic"] == pytest.approx(time.time() - time.monotonic(), abs=0.05)
+            assert utc.utcoffset() == vramgentle.dt.timedelta(0) and utc.timestamp() - x[f"{edge}_monotonic"] == pytest.approx(ahead, abs=0.05)
     m = r["memory"]
-    assert m["session"]["start_mib"] == 735 and m["session"]["least_mib"] <= 735 - 200 and m["session"]["after_mib"] == 735
-    assert m["kwin"]["start_mib"] == 389 and m["kwin"]["least_mib"] <= 389 - 200 and m["kwin"]["after_mib"] == 389
+    assert m["session"]["start_mib"] == 735 and m["session"]["least_mib"] <= 735 - 300 and m["session"]["after_mib"] == 735
+    assert m["kwin"]["start_mib"] == 389 and m["kwin"]["least_mib"] <= 389 - 300 and m["kwin"]["after_mib"] == 389
     assert r["same_pids"] == {"kwin_wayland": True, "Xwayland": True} and r["window_activated"] is True
     assert r["at_first_sign"]["exit_code"] == 0 and r["at_first_sign"]["still_running"] is False and r["at_first_sign"]["error"] is None
     assert (tmp_path / "out/00-tearing-A/at-first-sign.log").read_text() == "hook True two words\n"          # once, in a session of its own, split as a shell splits
@@ -698,14 +761,13 @@ def test_a_tearing_turn_stops_the_balloon_at_the_first_sign_and_records_everythi
     assert window[1:] == ("--seconds", window[2], "--fullscreen", "--tearing", "--pace", "0.05")
     assert balloon[:10] == ("--device", "/dev/dri/renderD129", "--region", REGION, "--fill-to", "13824", "--then-to", "14783", "--log", str(tmp_path / "out/00-tearing-A/balloon.csv"))
     assert balloon[10:] == ("--fill-mib-per-s", "4096", "--step-mib-per-s", "128", "--wait-charge", "10", "--seconds", balloon[17])
-    assert 10 + 1 + 13824 / 4096 + 959 / 128 + 15 + 14 < float(balloon[17]) < 58 < float(window[2]) - 40          # its wait, its growth at both speeds, and what this program may wait beyond that
+    assert 10 + 30 + 13824 / 4096 + 959 / 128 + 15 + 14 < float(balloon[17]) < 87 < float(window[2]) - 40          # its wait, its growth at both speeds, and what this program may wait beyond that
     assert world.at_start == (FULL, "dmem\n")                                 # the slice was protected and its scopes counted BEFORE the balloon's scope was started
     assert world.systemctl_calls.index(("start", "tgosvramtest.slice")) < world.systemctl_calls.index(("stop", "tgosvramtest.slice"))
     assert (r["after_sign_mib"], r["asked_mib_at_signal"], r["slice_gone"], r["app_slice_mib"]) == (0, sign["asked_mib"], True, {"start": 935, "least": 935, "end": 935})
     assert [name for name, *_ in world.started] == ["tgos-vramgentle-window", "tgos-ki82-balloon"]
     put_back_in_order(world)
-    samples = (tmp_path / "out/00-tearing-A/samples.csv").read_text().splitlines()
-    assert samples[0] == "t,vram,gtt,session,kwin,app,load,asked_mib,resident_mib,phase,slice" and len(samples) > 10 and all(x.count(",") == 10 for x in samples)
+    assert samples[0] == "t,vram,gtt,session,kwin,app,load,asked_mib,resident_mib,phase,slice" and all(x.count(",") == 10 for x in samples)
     assert any(",hold," in x for x in samples) and sorted(float(x.split(",")[0]) for x in samples[1:]) == [float(x.split(",")[0]) for x in samples[1:]]
     setup = json.loads((tmp_path / "out/setup.json").read_text())
     assert {k: setup[k] for k in ("tool", "capacity", "session_low_before", "plan", "hold", "reserve_mib", "pace", "at_first_sign")} == {
@@ -713,6 +775,25 @@ def test_a_tearing_turn_stops_the_balloon_at_the_first_sign_and_records_everythi
     text = capsys.readouterr().out
     assert f"1/1 tearing:A: first sign commit_failed at {sign['asked_mib']} MiB, \"Invalid argument\" commits 1, KWin's memory 389 -> " in text and "dmem.low of session.slice is 0 again" in text
     assert "Every tearing:A turn that counts (1) had commits refused with \"Invalid argument\"." in text and "ALARM" not in text
+
+
+def test_a_standstill_between_the_two_clocks_does_not_shift_the_turn_s_utc_times(pc, root, monkeypatch, tmp_path):
+    """A turn compares the monotonic clock with UTC at its begin, and the difference dates everything after it: the result's times in UTC, and which of KWin's lines came
+    during the squeeze. Here the driver stands still for 0.3 s right before each of its first two readings of UTC in a turn. It reads the pair three times."""
+    install(monkeypatch, World(pc, root))
+    turn, left = vramgentle.turn, []
+
+    def wall_clock():
+        if left:
+            time.sleep(left.pop())
+        return time.time()
+    monkeypatch.setattr(vramgentle, "time", SimpleNamespace(monotonic=time.monotonic, time=wall_clock, sleep=time.sleep))
+    monkeypatch.setattr(vramgentle, "turn", lambda *a: (left.extend([0.3, 0.3]), turn(*a))[1])
+    assert vramgentle.run(pc, tmp_path / "out", options(plan="vsync:A", hold=0.1)) == 0 and not left
+    ahead = min((c - a, b - a) for a, b, c in [(time.monotonic(), time.time(), time.monotonic()) for _ in range(5)])[1]
+    for x in result(tmp_path / "out", "00-vsync-A")["times"].values():
+        for edge in ("begin", "end"):
+            assert vramgentle.dt.datetime.fromisoformat(x[f"{edge}_utc"]).timestamp() - x[f"{edge}_monotonic"] == pytest.approx(ahead, abs=0.05)
 
 
 def test_no_sign_is_not_an_error_and_the_run_goes_on_with_the_same_cap(pc, root, monkeypatch, tmp_path, capsys):
@@ -784,33 +865,6 @@ def test_no_sign_is_not_an_error_and_the_run_goes_on_with_the_same_cap(pc, root,
     assert world.systemctl_calls.count(("is-active", "tgos-ki82-balloon.scope")) >= 4          # before the run, after each turn, at the end
     text = capsys.readouterr().out
     assert "1/3 tearing:B: no sign" in text and "Every tearing:A turn that counts (1) had" in text and "Every tearing:B and vsync turn that counts (2) had none." in text
-
-
-def test_the_times_in_utc_are_right_when_the_driver_stands_still_between_its_two_clocks(pc, root, monkeypatch, tmp_path):
-    """A turn compares the monotonic clock with UTC at its begin, and the difference dates everything after it: the result's times in UTC, and which of KWin's lines came
-    during the squeeze. Here the driver stands still for 0.3 s right before its first question for UTC in the turn."""
-    install(monkeypatch, World(pc, root))
-    levels, stalls = vramgentle.levels, []
-
-    class Clocks:
-        """The module time with the standstill."""
-        def __getattr__(self, name):
-            return getattr(time, name)
-
-        def time(self):
-            if stalls == ["next"]:
-                stalls.append("over")
-                time.sleep(0.3)
-            return time.time()
-    monkeypatch.setattr(vramgentle, "time", Clocks())
-    monkeypatch.setattr(vramgentle, "levels", lambda *a: (stalls.append("next"), levels(*a))[1])          # the turn's last step before it reads its clocks
-    vramgentle.run(pc, tmp_path / "out", options(plan="vsync:B", hold=0.1))
-    assert stalls == ["next", "over"]
-    between = lambda: (time.monotonic(), time.time(), time.monotonic())       # noqa: E731
-    first, utc, _ = min((between() for _ in range(20)), key=lambda x: x[2] - x[0])          # the same comparison, by the one of 20 that took the least time
-    for x in result(tmp_path / "out", "00-vsync-B")["times"].values():
-        for edge in ("begin", "end"):
-            assert vramgentle.dt.datetime.fromisoformat(x[f"{edge}_utc"]).timestamp() - x[f"{edge}_monotonic"] == pytest.approx(utc - first, abs=0.05)
 
 
 def test_a_sign_is_not_lost_when_the_driver_stands_still_before_it_knows_the_balloon_s_first_line(pc, root, monkeypatch, tmp_path):
