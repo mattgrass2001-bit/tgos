@@ -1,0 +1,182 @@
+a-crash-is-kept-and-told: cases D-250, D-251. VIRTUAL. 2026-12-23 02:16:36Z, seed 1797992155, ef449952dc213574457b932f00c9a25b4f27857d
++++ ok: after the health check: a panic is kept and restarts the PC (kernel.panic 10, store efi_pstore, answer: yes, 208976 bytes free in the firmware)
++++ ok: the panic restarted the PC after 10 seconds
++++ ok: after the crash: a panic is kept and restarts the PC (kernel.panic 10, store efi_pstore, answer: yes, 199436 bytes free in the firmware)
++++ ok: 1 report(s): ['This PC crashed and had to restart']
+{
+ "format": "tgos-problem/1",
+ "kind": "system_crash",
+ "id": "system-crash-20261223T021712Z",
+ "time": "2026-12-23T02:17:12Z",
+ "boot_id": "",
+ "title": "This PC crashed and had to restart",
+ "summary": "The core of the system (the kernel) stopped with an error. Anything that was not saved is lost.",
+ "sections": [
+  {
+   "heading": "What is known",
+   "lines": [
+    "The crash was asked for with the kernel's SysRq function, as a test does it.",
+    "The PC had been running for less than two minutes, sleep not counted.",
+    "TGOS 0.1.10 was running with kernel 7.3.9-ogc1.1.fc45.x86_64."
+   ]
+  },
+  {
+   "heading": "What you can do",
+   "lines": [
+    "One crash needs nothing from you. If it happens again and began with an update, the page Updates says whether this PC can go back. If not, look at heat and overclocking first, including memory profiles (XMP or EXPO).",
+    "An update that was waiting for a restart may not have been installed. The daily update, if it is on, loads it again.",
+    "The technical log is for people who look for the cause. TGOS takes out names of programs and people, but read it before you post it."
+   ]
+  }
+ ],
+ "crash": {
+  "notice": true,
+  "panic": true,
+  "reason": "asked_for",
+  "version": "0.1.10",
+  "last_restart": false
+ }
+}
++++ ok: the newest: "This PC crashed and had to restart", with a notice
++++ ok: who may read them: {'system-crash-20261223T021712Z.json': '644 root root', 'system-crash-20261223T021712Z.raw': '600 root root', 'system-crash-20261223T021712Z.txt': '640 root wheel'}
++++ ok: the whole log is not for an ordinary user
++++ ok: an administrator can read the shortened one
+audit records of this start: 371 in auditd's log, 449 in the journal
++++ ok: SELinux refused none of it; what it refused in this start:
+AVC avc:  denied  { mac_admin } for  pid=1379 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1380 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1538 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1543 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+type=AVC msg=audit(1797992272.686:220): avc:  denied  { mac_admin } for  pid=1379 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+type=AVC msg=audit(1797992272.719:222): avc:  denied  { mac_admin } for  pid=1380 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+type=AVC msg=audit(1797992274.681:302): avc:  denied  { mac_admin } for  pid=1538 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+type=AVC msg=audit(1797992274.712:310): avc:  denied  { mac_admin } for  pid=1543 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
++++ ok: the start after the crash: no service is started again and again
+the start after the crash: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the start after the crash (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: tgos status: exit 3
+picture: crash-nobody-was-there.png
++++ ok: the notice is on the desktop, about system-crash-20261223T021712Z (the newest is system-crash-20261223T021712Z)
+Started tgos-crash-notice.service - TGOS: tell the person at the screen, once, that the PC crashed.
+picture: crash-the-page-problems.png
++++ ok: a click on it opened the dashboard, which stays: 2335 /usr/bin/python3 -I /usr/bin/tgos-dashboard --page problems
+Started tgos-crash-notice.service - TGOS: tell the person at the screen, once, that the PC crashed.
++++ ok: this start is in protected mode
++++ ok: in protected mode: a panic is kept and restarts the PC (kernel.panic 10, store efi_pstore, answer: yes, 195180 bytes free in the firmware)
++++ ok: the panic restarted the PC after 10 seconds
++++ ok: after the crash: a panic is kept and restarts the PC (kernel.panic 10, store efi_pstore, answer: yes, 185940 bytes free in the firmware)
++++ ok: 2 report(s): ['This PC crashed and had to restart', 'This PC crashed and had to restart']
+{
+ "format": "tgos-problem/1",
+ "kind": "system_crash",
+ "id": "system-crash-20261223T021945Z",
+ "time": "2026-12-23T02:19:45Z",
+ "boot_id": "",
+ "title": "This PC crashed and had to restart",
+ "summary": "The core of the system (the kernel) stopped with an error. Anything that was not saved is lost.",
+ "sections": [
+  {
+   "heading": "What is known",
+   "lines": [
+    "The crash was asked for with the kernel's SysRq function, as a test does it.",
+    "The PC had been running for less than two minutes, sleep not counted.",
+    "TGOS 0.1.10 was running with kernel 7.3.9-ogc1.1.fc45.x86_64."
+   ]
+  },
+  {
+   "heading": "What you can do",
+   "lines": [
+    "One crash needs nothing from you. If it happens again and began with an update, the page Updates says whether this PC can go back. If not, look at heat and overclocking first, including memory profiles (XMP or EXPO).",
+    "An update that was waiting for a restart may not have been installed. The daily update, if it is on, loads it again.",
+    "The technical log is for people who look for the cause. TGOS takes out names of programs and people, but read it before you post it."
+   ]
+  }
+ ],
+ "crash": {
+  "notice": true,
+  "panic": true,
+  "reason": "asked_for",
+  "version": "0.1.10",
+  "last_restart": false
+ }
+}
++++ ok: the newest: "This PC crashed and had to restart", with a notice
++++ ok: who may read them: {'system-crash-20261223T021712Z.json': '644 root root', 'system-crash-20261223T021712Z.raw': '600 root root', 'system-crash-20261223T021712Z.txt': '640 root wheel', 'system-crash-20261223T021945Z.json': '644 root root', 'system-crash-20261223T021945Z.raw': '600 root root', 'system-crash-20261223T021945Z.txt': '640 root wheel'}
+picture: crash-in-protected-mode.png
++++ ok: the notice is on the desktop, about system-crash-20261223T021945Z (the newest is system-crash-20261223T021945Z)
+Started tgos-crash-notice.service - TGOS: tell the person at the screen, once, that the PC crashed.
+audit records of this start: 427 in auditd's log, 502 in the journal
++++ ok: SELinux refused none of it; what it refused in this start:
+AVC avc:  denied  { mac_admin } for  pid=1393 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1394 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1715 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1717 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+type=AVC msg=audit(1797992426.061:233): avc:  denied  { mac_admin } for  pid=1393 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+type=AVC msg=audit(1797992426.093:235): avc:  denied  { mac_admin } for  pid=1394 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+type=AVC msg=audit(1797992428.678:325): avc:  denied  { mac_admin } for  pid=1715 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+type=AVC msg=audit(1797992428.717:327): avc:  denied  { mac_admin } for  pid=1717 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
++++ ok: after the crash in protected mode: no service is started again and again
+after the crash in protected mode: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: after the crash in protected mode (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: tgos status: exit 3
++++ ok: the desktop is open
++++ ok: a crash is told once, not at every login
++++ ok: this start is in general mode
++++ ok: in general mode: a panic is kept and restarts the PC (kernel.panic 10, store efi_pstore, answer: yes, 181684 bytes free in the firmware)
++++ ok: the panic restarted the PC after 10 seconds
++++ ok: after the crash: a panic is kept and restarts the PC (kernel.panic 10, store efi_pstore, answer: yes, 171880 bytes free in the firmware)
++++ ok: 3 report(s): ['This PC crashed and had to restart', 'This PC crashed and had to restart', 'This PC crashed and had to restart']
+{
+ "format": "tgos-problem/1",
+ "kind": "system_crash",
+ "id": "system-crash-20261223T022205Z",
+ "time": "2026-12-23T02:22:05Z",
+ "boot_id": "",
+ "title": "This PC crashed and had to restart",
+ "summary": "The core of the system (the kernel) stopped with an error. Anything that was not saved is lost.",
+ "sections": [
+  {
+   "heading": "What is known",
+   "lines": [
+    "The crash was asked for with the kernel's SysRq function, as a test does it.",
+    "The PC had been running for less than two minutes, sleep not counted.",
+    "TGOS 0.1.10 was running with kernel 7.3.9-ogc1.1.fc45.x86_64."
+   ]
+  },
+  {
+   "heading": "What you can do",
+   "lines": [
+    "One crash needs nothing from you. If it happens again and began with an update, the page Updates says whether this PC can go back. If not, look at heat and overclocking first, including memory profiles (XMP or EXPO).",
+    "An update that was waiting for a restart may not have been installed. The daily update, if it is on, loads it again.",
+    "The technical log is for people who look for the cause. TGOS takes out names of programs and people, but read it before you post it."
+   ]
+  }
+ ],
+ "crash": {
+  "notice": true,
+  "panic": true,
+  "reason": "asked_for",
+  "version": "0.1.10",
+  "last_restart": false
+ }
+}
++++ ok: the newest: "This PC crashed and had to restart", with a notice
++++ ok: who may read them: {'system-crash-20261223T021712Z.json': '644 root root', 'system-crash-20261223T021712Z.raw': '600 root root', 'system-crash-20261223T021712Z.txt': '640 root wheel', 'system-crash-20261223T021945Z.json': '644 root root', 'system-crash-20261223T021945Z.raw': '600 root root', 'system-crash-20261223T021945Z.txt': '640 root wheel', 'system-crash-20261223T022205Z.json': '644 root root', 'system-crash-20261223T022205Z.raw': '600 root root', 'system-crash-20261223T022205Z.txt': '640 root wheel'}
+picture: crash-in-general-mode.png
++++ ok: the notice is on the desktop, about system-crash-20261223T022205Z (the newest is system-crash-20261223T022205Z)
+Started tgos-crash-notice.service - TGOS: tell the person at the screen, once, that the PC crashed.
+audit records of this start: 418 in auditd's log, 492 in the journal
++++ ok: SELinux refused none of it; what it refused in this start:
+AVC avc:  denied  { mac_admin } for  pid=1396 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1397 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1713 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1716 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+type=AVC msg=audit(1797992569.087:223): avc:  denied  { mac_admin } for  pid=1396 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+type=AVC msg=audit(1797992569.119:225): avc:  denied  { mac_admin } for  pid=1397 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+type=AVC msg=audit(1797992571.931:316): avc:  denied  { mac_admin } for  pid=1713 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+type=AVC msg=audit(1797992571.978:318): avc:  denied  { mac_admin } for  pid=1716 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
++++ ok: after the crash in general mode: no service is started again and again
+after the crash in general mode: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: after the crash in general mode (boot menu: *older; check passed: True; grubenv: boot_success=1 next_entry=)
++++ ok: tgos status: exit 3
+RESULT: PASS (40 checks passed, 0 failed)

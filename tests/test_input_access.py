@@ -160,7 +160,7 @@ def apply_rules(rules_dir: Path, node: Node, action="add", programs=None):
         lines, i = by_file[f], 0
         while i < len(lines):
             tokens, i, ok = lines[i], i + 1, True
-            parent_keys = [t for t in tokens if t[0] in ("SUBSYSTEMS", "KERNELS", "ATTRS")]
+            parent_keys = [t for t in tokens if t[0] in ("SUBSYSTEMS", "KERNELS", "DRIVERS", "ATTRS")]
             for key, attr, op, nocase, value in tokens:
                 if op not in ("==", "!=") and key not in ("PROGRAM",):
                     continue
@@ -170,11 +170,11 @@ def apply_rules(rules_dir: Path, node: Node, action="add", programs=None):
                     programs is not None and programs.append(cmd)
                     r = subprocess.run([sys.executable, "-I", str(HELPER), *cmd.split()[1:]], capture_output=True, text=True, timeout=60)
                     hit, result = r.returncode == 0, r.stdout.strip()
-                elif key in ("SUBSYSTEMS", "KERNELS", "ATTRS"):
+                elif key in ("SUBSYSTEMS", "KERNELS", "DRIVERS", "ATTRS"):
                     continue                                                                          # (below: all on one parent)
                 else:
                     values = {"ACTION": [action], "DRIVER": [node.driver], "SUBSYSTEM": [node.subsystem], "KERNEL": [node.kernel], "ENV": [node.env.get(attr, "")], "TAG": sorted(current),
-                              "RESULT": [result or ""], "ATTR": [node.attrs[attr]] if attr in node.attrs else None}[key]
+                              "RESULT": [result or ""], "TEST": [value if (rules_dir.parents[3] / value.lstrip("/")).exists() else "no such file"], "ATTR": [node.attrs[attr]] if attr in node.attrs else None}[key]
                     if values is None:                                                                # a missing attribute fits neither == nor !=
                         hit = False
                     elif key == "TAG":
@@ -187,7 +187,7 @@ def apply_rules(rules_dir: Path, node: Node, action="add", programs=None):
                     break
             if ok and parent_keys:
                 chain = [(node.subsystem, node.kernel, node.attrs), *node.parents]
-                ok = any(all(any(uc.fnmatch(p, {"SUBSYSTEMS": s, "KERNELS": k}.get(key, a.get(attr, "\0")), nocase) for p in value.split("|")) == (op == "==")
+                ok = any(all(any(uc.fnmatch(p, {"SUBSYSTEMS": s, "KERNELS": k, "DRIVERS": a.get("(driver)", "")}.get(key, a.get(attr, "\0")), nocase) for p in value.split("|")) == (op == "==")
                              and (key != "ATTRS" or attr in a) for key, attr, op, nocase, value in parent_keys) for s, k, a in chain)
             if not ok:
                 continue
@@ -660,9 +660,13 @@ def test_tgos_policy_lets_root_own_and_call_and_wheel_call():
                    ({"group": "wheel"}, [("allow", {"send_destination": "inputremapper.Control"})])]
 
 
+def bus_check(root: Path) -> list[str]:
+    return dc.check(root, {"org.freedesktop.other", "org.freedesktop.DBus"})
+
+
 def test_dbus_check_passes_tgos_policy_and_refuses_input_remappers_own(tmp_path):
-    assert dc.check(bus_root(tmp_path / "tgos")) == []
-    found = dc.check(bus_root(tmp_path / "upstream", UPSTREAM))
+    assert bus_check(bus_root(tmp_path / "tgos")) == []
+    found = bus_check(bus_root(tmp_path / "upstream", UPSTREAM))
     assert "a user in no group but their own may own inputremapper.Control" in found
     assert f"a user in no group but their own may call {', '.join(dc.METHODS)}" in found
 
@@ -678,34 +682,34 @@ def test_dbus_check_passes_tgos_policy_and_refuses_input_remappers_own(tmp_path)
     ('<policy user="gamer"><allow own="inputremapper.Control"/></policy>', "the user gamer may own inputremapper.Control"),
     ('<policy at_console="true"><allow send_destination="inputremapper.Control"/></policy>', "a user at the console may call"),
     ('<policy context="mandatory"><allow send_path="/inputremapper/Control"/></policy>', "a user in no group but their own may call"),
+    ('<policy context="default"><allow send_destination="inputremapper.Control" send_requested_reply="true"/></policy>', "a user in no group but their own may call"),     # says nothing about a call
     ('<policy context="mandatory"><deny send_destination="inputremapper.Control"/></policy>', "root may not call stop_injecting"),
     ('<policy group="wheel"><deny send_destination="inputremapper.Control" send_member="set_config_dir"/></policy>', "a member of wheel may not call set_config_dir"),
     ('<policy context="mandatory"><deny own="*"/></policy>', "root may not own inputremapper.Control"),
     ('<policy context="other"/>', "cannot read the bus's configuration"),
 ])
 def test_dbus_check_reads_every_file_of_the_bus(tmp_path, etc, finding):
-    found = dc.check(bus_root(tmp_path, None, **{"zz-local": etc}))
+    found = bus_check(bus_root(tmp_path, None, **{"zz-local": etc}))
     assert any(f.startswith(finding) for f in found), found
 
 
 @pytest.mark.parametrize("etc", [
     '<policy context="default"><allow send_destination="org.freedesktop.other" send_interface="inputremapper.Control"/></policy>',     # another destination
     '<policy context="default"><allow send_destination="inputremapper.Control" send_type="signal"/></policy>',                        # signals only
-    '<policy context="default"><allow send_destination="inputremapper.Control" send_requested_reply="true"/></policy>',               # replies only
     '<policy group="wheel"><allow own="org.freedesktop.other"/></policy>',
     '<policy context="default"><allow receive_sender="inputremapper.Control"/></policy>',
 ])
 def test_dbus_check_lets_other_rules_be(tmp_path, etc):
-    assert dc.check(bus_root(tmp_path, None, **{"zz-local": etc})) == []
+    assert bus_check(bus_root(tmp_path, None, **{"zz-local": etc})) == []
 
 
 def test_dbus_check_needs_the_whole_configuration(tmp_path):
     root = bus_root(tmp_path)
     (root / "etc/dbus-1/system.d").mkdir(parents=True)
     (root / "etc/dbus-1/system.d/broken.conf").write_text("<busconfig><policy")
-    assert dc.check(root)[0].startswith("cannot read the bus's configuration: /etc/dbus-1/system.d/broken.conf")
+    assert bus_check(root)[0].startswith("cannot read the bus's configuration: /etc/dbus-1/system.d/broken.conf")
     (root / "usr/share/dbus-1/system.conf").unlink()
-    assert dc.check(root) == ["cannot read the bus's configuration: /usr/share/dbus-1/system.conf is missing"]
+    assert bus_check(root) == ["cannot read the bus's configuration: /usr/share/dbus-1/system.conf is missing"]
 
 
 # --- 5. the independent review of E-154 (RI-1 to RI-6, a planted fault it saw missed) ---------------------------------------------------------------------------------------

@@ -1566,6 +1566,13 @@ def k6_findings(cmd: KernelCmdline) -> K6Findings:
     for tok in cmd.sysctl_lookalikes("kernel/kexec_load_disabled"):
         note(f"{tok}: not applied - the kernel matches sysctl names exactly, so it does not disable kexec - not "
              "counted here: K-4 judges kexec")
+    # kernel/module/main.c: core_param(module_blacklist, ..., charp): each word takes the place of the one before it. A bare word and
+    # one of more than 1,024 characters are refused (parse_one(), param_set_charp()) and change nothing (D-243).
+    lists = [v for k, v in cmd.params if k == "module_blacklist" and v is not None and len(v) <= 1024]
+    lost = {m for v in lists[:-1] for m in v.split(",") if m} - set(lists[-1].split(",") if lists else ())
+    if lost:
+        note(f"module_blacklist={lists[-1]}: the kernel keeps only the last module_blacklist= of its line, so it does not refuse "
+             f"{', '.join(sorted(lost))} - not counted: no check takes this word as proof that a module stays away")
     out.gating += iommu_weakening(cmd)
     words = cmd.tokens
     for k, v, word in words:

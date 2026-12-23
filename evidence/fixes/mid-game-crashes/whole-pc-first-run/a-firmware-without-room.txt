@@ -1,0 +1,24 @@
+a-firmware-without-room: cases D-250. VIRTUAL. 2026-12-22 23:16:37Z, seed 1797981196, d750aff2fc2eff50a48cecf038641415ac9308b5
+48
++++ FAILED: with a full firmware: a panic stops the PC, and nothing is written into the firmware (kernel.panic 10, store efi_pstore, answer: yes, 34648 bytes free in the firmware)
++++ FAILED: 34648 bytes free in the firmware
+Starting tgos-panic-restart-end.service - TGOS: after this start's health check, a kernel panic restarts the PC only if a report of it is kept (D-130, D-250)...
+tgos-panic-restart-end: the health check passed; kernel.panic is '0' again (the system's own setting)
+tgos-panic-restart-end: a kernel panic is kept in the firmware (34648 bytes free) and restarts the PC after 10 s
+Finished tgos-panic-restart-end.service - TGOS: after this start's health check, a kernel panic restarts the PC only if a report of it is kept (D-130, D-250).
++++ ok: with room again: a panic is kept and restarts the PC (kernel.panic 10, store efi_pstore, answer: yes, 30392 bytes free in the firmware)
+Staging deployment...done
+Changes queued for next boot. Run "systemctl reboot" to start a reboot
++++ ok: without the firmware's services: a panic stops the PC, and nothing is written into the firmware (kernel.panic 0, store (null), answer: yes, 0 bytes free in the firmware)
+Starting tgos-panic-restart-end.service - TGOS: after this start's health check, a kernel panic restarts the PC only if a report of it is kept (D-130, D-250)...
+tgos-panic-restart-end: the health check passed; kernel.panic is '0' again (the system's own setting)
+tgos-panic-restart-end: no automatic restart after a crash: the firmware has 0 bytes free, too few to keep a report
+Finished tgos-panic-restart-end.service - TGOS: after this start's health check, a kernel panic restarts the PC only if a report of it is kept (D-130, D-250).
+Staging deployment...done
+Changes queued for next boot. Run "systemctl reboot" to start a reboot
++++ ok: with them again: a panic is kept and restarts the PC (kernel.panic 10, store efi_pstore, answer: yes, 226232 bytes free in the firmware)
++++ ok: an ordinary start after it: no service is started again and again
+an ordinary start after it: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 2 0;
++++ ok: an ordinary start after it (boot menu: *older | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:945229a6e6ac3a93152a342e851fd3d0bb9467b09480f10360e36a329cc3a25f greenboot_next_deployment_id=sha256:945229a6e6ac3a93152a342e851fd3d0bb9467b09480f10360e36a329cc3a25f boot_counter=4)
++++ ok: tgos status: exit 3
+RESULT: FAIL (6 checks passed, 2 failed)

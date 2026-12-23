@@ -1,0 +1,70 @@
+$ flaws-by-folder.py vulns ntfs ocfs2 dlm gfs2 nilfs2 hfs minix ufs affs befs romfs        (vulns.git at 0742804fceff, 2026-12-22)
+2026 2025
+ 361   97  smb
+ 121   41  btrfs
+ 102   20  nfsd
+ 104    0  ntfs  closed
+  69   34  f2fs
+  90    8  ocfs2  closed
+  76   20  ext4
+  92    3  xfs
+  64   22  ntfs3
+  54    8  fuse
+  50    7  ceph
+  39   17  nfs
+  38   11  netfs
+  29    8  erofs
+  29    3  overlayfs
+  27    4  afs
+  10   12  hfsplus
+  15    7  nilfs2  closed
+  12    8  exfat
+  17    3  iomap
+  12    6  proc
+  11    6  gfs2  closed
+  16    1  udf
+   1   15  jfs
+   7    4  jbd2
+   8    3  notify
+   8    1  9p
+   4    5  hfs  closed
+   8    0  lockd
+   6    1  dlm  closed
+   6    1  hugetlbfs
+   6    1  isofs
+   5    1  crypto
+   4    2  kernfs
+   3    3  orangefs
+   3    3  squashfs
+   5    0  cachefiles
+   5    0  ecryptfs
+   3    2  efivarfs
+   5    0  ext2
+   5    0  resctrl
+   5    0  tracefs
+   5    0  verity
+   4    0  configfs
+   3    1  quota
+   3    0  autofs
+   2    1  fat
+   3    0  minix  closed
+   3    0  pstore
+   3    0  ufs  closed
+   2    0  adfs
+   2    0  affs  closed
+   1    1  bfs
+   2    0  hpfs
+   0    2  jffs2
+   2    0  nfs_common
+   2    0  omfs
+   1    1  sysfs
+   0    1  bcachefs
+   1    0  debugfs
+   1    0  exportfs
+   1    0  freevxfs
+   1    0  qnx4
+   1    0  romfs  closed
+   1    0  ubifs
+   1    0  unicode
+   1    0  zonefs
+ 239   27  different records in the folders marked closed

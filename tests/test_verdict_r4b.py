@@ -336,7 +336,7 @@ def test_dv_r04b_bazzites_own_kernel_parameters_stay_clean():
              "reserve_mem=64K:4096:ramoops pcie_aspm.policy=performance pcie_aspm=off pcie_port_pm=off acpi=strict "
              "amdgpu.dcdebugmask=0x410 amdgpu.dcfeaturemask=0x402 bluetooth.disable_ertm=1 "
              "drm.edid_firmware=eDP-1:edid/aokzoea1ar07_edid.bin loglevel=0 modprobe.blacklist=iTCO_wdt "
-             "modprobe.blacklist=sp5100_tco module_blacklist=hid_sensor_hub nowatchdog pci=nommconf plymouth.use-simpledrm=0 "
+             "modprobe.blacklist=sp5100_tco modprobe.blacklist=hid_sensor_hub nowatchdog pci=nommconf plymouth.use-simpledrm=0 "
              "tsc=directsync video=eDP-1:panel_orientation=left_side_up").split()
     for mode in ("remote", "local"):
         _, c, v = cs.appraise(PROTECTED_ARGV + words, mode)

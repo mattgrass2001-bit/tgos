@@ -123,7 +123,7 @@ def test_sysctl_unit_leaves_the_measured_values_in_run_sysctl_d(fake):
     assert rc == 0 and doc["result"] == "ok" and doc["boot_id"] == BOOT_ID and doc["errors"] == []
     pt = next(i for i in doc["applied"] if i["sysctl"] == "kernel.yama.ptrace_scope")
     assert (pt["before"], pt["after"], pt["measured"]) == ("0", "1", "1")
-    assert dropin_lines(fake) == [f"-{k} = {v}" for k, v in MEASURED]
+    assert dropin_lines(fake) == [line for k, v in MEASURED for line in (f"{k} = {v}", f"-{k} = {v}")]
     assert doc["sysctl_d"] == {"path": str(fake["dropin"]), "written": True, "error": None, "keys": [k for k, _ in MEASURED]}
     assert oct(fake["dropin"].stat().st_mode & 0o777) == "0o644"
     assert [p.name for p in fake["dropin"].parent.iterdir()] == ["99-tgos-protected.conf"]      # no temp file left
@@ -139,6 +139,33 @@ def test_sysctl_unit_leaves_the_measured_values_in_run_sysctl_d(fake):
     fake["dropin"].unlink()
     sysctl_d_apply([fake["dropin"].parent, usr], fake["proc_sys"])
     assert (fake["proc_sys"] / "kernel/yama/ptrace_scope").read_text() == "0\n"
+
+
+def tuned_reapplies(dirs: list[Path], proc_sys: Path) -> None:
+    """Model of TuneD's reapply_sysctl (plugins/plugin_sysctl.py of tuned 2.29.0 in the base): the files in the order of their names, a later line wins, and '-' is a part of the name."""
+    files: dict[str, Path] = {}
+    for d in dirs:
+        for p in d.glob("*.conf"):
+            files.setdefault(p.name, p)
+    values = {}
+    for name in sorted(files):
+        for line in map(str.strip, files[name].read_text().splitlines()):
+            if line and line[0] not in "#;":
+                key, _, value = line.partition("=")
+                values[key.strip()] = value.strip()
+    for key, value in values.items():
+        if (target := proc_sys / key.replace(".", "/")).exists():
+            target.write_text(value + "\n")
+
+
+def test_tuned_does_not_bring_the_owners_lower_value_back(fake):
+    """D-244 tells the owner how General Mode gets ptrace_scope 0 back. TuneD reads that file again with the profiles Performance and Power Saver, in Protected Gaming Mode too."""
+    run_sysctl(load_sysctl_script(), fake)
+    etc = fake["tmp"] / "etc_sysctl.d"
+    etc.mkdir()
+    (etc / "60-tgos-attach.conf").write_text("kernel.yama.ptrace_scope = 0\n")
+    tuned_reapplies([fake["dropin"].parent, etc], fake["proc_sys"])
+    assert (fake["proc_sys"] / "kernel/yama/ptrace_scope").read_text() == "1\n"
 
 
 def test_sysctl_rerun_restores_and_is_idempotent(fake):

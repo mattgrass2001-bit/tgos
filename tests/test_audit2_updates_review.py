@@ -244,8 +244,9 @@ def polkit_root(tmp: Path) -> Path:
     root = tmp / "root"
     d = root / "usr/share/polkit-1/rules.d"
     d.mkdir(parents=True)
-    shutil.copy(FILES / "usr/share/polkit-1/rules.d/49-tgos-rpm-ostree.rules", d)
-    os.chmod(d / "49-tgos-rpm-ostree.rules", 0o644)
+    for f in (FILES / "usr/share/polkit-1/rules.d").glob("*.rules"):
+        shutil.copy(f, d)
+        os.chmod(d / f.name, 0o644)
     return root
 
 
@@ -260,9 +261,10 @@ def test_gap_the_build_check_refuses_a_link_for_tgos_rule(tmp_path):
     root = polkit_root(tmp_path)
     f = root / "usr/share/polkit-1/rules.d/49-tgos-rpm-ostree.rules"
     real = tmp_path / "real.rules"
+    m = module("pc_review", REPO / "image/build/polkit-check.py")
+    assert m.check(root) == []
     shutil.move(f, real)
     f.symlink_to(real)
-    m = module("pc_review", REPO / "image/build/polkit-check.py")
     assert m.check(root), "a link at TGOS's rule passes the build check"
 
 

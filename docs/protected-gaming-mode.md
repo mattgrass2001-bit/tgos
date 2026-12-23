@@ -47,6 +47,7 @@ own `CONFIG_LSM` list, with `lockdown` and `bpf` added if they are missing.
 | `sysctl.kernel.perf_event_paranoid=2` | TGOS **K-9** | Restricts unprivileged users to user-space measurements of their own tasks. | PCR 8 |
 | `systemd.import_credentials=no` | TGOS **K-6** (since 0.1.9) | systemd imports no system credentials: not from the SMBIOS type 11 OEM strings that firmware sets, not from qemu's fw_cfg, the initrd or the command line. Such credentials (`systemd.extra-unit.*`, `systemd.unit-dropin.*`) add units and drop-ins that the measured command line does not show ([KI-146](known-issues.md), [D-122](decisions.md#d-122)). K-6 counts a word that switches the import back on; the General entry imports as before. **[UNTESTED]** in a booted VM or on a real PC. | PCR 8 |
 | `ima_policy=critical_data` | TGOS **K-12** (since 0.1.9; shown, not counted) | IMA also records critical data: the kernel's version as entry 1 of its list and the digest of every module loaded from memory (`init_module`), so K-12 covers those modules and can say `pass` ([D-133](decisions.md#d-133)). The Secure Boot rules that record module files and kexec kernels stay. It also records SELinux's state and each device-mapper mapping's name and UUID (an encrypted volume's LUKS UUID, LVM names the owner chose, disks unlocked later), which go to a verifier with the IMA list ([threat model §4.7](threat-model.md#47-privacy-a6)). Nothing is appraised or refused. **[UNTESTED]**: no start with the word has run | PCR 8; its records go to PCR 10 |
+| `module_blacklist=ryzen_smu` | EAC-6 (hardening; the version after 0.1.10) | The kernel refuses this driver, for root too. It has a signature that the kernel trusts, and lets root write an AMD processor's registers, which the lockdown does not cover. The kernel keeps only the last `module_blacklist=` of its line, so a second one of your own would let this driver in again: use `modprobe.blacklist=` for others ([D-243](decisions.md#d-243)). | PCR 8 |
 | `tgos.mode=protected` | TGOS **PM-1** | Marks the boot entry so verifiers and the dashboard can identify a protected boot. It also starts the enforcement services of §2. | PCR 8 |
 
 The measured command line of an installed 0.1.7 system and the enforcement it produced (lockdown `[integrity]`,
@@ -373,7 +374,8 @@ emergency shell, E-204, VIRTUAL, [record](../evidence/fixes/count-starts/vm-e204
 Also since 0.1.9, so that a version that ran well and then stops at every start is left too ([D-135](decisions.md#d-135),
 [D-176](decisions.md#d-176), UNIT): once a start's check has passed, the same count begins for the running version, also when the
 session then ends with a power cut. After four starts that stop before the check, the previous version returns and becomes the default. A kernel panic restarts the PC
-after 30 s until the check has passed ([D-130](decisions.md#d-130), UNIT, **[UNTESTED]** in a VM), and a protected start
+after 30 s until the check has passed ([D-130](decisions.md#d-130), VIRTUAL), and after 10 s from then on, at most three times without a shutdown in between
+([D-250](decisions.md#d-250), for the version after 0.1.10, VIRTUAL; not counted). A protected start
 that cannot check or measure the system's files restarts too ([D-115](decisions.md#d-115), UNIT), so these starts are
 counted.
 

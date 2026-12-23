@@ -701,7 +701,8 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   restarts by itself and then stays with the one you can use; the next update is tried as usual (KI-227, E-356, UNIT). Such a version is also left after four
   starts in a row that do not get that far, but it is not put on the list, so updates can load it again. A PC with a single
   version, as after an installation, is not counted, because there is nothing to go back to. A kernel panic between the initramfs and that check restarts the PC
-  after 30 seconds by itself ([D-130](decisions.md#d-130); UNIT, **[UNTESTED]**). Up to 0.1.7,
+  after 30 seconds by itself ([D-130](decisions.md#d-130); UNIT, **[UNTESTED]**). In the version after 0.1.10 a crash later in the session restarts the PC too, after 10 seconds, and
+  is told after the login ([D-250](decisions.md#d-250), VIRTUAL, **[UNTESTED]** on a PC); it counts nothing against the version. Up to 0.1.7,
   after the automatic way back the updater loads the failing version again the next day: run `ujust tgos-updates hold` in the
   version that came back and restart. If the updater has already loaded the failing version again, hold names it and asks:
   answer yes there, because the version you run is the good one. **Since 0.1.8** (E-087: UNIT; in a lab VM on `dev`, case 8 of

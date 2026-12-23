@@ -205,13 +205,24 @@ def test_u1_the_builds_step_3_installs_the_rule_and_keeps_the_bases_folder(tmp_p
     assert (rules / OURS.name).read_bytes() == OURS.read_bytes() and stat.S_IMODE((root / "usr/libexec/tgos").stat().st_mode) == 0o755
 
 
+DEFAULT_RULES = "polkit.addAdminRule(function(action, subject) { return ['unix-group:wheel']; });\n"
+
+
+def polkit_check():
+    """The build's check, for which the rebuilt rule of the base is one that somebody has read."""
+    pc = module("polkit_check", REPO / "image/build/polkit-check.py")
+    pc.READ_RULES = {**pc.READ_RULES, BASE_RULES_NAME: pc.fingerprint(base_rule_js(base_grants())), "50-default.rules": pc.fingerprint(DEFAULT_RULES)}
+    return pc
+
+
 def polkit_root(tmp_path: Path) -> Path:
     root = tmp_path / "root"
     rules = root / "usr/share/polkit-1/rules.d"
     rules.mkdir(parents=True)
-    shutil.copy(OURS, rules / OURS.name)
-    (rules / OURS.name).chmod(0o644)
-    (rules / "50-default.rules").write_text("polkit.addAdminRule(function(action, subject) { return ['unix-group:wheel']; });\n")
+    for f in OURS.parent.glob("*.rules"):
+        shutil.copy(f, rules / f.name)
+        (rules / f.name).chmod(0o644)
+    (rules / "50-default.rules").write_text(DEFAULT_RULES)
     (rules / BASE_RULES_NAME).write_text(base_rule_js(base_grants()))
     (root / "etc/polkit-1/rules.d").mkdir(parents=True)
     return root
@@ -226,7 +237,7 @@ def polkit_root(tmp_path: Path) -> Path:
     (("usr/share/polkit-1/rules.d/40-other.rules", "polkit.addRule(function(a, s) {});\n"), None),       # names no action of rpm-ostree
     ("missing", "is missing"), ("0600", "mode 0644")])
 def test_u1_the_build_stops_if_a_rule_could_decide_before_tgos(tmp_path, change, says):
-    pc = module("polkit_check", REPO / "image/build/polkit-check.py")
+    pc = polkit_check()
     root = polkit_root(tmp_path)
     ours = root / "usr/share/polkit-1/rules.d" / OURS.name
     if change == "missing":
@@ -236,13 +247,14 @@ def test_u1_the_build_stops_if_a_rule_could_decide_before_tgos(tmp_path, change,
     elif change:
         (root / change[0]).write_text(change[1])
     found = pc.check(root)
+    found = [f for f in found if "answers yes or names administrators" not in f]         # E-488: a yes that nobody has read stops the build too (tests/test_polkit_check.py)
     assert (found == []) if says is None else (len(found) == 1 and says in found[0]), found
 
 
 def test_u1_the_image_files_pass_the_build_check(tmp_path):
     """The check itself passes TGOS's files as build.sh lays them out, with the dashboard's files and the base's file (on the old
     code there is neither the check nor the rule)."""
-    pc = module("polkit_check", REPO / "image/build/polkit-check.py")
+    pc = polkit_check()
     root = polkit_root(tmp_path)
     for f in (REPO / "packaging/dashboard").glob("*.rules"):     # none since the dashboard fix (KI-95, D-073)
         shutil.copy(f, root / "usr/share/polkit-1/rules.d")
