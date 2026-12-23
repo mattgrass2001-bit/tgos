@@ -11,7 +11,7 @@ ExecStart=/usr/libexec/tgos/tgos-update-rule
 # A oneshot unit has no start timeout of its own, and uupd waits for this one (Before=). The program takes well under a second; if it
 # ever hangs, the unit fails after a minute and the updates go on under the rule as it is (the review of E-152, RU-2).
 TimeoutStartSec=60
-# It may write two folders (the rule, and the two keys it names: KI-101), has no network and no capability. "-": a missing key folder
+# It may write two folders (the rule, and the keys it names: KI-101), has no network and no capability. "-": a missing key folder
 # does not stop the unit; the program then names the keys it cannot put back.
 ProtectSystem=strict
 ReadWritePaths=/etc/containers -/etc/pki/containers
