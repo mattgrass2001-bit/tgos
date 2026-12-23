@@ -485,9 +485,9 @@ s_flaws() {  # the only section that needs the network: the kernel project's CVE
   echo "the newest record's date: $(git -C "$W/vulns" log -1 --format=%cI)"
   old=$(kver old-desktop) new=$(kver new-desktop)
   echo "--- what the new base repairs: <old-desktop>'s kernel $old, and how many of its flaws $new does not have"
-  py "${tool[@]}" --base "${MNT[old-desktop]}" --other "$new" | sed -n 1,2p
+  py "${tool[@]}" --base "${MNT[old-desktop]}" --other "$new" | sed -n 1,2p || echo "NOT COMPARED"
   echo "--- what the new base still has, and what came with it (\"not in\" the old version): <new-desktop>'s kernel $new"
-  py "${tool[@]}" --base "${MNT[new-desktop]}" --other "$old"
+  py "${tool[@]}" --base "${MNT[new-desktop]}" --other "$old" || echo "NOT COMPARED"
   [[ $(kver new-nvidia) == "$new" ]] || echo "THE NVIDIA BASE HAS ANOTHER KERNEL: $(kver new-nvidia)"
 }
 

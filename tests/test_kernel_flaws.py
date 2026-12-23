@@ -75,6 +75,8 @@ MAKE = {                                                                        
 MODULES = ("net/tls/tls net/can/can net/can/can-bcm net/l2tp/l2tp_ppp drivers/net/tun drivers/gpu/drm/amd/amdgpu/amdgpu drivers/gpu/drm/i915/i915 drivers/gpu/drm/nouveau/nouveau drivers/gpu/drm/nouveau/ch7006 "
            "drivers/thunderbolt/thunderbolt drivers/net/wireless/iwlwifi/iwlwifi drivers/net/wireless/iwlwifi/mvm/iwlmvm drivers/platform/intel-rst arch/x86/kvm/kvm arch/x86/kvm/kvm-amd").split()
 
+NEEDS = {"net/can/can-bcm": " kernel/net/can/can.ko.xz", "drivers/net/tun": " kernel/net/l2tp/l2tp_ppp.ko.xz kernel/net/tls/tls.ko.xz", "drivers/platform/intel-rst": " kernel/net/tls/tls.ko.xz"}
+
 
 @pytest.fixture
 def base(tmp_path):
@@ -89,7 +91,7 @@ def base(tmp_path):
     d = root / "usr/lib/modules" / V
     d.mkdir(parents=True)
     (d / "config").write_text(CONFIG)
-    (d / "modules.dep").write_text("".join(f"kernel/{m}.ko.xz: kernel/net/tls/tls.ko.xz\n" for m in MODULES) + "extra/wl/wl.ko.xz:\n")
+    (d / "modules.dep").write_text("".join(f"kernel/{m}.ko.xz:{NEEDS.get(m, '')}\n" for m in MODULES) + "extra/wl/wl.ko.xz:\n")
     (root / "usr/lib/modprobe.d").mkdir(parents=True)
     return root
 
@@ -220,6 +222,13 @@ def test_closed_modules(base, tmp_path):
     assert p.part("net/tls/trace.c")[0] == "unclear"
 
 
+def test_a_closed_module_that_an_open_one_needs_says_so(base):
+    assert parts(base, "tls").of_flaw(["net/tls/tls_sw.c"]) == ("closed", "tls, needed by intel_rst, tun")
+    assert parts(base, "tls", "tun").of_flaw(["net/tls/tls_sw.c"]) == ("closed", "tls, needed by intel_rst")
+    assert parts(base, "tls", "tun", "intel_rst").of_flaw(["net/tls/tls_sw.c"]) == ("closed", "tls")
+    assert parts(base, "tun").of_flaw(["net/tls/tls_sw.c"]) == ("a module", "tls")
+
+
 def test_the_most_open_file_counts_and_headers_only_when_alone(base):
     p = parts(base, "tls")
     assert p.of_flaw(["net/tls/tls_sw.c", "net/ipv4/tcp.c"]) == ("built in", "")
@@ -229,10 +238,10 @@ def test_the_most_open_file_counts_and_headers_only_when_alone(base):
     assert p.part("net/can/bcm.c") == ("built in", {"can_bcm"}) and p.part("net/tls/tls_sw.c") == ("built in", set())      # one file in both, and a module that is closed
     p = parts(base, "tls")
     assert p.of_flaw(["net/tls/tls_sw.c", "kernel/sched/rt.c"]) == ("unclear", "the kernel itself")
-    assert p.of_flaw(["net/x25/af_x25.c", "net/tls/tls_sw.c"]) == ("closed", "tls")
+    assert p.of_flaw(["net/x25/af_x25.c", "net/tls/tls_sw.c"]) == ("closed", "tls, needed by intel_rst, tun")
     assert p.of_flaw(["net/x25/af_x25.c", "mm/hmm.c"]) == ("not built", "")
-    assert p.of_flaw(["include/net/tls.h", "net/tls/tls_sw.c", "tools/testing/selftests/net/tls.c", "Documentation/tls.rst"]) == ("closed", "tls")
-    assert p.of_flaw(["include/net/tls.h", "net/tls/tls_sw.c"]) == ("closed", "tls")
+    assert p.of_flaw(["include/net/tls.h", "net/tls/tls_sw.c", "tools/testing/selftests/net/tls.c", "Documentation/tls.rst"]) == ("closed", "tls, needed by intel_rst, tun")
+    assert p.of_flaw(["include/net/tls.h", "net/tls/tls_sw.c"]) == ("closed", "tls, needed by intel_rst, tun")
     assert p.of_flaw(["include/net/tcp.h"]) == ("unclear", "only include/net/tcp.h")
     assert p.of_flaw([]) == ("unclear", "only the title is known")
 
@@ -269,7 +278,7 @@ def test_what_it_prints(base, four, tmp_path, capsys):
     assert "\n== programs: 2\nCVE-2026-3  [built in]  fork: a leak  (in 7.3.10 too)\nCVE-2026-2  [tun]  tun: a read  (not in 7.3.10)\n" in out
     assert "tls: a loop" not in out and "x25" not in out and "exit" not in out
     out = run(capsys, "--records", four, "--base", base, "--closed", d, "--all")[1]
-    assert "[closed: tls]  tls: a loop\n" in out and "[not built]  x25: a write\n" in out and "7.3.10" not in out
+    assert "[closed: tls, needed by intel_rst, tun]  tls: a loop\n" in out and "[not built]  x25: a write\n" in out and "7.3.10" not in out
     (base / "usr/lib/modprobe.d/b.conf").write_text("blacklist tun\n")
     assert "0 a module, 0 unclear, 2 closed" in run(capsys, "--records", four, "--base", base, "--closed", d)[1]
 

@@ -12,7 +12,8 @@ Each flaw is put to a part of the kernel by the files that its fix changed, with
   built in     the kernel itself, always there
   a module     the modules' names
   unclear      no build file names the file: another file includes it, or only headers changed (then those are named). What its folder is built into is named
-  closed       only modules with a line `blacklist NAME` in the base's or the given (--closed) modprobe.d folders. That keeps programs, not root, from loading them
+  closed       only modules with a line `blacklist NAME` in the base's or the given (--closed) modprobe.d folders. That keeps programs, not root, from loading them by
+               asking for something. A driver that needs such a module still brings it in; the open modules that need it are named, and whether a PC has one is for the reader
   not built    a build file names it, and this kernel's configuration leaves it out
 --other says for each whether a later version repairs it, or an earlier one did not have it yet. --version asks about another version than the base's, with the base's parts. The groups follow the
 folders, and "programs" means that programs without root can usually ask such a part for something: it says where to begin to read, and not that a flaw can be reached. Reading is still a person's work.
@@ -212,7 +213,13 @@ class Parts:
             self.folder(folder)
         found = {module for made in self.built.values() for kind, module in made if kind == "m"}
         self.lost: dict[str, set[str]] = {}                                     # a folder: its modules that no build file gave (kernel-devel leaves out files named Kbuild: nouveau)
-        for path in re.findall(r"^kernel/(\S+)\.ko[.\w]*:", (modules / "modules.dep").read_text(), re.M):
+        self.needed_by: dict[str, set[str]] = {}
+        dependencies = (modules / "modules.dep").read_text()
+        for line in dependencies.splitlines():
+            name, *needs = (re.sub(r".*/|\.ko.*", "", p).replace("-", "_") for p in line.split())
+            for need in needs if name not in closed else ():
+                self.needed_by.setdefault(need, set()).add(name)
+        for path in re.findall(r"^kernel/(\S+)\.ko[.\w]*:", dependencies, re.M):
             folder, _, name = path.rpartition("/")
             if (name := name.replace("-", "_")) not in found:
                 self.lost.setdefault(folder, set()).add(name)
@@ -268,8 +275,10 @@ class Parts:
         if not code:
             return "unclear", "only " + ", ".join(files or ["the title is known"])
         state = min((p[0] for p in parts), key=STATES.index)
+        few = lambda names: ", ".join(names if len(names) < 9 else [*names[:8], f"{len(names) - 8} more"])
         names = sorted(set().union(*(names for s, names in parts if s == state or state == "built in" and s == "a module")))
-        return state, ", ".join(names if len(names) < 9 else [*names[:8], f"{len(names) - 8} more"])
+        needed_by = sorted(set().union(*(self.needed_by.get(n, ()) for n in names)) - set(names)) if state == "closed" else []
+        return state, few(names) + (f", needed by {few(needed_by)}" if needed_by else "")
 
 
 def closed_modules(folders: list[Path]) -> set[str]:
