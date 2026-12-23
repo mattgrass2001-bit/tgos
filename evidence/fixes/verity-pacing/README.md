@@ -2,7 +2,8 @@
 
 **Level: UNIT.** Seen in a cloud container (kernel 6.18.44, which has no fs-verity) on `dev` at `a9793fa`. The stand-in
 below runs on btrfs with extended attributes in place of Merkle trees. *Later:* it ran once in a lab VM
-(VIRTUAL, [vm/](vm/README.md)); not on a PC **[UNTESTED]**.
+(VIRTUAL, [vm/](vm/README.md)); not on a PC **[UNTESTED]**. Since D-238 the walk goes by inode, rests after
+each sync and fits its portions to the disk ([rests/](rests/README.md)); what is below describes E-269.
 
 ## Why
 

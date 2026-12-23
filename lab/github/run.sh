@@ -10,8 +10,21 @@
 #                                          with "installs-0.1.8", with the published installer of that version. "on-0.1.8" in front: on a PC with that version;
 #                                          "on-dev-COMMIT": with the developer build of that commit ("g" and 7 digits); "on-this-checkout": with today's developer
 #                                          build and this checkout's files over it (lab/github/this-checkout.sh), for a change that has no build yet;
+#                                          "on-this-build": with the whole image built here on the Bazzite base of lab/bases.sh, for a new base;
+#                                          "to-this-build": the cases that begin with an older version, from today's developer build to that image,
+#                                          and "to-this-build-from-0.1.8" from that published version;
 #                                          "keys": lab/key-cases.py, on a PC whose update keys were made here. "from-0.1.6" in front: the cases that begin with
-#                                          an older version (that one) and update it to today's developer build; "from-nvidia": the same with the NVIDIA edition
+#                                          an older version (that one) and update it to today's developer build; "from-nvidia": the same with the NVIDIA edition.
+#                                          "published-0.1.8" alone: a PC with that version gets this checkout's version from GitHub's real registry, as a user's PC
+#                                          does (lab/github-update-test.sh), and then the NVIDIA edition and the desktop edition again (lab/github-nvidia-test.sh)
+#                                          "sweep DIGEST intel|amd I N": part I of N of the kernel's parameter sweep (D-127) for the kernel of the Bazzite base
+#                                          with that sha256 digest; there is no TGOS PC then, and the result is in the log, packed
+#                                          "compare-bases VERSION": the Bazzite bases of that version against those of this checkout (lab/compare-bases/), packed in the log too
+#                                          "memory SCENARIO.SETTING...": a small VM with the base's kernel that runs out of memory while a game's stand-in plays
+#                                          (bench/memshort/run.py); no TGOS PC either
+#   lab/github/run.sh part KEPT KIND HOURS ALL_HOURS [MINUTES]    one part of a run that is longer than a job may be (.github/workflows/lab-long.yml). KIND: "pc", a PC
+#                                          that is not restarted (lab/long-run.py), or "prompt", the disk's password prompt that nobody answers. What the next part
+#                                          needs is left in the folder KEPT: kept.tar, and from the first part of "pc" base.tar.zst, the disk as installed
 #
 # The PC is made by lab/cloud/install-disk.sh, as on a cloud machine; its first starts are here. Nothing is uploaded, signed or published, and no secret is used.
 set -euo pipefail
@@ -24,13 +37,13 @@ step() { echo; echo "=== [$(date -u +%T)] $*"; }
 
 machine() {
   step "the machine"
-  uname -r; nproc; free -m | sed -n 2p; ls -l /dev/kvm; grep -c -E 'vmx|svm' /proc/cpuinfo || true
+  uname -r; nproc; sed -n 's/^model name[^:]*: //p' /proc/cpuinfo | sort -u; free -m | sed -n 2p; ls -l /dev/kvm; grep -c -E 'vmx|svm' /proc/cpuinfo || true
   df -h / /mnt; (( $(df --output=avail -BG "$(dirname "$W")" | tail -1 | tr -dc 0-9) > 70 )) || bash "$REPO/.github/scripts/make-room.sh" | tail -4
   # podman's store lies on the bigger disk, under its usual name: the installer's builder uses it from inside a container and takes no other
   mkdir -p "$W/podman" /var/lib/containers/storage; mount --bind "$W/podman" /var/lib/containers/storage
   apt-get update -qq
   DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends qemu-system-x86 qemu-utils ovmf swtpm swtpm-tools podman netavark aardvark-dns skopeo gdisk mtools btrfs-progs \
-    xorriso isomd5sum squashfs-tools cpio dosfstools ntfs-3g socat openssl openssh-client >/dev/null
+    xorriso isomd5sum squashfs-tools cpio dosfstools ntfs-3g socat openssl openssh-client zstd cryptsetup-bin >/dev/null
   pip3 install -q --break-system-packages --ignore-installed "cryptography>=43" virt-firmware==26.12.1      # Ubuntu's own is too old for the verifier
   # Ubuntu's AppArmor profile keeps swtpm in libvirt's folders
   [[ ! -e /etc/apparmor.d/usr.bin.swtpm ]] || apparmor_parser -R /etc/apparmor.d/usr.bin.swtpm || true
@@ -56,11 +69,25 @@ wait_for() {  # wait_for SECONDS COMMAND: in the PC, until it says yes
   done
 }
 
+this_build() {  # this_build NAME: the whole image, built from this checkout on the desktop base of lab/bases.sh, which comes in with Universal Blue's signature only
+  local rule=$W/rule dir=$STORE/oci/parent
+  step "the base, and TGOS built on it"
+  source "$REPO/lab/bases.sh"; base_rule "$rule"
+  skopeo --policy "$rule/policy.json" --registries.d "$rule/registries.d" copy --quiet --retry-times 3 --preserve-digests --remove-signatures \
+    --dest-shared-blob-dir "$STORE/blobs" "docker://$DESKTOP_BASE" "oci:$dir:x"
+  python3 "$REPO/lab/cloud/images.py" "$STORE" named parent "${DESKTOP_BASE#*@}"
+  unpacked parent >/dev/null; podman image unmount --all >/dev/null
+  "$REPO/lab/github/this-checkout.sh" build localhost/tgos:parent localhost/tgos:here "$DESKTOP_BASE"
+  python3 "$REPO/lab/cloud/images.py" "$STORE" built "$1" localhost/tgos:here parent
+}
+
 image() {  # image TAG: $root is where its files are
   local tag=${1:?TAG} repo=tgos
   case $tag in latest) repo=tgos-dev ;; nvidia) repo=tgos-nvidia-dev; tag=latest ;; dev-*) repo=tgos-dev; tag=${tag#dev-} ;; esac
   step "the image $repo:$tag"
-  if [[ $tag == this-checkout ]]; then
+  if [[ $tag == this-build ]]; then
+    this_build pc
+  elif [[ $tag == this-checkout ]]; then
     python3 "$REPO/lab/cloud/images.py" "$STORE" pull parent tgos-dev:latest
     unpacked parent >/dev/null; podman image unmount --all >/dev/null
     "$REPO/lab/github/this-checkout.sh" localhost/tgos:parent localhost/tgos:here
@@ -129,15 +156,73 @@ ready() {
       step "the version that it gets: tgos-dev:$1"
       python3 "$REPO/lab/cloud/images.py" "$STORE" pull new "tgos-dev:$1"
       unpacked new >/dev/null; podman image unmount --all >/dev/null ;;
+    published-*) pc "${2#published-}" ;;
+    to-this-build | to-this-build-from-*)
+      if [[ $2 == *-from-* ]]; then pc "${2#to-this-build-from-}"; else pc "$1"; fi
+      this_build new
+      unpacked new >/dev/null; podman image unmount --all >/dev/null ;;
     installs) installer "$1" ;;
     installs-*) installer "${2#installs-}" ;;
     on-*) pc "${2#on-}" ;;
     keys) pc "$1" keys ;;
+    memory) step "the base's kernel"; apt-get install -y -qq --no-install-recommends busybox-static gcc libc6-dev >/dev/null; python3 -I "$REPO/tools/unpack-base.py" "$W/base" | tail -1 ;;
+    sweep | compare-bases) ;;      # no TGOS PC: a kernel from the base image and a VM of its own for each word, or files only
     *) pc "$1" ;;
   esac
 }
 
+published() {
+  local said rc=0 ssh=("$REPO/lab/vm-ssh.sh" tgos-dev)
+  step "the PC forgets the lab's registry: from now on ghcr.io is GitHub's"
+  "$REPO/lab/vm-start.sh" tgos-dev --sb on --tpm on --iommu on --wait-ssh 600
+  "${ssh[@]}" "sudo sed -i /registry.tgos.lab/d /etc/hosts; sudo rm /etc/pki/ca-trust/source/anchors/tgos-lab.crt; sudo update-ca-trust; sudo restorecon /etc/hosts"
+  said=$("${ssh[@]}" "getent ahosts ghcr.io; trust list --filter=ca-anchors | grep -c 'TGOS lab'; true"); echo "$said"
+  # a test that still asked the lab's registry, or trusted its certificate, would show nothing about GitHub
+  [[ $said != *10.0.2.2* && $said =~ [0-9]+\.[0-9]+\.[0-9]+\.[0-9]+ && $said == *$'\n'0 ]] || { echo "+++ FAILED: the PC still uses the lab's registry, or finds none"; return 1; }
+  timeout 300 "$REPO/lab/vm-stop.sh" tgos-dev
+  "$REPO/lab/verifier-start.sh" 8080
+  step "the update from GitHub"
+  "$REPO/lab/github-update-test.sh" --installed tgos-dev --by-itself || rc=1
+  step "the other edition from GitHub, and back"
+  "$REPO/lab/github-nvidia-test.sh" tgos-dev || rc=1
+  return "$rc"
+}
+
+sweep() {  # sweep DIGEST intel|amd I N: evidence/fixes/real-pc/kernel/param_sweep.py in the lab's Fedora, whose QEMU knows more of the AMD IOMMU than Ubuntu's
+  local tools=evidence/fixes/real-pc/kernel out=sweep-$2-$3-of-$4.json
+  step "the kernel of ghcr.io/ublue-os/bazzite@sha256:$1"
+  mkdir -p "$W/sweep"
+  python3 -B "$REPO/$tools/tables.py" fetch "$W/sweep/kernel" "ghcr.io/ublue-os/bazzite@sha256:$1"
+  step "its words, part $3 of $4, one start each with the emulated $2 IOMMU"
+  podman run --rm --device /dev/kvm --shm-size 4g --security-opt label=disable -v "$REPO:/tgos:ro" -v "$W/sweep:/sweep" -w /tgos registry.fedoraproject.org/fedora:45 bash -euc "
+    dnf -y -q install --setopt=install_weak_deps=False qemu-system-x86 gcc python3-cryptography zstd >/dev/null
+    rpm -q qemu-system-x86-core gcc
+    python3 -B $tools/tables.py unpack /sweep/kernel
+    python3 -B $tools/tables.py words /sweep/words.tsv /sweep/kernel
+    python3 -B $tools/param_sweep.py --kernel /sweep/kernel --words /sweep/words.tsv --iommu $2 --part $3/$4 --workers $(nproc) --timeout 40 --out /sweep/$out"
+  echo "==> $out, xz and base64 <=="; xz -9 -c "$W/sweep/$out" | base64 -w0; echo; echo "==> end of $out, SHA-256 $(sha256sum "$W/sweep/$out" | cut -d' ' -f1) <=="
+}
+
+compare_bases() {  # compare_bases VERSION
+  local ref rc=0 out=$W/compare/logs
+  mkdir -p "$out"; curl -fsS --retry 5 -o "$W/compare/bases.sh" "https://raw.githubusercontent.com/mattgrass2001-bit/tgos/v$1/lab/bases.sh"
+  DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends binutils sbsigntool kmod jq zstd file >/dev/null
+  source "$REPO/lab/bases.sh"
+  step "the four bases, only with Universal Blue's signature"
+  for ref in $( (unset DESKTOP_BASE NVIDIA_BASE; source "$W/compare/bases.sh"; echo "$DESKTOP_BASE $NVIDIA_BASE") ) "$DESKTOP_BASE" "$NVIDIA_BASE"; do
+    checked_base "$ref"; echo "$ref: signed by Universal Blue's key (lab/ublue-os.pub), id $(podman image inspect "$ref" --format '{{.Id}}')"
+  done | tee "$out/identity.txt"
+  df -h "$W" | tail -1
+  step "the bases of $1 against those of this checkout"
+  OLD_BASES="$W/compare/bases.sh" LOGS=$out W=$W/compare/work bash "$REPO/lab/compare-bases/compare.sh" || rc=$?
+  ls -l "$out"
+  echo "==> compare-bases.tar.xz, base64 <=="; tar -C "$out" -cJf - . | tee "$W/compare/all.tar.xz" | base64 -w0; echo; echo "==> end of compare-bases.tar.xz, SHA-256 $(sha256sum "$W/compare/all.tar.xz" | cut -d' ' -f1) <=="
+  return $rc
+}
+
 cases() {
+  if [[ $1 == sweep ]]; then shift; sweep "$@"; return; fi
+  if [[ $1 == compare-bases ]]; then compare_bases "$2"; return; fi
   if [[ $1 == installs* ]]; then
     shift; step "installations: $*"
     python3 "$REPO/lab/install-cases.py" run "$@"
@@ -148,10 +233,17 @@ cases() {
     python3 "$REPO/lab/key-cases.py" run "$STORE" "$@"
     return
   fi
+  if [[ $1 == published-* ]]; then published; return; fi
+  if [[ $1 == memory ]]; then
+    shift; step "a memory shortage: $*"
+    python3 "$REPO/bench/memshort/run.py" --kernel "$W"/base/usr/lib/modules/*/ --out "$W/memory" "$@"
+    tail -v -n +1 "$W"/memory/*.txt | grep -vE '^(events|workingset)' | cut -c1-1500
+    return
+  fi
   [[ $1 != on-* ]] || shift
   local from=(--image localhost/tgos:pc)
-  [[ $1 != from-* ]] || from=(--image localhost/tgos:new --before localhost/tgos:pc)
-  if [[ $1 != updates && $1 != from-* ]]; then
+  [[ $1 != from-* && $1 != to-* ]] || from=(--image localhost/tgos:new --before localhost/tgos:pc)
+  if [[ $1 != updates && $1 != from-* && $1 != to-* ]]; then
     step "cases: $*"
     python3 "$REPO/lab/edge-cases.py" run --installed --from installed "$@"
     return
@@ -159,6 +251,34 @@ cases() {
   shift; step "the registry, and cases with updates: $*"
   podman pull -q mirror.gcr.io/library/registry:2 >/dev/null; podman tag mirror.gcr.io/library/registry:2 docker.io/library/registry:2      # Docker Hub refuses GitHub's machines
   python3 "$REPO/lab/edge-cases.py" run "${from[@]}" --from installed "$@"
+}
+
+part() {
+  local kept=$1 kind=$2 hours=$3 all=$4 every=${5:-60} rc=0 d=$W/part root; mkdir -p "$kept" "$d"
+  [[ $W == /var/tgos ]] || { echo "the VM's files name /var/tgos: make that folder first"; return 2; }        # a later machine must find them under the same name
+  machine
+  if [[ -e $kept/kept.tar ]]; then
+    step "what the last part kept"
+    [[ ! -e $kept/base.tar.zst ]] || { zstd -dc "$kept/base.tar.zst" | tar -C "$W" -xSf -; rm "$kept/base.tar.zst"; }
+    tar -C / -xSf "$kept/kept.tar"; rm "$kept/kept.tar"
+  elif [[ $kind == prompt ]]; then
+    image latest
+    cp "$root"/usr/lib/modules/*/vmlinuz "$W/vmlinuz"; cp "$root"/usr/lib/modules/*/initramfs.img "$W/initramfs"
+    podman image unmount --all >/dev/null
+  else
+    pc latest
+    step "the disk as installed, for the later parts"
+    tar -C "$W" -cSf - pc.raw | zstd -q -T0 -3 -o "$kept/base.tar.zst"
+  fi
+  step "$kind: $hours of $all hours"
+  case $kind in
+    prompt) python3 "$REPO/evidence/edge-cases-1.0/tools/password_prompt.py" --part "$d" "$hours" "$all" "$W/vmlinuz" "$W/initramfs" tgos.mode=protected || rc=$?
+      [[ $rc == 2 || ! -e $d/kept.json ]] || tar -C / --exclude="${d#/}/in" --exclude="${d#/}/inner.img" -cSf "$kept/kept.tar" "${d#/}" ;;
+    pc) "$REPO/lab/long-run.py" part "$d" "$hours" "$all" --every "$every" || rc=$?
+      [[ $rc == 2 || ! -e $d/state.json ]] || tar -C / -cSf "$kept/kept.tar" "${d#/}" "${LAB_ROOT#/}" "${OVMF_DIR#/}" ;;
+  esac
+  ls -l "$kept"; df -h "$W" | tail -1
+  return "$rc"
 }
 
 "$@"

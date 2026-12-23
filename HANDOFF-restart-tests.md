@@ -243,7 +243,7 @@ Never ran:
 
 Before anything:
 - The lab has been down since the PC's restart on 2026-12-14. Starting it needs root, so only the maintainer does it. The PC's own
-  steps (the lab's disk first, then `podman start tgos-lab`) are written on the PC in `/var/srv/tgos-lab-tools/READ-ME.txt`,
+  steps (the lab's disk first, then `podman start tgos-lab`; *since 2026-12-22* `sudo lab/host-container.sh again`, which waits for a game to end) are written on the PC in `/var/srv/tgos-lab-tools/READ-ME.txt`,
   not in the repository. About the lab: [record](evidence/fixes/real-pc/lab/README.md) (E-066).
 - Never run `lab/host-container.sh stop`, and do not follow the hint of `host-container.sh start` that `stop` removes
   the container: the VM `rehearsal` lives only inside it (`/opt/fast/rehearsal`, linked from

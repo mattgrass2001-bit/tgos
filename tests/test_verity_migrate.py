@@ -8,9 +8,13 @@ import errno
 import fcntl
 import importlib.machinery
 import importlib.util
+import inspect
 import os
 import random
+import signal
 import subprocess
+import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -344,8 +348,8 @@ def test_the_objects_get_fs_verity_before_post_copy(tmp_path, capsys):
     namespaced = []
     assert m.main(root, runner, _states("missing", "enabled"), sysroot=lambda r: namespaced.append(r) or None,
                   enable=enable) == 0
-    assert log == ["config --repo=" + m.REPO, "show --property=ActiveState", "config --repo=" + m.REPO, "enable ee", "enable cc",
-                   "enable dd", "admin post-copy"], log
+    assert log[:3] + sorted(log[3:-1]) + log[-1:] == ["config --repo=" + m.REPO, "show --property=ActiveState", "config --repo=" + m.REPO, "enable cc", "enable dd",
+                                                      "enable ee", "admin post-copy"], log
     assert namespaced == [runner]
     assert "fs-verity switched on for 3 objects without the sysroot lock (0 had it, 0 skipped, 0 left without)" in capsys.readouterr().out
 
@@ -387,7 +391,7 @@ def test_the_walk_follows_no_link(tmp_path):
     (repo / "objects" / "ab").symlink_to(real / "ab")                              # a linked fan-out directory: not looked at
     counts = m.enable_objects(repo, lambda fd, n: called.append(n) or "enabled")
     assert called == [] and counts == {"enabled": 0, "had": 0, "skipped": 0, "left": 1, "stop": None,
-                                       "syncs": {"own": 0, "dirty": 0, "end": 0}, "sync_s": 0.0, "pacing_off": None}
+                                       "syncs": {"own": 0, "dirty": 0, "end": 0}, "sync_s": 0.0, "longest_s": 0.0, "rest_s": 0.0, "portions": None, "pacing_off": None}
 
 
 def test_the_request_is_ostrees():
@@ -511,6 +515,32 @@ def test_a_walk_that_cannot_read_a_directory_still_leaves_post_copy_to_run(tmp_p
     assert "stopped early: reading the objects failed (Input/output error)" in capsys.readouterr().out
 
 
+def test_a_folder_that_cannot_be_read_costs_its_own_files_and_the_mark(tmp_path, monkeypatch, capsys):
+    """The other files still get fs-verity without the lock. ostree does not read the folder either here, so a mark would make the next protected start stop (review RE263-4, second review of
+    E-487)."""
+    pc, old = _old_pc(tmp_path)
+    real, broken = os.scandir, pc.object("5b").parent
+
+    def scandir(path):
+        if isinstance(path, int) and os.path.samestat(os.fstat(path), os.stat(broken)):
+            raise OSError(errno.EIO, "Input/output error")
+        return real(path)
+    monkeypatch.setattr(m.os, "scandir", scandir)
+    run = pc.run
+
+    def post_copy_misses_it_too(argv):
+        before = set(pc.verity)
+        done = run(argv)
+        if argv[1:3] == ["admin", "post-copy"] and pc.object("5b").stat().st_ino not in before:
+            pc.verity.discard(pc.object("5b").stat().st_ino)
+        return done
+    pc.run = post_copy_misses_it_too
+    walked = []
+    pc.migrate(monkeypatch, lambda fd, name: walked.append(name) or pc.enable(fd, name))
+    assert sorted(walked) == [pc.object("0a").name, pc.object("c3").name]
+    assert not pc.marked(old) and pc.starts(old)
+
+
 def test_an_object_is_looked_at_before_it_is_opened(tmp_path, monkeypatch):
     """Like ostree, the walk opens only a regular file, read-only (a writable descriptor of its own would make the kernel answer
     ETXTBSY for every object), and never takes a terminal (review RE263-5, RE263-6)."""
@@ -557,7 +587,7 @@ class NoPace:
     """No pacing and no sync: the simulation below runs thousands of walks."""
 
     def __init__(self, fd):
-        self.syncs, self.waited, self.off = {"own": 0, "dirty": 0, "end": 0}, 0.0, None
+        self.syncs, self.waited, self.longest, self.rested, self.portions, self.off = {"own": 0, "dirty": 0, "end": 0}, 0.0, 0.0, 0.0, None, None
 
     def tick(self):
         pass
@@ -631,7 +661,10 @@ class Pc:
 
     def enable(self, dir_fd, name):
         self.at()
-        ino = os.stat(name, dir_fd=dir_fd).st_ino
+        try:
+            ino = os.stat(name, dir_fd=dir_fd).st_ino
+        except FileNotFoundError:                                          # removed after the walk had looked into its folder
+            return "skipped"
         had = ino in self.verity
         self.verity.add(ino)
         return "had" if had else "enabled"
@@ -872,12 +905,28 @@ def test_no_deployment_is_marked_too_early_whatever_happens_meanwhile(tmp_path, 
     assert all(pc.marked(c) and pc.starts(c) for c in pc.uses)
 
 
+def test_the_walk_goes_in_the_order_of_the_inodes(tmp_path):
+    """E-487: beside each other on the disk, so that btrfs writes few leaves for many files. The names are hashes and say nothing about that."""
+    base, made = tmp_path / "repo/objects", []
+    for i in range(300):
+        name = base / f"{i * 151 % 256:02x}" / (f"{i * 7919 % 1000:062x}" + ".file")
+        name.parent.mkdir(parents=True, exist_ok=True)
+        name.write_bytes(b"x")
+        made.append(name)
+    asked = []
+    counts = m.enable_objects(tmp_path / "repo", lambda fd, n: asked.append(os.stat(n, dir_fd=fd).st_ino) or "enabled", NoPace)
+    assert asked == sorted(p.stat().st_ino for p in made) and counts["enabled"] == 300
+    left_open = lambda: [fd for fd in os.listdir("/proc/self/fd") if os.path.realpath(f"/proc/self/fd/{fd}").startswith(str(tmp_path))]
+    assert not left_open()
+    assert m.enable_objects(tmp_path / "repo", lambda fd, n: "stop:enough", NoPace)["stop"] == "enough" and not left_open()
+
+
 # --- write-back pacing (E-269) -----------------------------------------------------------------------------------------------
 class Proc:
     """Stand-ins for /proc/self/io, /proc/meminfo, syncfs and the clock."""
 
     def __init__(self, written=0, dirty=0, fail=0, takes=0.5):
-        self.mine, self.sys, self.fail, self.takes, self.now, self.synced = written, dirty, fail, takes, 100.0, []
+        self.mine, self.sys, self.fail, self.takes, self.now, self.synced, self.rests = written, dirty, fail, takes, 100.0, [], []
 
     def written(self):
         return self.mine
@@ -889,15 +938,19 @@ class Proc:
         self.synced.append((fd, self.now))
         if self.fail:
             return self.fail
-        self.now += self.takes                   # a sync takes time
+        self.now += self.takes(self.mine) if callable(self.takes) else self.takes          # a sync takes time
         self.sys = 0
         return 0
 
     def clock(self):
         return self.now
 
+    def rest(self, seconds):
+        self.rests.append(seconds)
+        self.now += seconds
+
     def pacer(self, fd):
-        return m.Pacer(fd, self.written, self.dirty, self.sync, self.clock)
+        return m.Pacer(fd, self.written, self.dirty, self.sync, self.clock, self.rest)
 
 
 def _objects(p: Proc, pace, n: int, per_object: int = 0, dirty_per_object: int = 0, step: float = 0.0):
@@ -908,10 +961,10 @@ def _objects(p: Proc, pace, n: int, per_object: int = 0, dirty_per_object: int =
         pace.tick()
 
 
-def test_the_walk_syncs_after_dirtying_pace_bytes_of_its_own():
+def test_the_walk_syncs_after_dirtying_a_portion_of_its_own():
     p = Proc()
     pace = p.pacer(7)
-    per = m.PACE_BYTES // (m.PACE_EVERY * 4)                  # PACE_BYTES after 4 looks
+    per = m.PACE_LEAST // (m.PACE_EVERY * 4)                  # the first portion after 4 looks; a sync of PACE_LONG keeps it
     _objects(p, pace, m.PACE_EVERY * 4 - 1, per)
     assert p.synced == []
     _objects(p, pace, 1, per)
@@ -966,10 +1019,10 @@ def test_after_a_slow_sync_the_systems_dirty_pages_wait_four_times_as_long():
 def test_a_sync_for_the_systems_dirty_pages_restarts_the_walks_own_count_too():
     p = Proc(dirty=m.PACE_DIRTY)
     pace = p.pacer(3)
-    per = m.PACE_BYTES // (m.PACE_EVERY * 2)
-    _objects(p, pace, m.PACE_EVERY, per)                         # half of PACE_BYTES, Dirty over its limit
+    per = m.PACE_LEAST // (m.PACE_EVERY * 2)
+    _objects(p, pace, m.PACE_EVERY, per)                         # half a portion, Dirty over its limit
     assert pace.syncs == {"own": 0, "dirty": 1, "end": 0}
-    _objects(p, pace, m.PACE_EVERY, per)                         # PACE_BYTES since the start, half since the sync
+    _objects(p, pace, m.PACE_EVERY, per)                         # a portion since the start, half since the sync
     assert pace.syncs == {"own": 0, "dirty": 1, "end": 0}
     _objects(p, pace, m.PACE_EVERY, per)
     assert pace.syncs == {"own": 1, "dirty": 1, "end": 0}
@@ -978,10 +1031,10 @@ def test_a_sync_for_the_systems_dirty_pages_restarts_the_walks_own_count_too():
 def test_below_both_limits_or_without_proc_it_never_syncs_during_the_walk():
     p = Proc()
     pace = p.pacer(3)
-    _objects(p, pace, m.PACE_EVERY * 100, m.PACE_BYTES // (m.PACE_EVERY * 200), step=0.1)
+    _objects(p, pace, m.PACE_EVERY * 100, m.PACE_LEAST // (m.PACE_EVERY * 200), step=0.1)
     assert p.synced == []
     q = Proc()
-    blind = m.Pacer(3, lambda: None, lambda: None, q.sync, q.clock)
+    blind = m.Pacer(3, lambda: None, lambda: None, q.sync, q.clock, q.rest)
     _objects(q, blind, m.PACE_EVERY * 100)
     assert q.synced == []
 
@@ -1011,6 +1064,119 @@ def test_a_failed_sync_turns_the_pacing_off_and_the_walk_goes_on(tmp_path):
     assert counts["pacing_off"] == m.os.strerror(m.errno.ENOSYS)
 
 
+def _walk_of(p: Proc, own: int):
+    """A walk that writes OWN bytes, a MiB per look."""
+    pace = p.pacer(3)
+    _objects(p, pace, m.PACE_EVERY * (own >> 20), (1 << 20) // m.PACE_EVERY)
+    pace.finish()
+    return pace
+
+
+def test_on_a_slow_disk_others_get_the_disk_half_of_the_time_and_no_sync_is_long():
+    """KI-270: 72 syncs of 64 MiB took 546 of 631 s on a VM's disk that wrote 8.4 MiB a second, and every fsync of another program waited behind them."""
+    p, done = Proc(), [0]
+
+    def takes(mine):
+        size, done[0] = mine - done[0], mine
+        return size / (8.4 * (1 << 20))
+    p.takes = takes
+    pace = _walk_of(p, 4608 << 20)
+    assert pace.longest < 1.0 and pace.portions == (m.PACE_LEAST, m.PACE_LEAST)
+    assert abs(pace.rested - pace.waited) < 1.0 and len(p.rests) == pace.syncs["own"] and pace.syncs["end"] == 1
+    assert p.now - 100 < 2 * 549 + 5                          # the price: twice as long at most, when the disk writes as fast as before
+
+
+def test_on_a_quick_disk_the_portions_grow_to_what_they_were():
+    p, done = Proc(), [0]
+
+    def takes(mine):
+        size, done[0] = mine - done[0], mine
+        return size / (1000 << 20)
+    p.takes = takes
+    pace = _walk_of(p, 4608 << 20)
+    assert pace.portions == (m.PACE_LEAST, m.PACE_BYTES) and pace.syncs["own"] < 80 and pace.rested < 5
+
+
+@pytest.mark.parametrize("each, rate, portions, seconds", [(0.05, 100, (8, 32), 110), (0.3, 100, (8, 8), 440), (1.0, 100, (8, 8), 1250)], ids=["a little", "a hard disk's search", "a very slow one"])
+def test_a_sync_that_costs_something_by_itself_ends_with_small_portions_and_the_walk_still_ends(each, rate, portions, seconds):
+    """A sync on a hard disk takes a while however little it writes. Smaller portions do not help there, so the price is the time: 4,608 MiB at `rate` MiB a second."""
+    p, done = Proc(), [0]
+
+    def takes(mine):
+        size, done[0] = mine - done[0], mine
+        return each + size / (rate << 20)
+    p.takes = takes
+    pace = _walk_of(p, 4608 << 20)
+    assert pace.portions == tuple(x << 20 for x in portions) and pace.longest < max(m.PACE_LONG, each + 0.1) and p.now - 100 < seconds
+
+
+def test_a_sync_that_took_long_makes_the_next_portion_smaller_in_that_measure():
+    p = Proc(takes=0.0)
+    pace = p.pacer(3)
+    for expected in (16, 32, 64, 64):
+        _objects(p, pace, m.PACE_EVERY, pace.portion // m.PACE_EVERY)
+        assert pace.portion == expected << 20
+    for takes, expected in ((1.0, 32 << 20), (0.4, 32 << 20), (60.0, m.PACE_LEAST), (0.2, 16 << 20)):
+        p.takes = takes
+        _objects(p, pace, m.PACE_EVERY, pace.portion // m.PACE_EVERY)
+        assert pace.portion == expected, takes
+    assert pace.longest == 60.0 and [round(s, 6) for s in p.rests] == [0.0] * 4 + [1.0, 0.4, m.PACE_REST, 0.2] and abs(pace.rested - sum(p.rests)) < 1e-9
+    assert pace.syncs["own"] == 8 and pace.portions == (m.PACE_LEAST, m.PACE_BYTES)
+
+
+def test_only_the_walks_own_syncs_say_how_large_a_portion_may_be():
+    """A sync for the system's Dirty writes what others wrote, or next to nothing."""
+    p = Proc(dirty=m.PACE_DIRTY, takes=0.0)
+    pace = p.pacer(3)
+    _objects(p, pace, m.PACE_EVERY)
+    assert pace.syncs["dirty"] == 1 and pace.portion == m.PACE_LEAST
+    p.mine = m.PACE_BYTES
+    _objects(p, pace, m.PACE_EVERY)
+    assert pace.syncs["own"] == 1 and pace.portion == m.PACE_LEAST * 2
+    p.sys, p.takes = m.PACE_DIRTY, 30.0
+    _objects(p, pace, m.PACE_EVERY, step=1.0)
+    assert pace.syncs["dirty"] == 2 and pace.portion == m.PACE_LEAST * 2 and p.rests[-1] == m.PACE_REST
+
+
+def test_a_clock_that_is_set_and_a_stop_during_a_rest(monkeypatch):
+    """The real clock and the real rest: setting the PC's clock must not make a sync look long, and a shutdown need not wait for a rest."""
+    real = {k: v.default for k, v in inspect.signature(m.Pacer.__init__).parameters.items()}
+    assert real["clock"] is m.time.monotonic and real["rest"] is m.rest
+    code = "import importlib.machinery as i, importlib.util as u, sys; sys.dont_write_bytecode = True\n" \
+           f"l = i.SourceFileLoader('m', {str(m.__file__)!r}); m = u.module_from_spec(u.spec_from_loader('m', l)); l.exec_module(m)\n" \
+           "m.listen()\np = m.Pacer(0, sync=lambda fd: 0, clock=iter([15.0, 15.0]).__next__)\nprint('rests', flush=True)\np._sync('own', 0.0)"
+    child = subprocess.Popen([sys.executable, "-I", "-c", code], stdout=subprocess.PIPE, text=True)
+    assert child.stdout.readline() == "rests\n"
+    m.time.sleep(0.3)
+    child.terminate()
+    assert child.wait(3) == 0                                              # not killed: a kill in the middle of a file does harm (KI-284)
+
+
+def test_after_its_last_sync_the_walk_does_not_rest():
+    p = Proc()
+    pace = p.pacer(3)
+    _objects(p, pace, 1)
+    pace.finish()
+    assert pace.syncs["end"] == 1 and p.rests == []
+
+
+def test_the_report_names_the_portions(tmp_path, capsys):
+    p = Proc(takes=0.1)
+    root = _root(tmp_path)
+    base = root / m.REPO.lstrip("/") / "objects"
+    for i in range(m.PACE_EVERY * 3):
+        d = base / f"{i % 256:02x}"
+        d.mkdir(parents=True, exist_ok=True)
+        (d / (f"{i:062x}" + ".file")).write_bytes(b"x")
+
+    def enable(fd, name):
+        p.mine += m.PACE_LEAST * 2 // m.PACE_EVERY
+        return "enabled"
+    assert m.main(root, Ostree(value="maybe"), _states("missing", "enabled"), sysroot=lambda r: None, enable=enable, pacer=p.pacer) == 0
+    out = capsys.readouterr().out
+    assert "synced its filesystem 3 times in 0.3 s (2 for its own data in portions of 8 to 16 MiB, 0 for the system's Dirty, 1 at its end), the longest 0.1 s, and rested 0.2 s\n" in out, out
+
+
 def _many_objects(tmp_path: Path, n: int) -> Path:
     repo = tmp_path / "repo"
     (repo / "objects").mkdir(parents=True)
@@ -1037,8 +1203,7 @@ def test_the_walk_paces_each_object_and_reports_it(tmp_path, capsys):
     p = Proc(dirty=m.PACE_DIRTY)
     assert _main_with(tmp_path, p, m.PACE_EVERY * 2) == 0
     out = capsys.readouterr().out
-    assert (f"the walk synced its filesystem 2 times in 1.0 s (0 for its own {m.PACE_BYTES >> 20} MiB, 1 for the system's "
-            "Dirty, 1 at its end)\n") in out, out
+    assert "the walk synced its filesystem 2 times in 1.0 s (0 for its own data, 1 for the system's Dirty, 1 at its end), the longest 0.5 s, and rested 0.5 s\n" in out, out
 
 
 def test_a_pacing_that_failed_is_reported(tmp_path, capsys):
@@ -1088,7 +1253,7 @@ def test_by_default_the_walk_paces_with_the_real_readers(tmp_path, monkeypatch):
     counts = m.enable_objects(_many_objects(tmp_path, 3), lambda fd, n: "enabled")
     assert made == [((), {})] and counts["enabled"] == 3
     p = real(5)
-    assert (p.written, p.dirty, p.sync) == (m.own_written, m.system_dirty, m.syncfs)
+    assert (p.written, p.dirty, p.sync, p.rest) == (m.own_written, m.system_dirty, m.syncfs, m.rest)
 
 
 def test_the_proc_readers_read_the_right_lines(monkeypatch):
@@ -1105,3 +1270,197 @@ def test_the_limits_keep_what_a_remount_waits_for_small():
     waited in its sync. The limits keep the walk's share to a fifth of that or less, and look often enough (a few thousand
     objects a second in the lab)."""
     assert m.PACE_BYTES <= 64 << 20 and m.PACE_DIRTY <= 128 << 20 and m.PACE_GAP <= 1.0 and m.PACE_EVERY <= 64
+    assert m.PACE_LEAST <= 8 << 20 and m.PACE_LONG <= 0.5 and m.PACE_REST <= 20       # KI-270
+
+
+# KI-284: a program that is killed while the kernel switches fs-verity on for a file can make the whole file system read-only (btrfs, Linux 7.3). So the
+# program ends between two files, and nothing that it starts hears the signal either.
+
+@pytest.fixture
+def listening(monkeypatch):
+    """The program hears the signals as in the service, and pytest gets its own handlers back."""
+    before = {number: signal.getsignal(number) for number in m.SIGNALS}
+    monkeypatch.setattr(m, "_asked", [])
+    m.listen()
+    yield
+    for number, handler in before.items():
+        signal.signal(number, handler)
+
+
+@pytest.mark.parametrize("number", [signal.SIGTERM, signal.SIGINT, signal.SIGHUP])
+def test_a_stop_during_the_walk_ends_after_the_file_it_came_in(tmp_path, monkeypatch, capsys, listening, number):
+    pc, old = _old_pc(tmp_path)
+    monkeypatch.setattr(NoPace, "finish", lambda self: pytest.fail("a shutdown waits for a sync of the walk"))
+    done, ran, inner = [], [], pc.run
+
+    def enable(dir_fd, name):
+        if not done:
+            os.kill(os.getpid(), number)                                   # systemd, in the middle of a file
+        done.append(name)
+        return pc.enable(dir_fd, name)
+    pc.run = lambda argv: ran.append(argv[1:3]) or inner(argv)
+    assert pc.migrate(monkeypatch, enable) == 0                            # the unit does not fail for a restart
+    assert len(done) == 1 and len(pc.verity) == 1, "the file is finished, and no other one is begun"
+    assert ["admin", "post-copy"] not in ran and not pc.marked(old)
+    out = capsys.readouterr().out
+    assert f"stopped early: {m.STOPPED}, the next start does the rest" in out and "post-copy" not in out
+    monkeypatch.setattr(NoPace, "finish", lambda self: None)
+    _next_start_does_the_rest(pc, old, monkeypatch, inner)
+
+
+def _no_post_copy(pc):
+    inner = pc.run
+    pc.run = lambda argv: pytest.fail("post-copy") if argv[1:3] == ["admin", "post-copy"] else inner(argv)
+    return inner
+
+
+def _next_start_does_the_rest(pc, old, monkeypatch, run):
+    """No note says that this deployment was tried in vain, which would keep it from ever being pinned."""
+    assert not (pc.root / m.TRIED).exists()
+    m._asked.clear()
+    pc.run = run
+    assert pc.migrate(monkeypatch) == 0 and pc.marked(old) and pc.starts(old)
+
+
+def test_a_stop_in_the_last_file_marks_nothing_and_starts_no_post_copy(tmp_path, monkeypatch, capsys, listening):
+    pc, old = _old_pc(tmp_path)
+    left = [len({*pc.objects.glob("*/*.file")})]
+    assert left[0] == 3
+
+    def enable(dir_fd, name):
+        left[0] -= 1
+        if not left[0]:
+            os.kill(os.getpid(), signal.SIGTERM)
+        return pc.enable(dir_fd, name)
+    inner = _no_post_copy(pc)
+    assert pc.migrate(monkeypatch, enable) == 0 and not left[0] and not pc.marked(old)
+    assert "the next start does the rest" in capsys.readouterr().out
+    _next_start_does_the_rest(pc, old, monkeypatch, inner)
+
+
+def test_after_a_stop_the_walk_waits_for_no_sync(tmp_path, listening):
+    """The signal comes in the file after which a sync is due. On a slow disk one took seconds (KI-270), and the shutdown writes everything itself."""
+    p, seen = Proc(dirty=m.PACE_DIRTY), []
+
+    def enable(fd, name):
+        seen.append(name)
+        if len(seen) == m.PACE_EVERY:
+            os.kill(os.getpid(), signal.SIGTERM)
+        return "enabled"
+    counts = m.enable_objects(_many_objects(tmp_path, m.PACE_EVERY * 2), enable, p.pacer)
+    assert len(seen) == counts["enabled"] == m.PACE_EVERY and counts["stop"] == m.STOPPED and counts["syncs"] == {"own": 0, "dirty": 0, "end": 0}
+
+
+def test_a_stop_before_the_walk_begins_nothing(tmp_path, monkeypatch, capsys, listening):
+    pc, old = _old_pc(tmp_path)
+
+    def namespace(runner):
+        os.kill(os.getpid(), signal.SIGTERM)
+        return "unshare refused"                                           # where post-copy would do all of it, for minutes
+    inner = _no_post_copy(pc)
+    assert pc.migrate(monkeypatch, sysroot=namespace) == 0 and not pc.verity
+    assert "the next start does the rest" in capsys.readouterr().out
+    _next_start_does_the_rest(pc, old, monkeypatch, inner)
+
+
+def test_a_stop_during_post_copy_waits_for_it_and_begins_no_new_round(tmp_path, monkeypatch, listening):
+    pc, old = _old_pc(tmp_path)
+    inner, walked = pc.run, []
+
+    def run(argv):
+        if argv[1:3] == ["admin", "post-copy"]:
+            os.kill(os.getpid(), signal.SIGTERM)
+            pc.deploy(pc.pull(["0a", "d4"]))                               # one more to do, which would be the next round
+        return inner(argv)
+    pc.run = run
+    assert pc.migrate(monkeypatch, lambda fd, name: walked.append(name) or pc.enable(fd, name)) == 0
+    assert len(walked) == 3 and pc.marked(old)
+
+
+def test_the_commands_do_not_hear_the_signals():
+    for number in m.SIGNALS:
+        said = m.run(["sh", "-c", f"kill -{int(number)} $$; echo goes on"])
+        assert (said.returncode, said.stdout) == (0, "goes on\n"), said
+
+
+def test_a_rest_ends_at_a_signal(listening):
+    began = time.monotonic()
+    m.rest(0.05)
+    assert time.monotonic() - began >= 0.05
+    later = subprocess.Popen(["sh", "-c", f"sleep 0.3; kill -TERM {os.getpid()}"])
+    began = time.monotonic()
+    m.rest(m.PACE_REST)
+    assert later.wait() == 0 and m._asked == [signal.SIGTERM] and time.monotonic() - began < m.PACE_REST / 2
+
+
+SLOW_KERNEL = '''
+import errno, sys
+from pathlib import Path
+helper, root, end = *sys.argv[1:], "sys.exit(main())"
+program = Path(helper).read_text()
+assert program.count(end) == 1
+program = program.replace(end, """
+def ioctl(fd, number, *more):
+    if number == FS_IOC_MEASURE_VERITY:
+        raise OSError(errno.ENODATA, "none")
+    print("begins", flush=True)
+    end = time.monotonic() + 1
+    while time.monotonic() < end:
+        time.sleep(0.05)
+    print("ends", flush=True)
+
+fcntl.ioctl = ioctl
+sys.exit(main(Path(sys.argv[2]), sysroot=lambda r: why_not))
+""".replace("why_not", repr(None if "walk" in root else "no namespace")))
+exec(compile(program, "tgos-verity-migrate", "exec"), {"__name__": "__main__"})
+'''
+# ostree and systemctl for the program's own runner: post-copy says when it begins and ends, and which signals it does not hear
+OSTREE = """#!/bin/sh
+case "$1 $2" in
+  "admin post-copy") exec >/proc/$PPID/fd/1; echo begins; grep SigIgn /proc/self/status; sleep 1; echo ends ;;
+  config*) echo maybe ;;
+  *) echo active ;;
+esac
+"""
+
+
+@pytest.mark.parametrize("part", ["walk", "post-copy"])
+def test_the_program_itself_finishes_its_work_when_systemd_stops_it(tmp_path, part):
+    """The whole program with its own runner, and SIGTERM from outside, three times, to it and to all that it started: in the middle of the kernel's work for a file (a slow
+    stand-in for it), and in the middle of post-copy."""
+    (tmp_path / part).mkdir()
+    pc, old = _old_pc(tmp_path / part)
+    (tmp_path / "bin").mkdir()
+    for name in ("ostree", "systemctl"):
+        (tmp_path / "bin" / name).write_text(OSTREE)
+        (tmp_path / "bin" / name).chmod(0o755)
+    p = subprocess.Popen([sys.executable, "-I", "-c", SLOW_KERNEL, str(HELPER), str(pc.root)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True,
+                         env={**os.environ, "PATH": f"{tmp_path}/bin:{os.environ['PATH']}"})
+    said = []
+    for line in p.stdout:
+        said.append(line.strip())
+        if said[-1] == "begins":
+            for _ in range(3):
+                os.killpg(p.pid, signal.SIGTERM)
+                time.sleep(0.1)
+    assert p.wait(30) == 0, said
+    assert said.count("begins") == said.count("ends") == 1, said
+    ignored = [int(x.split()[1], 16) for x in said if x.startswith("SigIgn")]
+    assert len(ignored) == (part == "post-copy") and all(ignored[0] & 1 << number - 1 for number in m.SIGNALS if ignored), said
+
+
+def test_the_commands_have_no_limit_after_which_they_are_killed(monkeypatch):
+    asked = []
+    monkeypatch.setattr(m.subprocess, "run", lambda *a, **k: asked.append(k))
+    m.run(["ostree", "admin", "post-copy"])
+    assert asked == [{"capture_output": True, "text": True, "preexec_fn": m._deaf}]
+    assert inspect.signature(m.main).parameters["runner"].default is m.run
+    assert inspect.getsource(m).count("subprocess.run(") == 1
+
+
+def test_systemd_waits_for_the_program_and_nothing_else_ends_it():
+    """The base's own limit is 15 s (/etc/systemd/system.conf.d/timeout.conf), after which systemd kills. Whatever else can end the program is not set."""
+    unit = _unit("tgos-verity-migrate.service")
+    service = [x.split("=", 1) for x in unit[unit.index("[Service]") + 1:]]
+    ends = [(k, v) for k, v in service if k.startswith(("Kill", "Send", "Timeout", "Watchdog", "RuntimeMax", "FinalKill", "RestartKill", "OOM", "ManagedOOM", "Memory", "ExecStop", "Slice", "JobTimeout"))]
+    assert sorted(ends) == [("ManagedOOMPreference", "omit"), ("MemoryHigh", "512M"), ("OOMScoreAdjust", "-900"), ("TimeoutStopSec", "15min")]

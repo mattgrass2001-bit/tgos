@@ -1,0 +1,15 @@
+sleep-while-a-flatpak-is-installed: cases 5.7. VIRTUAL. 2026-12-23 03:20:21Z, seed 1797994361, 9385c52005b0de102134b12d3128b5d4ea3c9d08
++++ ok: the download runs when the PC goes to sleep
++++ ok: the PC slept while the Flatpak came
+success
+non-delta: meta: 5 content: 42
+transfer: secs: 82 size: 42.0 MB
+system: Pulled runtime/org.example.Slow/x86_64/master from lab
+system: Installed runtime/org.example.Slow/x86_64/master from lab
++++ ok: after the sleep the Flatpak is there with every file
++++ ok: Flatpak finds nothing to repair
++++ ok: an ordinary start after it: no service is started again and again
+an ordinary start after it: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: an ordinary start after it (boot menu: *older | 0.1.10; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:02fa6787b53c8468d4c6b0ad1ac2d02e02edf592b18d75f1d9b96318f0c98c9e greenboot_next_deployment_id=sha256:02fa6787b53c8468d4c6b0ad1ac2d02e02edf592b18d75f1d9b96318f0c98c9e boot_counter=4)
++++ ok: tgos status: exit 3
+RESULT: PASS (7 checks passed, 0 failed)

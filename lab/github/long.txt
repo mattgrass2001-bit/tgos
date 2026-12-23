@@ -1,0 +1,2 @@
+# One run that is longer than a job of GitHub's may be (.github/workflows/lab-long.yml): KIND ALL_HOURS HOURS_OF_A_PART [MINUTES_FROM_LOOK_TO_LOOK]. "pc 168 5.2" is a PC without a restart
+# for seven days, "prompt 12 5" the disk's password prompt that nobody answers for twelve hours. A push that changes this file starts the line; without a line nothing starts.

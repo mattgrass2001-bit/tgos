@@ -1,4 +1,4 @@
-fifty-sleeps: cases 7.3. VIRTUAL. 2026-12-22 10:37:11Z, seed 1797935788, 37c6478e43b958b5fcbc6535e91619e3642bbd09
+fifty-sleeps: cases 7.3. VIRTUAL. 2026-12-22 14:49:59Z, seed 1797950962, 8dda35b3e68fb0a374e78d269a25f063740e11f8
 +++ ok: sleep 10: slept, tgos status exit 3, the last check is 15 s old
 +++ ok: sleep 20: slept, tgos status exit 3, the last check is 15 s old
 +++ ok: sleep 30: slept, tgos status exit 3, the last check is 15 s old

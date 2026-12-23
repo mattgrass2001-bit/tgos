@@ -1,0 +1,3 @@
+seed 11: THE END 352, round 352 at 1710 s, 323 walks killed; umount and mount
+seed 12: THE END 359, round 359 at 1707 s, 340 walks killed; remount ro 0 rw 0
+seed 13: THE END 361, round 361 at 1716 s, 332 walks killed; umount and mount

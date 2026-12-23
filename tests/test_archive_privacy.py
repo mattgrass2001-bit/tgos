@@ -372,6 +372,23 @@ def test_ap5_a_qemu_disk_id_passes():
     assert GENERIC.hits(b"by-id/scsi-0QEMU_QEMU_HARDDISK_drive-scsi0 nvme-eui is only a number") == []
 
 
+def test_kernel_modules_and_a_package_are_no_disk_ids():
+    assert GENERIC.hits(b"kernel/drivers/nvme/host/nvme-fabrics.ko nvme-fc.ko nvme-rdma.ko nvme-tcp.ko target/nvme-fcloop.ko "
+                        b"nvme-loop.ko\nnvme-cli 0:2.16-6.fc45 x86_64\n") == []
+
+
+@pytest.mark.parametrize("text", ["nvme-fc_SSD_1TB_S5GX0", "nvme-fcXYZ_1TB_S5GX0", "nvme-tcp.ko_1TB_S5GX0", "nvme-tcp.ko-S5GX0",
+                                  "nvme-cli_SSD_S5GX0", "nvme-client_SSD_S5GX0", "nvme-cli.ko0 nvme-loops_S5GX0"])
+def test_a_disk_whose_name_begins_like_a_module_is_found(text):
+    assert GENERIC.hits(text.encode()) == ["disk id"], text
+
+
+def test_homebrews_place_is_nobodys_home_but_a_longer_name_is():
+    assert GENERIC.hits(b"/home/linuxbrew/.linuxbrew/bin/brew") == []
+    assert GENERIC.hits(b"/home/linuxbrewer/x") == ["home path of someone else"]
+    assert GENERIC.hits(b"/home/linuxbrew/.linuxbrew /home/" + NAME.encode() + b"/x") == ["home path of someone else"]
+
+
 @pytest.mark.parametrize("marker", ["PRIVATE KEY", "RSA PRIVATE KEY", "EC PRIVATE KEY", "OPENSSH PRIVATE KEY",
                                     "ENCRYPTED PRIVATE KEY", "PGP PRIVATE KEY BLOCK", "PGP MESSAGE"])
 def test_ap5_private_keys_and_pgp_blocks(marker):

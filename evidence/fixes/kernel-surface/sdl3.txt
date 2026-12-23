@@ -1,0 +1,8 @@
+kernel 6.18.44-fc-v4990, kernel.io_uring_disabled was 0
+kernel.io_uring_disabled=0, user 0: SDL 3004022: 5000000 bytes read, result 0, ring in use: yes
+kernel.io_uring_disabled=0, user 65534: SDL 3004022: 5000000 bytes read, result 0, ring in use: yes
+kernel.io_uring_disabled=1, user 0: SDL 3004022: 5000000 bytes read, result 0, ring in use: yes
+kernel.io_uring_disabled=1, user 65534: SDL 3004022: 5000000 bytes read, result 0, ring in use: no
+kernel.io_uring_disabled=2, user 0: SDL 3004022: 5000000 bytes read, result 0, ring in use: no
+kernel.io_uring_disabled=2, user 65534: SDL 3004022: 5000000 bytes read, result 0, ring in use: no
+set back to 0

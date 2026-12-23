@@ -1,0 +1,26 @@
+a-key-is-revoked-while-its-update-is-loaded: cases 9.6. VIRTUAL. 2026-12-23 10:06:02Z, dd1575432672f3bf15dd0bacf246fffb97ac7f5e
+uupd.service: exit 0
++++ ok: the update "one-more" is loaded (+one-more | *one)
+--- the key A is revoked now, before the PC has started what is loaded
++++ ok: the loaded version starts: no service is started again and again
+the loaded version starts: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the loaded version starts (boot menu: *one-more | one; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:ac33207e704e6cb82c6a2bd4ebfe15b865bad18af092474dcd118ef0c0b0a46c greenboot_next_deployment_id=sha256:ac33207e704e6cb82c6a2bd4ebfe15b865bad18af092474dcd118ef0c0b0a46c boot_counter=4)
+--- stable leads to "three" (ships BC, signed with B): the next version, without A
+uupd.service: exit 0
++++ ok: the update "three" is loaded (+three | *one-more | one)
++++ ok: "three" runs: no service is started again and again
+"three" runs: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: "three" runs (boot menu: *three | one-more; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:5592e26eec71d219249c63557d8520f02c064944237175b2c1959b1c45ab429d greenboot_next_deployment_id=sha256:5592e26eec71d219249c63557d8520f02c064944237175b2c1959b1c45ab429d boot_counter=4)
++++ ok: the PC trusts BC now
+--- stable leads to "thief" (ships AB, signed with A): a newer number, signed with the revoked key
+uupd.service: Job for uupd.service failed because the control process exited with error code.
+See "systemctl status uupd.service" and "journalctl -xeu uupd.service" for details.
+exit 1
++++ ok: the update "thief" is not loaded (*three | one-more)
++++ ok: and the journal says why: os.0.1.14"})
+{"level":"ERROR","msg":"module_fail","module":"system","context":"System Update","status":"failed","exit_code":1,"output":"error: Upgrading: Preparing import: Fetching manifest: failed to invoke method OpenImage: cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature, invalid signature when validating ASN.1 encoded signature\n","cli":""}
++++ ok: after it: no service is started again and again
+after it: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: after it (boot menu: *three | one-more; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:5592e26eec71d219249c63557d8520f02c064944237175b2c1959b1c45ab429d greenboot_next_deployment_id=sha256:5592e26eec71d219249c63557d8520f02c064944237175b2c1959b1c45ab429d boot_counter=4)
++++ ok: tgos status: exit 3
+RESULT: PASS (12 checks passed, 0 failed)

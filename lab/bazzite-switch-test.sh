@@ -67,7 +67,7 @@ step "installation of a stock Bazzite: $ISO"
 EV="$EV/bazzite-switch" "$REPO/lab/image-install-test.sh" "$ISO" >/dev/null 2>&1 \
   || { "$REPO/lab/vm-stop.sh" "$VM" --force >/dev/null 2>&1; die "the installation of the stock Bazzite failed (see $EV/bazzite-switch)"; }
 "$REPO/lab/vm-start.sh" "$VM" --sb on --tpm on --iommu on --wait-ssh 600 2>&1 | tail -1
-for p in $(pgrep -f "process=tgos-$VM"); do echo -900 >"/proc/$p/oom_score_adj"; done
+vm_oom "$VM"
 s=$(state); echo "$s"
 expect "$s" "running: 45\.[0-9]+ \| origin: ghcr\.io/ublue-os/bazzite[@:]" "a stock Bazzite runs"
 expect "$s" "rule for $NS: null" "Bazzite has no rule for TGOS's address (its \"\" scope accepts any image of a registry without a rule)"

@@ -1,6 +1,6 @@
-bitlocker-on-the-other-disk: cases 3.5. VIRTUAL. 2026-12-22 12:00:53Z, tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso (sha256 1c067f528ad2410498e70f9d3f74dc136ac7831f3a3040e0f54ee0b73bcc1362), 45f8149437c976aeb5c8a51d16ab29d4f7759d05
+bitlocker-on-the-other-disk: cases 3.5. VIRTUAL. 2026-12-22 16:21:31Z, tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso (sha256 19b9683116b1bc04767a020ee16313b1592d7724b9dba638e6c71fdd79493386), 4762a3d5fa75bc5c5ff9e912f0b937cd57404e49
     TGOS: ostree leaves the boot loader configuration to bootupd (sysroot.bootloader=none)
-next to a disk with BitLocker: the installer has finished after 897 s
+next to a disk with BitLocker: the installer has finished after 543 s
 +++ ok: next to a disk with BitLocker: the installation goes through
 +++ ok: every byte of the disk with BitLocker is as before
 +++ ok: with the disk in the PC, the first start: the start is healthy

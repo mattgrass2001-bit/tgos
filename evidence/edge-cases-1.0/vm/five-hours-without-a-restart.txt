@@ -1,0 +1,16 @@
+days-without-a-restart: cases 5.13. VIRTUAL. 2026-12-22 11:21:18Z, seed 1797938430, 45f8149437c976aeb5c8a51d16ab29d4f7759d05
++++ ok: the desktop is open
+at the start: MemAvailable: 4712 MB; Slab: 145 MB; ls: cannot access '/proc/2982': No such file or directory
+ls: cannot access '/proc/2983': No such file or directory
+ls: cannot access '/proc/2988': No such file or directory
+ls: cannot access '/proc/2989': No such file or directory
+open files: 2086; processes: 260; plasmashell: 174052 kB; Archived and active journals take up 24M in the file system.; failed: 0
++++ ok: hour 1: tgos status exit 3; MemAvailable: 3904 MB; Slab: 645 MB; open files: 2422; processes: 234; plasmashell: 564736 kB; Archived and active journals take up 24M in the file system.; failed: 0
++++ ok: hour 2: tgos status exit 3; MemAvailable: 3843 MB; Slab: 645 MB; open files: 2422; processes: 234; plasmashell: 565228 kB; Archived and active journals take up 24M in the file system.; failed: 0
++++ ok: hour 3: tgos status exit 3; MemAvailable: 3804 MB; Slab: 645 MB; open files: 2422; processes: 234; plasmashell: 566404 kB; Archived and active journals take up 24M in the file system.; failed: 0
++++ ok: hour 4: tgos status exit 3; MemAvailable: 3761 MB; Slab: 645 MB; open files: 2422; processes: 231; plasmashell: 564712 kB; Archived and active journals take up 24M in the file system.; failed: 0
++++ ok: hour 5: tgos status exit 3; MemAvailable: 3755 MB; Slab: 645 MB; open files: 2422; processes: 232; plasmashell: 564712 kB; Archived and active journals take up 24M in the file system.; failed: 0
++++ ok: the desktop is still open
++++ ok: an ordinary start after it: no service is started again and again
++++ ok: an ordinary start after it (boot menu: *older; check passed: True; grubenv: boot_success=1)
+RESULT: PASS (9 checks passed, 0 failed)

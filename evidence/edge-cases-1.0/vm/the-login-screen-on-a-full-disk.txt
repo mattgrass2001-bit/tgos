@@ -1,0 +1,1674 @@
+the-login-screen-on-a-full-disk: cases 5.8, KI-229. VIRTUAL. 2026-12-22 20:24:20Z, seed 1797971022, 839edcca20321ef11418af4e8474c36ea7cbd70a
++++ ok: round 1: with room the login screen opens
++++ ok: /var is full but for 1196032 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 132 s, the end of the first login screen 0 s, filling the disk and the start of the second 46 s
+Startup finished in 1.064s (kernel) + 3.448s (initrd) + 1min 38.044s (userspace) = 1min 42.557s
+graphical.target reached after 1min 37.818s in userspace.
+1min 30.080s systemd-journal-flush.service
+      5.005s dev-tpm0.device
+      5.005s sys-devices-platform-MSFT0101:00-tpm-tpm0.device
+      4.817s dev-disk-by\x2dpath-pci\x2d0000:00:1f.2\x2data\x2d3.0.device
+      4.817s dev-sr0.device
+      4.817s dev-disk-by\x2ddiskseq-3.device
+      4.817s sys-devices-pci0000:00-0000:00:1f.2-ata3-host2-target2:0:0-2:0:0:0-block-sr0.device
+      4.817s dev-disk-by\x2dpath-pci\x2d0000:00:1f.2\x2data\x2d3.device
+      4.817s dev-cdrom.device
+      4.817s dev-disk-by\x2did-ata\x2dQEMU_DVD\x2dROM_QM00005.device
+      4.481s sys-devices-platform-serial8250-serial8250:0-serial8250:0.3-tty-ttyS3.device
+      4.481s dev-ttyS3.device
+bootc-update-ca-trust.service        loaded failed failed Regenerate CA certificate trust store
+bootc-update-crypto-policies.service loaded failed failed Regenerate crypto-policies backend configuration
+systemd-journal-flush.service        loaded failed failed Flush Journal to Persistent Storage
+systemd-random-seed.service          loaded failed failed Load/Save OS Random Seed
+systemd-update-utmp.service          loaded failed failed Record System Boot/Shutdown in UTMP
+tgos-verity-migrate.service          loaded failed failed TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)
+JOB  UNIT                         TYPE STATE
+2904 user-runtime-dir@966.service stop waiting
+2905 user@966.service             stop running
+
+2 jobs listed.
+--- what waited or gave up
+Journal file /var/log/journal/70c85123625245a2949bd49b49189314/system@00000000000000000000000000000000-0000000000000000-0000000000000000.journal corrupted, ignoring file.
+--- the journal service, every three seconds
+== at 6.64 s: journald 710, state S, 0 ticks user, 1 kernel, flush: inactive, free:     0
+[<0>] ep_poll+0x462/0x550
+[<0>] do_epoll_wait+0x63/0xb0
+[<0>] __x64_sys_epoll_wait+0x70/0x120
+[<0>] do_syscall_64+0xc2/0x4a0
+[<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+/run/log/journal/70c85123625245a2949bd49b49189314/system.journal
+also waits: 34 kworker/2:0+events
+[<0>] drm_atomic_helper_wait_for_vblanks.part.0+0x1ee/0x2b0
+[<0>] drm_atomic_helper_commit_tail+0xa8/0xc0
+[<0>] commit_tail+0xee/0x150
+[<0>] drm_atomic_helper_commit+0x158/0x1a0
+[<0>] drm_atomic_commit+0xb1/0xe0
+[<0>] drm_atomic_helper_dirtyfb+0x221/0x320
+[<0>] drm_fbdev_shmem_helper_fb_dirty+0x4d/0xd0
+[<0>] drm_fb_helper_fb_dirty+0x21c/0x430
+[<0>] process_one_work+0x1d6/0x3d0
+[<0>] worker_thread+0x1a6/0x310
+[<0>] kthread+0xe6/0x120
+[<0>] ret_from_fork+0x1a3/0x270
+[<0>] ret_from_fork_asm+0x1a/0x30
+also waits: 716 tgos-disk-healt
+[<0>] folio_wait_bit_common+0x161/0x3a0
+[<0>] filemap_update_page+0x354/0x360
+[<0>] filemap_get_pages+0x3dc/0x4a0
+[<0>] filemap_read+0x129/0x4a0
+[<0>] do_iter_readv_writev+0x219/0x2f0
+[<0>] vfs_iter_read+0xf7/0x170
+[<0>] backing_file_read_iter+0x1ac/0x240
+[<0>] ovl_read_iter+0x9a/0xb0 [overlay]
+[<0>] vfs_read+0x34d/0x490
+[<0>] ksys_read+0x7b/0x110
+[<0>] do_syscall_64+0xc2/0x4a0
+[<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+== at 9.79 s: journald 710, state D, 1 ticks user, 5 kernel, flush: activating, free:     0
+[<0>] handle_reserve_ticket+0x15f/0x320
+[<0>] reserve_bytes+0x287/0x4b0
+[<0>] btrfs_reserve_data_bytes+0x1f/0xe0
+[<0>] btrfs_check_data_free_space+0x75/0x120
+[<0>] btrfs_page_mkwrite+0x117/0x7a0
+[<0>] do_page_mkwrite+0x53/0xc0
+[<0>] do_wp_page+0x10a/0x560
+[<0>] __handle_mm_fault+0x47c/0x6e0
+[<0>] handle_mm_fault+0x10d/0x370
+[<0>] do_user_addr_fault+0x2c7/0x850
+[<0>] exc_page_fault+0x90/0x1e0
+[<0>] asm_exc_page_fault+0x26/0x30
+/var/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/20b09386f2cc4084a3e7f1ed0ef3caab/system.journal
+also waits: 44 rcu_tasks_kthread
+[<0>] rcu_tasks_kthread+0xaf/0xd0
+[<0>] kthread+0xe6/0x120
+[<0>] ret_from_fork+0x1a3/0x270
+[<0>] ret_from_fork_asm+0x1a/0x30
+== at 12.83 s: journald 710, state D, 2 ticks user, 6 kernel, flush: activating, free:     0
+[<0>] handle_reserve_ticket+0x15f/0x320
+[<0>] reserve_bytes+0x287/0x4b0
+[<0>] btrfs_reserve_data_bytes+0x1f/0xe0
+[<0>] btrfs_check_data_free_space+0x75/0x120
+[<0>] btrfs_page_mkwrite+0x117/0x7a0
+[<0>] do_page_mkwrite+0x53/0xc0
+[<0>] do_wp_page+0x10a/0x560
+[<0>] __handle_mm_fault+0x47c/0x6e0
+[<0>] handle_mm_fault+0x10d/0x370
+[<0>] do_user_addr_fault+0x2c7/0x850
+[<0>] exc_page_fault+0x90/0x1e0
+[<0>] asm_exc_page_fault+0x26/0x30
+/var/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/20b09386f2cc4084a3e7f1ed0ef3caab/system.journal
+also waits: 263 kworker/2:2+events
+[<0>] drm_atomic_helper_wait_for_vblanks.part.0+0x1ee/0x2b0
+[<0>] drm_atomic_helper_commit_tail+0xa8/0xc0
+[<0>] commit_tail+0xee/0x150
+[<0>] drm_atomic_helper_commit+0x158/0x1a0
+[<0>] drm_atomic_commit+0xb1/0xe0
+[<0>] drm_atomic_helper_dirtyfb+0x221/0x320
+[<0>] drm_fbdev_shmem_helper_fb_dirty+0x4d/0xd0
+[<0>] drm_fb_helper_fb_dirty+0x21c/0x430
+[<0>] process_one_work+0x1d6/0x3d0
+[<0>] worker_thread+0x1a6/0x310
+[<0>] kthread+0xe6/0x120
+[<0>] ret_from_fork+0x1a3/0x270
+[<0>] ret_from_fork_asm+0x1a/0x30
+also waits: 541 plymouthd
+[<0>] ep_poll+0x462/0x550
+[<0>] do_epoll_wait+0x63/0xb0
+[<0>] __x64_sys_epoll_wait+0x70/0x120
+[<0>] do_syscall_64+0xc2/0x4a0
+[<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+== at 15.87 s: journald 710, state D, 2 ticks user, 8 kernel, flush: activating, free:     0
+[<0>] handle_reserve_ticket+0x15f/0x320
+[<0>] reserve_bytes+0x287/0x4b0
+[<0>] btrfs_reserve_data_bytes+0x1f/0xe0
+[<0>] btrfs_check_data_free_space+0x75/0x120
+[<0>] btrfs_page_mkwrite+0x117/0x7a0
+[<0>] do_page_mkwrite+0x53/0xc0
+[<0>] do_wp_page+0x10a/0x560
+[<0>] __handle_mm_fault+0x47c/0x6e0
+[<0>] handle_mm_fault+0x10d/0x370
+[<0>] do_user_addr_fault+0x2c7/0x850
+[<0>] exc_page_fault+0x90/0x1e0
+[<0>] asm_exc_page_fault+0x26/0x30
+/var/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/20b09386f2cc4084a3e7f1ed0ef3caab/system.journal
+also waits: 92 kworker/u16:5+events_unbound
+== at 18.90 s: journald 710, state D, 2 ticks user, 10 kernel, flush: activating, free:     0
+[<0>] handle_reserve_ticket+0x15f/0x320
+[<0>] reserve_bytes+0x287/0x4b0
+[<0>] btrfs_reserve_data_bytes+0x1f/0xe0
+[<0>] btrfs_check_data_free_space+0x75/0x120
+[<0>] btrfs_page_mkwrite+0x117/0x7a0
+[<0>] do_page_mkwrite+0x53/0xc0
+[<0>] do_wp_page+0x10a/0x560
+[<0>] __handle_mm_fault+0x47c/0x6e0
+[<0>] handle_mm_fault+0x10d/0x370
+[<0>] do_user_addr_fault+0x2c7/0x850
+[<0>] exc_page_fault+0x90/0x1e0
+[<0>] asm_exc_page_fault+0x26/0x30
+/var/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/20b09386f2cc4084a3e7f1ed0ef3caab/system.journal
+== at 21.93 s: journald 710, state D, 2 ticks user, 12 kernel, flush: activating, free:     0
+[<0>] handle_reserve_ticket+0x15f/0x320
+[<0>] reserve_bytes+0x287/0x4b0
+[<0>] btrfs_reserve_data_bytes+0x1f/0xe0
+[<0>] btrfs_check_data_free_space+0x75/0x120
+[<0>] btrfs_page_mkwrite+0x117/0x7a0
+[<0>] do_page_mkwrite+0x53/0xc0
+[<0>] do_wp_page+0x10a/0x560
+[<0>] __handle_mm_fault+0x47c/0x6e0
+[<0>] handle_mm_fault+0x10d/0x370
+[<0>] do_user_addr_fault+0x2c7/0x850
+[<0>] exc_page_fault+0x90/0x1e0
+[<0>] asm_exc_page_fault+0x26/0x30
+/var/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/20b09386f2cc4084a3e7f1ed0ef3caab/system.journal
+also waits: 12 kworker/0:1+events
+[<0>] drm_atomic_helper_wait_for_vblanks.part.0+0x1ee/0x2b0
+[<0>] drm_atomic_helper_commit_tail+0xa8/0xc0
+[<0>] commit_tail+0xee/0x150
+[<0>] drm_atomic_helper_commit+0x158/0x1a0
+[<0>] drm_atomic_commit+0xb1/0xe0
+[<0>] drm_atomic_helper_dirtyfb+0x221/0x320
+[<0>] drm_fbdev_shmem_helper_fb_dirty+0x4d/0xd0
+[<0>] drm_fb_helper_fb_dirty+0x21c/0x430
+[<0>] process_one_work+0x1d6/0x3d0
+[<0>] worker_thread+0x1a6/0x310
+[<0>] kthread+0xe6/0x120
+[<0>] ret_from_fork+0x1a3/0x270
+[<0>] ret_from_fork_asm+0x1a/0x30
+also waits: 541 plymouthd
+[<0>] handle_reserve_ticket+0x15f/0x320
+[<0>] reserve_bytes+0x287/0x4b0
+[<0>] btrfs_reserve_data_bytes+0x1f/0xe0
+[<0>] btrfs_check_data_free_space+0x75/0x120
+[<0>] copy_one_range+0x137/0x7a0
+[<0>] btrfs_buffered_write+0xe8/0x1d0
+[<0>] btrfs_do_write_iter+0x1eb/0x270
+[<0>] vfs_write+0x281/0x570
+[<0>] ksys_write+0x7b/0x110
+[<0>] do_syscall_64+0xc2/0x4a0
+[<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+== at 24.96 s: journald 710, state D, 3 ticks user, 14 kernel, flush: activating, free:     0
+[<0>] handle_reserve_ticket+0x15f/0x320
+[<0>] reserve_bytes+0x287/0x4b0
+[<0>] btrfs_reserve_data_bytes+0x1f/0xe0
+[<0>] btrfs_check_data_free_space+0x75/0x120
+[<0>] btrfs_page_mkwrite+0x117/0x7a0
+[<0>] do_page_mkwrite+0x53/0xc0
+[<0>] do_wp_page+0x10a/0x560
+[<0>] __handle_mm_fault+0x47c/0x6e0
+[<0>] handle_mm_fault+0x10d/0x370
+[<0>] do_user_addr_fault+0x2c7/0x850
+[<0>] exc_page_fault+0x90/0x1e0
+[<0>] asm_exc_page_fault+0x26/0x30
+/var/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/20b09386f2cc4084a3e7f1ed0ef3caab/system.journal
+also waits: 91 kworker/u16:4-btrfs-endio-meta
+[<0>] worker_thread+0xa2/0x310
+[<0>] kthread+0xe6/0x120
+[<0>] ret_from_fork+0x1a3/0x270
+[<0>] ret_from_fork_asm+0x1a/0x30
+== at 27.99 s: journald 710, state D, 3 ticks user, 16 kernel, flush: activating, free:     0
+[<0>] handle_reserve_ticket+0x15f/0x320
+[<0>] reserve_bytes+0x287/0x4b0
+[<0>] btrfs_reserve_data_bytes+0x1f/0xe0
+[<0>] btrfs_check_data_free_space+0x75/0x120
+[<0>] btrfs_page_mkwrite+0x117/0x7a0
+[<0>] do_page_mkwrite+0x53/0xc0
+[<0>] do_wp_page+0x10a/0x560
+[<0>] __handle_mm_fault+0x47c/0x6e0
+[<0>] handle_mm_fault+0x10d/0x370
+[<0>] do_user_addr_fault+0x2c7/0x850
+[<0>] exc_page_fault+0x90/0x1e0
+[<0>] asm_exc_page_fault+0x26/0x30
+/var/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/20b09386f2cc4084a3e7f1ed0ef3caab/system.journal
+also waits: 49 kworker/u16:2+events_unbound
+== at 31.02 s: journald 710, state D, 3 ticks user, 18 kernel, flush: activating, free:     0
+[<0>] handle_reserve_ticket+0x15f/0x320
+[<0>] reserve_bytes+0x287/0x4b0
+[<0>] btrfs_reserve_data_bytes+0x1f/0xe0
+[<0>] btrfs_check_data_free_space+0x75/0x120
+[<0>] btrfs_page_mkwrite+0x117/0x7a0
+[<0>] do_page_mkwrite+0x53/0xc0
+[<0>] do_wp_page+0x10a/0x560
+[<0>] __handle_mm_fault+0x47c/0x6e0
+[<0>] handle_mm_fault+0x10d/0x370
+[<0>] do_user_addr_fault+0x2c7/0x850
+[<0>] exc_page_fault+0x90/0x1e0
+[<0>] asm_exc_page_fault+0x26/0x30
+/var/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/20b09386f2cc4084a3e7f1ed0ef3caab/system.journal
+also waits: 12 kworker/0:1+events
+[<0>] drm_atomic_helper_wait_for_vblanks.part.0+0x1ee/0x2b0
+[<0>] drm_atomic_helper_commit_tail+0xa8/0xc0
+[<0>] commit_tail+0xee/0x150
+[<0>] drm_atomic_helper_commit+0x158/0x1a0
+[<0>] drm_atomic_commit+0xb1/0xe0
+[<0>] drm_atomic_helper_dirtyfb+0x221/0x320
+[<0>] drm_fbdev_shmem_helper_fb_dirty+0x4d/0xd0
+[<0>] drm_fb_helper_fb_dirty+0x21c/0x430
+[<0>] process_one_work+0x1d6/0x3d0
+[<0>] worker_thread+0x1a6/0x310
+[<0>] kthread+0xe6/0x120
+[<0>] ret_from_fork+0x1a3/0x270
+[<0>] ret_from_fork_asm+0x1a/0x30
+== at 34.05 s: journald 710, state D, 3 ticks user, 19 kernel, flush: activating, free:     0
+[<0>] handle_reserve_ticket+0x15f/0x320
+[<0>] reserve_bytes+0x287/0x4b0
+[<0>] btrfs_reserve_data_bytes+0x1f/0xe0
+[<0>] btrfs_check_data_free_space+0x75/0x120
+[<0>] btrfs_page_mkwrite+0x117/0x7a0
+[<0>] do_page_mkwrite+0x53/0xc0
+[<0>] do_wp_page+0x10a/0x560
+[<0>] __handle_mm_fault+0x47c/0x6e0
+[<0>] handle_mm_fault+0x10d/0x370
+[<0>] do_user_addr_fault+0x2c7/0x850
+[<0>] exc_page_fault+0x90/0x1e0
+[<0>] asm_exc_page_fault+0x26/0x30
+/var/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/20b09386f2cc4084a3e7f1ed0ef3caab/system.journal
+== at 37.08 s: journald 710, state D, 3 ticks user, 21 kernel, flush: activating, free:     0
+[<0>] handle_reserve_ticket+0x15f/0x320
+[<0>] reserve_bytes+0x287/0x4b0
+[<0>] btrfs_reserve_data_bytes+0x1f/0xe0
+[<0>] btrfs_check_data_free_space+0x75/0x120
+[<0>] btrfs_page_mkwrite+0x117/0x7a0
+[<0>] do_page_mkwrite+0x53/0xc0
+[<0>] do_wp_page+0x10a/0x560
+[<0>] __handle_mm_fault+0x47c/0x6e0
+[<0>] handle_mm_fault+0x10d/0x370
+[<0>] do_user_addr_fault+0x2c7/0x850
+[<0>] exc_page_fault+0x90/0x1e0
+[<0>] asm_exc_page_fault+0x26/0x30
+/var/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/20b09386f2cc4084a3e7f1ed0ef3caab/system.journal
+also waits: 49 kworker/u16:2+events_unbound
+[<0>] btrfs_btree_wait_writeback_range+0x11c/0x1d0
+[<0>] __btrfs_wait_marked_extents+0xc0/0x100
+[<0>] btrfs_write_and_wait_transaction+0xa9/0x120
+[<0>] btrfs_commit_transaction+0x5b8/0xee0
+[<0>] flush_space+0xb6/0x300
+[<0>] do_async_reclaim_data_space+0x10f/0x1b0
+[<0>] btrfs_async_reclaim_data_space+0x19/0x30
+[<0>] process_one_work+0x1d6/0x3d0
+[<0>] worker_thread+0x1a6/0x310
+[<0>] kthread+0xe6/0x120
+[<0>] ret_from_fork+0x1a3/0x270
+[<0>] ret_from_fork_asm+0x1a/0x30
+also waits: 263 kworker/2:2+events
+[<0>] drm_atomic_helper_wait_for_vblanks.part.0+0x1ee/0x2b0
+[<0>] drm_atomic_helper_commit_tail+0xa8/0xc0
+[<0>] commit_tail+0xee/0x150
+[<0>] drm_atomic_helper_commit+0x158/0x1a0
+[<0>] drm_atomic_commit+0xb1/0xe0
+[<0>] drm_atomic_helper_dirtyfb+0x221/0x320
+[<0>] drm_fbdev_shmem_helper_fb_dirty+0x4d/0xd0
+[<0>] drm_fb_helper_fb_dirty+0x21c/0x430
+[<0>] process_one_work+0x1d6/0x3d0
+[<0>] worker_thread+0x1a6/0x310
+[<0>] kthread+0xe6/0x120
+[<0>] ret_from_fork+0x1a3/0x270
+[<0>] ret_from_fork_asm+0x1a/0x30
+also waits: 541 plymouthd
+[<0>] handle_reserve_ticket+0x15f/0x320
+[<0>] reserve_bytes+0x287/0x4b0
+[<0>] btrfs_reserve_data_bytes+0x1f/0xe0
+[<0>] btrfs_check_data_free_space+0x75/0x120
+[<0>] copy_one_range+0x137/0x7a0
+[<0>] btrfs_buffered_write+0xe8/0x1d0
+[<0>] btrfs_do_write_iter+0x1eb/0x270
+[<0>] vfs_write+0x281/0x570
+[<0>] ksys_write+0x7b/0x110
+[<0>] do_syscall_64+0xc2/0x4a0
+[<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+== at 40.11 s: journald 710, state D, 4 ticks user, 23 kernel, flush: activating, free:     0
+[<0>] handle_reserve_ticket+0x15f/0x320
+[<0>] reserve_bytes+0x287/0x4b0
+[<0>] btrfs_reserve_data_bytes+0x1f/0xe0
+[<0>] btrfs_check_data_free_space+0x75/0x120
+[<0>] btrfs_page_mkwrite+0x117/0x7a0
+[<0>] do_page_mkwrite+0x53/0xc0
+[<0>] do_wp_page+0x10a/0x560
+[<0>] __handle_mm_fault+0x47c/0x6e0
+[<0>] handle_mm_fault+0x10d/0x370
+[<0>] do_user_addr_fault+0x2c7/0x850
+[<0>] exc_page_fault+0x90/0x1e0
+[<0>] asm_exc_page_fault+0x26/0x30
+/var/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/20b09386f2cc4084a3e7f1ed0ef3caab/system.journal
+also waits: 12 kworker/0:1-events
+[<0>] worker_thread+0xa2/0x310
+[<0>] kthread+0xe6/0x120
+[<0>] ret_from_fork+0x1a3/0x270
+[<0>] ret_from_fork_asm+0x1a/0x30
+== at 43.15 s: journald 710, state D, 4 ticks user, 25 kernel, flush: activating, free:     0
+[<0>] handle_reserve_ticket+0x15f/0x320
+[<0>] reserve_bytes+0x287/0x4b0
+[<0>] btrfs_reserve_data_bytes+0x1f/0xe0
+[<0>] btrfs_check_data_free_space+0x75/0x120
+[<0>] btrfs_page_mkwrite+0x117/0x7a0
+[<0>] do_page_mkwrite+0x53/0xc0
+[<0>] do_wp_page+0x10a/0x560
+[<0>] __handle_mm_fault+0x47c/0x6e0
+[<0>] handle_mm_fault+0x10d/0x370
+[<0>] do_user_addr_fault+0x2c7/0x850
+[<0>] exc_page_fault+0x90/0x1e0
+[<0>] asm_exc_page_fault+0x26/0x30
+/var/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/20b09386f2cc4084a3e7f1ed0ef3caab/system.journal
+also waits: 90 kworker/u16:3+events_unbound
+[<0>] folio_wait_bit_common+0x161/0x3a0
+[<0>] write_all_supers+0x37c/0x580
+[<0>] btrfs_commit_transaction+0x5ca/0xee0
+[<0>] flush_space+0xb6/0x300
+[<0>] do_async_reclaim_data_space+0x10f/0x1b0
+[<0>] btrfs_async_reclaim_data_space+0x19/0x30
+[<0>] process_one_work+0x1d6/0x3d0
+[<0>] worker_thread+0x1a6/0x310
+[<0>] kthread+0xe6/0x120
+[<0>] ret_from_fork+0x1a3/0x270
+[<0>] ret_from_fork_asm+0x1a/0x30
+also waits: 263 kworker/2:2-events
+[<0>] worker_thread+0xa2/0x310
+[<0>] kthread+0xe6/0x120
+[<0>] ret_from_fork+0x1a3/0x270
+[<0>] ret_from_fork_asm+0x1a/0x30
+== at 46.19 s: journald 710, state D, 4 ticks user, 27 kernel, flush: activating, free:     0
+[<0>] handle_reserve_ticket+0x15f/0x320
+[<0>] reserve_bytes+0x287/0x4b0
+[<0>] btrfs_reserve_data_bytes+0x1f/0xe0
+[<0>] btrfs_check_data_free_space+0x75/0x120
+[<0>] btrfs_page_mkwrite+0x117/0x7a0
+[<0>] do_page_mkwrite+0x53/0xc0
+[<0>] do_wp_page+0x10a/0x560
+[<0>] __handle_mm_fault+0x47c/0x6e0
+[<0>] handle_mm_fault+0x10d/0x370
+[<0>] do_user_addr_fault+0x2c7/0x850
+[<0>] exc_page_fault+0x90/0x1e0
+[<0>] asm_exc_page_fault+0x26/0x30
+/var/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/20b09386f2cc4084a3e7f1ed0ef3caab/system.journal
+also waits: 90 kworker/u16:3+events_unbound
+== at 49.22 s: journald 710, state D, 4 ticks user, 29 kernel, flush: activating, free:     0
+[<0>] handle_reserve_ticket+0x15f/0x320
+[<0>] reserve_bytes+0x287/0x4b0
+[<0>] btrfs_reserve_data_bytes+0x1f/0xe0
+[<0>] btrfs_check_data_free_space+0x75/0x120
+[<0>] btrfs_page_mkwrite+0x117/0x7a0
+[<0>] do_page_mkwrite+0x53/0xc0
+[<0>] do_wp_page+0x10a/0x560
+[<0>] __handle_mm_fault+0x47c/0x6e0
+[<0>] handle_mm_fault+0x10d/0x370
+[<0>] do_user_addr_fault+0x2c7/0x850
+[<0>] exc_page_fault+0x90/0x1e0
+[<0>] asm_exc_page_fault+0x26/0x30
+/var/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/20b09386f2cc4084a3e7f1ed0ef3caab/system.journal
+also waits: 90 kworker/u16:3+events_unbound
+[<0>] btrfs_btree_wait_writeback_range+0x11c/0x1d0
+[<0>] __btrfs_wait_marked_extents+0xc0/0x100
+[<0>] btrfs_write_and_wait_transaction+0xa9/0x120
+[<0>] btrfs_commit_transaction+0x5b8/0xee0
+[<0>] flush_space+0xb6/0x300
+[<0>] do_async_reclaim_data_space+0x10f/0x1b0
+[<0>] btrfs_async_reclaim_data_space+0x19/0x30
+[<0>] process_one_work+0x1d6/0x3d0
+[<0>] worker_thread+0x1a6/0x310
+[<0>] kthread+0xe6/0x120
+[<0>] ret_from_fork+0x1a3/0x270
+[<0>] ret_from_fork_asm+0x1a/0x30
+== at 52.25 s: journald 710, state D, 4 ticks user, 31 kernel, flush: activating, free:     0
+[<0>] handle_reserve_ticket+0x15f/0x320
+[<0>] reserve_bytes+0x287/0x4b0
+[<0>] btrfs_reserve_data_bytes+0x1f/0xe0
+[<0>] btrfs_check_data_free_space+0x75/0x120
+[<0>] btrfs_page_mkwrite+0x117/0x7a0
+[<0>] do_page_mkwrite+0x53/0xc0
+[<0>] do_wp_page+0x10a/0x560
+[<0>] __handle_mm_fault+0x47c/0x6e0
+[<0>] handle_mm_fault+0x10d/0x370
+[<0>] do_user_addr_fault+0x2c7/0x850
+[<0>] exc_page_fault+0x90/0x1e0
+[<0>] asm_exc_page_fault+0x26/0x30
+/var/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/20b09386f2cc4084a3e7f1ed0ef3caab/system.journal
+also waits: 49 kworker/u16:2+events_unbound
+[<0>] btrfs_btree_wait_writeback_range+0x11c/0x1d0
+[<0>] __btrfs_wait_marked_extents+0xc0/0x100
+[<0>] btrfs_write_and_wait_transaction+0xa9/0x120
+[<0>] btrfs_commit_transaction+0x5b8/0xee0
+[<0>] flush_space+0xb6/0x300
+[<0>] do_async_reclaim_data_space+0x10f/0x1b0
+[<0>] btrfs_async_reclaim_data_space+0x19/0x30
+[<0>] process_one_work+0x1d6/0x3d0
+[<0>] worker_thread+0x1a6/0x310
+[<0>] kthread+0xe6/0x120
+[<0>] ret_from_fork+0x1a3/0x270
+[<0>] ret_from_fork_asm+0x1a/0x30
+== at 55.27 s: journald 710, state D, 4 ticks user, 34 kernel, flush: activating, free:     0
+[<0>] handle_reserve_ticket+0x15f/0x320
+[<0>] reserve_bytes+0x287/0x4b0
+[<0>] btrfs_reserve_data_bytes+0x1f/0xe0
+[<0>] btrfs_check_data_free_space+0x75/0x120
+[<0>] btrfs_page_mkwrite+0x117/0x7a0
+[<0>] do_page_mkwrite+0x53/0xc0
+[<0>] do_wp_page+0x10a/0x560
+[<0>] __handle_mm_fault+0x47c/0x6e0
+[<0>] handle_mm_fault+0x10d/0x370
+[<0>] do_user_addr_fault+0x2c7/0x850
+[<0>] exc_page_fault+0x90/0x1e0
+[<0>] asm_exc_page_fault+0x26/0x30
+/var/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/20b09386f2cc4084a3e7f1ed0ef3caab/system.journal
+also waits: 49 kworker/u16:2+events_unbound
+== at 58.30 s: journald 710, state D, 5 ticks user, 35 kernel, flush: activating, free:     0
+[<0>] handle_reserve_ticket+0x15f/0x320
+[<0>] reserve_bytes+0x287/0x4b0
+[<0>] btrfs_reserve_data_bytes+0x1f/0xe0
+[<0>] btrfs_check_data_free_space+0x75/0x120
+[<0>] btrfs_page_mkwrite+0x117/0x7a0
+[<0>] do_page_mkwrite+0x53/0xc0
+[<0>] do_wp_page+0x10a/0x560
+[<0>] __handle_mm_fault+0x47c/0x6e0
+[<0>] handle_mm_fault+0x10d/0x370
+[<0>] do_user_addr_fault+0x2c7/0x850
+[<0>] exc_page_fault+0x90/0x1e0
+[<0>] asm_exc_page_fault+0x26/0x30
+/var/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/20b09386f2cc4084a3e7f1ed0ef3caab/system.journal
+== at 61.33 s: journald 710, state D, 5 ticks user, 37 kernel, flush: activating, free:     0
+[<0>] handle_reserve_ticket+0x15f/0x320
+[<0>] reserve_bytes+0x287/0x4b0
+[<0>] btrfs_reserve_data_bytes+0x1f/0xe0
+[<0>] btrfs_check_data_free_space+0x75/0x120
+[<0>] btrfs_page_mkwrite+0x117/0x7a0
+[<0>] do_page_mkwrite+0x53/0xc0
+[<0>] do_wp_page+0x10a/0x560
+[<0>] __handle_mm_fault+0x47c/0x6e0
+[<0>] handle_mm_fault+0x10d/0x370
+[<0>] do_user_addr_fault+0x2c7/0x850
+[<0>] exc_page_fault+0x90/0x1e0
+[<0>] asm_exc_page_fault+0x26/0x30
+/var/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/20b09386f2cc4084a3e7f1ed0ef3caab/system.journal
+== at 64.36 s: journald 710, state D, 5 ticks user, 39 kernel, flush: activating, free:     0
+[<0>] handle_reserve_ticket+0x15f/0x320
+[<0>] reserve_bytes+0x287/0x4b0
+[<0>] btrfs_reserve_data_bytes+0x1f/0xe0
+[<0>] btrfs_check_data_free_space+0x75/0x120
+[<0>] btrfs_page_mkwrite+0x117/0x7a0
+[<0>] do_page_mkwrite+0x53/0xc0
+[<0>] do_wp_page+0x10a/0x560
+[<0>] __handle_mm_fault+0x47c/0x6e0
+[<0>] handle_mm_fault+0x10d/0x370
+[<0>] do_user_addr_fault+0x2c7/0x850
+[<0>] exc_page_fault+0x90/0x1e0
+[<0>] asm_exc_page_fault+0x26/0x30
+/var/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/20b09386f2cc4084a3e7f1ed0ef3caab/system.journal
+also waits: 40 kworker/3:0+events
+[<0>] drm_atomic_helper_wait_for_vblanks.part.0+0x1ee/0x2b0
+[<0>] drm_atomic_helper_commit_tail+0xa8/0xc0
+[<0>] commit_tail+0xee/0x150
+[<0>] drm_atomic_helper_commit+0x158/0x1a0
+[<0>] drm_atomic_commit+0xb1/0xe0
+[<0>] drm_atomic_helper_dirtyfb+0x221/0x320
+[<0>] drm_fbdev_shmem_helper_fb_dirty+0x4d/0xd0
+[<0>] drm_fb_helper_fb_dirty+0x21c/0x430
+[<0>] process_one_work+0x1d6/0x3d0
+[<0>] worker_thread+0x1a6/0x310
+[<0>] kthread+0xe6/0x120
+[<0>] ret_from_fork+0x1a3/0x270
+[<0>] ret_from_fork_asm+0x1a/0x30
+also waits: 90 kworker/u16:3+events_unbound
+[<0>] barrier_all_devices+0x136/0x1b0
+[<0>] write_all_supers+0x43b/0x580
+[<0>] btrfs_commit_transaction+0x5ca/0xee0
+[<0>] flush_space+0xb6/0x300
+[<0>] do_async_reclaim_data_space+0x10f/0x1b0
+[<0>] btrfs_async_reclaim_data_space+0x19/0x30
+[<0>] process_one_work+0x1d6/0x3d0
+[<0>] worker_thread+0x1a6/0x310
+[<0>] kthread+0xe6/0x120
+[<0>] ret_from_fork+0x1a3/0x270
+[<0>] ret_from_fork_asm+0x1a/0x30
+== at 67.39 s: journald 710, state D, 5 ticks user, 41 kernel, flush: activating, free:     0
+[<0>] handle_reserve_ticket+0x15f/0x320
+[<0>] reserve_bytes+0x287/0x4b0
+[<0>] btrfs_reserve_data_bytes+0x1f/0xe0
+[<0>] btrfs_check_data_free_space+0x75/0x120
+[<0>] btrfs_page_mkwrite+0x117/0x7a0
+[<0>] do_page_mkwrite+0x53/0xc0
+[<0>] do_wp_page+0x10a/0x560
+[<0>] __handle_mm_fault+0x47c/0x6e0
+[<0>] handle_mm_fault+0x10d/0x370
+[<0>] do_user_addr_fault+0x2c7/0x850
+[<0>] exc_page_fault+0x90/0x1e0
+[<0>] asm_exc_page_fault+0x26/0x30
+/var/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/20b09386f2cc4084a3e7f1ed0ef3caab/system.journal
+also waits: 90 kworker/u16:3+events_unbound
+[<0>] barrier_all_devices+0x136/0x1b0
+[<0>] write_all_supers+0x43b/0x580
+[<0>] btrfs_commit_transaction+0x5ca/0xee0
+[<0>] flush_space+0xb6/0x300
+[<0>] do_async_reclaim_data_space+0x10f/0x1b0
+[<0>] btrfs_async_reclaim_data_space+0x19/0x30
+[<0>] process_one_work+0x1d6/0x3d0
+[<0>] worker_thread+0x1a6/0x310
+[<0>] kthread+0xe6/0x120
+[<0>] ret_from_fork+0x1a3/0x270
+[<0>] ret_from_fork_asm+0x1a/0x30
+== at 70.42 s: journald 710, state D, 5 ticks user, 44 kernel, flush: activating, free:     0
+[<0>] handle_reserve_ticket+0x15f/0x320
+[<0>] reserve_bytes+0x287/0x4b0
+[<0>] btrfs_reserve_data_bytes+0x1f/0xe0
+[<0>] btrfs_check_data_free_space+0x75/0x120
+[<0>] btrfs_page_mkwrite+0x117/0x7a0
+[<0>] do_page_mkwrite+0x53/0xc0
+[<0>] do_wp_page+0x10a/0x560
+[<0>] __handle_mm_fault+0x47c/0x6e0
+[<0>] handle_mm_fault+0x10d/0x370
+[<0>] do_user_addr_fault+0x2c7/0x850
+[<0>] exc_page_fault+0x90/0x1e0
+[<0>] asm_exc_page_fault+0x26/0x30
+/var/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/20b09386f2cc4084a3e7f1ed0ef3caab/system.journal
+== at 73.45 s: journald 710, state D, 5 ticks user, 46 kernel, flush: activating, free:     0
+[<0>] handle_reserve_ticket+0x15f/0x320
+[<0>] reserve_bytes+0x287/0x4b0
+[<0>] btrfs_reserve_data_bytes+0x1f/0xe0
+[<0>] btrfs_check_data_free_space+0x75/0x120
+[<0>] btrfs_page_mkwrite+0x117/0x7a0
+[<0>] do_page_mkwrite+0x53/0xc0
+[<0>] do_wp_page+0x10a/0x560
+[<0>] __handle_mm_fault+0x47c/0x6e0
+[<0>] handle_mm_fault+0x10d/0x370
+[<0>] do_user_addr_fault+0x2c7/0x850
+[<0>] exc_page_fault+0x90/0x1e0
+[<0>] asm_exc_page_fault+0x26/0x30
+/var/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/20b09386f2cc4084a3e7f1ed0ef3caab/system.journal
+also waits: 12 kworker/0:1-events
+[<0>] worker_thread+0xa2/0x310
+[<0>] kthread+0xe6/0x120
+[<0>] ret_from_fork+0x1a3/0x270
+[<0>] ret_from_fork_asm+0x1a/0x30
+also waits: 541 plymouthd
+[<0>] ep_poll+0x462/0x550
+[<0>] do_epoll_wait+0x63/0xb0
+[<0>] __x64_sys_epoll_wait+0x70/0x120
+[<0>] do_syscall_64+0xc2/0x4a0
+[<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+== at 76.48 s: journald 710, state D, 5 ticks user, 48 kernel, flush: activating, free:     0
+[<0>] handle_reserve_ticket+0x15f/0x320
+[<0>] reserve_bytes+0x287/0x4b0
+[<0>] btrfs_reserve_data_bytes+0x1f/0xe0
+[<0>] btrfs_check_data_free_space+0x75/0x120
+[<0>] btrfs_page_mkwrite+0x117/0x7a0
+[<0>] do_page_mkwrite+0x53/0xc0
+[<0>] do_wp_page+0x10a/0x560
+[<0>] __handle_mm_fault+0x47c/0x6e0
+[<0>] handle_mm_fault+0x10d/0x370
+[<0>] do_user_addr_fault+0x2c7/0x850
+[<0>] exc_page_fault+0x90/0x1e0
+[<0>] asm_exc_page_fault+0x26/0x30
+/var/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/20b09386f2cc4084a3e7f1ed0ef3caab/system.journal
+== at 79.51 s: journald 710, state D, 5 ticks user, 50 kernel, flush: activating, free:     0
+[<0>] handle_reserve_ticket+0x15f/0x320
+[<0>] reserve_bytes+0x287/0x4b0
+[<0>] btrfs_reserve_data_bytes+0x1f/0xe0
+[<0>] btrfs_check_data_free_space+0x75/0x120
+[<0>] btrfs_page_mkwrite+0x117/0x7a0
+[<0>] do_page_mkwrite+0x53/0xc0
+[<0>] do_wp_page+0x10a/0x560
+[<0>] __handle_mm_fault+0x47c/0x6e0
+[<0>] handle_mm_fault+0x10d/0x370
+[<0>] do_user_addr_fault+0x2c7/0x850
+[<0>] exc_page_fault+0x90/0x1e0
+[<0>] asm_exc_page_fault+0x26/0x30
+/var/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/20b09386f2cc4084a3e7f1ed0ef3caab/system.journal
+also waits: 91 kworker/u16:4+events_unbound
+[<0>] btrfs_wait_ordered_extents+0x330/0x440
+[<0>] btrfs_wait_ordered_roots+0x16d/0x270
+[<0>] shrink_delalloc+0x153/0x2c0
+[<0>] flush_space+0x25c/0x300
+[<0>] do_async_reclaim_data_space+0x10f/0x1b0
+[<0>] btrfs_async_reclaim_data_space+0x19/0x30
+[<0>] process_one_work+0x1d6/0x3d0
+[<0>] worker_thread+0x1a6/0x310
+[<0>] kthread+0xe6/0x120
+[<0>] ret_from_fork+0x1a3/0x270
+[<0>] ret_from_fork_asm+0x1a/0x30
+== at 82.54 s: journald 710, state R, 5 ticks user, 52 kernel, flush: activating, free:     0
+[<0>] handle_reserve_ticket+0x15f/0x320
+[<0>] reserve_bytes+0x287/0x4b0
+[<0>] btrfs_reserve_data_bytes+0x1f/0xe0
+[<0>] btrfs_check_data_free_space+0x75/0x120
+[<0>] btrfs_page_mkwrite+0x117/0x7a0
+[<0>] do_page_mkwrite+0x53/0xc0
+[<0>] do_wp_page+0x10a/0x560
+[<0>] __handle_mm_fault+0x47c/0x6e0
+[<0>] handle_mm_fault+0x10d/0x370
+[<0>] do_user_addr_fault+0x2c7/0x850
+[<0>] exc_page_fault+0x90/0x1e0
+[<0>] asm_exc_page_fault+0x26/0x30
+/var/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/20b09386f2cc4084a3e7f1ed0ef3caab/system.journal
+== at 85.58 s: journald 710, state D, 5 ticks user, 54 kernel, flush: activating, free:     0
+[<0>] handle_reserve_ticket+0x15f/0x320
+[<0>] reserve_bytes+0x287/0x4b0
+[<0>] btrfs_reserve_data_bytes+0x1f/0xe0
+[<0>] btrfs_check_data_free_space+0x75/0x120
+[<0>] btrfs_page_mkwrite+0x117/0x7a0
+[<0>] do_page_mkwrite+0x53/0xc0
+[<0>] do_wp_page+0x10a/0x560
+[<0>] __handle_mm_fault+0x47c/0x6e0
+[<0>] handle_mm_fault+0x10d/0x370
+[<0>] do_user_addr_fault+0x2c7/0x850
+[<0>] exc_page_fault+0x90/0x1e0
+[<0>] asm_exc_page_fault+0x26/0x30
+/var/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/20b09386f2cc4084a3e7f1ed0ef3caab/system.journal
+also waits: 28 kworker/1:0+events
+[<0>] drm_atomic_helper_wait_for_vblanks.part.0+0x1ee/0x2b0
+[<0>] drm_atomic_helper_commit_tail+0xa8/0xc0
+[<0>] commit_tail+0xee/0x150
+[<0>] drm_atomic_helper_commit+0x158/0x1a0
+[<0>] drm_atomic_commit+0xb1/0xe0
+[<0>] drm_atomic_helper_dirtyfb+0x221/0x320
+[<0>] drm_fbdev_shmem_helper_fb_dirty+0x4d/0xd0
+[<0>] drm_fb_helper_fb_dirty+0x21c/0x430
+[<0>] process_one_work+0x1d6/0x3d0
+[<0>] worker_thread+0x1a6/0x310
+[<0>] kthread+0xe6/0x120
+[<0>] ret_from_fork+0x1a3/0x270
+[<0>] ret_from_fork_asm+0x1a/0x30
+== at 88.61 s: journald 710, state D, 5 ticks user, 56 kernel, flush: activating, free:     0
+[<0>] handle_reserve_ticket+0x15f/0x320
+[<0>] reserve_bytes+0x287/0x4b0
+[<0>] btrfs_reserve_data_bytes+0x1f/0xe0
+[<0>] btrfs_check_data_free_space+0x75/0x120
+[<0>] btrfs_page_mkwrite+0x117/0x7a0
+[<0>] do_page_mkwrite+0x53/0xc0
+[<0>] do_wp_page+0x10a/0x560
+[<0>] __handle_mm_fault+0x47c/0x6e0
+[<0>] handle_mm_fault+0x10d/0x370
+[<0>] do_user_addr_fault+0x2c7/0x850
+[<0>] exc_page_fault+0x90/0x1e0
+[<0>] asm_exc_page_fault+0x26/0x30
+/var/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/20b09386f2cc4084a3e7f1ed0ef3caab/system.journal
+== at 91.64 s: journald 710, state D, 5 ticks user, 58 kernel, flush: activating, free:     0
+[<0>] handle_reserve_ticket+0x15f/0x320
+[<0>] reserve_bytes+0x287/0x4b0
+[<0>] btrfs_reserve_data_bytes+0x1f/0xe0
+[<0>] btrfs_check_data_free_space+0x75/0x120
+[<0>] btrfs_page_mkwrite+0x117/0x7a0
+[<0>] do_page_mkwrite+0x53/0xc0
+[<0>] do_wp_page+0x10a/0x560
+[<0>] __handle_mm_fault+0x47c/0x6e0
+[<0>] handle_mm_fault+0x10d/0x370
+[<0>] do_user_addr_fault+0x2c7/0x850
+[<0>] exc_page_fault+0x90/0x1e0
+[<0>] asm_exc_page_fault+0x26/0x30
+/var/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/20b09386f2cc4084a3e7f1ed0ef3caab/system.journal
+== at 94.66 s: journald 710, state D, 5 ticks user, 60 kernel, flush: activating, free:     0
+[<0>] handle_reserve_ticket+0x15f/0x320
+[<0>] reserve_bytes+0x287/0x4b0
+[<0>] btrfs_reserve_data_bytes+0x1f/0xe0
+[<0>] btrfs_check_data_free_space+0x75/0x120
+[<0>] btrfs_page_mkwrite+0x117/0x7a0
+[<0>] do_page_mkwrite+0x53/0xc0
+[<0>] do_wp_page+0x10a/0x560
+[<0>] __handle_mm_fault+0x47c/0x6e0
+[<0>] handle_mm_fault+0x10d/0x370
+[<0>] do_user_addr_fault+0x2c7/0x850
+[<0>] exc_page_fault+0x90/0x1e0
+[<0>] asm_exc_page_fault+0x26/0x30
+/var/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/20b09386f2cc4084a3e7f1ed0ef3caab/system.journal
+== at 97.69 s: journald 710, state D, 5 ticks user, 62 kernel, flush: failed, free:     0
+[<0>] handle_reserve_ticket+0x15f/0x320
+[<0>] reserve_bytes+0x287/0x4b0
+[<0>] btrfs_reserve_data_bytes+0x1f/0xe0
+[<0>] btrfs_check_data_free_space+0x75/0x120
+[<0>] btrfs_page_mkwrite+0x117/0x7a0
+[<0>] do_page_mkwrite+0x53/0xc0
+[<0>] do_wp_page+0x10a/0x560
+[<0>] __handle_mm_fault+0x47c/0x6e0
+[<0>] handle_mm_fault+0x10d/0x370
+[<0>] do_user_addr_fault+0x2c7/0x850
+[<0>] exc_page_fault+0x90/0x1e0
+[<0>] asm_exc_page_fault+0x26/0x30
+/var/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/20b09386f2cc4084a3e7f1ed0ef3caab/system.journal
+== at 100.73 s: journald 710, state D, 5 ticks user, 63 kernel, flush: failed, free:     0
+[<0>] handle_reserve_ticket+0x15f/0x320
+[<0>] reserve_bytes+0x287/0x4b0
+[<0>] btrfs_reserve_data_bytes+0x1f/0xe0
+[<0>] btrfs_check_data_free_space+0x75/0x120
+[<0>] btrfs_page_mkwrite+0x117/0x7a0
+[<0>] do_page_mkwrite+0x53/0xc0
+[<0>] do_wp_page+0x10a/0x560
+[<0>] __handle_mm_fault+0x47c/0x6e0
+[<0>] handle_mm_fault+0x10d/0x370
+[<0>] do_user_addr_fault+0x2c7/0x850
+[<0>] exc_page_fault+0x90/0x1e0
+[<0>] asm_exc_page_fault+0x26/0x30
+/var/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/20b09386f2cc4084a3e7f1ed0ef3caab/system.journal
+also waits: 10 kworker/0:0+events
+[<0>] drm_atomic_helper_wait_for_vblanks.part.0+0x1ee/0x2b0
+[<0>] drm_atomic_helper_commit_tail+0xa8/0xc0
+[<0>] commit_tail+0xee/0x150
+[<0>] drm_atomic_helper_commit+0x158/0x1a0
+[<0>] drm_atomic_commit+0xb1/0xe0
+[<0>] drm_atomic_helper_dirtyfb+0x221/0x320
+[<0>] drm_fbdev_shmem_helper_fb_dirty+0x4d/0xd0
+[<0>] drm_fb_helper_fb_dirty+0x21c/0x430
+[<0>] process_one_work+0x1d6/0x3d0
+[<0>] worker_thread+0x1a6/0x310
+[<0>] kthread+0xe6/0x120
+[<0>] ret_from_fork+0x1a3/0x270
+[<0>] ret_from_fork_asm+0x1a/0x30
+also waits: 2024 rpm-ostree
+[<0>] folio_wait_bit_common+0x161/0x3a0
+[<0>] filemap_update_page+0x354/0x360
+[<0>] filemap_get_pages+0x3dc/0x4a0
+[<0>] filemap_read+0x129/0x4a0
+[<0>] do_iter_readv_writev+0x219/0x2f0
+[<0>] vfs_iter_read+0xf7/0x170
+[<0>] backing_file_read_iter+0x1ac/0x240
+[<0>] ovl_read_iter+0x9a/0xb0 [overlay]
+[<0>] vfs_read+0x34d/0x490
+[<0>] ksys_read+0x7b/0x110
+[<0>] do_syscall_64+0xc2/0x4a0
+[<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+also waits: 2026 rpm-ostree
+[<0>] folio_wait_bit_common+0x161/0x3a0
+[<0>] filemap_fault+0x9db/0xd20
+[<0>] __do_fault+0x34/0x160
+[<0>] do_fault+0x96/0x380
+[<0>] __handle_mm_fault+0x47c/0x6e0
+[<0>] handle_mm_fault+0x10d/0x370
+[<0>] do_user_addr_fault+0x2c7/0x850
+[<0>] exc_page_fault+0x90/0x1e0
+[<0>] asm_exc_page_fault+0x26/0x30
+== at 103.83 s: journald 710, state D, 5 ticks user, 64 kernel, flush: failed, free:     0
+[<0>] handle_reserve_ticket+0x15f/0x320
+[<0>] reserve_bytes+0x287/0x4b0
+[<0>] btrfs_reserve_data_bytes+0x1f/0xe0
+[<0>] btrfs_check_data_free_space+0x75/0x120
+[<0>] btrfs_page_mkwrite+0x117/0x7a0
+[<0>] do_page_mkwrite+0x53/0xc0
+[<0>] do_wp_page+0x10a/0x560
+[<0>] __handle_mm_fault+0x47c/0x6e0
+[<0>] handle_mm_fault+0x10d/0x370
+[<0>] do_user_addr_fault+0x2c7/0x850
+[<0>] exc_page_fault+0x90/0x1e0
+[<0>] asm_exc_page_fault+0x26/0x30
+/var/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/20b09386f2cc4084a3e7f1ed0ef3caab/system.journal
+also waits: 15 kworker/u16:1+events_unbound
+== at 106.88 s: journald 710, state D, 6 ticks user, 65 kernel, flush: failed, free:     0
+[<0>] handle_reserve_ticket+0x15f/0x320
+[<0>] reserve_bytes+0x287/0x4b0
+[<0>] btrfs_reserve_data_bytes+0x1f/0xe0
+[<0>] btrfs_check_data_free_space+0x75/0x120
+[<0>] btrfs_page_mkwrite+0x117/0x7a0
+[<0>] do_page_mkwrite+0x53/0xc0
+[<0>] do_wp_page+0x10a/0x560
+[<0>] __handle_mm_fault+0x47c/0x6e0
+[<0>] handle_mm_fault+0x10d/0x370
+[<0>] do_user_addr_fault+0x2c7/0x850
+[<0>] exc_page_fault+0x90/0x1e0
+[<0>] asm_exc_page_fault+0x26/0x30
+/var/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/20b09386f2cc4084a3e7f1ed0ef3caab/system.journal
+== at 109.91 s: journald 710, state D, 6 ticks user, 67 kernel, flush: failed, free:     0
+[<0>] handle_reserve_ticket+0x15f/0x320
+[<0>] reserve_bytes+0x287/0x4b0
+[<0>] btrfs_reserve_data_bytes+0x1f/0xe0
+[<0>] btrfs_check_data_free_space+0x75/0x120
+[<0>] btrfs_page_mkwrite+0x117/0x7a0
+[<0>] do_page_mkwrite+0x53/0xc0
+[<0>] do_wp_page+0x10a/0x560
+[<0>] __handle_mm_fault+0x47c/0x6e0
+[<0>] handle_mm_fault+0x10d/0x370
+[<0>] do_user_addr_fault+0x2c7/0x850
+[<0>] exc_page_fault+0x90/0x1e0
+[<0>] asm_exc_page_fault+0x26/0x30
+/var/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/20b09386f2cc4084a3e7f1ed0ef3caab/system.journal
+also waits: 92 kworker/u16:5+events_unbound
+[<0>] btrfs_btree_wait_writeback_range+0x11c/0x1d0
+[<0>] __btrfs_wait_marked_extents+0xc0/0x100
+[<0>] btrfs_write_and_wait_transaction+0xa9/0x120
+[<0>] btrfs_commit_transaction+0x5b8/0xee0
+[<0>] flush_space+0xb6/0x300
+[<0>] do_async_reclaim_data_space+0x10f/0x1b0
+[<0>] btrfs_async_reclaim_data_space+0x19/0x30
+[<0>] process_one_work+0x1d6/0x3d0
+[<0>] worker_thread+0x1a6/0x310
+[<0>] kthread+0xe6/0x120
+[<0>] ret_from_fork+0x1a3/0x270
+[<0>] ret_from_fork_asm+0x1a/0x30
+== at 112.95 s: journald 710, state D, 6 ticks user, 69 kernel, flush: failed, free:     0
+[<0>] handle_reserve_ticket+0x15f/0x320
+[<0>] reserve_bytes+0x287/0x4b0
+[<0>] btrfs_reserve_data_bytes+0x1f/0xe0
+[<0>] btrfs_check_data_free_space+0x75/0x120
+[<0>] btrfs_page_mkwrite+0x117/0x7a0
+[<0>] do_page_mkwrite+0x53/0xc0
+[<0>] do_wp_page+0x10a/0x560
+[<0>] __handle_mm_fault+0x47c/0x6e0
+[<0>] handle_mm_fault+0x10d/0x370
+[<0>] do_user_addr_fault+0x2c7/0x850
+[<0>] exc_page_fault+0x90/0x1e0
+[<0>] asm_exc_page_fault+0x26/0x30
+/var/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/20b09386f2cc4084a3e7f1ed0ef3caab/system.journal
+also waits: 15 kworker/u16:1+events_unbound
+== at 115.98 s: journald 710, state D, 6 ticks user, 71 kernel, flush: failed, free:     0
+[<0>] handle_reserve_ticket+0x15f/0x320
+[<0>] reserve_bytes+0x287/0x4b0
+[<0>] btrfs_reserve_data_bytes+0x1f/0xe0
+[<0>] btrfs_check_data_free_space+0x75/0x120
+[<0>] btrfs_page_mkwrite+0x117/0x7a0
+[<0>] do_page_mkwrite+0x53/0xc0
+[<0>] do_wp_page+0x10a/0x560
+[<0>] __handle_mm_fault+0x47c/0x6e0
+[<0>] handle_mm_fault+0x10d/0x370
+[<0>] do_user_addr_fault+0x2c7/0x850
+[<0>] exc_page_fault+0x90/0x1e0
+[<0>] asm_exc_page_fault+0x26/0x30
+/var/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/20b09386f2cc4084a3e7f1ed0ef3caab/system.journal
+== at 119.01 s: journald 710, state D, 6 ticks user, 73 kernel, flush: failed, free:     0
+[<0>] handle_reserve_ticket+0x15f/0x320
+[<0>] reserve_bytes+0x287/0x4b0
+[<0>] btrfs_reserve_data_bytes+0x1f/0xe0
+[<0>] btrfs_check_data_free_space+0x75/0x120
+[<0>] btrfs_page_mkwrite+0x117/0x7a0
+[<0>] do_page_mkwrite+0x53/0xc0
+[<0>] do_wp_page+0x10a/0x560
+[<0>] __handle_mm_fault+0x47c/0x6e0
+[<0>] handle_mm_fault+0x10d/0x370
+[<0>] do_user_addr_fault+0x2c7/0x850
+[<0>] exc_page_fault+0x90/0x1e0
+[<0>] asm_exc_page_fault+0x26/0x30
+/var/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/20b09386f2cc4084a3e7f1ed0ef3caab/system.journal
+also waits: 15 kworker/u16:1+events_unbound
+[<0>] btrfs_btree_wait_writeback_range+0x11c/0x1d0
+[<0>] __btrfs_wait_marked_extents+0xc0/0x100
+[<0>] btrfs_write_and_wait_transaction+0xa9/0x120
+[<0>] btrfs_commit_transaction+0x5b8/0xee0
+[<0>] flush_space+0xb6/0x300
+[<0>] do_async_reclaim_data_space+0x10f/0x1b0
+[<0>] btrfs_async_reclaim_data_space+0x19/0x30
+[<0>] process_one_work+0x1d6/0x3d0
+[<0>] worker_thread+0x1a6/0x310
+[<0>] kthread+0xe6/0x120
+[<0>] ret_from_fork+0x1a3/0x270
+[<0>] ret_from_fork_asm+0x1a/0x30
+== at 122.05 s: journald 710, state D, 6 ticks user, 75 kernel, flush: failed, free:     0
+[<0>] handle_reserve_ticket+0x15f/0x320
+[<0>] reserve_bytes+0x287/0x4b0
+[<0>] btrfs_reserve_data_bytes+0x1f/0xe0
+[<0>] btrfs_check_data_free_space+0x75/0x120
+[<0>] btrfs_page_mkwrite+0x117/0x7a0
+[<0>] do_page_mkwrite+0x53/0xc0
+[<0>] do_wp_page+0x10a/0x560
+[<0>] __handle_mm_fault+0x47c/0x6e0
+[<0>] handle_mm_fault+0x10d/0x370
+[<0>] do_user_addr_fault+0x2c7/0x850
+[<0>] exc_page_fault+0x90/0x1e0
+[<0>] asm_exc_page_fault+0x26/0x30
+/var/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/20b09386f2cc4084a3e7f1ed0ef3caab/system.journal
+also waits: 15 kworker/u16:1+events_unbound
+also waits: 49 kworker/u16:2-btrfs-flush_delalloc
+[<0>] worker_thread+0xa2/0x310
+[<0>] kthread+0xe6/0x120
+[<0>] ret_from_fork+0x1a3/0x270
+[<0>] ret_from_fork_asm+0x1a/0x30
+== at 125.09 s: journald 710, state D, 6 ticks user, 77 kernel, flush: failed, free:     0
+[<0>] handle_reserve_ticket+0x15f/0x320
+[<0>] reserve_bytes+0x287/0x4b0
+[<0>] btrfs_reserve_data_bytes+0x1f/0xe0
+[<0>] btrfs_check_data_free_space+0x75/0x120
+[<0>] btrfs_page_mkwrite+0x117/0x7a0
+[<0>] do_page_mkwrite+0x53/0xc0
+[<0>] do_wp_page+0x10a/0x560
+[<0>] __handle_mm_fault+0x47c/0x6e0
+[<0>] handle_mm_fault+0x10d/0x370
+[<0>] do_user_addr_fault+0x2c7/0x850
+[<0>] exc_page_fault+0x90/0x1e0
+[<0>] asm_exc_page_fault+0x26/0x30
+/var/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/20b09386f2cc4084a3e7f1ed0ef3caab/system.journal
+== at 128.12 s: journald 710, state D, 6 ticks user, 79 kernel, flush: failed, free:     0
+[<0>] handle_reserve_ticket+0x15f/0x320
+[<0>] reserve_bytes+0x287/0x4b0
+[<0>] btrfs_reserve_data_bytes+0x1f/0xe0
+[<0>] btrfs_check_data_free_space+0x75/0x120
+[<0>] btrfs_page_mkwrite+0x117/0x7a0
+[<0>] do_page_mkwrite+0x53/0xc0
+[<0>] do_wp_page+0x10a/0x560
+[<0>] __handle_mm_fault+0x47c/0x6e0
+[<0>] handle_mm_fault+0x10d/0x370
+[<0>] do_user_addr_fault+0x2c7/0x850
+[<0>] exc_page_fault+0x90/0x1e0
+[<0>] asm_exc_page_fault+0x26/0x30
+/var/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/20b09386f2cc4084a3e7f1ed0ef3caab/system.journal
+== at 131.15 s: journald 710, state D, 6 ticks user, 80 kernel, flush: failed, free:     0
+[<0>] handle_reserve_ticket+0x15f/0x320
+[<0>] reserve_bytes+0x287/0x4b0
+[<0>] btrfs_reserve_data_bytes+0x1f/0xe0
+[<0>] btrfs_check_data_free_space+0x75/0x120
+[<0>] btrfs_page_mkwrite+0x117/0x7a0
+[<0>] do_page_mkwrite+0x53/0xc0
+[<0>] do_wp_page+0x10a/0x560
+[<0>] __handle_mm_fault+0x47c/0x6e0
+[<0>] handle_mm_fault+0x10d/0x370
+[<0>] do_user_addr_fault+0x2c7/0x850
+[<0>] exc_page_fault+0x90/0x1e0
+[<0>] asm_exc_page_fault+0x26/0x30
+/var/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/20b09386f2cc4084a3e7f1ed0ef3caab/system.journal
+also waits: 15 kworker/u16:1+events_unbound
+[<0>] barrier_all_devices+0x136/0x1b0
+[<0>] write_all_supers+0x43b/0x580
+[<0>] btrfs_commit_transaction+0x5ca/0xee0
+[<0>] flush_space+0xb6/0x300
+[<0>] do_async_reclaim_data_space+0x10f/0x1b0
+[<0>] btrfs_async_reclaim_data_space+0x19/0x30
+[<0>] process_one_work+0x1d6/0x3d0
+[<0>] worker_thread+0x1a6/0x310
+[<0>] kthread+0xe6/0x120
+[<0>] ret_from_fork+0x1a3/0x270
+[<0>] ret_from_fork_asm+0x1a/0x30
+== at 134.18 s: journald 710, state D, 6 ticks user, 82 kernel, flush: failed, free:     0
+[<0>] handle_reserve_ticket+0x15f/0x320
+[<0>] reserve_bytes+0x287/0x4b0
+[<0>] btrfs_reserve_data_bytes+0x1f/0xe0
+[<0>] btrfs_check_data_free_space+0x75/0x120
+[<0>] btrfs_page_mkwrite+0x117/0x7a0
+[<0>] do_page_mkwrite+0x53/0xc0
+[<0>] do_wp_page+0x10a/0x560
+[<0>] __handle_mm_fault+0x47c/0x6e0
+[<0>] handle_mm_fault+0x10d/0x370
+[<0>] do_user_addr_fault+0x2c7/0x850
+[<0>] exc_page_fault+0x90/0x1e0
+[<0>] asm_exc_page_fault+0x26/0x30
+/var/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/20b09386f2cc4084a3e7f1ed0ef3caab/system.journal
+== at 137.22 s: journald 710, state D, 6 ticks user, 84 kernel, flush: failed, free:     0
+[<0>] handle_reserve_ticket+0x15f/0x320
+[<0>] reserve_bytes+0x287/0x4b0
+[<0>] btrfs_reserve_data_bytes+0x1f/0xe0
+[<0>] btrfs_check_data_free_space+0x75/0x120
+[<0>] btrfs_page_mkwrite+0x117/0x7a0
+[<0>] do_page_mkwrite+0x53/0xc0
+[<0>] do_wp_page+0x10a/0x560
+[<0>] __handle_mm_fault+0x47c/0x6e0
+[<0>] handle_mm_fault+0x10d/0x370
+[<0>] do_user_addr_fault+0x2c7/0x850
+[<0>] exc_page_fault+0x90/0x1e0
+[<0>] asm_exc_page_fault+0x26/0x30
+/var/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/20b09386f2cc4084a3e7f1ed0ef3caab/system.journal
+also waits: 15 kworker/u16:1+events_unbound
+[<0>] btrfs_btree_wait_writeback_range+0x11c/0x1d0
+[<0>] __btrfs_wait_marked_extents+0xc0/0x100
+[<0>] btrfs_write_and_wait_transaction+0xa9/0x120
+[<0>] btrfs_commit_transaction+0x5b8/0xee0
+[<0>] flush_space+0xb6/0x300
+[<0>] do_async_reclaim_data_space+0x10f/0x1b0
+[<0>] btrfs_async_reclaim_data_space+0x19/0x30
+[<0>] process_one_work+0x1d6/0x3d0
+[<0>] worker_thread+0x1a6/0x310
+[<0>] kthread+0xe6/0x120
+[<0>] ret_from_fork+0x1a3/0x270
+[<0>] ret_from_fork_asm+0x1a/0x30
+== at 140.25 s: journald 710, state D, 6 ticks user, 86 kernel, flush: failed, free:     0
+[<0>] handle_reserve_ticket+0x15f/0x320
+[<0>] reserve_bytes+0x287/0x4b0
+[<0>] btrfs_reserve_data_bytes+0x1f/0xe0
+[<0>] btrfs_check_data_free_space+0x75/0x120
+[<0>] btrfs_page_mkwrite+0x117/0x7a0
+[<0>] do_page_mkwrite+0x53/0xc0
+[<0>] do_wp_page+0x10a/0x560
+[<0>] __handle_mm_fault+0x47c/0x6e0
+[<0>] handle_mm_fault+0x10d/0x370
+[<0>] do_user_addr_fault+0x2c7/0x850
+[<0>] exc_page_fault+0x90/0x1e0
+[<0>] asm_exc_page_fault+0x26/0x30
+/var/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/20b09386f2cc4084a3e7f1ed0ef3caab/system.journal
+also waits: 93 kworker/u16:6-btrfs-endio-meta
+[<0>] worker_thread+0xa2/0x310
+[<0>] kthread+0xe6/0x120
+[<0>] ret_from_fork+0x1a3/0x270
+[<0>] ret_from_fork_asm+0x1a/0x30
++++ FAILED: round 1: with no free block the login screen opens
+● plasmalogin.service - Plasma Login Manager
+     Loaded: loaded (/usr/lib/systemd/system/plasmalogin.service; enabled; preset: enabled)
+    Drop-In: /usr/lib/systemd/system/service.d
+             └─10-timeout-abort.conf
+     Active: active (running) since Tue 2026-12-22 20:28:23 UTC; 5min ago
+ Invocation: 2a02d58362fd4cd2a11e1e76ea329aa8
+       Docs: man:plasmalogin(1)
+             man:plasmalogin.conf(5)
+    Process: 2567 ExecStartPre=udevadm settle --timeout=10 (code=exited, status=0/SUCCESS)
+   Main PID: 2568 (plasmalogin)
+      Tasks: 2 (limit: 6748)
+     Memory: 3.3M (peak: 3.4M)
+        CPU: 36ms
+     CGroup: /system.slice/plasmalogin.service
+             └─2568 /usr/bin/plasmalogin
+--- what waits in the kernel
+     90     446 D    -                              [kworker/u16:3+events_unbound]
+    710     440 Ds   -                              /usr/lib/systemd/systemd-journald
+710 systemd-journal
+[<0>] handle_reserve_ticket+0x15f/0x320
+[<0>] reserve_bytes+0x287/0x4b0
+[<0>] btrfs_reserve_data_bytes+0x1f/0xe0
+[<0>] btrfs_check_data_free_space+0x75/0x120
+[<0>] btrfs_page_mkwrite+0x117/0x7a0
+[<0>] do_page_mkwrite+0x53/0xc0
+[<0>] do_wp_page+0x10a/0x560
+[<0>] __handle_mm_fault+0x47c/0x6e0
+[<0>] handle_mm_fault+0x10d/0x370
+[<0>] do_user_addr_fault+0x2c7/0x850
+[<0>] exc_page_fault+0x90/0x1e0
+[<0>] asm_exc_page_fault+0x26/0x30
+90 kworker/u16:3+events_unbound
+710 systemd-journal
+[<0>] handle_reserve_ticket+0x15f/0x320
+[<0>] reserve_bytes+0x287/0x4b0
+[<0>] btrfs_reserve_data_bytes+0x1f/0xe0
+[<0>] btrfs_check_data_free_space+0x75/0x120
+[<0>] btrfs_page_mkwrite+0x117/0x7a0
+[<0>] do_page_mkwrite+0x53/0xc0
+[<0>] do_wp_page+0x10a/0x560
+[<0>] __handle_mm_fault+0x47c/0x6e0
+[<0>] handle_mm_fault+0x10d/0x370
+[<0>] do_user_addr_fault+0x2c7/0x850
+[<0>] exc_page_fault+0x90/0x1e0
+[<0>] asm_exc_page_fault+0x26/0x30
+    PID ELAPSED STAT WCHAN                          COMMAND
+Journal file /var/log/journal/70c85123625245a2949bd49b49189314/system@00000000000000000000000000000000-0000000000000000-0000000000000000.journal corrupted, ignoring file.
+No coredumps found.
+-- Notice: 1 systemd-coredump@.service unit is running, output may be incomplete.
+/var/lib/plasmalogin:
+total 0
+drwxr-x---. 1 plasmalogin plasmalogin  38 Dec 22 20:25 .
+drwxr-xr-x. 1 root        root        822 Dec 22 20:22 ..
+drwxr-xr-x. 1 plasmalogin plasmalogin 446 Dec 22 20:25 .cache
+drwx------. 1 plasmalogin plasmalogin 242 Dec 22 20:25 .config
+drwx------. 1 plasmalogin plasmalogin  20 Dec 22 20:25 .local
+
+/var/lib/plasmalogin/.cache:
+total 22360
+drwxr-xr-x. 1 plasmalogin plasmalogin      446 Dec 22 20:25 .
+drwxr-x---. 1 plasmalogin plasmalogin       38 Dec 22 20:25 ..
+drwxr-xr-x. 1 plasmalogin plasmalogin       16 Dec 22 20:25 glow
+-rw-------. 1 plasmalogin plasmalogin     9460 Dec 22 20:25 ksvg-elements
+-rw-r--r--. 1 plasmalogin plasmalogin   509818 Dec 22 20:25 ksycoca6_en-POSIX_94ydzULRsOzf6dHFqV2mppqcp68=
+drwxr-xr-x. 1 plasmalogin plasmalogin       16 Dec 22 20:25 kwin
+-rw-r--r--. 1 plasmalogin plasmalogin  5488744 Dec 22 20:28 kwinsession.kcache
+drwx------. 1 plasmalogin plasmalogin      342 Dec 22 20:25 mesa_shader_cache
+drwxr-xr-x. 1 plasmalogin plasmalogin       98 Dec 22 20:25 plasma-keyboard
+drwxr-xr-x. 1 plasmalogin plasmalogin      154 Dec 22 20:25 plasma-login-greeter
+drwxr-xr-x. 1 plasmalogin plasmalogin       98 Dec 22 20:25 plasma-login-wallpaper
+-rw-r--r--. 1 plasmalogin plasmalogin 16875624 Dec 22 20:25 plasma_theme_Vapor.kcache
+drwxr-xr-x. 1 plasmalogin plasmalogin        0 Dec 22 20:25 qtshadercache-x86_64-little_endian-lp64
+---------------------- /var/lib/plasmalogin/.cache/glow
+---------------C------ /var/lib/plasmalogin/.cache/kwinsession.kcache
+---------------C------ /var/lib/plasmalogin/.cache/mesa_shader_cache
+---------------C------ /var/lib/plasmalogin/.cache/ksycoca6_en-POSIX_94ydzULRsOzf6dHFqV2mppqcp68=
+---------------C------ /var/lib/plasmalogin/.cache/kwin
+---------------C------ /var/lib/plasmalogin/.cache/plasma-login-wallpaper
+---------------C------ /var/lib/plasmalogin/.cache/plasma-login-greeter
+---------------C------ /var/lib/plasmalogin/.cache/plasma-keyboard
+---------------C------ /var/lib/plasmalogin/.cache/qtshadercache-x86_64-little_endian-lp64
+---------------C------ /var/lib/plasmalogin/.cache/plasma_theme_Vapor.kcache
+---------------C------ /var/lib/plasmalogin/.cache/ksvg-elements
+--- its journal
+Journal file /var/log/journal/70c85123625245a2949bd49b49189314/system@00000000000000000000000000000000-0000000000000000-0000000000000000.journal corrupted, ignoring file.
+-- No entries --
++++ ok: round 2: with room the login screen opens
++++ ok: /var is full but for 389120 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 36 s, the end of the first login screen 0 s, filling the disk and the start of the second 6 s
++++ ok: round 2: with no free block the login screen opens
++++ ok: round 3: with room the login screen opens
++++ ok: /var is full but for 761856 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 36 s, the end of the first login screen 0 s, filling the disk and the start of the second 6 s
++++ ok: round 3: with no free block the login screen opens
++++ ok: round 4: with room the login screen opens
++++ ok: /var is full but for 643072 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 36 s, the end of the first login screen 0 s, filling the disk and the start of the second 5 s
++++ ok: round 4: with no free block the login screen opens
++++ ok: round 5: with room the login screen opens
++++ ok: /var is full but for 163840 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 36 s, the end of the first login screen 0 s, filling the disk and the start of the second 6 s
++++ ok: round 5: with no free block the login screen opens
++++ ok: round 6: with room the login screen opens
++++ ok: /var is full but for 659456 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 36 s, the end of the first login screen 0 s, filling the disk and the start of the second 6 s
++++ ok: round 6: with no free block the login screen opens
++++ ok: round 7: with room the login screen opens
++++ ok: /var is full but for 831488 bytes
++++ FAILED: free on /var while the screen comes up: 10407936 bytes
+the restart took 36 s, the end of the first login screen 0 s, filling the disk and the start of the second 7 s
++++ ok: round 7: with no free block the login screen opens
++++ ok: round 8: with room the login screen opens
++++ ok: /var is full but for 4005888 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 51 s, the end of the first login screen 0 s, filling the disk and the start of the second 6 s
++++ ok: round 8: with no free block the login screen opens
++++ ok: round 9: with room the login screen opens
++++ ok: /var is full but for 770048 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 51 s, the end of the first login screen 0 s, filling the disk and the start of the second 5 s
++++ ok: round 9: with no free block the login screen opens
++++ ok: round 10: with room the login screen opens
++++ ok: /var is full but for 659456 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 130 s, the end of the first login screen 0 s, filling the disk and the start of the second 36 s
+Startup finished in 1.049s (kernel) + 3.455s (initrd) + 1min 38.296s (userspace) = 1min 42.801s
+graphical.target reached after 1min 37.971s in userspace.
+1min 30.144s systemd-journal-flush.service
+      4.790s sys-devices-platform-MSFT0101:00-tpm-tpm0.device
+      4.790s dev-tpm0.device
+      4.631s dev-ttyS3.device
+      4.631s sys-devices-platform-serial8250-serial8250:0-serial8250:0.3-tty-ttyS3.device
+      4.519s dev-disk-by\x2ddiskseq-3.device
+      4.519s dev-cdrom.device
+      4.519s dev-disk-by\x2dpath-pci\x2d0000:00:1f.2\x2data\x2d3.0.device
+      4.519s dev-disk-by\x2did-ata\x2dQEMU_DVD\x2dROM_QM00005.device
+      4.519s dev-disk-by\x2dpath-pci\x2d0000:00:1f.2\x2data\x2d3.device
+      4.519s sys-devices-pci0000:00-0000:00:1f.2-ata3-host2-target2:0:0-2:0:0:0-block-sr0.device
+      4.519s dev-sr0.device
+bootc-update-ca-trust.service        loaded failed failed Regenerate CA certificate trust store
+bootc-update-crypto-policies.service loaded failed failed Regenerate crypto-policies backend configuration
+systemd-journal-flush.service        loaded failed failed Flush Journal to Persistent Storage
+systemd-random-seed.service          loaded failed failed Load/Save OS Random Seed
+systemd-update-utmp.service          loaded failed failed Record System Boot/Shutdown in UTMP
+tgos-verity-migrate.service          loaded failed failed TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)
+JOB  UNIT                         TYPE STATE
+3033 user@966.service             stop running
+3032 user-runtime-dir@966.service stop waiting
+
+2 jobs listed.
+--- what waited or gave up
+--- the journal service, every three seconds
+== at 6.60 s: journald 714, state R, 1 ticks user, 1 kernel, flush: inactive, free:     0
+[<0>] ep_poll+0x462/0x550
+[<0>] do_epoll_wait+0x63/0xb0
+[<0>] __x64_sys_epoll_wait+0x70/0x120
+[<0>] do_syscall_64+0xc2/0x4a0
+[<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+/run/log/journal/70c85123625245a2949bd49b49189314/system.journal
+also waits: 34 kworker/2:0+events
+[<0>] synchronize_rcu_normal+0x25d/0x270
+[<0>] key_garbage_collector+0x1af/0x430
+[<0>] process_one_work+0x1d6/0x3d0
+[<0>] worker_thread+0x1a6/0x310
+[<0>] kthread+0xe6/0x120
+[<0>] ret_from_fork+0x1a3/0x270
+[<0>] ret_from_fork_asm+0x1a/0x30
+also waits: 67 kworker/1:1+events
+[<0>] drm_crtc_wait_one_vblank+0x137/0x260
+[<0>] drm_client_modeset_wait_for_vblank+0x5b/0x70
+[<0>] drm_fb_helper_fb_dirty+0x1c0/0x430
+[<0>] process_one_work+0x1d6/0x3d0
+[<0>] worker_thread+0x1a6/0x310
+[<0>] kthread+0xe6/0x120
+[<0>] ret_from_fork+0x1a3/0x270
+[<0>] ret_from_fork_asm+0x1a/0x30
+also waits: 720 tgos-disk-healt
+[<0>] read_extent_buffer_pages+0x47/0x60
+[<0>] btrfs_read_extent_buffer+0x6f/0x1c0
+[<0>] read_block_for_search+0x20c/0x3f0
+[<0>] btrfs_search_slot+0x3fa/0x1240
+[<0>] btrfs_lookup_dir_item+0x8e/0xf0
+[<0>] btrfs_lookup_dentry+0x122/0x5b0
+[<0>] btrfs_lookup+0x16/0x30
+[<0>] __lookup_slow+0x6c/0x140
+[<0>] lookup_slow+0x39/0x60
+[<0>] path_lookupat+0x186/0x2f0
+[<0>] filename_lookup+0x129/0x230
+[<0>] vfs_path_lookup+0x58/0x90
+[<0>] ovl_verify_lowerdata+0x2c6/0x410 [overlay]
+[<0>] ovl_open+0x4c/0x140 [overlay]
+[<0>] do_dentry_open+0x13d/0x490
+[<0>] vfs_open+0x30/0xf0
+[<0>] do_open+0x179/0x470
+[<0>] path_openat+0x10a/0x2a0
+[<0>] do_file_open+0x117/0x1d0
+[<0>] do_sys_openat2+0x7d/0xe0
+[<0>] __x64_sys_openat+0x61/0xa0
+[<0>] do_syscall_64+0xc2/0x4a0
+[<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+also waits: 722 systemd-tmpfile
+[<0>] read_extent_buffer_pages+0x47/0x60
+[<0>] btrfs_read_extent_buffer+0x6f/0x1c0
+[<0>] read_block_for_search+0x20c/0x3f0
+[<0>] btrfs_search_slot+0x3fa/0x1240
+[<0>] btrfs_lookup_dir_item+0x8e/0xf0
+[<0>] btrfs_lookup_dentry+0x122/0x5b0
+[<0>] btrfs_lookup+0x16/0x30
+[<0>] __lookup_slow+0x6c/0x140
+[<0>] lookup_slow+0x39/0x60
+[<0>] path_lookupat+0x186/0x2f0
+[<0>] filename_lookup+0x129/0x230
+[<0>] vfs_path_lookup+0x58/0x90
+[<0>] ovl_verify_lowerdata+0x2c6/0x410 [overlay]
+[<0>] ovl_open+0x4c/0x140 [overlay]
+[<0>] do_dentry_open+0x13d/0x490
+[<0>] vfs_open+0x30/0xf0
+[<0>] do_open+0x179/0x470
+[<0>] path_openat+0x10a/0x2a0
+[<0>] do_file_open+0x117/0x1d0
+[<0>] do_sys_openat2+0x7d/0xe0
+[<0>] __x64_sys_openat+0x61/0xa0
+[<0>] do_syscall_64+0xc2/0x4a0
+[<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+== at 9.72 s: journald 714, state D, 1 ticks user, 3 kernel, flush: activating, free:     0
+[<0>] handle_reserve_ticket+0x15f/0x320
+[<0>] reserve_bytes+0x287/0x4b0
+[<0>] btrfs_reserve_data_bytes+0x1f/0xe0
+[<0>] btrfs_check_data_free_space+0x75/0x120
+[<0>] btrfs_page_mkwrite+0x117/0x7a0
+[<0>] do_page_mkwrite+0x53/0xc0
+[<0>] do_wp_page+0x10a/0x560
+[<0>] __handle_mm_fault+0x47c/0x6e0
+[<0>] handle_mm_fault+0x10d/0x370
+[<0>] do_user_addr_fault+0x2c7/0x850
+[<0>] exc_page_fault+0x90/0x1e0
+[<0>] asm_exc_page_fault+0x26/0x30
+/var/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/4ea0ebca20ba494ab6e6745f6375ffd4/system.journal
+[43 more looks like the last one are left out]
++++ FAILED: round 10: with no free block the login screen opens
+● plasmalogin.service - Plasma Login Manager
+     Loaded: loaded (/usr/lib/systemd/system/plasmalogin.service; enabled; preset: enabled)
+    Drop-In: /usr/lib/systemd/system/service.d
+             └─10-timeout-abort.conf
+     Active: active (running) since Tue 2026-12-22 20:54:30 UTC; 5min ago
+ Invocation: 78f588d1fe5145f8ae8b7fb3356ec2c9
+       Docs: man:plasmalogin(1)
+             man:plasmalogin.conf(5)
+    Process: 2479 ExecStartPre=udevadm settle --timeout=10 (code=exited, status=0/SUCCESS)
+   Main PID: 2480 (plasmalogin)
+      Tasks: 2 (limit: 6748)
+     Memory: 3.3M (peak: 3.9M)
+        CPU: 36ms
+     CGroup: /system.slice/plasmalogin.service
+             └─2480 /usr/bin/plasmalogin
+--- what waits in the kernel
+     49     434 D    -                              [kworker/u16:2+events_unbound]
+    714     428 Ds   -                              /usr/lib/systemd/systemd-journald
+714 systemd-journal
+[<0>] handle_reserve_ticket+0x15f/0x320
+[<0>] reserve_bytes+0x287/0x4b0
+[<0>] btrfs_reserve_data_bytes+0x1f/0xe0
+[<0>] btrfs_check_data_free_space+0x75/0x120
+[<0>] btrfs_page_mkwrite+0x117/0x7a0
+[<0>] do_page_mkwrite+0x53/0xc0
+[<0>] do_wp_page+0x10a/0x560
+[<0>] __handle_mm_fault+0x47c/0x6e0
+[<0>] handle_mm_fault+0x10d/0x370
+[<0>] do_user_addr_fault+0x2c7/0x850
+[<0>] exc_page_fault+0x90/0x1e0
+[<0>] asm_exc_page_fault+0x26/0x30
+714 systemd-journal
+[<0>] handle_reserve_ticket+0x15f/0x320
+[<0>] reserve_bytes+0x287/0x4b0
+[<0>] btrfs_reserve_data_bytes+0x1f/0xe0
+[<0>] btrfs_check_data_free_space+0x75/0x120
+[<0>] btrfs_page_mkwrite+0x117/0x7a0
+[<0>] do_page_mkwrite+0x53/0xc0
+[<0>] do_wp_page+0x10a/0x560
+[<0>] __handle_mm_fault+0x47c/0x6e0
+[<0>] handle_mm_fault+0x10d/0x370
+[<0>] do_user_addr_fault+0x2c7/0x850
+[<0>] exc_page_fault+0x90/0x1e0
+[<0>] asm_exc_page_fault+0x26/0x30
+    PID ELAPSED STAT WCHAN                          COMMAND
+No coredumps found.
+-- Notice: 1 systemd-coredump@.service unit is running, output may be incomplete.
+/var/lib/plasmalogin:
+total 0
+drwxr-x---. 1 plasmalogin plasmalogin  38 Dec 22 20:25 .
+drwxr-xr-x. 1 root        root        822 Dec 22 20:22 ..
+drwxr-xr-x. 1 plasmalogin plasmalogin 446 Dec 22 20:51 .cache
+drwx------. 1 plasmalogin plasmalogin 242 Dec 22 20:54 .config
+drwx------. 1 plasmalogin plasmalogin  20 Dec 22 20:25 .local
+
+/var/lib/plasmalogin/.cache:
+total 22360
+drwxr-xr-x. 1 plasmalogin plasmalogin      446 Dec 22 20:51 .
+drwxr-x---. 1 plasmalogin plasmalogin       38 Dec 22 20:25 ..
+drwxr-xr-x. 1 plasmalogin plasmalogin       16 Dec 22 20:25 glow
+-rw-------. 1 plasmalogin plasmalogin     9657 Dec 22 20:36 ksvg-elements
+-rw-r--r--. 1 plasmalogin plasmalogin   509818 Dec 22 20:25 ksycoca6_en-POSIX_94ydzULRsOzf6dHFqV2mppqcp68=
+drwxr-xr-x. 1 plasmalogin plasmalogin       16 Dec 22 20:25 kwin
+-rw-r--r--. 1 plasmalogin plasmalogin  5488744 Dec 22 20:54 kwinsession.kcache
+drwx------. 1 plasmalogin plasmalogin      342 Dec 22 20:25 mesa_shader_cache
+drwxr-xr-x. 1 plasmalogin plasmalogin       98 Dec 22 20:25 plasma-keyboard
+drwxr-xr-x. 1 plasmalogin plasmalogin      154 Dec 22 20:25 plasma-login-greeter
+drwxr-xr-x. 1 plasmalogin plasmalogin       98 Dec 22 20:25 plasma-login-wallpaper
+-rw-r--r--. 1 plasmalogin plasmalogin 16875624 Dec 22 20:51 plasma_theme_Vapor.kcache
+drwxr-xr-x. 1 plasmalogin plasmalogin        0 Dec 22 20:25 qtshadercache-x86_64-little_endian-lp64
+---------------------- /var/lib/plasmalogin/.cache/glow
+---------------C------ /var/lib/plasmalogin/.cache/kwinsession.kcache
+---------------C------ /var/lib/plasmalogin/.cache/mesa_shader_cache
+---------------C------ /var/lib/plasmalogin/.cache/ksycoca6_en-POSIX_94ydzULRsOzf6dHFqV2mppqcp68=
+---------------C------ /var/lib/plasmalogin/.cache/kwin
+---------------C------ /var/lib/plasmalogin/.cache/plasma-login-wallpaper
+---------------C------ /var/lib/plasmalogin/.cache/plasma-login-greeter
+---------------C------ /var/lib/plasmalogin/.cache/plasma-keyboard
+---------------C------ /var/lib/plasmalogin/.cache/qtshadercache-x86_64-little_endian-lp64
+---------------C------ /var/lib/plasmalogin/.cache/ksvg-elements
+---------------C------ /var/lib/plasmalogin/.cache/plasma_theme_Vapor.kcache
+--- its journal
+-- No entries --
++++ ok: round 11: with room the login screen opens
++++ ok: /var is full but for 159744 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 51 s, the end of the first login screen 0 s, filling the disk and the start of the second 5 s
++++ ok: round 11: with no free block the login screen opens
++++ ok: round 12: with room the login screen opens
++++ ok: /var is full but for 753664 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 132 s, the end of the first login screen 0 s, filling the disk and the start of the second 42 s
+Startup finished in 1.100s (kernel) + 3.487s (initrd) + 1min 38.577s (userspace) = 1min 43.165s
+graphical.target reached after 1min 38.245s in userspace.
+1min 30.176s systemd-journal-flush.service
+      5.003s plasmalogin.service
+      4.865s dev-tpm0.device
+      4.864s sys-devices-platform-MSFT0101:00-tpm-tpm0.device
+      4.711s dev-disk-by\x2ddiskseq-3.device
+      4.711s dev-disk-by\x2dpath-pci\x2d0000:00:1f.2\x2data\x2d3.0.device
+      4.711s sys-devices-pci0000:00-0000:00:1f.2-ata3-host2-target2:0:0-2:0:0:0-block-sr0.device
+      4.711s dev-disk-by\x2dpath-pci\x2d0000:00:1f.2\x2data\x2d3.device
+      4.711s dev-disk-by\x2did-ata\x2dQEMU_DVD\x2dROM_QM00005.device
+      4.711s dev-sr0.device
+      4.711s dev-cdrom.device
+      4.539s dev-ttyS3.device
+bootc-update-ca-trust.service        loaded failed failed Regenerate CA certificate trust store
+bootc-update-crypto-policies.service loaded failed failed Regenerate crypto-policies backend configuration
+systemd-journal-flush.service        loaded failed failed Flush Journal to Persistent Storage
+systemd-random-seed.service          loaded failed failed Load/Save OS Random Seed
+systemd-update-utmp.service          loaded failed failed Record System Boot/Shutdown in UTMP
+tgos-verity-migrate.service          loaded failed failed TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)
+JOB  UNIT                         TYPE STATE
+2908 user-runtime-dir@966.service stop waiting
+2909 user@966.service             stop running
+
+2 jobs listed.
+--- what waited or gave up
+--- the journal service, every three seconds
+== at 6.71 s: journald 706, state S, 1 ticks user, 1 kernel, flush: inactive, free:     0
+[<0>] ep_poll+0x462/0x550
+[<0>] do_epoll_wait+0x63/0xb0
+[<0>] __x64_sys_epoll_wait+0x70/0x120
+[<0>] do_syscall_64+0xc2/0x4a0
+[<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+/run/log/journal/70c85123625245a2949bd49b49189314/system.journal
+also waits: 714 systemd-tmpfile
+== at 9.86 s: journald 706, state D, 2 ticks user, 3 kernel, flush: activating, free:     0
+[<0>] handle_reserve_ticket+0x15f/0x320
+[<0>] reserve_bytes+0x287/0x4b0
+[<0>] btrfs_reserve_data_bytes+0x1f/0xe0
+[<0>] btrfs_check_data_free_space+0x75/0x120
+[<0>] btrfs_page_mkwrite+0x117/0x7a0
+[<0>] do_page_mkwrite+0x53/0xc0
+[<0>] do_wp_page+0x10a/0x560
+[<0>] __handle_mm_fault+0x47c/0x6e0
+[<0>] handle_mm_fault+0x10d/0x370
+[<0>] do_user_addr_fault+0x2c7/0x850
+[<0>] exc_page_fault+0x90/0x1e0
+[<0>] asm_exc_page_fault+0x26/0x30
+/var/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/70c85123625245a2949bd49b49189314/system.journal
+/run/log/journal/2528e0a479814591ae663d00b4b1e0b7/system.journal
+also waits: 44 rcu_tasks_kthread
+[<0>] rcu_tasks_kthread+0xaf/0xd0
+[<0>] kthread+0xe6/0x120
+[<0>] ret_from_fork+0x1a3/0x270
+[<0>] ret_from_fork_asm+0x1a/0x30
+also waits: 91 kworker/u16:4+events_unbound
+[<0>] barrier_all_devices+0x136/0x1b0
+[<0>] write_all_supers+0x43b/0x580
+[<0>] btrfs_commit_transaction+0x5ca/0xee0
+[<0>] flush_space+0xb6/0x300
+[<0>] do_async_reclaim_data_space+0x10f/0x1b0
+[<0>] btrfs_async_reclaim_data_space+0x19/0x30
+[<0>] process_one_work+0x1d6/0x3d0
+[<0>] worker_thread+0x1a6/0x310
+[<0>] kthread+0xe6/0x120
+[<0>] ret_from_fork+0x1a3/0x270
+[<0>] ret_from_fork_asm+0x1a/0x30
+also waits: 919 input-remapper-
+[<0>] anon_pipe_read+0x3ba/0x570
+[<0>] vfs_read+0x3e5/0x490
+[<0>] ksys_read+0xcf/0x110
+[<0>] do_syscall_64+0xc2/0x4a0
+[<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+[43 more looks like the last one are left out]
++++ FAILED: round 12: with no free block the login screen opens
+● plasmalogin.service - Plasma Login Manager
+     Loaded: loaded (/usr/lib/systemd/system/plasmalogin.service; enabled; preset: enabled)
+    Drop-In: /usr/lib/systemd/system/service.d
+             └─10-timeout-abort.conf
+     Active: active (running) since Tue 2026-12-22 21:06:09 UTC; 5min ago
+ Invocation: d114a565ebbe4df286d9e851558ab2a3
+       Docs: man:plasmalogin(1)
+             man:plasmalogin.conf(5)
+    Process: 2546 ExecStartPre=udevadm settle --timeout=10 (code=exited, status=0/SUCCESS)
+   Main PID: 2561 (plasmalogin)
+      Tasks: 2 (limit: 6748)
+     Memory: 3.3M (peak: 3.9M)
+        CPU: 41ms
+     CGroup: /system.slice/plasmalogin.service
+             └─2561 /usr/bin/plasmalogin
+--- what waits in the kernel
+     93     440 D    -                              [kworker/u16:6+events_unbound]
+    706     434 Ds   -                              /usr/lib/systemd/systemd-journald
+706 systemd-journal
+[<0>] handle_reserve_ticket+0x15f/0x320
+[<0>] reserve_bytes+0x287/0x4b0
+[<0>] btrfs_reserve_data_bytes+0x1f/0xe0
+[<0>] btrfs_check_data_free_space+0x75/0x120
+[<0>] btrfs_page_mkwrite+0x117/0x7a0
+[<0>] do_page_mkwrite+0x53/0xc0
+[<0>] do_wp_page+0x10a/0x560
+[<0>] __handle_mm_fault+0x47c/0x6e0
+[<0>] handle_mm_fault+0x10d/0x370
+[<0>] do_user_addr_fault+0x2c7/0x850
+[<0>] exc_page_fault+0x90/0x1e0
+[<0>] asm_exc_page_fault+0x26/0x30
+93 kworker/u16:6+events_unbound
+706 systemd-journal
+[<0>] handle_reserve_ticket+0x15f/0x320
+[<0>] reserve_bytes+0x287/0x4b0
+[<0>] btrfs_reserve_data_bytes+0x1f/0xe0
+[<0>] btrfs_check_data_free_space+0x75/0x120
+[<0>] btrfs_page_mkwrite+0x117/0x7a0
+[<0>] do_page_mkwrite+0x53/0xc0
+[<0>] do_wp_page+0x10a/0x560
+[<0>] __handle_mm_fault+0x47c/0x6e0
+[<0>] handle_mm_fault+0x10d/0x370
+[<0>] do_user_addr_fault+0x2c7/0x850
+[<0>] exc_page_fault+0x90/0x1e0
+[<0>] asm_exc_page_fault+0x26/0x30
+    PID ELAPSED STAT WCHAN                          COMMAND
+Tue 2026-12-22 21:00:28 UTC 2132 966 966 SIGABRT none /usr/lib/systemd/systemd -
+-- Notice: 1 systemd-coredump@.service unit is running, output may be incomplete.
+/var/lib/plasmalogin:
+total 0
+drwxr-x---. 1 plasmalogin plasmalogin  38 Dec 22 20:25 .
+drwxr-xr-x. 1 root        root        822 Dec 22 20:22 ..
+drwxr-xr-x. 1 plasmalogin plasmalogin 446 Dec 22 21:03 .cache
+drwx------. 1 plasmalogin plasmalogin 242 Dec 22 20:54 .config
+drwx------. 1 plasmalogin plasmalogin  20 Dec 22 20:25 .local
+
+/var/lib/plasmalogin/.cache:
+total 22360
+drwxr-xr-x. 1 plasmalogin plasmalogin      446 Dec 22 21:03 .
+drwxr-x---. 1 plasmalogin plasmalogin       38 Dec 22 20:25 ..
+drwxr-xr-x. 1 plasmalogin plasmalogin       16 Dec 22 20:25 glow
+-rw-------. 1 plasmalogin plasmalogin     9657 Dec 22 20:36 ksvg-elements
+-rw-r--r--. 1 plasmalogin plasmalogin   509818 Dec 22 20:25 ksycoca6_en-POSIX_94ydzULRsOzf6dHFqV2mppqcp68=
+drwxr-xr-x. 1 plasmalogin plasmalogin       16 Dec 22 20:25 kwin
+-rw-r--r--. 1 plasmalogin plasmalogin  5488744 Dec 22 21:05 kwinsession.kcache
+drwx------. 1 plasmalogin plasmalogin      342 Dec 22 20:25 mesa_shader_cache
+drwxr-xr-x. 1 plasmalogin plasmalogin       98 Dec 22 20:25 plasma-keyboard
+drwxr-xr-x. 1 plasmalogin plasmalogin      154 Dec 22 20:25 plasma-login-greeter
+drwxr-xr-x. 1 plasmalogin plasmalogin       98 Dec 22 20:25 plasma-login-wallpaper
+-rw-r--r--. 1 plasmalogin plasmalogin 16875624 Dec 22 21:03 plasma_theme_Vapor.kcache
+drwxr-xr-x. 1 plasmalogin plasmalogin        0 Dec 22 20:25 qtshadercache-x86_64-little_endian-lp64
+---------------------- /var/lib/plasmalogin/.cache/glow
+---------------C------ /var/lib/plasmalogin/.cache/kwinsession.kcache
+---------------C------ /var/lib/plasmalogin/.cache/mesa_shader_cache
+---------------C------ /var/lib/plasmalogin/.cache/ksycoca6_en-POSIX_94ydzULRsOzf6dHFqV2mppqcp68=
+---------------C------ /var/lib/plasmalogin/.cache/kwin
+---------------C------ /var/lib/plasmalogin/.cache/plasma-login-wallpaper
+---------------C------ /var/lib/plasmalogin/.cache/plasma-login-greeter
+---------------C------ /var/lib/plasmalogin/.cache/plasma-keyboard
+---------------C------ /var/lib/plasmalogin/.cache/qtshadercache-x86_64-little_endian-lp64
+---------------C------ /var/lib/plasmalogin/.cache/ksvg-elements
+---------------C------ /var/lib/plasmalogin/.cache/plasma_theme_Vapor.kcache
+--- its journal
+-- No entries --
++++ ok: round 13: with room the login screen opens
++++ ok: /var is full but for 143360 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 51 s, the end of the first login screen 0 s, filling the disk and the start of the second 5 s
++++ ok: round 13: with no free block the login screen opens
++++ ok: round 14: with room the login screen opens
++++ ok: /var is full but for 749568 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 51 s, the end of the first login screen 0 s, filling the disk and the start of the second 6 s
++++ ok: round 14: with no free block the login screen opens
++++ ok: round 15: with room the login screen opens
++++ ok: /var is full but for 729088 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 51 s, the end of the first login screen 0 s, filling the disk and the start of the second 5 s
++++ ok: round 15: with no free block the login screen opens
++++ ok: round 16: with room the login screen opens
++++ ok: /var is full but for 557056 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 51 s, the end of the first login screen 0 s, filling the disk and the start of the second 5 s
++++ ok: round 16: with no free block the login screen opens
++++ ok: round 17: with room the login screen opens
++++ ok: /var is full but for 716800 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 51 s, the end of the first login screen 0 s, filling the disk and the start of the second 6 s
++++ ok: round 17: with no free block the login screen opens
++++ ok: round 18: with room the login screen opens
++++ ok: /var is full but for 700416 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 51 s, the end of the first login screen 0 s, filling the disk and the start of the second 5 s
++++ ok: round 18: with no free block the login screen opens
++++ ok: round 19: with room the login screen opens
++++ ok: /var is full but for 671744 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 51 s, the end of the first login screen 0 s, filling the disk and the start of the second 5 s
++++ ok: round 19: with no free block the login screen opens
++++ ok: round 20: with room the login screen opens
++++ ok: /var is full but for 696320 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 47 s, the end of the first login screen 0 s, filling the disk and the start of the second 6 s
++++ ok: round 20: with no free block the login screen opens
++++ ok: round 21: with room the login screen opens
++++ ok: /var is full but for 1687552 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 51 s, the end of the first login screen 0 s, filling the disk and the start of the second 5 s
++++ ok: round 21: with no free block the login screen opens
++++ ok: round 22: with room the login screen opens
++++ ok: /var is full but for 700416 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 51 s, the end of the first login screen 0 s, filling the disk and the start of the second 5 s
++++ ok: round 22: with no free block the login screen opens
++++ ok: round 23: with room the login screen opens
++++ ok: /var is full but for 651264 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 51 s, the end of the first login screen 0 s, filling the disk and the start of the second 5 s
++++ ok: round 23: with no free block the login screen opens
++++ ok: round 24: with room the login screen opens
++++ ok: /var is full but for 679936 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 51 s, the end of the first login screen 0 s, filling the disk and the start of the second 5 s
++++ ok: round 24: with no free block the login screen opens
++++ ok: round 25: with room the login screen opens
++++ ok: /var is full but for 671744 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 51 s, the end of the first login screen 0 s, filling the disk and the start of the second 5 s
++++ ok: round 25: with no free block the login screen opens
+RESULT: FAIL (96 checks passed, 4 failed)

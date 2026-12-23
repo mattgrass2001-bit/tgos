@@ -42,6 +42,9 @@ unauthenticated result 5.
    touch the Windows partitions. Never restart the PC, and never close a program that you did not start: only the maintainer
    restarts it, by hand or by starting the restart tests (`HANDOFF-restart-tests.md`). Never run a test that loads a refused
    kernel module (N-08a) except right before a restart: the kernel keeps the module's name in its measurement list until then.
+   **Every command there that could hold more than about 200 MB runs through `tools/capped.sh`**, all work together stays within
+   8 GB, and nothing heavy starts while a game runs: on 2026-12-22 a script without a limit took 27 GB and froze a game
+   ([docs/build-and-test.md](docs/build-and-test.md#commands-on-the-pc-itself), KI-326).
 6. **Signing keys, accounts, money and anything sent in the project's name are the maintainer's.** No script and no AI tool reads,
    copies or uses the update-signing keys, types a password, creates an account, buys anything, or files a report with another
    project or a vendor. The one exception is the publishing workflow on GitHub, which holds a signing key as a secret. Throwaway

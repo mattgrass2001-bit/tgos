@@ -1,0 +1,21 @@
+to-the-other-edition-with-an-update-pending: cases 2.10. VIRTUAL. 2026-12-23 08:55:36Z, seed 1798015377, 31cf7889298775e935df306252eeefcc15e4b1ee
+uupd.service: exit 0
++++ ok: the update "before-next" is loaded (+before-next | *before | 0.1.10)
+Updates come from registry.tgos.lab:5000/tgos:edge-desktop and must be signed with TGOS's key.
+layers already present: 190; layers needed: 68 (1.6 GB)
+Deploying...done (50 seconds)
+Pruned images: 0 (layers: 0, objsize: 6.0 kB)
+Queued for next boot: ostree-image-signed:docker://registry.tgos.lab:5000/tgos:edge-desktop
+  Version: 45.20261221-tgos.0.1.10
+  Digest: sha256:8af88a2ebe8dfb9499ff34b80a9e7334f31ff39b873f18634f4bd7f49466d258
+Restart the computer now.
++++ ok: the desktop edition: no service is started again and again
+the desktop edition: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the desktop edition (boot menu: *older | before; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:8af88a2ebe8dfb9499ff34b80a9e7334f31ff39b873f18634f4bd7f49466d258 greenboot_next_deployment_id=sha256:8af88a2ebe8dfb9499ff34b80a9e7334f31ff39b873f18634f4bd7f49466d258 boot_counter=4)
++++ ok: with the NVIDIA edition that ran to go back to (*older | before)
++++ ok: tgos status: exit 3
+exit 0
++++ ok: and its updates arrive: no service is started again and again
+and its updates arrive: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: and its updates arrive (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:effea1fbeabac649695ce2ef29d50204f5977fcb8b0bd3f0c3d762403a9b251f greenboot_next_deployment_id=sha256:effea1fbeabac649695ce2ef29d50204f5977fcb8b0bd3f0c3d762403a9b251f boot_counter=4)
+RESULT: PASS (7 checks passed, 0 failed)

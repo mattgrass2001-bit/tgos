@@ -1,0 +1,6 @@
+a-device-after-the-check: cases 7.7. VIRTUAL. 2026-12-23 06:31:30Z, seed 1798006280, c56ea44bae8d6dece3d0f4408210164148bc3f4b
++++ ok: tgos status: exit 3
++++ ok: one more PCI device: 0000:01:00.0
++++ ok: the new device is behind the IOMMU (DMA)
++++ ok: tgos status: exit 3
+RESULT: PASS (4 checks passed, 0 failed)
