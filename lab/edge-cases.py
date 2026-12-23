@@ -2912,7 +2912,7 @@ sudo udevadm control --reload; sudo systemd-run -q --unit=lab-phone /usr/bin/pyt
     screen(v, "unlock-sessions", "Class=user LockedHint=no")
     check({"changed disk 2": "usb-storage"}, "once the screen is unlocked the other disk works")
 
-    # The program dies, once and for good, and is switched off.
+    # The program dies, once and again and again, and is switched off. Nothing but an unlocked screen lets anything in (D-371).
     def elsewhere(port: int, says: str) -> None:
         v.qmp("device_del", id="soundcard")
         wait(4)
@@ -2927,11 +2927,15 @@ sudo udevadm control --reload; sudo systemd-run -q --unit=lab-phone /usr/bin/pyt
     elsewhere(5, "locked again, the sound card at another port waits")
     v.r.check(sorted(v.out(dies + stands).split()) == ["ActiveState=active", "NRestarts=1"], "the program dies, and systemd starts it again")
     check({"sound card": ""}, "and the sound card still waits")
-    said = v.out(dies * 6 + f"systemctl is-failed {service}; systemctl show tgos-devices-release.service -p Result").split()
-    v.r.check(said == ["failed", "Result=success"], f"it dies again and again, and systemd gives up: {said}")
-    check({"sound card": "snd-usb-audio"}, "then whatever waits is let in")
-    v.out(f"sudo systemctl reset-failed {service}; sudo systemctl start {service}; for i in $(seq 60); do journalctl -b -S -90s -u {service} --no-pager -o cat | tail -1 | grep -q 'New devices wait' && break; sleep 2; done")
-    elsewhere(7, "started again, after its minute, the sound card at a third port waits")
+    said = v.out(dies * 6 + f"for i in $(seq 40); do systemctl -q is-active {service} && break; sleep 1; done; " + stands).split()
+    v.r.check("ActiveState=active" in said and int(next(w for w in said if w.startswith("NRestarts=")).partition("=")[2]) > 4, f"it dies again and again, and systemd still starts it again: {said}")
+    check({"sound card": ""}, "with the screen locked the sound card waits through all of it")
+    v.out(dies)
+    screen(v, "unlock-sessions", "Class=user LockedHint=no")
+    wait(35)                                                                      # by now systemd waits up to half a minute before it starts the program again
+    check({"sound card": "snd-usb-audio"}, "it dies once more, and the screen is unlocked: the sound card is let in")
+    screen(v, "lock-sessions", "Class=user LockedHint=yes")
+    elsewhere(7, "locked again, the sound card at a third port waits")
     v.out(f"sudo systemctl mask --now {service} 2>&1; true")
     check({"sound card": "snd-usb-audio"}, "the help's way to switch it off lets it in at once")
     v.out(f"sudo systemctl unmask {service}; sudo systemctl start {service} 2>/dev/null; true")

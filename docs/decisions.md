@@ -248,6 +248,8 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-305](#d-305) | TGOS asks what the address names before an update, and downloads nothing that it would remove again | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-306](#d-306) | `wpa_supplicant` and `avahi-daemon`, which read what strangers send, keep only the rights they use | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-320](#d-320) | Only `tgos-verity-migrate` switches fs-verity on; the programs that load an update do not any more, so a restart or Ctrl+C may stop them at any moment | accepted for 0.9; VIRTUAL (E-620) | 2026-12-23 |
+| [D-371](#d-371) | The program that holds new devices back at a locked PC is never given up, and after a failure only an open screen lets them in | accepted for the version after 0.1.10, changes [D-273](#d-273), point 5; UNIT, **[UNTESTED]** in a VM | 2026-12-23 |
+| [D-372](#d-372) | The PC's way to sleep does not wait until new devices are held back | accepted for the version after 0.1.10, a limit of [D-273](#d-273) | 2026-12-23 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 | [D-226](#d-226) | 0.1.9 is released with the slow minutes of its first start (fs-verity for every file); the development PC's first start says whether `stable` may move | accepted | 2026-12-22 |
 | [D-230](#d-230) | The build has bootupd write its record of the boot loader again when the base's record does not name the GRUB and shim that the base carries, so that the newer GRUB reaches PCs | accepted, for the version after 0.1.9 | 2026-12-22 |
@@ -1862,7 +1864,8 @@ Open decisions that only the maintainer can take are not recorded here until the
   and asks the kernel's capabilities again with `EVIOCGBIT`; a mismatch closes it. A button press, a d-pad press (a hat code
   with the range -1..1), or an axis moved by at least a twentieth of its range (and at least twice its fuzz and its flat
   zone) from the last position that counted is activity; releases, autorepeat and jitter are not, and hat codes with a wider
-  range (trackpads, analog triggers and sensors of some drivers) are measured like any axis. On activity it calls
+  range (trackpads, analog triggers and sensors of some drivers) are measured like any axis. The first report of an axis that
+  stood at 0 when the device was opened only says where it rests (since E-725, [KI-413](known-issues.md)). On activity it calls
   `org.freedesktop.ScreenSaver.SimulateUserActivity` on the session bus with `/usr/bin/busctl`, at most once every 5 s, and
   once more at the end of those 5 s if there was activity in between. In Plasma 6.8 KWin serves that interface, and the call
   restarts every idle detector of the session through `input()->simulateUserActivity()`, the call KWin's plugin makes
@@ -7010,7 +7013,9 @@ does (2026-12-22)**
   4. Go by the Wi-Fi's name, or by a sign-in page (captive portal). Hotels with a password have such pages too, but the PC finds out only after it is connected, and the page's operator decides what the PC sees.
 - **Consequences:** at a home whose Wi-Fi has no password, other devices do not find games and programs of the PC until the PC's owner sets the network's zone ([how](when-something-goes-wrong.md)). Connections that the PC makes itself, and so online games, are not touched. If the script fails, the
   network works with the usual zone, and the journal says why. A Wi-Fi with one password for all guests keeps the usual zone.
-- **Evidence:** E-389, [record](../evidence/fixes/open-wifi/README.md), `tests/test_open_wifi.py`, the VM case `a-wifi-network-without-a-password`.
+- **Later (E-725):** when `firewalld` gives no answer, because it starts again or is off for now, the script reads the usual zone in its file and tells NetworkManager all the same, which gives the zone out when `firewalld` is back. One moment stays: when the PC goes from such a network to another one on
+  the same card while the script is still busy, the other one can get `public` until the next connection. Nothing is opened by that. A repair needs two more questions and a step back at each connection, and nobody has seen that NetworkManager lets the script go on then.
+- **Evidence:** E-389, E-725, [record](../evidence/fixes/open-wifi/README.md), `tests/test_open_wifi.py`, the VM case `a-wifi-network-without-a-password`.
 
 ### D-263
 
@@ -7284,8 +7289,8 @@ does (2026-12-22)**
   1. While nobody is logged in at the PC's own screen or that screen is locked, no driver and no program gets a new USB device. When somebody unlocks the PC the device works, without a question.
   2. HID devices (keyboards, mice, security keys) and hubs work at once. They are bound to the kernel's driver for them by name, and HID devices get the plain driver, not the one for their model, until the PC is unlocked.
   3. A device that was there before, at the same port and with the same description and serial number, goes on. A PC wakes up at the lock screen, and what lost its power in the sleep has to come back.
-  4. Nothing waits in the first minute after a start.
-  5. When the program dies, it starts again and what waited still waits. Only when it fails for good is everything let in.
+  4. Nothing waits in the first minute after a start. A sleep counts as a part of that minute (E-724).
+  5. When the program dies, it starts again and what waited still waits, however often that happens. Only an open screen lets everything in then (changed by [D-371](#d-371); until E-724 five new starts in two minutes were enough).
   6. Each part of a device is let in once, so what an administrator or a rule of `udev`'s switches off stays off.
   7. It is on for everybody, with one line in the [help](when-something-goes-wrong.md) that switches it off.
 - **Rejected alternatives and why:**
@@ -7296,7 +7301,8 @@ does (2026-12-22)**
   5. Switched off by default, as in GNOME. Nobody who needs it would know that it is there. With the screen open nothing changes.
 - **Consequences:** a headset, a stick, a printer or an Xbox controller that is plugged in at the lock screen works a moment later, after the unlocking. PCs at whose screen nobody logs in have to switch it off to use a new device. A small service runs on every PC; it sleeps until a device comes or `logind` says something,
   and looks at the screen every 30 seconds.
-- **Evidence:** E-552, [record](../evidence/fixes/usb-while-locked/README.md), `tests/test_devices_while_locked.py`, the VM case `a-usb-device-waits-until-the-pc-is-unlocked`.
+- **Limits:** when the PC falls asleep in the moment in which it is locked, the sleep can come before the switches are closed. What is plugged in during that sleep can have a driver at the wake-up until the program looks, and loses it then ([D-372](#d-372)). The same holds for [D-274](#d-274) to [D-276](#d-276).
+- **Evidence:** E-552, E-724, [record](../evidence/fixes/usb-while-locked/README.md), `tests/test_devices_while_locked.py`, the VM case `a-usb-device-waits-until-the-pc-is-unlocked`.
 
 ### D-274
 
@@ -7332,6 +7338,7 @@ does (2026-12-22)**
   2. To leave FireWire out of the image. Some people have an audio interface or a camera with it.
   3. PC Card slots (`pcmcia`). A PC that starts TGOS with Secure Boot has none that we know of. ExpressCard is PCI Express or USB, so it is covered.
 - **Consequences:** a new SD card that is put in while the PC is locked is there a moment after the unlocking.
+- **Limits:** a disk at an eSATA socket, or in a bay for bare SATA disks, is not held back. The kernel reads its partition table as before, and nothing mounts it ([D-271](#d-271)). Its bus (`scsi`) has the same switch, but USB disks and the PC's own hang there too, so it needs a way of its own to know what was there before. It is in the [roadmap](roadmap.md).
 - **Evidence:** E-554, [record](../evidence/fixes/cards-while-locked/README.md), `tests/test_devices_while_locked.py`, the VM case `a-new-sd-card-waits-until-the-pc-is-unlocked`.
 
 ### D-276
@@ -7447,7 +7454,7 @@ does (2026-12-22)**
   in the person's name ([KI-349](known-issues.md)).
 - **Decision:**
   1. At the unlocking `tgos-devices-while-locked` looks for devices at USB that have a key for text (a letter, a digit or a sign), and that were not at the PC while it was unlocked. Their names go into a file in `/run`.
-  2. A desktop message for the person at the screen names them, and says to pull out what they did not plug in. It stays until it is closed. Each unlocking is told of once.
+  2. A desktop message for the person at the screen names them, and says to pull out what they did not plug in. It stays until it is closed. Each unlocking is told of once. Quotation marks in a name are shown as simple ones, so that a device cannot end its own and go on in TGOS's words (E-725).
   3. A keyboard that was there before is not named, also not at another port: the ports of a dock can change.
 - **Rejected:** (1) The keyboard works only after a click. Whoever puts a laptop into its dock while it is locked would find the keyboard there dead, every time. (2) A message for each new keyboard, also with the screen open: the person has just plugged it in. (3) A list of trusted keyboards that outlives a start: a copy of one of them would then never be named, and
   the list would say which devices a person has had.
@@ -7541,6 +7548,43 @@ does (2026-12-22)**
   - A person who has ostree delete a damaged file and fetch it again (`ostree fsck --delete`, then `ostree pull`) gets it back without fs-verity into a version that has its mark, and a protected start cannot read it until
     the next update's walk (read in the source; D-214 says it of a full disk only, and it is so on every disk now). TGOS tells nobody to do that.
 - **Evidence:** [evidence/fixes/update-stopped](../evidence/fixes/update-stopped/README.md) (E-620, VIRTUAL); `tests/test_verity_migrate.py` and `tests/test_stop_an_update_lab.py` (UNIT). No real PC has run it.
+
+### D-371
+
+**The program that holds new devices back at a locked PC is never given up, and after a failure only an open screen lets them in (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-724). It changes [D-273](#d-273), point 5. UNIT, with a real systemd 255 in namespaces; **[UNTESTED]** in a VM, on a PC, and with the base's systemd 262.
+- **Context:** D-273 let everything in when the program had failed five times in two minutes, because a person at an open PC has to be able to use it. So whoever could make the program fail opened a locked PC. A device could: one byte that is no UTF-8 in a name was enough ([KI-412](known-issues.md)). That way is closed, and nobody can say that it was the last one.
+- **Decision:**
+  1. After each end of the program, a crash too, systemd runs `tgos-devices-while-locked release` (`ExecStopPost=`). It lets in what waits when the screen is open, and does nothing when it is not.
+  2. systemd starts the program again for as long as it takes (`StartLimitIntervalSec=0`), after a wait that grows to 30 seconds (`RestartSteps=8`, `RestartMaxDelaySec=30`). `tgos-devices-release.service` is gone.
+  3. At a stop systemd's signal is for the program alone (`KillMode=mixed`). It went to its helpers too, and in 5 of 40 shutdowns of a locked PC ended the `systemctl` that the program asks whether the PC shuts down. Everything was let in then.
+  4. A stop by an administrator lets everything in, also while the PC is locked, as before. So does `systemctl mask --now`.
+  5. systemd itself must have no reason to stop the program, because that looks like a stop by an administrator. So the program says that it is up before it looks at any device: systemd stops one that is not up after 90 seconds, and slow devices can hold the first look up for longer. From then on the watchdog kills it when it
+     hangs, and that counts as a failure. And when memory runs out and the kernel ends one of the program's helpers, systemd leaves the program alone (`OOMPolicy=continue`; that the default, `stop`, would stop it is from knowledge of systemd, not tried).
+- **Nobody is locked out for good:** a keyboard or mouse that the program had let in before it failed goes on. While every start fails, a new one is dead at the lock screen, and so is one that lost its power in a sleep and comes back. When the reason is gone, a new start follows within half a minute, and the keyboard works. If the reason stays, a restart of the PC helps: the kernel's switches are open at a start,
+  and the program holds nothing back in the first minute.
+- **Rejected alternatives and why:**
+  1. Everything is let in after more failures, or after a longer time. Whoever makes the program fail can wait.
+  2. Only HID devices are let in when it fails. That is the program's own work, piece by piece; a second program for it could fail for the same reason.
+  3. `tgos-devices-release.service` waits for the unlocking. It would be a second unit that has to be stopped when the first one starts again, and the first one would still be given up.
+- **Price:** while every start fails, what waits comes up to half a minute after an unlocking. When the screen is locked again after that, or was open when the program failed, nothing is held back until a start gets as far as closing the switches, and what was plugged in until then counts as known (UNIT). A program that always fails is started about twice a minute, and `systemctl` shows it as "activating", never as "failed"; the journal has a line for each. When an administrator stops or masks the unit of a locked PC in the pause between two starts, systemd does not run `release`, and what waits goes on waiting, also after the
+  unlocking, until the PC restarts (seen for a stop, UNIT). `sudo /usr/libexec/tgos/tgos-devices-while-locked release` with the screen open lets it in.
+- **Evidence:** E-724, [record](../evidence/fixes/locked-pc-moments/README.md), `tests/test_devices_while_locked.py`, the end of the VM case `a-usb-device-waits-until-the-pc-is-unlocked` (not run since the change).
+
+### D-372
+
+**The PC's way to sleep does not wait until new devices are held back (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10. A limit of [D-273](#d-273) to [D-276](#d-276). THEORETICAL: read in the program, not seen on a PC or in a VM.
+- **Context:** when somebody closes the lid of an open PC, Plasma locks the screen and the PC falls asleep. The program hears of the locking at the same time, asks `loginctl` and `pgrep`, and then closes the kernel's switches. On a slow PC the sleep can come first. What is plugged in during that sleep then gets its driver at the wake-up, and the kernel reads the
+  partition table of a disk, before the program looks and takes the driver away.
+- **Decision:** the limit stays, and is named here and in the [release criteria](release-criteria-0.9.md), 12.4.
+- **Rejected alternatives and why:**
+  1. A delay lock of `logind` (`Inhibit`, "sleep", "delay"), which the program gives back when the switches are closed. A lock lives as long as a file that `logind` hands over on the bus, which the program cannot take with the base's command line tools. It needs a D-Bus library or a second process that lives beside it, the signal `PrepareForSleep`, a new lock after each
+     wake-up, and an answer to a lock that is refused. All of that would run on every PC's way to sleep, and it cannot be judged without a VM that sleeps.
+  2. `systemd-inhibit` around the whole program. The lock would never be given back, so each sleep would come five seconds later.
+- **What would change it:** a PC or a VM on which a new device keeps a driver for a moment after such a sleep. The VM cases do not look for that yet.
 
 ### D-225
 

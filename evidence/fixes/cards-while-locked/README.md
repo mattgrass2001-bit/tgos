@@ -29,7 +29,7 @@ A card that comes back is still not mounted before the unlocking (E-550).
 ## What this does not do
 
 - **A reader that is a USB disk to the PC** needs another way: [below](#card-readers-at-usb-and-dvd-drives-e-555).
-- **eSATA.** A disk that is plugged in there is read as before, and not mounted.
+- **eSATA, and bays for bare SATA disks.** A disk that is plugged in there is read as before, and not mounted.
 - **The kernel's own code** still talks to a new card or device to learn what it is.
 - **A copy** of the number of a card that was there gets that card's driver.
 - PC Card slots (`pcmcia`) are left out. We know of no PC that has one and starts TGOS with Secure Boot.
