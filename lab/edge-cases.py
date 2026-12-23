@@ -2576,6 +2576,8 @@ def homebrews_folder_is_run_only_for_its_owner(v: Edge):
     """Homebrew's folder belongs to the first account. A shell runs `brew` out of it for that account alone (D-278): not for root, not for a second account, and not when the second one's desktop starts. The daily update, which is root, leaves it to a service that works as the
     owner (D-279)."""
     folder = "/home/linuxbrew/.linuxbrew"
+    # The lab's disk is made without the unit that unpacks Homebrew at the very first start (lab/cloud/install-disk.sh).
+    v.out("sudo systemctl unmask brew-setup.service; sudo systemctl start brew-setup.service")
     v.r.say(v.out(f"for i in $(seq 60); do [ -e /etc/.linuxbrew ] && break; sleep 2; done; stat -c '%u %n' /home/linuxbrew {folder} {folder}/bin/brew; id -u"))
     said = v.out(f"[ -O {folder} ] && bash -lic 'command -v brew && brew --version' 2>&1").strip()
     v.r.check(bool(re.search(rf"^{folder}/bin/brew$", said, re.M) and re.search(r"^Homebrew \d", said, re.M)), f"its owner has Homebrew in a new terminal: {said[-200:]}")
