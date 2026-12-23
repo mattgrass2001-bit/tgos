@@ -104,6 +104,7 @@ w = json.loads(a.world)
 got = set()
 signal.signal(signal.SIGUSR1, lambda *x: got.add("hold"))
 signal.signal(signal.SIGTERM, signal.SIG_IGN if w.get("deaf") else lambda *x: got.add("release"))
+signal.signal(signal.SIGHUP, lambda *x: None)             # it lives through a hang-up, see below at "its parent is gone"
 parent = os.getppid()
 def value(path):
     return int(open(os.path.join(w["user"], path)).read().split()[-1])
@@ -2000,7 +2001,10 @@ def test_everything_goes_back_however_the_test_is_ended(pc, root, tmp_path, sign
         text = p.communicate(timeout=60)[0]
         assert vramfull.comes_true(lambda: (root / "stopped").exists() and not (pc.user / "tgosvramtest.slice").exists(), 30)          # and the second helper stops the slice
         assert vramfull.comes_true(lambda: pc.low(pc.session) == 0, 30)       # after a kill the guard is the one who writes
-        assert vramfull.comes_true(lambda: "# released" in log.read_text() or whole_group, 30)          # the balloon gave everything back: told to, or because its parent was gone
+        # The balloon gave everything back: told to, or because its parent was gone. The stand-in handles SIGHUP for this line alone: the kernel hangs up on a member of a
+        # process group that is stopped when the group's leader is killed (tools/stall.py stops processes; a busy machine does not). The real balloon dies of that and the
+        # kernel frees its memory. A stand-in whose "card" is files can only give back while it lives, so it lives through the hang-up and then sees that its parent is gone.
+        assert vramfull.comes_true(lambda: "# released" in log.read_text() or whole_group, 30)
         if signal.SIGKILL in signals:
             assert p.returncode == -signal.SIGKILL
         else:

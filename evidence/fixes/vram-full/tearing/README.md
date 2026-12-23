@@ -514,7 +514,7 @@ traces are made by a generator that copies those functions. In the real traces o
   its end, no sign in `main`, the three signals, KWin gone, a slice left behind, a `gemwatch.py` that does not end at its stop file, a program that is gone
   afterwards, and the refusal of `PLAN=heavy`. After an independent review: each refused check tied to its framebuffer, its buffer and its place; the names of other
   programs in no published file; harm in the journal between two runs and after the last; options that the driver would refuse; Ctrl+Z. After the run on the PC: a name inside the test's own fixed names, and the driver's limit for `THROUGH_MIB`.
-- [`test_vramgentle.py`](../../../../bench/tests/test_vramgentle.py) (134 tests, two of them for a `systemd-run` that waits, ten in which the driver stands still or is slow, and one for pictures that stop before the balloon), [`test_vramgentle_with_balloon.py`](../../../../bench/tests/test_vramgentle_with_balloon.py) (6, in one of them the balloon stands still),
+- [`test_vramgentle.py`](../../../../bench/tests/test_vramgentle.py) (137 tests, two of them for a `systemd-run` that waits, twelve in which the driver stands still or is slow, and one for pictures that stop before the balloon), [`test_vramgentle_with_balloon.py`](../../../../bench/tests/test_vramgentle_with_balloon.py) (6, in one of them the balloon stands still),
   [`test_vramballoon.py`](../../../../bench/tests/test_vramballoon.py) (69) and [`test_wlframes_pace.py`](../../../../bench/tests/test_wlframes_pace.py) (8): the driver and the
   balloon against a made-up PC.
 - **Each new test fails when what it tests is broken.** For the first plan's tools, faults were planted one at a time, each a change of one place in one of the six

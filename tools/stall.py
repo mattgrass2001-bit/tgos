@@ -18,6 +18,9 @@ for 0.13 s (nobody watched the runner). A test that passes N runs under it can s
 proof. A test that cannot survive ANY stall at some place (it measures real time on purpose) has to say so and be made as short and as tolerant as its purpose allows.
 
 A program that is stopped by this tool cannot handle any signal until it is continued. Do not use it on a program that holds something that others wait for.
+And one thing happens to a stopped program that does not happen to one that only gets no time: when the leader of its process group is killed and the group has
+no other tie to its session, the kernel hangs up on the group (SIGHUP, then SIGCONT). A program that does not handle SIGHUP ends there, and a test that kills
+such a leader can fail under this tool for that reason alone.
 
 How it ends. When COMMAND ends, every process that is still stopped is continued. When this tool gets Ctrl+C, SIGTERM or SIGHUP (a closed terminal), or fails by a
 fault of its own, it continues them too and then ends COMMAND, so that no test run goes on unwatched: after Ctrl+C it first gives COMMAND 10 s to end in its own

@@ -312,10 +312,15 @@ something on the development PC: a stopped program cannot answer until it is con
 ends, also at Ctrl+C, SIGTERM and a closed terminal. Only if the tool is killed with SIGKILL can a process stay stopped: look for state
 `T` in `ps -eo pid,stat,cmd` and continue it with `kill -CONT PID`.
 
-Three traps of such runs. A run that is started in the background (`&`, `nohup`) ignores SIGINT and SIGHUP, and tests that send these
+Four traps of such runs. A run that is started in the background (`&`, `nohup`) ignores SIGINT and SIGHUP, and tests that send these
 signals to their children then fail for a reason that is not theirs: start it as `env --default-signal=INT,HUP python3 tools/stall.py ...`.
-Each of several runs at the same time needs a `--basetemp` of its own. And after every change to the tool under test the whole file
+Each of several runs at the same time needs a `--basetemp` of its own. After every change to the tool under test the whole file
 runs under stalls again: in PR 276 a correction of the driver made a test of PR 271 depend on timing, and only such a run showed it.
+And a stopped process is not in every way a process that gets no time. When a test kills a program that leads a process group of its
+own while the tool holds a member of that group stopped, the kernel hangs up on the group (SIGHUP, then SIGCONT; on Linux 6.18 the
+stopped member got both and the others only SIGCONT), and a program that does not handle SIGHUP ends there. On a busy machine nobody
+is stopped, so this failure is the tool's and not the test's. One test failed this way in PR 276 (1 of 12 whole-file runs); its
+stand-in program now lives through a hang-up.
 
 **Fuzzing.** `tests/test_fuzz_regression.py` runs a fixed number of mutated inputs through every parser, the policy and
 the verifier's HTTP front end in each unit run (E-218). For a longer run of the same targets, from the repository's root:
