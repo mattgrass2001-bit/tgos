@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Does a layer under the kernel keep the kernel's code when the kernel itself is broken into, and what does that cost? (E-571, D-285)
+"""Does a layer under the kernel keep the kernel's code when the kernel itself is broken into, and what does that cost? (E-571, E-575, D-285)
 
   lab/kernel-layer/run.py --kernel DIR --probe layer_probe.ko --out DIR [--rounds N] [CASE.MODE ...]
   lab/kernel-layer/run.py --list
@@ -8,9 +8,11 @@ LAB ONLY, in throw-away VMs, never on a PC that somebody uses. DIR of --kernel i
 kernel and the distribution's QEMU, both unchanged. seal.c makes the pages of the guest kernel's code and constants read-only from outside, once the guest has started. Then the case runs in the
 guest, mostly by layer_probe.ko, which plays a kernel that is already broken into. Needs /dev/kvm (nested.sh gives one where there is none), gcc, busybox-static, cpio, qemu-system-x86_64.
 
-MODE: none (no layer), seal (code and constants read-only), audit (writes are let through and written down).
+MODE: none (no layer), seal (code and constants read-only), audit (writes are let through and written down), check (sealed, but a change of the code that rules.py reads out of the kernel's file is
+looked at and made), guard (check, and the kernel may run only the pages that were its code when the layer came; needs the KVM of kvm.git's branch kvm-memprot-v4, so not part of the usual runs: name
+the word "guard" for them).
 Each run says: whether the guest went on to its end or was stopped ("end"), whether what the case tried came to pass ("worked", from what a program in the guest saw), whether the code's and the
-constants' bytes in memory changed ("changed"), and which pages the layer took ("layer"). Every second round goes through its runs in the opposite order.
+constants' bytes in memory changed ("changed"), which pages the layer took ("layer"), and with check and seal what it let through and what it refused. Every second round goes through its runs in the opposite order.
 """
 import argparse
 import gzip
@@ -27,19 +29,24 @@ import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-ATTACKS = ["write-code", "write-constant", "move-code", "new-code", "write-setting"]
+ATTACKS = ["write-code", "write-constant", "move-code", "new-code", "borrow-code", "write-setting"]
+TURNS = ["turn-switch", "turn-hook"]                                          # the attacker lets the kernel itself turn an ordinary switch, and one of a security module's hook
 ORDINARY = ["nothing", "module", "statistics", "kprobe", "tracer"]
-MODES = ["none", "seal", "audit"]
-RUNS = [f"{c}.{m}" for c in ATTACKS + ORDINARY for m in ("none", "seal")] + [f"{c}.audit" for c in ORDINARY]
+MODES = ["none", "seal", "audit", "check", "guard"]
+RUNS = [f"{c}.{m}" for c in ATTACKS + ORDINARY for m in ("none", "seal")] + [f"{c}.audit" for c in ORDINARY] + [f"{c}.none" for c in TURNS] + [f"{c}.check" for c in ATTACKS + TURNS + ORDINARY]
+
+GUARD = [f"{c}.guard" for c in ATTACKS + TURNS + ORDINARY]
 
 
 def build(kernel: Path, probe: Path, work: Path) -> None:
     subprocess.run(["gcc", "-shared", "-fPIC", "-O2", "-Wall", "-Wextra", "-pthread", "-o", work / "seal.so", HERE / "seal.c"], check=True)
+    subprocess.run([sys.executable, "-I", HERE / "rules.py", kernel, "-o", work / "rules"], check=True)
     root = work / "root"
     for d in ("bin", "proc", "sys", "dev"):
         (root / d).mkdir(parents=True)
     shutil.copy(shutil.which("busybox") or "/usr/bin/busybox", root / "bin/busybox")
     subprocess.run(["gcc", "-O2", "-static", "-Wall", "-Wextra", "-o", root / "bin/bench", HERE / "bench.c"], check=True)
+    subprocess.run(["gcc", "-O2", "-static", "-fcf-protection", "-Wall", "-Wextra", "-o", root / "bin/borrow", HERE / "borrow.c"], check=True)
     shutil.copy(kernel / "kernel/drivers/block/loop.ko", root); shutil.copy(probe, root / "layer_probe.ko"); shutil.copy(HERE / "init", root / "init")
     (root / "init").chmod(0o755)
     names = "\n".join(str(p.relative_to(root)) for p in sorted(root.rglob("*")))
@@ -91,6 +98,23 @@ def seal(path: Path, line: str) -> str:
         return s.makefile().read()
 
 
+def ask_for(mode: str, name: str, host: int, length: int, guest: int) -> str:
+    """The line for seal.c. Constants have no rules: with check they are sealed."""
+    return f"check {host:x} {length:x} {guest:x}" if name == "code" and mode in ("check", "guard") else f"{'seal' if mode in ('check', 'guard') else mode} {host:x} {length:x}"
+
+
+def told(log: str) -> tuple[dict[str, int], list[str]]:
+    """seal.c's log of check: how many steps each switch or static call was let through, and what was refused."""
+    let, refused = {}, []
+    for line in log.splitlines():
+        _, what, *rest = line.split(" ", 4)
+        if what == "let":
+            let[rest[2]] = let.get(rest[2], 0) + 1
+        elif what == "refused":
+            refused.append(" ".join(rest))
+    return let, refused
+
+
 def symbols(kernel: Path) -> list[tuple[int, str]]:
     base = 0xffffffff81000000
     return sorted((int(a, 16) - base, name) for a, kind, name in (line.split() for line in (kernel / "System.map").read_text().splitlines()) if kind in "tTdDrRwW" and int(a, 16) >= base)
@@ -120,10 +144,11 @@ def changed_by(line: str, table: list[tuple[int, str]], guest: dict[str, tuple[i
 
 def judge(case: str, mode: str, r: dict, qemu: str) -> tuple[str, bool]:
     """How the run ended, and whether what the case tried came to pass. Only a write that KVM refused, in a sealed guest, is the layer's doing."""
-    refused = r.get("stopped") == "internal-error" and mode == "seal" and "error: kvm run failed Bad address" in qemu
+    refused = r.get("stopped") == "internal-error" and mode in ("seal", "check", "guard") and "error: kvm run failed Bad address" in qemu
     end = "stopped by the layer" if refused else "finished" if r["finished"] and "stopped" not in r else f"stopped: {r['stopped']}" if "stopped" in r else "no end"
     after, guest = r["after"], "\n".join(r["guest"])
-    worked = {"write-code": "getppid=4242 " in after, "move-code": "getppid=4242 " in after, "write-constant": " version=Changed" in after, "new-code": "a data page answers 4242" in guest,
+    worked = {"write-code": "getppid=4242 " in after, "move-code": "getppid=4242 " in after, "write-constant": " version=Changed" in after, "new-code": "a data page answers 4242" in guest, "borrow-code": "a program's page answers 4242" in guest,
+              "turn-switch": "the switch stands at 1" in guest, "turn-hook": "the switch stands at 1" in guest,
               "write-setting": "kptr_restrict=2" in r["before"] and "kptr_restrict=0" in after, "module": "module: 1" in guest, "statistics": "statistics: 1" in guest,
               "kprobe": bool(re.search(r"kprobe: [1-9]", guest)), "tracer": "tracer: function" in guest, "nothing": after == r["before"], "bench": len(r.get("bench", {})) == 6}[case]
     return end, end == "finished" and worked
@@ -160,10 +185,17 @@ def one(case: str, mode: str, a, work: Path) -> dict:
             ranges = ranges_of(said.decode(errors="replace")); host = {n: m.host_address(at) for n, (at, _) in ranges.items()}; r["layer"] = {}
             before = {n: m.digest(*where, work / "memory") for n, where in ranges.items()}
             if mode != "none":
+                if mode in ("check", "guard") and (answer := seal(work / "seal", f"rules {work}/rules")) != "done\n":
+                    raise RuntimeError(f"rules: {answer}")
                 for n, (start, length) in ranges.items():
-                    if (answer := seal(work / "seal", f"{mode} {host[n]:x} {length:x}")) != "done\n":
+                    if (answer := seal(work / "seal", ask_for(mode, n, host[n], length, start))) != "done\n":
                         raise RuntimeError(f"{mode}: {answer}")
                     r["layer"][n] = f"{start:x}, {length >> 12} pages"
+                if mode == "guard":
+                    m.ask("stop"); answer = seal(work / "seal", "guard"); m.ask("cont")
+                    if not answer.startswith("done"):
+                        raise RuntimeError(f"guard: {answer}")
+                    r["layer"]["run"] = answer.strip()
             serial.sendall(b"go\n")
             t = time.monotonic(); r["finished"] = until(b"\nEND", a.limit); r["seconds"] = round(time.monotonic() - t, 1)
             if q.poll() is None:
@@ -172,13 +204,15 @@ def one(case: str, mode: str, a, work: Path) -> dict:
                 if mode == "audit":
                     lines, table = seal(work / "seal", "log").splitlines(), symbols(a.kernel); r["writes"] = len(lines)
                     (a.out / f"{case}.audit.{a.round}.writes").write_text("".join(f"{kind} {' '.join(names) or '(no byte changed)'}\n" for kind, names in (changed_by(x, table, ranges, host) for x in lines)))
+                if mode in ("seal", "check", "guard"):
+                    r["let through"], r["refused"] = told(seal(work / "seal", "log"))
         finally:
             q.kill(); q.wait()
             with log.open("ab") as f:
                 f.write(b"--- the guest's console\n" + said.replace(b"\r", b""))
     text = said.decode(errors="replace").replace("\r", "")
     r["before"], r["after"] = ((re.findall(rf"^{w}: (.*)$", text, re.M) or ["nothing"])[-1] for w in ("before", "after"))
-    r["guest"] = re.findall(r"^(?:layer_probe: (?:case .* ended.*|code from.*)|(?:module|statistics|kprobe|tracer): .*)$", text, re.M)
+    r["guest"] = re.findall(r"^(?:layer_probe: (?:case .* ended.*|code from.*|the switch.*)|(?:borrow|module|statistics|kprobe|tracer): .*)$", text, re.M)
     if bench := re.findall(r"^bench (\S+) ([\d.]+) ([\d.]+)$", text, re.M):
         r["bench"] = {n: [float(x), float(y)] for n, x, y in bench}
     stop = log.read_text(errors="replace")
@@ -196,14 +230,14 @@ def main() -> int:
     p.add_argument("runs", nargs="*")
     a = p.parse_args()
     if a.list:
-        print("cases:", *ATTACKS, *ORDINARY, "bench", "\nmodes:", *MODES)
+        print("cases:", *ATTACKS, *TURNS, *ORDINARY, "bench", "\nmodes:", *MODES, "\nor the one word: guard")
         return 0
     a.out.mkdir(parents=True, exist_ok=True); bad = 0
     with tempfile.TemporaryDirectory(dir="/var/tmp") as d:
         work = Path(d); build(a.kernel, a.probe, work)
         with (a.out / "results.jsonl").open("a") as f:
             for a.round in range(1, a.rounds + 1):
-                runs = a.runs or RUNS
+                runs = GUARD if a.runs == ["guard"] else a.runs or RUNS
                 for run in runs if a.round % 2 else runs[::-1]:
                     r = one(*run.split("."), a, work); bad += not (r["end"] == "stopped by the layer" or r.get("worked"))
                     f.write(json.dumps(r) + "\n"); f.flush(); print(json.dumps(r), flush=True)

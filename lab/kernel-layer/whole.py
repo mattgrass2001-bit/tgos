@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
-"""The same seal under a whole TGOS: which ordinary work changes the kernel's code, and does the PC live on when it cannot? (E-572, D-285)
+"""The same seal under a whole TGOS: which ordinary work changes the kernel's code, and does the PC live on when it cannot? (E-572, E-576, D-285)
 
-  lab/kernel-layer/whole.py --out DIR [--from SNAPSHOT] [audit] [seal]
+  lab/kernel-layer/whole.py --out DIR [--from SNAPSHOT] [audit] [seal] [check]
 
 LAB ONLY, on one of GitHub's machines (lab/github/run.sh, the word kernel-layer-whole). The PC is the lab's tgos-dev, unchanged: the published image in a VM with Secure Boot and a TPM in software.
-Once it is up, the pages of its kernel's code and constants are watched (audit) or sealed (seal) from outside, as lab/kernel-layer/run.py does it with a small VM. Then a list of ordinary things
-is done, one after the other. audit names the kernel's functions that each of them changed; seal says at which of them the PC stopped. After a stop the PC is started again and the rest follows.
-VIRTUAL. It says nothing about a layer that lets the kernel's own changes through after a check, as Windows and Microsoft's Linux patches do; it counts how much such a layer would have to check.
+Once it is up, the pages of its kernel's code and constants are watched (audit), sealed (seal), or sealed except for the changes that rules.py reads out of the kernel's file (check), from outside,
+as lab/kernel-layer/run.py does it with a small VM. Then a list of ordinary things is done, one after the other. audit names the kernel's functions that each of them changed; seal says at which of them the PC stopped. After a stop the PC is started again and the rest follows.
+seal and check also name each page or place that was refused, and check each switch that was let through. audit writes down which programs ask for the arrival times of packets, whose switch turned
+in E-572 and nobody knew why. VIRTUAL.
 """
 from __future__ import annotations
 
 import argparse
+import base64
 import importlib.util
 import json
 import os
@@ -52,6 +54,17 @@ THINGS = {                                                                    # 
     "the time service again": "sudo systemctl start chronyd && sleep 20 && systemctl is-active chronyd",
     "sleep and back": None,
 }
+TRACE = "/sys/kernel/tracing"
+WHO = f"""cd {TRACE} && echo 'p:asks net_enable_timestamp' >kprobe_events && echo 'p:stops net_disable_timestamp' >>kprobe_events && echo 1 >options/stacktrace && echo 1 >events/kprobes/enable"""
+
+
+def who(trace: str) -> dict[str, int]:
+    """Who called the kernel to turn the switch for the arrival times of packets, on or off, and through which of its functions: "program: event < caller < caller" -> how often."""
+    out: Counter = Counter()
+    for one in re.split(r"\n(?=\s+\S.*?-\d+\s+\[\d+\])", "\n" + trace):
+        if m := re.search(r"^\s+(\S.*?)-\d+\s+\[\d+\].*?: (asks|stops): ", one, re.M):
+            out[f"{m[1]}: {m[2]}" + "".join(f" < {f}" for f in re.findall(r"^ => ([^\s+]+)", one, re.M)[:9] if "trace" not in f and "probe" not in f)] += 1
+    return dict(out)
 
 
 class Pc(edge.Edge):
@@ -119,13 +132,19 @@ def main() -> int:
             if len(left) == len(THINGS):
                 r.say(v.out("rpm-ostree status --booted | sed -n 1,6p; uname -r; tgos mode 2>&1 | head -5; cat /proc/cmdline"))
                 (work / "System.map").write_text(v.out("sudo cat /usr/lib/modules/$(uname -r)/System.map")); table = small.symbols(work)
-            for n, (_, length) in guest.items():
-                said = small.seal(v.socket, f"{mode} {host[n]:x} {length:x}")
+                (work / "vmlinuz").write_bytes(base64.b64decode(v.out("sudo base64 /usr/lib/modules/$(uname -r)/vmlinuz")))
+                subprocess.run([sys.executable, "-I", HERE / "rules.py", work, "-o", work / "rules"], check=True)
+            if mode == "audit":
+                r.say(v.out(f"sudo sh -c \"{WHO}\" && echo the programs that ask for the arrival times of packets are written down"))
+            if mode == "check" and (said := small.seal(v.socket, f"rules {work}/rules")) != "done\n":
+                raise edge.Failed(f"rules: {said}")
+            for n, (at, length) in guest.items():
+                said = small.seal(v.socket, small.ask_for(mode, n, host[n], length, at))
                 if said != "done\n":
                     raise edge.Failed(f"{mode}: {said}")
             r.say(f"{mode}: code {guest['code'][1] >> 10} KiB, constants {guest['rodata'][1] >> 10} KiB")
             while left:
-                thing = left.pop(0); came = v.do(thing); found = Counter(); lines = small.seal(v.socket, "log").splitlines() if mode == "audit" and v.state() == "running" else []
+                thing = left.pop(0); came = v.do(thing); found = Counter(); log = small.seal(v.socket, "log"); lines = log.splitlines() if mode == "audit" else []
                 for line in lines:
                     kind, names = small.changed_by(line, table, guest, host)
                     found.update({f"{kind} {name.split('+')[0]}" for name in names} or {"(no byte changed)"})
@@ -133,7 +152,12 @@ def main() -> int:
                 if re.fullmatch(r"[0-9a-f-]{36}", now) and now != boot:                          # its kernel lies elsewhere now, without a seal
                     raise edge.Failed(f"{thing}: the PC restarted by itself")
                 results[thing] = {"came": came, "page writes": len(lines), "functions": dict(found.most_common())}
-                r.say(f"{thing}: {came}" + (f"; {len(lines)} page writes, {len(found)} functions: " + ", ".join(f"{n} {c}" for n, c in found.most_common(40)) if mode == "audit" else ""))
+                if mode == "audit":
+                    asked = v.out(f"sudo sh -c 'cat {TRACE}/trace; echo >{TRACE}/trace'"); results[thing]["asked for arrival times"] = who(asked)
+                else:
+                    let, refused = small.told(log); results[thing] = {"came": came, "let through": let, "refused": refused}
+                r.say(f"{thing}: {came}" + (f"; {len(lines)} page writes, {len(found)} functions: " + ", ".join(f"{n} {c}" for n, c in found.most_common(40)) + f"; asked for arrival times: {results[thing]['asked for arrival times'] or 'nobody'}" if mode == "audit" else
+                      "".join(f"; {word}: {', '.join(f'{n} {c}' for n, c in let.items()) if word == 'let through' else ' | '.join(refused)}" for word, some in (("let through", let), ("refused", refused)) if some)))
                 if v.state() != "running":
                     text = (work / "qemu.txt").read_text(errors="replace")
                     r.say("  " + "; ".join(re.findall(r"^error: kvm run failed.*$|\bRDI=\S+|^RIP=\S+", text, re.M)[:3])); break

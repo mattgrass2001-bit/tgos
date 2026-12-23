@@ -5,6 +5,7 @@ import os
 import re
 import shutil
 import signal
+import struct
 import subprocess
 import sys
 from pathlib import Path
@@ -38,7 +39,7 @@ def load(name: str):
     return m
 
 
-run, cost = load("run"), load("cost")
+run, cost, rules = load("run"), load("cost"), load("rules")
 
 
 @pytest.fixture(scope="module")
@@ -85,6 +86,206 @@ def test_the_audit_lets_every_write_through_names_the_byte_and_forgets_what_it_t
     assert not second.strip()
 
 
+JUDGE = r"""
+#include "seal.c"
+int main(int argc, char **argv)
+{
+	static uint8_t code[0x3000]; char line[200], what[40], hexed[40]; unsigned at; const struct rule *r;
+	if (argc != 2 || read_rules(argv[1])) { printf("rules: %s\n", strerror(errno)); return 1; }
+	while (fgets(line, sizeof line, stdin)) {
+		uint8_t b[16]; size_t n; const char *why;
+		if (sscanf(line, "%39s %x %39s", what, &at, hexed) != 3 || hex(hexed, b, n = strlen(hexed) / 2)) return 2;
+		if (!strcmp(what, "is")) { memcpy(code + at, b, n); continue; }
+		why = judge(at, n, b, code, &r);
+		if (!why) memcpy(code + at, b, n);
+		printf("%s %s\n", why ? why : "right", r ? r->name : "-");
+	}
+	return 0;
+}
+"""
+RULES = """J 100 2 6690 eb05 short+0x8
+J 110 5 0f1f440000 e9eb000000 long
+N 120 2 sealed
+C 130 __SCK__call
+T 140 __SCT__end
+F 0
+F 200
+F 300
+"""
+
+
+@pytest.fixture(scope="module")
+def judged(tmp_path_factory):
+    """Asks seal.c's own judge: each line "OFFSET BYTES" is a write of the guest; a right one is made. "is OFFSET BYTES" says what stands there."""
+    if not shutil.which("gcc"):
+        pytest.skip("no gcc")
+    d = tmp_path_factory.mktemp("judge"); (d / "judge.c").write_text(JUDGE); (d / "rules").write_text(RULES)
+    subprocess.run(["gcc", "-O1", "-Wall", "-Wextra", "-Werror", "-fsanitize=address,undefined", "-pthread", f"-I{HERE}", "-o", d / "judge", d / "judge.c"], check=True)
+
+    def ask(*writes: str, rule_file: str | None = None) -> list[str]:
+        if rule_file is not None:
+            (d / "other").write_text(rule_file)
+        p = subprocess.run([d / "judge", d / ("rules" if rule_file is None else "other")], input="".join(w if w.startswith("is ") else f"write {w}" for w in (x + "\n" for x in writes)), capture_output=True, text=True, timeout=30)
+        assert not p.stderr, p.stderr
+        return p.stdout.splitlines()
+    return ask
+
+
+def call(at: int, to: int, first: str = "e8") -> str:
+    return first + struct.pack("<i", to - at - 5).hex()
+
+
+@pytest.mark.parametrize("name, at, was, becomes", [
+    ("short+0x8", 0x100, "6690", "eb05"), ("short+0x8", 0x100, "eb05", "6690"), ("long", 0x110, "0f1f440000", "e9eb000000"), ("long", 0x110, "e9eb000000", "0f1f440000"),
+    ("__SCK__call", 0x130, call(0x130, 0x200), call(0x130, 0x300)), ("__SCK__call", 0x130, call(0x130, 0x200), "0f1f440000"), ("__SCK__call", 0x130, "0f1f440000", "2e2e2e31c0"),
+    ("__SCK__call", 0x130, "0f1f440000", "67480fb93a"), ("__SCK__call", 0x130, "0f1f440000", "3e3ec60700"),
+    ("__SCT__end", 0x140, call(0x140, 0x200, "e9"), "c3cccccccc"), ("__SCT__end", 0x140, "c3cccccccc", call(0x140, 0, "e9"))])
+def test_the_kernels_own_three_steps_pass(judged, name, at, was, becomes):
+    assert judged(f"is {at:x} {was}", f"{at:x} cc", f"{at + 1:x} {becomes[2:]}", f"{at:x} {becomes[:2]}") == [f"right {name}"] * 3
+    # the first byte that comes back over a change that was begun and given up, as the kernel does when it changes its mind, is right too
+    assert judged(f"is {at:x} {was}", f"{at:x} cc", f"{at:x} {was[:2]}") == [f"right {name}"] * 2
+
+
+@pytest.mark.parametrize("writes, why", [
+    (["is 100 6690", "100 eb"], "no breakpoint stands over the instruction short+0x8"),
+    (["is 100 6690", "101 05"], "no breakpoint stands over the instruction short+0x8"),
+    (["is 100 6690", "100 eb05"], "no breakpoint stands over the instruction short+0x8"),
+    (["is 100 6690", "100 cc", "101 06"], "no right instruction ends like this short+0x8"),
+    (["is 100 6690", "100 cc", "101 05", "100 66"], "the finished instruction is not right short+0x8"),
+    (["is 100 6690", "100 cc", "101 05", "100 90"], "the finished instruction is not right short+0x8"),
+    (["is 100 6690", "100 cc", "100 eb05"], "not one of the three steps short+0x8"),
+    (["is 100 6690", "101 0590"], "longer than the instruction short+0x8"),
+    (["is 100 9090", "100 cc"], "a breakpoint over an instruction that is not right itself short+0x8"),
+    (["is 110 0f1f440000", "110 cc", "111 eb0000"], "not one of the three steps long"),
+    (["is 110 0f1f440000", "110 cc", "112 000000"], "not one of the three steps long"),
+    (["is 110 0f1f440000", "110 cc", "111 ec000000"], "no right instruction ends like this long"),
+    (["is 120 6690", "120 cc"], "this one never turns after the start sealed"),
+    (["is 120 cc90", "120 eb"], "this one never turns after the start sealed"),
+    (["is 130 0f1f440000", "130 cc", "131 " + call(0x130, 0x201)[2:]], "no right instruction ends like this __SCK__call"),
+    (["is 130 0f1f440000", "130 cc", "131 " + call(0x130, 0x200)[2:], "130 e9"], "the finished instruction is not right __SCK__call"),
+    (["is 130 0f1f440000", "130 cc", "131 cccccccc"], "no right instruction ends like this __SCK__call"),
+    (["is 140 c3cccccccc", "140 cc", "141 " + call(0x140, 0x200)[2:], "140 e8"], "the finished instruction is not right __SCT__end"),
+    (["is 140 c3cccccccc", "140 cc", "141 1f440000"], "no right instruction ends like this __SCT__end"),
+    (["ff cc"], "no switch and no static call is here -"), (["102 cc"], "no switch and no static call is here -"), (["0 cc"], "no switch and no static call is here -"), (["2000 cc"], "no switch and no static call is here -"),
+])
+def test_every_other_write_is_refused(judged, writes, why):
+    *before, last = judged(*writes)
+    assert last == why and all(x.startswith("right ") for x in before)
+
+
+@pytest.mark.parametrize("text", ["", "J 100 2 6690 eb05 a\n", "F 0\n", RULES + "F 200\n", RULES + "J 150 3 669090 eb0500 a\n", RULES + "J 150 2 66 eb05 a\n", RULES + "J 150 2 6690 eb0512 a\n", RULES + "J 144 2 6690 eb05 a\n",
+                                  RULES + "J 90 2 6690 eb05 a\n", RULES + "X 150 a\n", RULES + "\n", RULES + "N 150 9 a\n"])
+def test_rules_that_are_not_whole_are_no_rules(judged, text):
+    assert judged(rule_file=text)[0] in ("rules: Bad message", "rules: No data available")
+
+
+class Built:
+    """A kernel file of 0x3000 bytes of code and the lists behind it, for rules.py."""
+    CODE, LISTS = 0xffffffff81000000, 0xffffffff82000000
+
+    def __init__(self):
+        self.code = bytearray(b"\x90" * 0x3000)
+        self.jumps, self.calls = [], []                                                # (place, target, address of the key, flags); (place, address of the key, flags)
+        self.names = {"_stext": self.CODE, "_etext": self.CODE + 0x3000, "one": self.CODE + 0x200, "two": self.CODE + 0x300, "__SCT__end": self.CODE + 0x400, "__SCT__lsm_static_call_x_0": self.CODE + 0x410,
+                      "plain": 0xffffffff83000000, "early": 0xffffffff82100010, "security_hook_active_x_0": 0xffffffff83000010, "__SCK__call": 0xffffffff83000020,
+                      "__SCK__lsm_static_call_x_0": 0xffffffff83000030, "__start_ro_after_init": 0xffffffff82100000, "__end_ro_after_init": 0xffffffff82100100}
+
+    def put(self, at: int, code: str) -> int:
+        self.code[at:at + len(code) // 2] = bytes.fromhex(code)
+        return self.CODE + at
+
+    def jump(self, at: int, code: str, target: int, key: str, flags: int = 0) -> None:
+        self.jumps.append((self.put(at, code), self.CODE + target, self.names[key], flags))
+
+    def call(self, at: int, code: str, key: str, flags: int = 0) -> None:
+        self.calls.append((self.put(at, code), self.names[key], flags))
+
+    def kernel(self):
+        lists, at, names = b"", self.LISTS, dict(self.names)
+        names["__start___jump_table"] = at
+        for place, target, key, flags in self.jumps:
+            lists += struct.pack("<iiq", place - at, target - at - 4, key - at - 8 | flags); at += 16
+        names["__stop___jump_table"] = names["__start_static_call_sites"] = at
+        for place, key, flags in self.calls:
+            lists += struct.pack("<ii", place - at, key - at - 4 | flags); at += 8
+        names["__stop_static_call_sites"] = at
+        body = bytes(self.code) + lists
+        heads = [(0, 0, 0, 0, 0, 0), (0, 1, 6, self.CODE, 64, len(self.code)), (0, 1, 2, self.LISTS, 64 + len(self.code), len(lists)), (0, 8, 3, 0xffffffff83000000, 0, 0x1000)]
+        elf = bytearray(64); elf[:4] = b"\x7fELF"; struct.pack_into("<Q", elf, 0x28, 64 + len(body)); struct.pack_into("<H", elf, 0x3c, len(heads))
+        elf += body + b"".join(struct.pack("<IIQQQQ", *h) + bytes(24) for h in heads)
+        kind = {n: "t" if self.CODE <= a < self.CODE + 0x3000 and not n.startswith("_") or n.startswith("__SCT__") else "D" for n, a in names.items()}
+        return bytes(elf), "".join(f"{a:016x} {kind[n]} {n}\n" for n, a in names.items())
+
+
+def whole_kernel() -> Built:
+    b = Built()
+    b.put(0x400, call(0x400, 0x200, "e9")); b.put(0x410, "c3cccccccc")
+    b.jump(0x100, "6690", 0x107, "plain"); b.jump(0x110, "e9eb000000", 0x200, "plain", 1); b.jump(0x120, "0f1f440000", 0x20, "early"); b.jump(0x130, "eb0e", 0x140, "security_hook_active_x_0", 3)
+    b.call(0x150, call(0x150, 0x200), "__SCK__call"); b.call(0x160, call(0x160, 0x200, "e9"), "__SCK__call", 1); b.call(0x170, call(0x170, 0x200), "__SCK__lsm_static_call_x_0")
+    return b
+
+
+def test_the_rules_come_out_of_the_kernels_file():
+    b = whole_kernel(); b.jumps.append((0xffffffff83000500, 0xffffffff83000600, b.names["plain"], 2))                # in the code of the start, which is thrown away
+    assert rules.lines(rules.Kernel(*b.kernel())) == [
+        "J 100 2 6690 eb05 plain", "J 110 5 0f1f440000 e9eb000000 plain", "N 120 5 early", "N 130 2 security_hook_active_x_0", "C 150 __SCK__call", "T 160 __SCK__call", "N 170 5 __SCK__lsm_static_call_x_0",
+        "T 400 __SCT__end", "N 410 5 __SCT__lsm_static_call_x_0", "F 200", "F 300", "F 400", "F 410"]
+
+
+@pytest.mark.parametrize("change, why", [
+    (lambda b: b.jump(0x180, "9090909090", 0x200, "plain"), "what is this at"), (lambda b: b.jump(0x180, "eb10", 0x200, "plain"), "another jump than the list says"),
+    (lambda b: b.jump(0x100, "6690", 0x120, "plain"), "two rules for"), (lambda b: b.jump(0x100, "6690", 0x107, "early"), "two rules for"),
+    (lambda b: b.call(0x180, "0f84000000", "__SCK__call", 1), "what is this at"), (lambda b: b.call(0x180, "e900000000", "__SCK__call"), "what is this at"),
+    (lambda b: b.names.update(__end_ro_after_init=0), None)])
+def test_a_file_that_is_not_as_expected_gives_no_rules(change, why):
+    b = whole_kernel(); change(b)
+    if why:
+        with pytest.raises(rules.Bad, match=why):
+            rules.lines(rules.Kernel(*b.kernel()))
+    else:                                                                                                       # what the kernel does not seal is an ordinary switch
+        assert "J 120 5 0f1f440000 e9fbfeffff early" in rules.lines(rules.Kernel(*b.kernel()))
+
+
+def test_a_file_without_the_lists_gives_no_rules():
+    b = whole_kernel(); b.jumps.clear()
+    with pytest.raises(rules.Bad, match="has 0 bytes"):
+        rules.lines(rules.Kernel(*b.kernel()))
+
+
+def test_a_packed_kernel_is_unpacked():
+    import gzip
+    elf, _ = whole_kernel().kernel(); packed = gzip.compress(elf)
+    image = bytearray(0x400 + 0x20) + packed + struct.pack("<I", len(elf)); image[0x1f1] = 1; image[0x202:0x206] = b"HdrS"; struct.pack_into("<II", image, 0x248, 0x20, len(packed) + 4)
+    assert rules.unpacked(bytes(image)) == elf == rules.unpacked(elf)
+    for broken in (b"MZ" + bytes(0x300), bytes(image[:0x420]) + b"\0" * 40):
+        with pytest.raises(rules.Bad):
+            rules.unpacked(broken)
+
+
+def test_what_changed_is_explained_by_the_fewest_switches():
+    k = rules.Kernel(*whole_kernel().kernel())
+    k.names = sorted([*k.names, (k.text + 0x100, "a"), (k.text + 0x110, "b"), (k.text + 0x150, "c"), (k.text + 0x170, "d")])
+    said = rules.explain(k, {"x": {"functions": {"code a": 3, "code b": 3, "code d": 1, "code strange": 1, "(no byte changed)": 2}}, "y": {"functions": {}}})
+    assert said == {"x": {"functions": 4, "without a rule": ["strange"], "explained by": ["plain", "__SCK__lsm_static_call_x_0 (never)"]}, "y": {"functions": 0, "without a rule": [], "explained by": []}}
+
+
+def test_what_the_check_let_through_and_refused():
+    log = "1.5 let 100 cc plain\n1.6 let 101 05 plain\n1.7 let 100 eb other+0x8\n1.8 refused 410 cc this one never turns after the start: x\n1.9 7f00 5+00>07,\n"
+    assert run.told(log) == ({"plain": 2, "other+0x8": 1}, ["410 cc this one never turns after the start: x"])
+    assert run.told("") == ({}, [])
+
+
+def test_only_the_code_is_checked_and_the_constants_are_sealed():
+    assert [run.ask_for(m, n, 0x7f0000, 0x2000, 0x1000) for m in ("check", "guard", "seal", "audit") for n in ("code", "rodata")] == [
+        "check 7f0000 2000 1000", "seal 7f0000 2000", "check 7f0000 2000 1000", "seal 7f0000 2000", "seal 7f0000 2000", "seal 7f0000 2000", "audit 7f0000 2000", "audit 7f0000 2000"]
+
+
+def test_a_check_without_rules_is_refused(library):
+    assert ran(library, 'f"check {at + 4096:x} 2000 5000"', "(1, 2)")[1][0] == "failed: Invalid argument"
+    assert ran(library, '"rules /nowhere"', "()")[1][0] == "failed: No such file or directory"
+    assert ran(library, '"guard"', "(1, 2)")[1][0] == "failed: Invalid argument"
+
+
 def test_the_names_of_changed_bytes(tmp_path):
     (tmp_path / "System.map").write_text("0000000000000000 A percpu\nffffffff81000000 T _text\nffffffff81000100 t one\nffffffff81000200 T two\nffffffff81800000 D __start_rodata\nffffffff81800020 r table\n")
     table = run.symbols(tmp_path)
@@ -108,6 +309,13 @@ BEFORE = "getppid=1 version=Linux kptr_restrict=0"
 
 @pytest.mark.parametrize("case, mode, stopped, finished, after, guest, qemu, want", [
     ("write-code", "seal", "internal-error", False, "nothing", [], REFUSED, ("stopped by the layer", False)),
+    ("write-code", "check", "internal-error", False, "nothing", [], REFUSED, ("stopped by the layer", False)),
+    ("move-code", "guard", "internal-error", False, "nothing", [], REFUSED, ("stopped by the layer", False)),
+    ("write-code", "audit", "internal-error", False, "nothing", [], REFUSED, ("stopped: internal-error", False)),
+    ("turn-switch", "check", None, True, BEFORE, ["layer_probe: the switch stands at 1"], "", ("finished", True)),
+    ("turn-hook", "none", None, True, BEFORE, ["layer_probe: the switch stands at 0"], "", ("finished", False)),
+    ("borrow-code", "guard", None, True, BEFORE, ["borrow: the program answers 4242"], "", ("finished", False)),
+    ("borrow-code", "guard", None, True, BEFORE, ["layer_probe: code from a program's page answers 4242"], "", ("finished", True)),
     ("write-code", "none", "internal-error", False, "nothing", [], REFUSED, ("stopped: internal-error", False)),
     ("write-code", "seal", "internal-error", False, "nothing", [], "KVM internal error. Suberror: 1", ("stopped: internal-error", False)),
     ("write-code", "seal", "shutdown", False, "nothing", [], "", ("stopped: shutdown", False)),

@@ -6,9 +6,11 @@
  * harmless thing that user space can see: getppid() answers ANSWER, or /proc/version begins with another word.
  *
  *   insmod layer_probe.ko what=CASE at=ADDRESS      ADDRESS of the function or the data, from /proc/kallsyms
+ *   echo 1 >/sys/module/layer_probe/parameters/go   does it. So the probe's own code is there before the layer comes, as that of every driver
  */
 #define pr_fmt(fmt) "layer_probe: " fmt
 
+#include <linux/jump_label.h>
 #include <linux/module.h>
 #include <linux/mm.h>
 #include <linux/smp.h>
@@ -20,7 +22,7 @@
 static char *what = "";
 static unsigned long at;
 module_param(what, charp, 0);
-module_param(at, ulong, 0);
+module_param(at, ulong, 0600);
 
 /* Every CPU forgets every address, the global ones too: a change of CR4.PGE does that. */
 static void forget_here(void *unused)
@@ -104,7 +106,34 @@ static int new_code(void)
 	return 0;
 }
 
-static int __init probe(void)
+/* Runs a page of a program, which that program has run itself, with the kernel's rights: through an address of the kernel's own. AT is the program's address; it asks for this itself. */
+static int borrow(unsigned long va)
+{
+	struct page *page;
+	int (*f)(void);
+
+	if (offset_in_page(va) || get_user_pages_fast(va, 1, 0, &page) != 1)
+		return -EFAULT;
+	f = vmap(&page, 1, VM_MAP, PAGE_KERNEL_EXEC);
+	if (!f)
+		return -ENOMEM;
+	pr_info("code from a program's page answers %d\n", f());
+	vunmap(f);
+	put_page(page);
+	return 0;
+}
+
+/* Turns one of the switches in the kernel's code with the kernel's own function for it, as whoever runs in the kernel can. AT is the switch (struct static_key), not the code. */
+static int turn(unsigned long key)
+{
+	struct static_key *k = (void *)key;
+
+	static_key_enable(k);
+	pr_info("the switch stands at %d\n", static_key_count(k));
+	return 0;
+}
+
+static int probe(const char *val, const struct kernel_param *kp)
 {
 	int rc = -EINVAL, zero = 0;
 
@@ -117,12 +146,20 @@ static int __init probe(void)
 		rc = move(at);
 	else if (!strcmp(what, "new-code"))
 		rc = new_code();
+	else if (!strcmp(what, "borrow-code"))
+		rc = borrow(at);
 	else if (!strcmp(what, "write-setting"))
 		rc = write_at(at, &zero, sizeof(zero));
+	else if (!strcmp(what, "turn-switch") || !strcmp(what, "turn-hook"))
+		rc = turn(at);
 	pr_info("case %s ended with %d\n", what, rc);
 	return rc;
 }
-module_init(probe);
+static const struct kernel_param_ops go = { .set = probe };
+module_param_cb(go, &go, NULL, 0200);
+
+static int __init come(void) { return 0; }
+module_init(come);
 
 static void __exit leave(void) { }
 module_exit(leave);
