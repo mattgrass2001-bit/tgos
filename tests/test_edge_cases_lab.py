@@ -55,6 +55,7 @@ class Modules:
 
     def __init__(self):
         self.files, self.empty, self.loaded, self.at_start = {f: set(m) for f, m in self.FILES.items()}, set(), set(), set()
+        self.guard, self.guard_works, self.guard_stays = True, True, False      # the kernel guard for network tools (D-264)
         self.user, self.asked, self.ldisc, self.way_back_works, self.by_name, self.left_behind = 1000, 198, "0", True, True, False
         self.ring, self.bits, self.sysctl, self.now, self.sysctl_works, self.settings_stay = ("1", "ring"), "32", {}, {}, True, False
         self.aliases = sorted(set().union(*self.FILES.values()) | {"wireguard", "xt-u32"})
@@ -65,9 +66,13 @@ class Modules:
             return 0, "\n".join(sorted(self.loaded | self.at_start | {"amdgpu"}))
         if self.MARK in command:
             closed = set().union(*(m for f, m in self.files.items() if f not in self.empty), set())
-            new = set().union(*(b for m, b in self.BRINGS.items() if m not in closed)) - self.loaded
+            refused = {"sch_htb", "sch_hfsc", "act_meta_mark"} if self.guard and self.guard_works else set()
+            new = set().union(*(b for m, b in self.BRINGS.items() if m not in closed | refused)) - self.loaded
             self.loaded |= new
             return 0, f"user {0 if '| sudo python3' in command else self.user} asks for what x lists\ncannot ask for: {self.cannot}\nasked {self.asked} aliases; came in all: {' '.join(sorted(new))}"
+        if command in (ec.OPEN_NETWORK_TOOLS, ec.CLOSE_NETWORK_TOOLS):
+            self.guard = command == ec.CLOSE_NETWORK_TOOLS or self.guard_stays
+            return 0, ""
         if command.startswith("ls /usr/lib/modprobe.d/"):
             return 0, "\n".join(self.files)
         if command.startswith("cat /usr/lib/modprobe.d/tgos-closed-"):
@@ -154,7 +159,7 @@ class Dry(ec.Edge):
 
     programs = {"xwininfo -root -tree": '0x20000a "Sign in to Steam": ("steamwebhelper" "steam")', "pgrep -c steamwebhelper": "7",
                 "cat $HOME/lab-prefix/drive_c/said.txt": "Microsoft Windows 10.0.19045", "podman run --rm quay.io/podman/hello": "!... Hello Podman World ...!",
-                "firewall-cmd --state": "running\nsuccess", "curl -s -m 20": "lab-page", "wget -T 20": "lab-page", "modprobe xt_TEE": "", "-j TEE": (1, "Extension TEE revision 0 not supported"), "nmcli con up lab1": "table ip nm-shared-lab1 masquerade", "ip -br link": "waydroid0 UP"}
+                "firewall-cmd --state": "running\nsuccess", "lab quay.io/prometheus/busybox:latest true": (126, "nftables error: Operation not permitted"), "curl -s -m 20": "lab-page", "wget -T 20": "lab-page", "modprobe xt_TEE": "", "-j TEE": (1, "Extension TEE revision 0 not supported"), "nmcli con up lab1": "table ip nm-shared-lab1 masquerade", "ip -br link": "waydroid0 UP"}
 
     def second(self, name):
         (self.dir / name).mkdir()
@@ -813,11 +818,13 @@ def test_an_image_that_has_only_one_layer_more_shares_all_the_others():
 @pytest.mark.parametrize("change, says", [
     (lambda m: None, None),
     (lambda m: m.files.clear(), "the image closes 0 modules"),
-    (lambda m: m.BRINGS.update(gone={"rds"}), "none of the closed modules came, and 3 others did: rds"),
+    (lambda m: m.BRINGS.update(gone={"rds"}), "none of the closed modules came, and 2 others did: rds"),
     (lambda m: setattr(m, "user", 0), "without root: a program without root asked 198 times"),
     (lambda m: setattr(m, "asked", 20), "a program without root asked 20 times"),
     (lambda m: m.BRINGS.pop("wireguard"), "modules that are not closed came"),
     (lambda m: m.at_start.add("sch_hfsc"), "the start itself loads none of them: sch_hfsc"),
+    (lambda m: setattr(m, "guard_works", False), "a program does not get a queue for a network of its own"),
+    (lambda m: setattr(m, "guard_stays", True), "with network tools opened to every program, without root: a program without root asked 198 times"),
     (lambda m: setattr(m, "ldisc", "1"), "dev.tty.ldisc_autoload = 1"),
     (lambda m: setattr(m, "ring", ("ring", "ring")), "FAILED: without root io_uring says ring, with root ring"),
     (lambda m: setattr(m, "ring", ("1", "1")), "FAILED: without root io_uring says 1, with root 1"),
@@ -833,7 +840,7 @@ def test_an_image_that_has_only_one_layer_more_shares_all_the_others():
     (lambda m: setattr(m, "copy_opens", {"sctp", "rds"}), "and the other lines of the copy still hold"),
     (lambda m: setattr(m, "cannot", "9pnet"), "asked for and not here: act_meta_mark"),
     (lambda m: (setattr(m, "cannot", "9pnet"), m.aliases.remove("act_meta_mark")), None),                             # a module without any alias, like tipc
-], ids=["healthy", "no files", "another way in", "asked as root", "hardly asked", "no control", "loaded at the start", "line disciplines", "io_uring for all", "io_uring for nobody", "few places", "no way back for the settings", "settings stay open", "not by name", "no way back", "left open", "a bond", "no way back for one", "an SCTP socket", "a copy that opens all", "an unknown request", "no alias at all"])
+], ids=["healthy", "no files", "another way in", "asked as root", "hardly asked", "no control", "loaded at the start", "no guard", "the guard cannot be opened", "line disciplines", "io_uring for all", "io_uring for nobody", "few places", "no way back for the settings", "settings stay open", "not by name", "no way back", "left open", "a bond", "no way back for one", "an SCTP socket", "a copy that opens all", "an unknown request", "no alias at all"])
 def test_the_case_of_closed_modules_sees_a_module_that_comes(change, says, tmp_path, monkeypatch):
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
     v = Dry(tmp_path)
@@ -1614,6 +1621,7 @@ b64 = lambda text: base64.b64encode(text.encode()).decode()
 @pytest.mark.parametrize("ask, answer, says", [
     ("nothing", "", None),
     ("firewall-cmd --state", "not running", "firewalld runs"),
+    ("lab quay.io/prometheus/busybox:latest true", "", "a container of the user gets no network of its own, but it did"),
     ("curl -s -m 20", "", "a container of root in a network of its own answers"),
     ("wget -T 20", "wget: bad address 'lab'", "a container of the user in a network of its own answers"),
     (b64("set -e\n" + ec.RULES["nftables"]), (1, "Error: Could not process rule"), "rules of nftables can be set: Error: Could not process rule"),
@@ -1624,7 +1632,7 @@ b64 = lambda text: base64.b64encode(text.encode()).decode()
     ("wg-quick up", (1, "Error"), "WireGuard takes the whole traffic, with its firewall rules: Error"),
     ("ip -br link", "lo UNKNOWN", "Waydroid's network starts"),
     ("--unshare-net", (1, "bwrap: loopback: Failed RTM_NEWADDR"), "a sandbox without network"),
-], ids=["healthy", "no firewall", "no port", "no name", "no nftables", "no ebtables", "nothing is closed", "no way back", "no hotspot", "no WireGuard", "no Waydroid", "no sandbox"])
+], ids=["healthy", "no firewall", "no guard", "no port", "no name", "no nftables", "no ebtables", "nothing is closed", "no way back", "no hotspot", "no WireGuard", "no Waydroid", "no sandbox"])
 def test_the_case_of_the_networks_sees_one_that_does_not_work(ask, answer, says, tmp_path, monkeypatch):
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
     v = Dry(tmp_path)

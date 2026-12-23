@@ -1488,6 +1488,9 @@ done
 
 
 ASK_FOR_MODULES = (REPO / "lab/ask-for-modules.py").read_text()
+# What whoever needs network tools in a user namespace does (D-264), and back. An image from before the guards has no such service.
+OPEN_NETWORK_TOOLS = "sudo mkdir -p /etc/tgos; sudo touch /etc/tgos/programs-may-use-network-tools; sudo systemctl restart tgos-kernel-guards.service"
+CLOSE_NETWORK_TOOLS = "sudo rm /etc/tgos/programs-may-use-network-tools; sudo systemctl restart tgos-kernel-guards.service"
 VIRTUAL_DRIVE = (REPO / "lab/virtual-drive.py").read_text()
 
 
@@ -1495,15 +1498,16 @@ VIRTUAL_DRIVE = (REPO / "lab/virtual-drive.py").read_text()
 def what_a_program_can_make_the_kernel_load(v: Edge):
     """A program without root asks for what the kernel's own list says a program may ask for: sockets, network devices, queues, filters, firewall helpers, file systems. None of the
     modules that the image closes may come; with empty files in place of the image's they do, so they were worth closing. Nobody uses a flaw here: the case looks at which modules
-    are loaded. The few closed modules that lab/ask-for-modules.py cannot ask for are named. Never run lab/ask-for-modules.py on a PC that somebody uses: it leaves every module that it brought in the kernel, also those that TGOS refuses to a protected start."""
+    are loaded. The kernel guards (D-264) stop part of the questions before a module is looked for; so the case asks with them, and then without the one for network tools, as on a PC whose
+    owner opened it. The few closed modules that lab/ask-for-modules.py cannot ask for are named. Never run lab/ask-for-modules.py on a PC that somebody uses: it leaves every module that it brought in the kernel, also those that TGOS refuses to a protected start."""
     def loaded() -> set[str]:
         return set(v.out("cut -d' ' -f1 /proc/modules").split())
 
-    def came(what: str, root: bool = False) -> set[str]:
+    def came(what: str, root: bool = False, guarded: bool = False) -> set[str]:
         said = v.out(f"base64 -d <<<{base64.b64encode(ASK_FOR_MODULES.encode()).decode()} | {'sudo ' if root else ''}python3 -I -")
         v.r.say(f"--- {what}:\n{said}")
         asked = re.search("^asked ([0-9]+) aliases; came in all:(.*)$", said, re.M)
-        v.r.check(asked is not None and int(asked[1]) > 150 and re.search("^user 0 " if root else "^user [1-9]", said) is not None and {"wireguard", "vxlan", "sch_htb"} <= loaded(),
+        v.r.check(asked is not None and int(asked[1]) > 150 and re.search("^user 0 " if root else "^user [1-9]", said) is not None and {"wireguard", "vxlan", *(() if guarded else ("sch_htb",))} <= loaded(),
                   f"{what}: a program {'with' if root else 'without'} root asked {asked[1] if asked else 0} times, and modules that are not closed came")
         cannot.update(re.search("^cannot ask for:(.*)$", said, re.M)[1].split() if asked else ())
         return set(asked[2].split()) if asked else set()
@@ -1513,9 +1517,13 @@ def what_a_program_can_make_the_kernel_load(v: Edge):
     v.r.check(bool(closed), f"the image closes {len(closed)} modules, in {', '.join(files)}")
     cannot = closed - {name.replace("-", "_") for name in v.out("sed -n 's/^alias .* //p' /usr/lib/modules/$(uname -r)/modules.alias | sort -u").split()}      # no alias at all
     v.r.check(not (at_start := loaded() & closed), f"the start itself loads none of them{': ' + ', '.join(sorted(at_start)) if at_start else ''}")
-    for root in (False, True):
-        new = came(f"the image as it is, {'with' if root else 'without'} root", root)
-        v.r.check(not new & closed, f"none of the closed modules came, and {len(new - closed)} others did{': ' + ', '.join(sorted(new & closed)) if new & closed else ''}")
+    for guarded, what in ((True, "the image as it is"), (False, "with network tools opened to every program")):
+        if not guarded:
+            v.r.check("sch_htb" not in loaded(), "a program does not get a queue for a network of its own, not one that is not closed either: the guard in the kernel says no before")
+            v.out(OPEN_NETWORK_TOOLS)
+        for root in (False, True):
+            new = came(f"{what}, {'with' if root else 'without'} root", root, guarded)
+            v.r.check(not new & closed, f"none of the closed modules came, and {len(new - closed)} others did{': ' + ', '.join(sorted(new & closed)) if new & closed else ''}")
     ldisc = v.out("cat /proc/sys/dev/tty/ldisc_autoload").strip()
     v.r.check(ldisc == "0", f"a program without root cannot have a line discipline loaded either (dev.tty.ldisc_autoload = {ldisc})")
     ring = "python3 -I -c 'import ctypes; c = ctypes.CDLL(None, use_errno=True); print(\"ring\" if c.syscall(425, 1, ctypes.create_string_buffer(120)) >= 0 else ctypes.get_errno())'"
@@ -1552,6 +1560,7 @@ def what_a_program_can_make_the_kernel_load(v: Edge):
     new = came("after a restart without those files")
     v.r.check(not new & closed, f"closed again{': ' + ', '.join(sorted(new & closed)) if new & closed else ''}")
     v.r.check((now := settings()) == ("1", "ring", "32"), "and so are the settings: " + is_set.format(*now))
+    v.out(CLOSE_NETWORK_TOOLS)
     v.verdict()
 
 
@@ -1830,10 +1839,14 @@ def what_root_does_without_a_password(v: Edge):
 
 @case("KI-261", 15)
 def networks_that_people_use(v: Edge):
-    """Closed modules (D-220 to D-224) must not stop the networks of containers, VPN programs, Waydroid and common firewall scripts. Needs the internet for one small container."""
+    """Closed modules (D-220 to D-224) must not stop the networks of containers, VPN programs, Waydroid and common firewall scripts. Needs the internet for one small container. In Protected Gaming Mode
+    the kernel guards (D-264) refuse a container without root a network that podman made, until whoever needs it opens the part."""
     closed = set(re.findall(r"^blacklist (\S+)$", v.out("cat /usr/lib/modprobe.d/tgos-closed-*.conf"), re.M))
     loaded = lambda: closed & set(v.out("cut -d' ' -f1 /proc/modules").split())
     v.r.check(v.out("sudo firewall-cmd --state && sudo firewall-cmd --reload").split() == ["running", "success"], "firewalld runs, and reads its rules again")
+    code, said = v.ssh("podman network create lab && podman run --rm --network lab quay.io/prometheus/busybox:latest true 2>&1; e=$?; podman network rm -f lab; exit $e", 600)
+    v.r.check(code != 0 and "Operation not permitted" in said, "Protected Gaming Mode: a container of the user gets no network of its own" + ("" if code else ", but it did"))
+    v.out(OPEN_NETWORK_TOOLS)
     for who, sudo, port in (("root", "sudo ", 8081), ("the user", "", 8082)):
         v.out(f"{sudo}podman network create lab; {sudo}podman run -d --name lab --network lab -p {port}:80 quay.io/prometheus/busybox:latest sh -c 'echo lab-page >/tmp/index.html; httpd -f -p 80 -h /tmp'", 600)
         wait(5)
@@ -1841,6 +1854,7 @@ def networks_that_people_use(v: Edge):
         name = v.out(f"{sudo}podman run --rm --network lab quay.io/prometheus/busybox:latest wget -T 20 -qO- http://lab/index.html", 300)
         v.r.check((page, name) == ("lab-page", "lab-page"), f"a container of {who} in a network of its own answers on the PC's port, and by its name: {(page, name)}")
         v.out(f"{sudo}podman rm -f lab; {sudo}podman network rm lab")
+    v.out(CLOSE_NETWORK_TOOLS)
     v.out("sudo ip netns add lab; sudo ip netns exec lab ip link set lo up")
     for what, rules in RULES.items():
         code, said = v.ssh(f"echo {base64.b64encode(('set -e' + chr(10) + rules).encode()).decode()} | base64 -d | sudo ip netns exec lab bash -x 2>&1")

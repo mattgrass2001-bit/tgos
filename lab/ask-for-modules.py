@@ -166,7 +166,10 @@ def main(path):
         with open(f"/proc/self/{name}", "w") as f:
             f.write(line)
     netlink(0, 16, 0, struct.pack("=BxHiII", 0, 0, 1, 1, 1))         # the loopback device up
-    netlink(0, 36, 0x600, TC + attr(1, text("fq_codel")))            # and a queue that takes filters
+    try:
+        netlink(0, 36, 0x600, TC + attr(1, text("fq_codel")))        # and a queue that takes filters
+    except OSError as e:                                             # a guard of the image's kernel (D-264) says no; the other questions are asked all the same
+        print("no queue in the program's own network:", e.strerror)
     for pattern, mine in sorted(todo.items(), key=lambda p: (p[0].startswith("net-sch-"), p[0])):      # filters and actions before the queues, which take the place of theirs
         before, said = modules(), collections.Counter()
         for a in mine:
