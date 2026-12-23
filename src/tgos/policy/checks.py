@@ -30,7 +30,7 @@ from dataclasses import asdict, dataclass, field
 from ..eventlog import uefi
 from ..status import dbxlist
 from . import cmdline as kcmd
-from . import measured, refusal
+from . import measured, refusal, virtual
 from .measured import MeasuredBoot, mok_certificates
 from .wellknown import WellKnownKeys
 
@@ -85,6 +85,9 @@ class RuntimeState:
     tpm_version: int | None = None
     eventlog_present: bool | None = None
     virtualization: str = "unknown"
+    # D-355: signs of a virtual machine besides systemd-detect-virt's word (status/virtsigns.py), such as "pci-device:1b36:000d";
+    # None: not looked for (an older agent)
+    virtual_signs: list | None = None
     cpu_vendor: str = ""
     cpu_flags: list[str] = field(default_factory=list)
     chassis_type: int | None = None
@@ -178,6 +181,9 @@ class EvalContext:
     ek_ok: bool | None = None
     ak_bound: bool | None = None
     quote_ok: bool | None = None
+    # Whether the TPM itself certified the AK (remote only, tpm/keyproof.py, D-365): certified | missing | failed | "". ak_bound
+    # already takes it into account; this only picks the advice.
+    key_proof: str = ""
     log_bound: bool | None = None                # event log replay equals quoted/local PCRs
     log_detail: str = ""
     # D-107: the PCRs whose replay differs from the TPM when every PCR the policy reads (measured.POLICY_PCRS) replays;
@@ -279,6 +285,11 @@ REMEDIATION = {
     "ek_mismatch": "The EK certificate presented does not belong to this TPM, so the TPM's identity cannot be established; "
                    "no firmware setting changes that. Present the TPM's own EK certificate (tpm2_getekcertificate) or "
                    "report the TPM model to the verifier's operator.",
+    # KI-405, D-365: the credential was opened and the quote verified, but nothing shows that the key is inside the TPM.
+    "key_proof_missing": "Update TGOS on the PC being checked to version 0.9 or newer: only then does it send the proof that this "
+                         "verifier asks for. No firmware setting is needed.",
+    "key_proof_failed": "Check this PC again. If it fails again, update TGOS and install the newest BIOS from the maker of the board or "
+                        "PC. If it still fails, report the TPM model and the detail to the verifier's operator.",
     # Review FF3-5: the firmware's own PCR 7 event, not the kernel parameters.
     "fw_dma": "The firmware reports its DMA protection disabled or lowered on this boot: enable 'Kernel DMA Protection' / "
               "'Pre-boot DMA Protection' (and VT-d / AMD-Vi) in firmware setup. The kernel parameters are not the cause.",
@@ -946,6 +957,10 @@ STATE_NOT_IN_EFFECT = ("The measured command line asks for this state, and the k
                        "looked. No setting of yours does that: restart, and report it to TGOS if it stays.")
 
 
+GUARD_MISSING = ("TGOS's initrd could not put its guard of the memory of games into the kernel. No setting of yours does that: "
+                 "restart, and report it to TGOS if it stays.")
+
+
 def posture_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk: WellKnownKeys, ctx: EvalContext,
                   earlier: list[Check]) -> Check:
     """K-13 (TGOS-MB-4, D-180, E-377): on a measured TGOS Protected Gaming Mode boot, the security state that the
@@ -987,7 +1002,7 @@ def posture_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk: W
     evidence["word"] = finding.posture
     p = parse(finding.posture)
     if p is None:
-        evidence["problems"] = ["the posture word in PCR 11 is not one this verifier reads (tgos-posture:v1 or v2)"]
+        evidence["problems"] = ["the posture word in PCR 11 is not one this verifier reads (tgos-posture:v1 to v3)"]
         return Check("K-13", title, UNKNOWN, "measured", evidence["problems"][0] + ". Shown, not counted (D-180).", "", req, evidence)
     f = judge(p, rawio_locked=reason is None or reason in AFTER_LOCK, force_isolation=kcmd.amd_force_isolation(cmd),
               mem_encrypt_requested=kcmd.mem_encrypt_requested(cmd))
@@ -996,6 +1011,8 @@ def posture_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk: W
     if p.version >= 2:                                 # version 1 names no device: no exemption of an AMD APU's GPU (D-216)
         evidence["requirements"] = {c: [FAIL, f.short[c]] if f.short.get(c) else [PASS, []] if f.shows(c)
                                     else [UNKNOWN, f.open.get(c, [])] for c in ps.STATE_CHECKS}
+        if f.short.get("PM-2"):                        # D-345: only a missing guard says something about PM-2, which asks for more than it
+            evidence["requirements"]["PM-2"] = [FAIL, f.short["PM-2"]]
         closing = "K-13 itself is shown, not counted (D-180); what it says of a state counts in K-2 to K-5, IO-1 and IO-2 (D-219)."
     groups = ", ".join(f"{n} {k}" for k, n in sorted((p.groups or {}).items())) or "none"
     ungrouped = ("?" if p.no_group is None else ", ".join(
@@ -1010,6 +1027,8 @@ def posture_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk: W
                     "; ".join("+".join(d.text() for d in g) for g in p.identity) or "none")
         seen += (f"; kernel {p.kernel or '?'}, memory encryption flags {p.mem_encrypt}, identity groups' devices "
                  f"(vendor.class.bridge.iommu.removable.driver.drm): {identity}")
+    if p.memory_guard is not None:
+        seen += f"; the guard of the memory of programs {'in' if p.memory_guard else 'missing'}"
     if f.exempt:
         seen += ("; exempted as an AMD APU's GPU, which the AMD IOMMU driver puts into an identity domain itself (" +
                  ("Linux 7.4 and later, whatever amd_iommu=force_isolation says" if kcmd.amd_force_isolation(cmd) else
@@ -1022,7 +1041,8 @@ def posture_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk: W
         return Check("K-13", title, UNKNOWN, "measured", f"{seen}; the initrd could not read " + ", ".join(f.unread) +
                      ". " + closing, "", req, evidence)
     return Check("K-13", title, PASS, "measured", f"{seen}. These states hold for the rest of the start: lockdown only "
-                 "rises, the security modules are fixed at boot, signatures stay enforced, kexec stays disabled, and "
+                 "rises, the security modules are fixed at boot, signatures stay enforced, kexec stays disabled, "
+                 + ("the guard of the memory stays in, " if p.memory_guard else "") + "and "
                  "D-129's lock keeps every process from changing a group's type. A device that appears later is not "
                  "covered: its group gets the type the kernel and the IOMMU driver choose then. " + closing, "", req, evidence)
 
@@ -1137,9 +1157,9 @@ def count_measured_state(checks: list[Check], ctx: EvalContext) -> None:
                 if c.status == PASS:
                     c.status, c.detail = NA, "Handheld exemption applied (Epic exempts handhelds from the IOMMU rule): " + c.detail
                 continue
-            if c.status in (PASS, UNKNOWN):
+            if c.status in (PASS, UNKNOWN) or name == "PM-2" and c.status == NA:       # n/a: the attester reported nothing of it
                 c.status = WARN if name == "IO-2" else FAIL
-                c.remediation = (REMEDIATION["bpf"] if name == "K-5" else
+                c.remediation = (REMEDIATION["bpf"] if name == "K-5" else GUARD_MISSING if name == "PM-2" else
                                  REMEDIATION["iommu_fw"] if NO_IOMMU in why else STATE_NOT_IN_EFFECT)
             c.basis = "measured"
     matched = k10.evidence.get("matched") or {}
@@ -1293,33 +1313,42 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
     checks: list[Check] = []
     cmd = _cmd(mb)
     add = checks.append
+    # D-355: known to be a virtual machine, by the attester's word (which may only take away) or by the bound start-up log
+    vm = virtual.find(mb, rt, bool(ctx.log_bound) and ctx.boot_seal == "ok")
 
     # --- TPM -----------------------------------------------------------------------------------------------------
     if ctx.mode == "remote":
         if ctx.ek_ok and ctx.ak_bound and ctx.quote_ok:
-            st = PASS if ctx.tpm_trust == "physical" else WARN
-            anchor = (ctx.tpm_trust or "unknown") if st == PASS else f"{str(ctx.tpm_trust).upper()} (not physical)"
-            add(Check("TPM-1", "TPM 2.0 present and genuine", st, "tpm",
-                      f"EK certificate chains to a {anchor} trust anchor; AK proven resident via credential activation; quote verified. {ctx.tpm_detail}".strip(),
-                      "" if st == PASS else "VIRTUAL TPM: validates the software path only. Repeat on physical hardware.", "EAC-2"))
+            physical = ctx.tpm_trust == "physical"
+            handed = bool(vm) and not vm.container
+            st = PASS if physical and not handed else WARN
+            anchor = "physical" if physical else f"{str(ctx.tpm_trust).upper()} (not physical)"
+            # D-355: a real chip that a virtual machine uses signs what that machine started, not what the PC around it did
+            detail = f"EK certificate chains to a {anchor} trust anchor; the TPM opened the credential for this AK; quote verified. {ctx.tpm_detail}".strip()
+            if physical and handed:
+                detail = detail.rstrip(".") + (". The chip is a real one, but there are signs that a virtual machine used it (VIRT-1). Then the quote is "
+                                               "about that machine and not about the PC the chip is in.")
+            add(Check("TPM-1", "TPM 2.0 present and genuine", st, "tpm", detail,
+                      "" if st == PASS else "Repeat on a PC that is no virtual machine." if physical else
+                      "VIRTUAL TPM: validates the software path only. Repeat on physical hardware.", "EAC-2"))
         else:
             # Review FF3-2: 'enable the TPM' is wrong for a TPM that answered - AK bound and quote verified - whose EK
             # certificate chain this verifier could not complete (e.g. Intel's first On-Die CA generation).
             tpm_works = bool(ctx.ak_bound and ctx.quote_ok and not ctx.ek_ok)
             remedy = (REMEDIATION["ek_mismatch"] if tpm_works and "does not match" in (ctx.tpm_detail or "") else
-                      REMEDIATION["ek_chain"] if tpm_works else REMEDIATION["tpm"])
+                      REMEDIATION["ek_chain"] if tpm_works else
+                      REMEDIATION[f"key_proof_{ctx.key_proof}"] if ctx.quote_ok and ctx.key_proof in ("missing", "failed") else REMEDIATION["tpm"])
             add(Check("TPM-1", "TPM 2.0 present and genuine", FAIL, "tpm",
                       f"EK chain ok={ctx.ek_ok}, AK bound={ctx.ak_bound}, quote ok={ctx.quote_ok}. {ctx.tpm_detail}".strip(),
                       remedy, "EAC-2"))
     else:
         ok = rt.tpm_present and rt.tpm_version == 2
-        virtual = rt.virtualization not in ("none", "unknown", "")
-        st = (WARN if virtual else PASS) if ok else FAIL  # a VM's TPM is emulated: never a full local pass (agent-4)
+        st = (WARN if vm else PASS) if ok else FAIL  # a VM's TPM is not this PC's: never a full local pass (agent-4)
         add(Check("TPM-1", "TPM 2.0 present", st, "runtime",
                   f"/dev/tpm0 present={rt.tpm_present}, TPM major version={rt.tpm_version}"
-                  + (f"; running under {rt.virtualization}, so this TPM is virtual/emulated" if virtual else "")
+                  + ("; there are signs of a virtual machine (VIRT-1), whose TPM is emulated or handed on to it" if vm else "")
                   + ". Genuineness is only established by remote attestation (EK certificate).",
-                  "" if st == PASS else ("Virtual TPM: validates the software path only." if ok else REMEDIATION["tpm"]), "EAC-2"))
+                  "" if st == PASS else ("Virtual TPM or virtual machine: validates the software path only." if ok else REMEDIATION["tpm"]), "EAC-2"))
 
     # --- Measured boot ---------------------------------------------------------------------------------------------
     if mb is None:  # no log, or one the parser rejected (review eventlog-2): say why
@@ -2088,10 +2117,10 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
         if booted:
             detail += " Measured boot parameters: " + ", ".join(booted) + " (boot-time values; root can change them later)."
         if values["ptrace_scope"][0] in (1, 2, 3):
-            detail += (" ptrace_scope 1 is sufficient: a non-root process can attach only to its own descendants or to a "
-                       "process that allowed it with PR_SET_PTRACER. Scope 2 (CAP_SYS_PTRACE for every attach) is not "
-                       "required because it also ignores PR_SET_PTRACER, which Wine's wineserver needs (D-006); "
-                       "protecting the game's memory beyond that is the anti-cheat's BPF LSM policy (EAC-8).")
+            detail += (" ptrace_scope 1 is enough: a non-root process attaches only to its own descendants or to one that named it "
+                       "(PR_SET_PTRACER), which scope 2 ignores and Wine's server needs (D-006). Root, and for a game in Steam's "
+                       "container any program of the account, are held back by TGOS's memory guard alone (KI-385); K-13 says "
+                       "whether it was in.")
         k9_bad = bool(mem_reasons or drift)
         add(Check("K-9", "Process memory access restricted", WARN if k9_bad else PASS, "runtime", detail,
                   ("Protected Gaming Mode sets these as measured sysctl.* boot parameters (see data/protected-kargs.conf)."
@@ -2123,31 +2152,36 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
     # always emitted. A VIRTUAL EK trust anchor means a virtual TPM, i.e. a VM or an emulator, whatever the attester
     # says. The attester's 'virtualization' field (systemd-detect-virt) is not TPM-bound: 'none' is reported as its claim,
     # never as proven absence - a physical TPM can be passed through to a VM. Locally the row appears when the running
-    # system reports virtualization. The dashboard treats VIRT-1 WARN or FAIL as a virtual platform; an UNKNOWN row
+    # system reports virtualization or shows a sign of it (D-355). The dashboard treats VIRT-1 WARN or FAIL as a virtual platform; an UNKNOWN row
     # (remote, the attester claims no virtualization) means "the attester reports none - not TPM-bound, not proof of
     # bare metal", never a virtual platform (review L1).
     virt = rt.virtualization if isinstance(rt.virtualization, str) else ""
-    claimed_virtual = virt not in ("none", "unknown", "")
     disclosure = "Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs."
+    # D-355: a virtual machine also gives itself away by its signs. The basis is "measured" when only the bound start-up log says it: what the
+    # PC reports itself stays a report, which a baseline counts against it.
+    basis = "measured" if vm.measured and not vm.reported else "runtime"
+    by_signs = f"Signs of a virtual machine: {'; '.join(vm.signs)}. " if vm.signs else ""
+    evidence = {"virtual_tpm": ctx.tpm_trust == "virtual", "attester_virtualization": vm.said or virt or None, "signs": list(vm.signs)}
     if ctx.mode == "remote":
         if ctx.tpm_trust == "virtual":
             add(Check("VIRT-1", "Virtualization disclosed", WARN, "tpm",
                       "VIRTUAL TPM: the EK certificate chains to a virtual trust anchor, so the platform is virtual or "
-                      f"emulated whatever the attester reports (attester-reported virtualization: '{virt or 'not reported'}'"
+                      f"emulated whatever the attester reports (attester-reported virtualization: '{vm.said or virt or 'not reported'}'"
                       + (", contradicted by the virtual TPM" if virt == "none" else "") + "). " + disclosure,
-                      "", "TGOS-VIRT", {"virtual_tpm": True, "attester_virtualization": virt or None}))
-        elif claimed_virtual:
-            add(Check("VIRT-1", "Virtualization disclosed", WARN, "runtime",
-                      f"Running under {virt} (attester-reported, not TPM-bound; TPM trust: {ctx.tpm_trust}). " + disclosure,
-                      "", "TGOS-VIRT", {"virtual_tpm": False, "attester_virtualization": virt}))
+                      "", "TGOS-VIRT", evidence))
+        elif vm:
+            said = f"Running under {vm.said} (attester-reported, not TPM-bound; TPM trust: {ctx.tpm_trust}). " if vm.said else ""
+            source = "" if not by_signs else "The attester reports it. " if not vm.measured else \
+                "The TPM binds the start-up log that names the firmware. " + ("The attester reports the rest. " if vm.reported else "")
+            add(Check("VIRT-1", "Virtualization disclosed", WARN, basis, said + by_signs + source + disclosure, "", "TGOS-VIRT", evidence))
         else:
             add(Check("VIRT-1", "Virtualization disclosed", UNKNOWN, "runtime",
                       f"The attester reports virtualization '{virt or 'not reported'}' (attester-reported, not TPM-bound): "
                       f"not proof of bare metal - a physical TPM can be passed through to a virtual machine. TPM trust: "
-                      f"{ctx.tpm_trust}.", "", "TGOS-VIRT", {"virtual_tpm": False, "attester_virtualization": virt or None}))
-    elif claimed_virtual:
-        add(Check("VIRT-1", "Virtualization disclosed", WARN, "runtime", f"Running under {virt}. " + disclosure,
-                  "", "TGOS-VIRT"))
+                      f"{ctx.tpm_trust}.", "", "TGOS-VIRT", evidence))
+    elif vm:
+        add(Check("VIRT-1", "Virtualization disclosed", WARN, "runtime", (f"Running under {vm.said}. " if vm.said else "") + by_signs + disclosure,
+                  "", "TGOS-VIRT", evidence))
     # Facts read from an event log that is NOT bound to the TPM (quote or local PCR replay failed) are attester-supplied
     # data. MB-1 already fails; never let any other measured row claim pass/warn/n-a from that data (M6 finding N-09c).
     # D-107: unless every PCR the policy reads is bound and the seal holds against the TPM's own PCR 0-9 (gap_excused).

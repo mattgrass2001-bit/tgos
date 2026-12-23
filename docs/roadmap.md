@@ -224,6 +224,15 @@ python3 -I tools/refvalues.py verify-grub
 The first command refuses a day that is too early. The change is data alone; it lands on `dev`, and the next version carries it. The notes of that version name the day.
 Done when the list carries the day, a test start with GRUB 2.12-83 fails K-1 with the judge's day set after it, and SB-5 on a PC names the day before.
 
+### 15. The TPM's own word about its key: on a real chip, and against the second flaw
+
+For 0.9 the verifier asks the TPM to certify its attestation key ([D-365](decisions.md#d-365), [KI-405](known-issues.md)). That ran with a software TPM only.
+
+- **Before `stable` moves to 0.9:** `sudo tgos attest` twice on the development PC, with 0.9 and a verifier of 0.9. It makes no change in the TPM. Done when both signed results say `"attestation_key": {"proof": "certified"}`, and the verifier's
+  `answer_seconds` (in `audit.jsonl`) are recorded. If they are far below 30, [D-366](decisions.md#d-366)'s limit can go down. If the TPM does not do one of the steps, `stable` waits.
+- **After 0.9:** if the measured time is long enough to disturb a game, a verifier can remember that an attestation key was certified, so that `tgos session` ([D-350](decisions.md#d-350)) does it once and not for each question.
+- **After 0.9:** an elliptic-curve endorsement key against CVE-2026-6727, without giving one TPM two names ([D-123](decisions.md#d-123)). Done when a decision record says how, or why not.
+
 ### 16. Intel PCs whose firmware lets a card send its own addresses
 
 On an Intel PC whose firmware lists its slots for ATS, a card can send ready-made addresses past the IOMMU ([KI-374](known-issues.md), [D-333](decisions.md#d-333)). The firmware's table DMAR says which PCs these are.
@@ -241,7 +250,8 @@ What 0.9 still needs is in one table there, [What is left](release-criteria-0.9.
 1. the changes to TGOS that a case asks for: a memory shortage in a game (12.3), and a restart while an update is loaded (12.5);
 2. the cases that are left, on GitHub's machines ([how](build-and-test.md#the-lab-on-githubs-machines)); nobody's PC is needed;
 3. the freeze, one pass of everything on the version itself, and the release. [When testing ends](release-criteria-0.9.md#when-testing-ends) says how much is tested then, and which
-   faults hold the release.
+   faults hold the release;
+4. before `stable` moves to 0.9: two attestations on the development PC, which show the TPM's new proof on a real chip (task 15).
 
 Done when: every case of 0.9's page says **shown**, its release criteria hold on the version that is released (the seven days without a restart are not repeated on it), and the notes name what only 1.0 can show.
 
@@ -260,8 +270,9 @@ Decisions still to be made, and actions only the maintainer can take. None of th
 | Start the lab after a restart of the development PC (root) | Automated work has no root; the lab is down after every restart | [status.md](status.md#the-lab) |
 | Run the restart tests on the real PC (task 1) | Only the maintainer can restart that PC | [HANDOFF-restart-tests.md](../HANDOFF-restart-tests.md) |
 | Record a whole match of more titles: Goose Goose Duck, Enlisted (task 5; Fortnite is done, E-122); and run `sudo tgos status` before and after the next one | Needs accounts and a person | [games record](../evidence/physical/games-2026-12-11.md) |
-| Move the spare update-signing key offline, and both private keys off the development PC | A stolen key is a stolen update channel (threat-model R8) | [known-issues.md](known-issues.md#security-residual-risks), KI-13 |
-| How to protect the signing key on GitHub (for example an environment with a required reviewer) | A push to `dev` runs code from the pushed commit with the key | [known-issues.md](known-issues.md#security-residual-risks), KI-14 |
+| Make the new update keys on two USB sticks: `python3 -I tools/update-keys.py make`, about ten minutes, before the next version is frozen. Nothing is deleted | A stolen key is a stolen update channel (threat-model R8). Without this step the next version ships the old keys, and the gap stays | [update-keys.md](update-keys.md#once-make-the-keys), KI-13 |
+| When 0.1.10 is on `stable` and the new keys are in the source: `update-keys.py finish` from the working stick. It checks both sticks and then deletes GitHub's old key. Then delete the old folder on the PC | Until then whoever has a push token can read the main key | [update-keys.md](update-keys.md#once-when-0110-is-on-stable-take-the-old-key-off-github-and-off-the-pc), KI-14 |
+| Sign each later version from the working stick | GitHub cannot do it any more ([D-360](decisions.md#d-360)) | [update-keys.md](update-keys.md#at-every-release-sign-it) |
 | Fedora's and Bazzite's names and logos in the image | Must be settled before TGOS is given to other people | [known-issues.md](known-issues.md#open-decisions), KI-16 |
 | Whether to file the reports and fixes for other projects, and from which account | Drafts, not filed: two fixes for Mesa and one for KWin, whose text must be written by a person, by hand (their rules forbid text by an AI); a kernel patch for Bluetooth gamepads, which needs a sign-off; a patch for greenboot and one for Xwayland, which need a sign-off; comments on Xwayland and drm/amd issues for KI-80 and KI-82; a report to the board maker. Filing needs accounts | [upstream/README.md](upstream/README.md), E-126, E-330 to E-332, E-334, E-400, E-401 |
 | Whether to send the three kernel patches of task 8, under the sender's own name | Only the sender may add the `Signed-off-by` that certifies the patches, and must be able to answer the maintainers' questions; sending puts the name and address on public lists | [upstream/iommu-lockdown-and-measurement.md](upstream/iommu-lockdown-and-measurement.md), E-109 |

@@ -220,8 +220,9 @@ platforms" (Vendor, [record](../evidence/sources/ea-javelin-steamos-2026-12-15.m
 titles and no date. A job listing is not a product commitment, so the ten Javelin titles stay blocked.
 
 **What TGOS gives.** Secure Boot and TPM 2.0 (PHYSICAL). A physical TPM, shown by its EK chain to Intel's CA (PHYSICAL,
-E-015, E-064, [record](../evidence/physical/intel-ptt-ek-chain.md)). VMs are disclosed and never give `met` (VIRTUAL;
-the local check relies on detecting the VM, KI-42).
+E-015, E-064, [record](../evidence/physical/intel-ptt-ek-chain.md)). VMs are disclosed, and one with a virtual TPM never gives `met` remotely (VIRTUAL;
+the local check relies on detecting the VM, KI-42). A real TPM that a VM has to itself is a gap: `met` up to 0.1.10, and in the version after it
+still when the VM shows no sign of being one or leaves the signs out of its report (UNIT, KI-395).
 
 **What is missing.** A Linux client, and the requirements it will have: EA. **Assumption:** EA's 2024 reason was that it
 could not tell a genuine device from a false claim, and the listing asks for knowledge of Windows's measured boot
@@ -297,9 +298,9 @@ The properties behind most of the gaps above, across vendors.
 | Vulnerable but validly signed kernels and modules refused | BattlEye (`BE-3`), Vanguard, Windows baseline (`MS-1`) | SBAT for boot loaders only (`WIN-6`); since 0.1.9, K-1 refuses boot programs on Microsoft's dbx list by digest (E-155, UNIT), which names no kernel, and K-10 accepts only published releases' kernels on protected boots; a listed kernel can be marked `withdrawn`, and so can one of its modules, which K-12 then names (shown, not counted, E-376, [D-134](decisions.md#d-134)); none is | Partly: built in the verifier (`TGOS-REV-1`); the list must be kept, and the kernel cannot refuse a module by its hash (D-134). Whether a vendor uses it (`tgos verify-result --require-pass K-12`) is the vendor's choice |
 | States at run time, not only requests (IOMMU, BPF LSM, enforcement) | EAC v2 (IOMMU, BPF LSM); Vanguard and FACEIT (IOMMU) | Reported by the attester: such a value can add a failure, never prove a pass (KI-30, [D-023](decisions.md#d-023)). Since 0.1.9 TGOS's initrd measures the states into PCR 11 and K-13 shows them, not counted (`TGOS-MB-4`, [D-180](decisions.md#d-180), UNIT); for the version after 0.1.10 they decide K-2 to K-5, IO-1 and IO-2 ([D-219](decisions.md#d-219), E-476, UNIT) | Partly: a release's initrd must be marked as one that measures them; devices that appear later are not covered; the upstream proposals of roadmap task 8 |
 | Hypervisor-enforced kernel integrity (VBS, HVCI) | Vanguard's on-demand mode, FACEIT for some players, two modes of Dark and Darker, Rainbow Six Siege's Legend Division (listed), EA (listed), Windows baseline | None (`WIN-7`, `WIN-8`) | No. Only a written profile that vendors may accept |
-| A protected game process (handle stripping, protected processes) | The Windows drivers of EAC, BattlEye, RICOCHET and Vanguard (`WIN-13`, `WIN-14`) | Yama `ptrace_scope=1`; root can still attach | Partly: a TGOS policy (`TGOS-BPF-1`). For EAC v2, Epic says its own eBPF programs do this (Vendor, [R1 §3](../research/R1-eac-linux-v2.md#3-how-the-v2-runtime-is-described-and-what-is-inferred)) |
+| A protected game process (handle stripping, protected processes) | The Windows drivers of EAC, BattlEye, RICOCHET and Vanguard (`WIN-13`, `WIN-14`) | Yama `ptrace_scope=1`; root can still attach. For the version after 0.1.10 a guard in the kernel refuses root too, and the measured start says whether it is in ([D-345](decisions.md#d-345), VIRTUAL). It does not stop programs of root in the kernel (BPF) that read memory ([D-346](decisions.md#d-346)) | Partly: the rest of a TGOS policy (`TGOS-BPF-1`). For EAC v2, Epic says its own eBPF programs do this (Vendor, [R1 §3](../research/R1-eac-linux-v2.md#3-how-the-v2-runtime-is-described-and-what-is-inferred)) |
 | An attestation key certified by Microsoft | RICOCHET through MAA (`RIC-3`, `WIN-4`) | None | No: Microsoft |
-| TPM firmware and BIOS not on a known-bad list | Activision (`RIC-4`), Riot (`VAN-3`) | TPM firmware: a warning for Activision's, AMD's and ST's versions and for ROCA in an Infineon EK certificate, outside the verdict (UNIT, E-102, E-103); since 0.1.9 the verifier refuses an EK or AK with ROCA's fingerprint (UNIT, E-236, D-118). BIOS: a warning when it is older than the pre-boot DMA fix of a listed chipset, outside the verdict (UNIT, E-103; no BIOS versions known, KI-72) | Yes |
+| TPM firmware and BIOS not on a known-bad list | Activision (`RIC-4`), Riot (`VAN-3`) | TPM firmware: a warning for Activision's, AMD's and ST's versions and for ROCA in an Infineon EK certificate, outside the verdict (UNIT, E-102, E-103); since 0.1.9 the verifier refuses an EK or AK with ROCA's fingerprint (UNIT, E-236, D-118). For 0.9 also the two flaws of August 2026 (CVE-2026-6726, -6727): firmware that its maker names is told, and the verifier asks every TPM for a proof that holds without the repair too (UNIT, E-710, [D-365](decisions.md#d-365)). BIOS: a warning when it is older than the pre-boot DMA fix of a listed chipset, outside the verdict (UNIT, E-103; no BIOS versions known, KI-72) | Yes |
 | An OS version floor | Activision, Riot, FACEIT (`FCT-5`) | Not in the verdict. Since 0.1.9, a relying party can refuse an older release's kernel and initrd (`tgos verify-result --require-min-release`, UNIT, E-266, [D-131](decisions.md#d-131)); it says which files started the PC, not which system runs | Yes, with reference values (rank 4) |
 | A hardware identity for bans (the EK) | Riot, Activision | The EK chain is sent; the consent design is unfinished (`TGOS-PRIV-1`) | Yes, the consent part |
 
@@ -387,8 +388,9 @@ The effect on titles is our estimate (**Assumption**).
 7. **Dual-boot proof.** On a PC with TGOS next to Windows, show that FACEIT, Vanguard and RICOCHET on the Windows side
    still pass their attestation (`TGOS-DUAL-1`, `FCT-4`). The 21 blocked titles have no Linux path, so for now a TGOS
    user plays them on Windows. TGOS must not cost them that.
-8. **A protected game-process policy.** A TGOS-maintained BPF LSM policy that denies other processes access to a game's
-   memory (`TGOS-BPF-1`). It could lower the cost of a Linux client for vendors that do not write eBPF. It must never
+8. **A protected game-process policy.** Its first part is built for the version after 0.1.10: a BPF LSM guard that denies other processes,
+   root's included, access to any program's memory in Protected Gaming Mode ([D-345](decisions.md#d-345)). Not built: rules for BPF programs that read memory
+   (`TGOS-BPF-1`). It could lower the cost of a Linux client for vendors that do not write eBPF. It must never
    block a vendor's own programs, and vendors may prefer their own. Its value depends on vendors using it.
 9. **A profile for vendors that ask for HVCI.** Linux has no hypervisor-enforced kernel integrity on bare metal, and the
    upstream work is for guests only

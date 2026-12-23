@@ -1,0 +1,232 @@
+windows-games-and-the-guard-of-the-memory: cases KI-385. VIRTUAL. 2026-12-23 19:18:25Z, seed 1798053329, dc76ce3d5b8b7ee159a3a4f4f4c46e13a4de136e
++++ ok: Protected Gaming Mode, and the guard is in
+# Proton test on tgos-dev, mode protected, 2026-12-23T19:19:23+00:00 (VIRTUAL lab: software rendering, no GPU)
+x86_64-w64-mingw32-gcc (GCC) 13-win32
+built d3d9_tri.exe (311265 bytes, sha256 a66167d75be13274)
+built d3d10_tri.exe (320059 bytes, sha256 30cf6143912ba19e)
+built d3d11_tri.exe (338201 bytes, sha256 19559e06a9ac7856)
+built d3d12_tri.exe (323511 bytes, sha256 c2b8f331308972c4)
+built xproc_mem.exe (257797 bytes, sha256 fbaad7fdf2e64137)
+PRETTY_NAME="TGOS (Bazzite-based)"
+IMAGE_VERSION="45.20261221-tgos.0.1.10"
+BOOT_IMAGE=(hd0,gpt2)/boot/ostree/default-3362f8d06063920d40a2c27e5a7f781b3b69dbf21ecc695cad571977b46a7811/vmlinuz-7.3.9-ogc1.1.fc45.x86_64 root=UUID=08cb09ef-752f-4027-bc54-683781004f55 rw boot=UUID=de8050f9-8698-41b8-857d-9ed47f693dcc quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 systemd.import_credentials=no ima_policy=critical_data module_blacklist=ryzen_smu tgos.mode=protected rootflags=subvol=root console=tty0 console=ttyS0 bluetooth.disable_ertm=1 tsc=directsync ostree=/ostree/boot.1/default/3362f8d06063920d40a2c27e5a7f781b3b69dbf21ecc695cad571977b46a7811/0
+d3d9_tri 0 TGOS-DX {"api":"d3d9","result":"pass","stage":"done","hr":"0x00000000","adapter":"AMD Radeon RX 6700 XT","vendor_device":"1002:73df","pixel_in":"ff0000ff","pixel_out":"0000ffff","present_hr":"0x00000000"} DXVK v3.2.1-8-g167f9de161a4f1b-GE-Proton
+d3d10_tri 0 TGOS-DX {"api":"d3d10","result":"pass","stage":"done","hr":"0x00000000","adapter":"llvmpipe (LLVM 23.1.6, 256 bits)","vendor_device":"0005:0000","pixel_in":"ff0000ff","pixel_out":"0000ffff"} DXVK v3.2.1-8-g167f9de161a4f1b-GE-Proton
+d3d11_tri 0 TGOS-DX {"api":"d3d11","result":"pass","stage":"done","hr":"0x00000000","feature_level":"0xb100","adapter":"llvmpipe (LLVM 23.1.6, 256 bits)","vendor_device":"0005:0000","pixel_in":"ff0000ff","pixel_out":"0000ffff"} DXVK v3.2.1-8-g167f9de161a4f1b-GE-Proton
+d3d12_tri 0 TGOS-DX {"api":"d3d12","result":"pass","stage":"done","hr":"0x00000000","adapter":"llvmpipe (LLVM 23.1.6, 256 bits)","vendor_device":"0005:0000","pixel_in":"ff0000ff","pixel_out":"0000ffff"} DXVK v3.2.1-8-g167f9de161a4f1b-GE-Proton
+xproc_mem 0 TGOS-DX {"api":"xproc","result":"pass","stage":"done","hr":"0x00000000","win32_error":"0"} DXVK None
+all passed -> /var/home/tgos/proton-dx/protected.json
+--- kernel memory as root in this mode
+CapBnd 000001fffffdffff | lockdown none [integrity] confidentiality
+/proc/kcore refused: Operation not permitted
+/dev/mem refused: Operation not permitted
+/dev/port refused: Operation not permitted
+--- denials in the kernel log and the audit log of this boot (lines about the test programs, Proton, or user namespaces)
+RESULT: PASS | mode protected | GE-Proton11-19-x86_64 | d3d9_tri pass; d3d10_tri pass; d3d11_tri pass; d3d12_tri pass; xproc_mem pass
+
++++ ok: Proton's five tests: exit 0
+d the installation as standalone, for every game.
+Authorized user 1000 (tgos).
+installer exit code: 0
+
+=================== [19:20:37Z] what the installer changed (files newer than the marker; /proc /sys /run /tmp /var/tmp/eac excluded)
+/dev
+/usr
+--- units:
+easyanticheat_eos.service                             static          -
+easyanticheat_eos.socket                              static          -
+=== systemctl cat easyanticheat_eos.service
+# /usr/lib/systemd/system/easyanticheat_eos.service
+# Easy Anti-Cheat Service
+# systemd starts this service through easyanticheat_eos.socket when a game that relies on it launches, and it
+# stops when the game exits.
+[Unit]
+Description=Easy Anti-Cheat (Epic Online Services)
+Documentation=https://easy.ac
+Requires=easyanticheat_eos.socket
+StartLimitIntervalSec=10
+StartLimitBurst=20
+
+[Service]
+ExecStart=/usr/local/bin/easyanticheat_eos
+Type=notify
+NotifyAccess=main
+NonBlocking=yes
+TimeoutStartSec=10
+Environment="EAC_MODE_SERVICE=1"
+
+# /usr/lib/systemd/system/service.d/10-timeout-abort.conf
+# This file is part of the systemd package.
+# See https://fedoraproject.org/wiki/Changes/Shorter_Shutdown_Timer.
+#
+# To facilitate debugging when a service fails to stop cleanly,
+# TimeoutStopFailureMode=abort is set to "crash" services that fail to stop in
+# the time allotted. This will cause the service to be terminated with SIGABRT
+# and a coredump to be generated.
+#
+# To undo this configuration change, create a mask file:
+#   sudo mkdir -p /etc/systemd/system/service.d
+#   sudo ln -sv /dev/null /etc/systemd/system/service.d/10-timeout-abort.conf
+
+[Service]
+TimeoutStopFailureMode=abort
+=== status easyanticheat_eos.service
+○ easyanticheat_eos.service - Easy Anti-Cheat (Epic Online Services)
+     Loaded: loaded (/usr/lib/systemd/system/easyanticheat_eos.service; static)
+    Drop-In: /usr/lib/systemd/system/service.d
+             └─10-timeout-abort.conf
+     Active: inactive (dead)
+TriggeredBy: ● easyanticheat_eos.socket
+       Docs: https://easy.ac
+=== systemctl cat easyanticheat_eos.socket
+# /usr/lib/systemd/system/easyanticheat_eos.socket
+# Easy Anti-Cheat Service socket
+# systemd holds this socket for the Easy Anti-Cheat service. No Easy Anti-Cheat process runs while it is only
+# listening. A connection starts the service, and the anti-cheat module is only loaded when a protected game
+# launches. The service stops again when the last protected game exits.
+[Unit]
+Description=Easy Anti-Cheat (Epic Online Services) - starts the anti-cheat service when a protected game launches
+Documentation=https://easy.ac
+
+[Socket]
+ListenSequentialPacket=@easyanticheat_eos
+=== status easyanticheat_eos.socket
+● easyanticheat_eos.socket - Easy Anti-Cheat (Epic Online Services) - starts the anti-cheat service when a protected game launches
+     Loaded: loaded (/usr/lib/systemd/system/easyanticheat_eos.socket; static)
+     Active: active (listening) since Wed 2026-12-23 19:20:37 UTC; 3s ago
+ Invocation: f4e820736c4b4333bed100b538bd43e7
+   Triggers: ● easyanticheat_eos.service
+       Docs: https://easy.ac
+     Listen: @easyanticheat_eos (SequentialPacket)
+
+Dec 23 19:20:37 tgos-lab systemd[1]: Listening on easyanticheat_eos.socket - Easy Anti-Cheat (Epic Online Services) - starts the anti-cheat service when a protected game launches.
+
+=================== [19:20:41Z] SELinux denials and journal since the installation
+type=AVC msg=audit(1798053359.423:230): avc:  denied  { mac_admin } for  pid=1422 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+----
+time->Wed Dec 23 19:16:00 2026
+type=AVC msg=audit(1798053360.288:246): avc:  denied  { bpf } for  pid=1453 comm="kmscon" capability=39  scontext=system_u:system_r:kmscon_t:s0 tcontext=system_u:system_r:kmscon_t:s0 tclass=capability2 permissive=0
+----
+time->Wed Dec 23 19:16:02 2026
+type=AVC msg=audit(1798053362.996:296): avc:  denied  { mac_admin } for  pid=1599 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+----
+time->Wed Dec 23 19:16:03 2026
+type=AVC msg=audit(1798053363.032:298): avc:  denied  { mac_admin } for  pid=1600 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+----
+time->Wed Dec 23 19:18:55 2026
+type=AVC msg=audit(1798053535.600:227): avc:  denied  { mac_admin } for  pid=1415 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+----
+time->Wed Dec 23 19:18:55 2026
+type=AVC msg=audit(1798053535.635:229): avc:  denied  { mac_admin } for  pid=1416 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+----
+time->Wed Dec 23 19:18:57 2026
+type=AVC msg=audit(1798053537.343:247): avc:  denied  { bpf } for  pid=1449 comm="kmscon" capability=39  scontext=system_u:system_r:kmscon_t:s0 tcontext=system_u:system_r:kmscon_t:s0 tclass=capability2 permissive=0
+----
+time->Wed Dec 23 19:19:00 2026
+type=AVC msg=audit(1798053540.002:296): avc:  denied  { mac_admin } for  pid=1602 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+----
+time->Wed Dec 23 19:19:00 2026
+type=AVC msg=audit(1798053540.034:298): avc:  denied  { mac_admin } for  pid=1603 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1415 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1416 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { bpf } for  pid=1449 comm="kmscon" capability=39  scontext=system_u:system_r:kmscon_t:s0 tcontext=system_u:system_r:kmscon_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1602 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1603 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+2026-12-23T19:18:59+00:00 tgos-lab systemd[1]: Reached target greenboot-success.target - GreenBoot Healthcheck Success Target.
+2026-12-23T19:18:59+00:00 tgos-lab systemd[1]: Reached target multi-user.target - Multi-User System.
+2026-12-23T19:18:59+00:00 tgos-lab systemd[1]: Reached target graphical.target - Graphical Interface.
+2026-12-23T19:19:00+00:00 tgos-lab systemd[1]: tgos-count-after-check.service: Deactivated successfully.
+2026-12-23T19:19:00+00:00 tgos-lab systemd[1]: session-3.scope: Deactivated successfully.
+2026-12-23T19:19:06+00:00 tgos-lab systemd[1]: NetworkManager-dispatcher.service: Deactivated successfully.
+2026-12-23T19:19:11+00:00 tgos-lab systemd[1494]: Reached target shutdown.target - Shutdown.
+2026-12-23T19:19:11+00:00 tgos-lab systemd[1494]: Reached target exit.target - Exit the Session.
+2026-12-23T19:19:11+00:00 tgos-lab systemd[1]: user@1000.service: Deactivated successfully.
+2026-12-23T19:19:11+00:00 tgos-lab systemd[1]: run-user-1000.mount: Deactivated successfully.
+2026-12-23T19:19:11+00:00 tgos-lab systemd[1]: user-runtime-dir@1000.service: Deactivated successfully.
+2026-12-23T19:19:17+00:00 tgos-lab systemd[1663]: Reached target paths.target - Paths.
+2026-12-23T19:19:17+00:00 tgos-lab systemd[1663]: Reached target timers.target - Timers.
+2026-12-23T19:19:17+00:00 tgos-lab systemd[1663]: Reached target sockets.target - Sockets.
+2026-12-23T19:19:17+00:00 tgos-lab systemd[1663]: Reached target basic.target - Basic System.
+2026-12-23T19:19:17+00:00 tgos-lab systemd[1663]: Reached target default.target - Main User Target.
+2026-12-23T19:19:17+00:00 tgos-lab systemd[1]: session-4.scope: Deactivated successfully.
+2026-12-23T19:19:17+00:00 tgos-lab systemd[1]: session-6.scope: Deactivated successfully.
+2026-12-23T19:19:22+00:00 tgos-lab systemd[1]: session-7.scope: Deactivated successfully.
+2026-12-23T19:19:23+00:00 tgos-lab systemd[1]: session-8.scope: Deactivated successfully.
+2026-12-23T19:19:23+00:00 tgos-lab systemd[1]: session-9.scope: Deactivated successfully.
+2026-12-23T19:19:26+00:00 tgos-lab systemd[1]: systemd-hostnamed.service: Deactivated successfully.
+2026-12-23T19:19:28+00:00 tgos-lab systemd[1]: systemd-localed.service: Deactivated successfully.
+2026-12-23T19:20:01+00:00 tgos-lab systemd[1]: rpm-ostreed.service: Deactivated successfully.
+2026-12-23T19:20:28+00:00 tgos-lab systemd[1]: session-10.scope: Deactivated successfully.
+2026-12-23T19:20:29+00:00 tgos-lab systemd[1]: session-11.scope: Deactivated successfully.
+2026-12-23T19:20:29+00:00 tgos-lab systemd[1]: session-12.scope: Deactivated successfully.
+2026-12-23T19:20:30+00:00 tgos-lab systemd[1]: session-13.scope: Deactivated successfully.
+2026-12-23T19:20:30+00:00 tgos-lab systemd[1]: session-14.scope: Deactivated successfully.
+2026-12-23T19:20:31+00:00 tgos-lab systemd[1]: session-15.scope: Deactivated successfully.
+2026-12-23T19:20:32+00:00 tgos-lab systemd[1]: session-16.scope: Deactivated successfully.
+2026-12-23T19:20:32+00:00 tgos-lab sudo[3075]:     tgos : *** ; USER=root ; COMMAND=/usr/sbin/touch /var/tmp/eac/.before
+2026-12-23T19:20:36+00:00 tgos-lab systemd[1]: session-17.scope: Deactivated successfully.
+2026-12-23T19:20:36+00:00 tgos-lab sudo[3097]:     tgos : *** ; USER=root ; COMMAND=./easyanticheat_eos_setup install standalone
+2026-12-23T19:20:36+00:00 tgos-lab audit[3097]: USER_CMD pid=3097 uid=1000 auid=1000 ses=18 subj=unconfined_u:unconfined_r:unconfined_t:s0-s0:c0.c1023 msg='cwd="/var/tmp/eac" cmd=2E2F65617379616E746963686561745F656F735F736574757020696E7374616C6C207374616E64616C6F6E65 exe="/usr/bin/sudo" terminal=? res=success'
+2026-12-23T19:20:37+00:00 tgos-lab systemd[1]: Listening on easyanticheat_eos.socket - Easy Anti-Cheat (Epic Online Services) - starts the anti-cheat service when a protected game launches.
+2026-12-23T19:20:37+00:00 tgos-lab systemd[1]: session-18.scope: Deactivated successfully.
+2026-12-23T19:20:37+00:00 tgos-lab sudo[3290]:     tgos : *** ; USER=root ; COMMAND=/usr/sbin/find / -xdev ( -path /proc -o -path /sys -o -path /run -o -path /tmp -o -path /var/tmp/eac -o -path /var/log/journal -o -path /var/lib/systemd -o -path /var/cache ) -prune -o -newer /var/tmp/eac/.before -print
+2026-12-23T19:20:37+00:00 tgos-lab systemd[1]: session-19.scope: Deactivated successfully.
+2026-12-23T19:20:41+00:00 tgos-lab systemd[1]: session-20.scope: Deactivated successfully.
+
+=================== [19:20:41Z] service in Protected Gaming Mode: try starting it (it is meant to run only while a protected game runs)
+=== start easyanticheat_eos.service
+● easyanticheat_eos.service - Easy Anti-Cheat (Epic Online Services)
+     Loaded: loaded (/usr/lib/systemd/system/easyanticheat_eos.service; static)
+    Drop-In: /usr/lib/systemd/system/service.d
+             └─10-timeout-abort.conf
+     Active: active (running) since Wed 2026-12-23 19:20:43 UTC; 3s ago
+ Invocation: df31cf1a2abd4b8f9e9856772236f7dd
+TriggeredBy: ● easyanticheat_eos.socket
+       Docs: https://easy.ac
+   Main PID: 3391 (easyanticheat_e)
+      Tasks: 1 (limit: 6746)
+     Memory: 2M (peak: 2M)
+        CPU: 9ms
+     CGroup: /system.slice/easyanticheat_eos.service
+             └─3391 /usr/local/bin/easyanticheat_eos
+
+Dec 23 19:20:43 tgos-lab systemd[1]: Starting easyanticheat_eos.service - Easy Anti-Cheat (Epic Online Services)...
+Dec 23 19:20:43 tgos-lab easyanticheat_eos[3391]: [EAC] [Service] [Info] [17024] Running service, version 0.1.7.
+Dec 23 19:20:43 tgos-lab systemd[1]: Started easyanticheat_eos.service - Easy Anti-Cheat (Epic Online Services).
+Starting easyanticheat_eos.service - Easy Anti-Cheat (Epic Online Services)...
+[EAC] [Service] [Info] [17024] Running service, version 0.1.7.
+Started easyanticheat_eos.service - Easy Anti-Cheat (Epic Online Services).
+--- capabilities of PID 3391:
+CapInh:	0000000000000000
+CapPrm:	000001fffffdffff
+CapEff:	000001fffffdffff
+CapBnd:	000001fffffdffff
+CapAmb:	0000000000000000
+lrwxrwxrwx. 1 root root 0 Dec 23 19:20 /proc/3391/exe -> /usr/local/bin/easyanticheat_eos
+system_u:system_r:unconfined_service_t:s0
+Stopping 'easyanticheat_eos.service', but its triggering units are still active:
+easyanticheat_eos.socket
+=== start easyanticheat_eos.socket
+● easyanticheat_eos.socket - Easy Anti-Cheat (Epic Online Services) - starts the anti-cheat service when a protected game launches
+     Loaded: loaded (/usr/lib/systemd/system/easyanticheat_eos.socket; static)
+     Active: active (listening) since Wed 2026-12-23 19:20:37 UTC; 12s ago
+ Invocation: f4e820736c4b4333bed100b538bd43e7
+   Triggers: ● easyanticheat_eos.service
+       Docs: https://easy.ac
+     Listen: @easyanticheat_eos (SequentialPacket)
+
+Dec 23 19:20:37 tgos-lab systemd[1]: Listening on easyanticheat_eos.socket - Easy Anti-Cheat (Epic Online Services) - starts the anti-cheat service when a protected game launches.
+Listening on easyanticheat_eos.socket - Easy Anti-Cheat (Epic Online Services) - starts the anti-cheat service when a protected game launches.
+
+=================== [19:20:49Z] UNINSTALL with Epic's documented command: sudo easyanticheat_eos_setup uninstall standalone
+Logfile: /var/home/tgos/.cache/com.epicgames.easyanticheat/service.log
+No extensions found.
+Unmerged '/usr'.
+Easy Anti-Cheat has been uninstalled.
+uninstaller exit code: 0
+(no EAC/Epic units left)
+/dev
+
++++ ok: Easy Anti-Cheat's service can be installed and removed
++++ ok: tgos status: exit 3
+RESULT: PASS (4 checks passed, 0 failed)

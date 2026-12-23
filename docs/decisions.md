@@ -181,6 +181,9 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-182](#d-182) | `tgos attest` keeps one attestation key per verifier, so the results of two verifiers name two AKs (`TGOS-PRIV-1`) | accepted; 0.1.9 | 2026-12-22 |
 | [D-183](#d-183) | A listed GRUB build that lacks published security fixes stays accepted by K-1; SB-5 shows what it lacks, not counted | accepted; 0.1.9 | 2026-12-22 |
 | [D-184](#d-184) | A signed result carries no TPM clock or counter, no digest over PCR 0 to 9 and no subject of the EK certificate or of a CA that the TPM supplied; the verifier's audit log keeps the clock and the seal (`TGOS-PRIV-1`) | accepted; 0.1.9 | 2026-12-22 |
+| [D-365](#d-365) | The TPM itself certifies the attestation key with three one-time keys of the verifier, because the credential alone proves nothing on a TPM with CVE-2026-6726 (key proof) | accepted, for 0.9; UNIT | 2026-12-23 |
+| [D-366](#d-366) | An answer to the verifier has 30 seconds instead of 120, against CVE-2026-6727 | accepted, for 0.9; UNIT | 2026-12-23 |
+| [D-367](#d-367) | Which TPM firmware has the flaws of August 2026 is told in words and never decides; a version nobody names leads to nothing else | accepted, for 0.9; UNIT | 2026-12-23 |
 | [D-190](#d-190) | No made-up microphone in the image for games that crash without one | working default; not confirmed yet | 2026-12-22 |
 | [D-195](#d-195) | A copy of the system's disk that is connected too is told at each login; TGOS does not choose between the two | accepted; UNIT | 2026-12-22 |
 | [D-196](#d-196) | An old installation's boot loader (KI-233) waits for the base's newer bootupd; TGOS does not move the menu itself | accepted; VIRTUAL | 2026-12-22 |
@@ -258,6 +261,10 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-256](#d-256) | Why a game closed is read from log files after its end; no process of a game or an anti-cheat is opened, watched or changed | accepted, for the version after 0.1.10; UNIT | 2026-12-22 |
 | [D-257](#d-257) | The explanation says how it knows: written down, known about the game, likely, or not known; TGOS's checks are never shown as the game's, and a likely reason gets a notice only in the first two minutes | accepted, for the version after 0.1.10; UNIT | 2026-12-22 |
 | [D-258](#d-258) | The dashboard shows checks that do not count, and a PC without a verifier, in plain words: grey only where no PC can pass the check yet, a note for a real gap; the results themselves do not change | accepted, for the version after 0.1.10; UNIT, the pages drawn with GTK 4.14 | 2026-12-22 |
+| [D-345](#d-345) | In Protected Gaming Mode the kernel lets no program read another one's memory, root's programs included, and the measured record of the start says whether that guard is in | accepted for the version after 0.1.10; VIRTUAL | 2026-12-23 |
+| [D-346](#d-346) | What the guard of the memory leaves open to an administrator, and why; the exception for Easy Anti-Cheat's service | accepted for the version after 0.1.10 | 2026-12-23 |
+| [D-347](#d-347) | Only a debugger writes to read-only memory through `/proc/PID/mem` in Protected Gaming Mode | accepted for the version after 0.1.10; VIRTUAL | 2026-12-23 |
+| [D-348](#d-348) | Nobody mounts debugfs in Protected Gaming Mode, where AMD's graphics driver shows root the card's memory | accepted for the version after 0.1.10; VIRTUAL | 2026-12-23 |
 | [D-325](#d-325) | The dashboard opens in a simple view in everyday words; the switch "Advanced" shows every check and its proof, and is remembered. The simple view is never milder than the result, and it cuts no advice | accepted, for the version after 0.1.10; UNIT | 2026-12-23 |
 | [D-330](#d-330) | A start without TGOS's mark on the measured line is no longer `met`: nothing then says which kernel and initrd ran, so K-10 is unknown there, on every system | accepted, for the version after 0.1.10; amends D-009 and D-106; UNIT | 2026-12-23 |
 | [D-331](#d-331) | A PC's own report of its IOMMU and BPF LSM no longer makes a pass: the record that the initrd of 0.1.9 and later writes decides, and 0.1.6 to 0.1.8 are believed until 2027-01-21 | accepted, for the version after 0.1.10; amends D-219 and D-121; UNIT | 2026-12-23 |
@@ -265,6 +272,9 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-333](#d-333) | IO-1 asks for `amd_iommu=force_isolation`, which keeps cards in AMD PCs from sending ready-made addresses past the IOMMU; `pci=noats` stays off the line, because some Intel graphics need what it switches off | accepted, for the version after 0.1.10; UNIT, VIRTUAL | 2026-12-23 |
 | [D-335](#d-335) | TGOS's initrd counts the system's local settings that differ from the ones the version came with, and measures the numbers into PCR 11, without a name or a content; check K-14 shows them, not counted (`TGOS-MB-5`) | accepted for the version after 0.1.10; UNIT, and VIRTUAL for whole starts (E-652) | 2026-12-23 |
 | [D-350](#d-350) | A proof can be tied to one player's TLS connection, account and question, in a field and under a label of its own; one TPM carries one account at a time. A clean PC whose administrator helps during the whole match stays possible, and we say so | accepted, for the version after 0.1.10; UNIT, no game uses it | 2026-12-23 |
+| [D-355](#d-355) | A PC counts as a virtual machine by its own signs too, not only by systemd's word, and a real security chip in a virtual machine no longer gives `met` |
+| [D-356](#d-356) | No virtual machine is disguised in the lab; to test a machine that systemd does not report, the test changes systemd's answer |
+| [D-360](#d-360) | No key for tested versions stays on GitHub or on a PC: they are signed by hand from a USB stick, and the developer builds have a key of their own | accepted for the version after 0.1.10, changes [D-012](#d-012); UNIT, VIRTUAL with test keys; the real keys are unchanged so far | 2026-12-23 |
 | [D-290](#d-290) | The left Ctrl, the left Alt and Delete, held for five seconds, restart a PC whose screen is dead: the kernel's own key combination, switched on by TGOS | accepted, for the version after 0.1.10; VIRTUAL | 2026-12-23 |
 | [D-291](#d-291) | TGOS tells the player that the graphics card stopped answering: during the game, as the reason when the game closes, and at the next login; by the kernel's log alone | accepted, for the version after 0.1.10; UNIT, VIRTUAL with written lines | 2026-12-23 |
 | [D-292](#d-292) | TGOS restarts nothing by itself after a hang of the graphics card, ends no program for it, and changes no setting of the drivers | accepted, for the version after 0.1.10 | 2026-12-23 |
@@ -537,7 +547,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 
 **Updates come from GitHub's registry, signed with TGOS's own two update keys**
 
-- **Status:** accepted.
+- **Status:** accepted. *Changed on 2026-12-23 by [D-360](#d-360), for the version after 0.1.10:* the developer builds get a key of their own, and tested versions are signed off GitHub.
 - **Decided:** 2026-12-08: updates from GitHub were decided on that day (DEVELOPMENT.md section 5,
   "Updates from GitHub"). The design below came from the reviews of 2026-12-08 and 2026-12-09 and was built into 0.1.6
   (E-054).
@@ -4501,7 +4511,7 @@ Open decisions that only the maintainer can take are not recorded here until the
     longer has, so they are skipped (seen in the lab VM; new against 0.1.8, where the lock came after them). For these two that is
     kept: under `lockdown=integrity` debugfs already refuses every file that can be written or has `ioctl` or `mmap`
     (`LOCKDOWN_DEBUGFS` is an integrity reason), so what is lost is its read-only files and configfs (USB gadgets, storage
-    targets), all root's. No game or gaming tool known to TGOS needs them; LACT, CoreCtrl and MangoHud were not checked
+    targets), all root's. (For the version after 0.1.10 root cannot mount it by hand there either: [D-348](#d-348).) No game or gaming tool known to TGOS needs them; LACT, CoreCtrl and MangoHud were not checked
     **[UNTESTED]**. They stay in General mode. A line is kept for the 0.1.9 release notes.
   - tracefs is mounted again since E-358 (KI-228): `sys-kernel-tracing.mount.d/20-tgos-protected.conf` asks for
     `CAP_SYS_ADMIN` instead, which is what the mount itself needs. Without tracefs Bazzite's graphics card manager
@@ -5392,7 +5402,7 @@ patched packages (2026-12-22).**
 
 - **Status:** accepted. UNIT (E-355, [output](../evidence/edge-cases-1.0/out/key-changes.txt)): test keys, a small registry, the base's own `skopeo` and
   bootc's own code for signed addresses. VIRTUAL (E-412, [outputs](../evidence/edge-cases-1.0/vm/README.md)): a PC in a VM went through the same changes by its daily
-  update. No key of TGOS was ever changed. It adds
+  update. No key of TGOS was ever changed; the first change is planned for the version after 0.1.10 ([D-360](#d-360)). It adds
   to [D-028](#d-028) and to the steps in `.github/workflows/image.yml`; risk R8 in [threat-model.md](threat-model.md).
 - **Decided:** 2026-12-22, from the edge cases 9.4 to 9.8 ([release-criteria-0.9.md](release-criteria-0.9.md)).
 - **Context:** each version ships two public keys, the main one and the spare, and a PC accepts an update signed with one of the two that its
@@ -5707,6 +5717,79 @@ patched packages (2026-12-22).**
   - Somebody must add the field when Fedora publishes the next GRUB fix; nothing does it by itself.
 - **Evidence:** E-381, [record](../evidence/boot-loaders/e381/README.md), `tests/test_grub_fixes.py`; review RG81-1 to
   RG81-9 in the record.
+
+### D-365
+
+**The TPM certifies the attestation key with keys that only this session's verifier and this TPM know (2026-12-23)**
+
+- **Status:** accepted and built for 0.9 (E-710, UNIT with a software TPM). Not run on a physical TPM **[UNTESTED]**.
+- **Context:** the verifier has to know that the key which signs a quote (the AK) is inside the TPM whose maker's certificate it has checked. Until now one step said so: the TPM releases a secret only for a key that it holds
+  (`TPM2_ActivateCredential`). CVE-2026-6726, public since 2026-08-11, breaks that step on many TPMs without their maker's newest firmware: an administrator of the PC can make the TPM release the secret for a key of which it has only the
+  public half (KI-405). The private half is then a file, and signs a quote about any start that its owner likes.
+- **Decision:**
+  1. For each session the verifier makes three fresh HMAC keys and wraps each for the TPM's endorsement key. The TPM takes them in (`TPM2_Import`) and certifies the AK with each (`TPM2_Certify`). This is the TCG's "EK-based key attestation".
+  2. The verifier checks each statement: the HMAC; that it is one of `TPM2_Certify`; that this session's key under this EK signed it; the AK's Name; and the AK's Qualified Name as a child of the EK. The last one is the TCG's own remedy: a TPM with the
+     flaw can be made to certify an outside key too, but then its Qualified Name equals its Name, "if (and only if)" the key is not inside.
+  3. TPM-1, `hardware_trust` and `subject.ek_pseudonym_bound` need the proof. `tgos verifier` enforces it. With `--key-proof-check report` an operator accepts a *missing* proof, for PCs that cannot be updated yet. The signed result then says `missing`, and
+     `ek_pseudonym_bound` stays false. A proof that is there and does not hold fails always. The operator's choice is not the reader's: `tgos verify-result` names every result whose proof is not `certified`, also one of a verifier before 0.9, and refuses it with
+     `--require-met` and `--require-baseline`, because both ask for a physical TPM.
+  4. The credential stays. It still carries the secret of the nonce, and with it a client has two different proofs to break.
+  5. The agent lets its TPM use only a key of exactly this kind. The verifier's answer is not signed, and with another kind of key (without `noDA`) whoever sent it could make the TPM count wrong tries, up to a lockout, which Windows' BitLocker with a PIN feels too.
+- **Why it does not lock out good PCs:** it needs no list of good firmware, so a TPM of an unknown version is treated like every other. The TCG's profile for PCs makes both commands and HMAC keys mandatory
+  ([version 1.06](https://cdn.trustedcomputinggroup.org/production/PC_Client_Specific_Platform_TPM_Profile_for_TPM_2p0_Version_1p06_pub_dfe1482304.pdf), and 1.04 and 1.05 before it). If a TPM does not do a step all the same, the agent says which one, the result says `failed`, and the operator can see it.
+- **Old and new versions together** (tried with the real 0.1.9 on both sides, [runs](../evidence/tpm-reference-code/runs/old-and-new.txt)): a PC with 0.1.9 gets `not_met` from a new verifier, with the advice to update TGOS. A new PC works with a verifier of 0.1.9. No
+  waiting time before the new verifier insists: the attack leaves out the proof just as an old agent does, so a grace period would be the hole itself. TGOS's verifier is a development verifier, and no game relies on it today.
+- **Rejected alternatives and why:**
+  1. *Refuse TPMs whose firmware is on a list.* AMD and Intel do not say which TPM version is repaired ([D-367](#d-367)), so the list would refuse good PCs or miss bad ones.
+  2. *`TPM2_CertifyCreation` with the same one-time keys.* The TCG offers it beside `TPM2_Certify`, and the flaw does not touch it. It needs the AK's creation data, which exists only from the moment the AK is made. The PCs that have an AK have not kept it, so each would need a
+     new AK. For `TPM2_Certify` the TCG says that the comparison of the names is enough.
+  3. *A quote signed with the one-time key itself, in place of the AK's.* Nobody but the verifier could check such a quote later. The statements of `TPM2_Certify` carry the firmware version as well, so that is no reason for it; TGOS does not use the version there, because it decides nothing
+     ([D-367](#d-367)).
+  4. *Drop the credential and use only the new proof.* One round trip and one change of the protocol more, for no gain that we know of.
+  5. *The credential under the TCG's new label "IDENTITY2".* The TCG's advisory offers it, but only a repaired TPM opens such a credential. It would shut out every PC whose maker has no update yet.
+- **Consequences:** an attestation is about half a second longer with a software TPM (0.6 s instead of 0.1 s between challenge and answer). On a chip it adds three RSA decryptions and about 120 short commands (27 runs of tpm2-tools; counted with swtpm), and how long that takes is not measured. `tgos session` ([D-350](#d-350)) does all of it again for each question during a game: 0.8 s instead of 0.2 s with a software TPM. Once would be enough for one attestation key, if a verifier remembered it; that waits for a measurement on a real chip (roadmap, task 15). An operator who made results with a verifier before 0.9
+  does not know whether the AK in them was in the TPM. The TCG recommends new attestation keys after a repair. TGOS needs no step for that: nobody certifies its AK for later, and every session proves it anew. Whoever saved an `ak_name` or a pseudonym from an
+  older result to compare with should take it again from a result with `"proof": "certified"`.
+- **Evidence:** E-710, [record](../evidence/tpm-reference-code/README.md); [attestation-protocol.md §7](attestation-protocol.md#7-cryptographic-bindings-the-core-of-the-protocol); [INV-09](security-invariants.md#inv-09).
+
+### D-366
+
+**An answer has 30 seconds, not 120 (2026-12-23)**
+
+- **Status:** accepted and built for 0.9 (E-710, UNIT).
+- **Context:** on a TPM with CVE-2026-6727 the time of each RSA decryption tells a little about its content. By the TCG's guidance an attack needs about one decryption for each bit of what it wants to read, and a verifier should set a strict time limit
+  and give several challenges at once, because a TPM does one thing at a time. ST writes that the average number of decryptions takes about two hours on its chips.
+- **Decision:** the last byte of the answer must arrive within 30 s of the challenges (`tgos verifier --answer-limit`, 1 to 60). The time that a complete answer waits for one of the verifier's two appraisal slots does not count, because that is not the PC's doing. After 60 s of waiting the verifier answers `503`, and the PC starts again with a new session. A session has four
+  challenges: the credential and the three keys of [D-365](#d-365). An attack needs at least the three keys.
+- **What the number means:** three keys of 2,048 bits are about 6,100 decryptions. In 30 s that needs a TPM that does one in 5 ms. We know of no measurement of a flawed TPM's time, so this is arithmetic, not a proof. An honest PC needs a small part of the time: 0.6 s with a software TPM, and
+  all attestations in the lab took 0 or 1 s before the key proof was added.
+- **Rejected alternatives and why:**
+  1. *An endorsement key on an elliptic curve*, which the flaw does not touch. It is the better remedy, and the TCG names it first. But a TPM that may use either key has two names, which [D-123](#d-123) ended on purpose, and the verifier cannot tell from the certificates that both are one TPM.
+     A change to that key for every PC would give each a new pseudonym, and a PC whose TPM has no certificate for it could not take part. It stays open for a version after 0.9 (roadmap).
+  2. *10 s.* A slow chip with a long start-up log on a slow line could miss it. No physical TPM's time with the key proof is known yet; when it is, the limit can go down.
+  3. *More keys.* Each costs an honest slow chip time as well. The option to change is `KEYS` in `src/tgos/tpm/keyproof.py`.
+- **Consequences:** a PC that is stopped in the middle of an attestation (asleep, or a very slow line) gets a refusal that says why, and has to try again. The lab's case P-04 hands evidence in 5 s after the limit and needs the refusal that names it; before, it waited for the end of the session. It has not run since.
+- **Evidence:** E-710, [record](../evidence/tpm-reference-code/README.md); [INV-07](security-invariants.md#inv-07).
+
+### D-367
+
+**Which TPM firmware has the flaws is told, and never decides (2026-12-23)**
+
+- **Status:** accepted and built for 0.9 (E-710, UNIT). It continues [D-047](#d-047).
+- **Context:** the makers say in different ways which firmware is repaired. Nuvoton and ST name versions that the TPM itself reports. Intel names versions of its Management Engine, which the Windows pre-check cannot read. AMD names versions of AGESA, a part of the BIOS that Linux does not show. Others say nothing that we found.
+- **Decision:**
+  1. `tgos status`, the dashboard and the Windows pre-check show a note. It is a warning only when the maker's list names this very version: by the TPM's own version (Nuvoton, ST), by the Management Engine's, which Linux shows (Intel), or, for AMD, by a BIOS older than
+     2026-05-08, the day AMD gave the first repair to the board makers. It names where the maker's repair comes from (the BIOS for AMD, the Management Engine's own update for Intel, the TPM's firmware for a separate chip) and says to have the BitLocker key ready.
+     Where the maker names no update at all (ST33TPHF2E and ST33TPHF20), it is an information that says so.
+  2. When nobody says, it is an information in plain words, not a warning. It names what to compare.
+  3. A remote result has check **TPM-2** with the version in the quote. So it can judge only Nuvoton's and ST's chips; AMD's and Intel's firmware TPMs are always `unknown` there. It says `pass` only when the TPM certified the key that signed the version. It is shown and not counted, and it is no part of TGOS baseline 1.
+  4. **An unknown version leads to nothing else.** The verdict does not change. What the flaw would allow is met by [D-365](#d-365) and [D-366](#d-366), which are the same for every TPM.
+- **Rejected alternatives and why:**
+  1. *Count it.* Every AMD and Intel firmware TPM would be `unknown`, and an unknown counted check means `not_met`: nearly every gaming PC would be refused, the repaired ones too.
+  2. *Take the TPM's version of a known repaired PC for the line.* We have no such PC, and AMD's notice gives no TPM version. A wrong line would be a false claim about somebody's PC.
+  3. *A warning for every PC with an AMD BIOS after 2026-05-08.* The board makers brought the repair later than AMD; which BIOS has it cannot be read. A warning that is mostly wrong teaches people to ignore warnings.
+- **Consequences:** the lists are dated (2026-12-23) and need care when a maker changes its notice (`src/tgos/status/tpmrefcode.py`).
+- **Evidence:** E-710, [record](../evidence/tpm-reference-code/README.md).
 
 ### D-184
 
@@ -6655,7 +6738,7 @@ does (2026-12-22)**
 - **Rejected alternatives and why:**
   1. The value 2, which takes `io_uring` from root too. Services such as `qemu-ga` may use it, and root has other ways into the kernel.
   2. Only in Protected Gaming Mode. A flaw that gives a program root in General mode can change what the next protected start finds on the disk.
-  3. `net.core.bpf_jit_harden=2`, no user namespaces, and `proc_mem.force_override`: the record says why each was left out. (Later: the value 1 of the first is set since [D-270](#d-270), after a measurement.)
+  3. `net.core.bpf_jit_harden=2`, no user namespaces, and `proc_mem.force_override`: the record says why each was left out. (Later: the value 1 of the first is set since [D-270](#d-270), after a measurement, and the third in Protected Gaming Mode since [D-347](#d-347).)
 - **Consequences:**
   - A program that insists on `io_uring` fails. Known: Ghostty before 1.2.0, and a virtual machine whose disk is set to `io='io_uring'`. Programs in distrobox and toolbox lose it as well.
     SDL3, libuv and libev go on without it, and so do Steam's client and a Proton (seen); what a game brings itself is not known.
@@ -6865,6 +6948,7 @@ does (2026-12-22)**
 - **Status:** accepted, for the version after 0.1.10 (E-386). VIRTUAL: 14 of 14 checks; **[UNTESTED]** on a PC in General Mode.
 - **Context:** [D-006](#d-006) set 1 for Protected Gaming Mode. In General Mode the 0 of Fedora's package `yama-ptrace-enable` stayed, which is made for debuggers. There every program of a person can read and change the memory of the person's other programs ([KI-213](known-issues.md),
   [record](../evidence/fixes/reading-other-programs/README.md)). 1 is the kernel's own default, and Fedora's since Fedora 45. Nothing in the base but debuggers and tools of that kind attaches to a program that it did not start.
+- **Correction (2026-12-23, [KI-385](known-issues.md)):** 1 does not protect a program in a container with a user namespace of its own, and Steam starts most games in one. Every program of the same person still reads such a game. Protected Gaming Mode closes that with [D-345](#d-345); General Mode does not.
 - **Decision:**
   1. `/usr/lib/sysctl.d/60-tgos-attach.conf` sets `kernel.yama.ptrace_scope = 1` in every mode. A file of the same name in `/etc/sysctl.d` with 0 gives Bazzite's value back in General Mode.
   2. In Protected Gaming Mode the measured value stays, also after TuneD has applied the PC owner's files again: `tgos-protected-sysctl` writes each value once with systemd's `-` and once without, for TuneD.
@@ -7689,6 +7773,80 @@ does (2026-12-22)**
   the review of the first wording).
 - **Evidence:** E-531, `tests/test_dashboard_plain.py`.
 
+### D-345
+
+**In Protected Gaming Mode no program reads another one's memory, an administrator's program included (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-670, E-671). VIRTUAL: the base's own kernel in a small VM, and a whole system with Steam's client, Proton and Easy Anti-Cheat's service. Not on a real PC.
+- **Context:** one of the ways in which our proof can be fooled was an administrator who looks into the game. The rule against it (`kernel.yama.ptrace_scope=1`, [D-006](#d-006)) holds only programs without special rights, an administrator can switch it off for everybody, and a remote verifier's
+  `met` stays. While we worked on it we found that the rule does not hold for a game in a container either, for no program of the same person ([KI-385](known-issues.md)). That a program of root cannot be held back by the kernel's own settings is known: at 2 and 3 Yama asks root too or refuses
+  everybody, and both break Wine.
+- **Decision:**
+  1. The initramfs of a start in Protected Gaming Mode puts small programs into the kernel (BPF LSM, on the group of processes that holds all others). They refuse every access to another program's memory which Yama's own rule for programs without rights would refuse, whoever asks and whatever Yama's setting says
+     later. Allowed stay: a program that started the other one, one that the other one named (Wine's server), and one that traces it already; and only within one account. Questions that show no more than a program's start, its map and its open files stay as they were.
+  2. They also refuse to be taken out, and refuse a program beside them that could change their answer. (A fourth refuses debugfs: [D-348](#d-348).) They hold until the PC is off. There is no setting that opens them: General Mode is the way out.
+  3. The initramfs tries the guard and measures the answer: the start's word is `tgos-posture:v3`, with the field `guard=on` or `guard=off` at its end. `off` fails **PM-2**, which counts, wherever the word is trusted ([D-219](#d-219)'s rule). `on` alone never makes a pass of anything.
+  4. If the guard cannot be put in, the start goes on, and the word says so. A PC that does not start is worse than one that says honestly what it lacks.
+  5. The instructions are made in the build from the kernel's own description of its types (`image/build/memory-guard.py`), with the assembler that `tgos-kernel-guards` has. A kernel whose types do not fit stops the build. The loader is a small program in C, because the initramfs has no Python.
+- **Rejected alternatives and why:**
+  1. `ptrace_scope` 2 or 3. They break Wine (E-029), and root ignores 2.
+  2. Protecting only the game. Nothing in Linux says which process is the game: Steam starts a chain of programs, and a cheat would run beside a game that was not recognised. Holding for every process has no such hole, and it costs a debugger its `sudo`.
+  3. A watching service that looks for readers and reports them. An administrator stops it, and it sees a read after it happened.
+  4. Taking root the right `CAP_SYS_PTRACE` for the whole start, as [D-015](#d-015) does with `CAP_SYS_RAWIO`. systemd, `systemd-coredump` and containers need it for the questions that stay allowed, and it would not close the way into a game in a container.
+  5. An SELinux rule. Root changes SELinux's policy or switches it off, and the kernel does not refuse that.
+  6. A guard in the installed system in place of the initramfs. An administrator would start a program before it, or keep it from starting, and the measured word could not say so.
+  7. A signed policy that a verifier compares (`TGOS-BPF-1` in its full form). It needs a program that watches every load of BPF, for schedulers and systemd's own programs too. The initramfs is measured already, and it has the guard in it.
+- **Consequences:** a debugger does not attach to a running program in Protected Gaming Mode, with `sudo` neither. Nor do tools that read a running game. A verifier of 0.1.9 or 0.1.10 does not know version 3 of the word: its K-13 says `unknown`, which does not count. No program of the kind "LSM on a cgroup" can be taken out
+  before the next start, whoever put it in; nothing in the image uses that kind. What an administrator can still do is in [D-346](#d-346).
+- **Evidence:** E-670, E-671, [record](../evidence/fixes/memory-guard/README.md), `tests/test_memory_guard.py`, `tests/test_measured_state.py`, `lab/memory-guard-vm.py`, the VM cases `memory-of-games` and `windows-games-and-the-guard-of-the-memory`.
+
+### D-346
+
+**What the guard of the memory leaves open to an administrator, and why (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10.
+- **Context:** [D-345](#d-345) closes the direct ways. Whoever owns the PC has others. We say which, because a verifier's yes must not be read as "nobody can look into the game".
+- **Decision:** these ways stay open, and [the record](../evidence/fixes/memory-guard/README.md#what-an-administrator-can-still-do) lists them in plain words:
+  1. **Programs of root in the kernel (BPF), and the kernel's tracing tools.** Refusing them would refuse Easy Anti-Cheat for Linux itself, systemd's own programs and the schedulers of the system. A list of allowed ones would have to know each version of Easy Anti-Cheat's programs, which only Epic knows; a mistake in
+     it locks the anti-cheat out. An anti-cheat can read the kernel's list of loaded programs, and is in the better place to judge it.
+  2. **Memory that the kernel has moved** to swap memory (the PC's own, in zram, too) or into a crash report. Without swap memory games end on PCs with little memory ([KI-325](known-issues.md)), and crash reports have to work.
+  3. **Whoever starts the game**, and what is loaded into it. A rule against it would refuse Steam and Proton.
+  4. **The service `easyanticheat_eos.service`**, by its name alone, for root. Whether Easy Anti-Cheat's service reads the game's memory from outside is not published. We do not take the program apart to find out, so it is let through. Another service can take the name. Tying the exception to the file's digest would lock out
+     each new version of it.
+  5. **General Mode**, in which the verdict is `not_met`.
+- **Rejected:** saying only that memory is protected. That would be more than was shown.
+- **Consequences:** where the guard is in, the ordinary ways into a game's memory are closed for every account of the PC until the next start. That does not say that nobody looks; the anti-cheat has to watch the other ways, as it does on Windows. The verdict `met` alone does not say that the guard is in: a start of
+  0.1.9 or 0.1.10 has none and still gives `met`. A verifier that wants it looks at `memory_guard` in K-13's facts, or accepts only versions with the guard.
+
+### D-347
+
+**Only a debugger writes to read-only memory through `/proc/PID/mem` in Protected Gaming Mode (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-672). VIRTUAL: on the base's own kernel in a small VM a program no longer writes to its own read-only memory, and an attached debugger does. Proton's five tests pass with it.
+- **Context:** a program that may write to a process's memory through `/proc/PID/mem` can also change what is marked read-only there, for example code. Linux 7.1 made it a choice and set `ptrace`: only a debugger that is attached may. Bazzite's kernel is built with `always`. [D-222](#d-222) left the word out, because nobody had tried it
+  with Proton and a debugger.
+- **Decision:** `proc_mem.force_override=ptrace` stands on the kernel command line of Protected Gaming Mode, in `data/protected-kargs.conf`, and is measured with it.
+- **Rejected alternatives and why:** `never`: it takes the way from debuggers too, and a breakpoint could not be set through that file. In General Mode as well: the command line there is Bazzite's own, and a kernel setting that can be changed later does not exist for it.
+- **Consequences:** a program that changes its own code through `/proc/self/mem` gets an error in Protected Gaming Mode. No program that we tried does. The word does not make a memory unreadable, and a debugger that a program started is not held back.
+- **Evidence:** E-672, [record](../evidence/fixes/memory-guard/README.md).
+
+### D-348
+
+**Nobody mounts debugfs in Protected Gaming Mode (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-673). VIRTUAL: in the small VM root cannot mount it. **[UNTESTED]** with an AMD card.
+- **Context:** debugfs is a folder in which drivers show their insides to root. AMD's graphics driver has two files there, `amdgpu_vram` and `amdgpu_iomem`, that show the card's memory and the memory that the card reaches, so also what a game keeps there. The lockdown of Protected Gaming Mode refuses the files of debugfs that can be
+  written, not those that can only be read. The review of [D-345](#d-345) found it. Since [D-129](#d-129) systemd does not mount the folder in Protected Gaming Mode; root could still do it by hand.
+- **Decision:** a fourth program of D-345's guard refuses every mount of debugfs. Its trial in the initramfs asks for one, and looks whether the first process has one already; either makes the word `guard=off`.
+- **Rejected alternatives and why:**
+  1. `debugfs=off` on the kernel command line. That was the first version, and the small VM took it. But then every driver that makes a folder there gets an error, and not every driver goes on: by the source of Linux 7.3.9 and the base's settings, Wi-Fi cards with the driver `ath10k` would not start (`ath10k_debug_register()` gives the
+     error on, and `ath10k_core_register()` stops). With the guard no driver notices anything.
+  2. Naming the way and leaving it open: it costs four instructions to close.
+  3. `lockdown=confidentiality`, which closes debugfs whole: it takes `bpf_probe_read_kernel` from Easy Anti-Cheat's programs ([protected-gaming-mode.md](protected-gaming-mode.md#11-why-integrity-not-confidentiality)).
+  4. In General Mode as well: people look for faults there.
+- **Consequences:** tools that read debugfs, such as `umr` for AMD's cards, need General Mode. That was so since 0.1.9 for everybody who did not mount it by hand. tracefs is another folder and stays.
+- **Evidence:** E-673, [record](../evidence/fixes/memory-guard/README.md).
+
 ### D-325
 
 **The dashboard opens in a simple view, and a switch shows the technical one (2026-12-23)**
@@ -7739,6 +7897,8 @@ does (2026-12-22)**
   4. **An untouched PC shows twelve zeros.** What every PC writes into `/etc` by itself is left out: by name where the file can start or load nothing (host name, networks, printers, `/etc/bazzite`), and by name and content where the place
      could hold more (the language and the keyboard, which root's shells read as shell code, TuneD's files, the start target that the installer sets, the shares of memory and processor time that `uresourced` writes for each account, the group of `/etc/cups`). The list comes from a PC straight from the installer (E-651) and one after a login at the screen (E-652). Two files that
      systemd writes again at each version's first start, `/etc/udev/hwdb.bin` and `/etc/ld.so.cache`, are now written in the image build in the same way, so that they do not differ.
+     An update does the same to SELinux's policy: ostree builds it again in each new version (`semodule -N --refresh`), with the same rules in another order. The image build therefore runs that command too, and a changed policy still counts; only ostree's counter
+     (`commit_num`) is left out. `/etc/crypto-policies/config` is left out while it says `DEFAULT` and nothing else, because the base of 0.1.9 wrote it like that at each start (E-652).
   5. K-14 is `pass` for zero, `warn` for any change, `unknown` where the word proves nothing (K-11's conditions), where a kind was not read, or where no list names the version. It is never `fail`, and it does not count.
   6. A layer over `/usr` is a start that is not pinned: `tgos-deployment:unpinned:usr-covered` ([KI-376](known-issues.md)). ostree mounts one when `ostree admin unlock --hotfix` was used; the initrd still measured the version's digest then.
 - **Why a warning and not a failure:** the numbers do not say who changed something or whether it is bad. A launcher's service, a driver tool, a printer's driver and Epic's own anti-cheat (a system extension) are changes too. A judge that wants an
@@ -7763,7 +7923,7 @@ does (2026-12-22)**
   - What a person's own account starts after the login is not covered, and neither is what root does after the start: the next protected start shows only what was left in the settings.
   - An account that was added counts only when it takes the number of root or of one of the version's accounts. Which people may use root's rights, and any password, is not counted: every PC has its own. Of the login screen's
     account only the places are read from which it takes units, variables and programs. Programs from Flathub and Homebrew are a player's own and are not looked at.
-  - The first start after an update from 0.1.10 or older counts the two files of point 4 once (`loader=1`, `devices=1`), because the old version's own copies are still there. The next start shows zero again (E-652).
+  - The first start after an update from 0.1.10 or older counts the two files of point 4 that systemd writes once (`loader=1`, `devices=1`), because the old version's own copies are still there. The next start shows zero again (E-652).
 - **Evidence:** E-650, E-651, E-652, [record](../evidence/settings-in-the-start-proof/README.md), `tests/test_settings.py`, `tests/test_pin_initrd_scripts.py`.
 
 ### D-350
@@ -7802,6 +7962,86 @@ does (2026-12-22)**
   A verifier older than this ignores the field and refuses the quote, so nothing passes by mistake.
 - **Evidence:** E-680 to E-682, [record](../evidence/player-session/README.md), `tests/test_player_session.py`, `lab/edge-cases.py` (`a-clean-pc-answers-for-another`). Two readings of the design, one for how a game's operator would use it and one for claims that go too far, changed points 2 and 6, the spread questions, more time while the verifier is down, and the page's
   sections on several verifiers, bans and load balancers. A third, of the protocol alone, was planned and not done. Three reviews of the finished change found more, and E-682 has what they found and what was repaired. [attestation-protocol.md §7c](attestation-protocol.md#7c-tied-to-a-players-connection).
+
+### D-355
+
+**A PC counts as a virtual machine by its own signs too, and a real chip in one does not give `met` (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-690 to E-692). The checks VIRTUAL, the verdict UNIT ([record](../evidence/virtual-signs/README.md)). No real chip was handed to a virtual machine **[UNTESTED]**.
+- **Context:** TPM-1 and VIRT-1 asked only `systemd-detect-virt`, or the processor's flag when that failed. When it said "none", the PC's own check passed TPM-1 and could say `met` in a virtual machine ([KI-42](known-issues.md)). In the verifier the
+  certificate of a virtual TPM settles this. It does not for a real chip that a virtual machine uses: there `met` was possible even when the machine itself said `kvm`.
+- **Decision:**
+  1. Six kinds of signs count beside systemd's word: the firmware's name in the start-up log, the processor's hypervisor flag, the makers of the ACPI tables, ACPI devices and PCI devices that only virtual machines have, and a TPM that says it is a program
+     ([`virtual.py`](../src/tgos/policy/virtual.py)).
+  2. One sign is enough, and it **only takes away**: TPM-1 and VIRT-1 warn, so the verdict is at most `met_on_virtual_tpm`. No sign is never "this is a real PC"; in a remote result VIRT-1 then stays `unknown`.
+  3. This holds in the verifier too, also for a real chip. The signs that the PC reports are its own word, and a word may only take away ([D-023](#d-023)). A firmware's name in the start-up log cannot accuse a PC falsely: PCR 0, which the chip signs, holds its digest.
+     VIRT-1 then has the basis `measured`, unless the PC also reports signs itself. The other way round it proves nothing: the chip signs neither the text nor the type of an event, so a PC that changes the log it sends can leave the name out.
+  4. A sign has to have a source, and what real PCs show too is left out. The list was held against the ACPI tables of 721 real PCs, the PCI devices of 275,146 and 14 real start-up logs without a false alarm (E-692). The processor's flag and the TPM's maker could not be held against data.
+     systemd's own word is wrong on a few old PCs (`vm-other` on 3 of about 162,800, none with firmware after 2014). It counts all the same, as it did on the PC before.
+  5. A container is no virtual machine: its TPM is the PC's own. When systemd names one, VIRT-1 says so, and TPM-1 in the verifier passes as before.
+  6. What the attester sends is shown only in the exact form that such a sign has. Anything else counts and is not repeated.
+- **What does not change:** which checks count, the exit codes and the state names. `met_on_virtual_tpm` is also the state for a real chip in a virtual machine: a fourth state would be new to everyone who reads results, and what it says to do is the same. VIRT-1 and `hardware_trust` show which of the two it
+  is. TGOS baseline 1 keeps its definition: a machine that says it is virtual, by systemd's word or by a sign that it read, does not meet it. An older agent sends no list of signs; then the log, systemd's word and the processor's flag, which it sends, decide.
+- **Rejected alternatives and why:**
+  1. *The TPM's certificate in the local check.* The chip's certificate and the proof that the chip holds it need a second party that asks. A check on the PC alone can be given another chip's certificate.
+  2. *Measuring how long instructions take.* Times differ between processors and power states. That gives false alarms, and nothing that somebody else can check.
+  3. *Broader rules for the log:* firmware parts below 16 MiB, no version, an empty owner's key, a log that does not fit the chip. Real PCs have each of them (E-692).
+  4. *The table `WAET`, Microsoft's or Google's names, virtio's vendor id, the chipset that QEMU imitates.* The first adds nothing to the makers' names, and real PCs have the others.
+  5. *Virtual machine programs installed on the PC.* They say nothing about the PC they are installed on.
+  6. *A new signed fact about the kind of TPM.* The signed result names the maker already (`platform.tpm_manufacturer`), so a service that wants only TPMs inside the processor can ask for that.
+  7. *A list of the PCR 0 values of known firmware for virtual machines*, so that a changed log does not help. It would need an entry for each version of each distribution's package, and firmware with another name has another value.
+- **Limits:** a real chip that nothing else started still gives `met` in a virtual machine that shows none of the signs, or that leaves them out of the report it sends ([KI-395](known-issues.md)). In a remote result the signs find only a machine that reports honestly.
+  The signs are read by `tgos status` and `tgos attest`. The project's own tools for records (`tools/first-start-report.py`, `bench/`, `lab/suite/physical.py`) still take a PC for real by systemd's word alone; whoever runs them knows which PC it is. Baseline 1's published note says that TPM-1 may warn only for a virtual TPM.
+  A baseline is not changed once it is released, so the note does not name the new case. A layer below the kernel that TGOS itself would add one day (E-570) sets the processor's flag, and this rule would have to know it by then.
+- **Evidence:** E-690 to E-692, [record](../evidence/virtual-signs/README.md), `tests/test_virtual_signs.py`.
+
+### D-356
+
+**No virtual machine is disguised in the lab (2026-12-23)**
+
+- **Status:** accepted (E-691).
+- **Context:** whether `tgos status` notices a virtual machine that systemd does not report had never been tried, because the lab must not hide a virtual machine ([`lab/lib.sh`](../lab/lib.sh), rule 1 of [CONTRIBUTING.md](../CONTRIBUTING.md#rules-that-are-never-broken)).
+- **Decision:** the rule stays, without an exception. The check depends on systemd's answer and not on how it came about, so the test gives `tgos status` a stand-in for `systemd-detect-virt` that says "none", in an ordinary virtual machine. A TPM that another start has already used is a
+  software TPM that stays switched on between two machines ([`two-starts.py`](../evidence/virtual-signs/two-starts.py)).
+- **Rejected:** an exception for one test. It would show the same thing, and it would put instructions for hiding a virtual machine into a public repository.
+- **Not shown by it:** how a machine looks that somebody has disguised well. [KI-395](known-issues.md) takes it that such a machine shows no sign at all.
+
+### D-360
+
+**No key for tested versions stays on GitHub or on a PC: they are signed by hand from a USB stick, and the developer builds have a key of their own (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10. The code is ready and shown with test keys (UNIT; VIRTUAL, E-702). **The real keys are unchanged:** making the new ones and taking the old one away are steps by hand ([guide](update-keys.md)). Until they are done, every
+  version is signed as before. It changes [D-012](#d-012) (one common key, signed on GitHub) and uses the change of keys of [D-177](#d-177).
+- **Context:** both private keys are on the development PC, and the main one is a secret of the GitHub repository ([KI-13, KI-14](known-issues.md#security-residual-risks)). Whoever can push can add a workflow that reads every secret of the repository. A push token was on a PC in everyday use, where every
+  program of that account can read it. So one stolen token was enough for both things a thief needs: the key, and the right to publish under the address that every PC follows. The same key also signed each untested developer build.
+- **Decision:**
+  1. **A key for developer builds only.** PCs accept it for `tgos-dev` and `tgos-nvidia-dev` and nowhere else. It is the only key that GitHub is meant to hold.
+  2. **Tested versions are signed off GitHub**, with `tools/update-keys.py sign` from a USB stick. The result, `release/signatures/VERSION.json`, is public. GitHub's job checks it against the tested digests and the keys of every published version, and puts it next to the images.
+     A stolen GitHub login can still upload an image, but no PC accepts it as a tested version.
+  3. **A new main key and a new spare** replace the first two in the same version, because those must count as possibly copied. The first main key signs along, so PCs with 0.1.6 to 0.1.10 keep getting updates.
+  4. **Two sticks with two passphrases on paper.** The working stick has the main keys. The safe stick has all of them and lies somewhere else. The program makes the passphrases (20 characters, 100 bits), so that a found stick is worth nothing.
+  5. **What is signed comes from the PC that ran the release run.** The person types both digests, whole; the program compares them with the list on GitHub, reads the images, and refuses to sign when they would make PCs trust any other key. (Twelve
+     characters were enough at first. A review showed that another image with the same twelve is found in hours.) After a release run on GitHub's machines there is no second source, and the guide says so.
+  6. **Nothing is removed before both sticks were read back and opened.** `finish` deletes GitHub's old key only after that, only when `stable` is 0.1.10 or later and the newest developer builds have the new keys, and only after a typed word. It does not wait for the version
+     with the new keys: until then the stick can sign a repair of 0.1.10, and the main key leaves GitHub weeks earlier. The price: in that time a PC with 0.1.10 cannot go to the developer builds.
+- **Rejected alternatives and why:**
+  1. *A GitHub environment with a required reviewer for the present secret.* It stops a mistake, not a thief: a token with the scope `repo` can approve a waiting deployment and change the environment's rules (GitHub's documentation, read on 2026-12-23). The
+     project has one account, so the reviewer and the thief would be the same login.
+  2. *Two signatures, one from GitHub and one from the stick.* The containers policy can ask for both. But PCs up to 0.1.10 ask for one, the second adds little once the first is offline, and losing either would stop all updates.
+  3. *Signing without a stored key (Sigstore's Fulcio), bound to the workflow.* The identity is then the GitHub account and its workflow, so a stolen account signs. PCs up to 0.1.10 could not check it either.
+  4. *A hardware token (YubiKey, or the PC's TPM).* It would be better against a program that reads the key while it is in use. `skopeo` does not sign with one, it costs money, and a key that cannot be copied needs a second device for the spare. The TPM is
+     shared with Windows and stays untouched ([CONTRIBUTING.md](../CONTRIBUTING.md), rule 5). Worth a new look later.
+  5. *Signing on a system without a network.* The program could not compare the images with the registry then, and a step that is awkward gets skipped. Possible with the same stick.
+  6. *Moving only the spare.* It closes nothing: the main key stays readable.
+- **Consequences:**
+  - A release has a step by hand: the maintainer plugs in the stick, about five minutes. Without it nothing is published. GitHub's job waits for it by failing with a message that says so.
+  - Losing both sticks ends the updates of every PC for good. The guide names a printed page as the third copy, and a check once a year.
+  - New public keys go into the source only on a commit whose version number is not published yet. From then until that version is `stable`, a PC on developer builds cannot return to the tested versions with `ujust tgos-updates`, only by the boot menu.
+  - PCs with 0.1.6 to 0.1.10 are protected only when they run a later version. A PC that goes back to one of these trusts the first keys again (as D-177 says).
+  - The program knows only this first change. The next one needs an addition ([KI-400](known-issues.md)).
+  - What it does not solve is listed in the [guide](update-keys.md#what-this-does-not-solve).
+- **Evidence:** E-700 (the plan, the program and the base's own `skopeo` and `bootc`), E-701 (GitHub's scripts), E-702 (a whole TGOS in a VM); [record](../evidence/update-keys/README.md); `tests/test_update_keys.py`, `tests/test_update_source.py`.
+
 
 ### D-290
 

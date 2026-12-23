@@ -37,6 +37,7 @@ try:
 except ImportError:  # pragma: no cover - older cryptography
     from cryptography.hazmat.primitives.ciphers.modes import CFB
 
+import keyproof_support as kp
 from tgos.eventlog import ima, tcg, uefi
 from tgos.evidence import QUOTE_PCRS, REQUIRED_BOUND_PCRS, Evidence, derive_nonce
 from tgos.policy import cmdline as kcmd
@@ -289,7 +290,7 @@ def harness(tmp_path_factory):
 
 def evidence_body(harness, vm: str, log_bytes: bytes, pcrs: dict[int, bytes], ima_bytes: bytes | None,
                   runtime: dict | None = None, selection: tuple[int, ...] = QUOTE_PCRS,
-                  claimed: dict[int, bytes] | None = None) -> tuple[str, dict]:
+                  claimed: dict[int, bytes] | None = None, certify: bool = False) -> tuple[str, dict]:
     tpm, v = harness
     sess = v.create_session({"ek_public": _b64(tpm.ek_public), "ak_public": _b64(tpm.ak_public),
                              "ek_certificate": _b64(tpm.ek_cert_der)})
@@ -302,6 +303,8 @@ def evidence_body(harness, vm: str, log_bytes: bytes, pcrs: dict[int, bytes], im
                   ak_public=tpm.ak_public, quote_message=msg, quote_signature=sig, quoted_pcrs={"sha256": reported},
                   event_log=log_bytes, uefi_variables={n: (VEC / vm / "mok" / n).read_bytes() for n in MOK_NAMES},
                   runtime=runtime or {}, ima_log=ima_bytes)
+    if certify:                                                 # the TPM certifies its AK too (D-365)
+        ev.key_proof = [kp.answer(tpm, f) for f in kp.files_of(sess)]
     return sess["session_id"], json.loads(ev.to_json())
 
 

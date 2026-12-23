@@ -1,0 +1,20 @@
+# Run 51397668546 of the workflow "Lab cases", job "keys", on GitHub's test machine, 2026-12-23. The test PC, the images and the keys were made for the test.
+the-main-key-is-lost: cases 9.4, 9.5. VIRTUAL. 2026-12-23 18:00:28Z, 21d28668a9f4db3a2850c89a4a976fd2b32f0263
+--- stable leads to "two" (ships BC, signed with B): A is lost, and the spare B signs for the first time
+uupd.service: exit 0
++++ ok: the update "two" is loaded (+two | *one)
++++ ok: "two" runs: no service is started again and again
+"two" runs: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: "two" runs (boot menu: *two | one; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:2de48f7feaa462019e11578e6f23f871c123b928067fee1b5a960c5a795f3f28 greenboot_next_deployment_id=sha256:2de48f7feaa462019e11578e6f23f871c123b928067fee1b5a960c5a795f3f28 boot_counter=4)
++++ ok: the PC trusts BC now
++++ ok: and its rule is that version's, for ghcr.io/mattgrass2001-bit
+--- stable leads to "three" (ships BC, signed with B): B is the main key now
+uupd.service: exit 0
++++ ok: the update "three" is loaded (+three | *two | one)
++++ ok: "three" runs: no service is started again and again
+"three" runs: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: "three" runs (boot menu: *three | two; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:d4449a679e581b2e2f97c432b8eaf4d108e4603216d216bca13b860ac48ac3d8 greenboot_next_deployment_id=sha256:d4449a679e581b2e2f97c432b8eaf4d108e4603216d216bca13b860ac48ac3d8 boot_counter=4)
++++ ok: the PC trusts BC now
++++ ok: and its rule is that version's, for ghcr.io/mattgrass2001-bit
++++ ok: tgos status: exit 3
+RESULT: PASS (11 checks passed, 0 failed)

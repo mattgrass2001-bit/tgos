@@ -137,6 +137,21 @@ do stands under "Failed and warning checks". The three usual causes:
 
 Other failed checks: [the table of checks](install-and-recovery.md#7-recovery).
 
+## "The security chip is missing a security fix"
+
+From version 0.9 on, TGOS can say this in the dashboard or in `sudo tgos status`. In August 2026 two flaws in the program of many security chips (TPMs) became public. Your PC and your games
+go on as before. But somebody with administrator rights on a PC could use such a chip to give false answers to an anti-cheat, so a game may one day ask for the repair.
+
+1. **If Windows is on this PC, first get its BitLocker recovery key**, usually at [aka.ms/myrecoverykey](https://aka.ms/myrecoverykey). If TGOS opens an encrypted disk by itself or with a PIN, have the disk's passphrase ready too.
+2. Look on the support page of the PC's or mainboard's maker, and install what you find there the way the maker describes **[UNTESTED]**:
+   - on a PC with an AMD processor, the newest BIOS;
+   - on a PC with an Intel processor, the newest BIOS, and an update called "Intel ME" or "CSME" firmware if there is one. It is often a program for Windows;
+   - on a PC with a security chip of its own (the message then speaks of the TPM's firmware), the update for the TPM's firmware.
+3. Start TGOS and look again. On an Intel PC the warning goes away when the repair is there. On an AMD PC it goes away with a BIOS from 8 May 2026 or later. TGOS cannot read there whether that BIOS really has the repair; the maker's list of
+   changes may say so.
+
+No update yet? Then there is nothing to do but wait for one. TGOS's own result does not change because of this message.
+
 ## "A VPN, a network bond, an old disk or a special program stopped working"
 
 From version 0.1.9 on, TGOS keeps programs away from parts of the kernel that games do not need and that attacks have used (bonds and some protocols first, the rest in the version after it). A few uncommon programs need one of them. Open only what you need: write the file, then restart the PC. **[UNTESTED]** on a PC.
@@ -162,7 +177,7 @@ From version 0.1.9 on, TGOS keeps programs away from parts of the kernel that ga
 | `curl --mptcp` does not connect, or a program that uses the kernel's encryption (`AF_ALG`) or multipath TCP says "Address family not supported" or "Protocol not supported", from the version after 0.1.10 on | `sudo mkdir -p /etc/tgos && sudo touch /etc/tgos/programs-may-use-crypto-sockets` (or `programs-may-use-mptcp`) |
 | `homectl` says "Could not activate remote peer 'org.freedesktop.home1': unit failed", from the version after 0.1.10 on (a PC that has a home area already is not affected) | `sudo mkdir -p /etc/tgos && sudo touch /etc/tgos/home-areas` |
 | `gssproxy` with settings of your own and a key in another place than `/etc/krb5.keytab` does not start, from the version after 0.1.10 on | `sudo mkdir -p /etc/systemd/system/gssproxy.service.d && sudo touch /etc/systemd/system/gssproxy.service.d/50-tgos-when-used.conf` |
-| A debugger does not attach to a program that runs already | start it with `sudo` |
+| A debugger does not attach to a program that runs already | start it with `sudo`. In Protected Gaming Mode that does not help from the version after 0.1.10 on: start the program from the debugger, or start General Mode |
 | A tool that reads a running game does not find it (automatic splits, positional audio, some overlays), from the version after 0.1.10 on | `echo 'kernel.yama.ptrace_scope = 0' \| sudo tee /etc/sysctl.d/60-tgos-attach.conf`. It counts in General Mode only |
 | In a network with two routers (a VPN box beside the internet router, for example) the computers behind the second one stopped answering, from the version after 0.1.10 on | a route to them in the network's settings: System Settings, Wi-Fi & Internet, the network, IPv4 (or IPv6), Routes. Or as before: `sed 's/ = 0$/ = 1/' /usr/lib/sysctl.d/60-tgos-redirects.conf \| sudo tee /etc/sysctl.d/60-tgos-redirects.conf` |
 

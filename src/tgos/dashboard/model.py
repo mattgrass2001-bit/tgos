@@ -167,7 +167,7 @@ PROVENANCE = {
 
 GROUPS = (
     ("boot", "Secure Boot and boot chain", ("SB-1", "SB-2", "SB-3", "SB-4", "SB-5")),
-    ("tpm", "TPM and measured boot", ("TPM-1", "MB-1", "MB-2", "MB-3")),
+    ("tpm", "TPM and measured boot", ("TPM-1", "TPM-2", "MB-1", "MB-2", "MB-3")),
     ("kernel", "Kernel integrity", ("K-1", "K-2", "K-3", "K-4", "K-5", "K-6", "K-10")),
     ("dma", "DMA protection (IOMMU)", ("IO-1", "IO-2")),
     ("hardening", "System hardening", ("K-7", "K-8", "K-9", "CPU-1", "K-11", "K-12", "K-13", "K-14")),
@@ -351,6 +351,7 @@ class PlatformView:
     virtualization: str
     banner: str
     note: str = ""                # VIRT-1 UNKNOWN: what the attester claims, and that this proves nothing (review L1)
+    by_signs: bool = False        # D-355: systemd names no virtual machine, TGOS sees signs of one (VIRT-1 lists them)
 
 
 @dataclass
@@ -465,6 +466,7 @@ class GameView:
     sources: list[str]
     last_reviewed: str
     virtual_platform: bool = False
+    by_signs: bool = False        # PlatformView's
     on_this_pc: bool = False      # found in this user's game libraries (tgos.games); installed games come first
     installed_as: str = ""        # on_this_pc: the launcher it is from, unless that is Steam's own library (tgos.games.installed_as)
     whole: bool = True            # on_this_pc: fully installed, and its folder is there
@@ -734,6 +736,10 @@ VIRT_NOT_REPORTED = "virtualization: the attester reports none (not TPM-bound, n
 VIRTUAL_BANNER = ("VIRTUAL MACHINE ({}): firmware, Secure Boot and TPM results describe VIRTUAL hardware (e.g. OVMF, "
                   "swtpm). They validate the software path only and do not establish physical platform trust.")
 
+SIGNS = "signs of a virtual machine"
+SIGNS_BANNER = ("SIGNS OF A VIRTUAL MACHINE (VIRT-1 names them): in one, firmware, Secure Boot and TPM results describe virtual hardware, or a chip "
+                "that the machine only borrows, and do not establish physical platform trust.")
+
 
 def build_platform(by: dict[str, CheckRow], meta: dict) -> PlatformView:
     """Virtual only when VIRT-1 says so (WARN/FAIL: a virtual TPM, or a hypervisor the system reports) or the root
@@ -745,6 +751,9 @@ def build_platform(by: dict[str, CheckRow], meta: dict) -> PlatformView:
         claimed = virt.evidence.get("attester_virtualization")
         claimed = claimed if isinstance(claimed, str) and claimed not in ("", "none", "unknown") else None
         m = re.search(r"Running under (\S+?)[.\s(]", virt.detail + " ")
+        by_signs = not claimed and m is None and bool(virt.evidence.get("signs")) and what in ("", "unknown", "none")
+        if by_signs and virt.evidence.get("virtual_tpm") is not True:
+            return PlatformView(True, SIGNS, SIGNS_BANNER, by_signs=True)
         if virt.evidence.get("virtual_tpm") is True:
             what = "virtual TPM" + (f"; the attester reports {claimed}" if claimed else "")
         else:
@@ -1018,6 +1027,8 @@ def build_attestation(signed, inp: Inputs, current_mode: str, meta: dict, now: f
     view.platform_virtual = att_platform.is_virtual
     view.virtualization_text = att_platform.note or (f"virtualization: {att_platform.virtualization}"
                                                      if att_platform.is_virtual else "")
+    if att_platform.by_signs:
+        view.virtualization_text = f"{SIGNS} (VIRT-1)"
     # virtualization/kernel/os always came from the agent's software (results of older verifiers carry no basis map)
     basis = plat.get("basis") if isinstance(plat.get("basis"), dict) else {}
     reported = {"virtualization", "kernel", "os"} | {k for k, b in basis.items() if b == "attester-reported"}
@@ -1088,6 +1099,10 @@ def build_attestation(signed, inp: Inputs, current_mode: str, meta: dict, now: f
     elif view.state == "met_on_virtual_tpm" or (view.state == "met" and view.tpm_virtual):
         view.status = "warn"
         view.headline = "MET ON VIRTUAL TPM - validates the software path only"
+        if trust == "physical":                          # D-355
+            view.state_label = "MET IN A VIRTUAL MACHINE ONLY"
+            view.headline = (f"{view.state_label} - a physical TPM, but the attested platform {'shows' if att_platform.by_signs else 'reports'} "
+                             f"{view.virtualization_text or 'a virtual machine'}")
     elif view.state == "met" and trust == "physical" and view.platform_virtual is not True:
         view.status = "pass"
         view.headline = "MET - physical TPM"
@@ -1196,7 +1211,7 @@ def trust_on_this_pc(signals: list[str], by: dict[str, CheckRow], att: Attestati
     if stale:
         text += " The snapshot may be out of date (see the source above); Refresh measures again."
     if platform.is_virtual:
-        text += " This is a virtual machine: its TPM is virtual and proves nothing about a physical PC."
+        text += f" {'There are signs of' if platform.by_signs else 'This is'} a virtual machine: its TPM proves nothing about a physical PC."
     elif platform.is_virtual is None:
         text += " Whether this is a virtual machine is not known (VIRT-1)."
     status = min(statuses, key=lambda x: SEVERITY[x]) if statuses else "unknown"
@@ -1247,7 +1262,7 @@ def build_games(inp: Inputs, local_by: dict[str, CheckRow], att: AttestationView
     # only a CURRENT attestation counts here: usable, within its signed lifetime (PROTO-2), same boot and boot mode
     att_by = _by_id(att.checks) if (att.usable and att.current) else {}
     att_label = "attested by " + (att.verifier_name or "verifier") + (f", {att.verifier_mode} verifier" if att.verifier_mode else "") + \
-        (", VIRTUAL TPM" if att.tpm_virtual else "")
+        (", VIRTUAL TPM" if att.tpm_virtual else ", VIRTUAL MACHINE" if att.platform_virtual else "")
     items: list[GameView] = []
     games = g.get("games") or []
     if not isinstance(games, list):
@@ -1283,7 +1298,7 @@ def build_games(inp: Inputs, local_by: dict[str, CheckRow], att: AttestationView
             anti_cheat_names=[ANTI_CHEAT_NAMES.get(a.lower(), a) for a in ac], profile=None if prof in (None, "", "null") else str(prof),
             profile_title=ptitle, platform=plat, attested=attested, publisher_status=raw_status,
             publisher_status_kind=kind, publisher_status_label=plabel, blocker=_str(e.get("blocker")),
-            sources=srcs, last_reviewed=_str(e.get("last_reviewed")), virtual_platform=bool(platform.is_virtual)))
+            sources=srcs, last_reviewed=_str(e.get("last_reviewed")), virtual_platform=bool(platform.is_virtual), by_signs=platform.by_signs))
         a = _games.advice(e, mode if mode in ("protected", "general", "unmarked") else None)
         items[-1].advice_kind, items[-1].advice_headline, items[-1].advice = a.kind, a.headline, a.text
         for t in _games.trust_statements(e):
@@ -1542,7 +1557,7 @@ def build_model(inp: Inputs) -> DashboardModel:
     att = build_attestation(inp.attestation, inp, mode.current, meta, now)
     att_tile = Tile("attestation", "Remote attestation", att.status, "NOT SET UP" if att.not_set_up else STATUS_LABEL[att.status], att.headline,
                     att.freshness_text, [], [Badge("tpm", "TPM", BASIS["tpm"][2])] if att.usable else [], "verifier",
-                    att.tpm_virtual)
+                    att.tpm_virtual or att.platform_virtual is True)
     mode_tile = Tile("boot_mode", "Boot mode", mode.status if status else "unknown",
                      STATUS_LABEL[mode.status if status else "unknown"], mode.label, mode.detail, ["PM-1"],
                      [Badge("measured", "MEASURED", BASIS["measured"][2])] if "PM-1" in by else [], "local")

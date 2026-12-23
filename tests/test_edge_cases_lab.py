@@ -248,6 +248,50 @@ class Crashes:
         return 0, ""
 
 
+class Lock:
+    """KI-286: a PC on which a program's lock refuses a restart to root, and systemd's own target does not."""
+    refuses, restarts = "both", True
+
+    def __init__(self, v):
+        self.v, self.starts, self.held = v, 1, False
+        (v.dir / "logs/serial.log").touch()
+
+    def ssh(self, command):
+        if command.endswith(ec.BOOT_ID):
+            return 0, f"start-{self.starts}"
+        if "--unit=lab-lock" in command:
+            self.held = True
+        elif command.startswith("systemd-inhibit --list"):
+            return 0, "lab 0 root 1234 systemd-inhibit shutdown the case block" if self.held else ""
+        elif "systemctl reboot" in command:
+            assert "sudo systemd-run --quiet --wait --pipe --collect" in command, "with a terminal somebody could be asked"
+            if self.refuses == "neither starts":
+                return 124, ""
+            if self.refuses == "both" or "--check-inhibitors=no" not in command:
+                return 1, "The current polkit policy does not allow root to ignore inhibitors" if "=no" in command else "Operation denied due to active block inhibitor"
+            self.starts += 1
+        elif "reboot.target" in command and self.restarts:
+            self.starts += 1
+            with (self.v.dir / "logs/serial.log").open("a") as f:
+                f.write("[  100.1] reboot: Restarting system\n")
+        else:
+            return None
+        return 0, ""
+
+
+@pytest.mark.parametrize("refuses, restarts, bad", [("both", True, 0), ("the first", True, 1), ("neither starts", True, 1), ("both", False, 2)])
+def test_a_lock_that_refuses_less_or_more_is_told(refuses, restarts, bad, tmp_path, monkeypatch):
+    """The base of 0.1.9 let root ignore the lock; a systemd that also refused its own target would leave the restart tests without a way. A command that fails for another reason has
+    shown nothing."""
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Lock(v)
+    v.disks.refuses, v.disks.restarts = refuses, restarts
+    ec.CASES["a-restart-past-a-lock"][0](v)
+    assert v.r.bad == bad
+    assert any("start --no-block" in x[1] for x in v.asked if x[0] == "ssh") == (refuses == "both"), "after a wrong answer the case goes no further"
+
+
 class DeadScreen:
     """D-290 and D-291 on a PC as it should be. Each of the first ones below is False for a PC that lacks it: the keys, the messages, the second message only, a restart in order, a program that is really stopped, a lock that holds, a message that stays in the list."""
     BOOT = "cat /proc/sys/kernel/random/boot_id"
@@ -384,6 +428,7 @@ class Dry(ec.Edge):
             self.iommu = "off" not in args[-2:]
         if script == "verifier-start.sh":
             self.old_verifier = "VERIFIER_SRC" in kw
+            self.takes_no_proof = kw.get("VERIFIER_KEY_PROOF") == "report"
         if script == "verifier-start.sh" and "VERIFIER_DATA" in kw:
             self.pinned = [e["releases"] for e in json.loads((Path(kw["VERIFIER_DATA"]) / "reference/boot-files.json").read_text())["entries"] if e["pins_deployment"]]
         if script == "verifier-start.sh" and "VERIFIER_STATE" in kw:                   # the evidence that it will keep
@@ -436,7 +481,10 @@ class Dry(ec.Edge):
             assert shlex.split(command)[:2] == ["sudo", "tgos"] or lies and shlex.split(command)[:5] == ["sudo", "python3", "-I", "-c", ec.LIAR]
             io1 = self.io1.get((self.old_verifier, self.iommu, lies), ("pass", "measured"))
             failing = self.failing or (["IO-1"] if io1[0] == "fail" else [])
+            if not (self.old_verifier or self.proves or self.takes_no_proof):                                      # D-365
+                failing = ["TPM-1", *failing]
             return 1 if failing else 3 if lies else rc, json.dumps({"result": {
+                **({} if self.old_verifier else {"attestation_key": {"proof": self.proof or ("certified" if self.proves else "missing")}}),
                 "subject": {"ak_name": self.name, "ek_pseudonym": self.name}, "verdicts": {"eac_linux_v2_platform_requirements": {"failing": failing}},
                 "checks": [{"id": "K-13", "status": status, "basis": "measured", "detail": detail}, {"id": "IO-1", "status": io1[0], "basis": io1[1], "detail": "x"}]}})
         if "tpm2-measure.log" in command:
@@ -552,6 +600,8 @@ class Dry(ec.Edge):
             return 0, "kept" if self.keeps else ""
         if command.startswith("grep -q '^def count_measured_state' /usr/lib/tgos/src/"):
             return int(not self.knows), ""
+        if command.startswith("grep -q '^def prove_key(' /usr/lib/tgos/src/"):
+            return int(not self.proves), ""
         if command.startswith("sudo sha256sum /usr/lib/modules/"):
             return 0, f"{self.initrd}  /usr/lib/modules/x/initramfs.img"
         if command == "ls /sys/bus/pci/devices":
@@ -585,13 +635,14 @@ class Dry(ec.Edge):
     asks, removed, lock_is_met, wrong, switched = False, False, True, "", False
     service, had_service, stays = True, True, False
     old_verifier, initrd, knows = False, "bb", False
+    takes_no_proof, proves, proof = False, True, None
     iommu, listed = True, {"0.1.8": "aa", "image build 45-tgos.0.1.9": "bb"}
     judged = {True: (3, "pass", "all measured"), False: (1, "fail", "no IOMMU was running")}
     # (the installed version's verifier, an IOMMU, a report that lies): IO-1's status and basis
     io1 = {(True, True, False): ("pass", "measured+attester-reported"), (True, False, False): ("fail", "runtime"), (True, False, True): ("pass", "measured+attester-reported"),
            (False, False, False): ("fail", "measured"), (False, False, True): ("fail", "measured")}
-    word = ("tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;"
-            "iommus=1;groups=DMA:6;no_group=none;kernel=1;mem_encrypt=0;identity=none")
+    word = ("tgos-posture:v3;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;"
+            "iommus=1;groups=DMA:6;no_group=none;kernel=1;mem_encrypt=0;identity=none;guard=on")
     checked = 3, "PASS firmware event data: 30 events' data fit their digests\nNOTE freshness: not checked (--nonce-unknown)"
 
     def start(self, extra="", wait=True, sb="on", **env):
@@ -765,7 +816,7 @@ class OtherPc:
 
     def ssh(self, command):
         if " attest --verifier " in command:
-            return 1, json.dumps({"result": {"verdicts": {"eac_linux_v2_platform_requirements": {"failing": ["K-2"]}}}})
+            return 1, json.dumps({"result": {"attestation_key": {"proof": "certified"}, "verdicts": {"eac_linux_v2_platform_requirements": {"failing": ["K-2"]}}}})
         if "player.py" not in command:
             return None
         account = re.search(r"--account (\w+)", command)[1]
@@ -979,8 +1030,9 @@ def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, 
         v.now = v.next = v.last = "before"
     v.disks = {"settings-in-the-start-proof": Changes, "settings-in-the-start-proof-after-an-update": ChangesOfAnUpdate, "an-older-version-does-not-come-by-itself": lambda: OlderUpdate(v), "a-keyboard-at-a-locked-pc-is-named-after-the-unlocking": lambda: NewKeyboard(v), "steams-folders-are-made-on-an-sd-card": lambda: SteamCard(v), "a-virtual-display-is-not-on-the-network": VirtualDisplay, "input-remappers-window-and-its-helper-of-root": Remapper, "a-usb-device-waits-until-the-pc-is-unlocked": lambda: Usb(v), "a-pci-device-waits-until-the-pc-is-unlocked": lambda: Slots(v), "a-new-sd-card-waits-until-the-pc-is-unlocked": lambda: CardSlot(v), "a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked": lambda: UsbReader(v), "homebrews-folder-is-run-only-for-its-owner": lambda: Homebrew(v), "an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
                "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "kernel-parts-that-no-game-needs": KernelDoors, "what-another-computer-reaches": Ports, "a-driver-that-hands-out-the-processor": lambda: Driver(v),
+               "a-restart-past-a-lock": lambda: Lock(v),
                "a-start-whose-files-have-no-fs-verity-yet": StoppedWalk, "a-start-with-single-files-without-fs-verity": StoppedWalk, "a-start-after-a-walk-that-stopped": StoppedWalk, "an-update-during-the-first-walk": StoppedWalk,
-               "a-clean-pc-answers-for-another": lambda: Players(v, monkeypatch), "programs-that-read-each-other": lambda: Attach(v), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "the-networks-services-keep-only-what-they-use": NetworkServices, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "a-dead-screen-and-three-keys": lambda: DeadScreen(v, monkeypatch), "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: Desk(v, monkeypatch) if name in DESKS else None)()
+               "a-clean-pc-answers-for-another": lambda: Players(v, monkeypatch), "programs-that-read-each-other": lambda: Attach(v), "memory-of-games": lambda: Memory(v), "windows-games-and-the-guard-of-the-memory": lambda: Memory(v, monkeypatch), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "the-networks-services-keep-only-what-they-use": NetworkServices, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "a-dead-screen-and-three-keys": lambda: DeadScreen(v, monkeypatch), "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: Desk(v, monkeypatch) if name in DESKS else None)()
     ec.CASES[name][0](v)
     assert v.r.good and not v.r.bad, "a check that a healthy PC does not pass"
     for kind, *rest in v.asked:
@@ -1166,7 +1218,7 @@ class Changes:
             checks = [{"id": "K-11", "status": "fail" if "unpinned" in self.words()[-1] else "pass", "basis": "measured", "detail": "x"}]
             if self.knows:
                 checks.append({"id": "K-14", "status": "unknown" if self.covered else "warn", "basis": "measured", "detail": named})
-            return 3, json.dumps({"result": {"checks": checks}})
+            return 3, json.dumps({"result": {"attestation_key": {"proof": "certified" if getattr(self, "proves", True) else "missing"}, "checks": checks}})
         return None
 
 
@@ -1215,7 +1267,8 @@ GOOD = Dry.word
 
 
 @pytest.mark.parametrize("answers, said", [
-    ({"word": GOOD.replace("v2", "v1").split(";kernel=")[0]}, "of version 2"),
+    ({"word": GOOD.replace("v3", "v2").removesuffix(";guard=on")}, "of version 3"),
+    ({"word": GOOD.replace("guard=on", "guard=off")}, "with the guard of the memory"),
     ({"word": GOOD.replace("kernel=1", "kernel=7.3.5")}, "with this kernel"),
     ({"word": GOOD + "\n" + GOOD}, "one posture word"),
     ({"word": ""}, "one posture word"),
@@ -1266,6 +1319,22 @@ def test_a_version_that_has_the_newer_verifier_must_see_the_lie_too(change, wron
     v.r.file.flush()
     failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED: the version's own verifier")]
     assert len(failed) == len(wrong) and all(w in line for w, line in zip(wrong, failed))
+
+
+@pytest.mark.parametrize("proves", [True, False])
+def test_this_checkout_s_verifier_takes_a_version_before_0_9_and_says_that_the_key_proof_is_missing(proves, tmp_path, monkeypatch):
+    """D-365: this checkout's verifier insists on the key proof of a version that has one, and a case that starts from an older version still has a verdict to look at."""
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.proves = proves
+    ec.CASES["a-report-that-hides-an-iommu-that-is-off"][0](v)
+    assert v.takes_no_proof is (not proves)
+    v.iommu = True
+    v.proof = "missing" if proves else "certified"                                       # the answer does not say what the version can do
+    ec.own_verifier(v)(v)
+    v.r.file.flush()
+    said = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++")]
+    assert [line for line in said if "FAILED" in line] == [said[-1]] and "the key proof is " + v.proof in said[-1]
 
 
 def test_only_the_case_that_shows_what_the_initrd_measures_marks_it_and_only_its_own(tmp_path, monkeypatch):
@@ -1537,28 +1606,42 @@ def test_the_typed_password_is_the_one_of_the_installation():
 
 
 def test_versions_with_other_keys(tmp_path):
-    """lab/key-cases.py: each version ships its two keys in the place of TGOS's, is signed with the keys that the table names and nothing else, and has a number of its own."""
+    """lab/key-cases.py: each version ships its two keys in the place of TGOS's, is signed with the keys that the table names and nothing else, and has a number of its own. One with a
+    third key ships it for the developer builds, with the rules that go with it (D-360)."""
     shop, root = kc.Shop(tmp_path), tmp_path / "root/usr/share/tgos"
     root.mkdir(parents=True)
     (root / "image-info.json").write_text(json.dumps({"tgos_version": "0.1.9", "update_source": "x"}))
+    (tmp_path / "root/etc/containers").mkdir(parents=True)
+    others = {"": [{"type": "insecureAcceptAnything"}]}
+    (tmp_path / "root" / kc.RULE_FILES[0]).write_text(json.dumps({"default": [], "transports": {"docker": others | {"ghcr.io/mattgrass2001-bit/tgos": "an older rule"}}}))
     config = {"created": "2026-12-01T00:00:00Z", "config": {"Labels": {"org.opencontainers.image.version": "45.1-tgos.0.1.9"}}, "rootfs": {"diff_ids": []}, "history": []}
     shop.name("pc", shop.put(json.dumps({"schemaVersion": 2, "config": {"digest": shop.put(json.dumps(config).encode())}, "layers": []}).encode()))
     kc.make(shop, tmp_path / "root")
-    tags, numbers = json.loads((tmp_path / "tags.json").read_text())[kc.OURS], []
+    all_tags, numbers = json.loads((tmp_path / "tags.json").read_text()), []
+    tags = all_tags[kc.OURS]
+    assert all_tags[kc.DEV]["latest"] == shop.name("dev-build") and shop.name("dev-build") not in tags.values()
     assert tags["stable"] == shop.name("one")
     for name, (ships, signed) in kc.VERSIONS.items():
         digest = shop.name(name)
         manifest = shop.json(digest)
         numbers.append(shop.json(manifest["config"]["digest"])["config"]["Labels"]["version"])
         with tarfile.open(shop.blobs / manifest["layers"][-1]["digest"][7:]) as t:
-            assert [t.extractfile(f).read() for f in kc.images.KEY_FILES] == [shop.public(k) for k in ships]
-        sig = tags.get(digest.replace(":", "-") + ".sig")
+            assert [t.extractfile(f).read() for f in (*kc.images.KEY_FILES, kc.DEV_KEY)[:len(ships)]] == [shop.public(k) for k in ships]
+            policy, rules = (json.loads(t.extractfile(f).read()) for f in kc.RULE_FILES)
+            assert (kc.DEV_KEY in t.getnames()) == (len(ships) == 3)
+        space = "ghcr.io/mattgrass2001-bit"
+        assert policy == {"default": [], "transports": {"docker": others | rules}}
+        assert {s: [Path(k).name for k in r[0]["keyPaths"]] for s, r in rules.items()} == {space: ["tgos-updates.pub", "tgos-updates-backup.pub"]} | (
+            {f"{space}/{n}-dev": ["tgos-dev.pub", "tgos-updates.pub", "tgos-updates-backup.pub"] for n in ("tgos", "tgos-nvidia")} if len(ships) == 3 else {})
+        repo = all_tags[kc.DEV if name == "dev-build" else kc.OURS]
+        sig = repo.get(digest.replace(":", "-") + ".sig")
         assert (sig is None) == (name == "unsigned")
         found = ""
         for layer in shop.json(sig)["layers"] if sig else []:
             said = shop.blobs / layer["digest"][7:]
             (tmp_path / "sig").write_bytes(base64.b64decode(layer["annotations"]["dev.cosignproject.cosign/signature"]))
-            for k in "ABCD":
+            assert json.loads(said.read_text())["critical"]["identity"]["docker-reference"] == f"ghcr.io/{kc.DEV if name == 'dev-build' else kc.OURS}:stable"
+            for k in "ABCDEFG":
                 (tmp_path / "pub").write_bytes(shop.public(k))
                 ok = subprocess.run(["openssl", "dgst", "-sha256", "-verify", tmp_path / "pub", "-signature", tmp_path / "sig", said], capture_output=True).returncode == 0
                 found += k if ok else ""
@@ -1619,7 +1702,7 @@ def test_the_cases_of_the_keys_hold_together(name, tmp_path, monkeypatch):
             return self.images[n]
 
         def load(self, n):
-            if not self.careful or set(kc.VERSIONS[self.now][0]) & set(kc.VERSIONS[n][1]):
+            if not self.careful or set(kc.VERSIONS[self.now][0][:3 if n == "dev-build" else 2]) & set(kc.VERSIONS[n][1]):       # the third key: developer builds only (D-360)
                 self.staged = n
 
         def ssh(self, command, timeout=900):
@@ -1629,8 +1712,12 @@ def test_the_cases_of_the_keys_hold_together(name, tmp_path, monkeypatch):
                                                       for n in dict.fromkeys(filter(None, (self.staged, self.now)))]})
             if "systemctl start uupd.service" in command and not (self.careful and list(kc.VERSIONS).index(self.stable) < list(kc.VERSIONS).index(self.now)):      # D-304
                 self.load(self.stable)
+            if m := re.search(r"ujust tgos-updates( dev)? 2>&1", command):
+                self.load("dev-build" if m[1] else self.stable)
             if m := re.search(r"bootc switch .*:(\S+) 2>&1", command):
                 self.load(self.stable if m[1] == "stable" else list(kc.VERSIONS)[int(m[1][-1])])
+            if command == "sudo cat /etc/containers/policy.json":
+                return 0, kc.rules(kc.VERSIONS[self.now][0], {"transports": {"docker": {"ghcr.io/ublue-os": []}}})[kc.RULE_FILES[0]].decode()
             if "cat tgos-updates.pub" in command:
                 return 0, "".join(f"key {k}\n" for k in kc.VERSIONS[self.now][0]).strip()
             return (3 if "tgos status" in command else 0), "" if command == ec.AGAIN else "Source image rejected: None of the signatures were accepted"
@@ -2449,6 +2536,81 @@ def test_the_case_of_the_driver_sees_what_is_wrong(change, says, tmp_path):
     v = Dry(tmp_path)
     v.disks = Driver(v, **change)
     ec.a_driver_that_hands_out_the_processor(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert not failed if says is None else any(says in line for line in failed), failed
+
+
+class Memory:
+    """Who reads a game's memory, by the mode of the start (KI-385). WRONG: {(who, what the game runs in): answer}; the rest by name."""
+    WAYS = ("process_vm_readv", "/proc/PID/mem", "attach", "take a file")
+
+    def __init__(self, v, monkeypatch=None, **change):
+        if monkeypatch:
+            monkeypatch.setattr(ec, "run", self.run)
+        self.v, self.guard, self.tries, self.maps, self.wrong, self.crash, self.gdb, self.other, self.refusals, self.inside = v, "on", 0, "yes", {}, "Signal: 11 (SEGV)\n#0  0x00007f string_at (ctypes)", True, None, "", False
+        self.drivers, self.unit, self.unmarked, self.windows, self.epic = False, "", "", "RESULT: PASS | xproc_mem pass", "installer exit code: 0\nuninstaller exit code: 0"
+        self.__dict__.update(change)
+
+    def ssh(self, command):
+        protected = self.v.runs_in == "protected"
+        if "tpm2-measure.log" in command:
+            return 0, f"tgos-posture:v3;x=y;guard={self.guard}\nno program reaches the memory of another one" if protected else self.unmarked
+        if "tgos-memory-guard check" in command:
+            return (self.tries if protected else 1), "tried"
+        if "--unit=lab-game" in command:
+            self.inside = "bwrap" in command
+        if "journalctl --user -u lab-game" in command:
+            return 0, "4711 1234"
+        if found := re.search(r"look '([^']+)' 4711 1234", command):
+            who = found[1]
+            can = "Easy" in who or not protected and (who == "root" or self.inside)
+            answer = self.wrong.get((who, self.inside, protected), "yes" if can else "EPERM")
+            return 0, "\n".join(f"now: {who}: {way}: {answer}" for way in self.WAYS) + f"\nnow: {who}: look at its maps: {self.maps}"
+        if "coredumpctl" in command:
+            return 0, self.crash
+        if "mount -t debugfs" in command:
+            return (0, "") if self.drivers or not protected else (32, "mount: /run/lab-debugfs: permission denied.")
+        if "sys-kernel-debug.mount" in command:
+            return 0, self.unit or ("inactive" if protected else "active")
+        if " gdb " in command:
+            works = self.gdb if "starti" in command else self.other if self.other is not None else not protected
+            return 0, "rip            0x7ffff7fe4540      0x7ffff7fe4540 <_start>" if works else "ptrace: Operation not permitted."
+        if "ausearch" in command:
+            return 0, self.refusals
+        return None
+
+    def run(self, *command, **more):
+        return subprocess.CompletedProcess(command, 0, self.windows if "proton" in str(command[0]) else self.epic)
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"guard": "off"}, "Protected Gaming Mode: the guard is in"), ({"tries": 1}, "tried again on the running system: exit 1"), ({"unmarked": "x;guard=on\nno program reaches the memory"}, "General Mode: the guard is not in"),
+    ({"wrong": {("root", False, True): "yes"}}, "Protected Gaming Mode: root does not read a game's memory"), ({"wrong": {("root", True, True): "yes"}}, "Protected Gaming Mode: root does not read a game in a container's memory"),
+    ({"wrong": {("a program of the same account", True, True): "yes"}}, "a program of the same account does not read a game in a container's memory"),
+    ({"wrong": {("root in the place of Easy Anti-Cheat", False, True): "EPERM"}}, "in the place of Easy Anti-Cheat reads a game's memory"), ({"wrong": {("root", False, False): "EPERM"}}, "General Mode: root reads a game's memory"),
+    ({"maps": "EACCES"}, "sees its maps as crash reports do"), ({"crash": "Signal: 11 (SEGV)\n(no stack)"}, "a crash is reported with its stack"), ({"gdb": False}, "a debugger runs a program that it starts"),
+    ({"other": True}, "Protected Gaming Mode: root's debugger with a program that runs already"), ({"drivers": True}, "Protected Gaming Mode: root and the drivers' debugging files"),
+    ({"unit": "failed"}, "systemd mounts them only where that is allowed"),
+    ({"refusals": 'avc:  denied  { bpf } for  pid=1285 comm="kmscon" capability=39  scontext=x tclass=capability2 permissive=0'}, None),
+    ({"refusals": 'avc:  denied  { bpf } for  pid=1285 comm="tgos-memory-gua" capability=39  scontext=x tclass=capability2 permissive=0'}, "SELinux refused nothing of it"),
+    ({"refusals": 'avc:  denied  { prog_load } for  pid=1 comm="systemd" scontext=x tclass=bpf permissive=0'}, "SELinux refused nothing of it")])
+def test_the_case_of_the_memory_of_games_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Memory(v, **change)
+    ec.memory_of_games(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert not failed if says is None else any(says in line for line in failed), failed
+
+
+@pytest.mark.parametrize("change, says", [({}, None), ({"guard": "off"}, "and the guard is in"), ({"windows": "RESULT: FAIL | xproc_mem fail"}, "Proton's five tests"), ({"epic": "installer exit code: 1"}, "Easy Anti-Cheat's service")])
+def test_the_case_of_windows_games_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Memory(v, monkeypatch, **change)
+    ec.windows_games_and_the_guard_of_the_memory(v)
     v.r.file.flush()
     failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
     assert not failed if says is None else any(says in line for line in failed), failed

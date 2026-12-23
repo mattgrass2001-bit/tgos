@@ -94,6 +94,9 @@ SENTENCES = {
     REMEDIATION["no_cmdline"]: NO_RECORD,
     REMEDIATION["sha256_bank"]: "The security chip works, but the PC's firmware does not record the start in the form that is needed. Turn on the \"SHA-256 PCR bank\" in the "
                                 "BIOS settings (under TPM, Security Device or Trusted Computing), or install the newest BIOS.",
+    REMEDIATION["key_proof_missing"]: "Update TGOS on the PC that is checked to version 0.9 or newer. No other setting has to be changed.",
+    REMEDIATION["key_proof_failed"]: "Check this PC again. If it fails again, update TGOS, and install the newest BIOS from the maker of the board or PC. If it still fails, "
+                                     "tell the people who run the check the name of the security chip and what is written here.",
     REMEDIATION["no_log"]: "Shut the PC down fully and start it again. If this stays: check in the BIOS settings that the TPM is on and that the PC starts in UEFI mode, not CSM "
                            "or Legacy. Then install the newest BIOS.",
     REMEDIATION["log_mismatch"]: "Restart once, without opening the BIOS settings or a boot menu. If this comes back after every restart, the PC's own firmware has a fault: "
@@ -261,14 +264,20 @@ CHECKS = {
     ("K-6", "warn"): ("A start option was added to TGOS", "It does not count in the result. The Advanced view names it and says what it does.",
                       "If you do not need it, `sudo rpm-ostree kargs --delete=NAME` in Konsole removes it. Then restart."),
 }
+REF_CODE = ("The security chip is missing a security fix", "Two flaws of the chip's program became known in August 2026. Somebody with administrator rights on this PC could make the chip "
+            "vouch for a key that is not in it, so an anti-cheat may refuse this PC.")
 # The warnings about the TPM, the board and its certificates, by the id of the note (tpminfo, ekroca, boardinfo, sbcerts).
 NOTES = {
-    "SOFTWARE-TPM": ("The security chip looks like a software one", "It names a maker (IBM) whose code imitated chips use. TGOS saw no virtual machine, so it counts it like a real chip. "
-                     "Only a remote check of its certificate can tell.", ""),
+    "SOFTWARE-TPM": ("The security chip looks like a software one", "It names a maker (IBM) whose code imitated chips use. That is a sign of a virtual machine, so TGOS does not count "
+                     "it as a real chip.", ""),
     "AMD-FTPM-ATTEST": ("The security chip's firmware has a known problem", "On Windows it can fail when a game checks it, and the game may then turn off features such as ranked play. Whether "
                         "it also fails on Linux is not known.", NEWEST_BIOS),
     "INTC-302-303": ("The security chip's firmware may be too old for a game", "Activision says that it may need an update for Call of Duty.", NEWEST_BIOS),
     "ST-TPM-FAIL": ("The security chip's firmware has a known flaw", "It can give away a secret key by how long it takes to answer (TPM-Fail).", "Get the update of the TPM's firmware from the PC's maker."),
+    "TPM-REF-CODE": (*REF_CODE, f"{NEWEST_BIOS} If there is no newer one yet, look again later."),
+    "TPM-REF-CODE-ME": (*REF_CODE, "On the support page of the PC's or board's maker, look for the newest BIOS and for an update of \"Intel ME\" or \"CSME\", and install what is newer than what "
+                                   "the PC has. If there is nothing yet, look again later."),
+    "TPM-REF-CODE-CHIP": (*REF_CODE, "Get the update of the TPM's firmware from the PC's or board's maker. If there is none yet, look again later."),
     "ROCA": ("The security chip has a weak key", "With enough computing power somebody could make software pass as this chip (ROCA), so an anti-cheat may refuse it. No update repairs a key that was "
              "made at the factory.", "Ask the maker of the PC or of the chip for a replacement."),
     "PREBOOT-DMA": ("This BIOS is missing a security fix", "The maker names this kind of board: a device in the PC could read and change memory before the system starts. Riot's Vanguard may ask for "
@@ -349,7 +358,7 @@ def checks_of(m: DashboardModel) -> whygame.Checks:
                 c.blind.append(i)
         if r is not None and i in c.open and (rests := whygame.RESTS_ON.match(r.detail)):
             c.rests[i] = rests[1]
-    c.mode, c.virtual = mode_of(m), bool(v.virtual or v.state == "met_on_virtual_tpm")
+    c.mode, c.virtual, c.by_signs = mode_of(m), bool(v.virtual or v.state == "met_on_virtual_tpm"), m.platform.by_signs
     return c
 
 
@@ -516,7 +525,8 @@ def parts(m: DashboardModel, c: whygame.Checks, by: dict[str, CheckRow]) -> list
             out.append(Item("n/a", title, "This kind of PC does not need it."))
         elif any(i in c.warned for i in ids):
             virtual = "TPM-1" in ids and c.virtual
-            out.append(Item("warn", title, "It is a virtual one, not a real chip." if virtual else f"{good} There is a note about it on this page."))
+            out.append(Item("warn", title, f"{c.vm}. Then it says nothing about a real PC." if virtual and c.by_signs else
+                            "It belongs to a virtual machine, so it says nothing about a real PC." if virtual else f"{good} There is a note about it on this page."))
         else:
             out.append(Item("pass", title, good))
     return out
@@ -534,12 +544,14 @@ def notes(m: DashboardModel, c: whygame.Checks, by: dict[str, CheckRow]) -> list
     counting = {*c.passed, *c.failed, *c.open}
     for r in by.values():
         look = r.shown or r.status
-        if look not in ("fail", "warn", "unknown") or r.id in ("PM-1",) or (r.id == "VIRT-1" and m.platform.is_virtual):       # said above, in words of their own
+        if look not in ("fail", "warn", "unknown") or r.id in ("PM-1",) or (r.id == "VIRT-1" and m.platform.is_virtual and not c.by_signs):       # said above, in words of their own
             continue
         if r.id in counting and (r.id not in c.warned or r.id in ATTENTION_ANYWAY):
             continue
         if r.status == "unknown" and whygame.RESTS_ON.match(r.detail):         # the line about the record of the start says why
             taken_back += 1
+        elif r.id == "VIRT-1" and c.by_signs:
+            out.append(Item(look, "Signs of a virtual machine", _technical(r.detail), "", r.id))
         elif r.plain:                                                # the words of plain.py; the names of checks stand beside a line here, not in it
             out.append(Item(look, r.plain_title.replace(f" ({r.id})", ""), CODES.sub("", DETAILS.sub(r"\1he Advanced view's details", r.plain)), "", r.id))
         elif (r.id, r.status) == ("IO-2", "warn"):
@@ -563,7 +575,7 @@ def notes(m: DashboardModel, c: whygame.Checks, by: dict[str, CheckRow]) -> list
     if not a.not_set_up:
         run = a.last_run if isinstance(a.last_run, dict) else {}
         failed = f" The last try did not work: {run.get('error')}." if run and not run.get("ok") else ""
-        out.append(Item(a.status, "The remote check of this PC", f"{a.headline}{failed} The Advanced view has the details, on the page Attestation."))
+        out.append(Item(a.status, "The remote check of this PC", f"{a.headline.rstrip('.')}.{failed} The Advanced view has the details, on the page Attestation."))
     rank = {"fail": 0, "warn": 1, "unknown": 2}
     return sorted(out, key=lambda x: rank.get(x.look, 3))
 
@@ -612,8 +624,8 @@ def build(m: DashboardModel) -> SimpleView:
     vm = c.virtual or bool(m.platform.is_virtual)
     todo_list, count, off = attention(m, c, by)
     look = "fail" if c.failed else "unknown" if c.open and v.status == "pass" else v.status       # the rows and the verdict could disagree: the worse of them counts
-    out = SimpleView(look, "", "", attention=todo_list, parts=parts(m, c, by), notes=notes(m, c, by), virtual=whygame.VIRTUAL if vm else "", old=old_words(m), mode=c.mode)
-    pc, old = ("virtual machine" if vm else "PC"), s.stale
+    out = SimpleView(look, "", "", attention=todo_list, parts=parts(m, c, by), notes=notes(m, c, by), virtual=(whygame.SIGNS if c.by_signs else whygame.VIRTUAL) if vm else "", old=old_words(m), mode=c.mode)
+    pc, old = ("virtual machine" if vm and not c.by_signs else "PC"), s.stale
     other = s.kind in ("file", "testing") or v.untrusted_source
     this = f"The {pc} in this file" if other else f"This {pc}"
     last = " when it was last checked" if old else ""
@@ -630,7 +642,8 @@ def build(m: DashboardModel) -> SimpleView:
         out.title = f"{this} {'passed the checks' if vm else 'met the security requirements' if old else 'meets the security requirements'}{last}"
         out.text = f"It passed all {len(c.passed)} security checks that count. {MEANS.format(own=f', and {own} more that only TGOS asks for' if own else '')}"
         if vm:
-            out.text = f"It passed all {len(c.passed)} security checks that count. That describes the virtual machine, not a real PC."
+            out.text = (f"It passed all {len(c.passed)} security checks that count. "
+                        + (f"But {c.vm}. Then that says nothing about a real PC." if c.by_signs else "That describes the virtual machine, not a real PC."))
         if old:
             out.text, out.button = "Something may have changed since then. Check now to see how it is today.", "refresh"
         elif count:
@@ -694,7 +707,7 @@ def game_text(gm, v: SimpleView) -> str:
         elif gm.platform.state == "not_evaluated":
             text += " Whether this PC meets it is not known right now: see the page Overview."
         elif gm.virtual_platform:
-            text += " This is a virtual machine, which its anti-cheat may refuse."
+            text += " TGOS sees signs of a virtual machine here, which its anti-cheat may refuse." if gm.by_signs else " This is a virtual machine, which its anti-cheat may refuse."
     return text
 
 
