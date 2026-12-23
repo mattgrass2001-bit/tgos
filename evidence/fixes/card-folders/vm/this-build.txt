@@ -1,0 +1,18 @@
+steams-folders-are-made-on-an-sd-card: cases KI-345. VIRTUAL. 2026-12-23 13:16:25Z, seed 1798031743, 79f291434292f7699f2516e4150bfd047e0dc366
++++ ok: somebody has logged in: Class=user LockedHint=no
++++ ok: an empty card is given btrfs: btrfs
++++ ok: it is put in again, and is mounted: /run/media/tgos/labbtrfs
++++ ok: Steam's two folders are subvolumes of the first account, without copy-on-write: ['steamapps/downloading 256 1000', 'steamapps/temp 256 1000', 'steamapps 1000', '2']
++++ ok: the person writes there: written
++++ ok: out and in again: what lay there is still there: game
++++ ok: a card with FAT is mounted: /run/media/tgos/LABFAT
++++ ok: with the administrator's setting Proton's folder in the home shows up on it: ['prefix', '1000']
++++ ok: before a card goes Proton's folder is taken off it, and the folder in the home is whole: ['0', 'vfat', 'prefix']
++++ ok: the card is pulled out, and its folder goes
++++ ok: the program refused nothing and did not fail
+**** Mounted /dev/mmcblk0 at /run/media/tgos/labbtrfs ****
+**** Mounted /dev/mmcblk0 at /run/media/tgos/labbtrfs ****
+**** Mounted /dev/mmcblk0p1 at /run/media/tgos/LABFAT ****
+3
++++ ok: tgos status: exit 3
+RESULT: PASS (12 checks passed, 0 failed)

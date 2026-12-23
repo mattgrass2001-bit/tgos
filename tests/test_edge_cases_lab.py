@@ -645,7 +645,7 @@ def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, 
     v = Dry(tmp_path)
     if ec.CASES[name][4]:
         v.now = v.next = v.last = "before"
-    v.disks = {"a-virtual-display-is-not-on-the-network": VirtualDisplay, "input-remappers-window-and-its-helper-of-root": Remapper, "a-usb-device-waits-until-the-pc-is-unlocked": lambda: Usb(v), "a-pci-device-waits-until-the-pc-is-unlocked": lambda: Slots(v), "a-new-sd-card-waits-until-the-pc-is-unlocked": lambda: CardSlot(v), "a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked": lambda: UsbReader(v), "homebrews-folder-is-run-only-for-its-owner": lambda: Homebrew(v), "an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
+    v.disks = {"a-keyboard-at-a-locked-pc-is-named-after-the-unlocking": lambda: NewKeyboard(v), "steams-folders-are-made-on-an-sd-card": lambda: SteamCard(v), "a-virtual-display-is-not-on-the-network": VirtualDisplay, "input-remappers-window-and-its-helper-of-root": Remapper, "a-usb-device-waits-until-the-pc-is-unlocked": lambda: Usb(v), "a-pci-device-waits-until-the-pc-is-unlocked": lambda: Slots(v), "a-new-sd-card-waits-until-the-pc-is-unlocked": lambda: CardSlot(v), "a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked": lambda: UsbReader(v), "homebrews-folder-is-run-only-for-its-owner": lambda: Homebrew(v), "an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
                "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "kernel-parts-that-no-game-needs": KernelDoors, "what-another-computer-reaches": Ports, "a-driver-that-hands-out-the-processor": lambda: Driver(v),
                "programs-that-read-each-other": lambda: Attach(v), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "the-networks-services-keep-only-what-they-use": NetworkServices, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "a-dead-screen-and-three-keys": lambda: DeadScreen(v, monkeypatch), "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: None)()
     ec.CASES[name][0](v)
@@ -2622,6 +2622,130 @@ def test_the_case_of_the_virtual_display_sees_what_is_wrong(change, says, tmp_pa
     v = Dry(tmp_path)
     v.disks = VirtualDisplay(**change)
     ec.a_virtual_display_is_not_on_the_network(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert not failed if says is None else failed and says in failed[0], failed
+
+
+class SteamCard:
+    """A PC with one SD card that is formatted, taken out and put in again, and what the base's program makes on it (KI-345)."""
+
+    def __init__(self, v, **change):
+        self.v, self.login, self.inside, self.fs, self.on, self.made, self.game, self.option, self.joined, self.prefix = v, False, False, "", False, False, False, False, False, False
+        self.no_btrfs = self.no_mount = self.no_folders = self.of_root = self.read_only = self.lost = self.no_join = self.stays = self.folder_stays = self.refused = False
+        self.__dict__.update(change)
+        v.qmp = self.qmp
+
+    def restarted(self):
+        pass
+
+    def qmp(self, command, **a):
+        assert self.inside == (command == "blockdev-remove-medium") and a["id"] == "card"
+        self.inside = not self.inside
+        self.on = self.inside and bool(self.fs) and not self.no_mount
+        self.made = self.made or self.on and self.fs == "btrfs" and not self.no_folders
+        self.joined = self.on and self.fs == "vfat" and self.option and not self.no_join or self.joined and self.stays
+
+    def ssh(self, command):
+        if "90-lab.conf" in command:
+            self.login = True
+        if "umount /dev/mmcblk0" in command:
+            self.on = False
+        if "mkfs.btrfs" in command:
+            assert self.inside and not self.on
+            self.fs = "" if self.no_btrfs else "btrfs"
+            return 0, self.fs
+        if "mkfs.vfat" in command:
+            assert self.inside and not self.on and "BIND_MOUNT" in command
+            self.fs, self.option = "vfat", True
+        if "loginctl show-session" in command:
+            return 0, f"LockedHint=no\nClass={'user' if self.login else 'greeter'}"
+        if "findmnt -nro TARGET -S LABEL=LABFAT" in command and "$at" not in command:
+            return 0, "/run/media/tgos/LABFAT" if self.folder_stays else ""
+        if label := re.search(r"-S LABEL=(\w+)", command):
+            return 0, "/run/media/tgos/" + label[1] if self.on and {"labbtrfs": "btrfs", "LABFAT": "vfat"}[label[1]] == self.fs else ""
+        if "stat -c '%n %i %u'" in command:
+            who = 0 if self.of_root else 1000
+            return 0, f"steamapps/downloading 256 {who}\nsteamapps/temp 256 {who}\nsteamapps {who}\n2" if self.made else "0"
+        if "echo game" in command:
+            self.game = self.made and not self.read_only
+            return 0, "written" if self.game else "Permission denied"
+        if "downloading/half" in command:
+            return 0, "game" if self.game and not self.lost else ""
+        if "echo prefix" in command:
+            self.prefix = True
+            return 0, "prefix\n1000" if self.joined else "1000"
+        if "steamos-automount.sh remove ${part" in command:
+            self.joined = self.joined and self.stays
+            return 0, f"{int(self.joined)}\nvfat\nprefix"
+        if "grep -E" in command and "folders on" in command:
+            return 0, "Steam's folders on /run/media/tgos/labbtrfs: no" if self.refused else ""
+        return None
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"no_btrfs": True}, "an empty card is given btrfs"), ({"no_mount": True}, "it is put in again, and is mounted: no"), ({"no_folders": True}, "Steam's two folders are subvolumes"), ({"of_root": True}, "Steam's two folders are subvolumes"),
+    ({"read_only": True}, "the person writes there: Permission denied"), ({"lost": True}, "what lay there is still there"), ({"no_join": True}, "Proton's folder in the home shows up"), ({"stays": True}, "Proton's folder is taken off it"), ({"folder_stays": True}, "the card is pulled out, and its folder goes: /run"),
+    ({"refused": True}, "the program refused nothing and did not fail: Steam's folders on"),
+], ids=["healthy", "no btrfs", "not mounted", "no folders", "folders of root", "read-only", "lost", "no Proton folder", "a mount stays", "its folder stays", "refused"])
+def test_the_case_of_steams_folders_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    v = Dry(tmp_path)
+    v.disks = SteamCard(v, **change)
+    ec.steams_folders_are_made_on_an_sd_card(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert not failed if says is None else failed and says in failed[0], failed
+    assert not list(tmp_path.glob("edge-*"))
+
+
+class NewKeyboard:
+    """A PC that names a keyboard which came while it was locked (KI-349)."""
+
+    def __init__(self, v, **change):
+        self.v, self.locked, self.here, self.seen, self.said = v, False, {"HOUSE"}, {"HOUSE"}, 0
+        self.silent = self.at_once = self.always = self.twice = self.by_port = self.mouse = self.file = self.gone = False
+        self.__dict__.update(change)
+        v.qmp = self.qmp
+
+    def restarted(self):
+        self.said += self.always
+
+    def qmp(self, what, **more):
+        if what == "device_add" and more["driver"] == "usb-kbd":
+            self.here.add(more["serial"] + ("2" if self.by_port and more["serial"] == "HOUSE" else ""))
+            self.said += self.at_once
+        elif what == "device_del":
+            self.here.discard("HOUSE")
+
+    def ssh(self, command):
+        if "loginctl lock-sessions" in command:
+            self.locked = True
+        elif "loginctl unlock-sessions" in command:
+            self.locked = False
+            self.said += 0 if self.silent or self.at_once else (1 + self.twice) * len(self.here - self.seen)
+            self.seen |= self.here
+        elif "loginctl show-session" in command:
+            return 0, f"LockedHint={'yes' if self.locked else 'no'}\nClass=user"
+        elif "It calls itself" in command:
+            return 0, "\n".join(['It calls itself "QEMU USB Keyboard"' + ', and there is "QEMU USB Mouse"' * self.mouse + ". If that was you"] * self.said)
+        elif "/run/tgos-devices/keyboards" in command:
+            return 0, "QEMU USB Keyboard" if self.file else "cat: /run/tgos-devices/keyboards: No such file or directory"
+        elif "grep -lx HOUSE" in command:
+            return 0, "" if self.gone else "1-2"
+        return None
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"silent": True}, "after the unlocking a message names the new keyboard, once"), ({"at_once": True}, "nothing is said while the screen is locked"),
+    ({"always": True}, "nothing is said about the keyboard that is there from the start"), ({"twice": True}, "after the unlocking a message names the new keyboard, once"), ({"by_port": True}, "the keyboard of the PC comes back at another port"),
+    ({"mouse": True}, "after the unlocking a message names the new keyboard, once"), ({"file": True}, "nothing is said about the keyboard that is there from the start"), ({"gone": True}, "the keyboard of the PC comes back at another port ()"),
+], ids=["healthy", "it says nothing", "it says it too early", "it names every keyboard", "it says it twice", "it goes by the port", "it names the mouse too", "it named one at the login", "the keyboard does not come back"])
+def test_the_case_of_the_new_keyboard_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    v = Dry(tmp_path)
+    v.disks = NewKeyboard(v, **change)
+    ec.a_keyboard_at_a_locked_pc_is_named_after_the_unlocking(v)
     v.r.file.flush()
     failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
     assert not failed if says is None else failed and says in failed[0], failed
