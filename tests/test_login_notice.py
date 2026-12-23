@@ -226,6 +226,17 @@ def test_the_notice_goes_to_the_service_and_a_click_opens_the_dashboard():
     assert glib.bus.calls[0][4].value[4] == "Not met: <SB-1> & more"                  # a service without markup gets plain text
 
 
+@pytest.mark.parametrize("on_screen, sent", [(0, -1), (20, 20000), (notice.STAYS, 0)])
+def test_how_long_a_notice_stays_and_that_its_sender_knows_it_arrived(on_screen, sent):
+    """The service's own time, some seconds, or until somebody closes it (0, as the specification has it)."""
+    gio, glib = fakes()
+    told = []
+    assert notice.show(notice.LoginNotice("t", "b", on_screen=on_screen), (gio, glib), on_sent=lambda: told.append(len(glib.bus.calls)))
+    assert glib.bus.calls[0][4].value[7] == sent and told == [1]
+    gio, glib = fakes(fail=RuntimeError("no service"))
+    assert not notice.show(notice.LoginNotice("t", "b"), (gio, glib), on_sent=lambda: told.append("no")) and told == [1]
+
+
 def test_only_our_notice_and_only_its_own_action_open_the_dashboard():
     opened = []
     gio, glib = fakes([("ActionInvoked", (3, "default")), ("NotificationClosed", (3, 2))])    # another program's notice

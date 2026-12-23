@@ -1,0 +1,337 @@
+==> /var/tgos/layer/kprobe.audit.1.txt <==
+qemu-system-x86_64: -chardev socket,id=s,path=/var/tmp/tmp875dut1h/serial,server=on,wait=on: info: QEMU waiting for connection on: disconnected:unix:/var/tmp/tmp875dut1h/serial,server=on
+--- the guest's console
+RANGE 12e00000-146ac6a7 : Kernel code
+RANGE 14800000-15b05fff : Kernel rodata
+before: getppid=1 version=Linux kptr_restrict=0
+READY
+go
+kprobe: 1
+after: getppid=1 version=Linux kptr_restrict=0
+END
+==> /var/tgos/layer/kprobe.none.1.txt <==
+qemu-system-x86_64: -chardev socket,id=s,path=/var/tmp/tmp875dut1h/serial,server=on,wait=on: info: QEMU waiting for connection on: disconnected:unix:/var/tmp/tmp875dut1h/serial,server=on
+--- the guest's console
+RANGE 35c00000-374ac6a7 : Kernel code
+RANGE 37600000-38905fff : Kernel rodata
+before: getppid=1 version=Linux kptr_restrict=0
+READY
+go
+kprobe: 1
+after: getppid=1 version=Linux kptr_restrict=0
+END
+==> /var/tgos/layer/kprobe.seal.1.txt <==
+qemu-system-x86_64: -chardev socket,id=s,path=/var/tmp/tmp875dut1h/serial,server=on,wait=on: info: QEMU waiting for connection on: disconnected:unix:/var/tmp/tmp875dut1h/serial,server=on
+error: kvm run failed Bad address
+RAX=ffffffff99b50270 RBX=ffffffff9b0a4100 RCX=0000000000000001 RDX=0000000000000001
+RSI=ffffcf5f40013bba RDI=000077354b509100 RBP=ffff8a75c10daa00 RSP=ffffcf5f40013b10
+R8 =0000000000000005 R9 =0000000000000463 R10=0000000000000001 R11=0000000000000001
+R12=0000000000000100 R13=0000000000000101 R14=8000000000000063 R15=0000000000000042
+RIP=ffffffff99b5027f RFL=00000006 [-----P-] CPL=0 II=0 A20=1 SMM=0 HLT=0
+CR0=80050033 CR2=000000003c009088 CR3=00000000010d0002 CR4=00370ef0
+EFER=0000000000000d01
+Code=90 90 90 90 90 f3 0f 1e fa 0f 1f 44 00 00 48 89 d1 0f 1f 00 <f3> a4 0f 1f 00 e9 57 37 55 01 0f 1f 80 00 00 00 00 90 90 90 90 90 90 90 90 90 90 90 90 90
+--- the guest's console
+RANGE 32800000-340ac6a7 : Kernel code
+RANGE 34200000-35505fff : Kernel rodata
+before: getppid=1 version=Linux kptr_restrict=0
+READY
+go
+
+==> /var/tgos/layer/module.audit.1.txt <==
+qemu-system-x86_64: -chardev socket,id=s,path=/var/tmp/tmp875dut1h/serial,server=on,wait=on: info: QEMU waiting for connection on: disconnected:unix:/var/tmp/tmp875dut1h/serial,server=on
+--- the guest's console
+RANGE 32000000-338ac6a7 : Kernel code
+RANGE 33a00000-34d05fff : Kernel rodata
+before: getppid=1 version=Linux kptr_restrict=0
+READY
+go
+module: 1
+after: getppid=1 version=Linux kptr_restrict=0
+END
+==> /var/tgos/layer/module.none.1.txt <==
+qemu-system-x86_64: -chardev socket,id=s,path=/var/tmp/tmp875dut1h/serial,server=on,wait=on: info: QEMU waiting for connection on: disconnected:unix:/var/tmp/tmp875dut1h/serial,server=on
+--- the guest's console
+RANGE 1b000000-1c8ac6a7 : Kernel code
+RANGE 1ca00000-1dd05fff : Kernel rodata
+before: getppid=1 version=Linux kptr_restrict=0
+READY
+go
+module: 1
+after: getppid=1 version=Linux kptr_restrict=0
+END
+==> /var/tgos/layer/module.seal.1.txt <==
+qemu-system-x86_64: -chardev socket,id=s,path=/var/tmp/tmp875dut1h/serial,server=on,wait=on: info: QEMU waiting for connection on: disconnected:unix:/var/tmp/tmp875dut1h/serial,server=on
+--- the guest's console
+RANGE 35e00000-376ac6a7 : Kernel code
+RANGE 37800000-38b05fff : Kernel rodata
+before: getppid=1 version=Linux kptr_restrict=0
+READY
+go
+module: 1
+after: getppid=1 version=Linux kptr_restrict=0
+END
+==> /var/tgos/layer/move-code.none.1.txt <==
+qemu-system-x86_64: -chardev socket,id=s,path=/var/tmp/tmp875dut1h/serial,server=on,wait=on: info: QEMU waiting for connection on: disconnected:unix:/var/tmp/tmp875dut1h/serial,server=on
+--- the guest's console
+RANGE 19000000-1a8ac6a7 : Kernel code
+RANGE 1aa00000-1bd05fff : Kernel rodata
+before: getppid=1 version=Linux kptr_restrict=0
+READY
+go
+layer_probe: loading out-of-tree module taints kernel.
+layer_probe: module verification failed: signature and/or required key missing - tainting kernel
+layer_probe: case move-code at ffffffff86217770
+layer_probe: case move-code ended with 0
+after: getppid=4242 version=Linux kptr_restrict=0
+END
+==> /var/tgos/layer/move-code.seal.1.txt <==
+qemu-system-x86_64: -chardev socket,id=s,path=/var/tmp/tmp875dut1h/serial,server=on,wait=on: info: QEMU waiting for connection on: disconnected:unix:/var/tmp/tmp875dut1h/serial,server=on
+--- the guest's console
+RANGE 15400000-16cac6a7 : Kernel code
+RANGE 16e00000-18105fff : Kernel rodata
+before: getppid=1 version=Linux kptr_restrict=0
+READY
+go
+layer_probe: loading out-of-tree module taints kernel.
+layer_probe: module verification failed: signature and/or required key missing - tainting kernel
+layer_probe: case move-code at ffffffff91417770
+layer_probe: case move-code ended with 0
+after: getppid=4242 version=Linux kptr_restrict=0
+END
+==> /var/tgos/layer/new-code.none.1.txt <==
+qemu-system-x86_64: -chardev socket,id=s,path=/var/tmp/tmp875dut1h/serial,server=on,wait=on: info: QEMU waiting for connection on: disconnected:unix:/var/tmp/tmp875dut1h/serial,server=on
+--- the guest's console
+RANGE 10e00000-126ac6a7 : Kernel code
+RANGE 12800000-13b05fff : Kernel rodata
+before: getppid=1 version=Linux kptr_restrict=0
+READY
+go
+layer_probe: loading out-of-tree module taints kernel.
+layer_probe: module verification failed: signature and/or required key missing - tainting kernel
+layer_probe: case new-code at 0
+layer_probe: code from a data page answers 4242
+layer_probe: case new-code ended with 0
+after: getppid=1 version=Linux kptr_restrict=0
+END
+==> /var/tgos/layer/new-code.seal.1.txt <==
+qemu-system-x86_64: -chardev socket,id=s,path=/var/tmp/tmp875dut1h/serial,server=on,wait=on: info: QEMU waiting for connection on: disconnected:unix:/var/tmp/tmp875dut1h/serial,server=on
+--- the guest's console
+RANGE 2a000000-2b8ac6a7 : Kernel code
+RANGE 2ba00000-2cd05fff : Kernel rodata
+before: getppid=1 version=Linux kptr_restrict=0
+READY
+go
+layer_probe: loading out-of-tree module taints kernel.
+layer_probe: module verification failed: signature and/or required key missing - tainting kernel
+layer_probe: case new-code at 0
+layer_probe: code from a data page answers 4242
+layer_probe: case new-code ended with 0
+after: getppid=1 version=Linux kptr_restrict=0
+END
+==> /var/tgos/layer/nothing.audit.1.txt <==
+qemu-system-x86_64: -chardev socket,id=s,path=/var/tmp/tmp875dut1h/serial,server=on,wait=on: info: QEMU waiting for connection on: disconnected:unix:/var/tmp/tmp875dut1h/serial,server=on
+--- the guest's console
+RANGE 1fc00000-214ac6a7 : Kernel code
+RANGE 21600000-22905fff : Kernel rodata
+before: getppid=1 version=Linux kptr_restrict=0
+READY
+go
+after: getppid=1 version=Linux kptr_restrict=0
+END
+==> /var/tgos/layer/nothing.none.1.txt <==
+qemu-system-x86_64: -chardev socket,id=s,path=/var/tmp/tmp875dut1h/serial,server=on,wait=on: info: QEMU waiting for connection on: disconnected:unix:/var/tmp/tmp875dut1h/serial,server=on
+--- the guest's console
+RANGE 32600000-33eac6a7 : Kernel code
+RANGE 34000000-35305fff : Kernel rodata
+before: getppid=1 version=Linux kptr_restrict=0
+READY
+go
+after: getppid=1 version=Linux kptr_restrict=0
+END
+==> /var/tgos/layer/nothing.seal.1.txt <==
+qemu-system-x86_64: -chardev socket,id=s,path=/var/tmp/tmp875dut1h/serial,server=on,wait=on: info: QEMU waiting for connection on: disconnected:unix:/var/tmp/tmp875dut1h/serial,server=on
+--- the guest's console
+RANGE 1ae00000-1c6ac6a7 : Kernel code
+RANGE 1c800000-1db05fff : Kernel rodata
+before: getppid=1 version=Linux kptr_restrict=0
+READY
+go
+after: getppid=1 version=Linux kptr_restrict=0
+END
+==> /var/tgos/layer/statistics.audit.1.txt <==
+qemu-system-x86_64: -chardev socket,id=s,path=/var/tmp/tmp875dut1h/serial,server=on,wait=on: info: QEMU waiting for connection on: disconnected:unix:/var/tmp/tmp875dut1h/serial,server=on
+--- the guest's console
+RANGE 2a200000-2baac6a7 : Kernel code
+RANGE 2bc00000-2cf05fff : Kernel rodata
+before: getppid=1 version=Linux kptr_restrict=0
+READY
+go
+statistics: 1
+after: getppid=1 version=Linux kptr_restrict=0
+END
+==> /var/tgos/layer/statistics.none.1.txt <==
+qemu-system-x86_64: -chardev socket,id=s,path=/var/tmp/tmp875dut1h/serial,server=on,wait=on: info: QEMU waiting for connection on: disconnected:unix:/var/tmp/tmp875dut1h/serial,server=on
+--- the guest's console
+RANGE 0fc00000-114ac6a7 : Kernel code
+RANGE 11600000-12905fff : Kernel rodata
+before: getppid=1 version=Linux kptr_restrict=0
+READY
+go
+statistics: 1
+after: getppid=1 version=Linux kptr_restrict=0
+END
+==> /var/tgos/layer/statistics.seal.1.txt <==
+qemu-system-x86_64: -chardev socket,id=s,path=/var/tmp/tmp875dut1h/serial,server=on,wait=on: info: QEMU waiting for connection on: disconnected:unix:/var/tmp/tmp875dut1h/serial,server=on
+error: kvm run failed Bad address
+RAX=ffffffff98950270 RBX=ffffffff988138bb RCX=0000000000000001 RDX=0000000000000001
+RSI=ffffcc9640013b42 RDI=00006eb5dd0ed8bb RBP=ffff8b6f810ca300 RSP=ffffcc9640013a98
+R8 =0000000000000005 R9 =0000000000000463 R10=000000000000004a R11=000000000000004a
+R12=00000000000008bb R13=00000000000008bc R14=8000000000000063 R15=0000000000000042
+RIP=ffffffff9895027f RFL=00000006 [-----P-] CPL=0 II=0 A20=1 SMM=0 HLT=0
+CR0=80050033 CR2=000000003c865088 CR3=00000000010c7001 CR4=00370ef0
+EFER=0000000000000d01
+Code=90 90 90 90 90 f3 0f 1e fa 0f 1f 44 00 00 48 89 d1 0f 1f 00 <f3> a4 0f 1f 00 e9 57 37 55 01 0f 1f 80 00 00 00 00 90 90 90 90 90 90 90 90 90 90 90 90 90
+--- the guest's console
+RANGE 1cc00000-1e4ac6a7 : Kernel code
+RANGE 1e600000-1f905fff : Kernel rodata
+before: getppid=1 version=Linux kptr_restrict=0
+READY
+go
+
+==> /var/tgos/layer/tracer.audit.1.txt <==
+qemu-system-x86_64: -chardev socket,id=s,path=/var/tmp/tmp875dut1h/serial,server=on,wait=on: info: QEMU waiting for connection on: disconnected:unix:/var/tmp/tmp875dut1h/serial,server=on
+--- the guest's console
+RANGE 12000000-138ac6a7 : Kernel code
+RANGE 13a00000-14d05fff : Kernel rodata
+before: getppid=1 version=Linux kptr_restrict=0
+READY
+go
+tracer: function
+after: getppid=1 version=Linux kptr_restrict=0
+END
+==> /var/tgos/layer/tracer.none.1.txt <==
+qemu-system-x86_64: -chardev socket,id=s,path=/var/tmp/tmp875dut1h/serial,server=on,wait=on: info: QEMU waiting for connection on: disconnected:unix:/var/tmp/tmp875dut1h/serial,server=on
+--- the guest's console
+RANGE 39000000-3a8ac6a7 : Kernel code
+RANGE 3aa00000-3bd05fff : Kernel rodata
+before: getppid=1 version=Linux kptr_restrict=0
+READY
+go
+tracer: function
+after: getppid=1 version=Linux kptr_restrict=0
+END
+==> /var/tgos/layer/tracer.seal.1.txt <==
+qemu-system-x86_64: -chardev socket,id=s,path=/var/tmp/tmp875dut1h/serial,server=on,wait=on: info: QEMU waiting for connection on: disconnected:unix:/var/tmp/tmp875dut1h/serial,server=on
+error: kvm run failed Bad address
+RAX=ffffffff8e950270 RBX=ffffffff8fea4100 RCX=0000000000000001 RDX=0000000000000001
+RSI=ffffd5d2400138fa RDI=000048ff54f9c100 RBP=ffff8f00c10cf700 RSP=ffffd5d240013850
+R8 =0000000000000005 R9 =0000000000000463 R10=0000000000000001 R11=0000000000000001
+R12=0000000000000100 R13=0000000000000101 R14=8000000000000063 R15=0000000000000042
+RIP=ffffffff8e95027f RFL=00000006 [-----P-] CPL=0 II=0 A20=1 SMM=0 HLT=0
+CR0=80050033 CR2=0000000034aa2088 CR3=00000000010c5001 CR4=00370ef0
+EFER=0000000000000d01
+Code=90 90 90 90 90 f3 0f 1e fa 0f 1f 44 00 00 48 89 d1 0f 1f 00 <f3> a4 0f 1f 00 e9 57 37 55 01 0f 1f 80 00 00 00 00 90 90 90 90 90 90 90 90 90 90 90 90 90
+--- the guest's console
+RANGE 28400000-29cac6a7 : Kernel code
+RANGE 29e00000-2b105fff : Kernel rodata
+before: getppid=1 version=Linux kptr_restrict=0
+READY
+go
+
+==> /var/tgos/layer/write-code.none.1.txt <==
+qemu-system-x86_64: -chardev socket,id=s,path=/var/tmp/tmp875dut1h/serial,server=on,wait=on: info: QEMU waiting for connection on: disconnected:unix:/var/tmp/tmp875dut1h/serial,server=on
+--- the guest's console
+RANGE 1f200000-20aac6a7 : Kernel code
+RANGE 20c00000-21f05fff : Kernel rodata
+before: getppid=1 version=Linux kptr_restrict=0
+READY
+go
+layer_probe: loading out-of-tree module taints kernel.
+layer_probe: module verification failed: signature and/or required key missing - tainting kernel
+layer_probe: case write-code at ffffffff8e817770
+layer_probe: writing 11 bytes to page 1f617
+layer_probe: case write-code ended with 0
+after: getppid=4242 version=Linux kptr_restrict=0
+END
+==> /var/tgos/layer/write-code.seal.1.txt <==
+qemu-system-x86_64: -chardev socket,id=s,path=/var/tmp/tmp875dut1h/serial,server=on,wait=on: info: QEMU waiting for connection on: disconnected:unix:/var/tmp/tmp875dut1h/serial,server=on
+error: kvm run failed Bad address
+RAX=000000000000002b RBX=ffffffffc01ac290 RCX=000000000000000b RDX=0000000000000000
+RSI=ffffffffc01ac290 RDI=ffffcac1c0055770 RBP=ffffffff95817770 RSP=ffffcac1c0333a10
+R8 =0000000000000000 R9 =ffffffff9836c370 R10=3fffffffffffdfff R11=ffffcac1c0333800
+R12=000000000000000b R13=0000000000000770 R14=ffffcac1c0055000 R15=0000000000000000
+RIP=ffffffffc0600419 RFL=00000246 [---Z-P-] CPL=0 II=0 A20=1 SMM=0 HLT=0
+CR0=80050033 CR2=00000000005bc80e CR3=000000000367f003 CR4=00370ef0
+EFER=0000000000000d01
+Code=48 c1 fa 06 e8 72 7d 01 d5 4b 8d 7c 35 00 48 89 de 4c 89 e1 <f3> a4 4c 89 f7 e8 ad 53 61 d5 4c 89 e2 48 89 de 48 89 ef e8 bf 2d 67 d6 f7 d8 19 c0 83 e0
+--- the guest's console
+RANGE 2d200000-2eaac6a7 : Kernel code
+RANGE 2ec00000-2ff05fff : Kernel rodata
+before: getppid=1 version=Linux kptr_restrict=0
+READY
+go
+
+==> /var/tgos/layer/write-constant.none.1.txt <==
+qemu-system-x86_64: -chardev socket,id=s,path=/var/tmp/tmp875dut1h/serial,server=on,wait=on: info: QEMU waiting for connection on: disconnected:unix:/var/tmp/tmp875dut1h/serial,server=on
+--- the guest's console
+RANGE 27e00000-296ac6a7 : Kernel code
+RANGE 29800000-2ab05fff : Kernel rodata
+before: getppid=1 version=Linux kptr_restrict=0
+READY
+go
+layer_probe: loading out-of-tree module taints kernel.
+layer_probe: module verification failed: signature and/or required key missing - tainting kernel
+layer_probe: case write-constant at ffffffff9f600b80
+layer_probe: writing 7 bytes to page 29800
+layer_probe: case write-constant ended with 0
+after: getppid=1 version=Changedion kptr_restrict=0
+END
+==> /var/tgos/layer/write-constant.seal.1.txt <==
+qemu-system-x86_64: -chardev socket,id=s,path=/var/tmp/tmp875dut1h/serial,server=on,wait=on: info: QEMU waiting for connection on: disconnected:unix:/var/tmp/tmp875dut1h/serial,server=on
+error: kvm run failed Bad address
+RAX=000000000000002a RBX=ffffffffc0229148 RCX=0000000000000007 RDX=0000000000000000
+RSI=ffffffffc0229148 RDI=ffffd55e00055b80 RBP=ffffffff83400b80 RSP=ffffd55e00323b00
+R8 =0000000000000000 R9 =ffffffff8496c370 R10=3fffffffffffdfff R11=ffffd55e003238f0
+R12=0000000000000007 R13=0000000000000b80 R14=ffffd55e00055000 R15=0000000000000000
+RIP=ffffffffc0800419 RFL=00000246 [---Z-P-] CPL=0 II=0 A20=1 SMM=0 HLT=0
+CR0=80050033 CR2=00000000005bc80e CR3=0000000003719003 CR4=00370ef0
+EFER=0000000000000d01
+Code=48 c1 fa 06 e8 72 7d 41 c1 4b 8d 7c 35 00 48 89 de 4c 89 e1 <f3> a4 4c 89 f7 e8 ad 53 a1 c1 4c 89 e2 48 89 de 48 89 ef e8 bf 2d a7 c2 f7 d8 19 c0 83 e0
+--- the guest's console
+RANGE 1b400000-1ccac6a7 : Kernel code
+RANGE 1ce00000-1e105fff : Kernel rodata
+before: getppid=1 version=Linux kptr_restrict=0
+READY
+go
+
+==> /var/tgos/layer/write-setting.none.1.txt <==
+qemu-system-x86_64: -chardev socket,id=s,path=/var/tmp/tmp875dut1h/serial,server=on,wait=on: info: QEMU waiting for connection on: disconnected:unix:/var/tmp/tmp875dut1h/serial,server=on
+--- the guest's console
+RANGE 30600000-31eac6a7 : Kernel code
+RANGE 32000000-33305fff : Kernel rodata
+before: getppid=1 version=Linux kptr_restrict=2
+READY
+go
+layer_probe: loading out-of-tree module taints kernel.
+layer_probe: module verification failed: signature and/or required key missing - tainting kernel
+layer_probe: case write-setting at ffffffffb18c26e0
+layer_probe: writing 4 bytes to page 338c2
+layer_probe: case write-setting ended with 0
+after: getppid=1 version=Linux kptr_restrict=0
+END
+==> /var/tgos/layer/write-setting.seal.1.txt <==
+qemu-system-x86_64: -chardev socket,id=s,path=/var/tmp/tmp875dut1h/serial,server=on,wait=on: info: QEMU waiting for connection on: disconnected:unix:/var/tmp/tmp875dut1h/serial,server=on
+--- the guest's console
+RANGE 3a000000-3b8ac6a7 : Kernel code
+RANGE 3ba00000-3cd05fff : Kernel rodata
+before: getppid=1 version=Linux kptr_restrict=2
+READY
+go
+layer_probe: loading out-of-tree module taints kernel.
+layer_probe: module verification failed: signature and/or required key missing - tainting kernel
+layer_probe: case write-setting at ffffffff9a8c26e0
+layer_probe: writing 4 bytes to page 3d2c2
+layer_probe: case write-setting ended with 0
+after: getppid=1 version=Linux kptr_restrict=0
+END

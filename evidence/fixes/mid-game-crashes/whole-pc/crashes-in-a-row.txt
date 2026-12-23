@@ -1,0 +1,81 @@
+crashes-in-a-row: cases D-250. VIRTUAL. 2026-12-23 02:55:18Z, seed 1797994475, 05392e92a45e61119002f246e5a29818d1c4dda3
++++ ok: start 1: a panic is kept and restarts the PC (kernel.panic 10, store efi_pstore, answer: yes, 208976 bytes free in the firmware)
++++ ok: the panic restarted the PC after 10 seconds
++++ ok: start 2: a panic is kept and restarts the PC (kernel.panic 10, store efi_pstore, answer: yes, 199440 bytes free in the firmware)
++++ ok: the panic restarted the PC after 10 seconds
++++ ok: start 3: a panic is kept and restarts the PC (kernel.panic 10, store efi_pstore, answer: yes, 189980 bytes free in the firmware)
++++ ok: the panic restarted the PC after 10 seconds
++++ ok: after three crashes in a row: a panic stops the PC, and nothing is written into the firmware (kernel.panic 0, store (null), answer: no: 3 starts in a row ended without a shutdown, 180412 bytes free in the firmware)
++++ ok: 3 report(s): ['This PC crashed and had to restart', 'This PC crashed and had to restart', 'This PC crashed and had to restart']
+{
+ "format": "tgos-problem/1",
+ "kind": "system_crash",
+ "id": "system-crash-20261223T025737Z",
+ "time": "2026-12-23T02:57:37Z",
+ "boot_id": "",
+ "title": "This PC crashed and had to restart",
+ "summary": "The core of the system (the kernel) stopped with an error. Anything that was not saved is lost.",
+ "sections": [
+  {
+   "heading": "What is known",
+   "lines": [
+    "The crash was asked for with the kernel's SysRq function, as a test does it.",
+    "The PC had been running for less than two minutes, sleep not counted.",
+    "TGOS 0.1.10 was running with kernel 7.3.9-ogc1.1.fc45.x86_64."
+   ]
+  },
+  {
+   "heading": "What you can do",
+   "lines": [
+    "One crash needs nothing from you. If it happens again and began with an update, the page Updates says whether this PC can go back. If not, look at heat and overclocking first, including memory profiles (XMP or EXPO).",
+    "An update that was waiting for a restart may not have been installed. The daily update, if it is on, loads it again.",
+    "At that time this PC had ended several times in a row without a normal shutdown. TGOS then does not restart the PC after a crash, until a normal shutdown or restart.",
+    "The technical log is for people who look for the cause. TGOS takes out names of programs and people, but read it before you post it."
+   ]
+  }
+ ],
+ "crash": {
+  "notice": true,
+  "panic": true,
+  "reason": "asked_for",
+  "version": "0.1.10",
+  "last_restart": true
+ }
+}
++++ ok: the newest: "This PC crashed and had to restart", with a notice
++++ ok: who may read them: {'system-crash-20261223T025558Z.json': '644 root root', 'system-crash-20261223T025558Z.raw': '600 root root', 'system-crash-20261223T025558Z.txt': '640 root wheel', 'system-crash-20261223T025648Z.json': '644 root root', 'system-crash-20261223T025648Z.raw': '600 root root', 'system-crash-20261223T025648Z.txt': '640 root wheel', 'system-crash-20261223T025737Z.json': '644 root root', 'system-crash-20261223T025737Z.raw': '600 root root', 'system-crash-20261223T025737Z.txt': '640 root wheel'}
++++ ok: why: no: 3 starts in a row ended without a shutdown
++++ ok: the notice says that the next crash stops the PC: Each time TGOS 0.1.10 was running. If this began with that version, the page Updates says whether this PC can go back. If not, look at heat and overclocking first, including memory profiles (XMP or EXPO). If it crashes again before a normal shutdown, it will not restart by itself.
++++ ok: the panic stopped the PC, and it stays so for a minute
++++ ok: and once more: a panic stops the PC, and nothing is written into the firmware (kernel.panic 0, store (null), answer: no: 4 starts in a row ended without a shutdown, 171900 bytes free in the firmware)
++++ ok: 4 report(s): ['This PC crashed and had to restart', 'This PC crashed and had to restart', 'This PC crashed and had to restart', 'This PC stopped without being shut down']
+{
+ "format": "tgos-problem/1",
+ "kind": "system_crash",
+ "id": "unclean-end-20261223T025809Z",
+ "time": "2026-12-23T02:58:09Z",
+ "boot_id": "",
+ "title": "This PC stopped without being shut down",
+ "summary": "The session that began on 23 December at 02:58 ended without a shutdown, and there is no crash report.",
+ "sections": [
+  {
+   "heading": "What is known",
+   "lines": [
+    "A freeze, a power cut and a held power button look the same afterwards.",
+    "TGOS could not keep a crash report at that time, so it may also have been a crash of the system."
+   ]
+  }
+ ]
+}
++++ ok: the newest: "This PC stopped without being shut down", without a notice
++++ ok: who may read them: {'system-crash-20261223T025558Z.json': '644 root root', 'system-crash-20261223T025558Z.raw': '600 root root', 'system-crash-20261223T025558Z.txt': '640 root wheel', 'system-crash-20261223T025648Z.json': '644 root root', 'system-crash-20261223T025648Z.raw': '600 root root', 'system-crash-20261223T025648Z.txt': '640 root wheel', 'system-crash-20261223T025737Z.json': '644 root root', 'system-crash-20261223T025737Z.raw': '600 root root', 'system-crash-20261223T025737Z.txt': '640 root wheel', 'unclean-end-20261223T025809Z.json': '644 root root', 'unclean-end-20261223T025809Z.txt': '644 root root'}
++++ ok: the same version after four crashes: no service is started again and again
+the same version after four crashes: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the same version after four crashes (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: after an ordinary restart: a panic is kept and restarts the PC (kernel.panic 10, store efi_pstore, answer: yes, 167644 bytes free in the firmware)
++++ ok: the notice does not say that the next crash stops the PC: Each time TGOS 0.1.10 was running. If this began with that version, the page Updates says whether this PC can go back. If not, look at heat and overclocking first, including memory profiles (XMP or EXPO).
++++ ok: an ordinary start after it: no service is started again and again
+an ordinary start after it: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: an ordinary start after it (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: tgos status: exit 3
+RESULT: PASS (24 checks passed, 0 failed)

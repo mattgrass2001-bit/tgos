@@ -6,6 +6,10 @@ E-488 read what polkit answers without a password. A service of root can also an
 ones an ordinary program may ask for more than reading, and who decides there. The policy files open 73 names and one interface in this way. Three of the names are closed now; [the list](../../../image/build/bus-answers.txt) names the rest,
 by who decides. (For five of them the image has only the policy file and no service.)
 
+The NVIDIA edition has one name more, and the build of 2026-12-23 stopped at it: `nvidia.powerd.server`, the bus name of `nvidia-powerd`, which runs as root and shares a laptop's power between processor and graphics card (Dynamic Boost). Every program may call it. NVIDIA's own OpenGL and Vulkan driver does so from inside
+each game: by its strings it sends how long pictures take and listens for a limit of the frame rate. So the name cannot be root's alone, and it stands on the list. The program's code is not public; its strings and its manual were read, and what it does with a wrong message is not known. The other checks of the build that
+read the bus, polkit, sockets, modules and kernel settings were run on that edition's files afterwards and found nothing more.
+
 ## What was found
 
 | Service | Who may call it | What it does for them |
