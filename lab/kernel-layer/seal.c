@@ -17,7 +17,8 @@
  * check: when KVM comes back because the guest wrote to a sealed page, this file looks at the instruction and at the bytes that it wants to write, before they are written. The kernel changes its code
  * with one instruction (rep movsb, in text_poke_memcpy) and in three steps: a breakpoint over the first byte, then the other bytes, then the first byte. Each step has to fit the place's rule. If it
  * does, the bytes that were looked at are written from outside, through /proc/self/mem, so the page is never open to the guest, and the guest goes on behind the instruction. If it does not, QEMU
- * gets KVM's error as before, and the VM stops.
+ * gets KVM's error as before, and the VM stops. A host whose kernel refuses such a write to a program's own read-only memory (proc_mem.force_override=ptrace or never; "ptrace" is Linux's own default since 7.1,
+ * the distributions seen so far keep "always") stops the VM at the first right change: "right, but it could not be written".
  *
  *   guard                   after "check": the kernel runs only the code that it can run at this moment. Needs a KVM with the no-write and no-execute attributes for the guest's pages, which no released
  *                           kernel has (branch kvm-memprot-v4 of kvm.git), and a VM that is paused.
@@ -127,6 +128,7 @@ struct rule { uint32_t at; uint8_t kind, length, nothing[5], jump[5]; char name[
 static struct rule *rules; static size_t rules_n;
 static uint32_t *functions; static size_t functions_n;
 static struct { uint64_t host, length, guest; } checked;
+static struct { uint64_t host, length; } sealed[8]; static unsigned sealed_n;
 static struct { uint32_t slot; uint64_t guest, size, host; } slots[128]; static unsigned slots_n;
 static pthread_mutex_t door = PTHREAD_MUTEX_INITIALIZER;                  /* the slots, and one change of code at a time */
 
@@ -344,20 +346,37 @@ static int guard(uint64_t *found)
 	return walk(s.cr3, s.cr4 & 0x1000 ? 5 : 4, 256, found);               /* CR4.LA57: five levels */
 }
 
-/* KVM came back because the guest did with a page what "guard" does not allow. 1: it may, now. */
+static int is_sealed(const uint8_t *page)
+{
+	for (unsigned i = 0; i < sealed_n; i++)
+		if ((uint64_t)page - sealed[i].host < sealed[i].length) return 1;
+	return 0;
+}
+
+/* What follows when the guest wants to run (RUNS) or to write a page that is IS. AGAIN: it is allowed by now, because the other processor asked for the same page at the same moment and came first. */
+enum { REFUSED, AGAIN, TO_PROGRAM, TO_DATA, ASK_THE_RULES };
+static int answer(int is, int runs, int a_program, int locked)
+{
+	if (runs) return is != DATA ? AGAIN : a_program ? TO_PROGRAM : REFUSED;
+	return is == PROGRAM ? TO_DATA : is == DATA && !locked ? AGAIN : ASK_THE_RULES;
+}
+
+/* KVM came back because the guest did with a page what "guard" does not allow. 1: it may, now. 0: no. -1: it is a change of the kernel's code, or of a constant. */
 static int may(int vcpu, uint64_t guest, uint64_t flags)
 {
 	struct kvm_sregs s; struct kvm_regs r; char text[200];
 	if (guest / PAGE >= use_n || syscall(SYS_ioctl, vcpu, KVM_GET_SREGS, &s) || syscall(SYS_ioctl, vcpu, KVM_GET_REGS, &r)) return 0;
 	guest &= ~(PAGE - 1);
-	if (flags & KVM_MEMORY_EXIT_FLAG_EXEC) {
-		if (s.cs.dpl == 3 && use[guest / PAGE] == DATA) return !allow(guest, PAGE, PROGRAM);
-		snprintf(text, sizeof text, "the kernel would run a page that was no code when the guard came; the address is the guest's own, the instruction %llx", (unsigned long long)r.rip);
-		tell("refused", guest, NULL, 0, text);
-		return 0;
+	if (!(flags & (KVM_MEMORY_EXIT_FLAG_EXEC | KVM_MEMORY_EXIT_FLAG_WRITE))) return -1;
+	switch (answer(use[guest / PAGE], !!(flags & KVM_MEMORY_EXIT_FLAG_EXEC), s.cs.dpl == 3, is_sealed(host_of(guest)))) {
+	case AGAIN: return 1;
+	case TO_PROGRAM: return !allow(guest, PAGE, PROGRAM);
+	case TO_DATA: return !allow(guest, PAGE, DATA);
+	case ASK_THE_RULES: return -1;
 	}
-	if (flags & KVM_MEMORY_EXIT_FLAG_WRITE && use[guest / PAGE] == PROGRAM) return !allow(guest, PAGE, DATA);
-	return -1;
+	snprintf(text, sizeof text, "the kernel would run a page that was no code when the guard came; the address is the guest's own, the instruction %llx", (unsigned long long)r.rip);
+	tell("refused", guest, NULL, 0, text);
+	return 0;
 }
 
 /* KVM's page about this processor: why it came back. */
@@ -434,8 +453,11 @@ static void *serve(void *path)
 			continue;
 		}
 		errno = EINVAL;
-		if (n > 0 && sscanf(ask, "seal %lx %lx", &at, &length) == 2 && !((at | length) % PAGE) && length)
-			rc = mprotect((void *)at, length, PROT_READ);
+		if (n > 0 && sscanf(ask, "seal %lx %lx", &at, &length) == 2 && !((at | length) % PAGE) && length && sealed_n < sizeof sealed / sizeof *sealed) {
+			pthread_mutex_lock(&door);
+			if (!(rc = mprotect((void *)at, length, PROT_READ))) { sealed[sealed_n].host = at; sealed[sealed_n++].length = length; }
+			pthread_mutex_unlock(&door);
+		}
 		else if (n > 0 && sscanf(ask, "audit %lx %lx", &at, &length) == 2 && !((at | length) % PAGE) && length)
 			rc = audit(at, length);
 		else if (n > 0 && sscanf(ask, "check %lx %lx %lx", &at, &length, &guest) == 3 && !((at | length | guest) % PAGE) && length)

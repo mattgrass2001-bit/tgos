@@ -93,7 +93,8 @@ int main(int argc, char **argv)
 	static uint8_t code[0x3000]; char line[200], what[40], hexed[40]; unsigned at; const struct rule *r;
 	if (argc != 2 || read_rules(argv[1])) { printf("rules: %s\n", strerror(errno)); return 1; }
 	while (fgets(line, sizeof line, stdin)) {
-		uint8_t b[16]; size_t n; const char *why;
+		uint8_t b[16]; size_t n; const char *why; int is, runs, a_program, locked;
+		if (sscanf(line, "is page %d %d %d %d", &is, &runs, &a_program, &locked) == 4) { printf("%d\n", answer(is, runs, a_program, locked)); continue; }
 		if (sscanf(line, "%39s %x %39s", what, &at, hexed) != 3 || hex(hexed, b, n = strlen(hexed) / 2)) return 2;
 		if (!strcmp(what, "is")) { memcpy(code + at, b, n); continue; }
 		why = judge(at, n, b, code, &r);
@@ -273,6 +274,15 @@ def test_what_changed_is_explained_by_the_fewest_switches():
     k.names = sorted([*k.names, (k.text + 0x100, "a"), (k.text + 0x110, "b"), (k.text + 0x150, "c"), (k.text + 0x170, "d")])
     said = rules.explain(k, {"x": {"functions": {"code a": 3, "code b": 3, "code d": 1, "code strange": 1, "(no byte changed)": 2}}, "y": {"functions": {}}})
     assert said == {"x": {"functions": 4, "without a rule": ["strange"], "explained by": ["plain", "__SCK__lsm_static_call_x_0 (never)"]}, "y": {"functions": 0, "without a rule": [], "explained by": []}}
+
+
+def test_the_guard_answers_each_wish_for_a_page(judged):
+    data, program, kernel = 0, 1, 2
+    refused, again, to_program, to_data, ask_the_rules = "0", "1", "2", "3", "4"
+    runs = {(data, 1): to_program, (data, 0): refused, (program, 1): again, (program, 0): again, (kernel, 1): again, (kernel, 0): again}
+    writes = {(program, 0): to_data, (program, 1): to_data, (data, 0): again, (data, 1): ask_the_rules, (kernel, 0): ask_the_rules, (kernel, 1): ask_the_rules}
+    assert judged(*(f"is page {is_} 1 {user} 0" for is_, user in runs)) == list(runs.values())
+    assert judged(*(f"is page {is_} 0 {user} {locked}" for is_, locked in writes for user in (0, 1))) == [w for w in writes.values() for _ in (0, 1)]
 
 
 def test_with_the_guard_the_layers_own_word_counts():

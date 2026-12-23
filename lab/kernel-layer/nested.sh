@@ -34,6 +34,6 @@ INIT
 chmod 755 "$work/root/init"; mkdir -p /var/tmp/nested.tmp
 (cd "$work/root"; find . | cpio -o -H newc --quiet | gzip -1) >"$work/initramfs"
 qemu-system-x86_64 -machine q35 -accel tcg,thread=multi,tb-size=1024 -cpu max -smp "${NESTED_CPUS:-4}" -m "${NESTED_MEM:-4096}" -nodefaults -display none -serial stdio -no-reboot \
-  -kernel "$kernel/vmlinuz" -initrd "$work/initramfs" -append "console=ttyS0 quiet panic=-1 lsm= mitigations=off nested_work=$work nested_cd=$PWD" \
+  -kernel "$kernel/vmlinuz" -initrd "$work/initramfs" -append "console=ttyS0 quiet panic=-1 lsm= mitigations=off proc_mem.force_override=always nested_work=$work nested_cd=$PWD" \
   -virtfs local,path=/,mount_tag=host,security_model=none,multidevs=remap </dev/null
 exit "$(cat "$work/code" 2>/dev/null || echo 99)"
