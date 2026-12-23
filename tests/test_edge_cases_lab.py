@@ -1218,10 +1218,11 @@ tcp LISTEN 0 4096 127.0.0.1:631 0.0.0.0:* users:(("cupsd",pid=6,fd=8),("systemd"
 
     def __init__(self):
         self.list, self.knock, self.lists = self.LIST, "22 open\n1716 open", "Successfully downloaded new metadata\nended 0\nactive\ninactive"
-        self.heard = "asked for control\nended"
+        self.heard, self.back, self.undone = "asked for control\nended", "asked for lab-other-pc\nasked for control\nended", False
 
     def ssh(self, command):
-        for words, answer in (("ss -Htulnp", self.list), ("fwupdmgr refresh", self.lists), ("netns exec lab python3 - 22", self.knock), ("cat /tmp/overheard", self.heard)):
+        self.undone |= "touch /etc/systemd/resolved.conf.d/90-tgos-no-llmnr.conf; sudo systemctl restart systemd-resolved" in command
+        for words, answer in (("ss -Htulnp", self.list), ("fwupdmgr refresh", self.lists), ("netns exec lab python3 - 22", self.knock), ("cat /tmp/overheard", self.back if self.undone else self.heard)):
             if words in command:
                 return 0, answer
         return None
@@ -1233,7 +1234,8 @@ tcp LISTEN 0 4096 127.0.0.1:631 0.0.0.0:* users:(("cupsd",pid=6,fd=8),("systemd"
     ({"list": Ports.LIST + '\nudp UNCONN 0 0 0.0.0.0:9999 0.0.0.0:* users:(("something",pid=9,fd=9))'}, "something"),
     ({"list": Ports.LIST + '\ntcp LISTEN 0 4096 0.0.0.0:5355 0.0.0.0:* users:(("systemd-resolve",pid=2,fd=12))'}, "systemd-resolve"),
     ({"heard": "asked for lab-other-pc\nasked for control\nended"}, "none for that name"), ({"heard": "ended"}, "none for that name"),
-], ids=["healthy", "one more program", "the kernel itself", "no way in", "no lists", "one more over UDP", "LLMNR waits", "the PC asks everybody", "nobody listened"])
+    ({"back": "asked for control\nended"}, "the silence before"),
+], ids=["healthy", "one more program", "the kernel itself", "no way in", "no lists", "one more over UDP", "LLMNR waits", "the PC asks everybody", "nobody listened", "silent for another reason"])
 def test_the_case_of_the_open_ports_sees_what_is_wrong(change, says, tmp_path):
     v = Dry(tmp_path)
     v.disks = Ports()

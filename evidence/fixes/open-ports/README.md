@@ -58,7 +58,9 @@ network, over TCP and UDP, to hear the answers. The first look at this port (abo
 
 **What needs it.** Read in the base's files:
 
-- The file manager lists Windows PCs with WS-Discovery (`libKDSoapWSDiscoveryClient`), and Samba's programs have a way of their own to find a name (`nmblookup`). Neither goes through LLMNR.
+- Samba's client, which the file manager uses for network drives, has a way of its own: with the manual's default `name resolve order = lmhosts wins host bcast` it asks all computers by NetBIOS when nothing else knows a name. That way believes the first answer too. It is not closed here
+  ([D-267](../../../docs/decisions.md#d-267), alternative 3), and nobody has tried it.
+- The file manager's list of Windows PCs is made with WS-Discovery (`libKDSoapWSDiscoveryClient`). A PC that gives its bare name there and no address may be missing from the list now **[UNTESTED]**.
 - Names that end in `.local` go through Avahi (`mdns4_minimal` in `nsswitch.conf`).
 - A name that the router knows is found when the router also gives the network's domain.
 
@@ -71,6 +73,9 @@ What is lost is the bare name of a computer that only LLMNR knew.
 | What | Level | How |
 |---|---|---|
 | systemd reads the file, it comes after a setting of the base, and an empty file of the same name in `/etc` takes it away | UNIT | `tests/test_bare_names.py` |
-| A whole PC | @@SEEN545R@@ | the VM case `what-another-computer-reaches`: a second computer writes down what it is asked for, while the PC looks for `lab-other-pc`. A question of the lab's own shows that it hears |
+| A whole PC | @@SEEN545R@@ | the VM case `what-another-computer-reaches`: a second computer writes down what it is asked for, while the PC looks for `lab-other-pc`. A question of the lab's own shows that it hears. Then an empty file in `/etc` takes the setting away, and the PC must ask |
 
 **Not shown:** a network drive, a printer and a Windows PC in a real network; IPv6; how many people use bare names without a router that knows them.
+
+**Review.** A second reader, who did not write the change, found the setting right: nothing in the base undoes it, and a connection cannot be less strict. Three things were changed after it. The texts had said that no computer is asked any more, which is not true for Samba. They had said that
+every name that the router knows stays, which needs the network's domain. And the VM case would have passed on a PC that is silent for another reason; it now also takes the setting away and expects the question.

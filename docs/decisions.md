@@ -6840,17 +6840,19 @@ does (2026-12-22)**
 
 ### D-267
 
-**The PC does not ask every computer of a network for a name (2026-12-23)**
+**`systemd-resolved` does not ask every computer of a network for a name (2026-12-23)**
 
 - **Status:** accepted, for the version after 0.1.10 (E-545). @@LEVEL545@@; **[UNTESTED]** on a PC.
 - **Context:** `systemd-resolved` asks all computers of a network for a name without a dot (LLMNR), believes the first answer, and waits on port 5355 for others ([KI-315](known-issues.md), [record](../evidence/fixes/open-ports/README.md#e-545-names-that-every-computer-may-answer)). [D-242](#d-242) had
-  left it on, so that a PC finds a Windows PC by its bare name. [Microsoft](https://techcommunity.microsoft.com/blog/networkingblog/aligning-on-mdns-ramping-down-netbios-name-resolution-and-llmnr/3290816) announced in 2022 that it wants to switch LLMNR off by default in favour of mDNS, the way behind names that end in `.local`. A [proposal](https://fedoraproject.org/wiki/Changes/Disable_LLMNR_name_resolution) to switch it off in Fedora is marked as proposed; its page was last changed in 2024.
+  left it on, so that a PC finds a Windows PC by its bare name. [Microsoft](https://techcommunity.microsoft.com/blog/networkingblog/aligning-on-mdns-ramping-down-netbios-name-resolution-and-llmnr/3290816) announced in 2022 that it wants to switch LLMNR off by default in favour of mDNS, the way behind names that end in `.local`. A [proposal](https://fedoraproject.org/wiki/Changes/Disable_LLMNR_name_resolution) to switch it off in Fedora was announced and not decided; its page was last changed in 2024.
 - **Decision:** `/usr/lib/systemd/resolved.conf.d/90-tgos-no-llmnr.conf` sets `LLMNR=no`. The setting holds for every network: systemd takes the stricter one of this value and the one of a connection.
 - **Rejected alternatives and why:**
   1. Leave it as it is, because `LLMNR=resolve` answers no questions. The danger is in the answers that the PC believes, not in the ones that it gives.
   2. Off only on public networks. NetworkManager can say it for each connection, but a hostile device at home, a hacked camera for example, can answer as well, and the gain of LLMNR at home is small.
-  3. Switch Avahi off too. Printers, streaming between PCs and KDE's lists need it, and its names are at least asked for on purpose, by their ending.
-- **Consequences:** a computer that the router does not know by its name is found as `NAME.local`, by its address, or in the file manager's list, and not as `NAME` any more. How to bring it back is in the [player's help](when-something-goes-wrong.md).
+  3. Close Samba's own way too. A program that opens a network drive by a bare name asks all computers by NetBIOS when nothing else knows the name (`name resolve order` in `smb.conf`, by its default). That happens only when a person opens a drive by such a name, and for older network drives it is the way that
+     works. It stays open and is listed in KI-315.
+  4. Switch Avahi off too. Printers, streaming between PCs and KDE's lists need it, and its names are at least asked for on purpose, by their ending.
+- **Consequences:** where the router does not give the network's domain, a computer is found as `NAME.local` or by its address, and not as `NAME` any more, except by Samba. How to bring it back is in the [player's help](when-something-goes-wrong.md).
 - **Evidence:** E-545, [record](../evidence/fixes/open-ports/README.md#e-545-names-that-every-computer-may-answer), `tests/test_bare_names.py`, the VM case `what-another-computer-reaches`.
 
 ### D-225

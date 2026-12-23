@@ -2156,11 +2156,19 @@ def what_another_computer_reaches(v: Edge):
     v.r.say("another computer reaches over TCP: " + (", ".join(f"{name} at {p}" for p in tcp if f"{p} open" in said.splitlines() for name, ports in sorted(found.items()) if f"tcp {p}" in ports) or "nothing"))
     v.r.check("22 open" in said.splitlines(), f"the way from there to the PC is open (the lab's own sshd answers): {' '.join(said.split())[-300:]}")
     as_file = lambda text: f"echo {base64.b64encode(text.encode()).decode()} | base64 -d"
-    v.out(f"({as_file(OVERHEAR)} | sudo ip netns exec lab python3 - >/tmp/overheard 2>&1 &); sleep 2")
-    answer = v.out("resolvectl query lab-other-pc 2>&1; getent hosts lab-other-pc")
-    heard = v.out(f"{as_file(ASK_ALL)} | python3 -; for i in $(seq 40); do grep -q ended /tmp/overheard && break; sleep 0.5; done; cat /tmp/overheard").splitlines()
-    v.r.say(f"the PC looks for a computer by its bare name: {' '.join(answer.split())[-300:]}")
+
+    def overheard() -> list[str]:
+        """What the second computer hears while the PC looks for one by its bare name."""
+        v.out(f"({as_file(OVERHEAR)} | sudo ip netns exec lab python3 - >/tmp/overheard 2>&1 &); sleep 2")
+        answer = v.out("resolvectl query lab-other-pc 2>&1; getent hosts lab-other-pc")
+        v.r.say(f"the PC looks for a computer by its bare name: {' '.join(answer.split())[-300:]}")
+        return v.out(f"{as_file(ASK_ALL)} | python3 -; for i in $(seq 60); do grep -q ended /tmp/overheard && break; sleep 0.5; done; cat /tmp/overheard").splitlines()
+
+    heard = overheard()
     v.r.check("asked for control" in heard and "asked for lab-other-pc" not in heard, f"another computer hears a question for all, and none for that name (KI-315): {', '.join(heard)[-300:]}")
+    v.out("sudo mkdir -p /etc/systemd/resolved.conf.d; sudo touch /etc/systemd/resolved.conf.d/90-tgos-no-llmnr.conf; sudo systemctl restart systemd-resolved; sleep 3")
+    heard = overheard()
+    v.r.check("asked for lab-other-pc" in heard, f"with an empty file in /etc in the place of TGOS's the PC asks for it, so that the silence before was the setting's: {', '.join(heard)[-300:]}")
     v.out("sudo ip link del lab0; sudo ip netns del lab")
     more = sorted(set(found) - set(WAITS))
     v.r.check(not more, f"nothing waits for other computers but {', '.join(WAITS)}{': ' + ', '.join(more) if more else ''}")

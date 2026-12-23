@@ -133,7 +133,7 @@ To close it again, delete the file and restart.
 
 ## "My PC no longer finds another computer by its name"
 
-From the version after 0.1.10 on, TGOS does not ask every device of the network who has a name, because any of them could answer. Write `.local` behind the name, for example `nas.local`, or use the address. In the file manager, "Network" lists the computers as before.
+From the version after 0.1.10 on, your PC does not ask every device of the network who has a name such as `nas`, because any of them could answer. Write `.local` behind the name, for example `nas.local`, or use the address **[UNTESTED]**. Network drives in the file manager (`smb://nas`) look for the name in a second way, which has not changed.
 
 To bring the old way back: `sudo mkdir -p /etc/systemd/resolved.conf.d && sudo touch /etc/systemd/resolved.conf.d/90-tgos-no-llmnr.conf`, then restart the PC **[UNTESTED]**.
 
