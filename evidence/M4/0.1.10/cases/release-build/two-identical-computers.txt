@@ -1,0 +1,27 @@
+two-identical-computers: cases 11.3. VIRTUAL. 2026-12-23 10:02:03Z, seed 1798017529, 5015d54527e1dbcf34c0f2f0ac2cc3b3b6656d0c
++++ ok: tgos-dev: tgos attest: exit 3
++++ ok: both have the same machine id, as copies do
++++ ok: the copy does not take the saved result for its own (current: False)
++++ ok: tgos-dev: no service is started again and again
+tgos-dev: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: tgos-dev (boot menu: *older | 0.1.10; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:02fa6787b53c8468d4c6b0ad1ac2d02e02edf592b18d75f1d9b96318f0c98c9e greenboot_next_deployment_id=sha256:02fa6787b53c8468d4c6b0ad1ac2d02e02edf592b18d75f1d9b96318f0c98c9e boot_counter=4)
++++ ok: tgos-twin: no service is started again and again
+tgos-twin: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: tgos-twin (boot menu: *older | 0.1.10; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:02fa6787b53c8468d4c6b0ad1ac2d02e02edf592b18d75f1d9b96318f0c98c9e greenboot_next_deployment_id=sha256:02fa6787b53c8468d4c6b0ad1ac2d02e02edf592b18d75f1d9b96318f0c98c9e boot_counter=4)
++++ ok: tgos-twin: tgos attest: exit 3
++++ ok: tgos-dev: tgos attest: exit 3
++++ ok: for the verifier they are two PCs
++++ ok: and the original is still the one it was
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older | 0.1.10)
++++ ok: tgos-dev has the update: no service is started again and again
+tgos-dev has the update: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: tgos-dev has the update (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:fd3759c0901ccddc7f9fc7c87af5f37fcac293fbdcbdf8597657b061dd488696 greenboot_next_deployment_id=sha256:fd3759c0901ccddc7f9fc7c87af5f37fcac293fbdcbdf8597657b061dd488696 boot_counter=4)
++++ ok: tgos-dev: tgos attest: exit 3
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older | 0.1.10)
++++ ok: tgos-twin has the update: no service is started again and again
+tgos-twin has the update: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: tgos-twin has the update (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:fd3759c0901ccddc7f9fc7c87af5f37fcac293fbdcbdf8597657b061dd488696 greenboot_next_deployment_id=sha256:fd3759c0901ccddc7f9fc7c87af5f37fcac293fbdcbdf8597657b061dd488696 boot_counter=4)
++++ ok: tgos-twin: tgos attest: exit 3
+RESULT: PASS (19 checks passed, 0 failed)

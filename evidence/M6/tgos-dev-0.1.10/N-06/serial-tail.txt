@@ -1,3 +1,6 @@
+[  OK  ] Started cups.path - CUPS Scheduler.
+[  OK  ] Started lvm-devices-import.path - …es-import to create system.devices.
+[  OK  ] Started tgos-verity-migrate.path -…rst start is pinned (D-115, D-214).
 [  OK  ] Started fstrim.timer - Discard unused filesystem blocks once a week.
 [  OK  ] Started logrotate.timer - Daily rotation of log files.
 [  OK  ] Started raid-check.timer - Weekly RAID setup health check.
@@ -49,33 +52,30 @@
 [  OK  ] Finished authselect-apply-changes.service - Apply authselect changes.
 [  OK  ] Finished dracut-shutdown.service - Restore /run/initramfs on shutdown.
 [  OK  ] Finished lvm-devices-import.service - Create lvm system.devices.
-[  OK  ] Reached target nss-user-lookup.target - User and Group Name Lookups.
-         Starting accounts-daemon.service - Accounts Service...
-         Starting systemd-logind.service - User Login Management...
 [  OK  ] Finished lm_sensors.service - Hardware Monitoring Sensors.
-[  OK  ] Finished tgos-update-rule.service … only with the project's signature.
 [  OK  ] Started chronyd.service - NTP client/server.
-[  OK  ] Started systemd-logind.service - User Login Management.
 [  OK  ] Started polkit.service - Authorization Manager.
 [  OK  ] Finished tgos-mok-check.service - …wner Key is well-known (read-only).
-[  OK  ] Finished tgos-bootentries.service …ntries for the current deployments.
-[  OK  ] Started udisks2.service - Disk Manager.
-[  OK  ] Started accounts-daemon.service - Accounts Service.
-[  OK  ] Started upower.service - Daemon for power management.
+[  OK  ] Finished tgos-update-rule.service … only with the project's signature.
+[  OK  ] Finished bazzite-iwd-migration.service - Handle IWD migration.
 [  OK  ] Started systemd-homed.service - Home Area Manager.
 [  OK  ] Started rtkit-daemon.service - RealtimeKit Scheduling Policy Service.
 [  OK  ] Started avahi-daemon.service - Avahi mDNS/DNS-SD Stack.
+[  OK  ] Started udisks2.service - Disk Manager.
 [  OK  ] Started input-remapper.service - S…ycodes without the GUI application.
-[  OK  ] Finished bazzite-iwd-migration.service - Handle IWD migration.
+[  OK  ] Reached target nss-user-lookup.target - User and Group Name Lookups.
          Starting NetworkManager.service - Network Manager...
+         Starting accounts-daemon.service - Accounts Service...
          Starting ModemManager.service - Modem Manager...
 [  OK  ] Finished systemd-homed-activate.service - Home Area Activation.
+         Starting systemd-logind.service - User Login Management...
+[  OK  ] Finished tgos-bootentries.service …ntries for the current deployments.
          Starting systemd-hostnamed.service - Hostname Service...
-[  OK  ] Started ModemManager.service - Modem Manager.
-[  OK  ] Finished fedora-atomic-desktop-man…mic Desktops to update mandb cache.
-[  OK  ] Finished bootloader-update.service - Update bootloader on boot.
+[  OK  ] Started accounts-daemon.service - Accounts Service.
 [  OK  ] Started systemd-hostnamed.service - Hostname Service.
+[  OK  ] Started systemd-logind.service - User Login Management.
 [  OK  ] Listening on systemd-rfkill.socket…ll Switch Status /dev/rfkill Watch.
+[  OK  ] Started upower.service - Daemon for power management.
          Starting NetworkManager-dispatcher…anager Script Dispatcher Service...
 [  OK  ] Started NetworkManager.service - Network Manager.
 [  OK  ] Reached target network.target - Network.
@@ -85,24 +85,27 @@
          Starting tuned.service - Dynamic System Tuning Daemon...
 [  OK  ] Started NetworkManager-dispatcher.… Manager Script Dispatcher Service.
 [  OK  ] Started sshd.service - OpenSSH server daemon.
+[  OK  ] Finished fedora-atomic-desktop-man…mic Desktops to update mandb cache.
+[  OK  ] Started ModemManager.service - Modem Manager.
 [  OK  ] Started gssproxy.service - GSSAPI Proxy Daemon.
+[  OK  ] Finished NetworkManager-wait-onlin…vice - Network Manager Wait Online.
+[  OK  ] Reached target network-online.target - Network is Online.
+[  OK  ] Started uupd.timer - Auto Update System Timer For Universal Blue.
+[  OK  ] Reached target timers.target - Timer Units.
 [  OK  ] Reached target nfs-client.target - NFS client services.
 [  OK  ] Reached target remote-fs-pre.targe…reparation for Remote File Systems.
 [  OK  ] Reached target remote-cryptsetup.target - Remote Encrypted Volumes.
 [  OK  ] Reached target remote-fs.target - Remote File Systems.
 [  OK  ] Reached target remote-integrityset…Remote Integrity Protected Volumes.
 [  OK  ] Reached target remote-veritysetup.… - Remote Verity Protected Volumes.
+         Starting rpc-statd-notify.service - Notify NFS peers of a restart...
          Starting systemd-pcrphase.service - TPM PCR Barrier (User)...
 [  OK  ] Finished systemd-pcrphase.service - TPM PCR Barrier (User).
-[  OK  ] Started cardwired.service - Cardwire Daemon.
-[  OK  ] Finished NetworkManager-wait-onlin…vice - Network Manager Wait Online.
-[  OK  ] Reached target network-online.target - Network is Online.
-[  OK  ] Started uupd.timer - Auto Update System Timer For Universal Blue.
-[  OK  ] Reached target timers.target - Timer Units.
-         Starting rpc-statd-notify.service - Notify NFS peers of a restart...
 [  OK  ] Started rpc-statd-notify.service - Notify NFS peers of a restart.
+[  OK  ] Finished bootloader-update.service - Update bootloader on boot.
          Starting rpm-ostreed.service - rpm-ostree System Management Daemon...
 [  OK  ] Started rpm-ostreed.service - rpm-ostree System Management Daemon.
+[  OK  ] Started cardwired.service - Cardwire Daemon.
 [  OK  ] Started tuned.service - Dynamic System Tuning Daemon.
          Starting bazzite-hardware-setup.se…ure Bazzite for current hardware...
          Starting greenboot-healthcheck.ser…- Greenboot Health Checks Runner...
@@ -114,7 +117,4 @@
          Starting plymouth-quit-wait.servic…d until boot process finishes up...
          Starting plymouth-quit.service - Terminate Plymouth Boot Screen...
 [  OK  ] Finished bazzite-flatpak-manager.service - Manage system flatpaks.
-[!p]104\78[!p]104\78]3008;start=66023d23e772478db5ad9411f6b1afbf;user=root;hostname=tgos;machineid=e6d42d7721c14af6ba1337dc654f2833;bootid=1b813f5aaee741a9afda6369e2123340;pid=1454;pidfdid=12675;comm=(agetty);servicename=serial-getty@ttyS0.service;invocationid=54c3ff799c814c12925bdefeb6116dfa;type=service\P+q6E616D65\
-TGOS (Bazzite-based)
-Kernel 7.3.9-ogc1.1.fc45.x86_64 on x86_64 (ttyS0)
-tgos login: 
+[!p]104\78[!p]104\78

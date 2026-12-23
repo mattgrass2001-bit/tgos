@@ -1,4 +1,4 @@
-# dashboard pictures of tgos-iso, 2026-12-23T08:15:35+00:00 (VIRTUAL lab; lab DEVELOPMENT verifier)
+# dashboard pictures of tgos-iso, 2026-12-23T17:59:30+00:00 (VIRTUAL lab; lab DEVELOPMENT verifier)
 NAME="TGOS"
 VERSION="45.20261221-tgos.0.1.10 (Bazzite 45.20261221, KDE)"
 VARIANT_ID="bazzite"
@@ -6,15 +6,15 @@ IMAGE_VERSION="45.20261221-tgos.0.1.10"
 tgos 0.1.10; mode: tgos.mode=general
 tgos-attest.service: rc=0 result=success
 tgos-status.service: rc=0 result=success
--rw-r--r--. 1 root root 41686 23. Dez 09:15 /run/tgos/status.json
+-rw-r--r--. 1 root root 41686 23. Dez 18:59 /run/tgos/status.json
 
-(tgos-dashboard:3729): Gtk-WARNING **: 09:15:38.419: Unable to acquire the address of the accessibility bus: GDBus.Error:org.freedesktop.DBus.Error.Spawn.ExecFailed: Failed to execute program org.a11y.Bus: Permission denied. If you are attempting to run GTK without a11y support, GTK_A11Y should be set to 'none'.
+(tgos-dashboard:3750): Gtk-WARNING **: 18:59:34.242: Unable to acquire the address of the accessibility bus: GDBus.Error:org.freedesktop.DBus.Error.Spawn.ExecFailed: Failed to execute program org.a11y.Bus: Permission denied. If you are attempting to run GTK without a11y support, GTK_A11Y should be set to 'none'.
 {"pages": {"overview": {"window": true, "full": true, "full_size": [1280, 3223]}, "checks": {"window": true, "full": true, "full_size": [1280, 3068]}, "games": {"window": true, "full": true, "full_size": [1280, 57651]}, "attestation": {"window": true, "full": true, "full_size": [1280, 3254]}}, "size": [1280, 720], "gtk": "4.24.2", "adw": "1.10.0", "renderer": "CairoRenderer", "display": "GdkWaylandDisplay"}
-Gdk-Message: 09:15:47.408: Error reading events from display: Datenübergabe unterbrochen (broken pipe)
+Gdk-Message: 18:59:44.598: Lost connection to Wayland compositor.
 A connection to the bus can't be made
 
-(tgos-dashboard:3829): Gtk-WARNING **: 09:15:47.833: Theme parser error: gtk.css:1:1-22: Failed to import: Fehler beim Öffnen der Datei »/home/tgos/.config/gtk-4.0/colors.css«: Datei oder Verzeichnis nicht gefunden
+(tgos-dashboard:3848): Gtk-WARNING **: 18:59:45.114: Theme parser error: gtk.css:1:1-22: Failed to import: Fehler beim Öffnen der Datei »/home/tgos/.config/gtk-4.0/colors.css«: Datei oder Verzeichnis nicht gefunden
 {"pages": {"overview": {"window": true, "full": true, "full_size": [1280, 3223]}, "checks": {"window": true, "full": true, "full_size": [1280, 3068]}, "games": {"window": true, "full": true, "full_size": [1280, 57651]}, "attestation": {"window": true, "full": true, "full_size": [1280, 3254]}}, "size": [1280, 720], "gtk": "4.24.2", "adw": "1.10.0", "renderer": "CairoRenderer", "display": "GdkWaylandDisplay"}
-Gdk-Message: 09:15:56.792: Lost connection to Wayland compositor.
+Gdk-Message: 18:59:55.475: Lost connection to Wayland compositor.
 A connection to the bus can't be made
 16

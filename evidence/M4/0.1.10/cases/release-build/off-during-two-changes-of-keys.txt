@@ -1,0 +1,23 @@
+off-during-two-changes-of-keys: cases 9.7. VIRTUAL. 2026-12-23 10:15:47Z, dd1575432672f3bf15dd0bacf246fffb97ac7f5e
+--- stable leads to "four" (ships CD, signed with C): the PC knows A and B only
+uupd.service: Job for uupd.service failed because the control process exited with error code.
+See "systemctl status uupd.service" and "journalctl -xeu uupd.service" for details.
+exit 1
++++ ok: the update "four" is not loaded (*one)
++++ ok: and the journal says why: s signature.
+{"level":"ERROR","msg":"module_fail","module":"system","context":"System Update","status":"failed","exit_code":1,"output":"error: Upgrading: Preparing import: Fetching manifest: failed to invoke method OpenImage: cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature, invalid signature when validating ASN.1 encoded signature\n","cli":""}
+--- the guide's way (section 6): the version between, by its number, then stable again
+Version: 45.20261221-tgos.0.1.14
+  Digest: sha256:5592e26eec71d219249c63557d8520f02c064944237175b2c1959b1c45ab429d
++++ ok: the version between: no service is started again and again
+the version between: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the version between (boot menu: *three | one; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:5592e26eec71d219249c63557d8520f02c064944237175b2c1959b1c45ab429d greenboot_next_deployment_id=sha256:5592e26eec71d219249c63557d8520f02c064944237175b2c1959b1c45ab429d boot_counter=4)
++++ ok: the PC trusts BC now
+Version: 45.20261221-tgos.0.1.15
+  Digest: sha256:ad750e9821268adacc08bd45358d7dd9217c7d235dd58c19b9ca4d56b17c2b62
++++ ok: the newest version: no service is started again and again
+the newest version: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the newest version (boot menu: *four | three; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:ad750e9821268adacc08bd45358d7dd9217c7d235dd58c19b9ca4d56b17c2b62 greenboot_next_deployment_id=sha256:ad750e9821268adacc08bd45358d7dd9217c7d235dd58c19b9ca4d56b17c2b62 boot_counter=4)
++++ ok: the PC trusts CD now
++++ ok: tgos status: exit 3
+RESULT: PASS (9 checks passed, 0 failed)
