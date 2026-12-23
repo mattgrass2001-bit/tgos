@@ -1,0 +1,226 @@
+Restarts while an update is loaded, on two versions, and what the slow ones waited for (E-621). VIRTUAL, 2026-12-23, GitHub's machines, Bazzite 45.20261221. The whole outputs are in the logs of the runs:
+https://github.com/mattgrass2001-bit/tgos/actions/runs/51446400211 (first measurement: the word is the moment of the restart) and https://github.com/mattgrass2001-bit/tgos/actions/runs/51457241232 (second:
+on the version before the change the restart comes one second after the kernel has sealed the file, so that both versions are at the same point of the loading).
+Kept here: the length of each restart, and in the second measurement every line of the shutdown's journal that names rpm-ostreed.service, its beginning and its end. Lines are cut after 230 characters.
+
+=== FIRST MEASUREMENT, before the change: TGOS 0.1.10 dev-gf77c66e on Bazzite Stable (F45.20261221)
+restart 1, rpm-ostree: 5 s (switch)
+restart 2, rpm-ostree: 5 s (switch)
+restart 3, rpm-ostree: 7 s (switch)
+restart 4, rpm-ostree: 6 s (switch)
+restart 5, rpm-ostree: 7 s (switch)
+restart 6, rpm-ostree: 6 s (switch)
+restart 7, rpm-ostree: 7 s (switch)
+restart 8, uupd: 7 s (switch)
+restart 9, bootc: 6 s (switch)
+
+=== FIRST MEASUREMENT, after it: TGOS 0.1.10 dev-g9e43ee8 on Bazzite Stable (F45.20261221)
+restart 1, rpm-ostree: 20 s (written)
+restart 2, rpm-ostree: 23 s (written)
+restart 3, rpm-ostree: 4 s (written)
+restart 4, rpm-ostree: 5 s (written)
+restart 5, rpm-ostree: 4 s (written)
+restart 6, rpm-ostree: 22 s (written)
+restart 7, rpm-ostree: 4 s (written)
+restart 8, uupd: 4 s (written)
+restart 9, bootc: 5 s (written)
+
+=== SECOND MEASUREMENT, before the change: TGOS 0.1.10 dev-gf77c66e on Bazzite Stable (F45.20261221)
+restart 1, rpm-ostree: 21 s (switch)
+    [   64.937177] systemd-logind[2142]: System is rebooting.
+    [   65.801038] systemd[1]: Stopping rpm-ostreed.service - rpm-ostree System Management Daemon...
+    [   80.985249] systemd[1]: rpm-ostreed.service: State 'stop-sigterm' timed out. Aborting.
+    [   80.985501] systemd[1]: rpm-ostreed.service: Killing process 2331 (rpm-ostree) with signal SIGABRT.
+    [   81.012665] systemd[1]: rpm-ostreed.service: Main process exited, code=dumped, status=6/ABRT
+    [   81.012851] systemd[1]: rpm-ostreed.service: Failed with result 'timeout'.
+    [   81.013372] systemd[1]: Stopped rpm-ostreed.service - rpm-ostree System Management Daemon.
+    [   81.013921] systemd[1]: rpm-ostreed.service: Consumed 27.260s CPU time over 1min 3.383s wall clock time, 1.2G memory peak.
+    [   85.408579] systemd-journald[716]: Journal stopped
+restart 2, rpm-ostree: 24 s (switch)
+    [   59.680218] systemd-logind[1153]: System is rebooting.
+    [   60.977630] systemd[1]: Stopping rpm-ostreed.service - rpm-ostree System Management Daemon...
+    [   76.180770] systemd[1]: rpm-ostreed.service: State 'stop-sigterm' timed out. Aborting.
+    [   76.180858] systemd[1]: rpm-ostreed.service: Killing process 1376 (rpm-ostree) with signal SIGABRT.
+    [   76.212186] systemd[1]: rpm-ostreed.service: Main process exited, code=dumped, status=6/ABRT
+    [   76.212367] systemd[1]: rpm-ostreed.service: Failed with result 'timeout'.
+    [   76.212783] systemd[1]: Stopped rpm-ostreed.service - rpm-ostree System Management Daemon.
+    [   76.213526] systemd[1]: rpm-ostreed.service: Consumed 28.124s CPU time over 1min 1.250s wall clock time, 1.2G memory peak.
+    [   82.963382] systemd-journald[716]: Journal stopped
+restart 3, rpm-ostree: 4 s (switch)
+    [   60.405336] systemd-logind[1192]: System is rebooting.
+    [   61.125838] systemd[1]: Stopping rpm-ostreed.service - rpm-ostree System Management Daemon...
+    [   61.128208] rpm-ostree[1355]: Txn Upgrade on /org/projectatomic/rpmostree1/default failed: Importing: Parsing layer blob sha256:88a2d1de62ac6e613782299dcdfdbe45b674a3867f058c4b12555142908e6ce1: Processing tar: A Tokio 1.x conte
+    [   61.890117] systemd[1]: rpm-ostreed.service: Deactivated successfully.
+    [   61.890435] systemd[1]: Stopped rpm-ostreed.service - rpm-ostree System Management Daemon.
+    [   61.890754] systemd[1]: rpm-ostreed.service: Consumed 17.290s CPU time over 46.831s wall clock time, 1G memory peak.
+    [   63.386788] systemd-journald[710]: Journal stopped
+restart 4, rpm-ostree: 21 s (switch)
+    [   60.726444] systemd-logind[1201]: System is rebooting.
+    [   61.730342] systemd[1]: Stopping rpm-ostreed.service - rpm-ostree System Management Daemon...
+    [   76.782730] systemd[1]: rpm-ostreed.service: State 'stop-sigterm' timed out. Aborting.
+    [   76.782813] systemd[1]: rpm-ostreed.service: Killing process 1367 (rpm-ostree) with signal SIGABRT.
+    [   77.132882] systemd[1]: rpm-ostreed.service: Main process exited, code=dumped, status=6/ABRT
+    [   77.133081] systemd[1]: rpm-ostreed.service: Failed with result 'timeout'.
+    [   77.133521] systemd[1]: Stopped rpm-ostreed.service - rpm-ostree System Management Daemon.
+    [   77.134155] systemd[1]: rpm-ostreed.service: Consumed 27.827s CPU time over 1min 2.385s wall clock time, 1.2G memory peak.
+    [   81.485359] systemd-journald[719]: Journal stopped
+restart 5, rpm-ostree: 4 s (switch)
+    [   67.239619] systemd-logind[1184]: System is rebooting.
+    [   68.116098] systemd[1]: Stopping rpm-ostreed.service - rpm-ostree System Management Daemon...
+    [   68.119108] rpm-ostree[1360]: Txn Upgrade on /org/projectatomic/rpmostree1/default failed: Importing: Parsing layer blob sha256:88a2d1de62ac6e613782299dcdfdbe45b674a3867f058c4b12555142908e6ce1: Processing tar: A Tokio 1.x conte
+    [   68.404411] systemd[1]: rpm-ostreed.service: Deactivated successfully.
+    [   68.404968] systemd[1]: Stopped rpm-ostreed.service - rpm-ostree System Management Daemon.
+    [   68.405446] systemd[1]: rpm-ostreed.service: Consumed 18.419s CPU time over 52.379s wall clock time, 1G memory peak.
+    [   70.160962] systemd-journald[708]: Journal stopped
+restart 6, rpm-ostree: 4 s (switch)
+    [   62.898397] systemd-logind[1183]: System is rebooting.
+    [   63.659210] systemd[1]: Stopping rpm-ostreed.service - rpm-ostree System Management Daemon...
+    [   63.661977] rpm-ostree[1372]: Txn Upgrade on /org/projectatomic/rpmostree1/default failed: Importing: Parsing layer blob sha256:88a2d1de62ac6e613782299dcdfdbe45b674a3867f058c4b12555142908e6ce1: Processing tar: A Tokio 1.x conte
+    [   64.439886] systemd[1]: rpm-ostreed.service: Deactivated successfully.
+    [   64.440665] systemd[1]: Stopped rpm-ostreed.service - rpm-ostree System Management Daemon.
+    [   64.442908] systemd[1]: rpm-ostreed.service: Consumed 17.933s CPU time over 49.032s wall clock time, 1G memory peak.
+    [   66.033084] systemd-journald[709]: Journal stopped
+restart 7, rpm-ostree: 21 s (switch)
+    [   62.773579] systemd-logind[1193]: System is rebooting.
+    [   63.549911] systemd[1]: Stopping rpm-ostreed.service - rpm-ostree System Management Daemon...
+    [   78.585110] systemd[1]: rpm-ostreed.service: State 'stop-sigterm' timed out. Aborting.
+    [   78.585169] systemd[1]: rpm-ostreed.service: Killing process 1370 (rpm-ostree) with signal SIGABRT.
+    [   78.609520] systemd[1]: rpm-ostreed.service: Main process exited, code=dumped, status=6/ABRT
+    [   78.609662] systemd[1]: rpm-ostreed.service: Failed with result 'timeout'.
+    [   78.610192] systemd[1]: Stopped rpm-ostreed.service - rpm-ostree System Management Daemon.
+    [   78.611203] systemd[1]: rpm-ostreed.service: Consumed 27.752s CPU time over 1min 3.400s wall clock time, 1.2G memory peak.
+    [   83.436289] systemd-journald[712]: Journal stopped
+restart 8, rpm-ostree: 4 s (switch)
+    [   67.901599] systemd-logind[1191]: System is rebooting.
+    [   68.660053] systemd[1]: Stopping rpm-ostreed.service - rpm-ostree System Management Daemon...
+    [   68.664465] rpm-ostree[1377]: Txn Upgrade on /org/projectatomic/rpmostree1/default failed: Importing: Parsing layer blob sha256:88a2d1de62ac6e613782299dcdfdbe45b674a3867f058c4b12555142908e6ce1: Processing tar: A Tokio 1.x conte
+    [   69.317678] systemd[1]: rpm-ostreed.service: Deactivated successfully.
+    [   69.318100] systemd[1]: Stopped rpm-ostreed.service - rpm-ostree System Management Daemon.
+    [   69.318574] systemd[1]: rpm-ostreed.service: Consumed 17.664s CPU time over 53.361s wall clock time, 1G memory peak.
+    [   71.177471] systemd-journald[708]: Journal stopped
+restart 9, rpm-ostree: 21 s (switch)
+    [   66.445899] systemd-logind[1190]: System is rebooting.
+    [   67.406074] systemd[1]: Stopping rpm-ostreed.service - rpm-ostree System Management Daemon...
+    [   82.406187] systemd[1]: rpm-ostreed.service: State 'stop-sigterm' timed out. Aborting.
+    [   82.406480] systemd[1]: rpm-ostreed.service: Killing process 1334 (rpm-ostree) with signal SIGABRT.
+    [   82.427989] systemd[1]: rpm-ostreed.service: Main process exited, code=dumped, status=6/ABRT
+    [   82.428167] systemd[1]: rpm-ostreed.service: Failed with result 'timeout'.
+    [   82.428629] systemd[1]: Stopped rpm-ostreed.service - rpm-ostree System Management Daemon.
+    [   82.429258] systemd[1]: rpm-ostreed.service: Consumed 28.375s CPU time over 1min 7.432s wall clock time, 1.2G memory peak.
+    [   86.550714] systemd-journald[712]: Journal stopped
+restart 10, rpm-ostree: 3 s (switch)
+    [   66.297898] systemd-logind[1197]: System is rebooting.
+    [   67.749862] systemd[1]: Stopping rpm-ostreed.service - rpm-ostree System Management Daemon...
+    [   67.755093] rpm-ostree[1380]: Txn Upgrade on /org/projectatomic/rpmostree1/default failed: Importing: Parsing layer blob sha256:88a2d1de62ac6e613782299dcdfdbe45b674a3867f058c4b12555142908e6ce1: : Processing tar: Failed to commi
+    [   67.875690] systemd[1]: rpm-ostreed.service: Deactivated successfully.
+    [   67.876132] systemd[1]: Stopped rpm-ostreed.service - rpm-ostree System Management Daemon.
+    [   67.876460] systemd[1]: rpm-ostreed.service: Consumed 18.307s CPU time over 52.476s wall clock time, 1G memory peak.
+    [   69.670165] systemd-journald[714]: Journal stopped
+restart 11, uupd: 3 s (switch)
+    [   81.479249] systemd-logind[1182]: System is rebooting.
+    [   82.399315] systemd[1]: Stopping rpm-ostreed.service - rpm-ostree System Management Daemon...
+    [   82.408081] systemd[1]: rpm-ostreed.service: Deactivated successfully.
+    [   82.408369] systemd[1]: Stopped rpm-ostreed.service - rpm-ostree System Management Daemon.
+    [   84.251646] systemd-journald[712]: Journal stopped
+restart 12, bootc: 4 s (switch)
+    [   70.383752] systemd-logind[1187]: System is rebooting.
+    [   72.137363] systemd[1]: Stopping rpm-ostreed.service - rpm-ostree System Management Daemon...
+    [   72.247518] systemd[1]: rpm-ostreed.service: Deactivated successfully.
+    [   72.247878] systemd[1]: Stopped rpm-ostreed.service - rpm-ostree System Management Daemon.
+    [   73.910449] systemd-journald[714]: Journal stopped
+
+=== SECOND MEASUREMENT, after it: TGOS 0.1.10 dev-g3b12e72 on Bazzite Stable (F45.20261221)
+restart 1, rpm-ostree: 23 s (written)
+    [   76.517491] systemd-logind[2157]: System is rebooting.
+    [   77.433370] systemd[1]: Stopping rpm-ostreed.service - rpm-ostree System Management Daemon...
+    [   92.602831] systemd[1]: rpm-ostreed.service: State 'stop-sigterm' timed out. Aborting.
+    [   92.603187] systemd[1]: rpm-ostreed.service: Killing process 2332 (rpm-ostree) with signal SIGABRT.
+    [   92.621576] systemd[1]: rpm-ostreed.service: Main process exited, code=dumped, status=6/ABRT
+    [   92.621798] systemd[1]: rpm-ostreed.service: Failed with result 'timeout'.
+    [   92.622407] systemd[1]: Stopped rpm-ostreed.service - rpm-ostree System Management Daemon.
+    [   92.624957] systemd[1]: rpm-ostreed.service: Consumed 27.704s CPU time over 1min 7.939s wall clock time, 1.1G memory peak.
+    [   98.466741] systemd-journald[709]: Journal stopped
+restart 2, rpm-ostree: 5 s (written)
+    [   79.841286] systemd-logind[1200]: System is rebooting.
+    [   82.117280] systemd[1]: Stopping rpm-ostreed.service - rpm-ostree System Management Daemon...
+    [   82.123895] rpm-ostree[1390]: Txn Upgrade on /org/projectatomic/rpmostree1/default failed: Importing: Parsing layer blob sha256:0c22cb0340e0345d61b67330ed20545df271aac2cf7d0512a3382260d0da4b16: Processing tar: A Tokio 1.x conte
+    [   82.234584] systemd[1]: rpm-ostreed.service: Deactivated successfully.
+    [   82.234878] systemd[1]: Stopped rpm-ostreed.service - rpm-ostree System Management Daemon.
+    [   82.235172] systemd[1]: rpm-ostreed.service: Consumed 16.864s CPU time over 1min 650ms wall clock time, 1G memory peak.
+    [   83.918521] systemd-journald[710]: Journal stopped
+restart 3, rpm-ostree: 5 s (written)
+    [   73.603661] systemd-logind[1209]: System is rebooting.
+    [   74.485315] systemd[1]: Stopping rpm-ostreed.service - rpm-ostree System Management Daemon...
+    [   74.488196] rpm-ostree[1397]: Txn Upgrade on /org/projectatomic/rpmostree1/default failed: Importing: Parsing layer blob sha256:0c22cb0340e0345d61b67330ed20545df271aac2cf7d0512a3382260d0da4b16: Processing tar: A Tokio 1.x conte
+    [   76.015313] systemd[1]: rpm-ostreed.service: Deactivated successfully.
+    [   76.015878] systemd[1]: Stopped rpm-ostreed.service - rpm-ostree System Management Daemon.
+    [   76.016412] systemd[1]: rpm-ostreed.service: Consumed 17.183s CPU time over 54.998s wall clock time, 1G memory peak.
+    [   77.676093] systemd-journald[713]: Journal stopped
+restart 4, rpm-ostree: 5 s (written)
+    [   76.081776] systemd-logind[1202]: System is rebooting.
+    [   78.414468] systemd[1]: Stopping rpm-ostreed.service - rpm-ostree System Management Daemon...
+    [   78.422202] rpm-ostree[1389]: Txn Upgrade on /org/projectatomic/rpmostree1/default failed: Importing: Parsing layer blob sha256:0c22cb0340e0345d61b67330ed20545df271aac2cf7d0512a3382260d0da4b16: Processing tar: A Tokio 1.x conte
+    [   78.582878] systemd[1]: rpm-ostreed.service: Deactivated successfully.
+    [   78.583575] systemd[1]: Stopped rpm-ostreed.service - rpm-ostree System Management Daemon.
+    [   78.583924] systemd[1]: rpm-ostreed.service: Consumed 17.185s CPU time over 56.912s wall clock time, 1G memory peak.
+    [   80.412671] systemd-journald[711]: Journal stopped
+restart 5, rpm-ostree: 5 s (written)
+    [   73.172515] systemd-logind[1207]: System is rebooting.
+    [   74.078570] systemd[1]: Stopping rpm-ostreed.service - rpm-ostree System Management Daemon...
+    [   74.081429] rpm-ostree[1397]: Txn Upgrade on /org/projectatomic/rpmostree1/default failed: Importing: Parsing layer blob sha256:0c22cb0340e0345d61b67330ed20545df271aac2cf7d0512a3382260d0da4b16: Processing tar: A Tokio 1.x conte
+    [   75.601404] systemd[1]: rpm-ostreed.service: Deactivated successfully.
+    [   75.601916] systemd[1]: Stopped rpm-ostreed.service - rpm-ostree System Management Daemon.
+    [   75.602432] systemd[1]: rpm-ostreed.service: Consumed 17.110s CPU time over 54.300s wall clock time, 1G memory peak.
+    [   77.465173] systemd-journald[712]: Journal stopped
+restart 6, rpm-ostree: 5 s (written)
+    [   73.780605] systemd-logind[1211]: System is rebooting.
+    [   76.108223] systemd[1]: Stopping rpm-ostreed.service - rpm-ostree System Management Daemon...
+    [   76.113231] rpm-ostree[1399]: Txn Upgrade on /org/projectatomic/rpmostree1/default failed: Importing: Parsing layer blob sha256:0c22cb0340e0345d61b67330ed20545df271aac2cf7d0512a3382260d0da4b16: Processing tar: A Tokio 1.x conte
+    [   76.463203] systemd[1]: rpm-ostreed.service: Deactivated successfully.
+    [   76.464169] systemd[1]: Stopped rpm-ostreed.service - rpm-ostree System Management Daemon.
+    [   76.464686] systemd[1]: rpm-ostreed.service: Consumed 17.491s CPU time over 54.787s wall clock time, 1G memory peak.
+    [   78.454136] systemd-journald[717]: Journal stopped
+restart 7, rpm-ostree: 6 s (written)
+    [   75.665974] systemd-logind[1206]: System is rebooting.
+    [   77.981091] systemd[1]: Stopping rpm-ostreed.service - rpm-ostree System Management Daemon...
+    [   77.985076] rpm-ostree[1391]: Txn Upgrade on /org/projectatomic/rpmostree1/default failed: Importing: Parsing layer blob sha256:0c22cb0340e0345d61b67330ed20545df271aac2cf7d0512a3382260d0da4b16: Processing tar: A Tokio 1.x conte
+    [   78.489632] systemd[1]: rpm-ostreed.service: Deactivated successfully.
+    [   78.490054] systemd[1]: Stopped rpm-ostreed.service - rpm-ostree System Management Daemon.
+    [   78.492943] systemd[1]: rpm-ostreed.service: Consumed 17.352s CPU time over 57.010s wall clock time, 1G memory peak.
+    [   80.522793] systemd-journald[716]: Journal stopped
+restart 8, rpm-ostree: 5 s (written)
+    [   76.700150] systemd-logind[1244]: System is rebooting.
+    [   77.577733] systemd[1]: Stopping rpm-ostreed.service - rpm-ostree System Management Daemon...
+    [   77.580441] rpm-ostree[1401]: Txn Upgrade on /org/projectatomic/rpmostree1/default failed: Importing: Parsing layer blob sha256:0c22cb0340e0345d61b67330ed20545df271aac2cf7d0512a3382260d0da4b16: Processing tar: A Tokio 1.x conte
+    [   79.259628] systemd[1]: rpm-ostreed.service: Deactivated successfully.
+    [   79.260273] systemd[1]: Stopped rpm-ostreed.service - rpm-ostree System Management Daemon.
+    [   79.260743] systemd[1]: rpm-ostreed.service: Consumed 17.757s CPU time over 57.060s wall clock time, 1G memory peak.
+    [   81.525954] systemd-journald[712]: Journal stopped
+restart 9, rpm-ostree: 6 s (written)
+    [   74.136719] systemd-logind[1235]: System is rebooting.
+    [   76.599920] systemd[1]: Stopping rpm-ostreed.service - rpm-ostree System Management Daemon...
+    [   76.602326] rpm-ostree[1390]: Txn Upgrade on /org/projectatomic/rpmostree1/default failed: Importing: Parsing layer blob sha256:0c22cb0340e0345d61b67330ed20545df271aac2cf7d0512a3382260d0da4b16: Processing tar: A Tokio 1.x conte
+    [   77.245962] systemd[1]: rpm-ostreed.service: Deactivated successfully.
+    [   77.246602] systemd[1]: Stopped rpm-ostreed.service - rpm-ostree System Management Daemon.
+    [   77.250553] systemd[1]: rpm-ostreed.service: Consumed 17.257s CPU time over 55.353s wall clock time, 1G memory peak.
+    [   79.110984] systemd-journald[711]: Journal stopped
+restart 10, rpm-ostree: 5 s (written)
+    [   74.775119] systemd-logind[1223]: System is rebooting.
+    [   75.638074] systemd[1]: Stopping rpm-ostreed.service - rpm-ostree System Management Daemon...
+    [   75.640213] rpm-ostree[1395]: Txn Upgrade on /org/projectatomic/rpmostree1/default failed: Importing: Parsing layer blob sha256:0c22cb0340e0345d61b67330ed20545df271aac2cf7d0512a3382260d0da4b16: Processing tar: A Tokio 1.x conte
+    [   77.198687] systemd[1]: rpm-ostreed.service: Deactivated successfully.
+    [   77.199140] systemd[1]: Stopped rpm-ostreed.service - rpm-ostree System Management Daemon.
+    [   77.199692] systemd[1]: rpm-ostreed.service: Consumed 16.980s CPU time over 55.683s wall clock time, 1G memory peak.
+    [   79.230698] systemd-journald[715]: Journal stopped
+restart 11, uupd: 6 s (written)
+    [   85.532613] systemd-logind[1239]: System is rebooting.
+    [   88.396164] systemd[1]: Stopping rpm-ostreed.service - rpm-ostree System Management Daemon...
+    [   88.402845] systemd[1]: rpm-ostreed.service: Deactivated successfully.
+    [   88.403295] systemd[1]: Stopped rpm-ostreed.service - rpm-ostree System Management Daemon.
+    [   90.523755] systemd-journald[711]: Journal stopped
+restart 12, bootc: 6 s (written)
+    [   77.828433] systemd-logind[1220]: System is rebooting.
+    [   80.649872] systemd[1]: Stopping rpm-ostreed.service - rpm-ostree System Management Daemon...
+    [   80.767327] systemd[1]: rpm-ostreed.service: Deactivated successfully.
+    [   80.767740] systemd[1]: Stopped rpm-ostreed.service - rpm-ostree System Management Daemon.
+    [   82.905928] systemd-journald[717]: Journal stopped
