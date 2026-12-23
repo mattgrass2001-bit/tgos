@@ -186,7 +186,8 @@ the steps from there are in [HANDOFF-release-0.1.10.md](../HANDOFF-release-0.1.1
 
 0.1.10 has three costs that only a newer base takes away ([D-233](decisions.md#d-233)): a freeze at the start on some ASUS boards ([KI-276](known-issues.md)), flaws that Linux 7.3.10 fixes
 ([KI-278](known-issues.md)), and no driver for Fanatec wheels ([KI-277](known-issues.md); it also needs Terra's package repaired). The next base is the first stable Bazzite whose kernel has both the USB change taken back (`b8aedefa151e`) and the
-fixes of 7.3.10. If it has the repair for AMD's built-in graphics too (`8125240b6d69`, [KI-280](known-issues.md)), so much the better. Look for it before the tag of 0.1.10, and each week after it: Bazzite's `build.py` names its kernel, and the kernel's change log names the change.
+fixes of 7.3.10. If it has the repair for AMD's built-in graphics too (`8125240b6d69`, [KI-280](known-issues.md)), so much the better. On 2026-12-23 Linux 7.3.11 came out with all three, and it repairs 549 of the 552 published flaws of 0.1.10's kernel (E-660, [record](../evidence/fixes/kernel-flaws-7.3.9/README.md)); no Bazzite has it yet. A program looks for it each day once its file is on `main`, and
+`tools/new-base.py` makes the change in one step ([D-342](decisions.md#d-342), [how](build-and-test.md#changing-the-base)). The version after 0.1.10 waits for it a few days if it has to.
 Done when such a base is pinned by the steps of task 9, or 0.1.10 already stands on one.
 
 ### 11. A protected layer under the kernel: wait, and look again

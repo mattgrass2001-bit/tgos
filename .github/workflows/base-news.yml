@@ -1,0 +1,31 @@
+name: Base news
+
+# Once a day: has Bazzite published a newer image than the one that `dev` is built on? Then one issue stands open in this repository, with the kernel it has and what to do, until `dev` is built on it.
+# Before this, a repaired kernel was found when somebody thought of looking (D-342). It only reads the registry and kernel.org: no image is built, and nothing in the repository changes.
+#
+# GitHub starts a schedule from the default branch only, so this file counts as it stands on `main`; the pinned bases and the tool come from `dev`.
+on:
+  schedule:
+    - cron: "40 5 * * *"                             # Bazzite's regular image comes on Mondays at about 04:40 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write                                      # the one issue
+
+concurrency:
+  group: tgos-base-news
+
+jobs:
+  look:
+    name: is there a newer Bazzite
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: dev
+          persist-credentials: false
+      - run: bash tools/base-news-issue.sh
+        env:
+          GH_TOKEN: ${{ github.token }}

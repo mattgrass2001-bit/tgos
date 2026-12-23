@@ -19,8 +19,7 @@ from test_posture import HEALTHY_POSTURE
 FIX = Path(__file__).parent / "fixtures"
 NOW = 1796300000.0
 TITLE = {"K-11": "Deployment pinned in PCR 11 (shown, not counted)", "K-12": "Kernel modules are a release's own (shown, not counted)",
-         "K-13": "Security state measured by the initrd (shown, not counted)", "SB-5": "Boot loader has the published security fixes (shown, not counted)",
-         "K-14": "Local settings unchanged at the start (shown, not counted)"}
+         "K-13": "Security state measured by the initrd (shown, not counted)", "K-14": "Local settings unchanged at the start (shown, not counted)", "K-15": "Kernel has the published security fixes (shown, not counted)", "SB-5": "Boot loader has the published security fixes (shown, not counted)"}
 
 
 def check(cid, status, evidence=None):
@@ -124,7 +123,7 @@ def test_every_status_has_an_honest_look(cid, status):
         assert r.shown == status and r.plain_title.endswith(f"({cid})")
         assert ("does not change this PC's result" in r.plain) == (status in ("fail", "warn", "unknown"))
     else:                                                              # no words for a status that the policy never gives: the technical row
-        assert (cid, status) in {("K-11", "warn"), ("K-13", "warn"), ("K-14", "fail"), ("SB-5", "fail")} and r.shown == status
+        assert (cid, status) in {("K-11", "warn"), ("K-13", "warn"), ("K-14", "fail"), ("K-15", "fail"), ("SB-5", "fail")} and r.shown == status
 
 
 def test_with_a_remote_check_a_missing_record_of_the_start_is_not_called_harmless():
