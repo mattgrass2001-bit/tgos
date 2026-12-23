@@ -1061,7 +1061,7 @@ class DashboardWindow(Adw.ApplicationWindow):
             if a.usable:
                 g.add(action_row("Verifier", f"{a.verifier_name} {a.verifier_version} - mode {a.verifier_mode}"))
                 g.add(action_row("TPM trust", a.tpm_label, "warn" if a.tpm_virtual or a.platform_virtual else ("pass" if a.tpm_trust == "physical" else "unknown")))
-                g.add(action_row("EAC Linux v2 verdict (verifier)", a.state_label + (f" - failing {', '.join(a.failing)}" if a.failing else ""),
+                g.add(action_row("EAC Linux v2 verdict (verifier)", a.state_label + a.reasons,
                                  a.status))
                 g.add(action_row("Issued", a.issued_at_text or "unknown"))
                 # PROTO-2: a result is current only within its signed lifetime; none = never current

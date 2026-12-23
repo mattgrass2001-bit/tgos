@@ -76,6 +76,14 @@ def explain(row) -> Plain | None:
     return Plain(title, f"{text} {NO_EFFECT}. {todo}", row.status, "NOTE" if row.status == "warn" else row.status_label)
 
 
+def with_a_remote_check(row) -> None:
+    """On a PC with a remote check: a server goes by the record of the start and not by what the PC says of itself (D-331), so there a missing one decides."""
+    if (row.id, row.status, row.shown) == ("K-13", "unknown", "unknown"):
+        row.plain = row.plain.replace(f"{NO_EFFECT}. {NOTHING_TO_DO}", REMOTE_NEEDS_IT)
+
+
+REMOTE_NEEDS_IT = ("It does not change the result at the top of this page. The remote check of this PC needs the record, though, and says \"not met\" without it. "
+                   "What to do: restart the PC, because every start makes a new record. If it is missing again, the details say why.")
 NOTES_TITLE = "Good to know"
 NOTES_TEXT = "These checks are shown for information. They do not count, and none of them changes the result at the top of this page."
 

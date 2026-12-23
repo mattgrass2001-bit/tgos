@@ -123,6 +123,17 @@ def test_every_status_has_an_honest_look(cid, status):
         assert (cid, status) in {("K-11", "warn"), ("K-13", "warn"), ("SB-5", "fail")} and r.shown == status
 
 
+def test_with_a_remote_check_a_missing_record_of_the_start_is_not_called_harmless():
+    """A remote check goes by the record of the start (D-331). The words said that a missing one changes nothing and that there is nothing to do."""
+    checked = AttestationConfig(present=True, verifier_url="https://v.example", verifier_public_key="A" * 43 + "=")
+    text = row(model(check("K-13", "unknown"), conf=checked), "K-13").plain
+    assert plain.NO_EFFECT not in text and plain.NOTHING_TO_DO not in text
+    assert "The remote check of this PC needs the record" in text and 'says "not met" without it' in text and "restart the PC" in text
+    assert plain.NO_EFFECT in row(model(check("K-13", "fail"), conf=checked), "K-13").plain                     # the other states keep their words
+    without = row(model(check("K-13", "unknown")), "K-13").plain                                                   # and without a remote check none is named
+    assert "remote" not in without and plain.NO_EFFECT in without and plain.NOTHING_TO_DO in without
+
+
 def test_checks_that_count_and_the_verdict_keep_their_look():
     m, plainer = model(), model(check("K-11", "fail"), check("SB-5", "warn"))
     assert asdict(m.verdict) == asdict(plainer.verdict)

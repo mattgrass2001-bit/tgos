@@ -203,6 +203,22 @@ def test_attestation_current_boot_valid_signature_virtual_tpm():
     assert tile(m, "attestation").provenance == "verifier"
 
 
+@pytest.mark.parametrize("failing, unverified, missing, said", [
+    ([], ["IO-1"], [], "NOT MET - not proven IO-1"),
+    (["K-5"], ["IO-1"], ["K-6"], "NOT MET - failing K-5; not proven IO-1, K-6"),
+    (["K-5"], [], [], "NOT MET - failing K-5"),
+    ([], [], [], "NOT MET")])
+def test_a_remote_result_that_is_not_met_names_every_reason(failing, unverified, missing, said):
+    """A check without an answer counts as not met (D-009). With nothing failing, the page said "NOT MET" and no reason."""
+    st = with_lifetime(status("dash-fc45-protected-attested"))
+    st["last_attestation"]["result"]["verdicts"]["eac_linux_v2_platform_requirements"].update(
+        state="not_met", failing=failing, unverified=unverified, not_evaluated=missing)
+    st = with_lifetime(st)                                             # signed again: the page shows no result with another signature
+    reset = st["last_attestation"]["result"]["quote"]["clock"]["reset_count"]
+    a = make(st, source="helper", meta={"tpm_clock": {"reset_count": reset}, "generated_at": 1796299990}, cfg=pinned_test_key()).attestation
+    assert (a.usable, a.current, a.status, a.headline) == (True, True, "fail", said)
+
+
 def test_attestation_from_previous_boot_is_flagged():
     st = with_lifetime(status("dash-fc45-protected-prevattest"))  # protected boot, attestation of the default boot
     reset = st["last_attestation"]["result"]["quote"]["clock"]["reset_count"]
