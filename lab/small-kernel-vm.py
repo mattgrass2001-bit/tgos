@@ -125,20 +125,30 @@ def answers(said: str) -> dict:
     return {(m[1], m[2]): m[3] for m in re.finditer(r"^((?:before|after|opened|half|again) [a-z' ]+): (.+): ([^:\n]+)$", said, re.M)}
 
 
+def expected(when: str, who: str, what: str, protected: bool) -> str | None:
+    """What a program should be told: before the guards, after them, with everything opened again, with only the network tools open (half), and with everything closed once more. None: not asked."""
+    answer = EXPECTED[what][WHO.index(who)]
+    if answer is None:
+        return None
+    without, _, closed = answer.partition(" -> ")
+    closed = closed if closed and (protected or what != "the firewall") else without
+    return {"before": without, "after": closed, "opened": without, "half": without if what.startswith(NETWORK) else closed, "again": closed}[when]
+
+
+def unexpected(got: dict, asked: list, protected: bool) -> list:
+    """Every answer that is not the expected one, in words. ASKED: the pairs of when and who."""
+    wrong = []
+    for what in EXPECTED:
+        for when, who in asked:
+            right, answer = expected(when, who, what, protected), got.get((f"{when} {who}", what))
+            if right is not None and answer != right:
+                wrong.append(f"{when} {who}: {what}: {answer} and not {right}")
+    return wrong
+
+
 def judge(said: str, protected: bool) -> list:
-    """Every answer that is not the expected one, in words."""
-    got, wrong = answers(said), [] if "\nTHE END\n" in said else ["the VM did not come to its end"]
-    for what, row in EXPECTED.items():
-        for who, answer in zip(WHO, row):
-            if answer is None:
-                continue
-            without, _, closed = answer.partition(" -> ")
-            closed = closed if closed and (protected or what != "the firewall") else without
-            half = without if what.startswith(NETWORK) else closed
-            for when, right in (("before", without), ("after", closed), ("opened", without), ("half", half), ("again", closed)):
-                if when in ("before", "after") or "root" not in who:
-                    if got.get((f"{when} {who}", what)) != right:
-                        wrong.append(f"{when} {who}: {what}: {got.get((f'{when} {who}', what))} and not {right}")
+    wrong = [] if "\nTHE END\n" in said else ["the VM did not come to its end"]
+    wrong += unexpected(answers(said), [(when, who) for when in ("before", "after", "opened", "half", "again") for who in WHO if when in ("before", "after") or "root" not in who], protected)
     if said.count("\nexit 0 files ") != 5:
         wrong.append("tgos-kernel-guards ended with an error")
     return wrong

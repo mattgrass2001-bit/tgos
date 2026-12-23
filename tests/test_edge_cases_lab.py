@@ -359,8 +359,8 @@ def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, 
     if ec.CASES[name][4]:
         v.now = v.next = v.last = "before"
     v.disks = {"disks-that-a-person-or-a-program-brings": Disks, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
-               "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "what-another-computer-reaches": Ports, "a-driver-that-hands-out-the-processor": lambda: Driver(v),
-               "programs-that-read-each-other": lambda: Attach(v), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "systemds-services-for-containers": Containers}.get(name, lambda: None)()
+               "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "kernel-parts-that-no-game-needs": KernelDoors, "what-another-computer-reaches": Ports, "a-driver-that-hands-out-the-processor": lambda: Driver(v),
+               "programs-that-read-each-other": lambda: Attach(v), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors}.get(name, lambda: None)()
     ec.CASES[name][0](v)
     assert v.r.good and not v.r.bad, "a check that a healthy PC does not pass"
     for kind, *rest in v.asked:
@@ -1120,11 +1120,11 @@ class Android:
     """Android's driver and programs (KI-268)."""
 
     def __init__(self):
-        self.guard, self.may, self.old = "active\ntgos-android-driver: only root reaches Android's driver now", "devpts mqueue proc sysfs tmpfs ", "answer -1 1"
+        self.guard, self.may, self.old = "active\ntgos-kernel-guards: only root reaches Android's driver now", "devpts mqueue proc sysfs tmpfs ", "answer -1 1"
         self.root, self.sandbox, self.when = "binder  binder-control  features", "inside", "6100000\n6400000\n"
 
     def ssh(self, command):
-        for words, answer in (("is-active tgos-android-driver", self.guard), ("TimestampMonotonic", self.when), ("/proc/filesystems", self.may), ("ctypes", self.old), ("mount -t binder", self.root), ("bwrap", self.sandbox)):
+        for words, answer in (("is-active tgos-kernel-guards", self.guard), ("TimestampMonotonic", self.when), ("/proc/filesystems", self.may), ("ctypes", self.old), ("mount -t binder", self.root), ("bwrap", self.sandbox)):
             if words in command:
                 return 0, answer
         return None
@@ -1144,6 +1144,52 @@ def test_the_case_of_androids_driver_sees_what_is_wrong(change, says, tmp_path):
     v.r.file.flush()
     failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
     assert not failed if says is None else len(failed) == 1 and says in failed[0], failed
+
+
+class KernelDoors:
+    """The parts of the kernel that no game needs (KI-313): the kernel's answers are those that lab/small-kernel-vm.py expects, but for WRONG: {(when, who, what): answer}."""
+
+    def __init__(self):
+        self.protected, self.guard, self.wrong, self.refusals, self.dead = True, "active\ntgos-kernel-guards: closed", {}, "", False
+        self.goes_on = {"bwrap": "inside", "--network=pasta": "Hello Podman World", "firewall-cmd --reload": "success\n1", "tcpdump": "1 packet captured", "network create": "lab-net"}
+
+    def ssh(self, command):
+        if "tgos mode general" in command:
+            self.protected = False
+        if "tgos mode status" in command:
+            return 0, "Current boot: " + ("protected" if self.protected else "general")
+        if "is-active tgos-kernel-guards" in command:
+            return 0, self.guard
+        if "ausearch" in command:
+            return 0, self.refusals
+        for words, answer in self.goes_on.items():
+            if words in command:
+                return 0, answer
+        if "kernel-doors.py" in command:
+            asked = re.findall(r"""kernel-doors\.py ['"](\w+) ([a-z' ]+?)['"](?: own)? 2>&1""", command)
+            assert asked, command
+            return 0, "" if self.dead else "\n".join(f"{when} {who}: {what}: {self.wrong.get((when, who, what), right)}" for when, who in asked for what in ec.kernel_doors.EXPECTED
+                                                    if (right := ec.kernel_doors.expected(when, who, what, self.protected)) is not None)
+        return None
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, []), ({"guard": "failed"}, ["the guards are in"] * 2), ({"dead": True}, ["with the guards"] * 2 + ["five empty files", "without them"]),
+    ({"wrong": {("after", "program", "multipath TCP"): "yes"}}, ["with the guards"] * 2), ({"wrong": {("after", "root", "performance counters"): "EACCES"}}, ["with the guards"] * 2),
+    ({"wrong": {("after", "namespace", "a question about the network"): "EPERM"}}, ["with the guards"] * 2),
+    ({"wrong": {("opened", "program", "the kernel's encryption"): "EPERM"}}, ["five empty files"]), ({"wrong": {("again", "program", "the kernel's encryption"): "yes"}}, ["without them"]),
+    ({"goes_on": {"bwrap": "bwrap: loopback: Failed RTM_NEWADDR"}}, ["the sandbox of Flatpak and Steam", "a container without root", "the firewall of the PC", "a capture of packets"] * 2),
+    ({"refusals": 'avc:  denied  { prog_load } for  comm="tgos-kernel-gua" tclass=bpf'}, ["SELinux refused nothing of it"]),
+], ids=["healthy", "no guards", "no answers", "a program still gets one", "root does not", "a sandbox may not ask", "not opened", "not closed again", "nothing else goes on", "SELinux"])
+def test_the_case_of_the_kernels_parts_sees_what_is_wrong(change, says, tmp_path):
+    v = Dry(tmp_path)
+    v.disks = KernelDoors()
+    for name, value in change.items():
+        setattr(v.disks, name, value)
+    ec.kernel_parts_that_no_game_needs(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert len(failed) == len(says) and all(word in line for word, line in zip(says, failed)), failed
 
 
 class Ports:
@@ -1258,6 +1304,66 @@ class Containers:
 unit = lambda name, mode="0666", state="active", listen="/run/x (Stream)": f"SocketMode={mode}\nListen={listen}\nId={name}\nActiveState={state}\n"
 SHOWN = "\n".join([unit("cups.socket"), unit("sshd.socket", listen="[::]:22 (Stream)"), unit("systemd-udevd-kernel.socket", listen="kobject-uevent 1 (Netlink)"), unit("systemd-machined.socket", "0600"), unit("systemd-journald@a.socket"),
                    unit("new.socket", state="inactive"), unit("sshd-vsock.socket", listen="vsock::22 (Stream)")])
+
+
+class Doors:
+    """The sockets of root's programs, and the two services that run only where they are used (KI-312). A line of `more` is one more that every program reaches."""
+    OPEN = ("stream /run/dbus/system_bus_socket\tsystemd", "stream /run/cups/cups.sock\tcupsd (cups.service)", "dgram /run/systemd/notify\tsystemd", "dgram @9194195135516437221\tsystemd-udevd (udev)")
+    SHOWN = ("Listen=/run/dbus/system_bus_socket (Stream)\nId=dbus.socket\n\nListen=/run/cups/cups.sock (Stream)\nListen=[::]:631 (Stream)\nId=cups.socket\n\nListen=/run/new (Stream)\nId=new.socket\n\n"
+             "Listen=/run/report/a@b (Stream)\nId=systemd-journald@lab.socket")
+
+    def __init__(self, **change):
+        self.more, self.runs, self.bus_waits, self.session, self.made, self.comes_back, self.asked_for, self.home, self.key, self.clock = (), (), 0, True, True, True, False, False, False, 0.0
+        self.__dict__.update(change)
+
+    def running(self):
+        homes = "homed" in self.runs or self.comes_back and (self.asked_for or self.home)
+        return ["active" if homes else "inactive", "active" if "gssproxy" in self.runs or self.key and self.comes_back else "inactive"]
+
+    def ssh(self, command):
+        if "/tmp/reach.py" in command:
+            return 0, "\n".join([*(f"yes - {x}" for x in (*self.OPEN, *self.more)), "no PermissionError stream /run/systemd/private\tsystemd"])
+        if command == ec.LISTENS:
+            return 0, self.SHOWN
+        if command == "systemctl is-active systemd-homed gssproxy":
+            return 3, "\n".join(self.running())
+        if command == ec.HOMES:
+            self.clock += self.bus_waits
+            return (0, "a(susussso) 0") if self.running()[0] == "active" else (1, "Call failed: The name org.freedesktop.home1 was not provided by any .service files")
+        if "PAMName=systemd-user" in command:
+            self.clock += 0 if self.session else 25
+            return 0, ""
+        if "touch /etc/tgos/home-areas" in command:
+            self.asked_for = True
+        elif "homectl create labhome" in command:
+            self.home = self.made
+            return (0, "") if self.made else (1, "Operation on home labhome failed")
+        elif "touch /etc/krb5.keytab" in command:
+            self.asked_for, self.key = False, True
+        elif command.startswith("homectl list"):
+            return 0, "labhome 60001" if self.home else "No home areas."
+        else:
+            return None
+        return 0, ""
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"more": ("stream /run/new\tsomething (new.service)",)}, "but /run/new something (new.service)"), ({"more": ("stream /run/gssproxy.sock\tgssproxy (gssproxy.service)",)}, "but /run/gssproxy.sock"),
+    ({"more": ("dgram @55\tsystemd-homed (systemd-homed.service)",)}, "but @N systemd-homed"), ({"more": ("stream /run/report/a@b\tsystemd",)}, None),
+    ({"more": ("dgram /run/systemd/notify\tanother (another.service)",)}, "but /run/systemd/notify another"), ({"runs": ("homed",)}, "do not run on a PC that uses neither"),
+    ({"runs": ("gssproxy",)}, "do not run on a PC that uses neither"), ({"bus_waits": 25}, "is told no at once"), ({"session": False}, "does not wait for them"), ({"made": False}, "the first one is made"),
+    ({"comes_back": False}, "both start by themselves")], ids=["healthy", "a unit nobody read", "gssproxy's", "homed's", "an instance of a unit that was read", "another program at a known name", "homed runs", "gssproxy runs",
+                                                             "the bus waits", "a session waits", "no home area can be made", "they stay away"])
+def test_the_case_of_roots_own_sockets_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
+    v = Dry(tmp_path)
+    v.disks = Doors(**change)
+    ticks = iter(range(10**9))
+    monkeypatch.setattr(ec.time, "time", lambda: v.disks.clock + next(ticks) / 100)
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    ec.sockets_of_root_that_any_program_reaches(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert not failed if says is None else any(says in line for line in failed), failed
 
 
 @pytest.mark.parametrize("change, says", [

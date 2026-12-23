@@ -27,6 +27,7 @@ import argparse
 import base64
 import functools
 import http.server
+import importlib.util
 import io
 import json
 import os
@@ -1919,9 +1920,9 @@ OLD_MOUNT = "import ctypes; c = ctypes.CDLL(None, use_errno=True); print('answer
 def androids_driver_and_programs(v: Edge):
     """Android's driver binder is built into Fedora's kernel, and a program without root reaches it by mounting binderfs in a user namespace of its own (D-241). It is only mounted here, by both
     ways of mounting, and never opened."""
-    state = v.out("systemctl is-active tgos-android-driver.service; journalctl -b -o cat -u tgos-android-driver.service")
+    state = v.out("systemctl is-active tgos-kernel-guards.service; journalctl -b -o cat -u tgos-kernel-guards.service")
     v.r.check(state.split()[:1] == ["active"], f"the guard is in: {state[-600:]}")
-    said = v.out("systemctl show -P ActiveEnterTimestampMonotonic tgos-android-driver.service; systemctl show -P ExecMainStartTimestampMonotonic systemd-logind.service")
+    said = v.out("systemctl show -P ActiveEnterTimestampMonotonic tgos-kernel-guards.service; systemctl show -P ExecMainStartTimestampMonotonic systemd-logind.service")
     when = [int(x) for x in said.split() if x.isdecimal()]
     v.r.check(len(when) == 2 and 0 < when[0] <= when[1], f"and it was before logind, which starts what lingering accounts have: {' '.join(said.split())} microseconds after the kernel")
     may = v.out(MOUNTS).split()
@@ -1934,6 +1935,53 @@ def androids_driver_and_programs(v: Edge):
     v.r.check("binder-control" in said.split(), f"root still mounts it, as Waydroid does: {' '.join(said.split())[-300:]}")
     said = v.out("bwrap --unshare-all --ro-bind / / --proc /proc --dev /dev --tmpfs /tmp echo inside 2>&1")
     v.r.check(said.strip() == "inside", f"the sandbox of Flatpak and Steam starts: {said[-300:]}")
+    v.verdict()
+
+
+_spec = importlib.util.spec_from_file_location("small_kernel_vm", REPO / "lab/small-kernel-vm.py")     # what each program should be told, in one place
+kernel_doors = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(kernel_doors)
+
+
+@case("KI-313", 20)
+def kernel_parts_that_no_game_needs(v: Edge):
+    """Performance counters, the kernel's encryption, multipath TCP, and network tools in user namespaces (D-264): what programs get from them on a whole PC, in both modes, and what goes on. The same
+    questions as in lab/small-kernel-vm.py, with the same answers; here systemd, SELinux and the image's own settings are around the kernel."""
+    doors = base64.b64encode((REPO / "lab/guest/kernel-doors.py").read_bytes()).decode()
+    ways = {"program": "python3 -I /var/tmp/kernel-doors.py '{} program'", "namespace": "python3 -I /var/tmp/kernel-doors.py '{} namespace' own",
+            "root": "sudo python3 -I /var/tmp/kernel-doors.py '{} root'", "root's namespace": "sudo python3 -I /var/tmp/kernel-doors.py \"{} root's namespace\" own"}
+
+    def ask(when: str, what: str, protected: bool, who: tuple[str, ...] = tuple(ways)) -> None:
+        said = v.out(f"echo {doors} | base64 -d >/var/tmp/kernel-doors.py; " + "; ".join(ways[w].format(when) + " 2>&1" for w in who))
+        got = kernel_doors.answers("\n" + said + "\n")
+        wrong = kernel_doors.unexpected(got, [(when, w) for w in who], protected)
+        v.r.check(not wrong, f"{what}: {len(got)} answers as they should be" + ("".join("\n  " + w for w in wrong) if wrong else "") + ("" if got else f": {said[-600:]}"))
+
+    guards = "sudo systemctl restart tgos-kernel-guards.service; systemctl is-active tgos-kernel-guards.service; sudo ls /sys/fs/bpf | grep tgos | xargs"
+    for protected in (True, False):
+        mode = "Protected Gaming Mode" if protected else "General Mode"
+        v.r.check(("Current boot: protected" in v.out("tgos mode status")) == protected, mode)
+        said = v.out("systemctl is-active tgos-kernel-guards.service; journalctl -b -o cat -u tgos-kernel-guards.service")
+        v.r.check(said.split()[:1] == ["active"], f"{mode}: the guards are in: {said[-900:]}")
+        ask("after", f"{mode}, with the guards", protected)
+        for name, command, wanted in (("the sandbox of Flatpak and Steam, with a network of its own", "bwrap --unshare-all --ro-bind / / --proc /proc --dev /dev --tmpfs /tmp echo inside 2>&1", "inside"),
+                                      ("a container without root and its network", "podman run --rm --network=pasta quay.io/podman/hello 2>&1", "Hello Podman World"),
+                                      ("the firewall of the PC", "sudo firewall-cmd --reload 2>&1; sudo nft list ruleset | grep -c 'table inet firewalld'", "success"),
+                                      ("a capture of packets by root", "sudo timeout 10 tcpdump -c 1 -i lo -n port 22 2>&1 & sleep 3; timeout 2 bash -c '</dev/tcp/127.0.0.1/22' 2>/dev/null; wait", "1 packet captured")):
+            said = v.out(command, 600)
+            v.r.check(wanted in said, f"{mode}: {name} goes on" + ("" if wanted in said else f": {said[-500:]}"))
+        v.r.say(f"{mode}: a container on a network that podman made: " + " ".join(v.out("podman network create lab-net 2>&1; podman run --rm --network=lab-net quay.io/podman/hello 2>&1 | head -4; podman network rm lab-net 2>&1", 600).split())[-400:])
+        if protected:
+            v.out("sudo tgos mode general")
+            v.restart()
+    v.out("sudo mkdir -p /etc/tgos; cd /etc/tgos && sudo touch programs-may-use-perf programs-may-use-crypto-sockets programs-may-use-mptcp programs-may-use-network-tools programs-may-use-android-driver")
+    v.r.say(v.out(guards))
+    ask("opened", "with the owner's five empty files", False, ("program", "namespace"))
+    v.out("cd /etc/tgos && sudo rm programs-may-use-*")
+    v.r.say(v.out(guards))
+    ask("again", "without them", False, ("program", "namespace"))
+    refused = [x for x in refused_by_selinux(v).splitlines() if "tgos-kernel-guards" in x or "bpf" in x]
+    v.r.check(not refused, "SELinux refused nothing of it" + (": " + refused[0][:600] if refused else ""))
     v.verdict()
 
 
@@ -2119,10 +2167,35 @@ for l in sys.stdin:
     s.close()"""
 
 
-@case("KI-312", 10)
+# What root's own programs open to every program while they run, beside the sockets of units (image/build/open-sockets.txt), and what they do there. Read in the source of systemd 262.2 (D-266). A
+# name of digits is one that the kernel gave; the same program gets another one at each start.
+MADE_BY_ROOT = {
+    "/run/systemd/notify systemd": "a service says that it is ready; systemd takes it only from a process of that service",
+    "/run/systemd/io.systemd.Manager systemd": "the list of services and their state; for a change polkit asks for an administrator's password",
+    "/run/systemd/report/io.systemd.Manager systemd": "numbers about services",
+    "/run/systemd/io.systemd.ManagedOOM systemd": "which services may be ended when memory runs out; it answers systemd-oomd alone",
+    "/run/systemd/userdb/io.systemd.DynamicUser systemd": "names of the accounts that services get while they run",
+    "@N systemd-udevd (udev)": "udev's helpers say that they are done; udev takes it only from a process that it started",
+}
+LISTENS = "systemctl show '*.socket' -p Id -p Listen"
+HOMES = "busctl --system --timeout=60 call org.freedesktop.home1 /org/freedesktop/home1 org.freedesktop.home1.Manager ListHomes 2>&1"
+
+
+def unread_sockets(lines: list[str], shown: str, read: set[str]) -> list[str]:
+    """Of the sockets that every program reaches ("TYPE NAME HOLDERS"), those that belong to no unit that was read and that do not stand in MADE_BY_ROOT. SHOWN is systemd's answer to LISTENS."""
+    units = {}
+    for unit in shown.split("\n\n"):
+        about = [line.partition("=")[::2] for line in unit.splitlines()]
+        name = re.sub(r"@.*\.", "@.", dict(about).get("Id", ""))
+        units |= {value.rsplit(" (", 1)[0]: name for key, value in about if key == "Listen"}
+    found = [re.sub(r"^@\d+ ", "@N ", line.split(" ", 1)[1]) for line in lines]
+    return [line for line in found if units.get(line.split(" ")[0]) not in read and line not in MADE_BY_ROOT]
+
+
+@case("KI-312", 15)
 def sockets_of_root_that_any_program_reaches(v: Edge):
     """Every unix socket that a program of root holds while the desktop is open, and which of them a program without root can connect to. The build's list (image/build/open-sockets.txt) holds only
-    those that systemd opens; services make others themselves while they run. Nothing is sent to them."""
+    those that systemd opens; services make others themselves while they run. Nothing is sent to them. And that the two services which run only where they are used (D-266) start by themselves there."""
     v.out("sudo systemctl unmask plasmalogin.service; printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
     v.restart()
     v.r.check(v.ssh("for i in $(seq 180); do pgrep -u $USER -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0, "the desktop is open")
@@ -2136,6 +2209,26 @@ def sockets_of_root_that_any_program_reaches(v: Edge):
         v.r.say(f"root's alone: {line}")
     v.r.check(any("/run/dbus/system_bus_socket" in line for line in open_), f"the look itself works: {len(open_)} open, {len(shut)} not, the system bus among the open ones")
     v.r.say(v.out("systemctl --type=service --state=running --no-legend --plain | cut -d' ' -f1 | xargs"))
+    read = {line.split()[0] for line in (REPO / "image/build/open-sockets.txt").read_text().splitlines() if line.strip() and line[0] != "#"}
+    unread = unread_sockets(open_, v.out(LISTENS), read)
+    v.r.check(not unread, "each of them was read, here or in the build's list" + (f", but {'; '.join(unread)}" if unread else ""))
+
+    state = lambda: v.ssh("systemctl is-active systemd-homed gssproxy")[1].split()
+    v.r.check(state() == ["inactive", "inactive"], f"home areas and the helper for Kerberos do not run on a PC that uses neither: {state()}")
+    begin = time.time()
+    code, said = v.ssh(HOMES)
+    v.r.check(code != 0 and time.time() - begin < 10, f"a program that asks for home areas is told no at once ({time.time() - begin:.1f} s): {said[-200:]}")
+    begin = time.time()
+    code, said = v.ssh("sudo systemd-run --quiet --wait --pipe -p PAMName=systemd-user -p User=tgos true 2>&1")
+    v.r.check(code == 0 and time.time() - begin < 10, f"a new session of an ordinary account does not wait for them ({time.time() - begin:.1f} s) {said[-200:]}")
+    v.out("sudo mkdir -p /etc/tgos; sudo touch /etc/tgos/home-areas; sudo systemctl start systemd-homed.service")
+    code, said = v.ssh("sudo NEWPASSWORD=lab-Pass-w0rd homectl create labhome --storage=directory --enforce-password-policy=no 2>&1", 300)
+    v.r.check(code == 0 and state()[0] == "active", f"with the owner's empty file home areas run, and the first one is made: {said[-300:]}")
+    v.out("sudo rm /etc/tgos/home-areas; sudo touch /etc/krb5.keytab")
+    v.restart()
+    code, said = v.ssh("homectl list --no-pager 2>&1")
+    v.r.check(state() == ["active", "active"] and "labhome" in said, f"where a home area and a key are, both start by themselves: {state()} {said[-300:]}")
+    v.out("sudo homectl remove labhome; sudo rm /etc/krb5.keytab")
     v.verdict()
 
 
