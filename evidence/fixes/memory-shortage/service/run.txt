@@ -1,0 +1,53 @@
+systemd 262 (262.2-1.fc45)
+ok      no game: MemoryHigh of app-org.kde.konsole-111.scope is infinity
+ok      no game: ActiveState of tgos-game-room.service is inactive
+ok      2 s in a game: ActiveState of tgos-game-room.service is active
+ok      in a game: MemoryHigh of app-org.kde.konsole-111.scope is 8433696768
+ok      in a game: MemoryHigh of app-org.kde.kate@1234.service is 8433696768
+ok      in a game: MemoryHigh of app-steam@autostart.service is infinity
+ok      in a game: MemorySwapMax of app-steam@autostart.service is infinity
+ok      in a game: MemoryHigh of app-net.lutris.Lutris@abc.service is infinity
+ok      in a game: MemorySwapMax of app-net.lutris.Lutris@abc.service is infinity
+ok      in a game: MemoryHigh of app-flatpak-io.github.Faugus.faugus\x2dlauncher-99.scope is infinity
+ok      in a game: MemorySwapMax of app-flatpak-io.github.Faugus.faugus\x2dlauncher-99.scope is infinity
+ok      in a game: MemoryHigh of app-steam-app570-1.scope is infinity
+ok      in a game: MemorySwapMax of app-steam-app570-1.scope is infinity
+ok      Steam: OOMScoreAdjust of app-steam@autostart.service is 100
+ok      Steam: OOMPolicy of app-steam@autostart.service is continue
+ok      a game: OOMPolicy of app-steam-app570-1.scope is continue
+ok      an app that starts during the game: MemoryHigh of app-org.new-5.scope is 8433696768
+ok      18 s in a game: ActiveState of tgos-game-room.service is active
+ok      in the next game, started at once: ActiveState of tgos-game-room.service is active
+ok      16 s after it: ActiveState of tgos-game-room.service is inactive
+ok      after the games: MemoryHigh of app-org.kde.konsole-111.scope is infinity
+ok      after the games: MemorySwapMax of app-org.kde.konsole-111.scope is infinity
+ok      after the games: MemoryHigh of app-org.kde.kate@1234.service is infinity
+ok      after the games: MemorySwapMax of app-org.kde.kate@1234.service is infinity
+ok      after the games: MemoryHigh of app-org.new-5.scope is infinity
+ok      after the games: MemorySwapMax of app-org.new-5.scope is infinity
+ok      1 games shorter than a second, 13 s after: ActiveState of tgos-game-room.service is inactive
+ok      2 games shorter than a second, 13 s after: ActiveState of tgos-game-room.service is inactive
+ok      4 games shorter than a second, 13 s after: ActiveState of tgos-game-room.service is inactive
+ok      8 games shorter than a second, 13 s after: ActiveState of tgos-game-room.service is inactive
+ok      13 s in a game that started 9 s after the last: ActiveState of tgos-game-room.service is active
+ok      13 s after it: ActiveState of tgos-game-room.service is inactive
+ok      13 s in a game that started 9.5 s after the last: ActiveState of tgos-game-room.service is active
+ok      13 s after it: ActiveState of tgos-game-room.service is inactive
+ok      13 s in a game that started 9.8 s after the last: ActiveState of tgos-game-room.service is active
+ok      13 s after it: ActiveState of tgos-game-room.service is inactive
+ok      13 s in a game that started 10 s after the last: ActiveState of tgos-game-room.service is active
+ok      13 s after it: ActiveState of tgos-game-room.service is inactive
+ok      13 s in a game that started 10.2 s after the last: ActiveState of tgos-game-room.service is active
+ok      13 s after it: ActiveState of tgos-game-room.service is inactive
+ok      the program was killed during a game: MemoryHigh of app-org.kde.konsole-111.scope is infinity
+ok      the next game: MemoryHigh of app-org.kde.konsole-111.scope is 8433696768
+ok      switched off during a game: MemoryHigh of app-org.kde.konsole-111.scope is infinity
+ok      another game, switched off: ActiveState of app-steam-app570-32.scope is active
+ok      another game, switched off: MemoryHigh of app-org.kde.konsole-111.scope is infinity
+ok      switched on again, and a game: ActiveState of tgos-game-room.service is active
+Terminated                 $R --scope --unit="app-steam-app570-$1.scope" sleep "$2"
+Terminated                 $R --scope --unit="app-steam-app570-$1.scope" sleep "$2"
+Terminated                 $R --scope --unit="app-steam-app570-$1.scope" sleep "$2"
+Terminated                 $R --scope --unit="app-steam-app570-$1.scope" sleep "$2"
+ok      logging out during a game took 189 ms
+bad: 0
