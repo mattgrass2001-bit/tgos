@@ -37,11 +37,16 @@ def stall(*args: str, timeout: float = 120) -> subprocess.CompletedProcess:
     return subprocess.run([sys.executable, "-I", str(TOOL), *args], capture_output=True, text=True, timeout=timeout)
 
 
-def state(pid: int) -> str | None:
+def fields(pid: int | str) -> list[bytes]:
+    """What /proc/PID/stat says after the program's name: the state, the parent, ... Empty: the process is gone. In bytes: a name need not be text."""
     try:
-        return Path(f"/proc/{pid}/stat").read_text().rpartition(")")[2].split()[0]
+        return Path(f"/proc/{pid}/stat").read_bytes().rpartition(b")")[2].split()
     except OSError:
-        return None
+        return []
+
+
+def state(pid: int) -> str | None:
+    return fields(pid)[0].decode() if fields(pid) else None
 
 
 def test_the_exit_code_is_the_command_s_and_the_stalls_are_counted():
@@ -77,7 +82,7 @@ def test_the_family_of_a_process_is_all_its_descendants_that_run():
     try:
         assert child.stdout.readline() == b"1\n"            # the grandchild runs
         found = tool.family(os.getpid())
-        grandchildren = [pid for pid in found if pid != child.pid and Path(f"/proc/{pid}/stat").read_text().rpartition(")")[2].split()[1] == str(child.pid)]
+        grandchildren = [pid for pid in found if pid != child.pid and fields(pid)[1:2] == [str(child.pid).encode()]]
         assert child.pid in found and len(grandchildren) == 1 and os.getpid() not in found
         os.kill(grandchildren[0], signal.SIGSTOP)           # one that somebody else stopped is left out: the tool would continue it
         deadline = time.monotonic() + 30
@@ -94,15 +99,7 @@ def test_the_family_of_a_process_is_all_its_descendants_that_run():
 
 
 def children(pid: int) -> list[int]:
-    found = []
-    for entry in Path("/proc").iterdir():
-        if entry.name.isdigit():
-            try:
-                if (entry / "stat").read_text().rpartition(")")[2].split()[1] == str(pid):
-                    found.append(int(entry.name))
-            except OSError:
-                pass
-    return found
+    return [int(entry.name) for entry in Path("/proc").iterdir() if entry.name.isdigit() and fields(entry.name)[1:2] == [str(pid).encode()]]
 
 
 def wait_for(what, seconds: float = 60):
@@ -161,6 +158,58 @@ def test_no_descendant_stays_stopped_when_the_tool_is_ended(tmp_path):
                 os.kill(grandchild, signal.SIGKILL)
             except ProcessLookupError:
                 pass
+
+
+def test_a_process_whose_name_is_no_text_does_not_break_the_tool(tmp_path):
+    """The tool reads /proc/PID/stat of every process of the machine, and the name in it is bytes: any 15 of them, also a letter cut in the middle. Seen on 2026-12-23:
+    one such process somewhere on the machine ended every run under the tool with a UnicodeDecodeError, and the test runs went on without it."""
+    name = os.fsencode(tmp_path) + b"/\xc3(x)"                # no UTF-8, and with brackets of its own
+    os.symlink(sys.executable, name)
+    other = subprocess.Popen([name, "-I", "-c", "import time; print(1, flush=True); time.sleep(60)"], stdout=subprocess.PIPE)
+    try:
+        assert other.stdout.readline() == b"1\n"
+        assert b"(\xc3(x)) " in Path(f"/proc/{other.pid}/stat").read_bytes()          # the name is as it was meant
+        done = stall("--every", "0.01", "--stall", "0.01,0.01", "--", sys.executable, "-c", "import time; time.sleep(0.3)")
+        assert (done.returncode, "Traceback" in done.stderr) == (0, False) and " stalls of 0.01 to 0.01 s, exit code 0" in done.stderr
+        assert fields(other.pid)[1:2] == [str(os.getpid()).encode()] and state(other.pid) not in ("T", "t")          # and it is nobody's but this test's
+    finally:
+        other.kill()
+        other.wait()
+
+
+def test_a_fault_of_the_tool_ends_the_command_and_leaves_nothing_stopped(monkeypatch):
+    """The tool's second look at the processes fails. By then it has stopped the command for 10 s. It must continue it, end it and wait for it before it gives up:
+    a command that runs on without the tool is a test run that nobody watches (seen on 2026-12-23: eight of them at once)."""
+    sys.path.insert(0, str(TOOL.parent))
+    try:
+        import stall as tool
+    finally:
+        sys.path.pop(0)
+    family, popen, started, looks = tool.family, subprocess.Popen, [], []
+
+    def start(*args, **more):
+        started.append(popen(*args, **more))
+        return started[-1]
+
+    def fails_the_second_time(root):
+        if looks and state(started[0].pid) != "T":          # until the first stop has arrived: a look that finds nobody to stop
+            return []
+        looks.append(1)
+        if len(looks) > 1:
+            raise RuntimeError("a fault of the tool")
+        return family(root)
+    monkeypatch.setattr(tool, "family", fails_the_second_time)
+    monkeypatch.setattr(tool.subprocess, "Popen", start)
+    monkeypatch.setattr(tool.signal, "signal", lambda *x: None)          # the tool's handler for SIGTERM is not for the test's own process
+    try:
+        with pytest.raises(RuntimeError, match="a fault of the tool"):
+            tool.main(["--stall", "10,10", "--every", "0.01", "--rest", "0", "--", sys.executable, "-c", LOOP])
+        assert len(started) == 1 and len(looks) == 2 and started[0].poll() == -signal.SIGTERM          # continued, ended and waited for
+    finally:
+        for child in started:
+            if child.poll() is None:
+                child.kill()
+                child.wait()
 
 
 @pytest.mark.parametrize("args", [["--stall", "0.3", "--", "true"], ["--stall", "0.3,0.1", "--", "true"], ["--every", "0", "--", "true"], ["--"], []])

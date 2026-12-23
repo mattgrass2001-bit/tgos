@@ -117,7 +117,7 @@ down, and 15974 MiB in the balloon's last line before KWin's line.
 ([`tools/stall.py`](../../../../tools/stall.py), described in [build-and-test.md](../../../../docs/build-and-test.md#unit-tests)), and each test that failed was made to fail every
 time with one standstill at one place before anything was changed. Most of the faults were the tests' own: they compared the driver's numbers with rates and levels that
 the stand-in programs keep only on a quiet machine, or slept where they had to wait for another process. They now compare with what the stand-ins wrote themselves, with the
-driver's own clock and with the order of the driver's steps. Six faults were the tools':
+driver's own clock and with the order of the driver's steps. Seven faults were the tools':
 
 1. The first eviction's time was that of the pass's begin, and its level came from the balloon's log as the look had read it. Both are taken anew at the moment it is
    written down, as for the first sign.
@@ -135,6 +135,12 @@ driver's own clock and with the order of the driver's steps. Six faults were the
    down: `first_sign` was null, which reads as "no sign", and the cap for the later turns did not learn from it. It is written down now. Nobody is signalled and the command
    of `--at-first-sign` is not started, because the balloon is ended at that moment, and `squeeze_and_hold` does not begin with such a sign. On the PC, from the published
    files: in the 16 turns every line that was seen (`seen_live`) is one of those counted in `signs_without_balloon`, or the turn has a `first_sign`. None was lost this way.
+7. The driver reads the names of all processes of the PC, before the test and every second while the balloon is on the card: is KWin still the same process, did Wine
+   start. It read them as text. The kernel keeps 15 bytes of a program's name and cuts in the middle of a letter too, so a name need not be UTF-8. One such process
+   anywhere on the PC ended the driver with an error: before anything was started if the process was there already, and in the middle of a turn if it came then (the
+   part that puts everything back after an error runs then, and a unit test holds that). It showed when one such process ended every run of the stall tool, which
+   reads the same kind of file. Such a name is now read with a replacement sign and equals none of the names that the driver looks for. On the PC, from the published
+   files: no run ended with this error.
 
 Each has a unit test that fails without it. Not changed, and now said in the driver's description of `signs_without_balloon`: a line of the journal is judged by when the
 driver reads it and not by when it was written. A line from just before the balloon that is read only after the balloon's first line counts as the balloon's first sign and

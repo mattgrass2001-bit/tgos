@@ -415,6 +415,17 @@ def stand_still_after_a_look(monkeypatch, when, seconds=0.0, until=None):
 
 
 # ------------------------------------------------------------------------------------------------ the small parts
+def test_a_process_whose_name_is_no_text_is_a_process_like_any_other(pc, root):
+    """The kernel keeps 15 bytes of a program's name and cuts in the middle of a letter too, so /proc/PID/comm of some process of the machine may be no UTF-8.
+    The driver reads all of them, before the test and every second while the balloon is on the card. It must not end with an error there."""
+    (root / "proc/4242").mkdir()
+    (root / "proc/4242/comm").write_bytes(b"a game's nam\xc3\n")
+    assert vramgentle.who(pc) == ([77], [78], False) and sorted(x for x in vramgentle.names(pc) if x.isascii()) == ["Xwayland", "kwin_wayland"]
+    assert len(vramgentle.names(pc)) == 3 and pc.wine() is False
+    write(root / "proc/99/comm", "wineserver\n")
+    assert vramgentle.who(pc) == ([77], [78], True) and pc.wine() is True
+
+
 @pytest.mark.parametrize("entry, expected", [
     ({**KERNEL, "MESSAGE": "amdgpu 0000:03:00.0: amdgpu: Not enough memory for command submission!"}, ("commands_refused", "alarm")),
     ({**KERNEL, "MESSAGE": "[drm:amdgpu_cs_ioctl [amdgpu]] *ERROR* Not enough memory for command submission!"}, ("commands_refused", "alarm")),
@@ -1922,7 +1933,7 @@ def test_everything_goes_back_however_the_test_is_ended(pc, root, tmp_path, sign
     def stat(pid):
         """The process's state and the numbers after it. One that is gone, also between two looks at it, reads like one that has ended."""
         try:
-            return Path(f"/proc/{pid}/stat").read_text().rpartition(")")[2].split()
+            return Path(f"/proc/{pid}/stat").read_text(errors="replace").rpartition(")")[2].split()          # every process of the machine is read, and a name need not be text
         except OSError:
             return ["Z", "", ""]
 

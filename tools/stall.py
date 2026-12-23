@@ -16,8 +16,9 @@ under it can still fail in a schedule that these N runs did not draw: it is a se
 time on purpose) has to say so and be made as short and as tolerant as its purpose allows.
 
 A program that is stopped by this tool cannot handle any signal until it is continued. Do not use it on a program that holds something that others wait for.
-At the end, and when this tool is ended with Ctrl+C or SIGTERM, every process it stopped is continued. Exit code: COMMAND's own. One line with the number of
-stalls goes to stderr. Linux only (it reads /proc).
+At the end, and when this tool is ended with Ctrl+C or SIGTERM or fails by a fault of its own, every process it stopped is continued, and in the last three cases
+COMMAND is ended too (SIGTERM, after 30 s SIGKILL), so that it does not run on unwatched. Only a SIGKILL of this tool leaves what it had stopped standing still:
+continue those processes by hand with `kill -CONT`. Exit code: COMMAND's own. One line with the number of stalls goes to stderr. Linux only (it reads /proc).
 """
 from __future__ import annotations
 
@@ -31,16 +32,25 @@ import time
 from pathlib import Path
 
 
+def stat_fields(pid: int | str) -> list[str] | None:
+    """The fields of /proc/PID/stat after the program's name: the state, the parent, ... None: the process is gone. Read as bytes: a name is cut to 15 bytes,
+    also in the middle of a letter, and any process of the machine may have a name that is no text at all."""
+    try:
+        fields = (Path("/proc") / str(pid) / "stat").read_bytes().rpartition(b")")[2].split()
+    except OSError:
+        return None                                         # it ended in this moment
+    return [x.decode("ascii", "replace") for x in fields] if len(fields) > 1 else None
+
+
 def family(root: int) -> list[int]:
     """The process ids of all descendants of `root` that are neither zombies nor stopped, read from /proc."""
     children: dict[int, list[int]] = {}
     for entry in Path("/proc").iterdir():
         if not entry.name.isdigit():
             continue
-        try:
-            fields = (entry / "stat").read_text().rpartition(")")[2].split()
-        except OSError:
-            continue                                        # it ended in this moment
+        fields = stat_fields(entry.name)
+        if fields is None:
+            continue
         if fields[0] not in ("Z", "T", "t", "X"):
             children.setdefault(int(fields[1]), []).append(int(entry.name))
         else:
@@ -54,10 +64,8 @@ def family(root: int) -> list[int]:
 
 
 def state(pid: int) -> str | None:
-    try:
-        return (Path("/proc") / str(pid) / "stat").read_text().rpartition(")")[2].split()[0]
-    except (OSError, IndexError):
-        return None
+    fields = stat_fields(pid)
+    return fields[0] if fields else None
 
 
 def arguments(argv: list[str] | None) -> argparse.Namespace:
@@ -119,7 +127,7 @@ def main(argv: list[str] | None = None) -> int:
                     except (ProcessLookupError, PermissionError):
                         pass
             time.sleep(a.every)
-    except KeyboardInterrupt:
+    except BaseException as error:                          # Ctrl+C, SIGTERM, or a fault of this tool: COMMAND must not run on without it
         for pid in stopped:                                 # first, so that COMMAND can handle its own end
             carry_on(pid)
         stopped.clear()
@@ -129,6 +137,8 @@ def main(argv: list[str] | None = None) -> int:
         except subprocess.TimeoutExpired:
             child.kill()
             child.wait()
+        if not isinstance(error, KeyboardInterrupt):
+            raise
     finally:
         for pid in stopped:
             carry_on(pid)

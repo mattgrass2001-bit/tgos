@@ -532,7 +532,7 @@ def who(pc: Pc) -> tuple[list[int], list[int], bool]:
     kwin, xwayland, wine = [], [], False
     for comm in pc.proc.glob("[0-9]*/comm"):
         try:
-            name = comm.read_text().strip()
+            name = comm.read_text(errors="replace").strip()                     # a name is 15 bytes at most, cut also in the middle of a letter: not always text
         except OSError:
             continue
         if name == "kwin_wayland":
@@ -547,7 +547,7 @@ def names(pc: Pc) -> list[str]:
     out = []
     for comm in pc.proc.glob("[0-9]*/comm"):
         try:
-            out.append(comm.read_text().strip())
+            out.append(comm.read_text(errors="replace").strip())
         except OSError:
             continue
     return out
