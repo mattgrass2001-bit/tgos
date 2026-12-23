@@ -422,11 +422,11 @@ def the_first_week_without_the_internet(v: Pc):
         now = v.out("date +%s")
         # Not to the hour: the lab's installation takes the PC's clock for local time, as it is next to Windows.
         v.r.check(now.isdigit() and abs(int(now) - began - n * 86400) < 43200, f"day {n}: the PC says {v.out('date -u; sed -n 3p /etc/adjtime')}")
-        v.r.check(v.ssh("timeout 10 bash -c '</dev/tcp/1.1.1.1/443'")[0] != 0, f"day {n}: there is no way to the internet")
+        v.r.check(v.ssh("timeout 10 bash -c '</dev/tcp/1.1.1.1/443'")[0] in (1, 124), f"day {n}: there is no way to the internet")
         v.healthy(f"day {n}")
         if n in (1, 7):
             update = v.out("sudo timeout 1200 systemctl start uupd.service; echo exit $?", 1500).splitlines()[-1]
-            failed = v.out("systemctl --failed --plain --no-legend | cut -d' ' -f1 | xargs")
+            failed = v.answer("systemctl --failed --plain --no-legend | cut -d' ' -f1 | xargs")
             v.r.check(update != "exit 124" and set(failed.split()) <= {"uupd.service"}, f"day {n}: the daily update gives up by itself, and nothing else fails with it ({update}; failed: {failed or 'none'})")
             v.out(f"echo \"$USER:{edge.PASSWORD}\" | sudo chpasswd")
             v.r.check(v.ssh(edge.OPENS.format("plasmalogin", "plasma-login-greeter"))[0] == 0, f"day {n}: the login screen is there")
@@ -434,7 +434,7 @@ def the_first_week_without_the_internet(v: Pc):
             v.r.check(len(edge.desktops_of(v, "tgos")) == 1, f"day {n}: the desktop opens")
             time.sleep(60)                                 # a welcome window and messages come a little later
             v.picture(f"without-the-internet-day-{n}")
-            v.r.check(not (failed := v.out("systemctl --user --failed --plain --no-legend | cut -d' ' -f1 | xargs")), f"day {n}: nothing of the person's has failed{': ' + failed if failed else ''}")
+            v.r.check(not (failed := v.answer("systemctl --user --failed --plain --no-legend | cut -d' ' -f1 | xargs")), f"day {n}: nothing of the person's has failed{': ' + failed if failed else ''}")
         v.ssh(f"{'sudo systemctl disable chronyd; ' if n == 7 else ''}sudo systemctl poweroff", 60)         # and not the power button: an open desktop asks a question then
         for _ in range(60):
             if not v.running():

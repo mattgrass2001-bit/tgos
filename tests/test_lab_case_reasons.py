@@ -33,9 +33,11 @@ def test_a_status_that_does_not_work_fails_the_disk_with_read_errors(rc, tmp_pat
     class Pc(Dry):
         def ssh(self, command, timeout=900):
             first = sum(x[0] == "vm-start.sh" for x in self.asked) == 1
-            return (rc, "") if command == "sudo tgos status" and first else super().ssh(command, timeout)
-    said = failed(Pc(tmp_path), "a-disk-with-read-errors")
+            return (rc, "what it said") if command == "sudo tgos status" and first else super().ssh(command, timeout)
+    v = Pc(tmp_path)
+    said = failed(v, "a-disk-with-read-errors")
     assert [f"tgos status with a disk that fails: exit {rc}" in line for line in said] == [True] * (rc != 3), said
+    assert ("what it said" in Path(v.r.file.name).read_text()) == (rc != 3), "4,000 sectors by chance: a failure has to say what it was"
 
 
 @pytest.mark.parametrize("failing, bad", [("MB-2, SB-1, SB-2, K-1, K-10", 0), ("IO-1", 1), ("SB-10", 1)])
