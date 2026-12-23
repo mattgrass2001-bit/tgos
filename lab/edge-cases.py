@@ -2198,7 +2198,7 @@ efi = os.statvfs("/sys/firmware/efi/efivars") if os.path.isdir("/sys/firmware/ef
 print(json.dumps({"kernel.panic": text("/proc/sys/kernel/panic"), "store": text("/sys/module/pstore/parameters/backend"), "allow": text("/run/tgos-crash/allow"),
                   "room": efi.f_bavail * efi.f_bsize if efi else 0, "dumps": files("/sys/firmware/efi/efivars/dump-type*"),
                   "files": files("/var/lib/tgos/problems/system-crash-*") | files("/var/lib/tgos/problems/unclean-end-*"),
-                  "archived by systemd": files("/var/lib/systemd/pstore/*"), "session": text("/var/lib/tgos/crash/session.json"),
+                  "archived by systemd": files("/var/lib/systemd/pstore/*"), "session": text("/var/lib/tgos/crash/session.json"), "notes": files("/var/lib/tgos/crash/*"),
                   "reports": [json.loads(text(p)) for p in sorted(glob.glob("/var/lib/tgos/problems/*.json"))]}))
 """
 HANGS_WHILE_IT_READS = """

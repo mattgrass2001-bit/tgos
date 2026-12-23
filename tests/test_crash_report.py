@@ -86,17 +86,25 @@ class PC:
     def boot(self, boot_id: str):
         (self.root / "proc/sys/kernel/random/boot_id").write_text(boot_id + "\n")
 
-    def before(self, state: str | None = "open", ends: int = 0, armed: bool = True, version: str = "0.1.10"):
-        """What the start before this one left."""
+    def before(self, state: str | None = "open", ends: int = 0, armed: bool = True, version: str = "0.1.10", stopped: float = CRASHED + 1):
+        """What the start before this one left. `stopped`: when its shutdown began, if it did ("stopping")."""
         if state:
             self.session.write_text(json.dumps({"boot_id": OLD, "version": version, "kernel": "7.3.9-ogc1.1.fc45.x86_64", "started": "2026-12-22T20:00:00Z",
-                                                "state": state, "open_ends": ends}))
+                                                "open_ends": ends}))
+        if state == "stopping":
+            note = self.session.with_name(f"stopping-{OLD}")
+            note.touch()
+            os.utime(note, (stopped, stopped))
         if armed:
             (self.root / "var/lib/tgos/crash/armed").write_text(OLD + "\n")
 
     @property
     def session(self) -> Path:
         return self.root / "var/lib/tgos/crash/session.json"
+
+    def noted(self) -> list[str]:
+        """What stands in the folder of the notes, but for `armed`."""
+        return sorted(f.name for f in self.session.parent.iterdir() if f.name != "armed")
 
     def crashed(self, records: dict[str, bytes]):
         self.firmware.update(records)
@@ -163,7 +171,7 @@ def test_three_starts_in_a_row_without_a_shutdown_end_the_restarts(pc, state, en
     pc.before(state, ends)
     assert pc.collect() == 0
     s = json.loads(pc.session.read_text())
-    assert (s["open_ends"], s["state"], s["boot_id"], s["version"]) == (now, "open", NEW, "0.1.11") and s["kernel"] == os.uname().release
+    assert (s["open_ends"], s["boot_id"], s["version"]) == (now, NEW, "0.1.11") and s["kernel"] == os.uname().release and pc.noted() == ["session.json"]
     assert pc.allow == words and not pc.store_on
     assert pc.session.stat().st_mode & 0o777 == 0o600 and (pc.root / "run/tgos-crash/allow").stat().st_mode & 0o777 == 0o644
 
@@ -172,15 +180,33 @@ def test_a_shutdown_ends_the_count(pc, capsys):
     pc.before("open", 2)
     pc.collect()
     assert pc.prog.main(["stop"]) == 0 and capsys.readouterr().out.endswith("noted that a shutdown began\n")
-    s = json.loads(pc.session.read_text())
-    assert s["state"] == "stopping" and s["open_ends"] == 3 and s["stopped"] == "2026-12-22T21:38:54Z"
+    assert json.loads(pc.session.read_text())["open_ends"] == 3 and pc.noted() == ["session.json", f"stopping-{NEW}"]
+    note = pc.session.with_name(f"stopping-{NEW}").stat()
+    assert (note.st_size, note.st_mode & 0o777, note.st_mtime) == (0, 0o600, pc.clock)
+    assert (now := pc.prog.read_session())["state"] == "stopping" and now["stopped"] == "2026-12-22T21:38:54Z"
     pc.boot("33333333-3333-4333-8333-333333333333")
+    pc.collect()
+    assert pc.allow == "yes" and json.loads(pc.session.read_text())["open_ends"] == 0 and pc.noted() == ["session.json"]
+
+
+def test_a_note_about_another_starts_shutdown_ends_no_count(pc):
+    """It was not deleted, or belongs to a start that could not write its session.json."""
+    pc.before("open", 1)
+    pc.session.with_name(f"stopping-{NEW}").touch()
+    pc.collect()
+    assert json.loads(pc.session.read_text())["open_ends"] == 2 and pc.noted() == ["session.json"]
+
+
+@pytest.mark.parametrize("at", [-5e9, 9e11])
+def test_an_impossible_time_of_the_shutdown_harms_nothing(pc, at):
+    pc.before("stopping", 2)
+    pc.mp.setattr(pc.prog.os, "lstat", lambda path: type("Stat", (), {"st_mtime": at}))
     pc.collect()
     assert pc.allow == "yes" and json.loads(pc.session.read_text())["open_ends"] == 0
 
 
-@pytest.mark.parametrize("content", [b"", b"{", b"[]", b'{"state": "open"}', b'{"state": "open", "boot_id": "%s", "open_ends": -1}' % OLD.encode(),
-                                     b'{"state": "open", "boot_id": "%s", "open_ends": true}' % OLD.encode(), b'{"state": 1, "boot_id": "x", "open_ends": 0}', b"[" * 5000, b"\xff\xfe"])
+@pytest.mark.parametrize("content", [b"", b"{", b"[]", b'{"open_ends": 0}', b'{"boot_id": "%s", "open_ends": -1}' % OLD.encode(), b'{"boot_id": "%s"}' % OLD.encode(),
+                                     b'{"boot_id": "%s", "open_ends": true}' % OLD.encode(), b'{"boot_id": "x", "open_ends": 0}', b"[" * 5000, b"\xff\xfe"])
 def test_a_damaged_note_ends_the_restarts_for_this_start(pc, content):
     pc.session.write_bytes(content)
     assert pc.collect() == 0
@@ -225,14 +251,15 @@ def test_a_restart_of_the_system_without_the_kernel_ends_the_automatic_restart(p
     assert "TGOS could not keep a crash report at that time" in said(pc.report("unclean-end")) and pc.allow == "yes"
 
 
-@pytest.mark.parametrize("full", [False, True], ids=["", "on a full disk"])
-def test_an_error_before_a_restart_without_the_kernel_keeps_its_version(pc, full):
+@pytest.mark.parametrize("full, noted", [(False, True), (True, True), (False, False)], ids=["", "on a full disk", "whose shutdown was not noted"])
+def test_an_error_before_a_restart_without_the_kernel_keeps_its_version(pc, full, noted):
     """Seen in QEMU (VIRTUAL): efivarfs does not list a dump that the kernel wrote after the start, so the second run under one kernel looks into the store itself."""
     pc.collect()
     (pc.root / "var/lib/tgos/crash/armed").write_text(NEW + "\n")
     pc.switch(True)                                                              # as tgos-panic-restart-end does
     pc.firmware.update(panic(*NULL, kind="Oops"))
-    pc.prog.main(["stop"])
+    if noted:
+        pc.prog.main(["stop"])
     (pc.root / "etc/os-release").write_text('NAME="TGOS"\nTGOS_VERSION="0.1.12"\n')
     with pc.mp.context() as m:
         if full:
@@ -249,16 +276,16 @@ def test_an_error_before_a_restart_without_the_kernel_keeps_its_version(pc, full
     assert "TGOS could not keep a crash report at that time" in said(pc.report("unclean-end")) and not pc.firmware
 
 
-def test_a_slow_disk_does_not_keep_the_note_about_the_shutdown_from_its_name(pc, capsys):
-    """Seen in QEMU (VIRTUAL): behind 290 MB that were still to be written the note took longer than the unit's time limit."""
+def test_a_slow_disk_does_not_hold_up_the_note_about_the_shutdown(pc, capsys):
+    """Seen in QEMU (VIRTUAL): behind 200 MB that were still to be written btrfs waited with the renaming of a file until the unit's time limit. So nothing is renamed."""
     import threading
     pc.collect()
     synced, slow = [], threading.Event()
     pc.mp.setattr(pc.prog, "PATIENCE", 0.05)
     pc.mp.setattr(pc.prog.os, "fsync", lambda fd: (slow.wait(2), synced.append(fd)))
+    pc.mp.setattr(pc.prog.os, "rename", None)
     assert pc.prog.main(["stop"]) == 0
-    s = json.loads(pc.session.read_text())
-    assert s["state"] == "stopping" and synced == [] and not list(pc.session.parent.glob("*.new"))
+    assert pc.noted() == ["session.json", f"stopping-{NEW}"] and synced == [] and pc.prog.read_session()["state"] == "stopping"
     assert "noted that a shutdown began; the disk is busy" in capsys.readouterr().out
     slow.set()
 
@@ -274,18 +301,21 @@ def test_at_the_start_the_note_waits_for_the_disk_however_long_it_takes(pc):
 
 def test_a_shutdown_on_a_full_disk_does_not_look_like_a_sudden_end(pc):
     def fsync(fd):                                                               # btrfs can find out this late that there is no room
-        if os.readlink(f"/proc/self/fd/{fd}").endswith(".new"):
-            raise OSError(errno.ENOSPC, "No space left on device")
+        raise OSError(errno.ENOSPC, "No space left on device")
     pc.collect()
     pc.mp.setattr(pc.prog.os, "fsync", fsync)
-    assert pc.prog.main(["stop"]) == 0
-    assert not pc.session.exists() and not list(pc.session.parent.glob("*.new"))
+    assert pc.prog.main(["stop"]) == 0 and pc.noted() == []
 
 
 def test_a_note_about_an_earlier_start_is_not_closed_by_this_one(pc):
     pc.before("open")
-    assert pc.prog.main(["stop"]) == 0
-    assert json.loads(pc.session.read_text())["state"] == "open"
+    assert pc.prog.main(["stop"]) == 0 and pc.prog.read_session()["state"] == "open"
+
+
+def test_without_the_id_of_the_start_nothing_is_noted(pc, capsys):
+    pc.before("open")
+    pc.boot("")
+    assert pc.prog.main(["stop"]) == 1 and pc.noted() == ["session.json"] and "this start has no id" in capsys.readouterr().out
 
 
 # --- somebody else's store -------------------------------------------------------------------------------------------------------------------
@@ -382,7 +412,7 @@ def test_eight_errors_and_a_cut_last_one_are_one_report(pc):
 
 
 def test_the_last_of_whole_errors_says_the_reason(pc):
-    pc.before("stopping")
+    pc.before("stopping", stopped=CRASHED + 3600)
     pc.crashed({n: d for n, d in dump("oopses.txt").items() if int(n[-3:]) <= 3})
     pc.collect()
     r = pc.report()
@@ -524,10 +554,9 @@ def test_after_a_hardware_error_nothing_is_said_about_the_restart(pc):
     assert pc.report()["crash"]["last_restart"] and "several times in a row" not in said(pc.report())
 
 
-@pytest.mark.parametrize("stopped, late", [("2026-12-22T21:37:53Z", True), ("2026-12-22T21:37:54Z", True), ("2026-12-22T21:37:55Z", False), ("", False), ("x", False)])
+@pytest.mark.parametrize("stopped, late", [(CRASHED - 1, True), (CRASHED, True), (CRASHED + 0.9, True), (CRASHED + 1, False)])
 def test_an_error_during_the_shutdown_is_not_called_harmless(pc, stopped, late):
-    pc.before("stopping")
-    pc.session.write_text(json.dumps({**json.loads(pc.session.read_text()), "stopped": stopped}))
+    pc.before("stopping", stopped=stopped)
     pc.crashed(panic(*NULL, kind="Oops"))
     pc.collect()
     r = pc.report()
@@ -828,7 +857,7 @@ def test_an_old_report_goes_also_where_there_are_few(pc):
 
 def test_a_pc_that_is_switched_off_at_the_wall_every_day_keeps_ten_notes(pc):
     for day in range(1, 14):
-        pc.session.write_text(json.dumps({"boot_id": OLD, "started": f"2026-12-{day:02d}T20:00:00Z", "state": "open", "open_ends": 0}))
+        pc.session.write_text(json.dumps({"boot_id": OLD, "started": f"2026-12-{day:02d}T20:00:00Z", "open_ends": 0}))
         pc.collect()
     assert [f for f in pc.files() if f.endswith(".json")] == [f"unclean-end-202612{d:02d}T200000Z.json" for d in range(4, 14)]
 

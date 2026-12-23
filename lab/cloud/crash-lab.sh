@@ -77,8 +77,8 @@ if [[ ${1:-} == hang ]]; then
 fi
 if [[ ${1:-} == late ]]; then
   sleep 5                                                   # the emulated processor needs 2 s for the note
-  [[ $name == busy ]] && sleep 12                           # and with a busy disk up to 15 s, the unit's limit
-  say "start $n: shutdown, kernel.panic=$(cat /proc/sys/kernel/panic) store=$(cat /sys/module/pstore/parameters/backend) $(cat /var/lib/tgos/crash/session.json)"
+  [[ $name == busy ]] && sleep 5                            # and waits 5 s for a busy disk
+  say "start $n: shutdown, kernel.panic=$(cat /proc/sys/kernel/panic) store=$(cat /sys/module/pstore/parameters/backend) $(cat /var/lib/tgos/crash/session.json) $(cd /var/lib/tgos/crash; echo stopping-*)"
   [[ $name == shutdown && $n == 1 ]] && crash
   exit 0
 fi
@@ -131,7 +131,7 @@ armed="allow='yes' kernel.panic=10 store=efi_pstore" off="kernel.panic=0 store=\
     [[ $(grep -ac 'tgos-crash-report: saved system-crash-' "$case.log") == 3 ]] && echo "ok: three reports" || echo "FAILED: not three reports"
     must "start 5, after a normal restart: armed again" "start 5: $armed" ;;
   shutdown)
-    must "the panic came while a service stopped, when kernel.panic was 0 again" 'start 1: shutdown, kernel.panic=0 .*"state": "stopping"'; must "the panic" 'start 1: panic'
+    must "the panic came while a service stopped, when kernel.panic was 0 again" 'start 1: shutdown, kernel.panic=0 .* stopping-[0-9a-f]'; must "the panic" 'start 1: panic'
     must "the next start calls it that" '"title": "This PC crashed while it was shutting down"'; must "without a notice" '"notice": false'; must "and is armed" "start 2: $armed" ;;
   full)
     must "the disk was full" 'start 1: /dev/vda .* 100%'; must "start 2 keeps the dump in the firmware" "start 2: allow='no: disk' $off"
@@ -140,9 +140,9 @@ armed="allow='yes' kernel.panic=10 store=efi_pstore" off="kernel.panic=0 store=\
     must "with a notice" '"notice": true'; must "and is armed" "start 3: $armed" ;;
   busy)
     must "much was still to be written" 'start 1: Dirty: +[0-9]{6}'; must "the note did not wait for all of it" 'noted that a shutdown began; the disk is busy'
-    must "the shutdown was noted" 'start 1: shutdown, .*"state": "stopping"'; must "the next start is armed" "start 2: $armed"; never "and has no report" '"format": "tgos-problem' ;;
+    must "the shutdown was noted" 'start 1: shutdown, .* stopping-[0-9a-f]'; must "the next start is armed" "start 2: $armed"; never "and has no report" '"format": "tgos-problem' ;;
   hang)
-    must "the collector hung" 'start 1: the collector hangs'; must "nothing was armed" "start 1: allow='no: the crash of an earlier start could not be read' $off"; must "the shutdown was noted" 'start 1: shutdown, .*"state": "stopping"'
+    must "the collector hung" 'start 1: the collector hangs'; must "nothing was armed" "start 1: allow='no: the crash of an earlier start could not be read' $off"; must "the shutdown was noted" 'start 1: shutdown, .* stopping-[0-9a-f]'
     must "the next start is armed" "start 2: $armed"; never "and has no report" '"format": "tgos-problem' ;;
   soft)
     must "start 2 has the report" '"title": "This PC crashed and had to restart"'; must "and is armed" "start 2: $armed"

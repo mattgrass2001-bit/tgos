@@ -38,7 +38,7 @@ KEEP, KEEP_DAYS = 10, 90             # reports of each kind that stay
 MAX_ENDS = 3                         # starts without a shutdown in a row, after which the PC no longer restarts by itself
 MAX_FILES, MAX_FILE, MAX_ALL = 256, 64 * 1024, 1024 * 1024     # what is read of the store: a crash is 7 to 9 records of about 2 KB (E-520)
 MAX_LINE, MAX_TEXT = 1100, 400       # characters of a line (1024 of the kernel's own, its level and its time), lines of the text
-PATIENCE = 5.0                       # seconds that the note about a shutdown waits for the disk before it gets its name
+PATIENCE = 5.0                       # seconds that a shutdown waits until the note about it is on the disk
 GUID = "cfc8fc79-be2e-4ddc-97f0-9f98bfe298a0"                  # the kernel's own for its crash variables (LINUX_EFI_CRASH_GUID)
 UNFINISHED = "no: the crash of an earlier start could not be read"
 OTHER_STORE = "no: other store"      # tgos-panic-restart-end knows these words: somebody else's setup, which TGOS does not touch
@@ -72,11 +72,8 @@ def text_of(path: str, limit: int = 1024 * 1024) -> str:
         return ""
 
 
-def on_the_disk(fd: int, patience: float | None) -> bool:
-    """Wait until a file is on the disk, but not longer than `patience` seconds. A disk with much still to write lets this one wait behind all of it."""
-    if patience is None:
-        os.fsync(fd)
-        return True
+def on_the_disk(fd: int) -> bool:
+    """Wait until a file is on the disk, but not longer than PATIENCE. A disk with much still to write lets this one wait behind all of it."""
     failed: list[OSError] = []
 
     def wait():
@@ -86,16 +83,14 @@ def on_the_disk(fd: int, patience: float | None) -> bool:
             failed.append(exc)
     waiter = threading.Thread(target=wait, daemon=True)
     waiter.start()
-    waiter.join(patience)
+    waiter.join(PATIENCE)
     if failed:
         raise failed[0]
     return not waiter.is_alive()
 
 
-def put(path: Path, data: bytes, mode: int, group: str = "", patience: float | None = None) -> bool:
-    """Write a whole file so that it is on the disk, under its name, when this returns. The mode is set here: the unit's UMask= is 0077. With `patience`
-    the name does not wait longer than that, and False says so: if the unit's time limit then ends this program, the file is there all the same, and the end
-    of /var writes it."""
+def put(path: Path, data: bytes, mode: int, group: str = "") -> None:
+    """Write a whole file so that it is on the disk, under its name, when this returns. The mode is set here: the unit's UMask= is 0077."""
     new = path.with_name(f"{path.name}.new")
     fd = os.open(new, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)
     try:
@@ -108,16 +103,13 @@ def put(path: Path, data: bytes, mode: int, group: str = "", patience: float | N
                 except (KeyError, OSError):
                     mode &= ~0o070                            # no such group: root's only
             os.fchmod(f.fileno(), mode)
-            done = on_the_disk(f.fileno(), patience)
+            os.fsync(f.fileno())
             os.rename(new, path)
-        if not done:
-            return False
         folder = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)
         try:
             os.fsync(folder)
         finally:
             os.close(folder)
-        return True
     except OSError:
         new.unlink(missing_ok=True)
         raise
@@ -135,8 +127,24 @@ def session_file() -> Path:
     return at("/var/lib/tgos/crash/session.json")
 
 
+def shutdown_note(boot_id: str) -> Path:
+    """The note that a start's shutdown began: an empty file. Its name says which start, its time says when. Not a new version of session.json: behind a
+    download that a slow disk still writes, btrfs let that one wait for its name until the unit's time limit ended the program (seen in QEMU, VIRTUAL)."""
+    return at("/var/lib/tgos/crash") / f"stopping-{boot_id}"
+
+
+def forget_shutdowns() -> None:
+    """They are about older starts, so nothing waits until this is on the disk."""
+    try:
+        for note in at("/var/lib/tgos/crash").glob("stopping-*"):
+            note.unlink(missing_ok=True)
+    except OSError as exc:
+        print(f"tgos-crash-report: the note about the last shutdown could not be deleted: {exc}", flush=True)
+
+
 def read_session() -> dict:
-    """What the start before this one left: {} if there was none (a new installation), Damaged if it cannot be read as TGOS wrote it."""
+    """What the start before this one left: {} if there was none (a new installation), Damaged if it cannot be read as TGOS wrote it.
+    `state` is "stopping" if its shutdown began, else "open"."""
     try:
         with open(session_file(), "rb") as f:
             data = json.loads(f.read(4096))
@@ -144,8 +152,13 @@ def read_session() -> dict:
         return {}
     except (OSError, ValueError, RecursionError) as exc:
         raise Damaged(str(exc)) from None
-    if not isinstance(data, dict) or data.get("state") not in ("open", "stopping") or not BOOT_ID.fullmatch(str(data.get("boot_id"))):
+    if not isinstance(data, dict) or not BOOT_ID.fullmatch(str(data.get("boot_id"))):
         raise Damaged("it is not a record of a start")
+    try:
+        data["stopped"] = utc(min(max(os.lstat(shutdown_note(data["boot_id"])).st_mtime, 0), 4102444800))     # 1970 to 2100
+        data["state"] = "stopping"
+    except OSError:
+        data["stopped"], data["state"] = "", "open"
     ends = data.get("open_ends")
     if type(ends) is not int or not 0 <= ends < 10 ** 6:
         raise Damaged("it has no count")
@@ -695,14 +708,14 @@ def collect() -> int:
     if again and watched:                                    # an error that the kernel survived: it goes on running, so that was no sudden end
         crashed = {**before, "state": "stopping"}
     dump = waiting() or again and watched                    # efivarfs does not list what the kernel wrote after the start
-    mine = {"boot_id": boot, "version": version_here(), "kernel": os.uname().release, "started": utc(now),
-            "state": "open", "open_ends": ends}
+    mine = {"boot_id": boot, "version": version_here(), "kernel": os.uname().release, "started": utc(now), "open_ends": ends}
     try:
         put(session_file(), json.dumps(mine).encode(), 0o600)
     except OSError as exc:                                   # without this note the starts cannot be counted, so nothing may restart by itself
         print(f"tgos-crash-report: this start cannot be noted: {exc}", flush=True)
         answer("no: disk")
         return 1
+    forget_shutdowns()
     if somebody_elses():
         answer(OTHER_STORE)
         return 0
@@ -743,18 +756,22 @@ def collect() -> int:
 
 def stop() -> int:
     """The shutdown has begun: this start did not end in a crash or a power cut."""
-    try:
-        now = read_session()
-    except Damaged as exc:
-        print(f"tgos-crash-report: {exc}", flush=True)
+    boot = text_of("/proc/sys/kernel/random/boot_id", 100)
+    if not BOOT_ID.fullmatch(boot):
+        print("tgos-crash-report: the shutdown could not be noted: this start has no id", flush=True)
         return 1
-    if now.get("boot_id") != text_of("/proc/sys/kernel/random/boot_id", 100):
-        return 0                                             # the note could not be written at this start; it is still about an earlier one
+    note, now = shutdown_note(boot), time.time()
     try:
-        done = put(session_file(), json.dumps({**now, "state": "stopping", "stopped": utc(time.time())}).encode(), 0o600, patience=PATIENCE)
+        fd = os.open(note, os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)
+        try:
+            os.utime(fd, (now, now))
+            done = on_the_disk(fd)
+        finally:
+            os.close(fd)
         print("tgos-crash-report: noted that a shutdown began" + ("" if done else "; the disk is busy and writes the note later"), flush=True)
-    except OSError as exc:                                   # a full disk: without the note the next start counts nothing and reports no sudden end
+    except OSError as exc:                                   # a full disk: without session.json the next start counts nothing and reports no sudden end
         print(f"tgos-crash-report: the shutdown could not be noted ({exc}); the note about this start is deleted", flush=True)
+        note.unlink(missing_ok=True)
         session_file().unlink(missing_ok=True)
     return 0
 
