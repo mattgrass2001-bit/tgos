@@ -8,11 +8,13 @@ systemctl --version | head -1
 is() { # WHAT WANTED UNIT PROPERTY
     local got; got=$($S show -P "$4" "$3"); if [ "$got" = "$2" ]; then echo "ok      $1: $4 of $3 is $got"; else echo "FAILED  $1: $4 of $3 is $got, not $2"; bad=1; fi; }
 room() { is "$1" "$2" tgos-game-memory.service ActiveState; }
-game() { $R --scope --unit="app-steam-app570-$1.scope" sleep "$2"; }
+game() { $R --scope --unit="app-steam-app570-$1.scope" choom -n 200 -- sleep "$2"; }
 $R --unit=app-steam@autostart.service sleep 900; sleep 1
-is "Steam" 100 app-steam@autostart.service OOMScoreAdjust; is "Steam" continue app-steam@autostart.service OOMPolicy; room "Steam, no game" inactive
-B='app-bazzite\x2dsteam\x2dbpm@7f.service'; $R --unit="$B" sleep 900; sleep 1; is "Steam in Big Picture" 100 "$B" OOMScoreAdjust; is "Steam in Big Picture" continue "$B" OOMPolicy
-game 1 22 & sleep 2; room "2 s in a game" active; is "a game" continue app-steam-app570-1.scope OOMPolicy
+is "Steam" continue app-steam@autostart.service OOMPolicy; room "Steam, no game" inactive
+B='app-bazzite\x2dsteam\x2dbpm@7f.service'; $R --unit="$B" sleep 900; sleep 1; is "Steam in Big Picture" continue "$B" OOMPolicy
+for u in kwin_wayland plasmashell; do is "KDE" 100 plasma-$u.service OOMScoreAdjust; done
+game 1 22 & sleep 2; room "2 s in a game" active; n=$(cat /proc/$(pgrep -f '^sleep 22$')/oom_score_adj); [ "$n" = 100 ] && echo "ok      its process has the score $n, after 200" || { echo "FAILED  its process has the score $n"; bad=1; }
+ is "a game" continue app-steam-app570-1.scope OOMPolicy
 echo "        $($S show -p MemoryCurrent,CPUUsageNSec,TasksCurrent tgos-game-memory.service | xargs); it runs as: $(tr '\0' ' ' </proc/$($S show -P MainPID tgos-game-memory.service)/cmdline)"
 sleep 16; room "18 s in a game" active; sleep 3; game 2 12 & sleep 8; room "in the next game, started at once" active; sleep 16
 room "16 s after it" inactive; is "16 s after it" success tgos-game-memory.service Result;

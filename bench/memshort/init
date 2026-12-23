@@ -4,7 +4,7 @@
 mount -t proc p /proc; mount -t sysfs s /sys; mount -t devtmpfs d /dev
 mount -t cgroup2 -o memory_recursiveprot c /sys/fs/cgroup
 echo 1 >/proc/sys/kernel/printk
-for word in $(cat /proc/cmdline); do case $word in t_*=*) eval "${word%%=*}='${word#*=}'" ;; esac; done
+for word in $(sed 's/.*memshort=\([^ ]*\).*/\1/' /proc/cmdline | tr / ' '); do eval "${word%%=*}='${word#*=}'"; done
 t_game=$(echo "$t_game" | tr , ' '); t_desk=$(echo "$t_desk" | tr , ' '); t_hog=$(echo "$t_hog" | tr , ' ')
 t_game_more=$(echo "$t_game_more" | tr , ' '); t_web=$(echo "$t_web" | tr , ' '); t_web_more=$(echo "$t_web_more" | tr , ' ')
 insmod /zstd.ko; insmod /lz4hc_compress.ko; insmod /zram.ko
@@ -22,12 +22,15 @@ room() { [ "$2" = 0 ] || echo "$2M" >"$H/$1"; }                       # a limit 
 room memory.high "$t_hog_high"; room memory.max "$t_hog_max"; room memory.swap.max "$t_hog_swap"
 low() { [ "$2" = 0 ] || echo "$2M" >"$1/memory.low"; }
 low $C/user "$t_low_user"; low $S "$t_low_session"; low $A "$t_low_app"; low $G "$t_low_game"; low $I "$t_low_other"; low $H "$t_low_other"
-in_() { g=$1; shift; sh -c 'echo $$ >"$0/cgroup.procs"; exec "$@"' "$g" "$@"; }
-in_ $C/machine/vm frames vm 1 900 0 0 "$t_vm" - >/run/vm 2>&1 &
-in_ $I frames idle 1 900 0 0 "$t_idle" - >/run/idle 2>&1 &
-in_ $S/desk frames desk 60 900 $t_desk /dev/vdb >/run/desk 2>&1 &
-[ "$t_web" = "0 0 0" ] || in_ $W frames browser 60 900 $t_web - $t_web_more >/run/web 2>&1 &
-in_ $G frames game 60 900 $t_game /dev/vda $t_game_more >/run/game 2>&1 &
+# Each stand-in with the score that its original has for the kernel's choice: a person's programs 200, with TGOS's settings the desktop 100 and, from tgos-game-memory, the game.
+in_() { g=$1; n=$2; shift 2; sh -c 'echo $$ >"$0/cgroup.procs"; echo "$1" >/proc/self/oom_score_adj; shift; exec "$@"' "$g" "$n" "$@"; }
+desk=200; [ "$t_program" = tgos ] && desk=100
+[ "$t_driver" = 0 ] || { echo $((t_driver / 2)) >/proc/sys/vm/nr_hugepages; echo "driver: $(($(cat /proc/sys/vm/nr_hugepages) * 2)) MiB"; }
+in_ $C/machine/vm 0 frames vm 1 900 0 0 "$t_vm" - >/run/vm 2>&1 &
+in_ $I 200 frames idle 1 900 0 0 "$t_idle" - >/run/idle 2>&1 &
+in_ $S/desk $desk frames desk 60 900 $t_desk /dev/vdb >/run/desk 2>&1 &
+[ "$t_web" = "0 0 0" ] || in_ $W 200 frames browser 60 900 $t_web - $t_web_more >/run/web 2>&1 &
+in_ $G 200 env BUSY_MS=$t_busy frames game 60 900 $t_game /dev/vda $t_game_more >/run/game 2>&1 &
 until grep -q ready /run/game && { [ "$t_web" = "0 0 0" ] || grep -q ready /run/web; } && grep -q ready /run/desk && grep -q ready /run/vm && grep -q ready /run/idle; do sleep 0.2; done; sleep 5
 mb() { echo $(($(cat "$1") >> 20)); }
 sample() { echo "$(cut -d' ' -f1 /proc/uptime) $(awk '/^(MemAvailable|SwapFree|Cached):/ {printf "%s%d ", $1, $2/1024}' /proc/meminfo)$(for n in game:$G desk:$S/desk idle:$I web:$W hog:$H; do g=${n#*:}; printf '%s:%s+%s ' "${n%%:*}" "$(mb $g/memory.current)" "$(mb $g/memory.swap.current)"; done)full:$(sed -n 's/^full avg10=\([^ ]*\).*/\1/p' /proc/pressure/memory)"; }
@@ -39,12 +42,15 @@ g = {"__name__": "tried"}; exec(compile(open("/limits-3").read(), "/limits-3", "
 g["Room"].keep = lambda self, games: 0 * keep(self, games)
 g["on"]()
 PY
+  sed -i "s/^IDLE = 300 /IDLE = $t_idle_after /" /tgos
   if [ "$t_program" = limits-3-nofiles ]; then set -- /run/nofiles.py; else set -- "/$t_program" on; fi
-  RUNTIME_DIRECTORY=/run/note in_ $U python3 -I -u "$@" >/run/program.txt 2>&1 & sleep 3
+  RUNTIME_DIRECTORY=/run/note in_ $U 200 python3 -I -u "$@" >/run/program.txt 2>&1 & sleep 3
 fi
+[ "$t_focus" = 0 ] || while sleep 3; do echo max >$G/memory.swap.max; done &
 sample
+echo "scores: game $(cat /proc/$(head -n 1 $G/cgroup.procs)/oom_score_adj), desktop $(cat /proc/$(head -n 1 $S/desk/cgroup.procs)/oom_score_adj)"
 echo "hog starts $(cut -d' ' -f1 /proc/uptime)"
-in_ $H hog $t_hog >/run/hog 2>&1 & P=$!
+in_ $H 200 hog $t_hog >/run/hog 2>&1 & P=$!
 end=$(($(date +%s) + t_seconds))
 stalled=0      # systemd-oomd's rule for a slice or an app: all of it stands still for 80 % of the time, 20 s long
 while kill -0 $P 2>/dev/null && [ "$(date +%s)" -lt $end ]; do

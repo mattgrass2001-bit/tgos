@@ -154,7 +154,10 @@ class Dry(ec.Edge):
 
     programs = {"xwininfo -root -tree": '0x20000a "Sign in to Steam": ("steamwebhelper" "steam")', "pgrep -c steamwebhelper": "7",
                 "cat $HOME/lab-prefix/drive_c/said.txt": "Microsoft Windows 10.0.19045", "podman run --rm quay.io/podman/hello": "!... Hello Podman World ...!",
-                "CPUWeight=300; sleep 4; cat": "0\n", "for n in $(seq 400); do": "100.1 free 5000 swap 6000 game 0\nend 200.2 most 0",
+                "pgrep -u tgos -x plasmashell; pgrep": "1200\n1100\n0", "| xargs echo scores:": "scores: 100 200 100 100",
+                "systemctl --user show -P CPUWeight app-steam-app236390-4711.scope": "240\n0", "tail -n +1 ~/lab-short/*.txt": '{"name": "game", "longest_ms": 34, "lost_s": 0.1}',
+                "grep -oE 'Killed process": "Killed process 4711 (python3)", "| xargs echo memory:": "memory: current 5 high max swap.max 0 swap.current 0 current 9 high max swap.max max swap.current 7",
+                "-u systemd-suspend.service | tail": "now 0\ntgos-game-memory: for the sleep, app-steam-app236390-4711.scope may go into the swap",
                 "for u in app-steam-app236390-4711.scope ": "active\nactive\ninactive",
                 "for i in $(seq 25); do systemctl --user is-active -q tgos-game-memory.service": "inactive success\na game runs"}
 
@@ -167,6 +170,10 @@ class Dry(ec.Edge):
     def ssh(self, command, timeout=900):
         """A healthy PC: an update that is asked for is loaded, but on a full disk."""
         self.asked.append(("ssh", command))
+        if "mask tgos-game-memory.service" in command:
+            self.old_settings = "unmask" not in command
+        if "for n in $(seq 400); do" in command:
+            return 0, "100.1 free 5000 swap 6000 game 0\nend 200.2 most " + ("700" if self.old_settings else "0")
         for ask, answer in self.programs.items():
             if ask in command:
                 return answer if isinstance(answer, tuple) else (0, answer)
@@ -295,7 +302,7 @@ class Dry(ec.Edge):
                 return 0, str(answer)
         return (3 if "tgos status" in command else 0), "1"
 
-    clock, again, awake, efi_full = 0.0, "", True, False
+    clock, again, awake, efi_full, old_settings = 0.0, "", True, False, False
 
     def start(self, extra="", wait=True, sb="on", **env):
         super().start(extra, wait, sb, **env)
@@ -396,6 +403,10 @@ class Idle(Dry):
             return 0, ""
         if command.startswith("df --output=avail -B1M /boot/efi") or command == "systemctl show -P Result bootloader-update.service":
             return 0, "exit-code"                                                      # bootupd ran, and failed
+        if "for n in $(seq 400); do" in command:                                      # the program that takes the memory ended at once
+            return 0, "end 200.2 most 0"
+        if "tail -n +1 ~/lab-short/*.txt" in command or "grep -oE 'Killed process" in command or "for i in $(seq 25); do systemctl --user is-active" in command:
+            return 0, "inactive success"[:16 * ("seq 25" in command)]
         rc, text = super().ssh(command, timeout)
         if command == "systemctl show -P SubState lab-flatpak":
             return 0, "exited"
@@ -445,18 +456,40 @@ class Idle(Dry):
     ("a-device-after-the-check", ["one more PCI device: none"]),
     ("a-disk-with-read-errors", ["the kernel saw read errors: 0"]), ("a-usb-hub-goes", ["all four are gone"]), ("another-language", ["the system's language: 0"]),
     ("two-controllers-with-the-same-ids", ["only one of the two reports the button"]), ("the-dashboard-ends", ["the dashboard has ended"]),
-    ("general-mode-chosen-and-taken-back", ["General mode is chosen"]), ("a-firmware-update-that-loses-the-settings", ["Secure Boot is named"]), ("the-worst-possible-tuesday", ["while the update came"])])
+    ("general-mode-chosen-and-taken-back", ["General mode is chosen"]), ("a-firmware-update-that-loses-the-settings", ["Secure Boot is named"]), ("the-worst-possible-tuesday", ["while the update came"]),
+    ("a-program-takes-all-the-memory", ["the memory ran out, and 0 MiB of the game", "the kernel ended the program that took the memory", "the longest frame of the game took None ms", "for the sleep the game may",
+                                        "round 1, shipped: the unit ran"])])
 def test_a_case_that_did_not_happen_does_not_pass(name, words, tmp_path, monkeypatch):
     """Second review of D-176, 6: a check of the end alone is content when nothing was cut off, chosen, filled or put to sleep."""
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
     monkeypatch.setattr(ec, "disk", lambda v, name, size: tmp_path / name)                 # no qemu-img needed
     monkeypatch.setattr(ec, "run", lambda *a, **kw: subprocess.CompletedProcess(a, 0, ""))                    # and no virt-fw-vars
+    monkeypatch.setattr(ec, "compiled", lambda name: b"a program")
     (tmp_path / "stick").write_text("")
     v = Idle(tmp_path)
     ec.CASES[name][0](v)
     failed = [line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED")]
     for w in words:
         assert any(w in line for line in failed), failed
+
+
+@pytest.mark.parametrize("asked, answer, said", [
+    ("tail -n +1 ~/lab-short/*.txt", '{"name": "game", "longest_ms": 38000, "lost_s": 150}', "took 38000 ms"),
+    ("for i in $(seq 25); do systemctl --user is-active", "inactive success", "the unit ran"),
+    ("pgrep -u tgos -x plasmashell; pgrep", "0", "the desktop is the same"),
+    ("| xargs echo scores:", "scores: 100 200 200 200", "not the kernel's first choice"),
+    ("grep -oE 'Killed process", "Killed process 9 (kwin_wayland)\nKilled process 4711 (python3)", "and only that"),
+    ("systemctl --user show -P CPUWeight app-steam", "240\nmax", "the setting is there again"),
+    ("| xargs echo memory:", "memory: current 5 high max swap.max 0 swap.current 3000000000 current 9 high max swap.max max swap.current 7", "nothing of the game went into the swap"),
+    ("-u systemd-suspend.service | tail", "now max\nfor the sleep, app-steam-app236390-4711.scope may go into the swap", "for the sleep the game may")])
+def test_the_case_of_a_memory_shortage_notices_each_fault(asked, answer, said, tmp_path, monkeypatch):
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None); monkeypatch.setattr(ec, "compiled", lambda name: b"a program")
+    v = Dry(tmp_path)
+    assert [ask for ask in v.programs if asked in ask or ask in asked], "the dry PC has no answer for this"
+    v.programs = {asked: answer} | {k: x for k, x in v.programs.items() if k != asked}
+    ec.CASES["a-program-takes-all-the-memory"][0](v)
+    failed = [line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED")]
+    assert failed and all(said in line for line in failed), failed
 
 
 def test_a_vm_of_the_installer_has_all_that_a_restart_needs():

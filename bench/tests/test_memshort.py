@@ -1,0 +1,72 @@
+"""bench/memshort/run.py: what it makes of a run's output, and what it hands to the VM. The measurements themselves need a VM (evidence/fixes/memory-shortage/README.md)."""
+import importlib.util
+import re
+import subprocess
+from pathlib import Path
+
+import pytest
+
+HERE = Path(__file__).resolve().parents[1] / "memshort"
+spec = importlib.util.spec_from_file_location("memshort", HERE / "run.py")
+m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+
+KILL = "[   45.052651] oom-kill:constraint=CONSTRAINT_NONE,nodemask=(null),cpuset=/,mems_allowed=0,global_oom,task_memcg=/user/app.slice/app-{0}-1.scope,task=frames,pid=305,uid=0\n"
+GAME = '{"name": "game", "start": 5.1, "seconds": 90.0, "frames": 5000, "over_50ms": 1, "longest_ms": 73, "longest_at_s": 40.0, "lost_s": 0.07}\n'
+RUN = ("20.0 MemAvailable:5000 Cached:27 SwapFree:4095 game:900+0 desk:245+0 hog:0+0 full:0.00\nhog starts 21.0\n40.0 MemAvailable:90 Cached:27 SwapFree:2000 game:700+200 desk:245+0 hog:5+0 full:0.00\n"
+       "44.0 MemAvailable:80 Cached:27 SwapFree:60 game:600+300 desk:245+0 hog:5+0 full:0.00\nhog gone 46.0\n{0}{1}{2}END\n[   90.0] reboot: Power down\n")
+SAID = "program: a game runs: it stays out of the swap while it needs 4000 MiB at most\n"
+
+
+def judged(program="", numbers=GAME, kill=KILL.format("hog"), setting="tgos", run=RUN):
+    return m.judge(run.replace("{0}", program).replace("{1}", numbers).replace("{2}", kill), setting)
+
+
+def test_an_ordinary_run():
+    r = judged(SAID)
+    assert r == {"game_longest_ms": 73, "game_lost_s": 0.07, "game_late": 1, "killed": ["hog"], "hog": "killed", "short_s": 6.0, "game_swapped_mib": 300, "swap_free_mib": [60], "let_go": [],
+                 "program_ok": True, "complete": True}
+    assert judged(SAID + "program: the games need 5000 MiB, and only 4000 MiB can stay out of the swap: they may go there\n")["let_go"] == ["too large"]
+    assert judged(SAID + "program: app-steam-app1-1.scope is only left open: it may go into the swap while it does nothing\n")["let_go"] == ["left open"]
+
+
+@pytest.mark.parametrize("change", [
+    dict(program=""), dict(program=SAID + "program: Traceback (most recent call last):\n"), dict(program=SAID + "program: app-steam-app1-1.scope is not kept out of the swap: [Errno 13]\n"),
+    dict(program=SAID, numbers=""), dict(program=SAID, kill=""), dict(program=SAID, run=RUN.replace("END", ""))],
+    ids=["the program said nothing", "it ended with an error", "it could not write", "no numbers from the game", "the hog ended by itself", "the VM stopped"])
+def test_a_run_that_shows_nothing_is_not_complete(change):
+    assert judged(**change)["complete"] is False
+
+
+def test_the_group_and_not_the_programs_name_says_who_was_ended():
+    """All stand-ins are the same program. A game that was ended has no numbers, and that is a result."""
+    r = judged(SAID, numbers="", kill=KILL.format("steam-app1").replace("-1.scope", ".scope") + KILL.format("idle"))
+    assert (r["killed"], r["hog"], r["complete"]) == (["game", "idle"], "ended by itself", False)
+    r = judged(SAID, numbers="", kill=KILL.format("steam-app1"), run=RUN.replace("hog gone", "hog stays"))
+    assert (r["killed"], r["hog"], r["complete"]) == (["game"], "stays", True)
+    assert judged(SAID, kill=KILL.format("hog").replace("app.slice/app-hog-1.scope", "session/desk"))["killed"] == ["desk"]
+
+
+def test_a_setting_without_the_program_needs_no_word_of_it():
+    assert judged(setting="as-it-is")["complete"] and judged(setting="noswap")["program_ok"]
+
+
+@pytest.mark.parametrize("scenario", m.SCENARIOS)
+def test_the_vm_reads_every_word_that_it_gets(scenario):
+    """The kernel takes 32 words that it does not know, so all of them are one. bench/memshort/init takes it apart."""
+    word = m.words(scenario, "tgos", 8192, 100)
+    assert " " not in word and '"' not in word and len(word) < 1500
+    init = (HERE / "init").read_text()
+    line = next(x for x in init.splitlines() if "memshort=" in x).replace("/proc/cmdline", "/dev/stdin")
+    used = sorted(set(re.findall(r"\$\{?(t_\w+)", init)))
+    out = subprocess.run(["sh", "-uc", line + "\n" + "\n".join(f'echo "{n}=${n}"' for n in used)], input=f"console=ttyS0 quiet lsm= {word}\n", capture_output=True, text=True, check=True).stdout
+    got = dict(x.split("=", 1) for x in out.split())
+    assert got == {k: v for k, v in (x.split("=", 1) for x in word.removeprefix("memshort=").split("/")) if k in used} and "t_game" in got
+
+
+def test_the_table_of_the_evidence_marks_what_it_leaves_out(tmp_path):
+    table = Path(__file__).resolve().parents[2] / "evidence/fixes/memory-shortage/table.py"
+    rows = ['{"scenario": "pc", "setting": "tgos", "round": 1, "game_longest_ms": 34, "game_lost_s": 0.1, "desk_longest_ms": 9, "killed": ["hog"], "game_swapped_mib": 0, "complete": true}',
+            '{"scenario": "pc", "setting": "tgos", "round": 2, "game_longest_ms": 9999, "game_lost_s": 77, "desk_longest_ms": 9, "killed": [], "game_swapped_mib": 5, "complete": false}']
+    (tmp_path / "x.jsonl").write_text("\n".join(rows))
+    out = subprocess.run(["python3", "-I", table, tmp_path / "x.jsonl"], capture_output=True, text=True, check=True).stdout
+    assert "`pc.tgos` | 1 (and 1 that shows nothing) | 34 / 34 / 34 | 0.1 / 0.1 / 0.1 | 0 |" in out and "9999" not in out

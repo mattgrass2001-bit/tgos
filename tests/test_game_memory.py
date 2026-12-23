@@ -9,6 +9,7 @@ import importlib.machinery
 import importlib.util
 import re
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -16,29 +17,53 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 UNITS = ROOT / "image/files/usr/lib/systemd/user"
 PROGRAM = ROOT / "image/files/usr/libexec/tgos/tgos-game-memory"
+SLEEP = ROOT / "image/files/usr/lib/systemd/system-sleep/tgos-game-memory"
 APPS = "user.slice/user-1000.slice/user@1000.service/app.slice"
 GIB, MIB = 1 << 30, 1 << 20
 GAME, OTHER, BROWSER = "app-steam-app236390-4711.scope", "app-steam-app570-12.scope", "app-org.mozilla.firefox@1f.service"
 
 
 class Pc:
-    """32 GiB of memory, and control groups that only keep what is written."""
+    """32 GiB of memory, 2 of them the kernel's and the driver's, so that 23.6 GiB can stay out of the swap. The control groups only keep what is written; a game at work uses processor time."""
 
     def __init__(self, tmp, m):
-        self.m, self.apps, self.clock, self.rounds = m, tmp / APPS, 0.0, []
-        self.apps.mkdir(parents=True)
+        self.m, self.apps, self.proc, self.clock, self.rounds, self.sleeps, self.each, self.work = m, tmp / APPS, tmp / "proc", 86400.0, [], 0, None, {}
+        self.apps.mkdir(parents=True); (self.proc / "self").mkdir(parents=True)
         for name in ("cgroup.procs", "memory.swap.max"):                                                                          # app.slice has files of its own
             (self.apps / name).write_text("max\n")
         self.group("tgos-game-memory.service", 12 * MIB)
-        (tmp / "own").write_text(f"1:name=systemd:/x\n0::/{APPS}/tgos-game-memory.service\n")
-        (tmp / "meminfo").write_text(f"MemTotal:       {32 << 20} kB\nMemFree:  5 kB\nHugePages_Total:       0\n")
+        (self.proc / "self/cgroup").write_text(f"1:name=systemd:/x\n0::/{APPS}/tgos-game-memory.service\n")
+        self.memory(32, 2)
 
-    def group(self, name, anon=0, shmem=0, swapped=0, files=0, swap="max", populated=1):
+    def memory(self, total, system, zram=0, anon=0, files=0):
+        kb = lambda gib: int(gib * (1 << 20))                                                                                     # noqa: E731
+        (self.proc / "meminfo").write_text(f"MemTotal:       {kb(total)} kB\nMemFree:  {kb(total - system - zram - anon - files)} kB\nBuffers:  {kb(files) // 4} kB\nCached:  {kb(files) // 2} kB\n"
+                                           f"SwapCached:  7 kB\nActive(anon):  9 kB\nAnonPages:  {kb(anon)} kB\nSReclaimable:  {kb(files) // 4} kB\nSUnreclaim:  5 kB\nHugePages_Total:       0\n")
+        (self.proc / "vmstat").write_text(f"nr_free_pages 5\nnr_zspages {kb(zram) // 4}\nnr_foo 1\n")
+
+    def group(self, name, anon=0, shmem=0, swapped=0, files=0, swap="max", populated=1, cores=1.0, pids=()):
         g = self.apps / name
         g.mkdir(exist_ok=True)
+        self.work[name] = cores
         for file, value in (("memory.stat", f"anon {int(anon)}\nfile {files + shmem}\nshmem {shmem}\nactive_file {files}"), ("memory.swap.max", swap), ("memory.swap.current", swapped),
-                            ("memory.high", "max"), ("cgroup.events", f"populated {populated}\nfrozen 0")):
+                            ("memory.high", "max"), ("cgroup.events", f"populated {populated}\nfrozen 0"), ("cgroup.procs", "\n".join(map(str, pids)))):
             (g / file).write_text(f"{value}\n")
+        if not (g / "cpu.stat").exists():
+            (g / "cpu.stat").write_text("usage_usec 7000000\nuser_usec 5\n")
+
+    def passes(self, seconds):
+        self.clock += seconds
+        for name, cores in self.work.items():
+            if (file := self.apps / name / "cpu.stat").exists():
+                used = int(re.search(r"usage_usec (\d+)", file.read_text())[1])
+                file.write_text(f"usage_usec {used + int(cores * seconds * 1e6)}\nuser_usec 5\n")
+
+    def process(self, pid, score):
+        (self.proc / str(pid)).mkdir(exist_ok=True)
+        (self.proc / str(pid) / "oom_score_adj").write_text(f"{score}\n")
+
+    def score(self, pid):
+        return (self.proc / str(pid) / "oom_score_adj").read_text().strip()
 
     def gone(self, name):
         for file in (self.apps / name).iterdir():
@@ -48,8 +73,8 @@ class Pc:
     def swap(self, name):
         return (self.apps / name / "memory.swap.max").read_text().strip()
 
-    def look(self):
-        self.m.look(self.apps, 32 * GIB)
+    def look(self, seen=None):
+        return self.m.look(self.apps, {} if seen is None else seen)
 
 
 @pytest.fixture
@@ -58,16 +83,18 @@ def pc(tmp_path, monkeypatch):
     m = importlib.util.module_from_spec(importlib.util.spec_from_loader("tgos_game_memory", loader))
     monkeypatch.setattr("sys.dont_write_bytecode", True)
     loader.exec_module(m)
-    assert (m.CGROUP, m.OWN, m.MEMINFO) == (Path("/sys/fs/cgroup"), Path("/proc/self/cgroup"), Path("/proc/meminfo"))             # the real places, before they are replaced
+    assert (m.CGROUP, m.PROC) == (Path("/sys/fs/cgroup"), Path("/proc"))                                                          # the real places, before they are replaced
     pc = Pc(tmp_path, m)
-    monkeypatch.setattr(m, "CGROUP", tmp_path); monkeypatch.setattr(m, "OWN", tmp_path / "own"); monkeypatch.setattr(m, "MEMINFO", tmp_path / "meminfo")
+    monkeypatch.setattr(m, "CGROUP", tmp_path); monkeypatch.setattr(m, "PROC", pc.proc)
     monkeypatch.delenv("EXIT_CODE", raising=False); monkeypatch.delenv("EXIT_STATUS", raising=False)
     monkeypatch.setattr(m.time, "monotonic", lambda: pc.clock)
 
     def sleep(seconds):
-        pc.clock += seconds
-        assert pc.clock < 1000, "it does not end"
-        if pc.rounds:
+        pc.passes(seconds); pc.sleeps += 1
+        assert pc.clock < 87400, "it does not end"
+        if pc.each:
+            pc.each()
+        if pc.rounds and pc.sleeps % m.TIMES == 0:                                                                                # one entry for each look
             pc.rounds.pop(0)()
     monkeypatch.setattr(m.time, "sleep", sleep)
     return pc
@@ -85,22 +112,96 @@ def test_nothing_of_a_game_goes_into_the_swap_and_nothing_else_is_touched(pc):
     assert {(g / "memory.high").read_text() for g in pc.apps.iterdir() if g.is_dir()} == {"max\n"}
 
 
-@pytest.mark.parametrize("anon, shmem, swapped, stays", [(19, 0, 0, True), (19.3, 0, 0, False), (16, 0, 3, True), (16, 0, 4, False), (10, 10, 0, False), (10, 9, 0, True)])
-def test_games_that_need_more_than_60_per_cent_of_the_memory_may_go_there(pc, capsys, anon, shmem, swapped, stays):
+@pytest.mark.parametrize("anon, shmem, swapped, stays", [(23.5, 0, 0, True), (23.7, 0, 0, False), (20, 0, 3, True), (20, 0, 4, False), (12, 12, 0, False), (12, 11, 0, True)])
+def test_games_that_leave_too_little_for_the_rest_may_go_there(pc, capsys, anon, shmem, swapped, stays):
     """With no way out the kernel would end such a game. What lies in the swap already counts, or the answer would change with each look; files do not, they can be read again."""
     pc.group(GAME, anon * GIB, shmem * GIB, swapped * GIB, files=9 * GIB)
-    pc.look(); pc.look()
+    assert (len(pc.look()), len(pc.look())) == (stays, stays)
     assert pc.swap(GAME) == ("0" if stays else "max")
-    assert capsys.readouterr().out.count("more than 60 % of the memory") == (not stays)
+    assert capsys.readouterr().out.count("only 24166 MiB can stay out of the swap") == (not stays)
+
+
+@pytest.mark.parametrize("total, system, room", [
+    (7.6, 1.1, 4.0), (7.6, 3.1, 2.0),                                                                                             # 8 GB: with a card of its own, and a laptop whose graphics share the memory
+    (15.5, 1.5, 10.9), (15.0, 5.8, 6.2),                                                                                          # 16 GB: the same two
+    (31.3, 2.4, 22.64), (62.6, 3.0, 47.08)])
+def test_the_bound_is_what_remains_beside_the_driver_and_the_other_programs(pc, total, system, room):
+    pc.memory(total, system)
+    assert pc.m.room() / GIB == pytest.approx(room, abs=0.01)
+
+
+def test_neither_programs_nor_files_nor_the_store_of_the_swap_move_the_bound(pc):
+    """zram's store is as large as the shortage is: if it counted as the driver's, a game would be let go exactly then."""
+    before = pc.m.room()
+    pc.memory(32, 2, zram=4, anon=20, files=4)
+    assert abs(pc.m.room() - before) < 2 * MIB
 
 
 def test_two_games_count_together_and_the_answer_can_change(pc):
-    pc.group(GAME, 10 * GIB); pc.look()
+    seen = {}
+    pc.group(GAME, 12 * GIB); pc.look(seen)
     assert pc.swap(GAME) == "0"
-    pc.group(OTHER, 10 * GIB); pc.look()
+    pc.group(OTHER, 12 * GIB, swap="0"); pc.look(seen)
     assert pc.swap(GAME) == pc.swap(OTHER) == "max"
-    pc.gone(OTHER); pc.look()
+    pc.gone(OTHER); pc.look(seen)
     assert pc.swap(GAME) == "0"
+
+
+def test_a_small_game_counts_too(pc):
+    pc.group(GAME, 60 * MIB); pc.look()
+    assert pc.swap(GAME) == "0"
+
+
+def test_a_game_that_was_only_left_open_may_go_there_and_comes_back(pc, capsys):
+    """Paused in the menu it draws on and counts as played. Behind other windows or stopped it uses next to nothing, and the programs in use need the memory."""
+    pc.group(GAME, 6 * GIB); pc.group(OTHER, 1 * GIB, cores=0.19)
+    at = {}
+
+    def note():
+        at.setdefault(pc.swap(OTHER), pc.clock); at[f"last {pc.swap(OTHER)}"] = pc.clock
+        if pc.clock == 86400 + 400:
+            pc.work[OTHER] = 0.21
+        if pc.clock == 86400 + 420:
+            pc.group(GAME, populated=0); pc.group(OTHER, populated=0, swap=pc.swap(OTHER))
+    pc.each = note
+    pc.m.on()
+    assert at["max"] - 86400 == pytest.approx(300, abs=2.1) and at["last max"] - 86400 == pytest.approx(402, abs=2.1) and pc.swap(GAME) == "0"
+    assert capsys.readouterr().out.count("is only left open") == 1
+
+
+def test_a_game_that_was_only_left_open_does_not_count_against_the_one_that_is_played(pc):
+    pc.group(GAME, 14 * GIB); pc.group(OTHER, 14 * GIB, cores=0.0); seen = {}
+    for _ in range(149):
+        assert pc.look(seen) == []; pc.passes(2)
+    pc.passes(2)
+    assert [g.name for g in pc.look(seen)] == [GAME] and pc.swap(GAME) == "0" and pc.swap(OTHER) == "max"
+
+
+def test_one_busy_moment_counts_as_played(pc):
+    pc.group(GAME, 6 * GIB, cores=0); seen = {}
+    pc.look(seen); pc.passes(298); pc.work[GAME] = 0.5; pc.look(seen); pc.passes(2); pc.look(seen)
+    pc.work[GAME] = 0; pc.passes(290); pc.look(seen)
+    assert pc.swap(GAME) == "0"
+
+
+def test_the_processes_of_a_game_are_not_the_kernels_first_choice(pc):
+    """A person's programs have the score 200. Another score was given on purpose, and other programs keep theirs."""
+    for pid, score in ((1, 200), (2, 200), (3, 0), (4, 300), (5, -1000), (6, 200), (7, 200)):
+        pc.process(pid, score)
+    pc.group(GAME, 6 * GIB, pids=(1, 2, 3, 4, 5, 99)); pc.group(BROWSER, 1 * GIB, pids=(6,)); pc.group("app-steam@autostart.service", pids=(7,)); pc.look()
+    assert [pc.score(n) for n in range(1, 8)] == ["100", "100", "0", "300", "-1000", "200", "200"]
+    assert not (pc.proc / "99").exists()
+
+
+def test_a_process_that_does_not_allow_it_keeps_its_score(pc, monkeypatch):
+    pc.process(1, 200); pc.process(2, 200); pc.group(GAME, 6 * GIB, pids=(1, 2)); real = Path.write_text
+
+    def refuse(self, *a, **k):
+        if self.parent.name == "1":
+            raise PermissionError(errno.EACCES, "x")
+        return real(self, *a, **k)
+    monkeypatch.setattr(Path, "write_text", refuse); pc.look()
+    assert (pc.score(1), pc.score(2), pc.swap(GAME)) == ("200", "100", "0")
 
 
 @pytest.mark.parametrize("name, counts", [("app-steam-app10-5.scope", True), ("app-steam-app3735928559-12.scope", True), ("app-steam-app570-3.service", False), ("x-app-steam-app570-3.scope", False),
@@ -112,8 +213,13 @@ def test_which_groups_are_games(pc, name, counts):
 
 def test_a_setting_that_systemd_has_taken_away_comes_back(pc):
     """KDE gives the window in front a larger share of the processor, and systemd then writes all settings of that unit again: "max" for this one."""
-    pc.group(GAME, 6 * GIB); pc.look(); pc.group(GAME, 6 * GIB, swap="max"); pc.look()
-    assert pc.swap(GAME) == "0"
+    pc.group(GAME, 6 * GIB); pc.group(OTHER, 1 * GIB, swap=5, populated=0); at = []
+
+    def systemd():
+        at.append(pc.swap(GAME)); pc.group(GAME, 6 * GIB, swap="max", populated=len(at) < 20)
+    pc.each = systemd
+    pc.m.on()
+    assert at == ["0"] * len(at) and pc.swap(OTHER) == "5"                                                          # a quarter of a second later, not only at the next look
 
 
 def test_somebody_elses_amount_is_left_alone(pc):
@@ -122,7 +228,7 @@ def test_somebody_elses_amount_is_left_alone(pc):
 
 
 def test_nothing_is_written_when_nothing_changes(pc, monkeypatch):
-    pc.group(GAME, 6 * GIB); pc.look()
+    pc.process(1, 200); pc.group(GAME, 6 * GIB, pids=(1,)); pc.look()
     monkeypatch.setattr(Path, "write_text", lambda *a: pytest.fail("written"))
     pc.look()
 
@@ -146,19 +252,39 @@ def test_a_setting_that_cannot_be_written_is_said_once(pc, monkeypatch, capsys, 
     assert capsys.readouterr().out.count(f"{GAME} is not kept out of the swap") == said
 
 
+def test_each_game_that_cannot_be_written_is_said(pc, monkeypatch, capsys):
+    pc.group(GAME, 6 * GIB); pc.group(OTHER, 1 * GIB)
+    monkeypatch.setattr(Path, "write_text", lambda *a, **k: (_ for _ in ()).throw(OSError(errno.EROFS, "x"))); pc.look()
+    out = capsys.readouterr().out
+    assert GAME in out and OTHER in out
+
+
+@pytest.mark.parametrize("fault", [errno.ENODEV, errno.ENOENT, errno.EACCES])
+def test_a_group_that_goes_while_its_files_are_read_is_no_error(pc, monkeypatch, fault):
+    """cgroupfs answers ENODEV, not ENOENT, for a file that was opened before the group went."""
+    pc.group(GAME, 6 * GIB); pc.group(OTHER, 1 * GIB); real = Path.read_text
+
+    def gone(self, *a, **k):
+        if self.parent.name == GAME:
+            raise OSError(fault, "x")
+        return real(self, *a, **k)
+    monkeypatch.setattr(Path, "read_text", gone); pc.look()
+    assert pc.m.a_game_runs(pc.apps) is True and pc.swap(OTHER) == "0" and pc.m.off() == 0
+
+
 def test_it_ends_ten_seconds_after_the_last_game_and_puts_the_setting_back(pc):
     pc.group(GAME, 6 * GIB); pc.group(OTHER, 1 * GIB)
     end = lambda name: lambda: pc.group(name, populated=0, swap=0)                                                                # noqa: E731  (the empty group can stay)
     pc.rounds = [nothing] * 10 + [end(GAME)] + [nothing] * 10 + [end(OTHER)]
     assert pc.m.main(["", "on"]) == 0
-    assert pc.clock == 21 * 2 + 10 and pc.swap(GAME) == pc.swap(OTHER) == "0"                                                     # the last look that saw it, and ten seconds
+    assert pc.clock - 86400 == 21 * 2 + 10 and pc.swap(GAME) == pc.swap(OTHER) == "0"                                                     # the last look that saw it, and ten seconds
     assert pc.m.main(["", "off"]) == 0 and pc.swap(GAME) == pc.swap(OTHER) == "max"
 
 
 def test_it_looks_during_the_whole_game(pc):
     pc.group(GAME, 6 * GIB)
     at = []
-    pc.rounds = [lambda: pc.group(OTHER, 1 * GIB), lambda: at.append(pc.swap(OTHER)), lambda: pc.group(GAME, 25 * GIB, swap=0), nothing, lambda: at.append(pc.swap(GAME)),
+    pc.rounds = [lambda: pc.group(OTHER, 1 * GIB), lambda: at.append(pc.swap(OTHER)), lambda: pc.group(GAME, 24 * GIB, swap=0), nothing, lambda: at.append(pc.swap(GAME)),
                  lambda: (pc.gone(OTHER), pc.group(GAME, populated=0))]
     pc.m.on()
     assert at == ["0", "max"]
@@ -167,7 +293,7 @@ def test_it_looks_during_the_whole_game(pc):
 def test_a_game_that_starts_in_the_last_second_is_seen(pc):
     pc.rounds = [nothing] * 4 + [lambda: pc.group(GAME, 1 * GIB)] + [nothing] * 9 + [lambda: pc.group(GAME, populated=0)]
     pc.m.on()
-    assert pc.clock == 14 * 2 + 10
+    assert pc.clock - 86400 == 14 * 2 + 10
 
 
 @pytest.mark.parametrize("code, status, again", [("exited", "0", 1), ("killed", "TERM", 0), ("exited", "1", 0), (None, None, 0)])
@@ -191,13 +317,38 @@ def test_a_fault_is_not_hidden_from_systemd(pc, monkeypatch):
         pc.m.on()
 
 
-def test_without_its_unit_or_with_another_word_it_does_nothing(pc, tmp_path):
+def test_without_its_unit_or_with_another_word_it_does_nothing(pc):
     assert pc.m.main([""]) == 2 and pc.m.main(["", "both"]) == 2
     for own in ("0::/user.slice/user-1000.slice/session-2.scope\n", "0::/system.slice/tgos-game-memory.service\n", "0::/user.slice/x/session.slice/tgos-game-memory.service\n"):
-        (tmp_path / "own").write_text(own)
+        (pc.proc / "self/cgroup").write_text(own)
         for word in ("on", "off"):
             with pytest.raises(SystemExit, match="not started by its unit"):
                 pc.m.main(["", word])
+
+
+@pytest.mark.parametrize("words, code, said", [([], 2, "usage"), (["both"], 2, "usage"), (["on"], 1, "not started by its unit"), (["off"], 1, "not started by its unit")])
+def test_the_file_itself_runs_and_hands_its_result_to_systemd(words, code, said):
+    r = subprocess.run([sys.executable, "-I", PROGRAM, *words], capture_output=True, text=True, timeout=20)
+    assert r.returncode == code and said in r.stderr
+    assert PROGRAM.read_text().endswith('if __name__ == "__main__":\n    sys.exit(main(sys.argv))\n')
+
+
+@pytest.mark.parametrize("when, value, after", [("pre", "0", "max"), ("post", "0", "0"), ("pre", "max", "max"), ("pre", "1048576", "1048576")])
+def test_before_the_pc_sleeps_the_games_may_go_into_the_swap(tmp_path, when, value, after):
+    """amdgpu moves the card's memory into the main memory first. Afterwards the program itself takes it back."""
+    for name in (GAME, BROWSER):
+        (tmp_path / APPS / name).mkdir(parents=True)
+        (tmp_path / APPS / name / "memory.swap.max").write_text(value + "\n")
+    text = SLEEP.read_text()
+    assert text.count("/sys/fs/cgroup/user.slice/user-*.slice/user@*.service/app.slice/") == 1
+    r = subprocess.run(["bash", "-c", text.replace("/sys/fs/cgroup", str(tmp_path)), "x", when, "suspend"], capture_output=True, text=True)
+    assert r.returncode == 0 and r.stderr == "" and (GAME in r.stdout) is (value != after)
+    assert [(tmp_path / APPS / name / "memory.swap.max").read_text().strip() for name in (GAME, BROWSER)] == [after, value]
+
+
+def test_before_a_sleep_without_a_game_nothing_happens(tmp_path):
+    r = subprocess.run(["bash", "-euc", SLEEP.read_text().replace("/sys/fs/cgroup", str(tmp_path)), "x", "pre", "suspend"], capture_output=True, text=True)
+    assert (r.returncode, r.stdout, r.stderr) == (0, "", "") and SLEEP.stat().st_mode & 0o111 and SLEEP.read_text().startswith("#!/usr/bin/bash\n")
 
 
 # The files of systemd.
@@ -210,13 +361,28 @@ def read(path: Path) -> dict:
 
 def test_each_steam_game_brings_the_unit_and_the_unit_cleans_up():
     assert read(UNITS / "app-steam-.scope.d/50-tgos-memory.conf") == {"Unit": {"Wants": "tgos-game-memory.service"}, "Scope": {"OOMPolicy": "continue"}}
-    assert read(UNITS / "app-steam@.service.d/50-tgos-memory.conf") == {"Service": {"OOMPolicy": "continue", "OOMScoreAdjust": "100"}}
+    assert read(UNITS / "app-steam@.service.d/50-tgos-memory.conf") == {"Service": {"OOMPolicy": "continue"}}                                    # no score: see the next test
     s = read(UNITS / "tgos-game-memory.service")["Service"]
     assert s["ExecStart"] == "/usr/libexec/tgos/tgos-game-memory on"
     assert s["ExecStopPost"] == "/usr/libexec/tgos/tgos-game-memory off"                                                          # also after a kill or a failed start, where ExecStop= does not run
     assert s["Restart"] == "on-failure"                                                                                          # or a game would go on without it
     assert PROGRAM.stat().st_mode & 0o111 and PROGRAM.read_text().startswith("#!/usr/bin/python3 -I\n")
     assert subprocess.run(["git", "check-ignore", "-q", PROGRAM], cwd=ROOT).returncode == 1
+
+
+def test_the_desktop_is_never_the_kernels_choice_before_a_game_or_steam():
+    """The program with the most memory and the highest score is ended. The game's processes get 100, so KWin and the panel need it too: with 200 they went before a game of 5 GiB (review)."""
+    for unit in ("plasma-kwin_wayland", "plasma-plasmashell"):
+        assert read(UNITS / f"{unit}.service.d/30-tgos-memory.conf") == {"Service": {"OOMScoreAdjust": "100"}}
+    ours = {f for f in UNITS.rglob("*") if f.is_file() and "OOMScoreAdjust" in f.read_text()}
+    assert ours == {UNITS / f"plasma-{x}.service.d/30-tgos-memory.conf" for x in ("kwin_wayland", "plasmashell")}
+
+
+def test_no_other_file_of_the_image_changes_these_units():
+    ours = {UNITS / "app-steam-.scope.d/50-tgos-memory.conf", UNITS / "app-steam@.service.d/50-tgos-memory.conf"}
+    folders = {"service.d", "scope.d", "app-.scope.d", "app-.service.d", "app-steam-.scope.d", "app-steam@.service.d", "tgos-game-memory.service.d", "tgos-game-.service.d", "tgos-.service.d"}
+    for root in (UNITS, ROOT / "image/files/etc/systemd/user", ROOT / "image/files/usr/local/lib/systemd/user"):
+        assert {f for d in folders for f in (root / d).glob("*") if f.is_file()} <= ours
 
 
 def test_nothing_in_the_unit_can_silently_switch_it_off():
@@ -228,16 +394,40 @@ def test_nothing_in_the_unit_can_silently_switch_it_off():
     assert int(unit["Unit"]["StartLimitBurst"]) * 12 > int(unit["Unit"]["StartLimitIntervalSec"])                                 # eight short games in a minute do not reach it: each takes 10 s to end
     assert set(s) == {"Type", "ExecStart", "ExecStopPost", "Restart", "RestartSec", "NoNewPrivileges", "RestrictAddressFamilies", "LockPersonality", "RestrictRealtime", "SystemCallArchitectures",
                       "RestrictNamespaces", "MemoryDenyWriteExecute", "SystemCallFilter", "SystemCallErrorNumber", "RestrictSUIDSGID", "UMask", "TasksMax", "MemoryMax"}
+    values = {"NoNewPrivileges": "yes", "LockPersonality": "yes", "RestrictRealtime": "yes", "SystemCallArchitectures": "native", "RestrictNamespaces": "yes", "MemoryDenyWriteExecute": "yes",
+              "SystemCallErrorNumber": "EPERM", "RestrictSUIDSGID": "yes", "UMask": "0077"}
+    assert {k: s[k] for k in values} == values and int(s["TasksMax"]) >= 4 and int(s["MemoryMax"].removesuffix("M")) <= 256
     assert s["SystemCallFilter"] == "@system-service" and s["RestrictAddressFamilies"] == "AF_UNIX"                               # a new line needs evidence/fixes/memory-shortage/service/run.sh, and a VM
 
 
-def test_the_build_brings_the_settings_for_big_picture_and_stops_when_steam_has_another_name():
-    lines = (ROOT / "image/build/build.sh").read_text().splitlines()
+BUILD = (ROOT / "image/build/build.sh").read_text()
+
+
+def test_the_build_brings_the_settings_for_big_picture():
+    lines = BUILD.splitlines()
     assert ("install -D -m 0644 /usr/lib/systemd/user/app-steam@.service.d/50-tgos-memory.conf "
             r"'/usr/lib/systemd/user/app-bazzite\x2dsteam\x2dbpm@.service.d/50-tgos-memory.conf'") in lines
     assert any(x.startswith("for f in ") and x.endswith("/usr/libexec/tgos/tgos-game-memory; do") for x in lines)
-    find = next(x for x in lines if x.startswith("f=$(grep -lE '^Exec=") and "steam" in x)
-    pattern, ours = re.findall(r"'([^']+)'", find)
-    for line, starts in (("Exec=/usr/bin/bazzite-steam %U", True), ("Exec=steam steam://rungameid/570", True), ("Exec=/usr/bin/bazzite-steam-bpm %U", True), ("Exec=heroic %u", False), ("Exec=protontricks --steam", False)):
-        assert bool(re.search(pattern, line)) is starts, line
-    assert re.search(ours, "/usr/share/applications/steam.desktop") and not re.search(ours, "/usr/share/applications/other-steam.desktop")
+
+
+@pytest.mark.parametrize("change, stops, said", [
+    (None, False, ""), ("rm steam", True, "steam.desktop is gone"), ("rm bpm", False, "bpm.desktop is gone"), ("rm kwin_wayland", True, "no user unit plasma-kwin_wayland"),
+    ("rm plasmashell", True, "no user unit plasma-plasmashell"), ("chmod", True, ""), ("Exec=/usr/bin/bazzite-steam %U", False, "starts Steam too"), ("Exec=env FOO=1 /usr/bin/bazzite-steam", False, "starts Steam too"),
+    ("Exec=gamescope -e -- steam", False, "starts Steam too"), ('Exec=sh -c "exec steam"', False, "starts Steam too"), ("Exec=steam steam://rungameid/570", False, "starts Steam too"),
+    ("Exec=heroic %u", False, ""), ("Exec=steam-rom-manager", False, ""), ("Exec=protontricks --steam", False, ""), ("Exec=/usr/bin/steamtinkerlaunch %u", False, "")])
+def test_the_checks_of_the_build(tmp_path, change, stops, said):
+    """A base without Steam's or KDE's names stops the build: the settings would do nothing, in silence. What only loses a part of them is a line in the build's report."""
+    apps, units, sleep = tmp_path / "usr/share/applications", tmp_path / "usr/lib/systemd/user", tmp_path / "usr/lib/systemd/system-sleep"
+    for d in (apps / "kde", units, sleep):
+        d.mkdir(parents=True)
+    files = {"steam": apps / "steam.desktop", "bpm": apps / "bazzite-steam-bpm.desktop", "kwin_wayland": units / "plasma-kwin_wayland.service", "plasmashell": units / "plasma-plasmashell.service"}
+    for name, f in files.items():
+        f.write_text(f"[Desktop Entry]\nExec=/usr/bin/bazzite-{name} %U\n")
+    (sleep / SLEEP.name).write_text(SLEEP.read_text()); (sleep / SLEEP.name).chmod(0o644 if change == "chmod" else 0o755)
+    if change and change.startswith("rm "):
+        files[change[3:]].unlink()
+    elif change and change != "chmod":
+        (apps / "kde/other.desktop").write_text(f"[Desktop Entry]\n{change}\n")
+    part = BUILD[BUILD.index("[[ -f /usr/share/applications/steam.desktop ]]"):BUILD.index("# tgos-update-kargs must be able to read this image's own kargs.d")]
+    r = subprocess.run(["bash", "-euo", "pipefail", "-c", re.sub(r"(?<![\w.])/usr/(share|lib)/", rf"{tmp_path}/usr/\1/", part)], capture_output=True, text=True)
+    assert r.returncode == int(stops) and (said in r.stdout + r.stderr if said else r.stdout + r.stderr == ""), r

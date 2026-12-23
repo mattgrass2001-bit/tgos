@@ -1,0 +1,12 @@
+#!/usr/bin/bash
+# TGOS (D-280): before the PC sleeps, running games may go into the swap again. The driver of an AMD graphics card moves the card's memory into the main memory first, and a large game that cannot
+# give way would leave no room for it: the sleep would fail, or the kernel would end a program. systemd runs this as root when the person's programs stand still already, so tgos-game-memory
+# cannot take it back before the PC is awake; then it does.
+[[ $1 == pre ]] || exit 0
+for f in /sys/fs/cgroup/user.slice/user-*.slice/user@*.service/app.slice/app-steam-app*.scope/memory.swap.max; do
+  if [[ $(cat "$f" 2>/dev/null) == 0 ]]; then
+    game=${f%/*}
+    echo max >"$f" && echo "tgos-game-memory: for the sleep, ${game##*/} may go into the swap"
+  fi
+done
+exit 0

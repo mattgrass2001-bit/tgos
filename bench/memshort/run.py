@@ -37,14 +37,19 @@ SCENARIOS = {
     "files":    ((0.060, 0.080, 0.060, 0.200), (0.008, 0.006, 0.010, 0.016), 0.00, 0.06, (250, 9, 1)),
     # nothing runs away: a game, a browser with a video that was there first and opens more pages after 20 seconds, and nearly no memory left. Late frames of the browser count too.
     "evening":  ((0.150, 0.200, 0.080, 0.050), (0.008, 0.006, 0.010, 0.016), 0.00, 0.05, (250, 0.005, 0), dict(web=(0.040, 0.080, 0.160), web_more=(0.100, 20))),
-    # games near the bound of 60 % of the memory up to which tgos-game-memory keeps them out of the swap: one below it, one above
+    # games near the bound up to which tgos-game-memory keeps them out of the swap (here about 60 % of the memory): one below it, one above, and one that crosses it while the memory is short
     "huge-game": ((0.150, 0.300, 0.120, 0.050), (0.008, 0.006, 0.010, 0.016), 0.00, 0.12, (250, 9, 1)),
     "too-large": ((0.200, 0.350, 0.170, 0.050), (0.008, 0.006, 0.010, 0.016), 0.00, 0.12, (250, 0.30, 0)),
+    "crossing": ((0.150, 0.200, 0.100, 0.050), (0.008, 0.006, 0.010, 0.016), 0.00, 0.06, (250, 9, 1), dict(game_more=(0.20, 60))),
+    # shared graphics memory: the driver holds a third of the memory (huge pages here), which no group shows. Held, this game would leave the rest too little.
+    "shared":   ((0.120, 0.200, 0.080, 0.050), (0.008, 0.006, 0.010, 0.016), 0.00, 0.12, (250, 9, 1), dict(driver=0.33)),
+    # a game that was left open and does nothing, and a browser that grows. With `tgos` it counts as left open after 20 seconds here, not after five minutes.
+    "paused":   ((0.000, 0.000, 0.500, 0.020), (0.008, 0.006, 0.010, 0.016), 0.00, 0.05, (250, 0.005, 0), dict(busy=0, web=(0.060, 0.120, 0.150), web_more=(0.150, 40))),
     # nothing runs away here: everything together needs a fifth more than the memory, and it fits with the swap. Nobody may be killed.
     "tight":    ((0.150, 0.250, 0.100, 0.050), (0.008, 0.004, 0.010, 0.010), 0.00, 0.35, (250, 0.30, 0)),
 }
 BASE = dict(swappiness=10, cluster=3, ttl=0, low_user=0, low_session=0, low_app=0, low_game=0, low_other=0,
-            min_user=250, min_session=250, min_app=0, min_game=0, game_swap="max", hog_high=0, hog_max=0, hog_swap=0, oomd=0, program="no")                         # what E-560 read on the PC; low_*, min_*: shares of the memory, MiB from 1 on
+            min_user=250, min_session=250, min_app=0, min_game=0, game_swap="max", hog_high=0, hog_max=0, hog_swap=0, oomd=0, program="no", focus=0)                         # what E-560 read on the PC; low_*, min_*: shares of the memory, MiB from 1 on
 LOW = dict(low_user=0.55, low_session=0.05, low_app=0.50, low_game=0.50)
 SETTINGS = {
     "as-it-is": {},
@@ -68,6 +73,7 @@ SETTINGS = {
     "high40-swap10": dict(hog_high=0.40, hog_swap=0.10, oomd=1),
     "max50": dict(hog_max=0.50, hog_swap=0.05),
     "tgos": dict(program="tgos"),                                                         # the settings of this checkout: image/files/usr/libexec/tgos/tgos-game-memory runs as it is
+    "tgos-focus": dict(program="tgos", focus=1),                                          # the same while the window in front changes every three seconds: systemd then writes "max" again
     # limits for every other app, tried and left out (D-280): the second and the third version, and the third without its look at the files that the game uses
     "limits-2": dict(program="limits-2"),
     "limits-3": dict(program="limits-3"),
@@ -120,9 +126,10 @@ def words(scenario: str, setting: str, mem: int, seconds: int) -> str:
     values = {k: mib(v) if k.startswith(("low_", "min_", "hog_")) and v < 1 else v for k, v in s.items()}
     values |= {"zram": mem // 2, "vm": mib(vm), "idle": mib(idle), "seconds": seconds}
     several = {"game": " ".join(str(mib(x)) for x in game[:3]), "desk": " ".join(str(mib(x)) for x in desk[:3]), "hog": f"{rate} {mib(limit)} {again}"}
-    x = {"game_more": (0, 0), "web": (0, 0, 0), "web_more": (0, 0)} | (extra[0] if extra else {})
+    x = {"game_more": (0, 0), "web": (0, 0, 0), "web_more": (0, 0), "driver": 0, "busy": 5} | (extra[0] if extra else {})
+    values |= {"driver": mib(x["driver"]), "busy": x["busy"], "idle_after": 300 if x["busy"] else 20}
     several |= {"game_more": f"{mib(x['game_more'][0])} {x['game_more'][1]}", "web": " ".join(str(mib(v)) for v in x["web"]), "web_more": f"{mib(x['web_more'][0])} {x['web_more'][1]}"}
-    return " ".join([f"t_{k}={v}" for k, v in values.items()] + [f't_{k}={v.replace(" ", ",")}' for k, v in several.items()])
+    return "memshort=" + "/".join([f"t_{k}={v}" for k, v in values.items()] + [f't_{k}={v.replace(" ", ",")}' for k, v in several.items()])      # one word: the kernel takes 32 at most
 
 
 def one(scenario: str, setting: str, a, work: Path, image: Path) -> str:
@@ -141,26 +148,29 @@ def one(scenario: str, setting: str, a, work: Path, image: Path) -> str:
         return (e.stdout or b"").decode(errors="replace").replace("\r", "") + "\nTIMEOUT: the VM did not end\n"
 
 
-def judge(text: str) -> dict:
+def judge(text: str, setting: str = "as-it-is") -> dict:
     r: dict = {}
     for line in text.splitlines():
         if line.startswith("{"):
             d = json.loads(line)
             r |= {f"{d['name']}_longest_ms": d["longest_ms"], f"{d['name']}_lost_s": d["lost_s"], f"{d['name']}_late": d["over_50ms"]}
+    # The kernel's lines name the group, for all stand-ins have the same program name.
+    kills = [(float(m[1]), m[2]) for m in re.finditer(r"^\[ *([\d.]+)\] oom-kill:.*task_memcg=[^,]*/(?:app-)?(\w+)[^,/]*,", text, re.M)]
+    kills = [(at, "game" if name == "steam" else name) for at, name in kills]
     moments = {m[1]: float(m[2]) for m in re.finditer(r"^hog (starts|gone|stays) ([\d.]+)$", text, re.M)}
-    r["hog"] = "killed" if "gone" in moments else "stays" if "stays" in moments else "?"
+    r["killed"] = [name for _, name in kills]
+    r["hog"] = "stays" if "stays" in moments else "?" if "gone" not in moments else "killed" if "hog" in r["killed"] or "oomd's rule ends the hog" in text else "ended by itself"
     end = moments.get("gone", moments.get("stays", 0))
     empty = [float(m[1]) for m in re.finditer(r"^([\d.]+) MemAvailable:(\d+)", text, re.M) if int(m[2]) < 100 and float(m[1]) < end]
     r["short_s"] = round(end - empty[0], 1) if empty else 0.0
-    swapped = [int(m[1]) for m in re.finditer(r" game:\d+\+(\d+) ", text)]
-    r["game_swapped_mib"] = max(swapped, default=0)
-    r["killed"] = re.findall(r"Killed process \d+ \((\w+)\)", text)
+    r["game_swapped_mib"] = max((int(m[1]) for m in re.finditer(r" game:\d+\+(\d+) ", text)), default=0)
     free = [(float(m[1]), int(m[2])) for m in re.finditer(r"^([\d.]+) MemAvailable:\d+ \S+ SwapFree:(\d+)", text, re.M)]
-    kills = [(m[2], float(m[1])) for m in re.finditer(r"^\[ *([\d.]+)\] .*Killed process \d+ \((\w+)\)", text, re.M)]
-    r["swap_free_mib"] = [max([(t, f) for t, f in free if t <= at] or free[:1])[1] for _, at in kills] if free else []     # at each kill: an end with much of the swap free came too early
-    r["held"] = re.findall(r"^program: (.* has \d+ MiB) and may", text, re.M)
-    r["let_go"] = "program: the games need" in text                                       # a game too large to be kept out of the swap
-    r["complete"] = ("program: " not in text or "program: a game runs" in text) and text.rstrip().splitlines()[-1:] != [] and "\nEND" in text
+    r["swap_free_mib"] = [max([(t, f) for t, f in free if t <= at] or free[:1])[1] for at, _ in kills] if free else []     # at each kill: an end with much of the swap free came too early
+    said = re.findall(r"^program: (.*)", text, re.M)
+    r["let_go"] = [word for word, line in (("too large", "the games need"), ("left open", "is only left open")) if any(line in x for x in said)]
+    fault = any(w in x for x in said for w in ("Traceback", "Error", "is not kept out"))
+    r["program_ok"] = SETTINGS[setting].get("program", "no") == "no" or any("a game runs" in x for x in said) and not fault
+    r["complete"] = "\nEND" in text and r["program_ok"] and r["hog"] != "ended by itself" and ("game_lost_s" in r or "game" in r["killed"])
     return r
 
 
@@ -181,7 +191,7 @@ def main() -> int:
         for n in range(1, a.rounds + 1):                                                  # all settings one after the other, then again: a slow hour of the machine hits all of them
             for scenario, setting in runs:
                 text = one(scenario, setting, a, work, image)
-                r = {"scenario": scenario, "setting": setting, "round": n, **judge(text)}
+                r = {"scenario": scenario, "setting": setting, "round": n, **judge(text, setting)}
                 bad += not r["complete"]
                 (a.out / f"{scenario}_{setting}_{n}.txt").write_text(text)
                 print(json.dumps(r), flush=True)

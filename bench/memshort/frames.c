@@ -5,6 +5,7 @@
 // Each frame touches 1/30 of the HOT memory (so each hot page comes up twice a second at 60 fps), 1/1200 of the WARM memory (each page every 20 s, like the parts of a
 // level that the player comes back to), nothing of the COLD memory, and 1/60 of FILE, which is mapped as program code is. After a late frame the next one starts at once.
 // From AT_SECOND on, it takes MORE memory in five seconds, as a game does that loads the next level. That is WARM memory afterwards.
+// With BUSY_MS in the environment each frame takes at least so long and keeps a processor busy, as a game does. Without it the stand-in is as idle as a paused one.
 // The times of the frames lie in locked memory and are written at the end, so that the measurement itself waits for nothing.
 //
 // Output: one line "late AT_MS TOOK_MS" for each frame that took longer than 50 ms, and one line of JSON with the sums.
@@ -51,7 +52,7 @@ static size_t touch(char *m, size_t pages, size_t from, size_t count, int write)
 
 int main(int argc, char **argv) {
   if (argc < 8) { fprintf(stderr, "usage: frames NAME FPS SECONDS HOT_MIB WARM_MIB COLD_MIB FILE\n"); return 2; }
-  double fps = atof(argv[2]), seconds = atof(argv[3]);
+  double fps = atof(argv[2]), seconds = atof(argv[3]), busy = getenv("BUSY_MS") ? atof(getenv("BUSY_MS")) / 1000 : 0;
   size_t hot = strtoul(argv[4], 0, 10) * MIB, warm = strtoul(argv[5], 0, 10) * MIB, code = 0;
   memory(strtoul(argv[6], 0, 10) * MIB);
   char *h = memory(hot), *w = memory(warm), *c = NULL;
@@ -84,6 +85,7 @@ int main(int argc, char **argv) {
       if (taken == more) im = touch(m, more, im, more / 1200 + 1, 1);
     }
     double b = now();
+    while (b - a < busy) b = now();
     log[frames].at = a - t0; log[frames++].took = b - a;
     next += step; if (next < b) next = b;
     struct timespec s = { (time_t)(next - b), (long)((next - b - (time_t)(next - b)) * 1e9) };

@@ -252,11 +252,13 @@ for f in /usr/libexec/tgos/tgos-mode /usr/libexec/tgos/tgos-mok-check /usr/libex
 # The helpers of the everyday fixes (`ujust tgos-tweaks`, `ujust check-game-drives`, the user units controller-activity and desktop-vram)
 for f in /usr/libexec/tgos/tgos-tweak /usr/libexec/tgos/tgos-game-drives /usr/libexec/tgos/tgos-controller-activity /usr/libexec/tgos/tgos-desktop-vram /usr/libexec/tgos/tgos-game-memory; do
   python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "$f"; done
-# The settings for Steam's own unit (D-280, KI-327) go by the names that KDE makes from its desktop files. Under another name they would do nothing, in silence.
-for f in /usr/share/applications/steam.desktop /etc/skel/.config/autostart/steam.desktop /usr/share/applications/bazzite-steam-bpm.desktop; do
-  [[ -f $f ]] || { echo "$f is gone: Steam's unit has another name now, adapt app-steam@.service.d (D-280)" >&2; exit 1; }; done
-f=$(grep -lE '^Exec=([^ ]*/)?(bazzite-)?steam' /usr/share/applications/*.desktop | grep -vE '/(steam|bazzite-steam-bpm)\.desktop$' || true)
-[[ -z $f ]] || { echo "$f starts Steam too: its unit needs the settings of app-steam@.service.d (D-280)" >&2; exit 1; }
+# The settings for Steam's own unit (KI-327) go by the names that KDE makes from its desktop files. Under another name they would do nothing, in silence.
+[[ -f /usr/share/applications/steam.desktop ]] || { echo "steam.desktop is gone: Steam's unit has another name now, adapt app-steam@.service.d (KI-327)" >&2; exit 1; }
+[[ -f /usr/share/applications/bazzite-steam-bpm.desktop ]] || echo "note: bazzite-steam-bpm.desktop is gone, its copy of app-steam@.service.d has no use any more (KI-327)"
+f=$(grep -rlE --include='*.desktop' '^Exec=(.*[ /"])?(bazzite-)?steam(-bpm)?([ "]|$)' /usr/share/applications | grep -vE '/(steam|bazzite-steam-bpm)\.desktop$' || true)
+[[ -z $f ]] || echo "note: $f starts Steam too, and its unit does not get the settings of app-steam@.service.d (KI-327)"
+for u in plasma-kwin_wayland plasma-plasmashell; do [[ -f /usr/lib/systemd/user/$u.service ]] || { echo "KDE has no user unit $u.service any more: find its new name, or the kernel may end it before a game (D-280)" >&2; exit 1; }; done
+bash -n /usr/lib/systemd/system-sleep/tgos-game-memory; [[ -x /usr/lib/systemd/system-sleep/tgos-game-memory ]]
 # tgos-update-kargs must be able to read this image's own kargs.d (TGOS's file and the base's): a word it refuses would make it change
 # nothing at every update to this version (D-060).
 python3 -I -B - <<'PY'

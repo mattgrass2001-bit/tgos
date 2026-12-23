@@ -17,10 +17,12 @@ def three(runs: list, key: str) -> str:
 
 
 print("| Scenario and setting | Rounds | Longest frame of the game, ms | The game lost, s | Of the game in the swap, MiB at most | Longest frame of the desktop, ms | Ended by the kernel |\n|---|---|---|---|---|---|---|")
-for name, runs in rows.items():
+for name, every in rows.items():
     if not sys.argv[2:] or name in sys.argv[2:]:
-        lost = [d for d in runs if "game_lost_s" not in d]
-        ended = [k for d in runs for k in d["killed"] if not (d in lost and k == "frames")] + ["**the game**" for d in lost if "frames" in d["killed"]]
-        silent = sum("frames" not in d["killed"] for d in lost)                                              # the VM ended before the game's stand-in could write its numbers
-        print(f"| `{name}` | {len(runs)} | {three(runs, 'game_longest_ms')} | {three(runs, 'game_lost_s')} | {max(d['game_swapped_mib'] for d in runs)} | {three(runs, 'desk_longest_ms')} | "
-              f"{', '.join(f'{k} {ended.count(k)}×' for k in sorted(set(ended))) or 'nobody'}{f' (no numbers from {silent} round)' if silent else ''} |")
+        runs = [d for d in every if d.get("complete", True)]
+        silent = [d for d in runs if "game_lost_s" not in d and not {"frames", "game"} & set(d["killed"])]    # the VM ended before the game's stand-in could write its numbers
+        # The first runs name the program, "frames", and only the missing numbers say that it was the game's.
+        ended = ["**the game**" if k == "game" or k == "frames" and "game_lost_s" not in d else k for d in runs for k in d["killed"]]
+        rounds = f"{len(runs)}{f' (and {len(every) - len(runs)} that shows nothing)' if len(runs) < len(every) else ''}{f', {len(silent)} without numbers' if silent else ''}"
+        print(f"| `{name}` | {rounds} | {three(runs, 'game_longest_ms')} | {three(runs, 'game_lost_s')} | {max((d['game_swapped_mib'] for d in runs), default='')} | {three(runs, 'desk_longest_ms')} | "
+              f"{', '.join(f'{k} {ended.count(k)}×' for k in sorted(set(ended))) or 'nobody'} |")
