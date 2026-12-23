@@ -645,7 +645,7 @@ def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, 
     v = Dry(tmp_path)
     if ec.CASES[name][4]:
         v.now = v.next = v.last = "before"
-    v.disks = {"input-remappers-window-and-its-helper-of-root": Remapper, "a-usb-device-waits-until-the-pc-is-unlocked": lambda: Usb(v), "a-pci-device-waits-until-the-pc-is-unlocked": lambda: Slots(v), "a-new-sd-card-waits-until-the-pc-is-unlocked": lambda: CardSlot(v), "a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked": lambda: UsbReader(v), "homebrews-folder-is-run-only-for-its-owner": lambda: Homebrew(v), "an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
+    v.disks = {"a-virtual-display-is-not-on-the-network": VirtualDisplay, "input-remappers-window-and-its-helper-of-root": Remapper, "a-usb-device-waits-until-the-pc-is-unlocked": lambda: Usb(v), "a-pci-device-waits-until-the-pc-is-unlocked": lambda: Slots(v), "a-new-sd-card-waits-until-the-pc-is-unlocked": lambda: CardSlot(v), "a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked": lambda: UsbReader(v), "homebrews-folder-is-run-only-for-its-owner": lambda: Homebrew(v), "an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
                "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "kernel-parts-that-no-game-needs": KernelDoors, "what-another-computer-reaches": Ports, "a-driver-that-hands-out-the-processor": lambda: Driver(v),
                "programs-that-read-each-other": lambda: Attach(v), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "a-dead-screen-and-three-keys": lambda: DeadScreen(v, monkeypatch), "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: None)()
     ec.CASES[name][0](v)
@@ -2543,6 +2543,52 @@ def test_the_case_of_homebrews_folder_sees_what_is_wrong(lets, change, says, tmp
     v.r.file.flush()
     failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
     assert not failed if says is None else len(failed) == 1 and says in failed[0], failed
+
+
+class VirtualDisplay:
+    """A PC that gives a stream a display of its own (KI-347)."""
+
+    def __init__(self, **change):
+        self.on = False
+        self.no_display = self.both = self.reached = self.stays = self.not_told = self.dead = self.deaf = self.not_alone = False
+        self.__dict__.update(change)
+
+    def restarted(self):
+        pass
+
+    def ssh(self, command):
+        if "loginctl show-session" in command:
+            return 0, "LockedHint=no\nClass=user"
+        if "kscreen-doctor" in command:
+            return 0, "\n".join([f"Virtual-1 {'true' if self.both or not self.on else 'false'}"] + ["Virtual-sunshine-vmon null"] * (self.on and not self.no_display))
+        if "sunshine-start-vmon" in command:
+            self.on = True
+        if "sunshine-stop-vmon" in command:
+            self.on = self.stays
+        if "output_name" in command:
+            return 0, "1" if self.not_told else f"{int(not self.dead)}\noutput_name = Virtual-sunshine-vmon"
+        if "/ns/net" in command:
+            return 0, ("" if self.not_alone else "alone\n") + ("0" if self.deaf or self.dead else "2")
+        if "/dev/tcp/" in command:
+            return 0, "at 10.0.2.15\nRFBLISTEN 0 32 0.0.0.0:5905 0.0.0.0:*" if self.reached else "at 10.0.2.15\nbash: connect: Connection refused"
+        if "pgrep -c -x krfb-virtualmon" in command:
+            return 0, str(int(self.on))
+        return None
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"no_display": True}, "the stream has a display of its own"), ({"both": True}, "the stream has a display of its own"), ({"not_told": True}, "Sunshine is told"), ({"dead": True}, "the program runs"), ({"deaf": True}, "it listens in a network of its own: ['alone', '0']"),
+    ({"not_alone": True}, "it listens in a network of its own: ['2']"), ({"reached": True}, "nobody can reach it over the network: at 10"),
+    ({"stays": True}, "the stream ends"),
+], ids=["healthy", "no display", "the others stay on", "Sunshine is not told", "it has died", "it does not listen", "the PC's network", "on the network", "it does not end"])
+def test_the_case_of_the_virtual_display_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    v = Dry(tmp_path)
+    v.disks = VirtualDisplay(**change)
+    ec.a_virtual_display_is_not_on_the_network(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert not failed if says is None else failed and says in failed[0], failed
 
 
 class UsbReader:
