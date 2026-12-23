@@ -7221,14 +7221,13 @@ does (2026-12-22)**
 **"Boot Windows" in Steam may choose the next start without a password, and nothing else (2026-12-23)**
 
 - **Status:** accepted, for the version after 0.1.10 (E-603). @@LEVEL603@@; **[UNTESTED]** on a PC.
-- **Context:** the base's `ujust setup-boot-windows-steam` puts the program `boot-windows` into Steam. It sets the firmware's choice for the next start to Windows, and restarts. Only root may set that, and Steam cannot ask for a password in Game Mode, so the recipe writes a rule for `sudo`. The rule gave every administrator account the whole of
-  `efibootmgr` without a password, with any arguments. So every program of such an account could also delete the PC's boot entries, make others or change their order, and some arguments go beyond the boot entries ([KI-348](known-issues.md)).
+- **Context:** the base's `ujust setup-boot-windows-steam` puts the program `boot-windows` into Steam. It sets the firmware's choice for the next start to Windows, and restarts. Only root may set that, and Steam cannot ask for a password in Game Mode, so the recipe writes a rule for `sudo`. That rule gave more than the recipe needs ([KI-348](known-issues.md)). The makers of the base get the details first; they are added here afterwards.
 - **Decision:**
   1. The recipe writes a rule for `efibootmgr -n` with four hexadecimal digits, and nothing before or after them. That is the one command that `boot-windows` runs as root.
-  2. Where the wide rule stands as an earlier version wrote it, `tgos-boot-windows-rule.service` puts the narrow one in its place at the next start. A rule that somebody has changed stays.
+  2. Where a rule stands as an earlier version wrote it, `tgos-boot-windows-rule.service` puts the new one in its place at the next start. A rule that somebody has changed stays.
   3. The build stops when the recipe writes another rule, or when `boot-windows` runs another command.
 - **Rejected:** (1) A program of root that looks for Windows by itself: one more program with root's rights, and what it would prevent, a start of another entry that is in the firmware anyway, is not worth it. (2) No rule at all: "Boot Windows" in Steam would do nothing. (3) A rule for the one number that Windows has today: firmware changes these numbers.
-- **Consequences:** whoever has used the rule for other commands of `efibootmgr` is asked for the password again. A program of the person can still choose which entry of the firmware starts next.
+- **Consequences:** every other command of `efibootmgr` asks for the password. A program of the person can still choose which entry of the firmware starts next.
 - **Evidence:** E-603, [record](../evidence/fixes/boot-windows/README.md), `tests/test_boot_windows.py`, the VM case `boot-windows-in-steam-may-only-choose-the-next-start`.
 
 ### D-225

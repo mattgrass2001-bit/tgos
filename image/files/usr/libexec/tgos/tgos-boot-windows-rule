@@ -1,7 +1,7 @@
 #!/bin/bash
-# TGOS (D-302): `ujust setup-boot-windows-steam` of an earlier version let every administrator account run efibootmgr as root without a password, with any arguments.
+# TGOS (D-302): the rule for sudo that `ujust setup-boot-windows-steam` of an earlier version wrote.
 export LC_ALL=C
-# Where that rule stands as it was written, it is narrowed to the one command that "Boot Windows" in Steam runs. A rule that somebody has changed stays as it is.
+# Where it stands as it was written, it is narrowed to the one command that "Boot Windows" in Steam runs. A rule that somebody has changed stays as it is.
 set -euo pipefail
 umask 077
 FILE=${1:-/etc/sudoers.d/efibootmgr-config}

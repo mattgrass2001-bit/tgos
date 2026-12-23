@@ -2640,7 +2640,7 @@ def a_virtual_display_is_not_on_the_network(v: Edge):
 
 @case("KI-348", 15)
 def boot_windows_in_steam_may_only_choose_the_next_start(v: Edge):
-    """`ujust setup-boot-windows-steam` lets "Boot Windows" in Steam choose the next start without a password. The base gave every administrator account all of efibootmgr for that (D-302). A second
+    """`ujust setup-boot-windows-steam` lets "Boot Windows" in Steam choose the next start without a password. Nothing else (D-302). A second
     administrator, whose password nobody knows, and a boot entry named Windows show what is allowed. `steam` and `reboot` are stand-ins, so the PC does not restart into the entry."""
     v.out("sudo mkdir -p /run/lab-bin; printf '#!/bin/sh\\nexit 0\\n' | sudo tee /run/lab-bin/steam; printf '#!/bin/sh\\necho would restart\\n' | sudo tee /run/lab-bin/reboot; sudo chmod 755 /run/lab-bin/*; "
           "sudo useradd -G wheel lab2")

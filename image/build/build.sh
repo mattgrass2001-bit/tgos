@@ -151,7 +151,7 @@ python3 "$CTX/image/build/sound-profiles.py"
 # --- 6d. Waydroid: its service of root waits until the owner has set it up; the menu entry says how (KI-267, D-240) --------------------------
 python3 "$CTX/image/build/waydroid-menu.py"
 
-# --- 6d2. "Boot Windows" in Steam: the right to choose the next start without a password, and no other right over the boot entries (KI-348, D-302) ---
+# --- 6d2. "Boot Windows" in Steam: the right to choose the next start without a password, (KI-348, D-302) ---
 python3 "$CTX/image/build/boot-windows.py"
 bash -n /usr/libexec/tgos/tgos-boot-windows-rule; just --justfile /usr/share/ublue-os/just/86-bazzite-windows.just --show setup-boot-windows-steam >/dev/null
 sed -n "s/^NARROW='\\(.*\\)'$/\\1/p" /usr/libexec/tgos/tgos-boot-windows-rule | visudo -cqf -

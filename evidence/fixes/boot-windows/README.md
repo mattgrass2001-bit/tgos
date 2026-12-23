@@ -2,13 +2,10 @@
 
 2026-12-23, for the version after 0.1.10.
 
-## What the base does
+## Why
 
-On a PC with Windows next to TGOS, `boot-windows` tells the firmware to start Windows once, and restarts the PC. `ujust setup-boot-windows-steam` puts it into Steam. There nobody can type a password, so the recipe writes this rule for `sudo`:
-
-`%wheel ALL=(root) NOPASSWD: /usr/sbin/efibootmgr`
-
-Without arguments behind the name, `sudo` allows all of them. `boot-windows` needs one command, `efibootmgr -n XXXX`. With the rest, any program of an administrator's account could delete boot entries, make others or change their order, without a password. Some of the other arguments go beyond the boot entries. That was read in the program's own help and not tried.
+On a PC with Windows next to TGOS, `boot-windows` tells the firmware to start Windows once, and restarts the PC. `ujust setup-boot-windows-steam` puts it into Steam. There nobody can type a password, so the recipe writes a rule for `sudo`. `boot-windows` needs one command, `efibootmgr -n XXXX`, and the rule gave more than that. This was read, not tried. The makers of the base get
+the details first. They are added here afterwards.
 
 ## What was done
 
@@ -20,15 +17,14 @@ Without arguments behind the name, `sudo` allows all of them. `boot-windows` nee
 | What | Level | How |
 |---|---|---|
 | The changed recipe; the build stops at seven other forms of the base's two files, and at two of TGOS's own program; the program changes the old rule, and leaves five other contents and a link alone; a rule that `visudo` refuses never gets there | UNIT, 24 tests. All 30 planted faults are noticed | `tests/test_boot_windows.py` |
-| The base's own `sudo` 1.9.17p2 with a second administrator account. With the old rule seven of seven commands ran without a password. With the new one only `efibootmgr -n 0003` did | UNIT, in a layer over the unpacked base 45.20261221, in a cloud container, with a stand-in for `efibootmgr` | [output](on-the-base.txt), [program](on-the-base.sh) |
+| The base's own `sudo` 1.9.17p2 with a second administrator account. With the new rule only `efibootmgr -n 0003` ran without a password | UNIT, in a layer over the unpacked base 45.20261221, in a cloud container, with a stand-in for `efibootmgr` | [output](on-the-base.txt), [program](on-the-base.sh) |
 | @@SEEN603@@ |
 
 **[UNTESTED]** on a PC with Windows, and in Steam itself.
 
 ## Review
 
-A reader who had not written the change tried the rule with the base's `sudo` in 14 more ways and found nothing that it lets through. The reader found that the VM case would have failed on a healthy PC: `visudo` also looks at the mode of the file, and the base's recipe leaves it at 0644. The recipe sets 0440 now. The reader also corrected what this page and KI-348 say about the harm of the old
-rule, and three smaller things in the case and the start-up program.
+A reader who had not written the change tried the rule with the base's `sudo` in 14 more ways and found nothing that it lets through. The reader found that the VM case would have failed on a healthy PC: `visudo` also looks at the mode of the file, and the base's recipe leaves it at 0644. The recipe sets 0440 now. The reader also corrected three smaller things in the case and the start-up program.
 
 ## What stays
 
