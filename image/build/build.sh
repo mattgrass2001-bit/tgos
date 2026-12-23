@@ -229,7 +229,7 @@ for c in /usr/lib/modules/*/config; do
   grep -qx 'CONFIG_BPF_LSM=y' "$c" && grep -qx 'CONFIG_DEBUG_INFO_BTF=y' "$c" && grep -qE '^CONFIG_LSM="([a-z]+,)*bpf[,"]' "$c" ||
     { echo "$c: tgos-kernel-guards cannot work with this kernel (KI-313): CONFIG_BPF_LSM, CONFIG_DEBUG_INFO_BTF, bpf in CONFIG_LSM" >&2; exit 1; }
 done
-# Two programs of the base lose the right to run as root for everybody, and the build stops at any other one that nobody has read (D-231).
+# Programs of the base that need no right of root here lose it (D-231, D-268), and the build stops at any other one that nobody has read.
 python3 "$CTX/image/build/root-programs.py"
 
 # No start may hold an ordering cycle. systemd breaks one by leaving jobs out of the start, says so only in the journal, and chooses the jobs itself: with one wrong

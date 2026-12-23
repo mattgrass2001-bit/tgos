@@ -289,15 +289,12 @@ def test_control_a_protected_start_with_a_healthy_posture_passes_k13(mode):
     c, _ = T.appraise(mode=mode, words=WITH)
     assert c["K-11"].status == PASS and c["K-13"].status == PASS, c["K-13"].detail
     assert c["K-13"].evidence["word"] == HEALTHY_POSTURE and c["K-13"].evidence["facts"]["group_types_locked"] is True
-    assert "Shown, not counted" in c["K-13"].detail and not c["K-13"].evidence["counted"]
+    assert "K-13 itself is shown, not counted (D-180)" in c["K-13"].detail and not c["K-13"].evidence["counted"]
 
 
-def test_k13_is_not_counted_in_the_verdict():
+def test_k13_itself_is_not_in_the_verdict():
+    """What it says of the states counts in the checks that ask for them (D-219, tests/test_measured_state.py)."""
     assert "K-13" not in VERDICT_CHECKS
-    good, gv = T.appraise(words=WITH)
-    bad, bv = T.appraise(words=[w.replace("lockdown=integrity", "lockdown=none") for w in WITH])
-    assert good["K-13"].status == PASS and bad["K-13"].status == FAIL
-    assert (gv["state"], gv["failing"], gv["unverified"]) == (bv["state"], bv["failing"], bv["unverified"])
 
 
 @pytest.mark.parametrize("mode", ["remote", "local"])
@@ -784,11 +781,11 @@ def test_k13_takes_force_isolation_and_mem_encrypt_from_the_measured_line():
     assert c.status == FAIL and "1 identity" in c.detail, c.detail
 
 
-def test_k13_stays_out_of_the_verdict_with_version_2():
+def test_an_exempted_apu_keeps_the_verdict_and_another_identity_group_fails_io1():
     good, gv = k13(APU_74)
     bad, bv = k13(apu(vendor="8086"))
     assert good.status == PASS and bad.status == FAIL
-    assert (gv["state"], gv["failing"], gv["unverified"]) == (bv["state"], bv["failing"], bv["unverified"])
+    assert gv["state"] == "met" and (bv["state"], bv["failing"]) == ("not_met", ["IO-1"])
 
 
 # --- the same decision as IO-1 on the same /sys ----------------------------------------------------------------

@@ -73,7 +73,7 @@ released kernel before 7.4 ([KI-210](../../../docs/known-issues.md)). Linux 7.4 
 
 ## Not shown
 
-- No start has measured version 2: not a PC, not a lab VM. E-377's lab VM measured version 1 (VIRTUAL,
+- No PC has measured version 2. A lab VM did later the same day (VIRTUAL, [E-475](../e475/README.md)), without an `identity` group. E-377's lab VM measured version 1 (VIRTUAL,
   [../e377/vm/README.md](../e377/vm/README.md)). Its two words are still read (`test_v1_the_words_a_lab_vm_measured_are_still_read`).
 - No real AMD APU on Linux 7.4 has been judged. Whether amdgpu has registered the card when the initrd reads the state,
   or within the five seconds, is not known **[UNTESTED]**.

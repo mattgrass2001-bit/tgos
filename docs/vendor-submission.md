@@ -159,7 +159,9 @@ log that replays to it. What the attesting machine reports about its running sta
 enough for a pass. Rows 5 and 8 prove the measured *request* only: the state of the IOMMU hardware and the kernel
 option `CONFIG_BPF_LSM` are not measured, and both checks say so in their result (basis
 `measured+attester-reported`; threat-model R14). Since 0.1.9 TGOS's initrd also measures the states
-into PCR 11 and K-13 shows them, not counted (D-180, E-377, UNIT; no start has measured it yet).
+into PCR 11 and K-13 shows them, not counted (D-180, E-377, UNIT; measured in lab VMs and on the development PC, judged in VMs only). From the version
+after 0.1.10 on, rows 5 and 8 and the checks K-2 to K-4 take the measured states: one that contradicts the request fails the check whatever the
+machine reports, and one that meets it makes the basis `measured` (D-219, E-476, UNIT).
 
 | # | Requirement | TGOS mechanism | Where it is measured | Check | Lab result (virtual) |
 |---|---|---|---|---|---|
@@ -367,7 +369,8 @@ TGOS still accepts is in §5.1. The details are in [DEVELOPMENT.md](../DEVELOPME
       do. IOMMU groups, domain types and the presence of a DMAR or IVRS table are reported by the attester.
     - Since 0.1.9 TGOS's initrd measures the IOMMUs, each IOMMU group's type and the PCI devices
       without a group into PCR 11, after the check that no process holds `CAP_SYS_RAWIO`, and K-13 shows them, not
-      counted (D-180, E-377, UNIT). It says nothing about a device that appears later. A lab VM has measured it once (VIRTUAL), a PC has not.
+      counted (D-180, E-377, UNIT). It says nothing about a device that appears later. Lab VMs have measured it (VIRTUAL), a PC has not.
+      For the version after 0.1.10 IO-1 takes that state as proof, for the devices that were there (D-219, E-476, UNIT).
     - Firmware that follows Microsoft's Kernel DMA Protection requirement logs `DMA Protection Disabled` in PCR 7, and
       TGOS fails IO-1 on it. The TCG profile (PFP 1.06) defines no such event, so its absence proves nothing.
     - The same line can cancel the request: `acpi=off`, `nolapic` or `initcall_blacklist=pci_iommu_init`.

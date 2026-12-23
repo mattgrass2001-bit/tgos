@@ -12,7 +12,7 @@ everything in from port 1025 up, because games and programs that play or share o
 | **Passim**, port 27500 on every network | It shares files with the other computers of a network, by their hash. fwupd's default (`P2pPolicy=metadata`) hands it the lists of new firmware, so that ten computers in an office load them once. **Any program may start it**, by a call on the system bus | Closed here |
 | `sshd` | Off in the base (its preset). The lab switches it on for itself | nothing to do |
 | `avahi-daemon` (UDP 5353) | Finds printers and other devices by name | stays: printing and streaming in the home network need it |
-| `systemd-resolved`, port 5355 on every network | It asks for the names of other computers by LLMNR, the way of older Windows PCs. It does not answer such questions (`LLMNR=resolve`), but it waits there, and the second computer reached it over TCP. mDNS is off | stays: without it the PC does not find a Windows PC by its bare name |
+| `systemd-resolved`, port 5355 on every network | It asks for the names of other computers by LLMNR, the way of older Windows PCs. It does not answer such questions (`LLMNR=resolve`), but it waits there, and the second computer reached it over TCP. mDNS is off | stayed at first, so that the PC finds a Windows PC by its bare name. Off since [E-545](#e-545-names-that-every-computer-may-answer) |
 | `chronyd` | Asks for the time; its port for commands listens on the PC itself only | nothing to do |
 | `kdeconnectd` (from port 1716) | The PC owner's phone. It starts with the desktop and takes commands only from devices that the PC's owner paired | stays: Bazzite's users expect it |
 
@@ -48,3 +48,34 @@ In a network with several such PCs each loads fwupd's lists from the internet it
 
 An independent reviewer checked the change on 2026-12-22. It found nothing else in the base's files that uses Passim, and the value `nothing` right by fwupd's source. The case's text had promised more than it does: it tries TCP over IPv4 only. Two faults planted in the case, a wrong
 last line and forgotten UDP ports, had passed its tests. Both were changed.
+
+## E-545: names that every computer may answer
+
+2026-12-23, for the version after 0.1.10 ([D-267](../../../docs/decisions.md#d-267), [KI-315](../../../docs/known-issues.md)).
+
+**What was found.** With `LLMNR=resolve`, the default of Fedora's systemd, a program that looks for a name without a dot makes `systemd-resolved` ask every computer of the network. The first answer counts, and nothing in it can be checked. `systemd-resolved` also opens port 5355 on every
+network, over TCP and UDP, to hear the answers. The first look at this port (above) had weighed only that the PC answers nobody there.
+
+**What needs it.** Read in the base's files:
+
+- Samba's client, which the file manager uses for network drives, has a way of its own: with the manual's default `name resolve order = lmhosts wins host bcast` it asks all computers by NetBIOS when nothing else knows a name. That way believes the first answer too. It is not closed here
+  ([D-267](../../../docs/decisions.md#d-267), alternative 3), and nobody has tried it.
+- The file manager's list of Windows PCs is made with WS-Discovery (`libKDSoapWSDiscoveryClient`). A PC that gives its bare name there and no address may be missing from the list now **[UNTESTED]**.
+- Names that end in `.local` go through Avahi (`mdns4_minimal` in `nsswitch.conf`).
+- A name that the router knows is found when the router also gives the network's domain.
+
+What is lost is the bare name of a computer that only LLMNR knew.
+
+**What was done.** `/usr/lib/systemd/resolved.conf.d/90-tgos-no-llmnr.conf` says `LLMNR=no`. In systemd's source (`link_get_llmnr_support`) the stricter of this value and a connection's own counts, and with `no` the four sockets on port 5355 are never opened (`manager_llmnr_start`).
+
+**Seen.**
+
+| What | Level | How |
+|---|---|---|
+| systemd reads the file, it comes after a setting of the base, and an empty file of the same name in `/etc` takes it away | UNIT | `tests/test_bare_names.py` |
+| A whole PC | VIRTUAL: 7 of 7 checks with a developer build ([output](vm/names-this-build.txt)); the published 0.1.9 fails 2 of them ([output](vm/names-published-0.1.9.txt)) | the VM case `what-another-computer-reaches`: a second computer writes down what it is asked for, while the PC looks for `lab-other-pc`. A question of the lab's own shows that it hears. Then an empty file in `/etc` takes the setting away, and the PC must ask |
+
+**Not shown:** a network drive, a printer and a Windows PC in a real network; IPv6; how many people use bare names without a router that knows them.
+
+**Review.** A second reader, who did not write the change, found the setting right: nothing in the base undoes it, and a connection cannot be less strict. Three things were changed after it. The texts had said that no computer is asked any more, which is not true for Samba. They had said that
+every name that the router knows stays, which needs the network's domain. And the VM case would have passed on a PC that is silent for another reason; it now also takes the setting away and expects the question.
