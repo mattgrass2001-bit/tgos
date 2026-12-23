@@ -1,4 +1,5 @@
 """Steam's folders on an SD card are made without following a link (KI-345, D-300): the program, and the build's step that puts it into the base's script."""
+import contextlib
 import ctypes
 import importlib.machinery
 import importlib.util
@@ -96,7 +97,11 @@ def card(tmp_path, monkeypatch):
     monkeypatch.setattr(p.os, "stat", stat)
     p.flags, p.made, p.at = flags, made, tmp_path / "card"
     p.at.mkdir()
-    return p
+    yield p
+    for fd in os.listdir("/proc/self/fd"):                                           # the program leaves its open folders to its own end, which does not come here
+        with contextlib.suppress(OSError):
+            if os.readlink(f"/proc/self/fd/{fd}").startswith(f"{tmp_path}/"):
+                os.close(int(fd))
 
 
 @pytest.fixture
