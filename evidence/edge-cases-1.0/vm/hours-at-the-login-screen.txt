@@ -1,0 +1,14 @@
+hours-at-the-login-screen: cases 11.7. VIRTUAL. 2026-12-23 08:41:39Z, seed 1798015260, ffb88dfebc71f1f3b3d6c39d61537f47fcff650d
++++ ok: the login screen opens
+at the start: MemAvailable: 4510 MB; Slab: 139 MB; open files: 1548; processes: 220; plasmashell:  kB; Archived and active journals take up 24M in the file system.; failed: 0
++++ ok: hour 1: tgos status exit 3; MemAvailable: 4333 MB; Slab: 632 MB; open files: 1475; processes: 189; plasmashell:  kB; Archived and active journals take up 24M in the file system.; failed: 0
++++ ok: hour 2: tgos status exit 3; MemAvailable: 4347 MB; Slab: 632 MB; open files: 1475; processes: 189; plasmashell:  kB; Archived and active journals take up 24M in the file system.; failed: 0
++++ ok: hour 3: tgos status exit 3; MemAvailable: 4331 MB; Slab: 632 MB; open files: 1475; processes: 189; plasmashell:  kB; Archived and active journals take up 24M in the file system.; failed: 0
++++ ok: hour 4: tgos status exit 3; MemAvailable: 4353 MB; Slab: 632 MB; open files: 1475; processes: 189; plasmashell:  kB; Archived and active journals take up 24M in the file system.; failed: 0
++++ ok: hour 5: tgos status exit 3; MemAvailable: 4339 MB; Slab: 632 MB; open files: 1475; processes: 189; plasmashell:  kB; Archived and active journals take up 24M in the file system.; failed: 0
++++ ok: the login screen is still there
++++ ok: the password is typed, and the desktop opens
++++ ok: after these hours: no service is started again and again
+after these hours: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: after these hours (boot menu: *older; check passed: True; grubenv: boot_success=1)
+RESULT: PASS (10 checks passed, 0 failed)
