@@ -463,6 +463,14 @@ def an_older_installer(v: Pc):
     v.healthy("the newer version, the next start")
 
 
+@case("")
+def settings_after_the_installer(v: Pc):
+    """A probe: what the installer and the first starts change in /etc."""
+    v.install("a plain installation", WHOLE_DISK.format("vda"))
+    v.settled("a plain installation")
+    edge.settings_seen(v, "after the installer and the first starts")
+
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="do", required=True)

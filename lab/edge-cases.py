@@ -5036,6 +5036,23 @@ def as_installed(v: Edge, snapshot: str) -> None:
     v.lab("vm-snapshot.sh", v.name, "create", "edge-base")
 
 
+def settings_seen(v, what: str) -> None:
+    script = base64.b64encode((REPO / "lab/guest/settings-seen.sh").read_bytes()).decode()
+    v.r.say(f"===== {what}\n" + v.out(f"echo {script} | base64 -d >/tmp/settings-seen; sudo bash /tmp/settings-seen 2>&1", 600))
+
+
+@case("", 10)
+def settings_seen_by_themselves(v: Edge):
+    """A probe: what a PC has changed in /etc by itself, after its first starts, after a login at the desktop, and after another start."""
+    settings_seen(v, "after the first starts")
+    v.out(f"echo \"$USER:{PASSWORD}\" | sudo chpasswd")
+    v.r.check(v.ssh(OPENS.format("plasmalogin", "plasma-login-greeter"))[0] == 0, "the login screen is there")
+    type_the_password(v)
+    time.sleep(120)
+    v.restart()
+    settings_seen(v, "after a login and another start")
+
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="do", required=True)
