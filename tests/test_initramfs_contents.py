@@ -127,9 +127,9 @@ def test_the_start_links_are_those_install_adds():
 
 def test_the_programs_are_those_check_and_install_name():
     text = _setup()
-    in_check = re.search(r"for b in ([^;]+); do", text).group(1).split()
+    in_check = re.search(r"for b in ([^;]+); do", text).group(1).replace("\\\n", " ").split()
     in_install = re.search(r"inst_multiple ([^\n]+)", text).group(1).split()
-    assert {p.rsplit("/", 1)[-1] for p in in_check} | set(in_install) == set(ir.PROGRAMS)
+    assert {p.rsplit("/", 1)[-1] for p in in_check + in_install} == set(ir.PROGRAMS)
 
 
 def test_the_crash_restart_is_what_the_module_file_says():
