@@ -1,0 +1,25 @@
+a-new-sd-card-waits-until-the-pc-is-unlocked: cases KI-322. VIRTUAL. 2026-12-23 11:04:34Z, seed 1798023835, d6386d295a4a67a5568d224f449f1b9b0ae16f75
++++ ok: somebody has logged in: Class=user LockedHint=no
++++ ok: with the screen open a card works: 64
++++ ok: and it is mounted: /run/media/tgos/labone ext4
++++ ok: `loginctl lock-sessions`: Class=user LockedHint=yes 
++++ ok: with the screen locked it goes on: 64
++++ ok: it is taken out: nothing
++++ ok: with the screen locked another card gets no disk: -
++++ ok: it is taken out: nothing
++++ ok: the first card comes back, and works: 64
++++ ok: it is taken out: nothing
++++ ok: `loginctl unlock-sessions`: Class=user LockedHint=no 
++++ ok: once the screen is unlocked the other card works: 128
++++ ok: and it is mounted: /run/media/tgos/labtwo ext4
++++ ok: the PC slept
++++ ok: after a sleep the card is still there: 128
++++ ok: and mounted: /run/media/tgos/labtwo ext4
+Starting tgos-devices-while-locked.service - Hold new devices back while the PC is locked...
+Started tgos-devices-while-locked.service - Hold new devices back while the PC is locked.
+New devices wait until the PC is unlocked
+get their drivers now: mmc0:4567
+The PC is unlocked: new devices work at once
+New devices wait until the PC is unlocked
++++ ok: tgos status: exit 3
+RESULT: PASS (17 checks passed, 0 failed)

@@ -1,0 +1,28 @@
+a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked: cases KI-323. VIRTUAL. 2026-12-23 11:10:48Z, seed 1798024208, d6386d295a4a67a5568d224f449f1b9b0ae16f75
++++ ok: somebody has logged in: Class=user LockedHint=no
++++ ok: nothing is in the reader: 0 MB, 0 reads
++++ ok: with the screen open the kernel sees a card: 64 MB, 35 reads
++++ ok: and it can be mounted: Mounted /dev/sda at /run/media/root/labone
++++ ok: two DVD drives, one with a disc, are asked as often as all others: -1:0 -1:1
++++ ok: `loginctl lock-sessions`: Class=user LockedHint=yes 
++++ ok: with the screen locked it goes on: 64 MB, 73 reads
++++ FAILED: with the screen locked the DVD drive with the disc is asked every two seconds, and the empty one not: -1:0 -1:1
++++ ok: and a program goes on writing to it: 16777216
++++ ok: it is taken out, and the kernel knows it: 0 MB, 73 reads
++++ ok: its folder is gone: yes
++++ FAILED: with the screen locked the kernel reads nothing of another card: 128 MB, 108 reads, before 0 MB, 73 reads
++++ ok: nothing was written to it
++++ ok: `loginctl unlock-sessions`: Class=user LockedHint=no 
++++ ok: once the screen is unlocked the kernel sees it: 128 MB, 108 reads
++++ ok: and it can be mounted: Mounted /dev/sda at /run/media/root/labtwo
++++ ok: it holds what it held before: lost+found
++++ ok: the DVD drives are asked as before: -1:0 -1:1
++++ ok: it is taken out: 0 MB, 148 reads
++++ ok: `loginctl lock-sessions`: Class=user LockedHint=yes 
++++ FAILED: the screen was locked with an empty reader: the kernel reads nothing of a new card: 64 MB, 183 reads, before 0 MB, 148 reads
++++ ok: `loginctl unlock-sessions`: Class=user LockedHint=no 
++++ ok: once the screen is unlocked it does: 64 MB, 183 reads
++++ ok: and it can be mounted: Mounted /dev/sda at /run/media/root/labone
+
++++ ok: tgos status: exit 3
+RESULT: FAIL (22 checks passed, 3 failed)
