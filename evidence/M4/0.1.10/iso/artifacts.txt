@@ -1,11 +1,11 @@
-# 2026-12-23T07:35:34Z lab/image-iso.sh: quay.io/centos-bootc/bootc-image-builder@sha256:851523884a476a8131415c07084bd73d8d7d9ed084e3d3faf210feda59b64332, payload localhost/tgos:0.1.10 (id e3b407655926092f91d3532c3c51a7f84828ec2d810630dcb233ff2a73d955ce, version 45.20261221-tgos.0.1.10)
+# 2026-12-23T17:00:28Z lab/image-iso.sh: quay.io/centos-bootc/bootc-image-builder@sha256:851523884a476a8131415c07084bd73d8d7d9ed084e3d3faf210feda59b64332, payload localhost/tgos:0.1.10 (id 554b39e93eb56c173f72dd2bc8a72e636f9e710081c32764e044cd09d42f426a, version 45.20261221-tgos.0.1.10)
 iso-interactive  /srv/tgos-lab/images/tgos/tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso
-  sha256 d80dbdb2ce5f44e6b2793adb16c1e2719a8bad4f562ff9017483268db69b8144
+  sha256 89598fa01c931c01095f297bf7795f9203d9399763c99586aa0402e781a40c5c
   size   6911623168 bytes (6.5G)
-  image  localhost/tgos:0.1.10 (id e3b407655926092f91d3532c3c51a7f84828ec2d810630dcb233ff2a73d955ce)
-  built  2026-12-23T07:46:55Z with quay.io/centos-bootc/bootc-image-builder@sha256:851523884a476a8131415c07084bd73d8d7d9ed084e3d3faf210feda59b64332
+  image  localhost/tgos:0.1.10 (id 554b39e93eb56c173f72dd2bc8a72e636f9e710081c32764e044cd09d42f426a)
+  built  2026-12-23T17:17:40Z with quay.io/centos-bootc/bootc-image-builder@sha256:851523884a476a8131415c07084bd73d8d7d9ed084e3d3faf210feda59b64332
 iso-unattended   /srv/tgos-lab/images/tgos/tgos-45.20261221-tgos.0.1.10-x86_64-LAB-unattended.iso
-  sha256 d9ae3d237a354f419a3fe7fc1b1b81b4d41b9f150fb45c57011d4d6b757dd326
-  size   6911508480 bytes (6.5G)
-  image  localhost/tgos:0.1.10 (id e3b407655926092f91d3532c3c51a7f84828ec2d810630dcb233ff2a73d955ce)
-  built  2026-12-23T07:56:12Z with quay.io/centos-bootc/bootc-image-builder@sha256:851523884a476a8131415c07084bd73d8d7d9ed084e3d3faf210feda59b64332
+  sha256 b8dd7697f09cabdca6d4b9900eb7b67d22cebc36cf7027ea0e5c8edd546c7f8a
+  size   6911510528 bytes (6.5G)
+  image  localhost/tgos:0.1.10 (id 554b39e93eb56c173f72dd2bc8a72e636f9e710081c32764e044cd09d42f426a)
+  built  2026-12-23T17:30:33Z with quay.io/centos-bootc/bootc-image-builder@sha256:851523884a476a8131415c07084bd73d8d7d9ed084e3d3faf210feda59b64332

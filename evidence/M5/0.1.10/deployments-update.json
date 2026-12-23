@@ -11,14 +11,14 @@
     "problem": ""
   },
   {
-    "deployment": "d348634b8adb9e41544632227a275cdeafaf06d29c7ea701799ef448216376fb.0",
+    "deployment": "cdf41b91cc93d4f5ff0eb1eac9be6c7cf33b6cde47266548e6e1cdf945338203.0",
     "stateroot": "default",
     "booted": true,
     "image": "tgos",
     "tgos_version": "0.1.10",
     "image_version": "45.20261221-tgos.0.1.10",
     "build_id": "release",
-    "cfs_sha256": "88def4c4fdb260c0f1edb81138b86b75d171d7a03d9696847f441181d9c28285",
+    "cfs_sha256": "74ad452c56f0a7cb955e632a6a51c29958f2f06285ffa32c9bb8b38288f4002b",
     "problem": ""
   }
 ]
