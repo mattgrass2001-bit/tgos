@@ -7,4 +7,5 @@ mkdir "$t"/{up,work,root}; mount -t overlay overlay -o "lowerdir=$1,upperdir=$t/
 trap 'umount "$t/root"; rm -rf "$t"' EXIT
 install -D -m 755 "$repo/image/files/usr/libexec/tgos/tgos-game-room" "$t/root/usr/libexec/tgos/tgos-game-room"
 cp -r "$repo"/image/files/usr/lib/systemd/user/{tgos-game-room.service,app-steam-.scope.d,app-steam@.service.d} "$t/root/usr/lib/systemd/user/"
+(cd "$t/root"; eval "$(grep -F 'app-bazzite\x2dsteam\x2dbpm@.service.d' "$repo/image/build/build.sh" | sed 's# \(.\?\)/usr/# \1usr/#g')")      # build.sh makes this one: its name has a backslash
 bash "$repo/evidence/fixes/real-systemd/boot.sh" "$t/root" "$here/cases.sh"

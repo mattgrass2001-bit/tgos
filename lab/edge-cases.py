@@ -2245,7 +2245,8 @@ def shortage(v: Edge, what: str) -> dict:
           + IN_A_SCOPE.format(GAME_UNIT, f"{SHORT}/frames game 60 900 $((total * 3)) $((total * 3)) $((total * 4)) {SHORT}/game.bin", "game") + "; "
           + IN_A_SCOPE.format("app-org.example.Browser-1.scope", f"{SHORT}/frames browser 10 900 $((total * 2)) $((total * 3)) $((total * 5)) -", "browser") + "; "
           f"sudo systemd-run --quiet --collect --unit=lab-probe --uid=tgos -p LimitMEMLOCK=infinity -E DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus bash -c 'exec python3 $HOME/lab-short/probe.py 900 >$HOME/lab-short/probe.txt 2>&1'; "
-          f"for i in $(seq 90); do [ \"$(cat {SHORT}/*.txt | grep -c ready)\" = 3 ] && break; sleep 1; done")
+          f"for i in $(seq 90); do [ \"$(cat {SHORT}/*.txt | grep -c ready)\" = 3 ] && break; sleep 1; done; "
+          "systemctl --user stop lab-messages 2>/dev/null; systemd-run --user --quiet --collect --unit=lab-messages busctl --user monitor org.freedesktop.Notifications")
     before = v.out(desktop)
     v.r.say(f"{what}: " + v.out(f"systemctl --user show {GAME_UNIT} app-org.example.Browser-1.scope tgos-game-room.service -p Id -p ActiveState -p OOMPolicy | xargs; "
                                   f"for u in {GAME_UNIT} app-org.example.Browser-1.scope; do cat {APPS}/$u/memory.high {APPS}/$u/memory.swap.max; done | xargs; free -m | tail -2 | xargs"))
@@ -2253,6 +2254,12 @@ def shortage(v: Edge, what: str) -> dict:
                  f"set -- $(awk '/^(MemAvailable|SwapFree):/ {{printf \"%d \", $2 / 1024}}' /proc/meminfo) $(($(cat {APPS}/{GAME_UNIT}/memory.swap.current) >> 20)); [ $((n % 10)) = 1 ] && echo \"$(cut -d' ' -f1 /proc/uptime) free $1 swap $2 game $3\"; "
                  "[ \"$3\" -gt $most ] && most=$3; systemctl --user is-active -q app-org.example.Hog-1.scope || break; sleep 0.5; done; echo \"end $(cut -d' ' -f1 /proc/uptime) most $most\"", 1500)
     v.r.say(v.out("systemctl --user show tgos-game-room.service -p ActiveState -p CPUUsageNSec -p MemoryPeak -p ExecMainStartTimestampMonotonic | xargs; cut -d' ' -f1 /proc/uptime; ls -d " + APPS + "/*/ | wc -l"))
+    if "shipped" in what:                                                                     # KDE changes these shares with the window in front, and systemd then writes all settings of the unit again
+        hog = "app-org.example.Hog-1.scope"
+        now = v.out(f"for u in {GAME_UNIT} {hog}; do systemctl --user set-property --runtime $u CPUWeight=300; done; sleep 4; echo $(cat {APPS}/{GAME_UNIT}/memory.swap.max) $(cat {APPS}/{hog}/memory.high)")
+        v.r.check(re.fullmatch(r"0( [0-9]+)?", now) is not None, f"{what}: the settings of the game and of the script are there again after a change of their share of the processor ({now})")
+        told = v.out(f"systemctl --user stop lab-messages; journalctl --user -b -o cat -u lab-messages | grep -aoE '[^\"]* is slowed down' | sort | uniq -c")
+        v.r.check(told.strip().startswith("1 "), f"{what}: one message about the script ({told.strip()})")
     alive = v.out(f"sleep 5; for u in {GAME_UNIT} app-org.example.Browser-1.scope app-org.example.Hog-1.scope; do systemctl --user is-active $u; done").split()
     v.out(f"pkill -TERM -x frames; sudo systemctl kill -s TERM lab-probe; for i in $(seq 60); do pgrep -x frames >/dev/null || systemctl is-active -q lab-probe || break; sleep 1; done; sleep 2")
     texts = v.out(f"tail -n +1 {SHORT}/*.txt | cut -c1-300 | tail -400")

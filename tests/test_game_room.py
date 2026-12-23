@@ -477,3 +477,15 @@ def test_nothing_in_the_unit_can_silently_switch_it_off():
                       "LockPersonality", "RestrictRealtime", "SystemCallArchitectures", "RestrictNamespaces", "MemoryDenyWriteExecute", "SystemCallFilter", "SystemCallErrorNumber", "RestrictSUIDSGID",
                       "UMask", "TasksMax", "MemoryMax"}                                                                           # a new line needs a run of evidence/fixes/memory-shortage/service/run.sh, and a VM
     assert s["SystemCallFilter"] == "@system-service" and s["RestrictAddressFamilies"] == "AF_UNIX"
+
+
+def test_the_build_brings_the_settings_for_big_picture_and_stops_when_steam_has_another_name():
+    lines = (ROOT / "image/build/build.sh").read_text().splitlines()
+    assert ("install -D -m 0644 /usr/lib/systemd/user/app-steam@.service.d/50-tgos-memory.conf "
+            r"'/usr/lib/systemd/user/app-bazzite\x2dsteam\x2dbpm@.service.d/50-tgos-memory.conf'") in lines
+    assert any(x.startswith("for f in ") and x.endswith("/usr/libexec/tgos/tgos-game-room; do") for x in lines)
+    find = next(x for x in lines if x.startswith("f=$(grep -lE '^Exec=") and "steam" in x)
+    pattern, ours = re.findall(r"'([^']+)'", find)
+    for line, starts in (("Exec=/usr/bin/bazzite-steam %U", True), ("Exec=steam steam://rungameid/570", True), ("Exec=/usr/bin/bazzite-steam-bpm %U", True), ("Exec=heroic %u", False), ("Exec=protontricks --steam", False)):
+        assert bool(re.search(pattern, line)) is starts, line
+    assert re.search(ours, "/usr/share/applications/steam.desktop") and not re.search(ours, "/usr/share/applications/other-steam.desktop")

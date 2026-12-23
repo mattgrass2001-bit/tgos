@@ -154,6 +154,7 @@ class Dry(ec.Edge):
 
     programs = {"xwininfo -root -tree": '0x20000a "Sign in to Steam": ("steamwebhelper" "steam")', "pgrep -c steamwebhelper": "7",
                 "cat $HOME/lab-prefix/drive_c/said.txt": "Microsoft Windows 10.0.19045", "podman run --rm quay.io/podman/hello": "!... Hello Podman World ...!",
+                "CPUWeight=300; done; sleep 4; echo": "0 6251610112", "journalctl --user -b -o cat -u lab-messages": "      1 python3 is slowed down",
                 "for u in app-steam-app236390-4711.scope ": "active\nactive\ninactive",
                 "for i in $(seq 25); do systemctl --user is-active -q tgos-game-room.service": "inactive success\na game runs"}
 

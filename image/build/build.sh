@@ -109,6 +109,8 @@ ln -sfn ../tgos-twin-disk.service /usr/lib/systemd/user/graphical-session.target
 ln -sfn ../tgos-controller-activity.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-controller-activity.service
 ln -sfn ../tgos-desktop-vram.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-desktop-vram.service
 ln -sfn ../tgos-game-watch.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-game-watch.service
+# Steam also starts from Bazzite's entry "Steam Big Picture Mode", and KDE names an app's unit after its desktop file. The file name has a backslash, which a checkout on Windows cannot hold.
+install -D -m 0644 /usr/lib/systemd/user/app-steam@.service.d/50-tgos-memory.conf '/usr/lib/systemd/user/app-bazzite\x2dsteam\x2dbpm@.service.d/50-tgos-memory.conf'
 # Unit syntax check: fail only on diagnostics about our own unit files. (/run is a tmpfs during this RUN step, so
 # the state systemd-analyze leaves in /run never reaches the image; bootc lint: nonempty-run-tmp.)
 systemd-analyze verify --man=no /usr/lib/systemd/system/tgos-*.service /usr/lib/systemd/system/tgos-*.{timer,path} >"$REPORT_DIR/systemd-analyze-verify.txt" 2>&1 \
@@ -248,8 +250,14 @@ for f in /usr/libexec/tgos/tgos-mode /usr/libexec/tgos/tgos-mok-check /usr/libex
          /usr/libexec/tgos/tgos-update-kargs /usr/libexec/tgos/tgos-failed-updates /usr/bin/tgos; do
   python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "$f"; done
 # The helpers of the everyday fixes (`ujust tgos-tweaks`, `ujust check-game-drives`, the user units controller-activity and desktop-vram)
-for f in /usr/libexec/tgos/tgos-tweak /usr/libexec/tgos/tgos-game-drives /usr/libexec/tgos/tgos-controller-activity /usr/libexec/tgos/tgos-desktop-vram; do
+for f in /usr/libexec/tgos/tgos-tweak /usr/libexec/tgos/tgos-game-drives /usr/libexec/tgos/tgos-controller-activity /usr/libexec/tgos/tgos-desktop-vram /usr/libexec/tgos/tgos-game-room; do
   python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "$f"; done
+# tgos-game-room and the settings beside it (D-280) go by the names that KDE makes from Steam's desktop files. Under another name Steam would be held back like any other app, in silence.
+for f in /usr/share/applications/steam.desktop /etc/skel/.config/autostart/steam.desktop /usr/share/applications/bazzite-steam-bpm.desktop; do
+  [[ -f $f ]] || { echo "$f is gone: Steam's unit has another name now, adapt tgos-game-room and app-steam@.service.d (D-280)" >&2; exit 1; }; done
+f=$(grep -lE '^Exec=([^ ]*/)?(bazzite-)?steam' /usr/share/applications/*.desktop | grep -vE '/(steam|bazzite-steam-bpm)\.desktop$' || true)
+[[ -z $f ]] || { echo "$f starts Steam too: tgos-game-room and the drop-ins beside it need its name (D-280)" >&2; exit 1; }
+type notify-send systemctl >/dev/null
 # tgos-update-kargs must be able to read this image's own kargs.d (TGOS's file and the base's): a word it refuses would make it change
 # nothing at every update to this version (D-060).
 python3 -I -B - <<'PY'

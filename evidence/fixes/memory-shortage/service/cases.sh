@@ -11,6 +11,7 @@ room() { is "$1" "$2" tgos-game-room.service ActiveState; }
 game() { $R --scope --unit="app-steam-app570-$1.scope" sleep "$2"; }
 $R --unit=app-steam@autostart.service sleep 900; sleep 1
 is "Steam" 100 app-steam@autostart.service OOMScoreAdjust; is "Steam" continue app-steam@autostart.service OOMPolicy; room "Steam, no game" inactive
+B='app-bazzite\x2dsteam\x2dbpm@7f.service'; $R --unit="$B" sleep 900; sleep 1; is "Steam in Big Picture" 100 "$B" OOMScoreAdjust; is "Steam in Big Picture" continue "$B" OOMPolicy
 game 1 22 & sleep 2; room "2 s in a game" active; is "a game" continue app-steam-app570-1.scope OOMPolicy
 echo "        $($S show -p MemoryCurrent,CPUUsageNSec,TasksCurrent tgos-game-room.service | xargs); it runs as: $(tr '\0' ' ' </proc/$($S show -P MainPID tgos-game-room.service)/cmdline)"
 sleep 16; room "18 s in a game" active; sleep 3; game 2 12 & sleep 8; room "in the next game, started at once" active; sleep 16
