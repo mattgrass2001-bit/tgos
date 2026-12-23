@@ -161,8 +161,9 @@ def in_a_vm(scenario: str, setting: str, a, work: Path, image: Path) -> str:
         return (e.stdout or b"").decode(errors="replace").replace("\r", "") + "\nTIMEOUT: the VM did not end\n"
 
 
-def judge(text: str, setting: str = "as-it-is") -> dict:
+def judge(text: str, setting: str = "as-it-is", scenario: str = "pc") -> dict:
     r: dict = {}
+    s = {**BASE, **SETTINGS[setting]}
     for line in text.splitlines():
         if line.startswith("{"):
             d = json.loads(line)
@@ -179,11 +180,17 @@ def judge(text: str, setting: str = "as-it-is") -> dict:
     r["game_swapped_mib"] = max((int(m[1]) for m in re.finditer(r" game:\d+\+(\d+) ", text)), default=0)
     free = [(float(m[1]), int(m[2])) for m in re.finditer(r"^([\d.]+) MemAvailable:\d+ \S+ SwapFree:(\d+)", text, re.M)]
     r["swap_free_mib"] = [max([(t, f) for t, f in free if t <= at] or free[:1])[1] for at, _ in kills] if free else []     # at each kill: an end with much of the swap free came too early
+    r["least_swap_free_mib"] = min((f for _, f in free), default=None)
     said = re.findall(r"^program: (.*)", text, re.M)
     r["let_go"] = [word for word, line in (("too large", "the games need"), ("left open", "is only left open")) if any(line in x for x in said)]
     fault = any(w in x for x in said for w in ("Traceback", "Error", "is not kept out"))
-    r["program_ok"] = SETTINGS[setting].get("program", "no") == "no" or any("a game runs" in x for x in said) and not fault
-    r["complete"] = "\nEND" in text and r["program_ok"] and r["hog"] != "ended by itself" and ("game_lost_s" in r or "game" in r["killed"])
+    r["capped"] = [m[1] for x in said if (m := re.search(r"waits for memory: (?:app-)?(\w+)", x))]
+    # What the run was meant to show has to be there: the program at work, its scores, the changes of the window, and the end of a program that takes memory without a limit.
+    ours = s["program"] in ("tgos", "plain")
+    r["program_ok"] = (s["program"] == "no" or any("a game runs" in x for x in said) and not fault) and (not ours or "\nscores: game 100, desktop 100\n" in text)
+    windows = int((re.findall(r"^window changes: (\d+)$", text, re.M) or [0])[0])
+    ran_out = SCENARIOS[scenario][4][1] < 1 or r["hog"] == "killed"
+    r["complete"] = "\nEND" in text and r["program_ok"] and ran_out and r["hog"] != "ended by itself" and ("game_lost_s" in r or "game" in r["killed"]) and (windows > 0) == (s["focus"] > 0)
     return r
 
 
@@ -204,7 +211,7 @@ def main() -> int:
 
         def run(n: int, scenario: str, setting: str) -> bool:
             text = one(scenario, setting, a, work, image)
-            r = {"scenario": scenario, "setting": setting, "round": n, **judge(text, setting)}
+            r = {"scenario": scenario, "setting": setting, "round": n, **judge(text, setting, scenario)}
             if a.rounds <= 20 or r["killed"] or not r["complete"]:                        # of hundreds of rounds only those that show something
                 (a.out / f"{scenario}_{setting}_{n}.txt").write_text(text)
             print(json.dumps(r), flush=True)

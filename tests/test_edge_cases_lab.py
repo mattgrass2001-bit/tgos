@@ -155,7 +155,8 @@ class Dry(ec.Edge):
     programs = {"xwininfo -root -tree": '0x20000a "Sign in to Steam": ("steamwebhelper" "steam")', "pgrep -c steamwebhelper": "7",
                 "cat $HOME/lab-prefix/drive_c/said.txt": "Microsoft Windows 10.0.19045", "podman run --rm quay.io/podman/hello": "!... Hello Podman World ...!",
                 "pgrep -u tgos -x plasmashell; pgrep": "1200\n1100\n0", "| xargs echo scores:": "scores: 100 200 100 100",
-                "systemctl --user show -P CPUWeight app-steam-app236390-4711.scope": "240\n0", "tail -n +1 ~/lab-short/*.txt": '{"name": "game", "longest_ms": 34, "lost_s": 0.1}',
+                "systemctl --user show -P CPUWeight app-steam-app236390-4711.scope": "1234\n0",
+                "tail -n +1 ~/lab-short/*.txt": '{"name": "game", "longest_ms": 34, "lost_s": 0.1}\n{"name": "kwin", "longest_ms": 80}',
                 "grep -oE 'Killed process": "Killed process 4711 (python3)", "| xargs echo memory:": "memory: current 5 high max swap.max 0 swap.current 0 current 9 high max swap.max max swap.current 7",
                 "-u systemd-suspend.service | tail": "now 0\ntgos-game-memory: for the sleep, app-steam-app236390-4711.scope may go into the swap",
                 "for u in app-steam-app236390-4711.scope ": "active\nactive\nfailed",
@@ -172,7 +173,7 @@ class Dry(ec.Edge):
         self.asked.append(("ssh", command))
         if "mask tgos-game-memory.service" in command:
             self.old_settings = "unmask" not in command
-        if "for n in $(seq 400); do" in command:
+        if "for i in $(seq 900); do [" in command:
             return 0, "100.1 free 5000 swap 6000 game 0\nend 200.2 most " + ("700" if self.old_settings else "0")
         for ask, answer in self.programs.items():
             if ask in command:
@@ -403,7 +404,7 @@ class Idle(Dry):
             return 0, ""
         if command.startswith("df --output=avail -B1M /boot/efi") or command == "systemctl show -P Result bootloader-update.service":
             return 0, "exit-code"                                                      # bootupd ran, and failed
-        if "for n in $(seq 400); do" in command:                                      # the program that takes the memory ended at once
+        if "for i in $(seq 900); do [" in command:                                      # the program that takes the memory ended at once
             return 0, "end 200.2 most 0"
         if "tail -n +1 ~/lab-short/*.txt" in command or "grep -oE 'Killed process" in command or "for i in $(seq 25); do case $(systemctl --user is-active" in command:
             return 0, "inactive success"[:16 * ("seq 25" in command)]
@@ -474,12 +475,14 @@ def test_a_case_that_did_not_happen_does_not_pass(name, words, tmp_path, monkeyp
 
 
 @pytest.mark.parametrize("asked, answer, said", [
-    ("tail -n +1 ~/lab-short/*.txt", '{"name": "game", "longest_ms": 38000, "lost_s": 150}', "took 38000 ms"),
+    ("tail -n +1 ~/lab-short/*.txt", '{"name": "game", "longest_ms": 38000, "lost_s": 150}\n{"name": "kwin", "longest_ms": 80}', "took 38000 ms"),
+    ("tail -n +1 ~/lab-short/*.txt", '{"name": "game", "longest_ms": 34, "lost_s": 0.1}\n{"name": "kwin", "longest_ms": 3800}', "the window manager answered within 3800 ms"),
     ("for i in $(seq 25); do case $(systemctl --user is-active", "inactive success", "the unit ran"),
     ("pgrep -u tgos -x plasmashell; pgrep", "0", "the desktop is the same"),
     ("| xargs echo scores:", "scores: 100 200 200 200", "not the kernel's first choice"),
     ("grep -oE 'Killed process", "Killed process 9 (kwin_wayland)\nKilled process 4711 (python3)", "and only that"),
-    ("systemctl --user show -P CPUWeight app-steam", "240\nmax", "the setting is there again"),
+    ("systemctl --user show -P CPUWeight app-steam", "1234\nmax", "the setting is there again"),
+    ("systemctl --user show -P CPUWeight app-steam", "240\n0", "the setting is there again"),
     ("| xargs echo memory:", "memory: current 5 high max swap.max 0 swap.current 3000000000 current 9 high max swap.max max swap.current 7", "nothing of the game went into the swap"),
     ("-u systemd-suspend.service | tail", "now max\nfor the sleep, app-steam-app236390-4711.scope may go into the swap", "for the sleep the game may")])
 def test_the_case_of_a_memory_shortage_notices_each_fault(asked, answer, said, tmp_path, monkeypatch):

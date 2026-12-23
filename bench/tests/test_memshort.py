@@ -12,27 +12,30 @@ m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
 
 KILL = "[   45.052651] oom-kill:constraint=CONSTRAINT_NONE,nodemask=(null),cpuset=/,mems_allowed=0,global_oom,task_memcg=/user/app.slice/app-{0}-1.scope,task=frames,pid=305,uid=0\n"
 GAME = '{"name": "game", "start": 5.1, "seconds": 90.0, "frames": 5000, "over_50ms": 1, "longest_ms": 73, "longest_at_s": 40.0, "lost_s": 0.07}\n'
-RUN = ("20.0 MemAvailable:5000 Cached:27 SwapFree:4095 game:900+0 desk:245+0 hog:0+0 full:0.00\nhog starts 21.0\n40.0 MemAvailable:90 Cached:27 SwapFree:2000 game:700+200 desk:245+0 hog:5+0 full:0.00\n"
+RUN = ("20.0 MemAvailable:5000 Cached:27 SwapFree:4095 game:900+0 desk:245+0 hog:0+0 full:0.00\nscores: game 100, desktop 100\nhog starts 21.0\n40.0 MemAvailable:90 Cached:27 SwapFree:2000 game:700+200 desk:245+0 hog:5+0 full:0.00\n"
        "44.0 MemAvailable:80 Cached:27 SwapFree:60 game:600+300 desk:245+0 hog:5+0 full:0.00\nhog gone 46.0\n{0}{1}{2}END\n[   90.0] reboot: Power down\n")
 SAID = "program: a game runs: it stays out of the swap while it needs 4000 MiB at most\n"
 
 
-def judged(program="", numbers=GAME, kill=KILL.format("hog"), setting="tgos", run=RUN):
-    return m.judge(run.replace("{0}", program).replace("{1}", numbers).replace("{2}", kill), setting)
+def judged(program="", numbers=GAME, kill=KILL.format("hog"), setting="tgos", run=RUN, scenario="pc"):
+    return m.judge(run.replace("{0}", program).replace("{1}", numbers).replace("{2}", kill), setting, scenario)
 
 
 def test_an_ordinary_run():
     r = judged(SAID)
-    assert r == {"game_longest_ms": 73, "game_lost_s": 0.07, "game_late": 1, "killed": ["hog"], "hog": "killed", "short_s": 6.0, "game_swapped_mib": 300, "swap_free_mib": [60], "let_go": [],
-                 "program_ok": True, "complete": True}
+    assert r == {"game_longest_ms": 73, "game_lost_s": 0.07, "game_late": 1, "killed": ["hog"], "hog": "killed", "short_s": 6.0, "game_swapped_mib": 300, "swap_free_mib": [60], "least_swap_free_mib": 60, "let_go": [],
+                 "capped": [], "program_ok": True, "complete": True}
     assert judged(SAID + "program: the games need 5000 MiB, and only 4000 MiB can stay out of the swap: they may go there\n")["let_go"] == ["too large"]
     assert judged(SAID + "program: app-steam-app1-1.scope is only left open: it may go into the swap while it does nothing\n")["let_go"] == ["left open"]
 
 
 @pytest.mark.parametrize("change", [
     dict(program=""), dict(program=SAID + "program: Traceback (most recent call last):\n"), dict(program=SAID + "program: app-steam-app1-1.scope is not kept out of the swap: [Errno 13]\n"),
-    dict(program=SAID, numbers=""), dict(program=SAID, kill=""), dict(program=SAID, run=RUN.replace("END", ""))],
-    ids=["the program said nothing", "it ended with an error", "it could not write", "no numbers from the game", "the hog ended by itself", "the VM stopped"])
+    dict(program=SAID, numbers=""), dict(program=SAID, kill=""), dict(program=SAID, run=RUN.replace("END", "")),
+    dict(program=SAID, run=RUN.replace("hog gone", "hog stays"), kill=""), dict(program=SAID, setting="tgos-focus"), dict(program=SAID, setting="tgos-focus", run=RUN + "window changes: 0\n"),
+    dict(program=SAID, run=RUN.replace("game 100", "game 200")), dict(program=SAID, run=RUN.replace("desktop 100", "desktop 200"))],
+    ids=["the program said nothing", "it ended with an error", "it could not write", "no numbers from the game", "the hog ended by itself", "the VM stopped",
+         "the memory did not run out", "no window changed", "none changed in all the time", "the game has the score of the others", "the desktop has it"])
 def test_a_run_that_shows_nothing_is_not_complete(change):
     assert judged(**change)["complete"] is False
 
@@ -41,9 +44,16 @@ def test_the_group_and_not_the_programs_name_says_who_was_ended():
     """All stand-ins are the same program. A game that was ended has no numbers, and that is a result."""
     r = judged(SAID, numbers="", kill=KILL.format("steam-app1").replace("-1.scope", ".scope") + KILL.format("idle"))
     assert (r["killed"], r["hog"], r["complete"]) == (["game", "idle"], "ended by itself", False)
-    r = judged(SAID, numbers="", kill=KILL.format("steam-app1"), run=RUN.replace("hog gone", "hog stays"))
+    r = judged(SAID, numbers="", kill=KILL.format("steam-app1"), run=RUN.replace("hog gone", "hog stays"), scenario="tight")
     assert (r["killed"], r["hog"], r["complete"]) == (["game"], "stays", True)
     assert judged(SAID, kill=KILL.format("hog").replace("app.slice/app-hog-1.scope", "session/desk"))["killed"] == ["desk"]
+
+
+def test_the_changes_of_the_window_and_the_limit_are_read():
+    """`tgos-focus` is there to show that window changes do not matter, so there have to be some. A limit that tgos-game-memory gave an app names it."""
+    assert judged(SAID, setting="tgos-focus", run=RUN + "window changes: 12\n")["complete"] is True
+    line = "program: the swap is full and the game waits for memory: app-hog-1.scope has grown by 90 MiB in 3 s and may take 64 MiB more\n"
+    assert judged(SAID + line)["capped"] == ["hog"]
 
 
 def test_a_setting_without_the_program_needs_no_word_of_it():
