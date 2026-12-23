@@ -942,6 +942,26 @@ def an_update_is_stopped_while_it_is_loaded(v: Edge):
 
 
 
+@case("probe", 40)
+def how_long_a_restart_takes_while_an_update_is_loaded(v: Edge):
+    """A probe, not for dev: with room on the disk, how long do restarts take during the loading, and what do they wait for."""
+    copy_lab_stop(v)
+    v.out("sudo systemctl stop uupd.timer tgos-update-retry.timer 2>&1")
+    v.update("good")
+    until_every_version_has_its_mark(v)
+    v.restart()
+    v.runs("good", "an update that nobody stopped")
+    v.serve("big")
+    v.r.say(v.out("sudo python3 -I -c \"import json, runpy; m = runpy.run_path('/var/tmp/lab-stop.py'); json.dump(m['layers'](), open(m['LAYERS'], 'w')); print(m['layers']())\""))
+    for n, kind in enumerate(["rpm-ostree"] * 7 + ["uupd", "bootc"], 1):
+        old = v.out(f"{TELL_THE_CONSOLE} >/dev/null; {BOOT_ID}")
+        if "rror" in (tried := v.out("sudo python3 -I -c \"import runpy; runpy.run_path('/var/tmp/lab-stop.py')['nothing_is_there_yet']()\"")):
+            raise Failed(tried)                            # else each round waits for a restart that never comes
+        took, wrong = v.restart_and_look(old, f"sudo python3 -I /var/tmp/lab-stop.py restart {n} {kind}")
+        v.r.say(f"PROBE {n}, {kind}: {took:.0f} s {wrong}\n" + v.out("sudo journalctl -b -1 -o short-monotonic --no-hostname --no-pager | tail -70 | cut -c1-200"))
+    v.r.check(True, "it ran")
+
+
 def pinned(v: Edge):
     how = v.out("sudo journalctl -b -o cat --no-pager -u tgos-measure-deployment.service -u tgos-pin-config.service")
     v.r.check("tgos-deployment:composefs-verity:" in how, f"this start is pinned: {how}")
