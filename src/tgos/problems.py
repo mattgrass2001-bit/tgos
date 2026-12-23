@@ -15,6 +15,7 @@ Fields: format, kind, id, time (UTC, "2026-12-22T21:30:00Z"), boot_id ("" if unk
 Unknown fields are ignored."""
 from __future__ import annotations
 
+import contextlib
 import datetime as dt
 import json
 import os
@@ -44,6 +45,7 @@ MAX_TITLE, MAX_SUMMARY, MAX_LINE = 160, 800, 600
 MAX_SECTIONS, MAX_LINES = 12, 60
 SHOWN = 30                   # reports on the dashboard's page; the newest of root's are always among them
 SHOWN_OF_ROOT = 5
+NEW = ".new-"                 # how the name of a file begins until it is written whole
 ABOUT = ("TGOS looks at what Steam and Epic's launcher write down about a game's start and end. After the end it looks at messages of the anti-cheat that lie in "
          "files, at the system's list of crashes, at what the kernel writes about the graphics card, and at its own security checks. It only reads files, and never touches a game. It says how sure it is, and it "
          "says so when it does not know.")
@@ -65,7 +67,7 @@ class Problem:
     sections: list[Section] = field(default_factory=list)
     boot_id: str = ""
     format: str = FORMAT
-    # Set by the reader, never written:
+    # Set by read_folder() and save(), never written:
     text_file: str = ""              # where the text beside it lies
     text_readable: bool = True       # False: an administrator can read it (a kernel log)
     by_root: bool = False
@@ -235,7 +237,7 @@ def read_all(home: Path, env=os.environ, system: Path = SYSTEM_DIR, root: int = 
 # --- writing the player's own ------------------------------------------------------------------------------------------------------------
 
 def _write(folder: Path, name: str, data: bytes, sync: bool = False) -> None:
-    fd, tmp = tempfile.mkstemp(prefix=".new-", dir=folder)     # mode 0600
+    fd, tmp = tempfile.mkstemp(prefix=NEW, dir=folder)     # mode 0600
     try:
         with os.fdopen(fd, "wb") as f:
             f.write(data)
@@ -260,7 +262,13 @@ def save(p: Problem, folder: Path, keep: int = KEEP, sync: bool = False) -> Path
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     _write(folder, f"{p.id}.txt", as_text(p).encode("utf-8", "replace"), sync)   # first, so that a report never names a text that is not there
     _write(folder, f"{p.id}.json", data, sync)
-    ids = {n.rsplit(".", 1)[0] for n in os.listdir(folder) if n.endswith((".json", ".txt")) and ID.fullmatch(n.rsplit(".", 1)[0]) and _age(n)} - {p.id}
+    p.text_file = str(folder / f"{p.id}.txt")
+    names = os.listdir(folder)
+    for n in names:
+        with contextlib.suppress(OSError):                           # what a check that was killed left half written; not what another one writes right now
+            if n.startswith(NEW) and time.time() - os.lstat(folder / n).st_mtime > 3600:
+                os.unlink(folder / n)
+    ids = {n.rsplit(".", 1)[0] for n in names if n.endswith((".json", ".txt")) and ID.fullmatch(n.rsplit(".", 1)[0]) and _age(n)} - {p.id}
     limit = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime(time.time() + AHEAD))
     newest = sorted(ids, key=lambda n: ("" if _age(n) > limit else _age(n), n), reverse=True)
     of = lambda n: n.partition(_age(n))[::2]  # noqa: E731 - what stands before the time and after it: the kind, and the game where its name has Latin letters

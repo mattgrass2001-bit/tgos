@@ -275,6 +275,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `tests/test_vectors_core.py::test_modified_quote_rejected`,
   `tests/test_vectors_core.py::test_quote_verifies_with_replayed_and_quoted_pcrs`,
   `tests/test_protocol_hardening.py::test_a_session_cannot_be_burnt_by_a_party_that_only_knows_its_id` (also: used once),
+  `tests/test_verifier_one_session_one_result.py` (used once also when the same evidence arrives twice at the same moment, E-733),
   `tests/test_round4_protocol.py::test_evidence_for_no_open_session_is_refused_before_the_body_is_buffered`,
   `tests/test_review_regressions.py::test_tpm3_pcr_length_smuggling_on_the_genuine_quote_fails_closed`,
   `tests/test_review_regressions.py::test_verifier6_sha1_attestation_keys_and_quotes_are_refused`,
@@ -648,8 +649,9 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `tests/test_image_runtime.py::test_sysctl_rerun_restores_and_is_idempotent`,
   `tests/test_disk_health.py::test_the_check_runs_before_the_lock_ends_before_it_and_may_touch_only_disks_and_its_own_directory`,
   `tests/test_disk_health.py::test_the_lock_is_not_ordered_before_the_check`,
-  `tests/test_audit2_local.py::test_l3_*`. The real root's drop, in its shell script, has no unit test. The
-  initramfs's (since 0.1.9): `tests/test_pin_initrd_scripts.py::test_the_lock_drops_cap_sys_rawio_from_pid_1`,
+  `tests/test_audit2_local.py::test_l3_*`. The real root's drop, in its shell script: `tests/test_protected_hardening_says_no.py`
+  (E-733, with stand-ins for `systemctl`, `sysctl`, `/proc`, `/run` and `/sys`). `tests/test_protected_sysctl_says_no.py`,
+  `tests/test_pm2_a_value_nobody_reports.py`. The initramfs's (since 0.1.9): `tests/test_pin_initrd_scripts.py::test_the_lock_drops_cap_sys_rawio_from_pid_1`,
   `::test_the_lock_runs_first_and_waits_for_nothing`,
   `::test_the_deployment_counts_as_pinned_only_without_cap_sys_rawio`.
 - **Level:** PHYSICAL: on the real PC the hardening result was `ok` with the lock active, and a new process's write of an
@@ -689,7 +691,8 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `tests/test_mode.py::test_boot_sync_clears_consumed_one_shot`,
   `tests/test_mode.py::test_select_protected_clears_pending_selection`,
   `tests/test_mode.py::test_general_refused_when_the_default_deployment_is_not_tgos`,
-  `tests/test_honest_machines.py::test_a_refused_restart_changes_nothing`.
+  `tests/test_honest_machines.py::test_a_refused_restart_changes_nothing`,
+  `tests/test_mode_switch_that_was_not_written.py` (E-733).
 - **Level:** VIRTUAL: the General boot, chosen once with `tgos mode general`
   ([selection](../evidence/M6/tgos-dev-0.1.7/phases/general/precondition.txt)), ends `not_met` (N-05); the kexec
   transition is caught (N-06); `kexec_load` and `kexec_file_load` are refused on the protected boot (N-08a)
@@ -861,9 +864,9 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `--job-mode=flush` (KI-95, [D-073](decisions.md#d-073)). Everything else that needs root asks for an administrator's
   password through pkexec: `tgos` itself (`auth_admin`, not kept; the dialog shows the whole command line, KI-99), the
   mode helper `/usr/libexec/tgos/tgos-mode` (`auth_admin_keep`), which accepts only `status`, `protected` or `general`
-  with `--reboot` and `--json`, and, since E-310, `/usr/libexec/tgos/tgos-failed-updates back-now DIGEST CHECKSUM` (`auth_admin`,
+  with `--reboot` and `--json`, and, since E-310, `/usr/libexec/tgos/tgos-failed-updates back-now DIGEST CHECKSUM [CHECKSUM]` (`auth_admin`,
   not kept, polkit action `org.tgos.updates.back` for that first word only; the program goes back only if its own plan names these
-  two versions, [D-155](decisions.md#d-155)). Its page reads what `tgos-failed-updates status --json` says as the user, and restarts
+  two versions and the same loaded copy to drop, if there is one, [D-155](decisions.md#d-155), [D-376](decisions.md#d-376)). Its page reads what `tgos-failed-updates status --json` says as the user, and restarts
   with the user's own `systemctl reboot`.
 - **Details:** this rule holds since 0.1.9. Up to 0.1.8 a TGOS polkit rule answered `manage-units` for the two units
   (KI-95), forged test files were not marked untrusted (KI-98, KI-106) and the window found its programs through `PATH`
@@ -900,8 +903,8 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `tests/test_round4_protocol.py::test_the_status_snapshot_is_used_only_when_root_owned_and_not_writable_by_others`
   (runs only as root), `tests/test_dashboard_updates.py` (the action and the command of the way back),
   `tests/test_dashboard_window.py`, `tests/test_round4_protocol.py::test_tgos_run_dir_is_ignored_without_the_testing_flag`,
-  `tests/test_round4_protocol.py::test_the_testing_flag_shows_tgos_run_dir_as_untrusted`. No test covers the grammar of
-  `tgos-mode` (the image build only checks that `tgos-mode --bogus` fails) or the defaults of `org.tgos.mode.switch`.
+  `tests/test_round4_protocol.py::test_the_testing_flag_shows_tgos_run_dir_as_untrusted`. `tests/test_mode_helper_grammar.py` (the
+  grammar of `tgos-mode`, E-733). No unit test covers the defaults of `org.tgos.mode.switch`.
 - **Level:** UNIT. The files of 0.1.7 are in its image
   ([diff](../evidence/M4/0.1.7/desktop/image-diff-vs-bazzite.txt)), and on the real PC the boot snapshot ran as this
   unit ([record](../evidence/physical/start-2026-12-14.txt)). The trigger (since 0.1.9) has run with no polkitd,
