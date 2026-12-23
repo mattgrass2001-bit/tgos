@@ -25,6 +25,15 @@ def boot(word: str | None = HEALTHY_POSTURE, pin: str = T.PIN) -> list[str]:
     return ["enter-initrd", *([word] if word else []), pin, "leave-initrd", "sysinit", "ready"]
 
 
+def on_the_report(**kw) -> tuple[dict, dict]:
+    """The same start with the initrd of an older release, which records nothing: the PC's own report still counts there, until a day
+    (D-331, tests/test_own_report.py), and the texts are without the sentence that names the day."""
+    c, v = T.appraise(words=boot(None), pins=False, **kw)
+    for name in ("K-5", "IO-1"):
+        c[name].detail = c[name].detail.split(" From 2999-01-01 on")[0]
+    return c, v
+
+
 def changed(**fields) -> str:
     """The healthy word with other values in some of its fields."""
     parts = HEALTHY_POSTURE.split(";")
@@ -57,7 +66,7 @@ def the_five(c: dict) -> dict:
 @pytest.mark.parametrize("check, fields, why", CONTRADICTED)
 def test_a_measured_state_that_contradicts_a_check_fails_it_whatever_is_reported(check, fields, why, mode):
     """The runtime report (cs.CLEAN_RUNTIME) says that all is well."""
-    before, was = T.appraise(mode=mode, words=boot(HEALTHY_POSTURE_V1))
+    before, was = on_the_report(mode=mode)
     c, v = T.appraise(mode=mode, words=boot(changed(**fields)))
     assert before[check].status == PASS and was["state"] == "met", was
     assert (c[check].status, c[check].basis) == (FAIL, "measured") and why in c[check].detail, c[check].detail
@@ -87,7 +96,7 @@ def test_each_contradicted_check_says_what_helps():
 
 def test_a_check_that_fails_already_keeps_its_own_reason_and_remedy():
     argv = [a for a in T.ARGV if a != "sysctl.kernel.kexec_load_disabled=1"]
-    without, _ = T.appraise(argv=argv, words=boot(HEALTHY_POSTURE_V1))
+    without, _ = on_the_report(argv=argv)
     c, _ = T.appraise(argv=argv, words=boot(changed(kexec_load_disabled="0")))
     assert without["K-4"].status == c["K-4"].status == FAIL
     assert c["K-4"].remediation == without["K-4"].remediation and c["K-4"].detail.startswith(without["K-4"].detail)
@@ -95,7 +104,7 @@ def test_a_check_that_fails_already_keeps_its_own_reason_and_remedy():
 
 # --- a pass that no longer needs the report -------------------------------------------------------------------------
 def test_a_healthy_state_takes_the_attesters_report_out_of_the_pass():
-    before, _ = T.appraise(words=boot(HEALTHY_POSTURE_V1))
+    before, _ = on_the_report()
     c, v = T.appraise(words=boot())
     assert before["K-5"].basis == before["IO-1"].basis == "measured+attester-reported"
     assert all(NOT_PROVEN[name] in before[name].detail and NOT_PROVEN[name] not in c[name].detail for name in ("K-5", "IO-1"))
@@ -109,7 +118,7 @@ def test_a_healthy_state_takes_the_attesters_report_out_of_the_pass():
 
 def test_locally_a_healthy_state_changes_no_words():
     """Root is trusted in every local check, so nothing becomes stronger there."""
-    before, _ = T.appraise(mode="local", words=boot(HEALTHY_POSTURE_V1))
+    before, _ = on_the_report(mode="local")
     c, _ = T.appraise(mode="local", words=boot())
     assert [(c[n].status, c[n].basis, c[n].detail) for n in STATES] == [(before[n].status, before[n].basis, before[n].detail) for n in STATES]
 
@@ -118,7 +127,7 @@ def test_locally_a_healthy_state_changes_no_words():
     ({"lockdown": "none"}, "K-3"), ({"kexec_load_disabled": 0}, "K-4"), ({"lsm": ["selinux"]}, "K-5"),
     ({"lsm": []}, "K-5"), ({"iommu_groups": 0}, "IO-1"), ({"tainted": 1 << 13}, "K-2"), ({"lockdown": "confidentiality"}, "K-3")])
 def test_a_healthy_state_never_turns_a_failure_or_an_unknown_into_a_pass(rt, check):
-    before, _ = T.appraise(words=boot(HEALTHY_POSTURE_V1), rt=rt)
+    before, _ = on_the_report(rt=rt)
     c, v = T.appraise(words=boot(), rt=rt)
     assert before[check].status in (FAIL, UNKNOWN)
     assert (c[check].status, c[check].basis, c[check].detail) == (before[check].status, before[check].basis, before[check].detail)
@@ -139,15 +148,26 @@ def test_the_evidence_is_the_same_after_json():
 
 # --- where the state shows neither ----------------------------------------------------------------------------------
 @pytest.mark.parametrize("fields, not_shown", [
-    ({"lockdown": "?"}, {"K-2", "K-3"}), ({"kexec_load_disabled": "?"}, {"K-4"}), ({"lsm": "?"}, {"K-5"}), ({"iommus": "?"}, {"IO-1"}),
-    ({"groups": "?", "identity": "?"}, {"IO-1", "IO-2"}), ({"no_group": "?"}, {"IO-1"}), ({"no_group": "0200:1"}, {"IO-1"}),
+    ({"lockdown": "?"}, {"K-2", "K-3"}), ({"kexec_load_disabled": "?"}, {"K-4"}), ({"no_group": "?"}, {"IO-1"}), ({"no_group": "0200:1"}, {"IO-1"}),
     ({"groups": "DMA:5,unmanaged:1"}, {"IO-1"}), ({"lockdown": "confidentiality"}, {"K-3"})])
 def test_a_state_that_was_not_read_or_that_the_check_does_not_name_leaves_it_as_it_was(fields, not_shown):
-    before, _ = T.appraise(words=boot(HEALTHY_POSTURE_V1))
+    before, _ = on_the_report()
     c, v = T.appraise(words=boot(changed(**fields)))
     assert {n for n in STATES if c[n].evidence["measured_state"] == "not shown"} == not_shown and v["state"] == "met"
     assert all(c[n].evidence["measured_state"] == "shown" and c[n].basis == "measured" for n in set(STATES) - not_shown)
     assert all((c[n].status, c[n].basis, c[n].detail) == (before[n].status, before[n].basis, before[n].detail) for n in not_shown)
+
+
+@pytest.mark.parametrize("fields, unknown, field", [
+    ({"lsm": "?"}, "K-5", "lsm"), ({"iommus": "?"}, "IO-1", "iommus"), ({"groups": "?", "identity": "?"}, "IO-1", "groups")])
+def test_where_the_initrd_could_not_read_the_state_the_pcs_own_word_does_not_fill_the_gap(fields, unknown, field):
+    """D-331. Until then the check stayed a pass on the report. Locally nothing changes: a PC's own root is trusted there."""
+    c, v = T.appraise(words=boot(changed(**fields)))
+    assert (c[unknown].status, c[unknown].evidence["measured_state"]) == (UNKNOWN, "no record"), c[unknown].detail
+    assert f"the record lacks {field}" in c[unknown].detail and c[unknown].remediation == REMEDIATION["no_record"]
+    assert (v["state"], v["failing"], v["unverified"]) == ("not_met", [], [unknown])
+    c, v = T.appraise(mode="local", words=boot(changed(**fields)))
+    assert c[unknown].status == PASS and v["state"] == "met"
 
 
 @pytest.mark.parametrize("word", [apu(driver="-", drm="0"), apu(drm="0"), apu(kernel="?"), apu(mem_encrypt="?"),
@@ -172,7 +192,7 @@ def test_an_unknown_that_the_word_contradicts_fails():
 
 def test_a_reported_failure_that_the_tpm_shows_too_is_measured():
     rt, words = {"lockdown": "none"}, boot(changed(lockdown="none", sig_enforce="Y"))
-    before, _ = T.appraise(words=boot(HEALTHY_POSTURE_V1), rt={"iommu_groups": 0})
+    before, _ = on_the_report(rt={"iommu_groups": 0})
     c, _ = T.appraise(words=boot(changed(iommus="0", groups="none")), rt={"iommu_groups": 0})
     assert before["IO-1"].basis == "runtime" and (c["IO-1"].status, c["IO-1"].basis) == (FAIL, "measured")
     assert T.appraise(words=words, rt=rt)[0]["K-3"].status == FAIL
@@ -184,7 +204,7 @@ def test_a_word_that_rests_on_an_unverified_k10_decides_nothing(monkeypatch, sea
     real = T.EvalContext
     monkeypatch.setattr(T, "EvalContext", lambda **kw: real(**{**kw, "boot_seal": seal}))
     for word in (HEALTHY_POSTURE, changed(kexec_load_disabled="0")):
-        before, _ = T.appraise(words=boot(HEALTHY_POSTURE_V1))
+        before, _ = on_the_report()
         c, v = T.appraise(words=boot(word))
         assert c["K-10"].status == UNKNOWN and [(c[n].status, c[n].basis, c[n].detail) for n in STATES] == [
             (before[n].status, before[n].basis, before[n].detail) for n in STATES]
@@ -199,7 +219,7 @@ def test_lazy_flushing_is_io2s_warning_and_no_passthrough():
     assert (c["IO-2"].status, c["IO-2"].basis) == (WARN, "measured") and "flushes lazily" in c["IO-2"].detail
     assert baseline.judge(list(c.values()))["state"] == "not_met"
     argv = [a for a in T.ARGV if a != "iommu.strict=1"]
-    was, _ = T.appraise(argv=argv, words=boot(HEALTHY_POSTURE_V1))
+    was, _ = on_the_report(argv=argv)
     c, _ = T.appraise(argv=argv, words=boot(changed(groups="DMA-FQ:6")))
     assert was["IO-2"].status == c["IO-2"].status == WARN and c["IO-2"].remediation == was["IO-2"].remediation
 
@@ -207,23 +227,29 @@ def test_lazy_flushing_is_io2s_warning_and_no_passthrough():
 @pytest.mark.parametrize("words, kw", [
     (boot(None), {}), (boot(HEALTHY_POSTURE_V1.replace("lockdown=integrity", "lockdown=none")), {}),
     (boot("tgos-posture:unreadable"), {}), (boot("tgos-posture:v3;lockdown=none"), {}),
-    (boot(changed(lockdown="none")), {"pins": False}), (boot(changed(lockdown="none")), {"pcr11": None}),
+    (boot(changed(lockdown="none")), {"pcr11": None}),
     (boot(changed(lockdown="none")), {"log": None}),
     (["enter-initrd", T.PIN, "leave-initrd", changed(lockdown="none"), "sysinit", "ready"], {}),
-], ids=["no word", "version 1", "unreadable", "a later version", "an initrd not shown to measure", "PCR 11 not bound", "no log",
+], ids=["no word", "version 1", "unreadable", "a later version", "PCR 11 not bound", "no log",
         "a word that came after the initrd"])
-def test_a_word_that_k13_does_not_read_decides_nothing(words, kw):
-    before, was = T.appraise(words=boot(None))
-    c, v = T.appraise(words=words, **kw)
-    assert the_five(c) == the_five(before) and v["state"] == was["state"] == "met"
-    assert all("measured_state" not in c[name].evidence for name in STATES)
+@pytest.mark.parametrize("mode", ["remote", "local"])
+def test_a_word_that_k13_does_not_read_contradicts_nothing_and_backs_no_report(words, kw, mode):
+    """The initrd that started records the state, so a record that cannot be read is a gap, and the PC's own word does not fill it
+    (D-331; until then nothing changed here). The checks that the measured line decides stay as they are."""
+    before, _ = on_the_report(mode=mode)
+    c, v = T.appraise(mode=mode, words=words, **kw)
+    gone = {"K-5", "IO-1"} if mode == "remote" else set()
+    assert {n: s for n, s in the_five(c).items() if n not in gone} == {n: s for n, s in the_five(before).items() if n not in gone}
+    assert all("measured_state" not in c[name].evidence for name in STATES if name not in gone)
+    assert all(c[n].status == UNKNOWN and "no such record could be read" in c[n].detail for n in gone)
+    assert (v["state"], v["failing"], v["unverified"]) == (("not_met", [], ["K-5", "IO-1"]) if gone else ("met", [], []))
 
 
-def test_without_the_lock_on_group_types_io1_keeps_resting_on_the_report():
-    """An unpinned word that comes before D-129's check says nothing of the lock."""
+def test_without_the_lock_on_group_types_io1_is_unknown():
+    """An unpinned word that comes before D-129's check says nothing of the lock, so a group's type could have been changed."""
     c, _ = T.appraise(words=boot(pin="tgos-deployment:unpinned:something-new"))
-    assert c["K-13"].status == FAIL and c["IO-1"].basis == "measured+attester-reported" and c["IO-1"].status == PASS
-    assert c["K-3"].evidence["measured_state"] == "shown" and c["IO-1"].evidence["measured_state"] == c["IO-2"].evidence["measured_state"] == "not shown"
+    assert c["K-13"].status == FAIL and c["IO-1"].status == UNKNOWN and "group_types_locked" in c["IO-1"].detail
+    assert c["K-3"].evidence["measured_state"] == "shown" and c["IO-2"].evidence["measured_state"] == "not shown"
 
 
 def test_the_gpu_of_an_apu_stays_exempted():

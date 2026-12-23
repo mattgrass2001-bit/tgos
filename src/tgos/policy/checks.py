@@ -9,8 +9,9 @@ Every check states its *basis*:
   measured+runtime / measured+attester-reported - a pass that rests on measured boot parameters (the REQUEST) while
               the state it requested (IOMMU hardware, active LSMs, ASLR) is only reported by the running kernel - locally,
               or by the attester, not TPM-bound, in remote attestation. Those reports are not proof: they can add
-              failures, and a pass never rests on them alone. Where TGOS's published initrd measured the state itself
-              (K-13), the pass rests on that and its basis is `measured` (count_measured_state(), D-219).
+              failures. Where TGOS's published initrd measured the state itself (K-13), that record decides, and the
+              basis is `measured` once a lab run proved the initrd (D-219); a remote PC's report of the IOMMU or the
+              BPF LSM without such a record leaves the check unknown (count_measured_state(), D-331).
   attester-reported - (remote) facts the attesting machine's software reports about its running state, not bound to
               the TPM quote (PM-2): they can add a failure; a PASS on this basis says only what the attester claims.
 Requirement IDs (EAC-n, TGOS-n) refer to docs/requirements-matrix.md.
@@ -824,12 +825,21 @@ UNPROVEN_INITRD = ("the published initrd that K-10 matched is not one that a lab
                    "'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root")
 
 
-def pcr11_reading(cmd: kcmd.KernelCmdline, ctx: EvalContext, earlier: list[Check], reference):
+# The same for the security state (K-13): what the initrd's own file must show for it (D-331).
+NO_STATE_RECORD = ("the published initrd that K-10 matched is not one that records the security state (boot-files.json 'records_state'), "
+                   "so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root")
+
+
+def pcr11_reading(cmd: kcmd.KernelCmdline, ctx: EvalContext, earlier: list[Check], reference, *, state: bool = False):
     """What K-11 and K-13 need before PCR 11's words prove anything, and deployment.judge()'s reading of them: (problems,
     finding). The order in PCR 11 proves something only if the initrd measured from the start: so K-10 must match an
     initrd that a lab run showed to measure the deployment (boot-files.json `pins_deployment`, review RV40-1), K-6 must
     pass (no word that stops the measuring, such as a masked pcrphase unit, RV40-2), and systemd's own reading of the line
-    must hold the word tgos.mode=protected (review B1). The finding's own problems are not in the list."""
+    must hold the word tgos.mode=protected (review B1). The finding's own problems are not in the list.
+
+    `state`: for the words about the kernel's state, which the initrd measures before the system starts (K-13). `pins_deployment`
+    waits for a repair of what the system's files are afterwards (KI-314), and that does not touch them: an initrd whose own file
+    holds the measuring program is enough (`records_state`, D-331). A protected start stops when that program cannot measure."""
     from .deployment import judge
     by = {c.id: c for c in earlier}
     k6, k10 = by.get("K-6"), by.get("K-10")
@@ -838,8 +848,8 @@ def pcr11_reading(cmd: kcmd.KernelCmdline, ctx: EvalContext, earlier: list[Check
     if matched is None:
         problems.append("K-10 does not pass, so the initrd is not a published release's and PCR 11 proves nothing: an "
                         "initrd that measures nothing leaves PCR 11 to whoever gets root")
-    elif matched.get("pins_deployment") is not True:
-        problems.append(UNPROVEN_INITRD)
+    elif matched.get("pins_deployment") is not True and not (state and matched.get("records_state") is True):
+        problems.append(NO_STATE_RECORD if state else UNPROVEN_INITRD)
     if k6 is None or k6.status not in (PASS, WARN):
         problems.append("K-6 does not pass: a word on the measured command line can switch systemd's measuring off "
                         "(SYSTEMD_FORCE_MEASURE=0, a masked pcrphase unit), so PCR 11 proves nothing")
@@ -925,11 +935,12 @@ def posture_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk: W
     """K-13 (TGOS-MB-4, D-180, E-377): on a measured TGOS Protected Gaming Mode boot, the security state that the
     published initrd read and measured into PCR 11 (posture.py): lockdown, the running security modules (the BPF LSM),
     enforced module signatures and the IOMMU's groups. States, where K-3, K-5 and IO-1 see what the command line asked
-    for. The word proves something only where K-11's words do (pcr11_reading()), whether or not the deployment is listed.
+    for. The word proves something only on K-11's conditions (pcr11_reading()), with one difference: the initrd's own file must show
+    that it records the state (`records_state`, D-331); whether the deployment is proven or listed does not matter.
     From word version 2 (E-471, D-216) an identity group that holds an AMD APU's GPU is exempted as IO-1 exempts it, on
     the measured line's amd_iommu=force_isolation and mem_encrypt= (posture.judge). K-13 itself is shown and NOT counted
     in the verdict (D-180); count_measured_state() counts what a word of version 2 says of the states that K-2 to K-5,
-    IO-1 and IO-2 ask for (D-219), also where no lab run has proven the initrd yet and K-13 stays unknown for it (D-331)."""
+    IO-1 and IO-2 ask for (D-219)."""
     from .deployment import deployments_for
     from . import posture as ps
     from .posture import AFTER_LOCK, LOCK_MISSING, judge, parse
@@ -937,7 +948,7 @@ def posture_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk: W
     if mb is None or cmd is None or not cmd.protected:
         return Check("K-13", title, NA, "measured", "Not a measured TGOS Protected Gaming Mode boot: TGOS's initrd does "
                      "not measure its state.", "", req, {"applies": False, "counted": False})
-    problems, finding = pcr11_reading(cmd, ctx, earlier, deployments_for(wk))
+    problems, finding = pcr11_reading(cmd, ctx, earlier, deployments_for(wk), state=True)
     evidence: dict = {"applies": True, "counted": False, "problems": problems, "word": None, "facts": None, "only_unproven": False}
     reason = finding.unpinned_reason if finding is not None and finding.mode == "unpinned" else None
     if finding is not None and not finding.sequence_ok:
@@ -953,25 +964,22 @@ def posture_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk: W
             [f"the initrd measured the deployment as unpinned ({reason}) before D-129's check, so it measured no "
              "security state"] if reason is not None and reason not in AFTER_LOCK else
             ["PCR 11 holds no posture word after enter-initrd: the initrd is older than E-377"])
-    p = f = None
-    if not problems or problems == [UNPROVEN_INITRD]:       # not proven, the word still stands where the initrd writes it (D-331)
-        evidence["word"] = finding.posture
-        p = parse(finding.posture)
-        if p is None:
-            problems = problems + ["the posture word in PCR 11 is not one this verifier reads (tgos-posture:v1 or v2)"]
-        else:
-            f = judge(p, rawio_locked=reason is None or reason in AFTER_LOCK, force_isolation=kcmd.amd_force_isolation(cmd),
-                      mem_encrypt_requested=kcmd.mem_encrypt_requested(cmd))
-            evidence["facts"] = f.facts
-            if p.version >= 2:                         # version 1 names no device: no exemption of an AMD APU's GPU (D-216)
-                evidence["requirements"] = {c: [FAIL, f.short[c]] if f.short.get(c) else [PASS, []] if f.shows(c)
-                                            else [UNKNOWN, f.open.get(c, [])] for c in ps.STATE_CHECKS}
     if problems:
-        evidence["problems"], evidence["only_unproven"] = problems, problems == [UNPROVEN_INITRD]      # D-258, as in K-11
+        evidence["problems"], evidence["only_unproven"] = problems, problems == [NO_STATE_RECORD]      # D-258, as in K-11
         return Check("K-13", title, UNKNOWN, "measured", "; ".join(problems) + ". Shown, not counted (D-180).", "", req,
                      evidence)
+    evidence["word"] = finding.posture
+    p = parse(finding.posture)
+    if p is None:
+        evidence["problems"] = ["the posture word in PCR 11 is not one this verifier reads (tgos-posture:v1 or v2)"]
+        return Check("K-13", title, UNKNOWN, "measured", evidence["problems"][0] + ". Shown, not counted (D-180).", "", req, evidence)
+    f = judge(p, rawio_locked=reason is None or reason in AFTER_LOCK, force_isolation=kcmd.amd_force_isolation(cmd),
+              mem_encrypt_requested=kcmd.mem_encrypt_requested(cmd))
+    evidence["facts"] = f.facts
     closing = "Shown, not counted (D-180)."
-    if p.version >= 2:
+    if p.version >= 2:                                 # version 1 names no device: no exemption of an AMD APU's GPU (D-216)
+        evidence["requirements"] = {c: [FAIL, f.short[c]] if f.short.get(c) else [PASS, []] if f.shows(c)
+                                    else [UNKNOWN, f.open.get(c, [])] for c in ps.STATE_CHECKS}
         closing = "K-13 itself is shown, not counted (D-180); what it says of a state counts in K-2 to K-5, IO-1 and IO-2 (D-219)."
     groups = ", ".join(f"{n} {k}" for k, n in sorted((p.groups or {}).items())) or "none"
     ungrouped = ("?" if p.no_group is None else ", ".join(
@@ -1010,46 +1018,37 @@ REPORTED_STATES = {"IO-1": ("iommus", "groups", "group_types_locked"), "K-5": ("
 
 def count_measured_state(checks: list[Check], ctx: EvalContext) -> None:
     """The start's own record of the security state decides the checks that ask for it (posture.STATE_CHECKS: K-2 to K-5, IO-1 and
-    IO-2), and a remote PC's bare report of it does not count (D-219, D-331). It acts only while K-10 and K-6 hold at the end:
-    without them the verdict is not met anyway. The record is the word that the published initrd measured into PCR 11 (K-13), and
-    it is one only when boot-files.json says that this initrd records it (`records_state`, or `pins_deployment`): an initrd that
-    does not leaves PCR 11 to whoever gets root.
+    IO-2), and a remote PC's bare report of it does not count (D-219, D-331). The record is what K-13 reads of a word of version 2 in
+    PCR 11, and it decides only while K-10 and K-6 hold at the end (without them the verdict is not met anyway).
 
-    - A record that contradicts a check fails it, whatever is reported (IO-2, whose own shortfall is a warning, warns).
-    - A record that agrees keeps a remote pass. Where a lab run showed that nothing can run before the measurement
-      (`pins_deployment`), the pass rests on the record alone and its basis is "measured" (D-219); elsewhere the text says so.
-    - No record that can be read: a remote pass that rests on the PC's report (REPORTED_STATES) becomes unknown. The one
-      exception is an initrd of an older release that records nothing, until the day in its `report_refusal`.
+    - A record that contradicts a check fails it, whatever the attester reports (IO-2, whose own shortfall is a warning, warns).
+    - A record that meets it takes the attester's report out of a remote pass, whose basis is then "measured".
+    - Without a record, a remote pass that rests on the report (REPORTED_STATES) becomes unknown (D-331). The one exception is an
+      initrd of an older release that records nothing, until the first day of its `report_refusal`.
     It never turns a failure, a warning or an unknown into a pass."""
     from .posture import NO_IOMMU
     by = {c.id: c for c in checks}
     k13, k10, k6 = by.get("K-13"), by.get("K-10"), by.get("K-6")
     if k13 is None or k10 is None or k10.status != PASS or k6 is None or k6.status not in (PASS, WARN):
         return
-    matched = k10.evidence.get("matched") or {}
-    proven = matched.get("pins_deployment") is True
-    records = proven or matched.get("records_state") is True
-    record = k13.evidence.get("requirements", {}) if records else {}
+    record = k13.evidence.get("requirements", {})
     for name, (verdict, why) in record.items():
         c = by.get(name)
         if c is None:
             continue
-        c.evidence["measured_state"] = {PASS: "shown" if proven else "agrees", FAIL: "contradicted"}.get(verdict, "not shown")
+        c.evidence["measured_state"] = {PASS: "shown", FAIL: "contradicted"}.get(verdict, "not shown")
         met = verdict == PASS and ctx.mode == "remote" and c.status == PASS
         if verdict == FAIL or met:
             c.detail = c.detail.replace(NOT_PROVEN.get(name, "\0"), "." if name == "K-5" else "")
             if "hardware_state_basis" in c.evidence:
-                c.evidence["hardware_state_basis"] = "measured" if proven or verdict == FAIL else "attester-reported, and the start's record agrees"
-        if met and proven:
+                c.evidence["hardware_state_basis"] = "measured"
+        if met:
             c.basis = "measured"
             c.detail += (" The published initrd measured this state into PCR 11 (K-13): the pass does not rest on the "
                          "attester's report.")
-        elif met and name in REPORTED_STATES:
-            c.detail += (" The published initrd wrote the same state into PCR 11 (K-13), and without that record the report would not "
-                         "count (D-331). The record is not called proof yet: no lab run showed that nothing can run before it is made.")
-        if met and name == "IO-1":
-            c.detail += (" It holds for the devices that were there when the initrd looked: one that appears later (behind "
-                         "Thunderbolt or USB4, or an Intel VMD whose driver loads later) is only in the attester's report.")
+            if name == "IO-1":
+                c.detail += (" It holds for the devices that were there when the initrd looked: one that appears later (behind "
+                             "Thunderbolt or USB4, or an Intel VMD whose driver loads later) is only in the attester's report.")
         elif verdict == FAIL:
             c.detail += f" [measured by the initrd, K-13] {'; '.join(why)}."
             if name == "IO-1" and c.evidence.get("handheld"):          # exempted whatever is reported (review RS476-2)
@@ -1063,27 +1062,28 @@ def count_measured_state(checks: list[Check], ctx: EvalContext) -> None:
             c.basis = "measured"
     if ctx.mode != "remote":
         return
+    matched = k10.evidence.get("matched") or {}
+    records = matched.get("records_state") is True or matched.get("pins_deployment") is True
+    old = None if records else refusal.parse_refusal(matched.get("report_refusal"))
     facts = (k13.evidence.get("facts") or {}) if record else {}
-    old = refusal.parse_refusal(matched.get("report_refusal"))
     for name, fields in REPORTED_STATES.items():
         c = by.get(name)
         if c is None or c.status != PASS or c.basis != "measured+attester-reported":
             continue
         unread = [k for k in fields if facts.get(k) is None or facts.get(k) is False]
-        if not unread:
+        if not unread:                 # an open point beside it, which the record names (D-219): the pass stays on the report
             continue
         if old is not None and not old.in_force(ctx.day()):
             c.detail += (f" From {old.first_day} on this report alone no longer counts, and the verdict is then not met (D-331): the "
                          f"initrd of this release records no such state, {old.why_then}, and its initrd does. Update before that day.")
             continue
-        c.status, c.evidence["measured_state"] = UNKNOWN, "no record"
+        c.status, c.evidence["measured_state"], c.remediation = UNKNOWN, "no record", REMEDIATION["no_record"]
         c.detail += " Not counted (D-331): this is the PC's own report, and the TPM's proof does not hold it. " + (
-            (f"The initrd of this release writes the state into PCR 11, and the record lacks {', '.join(unread)}." if record else
-             "The initrd of this release writes the state into PCR 11, and no such record could be read: "
-             + "; ".join(p for p in k13.evidence.get("problems", []) if p != UNPROVEN_INITRD) + ".") if records else
+            f"The initrd of this release writes the state into PCR 11, and the record lacks {', '.join(unread)}." if record else
+            "The initrd of this release writes the state into PCR 11, and no such record could be read: "
+            + "; ".join(k13.evidence.get("problems", [])) + "." if records else
             "The published initrd that this PC started with records no such state" +
             (f"; since {old.first_day} that is no longer accepted: {old.why_then}." if old is not None else "."))
-        c.remediation = REMEDIATION["no_record"]
 
 
 MAX_SHOWN_K12 = 20
@@ -1484,7 +1484,7 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
             add(Check("SB-4", "SBAT revocation level current", st, "measured",
                       f"SbatLevel {mb.sbat_level.splitlines()[0] if mb.sbat_level else ''} (minimum {ctx.minimum_sbat}).",
                       "" if st == PASS else "Apply shim/SBAT updates (fwupd / distro updates).", "TGOS-SB-4"))
-        add(grub_fixes_check(mb, boot_path))
+        add(grub_fixes_check(mb, boot_path, ctx.day()))
 
     # --- Kernel ------------------------------------------------------------------------------------------------------
     if mb is not None:
@@ -1562,6 +1562,11 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
         reasons += [f"boot path: {p}" for p in k1_path.problems
                     if not (mb.bootloader == "unknown" and p.startswith("the kernel was not loaded by GRUB"))]
         reasons += [f"boot path (PCR 9 event labels, not digest-bound): {p}" for p in k1_path.consistency]
+        only_old_grub, old_grub = False, k1_path.grub.refusal if k1_path.grub is not None else None
+        if old_grub is not None and old_grub.in_force(ctx.day()):          # D-332
+            only_old_grub = not reasons
+            reasons.append(f"the boot loader {k1_path.grub.label} lacks published security fixes (SB-5 names them) and is refused "
+                           f"since {old_grub.first_day}: {old_grub.why_then}")
         ok = not reasons
         detail = (f"Secure Boot on; first-stage loader {first_shim.label} shim (PCR 4 #{first_app.index}, Authenticode "
                   f"{first_app.sha256[:16]}..., Microsoft-signed); firmware 'db' authority: "
@@ -1576,7 +1581,7 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
                   if ok else "; ".join(measured.named(reasons, "reasons")) + ".")
         # Review FF3-9/FF3-1: a boot-path problem measured.py can explain (an unlisted GRUB build after a rollback,
         # MokManager, firmware applications before shim) gets its own remediation; else the generic one.
-        k1_remedy = "" if ok else next(
+        k1_remedy = "" if ok else grub_update_remedy(k1_path.grub, mb) if only_old_grub else next(
             (r for r in (_boot_remediation(p) for p in k1_path.problems + k1_path.consistency + list(mb.anomalies)) if r),
             "Boot the distribution-signed kernel through the distribution's Microsoft-signed shim and TGOS's GRUB (the "
             "boot menu entries) with Secure Boot enabled and enforced by the firmware; a kernel or UKI started from a "
@@ -1591,6 +1596,7 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
                                  "kernel_sha256": k1_path.kernel.sha256 if k1_path.kernel else None,
                                  "problems": measured.named(k1_path.problems, "problems"),
                                  "pcr9_consistency": measured.named(k1_path.consistency, "labels")},
+                   "grub_refusal": old_grub.as_dict() if old_grub is not None else None,
                    # D-078: the list this appraiser judged PCR 2 and PCR 4 against (in a signed result: the verifier's)
                    "dbx_list": measured.dbx_evidence(mb)}))
 
@@ -2107,10 +2113,20 @@ SB5_NO_UEFI_CA_2023 = (
     "`fwupdmgr update`) where it offers one [UNTESTED].")
 
 
-def grub_fixes_check(mb, boot_path) -> Check:
+def grub_update_remedy(grub, mb) -> str:
+    """What brings a GRUB with the fixes that this listed build lacks to the EFI partition (SB-5, and K-1 since D-332)."""
+    fixed_names = ", ".join(sorted({f.fixed_in for f in grub.lacks_fixes})[:3])
+    return (f"Once an update of this system carries a GRUB with these fixes (the list names {fixed_names}), install it, then make sure "
+            "the EFI partition holds that GRUB: `sudo bootupctl status` shows the build there, and `sudo bootupctl update` copies the "
+            "running version's GRUB to it. On another distribution, install its GRUB update and update the EFI partition's copy the same "
+            "way." + (SB5_NO_UEFI_CA_2023 if mb.secure_boot and mb.db_uefi_ca_2023 is False else ""))
+
+
+def grub_fixes_check(mb, boot_path, day: _dt.date) -> Check:
     """SB-5 (TGOS-SB-5, D-183, E-381): whether the GRUB build in the TPM-bound PCR 4 boot path lacks security fixes that
     were published after it was built, as data/reference/grub-allowlist.json records them (`lacks_fixes`). K-1 accepts
-    such a build all the same (withdrawing it would fail every PC that boots it); SB-5 shows it and is not counted.
+    such a build all the same (withdrawing it at once would fail every PC that boots it) until the first day of its
+    `refusal`, if the list sets one (D-332): the text names that day. SB-5 itself shows and is not counted.
     What it means: a GRUB flaw that runs code under Secure Boot lets whoever can write the files GRUB reads (root on
     the PC, or anyone with the disk) run code after GRUB measured itself, and that code could extend PCR 8 and PCR 9 as
     a published boot would while starting another kernel. MB-2 and K-10 cannot tell such a start from an honest one."""
@@ -2147,19 +2163,20 @@ def grub_fixes_check(mb, boot_path) -> Check:
                       for f in flaws[:3]) + (f"; and {len(flaws) - 3} more advisories" if len(flaws) > 3 else "")
     if len(flaws) > 1:
         named = f"{sum(len(f.cves) for f in flaws)} CVE(s) in all; {named}"
-    fixed_names = ", ".join(sorted({f.fixed_in for f in flaws})[:3])
+    later = grub.refusal
+    if later is None:
+        counts, first = "Shown, not counted (D-183).", "Nothing is needed for the verdict: SB-5 is not counted. "
+    else:
+        evidence["refusal"] = later.as_dict()
+        when = f"Since {later.first_day} K-1 refuses" if later.in_force(day) else f"From {later.first_day} on K-1 will refuse"
+        counts = f"{when} this build (D-332): {later.why_then}."
+        first = "" if later.in_force(day) else f"Update before {later.first_day}: from then on the verdict is not met. "
     return Check("SB-5", title, WARN, "measured",
                  f"The boot path's GRUB, {grub.label}, lacks published security fixes ({named}). A GRUB flaw "
                  "that runs code under Secure Boot lets whoever can write the files GRUB reads (root on this PC, or "
                  "anyone with the disk) run code after GRUB measured itself; that code could extend PCR 8 and PCR 9 as a "
-                 "published boot would and start another kernel, which MB-2 and K-10 cannot tell. Shown, not counted "
-                 "(D-183)." + unread_note,
-                 f"Nothing is needed for the verdict: SB-5 is not counted. Once an update of this system carries a GRUB "
-                 f"with these fixes (the list names {fixed_names}), install it, then make sure the EFI partition holds "
-                 "that GRUB: `sudo bootupctl status` shows the build there, and `sudo bootupctl update` copies the "
-                 "running version's GRUB to it. On another distribution, install its GRUB update and update the EFI "
-                 "partition's copy the same way." + (SB5_NO_UEFI_CA_2023 if mb.secure_boot and mb.db_uefi_ca_2023 is False
-                                                      else ""), req, evidence)
+                 "published boot would and start another kernel, which MB-2 and K-10 cannot tell. " + counts + unread_note,
+                 first + grub_update_remedy(grub, mb), req, evidence)
 
 
 # --- The verdict (decision D-009, round 4) --------------------------------------------------------------------------
@@ -2170,7 +2187,8 @@ def grub_fixes_check(mb, boot_path) -> Check:
 #     are a WARN and do not count);
 #  3. PM-2: Protected Gaming Mode's runtime enforcement - n/a on everything but a measured TGOS protected boot, so a
 #     distribution that meets Epic's list is judged by the same rules as TGOS.
-#  4. K-10 (D-106): on a measured TGOS protected boot, the kernel and the initrd are a published release's; n/a elsewhere.
+#  4. K-10 (D-106): the kernel and the initrd are a published release's. Without the mark of a TGOS protected boot on the
+#     measured line they are not compared, so K-10 is unknown and the verdict is not met, on every system (D-330).
 # PM-1, K-7, K-8, K-9, K-11 (D-121), IO-2, CPU-1, VIRT-1 (and the verifier's MB-3) stay informational. A FAIL, an UNKNOWN, any other
 # status than pass, warn and n/a (SATISFIED), or a missing check among VERDICT_CHECKS means not_met.
 EPIC_EAC_V2_CHECKS = ("TPM-1", "MB-1", "MB-2", "SB-1", "SB-2", "SB-3", "K-1", "K-2", "K-3", "K-4", "K-5", "IO-1")
@@ -2180,7 +2198,7 @@ VERDICT_NOTE = ("Local/development verification of Epic's published EAC Linux v2
                 "MB-2, SB-1..SB-3, K-1..K-5, IO-1), plus the measured kernel command-line integrity (K-6: no "
                 "integrity-weakening or boot-control parameter) and, on TGOS Protected Gaming Mode boots, its runtime "
                 "enforcement (PM-2; attester-reported in remote attestation, n/a elsewhere) and the published kernel and "
-                "initrd of a TGOS release (K-10, n/a elsewhere). Not an Easy Anti-Cheat decision: Epic's service performs "
+                "initrd of a TGOS release (K-10; unknown on a start without TGOS's mark, which is therefore not met). Not an Easy Anti-Cheat decision: Epic's service performs "
                 "its own checks.")
 
 

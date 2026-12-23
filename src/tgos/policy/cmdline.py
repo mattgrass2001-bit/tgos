@@ -934,6 +934,9 @@ DANGEROUS = {
     # ONLY"), and the switches that remove XSAVES, which shadow stacks depend on (cpuid-deps.c: SHSTK -> XSAVES -> XSAVE)
     "setcpuid": (lambda v: v is not None, "forces CPU feature bits on (the kernel can then choose a protection the CPU does "
                                           "not have)"),
+    # E-644: since Linux 7.3 (6.18 has no such line) vsyscall_setup() clears X86_FEATURE_LASS for "emulate", at every occurrence
+    "vsyscall": (_is("emulate"), "maps the deprecated readable vsyscall page and switches LASS off, the processor's separation of "
+                                 "kernel and program addresses (like clearcpuid=lass)"),
     "nousershstk": (lambda v: v is not None, "disables user-space shadow stacks (CET)"),
     "noxsave": (lambda v: v is not None, "removes XSAVE, which user-space shadow stacks (CET) depend on"),
     "noxsaves": (lambda v: v is not None, "removes XSAVES, which user-space shadow stacks (CET) depend on"),

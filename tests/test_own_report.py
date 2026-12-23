@@ -1,0 +1,182 @@
+"""D-331 (E-641, KI-371): what a PC says of itself counts for the IOMMU and the BPF LSM only with the record of its start.
+
+IO-1 and K-5 passed at a remote verifier when the measured line asked for the state and the PC reported it, and a report is only the
+word of whoever runs the PC (KI-30). Since TGOS 0.1.9 the initrd writes the state into PCR 11 (K-13), and D-219 let it decide only for an
+initrd marked `pins_deployment`, which no release has. Now the record of every initrd that makes one decides (`records_state`, read
+from the file itself), and without a record the two checks are unknown. The initrds of 0.1.6 to 0.1.8 record
+nothing: there the report counts until 2027-01-21, 30 days after 0.1.9 became the stable version."""
+from __future__ import annotations
+
+import dataclasses
+import datetime
+import json
+
+import pytest
+import test_deployment_pin as T
+from conftest import NEVER_REFUSED, TODAY
+from test_boot_files import LIST, ref
+from test_initramfs_contents import FILE, good_tree
+from test_measured_state import CONTRADICTED, STATES, boot, changed
+from test_pin_initrd_scripts import HEALTHY_POSTURE
+
+from tgos.policy import bootfiles, initramfs, refusal
+from tgos.policy.checks import FAIL, NOT_PROVEN, PASS, REMEDIATION, UNKNOWN
+
+DAY = datetime.date.fromisoformat
+RECORDS = {"records_state": True, "report_refusal": None}
+OLD = {"report_refusal": refusal.Refusal(DAY("2027-01-21"), "0.1.9", DAY("2026-12-22"))}
+OWN_WORD = ("IO-1", "K-5")
+
+
+def judge(words, entry, mode="remote", **kw):
+    return T.appraise(words=words, pins=False, entry=entry, mode=mode, **kw)
+
+
+# --- an initrd that records the state, as every one since 0.1.9 ------------------------------------------------------
+def test_a_published_initrds_record_decides_and_k11_still_waits():
+    """`pins_deployment` stays the condition of K-11: what the system's files are is not shown (KI-314)."""
+    c, v = judge(boot(), RECORDS)
+    assert v["state"] == "met" and c["K-13"].status == PASS
+    assert c["K-11"].status == FAIL and c["K-11"].evidence["only_unproven"] is True
+    for name in OWN_WORD:
+        assert (c[name].status, c[name].basis, c[name].evidence["measured_state"]) == (PASS, "measured", "shown")
+        assert "does not rest on the attester's report" in c[name].detail and NOT_PROVEN[name] not in c[name].detail
+
+
+@pytest.mark.parametrize("mode", ["remote", "local"])
+@pytest.mark.parametrize("check, fields, why", CONTRADICTED)
+def test_a_record_that_contradicts_the_report_decides(check, fields, why, mode):
+    """The lie of KI-30: the IOMMU is off in the firmware, and root reports six groups."""
+    c, v = judge(boot(changed(**fields)), RECORDS, mode)
+    assert (c[check].status, c[check].basis) == (FAIL, "measured") and why in c[check].detail
+    assert (v["state"], v["failing"]) == ("not_met", [check])
+
+
+@pytest.mark.parametrize("words, kw, why", [
+    (boot(None), {}, "PCR 11 holds no posture word"), (boot(), {"log": None}, "no PCR 11 log"),
+    (boot(), {"pcr11": None}, "PCR 11 is not TPM-bound"), (boot(), {"pcr11": b"\x11" * 32}, ""),
+    (["enter-initrd", T.PIN, "leave-initrd", HEALTHY_POSTURE, "ready"], {}, ""),
+], ids=["no word", "log withheld", "not quoted", "log of another start", "word after the initrd"])
+def test_a_pc_that_keeps_its_record_back_gets_no_yes(words, kw, why):
+    c, v = judge(words, RECORDS, **kw)
+    assert (v["state"], v["failing"], v["unverified"]) == ("not_met", [], ["K-5", "IO-1"])
+    for name in OWN_WORD:
+        assert c[name].status == UNKNOWN and "no such record could be read" in c[name].detail and why in c[name].detail
+        assert c[name].remediation == REMEDIATION["no_record"] and c[name].evidence["measured_state"] == "no record"
+
+
+def test_a_line_that_switches_the_recording_off_gets_no_yes_either():
+    """systemd runs the initrd's measurement only for its own reading of tgos.mode=protected; K-10 takes the kernel's. Between them the
+    initrd records nothing, and root could write the whole sequence afterwards."""
+    argv = [{"tgos.mode=protected": "tgos.mode=protectedx"}.get(w, w) for w in T.ARGV]
+    c, v = judge(boot(), RECORDS, argv=argv)
+    assert c["K-10"].status == PASS and v["unverified"] == ["K-5", "IO-1"] and "ConditionKernelCommandLine" in c["IO-1"].detail
+
+
+def test_locally_a_missing_record_changes_nothing():
+    """The PC judges itself there, and every local check trusts its administrator."""
+    c, v = judge(boot(None), RECORDS, "local")
+    assert v["state"] == "met" and all(c[n].status == PASS for n in OWN_WORD)
+
+
+# --- an initrd that records nothing ----------------------------------------------------------------------------------
+def test_before_the_day_an_older_release_passes_and_is_told():
+    c, v = judge(boot(None), OLD, today=DAY("2027-01-20"))
+    assert v["state"] == "met"
+    for name in OWN_WORD:
+        assert c[name].status == PASS and "From 2027-01-21 on this report alone no longer counts" in c[name].detail
+        assert "TGOS 0.1.9 brings the repair and has been the stable version since 2026-12-22" in c[name].detail
+
+
+@pytest.mark.parametrize("words", [boot(None), boot()], ids=["nothing in PCR 11", "root wrote the words itself"])
+@pytest.mark.parametrize("day", ["2027-01-21", "2030-01-01"])
+def test_from_the_day_on_it_does_not(day, words):
+    """An initrd that measures nothing leaves PCR 11 to whoever gets root: words that say the right thing are no record of it."""
+    c, v = judge(words, OLD, today=DAY(day))
+    assert (v["state"], v["failing"], v["unverified"]) == ("not_met", [], ["K-5", "IO-1"])
+    assert all("since 2027-01-21 that is no longer accepted" in c[n].detail for n in OWN_WORD)
+
+
+def test_an_initrd_that_the_list_says_nothing_of_is_never_believed():
+    """The base's own initrd with a new kernel, say: no record, and no reason to wait."""
+    c, v = judge(boot(), {"report_refusal": None})
+    assert v["unverified"] == ["K-5", "IO-1"] and "records no such state." in c["IO-1"].detail
+    assert all("measured_state" not in c[n].evidence for n in STATES if n not in OWN_WORD)
+
+
+def test_the_day_is_the_judges_own_and_not_the_pcs(monkeypatch):
+    """EvalContext.today is for tests alone: the verifier leaves it out, and the day is then its own clock's (UTC)."""
+    assert judge(boot(None), OLD)[1]["state"] == "met"
+    monkeypatch.setattr(refusal, "utc_today", lambda: DAY("2027-01-21"))
+    assert judge(boot(None), OLD)[1]["state"] == "not_met"
+
+
+# --- the list --------------------------------------------------------------------------------------------------------
+def test_every_published_initrd_records_the_state_or_has_a_day():
+    """The published files were read for it (evidence/judge-strictness/). A new entry must say which it is."""
+    entries = {tuple(e["releases"]): e for e in json.loads(LIST.read_text())["entries"] if e["image"] == "tgos"}
+    for releases, e in entries.items():
+        old = set(releases) <= {"0.1.6", "0.1.7", "0.1.8"}
+        assert e["records_state"] is not old, releases
+        assert e.get("report_refusal") == ({"from": "2027-01-21", "release": "0.1.9", "stable_since": "2026-12-22"} if old else None)
+    assert bootfiles.BootFilesList.load(LIST).skipped == []
+
+
+@pytest.mark.parametrize("change, why", [
+    ({"records_state": "yes"}, "'records_state' must be true or false"),
+    ({"report_refusal": {"from": "2027-01-20", "release": "0.1.9", "stable_since": "2026-12-22"}}, "earlier than 30 days"),
+    ({"records_state": True, "report_refusal": {"from": "2027-01-21", "release": "0.1.9", "stable_since": "2026-12-22"}}, "only for an initrd"),
+    ({"pins_deployment": True, "report_refusal": {"from": "2027-01-21", "release": "0.1.9", "stable_since": "2026-12-22"}}, "only for an initrd"),
+])
+def test_a_malformed_entry_is_skipped_so_its_pcs_do_not_pass(change, why, tmp_path):
+    e = dict(json.loads(LIST.read_text())["entries"][0], **{"report_refusal": None, **change})
+    with pytest.raises(ValueError, match=why):
+        bootfiles._entry(e)
+    (tmp_path / "l.json").write_text(json.dumps({"format": bootfiles.FORMAT, "entries": [e]}))
+    got = bootfiles.BootFilesList.load(tmp_path / "l.json")
+    assert not got.entries and why in got.skipped[0]
+
+
+# --- what the file holds --------------------------------------------------------------------------------------------
+def tree(**changes) -> dict:
+    t = {**good_tree(), **{k: v for k, v in changes.items() if v is not None}}
+    return {k: initramfs.Entry(*v) for k, v in t.items() if changes.get(k, 1) is not None}
+
+
+PROGRAM = "usr/libexec/tgos-measure-deployment"
+
+
+def test_the_initramfs_that_the_build_makes_records_the_state():
+    assert initramfs.records_state(tree()) is True
+
+
+@pytest.mark.parametrize("changes", [
+    {PROGRAM: None}, {f"{initramfs.UNITS}/tgos-measure-deployment.service": None},
+    {"etc/systemd/system/initrd.target.wants/tgos-measure-deployment.service": None},
+    {PROGRAM: (FILE | 0o755, b"#!/bin/bash\n#   \"tgos-posture:v2;lockdown=<level>\n")},
+    {PROGRAM: (FILE | 0o755, b"#!/bin/bash\necho \"tgos-posture:v1;lockdown=$l\"\n")},
+], ids=["no program", "no unit", "never started", "only a comment", "version 1"])
+def test_one_without_a_part_of_it_does_not(changes):
+    assert initramfs.records_state(tree(**changes)) is False
+
+
+def test_a_later_version_of_the_word_records_it_too():
+    assert initramfs.records_state(tree(**{PROGRAM: (FILE | 0o755, b"echo \"tgos-posture:v3;lockdown=$l\"\n")})) is True
+
+
+def test_two_entries_with_the_same_files_must_say_the_same(tmp_path, capsys):
+    from test_bootfiles_own_layers import ROOT
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("bootfiles_tool_e641", ROOT / "tools/bootfiles.py")
+    tool = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(tool)
+    data = json.loads(LIST.read_text())
+    data["entries"].append(dict(data["entries"][4], image="tgos-nvidia", records_state=False))
+    (tmp_path / "l.json").write_text(json.dumps(data))
+    assert tool.main(["--file", str(tmp_path / "l.json"), "verify"]) == 1
+    assert "says something else about what its initrd records" in capsys.readouterr().err
+
+
+def test_the_scaffolding_names_a_day_that_no_test_reaches():
+    assert NEVER_REFUSED.first_day.year == 2999 and refusal.utc_today() == TODAY
+    assert dataclasses.replace(NEVER_REFUSED, first_day=TODAY).in_force(TODAY) and ref([]).entries == []

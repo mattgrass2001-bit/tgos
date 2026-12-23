@@ -217,7 +217,7 @@ using them. Examples:
 | Group | Examples that fail the verdict |
 |---|---|
 | CPU security mitigations | `mitigations=off`, `nopti`, `spectre_v2=off`, `retbleed=off`, `ibt=off` |
-| Memory protections | `nokaslr`, `norandmaps`, `init_on_alloc=0`, `hardened_usercopy=off`, `nosmap` |
+| Memory protections | `nokaslr`, `norandmaps`, `init_on_alloc=0`, `hardened_usercopy=off`, `nosmap`, `vsyscall=emulate` |
 | Hiding memory, also as a workaround for bad RAM | `memmap=…`, `mem=…` |
 | IOMMU and interrupts | `intel_iommu=off`, `amd_iommu=off`, `iommu=pt`, `iommu=soft`, `iommu.strict=0`, `nointremap`, `noapic`, `nolapic`, `acpi=off` |
 | Firmware and CPU microcode | `efi=noruntime`, `dis_ucode_ldr`, `microcode.amd_sha_check=off`, `clearcpuid=…` |
