@@ -1,0 +1,55 @@
+What the example's game server (examples/player-session/server.py) said in each test that runs it. 2026-12-23, UNIT, before the repairs of E-682.
+PYTHONPATH=src python3 -m pytest -q -rP tests/test_player_session.py
+
+--- test_a_player_on_a_clean_pc_plays_and_is_asked_again
+1 anna: connected
+1 anna: the PC has proved itself
+1 anna: the PC has proved itself
+1 anna: the PC has proved itself
+1 anna: the PC has proved itself
+
+--- test_no_move_counts_before_the_proof
+1 anna: connected
+
+--- test_without_the_lab_switch_a_virtual_tpm_never_plays
+1 anna: connected
+1 anna: ended: --require-met asks for the verdict 'met' on a 'physical' TPM, and the result says 'met_on_virtual_tpm' on 'virtual'; TGOS baseline 1 is 'met_on_virtual_tpm', and --require-baseline needs 'met' on a physical TPM
+
+--- test_a_pc_with_the_protections_off_does_not_play
+1 anna: connected
+1 anna: ended: the platform requirements are not_met; the PC did not start in Protected Gaming Mode
+
+--- test_a_clean_pc_that_only_visits_another_server_does_not_answer_for_its_host
+1 anna: connected
+1 anna: ended: the proof was made for another connection, account or question
+
+--- test_a_helper_that_leaves_ends_the_other_players_game
+1 bert: connected
+1 bert: the PC has proved itself
+1 bert: ended: no answer within 5 s
+
+--- test_one_clean_pc_does_not_carry_two_players
+1 bert: connected
+1 bert: the PC has proved itself
+2 carl: connected
+2 carl: the PC has proved itself
+1 bert: ended: the same PC has proved itself for another account
+2 carl: the PC has proved itself
+2 carl: the PC has proved itself
+
+--- test_a_restart_behind_a_living_connection_ends_the_game[tgos-0.1.8-protected-restarted or slept]
+1 bert: connected
+1 bert: the PC has proved itself
+1 bert: ended: the PC that answers was restarted or slept while the player stayed connected
+
+--- test_a_restart_behind_a_living_connection_ends_the_game[tgos-0.1.8-general-not_met]
+1 bert: connected
+1 bert: the PC has proved itself
+1 bert: ended: the platform requirements are not_met; the PC did not start in Protected Gaming Mode
+
+--- test_what_stays_possible_a_clean_pc_that_helps_all_along
+1 bert: connected
+1 bert: the PC has proved itself
+1 bert: the PC has proved itself
+1 bert: the PC has proved itself
+1 bert: the PC has proved itself

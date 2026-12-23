@@ -1,0 +1,89 @@
+skopeo version 1.25.1 commit: 849f8f0f9443e56435f4302f81ccadcf6a56da21 and bootc 1.17.1 of the base. A, B, C, D are keys; "AB" is a version that ships A as its main key and B as the spare.
+
+== 9.4, 9.5: the main key A is lost, and the spare B signs for the first time
+ok  a PC with version 1 (AB) and an update signed with A
+      loaded 1
+ok  version 2 (BC), signed with the spare B alone
+      loaded 2
+ok  after its start, version 3 signed with B, the main key now
+      loaded 3
+
+== 9.6: a key is revoked
+ok  the PC with version 2 (BC) and an image signed with the old key A
+      refused: Source image rejected: None of the signatures were accepted, reasons: cryptographic signature verification failed: invalid signature when validating A
+ok  a PC with version 1 loads 2a (AB), signed with A
+      loaded 2a
+ok  ... A is revoked now. The loaded version starts, for nothing checks it again, and takes the next one, signed with B
+      loaded 3
+ok  ... from then on A is refused
+      refused: Source image rejected: None of the signatures were accepted, reasons: cryptographic signature verification failed: invalid signature when validating A
+ok  a PC with version 3 goes back to version 1, and trusts the revoked key A again as long as that version runs
+      loaded 2a
+
+== 9.7: a PC was off during two changes of keys
+ok  a PC with version 3 (BC) takes version 4 (CD), signed with C
+      loaded 4
+ok  a PC with version 1 (AB) does not
+      refused: Source image rejected: None of the signatures were accepted, reasons: cryptographic signature verification failed: invalid signature when validating A
+ok  ... by its number it still gets version 3 (BC), signed with B
+      loaded 3
+ok  ... and from there version 4
+      loaded 4
+ok  a version signed with C and with B too: the PC with version 1 (AB)
+      loaded 5
+ok  ... a PC with version 3 (BC)
+      loaded 5
+ok  ... a PC with version 4 (CD)
+      loaded 5
+
+== 9.8: a registry that answers with old data
+ok  the tag leads to version 4 again, which the PC's keys accept (KI-11)
+      loaded 4
+ok  the tag leads to version 1 again, signed with a revoked key
+      refused: Source image rejected: None of the signatures were accepted, reasons: cryptographic signature verification failed: invalid signature when validating A
+ok  the image is there and its signature is not
+      refused: Source image rejected: A signature was required, but no signature exists
+ok  the signature of version 4 stands at version 5
+      refused: Source image rejected: None of the signatures were accepted, reasons: Signature for digest sha256:1356a23177bcb3912853c3b7b4ba55fe22fc9041c1ff7ca87a14
+ok  the tag leads to version 4's data under version 5's digest: what counts is the data, as if the tag led to 4
+      loaded 4
+ok  version 5 is asked for by its digest, and version 4's data comes
+      refused: Error: determining manifest MIME type for docker://127.0.0.1:33755/owner/tgos@sha256:ea2145a70b9798070468db97b63947aa0b5b4ac8c979a1cbf3f2afc4d6f2f206:
+ok  half a manifest
+      refused: Source image rejected: A signature was required, but no signature exists
+ok  the right answers again
+      loaded 5
+
+== D-360: no key for tested versions on GitHub. A and B are the keys of 0.1.6 to 0.1.10; the version after them ships E, F and G, and G is only for the developer builds
+ok  a PC with version 10 (AB) and version 20, signed by hand with E, and with A too
+      loaded 20
+ok  ... after its start the same version again
+      loaded 20
+ok  ... and version 21, signed with E alone
+      loaded 21
+ok  a PC with version 10 does not get version 21, so A has to sign along
+      refused: Source image rejected: cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature, invalid signature when 
+ok  version 22, signed with the new spare F
+      loaded 22
+ok  a thief has A, the key that was on GitHub, and signs version 66: a PC with version 20
+      refused: Source image rejected: None of the signatures were accepted, reasons: cryptographic signature verification failed: invalid signature when validating A
+ok  ... a PC with version 10 still takes it
+      loaded 66
+ok  a thief has G, the key for developer builds, and signs version 67 as a tested version: a PC with version 20
+      refused: Source image rejected: None of the signatures were accepted, reasons: cryptographic signature verification failed: invalid signature when validating A
+ok  ... a PC with version 10
+      refused: Source image rejected: None of the signatures were accepted, reasons: cryptographic signature verification failed: invalid signature when validating A
+ok  the first developer build with these keys, signed with G and A: a PC on an older developer build (AB)
+      loaded d1
+ok  ... a PC with version 20
+      loaded d1
+ok  the next one, signed with G alone: a PC with version 20
+      loaded d2
+ok  ... a PC with version 10 does not get it, and has to take the tested version first
+      refused: Source image rejected: cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature, invalid signature when 
+ok  that developer build with its signature under the address of the tested versions
+      refused: Source image rejected: cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature, invalid signature when 
+ok  ... and version 21 there again
+      loaded 21
+
+all as expected

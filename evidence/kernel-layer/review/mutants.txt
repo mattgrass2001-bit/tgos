@@ -8,11 +8,83 @@ noticed: seal.c: audit: takes parts of pages
 noticed: seal.c: audit: does not close the page again
 noticed: seal.c: tells the same writes twice
 noticed: seal.c: goes on into the programs that QEMU starts
+noticed: seal.c: lets a switch turn that never turns
+noticed: seal.c: lets a write go on behind its place
+noticed: seal.c: a breakpoint on top of anything
+noticed: seal.c: the rest without a breakpoint before it
+noticed: seal.c: any rest
+noticed: seal.c: a finished instruction that is not looked at as a whole
+noticed: seal.c: a place reaches to the next one
+noticed: seal.c: a changeable call may go anywhere
+noticed: seal.c: a call's target without its own length
+noticed: seal.c: a jump where only a call is right
+noticed: seal.c: a switch cannot be turned off
+noticed: seal.c: takes functions in any order
+noticed: seal.c: takes places that overlap
+noticed: seal.c: takes bytes that are too long
+noticed: seal.c: the rest at another byte
+noticed: seal.c: checks without rules
+noticed: seal.c: makes a change that it judged wrong
+noticed: seal.c: a copy that runs backwards
+noticed: seal.c: a change that is made is called refused
+noticed: seal.c: any instruction is taken for the kernel's copy
+noticed: seal.c: does not ask whether the page is code or a constant
+noticed: seal.c: does not ask whether the bytes lie one after the other
+noticed: seal.c: the guest repeats the instruction
+noticed: seal.c: check: closes no page
+noticed: seal.c: check: does not compare the guest's address with QEMU's
+noticed: seal.c: goes on after a refusal
+noticed: seal.c: half an address
+noticed: seal.c: forgets where the guest's memory lies
+noticed: seal.c: pages that must not run count as code
+noticed: seal.c: a program's pages count as the kernel's code
+noticed: seal.c: reads the program's half of the page tables too
+noticed: seal.c: stops at the first table
+noticed: seal.c: no page gets 'no execute'
+noticed: seal.c: the two rights swapped
+noticed: seal.c: the kernel is taken for a program
+noticed: seal.c: the kernel may run new code
+noticed: seal.c: forgets what is sealed
+noticed: seal.c: the kernel may run any page
+noticed: seal.c: two processors, one page: the second is refused
+noticed: seal.c: a sealed constant: asks for ever
+noticed: seal.c: the kernel's code becomes data when it is written
+noticed: rules.py: the hooks' switches may turn
+noticed: rules.py: switches that are read-only after the start may turn
+noticed: rules.py: the hooks' calls may change
+noticed: rules.py: a call at a function's end is taken for one in the middle
+noticed: rules.py: the hooks' trampolines may change
+noticed: rules.py: a list that does not fit the code
+noticed: rules.py: takes places outside the code
+noticed: rules.py: zstd: the length behind the packed kernel is read as part of it
+noticed: rules.py: takes an empty list
+noticed: rules.py: weak functions are none
+noticed: rules.py: a call may lead into padding and split-off parts
+noticed: rules.py: a call whose key is read-only after the start may change
+noticed: rules.py: xz is not unpacked
+noticed: rules.py: takes a list with half an entry
+noticed: run.py: moved code always worked
+noticed: run.py: a driver always came
+noticed: run.py: the statistics are always on
+noticed: run.py: the tracer always came
+noticed: run.py: half a bench is a bench
+noticed: run.py: nothing always worked
+noticed: run.py: a changed setting never worked
+noticed: run.py: a switch that stood there before counts as turned
+noticed: run.py: a right change that could not be made is called refused
+noticed: run.py: a stop without a word of the layer is the layer's
+noticed: run.py: an attack that works under the layer gives no failure
+noticed: run.py: the exit code is always 0
 noticed: run.py: every stop is the layer's
 noticed: run.py: a stop without a layer is the layer's
+noticed: run.py: a hook that still works counts as switched off
 noticed: run.py: a run without an end is the layer's
 noticed: run.py: names constants without their distance from the code
 noticed: run.py: goes on without knowing where the kernel lies
 noticed: run.py: a kprobe that was not set counts
+noticed: whole.py: who stopped asking is not told
+noticed: whole.py: nothing recorded reads as nobody
+noticed: whole.py: a stack goes to the last event of any processor
+noticed: cost.py: runs without an end count
 noticed: cost.py: sides swapped
 noticed: cost.py: a range of 50 %

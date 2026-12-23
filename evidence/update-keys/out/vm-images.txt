@@ -1,0 +1,24 @@
+# Run 51397668546 of the workflow "Lab cases", job "keys", on GitHub's test machine, 2026-12-23. The test PC, the images and the keys were made for the test.
+checkout 21d28668a9f4db3a2850c89a4a976fd2b32f0263, snapshot installed, {
+ "one": "sha256:d02e8a8f6ccff801d438b0116b9fb0d2af0b5301da0acc861660dc568882111a",
+ "one-more": "sha256:a3305a833a3dccbe1d7a82803a3d19a04e25fd0c4473915d51671a7d4153cd30",
+ "two": "sha256:2de48f7feaa462019e11578e6f23f871c123b928067fee1b5a960c5a795f3f28",
+ "three": "sha256:d4449a679e581b2e2f97c432b8eaf4d108e4603216d216bca13b860ac48ac3d8",
+ "four": "sha256:f1cdcc525295b534f05fe99bfe6bfbff612cbe8331468f7debc6393a673733f3",
+ "five": "sha256:6bb12bce9290d02a5a14e9ba0edf20afccabaf00ddceed843d0ea855bdd0aaec",
+ "six": "sha256:8fe2ac550c764c8c5c9263b8285c5c4e992b2ed176dd5f2f02fb5546409a356c",
+ "thief": "sha256:868d7c7cddfe2449bbf10609e6d79e2d56f63fff00489921eeddf5e2d2fb7155",
+ "unsigned": "sha256:6c5e761979e498bd59c3529d29781cbd3d4bd531cbd80af15bb22881c8a00190",
+ "mixed-up": "sha256:870ae2b712ae18a213bc908b67f1690b33ea092ea53f60f87d60f969ed15a39e",
+ "seven": "sha256:172a91047fd99d4ff05a3db84a87522626208b6ddc0372909233c2e0bf8d91a8",
+ "eight": "sha256:32a56a11eb9a9c0565d1c0f54b56c87f9b0b25bc0208e3d6bb5594093c308411",
+ "old-thief": "sha256:3a0f0e2e219acbaa0893d82d8f37b54a82d67bc4d25501f5c4ec6e9a10ffb82f",
+ "dev-thief": "sha256:e046e55f824dc1156d60cbd93b4ace8161efccc4892eef8a054a1ea6e459ab6c",
+ "dev-build": "sha256:22910011d9bb4ba9e5e31e73f33604a5eb6ecdcaa43b4c42f391efa018b7b667",
+ "nine": "sha256:b208a4783812fce32a84bf397e8313eb7353b323259754e706e3da6156996a18"
+}
++++ ok: the PC as installed: no service is started again and again
+the PC as installed: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the PC as installed (boot menu: *one; check passed: True; grubenv: boot_success=1)
++++ ok: the PC trusts AB now
++++ ok: and its rule is that version's, for ghcr.io/mattgrass2001-bit

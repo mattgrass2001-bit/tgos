@@ -1,0 +1,11 @@
+The development PC, 2026-12-23, TGOS 0.1.9 (installed), kernel 7.3.6-ogc4.1.fc45.x86_64. PHYSICAL.
+Read without root from the journal of the running start: the line in which `tgos-measure-deployment` in the initramfs says what it measures into PCR 11.
+
+    journalctl -b -o cat --no-pager -g 'measuring .*tgos-'
+
+The word:
+
+tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=2;groups=DMA:30;no_group=none;kernel=7.3.6-ogc4.1.fc45.x86_64;mem_encrypt=0;identity=none
+
+It is what the program wrote in its log, not a separate reading of the TPM. The word of the deployment stands in the same line and is left out here.
+`tests/test_own_report.py::test_the_word_of_a_real_pc_passes` gives this word to the judge, in a lab VM's event log: IO-1 and K-5 pass with the basis `measured`.

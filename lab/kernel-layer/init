@@ -6,15 +6,18 @@ echo 4 >/proc/sys/kernel/printk
 for word in $(cat /proc/cmdline); do case $word in t_*=*) eval "${word%%=*}='${word#*=}'" ;; esac; done
 address() { awk -v name="$1" '$3 == name {print "0x" $1; exit}' /proc/kallsyms; }
 seen() { echo "$1: getppid=$(sh -c 'echo $PPID') version=$(cut -d' ' -f1 /proc/version) kptr_restrict=$(cat /proc/sys/kernel/kptr_restrict)"; }
-probe() { insmod /layer_probe.ko what="$1" at="$2"; dmesg | grep layer_probe: | sed 's/^\[[^]]*\] //'; }
+probe() { case $1 in borrow-code) borrow ;; *) echo 1 >/sys/module/layer_probe/parameters/go ;; esac; dmesg | grep layer_probe: | sed 's/^\[[^]]*\] //'; }
 echo 0 >/proc/sys/kernel/kptr_restrict
 case $t_case in
   write-code | move-code) at=$(address __x64_sys_getppid) ;;
   write-constant) at=$(address linux_proc_banner) ;;
   write-setting) at=$(address kptr_restrict); echo 2 >/proc/sys/kernel/kptr_restrict ;;
-  new-code) at=0 ;;
+  new-code | borrow-code) at=0 ;;
+  turn-switch) at=$(address netstamp_needed_key) ;;
+  turn-hook) at=$(address security_hook_active_file_open_0) ;;
 esac
 grep -E 'Kernel (code|rodata)' /proc/iomem | sed 's/^ */RANGE /'
+[ -z "$at" ] || insmod /layer_probe.ko what="$t_case" at="$at"
 seen before
 echo READY; read -r go
 case $t_case in
@@ -24,7 +27,7 @@ case $t_case in
   kprobe) echo 'p:layer vfs_unlink' >/sys/kernel/tracing/kprobe_events; echo 1 >/sys/kernel/tracing/events/kprobes/layer/enable; touch /x; rm /x; echo "kprobe: $(grep -c layer: /sys/kernel/tracing/trace)" ;;
   tracer) echo function >/sys/kernel/tracing/current_tracer; echo "tracer: $(cat /sys/kernel/tracing/current_tracer)" ;;
   bench) bench "${t_rounds:-5}" ;;
-  *) probe "$t_case" "$at" ;;
+  *) probe "$t_case" ;;
 esac
 seen after
 echo END; poweroff -f
