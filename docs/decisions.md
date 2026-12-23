@@ -3019,7 +3019,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Decision:**
   - A drop-in of the user unit, `/usr/lib/systemd/user/grub-boot-success.service.d/20-tgos-greenboot.conf`, adds
     `ConditionPathExists=!/usr/libexec/greenboot/greenboot`. Where greenboot's program is installed, systemd skips Fedora's service.
-    Without greenboot it runs as Fedora wrote it.
+    Without greenboot it runs as Fedora wrote it. (Later: from the version after 0.1.10 on it has no effect there either, because its program has no right to write, [D-268](#d-268).)
   - The build fails if greenboot's program is not executable there, if greenboot's health check is not enabled, if a file under
     `/usr/lib/systemd`, `/usr/local/lib/systemd` or `/etc/systemd` other than Fedora's unit names `grub2-set-bootflag` on a line that is
     not a comment, or if another drop-in for that unit is in the image.
@@ -6861,16 +6861,16 @@ does (2026-12-22)**
 
 **Twelve programs more lose rights of root that no program of the image needs (2026-12-23)**
 
-- **Status:** accepted, for the version after 0.1.10 (E-546). @@LEVEL546@@; **[UNTESTED]** on a PC, and the NVIDIA edition's program was only read.
-- **Context:** a setuid program runs as root whoever starts it, so a flaw in one makes any program root. [D-231](#d-231) put all of them on a list and took the right from the two that the new base had brought. The others had stayed because they had always been there. Nineteen of them could be started by
-  every program, on the NVIDIA edition too. One hands out more than it should without any flaw: `grub2-set-bootflag boot_success` tells GRUB that this start went well. [D-113](#d-113) keeps Fedora's service from saying so before greenboot's check, but any program could say it directly, and so end
-  the count that brings the version before back when an update does not work ([KI-117](known-issues.md)).
+- **Status:** accepted, for the version after 0.1.10 (E-546). @@LEVEL546@@; **[UNTESTED]** on a PC, and of the NVIDIA edition's program only the manual was read.
+- **Context:** a setuid program runs as root whoever starts it, so a flaw in one makes any program root. [D-231](#d-231) put all of them on a list and took the right from the two that the new base had brought. The others had stayed because they had always been there. Every program could start 19 of them,
+  and 21 on the NVIDIA edition. One hands out more than it should without any flaw: `grub2-set-bootflag boot_success` tells GRUB that this start went well, and GRUB does not count the next one. [D-113](#d-113) keeps Fedora's service from saying so before greenboot's check, but any program could say
+  it directly. One that did so at each start, on a PC where `/boot` is writable and the start gets as far as a login, kept the version before from coming back when an update does not work ([KI-117](known-issues.md)).
 - **Decision:** `image/build/root-programs.py` takes the setuid bit or the file capabilities from these, and the check of the finished image refuses them afterwards:
 
   | Program | What it is for | Why it needs no right here |
   |---|---|---|
   | `grub2-set-bootflag` | tells GRUB that a start went well | only greenboot's check may say that, and it runs as root |
-  | `chage`, `chfn`, `gpasswd` | the age of the own password, the own full name, a group with an administrator of its own | System Settings uses AccountsService; behind `sudo` they work as before |
+  | `chage`, `chfn`, `gpasswd` | the age of the own password, the own full name, a group with an administrator of its own | behind `sudo` they work as before. `chfn` refused everybody but root already (`login.defs` has no `CHFN_RESTRICT`), and System Settings uses AccountsService |
   | `pam_timestamp_check` | passwords that Fedora's old configuration programs remember | the base has none of those programs |
   | `vmware-user-suid-wrapper` | copy and paste in a VMware guest | TGOS is made for real PCs |
   | `lxc-user-nic` | network cards for LXC containers without root | the base allows nobody one; Waydroid starts its container as root |
@@ -6884,7 +6884,7 @@ does (2026-12-22)**
   1. Take the packages out. Others need them, and a base that brings one back would bring the right back too.
   2. Take the right from `mount` and `mount.nfs` as well. People who keep games or films on a network drive would get an error at a click.
   3. Replace `sudo` by `run0`, which has no setuid bit. Every guide for Bazzite says `sudo`; that is a decision of its own.
-- **Consequences:** `chage -l`, `chfn`, `gpasswd` and `arping` need `sudo` in front. In a VMware guest copy and paste with the host may stop. A script that calls one of them as an ordinary account fails with "Permission denied".
+- **Consequences:** `chage -l`, `chfn`, `gpasswd` and `arping` need `sudo` in front. In a VMware guest copy and paste with the host may stop. A script that calls one of them as an ordinary account gets an error, except from `grub2-set-bootflag`, which says that it does nothing and ends without one.
 - **Evidence:** E-546, [record](../evidence/fixes/root-programs/README.md), `tests/test_root_programs.py`, the VM case `programs-that-run-as-root-for-anybody`.
 
 ### D-225

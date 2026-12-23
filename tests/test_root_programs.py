@@ -92,9 +92,15 @@ def test_the_taken_programs_lose_their_rights_and_the_rest_stays(image, run):
     done = run()
     assert done.returncode == 0, done.stderr
     for name in rp.TAKEN:
-        assert (image.root / name).stat().st_mode & 0o7777 == GIVEN[name] & 0o777 and name not in image.caps and f"/{name} no longer runs as root" in done.stdout
+        assert (image.root / name).stat().st_mode & 0o7777 == GIVEN[name] & 0o777 and name not in image.caps and f"/{name} no longer has more rights than the person who starts it" in done.stdout
     assert (image.root / "usr/bin/sudo").stat().st_mode & 0o4000 and (image.root / "usr/bin/lockdev").stat().st_mode & 0o2000 and image.caps == CAPS
     assert f"{len(rp.READ)} programs run with more rights than the person who starts them ({len(CAPS)} with file capabilities), and all of them were read" in done.stdout
+
+
+def test_a_second_run_changes_nothing_and_says_so(image, run):
+    run()
+    done = run()
+    assert done.returncode == 0 and "no longer has" not in done.stdout and "all of them were read" in done.stdout
 
 
 def test_what_runs_as_root_for_everybody_is_a_short_list():

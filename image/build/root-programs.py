@@ -30,10 +30,10 @@ TAKEN = {
     "usr/bin/ksu": "krb5-workstation, which only fedora-packager-kerberos needs: `su` with a Kerberos ticket. sudo, su and pkexec are there",
     # D-268: programs that were on the list because they had always been there, and that no program of the image needs with more rights.
     "usr/bin/chage": "shadow-utils: a person reads the age of the own password (`chage -l`). root, `sudo` and AccountsService change it as before",
-    "usr/bin/chfn": "util-linux: a person changes the own full name in a terminal. System Settings does it through AccountsService, which asks polkit",
+    "usr/bin/chfn": "util-linux: a person changes the own full name in a terminal. The base's /etc/login.defs has no CHFN_RESTRICT, so it refuses that to everybody but root anyway",
     "usr/bin/gpasswd": "shadow-utils: a group's administrator, whom /etc/gshadow names, changes the group. No group has one; `sudo gpasswd` works as before",
-    "usr/bin/grub2-set-bootflag": "grub2-tools-minimal: writes boot_success=1 into GRUB's environment for anybody, and so ends the count of starts that brings the version before back when "
-        "an update does not work. Only greenboot's check may say that (KI-117, D-113); its unit in the image is skipped, but any program could run this directly",
+    "usr/bin/grub2-set-bootflag": "grub2-tools-minimal: writes boot_success=1 into GRUB's environment for anybody, and GRUB does not count the start after it. A program that does so at each "
+        "start keeps the version before from coming back when an update does not work. Only greenboot's check may say that (KI-117, D-113); its unit in the image is skipped, but any program could run this directly",
     "usr/bin/pam_timestamp_check": "pam: whether a password for one of Fedora's config-util programs is still remembered. The base has no program that uses /etc/pam.d/config-util",
     "usr/bin/vmware-user-suid-wrapper": "open-vm-tools-desktop: in a VMware guest it opens VMware's block device and /dev/uinput and hands both to a program of the person. TGOS is made for real PCs; "
         "its autostart entry runs it at every login",
@@ -154,10 +154,12 @@ def main() -> int:
         for name in () if args.check else TAKEN:
             f = args.root / name
             if f.is_file() and not f.is_symlink():
-                f.chmod(stat.S_IMODE(f.stat().st_mode) & ~(SETUID | SETGID))
-                if capabilities(f):
+                mode, caps = stat.S_IMODE(f.stat().st_mode), capabilities(f)
+                f.chmod(mode & ~(SETUID | SETGID))
+                if caps:
                     os.removexattr(f, "security.capability", follow_symlinks=False)
-                print(f"root-programs: /{name} no longer runs as root")
+                if caps or mode & (SETUID | SETGID):
+                    print(f"root-programs: /{name} no longer has more rights than the person who starts it")
         found = privileged(args.root, KERNELS if args.check else OUTSIDE)
         said = problems(args.root, found)
     except OSError as exc:

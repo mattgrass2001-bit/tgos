@@ -1252,20 +1252,16 @@ def test_the_case_of_the_open_ports_sees_what_is_wrong(change, says, tmp_path):
 
 
 class AsRoot:
-    """Programs that run as root whoever starts them (D-268). `flag`: whether a program without root may write to GRUB's environment."""
+    """Programs that run as root whoever starts them (D-268). `flag`: what GRUB's environment says after a program without root, and then root, told it that the start went well."""
 
     def __init__(self, **change):
-        self.said, self.flag, self.value, self.behind, self.arping, self.rest, self.failed = "27 programs", False, "1", "Last password change : never\nAdding user tgos to group labgroup\nRemoving user tgos from group labgroup", "Received 1 response(s)", "0\nfuse.portal", ""
+        self.said, self.flag = "27 programs", ("0", "1")
+        self.behind, self.arping, self.rest = "Last password change : never\nAdding user tgos to group labgroup\nRemoving user tgos from group labgroup", "Received 1 response(s)", "0"
         self.__dict__.update(change)
 
     def ssh(self, command):
-        if match := re.search(r"grub2-editenv - set boot_success=(\d)", command):
-            self.value = match[1]
-        if command.startswith("/usr/bin/grub2-set-bootflag"):
-            self.value = "1" if self.flag else self.value
-            return 0, "ended 0" if self.flag else "Error reading /boot/grub2/grubenv: Permission denied\nended 1"
-        for words, answer in (("base64 -d | sudo python3 -I -", self.said), ("grub2-editenv - list", f"boot_success={self.value}"), ("chage -l", "chage: Permission denied.\n" + self.behind),
-                              ("sudo arping", "arping: socket: Operation not permitted\n" + self.arping), ("podman unshare", self.rest), ("list-units --failed", self.failed)):
+        for words, answer in (("base64 -d | sudo python3 -I -", self.said), ("chage -l", "chage: cannot open /etc/shadow\n" + self.behind), ("sudo arping", "arping: socket: Operation not permitted\n" + self.arping), ("podman unshare", self.rest),
+                              ("; /usr/bin/grub2-set-bootflag", "grub2-set-bootflag: not running as root, no action taken\nwithout root: boot_success={}\nas root: boot_success={}".format(*self.flag))):
             if words in command:
                 return 0, answer
         return None
@@ -1273,10 +1269,9 @@ class AsRoot:
 
 @pytest.mark.parametrize("change, says", [
     ({}, None), ({"said": "/usr/bin/chage has 4755 root:root, setuid: read it\n28 programs"}, "1 are not"), ({"said": ""}, "as the list says"), ({"said": "Traceback"}, "as the list says"), ({"said": "0 programs"}, "as the list says"),
-    ({"flag": True}, "that this start went well"), ({"behind": "chage: Permission denied.\nx\ny"}, "behind sudo they work"), ({"arping": "Received 0 response(s)"}, "arping without sudo"),
-    ({"rest": "\ncannot clone"}, "containers without root"), ({"failed": "grub-boot-success.service loaded failed failed Mark boot as successful"}, "neither GRUB's"),
-    ({"failed": "app-vmware\\x2duser@autostart.service loaded failed failed VMware User Agent"}, "neither GRUB's"), ({"failed": "other.service loaded failed failed x"}, None),
-], ids=["healthy", "one more", "no answer", "an error", "none at all", "GRUB's flag", "not behind sudo", "no answer from the network", "no containers", "GRUB's service failed", "VMware's failed", "another one failed"])
+    ({"flag": ("1", "1")}, "a program without root cannot"), ({"flag": ("0", "0")}, "root can tell GRUB"), ({"behind": "chage: cannot open /etc/shadow\nx\ny"}, "behind sudo they work"), ({"arping": "Received 0 response(s)"}, "arping without sudo"),
+    ({"rest": "cannot clone"}, "containers without root"),
+], ids=["healthy", "one more", "no answer", "an error", "none at all", "GRUB's flag", "nobody can write there", "not behind sudo", "no answer from the network", "no containers"])
 def test_the_case_of_the_programs_that_run_as_root_sees_what_is_wrong(change, says, tmp_path):
     v = Dry(tmp_path)
     v.disks = AsRoot(**change)
