@@ -2443,6 +2443,7 @@ class CardSlot:
 ], ids=["healthy", "works while locked", "a known card waits", "never let in", "a sleep loses it", "it is not mounted"])
 def test_the_case_of_the_new_sd_card_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    monkeypatch.setattr(ec, "run", lambda *a, **kw: subprocess.CompletedProcess(a, 0, ""))                   # and no mkfs.ext4
     v = Dry(tmp_path)
     v.disks = CardSlot(v, **change)
     ec.a_new_sd_card_waits_until_the_pc_is_unlocked(v)
@@ -2526,6 +2527,7 @@ class UsbReader:
 ], ids=["healthy", "asked while locked", "read while locked", "the card in use is not asked for", "the folder stays", "something writes to it", "never asked again", "it is not mounted", "a disc is not asked for", "an empty DVD drive is asked", "an empty one is asked"])
 def test_the_case_of_the_usb_card_reader_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    monkeypatch.setattr(ec, "run", lambda *a, **kw: subprocess.CompletedProcess(a, 0, ""))                   # and no mkfs.ext4
     v = Dry(tmp_path)
     v.disks = UsbReader(v, **change)
     ec.a_card_in_a_usb_reader_waits_until_the_pc_is_unlocked(v)
