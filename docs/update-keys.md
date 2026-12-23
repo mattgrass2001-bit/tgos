@@ -40,7 +40,10 @@ python3 -I tools/update-keys.py make
 
 The desktop does not open a stick by itself: click it in the file manager, or "Mount and Open" in the message that appears.
 
-The program finds the present two keys in their folder, whatever the files are called, and stops if one is missing. It makes `main`, `spare` and
+**The present keys** are in the folder "TGOS signing keys". By the last note about it (2026-12-11, [DEVELOPMENT.md](../DEVELOPMENT.md), section 5) that is in the Windows user folder of the development PC. TGOS reaches it without starting Windows: open Windows' drive in
+the file manager, then `Users`. The program only reads there. If the drive does not open, start Windows and copy the folder to the stick that becomes the safe one. Delete that copy as soon as `make` is done, because the old keys lie in it next to their passphrases.
+
+The program finds the present two keys in that folder, whatever the files are called, and stops if one is missing. It makes `main`, `spare` and
 `developer`. It shows a passphrase for each stick, once, and asks for it again from the paper. It writes each stick, waits until the stick was taken out
 and plugged in again, reads every key back, opens it with the typed passphrase, and lets it sign. Two partitions of one stick do not count as two sticks. Only when both sticks are good does it
 write `update-keys.json` and send the developer key to GitHub. That file has only public halves, and a proof for each: a text that the private half has signed.
@@ -91,7 +94,7 @@ python3 -I /run/media/$USER/STICK/TGOS-update-keys/update-keys.py finish
 ```
 
 It stops unless PCs get 0.1.10 or later and the newest developer builds have the new keys. Then it checks both sticks with their passphrases, and only after that deletes the
-secret `TGOS_SIGNING_KEY`. **GitHub cannot give a key back.** The last step is by hand: delete the folder with the old keys on the PC, and every other copy (bin, backup, cloud folder).
+secret `TGOS_SIGNING_KEY`. **GitHub cannot give a key back.** The last step is by hand: delete the folder with the old keys on the PC (in Windows, if it is there), and every other copy (bin, backup, cloud folder).
 
 From then on a PC that runs a developer build from before the change, or 0.1.10 or an earlier version, cannot take a developer build: it does not know their key. It can follow the tested versions (`ujust tgos-updates`), and it can go to the developer
 builds again when it runs the version after 0.1.10. A test that starts from an old installer and takes today's developer build (case 9.12) has to run before `finish`.

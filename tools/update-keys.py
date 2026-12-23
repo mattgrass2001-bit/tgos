@@ -384,9 +384,10 @@ def make(a) -> None:
     out = output_folder(a.out) / "update-keys.json"
     if out.exists():
         raise Stop(f"{out} is there already, from another `make`. Its two sticks have the keys that count. If they do not exist any more, delete that file first")
-    say("\n1 of 5: the present keys")
+    say("\n1 of 5: the present keys\n"
+        "They are in the folder \"TGOS signing keys\". If it is on Windows' drive: open that drive in the file manager (Dolphin, on the left), then Users, then your name. It is only read.")
     while True:
-        old = Path(re.sub(r"^['\"]|['\"]$", "", a.old or input("The folder with the present keys (\"TGOS signing keys\"; you can drag it from the file manager into this window): ").strip())).expanduser()
+        old = Path(re.sub(r"^['\"]|['\"]$", "", a.old or input("The folder with the present keys (you can drag it from the file manager into this window): ").strip())).expanduser()
         a.old = None
         if not old.is_dir():
             say(f"  There is no folder {old}.")
@@ -678,7 +679,7 @@ def finish(a) -> None:
     if p.returncode or left.returncode or OLD_SECRET in left.stdout.split():
         raise Stop(f"gh could not do it: {(p.stderr or left.stderr).strip()[:300]}\n{by_hand}")
     say(f"GitHub has only these secrets now: {', '.join(left.stdout.split()) or 'none'}.\n\n"
-        "The last step is yours: delete the folder \"TGOS signing keys\" on this PC, empty the bin, and delete other copies of it (a backup, a cloud folder).\n"
+        "The last step is yours: delete the folder \"TGOS signing keys\" on this PC, empty the bin, and delete other copies of it (a backup, a cloud folder). If it is on Windows' drive, do that in Windows.\n"
         "Then take both sticks out and put the safe one back in its place.")
 
 
