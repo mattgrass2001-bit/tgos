@@ -540,7 +540,7 @@ def test_cli_names_the_launcher_and_how_a_game_was_recognised(user, capsys, tmp_
     rc, out, _ = run(capsys, "--home", str(tmp_path))
     assert rc == 0 and "Read: Steam; Epic Games Launcher for Linux; Lutris." in out and str(tmp_path) not in out
     assert "  Fortnite, anti-cheat: Easy Anti-Cheat, BattlEye  [Epic Games Launcher for Linux]\n" in out
-    assert "  [Lutris; recognised by its name, 'Rainbow Six Siege']\n" in out and "  [Lutris; recognised by its name]\n" in out
+    assert '  [Lutris; recognised by its name, "Rainbow Six Siege"]\n' in out and "  [Lutris; recognised by its name]\n" in out
     assert "  ELDEN RING, anti-cheat: Easy Anti-Cheat\n" in out and "Not on TGOS's list (1)" in out
     d = json.loads(run(capsys, "--home", str(tmp_path), "--json")[1])
     assert {(m["id"], m["launcher"], m["through"], m["by_name"]) for m in d["listed"]} == {

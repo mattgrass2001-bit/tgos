@@ -631,6 +631,13 @@ def test_the_windows_precheck_names_the_games_to_keep_on_windows(tmp_path):
     assert not any(isinstance(v, str) for v in counts.values())                # the --json file gets no names
 
 
+def test_the_windows_precheck_marks_a_launchers_name_as_a_name(tmp_path):
+    places, pc = windows_pc(tmp_path), precheck()
+    manifest(Path(places["steam"]), 730, "System Update Required")                # FACEIT's entry shows what Steam calls Counter-Strike 2
+    lines, _counts = pc.assess_games(G.match(pc.read_games(places, tmp_path), real_entries(), None))
+    assert [x for x in lines if x.endswith(', played through "System Update Required")')] and "System Update Required" not in "".join(lines).replace('"System Update Required"', "")
+
+
 def test_the_windows_precheck_without_launchers_and_without_pyyaml(tmp_path, monkeypatch, capsys):
     pc = precheck()
     rep = G.match(pc.read_games({"steam": None, "epic": str(tmp_path / "no"), "riot": str(tmp_path / "no")}, tmp_path), real_entries())

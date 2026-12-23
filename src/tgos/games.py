@@ -251,7 +251,9 @@ def clean(text: str, limit: int = MAX_TEXT) -> str:
     return _short(_CONTROL.sub(" ", text[:20 * limit].encode("utf-8", "replace").decode("utf-8")).strip(), limit)
 
 
-QUOTES = re.compile("[\"\u201c\u201d\u201e\u201f\u00ab\u00bb\u2033\uff02\u02ba\u275d\u275e\u301d-\u301f]")
+_DOUBLE = "\"\u00ab\u00bb\u02ba\u02dd\u02ee\u02f5\u02f6\u05f4\u201c-\u201f\u2033\u2034\u2036\u2037\u2057\u275d\u275e\u2e42\u3003\u301d-\u301f\uff02\U0001f676-\U0001f678"
+_SINGLE = "'`\u00b4\u02b9\u02bb-\u02bd\u2018-\u201b\u2032\u2035\uff07"
+QUOTES = re.compile(f"[{_DOUBLE}{_SINGLE}]{{2,}}|[{_DOUBLE}]")        # what looks like a double quotation mark, also of another script; two single ones in a row look like one too
 
 
 def in_quotes(names: list[str]) -> str:
@@ -1137,7 +1139,7 @@ def installed_as(m: Match) -> str:
     """How an installed game was found, for the player: "" for one of Steam's own library."""
     how = [m.through] if m.through else []
     if m.by_name:
-        how.append(f"recognised by its name, {m.steam_name!r}" if name_key(m.steam_name) != name_key(m.title) else "recognised by its name")
+        how.append(f"recognised by its name, {in_quotes([m.steam_name])}" if name_key(m.steam_name) != name_key(m.title) else "recognised by its name")
     return "; ".join(how)
 
 

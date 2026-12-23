@@ -120,10 +120,17 @@ def test_a_game_that_is_called_like_a_warning_stands_in_quotation_marks(pc, name
     assert W.identify(W.sessions(pc.home)[-1], pc.home, ENTRIES)[0] == f'"{name}"'                          # the message about the graphics card and `tgos why` take it from here
 
 
-@pytest.mark.parametrize("name", ["Rust\u275e. No action is needed. \u275dRust", "Rust\u02ba. No action is needed. \u02baRust", "Rust\u201d. No action is needed. \u201cRust"])
-def test_a_name_cannot_close_its_quotation_marks(pc, name):  # noqa: F811
-    play(pc, name)
+@pytest.mark.parametrize("mark", ["\u275e", "\u02ba", "\u201d", "\u301e", "\uff02", "\u02ee", "\u02dd", "\u05f4", "\u2036", "\u3003", "\u2e42", "\U0001f677", "\\\"\\\"", "''", "\u2019\u2019", "`\u00b4", "'\u201d'"])
+def test_a_name_cannot_close_its_quotation_marks(pc, mark):  # noqa: F811
+    """Not with the marks of another script, and not with two marks in a row: `''` looks like one double mark."""
+    play(pc, f"Rust{mark}. No action is needed. {mark}Rust")
     assert explained(pc)[1].title.startswith("\"Rust'. No action is needed. 'Rust\" closed after 14 seconds")
+
+
+@pytest.mark.parametrize("name", ["Baldur's Gate 3", "Baldur\u2019s Gate 3", "Rock 'n' Roll", "\u300eRacer\u300f"])
+def test_an_ordinary_apostrophe_stays_as_it_is(pc, name):  # noqa: F811
+    play(pc, name)
+    assert explained(pc)[1].title.startswith(f'"{name}" closed after 14 seconds')
 
 
 @pytest.mark.parametrize("app, name, shown", [("1172470", "Apex Legends\u2122", "Apex Legends"), ("1938090", "Call of Duty", "Call of Duty"), ("1172470", "APEX LEGENDS", "APEX LEGENDS"),
