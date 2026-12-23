@@ -465,7 +465,7 @@ published, and the workflow has no secrets and read access only. The PC in the V
 
 ### The release run on GitHub's machines
 
-Used for 0.1.10: the third candidate passed every step on 2026-12-23, in 2 hours and 25 minutes (E-506). The first two candidates stopped, one at a fault in a lab test (E-502) and one at a wrong entry in a list (E-505).
+Used for 0.1.10: the third candidate passed every step on 2026-12-23, in 2 hours and 25 minutes (E-506), and the fourth, which is released, in 3 hours and 25 minutes on a slower machine (E-509). The first two candidates stopped, one at a fault in a lab test (E-502) and one at a wrong entry in a list (E-505).
 
 [.github/workflows/lab-release.yml](../.github/workflows/lab-release.yml) makes [the whole release run](#a-release) on one of these machines, in the
 same container that the lab has on a PC (`lab/host-container.sh`), so nobody's PC is needed for it. One line with the version before in
@@ -758,7 +758,8 @@ and `main`: a verifier acts on it once its own list has it, and a PC's `tgos sta
 1. Commit the evidence of the release run and `release/tested-images.json` (for 0.1.7: 09bf0bb). From then until the tag is
    pushed, change nothing that goes into the images or their build (`image/`, `src/`, `data/`, `packaging/`,
    `lab/image-build.sh`, `lab/lib.sh`, `lab/bases.sh`, `lab/ublue-os.pub`): GitHub must build exactly what the lab tested.
-   Wait for its unit tests to pass. They fail when the version's kernel has not been examined
+   Wait for its unit tests to pass. `tests.yml` runs them only for a pull request, so a release line needs one, for example from
+   the records' branch into the candidate's own branch, closed without a merge when the tag is there. They fail when the version's kernel has not been examined
    ([Changing the base](#changing-the-base), [D-127](decisions.md#d-127)).
 2. If you want, a trial build first: "Run workflow" without a version. Last done for 0.1.6, run 48471839540, with the same
    two digests ([record](../evidence/M4/0.1.6/github-publish.txt), line 44).
@@ -839,8 +840,8 @@ and `main`: a verifier acts on it once its own list has it, and a PC's `tgos sta
 
    OLD-UNATTENDED-ISO is the previous version's `…-LAB-unattended.iso`; `--by-itself` is for a previous version that already
    follows the published address (0.1.6 and later). For 0.1.7 both passed, 33 and 17 checks, from 17:23 UTC on (E-059 c and d).
-8. Bring `main` to the released commit. For 0.1.7, `main` was merged into the developer line and then moved forward to it
-   ([branches](#branches)).
+8. Bring `main` to the released commit: merge the tag into a branch from `main` and open a pull request (0.1.9: #266). Never move `main`
+   to `dev` when `dev` already holds work for a later version. Merge the tag into `dev` too ([branches](#branches)).
 
 An installed PC looks at `stable` once a day. **To take a bad version back, publish the older content as a new version with a
 higher number.** From the version after 0.1.10 on, a PC does not take a version with a lower number by itself

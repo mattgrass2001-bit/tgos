@@ -1,0 +1,18 @@
+the-memory-changes: cases 3.8, 3.11. VIRTUAL. 2026-12-23 09:39:58Z, seed 1798017529, 5015d54527e1dbcf34c0f2f0ac2cc3b3b6656d0c
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older | 0.1.10)
++++ ok: the update starts with 3 GB: no service is started again and again
+the update starts with 3 GB: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the update starts with 3 GB (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:fd3759c0901ccddc7f9fc7c87af5f37fcac293fbdcbdf8597657b061dd488696 greenboot_next_deployment_id=sha256:fd3759c0901ccddc7f9fc7c87af5f37fcac293fbdcbdf8597657b061dd488696 boot_counter=4)
+total        used        free      shared  buff/cache   available
+Mem:            2870         698        1513          13         887        2171
++++ ok: tgos status: exit 3
+uupd.service: exit 0
++++ ok: the update "big" is loaded (+big | *good | older)
++++ ok: and loads the next one without swap: no service is started again and again
+and loads the next one without swap: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: and loads the next one without swap (boot menu: *big | good; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:caed0a96585b3cd87137420d23fc0fa54e8a6d07b60fc93f14cca0c45b76f2d5 greenboot_next_deployment_id=sha256:caed0a96585b3cd87137420d23fc0fa54e8a6d07b60fc93f14cca0c45b76f2d5 boot_counter=4)
++++ ok: the old memory again: no service is started again and again
+the old memory again: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the old memory again (boot menu: *big | good; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:caed0a96585b3cd87137420d23fc0fa54e8a6d07b60fc93f14cca0c45b76f2d5 greenboot_next_deployment_id=sha256:caed0a96585b3cd87137420d23fc0fa54e8a6d07b60fc93f14cca0c45b76f2d5 boot_counter=4)
+RESULT: PASS (9 checks passed, 0 failed)

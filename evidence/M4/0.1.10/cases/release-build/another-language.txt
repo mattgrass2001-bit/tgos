@@ -1,0 +1,16 @@
+another-language: cases 5.4. VIRTUAL. 2026-12-23 09:57:33Z, seed 1798017529, 5015d54527e1dbcf34c0f2f0ac2cc3b3b6656d0c
++++ ok: the system's language: LANG=de_DE.UTF-8
++++ ok: a start in de_DE.UTF-8: no service is started again and again
+a start in de_DE.UTF-8: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: a start in de_DE.UTF-8 (boot menu: *older | 0.1.10; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:02fa6787b53c8468d4c6b0ad1ac2d02e02edf592b18d75f1d9b96318f0c98c9e greenboot_next_deployment_id=sha256:02fa6787b53c8468d4c6b0ad1ac2d02e02edf592b18d75f1d9b96318f0c98c9e boot_counter=4)
++++ ok: tgos status: exit 3
+0.1.10
+{"format": "tgos-updates-status/1", "source_error": "", "error": "", "running": "TGOS 0.1.10", "follows": "registry.tgos.lab:5000/tgos:edge-cases, which is not an address that TGOS publishes to; `ujust tgos-updates` brings the PC back to the tested versions", "loaded": null, "next": null, "not_writt
++++ ok: the system's language: LANG=tr_TR.UTF-8
++++ ok: a start in tr_TR.UTF-8: no service is started again and again
+a start in tr_TR.UTF-8: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: a start in tr_TR.UTF-8 (boot menu: *older | 0.1.10; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:02fa6787b53c8468d4c6b0ad1ac2d02e02edf592b18d75f1d9b96318f0c98c9e greenboot_next_deployment_id=sha256:02fa6787b53c8468d4c6b0ad1ac2d02e02edf592b18d75f1d9b96318f0c98c9e boot_counter=4)
++++ ok: tgos status: exit 3
+0.1.10
+{"format": "tgos-updates-status/1", "source_error": "", "error": "", "running": "TGOS 0.1.10", "follows": "registry.tgos.lab:5000/tgos:edge-cases, which is not an address that TGOS publishes to; `ujust tgos-updates` brings the PC back to the tested versions", "loaded": null, "next": null, "not_writt
+RESULT: PASS (8 checks passed, 0 failed)
