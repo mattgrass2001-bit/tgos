@@ -398,6 +398,20 @@ def signals_sent(monkeypatch, stall=0.0, order=None):
     return sent
 
 
+def short_waits_only_in(monkeypatch, *names):
+    """Only the waits inside these functions of the driver are cut to 0.3 s: the waits for a scope or a slice that stays. What they wait for is decided by this
+    world's systemctl, not by a process. Every other wait of the run keeps its 5 s. Cut too, the wait for the window's first picture ended the run when the
+    window's process got no time for 0.3 s."""
+    def quick(wait):
+        def cut(*a):
+            with monkeypatch.context() as m:
+                m.setattr(vramfull.comes_true, "__defaults__", (0.3,))
+                return wait(*a)
+        return cut
+    for name in names:
+        monkeypatch.setattr(vramgentle, name, quick(getattr(vramgentle, name)))
+
+
 def stand_still_after_a_look(monkeypatch, when, seconds=0.0, until=None):
     """A busy machine at one place: the driver stands still once, right after the first look for which `when(watch)` is true, for `seconds` or until `until(noted)` is true.
     Returns what was noted: the balloon's level that this look had read ("asked_mib") and the clock at the end of the standstill ("until")."""
@@ -480,11 +494,14 @@ def test_the_follower_asks_for_the_kernel_s_kwin_s_and_the_core_dumps_lines_only
 def test_the_follower_never_waits_and_knows_when_its_program_is_gone(tmp_path):
     journal = tmp_path / "journal"
     journal.write_text("")
-    f = vramgentle.Follower([sys.executable, "-c", JOURNAL, str(journal)], tmp_path / "errors.txt")
+    f = vramgentle.Follower([sys.executable, "-c", JOURNAL, str(journal), "0"], tmp_path / "errors.txt")          # from the file's begin: whenever the stand-in gets its time, it finds the lines
     try:
-        t = time.monotonic()
-        assert f.new() == [] and time.monotonic() - t < 0.05 and f.alive()
-        time.sleep(0.3)                                                      # the stand-in is at the file's end
+        took = []
+        for _ in range(3):                                                    # the fastest of three: one standstill of this process cannot make all three slow, a follower that waits does
+            t = time.monotonic()
+            assert f.new() == []
+            took.append(time.monotonic() - t)
+        assert min(took) < 0.05 and f.alive()
         with open(journal, "a") as out:
             out.write(json.dumps(INVALID) + "\nnot json\n[1, 2]\n" + json.dumps({"MESSAGE": "x"}) + "\n")
         sent = time.monotonic()
@@ -1273,17 +1290,7 @@ def test_a_balloon_that_ignores_sigterm_is_killed_and_its_scope_stopped(pc, root
 def test_a_scope_that_stays_after_its_turn_is_stopped_and_one_that_cannot_be_stopped_ends_the_run(pc, root, monkeypatch, tmp_path):
     world = install(monkeypatch, World(pc, root))
     turn = vramgentle.turn
-
-    def quick(wait):
-        """Only the waits for a scope or a slice that stays here are cut to 0.3 s: what they wait for is decided by this world's systemctl, not by a process. Every
-        other wait of the run keeps its 5 s. Cut too, the wait for the window's first picture ended the run when the window's process got no time for 0.3 s."""
-        def cut(*a):
-            with monkeypatch.context() as m:
-                m.setattr(vramfull.comes_true, "__defaults__", (0.3,))
-                return wait(*a)
-        return cut
-    monkeypatch.setattr(vramgentle, "gone", quick(vramgentle.gone))
-    monkeypatch.setattr(vramgentle, "stop_slice", quick(vramgentle.stop_slice))
+    short_waits_only_in(monkeypatch, "gone", "stop_slice")
     monkeypatch.setattr(vramgentle, "turn", lambda *a: (turn(*a), world.active.add("tgos-vramgentle-window.scope"))[0])
     assert vramgentle.run(pc, tmp_path / "out", options(plan="vsync:B,vsync:B", hold=0.1)) == 0
     assert world.systemctl_calls.count(("stop", "tgos-vramgentle-window.scope")) == 2 and len(world.args("tgosbench.vramballoon")) == 2
@@ -1633,7 +1640,7 @@ def test_an_empty_slice_of_an_earlier_run_is_stopped_first_and_one_in_use_is_ref
 
 def test_a_slice_that_stays_is_said_and_no_further_turn_starts(pc, root, monkeypatch, tmp_path, capsys):
     world = install(monkeypatch, World(pc, root))
-    monkeypatch.setattr(vramfull.comes_true, "__defaults__", (0.3,))
+    short_waits_only_in(monkeypatch, "gone", "stop_slice")
     real = world.systemctl
 
     def hangs(*a):
