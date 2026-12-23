@@ -535,6 +535,13 @@ games:
         date: 2026-11-02
         source: "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1847920302249111"
         rows: [UBI-1]
+      - kind: required_on_windows
+        signals: [secure_boot, tpm]
+        said: "The season's page asks for more in Legend Division: 'Secure Boot, Windows Memory Integrity (HVCI), and TPM2.0'. Ubisoft's posts since October name only ShieldGuard and Secure Boot, so whether the other two are enforced is not confirmed."
+        by: "Ubisoft (season page, undated; read on this day)"
+        date: 2026-12-23
+        source: "https://www.ubisoft.com/en-us/game/rainbow-six/siege/news-updates/seasons/splitfire"
+        rows: [UBI-1, WIN-8]
     last_reviewed: 2026-12-22
     steam_appid: 359550
     valve: {steamos: unsupported, deck: unsupported, token: UnsupportedAntiCheatConfiguration}
@@ -1664,7 +1671,7 @@ games:
     trust_signals:
       - kind: required_on_windows
         signals: [secure_boot, tpm]
-        said: "'Secure Boot, TPM 2.0, and HVCI must be enabled to enter High-Roller and Arena modes.' Since 2026-05-08 the two modes can be played on Linux and Steam Deck again; the notes do not say what is asked there."
+        said: "'Secure Boot, TPM 2.0, and HVCI must be enabled to enter High-Roller and Arena modes.' IRONMACE wrote on 2026-05-08 that it had repaired the two modes for Linux and Steam Deck; it does not say what is asked there, and whether it still holds was not checked."
         by: "IRONMACE (Early Access Season #9 notes)"
         date: 2026-04-28
         source: "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1830797770244464"
@@ -2155,7 +2162,7 @@ games:
     launcher_ids: {epic_namespace: [ada73cc2d68a46a18f529ebb87328dee]}
     profile: null
     status: blocked_proprietary_os_dependency
-    blocker: "On a PC it is played in the League of Legends client, and Riot says it needs Vanguard there too: 'Vanguard works in tandem with the League Client, so it will need to be running for Teamfight Tactics PC as well.' Vanguard is a Windows kernel driver. Riot names TGOS's base: 'Teamfight Tactics is currently not supported in other operating systems, like Linux, SteamOS, Bazzite OS, etc.' (undated support page, read 2026-12-22). Not on Steam. GamingOnLinux's list (read 2026-12-21) says 'Broken' and AreWeAntiCheatYet (entry of 2024-02-23) 'Denied'."
+    blocker: "On a PC it is played in the League of Legends client, and Riot says it needs Vanguard there too: 'Vanguard works in tandem with the League Client, so it will need to be running for Teamfight Tactics PC as well.' Vanguard is a Windows kernel driver. Riot names TGOS's base: 'Teamfight Tactics is currently not supported in other operating systems, like Linux, SteamOS, Bazzite OS, etc.' (support page of 2026-09-22, read 2026-12-22). Not on Steam. GamingOnLinux's list (read 2026-12-21) says 'Broken' and AreWeAntiCheatYet (entry of 2024-02-23) 'Denied'."
     sources:
       - "https://support.riotgames.com/en-us/league-of-legends/performance/riot-vanguard-faq-league-of-legends"
       - "https://support.riotgames.com/en-us/tft/performance/tft-minimum-and-recommended-pc-specs"

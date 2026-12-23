@@ -249,7 +249,8 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-233](#d-233) | 0.1.10 is made on Bazzite 45.20261221 with kernel 7.3.9 now: without the driver for Fanatec wheels, and with a freeze on some ASUS boards named at the top of its notes | accepted | 2026-12-22 |
 | [D-234](#d-234) | greenboot's health check starts after TuneD, so that TuneD does not wait for the lock of greenboot's way back | accepted, for the version after 0.1.9 | 2026-12-22 |
 | [D-281](#d-281) | Work on a PC that people use has a memory limit that the kernel enforces: `tools/capped.sh` for commands, 7 GiB for the lab, no lab during a game, and the project's programs go first | accepted | 2026-12-22 |
-| [D-285](#d-285) | A protected layer under the kernel, like Windows' memory integrity: TGOS waits for upstream and builds none of its own; three events reopen the question | accepted; a trial in VMs only | 2026-12-23 |
+| [D-285](#d-285) | A protected layer under the kernel, like Windows' memory integrity: TGOS waits for upstream and builds none of its own; three events reopen the question | accepted; a trial in VMs only; its first event made stricter by D-286 | 2026-12-23 |
+| [D-286](#d-286) | A layer under the kernel, second round: still wait; the rule for right changes is kept as a lab tool, and what upstream must have is named more exactly | accepted; trials in VMs only | 2026-12-23 |
 | [D-238](#d-238) | The walk that gives files fs-verity goes by inode, rests after each sync and fits its portions to the disk | accepted, for the version after 0.1.9; VIRTUAL | 2026-12-22 |
 | [D-250](#d-250) | After the health check a kernel panic restarts the PC after 10 s, and the end of its log is kept in the firmware and becomes a report; both or neither, and at most three times without a shutdown in between | accepted, for the version after 0.1.10; UNIT, VIRTUAL | 2026-12-22 |
 | [D-251](#d-251) | One notice after the login says what happened, once for each crash and user; a report for everyone holds fixed words, the log is for administrators | accepted, for the version after 0.1.10; UNIT, VIRTUAL | 2026-12-22 |
@@ -7646,7 +7647,7 @@ does (2026-12-22)**
   1. A recorded crash leads, because it is a fact. What else would keep the game out is named beside it, but not after hours of play, and not if the anti-cheat had let the game in. A program that could not be started at all (code 126 or 127 at once) was refused by nobody.
   2. The PC's checks are a likely reason only for a game whose publisher has opened it for Linux with Easy Anti-Cheat Linux v2, only for the checks that Epic publishes (never TGOS's own K-6, PM-2 and K-10), and not when Easy Anti-Cheat's log says that it
      was loaded. What Epic's launcher looks at itself and finds in order is no reason either; it does not look at the added Secure Boot keys, for example, so those stay one. A check that only follows from another failed one is no reason of its own. In a virtual machine the machine itself is named, and "play it on a real PC" is the only step.
-     The steps never repair what only TGOS asks for: what helps with K-10 ends the disk's unlocking through the TPM.
+     The steps never repair what only TGOS asks for: no vendor asks for it, so the repair would help with no game. *(Corrected on 2026-12-23: this said that what helps with K-10 ends the disk's unlocking through the TPM. It does not, because the release's own initramfs opens such a disk too, E-547 and [KI-135](known-issues.md).)*
   3. TGOS's checks follow under "Security checks of this PC", the failed ones first, with the sentence that they are TGOS's and that the game did not tell its own results. A check that did not pass only because another one failed (without Secure Boot
      or the TPM) is shown as "not proven", with that reason, and counted apart. One that failed on evidence of its own stays a failure with its own advice, an added Secure Boot key also while Secure Boot is off: after a reset of the firmware the TPM, Secure Boot and the IOMMU are off together, and each has to be turned on. A pass with a warning says so.
      If there is no result, the report says why: the PC was restarted since then, or TGOS has not measured this start of the PC.
@@ -7766,7 +7767,8 @@ does (2026-12-22)**
   3. **Written once.** Once a key has been pressed, the kernel adds the keys of a second write to the first ones and then waits for six ([draft for the kernel](upstream/graphics-hangs.md)). Keys that a kernel option has set already stay.
   4. `kernel.sysrq` stays as the base has it. No other emergency key is allowed by this.
 - **Rejected alternatives and why:**
-  1. The kernel's options (`sysrq.reset_seq=`) on the command line. Protected Gaming Mode judges that line, and each change of it costs players the disk's unlocking through the TPM (KI-233).
+  1. The kernel's options (`sysrq.reset_seq=`) on the command line. Protected Gaming Mode judges that line, so a new word needs a place in its rules and tests, and the measured line changes for every player. *(Corrected in E-578: this said that a change costs players the
+     disk's unlocking through the TPM. It does not: that key is bound to PCRs 7 and 14, which do not hold the command line, [E-547](../evidence/fixes/disk-unlock/README.md).)*
   2. `tmpfiles.d`. It writes again after `systemctl soft-reboot`, which breaks the keys (see 3).
   3. `kernel.sysrq = 176` or 244 (Alt+SysRq+S, U, B). It restarts without closing anything, needs a key that many small keyboards lack, and allows more than a restart.
   4. The power button. The board cuts the power after about four seconds, before systemd's long press of five. Taking the button from the desktop would end its question about leaving.
@@ -7853,7 +7855,7 @@ does (2026-12-22)**
 - **Context:** the question was how big a task such a layer would be. On Windows a small hypervisor (VBS) keeps the kernel's code from being changed even after the kernel itself is broken into; several anti-cheats ask for it (`WIN-7`, `WIN-8`,
   `VAN-2`, `FCT-3`). TGOS's protections (lockdown, signed modules, the BPF policy) are all part of the kernel, so whoever controls the kernel can turn them off.
 - **Decision:** wait. TGOS writes no hypervisor, carries no patches for one, and claims nothing like it. The question opens again when one of these happens:
-  1. The Linux kernel (not a branch) has KVM's no-write and no-execute attributes for guest pages **and** VM planes, and a series for *Linux* guests uses them to protect kernel code.
+  1. The Linux kernel (not a branch) has KVM's no-write and no-execute attributes for guest pages **and** VM planes, and a series for *Linux* guests uses them to protect kernel code. (Since [D-286](#d-286) also: a right to execute for the kernel alone.)
   2. A layer that keeps the PC's devices with the running Linux, as pKVM for x86 does, protects the host kernel's code too, on Intel and AMD.
   3. An anti-cheat vendor says in writing that it accepts a named Linux layer. Without that, the main use of it for TGOS is missing.
 - **Why, in the order of weight:**
@@ -7863,7 +7865,7 @@ does (2026-12-22)**
   2. **The kernel changes its own code again and again in ordinary use.** A whole TGOS with a sealed kernel stopped in both runs: each time when it went to sleep, and also when a scheduler of `sched_ext` was loaded, when the desktop started, and twice during an ordinary command that changed no code itself when it was watched (E-572). None of that was an attack. A layer must let these changes through and check each one. Microsoft's patches name such a check for Linux, but in the public code for KVM it is empty (E-570).
   3. **A gaming PC would have to become a guest.** All upstream work protects a guest from itself, with a trusted Linux below. The graphics card would be passed through, and its DMA is outside the protection ("Upstream work not planned for now",
      KVM's maintainer, November 2026).
-  4. **Anti-cheats refuse virtual machines** (Riot in writing; EA names them as a way to cheat), and those that ask for VBS mean Microsoft's. TGOS never hides that it runs on a hypervisor, so such a PC would read as a VM. TGOS's own local verdict
+  4. **Anti-cheats refuse virtual machines** (in writing: Riot, and since E-578 also Epic, whose client part "does not support virtual machines", and FACEIT, which by a second-hand source lists them among the reasons for a ban; EA names them as a way to cheat), and those that ask for VBS mean Microsoft's. TGOS never hides that it runs on a hypervisor, so such a PC would read as a VM. TGOS's own local verdict
      would be `met_on_virtual_tpm` at best.
 - **What it would cost:** the layer itself, small next to the rest. For the one that only locks memory no loss of speed was seen in a VM (E-573; up to about 4 % would have stayed hidden). The rest is the work: a hypervisor of its own that starts before Linux and is measured, the check of every change of kernel code, sleep, and
   graphics drivers. That is years of work for a team, a guess from the size of the public projects (BlueRock's patch for one kernel version has 42,635 lines), not a measurement.
@@ -7993,3 +7995,26 @@ does (2026-12-22)**
   3. Fail Intel PCs whose firmware lists their slots. The record of the start does not say which PCs these are, and their owners could do nothing.
 - **Consequences:** whoever took `amd_iommu=force_isolation` off the line of a TGOS PC by hand is not met any more; `ujust tgos-restore-parameters` puts it back. The exemption for an AMD processor's built-in graphics stays (DV-R08).
 - **Evidence:** E-645, [record](../evidence/ats/README.md), `tests/test_ats.py`.
+### D-286
+
+**A layer under the kernel, second round: still wait, and what upstream must have (2026-12-23)**
+
+- **Status:** accepted. It adds to [D-285](#d-285) and makes the first of its three events stricter. Nothing of it is in the image. All trials ran in throw-away VMs (VIRTUAL).
+- **Context:** D-285 said to wait, and left a question open: a layer has to let the kernel's own changes of its code through and to know for each whether it is right. Without an answer a whole TGOS stopped at its desktop and at every sleep (E-572). The second question was whether anything upstream, or any setting of
+  today's kernel, moves this forward now.
+- **What was found:**
+  1. **"Is this change right?" could be answered for every change that the checking layer met in our list of short things, but one.** (It stopped the VM at that one, so the scheduler's later changes were not judged.) The signed kernel file lists the places and, for its switches, both states (E-574). A layer that checks each change by that list stopped changed code, and a whole TGOS went through its desktop and a sleep under it, in one run (E-575, E-576). No cost was seen in a VM while nothing
+     changed; what a check costs was not measured. Three limits: for a changeable call the list names no target; it cannot tell *who* turns a switch; and at a breakpoint that is left behind the kernel goes where a list in ordinary memory says.
+  2. **One kind of change cannot be answered that way:** a jump to code that the kernel makes while it runs (the function tracer, kprobes, BPF programs on a function). It stops a scheduler of `sched_ext`. A real layer must check such code when it becomes executable.
+  3. **The right to run code matters as much as the right to change it.** With KVM patches that no released kernel has, moved code and new code were stopped too, in a computed PC (E-577). With them, loading a driver becomes impossible until the layer knows each driver's code. And a kernel that is broken into can still run code from a *program's* page, because
+     the patches forbid running a page to everybody or to nobody.
+  4. **Upstream has not moved closer** (E-578): what was prepared for Linux 7.5 has neither the attributes nor VM planes.
+- **Decision:** wait, as in D-285. Its first event is stricter now: the attributes for guest pages must come with a right to execute **for the kernel alone** (Intel's MBEC, AMD's GMET), next to VM planes and a series that protects a Linux guest with them. Without that right, a program's page is a way around the layer. It is needed and not enough: moved page tables and the control registers need an answer of their own (D-285, reason 1).
+  `lab/kernel-layer/rules.py` and the modes `check` and `guard` stay as lab tools: they hold the answer to "how would you know?" for the day when a layer exists.
+- **Rejected alternatives and why:**
+  1. *Put the checking layer into TGOS now.* Linux would have to run as a guest: the graphics card passed through, and anti-cheats that refuse virtual machines. Easy Anti-Cheat for Linux v2 has refused one in a public report, and Epic writes that its client part does not support them (E-578). It would most likely lose Fortnite, the one title that is fully verified, and probably others, to win a protection that, as far as we found, no vendor asks a Linux PC for.
+  2. *Carry the KVM patches in TGOS's kernel.* They serve guests only, and TGOS uses Bazzite's signed kernel; an own kernel is outside this project's means.
+  3. *Leave out what the list cannot explain* (the function tracer, kprobes, BPF on functions), as Microsoft's kernel for such a layer does. TGOS's own policy is made of BPF programs, and Easy Anti-Cheat for Linux v2 requires a kernel that lets them guard it.
+  4. *Switch on more of the kernel's own protections and call it a match.* All of them fall with the kernel. Those worth a trial are listed in the [survey](../evidence/kernel-layer/survey-2.md), each with what is known of its price.
+- **Consequences:** the gap stays open, and what a layer would need is known more exactly. One idea for the kernel itself came out of it: the switches of the security modules' hooks could be read-only after the start, as others are; the kernel leaves them changeable. It was not proposed to anyone.
+- **Evidence:** E-574 to E-578, [record](../evidence/kernel-layer/README.md), [second survey](../evidence/kernel-layer/survey-2.md).

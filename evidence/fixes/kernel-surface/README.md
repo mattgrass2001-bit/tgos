@@ -60,7 +60,7 @@ No game was started, and nobody was signed in to Steam.
 - **`net.core.bpf_jit_harden=2`**: makes the packet filters that every program can load slower, for a small gain. It needs a measurement first. (Measured since: the value 1 is set, [E-548](../kernel-settings/README.md).)
 - **`user.max_user_namespaces=0`**: would close the way to most flaws of nftables and traffic control, but Flatpak, Steam's own containers and the browsers' sandboxes need user namespaces.
 - **`perf_event_paranoid=3`**: the mainline kernel does not know the value.
-- **`proc_mem.force_override=ptrace`**: a program could no longer write to its own read-only memory through `/proc/self/mem`. Wine writes to other processes through that file; whether always as their tracer was not checked. Left for later.
+- **`proc_mem.force_override=ptrace`**: a program could no longer write to its own read-only memory through `/proc/self/mem`. Wine writes to other processes through that file; whether always as their tracer was not checked. Left for later. *(Answered in E-578 from the source, not run: Wine and Proton 11 first write in another way. Only when that is refused do they attach as the tracer and use this file, and when that write fails they write as the tracer directly.)*
 
 ## The independent review
 

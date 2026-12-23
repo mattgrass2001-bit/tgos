@@ -429,8 +429,8 @@ TGOS still accepts is in §5.1. The details are in [DEVELOPMENT.md](../DEVELOPME
 5. **Command line and revocation.** Beyond the required parameters, which additional ones make EAC v2 refuse a boot?
    How would Epic react to a compromised well-known key, or to a vulnerable signed kernel? Is there a minimum SBAT
    level or a kernel deny-list?
-6. **Virtual machines.** TGOS labels virtual TPMs and VMs honestly (`met_on_virtual_tpm`, VIRT-1). We assume EAC
-   v2 rejects them and do not ask otherwise.
+6. **Virtual machines.** TGOS labels virtual TPMs and VMs honestly (`met_on_virtual_tpm`, VIRT-1). Epic's
+   documentation says that the client part does not support virtual machines. We do not ask otherwise.
 
 ## 8. Other vendors
 

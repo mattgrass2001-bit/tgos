@@ -190,8 +190,8 @@ Done when such a base is pinned by the steps of task 9, or 0.1.10 already stands
 
 ### 11. A protected layer under the kernel: wait, and look again
 
-Not for 1.0. Linux has nothing like Windows' memory integrity on a normal PC, and TGOS waits for upstream instead of building it ([D-285](decisions.md#d-285); the trial in VMs: [record](../evidence/kernel-layer/README.md)). Look again every few months, first in April 2027, whether one of the three
-events of D-285 has happened. `kvm.git`'s `next` is the first place: the no-write and no-execute attributes for guest pages (branch `kvm-memprot-v4` in December 2026) and VM planes. Done when one has happened and a new record says what follows, or when the question is dropped.
+Not for 1.0. Linux has nothing like Windows' memory integrity on a normal PC, and TGOS waits for upstream instead of building it ([D-285](decisions.md#d-285), [D-286](decisions.md#d-286); the trials in VMs: [record](../evidence/kernel-layer/README.md)). Look again every few months, first in April 2027, whether one of the three
+events of D-285 has happened. `kvm.git`'s `next` is the first place: the no-write and no-execute attributes for guest pages (branch `kvm-memprot-v4` in December 2026), whether they know a right to run for the kernel alone, and VM planes. Done when one has happened and a new record says what follows, or when the question is dropped.
 
 ### 12. Name `ryzen_smu` as withdrawn in K-12
 
