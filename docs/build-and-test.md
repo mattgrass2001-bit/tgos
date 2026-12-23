@@ -825,6 +825,8 @@ other PCs do go back (`.github/scripts/stable-in-container.sh`; E-149, UNIT, and
 
 ### Changing the base
 
+`python3 -I tools/base-news.py` says in a few seconds whether there is a newer base, and with which kernel. With `--records` and a clone of the kernel project's CVE records (about 700 MB) it also counts the published flaws that this kernel repairs (E-549, [record](../evidence/fixes/base-news/README.md)).
+
 The two Bazzite bases stand only in `lab/bases.sh`. TGOS boots each base's kernel unchanged. It booted the base's initramfs
 too until D-115; since 0.1.9 it builds its own (`image/build/build-initramfs.sh`). Since 0.1.9 every image lists what it boots
 in `data/reference/boot-files.json` (K-10, [D-106](decisions.md#d-106)). The image build stops when
