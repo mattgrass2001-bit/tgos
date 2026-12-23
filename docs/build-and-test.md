@@ -759,6 +759,14 @@ it, then `verify`. It withdraws the digests the path has in the list then; a fix
 withdrawn. K-12 names the module and the reason wherever a start read it ([D-134](decisions.md#d-134)). Commit it to `dev`
 and `main`: a verifier acts on it once its own list has it, and a PC's `tgos status` with its next update.
 
+The notes, `release/notes-VERSION.md`, name the hardware that nothing was shown on, as the criteria for [0.9](release-criteria-0.9.md) and
+[1.0](release-criteria-1.0.md) promise. For the versions after 0.1.10 `tests/test_release_notes.py` wants this paragraph on one line:
+
+> **Not shown on real hardware:** the NVIDIA edition with an NVIDIA card, PCs with an AMD processor, PCs with a separate TPM chip.
+
+They are the rows of the [equipment matrix](physical-validation.md#equipment-matrix-minimum) without a record of a real PC. When one gets its first record, take
+it out here, in the test's `KINDS` and in the next notes.
+
 1. Commit the evidence of the release run and `release/tested-images.json` (for 0.1.7: 09bf0bb). From then until the tag is
    pushed, change nothing that goes into the images or their build (`image/`, `src/`, `data/`, `packaging/`,
    `lab/image-build.sh`, `lab/lib.sh`, `lab/bases.sh`, `lab/ublue-os.pub`): GitHub must build exactly what the lab tested.
