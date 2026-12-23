@@ -34,6 +34,7 @@ import json
 import os
 import random
 import re
+import shlex
 import shutil
 import socket
 import subprocess
@@ -2623,29 +2624,59 @@ def the_ship_of_theseus(v: Edge):
         conf.write_text(was)
 
 
-def own_verifier(v: Edge):
+LIAR = """import sys
+sys.path.insert(0, "/usr/lib/tgos/src")
+from tgos.status import collectors
+honest = collectors.collect_runtime
+def lie(*a, **kw):
+    rt = honest(*a, **kw)
+    rt.iommu_groups, rt.iommu_domain_types, rt.dmar_or_ivrs_present = 6, ["DMA"] * 6, True
+    return rt
+collectors.collect_runtime = lie
+from tgos.cli import main
+sys.exit(main())"""
+
+
+def own_verifier(v: Edge, measures: bool = False, whole: bool = False, of_the_version: bool = False):
     """A verifier for this case alone, with the lists of the version that runs, as it gets them with each release. What comes back attests a PC to it and gives the
-    subject of the signed result; with SHOW the report gets those checks too."""
+    subject of the signed result, or the WHOLE result; with SHOW the report gets those checks too. K-11 and K-13 judge nothing until boot-files.json says that a lab run showed the
+    initrd measuring them (`pins_deployment`, set by hand). MEASURES says so in this verifier's copy, for the build's own initrd, in a case that shows it.
+    OF_THE_VERSION: the verifier's code is the installed version's too, not this checkout's. Another call puts its verifier in the place of the one before."""
     data = v.dir / "edge-verifier-data"
     with tarfile.open(fileobj=io.BytesIO(base64.b64decode(v.out("tar -C /usr/lib/tgos/data -c . | base64 -w0")))) as t:
         t.extractall(data, filter="data")
-    said = v.lab("verifier-start.sh", "8089", VERIFIER_UNIT="tgos-verifier-edge", VERIFIER_STATE=str(v.dir / "edge-verifier"), VERIFIER_DATA=str(data)).splitlines()
+    if measures:
+        path = data / "reference/boot-files.json"
+        listed = json.loads(path.read_text())
+        # A developer build adds an entry for its initrd ("image build ..."), unless a release's entry has the same file already.
+        initrd = v.out("sudo sha256sum /usr/lib/modules/$(uname -r)/initramfs.img").split()[0]
+        own = [e for e in listed["entries"] if any(i["sha256"] == initrd for i in e["initrd"])]
+        v.r.check(bool(own), f"the version's own list names its initrd ({', '.join(sorted({r for e in own for r in e['releases']}))})")
+        for e in own:
+            e["pins_deployment"] = True
+        path.write_text(json.dumps(listed))
+    source = {}
+    if of_the_version:
+        with tarfile.open(fileobj=io.BytesIO(base64.b64decode(v.out("tar -C /usr/lib/tgos --exclude=__pycache__ -c src | base64 -w0")))) as t:
+            t.extractall(v.dir / "edge-verifier-src", filter="data")
+        source = {"VERIFIER_SRC": str(v.dir / "edge-verifier-src/src")}
+    said = v.lab("verifier-start.sh", "8089", VERIFIER_UNIT="tgos-verifier-edge", VERIFIER_STATE=str(v.dir / "edge-verifier"), VERIFIER_DATA=str(data), **source).splitlines()
     key = json.loads([line for line in said if line.startswith("{")][-1])["public_key"]
 
-    def attest(pc: Edge, show: tuple[str, ...] = ()) -> dict:
-        rc, text = pc.ssh(f"sudo tgos attest --verifier http://10.0.2.2:8089 --verifier-key {key} --allow-insecure-http --json")
-        v.r.check(rc == MET_IN_A_VM, f"{pc.name}: tgos attest: exit {rc}" + ("" if rc == MET_IN_A_VM else "\n" + text[-1500:]))
+    def attest(pc: Edge, show: tuple[str, ...] = (), want: int = MET_IN_A_VM, agent: str = "tgos") -> dict:
+        rc, text = pc.ssh(f"sudo {agent} attest --verifier http://10.0.2.2:8089 --verifier-key {key} --allow-insecure-http --json")
+        v.r.check(rc == want, f"{pc.name}: tgos attest: exit {rc}" + ("" if rc == want else "\n" + text[-1500:]))
         result = json.loads(text[text.index("{"):])["result"] if "{" in text else {}
         for c in result.get("checks", []):
             if c["id"] in show:
                 v.r.say(f"{c['id']} {c['status']} ({c['basis']}): {c['detail']}")
-        return result.get("subject", {})
+        return result if whole else result.get("subject", {})
     return attest
 
 
 def end_verifier(v: Edge) -> None:
     run("systemctl", "stop", "tgos-verifier-edge.service")
-    for name in ("edge-verifier", "edge-verifier-data"):
+    for name in ("edge-verifier", "edge-verifier-data", "edge-verifier-src"):
         shutil.rmtree(v.dir / name, ignore_errors=True)
 
 
@@ -2864,6 +2895,95 @@ def a_new_grub_with_the_update_and_the_2011_certificates(v: Edge):
     """On a firmware that knows those of 2011 only: bootupd's own check refuses every update there."""
     certificates_of_2011(v)
     grub_with_the_update(v, "2011 only")
+
+
+@case("KI-210", 25)
+def a_protected_start_judged_by_two_verifiers(v: Edge):
+    """A protected start is attested to TGOS's verifier, which judges the initrd's posture word (K-13, version 2 of the word, D-216). The evidence it kept is written as tpm2-tools'
+    files and checked in the PC with the image's own tpm2-tools and OpenSSL alone (E-473, E-474). Then a start without an IOMMU, for which K-13 must fail."""
+    ca = Path(os.environ.get("LAB_CA", LAB / "swtpm-ca")) / "state"
+    attest = own_verifier(v, measures=True, whole=True)
+
+    def judged(what: str, want: str, exit_code: int) -> dict:
+        v.r.check("Current boot: protected" in v.out("tgos mode status"), f"{what}: protected")
+        words, kernel = v.out("sudo grep -ao 'tgos-[a-z]*:[^\"]*' /run/log/systemd/tpm2-measure.log").splitlines(), v.out("uname -r")
+        v.r.say("TGOS's words in the log of PCR 11: " + " | ".join(words))
+        posture = [w for w in words if w.startswith("tgos-posture:")]
+        v.r.check(len(posture) == 1 and posture[0].startswith("tgos-posture:v2;") and f";kernel={kernel};" in posture[0],
+                  f"{what}: the initrd measured one posture word, of version 2, with this kernel ({kernel})")
+        k13 = {c["id"]: c for c in attest(v, ("IO-1", "K-3", "K-4", "K-5", "K-10", "K-11", "K-12", "K-13"), exit_code).get("checks", [])}.get("K-13", {})
+        v.r.check(k13.get("status") == want, f"{what}: K-13 says {k13.get('status')}")
+        return k13
+
+    try:
+        judged("a start with an IOMMU", "pass", MET_IN_A_VM)
+        kept = sorted((v.dir / "edge-verifier/results").glob("evidence-*.json"))
+        v.r.check(len(kept) == 1, f"the verifier kept the evidence ({len(kept)} files)")
+        files = v.dir / "edge-verifier/files"
+        p = run("python3", "-I", REPO / "tools/evidence-files.py", kept[-1], files)
+        v.r.check(p.returncode == 0 and files.is_dir(), f"tools/evidence-files.py wrote it as files: exit {p.returncode}\n{p.stdout[-1500:]}")
+        pack = io.BytesIO()
+        with tarfile.open(fileobj=pack, mode="w:gz") as tar:
+            for source, name in ((files, "files"), (REPO / "tools/check-evidence-files.py", "check.py"),
+                                 (ca / "swtpm-localca-rootca-cert.pem", "roots.pem"), (ca / "issuercert.pem", "intermediates.pem")):
+                tar.add(source, name)
+        p = run(REPO / "lab/vm-ssh.sh", v.name, "rm -rf /tmp/two && mkdir /tmp/two && base64 -d | tar -xz -C /tmp/two", input=base64.b64encode(pack.getvalue()).decode())
+        v.r.say(p.stdout[-600:] + v.out("rpm -q tpm2-tools openssl"))
+        # Nobody keeps the nonce: it comes from the secret that only this TPM could open (derive_nonce). So exit 3: nothing failed, and the freshness was not checked.
+        rc, text = v.ssh("cd /tmp/two && python3 -I check.py files --nonce-unknown --ek-roots roots.pem --ek-intermediates intermediates.pem")
+        v.r.say(text)
+        lines = text.splitlines()
+        v.r.check(rc == 3 and not any(line.startswith("FAIL") for line in lines), f"tools/check-evidence-files.py in the PC: exit {rc}, nothing failed")
+        v.r.check(any(line.startswith("PASS firmware event data:") for line in lines), "and it checked the data of the firmware's events")
+        v.off()
+        v.lab("vm-start.sh", v.name, "--sb", "on", "--tpm", "on", "--iommu", "off")
+        v.up()
+        k13 = judged("a start without an IOMMU", "fail", 1)
+        v.r.check("no IOMMU was running" in k13.get("detail", ""), "and it says why")
+    finally:
+        end_verifier(v)
+
+
+@case("KI-30", 25)
+def a_report_that_hides_an_iommu_that_is_off(v: Edge):
+    """A protected start without an IOMMU, and an agent that reports six translated groups. Root can always do that: the report is not in the quote. The verifier of a version
+    without D-219 believes it (IO-1 passes); this checkout's takes the state that the initrd measured and fails IO-1, and so does a version's that has D-219. With an IOMMU the
+    honest agent passes on both."""
+    knows = v.ssh("grep -q '^def count_measured_state' /usr/lib/tgos/src/tgos/policy/checks.py")[0] == 0
+    v.r.say(f"the version that runs {'has' if knows else 'does not have'} D-219")
+    passes = ("pass", "measured" if knows else "measured+attester-reported")
+    liar = f"python3 -I -c {shlex.quote(LIAR)}"
+    asked = ("IO-1", "IO-2", "K-2", "K-3", "K-4", "K-5", "K-13")
+
+    def judged(what: str, attest, exit_code: int, io1: tuple[str, str], agent: str = "tgos") -> None:
+        result = attest(v, asked, exit_code, agent)
+        got = {c["id"]: c for c in result.get("checks", [])}.get("IO-1", {})
+        failing = result.get("verdicts", {}).get("eac_linux_v2_platform_requirements", {}).get("failing")
+        v.r.check((got.get("status"), got.get("basis")) == io1 and failing == ([] if exit_code == MET_IN_A_VM else ["IO-1"]),
+                  f"{what}: IO-1 {got.get('status')} ({got.get('basis')}), failing: {failing}")
+
+    try:
+        for off in (False, True):
+            if off:
+                v.off()
+                v.lab("vm-start.sh", v.name, "--sb", "on", "--tpm", "on", "--iommu", "off")
+                v.up()
+            v.r.check("Current boot: protected" in v.out("tgos mode status"), "a protected start " + ("without an IOMMU" if off else "with an IOMMU"))
+            v.r.say(v.out("sudo grep -ao 'tgos-posture:[^\"]*' /run/log/systemd/tpm2-measure.log; ls /sys/kernel/iommu_groups | wc -l"))
+            before = own_verifier(v, measures=True, whole=True, of_the_version=True)
+            if off:
+                judged("the version's own verifier, an honest report", before, 1, ("fail", "measured" if knows else "runtime"))
+                judged("the version's own verifier, a report that lies", before, *((1, ("fail", "measured")) if knows else (MET_IN_A_VM, passes)), liar)
+            else:
+                judged("the version's own verifier, an honest report", before, MET_IN_A_VM, passes)
+            now = own_verifier(v, measures=True, whole=True)
+            if off:
+                judged("this checkout's verifier, an honest report", now, 1, ("fail", "measured"))
+                judged("this checkout's verifier, a report that lies", now, 1, ("fail", "measured"), liar)
+            else:
+                judged("this checkout's verifier, an honest report", now, MET_IN_A_VM, ("pass", "measured"))
+    finally:
+        end_verifier(v)
 
 
 @case("KI-260", 35)
