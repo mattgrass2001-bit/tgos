@@ -1,0 +1,41 @@
+the-registry-answers-with-old-or-wrong-data: cases 9.8, 9.1. VIRTUAL. 2026-12-23 10:34:12Z, dd1575432672f3bf15dd0bacf246fffb97ac7f5e
+--- stable leads to "five" (ships CD, signed with CB)
+uupd.service: exit 0
++++ ok: the update "five" is loaded (+five | *one)
++++ ok: "five" runs: no service is started again and again
+"five" runs: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: "five" runs (boot menu: *five | one; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:c2ab783e8043f45ff42d81364a0baf4f4bc5d685eb5bdaf90359092d1b9e1354 greenboot_next_deployment_id=sha256:c2ab783e8043f45ff42d81364a0baf4f4bc5d685eb5bdaf90359092d1b9e1354 boot_counter=4)
++++ ok: the PC trusts CD now
+--- stable leads to "two" (ships BC, signed with B): an older version, signed with a key that the PC trusts no more
+uupd.service: Job for uupd.service failed because the control process exited with error code.
+See "systemctl status uupd.service" and "journalctl -xeu uupd.service" for details.
+exit 1
++++ ok: the update "two" is not loaded (*five | one)
++++ ok: and the journal says why: os.0.1.16"})
+{"level":"ERROR","msg":"module_fail","module":"system","context":"System Update","status":"failed","exit_code":1,"output":"error: Upgrading: Preparing import: Fetching manifest: failed to invoke method OpenImage: cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature, invalid signature when validating ASN.1 encoded signature\n","cli":""}
+--- stable leads to "unsigned" (ships CD, signed with no key): a version without a signature
+uupd.service: Job for uupd.service failed because the control process exited with error code.
+See "systemctl status uupd.service" and "journalctl -xeu uupd.service" for details.
+exit 1
++++ ok: the update "unsigned" is not loaded (*five | one)
++++ ok: and the journal says why: id signature when validating ASN.1 encoded signature, invalid signature when validating ASN.1 encoded signature\n","cli":""}
+{"level":"ERROR","msg":"module_fail","module":"system","context":"System Update","status":"failed","exit_code":1,"output":"error: Upgrading: Preparing import: Fetching manifest: failed to invoke method OpenImage: A signature was required, but no signature exists\n","cli":""}
+--- stable leads to "mixed-up" (ships CD, signed with no key): a version that has another version's signature
+uupd.service: Job for uupd.service failed because the control process exited with error code.
+See "systemctl status uupd.service" and "journalctl -xeu uupd.service" for details.
+exit 1
++++ ok: the update "mixed-up" is not loaded (*five | one)
++++ ok: and the journal says why: ge: A signature was required, but no signature exists\n","cli":""}
+{"level":"ERROR","msg":"module_fail","module":"system","context":"System Update","status":"failed","exit_code":1,"output":"error: Upgrading: Preparing import: Fetching manifest: failed to invoke method OpenImage: Signature for digest sha256:b43d9189e7236210e29210216f66c75594ac0a1fd15f0b5e99d446c49cf26fc1 does not match\n","cli":""}
+--- stable leads to "six" (ships CD, signed with C): the right answer again
+uupd.service: exit 0
++++ ok: the update "six" is loaded (+six | *five | one)
++++ ok: "six" runs: no service is started again and again
+"six" runs: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: "six" runs (boot menu: *six | five; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:b43d9189e7236210e29210216f66c75594ac0a1fd15f0b5e99d446c49cf26fc1 greenboot_next_deployment_id=sha256:b43d9189e7236210e29210216f66c75594ac0a1fd15f0b5e99d446c49cf26fc1 boot_counter=4)
++++ ok: the PC trusts CD now
+--- stable leads to "four" again, an older version signed with a key that the PC trusts: KI-11, it is accepted
+uupd.service: exit 0
++++ ok: the update "four" is loaded (+four | *six | five)
++++ ok: tgos status: exit 3
+RESULT: PASS (16 checks passed, 0 failed)

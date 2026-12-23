@@ -6,7 +6,7 @@ contents = '''
 # bootc-image-builder adds the payload command itself (ostreecontainer --url=/run/install/repo/container
 # --transport=oci, i.e. the TGOS container embedded in the ISO, no network needed) plus a %post that points the
 # installed system's origin at the image reference; there is therefore no ostreecontainer line here.
-# Placeholders filled by lab/image-iso.sh: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDxQnlIydFQsTixXBzMQA8AnrHWbxfAbx7rAer5R5+6/ tgos-lab (public key only), <redacted hash> (SHA-512
+# Placeholders filled by lab/image-iso.sh: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJbNeiFXRriN8X3KThbqrVdKltPEN8y9NCTh4VZrz7Ei tgos-lab (public key only), <redacted hash> (SHA-512
 # crypt; the clear text stays in /srv/tgos-lab/images/tgos/unattended-console-password, mode 0600).
 # Secure Boot: lab/image-iso.sh appends interactive.ks, so this ISO queues the Universal Blue kernel key exactly like
 # the deliverable ISO; the lab install test confirms it in MokManager over the serial console (password universalblue).
@@ -28,7 +28,7 @@ bootloader --append="console=tty0 console=ttyS0,115200n8"
 rootpw --lock
 # Lab login: user 'tgos' (wheel), SSH key authentication; a console password for the serial/VGA console.
 user --name=tgos --groups=wheel --gecos="TGOS lab user" --iscrypted --password=<redacted>
-sshkey --username=tgos "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDxQnlIydFQsTixXBzMQA8AnrHWbxfAbx7rAer5R5+6/ tgos-lab"
+sshkey --username=tgos "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJbNeiFXRriN8X3KThbqrVdKltPEN8y9NCTh4VZrz7Ei tgos-lab"
 services --enabled=sshd
 poweroff
 
@@ -36,7 +36,7 @@ poweroff
 set -eux
 # The key also goes to /etc/ssh/authorized_keys.d so SSH works even if the home directory is created late.
 install -d -m 0755 /etc/ssh/authorized_keys.d /etc/ssh/sshd_config.d
-echo 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDxQnlIydFQsTixXBzMQA8AnrHWbxfAbx7rAer5R5+6/ tgos-lab' > /etc/ssh/authorized_keys.d/tgos
+echo 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJbNeiFXRriN8X3KThbqrVdKltPEN8y9NCTh4VZrz7Ei tgos-lab' > /etc/ssh/authorized_keys.d/tgos
 chmod 0644 /etc/ssh/authorized_keys.d/tgos
 printf 'AuthorizedKeysFile .ssh/authorized_keys /etc/ssh/authorized_keys.d/%%u\nPasswordAuthentication no\n' \
   > /etc/ssh/sshd_config.d/40-tgos-lab.conf

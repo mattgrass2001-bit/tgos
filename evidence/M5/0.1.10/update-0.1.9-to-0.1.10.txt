@@ -1,26 +1,26 @@
-# signed update 0.1.9 -> 0.1.10 on tgos-dev (snapshot m6-protected-0.1.9), 2026-12-23T06:31:28+00:00, VIRTUAL lab; verifier code 0.1.10
+# signed update 0.1.9 -> 0.1.10 on tgos-dev (snapshot m6-protected-0.1.9), 2026-12-23T15:30:28+00:00, VIRTUAL lab; verifier code 0.1.10
 
-=================== [06:31:28Z] trust configuration in tgos-dev (what a published TGOS image would ship in /etc)
+=================== [15:30:28Z] trust configuration in tgos-dev (what a published TGOS image would ship in /etc)
 policy for registry.tgos.lab:5000/tgos: [{"type": "sigstoreSigned", "keyPath": "/etc/pki/containers/tgos-lab-updates.pub", "signedIdentity": {"type": "matchRepository"}}]
 default: [{'type': 'reject'}] | docker catch-all: [{'type': 'insecureAcceptAnything'}]
 
-=================== [06:31:30Z] bootc switch to registry.tgos.lab:5000/tgos:unsigned (must be refused)
+=================== [15:30:30Z] bootc switch to registry.tgos.lab:5000/tgos:unsigned (must be refused)
 error: Switching: Switching (ostree): Preparing import: Fetching manifest: failed to invoke method OpenImage: A signature was required, but no signature exists
 rc=1
 staged after refusal: None
 
-=================== [06:31:35Z] bootc switch to registry.tgos.lab:5000/tgos:foreign (must be refused)
+=================== [15:30:37Z] bootc switch to registry.tgos.lab:5000/tgos:foreign (must be refused)
 error: Switching: Switching (ostree): Preparing import: Fetching manifest: failed to invoke method OpenImage: cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature
 rc=1
 staged after refusal: None
 
-=================== [06:31:36Z] before the update
+=================== [15:30:40Z] before the update
 --- bootc status
 booted    localhost/tgos:dev 45.20261207-tgos.0.1.9 sha256:739541a962cb
 staged    None None 
 rollback  localhost/tgos:dev 45.20261207-tgos.0.1.9 sha256:739541a962cb
 --- os-release: VERSION="45.20261207-tgos.0.1.9 (Bazzite 45.20261207, Kinoite)" BUILD_ID="TGOS 0.1.9 release on Bazzite Stable (F45.20261207)" IMAGE_VERSION="45.20261207-tgos.0.1.9" 
---- /proc/cmdline: BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=583c533e-ea74-4174-b477-3dcd15e036ec rootflags=subvol=/root rw boot=UUID=981a25bd-5a12-4d54-bab6-31aadc301c8c quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 systemd.import_credentials=no ima_policy=critical_data tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1
+--- /proc/cmdline: BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=c8ab592d-55c9-47aa-9e1d-a92c474aba2e rootflags=subvol=/root rw boot=UUID=538d45b7-2546-4774-9b89-794a51f852c2 quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 systemd.import_credentials=no ima_policy=critical_data tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1
 --- lockdown none [integrity] confidentiality kexec_load_disabled=1 iommu types:       6 DMA 
 --- tgos mode status
 Current boot: protected
@@ -31,10 +31,10 @@ Next boot:    the boot menu settings are readable by root only here: run `sudo t
 # One-shot boot selection (grub2-reboot / 'tgos mode general'): bootupd's static grub.cfg does not
 # tgos-general-0: from ostree-2.conf; removed: lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolat
 menuentry 'TGOS (Bazzite-based) (ostree:0) - General (developer) mode'
-	linux ($root)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=583c533e-ea74-417
+	linux ($root)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=c8ab592d-55c9-47a
 # tgos-general-1: from ostree-1.conf; removed: lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolat
 menuentry 'TGOS (Bazzite-based) (ostree:1) - General (developer) mode'
-	linux ($root)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=583c533e-ea74-417
+	linux ($root)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=c8ab592d-55c9-47a
 menuentry 'TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel'
 --- TGOS ujust recipes
 install-eac-helper
@@ -57,13 +57,13 @@ tgos-updates
     VIRT-1  warn     VIRTUAL TPM: the EK certificate chains to a virtual trust anchor, so the platform is virtual or emulated whatever the attester reports (atte
     MB-3    unknown  Attester-reported /proc/cmdline equals the measured kernel_cmdline (not verifiable; this check can only reveal a mismatch).
 
-=================== [06:31:39Z] bootc switch --enforce-container-sigpolicy registry.tgos.lab:5000/tgos:0.1.10
+=================== [15:30:43Z] bootc switch --enforce-container-sigpolicy registry.tgos.lab:5000/tgos:0.1.10
 layers already present: 106; layers needed: 152 (3.2 GB)
-Deploying...done (40 seconds)
+Deploying...done (49 seconds)
 Pruned images: 0 (layers: 0, objsize: 9.4 kB)
 Queued for next boot: ostree-image-signed:docker://registry.tgos.lab:5000/tgos:0.1.10
   Version: 45.20261221-tgos.0.1.10
-  Digest: sha256:5e16cfccdc353546b3c17735fd9a536ae5ae8fb14ca478e25dcc42511480c57a
+  Digest: sha256:648775324734646b6210fcfba704e256224b59d42f9a1c38fa43b1e1d91fc9c5
 rc=0
 apiVersion: org.containers.bootc/v1
 kind: BootcHost
@@ -84,16 +84,16 @@ status:
         signature: containerPolicy
       version: 45.20261221-tgos.0.1.10
       timestamp: 2026-12-23T00:00:00Z
-      imageDigest: sha256:5e16cfccdc353546b3c17735fd9a536ae5ae8fb14ca478e25dcc42511480c57a
+      imageDigest: sha256:648775324734646b6210fcfba704e256224b59d42f9a1c38fa43b1e1d91fc9c5
 
-=================== [06:39:24Z] reboot into the new deployment (default entry)
-ssh up in the new boot after 75s; system state: running
+=================== [15:43:55Z] reboot into the new deployment (default entry)
+ssh up in the new boot after 99s; system state: running
 --- bootc status
-booted    registry.tgos.lab:5000/tgos:0.1.10 45.20261221-tgos.0.1.10 sha256:5e16cfccdc35
+booted    registry.tgos.lab:5000/tgos:0.1.10 45.20261221-tgos.0.1.10 sha256:648775324734
 staged    None None 
 rollback  localhost/tgos:dev 45.20261207-tgos.0.1.9 sha256:739541a962cb
 --- os-release: VERSION="45.20261221-tgos.0.1.10 (Bazzite 45.20261221, KDE)" BUILD_ID="TGOS 0.1.10 release on Bazzite Stable (F45.20261221)" IMAGE_VERSION="45.20261221-tgos.0.1.10" 
---- /proc/cmdline: BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/vmlinuz-7.3.9-ogc1.1.fc45.x86_64 root=UUID=583c533e-ea74-4174-b477-3dcd15e036ec rootflags=subvol=/root rw boot=UUID=981a25bd-5a12-4d54-bab6-31aadc301c8c quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 systemd.import_credentials=no ima_policy=critical_data tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/0 bluetooth.disable_ertm=1
+--- /proc/cmdline: BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/vmlinuz-7.3.9-ogc1.1.fc45.x86_64 root=UUID=c8ab592d-55c9-47aa-9e1d-a92c474aba2e rootflags=subvol=/root rw boot=UUID=538d45b7-2546-4774-9b89-794a51f852c2 quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 systemd.import_credentials=no ima_policy=critical_data tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/0 bluetooth.disable_ertm=1
 --- lockdown none [integrity] confidentiality kexec_load_disabled=1 iommu types:       6 DMA 
 --- tgos mode status
 Current boot: protected
@@ -104,10 +104,10 @@ Next boot:    the boot menu settings are readable by root only here: run `sudo t
 # One-shot boot selection (grub2-reboot / 'tgos mode general'): bootupd's static grub.cfg does not
 # tgos-general-0: from ostree-2.conf; removed: lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolat
 menuentry 'TGOS (Bazzite-based) (ostree:0) - General (developer) mode'
-	linux ($root)/boot/ostree/default-a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/vmlinuz-7.3.9-ogc1.1.fc45.x86_64 root=UUID=583c533e-ea74-417
+	linux ($root)/boot/ostree/default-a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/vmlinuz-7.3.9-ogc1.1.fc45.x86_64 root=UUID=c8ab592d-55c9-47a
 # tgos-general-1: from ostree-1.conf; removed: lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolat
 menuentry 'TGOS (Bazzite-based) (ostree:1) - General (developer) mode'
-	linux ($root)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=583c533e-ea74-417
+	linux ($root)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=c8ab592d-55c9-47a
 menuentry 'TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel'
 --- TGOS ujust recipes
 install-eac-helper
@@ -130,16 +130,16 @@ tgos-updates
     VIRT-1  warn     VIRTUAL TPM: the EK certificate chains to a virtual trust anchor, so the platform is virtual or emulated whatever the attester reports (atte
     MB-3    unknown  Attester-reported /proc/cmdline equals the measured kernel_cmdline (not verifiable; this check can only reveal a mismatch).
 
-=================== [06:40:45Z] bootc rollback (previous deployment becomes the default)
+=================== [15:45:41Z] bootc rollback (previous deployment becomes the default)
 Next boot: rollback deployment
 rc=0
-ssh up in the new boot after 40s; system state: running
+ssh up in the new boot after 59s; system state: running
 --- bootc status
 booted    localhost/tgos:dev 45.20261207-tgos.0.1.9 sha256:739541a962cb
 staged    None None 
-rollback  registry.tgos.lab:5000/tgos:0.1.10 45.20261221-tgos.0.1.10 sha256:5e16cfccdc35
+rollback  registry.tgos.lab:5000/tgos:0.1.10 45.20261221-tgos.0.1.10 sha256:648775324734
 --- os-release: VERSION="45.20261207-tgos.0.1.9 (Bazzite 45.20261207, Kinoite)" BUILD_ID="TGOS 0.1.9 release on Bazzite Stable (F45.20261207)" IMAGE_VERSION="45.20261207-tgos.0.1.9" 
---- /proc/cmdline: BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=583c533e-ea74-4174-b477-3dcd15e036ec rootflags=subvol=/root rw boot=UUID=981a25bd-5a12-4d54-bab6-31aadc301c8c quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 systemd.import_credentials=no ima_policy=critical_data tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1
+--- /proc/cmdline: BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=c8ab592d-55c9-47aa-9e1d-a92c474aba2e rootflags=subvol=/root rw boot=UUID=538d45b7-2546-4774-9b89-794a51f852c2 quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 systemd.import_credentials=no ima_policy=critical_data tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/0 bluetooth.disable_ertm=1
 --- lockdown none [integrity] confidentiality kexec_load_disabled=1 iommu types:       6 DMA 
 --- tgos mode status
 Current boot: protected
@@ -150,10 +150,10 @@ Next boot:    the boot menu settings are readable by root only here: run `sudo t
 # One-shot boot selection (grub2-reboot / 'tgos mode general'): bootupd's static grub.cfg does not
 # tgos-general-0: from ostree-2.conf; removed: lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolat
 menuentry 'TGOS (Bazzite-based) (ostree:0) - General (developer) mode'
-	linux ($root)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=583c533e-ea74-417
+	linux ($root)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=c8ab592d-55c9-47a
 # tgos-general-1: from ostree-1.conf; removed: lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolat
 menuentry 'TGOS (Bazzite-based) (ostree:1) - General (developer) mode'
-	linux ($root)/boot/ostree/default-a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/vmlinuz-7.3.9-ogc1.1.fc45.x86_64 root=UUID=583c533e-ea74-417
+	linux ($root)/boot/ostree/default-a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/vmlinuz-7.3.9-ogc1.1.fc45.x86_64 root=UUID=c8ab592d-55c9-47a
 menuentry 'TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel'
 --- TGOS ujust recipes
 install-eac-helper
@@ -175,16 +175,16 @@ tgos-updates
     VIRT-1  warn     VIRTUAL TPM: the EK certificate chains to a virtual trust anchor, so the platform is virtual or emulated whatever the attester reports (atte
     MB-3    unknown  Attester-reported /proc/cmdline equals the measured kernel_cmdline (not verifiable; this check can only reveal a mismatch).
 
-=================== [06:41:55Z] roll forward again (bootc rollback swaps back)
+=================== [15:47:26Z] roll forward again (bootc rollback swaps back)
 Next boot: rollback deployment
 rc=0
-ssh up in the new boot after 41s; system state: running
+ssh up in the new boot after 51s; system state: running
 --- bootc status
-booted    registry.tgos.lab:5000/tgos:0.1.10 45.20261221-tgos.0.1.10 sha256:5e16cfccdc35
+booted    registry.tgos.lab:5000/tgos:0.1.10 45.20261221-tgos.0.1.10 sha256:648775324734
 staged    None None 
 rollback  localhost/tgos:dev 45.20261207-tgos.0.1.9 sha256:739541a962cb
 --- os-release: VERSION="45.20261221-tgos.0.1.10 (Bazzite 45.20261221, KDE)" BUILD_ID="TGOS 0.1.10 release on Bazzite Stable (F45.20261221)" IMAGE_VERSION="45.20261221-tgos.0.1.10" 
---- /proc/cmdline: BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/vmlinuz-7.3.9-ogc1.1.fc45.x86_64 root=UUID=583c533e-ea74-4174-b477-3dcd15e036ec rootflags=subvol=/root rw boot=UUID=981a25bd-5a12-4d54-bab6-31aadc301c8c quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 systemd.import_credentials=no ima_policy=critical_data tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/0 bluetooth.disable_ertm=1
+--- /proc/cmdline: BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/vmlinuz-7.3.9-ogc1.1.fc45.x86_64 root=UUID=c8ab592d-55c9-47aa-9e1d-a92c474aba2e rootflags=subvol=/root rw boot=UUID=538d45b7-2546-4774-9b89-794a51f852c2 quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 systemd.import_credentials=no ima_policy=critical_data tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/0 bluetooth.disable_ertm=1
 --- lockdown none [integrity] confidentiality kexec_load_disabled=1 iommu types:       6 DMA 
 --- tgos mode status
 Current boot: protected
@@ -195,10 +195,10 @@ Next boot:    the boot menu settings are readable by root only here: run `sudo t
 # One-shot boot selection (grub2-reboot / 'tgos mode general'): bootupd's static grub.cfg does not
 # tgos-general-0: from ostree-2.conf; removed: lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolat
 menuentry 'TGOS (Bazzite-based) (ostree:0) - General (developer) mode'
-	linux ($root)/boot/ostree/default-a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/vmlinuz-7.3.9-ogc1.1.fc45.x86_64 root=UUID=583c533e-ea74-417
+	linux ($root)/boot/ostree/default-a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/vmlinuz-7.3.9-ogc1.1.fc45.x86_64 root=UUID=c8ab592d-55c9-47a
 # tgos-general-1: from ostree-1.conf; removed: lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolat
 menuentry 'TGOS (Bazzite-based) (ostree:1) - General (developer) mode'
-	linux ($root)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=583c533e-ea74-417
+	linux ($root)/boot/ostree/default-2a069a97c1d17b5ad828a7e90f75218f86bd9d22d1435bd4f9a3b999bc1b499f/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=c8ab592d-55c9-47a
 menuentry 'TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel'
 --- TGOS ujust recipes
 install-eac-helper
@@ -219,4 +219,4 @@ tgos-updates
     CPU-1   unknown  ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): SMEP, SMAP, UMIP active; CET: user_shstk
     VIRT-1  warn     VIRTUAL TPM: the EK certificate chains to a virtual trust anchor, so the platform is virtual or emulated whatever the attester reports (atte
     MB-3    unknown  Attester-reported /proc/cmdline equals the measured kernel_cmdline (not verifiable; this check can only reveal a mismatch).
-# finished 2026-12-23T06:43:08+00:00
+# finished 2026-12-23T15:48:58+00:00
