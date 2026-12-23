@@ -3464,6 +3464,28 @@ def a_wifi_network_without_a_password(v: Edge):
     v.verdict()
 
 
+NETWORK_SERVICES = REPO / "evidence/fixes/network-services-sandbox/small-vm"
+
+
+@case("KI-352", 20)
+def the_networks_services_keep_only_what_they_use(v: Edge):
+    """Seven kinds of Wi-Fi network over the kernel's simulated radios, a hotspot, wpa_supplicant without NetworkManager, names and services on the network, the SELinux domain of wpa_supplicant and
+    avahi-daemon, and what another program in their place could do. The test itself is the one of the small VM (guest.py there), which has no SELinux."""
+    v.out(GET_HOSTAPD, 300)
+    for name in ("guest.py", "probe.py"):
+        v.out(f"echo {base64.b64encode((NETWORK_SERVICES / name).read_bytes()).decode()} | base64 -d >/var/tmp/lab-hostapd/{name}")
+    said = v.out("cd /var/tmp/lab-hostapd && cp usr/bin/hostapd . && sudo python3 -I guest.py", 900)
+    results = [line for line in said.splitlines() if line[:5] in ("ok   ", "BAD  ")]
+    if not v.r.check(len(results) == 27 and "checks failed: " in said, f"the test came to its end, with {len(results)} checks" + ("" if "checks failed: " in said else ", but without its last line")):
+        v.r.say(said[-6000:])
+    for line in results:
+        v.r.check(line[:2] == "ok", line[5:])
+    v.r.say("\n".join(line for line in said.splitlines() if line[:5] not in ("ok   ", "BAD  ", "JOURN")))
+    refused = [x for x in refused_by_selinux(v).splitlines() if re.search(r'comm="(wpa_supplicant|avahi-daemon)"', x)]
+    v.r.check(not refused, "SELinux refused neither of them anything" + (": " + "; ".join(refused)[:900] if refused else ""))
+    v.verdict()
+
+
 # systemd's services of root, and sshd's local door, that only root may ask (image/build/sockets-check.py, ROOT_ONLY and GENERATED; image/build/dbus-check.py, SYSTEMDS)
 FOR_ROOT = ("/run/systemd/io.systemd.Import", "/run/systemd/machine/io.systemd.Machine", "/run/systemd/io.systemd.MountFileSystem", "/run/systemd/io.systemd.NamespaceResource", "/run/systemd/io.systemd.StorageProvider/block",
             "/run/systemd/io.systemd.StorageProvider/fs", "/run/systemd/io.systemd.sysext", "/run/systemd/io.systemd.SysInstall", "/run/systemd/io.systemd.SysUpdate", "/run/ssh-unix-local/socket")

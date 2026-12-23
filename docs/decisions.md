@@ -7220,6 +7220,26 @@ does (2026-12-22)**
 - **Consequences:** nobody can look at the virtual display with a VNC program any more. Whoever wants that starts `krfb-virtualmonitor` with a password of their own.
 - **Evidence:** E-602, [record](../evidence/fixes/virtual-display/README.md), `tests/test_virtual_monitor.py`, the VM case `a-virtual-display-is-not-on-the-network`.
 
+### D-306
+
+**wpa_supplicant and avahi-daemon keep only the rights they use (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-607). @@LEVEL607@@
+- **Context:** both run at every start and read what strangers send: `wpa_supplicant` the frames of every radio nearby, before any password was checked, and `avahi-daemon` the questions and answers of every computer of the network. The base starts both as root without any
+  limit but SELinux's ([KI-352](known-issues.md)). `NetworkManager` and `bluetoothd` have limits from their makers. The NixOS distribution limits these two in the same way ([wpa_supplicant](https://github.com/NixOS/nixpkgs/blob/master/nixos/modules/services/networking/wpa_supplicant.nix),
+  [avahi-daemon](https://github.com/NixOS/nixpkgs/blob/master/nixos/modules/services/networking/avahi-daemon.nix)), so there is experience with it.
+- **Decision:**
+  1. A file beside each unit, `20-tgos-sandbox.conf`, leaves `wpa_supplicant` 4 of root's 41 rights and `avahi-daemon` 6. The files of the system are read-only for both. Neither can change kernel settings (but those of network cards, for Wi-Fi), load modules or BPF programs, make namespaces, or open disks and
+     keyboards. Of the system calls they get those that services usually need.
+  2. `NoNewPrivileges=` and an account of their own, which NixOS sets, are left out. Fedora's SELinux policy lets systemd change to the domains `NetworkManager_t` and `avahi_t` only without them. With them the program would start and work, but in `init_t`, systemd's own domain, which may do nearly everything.
+  3. The build stops when the base starts one of the two in another way, sets one of these words itself, or when systemd does not take the limits as they stand (`image/build/network-services.py`).
+- **Rejected:** (1) An account of its own and an empty folder as root for `wpa_supplicant`, as in NixOS: for the reason above, and because certificates in home folders would no longer be found. (2) `iwd` in the place of `wpa_supplicant`: it does not do all kinds of company networks, and Bazzite left it again (its `bazzite-iwd-migration`). (3) The same for `NetworkManager`: it
+  starts VPN programs and scripts, whose needs nobody here has read.
+- **Consequences:** what was tried works as before (E-607). A key for a company's network in the PC's TPM is not reached any more, since the TPM is not among the devices; a smart card is asked over the socket of `pcscd` and should work **[UNTESTED]**. A log file of `wpa_supplicant` in `/var/log` needs a line `ReadWritePaths=`.
+  The way back, for each of the two: `sudo mkdir -p /etc/systemd/system/wpa_supplicant.service.d && sudo touch /etc/systemd/system/wpa_supplicant.service.d/20-tgos-sandbox.conf`, and a restart of the PC.
+- **Limits:** `wpa_supplicant` still is root's program: it may change the network and read every file that SELinux lets it read. The kernel's own Wi-Fi code and `NetworkManager`, which reads the network's answers for the PC's address, are as before.
+- **Evidence:** E-607, [record](../evidence/fixes/network-services-sandbox/README.md), `tests/test_network_services.py`, the VM case `the-networks-services-keep-only-what-they-use`.
+
 ### D-302
 
 **"Boot Windows" in Steam may choose the next start without a password, and nothing else (2026-12-23)**
