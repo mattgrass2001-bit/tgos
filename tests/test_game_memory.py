@@ -1110,7 +1110,7 @@ def test_each_steam_game_brings_the_unit_and_the_unit_cleans_up():
     assert s["ExecStopPost"] == "/usr/libexec/tgos/tgos-game-memory off"                                                          # also after a kill or a failed start, where ExecStop= does not run
     assert s["Restart"] == "on-failure"                                                                                          # or a game would go on without it
     assert PROGRAM.stat().st_mode & 0o111 and PROGRAM.read_text().startswith("#!/usr/bin/python3 -I\n")
-    assert subprocess.run(["git", "check-ignore", "-q", PROGRAM], cwd=ROOT).returncode == 1
+    assert subprocess.run(["git", "-c", "safe.directory=*", "check-ignore", "-q", PROGRAM], cwd=ROOT).returncode == 1                       # GitHub runs the tests as root in a checkout of another account
 
 
 def test_the_desktop_is_never_the_kernels_choice_before_a_game_or_steam():
