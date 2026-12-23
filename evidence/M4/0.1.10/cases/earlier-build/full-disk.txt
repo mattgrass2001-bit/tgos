@@ -1,0 +1,48 @@
+full-disk: cases 2.2, 5.8. VIRTUAL. 2026-12-23 00:30:50Z, seed 1797983074, 2c76e08d3a7659418256f39741e50dc1a9e98070
++++ ok: /var is full but for 733945856 bytes
+uupd.service: Job for uupd.service failed because the control process exited with error code.
+See "systemctl status uupd.service" and "journalctl -xeu uupd.service" for details.
+exit 1
++++ ok: the update "big" is not loaded (*older | 0.1.9)
++++ ok: with 700 MB free: no service is started again and again
+with 700 MB free: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: with 700 MB free (boot menu: *older | 0.1.9; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:4b60909f36e31179681b8d8730b23124e5fe5aca18fbe3d42f4c39b4fbade00d greenboot_next_deployment_id=sha256:4b60909f36e31179681b8d8730b23124e5fe5aca18fbe3d42f4c39b4fbade00d boot_counter=4)
++++ ok: tgos status: exit 3
++++ ok: /var is full but for 52441088 bytes
+uupd.service: Job for uupd.service failed because the control process exited with error code.
+See "systemctl status uupd.service" and "journalctl -xeu uupd.service" for details.
+exit 1
++++ ok: the update "big" is not loaded (*older | 0.1.9)
++++ ok: with 50 MB free: no service is started again and again
+with 50 MB free: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: with 50 MB free (boot menu: *older | 0.1.9; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:4b60909f36e31179681b8d8730b23124e5fe5aca18fbe3d42f4c39b4fbade00d greenboot_next_deployment_id=sha256:4b60909f36e31179681b8d8730b23124e5fe5aca18fbe3d42f4c39b4fbade00d boot_counter=4)
++++ ok: tgos status: exit 3
++++ ok: /var is full but for 1323008 bytes
+uupd.service: Job for uupd.service failed because the control process exited with error code.
+See "systemctl status uupd.service" and "journalctl -xeu uupd.service" for details.
+exit 1
++++ ok: the update "big" is not loaded (*older | 0.1.9)
++++ ok: a file of one line had no room when greenboot's check began: no room for one line
++++ ok: with 0 MB free: no service is started again and again
+with 0 MB free: each start's kernel, its lines FILE CORRUPTED, its read errors: 0 0; 0 0; 0 0; 0 0; 0 0; 0 0; 0 0; 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: with 0 MB free (boot menu: *older | 0.1.9; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:4b60909f36e31179681b8d8730b23124e5fe5aca18fbe3d42f4c39b4fbade00d greenboot_next_deployment_id=sha256:4b60909f36e31179681b8d8730b23124e5fe5aca18fbe3d42f4c39b4fbade00d boot_counter=4)
++++ ok: tgos status: exit 3
++++ ok: greenboot's line for the login is in memory: Enforcing
+lrwxrwxrwx. 1 root root system_u:object_r:etc_t:s0 23 Dec 23 00:01 /etc/motd.d/boot-status -> /run/motd.d/boot-status
+-rw-r--r--. 1 root root system_u:object_r:motd_var_run_t:s0 47 Dec 23 00:35 /etc/motd.d/boot-status
+Greenboot healthcheck passed - status is GREEN.
+audit records of this start: 155 in auditd's log, 169 in the journal
++++ ok: SELinux refused neither the link nor the line; what it refused in this start:
+nothing
+uupd.service: exit 0
++++ ok: the update "big" is loaded (+big | *older | 0.1.9)
++++ ok: every file of every version is whole: fsck objects (241849/243269) 99%
+fsck objects (242491/243269) 99%
+fsck objects (243174/243269) 99%
+fsck objects (243269/243269) 100%
+object fsck of 262 commits completed successfully - no errors found.
+fsck exit 0
++++ ok: with room again the update arrives: no service is started again and again
+with room again the update arrives: each start's kernel, its lines FILE CORRUPTED, its read errors: 0 0; 0 0; 0 0; 0 0; 0 0; 0 0; 0 0; 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: with room again the update arrives (boot menu: *big | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:93c295dfd13210238f8f392e927940d3474df4c6fb8c6ae081a3def6463e0dd4 greenboot_next_deployment_id=sha256:93c295dfd13210238f8f392e927940d3474df4c6fb8c6ae081a3def6463e0dd4 boot_counter=4)
+RESULT: PASS (22 checks passed, 0 failed)
