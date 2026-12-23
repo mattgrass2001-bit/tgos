@@ -20,7 +20,7 @@ running kernel **[UNTESTED]**.
 
 - **Which initrds write the record.** [initrd-reads.txt](initrd-reads.txt): the initrds of 0.1.9 (both variants) and those listed for 0.1.10 hold the program and start it; those of 0.1.6 to 0.1.8 do not. The tool reads
   that from the file, so the list is not a claim by hand. `python3 -I tools/bootfiles.py verify`: 8 entries, 0 problems.
-- **What a real PC writes.** [real-pc-word.txt](real-pc-word.txt): the initrd of 0.1.9 on the development PC wrote a word that meets every point. So a real AMD PC with 0.1.9 is not refused by the stricter rule.
+- **What a real PC writes.** [real-pc-word.txt](real-pc-word.txt): the initrd of 0.1.9 on the development PC wrote a word that meets every point. So this PC, with an Intel processor, is not refused by the stricter rule.
 - **The new tests fail on the old code.** [old-code-new-tests.txt](old-code-new-tests.txt).
 - **Planted faults.** [planted-faults.txt](planted-faults.txt): the program [planted_faults.py](tools/planted_faults.py) puts one mistake at a time into the code; the tests have to notice each.
 - **The whole suite.** [suite.txt](suite.txt).
@@ -32,4 +32,4 @@ running kernel **[UNTESTED]**.
 - **Devices that appear after the initrd looked** (a Thunderbolt dock plugged in later) are not in the record. Protected Gaming Mode keeps them in the IOMMU's care, but no measurement says so.
 - **A verifier older than this** still says `met` in the first two cases. The verifier decides, not the PC.
 - **A GRUB with flaws passes until the day is set.** Code that runs in such a GRUB could also write the records that the other checks read.
-- **An Intel PC, an NVIDIA PC, a laptop:** no record of a real one was read.
+- **A PC with an AMD processor, one with the NVIDIA edition, a laptop:** no record of a real one was read.
