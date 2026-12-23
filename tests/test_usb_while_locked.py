@@ -4,6 +4,7 @@ import importlib.machinery
 import importlib.util
 import json
 import os
+import random
 import re
 import socket
 from pathlib import Path
@@ -809,6 +810,88 @@ def test_an_end_in_the_middle_of_the_unlocking(pc, monkeypatch):
     assert 30 < at < 199
 
 
+@pytest.mark.parametrize("ends", [False, True], ids=["it goes on", "it is killed"])
+def test_devices_that_come_and_go_in_the_middle(tmp_path, monkeypatch, ends):
+    """By chance: 40 PCs on which devices of the house leave and come back, are changed for others, and new ones come, also between any two things that the program writes to the kernel."""
+    class Killed(BaseException):
+        pass
+    house = {"1-1": RADIO, "1-2": SOUND, "1-3": DISK, "1-4": KEYS}
+    monkeypatch.setattr(uw, "which", lambda one: (one.name, int(uw.read(one / "number") or 0)))
+    monkeypatch.setattr(uw.time, "sleep", lambda seconds: None)
+    happened = 0
+    for seed in range(int(os.environ.get("TGOS_USB_PCS", 40))):
+        r, strangers, chances, root = random.Random(seed), set(), 0, tmp_path / str(seed)
+        root.mkdir()
+        k = Kernel(root / "usb")
+        k.loading, k.special = False, {"1234": True}
+        for name, path in {"USB": "usb", "HID": "hid", "PLAIN": "ignore_special_drivers", "STATE": "run/state"}.items():
+            monkeypatch.setattr(uw, name, root / path)
+        for name, kinds in house.items():
+            k.plug(name, kinds)
+
+        def something():
+            what, name = r.choice(["back", "new", "changed"] + ["end"] * ends), r.choice(list(house))
+            if what == "end":
+                raise Killed
+            if what == "new":
+                name = f"1-{r.randint(5, 7)}"
+            k.pull(name)
+            k.plug(name, house[name]) if what == "back" else k.plug(name, r.choice([DISK, SOUND, RADIO]), says=r.randbytes(8))
+            strangers.discard(name) if what == "back" else strangers.add(name)
+
+        def write(path, value):
+            nonlocal chances, happened
+            try:
+                done = k.write(path, value)
+            except FileNotFoundError:                                             # it has just gone
+                done = False
+            if chances and r.random() < 0.08:
+                chances, happened = chances - 1, happened + 1
+                something()
+            return done
+        monkeypatch.setattr(uw, "write", write)
+        k.door = uw.Door()
+        k.door.remember()
+
+        def does(name: str, locked: bool):
+            """This, and whatever a new run does after an end in the middle."""
+            todo = [name]
+            while todo:
+                try:
+                    getattr(k.door, todo[0])()
+                    todo.pop(0)
+                except Killed:
+                    k.door = uw.Door()
+                    if k.door.load() and k.door.closed:
+                        k.write(root / "usb/drivers_autoprobe", "1")
+                        k.write(root / "ignore_special_drivers", "1") if k.door.before is not None else None
+                        todo = ["ask_for_devices", "look"] + ["open"] * (not locked)
+                    else:
+                        todo = ["remember"] + ["close"] * locked
+        for _ in range(3):
+            strangers.clear()
+            does("close", True)
+            for _ in range(r.randint(1, 3)):
+                for chances in (0, 2, 0, 0):
+                    if chances == 0 and r.random() < 0.3:
+                        try:
+                            something()
+                        except Killed:
+                            pass
+                    does("look", True)
+            does("look", True)
+            assert not [part for part, name in k.drivers().items() if name and part.partition(":")[0] in strangers], f"PC {seed}: a new device works while it is locked"
+            assert not [part for part, name in k.drivers().items() if not name and part.partition(":")[0] not in strangers], f"PC {seed}: a device of the house does not work while it is locked"
+            chances = 2
+            does("open", False)
+            chances = 0
+            does("remember", False)
+            does("open", False) if k.door.closed else None
+            assert "" not in k.drivers().values() and set(k.hids().values()) <= {"special"}, f"PC {seed}: something is dead after the unlocking"
+            assert k.get("drivers_autoprobe") == k.get("devices/usb1/interface_authorized_default") == "1" and k.plain.read_text().strip() == "0", f"PC {seed}: a switch is left"
+    assert happened > 100
+
+
 def rule(pc, monkeypatch, part: str) -> list:
     """A rule of udev's by which the administrator keeps this part switched off, whenever it comes or gets a driver. What it did stands in the list."""
     did = []
@@ -846,6 +929,32 @@ def test_a_rule_that_switches_a_part_off_has_the_last_word(pc, monkeypatch):
     for _ in range(9):
         pc.door.remember()
     assert pc.drivers()["1-2:1.2"] == "" and pc.drivers()["1-2:1.1"] == "snd-usb-audio" and 1 <= len(did) <= 2
+
+
+def test_a_part_that_comes_later_does_not_switch_on_what_a_rule_switched_off(pc):
+    pc.plug("1-1", SOUND)
+    pc.door.close()
+    pc.pull("1-1")
+    pc.plug("1-1", SOUND)
+    last, away = pc.root / "devices/1-1:1.2", pc.root / "later"
+    last.rename(away)
+    pc.door.look()
+    pc.write(pc.root / "devices/1-1:1.0/authorized", "0")
+    away.rename(last)
+    pc.door.look()
+    assert pc.drivers() == {"1-1:1.0": "", "1-1:1.1": "snd-usb-audio", "1-1:1.2": "snd-usb-audio"}
+
+
+def test_a_phone_whose_part_appears_right_after_the_unlocking(pc):
+    pc.phone("1-1")
+    pc.door.close()
+    pc.pull("1-1")
+    pc.door.open()
+    pc.write(pc.root / "devices/usb1/interface_authorized_default", "0")          # as it was when the kernel began to make the part
+    pc.phone("1-1")
+    pc.write(pc.root / "devices/usb1/interface_authorized_default", "1")
+    pc.door.remember()
+    assert pc.drivers() == {"1-1:1.0": "usbfs"}
 
 
 def test_what_is_switched_off_right_after_the_unlocking_stays_off(pc):

@@ -122,7 +122,7 @@ def tell_systemd(word: str) -> None:
 
 
 class Door:
-    """Sets of devices and of their parts, each with its number."""
+    """Sets of devices and of their parts, each with its number. To let one in can take seconds, in which another one leaves and comes back: numbers are read before that, never after it."""
     WRITTEN = "closed", "known", "off", "passed", "back", "told", "held", "plain", "before"
 
     def __init__(self):
@@ -170,7 +170,7 @@ class Door:
         again = still(self.plain)
         # Also what came meanwhile without a USB port of its own, over Bluetooth or through a receiver that was there before. The kernel looks only at its numbers now, not again at what it can do
         # (hid_set_group), so a few find their own driver only when they connect again.
-        others = [] if self.before is None else [h for h in names(HID / "devices") if h.name not in self.before and driver(h) == "hid-generic" and h.resolve().parent not in {i.resolve() for i in again}]
+        others = [] if self.before is None else [h for h in names(HID / "devices") if h.name not in self.before and driver(h) in ("hid-generic", "") and h.resolve().parent not in {i.resolve() for i in again}]
         if self.before is not None:
             write(PLAIN, "0")
         for i in again:
@@ -180,13 +180,14 @@ class Door:
             write(HID / "drivers/hid-generic/unbind", h.name)
             write(HID / "drivers_probe", h.name)
         waiting = self.waiting()
+        numbers = {which(i) for i in waiting}
         self.back |= {which(device_of(i)) for i in waiting}
         self.save()                                                             # an end in the middle of the rest leaves them to the next run
         let_in(waiting)
         ask_for_parts(came := set(still(self.back)))
         tell({d for d in came if which(d) not in self.told or "" in drivers_of(d)}, again=True)
         self.closed, self.held, self.plain, self.back, self.told, self.before = False, set(), set(), set(), set(), None
-        self.passed |= {which(i) for i in waiting}
+        self.passed |= numbers
         self.late_until = time.monotonic() + LATE
         self.remember()
         self.save()
@@ -208,10 +209,11 @@ class Door:
 
     def remember(self) -> None:
         """What is here while the PC is unlocked."""
+        here = {which(i) for i in interfaces()}
         if late := self.late():
             let_in(late)
             tell({device_of(i) for i in late}, again=True)
-        self.passed = {which(i) for i in interfaces()}                          # each one is let in once: whoever switches it off now wants it so
+        self.passed = here                                                      # each one is let in once: whoever switches it off now wants it so
         if len(self.known) > 1000:
             self.known = set()
         self.known |= {description(d) for d in devices()}
@@ -222,19 +224,19 @@ class Door:
         here = {which(i) for i in interfaces()}
         self.passed, self.held, self.plain = self.passed & here, self.held & here, self.plain & here
         self.back, self.told = ({which(d) for d in still(those)} for those in (self.back, self.told))
-        known = [i for i in still(here - self.passed - self.held) if description(device_of(i)) in self.known]
-        if known:
+        numbers = {me for me in here - self.passed - self.held if description(device_of(USB / "devices" / me[0])) in self.known}
+        if known := still(numbers):
             print("here before, and works: " + " ".join(i.name for i in known), flush=True)
-            came = {device_of(i) for i in known}
-            self.back |= {which(d) for d in came}
+            came = {d: which(d) for d in map(device_of, known)}
+            self.back |= set(came.values())
             if self.before is not None:                                         # it gets the plain driver too: the kernel's switch is for all, and to turn it for a moment would let in others
                 self.plain |= {which(i) for i in known if read(i / "bInterfaceClass") == "03"}
             self.save()
             let_in(known)
-            self.passed |= {which(i) for i in known}                            # only now: after an end in the middle the next run lets them in once more
+            self.passed |= numbers                                              # only now: after an end in the middle the next run lets them in once more
             # Once only, because some rules of udev's make all parts anew when they hear of it. A device that a program has or may want hears of it at the unlocking.
-            new = {d for d in came if which(d) not in self.told and not {"", "usbfs"} & drivers_of(d)}
-            self.told |= {which(d) for d in new}
+            new = {d for d, me in came.items() if me not in self.told and not {"", "usbfs"} & drivers_of(d)}
+            self.told |= {came[d] for d in new}
             tell(new)
         for i in still(here - self.passed - self.held):
             tell_systemd("WATCHDOG=1")                                          # a device may take many seconds for each answer
