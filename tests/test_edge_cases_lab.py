@@ -7,6 +7,7 @@ import json
 import os
 import random
 import re
+import socket
 import subprocess
 import sys
 import tarfile
@@ -299,6 +300,8 @@ class Dry(ec.Edge):
     def start(self, extra="", wait=True, sb="on", **env):
         super().start(extra, wait, sb, **env)
         self.usb, self.sb = 4 if "usb-hub" in extra else 0, sb
+        if hasattr(self.disks, "started"):
+            self.disks.started(sb)
         base = re.search(r"-rtc base=(\S+)", extra)
         self.clock = calendar.timegm(time.strptime(base[1], "%Y-%m-%dT%H:%M:%S")) if base else time.time()
         self.year = base[1][:4] if base else "2026"
@@ -346,6 +349,8 @@ class Dry(ec.Edge):
     def qmp(self, command, **arguments):
         self.asked.append((command, arguments))
         self.awake = self.awake or command in ("send-key", "set_link")
+        if hasattr(self.disks, "key"):
+            self.disks.key(arguments["keys"][0]["data"])
         if command == "device_add":
             self.devices.append("0000:09:00.0")
         if command == "device_del" and arguments == {"id": "hub"}:
@@ -365,7 +370,7 @@ def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, 
     v = Dry(tmp_path)
     if ec.CASES[name][4]:
         v.now = v.next = v.last = "before"
-    v.disks = {"disks-that-a-person-or-a-program-brings": Disks, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
+    v.disks = {"an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "disks-that-a-person-or-a-program-brings": Disks, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
                "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "kernel-parts-that-no-game-needs": KernelDoors, "what-another-computer-reaches": Ports, "a-driver-that-hands-out-the-processor": lambda: Driver(v),
                "programs-that-read-each-other": lambda: Attach(v), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: None)()
     ec.CASES[name][0](v)
@@ -1653,6 +1658,107 @@ def test_the_case_of_virtual_machines_tries_what_the_help_page_says():
         assert f"`{command}`" in page and f"#   {command}" in rule
     assert f"`{ec.LEAVE_KVM}`" in page and "`sudo touch /etc/modprobe.d/tgos-closed-vm-sockets.conf`" in page
     assert ec.NOT_IN_THIS_VM == {"hv_sock", "ryzen_smu", "vsock_loopback", "vmw_vsock_vmci_transport"}
+
+
+class Secret:
+    """A second, encrypted disk that the start opens: with the passphrase, or with a key of the TPM and its PIN (KI-135, KI-316)."""
+
+    def __init__(self, v, **change):
+        self.v, self.asks, self.here, self.sealed, self.own, self.wrong, self.sb, self.typed, self.start_no, self.words = v, False, False, None, False, 0, "on", "", 1, ""
+        self.open = True                                                          # what is on now has started
+        # what may be wrong
+        self.keyboard = self.counts = self.pin_kept = self.bound = True
+        self.builds = self.any_pin = self.bazzites = self.refuses = self.by_line = False
+        self.__dict__.update(change)
+        (v.dir / "run").mkdir(exist_ok=True)
+        self.socket = socket.socket(socket.AF_UNIX)
+        self.socket.bind(str(v.dir / "run/serial.sock"))
+        self.socket.listen()
+
+    def begins(self):
+        self.start_no, self.typed = self.start_no + 1, ""
+        chip = self.sealed if (self.sb == "on" or not self.bound) and not (self.by_line and "lab.changed" in self.words) else None
+        self.open = not self.asks or chip == "without"
+        self.question = "Please enter LUKS2 token PIN:" if chip == "pin" else "Please enter passphrase for disk labsecret:"
+        with (self.v.dir / "logs/serial.log").open("a") as f:
+            f.write("Starting...\n" + ("" if self.open else self.question + "\n"))
+
+    def restarted(self):
+        self.begins()
+
+    def started(self, sb):
+        self.sb = sb
+        self.begins()
+
+    def key(self, name):
+        if self.keyboard:
+            self.line(self.typed) if name == "ret" else setattr(self, "typed", self.typed + name)
+
+    def line(self, answer):
+        self.typed = ""
+        if self.open:
+            return
+        if "PIN" in self.question:
+            self.open = self.any_pin or answer == "246810"
+            self.wrong += self.counts and not self.open
+        else:
+            self.open = answer == "1357924680"
+
+    def ssh(self, command):
+        self.socket.setblocking(False)
+        try:
+            self.line(self.socket.accept()[0].recv(100).decode().rstrip("\r"))
+        except BlockingIOError:
+            pass
+        if command == ec.BOOT_ID:
+            return (0, f"start-{self.start_no}") if self.open else (255, "")
+        if command == "sudo systemctl reboot":
+            self.begins()
+        elif "cryptsetup luksFormat" in command:
+            return 0, "0a1b2c3d-1111-2222-3333-444455556666"
+        elif "kargs --append=rd.luks.uuid=luks-0a1b2c3d-1111-2222-3333-444455556666" in command:
+            self.asks = True
+        elif "kargs --append=lab.changed=1" in command:
+            self.words = "lab.changed=1"
+        elif command == "cat /proc/cmdline":
+            return 0, "quiet " + self.words
+        elif command.startswith("lsblk -nro TYPE"):
+            return 0, "disk\ncrypt" if self.asks and self.open else "disk"
+        elif command.startswith("head -1 /usr/libexec/luks-enable-tpm2-autounlock"):
+            return 0, "#!/usr/bin/bash" if self.bazzites else "#!/usr/bin/python3 -I"
+        elif "/usr/libexec/luks-enable-tpm2-autounlock 2>&1" in command:
+            answers = re.match("printf '?(.*?)'? \\|", command)[1].split("\\n")
+            assert answers[:1] == ["yy"] if self.bazzites else answers in (["", ""], ["", "n", "WITHOUT PIN", ""])
+            self.sealed = "without" if "WITHOUT PIN" in answers else "pin" if self.pin_kept else "without"
+            self.own = self.builds or self.bazzites
+            return 0, "Nothing more was done\nended 1" if self.refuses else "Done.\nended 0"
+        elif "LOCKOUT_COUNTER" in command:
+            return 0, f"TPM2_PT_LOCKOUT_COUNTER: {self.wrong:#x}"
+        elif "regenerate-initramfs" in command:
+            return 0, str(self.own).lower()
+        elif command == "mokutil --sb-state":
+            return 0, "SecureBoot " + ("enabled" if self.sb == "on" else "disabled")
+        elif command == "sudo tgos status" and self.own:
+            return 1, "FAIL K-10"
+        else:
+            return None
+        return 0, ""
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"keyboard": False}, None), ({"refuses": True}, "the chip gets a key for the disk: Nothing more was done"), ({"counts": False}, "the start asks for the PIN; a wrong one opens nothing"),
+    ({"any_pin": True}, "the start asks for the PIN; a wrong one opens nothing"), ({"pin_kept": False}, "the start asks for the PIN"), ({"builds": True}, "no initramfs was built on the PC: true"),
+    ({"bazzites": True}, "no initramfs was built on the PC: true"), ({"bazzites": True}, "tgos status: exit 1"), ({"by_line": True}, "then the disk opens by itself"), ({"bound": False}, "with Secure Boot off the chip gives nothing"),
+], ids=["healthy", "asks at the serial console only", "refused", "the chip counts nothing", "any PIN opens", "no PIN", "an initramfs of its own", "Bazzite's program", "and its verdict", "bound to the line", "not bound to Secure Boot"])
+def test_the_case_of_the_encrypted_disk_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    monkeypatch.setattr(ec, "run", lambda *a, **kw: subprocess.CompletedProcess(a, 0, ""))
+    v = Dry(tmp_path)
+    v.disks = Secret(v, **change)
+    ec.an_encrypted_disk_and_the_security_chip(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert not failed if says is None else any(says in line for line in failed), failed
 
 
 b64 = lambda text: base64.b64encode(text.encode()).decode()

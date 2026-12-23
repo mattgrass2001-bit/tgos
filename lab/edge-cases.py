@@ -34,6 +34,7 @@ import json
 import os
 import random
 import re
+import shlex
 import shutil
 import socket
 import subprocess
@@ -2222,29 +2223,41 @@ def an_encrypted_disk_and_the_security_chip(v: Edge):
     passphrase, pin, name = "1357924680", "246810", v.dir / "edge-secret.qcow2"
     disk, device = "/dev/disk/by-id/virtio-labsecret", f"-drive file={name},if=none,id=secret,format=qcow2 -device virtio-blk-pci,drive=secret,serial=labsecret"
     run("qemu-img", "create", "-q", "-f", "qcow2", name, "1G", check=True)
+    is_open = lambda: "crypt" in v.out(f"lsblk -nro TYPE {disk}").split()
+    wrong_pins = lambda: int((v.out("sudo tpm2_getcap properties-variable | grep LOCKOUT_COUNTER").split() or ["0"])[-1], 0)
+    questions: list[str] = []
+    ways = ["keyboard", "serial console"]                  # the start asks at both; the first that it listens to is used from then on
 
-    def types(digits: str) -> None:
-        for d in [*digits, "ret"]:
-            v.qmp("send-key", keys=[{"type": "qcode", "data": d}])
-            time.sleep(0.2)
+    def types(digits: str, way: str) -> None:
+        if way == "keyboard":
+            for d in [*digits, "ret"]:
+                v.qmp("send-key", keys=[{"type": "qcode", "data": d}])
+                time.sleep(0.2)
+        else:
+            with socket.socket(socket.AF_UNIX) as s:
+                s.connect(str(v.dir / "run/serial.sock"))
+                s.sendall(f"{digits}\r".encode())
+                time.sleep(1)
 
     def asked(old: str, *answers: str) -> None:
-        """A start that asks: once the question is there, each answer is typed, the last one up to three times."""
-        for _ in range(40):                                # the console shows the question; where it does not, two minutes are enough for any start to come to it
+        """A start that asks for something: once the question is there, each answer is typed, the last one until the disk is open."""
+        for _ in range(40):                                # where the console does not show the question, two minutes are enough for any start to come to it
             wait(3)
-            if re.search(r"(?i)passphrase|token PIN", v.console()):
+            if re.search("(?i)passphrase|token PIN", v.console()):
                 break
         wait(5)
-        run(REPO / "lab/vm-display.py", v.name, "shot", OUT / f"disk-question-{len(shots)}.png", env={**os.environ, "LAB_ROOT": str(LAB)})
-        shots.append(re.findall(r"(?i)[^\n]*(?:passphrase|token PIN)[^\n]*", v.console())[-1:])
-        v.r.say(f"the start asks: {shots[-1]}")
-        for a in [*answers, answers[-1], answers[-1]]:
-            types(a)
+        run(REPO / "lab/vm-display.py", v.name, "shot", OUT / f"disk-question-{len(questions)}.png", env={**os.environ, "LAB_ROOT": str(LAB)})
+        questions.append((re.findall("(?i)[^\n]*(?:passphrase|token PIN)[^\n]*", v.console()) or ["nothing on the console"])[-1].strip())
+        v.r.say(f"the start asks: {questions[-1]}")
+        for n, answer in enumerate([*answers, answers[-1], answers[-1], answers[-1]]):
+            types(answer, way := ways[n % len(ways)])
             for _ in range(8):
                 wait(3)
                 rc, new = v.ssh(BOOT_ID, 15)
                 if rc == 0 and new and new != old:
+                    ways[:] = [way]
                     return v.up()
+        v.r.say(v.console()[-3000:])
         raise Failed("the disk did not open")
 
     def again(*answers: str) -> None:
@@ -2253,49 +2266,45 @@ def an_encrypted_disk_and_the_security_chip(v: Edge):
         v.ssh("sudo systemctl reboot", 60)
         asked(old, *answers)
 
-    def fine(what: str) -> None:
-        rc, text = v.ssh("sudo tgos status")
-        v.r.check("crypt" in v.out(f"lsblk -nro TYPE {disk}").split() and rc == MET_IN_A_VM, f"{what}: the disk is open, tgos status: exit {rc}" + ("" if rc == MET_IN_A_VM else "\n" + text[-1500:]))
-
     def sets_up(answers: str) -> str:
         return v.out(f"printf {shlex.quote(answers)} | sudo env PASSWORD={passphrase} NEWPIN={pin} /usr/libexec/luks-enable-tpm2-autounlock 2>&1; echo ended $?", 1800)
 
-    shots: list = []
     v.off()
     v.start(device)
     said = v.out(f"printf %s {passphrase} | sudo cryptsetup luksFormat -q --type luks2 --pbkdf pbkdf2 --pbkdf-force-iterations 1000 {disk} - && sudo cryptsetup luksUUID {disk}").split()
-    if not said or not re.fullmatch(r"[0-9a-f-]{36}", said[-1]):
+    if not said or not re.fullmatch("[0-9a-f-]{36}", said[-1]):
         raise Failed(f"no encrypted disk: {said}")
     v.r.say(v.out(f"sudo rpm-ostree kargs --append=rd.luks.uuid=luks-{said[-1]} 2>&1 | tail -2"))
     again(passphrase)
-    fine("with the passphrase")
+    v.r.check(is_open(), "the start asked for the passphrase, and it opens the disk")
+    v.verdict()
 
-    bazzites = "bash" in v.out("head -1 /usr/libexec/luks-enable-tpm2-autounlock; ujust --show setup-luks-tpm-unlock | grep -c luks-enable-tpm2-autounlock").splitlines()[0]
-    said = sets_up("yy" if bazzites else "\\n")                                         # the usual answer; Bazzite's own program asks two questions, one letter each
-    v.r.check("ended 0" in said.splitlines(), f"the key for the chip is made: {said[-700:]}")
+    bazzites = "bash" in v.out("head -1 /usr/libexec/luks-enable-tpm2-autounlock")
+    said = sets_up("yy" if bazzites else "\\n")          # with a PIN; Bazzite's own program asks two questions, with one letter each
+    v.r.check("ended 0" in said.splitlines(), f"the chip gets a key for the disk: {said[-700:]}")
+    before = wrong_pins()
     again("999999", pin)
-    counted = v.out("sudo tpm2_getcap properties-variable | grep -i LOCKOUT_COUNTER").split()
-    v.r.check(counted[-1:] == ["0x1"], f"the start asked for the PIN, and the chip counted one wrong PIN: {counted}")
-    fine("with the PIN")
+    v.r.check(is_open() and "token PIN" in questions[-1] and wrong_pins() > before, f"the start asks for the PIN; a wrong one opens nothing, and the chip counts it ({before}, then {wrong_pins()}); the right one opens the disk")
     own = v.out("rpm-ostree status --json | jq '.deployments[0].\"regenerate-initramfs\"'").strip()
     v.r.check(own == "false", f"no initramfs was built on the PC: {own}")
+    v.verdict()
     if bazzites:
-        return v.verdict()
+        return
 
     said = sets_up("\\nn\\nWITHOUT PIN\\n")
-    v.r.check("ended 0" in said.splitlines() and "WITHOUT" in said, f"the key is replaced by one without a PIN: {said[-300:]}")
+    v.r.check("ended 0" in said.splitlines(), f"a key that needs no PIN takes its place: {said[-300:]}")
     v.r.say(v.out("sudo rpm-ostree kargs --append=lab.changed=1 2>&1 | tail -2"))
     v.restart()
-    v.r.check("lab.changed=1" in v.out("cat /proc/cmdline").split() and "crypt" in v.out(f"lsblk -nro TYPE {disk}").split(), "without a PIN the disk opens by itself, although the line in the boot menu has changed (KI-316)")
+    v.r.check(is_open() and "lab.changed=1" in v.out("cat /proc/cmdline").split(), "then the disk opens by itself, although the line in the boot menu has changed (KI-316)")
     old = v.out(BOOT_ID)
     v.off()
     v.console_from = v.console_length()
     v.start(device, wait=False, sb="off")
     asked(old, passphrase)
-    v.r.check("crypt" in v.out(f"lsblk -nro TYPE {disk}").split() and "disabled" in v.out("mokutil --sb-state"), "with Secure Boot off the chip gives nothing, and the passphrase opens the disk")
+    v.r.check(is_open() and "passphrase" in questions[-1] and "disabled" in v.out("mokutil --sb-state"), "with Secure Boot off the chip gives nothing, and the passphrase opens the disk")
     v.off()
-    name.unlink()
-    v.start()
+    v.start(device)
+    v.r.check(is_open(), "with Secure Boot on again it opens by itself")
     v.verdict()
 
 
