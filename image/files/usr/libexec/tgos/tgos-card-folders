@@ -4,9 +4,11 @@
 usage: tgos-card-folders make|join|part MOUNT_POINT
 
 The base's script for such disks runs as root and calls this after the mount and before the disk goes. What lies on the disk was written by somebody else, or by any program of the
-person, so no name on it is trusted: each folder is opened once, by its name in the folder before it, and a link is refused. Everything after that uses the open folder, not the name.
+person, so no name on it is trusted: each folder is opened by its name in the open folder before it, and a link is refused. Its owner, its flag and what is mounted there are then set on
+the open folder. What is made or deleted is named only inside an open folder of the disk, and no link is followed there.
 
-    make    on btrfs: `steamapps/downloading` and `steamapps/temp` become subvolumes of their own without copy-on-write, and belong to the first account, as before
+    make    on btrfs: `steamapps/downloading` and `steamapps/temp` become subvolumes of their own without copy-on-write, and belong to the first account. Subvolumes that are there stay
+            as they are. Anything else with one of these names is deleted, as the base's script did
     join    on FAT, exFAT and NTFS, when STEAMOS_BTRFS_SDCARD_COMPATDATA_BIND_MOUNT=1 in /etc/default/steamos-btrfs: Proton's folder in the person's home shows up on the disk
     part    ends that before the disk goes; without `join` it finds nothing to do
 
@@ -25,7 +27,7 @@ import sys
 UID = GID = 1000                                                # the base's script mounts for this account
 FOLDER = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
 BTRFS_IOC_SUBVOL_CREATE, FS_IOC_GETFLAGS, FS_IOC_SETFLAGS = 0x5000940E, 0x80086601, 0x40086602
-FS_NOCOW_FL = 0x00800000
+FS_COMPR_FL, FS_NOCOW_FL = 0x4, 0x00800000                     # btrfs takes only one of them
 SUBVOLUME = 256                                                 # the inode number of the top folder of each btrfs subvolume
 MS_BIND, MS_REC, MNT_DETACH = 0x1000, 0x4000, 2
 libc = ctypes.CDLL(None, use_errno=True)
@@ -38,18 +40,22 @@ def called(result: int, what: str) -> None:
 
 def inside(folder: int, name: str, make: bool = False) -> int:
     """The folder NAME in an open folder. A link, or anything else that is no folder, is an error."""
+    new = False
     if make:
         try:
             os.mkdir(name, 0o755, dir_fd=folder)
-            os.chown(name, UID, GID, dir_fd=folder, follow_symlinks=False)
+            new = True
         except FileExistsError:
             pass
     try:
-        return os.open(name, FOLDER, dir_fd=folder)
+        fd = os.open(name, FOLDER, dir_fd=folder)
     except OSError as e:
         if e.errno in (errno.ELOOP, errno.ENOTDIR):
             raise OSError(e.errno, f"{name} on this disk is a link or no folder, so it is left alone") from None
         raise
+    if new:
+        os.fchown(fd, UID, GID)
+    return fd
 
 
 def mount_of(fd: int) -> str:
@@ -72,6 +78,8 @@ def make(disk: int) -> None:
         except FileNotFoundError:
             there = None
         if there and stat.S_ISDIR(there.st_mode) and there.st_ino == SUBVOLUME:
+            if there.st_uid == 0:                               # left by a run that did not come to its end: Steam could not write there
+                os.fchown(inside(steamapps, name), UID, GID)
             continue
         if there and stat.S_ISDIR(there.st_mode):
             shutil.rmtree(name, dir_fd=steamapps)               # follows no link either (shutil.rmtree.avoids_symlink_attacks)
@@ -79,10 +87,10 @@ def make(disk: int) -> None:
             os.unlink(name, dir_fd=steamapps)
         fcntl.ioctl(steamapps, BTRFS_IOC_SUBVOL_CREATE, bytearray(struct.pack("=q4088s", 0, name.encode())), True)
         new = inside(steamapps, name)
-        flags = struct.unpack("=i", fcntl.ioctl(new, FS_IOC_GETFLAGS, struct.pack("=i", 0)))[0]
-        fcntl.ioctl(new, FS_IOC_SETFLAGS, struct.pack("=i", flags | FS_NOCOW_FL))
-        os.fchown(new, UID, GID)
+        os.fchown(new, UID, GID)                                # first of all: with the flag missing Steam still works
         os.fchown(steamapps, UID, GID)
+        flags = struct.unpack("=i", fcntl.ioctl(new, FS_IOC_GETFLAGS, struct.pack("=i", 0)))[0]
+        fcntl.ioctl(new, FS_IOC_SETFLAGS, struct.pack("=i", flags & ~FS_COMPR_FL | FS_NOCOW_FL))
         os.close(new)
 
 
@@ -105,7 +113,9 @@ def of_the_person() -> int:
 
 
 def join(disk: int) -> None:
-    compatdata = on_the_disk(disk, inside(inside(disk, "steamapps", make=True), "compatdata", make=True))
+    compatdata = inside(on_the_disk(disk, inside(disk, "steamapps", make=True)), "compatdata", make=True)
+    if mount_of(compatdata) != mount_of(disk):
+        return                                                  # it is there already: only root can have mounted it
     called(libc.mount(b"/proc/self/fd/%d" % of_the_person(), b"/proc/self/fd/%d" % compatdata, None, MS_BIND | MS_REC, None), "mount")
 
 

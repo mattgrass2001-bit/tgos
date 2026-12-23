@@ -7152,16 +7152,16 @@ does (2026-12-22)**
 - **Context:** Bazzite mounts an SD card, and a disk with the name `steamgames`, by itself. On a card with btrfs root then makes two folders for Steam, without copy-on-write, and gives them to the first account. An administrator can also have Proton's folder shown on cards with FAT, exFAT or NTFS. Root did all of this by the names of
   the folders. But what lies on a card was written by somebody else, or by any program of the person ([KI-345](known-issues.md)).
 - **Decision:** `tgos-card-folders` takes the place of those lines in the base's script.
-  1. It opens each folder once, by its name in the folder before it, and refuses a link and another mount. Everything after that uses the open folder.
+  1. It opens each folder by its name in the open folder before it, and refuses `steamapps` when it is a link or when something else is mounted there. Owner, flag and mount are set on the open folder, and what it makes or deletes is named only inside an open folder of the card.
   2. The folder in the person's home is made and opened with the person's rights.
-  3. When it refuses something, the card stays mounted and can be used. Only the two folders are missing then. The journal says why.
+  3. When it refuses something, the card stays mounted and can be used. Only the folders are missing then. The journal says why.
   4. The build stops when the base's lines are not the ones that were read, or when the script still names something below the mount.
 - **Rejected alternatives and why:**
   1. To do it all with the person's rights. A card from another PC, on which the folders belong to somebody else, would lose what works today.
   2. To leave the folders to Steam. It makes ordinary ones. The base's note says that this goes wrong with Steam's downloads on a compressed file system.
   3. To check for links first and then go on by name. A program can put the link there in between.
   4. To drop the setting for Proton's folder, which is off by default. Somebody who has turned it on needs it for games on such a card.
-- **Consequences:** a new base with other lines stops the build until somebody has read them.
+- **Consequences:** a card on which somebody made `steamapps` itself a link, to another folder on the same card, gets no new folders any more. As before, an ordinary `downloading` or `temp` is deleted with what lies in it and made anew, and a subvolume stays. A new base with other lines stops the build until somebody has read them.
 - **Evidence:** E-600, [record](../evidence/fixes/card-folders/README.md), `tests/test_card_folders.py`, the VM case `steams-folders-are-made-on-an-sd-card`.
 
 ### D-225

@@ -21,6 +21,11 @@ echo "== a card from another PC: ordinary folders, of root"
 btrfs subvolume delete card/steamapps/temp >/dev/null; mkdir -p card/steamapps/temp/deep; echo x >card/steamapps/temp/deep/file; chown 0:0 card/steamapps; run make
 check "the ordinary folder has become a subvolume, and steamapps is the first account's" 'folder temp && [[ $(stat -c %u card/steamapps) == 1000 && ! -e card/steamapps/temp/deep ]]'
 
+echo "== a card on which a run did not come to its end, and which compresses everything"
+btrfs subvolume delete card/steamapps/temp card/steamapps/downloading >/dev/null; btrfs subvolume create card/steamapps/downloading >/dev/null; btrfs property set card/steamapps compression zstd; run make
+check "the folder that was root's is the first account's, and the new one has no copy-on-write and no compression" '[[ $code == 0 && $(stat -c %u card/steamapps/downloading) == 1000 ]] && folder temp'
+btrfs property set card/steamapps compression ""; btrfs subvolume delete card/steamapps/downloading >/dev/null; run make
+
 echo "== a card on which the folder is a link"
 echo untouched >other/file; before=$(stat -c '%u:%g %a %Y' other; ls -A other); mv card/steamapps card/real; ln -s "$work/other" card/steamapps
 for what in make join part; do run $what; done
@@ -36,6 +41,8 @@ truncate -s 64M other.img; mkfs.ext4 -q -F other.img || exit 1; mount -o loop ot
 check "without it there is nothing to end" '[[ $code == 0 ]]'
 run join; echo prefix >"$home/.local/share/Steam/steamapps/compatdata/file"
 check "the folder in the home belongs to the person, and shows up on the card" '[[ $code == 0 && $(cat card/steamapps/compatdata/file) == prefix && $(stat -c %u "$home/.local" "$home/.local/share/Steam/steamapps/compatdata" | sort -u) == 1000 ]]'
+run join
+check "the second time nothing is mounted over it" '[[ $code == 0 && $(grep -c compatdata /proc/self/mountinfo) == 1 ]]'
 run part
 check "before the card goes the mount is gone, and the folder in the home still has its file" '[[ $code == 0 && ! -e card/steamapps/compatdata/file && -e $home/.local/share/Steam/steamapps/compatdata/file ]] && umount card'
 echo; echo "$good passed, $bad failed"; [[ $bad == 0 ]]

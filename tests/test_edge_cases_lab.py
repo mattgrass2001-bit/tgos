@@ -2458,7 +2458,7 @@ class SteamCard:
 
     def __init__(self, v, **change):
         self.v, self.login, self.inside, self.fs, self.on, self.made, self.game, self.option, self.joined, self.prefix = v, False, False, "", False, False, False, False, False, False
-        self.no_btrfs = self.no_mount = self.no_folders = self.of_root = self.read_only = self.lost = self.no_join = self.stays = self.refused = False
+        self.no_btrfs = self.no_mount = self.no_folders = self.of_root = self.read_only = self.lost = self.no_join = self.stays = self.folder_stays = self.refused = False
         self.__dict__.update(change)
         v.qmp = self.qmp
 
@@ -2486,6 +2486,8 @@ class SteamCard:
             self.fs, self.option = "vfat", True
         if "loginctl show-session" in command:
             return 0, f"LockedHint=no\nClass={'user' if self.login else 'greeter'}"
+        if "findmnt -nro TARGET -S LABEL=LABFAT" in command and "$at" not in command:
+            return 0, "/run/media/tgos/LABFAT" if self.folder_stays else ""
         if label := re.search(r"-S LABEL=(\w+)", command):
             return 0, "/run/media/tgos/" + label[1] if self.on and {"labbtrfs": "btrfs", "LABFAT": "vfat"}[label[1]] == self.fs else ""
         if "stat -c '%n %i %u'" in command:
@@ -2499,18 +2501,19 @@ class SteamCard:
         if "echo prefix" in command:
             self.prefix = True
             return 0, "prefix\n1000" if self.joined else "1000"
-        if "grep -c compatdata" in command:
-            return 0, f"{int(self.joined)}\nprefix"
-        if "grep -F" in command and "folders on" in command:
+        if "steamos-automount.sh remove mmcblk0" in command:
+            self.joined = self.joined and self.stays
+            return 0, f"{int(self.joined)}\nvfat\nprefix"
+        if "grep -E" in command and "folders on" in command:
             return 0, "Steam's folders on /run/media/tgos/labbtrfs: no" if self.refused else ""
         return None
 
 
 @pytest.mark.parametrize("change, says", [
     ({}, None), ({"no_btrfs": True}, "an empty card is given btrfs"), ({"no_mount": True}, "it is put in again, and is mounted: no"), ({"no_folders": True}, "Steam's two folders are subvolumes"), ({"of_root": True}, "Steam's two folders are subvolumes"),
-    ({"read_only": True}, "the person writes there: Permission denied"), ({"lost": True}, "what lay there is still there"), ({"no_join": True}, "Proton's folder in the home shows up"), ({"stays": True}, "the mount is gone"),
-    ({"refused": True}, "the program refused nothing: Steam's folders on"),
-], ids=["healthy", "no btrfs", "not mounted", "no folders", "folders of root", "read-only", "lost", "no Proton folder", "a mount stays", "refused"])
+    ({"read_only": True}, "the person writes there: Permission denied"), ({"lost": True}, "what lay there is still there"), ({"no_join": True}, "Proton's folder in the home shows up"), ({"stays": True}, "Proton's folder is taken off it"), ({"folder_stays": True}, "the card is pulled out, and its folder goes: /run"),
+    ({"refused": True}, "the program refused nothing and did not fail: Steam's folders on"),
+], ids=["healthy", "no btrfs", "not mounted", "no folders", "folders of root", "read-only", "lost", "no Proton folder", "a mount stays", "its folder stays", "refused"])
 def test_the_case_of_steams_folders_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
     v = Dry(tmp_path)

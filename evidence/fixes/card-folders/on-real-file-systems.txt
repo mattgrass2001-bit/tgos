@@ -7,6 +7,10 @@ PASS the second time nothing changes, and what lies there stays
 == a card from another PC: ordinary folders, of root
      make: exit code 0 
 PASS the ordinary folder has become a subvolume, and steamapps is the first account's
+== a card on which a run did not come to its end, and which compresses everything
+     make: exit code 0 
+PASS the folder that was root's is the first account's, and the new one has no copy-on-write and no compression
+     make: exit code 0 
 == a card on which the folder is a link
      make: exit code 1 Steam's folders on /lab/card: [Errno 20] steamapps on this disk is a link or no folder, so it is left alone
      join: exit code 1 Steam's folders on /lab/card: [Errno 20] steamapps on this disk is a link or no folder, so it is left alone
@@ -21,7 +25,9 @@ PASS another mount in the place of the folder is left alone
 PASS without it there is nothing to end
      join: exit code 0 
 PASS the folder in the home belongs to the person, and shows up on the card
+     join: exit code 0 
+PASS the second time nothing is mounted over it
      part: exit code 0 
 PASS before the card goes the mount is gone, and the folder in the home still has its file
 
-10 passed, 0 failed
+12 passed, 0 failed

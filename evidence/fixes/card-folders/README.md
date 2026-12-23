@@ -13,7 +13,12 @@ Root did this by the names of the folders. What lies on the card was written by 
 
 ## What was done
 
-`tgos-card-folders` does the same work without trusting a name on the card. It opens each folder once, by its name in the folder before it, refuses a link and another mount, and then uses the open folder for everything: the subvolume, its flag, its owner and the mount. The folder in the person's home is made and opened with the person's rights.
+`tgos-card-folders` does the same work without trusting what lies on the card. It opens each folder by its name in the open folder before it, and refuses `steamapps` when it is a link or when something else is mounted there. The owner, the flag and the mount are set on the open folder. What it makes or deletes is named only inside an open folder of
+the card, and it follows no link there. The folder in the person's home is made and opened with the person's rights.
+
+As before, a `downloading` or `temp` that is a subvolume stays as it is, and anything else with one of these names is deleted and made anew. That includes an ordinary folder with what lies in it, and a link, but not what the link leads to.
+
+Two things are better than before. A subvolume that stayed root's, because the card was pulled out in between, is given to the first account the next time. And a card that compresses everything by a setting of its own gets its folders too: `btrfs` refuses the flag on a folder that compresses, so that setting is taken from these two.
 
 `image/build/card-folders.py` puts the program in the place of the base's lines. It stops the build when these lines are others, or when the script would still name something below the mount.
 
@@ -21,12 +26,18 @@ Root did this by the names of the folders. What lies on the card was written by 
 
 | What | Where | Output |
 |---|---|---|
-| Real file systems in image files: a new btrfs card, the same card again, a card from another PC with ordinary folders of root, a link in the place of either folder, another mount there, and Proton's folder with an ext4 card. 10 of 10 | UNIT, as root in a cloud container (Linux 6.18) | [output](on-real-file-systems.txt), [script](on-real-file-systems.sh) |
-| Unit tests of the program and of the build's step, 41 | UNIT | `tests/test_card_folders.py` |
+| Real file systems in image files: a new btrfs card, the same card again, a card from another PC with ordinary folders of root, a run that did not come to its end, a link in the place of either folder, another mount there, and Proton's folder with an ext4 card. 12 of 12 | UNIT, as root in a cloud container (Linux 6.18) | [output](on-real-file-systems.txt), [script](on-real-file-systems.sh) |
+| Unit tests of the program and of the build's step, 46. All 48 planted faults are noticed | UNIT | `tests/test_card_folders.py` |
 | @@SEEN600@@ | | |
+
+## What a person can lose
+
+- A card on which somebody made `steamapps` itself a link, to another folder on the same card, gets no new folders any more. The old lines followed it. Steam's workaround is then missing on that card, and the journal says so.
 
 ## What was not shown
 
 - No real card, and no Steam. That Steam uses the folders as before follows from their being the same: name, kind, flag and owner.
 - What a card made for it could do with the old lines. That was read, not tried.
 - The kernel still reads the card's file system, and `fsck` still runs on it as root before the mount. A fault in either is not closed by this.
+
+A reader who had not written the change compared the old lines and the new program side by side, on new, full, read-only and foreign cards. The folders came out the same. They found the two cases above in which both left a folder of root behind, a check of the VM case that could have passed for a wrong reason, and sentences here that said too much. All of it is worked in.

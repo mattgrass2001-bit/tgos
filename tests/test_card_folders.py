@@ -1,6 +1,5 @@
 """Steam's folders on an SD card are made without following a link (KI-345, D-300): the program, and the build's step that puts it into the base's script."""
 import ctypes
-import fcntl
 import importlib.machinery
 import importlib.util
 import os
@@ -82,7 +81,7 @@ def card(tmp_path, monkeypatch):
             made.add(real(name, dir_fd=fd).st_ino)
             return 0
         if request == p.FS_IOC_GETFLAGS:
-            return b"\x10\0\0\0"
+            return b"\x14\0\0\0"                                              # no access times, and compression from the folder above
         assert request == p.FS_IOC_SETFLAGS
         flags[os.path.basename(os.readlink(f"/proc/self/fd/{fd}"))] = int.from_bytes(arg, "little")
         return 0
@@ -121,7 +120,7 @@ def proton(card, tmp_path, monkeypatch):
 def test_a_new_card_gets_both_folders(card):
     assert card.main(["make", str(card.at)]) == 0
     assert sorted(os.listdir(card.at / "steamapps")) == ["downloading", "temp"]
-    assert card.flags == {"downloading": 0x800010, "temp": 0x800010}               # without copy-on-write, and the other flag stays
+    assert card.flags == {"downloading": 0x800010, "temp": 0x800010}               # without copy-on-write, so without compression, and the other flag stays
 
 
 def test_what_lies_in_a_subvolume_stays_and_an_ordinary_folder_is_made_anew(card):
@@ -138,11 +137,32 @@ def test_what_lies_in_a_subvolume_stays_and_an_ordinary_folder_is_made_anew(card
 def test_the_folders_belong_to_the_first_account(card, monkeypatch):
     given = []
     monkeypatch.setattr(card.os, "fchown", lambda fd, u, g: given.append((os.path.basename(os.readlink(f"/proc/self/fd/{fd}")), u, g)))
-    monkeypatch.setattr(card.os, "chown", lambda name, u, g, **kw: given.append((name, u, g, kw["follow_symlinks"], os.readlink(f"/proc/self/fd/{kw['dir_fd']}"))))
     assert card.main(["make", str(card.at)]) == 0
     me = (card.UID, card.GID)
-    assert given == [("steamapps", *me, False, str(card.at)), ("downloading", *me), ("steamapps", *me), ("temp", *me), ("steamapps", *me)]
+    assert given == [("steamapps", *me), ("downloading", *me), ("steamapps", *me), ("temp", *me), ("steamapps", *me)]
     assert (load("fresh", PROGRAM).UID, load("fresh", PROGRAM).GID) == (1000, 1000)
+
+
+@pytest.mark.parametrize("owner, given_to", [(0, ["downloading"]), (1000, []), (1001, [])])
+def test_a_subvolume_of_root_from_a_run_that_did_not_end_is_given_away(card, monkeypatch, owner, given_to):
+    """The card was pulled out in between, for example. A subvolume of anybody else stays as it is."""
+    assert card.main(["make", str(card.at)]) == 0
+    given, stat = [], card.os.stat
+    monkeypatch.setattr(card.os, "stat", lambda name, **kw: os.stat_result([*(got := stat(name, **kw))[:4], owner if name == "downloading" else 1000, *got[5:]]))
+    monkeypatch.setattr(card.os, "fchown", lambda fd, u, g: given.append(os.path.basename(os.readlink(f"/proc/self/fd/{fd}"))))
+    assert card.main(["make", str(card.at)]) == 0 and given == given_to
+
+
+def test_a_folder_that_gets_no_flag_belongs_to_the_first_account_all_the_same(card, monkeypatch, capsys):
+    given, ioctl = [], card.fcntl.ioctl
+
+    def refuses(fd, request, *more):
+        if request == card.FS_IOC_SETFLAGS:
+            raise OSError(22, "Invalid argument")
+        return ioctl(fd, request, *more)
+    monkeypatch.setattr(card.fcntl, "ioctl", refuses)
+    monkeypatch.setattr(card.os, "fchown", lambda fd, u, g: given.append(os.path.basename(os.readlink(f"/proc/self/fd/{fd}"))))
+    assert card.main(["make", str(card.at)]) == 1 and given == ["steamapps", "downloading", "steamapps"] and "Invalid argument" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize("what", ["make", "join", "part"])
@@ -190,6 +210,13 @@ def test_protons_folder_is_made_with_the_persons_rights_and_mounted_by_open_fold
     assert proton.calls == [("setgroups", []), ("setegid", proton.GID), ("seteuid", proton.UID), ("makedirs", proton.UID), ("seteuid", 0), ("setegid", 0),
                             ("mount", str(source), str(target), None, 0x5000, None)]
     assert proton.main(["join", str(proton.at)]) == 0 and len(proton.calls) == 14     # the next time both folders are there
+
+
+def test_a_second_join_finds_the_first_ones_mount(proton, monkeypatch):
+    (proton.at / "steamapps/compatdata").mkdir(parents=True)
+    real = proton.mount_of
+    monkeypatch.setattr(proton, "mount_of", lambda fd: "ours" if os.readlink(f"/proc/self/fd/{fd}").endswith("compatdata") else real(fd))
+    assert proton.main(["join", str(proton.at)]) == 0 and not proton.calls
 
 
 def test_a_folder_of_somebody_else_is_not_mounted(proton, monkeypatch, capsys):
@@ -269,7 +296,7 @@ def test_the_build_stops_when_root_still_names_something_on_the_card(base, line)
 def test_the_image_has_both():
     assert BUILD.count('python3 "$CTX/image/build/card-folders.py"\n') == 1 and BUILD.index("card-wait.py") < BUILD.index("card-folders.py")
     assert "bash -n /usr/libexec/hwsupport/steamos-automount.sh; python3 -I -c 'import ast" in BUILD
-    assert os.access(PROGRAM, os.X_OK) and fcntl
+    assert os.access(PROGRAM, os.X_OK)
 
 
 def test_the_rule_for_misread_sandisk_cards_names_a_program_that_is_there(tmp_path):
