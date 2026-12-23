@@ -231,6 +231,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-274](#d-274) | PCI Express and Thunderbolt devices that are plugged in while the PC is locked wait too, except bridges and USB controllers | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-275](#d-275) | SD cards, devices in the card slot, memory sticks and FireWire devices that are plugged in while the PC is locked wait too | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-276](#d-276) | While the PC is locked the kernel asks no empty card reader or DVD drive for a new card or disc | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
+| [D-300](#d-300) | A program of TGOS makes Steam's folders on an SD card, and follows no link there | accepted for the version after 0.1.10; @@LEVEL600S@@ | 2026-12-23 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 | [D-226](#d-226) | 0.1.9 is released with the slow minutes of its first start (fs-verity for every file); the development PC's first start says whether `stable` may move | accepted | 2026-12-22 |
 | [D-230](#d-230) | The build has bootupd write its record of the boot loader again when the base's record does not name the GRUB and shim that the base carries, so that the newer GRUB reaches PCs | accepted, for the version after 0.1.9 | 2026-12-22 |
@@ -7142,6 +7143,26 @@ does (2026-12-22)**
   5. A rule for `udev` that leaves a new card alone while the PC is locked. It would have to stand before the base's own rules and follow each change in them.
 - **Consequences:** a card that is taken out and put back while the PC is locked is there again only after the unlocking. Who swaps the card in a reader within one or two seconds still gets the new one read, and in a DVD drive within about three. A known reader that is unplugged and comes back works again ([D-273](#d-273)), and the card that is in it then is read.
 - **Evidence:** E-555, [record](../evidence/fixes/cards-while-locked/README.md#card-readers-at-usb-and-dvd-drives-e-555), `tests/test_devices_while_locked.py`, the VM case `a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked`.
+
+### D-300
+
+**A program of TGOS makes Steam's folders on an SD card, and follows no link there (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-600). @@LEVEL600@@; **[UNTESTED]** on a PC.
+- **Context:** Bazzite mounts an SD card, and a disk with the name `steamgames`, by itself. On a card with btrfs root then makes two folders for Steam, without copy-on-write, and gives them to the first account. An administrator can also have Proton's folder shown on cards with FAT, exFAT or NTFS. Root did all of this by the names of
+  the folders. But what lies on a card was written by somebody else, or by any program of the person ([KI-345](known-issues.md)).
+- **Decision:** `tgos-card-folders` takes the place of those lines in the base's script.
+  1. It opens each folder once, by its name in the folder before it, and refuses a link and another mount. Everything after that uses the open folder.
+  2. The folder in the person's home is made and opened with the person's rights.
+  3. When it refuses something, the card stays mounted and can be used. Only the two folders are missing then. The journal says why.
+  4. The build stops when the base's lines are not the ones that were read, or when the script still names something below the mount.
+- **Rejected alternatives and why:**
+  1. To do it all with the person's rights. A card from another PC, on which the folders belong to somebody else, would lose what works today.
+  2. To leave the folders to Steam. It makes ordinary ones. The base's note says that this goes wrong with Steam's downloads on a compressed file system.
+  3. To check for links first and then go on by name. A program can put the link there in between.
+  4. To drop the setting for Proton's folder, which is off by default. Somebody who has turned it on needs it for games on such a card.
+- **Consequences:** a new base with other lines stops the build until somebody has read them.
+- **Evidence:** E-600, [record](../evidence/fixes/card-folders/README.md), `tests/test_card_folders.py`, the VM case `steams-folders-are-made-on-an-sd-card`.
 
 ### D-225
 

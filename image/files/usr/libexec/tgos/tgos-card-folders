@@ -1,0 +1,135 @@
+#!/usr/bin/python3 -I
+"""Steam's folders on an SD card, or on a disk with the name `steamgames`, made without following a link (KI-345, D-300).
+
+usage: tgos-card-folders make|join|part MOUNT_POINT
+
+The base's script for such disks runs as root and calls this after the mount and before the disk goes. What lies on the disk was written by somebody else, or by any program of the
+person, so no name on it is trusted: each folder is opened once, by its name in the folder before it, and a link is refused. Everything after that uses the open folder, not the name.
+
+    make    on btrfs: `steamapps/downloading` and `steamapps/temp` become subvolumes of their own without copy-on-write, and belong to the first account, as before
+    join    on FAT, exFAT and NTFS, when STEAMOS_BTRFS_SDCARD_COMPATDATA_BIND_MOUNT=1 in /etc/default/steamos-btrfs: Proton's folder in the person's home shows up on the disk
+    part    ends that before the disk goes; without `join` it finds nothing to do
+
+Exit code 0: done, or nothing to do. 1: not done, with the reason; the disk itself stays mounted and can be used.
+"""
+import ctypes
+import errno
+import fcntl
+import os
+import pwd
+import shutil
+import stat
+import struct
+import sys
+
+UID = GID = 1000                                                # the base's script mounts for this account
+FOLDER = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
+BTRFS_IOC_SUBVOL_CREATE, FS_IOC_GETFLAGS, FS_IOC_SETFLAGS = 0x5000940E, 0x80086601, 0x40086602
+FS_NOCOW_FL = 0x00800000
+SUBVOLUME = 256                                                 # the inode number of the top folder of each btrfs subvolume
+MS_BIND, MS_REC, MNT_DETACH = 0x1000, 0x4000, 2
+libc = ctypes.CDLL(None, use_errno=True)
+
+
+def called(result: int, what: str) -> None:
+    if result != 0:
+        raise OSError(ctypes.get_errno(), f"{what}: {os.strerror(ctypes.get_errno())}")
+
+
+def inside(folder: int, name: str, make: bool = False) -> int:
+    """The folder NAME in an open folder. A link, or anything else that is no folder, is an error."""
+    if make:
+        try:
+            os.mkdir(name, 0o755, dir_fd=folder)
+            os.chown(name, UID, GID, dir_fd=folder, follow_symlinks=False)
+        except FileExistsError:
+            pass
+    try:
+        return os.open(name, FOLDER, dir_fd=folder)
+    except OSError as e:
+        if e.errno in (errno.ELOOP, errno.ENOTDIR):
+            raise OSError(e.errno, f"{name} on this disk is a link or no folder, so it is left alone") from None
+        raise
+
+
+def mount_of(fd: int) -> str:
+    """The kernel's number of the mount that an open folder lies on."""
+    with open(f"/proc/self/fdinfo/{fd}") as f:
+        return next(line.split()[1] for line in f if line.startswith("mnt_id:"))
+
+
+def on_the_disk(disk: int, folder: int) -> int:
+    if mount_of(disk) != mount_of(folder):
+        raise OSError(errno.EXDEV, "something else is mounted in Steam's folder on this disk, so it is left alone")
+    return folder
+
+
+def make(disk: int) -> None:
+    steamapps = on_the_disk(disk, inside(disk, "steamapps", make=True))
+    for name in ("downloading", "temp"):
+        try:
+            there = os.stat(name, dir_fd=steamapps, follow_symlinks=False)
+        except FileNotFoundError:
+            there = None
+        if there and stat.S_ISDIR(there.st_mode) and there.st_ino == SUBVOLUME:
+            continue
+        if there and stat.S_ISDIR(there.st_mode):
+            shutil.rmtree(name, dir_fd=steamapps)               # follows no link either (shutil.rmtree.avoids_symlink_attacks)
+        elif there:
+            os.unlink(name, dir_fd=steamapps)
+        fcntl.ioctl(steamapps, BTRFS_IOC_SUBVOL_CREATE, bytearray(struct.pack("=q4088s", 0, name.encode())), True)
+        new = inside(steamapps, name)
+        flags = struct.unpack("=i", fcntl.ioctl(new, FS_IOC_GETFLAGS, struct.pack("=i", 0)))[0]
+        fcntl.ioctl(new, FS_IOC_SETFLAGS, struct.pack("=i", flags | FS_NOCOW_FL))
+        os.fchown(new, UID, GID)
+        os.fchown(steamapps, UID, GID)
+        os.close(new)
+
+
+def of_the_person() -> int:
+    """Proton's folder in the person's home, made and opened with the person's rights, so a link there leads only to where the person may go anyway."""
+    home = pwd.getpwuid(UID).pw_dir
+    os.setgroups([])
+    os.setegid(GID)
+    os.seteuid(UID)
+    try:
+        path = os.path.join(home, ".local/share/Steam/steamapps/compatdata")
+        os.makedirs(path, exist_ok=True)
+        fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)
+    finally:
+        os.seteuid(0)
+        os.setegid(0)
+    if os.fstat(fd).st_uid != UID:
+        raise PermissionError(errno.EPERM, "Proton's folder in the home does not belong to the person")
+    return fd
+
+
+def join(disk: int) -> None:
+    compatdata = on_the_disk(disk, inside(inside(disk, "steamapps", make=True), "compatdata", make=True))
+    called(libc.mount(b"/proc/self/fd/%d" % of_the_person(), b"/proc/self/fd/%d" % compatdata, None, MS_BIND | MS_REC, None), "mount")
+
+
+def part(disk: int) -> None:
+    try:
+        compatdata = inside(inside(disk, "steamapps"), "compatdata")
+    except OSError:
+        return                                                  # no such folder, or a link: nothing of ours is mounted there
+    if mount_of(compatdata) != mount_of(disk):
+        called(libc.umount2(b"/proc/self/fd/%d" % compatdata, MNT_DETACH), "umount")
+
+
+def main(args: list[str]) -> int:
+    what = {"make": make, "join": join, "part": part}
+    if len(args) != 2 or args[0] not in what:
+        print(__doc__, file=sys.stderr)
+        return 2
+    try:
+        what[args[0]](os.open(args[1], FOLDER))
+    except (OSError, KeyError) as e:
+        print(f"Steam's folders on {args[1]}: {e}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
