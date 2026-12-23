@@ -3235,14 +3235,18 @@ def enable(fd, name):
     return "enabled"
 walk.enable_verity, walk.writable_sysroot = enable, lambda run: None
 walk.verity_state = lambda path: "enabled" if str(os.stat(path).st_ino) in kept.read_text().split() else "missing"
+stopped = []
 def goes_on(seconds):
+    if stopped:                                            # it has its signal, but the kernel may not have stopped it yet
+        return sleeps(seconds)
     kept.write_text(kept.read_text() + str(next(i for _, i in objects if str(i) not in kept.read_text().split())) + " ")
-time.sleep = goes_on
+sleeps, time.sleep = time.sleep, goes_on
 def systemctl(argv, **kw):
     if argv == ["systemctl", "show", "-P", "MainPID", "tgos-verity-migrate.service"]:
         return really(["echo", "{walk.pid if walk else 0}"], **kw)
     if argv == ["systemctl", "kill", "--signal=SIGSTOP", "tgos-verity-migrate.service"]:
         print(*argv)
+        stopped.append(True)
         return really(["kill", "-STOP", "{walk.pid if walk else 0}"], **kw)
     assert argv == ["sync"] or argv[0] == "cp", argv
     return really(argv, **kw)
