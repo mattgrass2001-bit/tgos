@@ -12,7 +12,7 @@ The keys were pressed on virtual PCs with the image's own kernel (VIRTUAL).
 | What hangs | What the player sees | What TGOS does |
 |---|---|---|
 | **AMD, the usual case** (Radeon since 2017): one part of the card is restarted | The picture stands still for about two seconds. The game loses the card: it closes, shows an error of its own, or its picture stands still for good. Everything else goes on | A message in the game, and the reason in `tgos why` |
-| **AMD, the part does not come back:** the whole card is restarted | The screen goes dark for a few seconds, and HDMI sound stops. Then the desktop comes back, or the login screen. The game, Steam and other X11 programs are gone, because the card's memory was lost | The same, and "this reaches every program that was open" |
+| **AMD, the part does not come back:** the whole card is restarted | The screen goes dark for a few seconds, and HDMI sound stops. Then the desktop comes back, or the login screen. The game, Steam and other X11 programs are gone, because the card's memory was lost | The same, and "Every open program loses its picture then" |
 | **AMD, the whole card does not come back** | The screen stays black, or the last picture stays. The PC works on. A short press of the power button does nothing that can be seen; holding it cuts the power | The three keys. After the restart a message says what happened |
 | **Intel** | Mostly only the game loses the card, after 0.6 to 7.5 seconds. If the driver gives the card up, the desktop stands still | The same as above |
 | **NVIDIA** | One program's fault (Xid 8, 13, 31, 32, 69, 109) costs that program. If the card or its firmware is gone (Xid 79, 119 followed by 154, 120), only a restart helps | The same as above |
@@ -21,18 +21,19 @@ Recovery is switched on in all three drivers. Nothing in TGOS had switched it of
 
 ## What was read, and where
 
-The base of 0.1.10, Bazzite 45.20261221: Linux 7.3.9-ogc1.1, Mesa 26.3.2, KWin and Plasma 6.8.4, systemd 262.2, NVIDIA's open modules 620.85.02. Seven readers, each with one side; two more checked their claims against the source, and
-what they corrected is corrected here. The shipped files were read where a setting matters (the kernel's configuration, sysctl, udev, unit files).
+The base of 0.1.10, Bazzite 45.20261221: Linux 7.3.9-ogc1.1, Mesa 26.3.2, KWin and Plasma 6.8.4, systemd 262.2, NVIDIA's open modules 620.85.02. A second review checked these claims against the source, and what it corrected is
+corrected here. The shipped files were read where a setting matters (the kernel's configuration, sysctl, udev, unit files).
 
 **AMD** (`drivers/gpu/drm/amd`)
-- Each queue of work has a limit of 2 seconds (`amdgpu_job.c`). First the driver restarts only that queue (GFX9 to GFX12). Other programs' work is written into it again, and only the program that hung is told that it lost the card. If the same work hangs again, all work of that queue is lost.
+- Each queue of work has a limit of 2 seconds (`amdgpu_job.c`). First the driver restarts only that queue (GFX9 to GFX12). Other programs' work is written into it again, and only the program that hung is told that it lost the card. If the same work hangs again, all work of that queue is lost. Cards up to the Radeon RX 500 (GFX6 to GFX8) have another first step, a soft reset of the part (`IP block soft reset`).
 - If that fails, the whole card is restarted (MODE1 on RX 6000, 7000 and 9000, MODE2 on chips inside a processor, BACO or MODE1 on older cards). After MODE1 and BACO the driver counts the memory as lost, and every program's connection to the card ends, the desktop's too.
 - If that fails too, the driver sends no event to the desktop, and its last line in the log is all that there is. By the source, the outputs stay off, and a later step can wait for a lock for ever.
-- `GPU reset(N) failed` and `GPU Recovery Failed` do not prove a dead card: they also come when only the step before the restart had failed. TGOS therefore says "did not come back" only in a message, and restarts nothing because of it.
+- `GPU reset(N) failed` and `GPU Recovery Failed` do not prove a dead card: they also come when only the step before the restart had failed. TGOS therefore says "the driver could not restart it" only in a message, and restarts nothing because of it.
 
-**Intel:** i915 (up to Arrow Lake and Arc A) and xe (Lunar Lake, Arc B and later) restart one engine, then the whole graphics unit, and else declare the device "wedged". Neither tells the desktop of a hang that was repaired.
+**Intel:** i915 (up to Arrow Lake and Arc A) and xe (Lunar Lake, Arc B and later) restart one engine, then the whole graphics unit, and else declare the device "wedged". Neither tells the desktop of a hang that was repaired (i915 sends an event of its own, `RESET`, which KWin does not read).
 
-**NVIDIA:** its firmware ends the channel of the program that failed and logs an Xid. We found no code in the open modules that restarts the card and goes on. The driver tells the desktop nothing.
+**NVIDIA:** its firmware ends the channel of the program that failed and logs an Xid. We found no code in the open modules that restarts the card and goes on. The driver tells the desktop nothing. So TGOS says "the driver ended the work of the program that had
+failed" there, and for the numbers 13, 31, 32 and 69 "reported an error" in place of "stopped answering". The number 109 stands in the strings of the firmware, 8 in public reports; the others are in the modules' source.
 
 **Mesa and the games:** RADV (Vulkan) reports `VK_ERROR_DEVICE_LOST` to the game, and the game decides. radeonsi (OpenGL) ends a program that did not ask to be told. Xwayland does not ask, so a restart of the whole AMD card ends it, and with it Steam and
 every Windows game that runs through it (the same weak point as [KI-82](../../../docs/known-issues.md)).
@@ -65,16 +66,22 @@ The lines in `tests/test_graphics.py` are such lines, or the texts in the driver
 
 ## The three keys (E-581, VIRTUAL)
 
-[lab/cloud/crash-lab.sh](../../../lab/cloud/crash-lab.sh), case `keys`: the base's kernel 7.3.9 and systemd in QEMU without KVM, TGOS's unit, and keys pressed on the machine's own keyboard. As under a desktop, the console did not read the keyboard. The log: [keys.log](keys.log).
+[lab/cloud/crash-lab.sh](../../../lab/cloud/crash-lab.sh), case `keys`: the base's kernel 7.3.9 and systemd in QEMU without KVM, TGOS's unit, and keys pressed on the machine's own keyboard. As under a desktop, the console did not read the keyboard, except in the last row. The log: [keys.log](keys.log).
 
 | Pressed | Seen |
 |---|---|
 | left Ctrl, left Alt and Delete for 2 seconds | nothing |
 | the same and A for 7 seconds | nothing |
 | the right Ctrl, left Alt and Delete for 7 seconds | nothing |
-| left Ctrl, left Alt and Delete for 7 seconds | a shutdown in order, then a start |
+| left Ctrl, left Alt and Delete for 7 seconds | after 4 seconds nothing, after 5 a shutdown in order, then a start |
 | once more for a second, while the shutdown hangs | the kernel restarted the PC at once |
 | after `systemctl restart tgos-restart-keys.service` | they work as before |
 | after a key was pressed and the same keys were written to the kernel's setting once more | they do nothing any more: a fault of the kernel ([draft](../../../docs/upstream/graphics-hangs.md)). TGOS's unit writes only once |
+| after Ctrl+Alt+PrtSc, with Ctrl let go first: Ctrl and Alt for 7 seconds | a restart without Delete: a fault of the kernel (the same draft) |
+| the same, then A, then the three keys for 7 seconds | nothing: the keys are dead until the next start (the same fault) |
+| the three keys where the console reads the keyboard, as at a text login | a restart in less than 4 seconds. The kernel hands Ctrl+Alt+Del to systemd there, the held keys repeat, and systemd forces a restart after more than seven in two seconds. The base has always done that |
 
-A first run was wrong, and we keep what it taught: with the console reading the keyboard, a short press already restarts the PC, because then the kernel hands Ctrl+Alt+Del to systemd. On a text login that has always been so.
+The first two runs were wrong, and we keep what they taught: the console read the keyboard in all or in some of their starts, so that a restart there was systemd's and not that of the three keys. Now every start says after four seconds that the PC still runs.
+
+**While a program forbids a shutdown** the first press does nothing at all. The kernel starts `/sbin/reboot` and does not wait for its answer (`UMH_WAIT_EXEC` in `kernel/reboot.c`), and systemd 262 refuses root as well. `sysrq.c` keeps the request, so the next press of the three keys, even a short one, restarts the PC
+at once. We had first written that the kernel restarts the PC at once there; the first run in a whole PC and a second review showed that it does not.

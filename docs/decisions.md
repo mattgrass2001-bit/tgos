@@ -7407,10 +7407,10 @@ does (2026-12-22)**
 - **Context:** when a graphics card does not come back, or KWin is stuck, the PC works on and shows nothing. The desktop keeps the power button for its question about leaving, which nobody can see. Holding the button cuts the power, which can cost what programs
   have not saved, and the disk's last writes. The base leaves none of the kernel's emergency keys that restart a PC (`kernel.sysrq = 16`), and Ctrl+Alt+Del does not reach the kernel while a desktop runs.
 - **Decision:** `tgos-restart-keys.service` gives the kernel its own key combination (`sysrq.reset_seq`, made for tablets and phones, `drivers/tty/sysrq.c`): the left Ctrl, the left Alt and Delete, held for five seconds. The kernel then starts `/sbin/reboot`, so systemd closes
-  everything in order. The same keys once more, while that hangs, restart the PC at once.
+  everything in order. The same keys once more, also for a moment only, restart the PC at once and save nothing: that is for a shutdown that hangs.
   1. **These keys** because people know them for this purpose, and because nobody holds them for five seconds in a game. A short press stays the desktop's question about leaving. A fourth key ends the count.
   2. **Early** (`sysinit.target`), so that it also works at the login and in a start that hangs behind a dark screen.
-  3. **Written once.** Once a key has been pressed, the kernel adds the keys of a second write to the first ones and then waits for six ([draft for the kernel](upstream/graphics-hangs.md)). Keys that are set already, by the owner's own kernel option, stay.
+  3. **Written once.** Once a key has been pressed, the kernel adds the keys of a second write to the first ones and then waits for six ([draft for the kernel](upstream/graphics-hangs.md)). Keys that a kernel option has set already stay.
   4. `kernel.sysrq` stays as the base has it. No other emergency key is allowed by this.
 - **Rejected alternatives and why:**
   1. The kernel's options (`sysrq.reset_seq=`) on the command line. Protected Gaming Mode judges that line, and each change of it costs players the disk's unlocking through the TPM (KI-233).
@@ -7418,7 +7418,11 @@ does (2026-12-22)**
   3. `kernel.sysrq = 176` or 244 (Alt+SysRq+S, U, B). It restarts without closing anything, needs a key that many small keyboards lack, and allows more than a restart.
   4. The power button. The board cuts the power after about four seconds, before systemd's long press of five. Taking the button from the desktop would end its question about leaving.
 - **Consequences:**
-  - Any program that forbids a shutdown (systemd's lock "shutdown", as during an update of firmware) makes `/sbin/reboot` refuse, and the kernel then restarts the PC at once, without closing anything. The pages for players say: not during an update of the BIOS or of a device.
+  - While a program forbids a shutdown (systemd's lock "shutdown", as during an update of firmware), systemd refuses the kernel's `/sbin/reboot`, and the kernel does not look at the answer: holding the keys does nothing. But it has noted the request, so the next press of the three keys on that keyboard, however short and
+    however much later, restarts the PC at once and saves nothing. The pages for players say: not during an update of the BIOS or of a device.
+  - Where the console reads the keyboard (a text login, or after the desktop's session has ended), holding the keys restarts the PC within about a second. The base does that without this change: the held keys repeat, and systemd forces a restart when Ctrl+Alt+Del comes more than seven times in two seconds.
+    Programs are told to end, but services do not stop in order.
+  - After Ctrl+Alt+PrtSc with Ctrl let go first, the kernel has counted wrongly until the next start or until the keyboard is plugged in again: the three keys do nothing any more, or, if no other key came in between, Ctrl and Alt alone are enough. That is a fault of the kernel ([draft](upstream/graphics-hangs.md)). This desktop does not use Ctrl+Alt+PrtSc.
   - A child or a cat can restart the PC with three keys and five seconds. So can a program that may make up key presses (`/dev/uinput`); the person who is logged in may restart the PC anyway.
   - It does not help when the kernel itself stands still ([KI-300](known-issues.md)), with the right Ctrl or Alt, and with a keyboard that a program has taken for itself ([KI-339](known-issues.md)).
   - The verdict, the kernel's command line and the measured boot do not change.
@@ -7432,18 +7436,18 @@ does (2026-12-22)**
 - **Context:** `tgos why` did not know of such a stop. A game that lost the card was "a crash" or "TGOS does not know". KWin's own message is hidden while a game fills the screen, does not name the game, and on Intel and NVIDIA does not come at all. Whoever had to switch the PC off was never told anything.
 - **Decision:** `src/tgos/graphics.py` knows the lines with which amdgpu, i915, xe and NVIDIA's driver say that the card stopped, that it came back, or that it did not.
   1. **During the game:** `tgos-game-watch.service` listens to the kernel's log while a game from Steam or Epic's launcher runs. Ten seconds after such a line, if the game has not ended, one message appears over the game: what happened, and to close the game with Alt and F4, or to restart the PC. It goes away after a minute.
-     It is the only message of TGOS's that may cover a game: its picture stands still then.
-  2. **After the game:** the stop is the reason that `tgos why` names if it came in the last three minutes of the game (in the last minute for a longer game that ended without an error), and if the kernel did not name only a program that is no game (a browser, the desktop). It goes before
+     Only the messages about the card, this one and the one at the login, may cover a game: its picture stands still then.
+  2. **After the game:** the stop is the reason that `tgos why` names if it came in the last three minutes of the game (in the last minute for a longer game that ended without an error), and if the kernel did not name only a program that is no game (a browser or a video program; the desktop's own programs count, because a game's picture goes through them). It goes before
      "crash" and before "stopped from outside", because a game that stands still is ended with Steam's Stop button. What an anti-cheat wrote down, and a missing part of it, go before it.
-  3. **At the next login,** once: if the card had stopped in the last ten minutes before the PC was restarted or the desktop ended, and in the last day.
+  3. **At the next login,** once: if the card had stopped in the last ten minutes before the PC was restarted or the desktop ended, and in the last day. Not for a stop that the driver repaired and that touched only a browser or a video, nor for an error in one program's work.
   4. **The words say what is known:** the driver restarted the card or a part of it, could not restart it, or wrote no line that says how it ended. What caused it is not known, and the message says so. The program that the kernel names is "the program whose work it stopped", with the sentence that this is no proof of a
-     fault in it: a restart of the whole card names whoever waited.
+     fault in it: a restart of the whole card names whoever waited. NVIDIA's driver writes only that it ended a program's work, so TGOS says no more than that.
   5. **Only the kernel's own records** count (`_TRANSPORT=kernel`), which no program of a player can write, and only a line that begins with a driver and a card's address. As in [D-256](#d-256) no process is opened. The program's name in the kernel's line is a program's own word: it is cut, cleaned and quoted.
   6. **Reading the kernel's log needs an administrator** (group `wheel`), like the first account of a TGOS PC. For any other account the report says that the log could not be read.
 - **Rejected alternatives and why:**
-  1. The kernel's event `WEDGED`, with a udev rule. It comes only from amdgpu for a card that was repaired, never for one that was not, and never from NVIDIA.
+  1. The kernel's event `WEDGED`, with a udev rule. amdgpu sends it only for a card that was repaired, i915 and xe only for one that was given up, and NVIDIA never.
   2. A setting that shows KWin's message over games. It does not name the game, and says "was reset" for a small and for a large restart alike.
-  3. A message at once. A restart of the whole card takes up to six seconds as a rule, and a message that is sent to a desktop in that moment is lost.
+  3. A message at once. A restart of the whole card mostly took up to seven seconds in public reports, and a message that is sent to a desktop in that moment is lost.
 - **Consequences:** while a game runs, one `journalctl` waits for new lines. Limits: [KI-338](known-issues.md).
 - **Evidence:** E-580, E-582, [record](../evidence/fixes/graphics-hangs/README.md), `tests/test_graphics.py`, `tests/test_why_game.py`.
 

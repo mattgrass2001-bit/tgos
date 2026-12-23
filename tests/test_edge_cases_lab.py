@@ -286,7 +286,7 @@ class DeadScreen:
             return 0, "Game X closed after 45 seconds: the graphics card had stopped answering" if self.told else "Game X closed\nThe graphics card did not stop answering before the end, by the kernel's log."
         elif "kwin_wayland" in command:
             return 0, "Tsl" if self.frozen else "Ssl"
-        elif command == ec.LEAVE:
+        elif ec.LEAVE in command:
             return 0, self.leave
         elif "journalctl -b -1" in command:
             return 0, "Reached target reboot.target - System Reboot." if self.ordered else ""

@@ -45,7 +45,7 @@ def test_the_unit_and_the_build():
     lines = set(text.splitlines())
     assert {"DefaultDependencies=no", "Before=sysinit.target", "Type=oneshot", "RemainAfterExit=yes", f"ConditionPathExists={PARAMETERS}/reset_seq", f"ReadWritePaths={PARAMETERS}"} <= lines
     build = (REPO / "image/build/build.sh").read_text()
-    assert "ln -sfn ../tgos-restart-keys.service /usr/lib/systemd/system/sysinit.target.wants/tgos-restart-keys.service" in build and "CONFIG_MAGIC_SYSRQ=y" in build
+    assert re.search(r"^ln -sfn \.\./tgos-restart-keys\.service /usr/lib/systemd/system/sysinit\.target\.wants/tgos-restart-keys\.service$", build, re.M) and re.search(r"^grep -qxF CONFIG_MAGIC_SYSRQ=y ", build, re.M)
     others = [p for p in (REPO / "image").rglob("*") if p.is_file() and p != UNIT and b"module/sysrq" in p.read_bytes()]
     assert not others                                            # one writer
 

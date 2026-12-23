@@ -27,6 +27,10 @@
 
 The change was not built and not tried. TGOS does not need it: its unit writes the keys once ([D-290](../decisions.md#d-290)).
 
+**In the same file, without a patch yet: the count goes wrong after Alt+SysRq.** `sysrq_detect_reset_sequence()` runs only while no SysRq combination is active, also when `kernel.sysrq` allows none of them. With Ctrl, Alt and Delete as the keys: Ctrl, Alt and PrtSc down, then Ctrl up before Alt. The release of Ctrl is not
+counted, so `reset_seq_cnt` stays one too high. If Ctrl and Alt are then held for the time that is set, the PC restarts without Delete; after any other key `reset_canceled` is set, and is cleared only when the count reaches 0, which it no longer does, so the keys are dead until the next start. A second review saw both, twice (VIRTUAL,
+Linux 7.3.9 in QEMU, its log is not kept here). A repair would count the keys anew from `key_down` when the SysRq mode ends.
+
 ## 2. amdgpu: two places that can leave a repaired or a broken card unusable
 
 **For:** [drm/amd](https://gitlab.freedesktop.org/drm/amd/-/issues), read by a person: its site asks automated readers to stay away. Read in 7.3.9, **not seen on a card**; without a card and a log of it these are questions, not reports.
@@ -39,7 +43,7 @@ The change was not built and not tried. TGOS does not need it: its unit writes t
 
 **For:** a person who writes to KDE in their own words; KWin takes no text and no request from an AI. Facts only.
 
-- `src/gpumanager.cpp` of 6.8.4 shows "Graphics card … was reset" and has a note to add the program's name "once we can get that information". The kernel's event has had it for a while: `PID=` and `TASK=` stand beside `WEDGED=` (`drivers/gpu/drm/drm_drv.c`, `drm_dev_wedged_event()`), and amdgpu fills both. `TASK` is the name of a thread, cut to 15 characters.
+- `src/core/gpumanager.cpp` of 6.8.4 shows "Graphics card … was reset" and has a note to add the program's name "once we can get that information". The kernel's event has had it for a while: `PID=` and `TASK=` stand beside `WEDGED=` (`drivers/gpu/drm/drm_drv.c`, `drm_dev_wedged_event()`), and amdgpu fills both. `TASK` is the name of a thread, cut to 15 characters.
 - While a program fills the screen, Plasma keeps the message back (Do Not Disturb), and does not show it later. That is the moment for which it is made.
 
 ## 4. Bazzite: `80-gpu-reset.rules` cannot match

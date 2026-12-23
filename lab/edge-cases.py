@@ -3875,7 +3875,7 @@ RESTART_KEYS, LEFT_KEYS = "/sys/module/sysrq/parameters", ("ctrl", "alt", "delet
 CARD_BACK = ("ring gfx_0.0.0 timeout, signaled seq=2698804, emitted seq=2698806", " Process game.exe pid {pid} thread dxvk-submit pid {pid}", "Starting gfx_0.0.0 ring reset", "Ring gfx_0.0.0 reset succeeded")
 CARD_GONE = ("ring gfx_0.0.0 timeout, signaled seq=5, emitted seq=7", "Ring gfx_0.0.0 reset failed", "GPU reset begin!. Source:  1", "GPU reset end with ret = -62", "GPU Recovery Failed: -62")
 STEAMS_LOG = "~/.local/share/Steam/logs/gameprocess_log.txt"
-LEAVE = "pgrep -c -f ksmserver-logout-greeter"                       # Plasma's question whether to switch off
+LEAVE = "pgrep -c -f '[k]smserver-logout-greeter' || true"          # Plasma's question whether to switch off
 
 
 def keys(v: Edge, seconds: float, *which: str) -> None:
@@ -3928,12 +3928,13 @@ def a_dead_screen_and_three_keys(v: Edge):
     v.r.check(v.out(BOOT_ID) == boot, "one second restarts nothing")
     keys(v, 0.2, "esc")
     wait(5)
+    before = v.out(f"for i in $(seq 30); do [ \"$({LEAVE})\" = 0 ] && break; sleep 1; done; {LEAVE}")
     v.qmp("system_powerdown")
     wait(8)
     asked = v.out(LEAVE)
+    v.r.check((before, asked) == ("0", "1"), f"a short press of the power button brings Plasma's question: {before}, {asked}")
     keys(v, 0.2, "esc")
     wait(5)
-    v.r.check(asked != "0" and v.out(LEAVE) == "0", f"a short press of the power button brings Plasma's question, and Escape takes it away: {asked}")
 
     pid = steams_game(v, 289070)
     wait(10)

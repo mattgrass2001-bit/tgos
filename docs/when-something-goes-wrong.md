@@ -51,8 +51,9 @@ that otherwise runs is not noticed, so do not wait for this.
 
 ## "The PC hangs or the screen stays black" (no update before)
 
-1. Hold the left **Ctrl**, the left **Alt** and the **Del** key down together for five seconds. Then wait two minutes. The PC closes everything and restarts, also when
-   the screen shows nothing. If nothing happens, do it once more: then the PC restarts at once. This needs a version after 0.1.10. **[UNTESTED]** on a real PC.
+1. Hold the left **Ctrl**, the left **Alt** and the **Del** key (not the one on the number pad) down together for five seconds, once. Then wait two minutes. The PC should close
+   everything and restart, also when the screen shows nothing. If an update was waiting or running, give it up to ten minutes.
+   If nothing happens, press the three keys once more: then the PC restarts at once, and what is not saved is lost. This needs a version after 0.1.10. **[UNTESTED]** on a real PC.
    Do not do it while a firmware update (BIOS) is running.
 2. If that does not help, hold the power button until the PC is off, then switch it on.
 3. If it hangs again at the next start: in the boot menu, pick the line ending in `General (developer) mode`. You have to choose it again at every start.
@@ -65,13 +66,14 @@ More, including a screen that stays dark after the monitor was off: [Recovery](i
 The graphics card hung, and the system restarted it. That can happen on any PC once in a while, and usually costs only the game.
 The notice needs a version after 0.1.10. **[UNTESTED]** on a real PC.
 
-1. Close the game with **Alt** and **F4**, and start it again. Do the same with Steam if it stands still or is gone.
+1. Close the game with **Alt** and **F4**, and start it again. If it does not close, press **Stop** in Steam, or say yes if the system asks whether to end it.
+   Do the same with Steam if it stands still or is gone.
 2. If the picture does not come back, or the notice says so, restart the PC. With a black screen, use the three keys of the
    [section above](#the-pc-hangs-or-the-screen-stays-black-no-update-before).
 3. If it happens again and again, undo any overclock or undervolt of the graphics card and any memory profile (XMP or EXPO). In the game, try it without ray tracing
    and without frame generation. If it began with an update, go back a version ([above](#a-game-or-something-else-stopped-working-after-an-update)).
 
-The page **Problems** of the TGOS Security Dashboard keeps a report about each time, with the driver's own words.
+The page **Problems** of the TGOS Security Dashboard keeps the report of each such notice, with the driver's own words. Not every stop gives one.
 
 ## "The PC crashed: a screen with an error text, or it restarted while I played"
 
