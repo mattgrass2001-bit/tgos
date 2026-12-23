@@ -48,7 +48,7 @@ SCENARIOS = {
     "paused":   ((0.000, 0.000, 0.500, 0.020), (0.008, 0.006, 0.010, 0.016), 0.00, 0.05, (250, 0.005, 0), dict(busy=0, web=(0.060, 0.120, 0.150), web_more=(0.150, 40))),
     # a game just below the bound of a larger PC (64 %, so --mem 12288 or more), and a browser, idle programs and a desktop that need nearly half as much again. Nothing runs away: does the browser suffer for the game?
     "full":     ((0.150, 0.300, 0.190, 0.030), (0.030, 0.020, 0.030, 0.016), 0.00, 0.10, (250, 0.005, 0), dict(web=(0.040, 0.080, 0.080), web_more=(0.060, 20))),
-    # only the first seconds in which the kernel takes memory back, with a large game: does it end a program although nearly all of the swap is free? Many short rounds, --parallel 4 --mem 3072 --seconds 8
+    # only the first seconds in which the kernel takes memory back, with a large game: does it end a program although nearly all of the swap is free? Many short rounds, --seconds 14; not with less memory than 8 GB, where it never happened
     "first":    ((0.150, 0.250, 0.100, 0.050), (0.008, 0.004, 0.010, 0.010), 0.00, 0.12, (250, 0.34, 0)),
     # nothing runs away here: everything together needs a fifth more than the memory, and it fits with the swap. Nobody may be killed.
     "tight":    ((0.150, 0.250, 0.100, 0.050), (0.008, 0.004, 0.010, 0.010), 0.00, 0.35, (250, 0.30, 0)),

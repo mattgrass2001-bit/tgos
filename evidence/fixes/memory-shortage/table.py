@@ -16,7 +16,7 @@ def three(runs: list, key: str) -> str:
     return f"{min(v):g} / {statistics.median(v):g} / {max(v):g}" if v else "none"
 
 
-print("| Scenario and setting | Rounds | Longest frame of the game, ms | The game lost, s | Of the game in the swap, MiB at most | Longest frame of the desktop, ms | Ended by the kernel |\n|---|---|---|---|---|---|---|")
+print("| Scenario and setting | Rounds | Longest frame of the game, ms | The game lost, s | Of the game in the swap, MiB at most | Longest frame of the desktop, ms | Of the browser's video, ms | Ended by the kernel |\n|---|---|---|---|---|---|---|---|")
 for name, every in rows.items():
     if not sys.argv[2:] or name in sys.argv[2:]:
         runs = [d for d in every if d.get("complete", True)]
@@ -24,5 +24,5 @@ for name, every in rows.items():
         # The first runs name the program, "frames", and only the missing numbers say that it was the game's.
         ended = ["**the game**" if k == "game" or k == "frames" and "game_lost_s" not in d else k for d in runs for k in d["killed"]]
         rounds = f"{len(runs)}{f' (and {len(every) - len(runs)} that shows nothing)' if len(runs) < len(every) else ''}{f', {len(silent)} without numbers' if silent else ''}"
-        print(f"| `{name}` | {rounds} | {three(runs, 'game_longest_ms')} | {three(runs, 'game_lost_s')} | {max((d['game_swapped_mib'] for d in runs), default='')} | {three(runs, 'desk_longest_ms')} | "
+        print(f"| `{name}` | {rounds} | {three(runs, 'game_longest_ms')} | {three(runs, 'game_lost_s')} | {max((d['game_swapped_mib'] for d in runs), default='')} | {three(runs, 'desk_longest_ms')} | {three(runs, 'browser_longest_ms').replace('none', '')} | "
               f"{', '.join(f'{k} {ended.count(k)}×' for k in sorted(set(ended))) or 'nobody'} |")
