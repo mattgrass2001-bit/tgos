@@ -48,3 +48,5 @@ An agent that did not write the change read it, NetworkManager's source of the s
 - **`firewall-cmd --reload` gave the network the usual zone again**, because NetworkManager hands out the zones that it knows. The script tells NetworkManager now, and the VM case reloads the firewall.
 - The usual zone holds during the whole wait for an address, not "a moment". The text above says so.
 - Three planted faults went unnoticed (another card than `wlan0`, the language of `nmcli`'s words, the zone in the message). The tests notice them now, and so for the new line.
+
+Later the whole test suite found what the review had not: `build.sh` would have installed the script without the right to run, and NetworkManager passes over such a script. It gives `dispatcher.d` that right now, and step 6g stops a build without it.

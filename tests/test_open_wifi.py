@@ -89,5 +89,14 @@ def test_a_base_with_another_firewall_stops_the_build(tmp_path, lost):
             (tmp_path / name).write_text(text)
         elif name.endswith(".conf"):
             (tmp_path / name).write_text("DefaultZone=public\n")
-    done = subprocess.run(["bash", "-euo", "pipefail", "-c", re.sub(r"(?<=[ >])/(?=etc/|usr/)", f"{tmp_path}/", step)], capture_output=True, text=True, timeout=20)
+    script = tmp_path / "usr/lib/NetworkManager/dispatcher.d/pre-up.d/90-tgos-open-wifi"
+    script.parent.mkdir(parents=True)
+    script.write_text("#!/usr/bin/bash\n")
+    script.chmod(0o755)
+    run = lambda: subprocess.run(["bash", "-euo", "pipefail", "-c", re.sub(r"(?<=[ >])/(?=etc/|usr/)", f"{tmp_path}/", step)], capture_output=True, text=True, timeout=20)
+    done = run()
     assert (done.returncode, "D-262" in done.stderr) == ((1, True) if lost else (0, False))
+    if not lost:
+        script.chmod(0o644)                                                         # as build.sh installed it before E-389's last repair: NetworkManager passes over it
+        done = run()
+        assert done.returncode == 1 and "not executable" in done.stderr

@@ -68,6 +68,7 @@ python3 -m compileall -q -j0 --invalidation-mode checked-hash /usr/lib/tgos/src
   case "$f" in
     ./usr/bin/*|./usr/libexec/*) mode=0755 ;;
     ./usr/lib/greenboot/green.d/*) mode=0755 ;;
+    ./usr/lib/NetworkManager/dispatcher.d/*) mode=0755 ;;       # NetworkManager passes over a script that is not executable
     ./usr/lib/tuned/profiles/*/script.sh) mode=0755 ;;          # TuneD starts it as a program
     *) mode=0644 ;;
   esac
@@ -161,6 +162,7 @@ fi
 # --- 6g. a Wi-Fi network without a password gets the firewall's zone "public" (KI-310, D-262): pre-up.d/90-tgos-open-wifi needs this usual zone, this other zone, and NetworkManager's dispatcher ---
 grep -qx "DefaultZone=FedoraWorkstation" /etc/firewalld/firewalld.conf && [[ -e /usr/lib/firewalld/zones/public.xml && -e /etc/systemd/system/dbus-org.freedesktop.nm-dispatcher.service ]] ||
   { echo "the base's firewall or NetworkManager's dispatcher has changed: read them for D-262" >&2; exit 1; }
+[[ -x /usr/lib/NetworkManager/dispatcher.d/pre-up.d/90-tgos-open-wifi ]] || { echo "90-tgos-open-wifi is not executable, so NetworkManager would pass over it" >&2; exit 1; }
 
 # --- 7. packaging hooks: every packaging/*/install.sh (e.g. the security dashboard) ---------------------------
 shopt -s nullglob
