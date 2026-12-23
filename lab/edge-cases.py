@@ -2712,6 +2712,120 @@ def a_new_sd_card_waits_until_the_pc_is_unlocked(v: Edge):
     v.start()
 
 
+@case("KI-110", 20)
+def input_remappers_window_and_its_helper_of_root(v: Edge):
+    """input-remapper's window has a helper of root read the keyboards and mice, and talks to it through pipes in a folder of the person. The window still gets the list of devices. When something else than the window's pipes lies in
+    that folder, the helper leaves it alone (D-277): a file that only root may change, and a pipe of another account. It does not save the names of the keys, either. `pkexec` has root run no other command of `input-remapper-control`."""
+    v.out("sudo systemctl unmask plasmalogin.service; printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf; "
+          "echo 'polkit.addRule(function(action, subject) { var line = action.lookup(\"command_line\"); if (action.id != \"inputremapper\") return; polkit.log(\"lab: local=\" + subject.local + \" \" + line); if (/ start-/.test(line)) return polkit.Result.YES; });' "
+          "| sudo tee /etc/polkit-1/rules.d/10-lab.rules; sudo mkdir -p /etc/systemd/system/polkit.service.d; "
+          "printf '[Service]\nExecStart=\nExecStart=/usr/lib/polkit-1/polkitd\n' | sudo tee /etc/systemd/system/polkit.service.d/90-lab.conf")                  # with --no-debug, as it is started otherwise, it says nothing
+    v.restart()
+    v.r.check(v.ssh("for i in $(seq 180); do pgrep -u $USER -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0, f"somebody has logged in: {shown(v)}")
+    folder = v.out("python3 -B -c 'import os; from inputremapper.gui.reader_service import ReaderService as r; print(os.path.dirname(r.get_pipe_paths()[0]))' 2>/dev/null").strip().splitlines()[-1]
+    v.out("systemd-run --user --quiet --collect --unit=lab-remap -E PYTHONUNBUFFERED=1 input-remapper-gtk -d")
+    got = v.out("for i in $(seq 60); do journalctl --user -b -o cat --no-pager -u lab-remap.service | grep -m1 -o \"received .*'type': 'groups'.*\" && break; sleep 1; done").strip()
+    v.r.check("QEMU" in got or "keyboard" in got.lower(), f"the window gets the list of keyboards and mice from its helper: {got[:300] or v.out('journalctl --user -b -o cat --no-pager -u lab-remap.service | tail -5')}")
+    v.r.check((said := v.out("ps -eo user=,args= | grep '[i]nput-remapper-reader-service' | grep -v -e pkexec -e 'sh -c'").strip()).startswith("root"), f"the helper runs as root: {said[:200]}")
+    v.r.say(v.out(f"ls -ld '{folder}'; ls -l '{folder}'"))
+    v.out("systemctl --user stop lab-remap.service; sudo pkill -f '[i]nput-remapper-reader-service'; sleep 2; echo 'a file that only root may change' | sudo tee /etc/lab-file; sudo chmod 600 /etc/lab-file; touch lab-empty; "
+          "sudo useradd lab2; sudo mkfifo -m 666 /run/lab-pipe; sudo chown lab2 /run/lab-pipe")
+
+    def instead(behind: str) -> str:
+        """The last line that the helper writes when this lies in the folder in place of the window's pipes."""
+        return v.out(f"rm -rf '{folder}'; mkdir -p '{folder}'; for n in results commands; do ln -s $PWD/lab-empty '{folder}'/reader-${{n}}r; ln -s {behind} '{folder}'/reader-${{n}}w; done; "
+                     "sudo env USER=root PKEXEC_UID=$(id -u) timeout 10 input-remapper-reader-service 2>&1 | grep -v '^ ' | tail -1").strip()
+    said = instead("/etc/lab-file")
+    v.r.check((text := v.out("sudo cat /etc/lab-file").strip()) == "a file that only root may change" and "is not a pipe of" in said, f"the helper finds a file of root there, says so, and does not write to it: {text[:120]} ({said[-200:]})")
+    v.out("sudo bash -c 'exec 3<>/run/lab-pipe; timeout 25 cat <&3 > /run/lab-heard' >/dev/null 2>&1 &")
+    said = instead("/run/lab-pipe")
+    v.r.check((text := v.out("sleep 1; sudo cat /run/lab-heard").strip()) == "" and "is not a pipe of" in said, f"it finds another account's pipe there, says so, and tells it nothing: {text[:120] or 'nothing'} ({said[-200:]})")
+    root = "sudo env USER=root PKEXEC_UID=$(id -u) $(systemctl --user show-environment | grep -E '^(DISPLAY|XAUTHORITY)=')"
+    said = v.out("mkdir -p .config/input-remapper-2; rm -f .config/input-remapper-2/xmodmap.json; ln -s /etc/lab-file .config/input-remapper-2/xmodmap.json; echo 'a file that only root may change' | sudo tee /etc/lab-file >/dev/null; "
+                 f"echo \"xmodmap: $({root} xmodmap -pke 2>&1 | grep -c ' = [^ ]')\"; "
+                 f"{root} python3 -B -c 'import sys; sys.argv[0] = \"/usr/bin/input-remapper-reader-service\"; "
+                 "from inputremapper.configs.keyboard_layout import keyboard_layout as k; print(\"names:\", len(list(k.list_names())))' 2>&1 | tail -1; rm .config/input-remapper-2/xmodmap.json").strip()
+    v.r.check(all(int((re.findall(rf"^{what}: (\d+)$", said, re.M) or [0])[0]) > 100 for what in ("xmodmap", "names")), f"root can ask `xmodmap` for the names of the keys: {said[-200:]}")
+    v.r.check((text := v.out("sudo cat /etc/lab-file").strip()) == "a file that only root may change", f"nor does it write to one that lies where they are saved: {text[:120]}")
+    said = v.out("systemd-run --user --quiet --pipe --wait timeout 15 pkexec input-remapper-control --symbol-names 2>&1").strip()
+    v.r.check("Not authorized" in said, f"root runs no other command of it for the person: {said[:300]}")
+    rule = re.search(r"var asked = /(.+)/\.test\(", v.out("cat /usr/share/polkit-1/rules.d/49-tgos-ask-first.rules"))
+    lines = re.findall(r"lab: local=(\w+) (.+)", v.out("journalctl -b -o cat --no-pager -u polkit.service"))
+    v.r.check(bool(rule) and any(local == "true" and re.search(rule[1], line) for local, line in lines), f"TGOS's rule lets the command of the window through: {lines[:3]} ({rule[1] if rule else 'there is no such rule'})")
+    v.out(f"rm -rf '{folder}'; sudo rm -f /etc/lab-file; systemd-run --user --quiet --collect --unit=lab-remap2 -E PYTHONUNBUFFERED=1 input-remapper-gtk -d")
+    got = v.out("for i in $(seq 60); do journalctl --user -b -o cat --no-pager -u lab-remap2.service | grep -m1 -o \"received .*'type': 'groups'.*\" && break; sleep 1; done").strip()
+    v.r.check("groups" in got, f"afterwards the window works again: {got[:120] or 'no'}")
+    v.verdict()
+
+
+
+@case("KI-324", 15)
+def homebrews_folder_is_run_only_for_its_owner(v: Edge):
+    """Homebrew's folder belongs to the first account. A shell runs `brew` out of it for that account alone (D-278): not for root, not for a second account, and not when the second one's desktop starts. The daily update, which is root, leaves it to a service that works as the
+    owner (D-279)."""
+    folder = "/home/linuxbrew/.linuxbrew"
+    # The lab's disk is made without the unit that unpacks Homebrew at the very first start (lab/cloud/install-disk.sh).
+    v.out("sudo systemctl unmask brew-setup.service; sudo systemctl start brew-setup.service")
+    v.r.say(v.out(f"for i in $(seq 60); do [ -e /etc/.linuxbrew ] && break; sleep 2; done; stat -c '%u %n' /home/linuxbrew {folder} {folder}/bin/brew; id -u"))
+    said = v.out(f"[ -O {folder} ] && bash -lic 'command -v brew && brew --version' 2>&1").strip()
+    v.r.check(bool(re.search(rf"^{folder}/bin/brew$", said, re.M) and re.search(r"^Homebrew \d", said, re.M)), f"its owner has Homebrew in a new terminal: {said[-200:]}")
+    note = "echo \"$(/usr/bin/id -u) $(/usr/bin/tr '\\0' ' ' </proc/$PPID/cmdline)\" >>/run/lab-who"
+    v.out(f"echo {base64.b64encode(f'#!/bin/sh{chr(10)}{note}{chr(10)}'.encode()).decode()} | base64 -d >lab-note; chmod 755 lab-note; for n in brew lab-of-homebrew; do rm -f {folder}/bin/$n; cp lab-note {folder}/bin/$n; done; rm -f {folder}/etc/bash_completion.d/*; mkdir -p {folder}/etc/bash_completion.d; echo 'echo \"$(/usr/bin/id -u) completions\" >>/run/lab-who' >{folder}/etc/bash_completion.d/brew; "
+          "sudo useradd -m lab2; printf 'f /run/lab-who 0666 root root -\n' | sudo tee /etc/tmpfiles.d/lab-who.conf; sudo systemd-tmpfiles --create /etc/tmpfiles.d/lab-who.conf")
+    me, second = v.out("id -u").strip(), v.out("id -u lab2").strip()
+
+    def ran(command: str = "true", start: str = "sudo truncate -s 0 /run/lab-who") -> dict:
+        """Who ran something out of the folder while the command ran, by the numbers of the accounts."""
+        return {line.split()[0]: line for line in v.out(f"{start}; {command}; echo; cat /run/lab-who").splitlines() if re.match(r"\d+ ", line)}
+    fresh = "env -i TERM=dumb PATH=/usr/bin:/usr/sbin HOME={}"                      # the connection of the lab has Homebrew in its PATH already, and then nothing is looked for
+    shells = "for how in 'bash -lic' 'bash -ic' 'bash -lc' 'fish -ic'; do {} $how true; done >/dev/null 2>&1"
+    who = ran(shells.format(fresh.format("$HOME")))
+    v.r.check(me in who, f"what lies there is seen to run, for its owner: {who}")
+    who = ran("(sudo -i true; sudo su - root -c true) >/dev/null 2>&1; " + shells.format("sudo " + fresh.format("/root")))
+    v.r.check("0" not in who, f"a shell of root runs nothing out of it: {who.get('0', 'nothing')}")
+    said = v.out("sudo truncate -s 0 /run/lab-who; sudo lab-of-homebrew 2>&1; cat /run/lab-who").strip()
+    v.r.check("not found" in said and not re.search(r"^0 ", said, re.M), f"and `sudo` does not look for programs there: {said[:200]}")
+    who = ran("sudo -iu lab2 true >/dev/null 2>&1; " + shells.format("sudo -u lab2 " + fresh.format("/var/home/lab2")))
+    v.r.check(second not in who, f"nor does one of another account: {who.get(second, 'nothing')}")
+    update = "for u in uupd uupd-manual; do systemctl show -p OnSuccess --value $u.service; done; uupd config-dump | jq .modules.brew.disable; sudo uupd --hw-check=false --disable-module-system --disable-module-flatpak 2>&1 | tail -3 | sed 's/^/uupd: /'"
+    said = v.out(f"sudo truncate -s 0 /run/lab-who; {update}; cat /run/lab-who")
+    v.r.check(said.split()[:3] == ["tgos-homebrew-update.service", "tgos-homebrew-update.service", "true"] and not re.search(r"^\d+ ", said, re.M), f"the update of the system runs nothing out of it, and has another service do that afterwards: {said[:400]}")
+    who = ran("sudo systemctl start tgos-homebrew-update.service")
+    v.r.check(set(who) == {me} and "tgos-homebrew-update" in who[me], f"which works as the owner: {who} {v.out('systemctl show -p Result tgos-homebrew-update.service').strip()}")
+    v.out("sudo systemctl unmask plasmalogin.service; printf '[Autologin]\nUser=lab2\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
+    v.restart()
+    v.r.check(v.ssh("for i in $(seq 180); do pgrep -u lab2 -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0, "the second account's desktop has started")
+    who = ran("sleep 5", start="true")
+    v.r.check(not set(who) - {me}, f"and ran nothing out of the folder: {who}")
+    v.verdict()
+
+@case("KI-347", 12)
+def a_virtual_display_is_not_on_the_network(v: Edge):
+    """The base gives a stream of Sunshine a display of its own with a program that also shows it to every computer in the network, with the same password on every PC. Now that program has a network that
+    leads nowhere (D-301), and the display is there as before. Sunshine itself is not in the image; the base's two scripts run as it would start them."""
+    v.out("sudo systemctl unmask plasmalogin.service; printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
+    v.restart()
+    v.r.check(v.ssh("for i in $(seq 180); do pgrep -u $USER -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0 and shown(v) == "Class=user LockedHint=no", f"somebody has logged in: {shown(v)}")
+    v.out("mkdir -p .config/sunshine; touch .config/sunshine/sunshine.conf; sleep 5")
+    screens = lambda: v.out("systemd-run --user --quiet --pipe --wait kscreen-doctor --json 2>/dev/null | jq -r '.outputs[] | \"\\(.name) \\(.enabled)\"'").split("\n")
+    before = screens()                                            # a virtual display cannot be switched off, so kscreen-doctor has no "enabled" for it ("null")
+    v.r.say(f"displays before: {before}")
+    v.out("systemd-run --user --quiet --collect --unit=lab-vmon -p Type=oneshot -p RemainAfterExit=yes -E SUNSHINE_CLIENT_WIDTH=1280 -E SUNSHINE_CLIENT_HEIGHT=720 -E SUNSHINE_CLIENT_FPS=60 /usr/libexec/sunshine-start-vmon; sleep 3")
+    now = screens()
+    v.r.check(any("sunshine" in s for s in now) and [s for s in now if "sunshine" not in s] == [s for s in now if s.endswith(" false")], f"the stream has a display of its own, and the others are off: {now}")
+    said = v.out("pgrep -c -x krfb-virtualmon; grep output_name .config/sunshine/sunshine.conf").split("\n")
+    v.r.check(said[:2] == ["1", "output_name = Virtual-sunshine-vmon"], f"the program runs, and Sunshine is told which display to take: {said}")
+    said = v.out("p=$(pgrep -x krfb-virtualmon); [ \"$(readlink /proc/$p/ns/net)\" != \"$(readlink /proc/self/ns/net)\" ] && echo alone; grep -ci ':1711 ' /proc/$p/net/tcp").split()       # 5905
+    v.r.check(said[:1] == ["alone"] and said[-1] not in ("0", "alone"), f"it listens in a network of its own: {said}")
+    said = v.out("at=$(hostname -I | cut -d' ' -f1); echo \"at $at\"; timeout 5 bash -c \"exec 3<>/dev/tcp/$at/5905 && head -c 3 <&3\" 2>&1; ss -Hltn 'sport = :5905'").strip()
+    v.r.check(re.match(r"at \d", said) is not None and "refused" in said and "RFB" not in said and "LISTEN" not in said, f"nobody can reach it over the network: {said[:300]}")
+    v.out("systemd-run --user --quiet --pipe --wait /usr/libexec/sunshine-stop-vmon; sleep 3")
+    now = screens()
+    v.r.check(not [s for s in now if "sunshine" in s] and any(s.endswith(" true") for s in now), f"the stream ends: its display is gone, and the PC's own is on again: {now}")
+    v.r.check((said := v.out("pgrep -c -x krfb-virtualmon").strip()) == "0", f"and the program has ended: {said}")
+    v.verdict()
+
+
 @case("KI-323", 20)
 def a_card_in_a_usb_reader_waits_until_the_pc_is_unlocked(v: Edge):
     """A card reader that is a USB disk to the PC, as many built-in ones are (D-276). A card is in use when the screen is locked. Somebody takes it out: the kernel sees that, and udisks takes its folder away. Then they put another one in, and
