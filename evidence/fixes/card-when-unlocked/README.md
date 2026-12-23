@@ -51,7 +51,7 @@ ready before the login, and now comes after it. A program that starts with the s
 |---|---|---|
 | The program waits at a locked screen, at the login screen, with nobody there, with no answer or a late one, and when only Plasma's lock screen says that the PC is locked; it ends when the screen is open or the card is gone | UNIT, with stand-ins for `loginctl` and `pgrep` | `tests/test_card_wait.py` |
 | The build's step changes the base's own script by this one line, and stops at any change to the five files, at another file that starts one of the scripts and at another rule that names a mount | UNIT; and once on the unpacked base 45.20261221 | `tests/test_card_wait.py` |
-| @@SEEN550@@ | | |
+| A card that is in at the start is not mounted at the login screen, and is once somebody has logged in. A disk with games that is plugged in while the screen is locked is seen and not mounted, also when `logind` has started again and has forgotten the lock, and is mounted after the unlocking. A disk that is pulled out leaves no program waiting | VIRTUAL (developer build) | [17 of 17 checks](vm/this-build.txt). [The published 0.1.9](vm/published-0.1.9.txt) fails 4 of them: it mounts both at once |
 
 The VM case is `a-card-waits-until-the-pc-is-unlocked` in `lab/edge-cases.py`. Its SD card is QEMU's, its disk with games a USB disk that is plugged in and pulled out while the VM runs. No real card reader was tried **[UNTESTED]**.
 
