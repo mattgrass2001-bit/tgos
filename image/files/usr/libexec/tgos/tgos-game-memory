@@ -204,7 +204,8 @@ class Last:
         self.half: dict[Path, int] | None = None                                                                            # the size of each app when half of the swap was used
         self.looks: list[tuple[float, float, dict[Path, int]]] = []                                                         # every two seconds for ten seconds: when, what was left, and the size of each app
         self.files: dict[str, tuple[int, int, int]] = {}                                                                    # what mapped() said at the last look, and KDE's files
-        self.missed: dict[str, float] = {}                                                                                  # the files that the kernel has taken lately from each process of the games and from KDE
+        self.missing: dict[str, float] = {}                                                                                 # the files that the kernel has taken lately from each process of the games and from KDE
+        self.missed = 0.0                                                                                                   # and all that counts of them
         self.at, self.stolen = 0.0, 0                                                                                       # when that was counted, and all that the kernel had taken by then
         self.enough = 0.0                                                                                                   # when the limits were last enough, or the newest one was set
         self.capped: dict[Path, tuple[float, int, list[int]]] = {}                                                          # the apps with a limit: since when, how much each had grown, and the limit
@@ -228,29 +229,27 @@ class Last:
                 self.capped[app] = since, grown, values
 
     def use(self, apps: Path, played: list[Path], now: float) -> int:
-        """The files that are mapped into the memory of the played games and of KDE, as their own code is: when one of them is taken, the program stops until it has been read again. The largest process of a
-        game stands for all of it, because the others map the same files. What the kernel has just taken still counts, in `missed`: it does not take others first. The files that are needed come back when
-        they can, and the rest is forgotten. A file that the game has given back itself can be had: its address space is smaller then, by more than what went of its own memory, or the kernel has taken less. A process that has ended misses nothing.
-        The kernel's "active" files are not the ones in use: in a shortage it calls most of them inactive although they were read a second ago (E-561)."""
-        used, processes, lost = {"KDE": (of_the_desktop(apps.parent / "session.slice"), 0, 0)}, {}, {}
+        """The files that are mapped into the memory of the played games and of KDE, as their own code is: when one of them is taken, the program stops until it has been read again. One process stands for
+        all of a game, the one with the most, because the others map the same files. What the kernel has just taken still counts, in `missed`: it does not take others first. The files that are needed come back
+        when they can, and the rest is forgotten. A file that the game has given back itself can be had: its address space is smaller then, by more than what went of its own memory, or the kernel has taken less.
+        A process that has ended misses nothing. The kernel's "active" files are not the ones in use: in a shortage it calls most of them inactive although they were read a second ago (E-561)."""
+        groups = [{"KDE": (of_the_desktop(apps.parent / "session.slice"), 0, 0)}, *(found for game in played if (found := mapped(game)))]
         before, self.stolen = self.stolen, 4096 * numbers(PROC / "vmstat").get("pgsteal_file", 0)
-        for game in played:
-            if of_game := mapped(game):
-                processes |= of_game
-                largest = max(of_game, key=lambda pid: of_game[pid])
-                used[largest] = of_game[largest]
-        self.missed = {name: size * 0.5 ** ((now - self.at) / MISSED) for name, size in self.missed.items() if name in used or name in processes}
-        for name, now_has in used.items():
-            files, own, space = (then - n for then, n in zip(self.files.get(name, now_has), now_has))                       # what has gone of each
-            lost[name] = max(files - max(space - max(own, 0), 0), 0)
-            self.missed[name] = max(self.missed.get(name, 0) + min(files, 0), 0)
-        part = min((self.stolen - before) / max(sum(lost.values()), 1), 1)
-        for name, size in lost.items():
-            self.missed[name] += size * part
-        self.at, self.files = now, processes | used
-        return sum(files for files, _, _ in used.values())
+        fades, lost, missing = 0.5 ** ((now - self.at) / MISSED), {}, {}
+        for group in groups:
+            for name, now_has in group.items():
+                files, own, space = (then - n for then, n in zip(self.files.get(name, now_has), now_has))                   # what has gone of each
+                lost[name] = max(files - max(space - max(own, 0), 0), 0)
+                missing[name] = max(self.missing.get(name, 0) * fades + min(files, 0), 0)
+        part = min((self.stolen - before) / max(sum(max(lost[name] for name in group) for group in groups), 1), 1)
+        self.missing = {name: size + lost[name] * part for name, size in missing.items()}
+        self.at, self.files = now, {name: has for group in groups for name, has in group.items()}
+        most = [max(group, key=lambda name: self.files[name][0] + self.missing[name]) for group in groups]
+        self.missed = sum(self.missing[name] for name in most)
+        return sum(self.files[name][0] for name in most)
 
     def look(self, apps: Path, played: list[Path]) -> None:
+        self.capped = {app: limit for app, limit in self.capped.items() if app.exists()}                                    # one that was ended is not the first any more. Before the numbers: they are still those of the shortage when it ends now
         m, now = {name: size * 1024 for name, size in numbers(PROC / "meminfo").items()}, time.monotonic()
         free, swap, much = m["SwapFree"], m["SwapTotal"], m["MemTotal"] // 512
         if free * 2 > swap:
@@ -258,7 +257,7 @@ class Last:
         elif self.half is None:
             self.half = {app: needs(app) for app in others(apps)}
         if not played or free * 4 > swap:
-            self.files, self.missed = {}, {}
+            self.files, self.missing, self.missed = {}, {}, 0.0
             for app in list(self.capped):
                 self.lift(app, "the swap has room again" if played else "no game is played")
             return
@@ -269,8 +268,7 @@ class Last:
         taken = max(look[1] for look in self.looks) - rest
         if not due and not self.capped and taken < much // 4:                                                               # mostly this: nobody took much
             return
-        exactly = rest - min(self.use(apps, played, now), m["MemAvailable"]) - sum(self.missed.values())
-        self.capped = {app: limit for app, limit in self.capped.items() if app.exists()}                                    # one that was ended is not the first any more
+        exactly = rest - min(self.use(apps, played, now), m["MemAvailable"]) - self.missed
         if not self.capped or exactly >= -2 * much:
             self.enough = now
         left = max(int(exactly), much)                                                                                      # `much` when nothing is left
@@ -285,10 +283,10 @@ class Last:
         sizes = {app: needs(app) for app in others(apps) if app not in self.capped}
         grew = {app: size - min(look[2].get(app, 0) for look in self.looks) for app, size in sizes.items()}
         # Who fills the memory: the app that grows now and has grown since half of the swap was used. As long as something is left it also has to be the one that takes most of it, and at the end a quarter.
-        # A second app gets a limit when the first one has its own and the kernel goes on taking the files of the game: the first one may be ended at this moment, and then there is room.
+        # A second app gets a limit when the first one has its own and the kernel goes on taking the files of the game: the first one may be ended at this moment, and then there is room, which these numbers do not know yet.
         end = left <= 2 * much
         most = max((app for app in grew if not end or grew[app] > max(taken / 4, much / 16)), key=lambda app: grew[app] ** 2 * max(sizes[app] - self.half.get(app, 0), grew[app]), default=None)
-        if most and grew[most] > exactly and (end or grew[most] > taken / 2) and (not self.capped or now - self.enough >= NEXT) and read(most / "memory.max") == read(most / "memory.swap.max") == "max":
+        if most and grew[most] > exactly and (end or grew[most] > taken / 2) and (not self.capped or now - self.enough >= NEXT and all(app.exists() for app in self.capped)) and read(most / "memory.max") == read(most / "memory.swap.max") == "max":
             if values := cap(most, left - into_swap, into_swap):
                 self.capped[most], self.enough = (now, grew[most], values), now                                             # the next one waits until this one's limit has had its time, too
                 print(f"{most.name} has grown by {grew[most] // MIB} MiB in {now - self.looks[0][0]:.0f} s, and {left // MIB} MiB are left: it may take that and no more", flush=True)

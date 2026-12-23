@@ -338,7 +338,7 @@ NEW = "app-new-1.scope"
 
 
 def missed(swap):
-    return sum(swap.missed.values())
+    return swap.missed
 
 
 class Shortage:
@@ -455,14 +455,15 @@ def test_the_files_of_another_app_are_not_the_games(pc):
     assert s.ended == {} and s.files == 2 * GIB and s.swap.use(pc.apps, s.played, pc.clock) == pytest.approx(2 * GIB, abs=4096)    # nor those of a game that nobody plays
 
 
-def test_the_files_of_the_largest_process_stand_for_the_game(pc):
+def test_the_files_of_one_process_stand_for_the_game(pc):
     """The others map the same ones. A launcher that has ended, or a game that has just begun, gives nothing back and misses nothing."""
     swap, game = pc.m.Last(), [pc.apps / GAME]; pc.group(GAME, pids=(1, 2, 3))
     pc.maps(1, 300 * MIB, 1 * GIB); pc.maps(2, 200 * MIB, 1 * GIB)
     assert (swap.use(pc.apps, game, 1), missed(swap)) == (300 * MIB, 0)
     pc.maps(2, 900 * MIB, 4 * GIB); assert (swap.use(pc.apps, game, 2), missed(swap)) == (900 * MIB, 0)
     shutil.rmtree(pc.proc / "1"); assert (swap.use(pc.apps, game, 3), missed(swap)) == (900 * MIB, 0)
-    pc.maps(3, 300 * MIB, 1 * GIB); pc.maps(2, 100 * MIB, 4 * GIB); pc.takes(800 * MIB); assert swap.use(pc.apps, game, 4) == 300 * MIB and missed(swap) == 0   # another one is the largest: what the first has lost is not known to be needed
+    pc.maps(3, 300 * MIB, 1 * GIB); pc.maps(2, 100 * MIB, 4 * GIB); pc.takes(800 * MIB); swap.use(pc.apps, game, 4)
+    assert missed(swap) / MIB == pytest.approx(800, abs=1)                                                                         # another one has more files now, but the game has been using 900
 
 
 def test_what_two_processes_lose_counts_when_they_are_the_largest_in_turns(pc):
@@ -471,10 +472,45 @@ def test_what_two_processes_lose_counts_when_they_are_the_largest_in_turns(pc):
     for n in range(20):
         pc.maps(1 + n % 2, size * MIB, 6 * GIB); pc.maps(2 - n % 2, (size - 1) * MIB, 6 * GIB); swap.use(pc.apps, game, n * 0.01); size -= 50; pc.takes(50 * MIB)
     assert missed(swap) / MIB == pytest.approx(950, abs=40)
-    shutil.rmtree(pc.proc / "1"); swap.use(pc.apps, game, 0.21); assert missed(swap) / MIB == pytest.approx(500, abs=40)           # what the kernel took from a process that has ended nobody needs
+    shutil.rmtree(pc.proc / "1"); swap.use(pc.apps, game, 0.21); assert missed(swap) / MIB == pytest.approx(950, abs=40)           # the other one has lost the same files
     shutil.rmtree(pc.proc / "2"); swap.use(pc.apps, game, 0.22); assert missed(swap) == 0
     pc.maps(1, 100 * MIB, 8 * GIB); pc.takes(2000 * MIB); swap.use(pc.apps, game, 0.23); assert missed(swap) == 0
     pc.maps(2, 400 * MIB, 8 * GIB); pc.takes(2000 * MIB); swap.use(pc.apps, game, 0.24); assert missed(swap) == 0
+
+
+@pytest.mark.parametrize("back", [0, 40], ids=["the launcher does nothing", "the launcher reads its files again"])
+def test_what_a_launcher_has_lost_does_not_count_beside_the_game(pc, back):
+    """The launcher has the most files, and the kernel takes 400 of its 500 MiB. Then the game itself begins and maps 1.5 GiB (review of the last repairs)."""
+    swap, game = pc.m.Last(), [pc.apps / GAME]; pc.group(GAME, pids=(1, 2)); pc.maps(1, 500 * MIB, 2 * GIB); pc.maps(2, 50 * MIB, 6 * GIB); swap.use(pc.apps, game, 1)
+    pc.maps(1, 100 * MIB, 2 * GIB); pc.takes(400 * MIB); swap.use(pc.apps, game, 1.25); assert missed(swap) / MIB == pytest.approx(400, abs=1)
+    for n in range(1, 16):
+        pc.maps(2, 100 * n * MIB, 6 * GIB); pc.maps(1, min(100 + back * n, 500) * MIB, 2 * GIB); files = swap.use(pc.apps, game, 1.25 + n / 4)
+    assert (files, missed(swap)) == (1500 * MIB, 0)
+
+
+def test_files_that_have_come_back_are_not_missed_by_another_process(pc):
+    """Two processes with the same files have the most in turns while the kernel takes 950 MiB, and then all of them come back."""
+    swap, game = pc.m.Last(), [pc.apps / GAME]; pc.group(GAME, pids=(1, 2)); size = 2000
+    for n in range(42):
+        first = 1 + n % 2 if n < 20 else 1; pc.maps(first, size * MIB, 6 * GIB); pc.maps(3 - first, (size - 1) * MIB, 6 * GIB); swap.use(pc.apps, game, n / 4)
+        if n < 19: size -= 50; pc.takes(50 * MIB)
+        elif n == 19: assert missed(swap) / MIB == pytest.approx(950, abs=30)
+        else: size = min(size + 50, 2000)
+    assert missed(swap) < 2 * MIB
+
+
+@pytest.mark.parametrize("rate", [80, 150, 200, 300, 500])
+def test_the_first_app_is_ended_while_the_program_looks(pc, rate):
+    """Its memory is free then, but the numbers were read before that. The next app must not get the smallest limit from them (review of the last repairs)."""
+    s = Shortage(pc, total=8, swap_free=0.3, spare=0.1, hog=80); assert s.until_a_limit(HOG); s.grows[HOG], s.grows[BROWSER] = 0, rate * MIB; real, done = s.swap.use, []
+    def use(*asked):
+        files = real(*asked)
+        if not done and s.taken > 40 * MIB:
+            done.append(s.limit(BROWSER)); s.left += s.sizes.pop(HOG) / 4; pc.gone(HOG)
+        return files
+    s.swap.use = use
+    while not done: s.step(); assert not s.ended
+    s.steps(8); assert BROWSER not in s.ended
 
 
 def test_the_files_of_two_games_and_of_kde_add_up(pc):
