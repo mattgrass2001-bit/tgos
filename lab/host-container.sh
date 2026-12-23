@@ -19,7 +19,7 @@
 #     runs, unless LAB_DURING_GAME=1; `run bash`, vm-stop.sh and vm-ssh.sh always work.
 # Root in this container is root on the PC all the same (it has every capability): this is protection against accidents, not against hostile software.
 set -euo pipefail
-NAME=tgos-lab; IMAGE=localhost/tgos-lab:45
+NAME=${LAB_NAME:-tgos-lab}; IMAGE=localhost/tgos-lab:45      # another name for a second lab beside the first one, with a DIR of its own
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 die() { echo "error: $*" >&2; exit 1; }
 [[ $EUID -eq 0 || "${1:-}" == memory || -n "${LAB_TRY_WITHOUT_ROOT:-}" ]] || die "run this with sudo"
@@ -30,7 +30,7 @@ limit="${LAB_MEMORY:-$most}"
 case "$limit" in *[gG]) limit=$(( ${limit%?} * 1024 )) ;; *[mM]) limit=${limit%?} ;; esac
 [[ "$limit" =~ ^[0-9]+$ ]] && (( limit >= 2048 && limit < total )) || die "LAB_MEMORY is a number of MiB from 2048 to less than the PC's $total, not '${LAB_MEMORY:-$most}'"
 have=$(podman inspect --format '{{.HostConfig.Memory}}' "$NAME" 2>/dev/null || true)      # the lab exists: its own limit counts, whatever LAB_MEMORY says now
-if [[ "$have" =~ ^[1-9][0-9]*$ ]]; then have=$(( have / 1048576 )); else have=$(pc_lab_mib); fi       # without root podman does not see it
+if [[ "$have" =~ ^[1-9][0-9]*$ ]]; then have=$(( have / 1048576 )); else have=$(pc_lab_mib "$NAME"); fi       # without root podman does not see it
 if [[ -n "$have" ]]; then
   (( have <= limit )) || echo "note: the lab that exists may use $have MiB, not $limit: 'stop' and 'start' give it the new limit" >&2
   limit=$have
@@ -39,10 +39,10 @@ reserve="${LAB_MEM_RESERVE_MB:-$(( total - limit + ${LAB_BUILD_MB:-1024} ))}"
 no_game() { [[ "${LAB_DURING_GAME:-0}" == 1 || -z "$(pc_games)" ]] || die "a game runs on this PC. The lab waits until it has ended (LAB_DURING_GAME=1 to start all the same)"; }
 room_for() {  # beside the commands of tools/capped.sh that run now
   local busy; busy=$(pc_commands_mib)
-  (( busy == 0 || $1 + busy <= 8192 )) || die "commands of ours may use $busy MiB of this PC now (tools/capped.sh): with $1 more it would be over 8192. Wait until they have ended"
+  (( busy == 0 || $1 + busy <= ${LAB_ROOM_MB:-8192} )) || die "commands of ours may use $busy MiB of this PC now (tools/capped.sh): with $1 more it would be over ${LAB_ROOM_MB:-8192}. Wait until they have ended"
 }
 case "${1:-}" in
-  build) no_game; [[ -z "$(pc_lab_mib)" ]] || die "the lab runs: 'stop' it first, both together would use too much memory"
+  build) no_game; [[ -z "$(pc_lab_mib "$NAME")" ]] || die "the lab runs: 'stop' it first, both together would use too much memory"
     room_for 4096; podman build --memory 4g --memory-swap 4g -t "$IMAGE" "$REPO/lab/host-container" ;;
   start)
     no_game; room_for "$limit"
