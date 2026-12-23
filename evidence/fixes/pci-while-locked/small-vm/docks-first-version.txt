@@ -1,0 +1,45 @@
+kernel 7.3.9-ogc1.1.fc45.x86_64
+HOST: device_add {"driver": "nvme", "id": "in6.7", "bus": "rp6", "addr": "0.7", "serial": "67"}
+HOST: device_add {"driver": "nvme", "id": "in6.6", "bus": "rp6", "addr": "0.6", "serial": "66"}
+HOST: device_add {"driver": "e1000e", "id": "in6.5", "bus": "rp6", "addr": "0.5", "romfile": ""}
+HOST: device_add {"driver": "e1000e", "id": "in6.4", "bus": "rp6", "addr": "0.4", "romfile": ""}
+HOST: device_add {"driver": "e1000e", "id": "in6.3", "bus": "rp6", "addr": "0.3", "romfile": ""}
+HOST: device_add {"driver": "e1000e", "id": "in6.2", "bus": "rp6", "addr": "0.2", "romfile": ""}
+HOST: device_add {"driver": "e1000e", "id": "in6.1", "bus": "rp6", "addr": "0.1", "romfile": ""}
+HOST: device_add {"driver": "qemu-xhci", "id": "in6.0", "bus": "rp6", "addr": "0.0", "multifunction": true}
+PASS screen open: every device in a dock works | nvme: 2, e1000e: 5, xhci_hcd: 1 | behind USB controllers: nothing 
+New devices wait until the PC is unlocked
+HOST: device_del {"id": "in6.0"}
+PASS locked: the dock is pulled out |  | behind USB controllers: nothing 
+HOST: device_add {"driver": "nvme", "id": "in6.7", "bus": "rp6", "addr": "0.7", "serial": "67"}
+HOST: device_add {"driver": "nvme", "id": "in6.6", "bus": "rp6", "addr": "0.6", "serial": "66"}
+HOST: device_add {"driver": "e1000e", "id": "in6.5", "bus": "rp6", "addr": "0.5", "romfile": ""}
+HOST: device_add {"driver": "e1000e", "id": "in6.4", "bus": "rp6", "addr": "0.4", "romfile": ""}
+HOST: device_add {"driver": "e1000e", "id": "in6.3", "bus": "rp6", "addr": "0.3", "romfile": ""}
+HOST: device_add {"driver": "e1000e", "id": "in6.2", "bus": "rp6", "addr": "0.2", "romfile": ""}
+HOST: device_add {"driver": "e1000e", "id": "in6.1", "bus": "rp6", "addr": "0.1", "romfile": ""}
+HOST: device_add {"driver": "qemu-xhci", "id": "in6.0", "bus": "rp6", "addr": "0.0", "multifunction": true}
+HOST: device_add {"driver": "usb-storage", "id": "d1", "bus": "in6.0.0", "drive": "d1"}
+2-1:1.0 (kind 08, 46f4:0001) waits until the PC is unlocked
+PASS locked: it comes back, and every device in it works. A USB disk that is new at it waits | nvme: 2, e1000e: 5, xhci_hcd: 1 | behind USB controllers: - 
+FAILED the kernel had no driver for that disk, not for a moment either
+HOST: device_add {"driver": "nvme", "id": "in5.7", "bus": "rp5", "addr": "0.7", "serial": "57"}
+HOST: device_add {"driver": "nvme", "id": "in5.6", "bus": "rp5", "addr": "0.6", "serial": "56"}
+HOST: device_add {"driver": "e1000e", "id": "in5.5", "bus": "rp5", "addr": "0.5", "romfile": ""}
+HOST: device_add {"driver": "e1000e", "id": "in5.4", "bus": "rp5", "addr": "0.4", "romfile": ""}
+HOST: device_add {"driver": "e1000e", "id": "in5.3", "bus": "rp5", "addr": "0.3", "romfile": ""}
+HOST: device_add {"driver": "e1000e", "id": "in5.2", "bus": "rp5", "addr": "0.2", "romfile": ""}
+HOST: device_add {"driver": "e1000e", "id": "in5.1", "bus": "rp5", "addr": "0.1", "romfile": ""}
+HOST: device_add {"driver": "qemu-xhci", "id": "in5.0", "bus": "rp5", "addr": "0.0", "multifunction": true}
+HOST: device_add {"driver": "usb-storage", "id": "d2", "bus": "in5.0.0", "drive": "d2"}
+4-1:1.0 (kind 08, 46f4:0001) waits until the PC is unlocked
+PASS locked: of a new dock only the USB controller works. The disk at it waits | -: 7, nvme: 2, e1000e: 5, xhci_hcd: 2 | behind USB controllers: - - 
+FAILED the kernel had no driver for that disk, not for a moment either
+2-1:1.0 (kind 08, 46f4:0001) waits until the PC is unlocked
+4-1:1.0 (kind 08, 46f4:0001) waits until the PC is unlocked
+FAILED locked: every slot is taken out and found again, with what is in it: what works and what waits is as before | -: 13, nvme: 2, e1000e: 5, xhci_hcd: 2, pcieport: -6 | behind USB controllers: - - 
+FAILED and the kernel had no driver for the disks
+get their drivers now: 0000:05:00.0 0000:05:00.1 0000:05:00.2 0000:05:00.3 0000:05:00.4 0000:05:00.5 0000:05:00.6 0000:05:00.7
+The PC is unlocked: new devices work at once
+FAILED unlocked: everything works | e1000e: 10, -: 6, nvme: 4, xhci_hcd: 2, pcieport: -6 | behind USB controllers: usb-storage usb-storage 
+checks failed: 5

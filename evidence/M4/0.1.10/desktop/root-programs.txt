@@ -1,0 +1,1 @@
+root-programs: 36 programs run with more rights than the person who starts them (14 with file capabilities), and all of them were read

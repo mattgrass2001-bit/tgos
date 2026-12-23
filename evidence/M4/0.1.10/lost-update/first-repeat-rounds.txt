@@ -1,0 +1,60 @@
+an-ordinary-restart-right-after-the-first-update: cases 1.7. VIRTUAL. 2026-12-23 04:15:11Z, seed 1797998020, 46cb4c90d4bf770c5160c0bc6c566c4f1fe9751e
+400.90
+before the restart: +older | *0.1.10
+[  120.449936] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[  400.729927] tgos-verity-migrate[1878]: tgos-verity-migrate: fs-verity switched on for 173447 objects without the sysroot lock (0 had it, 18846 skipped, 0 left without)
++++ FAILED: round 1: the restart took 10 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (4 of 2)
+395.01
+before the restart: +older | *0.1.10
+[  120.436758] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[  387.781739] tgos-verity-migrate[1884]: tgos-verity-migrate: fs-verity switched on for 173447 objects without the sysroot lock (0 had it, 18846 skipped, 0 left without)
++++ FAILED: round 2: the restart took 10 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (4 of 2)
+383.09
+before the restart: +older | *0.1.10
+[  120.629671] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ FAILED: round 3: the restart took 10 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (4 of 2)
+377.30
+before the restart: +older | *0.1.10
+[  120.059810] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ FAILED: round 4: the restart took 10 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (4 of 2)
+379.53
+before the restart: +older | *0.1.10
+[  120.648910] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ FAILED: round 5: the restart took 10 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (4 of 2)
+382.96
+before the restart: +older | *0.1.10
+[  120.954836] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ FAILED: round 6: the restart took 10 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (4 of 2)
+376.09
+before the restart: +older | *0.1.10
+[  120.408871] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ FAILED: round 7: the restart took 10 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (4 of 2)
+377.84
+before the restart: +older | *0.1.10
+[  120.422070] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ FAILED: round 8: the restart took 9 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (4 of 2)
+386.78
+before the restart: +older | *0.1.10
+[  120.481643] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ FAILED: round 9: the restart took 10 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (4 of 2)
+385.78
+before the restart: +older | *0.1.10
+[  120.193977] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ FAILED: round 10: the restart took 10 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (4 of 2)
+387.24
+before the restart: +older | *0.1.10
+[  120.447064] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ FAILED: round 11: the restart took 10 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (4 of 2)
+394.77
+before the restart: +older | *0.1.10
+[  120.542999] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ FAILED: round 12: the restart took 10 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (4 of 2)
+384.41
+before the restart: +older | *0.1.10
+[  120.281450] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ FAILED: round 13: the restart took 10 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (4 of 2)
+383.51
+before the restart: +older | *0.1.10
+[  120.294127] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ FAILED: round 14: the restart took 10 s; the update runs (*older | 0.1.10), the file from before is there (kept), the shutdown's journal is whole (4 of 2)
+RESULT: FAIL (0 checks passed, 14 failed)
