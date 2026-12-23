@@ -623,14 +623,17 @@ the project forbids.
 ### 8.1 The structural gap: no hypervisor-enforced kernel integrity on bare-metal Linux
 
 This is the one gap TGOS **cannot** close and must be honest about
-([research/R3 §5.2](../research/R3-windows-platform-security-and-maa.md), as of 2026-12-01):
+([research/R3 §5.2](../research/R3-windows-platform-security-and-maa.md), [survey](../evidence/kernel-layer/survey.md), as of 2026-12-23):
 
-- Mainline (7.4-rc5) has **no HVCI/VBS equivalent** for a self-hosting bare-metal kernel.
+- Mainline (7.4) has **no HVCI/VBS equivalent** for a self-hosting bare-metal kernel.
 - **Heki** (Hypervisor-Enforced Kernel Integrity) stalled at RFC v3 (2024), not merged.
-- **LVBS for Hyper-V guests** (Microsoft, RFC 2026-09-01) and **VBS/VSM on KVM "VM planes"** (RFC 2026-08) are
-  both **guest-only** and unmerged.
-- Conclusion: an HVCI-like guarantee would need TGOS to boot as a guest of a small, measured hypervisor it
-  cannot modify. **No upstream path exists; TGOS plans nothing on it for 2027.**
+- **LVBS for Hyper-V guests** (Microsoft, RFC 2026-09-01) and **VBS/VSM on KVM "VM planes"** (RFCs since 2026-08) are
+  **guest-only** and unmerged, and what is public of them does not seal a Linux guest's kernel today.
+- **pKVM for x86** runs under a bare-metal Linux, but it is out of tree, for Intel only, and leaves the host kernel's code writable.
+- Conclusion: an HVCI-like guarantee would need TGOS to boot on top of a small, measured hypervisor it
+  cannot modify. **No upstream path exists; TGOS waits for one and plans nothing on it for 2027**
+  ([D-285](decisions.md#d-285)). A trial in VMs shows what a simple layer stops and what it does not
+  ([record](../evidence/kernel-layer/README.md)).
 
 Consequence for the three-way split: a title whose anti-cheat *requires* HVCI (e.g. Riot Vanguard's Memory
 Integrity requirement, [research/R3 §1](../research/R3-windows-platform-security-and-maa.md)) is blocked on Linux

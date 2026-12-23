@@ -188,6 +188,11 @@ the steps from there are in [HANDOFF-release-0.1.10.md](../HANDOFF-release-0.1.1
 fixes of 7.3.10. If it has the repair for AMD's built-in graphics too (`8125240b6d69`, [KI-280](known-issues.md)), so much the better. Look for it before the tag of 0.1.10, and each week after it: Bazzite's `build.py` names its kernel, and the kernel's change log names the change.
 Done when such a base is pinned by the steps of task 9, or 0.1.10 already stands on one.
 
+### 11. A protected layer under the kernel: wait, and look again
+
+Not for 1.0. Linux has nothing like Windows' memory integrity on a normal PC, and TGOS waits for upstream instead of building it ([D-285](decisions.md#d-285); the trial in VMs: [record](../evidence/kernel-layer/README.md)). Look again every few months, first in April 2027, whether one of the three
+events of D-285 has happened. `kvm.git`'s `next` is the first place: the no-write and no-execute attributes for guest pages (branch `kvm-memprot-v4` in December 2026) and VM planes. Done when one has happened and a new record says what follows, or when the question is dropped.
+
 ## What version 1.0 needs
 
 The owner set a list of about 145 edge cases and ten release criteria on 2026-12-22: 1.0 is not released before they are met. The list, the
