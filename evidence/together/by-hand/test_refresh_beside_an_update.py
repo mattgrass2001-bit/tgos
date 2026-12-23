@@ -98,7 +98,7 @@ def test_a_refresh_leaves_a_loaded_update_alone_also_when_it_is_cancelled_or_sto
 @needs_systemd
 def test_even_a_check_that_went_wrong_could_not_write_grubs_memory(pc):
     """The sandbox of the unit itself. In place of the helper runs a program of root that tries to write what GRUB reads at the next start, the groups of the users, and the snapshot. Only the last is possible.
-    (/run, where the loaded update lies, is another matter, and its repair is on its way.)"""
+    (/run, where the loaded update lies: tests/test_image_runtime.py, KI-415.)"""
     loaded = update(pc)
     pc.instead(STATUS, f"for f in {own.GRUBENV} /boot/grub2/new /etc/group /etc/tgos-new /usr/new /var/new /run/tgos/snapshot; do (echo x >$f) 2>/dev/null && echo $f >>/run/tgos/written; done; true\n")
     assert pc.run(*TRIGGER).returncode == 0

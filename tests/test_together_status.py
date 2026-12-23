@@ -157,7 +157,7 @@ def desktop(pc, tmp_path, monkeypatch):  # noqa: F811
 @pytest.mark.parametrize("first, then", [("protected", "general"), ("general", "protected")], ids=["to General mode", "to Protected Gaming Mode"])
 def test_what_the_desktop_brings_back_is_never_shown_as_the_state_of_the_new_mode(pc, verifier, desktop, first, then):  # noqa: F811
     """The desktop opens the window again and runs the login notice again, and even the snapshot of the start before lies in /run once more, as if something had kept it. Each mode is shown by its own check and its own
-    attestation; the other one's attestation stays, as history that names its mode. (With no snapshot at all the window has a fault of its own: evidence/together/README.md.)"""
+    attestation; the other one's attestation stays, as history that names its mode. (With no snapshot at all: tests/test_status_over_time.py, KI-414.)"""
     def attested_in(mode) -> bool:
         m = desktop.window()
         a = m.attestation
