@@ -2570,6 +2570,41 @@ def input_remappers_window_and_its_helper_of_root(v: Edge):
     v.verdict()
 
 
+
+@case("KI-324", 15)
+def homebrews_folder_is_run_only_for_its_owner(v: Edge):
+    """Homebrew's folder belongs to the first account. A shell runs `brew` out of it for that account alone (D-278): not for root, not for a second account, not at the login screen and not when the second one's desktop starts."""
+    folder = "/home/linuxbrew/.linuxbrew"
+    v.r.say(v.out(f"for i in $(seq 60); do [ -e /etc/.linuxbrew ] && break; sleep 2; done; stat -c '%u %n' /home/linuxbrew {folder} {folder}/bin/brew; id -u"))
+    v.r.check((said := v.out(f"[ -O {folder} ] && bash -lic 'command -v brew && brew --version' 2>&1 | tail -3").strip()).startswith(folder) and "Homebrew" in said, f"its owner has Homebrew in a new terminal: {said[:200]}")
+    note = "echo \"$(/usr/bin/id -u) $(/usr/bin/tr '\\0' ' ' </proc/$PPID/cmdline)\" >>/run/lab-who"
+    v.out(f"echo {base64.b64encode(f'#!/bin/sh{chr(10)}{note}{chr(10)}'.encode()).decode()} | base64 -d >lab-note; chmod 755 lab-note; for n in brew lab-of-homebrew; do rm -f {folder}/bin/$n; cp lab-note {folder}/bin/$n; done; "
+          "sudo useradd -m lab2; printf 'f /run/lab-who 0666 root root -\n' | sudo tee /etc/tmpfiles.d/lab-who.conf; sudo systemd-tmpfiles --create /etc/tmpfiles.d/lab-who.conf")
+    me, second = v.out("id -u").strip(), v.out("id -u lab2").strip()
+
+    def ran(command: str = "true", start: str = "sudo truncate -s 0 /run/lab-who") -> dict:
+        """Who ran something out of the folder while the command ran, by the numbers of the accounts."""
+        return {line.split()[0]: line for line in v.out(f"{start}; {command}; echo; cat /run/lab-who").splitlines() if re.match(r"\d+ ", line)}
+    who = ran("bash -lic true >/dev/null 2>&1")
+    v.r.check(me in who, f"what lies there is seen to run, for its owner: {who}")
+    who = ran("(sudo -i true; sudo bash -lic true; sudo bash -ic true; sudo su - root -c true; sudo fish -ic true) >/dev/null 2>&1")
+    v.r.check("0" not in who, f"a shell of root runs nothing out of it: {who.get('0', 'nothing')}")
+    said = v.out("sudo truncate -s 0 /run/lab-who; sudo lab-of-homebrew 2>&1; cat /run/lab-who").strip()
+    v.r.check("not found" in said and not re.search(r"^0 ", said, re.M), f"and `sudo` does not look for programs there: {said[:200]}")
+    who = ran("(sudo -iu lab2 true; sudo -iu lab2 bash -lic true; sudo -iu lab2 bash -ic true; sudo -iu lab2 fish -ic true) >/dev/null 2>&1")
+    v.r.check(second not in who, f"nor does one of another account: {who.get(second, 'nothing')}")
+    v.out("sudo systemctl unmask plasmalogin.service")
+    v.restart()
+    v.r.check(v.ssh("for i in $(seq 120); do loginctl list-sessions --no-legend | grep -q greeter && exit 0; sleep 1; done; exit 1")[0] == 0, "the login screen is there")
+    who = ran("sleep 5", start="true")
+    v.r.check(not set(who) - {me}, f"no other account ran it until the login screen: {who}")
+    v.out("printf '[Autologin]\nUser=lab2\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
+    v.restart()
+    v.r.check(v.ssh("for i in $(seq 180); do pgrep -u lab2 -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0, "the second account's desktop has started")
+    who = ran("sleep 5", start="true")
+    v.r.check(not set(who) - {me}, f"and ran nothing out of the folder: {who}")
+    v.verdict()
+
 @case("KI-323", 20)
 def a_card_in_a_usb_reader_waits_until_the_pc_is_unlocked(v: Edge):
     """A card reader that is a USB disk to the PC, as many built-in ones are (D-276). A card is in use when the screen is locked. Somebody takes it out: the kernel sees that, and udisks takes its folder away. Then they put another one in, and
