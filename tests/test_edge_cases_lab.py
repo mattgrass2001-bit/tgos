@@ -421,7 +421,8 @@ class Dry(ec.Edge):
             return 0, str(int(self.removed and self.had_service == ("removed again" in command)))
         if "/tmp/lab-tries" in command:
             return 0, "3\n1" if self.asks and self.lock_is_met else "1\n1"
-        if command.endswith("|Stopped target basic.target'"):
+        if "|Stopped target basic.target'" in command:
+            assert self.counted_once(command.split(" | ", 1)[1])
             return 0, self.shutdown_lines or self.lines
         if command == "cat ~/tgos-lab-kept":
             return 0, "kept" if self.keeps else ""
@@ -448,6 +449,12 @@ class Dry(ec.Edge):
             if command.startswith(ask):
                 return 0, str(answer)
         return (3 if "tgos status" in command else 0), "1"
+
+    @staticmethod
+    def counted_once(pipe):
+        """A journal can hold a line of systemd twice, and 14 good restarts looked like bad ones for that."""
+        lines = "Stopped ostree-finalize-staged.service - OSTree Finalize.\nStopped target basic.target - Basic System.\n" * 2
+        return subprocess.run(["bash", "-c", pipe], input=lines, capture_output=True, text=True).stdout.strip() == "2"
 
     clock, again, awake, efi_full = 0.0, "", True, False
     hung, at_the_shutdown, removes_it, shutdown_lines, keeps = False, False, True, "", True
