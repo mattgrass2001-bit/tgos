@@ -2,9 +2,9 @@
 # TGOS (D-115): measure the deployment that ostree-prepare-root mounted into PCR 11, between systemd's
 # enter-initrd and leave-initrd barriers. Once D-129's check has passed, the start's security state is measured first
 # (E-377, D-180, TGOS-MB-4; the verifier's check K-13 reads it):
-#   tgos-posture:v2;lockdown=<level>;lsm=<list>;sig_enforce=<Y|N>;kexec_load_disabled=<0|1>;iommus=<n>;
+#   tgos-posture:v3;lockdown=<level>;lsm=<list>;sig_enforce=<Y|N>;kexec_load_disabled=<0|1>;iommus=<n>;
 #                   groups=<type>:<n>,...;no_group=<class>:<n>,...;kernel=<release>;mem_encrypt=<0|1>;
-#                   identity=<device>+...,...                                             (one word, no line break)
+#                   identity=<device>+...,...;guard=<on|off>                              (one word, no line break)
 # lockdown and lsm from securityfs, sig_enforce from the module parameter, the kexec latch from /proc/sys, the IOMMUs in
 # /sys/class/iommu, how many IOMMU groups have each default domain type, and how many PCI devices without a group have
 # each class (base class and subclass, as the device reports it: on AMD the IOMMU's own function 0806 and the host bridge
@@ -13,6 +13,8 @@
 # sev), and the devices of each identity (passthrough) group, groups separated by `,` and a group's devices by `+`, each
 # <vendor>.<class>.<bridge>.<iommu>.<removable>.<driver>.<drm>: what IO-1 reads to recognise the GPU in an AMD APU, which
 # Linux 7.4's AMD IOMMU driver puts into an identity domain whatever amd_iommu=force_isolation says (identity_device()).
+# Version 3 (E-670, D-345, KI-385) adds guard: on when tgos-memory-guard, tried out just before, keeps a program of root
+# from the memory of one that it did not start, and lets nobody take it out again.
 # Each stays true for the start: lockdown only rises, the security modules are fixed at boot,
 # sig_enforce and kexec_load_disabled cannot be switched off,
 # and a group's type needs CAP_SYS_RAWIO to change, which D-129's lock (checked below) takes from every process. The
@@ -43,6 +45,7 @@
 set -u
 set -f                       # no pathname expansion of command-line words
 PCREXTEND=/usr/lib/systemd/systemd-pcrextend
+MEMORY_GUARD=/usr/libexec/tgos/tgos-memory-guard
 TPM2_TABLE=/sys/firmware/acpi/tables/TPM2
 GRACEFUL=--graceful
 [ -e "$TPM2_TABLE" ] && GRACEFUL=
@@ -187,7 +190,7 @@ gpu_pending() {
 
 posture_word() {
     local v lockdown='?' lsm='?' sig='?' kexec='?' iommus=0 groups='' no_group='' order='' d k n t c
-    local kernel='?' mem='?' identity='' members dev devices=0 over
+    local kernel='?' mem='?' identity='' members dev devices=0 over guard=off
     local -A count=() ungrouped=()
     if { v=$(< "$SYS/kernel/security/lockdown"); } 2> /dev/null; then
         case "$v" in
@@ -309,7 +312,8 @@ posture_word() {
     else
         identity=${identity:-none}
     fi
-    echo "tgos-posture:v2;lockdown=$lockdown;lsm=$lsm;sig_enforce=$sig;kexec_load_disabled=$kexec;iommus=$iommus;groups=$groups;no_group=$no_group;kernel=$kernel;mem_encrypt=$mem;identity=$identity"
+    "$MEMORY_GUARD" check > /dev/null && guard=on
+    echo "tgos-posture:v3;lockdown=$lockdown;lsm=$lsm;sig_enforce=$sig;kexec_load_disabled=$kexec;iommus=$iommus;groups=$groups;no_group=$no_group;kernel=$kernel;mem_encrypt=$mem;identity=$identity;guard=$guard"
 }
 
 IFS= read -r cmdline < /proc/cmdline || true
@@ -414,7 +418,7 @@ posture=$(posture_word)
 # A function that stopped early (an unset variable under set -u, say) gives an empty word, which pcrextend refuses: the
 # start would restart every time. Such a word is measured as unreadable instead, and K-13 says so (release thread's note).
 case "$posture" in
-    "tgos-posture:v2;"*) ;;
+    "tgos-posture:v3;"*) ;;
     *) posture="tgos-posture:unreadable" ;;
 esac
 echo "tgos-measure-deployment: measuring '$posture' into PCR 11${GRACEFUL:+ (no TPM 2.0 in the firmware: --graceful)}"

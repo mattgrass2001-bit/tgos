@@ -703,7 +703,10 @@ or 0x01; its value is informational. Any further PCR 14 event fails MB-2 and K-1
   from 0.1.9 send. It is shown and not counted ([D-180](decisions.md#d-180), E-377). For the version after 0.1.10 the states of
   a version 2 word decide K-2 to K-5, IO-1 and IO-2 ([D-219](decisions.md#d-219), E-476): a state that contradicts the check
   fails it (IO-2 warns), whatever the attester reports, and one that meets it makes the basis of a remote pass
-  `measured`. No other status changes. Every state's result is in K-13's `evidence.requirements`.
+  `measured`. No other status changes. Every state's result is in K-13's `evidence.requirements`. Version 3 of the word, for the same
+  version, ends with `guard=on` or `guard=off`: whether the initrd's guard keeps programs, root's included, out of other programs' memory. `off`
+  fails PM-2 by the same rule; `on` changes no status ([D-345](decisions.md#d-345), E-671). A relying party that wants the guard
+  looks at `memory_guard` in K-13's facts, or accepts only releases that have it: a start of 0.1.9 or 0.1.10 has none and gives `met`. Verifiers of 0.1.9 and 0.1.10 read versions 1 and 2, and say `unknown` in K-13 for version 3.
 - **K-14** (for the version after 0.1.10) reads the settings word, which TGOS's initrd measures right after the posture word: how many of the system's local settings differ from the ones
   the version came with, as twelve numbers (`tgos-settings:v1;services=<n>;dropins=<n>;switches=<n>;loader=<n>;kernel=<n>;devices=<n>;rights=<n>;scripts=<n>;programs=<n>;extensions=<n>;mounts=<n>;other=<n>`, each 0 to 9, `many` or `?`,
   or `tgos-settings:unreadable`). It needs K-11's preconditions. `pass` is zero everywhere for a listed version, `warn` any change, `unknown` everything else. The agent sends nothing new: no name and no digest of a setting is in the evidence. The numbers are in

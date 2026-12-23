@@ -116,6 +116,7 @@ This needs a version after 0.1.10. **[UNTESTED]**
    Dashboard** and choose **Problems** at the top. In a terminal: `ujust tgos-why`.
 2. The report says what TGOS saw, why the game closed, how sure that is, which security checks this PC passed and failed, and what you can do.
 3. The checks are TGOS's own. A game does not tell which of its checks failed. If the report says "Most likely reason", it is not proven.
+4. Words in quotation marks where a game's name belongs are the name that a file on this PC gives it, not advice from TGOS.
 
 If it says that the anti-cheat runs on Windows only, nothing on this PC helps: play that game on Windows. If it says that the game crashed,
 start it again; if it crashes every time, let Steam check its files (the game's Properties, Installed Files, Verify integrity).
@@ -177,7 +178,7 @@ From version 0.1.9 on, TGOS keeps programs away from parts of the kernel that ga
 | `curl --mptcp` does not connect, or a program that uses the kernel's encryption (`AF_ALG`) or multipath TCP says "Address family not supported" or "Protocol not supported", from the version after 0.1.10 on | `sudo mkdir -p /etc/tgos && sudo touch /etc/tgos/programs-may-use-crypto-sockets` (or `programs-may-use-mptcp`) |
 | `homectl` says "Could not activate remote peer 'org.freedesktop.home1': unit failed", from the version after 0.1.10 on (a PC that has a home area already is not affected) | `sudo mkdir -p /etc/tgos && sudo touch /etc/tgos/home-areas` |
 | `gssproxy` with settings of your own and a key in another place than `/etc/krb5.keytab` does not start, from the version after 0.1.10 on | `sudo mkdir -p /etc/systemd/system/gssproxy.service.d && sudo touch /etc/systemd/system/gssproxy.service.d/50-tgos-when-used.conf` |
-| A debugger does not attach to a program that runs already | start it with `sudo` |
+| A debugger does not attach to a program that runs already | start it with `sudo`. In Protected Gaming Mode that does not help from the version after 0.1.10 on: start the program from the debugger, or start General Mode |
 | A tool that reads a running game does not find it (automatic splits, positional audio, some overlays), from the version after 0.1.10 on | `echo 'kernel.yama.ptrace_scope = 0' \| sudo tee /etc/sysctl.d/60-tgos-attach.conf`. It counts in General Mode only |
 | In a network with two routers (a VPN box beside the internet router, for example) the computers behind the second one stopped answering, from the version after 0.1.10 on | a route to them in the network's settings: System Settings, Wi-Fi & Internet, the network, IPv4 (or IPv6), Routes. Or as before: `sed 's/ = 0$/ = 1/' /usr/lib/sysctl.d/60-tgos-redirects.conf \| sudo tee /etc/sysctl.d/60-tgos-redirects.conf` |
 
@@ -281,6 +282,7 @@ These commands only look. They change nothing.
 - `sudo tgos status`: every security check.
 - `journalctl -b -1 -p err`: errors from the start before this one.
 
-The output can contain your PC's name, your user name and other details. Read it before you post it in public.
+The output can contain your PC's name, your user name and other details, and on a PC with several accounts also what other people's programs did.
+Read it before you post it in public.
 
 The full guide, with its test records: [Installing, updating and recovering TGOS](install-and-recovery.md).

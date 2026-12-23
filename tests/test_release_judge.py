@@ -22,13 +22,18 @@ def text(name: str) -> str:
     return (FIX / name).read_text(encoding="utf-8")
 
 
+# step 1's record of 0.1.1 (lab/release-build.sh writes one since 0.1.2), with the digests that the fixtures name
+BUILT_0_1_1 = ("desktop:     localhost/tgos:0.1.1 id " + "1" * 64 + " registry sha256:881e1c32b792" + "0" * 52 + "\n"
+               "nvidia-open: localhost/tgos-nvidia:0.1.1 id " + "2" * 64 + " registry sha256:2cbf5d4d55aa" + "0" * 52 + "\n")
+
+
 def failed(j) -> list[str]:
     return [name for ok, name, _ in j.rows if not ok]
 
 
 def test_real_update_passes_and_wrong_versions_fail():
-    assert rj.judge_update(text("update-0.1.0-to-0.1.1.txt"), "0.1.0", "0.1.1").ok
-    assert not rj.judge_update(text("update-0.1.0-to-0.1.1.txt"), "0.1.1", "0.1.2").ok
+    assert rj.judge_update(text("update-0.1.0-to-0.1.1.txt"), "0.1.0", "0.1.1", BUILT_0_1_1).ok
+    assert not rj.judge_update(text("update-0.1.0-to-0.1.1.txt"), "0.1.1", "0.1.2", BUILT_0_1_1).ok
 
 
 @pytest.mark.parametrize("old,new,label", [
@@ -38,7 +43,7 @@ def test_real_update_passes_and_wrong_versions_fail():
     ("seal: ok", "seal: mismatch", "attestation"),
 ])
 def test_update_needs_an_authenticated_protected_met_attestation_after_every_boot(old, new, label):
-    j = rj.judge_update(text("update-0.1.0-to-0.1.1.txt").replace(old, new), "0.1.0", "0.1.1")
+    j = rj.judge_update(text("update-0.1.0-to-0.1.1.txt").replace(old, new), "0.1.0", "0.1.1", BUILT_0_1_1)
     assert [n for n in failed(j) if label in n] == [f"{s}: attestation" for s in ("before", "after update", "rolled back", "rolled forward")]
 
 
@@ -69,7 +74,7 @@ def rule_in_force(log: str) -> str:
 def test_a_verifier_of_0_9_says_not_met_for_the_older_version_and_that_is_what_the_update_needs():
     """D-365: without this, the release run of 0.9 would stop at its second step, although nothing is wrong."""
     log = rule_in_force(judged_by_0_9("update-0.1.0-to-0.1.1.txt", "0.1.10", "0.9.0"))
-    assert log.count(OLD) == 2 and failed(rj.judge_update(log, "0.1.10", "0.9.0")) == []
+    assert log.count(OLD) == 2 and failed(rj.judge_update(log, "0.1.10", "0.9.0", BUILT_0_1_1.replace("0.1.1", "0.9.0"))) == []
     assert failed(rj.judge_fallback(judged_by_0_9("fallback", "0.1.10", "0.9.0"), "0.1.10", "0.9.0")) == []
 
 
@@ -83,7 +88,7 @@ def test_a_verifier_of_0_9_says_not_met_for_the_older_version_and_that_is_what_t
 ])
 def test_what_a_verifier_of_0_9_says_must_be_exactly_that(n, change, label):
     log = rule_in_force(judged_by_0_9("update-0.1.0-to-0.1.1.txt", "0.1.10", "0.9.0", {n: change}))
-    assert failed(rj.judge_update(log, "0.1.10", "0.9.0")) == [f"{label}: attestation"]
+    assert failed(rj.judge_update(log, "0.1.10", "0.9.0", BUILT_0_1_1.replace("0.1.1", "0.9.0"))) == [f"{label}: attestation"]
 
 
 def test_the_lab_prints_the_lines_that_the_judge_reads():
@@ -103,7 +108,7 @@ def test_the_lab_prints_the_lines_that_the_judge_reads():
 
 def test_update_log_that_stops_early_fails():
     t = text("update-0.1.0-to-0.1.1.txt")
-    j = rj.judge_update(t[:t.index("bootc rollback")], "0.1.0", "0.1.1")
+    j = rj.judge_update(t[:t.index("bootc rollback")], "0.1.0", "0.1.1", BUILT_0_1_1)
     assert "rolled back: booted tgos 0.1.0" in failed(j) and "rolled forward: attestation" in failed(j)
 
 
@@ -210,22 +215,56 @@ def test_suite_needs_every_test_and_no_failure():
         t["outcome"] = "PASS" if t["id"] == "N-08a" else t["outcome"]
     assert rj.judge_suite(doc).ok
     assert "complete suite" in failed(rj.judge_suite({"tests": doc["tests"][:10]}))
+    without = [t for t in doc["tests"] if t["id"] != "N-06"]
+    for other in (doc["tests"][0], {**doc["tests"][0], "id": "N-99"}):                                     # 35 records, and one case is not among them
+        j = rj.judge_suite({"tests": without + [other]})
+        assert failed(j) == ["complete suite"] and "missing: N-06; twice or unknown: " + other["id"] in j.report()
+    assert failed(rj.judge_suite({"tests": doc["tests"] + doc["tests"][:1]})) == ["complete suite"]             # all 35, and one of them twice
+    n08a = next(t for t in doc["tests"] if t["id"] == "N-08a")
+    n08a["notes"] = ["NOT EXECUTED on this target (no test module could be built): module-unsigned (module file not available)"]
+    assert failed(rj.judge_suite(doc)) == ["no passed test left a part of its attack out"]
+    n08a["notes"] = ["ptrace-own-child: allowed"]
     doc["tests"][0]["outcome"] = "NOT_EXECUTABLE"                                 # P-01 silently skipped
     assert failed(rj.judge_suite(doc)) == ["only the tests no lab VM can run (X-*) not executable"]
     assert not rj.judge_suite({}).ok
 
 
+def test_the_judge_knows_the_suite_s_cases_by_name(monkeypatch):
+    monkeypatch.syspath_prepend(str(REPO / "tests" / "system"))
+    from types import SimpleNamespace
+
+    from securitysuite import cases
+    ids = [t.meta["id"] for ph in cases.PHASES for t in ph.tests] + [r.id for r in cases.not_executable_results(SimpleNamespace(phase=None))]
+    assert sorted(ids) == sorted(rj.SUITE_IDS)
+
+
 def test_nvidia_image_boot_without_a_gpu():
-    assert rj.judge_nvidia(text("nvidia-0.1.1.txt"), "0.1.1").ok
-    assert failed(rj.judge_nvidia(text("nvidia-0.1.1.txt"), "0.1.2")) == ["NVIDIA image 0.1.2 booted"]
+    assert rj.judge_nvidia(text("nvidia-0.1.1.txt"), "0.1.1", BUILT_0_1_1).ok
+    assert failed(rj.judge_nvidia(text("nvidia-0.1.1.txt"), "0.1.2", BUILT_0_1_1.replace("0.1.1", "0.1.2"))) == ["NVIDIA image 0.1.2 booted", "NVIDIA image: the tgos-nvidia image of this build"]
 
 
 def test_nvidia_signature_refusal_or_foreign_signer_fails():
     t = text("nvidia-0.1.1.txt")
     sig = "kernel accepted the driver's signature in Protected Gaming Mode"
-    assert failed(rj.judge_nvidia(t.replace("No such device", "Key was rejected by service"), "0.1.1")) == [sig]
-    assert failed(rj.judge_nvidia(t.replace("No such device", "").replace("No NVIDIA GPU found", ""), "0.1.1")) == [sig]
-    assert failed(rj.judge_nvidia(t.replace("signer: ublue kernel", "signer: local MOK", 1), "0.1.1")) ==         ["all five NVIDIA modules signed by Universal Blue"]
+    assert failed(rj.judge_nvidia(t.replace("No such device", "Key was rejected by service"), "0.1.1", BUILT_0_1_1)) == [sig]
+    assert failed(rj.judge_nvidia(t.replace("No such device", "").replace("No NVIDIA GPU found", ""), "0.1.1", BUILT_0_1_1)) == [sig]
+    # the kernel refused in words that are not on the judge's list, and another program did not find the card
+    other = t.replace("'nvidia': No such device", "'nvidia': Operation not permitted").replace("NVRM: No NVIDIA GPU found", "") + "some.service: /dev/nvidiactl: No such device or address\n"
+    assert failed(rj.judge_nvidia(other, "0.1.1", BUILT_0_1_1)) == [sig]
+    assert failed(rj.judge_nvidia(t.replace("signer: ublue kernel", "signer: local MOK", 1), "0.1.1", BUILT_0_1_1)) == ["all five NVIDIA modules signed by Universal Blue"]
+
+
+def test_the_image_that_started_is_the_one_that_was_built():
+    """A version number does not name an image: 0.1.9 and 0.1.10 had four builds each. The other edition and another build have the right number, and are not what is released."""
+    update, nvidia = text("update-0.1.0-to-0.1.1.txt"), text("nvidia-0.1.1.txt")
+    both = [f"{s}: the tgos image of this build" for s in ("after update", "rolled forward")]
+    assert failed(rj.judge_update(update.replace("/tgos:0.1.1", "/tgos-nvidia:0.1.1"), "0.1.0", "0.1.1", BUILT_0_1_1)) == both
+    assert failed(rj.judge_update(update.replace("881e1c32b792", "b" * 12), "0.1.0", "0.1.1", BUILT_0_1_1)) == both
+    at = update.index("roll forward again")
+    assert failed(rj.judge_update(update[:at] + update[at:].replace("881e1c32b792", "b" * 12), "0.1.0", "0.1.1", BUILT_0_1_1)) == both[1:]
+    assert failed(rj.judge_nvidia(nvidia.replace("2cbf5d4d55aa", "b" * 12), "0.1.1", BUILT_0_1_1)) == ["NVIDIA image: the tgos-nvidia image of this build"]
+    for record in ("", BUILT_0_1_1.replace("0.1.1", "0.1.2")):
+        assert failed(rj.judge_update(update, "0.1.0", "0.1.1", record)) == both
 
 
 # D-230: bootupd's records may differ from the base's when they name the shim and GRUB that the image carries
@@ -420,7 +459,7 @@ def test_missing_evidence_never_passes(tmp_path, capsys):
     assert rj.main(["leave", str(tmp_path / "nope.txt")]) == 1
     assert "RESULT: FAIL" in capsys.readouterr().out
     assert not rj.judge_build(tmp_path, repro=False).ok
-    for judge in (rj.judge_negative, rj.judge_leave, lambda t: rj.judge_update(t, "0.1.1", "0.1.2")):
+    for judge in (rj.judge_negative, rj.judge_leave, lambda t: rj.judge_update(t, "0.1.1", "0.1.2", BUILT_0_1_1)):
         assert not judge("").ok
 
 
@@ -443,7 +482,7 @@ def restarts_log(up=312, loops=(), n=40, order=("NRestarts", "ActiveState", "Sub
     for name, count, active, sub in rows:
         props = {"Id": name, "NRestarts": str(count), "ActiveState": active, "SubState": sub}
         blocks.append("\n".join(f"{k}={props[k]}" for k in order))
-    return (f"uptime: {up}\n" if up is not None else "") + "\n\n".join(blocks) + "\n"
+    return (f"uptime: {up}\n" if up is not None else "") + "\n\n".join(blocks) + "\nend of the services: exit 0\n"
 
 
 @pytest.mark.parametrize("order", [("NRestarts", "ActiveState", "SubState", "Id"), ("Id", "NRestarts", "ActiveState", "SubState")])
@@ -476,6 +515,9 @@ def test_restarts_find_a_slow_loop_by_its_state(state):
     (restarts_log(n=5), "the restarts of the services were read"),
     ("ssh: connect to host 127.0.0.1 port 2222: Connection refused\n", "the restarts of the services were read"),
     ("", "the restarts of the services were read"),
+    # 25 of 40 services arrived. What stands behind the break is not known
+    (restarts_log().split("Id=unit25")[0] + "client_loop: send disconnect: Broken pipe\n", "the read is whole"),
+    (restarts_log().replace("services: exit 0", "services: exit 1"), "the read is whole"),
 ])
 def test_restarts_fail_when_the_read_is_early_or_missing(log, why):
     j = rj.judge_restarts(log)
@@ -504,6 +546,10 @@ def test_release_test_reads_the_restarts_in_the_runtime_stage_before_its_checks(
     assert count == "1", r.stdout
     assert '[ "$up" -ge 300 ] || sleep $((300 - up))' in cmd and 'echo "uptime: ' in cmd
     assert 'systemctl show "*.service" -p Id -p NRestarts -p ActiveState -p SubState' in cmd
+    for status, whole in ((0, True), (4, False)):                                       # the last line has systemctl's own exit status
+        pc = f"sleep() {{ :; }}; systemctl() {{ printf '{restarts_log().split('end of')[0]}'; return {status}; }}\n"
+        j = rj.judge_restarts(subprocess.run(["bash", "-c", pc + cmd], capture_output=True, text=True).stdout)
+        assert ("the read is whole" not in failed(j)) is whole, j.report()
 
 
 # --- stages: step 2 of a release run, a stage of which was run again (E-286) ---------------------------------------------------------------
@@ -532,6 +578,12 @@ def began(stage: str, at: str = "2026-12-22T20:00:00+00:00") -> str:
     return f"# TGOS 0.1.9 release test on tgos-dev, stages {stage}, started {at} (VIRTUAL lab)\n"
 
 
+def on_second_vm(runs: str) -> str:
+    return runs.replace("test on tgos-dev,", "test on tgos-second,")
+
+
+ALL = "update,fallback,runtime,suite,leave,nvidia"
+FALLBACK_OK = FIRST.splitlines()[4]
 UPDATES = "\n".join(FIRST.splitlines()[1:5])
 REST = "\n".join(FIRST.splitlines()[5:11]).replace("RESULT: FAIL (2/3 facts)", "RESULT: PASS (3/3 facts)")
 SUITE_OK = again("suite", "security suite: RESULT: PASS (3/3 facts)")
@@ -561,6 +613,14 @@ def test_stages_need_the_failed_stage_to_pass_and_keep_what_passed_on_the_same_b
     (FIRST + again("suite", "security suite: RESULT: PASS (3/3 facts)\nsecurity suite: RESULT: PASS (3/3 facts)"), "stage suite: security suite"),
     (FIRST.replace("0.1.9 release test", "0.1.8 release test") + SUITE_OK, "stage nvidia"),                      # another version's run
     (FIRST.replace("T18:19:14", "T16:00:00") + SUITE_OK, "stage fallback"),                                      # before this build: other images
+    # it was under way when this build ended: it had begun with other images
+    (began(ALL, "2026-12-22T16:29:44+00:00") + FIRST + SUITE_OK, "stage nvidia"),
+    (began(ALL, "2026-12-22T16:29:45+00:00") + FIRST + SUITE_OK, None),                                           # 0.1.10's began in the second in which the build ended
+    # on another VM, whose snapshot may hold another build of this version
+    (FIRST + on_second_vm(SUITE_OK), "stage suite"),
+    (FIRST + began("suite", "2026-12-22T19:00:00+00:00") + on_second_vm(began("suite", "2026-12-22T19:10:00+00:00") + SUITE_OK), "stage suite"),
+    (on_second_vm(FIRST + SUITE_OK), None),
+    (FIRST + on_second_vm(again("fallback", FALLBACK_OK)) + SUITE_OK, None),                                     # starts from the version before, and updates by itself
     ("", "stage suite"),
 ])
 def test_stages_count_only_the_last_run_of_each_stage_after_the_build(summary, why):
@@ -599,3 +659,19 @@ def test_the_command_judges_the_stages(tmp_path, capsys):
     assert rj.main(["stages", str(tmp_path / "summary.txt"), "--to", "0.1.9", "--build", str(tmp_path / "release.txt")]) == 0
     assert capsys.readouterr().out.rstrip().endswith("RESULT: PASS (11/11 facts)")
     assert rj.main(["stages", str(tmp_path / "none.txt"), "--to", "0.1.9", "--build", str(tmp_path / "release.txt")]) == 1
+
+
+# --- the release runs that are recorded (evidence/M5, evidence/M6): a stricter judge must not refuse a good one ------------------------------------------
+@pytest.mark.parametrize("old, new", [("0.1.7", "0.1.8"), ("0.1.8", "0.1.9"), ("0.1.9", "0.1.10")])
+def test_the_recorded_release_runs_pass(old, new):
+    m5, build = REPO / "evidence/M5" / new, (REPO / "evidence/M4" / new / "release.txt").read_text()
+    log = (m5 / f"update-{old}-to-{new}.txt").read_text()
+    judged = {"negative": rj.judge_negative(log), "update": rj.judge_update(log, old, new, build), "fallback": rj.judge_fallback((m5 / "fallback.txt").read_text(), old, new),
+              "leave": rj.judge_leave((m5 / "leave.txt").read_text()), "nvidia": rj.judge_nvidia((m5 / "nvidia-open.txt").read_text(), new, build),
+              "suite": rj.judge_suite(json.loads((REPO / f"evidence/M6/tgos-dev-{new}/security-report.json").read_text()))}
+    if new != "0.1.8":                                                                  # 0.1.8's run did not read the restarts, and nothing judged its stages together
+        judged["stages"] = rj.judge_stages((m5 / "summary.txt").read_text(), build, new)
+        read = (m5 / "restarts.txt").read_text()                                        # from before the read had an end mark
+        assert failed(rj.judge_restarts(read)) == ["the read is whole"]
+        judged["restarts"] = rj.judge_restarts(read + "end of the services: exit 0\n")
+    assert all(j.ok for j in judged.values()), "\n".join(f"{stage}\n{j.report()}" for stage, j in judged.items() if not j.ok)

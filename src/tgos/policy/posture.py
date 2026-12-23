@@ -4,11 +4,11 @@ E-377).
 tgos-measure-deployment (image/files/usr/lib/dracut/modules.d/99tgos-pin) measures one more word before the deployment
 word, between systemd's `enter-initrd` and `leave-initrd`:
 
-  tgos-posture:v2;lockdown=<level>;lsm=<list>;sig_enforce=<Y|N>;kexec_load_disabled=<0|1>;iommus=<n>;
+  tgos-posture:v3;lockdown=<level>;lsm=<list>;sig_enforce=<Y|N>;kexec_load_disabled=<0|1>;iommus=<n>;
                   groups=<type>:<n>,...;no_group=<class>:<n>,...;kernel=<release>;mem_encrypt=<0|1>;
-                  identity=<device>+...,...                                               (one word)
+                  identity=<device>+...,...;guard=<on|off>                                (one word)
 
-(Version 1, which the initrd of E-377 measured, ends after no_group. This verifier reads both.)
+(Version 1, which the initrd of E-377 measured, ends after no_group, and version 2 after identity. This verifier reads all three.)
 
 - lockdown: the bracketed level of /sys/kernel/security/lockdown (none, integrity, confidentiality);
 - lsm: /sys/kernel/security/lsm, the security modules the kernel started (bpf among them when the BPF LSM runs);
@@ -35,6 +35,10 @@ word, between systemd's `enter-initrd` and `leave-initrd`:
   driver registered a card at the end of a probe that went through). Since Linux 7.4 (commit bf5bdfd1f8d4) the AMD IOMMU
   driver puts the GPU in an APU into an identity domain whatever amd_iommu=force_isolation says; IO-1 exempts that group
   (checks.RuntimeState.amd_apu_igpu_identity_groups), and with these fields K-13 takes the same exemption (judge()).
+- guard (v3, E-670, D-345, KI-385): on when no program reached the memory of another one that it did not start, root's
+  neither, and nobody could take that guard out of the kernel again (image/build/memory-guard.c tries both just before). It
+  is no request on the command line: the initrd of version 3 always asks for it. `off` fails PM-2 (the runtime enforcement
+  that Protected Gaming Mode promises) where K-13 reads the word, which it does for the initrds that boot-files.json marks.
 A field the initrd could not read is `?`, and so is one whose directory is missing. The initrd writes `?` too for more
 than six classes without a group, more than two devices in identity groups, a count over 9999, a list of security
 modules over 96 characters and a kernel release over 48, so that the word stays under the 512 characters that the
@@ -45,7 +49,8 @@ learnt the states only from the attester's report, which can add a failure and n
 word is what the published initrd read, once, after D-129's check found no process with CAP_SYS_RAWIO and before the
 system's root took over. Each stays true for the rest of the
 start: the lockdown level can only rise and the list of security modules is fixed at boot (Linux v7.3); sig_enforce
-and kexec_load_disabled cannot be switched off once on; and a group's type can be changed only with CAP_SYS_ADMIN and CAP_SYS_RAWIO
+and kexec_load_disabled cannot be switched off once on; the memory guard refuses to be taken out;
+and a group's type can be changed only with CAP_SYS_ADMIN and CAP_SYS_RAWIO
 (drivers/iommu/iommu.c, iommu_group_store_type), which D-129's lock takes from every process, as the deployment word
 after the posture proves (AFTER_LOCK). A device that appears later (hot plug) gets a group
 of the type the kernel chooses then (iommu_get_default_domain_type(): the command line's default, unless the IOMMU
@@ -73,15 +78,19 @@ DEVICE = re.compile(r"([0-9a-f]{4}|\?)\.([0-9a-f]{4}|\?)\.(root|[0-9a-f]{4}|\?)\
                     r"\.([a-z0-9_-]{1,16}|\?)\.([01])")
 _DEV = r"(?:[0-9a-f]{4}|\?)\.(?:[0-9a-f]{4}|\?)\.(?:root|[0-9a-f]{4}|\?)\.(?:ivhd|dmar|-|\?)\.[fru?-]\.(?:[a-z0-9_-]{1,16}|\?)\.[01]"
 MAX_IDENTITY = 2                    # devices of identity groups that the initrd names (MAX_IDENTITY in the script)
-WORD_V2 = re.compile(
-    r"tgos-posture:v2" + _V1_FIELDS +
+_V2_FIELDS = (
+    _V1_FIELDS +
     r";kernel=([0-9A-Za-z._+-]{1,48}|\?)"
     r";mem_encrypt=(0|1|\?)"
     rf";identity=(none|\?|{_DEV}(?:\+{_DEV}){{0,1}}(?:,{_DEV}(?:\+{_DEV}){{0,1}}){{0,1}})")
+WORD_V2 = re.compile(r"tgos-posture:v2" + _V2_FIELDS)
+WORD_V3 = re.compile(r"tgos-posture:v3" + _V2_FIELDS + r";guard=(on|off)")
 # The checks that ask for a state which the word holds (D-219): module signatures, lockdown, kexec, the BPF LSM, the IOMMU,
 # its strict flushing.
 STATE_CHECKS = ("K-2", "K-3", "K-4", "K-5", "IO-1", "IO-2")
 NO_IOMMU = "no IOMMU was running"
+NO_GUARD = ("the guard that keeps every program, an administrator's too, from the memory of a game that it did not start "
+            "was not in the kernel")
 SAFE_GROUPS = ("DMA", "blocked")                # every device's DMA goes through the IOMMU's tables, or nowhere
 # DMA-FQ is translated too, but flushed lazily: the kernel picks it only when iommu.strict is off (drivers/iommu/iommu.c,
 # iommu_subsys_init), and the protected entry sets iommu.strict=1, so a device can reach memory freed a moment ago.
@@ -126,13 +135,14 @@ class Posture:
     kernel: str | None = None            # v2: the running kernel's release; None: unreadable or v1
     mem_encrypt: str = "?"               # v2: 0, 1 or `?`
     identity: list[list[Device]] | None = None   # v2: the devices of each identity group; None: unreadable or v1
+    memory_guard: bool | None = None     # v3; None: an older initrd, which knows no such guard
 
 
 def parse(word: str) -> Posture | None:
-    """The posture word as the initrd writes it, version 1 or 2, or None for anything else (another version, a field out
-    of place, a v2 word whose identity devices do not fit its count of identity groups)."""
-    m1, m2 = WORD.fullmatch(word), WORD_V2.fullmatch(word)
-    m = m1 or m2
+    """The posture word as the initrd writes it, version 1, 2 or 3, or None for anything else (another version, a field out
+    of place, a word from version 2 on whose identity devices do not fit its count of identity groups)."""
+    later = WORD_V3.fullmatch(word) or WORD_V2.fullmatch(word)
+    m = WORD.fullmatch(word) or later
     if not m:
         return None
     lockdown, lsm, sig, kexec, iommus, groups, no_group = m.groups()[:7]
@@ -141,10 +151,11 @@ def parse(word: str) -> Posture | None:
         return None
     p = Posture(lockdown, None if lsm == "?" else tuple(lsm.split(",")), sig, kexec,
                 None if iommus == "?" else int(iommus), table, classes)
-    if m2 is None:
+    if later is None:
         return p
-    kernel, mem, identity = m2.groups()[7:]
-    p.version, p.kernel, p.mem_encrypt = 2, None if kernel == "?" else kernel, mem
+    kernel, mem, identity, *guard = later.groups()[7:]
+    p.version, p.kernel, p.mem_encrypt = 2 + len(guard), None if kernel == "?" else kernel, mem
+    p.memory_guard = guard[0] == "on" if guard else None
     if identity not in ("none", "?"):
         p.identity = [[Device(*d.groups()[:6], d.group(7) == "1") for d in map(DEVICE.fullmatch, g.split("+"))]
                       for g in identity.split(",")]
@@ -293,6 +304,10 @@ def judge(p: Posture, rawio_locked: bool, force_isolation: bool = True,
     if p.version >= 2:
         f.facts.update({"version": p.version, "kernel": p.kernel, "mem_encrypt": p.mem_encrypt,
                         "identity": None if p.identity is None else [[d.text() for d in g] for g in p.identity]})
+    if p.version >= 3:
+        f.facts["memory_guard"] = p.memory_guard
+        if not p.memory_guard:
+            f.falls_short(NO_GUARD, "PM-2")
     if p.lockdown == "?":
         f.not_read("the lockdown level", "K-3")
     elif p.lockdown not in LOCKED_DOWN:
