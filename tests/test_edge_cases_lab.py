@@ -2519,7 +2519,7 @@ class VirtualDisplay:
         if "loginctl show-session" in command:
             return 0, "LockedHint=no\nClass=user"
         if "kscreen-doctor" in command:
-            return 0, "\n".join([f"Virtual-1 {'true' if self.both or not self.on else 'false'}"] + ["Virtual-sunshine-vmon true"] * (self.on and not self.no_display))
+            return 0, "\n".join([f"Virtual-1 {'true' if self.both or not self.on else 'false'}"] + ["Virtual-sunshine-vmon null"] * (self.on and not self.no_display))
         if "sunshine-start-vmon" in command:
             self.on = True
         if "sunshine-stop-vmon" in command:

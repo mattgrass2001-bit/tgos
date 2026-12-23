@@ -2579,11 +2579,11 @@ def a_virtual_display_is_not_on_the_network(v: Edge):
     v.r.check(v.ssh("for i in $(seq 180); do pgrep -u $USER -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0 and shown(v) == "Class=user LockedHint=no", f"somebody has logged in: {shown(v)}")
     v.out("mkdir -p .config/sunshine; touch .config/sunshine/sunshine.conf; sleep 5")
     screens = lambda: v.out("systemd-run --user --quiet --pipe --wait kscreen-doctor --json 2>/dev/null | jq -r '.outputs[] | \"\\(.name) \\(.enabled)\"'").split("\n")
-    before = screens()
+    before = screens()                                            # a virtual display cannot be switched off, so kscreen-doctor has no "enabled" for it ("null")
     v.r.say(f"displays before: {before}")
     v.out("systemd-run --user --quiet --collect --unit=lab-vmon -p Type=oneshot -p RemainAfterExit=yes -E SUNSHINE_CLIENT_WIDTH=1280 -E SUNSHINE_CLIENT_HEIGHT=720 -E SUNSHINE_CLIENT_FPS=60 /usr/libexec/sunshine-start-vmon; sleep 3")
     now = screens()
-    v.r.check("Virtual-sunshine-vmon true" in now and not [s for s in now if s.endswith(" true") and "sunshine" not in s], f"the stream has a display of its own, and the others are off: {now}")
+    v.r.check([s for s in now if "sunshine" in s] and [s for s in now if "sunshine" not in s] == [s for s in now if s.endswith(" false")], f"the stream has a display of its own, and the others are off: {now}")
     said = v.out("pgrep -c -x krfb-virtualmon; grep output_name .config/sunshine/sunshine.conf").split("\n")
     v.r.check(said[:2] == ["1", "output_name = Virtual-sunshine-vmon"], f"the program runs, and Sunshine is told which display to take: {said}")
     said = v.out("p=$(pgrep -x krfb-virtualmon); [ \"$(readlink /proc/$p/ns/net)\" != \"$(readlink /proc/self/ns/net)\" ] && echo alone; grep -ci ':1711 ' /proc/$p/net/tcp").split()       # 5905
