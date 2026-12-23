@@ -372,7 +372,7 @@ class Dry(ec.Edge):
         self.refused = 'avc:  denied  { read } for comm="other" name="x"'
         self.usb, self.lang, self.window, self.sb, self.package = 0, "en_US.UTF-8", False, "on", False
         self.older_grub, self.old_menu, self.spaced, self.words, self.grub = False, False, False, "1", "a"
-        (tmp / "vm.conf").write_text("NAME=x\nMEM=6144\nCPUS=4\n")
+        (tmp / "vm.conf").write_text("NAME=x\nMEM=6144\nCPUS=4\nSSH_PORT=2222\n")
         (tmp / "disk.qcow2").write_text("")
 
     order = "12000000\n12000001\n60000000\n13000000"                             # TuneD up, greenboot's check begun and ended, logins allowed
@@ -398,7 +398,7 @@ class Dry(ec.Edge):
     def second(self, name):
         (self.dir / name).mkdir()
         pc = Dry(self.dir / name)
-        pc.name, pc.r = name, self.r
+        pc.name, pc.r, pc.disks = name, self.r, getattr(self.disks, "other", None)
         return pc
 
     def ssh(self, command, timeout=900):
@@ -718,6 +718,78 @@ def without_a_vm(tmp_path, monkeypatch):
     monkeypatch.setenv("LAB_CA", str(tmp_path / "ca"))
 
 
+class Players:
+    """The clean PC, its other PC and the game server of the example (examples/player-session). LETS: who gets in, or stays, although they should not."""
+
+    def __init__(self, v, monkeypatch, *lets):
+        self.v, self.lets, self.log, self.playing, self.door, self.other = v, lets, "", False, True, OtherPc(self)
+        monkeypatch.setattr(ec, "Game", lambda v, key: self)
+
+    def files(self):
+        return b"a tar archive"
+
+    def said(self):
+        return self.log
+
+    def ends(self, why):
+        if self.playing and why.split(" ")[0] not in self.lets:
+            self.log, self.playing = self.log + f"2 helped: ended: {why}\n", False
+
+    def says(self, words, limit, times=1):
+        """Some of the limit goes by."""
+        if self.playing:
+            self.log += "2 helped: the PC has proved itself\n"
+        if self.playing and not self.door:
+            self.ends("no answer within 240 s")
+        return self.log.count(words) >= times
+
+    def restarted(self):
+        self.ends("the PC that answers was restarted or slept while the player stayed connected")
+
+    def end(self):
+        assert not self.playing or self.lets, "the case ends before the game does"
+
+    def ssh(self, command):
+        if "lab-helper/d" in command:
+            self.door = False
+        if "player.py" not in command:
+            return None
+        if "--account helper" in command and "same" not in self.lets:
+            self.ends("the same PC has proved itself for another account")
+        return 0, "the server lets us play\nplayed 5 moves"
+
+
+class OtherPc:
+    def __init__(self, players):
+        self.players = players
+
+    def ssh(self, command):
+        if " attest --verifier " in command:
+            return 1, json.dumps({"result": {"verdicts": {"eac_linux_v2_platform_requirements": {"failing": ["K-2"]}}}})
+        if "player.py" not in command:
+            return None
+        account = re.search(r"--account (\w+)", command)[1]
+        if account == "helped":
+            self.players.playing = True
+            return 0, ""
+        if account in self.players.lets:
+            return 0, "the server lets us play\nplayed 5 moves"
+        why = {"alone": "the platform requirements are not_met", "borrowed": "the proof was made for another connection, account or question"}[account]
+        return 1, f"the server ended the game after 0 moves: {why}"
+
+
+@pytest.mark.parametrize("lets, said", [
+    ("alone", "the other PC does not play with its own"), ("borrowed", "nor with one that the clean PC made for a connection of its own"),
+    ("same", "one PC, one account"), ("the", "the clean PC was restarted, and the other PC's game has ended"), ("no", "the clean PC answers no more")])
+def test_a_server_that_lets_the_wrong_one_play_fails_the_case_of_the_clean_pc(lets, said, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Players(v, monkeypatch, lets)
+    ec.CASES["a-clean-pc-answers-for-another"][0](v)
+    v.r.file.flush()
+    assert any(said in line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED"))
+
+
 class Desk:
     """A desktop with what is plugged in and who sits at it. LACKS: what this PC does not do as it should."""
 
@@ -908,7 +980,7 @@ def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, 
     v.disks = {"an-older-version-does-not-come-by-itself": lambda: OlderUpdate(v), "a-keyboard-at-a-locked-pc-is-named-after-the-unlocking": lambda: NewKeyboard(v), "steams-folders-are-made-on-an-sd-card": lambda: SteamCard(v), "a-virtual-display-is-not-on-the-network": VirtualDisplay, "input-remappers-window-and-its-helper-of-root": Remapper, "a-usb-device-waits-until-the-pc-is-unlocked": lambda: Usb(v), "a-pci-device-waits-until-the-pc-is-unlocked": lambda: Slots(v), "a-new-sd-card-waits-until-the-pc-is-unlocked": lambda: CardSlot(v), "a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked": lambda: UsbReader(v), "homebrews-folder-is-run-only-for-its-owner": lambda: Homebrew(v), "an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
                "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "kernel-parts-that-no-game-needs": KernelDoors, "what-another-computer-reaches": Ports, "a-driver-that-hands-out-the-processor": lambda: Driver(v),
                "a-start-whose-files-have-no-fs-verity-yet": StoppedWalk, "a-start-with-single-files-without-fs-verity": StoppedWalk, "a-start-after-a-walk-that-stopped": StoppedWalk, "an-update-during-the-first-walk": StoppedWalk,
-               "programs-that-read-each-other": lambda: Attach(v), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "the-networks-services-keep-only-what-they-use": NetworkServices, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "a-dead-screen-and-three-keys": lambda: DeadScreen(v, monkeypatch), "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: Desk(v, monkeypatch) if name in DESKS else None)()
+               "a-clean-pc-answers-for-another": lambda: Players(v, monkeypatch), "programs-that-read-each-other": lambda: Attach(v), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "the-networks-services-keep-only-what-they-use": NetworkServices, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "a-dead-screen-and-three-keys": lambda: DeadScreen(v, monkeypatch), "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: Desk(v, monkeypatch) if name in DESKS else None)()
     ec.CASES[name][0](v)
     assert v.r.good and not v.r.bad, "a check that a healthy PC does not pass"
     for kind, *rest in v.asked:
