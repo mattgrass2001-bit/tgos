@@ -1,0 +1,18 @@
+passes: unchanged
+noticed: seal.c: seals nothing
+noticed: seal.c: takes the reading away too
+noticed: seal.c: seals the first page only
+noticed: seal.c: says done after a refusal
+noticed: seal.c: seal: no check for whole pages
+noticed: seal.c: audit: takes parts of pages
+noticed: seal.c: audit: does not close the page again
+noticed: seal.c: tells the same writes twice
+noticed: seal.c: goes on into the programs that QEMU starts
+noticed: run.py: every stop is the layer's
+noticed: run.py: a stop without a layer is the layer's
+noticed: run.py: a run without an end is the layer's
+noticed: run.py: names constants without their distance from the code
+noticed: run.py: goes on without knowing where the kernel lies
+noticed: run.py: a kprobe that was not set counts
+noticed: cost.py: sides swapped
+noticed: cost.py: a range of 50 %

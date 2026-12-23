@@ -163,7 +163,7 @@ def test_only_root_calls_systemds_services_for_images(bus, file, text, says, nam
 
 def test_the_list_of_the_names_that_were_read():
     lines = [line for line in dc.ANSWERS.read_text().splitlines() if line and not line.startswith("#")]
-    assert len(lines) == len(set(lines)) == 67 and all(re.fullmatch(r"(interface:)?[a-z]\w*(\.\w+)+", line) for line in lines)
+    assert len(lines) == len(set(lines)) == 68 and all(re.fullmatch(r"(interface:)?[a-z]\w*(\.\w+)+", line) for line in lines)
     assert not dc.read_before() & {name for _, name, _ in dc.CLOSED}
 
 

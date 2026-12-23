@@ -77,9 +77,12 @@ org.freedesktop.UResourced
 
 # --- Runs as root and asks nobody. Waydroid: starts only on a PC whose owner has set it up
 # --- (waydroid-container.service.d/50-tgos-only-when-set-up.conf). SwitcherooControl: cardwired's second name, which tells which graphics
-# --- cards there are. Snapper: its settings name who may, and the image has none
+# --- cards there are. Snapper: its settings name who may, and the image has none. nvidia.powerd.server (NVIDIA edition only): shares a
+# --- laptop's power between processor and graphics card; NVIDIA's graphics driver tells it from inside each game how long the pictures take,
+# --- so it cannot be root's alone. Its code is not open: only its strings and its manual were read
 id.waydro.Container
 net.hadess.SwitcherooControl
+nvidia.powerd.server
 org.opensuse.Snapper
 
 # --- A policy file without a service in the image

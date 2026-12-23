@@ -228,6 +228,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-233](#d-233) | 0.1.10 is made on Bazzite 45.20261221 with kernel 7.3.9 now: without the driver for Fanatec wheels, and with a freeze on some ASUS boards named at the top of its notes | accepted | 2026-12-22 |
 | [D-234](#d-234) | greenboot's health check starts after TuneD, so that TuneD does not wait for the lock of greenboot's way back | accepted, for the version after 0.1.9 | 2026-12-22 |
 | [D-281](#d-281) | Work on a PC that people use has a memory limit that the kernel enforces: `tools/capped.sh` for commands, 7 GiB for the lab, no lab during a game, and the project's programs go first | accepted | 2026-12-22 |
+| [D-285](#d-285) | A protected layer under the kernel, like Windows' memory integrity: TGOS waits for upstream and builds none of its own; three events reopen the question | accepted; a trial in VMs only | 2026-12-23 |
 | [D-238](#d-238) | The walk that gives files fs-verity goes by inode, rests after each sync and fits its portions to the disk | accepted, for the version after 0.1.9; VIRTUAL | 2026-12-22 |
 | [D-255](#d-255) | One saved format and one page of the dashboard, Problems, for everything that went wrong: a game that closed, a crash of the PC | accepted, for the version after 0.1.10; UNIT | 2026-12-22 |
 | [D-256](#d-256) | Why a game closed is read from log files after its end; no process of a game or an anti-cheat is opened, watched or changed | accepted, for the version after 0.1.10; UNIT | 2026-12-22 |
@@ -6652,6 +6653,7 @@ does (2026-12-22)**
   4. A question from polkit. None of the services can ask one, and patches to them would be lost with every update of the base.
   5. Let the menu entry set Waydroid up itself. A click that loads a gigabyte and asks for the password says less than the command, and Bazzite's guide names the command.
 - **Consequences:** Waydroid is set up in a terminal only. A second account needs `wheel` for Piper and for switching graphics cards. A new base with a new open service, or with another Waydroid, stops the build until somebody has read it.
+  The NVIDIA edition has one name more, `nvidia.powerd.server`, which shares a laptop's power between processor and graphics card. NVIDIA's graphics driver calls it from inside each game, so it stays open; its code is not public, and only its strings and its manual were read.
 - **Evidence:** E-489, [record](../evidence/fixes/open-services/README.md), `tests/test_open_services.py`, the VM case `services-of-root-that-ask-nobody`.
 
 ### D-241
@@ -7149,3 +7151,39 @@ does (2026-12-22)**
   (a new unit, a container) has its own group and not this limit. A lab or a command that is running when a game starts goes on; the rule to stop it is still a sentence.
 - **Evidence:** E-560, [record](../evidence/physical/memory-shortage-2026-12-22.md); `tests/test_shared_pc_memory.py` (planted faults, all noticed). An independent reviewer broke the first version in eight places and the second in four: among them `systemd-run` replaced `$1`
   and `${d}` in the command's words, which would have made `rm -rf "${d}"/*` into `rm -rf /*`.
+
+### D-285
+
+**A protected layer under the kernel, like Windows' memory integrity: wait for upstream (2026-12-23)**
+
+- **Status:** accepted. Nothing of it is in the image or planned for 1.0. The trial behind it ran in throw-away VMs only (VIRTUAL).
+- **Context:** the question was how big a task such a layer would be. On Windows a small hypervisor (VBS) keeps the kernel's code from being changed even after the kernel itself is broken into; several anti-cheats ask for it (`WIN-7`, `WIN-8`,
+  `VAN-2`, `FCT-3`). TGOS's protections (lockdown, signed modules, the BPF policy) are all part of the kernel, so whoever controls the kernel can turn them off.
+- **Decision:** wait. TGOS writes no hypervisor, carries no patches for one, and claims nothing like it. The question opens again when one of these happens:
+  1. The Linux kernel (not a branch) has KVM's no-write and no-execute attributes for guest pages **and** VM planes, and a series for *Linux* guests uses them to protect kernel code.
+  2. A layer that keeps the PC's devices with the running Linux, as pKVM for x86 does, protects the host kernel's code too, on Intel and AMD.
+  3. An anti-cheat vendor says in writing that it accepts a named Linux layer. Without that, the main use of it for TGOS is missing.
+- **Why, in the order of weight:**
+  1. **A layer that only locks memory is not enough.** With one made of the unchanged KVM and QEMU, a stand-in for a broken-into kernel could no longer change the bytes of the kernel's code or constants. It still ran changed code, by pointing the page
+     tables at a copy; it still ran new code from a data page; and it still switched a security setting off (E-571). A real layer must also decide what the processor may *execute* and watch the page tables. KVM gives user space no such control today.
+     Settings that lie in data stay open with any layer that guards code only.
+  2. **The kernel changes its own code again and again in ordinary use.** A whole TGOS with a sealed kernel stopped in both runs: each time when it went to sleep, and also when a scheduler of `sched_ext` was loaded, when the desktop started, and twice during an ordinary command that changed no code itself when it was watched (E-572). None of that was an attack. A layer must let these changes through and check each one. Microsoft's patches name such a check for Linux, but in the public code for KVM it is empty (E-570).
+  3. **A gaming PC would have to become a guest.** All upstream work protects a guest from itself, with a trusted Linux below. The graphics card would be passed through, and its DMA is outside the protection ("Upstream work not planned for now",
+     KVM's maintainer, November 2026).
+  4. **Anti-cheats refuse virtual machines** (Riot in writing; EA names them as a way to cheat), and those that ask for VBS mean Microsoft's. TGOS never hides that it runs on a hypervisor, so such a PC would read as a VM. TGOS's own local verdict
+     would be `met_on_virtual_tpm` at best.
+- **What it would cost:** the layer itself, small next to the rest. For the one that only locks memory no loss of speed was seen in a VM (E-573; up to about 4 % would have stayed hidden). The rest is the work: a hypervisor of its own that starts before Linux and is measured, the check of every change of kernel code, sleep, and
+  graphics drivers. That is years of work for a team, a guess from the size of the public projects (BlueRock's patch for one kernel version has 42,635 lines), not a measurement.
+- **Rejected alternatives and why:**
+  1. *Write a hypervisor.* See above; and a fault in it would be worse than its absence, because it stands above everything.
+  2. *Take Microsoft's VBS on KVM.* An unmerged proposal, for guests, and its seal does nothing yet. It was read, not run: an automatic safety check of our tools refused to build its QEMU, and we left it at that.
+  3. *Take pKVM for x86.* The best one to watch: it keeps the devices, and it is part of the signed kernel. But it is out of tree, for Intel only, off by default, and it leaves the host kernel's code writable.
+  4. *Xen or Qubes.* Xen trusts the system that owns the devices, so it does not solve this problem.
+  5. *BlueRock's patches on NOVA.* They do lock Linux's code. They are for Linux 6.12.52 and do without kprobes, ftrace and loading modules later in their strict setting. A design to learn from.
+  6. *Microsoft's own hypervisor under Linux.* Its licence asks for an Azure agreement.
+  7. *Drop the idea for good.* Upstream moves: KVM's maintainer presented a way to merge the parts in November 2026.
+- **Questions that were asked, and what is known:** Secure Boot and trust: a layer loaded before Linux would need its own signature and its own place in the measured boot; today's check MB-2 would refuse it (inferred from the code), and it would not notice one that Linux
+  starts itself. Game speed: no measurement of any such layer under Linux exists; tests of Windows' layer on processors with hardware help show about 2 to 6 % lower average frame rates, and about 10 % in the worst game of one test with VBS on, which does not say whether memory integrity was on (other people's figures, [survey](../evidence/kernel-layer/survey.md)).
+  Sleep: a sealed TGOS in a VM stopped both times when it went to sleep (E-572); on a real PC nothing was tried, and reports from Xen are mixed. Graphics: amdgpu behaves differently as soon as the processor reports a hypervisor.
+- **Consequences:** [architecture.md §8.1](architecture.md#81-the-structural-gap-no-hypervisor-enforced-kernel-integrity-on-bare-metal-linux) stays true. What TGOS can do meanwhile is what it does: keep the kernel from being broken into (current kernels, the short list of modules, lockdown), and say plainly what a vendor does not get.
+- **Evidence:** E-570 (the public code, read), E-571 (the trial), E-572 (a whole TGOS), E-573 (the cost), [record](../evidence/kernel-layer/README.md), [survey](../evidence/kernel-layer/survey.md).
