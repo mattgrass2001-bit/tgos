@@ -824,7 +824,7 @@ def test_the_first_week_without_the_internet_is_one(wrong, bad, tmp_path, monkey
             on.clear()
         broken = "uupd.service other.service" if wrong == "another service fails" and "start uupd.service" in " ".join(asked[-2:-1]) else ""
         for ask, answer in (("/dev/tcp/1.1.1.1", (0 if wrong == "online" else 1, "")), ("start uupd.service", (0, "exit 1")), ("bootc upgrade --check", (0, "exit 0")), ("systemctl --failed", (0, broken)),
-                            ("date +%s", (0, str(int(time.time()) if wrong == "the clock stands still" else on and on[0] + 90))), ("--failed", (0, "")), (ec.AGAIN, (0, "")),
+                            ("date +%s", (0, str(int(time.time()) if wrong == "the clock stands still" else on and on[0] - 3600 + 90))), ("--failed", (0, "")), (ec.AGAIN, (0, "")),
                             ("sudo tgos status", (3, "")), ("/etc/subuid", (0, "tgos:100000:65536\ntgos:100000:65536")), ("-x plasmashell", (0, "100"))):
             if ask in command:
                 return answer

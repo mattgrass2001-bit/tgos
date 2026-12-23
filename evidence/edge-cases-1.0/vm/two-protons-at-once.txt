@@ -1,0 +1,8 @@
+two-protons-at-once: cases 4.10. VIRTUAL. 2026-12-23 17:20:00Z, seed 1798046352, 579ed35a0f726efaf7688b3fafdd2906ded37eb3
++++ ok: umu-run fetched UMU-Proton and made a Windows folder
++++ ok: umu-run fetched GE-Proton and made a Windows folder
++++ ok: both run at the same moment, each with a Wine of its own: /var/home/tgos/.local/share/Steam/compatibilitytools.d/GE-Proton11-19-x86_64/files/bin/wineserver, /var/home/tgos/.local/share/Steam/compatibilitytools.d/UMU-Proton-11.0-2e-x86_64/files/bin/wineserver
++++ ok: the program with UMU-Proton did all its 120 turns (120), and its last copy is right
++++ ok: the program with GE-Proton did all its 120 turns (120), and its last copy is right
++++ ok: tgos status: exit 3
+RESULT: PASS (6 checks passed, 0 failed)
