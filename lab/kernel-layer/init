@@ -21,7 +21,7 @@ case $t_case in
   nothing) ;;
   module) insmod /loop.ko && echo "module: $(grep -c ^loop /proc/modules)" ;;
   statistics) echo 1 >/proc/sys/kernel/sched_schedstats; echo "statistics: $(cat /proc/sys/kernel/sched_schedstats)" ;;
-  kprobe) echo 'p:layer do_unlinkat' >/sys/kernel/tracing/kprobe_events; echo 1 >/sys/kernel/tracing/events/kprobes/layer/enable; touch /x; rm /x; echo "kprobe: $(grep -c layer: /sys/kernel/tracing/trace)" ;;
+  kprobe) echo 'p:layer vfs_unlink' >/sys/kernel/tracing/kprobe_events; echo 1 >/sys/kernel/tracing/events/kprobes/layer/enable; touch /x; rm /x; echo "kprobe: $(grep -c layer: /sys/kernel/tracing/trace)" ;;
   tracer) echo function >/sys/kernel/tracing/current_tracer; echo "tracer: $(cat /sys/kernel/tracing/current_tracer)" ;;
   bench) bench "${t_rounds:-5}" ;;
   *) probe "$t_case" "$at" ;;
