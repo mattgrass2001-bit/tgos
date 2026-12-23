@@ -442,6 +442,7 @@ keys keys all
 | `updates` | the same, and a registry with versions made from that image, for the cases that load an update |
 | `installs` | the installer ISO, built from the newest developer build with `lab/image-iso.sh` |
 | `installs-VERSION` | the published installer of that version, checked against the SHA-256 in `release/` |
+| `installs-VERSION-of-run-ID` | the same before it is published: the installer that the release run with that number keeps for two weeks |
 | `on-VERSION` | a PC with that published version |
 | `on-dev-gCOMMIT` | a PC with the developer build of that commit (`g` and seven digits); `updates` may follow |
 | `on-this-checkout` | a PC with the newest developer build and this branch's own files over it (`lab/github/this-checkout.sh`), for a change that has no build yet; `updates` may follow. What the branch takes away from the image stays in it, so it does not replace a run on the real build |
