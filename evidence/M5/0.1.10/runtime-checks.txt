@@ -1,12 +1,12 @@
 
-=================== [07:00:48Z] 0. baseline: tgos-dev
+=================== [16:13:14Z] 0. baseline: tgos-dev
     PRETTY_NAME="TGOS (Bazzite-based)"
     IMAGE_VERSION="45.20261221-tgos.0.1.10"
     0.1.10
     State: idle
     Deployments:
     ● ostree-image-signed:docker://registry.tgos.lab:5000/tgos:0.1.10
-                       Digest: sha256:5e16cfccdc353546b3c17735fd9a536ae5ae8fb14ca478e25dcc42511480c57a
+                       Digest: sha256:648775324734646b6210fcfba704e256224b59d42f9a1c38fa43b1e1d91fc9c5
                       Version: 45.20261221-tgos.0.1.10 (2026-12-21T04:44:46Z)
     
       ostree-image-signed:docker://localhost/tgos:dev
@@ -14,8 +14,8 @@
                       Version: 45.20261207-tgos.0.1.9 (2026-12-07T04:43:55Z)
     cmdline: ...emd.import_credentials=no ima_policy=critical_data tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/0 bluetooth.disable_ertm=1
     PID 1 CapBnd 000001fffffdffff; usermodehelper/bset 4294836223 511 
-    tgos-protected-hardening.service: is-enabled=static LoadState=loaded ActiveState=active Result=success ExecMainStartTimestampMonotonic=7214825 
-    tgos-protected-sysctl.service: is-enabled=static LoadState=loaded ActiveState=active Result=success ExecMainStartTimestampMonotonic=9671308 
+    tgos-protected-hardening.service: is-enabled=static LoadState=loaded ActiveState=active Result=success ExecMainStartTimestampMonotonic=9010659 
+    tgos-protected-sysctl.service: is-enabled=static LoadState=loaded ActiveState=active Result=success ExecMainStartTimestampMonotonic=11863604 
     ptrace_scope=1 dmesg_restrict=1 ldisc_autoload=0
     /run/tgos/protected-hardening.json result ok | boot_id this boot | rawio_holders []
     /run/tgos/protected-sysctl.json result ok | boot_id this boot | rawio_holders {'path': '/run/sysctl.d/99-tgos-protected.conf', 'written': True, 'keys': ['kernel.kexec_load_disabled', 'kernel.yama.ptrace_scope', 'kernel.kptr_restrict', 'kernel.dmesg_restrict', 'kernel.unprivileged_bpf_disabled', 'kernel.perf_event_paranoid'], 'error': None}
@@ -61,14 +61,14 @@
     /boot/efi/TGOS-KERNEL-KEY.cer: up to date
 >>> d (baseline): PASS - tgos bootentries status: up to date, key file and key entry included (exit 0)
 
-=================== [07:00:53Z] a1. systemctl mask tgos-protected-hardening.service + reboot
+=================== [16:13:21Z] a1. systemctl mask tgos-protected-hardening.service + reboot
     Created symlink '/etc/systemd/system/tgos-protected-hardening.service' → '/dev/null'.
-ssh up after 25s
-boot finished: running (boot_id dac2f307-8966-44fb-93e9-cf211c304047)
+ssh up after 38s
+boot finished: running (boot_id 2618dfe7-8e8a-47d2-a6c3-e16b09822d7d)
     cmdline: ...emd.import_credentials=no ima_policy=critical_data tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/0 bluetooth.disable_ertm=1
     PID 1 CapBnd 000001fffffdffff; usermodehelper/bset 4294836223 511 
     tgos-protected-hardening.service: is-enabled=masked LoadState=masked ActiveState=inactive Result=success ExecMainStartTimestampMonotonic=0 
-    tgos-protected-sysctl.service: is-enabled=static LoadState=loaded ActiveState=active Result=success ExecMainStartTimestampMonotonic=9204392 
+    tgos-protected-sysctl.service: is-enabled=static LoadState=loaded ActiveState=active Result=success ExecMainStartTimestampMonotonic=11782751 
     ptrace_scope=1 dmesg_restrict=1 ldisc_autoload=0
     /run/tgos/protected-hardening.json - No such file or directory
     /run/tgos/protected-sysctl.json result ok | boot_id this boot | rawio_holders {'path': '/run/sysctl.d/99-tgos-protected.conf', 'written': True, 'keys': ['kernel.kexec_load_disabled', 'kernel.yama.ptrace_scope', 'kernel.kptr_restrict', 'kernel.dmesg_restrict', 'kernel.unprivileged_bpf_disabled', 'kernel.perf_event_paranoid'], 'error': None}
@@ -94,14 +94,14 @@ boot finished: running (boot_id dac2f307-8966-44fb-93e9-cf211c304047)
     /boot/efi/TGOS-KERNEL-KEY.cer: up to date
 >>> d (a-masked): PASS - tgos bootentries status: up to date, key file and key entry included (exit 0)
 
-=================== [07:01:37Z] a2. systemctl unmask tgos-protected-hardening.service + reboot
+=================== [16:14:21Z] a2. systemctl unmask tgos-protected-hardening.service + reboot
     Removed '/etc/systemd/system/tgos-protected-hardening.service'.
-ssh up after 25s
-boot finished: running (boot_id efa6fa39-603d-4d17-aaa2-96d73c1d1214)
+ssh up after 33s
+boot finished: running (boot_id 013d66f7-a82f-45ac-b619-82dadce30c6f)
     cmdline: ...emd.import_credentials=no ima_policy=critical_data tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/0 bluetooth.disable_ertm=1
     PID 1 CapBnd 000001fffffdffff; usermodehelper/bset 4294836223 511 
-    tgos-protected-hardening.service: is-enabled=static LoadState=loaded ActiveState=active Result=success ExecMainStartTimestampMonotonic=6927461 
-    tgos-protected-sysctl.service: is-enabled=static LoadState=loaded ActiveState=active Result=success ExecMainStartTimestampMonotonic=9264733 
+    tgos-protected-hardening.service: is-enabled=static LoadState=loaded ActiveState=active Result=success ExecMainStartTimestampMonotonic=9517613 
+    tgos-protected-sysctl.service: is-enabled=static LoadState=loaded ActiveState=active Result=success ExecMainStartTimestampMonotonic=12311601 
     ptrace_scope=1 dmesg_restrict=1 ldisc_autoload=0
     /run/tgos/protected-hardening.json result ok | boot_id this boot | rawio_holders []
     /run/tgos/protected-sysctl.json result ok | boot_id this boot | rawio_holders {'path': '/run/sysctl.d/99-tgos-protected.conf', 'written': True, 'keys': ['kernel.kexec_load_disabled', 'kernel.yama.ptrace_scope', 'kernel.kptr_restrict', 'kernel.dmesg_restrict', 'kernel.unprivileged_bpf_disabled', 'kernel.perf_event_paranoid'], 'error': None}
@@ -125,14 +125,14 @@ boot finished: running (boot_id efa6fa39-603d-4d17-aaa2-96d73c1d1214)
     /boot/efi/TGOS-KERNEL-KEY.cer: up to date
 >>> d (a-unmasked): PASS - tgos bootentries status: up to date, key file and key entry included (exit 0)
 
-=================== [07:02:19Z] b. systemctl restart systemd-sysctl (ujust reisub's command)
+=================== [16:15:16Z] b. systemctl restart systemd-sysctl (ujust reisub's command)
     restart rc=0
-    tgos-protected-sysctl.service ExecMainStartTimestampMonotonic before=9264733 after=27286327 (re-ran (PartOf=))
+    tgos-protected-sysctl.service ExecMainStartTimestampMonotonic before=12311601 after=33414530 (re-ran (PartOf=))
     kernel.yama.ptrace_scope now: 1
     cmdline: ...emd.import_credentials=no ima_policy=critical_data tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/0 bluetooth.disable_ertm=1
     PID 1 CapBnd 000001fffffdffff; usermodehelper/bset 4294836223 511 
-    tgos-protected-hardening.service: is-enabled=static LoadState=loaded ActiveState=active Result=success ExecMainStartTimestampMonotonic=6927461 
-    tgos-protected-sysctl.service: is-enabled=static LoadState=loaded ActiveState=active Result=success ExecMainStartTimestampMonotonic=27286327 
+    tgos-protected-hardening.service: is-enabled=static LoadState=loaded ActiveState=active Result=success ExecMainStartTimestampMonotonic=9517613 
+    tgos-protected-sysctl.service: is-enabled=static LoadState=loaded ActiveState=active Result=success ExecMainStartTimestampMonotonic=33414530 
     ptrace_scope=1 dmesg_restrict=1 ldisc_autoload=0
     /run/tgos/protected-hardening.json result ok | boot_id this boot | rawio_holders []
     /run/tgos/protected-sysctl.json result ok | boot_id this boot | rawio_holders {'path': '/run/sysctl.d/99-tgos-protected.conf', 'written': True, 'keys': ['kernel.kexec_load_disabled', 'kernel.yama.ptrace_scope', 'kernel.kptr_restrict', 'kernel.dmesg_restrict', 'kernel.unprivileged_bpf_disabled', 'kernel.perf_event_paranoid'], 'error': None}
@@ -144,17 +144,17 @@ boot finished: running (boot_id efa6fa39-603d-4d17-aaa2-96d73c1d1214)
     K-9=pass :: Running values (runtime): ptrace_scope=1, unprivileged_bpf_disabled=1, perf_event_paranoid=2, kptr_restrict=1, dmesg_restrict=1, dev.tty.ldisc_autoload=0. Measured boot parameters: sysctl.kernel.kexec_load_disabled=1, sysctl.kernel.yama.ptrace_scope=1, sysctl.kernel.kptr_restrict=1, sysctl.kernel.dmesg_restrict=1, sysctl.kernel.unprivileged_bpf_disabled=1, sysctl.kernel.perf_event_paranoid=2 (boot
 >>> b sysctl restart: PASS - ptrace_scope stays 1, PM-2 pass, K-9 pass (verdict met_on_virtual_tpm)
 
-=================== [07:02:23Z] c1. rpm-ostree kargs --append=systemd.mask=tgos-protected-hardening.service + reboot
+=================== [16:15:21Z] c1. rpm-ostree kargs --append=systemd.mask=tgos-protected-hardening.service + reboot
     Staging deployment...done
     Changes queued for next boot. Run "systemctl reboot" to start a reboot
     rc=0
-ssh up after 34s
-boot finished: running (boot_id 090d64a3-9d49-4cad-ba05-b9a3513d0ca4)
+ssh up after 51s
+boot finished: running (boot_id 203d3a78-ab47-43dc-9744-59191a03d1a6)
     booted with systemd.mask=tgos-protected-hardening.service
     cmdline: ...data tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/0 bluetooth.disable_ertm=1 systemd.mask=tgos-protected-hardening.service
     PID 1 CapBnd 000001fffffdffff; usermodehelper/bset 4294836223 511 
     tgos-protected-hardening.service: is-enabled=masked-runtime LoadState=masked ActiveState=inactive Result=success ExecMainStartTimestampMonotonic=0 
-    tgos-protected-sysctl.service: is-enabled=static LoadState=loaded ActiveState=active Result=success ExecMainStartTimestampMonotonic=15489981 
+    tgos-protected-sysctl.service: is-enabled=static LoadState=loaded ActiveState=active Result=success ExecMainStartTimestampMonotonic=17864889 
     ptrace_scope=1 dmesg_restrict=1 ldisc_autoload=0
     /run/tgos/protected-hardening.json - No such file or directory
     /run/tgos/protected-sysctl.json result ok | boot_id this boot | rawio_holders {'path': '/run/sysctl.d/99-tgos-protected.conf', 'written': True, 'keys': ['kernel.kexec_load_disabled', 'kernel.yama.ptrace_scope', 'kernel.kptr_restrict', 'kernel.dmesg_restrict', 'kernel.unprivileged_bpf_disabled', 'kernel.perf_event_paranoid'], 'error': None}
@@ -183,12 +183,12 @@ boot finished: running (boot_id 090d64a3-9d49-4cad-ba05-b9a3513d0ca4)
     /boot/efi/TGOS-KERNEL-KEY.cer: up to date
 >>> d (c-karg): PASS - tgos bootentries status: up to date, key file and key entry included (exit 0)
 
-=================== [07:04:54Z] c2. rpm-ostree kargs --delete=systemd.mask=tgos-protected-hardening.service + reboot
+=================== [16:19:28Z] c2. rpm-ostree kargs --delete=systemd.mask=tgos-protected-hardening.service + reboot
     Staging deployment...done
     Changes queued for next boot. Run "systemctl reboot" to start a reboot
     rc=0
-ssh up after 54s
-boot finished: running (boot_id 91686997-8c64-410f-b97e-8553b5e3ca08)
+ssh up after 118s
+boot finished: running (boot_id 2c0b6360-a0e1-4e9f-934e-675746c5b346)
     tgos attest exit code 3 (3 = met only on a virtual TPM)
     state=met_on_virtual_tpm
     failing=-
@@ -211,7 +211,7 @@ boot finished: running (boot_id 91686997-8c64-410f-b97e-8553b5e3ca08)
     /boot/efi/TGOS-KERNEL-KEY.cer: up to date
 >>> d (c-clean): PASS - tgos bootentries status: up to date, key file and key entry included (exit 0)
 
-=================== [07:07:37Z] summary (tgos-dev, raw JSON in /work/tgos/evidence/M5/0.1.10/runtime-checks)
+=================== [16:24:27Z] summary (tgos-dev, raw JSON in /work/tgos/evidence/M5/0.1.10/runtime-checks)
 PASS  0 baseline: local met_on_virtual_tpm with PM-2 pass, remote met_on_virtual_tpm
 PASS  d (baseline): tgos bootentries status: up to date, key file and key entry included (exit 0)
 PASS  a1 masked: local not_met with PM-2 failing

@@ -1,0 +1,17 @@
+an-old-key-signs-along: cases 9.7. VIRTUAL. 2026-12-23 10:25:08Z, dd1575432672f3bf15dd0bacf246fffb97ac7f5e
+--- stable leads to "five" (ships CD, signed with CB): the PC knows A and B only, and B signed along
+uupd.service: exit 0
++++ ok: the update "five" is loaded (+five | *one)
++++ ok: "five" runs: no service is started again and again
+"five" runs: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: "five" runs (boot menu: *five | one; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:c2ab783e8043f45ff42d81364a0baf4f4bc5d685eb5bdaf90359092d1b9e1354 greenboot_next_deployment_id=sha256:c2ab783e8043f45ff42d81364a0baf4f4bc5d685eb5bdaf90359092d1b9e1354 boot_counter=4)
++++ ok: the PC trusts CD now
+--- stable leads to "six" (ships CD, signed with C): signed with C alone
+uupd.service: exit 0
++++ ok: the update "six" is loaded (+six | *five | one)
++++ ok: "six" runs: no service is started again and again
+"six" runs: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: "six" runs (boot menu: *six | five; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:b43d9189e7236210e29210216f66c75594ac0a1fd15f0b5e99d446c49cf26fc1 greenboot_next_deployment_id=sha256:b43d9189e7236210e29210216f66c75594ac0a1fd15f0b5e99d446c49cf26fc1 boot_counter=4)
++++ ok: the PC trusts CD now
++++ ok: tgos status: exit 3
+RESULT: PASS (9 checks passed, 0 failed)

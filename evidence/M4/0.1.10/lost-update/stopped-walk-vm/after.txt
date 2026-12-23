@@ -1,0 +1,41 @@
+# The console of the small VM, after the repair: its own lines, and the first messages of the kernel about fs-verity
+[    0.000000] Linux version 7.3.9-ogc1.1.fc45.x86_64 (root@f3a6d915ff02) (gcc (GCC) 16.2.1 20261029 (Red Hat 16.2.1-3), GNU ld version 2.47.20260726) #1 SMP PREEMPT_DYNAMIC Thu Dec 17 00:30:55 UTC 2026
+kernel 7.3.9-ogc1.1.fc45.x86_64 the program listens
+full: No space left on device after 28 files
+free 589 MiB
+round 5 at 57 s: 3 walks stopped, read-only after 0, longest wait for a walk 0.2 s
+round 10 at 79 s: 6 walks stopped, read-only after 0, longest wait for a walk 0.2 s
+round 15 at 104 s: 8 walks stopped, read-only after 0, longest wait for a walk 0.5 s
+round 20 at 128 s: 10 walks stopped, read-only after 0, longest wait for a walk 0.5 s
+round 25 at 157 s: 14 walks stopped, read-only after 0, longest wait for a walk 0.5 s
+round 30 at 183 s: 16 walks stopped, read-only after 0, longest wait for a walk 0.5 s
+round 35 at 205 s: 18 walks stopped, read-only after 0, longest wait for a walk 0.5 s
+round 40 at 234 s: 19 walks stopped, read-only after 0, longest wait for a walk 0.5 s
+round 45 at 262 s: 21 walks stopped, read-only after 0, longest wait for a walk 0.5 s
+round 50 at 287 s: 24 walks stopped, read-only after 0, longest wait for a walk 0.5 s
+round 55 at 312 s: 26 walks stopped, read-only after 0, longest wait for a walk 0.5 s
+round 60 at 334 s: 29 walks stopped, read-only after 0, longest wait for a walk 0.5 s
+round 65 at 365 s: 33 walks stopped, read-only after 0, longest wait for a walk 0.5 s
+round 70 at 388 s: 37 walks stopped, read-only after 0, longest wait for a walk 0.5 s
+round 75 at 412 s: 40 walks stopped, read-only after 0, longest wait for a walk 0.5 s
+round 80 at 435 s: 42 walks stopped, read-only after 0, longest wait for a walk 0.5 s
+round 85 at 460 s: 46 walks stopped, read-only after 0, longest wait for a walk 0.5 s
+round 90 at 479 s: 50 walks stopped, read-only after 0, longest wait for a walk 0.5 s
+round 95 at 498 s: 54 walks stopped, read-only after 0, longest wait for a walk 0.5 s
+round 100 at 529 s: 55 walks stopped, read-only after 0, longest wait for a walk 0.5 s
+round 105 at 560 s: 58 walks stopped, read-only after 0, longest wait for a walk 0.5 s
+round 110 at 580 s: 61 walks stopped, read-only after 0, longest wait for a walk 0.5 s
+round 115 at 597 s: 65 walks stopped, read-only after 0, longest wait for a walk 0.5 s
+round 120 at 619 s: 68 walks stopped, read-only after 0, longest wait for a walk 0.5 s
+round 125 at 645 s: 72 walks stopped, read-only after 0, longest wait for a walk 0.5 s
+round 130 at 670 s: 74 walks stopped, read-only after 0, longest wait for a walk 0.5 s
+round 135 at 696 s: 76 walks stopped, read-only after 0, longest wait for a walk 0.5 s
+round 140 at 720 s: 78 walks stopped, read-only after 0, longest wait for a walk 0.5 s
+round 145 at 751 s: 81 walks stopped, read-only after 0, longest wait for a walk 0.5 s
+round 150 at 776 s: 83 walks stopped, read-only after 0, longest wait for a walk 0.5 s
+round 155 at 800 s: 86 walks stopped, read-only after 0, longest wait for a walk 0.5 s
+round 160 at 821 s: 88 walks stopped, read-only after 0, longest wait for a walk 0.5 s
+round 165 at 848 s: 91 walks stopped, read-only after 0, longest wait for a walk 0.5 s
+round 170 at 872 s: 92 walks stopped, read-only after 0, longest wait for a walk 0.5 s
+round 175 at 891 s: 95 walks stopped, read-only after 0, longest wait for a walk 0.5 s
+THE END 178 rounds, 97 walks stopped before their end; the file system was read-only after 0; the longest wait for a walk 0.5 s

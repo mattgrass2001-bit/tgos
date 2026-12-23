@@ -1,0 +1,48 @@
+Two machines without KVM (QEMU's TCG, 2 processors, 1.5 GB), one disk of 1 GB each, 2026-12-23. Linux 7.3.9 from kernel.org, tinyconfig plus kernel-config-fragment, once as it is and once with the patch.
+btrfs-verity-kill.py ran again and again, each time on an emptied file system and for a minute at most, 20 minutes in all.
+Below: what the program said, then the kernel's lines around the first fault.
+
+== plain: 185 kernel lines "Error -4 building Merkle tree", 10 errors in rollback_verity
+kernel 7.3.9 #1 SMP PREEMPT Wed Dec 23 13:12:58 UTC 2026
+read-only after 15 kills
+read-only after 26 kills
+read-only after 50 kills
+still writable after 56 kills
+read-only after 39 kills
+read-only after 28 kills
+read-only after 41 kills
+still writable after 46 kills
+still writable after 54 kills
+read-only after 21 kills
+read-only after 45 kills
+read-only after 1 kills
+still writable after 49 kills
+still writable after 51 kills
+still writable after 50 kills
+read-only after 8 kills
+still writable after 23 kills
+THE END: read-only in 10 of 17 rounds of at most 60 s each, in 1227 s
+
+== patched: 207 kernel lines "Error -4 building Merkle tree", 0 errors in rollback_verity
+kernel 7.3.9 #2 SMP PREEMPT Wed Dec 23 13:15:52 UTC 2026
+still writable after 48 kills
+still writable after 50 kills
+still writable after 48 kills
+still writable after 51 kills
+still writable after 50 kills
+still writable after 48 kills
+still writable after 52 kills
+still writable after 49 kills
+still writable after 53 kills
+still writable after 59 kills
+still writable after 52 kills
+still writable after 47 kills
+still writable after 1 kills
+THE END: read-only in 0 of 13 rounds of at most 60 s each, in 1249 s
+
+== plain, the first fault
+[   44.693715] fs-verity (vda, inode 6162): Error -4 building Merkle tree
+[   44.694414] BTRFS: error (device vda) in rollback_verity:467: errno=-4 unknown (failed to drop verity items in rollback 6162)
+[   44.694616] BTRFS info (device vda state E): forced readonly
+[   44.694675] BTRFS error (device vda state E): failed to rollback verity items: -4
+[   44.714578] BTRFS error (device vda state E): failed to run delalloc range, root=5 ino=6096 folio=0 submit_bitmap=0 start=0 len=4096: -30

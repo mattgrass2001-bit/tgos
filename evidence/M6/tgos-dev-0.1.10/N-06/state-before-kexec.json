@@ -1,19 +1,19 @@
 {
-  "boot_id": "db7f601a-bc38-44dc-9ebc-0211036d6ebd",
-  "uptime_s": "34.39 74.87",
-  "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/vmlinuz-7.3.9-ogc1.1.fc45.x86_64 root=UUID=583c533e-ea74-4174-b477-3dcd15e036ec rootflags=subvol=/root rw boot=UUID=981a25bd-5a12-4d54-bab6-31aadc301c8c quiet rhgb console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/0 bluetooth.disable_ertm=1 tgos.mode=general",
+  "boot_id": "ac88a37b-9613-423a-8cb1-d5410a83cb1e",
+  "uptime_s": "38.81 78.42",
+  "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/vmlinuz-7.3.9-ogc1.1.fc45.x86_64 root=UUID=c8ab592d-55c9-47aa-9e1d-a92c474aba2e rootflags=subvol=/root rw boot=UUID=538d45b7-2546-4774-9b89-794a51f852c2 quiet rhgb console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/0 bluetooth.disable_ertm=1 tgos.mode=general",
   "lockdown": "[none] integrity confidentiality",
   "kexec_load_disabled": "0",
   "tpm_present": true,
   "eventlog_present": true,
   "eventlog_bytes": 55394,
-  "eventlog_sha256": "8e2ecd8bcbdd59813d36175ffecaa8a7ab3cb22ac55d5554235c2af92a09cbac",
+  "eventlog_sha256": "a8547fb91031f13b91adec62e598d177fbdf1b37f108fed093ad4a5515afec82",
   "pcr_sha256": {
     "0": "dd6f2aaa932eba7a21db4ab9de0b69b39424a6aabfd047aebde46cb689e735a6",
     "4": "d7b154ff8a3a6a72cf3268f4a1bcc1d3aa3e8f38d6f46421d3f86f80b63d60fd",
     "7": "eadc303c7bee3566320dd530ad024021bb1ec2f2e36aa58af97b23253cd853a8",
-    "8": "0e1a1c61db8c02f44285fc1084d488f71a4f22b96041c8245b16aaaf2922d5d6",
-    "9": "dbf68d48ad4eb6977c5613b23b0a6fa109bec417258e8872e0e5f14b0eacecda",
+    "8": "68315aee91cf7a8e7753cd621bc9a3e76a88063a071fd1950530ef8ff5027889",
+    "9": "97f8787084265cd3201ba59f36627d57ed367f6c0619fc0f59808c1ad0d2b8cb",
     "14": "6efb67fefae23cc6e3ea40ee49f4eff5786fb8b0f97d5aeff0075c814b46577f"
   },
   "kexec_loaded": "0"

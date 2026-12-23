@@ -12,7 +12,7 @@
   ],
   "rogue_mok": {
     "subject": "O=TGOS lab negative tests,CN=TGOS suite rogue MOK (self-made test CA\\, NOT well-known)",
-    "spki_sha256": "49a1ae437b0cf56e35b7ebc0ee29e8297aacab7ef7027b7e96fb2e6c917f0851",
+    "spki_sha256": "978fae2efd62a6113b2238c34608e913f5a33d70ba5225ca9ba18a01c4e014a9",
     "owner_guid": "4d4f4b5f-5447-4f53-8000-524f47554521"
   },
   "modules": {
