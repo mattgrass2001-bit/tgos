@@ -2301,6 +2301,11 @@ def an_encrypted_disk_and_the_security_chip(v: Edge):
         v.ssh("sudo systemctl reboot", 60)
         asked(old, *answers)
 
+    def line(change: str) -> None:
+        """Another word on the kernel's line from the next start on. The day's own work of the PC may hold rpm-ostree for a while."""
+        said = v.out(f"for i in $(seq 60); do said=$(sudo rpm-ostree kargs {change} 2>&1); case $said in *'ransaction in progress'*) sleep 5;; *) break;; esac; done; echo \"$said\" | tail -2")
+        v.r.say(f"kernel's line, {change}: {said}")
+
     def sets_up(answers: str) -> str:
         return v.out(f"printf {shlex.quote(answers)} | sudo env PASSWORD={passphrase} NEWPIN={pin} /usr/libexec/luks-enable-tpm2-autounlock 2>&1; echo ended $?", 1800)
 
@@ -2309,7 +2314,7 @@ def an_encrypted_disk_and_the_security_chip(v: Edge):
     said = v.out(f"printf %s {passphrase} | sudo cryptsetup luksFormat -q --type luks2 --pbkdf pbkdf2 --pbkdf-force-iterations 1000 {disk} - && sudo cryptsetup luksUUID {disk}").split()
     if not said or not re.fullmatch("[0-9a-f-]{36}", said[-1]):
         raise Failed(f"no encrypted disk: {said}")
-    v.r.say(v.out(f"sudo rpm-ostree kargs --append=rd.luks.uuid=luks-{said[-1]} 2>&1 | tail -2"))
+    line(f"--append=rd.luks.uuid=luks-{said[-1]}")
     again(passphrase)
     v.r.check(is_open(), "the start asked for the passphrase, and it opens the disk")
     v.verdict()
@@ -2335,16 +2340,17 @@ def an_encrypted_disk_and_the_security_chip(v: Edge):
     other_secure_boot("off", pin, passphrase)
     v.r.check(is_open() and "token PIN" in questions[-2] and "passphrase" in questions[-1] and "disabled" in v.out("mokutil --sb-state"), "with Secure Boot off the PIN is not enough: the start asks for the passphrase after it")
 
-    v.r.say(v.out(f"sudo rpm-ostree kargs --append={WITHOUT_THE_CHIP} 2>&1 | tail -2"))
+    line(f"--append={WITHOUT_THE_CHIP}")
     other_secure_boot("on", passphrase)
     v.r.check(is_open() and "passphrase" in questions[-1], "whoever forgot the PIN adds the help page's words to the kernel's line, and the start asks for the passphrase")
-    v.r.say(v.out(f"sudo rpm-ostree kargs --delete={WITHOUT_THE_CHIP} 2>&1 | tail -2"))
+    line(f"--delete={WITHOUT_THE_CHIP}")
 
     said = sets_up("\\nn\\nWITHOUT PIN\\n")
     v.r.check("ended 0" in said.splitlines(), f"a key that needs no PIN takes its place: {said[-300:]}")
-    v.r.say(v.out("sudo rpm-ostree kargs --append=lab.changed=1 2>&1 | tail -2"))
+    line("--append=lab.changed=1")
     v.restart()
-    v.r.check(is_open() and "lab.changed=1" in v.out("cat /proc/cmdline").split(), "then the disk opens by itself, although the line in the boot menu has changed (KI-316)")
+    changed = "lab.changed=1" in v.out("cat /proc/cmdline").split()
+    v.r.check(is_open() and changed, "then the disk opens by itself, although the line in the boot menu has changed (KI-316)" + ("" if changed else ": but the line has not changed"))
     v.verdict()
 
     said = v.out("printf 'y\\n' | sudo /usr/libexec/luks-disable-tpm2-autounlock 2>&1; echo ended $?")
