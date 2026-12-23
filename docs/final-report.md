@@ -241,7 +241,7 @@ every item above. On the physical PC both pass too, but PM-2 had failed in the c
   (`tgos-dev`, `tgos-nvidia-dev`). The installer ISO is not published.
 - **Limits of the update path** ([install-and-recovery.md §6](install-and-recovery.md#6-updates), [threat-model.md](threat-model.md) §4.6 and R8):
   - The first change from 0.1.5 to the published address is protected by HTTPS only: 0.1.5 does not know the key.
-  - An older signed version is accepted. That is also the way to take a bad version back.
+  - An older signed version is accepted. That is also the way to take a bad version back. (Until 0.1.10; changed for the version after it, [D-304](decisions.md#d-304).)
   - When the project takes a version back, a PC with local rpm-ostree changes gets the older one only within the same Bazzite base, and a PC that has already loaded the bad version starts it once.
     Run with the real bootc, ostree and rpm-ostree in a container, with small test images and a test registry, not on a PC (E-055): when `stable` moves back, bootc, which TGOS's daily update uses,
     loads the older version, and it runs after the restart ([output](../evidence/fixes/updates/taken-back/back.txt)). rpm-ostree's own upgrade, which Bazzite's updater uses instead on a PC with local

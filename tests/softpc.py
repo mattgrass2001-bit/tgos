@@ -1,4 +1,4 @@
-"""A whole attesting PC out of real programs, for the edge cases of the 1.0 release criteria (docs/release-criteria-1.0.md).
+"""A whole attesting PC out of real programs, for the edge cases of the release criteria (docs/release-criteria-0.9.md).
 
 What is real: a software TPM (swtpm) with an endorsement certificate from a CA made for the test, tpm2-tools, `tgos attest`, `tgos
 status`, the dashboard's root helper and `tgos verifier` as separate processes, their HTTP exchange, their files. What stands in: the

@@ -388,10 +388,15 @@ Secure Boot was on then. To drop the switch before the restart: `sudo rpm-ostree
 ## 3. Check what you got
 
 **With the mouse,** after the login: click the first icon in the bar at the bottom, type `TGOS` and open the **TGOS Security
-Dashboard** ([picture](../evidence/M5/0.1.4/by-hand/16-dashboard-repaired-met-on-virtual-tpm.png)). It says at the top MET or
-NOT MET and which mode is running. Further down, "Failed and warning checks" says what to do ("Remediation"). The button with
-the two arrows at the top left checks again. The app also says where each answer comes from: *measured* (the TPM-backed boot
-log), *runtime* (the running system) or a verifier's signed result.
+Dashboard**. The button with the two arrows at the top left checks again. What you see depends on the version:
+
+- **After 0.1.10,** the app opens in a simple view ([D-325](decisions.md#d-325), [pictures](../evidence/simple-dashboard/README.md)). It says at
+  the top whether this PC meets the security requirements. If not, "What needs your attention" says what is wrong and what to do. The switch
+  **Advanced** at the top right shows everything that is described next, and the app remembers your choice.
+- **Up to 0.1.10,** and with **Advanced** on, it says at the top MET or NOT MET and which mode is running
+  ([picture](../evidence/M5/0.1.4/by-hand/16-dashboard-repaired-met-on-virtual-tpm.png)). Further down, "Failed and warning checks" says what
+  to do ("Remediation"). The app also says where each answer comes from: *measured* (the TPM-backed boot log), *runtime* (the running
+  system) or a verifier's signed result.
 
 **With commands:** you type them in a **terminal**. Here it is the program Konsole, the dark icon with the sign `>` in the
 bar at the bottom ([picture](../evidence/M5/0.1.4/by-hand/13-ujust-enroll-secure-boot-key.png)).
@@ -476,7 +481,7 @@ source; `tgos games --find TITLE` answers for one game of the list and says whet
 anti-cheat was seen to let the game run on Valve's SteamOS and to refuse other Linux systems, TGOS among them ([D-150](decisions.md#d-150)).
 `tgos games` measures nothing, so it points to `ujust tgos-status` for what your PC proves. The dashboard's Games page shows the
 same list, your games first; since 0.1.9 it also puts your PC's own Secure Boot, TPM and measured-boot checks next to each such
-statement (E-108). None of this is a promise that a game lets you in: its publisher and its anti-cheat decide that on their
+statement (E-108; after 0.1.10 with **Advanced** on). None of this is a promise that a game lets you in: its publisher and its anti-cheat decide that on their
 servers. Nothing is sent anywhere, but `tgos games --json` contains your game names: think before you share it. Seen on one PC: Steam's
 games and Fortnite in Epic's launcher for Linux (PHYSICAL, E-431). The other launchers are unit-tested only, with files written by the tests, and
 **[UNTESTED]** on a PC.
@@ -526,7 +531,8 @@ start: the following one is protected again. There are three ways:
 
 - **In the dashboard** (§3), press **Restart into General (developer) mode** and then **Restart now**
   ([picture](../evidence/M5/0.1.4/by-hand/17-dashboard-restart-question.png)), and type your password. The PC restarts
-  immediately, so save your work first.
+  immediately, so save your work first. In the simple view (after 0.1.10) this is **Restart into General mode** in the menu, the button with
+  the three lines at the top right.
 - **In a terminal** (§3). These commands also restart immediately; `ujust tgos-mode general` and the buttons of the dashboard
   run the same ones:
 
@@ -671,7 +677,13 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   stays on that version of the other image ([log](../evidence/M4/0.1.7/helper.txt), scenario images). In 0.1.6 they end the
   hold and follow the newest version: go back from a failed NVIDIA image there with `ujust tgos-updates hold` in the previous
   entry instead of `desktop`.
-- **When the project gives an older version back to all PCs**, because a new one was bad, it arrives the next day like an
+- **An older version does not come by itself** (from the version after 0.1.10 on; [D-304](decisions.md#d-304)). Its signature stays good for
+  ever, so somebody who can change what the address names could otherwise bring back a version whose flaws are known. If the
+  address names one, TGOS does not load it, tells you at the next login, and `ujust tgos-updates status` names it. If the version you run was taken
+  back, [the page for releases](https://github.com/mattgrass2001-bit/tgos/releases) says so. A new version with a higher number then comes like every
+  update. A PC that has loaded the bad version but not started it yet starts it at the next
+  restart; `sudo rpm-ostree cleanup -p` before the restart avoids that. You need not wait for the new version: `ujust tgos-updates back`, or `sudo bootc upgrade` and a restart if the older version is no longer on the PC.
+- **When the project gives an older version back to all PCs**, because a new one was bad, a PC with 0.1.10 or an earlier version gets it the next day like an
   update. Two kinds of PC need a hand. One that has already loaded the bad version but not restarted starts it once; run
   `sudo rpm-ostree cleanup -p` before restarting, which removes the loaded update. One with local rpm-ostree changes (see
   below) gets the older version only if both have the same Bazzite base; otherwise it stays on the bad version until a newer
@@ -708,14 +720,14 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   version that came back and restart. If the updater has already loaded the failing version again, hold names it and asks:
   answer yes there, because the version you run is the good one. **Since 0.1.8** (E-087: UNIT; in a lab VM on `dev`, case 8 of
   E-170's run, and on 0.1.8 with a layered package, E-202 and E-203 steps 2 and 3; KI-55): TGOS notes a version that greenboot took back after failed health checks, and the daily update and
-  the updater app do not load it again. Then you need not hold; the next version that is published is loaded as usual
+  the updater app do not load it again. Up to 0.1.10 they load it each day and TGOS removes it again; the version after it asks first and loads nothing (E-606). Then you need not hold; the next version that is published is loaded as usual
   **[UNTESTED]**. One exception: on 0.1.8 with local rpm-ostree changes, a shutdown while the daily update loads that version
   again can make it the default again (KI-116, E-202); then use the way out for 0.1.8 in the bullet above (E-203, VIRTUAL). Since 0.1.9 a notice at the login says that TGOS went back and names both versions (E-222, D-110, UNIT); without it,
   greenboot says so only in a terminal ("FALLBACK BOOT DETECTED!"). A version that you left by choosing an older entry in the boot
   menu is not noted. Right after an update was loaded, greenboot cannot tell that choice from an update that GRUB could not start,
   and keeps the older version as the next start in both cases; since 0.1.9 a notice at the login then says "TGOS started the previous
   version", and `ujust tgos-updates back` skips the newer one. `ujust update` does not show
-  that a version was removed again; `journalctl -b -u uupd.service -u uupd-manual.service` does (seen for `uupd.service` in a lab VM). To try that
+  that a version was left out or removed again; `journalctl -b -u uupd.service -u uupd-manual.service` does (seen for `uupd.service` in a lab VM). To try that
   version once more: `sudo bootc upgrade` (with local rpm-ostree changes: `sudo rpm-ostree upgrade`) and restart; once it
   starts healthy it is taken off the list **[UNTESTED]**.
 - **A PC with 0.1.5** does not know the address or the key yet. Run once
@@ -782,7 +794,9 @@ The bold words say what to do. The firmware setup is explained in §1, the termi
 | Nothing boots, and you want to save your files first | **Use the repair console of the stick.** In its menu choose "Troubleshooting", "Rescue a TGOS system", then type `1` and press Enter. With an encrypted disk it asks for the passphrase; the keyboard layout is US. Press Enter again for a command line ([picture](../evidence/M5/0.1.5/by-hand/25-rescue-shell-with-the-encrypted-system.png)). Your files are in `/mnt/sysimage/home`; copying them to another disk needs some Linux knowledge. `exit` restarts the PC. |
 | Nothing boots | **Boot the installer USB and reinstall.** This erases the disk you choose, with your files. Custom partitioning can keep `/home` if it is a partition of its own and `/` and `/boot` are formatted (end of §2): shown in a VM with the unattended lab installer (E-416), **[UNTESTED]** by hand. |
 
-**`tgos status` or the dashboard says NOT MET** (look for the short names of the failed checks)
+**`tgos status` says NOT MET, or the dashboard says "This PC does not meet the security requirements"** (up to 0.1.10, and with **Advanced** on, it says
+NOT MET too). Look for the short names of the failed checks. In the simple view they stand small at the end of each line under "What needs your
+attention". In General mode it names only what a restart does not repair. Where a row below speaks of a detail, switch **Advanced** on.
 
 | What fails | What to do |
 |---|---|
@@ -790,6 +804,8 @@ The bold words say what to do. The firmware setup is explained in §1, the termi
 | SB-1, TPM-1 or IO-1, for example after a firmware update | **Re-enable Secure Boot with factory keys, the TPM and VT-d/AMD-Vi** (§1). If Windows is on this PC too, have its BitLocker recovery key ready first (§1). Firmware updates can reset settings. If Secure Boot was off when you installed TGOS, turn it on and follow the steps that the PC then shows ([§7.2](#72-bad-shim-signature-the-kernels-key-is-missing)). With 0.1.7 and older do the second part of §7.2 from its step 2 on first, or TGOS will not start. |
 | SB-2 and K-1, although Secure Boot is on | **Make the firmware enforce Secure Boot.** Some MSI boards show it as on and still start unsigned programs. "Image Execution Policy: Deny Execute" or "Secure Boot Preset: Maximum Security" is reported to help ([research R1, 2.4](../research/R1-eac-linux-v2.md)) **[UNTESTED]**. |
 | K-10 names `gfxterm` | **Run `ujust regenerate-grub`, then restart.** The boot menu was written again by `ujust regenerate-grub` or `ujust grub-timeout` before TGOS 0.1.9, with GRUB's graphical screen, which the check refuses. Since 0.1.9 the same commands write a menu that passes (KI-185) **[UNTESTED]** on a PC. If you have written an `/etc/default/grub` of your own, it is kept: it needs the line `GRUB_TERMINAL_OUTPUT="console"` first. |
+| K-2 (a driver without a valid signature) | **Remove the driver, or the program that brings it, then restart.** Think of what you installed last that has a driver of its own. While it is loaded, `grep -l E /sys/module/*/taint` names it: the word after `/sys/module/` **[UNTESTED]**. |
+| SB-3, and its list of keys could not be read (after 0.1.10) | **Restart once. Delete no key because of this.** Without the keys of Fedora and Universal Blue, TGOS does not start with Secure Boot on. If it comes back, report it. |
 | SB-3 (an unknown key) | **Remove the extra key:** [§7.3](#73-removing-an-extra-secure-boot-key-sb-3). |
 | K-6, or IO-1 names a parameter | **Run the `sudo rpm-ostree kargs --delete=…` command it prints, then restart.** A kernel parameter you added weakens the system ([protected-gaming-mode.md §3.3](protected-gaming-mode.md)). |
 | Any check that says that the default boot entry **has lost** a parameter | **Run `ujust tgos-restore-parameters`, then restart.** Somebody removed one of TGOS's kernel parameters, for example while undoing a guide. A restart alone does not bring it back. The command puts back every missing one. |

@@ -5,7 +5,8 @@
 #
 # In the guest, with the image's own programs only: /etc/tgos/attestation.conf names the lab verifier (port 8080) and its key,
 # tgos-attest.service and tgos-status.service are started like the dashboard's buttons do, and tgos-dashboard draws its pages in
-# cage, a Wayland compositor without a screen (software rendering), in the light and in the dark colour scheme.
+# cage, a Wayland compositor without a screen (software rendering), in the light and in the dark colour scheme: four pages of the
+# Advanced view (Overview, All checks, Games, Attestation), and the pages Overview and Games of the simple view, which a person sees first.
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 need curl python3
 VM="${1:?usage: dashboard-shots.sh VM OUTDIR}"; OUT="${2:?usage: dashboard-shots.sh VM OUTDIR}"
@@ -27,10 +28,12 @@ CONF
       sudo systemctl start $u; echo "$u: rc=$? result=$(systemctl show -p Result --value $u)"
     done
     ls -l /run/tgos/status.json
-    rm -rf ~/shots; mkdir -p ~/shots/light ~/shots/dark
+    rm -rf ~/shots; mkdir -p ~/shots/light ~/shots/dark ~/shots/simple-light ~/shots/simple-dark
     export XDG_RUNTIME_DIR=/run/user/$(id -u) WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 GSK_RENDERER=cairo
     timeout 180 dbus-run-session cage -- tgos-dashboard --screenshot ~/shots/light --size 1280x1000 2>&1 | tail -5
     timeout 180 dbus-run-session cage -- tgos-dashboard --screenshot ~/shots/dark --size 1280x1000 --dark 2>&1 | tail -5
+    timeout 180 dbus-run-session cage -- tgos-dashboard --view simple --pages overview,games --screenshot ~/shots/simple-light --size 1280x1000 2>&1 | tail -5
+    timeout 180 dbus-run-session cage -- tgos-dashboard --view simple --pages overview,games --screenshot ~/shots/simple-dark --size 1280x1000 --dark 2>&1 | tail -5
     find ~/shots -name "*.png" | wc -l'
 } 2>&1 | tee "$OUT/capture.txt"
 gssh 'tar -C ~/shots -cf - .' | tar -C "$OUT" -xf -

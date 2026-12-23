@@ -1,4 +1,4 @@
-"""Edge cases of the 1.0 release criteria (docs/release-criteria-1.0.md), function by function: clocks that differ, a verifier that cannot
+"""Edge cases of the release criteria (docs/release-criteria-0.9.md), function by function: clocks that differ, a verifier that cannot
 write, a TPM that is busy or silent, a journal that is gone. No software TPM needed; tests/test_edge_attestation.py runs the whole chain. E-350, E-351."""
 from __future__ import annotations
 
