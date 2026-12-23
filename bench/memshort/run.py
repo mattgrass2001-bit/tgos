@@ -31,11 +31,17 @@ SCENARIOS = {
     # the same with a desktop of the PC's size (KWin, Xwayland, plasmashell and what they load: about 1.2 GiB of 31.5) instead of one that fits into its 250 MiB
     "pc":       ((0.030, 0.030, 0.040, 0.050), (0.008, 0.006, 0.010, 0.016), 0.19, 0.06, (250, 9, 1)),
     "hog-slow": ((0.030, 0.030, 0.040, 0.050), (0.008, 0.004, 0.010, 0.010), 0.19, 0.08, (60, 9, 0)),
+    # the hog again; a minute later, when a limit has long been reached, the game loads a level and needs a fifth of the memory more
+    "level":    ((0.100, 0.080, 0.070, 0.050), (0.008, 0.006, 0.010, 0.016), 0.00, 0.06, (250, 9, 1), dict(game_more=(0.20, 60))),
+    # a game that reads much of its files again and again, as program code and as data
+    "files":    ((0.060, 0.080, 0.060, 0.200), (0.008, 0.006, 0.010, 0.016), 0.00, 0.06, (250, 9, 1)),
+    # nothing runs away: a game, a browser with a video that was there first and opens more pages after 20 seconds, and nearly no memory left. Late frames of the browser count too.
+    "evening":  ((0.150, 0.200, 0.080, 0.050), (0.008, 0.006, 0.010, 0.016), 0.00, 0.05, (250, 0.005, 0), dict(web=(0.040, 0.080, 0.160), web_more=(0.100, 20))),
     # nothing runs away here: everything together needs a fifth more than the memory, and it fits with the swap. Nobody may be killed.
     "tight":    ((0.150, 0.250, 0.100, 0.050), (0.008, 0.004, 0.010, 0.010), 0.00, 0.35, (250, 0.30, 0)),
 }
 BASE = dict(swappiness=10, cluster=3, ttl=0, low_user=0, low_session=0, low_app=0, low_game=0, low_other=0,
-            min_user=250, min_session=250, min_app=0, min_game=0, game_swap="max", hog_high=0, hog_max=0, hog_swap=0, oomd=0, room=0)                         # what E-560 read on the PC; low_*, min_*: shares of the memory, MiB from 1 on
+            min_user=250, min_session=250, min_app=0, min_game=0, game_swap="max", hog_high=0, hog_max=0, hog_swap=0, oomd=0, room="no")                         # what E-560 read on the PC; low_*, min_*: shares of the memory, MiB from 1 on
 LOW = dict(low_user=0.55, low_session=0.05, low_app=0.50, low_game=0.50)
 SETTINGS = {
     "as-it-is": {},
@@ -58,7 +64,10 @@ SETTINGS = {
     "high50-swap12": dict(hog_high=0.50, hog_swap=0.125, oomd=1),
     "high40-swap10": dict(hog_high=0.40, hog_swap=0.10, oomd=1),
     "max50": dict(hog_max=0.50, hog_swap=0.05),
-    "room": dict(room=1),                                                                # image/files/usr/libexec/tgos/tgos-game-room, as it is
+    "room": dict(room="all"),                                                            # image/files/usr/libexec/tgos/tgos-game-room, as it is
+    "room-pin": dict(room="pin"),                                                        # only its first part: the game stays out of the swap
+    "room-hold": dict(room="hold"),                                                      # only the other parts: the limits for the other apps
+    "room-nofiles": dict(room="nofiles"),                                                # all of it, but the game's files do not count
     "low-each": dict(low_user=0.55, low_session=0.05, low_app=0.50, low_game=0.25, low_other=0.25),
 }
 
@@ -74,6 +83,7 @@ def python3(image: Path, root: Path) -> None:
     for file in lib.glob("*.py"):
         shutil.copy(file, root / "usr/lib64" / lib.name)
     (root / "lib64").symlink_to("usr/lib64")
+    shutil.copytree(lib / "lib-dynload", root / "usr/lib64" / lib.name / "lib-dynload", ignore=shutil.ignore_patterns("*test*"))
     for name in (f"lib{binary.name}.so.1.0", "libc.so.6", "libm.so.6", "libgcc_s.so.1", "ld-linux-x86-64.so.2"):
         shutil.copy(image / "usr/lib64" / name, root / "usr/lib64")
 
@@ -98,12 +108,14 @@ def initramfs(kernel: Path, work: Path) -> Path:
 
 
 def words(scenario: str, setting: str, mem: int, seconds: int) -> str:
-    game, desk, vm, idle, (rate, limit, again) = SCENARIOS[scenario]
+    game, desk, vm, idle, (rate, limit, again), *extra = SCENARIOS[scenario]
     mib = lambda share: int(share * mem)                                                  # noqa: E731
     s = {**BASE, **SETTINGS[setting]}
     values = {k: mib(v) if k.startswith(("low_", "min_", "hog_")) and v < 1 else v for k, v in s.items()}
     values |= {"zram": mem // 2, "vm": mib(vm), "idle": mib(idle), "seconds": seconds}
     several = {"game": " ".join(str(mib(x)) for x in game[:3]), "desk": " ".join(str(mib(x)) for x in desk[:3]), "hog": f"{rate} {mib(limit)} {again}"}
+    x = {"game_more": (0, 0), "web": (0, 0, 0), "web_more": (0, 0)} | (extra[0] if extra else {})
+    several |= {"game_more": f"{mib(x['game_more'][0])} {x['game_more'][1]}", "web": " ".join(str(mib(v)) for v in x["web"]), "web_more": f"{mib(x['web_more'][0])} {x['web_more'][1]}"}
     return " ".join([f"t_{k}={v}" for k, v in values.items()] + [f't_{k}={v.replace(" ", ",")}' for k, v in several.items()])
 
 
