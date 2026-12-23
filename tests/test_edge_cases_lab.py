@@ -1395,7 +1395,7 @@ def test_the_cases_of_the_keys_hold_together(name, tmp_path, monkeypatch):
             return self.images[n]
 
         def load(self, n):
-            if not self.careful or set(kc.VERSIONS[self.now][0]) & set(kc.VERSIONS[n][1]):
+            if not self.careful or set(kc.VERSIONS[self.now][0][:3 if n == "dev-build" else 2]) & set(kc.VERSIONS[n][1]):       # the third key: developer builds only (D-360)
                 self.staged = n
 
         def ssh(self, command, timeout=900):
@@ -1405,8 +1405,12 @@ def test_the_cases_of_the_keys_hold_together(name, tmp_path, monkeypatch):
                                                       for n in dict.fromkeys(filter(None, (self.staged, self.now)))]})
             if "systemctl start uupd.service" in command and not (self.careful and list(kc.VERSIONS).index(self.stable) < list(kc.VERSIONS).index(self.now)):      # D-304
                 self.load(self.stable)
+            if m := re.search(r"ujust tgos-updates( dev)? 2>&1", command):
+                self.load("dev-build" if m[1] else self.stable)
             if m := re.search(r"bootc switch .*:(\S+) 2>&1", command):
                 self.load(self.stable if m[1] == "stable" else list(kc.VERSIONS)[int(m[1][-1])])
+            if command == "sudo cat /etc/containers/policy.json":
+                return 0, kc.rules(kc.VERSIONS[self.now][0], {"transports": {"docker": {"ghcr.io/ublue-os": []}}})[kc.RULE_FILES[0]].decode()
             if "cat tgos-updates.pub" in command:
                 return 0, "".join(f"key {k}\n" for k in kc.VERSIONS[self.now][0]).strip()
             return (3 if "tgos status" in command else 0), "" if command == ec.AGAIN else "Source image rejected: None of the signatures were accepted"

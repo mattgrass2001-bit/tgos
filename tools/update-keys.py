@@ -183,7 +183,7 @@ def write_stick(top: Path, kind: str, keys: dict[str, ec.EllipticCurvePrivateKey
     files["keys.json"] = (json.dumps({"stick": kind, "id": secrets.token_hex(8), "made": time.strftime("%Y-%m-%d"), "public": public}, indent=1) + "\n").encode()
     files["READ-ME.txt"] = (f"The {'safe' if kind == 'safe' else 'working'} copy of the keys that sign TGOS's updates.\n"
                             + ("Keep it in another place than the working stick, and use it only when that one is lost.\n" if kind == "safe" else
-                               "Plug it in only to sign a release:   python3 -I update-keys.py sign VERSION\n")
+                               "Plug it in only to sign a release:   python3 -I update-keys.py sign VERSION DIGEST DIGEST\n")
                             + "The passphrase is on paper, not here. Try both once a year:   python3 -I update-keys.py check\n"
                             "Without any of these keys no PC with TGOS can ever get an update again. The guide: docs/update-keys.md in the project.\n").encode()
     files["update-keys.py"] = Path(__file__).read_bytes()

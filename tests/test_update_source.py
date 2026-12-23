@@ -1186,7 +1186,7 @@ def test_the_check_after_signing_runs_with_the_real_tools_in_the_lab():
     reg = (GITHUB / "scripts/registry.sh").read_text()
     assert re.search(r'skopeo --policy /keys/policy\.json copy [^\n]*--remove-signatures [^\n]*"oci:/oci/check:', reg)
     test = (REPO / "lab/github-scripts-test.sh").read_text()
-    assert "tools sign-in-container.sh" in test and "tools stable-in-container.sh" in test and '--entrypoint bash "$TOOLS" /run.sh' in test
+    assert "tools sign-in-container.sh" in test and "tools stable-in-container.sh" in test and '--entrypoint bash "${ROOT[@]:-$TOOLS}" /run.sh' in test
     assert "is refused there" in test and "failed == 0 && okn >= min" in test
     assert "tools dev-in-container.sh" in test and "nothing changed under the names of the tested versions" in test
     build = (REPO / "lab/release-build.sh").read_text()

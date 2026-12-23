@@ -2,7 +2,7 @@ name: TGOS image
 
 # Builds the system image on GitHub's machine, signs it and publishes it - but only the image that passed the release test in the lab.
 #
-#   git tag v0.1.6 && git push origin v0.1.6     build, compare, sign, publish as :0.1.6. Try it on a PC: sudo bootc switch ghcr.io/OWNER/tgos:0.1.6
+#   git tag v0.1.6 && git push origin v0.1.6     build, compare, publish as :0.1.6 with the project's signatures. Try it on a PC: sudo bootc switch ghcr.io/OWNER/tgos:0.1.6
 #   "Run workflow" by hand with a version        give this published version to all PCs (the tag "stable"), forwards or, if a version turned out to be bad, back
 #   "Run workflow" by hand without a version     only build and compare; nothing is uploaded
 #   git push origin dev                          the developer builds: build both images from the branch "dev" and publish them, signed, as tgos-dev:latest and
@@ -10,8 +10,14 @@ name: TGOS image
 #                                                (ujust tgos-updates dev; on 0.1.6: sudo bootc switch --enforce-container-sigpolicy ghcr.io/OWNER/tgos-dev:latest).
 #
 # What keeps the developer builds away from every other PC: they live in repositories of their own. A signature names the repository it was made for, and the rule in
-# every TGOS (matchRepository) accepts it only there, so a developer build can never be handed out as tgos:stable, although the key is the same. The job "dev" writes only
-# to names that end in -dev; the tested versions are signed only by the job "sign", only from a tag, and only if their digests are in release/tested-images.json.
+# every TGOS (matchRepository) accepts it only there, so a developer build can never be handed out as tgos:stable. From the version that ships it, they also have a key of their own
+# (D-360), which no PC accepts for a tested version. The job "dev" writes only to names that end in -dev; the tested versions get their signatures only in the job "sign", only from a tag,
+# and only if their digests are in release/tested-images.json.
+#
+# Keys (docs/update-keys.md, D-360): whoever can push here can read every secret of this repository, so the keys that PCs trust for tested versions are not here. The maintainer signs those by
+# hand, and the job "sign" puts the signatures (release/signatures/VERSION.json) next to the images. The only key meant to be here is TGOS_DEV_SIGNING_KEY, for the developer builds.
+# TGOS_SIGNING_KEY, the main key of 0.1.6 to 0.1.10, stays only until 0.1.10 is published and the keys of the version after it are made: it signs versions that ship the same keys as 0.1.10,
+# and the developer builds for PCs that know no other key.
 #
 # Back to an older version: it stops the bad one from reaching more PCs. A PC that runs the bad one keeps it when it has the version after 0.1.10 or a later one, because an older version
 # does not come by itself there (D-304: the signature of an old version stays good, and its repaired flaws would come back with it). To take those PCs back, publish the older content as a new
@@ -23,15 +29,9 @@ name: TGOS image
 # and warns, without stopping, when the version it gives to all PCs is dated before the one they have (E-149).
 #
 # How the comparison works: the lab writes the digest of every image that passed the whole release test into release/tested-images.json. The build is reproducible, so GitHub's own build has
-# to arrive at the same digest. The job "sign" has the signing key. It never runs anything from the image; it signs exactly the digest in that file and nothing else.
+# to arrive at the same digest. The job "sign" never runs anything from the image; it publishes exactly the digest in that file and nothing else.
 #
-# If the key is LOST: put the spare key into the secret TGOS_SIGNING_KEY and publish as usual (PCs accept both), then ship a new spare in that version.
-# If it is STOLEN: first cut the thief off (the secret can be read by any workflow that somebody with push rights adds): revoke every token, session and key of the account,
-# check collaborators, branches, tags and workflow runs, and treat the PCs that held the key as compromised. Only then sign the next version with the spare, preferably outside
-# GitHub with the sign job's skopeo command; in that version tgos-updates.pub is the former spare and tgos-updates-backup.pub a new key. Tell users of "ujust tgos-updates hold" to
-# end it. Never sign with a key that the version before did not ship: no PC would accept it. Keep the spare offline, never on the build PC.
-# An old key that is neither lost nor stolen signs every later version as well (a second "skopeo copy --sign-by-sigstore-private-key" of the same digest): a PC that was off during
-# two changes of keys accepts the newest version only then. Otherwise the release notes name the last version that the old key signed, and its tag must stay (D-177, E-355).
+# If a key is lost or stolen: docs/update-keys.md, "When something goes wrong".
 on:
   push:
     tags: ["v[0-9]+.[0-9]+.[0-9]+"]

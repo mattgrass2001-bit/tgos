@@ -47,7 +47,8 @@ unauthenticated result 5.
    ([docs/build-and-test.md](docs/build-and-test.md#commands-on-the-pc-itself), KI-326).
 6. **Signing keys, accounts, money and anything sent in the project's name are the maintainer's.** No script and no AI tool reads,
    copies or uses the update-signing keys, types a password, creates an account, buys anything, or files a report with another
-   project or a vendor. The one exception is the publishing workflow on GitHub, which holds a signing key as a secret. Throwaway
+   project or a vendor. Two exceptions: the publishing workflow on GitHub, which holds a signing key as a secret, and
+   `tools/update-keys.py`, which only the maintainer starts, by hand at a terminal ([docs/update-keys.md](docs/update-keys.md)). Throwaway
    keys, passwords and accounts inside the lab are not meant. What has to be done by hand is listed in
    [docs/roadmap.md](docs/roadmap.md#what-has-to-be-done-by-hand).
 
@@ -74,6 +75,7 @@ Each fact has one home. Link to it, and do not copy it.
 | What happened, experiment by experiment | [DEVELOPMENT.md](DEVELOPMENT.md) section 4 (rows E-001 onwards), section 5 (milestones) |
 | How a user installs, updates and recovers | [docs/install-and-recovery.md](docs/install-and-recovery.md) |
 | What a player does when something breaks (the short page) | [docs/when-something-goes-wrong.md](docs/when-something-goes-wrong.md) |
+| Which key signs the updates, where it is, how a version is signed, and what to do when a key is lost or stolen | [docs/update-keys.md](docs/update-keys.md) |
 | Which reports for other projects (Mesa, Xwayland, the kernel, board makers) are drafted, and what upstream already has | [docs/upstream/README.md](docs/upstream/README.md) (drafts, not filed; only the maintainer files one, rule 6) |
 | How to test on real hardware | [docs/physical-validation.md](docs/physical-validation.md) |
 | The project's brief | [docs/project-brief.md](docs/project-brief.md) (never edited) |

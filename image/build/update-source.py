@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 """Build the source of updates (data/update-source.json) into the image.
 
-  * /etc/containers/policy.json: every image under the project's namespace is accepted only with a signature of one of the project's two keys, whoever asks for it (bootc,
+  * /etc/containers/policy.json: every image under the project's namespace is accepted only with a signature of one of the project's two keys for tested versions, whoever asks for it (bootc,
     podman, skopeo), also images whose names Bazzite's recipes derive (ujust toggle-nvk asks for tgos-nvidia-open). Bazzite's own rules stay as they are.
     The developer builds have a key of their own ("keys" of "dev"), and two rules for their two repositories: that key counts there and nowhere else, so whoever
     steals it cannot sign a tested version (D-360). Without such a key in the source they follow the rule of the namespace.
@@ -38,7 +38,7 @@ def load_source(path: Path) -> dict:
             raise SystemExit(f"update-source: {src[v]!r} is not a repository address under {src['namespace']!r}")
     if not re.fullmatch(r"[a-z0-9][a-z0-9._-]*", src["tag"]) or len(src["keys"]) != 2 or not all(k.startswith("/etc/pki/containers/") for k in src["keys"]):
         raise SystemExit("update-source: wrong tag or key paths")
-    # The developer builds: repositories of their own under the same namespace, so the same rule and the same keys hold for them, and never the addresses of the tested versions
+    # The developer builds: repositories of their own under the same namespace, so the same rule holds for them until they have a key of their own, and never the addresses of the tested versions
     dev = src["dev"]
     for v in ("desktop", "nvidia-open"):
         if not REPOSITORY.fullmatch(dev[v]) or not dev[v].startswith(src["namespace"] + "/") or dev[v] in (src["desktop"], src["nvidia-open"]):
