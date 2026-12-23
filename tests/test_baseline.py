@@ -142,7 +142,7 @@ def test_baseline_1_holds_every_check_of_the_eac_v2_verdict_and_four_more():
     assert set(VERDICT_CHECKS) <= set(ids) and len(ids) == len(set(ids))
     assert sorted(set(ids) - set(VERDICT_CHECKS)) == ["IO-2", "K-8", "PM-1", "SB-4"]
     # what D-215 leaves out: shown and not counted, or only the attester's word
-    assert not set(ids) & {"K-11", "K-12", "K-13", "SB-5", "K-7", "K-9", "CPU-1", "MB-3", "VIRT-1"}
+    assert not set(ids) & {"K-11", "K-12", "K-13", "K-15", "SB-5", "K-7", "K-9", "CPU-1", "MB-3", "VIRT-1"}
 
 
 def test_the_module_needs_nothing_beyond_the_standard_library():
