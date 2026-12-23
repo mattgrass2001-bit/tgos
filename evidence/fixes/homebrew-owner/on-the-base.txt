@@ -1,0 +1,29 @@
+before the build's change
+  a desktop that starts        the first account   RUNS IT as 1000
+  a desktop that starts        the second account  RUNS IT as 1001
+  a desktop that starts        root                RUNS IT as 0
+  a login on a text screen     the first account   RUNS IT as 1000
+  a login on a text screen     the second account  RUNS IT as 1001
+  a login on a text screen     root                RUNS IT as 0
+  a terminal window            the first account   RUNS IT as 1000
+  a terminal window            the second account  RUNS IT as 1001
+  a terminal window            root                RUNS IT as 0
+  a terminal window with fish  the first account   RUNS IT as 1000
+  a terminal window with fish  the second account  RUNS IT as 1001
+  a terminal window with fish  root                RUNS IT as 0
+  sudo a-program-of-homebrew   root                RUNS IT as 0 (found)
+after the build's change
+  Homebrew's programs run only for the account that its folder belongs to
+  a desktop that starts        the first account   RUNS IT as 1000
+  a desktop that starts        the second account  runs nothing
+  a desktop that starts        root                runs nothing
+  a login on a text screen     the first account   RUNS IT as 1000
+  a login on a text screen     the second account  runs nothing
+  a login on a text screen     root                runs nothing
+  a terminal window            the first account   RUNS IT as 1000
+  a terminal window            the second account  runs nothing
+  a terminal window            root                runs nothing
+  a terminal window with fish  the first account   RUNS IT as 1000
+  a terminal window with fish  the second account  runs nothing
+  a terminal window with fish  root                runs nothing
+  sudo a-program-of-homebrew   root                runs nothing (sudo: a-program-of-homebrew: command not found)
