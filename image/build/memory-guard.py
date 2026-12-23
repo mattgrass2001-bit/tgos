@@ -42,6 +42,8 @@ def guards_program(path: str):
 
 def attach(g, btf) -> list:
     task, cred, relation = (btf.structs[name] for name in ("task_struct", "cred", "ptrace_relation"))
+    if not all(relation[member] <= 16 for member in ("tracer", "tracee", "invalid")):
+        raise ValueError("this kernel's Yama keeps more about a program that another one named than the 24 bytes that are read here")
 
     def climbs(label: str, start: int, same: tuple) -> list:
         """From the process in START up through those that started it; SAME compares register 1 with the one that is looked for."""

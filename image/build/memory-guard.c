@@ -111,6 +111,8 @@ static int check(int everybody)
 		wrong = fprintf(stderr, "tgos-memory-guard: a program could read another one's memory\n");
 	else if (!reads(other))
 		wrong = fprintf(stderr, "tgos-memory-guard: a program cannot read what it started itself: %m\n");
+	else if (load(BPF_PROG_TYPE_SOCKET_FILTER, 0, 0, yes, 2, 0) < 0)
+		wrong = fprintf(stderr, "tgos-memory-guard: no program can be put in at all, so this shows nothing: %m\n");
 	else if (!bpf(BPF_PROG_DETACH, &out) || errno != EPERM)
 		wrong = fprintf(stderr, "tgos-memory-guard: it could be taken out: %m\n");
 	else if (load(BPF_PROG_TYPE_TRACING, BPF_MODIFY_RETURN, SECURITY_BPF, yes, 2, 0) >= 0 || errno != EPERM)
@@ -130,6 +132,7 @@ int main(int argc, char **argv)
 	int everybody = open("/sys/fs/cgroup", O_RDONLY | O_DIRECTORY | O_CLOEXEC);
 
 	(void)argv;
+	alarm(20);						/* whatever hangs: the start goes on, and the word says that the guard is missing */
 	if (everybody < 0)
 		return fprintf(stderr, "tgos-memory-guard: /sys/fs/cgroup: %m\n"), 1;
 	if ((argc < 2 && put_in(everybody)) || check(everybody))

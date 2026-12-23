@@ -540,8 +540,8 @@ class Dry(ec.Edge):
     # (the installed version's verifier, an IOMMU, a report that lies): IO-1's status and basis
     io1 = {(True, True, False): ("pass", "measured+attester-reported"), (True, False, False): ("fail", "runtime"), (True, False, True): ("pass", "measured+attester-reported"),
            (False, False, False): ("fail", "measured"), (False, False, True): ("fail", "measured")}
-    word = ("tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;"
-            "iommus=1;groups=DMA:6;no_group=none;kernel=1;mem_encrypt=0;identity=none")
+    word = ("tgos-posture:v3;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;"
+            "iommus=1;groups=DMA:6;no_group=none;kernel=1;mem_encrypt=0;identity=none;guard=on")
     checked = 3, "PASS firmware event data: 30 events' data fit their digests\nNOTE freshness: not checked (--nonce-unknown)"
 
     def start(self, extra="", wait=True, sb="on", **env):

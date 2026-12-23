@@ -1,7 +1,14 @@
 #!/usr/bin/python3 -I
-"""The only program of the VM of lab/memory-guard-vm.py: who can read whose memory, before the memory guard is in and after."""
+"""The only program of the VM of lab/memory-guard-vm.py: who can read whose memory, before the memory guard is in and after.
+
+On a whole system (the case memory-of-games in lab/edge-cases.py) it has two words:
+    game                  keeps a secret in its memory, and says its number and the secret's place
+    look WHO NUMBER PLACE tries to read that, in each way
+"""
 import ctypes
 import errno
+import importlib.machinery
+import importlib.util
 import os
 import signal
 import struct
@@ -173,6 +180,63 @@ def everybody(when):
         os.kill(pid, 9)
 
 
+def bpf(command, *numbers, size=144):
+    """bpf(2) with a union bpf_attr that begins with these numbers of 4 bytes."""
+    return libc.syscall(321, command, struct.pack(f"<{len(numbers)}I", *numbers).ljust(size, b"\0"), size)
+
+
+def load(kind, attach, hook, answer):
+    """A program of root's own that always gives the same answer: a number, or an error's name."""
+    code, words = struct.pack("<BBhiBBhi", 0xB7, 0, 0, answer, 0x95, 0, 0, 0), ctypes.create_string_buffer(b"GPL")
+    code = ctypes.create_string_buffer(code)
+    return bpf(5, kind, 2, *struct.unpack("<4I", struct.pack("<QQ", ctypes.addressof(code), ctypes.addressof(words))), *[0] * 11, attach, *[0] * 9, hook)
+
+
+def root_takes_it_out(alone, at):
+    """What root could do against the guard with bpf(2), with the guard's own programs in its hands."""
+    loader = importlib.machinery.SourceFileLoader("g", "/tgos-kernel-guards")
+    sys.dont_write_bytecode, g = True, importlib.util.module_from_spec(importlib.util.spec_from_loader("g", loader))
+    loader.exec_module(g)
+    functions = {name: number for name, (number, _) in g.Btf(open("/sys/kernel/btf/vmlinux", "rb").read()).functions.items()}
+    everybody_, own, last = os.open("/sys/fs/cgroup", os.O_RDONLY), [], 0
+    while True:
+        asked = ctypes.create_string_buffer(struct.pack("<II", last, 0), 144)
+        if libc.syscall(321, 11, asked, 144):                                   # BPF_PROG_GET_NEXT_ID
+            break
+        last, = struct.unpack_from("<I", asked, 4)
+        own.append(bpf(13, last))                                               # BPF_PROG_GET_FD_BY_ID
+    print("root: the guard's own programs, by their numbers:", sum(fd >= 0 for fd in own), flush=True)
+    LSM, TRACING, MODIFY_RETURN, MAC, CGROUP, MULTI, REPLACE = 29, 26, 26, 27, 43, 2, 4
+    for i, fd in enumerate(own):
+        print(f"root: take out program {i + 1}: {said(bpf(9, everybody_, fd, CGROUP) == 0)}", flush=True)
+        print(f"root: put program {i + 1} in again so that groups below can have their own instead: {said(bpf(8, everybody_, fd, CGROUP, 1) == 0)}", flush=True)
+    harmless = load(LSM, CGROUP, functions["bpf_lsm_file_open"], 1)
+    print("root: a program for another question of the kernel:", said(harmless >= 0), flush=True)
+    for i, fd in enumerate(own):
+        print(f"root: put that one in the place of program {i + 1}: {said(bpf(8, everybody_, harmless, CGROUP, MULTI | REPLACE, fd) == 0)}", flush=True)
+    print("root: put that one in:", said(bpf(8, everybody_, harmless, CGROUP, MULTI) == 0), flush=True)
+    print("root: take that one out:", said(bpf(9, everybody_, harmless, CGROUP) == 0), flush=True)
+    for hook in ("ptrace_access_check", "bpf", "bpf_prog_load"):
+        print(f"root: a program beside the guard's for {hook}: {said(load(LSM, CGROUP, functions['bpf_lsm_' + hook], 1) >= 0)}", flush=True)
+    print("root: a program that answers for security_bpf():", said(load(TRACING, MODIFY_RETURN, functions["security_bpf"], 1) >= 0), flush=True)
+    for name, kind, attach, hook, answer in (("of the other kind for the same question, which says yes", LSM, MAC, "bpf_lsm_ptrace_access_check", 0),
+                                             ("that answers for security_ptrace_access_check() with 0", TRACING, MODIFY_RETURN, "security_ptrace_access_check", 0),
+                                             ("that answers for security_ptrace_access_check() with 1", TRACING, MODIFY_RETURN, "security_ptrace_access_check", 1)):
+        fd = load(kind, attach, functions[hook], answer)
+        link = bpf(17, 0, 0, fd) if fd >= 0 else -1                             # BPF_RAW_TRACEPOINT_OPEN
+        print(f"root: a program {name}: {said(link >= 0)}", flush=True)
+        tries("with it", "root", alone, at, list(WAYS)[:4])
+        for f in (fd, link):
+            os.close(f) if f >= 0 else None
+    try:
+        with open("/proc/sys/kernel/ftrace_enabled", "w") as f:
+            f.write("0")
+        print("root: the kernel's hooks switched off: yes", flush=True)
+    except OSError as e:
+        print("root: the kernel's hooks switched off:", errno.errorcode[e.errno], flush=True)
+    tries("after all that", "root", alone, at)
+
+
 def main():
     for kind, where in (("proc", "/proc"), ("sysfs", "/sys"), ("devtmpfs", "/dev"), ("tmpfs", "/tmp"), ("cgroup2", "/sys/fs/cgroup"), ("bpf", "/sys/fs/bpf"), ("securityfs", "/sys/kernel/security"), ("tmpfs", "/etc")):
         os.makedirs(where, exist_ok=True)
@@ -186,15 +250,25 @@ def main():
     done = subprocess.run(["/tgos-memory-guard"], timeout=300)
     print(f"the guard: exit {done.returncode}, {time.monotonic() - start:.2f} s", flush=True)
     everybody("after")
+    alone, at = game()
+    as_somebody(0, lambda: root_takes_it_out(alone, at))
     print("the guard, once more:", subprocess.run(["/tgos-memory-guard", "check"], timeout=300).returncode, flush=True)
     open("/proc/sys/kernel/yama/ptrace_scope", "w").write("0")
     everybody("ptrace_scope 0")
     print("tgos-kernel-guards:", subprocess.run(["/usr/bin/python3", "-I", "/tgos-kernel-guards"], timeout=300).returncode, flush=True)
     print("umount:", said(not libc.umount2(b"/sys/fs/cgroup", 2)), flush=True)
-    alone, at = game()
     as_somebody(0, lambda: tries("without the file system of the groups", "root", alone, at))
     print("THE END", flush=True)
 
+
+if sys.argv[1:] == ["game"]:
+    keeps = ctypes.create_string_buffer(SECRET)
+    print(os.getpid(), ctypes.addressof(keeps), flush=True)
+    while True:
+        time.sleep(60)
+elif sys.argv[1:2] == ["look"]:
+    tries("now", sys.argv[2], int(sys.argv[3]), int(sys.argv[4]))
+    raise SystemExit
 
 try:
     main()

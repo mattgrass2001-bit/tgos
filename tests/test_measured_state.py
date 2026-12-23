@@ -11,7 +11,8 @@ import json
 
 import pytest
 import test_deployment_pin as T
-from test_pin_initrd_scripts import HEALTHY_POSTURE, HEALTHY_POSTURE_V1
+from pm2_support import enforcement_ok
+from test_pin_initrd_scripts import HEALTHY_POSTURE, HEALTHY_POSTURE_V1, HEALTHY_POSTURE_V2
 from test_posture import APU_74, apu
 
 from tgos.policy import baseline
@@ -93,6 +94,50 @@ def test_a_check_that_fails_already_keeps_its_own_reason_and_remedy():
     assert c["K-4"].remediation == without["K-4"].remediation and c["K-4"].detail.startswith(without["K-4"].detail)
 
 
+# --- the guard of the memory (word version 3, E-670, D-345) ----------------------------------------------------------
+@pytest.mark.parametrize("mode", ["remote", "local"])
+def test_a_missing_guard_of_the_memory_fails_protected_gaming_mode(mode):
+    """KI-385: before, nothing said whether an administrator could look into a game."""
+    said = enforcement_ok(" ".join(T.ARGV)) if mode == "remote" else None      # locally T.appraise() gives the same
+    was, before = T.appraise(mode=mode, words=boot(), rt=said)
+    c, v = T.appraise(mode=mode, words=boot(changed(guard="off")), rt=said)
+    assert was["PM-2"].status == PASS and before["state"] == "met", before
+    assert (c["PM-2"].status, c["PM-2"].basis, c["K-13"].status) == (FAIL, "measured", FAIL)
+    assert (v["state"], v["failing"]) == ("not_met", ["PM-2"]), v
+    assert "an administrator's too" in c["PM-2"].detail and "report it to TGOS" in c["PM-2"].remediation
+    assert "the guard of the memory of programs missing" in c["K-13"].detail and c["K-13"].evidence["facts"]["memory_guard"] is False
+
+
+@pytest.mark.parametrize("report", [None, "nonsense"])
+def test_a_missing_guard_counts_whatever_the_attester_leaves_out(report):
+    """PM-2 is n/a remotely for an agent that reports nothing; the measured word needs no report."""
+    was, _ = T.appraise(words=boot(), rt={"protected_enforcement": report})
+    c, v = T.appraise(words=boot(changed(guard="off")), rt={"protected_enforcement": report})
+    assert was["PM-2"].status in (NA, UNKNOWN) and (c["PM-2"].status, v["state"]) == (FAIL, "not_met") and "PM-2" in v["failing"]
+
+
+def test_a_guard_that_is_in_proves_nothing_else_of_pm2():
+    """PM-2 asks for more (the lock on CAP_SYS_RAWIO, the units, the sysctls): the word only takes a pass away."""
+    c, _ = T.appraise(words=boot())
+    was, _ = T.appraise(words=boot(HEALTHY_POSTURE_V2))
+    assert (c["PM-2"].status, c["PM-2"].basis, c["PM-2"].detail) == (was["PM-2"].status, was["PM-2"].basis, was["PM-2"].detail)
+    assert "PM-2" not in c["K-13"].evidence["requirements"] and "the guard of the memory of programs in" in c["K-13"].detail
+
+
+def test_the_word_of_0_1_9_and_0_1_10_is_read_as_before():
+    c, v = T.appraise(words=boot(HEALTHY_POSTURE_V2))
+    assert v["state"] == "met" and c["K-13"].status == PASS and "memory_guard" not in c["K-13"].evidence["facts"] and "the guard" not in c["K-13"].detail
+    assert the_five(c) == {name: (PASS, "measured") for name in STATES}
+
+
+def test_a_pm2_that_fails_already_keeps_its_own_remedy():
+    lifted = enforcement_ok(" ".join(T.ARGV)) | {"dmesg_restrict": 0}
+    lifted["sysctl_values"]["kernel/dmesg_restrict"] = "0"
+    was, _ = T.appraise(words=boot(), rt=lifted)
+    c, _ = T.appraise(words=boot(changed(guard="off")), rt=lifted)
+    assert was["PM-2"].status == c["PM-2"].status == FAIL and c["PM-2"].remediation == was["PM-2"].remediation
+
+
 # --- a pass that no longer needs the report -------------------------------------------------------------------------
 def test_a_healthy_state_takes_the_attesters_report_out_of_the_pass():
     before, _ = T.appraise(words=boot(HEALTHY_POSTURE_V1))
@@ -151,7 +196,7 @@ def test_a_state_that_was_not_read_or_that_the_check_does_not_name_leaves_it_as_
 
 
 @pytest.mark.parametrize("word", [apu(driver="-", drm="0"), apu(drm="0"), apu(kernel="?"), apu(mem_encrypt="?"),
-                                  APU_74[:APU_74.index(";identity=")] + ";identity=?"],
+                                  APU_74.replace("identity=1002.0300.1022.ivhd.f.amdgpu.1", "identity=?")],
                          ids=["no driver", "no card", "kernel ?", "encryption ?", "identity ?"])
 def test_an_apus_gpu_that_the_word_does_not_prove_leaves_io1_on_the_report(word):
     """Review RS476-6. A device that only claims to be AMD's GPU must not give IO-1 the basis `measured`."""
@@ -206,7 +251,7 @@ def test_lazy_flushing_is_io2s_warning_and_no_passthrough():
 
 @pytest.mark.parametrize("words, kw", [
     (boot(None), {}), (boot(HEALTHY_POSTURE_V1.replace("lockdown=integrity", "lockdown=none")), {}),
-    (boot("tgos-posture:unreadable"), {}), (boot("tgos-posture:v3;lockdown=none"), {}),
+    (boot("tgos-posture:unreadable"), {}), (boot(HEALTHY_POSTURE.replace(":v3;", ":v4;").replace("guard=on", "guard=off")), {}),
     (boot(changed(lockdown="none")), {"pins": False}), (boot(changed(lockdown="none")), {"pcr11": None}),
     (boot(changed(lockdown="none")), {"log": None}),
     (["enter-initrd", T.PIN, "leave-initrd", changed(lockdown="none"), "sysinit", "ready"], {}),
@@ -244,12 +289,12 @@ def test_a_handheld_that_the_verifiers_policy_exempts_is_exempted_whatever_it_re
 # --- the table ------------------------------------------------------------------------------------------------------
 def test_each_check_that_the_state_decides_is_counted_and_each_shortfall_has_one_place():
     assert set(STATES) - set(VERDICT_CHECKS) == {"IO-2"}
-    for word in [HEALTHY_POSTURE, APU_74, *(changed(**f) for _, f, _ in CONTRADICTED), changed(no_group="0200:1"),
+    for word in [HEALTHY_POSTURE, APU_74, *(changed(**f) for _, f, _ in CONTRADICTED), changed(no_group="0200:1"), changed(guard="off"),
                  changed(groups="DMA-FQ:6"), changed(lockdown="?", lsm="?", kexec_load_disabled="?", iommus="?")]:
         for locked in (True, False):
             f = ps.judge(ps.parse(word), locked)
             assert {t for ts in f.short.values() for t in ts} <= set(f.bad)
-            assert set(f.short) | set(f.open) <= set(STATES)
+            assert set(f.short) | set(f.open) <= {*STATES, "PM-2"}
             assert {t for ts in f.open.values() for t in ts if t.startswith("the initrd could not read ")} == {
                 "the initrd could not read " + t for t in f.unread}
             assert all(f.shows(n) != bool(f.short.get(n) or f.open.get(n)) for n in STATES)
