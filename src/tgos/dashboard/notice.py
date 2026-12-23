@@ -257,7 +257,7 @@ def show(notice: LoginNotice, gi_modules=None, seconds: int = SHOWN, on_open=Non
         on_sent()
     if notice.urgent and notice.on_screen > 0:
         # Plasma 6.8.4 shows an urgent one until it is closed, whatever time was asked for (libnotificationmanager), and one that a program closes is gone from its history too. So the same
-        # notice takes its place as an ordinary one: that is hidden behind a full screen, runs out by itself and stays in the history.
+        # notice takes its place as an ordinary one: that is hidden behind a full screen, leaves the screen by itself, and stays in the history, where its button still works.
         def calm():
             hints["urgency"] = GLib.Variant("y", 1)
             with contextlib.suppress(Exception):

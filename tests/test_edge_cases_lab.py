@@ -283,7 +283,7 @@ class DeadScreen:
         elif "-u 'tgos-game-check@graphics-" in command:
             return 0, "The graphics card stopped answering" + (" before the PC was restarted" if "login" in command else "") if self.told else ""
         elif "-u lab-notices" in command:
-            return 0, f"uint32 7 uint32 {1 if self.kept else 3}"
+            return 0, "2 member=Notify" if self.kept else "1 member=CloseNotification 1 member=Notify 1 member=NotificationClosed"
         elif command == "tgos why":
             return 0, "Game X closed after 45 seconds: the graphics card had stopped answering" if self.told else "Game X closed\nTGOS found no line of the graphics driver that says that the card stopped answering before the end."
         elif "kwin_wayland" in command:
