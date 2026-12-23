@@ -1,0 +1,22 @@
+homebrews-folder-is-run-only-for-its-owner: cases KI-324. VIRTUAL. 2026-12-23 12:45:04Z, seed 1798029855, b00027b717dfe4204a30811bc5e6df0d365c6e55
+1000 /home/linuxbrew
+1000 /home/linuxbrew/.linuxbrew
+1000 /home/linuxbrew/.linuxbrew/bin/brew
+1000
++++ ok: its owner has Homebrew in a new terminal: Bluesky https://bluesky.bazzite.gg/                                     
+/home/linuxbrew/.linuxbrew/bin/brew
+Homebrew 7.0.21
++++ ok: what lies there is seen to run, for its owner: {'1000': '1000 fish -ic true'}
++++ ok: a shell of root runs nothing out of it: nothing
++++ ok: and `sudo` does not look for programs there: sudo: lab-of-homebrew: command not found
++++ ok: nor does one of another account: nothing
++++ ok: the update of the system runs nothing out of it, and has another service do that afterwards: tgos-homebrew-update.service
+tgos-homebrew-update.service
+true
+uupd: Updating                         ...  ???  ║▒█▒░░░░░░░░░░░░░░░░░░░░║ [0 in 200.892ms]
+uupd: Updating                         ...  ???  ║▒█▒░░░░░░░░░░░░░░░░░░░░║ [0 in 217.983
++++ ok: which works as the owner: {'1000': '1000 /usr/bin/bash /usr/libexec/tgos/tgos-homebrew-update'} Result=success
++++ ok: the second account's desktop has started
++++ ok: and ran nothing out of the folder: {}
++++ ok: tgos status: exit 3
+RESULT: PASS (10 checks passed, 0 failed)
