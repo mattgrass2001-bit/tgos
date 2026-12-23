@@ -190,12 +190,19 @@ gtk-update-icon-cache --force --quiet /usr/share/icons/hicolor
 grep -aqF org.tgos.Dashboard /usr/share/icons/hicolor/icon-theme.cache || { echo "TGOS's icon is not in the list of icons" >&2; exit 1; }
 python3 -m compileall -q -j0 --invalidation-mode checked-hash /usr/lib/tgos/src
 
-# --- 7a. two files of /etc as a PC's first start writes them again (E-650, D-335) ---------------------------------------------
+# --- 7a. the files of /etc that a PC writes again by itself, as it writes them (E-650, D-335) ------------------------------------
 # systemd-hwdb-update.service and ldconfig.service do so at the first start of each version, and what they write is not what
 # the base ships. Written here already, the two files stay the same on every PC, and a changed one is a local setting that
 # tgos-read-settings counts.
 systemd-hwdb update
 ldconfig -X
+# ostree builds SELinux's policy again on the PC at every update (`semodule -N --refresh` in the new version). The rules stay the
+# same, but not their order in the file, so every updated PC had another file than the version (E-652). The file is therefore shipped as ostree
+# builds it, and the second run shows that it stays so.
+semodule -N --refresh
+policy=$(sha256sum /etc/selinux/targeted/policy/policy.* /etc/selinux/targeted/active/policy.kern)
+semodule -N --refresh
+[ "$policy" = "$(sha256sum /etc/selinux/targeted/policy/policy.* /etc/selinux/targeted/active/policy.kern)" ] || { echo "SELinux's policy differs each time it is built" >&2; exit 1; }
 
 # --- 7b. checks of the whole image, after the packaging hooks: what they install is judged too (tester of 0.1.8, F3) ------
 # Nothing but TGOS's helper may take a PC back or over to another image: the Bazzite Portal, brh and bruh reach TGOS's replacement
